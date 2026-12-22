@@ -1,4 +1,4 @@
-// The loop: owns the day's transitions (bench -> live -> summary -> the next bench, or won or lost) and event
+// The loop: owns the day's transitions (offline -> live -> summary -> the next day, or won) and event
 // delivery. Everything else lives in a system (systems/<name>/index.ts).
 import type { Action, GameEvent, GameState, System } from './types'
 import { TICK_SEC } from './types'
@@ -13,7 +13,6 @@ import { gachaSystem } from './systems/gacha'
 import { deadwatchSystem } from './systems/deadwatch'
 import { inboxSystem } from './systems/inbox'
 import { guestsSystem } from './systems/guests'
-import { modsSystem } from './systems/upgrades'
 import { buildSystem } from './systems/build'
 import { agentsSystem } from './systems/agents'
 import { introSystem } from './systems/intro'
@@ -43,7 +42,6 @@ export const SYSTEMS: System[] = [
   inboxSystem,
   moneySystem,
   guestsSystem,
-  modsSystem,
   lightsSystem, // after the senses and the games, whose moments turn them on
   introSystem, // last: it watches what the others did
 ]
@@ -52,7 +50,7 @@ export function createGame(seed: number): GameState {
   const s = { version: SAVE_VERSION, seed, rng: seed | 0, nextId: 1, pending: [], outbox: [] } as unknown as GameState // the systems fill their slices next
   for (const sys of SYSTEMS) sys.init(s)
   for (const sys of SYSTEMS) sys.onDayStart?.(s)
-  emit(s, { type: 'clock/bench', day: s.clock.day })
+  emit(s, { type: 'clock/offline', day: s.clock.day })
   flush(s)
   return s
 }
@@ -93,30 +91,30 @@ function endStream(s: GameState, by: EndReason): void {
   c.ending = null
   c.paused = false
   emit(s, { type: 'clock/end', day: c.day, by })
-  for (const sys of SYSTEMS) sys.onDayEnd?.(s) // the clock's, first, sets the phase: summary, won or lost
+  for (const sys of SYSTEMS) sys.onDayEnd?.(s) // the clock's, first, sets the phase: summary or won
   flush(s)
 }
 
 function nextDay(s: GameState): void {
   const c = s.clock
   c.day += 1
-  c.phase = 'bench'
+  c.phase = 'offline'
   c.sec = 0
   for (const sys of SYSTEMS) sys.onDayStart?.(s)
-  emit(s, { type: 'clock/bench', day: c.day })
+  emit(s, { type: 'clock/offline', day: c.day })
 }
 
 /** The day's transitions, which call every system. False for any other action. */
 function handleCore(s: GameState, a: Action): boolean {
   switch (a.type) {
     case 'clock/goLive':
-      if (s.clock.phase === 'bench') goLive(s)
+      if (s.clock.phase === 'offline') goLive(s)
       return true
     case 'clock/endStream':
       if (s.clock.phase === 'live') endStream(s, 'quit')
       return true
     case 'clock/skipTutorial':
-      if (s.clock.phase === 'bench' && s.clock.day === 1) nextDay(s)
+      if (s.clock.phase === 'offline' && s.clock.day === 1) nextDay(s)
       return true
     case 'clock/nextDay':
       if (s.clock.phase === 'summary') nextDay(s)

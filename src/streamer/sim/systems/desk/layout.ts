@@ -662,16 +662,6 @@ export function addPane(d: DeskState, pane: PaneId): void {
   fixFocus(d)
 }
 
-/** A pane goes away (a terminal whose run ended). The facecam and the run's first panes never do. */
-export function removePane(d: DeskState, pane: PaneId): void {
-  const w = windowOf(d, pane)
-  if (!w) return
-  w.tabs = w.tabs.filter((p) => p !== pane)
-  if (w.tabs.length === 0) d.windows = d.windows.filter((o) => o !== w)
-  else if (w.active === pane) w.active = w.tabs[0]!
-  fixFocus(d)
-}
-
 /** The desk from day 2 on: the Start preset, the four presets in their slots, focus on the first terminal. */
 export const defaultDesk = (): DeskState => deskOf(PRESETS[0]!, 'term:1')
 

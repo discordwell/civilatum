@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Streamer Mode, the harness is gone and day 1 has no code
+
+- **What**: one Claude a prompt, no cards, cap, caching or shop. `AGENTS.pointsPerSec` 1.5 -> 1.25, 1.25, 1.5, 2, 2.25, 2.5, 2.5 by the build reached; `workerSec` is `costPerSec`, still $72. `CLOCK.earlyBy` 7 -> 8, `lateFrom` 17 -> 18.
+- **Why**: (user, 2026-12-22) "yeah just drop the socketable harness thing", and "for the first day you aren't vibecoding at all". The straps and cards were what sped a run up, so Claude gets quicker by itself with every playable build.
+- **Expect**: about the same days. `streamer-money.ts`, seeds 4201 to 4204, before -> after: expert 6.0 -> 6.5, keys 8.0 -> 8.0, average 12.5 -> 13.0, beginner 13.3 -> 12.8, weak 16.3 -> 11.5. Money stops only the weak and the beginner now; the others end with days of income in hand.
+- **What happened**:
+
 ## 2026-12-22: Civilatum, the plan's goals, her second meeting and the probation
 
 - **What**: the three changes at 10 points each and the deadline of the entry below are gone. HR asks for three goals, a
@@ -116,7 +123,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   `follower` 8.91 -> 8.50; with agent time at two thirds of the price -0.77 -> -0.62, at half again +0.30 -> +1.27, with
   hands half again as fast -0.87 -> -0.11. On days: beginner 13.9 -> 13.9, `followerMic` 8.0 -> 7.7, `personBest` 7.4 ->
   7.7, best 5.9 -> 6.1; the player who never learns 92 -> 100. Brute force 23, weak 17, average 13, keys 8 (seeds 6101 to
-  6104). The table is in `docs/BALANCE.md`, "Money as the limit, and the score's lines".
+  6104). The table is in the git history of `docs/BALANCE.md`.
 - **What happened**:
 
 ## 2026-12-22: Streamer Mode, the Deadwatch excitement starts at the first shot

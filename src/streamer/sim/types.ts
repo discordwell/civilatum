@@ -31,7 +31,6 @@ interface Systems {
   deadwatch: Owned<'deadwatch', import('./systems/deadwatch/types').DeadwatchTypes>
   inbox: Owned<'inbox', import('./systems/inbox/types').InboxTypes>
   guests: Owned<'guests', import('./systems/guests/types').GuestsTypes>
-  mods: Owned<'mods', import('./systems/upgrades/types').ModsTypes>
   build: Owned<'build', import('./systems/build/types').BuildTypes>
   agents: Owned<'agents', import('./systems/agents/types').AgentsTypes>
   lights: Owned<'lights', import('./systems/lights/types').LightsTypes>
@@ -56,7 +55,7 @@ export interface GameState extends Slices {
 export interface System {
   id: SystemId
   init(s: GameState): void // set your slice for a new run
-  onDayStart?(s: GameState): void // the bench opens for day `clock.day`: roll yesterday into the record, reset today
+  onDayStart?(s: GameState): void // day `clock.day` begins, off stream: roll yesterday into the record, reset today
   onGoLive?(s: GameState): void // the stream starts: clock.sec is 0
   tick?(s: GameState, dt: number): void // dt real seconds; only while live and not paused
   handle?(s: GameState, a: Action): boolean // true if the action was yours

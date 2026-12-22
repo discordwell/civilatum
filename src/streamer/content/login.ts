@@ -22,6 +22,6 @@ export const LOGIN_TEXT = {
   enter: 'Enter logs in. An empty name is {default}.',
   // What leaves the browser at login, said where it happens (ui/senses keeps the microphone and camera's own line).
   privacy: 'Your channel name is sent to the game\'s server to pick nicknames chat might use.',
-  // The run menu's way back to the login (ui/screens/RunMenu.tsx).
+  // The pause card's way back to the login (ui/screens/RunMenu.tsx).
   logOut: 'Log out of {name}',
 } as const

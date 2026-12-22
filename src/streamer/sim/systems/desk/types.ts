@@ -47,7 +47,7 @@ export interface DeskState {
   windows: DeskWindow[]
   focus: PaneId // where letters go: the active pane of a window that is not minimized
   presets: (DeskLayout | null)[] // 4 slots
-  lastPreset: PresetSlot | null // the bench's Go Live keeps whatever layout is up, so nobody starts live on an empty frame
+  lastPreset: PresetSlot | null // the layout last picked, lit on the top bar
   nextZ: number
   nextId: number
 }

@@ -276,7 +276,7 @@ function feedLine(s: GameState): void {
 
 /**
  * Chat bursts on a cue: one of the bursts written for it (BURSTS) that has a token chat can say now, with only those
- * tokens (needs.ts: no SWARM IT before the Swarm is bought).
+ * tokens (needs.ts).
  */
 export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
   const options = BURSTS.filter((b) => b.cues.includes(cue) && b.tokens.some((x) => canSay(s, x)))
@@ -324,7 +324,7 @@ function spontaneous(s: GameState): BurstCue | null {
     case 1:
       return sh.terminal >= 0.5 ? 'slowAgents' : 'bored'
     case 2:
-      return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 ? 'swarm' : null
+      return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 ? 'cooking' : null
     default:
       return chance(s, 0.5) ? 'hypeTrain' : 'bigWin'
   }

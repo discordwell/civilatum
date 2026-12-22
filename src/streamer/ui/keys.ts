@@ -253,7 +253,7 @@ export const isMuteKey = (k: KeyPress): boolean => k.code === 'KeyM' && !!k.alt 
 /**
  * Route the live stream's keys, and the mute key on every screen. Returns the uninstall. A key is the stream's only if
  * it went down while the stream was live: the phase is read in the capture phase, before any screen has acted on the
- * key, so the bench's Enter that goes live is not also the focused terminal's Enter (verify-project-w2-r1), whichever
+ * key, so the Enter that goes live is not also the focused terminal's Enter (verify-project-w2-r1), whichever
  * listener the page added first.
  */
 export function installKeys(): () => void {

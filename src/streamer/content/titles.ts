@@ -23,7 +23,7 @@ const DAY_TITLES: Title[] = [
       '🍥LIVE🍥ALERT🍥DRAMA🍥NEWS🍥VIDEOS🍥REACTS🍥LOCK IN🍥GAMES🍥MAYBE VIBECODE🍥NEW IDEAS🍥PULL UP🍥QUICKLY🍥' +
       'BEFORE TOO LATE🍥',
   },
-  { day: 2, stage: 'novelty', text: '🧃LIVE🧃ALERT🧃VIBE CODING🧃DAY 2🧃SWARM IT🧃MAKE NO MISTAKES🧃PULL UP🧃' },
+  { day: 2, stage: 'novelty', text: '🧃LIVE🧃ALERT🧃VIBE CODING🧃DAY 2🧃NEW MODEL🧃MAKE NO MISTAKES🧃PULL UP🧃' },
   // His Dec 11 title, verbatim (research/prompts.md 3.7).
   {
     day: 3,
@@ -32,8 +32,8 @@ const DAY_TITLES: Title[] = [
       '🦺LIVE🦺ALERT🦺DRAMA🦺NEWS🦺VIDEOS🦺REACTS🦺VIBE CODE IDEAS🦺COOKING🦺NEW PROJECTS HAPPENING🦺DISCOVERING🦺' +
       'NEW POWERS🦺NO ANTI-CLANKERS🦺',
   },
-  { day: 4, stage: 'middle', text: '🎰LIVE🎰ALERT🎰GACHA🎰SWARMING🎰NEW GAME🎰COOKING🎰LOCK IN🎰PULL UP🎰' },
-  { day: 5, stage: 'middle', text: '🏭LIVE🏭ALERT🏭THE SWEATSHOP IS OPEN🏭CUBICLES FULL🏭REPOPULATING🏭PULL UP🏭' },
+  { day: 4, stage: 'middle', text: '🎰LIVE🎰ALERT🎰GACHA🎰CODING🎰NEW GAME🎰COOKING🎰LOCK IN🎰PULL UP🎰' },
+  { day: 5, stage: 'middle', text: '🏭LIVE🏭ALERT🏭THE SWEATSHOP IS OPEN🏭EVERY TERMINAL FULL🏭REPOPULATING🏭PULL UP🏭' },
   // His Dec 13 title, verbatim (research/prompts.md 3.7).
   {
     day: 6,
@@ -42,24 +42,23 @@ const DAY_TITLES: Title[] = [
       'ASTRA MEGACOOKING TODAY🛜PULL UP🛜',
   },
   { day: 7, stage: 'playtest', text: '🕹️LIVE🕹️PLAYTEST🕹️QA DEPARTMENT OF ONE🕹️FIND BUGS🕹️IS IT FUN??🕹️' },
-  { day: 8, text: '🔥LIVE🔥ALERT🔥CRISIS MODE🔥RING ALL ALARMS🔥AURA CHECK🔥MEGA SWARM🔥LOCK IN🔥' },
-  { day: 9, text: '🧾LIVE🧾ALERT🧾ITS A WRITE-OFF🧾TOKENS🧾SWARMING🧾SHIPPING SOON🧾TRUST🧾' },
+  { day: 8, text: '🔥LIVE🔥ALERT🔥CRISIS MODE🔥RING ALL ALARMS🔥AURA CHECK🔥MEGA COOKING🔥LOCK IN🔥' },
+  { day: 9, text: '🧾LIVE🧾ALERT🧾ITS A WRITE-OFF🧾TOKENS🧾COOKING🧾SHIPPING SOON🧾TRUST🧾' },
   { day: 10, text: '🐌LIVE🐌DAY 10🐌STILL COOKING🐌OVERCOOKING🐌UNDERCOOKING🐌JUST COOKING🐌' },
   { day: 11, stage: 'playtest', text: '📦LIVE📦ALERT📦PACK THE CAR📦FAMILY IN THE SEATS📦NOT THE TRUNK📦PULL UP📦' },
   // "one of these 3 games will be a nominee for some form of award next year" (research/prompts.md 4.51).
   { day: 12, text: '🏆LIVE🏆ALERT🏆FUTURE AWARD NOMINEE🏆STILL BUILDING🏆PULL UP🏆' },
   // "hardcore lock in on the police cars... One car only" (xqcstack, research/prompts.md 9.43).
-  { day: 13, text: '🪦LIVE🪦LOCK IN🪦FOR REAL🪦THIS TIME🪦NO MORE SIDE QUESTS🪦ONE CAR ONLY🪦' },
+  { day: 13, text: '🪦LIVE🪦LOCK IN🪦FOR REAL🪦THIS TIME🪦NO MORE IDEAS🪦ONE CAR ONLY🪦' },
   // "now I'm getting prompt insecurity" and "prompt godhood" (research/prompts.md 4.36, 4.37).
-  { day: 14, text: '📉LIVE📉PROMPT INSECURITY📉BUT ALSO PROMPT GODHOOD📉SWARMING📉PULL UP📉' },
+  { day: 14, text: '📉LIVE📉PROMPT INSECURITY📉BUT ALSO PROMPT GODHOOD📉COOKING📉PULL UP📉' },
   { day: 15, text: '⏳LIVE⏳ALERT⏳SHIPPING THIS WEEK⏳TRUST⏳DONT ASK⏳PULL UP⏳' },
   { day: 16, text: '🧯LIVE🧯ALERT🧯EVERYTHING IS FINE🧯THE GUYS ARE COOKING🧯DONT LOOK AT THE BILL🧯' },
-  // "swarm it, zerg it, mass distribute it", verbatim as quoted by @dummerspast39 (research/prompts.md 2.21).
-  { day: 17, text: '🚨LIVE🚨ALERT🚨SWARM IT🚨ZERG IT🚨MASS DISTRIBUTE IT🚨IT WILL BE OUT🚨PLEASE🚨' },
+  { day: 17, text: '🚨LIVE🚨ALERT🚨GO GO GO🚨EVERY TERMINAL🚨NO SLEEP🚨IT WILL BE OUT🚨PLEASE🚨' },
   // "and remember, don't use your brain. use AI. bye." (research/prompts.md 4.41).
   { day: 18, text: '🫠LIVE🫠ALMOST🫠SO CLOSE🫠DONT USE YOUR BRAIN🫠USE AI🫠PULL UP🫠' },
   // No day is the last (user, 2026-12-19: "let's not have a time limit or fail state"): days 19 and 20 said one was.
-  { day: 19, text: '🧨LIVE🧨ALERT🧨NO PRESSURE🧨ALL THE PRESSURE🧨SWARMING🧨PULL UP🧨' },
+  { day: 19, text: '🧨LIVE🧨ALERT🧨NO PRESSURE🧨ALL THE PRESSURE🧨COOKING🧨PULL UP🧨' },
   // "once i'm done with this game, everybody's fired", verbatim as quoted by @RezAIT00 (research/twitter.md 4).
   { day: 20, text: '🏁LIVE🏁DAY 20🏁STILL COOKING🏁EVERYBODY IS FIRED AFTER🏁PULL UP🏁' },
 ]
@@ -68,7 +67,7 @@ const STAGE_TITLES: Title[] = [
   // "Zero knowledge, Zero lines of code" (his post, research/prompts.md 3.2).
   { stage: 'novelty', text: '💡LIVE💡ALERT💡NEW PROJECT💡VIBE CODE💡ROBLOX GAME💡ZERO LINES OF CODE💡PULL UP💡' },
   { stage: 'novelty', text: '🧠LIVE🧠ALERT🧠DONT USE YOUR BRAIN🧠USE AI🧠ROBLOX🧠COOKING🧠' },
-  { stage: 'novelty', text: '📦LIVE📦IT IS A BOX📦GOTY📦SWARM IT📦LOOK AT THE BOX📦' },
+  { stage: 'novelty', text: '📦LIVE📦IT IS A BOX📦GOTY📦MAKE NO MISTAKES📦LOOK AT THE BOX📦' },
   { stage: 'middle', text: '🎰LIVE🎰GAMBA🎰WHILE THEY COOK🎰DONT WATCH THE CODE🎰PULL UP🎰' },
   // "I want to know who's failing and who needs to be fired" (research/prompts.md 2.25).
   { stage: 'middle', text: '🏢LIVE🏢ALERT🏢BOARD MEETING🏢WHO IS FAILING🏢WHO IS FIRED🏢' },

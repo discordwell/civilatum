@@ -3,7 +3,7 @@
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { dayOne } from '../../dayOne'
-import { addPane as addTo, applyDeskAction, dayOneDesk, defaultDesk, onAir, removePane as removeFrom, windowOf } from './layout'
+import { addPane as addTo, applyDeskAction, dayOneDesk, defaultDesk, onAir, windowOf } from './layout'
 import type { DeskAction, PaneId } from './types'
 
 export { COLS, ROWS } from './types'
@@ -29,7 +29,7 @@ export const deskSystem: System = {
   handle(s, a) {
     if (!isDesk(a)) return false
     if (dayOne(s) && (a.type === 'desk/preset' || a.type === 'desk/frame')) return true // one layout, and it holds still
-    if (s.clock.phase !== 'bench' && s.clock.phase !== 'live') return true
+    if (s.clock.phase !== 'offline' && s.clock.phase !== 'live') return true
     const before = airKey(s)
     const refused = applyDeskAction(s.desk, a)
     if (refused) emit(s, { type: 'desk/refused', why: refused })
@@ -47,12 +47,7 @@ export function fillFace(s: GameState, fill: boolean): void {
   if (filled !== fill) applyDeskAction(s.desk, { type: 'desk/show', pane: 'facecam' })
 }
 
-/** A pane appears on the desk: the Roblox window with the first build, a terminal when the harness opens one. */
+/** A pane appears on the desk: the Roblox window with the first build, a terminal as it opens. */
 export function addPane(s: GameState, pane: PaneId): void {
   addTo(s.desk, pane)
-}
-
-/** A pane leaves the desk: a terminal whose run ended. */
-export function removePane(s: GameState, pane: PaneId): void {
-  removeFrom(s.desk, pane)
 }

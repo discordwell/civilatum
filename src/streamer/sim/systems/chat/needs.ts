@@ -7,28 +7,24 @@ import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
-import { harnessOf, showingTurn, startCost, ticketFor } from '../agents/jobs'
+import { showingTurn, startCost, ticketFor } from '../agents/jobs'
 import { pausedGame, stakeHeat } from '../audience'
 import { publishable } from '../build'
 import { betsOpen } from '../gacha'
 import { GACHA } from '../gacha/tuning'
 import { canAfford } from '../money'
-import { owns } from '../upgrades'
 import { CHAT } from './tuning'
 
 /**
- * Claude waits on the player: a job stopped at an Allow card or at a wrong turn to steer, or a terminal with nothing
- * running (no job, no Conductor to start one), nobody started on its next prompt, and a ticket the money can start.
- * Regression (verify-busy-w3l-r1): "CLAUDE IS WAITING ON U" came while the player was already writing the prompt,
- * which the top bar's Waiting list leaves out (ui/live/Waiting.tsx: "nobody has started the next prompt").
+ * Claude waits on the player: a job stopped at a permission prompt or at a wrong turn to steer, or a terminal with nothing
+ * running, nobody started on its next prompt, and a ticket the money can start. While the player is already writing the
+ * prompt nothing waits.
  */
-export function claudeWaits(s: GameState): boolean {
-  return s.agents.terminals.some((t) => {
-    if (t.job) return t.job.pass?.ask?.state === 'asking' || showingTurn(t.job) !== null
-    if (t.auto || t.prompt.at > 0) return false
-    return ticketFor(s, t) !== null && canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens')
+export const claudeWaits = (s: GameState): boolean =>
+  s.agents.terminals.some((t) => {
+    if (t.job) return t.job.pass.ask?.state === 'asking' || showingTurn(t.job) !== null
+    return t.prompt.at === 0 && ticketFor(s, t) !== null && canAfford(s, startCost(s), 'tokens')
   })
-}
 
 /** A bet bigger than the one on the machine can be chosen (the fans opened it), and this one is not a show yet. */
 export const biggerBet = (s: GameState): boolean =>
@@ -37,16 +33,12 @@ export const biggerBet = (s: GameState): boolean =>
 const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,
   biggerBet,
-  swarm: (s) => s.agents.cards.includes('swarm'),
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
   car: (s) => s.build.tier >= 1,
   publish: (s) => s.build.published || publishable(s),
   left: (s) => !(['gacha', 'deadwatch'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
   fast: (s) => s.agents.fast,
   gachaDown: (s) => s.audience.share.gacha < CHAT.demandShare,
-  judge: (s) => s.agents.cards.includes('judge'),
-  tester: (s) => s.agents.cards.includes('tester'),
-  cubicles: (s) => owns(s, 'workers8'),
 }
 
 /** What `text` needs to be true: nothing for most lines. */

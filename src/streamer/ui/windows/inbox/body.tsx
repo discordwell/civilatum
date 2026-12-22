@@ -260,8 +260,8 @@ function Reading({ s, m, focused, onAir, refusal, back }: ReadingProps) {
               <MailIcon name="bolt" size={18} />
             </span>
             <div>
-              <b>{INBOX_TEXT.grantCard.title}</b>
-              <span>{INBOX_TEXT.grantCard.line.replace('{name}', d.from.name)}</span>
+              <b>{INBOX_TEXT.invite.title}</b>
+              <span>{INBOX_TEXT.invite.line.replace('{name}', d.from.name)}</span>
             </div>
           </div>
           {actions}

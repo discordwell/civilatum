@@ -1,6 +1,6 @@
 // The gear check (SPEC 11): each sense's switch, where it is, the privacy sentence before any device opens, the voice
 // calibration, the two faces the camera needs to see, and what the keyboard does instead while a sense is off. The
-// bench's gear section and the top bar's microphone and camera icons draw this same panel. Every switch is an action
+// top bar's microphone and camera icons open it. Every switch is an action
 // (stream/senses, stream/calibrate): the bridge follows the sim, so a script turns a sense on the way this button does.
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'

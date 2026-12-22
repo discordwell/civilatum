@@ -1,6 +1,6 @@
 // The headless player's hands on the code (sim/bot.ts calls this): it types the suggested prompts at its own speed,
-// picks a spell, steers the wrong turns it notices, answers permission prompts, playtests with the builds' own
-// autopilot, and publishes. Actions only, read off the state as a player reads the screen, on the bot's own dice.
+// steers the wrong turns it notices, answers permission prompts, playtests with the builds' own autopilot, and
+// publishes. Actions only, read off the state as a player reads the screen, on the bot's own dice.
 import { botPlaytest } from '../../../builds'
 import type { PlaytestReport } from '../../../builds'
 import { cursorAt, pressKey } from '../../../../ui/typing/model'
@@ -12,41 +12,29 @@ import { bugsOf, complete, publishable } from '../build'
 import { buildOfTier } from '../../../builds'
 import { CLOCK } from '../clock'
 import { canAfford, incomeRate } from '../money'
-import { workerCap } from '../upgrades'
-import { RAW, peakAgents } from './cards'
-import { burnRate, harnessBurn, harnessOf, heldAgents, showingTurn, startCost, ticketFor } from './jobs'
-import { AGENTS, STRAPS } from './tuning'
-import type { Form, SlotCard, SpellWord, Terminal } from './types'
+import { burnRate, showingTurn, startCost, ticketFor } from './jobs'
+import { AGENTS } from './tuning'
+import type { Terminal } from './types'
 
 /** How a bot codes. A profile without one never touches the terminals. */
 export interface CodeStyle {
   terminals: number // terminals it keeps open
   chars: number // characters it types before Enter: past 60 is a ramble
-  form: Form
   mode: 'type' | 'mash'
   cps: number // characters a second
   share: number // the most of the stream it spends typing prompts
   seeTurn: number // the share of wrong turns it notices and steers
   permSec: number // how long it takes to answer a permission prompt
   permRight: number // how often it answers one right
-  spells: 'raw' | 'best' | SpellWord // the chip: raw, the best for the ticket, or one spell's harness
-  fast: boolean // it wants fast mode
-  /** With 'best': it runs its biggest swarm (CRANK IT, once it owns a Swarm) whenever the money allows. */
-  big?: boolean
-  /** With a Conductor bought: COOK IT and its swarm wear the head ring, and those terminals prompt themselves. */
-  conduct?: boolean
-  /** Its swarm harness gets a Planner before the swarms and a Tester after the builder, as the sleeves allow. */
-  careful?: boolean
+  fast: boolean // it wants Fast
   /**
-   * How it treats money: fast mode and its biggest harness only while the balance and credit, past what it keeps
-   * (codeActions' `keep`), carry this many seconds of what they burn over its income. Without it, it never looks at
-   * the balance: it asks for both whatever the money says, and the terminals turn it down. Every profile that looks
-   * uses the same few seconds (CARRY_SEC): profiles differ by how well they stream and how they play, not by thrift.
-   * Regression (verify-money-w3g-r1): the expert kept seven minutes of income in hand live and the keys player two,
-   * so they ended won seasons with 2 to 4 days of income unspent and money never ran out on them.
+   * How it treats money: Fast only while the balance and credit, past what it keeps (codeActions' `keep`), carry this
+   * many seconds of what that burns over its income. Without it, it never looks at the balance: it asks whatever the
+   * money says, and the terminals turn it down. Every profile that looks uses the same few seconds (CARRY_SEC): profiles
+   * differ by how well they stream and how they play, not by thrift.
    */
   thrift?: number
-  /** False: it leaves the terminals, harnesses and prompt forms as day 1 set them (benchCode does nothing). */
+  /** False: it keeps the one terminal the game gives it. */
   setup?: boolean
   playtest: boolean
   /** Seconds it waits after a playtest before the next one; without it, 20 (a breath, a look at chat). */
@@ -66,13 +54,8 @@ export interface Coder {
   play: { endAt: number; at: number; report: PlaytestReport; sent: number; playedAt: number } | null
   lastPlay: number // clock sec the last playtest ended
   sentAt: Record<number, number> // clock sec it last pressed Enter in each terminal: a refused start waits a moment
-  // What money that is not there held back this tick: fast mode it wants and the balance and credit, with nothing kept
-  // back, cannot carry, and per terminal the chip it chose because its biggest swarm, with room for it under the cap,
-  // was more than they could carry. What it keeps for its next purchase is not counted: that money is there.
+  // It wants Fast and the balance and credit, with nothing kept back, cannot carry it.
   heldFast: boolean
-  lean: Record<number, number>
-  // A player who follows the bench (sim/person.ts): the lever the bench named needs more money than there is.
-  heldLever: boolean
 }
 
 export const makeCoder = (): Coder => ({
@@ -85,36 +68,16 @@ export const makeCoder = (): Coder => ({
   lastPlay: -1e9,
   sentAt: {},
   heldFast: false,
-  lean: {},
-  heldLever: false,
 })
 
-/**
- * Before a stream: open its terminals, fill each harness from its spell's preset with the cards it owns now, set
- * shouts or rambles. A big spender's second harness is CRANK IT once it owns a Swarm; a conducting one puts the
- * Conductor on COOK IT and that swarm.
- */
-export function benchCode(s: GameState, style: CodeStyle): Action[] {
-  const a = s.agents
-  const out: Action[] = []
-  if (style.setup === false) return out
-  for (let n = a.terminals.length; n < style.terminals; n++) out.push({ type: 'agents/open' })
-  a.harnesses.forEach((h, i) => {
-    const spell: SpellWord = i === 1 && style.big && a.cards.includes('swarm') ? 'CRANK IT' : h.spell
-    out.push({ type: 'agents/spell', harness: i + 1, spell, preset: true })
-  })
-  if (style.careful && style.big && a.harnesses.length >= 2) out.push(...carefulSwarm(s))
-  // The ring goes on the harnesses it builds with (COOK IT and its swarm); FIX IT stays a prompt of its own.
-  const ring = STRAPS[a.strap].head && a.cards.includes('conductor')
-  if (style.conduct && ring)
-    a.harnesses.slice(0, 2).forEach((_, i) => out.push({ type: 'agents/head', harness: i + 1, on: true }))
-  for (const t of a.terminals) {
-    if (t.form !== style.form) out.push({ type: 'agents/form', term: t.id, form: style.form })
-  }
-  return out
+/** Before a stream: it opens the terminals it keeps. */
+export function setUpCode(s: GameState, style: CodeStyle): Action[] {
+  const have = s.agents.terminals.length
+  if (style.setup === false || have === 0) return []
+  return Array.from({ length: Math.max(0, style.terminals - have) }, () => ({ type: 'agents/open' }) as const)
 }
 
-/** The seconds of a step up's burn over income that the balance must carry before a bot that looks takes it. */
+/** The seconds of Fast's burn over income that the balance must carry before a bot that looks takes it. */
 export const CARRY_SEC = 30
 
 /**
@@ -129,69 +92,19 @@ function affords(s: GameState, style: CodeStyle, perSec: number, keep: number): 
 }
 
 /**
- * The swarm harness made careful: a Planner, two Swarms, the Builder, a Tester, cut to the strap's sleeves from the
- * least needed (the Tester, then the Planner, then a Swarm). Nine builders only while they are at most half the worker
- * cap: wider, the stage waits for the other terminals' agents and holds them all up behind it. Slots it does not own
- * the card for are left as the preset filled them.
- */
-function carefulSwarm(s: GameState): Action[] {
-  const a = s.agents
-  const n = STRAPS[a.strap].slots
-  const nine = AGENTS.swarmN ** 2 <= workerCap(s) / 2
-  const order: SlotCard[] = ['planner', ...(nine ? ['swarm' as const] : []), 'swarm', 'builder', 'tester']
-  const want = order.filter((c) => a.cards.includes(c))
-  for (const drop of ['tester', 'planner', 'swarm'] as const) {
-    if (want.length <= n) break
-    const i = want.lastIndexOf(drop)
-    if (i >= 0) want.splice(i, 1)
-  }
-  if (!want.includes('builder')) return []
-  const slots = [...want, ...Array<SlotCard | null>(n).fill(null)].slice(0, n)
-  return slots.map((card, slot) => ({ type: 'agents/slot', harness: 2, slot, card }))
-}
-
-/**
- * Fast mode, if it wants it and can keep every running job going in it, and one more of its biggest harness when a
- * terminal is free to start one. Regression (verify-money-w3g-r2): it always asked for room for that one more job, so
- * with every terminal busy it stayed in Regular with the money for its running jobs in hand, and `held` counted it.
+ * Fast, if it wants it and can keep every running job going in it, and one more when a terminal is free to start one.
+ * With every terminal busy it does not ask for that one more: it stayed in Regular with the money for its running jobs in
+ * hand.
  */
 function wantsFast(s: GameState, style: CodeStyle, keep: number): boolean {
   if (!style.fast) return false
-  const running = s.agents.terminals.reduce((x, t) => x + (t.job ? burnRate(s, t.job, Math.max(1, t.job.held)) : 0), 0)
-  const fastNow = running * (s.agents.fast ? 1 : AGENTS.fastCost)
+  const jobs = s.agents.terminals.filter((t) => t.job).length
+  const burn = burnRate(s, true)
   // A little slack either way, so the switch does not flap at the line.
   const slack = { ...style, thrift: style.thrift && style.thrift * (s.agents.fast ? 0.7 : 1) }
-  if (!affords(s, slack, fastNow, keep)) return false
-  const biggest = Math.max(0, ...s.agents.harnesses.map((h) => harnessBurn(s, h, true)))
-  // Whether a terminal is free to start one is asked last, only when it decides: ticketFor scans every feature, and
-  // asking it of each idle terminal twice a tick made an expert's day three times slower (fix-money-w3g-r2).
-  return affords(s, slack, fastNow + biggest, keep) || !s.agents.terminals.some((t) => !t.job && ticketFor(s, t) !== null)
-}
-
-/** Whether the balance carries its biggest swarm on top of what runs now (false when it owns none). */
-export function crankPays(s: GameState, style: CodeStyle, keep: number): boolean {
-  const h = s.agents.harnesses.find((x) => x.spell === 'CRANK IT')
-  return h !== undefined && affords(s, style, s.agents.burn.perSec + harnessBurn(s, h), keep)
-}
-
-/** The chip for a terminal's next job: FIX IT for known bugs, its biggest swarm while it can pay, else COOK IT. */
-export function chipFor(s: GameState, t: Terminal, style: CodeStyle, keep: number): number {
-  const hs = s.agents.harnesses
-  if (style.spells === 'raw') return 0
-  if (style.spells !== 'best') {
-    const i = hs.findIndex((h) => h.spell === style.spells)
-    return i >= 0 ? i + 1 : 0
-  }
-  const f = ticketFor(s, t)
-  const fix = f !== null && bugsOf(s, f, 'known').length > 0 ? hs.findIndex((h) => h.spell === 'FIX IT') : -1
-  if (fix >= 0) return fix + 1
-  // The swarm only while the worker cap has room for it now: a stage that cannot get its agents waits, burning nothing
-  // and building nothing, while a smaller harness would have started.
-  const crank = hs.findIndex((h) => h.spell === 'CRANK IT')
-  const room = workerCap(s) - heldAgents(s) >= Math.min(peakAgents(hs[crank] ?? RAW), workerCap(s))
-  if (style.big && room && crankPays(s, style, keep)) return crank + 1
-  const cook = hs.findIndex((h) => h.spell === 'COOK IT')
-  return cook >= 0 ? cook + 1 : hs.length > 0 ? 1 : 0
+  if (!affords(s, slack, jobs * burn, keep)) return false
+  // Whether a terminal is free to start one is asked last, only when it decides: ticketFor scans every feature.
+  return affords(s, slack, (jobs + 1) * burn, keep) || !s.agents.terminals.some((t) => !t.job && ticketFor(s, t) !== null)
 }
 
 /** Keys for `n` more characters of a terminal's prompt, as type-mode letters or mashed keys. */
@@ -215,8 +128,7 @@ function keys(t: Terminal, n: number, mode: CodeStyle['mode'], until: number): A
 /**
  * Its coding this tick. `hands`: whether its hands are free of the Say box (a bot with no microphone mashes Say with
  * the same keyboard). It types only when it has the hands and the budget, and never while it drives a playtest.
- * `keep`: money it keeps in hand past what it codes with (sim/bot.ts keepOf: the machine's next balls, and the price
- * of its next purchase while it saves for one).
+ * `keep`: money it keeps in hand past what it codes with (sim/bot.ts keepOf: the machine's next balls).
  */
 export function codeActions(
   s: GameState,
@@ -231,15 +143,13 @@ export function codeActions(
   const out: Action[] = []
   const fast = wantsFast(s, style, keep)
   if (a.fast !== fast) out.push({ type: 'agents/fast', on: fast })
-  // Held back by money only where the balance and credit, keeping nothing, could not carry it either. A terminal kept
-  // lean for money (a Conductor goes on with the chip it was given) is held back only while that is still so.
+  // Held back by money only where the balance and credit, keeping nothing, could not carry it either.
   c.heldFast = style.fast && !fast && !wantsFast(s, style, 0)
-  if (crankPays(s, style, 0)) c.lean = {}
 
   // Permission prompts: it reads the command, and after a while says yes to the safe ones (mostly).
   for (const t of a.terminals) {
-    const ask = t.job?.pass?.ask
-    if (!ask || ask.state !== 'asking' || t.job!.auto) continue
+    const ask = t.job?.pass.ask
+    if (!ask || ask.state !== 'asking') continue
     let due = c.asks.find((x) => x.term === t.id && x.job === t.job!.id)
     if (!due) {
       const right = chance(dice, style.permRight)
@@ -282,7 +192,7 @@ export function codeActions(
     for (const t of a.terminals) {
       const turn = showingTurn(t.job)
       if (!turn || t.prompt.kind !== 'steer') continue
-      const key = `${t.job!.id}:${turn.agent}:${turn.id}`
+      const key = `${t.job!.id}:${turn.at}:${turn.id}`
       if (c.decided.includes(key)) continue
       c.decided.push(key)
       if (c.decided.length > 40) c.decided.shift()
@@ -294,16 +204,10 @@ export function codeActions(
     }
   if (!c.typing && hands && c.typedSec < style.share * Math.max(now, 1)) {
     const rested = (id: number) => now - (c.sentAt[id] ?? -1e9) >= 3 // a refused start waits a moment
-    const t = a.terminals.find((x) => !x.job && !x.auto && ticketFor(s, x) !== null && rested(x.id))
+    const t = a.terminals.find((x) => !x.job && ticketFor(s, x) !== null && rested(x.id))
     if (t) {
       c.typing = { term: t.id, steer: false }
       c.carry = 0
-      const chip = chipFor(s, t, style, keep)
-      const owned = chip === 0 || harnessOf(s, chip) !== RAW
-      if (chip !== t.chip && owned) out.push({ type: 'agents/chip', term: t.id, chip })
-      const lean = chip !== chipFor(s, t, { ...style, thrift: undefined }, 0) && chip === chipFor(s, t, style, 0)
-      if (lean) c.lean[t.id] = chip
-      else delete c.lean[t.id]
     }
   }
   if (!c.typing || !hands) return out
@@ -329,21 +233,14 @@ export function codeActions(
 }
 
 /**
- * Whether money that is not there holds its build back now: a job waits for money, an idle terminal with a ticket
- * cannot pay to start, or it holds back from fast mode or from its biggest swarm (with room for it under the cap)
- * because the balance and credit, keeping nothing back, cannot carry them, or (a player who follows the bench) every
- * terminal is busy and the lever the bench named, more agents or faster ones, waits for them. Its hands, terminals and the worker cap are
- * the other limits; this one is the owner's (user, 2026-12-14) "money is your primary limit". The season script
- * reports its share of each stream. Regression (verify-money-w3g-r1): it counted fast mode the expert held back to
- * keep seven minutes of income in hand, so the column measured the bot's caution and not a shortage.
+ * Whether money that is not there holds its build back now: a job is on hold, an idle terminal with a ticket cannot pay
+ * to start, or it stays out of Fast because the balance and credit, keeping nothing back, cannot carry it. Its hands and
+ * its terminals are the other limits; this one is the owner's (user, 2026-12-14) "money is your primary limit". The
+ * season script reports its share of each stream.
  */
-export function moneyHolds(s: GameState, c: Coder): boolean {
-  if (c.heldFast || (c.heldLever && s.agents.terminals.every((t) => t.job || t.auto))) return true
-  return s.agents.terminals.some((t) => {
-    if (t.job) return t.job.wait === 'money' || t.job.chip === c.lean[t.id]
-    return !t.auto && ticketFor(s, t) !== null && !canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens')
-  })
-}
+export const moneyHolds = (s: GameState, c: Coder): boolean =>
+  c.heldFast ||
+  s.agents.terminals.some((t) => (t.job ? t.job.held : ticketFor(s, t) !== null && !canAfford(s, startCost(s), 'tokens')))
 
 /**
  * It plays the build when there is something to see: a tier it has not played, or a finished feature to stamp once

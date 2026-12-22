@@ -2,8 +2,8 @@
 
 Streamer Mode is a game of its own, on its own page at `discordwell.com/streamer/`. Civilatum shares its repository and
 is a page of its own too, at `discordwell.com/civilatum/`. You are the streamer xQc, live. You vibe code a Roblox game
-called VIBESLOP with Claude agents, and you keep chat entertained while they work. Chat's interest brings viewers,
-viewers bring money, and money buys agent time. **Score: the stream day and the clock time you publish VIBESLOP. Lower
+called VIBESLOP with Claude, and you keep chat entertained while it works. Chat's interest brings viewers, viewers
+bring money, and money pays for Claude. **Score: the stream day and the clock time you publish VIBESLOP. Lower
 is better.**
 
 Streamer Mode is on the branch `streamer/main`.
@@ -42,7 +42,7 @@ it. An empty field is Claudeus Maximus. (user, 2026-12-21) "No password. Empty n
 being the run's is fine; it should simply suggest the last name you used on a new run." A name is 1 to 25 characters a person sees; control characters, line breaks and characters that cannot be
 drawn are dropped, and braces are refused, with the reason beside the field.
 
-A reload of a run in progress does not ask again, and **Log out of** the name in the bench's menu (⋯) brings the login
+A reload of a run in progress does not ask again, and **Log out of** the name on the pause card brings the login
 back to choose another, with the run waiting behind it. Chat calls the channel
 by its name, and on about a quarter of its lines by a nickname (the same line the same way every time). Mail greets it by
 name, the inbox is its address, and the top bar shows it under LIVE. Played as xQc, every line reads as it always did.
@@ -51,57 +51,29 @@ come, and whenever the server cannot answer, the game uses nicknames it makes it
 
 ### A run
 
-A run is VIBESLOP built and published, a stream day at a time, and the day you publish is the score: **Early** by day 7,
-**On time** by day 16, **Fashionably late** after that, and no day is too late. No day is the last and nothing fails the run.
+A run is VIBESLOP built and published, a stream day at a time, and the day you publish is the score: **Early** by day 8,
+**On time** by day 17, **Fashionably late** after that, and no day is too late. No day is the last and nothing fails the run.
 (user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if you're
-not great at video games, you can do it." On time is set by a scripted beginner who learns, Early by the best a scripted
-person with one pair of hands does (`docs/BALANCE.md`, "Money as the limit, and the score's lines").
+not great at video games, you can do it." `docs/BALANCE.md` has the days the scripted players publish on.
 (user, 2026-12-19) "let's not have a time limit or fail state. if you suck as a player or didn't realize the uprade menu
 existed you can still brute-force it." Each day has three phases.
 
-1. **The bench.** It comes before each stream and has no clock. (user, 2026-12-14) "Before each streaming day you get
-   time to think and you get to build your harness and then you can tell your agency to use that harness." Here you
-   build harnesses, buy from the shop, read yesterday's receipts, run the gear check, set how many terminals you start
-   with, and pick the layout to go live with. The header switches **Type** or **Mash** (M) and **Fast** or **Regular**
-   (F), and + and − open and close a terminal; each key's cap sits at its control.
-   The left column runs the bench's whole height beside the binder of cards: today's goal note, on day 1 the run's
-   goal (what VIBESLOP is, publish it, scored by the day and hour you publish), from day 2 where the run is heading
-   (see "The pace" below), and yesterday's peak, receipt and playtests. The rail on the right holds the
-   layout to go live with, the terminals, the gear check and the shop, and the bar at its foot jumps to each:
-   **Terminals** (the layout and the terminals), **Gear check** and **Shop**. **Go live** (Enter) starts the stream.
-   Going live keeps the desk as it is, so "Go live with" lights the layout the desk is in. A desk rearranged during the
-   last stream is in none: none is lit, a line says the stream opens with the desk as you left it, and 1 to 4 pick one.
+1. **Before the stream.** On day 1 you set up how viewers see and hear you, and nobody mentions code all day (user,
+   2026-12-22: "for the first day you aren't vibecoding at all"). Day 2 opens with the cutscene about the new model, and
+   from then on there is a terminal. From day 3 the night's **Go live** goes straight into the next stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
-   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, or start a new run.
+   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or log
+   out.
 3. **The summary.** It says how the stream ended, with one line about the day. Its panels show the viewers and fans you
-   won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress,
-   the pace, and the meter that brings the next guest. Enter goes to the next bench.
+   won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress
+   and the meter that brings the next guest. **Go live** (Enter) starts the next day.
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
-**The pace.** The bench, the summary and the top bar say where the run is heading if the next days go at the run's pace:
-"At this pace: published on day 31.", with the day's word when it is **Early** or **On time**, and the day alone
-past that (the top bar's line reads "at this pace: day 12, On time", or "at this pace: day 31"; `CLOCK.earlyBy` and
-`CLOCK.lateFrom`, as the ending reads them). No screen calls a run late while it is played (user, 2026-12-21): "my vision
-is that, fundamentally, it's sort of a more relaxed experience. You're role-playing as a millionaire, highly successful
-streamer. It's going to be kind of fun. It's going to be kind of chill."  With nothing built yet the line says so: "No pace yet: nothing is built." The pace is the run's own average
-a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below the run's
-average, and a player who has sped up is paced at the new speed. A day a guest came counts the visit's share of it at
-the run's average and the rest as it went, since the guest's tokens and agents are a gift while the rest of the day is
-your own pace (counted all at the average, it hid a terminal you opened that morning). The last stream day is yesterday on the bench, today on the summary, and live
-it is today so far plus the rest of the day at the bench's pace times today's changes to the desk (a terminal opened,
-Fast turned on, a part bought, on the bench or live), so the top bar starts the stream at the bench's "With today's
-changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole day. A new
-project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast day 2. Day
-1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next build needs
-instead ("246 points to CAR GAME (1)"). Day 1's night gives the day at today's pace with no word for it ("At today's pace it comes out on day 35. Day 1 is
-for finding the buttons."), and on the line under it the lever the next bench names, as it names it
-("Before tomorrow's stream, to publish sooner: Open a second terminal: about day 17, 8 days sooner, a point costs about
-the same. It adds prompts to type, and chat pays less while you type."); a player who cannot pay for one hears the one
-to save for, what it needs and what earns it ("The next thing to burn money on: ..."). With every
-point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the
-forecast.
+No screen says when the game will come out: the day is named once, on the ending. (user, 2026-12-21) "my vision is that,
+fundamentally, it's sort of a more relaxed experience. You're role-playing as a millionaire, highly successful streamer.
+It's going to be kind of fun. It's going to be kind of chill."
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
 with it. That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first
@@ -110,12 +82,9 @@ pulled part of the way toward where yesterday closed. A dead stream costs fans a
 ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience
 each time and you do have to play deadwatch to build up a critical audience again. but you can do that" Its night says
 when chat left, how many fans left that day, that nothing else was lost, and the way back: Deadwatch is free, and Alt+3
-puts it on stream. Its line about the day says the agents kept working through it only on a day one ran ("Nobody was
-watching. No agent was working either." on one none did). The next bench says it again in one line under the pace, and
-so does the bench of a channel whose money is gone (after a dead stream as well, the line says both) or whose fans are
-under half of where the run began. Live, with the money gone or interest under 20, the line under the interest needle
-says so and names Deadwatch ("Chat is nearly gone [Alt 3] Deadwatch is free"; `ui/bench/wayBack.ts`,
-`ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
+puts it on stream. A night that closes with too few fans for a stream to pay for code says the same, and how far the climb
+has come (`ui/screens/wayBack.tsx`). Live, with the money gone or interest under 20, the line under the interest needle
+says so and names Deadwatch ("Chat is nearly gone [Alt 3] Deadwatch is free"; `ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
 under 20. With your hands already on Deadwatch and the money gone, the line sends you to nothing that costs money: "You
 burned it all [T] talks". It never sends them to code that is on hold for money either, whatever the interest: "Code
 waits for money".
@@ -123,9 +92,8 @@ waits for money".
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
 
-**Starting over.** **New run**, on the pause card and in the bench's menu (⋯ beside the day; Esc or a click outside
-closes it), asks once, "Lose day N?", in the same words in both: **Start over** (Enter) discards the run and opens the
-login, then day 1's bench, and **Keep it** (Esc) closes the question.
+**Starting over.** **New run**, on the pause card, asks once, "Lose day N?": **Start over** (Enter) discards the run and
+opens the login, then day 1, and **Keep it** (Esc) closes the question.
 
 A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
 time or Fashionably late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
@@ -138,8 +106,7 @@ the 40,000 fans a channel starts with, the people who left come back to a stream
 (`AUDIENCE.comebackFrom`), and the better it likes it, the faster (`comeback()` in `sim/systems/audience`): nearly all
 of them for Deadwatch, half as many for anything else, and hardly any for a slot machine. It takes the play and the talk
 together: Deadwatch left idle or on autopilot, or a silent stream, wins none back, and talking alone does not either.
-That climb leads to the critical audience, about 32,000 fans, where an ordinary stream's income pays one agent again;
-`docs/BALANCE.md`, "The way back", has it as measured.
+That climb leads to the critical audience, about 36,000 fans, where an ordinary stream's income pays for one terminal again.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
@@ -154,7 +121,7 @@ stages. They come out of how each source is worth more or less to chat:
 1. **Early.** Code on stream is new to chat, so a terminal in the frame entertains. Code's freshness wears while it is
    on stream, and over the whole run. Off stream it comes back only to where that day began.
 2. **The long middle.** Code bores chat. You carry the stream with Gacha Gamblor, Deadwatch, your voice and your face,
-   while the agents work in windows off stream.
+   while Claude works in windows off stream.
 3. **The end.** The build in the Roblox window is worth more the further VIBESLOP is built, more when you play it than
    when it drives itself, and fresh again at each new build. Publishing needs clean playtests, so the end of a run is
    playtesting on stream.
@@ -223,32 +190,27 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
   grow faster than interest, so a hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype
   train. Mail: Streamr payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
   Gamblor's payouts.
-- **Out.** Agents bill money for every worker-second they run. There are no tokens to buy ahead: xQc pays by the API.
-  Fast mode works faster, costs more a second, and costs a little more a point. Gacha Gamblor's bets, the shop, and the
-  link in a scam mail.
-- **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
+- **Out.** Claude costs money for every second a terminal works. There are no tokens to buy ahead: xQc pays by the API.
+  Fast is about twice as quick for more than twice the money. Gacha Gamblor's bets, Claude Auto-Spin once, and the link
+  in a scam mail.
+- **Credit.** Gifted token credit, from mail and guests, pays for Claude before money does. It is gone at midnight.
 
 Money is what limits a player who plays well (user, 2026-12-14: "money is your primary limit"; 2026-12-21, on making it
-so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). An agent costs $72 a second
-and one prompt keeps a terminal at work for minutes, so a stream of a few prompts burns tens of thousands of dollars, and
-there is always more to burn it on: the bench names the next thing with what it takes ("The next thing to burn money
-on: ..."), and once the last points are a stream away or in, a bigger bet at Gacha Gamblor and how long the money lasts at
-it. Being out of money is the edge of what you can burn tonight and never more than that.
+so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). One terminal at work costs
+$72 a second and a prompt keeps it at work for two minutes, so a stream of a few prompts burns tens of thousands of
+dollars, and a second terminal or Fast always burns more. Being out of money is the edge of what you can burn tonight and
+never more than that.
 
 Money never goes below $0. A job starts only if the balance covers its first 10 s (`AGENTS.startGuardSec`), and a
-running job waits when the money runs out. Jobs on hold go back to work one at a time, the cheapest first, each once the
+running job waits when the money runs out. Jobs on hold go back to work one at a time, each once the
 balance carries it and what already runs for 30 s (`AGENTS.resumeSec`): the money that comes in till then stays yours, and
-PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held jobs wait for their 30 s. A bench that opens
-without the money to get a terminal, or all the jobs on hold, going again names no purchase: it says how many jobs stopped, at
-what sum one goes on and all of them, that chat pays once you are live, and that Deadwatch is free. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
-out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
-cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Deadwatch is free,
+PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
+out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and whether
+Regular would start it now; when it would not, it says that Deadwatch is free,
 as a job put on hold for money does. Going broke never ends the run, because Deadwatch is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
-under PAID BY CREDIT, so its lines add up to NET. When the layout the bench will go live with
-puts Gacha Gamblor on stream and the money cannot drop a ball (or Claude Auto-Spin, owned and on, needs more than you
-have), "Go live with" says so, with the sums, and that Deadwatch is free.
+under PAID BY CREDIT, so its lines add up to NET.
 
-No mail says you used fast mode or a swarm: any mail that can come to anyone is true for anyone.
+No mail says you used Fast: any mail that can come to anyone is true for anyone.
 
 ### Silence
 
@@ -267,8 +229,7 @@ they'll say stuff in chat."
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime over the channel's name, viewers, interest
 and where it is heading (with why, while it falls), money and its rate (or "Burned in 0:40" when the money would run out
-within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter with the
-pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
+within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter, a terminal waiting on you (an Allow?, a wrong turn or an
 idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a fuller bar,
 its key and one word, Allow?, Steer or Asks, then nothing, never its key alone: it gives way before the build's name
 is cut; the terminal's window still says what it waits for),
@@ -296,38 +257,36 @@ The four layouts sit on the top bar:
    other terminals beside it.
 4. Wide: a wide frame that one game fills.
 
-Hold or right-click a layout to save the desk into it. Alt+Shift+1 to 4 applies one live, and 1 to 4 picks one on the
-bench.
+Hold or right-click a layout to save the desk into it. Alt+Shift+1 to 4 applies one.
 
 If the browser window is too small to read the desk in, the screen says **Too small** and a live stream pauses. Make the
 browser window bigger, or press **Play anyway**.
 
 ### The windows
 
-**Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. It shows its ticket, the
-harness as a row of pips with the lit card's seconds, the job's cost, and a log. The prompt line holds a suggested
-prompt in xQc's voice. In **Type** you type it letter by letter. In **Mash** any keys fill it. Enter sends it. A short
-prompt is a shout and a long one a ramble, and \ swaps between them. A longer prompt is a stronger brief, and a ramble
-also makes fewer wrong turns. The chip before the prompt picks the raw prompt ("just do it": one Builder) or one of your
-harnesses, with [ and ]. Click the backlog to pick a ticket, or let the terminal take the next one. Things that want you
-take the log's space in big type:
+**Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. It shows the feature it is
+on, the three passes of the prompt with the seconds left in this one, what the prompt has cost, and a log. The prompt line
+holds a suggested prompt in xQc's voice. In **Type** you type it letter by letter, in **Mash** any keys fill it, and the
+button at the terminal's foot swaps them. Enter sends it. A short prompt is a shout and a long one a ramble, and \ swaps
+between them. A longer prompt is a stronger brief, and a ramble also makes fewer wrong turns. Things that want you take
+the log's space in big type:
 
-- **A wrong turn.** An agent heads the wrong way. The prompt line becomes the steer. Send it in time, or the wrong turn
+- **A wrong turn.** Claude heads the wrong way. The prompt line becomes the steer. Send it in time, or the wrong turn
   lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
   and its Enter are dropped until you pause typing, and the foot says "Too late".
-- **A permission prompt.** The lit card stops until you answer: 1 allows, 2 denies. Allowing a risky command can blow up
+- **A permission prompt.** Claude stops until you answer: 1 allows, 2 denies. Allowing a risky command can blow up
   the pass, and denying a safe one can bring a bug.
-- **PAUSE IT** stops every stage, and nothing bills while it holds.
+- **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
-Sending into a busy terminal slams it: the agent re-reads for a while, billing and making nothing, and the prompt you
+Sending into a busy terminal slams it: Claude re-reads for a while, billing and making nothing, and the prompt you
 typed is spent. The work already done stays. While you type into a busy terminal, a band on its own row over the prompt
 says so before you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for each
 slam in the last 20 seconds or so, up to six). Under the shortest prompt Enter sends, Enter is refused and slams
 nothing, so the band says how many keys are left before it would. The band never covers the log's foot, where a
 permission prompt's answers sit, and while the job waits for your answer or for PAUSE IT it says so: waiting alone does
-nothing then. In a two-row terminal that asks, the permission card says it in short under its answers instead. Wait for
-the job, then send. You start with one terminal and can open more on the bench, up to four. One you open on the bench
-joins claude 1's window as its front tab when the layout has no room for it, so the stream never starts with it hidden.
+nothing then. In a two-row terminal that asks, the permission prompt says it in short under its answers instead. Wait for
+the job, then send. You start with one terminal, and the small + on a terminal's title bar opens another, up to four, for
+nothing. It takes free cells of the desk, or joins that window as a tab when there are none.
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
@@ -339,7 +298,7 @@ unfixed bugs switched on, driven by you while the window has focus. Press B, cli
 within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
 Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
 recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops. When VIBESLOP is fully built,
-**Publish** (P) waits beside **Play**. Publishing ends the run, so with every feature stamped P asks once, in a card just
+**Publish** (P) waits beside **Play**. Publishing ends the run, so with every feature stamped P asks once, in a box just
 above the Publish button, and a second P while it shows publishes. With a feature still to stamp, P says which are
 missing.
 
@@ -367,8 +326,9 @@ on average. Its odds are dealt from a shuffled deck of tickets, so each deck's w
 share. Bigger bets open as your fans grow and stay open; a new channel can already bet $500 a ball, and its machine
 starts at $100. The bet says what it is to this chat ("bores chat", "chat wants more", "chat loves it"), and the edge
 under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
-so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops balls for you, worth less to chat than
-your own hand, and it stops when money runs low. A toggles it.
+so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There
+actually is an upgrade that makes Claude auto-spin for you.") is a button on the machine once you can afford it. Claude
+then drops balls for you, worth less to chat than your own hand, and stops when money runs low. A toggles it.
 
 **The two games.** (user, 2026-12-21) "it works if you have money; if you play cheap balls your audience is less
 interested. So Gacha is good when you have money and an audience, because spending a lot playing Gacha for a
@@ -491,8 +451,8 @@ the guest is on a call tile in the frame and in chat. The tile docks down the si
 When code reaches both sides, it docks along the frame's bottom edge and the windows there end above it, so the call
 never covers a terminal. There the line folds to the guest's words and one row, and the pointer anywhere on it opens the
 replies above it, across its width. Code on stream beats anything else and stops wearing, token credit
-arrives, every agent runs at fast mode's speed for the Regular price, every prompt lands as a full ramble's brief,
-more agents may run, and interest jumps. Their
+arrives, Claude works at Fast's speed for the Regular price, every prompt lands as a full ramble's brief, and interest
+jumps. Their
 lines want answers: say their name or a word of the line, send the Say box's reply to them, press T while a game has
 your keys, or click a reply on the call tile. The reply the keys send wears their key on the tile: T in a game, ↵ in
 chat. A line left on read cuts the call short. Events never overlap, and the guests take turns, so nobody comes twice
@@ -516,142 +476,27 @@ keep clear of it: the banner moves beside it, a little smaller if it must, or un
 and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the
 camera off, the face keys and an idle motion drive it. Your video is never drawn.
 
-### Harnesses and the shop
+### Claude
 
-(user, 2026-12-14) "All the harnesses look kind of like physical harnesses with card slots so it's like a loose
-interpretation of reality. ... You actually get to set up your harnesses. That's part of the game." A harness is a strap
-of sleeves on the bench's felt. Cards sit in the sleeves and run left to right. Its tag carries a spell word such as
-COOK IT, SWARM IT or FIX IT, and picking a spell fills its preset with the cards you own. You start with one harness and
-can buy two more.
+(user, 2026-12-22) "yeah just drop the socketable harness thing. This game has enough going on with just the streaming and
+Claude mechanics". So this is all of it.
 
-| Card | What it does |
-|---|---|
-| Builder | Builds. Fixes known bugs first. A Builder straight after a Builder is tired. |
-| Planner | Every Builder after it makes fewer bugs and wrong turns. |
-| Tester | Runs tests. Finds logic bugs. |
-| Judge | Grades the work and sends wrong turns that landed back. |
-| Swarm | The next card runs as three. Two in a row make nine. |
-| Conductor | Clips into the head ring. The terminal takes the next ticket by itself, forever. |
+You type a prompt, or mash it, and press Enter. Claude builds for about two minutes in three passes, and each pass moves
+the game on. Now and then it takes a wrong turn you steer back, or asks permission. It costs money by the second.
 
-Every harness needs a Builder. A new run's strap is COOK IT's recipe with the one card it owns: a Builder and a tired
-Builder after it, worse than one Builder on Speed, Cost and Bugs and better on Hands, since one prompt runs both. For one
-pair of hands that is the better strap: over the first three days on one terminal it made more income than one Builder
-on 23 of 24 runs and more points on 21 of 24 (the person and the person with a microphone, seeds 4651-4654 and
-4751-4758). The bench says when a card does nothing where it sits, its gauges show what the
-arrangement will do, and **Dry run** (D) plays it through. On the bench, Left and Right pick a sleeve, Up, Down and
-Space cycle the cards that fit it, Backspace empties it, and Tab goes to the next harness.
-
-A job's seconds are one figure: its stages' work at the current speed. The bench's "A job 240 s" and the terminal's
-start line ("On the stove: one builder, one builder. 240 s") both read it (`workSec` in `sim/systems/agents/cards.ts`).
-The dry run lists the stages, which add up to it, then what a job averages waiting on your answer to a permission
-prompt, on a Judge's redos and on the Conductor's next ticket, and the total with those waits.
-
-A Builder works for two minutes in three passes of 40 seconds (`AGENTS.stageSec`, `AGENTS.passSec`). Each pass fixes the
-known bugs first, may take a wrong turn or stop at a permission prompt, and lands its points as it ends, so one Enter
-moves the build again and again while you are back on the stream.
-
-**The levers.** Each control that sets the pace says, in one line under it, what it does to speed and to money, with the
-numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash** (any key
-types in Mash; typed keys while you talk fill the two-track combo, chat's HOW, twice as fast as mashed ones), the
-terminal count (what one more makes for one pair of hands and the prompts it adds, "A second makes about 1.6× the
-points for one pair of hands, and 1.6× the prompts to type", or how much the worker cap lets it add), the worker cap, and each card on the strap (its seconds
-and money a second, and what it does to the cards after it; the money is what its stage bills on that strap, the 10% to
-coordinate included when the strap has more than one stage or a swarm, and a Swarm's is a multiple of the next card's).
-
-Every pace figure on the bench comes from one model of a desk for one pair of hands (`ui/bench/hands.ts`), fitted from
-the scripted person (`sim/person.ts`), who types every prompt, talks, spins and answers chat with one pair of hands. It
-reads three of the strap's gauges, Speed, Cost and Hands, and the terminals and the worker cap: the agents make no more
-than every terminal's jobs at the Speed gauge and no more than the cap's agents can, the hands feed no more than a share
-set by the Hands gauge and the seconds a point they give the build whatever the strap (a terminal's first prompt, the
-playtests), and the two limits meet softly. A Conductor takes the typing (its Hands gauge reads 0), not those seconds.
-After a retune `scripts/balance/bench-fit.ts` fits it again in one command. It rises with Speed and falls with Cost and Hands, so a change
-that makes every gauge better never makes the forecast later; when a change makes it later, the line says which gauge
-did it ("Later: more prompts to type for the same points (Hands).", or Speed, or under the worker cap Cost). Speed
-prints two decimals; when a change of the strap alone makes the day sooner and no gauge, as printed, reads better, the
-line names the gauge that did it ("Sooner: each job builds a little faster (Speed)."). The same model says how many seconds a day the
-hands type, and each second typed costs the stream: Gacha Gamblor sits idle and nobody talks while you type, so for the
-person 33 more seconds a day cost about a quarter of the day's income.
-
-Under the forecast, whatever its word, the pace panel names the lever, or set of levers pulled together, that brings the
-publish day soonest by the model and that the money carries, or, when none moves it by a whole day, lands the last point
-most hours of stream sooner (an hour at the least: "about day 7, 4 hours sooner"): another terminal, or two or three at once, fast mode, the
-Swarm, the Planner, each strap in the shop, the one a strap needs bought with it (a card or strap bought, then put to work
-by the harness's own recipe), the rungs of the worker cap, the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
-leaves the ring empty, so a fill keeps a Conductor that is on it). Prompt Caching builds no faster and is named, after
-those, while it takes more off the rest of the build's bill than it costs ("and the rest of the build costs about $89,000
-less"): where money is the limit, a cheaper point is more points. Of two on the same day, the one that leaves the
-stream as it is goes first, then the cheaper in the shop, the cheaper point and the faster. A lever that leaves more to
-type than the desk as it stands says what it costs in its line ("Buy the Swarm, then open a second terminal, turn on
-Fast and fill harness 1 from its COOK IT recipe: about day 11, 24 days sooner, $10,000 in the shop, a point costs 1.48×.
-It adds prompts to type, and chat pays less while you type."). The score is the day you publish, and measured to
-publishing (`scripts/balance/lever-publish.ts`; the table is `.drafts/streamer/notes/lever-to-publishing.md`) a terminal
-or Fast brought the scripted person's day sooner on nearly every bench, 10 to 15 days sooner on day 2, while chat paid
-less each day on the way; until 2026-12-21 the bench named only a lever that adds no typing, and on the first night and
-day 2 it named none. On unseen seeds one named lever of 42 was followed by a dead stream (personMic seed 5206's day 2:
-the second, third and fourth terminals, then $28,000 spent in the shop on the same bench). The income lost is said, not
-a veto, unless the run would go broke for it: a lever that adds typing is named only when the money in hand and the
-income it leaves carry a day of its desk in its own mode (Fast when it turns Fast on). With the Conductor
-on, the hands no longer type each prompt, so another terminal or Fast keeps the stream too.  It never names the
-second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card you own would fill. With
-every terminal open, Fast on and nothing on sale that builds faster it says so ("This is what full burn looks like."), and
-with the last points a few hours away, that they land before midnight. The Judge and the Tester are not weighed: they make
-better work, not more points. A set never carries a lever that adds no speed and saves no typing on top of the rest.
-
-The line says the steps in the order they are taken: what to buy, then what its button does ("Buy the Chest Rig and the
-Conductor, then open a fourth terminal, fill harness 1 from its COOK IT recipe and put the Conductor on its head ring:
-about day 9, 3 days sooner, $28,000 in the shop, a point costs 1.2×."). While a part is left to buy, the button pulls
-nothing and opens that part's shop row; once everything is bought, the button does the rest at once. A lever is weighed
-by the desk it leads to against the desk the day's bench opened with, so what is left of it once a part is bought makes
-the same day for the same money, and following the button and the shop rows ends on the desk the first line described,
-with "With today's changes" at the day it said. The money it needs is the screens unit's
-rule: a day of a lever's tokens (the run's pace, sped up by what the lever does to each job, not by the jobs another
-terminal adds) within your balance and a day's income, its price on top; at the start of the day an eighth of a day of
-its tokens in hand for a free lever and half a day beside the price for one you buy (what the shop has already taken on
-this bench counts as a price paid); and your balance and a day's income carry a day of the lever's desk in Regular, as
-the model's hands run it (`MONEY_RULE` in `ui/bench/levers.ts`), and never more than the points still to build cost. Where they cannot, money is the limit, and a channel whose money cannot pay its own
-pace (broke after a dead stream) is offered no lever. If nothing you can afford brings the day sooner, the panel names,
-whatever the word, the one that needs the least money ("The next thing to burn money on:"), what it needs,
-how much is missing, and what the last stream made, and with Fast on a desk the money does not carry, the cheaper point
-in Regular. That one pulls nothing: with a
-part to buy, its button opens the part's shop row, and with none it is a line, not a button. When no lever is left at
-all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this pace.",
-or "a little more than this pace"). For the person and the person with a microphone the lever named, taken alone, made
-more points over the next three days on at least three benches in four, and its line says the typing it adds whenever
-the model says its desk types more than the desk as it stands: not of the Chest Rig
-once Fast is on, which then takes typing off the hands. A change made on the bench shows as
-"With today's changes: about day N", measured against the desk the day's bench opened with, which a reload keeps
-(`ui/bench/levers.ts`, `ui/bench/opening.ts`). When a terminal opened or Fast turned on at the bench, with what the
-shop has taken since, leaves a desk the money in hand and a day's income no longer carry all day (the
-end-of-day part of the rule a lever is named by), where the desk the bench opened with was carried, the panel says so
-("This desk can burn more than you have tonight: $22,572 in hand lasts it to midnight, $5,097 more than there is.").
-
-The bench also names what holds the build that the pace does not say: a terminal held on an Allow card ("claude 1 waits
-on an Allow card: it builds nothing until you answer."), a guest whose invite lapsed yesterday, the empty sleeves of a
-strap you bought, with nothing built yet, that a prompt starts the build, and with every point in and money left, the
-biggest bet at Gacha Gamblor that money can lose in a stream (`ui/bench/notes.ts`). On a broke bench on
-a guest's day it says the guest brings token credit, not that tokens wait for chat.
-
-More workers make results faster and cost more for each point. (user, 2026-12-14) "if you use more like large agent
-workflows then you can get more results at the cost of less efficiency: faster results, less efficiency." A cap limits
-the workers running across all terminals, and a job that would pass it waits. A guest raises it while on call.
-
-The shop sells, for money and on the bench only:
-
-- **Harness tech:** the cards past the Builder, bigger straps (more sleeves, and a head ring from the Chest Rig up), and
-  the second and third harness. Each opens at a build of VIBESLOP, and some need another item first.
-- **Upgrades:** Claude Auto-Spin, the rungs of the worker cap, and prompt caching, which makes agent time cheaper.
-- Gacha Gamblor's bigger bets are listed too. They open free with fans.
-
-Fast mode is one switch for every terminal, on the bench header and on the top bar. (user, 2026-12-14) "You can switch
-between fast mode and regular mode."
+- **Fast** is one switch for every terminal, on the top bar: about twice the speed for more than twice the money. (user,
+  2026-12-14) "You can switch between fast mode and regular mode."
+- **More terminals** cost nothing to open: more to type, more that gets built, more it burns. Two terminals on the same
+  feature get in each other's way.
+- **Claude gets quicker** by itself with every playable build of VIBESLOP you reach, so a run speeds up as it goes.
+- While a guest is on call, Claude works at Fast's speed for the Regular price.
 
 ### Bugs, playtests and publishing
 
 VIBESLOP is fifteen features in five departments, built across seven builds. Build points fill the features a few at a
-time. A new project builds fast: until the first playable build, CAR GAME (1), the agents' points count several times
-over. The bench's Cost gauge says so ("3× boost"), and on the first bench after it ends, that it is over. The work
-brings bugs, each a named way the build breaks. Logic bugs can be found by a Tester. Feel bugs show only
-in a playtest. A found bug waits for a fix, and a Builder on that feature fixes it first. Now and then a fix does not
+time. A new project builds fast: until the first playable build, CAR GAME (1), the work counts several times
+over. The work brings bugs, each a named way the build breaks, and a playtest finds them. A found bug waits for a fix, and
+the next prompt on that feature fixes it first. Now and then a fix does not
 hold, and the bug comes back in a later playtest ("IT'S BACK").
 
 A playtest stamps a feature clean when you reach the build's goal with nothing of that feature showing, the feature
@@ -700,7 +545,7 @@ hard." The two-track combo rewards it.
 
 ### Playing with voice and camera
 
-Each sense is separate, and each is optional. Turn them on in the bench's **Gear check**, or from the top bar's
+Each sense is separate, and each is optional. Turn them on as you set up on day 1, or in the **Gear check**, from the top bar's
 microphone and camera icons while live. Before any device opens, the game says: "Your microphone and camera are
 processed in this browser. Nothing is recorded or sent anywhere."
 
@@ -783,13 +628,13 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | Folder | What is there |
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
-| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `bench/` the bench and its sections, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
+| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
-| `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, agent lines, wrong turns, spells), `mail.ts` (mail and the guest roster), `screens.ts` (shop, summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
+| `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
 
 Streamer Mode shares a few store-free modules with Civilatum: the 1440x900 `Stage` (`src/ui/kit/Stage.tsx`), the typing
 rules (`src/ui/typing/model.ts`), the synth and music of `src/ui/audio/`, and the dice (`src/sim/rng.ts`). It never
@@ -807,7 +652,7 @@ them.
   comment above it says why each comes where it does.
 - A system writes only its own slice and reaches the others through the functions their `index.ts` exports, such as
   `charge()` and `giftCredit()` in money, `feedAudience()`, `openMoment()` and `bump()` in the audience.
-- No `Math.random`, `Date`, timers or browser objects. All dice come from the run's seed, and the inbox, the agents'
+- No `Math.random`, `Date`, timers or browser objects. All dice come from the run's seed, and the inbox, the terminals'
   words and the Gacha machine keep dice of their own, so text and mail never move the game's dice. `sim/purity.test.ts`
   checks every sim file, and the side-game engines and content the sim imports, for these rules.
 - The fast games run at frame rate in their views and report to the sim through actions. Deadwatch sends
@@ -843,8 +688,6 @@ For scripts, `window.streamerAudio` plays a cue, mutes and reads the sound's lev
 These let a new part arrive without edits to the shell:
 
 - A window's body is `ui/windows/<kind>/body.tsx`, default-exporting a component. `ui/windows/registry.tsx` finds it.
-- A bench section is `ui/bench/sections/<name>/section.tsx`, default-exporting a component, with `title` and `order`
-  exported beside it, and `badge` if it wants one. The gear check and the shop are the two today.
 - A part page is any `part.tsx` under `src/streamer/`, default-exporting a component (see "Dev pages").
 - A new system is one line in `sim/types.ts` and one in `SYSTEMS` in `sim/core.ts`.
 
@@ -866,12 +709,8 @@ under `civilatum/`.
 
 (user, 2026-12-19) "you can pretty much always recover your run, at least for now". A save another build wrote goes
 on: `ui/save.ts` fingerprints the state's shape, and a save of another shape has each field it lacks filled in as a new
-run of its seed has it (`ui/old-saves/` keeps saves written by five earlier builds, the live one included, and
-`save.test.ts` plays each on). The builds up to commit 471535b kept a field in the clock for how a run was lost, always
-empty in them, and the loader drops it; a save of theirs left at one of the old endings would open as the next day's
-bench with its money, fans, build and upgrades as they were. A save of a `SAVE_VERSION` this build does not know (a
-change of meaning bumps it), or one that cannot be read or played, is refused and a new run starts, and the bench says
-so. A dev page reads the save and never writes or clears it.
+run of its seed has it. A save of a `SAVE_VERSION` this build does not know (a change of meaning bumps it; 2 since the
+harness went, 2026-12-22), or one that cannot be read or played, is refused and a new run starts. A dev page reads the save and never writes or clears it.
 
 ### Dev pages
 
@@ -881,7 +720,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 |---|---|
 | `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=deadwatch`. |
 | `&seed=<n>` | Pins the run's dice. |
-| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, on its next bench. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as Claudeus Maximus without it. |
@@ -893,16 +732,16 @@ open your real microphone and camera without a click, though. Every fixture but 
 on.
 The game on a dev page opens only the fakes as it loads, but whenever the switches are sent again (`stream/configured`),
 it opens every device they have on. The `playtest` fixture sends them as it loads. A fake that fails sends them too, so
-`&fixture=bench&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
+`&fixture=morning&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
 
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
 unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `newmodel` (the cutscene that opens
-day 2), `senses-avatar`, `senses-camera`, `senses-speech`, `senses-voice`, `ui-audio`, `ui-bench`,
-`ui-bench-sections-gear`, `ui-bench-sections-shop`, `ui-live`, `ui-screens`, `ui-senses-bench`, `ui-windows-call`,
-`ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`, `ui-windows-roblox` and `ui-windows-terminal`. Each part
-reads parameters of its own, listed in the comment at the top of its `part.tsx`. List them again with `find src/streamer
--name part.tsx`. One part shows your video: `senses-camera` draws the live camera beside its readings, to tune the
-tracker by. The game never does.
+day 2), `senses-avatar`, `senses-camera`,
+`senses-speech`, `senses-voice`, `ui-audio`, `ui-live`,
+`ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
+`ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
+of its `part.tsx`. List them again with `find src/streamer -name part.tsx`. One part shows your video: `senses-camera`
+draws the live camera beside its readings, to tune the tracker by. The game never does.
 
 ### Scripts and tests
 
@@ -919,7 +758,7 @@ and a player, a saved run or a script would be worse off. A unit's own rules, wo
 2026-12-21: "tests should not assert what the code already makes clear"). So most changes need no test, and a test that
 fails because you meant the change is a test to delete.
 
-`sim/wrecked.test.ts` plays a whole run by script from the worst place; `ui/save.test.ts` loads runs saved by earlier builds (`ui/old-saves/`);
+`sim/wrecked.test.ts` plays a whole run by script from the worst place; `ui/save.test.ts` saves a run and plays it on;
 `ui/imports.test.ts` and `sim/purity.test.ts` follow the imports; `ui/keys.test.ts` compares each window's keys with the
 desk's (a new window goes in its table); `ui/draws.test.tsx` draws every state a run passes through. The balance is
 played with the scripts below after a large change. A view is checked through its part page in Chrome.
@@ -937,12 +776,10 @@ of player, in one table: the day each publishes, what held its build back, what 
 command line, for that run only:
 
 ```
-npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,follower,personBest,best AGENTS.workerSec=80
+npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,person,personBest,best AGENTS.costPerSec=80
 ```
 
-`scripts/balance/streamer-options.ts` prices each way of running the agents over a stream: the points a second and the
-dollars a point of every harness, in Regular and in fast mode. `docs/BALANCE.md`, section "Streamer Mode", has the
-runs' results, the profiles and how to run both scripts.
+`docs/BALANCE.md`, section "Streamer Mode", has the runs' results, the profiles and how to run both scripts.
 
 These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
 their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs` and `builds/shots.mjs`
@@ -955,7 +792,7 @@ judging to you, so its exit code says nothing.
 | `scripts/fit-streamer.mjs` | Everything on the live screen fits where it is drawn, at 1280x720, 1440x900 and 1920x1080: the layouts, every pane at every size, the top bar at its longest, the toasts, the hint, and drags. |
 | `scripts/drive-events.mjs` | The guest events and the mail clocks, played by keys and clicks. |
 | `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |
-| `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the shop, the summary and the endings. |
+| `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the summary and the endings. |
 | `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Deadwatch on the real desk, with a real mouse and keyboard. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/call/strip.check.mjs` | The call docked along the frame's bottom edge: a real mouse moving step by step from its folded row reaches each reply, and a click answers. |
@@ -994,15 +831,11 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
 | `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks, how late recognized words come. |
-| `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Auto-Spin. |
+| `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Claude Auto-Spin and its price. |
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
-| `AGENTS`, `STRAPS` | `sim/systems/agents/tuning.ts` | Stage times, the cards' effects, swarm efficiency, bugs, wrong turns, permission prompts, the Conductor, prompt power, the new project's fast start, worker-second prices, fast mode, what a job held for money waits for. |
-| `UNLOCKS` | `sim/systems/agents/shop.ts` | Harness tech: price, the build it opens at, what it needs. |
-| `UPGRADES`, `MODS` | `sim/systems/upgrades/tuning.ts` | Auto-Spin, the worker cap's rungs, prompt caching. |
+| `AGENTS` | `sim/systems/agents/tuning.ts` | A prompt's length and its passes, what they build by the build reached, bugs, wrong turns, permission prompts, prompt power, the new project's fast start, what a second costs, Fast, what a job on hold for money waits for. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
-| `MONEY_RULE` | `ui/bench/levers.ts` | What the bench asks in hand before it names a lever. |
-| `HANDS_MODEL` | `ui/bench/hands.ts` | The bench's model of one pair of hands (`scripts/balance/bench-fit.ts` fits it). |
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
@@ -1034,10 +867,11 @@ The decisions and where they are kept:
 | Only a big expression counts. | `sim/systems/senses/tuning.ts`, `senses/camera/expression.ts` |
 | Shout-outs are generous. | `sim/systems/chat/match.ts`, `sim/systems/chat/tuning.ts` |
 | Rainbow names are sayable. | `content/chat.ts`, `content/rainbowHeard.ts`, `ui/senses/bench/names.ts` |
+| No harness: a prompt is one Claude (2026-12-22). | `sim/systems/agents/` |
+| No code on day 1 (2026-12-22). | `sim/systems/agents/tuning.ts` |
 | Claude Auto-Spin is an upgrade. | `content/screens.ts`, `sim/systems/gacha/index.ts` |
-| Bigger agent workflows: faster results, less efficiency. | `sim/systems/agents/tuning.ts` |
 | A lot of money. | `sim/systems/money/tuning.ts` |
 
-Code comments also cite the design drafts (`stream.md`, `economy.md`, `harness.md`, `builds.md`, `look.md`) and the
-agents' notes (`notes/<label>.md`, `play-w3d`). Those are in `.drafts/streamer/design/` and `.drafts/streamer/notes/`,
+Code comments also cite the design drafts (`stream.md`, `economy.md`, `builds.md`, `look.md`) and the
+builders' notes (`notes/<label>.md`, `play-w3d`). Those are in `.drafts/streamer/design/` and `.drafts/streamer/notes/`,
 outside git. This page is the record in the repository.

@@ -192,7 +192,7 @@ export const audienceSystem: System = {
     }
   },
   onEvent(s, ev) {
-    if (ev.type === 'desk/cut') seeFrame(s) // on the bench too: what goes on air when the stream starts
+    if (ev.type === 'desk/cut') seeFrame(s) // off stream too: what goes on air when the stream starts
     if (s.clock.phase !== 'live') return
     if (ev.type === 'stream/gesture') react(s, ev.valence, ev.via)
     else if (ev.type === 'stream/twoTrackFull') {
@@ -416,7 +416,7 @@ function deadwatchWorth(s: GameState, perf: number): number {
  */
 const codeShows = (s: GameState): boolean => codeOn(s) || s.audience.codeIdleSec < T.codeGraceSec
 
-/** Code on now, with no grace: at work, or a prompt being typed (agents canCode). */
+/** Code on now, with no grace: at work, or a prompt being typed (agents codeAtWork, codeTyped). */
 const codeOn = (s: GameState): boolean => s.audience.inputs.codeCan || s.audience.inputs.codeTyping
 
 /**

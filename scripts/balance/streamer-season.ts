@@ -1,5 +1,5 @@
 // Streamer Mode's runs, played by the bot: every profile over N seeds until it publishes or the days run out, and what
-// money did to the pace. The lever for the economy (notes/build-economy-w3e.md): money should limit the player, and
+// money did to the pace. What to turn for the economy (notes/build-economy-w3e.md): money should limit the player, and
 // the day a run publishes should follow from how well it streams. One summary row a run, then a row a day for each
 // profile's runs.
 //   npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
@@ -10,7 +10,7 @@
 // A JSON of every run goes to $SEASON_JSON when it is set. Money is counted two ways (scripts/balance/limits.ts says
 // how, build-personfix-w3o says why): money STOPPED the build while a job waited for money or a free terminal's ticket
 // could not pay to start; money was SHORT while it stopped it or the bot ran smaller than it wanted for want of money
-// (kept out of fast mode, or a smaller harness than its biggest swarm: agents/bot.ts moneyHolds). Per run, over the
+// (kept out of Fast: agents/bot.ts moneyHolds). Per run, over the
 // days from day 2 to publishing (the building days): shortD (days money was short for a quarter of the stream or more,
 // of the building days: the column called `bound` until build-personfix-w3o), stopD (the same for money stopped),
 // short% and stop% (the shares of those days' live seconds), waitd (days some job waited for money or a start was
@@ -36,13 +36,11 @@ import type { FixtureName } from '../../src/streamer/sim/fixtures'
 import type { GameState } from '../../src/streamer/sim/types'
 import { dayAverages } from '../../src/streamer/sim/systems/audience'
 import { clockLabel, paceOf } from '../../src/streamer/sim/systems/clock'
-import { heldAgents } from '../../src/streamer/sim/systems/agents'
+import { working } from '../../src/streamer/sim/systems/agents'
 import { earnedOf } from '../../src/streamer/sim/systems/money'
 import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
 import { moneyHolds } from '../../src/streamer/sim/systems/agents/bot'
 import { autoPlaying } from '../../src/streamer/sim/systems/gacha'
-import { workerCap } from '../../src/streamer/sim/systems/upgrades'
-import { benchAdviser } from '../../src/streamer/ui/bench/adviser'
 import { limitShares, moneyShort, noLimits, tickLimits } from './limits'
 import type { Limits } from './limits'
 
@@ -55,7 +53,7 @@ const detail = process.argv[5] ?? 'first'
 const ALL = PROFILES as Record<string, BotProfile>
 /**
  * $SEASON_FROM: a fixture each run starts from in place of a new game (sim/fixtures.ts), for example `floored`, the
- * channel dead streams took to the floor with $0 on its next bench: a run driven broke by the game's own rules.
+ * channel dead streams took to the floor with $0 on its next day: a run driven broke by the game's own rules.
  */
 const FROM = process.env.SEASON_FROM as FixtureName | undefined
 if (FROM && !FIXTURES.includes(FROM)) throw new Error(`no fixture ${FROM}: ${FIXTURES.join(', ')}`)
@@ -80,9 +78,9 @@ interface Day {
   tokens: number // tokens today, gifted credit included
   credit: number // gifted credit used today
   gachaNet: number // payouts less bets
-  upgrades: number
-  agents: number // workers running, averaged over the stream
-  cap: number
+  autoSpin: number // paid for Claude Auto-Spin
+  busy: number // terminals with a job, averaged over the stream
+  terminals: number
   moneyWait: number // seconds some job waited for money
   short: number // the share of the stream money was short: it stopped the build or the bot ran smaller (moneyHolds)
   stopped: number // the share of the stream money stopped the build: a job waited, or a start could not be paid
@@ -98,7 +96,7 @@ interface Day {
   live: number // live seconds
   olSec: number // of those, the seconds with Deadwatch on stream
   olEarned: number // income earned in those seconds
-  use: string // shares of the stream: fast mode on / a playtest on / some job waiting for agents / typing a prompt
+  use: string // shares of the stream: Fast on / a playtest on / typing a prompt
 }
 
 interface Run {
@@ -158,10 +156,9 @@ interface LimitRun {
 }
 const limitRuns: LimitRun[] = []
 
-/** Everything bought so far: upgrades, cards, the strap, harnesses. */
+/** What is bought and open: Claude Auto-Spin, the terminals. */
 function owned(s: GameState): string[] {
-  const a = s.agents
-  return [...s.mods.owned, ...a.cards.filter((c) => c !== 'builder'), ...(a.strap !== 'lanyard' ? [a.strap] : []), ...(a.harnesses.length > 1 ? [`harness${a.harnesses.length}`] : [])]
+  return [...(s.gacha.autoOwned ? ['autoSpin'] : []), ...s.agents.terminals.map((t) => `term${t.id}`)]
 }
 
 function play(name: string, seed: number): Run {
@@ -170,13 +167,13 @@ function play(name: string, seed: number): Run {
   // A run has mail to answer: a profile that talks and was given no policy reads it and takes every guest.
   const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
   const s = FROM ? fixtureState(FROM, seed) : createGame(seed)
-  const bot = makeBot(profile, seed, benchAdviser)
+  const bot = makeBot(profile, seed)
   const run: Run = { profile: name, seed, result: 'playing', pace: '', day: 0, at: '', money: 0, fans: 0, peakViewers: 0, tokens: 0, earned: 0, mail: 0, bought: [], guests: [], shortDays: [0, 0], stopDays: [0, 0], building: { live: 0, short: 0, stopped: 0 }, waited: 0, refused: 0, waitDays: 0, left: 0, leftBuilt: 0, atBuilt: -1, tail: 0, olLive: 0, olIncome: 0, ended: {}, days: [] }
   let had = owned(s)
-  const next = (): number => (s.clock.phase === 'bench' ? s.clock.day : s.clock.day + 1)
+  const next = (): number => (s.clock.phase === 'offline' ? s.clock.day : s.clock.day + 1)
   let builtAt = -1
   const lim: LimitRun = { profile: name, seed, published: null, income: 0, tokens: 0, left: 0, days: [] }
-  while ((s.clock.phase === 'bench' || s.clock.phase === 'summary') && next() <= capDays) {
+  while ((s.clock.phase === 'offline' || s.clock.phase === 'summary') && next() <= capDays) {
     const limits = noLimits()
     let agentSec = 0
     let moneyWait = 0
@@ -187,14 +184,13 @@ function play(name: string, seed: number): Run {
     let refused = 0
     let callouts = 0
     let autoSpins = 0
-    const use = { fast: 0, play: 0, cap: 0 }
+    const use = { fast: 0, play: 0 }
     let olSec = 0
     let olEarned = 0
     let lastEarned: number | null = null
     const log = playDay(s, bot, (x) => {
       if (x.agents.fast) use.fast += 0.1
       if (x.build.playtest) use.play += 0.1
-      if (x.agents.terminals.some((t) => t.job?.wait === 'agents')) use.cap += 0.1
       for (const ev of x.outbox) {
         if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
         if (ev.type === 'stream/calledOut') callouts++
@@ -202,7 +198,6 @@ function play(name: string, seed: number): Run {
       if (autoPlaying(x)) autoSpins += 0.1
       x.outbox.length = 0
       if (boughtToday === null) {
-        // The bench is done once the stream runs: what it bought there shows now.
         const now = owned(x)
         boughtToday = now.filter((o) => !had.includes(o))
         had = now
@@ -216,8 +211,8 @@ function play(name: string, seed: number): Run {
       lastEarned = nowEarned
       if (builtAt < 0 && x.build.points >= TOTAL_POINTS) builtAt = x.money.balance
       else if (builtAt >= 0) run.tail += 0.1
-      agentSec += heldAgents(x) * 0.1
-      if (x.agents.terminals.some((t) => t.job?.wait === 'money')) moneyWait += 0.1
+      agentSec += working(x) * 0.1
+      if (x.agents.terminals.some((t) => t.job?.held)) moneyWait += 0.1
       const holds = !!profile.code && moneyHolds(x, bot.coder)
       if (holds) held += 0.1
       const before = moneyShort(limits)
@@ -246,9 +241,9 @@ function play(name: string, seed: number): Run {
       tokens: m.spent.tokens + m.creditUsed,
       credit: m.creditUsed,
       gachaNet: income.gacha - m.spent.gacha,
-      upgrades: m.spent.upgrades,
-      agents: liveSec > 0 ? agentSec / liveSec : 0,
-      cap: workerCap(s),
+      autoSpin: m.spent.autoSpin,
+      busy: liveSec > 0 ? agentSec / liveSec : 0,
+      terminals: s.agents.terminals.length,
       moneyWait,
       short: liveSec > 0 ? held / liveSec : 0,
       stopped: liveSec > 0 ? limits.moneyStop / liveSec : 0,
@@ -260,7 +255,7 @@ function play(name: string, seed: number): Run {
       refused,
       callouts,
       autoSpins,
-      use: [use.fast, use.play, use.cap, s.agents.today.typingSec].map((v) => Math.round((100 * v) / Math.max(1, liveSec))).join('/'),
+      use: [use.fast, use.play, s.agents.today.typingSec].map((v) => Math.round((100 * v) / Math.max(1, liveSec))).join('/'),
       live: liveSec,
       olSec,
       olEarned,
@@ -325,7 +320,7 @@ function summaryRow(r: Run): string {
 
 function dayRow(d: Day): string {
   const g = d.guests.length > 0 ? d.guests.join(',') : ''
-  return [pad(d.day, 3), padR(d.ended, 5), pad(Math.round(d.points), 6), pad(`+${Math.round(d.made)}`, 6), pad(d.tier, 2), pad(Math.round(d.interest), 4), pad(k(d.viewers), 6), pad(k(d.fans), 6), pad(`$${k(d.earned)}`, 7), pad(`$${k(d.tokens)}`, 7), pad(`$${k(d.gachaNet)}`, 7), pad(`$${k(d.upgrades)}`, 6), pad(`$${k(d.money)}`, 7), pad(`${d.agents.toFixed(1)}/${d.cap}`, 7), pad(Math.round(d.moneyWait), 4), pad(`${Math.round(100 * d.short)}%`, 5), pad(`${Math.round(100 * d.stopped)}%`, 4), pad(d.refused, 3), pad(d.callouts, 3), pad(Math.round(d.autoSpins), 4), pad(d.prompts, 3), pad(d.bet, 5), pad(k(-d.silenceFans), 6), padR(d.stage3, 10), padR(d.use, 12), padR(d.split, 19), padR(g, 10), d.bought.join(' ')].join(' ')
+  return [pad(d.day, 3), padR(d.ended, 5), pad(Math.round(d.points), 6), pad(`+${Math.round(d.made)}`, 6), pad(d.tier, 2), pad(Math.round(d.interest), 4), pad(k(d.viewers), 6), pad(k(d.fans), 6), pad(`$${k(d.earned)}`, 7), pad(`$${k(d.tokens)}`, 7), pad(`$${k(d.gachaNet)}`, 7), pad(`$${k(d.autoSpin)}`, 6), pad(`$${k(d.money)}`, 7), pad(`${d.busy.toFixed(1)}/${d.terminals}`, 7), pad(Math.round(d.moneyWait), 4), pad(`${Math.round(100 * d.short)}%`, 5), pad(`${Math.round(100 * d.stopped)}%`, 4), pad(d.refused, 3), pad(d.callouts, 3), pad(Math.round(d.autoSpins), 4), pad(d.prompts, 3), pad(d.bet, 5), pad(k(-d.silenceFans), 6), padR(d.stage3, 10), padR(d.use, 12), padR(d.split, 19), padR(g, 10), d.bought.join(' ')].join(' ')
 }
 
 const runs: Run[] = []
@@ -336,11 +331,11 @@ for (const name of names) for (const seed of seeds) {
   process.stderr.write(`${name} ${seed}: ${r.result} d${r.day} (${((Date.now() - t0) / 1000).toFixed(1)} s)\n`)
 }
 
-console.log('money, over the building days (day 2 to publishing): stop = money stopped the build (a job waited for money, or a free terminal\'s ticket could not pay to start); short = stopped, or the bot ran smaller than it wanted for want of money (kept out of fast mode, or a smaller harness than its biggest swarm: moneyHolds). shortD and stopD: days with that a quarter of the stream or more (shortD was `bound`); short% and stop%: shares of those days\' live seconds')
+console.log('money, over the building days (day 2 to publishing): stop = money stopped the build (a job waited for money, or a free terminal\'s ticket could not pay to start); short = stopped, or the bot ran smaller than it wanted for want of money (kept out of Fast: moneyHolds). shortD and stopD: days with that a quarter of the stream or more (shortD was `bound`); short% and stop%: shares of those days\' live seconds')
 console.log(['profile', 'seed', 'result            ', 'pace    ', 'shortD', 'stopD', 'short%', 'stop%', 'waitd', 'waits', 'refd', 'money   ', 'left', 'lb  ', 'atB ', 'tail', 'fans  ', 'peakV ', 'tokens  ', 'earned  ', 'mail', 'ol live', 'ol $', 'guest days  ', 'streams ended     ', 'bought@day'].join(' | '))
 for (const r of runs) console.log(summaryRow(r))
 if (detail !== 'none') {
-  const header = '  d end   points  today ti  int  views   fans  earned  tokens   gacha   upgr   money  agents wait short stop ref  co auto  pr   bet silent pt/fd/fx/st fst/pt/cap/ty sub/don/gift/mail$k  guests     bought'
+  const header = '  d end   points  today ti  int  views   fans  earned  tokens   gacha   auto   money   terms wait short stop ref  co auto  pr   bet silent pt/fd/fx/st fst/pt/ty sub/don/gift/mail$k  guests     bought'
   for (const r of runs) {
     if (detail === 'first' && r.seed !== seeds[0]) continue
     console.log(`\n${r.profile} seed ${r.seed}\n${header}`)
@@ -349,10 +344,10 @@ if (detail !== 'none') {
 }
 if (process.env.SEASON_JSON) writeFileSync(process.env.SEASON_JSON, JSON.stringify(runs, null, 1))
 
-// What limits the build: the shares of the live seconds (hands / money stopped / agents / playtest), the run's and
+// What limits the build: the shares of the live seconds (hands / money stopped / every terminal busy / playtest), the run's and
 // each day's, and the share money was short.
-console.log('\nwhat limits the build: % of all live seconds, hands/mstop/agents/playtest (mstop = money stopped the build, as stop above); short = money short, as above; int = mean interest; nights = money in hand each night in days of the run\'s mean income')
-console.log(['profile  ', 'seed', 'published', 'income/d', 'tokens/d', 'left    ', 'run h/mstop/a/p', 'short', ' int', 'by day: h/mstop/a/p int nights'].join(' | '))
+console.log('\nwhat limits the build: % of all live seconds, hands/mstop/busy/playtest (mstop = money stopped the build, as stop above); short = money short, as above; int = mean interest; nights = money in hand each night in days of the run\'s mean income')
+console.log(['profile  ', 'seed', 'published', 'income/d', 'tokens/d', 'left    ', 'run h/mstop/b/p', 'short', ' int', 'by day: h/mstop/b/p int nights'].join(' | '))
 for (const r of limitRuns) {
   const tot = noLimits()
   for (const d of r.days) for (const key of Object.keys(tot) as (keyof Limits)[]) tot[key] += d.limits[key]

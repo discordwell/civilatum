@@ -7,10 +7,9 @@ import { GachaView } from '../../../gacha/GachaView'
 import type { GachaViewHandle } from '../../../gacha/GachaView'
 import { useAudio } from '../../../gacha/audio'
 import type { SpinCount } from '../../../gacha/types'
-import { STAKE_TITLE } from '../../../content/screens'
+import { AUTO_SPIN_TEXT, STAKE_TITLE } from '../../../content/screens'
 import { stakeShow, stakeSize } from '../../../sim/systems/audience'
-import { autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
-import { owns } from '../../../sim/systems/upgrades'
+import { GACHA, autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
 import { fmtInt } from '../../format'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
@@ -48,7 +47,17 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       onBet={(bet) => act({ type: 'gacha/bet', bet })}
       onSpin={spin}
       money={s.money.balance}
-      auto={owns(s, 'autoSpin') ? g.auto : undefined}
+      sale={
+        !g.autoOwned && s.money.balance >= GACHA.autoPrice
+          ? {
+              label: AUTO_SPIN_TEXT.buy,
+              price: GACHA.autoPrice,
+              title: AUTO_SPIN_TEXT.title,
+              onBuy: () => act({ type: 'gacha/buyAuto' }),
+            }
+          : undefined
+      }
+      auto={g.autoOwned ? g.auto : undefined}
       onAuto={(on) => act({ type: 'gacha/auto', on })}
       autoNeeds={autoSpinNeeds(s)}
       boardSpins={focused}

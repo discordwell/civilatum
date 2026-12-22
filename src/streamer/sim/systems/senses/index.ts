@@ -58,14 +58,14 @@ export const sensesSystem: System = {
     })
   },
   // Times are clock seconds, which start again at 0 each stream: today starts clean. The camera reports only changes,
-  // so its last read carries over, and so does the gear check done on the bench.
+  // so its last read carries over, and so does the gear check done before it.
   onGoLive(s) {
     const v = s.senses
     const c = v.camera
     s.senses = fresh({ ...v, camera: c && { ...c, at: 0, bigSince: c.big ? LONG_AGO : 0 } })
   },
   // (privacy) The words heard are pruned on live ticks, which stop with the stream and while it pauses: they go then,
-  // so no word the player said waits in the state (and its save) through a pause, the summary or the bench.
+  // so no word the player said waits in the state (and its save) through a pause, the summary or the night.
   onDayEnd(s) {
     s.senses.bestTwoTrackSec = Math.max(s.senses.bestTwoTrackSec, s.senses.today.twoTrackSec)
     s.senses.heard = []
@@ -116,7 +116,7 @@ export const sensesSystem: System = {
     if (!isSenses(a)) return false
     const v = s.senses
     const now = s.clock.sec
-    // The camera's read and the gear check count in every phase: the gear check is done on the bench.
+    // The camera's read and the gear check count in every phase: the gear check can be done before a stream.
     if (a.type === 'stream/senses') {
       v.config = { mic: a.mic, camera: a.camera }
       emit(s, { type: 'stream/configured', mic: a.mic, camera: a.camera })
@@ -234,7 +234,7 @@ export const cameraFace = (c: CameraRead, now: number): Expr =>
 
 /**
  * A camera read arrives. Its face is big from SENSES.bigFace and stays big while over SENSES.bigFaceKeep. A big face
- * ticks off its half of the gear check at once (on the bench no clock runs to hold it by). A face named outright, with
+ * ticks off its half of the gear check at once (off stream no clock runs to hold it by). A face named outright, with
  * no strength (a bot, a script), is big and held already.
  */
 function readFace(s: GameState, expr: Expr, strength: number | undefined): void {
@@ -394,7 +394,7 @@ export function holdFace(s: GameState, expr: Expr, sec: number): void {
 }
 
 /**
- * The harness calls this for each key that advanced a prompt: two-track reads it. `mash` for mashed input, `words`
+ * The terminals call this for each key that advanced a prompt: two-track reads it. `mash` for mashed input, `words`
  * the prompt's words, so reading it aloud earns less.
  */
 export function notePromptKey(s: GameState, prompt: { mash: boolean; words: readonly string[] }): void {

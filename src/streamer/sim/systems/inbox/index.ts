@@ -129,7 +129,7 @@ export const inboxSystem: System = {
   handle(s, a) {
     if (!isInbox(a)) return false
     const phase = s.clock.phase
-    if (phase !== 'bench' && phase !== 'live') return true
+    if (phase !== 'offline' && phase !== 'live') return true
     const box = s.inbox
     switch (a.type) {
       case 'inbox/open': {
@@ -519,7 +519,7 @@ export const waiting = (s: GameState): Mail[] => s.inbox.mail.filter(pending)
 
 /**
  * How long a waiting mail has: 'tomorrow' when it is due on a later stream day, else the live seconds left today (the
- * whole stream on the bench before it).
+ * whole stream before it).
  */
 export function timeLeft(s: GameState, m: Mail): number | 'tomorrow' {
   if (m.due.day > s.clock.day) return 'tomorrow'

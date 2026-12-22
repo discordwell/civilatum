@@ -1,11 +1,11 @@
 // The clock: days, phases, the stream's six minutes, and how the run ends (SPEC section 3).
 
 /**
- * bench: before a stream, untimed (harnesses, upgrades, yesterday's receipts, the layout). live: the stream.
- * summary: the night after. won: published, the only end of a run (user, 2026-12-19: "let's not have a time limit or
+ * offline: a day before its stream (day 1's setting up, day 2's cutscene; the page goes straight on from the others).
+ * live: the stream. summary: the night after. won: published, the only end of a run (user, 2026-12-19: "let's not have a time limit or
  * fail state").
  */
-export type Phase = 'bench' | 'live' | 'summary' | 'won'
+export type Phase = 'offline' | 'live' | 'summary' | 'won'
 
 /** How a stream ended: the clock ran out, chat left (15 s at interest 0), the player ended it, or it was published. */
 export type EndReason = 'time' | 'dead' | 'quit' | 'won'
@@ -28,14 +28,14 @@ export interface ClockState {
 }
 
 export type ClockAction =
-  | { type: 'clock/goLive' } // bench -> live
+  | { type: 'clock/goLive' } // offline -> live
   | { type: 'clock/endStream' } // end today's stream early; nothing pays per minute left, so it only costs the day
   | { type: 'clock/skipTutorial' } // (user, 2026-12-22) "if you've played before you have an option to skip the tutorial"
-  | { type: 'clock/nextDay' } // summary -> the next day's bench
+  | { type: 'clock/nextDay' } // summary -> the next day, offline
   | { type: 'clock/pause'; paused: boolean }
 
 export type ClockEvent =
-  | { type: 'clock/bench'; day: number }
+  | { type: 'clock/offline'; day: number }
   | { type: 'clock/live'; day: number }
   | { type: 'clock/paused'; paused: boolean } // the live stream paused or resumed
   | { type: 'clock/end'; day: number; by: EndReason }

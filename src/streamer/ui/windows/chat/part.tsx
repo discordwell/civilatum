@@ -21,7 +21,7 @@ import '../../desk/desk.css'
 
 function setUp(): void {
   const s = getState()
-  if (s.clock.phase === 'bench') act({ type: 'clock/goLive' })
+  if (s.clock.phase === 'offline') act({ type: 'clock/goLive' })
   if (s.clock.phase === 'live') act({ type: 'desk/focus', pane: 'chat' })
   refresh()
 }

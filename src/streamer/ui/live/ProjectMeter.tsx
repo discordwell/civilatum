@@ -1,17 +1,14 @@
 // The top bar's two readouts of the build (look.md 9): the Fast chip beside the money, and the project meter. Fast
-// mode is one switch for every terminal (harness.md 9); the chip shows it and flips it. The meter names VIBESLOP's
+// is one switch for every terminal; the chip shows it and flips it. The meter names VIBESLOP's
 // current build, marks the tiers on its bar, and in the playtest stage counts the stamps that publishing needs.
 import { FEATURE_IDS, TIERS } from '../../builds'
 import { AGENTS } from '../../sim/systems/agents'
 import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
 import type { GameState } from '../../sim/types'
-import { PACE_TEXT } from '../../content/screens'
 import { fmtInt } from '../format'
 import { Icon } from '../icons'
 import { PROJECT } from '../panes'
 import { act } from '../store'
-import { liveForecast } from '../bench/opening'
-import { paceShort, paceTip } from '../bench/pace'
 import { newBuild } from '../windows/roblox/events'
 import './project.css'
 
@@ -24,9 +21,9 @@ export function FastChip({ s }: { s: GameState }) {
       data-cell="fast"
       onClick={() => act({ type: 'agents/fast', on: !on })}
       aria-pressed={on}
-      title={`${on ? 'Fast mode' : 'Regular mode'}: click to switch. Fast is ${AGENTS.fastSpeed}x the speed and ${
+      title={`${on ? 'Fast' : 'Regular'}: click to switch. Fast is ${AGENTS.fastSpeed}x the speed and ${
         AGENTS.fastCost
-      }x the money a second.${burn > 0.5 ? ` The agents burn $${Math.round(burn)} a second.` : ''}`}
+      }x the money.${burn > 0.5 ? ` Claude burns $${Math.round(burn)} a second.` : ''}`}
     >
       <Icon name="bolt" size={10} />
       Fast
@@ -40,10 +37,6 @@ function next(s: GameState): { title: string; points: number } | null {
   return t ? { title: t.title, points: t.points } : null
 }
 
-/** "246 points to CAR GAME (1)": day 1's line under the meter. */
-export const nextLine = (title: string, left: number): string =>
-  PACE_TEXT.next.replace('{left}', fmtInt(Math.max(1, Math.ceil(left)))).replace('{build}', title)
-
 export function ProjectMeter({ s }: { s: GameState }) {
   const b = s.build
   const p = Math.max(0, Math.min(1, b.points / TOTAL_POINTS))
@@ -56,18 +49,12 @@ export function ProjectMeter({ s }: { s: GameState }) {
   const title = `${TIERS[b.tier]!.title}: ${fmtInt(b.points)} of ${fmtInt(TOTAL_POINTS)} points. ${
     n ? `Next: ${n.title} at ${fmtInt(n.points)}.` : 'Every build reached.'
   } ${stamped} of ${FEATURE_IDS.length} features have a clean playtest.`
-  // The pace while live (play-w3f): the bench's forecast, its day and word beside the meter and in the tooltip, with
-  // today's changes to the desk counted from the first second (verify-teach-w3g-r2).
-  const f = liveForecast(s)
-  const pace = f && !f.built ? f : null
-  // Day 1 has no forecast live (pace.ts): its line says how far the next build is, which only counts down.
-  const first = !pace && !b.yesterday && n && s.clock.phase === 'live' ? n : null
   return (
     <span
       key={fresh ? `new-${fresh.tier}` : 'meter'}
-      className={`sm-bar-cell sm-build${ready ? ' ready' : ''}${fresh ? ' news' : ''}${pace || first ? ' paced' : ''}`}
+      className={`sm-bar-cell sm-build${ready ? ' ready' : ''}${fresh ? ' news' : ''}`}
       data-cell="build"
-      title={pace ? `${title} ${paceTip(s, pace)}` : title}
+      title={title}
     >
       {/* (user, 2026-12-14) "VIBESLOP is a good name" */}
       <span className="sm-bar-label">{PROJECT}</span>
@@ -87,16 +74,6 @@ export function ProjectMeter({ s }: { s: GameState }) {
         ))}
       </span>
       <span className="sm-bar-num">{Math.floor(p * 100)}%</span>
-      {pace && (
-        <span className={`sm-bar-pace ${pace.word ?? 'none'}`} data-pace={pace.word ?? 'none'}>
-          {paceShort(pace)}
-        </span>
-      )}
-      {first && (
-        <span className="sm-bar-pace next" data-pace="next">
-          {nextLine(first.title, first.points - b.points)}
-        </span>
-      )}
     </span>
   )
 }

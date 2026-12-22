@@ -1,25 +1,15 @@
-// A terminal: one Claude Code session working on VIBESLOP (harness.md 4, 10 and 11; look.md 4 and 9). The header says
-// what it is on, how far that feature is, the harness as a row of pips with the lit card's seconds, and the job's cost.
-// The log scrolls in the mono face with the player's own words in it. The prompt line shows xQc's suggested prompt
-// with what the player has typed over it, after the spell chip. A wrong turn, a permission prompt and the funny moments
+// A terminal: one Claude Code session working on VIBESLOP (look.md 4 and 9). The header says what it is on, how far that
+// feature is, the job's three passes with the lit one's seconds, and its cost. The log scrolls in the mono face with the
+// player's own words in it. The prompt line shows xQc's suggested prompt with what the player has typed over it. A wrong turn, a permission prompt and the funny moments
 // take the log's space in big type, so they read from across the desk. Everything the player does here is an action.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FEATURES } from '../../../builds'
 import { WRONG_TURNS } from '../../../content/coding'
 import { pressKey } from '../../../../ui/typing/model'
-import {
-  AGENTS,
-  agentsWanted,
-  gauges,
-  harnessOf,
-  promptPower,
-  showingTurn,
-  termOf,
-} from '../../../sim/systems/agents'
+import { AGENTS, burnRate, promptPower, showingTurn, speedOf, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import { bugsOf } from '../../../sim/systems/build'
-import { tokenPrice, workerCap } from '../../../sim/systems/upgrades'
 import type { GameState } from '../../../sim/types'
 import { fmtCompact, fmtMoney, fmtTimer } from '../../format'
 import { Icon } from '../../icons'
@@ -30,7 +20,7 @@ import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
-import { useTypingMode } from './typing'
+import { setTypingMode, useTypingMode } from './typing'
 import {
   busyNote,
   featureOf,
@@ -43,7 +33,7 @@ import {
   ticketLabel,
   toolParts,
 } from './view'
-import type { BusyNote, SteerTail, TermState } from './view'
+import type { BusyNote, SteerTail, TermState, TypingMode } from './view'
 import './terminal.css'
 
 installAgentsEvents()
@@ -56,24 +46,8 @@ interface Mark {
   n: number
 }
 
-/** What a job on this chip's harness costs, about: a few dozen seeded jobs, kept per arrangement and mode. */
-const costMemo = new Map<string, number>()
-function jobCost(s: GameState, t: Terminal): number {
-  const h = harnessOf(s, t.chip)
-  const fast = s.agents.fast
-  const price = tokenPrice(s)
-  const cap = workerCap(s)
-  const key = `${t.chip}|${h.head}|${h.slots.join()}|${fast}|${price}|${cap}`
-  let v = costMemo.get(key)
-  if (v === undefined) {
-    const g = gauges(h, { jobs: 60, fast, price, cap, conductor: h.head })
-    v = g.points * g.costPerPoint
-    costMemo.set(key, v)
-  }
-  return v
-}
-
-const SPELL_OF = (s: GameState, chip: number): string => (chip === 0 ? 'RAW' : harnessOf(s, chip).spell)
+/** What a prompt costs from here, about. */
+const jobCost = (s: GameState): number => (burnRate(s) * AGENTS.jobSec) / speedOf(s)
 
 function Header({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
   const f = featureOf(s, t)
@@ -91,34 +65,28 @@ function Header({ s, t, state }: { s: GameState; t: Terminal; state: TermState }
       <span className="tm-bar" title={`${Math.floor(done * 100)}%`}>
         <i style={{ width: `${done * 100}%` }} />
       </span>
-      {t.auto && <span className="tm-auto">ON ITS OWN</span>}
-      <span className={`tm-pips ${state}`} aria-label="The harness">
+      <span className={`tm-pips ${state}`} aria-label="The passes of this prompt">
         {pips(s, t).map((p, i) => (
           <span key={i} className={`tm-pip ${p.state}`}>
-            {p.label}
-            {p.agents > 1 && <sub>{p.agents}</sub>}
+            {i + 1}
             {p.left !== null && p.state === 'lit' && <em>{Math.ceil(p.left)}s</em>}
           </span>
         ))}
       </span>
-      <span className={`tm-cost${s.agents.fast ? ' fast' : ''}`} title={job ? 'This job so far' : 'About what a job costs'}>
+      <span className={`tm-cost${s.agents.fast ? ' fast' : ''}`} title={job ? 'This prompt so far' : 'About what a prompt costs'}>
         {s.agents.fast && <Icon name="bolt" size={10} />}
-        {job ? fmtMoney(job.cost) : `~${fmtCompact(jobCost(s, t))}`}
+        {job ? fmtMoney(job.cost) : `~${fmtCompact(jobCost(s))}`}
       </span>
     </div>
   )
 }
 
-const TAGS = 9
-
 function LogLine({ l }: { l: Line }) {
-  const tag = l.tag !== undefined && <b className={`tm-tag t${((l.tag - 1) % TAGS) + 1}`}>{l.tag}</b>
   if (l.kind === 'tool') {
     const p = toolParts(l.text)
     if (p)
       return (
         <div className="tm-l tool">
-          {tag}
           <b>{p.verb}</b>
           <span className="tm-arg">({p.arg})</span> <Rest text={p.rest} />
         </div>
@@ -129,7 +97,6 @@ function LogLine({ l }: { l: Line }) {
   const text = l.kind === 'ask' ? l.text.replace(/^\?\s*/, '').replace(/\s*\[Y\] \[N\]$/, '') : l.text
   return (
     <div className={`tm-l ${l.kind}`}>
-      {tag}
       {text}
     </div>
   )
@@ -207,33 +174,24 @@ function AskCard({ t, busy }: { t: Terminal; busy: BusyNote | null }) {
  * Why a job is not working, in a bar at the log's foot, under the log's last line. It names the state while it lasts;
  * the log's own line said what happened when it began, in other words (verify-project-w2-r1: the same words twice).
  */
-function heldText(s: GameState, t: Terminal, state: TermState): string | null {
+function heldText(state: TermState): string | null {
   switch (state) {
     case 'paused':
       return 'Paused. Nothing burns.'
     case 'money':
-      // Held jobs start again once the balance carries them AGENTS.resumeSec (build-rules-w3i): money is in hand till then.
-      return `On hold till the money carries ${AGENTS.resumeSec} s`
+      return 'Out of money: on hold till there is enough to go on'
     case 'reread':
       return 'Re-reading from the top'
-    case 'agents': {
-      const w = agentsWanted(s, t.job!)
-      if (w.behind) return `On hold: in line behind terminal ${w.behind}`
-      const busy = w.busy >= w.cap ? `all ${w.cap}` : `${w.busy} of ${w.cap}`
-      return `On hold: ${busy} agents busy, this step needs ${w.need}`
-    }
     default:
       return null
   }
 }
 
 /** A session that has printed nothing yet opens as Claude Code does: who it is, how it runs, where, and an ask. */
-function Welcome({ s, t }: { s: GameState; t: Terminal }) {
+function Welcome({ s }: { s: GameState }) {
   return (
     <div className="tm-welcome">
-      <b>✻ Claude</b> {s.agents.fast ? 'fast mode' : 'regular mode'}
-      <br />
-      harness <b>{SPELL_OF(s, t.chip)}</b>
+      <b>✻ Claude</b> {s.agents.fast ? 'fast' : 'regular'}
       <br />
       ~/{PROJECT}
       <p>Tell me what to build.</p>
@@ -310,7 +268,7 @@ function useUnderCam(cover: Cover | null) {
 function Log(p: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | null; cover: Cover | null }) {
   const { s, t, state, busy } = p
   const flash = flashOf(s, t.id)
-  const held = heldText(s, t, state)
+  const held = heldText(state)
   const refs = useUnderCam(p.cover)
   return (
     <div className={`tm-log-box${held ? ' held' : ''}`}>
@@ -319,7 +277,7 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | 
       <div className="tm-log" data-nofit ref={refs.log}>
         <div className="tm-lines" ref={refs.lines}>
           <i className="tm-log-cam" ref={refs.cam} aria-hidden />
-          {t.lines.length === 0 && <Welcome s={s} t={t} />}
+          {t.lines.length === 0 && <Welcome s={s} />}
           {t.lines.map((l, i) => (
             <LogLine key={i} l={l} />
           ))}
@@ -339,7 +297,6 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | 
 }
 
 interface PromptProps {
-  s: GameState
   t: Terminal
   focused: boolean
   mark: Mark | null
@@ -367,29 +324,24 @@ function BusyBand({ note, state }: { note: BusyNote; state: TermState }) {
       ? [`Waiting for your answer (1 or 2), then ${left} of work.`, 'Answer, wait, then ↵.']
       : state === 'paused'
         ? [`Paused, ${left} of work left.`, 'Resume, wait, then ↵.']
-        : state === 'agents' || state === 'money'
+        : state === 'money'
           ? [`On hold, then ${left} of work.`, 'Wait, then ↵.']
           : [`Still working, ${left} left.`, 'Wait, then ↵.']
   return (
     <span className="tm-busy" role="status">
-      {`${now} ${when}: this prompt is spent and the agent re-reads ${note.reread} s, billed. ${then}`}
+      {`${now} ${when}: this prompt is spent and Claude re-reads ${note.reread} s, billed. ${then}`}
     </span>
   )
 }
 
-function Prompt({ s, t, focused, mark, state, keep, busy }: PromptProps) {
+function Prompt({ t, focused, mark, state, keep, busy }: PromptProps) {
   const p = t.prompt
   const parts = promptParts(p, keep)
   const steer = p.kind === 'steer'
   const turn = steer ? showingTurn(t.job) : null
   const marked = mark && mark.text === p.text && mark.at === p.at ? mark : null
-  const nextChip = (): void => act({ type: 'agents/chip', term: t.id, chip: (t.chip + 1) % (s.agents.harnesses.length + 1) })
-  const chip = SPELL_OF(s, t.chip)
   return (
     <div className={`tm-prompt${steer ? ' steer' : ''}${focused ? ' focus' : ''}${busy ? ' busy' : ''}`}>
-      <button className={`tm-chip${t.chip === 0 ? ' raw' : ''}`} onClick={nextChip} title="The harness this prompt runs: [ and ]">
-        {chip}
-      </button>
       {/* Its tail is a preview, cut at its last line on purpose: the fit check skips it and checks the next letter. */}
       <p className="tm-text" data-nofit>
         <span className="tm-caret">›</span>
@@ -432,7 +384,6 @@ const STATUS: Record<TermState, string> = {
   idle: 'Idle',
   work: 'Working',
   reread: 'Working',
-  agents: 'Waiting',
   money: 'Waiting',
   ask: 'Asking you',
   steer: 'Wrong turn',
@@ -442,6 +393,7 @@ const STATUS: Record<TermState, string> = {
 interface FootProps {
   s: GameState
   t: Terminal
+  mode: TypingMode
   state: TermState
   focused: boolean
   band: boolean // the busy band is up, with the figures
@@ -456,7 +408,7 @@ interface FootProps {
  */
 const moreKeys = (n: number) => `${n} more key${n === 1 ? '' : 's'}`
 
-function Foot({ s, t, state, focused, band, late }: FootProps) {
+function Foot({ s, t, mode, state, focused, band, late }: FootProps) {
   const refused = refusalOf(s, t.id)
   const p = t.prompt
   let hint: ReactNode
@@ -485,17 +437,19 @@ function Foot({ s, t, state, focused, band, late }: FootProps) {
       <span className="tm-gap" />
       {p.at > 0 && <span className="tm-num">{power}%</span>}
       <button
+        className="tm-mode"
+        onClick={() => setTypingMode(mode === 'type' ? 'mash' : 'type')}
+        title={mode === 'type' ? 'Type the prompt letter by letter. Click to mash any keys instead.' : 'Any key types the next letter. Click to type it yourself.'}
+      >
+        {mode === 'type' ? 'Type' : 'Mash'}
+      </button>
+      <button
         className="tm-form"
         onClick={() => act({ type: 'agents/form', term: t.id, form: t.form === 'short' ? 'long' : 'short' })}
         title="Shout or ramble: \"
       >
         {t.form === 'short' ? 'Shout' : 'Ramble'}
       </button>
-      {t.auto && (
-        <button className="tm-stop" onClick={() => act({ type: 'agents/stop', term: t.id })}>
-          Stop
-        </button>
-      )}
       {t.job && (
         <button
           className={`tm-pause${s.agents.paused ? ' on' : ''}`}
@@ -569,7 +523,6 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
       <Log s={s} t={t} state={state} busy={compact ? busy : null} cover={camCover(s, pane)} />
       {busy && !(compact && state === 'ask') && <BusyBand note={busy} state={state} />}
       <Prompt
-        s={s}
         t={t}
         focused={focused}
         mark={mark}
@@ -577,7 +530,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
         keep={compact ? KEEP_COMPACT : KEEP}
         busy={busy !== null}
       />
-      {!compact && <Foot s={s} t={t} state={state} focused={focused} band={busy !== null} late={late} />}
+      {!compact && <Foot s={s} t={t} mode={mode} state={state} focused={focused} band={busy !== null} late={late} />}
     </div>
   )
 }

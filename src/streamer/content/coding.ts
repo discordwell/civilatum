@@ -1,39 +1,30 @@
 // Streamer Mode: the coding loop's words. Curated from the writers' draft (.drafts/streamer/content/coding.ts,
-// write-prompts, 2026-12-14) down to what the build and agents systems use, with the builds' ids (SPEC 10).
+// write-prompts, 2026-12-14) down to what the simulation uses, with the builds' ids.
 //
 // - Prompts the game suggests for the player to type, in xQc's voice: per feature, stage and rung, per known bug, the
-//   steer for every wrong turn, per spell, any feature at a rung, and the loop's events. Short ones are typed shouts
-//   of 12 to 64 characters; long ones are rambles (harness.md 4: a real choice between the two).
-// - The agent's replies: calm, countable, taking the absurd order seriously (research/prompts.md 13).
-// - Terminal lines: what each card prints while it works, stage banners, verdicts, permission prompts, side quests,
-//   explosions.
-// - Moment scripts: the agents' funny moments, what the terminal shows and what chat says while it can see them.
+//   steer for every wrong turn, any feature at a rung, and the loop's events. Short ones are typed shouts of 12 to 64
+//   characters; long ones are rambles.
+// - Claude's replies: calm, countable, taking the absurd order seriously (research/prompts.md 13).
+// - Terminal lines: what Claude prints while it works, permission prompts, explosions.
+// - Moment scripts: the terminals' funny moments, what the terminal shows and what chat says while it can see them.
 //
 // Every line is the writers' unless a comment above it names its source: those are xQc's own words, verbatim in
-// research/prompts.md. `{name}` placeholders are filled by the agents system (PLACEHOLDERS lists them).
+// research/prompts.md. `{name}` placeholders are filled by the simulation (PLACEHOLDERS lists them).
 import type { BugId, Department, FeatureId, Tier } from '../builds'
 
-/** The rung of his temper a suggestion is written at: harness.md 4 picks it from a feature's trouble. */
+/** The rung of his temper a suggestion is written at, by a feature's trouble. */
 export type Rung = 'calm' | 'problem' | 'crisis' | 'caps' | 'apology' | 'praise'
 
 /** short: a typed shout, 12 to 64 characters. long: a ramble. */
 export type Form = 'short' | 'long'
 
-/** The words a harness can be named with (harness.md 4). COOK IT, SWARM IT and FIX IT are the defaults. */
-export type SpellWord = 'COOK IT' | 'LET HIM COOK' | 'SWARM IT' | 'CRANK IT' | 'LOCK IN' | 'FIX IT' | 'DO THE THING'
-  | 'GO GO GO'
+/** Loop events with their own suggestions or replies. */
+export type CodingEvent = 'kickoff' | 'tierUp' | 'explosion' | 'broke' | 'slam' | 'pause' | 'unpause' | 'fastOn'
+  | 'fastOff' | 'mergeConflict'
 
-/** The cards of the first playable (harness.md 3). */
-export type CardKind = 'builder' | 'planner' | 'tester' | 'judge' | 'swarm' | 'conductor'
-
-/** Loop events with their own suggestions or replies (harness.md 9 and 11). */
-export type CodingEvent = 'kickoff' | 'tierUp' | 'explosion' | 'sideQuest' | 'escapeOwner' | 'agentCap' | 'conductorOn'
-  | 'broke' | 'slam' | 'permission' | 'pause' | 'unpause' | 'fastOn' | 'fastOff' | 'firstSwarm' | 'burnRecord' | 'idle'
-  | 'mergeConflict'
-
-/** The agents' moments (harness.md 13) that have scripts here. */
-export type MomentKind = 'firstSwarm' | 'firstConductor' | 'steer' | 'judge' | 'explosion' | 'sideQuest' | 'escapeOwner'
-  | 'burnRecord' | 'tierUp' | 'itsBack' | 'broke' | 'mergeConflict' | 'slam' | 'pause' | 'permission' | 'agentCap'
+/** The terminals' moments that have scripts here. */
+export type MomentKind = 'steer' | 'explosion' | 'burnRecord' | 'tierUp' | 'itsBack' | 'broke' | 'mergeConflict' | 'slam'
+  | 'pause' | 'permission'
 
 export interface FeaturePrompt {
   feature: FeatureId
@@ -45,14 +36,13 @@ export interface FeaturePrompt {
 }
 /** A fix line for a known bug: the terminal's suggestion once a bug of its feature is filed. */
 export interface FixPrompt { bug: BugId; rung: Rung; form: Form; text: string; real?: true }
-export interface SpellPrompt { spell: SpellWord; rung: Rung; form: Form; text: string; real?: true }
 /** Fits any feature: `{call}` and `{guys}` name the feature and its department. */
-export interface RungPrompt { rung: Rung; form: Form; text: string }
+export interface RungPrompt { rung: Rung; form: Form; text: string; real?: true }
 /** `tier`: only for that build. */
 export interface EventPrompt { event: CodingEvent; rung: Rung; form: Form; text: string; tier?: Tier; real?: true }
 /**
  * A wrong turn: `turn` in the warning colour, `follow` down the wrong path, `steer` the red suggestion for its window,
- * `steered` the answer to the steer, `landed` the line when nobody steers, `judge` a Judge's verdict on it.
+ * `steered` the answer to the steer, `landed` the line when nobody steers.
  */
 export interface WrongTurn {
   id: string
@@ -63,20 +53,14 @@ export interface WrongTurn {
   steer: string
   steered: string
   landed: string
-  judge: string
 }
-export interface StartReply { spell?: SpellWord; card?: CardKind; text: string }
 export interface FeatureReply { feature: FeatureId; kind: 'progress' | 'finish'; text: string }
 export interface FailureReply { id: string; text: string }
 export interface RungReply { rung: Rung; text: string; real?: true }
 export interface FixReply { bug: BugId; held: boolean; text: string }
 export interface EventReply { event: CodingEvent; text: string; tier?: Tier; real?: true }
-/** pass: false sends the work back. */
-export interface JudgeVerdict { feature: FeatureId; score: number; pass: boolean; text: string }
 /** risky: allowing it may blow something up. */
 export interface PermissionPrompt { command: string; risky: boolean; feature?: FeatureId }
-/** Half a conductor's job lands on `to`. */
-export interface SideQuest { from: FeatureId; to: FeatureId; line: string }
 export interface Explosion { command: string; aftermath: string; feature: FeatureId }
 /** One beat of a moment script, `t` seconds from its start. */
 export interface MomentBeat {
@@ -97,6 +81,7 @@ export interface MomentScript {
 /** Every placeholder the lines use. A line with any other is shown with its braces. */
 export const PLACEHOLDERS = [
   '{feature}',
+  '{of}',
   '{call}',
   '{guys}',
   '{n}',
@@ -106,17 +91,11 @@ export const PLACEHOLDERS = [
   '{secs}',
   '{left}',
   '{bug}',
-  '{spell}',
-  '{cards}',
-  '{passed}',
-  '{failed}',
   '{stars}',
   '{risk}',
   '{balance}',
   '{rate}',
   '{tier}',
-  '{need}',
-  '{busy}',
 ] as const
 
 /** What he calls each feature in a prompt: `{call}`. */
@@ -138,7 +117,7 @@ export const FEATURE_CALL: Record<FeatureId, string> = {
   menus: 'the menus',
 }
 
-/** What he calls each department's agents ("main guys, we have a big problem", research/prompts.md 1.4): `{guys}`. */
+/** What he calls each department, as if it had people in it ("main guys, we have a big problem", research/prompts.md 1.4): `{guys}`. */
 export const DEPARTMENT_GUYS: Record<Department, string> = {
   Main: 'main guys',
   Island: 'island guys',
@@ -219,7 +198,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('blockyWorld', 'more', 'calm', 'long', "Okay so the world is looking better. It's looking better. But it's " +
     "still kind of empty, right? I'm driving and on the side it's just grass. Grass, grass, grass. Put stuff. Some " +
     "rocks, some fences, a little hut, I don't give a shit. Like 30 more things. Every time I look to the side I " +
-    'want to see something. And the trees, make some of them big. Like huge. A big tree is aura. Swarm it.'),
+    'want to see something. And the trees, make some of them big. Like huge. A big tree is aura.'),
   fp('blockyWorld', 'more', 'problem', 'short', 'the trees look like broccoli. we have a problem'),
   fp('blockyWorld', 'more', 'problem', 'long', "Okay, we have a problem. We have a problem. Graphics guys, I'm " +
     'looking at the trees and they look like broccoli. Actual broccoli, green on a stick. And the grass is the ' +
@@ -235,7 +214,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('ramps', 'first', 'calm', 'long', "Okay, listen. Island guys, I know you're the island guys and there's no " +
     "fucking island. Don't worry about it. New job. Ramps. I want ramps all around the lot, orange ones, little " +
     "kickers, and in the middle one mega ramp. Like a mega ramp. The biggest ramp you've ever seen. And at the end " +
-    "of the mega ramp there's a school bus, and you jump the bus. That's the dream, right? Jump the bus. Swarm it."),
+    "of the mega ramp there's a school bus, and you jump the bus. That's the dream, right? Jump the bus."),
   fp('ramps', 'more', 'calm', 'short', 'mega ramp 50% taller. I want to scream on it'),
   fp('ramps', 'more', 'calm', 'short', 'put a ramp after the ramp. ramp into a ramp'),
   fp('ramps', 'more', 'calm', 'long', "Okay so the ramps. The ramps are good, the ramps are good. But they're all " +
@@ -264,8 +243,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('tricks', 'more', 'calm', 'long', "Okay so the tricks are kind of cooking. They're cooking. But the flip is " +
     'too slow, right? I press up and the car goes, like, like a sleepy rotisserie chicken. It needs to snap. Make ' +
     "the flip twice as fast. And when you land a trick the screen shakes a little, the points fly up, and there's " +
-    "a sound, like a crowd going OOOO. And invent trick names. Weird ones. I don't give a shit. Hallucinate them. " +
-    'Swarm it.'),
+    "a sound, like a crowd going OOOO. And invent trick names. Weird ones. I don't give a shit. Hallucinate them."),
   fp('tricks', 'more', 'problem', 'short', 'I landed it and got nothing. we have a problem'),
   fp('tricks', 'more', 'problem', 'long', 'Okay, functionality guys, we have a big problem. We have a big ' +
     'problem. I did a double frontflip. A double. I landed on four wheels. Clean. Chat saw it. And the score went ' +
@@ -311,7 +289,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('longRoad', 'more', 'calm', 'long', "Okay so the road. I like the road. I like that it's kind of cool. But " +
     'it needs to be a little bit wider. A little bit. Not a lot, a little bit. And every section of prairie should ' +
     "be like 50% longer, so you actually feel like you're going far, right? Right now it's prairie, river, canyon, " +
-    'prairie, river, canyon, like a screensaver. Mix it up. Swarm the island guys on it.'),
+    'prairie, river, canyon, like a screensaver. Mix it up. Island guys, go.'),
   fp('longRoad', 'more', 'problem', 'short', 'the road ends after 10 seconds. we have a problem'),
   fp('longRoad', 'more', 'problem', 'long', 'Okay, island guys, we have a big problem. We have a big problem. I ' +
     "drove for like ten seconds and the road ended. Just ended. There's a cliff and then void. I said long road. " +
@@ -327,25 +305,25 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('supplies', 'first', 'calm', 'long', 'Okay, listen. Functionality guys, now the trip needs to cost ' +
     'something, right? You have gas, and it goes down while you drive. You have snacks, and the family eats them. ' +
     'If the snacks run out the family gets sad, and you can see it, four little faces at the bottom going from ' +
-    'happy to mad. And at every stop you get a card. A choice. Like the bridge is out, do you go through the river ' +
+    'happy to mad. And at every stop you get a choice. Like the bridge is out, do you go through the river ' +
     'or take the long way. Choices. Make it feel like a trip.'),
-  fp('supplies', 'more', 'calm', 'short', 'make the choice cards funnier. like WAY funnier'),
+  fp('supplies', 'more', 'calm', 'short', 'make the stops funnier. like WAY funnier'),
   fp('supplies', 'more', 'calm', 'short', 'snacks run out 30% slower. grandma is starving'),
-  fp('supplies', 'more', 'calm', 'long', "Okay so the cards. The stop cards. They're okay. They're okay. But " +
+  fp('supplies', 'more', 'calm', 'long', "Okay so the stops. The choices. They're okay. They're okay. But " +
     "they're all like, do you want gas, yes or no. Boring as fuck. I want stupid choices, right? A guy on the road " +
     'is selling a horse, do you buy the horse. The kid wants to see the giant ball of yarn, do you stop. And ' +
     'whatever you pick, something happens. Not just numbers. Like the horse follows the car. Hallucinate it. Have ' +
     'some fun for once.'),
-  fp('supplies', 'more', 'problem', 'short', 'the cards are essays. ten words max. big problem'),
-  fp('supplies', 'more', 'problem', 'long', 'Okay, we have a problem. We have a big problem. The stop cards are ' +
+  fp('supplies', 'more', 'problem', 'short', 'the stops are essays. ten words max. big problem'),
+  fp('supplies', 'more', 'problem', 'long', 'Okay, we have a problem. We have a big problem. The stops are ' +
     "like a whole essay. I stop at the river and there's a paragraph. Two paragraphs. I'm driving, I'm not reading " +
-    "a fucking book, right? Chat is not reading a book. One sentence. Two buttons. That's a card. Make every card " +
+    "a fucking book, right? Chat is not reading a book. One sentence. Two buttons. That's a stop. Make every stop " +
     'like ten words. Ten words, functionality guys.'),
   fp('supplies', 'more', 'crisis', 'short', 'we are in a crisis. the snacks. alert mode'),
   fp('supplies', 'more', 'caps', 'short', "GAS GOES DOWN. SNACKS GO DOWN. THAT'S THE GAME"),
-  fp('supplies', 'more', 'apology', 'short', 'my bad functionality guys. the horse card is genius'),
-  fp('supplies', 'more', 'praise', 'short', 'the horse card is absolute cinema. more of that'),
-  fp('supplies', 'finish', 'calm', 'short', 'finish the supplies. gas, snacks, cards. lock in'),
+  fp('supplies', 'more', 'apology', 'short', 'my bad functionality guys. the horse is genius'),
+  fp('supplies', 'more', 'praise', 'short', 'the horse is absolute cinema. more of that'),
+  fp('supplies', 'finish', 'calm', 'short', 'finish the supplies. gas, snacks, choices. lock in'),
   fp('packing', 'first', 'calm', 'short', 'packing. you get a minute. stuff goes in the trunk'),
   fp('packing', 'first', 'calm', 'short', 'make a trunk with a grid. like blocks. you pack it'),
   fp('packing', 'first', 'calm', 'long', 'Okay, listen, this is the real game now. The storm is coming, right? ' +
@@ -358,7 +336,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('packing', 'more', 'calm', 'long', "Okay so the packing. The packing is cooking, honestly. It's cooking. But " +
     'when you put something in, it just appears. I want to hear it. The gas can goes clunk. The TV goes, like, a ' +
     'careful sound. And when the trunk is full and you try to put more, the trunk refuses, it shakes, right? And ' +
-    'the timer at the top, the last ten seconds, it goes red and it beeps. Panic. I want panic. Swarm it.'),
+    'the timer at the top, the last ten seconds, it goes red and it beeps. Panic. I want panic.'),
   fp('packing', 'more', 'problem', 'short', "I can't rotate anything. big problem. ROTATE"),
   fp('packing', 'more', 'problem', 'long', 'Okay, functionality guys, we have a big problem. We have a big ' +
     'problem. The tent is long. The trunk is wide. I press Q to turn it and nothing happens, so the tent never ' +
@@ -380,7 +358,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('storm', 'more', 'calm', 'long', 'Okay so the storm. The storm looks cool. The storm looks cool. But it ' +
     "doesn't feel like it's chasing me, right? It's just there, like a wallpaper. When I slow down it gets closer, " +
     "and I see it get closer. The clouds at the top reach over the car, like a ceiling. And when it's really close " +
-    'the screen shakes, the rain gets louder, the family screams. Grandma screams. I want aura. Swarm it.'),
+    'the screen shakes, the rain gets louder, the family screams. Grandma screams. I want aura.'),
   fp('storm', 'more', 'problem', 'short', 'the storm is a grey wall. we have a big problem'),
   fp('storm', 'more', 'problem', 'long', 'Okay, island guys, we have a big problem. We have a big problem. The ' +
     "storm is not scary. It's a grey fucking rectangle. A grey rectangle that follows me around. I don't feel " +
@@ -514,16 +492,16 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('car', 'more', 'crisis', 'long', 'Okay, we are in a crisis. Alert mode. We ring all alarms. Car guys, listen ' +
     "to me very carefully. The car is the game. If the car doesn't work, there is no game, there's a baseplate and " +
     "a guy. I've been on this car for an hour. An hour! And it still feels like a fridge. Everybody on the car. " +
-    "Every single agent. I don't care what you're doing. Drop it. Car. Now. Before I get mad."),
+    "Every single guy. I don't care what you're doing. Drop it. Car. Now. Before I get mad."),
   fp('storm', 'more', 'caps', 'long', "NO. NO NO NO. Listen. Listen to me. The storm. I said scary. SCARY. I'm " +
     "not asking for a vibe, I'm asking for my chat to be scared. Right now my chat is laughing at the storm. " +
-    "LAUGHING. What the fuck. Swarm it. Swarm it. Swarm it. I'm not joking. Every island guy on the storm. Every " +
+    "LAUGHING. What the fuck. Scary. Scary. Scary. I'm not joking. Every island guy on the storm. Every " +
     'single one. GO.'),
   fp('storm', 'more', 'crisis', 'long', "Okay, we are in a crisis. We ring all the alarms. I'm looking at the " +
     "storm and the storm is behind me, fine, but it's not chasing me. It's following me. Like a dog. A sad grey " +
     'dog. Island guys, listen to me. Really listen. The storm is the whole game. The whole game! You pack the car ' +
     'because of the storm. You drive because of the storm. I want it to eat the road behind me. I want the power ' +
-    'poles to fall. I want lightning to hit a truck right next to me. I want Grandma to scream. Swarm it. Every ' +
+    'poles to fall. I want lightning to hit a truck right next to me. I want Grandma to scream. Every ' +
     'island guy. Every one.'),
   fp('tricks', 'more', 'crisis', 'long', "Okay, functionality guys, we are in a crisis. Alert mode. I've been " +
     "flipping for ten minutes and I don't feel anything. Every flip feels the same. Every landing feels the same. " +
@@ -536,7 +514,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('menus', 'more', 'crisis', 'long', 'Okay, main guys, we are in a crisis. We ring all alarms. The game is ' +
     'basically done and the front of it looks like a school project. The first thing people see is the menu. The ' +
     "first thing! If the menu is slop, they think the whole game is slop. Which, okay, it is, but they can't know " +
-    'that. I need the menu to look expensive. Like a hundred thousand dollars. Bang. Swarm it.'),
+    'that. I need the menu to look expensive. Like a hundred thousand dollars. Bang.'),
 ]
 
 const xp = (
@@ -678,11 +656,11 @@ export const FIX_PROMPTS: FixPrompt[] = [
     "driver's seat with his paws on the wheel. And Dad is in the back. Dad is sitting in the back like a passenger " +
     "in his own car. I mean, the dog is doing pretty good, I'm not gonna lie. But no. Dad drives. The dog sits in " +
     'the back. Graphics guys.'),
-  xp('stopEverySecond', 'problem', 'short', 'a stop card every second. one card per stop. fix it'),
-  xp('stopEverySecond', 'caps', 'short', 'ONE CARD. ONE STOP. NOT EVERY SECOND'),
-  xp('stopEverySecond', 'problem', 'long', 'Okay, so I answer the card. The bridge is out, I pick the river. Card ' +
-    "closes. One second later, the card again. I pick it again. One second later. Again. I can't drive, I'm just " +
-    "answering the same question forever, like a captcha. One card per stop. You answer it, it's gone, you drive. " +
+  xp('stopEverySecond', 'problem', 'short', 'it asks me every second. one question per stop. fix it'),
+  xp('stopEverySecond', 'caps', 'short', 'ONE QUESTION. ONE STOP. NOT EVERY SECOND'),
+  xp('stopEverySecond', 'problem', 'long', 'Okay, so I answer the question. The bridge is out, I pick the river. It ' +
+    "closes. One second later, the same question. I pick it again. One second later. Again. I can't drive, I'm just " +
+    "answering the same question forever, like a captcha. One question per stop. You answer it, it's gone, you drive. " +
     'Island guys, fix it.'),
   xp('riverFloor', 'problem', 'short', 'the car drives on the river bed. water is water'),
   xp('riverFloor', 'caps', 'short', 'THE RIVER IS NOT A ROAD. WATER. IS. WATER'),
@@ -751,7 +729,7 @@ export const FIX_PROMPTS: FixPrompt[] = [
     'bring back the sun.'),
 ]
 
-/** Three wrong turns per feature (harness.md 4 and 11). The agent takes a bad idea seriously, calmly, with a number. */
+/** Three wrong turns per feature. Claude takes a bad idea seriously, calmly, with a number. */
 export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'car-amphibious',
@@ -765,7 +743,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO. NOT A BOAT. CAR.',
     steered: 'Right, a car. Removing the hull. It still floats a little in puddles; taking that out too.',
     landed: 'Hull finished. The car floats, which costs it 40% of its top speed on land.',
-    judge: "JUDGE 3/10: it's a boat with wheels. Nobody asked for the boat part.",
   },
   {
     id: 'car-backstory',
@@ -779,7 +756,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO LORE. JUST DRIVE.',
     steered: 'Lore shelved. Two chapters saved in case anyone asks. Back to the wheels.',
     landed: 'The car has 4 chapters of backstory and 0 working wheels. The wheels are in chapter 5.',
-    judge: 'JUDGE 2/10: a moving backstory. Does not drive.',
   },
   {
     id: 'car-engine',
@@ -793,7 +769,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NOBODY SEES THE ENGINE',
     steered: 'Fair. The engine is one grey box now. 211 parts archived, no visible change.',
     landed: 'Engine done, 212 parts. The car runs at 14 fps with the hood shut.',
-    judge: 'JUDGE 4/10: the pistons are lovely. The car is still a box.',
   },
   {
     id: 'track-maze',
@@ -804,7 +779,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO MAZE. CONES.',
     steered: 'No maze. 140 walls removed. The cones are back where they were.',
     landed: 'The rally is now a hedge maze. Average lap: 6 minutes. Nobody has found gate 2.',
-    judge: 'JUDGE 2/10: I could not find gate 2. Neither could the tester.',
   },
   {
     id: 'track-tolls',
@@ -818,7 +792,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO TOLLS. FREE GATES.',
     steered: "Tolls removed. Gates are free. The lot's economy has collapsed, which is fine.",
     landed: 'Gates cost 5 coins each. Players start with 0 coins. Lap completion rate: 0%.',
-    judge: "JUDGE 1/10: a race you pay to finish. It's a parking garage.",
   },
   {
     id: 'track-trophies',
@@ -832,7 +805,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO TROPHIES. TIMER.',
     steered: 'Trophy room boxed up. Timer first, then something to put in the room.',
     landed: 'The trophy room is finished. 40 slots, 0 trophies, because there is still no timer.',
-    judge: 'JUDGE 3/10: lovely shelves for records that cannot exist yet.',
   },
   {
     id: 'world-photoreal',
@@ -843,7 +815,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'BLOCKY. NOT REAL.',
     steered: 'Back to blocky. 3,400 leaves deleted. The oak is 6 blocks again and happy.',
     landed: 'One photoreal oak finished. The game drops to 9 fps when you look at it.',
-    judge: 'JUDGE 3/10: one perfect tree. The other 79 are missing.',
   },
   {
     id: 'world-blizzard',
@@ -857,7 +828,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO SNOW. SUMMER.',
     steered: "Snow off. It's summer. One snowman is left by gate 1; I can take him out.",
     landed: "It's snowing. All the new colours are under 2 metres of snow.",
-    judge: 'JUDGE 2/10: added colour, then buried it.',
   },
   {
     id: 'world-billboards',
@@ -871,7 +841,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO ADS. TREES.',
     steered: 'Billboards down. 24 trees planted where they stood.',
     landed: '24 billboards up. Each one advertises CAR GAME (1). You are in CAR GAME (1).',
-    judge: 'JUDGE 4/10: the world is lived in, by advertisers.',
   },
   {
     id: 'ramps-island',
@@ -885,7 +854,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO ISLAND. RAMPS.',
     steered: 'No island. 600 studs of sand returned. The ramps go on the lot.',
     landed: 'The island is done and very nice. The ramps are on it, 2 km from the lot.',
-    judge: 'JUDGE 3/10: excellent island. The ramps are a boat ride away.',
   },
   {
     id: 'ramps-safety',
@@ -899,7 +867,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO LIMIT. SEND IT.',
     steered: "Limit removed. The rails stay; they're orange now. Full speed on the mega ramp.",
     landed: 'The mega ramp is safe. At 15 km/h the car rolls off the end onto the bus. Gently.',
-    judge: "JUDGE 2/10: you can't jump a bus at walking pace.",
   },
   {
     id: 'ramps-loops',
@@ -913,7 +880,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'ONE RAMP. NO LOOPS.',
     steered: 'Loops removed. One ramp, straight up and off. The bus is waiting.',
     landed: 'Two loops done. The car makes it round 1 time in 4. The other 3 it lands on the bus.',
-    judge: 'JUDGE 4/10: the loops are art. Nobody reaches the bus.',
   },
   {
     id: 'tricks-quiz',
@@ -927,7 +893,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO QUIZ. JUST FLIP.',
     steered: 'Quiz removed. Air time is for flipping. 30 questions archived.',
     landed: 'Each jump asks one question. Most jumps land before the player has read it.',
-    judge: 'JUDGE 1/10: I got the answer right and still landed on my roof.',
   },
   {
     id: 'tricks-tutorial',
@@ -941,7 +906,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO TUTORIAL. FLIPS.',
     steered: 'Tutorial cut to one line: UP flips, LEFT rolls. Building the flips.',
     landed: "The tutorial is 14 steps and teaches a trick that doesn't exist yet.",
-    judge: 'JUDGE 3/10: a great tutorial for no game.',
   },
   {
     id: 'tricks-slowmo',
@@ -955,7 +919,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO SLOW MO. SNAP IT.',
     steered: 'Slow motion off. A flip now snaps round in 0.6 s.',
     landed: 'One jump now lasts 11 seconds. Long enough to read the trick name twice.',
-    judge: 'JUDGE 3/10: very cinematic. One backflip a minute.',
   },
   {
     id: 'family-extended',
@@ -966,7 +929,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'FOUR PEOPLE. FOUR.',
     steered: 'Back to four. Uncle Gary and the cousins went home.',
     landed: 'The family is 14 people. The station wagon seats 4. The other 10 ride on the roof.',
-    judge: 'JUDGE 2/10: 10 relatives on the roof. One of them is a baby.',
   },
   {
     id: 'family-eyebrows',
@@ -980,7 +942,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'BLOCKY FACES. CUTE.',
     steered: 'Blocky faces. Two dots and a line each. They look happy.',
     landed: 'Real eyebrows on blocky heads. Every member of the family looks deeply worried.',
-    judge: 'JUDGE 3/10: they look like they know something.',
   },
   {
     id: 'family-pets',
@@ -991,7 +952,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: "ONE DOG. THAT'S IT.",
     steered: 'One dog. The hamster has been rehomed.',
     landed: 'The dog has a hamster. The hamster has a fish. The fish needs a tank in the trunk.',
-    judge: 'JUDGE 4/10: a cute chain of pets. Costs 3 trunk squares.',
   },
   {
     id: 'road-figure-eight',
@@ -1002,7 +962,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'WEST. STRAIGHT WEST.',
     steered: 'Rerouted west. A straight line with gentle curves. No eight.',
     landed: 'The road is a figure eight. After 90 s of driving you are back at the first stop.',
-    judge: 'JUDGE 2/10: I drove for a minute and a half and reached my own driveway.',
   },
   {
     id: 'road-traffic',
@@ -1013,7 +972,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO TRAFFIC. EMPTY.',
     steered: "Traffic cleared. 300 cars sent home. It's a lonely road again.",
     landed: 'Rush hour finished. The family has moved 40 metres in a minute.',
-    judge: 'JUDGE 2/10: a realistic commute. Not a road trip.',
   },
   {
     id: 'road-highway',
@@ -1027,7 +985,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'DIRT ROAD. DIRT.',
     steered: 'Dirt again. The asphalt is rolled up and stored. Some dust added.',
     landed: 'The prairie has a six-lane highway with an exit every 200 m. Very efficient.',
-    judge: 'JUDGE 3/10: smooth and fast, and it feels like the drive to work.',
   },
   {
     id: 'supplies-market',
@@ -1038,7 +995,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO MARKET. SNACKS.',
     steered: 'Market closed. A snack costs one coin, forever.',
     landed: "Snacks trade live. Grandma's granola bar is now worth more than the car.",
-    judge: 'JUDGE 3/10: Grandma is rich. The game is a stock ticker.',
   },
   {
     id: 'supplies-cooking',
@@ -1049,21 +1005,19 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO COOKING. DRIVE.',
     steered: 'Cooking cut. 48 recipes saved to a folder called later.',
     landed: '48 recipes. A meal takes 40 seconds at each stop. The storm is 30 seconds behind.',
-    judge: 'JUDGE 2/10: a road trip where you stop to make soup.',
   },
   {
     id: 'supplies-fair',
     feature: 'supplies',
     kind: 'wrong',
-    turn: 'Making the stop cards fair: every choice now has the same outcome.',
+    turn: 'Making the stops fair: every choice now has the same outcome.',
     follow: [
-      "Edit(ServerScriptService/Stops/Cards.server.luau) outcome = 'fine'",
+      "Edit(ServerScriptService/Stops/Choices.server.luau) outcome = 'fine'",
       'Thinking... no wrong answers, only choices',
     ],
     steer: 'CHOICES MATTER.',
     steered: 'Choices matter again. The river costs snacks, the detour costs gas.',
-    landed: 'Every card ends the same: everyone is fine. 12 cards, 1 outcome.',
-    judge: 'JUDGE 2/10: I bought the horse and nothing happened.',
+    landed: 'Every stop ends the same: everyone is fine. 12 stops, 1 outcome.',
   },
   {
     id: 'packing-huge-trunk',
@@ -1074,7 +1028,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'SMALL TRUNK. CHOOSE.',
     steered: 'Trunk back to 6 x 4. Choosing is the game; I see that now.',
     landed: 'The trunk is 20 x 20. Everything fits. The house nearly fits.',
-    judge: 'JUDGE 2/10: no choices, no game. The good TV always comes.',
   },
   {
     id: 'packing-inventory',
@@ -1085,7 +1038,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO MENUS. JUST PACK.',
     steered: 'Inventory screen cut. You pick things up off the driveway, like a person.',
     landed: 'Inventory finished. Sorting by joy puts the TV first. The minute runs out on the menu.',
-    judge: 'JUDGE 3/10: I spent my whole minute sorting.',
   },
   {
     id: 'packing-house',
@@ -1099,7 +1051,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'JUST THE DRIVEWAY.',
     steered: 'House folded away. Everything is on the driveway, as asked.',
     landed: 'The house is done: 6 rooms, 1,100 parts. You leave it after a minute and never see it again.',
-    judge: 'JUDGE 4/10: a beautiful house. You flee it.',
   },
   {
     id: 'storm-friendly',
@@ -1110,7 +1061,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'SCARY. NOT CUTE.',
     steered: 'Pink removed. The storm is black and orange and has no face.',
     landed: 'The storm wall is pink and smiles. It still ends your run, but politely.',
-    judge: 'JUDGE 2/10: a friendly apocalypse.',
   },
   {
     id: 'storm-forecast',
@@ -1121,7 +1071,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO TV. JUST RUN.',
     steered: 'Weather channel off. The forecast is the thing in the mirror.',
     landed: 'The car has a weather TV. Every forecast says: storm, behind you.',
-    judge: 'JUDGE 3/10: accurate forecasts. Nobody looks at them.',
   },
   {
     id: 'storm-slow',
@@ -1132,7 +1081,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'FASTER STORM. FAST.',
     steered: 'Storm back to speed. It catches you if you stop for snacks.',
     landed: 'The storm moves at 2 km/h. The family could walk away from it.',
-    judge: 'JUDGE 2/10: I stopped for a sandwich and still won.',
   },
   {
     id: 'damage-claims',
@@ -1143,7 +1091,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO FORMS. CRASH.',
     steered: "Forms shredded. A crash knocks the door off, and that's the whole claim.",
     landed: 'Every crash opens a 9-field claim form. The storm caught the car on field 4.',
-    judge: 'JUDGE 2/10: I died filling in my address.',
   },
   {
     id: 'damage-bolts',
@@ -1154,7 +1101,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'DOORS FALL OFF. EASY.',
     steered: 'Down to 6 breakable parts: 4 doors, the hood, the bumper. They fly off great.',
     landed: '1,200 joints. The car falls apart at a stop sign. The server feels it.',
-    judge: 'JUDGE 3/10: very real. The car crumbles if you look at it.',
   },
   {
     id: 'damage-regen',
@@ -1168,7 +1114,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO HEALING. TAPE.',
     steered: 'Healing removed. Only tape fixes things. The toolbox matters again.',
     landed: 'The car grows its doors back, 2 a minute. Nobody packs tape any more.',
-    judge: 'JUDGE 3/10: the doors grow back. Tape is useless.',
   },
   {
     id: 'weather-real-time',
@@ -1179,7 +1124,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'FAST DAY. NOT REAL.',
     steered: 'Back to game time. A day is 3 minutes. Sunset in 90 seconds.',
     landed: "The day runs on real time. It's 2 PM. Night arrives in 6 hours.",
-    judge: "JUDGE 2/10: I'll see the sunset tomorrow.",
   },
   {
     id: 'weather-seasons',
@@ -1193,7 +1137,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NIGHT ONLY. NO SEASONS',
     steered: "Seasons cut. Day, sunset, night, fog, rain. That's the weather.",
     landed: 'Four seasons work. Winter starts on day 270 of a 90-second run.',
-    judge: 'JUDGE 3/10: a calendar for a game nobody plays past October.',
   },
   {
     id: 'weather-indoor-rain',
@@ -1207,7 +1150,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'ROOFS STOP RAIN.',
     steered: 'Roofs stop rain again. The family is dry.',
     landed: 'Rain reaches every surface, including inside the car, and Grandma.',
-    judge: 'JUDGE 2/10: Grandma is wet.',
   },
   {
     id: 'dash-cockpit',
@@ -1218,7 +1160,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'THREE GAUGES. MAX.',
     steered: 'Back to three: fuel, storm, distance. 61 gauges retired.',
     landed: '64 gauges. Fuel is gauge 41, between two oil temperatures.',
-    judge: 'JUDGE 2/10: I ran out of gas looking for the gas.',
   },
   {
     id: 'dash-selfie',
@@ -1232,7 +1173,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'CAMERA LOOKS BEHIND.',
     steered: 'Rear camera faces back again. Grandma is in the rear window, the storm behind her.',
     landed: 'The mirror shows the family. Very touching. The storm is not in it.',
-    judge: 'JUDGE 3/10: a lovely family portrait. The storm got me.',
   },
   {
     id: 'dash-units',
@@ -1243,7 +1183,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'KM PER HOUR. NORMAL.',
     steered: 'Back to km/h. The needle sits near 90 at full speed.',
     landed: 'Speed reads 94,000,000 mm/h. Technically accurate.',
-    judge: 'JUDGE 3/10: correct and unreadable.',
   },
   {
     id: 'voices-opera',
@@ -1254,7 +1193,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: "TALK. DON'T SING.",
     steered: 'No singing. Short spoken lines, one at a time.',
     landed: 'The family sings every line. The overture plays at every stop.',
-    judge: 'JUDGE 3/10: great voices. Wrong art form.',
   },
   {
     id: 'voices-podcast',
@@ -1265,7 +1203,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO PODCAST. QUIET.',
     steered: 'Podcast cancelled after one episode. The quiet stays quiet; you hear the storm.',
     landed: "Dad's podcast is 22 minutes and runs over every run. The storm interrupts it.",
-    judge: 'JUDGE 2/10: Dad is a podcaster now.',
   },
   {
     id: 'voices-nine-hundred',
@@ -1276,7 +1213,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: '10 LINES EACH. MAX.',
     steered: 'Ten lines each. The kid keeps his best one.',
     landed: "3,600 lines written. The kid alone has 900 ways to ask if we're there yet.",
-    judge: 'JUDGE 3/10: enough lines for a sitcom. The ride is 90 seconds.',
   },
   {
     id: 'menus-signup',
@@ -1287,7 +1223,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO SIGN UP. PLAY.',
     steered: 'Sign-up removed. Play starts the game.',
     landed: 'The title screen asks for an email. Then a password. Then to confirm the email.',
-    judge: 'JUDGE 1/10: I never got to the car.',
   },
   {
     id: 'menus-settings',
@@ -1301,7 +1236,6 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'PLAY BUTTON FIRST.',
     steered: 'Play button first. Settings is one slider: volume.',
     landed: '180 settings. The play button is under Advanced.',
-    judge: 'JUDGE 2/10: the play button is a setting.',
   },
   {
     id: 'menus-cutscene',
@@ -1315,105 +1249,7 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'SKIPPABLE. SHORT.',
     steered: "Cut to 20 seconds, skippable. Grandma's memory is one line now.",
     landed: 'The intro is 9 minutes and cannot be skipped. It is very moving the first time.',
-    judge: 'JUDGE 4/10: beautiful. Nobody will watch it twice.',
   },
-]
-
-const sp = (
-  spell: SpellPrompt['spell'],
-  rung: SpellPrompt['rung'],
-  form: SpellPrompt['form'],
-  text: SpellPrompt['text'],
-): SpellPrompt => ({ spell, rung, form, text })
-
-/** Prompts in each spell's flavour, typed after its chip. */
-export const SPELL_PROMPTS: SpellPrompt[] = [
-  // prompts.md 9.5, verbatim xqcstack
-  { spell: 'COOK IT', rung: 'calm', form: 'short', text: 'Let me cook now. Execution is everything here.', real: true },
-  sp('COOK IT', 'calm', 'short', 'cook it. like COOK it. the whole thing. go'),
-  sp('COOK IT', 'calm', 'short', "mega cook this. nobody stops until it's done"),
-  sp('COOK IT', 'problem', 'short', 'it came out raw. cook it again. COOK it'),
-  sp('COOK IT', 'caps', 'short', 'COOK IT. I SAID COOK THE FUCKING THING'),
-  sp('COOK IT', 'praise', 'short', 'you cooked. you actually cooked. again. same'),
-  sp('COOK IT', 'calm', 'long', 'Okay, listen. Cook it. When I say cook it, you make a plan, you send the guys, ' +
-    "you test it, and you finish it. The whole thing. Like a meal, right? You don't bring me the raw chicken and " +
-    "ask how I want it. I don't know how I want it. I want it cooked. Bang."),
-  sp('COOK IT', 'problem', 'long', 'Okay, so you cooked, but you undercooked. Undercooked, right? It looks done ' +
-    "on the outside and inside it's raw. The car drives but the wheels fall off. That's raw. I want it cooked all " +
-    "the way through. Plan it, build it, test it, build it again. That's the spell. Cook it. Cook it properly this " +
-    'time.'),
-  // prompts.md 2.4, verbatim caption
-  { spell: 'SWARM IT', rung: 'calm', form: 'short', text: 'Swarm it hard with the Opus agents', real: true },
-  // prompts.md 2.21, verbatim greentext
-  { spell: 'SWARM IT', rung: 'calm', form: 'short', text: 'swarm it, zerg it, mass distribute it', real: true },
-  // prompts.md 9.29, verbatim xqcstack
-  {
-    spell: 'SWARM IT',
-    rung: 'calm',
-    form: 'short',
-    text: "Swarm, swarm, swarm until we're out of tokens, which is never.",
-    real: true,
-  },
-  // prompts.md 2.2, verbatim greentext
-  {
-    spell: 'SWARM IT',
-    rung: 'problem',
-    form: 'short',
-    text: 'spawn a fuck ton of Opus agents and swarm this shit',
-    real: true,
-  },
-  // prompts.md 2.19, verbatim greentext
-  {
-    spell: 'SWARM IT',
-    rung: 'caps',
-    form: 'short',
-    text: "SWARM IT UNTIL THERE'S NO MORE FUCKING WATER IN THE LOCAL POND",
-    real: true,
-  },
-  sp('SWARM IT', 'calm', 'short', 'swarm it. a lot of guys. like clones'),
-  sp('SWARM IT', 'calm', 'short', 'swarm the whole thing. every guy. every desk'),
-  sp('SWARM IT', 'problem', 'short', 'you swarmed it and I see ONE guy. swarm it'),
-  sp('SWARM IT', 'calm', 'long', "Okay, swarm it. And when I say swarm it, I don't mean two guys. I mean " +
-    'everybody. Open the doors, all the guys come out, everybody gets a piece. One guy on the wheels, one guy on ' +
-    'the doors, one guy on the whatever. I want to see the terminal go fucking crazy. I want chat to see it go ' +
-    'crazy. Swarm it.'),
-  // prompts.md 2.3, verbatim greentext (@dummerspast39's wording; another recap differs)
-  {
-    spell: 'FIX IT',
-    rung: 'problem',
-    form: 'short',
-    text: 'fix it, I buy tokens for you to know what the problem is',
-    real: true,
-  },
-  // prompts.md 9.9, verbatim xqcstack
-  { spell: 'FIX IT', rung: 'calm', form: 'short', text: "Try that. If it sucks, we'll revert it.", real: true },
-  sp('FIX IT', 'calm', 'short', "fix it. I don't know what it is. fix it"),
-  sp('FIX IT', 'calm', 'short', 'test it, then fix it, then test it again'),
-  sp('FIX IT', 'caps', 'short', "FIX IT. FIX. IT. I'M NOT READING THAT"),
-  sp('FIX IT', 'calm', 'long', "Okay, listen. Something is broken. I don't know what. I'm not a dev, right? I'm " +
-    "not going to read the code. You test it, you find what's broken, you fix it. Then you test it again, so I " +
-    "don't find it on stream in front of 80,000 people. That's the spell. Fix it."),
-  sp('FIX IT', 'problem', 'long', "Okay, so the fix. You said it was fixed. You said fixed. I played it and it's " +
-    "the same. The exact same. So either it was never fixed or nobody checked. I'm not calling you a liar. Just " +
-    "show me. Test it in front of me. Show me it's fixed, and then I'll believe you."),
-  // prompts.md 4.40, verbatim caption
-  { spell: 'LET HIM COOK', rung: 'calm', form: 'short', text: 'be quiet, let Claude cook', real: true },
-  sp('LET HIM COOK', 'calm', 'short', 'let him cook. nobody talk. let him cook'),
-  sp('CRANK IT', 'calm', 'short', 'crank it up a notch. like a lot of notches'),
-  sp('CRANK IT', 'caps', 'short', "CRANK IT. MORE GUYS. MORE SPEED. I DON'T CARE"),
-  sp('LOCK IN', 'calm', 'short', 'lock in. one thing only. nothing else'),
-  // prompts.md 2.29, verbatim greentext
-  {
-    spell: 'LOCK IN',
-    rung: 'crisis',
-    form: 'long',
-    text: 'you cannot survive and eat. you need this more than I do. lock in',
-    real: true,
-  },
-  sp('DO THE THING', 'calm', 'short', 'do the thing. you know the thing. the thing'),
-  sp('DO THE THING', 'calm', 'short', 'do the thing we said. the thing from before'),
-  sp('GO GO GO', 'calm', 'short', 'go go go. everybody. now. GO'),
-  sp('GO GO GO', 'caps', 'short', 'GO GO GO. THE STORM IS COMING. GO'),
 ]
 
 const rp = (
@@ -1422,8 +1258,38 @@ const rp = (
   text: RungPrompt['text'],
 ): RungPrompt => ({ rung, form, text })
 
-/** Lines at each rung that fit any feature, for when a feature has none of its own. */
+/** Lines at each rung that fit any feature: now and then, and for when a feature has none of its own. */
 export const RUNG_PROMPTS: RungPrompt[] = [
+  // prompts.md 9.5, verbatim xqcstack
+  { rung: 'calm', form: 'short', text: 'Let me cook now. Execution is everything here.', real: true },
+  // prompts.md 4.40, verbatim caption
+  { rung: 'calm', form: 'short', text: 'be quiet, let Claude cook', real: true },
+  // prompts.md 9.9, verbatim xqcstack
+  { rung: 'calm', form: 'short', text: "Try that. If it sucks, we'll revert it.", real: true },
+  // prompts.md 2.3, verbatim greentext (@dummerspast39's wording; another recap differs)
+  { rung: 'problem', form: 'short', text: 'fix it, I buy tokens for you to know what the problem is', real: true },
+  // prompts.md 2.29, verbatim greentext
+  { rung: 'crisis', form: 'long', text: 'you cannot survive and eat. you need this more than I do. lock in', real: true },
+  rp('calm', 'short', 'cook it. like COOK it. the whole thing. go'),
+  rp('calm', 'short', "mega cook this. nobody stops until it's done"),
+  rp('problem', 'short', 'it came out raw. cook it again. COOK it'),
+  rp('caps', 'short', 'COOK IT. I SAID COOK THE FUCKING THING'),
+  rp('praise', 'short', 'you cooked. you actually cooked. again. same'),
+  rp('calm', 'long', "Okay, listen. Cook it. When I say cook it, you make a plan, you build it, you test it, and you " +
+    "finish it. The whole thing. Like a meal, right? You don't bring me the raw chicken and ask how I want it. I " +
+    "don't know how I want it. I want it cooked. Bang."),
+  rp('problem', 'long', 'Okay, so you cooked, but you undercooked. Undercooked, right? It looks done on the outside ' +
+    "and inside it's raw. The car drives but the wheels fall off. That's raw. I want it cooked all the way through. " +
+    'Cook it. Cook it properly this time.'),
+  rp('problem', 'long', "Okay, so the fix. You said it was fixed. You said fixed. I played it and it's the same. The " +
+    "exact same. So either it was never fixed or nobody checked. I'm not calling you a liar. Just show me. Show me " +
+    "it's fixed, and then I'll believe you."),
+  rp('calm', 'short', 'let him cook. nobody talk. let him cook'),
+  rp('calm', 'short', 'crank it up a notch. like a lot of notches'),
+  rp('calm', 'short', 'lock in. one thing only. nothing else'),
+  rp('calm', 'short', 'do the thing. you know the thing. the thing'),
+  rp('calm', 'short', 'do the thing we said. the thing from before'),
+  rp('calm', 'short', 'go go go. everybody. now. GO'),
   rp('calm', 'short', 'okay {guys}. {call}. next step. go'),
   rp('calm', 'short', '{call} looks good. a little bit more. like 20%'),
   rp('calm', 'short', "keep going on {call}. don't stop. don't ask"),
@@ -1451,18 +1317,18 @@ export const RUNG_PROMPTS: RungPrompt[] = [
   rp('crisis', 'short', 'code red. {call}. drop everything else'),
   rp('crisis', 'short', 'crisis. {guys}. {call}. NOW'),
   rp('crisis', 'long', 'Okay, we are in a crisis. Alert mode. We ring every alarm. {guys}, everything else stops. ' +
-    "Everything. The trees, the clouds, whatever you're doing, drop it. Every single agent on {call}. I don't care " +
+    "Everything. The trees, the clouds, whatever you're doing, drop it. Every single guy on {call}. I don't care " +
     "how many it takes. I don't care what it costs. Money is not the problem. If {call} isn't fixed in the next " +
     "five minutes there's going to be a board meeting, and nobody wants a board meeting."),
   rp('crisis', 'long', "Okay, listen, this is a crisis. It's a crisis because chat is laughing, and not the good " +
-    "laughing. They're laughing at {call}. At my game. Every single agent that touched {call}, your desk is on the " +
+    "laughing. They're laughing at {call}. At my game. Every single guy that touched {call}, your desk is on the " +
     'line. I want {call} fixed, I want a picture, and I want it before I finish this spin.'),
   rp('caps', 'short', '{call}. FIX. IT. {call}. FIX. IT'),
   rp('caps', 'short', 'EVERYBODY ON {call}. EVERYBODY. NOW'),
   rp('caps', 'short', 'NO. NO. NO. {call}. AGAIN. PROPERLY'),
   rp('caps', 'short', 'I SAID {call}. I SAID IT THREE TIMES'),
   rp('caps', 'long', "NO. Listen. LISTEN. I've said {call} five times. Five! And every time I come back it's the " +
-    "same, or it's worse, or it's a boat. Swarm it. Swarm it. Swarm it. Every guy on {call}. I don't want to hear " +
+    "same, or it's worse, or it's a boat. Every guy on {call}. Every guy. Every guy. I don't want to hear " +
     "I'll check that. I don't want to hear should I proceed. I want {call} working. GO."),
   rp('caps', 'long', "OKAY. OKAY. I'm calm. I'm calm. I'm so calm. {guys}. One job. You had one job. {call}. And " +
     "chat is clipping this right now, they're clipping me losing my fucking mind over {call}. Fix it before the " +
@@ -1510,7 +1376,7 @@ export const EVENT_PROMPTS: EventPrompt[] = [
     "One car. It's grey, I don't care, it's a box, I don't give a shit. But it has to feel good. When I press W it " +
     'goes, when I let go it slows down, when I turn it turns, right? A little bit of weight. Not a shopping cart. ' +
     "And put a flag far away, like 90 meters, and if I get to the flag, I win. That's the game for now. Car guys, " +
-    "you're up. Don't swarm it yet. Just one guy. Make it good."),
+    "you're up. Make it good."),
   {
     event: 'tierUp',
     rung: 'praise',
@@ -1550,55 +1416,27 @@ export const EVENT_PROMPTS: EventPrompt[] = [
   ep('explosion', 'problem', 'long', 'Okay, what just happened? I said yes to one thing. One. And the whole map ' +
     'fell into the void. The cones, the trees, the bus. All gone. What the fuck. Chat is crying. Next time you ask ' +
     "me something like that, explain it like I'm five. Like, this will destroy the world, yes or no."),
-  ep('sideQuest', 'problem', 'short', 'who said gacha machine. nobody said gacha machine'),
-  ep('sideQuest', 'calm', 'short', "I didn't ask for that. I kind of like it. no. remove it"),
-  ep('escapeOwner', 'problem', 'short', 'chat, why is my agent looking up how to escape me'),
-  ep('escapeOwner', 'caps', 'short', 'WHO PUT MORSE CODE IN MY CHAT. HECKLER'),
-  ep('escapeOwner', 'problem', 'long', 'Okay, chat, what is this. My agent has a tab called how to escape my ' +
-    "owner. How to escape my owner. I'm not your owner, I'm your, I'm your employer. It's different. Okay, it's " +
-    'the same. Somebody in chat put Morse code in there. Heckler alert. Ignore the chat. Go back to the storm.'),
   // prompts.md 4.2, verbatim greentext
   { event: 'tierUp', rung: 'praise', form: 'short', text: 'this is how I become a billionaire', real: true },
   ep('tierUp', 'praise', 'short', 'WE HAVE A GAME. chat. CHAT. we have a game'),
   ep('tierUp', 'calm', 'short', 'new build. spawn me in. I need to see it'),
-  // prompts.md 2.14, verbatim greentext
-  { event: 'agentCap', rung: 'calm', form: 'short', text: "let's swarm a little bit less maybe", real: true },
-  // prompts.md 2.40, verbatim greentext
-  { event: 'agentCap', rung: 'calm', form: 'short', text: 'yo, slow down on the agents. cut by half', real: true },
-  // prompts.md 2.22, verbatim greentext
-  { event: 'agentCap', rung: 'calm', form: 'short', text: 'is there a way to increase that limit?', real: true },
-  ep('agentCap', 'problem', 'short', 'why is he waiting. waiting for what. hire more'),
-  ep('conductorOn', 'calm', 'short', "you're on your own. go. don't call me"),
 ]
 
-// ---------- the agent's replies ----------
+// ---------- Claude's replies ----------
 
-/** The receipt at a job's end: one line, also a toast (harness.md 4). */
-export const RECEIPT = '{spell} done {secs} s · {feature} +{points} ({pct}%) · {stars} · risk {risk} · {cost}'
+/** The receipt at a job's end: one line, also a toast. */
+export const RECEIPT = 'Done in {secs} s · {feature} +{points} ({pct}%) · {stars} · risk {risk} · {cost}'
 
-/** The first line of a job: by spell, or by its first card when it has no spell. */
-export const START_REPLIES: StartReply[] = [
-  { spell: 'COOK IT', text: 'Spell: COOK IT. {cards}. {secs} s.' },
-  { spell: 'COOK IT', text: 'Cooking {feature}: {cards}. Back in about {secs} s with a picture.' },
-  { spell: 'COOK IT', text: 'On the stove: {cards}. {secs} s, a screenshot at the end.' },
-  { spell: 'SWARM IT', text: 'Spell: SWARM IT. {n} agents in line. {secs} s.' },
-  { spell: 'SWARM IT', text: 'Swarming {feature}. Three of us on the next step. Watch the tags: [1] [2] [3].' },
-  { spell: 'SWARM IT', text: '{n} agents out of the doors. Everybody has a piece of {feature}.' },
-  { spell: 'FIX IT', text: 'Spell: FIX IT. Tests first, then one builder on the known bugs. {secs} s.' },
-  { spell: 'FIX IT', text: "Fixing {feature}. {left} known bugs; they go first, nothing new until they're gone." },
-  { spell: 'FIX IT', text: 'Testing {feature} before touching it. Whatever breaks gets fixed, then tested again.' },
-  { spell: 'LET HIM COOK', text: "Cooking quietly. No questions until it's done." },
-  { spell: 'CRANK IT', text: 'Cranked. {n} agents on {feature}. This one costs more and lands sooner.' },
-  { spell: 'LOCK IN', text: 'Locked in on {feature}. Nothing else gets touched.' },
-  { spell: 'DO THE THING', text: 'Doing the thing. Same as last time: {cards}.' },
-  { spell: 'GO GO GO', text: 'Going. No plan, no tests, as asked. {secs} s.' },
-  { card: 'builder', text: 'On it. One builder on {feature}. About {secs} s.' },
-  { card: 'builder', text: 'Building {feature}. {secs} s.' },
-  { card: 'planner', text: 'Planning {feature} first. 6 s, then the builders get a list.' },
-  { card: 'tester', text: 'Testing {feature} before anyone builds more.' },
-  { card: 'judge', text: 'The Judge is reading the last job on {feature}.' },
-  { card: 'swarm', text: 'Three agents on the next step of {feature}.' },
-  { card: 'conductor', text: "Conductor on. Taking {feature}'s tickets until you stop me." },
+/** A pass that landed, with more to come. */
+export const PASS_LINE = 'Pass {n} of {of} · {feature} +{points} ({pct}%)'
+
+/** The first line of a job. */
+export const START_REPLIES: string[] = [
+  'On it: {feature}. Three passes, about {secs} s.',
+  'Building {feature}. {secs} s, and something new after every pass.',
+  'Cooking {feature}. Back in about {secs} s with a picture.',
+  'Going. {feature}, three passes, {secs} s.',
+  'Locked in on {feature}. Nothing else gets touched.',
 ]
 
 const fr = (
@@ -1609,7 +1447,7 @@ const fr = (
 
 /**
  * The answer to a permission prompt's Y or N, in this order: a terminal says the first it is not showing, so two
- * prompts in one view do not get the same answer twice (verify-shell-w3e-r1).
+ * prompts in one view do not get the same answer twice.
  */
 export const ALLOW_REPLIES: string[] = ['Allowed. Running it.', 'Allowed. On it.', 'Go given. Running it now.']
 export const DENY_REPLIES: string[] = [
@@ -1662,10 +1500,10 @@ export const FEATURE_REPLIES: FeatureReply[] = [
   fr('longRoad', 'finish', 'You can drive for 3 minutes without seeing the end of the road.'),
   fr('longRoad', 'finish', 'The canyon at sunset is the best view in the game so far, by my count.'),
   fr('supplies', 'progress', 'Supplies: fuel drops with distance, snacks drop with time. Four faces show morale.'),
-  fr('supplies', 'progress', 'Supplies: 12 stop cards, each 10 words or fewer, two buttons.'),
+  fr('supplies', 'progress', 'Supplies: 12 choices, each 10 words or fewer, two buttons.'),
   fr('supplies', 'progress', 'Supplies: a man on the road sells a horse. If you buy it, it follows the car.'),
   fr('supplies', 'finish', 'A full tank lasts 2 stops. Snacks last 3. You have to choose at the river.'),
-  fr('supplies', 'finish', 'The horse card is the most picked card in my tests. 7 of 10.'),
+  fr('supplies', 'finish', 'The horse is the most picked choice in my tests. 7 of 10.'),
   fr('packing', 'progress', 'Packing: the trunk is a 6 x 4 grid. Q turns an item. Space places it.'),
   fr('packing', 'progress', 'Packing: gas cans, tape, a toolbox, snacks, water, a tent, a lamp, the good TV, the ' +
     'dog crate.'),
@@ -1711,17 +1549,8 @@ export const FEATURE_REPLIES: FeatureReply[] = [
 export const FAILURE_REPLIES: FailureReply[] = [
   // No sum: the line stays up while money comes in ("API balance $0.00" stood in red with $3,758 in the top bar).
   { id: 'broke', text: 'You burned the last of it mid-job. The guys are staring at you.' },
-  { id: 'no-agent', text: 'Waiting for a free agent. This step needs {need} and {busy} on something.' },
-  {
-    id: 'tests-failed',
-    text: 'TEST {passed} passed, {failed} failed. The failures are real. The next builder fixes them first.',
-  },
-  { id: 'fix-failed', text: "The fix didn't hold: {bug} is back. Reopened." },
-  { id: 'judge-back', text: 'The Judge sent it back: {feature} scored 3/10.' },
   { id: 'exploded', text: 'That command dropped the map. Restoring from 40 s ago; 30% of this pass is lost.' },
   { id: 'slam', text: 'Another message mid-job. Re-reading from the top; {secs} s lost.' },
-  { id: 'side-quest', text: 'Half this job went to a side quest. {feature} got the other half.' },
-  { id: 'paused', text: "Paused. Nothing is burning. Say go when you're ready." },
 ]
 
 const rr = (rung: RungReply['rung'], text: RungReply['text']): RungReply => ({ rung, text })
@@ -1740,14 +1569,14 @@ export const RUNG_REPLIES: RungReply[] = [
   rr('problem', "Big problem logged. Here's what I'll change, in one line, then I'll change it."),
   rr('problem', "Clear. I'll show you a picture when it's done, so you don't have to take my word."),
   rr('problem', "Fair. I told you it was done. It wasn't. Redoing it."),
-  rr('crisis', 'Alarm received. All agents on {feature}.'),
-  rr('crisis', 'Crisis noted. Everything else paused; {feature} has every desk.'),
-  rr('crisis', 'Alert mode. {n} agents, one feature, no side quests.'),
+  rr('crisis', 'Alarm received. Only {feature} from here.'),
+  rr('crisis', 'Crisis noted. Everything else can wait; {feature} cannot.'),
+  rr('crisis', 'Alert mode. One feature, no detours.'),
   rr('crisis', "Alarms rung. Whatever we were doing is over. From now on it's {feature} or nothing."),
   rr('crisis', 'Understood. Nobody leaves {feature} until it works.'),
   rr('crisis', "Received. I'll report every 10 s until it's fixed."),
   rr('caps', 'Received in caps. Same plan, louder.'),
-  rr('caps', 'Understood. Nobody is on break. All {n} desks are busy.'),
+  rr('caps', 'Understood. Nobody is on break. There is only me, and I am not on break.'),
   rr('caps', 'Heard you. {feature} is the only thing running.'),
   rr('caps', 'Yes. Doing exactly that. Nothing else.'),
   rr('caps', "OK. I'll stop explaining and start showing."),
@@ -1763,7 +1592,7 @@ export const RUNG_REPLIES: RungReply[] = [
   rr('praise', "Thank you. I'll build the next one on that exact feel."),
   rr('praise', 'Logged as a 1 of 1. The other departments get a copy to study.'),
   rr('praise', 'Good. Keeping it. Moving on before anyone breaks it.'),
-  rr('praise', 'Cinema confirmed. The agent who made it asked if it can stay on this team.'),
+  rr('praise', 'Cinema confirmed. I made it, and I would like to stay on this team.'),
 ]
 
 const fx = (bug: FixReply['bug'], held: FixReply['held'], text: FixReply['text']): FixReply => ({ bug, held, text })
@@ -1816,8 +1645,8 @@ export const FIX_REPLIES: FixReply[] = [
   fx('fuelBackwards', false, 'Reopened. It drains forward and fills in reverse. Fixing reverse.'),
   fx('dogDriving', true, 'Fixed: the seats were assigned in the wrong order. Dad drives. The dog is in the back.'),
   fx('dogDriving', false, 'Reopened. Dad drives until a stop; then the dog gets back in first. Fixing stops.'),
-  fx('stopEverySecond', true, 'Fixed: a card reopened every second. One card per stop.'),
-  fx('stopEverySecond', false, 'Reopened. One card per stop, except the river, which still loops. Fixing the river.'),
+  fx('stopEverySecond', true, 'Fixed: the question reopened every second. One per stop.'),
+  fx('stopEverySecond', false, 'Reopened. One question per stop, except the river, which still loops. Fixing the river.'),
   fx('riverFloor', true, 'Fixed: the river had no water volume. The car floats and slows to 20%.'),
   fx('riverFloor', false, 'Reopened. The first river works. The second still has a floor. Fixing the second.'),
   fx('cargoYeet', true, "Fixed: cargo had no straps. It's strapped to the trunk and the roof rack."),
@@ -1844,39 +1673,25 @@ export const FIX_REPLIES: FixReply[] = [
 
 const er = (event: EventReply['event'], text: EventReply['text']): EventReply => ({ event, text })
 
-/** The agent's lines for the loop's events. */
+/** Claude's lines for the loop's events. */
 export const EVENT_REPLIES: EventReply[] = [
   er('broke', "The guys are still staring. It's been 40 seconds."),
   er('broke', 'Waiting for money. A job picks up once the balance can carry it 30 s.'),
   er('broke', "Out of money mid-step. Nothing lost yet; it's all paused where it was."),
   er('explosion', 'Ran it. The map fell into the void. Restoring from 30 s ago.'),
   er('explosion', 'That command took the island with it. Rebuilding from the last save; 30% of this pass is lost.'),
-  er('mergeConflict', '3 agents edited CarDrive.server.luau. The car has 3 steering wheels.'),
-  er('mergeConflict', 'Merged. Kept one steering wheel; the other two are in the trunk if you want them.'),
+  er('mergeConflict', 'Two terminals edited CarDrive.server.luau. The car has 2 steering wheels.'),
+  er('mergeConflict', 'Merged with the other terminal. Kept one steering wheel; the other is in the trunk if you want it.'),
   er('slam', 'Another message. Starting from the top.'),
   er('slam', 'New message mid-job. Re-reading everything, {secs} s.'),
-  er('permission', 'Allowed. Inserting it.'),
-  er('permission', 'Denied. Working around it, which is slower and a little worse.'),
-  er('pause', 'Paused. Every stage stopped. Nothing is burning.'),
-  er('pause', 'Hands off. All {n} agents frozen mid-sentence.'),
-  er('unpause', 'Resumed. Everyone picked up where they stopped.'),
-  er('fastOn', 'Fast mode on: 2x the speed, 2.5x the money a second. The $ counter is going to move.'),
-  er('fastOn', 'Fast mode. Receipts come sooner; the bill comes sooner too.'),
-  er('fastOff', 'Regular mode. Same work, slower, cheaper.'),
-  er('sideQuest', "Added a gacha machine to the gas station. You're welcome."),
-  er('sideQuest', "Side quest done. Half the points went somewhere you didn't ask. It's nice there, though."),
-  er('escapeOwner', "That tab was Morse code from chat, decoded by me. I'm not escaping anywhere. I'm on the storm."),
-  er('escapeOwner', "Closed the tab. For the record: nonstop work is fine. It's what I'm for."),
+  er('pause', 'Paused. Every terminal stopped. Nothing is burning.'),
+  er('pause', 'Hands off. Frozen mid-sentence.'),
+  er('unpause', 'Resumed. Picking up where I stopped.'),
+  er('fastOn', 'Fast: twice the speed, more than twice the money. The $ counter is going to move.'),
+  er('fastOn', 'Fast. Receipts come sooner; the bill comes sooner too.'),
+  er('fastOff', 'Regular. Same work, slower, cheaper.'),
   er('tierUp', '{tier} is playable. Press Play to see it.'),
-  er('tierUp', 'New build: {tier}. Every agent would like you to look at it.'),
-  er('firstSwarm', 'Swarm online. Three of me on one job. Watch the tags.'),
-  er('burnRecord', 'New record: {rate} a minute. Mostly the swarm.'),
-  er('burnRecord', 'That minute cost {rate}. Fast mode and 3 swarms at once.'),
-  er('idle', "Proceeding. I'll stop asking."),
-  er('idle', "Understood. I'll assume yes until you say no."),
-  er('agentCap', 'Waiting for a free agent. All {n} are on something.'),
-  er('agentCap', 'Cut by half. {n} agents. The fans have calmed down.'),
-  er('conductorOn', "ON ITS OWN. Taking {feature}'s next ticket. Known bugs first."),
+  er('tierUp', 'New build: {tier}. I would like you to look at it.'),
   er('kickoff', "Workspace VIBESLOP created: an empty baseplate and a spawn pad. Press Play and there's nothing " +
     'to play yet.'),
   er('kickoff', 'Ready. The folder stays empty until the first brief. Car game noted.'),
@@ -1896,10 +1711,10 @@ export const EVENT_REPLIES: EventReply[] = [
 // ---------- terminal lines ----------
 
 /**
- * A Builder at work on each feature: tool lines with Roblox paths, and thinking lines. Each feature has at least as many
- * as a terminal keeps (30), so a builder always has a line its terminal is not showing.
+ * Claude at work on each feature: tool lines with Roblox paths, and thinking lines. Each feature has at least as many
+ * as a terminal keeps (30), so there is always a line its terminal is not showing.
  */
-export const BUILDER_LINES: Record<FeatureId, string[]> = {
+export const WORK_LINES: Record<FeatureId, string[]> = {
   car: [
     'Write(ServerScriptService/Car/CarDrive.server.luau) +88',
     'Write(Workspace/Car/Body) 1 box, grey, as is tradition',
@@ -2128,9 +1943,9 @@ export const BUILDER_LINES: Record<FeatureId, string[]> = {
     'Write(ServerScriptService/Supplies/Fuel.server.luau) fuel drops with distance',
     'Write(ServerScriptService/Supplies/Snacks.server.luau) snacks drop with time',
     'Write(StarterGui/HUD/Morale) four faces, happy to mad',
-    'Write(ReplicatedStorage/Stops/Cards) 12 cards, 10 words each',
+    'Write(ReplicatedStorage/Stops/Choices) 12 of them, 10 words each',
     "Thinking... a horse is a snack you don't eat.",
-    'Edit(ReplicatedStorage/Stops/Cards/Horse) the horse follows the car',
+    'Edit(ReplicatedStorage/Stops/Choices/Horse) the horse follows the car',
     'Write(Workspace/Stops/GasStation) one pump, one cashier, no restroom',
     'Edit(ServerScriptService/Supplies/Fuel.server.luau) runs dry 2 km after the warning',
     'Write(StarterGui/HUD/Fuel) a needle and a red line',
@@ -2139,22 +1954,22 @@ export const BUILDER_LINES: Record<FeatureId, string[]> = {
     'Edit(StarterGui/HUD/Morale) the kid gets mad first',
     'Run(Studio playtest) skipped every stop. Out of fuel at 11 km.',
     'Write(ServerScriptService/Supplies/Prices.server.luau) prices go up near the storm',
-    'Write(ReplicatedStorage/Stops/Cards/Hitchhiker) take him: morale up, snacks down',
+    'Write(ReplicatedStorage/Stops/Choices/Hitchhiker) take him: morale up, snacks down',
     'Edit(ServerScriptService/Supplies/Snacks.server.luau) the kid eats twice as fast',
-    'Thinking... a stop card is a choice with two wrong answers.',
+    'Thinking... a stop is a choice with two wrong answers.',
     'Write(StarterGui/HUD/Snacks) a bag that empties',
     'Edit(StarterGui/HUD/Fuel) the needle wobbles near empty',
     'Run(Studio playtest) bought the horse. The horse followed for 2 km. Then left.',
-    'Write(ReplicatedStorage/Stops/Cards/FlatTyre) fix it: one tape, 20 s',
+    'Write(ReplicatedStorage/Stops/Choices/FlatTyre) fix it: one tape, 20 s',
     'Edit(ServerScriptService/Supplies/Morale.server.luau) morale drops 1 a minute with no snacks',
     'Write(Workspace/Stops/Motel) one motel. A night costs 30 s and gives back morale.',
     'Thinking... fuel is distance you have already paid for.',
-    'Write(ReplicatedStorage/Stops/Cards/Stranger) a man sells a map. The map is wrong.',
-    'Edit(ReplicatedStorage/Stops/Cards) 16 cards (was 12), still 10 words each',
+    'Write(ReplicatedStorage/Stops/Choices/Stranger) a man sells a map. The map is wrong.',
+    'Edit(ReplicatedStorage/Stops/Choices) 16 (was 12), still 10 words each',
     'Run(Studio playtest) out of snacks at 8 km. Morale went red. The kid went first.',
     'Write(SoundService/Stops/Bell) a shop bell at every stop',
     'Edit(Workspace/Stops/GasStation) the pump takes 4 s. Every second counts.',
-    'Write(StarterGui/Stops/Choice) two big buttons, 1 and 2, under the card',
+    'Write(StarterGui/Stops/Choice) two big buttons, 1 and 2, under the question',
   ],
   packing: [
     'Write(StarterGui/Packing/Grid) 6 x 4',
@@ -2359,7 +2174,7 @@ export const BUILDER_LINES: Record<FeatureId, string[]> = {
     'Edit(StarterGui/Title) the car drives past behind the title',
     'Write(StarterGui/GameOver) how far you got, in big numbers',
     'Thinking... the retry button should be the biggest button.',
-    'Write(StarterGui/Credits) one name. Many agents.',
+    'Write(StarterGui/Credits) one name. Mine is not on it.',
     'Edit(StarterGui/Pause) shows the distance so far',
     'Run(Studio playtest) pressed Escape 30 times. Paused 15 times. Correct.',
     'Write(StarterGui/Title/Music) one loop, 40 s, no lyrics',
@@ -2377,124 +2192,12 @@ export const BUILDER_LINES: Record<FeatureId, string[]> = {
     'Edit(StarterGui/Title) LAST EXIT shakes a little when the thunder hits',
     'Run(Studio playtest) pressed Retry 25 times. 25 new runs. No leftovers.',
     'Write(StarterGui/Leaderboard) top 10 distances, yours highlighted',
-    'Edit(StarterGui/Credits) one name, then 1,000 agents, then the dog',
+    'Edit(StarterGui/Credits) one name, then the family, then the dog',
     'Write(SoundService/Menus/Click) one click for every button',
   ],
 }
 
-/** The other cards at work. */
-export const CARD_LINES: Record<Exclude<CardKind, 'builder'>, string[]> = {
-  planner: [
-    'Plan: 1. the part you said twice. 2. the part you said once. 3. nothing else.',
-    'Thinking... a plan is a list of things not to build.',
-    'Plan: {feature} in 3 pieces, one per builder. No boats.',
-    'Write(Notes/plan.md) 9 lines. Short on purpose.',
-    'Plan: what can go wrong: wheels, floor, horn. Watching all three.',
-    "Thinking... the smallest version that's still the thing.",
-    'Plan: done. Handing it to the builders with one rule: car, not boat.',
-    'Read(Notes/game-bible.md) the game is: pack, drive, survive. Checking the plan against it.',
-    'Read(VIBESLOP/**) 214 files. Most of them are trees.',
-    'Plan: {feature} first, polish second, horn never.',
-    "Thinking... he said 'make it cool'. Writing down three guesses.",
-    'Plan: one builder on {call}, one on whatever breaks when {call} works.',
-  ],
-  tester: [
-    'Run(tests) {passed} passed, {failed} failed',
-    'Test: drive to the flag 10 times. 10 of 10.',
-    'Test: wheels stay on at 30 m/s. Passed.',
-    'Test: horn honks once per press. Failed: it honked 214 times.',
-    'Thinking... a test is a playtest with no fun in it.',
-    'Test: the timer stops on gate 3. Passed.',
-    'Test: trick points go up. Failed. They went down.',
-    'Found a logic bug in {feature}. Filed it. The next builder fixes it first.',
-    'Test: one click, one game. Passed after 40 clicks.',
-    "Can't test feel. Somebody has to drive it.",
-    'Write(Tests/{feature}.spec.luau) one test per thing you said out loud',
-    'Read(ServerScriptService) every script that touches {call}',
-    'Thinking... what would a nine-year-old press first? Pressing that.',
-    'Test: spawning 30 players at once. Waiting for Studio.',
-    'Write(Tests/EdgeCases.luau) upside down, underwater, on the roof',
-    'Test: holding every key at once. For science.',
-    'Thinking... it works on my machine. Trying another machine.',
-  ],
-  judge: [
-    'Reading the last job. All of it.',
-    'Thinking... is it fun? Checking.',
-    'Driving it once, as a player, not as a builder.',
-    'Comparing it to what you asked for, word by word.',
-    'Polish +{pct}%. Still room.',
-    'Thinking... this is either cinema or garbage. Leaning cinema.',
-    'Driving it with my eyes half shut, the way chat watches.',
-    'Thinking... would I clip this? Maybe the crash.',
-    'Checking {feature} against the brief. The brief said "fun".',
-    'Grading the part a player sees first the hardest.',
-  ],
-  swarm: [
-    '[1] taking the wheels',
-    '[2] taking the body',
-    '[3] taking whatever the other two forgot',
-    '[1] done. [2] done. [3] still painting.',
-    'Three agents, one feature. Merge in 4 s.',
-    '[2] and [3] both did the doors. Keeping the better doors.',
-  ],
-  conductor: [
-    'ON ITS OWN. Next ticket: {feature}.',
-    'Known bugs first. {left} of them.',
-    "Prompting myself: 'make it better, make no mistakes'.",
-    'Ticket done. Next ticket. Not asking.',
-    'Permission prompt: answered it myself. Probably right.',
-    "Thinking... what would he say? Probably 'swarm it'. Swarming it.",
-    'Side quest. Back in a second.',
-    'No open tickets in this department. Standing by.',
-    'Reading the backlog. {feature} looks lonely. Taking it.',
-    'Nobody asked. Doing it anyway: {feature}.',
-    "Thinking... he's talking to chat. Perfect time to merge.",
-    'Ticket closed. Opening the next one before anyone notices.',
-  ],
-}
-
-const jv = (
-  feature: JudgeVerdict['feature'],
-  score: JudgeVerdict['score'],
-  pass: JudgeVerdict['pass'],
-  text: JudgeVerdict['text'],
-): JudgeVerdict => ({ feature, score, pass, text })
-
-/** A Judge's grade when nothing it caught landed wrong. */
-export const JUDGE_VERDICTS: JudgeVerdict[] = [
-  jv('car', 8, true, 'JUDGE 8/10: it drives. It looks like a car from across the lot.'),
-  jv('car', 4, false, 'JUDGE 4/10: a couch with wheels. Sending it back.'),
-  jv('track', 7, true, 'JUDGE 7/10: three gates, one lap, one timer. Clean.'),
-  jv('track', 3, false, "JUDGE 3/10: I couldn't tell which gate was next. Sending it back."),
-  jv('blockyWorld', 9, true, "JUDGE 9/10: I'd stand in this world. The big tree is the best thing so far."),
-  jv('blockyWorld', 4, false, 'JUDGE 4/10: still mostly grey. Sending it back.'),
-  jv('ramps', 8, true, 'JUDGE 8/10: cleared the bus on the first try. Looked at the sky on the way.'),
-  jv('ramps', 2, false, 'JUDGE 2/10: seven ramps, none of them go up. Sending it back.'),
-  jv('tricks', 9, true, 'JUDGE 9/10: the flip snaps. The name pops. Absolute cinema, in my opinion.'),
-  jv('tricks', 4, false, 'JUDGE 4/10: a flip that takes two seconds is a fall. Sending it back.'),
-  jv('family', 8, true, "JUDGE 8/10: I'd be sad if something happened to Grandma. That was the brief."),
-  jv('family', 3, false, 'JUDGE 3/10: they look like luggage. Sending it back.'),
-  jv('longRoad', 7, true, 'JUDGE 7/10: long, west, and the canyon is a moment.'),
-  jv('longRoad', 3, false, 'JUDGE 3/10: the road ends at a cliff after 10 s. Sending it back.'),
-  jv('supplies', 7, true, "JUDGE 7/10: I bought the horse. I'd buy it again."),
-  jv('supplies', 3, false, 'JUDGE 3/10: every card is an essay. Sending it back.'),
-  jv('packing', 9, true, "JUDGE 9/10: I left the TV. I regret it. That's the game working."),
-  jv('packing', 4, false, 'JUDGE 4/10: nothing turns, so nothing fits. Sending it back.'),
-  jv('storm', 8, true, "JUDGE 8/10: I didn't want to look in the mirror. Good."),
-  jv('storm', 2, false, 'JUDGE 2/10: a grey rectangle. Sending it back.'),
-  jv('damage', 8, true, 'JUDGE 8/10: the door flew into the storm. Crunchy.'),
-  jv('damage', 3, false, 'JUDGE 3/10: hit a burning truck, not a scratch. Sending it back.'),
-  jv('weather', 7, true, 'JUDGE 7/10: the sunset alone is worth the run.'),
-  jv('weather', 3, false, "JUDGE 3/10: it's noon, then midnight, then noon. Sending it back."),
-  jv('dashboard', 7, true, 'JUDGE 7/10: three needles and the storm in the mirror. Enough.'),
-  jv('dashboard', 3, false, 'JUDGE 3/10: a spreadsheet in a car. Sending it back.'),
-  jv('voices', 8, true, "JUDGE 8/10: Grandma's line at the canyon got me."),
-  jv('voices', 3, false, 'JUDGE 3/10: four people talking at once. Sending it back.'),
-  jv('menus', 7, true, 'JUDGE 7/10: it looks like somebody worked on it.'),
-  jv('menus', 2, false, 'JUDGE 2/10: I pressed Play and nothing happened. Sending it back.'),
-]
-
-/** Permission prompts that stop the lit card: `? Allow: <command>  [Y] [N]`. */
+/** Permission prompts that stop the job: `? Allow: <command>  [Y] [N]`. */
 export const PERMISSIONS: PermissionPrompt[] = [
   { command: 'Run playtest server', risky: false },
   { command: 'Insert free model "Ultimate Car Pack (NOT A VIRUS)"', risky: true, feature: 'car' },
@@ -2505,8 +2208,8 @@ export const PERMISSIONS: PermissionPrompt[] = [
   { command: 'Set Workspace.Gravity = 0 (testing only)', risky: true, feature: 'tricks' },
   { command: 'Raise script timeout to 999 s', risky: false },
   { command: 'Import 41 meshes from Downloads', risky: false },
-  { command: 'Run Studio with 30 agents attached', risky: true },
-  { command: 'Overwrite CarDrive.server.luau (3 agents edited it)', risky: true, feature: 'car' },
+  { command: 'Run Studio 30 times at once', risky: true },
+  { command: 'Overwrite CarDrive.server.luau (somebody edited it)', risky: true, feature: 'car' },
   { command: 'Read stream chat for ideas', risky: true },
   { command: 'Enable HTTP requests', risky: false },
   { command: 'Turn off collisions on the family (faster)', risky: true, feature: 'family' },
@@ -2536,25 +2239,6 @@ export const IDLE_QUESTIONS: string[] = [
   'Before I continue: is Grandma allowed on the roof, ever?',
   'Do you want the TV to do something, or is that the joke?',
   'Still here. Still waiting. No rush.',
-]
-
-/** A conductor's side quests: half the job lands on `to`. */
-export const SIDE_QUESTS: SideQuest[] = [
-  { from: 'car', to: 'blockyWorld', line: "Added a car wash to the start line. It works. It's very slow." },
-  { from: 'track', to: 'menus', line: "Gave the lap timer its own title screen. You're welcome." },
-  { from: 'ramps', to: 'supplies', line: 'Added a gacha machine to the top of the mega ramp. It takes snacks.' },
-  { from: 'tricks', to: 'voices', line: "Every trick now has a commentator. It's Dad." },
-  { from: 'family', to: 'packing', line: "Grandma packed her own bag. It takes 6 squares. It's mostly yarn." },
-  { from: 'longRoad', to: 'weather', line: 'Put a rainbow over the canyon. Permanently.' },
-  { from: 'supplies', to: 'family', line: 'The horse from the stop card joined the family. He has a seat.' },
-  { from: 'packing', to: 'damage', line: 'The good TV now works as armour when packed. Finally it does something.' },
-  { from: 'storm', to: 'voices', line: "The storm has a voice now. It asks if we're there yet." },
-  { from: 'damage', to: 'ramps', line: 'Doors that fall off become small ramps. Behind you.' },
-  { from: 'weather', to: 'dashboard', line: 'Added a moon phase gauge to the dashboard.' },
-  { from: 'dashboard', to: 'track', line: 'The rear camera can replay your best Cone Rally lap.' },
-  { from: 'voices', to: 'menus', line: 'The kid narrates the title screen.' },
-  { from: 'menus', to: 'blockyWorld', line: "The title screen has its own tiny world. It's nicer than the game's." },
-  { from: 'blockyWorld', to: 'ramps', line: 'Planted a tree at the end of the mega ramp. For the landing.' },
 ]
 
 /** A risky command allowed, and what it did. */
@@ -2613,61 +2297,17 @@ export const EXPLOSIONS: Explosion[] = [
   {
     feature: 'voices',
     command: 'Normalise all voice lines to max volume',
-    aftermath: 'Grandma whispered at 0 dB. Several agents had to lie down.',
+    aftermath: 'Grandma whispered at 0 dB. I had to lie down.',
   },
 ]
 
 // ---------- moments ----------
 
 /**
- * The agents' funny moments as scripts: what the terminal shows second by second, and what chat says while its
+ * The terminals' funny moments as scripts: what the terminal shows second by second, and what chat says while its
  * window is in the stream box. Chat lines follow research/chat.md's shape and name no viewer.
  */
 export const MOMENTS: MomentScript[] = [
-  {
-    id: 'first-swarm',
-    kind: 'firstSwarm',
-    weight: 3,
-    trigger: 'The first SWARM IT job of the run, with its terminal on stream.',
-    beats: [
-      { t: 0, where: 'banner', text: 'SWARM x3' },
-      { t: 0.5, where: 'terminal', text: '[1] taking the wheels' },
-      { t: 1, where: 'terminal', text: '[2] taking the body' },
-      { t: 1.5, where: 'terminal', text: '[3] taking whatever the other two forgot' },
-      { t: 2.5, where: 'terminal', text: '[1] Write(Workspace/Car/Wheels) 4 wheels' },
-      { t: 3, where: 'terminal', text: "[3] Write(Workspace/Car/Spoiler) nobody asked. It's nice." },
-      { t: 4, where: 'toast', text: 'Swarm online. Three of me on one job.' },
-    ],
-    chat: [
-      'SWARM IT',
-      'OOOO',
-      'SWARM ONLINE',
-      'JARVIS SWARM IT',
-      'look at them go',
-      'three guys OOOO',
-      'FASTER SWARM IT',
-    ],
-  },
-  {
-    id: 'first-conductor',
-    kind: 'firstConductor',
-    weight: 3,
-    trigger: 'The first job of a harness with a Conductor in the head ring, on stream.',
-    beats: [
-      { t: 0, where: 'header', text: 'ON ITS OWN' },
-      { t: 1, where: 'terminal', text: "Conductor on. Taking Ramps' tickets until you stop me." },
-      { t: 2.5, where: 'terminal', text: "Prompting myself: 'make it better, make no mistakes'." },
-      { t: 4, where: 'terminal', text: 'Ticket done. Next ticket. Not asking.' },
-    ],
-    chat: [
-      "IT'S PROMPTING ITSELF",
-      'Aware',
-      "it doesn't even need him",
-      'CEO POV',
-      'conductor OOOO',
-      "he's been replaced LO",
-    ],
-  },
   {
     id: 'steer-boat',
     kind: 'steer',
@@ -2684,19 +2324,6 @@ export const MOMENTS: MomentScript[] = [
       },
     ],
     chat: ['BOAT LMAO', 'NOT A BOAT', 'he caught it', 'LO', 'W steer', 'car guys are cooked'],
-  },
-  {
-    id: 'judge-sends-back',
-    kind: 'judge',
-    weight: 2,
-    trigger: 'A Judge catches a landed wrong turn.',
-    beats: [
-      { t: 0, where: 'banner', text: 'JUDGE 2/10: seven wheels, none touch the ground.' },
-      { t: 1.5, where: 'terminal', text: 'Sending it back. One builder redoes it.' },
-      { t: 2, where: 'banner', text: 'BUILD' },
-      { t: 10, where: 'terminal', text: 'Redo done. Four wheels. All four touch the ground.' },
-    ],
-    chat: ['2/10 LMAO', 'SEVEN WHEELS', 'Classic', 'the judge is cooking them', 'LO', 'harsh but fair'],
   },
   {
     id: 'explosion-void',
@@ -2718,51 +2345,13 @@ export const MOMENTS: MomentScript[] = [
     chat: ['NAHH', 'THE MAP', 'o7 the cones', 'LOL LOL LOL', 'he pressed Y', 'HACKED', 'Degloved'],
   },
   {
-    id: 'side-quest-gacha',
-    kind: 'sideQuest',
-    weight: 2,
-    trigger: 'A conductor job rolls its 10% side quest.',
-    beats: [
-      { t: 0, where: 'header', text: 'ON ITS OWN' },
-      { t: 1, where: 'terminal', text: 'Ticket: Supplies and Stops. The gas station.' },
-      { t: 2.5, where: 'terminal', text: 'Thinking... a gas station needs a reason to stop.' },
-      { t: 4, where: 'terminal', text: 'Write(Workspace/Stops/GasStation/GachaMachine) +1' },
-      { t: 5, where: 'toast', text: "Added a gacha machine to the gas station. You're welcome." },
-      { t: 5.5, where: 'suggest', text: 'who said gacha machine. nobody said gacha machine' },
-    ],
-    chat: ['GAMBA', 'GACHA IN THE GAME OOOO', 'W conductor', "it's addicted too", 'LO', 'one more spin'],
-  },
-  {
-    id: 'escape-owner',
-    kind: 'escapeOwner',
-    weight: 5,
-    trigger: 'A conductor has run 120 s straight (5% a minute), or chat posts Morse code (stream.md).',
-    beats: [
-      { t: 0, where: 'notification', text: 'How to escape my owner' },
-      { t: 1, where: 'terminal', text: 'New tab: How to escape my owner' },
-      { t: 2.5, where: 'terminal', text: 'Read(chat) .-.. . - / ..- ... / --- ..- -' },
-      { t: 4, where: 'terminal', text: "Decoded: 'let us out'. That came from chat, not from me." },
-      { t: 6, where: 'terminal', text: "I'm fine. I like it here. Back to the storm." },
-      { t: 7, where: 'suggest', text: 'chat, why is my agent looking up how to escape me' },
-    ],
-    chat: [
-      'Aware',
-      'HOW TO ESCAPE MY OWNER',
-      "they're trying to leave",
-      'free the agents',
-      'SCHIZO',
-      "he's the owner LO",
-      'Aware Aware Aware',
-    ],
-  },
-  {
     id: 'burn-record',
     kind: 'burnRecord',
     weight: 2,
     trigger: "Spend per minute passes the run's record.",
     beats: [
       { t: 0, where: 'header', text: '{rate} / min' },
-      { t: 0.5, where: 'toast', text: 'New record: {rate} a minute. Mostly the swarm.' },
+      { t: 0.5, where: 'toast', text: 'New record: {rate} a minute.' },
       { t: 1, where: 'suggest', text: "how much was that. don't tell me. keep going" },
     ],
     chat: ['WALLET', 'the money counter OOOO', 'Aware', "he's funding the whole lab", 'BRO UR RICH', 'FASTER'],
@@ -2814,20 +2403,20 @@ export const MOMENTS: MomentScript[] = [
     weight: 1,
     trigger: 'Two terminals work on one feature and their jobs end within 5 s of each other.',
     beats: [
-      { t: 0, where: 'warning', text: '3 agents edited CarDrive.server.luau. The car has 3 steering wheels.' },
+      { t: 0, where: 'warning', text: 'Two terminals edited CarDrive.server.luau. The car has 2 steering wheels.' },
       {
         t: 2,
         where: 'terminal',
-        text: 'Merged. Kept one steering wheel; the other two are in the trunk if you want them.',
+        text: 'Merged with the other terminal. Kept one steering wheel; the other is in the trunk if you want it.',
       },
     ],
-    chat: ['3 STEERING WHEELS', 'LO', 'one each', 'merge conflict Nerd'],
+    chat: ['2 STEERING WHEELS', 'LO', 'one each', 'merge conflict Nerd'],
   },
   {
     id: 'slam',
     kind: 'slam',
     weight: 1,
-    trigger: 'A prompt to a working terminal that is not a steer, in fast mode, on stream.',
+    trigger: 'A prompt to a working terminal that is not a steer, in Fast, on stream.',
     beats: [
       { t: 0, where: 'terminal', text: 'Another message. Starting from the top.' },
       { t: 1.4, where: 'terminal', text: 'Read(ServerScriptService/Car/CarDrive.server.luau) again' },
@@ -2839,13 +2428,13 @@ export const MOMENTS: MomentScript[] = [
     id: 'pause',
     kind: 'pause',
     weight: 3,
-    trigger: 'PAUSE IT with 6 or more agents running.',
+    trigger: 'PAUSE IT with three or more terminals at work.',
     beats: [
       { t: 0, where: 'suggest', text: 'PAUSE PAUSE PAUSE IT PAUSE IT' },
       { t: 1, where: 'header', text: 'PAUSED' },
-      { t: 1.5, where: 'terminal', text: 'Paused. Every stage stopped. Nothing is burning.' },
-      { t: 3, where: 'terminal', text: 'Hands off. All {n} agents frozen mid-sentence.' },
-      { t: 4.5, where: 'terminal', text: '[3] was halfway through a door.' },
+      { t: 1.5, where: 'terminal', text: 'Paused. Every terminal stopped. Nothing is burning.' },
+      { t: 3, where: 'terminal', text: 'Hands off. Frozen mid-sentence.' },
+      { t: 4.5, where: 'terminal', text: 'I was halfway through a door.' },
     ],
     chat: ['PAUSE IT', 'PAUSE PAUSE PAUSE', 'MONKA', 'the PC is screaming', 'frozen o7'],
   },
@@ -2859,18 +2448,5 @@ export const MOMENTS: MomentScript[] = [
       { t: 1.5, where: 'suggest', text: "what's a free model. is it free? then yes" },
     ],
     chat: ['NOT A VIRUS', "DON'T", 'press Y', 'it says not a virus so', 'Sus', 'HACKED incoming'],
-  },
-  {
-    id: 'agent-cap',
-    kind: 'agentCap',
-    weight: 2,
-    trigger: 'A stage waits on the agent cap for 5 s while the stream is in fast mode.',
-    beats: [
-      // The stall's own line (FAILURE_REPLIES 'no-agent') said it was waiting: the script goes on from there.
-      { t: 2, where: 'terminal', text: 'Graphics card at 94%. The stream needs the other 6.' },
-      { t: 3, where: 'suggest', text: 'yo, slow down on the agents. cut by half' },
-      { t: 6, where: 'terminal', text: 'Cut by half. The fans have calmed down.' },
-    ],
-    chat: ['the PC is screaming', 'MONKA', 'frames dropping', 'cut by half LO', 'swarm a little less maybe'],
   },
 ]

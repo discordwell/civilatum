@@ -560,8 +560,8 @@ const kindKey = (kind: string): string => kind.toLowerCase().replace(/[^a-z0-9]/
 
 /**
  * What chat says to a moment, by its kind (audience/moment). Kinds come from whichever system opens the moment, so
- * this is keyed by name and open to new ones: each agent moment's own script lines (content/coding.ts), the content's
- * own pools by their keys (agent moments, playtest moments, every named bug), plus the names the systems open them by
+ * this is keyed by name and open to new ones: each terminal moment's own script lines (content/coding.ts), the
+ * content's own pools by their keys (terminal moments, playtest moments, every named bug), plus the names the systems open them by
  * where those differ from the pools' keys. A later row wins. Unknown kinds fall back on good or bad.
  */
 interface MomentLines {
@@ -592,10 +592,8 @@ const MOMENT_TABLE = new Map<string, MomentLines>([
       ['pause', AGENT_MOMENT_CHAT.workersOnBreak, 'workersOnBreak'],
       ['escapeowner', AGENT_MOMENT_CHAT.escapeMyOwner, 'escapeMyOwner'],
       ['steer', AGENT_MOMENT_CHAT.steered],
-      ['judge', AGENT_MOMENT_CHAT.judgeSendsBack],
       ['broke', AGENT_MOMENT_CHAT.outOfMoney],
       ['burnrecord', AGENT_MOMENT_CHAT.burnRecord, 'burnRecord'],
-      ['firstswarm', AGENT_MOMENT_CHAT.firstSwarm, 'swarm'],
       ['published', PLAYTEST_MOMENT_CHAT.published, 'published'],
       ['itsback', PLAYTEST_MOMENT_CHAT.itsBack, 'itsBack'],
     ] as [string, MomentChat, BurstCue?][]
