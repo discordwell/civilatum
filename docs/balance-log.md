@@ -11,6 +11,27 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Civilatum, the pressure is the office, and its emergencies stay rare
+
+- **What**: heat a unit 0.05 -> 0.035 and the letter 40 -> 25 again, as before the entry on the letter. Security alarms still come 6%
+  faster a day, but never by more than 30% (`INCIDENT_TUNING.maxDailySpeedup`): the same as before to day 7. New measures: the
+  bot card's `nine to five` line and `scripts/balance/pace.ts` say how much of the workday goes to the office and to Claude.
+- **Why**: (user, 2026-12-22) the words above, "A better question might be how much time is the sample player spending in office
+  vs. on claude", and "and I do like the infrequent office emergencies!" Alarms had no cap: 4 to 5 on day 2, over 8 by day 20.
+- **Measured** (12 seeds; share of nine to five in the office / on Claude; before is `de904d08`, the morning of 2026-12-22):
+
+  | Player | Day 1 | Days 2-3 | Days 4-8 | Day 9 on |
+  |---|---|---|---|---|
+  | Average, before | 36 / 58 | 44 / 45 | 58 / 33 | 76 / 15 |
+  | Average, now | 26 / 67 | 30 / 57 | 33 / 59 | 40 / 49 |
+  | Beginner, before | 47 / 47 | 77 / 14 | 83 / 10 | 85 / 9 |
+  | Beginner, now | 40 / 57 | 52 / 38 | 46 / 47 | 48 / 44 |
+
+  Looking in every hour: never under 95 on any of 14 days with the beginner's hands or the average player's (10 seeds).
+- **Tried and left out**: 0.3 a second while Away, not 0.2. It costs nobody who looks in within 90 minutes, but
+  `two-sittings-average` already meets HR in every game and is fired in 12 of 16; with it, 15.
+- **What happened**:
+
 ## 2026-12-22: Streamer Mode, after the balance pass: a second terminal on day 3, and guests who pay by the channel
 
 - **What**: a second terminal opens by itself as day 3 goes live (`AGENTS.secondOnDay` 3), if the player has not opened one. A
@@ -48,7 +69,10 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   gets 1.3 letters a game, has a worst night of 66 (was 97) and wins on day 12.3 (12.1); the expert wins on day 9.4 (9.0); the
   laziest plan gets 3.3 letters; the beginner still wins 21 of 24. What the owner asked of the workday (`scripts/balance/pace.ts`)
   stays within 2 points; being gone 10 to 3 every day gets harsher.
-- **What happened**:
+- **What happened**: taken back the same day. (user, 2026-12-22) "I would like the pressure in civilatum to stay primarily from
+  the office. If you are being dilligent and checking in every hour then, yes, your performance should be near 100!" While it
+  was in, whoever looked in every 90 minutes lost more to the public than to the office and ended day 6 lower (89) than
+  whoever looked in every four hours (99).
 
 ## 2026-12-22: Deadwatch, a match that is won or lost
 

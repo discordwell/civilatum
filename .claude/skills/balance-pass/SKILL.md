@@ -33,6 +33,11 @@ Streamer Mode: `npx tsx scripts/balance/streamer-season.ts <seeds> <players> <da
 <players> --seeds 12 --maxDays 25 --card`. The top of each file says what it prints. Write the players that
 are missing beside the ones that exist. A one-note player who does as well as the balanced one is the finding. So is a number that changes nothing when you move it.
 
+In Civilatum read the card's `nine to five` line first. (user, 2026-12-22) "given that the point of the game is to sneak off
+during work hours we don't want to punish players *too* aggressively in a way they can't control. A better question might be
+how much time is the sample player spending in office vs. on claude". Somebody who looks in every hour belongs near 100: that is
+no finding. The pressure is the office's, not the public's (`scripts/balance/pace.ts` prints what each takes).
+
 ## 3. Hunt the meta
 
 Try to win by the dullest, richest, safest plan you can think of. Write it as code (a scripted player), not move by

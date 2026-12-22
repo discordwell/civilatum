@@ -1096,7 +1096,7 @@ These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
   slop for a wrong call. That makes card accuracy matter in both directions.
 - **Work load stops growing at 3x day 1** (`WORK.maxLoadGrowth`). Uncapped growth fired even the dutiful player
   by day 22.
-- **The hackers speed up each day** (`INCIDENT_TUNING.dailyProbeSpeedup`). This keeps the SOC busy in late days.
+- **The hackers speed up each day** (`INCIDENT_TUNING.dailyProbeSpeedup`), up to `maxDailySpeedup`.
 - **Autonomous agents burn more usage**: 1.4x since round 3 (`mods.workflowUsageMult`, softened by Prompt Caching and
   Swarm; it was 1.5x, `AGENT_TUNING.autonomousUsageMult`). Also, **the reviewer agent lifts the drift floor above
   zero** (`MOD_LIMITS.driftFloor` now allows up to 0.5). Together these make long-running mode strong but expensive

@@ -65,9 +65,10 @@ export const JOB_TUNING = {
   },
 
   // Heat sources. Visible commits only count in work hours; the project marks which output is visible.
-  // Since the workday got easier (2026-12-22) the public is where the pressure is: (user, 2026-12-22) "it works better if
-  // there is somebody who can put you under pressure so it's not just like a Claude Code simulator."
-  commitHeatPerUnit: 0.05,
+  // What the public thinks is the smaller pressure: (user, 2026-12-22) "I would like the pressure in civilatum to stay
+  // primarily from the office. If you are being dilligent and checking in every hour then, yes, your performance should be
+  // near 100!" scripts/balance/pace.ts prints what each of the two takes.
+  commitHeatPerUnit: 0.035,
   breachCommitMult: 1.6, // while the breach is active
   neglectRatio: 2, // home-laptop time over work-laptop time, today, that counts as neglecting the job
   neglectGraceSec: 20, // home-laptop seconds today before neglect can start
@@ -78,11 +79,14 @@ export const JOB_TUNING = {
   // so heat hovering at a threshold does not flap the snark tier.
   stageAt: [20, 40, 60, 80],
   stageHysteresis: 3,
-  stageSecurityDrainPerSec: 0.01, // per stage, in work hours
+  // (user, 2026-12-22) "balancing their game and their work is the entire point! If the public notices them working on their
+  // game during work hours ... and you get dinged simply because you're working on your game that feels like punishing the
+  // player". It was 0.01 a stage: 4 to 5 points a day off the average player, more than the office took.
+  stageSecurityDrainPerSec: 0,
 
   // At congressAt heat a congressional letter lands.
   congressAt: 100,
-  congressSecurity: -40, // from 100 it lands you at your boss's first rung, and she rings
+  congressSecurity: -25,
   congressHeatAfter: 70,
 
   // A change of heat smaller than this updates the number without a 'heat' event, so what rises or cools a little every

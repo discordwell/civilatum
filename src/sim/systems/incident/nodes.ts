@@ -95,12 +95,12 @@ export function probe(s: GameState): void {
 }
 
 /** Hacker seconds until the next probe: faster by stage, by mods.probeRate, by every compromised system, and by
- * every day the breach has been running. */
+ * every day the breach has been running, up to T.maxDailySpeedup. */
 export function probeInterval(s: GameState): number {
   const [lo, hi] = T.probeIntervalSec
   const stage = T.stageProbeSpeed[Math.min(s.incident.stage, T.stageProbeSpeed.length - 1)]!
   const spread = 1 + T.spreadSpeedPerCompromised * countNodes(s, 'compromised')
-  const days = 1 + T.dailyProbeSpeedup * Math.max(0, s.clock.day - T.startDay)
+  const days = 1 + Math.min(T.maxDailySpeedup, T.dailyProbeSpeedup * Math.max(0, s.clock.day - T.startDay))
   return randRange(s, lo, hi) / Math.max(0.05, stage * s.mods.probeRate * spread * days)
 }
 
