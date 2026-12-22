@@ -14,7 +14,10 @@ export const INCIDENT_TUNING = {
   probeIntervalSec: [48, 78] as [number, number], // hacker seconds between probes at stage 0
   stageProbeSpeed: [1, 1.2, 1.4, 1.65, 1.9], // probe clock speed by stage
   spreadSpeedPerCompromised: 0.06, // each compromised system speeds the probe clock by this share
-  dailyProbeSpeedup: 0.06, // each day after startDay speeds the probe clock by this share
+  dailyProbeSpeedup: 0.06, // each day after startDay speeds the probe clock by this share...
+  // ...but never by more than this: (user, 2026-12-22) "and I do like the infrequent office emergencies!" About five a workday
+  // from the second week on. Without it they passed eight by day 20.
+  maxDailySpeedup: 0.3,
   lateralChance: 0.7, // chance a probe lands next to a compromised system when one has an ok neighbour
   socColumns: 4, // the SOC grid the hackers move across
   probeWindowSec: 60, // hacker seconds a probed system has before it falls

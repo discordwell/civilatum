@@ -634,11 +634,16 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 - **The pace** (user, 2026-12-22): "it needs to be at a pace where you *can* get away with sneaking off to vibecode or for
   lunch. so, like, when you come back to your desk it *absolutely* should feel like everything is on fire but that's because
   it's been building up for a long time. with normal play if you're sitting at your work desk the whole day it shouldn't be
-  *that* hard to get to 100 work performance." So little comes in, its clocks are long, and what you leave stacks up in
-  front of you. `scripts/balance/pace.ts` plays the days he names with a slow reader's hands. At the desk all day they have
+  *that* hard to get to 100 work performance." And: "I would like the pressure in civilatum to stay primarily from the
+  office. If you are being dilligent and checking in every hour then, yes, your performance should be near 100!" "given that
+  the point of the game is to sneak off during work hours we don't want to punish players *too* aggressively in a way they
+  can't control." So little comes in, its clocks are long, and what you leave stacks up in front of you. `scripts/balance/pace.ts` plays the days he names with a slow reader's hands. At the desk all day they have
   something to do half the time and end day 1 at about 93 and day 2 at about 98; two trips of an hour and a half cost
   nothing; two of two and a half hours hold them near 80; five hours in one go bring them back to about fourteen things
   waiting, and doing that every day gets them fired within the week; never coming to work gets anybody fired on day 2.
+  Looking in every hour, until nothing waits, keeps slow hands and average ones between 95 and 100 for two weeks on end, and
+  takes no more of the day than looking in twice: from nine to five the average player is in the office 26% of day 1 and 30 to
+  40% after, and on Claude 67% and then 50 to 60%; the beginner is in either for about half of it.
 - **Email** (user, 2026-11-30): "email has a few too many options. Approve/deny/reply/archive/phish = confusing. Respond
   or archive. Responding to something you should have archived costs little but time." Arrives every 28-46 s in work
   hours (rarely after), and 2.5 times as fast while you show Away: whoever got no answer writes again. Each email has a kind (`ask`, `fyi`, `phish`) and one of two actions: **Respond** (mash-type the
@@ -750,8 +755,8 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 - Sixteen systems. Day 1 is quiet. The breach starts on day 2 around 10:00.
 - The SOC console is on the work laptop from day 1, all clear at 0%, though the brief shows the breach only once
   the hackers are in (user, 2026-12-07: "Security console can stay live. That is fine.").
-- Every 48-78 s (faster by stage, and 6% faster for every day after day 2: balance rule, so the SOC stays a
-  live threat late) an `ok` system becomes `probed` with 60 s on the clock, then `compromised`.
+- Every 48-78 s (faster by stage, and 6% faster for every day after day 2 up to 30%: (user,
+  2026-12-22) "and I do like the infrequent office emergencies!", so they stay at about five a workday) an `ok` system becomes `probed` with 60 s on the clock, then `compromised`.
   `incident/contain` on a probed system takes 1.5 s, on a compromised one 4 s, and you must stay on the work
   laptop for it. A contained compromised system is `isolated` (offline) and can be restored after 40 s. Each
   isolated system costs 0.01 job security per second in work hours (`securityPerIsolatedSec`), as its tile, the
@@ -873,14 +878,14 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   the rest fold into one. Showing as Away is one running total under the meter that climbs for as long as you are gone, so an
   hour of it sits beside what a good reply earns; other costs by the second show each time they have taken a point. The meter
   is the one place that says how much: over an item you dealt with the work laptop says how well ("Fast", "Wrong call").
-- Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.05 per unit, x1.6 while
+- Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.035 per unit, x1.6 while
   the breach is active), with neglect (looking at the home laptop more than twice as long as the work laptop
   during work hours: +0.03/s), with a public breach, with some off-the-rails incidents, with closing a callout
   issue by citing the Code of Conduct (+2) and with screenshots. It decays by `heatDecay` per second and 8 overnight.
 - The player meets heat at stage 1. Until then neither the HUD nor the brief shows it (`job.heatKnown`, set once a
   run at the first stage up).
 - Heat stages at 20 / 40 / 60 / 80 drive the feed's snark tier, "heat" pings from the boss, and a security drain
-  of 0.01/s per stage in work hours. At 100: a congressional letter (security -40, heat back to 70). It is written to the top of
+  of 0.01/s per stage in work hours. At 100: a congressional letter (security -25, heat back to 70). It is written to the top of
   the department and rolls down to you.
 - Day end: a grade A-F from handled vs fumbled vs missed work. The breach counts once, through the SOC: a probe
   blocked or a system isolated is handled, a system that falls is missed; the meter itself does not move the

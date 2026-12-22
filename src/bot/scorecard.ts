@@ -1,7 +1,7 @@
 // The balance scorecard: one block per profile with the numbers the balance targets in docs/BALANCE.md talk
 // about (pace, the first day, the economy, escalation), condensed from a batch of games.
 import { FINAL_TIER } from '../content/tiers'
-import { OUTCOMES, median, type GameResult } from './run'
+import { type DayRecord, OUTCOMES, median, type GameResult } from './run'
 
 const f1 = (x: number): string => (Number.isFinite(x) ? (Math.round(x * 10) / 10).toString() : '-')
 const f0 = (x: number): string => (Number.isFinite(x) ? Math.round(x).toString() : '-')
@@ -95,6 +95,13 @@ export function scorecard(name: string, results: readonly GameResult[]): string 
     `  work share d1..8: ${byDay((d) => d.share.work * 100)}%   missed d1..8: ${byDay((d) => d.missed)}   handled d1..8: ${byDay((d) => d.handled)}` +
       `   breach start day ${some(incident, n)}   first congress letter day ${some(congress, n)}`,
   )
+  // (user, 2026-12-22) "A better question might be how much time is the sample player spending in office vs. on claude."
+  const later = (get: (d: DayRecord) => number): string => {
+    const xs = results.flatMap((r) => r.days.filter((d) => d.day > 8).map(get))
+    return xs.length ? `, later ${Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)}` : ''
+  }
+  const [office, claude] = [(d: DayRecord) => d.workday.office * 100, (d: DayRecord) => d.workday.claude * 100]
+  out.push(`  nine to five d1..8: in the office ${byDay(office)}${later(office)}%   on Claude ${byDay(claude)}${later(claude)}%`)
   // (user, 2026-11-29) Your boss's texts: how many a game, in how many games, the first one's day, and how many put
   // you on a performance improvement plan.
   const texts = results.map((r) => r.milestones.bossTexts)

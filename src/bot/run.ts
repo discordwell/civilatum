@@ -37,6 +37,8 @@ export interface DayRecord {
   usageCap: number // today's cap across every account
   overage: number // dollars of API overage today
   share: Record<View, number> // share of the day's ticks spent on each view (a trip counts for where it ends)
+  /** (user, 2026-12-22) "how much time is the sample player spending in office vs. on claude": shares of nine to five. */
+  workday: { office: number; claude: number }
   handled: number
   fumbled: number
   missed: number
@@ -149,13 +151,20 @@ class DayTally {
   private turns = { steered: 0, caught: 0, landed: 0, slams: 0 }
   private securityBy: Record<string, number> = {}
   private signingIn = false
+  private workday = { ticks: 0, office: 0, claude: 0 }
   private atWork = 0
   private idle = 0
   readonly views: Record<View, number> = perView()
 
   tick(s: GameState): void {
     this.ticks += 1
-    this.views[headingTo(s) ?? s.player.view] += 1
+    const view = headingTo(s) ?? s.player.view
+    this.views[view] += 1
+    if (isWorkHours(s)) {
+      this.workday.ticks += 1
+      if (view === 'work') this.workday.office += 1
+      else if (view === 'home') this.workday.claude += 1
+    }
     for (const a of s.agents.list) if (a.status === 'working' || a.status === 'drifting') this.activeSum += 1
     if (s.player.view === 'work' && this.lastView !== 'work') this.workReturns += 1
     this.lastView = s.player.view
@@ -198,6 +207,7 @@ class DayTally {
       usageCap: Math.round(accts.reduce((sum, a) => sum + a.cap, 0)),
       overage: round1(s.compute.overageSpentToday),
       share,
+      workday: { office: this.workday.office / Math.max(1, this.workday.ticks), claude: this.workday.claude / Math.max(1, this.workday.ticks) },
       handled: today.handled,
       fumbled: today.fumbled,
       missed: today.missed,
@@ -215,6 +225,7 @@ class DayTally {
     }
     this.atWork = 0
     this.idle = 0
+    this.workday = { ticks: 0, office: 0, claude: 0 }
     this.securityBy = {}
     this.turns = { steered: 0, caught: 0, landed: 0, slams: 0 }
     this.ticks = 0
