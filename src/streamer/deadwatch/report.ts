@@ -41,9 +41,12 @@ export const AIMED_HITS = 0.4
 /** At least this many shots, fewer than SPRAY_AIMED of them near anyone, and at most two lucky kills: spraying. */
 export const SPRAY_SHOTS = 6
 export const SPRAY_AIMED = 0.3
-/** Or this many shots with no more than SPRAY_HITS of them hits, however near they passed: a crowd is no aim. */
+/**
+ * Or this many shots with under SPRAY_HITS of them hits, however near they passed: a crowd is no aim (360 days of
+ * honest hands: never under 20%; a sprayer: 13% or less, nine times in ten).
+ */
 export const SPRAY_MANY = 10
-export const SPRAY_HITS = 0.2
+export const SPRAY_HITS = 0.18
 /** Or shooting while the view turns this many times round, all one way. */
 export const SPIN_TURNS = 2.2
 
@@ -190,7 +193,7 @@ export function statusOf(s: DeadwatchState, w: DeadwatchWindow, focused: boolean
   const parked = w.aimTravel < FROZEN_TRAVEL && w.inputSec < PARKED_SEC
   if (w.enemyUpSec >= JUDGE_UP_SEC && parked && !onTarget) return { kind: 'autopilot', why: 'frozen-aim' }
   const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
-  const missing = w.shots >= SPRAY_MANY && w.hits <= SPRAY_HITS * w.shots
+  const missing = w.shots >= SPRAY_MANY && w.hits < SPRAY_HITS * w.shots
   const spinning = w.shots >= SPRAY_SHOTS && w.spin >= SPIN_TURNS
   if (!onTarget && w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }
   if (owedSec >= SHOT_OWED_SEC) return { kind: 'autopilot', why: 'not-shooting' }
