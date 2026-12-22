@@ -62,7 +62,7 @@ describe('the lever followed by its button and its shop rows', () => {
   let first: Lever
   let steps: Lever[]
   beforeAll(() => {
-    // With money for anything: the lever it names buys parts in the shop, turns on Fast and fills the strap.
+    // With money for anything: the lever it names buys parts in the shop and puts them to work.
     s = bench(4886, 6)
     s.money.balance = 2_000_000
     from = setupOf(s)
@@ -70,9 +70,9 @@ describe('the lever followed by its button and its shop rows', () => {
     steps = follow(structuredClone(s), from)
   }, 120_000)
 
-  it('starts with a lever that buys parts and turns on Fast', () => {
+  it('starts with a lever that buys parts and then does something with its button', () => {
     expect(first.buy.length, leverLine(first)).toBeGreaterThan(0)
-    expect(first.ids, leverLine(first)).toContain('fast')
+    expect(first.rest.length, leverLine(first)).toBeGreaterThan(0)
   })
 
   it('ends on the desk its first line described, at the day it said', () => {

@@ -268,10 +268,11 @@ function moves(s: GameState, now: Setup): Move[] {
   for (let k = 1; now.terms + k <= AGENTS.maxTerminals && k <= ids.length; k++)
     out.push({ id: ids[k - 1]!, price: 0, buy: null, needs: null, open: k })
   if (!now.fast) out.push({ id: 'fast', price: 0, buy: null, needs: null })
-  // The worker cap's next rung, and the one after it.
-  RUNGS.filter((id) => !owns(s, id))
-    .slice(0, 2)
-    .forEach((id, i, left) => out.push({ id, price: UPGRADES[id].price, buy: id, needs: i === 0 ? null : left[0]! }))
+  // The rungs of the worker cap not owned yet, every one: a rung first weighed once the one before it is bought would
+  // take the place of the lever the player is in the middle of (follow.test.ts).
+  RUNGS.filter((id) => !owns(s, id)).forEach((id, i, left) =>
+    out.push({ id, price: UPGRADES[id].price, buy: id, needs: i === 0 ? null : left[i - 1]! }),
+  )
   const chip = chipOf(s)
   if (chip === null) return out
   const h = s.agents.harnesses[chip - 1]!
@@ -396,13 +397,10 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     return x
   }
   const out: Lever[] = []
-  for (let bits = 1; bits < 1 << all.length; bits++) {
-    const set = all.filter((_, i) => bits & (1 << i))
+  for (const set of setsOf(all)) {
     const ids = set.map((m) => m.id)
-    // A bought strap that needs the one before it, without it; two moves that open terminals; or a fill beside a
-    // purchase that fills by itself.
+    // A bought part that needs the one before it, without it; or a fill beside a purchase that fills by itself.
     if (set.some((m) => m.needs && !ids.includes(m.needs))) continue
-    if (set.filter((m) => m.open).length > 1) continue
     if (ids.includes('fill') && set.some((m) => m.buy && fills(m.buy))) continue
     if (gaps && !workedBy(set)?.refill && set.some((m) => m.buy || m.id === 'ring')) continue
     // A strap whose new sleeves the recipe leaves empty: no card owned goes there (fix-person-w3m-r2: Climbing on day
@@ -417,7 +415,11 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     // Each lever in a set adds speed on top of the rest, or keeps the hands from typing more than the rest would make
     // them (the Climbing Harness beside the Swarm: a job as long as two Builders', so no more prompts than now).
     const typed = typingOf(x, from, f.perDay)
+    // One that another in the set needs earns its place through that one. Regression (build-money-w3t): the Cubicles with
+    // the Warehouse in the set "added nothing", so the pair was never weighed until the Cubicles were bought, and the
+    // next line then named a desk the first never described.
     const idle = (mv: Move): boolean => {
+      if (set.some((o) => o.needs === mv.buy && mv.buy !== null)) return false
       const rest = pulled(set.filter((o) => o !== mv))
       return pointsPerSec(rest) >= rate * (1 - 1e-3) && typingOf(rest, from, f.perDay) <= typed + SAME_TYPING_SEC
     }
@@ -459,6 +461,27 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       shop: bought.length > 0 ? rowOf(bought[0]!) : null,
     })
   }
+  return out
+}
+
+/**
+ * Every set of moves worth weighing: one move that opens terminals at most, the straps and the worker cap's rungs each in
+ * their order (a later one needs the ones before it), and any of the rest.
+ */
+function setsOf(all: readonly Move[]): Move[][] {
+  const ladder = (is: (m: Move) => boolean): Move[][] => {
+    const steps = all.filter(is)
+    return [[], ...steps.map((_, i) => steps.slice(0, i + 1))]
+  }
+  const strap = (m: Move): boolean => m.buy !== null && isStrap(m.buy)
+  const rung = (m: Move): boolean => m.buy !== null && isRung(m.buy)
+  const terminals: Move[][] = [[], ...all.filter((m) => m.open).map((m) => [m])]
+  const rest = all.filter((m) => !m.open && !strap(m) && !rung(m))
+  const free = Array.from({ length: 1 << rest.length }, (_, bits) => rest.filter((_m, i) => bits & (1 << i)))
+  const out: Move[][] = []
+  for (const t of terminals)
+    for (const f of free)
+      for (const st of ladder(strap)) for (const r of ladder(rung)) if (t.length + f.length + st.length + r.length > 0) out.push(all.filter((m) => t.includes(m) || f.includes(m) || st.includes(m) || r.includes(m)))
   return out
 }
 

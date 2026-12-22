@@ -21,7 +21,7 @@
 // notes/fix-bench-w3o-r2.md.
 import { AGENTS, gauges } from '../../sim/systems/agents'
 import type { Gauges } from '../../sim/systems/agents/measure'
-import { STRAPS, harnessOf } from '../../sim/systems/agents'
+import { STRAPS, harnessOf, peakAgents } from '../../sim/systems/agents'
 import type { Harness } from '../../sim/systems/agents/types'
 import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { GameState } from '../../sim/types'
@@ -79,10 +79,11 @@ const measured = new Map<string, Gauges>()
 
 /** One terminal's seeded jobs of the desk's harness: the bench's gauges (Panels useGauges), before any new-project boost. */
 export function measure(x: Setup): Gauges {
-  const key = `${x.h.head}|${x.h.slots.join()}|${x.fast}|${x.cap}|${x.price}|${x.conductor}`
+  const cap = Math.min(x.cap, peakAgents(x.h)) // a cap wider than its widest stage changes nothing of one job
+  const key = `${x.h.head}|${x.h.slots.join()}|${x.fast}|${cap}|${x.price}|${x.conductor}`
   let g = measured.get(key)
   if (!g) {
-    g = gauges(x.h, { fast: x.fast, cap: x.cap, price: x.price, conductor: x.conductor })
+    g = gauges(x.h, { fast: x.fast, cap, price: x.price, conductor: x.conductor })
     if (measured.size > 300) measured.clear()
     measured.set(key, g)
   }
