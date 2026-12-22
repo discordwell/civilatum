@@ -830,37 +830,56 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
        get here & points to a yellow bar that's at 2/5 high."
     2. A pie: "the major factors so the pie chart is showing their relative importance ... three main things and then
        other." What took the most over the last three days (`JOB_TUNING.plan.lookBackDays`); a cause under `sliceShare` of
-       it is Other. Each gets a line or two about what people saw and the one thing to know. No language model writes any of
-       it: the words are in `content/hr.ts` and `ui/call/script.ts` picks them.
+       it is Other. "The pie chart is when they can get to be a little bit more specific. So the pie chart does need to be
+       dynamically generated. But it can be simple": each slice gets a line or two about what people saw, how many and since
+       when from her record, and the one thing to know. No language model writes any of it: the words are in `content/hr.ts`
+       and `ui/call/script.ts` picks them.
     3. The goals, with the percentage you get and the one she needs: "be on time to 75% of your meetings. respond to 75% of
-       your emails within 3 business hours. Be available at least 75% of the workday". Three of them, from the slices you can
-       do something about, filled up from availability, email, meetings and chat.
+       your emails within 3 business hours. Be available at least 75% of the workday". Three of them, the costliest first,
+       out of availability, email, meetings and right calls: "achievable goals where you don't have to be on your work
+       computer constantly". Chat and security alarms want somebody there, so she asks for those only when they are the
+       biggest slice.
     4. The next meeting, and that she looks at one thing in it.
-  - **On track** (`PlanGoal`). Each goal is a share, counted from her call. "If you're on track to complete it, then you get
-    the points and you immediately lose them again when you're off track. The idea is that you can't complete it early." At
-    75% or better, with enough of it to say, it holds `hold` points of job security; the moment it is not, they go. While a
-    file is open the goals are what counts: what one of them measures takes nothing by itself, nor does a bad night, so
-    three in four really is enough and nobody has to sit at the work laptop all day. What no goal measures costs as ever.
-    "It should be easy enough that if you're just sitting on your work computer and not vibe coding, you get kind of bored."
+  - **On track** (`PlanGoal`). "The three goals are simply a means to boost your score." Each is a share, counted from her
+    call. "You only get the benefit once you've done a couple of meetings. After your first day it assesses if you're on
+    track or off track": until five on the day of her call, or with too little of it to say (`enough`), it is neither. From
+    then on, at 75% or better it holds `hold` points of job security, and "you immediately lose them again when you're off
+    track. The idea is that you can't complete it early." Two of the three are the twenty points from 20 to 40.
+  - **What the plan spares you** (`covers`). Up to her second meeting what you leave undone takes nothing by itself, asked
+    for or not, for as long as you keep looking in at work: three in four really is enough, and nobody has to sit there all
+    day. Whoever does not look in for three hours of the workday (`goneSec`) pays what it always cost, all the way down.
+    Wrong calls and what the internet says cost as ever. "It should be easy enough that if you're just sitting on your work
+    computer and not vibe coding, you get kind of bored."
+  - **0 is a firing, on the spot, at any time.** "If you do drop to zero before the second meeting, you're immediately
+    fired. If you drop to zero at any point in time, in fact, you're just fired right there on the spot." On the way there,
+    at `lowAt`, HR texts.
   - **Her second meeting.** "They schedule a meeting exactly 3 days from the unskippable one." To the minute, wherever you
     are; at nine it is the brief's button. "At the meeting it literally is just: Are you at that 40% mark?" (39.6 reads 40,
     and is.) She says something about the goals, all, some or none of them met, and none and 40 is "sufficiently impressed by
     your overall performance". "But whether or not you do, the question of whether you're fired is entirely dependent on
-    whether you're at 40%." Until that meeting nobody can fire you, not even at 0.
+    whether you're at 40%."
   - **Probation.** "So once you pass, by the way, you are on probation for another week. If you get down to 20 again at the
-    end of any day, they will fire you." Seven nights, the goals go on, and at the line HR texts that she looks when the day
-    ends. At 0 you are fired on the spot, as ever. After the seventh night the file is closed and what the goals held is yours.
+    end of any day, they will fire you." Seven nights. "The three goals end once the pip is over. ... Once you pass the 3
+    days Whatever your score is on the goal, that's just what you keep." Everything costs again, but for a bad night, and at
+    the line HR texts that she looks when the day ends. After the seventh night the file is closed.
   - **Again.** "After that you can go on another pip. Which is exactly the same thing. They will say 7 days again. If somehow
     you get on a third one, they just fire you. Maybe there's even an achievement for it." On the second she says that if it
     happens again they just do it again: "they also slightly lie to you about the third pip". The third time the deck has one
     slide. Each firing says which it was, and the third earns "Third Time's the Charm".
-  - **Seen**: the goals and their percentages hang in the work laptop's corner and on the brief in the tip's place; the
-    HUD's job security has a mark at 40, or on probation at 20, and says when she looks. With the tip's place taken, the
-    morning's tip comes from Patrice on your phone, and so does a word the first time a goal comes on track or falls off it.
+  - **Seen**: the goals and their percentages hang in the work laptop's corner and on the brief in the tip's place. The
+    HUD's job security has a mark at 40, or on probation at 20, and says when she looks; the goals are three lights in it,
+    in place of its word (faint: too early to say; lit; red), and being available flickers for its last hour before it goes
+    off, since that happens at the home laptop. Her second meeting stands on the brief's calendar and on Conferral's. With
+    the tip's place taken, the morning's tip comes from Patrice on your phone, and so does a word the first time a goal comes
+    on track or falls off it. Texts wait for each other (`spacingSec`).
 - **The meter moves in front of you** (user, 2026-12-22): "The game can show you your score moving in real time, like if you
   screw something up or get it right. It's more just a little bit of aesthetics that the HR person isn't using in-game
-  terms." Every change of job security shows at the meter as it happens, with its size and what it was for; showing as Away
-  is one running total that climbs for as long as you are gone, so an hour of it sits beside what a good reply earns.
+  terms." Every change of job security shows at the meter as it happens, with its size and what it was for
+  (`ui/shell/SecurityCell`, `changes.ts`): a tag drops out of the bar's lower edge for 2.6 seconds, over the frame of either
+  laptop and never over what you work on. The same change again adds up on its tag ("Email handled ×3"), and past two tags
+  the rest fold into one. Showing as Away is one running total under the meter that climbs for as long as you are gone, so an
+  hour of it sits beside what a good reply earns; other costs by the second show each time they have taken a point. The meter
+  is the one place that says how much: over an item you dealt with the work laptop says how well ("Fast", "Wrong call").
 - Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.035 per unit, x1.6 while
   the breach is active), with neglect (looking at the home laptop more than twice as long as the work laptop
   during work hours: +0.03/s), with a public breach, with some off-the-rails incidents, with closing a callout
