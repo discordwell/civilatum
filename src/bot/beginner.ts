@@ -2,11 +2,12 @@
 // doing the same boneheaded thing over and over and over. The point is to make the human who is bad have to actually
 // kind of optimize." PROFILES.beginner (policies.ts) has the hands and habits of day 1. Here are the mistakes it makes
 // with them, and the lessons: each is something the game itself shows (a toast, the lock screen, your boss's text, the
-// night's numbers, the morning's tip), and what the player does differently from the next morning if it sinks in.
-// `beginner-stuck` plays the same first day and learns nothing. The game never reads any of this.
-import type { Action, GameEvent, GameState } from '../sim/types'
+// night's numbers, the morning's tip), and what the player does differently from the next morning if it sinks in. Being
+// told by a person, on HR's call or your boss's, sinks in more surely and at once.
+// `beginner-stuck` has the same hands and habits and learns nothing. The game never reads any of this.
+import type { Action, GameEvent, GameState, JobCall, JobCause } from '../sim/types'
 import { isWorkHours } from '../sim/util'
-import { JOB_TUNING, onPip } from '../sim/systems/job'
+import { JOB_TUNING, tipCause, worstOf } from '../sim/systems/job'
 import type { Player, Task } from './player'
 import { BUILD_ORDERS, PriorityPolicy, type Profile, type WorkItem } from './policies'
 
@@ -48,6 +49,10 @@ const CARDS_UNSEEN = [0.4, 0.4, 0.4] as const // the first decision card: a gues
 
 // A day shows a lesson this many times at most: the tenth missed message teaches no more than the third.
 const MOST_SHOWINGS = 3
+// Somebody explains it, with the clock stopped (user, 2026-12-22: "This is kind of a good chance to explain game mechanics
+// that the player might have been missing"): the chance that each lesson of a cause she names sinks in. Your boss gives
+// it one line.
+const TOLD: Record<JobCall['who'], number> = { hr: 0.7, boss: 0.5 }
 // A day of practice: it reads and reacts 7% quicker (down to 60% of day 1's times), mashes 6% faster (up to half as
 // fast again) and opens the wrong thing 15% less.
 const PRACTICE = { read: 0.93, floor: 0.6, keys: 1.06, keysCap: 1.5, slips: 0.85 }
@@ -72,11 +77,12 @@ interface Shown {
   revealed: number // the neighbours have accounts
   texts: number // from the boss
   badGrade: number // the night's D or F
+  cost: JobCause | null // the night's "Showing as Away cost you 16"
   lost: number // job security lost over the day: the night's "(-31 today)"
 }
 const nothing = (): Shown => ({
   locked: 0, pingsMissed: 0, badReplies: 0, wrongMail: 0, phished: 0, meetingsMissed: 0, fallen: 0,
-  hungry: 0, usageOut: 0, stopped: 0, revealed: 0, texts: 0, badGrade: 0, lost: 0,
+  hungry: 0, usageOut: 0, stopped: 0, revealed: 0, texts: 0, badGrade: 0, cost: null, lost: 0,
 })
 
 interface Lesson {
@@ -86,7 +92,7 @@ interface Lesson {
   learn: (p: Profile, slips: Slips) => void
 }
 
-/** The brief: job security reads "Precarious", and the tip (but for day 2's, the hackers) is to answer pings first. */
+/** The brief: job security reads "Precarious". */
 const lowThisMorning = (s: GameState): number => Number(s.job.security < 40)
 
 export const LESSONS = {
@@ -103,7 +109,7 @@ export const LESSONS = {
   },
   // The night's numbers after such an afternoon: "Work laptop 2h 40m, Civilatum 5h 10m", or no progress at all.
   afternoon: { shown: () => MOST_SHOWINGS, learn: () => {} },
-  chat: { shown: (d, s) => d.pingsMissed + lowThisMorning(s), learn: (_, o) => void (o.overlook.ping = 0.1) },
+  chat: { shown: (d) => d.pingsMissed, learn: (_, o) => void (o.overlook.ping = 0.1) },
   replies: { shown: (d) => d.badReplies, learn: (p) => void (p.skills.ping = 0.8) },
   // "You skipped ...": it knows the ring, and its name.
   meetings: {
@@ -147,6 +153,19 @@ export const LESSONS = {
 export type LessonId = keyof typeof LESSONS
 const LESSON_IDS = Object.keys(LESSONS) as LessonId[]
 
+/** What there is to learn from being told that a cause is costing you the job: on a call, by the night, by the tip. */
+const TEACHES: Record<JobCause, readonly LessonId[]> = {
+  away: ['lock', 'jobFirst'],
+  mail: ['jobFirst'],
+  chat: ['chat'],
+  meetings: ['meetings'],
+  mistakes: ['mail', 'replies', 'phish'],
+  systems: ['soc'],
+  public: [],
+  review: ['jobFirst'],
+  agents: [],
+}
+
 // ---------- the player ----------
 
 export class BeginnerPolicy extends PriorityPolicy {
@@ -188,9 +207,12 @@ export class BeginnerPolicy extends PriorityPolicy {
     const learns = this.profile.beginner?.learns ?? 0
     if (day > 1 && learns > 0) {
       this.practise()
+      // On a plan the brief shows the plan where the tip was.
+      const named = [this.shown.cost, p.s.job.plan ? null : tipCause(p.s)]
       for (const id of LESSON_IDS) {
         const lesson: Lesson = LESSONS[id]
-        const times = Math.max(0, Math.min(MOST_SHOWINGS, lesson.shown(this.shown, p.s)))
+        const told = named.filter((cause) => cause && TEACHES[cause].includes(id)).length
+        const times = Math.max(0, Math.min(MOST_SHOWINGS, lesson.shown(this.shown, p.s) + told))
         if (!this.knows(id) && p.rng.chance(1 - (1 - learns) ** times)) this.learn(id, day)
       }
     }
@@ -207,6 +229,15 @@ export class BeginnerPolicy extends PriorityPolicy {
     this.learned.push({ id, day })
     LESSONS[id].learn(this.profile, this.slips)
     if (id === 'afternoon') this.lost = null
+  }
+
+  /** What it is told on a call it does from that moment on. */
+  onCall(call: JobCall, p: Player): void {
+    if ((this.profile.beginner?.learns ?? 0) === 0) return
+    const causes = call.who === 'hr' ? p.s.job.plan!.findings.map((f) => f.cause) : [call.finding.cause]
+    for (const id of new Set(causes.flatMap((cause) => TEACHES[cause]))) {
+      if (!this.knows(id) && p.rng.chance(TOLD[call.who])) this.learn(id, p.s.clock.day)
+    }
   }
 
   private practise(): void {
@@ -275,6 +306,7 @@ export class BeginnerPolicy extends PriorityPolicy {
       case 'dayEnd':
         d.badGrade = Number(/^[DF]/.test(p.s.job.lastGrade))
         d.lost = this.morningSecurity - p.s.job.security
+        d.cost = d.lost >= 1 ? (worstOf(p.s, p.s.clock.day, 'review')?.cause ?? null) : null
         break
       default:
         break
@@ -294,7 +326,7 @@ export class BeginnerPolicy extends PriorityPolicy {
     if (p.at !== 'home') this.satDownHome = p.now
     if (!isWorkHours(s)) return { work: true, home: true }
     if (this.lost && s.clock.minute >= this.lost.from) return this.lost.at
-    const worried = this.knows('jobFirst') && (onPip(s) || s.job.security < this.worriedBelow)
+    const worried = this.knows('jobFirst') && (s.job.plan !== null || s.job.security < this.worriedBelow)
     if (!worried) return { work: true, home: true }
     const due = p.now - p.lastOn.home >= WORRIED_LOOK.everySec
     const look = p.at === 'home' ? p.now - this.satDownHome < WORRIED_LOOK.sec : due

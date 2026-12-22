@@ -12,7 +12,7 @@ import { median, type GameResult } from '../../src/bot/run'
 
 const seeds = Number(process.argv[2] ?? 30)
 const POOLS = [1, 101] // first seeds
-const what = (process.argv[3] ?? 'beginner,beginner-stuck,novice,slacker,afk,average,expert,holes').split(',')
+const what = (process.argv[3] ?? 'beginner,beginner-stuck,novice,slacker,afk,average,expert,burner,holes').split(',')
 const players = what.filter(isProfileName)
 const HOLES = { security: [10, 20, 30], day: [2, 4, 7] }
 const HOLE_DAYS = 10 // a climb not finished in this many days is not one
@@ -60,6 +60,15 @@ function report(name: string, games: GameResult[]): void {
     `in trouble ${troubled.length}/${n} (on a plan ${pips}) from day ${range(first.map((t) => t.day))};` +
       ` out of the first ${back.length}/${troubled.length} after ${range(back.map((t) => t.out!.day - t.day))} days,` +
       ` ${mid(back.map((t) => (t.out!.sec - t.sec) / 60))} real min; out of ${climbs.length}/${spells.length} in all`,
+  )
+  const plans = games.flatMap((g) => g.milestones.plans)
+  const passed = plans.filter((x) => x.over?.passed)
+  const why = (r: RegExp) => fired.filter((g) => r.test(g.cause)).length
+  say(
+    `plans ${plans.length}, second ones ${games.filter((g) => g.milestones.plans.length > 1).length}; passed ${passed.length}` +
+      ` after ${range(passed.map((x) => x.over!.day - x.day))} days, ${mid(passed.map((x) => (x.over!.sec - x.sec) / 60))} real min;` +
+      ` changes made ${mid(plans.map((x) => x.made))} of 3; fired by the deadline ${why(/ran out at 5/)}, by a third fall ${why(/another one/)},` +
+      ` at zero ${why(/last of/)}; the boss rang ${games.reduce((t, g) => t + g.milestones.calls.length, 0)} times`,
   )
   const lost: Sums = {}
   for (const g of fired) for (const d of g.days.slice(-2)) add(lost, d.securityBy, (v) => v < 0)

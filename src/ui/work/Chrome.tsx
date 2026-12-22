@@ -13,7 +13,7 @@ import { Hammock } from './Slacker'
 import { memoryOf } from './memory'
 import type { NoticeState } from './memory'
 import type { LiveMeeting } from './model'
-import { awayLabel } from './model'
+import { awayLabel, hrOnBar } from './model'
 import './Chrome.css'
 
 /** The calendar date for a day of the run: the run starts on a Monday. Flavor only. */
@@ -190,7 +190,7 @@ export function Taskbar({ s, live, raised, onRaise, onApp, joke }: { s: GameStat
         `wt-slacker${app !== 'chat' && openPings > 0 ? ' wt-flash' : ''}`,
       )}
       {task('soc', 'Watchfloor', <Badge world="gov">{hot}</Badge>, raised === 'soc', () => onRaise('soc'))}
-      {task('call', CALL_APP, live ? <Badge world="gov" tone="alarm">{live.kind === 'joined' ? 'LIVE' : live.kind === 'ringing' ? 'RING' : 'YOU'}</Badge> : null, raised === 'call', () => onRaise('call'))}
+      {task('call', CALL_APP, live ? <Badge world="gov" tone="alarm">{live.kind === 'joined' ? 'LIVE' : live.kind === 'ringing' ? 'RING' : 'YOU'}</Badge> : hrOnBar(s) ? <Badge world="gov" tone="alarm">HR</Badge> : null, raised === 'call', () => onRaise('call'))}
       <button type="button" className="wt-task" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => joke(`Timecard certified: 8.0 hours worked today. It is ${fmtClock(s.clock.minute)}.`)}>
         <span className="wt-task-label">Timecard</span>
       </button>

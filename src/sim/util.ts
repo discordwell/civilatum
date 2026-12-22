@@ -120,10 +120,10 @@ export function fmtMoney(n: number): string {
   return `${sign}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`
 }
 
-/** End the run. The first ending wins. */
-export function endGame(s: GameState, kind: Ending['kind'], title: string, text: string, rank = ''): void {
+/** End the run. The first ending wins. `cause`: what did it, in plain words. */
+export function endGame(s: GameState, kind: Ending['kind'], title: string, text: string, rank = '', cause?: string): void {
   if (s.ending) return
-  s.ending = { kind, title, text, days: s.clock.day, rank }
+  s.ending = { kind, title, text, days: s.clock.day, rank, ...(cause ? { cause } : {}) }
   s.clock.phase = kind === 'won' ? 'won' : 'lost'
   emit(s, { type: 'ended', kind })
 }

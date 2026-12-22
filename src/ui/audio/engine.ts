@@ -360,7 +360,7 @@ function applyMix(m: Mix, now: number): void {
 }
 
 function dayRunning(s: GameState): boolean {
-  return s.clock.phase === 'day' && !s.clock.paused
+  return s.clock.phase === 'day' && !s.clock.paused && s.job.call === null
 }
 
 function pumpRing(s: GameState, now: number): void {

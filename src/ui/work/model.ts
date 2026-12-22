@@ -2,6 +2,7 @@
 // screen's own view state (which email is selected, which ping is in front). No React.
 import { DAY_START_MIN, SIM_MIN_PER_SEC, WORK_END_MIN } from '../../sim/types'
 import type { Action, Email, EmailAction, GameState, Meeting, Ping } from '../../sim/types'
+import { hrWaits } from '../../sim/systems/job'
 
 // ---------- inbox ----------
 
@@ -219,6 +220,12 @@ export function liveMeeting(meetings: readonly Meeting[]): LiveMeeting | null {
   return null
 }
 
+/** HR's call has the call bar: she waits for you to call in, and for a call that rings or asks you something. */
+export function hrOnBar(s: GameState): boolean {
+  const live = liveMeeting(s.work.meetings)
+  return hrWaits(s) && (live === null || live.kind === 'joined')
+}
+
 /** The next meeting still to come today, or null. */
 export function nextMeeting(meetings: readonly Meeting[]): Meeting | null {
   return meetings.filter((m) => m.state === 'scheduled').sort((a, b) => a.startMin - b.startMin)[0] ?? null
@@ -358,7 +365,7 @@ export function chatQueue(pings: readonly Ping[]): Ping[] {
  * - 'deny' for a key that means something here but has nothing to do now,
  * - null when the key is not ours.
  * Both apps: Tab switches between mail and Slacker; Space unmutes when you are called on; Enter joins a ringing call
- * when there is no finished reply to send.
+ * when there is no finished reply to send, and calls in to HR when she waits and no reply is started.
  * Mail: letters type into the selected email; Enter sends a finished reply, else the unfinished one so the sim says
  * to finish it; Backspace or Delete archives the checked emails, else the selected one, but leaves them all when they
  * include a reply you have started (keepsReply), where Shift+Backspace archives anyway.
@@ -395,7 +402,9 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
 
   if (k.key === 'Enter') {
     if (k.repeat) return 'eat'
-    if (enterTarget(s, sel) === 'join') return { type: 'work/joinMeeting', meetingId: live!.meeting.id }
+    const target = enterTarget(s, sel)
+    if (target === 'join') return { type: 'work/joinMeeting', meetingId: live!.meeting.id }
+    if (target === 'callIn') return k.settled ? { type: 'job/joinCall' } : 'eat' // not the second Enter of a reply just sent
     if (mail && sel) return k.settled ? { type: 'work/respond', emailId: sel.id } : 'eat' // finished, or the sim says to finish it
     if (live?.kind === 'callout') return { refuse: ENTER_CALLED_ON }
     return { refuse: mail ? ENTER_NOTHING : SLACKER_DIGITS }
@@ -428,11 +437,14 @@ function frontPingOpen(s: GameState, focus: WorkFocus): Ping | null {
 
 /**
  * Which call to action Enter is bound to right now, for drawing the ↵ cap in the right place: a finished reply in the
- * mail app, else a ringing call (an unfinished reply cannot be sent anyway), else nothing it can do.
+ * mail app, else a ringing call (an unfinished reply cannot be sent anyway), else HR's call while you are in the middle of
+ * no reply, else nothing it can do.
  */
-export function enterTarget(s: GameState, sel: Email | null): 'respond' | 'join' | null {
-  if (s.work.app === 'mail' && sel && sel.state === 'open' && replyView(sel).complete) return 'respond'
-  return liveMeeting(s.work.meetings)?.kind === 'ringing' ? 'join' : null
+export function enterTarget(s: GameState, sel: Email | null): 'respond' | 'join' | 'callIn' | null {
+  const reply = s.work.app === 'mail' && sel && sel.state === 'open' ? replyView(sel) : null
+  if (reply?.complete) return 'respond'
+  if (liveMeeting(s.work.meetings)?.kind === 'ringing') return 'join'
+  return hrOnBar(s) && !reply?.started ? 'callIn' : null
 }
 
 // ---------- toasts ----------

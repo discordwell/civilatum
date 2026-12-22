@@ -24,7 +24,7 @@ export function tickPresence(s: GameState, dt: number): void {
   if (w.presence !== 'away') return
   // The drain lands once per whole second of play: one security event a second rather than ten.
   const seconds = Math.floor(s.clock.elapsedSec) - Math.floor(s.clock.elapsedSec - dt)
-  if (seconds > 0) adjustSecurity(s, -WORK.presence.awayDrainPerSec * seconds, REASON.away)
+  if (seconds > 0) adjustSecurity(s, -WORK.presence.awayDrainPerSec * seconds, REASON.away, 'away')
 }
 
 /**

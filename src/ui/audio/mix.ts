@@ -50,7 +50,7 @@ export function listenerOf(s: GameState): Listener {
     hallway += (outside(p.busy.then) - hallway) * done
   }
   const away = p.busy !== null && UP_FROM_THE_DESK[p.busy.kind]
-  return { view: p.view, hallway: clamp01(hallway), away, paused: s.clock.paused, phase: s.clock.phase }
+  return { view: p.view, hallway: clamp01(hallway), away, paused: s.clock.paused || s.job.call !== null, phase: s.clock.phase }
 }
 
 const OPEN = 20000

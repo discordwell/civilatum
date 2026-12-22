@@ -118,10 +118,7 @@ it('every morning and every night of the run can be saved and continued', () => 
 // Older builds' saves are told apart by the fields the check knows. One it does not know can be missing from an old
 // save that is then let in, and draws a black page on every reload.
 it('a save without any one field the running game writes is turned away', () => {
-  const mayBeMissing = /^\.economy\.fridge\.|\.accounts\[\]\.note$|\.posts\[\]\.(about|tagged)$|\.leak$|\.target\.id$/
-  // The check does not know these (save.ts filledFixture leaves them null). Filling them in changes the shape and so
-  // retires every save there is: do it with the next change of the state, which does that anyway.
-  const notKnownYet = /^\.agents\.list\[\]\.course\.|^\.work\.emails\[\]\.handled\./
+  const mayBeMissing = /^\.economy\.fridge\.|^\.job\.losses\[\]\.by\.\w+$|\.accounts\[\]\.note$|\.posts\[\]\.(about|tagged)$|\.leak$|\.target\.id$/
   const tried = new Set<string>()
   const letIn: string[] = []
   for (const s of calm) {
@@ -134,7 +131,7 @@ it('a save without any one field the running game writes is turned away', () => 
       for (const k of Object.keys(o)) {
         const at = `${path}.${k}`
         walk(o[k], at)
-        if (tried.has(at) || mayBeMissing.test(at) || notKnownYet.test(at)) continue
+        if (tried.has(at) || mayBeMissing.test(at)) continue
         tried.add(at)
         const value = o[k]
         delete o[k]
@@ -148,7 +145,10 @@ it('a save without any one field the running game writes is turned away', () => 
   expect(letIn).toEqual([])
 }, 60_000)
 
-const NAMED: FixtureName[] = ['busy', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry', 'won', 'lost']
+const NAMED: FixtureName[] = [
+  'busy', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry', 'won', 'lost',
+  'called', 'calledBrief', 'hrAway', 'hrMail', 'hrSecond', 'planOn', 'planBrief', 'bossAway', 'bossMeetings',
+]
 
 it('every screen draws whatever the run brings, and every place and ending', () => {
   for (const name of NAMED) drawn.push({ at: name, html: draw(fixtureState(name)) })

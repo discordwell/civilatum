@@ -2,11 +2,14 @@
 // Storage can be missing, full or blocked (private windows, previews): every read and write is behind
 // try/catch, and a failure only means the feature quietly does nothing. A dev page (?fixture=, ?only=) reads
 // but never writes or clears.
+import { CAUSES } from '../../content/hr'
 import { TIERS } from '../../content/tiers'
 import { SAVE_VERSION, createGame, dispatch, step } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
-import { TICK_SEC } from '../../sim/types'
-import type { GameState, Realism } from '../../sim/types'
+import { JOB_TUNING, resumeOldPlan } from '../../sim/systems/job'
+import { WORK } from '../../sim/systems/work'
+import { SIM_MIN_PER_SEC, TICK_SEC } from '../../sim/types'
+import type { GameState, Loss, Realism } from '../../sim/types'
 import { REALISMS, inputMode, isDevSession, isRealism, loadState } from '../store'
 import { isInputMode } from '../typing/model'
 import type { InputMode } from '../typing/model'
@@ -110,8 +113,8 @@ interface PathRule {
 }
 type Rules = Map<string, PathRule>
 
-// Objects that map content ids to values (food id -> count) rather than holding fields.
-const MAPS = new Set(['.economy.fridge'])
+// Objects that map ids to values (food id -> count, a cause -> what it took) rather than holding fields.
+const MAPS = new Set(['.economy.fridge', '.job.losses[].by'])
 
 /** Learn the rules from one reference value. A key that holds undefined is absent, as it is after JSON. */
 function learn(rules: Rules, v: unknown, path = ''): void {
@@ -145,7 +148,14 @@ function keepsRules(rules: Rules, saved: unknown, path = ''): boolean {
 /** The summary fixture with the fields every fixture leaves empty filled in too, so the rules see inside them. */
 function filledFixture(): GameState {
   const s = fixtureState('summary')
+  const loss: Loss = { points: 1, count: 1 }
+  s.job.losses = [{ day: 4, by: Object.fromEntries(Object.keys(CAUSES).map((cause) => [cause, loss])) }]
+  s.job.plan = fixtureState('planOn').job.plan
+  s.job.boss.lately = [58]
+  s.job.boss.calls = [2]
+  s.work.emails[3]!.handled = { by: 'you', action: 'archive' }
   const agent = s.agents.list[0]!
+  agent.course = { turnId: 'turn', sec: 1 }
   agent.permission = { command: 'rm -rf node_modules', risky: true, waited: 1 }
   agent.decision = { cardId: 'card', waited: 1 }
   s.agents.seenCards = ['card']
@@ -178,6 +188,28 @@ function referenceOf(): { shape: string; rules: Rules } {
   return reference
 }
 const saveShape = (): string => referenceOf().shape
+
+// ---------- runs saved by the build before ----------
+
+/**
+ * The shapes of builds whose saves this one takes, and what makes each one's save this build's. 858047d1 is the page
+ * from 2026-12-06 to the improvement plan (2026-12-22): the owner may have a run in progress on it.
+ */
+const UPGRADES: Partial<Record<string, (s: GameState) => void>> = { '858047d1': beforePlans }
+
+function beforePlans(s: GameState): void {
+  const { job } = s
+  const wasOnPlan = job.boss.rung === JOB_TUNING.boss.rungs.length
+  Object.assign(job, { losses: [], plan: null, call: null })
+  Object.assign(job.boss, { lately: [], calls: [] })
+  for (const m of s.work.meetings) m.silent = false
+  if (!wasOnPlan) return
+  resumeOldPlan(s)
+  // HR reads her record out on the call, and that build kept none: she has all of it down to being Away, which costs
+  // most players the most.
+  const points = JOB_TUNING.startSecurity - job.security
+  job.losses = [{ day: s.clock.day, by: { away: { points, count: (points / WORK.presence.awayDrainPerSec) * SIM_MIN_PER_SEC } } }]
+}
 
 /**
  * Save the whole run, at the morning brief or the night summary. True when saved, false when the browser would
@@ -222,6 +254,7 @@ function runs(st: GameState): boolean {
     const t = structuredClone(st)
     if (t.clock.phase === 'summary') dispatch(t, { type: 'clock/nextDay' })
     dispatch(t, { type: 'clock/startDay' })
+    dispatch(t, { type: 'job/endCall' }) // the morning HR waits, the day starts on her call
     for (let i = 0; i < 50; i++) step(t, TICK_SEC)
     return t.clock.phase !== 'brief' && !hasNaN(t)
   } catch {
@@ -237,10 +270,16 @@ export function readSave(): SaveRead {
   const raw = readRaw(SAVE_KEY)
   if (raw === null) return { ok: false, reason: 'none' }
   if (!isObj(raw)) return { ok: false, reason: 'corrupt' }
-  if (raw.version !== SAVE_VERSION || raw.shape !== saveShape()) return { ok: false, reason: 'old' }
+  const upgrade = raw.shape === saveShape() ? () => {} : UPGRADES[String(raw.shape)]
+  if (raw.version !== SAVE_VERSION || !upgrade) return { ok: false, reason: 'old' }
   const info = readInfo(raw.info)
   const st = raw.state
   if (!info || !isObj(st)) return { ok: false, reason: 'corrupt' }
+  try {
+    upgrade(st as unknown as GameState)
+  } catch {
+    return { ok: false, reason: 'corrupt' }
+  }
   if (!keepsRules(referenceOf().rules, st)) return { ok: false, reason: 'corrupt' }
   const state = st as unknown as GameState
   if (state.version !== SAVE_VERSION || state.realism !== info.realism) return { ok: false, reason: 'corrupt' }

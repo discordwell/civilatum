@@ -1,5 +1,5 @@
 // Pieces every part of the job uses: scoring, arrival pacing, content picks and text tokens.
-import type { GameState } from '../../types'
+import type { GameState, JobCause } from '../../types'
 import { PEOPLE } from '../../../content/work'
 import type { PersonDef } from '../../../content/types'
 import { pick, rand, randRange } from '../../rng'
@@ -25,7 +25,7 @@ export const REASON = {
 } as const
 
 // Every penalty and reward of the job lands in one of the three settle functions below: job security first,
-// then today's grade.
+// then today's grade. `cause` is the line of HR's record it belongs to (job/causes.ts).
 
 /** 0..1: the share of an item's clock still left. An item with no clock at all is answered at the buzzer. */
 export function shareLeft(left: number, total: number): number {
@@ -39,17 +39,17 @@ const lerp = ([late, prompt]: readonly [number, number], share: number): number 
  * left, and counts toward the grade by the same share. Handling anything yourself ends a streak of misses; your
  * deputy answering for you (`yours` false) does not, since you are still not there.
  */
-export function settleRight(s: GameState, reward: readonly [number, number], share: number, reason: string, weight: number, yours = true): void {
+export function settleRight(s: GameState, reward: readonly [number, number], share: number, reason: string, cause: JobCause, weight: number, yours = true): void {
   if (yours) s.work.missStreak = 0
   const security = lerp(reward, share)
-  if (security !== 0) adjustSecurity(s, security, reason)
+  if (security !== 0) adjustSecurity(s, security, reason, cause)
   recordWork(s, 'handled', weight * lerp(WORK.promptWeight, share))
 }
 
 /** A wrong answer: you were there, so the streak of misses ends (not when it was your deputy's, `yours` false). */
-export function settleWrong(s: GameState, security: number, reason: string, weight: number, yours = true): void {
+export function settleWrong(s: GameState, security: number, reason: string, cause: JobCause, weight: number, yours = true): void {
   if (yours) s.work.missStreak = 0
-  adjustSecurity(s, security, reason)
+  adjustSecurity(s, security, reason, cause)
   recordWork(s, 'fumbled', weight)
 }
 
@@ -63,11 +63,11 @@ export function isAway(s: GameState): boolean {
 }
 
 /** (user, 2026-11-27) A miss. While you are Away each miss in a row costs awayMissGrowth more than the last. */
-export function settleMissed(s: GameState, security: number, reason: string, weight: number): void {
+export function settleMissed(s: GameState, security: number, reason: string, cause: JobCause, weight: number): void {
   const away = isAway(s)
   const mult = away ? Math.pow(1 + WORK.awayMissGrowth, s.work.missStreak) : 1
   if (away) s.work.missStreak += 1
-  adjustSecurity(s, security * mult, reason)
+  adjustSecurity(s, security * mult, reason, cause)
   recordWork(s, 'missed', weight)
 }
 

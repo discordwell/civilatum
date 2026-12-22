@@ -105,7 +105,7 @@ function expire(s: GameState, e: Email): void {
     return
   }
   close(s, e, 'missed')
-  settleMissed(s, W.missedPerUrgency * e.urgency, REASON.emailMissed, WORK.gradeWeight.email)
+  settleMissed(s, W.missedPerUrgency * e.urgency, REASON.emailMissed, 'mail', WORK.gradeWeight.email)
   emit(s, { type: 'emailMissed', emailId: e.id })
   toast(s, `Missed: "${e.subject}"`, 'bad', 'work')
 }
@@ -121,8 +121,8 @@ function settle(s: GameState, e: Email, action: EmailAction, by: Exclude<EmailHa
   const result = action === wanted ? 'right' : clicked || action === 'archive' ? 'wrong' : 'unneeded'
   close(s, e, result === 'wrong' ? 'wrong' : 'done', { by, action })
   const yours = by === 'you'
-  if (result === 'right') settleRight(s, W.right, share, yours ? REASON.emailRight : REASON.emailDelegated, WORK.gradeWeight.email, yours)
-  else if (result === 'wrong') settleWrong(s, W.wrong, yours ? REASON.emailWrong : REASON.deputyPhished, WORK.gradeWeight.email, yours)
+  if (result === 'right') settleRight(s, W.right, share, yours ? REASON.emailRight : REASON.emailDelegated, 'mail', WORK.gradeWeight.email, yours)
+  else if (result === 'wrong') settleWrong(s, W.wrong, yours ? REASON.emailWrong : REASON.deputyPhished, 'mistakes', WORK.gradeWeight.email, yours)
   else s.work.missStreak = 0 // you were there: a streak of misses ends, and nothing else moves
   emit(s, { type: 'emailHandled', emailId: e.id, action, by, result })
   if (clicked) phishClicked(s, e, by === 'deputy' ? 'Your deputy' : 'You')

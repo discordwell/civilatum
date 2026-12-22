@@ -10,6 +10,9 @@ import type { GoalKind, JobCause } from '../sim/types'
 /** HR's side of the call: the HR partner the bureau's chat already names (content/work.ts). */
 export const HR = { name: 'Patrice Ommundsen', first: 'Patrice', title: 'HR Business Partner', initials: 'PO' }
 
+/** What the calendar calls it. */
+export const HR_MEETING = 'Performance discussion (mandatory)'
+
 /** What a line can quote. */
 export interface CauseFacts {
   points: number // job security this cause took
@@ -158,7 +161,7 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Bad reviews',
     main: [
       (f) => `${N(f.points)} of them came off at night. A day that grades out at a D or an F costs extra.`,
-      () => "That one fixes itself. The grade is only the day's mail, chat and meetings, added up.",
+      () => 'That one fixes itself. The grade is only what you dealt with that day, against what you missed.',
     ],
     also: () => 'And the bad days cost extra at night. That part fixes itself when the rest does.',
     boss: [

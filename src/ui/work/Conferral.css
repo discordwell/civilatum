@@ -123,6 +123,12 @@
 /* Join is a game-layer slab on purpose: the thing a panicking player has to find. */
 .wc-join.k-btn.k-game.k-lg { height: 38px; margin-right: 4px; padding: 0 22px; }
 
+/* HR, on hold: the same slab, lit and still. It waits for you, so it does not flash. */
+.wc-held { height: 50px; animation: none; box-shadow: 0 0 0 1px #0a1222, 0 0 0 3px var(--game-lamp), 3px 3px 0 3px rgba(0, 0, 0, 0.35); }
+.wc-face { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--game-lamp); color: #2a1a08; font-size: 13px; font-weight: 800; }
+.wc-held .wc-meta { flex: 1; }
+.wc-held-note { flex: none; width: 150px; font-size: var(--w-xs); line-height: 1.25; color: var(--work-call-dim); }
+
 /* called on: as tall as the strip it stands in (.ws-top), so it never runs into the windows below */
 .wc-callout { height: 50px; animation: wc-ring var(--t-alarm) ease-in-out infinite, wc-slam 0.28s cubic-bezier(0.3, 1.5, 0.5, 1); }
 @keyframes wc-slam { from { transform: scale(1.08); opacity: 0.2; } }

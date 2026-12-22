@@ -305,6 +305,11 @@ function WorkLaptop() {
     },
     [s, m, send],
   )
+  /** HR waits: call in to the improvement plan's call, which has the whole board (ui/call). */
+  const callIn = useCallback(() => {
+    const evs = send({ type: 'job/joinCall' })
+    if (!evs.some((ev) => ev.type === 'callStarted')) sfx('deny', 'work')
+  }, [send])
   const contain = useCallback(
     (n: SystemNode) => {
       const probeLeft = n.state === 'probed' ? n.timer : null
@@ -376,6 +381,7 @@ function WorkLaptop() {
     else if (r.type === 'work/app') switchApp(r.app)
     else if (r.type === 'work/ping') answerPing(r.pingId, r.reply)
     else if (r.type === 'work/joinMeeting') joinCall(r.meetingId)
+    else if (r.type === 'job/joinCall') callIn()
     else if (r.type === 'work/answerCallout') {
       answerCall(r.meetingId)
       // Typing the words, the Space that unmutes you is also the one between two words of your reply: it types it
@@ -399,7 +405,7 @@ function WorkLaptop() {
       <div className="ws-classif">UNCLASSIFIED // FOR OFFICIAL USE ONLY</div>
       <Desktop s={s} joke={joke} notices={workToasts.length > 0 ? <WorkToasts toasts={workToasts} /> : null}>
         <div className="ws-top">
-          <Conferral s={s} live={live} enterTo={enterTo} jolt={jolt} next={next} pops={m.pops} onJoin={joinCall} onAnswer={answerCall} />
+          <Conferral s={s} live={live} enterTo={enterTo} jolt={jolt} next={next} pops={m.pops} onJoin={joinCall} onAnswer={answerCall} onCallIn={callIn} />
         </div>
         {app === 'mail' ? (
           <Inbox

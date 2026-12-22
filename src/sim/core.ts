@@ -11,7 +11,7 @@ import { economySystem } from './systems/economy'
 import { computeSystem } from './systems/compute'
 import { projectSystem } from './systems/project'
 import { agentsSystem } from './systems/agents'
-import { jobSystem } from './systems/job'
+import { callIn, hrWaits, jobSystem } from './systems/job'
 import { workSystem } from './systems/work'
 import { incidentSystem } from './systems/incident'
 import { neighborsSystem } from './systems/neighbors'
@@ -82,11 +82,12 @@ function onCoreEvent(s: GameState, ev: GameEvent): void {
     // Inspiration lands the moment the tier does: tonight gets longer.
     s.clock.bedtime = Math.max(s.clock.bedtime, bedtimeFor(s))
   }
+  if (ev.type === 'callStarted') s.player.walk = 0 // you stop to listen; a trip under way goes on after
 }
 
-/** One fixed tick. Call with TICK_SEC. */
+/** One fixed tick. Call with TICK_SEC. On a call the day stands still. */
 export function step(s: GameState, dt: number): void {
-  if (s.clock.phase !== 'day' || s.clock.paused) return
+  if (s.clock.phase !== 'day' || s.clock.paused || s.job.call) return
   const before = s.clock.minute
   s.clock.minute += dt * SIM_MIN_PER_SEC
   s.clock.elapsedSec += dt
@@ -135,11 +136,14 @@ const sideOf = (v: GameState['player']['view']): 'work' | 'home' | 'room' => (v 
 
 function handleCore(s: GameState, a: Action): boolean {
   switch (a.type) {
+    // With HR waiting the day starts on her call, at 9:00, whichever of the two you press.
     case 'clock/startDay':
-      if (s.clock.phase === 'brief') {
-        s.clock.phase = 'day'
-        emit(s, { type: 'dayStart', day: s.clock.day })
-      }
+    case 'job/joinCall':
+      if (s.clock.phase !== 'brief') return a.type === 'clock/startDay'
+      if (a.type === 'job/joinCall' && !hrWaits(s)) return true
+      s.clock.phase = 'day'
+      emit(s, { type: 'dayStart', day: s.clock.day })
+      callIn(s)
       return true
     case 'clock/sleep':
       if (s.clock.phase !== 'day') return true
@@ -177,8 +181,9 @@ function handleSystems(s: GameState, a: Action): void {
   for (const sys of SYSTEMS) if (sys.handle?.(s, a)) break
 }
 
-/** Apply one player action. Unknown or currently-illegal actions do nothing. */
+/** Apply one player action. Unknown or currently-illegal actions do nothing. On a call you can only hang up. */
 export function dispatch(s: GameState, a: Action): void {
+  if (s.job.call && a.type !== 'job/endCall') return
   if (!handleCore(s, a) && !handleMove(s, a, (b) => handleSystems(s, b))) handleSystems(s, a)
   flush(s)
 }

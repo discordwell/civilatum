@@ -15,12 +15,13 @@
 // judge* methods, which roll the profile's skill: that roll is the human working it out, right or wrong.
 import { dispatch } from '../sim/core'
 import { TICK_SEC } from '../sim/types'
-import type { Action, Agent, Email, EmailAction, GameEvent, GameState, HomeTab, Issue, Ping, SpotId, View, WorkApp } from '../sim/types'
+import type { Action, Agent, Email, EmailAction, GameEvent, GameState, HomeTab, Issue, JobCall, Ping, SpotId, View, WorkApp } from '../sim/types'
 import type { DecisionCard, DecisionOption, PitchDef } from '../content/types'
 import { canUse, canUseAt, isLookingAt, isWorkHours, standingIn } from '../sim/util'
 import { EMAIL_WANTS, atLockScreen, canUseApp, workLocked, workUrgency } from '../sim/systems/work'
 import { incidentUrgency } from '../sim/systems/incident'
 import { agentsUrgency, streamShowsTurn } from '../sim/systems/agents'
+import { hrWaits } from '../sim/systems/job'
 import { canTakeDelivery } from '../sim/systems/economy'
 import { atNeighbor, atYourDoor } from '../sim/systems/neighbors'
 import { tripLeftSec } from '../sim/player'
@@ -136,6 +137,8 @@ export interface Brain {
   onDayStart?(p: Player): void
   /** What just happened, for a player who learns from it (beginner.ts). */
   onEvent?(ev: GameEvent, p: Player): void
+  /** HR or your boss on the line, before it hangs up: what a player who listens takes from it (beginner.ts). */
+  onCall?(call: JobCall, p: Player): void
 }
 
 /** The laptop an action needs your hands on, and the home tab if it needs one. null: not a laptop action. */
@@ -194,6 +197,10 @@ function canTakeHere(s: GameState, a: Action): boolean {
       return s.neighbors.errand !== null && !s.neighbors.errand.doing && canUseAt(s, s.neighbors.errand.spot)
     case 'clock/sleep':
       return atBed(s)
+    case 'job/joinCall':
+      return canUse(s, 'work') && hrWaits(s)
+    case 'job/endCall':
+      return s.job.call !== null
     default:
       return true
   }
@@ -305,6 +312,7 @@ export class Player {
 
   /** Call once per tick in the day phase, before the sim steps. */
   update(dt: number): void {
+    if (this.s.job.call) return this.hearOut(this.s.job.call)
     this.now += dt
     this.tickNo += 1
     this.sample()
@@ -320,6 +328,12 @@ export class Player {
       this.stepStartedAt = this.now
     }
     this.advance(dt)
+  }
+
+  /** A call: the day stands still, so listening takes no time on the clock, and nothing else can be done until it ends. */
+  private hearOut(call: JobCall): void {
+    this.brain.onCall?.(call, this)
+    this.send({ type: 'job/endCall' }, true)
   }
 
   /** Feed the events the sim raised (state.outbox). The run loop calls this after every step and dispatch. */
@@ -354,6 +368,9 @@ export class Player {
           break
         case 'deliveryArrived':
           this.changedAt.set(DOORBELL_KEY, this.now)
+          break
+        case 'planCalled':
+          this.changedAt.set(HR_KEY, this.now)
           break
         case 'signIn':
           if (ev.step === 'code') this.changedAt.set(CODE_KEY, this.now)
@@ -834,5 +851,6 @@ export class Player {
 const KNOCK_KEY = '#knock' // someone at your door
 const DOORBELL_KEY = '#doorbell' // your delivery at the door
 const CODE_KEY = '#code' // the unlock code reaching your phone
+export const HR_KEY = '#hr' // HR waiting on the work laptop's call bar
 export const calloutKey = (meetingId: string): string => `#callout:${meetingId}`
 const always = (): boolean => true

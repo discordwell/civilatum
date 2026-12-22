@@ -2,8 +2,10 @@
 import { SIM_MIN_PER_SEC } from '../../types'
 import type { DaySummary, GameState, JobState, SummaryLine } from '../../types'
 import type { HeadlineDef } from '../../../content/types'
+import { CAUSES } from '../../../content/hr'
 import { clamp } from '../../util'
 import { pickHeadline } from '../feed/content'
+import { worstOf } from './causes'
 import { JOB_TUNING } from './tuning'
 
 export interface Review {
@@ -48,6 +50,10 @@ export function jobNotes(s: GameState, review: Review): SummaryLine[] {
   const securityToday = Math.round(j.security - t.start.security)
   notes.push({ label: `Heat ${Math.round(j.heat)} (${signed(heatToday)} today)`, tone: heatToday > 0 ? 'bad' : 'good' })
   notes.push({ label: `Job security ${Math.round(j.security)} (${signed(securityToday)} today)`, tone: securityToday < 0 ? 'bad' : 'good' })
+  // (user, 2026-12-22) "Here are the causes," and sort of, "Here's how much they matter.": on a day that lost ground, the
+  // one that cost the most. A bad review has a line of its own.
+  const worst = securityToday < 0 ? worstOf(s, s.clock.day, 'review') : null
+  if (worst && worst.points >= 1) notes.push({ label: `${CAUSES[worst.cause].label} cost you ${Math.round(worst.points)}`, tone: 'bad' })
   if (t.letters > 0) notes.push({ label: t.letters === 1 ? 'A congressional letter arrived' : `${t.letters} congressional letters arrived`, tone: 'bad' })
   return notes
 }

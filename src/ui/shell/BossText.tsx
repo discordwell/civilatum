@@ -6,6 +6,7 @@
 // the view under it: a prompt, the doorway's bubble, a shop, a laptop's work, the knock band. It takes no click.
 // The phone (P) keeps the history.
 import { BOSS } from '../../content/boss'
+import { HR } from '../../content/hr'
 import type { BossText, GameState } from '../../sim/types'
 import { cx } from '../kit'
 import { useGame } from '../store'
@@ -24,20 +25,24 @@ export function bossNotice(s: GameState): BossText | null {
   return age >= 0 && age < SHOW_SEC ? t : null
 }
 
+/** Who a text is from: your boss, but for the changes HR signs off (user, 2026-12-22). */
+export const senderOf = (t: BossText): typeof BOSS | typeof HR => (t.kind === 'signedOff' ? HR : BOSS)
+
 export function BossTextBanner() {
   const s = useGame()
   const t = bossNotice(s)
   if (!t) return null
+  const from = senderOf(t)
   const leaving = s.clock.elapsedSec - t.sec >= SHOW_SEC - LEAVE_SEC
   return (
-    <div key={t.id} className={cx('bt', leaving && 'bt-leaving')} role="status" aria-label={`Text from ${BOSS.name}: ${t.text}`}>
+    <div key={t.id} className={cx('bt', leaving && 'bt-leaving')} role="status" aria-label={`Text from ${from.name}: ${t.text}`}>
       <span className="bt-face" aria-hidden="true">
-        {BOSS.initials}
+        {from.initials}
         <i className="bt-app" />
       </span>
       <span className="bt-body" aria-hidden="true">
         <span className="bt-head">
-          <b>{BOSS.name}</b>
+          <b>{from.name}</b>
           <small>now</small>
         </span>
         <span className="bt-text">{t.text}</span>

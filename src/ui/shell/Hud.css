@@ -62,6 +62,9 @@
 .hud-sub .k-delta { font-weight: 750; }
 .hud-sub-num { color: var(--game-ink); font-weight: 800; font-style: italic; font-stretch: 108%; min-width: 1.6em; }
 .hud-neg { color: var(--game-neg); font-weight: 700; }
+/* On an improvement plan: where job security has to be. Short, so it stays clear of the line under it. */
+.hud-security .k-meter.k-game .k-meter-mark { top: -4px; bottom: 0; }
+.hud-plan { color: var(--game-lamp); font-weight: 750; }
 
 /* day */
 .hud-day { flex-direction: row; align-items: center; gap: 6px; }

@@ -10,7 +10,7 @@ import { isWorkHours } from '../sim/util'
 import { REALISM_RULES, canClose, currentCard, inWorkflow, sameTargetShare } from '../sim/systems/agents'
 import { COMPUTE, agentSlots, planPrice, selfAccountLimit, usageCap, usageLeft, usagePerSec } from '../sim/systems/compute'
 import { ECONOMY, fridgeRoom, isHangry } from '../sim/systems/economy'
-import { JOB_TUNING } from '../sim/systems/job'
+import { JOB_TUNING, hrWaits, plansLeft } from '../sim/systems/job'
 import { researchLeft, upgradeDef, upgradeStatus } from '../sim/systems/upgrades'
 import { NEIGHBOR_TUNING, canKnock, caller, errandSpotOf, friendshipOf, friendshipToAsk, offeredPitches, openErrand, recruitedCount, visiting, yourDoorFrom } from '../sim/systems/neighbors'
 import type { Caller } from '../sim/systems/neighbors'
@@ -20,7 +20,7 @@ import { NEIGHBORS, PEOPLE, REGULARS } from '../content/neighbors'
 import { deliveryWaits } from '../sim/player'
 import { ROOM_DOOR, SEAT_SPOT, YOUR_DOOR, inApartment, neighborSpot, placeOf, shopFor, spot, tripSec, whereOf } from '../sim/world'
 import type { Spot } from '../sim/world'
-import { ALERT, calloutKey, glowLevel, type Brain, type Human, type Player, type Step, type Task } from './player'
+import { ALERT, HR_KEY, calloutKey, glowLevel, type Brain, type Human, type Player, type Step, type Task } from './player'
 
 // ---------- build orders: research in the order a player wants it ----------
 
@@ -184,6 +184,7 @@ export interface Quirks {
   killBlocked?: boolean // closes an agent that asks permission and opens a fresh one instead of answering
   killCards?: boolean // closes an agent that raises a decision card and opens a fresh one instead of deciding
   slam?: boolean // re-prompts every working agent as fast as it can (user, 2026-11-30: "slamming more prompts")
+  burnJob?: boolean // off the work laptop until a plan is on, does the plan, and again while HR has a plan left
   deliveryOnly?: boolean // never goes out for food: eats what the fridge starts with, then lives on Hungr
 }
 
@@ -310,7 +311,8 @@ export const PROFILES = {
   average: AVERAGE,
   novice: NOVICE,
   beginner: BEGINNER,
-  // The same hands and, dice included, the same first day; it plays that day again every day.
+  // The same hands and, dice included, the same first day up to the first thing the beginner learns from a call; it plays
+  // that day again every day.
   'beginner-stuck': {
     ...BEGINNER,
     name: 'beginner-stuck',
@@ -437,6 +439,11 @@ export const PROFILES = {
     quirks: { deliveryOnly: true },
   },
 
+  // (user, 2026-12-22) "if you burned all the way down to super low ... if you're just burning through it like a
+  // resource, then even if somebody's like, 'Hey change your ways,' you're going to have a hard time completing the
+  // game": it must not finish sooner than the expert.
+  burner: { ...EXPERT, name: 'burner', blurb: 'the expert, spending job security down to an improvement plan for the free time, twice', quirks: { burnJob: true } },
+
   // ---------- prompting like real programming (user, 2026-11-30): each is the expert with one habit changed ----------
   slammer: { ...EXPERT, name: 'slammer', blurb: 'the expert, re-prompting every working agent as fast as it can', quirks: { slam: true } },
   nosteer: { ...EXPERT, name: 'nosteer', blurb: 'the expert, never steering an agent mid-run', skills: { ...EXPERT.skills, steer: 0 } },
@@ -506,7 +513,7 @@ export class PriorityPolicy implements Brain {
   private readonly busyToday = { at: 0, working: 0, held: 0 }
 
   constructor(profile: Profile) {
-    this.profile = profile
+    this.profile = profile.quirks?.burnJob ? { ...profile } : profile // its own, to turn off the work laptop in
   }
 
   onDayStart(p: Player): void {
@@ -531,6 +538,7 @@ export class PriorityPolicy implements Brain {
     if (!at || prof.idle) return null
     const s = p.s
     this.tallyBusy(p)
+    if (prof.quirks?.burnJob) prof.views = { work: s.job.plan ? !hrWaits(s) : !plansLeft(s), home: true }
     if (prof.life.sleepAt !== null && s.clock.minute >= prof.life.sleepAt) return p.sleep()
     const knock = this.knockTask(p)
     if (knock) return knock
@@ -586,6 +594,7 @@ export class PriorityPolicy implements Brain {
       for (const n of inc.nodes) if (n.state === 'probed' && this.sees(p, 'probe', n.id) && (!probed || n.timer < probed.timer)) probed = n
       if (probed) return p.contain(probed.id)
     }
+    if (hrWaits(s) && p.notices('work', HR_KEY)) return p.task1('call in', { type: 'job/joinCall' }, () => hrWaits(s))
 
     // Mail and chat, whichever runs out first. (user, 2026-11-30) Mail read and judged to want Archive waits in
     // `toArchive` for one Archive of the lot, once nothing unread is left or one of them is about to run out.

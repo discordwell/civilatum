@@ -1,9 +1,11 @@
 // Words the screens use: realism modes, grade remarks, status words, the share line and the morning tip.
 // Pure functions of the state.
+import { CAUSES } from '../../content/hr'
 import { TIERS } from '../../content/tiers'
 import { REALISM_RULES } from '../../sim/systems/agents/tuning'
 import { ECONOMY, isHangry } from '../../sim/systems/economy'
 import { INCIDENT_TUNING } from '../../sim/systems/incident'
+import { tipCause } from '../../sim/systems/job'
 import { BASE_MODS } from '../../sim/systems/upgrades'
 import type { Ending, GameState, IncidentState, Realism } from '../../sim/types'
 import { fmtClock } from '../../sim/util'
@@ -82,7 +84,7 @@ export function gradeTone(grade: string): 'good' | 'warn' | 'bad' | 'neutral' {
 const GRADE_REMARK: Record<'A' | 'B' | 'C' | 'D' | 'F', string> = {
   A: 'Your boss used the word "dependable." Out loud. Bonus approved.',
   B: 'Solid. Nobody asked where you were. Small bonus.',
-  C: 'Fine. Your boss sighed in a way that felt specific.',
+  C: 'This falls short. Your boss sighed in a way that felt specific.',
   D: 'Your boss booked a "quick sync." Job security took a hit.',
   F: 'HR placed a calendar hold called "Conversation." Job security took a big hit.',
 }
@@ -223,7 +225,10 @@ export const TIPS: readonly Tip[] = [
   { text: 'Meetings only need you when your name is called.' },
 ]
 
+/** The morning's one tip. While the job is not going well it is about the job, before the hackers or anything else. */
 export function morningTip(s: GameState): string {
+  const cause = tipCause(s)
+  if (cause) return CAUSES[cause].tip
   const urgent = TIPS.find((t) => t.urgent && t.when?.(s))
   if (urgent) return urgent.text
   const pool = TIPS.filter((t) => !t.urgent && (t.when?.(s) ?? true))

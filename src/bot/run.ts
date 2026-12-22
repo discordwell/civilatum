@@ -8,7 +8,7 @@ import { headingTo } from '../sim/player'
 import { VIEW_IDS, inApartment, perView } from '../sim/world'
 import { NEIGHBOR_TUNING, friendshipToAsk, neighborDef, recruitedCount } from '../sim/systems/neighbors'
 import { efficiency } from '../sim/systems/agents'
-import { JOB_TUNING, onPip } from '../sim/systems/job'
+import { JOB_TUNING } from '../sim/systems/job'
 import { BeginnerPolicy, brainFor, type LessonId } from './beginner'
 import { Player } from './player'
 import type { Profile } from './policies'
@@ -66,6 +66,14 @@ export interface Trouble {
   out: { day: number; sec: number } | null
 }
 
+/** One improvement plan: when HR called, the changes made, and how it ended (null: with the run, or not yet). */
+export interface PlanRecord {
+  day: number
+  sec: number
+  made: number
+  over: { day: number; sec: number; passed: boolean } | null
+}
+
 /** When the run hit the moments the balance targets talk about. `sec` is real seconds played since the start. */
 export interface Milestones {
   tiers: { tier: number; day: number; sec: number }[]
@@ -81,6 +89,8 @@ export interface Milestones {
   mostRecruits: number // neighbour accounts held at once, at the most
   bossTexts: { day: number; kind: BossTextKind }[] // (user, 2026-11-29) each text from your boss, in order
   trouble: Trouble[]
+  plans: PlanRecord[]
+  calls: number[] // the days your boss rang
 }
 
 export interface GameResult {
@@ -90,6 +100,7 @@ export interface GameResult {
   outcome: Outcome
   endDay: number // the day the run ended on (for 'won', the score)
   endTitle: string
+  cause: string // what ended it, in the game's words
   days: DayRecord[]
   bought: { id: string; day: number }[] // research in the order it was bought
   done: { id: string; day: number }[] // and in the order it finished
@@ -224,7 +235,7 @@ function watchTrouble(s: GameState, list: Trouble[], sec: number): void {
   const now = s.job.security
   let t = list.at(-1)
   if (!t || t.out) {
-    if (now >= 100 / 3 && !onPip(s)) return
+    if (now >= 100 / 3 && !s.job.plan) return
     list.push((t = { day: s.clock.day, sec, low: now, gains: {}, out: null }))
   }
   if (now < t.low) {
@@ -233,7 +244,7 @@ function watchTrouble(s: GameState, list: Trouble[], sec: number): void {
   } else {
     for (const ev of s.outbox) if (ev.type === 'security') t.gains[ev.reason] = (t.gains[ev.reason] ?? 0) + ev.delta
   }
-  if (now >= JOB_TUNING.boss.offPip && !onPip(s)) t.out = { day: s.clock.day, sec }
+  if (now >= JOB_TUNING.boss.offPip && !s.job.plan) t.out = { day: s.clock.day, sec }
 }
 
 /** The bot's own seed: the game's seed mixed with the profile, so two profiles on one seed roll differently. */
@@ -266,7 +277,7 @@ export function runGame(o: RunOptions): GameResult {
   let ticks = 0
   let dayTicks = 0
   let outcome: Outcome = 'timeout'
-  const ms: Milestones = { tiers: [], firstBuy: null, incidentDay: null, phishClicks: [], congressDays: [], recruitDays: [], firstCloudDay: null, reveal: null, mostRecruits: 0, bossTexts: [], trouble: [] }
+  const ms: Milestones = { tiers: [], firstBuy: null, incidentDay: null, phishClicks: [], congressDays: [], recruitDays: [], firstCloudDay: null, reveal: null, mostRecruits: 0, bossTexts: [], trouble: [], plans: [], calls: [] }
   const watch = (sec: number): void => {
     for (const ev of s.outbox) {
       tally.event(ev)
@@ -278,6 +289,10 @@ export function runGame(o: RunOptions): GameResult {
       else if (ev.type === 'neighborRecruited') ms.recruitDays.push(s.clock.day)
       else if (ev.type === 'friendsRevealed') ms.reveal = { day: s.clock.day, ...standing(s) }
       else if (ev.type === 'bossText') ms.bossTexts.push({ day: s.clock.day, kind: ev.kind })
+      else if (ev.type === 'callStarted' && ev.who === 'boss') ms.calls.push(s.clock.day)
+      else if (ev.type === 'planCalled') ms.plans.push({ day: s.clock.day, sec, made: 0, over: null })
+      else if (ev.type === 'planGoal') ms.plans.at(-1)!.made += 1
+      else if (ev.type === 'planOver') ms.plans.at(-1)!.over = { day: s.clock.day, sec, passed: ev.passed }
     }
     ms.mostRecruits = Math.max(ms.mostRecruits, recruitedCount(s))
     if (ms.firstCloudDay === null && s.compute.cloudBoxes > 0) ms.firstCloudDay = s.clock.day
@@ -331,6 +346,7 @@ export function runGame(o: RunOptions): GameResult {
     outcome,
     endDay: s.clock.day,
     endTitle: s.ending?.title ?? '',
+    cause: s.ending?.cause ?? '',
     days,
     bought,
     done,

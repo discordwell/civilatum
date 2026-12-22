@@ -2,14 +2,14 @@
 // surprise, so it gets to be a bit of a surprise for the player as well. They get a text message from their boss at
 // every threshold, with the final one being a notification that they've been put on a performance improvement plan."
 // Your boss texting your personal phone as job security falls through each rung (sim job/boss.ts): one line, a dozen
-// words at most, deadpan. The last rung is the performance improvement plan; nothing comes after it.
+// words at most, deadpan. The last rung is the performance improvement plan.
 import type { BossTextKind } from '../sim/types'
 import type { BossLinesDef } from './types'
 
 /** Your boss: the Deputy Secretary the bureau's mail already names (content/work.ts), on her own phone this time. */
 export const BOSS = { name: 'Harriet Tolliver', title: 'Deputy Secretary', initials: 'HT' }
 
-export const BOSS_TEXTS: Record<BossTextKind, BossLinesDef> = {
+export const BOSS_TEXTS: Record<Exclude<BossTextKind, 'signedOff'>, BossLinesDef> = {
   noticed: {
     first: [
       'Quick check-in. IT says your laptop has been idle since breakfast.',
@@ -49,16 +49,17 @@ export const BOSS_TEXTS: Record<BossTextKind, BossLinesDef> = {
       "We're back to talking, aren't we. HR brought snacks last time.",
     ],
   },
+  // (user, 2026-12-22) "It's a video conference and you have to call in": every one of these says where HR is.
   pip: {
     first: [
-      "Effective today, you're on a performance improvement plan. Sign page four.",
-      "HR sent your performance improvement plan. Initial where it says 'regret.'",
-      "You're on a performance improvement plan. Ninety days. I'm optimistic-ish.",
-      'Performance improvement plan attached. The PDF is not 508 compliant.',
+      "You're on a performance improvement plan. HR is waiting on Conferral. Call in.",
+      "I've put you on a performance improvement plan. HR is on Conferral. Go call in.",
+      'Performance improvement plan. Not my idea. Not not my idea. HR is on Conferral, call in.',
+      'HR is on Conferral about your performance improvement plan. She has slides. Call in.',
     ],
     again: [
-      'Back on a performance improvement plan. HR reused the PDF.',
-      'Performance improvement plan, round two. I kept your signature on file.',
+      'Performance improvement plan, round two. HR is back on Conferral. Call in.',
+      'Back on a performance improvement plan. HR kept the link. Call in on Conferral.',
     ],
   },
   offPip: {

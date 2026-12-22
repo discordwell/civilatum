@@ -1,6 +1,7 @@
 // Conferral: today's calendar strip with a now-marker, and the call bar on top of it. A ringing call is a loud
 // Join bar; a call you sit in is a slim bar over the strip; being called on is the loudest thing on the screen.
 import type { CSSProperties } from 'react'
+import { HR, HR_MEETING } from '../../content/hr'
 import { WORK } from '../../sim/systems/work'
 import type { GameState, Meeting } from '../../sim/types'
 import { fmtClock, weekdayOf } from '../../sim/util'
@@ -9,22 +10,23 @@ import { CALL_APP } from './copy'
 import { latestPop } from './memory'
 import type { Pop } from './memory'
 import type { LiveMeeting, Next } from './model'
-import { calendarSpan, hashOf, inMinutes, nextMeeting } from './model'
+import { calendarSpan, hashOf, hrOnBar, inMinutes, nextMeeting } from './model'
 import { PopTag } from './PopTag'
 import './Conferral.css'
 
 interface ConferralProps {
   s: GameState
   live: LiveMeeting | null
-  enterTo: 'respond' | 'join' | null
+  enterTo: 'respond' | 'join' | 'callIn' | null
   jolt: number
   next: Next
   pops: ReadonlyMap<string, Pop>
   onJoin: (meetingId: string) => void
   onAnswer: (meetingId: string) => void
+  onCallIn: () => void
 }
 
-export function Conferral({ s, live, enterTo, jolt, next, pops, onJoin, onAnswer }: ConferralProps) {
+export function Conferral({ s, live, enterTo, jolt, next, pops, onJoin, onAnswer, onCallIn }: ConferralProps) {
   const hurry = live && next?.key === `call:${live.meeting.id}` ? next.hurry : 0
   const joined = live?.kind === 'joined' ? live.meeting : null
   return (
@@ -32,6 +34,7 @@ export function Conferral({ s, live, enterTo, jolt, next, pops, onJoin, onAnswer
       <Calendar s={s} joined={joined} pop={latestPop(pops, 'call:')} />
       {live?.kind === 'ringing' && <RingingBar s={s} m={live.meeting} enter={enterTo === 'join'} hurry={hurry} onJoin={onJoin} />}
       {live?.kind === 'callout' && <CalloutBar key={jolt} s={s} m={live.meeting} callout={live.meeting.callout} hurry={hurry} onAnswer={onAnswer} />}
+      {hrOnBar(s) && <HrBar enter={enterTo === 'callIn'} onCallIn={onCallIn} />}
     </>
   )
 }
@@ -136,6 +139,31 @@ function RingingBar({ s, m, enter, hurry, onJoin }: { s: GameState; m: Meeting; 
       </div>
       <Button className="wc-join" variant="primary" size="lg" keyHint={enter ? 'Enter' : undefined} onClick={() => onJoin(m.id)}>
         Join
+      </Button>
+    </section>
+  )
+}
+
+/**
+ * (user, 2026-12-22) "It's a video conference and you have to call in": HR's call waits here for as long as you leave it.
+ * It has no clock and does not flash: nothing counts against you until you call in.
+ */
+function HrBar({ enter, onCallIn }: { enter: boolean; onCallIn: () => void }) {
+  return (
+    <section className="wc-bar wc-held" role="alertdialog" aria-label={`HR is waiting: ${HR.name}`}>
+      <span className="wc-face" aria-hidden="true">
+        {HR.initials}
+      </span>
+      <div className="wc-meta">
+        <span>HR is waiting, {CALL_APP}</span>
+        <b>{HR_MEETING}</b>
+        <span>
+          {HR.name}, {HR.title}
+        </span>
+      </div>
+      <span className="wc-held-note">Your record is on hold until you call in</span>
+      <Button className="wc-join" variant="primary" size="lg" keyHint={enter ? 'Enter' : undefined} onClick={onCallIn}>
+        Call in
       </Button>
     </section>
   )

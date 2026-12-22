@@ -103,9 +103,9 @@ function drainSecurity(s: GameState, dt: number): void {
   const pulses = secondsCrossed(s, dt)
   if (pulses <= 0) return
   const hot = countNodes(s, 'compromised')
-  if (hot > 0) adjustSecurity(s, -T.securityPerCompromisedSec * hot * pulses, INCIDENT_REASONS.compromised)
+  if (hot > 0) adjustSecurity(s, -T.securityPerCompromisedSec * hot * pulses, INCIDENT_REASONS.compromised, 'systems')
   const offline = countNodes(s, 'isolated')
-  if (offline > 0 && isWorkHours(s)) adjustSecurity(s, -T.securityPerIsolatedSec * offline * pulses, INCIDENT_REASONS.offline)
+  if (offline > 0 && isWorkHours(s)) adjustSecurity(s, -T.securityPerIsolatedSec * offline * pulses, INCIDENT_REASONS.offline, 'systems')
 }
 
 /** 0..1, rising over the last few real seconds before the next probe (or the start): the SOC's pre-glow. */

@@ -23,7 +23,7 @@ export function busyState(seed = 7): GameState {
   s.clock = { day: 4, minute: 11 * 60 + 42, bedtime: 20 * 60 + 20, phase: 'day', paused: false, elapsedSec: 81 }
   s.player = { view: 'home', x: spot('room/bed').x, walk: 0, goTo: null, busy: null, homeTab: 'agents', focusAgentId: 'agent2' }
 
-  s.job = { security: 58, heat: 37, salaryPerDay: 260, today: { handled: 6, fumbled: 1, missed: 2, secAtWork: 31, secAtHome: 50, visibleCommits: 44, letters: 0, start: { security: 63, heat: 29, breach: 38 } }, lastGrade: 'C+', heatStage: 1, heatKnown: true, boss: { rung: 1, pips: 0, texts: [] }, losses: [], plan: null, call: null }
+  s.job = { security: 58, heat: 37, salaryPerDay: 260, today: { handled: 6, fumbled: 1, missed: 2, secAtWork: 31, secAtHome: 50, visibleCommits: 44, letters: 0, start: { security: 63, heat: 29, breach: 38 } }, lastGrade: 'C+', heatStage: 1, heatKnown: true, boss: { rung: 1, pips: 0, lately: [], calls: [], texts: [] }, losses: [], plan: null, call: null }
   // Your boss texted as you slipped under 60 on day 2, and again this morning; the phone keeps both (job/boss.ts).
   s.job.boss.texts = [
     { id: 9001, kind: 'noticed', text: BOSS_TEXTS.noticed.first[1]!, day: 2, minute: 10 * 60 + 52, sec: 56 },
@@ -40,9 +40,9 @@ export function busyState(seed = 7): GameState {
     { id: 'p1', contentId: 'sample-p1', fromName: 'Brannigan Holt', fromRole: 'Chief of Staff', text: 'you there? Secretary wants a breach update in 5', replies: [{ text: 'On it, drafting now', good: true }, { text: 'lol', good: false }, { text: 'Which breach?', good: false }], timeLeft: 11, timeTotal: 25, state: 'open' },
   ]
   s.work.meetings = [
-    { id: 'm1', contentId: 'sample-m1', title: 'Daily Incident Sync (Optional) (Mandatory)', organizer: 'Brannigan Holt', startMin: 9 * 60 + 30, endMin: 10 * 60, state: 'over', ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0 },
-    { id: 'm2', contentId: 'sample-m2', title: 'Zero Trust Roadmap: Year 9 Kickoff', organizer: 'Priya Vantongeren', startMin: 11 * 60 + 30, endMin: 12 * 60 + 30, state: 'joined', ringLeft: 0, callout: { question: 'And the CIO can speak to the timeline?', bluff: 'Great question. Let us take that offline.', timeLeft: 4.2, timeTotal: 7 }, calloutsLeft: 1, pendingCallouts: [{ question: 'Any objections from the CIO?', bluff: 'None from me. Strong alignment.' }], nextCalloutIn: 6 },
-    { id: 'm3', contentId: 'sample-m3', title: 'Budget Passback Pre-Brief Prep', organizer: 'Odalys Brightwater', startMin: 14 * 60, endMin: 14 * 60 + 30, state: 'scheduled', ringLeft: 0, callout: null, calloutsLeft: 2, pendingCallouts: [{ question: 'CIO, is the passback number final?', bluff: 'Final-ish. Final in spirit.' }, { question: 'CIO, can IT absorb a 4% cut?', bluff: 'We can absorb anything. We are very absorbent.' }], nextCalloutIn: 0 },
+    { id: 'm1', contentId: 'sample-m1', title: 'Daily Incident Sync (Optional) (Mandatory)', organizer: 'Brannigan Holt', startMin: 9 * 60 + 30, endMin: 10 * 60, state: 'over', ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0, silent: false },
+    { id: 'm2', contentId: 'sample-m2', title: 'Zero Trust Roadmap: Year 9 Kickoff', organizer: 'Priya Vantongeren', startMin: 11 * 60 + 30, endMin: 12 * 60 + 30, state: 'joined', ringLeft: 0, callout: { question: 'And the CIO can speak to the timeline?', bluff: 'Great question. Let us take that offline.', timeLeft: 4.2, timeTotal: 7 }, calloutsLeft: 1, pendingCallouts: [{ question: 'Any objections from the CIO?', bluff: 'None from me. Strong alignment.' }], nextCalloutIn: 6, silent: false },
+    { id: 'm3', contentId: 'sample-m3', title: 'Budget Passback Pre-Brief Prep', organizer: 'Odalys Brightwater', startMin: 14 * 60, endMin: 14 * 60 + 30, state: 'scheduled', ringLeft: 0, callout: null, calloutsLeft: 2, pendingCallouts: [{ question: 'CIO, is the passback number final?', bluff: 'Final-ish. Final in spirit.' }, { question: 'CIO, can IT absorb a 4% cut?', bluff: 'We can absorb anything. We are very absorbent.' }], nextCalloutIn: 0, silent: false },
   ]
   s.work.presence = 'away'
   s.work.awaySec = 38

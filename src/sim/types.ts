@@ -140,9 +140,10 @@ export type JobCall = { who: 'hr' } | { who: 'boss'; finding: Finding }
 
 /**
  * What a text from your boss is about: falling through one of the rungs of job security (JOB_TUNING.boss.rungs, top
- * down; the last puts you on a performance improvement plan), or climbing back off the plan.
+ * down; the last puts you on a performance improvement plan), or climbing back off the plan. signedOff is from HR: one
+ * of the plan's changes made.
  */
-export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip'
+export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | 'signedOff'
 export interface BossText {
   id: number
   kind: BossTextKind
@@ -154,6 +155,8 @@ export interface BossText {
 export interface BossState {
   rung: number // how many rungs your boss has texted about, top down: 0 none; all of them is the PIP
   pips: number // times you were put on a performance improvement plan this run: the texts after one know it
+  lately: number[] // job security at the end of each of the last seconds of play today (JOB_TUNING.bossCall.inSec of them)
+  calls: number[] // the days your boss rang you, one entry a call
   texts: BossText[] // newest last, the last JOB_TUNING.boss.keep: the phone's message history
 }
 
@@ -211,6 +214,7 @@ export interface Meeting {
   calloutsLeft: number
   pendingCallouts: { question: string; bluff: string }[]
   nextCalloutIn: number // while joined: seconds until your name comes up again
+  silent: boolean // your name came up in it and nobody answered
 }
 export interface WorkState {
   emails: Email[] // newest first; done ones linger briefly then drop
@@ -681,11 +685,12 @@ export type GameEvent =
   | { type: 'emailMissed'; emailId: string }
   | { type: 'phishClicked'; emailId: string }
   | { type: 'pingArrived'; pingId: string }
-  | { type: 'pingHandled'; pingId: string; good: boolean }
+  | { type: 'pingHandled'; pingId: string; good: boolean; auto: boolean } // auto: the auto-reply, not you
   | { type: 'pingMissed'; pingId: string }
   | { type: 'meetingRinging'; meetingId: string }
   | { type: 'meetingJoined'; meetingId: string }
   | { type: 'meetingSkipped'; meetingId: string }
+  | { type: 'meetingOver'; meetingId: string } // one you joined has ended
   | { type: 'calledOn'; meetingId: string }
   | { type: 'calloutAnswered'; meetingId: string; auto: boolean }
   | { type: 'calloutMissed'; meetingId: string }

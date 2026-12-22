@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FINAL_TIER } from '../../content/tiers'
 import { HUNGR, isHangry } from '../../sim/systems/economy'
-import { fmtClock, fmtMoney } from '../../sim/util'
+import { JOB_TUNING, hrWaits } from '../../sim/systems/job'
+import { fmtClock, fmtMoney, weekdayOf } from '../../sim/util'
 import { headingTo } from '../../sim/player'
 import { inApartment } from '../../sim/world'
 import { WORK_END_MIN } from '../../sim/types'
@@ -141,12 +142,12 @@ export function Hud() {
             <span>Job security</span>
             <b className={cx('hud-word', `hud-word-${sec.tone}`)}>{sec.word}</b>
           </span>
-          <Meter value={s.job.security / 100} tone={s.job.security >= 40 ? 'good' : s.job.security >= 20 ? 'warn' : 'alarm'} label="Job security" />
+          <Meter value={s.job.security / 100} tone={s.job.security >= 40 ? 'good' : s.job.security >= 20 ? 'warn' : 'alarm'} label="Job security" marks={s.job.plan ? PLAN_MARK : undefined} />
           <span className="hud-sub">
             <span className="hud-sub-num">
               <NumberPop value={Math.round(s.job.security)} minDelta={1} at="below" />
             </span>
-            {s.work.presence === 'away' ? <span className="hud-neg">You show as Away</span> : <span>Last review {s.job.lastGrade}</span>}
+            <SecurityNote s={s} />
           </span>
         </JoltCell>
 
@@ -206,6 +207,20 @@ export function Hud() {
       </header>
     </WorldScope>
   )
+}
+
+const PLAN_MARK = [{ at: JOB_TUNING.boss.offPip / 100 }]
+
+/**
+ * The line under job security: showing as Away, else the last review. (user, 2026-12-22) "To survive the pip they
+ * actually have to get their work performance up from 20 to 40.": on an improvement plan, where it has to be and by when.
+ */
+function SecurityNote({ s }: { s: GameState }) {
+  const plan = s.job.plan
+  if (hrWaits(s)) return <span className="hud-neg">HR is waiting</span> // over Away, which costs nothing until you call in
+  if (s.work.presence === 'away') return <span className="hud-neg">You show as Away</span>
+  if (plan) return <b className="hud-plan">{JOB_TUNING.boss.offPip} by {weekdayOf(plan.dueDay)}</b>
+  return <span>Last review {s.job.lastGrade}</span>
 }
 
 /**
