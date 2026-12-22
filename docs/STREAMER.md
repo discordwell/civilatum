@@ -554,7 +554,7 @@ about day 9, 3 days sooner, $28,000 in the shop, a point costs 1.2×."). While a
 nothing and opens that part's shop row; once everything is bought, the button does the rest at once. A lever is weighed
 by the desk it leads to against the desk the day's bench opened with, so what is left of it once a part is bought makes
 the same day for the same money, and following the button and the shop rows ends on the desk the first line described,
-with "With today's changes" at the day it said (`ui/bench/follow.test.ts`). The money it needs is the screens unit's
+with "With today's changes" at the day it said. The money it needs is the screens unit's
 rule: a day of a lever's tokens (the run's pace, sped up by what the lever does to each job, not by the jobs another
 terminal adds) within your balance and a day's income, its price on top; at the start of the day an eighth of a day of
 its tokens in hand for a free lever and half a day beside the price for one you buy (what the shop has already taken on
@@ -568,8 +568,8 @@ part to buy, its button opens the part's shop row, and with none it is a line, n
 all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this pace.",
 or "a little more than this pace"). For the person and the person with a microphone the lever named, taken alone, made
 more points over the next three days on at least three benches in four, and its line says the typing it adds whenever
-the model says its desk types more than the desk as it stands (`ui/bench/levers.taken.test.ts`): not of the Chest Rig
-once Fast is on, which then takes typing off the hands (`ui/bench/follow.test.ts`). A change made on the bench shows as
+the model says its desk types more than the desk as it stands: not of the Chest Rig
+once Fast is on, which then takes typing off the hands. A change made on the bench shows as
 "With today's changes: about day N", measured against the desk the day's bench opened with, which a reload keeps
 (`ui/bench/levers.ts`, `ui/bench/opening.ts`). When a terminal opened or Fast turned on at the bench, with what the
 shop has taken since, leaves a desk the money in hand and a day's income no longer carry all day (the
@@ -860,10 +860,15 @@ pnpm test                    # both games
 pnpm test src/streamer       # Streamer Mode alone
 ```
 
-The tests sit beside the code. `sim/testkit.ts` plays streams through `createGame`, `dispatch` and `step` with a
-scripted player. `sim/bot.test.ts` checks the owner's intents with the bot's profiles: an engaged talker grows its
-audience, code alone on stream is good early and poor mid-run, the pace follows the money. A view is checked through its
-part page in Chrome.
+A test is here only where one part of the code relies on another, an edit could break that without its author seeing it,
+and a player, a saved run or a script would be worse off. A unit's own rules, wording and balance have none (user,
+2026-12-21: "tests should not assert what the code already makes clear"). So most changes need no test, and a test that
+fails because you meant the change is a test to delete.
+
+`sim/wrecked.test.ts` plays a whole run by script from the worst place; `ui/save.test.ts` loads runs saved by earlier builds (`ui/old-saves/`);
+`ui/imports.test.ts` and `sim/purity.test.ts` follow the imports; `ui/keys.test.ts` compares each window's keys with the
+desk's (a new window goes in its table); `ui/draws.test.tsx` draws every state a run passes through. The balance is
+played with the scripts below after a large change. A view is checked through its part page in Chrome.
 
 `scripts/balance/streamer-season.ts` plays every bot profile through whole runs, up to the days it is given, and
 prints how each run went, then a row a day:
@@ -971,7 +976,7 @@ The decisions and where they are kept:
 | Silence never ends a stream: chat asks, fans leave. | `sim/systems/audience/tuning.ts`, `sim/systems/chat/silence.ts` |
 | Guest events, one guest at a time, as an incentive to build. | `content/mail.ts`, `sim/systems/guests/` |
 | Every mail is due within a day. | `sim/systems/inbox/index.ts` |
-| Streamr pays. | `content/mail.ts`, `content/pay.test.ts` |
+| Streamr pays. | `content/mail.ts` |
 | Only a big expression counts. | `sim/systems/senses/tuning.ts`, `senses/camera/expression.ts` |
 | Shout-outs are generous. | `sim/systems/chat/match.ts`, `sim/systems/chat/tuning.ts` |
 | Rainbow names are sayable. | `content/chat.ts`, `content/rainbowHeard.ts`, `ui/senses/bench/names.ts` |

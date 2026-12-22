@@ -1,4 +1,4 @@
-// Small formatters shared by kit components. Pure, so they are unit-tested.
+// Small formatters shared by kit components.
 import type { Tone } from './world'
 
 /** "0:09", "1:12", "12:00" from seconds; rounds up so a timer reads 0:00 only when it has run out. */

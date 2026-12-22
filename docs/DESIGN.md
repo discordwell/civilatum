@@ -144,8 +144,8 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
 
 - The positions are the sim's (`sim/world.ts`): the drawings put their spots where the map has them (a test
   checks), and `world/places.ts` turns a pace into each place's px and keeps the camera inside the drawing.
-- **The prompt** at the spot you can use is a key glyph and at most two words, at the spot (`places.ts promptFor`,
-  tested for every spot): "↑ Hallway", "↑ Roof ↓ Lobby", "↑ Knock", "↑ Talk", "↑ Fridge", "↑ Shop T Talk", "↑ Open"
+- **The prompt** at the spot you can use is a key glyph and at most two words, at the spot (`places.ts promptFor`):
+  "↑ Hallway", "↑ Roof ↓ Lobby", "↑ Knock", "↑ Talk", "↑ Fridge", "↑ Shop T Talk", "↑ Open"
   with someone knocking, "↑ Food" with your delivery at the door, and an errand's own words where you owe it. A seat
   has none: you sit by walking into it. No other text explains the world.
 - **Going through** a door fades you into it as it opens; a flight of stairs is climbed on the drawn treads over the
@@ -376,7 +376,7 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   the mode there is no line.
 - **Few words before play** (user, 2026-11-28): "Too many words. Having words at the beginning makes it hard.
   Having a cluttered screen isn't inherently bad especially for the job." The screens before a day carry a word
-  budget, counted by `screens.render.test.tsx` on everything a player can read: the title at most 45 words for a
+  budget, on everything a player can read: the title at most 45 words for a
   first-time visitor (the logo aside), the morning brief at most 45 outside the calendar window on any morning. The
   laptops have none: the job's clutter is the job.
   - The title: the logo, the tagline, the three modes (picked with 1-3: a name, a label of at most four words, and ten
@@ -705,7 +705,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 - Work load grows 15% per day **up to 3 times day 1's** (balance rule: late days are frantic, but the growth
   stops where a full-time job is still doable; uncapped, even the dutiful player was fired by day 22).
   `mods.workLoad` 0 means no work arrives at all (no mail, pings or
-  meetings); scenario tests use it to hold the work laptop still.
+  meetings); scripts and tests use it to hold the work laptop still.
 - **Response time is the grade** (user, 2026-11-27): when something is going on you have a certain amount of
   time to respond, and faster is better. Away for 5 in-game minutes: nothing happens. Away for an hour: a
   problem (you show Away, items start timing out). Away for a whole day while something is happening: you are
@@ -739,7 +739,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   talks, so even a player who contains everything meets the breach commentary. Each compromised system drains security 0.012/s. **Breach 100 ends the run.** A whole day
   of ignoring the SOC takes the meter past 50; the next morning ends the run.
 - After work hours the hackers slow to half speed until bedtime. They do not stop then, but like everything else
-  they wait overnight. `mods.probeRate` 0 freezes them entirely (they never arrive); scenario tests use it to hold
+  they wait overnight. `mods.probeRate` 0 freezes them entirely (they never arrive); scripts and tests use it to hold
   the breach still.
 - `incident.warning` (0..1) rises over the last 15 s before each probe: the SOC's pre-glow. `incidentUrgency`
   feeds the work laptop's glow: a probe climbs from 0.45 to 1 as its clock runs out, and a compromised system is 1,
@@ -968,10 +968,11 @@ these people.'"
   writers' sources in `writing/`: `cards.ts` (`scripts/build-cards.mjs`, from `writing/cards/`), `chatter.ts` and
   `work.ts` (`scripts/build-chatter.mjs`, `scripts/build-work-content.mjs`, from `writing/work/`). Edit the source
   and rerun the script. The rest of `src/content/` is edited by hand.
-- Scenario tests share `src/sim/testkit.ts`: they play through `createGame` / `dispatch` / `step` and keep
-  other units out through their mods (`holdOthersStill`: `workLoad` 0, `probeRate` 0, the mouse jiggler), not by
-  writing their slices. `src/sim/smoke.test.ts` plays six whole days in each realism mode with every system real
-  and checks that a mid-day save continues exactly as the live game.
+- A test is kept only where one part of the code relies on another and an edit could break it unseen; a unit's own
+  rules, wording and balance have none (user, 2026-12-21: "tests should not assert what the code already makes
+  clear"). `src/whole-run.test.tsx` has the bot play one whole run, drawn and saved as it goes, and plays it again
+  from its actions. `src/content/content.test.ts` and `src/ui/agree.test.tsx` hold what the writers' tables and the
+  screens rely on the rest for.
 - `src/ui/world/` is the walkable world: `WorldView` (the one view of every place), `places.ts` (pure: each place's
   scale and camera, the prompt, the pose, the cutaway's dots), `body.ts` (the body drawn between ticks, footsteps,
   door and stairs sounds), the panels (`WorldPanels`), the cutaway, and the art (`Avatar`, `gait.ts`, `Regular`,

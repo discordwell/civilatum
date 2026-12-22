@@ -137,7 +137,7 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     also: (f) => `${N(f.count)} ${many(f.count, 'system', 'systems')} went down on your watch. You get about ${spokenSpan(f.warningMin)} of warning, and stopping one is much quicker than cleaning it up.`,
     boss: [
       (f) => `Doug says we've lost ${spoken(f.count)} ${many(f.count, 'system', 'systems')} and nobody picked up. You're who picks up.`,
-      () => 'When he flags one, drop what you\'re doing and stay on it. It takes a minute then. It takes a lot longer after.',
+      () => "When he flags one, drop what you're doing and stay on it. It's quick then. It's a lot slower after.",
     ],
     tip: 'Downed systems cost you most. Contain them early.',
   },

@@ -1,5 +1,5 @@
 // The bench, read off the sim (harness.md 5 to 8; look.md 12): what each sleeve of a strap holds and what its card does
-// there, the cards the binder shows, what a key does. Pure: the screen draws these and the tests check them. Every
+// there, the cards the binder shows, what a key does. Pure: the screen draws these. Every
 // change to a harness is an agents action, so a script builds harnesses the same way.
 import { FEATURES, TIERS } from '../../builds'
 import type { FeatureId } from '../../builds'

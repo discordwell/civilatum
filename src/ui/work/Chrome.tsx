@@ -20,10 +20,6 @@ import './Chrome.css'
 export function dateOf(day: number): Date {
   return new Date(2026, 10, 23 + (day - 1)) // Monday 23 November 2026
 }
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-export function weekdayOf(day: number): string {
-  return WEEKDAY[dateOf(day).getDay()]!
-}
 
 /** `notices`, when given, takes the Agency Notice's corner: the work laptop's toasts land there, over nothing you click. */
 export function Desktop({ s, joke, notices, children }: { s: GameState; joke: (t: string) => void; notices: ReactNode; children: ReactNode }) {

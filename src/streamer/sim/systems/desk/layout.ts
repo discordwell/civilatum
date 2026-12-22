@@ -814,7 +814,7 @@ export function onAir(d: DeskState): OnAir {
 /** A pane shows in the frame: moments from it count only then (look.md 3). */
 export const inFrame = (d: DeskState, pane: PaneId): boolean => (onAir(d).panes[pane] ?? 0) > 0
 
-/** Broken rules of the window system, for tests and the save check. Empty when the desk is sound. */
+/** Broken rules of the window system, for the save check and the run test. Empty when the desk is sound. */
 export function deskProblems(d: DeskState): string[] {
   const out: string[] = []
   const seen = new Set<PaneId>()

@@ -6,8 +6,8 @@
 //
 // How it was written:
 // - The shape follows research/chat.md's measurement of his Twitch chat (Dec 13-14, 380,229 messages): 46% of messages
-//   are one word or emote, the median is 9 characters, 28% are all capitals. SHAPE_TARGET below holds those numbers so
-//   a test can hold the feed to them.
+//   are one word or emote, the median is 9 characters, 28% are all capitals. 4.9% name
+//   the channel and 4% ask something.
 // - The words are his chat's words: emote names (LOL, LO, FASTER, OOOO, Cinema, Aware, NAHH ...) are plain words here,
 //   as they read to a viewer without the extension. The view draws them as text, never as the real emote images.
 // - Every line is made up unless its comment says "verbatim" and names its source. Verbatim chat lines come from
@@ -25,9 +25,6 @@
 //   words, and only the channel's name in it is the token.
 // - Pure data: no imports but types, so the sim may read it (sim/purity.test.ts).
 import type { BugId, BuildId } from '../builds/types'
-
-/** The measured shape of his chat (research/chat.md, "How a message looks"). Shares are of messages sent. */
-export const SHAPE_TARGET = { oneToken: 0.46, medianChars: 9, caps: 0.28, tagsChannel: 0.049, questions: 0.04 } as const
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Types
@@ -1334,7 +1331,7 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
 // Playtests: chat while a build is played on stream (builds.md sections 2.2 and 4.4). Early builds are comedy, late
 // builds are a game chat wants to play.
 
-/** The build each tier runs, in tier order: the builds module's TIERS (content.test.ts holds them equal). */
+/** The build each tier runs, in tier order: the builds module's TIERS, which this copies. */
 export const BUILD_BY_TIER: readonly BuildId[] = [
   'baseplate',
   'carGame',
@@ -2898,8 +2895,7 @@ export const HANDLES: readonly string[] = [
 // run together the way a real handle is, lower case, with digits or an underscore that are written and never said
 // (SPEC section 6). No two names share a word, and no word is one a recognizer hears in ordinary talk: the speech
 // bench heard 'thank' as tank, 'faster' as toaster and 'actually' as cactus, so those words are out, and so are words a
-// letter away from the streamer's own talk (honey/money, spoon/soon, comet/commit, crown/crowd). content.test.ts holds
-// every name to the rule.
+// letter away from the streamer's own talk (honey/money, spoon/soon, comet/commit, crown/crowd).
 
 export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
   {
@@ -3831,7 +3827,7 @@ export const EMOTES: Readonly<Record<string, EmoteMood>> = {
 
 /**
  * Parts for ordinary chatters' generated handles, so a fast chat is not the same 95 names over and over. They share
- * no word with a rainbow name (content.test.ts), so a plain name never reads as one.
+ * no word with a rainbow name, so a plain name never reads as one.
  */
 export const HANDLE_PARTS: Readonly<{ first: readonly string[]; second: readonly string[] }> = {
   first: [

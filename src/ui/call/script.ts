@@ -9,7 +9,7 @@ import { WORK } from '../../sim/systems/work'
 import { pickQuiet } from '../../sim/rng'
 import { SIM_MIN_PER_SEC } from '../../sim/types'
 import type { Finding, GameState, GoalKind, ImprovementPlan, JobCause } from '../../sim/types'
-import { weekdayOf } from '../work/Chrome'
+import { weekdayOf } from '../../sim/util'
 
 export type Speaker = 'hr' | 'boss'
 /** What Patrice shares on her screen while a line is said: the causes with their points, the plan, or nothing. */

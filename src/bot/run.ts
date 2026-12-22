@@ -111,7 +111,7 @@ export interface RunOptions {
    * day at `security`, and a beginner plays the best its hands can from then on.
    */
   hole?: Hole
-  /** Called once with the player before the first tick, so tests can watch its actions and events. */
+  /** Called once with the player before the first tick, so a script can watch its actions and events. */
   instrument?: (p: Player) => void
 }
 
@@ -249,13 +249,6 @@ const MAX_TICKS_PER_DAY = 40_000 // a day is under 10 000 ticks even at the last
 function settle(p: Player): void {
   p.observe(p.s.outbox)
   p.s.outbox.length = 0
-}
-
-/** One tick of the day: the human acts on what it sees, then the world moves. */
-export function playTick(p: Player): void {
-  p.update(TICK_SEC)
-  step(p.s, TICK_SEC)
-  settle(p)
 }
 
 /** Play one game to an ending or to the end of day maxDays. */

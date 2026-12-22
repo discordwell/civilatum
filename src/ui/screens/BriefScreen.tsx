@@ -1,7 +1,7 @@
 // The morning brief: today's meetings on the government calendar, yesterday's grade, how bad things are, a tip on
 // a post-it, and one big Clock in. The run autosaves here and at the night summary, the calm moments.
 // (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard." Outside the calendar the brief
-// is numbers, bars and at most 45 words (screens.render.test.tsx): a meter is its name, its status word, its number
+// is numbers, bars and at most 45 words: a meter is its name, its status word, its number
 // and its bar, and the one tip is at most nine words.
 // (user, 2026-12-06) "We want to grow the UI as the player encounters components; we don't need to show public heat
 // and breach initially. Just job security & Civilatum." Public heat joins the meters once the internet has noticed

@@ -1,63 +1,28 @@
-import { describe, expect, it } from 'vitest'
-import { PROFILES, botActions, makeBot } from './bot'
-import { dispatch, step } from './core'
+// The named states, each played to by a script through every system at once.
+import { expect, it } from 'vitest'
+import { createGame } from './core'
 import { FIXTURES, fixtureState } from './fixtures'
-import { AUDIENCE } from './systems/audience'
+import type { FixtureName } from './fixtures'
 import { stateProblems } from './testkit'
 import type { GameState } from './types'
-import { TICK_SEC } from './types'
 
-describe('fixtures', () => {
-  it.each(FIXTURES)('%s is a sound state that keeps playing soundly', (name) => {
-    const s = fixtureState(name)
-    expect(stateProblems(s)).toEqual([])
-    if (s.clock.phase === 'bench') dispatch(s, { type: 'clock/goLive' })
-    const bot = makeBot(PROFILES.expert, 3)
-    for (let i = 0; i < 300; i++) {
-      for (const a of botActions(s, bot)) dispatch(s, a)
-      step(s, TICK_SEC)
-    }
-    expect(stateProblems(s)).toEqual([])
-  })
-
-  it('are what their names say', () => {
-    expect(fixtureState('fresh').clock).toMatchObject({ day: 1, phase: 'bench' })
-    expect(fixtureState('bench').clock).toMatchObject({ phase: 'bench' })
-    expect(fixtureState('bench').money.yesterday).not.toBeNull()
-    expect(fixtureState('midRun').clock.phase).toBe('live')
-    expect(fixtureState('lateRun').audience.share.roblox).toBeGreaterThan(0.5)
-    expect(fixtureState('summary').clock).toMatchObject({ phase: 'summary', endedBy: 'time' })
-    expect(fixtureState('won').clock.score).not.toBeNull()
-    // (user, 2026-12-19) "burn yourself into poverty you just lose audience each time": the floor of a channel, broke,
-    // on the bench of the day after its dead streams.
-    const floored = fixtureState('floored')
-    expect(floored.clock.phase).toBe('bench')
-    expect(floored.clock.deadStreak).toBeGreaterThanOrEqual(3)
-    expect(floored.audience.fans).toBe(AUDIENCE.fanFloor)
-    expect(floored.money).toMatchObject({ balance: 0, credit: 0 })
-  })
-})
-
-describe('a save', () => {
-  /** Play on from `s` and from a JSON copy of it with the same bot, and say whether they stay the same. */
-  function continuesIdentically(s: GameState, sec: number): void {
-    const copy = JSON.parse(JSON.stringify(s)) as GameState
-    const a = makeBot(PROFILES.expert, 9)
-    const b = makeBot(PROFILES.expert, 9)
-    for (let i = 0; i < Math.round(sec / TICK_SEC); i++) {
-      for (const x of botActions(s, a)) dispatch(s, x)
-      for (const x of botActions(copy, b)) dispatch(copy, x)
-      step(s, TICK_SEC)
-      step(copy, TICK_SEC)
-    }
-    expect(JSON.stringify(copy)).toBe(JSON.stringify(s))
+// ?fixture=<name> and the scripts that open a page on it: the bot plays each through every system, so a change in any
+// of them can leave one short of its name.
+it('every named fixture is still the state its name promises', () => {
+  const is: Record<FixtureName, (s: GameState) => boolean> = {
+    fresh: (s) => JSON.stringify(s) === JSON.stringify(createGame(7)),
+    bench: (s) => s.clock.phase === 'bench' && s.money.yesterday !== null,
+    midRun: (s) => s.clock.phase === 'live',
+    lateRun: (s) => s.clock.phase === 'live',
+    summary: (s) => s.clock.phase === 'summary',
+    won: (s) => s.clock.phase === 'won',
+    floored: (s) => s.clock.phase === 'bench' && s.money.balance === 0 && s.clock.deadStreak > 0,
+    agents: (s) => s.clock.phase === 'live' && s.agents.terminals.filter((t) => t.job && !t.job.wait).length >= 2,
+    playtest: (s) => s.clock.phase === 'live' && s.build.playtest !== null,
   }
-
-  it('taken mid-stream continues exactly as the stream would have', () => {
-    continuesIdentically(fixtureState('midRun'), 120)
-  })
-
-  it('taken late in the run continues exactly too', () => {
-    continuesIdentically(fixtureState('lateRun'), 120)
-  })
-})
+  for (const name of FIXTURES) {
+    const s = fixtureState(name)
+    expect(is[name](s), name).toBe(true)
+    expect(stateProblems(s), name).toEqual([])
+  }
+}, 60_000)

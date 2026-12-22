@@ -1,5 +1,4 @@
-// What the Feed tab shows: post order, ages, the job tag, likes, issue labels, the screenshot. Pure, so it is
-// unit-tested.
+// What the Feed tab shows: post order, ages, the job tag, likes, issue labels, the screenshot.
 //
 // (user, 2026-11-27) The feed is noise with signal in it, not an early alert. A post about a live work emergency
 // (category 'radar') looks like any other post unless the sim tagged it (post.tagged, rolled against

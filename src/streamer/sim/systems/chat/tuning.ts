@@ -46,6 +46,8 @@ export const CHAT = {
   answeredWindowSec: 60,
 
   // ---- rainbow viewers (stream.md 7; SPEC 6) ----
+  // (user, 2026-12-14) "You have to respond to your audience also. Occasionally some audience member will show up with a
+  // rainbow name. And if you shout out to that audience member, generally good things happen."
   rainbowFirst: [18, 30] as const,
   rainbowEvery: [45, 90] as const,
   rainbowSec: 20,

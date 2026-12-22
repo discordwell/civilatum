@@ -5,7 +5,6 @@
 import { createGame, dispatch, step } from '../../src/sim/core'
 import { PROMPTS } from '../../src/content/chatter'
 import { TICK_SEC } from '../../src/sim/types'
-import { holdOthersStill } from '../../src/sim/testkit'
 import { takeTurn } from '../../src/sim/systems/agents/lifecycle'
 import { efficiency } from '../../src/sim/systems/agents'
 
@@ -13,7 +12,9 @@ type Hands = (t: number, send: (chars: number) => void, turn: () => void) => voi
 
 function play(first: number, hands: Hands = () => {}): { out: number; eff: number } {
   const s = createGame(1, 'vibes')
-  holdOthersStill(s)
+  // Nobody else moves: no mail, pings or meetings, no hackers, no neighbour at the door, never Away.
+  Object.assign(s.mods, { workLoad: 0, probeRate: 0, dropInRate: 0, autoPresence: true })
+  s.work.meetings = s.work.meetings.filter((m) => m.state !== 'scheduled')
   s.mods.permissionRate = 0
   s.mods.wrongTurnRate = 0
   dispatch(s, { type: 'clock/startDay' })

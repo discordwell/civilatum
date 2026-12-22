@@ -100,6 +100,12 @@ export function isWorkHours(s: GameState): boolean {
   return s.clock.minute >= DAY_START_MIN && s.clock.minute < WORK_END_MIN
 }
 
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+/** The day of the week of a day of the run: day 1 is a Monday (its date is ui/work/Chrome dateOf). */
+export function weekdayOf(day: number): string {
+  return WEEKDAY[day % 7]!
+}
+
 /** "9:05 AM" from minutes since midnight (handles past-midnight). */
 export function fmtClock(minute: number): string {
   const m = Math.floor(minute) % 1440
