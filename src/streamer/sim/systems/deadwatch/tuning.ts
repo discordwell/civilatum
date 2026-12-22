@@ -1,5 +1,7 @@
 /** Every number the Deadwatch system runs on (stream.md 11). */
 export const DEADWATCH = {
+  /** The hands (report perf) Deadwatch is weighed by while nobody plays it: an ordinary person's, a little above. */
+  typicalPerf: 0.3,
   /**
    * The match reports about once a second. With no report for this long nobody is playing it (a window that stopped
    * drawing, a bot that left): on stream that reads as idle, never as the last good second held forever.

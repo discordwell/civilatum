@@ -295,6 +295,14 @@ export const PACE_TEXT = {
   first: 'At today\'s pace it comes out on day {day}. Day 1 is for finding the buttons.',
 } as const
 
+/** On Gacha Gamblor's bet: what a ball at it is to the chat watching (sim gacha smallHeat, bigHeat). */
+export const STAKE_TEXT = {
+  dull: 'bores chat',
+  fair: 'chat wants more',
+  hot: 'chat loves it',
+  title: '{bet} a ball, to {fans} fans. The bigger the channel, the bigger the ball it wants.',
+} as const
+
 // ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------
 
 /**
@@ -317,6 +325,14 @@ export const WHY_TEXT = {
   quiet: 'Nobody is talking',
   bored: 'Your face reads bored',
   better: '{best} would hold chat better',
+  // (user, 2026-12-21) "if you play cheap balls your audience is less interested."
+  stake: '{bet} a ball is small for {fans} fans',
+  // (user, 2026-12-21) "that's when the "Deadwatch excitement" buff wears off": the owner's name for it, under the
+  // needle while he plays and it lasts, and what chat feels before he does.
+  excitement: 'Deadwatch excitement',
+  excitementLeft: '{hours}h left', // stream hours of play
+  excitementTitle: 'Chat missed Deadwatch. Playing it wears this off, and a day or two without it brings it back.',
+  missed: 'Chat misses Deadwatch',
   asks: 'Questions go unanswered',
   // The money gone or interest near 0: the line names Deadwatch, free (user, 2026-12-19: "you do have to play deadwatch
   // to build up a critical audience again").
@@ -334,6 +350,7 @@ export const WHY_TEXT = {
     fire: 'shoot at them', // autopilot: not one shot while the gang was up
     free: 'Deadwatch is free',
     play: 'play it',
+    raise: 'raises the bet',
     gacha: 'Gacha Gamblor on',
     callout: 'talks',
     // verify-day1-w3h-r3: a drive with no input named T, and T says nothing while the hands do not play.

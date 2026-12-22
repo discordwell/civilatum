@@ -4,11 +4,12 @@
 // the router takes. It holds a few seconds and waits for a new reason to last before it changes, so it never flickers.
 import { useRef } from 'react'
 import { WHY_TEXT } from '../../content/screens'
-import { floorOf, pausedGame } from '../../sim/systems/audience'
+import { AUDIENCE, floorOf, pausedGame } from '../../sim/systems/audience'
 import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
+import { CLOCK } from '../../sim/systems/clock'
 import { isBroke } from '../../sim/systems/money'
 import { deadwatchStatus } from '../../sim/systems/deadwatch'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
@@ -16,6 +17,7 @@ import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { airKeys } from '../desk/AirHint'
 import { altCap } from '../KeyCap'
+import { fmtMoney } from '../format'
 import { BUILDS, PANE_KEY } from '../panes'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
@@ -132,7 +134,14 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       return { words: T.quiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
     case 'bored':
       return camera ? { words: T.bored, keys: [], fix: F.bigFace } : { words: T.bored, keys: ['='], fix: F.grin }
+    case 'stake': {
+      const words = fill(T.stake, { bet: fmtMoney(s.gacha.bet), fans: `${Math.round(s.audience.fans / 1000)}k` })
+      return { words, keys: w.hands === 'game' ? [']'] : [altCap(PANE_KEY.gacha), ']'], fix: F.raise }
+    }
     case 'better': {
+      // Deadwatch wins by the excitement chat has saved up for it: say that, not that it is the better source.
+      if (w.source === 'deadwatch' && s.audience.excitement.level >= AUDIENCE.exciteMissed)
+        return { words: T.missed, keys: [altCap(PANE_KEY.deadwatch)], fix: F.play }
       if (w.source === 'terminal' && enter)
         return { words: fill(T.better, { best: nameOf(s, w.source) }), keys: [altCap('↵')], fix: s.audience.share.terminal > 0 ? F.fill : F.show }
       const keys =
@@ -214,6 +223,30 @@ export function useWhy(s: GameState): WhySaid | null {
   const held = useRef<Held | null>(null)
   held.current = stepWhy(held.current, s)
   return s.clock.phase === 'live' ? held.current.said : null
+}
+
+/** What is left of the Deadwatch excitement, to show under the needle once Deadwatch is played on stream; else null. */
+export function excitementShown(s: GameState): number | null {
+  const e = s.audience.excitement
+  const played = e.offSec === 0 && e.backSec >= AUDIENCE.exciteHelloSec
+  return s.clock.phase === 'live' && s.audience.share.deadwatch > 0 && played && e.level > 0 ? e.level : null
+}
+
+/**
+ * Why the stream does well: the Deadwatch excitement by the owner's name for it, and how much of it is left (user,
+ * 2026-12-21). It has the why line's place, and gives way to a reason the stream does badly.
+ */
+export function ExcitementLine({ level }: { level: number }) {
+  const hours = Math.ceil((level * AUDIENCE.exciteWearSec * CLOCK.minPerSec) / 60)
+  return (
+    <span className="sm-why sm-excited" data-excited title={WHY_TEXT.excitementTitle}>
+      <span className="w">{WHY_TEXT.excitement}</span>
+      <i className="sm-excited-bar">
+        <b style={{ width: `${level * 100}%` }} />
+      </i>
+      <span className="f">{WHY_TEXT.excitementLeft.replace('{hours}', String(hours))}</span>
+    </span>
+  )
 }
 
 /** The line under the needle: why, then the keys and what they do. */

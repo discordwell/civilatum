@@ -26,7 +26,9 @@ export type GachaAction =
   | { type: 'gacha/bet'; bet: number } // pick an open bet
   | { type: 'gacha/auto'; on: boolean } // switch Claude Auto-Spin, once it is bought
 
-export type GachaEvent = { type: 'gacha/unlocked'; bet: number } // the channel grew enough for a bigger bet
+export type GachaEvent =
+  | { type: 'gacha/unlocked'; bet: number } // the channel grew enough for a bigger bet
+  | { type: 'gacha/bigBall'; lost: number } // a ball that is a show for this channel landed: what it lost, if anything
 
 export interface GachaTypes {
   slice: GachaState

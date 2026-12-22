@@ -25,6 +25,8 @@ export interface DeadwatchSimState {
   } | null
   /** Clock sec the reports began to say the keys are elsewhere ("unfocused"); null while they do not. */
   awayFrom: number | null
+  /** Clock sec Deadwatch came on stream; null while it is off. */
+  airFrom: number | null
   /** Clock sec before which Deadwatch raises no new moment (DEADWATCH.momentGapSec after the last). */
   momentUntil: number
   /** How the play last read while Deadwatch was on stream; null while it is off stream. */

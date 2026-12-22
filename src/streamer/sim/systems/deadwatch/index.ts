@@ -29,10 +29,16 @@ function awayNow(s: GameState, status: DeadwatchStatus): boolean {
   return status.kind === 'idle' && status.why === 'unfocused' && from !== null && s.clock.sec - from < DEADWATCH.awaySec
 }
 
+/** Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. */
+export function deadwatchStarting(s: GameState): boolean {
+  const { airFrom, last } = s.deadwatch
+  return airFrom !== null && s.clock.sec - airFrom < DEADWATCH.staleSec && (last === null || last.at < airFrom)
+}
+
 function feed(s: GameState): void {
   const status = deadwatchStatus(s)
   const perf = status.kind === 'active' ? s.deadwatch.last!.perf : 0
-  const away = awayNow(s, status)
+  const away = awayNow(s, status) || deadwatchStarting(s)
   feedAudience(s, { deadwatch: { perf, autopilot: status.kind === 'autopilot', idle: status.kind === 'idle' && !away, away } })
 }
 
@@ -42,6 +48,7 @@ export const deadwatchSystem: System = {
     s.deadwatch = {
       last: null,
       awayFrom: null,
+      airFrom: null,
       momentUntil: 0,
       reading: null,
       today: { kills: 0, headshots: 0, deaths: 0, playSec: 0, autopilotSec: 0, idleSec: 0 },
@@ -55,13 +62,15 @@ export const deadwatchSystem: System = {
   onGoLive(s) {
     s.deadwatch.last = null
     s.deadwatch.awayFrom = null
+    s.deadwatch.airFrom = null
     s.deadwatch.momentUntil = 0
     s.deadwatch.reading = null
     feed(s)
   },
   tick(s, dt) {
-    feed(s)
     const o = s.deadwatch
+    o.airFrom = s.audience.share.deadwatch > 0 ? (o.airFrom ?? s.clock.sec) : null
+    feed(s)
     if (s.audience.share.deadwatch <= 0) {
       o.reading = null
       return
