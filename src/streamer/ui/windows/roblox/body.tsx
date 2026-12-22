@@ -1,4 +1,4 @@
-// The Roblox window: VIBESLOP's current build (builds.md 2; harness.md 12; look.md 4 and 9). With no playtest it runs
+// The Roblox window: VIBESLOP's current build (builds.md 2; look.md 4 and 9). With no playtest it runs
 // the build on autopilot, so the window is worth putting on stream, with a Play button bottom-left (the top-left is the
 // build's own HUD, the top-right the facecam's corner). Play starts a playtest: the current tier's build with exactly
 // the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug; the
@@ -284,7 +284,7 @@ function Before({ s, report }: { s: GameState; report: boolean }) {
   )
 }
 
-/** A new build, big across the window for a few seconds: on stream it is the reveal (harness.md 13). */
+/** A new build, big across the window for a few seconds: on stream it is the reveal. */
 function NewBuild({ s }: { s: GameState }) {
   const fresh = newBuild(s)
   if (!fresh) return null

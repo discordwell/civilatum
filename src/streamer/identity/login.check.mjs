@@ -136,13 +136,14 @@ try {
   const sum = await page.locator('.sm-sum-channel').innerText()
   check(sum === NAME, 'the night names the channel', sum)
   await page.keyboard.press('Enter')
-  await page.waitForFunction(() => window.streamer.getState().clock.phase === 'offline', null, { timeout: 5000 })
-  await page.locator('.sm-runmenu-toggle').click()
+  await page.waitForFunction(() => window.streamer.getState().clock.day === 2, null, { timeout: 5000 })
+  await page.evaluate(() => window.streamer.act({ type: 'clock/goLive' }))
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: `Log out of ${NAME}` }).click()
   await page.waitForSelector('[data-login]', { timeout: 5000 })
-  check(await loginShows(), 'Log out in the bench\'s menu brings the login back')
+  check(await loginShows(), 'Log out on the pause card brings the login back')
   check((await page.inputValue('#lg-channel')) === NAME, 'with the last name in the field')
-  check((await phase()) === 'bench' && (await page.evaluate(() => window.streamer.getState().clock.day)) === 2,
+  check((await phase()) === 'live' && (await page.evaluate(() => window.streamer.getState().clock.day)) === 2,
     'and the run waits behind it as it was')
   // By mouse: a click in the field, a name, a click on Log In. This time a server answers, two seconds late, with a
   // list the browser must check again: the game goes on at once on its own nicknames and takes the checked ones after.
@@ -165,7 +166,8 @@ try {
   await page.unroute('**/api/nicknames')
   // A new run logs in again: Enter keeps the last name, and an emptied field is the default.
   const newRun = async () => {
-    await page.locator('.sm-runmenu-toggle').click()
+    await page.evaluate(() => window.streamer.act({ type: 'clock/goLive' }))
+    if (!(await page.locator('.sm-paused').count())) await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'New run' }).click()
     await page.keyboard.press('Enter')
     await page.waitForSelector('[data-login]', { timeout: 5000 })

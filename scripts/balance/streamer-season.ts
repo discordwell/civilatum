@@ -1,5 +1,5 @@
 // Streamer Mode's runs, played by the bot: every profile over N seeds until it publishes or the days run out, and what
-// money did to the pace. The lever for the economy (notes/build-economy-w3e.md): money should limit the player, and
+// money did to the pace. What to turn for the economy (notes/build-economy-w3e.md): money should limit the player, and
 // the day a run publishes should follow from how well it streams. One summary row a run, then a row a day for each
 // profile's runs.
 //   npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]

@@ -53,7 +53,5 @@ it('Civilatum loads nothing of Streamer Mode', () => {
 })
 
 it('the page loads the voice, speech and camera libraries only once a sense is turned on', () => {
-  // The gear section is a root of its own: the bench finds its sections by glob, not by import.
-  const roots = ['streamer/ui/App.tsx', 'streamer/ui/bench/sections/gear/section.tsx']
-  expect(chains(roots, /^streamer\/senses\/(voice|speech|camera)\/|^node_modules\/@mediapipe\//, false)).toEqual([])
+  expect(chains(['streamer/ui/App.tsx'], /^streamer\/senses\/(voice|speech|camera)\/|^node_modules\/@mediapipe\//, false)).toEqual([])
 })

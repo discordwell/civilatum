@@ -275,7 +275,7 @@ function feedLine(s: GameState): void {
 
 /**
  * Chat bursts on a cue: one of the bursts written for it (BURSTS) that has a token chat can say now, with only those
- * tokens (needs.ts: no SWARM IT before the Swarm is bought).
+ * tokens (needs.ts).
  */
 export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
   const options = BURSTS.filter((b) => b.cues.includes(cue) && b.tokens.some((x) => canSay(s, x)))

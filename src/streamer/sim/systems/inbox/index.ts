@@ -516,7 +516,7 @@ export const waiting = (s: GameState): Mail[] => s.inbox.mail.filter(pending)
 
 /**
  * How long a waiting mail has: 'tomorrow' when it is due on a later stream day, else the live seconds left today (the
- * whole stream on the bench before it).
+ * whole stream before it).
  */
 export function timeLeft(s: GameState, m: Mail): number | 'tomorrow' {
   if (m.due.day > s.clock.day) return 'tomorrow'

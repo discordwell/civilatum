@@ -6,7 +6,7 @@ export type IncomeKind = 'subs' | 'donations' | 'gifts' | 'payouts' | 'sponsors'
 /** Where it goes. scams: what a scam email's link took (the inbox). */
 export type SpendKind = 'tokens' | 'gacha' | 'autoSpin' | 'scams'
 
-/** One day's receipts, for the summary and the next bench. */
+/** One day's receipts, for the summary. */
 export interface Receipts {
   openBalance: number
   closeBalance: number

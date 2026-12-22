@@ -1,5 +1,5 @@
 // The window bodies. Any file ui/windows/<kind>/body.tsx that default-exports a component becomes the body of every
-// window of that kind (chat, gacha, deadwatch, terminal, roblox, inbox, facecam), with no edit here: a builder adds
+// window of that kind (chat, gacha, deadwatch, terminal, roblox, inbox, facecam), with no edit here: a new one adds
 // their folder and their app shows up in its windows. A kind with no body yet shows a labelled placeholder.
 import type { ComponentType } from 'react'
 import { KINDS } from '../../sim/systems/desk'

@@ -1,5 +1,5 @@
-// The build system: VIBESLOP's points, tiers, features, polish and named bugs, the playtests that find what testers
-// cannot, and publishing. Agents reach it only through the functions exported below; the Roblox window's view starts
+// The build system: VIBESLOP's points, tiers, features, polish and named bugs, the playtests that find the
+// bugs, and publishing. The terminals reach it only through the functions exported below; the Roblox window's view starts
 // the driving engine from `build.playtest` and reports back through actions, so a bot can play every part of it.
 import { BUGS, BUG_IDS, FEATURES, FEATURE_IDS, TIERS, bugsThatCanShow, buildOfTier, tierAt } from '../../../builds'
 import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestInput, PlaytestReport, Tier } from '../../../builds'
@@ -34,7 +34,7 @@ const freshFeature = (): FeatureState => ({
 })
 
 function freshDay(tier: Tier): BuildDay {
-  return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, testSec: 0, tierFrom: tier, tierTo: tier }
+  return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: tier, tierTo: tier }
 }
 
 export const buildSystem: System = {
@@ -52,8 +52,6 @@ export const buildSystem: System = {
       published: false,
       today: freshDay(0),
       yesterday: null,
-      testSec: 0,
-      testPoints: 0,
     }
   },
   onDayStart(s) {
@@ -73,8 +71,6 @@ export const buildSystem: System = {
     const b = s.build
     if (b.playtest) {
       b.playtest.sec += dt
-      b.today.testSec += dt
-      b.testSec += dt
     }
     const now = s.clock.sec
     for (const f of FEATURE_IDS) {
@@ -139,7 +135,7 @@ const bandNeed = (band: number): number =>
 const bandDone = (s: GameState, band: number): number =>
   FEATURE_IDS.filter((f) => bandOf(f) === band).reduce((a, f) => a + s.build.features[f].done, 0)
 
-/** A band's features open when the band before it is half built (harness.md 2); the first band from the start. */
+/** A band's features open when the band before it is half built; the first band from the start. */
 export function featureOpen(s: GameState, f: FeatureId): boolean {
   const band = bandOf(f)
   return band <= 1 || bandDone(s, band - 1) >= BUILD.openAt * bandNeed(band - 1)
@@ -169,7 +165,7 @@ export function polishOf(s: GameState, f: FeatureId): number {
   return x.done > 0 ? x.polishSum / x.done : 0
 }
 
-/** Polish as 1 to 5 stars (harness.md 2): round(polish x 5), at least one once anything is built. */
+/** Polish as 1 to 5 stars: round(polish x 5), at least one once anything is built. */
 export const starsOf = (s: GameState, f: FeatureId): number =>
   s.build.features[f].done > 0 ? clamp(Math.round(polishOf(s, f) * 5), 1, 5) : 0
 
@@ -182,7 +178,7 @@ export function riskWord(s: GameState, f: FeatureId): 'low' | 'medium' | 'high' 
 export const bugsOf = (s: GameState, f: FeatureId, status: BugStatus): BugId[] =>
   BUGS_OF[f].filter((b) => s.build.bugs[b] === status)
 
-/** The register a feature's prompts are written at (harness.md 4): its trouble in the last 120 s, or praise. */
+/** The register a feature's prompts are written at: its trouble in the last 120 s, or praise. */
 export function register(s: GameState, f: FeatureId): 'calm' | 'problem' | 'crisis' | 'caps' | 'praise' {
   const x = s.build.features[f]
   if (x.praisedAt !== null && s.clock.sec - x.praisedAt <= BUILD.praiseSec) return 'praise'
@@ -195,11 +191,11 @@ export function noteTrouble(s: GameState, f: FeatureId): void {
   if (s.clock.phase === 'live') s.build.features[f].trouble.push(s.clock.sec)
 }
 
-// ---------- what agents do to the build ----------
+// ---------- what Claude does to the build ----------
 
 /**
  * Build points reach the project. Points past a feature's need spill into the next open feature of its department,
- * else the next open feature (harness.md 2). `risk` is the expected hidden bugs this work brings, spread with the
+ * else the next open feature. `risk` is the expected hidden bugs this work brings, spread with the
  * points. Returns where the points went; points past 10,000 go nowhere.
  */
 export function landPoints(
@@ -229,21 +225,11 @@ export function landPoints(
   }
   b.points = FEATURE_IDS.reduce((a, f) => a + b.features[f].done, 0)
   b.today.points += points - left
-  if (b.playtest) b.testPoints += points - left
   if (b.points > 0) ensureProject(s)
   const tier = tierAt(b.points)
   if (tier > b.tier) tierUp(s, tier)
   feed(s)
   return out
-}
-
-/** Raise the polish of work already landed by `share` of what it lacks (a Judge's pass, harness.md 3). */
-export function liftPolish(s: GameState, f: FeatureId, points: number, share: number): void {
-  const x = s.build.features[f]
-  const p = Math.min(points, x.done)
-  if (p <= 0) return
-  const q = polishOf(s, f)
-  x.polishSum += p * (1 - q) * clamp(share, 0, 1)
 }
 
 function setBug(s: GameState, bug: BugId, status: BugStatus): void {
@@ -276,13 +262,6 @@ export function addBug(s: GameState, f: FeatureId, kind: 'logic' | 'feel'): BugI
   return bug
 }
 
-/** A Judge's redo undoes the bug a wrong turn brought, if nobody has found it yet. */
-export function removeBug(s: GameState, bug: BugId): void {
-  if (s.build.bugs[bug] !== 'hidden') return
-  setBug(s, bug, s.build.back.includes(bug) ? 'fixed' : 'absent')
-  s.build.back = s.build.back.filter((b) => b !== bug)
-}
-
 /** Found bugs become known: a fix job takes them first. Each one found takes one off the feature's risk. */
 function file(s: GameState, bugs: readonly BugId[]): void {
   for (const bug of bugs) {
@@ -295,15 +274,8 @@ function file(s: GameState, bugs: readonly BugId[]): void {
   }
 }
 
-/** A Tester: each hidden logic bug of the feature is found with `p` (harness.md 3). Returns what it found. */
-export function testFeature(s: GameState, f: FeatureId, p: number): BugId[] {
-  const found = bugsOf(s, f, 'hidden').filter((b) => BUGS[b].kind === 'logic' && chance(s, p))
-  file(s, found)
-  return found
-}
-
 /**
- * A Builder fixes the feature's known bugs first (harness.md 3): each fix holds 90%, else the bug is hidden again and
+ * Claude fixes the feature's known bugs first: each fix holds 90%, else the bug is hidden again and
  * comes back later. Returns what it fixed and what will be back.
  */
 export function fixKnown(s: GameState, f: FeatureId): { fixed: BugId[]; back: BugId[] } {
@@ -329,7 +301,7 @@ function tierUp(s: GameState, tier: Tier): void {
   s.build.tier = tier
   s.build.today.tierTo = tier
   emit(s, { type: 'build/tier', tier })
-  // A new build is news wherever you look; with the game window on stream it is the reveal (harness.md 13).
+  // A new build is news wherever you look; with the game window on stream it is the reveal.
   openMoment(s, { kind: 'tier', valence: 1, size: robloxOnAir(s) ? 5 : 4 })
 }
 
@@ -363,7 +335,7 @@ function startPlaytest(s: GameState): void {
   feed(s)
   if (!b.played.includes(b.tier)) {
     b.played.push(b.tier)
-    // The first look at a build (harness.md 12): bigger the more polished its features are.
+    // The first look at a build: bigger the more polished its features are.
     const fs = buildOfTier(b.tier).features
     const polish = fs.length > 0 ? fs.reduce((a, f) => a + polishOf(s, f), 0) / fs.length : 0
     const size = clamp(Math.round(5 * (BUILD.firstLookBase + polish)), 2, 5)
@@ -396,7 +368,7 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
   if (m.kind === 'gag') itsBack(s, m.bug)
 }
 
-/** A bug whose fix did not hold shows again: "IT'S BACK" (harness.md 11). Said once per return. */
+/** A bug whose fix did not hold shows again: "IT'S BACK". Said once per return. */
 function itsBack(s: GameState, bug: BugId): void {
   const b = s.build
   if (!b.back.includes(bug)) return

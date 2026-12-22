@@ -73,7 +73,7 @@ h1 .mode { color: #ff3d4a; }
 </style></head><body><div class="card">
   <div class="frame">${face}
     <div class="live"><i></i>LIVE</div>
-    <div class="prompt"><span class="chip">COOK IT</span><span>make a trunk with a grid</span></div>
+    <div class="prompt"><span>make a trunk with a grid</span></div>
   </div>
   <div class="side">
     <h1><span>Streamer</span><span class="mode">Mode</span></h1>
