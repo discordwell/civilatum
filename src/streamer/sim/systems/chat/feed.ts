@@ -4,21 +4,25 @@ import {
   ALERT_TEXT,
   BURSTS,
   BUILD_BY_TIER,
+  DEADWATCH_BACK_CHAT,
   GUEST_CHAT,
   HANDLES,
   HANDLE_PARTS,
   PLAYTEST_CHAT,
   SCENE_CHAT,
   SILENCE_CHAT,
+  STAKE_CHAT,
 } from '../../../content/chat'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
-import { pausedGame } from '../audience'
+import { pausedGame, playsDeadwatch, stakeHeat } from '../audience'
 import { PLAYING_SEC } from '../../../deadwatch/report'
+import { deadwatchStarting } from '../deadwatch'
 import { SOURCES } from '../desk'
+import { GACHA } from '../gacha/tuning'
 import type { Source } from '../desk/types'
 import { canSay, sayable } from './needs'
 import { CHAT } from './tuning'
@@ -55,6 +59,9 @@ export function chatter(s: GameState): string {
   return `${a}${b}_${randInt(s, 1, 9)}`
 }
 
+/** 612, 48k: a crowd as chat types it. */
+const inK = (n: number): string => (n < 1000 ? String(Math.round(n)) : `${Math.round(n / 1000)}k`)
+
 export interface Vars {
   name?: string
   to?: string
@@ -65,8 +72,8 @@ export interface Vars {
 }
 
 /**
- * Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}; others get a plausible value. The
- * channel's tokens ({ch} and the rest) stay as they are: the sim never knows the name, and the view fills them.
+ * Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}, {crowd}; others get a plausible value.
+ * The channel's tokens ({ch} and the rest) stay as they are: the sim never knows the name, and the view fills them.
  */
 export function fill(s: GameState, text: string, vars: Vars = {}): string {
   if (!text.includes('{')) return text
@@ -84,6 +91,8 @@ export function fill(s: GameState, text: string, vars: Vars = {}): string {
         return String(vars.months ?? randInt(s, 2, 80))
       case 'day':
         return String(vars.day ?? s.clock.day)
+      case 'crowd':
+        return inK(s.audience.viewers)
       case 'points':
         return String(randInt(s, 100, 9000))
       case 'trick':
@@ -167,6 +176,9 @@ const DEADWATCH_PAUSED = withoutAfk(SCENE_CHAT.deadwatchIdle, UNTRUE_ON_A_TRIP)
  */
 const DEADWATCH_AWAKE = withoutAfk(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege/i)
 
+/** Deadwatch played well enough for chat to praise the aim. */
+const playsWell = (s: GameState): boolean => s.audience.inputs.deadwatch.perf >= 0.5
+
 /** Chat's lines for a source as it is played now: an idle machine, Deadwatch on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
   const i = s.audience.inputs
@@ -177,9 +189,11 @@ function scene(s: GameState, src: Source): ByMood {
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
     case 'deadwatch':
       if (pausedGame(s, 'deadwatch') && s.desk.focus !== 'deadwatch') return DEADWATCH_PAUSED
+      if (deadwatchStarting(s)) return SCENE_CHAT.deadwatchUp
       if (i.deadwatch.idle || i.deadwatch.away) return SCENE_CHAT.deadwatchIdle
       if (i.deadwatch.autopilot) return (s.deadwatch.last?.idleSec ?? Infinity) < PLAYING_SEC ? DEADWATCH_AWAKE : SCENE_CHAT.deadwatchAutopilot
-      return i.deadwatch.perf >= 0.5 ? SCENE_CHAT.deadwatchGood : SCENE_CHAT.deadwatchBad
+      if (!s.deadwatch.last?.fired) return SCENE_CHAT.deadwatchUp
+      return playsWell(s) ? SCENE_CHAT.deadwatchGood : SCENE_CHAT.deadwatchBad
     case 'roblox':
       return i.playtesting ? PLAYTEST_CHAT[buildOf(s)] : SCENE_CHAT.gameIdle
     case 'chat':
@@ -193,10 +207,55 @@ function scene(s: GameState, src: Source): ByMood {
   }
 }
 
+/** What chat says now about a source beside the play on it: the lines, and the share they are of the source's. */
+interface Aside {
+  odds: number
+  lines: readonly string[]
+}
+
+/**
+ * The Deadwatch excitement as chat says it, only while he really plays and once his return has been announced (offSec
+ * is 0 from there): relief in his first minute back, until his keys first leave the match (a typed prompt is no
+ * comeback), then asking for more, and content once little of it is left. The aim is praised only while it is good.
+ */
+function excitedAside(s: GameState): Aside | null {
+  const { level, offSec, backSec, left } = s.audience.excitement
+  if (level <= 0 || offSec > 0 || !playsDeadwatch(s)) return null
+  const { relief, pro, aim, old, more, fed } = DEADWATCH_BACK_CHAT
+  const odds = CHAT.excitedShare * level
+  const first = backSec < CHAT.reliefSec
+  if (!first && level < CHAT.fedUnder) return { odds, lines: [...more, ...fed] }
+  return { odds, lines: [...pro, ...old, ...(playsWell(s) ? aim : []), ...(!first ? more : left ? [] : relief)] }
+}
+
+/** The size of the balls dropping, when it is worth a word: small for the channel, or big before a crowd having fun. */
+function stakeAside(s: GameState): Aside | null {
+  if (s.audience.inputs.gacha.rate < 0.1) return null
+  const odds = CHAT.stakeShare
+  const heat = stakeHeat(s)
+  if (heat < GACHA.smallHeat) return { odds, lines: STAKE_CHAT.small }
+  const gasps = heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd && s.audience.mood >= 2
+  return gasps ? { odds, lines: STAKE_CHAT.big } : null
+}
+
 export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.tier, 0, BUILD_BY_TIER.length - 1)]!
 
 /** The step of SILENCE_CHAT chat is on in the silence under way: -1 while the quiet is still free (silence.ts). */
 export const wonderStep = (c: ChatState): number => Math.min(c.asked, SILENCE_CHAT.steps.length) - 1
+
+/**
+ * One of `lines` that nobody has typed lately or is about to: a sentence is one viewer's, and the same one twice on the
+ * screen reads as a machine. A single word is everybody's. Null when chat has said nearly all of them.
+ */
+function unsaid(s: GameState, lines: readonly string[], vars: Vars): string | null {
+  const { log, echoes } = s.chat
+  for (let i = 0; i < 6; i++) {
+    const text = fill(s, pick(s, lines), vars)
+    if (!text.includes(' ')) return text
+    if (!log.some((l) => l.text === text) && !echoes.some((e) => e.text === text)) return text
+  }
+  return null
+}
 
 /** One ordinary line: where the streamer went if chat wonders, the guests if they are here, else what is on stream. */
 function feedLine(s: GameState): void {
@@ -204,7 +263,12 @@ function feedLine(s: GameState): void {
   if (step >= 0 && chance(s, CHAT.silence.share)) {
     say(s, pick(s, SILENCE_CHAT.steps[step]!))
   } else if (s.audience.inputs.guests && chance(s, CHAT.guestShare)) say(s, fill(s, pick(s, GUEST_CHAT.visit)))
-  else say(s, fill(s, pick(s, sayable(s, scene(s, topic(s))[moodOf(s)]))))
+  else {
+    const src = topic(s)
+    const aside = src === 'deadwatch' ? excitedAside(s) : src === 'gacha' ? stakeAside(s) : null
+    const own = aside && chance(s, aside.odds) ? unsaid(s, aside.lines, { amount: s.gacha.bet }) : null
+    say(s, own ?? fill(s, pick(s, sayable(s, scene(s, src)[moodOf(s)]))))
+  }
 }
 
 // ---------- bursts and reactions ----------
@@ -229,7 +293,10 @@ export function wave(s: GameState, b: Pick<Burst, 'tokens' | 'repeat'>, scale = 
   if (c.waves.length > 4) c.waves.shift()
 }
 
-/** Chat answers something: `n` lines from `lines` (those it can say now), each after a moment. */
+/**
+ * Chat answers something: `n` lines from `lines` (those it can say now), each after a moment. It repeats a sentence only
+ * when it has nearly run out of them.
+ */
 export function echo(
   s: GameState,
   lines: readonly string[],
@@ -242,7 +309,7 @@ export function echo(
   const pool = sayable(s, lines)
   for (let i = 0; i < n && pool.length > 0; i++) {
     const at = s.clock.sec + randRange(s, CHAT.echoDelay[0], CHAT.echoDelay[1])
-    c.echoes.push({ at, text: fill(s, pick(s, pool), vars), from, paint })
+    c.echoes.push({ at, text: unsaid(s, pool, vars) ?? fill(s, pick(s, pool), vars), from, paint })
   }
   if (c.echoes.length > 60) c.echoes.splice(0, c.echoes.length - 60)
 }

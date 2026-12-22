@@ -1331,21 +1331,23 @@ talks through the Say box, and calls out with T while a playtest or Deadwatch ha
   doing the same boneheaded thing over and over and over. The point is to make the human who is bad have to actually Kind
   of optimize."
 
-One command measures all of it, and a number turned on its line is tried without editing anything:
+One command measures all of it, and a number turned on its line is tried without editing anything; `ask` turns the price of
+agent time and then the speed of the hands, and says which moves the day of publishing:
 
 ```sh
 npx tsx scripts/balance/streamer-money.ts 4201-4216 stuck,beginner,follower,followerMic,personBest,best
 npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,follower AGENTS.workerSec=80 AGENTS.stageSec.build=80
+npx tsx scripts/balance/streamer-money.ts ask 4201-4216 follower,beginner
 ```
 
-**What changed** (`build-money-w3t`).
+**What changed** (`build-money-w3t`; the price again, $64 -> $72, in `fix-money-w3t-r1`).
 
 | | before | now | where |
 |---|---|---|---|
 | A build stage: what one Enter starts | 40 s, one pass | 120 s, three passes of 40 s | `AGENTS.stageSec`, `AGENTS.passSec` |
 | A wrong turn, an agent a pass | 0.35 | 0.2 | `AGENTS.turnChance` |
 | A permission prompt, a pass | 0.5 | 0.25 | `AGENTS.askChance` |
-| An agent, a second | $32 | $64 | `AGENTS.workerSec` |
+| An agent, a second | $32 | $72 | `AGENTS.workerSec` |
 | Subs and bits, a second per 1,000 viewers at interest 100 | $0.85 | $1.70 | `MONEY.subPer1k` |
 | A donation, on average | $108 | $215 | `MONEY.donoSizes` |
 | Mail pays its written sum at | 95,000 viewers | 60,000 (twice the pay at any size) | `INBOX.payViewers` |
@@ -1354,12 +1356,15 @@ npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,follower AGENTS.wor
 | The shop, but for the Planner and the Tester | | twice the price | `agents/shop.ts`, `upgrades/tuning.ts` |
 | Early, On time | by day 6, by day 10 | by day 7, by day 16 | `CLOCK.earlyBy`, `CLOCK.lateFrom` |
 
-**Why the pay moved with the price.** What the price of agent time does to a channel is its ratio to the pay. At $64 on
-the old pay the critical audience was 63,945 fans, more than the 40,000 a run starts with, and from the floor the climb to
-it, which slows as it nears 40,000 (`comeback()`), would have been days longer. So every dollar doubled and the critical
-audience is 31,973 as before. What makes money the limit is the other half: a prompt that works three times as long takes
-a third of the typing a point, and a bench that always has something bigger to burn it on (the worker cap's rungs and the
-Planner are levers now, and the money rule asks for the day the hands would run and not every terminal at full tilt).
+**Why the pay moved with the price, and not as far.** What the price of agent time does to a channel is its ratio to the
+pay. At $64 on the old pay the critical audience was 63,945 fans, more than the 40,000 a run starts with, and from the
+floor the climb to it, which slows as it nears 40,000 (`comeback()`), would have been days longer. So every dollar
+doubled. But the price doubled with the pay is no dearer, and at $64 the hands still held the player who follows the bench
+back as much as money did (below). At $72, an eighth dearer against the pay, the critical audience is 35,969 fans and a
+new channel is over it; past $80 it would not be. The rest of what makes money the limit: a prompt that works three times
+as long takes a third of the typing a point; a bench that always has something bigger to burn it on, weighed by the hour of
+stream it saves, with Prompt Caching among it; and jobs that ran out of money go back to work one at a time, so what comes
+in is burned as it comes.
 
 **Why three times the job, not two.** Measured on the way, with $24,000 on the first bench and a job of one long pass
 (seeds 4201 to 4206): at twice the job the beginner who learns published on day 16.3 and the player who follows the bench on day 9.5 with
@@ -1374,42 +1379,56 @@ the careless hand at Deadwatch, a first day of dead ends, a night's money at Gac
 mail forgotten; and it learns, a little quicker over the first five days, a mistake made once or twice and not every day,
 and some of what the bench says acted on, more of it each day. `stuck` is the same hands on the same first day, every day.
 
-Before (commit 550a9694, the same players, seeds 4201 to 4208) -> now (seeds 4201 to 4216; `stuck` on 4201 to 4208):
+Now (`fix-money-w3t-r1`, seeds 6101 to 6116; `stuck` on 6101 to 6106):
 
-| player | published, day | the word | income a day | tokens a day | hands / stopped / short / agents / playtests, % | left, days of income |
-|---|---|---|---|---|---|---|
-| `stuck` | 61.9 (59-63) | 8 Late | $10k | $9.9k | 2 / 51 / 51 / 43 / 4 | 0.8 |
-| `beginner` | 20.6 (20-22) -> 13.8 (13-16) | 8 Late -> 16 On time | $11k -> $24k | $13k -> $28k | 39 / 20 / 76 / 23 / 9 -> 25 / 19 / 73 / 38 / 13 | 3.3 -> 2.7 |
-| `follower` | 12.8 (12-13) -> 9.1 (8-10) | 8 Late -> 16 On time | $21k -> $53k | $21k -> $47k | 57 / 9 / 81 / 14 / 12 -> 35 / 6 / 74 / 35 / 19 | 2.3 -> 2.5 |
-| `followerMic` | 11.4 (10-13) -> 7.4 (6-8) | 1 On time, 7 Late -> 9 Early, 7 On time | $39k -> $86k | $25k -> $60k | 45 / 0 / 80 / 29 / 18 -> 33 / 1 / 66 / 42 / 22 | 4.9 -> 3.0 |
-| `person` | 13.0 (13-13) -> 9.8 (9-10) | 8 Late -> 16 On time | $28k -> $79k | $17k -> $44k | 54 / 1 / 1 / 19 / 13 -> 25 / 0 / 0 / 55 / 19 | 5.2 -> 4.8 |
-| `personMic` | 12.9 (12-13) -> 9.9 (9-10) | 8 Late -> 16 On time | $63k -> $170k | $19k -> $44k | 36 / 0 / 0 / 29 / 16 -> 18 / 0 / 0 / 58 / 19 | 9.1 -> 7.6 |
-| `personBest` | 8.2 (8-10) -> 7.2 (7-8) | 8 On time -> 12 Early, 4 On time | $80k -> $149k | $37k -> $71k | 17 / 1 / 97 / 66 / 18 -> 10 / 1 / 94 / 68 / 20 | 2.7 -> 2.2 |
-| `expert` | 7.0 (7-7) -> 6.4 (6-7) | 8 On time -> 16 Early | $83k -> $150k | $48k -> $99k | 38 / 1 / 35 / 43 / 34 -> 25 / 4 / 55 / 54 / 31 | 1.4 -> 1.4 |
-| `best` | 6.0 (6-6) -> 6.1 (6-7) | 8 Early -> 16 Early | $99k -> $179k | $56k -> $101k | 34 / 0 / 19 / 49 / 34 -> 19 / 1 / 23 / 58 / 32 | 1.5 -> 1.5 |
+| player | runs | published, day | the word | income a day | tokens a day | hands / stopped / short / agents / playtests, % | left, days of income | mornings broke / with no money for a job | dead streams |
+|---|---|---|---|---|---|---|---|---|---|
+| `stuck` | 6 | 100.4 (91-105) | 5 Late, 1 still at it on day 110 | $10.0k | $6.8k | 1 / 71 / 71 / 25 / 2 | 0.7 | 0.3 / 30.5 | 4.0 |
+| `beginner` | 16 | 13.9 (13-16) | 16 On time | $28k | $30k | 22 / 27 / 43 / 20 / 11 | 1.7 | 0.0 / 1.8 | 0.4 |
+| `follower` | 16 | 8.9 (8-10) | 16 On time | $56k | $47k | 33 / 20 / 38 / 8 / 16 | 1.9 | 0.0 / 0.4 | 0.0 |
+| `followerMic` | 16 | 7.7 (7-9) | 6 Early, 10 On time | $83k | $62k | 32 / 5 / 36 / 8 / 21 | 1.9 | 0.0 / 0.2 | 0.0 |
+| `person` | 16 | 9.8 (9-10) | 16 On time | $69k | $48k | 26 / 3 / 3 / 52 / 20 | 2.7 | 0.0 / 0.1 | 0.0 |
+| `personMic` | 16 | 10.0 (10-10) | 16 On time | $128k | $49k | 19 / 0 / 0 / 57 / 19 | 5.7 | 0.0 / 0.0 | 0.0 |
+| `personBest` | 16 | 7.7 (7-9) | 8 Early, 8 On time | $127k | $73k | 11 / 9 / 96 / 56 / 18 | 1.4 | 0.0 / 0.2 | 0.0 |
+| `expert` | 16 | 6.2 (6-7) | 16 Early | $175k | $120k | 29 / 3 / 54 / 54 / 31 | 1.6 | 0.0 / 0.1 | 0.0 |
+| `best` | 16 | 6.1 (6-7) | 16 Early | $207k | $114k | 18 / 3 / 30 / 62 / 27 | 1.6 | 0.0 / 0.0 | 0.0 |
 
-On a second pool (seeds 5301 to 5316) the beginner published on day 13.4, `follower` on 9.1, `followerMic` on 7.5, `personBest` on 7.4 and `best` on 6.0.
+On a second pool (seeds 6117 to 6132) the beginner published on day 14.4, `follower` on 8.8, `followerMic` on 7.8,
+`personBest` on 7.7 and `best` on 6.1. Before any of this (550a9694, seeds 4201 to 4208, Early by day 6 and On time by day
+10) they published on days 20.6, 12.8, 11.4, 8.2 and 6.0, and the hands held the build back for 57% of `follower`'s seconds.
 
 Shares are of the live seconds of the building days (day 2 to the day before publishing), as `scripts/balance/limits.ts`
-counts them: the hands (a ticket and the money were there, the hands were elsewhere), money stopped a terminal, money was
-short (stopped, or the lever the bench named needed more than there was), every terminal busy, a playtest running.
+counts them: the hands (a ticket and the money were there, the hands were elsewhere); money stopped a terminal; money was
+short (stopped, or every terminal was busy and the lever the bench named, more agents or faster ones, needed more than
+there was); every terminal busy and nothing named; a playtest running.
 
-**Money, for a player who follows the bench.** Counted as money short, it holds the build back for about twice as many of
-the live seconds as the hands or as every terminal being busy. By this count it was short for most of the run before as
-well (81%, the bench naming Fast every morning); what moved is the hands, from 57% to 35%. On 184 of the 208 benches of `follower` that had anything
-left to build there was something it was short for (both pools); the other benches were mostly the last one, a few hundred
-points from the end. Little of it is money that stopped a terminal (6 or 7% of the seconds): the bench names a desk the
-money carries, and what it cannot carry yet is the bigger one. The night before the last point it holds 0.6 days of income,
-and at the end 2.5 to 2.9: chat goes on paying through the last two days of playtests, which tokens do not speed, and the
-bench then names the biggest bet at Gacha Gamblor that the money can lose. With a microphone the income outgrows the
-burning: money was short for 60 to 66% of the seconds and for 42 to 46% in the last third of the run.
+**What limits a player, asked directly.** The same 16 seeds, in stream days to publishing, with agent time at two thirds
+of its price and at half again, and with hands half again as fast (typing, and the gap between prompts):
 
-**The lines.** On time is by day 16: the beginner who learns makes it on 32 of 32 runs, a day or more in hand on
-30, and the one who never learns on none, though it is out on day 62 (59 to 63). Early is by day 7: the best scripted
-player makes it on every run, and the best of one pair of hands (`personBest`) on 22 of 32.
+| player | as built | agent time x0.67 | agent time x1.5 | hands x1.5 |
+|---|---|---|---|---|
+| `follower`, before `fix-money-w3t-r1` | 8.91 | -0.77 | +0.30 | -0.87 |
+| `follower` | 8.50 | -0.62 | +1.27 | -0.11 |
+| `followerMic`, before | 7.53 | -0.70 | +1.00 | -0.88 |
+| `followerMic` | 7.25 | -0.41 | +1.21 | -0.35 |
+| `beginner`, before | 13.58 | -1.99 | +2.13 | 0.00 |
+| `beginner` | 13.59 | -1.12 | +1.69 | 0.00 |
 
-**The way back** takes no longer: from the floor, broke (`FROM=floored`), `person` was back at the critical audience after
-3.3 stream days and the beginner after 3.6 before this (seeds 4201 to 4208), and both after 3 now (seeds 4201 to 4204).
+A mean of 16 moves by about 0.2 of a day between pools. Money moves everybody's day more than their hands do; with a
+microphone it lets go near the end, short for 35% of the seconds over the run and 24% in its last third. Once a bench's own
+advice is taken, it still names something to save for, to burn it on, or what gets a job going again on 126 of
+`follower`'s 127 benches from day 2 on, 103 of `followerMic`'s 107 and 205 of the beginner's 207; the others are mornings
+whose last points land that day. A run ends with 1.7 to 2 days of income in hand: what chat pays
+through the last playtests, less what the balls of those days burn.
+
+**The lines.** On time is by day 16: the beginner who learns makes it on 32 of 32 runs, a day or more in hand on 29, and
+the one who never learns is out around day 100. Early is by day 7: the best scripted player makes it on every run, and the
+best of one pair of hands (`personBest`) on 14 of 32.
+
+**The way back** (`FROM=floored`, seeds 6101 to 6108): `person` is back at the critical audience after 4.1 stream days and
+the beginner after 4.3. It was 3.3 and 3.6 before the job and the prices moved, and 5.4 and 6.1 on the main line this round
+began from, where the scripts still put their first $100 into Gacha Gamblor: since 2026-12-22 fans come back in full only
+for Deadwatch, and slower (`AUDIENCE.comebackRate`). They now do what the bench's way back says.
 
 ### Results
 
@@ -1518,12 +1537,12 @@ you do have to play deadwatch to build up a critical audience again. but you can
   29,046 on day 1 (day 1 cannot die), to about 21,950 on its first dead day (about 5% while chat leaves, then the
   fifth), and reaches the floor on day 11 on all eight.
 - **The floor.** 2,000 fans (`AUDIENCE.fanFloor`), 5% of the 40,000 a new channel starts with. A floored channel's
-  ordinary stream earns about $2 to $8 a second, an agent's raw prompt costs $64, so coding from the floor goes on
+  ordinary stream earns about $2 to $8 a second, an agent's raw prompt costs $72, so coding from the floor goes on
   slowly, and the comeback below is in proportion to the fans there are to bring others back, so it starts slow.
 - **The critical audience.** The channel size from which an ordinary stream's income pays for agent time again:
   `criticalFans()` in `sim/systems/money`, the fans at which a stream of entertainment 1 (interest
   `interestTarget(1)`, 60), with the viewers that interest settles at, earns one agent's raw prompt in Regular mode
-  (`AGENTS.workerSec` a second, $64). It is 31,973 fans, as it was at $32 and half the pay. `money.test.ts` measures the income there over eight seeds.
+  (`AGENTS.workerSec` a second, $72). It is 35,969 fans: 31,973 until agent time got an eighth dearer against the pay.
 - **The comeback.** Under the 40,000 a channel starts with, a played stream wins fans back: each live second,
   `AUDIENCE.comebackRate` (0.006) of the fans, times what is left to win back (1 - fans / 40,000), times the square
   root of how far interest is over chat's bored band (25, `AUDIENCE.comebackFrom`) out of the 75 above it
@@ -1531,20 +1550,20 @@ you do have to play deadwatch to build up a critical audience again. but you can
   stream and an empty frame win nothing. The square root lets a rough hand that keeps chat just past bored climb too,
   only slower.
 
-From the floor, broke (fixture `floored`: the absent streamer's channel on its next bench with $0), with the keys
-player's stream and Deadwatch on stream all day, the days to the critical audience on seeds 1001 to 1008
-(`.drafts/streamer/notes/build-rules-w3i/recover.ts`; every row the same again on commit b71cbf2, `fix-rules-w3i-r1`):
+From the floor, broke (fixture `floored`: the absent streamer's channel on its next bench with $0), Deadwatch on stream
+all day by a person's hands (`sim/systems/deadwatch/hand.ts`) on the climbers' stream (`sim/bot.ts` `CLIMBERS`), the
+days to the critical audience on seeds 1 to 8 (`.drafts/streamer/notes/build-fps-w3s/climb.ts`; the first-person
+shooter of 2026-12-21, and in brackets the shooter before it), while the critical audience was 31,973:
 
-| Deadwatch played | Interest | Days to 31,973 fans | Fans each night (seed 1001) |
+| Deadwatch played by | Interest | Mean days to 31,973 fans | Fans each night (seed 1) |
 |---|---|---|---|
-| skilled aim | 63 to 66 | 3 on all 8 | 7,821, 21,763, 34,727 |
-| casual aim (the keys player's) | 60 to 63 | 3 on all 8 | 7,433, 19,991, 33,186 |
-| novice aim | 44 to 48 | 4 on 6, 5 on 2 | 5,126, 11,929, 22,228, 31,372, 36,312 |
-| casual aim, no chat replies, talking 70% (a person's hands) | 47 to 48 | 4 on all 8 | 5,648, 13,477, 24,685, 33,275 |
-| novice aim, no chat replies, talking 70% | 33 to 36 | 6 on 1, 7 on 7 | 3,487, 6,015, 9,823, 15,025, 21,955, 28,051, 32,515 |
-| left idle | 5 to 8, dead at 25 s | never: 2,000 every night | |
-| casual aim, saying nothing | 11 | never: 2,000 every night | |
-| the keys player itself, coding | 62 to 75 | 3 on all 8 | 7,767, 24,921, 37,640 |
+| a careless hand, 4 kills a minute | 26 to 30 | 8.1 (7.5) | 3,918, 6,902, 11,692, 16,866, 22,609, 27,716, 30,843, 32,872 |
+| an ordinary one, 8 | 32 to 40 | 4.9 (5.0) | 5,004, 11,892, 21,696, 30,391, 35,429 |
+| a good one, 9 | 33 to 40 | 4.1 (4.5) | 5,312, 12,116, 23,395, 32,217 |
+| a practised one, 14 | 38 to 44 | 4.0 (4.0) | 6,623, 17,612, 30,157, 36,575 |
+| a sharp one, 27 | 50 to 55 | 3.0 (3.0) | 8,909, 25,386, 36,432 |
+| a pro's, 32 | 52 to 58 | 3.0 (3.0) | 9,277, 26,694, 37,133 |
+| nobody: left idle | 6 to 10, dead at 28 s | never: 2,000 every night | |
 
 The keys player that codes from the floor plays Deadwatch while it cannot pay a ball, makes no points on day 1 (it
 spends $574 on tokens), 209 on day 2 and 491 on day 3, where a new run's day 1 makes about 900 (seed 841,
@@ -1561,16 +1580,14 @@ three runs of three days each lived to midnight every day, and every night close
 | 8 | 2,003 to 2,695; 2,713 to 3,557; 3,578 to 4,371 | 26 to 27 | $170, $393, $715 |
 | 9 | 2,003 to 2,573; 2,588 to 3,852; 3,869 to 5,382 | 26 to 29 | $166, $937, $1,324 |
 
-Such a hand kills about a third of what the novice bot kills and keeps chat at the edge of bored (interest 22 to 29,
-against the novice bot's 44 to 48), so it climbs slower than any row above; the square root in the comeback is what lets
-it climb at all. The verifier's own hand (`verify-rules-w3i-r1`, seeds 1201 to 1203) lived to midnight on all nine days
-and closed each night higher, from 2,003 fans to 4,117, 5,944 and 5,951 in three days. Nobody has yet played by hand
-from the floor all the way to the critical audience; the bot's rows above put it at three days for a hand that holds
-chat as well as its casual aim, and seven for its novice aim with a person's chat habits. Headless Chrome draws the desk
-at 7 to 13 frames a second with the windows' blur on, so the driver takes the blur off (38 to 61 frames). This unit's
-first hand runs, which died, played Deadwatch at 10 frames, clicked the facecam, which sits over Deadwatch's corner and
-takes its keys, and never started the next round. The fakes keep the real microphone, the on-device speech engine and
-the camera's face reading out of this check.
+That was on the shooter before this one. The square root in the comeback is what lets a hand that keeps chat at the
+edge of bored climb at all. The verifier's own hand (`verify-rules-w3i-r1`, seeds 1201 to 1203) lived to midnight on
+all nine days and closed each night higher, from 2,003 fans to 4,117, 5,944 and 5,951 in three days. Nobody has yet
+played by hand from the floor all the way to the critical audience; the hands' rows above put it at three to eight
+days. Headless Chrome draws the desk at 7 to 13 frames a second with the windows' blur on, so the driver takes the blur
+off (38 to 61 frames). This unit's first hand runs, which died, played Deadwatch at 10 frames, clicked the facecam,
+which sits over Deadwatch's corner and takes its keys, and never started the next round. The fakes keep the real
+microphone, the on-device speech engine and the camera's face reading out of this check.
 
 From the verifier's saves of seed 841 (`verify-money-w3g-r3`, stamped with the rules unit's save shape; 2026-12-19,
 commit c9ee677), a day of Deadwatch by the same hand lived to midnight with money in hand each time: day 4's bench,

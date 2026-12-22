@@ -7,12 +7,16 @@
 //   Nothing ran there that could have.
 // - money was short (`moneyShort`): stopped, or the bot ran smaller than it wanted for want of money, keeping out of
 //   fast mode (`moneyFast`: Coder.heldFast) or running a smaller harness than its biggest swarm (`moneyLean`:
-//   Coder.lean), or, for a player who follows the bench, the lever the bench named costs more than there is
-//   (`moneyLever`: Coder.heldLever, build-money-w3t). This is agents/bot.ts moneyHolds(), second for second; the season script's money-short days
-//   (`shortDays`, the column `bound` until build-personfix-w3o) count the days it held a quarter of the stream. The
-//   sketch profiles' codeActions sets heldFast and lean, and sim/person.ts by the person's own rules (fast mode from
-//   its bench, the swarm at each prompt): for person and personMic, whose style wants neither, short is stop; for
-//   personBest it is not (fix-personfix-w3o-r1).
+//   Coder.lean), or, for a player who follows the bench, every terminal was busy and the lever that would have built
+//   more, the one the bench named, costs more than there is (`moneyLever`: Coder.heldLever). It counted every second of
+//   such a day until fix-money-w3t-r1, the seconds the hands were late in too. This is agents/bot.ts moneyHolds(),
+//   second for second; the season script's money-short days (`shortDays`) count the days it held a quarter of the
+//   stream. The sketch profiles' codeActions sets heldFast and lean, and sim/person.ts by the person's own rules (fast
+//   mode from its bench, the swarm at each prompt): for person and personMic, whose style wants neither, short is stop;
+//   for personBest it is not (fix-personfix-w3o-r1).
+//
+// Shares of seconds say what was so, not what it cost: turn the price of agent time and then the speed of the hands
+// (scripts/balance/streamer-money.ts ask) and see which moves the day of publishing more.
 import { harnessOf, startCost, ticketFor } from '../../src/streamer/sim/systems/agents/jobs'
 import type { Coder } from '../../src/streamer/sim/systems/agents/bot'
 import { canAfford } from '../../src/streamer/sim/systems/money'
@@ -28,9 +32,9 @@ export interface Limits {
   moneyFast: number
   /** Neither, but a terminal ran a smaller harness than the biggest swarm it wanted, for want of money (Coder.lean). */
   moneyLean: number
-  /** None of these, but the lever the bench named for a player who follows it needs more than there is (Coder.heldLever). */
+  /** None of these, every terminal busy, and the lever the bench named needs more than there is (Coder.heldLever). */
   moneyLever: number
-  /** Every terminal had a job, none of them waiting for money: more terminals or agents would have built more. */
+  /** Every terminal had a job, none of them waiting for money: more agents would have built more, and none was named. */
   agents: number
   play: number // a playtest ran
   interestSec: number // interest x seconds
@@ -78,8 +82,10 @@ export function tickLimits(l: Limits, s: GameState, coder: Coder, dt: number): v
   if (stop) l.moneyStop += dt
   else if (coder.heldFast) l.moneyFast += dt
   else if (lean) l.moneyLean += dt
-  else if (coder.heldLever) l.moneyLever += dt
-  if (ts.every((t) => t.job !== null || t.auto) && !ts.some((t) => t.job?.wait === 'money')) l.agents += dt
+  if (ts.every((t) => t.job !== null || t.auto) && !stop) {
+    if (coder.heldLever && !coder.heldFast && !lean) l.moneyLever += dt
+    else l.agents += dt
+  }
 }
 
 /** Shares of the live seconds, in whole percent: hands / money stopped / agents / playtest. */

@@ -134,12 +134,12 @@ score and the run's numbers, and Enter starts a new run.
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
 down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way back is Deadwatch, which is free. Under
-the 40,000 fans a channel starts with, a stream wins fans back only while chat's interest is over 25, chat's bored band
-(`AUDIENCE.comebackFrom`), and the further over, the faster (`comeback()` in `sim/systems/audience`). Talking alone does
-not get there: played by hand, Deadwatch with T called out held interest near 10 to 12, and the gun with nothing said 4
-to 5, and neither won a fan back. Over 25 takes the play, the talk, reactions to the moments (= or −) and the face
-together. That climb leads to the critical audience, about 32,000 fans, where an ordinary stream's income pays one
-agent again; `docs/BALANCE.md`, "The way back", has it as measured.
+the 40,000 fans a channel starts with, the people who left come back to a stream chat likes well enough
+(`AUDIENCE.comebackFrom`), and the better it likes it, the faster (`comeback()` in `sim/systems/audience`): nearly all
+of them for Deadwatch, half as many for anything else, and hardly any for a slot machine. It takes the play and the talk
+together: Deadwatch left idle or on autopilot, or a silent stream, wins none back, and talking alone does not either.
+That climb leads to the critical audience, about 32,000 fans, where an ordinary stream's income pays one agent again;
+`docs/BALANCE.md`, "The way back", has it as measured.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
@@ -172,11 +172,12 @@ A guest event is the exception: while a guest is on call, code on stream is the 
 Interest runs from 0 to 100 on the top bar. It follows the stream's entertainment, a few seconds behind. The
 entertainment is what the frame shows times how you engage, five factors multiplied together:
 
-- **Content.** Each source's share of the frame times what it is worth now. Gacha Gamblor is worth more the faster balls
-  drop and the bigger the bet, and a still machine is worth less than nothing. Deadwatch is worth your skill, and idle
-  or autopilot play is worse than an empty frame. Chat on stream is worth a little, the inbox less, and an empty frame
-  nothing. A window too small to watch counts as clutter. Every game wears while it stays on stream and comes back off
-  it.
+- **Content.** Each source's share of the frame times what it is worth now. Gacha Gamblor is worth what a ball costs,
+  for the channel that watches it: $20 is a show to two thousand fans and pocket change to a hundred thousand, and a
+  show needs a crowd ("The two games" below). A still machine is worth less than nothing. Deadwatch is worth your skill
+  and chat's excitement to see it back, and idle or autopilot play is worse than an empty frame. Chat on stream is worth
+  a little, the inbox less, and an empty frame nothing. A window too small to watch counts as clutter. Every game wears
+  while it stays on stream and comes back off it.
 - **Talk.** The share of the last few seconds you talked, up to a cap. Silence holds this factor at its floor and never
   takes it to zero.
 - **Face.** Looking happy most of the time scores best, and swings to frustrated and back add more. (user, 2026-12-14)
@@ -192,13 +193,16 @@ most and what to press: a game idle on stream ("Gacha Gamblor idle while you typ
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
-microphone, Alt+1 and a Say line), a bored face, unanswered questions, or another source that would hold chat better
-than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While
-you drive a playtest, a line whose key would take your hands to another window names no key and says "after the
-drive"; T and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing.
-On day 1's floor the rate reads "floor 10". A line shows once its reason has lasted 1.5 seconds, holds at least 4
-seconds, and changes only to a reason that lasts; while it is up, falling stays a reason until interest rises.
-`sim/systems/audience/why.ts` reads the reason off the factors above; `ui/live/WhyLine.tsx` words it.
+microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel (the next
+bet is `]` away and the money can stand it), Deadwatch that chat misses, or another source that would hold chat better
+than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While you
+drive a playtest, a line whose key would take your hands to another window names no key and says "after the drive"; T
+and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing. On day 1's floor the rate
+reads "floor 10". A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
+reason that lasts; while it is up, falling stays a reason until interest rises. With no such reason, the same place says
+why the stream does well while you play Deadwatch to an excited chat: "Deadwatch excitement", a bar of what is left of
+it, and how many stream hours of play that is. `sim/systems/audience/why.ts` reads the reason off the factors above;
+`ui/live/WhyLine.tsx` words it.
 
 Moments are things viewers see happen: a Jackpot, a death in Deadwatch, a donation, a crash in a playtest, the first
 look at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
@@ -225,16 +229,18 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
 Money is what limits a player who plays well (user, 2026-12-14: "money is your primary limit"; 2026-12-21, on making it
-so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). An agent costs $64 a second
+so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). An agent costs $72 a second
 and one prompt keeps a terminal at work for minutes, so a stream of a few prompts burns tens of thousands of dollars, and
 there is always more to burn it on: the bench names the next thing with what it takes ("The next thing to burn money
-on: ..."), and once every point is in, a bigger bet at Gacha Gamblor. Being out of money is the edge of what you can burn
-tonight and never more than that.
+on: ..."), and once the last points are a stream away or in, a bigger bet at Gacha Gamblor and how long the money lasts at
+it. Being out of money is the edge of what you can burn tonight and never more than that.
 
 Money never goes below $0. A job starts only if the balance covers its first 10 s (`AGENTS.startGuardSec`), and a
-running job waits when the money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money
-that comes in till then stays yours, and PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held
-jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
+running job waits when the money runs out. Jobs on hold go back to work one at a time, the cheapest first, each once the
+balance carries it and what already runs for 30 s (`AGENTS.resumeSec`): the money that comes in till then stays yours, and
+PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held jobs wait for their 30 s. A bench that opens
+without the money to get a terminal, or all the jobs on hold, going again names no purchase: it says how many jobs stopped, at
+what sum one goes on and all of them, that chat pays once you are live, and that Deadwatch is free. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
 out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
 cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Deadwatch is free,
 as a job put on hold for money does. Going broke never ends the run, because Deadwatch is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
@@ -358,25 +364,63 @@ it, and Enter is done.
 ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
 spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes,
 on average. Its odds are dealt from a shuffled deck of tickets, so each deck's worth of drops holds every bin's exact
-share. Bigger bets open as your fans grow and stay open. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
+share. Bigger bets open as your fans grow and stay open; a new channel can already bet $500 a ball, and its machine
+starts at $100. The bet says what it is to this chat ("bores chat", "chat wants more", "chat loves it"), and the edge
+under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
 so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops balls for you, worth less to chat than
 your own hand, and it stops when money runs low. A toggles it.
 
-**Deadwatch.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
-duck behind the wall. R reloads. It keeps running when it loses focus. Keys off it for under a second are a glance: the
-match reads as if you sat at it touching nothing. Left longer for a short trip of the hands (a prompt typed, an ask, a
-mail) it reads as paused, for 20 s at most; left longer than that, or for no trip, it reads idle. What chat sees of
-your play is measured on the seconds the keys were on the match: back from a trip, the match waits up to 2 s of its
-play for your first touch (worth nothing yet, never idle), and while you shoot, reload, duck or put the crosshair on
-someone you come back to the reading you left, never worth less than the trip paid, and it moves only with what you
-do then. Come back and touch nothing, or only wave the mouse for a second of the gang out of cover, and it reads the
-match's every second, as before. A death in the trip is the match's doing: while down you are read on the match.
-(user, 2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are just
-going to be so annoyed." Frozen aim, spraying and never shooting all read as autopilot; never shooting is not read while you are
-down, on the round's card or counting in, when no shot can be fired. Idle is a hand off the game for six seconds:
-aiming, shooting, holding cover and calling out with T are all play, and the wait to respawn counts for nothing either
-way. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
+**The two games.** (user, 2026-12-21) "it works if you have money; if you play cheap balls your audience is less
+interested. So Gacha is good when you have money and an audience, because spending a lot playing Gacha for a
+decently-sized audience works as a loop." A ball's size is its price against the channel's fans (`stakeHeat()` in
+`sim/systems/audience`, `AUDIENCE.gachaStake`). Small balls hold chat under fresh code and under Deadwatch in ordinary
+hands; big ones before a decent crowd, talked over, are among the best things on stream and bring in about what they
+burn. What lands goes with it: a small ball's near miss or Epic passes without a moment, a big one's is a size bigger,
+and a big chat groans at what each ball lost. Deadwatch is free, and "*especially* if you're playing for the first time
+in a while" chat is thrilled: **the Deadwatch excitement**. It is whole when a run starts, playing Deadwatch on stream
+wears it to nothing in about a stream day, and it builds again only once Deadwatch has been off the stream for four
+stream hours, slowly at first and whole after a day and a half, so popping in and out earns next to none. (user,
+2026-12-21) "when they stop saying them after about a day that's when the "Deadwatch excitement" buff wears off": chat's
+lines about it (`DEADWATCH_BACK_CHAT`) come as thick as there is excitement left, and only while you really play. Off
+the stream, chat asks for Deadwatch.
+
+**Deadwatch.** A basic first-person shooter, and free. (user, 2026-12-21) "It should behave more like an actual
+first-person shooter"; "maybe it looks kind of like Call of Duty Zombies. But really I was thinking just like a basic
+first-person shooter." You hold a shut tram depot against waves of the dead, who climb in through the holes in its walls
+and find their way to you. A round is a number of them, not a clock, so a slow player stays in the easy ones; each round
+brings more, faster. A click takes the mouse, and Esc gives it back:
+
+| Key | In Deadwatch |
+|---|---|
+| W, A, S, D | Walk. Shift runs. |
+| Mouse, left button | Turn the view, and shoot: a pull is a shot. |
+| Left, Right, Up, Down, Space | Turn the view and shoot with no mouse. |
+| R | Reload. |
+| Q | Swap guns, once you carry the shotgun a big one drops. |
+| [ and ] | The mouse's speed, remembered in this browser. |
+| T, `=`, `-`, Alt+digit, Tab | The desk's own, as everywhere. |
+
+A shot to the head drops a walker, and three to the body do. They swing before they hurt, and a step back in time costs
+nothing. Out of health you are down for three seconds, then up again with the near ones thrown back; only the shotgun is
+lost. A cleared round shows its scoreboard: kills, headshots, hits, kills a minute, times down, score. The match runs on
+when it loses focus, and it reads idle then. (user, 2026-12-14) "if you're just sitting around in Overlock or if you're
+just playing on autopilot, people are just going to be so annoyed." Six seconds in which your hands change nothing are
+idle, and a key held into a wall or a weight on the button changes nothing. A frozen aim, shots at nobody or next to none
+of them hits, shooting while spinning on the spot, and never firing at the dead in front of you read as autopilot. Turning,
+walking, shooting and calling out with T are all play, and neither the floor nor the breather between rounds counts as
+sitting still.
+
+Keys off the match for under a second are a glance: it reads as if you sat at it touching nothing. Left longer for a short
+trip of the hands (a prompt typed, an ask, a mail) it reads as paused, for 20 s at most; left longer than that, or for no
+trip, it reads idle. What chat sees of your play is measured on the seconds the keys were on the match: back from a trip,
+the match waits up to 2 s of its play for your first touch (worth nothing yet, never idle), and while you shoot, reload,
+swap guns or put the crosshair on someone you come back to the reading you left, never worth less than the trip paid,
+and it moves only with what you do then. Come back and touch nothing, or only wave the mouse for a second with someone to
+shoot, and it reads the match's every second. A death in the trip is the match's doing: while down you are read on the
+match. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
 drop balls at the rate it read, never worth less than the trip paid.
+
+It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
 **Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
 on you:
@@ -528,10 +572,13 @@ hands type, and each second typed costs the stream: Gacha Gamblor sits idle and 
 person 33 more seconds a day cost about a quarter of the day's income.
 
 Under the forecast, whatever its word, the pace panel names the lever, or set of levers pulled together, that brings the
-publish day soonest by the model and that the money carries: another terminal, or two or three at once, fast mode, the
+publish day soonest by the model and that the money carries, or, when none moves it by a whole day, lands the last point
+most hours of stream sooner (an hour at the least: "about day 7, 4 hours sooner"): another terminal, or two or three at once, fast mode, the
 Swarm, the Planner, each strap in the shop, the one a strap needs bought with it (a card or strap bought, then put to work
-by the harness's own recipe), the next two rungs of the worker cap, the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
-leaves the ring empty, so a fill keeps a Conductor that is on it). Of two on the same day, the one that leaves the
+by the harness's own recipe), the rungs of the worker cap, the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
+leaves the ring empty, so a fill keeps a Conductor that is on it). Prompt Caching builds no faster and is named, after
+those, while it takes more off the rest of the build's bill than it costs ("and the rest of the build costs about $89,000
+less"): where money is the limit, a cheaper point is more points. Of two on the same day, the one that leaves the
 stream as it is goes first, then the cheaper in the shop, the cheaper point and the faster. A lever that leaves more to
 type than the desk as it stands says what it costs in its line ("Buy the Swarm, then open a second terminal, turn on
 Fast and fill harness 1 from its COOK IT recipe: about day 11, 24 days sooner, $10,000 in the shop, a point costs 1.48×.
@@ -545,8 +592,9 @@ a veto, unless the run would go broke for it: a lever that adds typing is named 
 income it leaves carry a day of its desk in its own mode (Fast when it turns Fast on). With the Conductor
 on, the hands no longer type each prompt, so another terminal or Fast keeps the stream too.  It never names the
 second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card you own would fill. With
-none left at all it says "Nothing left to buy or turn on brings it sooner. This is what full burn looks like." A set never carries a
-lever that adds no speed and saves no typing on top of the rest.
+every terminal open, Fast on and nothing on sale that builds faster it says so ("This is what full burn looks like."), and
+with the last points a few hours away, that they land before midnight. The Judge and the Tester are not weighed: they make
+better work, not more points. A set never carries a lever that adds no speed and saves no typing on top of the rest.
 
 The line says the steps in the order they are taken: what to buy, then what its button does ("Buy the Chest Rig and the
 Conductor, then open a fourth terminal, fill harness 1 from its COOK IT recipe and put the Conductor on its head ring:
@@ -559,7 +607,7 @@ rule: a day of a lever's tokens (the run's pace, sped up by what the lever does 
 terminal adds) within your balance and a day's income, its price on top; at the start of the day an eighth of a day of
 its tokens in hand for a free lever and half a day beside the price for one you buy (what the shop has already taken on
 this bench counts as a price paid); and your balance and a day's income carry a day of the lever's desk in Regular, as
-the model's hands run it and a quarter over (`MONEY_RULE` in `ui/bench/levers.ts`). Where they cannot, money is the limit, and a channel whose money cannot pay its own
+the model's hands run it (`MONEY_RULE` in `ui/bench/levers.ts`), and never more than the points still to build cost. Where they cannot, money is the limit, and a channel whose money cannot pay its own
 pace (broke after a dead stream) is offered no lever. If nothing you can afford brings the day sooner, the panel names,
 whatever the word, the one that needs the least money ("The next thing to burn money on:"), what it needs,
 how much is missing, and what the last stream made, and with Fast on a desk the money does not carry, the cheaper point
@@ -635,7 +683,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
-| Esc | Pause or resume. |
+| Esc | Pause or resume. While Deadwatch has the mouse, the first Esc gives the mouse back. |
 | Alt+Shift+M | Mute every sound, on every screen. |
 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
@@ -734,7 +782,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `bench/` the bench and its sections, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
-| `deadwatch/` | Deadwatch: the match engine, the report it sends the sim (`report.ts`), the bot, and the view. |
+| `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, agent lines, wrong turns, spells), `mail.ts` (mail and the guest roster), `screens.ts` (shop, summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |

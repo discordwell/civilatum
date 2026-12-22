@@ -1709,14 +1709,15 @@ export const FEATURE_REPLIES: FeatureReply[] = [
 
 /** What went wrong, said calmly. */
 export const FAILURE_REPLIES: FailureReply[] = [
-  { id: 'broke', text: 'API balance $0.00. The guys are staring at you.' },
+  // No sum: the line stays up while money comes in ("API balance $0.00" stood in red with $3,758 in the top bar).
+  { id: 'broke', text: 'You burned the last of it mid-job. The guys are staring at you.' },
   { id: 'no-agent', text: 'Waiting for a free agent. This step needs {need} and {busy} on something.' },
   {
     id: 'tests-failed',
     text: 'TEST {passed} passed, {failed} failed. The failures are real. The next builder fixes them first.',
   },
   { id: 'fix-failed', text: "The fix didn't hold: {bug} is back. Reopened." },
-  { id: 'judge-back', text: 'The Judge sent it back: {feature} scored 3/10. Redoing it, 10 s.' },
+  { id: 'judge-back', text: 'The Judge sent it back: {feature} scored 3/10.' },
   { id: 'exploded', text: 'That command dropped the map. Restoring from 40 s ago; 30% of this pass is lost.' },
   { id: 'slam', text: 'Another message mid-job. Re-reading from the top; {secs} s lost.' },
   { id: 'side-quest', text: 'Half this job went to a side quest. {feature} got the other half.' },
@@ -1846,7 +1847,7 @@ const er = (event: EventReply['event'], text: EventReply['text']): EventReply =>
 /** The agent's lines for the loop's events. */
 export const EVENT_REPLIES: EventReply[] = [
   er('broke', "The guys are still staring. It's been 40 seconds."),
-  er('broke', 'Waiting for money. The jobs pick up once the balance can carry them 30 s.'),
+  er('broke', 'Waiting for money. A job picks up once the balance can carry it 30 s.'),
   er('broke', "Out of money mid-step. Nothing lost yet; it's all paused where it was."),
   er('explosion', 'Ran it. The map fell into the void. Restoring from 30 s ago.'),
   er('explosion', 'That command took the island with it. Rebuilding from the last save; 30% of this pass is lost.'),
@@ -2691,7 +2692,7 @@ export const MOMENTS: MomentScript[] = [
     trigger: 'A Judge catches a landed wrong turn.',
     beats: [
       { t: 0, where: 'banner', text: 'JUDGE 2/10: seven wheels, none touch the ground.' },
-      { t: 1.5, where: 'terminal', text: 'Sending it back. 10 s redo, one builder.' },
+      { t: 1.5, where: 'terminal', text: 'Sending it back. One builder redoes it.' },
       { t: 2, where: 'banner', text: 'BUILD' },
       { t: 10, where: 'terminal', text: 'Redo done. Four wheels. All four touch the ground.' },
     ],
@@ -2801,8 +2802,7 @@ export const MOMENTS: MomentScript[] = [
     weight: 2,
     trigger: 'Money reaches $0 with jobs running.',
     beats: [
-      // The stall's own line (FAILURE_REPLIES 'broke') says the balance as it happens: the script does not repeat it.
-      { t: 0, where: 'header', text: 'API balance $0.00' },
+      // The stall's own line (FAILURE_REPLIES 'broke') says it as it happens: the script does not repeat it.
       { t: 2, where: 'terminal', text: 'Waiting for money.' },
       { t: 2.5, where: 'suggest', text: "hold on, I'm in debt. one sec. chat, gacha time" },
     ],

@@ -4,7 +4,7 @@
 import { dispatch, step } from './core'
 import { chance, randRange } from './rng'
 import type { Dice } from './rng'
-import { dayAverages, sourceValue, worthOnAir } from './systems/audience'
+import { dayAverages, engagement, interestTarget, sourceValue, viewerTarget, worthOnAir } from './systems/audience'
 import { windowOf } from './systems/desk'
 import { onCall } from './systems/guests'
 import { makeMailBot, mailActions } from './systems/inbox/bot'
@@ -20,7 +20,7 @@ import { handsOnGame, handsPlaying } from './systems/senses'
 import { nextBuy, savingFor } from './systems/upgrades/bot'
 import type { ShopPolicy } from './systems/upgrades/bot'
 import { autoSpins, betsOpen } from './systems/gacha'
-import { incomeRate } from './systems/money'
+import { criticalFans, incomeAt, incomeRate } from './systems/money'
 import { SLOT_TABLE } from '../gacha/engine'
 import { CLOCK } from './systems/clock'
 import { PERSON, PERSON_CODE, PERSON_PLAN, makePerson, personActions, personBench, resetPerson, terminalsOn } from './person'
@@ -61,8 +61,8 @@ export interface BotProfile {
    */
   twoTracks?: boolean
   shop?: ShopPolicy // what it buys on the bench (systems/upgrades/bot.ts); without it, nothing
-  // The share of its income it will lose at Gacha Gamblor: it takes the biggest open bet whose expected loss at its
-  // pace stays under that. Without it, it never changes the bet.
+  // It sets the bet at Gacha Gamblor (betFor): a player who codes to the one that pays best, one who never does to the
+  // biggest whose expected loss stays under this share of its income. Without it, it never changes the bet.
   bets?: number
   /**
    * One pair of hands (sim/person.ts): live, the person does everything above one thing at a time at a person's speed,
@@ -389,7 +389,12 @@ function layout(s: GameState, bot: Bot): Action[] {
   bot.nextLook = s.clock.sec + (p.content === 'auto' ? 10 : 5)
   if (p.content === 'keep') return []
   // Broke, the machine takes no bet: Deadwatch is free (SPEC 3), so one who plays it goes there until money is back.
-  if (p.content === 'gacha' && p.deadwatch && s.money.balance < s.gacha.bet) return putOnAir(s, 'deadwatch')
+  // One who reads the desk (it shops) goes there too while chat misses Deadwatch or the balls it can pay for bore chat,
+  // as the line under the needle and the bet itself say.
+  if (p.content === 'gacha' && p.deadwatch) {
+    const bored = p.shop !== undefined && worth(s, bot, 'deadwatch') > 1.15 * worth(s, bot, 'gacha')
+    if (s.money.balance < s.gacha.bet || (bored && !bot.coder.play)) return putOnAir(s, 'deadwatch')
+  }
   // Its playtest goes on stream while it drives it: playtests are what chat watches near the end (SPEC 1, stage 3).
   if (p.content !== 'auto' && bot.coder.play) return putOnAir(s, 'roblox')
   if (p.content !== 'auto') return putOnAir(s, p.content)
@@ -403,13 +408,13 @@ function layout(s: GameState, bot: Bot): Action[] {
 
 /**
  * How well each kind of Deadwatch player reads to chat, on average: the report's perf over a 360-s day of the engine,
- * the seconds it reads idle or autopilot at 0 (scripts/balance/deadwatch-aim.ts, seeds 1-8; the aimbots' over 200 s,
- * as landed before the hands). It follows from deadwatch/report.ts FULL_MARKS_KPM: when that moves, the hands' line is
- * the one the script prints.
+ * the seconds it reads idle or autopilot at 0 (scripts/balance/deadwatch-aim.ts, seeds 1-40); the ways of not playing
+ * are worth nothing. It follows from deadwatch/report.ts FULL_MARKS_KPM: when that moves, the hands' line is the one the
+ * script prints.
  */
 export const DEADWATCH_PERF: Record<DeadwatchPlayer, number> = {
-  ...{ skilled: 0.95, casual: 0.9, novice: 0.55, frozen: 0, spray: 0, idle: 0 },
-  ...{ careless: 0.15, ordinary: 0.26, good: 0.32, practised: 0.49, sharp: 0.76, pro: 0.84 },
+  ...{ idle: 0, wall: 0, weight: 0, frozen: 0, spin: 0, spinfire: 0, spray: 0, wander: 0 },
+  ...{ careless: 0.14, ordinary: 0.29, good: 0.32, practised: 0.49, sharp: 0.77, pro: 0.82 },
 }
 
 /** What a source would be worth on air with the bot playing it: a game at the bot's own pace and skill. */
@@ -429,16 +434,29 @@ function worth(s: GameState, bot: Bot, src: Source): number {
 const RETURN = Object.values(SLOT_TABLE).reduce((a, r) => a + r.chance * r.pays, 0)
 
 /**
- * The biggest open bet whose loss at its pace stays under its share of income, and that the money can stand. A player
- * who never codes has nothing else to buy, so its savings go to the machine too, spread over what is left of the day.
+ * What the stream brings in a second with balls of this bet on it, less what they lose. (user, 2026-12-21) "spending a
+ * lot playing Gacha for a decently-sized audience works as a loop."
+ */
+function stakePays(s: GameState, bot: Bot, bet: number): number {
+  const e = engagement(s)
+  const balls = worth({ ...s, gacha: { ...s.gacha, bet } }, bot, 'gacha')
+  const interest = interestTarget(balls * e.talk * e.face * e.chat * e.twoTrack)
+  return incomeAt(viewerTarget(s.audience.fans, interest), interest) - bet * bot.profile.spin * (1 - RETURN)
+}
+
+/**
+ * The bet for the machine, of those open that the money can stand. A player who codes takes the one that pays best
+ * (stakePays), as the machine and the money's rate show it. One who never does has nothing else to buy, so its savings
+ * go to the machine too, spread over what is left of the day: the biggest whose loss at its pace stays under its share.
  */
 function betFor(s: GameState, bot: Bot): number {
   const p = bot.profile
   const open = betsOpen(s)
-  const savings = p.code ? 0 : s.money.balance / Math.max(60, CLOCK.liveSec - s.clock.sec)
+  const fits = open.filter((b) => s.money.balance >= b * 60)
+  if (p.code) return fits.reduce((a, b) => (stakePays(s, bot, b) > stakePays(s, bot, a) ? b : a), open[0]!)
+  const savings = s.money.balance / Math.max(60, CLOCK.liveSec - s.clock.sec)
   const budget = (p.bets ?? 0) * (incomeRate(s) + savings)
-  const fits = open.filter((b) => b * p.spin * (1 - RETURN) <= budget && s.money.balance >= b * 60)
-  return fits[fits.length - 1] ?? open[0]!
+  return fits.filter((b) => b * p.spin * (1 - RETURN) <= budget).at(-1) ?? open[0]!
 }
 
 /**
@@ -639,6 +657,7 @@ function followBench(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): 
   const was = p.slips
   p.slips = plan.slips?.(day, bot.dice) ?? null
   p.saving = null
+  p.climbs = s.audience.fans < criticalFans() && (!plan.follows || chance(bot.dice, plan.follows(day)))
   const h = s.agents.harnesses[0]!
   if (was?.wrongSleeve && !p.slips?.wrongSleeve) {
     dispatch(s, { type: 'agents/spell', harness: 1, spell: h.spell, preset: true })

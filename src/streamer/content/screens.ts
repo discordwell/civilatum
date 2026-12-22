@@ -295,6 +295,24 @@ export const PACE_TEXT = {
   first: 'At today\'s pace it comes out on day {day}. Day 1 is for finding the buttons.',
 } as const
 
+/**
+ * On Gacha Gamblor's bet, and under the needle after "$20 a ball is": what the ball is to the channel (audience
+ * stakeSize). A fact about the money and never chat's mood, which the stream's silence or a bored face can sink under any
+ * ball.
+ */
+export const STAKE_TEXT = {
+  small: 'small for {fans} fans',
+  fair: 'so-so for {fans} fans',
+  big: 'big for {fans} fans',
+  wasted: 'wasted on {fans} fans',
+} as const
+export const STAKE_TITLE = {
+  small: 'The bigger the channel, the bigger the ball it wants.',
+  fair: 'The bigger the channel, the bigger the ball it wants.',
+  big: 'A ball this big is a show here. The bar says how much of one: a small crowd makes less of it.',
+  wasted: 'A smaller ball does as much for a crowd this size.',
+} as const
+
 // ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------
 
 /**
@@ -317,6 +335,14 @@ export const WHY_TEXT = {
   quiet: 'Nobody is talking',
   bored: 'Your face reads bored',
   better: '{best} would hold chat better',
+  // (user, 2026-12-21) "if you play cheap balls your audience is less interested."
+  stake: '{bet} a ball is {stake}', // STAKE_TEXT, the words on the machine
+  // (user, 2026-12-21) "that's when the "Deadwatch excitement" buff wears off": the owner's name for it, under the
+  // needle while he plays and it lasts, and what chat feels before he does.
+  excitement: 'Deadwatch excitement',
+  excitementLeft: '{hours}h left', // stream hours of play
+  excitementTitle: 'Chat missed Deadwatch. Playing it wears this off, and a day or two without it brings it back.',
+  missed: 'Chat misses Deadwatch',
   asks: 'Questions go unanswered',
   // The money gone or interest near 0: the line names Deadwatch, free (user, 2026-12-19: "you do have to play deadwatch
   // to build up a critical audience again").
@@ -330,10 +356,11 @@ export const WHY_TEXT = {
     spin: 'drops a ball',
     shoot: 'move and shoot',
     aim: 'aim at them', // autopilot: shots mostly nowhere near anyone
-    moveAim: 'move your aim', // autopilot: the crosshair barely moved while the gang was up
-    fire: 'shoot at them', // autopilot: not one shot while the gang was up
+    moveAim: 'move your aim', // autopilot: the view barely turned with someone to shoot
+    fire: 'shoot at them', // autopilot: not one shot with someone to shoot
     free: 'Deadwatch is free',
     play: 'play it',
+    raise: 'raises the bet',
     gacha: 'Gacha Gamblor on',
     callout: 'talks',
     // verify-day1-w3h-r3: a drive with no input named T, and T says nothing while the hands do not play.
@@ -444,6 +471,7 @@ export const LEVER_TEXT = {
     names: {
       swarm: 'the Swarm',
       planner: 'the Planner',
+      caching: 'Prompt Caching',
       workers8: 'the Cubicles (8 agents at once)',
       workers16: 'the Warehouse (16 agents at once)',
       workers32: 'the Local Pond (32 agents at once)',
@@ -485,30 +513,37 @@ export const LEVER_TEXT = {
   costlyEach: 'each adds',
   costlyIt: 'it adds',
   kinds: { fast: 'Fast', fill: 'the {spell} recipe', ring: 'the Conductor on the ring' },
-  short: 'Running it till midnight takes {need} in hand, {missing} more than you have. Chat pays: the last stream made {earned}.',
+  // Read after a lever, Prompt Caching included, which runs nothing by itself.
+  short: 'With tokens till midnight that is {need} in hand, {missing} more than you have. Chat pays: the last stream made {earned}.',
   // verify-lever-w3q-r1: the bench's own lever, four terminals, then $28,000 in the shop: the money ran out at 190 s and
   // the stream died, and nothing on the bench had said the desk now outran the money.
   deskShort: 'This desk can burn more than you have tonight: {need} in hand lasts it to midnight, {missing} more than there is.',
   // The first night's, of the lever to save for: the bench's words, less the shortfall and Fast's cheaper point.
-  nightShort: 'Running it till midnight takes {need} in hand. Chat pays: this stream made {earned}.',
+  nightShort: 'With tokens till midnight that is {need} in hand. Chat pays: this stream made {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast burns more than chat pays for: in Regular a point costs {point}×, so the same money builds more.',
   // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card. Not said while
   // the worker cap holds the desk, which the bench names no lever for (verify-bench-w3o-r1: it read as untrue beside the
   // terminals line saying the cap holds them).
-  // verify-bench-w3o-r2: "No lever left" beside a Conductor on sale. Each of these is weighed, alone and together.
-  maxed: 'Nothing left to buy or turn on brings it sooner. This is what full burn looks like.',
+  // Said only of what is so (verify-money-w3t-r1: "Nothing left to buy or turn on" with Fast off and the Swarm on sale):
+  // every terminal open, Fast on and nothing on sale that builds faster; or the last points a few hours away.
+  maxed: 'Every terminal is open, Fast is on, and nothing in the shop builds much faster. This is what full burn looks like.',
+  close: 'The last points land before midnight at this pace.',
   // As a multiple of the pace, not two shares of the build (verify-bench-w3o-r1: "Day 36 needs about 3% ...; this pace
   // makes 2%" for 2.7555% against 2.7532%, and the pace counts agents' work where "Yesterday: 0% to 4%" beside it counts
   // build points: a new project's boost and a guest's visit make the two differ).
   needs: 'Day {day} needs about {x}× this pace.',
   needsClose: 'Day {day} needs a little more than this pace.',
   lever: '{says}: about day {day}, {sooner}, {why}.',
+  // Prompt Caching builds no faster: what it takes off the rest of the build's bill is more than its price.
+  saver: '{says}: {why}, and the rest of the build costs about {saves} less.',
   // After a lever that adds typing, in its own line (build-lever-w3q: the score is the day of publishing, and such a
   // lever brought it sooner on nearly every bench measured; the income it costs is said, not a veto).
   typingCost: 'It adds prompts to type, and chat pays less while you type.',
   soonerOne: '1 day sooner',
   soonerMany: '{n} days sooner',
+  soonerHour: '1 hour sooner',
+  soonerHours: '{n} hours sooner',
   today: 'With today\'s changes: about day {day}.',
   todayNone: 'With today\'s changes: still nothing built.',
   // verify-bench-w3o-r1: a run 475 points in with its strap emptied heard "still nothing built".
@@ -543,9 +578,17 @@ export const BENCH_NOTE_TEXT = {
   // play3-holes: after the Chest Rig the gauges and the forecast stood still and nothing said its sleeves were empty.
   sleevesOne: 'Sleeve {sleeves} of the {strap} is empty on {spell}: drag a card in, or fill it from the strap\'s tag.',
   sleevesMany: 'Sleeves {sleeves} of the {strap} are empty on {spell}: drag cards in, or fill them from the strap\'s tag.',
-  // Every point in: what the money is for now (ui/bench/notes.ts betToBurn).
-  burn: 'The build needs no more tokens. Burn it on the show: Gacha Gamblor takes {bet} a ball now.',
+  // Every point in: what the money is for now (ui/bench/notes.ts burnNote). Fixes still take a prompt each
+  // (verify-money-w3t-r1: "The build needs no more tokens" stood beside four terminals asking for a fix).
+  burnBuilt: 'Only fixes still take tokens.',
+  burnLast: 'The last points cost about {bill}.',
+  burn: 'Burn the rest on the show: {have} is {hours} of {bet} balls.',
+  burnUp: 'The next thing to burn it on: {bet} a ball. {have} is about {n} of them.',
+  burnNext: 'The next thing to burn it on: {bet} a ball, which opens at {fans} fans. You have {now}.',
+  burnStream: 'a whole stream',
+  burnHours: 'about {n} hours',
   burnKey: 'goes there live, then ] raises the bet.',
+  burnTens: 'goes there live, then X drops ten at once.',
   // play3-holes: day 30 at 0 points said only "No pace yet: nothing is built."
   start: 'Nothing is built until a prompt goes out.',
   startKey: 'goes to a terminal: type its prompt and send it.',
@@ -567,6 +610,12 @@ export const WAY_BACK_TEXT = {
   deadNone: 'Chat left yesterday. It cost nothing else.',
   // The bench of a broke channel (user, 2026-12-21: "a millionaire, highly successful streamer"): spent, not ruined.
   broke: 'You burned it all. Chat pays again once you are live: tokens and balls wait for it.',
+  // Something in hand, and not enough for a job: what gets the first terminal building again, and that chat pays for it.
+  dry: 'You burned through it: a prompt needs {need} in hand to start. Chat pays once you are live.',
+  dryThin: 'You burned nearly all of it: what is left keeps one terminal at work for {sec} s. Chat pays once you are live.',
+  dryFast: 'In Regular it lasts longer.',
+  dryOne: 'You burned through it, and a job stopped. It goes on at {need} in hand. Chat pays once you are live.',
+  dryMany: 'You burned through it, and {n} jobs stopped. One goes on at {need} in hand, all of them at {all}. Chat pays once you are live.',
   // play3-holes: on a guest day at $0 the bench said the money was gone, and the guest's credit paid $10,000 of tokens.
   // verify-bench-w3o-r1: it still opened "The money is gone, but ...": the guest's credit is said alone.
   brokeGuest: '{guest}\'s invite {when}: accepted, it brings {credit} of token credit for code.',

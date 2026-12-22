@@ -48,6 +48,17 @@ export interface Novelty {
   deadwatch: number // fresh each morning
 }
 
+/**
+ * The Deadwatch excitement (user, 2026-12-21): what chat has built up for its return, by index.ts excite(). Chat's
+ * lines about it and the line under the needle read `level`; nothing else says how much is left.
+ */
+export interface Excitement {
+  level: number // 0..1: whole when a run starts, spent after AUDIENCE.exciteWearSec of play
+  offSec: number // live seconds Deadwatch has been off the stream since the hands last played it there
+  backSec: number // seconds the hands have played it since it was last off for AUDIENCE.exciteAwaySec
+  left: boolean // his return is no news: too little had built up, or the keys have been elsewhere since (a prompt typed)
+}
+
 /** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */
 export interface Moment {
   id: number
@@ -93,6 +104,7 @@ export interface AudienceState {
   share: Record<Source, number> // what the frame showed this tick (onAir)
   faceOnAir: boolean
   novelty: Novelty
+  excitement: Excitement
   codeOpen: number // code novelty when today's stream opened
   codeIdleSec: number // live seconds since code was last at work (inputs.codeCan); past AUDIENCE.codeGraceSec it is dull
   /**
@@ -133,6 +145,7 @@ export type AudienceEvent =
   | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
   | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
   | { type: 'audience/mood'; band: MoodBand }
+  | { type: 'audience/deadwatchBack' } // his first shot at Deadwatch after a good while off it, and chat is excited
   | { type: 'audience/zero' } // interest hit 0: 15 s to win chat back
 
 export interface AudienceTypes {

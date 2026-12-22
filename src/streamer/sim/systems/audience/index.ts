@@ -79,6 +79,7 @@ export const audienceSystem: System = {
       share: air.share,
       faceOnAir: air.faceOnAir,
       novelty: { code: 1, game: 1, look: 1, gacha: 1, deadwatch: 1 },
+      excitement: { level: 1, offSec: T.exciteAwaySec, backSec: 0, left: false },
       codeOpen: 1,
       codeIdleSec: T.codeGraceSec,
       played: { gacha: 0, deadwatch: 0 },
@@ -129,6 +130,7 @@ export const audienceSystem: System = {
     seeFrame(s)
     a.codeIdleSec = a.inputs.codeCan ? 0 : a.codeIdleSec + dt
     wear(s, dt)
+    excite(s, dt)
     keepRate(s, dt)
     deadwatchPays(s)
     if (a.kept.leftAt !== null) a.paid.gacha = gachaTrip(s) ? T.pausedShare * a.played.gacha : 0
@@ -282,6 +284,73 @@ function wear(s: GameState, dt: number): void {
   else n.deadwatch = Math.min(1, n.deadwatch + T.deadwatchRecoverPerSec * dt)
 }
 
+/**
+ * The hands play Deadwatch on stream now, as its report reads them: they shot in its window, and are not paused, waiting,
+ * idle or on autopilot. The shot is asked for because a match just opened reads as active for the seconds before the
+ * report can call still hands idle.
+ */
+export function playsDeadwatch(s: GameState): boolean {
+  const o = s.audience.inputs.deadwatch
+  if (s.audience.share.deadwatch <= 0 || !s.deadwatch.last?.fired) return false
+  return !o.idle && !o.away && !o.autopilot && !deadwatchWaiting(s)
+}
+
+/**
+ * The Deadwatch excitement: playing it on stream wears it, by its share of the frame, to nothing in about a stream day.
+ * It builds only once Deadwatch has been off the stream a good while, and faster the longer it has been, so a player
+ * who pops in and out earns next to none, and one who only plays Deadwatch has it once. On stream with nobody playing,
+ * it stands still.
+ */
+function excite(s: GameState, dt: number): void {
+  const e = s.audience.excitement
+  const share = s.audience.share.deadwatch
+  if (s.deadwatch.awayFrom !== null) e.left = true
+  if (playsDeadwatch(s)) {
+    if (e.offSec >= T.exciteAwaySec) {
+      e.backSec = 0
+      e.left = e.level < T.exciteHello
+      if (!e.left) emit(s, { type: 'audience/deadwatchBack' })
+    }
+    e.offSec = 0
+    e.backSec += dt
+    e.level = Math.max(0, e.level - (share * dt) / T.exciteWearSec)
+  } else if (share <= 0) {
+    e.offSec += dt
+    const missed = Math.max(0, e.offSec - T.exciteAwaySec) / T.exciteBuildSec
+    e.level = Math.min(1, e.level + (2 * missed * dt) / T.exciteBuildSec)
+  }
+}
+
+/**
+ * How big a ball of `bet` dollars is to the channel that watches it, 0 (pocket change) to 1 (a show): $20 is a show to
+ * two thousand fans and pocket change to a hundred thousand.
+ */
+export function stakeHeat(s: GameState, bet: number = s.gacha.bet): number {
+  const x = (bet / ((s.audience.fans / 1000) * T.gachaStake)) ** T.gachaStakePower
+  return x / (1 + x)
+}
+
+/** How much of a show a ball of `bet` dollars is here, 0 to 1: big for the channel, and a crowd to see it. */
+export const stakeShow = (s: GameState, bet: number = s.gacha.bet): number =>
+  stakeHeat(s, bet) * Math.min(1, Math.sqrt(s.audience.fans / T.gachaCrowdFans))
+
+/** What a second of balls at this stake is worth to chat before their pace, novelty and whose hands drop them. */
+export const stakeValue = (s: GameState, bet: number = s.gacha.bet): number =>
+  T.gachaSmall + (T.gachaBig - T.gachaSmall) * stakeShow(s, bet)
+
+/** What a ball is to the channel, in a word; wasted: the bet under it does about as much for this crowd. */
+export type StakeSize = 'small' | 'fair' | 'big' | 'wasted'
+
+/** The size of the ball on the machine to this channel, for the words that name it. */
+export function stakeSize(s: GameState): StakeSize {
+  const { bet } = s.gacha
+  const heat = stakeHeat(s, bet)
+  if (heat < GACHA.smallHeat) return 'small'
+  const under = GACHA.bets[GACHA.bets.indexOf(bet) - 1]
+  if (under !== undefined && stakeValue(s, under) > GACHA.wastedAt * stakeValue(s, bet)) return 'wasted'
+  return heat < GACHA.bigHeat ? 'fair' : 'big'
+}
+
 /** What one source on stream is worth a second at full share, now (stream.md 3). Chat's demands name the best. */
 export function sourceValue(s: GameState, src: Source): number {
   const a = s.audience
@@ -325,13 +394,20 @@ function gameRead(s: GameState, src: 'gacha' | 'deadwatch'): number {
     const rate = gachaRate(s)
     if (rate < T.gachaIdleRate) return T.gachaIdle
     const spin = 1 - Math.exp(-rate / T.gachaRateScale)
-    return T.gachaTop * spin * (1 + T.gachaBetBonus * i.gacha.bet) * (0.7 + 0.3 * n.gacha) * (i.gacha.auto ? T.gachaAuto : 1)
+    return stakeValue(s) * spin * (0.7 + 0.3 * n.gacha) * (i.gacha.auto ? T.gachaAuto : 1)
   }
   const o = i.deadwatch
   if (o.idle) return T.deadwatchIdle
   if (o.away || deadwatchWaiting(s)) return T.deadwatchAway
   if (o.autopilot) return T.deadwatchAutopilot
-  return (T.deadwatchBase + T.deadwatchSkill * o.perf) * (0.35 + 0.65 * n.deadwatch)
+  return deadwatchWorth(s, o.perf)
+}
+
+/** What Deadwatch played this well is worth, with the excitement there is for it. */
+function deadwatchWorth(s: GameState, perf: number): number {
+  const { novelty, excitement } = s.audience
+  const played = (T.deadwatchBase + T.deadwatchSkill * perf) * (0.35 + 0.65 * novelty.deadwatch)
+  return played * (1 + T.exciteLift * excitement.level)
 }
 
 /**
@@ -358,9 +434,11 @@ function codeValue(s: GameState, shows: boolean): number {
  * What a source would be worth put on stream now, for a line that names it and a bot's choice: as sourceValue, except
  * that code counts as fresh only while it is on (a job at work, or a prompt being typed that the money can start), not
  * in the grace after. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again": a
- * player is never sent to a terminal that cannot run, nor to one where nothing happens.
+ * player is never sent to a terminal that cannot run, nor to one where nothing happens. Deadwatch off the stream has
+ * nobody at it, and is weighed as ordinary hands would play it, its excitement and all.
  */
 export function worthOnAir(s: GameState, src: Source): number {
+  if (src === 'deadwatch' && s.audience.share.deadwatch <= 0) return deadwatchWorth(s, DEADWATCH.typicalPerf)
   return src === 'terminal' ? codeValue(s, codeOn(s)) : sourceValue(s, src)
 }
 
@@ -371,7 +449,7 @@ export function worthOnAir(s: GameState, src: Source): number {
  * asks for something else.
  */
 export function wantedOnAir(s: GameState, src: Source): number {
-  return src === 'terminal' ? codeValue(s, true) : sourceValue(s, src)
+  return src === 'terminal' ? codeValue(s, true) : worthOnAir(s, src)
 }
 
 /**
@@ -459,8 +537,8 @@ function backWithin(s: GameState): boolean {
 /**
  * Back from time away, Deadwatch stays paused at what leaving it paid (AudienceState.paid) while the hands play it for
  * the first WINDOW_SEC: its report reads active play with an input within PLAYING_SEC and lends them the reading they
- * left (DeadwatchReport lent: back from a trip or a glance they were playing at, and they shoot, reload, duck or find
- * someone, or have not yet had UP_BACK_SEC of the gang out to; not while they have still to touch it). Its perf is the
+ * left (DeadwatchReport lent: back from a trip or a glance they were playing at, and they shoot, reload, swap guns or
+ * find someone, or have not yet had UP_BACK_SEC of someone to shoot; not while they have still to touch it). Its perf is the
  * kills of 8 s, which swing by a third from one second to the next whatever the hands do (on the practised hand's
  * steady play with no trip at all, 201 of 597 half seconds read under the paused worth; build-back-w3p). Hands that
  * come back and do not play it, only wave the mouse, or play it on autopilot, get what the report reads; so does a
@@ -635,19 +713,16 @@ function leaveInSilence(s: GameState, dt: number): void {
 
 /**
  * Fans a live second who come back to a channel that has fallen under the size it started at, while its stream is
- * worth watching. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can
- * do that": the people who left still know the name, and a played stream wins them back, more of them the more fans
- * there are to bring them and the better chat likes it, none while chat has all but left (interest under
- * AUDIENCE.comebackFrom), so an idle or autopiloted Deadwatch, a silent stream or an empty frame wins none back. How
- * much chat likes it is the square root of how far interest is over that line: a rough hand that keeps chat in the
- * twenties climbs too, only slower (play3-climb, by hand in Chrome: a careless aim at interest 21, an ordinary one at
- * 25 to 28). Over AUDIENCE.startFans it is nothing: growth past that is the ordinary follow. Chosen in build-rules-w3i;
- * its line and rate retuned in build-comeback-w3j (tuning.ts).
+ * worth watching: more of them the more fans there are to bring them and the better chat likes it (the square root, so
+ * that a rough hand climbs too, only slower), none while chat has all but left (AUDIENCE.comebackFrom), and nearly all
+ * of them for Deadwatch (tuning.ts comebackRate). Over AUDIENCE.startFans it is nothing.
  */
 export function comeback(s: GameState): number {
   const a = s.audience
+  const sh = a.share
+  const draw = sh.deadwatch + T.comebackGacha * sh.gacha + T.comebackElse * (sh.terminal + sh.roblox + sh.chat)
   const liked = Math.sqrt(clamp((a.interest - T.comebackFrom) / (100 - T.comebackFrom), 0, 1))
-  return Math.max(0, T.comebackRate * a.fans * (1 - a.fans / T.startFans) * liked)
+  return Math.max(0, T.comebackRate * a.fans * (1 - a.fans / T.startFans) * liked * draw)
 }
 
 /** Face: mostly happy with swings is best, bored is worst; a face off stream earns no more than a neutral one. */

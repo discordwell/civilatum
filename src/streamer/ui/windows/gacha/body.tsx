@@ -7,6 +7,8 @@ import { GachaView } from '../../../gacha/GachaView'
 import type { GachaViewHandle } from '../../../gacha/GachaView'
 import { useAudio } from '../../../gacha/audio'
 import type { SpinCount } from '../../../gacha/types'
+import { STAKE_TITLE } from '../../../content/screens'
+import { stakeShow, stakeSize } from '../../../sim/systems/audience'
 import { autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
 import { owns } from '../../../sim/systems/upgrades'
 import { fmtInt } from '../../format'
@@ -14,6 +16,7 @@ import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { camCover } from '../camCover'
+import { stakeSays } from './stake'
 import './toasts'
 
 const clock = (): number => getState().clock.sec
@@ -32,6 +35,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
   const audio = useAudio(false, 0.5)
   usePaneKeys(pane, (k) => !k.alt && !k.ctrl && !k.meta && !k.repeat && (view.current?.press(k.key) ?? false))
   const next = nextBet(s)
+  const size = stakeSize(s)
   return (
     <GachaView
       ref={view}
@@ -39,6 +43,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       clock={clock}
       bet={g.bet}
       bets={betsOpen(s)}
+      stake={{ says: stakeSays(s), show: stakeShow(s), size, title: STAKE_TITLE[size] }}
       nextBet={next ? { bet: next.bet, needs: `${fmtInt(next.fans / 1000)}k fans` } : undefined}
       onBet={(bet) => act({ type: 'gacha/bet', bet })}
       onSpin={spin}

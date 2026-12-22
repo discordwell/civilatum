@@ -29,10 +29,18 @@ function awayNow(s: GameState, status: DeadwatchStatus): boolean {
   return status.kind === 'idle' && status.why === 'unfocused' && from !== null && s.clock.sec - from < DEADWATCH.awaySec
 }
 
+/** Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. */
+export function deadwatchStarting(s: GameState): boolean {
+  const { airFrom, last } = s.deadwatch
+  // The tick it goes on stream, chat speaks before this system has seen it there.
+  if (airFrom === null) return s.audience.share.deadwatch > 0
+  return s.clock.sec - airFrom < DEADWATCH.staleSec && (last === null || last.at < airFrom)
+}
+
 function feed(s: GameState): void {
   const status = deadwatchStatus(s)
   const perf = status.kind === 'active' ? s.deadwatch.last!.perf : 0
-  const away = awayNow(s, status)
+  const away = awayNow(s, status) || deadwatchStarting(s)
   feedAudience(s, { deadwatch: { perf, autopilot: status.kind === 'autopilot', idle: status.kind === 'idle' && !away, away } })
 }
 
@@ -42,6 +50,7 @@ export const deadwatchSystem: System = {
     s.deadwatch = {
       last: null,
       awayFrom: null,
+      airFrom: null,
       momentUntil: 0,
       reading: null,
       today: { kills: 0, headshots: 0, deaths: 0, playSec: 0, autopilotSec: 0, idleSec: 0 },
@@ -55,13 +64,15 @@ export const deadwatchSystem: System = {
   onGoLive(s) {
     s.deadwatch.last = null
     s.deadwatch.awayFrom = null
+    s.deadwatch.airFrom = null
     s.deadwatch.momentUntil = 0
     s.deadwatch.reading = null
     feed(s)
   },
   tick(s, dt) {
-    feed(s)
     const o = s.deadwatch
+    o.airFrom = s.audience.share.deadwatch > 0 ? (o.airFrom ?? s.clock.sec) : null
+    feed(s)
     if (s.audience.share.deadwatch <= 0) {
       o.reading = null
       return
@@ -78,7 +89,7 @@ export const deadwatchSystem: System = {
     if (s.clock.phase !== 'live' || s.clock.paused) return true
     const o = s.deadwatch
     const r = a.report
-    o.last = { at: s.clock.sec, perf: r.perf, status: r.status, idleSec: r.idleSec, backSec: r.backSec, playedBack: r.playedBack, lent: r.lent, waiting: r.waiting, focused: r.focused, phase: r.phase }
+    o.last = { at: s.clock.sec, perf: r.perf, status: r.status, idleSec: r.idleSec, backSec: r.backSec, playedBack: r.playedBack, lent: r.lent, waiting: r.waiting, focused: r.focused, phase: r.phase, fired: r.window.shots > 0 }
     o.awayFrom = r.status.kind === 'idle' && r.status.why === 'unfocused' ? (o.awayFrom ?? s.clock.sec) : null
     o.today.kills += r.kills
     o.today.headshots += r.headshots

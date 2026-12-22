@@ -8,14 +8,18 @@ import { MAIL_BY_ID } from '../../content/mail'
 import { STRAPS, harnessOf, presetHarness } from '../../sim/systems/agents'
 import type { Harness } from '../../sim/systems/agents/types'
 import { TOTAL_POINTS } from '../../sim/systems/build'
+import { CLOCK } from '../../sim/systems/clock'
 import type { PaneId } from '../../sim/systems/desk/types'
-import { betsOpen } from '../../sim/systems/gacha'
+import { stakeSize } from '../../sim/systems/audience'
+import { GACHA, nextBet } from '../../sim/systems/gacha'
 import { SLOT_TABLE } from '../../gacha/engine'
 import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { keyCap } from '../KeyCap'
 import { termState } from '../windows/terminal/view'
+import { measure, setupOf } from './hands'
+import { forecast, lastPointIn, workBetween } from './pace'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -115,23 +119,76 @@ function startNote(s: GameState): BenchNote | null {
 const LOST = 1 - Object.values(SLOT_TABLE).reduce((a, r) => a + r.chance * r.pays, 0)
 /** Balls a busy stream drops: a hand on Space with a ten now and then. */
 const BALLS_A_STREAM = 1_000
+/** What a day of fix prompts takes once every point is in: up to $7,134 (follower, seeds 6101-6116). */
+const FIX_MONEY = 8_000
+/** A bet is worth going to when the money lasts this share of a stream at it: two hours of the twelve. */
+const BURN_SHARE = 1 / 6
+
+/** The bets over the machine's that the fans have opened and that chat gets something more for (audience stakeSize). */
+function biggerBets(s: GameState): number[] {
+  const wasted = (bet: number): boolean => stakeSize({ ...s, gacha: { ...s.gacha, bet } }) === 'wasted'
+  const open = GACHA.bets.filter((_, i) => i < s.gacha.open || s.audience.fans >= GACHA.betFans[i]!)
+  return open.filter((b) => b > s.gacha.bet && !wasted(b))
+}
+
+/** What the points still to build cost on this desk; null while the last of them is more than a stream away. */
+function lastBill(s: GameState): number | null {
+  const left = workBetween(s.build.points, TOTAL_POINTS)
+  if (left <= 1e-6) return 0
+  const f = forecast(s)
+  const end = f && lastPointIn(s, f.perDay)
+  return end !== null && end <= 1 ? left * measure(setupOf(s)).costPerPoint : null
+}
+
+interface Burn {
+  bet: number
+  share: number // the share of a busy stream the money lasts at it
+  bill: number // what the points still to build cost
+}
+
+/** The money left over once the last points and their fixes are paid, at `bet` a ball; null before the last stretch. */
+function burnAt(s: GameState, bet: number): Burn | null {
+  const bill = s.build.published ? null : lastBill(s)
+  if (bill === null) return null
+  const share = (s.money.balance - FIX_MONEY - bill) / (bet * LOST * BALLS_A_STREAM)
+  return share < BURN_SHARE ? null : { bet, share: Math.min(1, share), bill }
+}
 
 /**
- * With every point in, tokens have nothing left to build, and chat goes on paying through the last playtests: the
- * biggest bet the fans have opened that the money loses at a busy stream's pace, when it is bigger than the machine's.
- * (user, 2026-12-21) "Gacha is good when you have money and an audience, because spending a lot playing Gacha for a
+ * With the last points a stream away or in, tokens have little left to pay for, and chat goes on paying through the last
+ * playtests: the biggest bet over the machine's that the fans have opened and the money lasts a good while at. (user,
+ * 2026-12-21) "Gacha is good when you have money and an audience, because spending a lot playing Gacha for a
  * decently-sized audience works as a loop." (build-money-w3t: runs ended with two to four days of income and nothing on
  * the last benches to spend it on.)
  */
-export function betToBurn(s: GameState): number | null {
-  if (s.build.points < TOTAL_POINTS || s.build.published) return null
-  const fits = betsOpen(s).filter((b) => b > s.gacha.bet && b * LOST * BALLS_A_STREAM <= s.money.balance)
-  return fits.at(-1) ?? null
-}
+export const betToBurn = (s: GameState): Burn | null =>
+  biggerBets(s).reduce<Burn | null>((x, bet) => burnAt(s, bet) ?? x, null)
 
+/**
+ * What the money is for at the end: the bet to go to, or the machine's own while the money lasts at it; else, with every
+ * point in, the next one up, which the money or the fans do not reach yet (verify-money-w3t-r1: $159,524 on day 10 and
+ * not a word of what to do with it).
+ */
 function burnNote(s: GameState): BenchNote | null {
-  const bet = betToBurn(s)
-  return bet === null ? null : { id: 'burn', text: fill(T.burn, { bet: fmtMoney(bet) }), key: keyCap('gacha'), then: T.burnKey }
+  const have = fmtMoney(s.money.balance)
+  const up = betToBurn(s)
+  const b = up ?? burnAt(s, s.gacha.bet)
+  if (b) {
+    const hours = b.share >= 1 ? T.burnStream : fill(T.burnHours, { n: Math.round((b.share * CLOCK.liveSec * CLOCK.minPerSec) / 60) })
+    const lead = b.bill > 0 ? fill(T.burnLast, { bill: fmtMoney(b.bill) }) : T.burnBuilt
+    const text = `${lead} ${fill(T.burn, { have, hours, bet: fmtMoney(b.bet) })}`
+    return { id: 'burn', text, key: keyCap('gacha'), then: up ? T.burnKey : T.burnTens }
+  }
+  if (s.build.published || s.build.points < TOTAL_POINTS) return null
+  const bigger = biggerBets(s)[0]
+  if (bigger !== undefined) {
+    const text = fill(T.burnUp, { bet: fmtMoney(bigger), have, n: fmtInt(s.money.balance / (bigger * LOST)) })
+    return s.money.balance < bigger ? null : { id: 'burn', text: `${T.burnBuilt} ${text}`, key: keyCap('gacha'), then: T.burnKey }
+  }
+  const next = nextBet(s)
+  if (!next || s.audience.fans >= next.fans) return null
+  const v = { bet: fmtMoney(next.bet), fans: fmtInt(next.fans), now: fmtInt(s.audience.fans) }
+  return { id: 'burn', text: `${T.burnBuilt} ${fill(T.burnNext, v)}`, key: null, then: '' }
 }
 
 /** Every note this bench has, most urgent first. */

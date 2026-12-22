@@ -172,6 +172,31 @@ export function harnessBurn(s: GameState, h: Harness, fast = s.agents.fast): num
   return Math.max(0, ...stageBurns(s, h, fast))
 }
 
+/**
+ * What the balance needs to get building: before a terminal goes on, a job on hold back to work or a prompt started
+ * (`first`), before every job on hold for money does (`all`; 0 with none on hold), and to keep one terminal at work for
+ * AGENTS.resumeSec (`stretch`).
+ */
+export function goOnCost(s: GameState): { first: number; all: number; stretch: number } {
+  const each = s.agents.terminals.map((t) => {
+    const job = t.job
+    if (!job) return { held: false, burn: startCost(s, harnessOf(s, t.chip)) / T.startGuardSec }
+    return { held: job.wait === 'money', burn: burnRate(s, job, agentsFor(s, job.stages[job.stage]!)) }
+  })
+  return {
+    first: Math.min(...each.map((x) => x.burn * (x.held ? T.resumeSec : T.startGuardSec))),
+    all: each.reduce((sum, x) => sum + (x.held ? x.burn * T.resumeSec : 0), 0),
+    stretch: Math.min(...each.map((x) => x.burn)) * T.resumeSec,
+  }
+}
+
+/** Whether there is work and the money carries neither the jobs on hold nor a stretch of one terminal. */
+export function outOfTokens(s: GameState): boolean {
+  if (!s.agents.terminals.some((t) => t.job || ticketFor(s, t) !== null)) return false
+  const { all, stretch } = goOnCost(s)
+  return !canAfford(s, Math.max(all, stretch), 'tokens')
+}
+
 /** What a job on this harness needs in hand to start now: its first stage's burn for AGENTS.startGuardSec. */
 export const startCost = (s: GameState, h: Harness): number =>
   (stageBurns(s, h, s.agents.fast)[0] ?? 0) * T.startGuardSec
@@ -668,23 +693,26 @@ export function tickJobs(s: GameState, dt: number): void {
     const burn = burnRate(s, job)
     progressing.push({ t, job, cost: burn * Math.min(dt, untilStop(s, job)), burn })
   }
-  // Jobs on hold for money start again only once the balance carries every job that would then burn for
-  // AGENTS.resumeSec; till then what comes in stays in hand. Regression (verify-money-w3g-r3): held jobs restarted at 2 s
-  // of burn and took each dollar as it came, so a broke player on Deadwatch ended the day with $59 of $1,823 earned.
-  // (user, 2026-12-19) "you can pretty much always recover your run"
-  const burning = progressing.reduce((x, p) => x + p.burn, 0)
-  const resume = burning * T.resumeSec
-  if (progressing.some((p) => p.job.wait === 'money') && !canAfford(s, resume, 'tokens')) {
-    for (const p of progressing) if (p.job.wait === 'money') waitFor(s, p.t, p.job, 'money', dt, resume)
-    progressing = progressing.filter((p) => p.job.wait !== 'money')
+  // Jobs on hold for money go back to work one at a time, the cheapest first, each once the balance carries it and what
+  // already burns for AGENTS.resumeSec; till then what comes in stays in hand. Regression (verify-money-w3g-r3): held jobs
+  // restarted at 2 s of burn and took each dollar as it came, so a broke player on Deadwatch ended the day with $59 of
+  // $1,823 earned. Regression (verify-money-w3t-r1): all of them waited for the sum of all, so three terminals stood still
+  // all afternoon at $1,586, $3,758 and $5,321, each of which runs one. (user, 2026-12-19) "you can pretty much always
+  // recover your run"
+  const total = progressing.reduce((x, p) => x + (p.job.wait === 'money' ? 0 : p.cost), 0)
+  const out = total > 0 && !canAfford(s, total, 'tokens')
+  const held = progressing.filter((p) => out || p.job.wait === 'money').sort((x, y) => x.burn - y.burn)
+  progressing = progressing.filter((p) => !held.includes(p))
+  let burning = progressing.reduce((x, p) => x + p.burn, 0)
+  for (const p of held) {
+    burning += p.burn
+    const resume = burning * T.resumeSec
+    if (!out && canAfford(s, resume, 'tokens')) progressing.push(p)
+    else waitFor(s, p.t, p.job, 'money', dt, resume)
   }
-  const total = progressing.reduce((x, p) => x + p.cost, 0)
-  if (total > 0 && !canAfford(s, total, 'tokens')) {
-    for (const p of progressing) waitFor(s, p.t, p.job, 'money', dt, resume)
-    return
-  }
-  charge(s, total, 'tokens')
-  burned(s, total, dt)
+  const spent = progressing.reduce((x, p) => x + p.cost, 0)
+  charge(s, spent, 'tokens')
+  burned(s, spent, dt)
   for (const { t, job, cost } of progressing) {
     if (job.wait === 'money') print(t, 'Balance is back. Picking up where we stopped.', 'reply')
     job.wait = null

@@ -16,7 +16,8 @@ export const CLOCK = {
    * actually Kind of optimize."
    * On time is set by a beginner who learns (sim/beginner.ts LEARNER, the `beginner` profile): slow hands, a first day of
    * dead ends, a night's money at the machine, and some of what the bench says acted on. The same hands that never learn
-   * (`stuck`) publish around day 62. Early is set by the best one pair of hands does (`personBest`). Measured with
+   * (`stuck`) publish around day 100. Early is set by the best one pair of hands does (`personBest`: about half its runs).
+   * Measured with
    *   npx tsx scripts/balance/streamer-money.ts 4201-4216 stuck,beginner,follower,personBest,best
    * and docs/BALANCE.md has the table. Early was day 4, then day 6 (2026-12-16), a mark only the scripts that type, spin
    * and talk in the same second reached; late was from day 11.

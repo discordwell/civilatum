@@ -59,6 +59,10 @@ await page.waitForTimeout(300)
 k = await keys()
 check(k.desk === 'deadwatch' && k.browser === 'Deadwatch', 'a click on Deadwatch itself keeps them', k)
 
+// That click gave Deadwatch the mouse as well: Esc gives it back to the desk.
+await page.keyboard.press('Escape')
+await page.waitForTimeout(300)
+
 // The press that keeps the keyboard still carries the facecam by its title bar.
 const from = await box('[data-pane="facecam"] .sm-win-bar')
 await page.mouse.move(from.x + 20, from.y + from.height / 2)

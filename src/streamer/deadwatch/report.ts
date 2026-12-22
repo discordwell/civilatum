@@ -1,48 +1,70 @@
 // What Deadwatch tells the simulation, about once a second: the counts since the last report, and the evidence the
 // audience model needs (stream.md section 11) to tell good play from idling and from autopilot. Pure: the view calls
 // makeReport, and the simulation imports these types.
-import { AIMED_RADIUS, BUCKETS, BUCKET_SEC, FRAME_W, IDLE_SEC, INTRO_SEC, RELOAD_SEC, cameraOf, enemyShape, exposed, timeLeft } from './engine'
-import type { Bucket, MomentKind, DeadwatchMoment, DeadwatchState, Phase, Totals } from './engine'
+import { BUCKETS, BUCKET_SEC, GUNS, IDLE_SEC, aimingAt, nextWaveIn, wrap } from './engine'
+import type { Bucket, DeadwatchMoment, DeadwatchState, MomentKind, Phase, Totals } from './engine'
 
 export type { MomentKind, DeadwatchMoment, Totals }
 
 /** The audience's window (stream.md 11). */
 export const WINDOW_SEC = 8
+/** One width of the view, in radians (look.ts fovFor): how far the view turned is counted in them. */
+export const VIEW_RAD = (76 * Math.PI) / 180
 export { IDLE_SEC }
 /**
  * The kills a minute chat counts as full marks: perf (perfOf) rises with the window's kills to 1 at this rate, so at
  * 22.5 three kills in WINDOW_SEC are full marks. Nobody has measured where a real person's aim sits: the hands
- * (sim/systems/deadwatch/hand.ts) span about 5 to 29 kills a minute (the pro hand, the fastest the loop of looking and
- * acting allows with the facecam over the frame's corner), Deadwatch's scripted players read the state and kill 20 to
- * 52. A person's round-over card states the round's kills a minute (killsAMinute): once the owner's own round gives
- * his number, this is the line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30). A
+ * (sim/systems/deadwatch/hand.ts) span about 4 to 32 kills a minute, and were set so that each scores what the hand of
+ * its name scored in the shooter this one replaced (build-fps-w3s). A person's scoreboard states the round's kills a
+ * minute (killsAMinute): once the owner's own round gives his number, this is the line that moves the game to him. A
  * person's play reads by it at once. The season bots weigh Deadwatch by each hand's mean perf, DEADWATCH_PERF in
  * sim/bot.ts, measured at this constant: when it moves, run scripts/balance/deadwatch-aim.ts and put the hands' line it
- * prints there. The fixtures the expert bot plays move with it: at 15 with that line, the 'agents' fixture
- * (sim/fixtures.ts) reaches day 6 with no job running. Where it can go (fix-aim-w3k-r1, the climb from the floor, seeds
- * 1-8): the climb takes the days it should with it at 10 and at 32.5. At 30 the careless hand (about 5 kills a minute) takes 8
- * to 10 days (mean 8.9) and the good hand 5, its most; at 35 the good hand takes 5.4 and one careless
- * seed 11; at 40 the careless hand takes 10.6 and the ordinary 6.75, past their 10 and 6. At 10 the ordinary hand
- * takes 4, its least. Past those ends, the comeback (audience tuning comebackRate) has to move with it.
+ * prints there.
  * (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is
  * probably untuned. I mean we could have issues where the scripted players are either like perfect aimbots or really,
  * really, really bad"
  */
 export const FULL_MARKS_KPM = 22.5
-/** Autopilot is judged only over a window where the gang was out of cover at least this long. */
+/** A frozen aim is judged only over a window with someone to shoot (engine owed) for at least this long. */
 export const JUDGE_UP_SEC = 3
-/** Under this much crosshair travel in the window, the aim is frozen: one spot held (stream.md 11: 10% of a width). */
-export const FROZEN_TRAVEL = 0.1 * FRAME_W
-/** At least this many shots, fewer than SPRAY_AIMED of them aimed at anyone, and at most two lucky kills: spraying. */
+/** Someone to shoot for this long since the last shot, the time the keys were elsewhere left out: not shooting. */
+export const SHOT_OWED_SEC = 7
+/** The share of a trip's seconds still excused once hands that came back have had their moment and made no move. */
+export const TRIP_EXCUSED = 0.5
+/** Under this many widths of the view turned in a whole window, the aim is frozen: one spot held (stream.md 11). */
+export const FROZEN_TRAVEL = 0.1
+/** And with less than this of any input: a player on the keys aims by side-stepping, and turns nothing. */
+export const PARKED_SEC = 1
+/**
+ * Whoever hits this share of SPRAY_SHOTS shots or more was aiming, however little or much the view turned: down an
+ * aisle the dead walk straight into the crosshair, and a player on the arrow keys looks round by holding one down.
+ */
+export const AIMED_HITS = 0.4
+/** At least this many shots, fewer than SPRAY_AIMED of them near anyone, and at most two lucky kills: spraying. */
 export const SPRAY_SHOTS = 6
-export const SPRAY_AIMED = 0.5
+export const SPRAY_AIMED = 0.3
+/**
+ * Or this many shots with under SPRAY_HITS of them hits and under MISS_AIMED of them near anyone: a crowd is no aim. An
+ * honest hand that misses a crowd ten times running still shot at somebody each time (no window of his had under 90% of
+ * its shots near anyone, no sprayer's over 73%: notes/build-fps-w3s, evidence.ts, 960 honest days).
+ */
+export const SPRAY_MANY = 10
+export const SPRAY_HITS = 0.18
+export const MISS_AIMED = 0.8
+/**
+ * Or this many shots while the view turns this many times round, all one way. A player on the arrow keys turns as much
+ * looking for someone, but that takes most of the window, and leaves him eight shots at the most (keysonly.mjs).
+ */
+export const SPIN_TURNS = 2.2
+export const SPIN_SHOTS = 12
 
 export type IdleWhy = 'no-input' | 'unfocused'
 /**
  * Why play reads as autopilot:
- * - frozen-aim: the crosshair barely moved while the gang was up, whatever was fired (a lucky kill does not excuse it);
- * - spraying: shooting a lot, mostly nowhere near anyone (a lucky kill or two does not excuse it);
- * - not-shooting: input, but not one shot while the gang was up (hiding behind the wall, waving the mouse).
+ * - frozen-aim: the view barely turned with someone to shoot, whatever was fired (a lucky kill does not excuse it);
+ * - spraying: shooting a lot at nobody, or hitting next to nothing, or spinning on the spot (two lucky kills do not
+ *   excuse it);
+ * - not-shooting: input, but not one shot at the dead in front of the player (walking about, waving the mouse).
  */
 export type AutopilotWhy = 'frozen-aim' | 'spraying' | 'not-shooting'
 
@@ -57,14 +79,16 @@ export interface DeadwatchWindow {
   sec: number
   kills: number
   shots: number
-  /** Shots that landed near an enemy out of cover, hit or miss: the player was aiming at someone. */
+  /** Shots that passed near one of the dead in the clear, hit or miss: the player was aiming at someone. */
   aimedShots: number
   hits: number
   /** Hits over shots, or 1 with no shots. */
   accuracy: number
-  /** How far the crosshair travelled, in widths of the frame. */
+  /** How far the view turned, in widths of it. */
   aimTravel: number
-  /** Seconds at least one enemy was out of cover. */
+  /** Times round it turned, left taken from right. */
+  spin: number
+  /** Seconds there was someone to shoot (engine owed). */
   enemyUpSec: number
   /** Seconds with any input. */
   inputSec: number
@@ -89,15 +113,19 @@ export interface DeadwatchReport {
   perf: number
   /** How the play reads, judged on the window and idleSec (statusOf). */
   status: DeadwatchStatus
-  /** The half seconds the window keeps, settled by this report, oldest first: the evidence the next report goes on from. */
+  /**
+   * The half seconds the window keeps, settled by this report, oldest first: the evidence the next report goes on from.
+   */
   kept: Bucket[]
-  /** Engine seconds the keys left the match, while they are elsewhere (a glance or a trip); null while they are on it. */
+  /**
+   * Engine seconds the keys left the match, while they are elsewhere (a glance or a trip); null while they are on it.
+   */
   awayAt: number | null
   /** The keys have been off the match for GLANCE_SEC or more: a trip, not a glance. */
   trip: boolean
-  /** When the keys left: the engine's stillSec, and the seconds since the hands' last shot. */
+  /** When the keys left: the engine's stillSec, and the seconds a shot had been owed (owedSec less owedAway). */
   stillAway: number
-  shotAway: number
+  owedLeft: number
   /** The engine's stillSec when the trip began: the stillness the hands left with, the glance's second in it. */
   stillLeft: number
   /** Engine seconds the keys last came back to the match, -Infinity if they never left it. */
@@ -110,19 +138,19 @@ export interface DeadwatchReport {
   /** Back, the hands have played the match since (any input), and when they first did; null till then. */
   playedBack: boolean
   playedAt: number | null
-  /** And shot, reloaded or ducked: more than a wave of the mouse. */
+  /** And shot, reloaded or swapped guns: more than a wave of the mouse. */
   actedBack: boolean
-  /** Where the crosshair was at their first input back; null till then. */
-  aimBack: { x: number; y: number } | null
+  /** Where the view pointed at their first input back; null till then. */
+  aimBack: Pointing | null
   /**
-   * The crosshair is on someone out of cover now (aimingAt) and has moved there since the hands came back (AIM_MOVE),
+   * The crosshair is on one of the dead now (engine aimingAt) and has moved there since the hands came back (AIM_MOVE),
    * and engine seconds it last was; null if it has not been.
    */
   aiming: boolean
   aimedAt: number | null
   /**
-   * Back from a trip, the hands have not touched the match yet and have their REACT_SEC to (a countdown or the results
-   * card waiting for them): the reading is what they left, and the audience pays it as a match nobody is at yet.
+   * Back from a trip, the hands have not touched the match yet and have their REACT_SEC to (the breather between waves,
+   * or the wait on the floor): the reading is what they left, and the audience pays it as a match nobody is at yet.
    */
   waiting: boolean
   /** Seconds since the keys came back, up to WINDOW_SEC; 0 while they are off the match. */
@@ -134,16 +162,24 @@ export interface DeadwatchReport {
   lent: boolean
   /** The stillness the status judged: the seconds on the match since the hands last played while lent, else still. */
   idleSec: number
-  /** The match holds the player: down, just back in, the results card, the count-in (held). */
+  /** The match holds the player: down, between waves, the count-in (held). */
   held: boolean
-  /** Engine seconds the match last let the player go (the end of a hold), -Infinity if it never held them; now while it does. */
+  /**
+   * Engine seconds the match last let the player go (the end of a hold), -Infinity if it never held them; now while it
+   * does.
+   */
   freeAt: number
+  /**
+   * The engine's count of seconds a shot is owed (Player.owedSec), and how many of them ran on trips since that shot.
+   */
+  owedSec: number
+  owedAway: number
   /** Whether the keys reach the match, as the view said; a glance and a trip are both false. */
   focused: boolean
   phase: Phase
   hp: number
   score: number
-  /** Seconds left in the round, or null in an endless match. */
+  /** Seconds until the next wave, or null while one is on. */
   timeLeft: number | null
   /** Since the view started. */
   totals: Totals
@@ -151,13 +187,14 @@ export interface DeadwatchReport {
 
 /** The sums of `buckets`, oldest first, the newest `sec` seconds of play they cover. */
 function sumOf(buckets: readonly Bucket[], sec: number): DeadwatchWindow {
-  const w = { kills: 0, shots: 0, aimed: 0, hits: 0, travel: 0, up: 0, input: 0 }
+  const w = { kills: 0, shots: 0, aimed: 0, hits: 0, travel: 0, spin: 0, up: 0, input: 0 }
   for (const b of buckets) {
     w.kills += b.kills
     w.shots += b.shots
     w.aimed += b.aimed
     w.hits += b.hits
     w.travel += b.travel
+    w.spin += b.spin
     w.up += b.up
     w.input += b.input
   }
@@ -168,7 +205,8 @@ function sumOf(buckets: readonly Bucket[], sec: number): DeadwatchWindow {
     aimedShots: w.aimed,
     hits: w.hits,
     accuracy: w.shots > 0 ? w.hits / w.shots : 1,
-    aimTravel: w.travel / FRAME_W,
+    aimTravel: w.travel / VIEW_RAD,
+    spin: Math.abs(w.spin) / (2 * Math.PI),
     enemyUpSec: w.up,
     inputSec: w.input,
   }
@@ -185,14 +223,14 @@ export function perfOf(w: DeadwatchWindow): number {
   return Math.min(1, (w.kills * 60) / (FULL_MARKS_KPM * WINDOW_SEC)) * (0.5 + 0.5 * w.accuracy)
 }
 
-/** Seconds of the current round played: from the end of its intro to now, or to the round's end once it is over. */
+/** Seconds of the current round played: from its wave's start to now, or to its end once it is cleared. */
 export function roundPlayedSec(s: DeadwatchState): number {
-  return Math.max(0, (s.phase === 'over' ? s.phaseAt : s.t) - s.roundAt - INTRO_SEC)
+  return s.phase === 'intro' ? 0 : Math.max(0, (s.phase === 'over' ? s.phaseAt : s.t) - s.roundAt)
 }
 
 /**
  * The round's kills a minute: its kills x 60 / the seconds of it played, so a round cut short counts what was played;
- * 0 before a second of play. What the round-over card shows, a person's own number to set FULL_MARKS_KPM by.
+ * 0 before a second of play. What its scoreboard shows, a person's own number to set FULL_MARKS_KPM by.
  */
 export function killsAMinute(s: DeadwatchState): number {
   const sec = roundPlayedSec(s)
@@ -206,32 +244,29 @@ export function roundHitRate(s: DeadwatchState): number | null {
 }
 
 /**
- * How the play reads: idle with the keys elsewhere or the hands still for IDLE_SEC; else judged once the gang was out
- * of cover for JUDGE_UP_SEC: a frozen aim or spraying over the window `w`; not one shot over `fresh`, the window's
- * seconds of this round, and never while the match holds the player (`now` 'held': held), when no shot is owed. A
- * round played before a trip that outlasted its end is no evidence that the hands do not shoot now; a frozen aim or a
- * spray carries across a death as it is, and the crosshair moves while down.
+ * How the play reads: idle with the keys elsewhere or the hands still for IDLE_SEC; else autopilot for a frozen aim or
+ * spraying over the window `w`, or once a shot has been owed for SHOT_OWED_SEC. None is owed while the match holds the
+ * player (held), but one owed before he went down still is: he who never fires is on the floor a third of the time, and
+ * read as playing there he held a stream to midnight (build-fps-w3s). Honest hands never owe one that long.
  */
-export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, now: 'play' | 'held' = 'play', fresh = w): DeadwatchStatus {
+export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, owedSec: number): DeadwatchStatus {
   if (!focused) return { kind: 'idle', why: 'unfocused' }
   if (idleSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
-  if (w.enemyUpSec >= JUDGE_UP_SEC) {
-    if (w.aimTravel * FRAME_W < FROZEN_TRAVEL) return { kind: 'autopilot', why: 'frozen-aim' }
-    const sprayed = w.kills <= 2 && w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
-    if (sprayed) return { kind: 'autopilot', why: 'spraying' }
-  }
-  if (now === 'play' && fresh.enemyUpSec >= JUDGE_UP_SEC && fresh.shots === 0) return { kind: 'autopilot', why: 'not-shooting' }
+  // A window cut short by a return has turned less: a hand shooting one who walks straight at it is not frozen.
+  // Nor is one who let three walk into the crosshair and shot each: a parked aim never has every shot land.
+  const onTarget = (w.shots >= SPRAY_SHOTS && w.hits >= AIMED_HITS * w.shots) || (w.shots >= 2 && w.hits === w.shots)
+  const parked = w.aimTravel < FROZEN_TRAVEL * Math.min(1, w.sec / WINDOW_SEC) && w.inputSec < PARKED_SEC
+  if (w.enemyUpSec >= JUDGE_UP_SEC && parked && !onTarget) return { kind: 'autopilot', why: 'frozen-aim' }
+  const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
+  const missing = w.shots >= SPRAY_MANY && w.hits < SPRAY_HITS * w.shots && w.aimedShots < MISS_AIMED * w.shots
+  const spinning = w.shots >= SPIN_SHOTS && w.spin >= SPIN_TURNS
+  if (!onTarget && w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }
+  if (owedSec >= SHOT_OWED_SEC) return { kind: 'autopilot', why: 'not-shooting' }
   return { kind: 'active' }
 }
 
-/**
- * The match holds the player: down and counting back in, just back in (Player.invulnUntil), on the round's results
- * card, or counting in the next round. No shot is owed then. Regression (verify-dip-w3o-r3, seeds 4831 and 4889): a
- * hand that hid behind the wall at 11 hp and died read "not shooting" on the seconds before its death for all 3 s of
- * the countdown and after it, worth -0.30 and "shoot at them" under the needle while no shot could be fired: interest
- * 38 -> 9.
- */
-const held = (s: DeadwatchState): boolean => s.phase !== 'play' || s.t < s.player.invulnUntil
+/** The match holds the player: down, between two waves, or in the count-in. No new shot is owed then. */
+const held = (s: DeadwatchState): boolean => s.phase !== 'play'
 
 const settled = (b: Bucket, t: number): boolean => b.at + BUCKET_SEC <= t + 1e-6
 
@@ -258,20 +293,26 @@ export const KEEP_SEC = 20
  */
 export const REACT_SEC = 2
 /**
- * Back and playing, the hands keep the reading they left while they shoot, reload, duck or move the crosshair onto
- * someone, and for this long of the gang out of cover (and LULL_SEC of the clock) since they came into play or last
+ * Back and playing, the hands keep the reading they left while they shoot, reload, swap guns or move the crosshair onto
+ * someone, and for this long with someone to shoot (and LULL_SEC of the clock) since they came into play or last
  * found someone: the hands of sim/systems/deadwatch/hand.ts do one of the four within it on 95 returns in 100
  * (notes/fix-back-w3p-r1.md). A wave of the mouse is no play: the waver of verify-back-w3p-r1 is lent no more than it.
  */
 export const UP_BACK_SEC = 1
 export const LULL_SEC = 2.5
 /**
- * A crosshair moved at least this far since the hands came back is going somewhere: one left resting on the man the
- * hands were shooting when they left, and waved there, has found nobody.
+ * A view turned at least this far (radians) since the hands came back is going somewhere: one left resting on the one
+ * the hands were shooting when they left, and waved there, has found nobody.
  */
-export const AIM_MOVE = 0.05 * FRAME_W
+export const AIM_MOVE = 0.05 * VIEW_RAD
 
-/** The gang's seconds out of cover since engine seconds `from` (a half second that straddles it, pro rata). */
+/** Where the view points. */
+export interface Pointing {
+  yaw: number
+  pitch: number
+}
+
+/** The seconds with someone to shoot since engine seconds `from` (a half second that straddles it, pro rata). */
 function upSince(s: DeadwatchState, from: number): number {
   let up = 0
   for (const b of s.buckets) {
@@ -281,45 +322,29 @@ function upSince(s: DeadwatchState, from: number): number {
   return up
 }
 
-/**
- * The crosshair is on someone out of cover: within AIMED_RADIUS of their height from their middle, the engine's own
- * test of a shot fired at someone (engine aimedAt). A hand back on the match finds a target before it fires.
- */
-export function aimingAt(s: DeadwatchState): boolean {
-  const cam = cameraOf(s)
-  const aim = s.player.aim
-  return s.enemies.some((e) => {
-    if (!exposed(e)) return false
-    const sh = enemyShape(cam, e, s.t)
-    const tall = sh.body.y1 - sh.head.y0
-    return Math.hypot(aim.x - (sh.body.x0 + sh.body.x1) / 2, aim.y - (sh.head.y0 + sh.body.y1) / 2) < AIMED_RADIUS * tall
-  })
+/** The hands shot, started a reload or swapped guns since engine seconds `from`: more than a wave of the mouse. */
+function acted(s: DeadwatchState, before: Totals, from: number): boolean {
+  const { gun, reloadUntil, drawnAt } = s.player
+  return s.totals.shots > before.shots || drawnAt >= from - 1e-9 || (reloadUntil !== null && reloadUntil - GUNS[gun].reload >= from - 1e-9)
 }
 
-/**
- * The hands shot, started a reload, hold the cover key or clicked the results card on to a new round since engine
- * seconds `from`: more than a wave of the mouse.
- */
-const acted = (s: DeadwatchState, before: Totals, from: number): boolean =>
-  s.totals.shots > before.shots ||
-  s.player.coverHeld ||
-  s.roundAt >= from - 1e-9 ||
-  (s.player.reloadUntil !== null && s.player.reloadUntil - RELOAD_SEC >= from - 1e-9)
+/** The view has turned AIM_MOVE from `aimBack` onto one of the dead. */
+const aimedOn = (s: DeadwatchState, aimBack: Pointing | null): boolean =>
+  aimBack !== null && Math.hypot(wrap(s.player.yaw - aimBack.yaw), s.player.pitch - aimBack.pitch) >= AIM_MOVE && aimingAt(s)
 
-/** The crosshair has moved AIM_MOVE from `aimBack` onto someone out of cover. */
-const aimedOn = (s: DeadwatchState, aimBack: { x: number; y: number } | null): boolean =>
-  aimBack !== null && Math.hypot(s.player.aim.x - aimBack.x, s.player.aim.y - aimBack.y) >= AIM_MOVE && aimingAt(s)
-
+/** Hands that had left someone standing in front of them this long without a shot were not playing: they waved. */
+export const OWED_LEFT_SEC = 3
 /**
  * The keys are back on the match from time away and in the first window of it, with hands that were playing when they
  * left: any input in the PLAYING_SEC before it, a glance's second on the match aside (a Say line, a second to find the
- * mouse and then a prompt is still play: 273 of 481 playing half seconds under the floor without it), and from a glance a shot in the IDLE_SEC before it (a glance leaves the
- * window as it was, so all a return from one lends is the audience's floor: fix-back-w3p-r1, a flicker to chat after 4
- * s of waving the mouse bought it for the play after, +2.3 with 8 s, +1.7 with 6; with 3 s, an ask answered in a second
- * lost the floor on 54 playing half seconds of 1,192, 27 with 6).
+ * mouse and then a prompt is still play: 273 of 481 playing half seconds under the floor without it), and from a glance
+ * no shot owed for OWED_LEFT_SEC. A glance leaves the window as it was, so all a return from one lends is the
+ * audience's floor, and a flicker to chat after 4 s of waving the mouse bought it for the play after (fix-back-w3p-r1).
+ * There it asked for a shot in the last 6 s; here the hall is empty for longer than that between two waves
+ * (build-fps-w3s).
  */
-const backOf = (r: Pick<DeadwatchReport, 'returnAt' | 'tripBack' | 'stillAway' | 'shotAway'>, t: number): boolean =>
-  t - r.returnAt < WINDOW_SEC && r.stillAway < PLAYING_SEC + GLANCE_SEC - 1e-9 && (r.tripBack || r.shotAway < IDLE_SEC)
+const backOf = (r: Pick<DeadwatchReport, 'returnAt' | 'tripBack' | 'stillAway' | 'owedLeft'>, t: number): boolean =>
+  t - r.returnAt < WINDOW_SEC && r.stillAway < PLAYING_SEC + GLANCE_SEC - 1e-9 && (r.tripBack || r.owedLeft < OWED_LEFT_SEC)
 
 /**
  * The half seconds the keys were on the match, kept across reports: the engine holds only the last WINDOW_SEC of the
@@ -342,21 +367,20 @@ function keptOf(s: DeadwatchState, prev: DeadwatchReport | null): Bucket[] {
 /**
  * When to report between the reports due once a second, so that what the simulation reads changes when the hands do,
  * not up to a second later (DeadwatchView and the sim's headless player ask after every step): the moment the keys
- * leave the match or come back to it; the moment a glance becomes a trip; a death on a report that read autopilot, and
- * during a return each change of the match's phase and of whether it holds the player (a death, a respawn and the end
- * of its grace, the results card, the count-in); and back, the hands' first input, the end of their REACT_SEC to find
- * the mouse, their first move (a shot, a reload, a duck, the crosshair onto someone) and the end of their UP_BACK_SEC
- * to make one.
+ * leave the match or come back to it; the moment a glance becomes a trip; and during a return each change of the
+ * match's phase and of whether it holds the player (a death, a respawn and the end of its grace, the end of a wave, the
+ * next); and back, the hands' first input, the end of their REACT_SEC to find the mouse, their first move (a shot, a
+ * reload, a swap, the crosshair onto someone) and the end of their UP_BACK_SEC to make one.
  */
 export function reportNow(s: DeadwatchState, prev: DeadwatchReport | null, focused: boolean): boolean {
   if (prev === null) return false
   if (prev.focused !== focused) return true
   if (!focused) return !prev.trip && prev.awayAt !== null && s.t - prev.awayAt >= GLANCE_SEC - 1e-9
   const back = backOf(prev, s.t)
-  // A change of phase or of hold matters to a report that read autopilot (no one is read so while the match holds
-  // them) and to a return under way (its clocks run from the end of a hold). Elsewhere it waits for the next report:
-  // a report at every death and respawn moved the best scripted player's publishing a day later on 2 seeds of 5.
-  if ((held(s) !== prev.held || s.phase !== prev.phase) && (back || (held(s) && prev.status.kind === 'autopilot'))) return true
+  // A change of phase or of hold matters to a return under way (its clocks run from the end of a hold). Elsewhere it
+  // waits for the next report: one at every death and respawn moved the best scripted player's publishing a day later
+  // on 2 seeds of 5.
+  if (back && (held(s) !== prev.held || s.phase !== prev.phase)) return true
   if (!back) return false
   if (!prev.playedBack) return s.player.stillSec === 0 || (prev.lent && s.player.stillSec - prev.stillBack >= REACT_SEC - 1e-9)
   if (!prev.lent || prev.actedBack) return false
@@ -371,17 +395,17 @@ export function reportNow(s: DeadwatchState, prev: DeadwatchReport | null, focus
  * Back from time away, the match is measured only on the seconds the keys were on it (lent: the window the last
  * WINDOW_SEC of them, the stillness theirs), so the hands come back to the reading they left and it moves only with
  * what they do then: from the moment the keys land until they touch it or REACT_SEC of the match's play goes by, and
- * once they play it while they shoot, reload, duck or find someone, or have not yet had UP_BACK_SEC of the gang out
- * to. Hands that come back and sit, or only wave the mouse, are measured on the match's every second, as they always
+ * once they play it while they shoot, reload, swap guns or find someone, or have not yet had UP_BACK_SEC of someone to
+ * shoot. Hands that come back and sit, or only wave the mouse, are measured on the match's every second, as they always
  * were: the trip was no play, and its seconds count against them (cf53a015). Autopilot is judged only on what the hands
  * did since they came into play (a return, a respawn, a round's start: statusOf).
- * Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (the gang out of cover,
+ * Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (someone to shoot,
  * no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Deadwatch looks like
  * autopilot" under the needle, a call-out (T) saying nothing, chat saying "wake up", and the stream worth less than an
  * empty frame. Regression (build-back-w3p): its perf was the trip's too, no kills while the keys were away, so the
  * stream sank in the seconds after the return until the window refilled, which three rounds of a timed hold in the
  * audience failed to paper over. Regression (verify-back-w3p-r1): before the hands' first input the report judged the
- * trip (idle, -0.50, "he's AFK"); a hand that had been shooting got 3 s of the gang out for waving the mouse.
+ * trip (idle, -0.50, "he's AFK"); a hand that had been shooting got 3 s of the match for waving the mouse.
  */
 export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focused: boolean): DeadwatchReport {
   const before = prev?.totals ?? { kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 }
@@ -393,26 +417,26 @@ export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focu
   // mouse and then a prompt read as hands that were not playing, 273 of 481 playing half seconds under the floor).
   const onMatchStill = prev !== null && prev.waiting ? s.player.stillSec - (prev.stillBack - prev.stillLeft) : s.player.stillSec
   const stillAway = leaving ? onMatchStill : (prev?.stillAway ?? Infinity)
-  const shotAway = leaving ? s.t - s.player.firedAt : (prev?.shotAway ?? Infinity)
+  const owedLeft = leaving ? s.player.owedSec - (prev?.owedAway ?? 0) : (prev?.owedLeft ?? Infinity)
   const stillLeft = trip && !prev?.trip ? s.player.stillSec : (prev?.stillLeft ?? 0)
   const returning = focused && prev !== null && !prev.focused
   const returnAt = returning ? s.t : (prev?.returnAt ?? -Infinity)
   const tripBack = returning ? prev.trip : (prev?.tripBack ?? false)
   const stillBack = returning ? s.player.stillSec : (prev?.stillBack ?? 0)
-  const back = focused && backOf({ returnAt, tripBack, stillAway, shotAway }, s.t)
+  const back = focused && backOf({ returnAt, tripBack, stillAway, owedLeft }, s.t)
   const kept = keptOf(s, prev)
   // The same return as the report before, on this side of it.
   const same = back && prev !== null && prev.focused && prev.returnAt === returnAt
   const inputSince = (from: number): boolean => s.buckets.some((b) => b.at + BUCKET_SEC > from + 1e-9 && b.input > 0)
   const playedBack = back && ((same && prev.playedBack) || (same && s.player.stillSec < prev.still - 1e-9) || inputSince(Math.max(prev?.at ?? -Infinity, returnAt)))
   const playedAt = !playedBack ? null : same && prev.playedAt !== null ? prev.playedAt : s.t
-  const aimBack = !playedBack ? null : same && prev.aimBack !== null ? prev.aimBack : { ...s.player.aim }
+  const aimBack = !playedBack ? null : same && prev.aimBack !== null ? prev.aimBack : { yaw: s.player.yaw, pitch: s.player.pitch }
   const actedBack = playedBack && ((same && prev.actedBack) || acted(s, before, returnAt))
   const aiming = playedBack && aimedOn(s, aimBack)
   // On someone now, or until now (the report made the moment the crosshair leaves them).
   const aimedAt = aiming || (same && prev.aiming) ? s.t : same && playedBack ? prev.aimedAt : null
   const waiting = back && !playedBack && s.player.stillSec - stillBack < REACT_SEC - 1e-9
-  // The gang's seconds out of cover count against the hands from the later of their first input back, the end of a
+  // The seconds with someone to shoot count against the hands from the later of their first input back, the end of a
   // hold and the last time the crosshair found someone: a hand a second late to the mouse, or back in from a death in
   // the trip, is not owed a shot before it can fire (seed 4908: respawned as the keys came back, read not shooting
   // through the respawn's grace).
@@ -430,21 +454,23 @@ export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focu
   const onMatch = [...kept, ...open].slice(-BUCKETS)
   // A player down from a shot taken while the keys were away reads as the match's every second until the hands make a
   // move: the death is what the match did, its own cost (verify-back-w3p-r1: a hand that died on every trip was read on
-  // its kills from before it through each countdown). A round that ended meanwhile is no one's fault: the results card
-  // and the next count-in read what the hands left.
+  // its kills from before it through each countdown). A wave that ended meanwhile is no one's fault: the breather
+  // reads what the hands left.
   const w = lent && (actedBack || s.phase !== 'down') ? sumOf(onMatch, secOf(onMatch)) : windowOf(s)
   // The trip's seconds the engine counted still are not the hands' stillness on the match.
   const tripStill = tripBack ? stillBack - stillLeft : 0
   const idleSec = lent && !playedBack ? s.player.stillSec - tripStill : s.player.stillSec
-  // Autopilot is judged only on seconds since the hands came into play. Not shooting: this round's (build-back-w3p: a
-  // hand back on a new round read "not shooting" on the old one's last seconds before a trip). While lent, every rule
-  // on their seconds since they played it again: the trip's other side, its glance and their moment to find the mouse
-  // are no evidence of how they aim or shoot (verify-back-w3p-r1: not shooting on the seconds before the trip, seed
-  // 4925, 52.5 -> 41.8; a frozen aim on the glance and the wait, seed 4902).
-  const judged = lent ? onMatch : s.buckets.filter((b) => b.at + BUCKET_SEC > s.t - WINDOW_SEC + 1e-9)
-  const since = Math.max(s.roundAt, lent ? from : -Infinity)
-  const fresh = judged.filter((b) => b.at + BUCKET_SEC > since + 1e-9)
-  const wFresh = fresh.length === judged.length ? w : sumOf(fresh, secOf(fresh))
+  // Autopilot is judged only on what the hands did. While lent, on their seconds since they played it again: the trip's
+  // other side, its glance and their moment to find the mouse are no evidence of how they aim (verify-back-w3p-r1: a
+  // frozen aim on the glance and the wait, seed 4902).
+  const mine = onMatch.filter((b) => b.at + BUCKET_SEC > from + 1e-9)
+  const wJudged = lent ? sumOf(mine, secOf(mine)) : w
+  // No shot is owed for the seconds of a trip while its return is lent; to hands that came back and have still not made a
+  // move, half of them are: with none, a wave of the mouse after a prompt paid 4 points more than the same wave without
+  // leaving. A shot wipes the count, and those seconds with it.
+  const owedSec = s.player.owedSec
+  const shot = prev !== null && owedSec < prev.owedSec
+  const owedAway = (shot ? 0 : (prev?.owedAway ?? 0)) + (trip || prev?.trip ? owedSec - (shot ? 0 : (prev?.owedSec ?? 0)) : 0)
   return {
     at: s.t,
     span: prev ? s.t - prev.at : s.t,
@@ -457,12 +483,12 @@ export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focu
     moments: s.moments.filter((m) => m.at > (prev?.at ?? -1)),
     window: w,
     perf: perfOf(w),
-    status: statusOf(lent ? wFresh : w, !trip, idleSec, held(s) ? 'held' : 'play', wFresh),
+    status: statusOf(wJudged, !trip, idleSec, owedSec - owedAway * (lent ? 1 : TRIP_EXCUSED)),
     kept,
     awayAt,
     trip,
     stillAway,
-    shotAway,
+    owedLeft,
     stillLeft,
     returnAt,
     tripBack,
@@ -480,11 +506,13 @@ export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focu
     idleSec,
     held: held(s),
     freeAt,
+    owedSec,
+    owedAway,
     focused,
     phase: s.phase,
     hp: Math.round(s.player.hp),
     score: s.score,
-    timeLeft: timeLeft(s),
+    timeLeft: nextWaveIn(s),
     totals: { ...s.totals },
   }
 }

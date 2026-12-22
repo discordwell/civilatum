@@ -4,6 +4,7 @@
 // it, a test or a bot reads it. Nothing here moves interest: S = content x talk x face x chat x two-track is index.ts's.
 import type { GameState } from '../../types'
 import { CHAT } from '../chat/tuning'
+import { GACHA } from '../gacha/tuning'
 import { windowOf } from '../desk/layout'
 import type { PaneId, Source } from '../desk/types'
 import { handsOnGame, talkShare } from '../senses'
@@ -17,6 +18,8 @@ import {
   interestTarget,
   pausedGame,
   sourceValue,
+  stakeSize,
+  stakeValue,
   talkFactor,
   worthOnAir,
 } from '.'
@@ -28,11 +31,12 @@ import {
  * - empty: half the frame or more shows nothing worth watching.
  * - quiet: the talk factor sits near its silent value, and nobody talks now.
  * - bored: the face reads bored now (a face left neutral drifts there), and its factor sits short of what a grin makes.
+ * - stake: Gacha Gamblor drops balls that are small for the channel, and a bigger bet is open that the money can stand.
  * - better: another source would be clearly worth more on stream than what is on played by hand (by chat's own demand
  *   edge), counting the talk the keys lose on the way there.
  * - asks: chat's questions go unanswered.
  */
-export type WhyKind = 'idle' | 'empty' | 'quiet' | 'bored' | 'better' | 'asks'
+export type WhyKind = 'idle' | 'empty' | 'quiet' | 'bored' | 'stake' | 'better' | 'asks'
 
 /** Where the keys are: on the game the reason names, in a terminal, or elsewhere (chat, the inbox, another game). */
 export type Hands = 'game' | 'terminal' | 'other'
@@ -72,20 +76,25 @@ const SHORT = 0.85
 
 /**
  * What the games and the code would be worth on stream played by hand now: Gacha Gamblor at a ball a second while the
- * balance pays one, idle while it does not; code fresh only while a job is at work or a prompt the money can start is
- * being typed (worthOnAir).
- * Regression (play3-climb): on the floor, with $22 to $104 and every start refused, "Code would hold chat better" was
- * the most shown line of the day, 100 to 240 s of 360, and sent the player away from Deadwatch to a terminal that said
- * "Deadwatch is free". (verify-comeback-w3j-r1) With $465 to $1,402 in hand and the terminal idle, it was the most
- * shown line on the climb's stream days 2 to 6, for a terminal where nothing happened. (user, 2026-12-19) "you do have
- * to play deadwatch to build up a critical audience again".
+ * balance pays a show of them (GACHA.showBalls), idle while it does not; code fresh only while a job is at work or a
+ * prompt the money can start is being typed (worthOnAir). Regression (play3-climb): on the floor, with $22 to $104 and
+ * every start refused, "Code would hold chat better" was the most shown line of the day, 100 to 240 s of 360, and sent
+ * the player away from Deadwatch to a terminal that said "Deadwatch is free". (verify-comeback-w3j-r1) With $465 to
+ * $1,402 in hand and the terminal idle, it was the most shown line on the climb's stream days 2 to 6, for a terminal
+ * where nothing happened. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again".
  */
 function worth(s: GameState, src: Source): number {
   if (src !== 'gacha') return worthOnAir(s, src)
   const i = s.audience.inputs
-  const rate = s.money.balance < s.gacha.bet ? 0 : 1
+  const rate = s.money.balance < s.gacha.bet * GACHA.showBalls ? 0 : 1
   const played = { ...i, gacha: { ...i.gacha, rate, auto: false } }
   return sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, 'gacha')
+}
+
+/** The next bet up, while the money pays enough balls at it to be a show and not a farewell; else null. */
+function nextStake(s: GameState): number | null {
+  const up = GACHA.bets.slice(0, s.gacha.open).find((b) => b > s.gacha.bet)
+  return up !== undefined && s.money.balance >= up * GACHA.showBalls ? up : null
 }
 
 /**
@@ -161,12 +170,23 @@ export function interestWhy(s: GameState, up = false): Why | null {
   if (talkShare(s) < 0.25 && !s.senses.talking) options.push(['quiet', main, talkFactor(s) / talkTop])
   if (s.senses.expr === 'bored') options.push(['bored', main, faceFactor(s) / faceTop])
   if (a.inputs.asksAnswered !== null && a.inputs.asksAnswered < 0.5) options.push(['asks', main, chatFactor(s) / (T.chatBase + T.chatGain)])
-  const sources = (Object.keys(PANE_OF) as Source[]).filter((x) => windowOf(s.desk, PANE_OF[x]!))
+  // Hands that drive a playtest cannot reach the bet, and a ball that is big for the channel is not called small.
+  const outgrown = main === 'gacha' && ['small', 'fair'].includes(stakeSize(s)) && handsOnGame(s) !== 'roblox'
+  const raise = outgrown ? nextStake(s) : null
+  const small = raise === null ? 1 : stakeValue(s) / stakeValue(s, raise)
+  if (small < SHORT) options.push(['stake', 'gacha', small])
+  // Nobody is sent off an excited chat's Deadwatch, which is free, to burn money at the machine.
+  const thrilled = main === 'deadwatch' && a.excitement.level >= T.exciteMissed
+  const sources = (Object.keys(PANE_OF) as Source[]).filter(
+    (x) => windowOf(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha'),
+  )
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
   // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.
   const played = (e.content + sh.gacha * Math.max(0, worth(s, 'gacha') - sourceValue(s, 'gacha'))) * e.talk
   const there = best ? worth(s, best) * talkWith(s, best) : 0
-  if (best && best !== main && e.content > 0 && there > CHAT.demandEdge * played) options.push(['better', best, played / there])
+  // Balls too small for the channel are mended on the machine, by one key, before anybody is sent to another window.
+  const sends = small >= SHORT && best !== main && e.content > 0 && there > CHAT.demandEdge * played
+  if (best && sends) options.push(['better', best, played / there])
   const pick = options.filter((o) => o[2] < SHORT).sort((x, y) => x[2] - y[2])[0]
   return pick ? why(pick[0], pick[1]) : null
 }
