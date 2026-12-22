@@ -6,12 +6,14 @@ import { CODE_STYLES, PROFILES, botActions, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame, dispatch, step } from './core'
 import { CARRY_SEC } from './systems/agents/bot'
+import { AGENTS } from './systems/agents/tuning'
 import { AUDIENCE } from './systems/audience'
 import { TOTAL_POINTS, buildTo, setBugs, stamp } from './systems/build'
+import { light } from './systems/lights'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'morning', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest'] as const
+export const FIXTURES = ['fresh', 'morning', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest', 'crash', 'oneshot'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
@@ -118,6 +120,15 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       return createGame(seed)
     case 'morning':
       return midMorning(seed)
+    case 'crash':
+    case 'oneshot': {
+      // Ten seconds into day 6, a terminal on stream: the scene and its light just began.
+      const s = midMorning(seed)
+      playFor(s, expertKeeping, 10, seed)
+      s.agents.terminals[0]!.scene = { kind: name, pick: 0, left: AGENTS.sceneSec }
+      light(s, name === 'crash' ? 'angry' : 'happy', name)
+      return s
+    }
     case 'midRun': {
       const s = midMorning(seed)
       playFor(s, expertKeeping, 150, seed)

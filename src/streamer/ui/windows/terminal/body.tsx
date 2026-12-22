@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FEATURES } from '../../../builds'
-import { WRONG_TURNS } from '../../../content/coding'
+import { CRASHES, WRONG_TURNS } from '../../../content/coding'
 import { pressKey } from '../../../../ui/typing/model'
 import { AGENTS, burnRate, promptPower, showingTurn, speedOf, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
@@ -20,6 +20,8 @@ import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
+import { Crash } from './scenes/Crash'
+import { OneShot } from './scenes/OneShot'
 import { setTypingMode, useTypingMode } from './typing'
 import {
   busyNote,
@@ -292,6 +294,8 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | 
         </div>
       </div>
       {held && <span className={`tm-held ${state}`}>{held}</span>}
+      {/* Over the log and not the prompt: the next one can be typed while he blows the smoke off. */}
+      {t.scene?.kind === 'oneshot' && <OneShot sec={AGENTS.sceneSec - t.scene.left} />}
     </div>
   )
 }
@@ -531,6 +535,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
         busy={busy !== null}
       />
       {!compact && <Foot s={s} t={t} mode={mode} state={state} focused={focused} band={busy !== null} late={late} />}
+      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} />}
     </div>
   )
 }

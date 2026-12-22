@@ -4,6 +4,7 @@
 import { FEATURES, FEATURE_IDS, TIERS } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import {
+  CRASHES,
   EXPLOSIONS,
   FEATURE_REPLIES,
   IDLE_QUESTIONS,
@@ -36,8 +37,9 @@ import {
 import { KINDS, onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { guestRush } from '../guests'
+import { light } from '../lights'
 import { AGENTS } from './tuning'
-import type { Job, Pass, Rung, Terminal, Turn } from './types'
+import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
 import {
   answerLine,
   askLine,
@@ -115,7 +117,7 @@ export function agentMoment(
   valence: 1 | -1,
   size: number,
   script?: string,
-): void {
+): boolean {
   let seen = false
   if (t) {
     const cells = onAir(s.desk).panes[`term:${t.id}`] ?? 0
@@ -124,6 +126,18 @@ export function agentMoment(
   } else seen = openMoment(s, { kind, valence, size })
   emit(s, { type: 'agents/moment', kind, term: t?.id ?? null, seen })
   if (script && t) t.script = { id: script, t: 0, beat: 0 }
+  return seen
+}
+
+/** The terminal goes down, or Claude shows off: the scene has it for AGENTS.sceneSec, and the light behind the game says how to feel. */
+function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
+  const a = s.agents
+  if (s.clock.phase !== 'live' || s.clock.sec < a.sceneFrom) return false
+  a.sceneFrom = s.clock.sec + T.sceneGapSec
+  t.scene = { kind, pick: Math.floor(rand(a.dice) * CRASHES.length), left: T.sceneSec }
+  const crash = kind === 'crash'
+  if (agentMoment(s, t, kind, crash ? -1 : 1, 4)) light(s, crash ? 'angry' : 'happy', kind)
+  return true
 }
 
 /** A moment script's beats, as their time comes: lines in the terminal, toasts, a suggestion. */
@@ -261,6 +275,7 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     cost: 0,
     took: 0,
     steered: 0,
+    messy: false,
   }
   t.feature = o.feature
   t.idleSec = 0
@@ -358,6 +373,8 @@ function landTurn(s: GameState, t: Terminal, job: Job): void {
   print(t, rowOf(turn).landed, 'warn')
   noteTrouble(s, job.feature)
   promptBack(s, t)
+  job.messy = true
+  if (chance(s, T.crashChance)) play(s, t, 'crash')
 }
 
 /** Yes or no to the permission prompt. */
@@ -382,7 +399,8 @@ function explode(s: GameState, t: Terminal, job: Job): void {
   print(t, failure('exploded'), 'error')
   if (chance(s, T.explodeBug)) addBug(s, job.feature, 'feel')
   t.event = 'explosion'
-  agentMoment(s, t, 'explosion', -1, 4)
+  job.messy = true
+  if (!play(s, t, 'crash')) agentMoment(s, t, 'explosion', -1, 4)
 }
 
 /** The seconds the next slam of this terminal re-reads: one more interrupt than it has, up to slamMax. */
@@ -394,6 +412,7 @@ export function slam(s: GameState, t: Terminal): void {
   t.interrupts = Math.min(T.slamMax, t.interrupts + 1)
   t.fade = T.slamFadeSec
   t.job!.reread += secs
+  t.job!.messy = true
   s.agents.today.slams++
   print(t, eventReply(s, 'slam', { secs }) ?? failure('slam', { secs }), 'error')
   if (s.agents.fast) agentMoment(s, t, 'slam', -1, 1)
@@ -413,6 +432,11 @@ export function tickJobs(s: GameState, dt: number): void {
       t.fade = t.interrupts > 0 ? T.slamFadeSec : 0
     }
     playScript(s, t, dt)
+    if (t.scene && (t.scene.left -= dt) <= 0) {
+      if (t.scene.kind === 'crash') print(t, 'Back up. Nothing was saved. Nothing was worth saving.', 'reply')
+      t.scene = null
+    }
+    if (t.scene?.kind === 'crash') continue // down: no work, no bill
     const job = t.job
     if (!job) {
       idle(s, t, dt)
@@ -621,4 +645,6 @@ function finishJob(s: GameState, t: Terminal, job: Job): void {
   t.job = null
   t.idleSec = 0
   if (t.prompt.at === 0 && t.prompt.kind !== 'event') resuggest(s, t)
+  s.agents.clean = job.messy ? 0 : s.agents.clean + 1
+  if (s.agents.clean >= T.oneshotAfter && play(s, t, 'oneshot')) s.agents.clean = 0
 }

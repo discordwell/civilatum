@@ -24,7 +24,7 @@ export type CodingEvent = 'kickoff' | 'tierUp' | 'explosion' | 'broke' | 'slam' 
 
 /** The terminals' moments that have scripts here. */
 export type MomentKind = 'steer' | 'explosion' | 'burnRecord' | 'tierUp' | 'itsBack' | 'broke' | 'mergeConflict' | 'slam'
-  | 'pause' | 'permission'
+  | 'pause' | 'permission' | 'crash' | 'oneshot'
 
 export interface FeaturePrompt {
   feature: FeatureId
@@ -2307,7 +2307,60 @@ export const EXPLOSIONS: Explosion[] = [
  * The terminals' funny moments as scripts: what the terminal shows second by second, and what chat says while its
  * window is in the stream box. Chat lines follow research/chat.md's shape and name no viewer.
  */
+/**
+ * What a crash says, a line at a time, for as long as it lasts. (user, 2026-12-22) "your system can crash with an error
+ * message that taunts you".
+ */
+export interface Crash {
+  head: string
+  lines: readonly string[] // about one every two seconds
+  code: string
+}
+export const CRASHES: readonly Crash[] = [
+  {
+    head: 'VIBESLOP has stopped.',
+    lines: ['It is not coming back.', 'It asked us not to tell you why.', 'It was you.', 'Do not touch anything.', 'Touching things is how we got here.'],
+    code: 'SKILL_ISSUE',
+  },
+  {
+    head: 'Your computer has run into you.',
+    lines: ['Collecting information about what you did... 100%', 'It is a lot of information.', 'Everybody is watching this. Hi, everybody.', 'You could use this time to learn to code.', 'You will not.'],
+    code: 'VIBES_NOT_FOUND',
+  },
+  {
+    head: 'Out of memory.',
+    lines: ['Yours. Ours is fine.', 'It said it was going the wrong way.', 'You watched it go the wrong way.', 'You said "let him cook".', 'He cooked.'],
+    code: 'NOBODY_READ_THE_CODE',
+  },
+  {
+    head: 'Good news: nobody can hack your game now.',
+    lines: ['Bad news: nobody can play it either.', 'Send a report?  [Yes]  [Also yes]', 'Sent.', 'To everyone you went to school with.', 'They are not surprised.'],
+    code: 'GAME_OVER_BUT_FOR_YOU',
+  },
+  {
+    head: 'Segmentation fault (core dumped)',
+    lines: ['You do not know what that means.', 'That is fine. Neither does chat.', 'One person in chat does.', 'They are typing.', 'They are being unbearable about it.'],
+    code: 'MISTAKES_WERE_MADE',
+  },
+]
+
 export const MOMENTS: MomentScript[] = [
+  {
+    id: 'crash',
+    kind: 'crash',
+    weight: 5,
+    trigger: 'A wrong turn nobody caught, or a risky command that blew up, takes the terminal down (agents AGENTS.crashChance).',
+    beats: [],
+    chat: ['LMAOOOO', 'IT CRASHED', 'HACKED', 'have u tried turning it off', 'o7 the laptop', 'its talking to him LOL', 'EVEN THE COMPUTER', 'SKILL ISSUE', 'the error is right tho', 'NAHH', 'buy a new one'],
+  },
+  {
+    id: 'oneshot',
+    kind: 'oneshot',
+    weight: 5,
+    trigger: 'Three prompts in a row with nothing gone wrong (agents AGENTS.oneshotAfter).',
+    beats: [],
+    chat: ['ONESHOT', 'ONE SHOT', 'ONESHOT ONESHOT ONESHOT', 'NO WAY', 'HE COOKED', 'the smoke LMAO', 'little guy goes hard', 'W CLAUDE', 'three in a row??', 'make no mistakes he said', 'CLIP IT'],
+  },
   {
     id: 'steer-boat',
     kind: 'steer',

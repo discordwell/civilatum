@@ -1,0 +1,8 @@
+.tmx-crash,
+.tmx-oneshot {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #111;
+  color: #fff;
+}
