@@ -46,7 +46,7 @@ export const BASE_MODS: Mods = {
   heatGain: 1,
   heatDecay: 0.01,
   issueRate: 1,
-  awayGraceSec: 25,
+  awayGraceSec: 45, // an hour and a half: (user, 2026-12-22) "you *can* get away with sneaking off to vibecode or for lunch"
   autoPresence: false,
   emailTimeMult: 1,
   pingTimeMult: 1,

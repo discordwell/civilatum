@@ -9,13 +9,15 @@ export const INCIDENT_TUNING = {
   quietProbeIn: 999, // nextProbeIn while nothing is scheduled (day 1)
 
   // probing and spread
-  probeIntervalSec: [28, 45] as [number, number], // hacker seconds between probes at stage 0
+  // (user, 2026-12-22) A pace "where you *can* get away with sneaking off to vibecode or for lunch": alarms come rarer and
+  // give you two hours, not 44 minutes. What you leave for longer still falls, and a fallen one costs more than it did.
+  probeIntervalSec: [48, 78] as [number, number], // hacker seconds between probes at stage 0
   stageProbeSpeed: [1, 1.2, 1.4, 1.65, 1.9], // probe clock speed by stage
   spreadSpeedPerCompromised: 0.06, // each compromised system speeds the probe clock by this share
-  dailyProbeSpeedup: 0.2, // each day after startDay speeds the probe clock by this share: late days are frantic
+  dailyProbeSpeedup: 0.06, // each day after startDay speeds the probe clock by this share
   lateralChance: 0.7, // chance a probe lands next to a compromised system when one has an ok neighbour
   socColumns: 4, // the SOC grid the hackers move across
-  probeWindowSec: 22, // hacker seconds a probed system has before it falls
+  probeWindowSec: 60, // hacker seconds a probed system has before it falls
   afterHoursSpeed: 0.5, // hacker speed outside work hours
 
   // containment
@@ -24,7 +26,7 @@ export const INCIDENT_TUNING = {
   restoreDelaySec: 40, // an isolated system can be restored after this
 
   // the meter
-  breachPerCompromisedSec: 0.07, // per compromised system, in hacker seconds
+  breachPerCompromisedSec: 0.1, // per compromised system, in hacker seconds
   breachDecaySec: 0.1, // while nothing is compromised
   breachPerStage: 20,
   maxStage: 4,

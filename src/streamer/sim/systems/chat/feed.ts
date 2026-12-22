@@ -8,6 +8,7 @@ import {
   GUEST_CHAT,
   HANDLES,
   HANDLE_PARTS,
+  NEW_MODEL_CHAT,
   PLAYTEST_CHAT,
   SCENE_CHAT,
   SILENCE_CHAT,
@@ -16,9 +17,10 @@ import {
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
+import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
-import { pausedGame, playsDeadwatch, stakeHeat } from '../audience'
+import { pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
 import { PLAYING_SEC } from '../../../deadwatch/report'
 import { deadwatchStarting } from '../deadwatch'
 import { SOURCES } from '../desk'
@@ -203,7 +205,7 @@ function scene(s: GameState, src: Source): ByMood {
     case 'other':
       return SCENE_CHAT.clutter
     case 'empty':
-      return SCENE_CHAT.empty
+      return dayOne(s) ? SCENE_CHAT.justChatting : reading(s) ? NEW_MODEL_CHAT : SCENE_CHAT.empty // on day 1 he fills it himself
   }
 }
 
@@ -275,7 +277,7 @@ function feedLine(s: GameState): void {
 
 /**
  * Chat bursts on a cue: one of the bursts written for it (BURSTS) that has a token chat can say now, with only those
- * tokens (needs.ts: no SWARM IT before the Swarm is bought).
+ * tokens (needs.ts).
  */
 export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
   const options = BURSTS.filter((b) => b.cues.includes(cue) && b.tokens.some((x) => canSay(s, x)))
@@ -323,7 +325,7 @@ function spontaneous(s: GameState): BurstCue | null {
     case 1:
       return sh.terminal >= 0.5 ? 'slowAgents' : 'bored'
     case 2:
-      return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 ? 'swarm' : null
+      return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 ? 'cooking' : null
     default:
       return chance(s, 0.5) ? 'hypeTrain' : 'bigWin'
   }

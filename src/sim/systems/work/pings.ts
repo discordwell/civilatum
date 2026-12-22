@@ -1,5 +1,5 @@
 // Chat pings. Each has three quick replies, one clock, and a context that decides when it can be sent.
-//   open --good reply--> done   (+0.25 to +0.75 by the share of the clock left)
+//   open --good reply--> done   (WORK.ping.good by the share of the clock left)
 //   open --bad reply--> wrong (WORK.ping.bad; a reply that leaks your agent habit also adds heat)
 //   open --time runs out--> missed (WORK.ping.missed, compounding while Away), or done when the auto-reply catches it
 // (user, 2026-11-30) Answered only in Slacker, the work laptop's chat app (work.app 'chat').

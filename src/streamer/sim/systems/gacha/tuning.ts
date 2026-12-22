@@ -11,6 +11,7 @@ export const GACHA: {
   bigHeat: number
   wastedAt: number
   showBalls: number
+  autoPrice: number
   autoRate: number
   autoFloor: number
   handSec: number
@@ -34,9 +35,11 @@ export const GACHA: {
   wastedAt: 0.92,
   /** The game tells the player to raise to a bet, or to go to the machine, only while the money pays this many balls. */
   showBalls: 60,
-  /** Claude Auto-Spin's drops a second (SPEC 10: one a second, worth 0.85 of hand play). */
+  /** What Claude Auto-Spin costs, once. */
+  autoPrice: 40_000,
+  /** Its drops a second (one a second is worth 0.85 of hand play to chat). */
   autoRate: 1,
-  /** Claude stops dropping while money is under this (the shop's words: "Stops under $1,000"). */
+  /** Claude stops dropping while money is under this. */
   autoFloor: 1_000,
   /** A drop by hand within this long means chat sees him playing, not the machine: auto's 0.85 does not apply. */
   handSec: 4,

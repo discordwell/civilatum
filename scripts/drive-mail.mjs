@@ -1,7 +1,7 @@
 // Plays the mail unit's part of a Streamer Mode day in the real game, by keys and clicks, and checks what the sim
 // did after each step: mail arrives with a toast, Alt+9 opens the inbox, Up and Down and Enter answer mail, mashing
 // types a sponsor's reply, a deal's tag sits on the frame's edge, a guest's email starts their event, a line is
-// answered by a click and by the Say box, the day ends into the summary, and Enter goes to the next bench.
+// answered by a click and by the Say box, the day ends into the summary, and Enter goes to the next day.
 // Screenshots go to the out dir. Exits 1 on a failed check or a page error.
 //
 //   npx vite --port 5444 &
@@ -30,7 +30,7 @@ await page.goto(`${base}?game=streamer&seed=31`)
 await page.waitForFunction(() => window.streamer, null, { timeout: 15000 })
 await page.evaluate(() => document.fonts.ready)
 await run(0.8)
-check(await S(() => window.streamer.getState().clock.phase === 'bench'), 'the run opens on the bench')
+check(await S(() => window.streamer.getState().clock.phase === 'offline'), 'the run opens before its first stream')
 check(await S(() => window.streamer.getState().inbox.mail.length >= 2), 'mail waits from the morning')
 await page.keyboard.press('Enter')
 await run(0.3)
@@ -171,7 +171,7 @@ await shot('10-summary')
 await run(1.8)
 await page.keyboard.press('Enter')
 await run(0.5)
-check(await S(() => window.streamer.getState().clock.phase === 'bench'), 'Enter goes to the next bench')
+check(await S(() => window.streamer.getState().clock.phase === 'offline'), 'Enter goes to the next day')
 
 // The ending, from the fixture the shell offers: publishing is the only one (user, 2026-12-19: "let's not have a time
 // limit or fail state").

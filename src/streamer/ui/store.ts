@@ -67,11 +67,11 @@ export function resumedFrom(s: GameState = state): Resumed | null {
 }
 
 /**
- * The saved run this page could not carry on, while the new run waits on its first bench; null otherwise. Regression
+ * The saved run this page could not carry on, before the new run's first stream; null otherwise. Regression
  * (verify-shell-w3e-r1): a save of another shape gave way to a new run and nothing said so.
  */
 export function refusedSave(s: GameState = state): Refused | null {
-  return refused && s.clock.phase === 'bench' && s.clock.day === 1 ? refused : null
+  return refused && s.clock.phase === 'offline' && s.clock.day === 1 ? refused : null
 }
 
 /** Hand this step's events to their listeners (sound, juice, toasts), save if it is time, and wake React. */
@@ -153,7 +153,7 @@ function frame(now: number): void {
   let due = 0
   for (; acc >= TICK_SEC; acc -= TICK_SEC) due++
   for (let i = 0; i < due; i++) step(state, TICK_SEC)
-  // Published even when nothing moved (the bench, a pause), so a state changed from the console shows within a tick.
+  // Published even when nothing moved (before a stream, a pause), so a state changed from the console shows within a tick.
   if (due > 0) publish()
   raf = requestAnimationFrame(frame)
 }

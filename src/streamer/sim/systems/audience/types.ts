@@ -21,7 +21,7 @@ export interface AudienceInputs {
   /** Share of the chat asks closed in the last 60 s that the player answered; null when none closed. Set by chat. */
   asksAnswered: number | null
   /**
-   * Code is at work: a job working, or a Conductor about to take its next ticket (agents codeAtWork). While it is not
+   * Code is at work: a job working (agents codeAtWork). While it is not
    * (and AUDIENCE.codeGraceSec after), and no prompt is being typed, a terminal on stream is worth no more than just
    * chatting. Set by the agents system.
    */
@@ -62,7 +62,7 @@ export interface Excitement {
 /** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */
 export interface Moment {
   id: number
-  kind: string // what happened, in a word or two: 'jackpot', 'death', 'donation', 'firstSwarm'
+  kind: string // what happened, in a word or two: 'jackpot', 'death', 'donation', 'steer'
   valence: 1 | -1 // a happy thing or a bad one
   size: number // 1 small, 2 to 3 big, 5 huge
   at: number // clock sec
@@ -73,7 +73,7 @@ export interface Moment {
 /** Chat's mood, by interest: under 25, 25 to 50, 50 to 75, over 75. Chat's texture follows it. */
 export type MoodBand = 0 | 1 | 2 | 3
 
-/** One stream's record, for the summary and tomorrow's bench. */
+/** One stream's record, for the summary and the next day. */
 export interface AudienceDay {
   openInterest: number
   openViewers: number

@@ -25,6 +25,7 @@ it("the night's receipt has a line for every kind of money the sim's ledger keep
 it("every sponsor's ad read is paid by typing its slogan once, as the page tells the player to", () => {
   for (const def of MAILS.filter((m) => m.slogan)) {
     const s = createGame(1)
+    dispatch(s, { type: 'clock/skipTutorial' }) // day 2, the first with mail
     dispatch(s, { type: 'clock/goLive' })
     deliver(s, def.id, s.clock.sec)
     const m = s.inbox.mail.at(-1)!
@@ -35,7 +36,7 @@ it("every sponsor's ad read is paid by typing its slogan once, as the page tells
     dispatch(s, { type: 'desk/focus', pane: 'chat' })
     startAdRead()
     dispatch(s, { type: 'stream/emote', expr: 'happy' }) // some reads must be smiled through
-    for (const key of [...sayLine(s).text, 'Enter']) for (const a of sayKey(key, s) ?? []) dispatch(s, a)
+    for (const key of [...sayLine(s)!.text, 'Enter']) for (const a of sayKey(key, s) ?? []) dispatch(s, a)
     for (let t = 0; t < 8 / TICK_SEC; t++) step(s, TICK_SEC)
     expect(s.money.today.income.sponsors, def.id).toBe(m.vars.pay)
   }

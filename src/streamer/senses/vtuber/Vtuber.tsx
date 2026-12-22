@@ -1,0 +1,120 @@
+// A VTuber: the face viewers see of a player with no webcam. (user, 2026-12-22) "if you don't, the game will let you
+// pick a VTuber avatar & TTS so you can type and it'll read your 'responses' live to you."
+//
+// It takes what the cartoon face takes (senses/avatar/XqcFace.tsx) and moves on the same rig. React draws the SVG once;
+// one animation-frame loop writes the attributes that changed.
+import { useId, useLayoutEffect, useRef } from 'react'
+import { readPose, type XqcFaceProps } from '../avatar/XqcFace'
+import { restingMotion, rigTarget, stepRig, type Rig, type RigMotion } from '../avatar/rig'
+import type { FaceMood } from '../avatar/types'
+import type { Painted } from './kit'
+import { character } from './cast'
+import type { VtuberId } from './cast'
+
+/** With no camera, how long a new mood opens with its biggest face: a key pressed to rage rages now, not in a while. */
+const BURST_SEC = 1.7
+
+/** The mood's biggest face over the target, for as long as `since` (seconds into the mood) is in the burst. */
+function burst(r: Rig, mood: FaceMood, since: number): Rig {
+  if (since > BURST_SEC || (mood !== 'happy' && mood !== 'frustrated')) return r
+  if (mood === 'happy')
+    return { ...r, smile: 1, open: 1, drop: 1, laugh: 1, eyeL: 0, eyeR: 0, browL: 0.7, browR: 0.7, pitch: -8, blush: 1 }
+  return { ...r, open: 0.95, drop: 0.9, furrow: 1, rage: 1, shake: 1, lean: 0.9, frown: 0, smile: 0, eyeL: 1, eyeR: 1 }
+}
+
+/** The part of the drawing a window shows: whole from its bottom edge up, closer in when small, as wide as it is. */
+function viewBox(w: number, h: number): string {
+  if (!(w > 0 && h > 0)) return '0 0 400 340'
+  const small = w < 260
+  const s = Math.min(h / (small ? 334 : 376), w / (small ? 244 : 330))
+  return `${200 - w / s / 2} ${340 - h / s} ${w / s} ${h / s}`
+}
+
+export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
+  const { who, pose, mood = 'neutral', voice, at, className, label = 'This is you' } = given
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const svg = useRef<SVGSVGElement>(null)
+  const props = useRef({ pose, mood, voice, at })
+  props.current = { pose, mood, voice, at }
+  const { Drawing, paint } = character(who)
+  useLayoutEffect(() => {
+    const root = svg.current
+    if (!root) return
+    const els = new Map<string, Element[]>()
+    for (const el of root.querySelectorAll('[data-part]')) {
+      const part = el.getAttribute('data-part')!
+      els.set(part, [...(els.get(part) ?? []), el])
+    }
+    const shown = new Map<string, string>()
+    const apply = (next: Painted): void => {
+      for (const [part, attrs] of Object.entries(next)) {
+        const to = els.get(part)
+        if (!to) continue
+        for (const [k, v] of Object.entries(attrs)) {
+          const key = `${part} ${k}`
+          if (shown.get(key) === v) continue
+          shown.set(key, v)
+          for (const el of to) el.setAttribute(k, v)
+        }
+      }
+    }
+    const fit = (): void => {
+      const box = root.getBoundingClientRect()
+      root.setAttribute('viewBox', viewBox(box.width, box.height))
+    }
+    fit()
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
+    resized?.observe(root)
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    let motion: RigMotion | null = null
+    let last = performance.now()
+    let raf = 0
+    const start = last
+    let was = props.current.mood
+    let moodAt = -BURST_SEC
+    const draw = (now: number): void => {
+      const p = props.current
+      const t = p.at ?? (now - start) / 1000
+      if (p.mood !== was) {
+        was = p.mood
+        moodAt = t
+      }
+      const read = readPose(p.pose)
+      let target = rigTarget(read, p.mood, p.voice ?? {}, t)
+      if (!read?.mouth) {
+        // A VTuber talks with the whole mouth.
+        if (p.voice?.talk) target = { ...target, open: Math.min(1, target.open * 1.6) }
+        if (p.at === undefined) target = burst(target, p.mood, t - moodAt)
+      }
+      if (p.at !== undefined || !motion) motion = restingMotion(target)
+      else stepRig(motion, target, (now - last) / 1000)
+      last = now
+      apply(paint(motion.at, motion.vel, t, reduce?.matches ? 0 : 1))
+    }
+    draw(last)
+    const frame = (now: number): void => {
+      raf = requestAnimationFrame(frame)
+      draw(now)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(raf)
+      resized?.disconnect()
+    }
+  }, [paint])
+  const id = (name: string): string => `${uid}-${name}`
+  return (
+    <svg
+      key={who}
+      ref={svg}
+      className={className}
+      viewBox="0 0 400 340"
+      role="img"
+      aria-label={label}
+      data-vtuber={who}
+      style={{ display: 'block', width: '100%', height: '100%' }}
+    >
+      <Drawing id={id} url={(name) => `url(#${id(name)})`} />
+    </svg>
+  )
+}

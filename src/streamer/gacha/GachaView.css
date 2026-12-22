@@ -268,6 +268,10 @@
   background: rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 4px 0 rgba(0, 0, 0, 0.35);
 }
+/* Auto-Spin for sale: its price under its name, so Spin keeps its room. */
+.gg-auto.gg-buy, .gg-large .gg-auto.gg-buy { flex-direction: column; gap: 1px; padding: 0 9px; font-size: 12px; line-height: 1.15; }
+.gg-ctl:has(.gg-buy) .gg-spin { flex: 1 0 auto; padding: 0 10px; }
+.gg-ctl:has(.gg-buy) .gg-ten { flex-shrink: 1; min-width: 0; padding: 0 10px; }
 .gg-auto.gg-on { color: #062a1c; background: #9df2c6; box-shadow: 0 4px 0 #2f9c6e, 0 0 18px rgba(157, 242, 198, 0.55); }
 .gg-spin:hover, .gg-ten:hover, .gg-auto:hover { filter: brightness(1.07); }
 .gg-spin:active, .gg-ten:active, .gg-auto:active { translate: 0 3px; }

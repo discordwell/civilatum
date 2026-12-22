@@ -207,7 +207,7 @@ const EXPERT: Profile = {
   views: { work: true, home: true },
   idle: false,
   prompt: { quality: 1, pretype: true, watch: 2, workflows: 'all', maxAgents: 10, worthShare: 0.25, refactorAt: 15 },
-  attention: { workGlowNow: 2, workGlowSoon: 1, homeGlowGo: 1, homeCheckSec: 8, presenceSec: 18, tunnel: { chance: 0, sec: 0 }, neglectGuard: true },
+  attention: { workGlowNow: 2, workGlowSoon: 1, homeGlowGo: 1, homeCheckSec: 8, presenceSec: 38, tunnel: { chance: 0, sec: 0 }, neglectGuard: true },
   cardPuntChance: 0,
   spend: { order: BUILD_ORDERS.expert, reserveDays: 1.5, maxResearch: 2, plans: true, cloud: 'need', overage: false, recruits: PEOPLE.length },
   life: { eatBelow: 40, stockTo: 4, sleepAt: null, sleepWhenSpent: true },
@@ -229,8 +229,8 @@ const AVERAGE: Profile = {
   views: { work: true, home: true },
   idle: false,
   prompt: { quality: 0.8, pretype: false, watch: 2, workflows: 'unwatched', maxAgents: 6, worthShare: 0.3, refactorAt: 30 },
-  // presenceSec 22 (24 before the walk): the 1.5 s walk back would land the old habit past the 25 s grace every time.
-  attention: { workGlowNow: 3, workGlowSoon: 2, homeGlowGo: 2, homeCheckSec: 15, presenceSec: 22, tunnel: { chance: 0.12, sec: 15 }, neglectGuard: false },
+  // presenceSec: back 3 s before the 45 s Away grace is up, the walk included.
+  attention: { workGlowNow: 3, workGlowSoon: 2, homeGlowGo: 2, homeCheckSec: 15, presenceSec: 42, tunnel: { chance: 0.12, sec: 15 }, neglectGuard: false },
   cardPuntChance: 0.1,
   spend: { order: BUILD_ORDERS.balanced, reserveDays: 1, maxResearch: 2, plans: true, cloud: 'need', overage: false, recruits: PEOPLE.length },
   life: { eatBelow: 30, stockTo: 3, sleepAt: null, sleepWhenSpent: true },
@@ -252,7 +252,7 @@ const NOVICE: Profile = {
   views: { work: true, home: true },
   idle: false,
   prompt: { quality: 0.45, pretype: false, watch: 1, workflows: false, maxAgents: 2, worthShare: 0.3, refactorAt: Infinity },
-  attention: { workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 25, presenceSec: 35, tunnel: { chance: 0.25, sec: 25 }, neglectGuard: false },
+  attention: { workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 25, presenceSec: 55, tunnel: { chance: 0.25, sec: 25 }, neglectGuard: false },
   cardPuntChance: 0.3,
   spend: { order: BUILD_ORDERS.cheapest, reserveDays: 0.5, maxResearch: 3, plans: false, cloud: 'never', overage: false, recruits: 0 },
   life: { eatBelow: 25, stockTo: 2, sleepAt: null, sleepWhenSpent: false },
@@ -292,9 +292,9 @@ const BEGINNER: Profile = {
   prompt: {
     quality: 0.45, pretype: false, watch: 1, workflows: false, maxAgents: 1, worthShare: 0.3, refactorAt: Infinity,
   },
-  // Goes back to work when it blazes, or 45 s after leaving it, when it remembers; three calls in ten it does not hear.
+  // Goes back to work when it blazes, or 65 s after leaving it, when it remembers; three calls in ten it does not hear.
   attention: {
-    workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 20, presenceSec: 45,
+    workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 20, presenceSec: 65,
     tunnel: { chance: 0.3, sec: 25 }, neglectGuard: false,
   },
   cardPuntChance: 0.4,
@@ -429,7 +429,7 @@ export const PROFILES = {
     ...EXPERT,
     name: 'lazy',
     blurb: 'the expert, but it turns to work only for a blazing glow or to stay Active, and ignores the neglect rule',
-    attention: { ...EXPERT.attention, workGlowNow: 3, workGlowSoon: 3, presenceSec: 23, neglectGuard: false },
+    attention: { ...EXPERT.attention, workGlowNow: 3, workGlowSoon: 3, presenceSec: 43, neglectGuard: false },
   },
   'meeting-skipper': { ...EXPERT, name: 'meeting-skipper', blurb: 'the expert, but it never joins a meeting', quirks: { skipMeetings: true } },
   'email-ignorer': { ...EXPERT, name: 'email-ignorer', blurb: 'the expert, but it never answers an email', quirks: { ignoreEmail: true } },

@@ -1,6 +1,6 @@
-// The live screen alone, on any fixture: `?game=streamer&only=ui-live&fixture=<fresh|bench|midRun|lateRun|summary|
+// The live screen alone, on any fixture: `?game=streamer&only=ui-live&fixture=<fresh|morning|midRun|lateRun|summary|
 // won|floored|agents|playtest>`.
-// A fixture on the bench goes live at 0:00. The state holds still unless `&run=1`, so a screenshot or a check sees the
+// A fixture before its stream goes live at 0:00. The state holds still unless `&run=1`, so a screenshot or a check sees the
 // same thing every time; the mouse and the keys still act on it. `&panes=all` adds every pane a run can have (the
 // Roblox window and terminals 2 to 4), for checking crowded layouts.
 import { useEffect } from 'react'
@@ -18,7 +18,7 @@ function setUp(): void {
   const q = query()
   const s = getState()
   if (q.get('panes') === 'all') for (const p of EVERY_LATER_PANE) addPane(s, p)
-  if (s.clock.phase === 'bench') act({ type: 'clock/goLive' })
+  if (s.clock.phase === 'offline') act({ type: 'clock/goLive' })
   refresh()
 }
 setUp()

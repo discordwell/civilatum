@@ -2,7 +2,7 @@
 // whole cells; drags, ghosts and hot zones are the UI's and never reach the sim, only where a window lands.
 import { COLS, ROWS } from './types'
 import type { DeskAction, DeskLayout, DeskState, DeskWindow, OnAir, PaneId, PaneKind, Rect, Source, Zone } from './types'
-import { DEFAULT_FRAME, FRAME_MIN, GRID_PX, KINDS, PANE_HOME, PRESETS } from './tuning'
+import { DAY_ONE, FRAME_MIN, GRID_PX, KINDS, PANE_HOME, PRESETS } from './tuning'
 
 export const kindOf = (p: PaneId): PaneKind => (p.startsWith('term:') ? 'terminal' : (p as PaneKind))
 
@@ -662,20 +662,15 @@ export function addPane(d: DeskState, pane: PaneId): void {
   fixFocus(d)
 }
 
-/** A pane goes away (a terminal whose run ended). The facecam and the run's first panes never do. */
-export function removePane(d: DeskState, pane: PaneId): void {
-  const w = windowOf(d, pane)
-  if (!w) return
-  w.tabs = w.tabs.filter((p) => p !== pane)
-  if (w.tabs.length === 0) d.windows = d.windows.filter((o) => o !== w)
-  else if (w.active === pane) w.active = w.tabs[0]!
-  fixFocus(d)
-}
+/** The desk from day 2 on: the Start preset, the four presets in their slots, focus on the first terminal. */
+export const defaultDesk = (): DeskState => deskOf(PRESETS[0]!, 'term:1')
 
-/** The desk a run starts with: the Start preset, the four presets in their slots, focus on the first terminal. */
-export function defaultDesk(): DeskState {
-  const d: DeskState = { frame: { ...DEFAULT_FRAME }, windows: [], focus: 'term:1', presets: PRESETS.map((p) => structuredClone(p)), lastPreset: 0, nextZ: 1, nextId: 1 }
-  for (const lw of PRESETS[0]!.windows) {
+/** Day 1's desk: the stream and chat, and no terminal. */
+export const dayOneDesk = (): DeskState => deskOf(DAY_ONE, 'chat')
+
+function deskOf(layout: DeskLayout, focus: PaneId): DeskState {
+  const d: DeskState = { frame: { ...layout.frame }, windows: [], focus, presets: PRESETS.map((p) => structuredClone(p)), lastPreset: 0, nextZ: 1, nextId: 1 }
+  for (const lw of layout.windows) {
     d.windows.push({ id: d.nextId++, rect: { ...lw.rect }, tabs: [...lw.tabs], active: lw.active, z: 0, minimized: lw.minimized, home: null })
     raise(d, d.windows[d.windows.length - 1]!)
   }

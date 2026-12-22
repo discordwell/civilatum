@@ -1,21 +1,20 @@
-// What a terminal window shows, read off the sim as a player reads the screen (harness.md 4 and 10): its state, the
-// mini harness in its header, the prompt line split around the cursor, a tool line's parts. And what a key does in a
+// What a terminal window shows, read off the sim as a player reads the screen: its state, the passes in its header, the
+// prompt line split around the cursor, a tool line's parts. And what a key does in a
 // focused terminal, as actions. Pure: the body draws these, and no rule lives here.
 import { FEATURES } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import { cursorAt, keyedChars, typesText } from '../../../../ui/typing/model'
 import {
   AGENTS,
-  compile,
-  harnessOf,
+  jobLeft,
   lettersToSend,
   nextSlamSec,
   showingTurn,
-  stageLeft,
+  speedOf,
   termOf,
   ticketFor,
 } from '../../../sim/systems/agents'
-import type { PromptLine, StageKind, Terminal } from '../../../sim/systems/agents/types'
+import type { PromptLine, Terminal } from '../../../sim/systems/agents/types'
 import type { Action, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
 
@@ -24,17 +23,17 @@ export type TypingMode = 'type' | 'mash'
 
 /**
  * Why the terminal is what it is now, most urgent first: a permission prompt or a wrong turn wants the player, PAUSE IT
- * holds everything, a job can wait for agents or money, re-read after a slam, or work. Idle has no job.
+ * holds everything, a job can be on hold for money, re-read after a slam, or work. Idle has no job.
  */
-export type TermState = 'idle' | 'ask' | 'steer' | 'paused' | 'agents' | 'money' | 'reread' | 'work'
+export type TermState = 'idle' | 'ask' | 'steer' | 'paused' | 'money' | 'reread' | 'work'
 
 export function termState(s: GameState, t: Terminal): TermState {
   const job = t.job
   if (!job) return 'idle'
-  if (job.pass?.ask?.state === 'asking') return 'ask'
+  if (job.pass.ask?.state === 'asking') return 'ask'
   if (showingTurn(job)) return 'steer'
   if (s.agents.paused) return 'paused'
-  if (job.wait) return job.wait
+  if (job.held) return 'money'
   if (job.reread > 0) return 'reread'
   return 'work'
 }
@@ -42,28 +41,23 @@ export function termState(s: GameState, t: Terminal): TermState {
 /** The feature the terminal is on: its job's, else the ticket its next prompt would take. */
 export const featureOf = (s: GameState, t: Terminal): FeatureId | null => t.job?.feature ?? ticketFor(s, t)
 
-/** One card of the mini harness in the header: the lit one carries its seconds left. */
+/** One pass of the job in the header: the lit one carries its seconds left. */
 export interface Pip {
-  label: string
-  agents: number
   state: 'done' | 'lit' | 'wait' | 'todo'
   left: number | null
 }
 
-const LETTER: Record<StageKind, string> = { plan: 'P', build: 'B', test: 'T', judge: 'J', redo: 'B' }
-
-/** The job's stages as pips, or, idle, the stages the chip's harness would run. */
+/** The job's passes, or, idle, the ones a prompt would run. */
 export function pips(s: GameState, t: Terminal): Pip[] {
   const job = t.job
-  if (!job) return compile(harnessOf(s, t.chip)).map((st) => ({ label: LETTER[st.kind], agents: st.agents, state: 'todo', left: null }))
-  // A wrong turn on screen does not stop the stage; a question, PAUSE IT or a wait does.
+  const n = Math.ceil((job?.sec ?? AGENTS.jobSec) / AGENTS.passSec)
+  const at = job ? Math.floor(job.pass.from / AGENTS.passSec) : -1
+  // A wrong turn on screen does not stop the pass; a question, PAUSE IT or a hold does.
   const held = termState(s, t)
-  const waiting = held === 'ask' || held === 'paused' || held === 'agents' || held === 'money'
-  return job.stages.map((st, i) => ({
-    label: LETTER[st.kind],
-    agents: st.agents,
-    state: i < job.stage ? 'done' : i > job.stage ? 'todo' : waiting ? 'wait' : 'lit',
-    left: i === job.stage ? Math.max(0, stageLeft(s, job)) : null,
+  const waiting = held === 'ask' || held === 'paused' || held === 'money'
+  return Array.from({ length: n }, (_, i) => ({
+    state: !job || i > at ? 'todo' : i < at ? 'done' : waiting ? 'wait' : 'lit',
+    left: job && i === at ? Math.max(0, job.reread + (job.pass.to - job.done) / speedOf(s)) : null,
   }))
 }
 
@@ -83,9 +77,7 @@ export interface BusyNote {
 export function busyNote(s: GameState, t: Terminal): BusyNote | null {
   const job = t.job
   if (!job || t.prompt.kind === 'steer') return null
-  const speed = s.agents.fast ? AGENTS.fastSpeed : 1
-  const after = job.stages.slice(job.stage + 1).reduce((a, st) => a + st.sec, 0) / speed
-  return { left: Math.max(0, stageLeft(s, job)) + after, reread: nextSlamSec(t), short: keysToSend(t.prompt) }
+  return { left: Math.max(0, jobLeft(s, job)), reread: nextSlamSec(t), short: keysToSend(t.prompt) }
 }
 
 /**
@@ -140,22 +132,17 @@ export function ticketLabel(f: FeatureId | null): { dept: string; name: string }
 }
 
 /**
- * What a key does in a focused terminal (harness.md 4 and 9; look.md 6): letters and the space fill the prompt (typed
- * or mashed), Enter sends, [ and ] change the spell chip, \ swaps a shout for a ramble, 1 and 2 answer a permission
- * prompt (Y and N would be letters of the prompt). Null when the key is not the terminal's; held keys do nothing.
+ * What a key does in a focused terminal (look.md 6): letters and the space fill the prompt (typed or mashed), Enter
+ * sends, \ swaps a shout for a ramble, 1 and 2 answer a permission prompt (Y and N would be letters of the prompt). Null when the key is not the terminal's; held keys do nothing.
  */
 export function terminalKey(k: KeyPress, s: GameState, term: number, mode: TypingMode): Action[] | null {
   const t = termOf(s, term)
   if (!t) return null
-  const ask = t.job?.pass?.ask?.state === 'asking'
-  const mine = k.key === 'Enter' || k.key === '[' || k.key === ']' || k.key === '\\' || typesText(k.key)
+  const ask = t.job?.pass.ask?.state === 'asking'
+  const mine = k.key === 'Enter' || k.key === '\\' || typesText(k.key)
   if (!mine && !(ask && (k.key === '1' || k.key === '2'))) return null
   if (k.repeat) return []
   if (k.key === 'Enter') return [{ type: 'agents/send', term }]
-  if (k.key === '[' || k.key === ']') {
-    const n = s.agents.harnesses.length + 1 // raw, then each harness
-    return [{ type: 'agents/chip', term, chip: (t.chip + (k.key === ']' ? 1 : n - 1)) % n }]
-  }
   if (k.key === '\\') return [{ type: 'agents/form', term, form: t.form === 'short' ? 'long' : 'short' }]
   if (k.key === '1' || k.key === '2') return [{ type: 'agents/answer', term, allow: k.key === '1' }]
   return mode === 'mash' ? [{ type: 'agents/mash', term, keys: 1 }] : [{ type: 'agents/key', term, key: k.key }]

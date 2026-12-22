@@ -21,7 +21,7 @@ import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
 import { shoutOut } from './windows/chat/shout'
 import { openWaiting } from './windows/inbox/open'
-import { MASH_CHARS, sayKey, sayLine } from './say'
+import { cutTyped, sayKey, typedText } from './say'
 import { act, getState } from './store'
 import { TOAST_MS, toast } from './toasts'
 
@@ -66,7 +66,7 @@ const ARROW_ZONE: Partial<Record<string, Zone>> = {
 export function typingIn(s: GameState): boolean {
   const p = s.desk.focus
   if (p.startsWith('term:')) return (termOf(s, Number(p.slice(5)))?.prompt.at ?? 0) > 0
-  if (p === 'chat') return s.senses.say.chars > 0
+  if (p === 'chat') return typedText() !== ''
   if (p !== 'inbox') return false
   const m = s.inbox.mail.find((x) => x.id === s.inbox.open)
   return m !== undefined && m.typed > 0 && (m.state === 'unread' || m.state === 'read')
@@ -93,8 +93,8 @@ export function wordStart(text: string, at: number): number {
 
 /**
  * Backspace takes back the last key, Option+Backspace the last word, of the text being typed in the focused pane: a
- * prompt's last typed letter (its stops came with the letter before them), a mashed key's characters in the Say box or
- * a reply (verify-tidyui-w3f-r1: the typing models could take nothing back, so Option+Backspace deleted nothing, and in
+ * prompt's last typed letter (its stops came with the letter before them), a letter of the Say box's line, or a mashed
+ * key's characters in a reply (verify-tidyui-w3f-r1: the typing models could take nothing back, so Option+Backspace deleted nothing, and in
  * the inbox Backspace archived the mail whose reply was half typed). Null when it is not that key or nothing is typed.
  */
 export function takeBack(k: KeyPress, s: GameState): Action[] | null {
@@ -110,8 +110,9 @@ export function takeBack(k: KeyPress, s: GameState): Action[] | null {
     return [{ type: 'agents/back', term, to: word ? wordStart(text, at) : Math.max(0, to) }]
   }
   if (p === 'chat') {
-    const chars = s.senses.say.chars
-    return [{ type: 'stream/sayBack', to: word ? wordStart(sayLine(s).text, chars) : Math.max(0, chars - MASH_CHARS) }]
+    const line = typedText()
+    cutTyped(word ? wordStart(line, line.length) : line.length - 1)
+    return []
   }
   const m = s.inbox.mail.find((x) => x.id === s.inbox.open)!
   const reply = replyOf(MAIL_BY_ID[m.def]!) ?? ''
@@ -234,7 +235,8 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (paneHandlers.get(s.desk.focus)?.(k)) return []
   const back = takeBack(k, s)
   if (back || edit) return back ?? []
-  if (s.desk.focus === 'chat' && !k.repeat) return sayKey(k.key, s)
+  // A held letter repeats, as in any box: "NOOOOO".
+  if (s.desk.focus === 'chat' && !(k.repeat && k.key === 'Enter')) return sayKey(k.key, s)
   return null
 }
 
@@ -251,7 +253,7 @@ export const isMuteKey = (k: KeyPress): boolean => k.code === 'KeyM' && !!k.alt 
 /**
  * Route the live stream's keys, and the mute key on every screen. Returns the uninstall. A key is the stream's only if
  * it went down while the stream was live: the phase is read in the capture phase, before any screen has acted on the
- * key, so the bench's Enter that goes live is not also the focused terminal's Enter (verify-project-w2-r1), whichever
+ * key, so the Enter that goes live is not also the focused terminal's Enter (verify-project-w2-r1), whichever
  * listener the page added first.
  */
 export function installKeys(): () => void {

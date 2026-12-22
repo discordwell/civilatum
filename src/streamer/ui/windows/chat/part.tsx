@@ -2,7 +2,7 @@
 // fixture). Four windows share one stream: the default 3x8, the 2x8 strip of preset 3, preset 4's 4x4 and the
 // narrowest the desk allows, 2x3. The panel on the right holds chat at a speed, brings a rainbow name or an ask now,
 // sends money, and measures the page's frames, so 20 lines a second can be watched and timed. The keys work as live:
-// 1 2 3 answer, Up and Down pick, Alt+S shouts out, letters mash the Say box, Enter says it.
+// 1 2 3 answer, Up and Down pick, Alt+S shouts out, letters go in the Say box, Enter says it.
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { chatBurst } from '../../../sim/systems/chat'
@@ -21,7 +21,7 @@ import '../../desk/desk.css'
 
 function setUp(): void {
   const s = getState()
-  if (s.clock.phase === 'bench') act({ type: 'clock/goLive' })
+  if (s.clock.phase === 'offline') act({ type: 'clock/goLive' })
   if (s.clock.phase === 'live') act({ type: 'desk/focus', pane: 'chat' })
   refresh()
 }

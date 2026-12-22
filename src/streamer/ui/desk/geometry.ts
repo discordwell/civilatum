@@ -93,7 +93,7 @@ export const frameIsEmpty = (air: OnAir): boolean =>
 export const BAR_PX = 32
 /** Between a title bar and the facecam drawn under it. */
 const FACE_GAP = 4
-/** A terminal's header row under its title bar: ticket, progress, the harness's pips, cost (terminal.css .tm-head). */
+/** A terminal's header row under its title bar: feature, progress, the passes, cost (terminal.css .tm-head). */
 export const TERM_HEAD_PX = 28
 
 /**

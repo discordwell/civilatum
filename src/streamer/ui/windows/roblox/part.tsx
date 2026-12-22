@@ -21,7 +21,7 @@ type Scene = (typeof SCENES)[number]
 function setUp(scene: Scene): void {
   const s = getState()
   drainOutbox(s) // the fixture's earlier days are old news
-  if (s.clock.phase === 'bench') act({ type: 'clock/goLive' })
+  if (s.clock.phase === 'offline') act({ type: 'clock/goLive' })
   addPane(s, 'roblox')
   if (scene === 'publish') {
     buildTo(s, TOTAL_POINTS)

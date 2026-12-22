@@ -1,4 +1,4 @@
-/** Every number the build runs on (harness.md 2 and 12, builds.md 2.4 and 4). */
+/** Every number the build runs on (builds.md 2.4 and 4). */
 export const BUILD = {
   /** A tier band's features open when the band before it is this share built, so 4 to 6 are open at a time. */
   openAt: 0.5,
@@ -9,8 +9,7 @@ export const BUILD = {
   /** After a clean stamp a feature's prompts are praise for this long. */
   praiseSec: 60,
   /**
-   * The risk word from the expected hidden bugs: low under 0.5, medium under 1.5, high above. harness.md's 1.5 and 4,
-   * scaled to the bug rates here (about a third of the harness's, SPEC 5).
+   * The risk word from the expected hidden bugs: low under 0.5, medium under 1.5, high above.
    */
   riskLow: 0.5,
   riskMedium: 1.5,

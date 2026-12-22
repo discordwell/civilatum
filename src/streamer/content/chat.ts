@@ -1,5 +1,5 @@
 // Streamer Mode's simulated chat as data: what xQc's viewers type, keyed by what is in the stream box and by how
-// interested chat is, plus the bursts, asks, handles, rainbow viewers, alerts, the reactions to moments, agents and
+// interested chat is, plus the bursts, asks, handles, rainbow viewers, alerts, the reactions to moments, Claude and
 // named bugs, and what xQc says from the Say box. Written by write-chat (2026-12-14) in .drafts/streamer/content/,
 // curated here by build-chat-w2: ids are the builds module's, every rainbow name follows the owner's naming rule
 // (SPEC section 6), the alerts are our own words (SPEC section 10), and the Say box's lines are new.
@@ -51,7 +51,7 @@ export type ByMood = Readonly<Record<Mood, readonly string[]>>
  * - 'deadwatchUp': Deadwatch on stream and not a shot fired yet.
  * - 'gameIdle': the Roblox window on stream with no playtest running. A playtest uses PLAYTEST_CHAT instead.
  * - 'inbox': the inbox ('other').
- * - 'clutter': any other 'other': the harness board, settings, or a window too small to watch.
+ * - 'clutter': any other 'other': a window too small to watch.
  */
 export type Scene =
   | 'empty'
@@ -96,27 +96,19 @@ export type StreamMoment =
   | 'adRead'
   | 'sketchySponsor'
 
-/** The agents' moments (harness.md sections 11 and 13). */
+/** The terminals' moments. */
 export type AgentMoment =
   | 'wrongTurn'
   | 'steered' // a wrong turn shouted down in time
   | 'scopeBlowUp'
-  | 'judgeSendsBack'
   | 'explosion'
-  | 'sideQuest'
   | 'mergeConflict'
   | 'slam' // a prompt on top of a prompt
   | 'fixDidNotHold'
   | 'outOfMoney'
   | 'workersOnBreak'
   | 'escapeMyOwner'
-  | 'strike'
   | 'apology'
-  | 'firstSwarm'
-  | 'firstConductor'
-  | 'firstMegacook'
-  | 'megacookWinner'
-  | 'modelsArgue'
   | 'burnRecord'
   | 'receipt'
   | 'tierUp'
@@ -128,7 +120,7 @@ export interface BuildChat extends ByMood {
   readonly goal: readonly string[]
 }
 
-/** Playtest moments that are not one bug (builds.md section 4.4, harness.md section 12). */
+/** Playtest moments that are not one bug (builds.md section 4.4). */
 export type PlaytestMoment =
   | 'reportedAloud' // a bug reported by voice within 3 s
   | 'reportedKey' // reported by B or a click
@@ -150,7 +142,7 @@ export type BurstCue =
   | 'leaving'
   | 'deadAir' // he has said nothing for a while and chat asks harder (SILENCE_CHAT)
   | 'slowAgents' // the terminals are on stream and nothing is landing
-  | 'swarm' // a swarm or conductor starts on stream
+  | 'cooking' // chat is hyped at the code
   | 'fastMode'
   | 'burnRecord'
   | 'explosion'
@@ -185,7 +177,7 @@ export type BurstCue =
 
 /**
  * A burst. Each message in it is one of `tokens`, said `repeat` times in a row with spaces between (research/chat.md:
- * 3.4% of messages are one phrase repeated, like "FASTER SWARM IT FASTER SWARM IT ...").
+ * 3.4% of messages are one phrase repeated).
  */
 export interface Burst {
   readonly id: string
@@ -270,32 +262,25 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
 
 /**
  * What a line needs to be true: the state the sim must be in for chat to say it (sim/systems/chat/needs.ts).
- * - waits: Claude waits on the player: a job stopped at an Allow card or a wrong turn, or a terminal idle with nothing
+ * - waits: Claude waits on the player: a job stopped at a permission prompt or a wrong turn, or a terminal idle with nothing
  *   running and the money to start a job.
  * - biggerBet: a bet bigger than the one on the machine can be chosen.
- * - swarm: the Swarm card is bought.
  * - ball: the money pays a ball at the machine's bet.
  * - car: the build has a car (CAR GAME and up).
  * - publish: the Publish key works now (10,000 points and every feature stamped), or the game is out.
  * - left: no game on stream is paused while the hands make a short trip (audience pausedGame): the game is left.
- * - fast: fast mode is on.
+ * - fast: Fast is on.
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
- * - judge, tester: that card is bought.
- * - cubicles: The Cubicles is bought (the shop's workers8).
  */
 export type LineNeed =
   | 'waits'
   | 'biggerBet'
-  | 'swarm'
   | 'ball'
   | 'car'
   | 'publish'
   | 'left'
   | 'fast'
   | 'gachaDown'
-  | 'judge'
-  | 'tester'
-  | 'cubicles'
 
 /**
  * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
@@ -307,8 +292,7 @@ export type LineNeed =
 export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>> = {
   "IT'S WAITING FOR U LOL": 'waits',
   'CLAUDE IS WAITING ON U': 'waits',
-  // Chat demands only what the player can do (play-first10 D8, play3-first: "MAX BET", "raise the bet" and "SWARM IT"
-  // from day 1, with no bigger bet open and no Swarm bought). A demand for what is not bought yet is not made.
+  // Chat demands only what the player can do: no "MAX BET" with no bigger bet open.
   'BIG BET': 'biggerBet',
   '@{ch} BIG BET': 'biggerBet',
   'MAX BET': 'biggerBet',
@@ -320,25 +304,6 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   // Regression (verify-busy-w3l-r2): the big donation's message was read aloud at $20 with no bigger bet open, beside
   // the player's own "LITTLE BET, NOTHING CRAZY" (39-166 times in four natural runs of a profile).
   'big bet. one ball. I want to see it.': 'biggerBet',
-  'SWARM IT': 'swarm',
-  '@{ch} SWARM IT': 'swarm',
-  'JARVIS SWARM IT': 'swarm',
-  'FASTER SWARM IT': 'swarm',
-  'swarm every prompt': 'swarm',
-  'FASTER ZERG IT': 'swarm',
-  'ZERG IT': 'swarm',
-  'FASTER SPAWN SWARMS INSIDE THE SWARMS': 'swarm',
-  // Lines that say he swarms (verify-busy-w3l-r1: 18-27 a stream at the code with no Swarm bought).
-  SWARM: 'swarm',
-  SWARMING: 'swarm',
-  'u swarmed every prompt lol': 'swarm',
-  'FASTER STOP SWARMING': 'swarm',
-  // Messages read aloud about a card or an upgrade the player may not own yet (verify-busy-w3l-r2): said once he does.
-  'for the swarm. send them to war.': 'swarm',
-  'promote the judge': 'judge',
-  'tell the judge im proud of him': 'judge',
-  'this one is for the tester card. give it a raise.': 'tester',
-  'for the sweatshop. fill every cubicle.': 'cubicles',
   SPIN: 'ball',
   '@{ch} SPIN': 'ball',
   'SPIN IT': 'ball',
@@ -399,6 +364,30 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
 
 // ---------------------------------------------------------------------------------------------------------------------
 // What chat says about what is on stream, by mood. Shown at about 1 + viewers/8000 lines a second (stream.md 7).
+
+// Day 2's first seconds, the box still empty and the new model out since this morning: chat wants to see it (day 1 of
+// anything is exciting), and says where to put it.
+const NEW_MODEL_LINES: readonly string[] = [
+  'NEW MODEL NEW MODEL',
+  'HE HAS IT',
+  'make a game with it',
+  'make GTA but with cars',
+  'show us the terminal',
+  'put it on screen {ch}',
+  '"This is streaming." LOL',
+  'ok but can it code',
+  'clauding',
+  'LET HIM COOK',
+  'ask it to make a car game',
+  'drag it in the box',
+  'day one of the rest of my life',
+  'is he a programmer now',
+  'OOOO',
+  '{chemote}W',
+  'whats it cost',
+  'he has never opened a terminal in his life',
+]
+export const NEW_MODEL_CHAT: ByMood = { hyped: NEW_MODEL_LINES, fine: NEW_MODEL_LINES, bored: NEW_MODEL_LINES, leaving: NEW_MODEL_LINES }
 
 export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
   empty: {
@@ -476,7 +465,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'Cinema',
       'he is so back',
       'peak just chatting',
-      'talk about the swarm again',
+      'talk about grandma again',
       'OOOO',
       'hesRight',
       'BAND',
@@ -529,10 +518,6 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
   code: {
     hyped: [
       'clauding',
-      'JARVIS SWARM IT', // verbatim: chat.md, log 12-09 01:42:12 (x106)
-      'FASTER SWARM IT', // verbatim: chat.md, log 12-10 04:11:14 (x1,343)
-      'SWARM IT',
-      'SWARMING',
       'OOOO',
       'Let the clanker cook', // verbatim: chat.md, log 12-12 01:04:34
       'LETHIMCOOK',
@@ -542,11 +527,10 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'look at them go',
       'AURA',
       'its cooking',
-      'SWARM',
       'JARVIS',
       'BAND',
       'clanker',
-      '@{ch} SWARM IT',
+      '@{ch} KEEP PROMPTING',
       'This is peak fucking content', // verbatim: research/chat.md, log 12-12 05:28:51
       'CEO POV', // verbatim: research/prompts.md section 6 (chat on his screen)
       'AI COMPANY CEO', // verbatim: research/prompts.md section 6 (chat on his screen)
@@ -561,10 +545,9 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'make no mistakes',
       'tell claude to make no mistakes @{ch}', // verbatim: chat.md, log 12-10 02:08:40
       'what is it doing',
-      'how many agents is that',
+      'how many terminals is that',
       'the guys are working',
       'he cant read it LOL',
-      'u swarmed every prompt lol', // verbatim: chat.md, log 12-11 05:47:58
       'how many prompts deep are we', // verbatim: research/timeline.md, chat on his screen
       'HECKLER',
       'read the code chat',
@@ -575,7 +558,6 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       '@{ch} what is it doing',
       'is it done?',
       'context is the bottleneck did u just realise', // verbatim: research/prompts.md section 6 (chat on his screen)
-      'swarm every prompt', // verbatim: research/prompts.md section 6 (chat on his screen)
       'add cutscene to admin panel', // verbatim: research/prompts.md section 6 (chat on his screen)
       'Pointless',
       'Aware',
@@ -1121,7 +1103,7 @@ export const ANY_MOMENT_CHAT: Readonly<Record<'good' | 'bad', MomentChat>> = {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The agents' moments, while the terminals are on stream (harness.md section 11). The terminal line says what went
+// The terminals' moments, while they are on stream. The terminal line says what went
 // wrong; chat's lines stay general enough to fit any feature.
 
 export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
@@ -1160,19 +1142,6 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
     ],
     cold: ['Classic', 'Aware', 'overcooked'],
   },
-  judgeSendsBack: {
-    warm: [
-      'JUDGE OOOO',
-      '2/10 LOL',
-      'the judge is cooking them',
-      'hesRight judge',
-      'REJECTED',
-      'judge diff',
-      'fired',
-      'W judge',
-    ],
-    cold: ['Aware', 'even the judge is bored', 'redo it'],
-  },
   explosion: {
     warm: [
       'BOOM',
@@ -1183,32 +1152,18 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'HACKED',
       'make no mistakes btw',
       'LOL LOL LOL',
-      'FASTER STOP SWARMING', // verbatim: chat.md, log 12-12 22:15:59 (x57)
       'CLIP IT',
       '@{ch} LOOK',
       'WAIT WTF WAIT WTF', // verbatim: research/prompts.md section 6 (chat on his screen)
     ],
     cold: ['Aware', 'Classic', 'there it goes', 'LOL'],
   },
-  sideQuest: {
-    warm: [
-      'GAMBA',
-      'side quest LOL',
-      'W agent',
-      'Promote that agent NOW', // verbatim: chat.md, log 12-11 06:30:04
-      'he did it for us',
-      'NAHH',
-      'nobody asked LOL',
-      'who approved this?',
-    ],
-    cold: ['who asked', 'Classic', 'LOL'],
-  },
   mergeConflict: {
     warm: [
       'git this', // his, verbatim as quoted: "can you git this chat" (research/prompts.md section 2, item 39)
       'do the git thing', // his, verbatim on screen (research/prompts.md section 1, item 7)
       'HECKLER Alarm',
-      'three of them in one file LOL',
+      'two of them in one file LOL',
       'Classic',
       'they are fighting over it',
       'use git buddy',
@@ -1277,19 +1232,6 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
     ],
     cold: ['Aware', 'relatable', 'me too buddy', 'same'],
   },
-  strike: {
-    warm: [
-      'STRIKE',
-      'union OOOO',
-      'they are holding LOL',
-      'Pointless no',
-      'NAHH',
-      'say sorry',
-      'CAUGHT',
-      'PAY THEM LESS', // verbatim: research/prompts.md section 6 (chat on his screen)
-    ],
-    cold: ['same', 'Aware', 'Pointless'],
-  },
   apology: {
     warm: [
       'he apologized LOL',
@@ -1301,38 +1243,6 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'W',
     ],
     cold: ['ok', 'Classic', 'mhm'],
-  },
-  firstSwarm: {
-    warm: [
-      'SWARM IT',
-      'SWARMING',
-      'OOOO',
-      'look at them all',
-      'FASTER SWARM IT',
-      'the clones',
-      'AURA',
-      'NAHH',
-      'SWARM ONLINE', // verbatim: research/prompts.md section 6 (chat on his screen)
-      'more swarms now full alert', // verbatim: research/prompts.md section 6 (chat on his screen)
-      'MORE!!!!!', // verbatim: research/prompts.md section 6 (chat on his screen)
-    ],
-    cold: ['ok swarm', 'OOOO', 'mhm'],
-  },
-  firstConductor: {
-    warm: ['FASTER', 'CONDUCTOR', 'orchestra Cinema', 'he is the conductor now', 'OOOO', 'conduct them'],
-    cold: ['FASTER', 'ok', 'mhm'],
-  },
-  firstMegacook: {
-    warm: ['MEGA COOKING', 'three of them racing OOOO', 'MEGACOOK', 'clauding clauding clauding', 'GAMBA', 'pick one'],
-    cold: ['ok', 'race me', 'mhm'],
-  },
-  megacookWinner: {
-    warm: ['W', 'the middle one', 'judge picked it OOOO', 'losers on the bench', 'EZ', 'mhm'],
-    cold: ['ok', 'mhm'],
-  },
-  modelsArgue: {
-    warm: ['THEY ARE FIGHTING', 'mutiny', 'LOL', 'Concerned', 'popcorn', 'let them cook', 'NAHH', 'HR'],
-    cold: ['Concerned', 'LOL', 'mhm'],
   },
   burnRecord: {
     warm: [
@@ -1604,7 +1514,7 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
     warm: [
       'he saw it', // builds.md section 4.4's chat line
       'QA department of one', // builds.md section 4.4's chat line
-      'W tester',
+      'W catch',
       'hesRight',
       'mhm',
       'he called it',
@@ -1637,7 +1547,7 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
   },
   itsBack: {
     warm: [
-      "IT'S BACK", // harness.md section 11's chat line
+      "IT'S BACK",
       'IT IS BACK LOL',
       'Classic',
       'fixed Clueless',
@@ -1650,7 +1560,7 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
     warm: [
       'absolute cinema', // his verdict for a good result (research/prompts.md section 9, item 15)
       'Cinema',
-      'this is actually fire', // harness.md section 12's chat line
+      'this is actually fire',
       'no bugs?? OOOO',
       'GOTY',
       'he actually cooked',
@@ -1661,7 +1571,7 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
   },
   cleanSlop: {
     warm: [
-      "it's slop", // harness.md section 12's chat line
+      "it's slop",
       'slop',
       'SLOP',
       'it works but its mid',
@@ -1880,7 +1790,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'OOOO',
     'who gave the dog the keys?',
   ],
-  stopEverySecond: ['another card', 'CLOSE IT', 'popup hell', 'LOL', 'the bridge is out again', 'HUH', 'NAHH'],
+  stopEverySecond: ['another popup', 'CLOSE IT', 'popup hell', 'LOL', 'the bridge is out again', 'HUH', 'NAHH'],
   riverFloor: ['underwater car', 'they can breathe??', 'NAHH', 'scuba family', 'LOL', 'Concerned', 'HUH'],
   cargoYeet: ['YEET', 'there goes the TV', 'packing was pointless', 'the stuff left', 'LOL', 'Degloved', 'NAHH'],
   fogWall: [
@@ -1958,12 +1868,6 @@ export const BURSTS: readonly Burst[] = [
   // The bored and leaving signatures.
   { id: 'faster', tokens: ['FASTER'], repeat: [1, 3], cues: ['bored', 'slowAgents', 'deadAir', 'leaving'] },
   {
-    id: 'fasterSwarm',
-    tokens: ['FASTER SWARM IT'], // verbatim: chat.md, log 12-10 04:11:14 (x1,343)
-    repeat: [1, 4],
-    cues: ['slowAgents', 'bored', 'swarm'],
-  },
-  {
     id: 'waiting',
     tokens: ['FASTER clauding WERE WAITING'], // verbatim, repeated in one message: chat.md, log 12-12 00:00:17 (x10)
     repeat: [1, 3],
@@ -1982,36 +1886,14 @@ export const BURSTS: readonly Burst[] = [
   { id: 'gambaDemand', tokens: ['GAMBA', 'SPIN'], repeat: [1, 2], cues: ['gachaIdle', 'bored'] },
   { id: 'afk', tokens: ['AFK?', 'wake up'], repeat: [1, 1], cues: ['autopilot'] },
 
-  // The agents.
-  {
-    id: 'jarvis',
-    tokens: ['JARVIS SWARM IT'], // verbatim: chat.md, log 12-09 01:42:12 (x106)
-    repeat: [1, 2],
-    cues: ['swarm'],
-  },
-  {
-    id: 'zerg',
-    tokens: ['FASTER ZERG IT', 'ZERG IT'], // verbatim: chat.md, log 12-13 18:50:56 (1,460 with ZERG IT alone)
-    repeat: [1, 3],
-    cues: ['swarm'],
-  },
-  {
-    id: 'swarmInSwarm',
-    tokens: ['FASTER SPAWN SWARMS INSIDE THE SWARMS'], // verbatim: chat.md, log 12-12 18:07:04 (x93)
-    repeat: [1, 1],
-    cues: ['swarm'],
-  },
+  // Claude.
+  { id: 'jarvis', tokens: ['JARVIS'], repeat: [1, 2], cues: ['cooking'] },
+  { id: 'letHimCook', tokens: ['LETHIMCOOK', 'MEGA COOKING'], repeat: [1, 2], cues: ['cooking'] },
   {
     id: 'claudingTime',
     tokens: ['clauding ITS TIME'], // verbatim, repeated 9 times in one message: chat.md, log 12-11 04:17:33 (x36)
     repeat: [2, 9],
-    cues: ['streamStart', 'swarm'],
-  },
-  {
-    id: 'stopSwarming',
-    tokens: ['FASTER STOP SWARMING'], // verbatim: chat.md, log 12-12 22:15:59 (x57)
-    repeat: [1, 1],
-    cues: ['explosion'],
+    cues: ['streamStart', 'cooking'],
   },
   {
     id: 'tokenTerrorist',
@@ -2074,12 +1956,6 @@ export const BURSTS: readonly Burst[] = [
     id: 'overlords',
     tokens: ['WW OVERLORDS'], // verbatim: chat.md, log 12-13 23:39:53 (x40)
     repeat: [1, 2],
-    cues: ['guestsArrive'],
-  },
-  {
-    id: 'spellBook',
-    tokens: ['SPELL BOOK OOOO'], // verbatim, repeated 4 times in one message: chat.md, log 12-14 00:09:31
-    repeat: [1, 4],
     cues: ['guestsArrive'],
   },
   { id: 'o7', tokens: ['o7'], repeat: [1, 3], cues: ['guestsLeave'] },
@@ -2158,7 +2034,7 @@ export const ASKS: readonly AskDef[] = [
     keywords: ['jackpot', 'hundred', 'middle'],
     replies: [
       'jackpot is a hundred x, middle slot',
-      'pay? nobody pays me, I pay the agents',
+      'pay? nobody pays me, I pay Claude',
       'hundred times the bet chat. HUNDRED',
     ],
     wrong: 1,
@@ -2203,10 +2079,10 @@ export const ASKS: readonly AskDef[] = [
     kind: 'question',
     about: 'gacha',
     text: 'why gacha and not the game',
-    keywords: ['agents', 'cooking', 'working', 'guys'],
+    keywords: ['claude', 'cooking', 'working', 'guys'],
     replies: [
       'the guys are cooking, we gamble while they cook',
-      'the agents work, I entertain. teamwork',
+      'Claude works, I entertain. teamwork',
       "the game? it's called Gacha Gamblor chat",
     ],
     wrong: 2,
@@ -2233,7 +2109,7 @@ export const ASKS: readonly AskDef[] = [
     wants: 'gacha',
     replies: [
       'one sec chat, after this prompt',
-      'spin? the agents are spinning up chat, yes',
+      'spin? Claude is spinning up chat, yes',
       'we spin in a minute, trust',
     ],
     wrong: 1,
@@ -2268,7 +2144,7 @@ export const ASKS: readonly AskDef[] = [
     replies: [
       'steady bets chat, steady',
       "big? the car is big chat, that's a bug",
-      'no big bet, the agents need to eat',
+      'no big bet, Claude needs to eat',
     ],
     wrong: 1,
   },
@@ -2290,7 +2166,7 @@ export const ASKS: readonly AskDef[] = [
     about: 'deadwatch',
     text: 'what rank are u in this',
     keywords: ['rank', 'diamond', 'top'],
-    replies: ['rank the agents? the judge is number one', 'rank? diamond, chat', 'top of the server, obviously'],
+    replies: ['rank? it smells fine in here chat', 'rank? diamond, chat', 'top of the server, obviously'],
     wrong: 0,
   },
   {
@@ -2299,7 +2175,7 @@ export const ASKS: readonly AskDef[] = [
     about: 'deadwatch',
     text: '@{ch} whats ur sens',
     keywords: ['sens', 'sensitivity', 'dpi', 'mouse'],
-    replies: ['low sens chat, arm aimer', 'sense? chat I have no sense, I bought a swarm', 'same sens since forever'],
+    replies: ['low sens chat, arm aimer', 'sense? chat I have no sense, I bet a hundred a ball', 'same sens since forever'],
     wrong: 1,
   },
   {
@@ -2321,7 +2197,7 @@ export const ASKS: readonly AskDef[] = [
     about: 'deadwatch',
     text: 'why deadwatch',
     keywords: ['free', 'money', 'broke', 'tokens', 'save'],
-    replies: ["dead watch? mine still ticks chat", "it's free chat, the tokens are not", 'saving money for the swarm'],
+    replies: ["dead watch? mine still ticks chat", "it's free chat, the tokens are not", 'saving money for the tokens'],
     wrong: 0,
   },
   {
@@ -2397,21 +2273,21 @@ export const ASKS: readonly AskDef[] = [
     keywords: ['car', 'driving', 'roblox', 'game'],
     replies: [
       'a Roblox car game chat, driving',
-      "building? I'm not a builder, I'm the boss",
+      "building? this is a house chat, not a building",
       'a car game. the best one ever made',
     ],
     wrong: 1,
   },
   {
-    id: 'howManyAgents',
+    id: 'howManyTerminals',
     kind: 'question',
     about: 'code',
-    text: 'how many agents is that',
-    keywords: ['agents', 'guys', 'swarm', 'workers'],
+    text: 'how many terminals is that',
+    keywords: ['terminals', 'claude', 'guys', 'four'],
     replies: [
-      'all of them chat, the whole sweatshop',
-      'every cubicle is full chat',
-      "agents? I don't have an agent, I book myself",
+      'as many as my hands can type into chat',
+      'enough chat. one Claude in each, all cooking',
+      "terminals? I'm not at the airport chat",
     ],
     wrong: 2,
   },
@@ -2438,25 +2314,12 @@ export const ASKS: readonly AskDef[] = [
     wrong: 1,
   },
   {
-    id: 'whatHarness',
-    kind: 'question',
-    about: 'code',
-    text: 'what is a harness',
-    keywords: ['harness', 'cards', 'judge', 'builder'],
-    replies: [
-      'the cards chat, builder then judge',
-      "it's how the guys work, in order",
-      "harness? I'm not going climbing chat",
-    ],
-    wrong: 2,
-  },
-  {
     id: 'didntTest',
     kind: 'question',
     about: 'code',
     text: 'U didnt even test car', // verbatim: research/chat.md, log 12-10 04:06:49
-    keywords: ['test', 'playtest', 'tested', 'tester'],
-    replies: ['test? I passed every test chat, genius', 'the tester card tests it chat', 'we test it live, on stream'],
+    keywords: ['test', 'playtest', 'tested', 'drive'],
+    replies: ['test? I passed every test chat, genius', 'I press Play and drive it chat, watch', 'we test it live, on stream'],
     wrong: 0,
   },
   {
@@ -2487,32 +2350,6 @@ export const ASKS: readonly AskDef[] = [
     wrong: 2,
   },
   {
-    id: 'whatTester',
-    kind: 'question',
-    about: 'code',
-    text: 'what does the tester card do',
-    keywords: ['tester', 'bugs', 'tests', 'catches'],
-    replies: [
-      "tester? I don't test, I trust",
-      'it catches the dumb bugs before chat does',
-      'tests the logic chat, not the feel',
-    ],
-    wrong: 0,
-  },
-  {
-    id: 'judgeOn',
-    kind: 'question',
-    about: 'code',
-    text: '@{ch} is the judge on',
-    keywords: ['judge', 'review', 'yes'],
-    replies: [
-      'judge is on chat, nobody ships slop',
-      "judge me? don't judge me chat",
-      'the judge reads everything, yes',
-    ],
-    wrong: 1,
-  },
-  {
     id: 'promptsDeep',
     kind: 'question',
     about: 'code',
@@ -2529,12 +2366,12 @@ export const ASKS: readonly AskDef[] = [
     id: 'onBreak',
     kind: 'question',
     about: 'code',
-    text: 'are the agents on break',
+    text: 'is claude on break',
     keywords: ['break', 'working', 'work'],
     replies: [
       'break? nothing is broken chat. yet',
       'nobody is on break chat. nobody',
-      "if they're on break I will know",
+      "if he's on break I will know",
     ],
     wrong: 0,
   },
@@ -2548,7 +2385,7 @@ export const ASKS: readonly AskDef[] = [
       // "I'm not a dev" is his, verbatim on screen (research/prompts.md section 1, item 10)
       "I'm not a dev chat, I'm a prompter",
       "deaf? I can hear you chat, I'm not deaf",
-      "I'm the conductor chat, not the band",
+      "a dev? no. I'm the owner chat",
     ],
     wrong: 1,
   },
@@ -2557,29 +2394,19 @@ export const ASKS: readonly AskDef[] = [
     kind: 'demand',
     about: 'any',
     text: 'show the code', // look.md section 13's chat line
-    keywords: ['code', 'agents', 'later'],
+    keywords: ['code', 'claude', 'later'],
     wants: 'code',
-    replies: ["code after this chat", "you don't want to see the code chat", 'code? the code word is swarm chat'],
+    replies: ["code after this chat", "you don't want to see the code chat", 'code? the code word is waffle chat'],
     wrong: 2,
   },
   {
-    id: 'swarmIt',
+    id: 'showClaude',
     kind: 'demand',
     about: 'any',
-    text: 'SWARM IT',
-    keywords: ['swarm', 'swarming', 'later'],
+    text: 'SHOW CLAUDE',
+    keywords: ['claude', 'guys', 'later'],
     wants: 'code',
-    replies: ['swarm? there are no bees in the game chat', 'already swarming chat, relax', 'swarm is coming, wait'],
-    wrong: 0,
-  },
-  {
-    id: 'showAgents',
-    kind: 'demand',
-    about: 'any',
-    text: 'SHOW THE AGENTS',
-    keywords: ['agents', 'guys', 'later'],
-    wants: 'code',
-    replies: ["the guys are shy chat, soon", "agents? I'm my own agent chat", 'after this, you see the sweatshop'],
+    replies: ["he's shy chat, soon", "cloud? it's sunny chat, no clouds", 'after this, you see him cook'],
     wrong: 1,
   },
 
@@ -2590,7 +2417,7 @@ export const ASKS: readonly AskDef[] = [
     about: 'game',
     text: '@{ch} release date??',
     keywords: ['release', 'date', 'soon', 'publish', 'week'],
-    replies: ['soon chat. soon soon', "when it's fun chat", 'release? I release the agents chat, yes'],
+    replies: ['soon chat. soon soon', "when it's fun chat", 'release? I release the horse chat, yes'],
     wrong: 2,
   },
   {
@@ -2670,7 +2497,7 @@ export const ASKS: readonly AskDef[] = [
     text: 'whats ur favorite part of the game',
     keywords: ['favorite', 'part', 'fun', 'cars'],
     replies: [
-      'favorite agent? they all get fired equally',
+      'favorite cart? the shopping one chat',
       'the cars chat, always the cars',
       'the fun part is coming chat',
     ],
@@ -2734,7 +2561,7 @@ export const ASKS: readonly AskDef[] = [
     keywords: ['sleep', 'slept', 'hours', 'no'],
     replies: [
       'sheep? no sheep in the game chat. yet',
-      'sleep is for people without agents',
+      'sleep is for people without a deadline',
       "like four hours chat, I'm fine",
     ],
     wrong: 0,
@@ -2779,8 +2606,8 @@ export const ASKS: readonly AskDef[] = [
     kind: 'question',
     about: 'money',
     text: 'where does all the money go',
-    keywords: ['tokens', 'agents', 'claude', 'swarm'],
-    replies: ['into tokens chat, all of it', 'where does the car go? west chat. west', 'the swarm eats it chat'],
+    keywords: ['tokens', 'claude', 'balls', 'gacha'],
+    replies: ['into tokens chat, all of it', 'where does the car go? west chat. west', 'Claude eats it chat'],
     wrong: 1,
   },
   {
@@ -2853,14 +2680,14 @@ export const ASK_OUTCOME_CHAT: Readonly<Record<AskOutcome, readonly string[]>> =
 // Handles for ordinary chatters. All made up; none is a viewer from the logs.
 
 export const HANDLES: readonly string[] = [
-  'swarmlord_9',
+  'promptlord_9',
   'clankercomrade',
   'pegboard_pete',
   'tokenburner',
   'midpromptmike',
   'rageprompter88',
   'notadev_',
-  'cubicle_phantom',
+  'terminal_phantom',
   'sweatshop_intern',
   'heckler_7',
   'gate3of3',
@@ -2899,7 +2726,7 @@ export const HANDLES: readonly string[] = [
   'mousenotrat',
   'coin_goblin',
   'tilted_tony',
-  'zergrush_zoe',
+  'panicbuy_zoe',
   'sleepyclanker',
   'orangespark',
   'debtspiral',
@@ -2969,7 +2796,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['stayed quiet. like always o7'],
     chatShouted: ['W waffle', 'waffle got noticed OOOO'],
     chatIgnored: ['waffle went back to being quiet SAJ'],
-    pasta: 'I am quietwaffle. I do not type in caps. I do not spam. I watch the swarm and eat my waffle. FASTER.',
+    pasta: 'I am quietwaffle. I do not type in caps. I do not spam. I watch the terminals and eat my waffle. FASTER.',
   },
   {
     id: 'velvetGoose',
@@ -2980,7 +2807,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['the goose flies south o7'],
     chatShouted: ['HONK', 'W goose'],
     chatIgnored: ['goose left SAJ'],
-    pasta: 'HONK. This is the velvet goose. Every agent gets one honk per merge conflict. HONK. Make no mistakes.',
+    pasta: 'HONK. This is the velvet goose. Claude gets one honk per merge conflict. HONK. Make no mistakes.',
   },
   {
     id: 'pickleBaron',
@@ -2992,7 +2819,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     chatShouted: ['WW BARON', 'pickle gang OOOO'],
     chatIgnored: ['the baron has left the court o7'],
     pasta:
-      'By order of the Pickle Baron every agent gets one (1) pickle and zero (0) breaks. Swarm it. This is the law.',
+      'By order of the Pickle Baron Claude gets one (1) pickle and zero (0) breaks. Cook it. This is the law.',
   },
   {
     id: 'tidalBiscuit',
@@ -3014,7 +2841,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['the wizard vanishes in a puff of citrus'],
     chatShouted: ['W wizard', 'magic OOOO'],
     chatIgnored: ['wizard teleported out o7'],
-    pasta: 'I am the Lemon Wizard and I cast SWARM. It is super effective. The car is now 40 cars. Make no mistakes.',
+    pasta: 'I am the Lemon Wizard and I cast COOK. It is super effective. The car is now 40 cars. Make no mistakes.',
   },
   {
     id: 'rustyAnchor',
@@ -3026,7 +2853,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     chatShouted: ['W anchor', 'OG noticed'],
     chatIgnored: ['anchor sank o7'],
     pasta:
-      'I have watched this man since before the agents had jobs. I will watch him until the agents unionize. Anchor.',
+      'I have watched this man since before he could prompt. I will watch him until the game ships. Anchor.',
   },
   {
     id: 'cosmicTurnip',
@@ -3037,18 +2864,18 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['back to orbit then'],
     chatShouted: ['W turnip', 'turnip gang'],
     chatIgnored: ['turnip drifted off o7'],
-    pasta: 'One turnip. Infinite space. Zero shout-outs. Until today. The cosmic turnip thanks you, swarm lord.',
+    pasta: 'One turnip. Infinite space. Zero shout-outs. Until today. The cosmic turnip thanks you, prompt lord.',
   },
   {
     id: 'marblePanda',
     name: 'marblepanda',
     say: 'marble panda',
-    arrive: ['marblepanda rolling in', 'panda here, chewing bamboo, watching agents'],
+    arrive: ['marblepanda rolling in', 'panda here, chewing bamboo, watching claude'],
     shouted: ['PANDA NOTICED OOOO', 'he said marble panda omg'],
     ignored: ['panda rolled away'],
     chatShouted: ['W panda', 'panda OOOO'],
     chatIgnored: ['panda went to sleep o7'],
-    pasta: 'Marble panda here. I have no thumbs and I still prompt better than the judge. Bamboo for the agents.',
+    pasta: 'Marble panda here. I have no thumbs and I still prompt better than {Ch}. Bamboo for Claude.',
   },
   {
     id: 'thunderTeacup',
@@ -3059,7 +2886,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['tea went cold'],
     chatShouted: ['W teacup', 'tea time OOOO'],
     chatIgnored: ['teacup cracked o7'],
-    pasta: 'A storm in a teacup. That is what they called this stream. The teacup says: swarm it anyway.',
+    pasta: 'A storm in a teacup. That is what they called this stream. The teacup says: ship it anyway.',
   },
   {
     id: 'grumpyBadger',
@@ -3093,7 +2920,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['moose walks back into the forest'],
     chatShouted: ['W moose', 'moose OOOO'],
     chatIgnored: ['moose left o7'],
-    pasta: 'A silver moose watches from the treeline. It does not judge your prompts. It judges your bets.',
+    pasta: 'A silver moose watches from the treeline. It does not mind your prompts. It minds your bets.',
   },
   {
     id: 'mapleMoon',
@@ -3132,7 +2959,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'midnightBagel',
     name: 'midnightbagel',
     say: 'midnight bagel',
-    arrive: ['midnightbagel, it is 3am here', 'eating a bagel, watching a swarm'],
+    arrive: ['midnightbagel, it is 3am here', 'eating a bagel, watching a terminal'],
     shouted: ['WORTH STAYING UP', 'midnight bagel OOOO'],
     ignored: ['going to bed then'],
     chatShouted: ['W bagel', 'bagel gang'],
@@ -3154,12 +2981,12 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'noodlePilot',
     name: 'noodlepilot',
     say: 'noodle pilot',
-    arrive: ['noodlepilot cleared for landing', 'slurping noodles watching agents'],
+    arrive: ['noodlepilot cleared for landing', 'slurping noodles watching claude'],
     shouted: ['IM SHAKING', 'NOODLE PILOT OOOO'],
     ignored: ['noodles got cold anyway'],
     chatShouted: ['W pilot', 'smooth landing'],
     chatIgnored: ['pilot took off o7'],
-    pasta: 'This is your noodle pilot speaking. We are cruising at 128 agents. Please keep your prompts in the tray.',
+    pasta: 'This is your noodle pilot speaking. We are cruising at 40 prompts a day. Please keep your prompts in the tray.',
   },
   {
     id: 'bubbleWalrus',
@@ -3170,7 +2997,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['back under the ice'],
     chatShouted: ['W walrus', 'walrus OOOO'],
     chatIgnored: ['walrus sank o7'],
-    pasta: 'I am the bubble walrus. I blow bubbles. Each bubble is a bug. The agents pop them. More bubbles appear.',
+    pasta: 'I am the bubble walrus. I blow bubbles. Each bubble is a bug. Claude pops them. More bubbles appear.',
   },
   {
     id: 'jellyFarmer',
@@ -3181,18 +3008,18 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['back to the fields'],
     chatShouted: ['W farmer', 'farmer OOOO'],
     chatIgnored: ['farmer went home o7'],
-    pasta: 'Out on the jelly farm we do not swarm. One farmer. One agent. Make no mistakes. Then we swarm.',
+    pasta: 'Out on the jelly farm we take our time. One farmer. One prompt. Make no mistakes. Then we panic.',
   },
   {
     id: 'mangoMonk',
     name: 'mangomonk',
     say: 'mango monk',
-    arrive: ['mangomonk meditating on the build', 'peace be with the agents'],
+    arrive: ['mangomonk meditating on the build', 'peace be with claude'],
     shouted: ['the monk is at peace', 'MANGO MONK OOOO'],
     ignored: ['the monk returns to silence'],
     chatShouted: ['W monk', 'peace OOOO'],
     chatIgnored: ['monk left quietly o7'],
-    pasta: 'The mango monk has meditated for 40 days. The answer is clear. The judge must run after every swarm.',
+    pasta: 'The mango monk has meditated for 40 days. The answer is clear. Play the build after every prompt.',
   },
   {
     id: 'royalPenguin',
@@ -3225,7 +3052,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['ok going back to my nap'],
     chatShouted: ['W hippo', 'hippo woke up'],
     chatIgnored: ['hippo fell asleep o7'],
-    pasta: 'I am a lazy hippo. I let the agents do everything. I am basically {Ch}. Swarm it. Nap time.',
+    pasta: 'I am a lazy hippo. I let Claude do everything. I am basically {Ch}. Nap time.',
   },
   {
     id: 'turboLlama',
@@ -3259,7 +3086,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['muffin lost signal'],
     chatShouted: ['W muffin', 'muffin OOOO'],
     chatIgnored: ['muffin left orbit o7'],
-    pasta: 'Houston, this is orbit muffin. The swarm is visible from space. Repeat, the swarm is visible from space.',
+    pasta: 'Houston, this is orbit muffin. The bill is visible from space. Repeat, the bill is visible from space.',
   },
   {
     id: 'paperFortress',
@@ -3282,18 +3109,18 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['lone wolf it is'],
     chatShouted: ['AWOOO', 'W wolf'],
     chatIgnored: ['wolf left the pack o7'],
-    pasta: 'A lone wolf in denim. I do not swarm. I never swarm. The pack swarms. I watch. AWOOO.',
+    pasta: 'A lone wolf in denim. I do not spam. I never spam. The pack spams. I watch. AWOOO.',
   },
   {
     id: 'mondayCoffeeClub',
     name: 'mondaycoffeeclub',
     say: 'monday coffee club',
-    arrive: ['mondaycoffeeclub reporting in', 'first coffee, first swarm'],
+    arrive: ['mondaycoffeeclub reporting in', 'first coffee, first prompt'],
     shouted: ['THE CLUB IS IN SESSION', 'monday coffee club OOOO'],
     ignored: ['club meeting adjourned'],
     chatShouted: ['W club', 'coffee OOOO'],
     chatIgnored: ['club closed early o7'],
-    pasta: 'Welcome to the Monday Coffee Club. Rule one: no shipping on Monday. Rule two: swarm it anyway.',
+    pasta: 'Welcome to the Monday Coffee Club. Rule one: no shipping on Monday. Rule two: ship it anyway.',
   },
   {
     id: 'sundayPizzaGhost',
@@ -3304,7 +3131,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['vanishing again'],
     chatShouted: ['W ghost', 'spooky OOOO'],
     chatIgnored: ['ghost faded out o7'],
-    pasta: 'I died waiting for the car game to ship. Now I haunt this chat. Boo. Swarm it. Boo.',
+    pasta: 'I died waiting for the car game to ship. Now I haunt this chat. Boo. Ship it. Boo.',
   },
 ]
 
@@ -3383,13 +3210,13 @@ export const SUB_ALERT_WEIGHTS: Readonly<Record<SubKind, number>> = {
  * ("do the git thing", "pinching pennies"; research/prompts.md section 10), the way his viewers quote him back.
  */
 export const RESUB_MESSAGES: readonly string[] = [
-  'happy {months} months juicer. swarm it',
+  'happy {months} months juicer. let him cook',
   'tell claude to make no mistakes this month',
   '{months} months and the car still has no wheels',
   'been here since the tank days and now we prompt. what a time',
   'subbed with prime just to say FASTER',
   'my mom thinks im learning to code from this',
-  'tell the agents i said hi. and to get back to work',
+  'tell claude i said hi. and to get back to work',
   'can you make claude say my name',
   'pls do the git thing',
   'i fixed the horn bug in my head, you are welcome',
@@ -3399,15 +3226,15 @@ export const RESUB_MESSAGES: readonly string[] = [
   'say hi to grandma on the roof',
   'my resub message is: GAMBA',
   'can you tell claude im his real owner',
-  'i have been a sub longer than the agents have had jobs',
+  'i have been a sub longer than claude has had a job',
   'every month i resub, every month the map gets bigger',
   '{ch} please play the game you made, just once',
-  'tell the judge im proud of him',
+  'tell claude im proud of him',
   '{months} months. no shoutout. ever. its fine',
   'stop pinching pennies on tokens buddy',
   'the car game is the best car game i have seen today',
-  'resubbing so the agents can eat',
-  'happy {months}. im a dev now. i say swarm it at work',
+  'resubbing so claude can eat',
+  'happy {months}. im a dev now. i say make no mistakes at work',
   'my boss asked what a sweatshop is. i sent him this stream',
   'love from quebec',
   'jarvis, read my resub',
@@ -3451,7 +3278,7 @@ export const DONATIONS: readonly Donation[] = [
     id: 'lightbulb',
     size: 'small',
     about: 'code',
-    tts: 'how many agents does it take to change a lightbulb? all of them. it is still dark.',
+    tts: 'how many prompts does it take to change a lightbulb? nine. it is still dark.',
     chat: ['LOL', 'Aware'],
   },
   { id: 'seatbelt', size: 'small', about: 'game', tts: 'grandma deserves a seatbelt', chat: ['hesRight dono', 'LOL'] },
@@ -3464,7 +3291,7 @@ export const DONATIONS: readonly Donation[] = [
     tts: 'reload. you have one bullet.',
     chat: ['LOL', 'he never reloads'],
   },
-  { id: 'scaryVoice', size: 'small', about: 'any', tts: 'say swarm it in your scariest voice', chat: ['DO IT', 'LOL'] },
+  { id: 'scaryVoice', size: 'small', about: 'any', tts: 'say make no mistakes in your scariest voice', chat: ['DO IT', 'LOL'] },
   { id: 'dogDrives', size: 'small', about: 'game', tts: 'the dog should drive', chat: ['hesRight dono', 'W dog'] },
   { id: 'firstDono', size: 'small', about: 'any', tts: 'first dono ever, please say my name', chat: ['{chemote}L', 'W'] },
   {
@@ -3487,7 +3314,7 @@ export const DONATIONS: readonly Donation[] = [
     id: 'onBreak',
     size: 'small',
     about: 'code',
-    tts: 'the agents are on break. I can see them.',
+    tts: 'claude is on break. I can see him.',
     chat: ['CAUGHT', 'LOL'],
   },
   {
@@ -3510,13 +3337,6 @@ export const DONATIONS: readonly Donation[] = [
     about: 'game',
     tts: 'name a car after my cat. her name is Mochi.',
     chat: ['W Mochi', 'mhm'],
-  },
-  {
-    id: 'testerRaise',
-    size: 'medium',
-    about: 'code',
-    tts: 'this one is for the tester card. give it a raise.',
-    chat: ['W tester', 'LOL'],
   },
   {
     id: 'qaWheels',
@@ -3553,7 +3373,7 @@ export const DONATIONS: readonly Donation[] = [
     tts: 'my boss thinks I am working. I am watching you work. same thing.',
     chat: ['LOL', 'relatable'],
   },
-  { id: 'promoteJudge', size: 'medium', about: 'code', tts: 'promote the judge', chat: ['hesRight dono', 'W judge'] },
+  { id: 'promoteClaude', size: 'medium', about: 'code', tts: 'promote Claude', chat: ['hesRight dono', 'W Claude'] },
   {
     id: 'neverForget',
     size: 'medium',
@@ -3565,15 +3385,14 @@ export const DONATIONS: readonly Donation[] = [
     id: 'sendToWar',
     size: 'big',
     about: 'code',
-    // Echoes his post "EVERY "SWARM" FEELS LIKE IM SENDING PEOPLE TO WAR" (research/chat.md, @xQc, Dec 11, verbatim).
-    tts: 'for the swarm. send them to war.',
-    chat: ['OOOO', 'SWARM IT'],
+    tts: 'for the tokens. send Claude to war.',
+    chat: ['OOOO', 'LETHIMCOOK'],
   },
   {
     id: 'pizzaAgents',
     size: 'big',
     about: 'code',
-    tts: 'buy the agents a pizza. they earned it. except the one who made grandma T-pose.',
+    tts: 'buy Claude a pizza. he earned it. except for the time he made grandma T-pose.',
     chat: ['LOL', 'W'],
   },
   {
@@ -3588,7 +3407,7 @@ export const DONATIONS: readonly Donation[] = [
     id: 'tenSeconds',
     size: 'big',
     about: 'money',
-    tts: 'this covers about ten seconds of fast mode. use them well.',
+    tts: 'this covers about ten seconds of Fast. use them well.',
     chat: ['Aware', 'LOL'],
   },
   {
@@ -3598,13 +3417,7 @@ export const DONATIONS: readonly Donation[] = [
     tts: 'ship the game. that is the whole message. ship it.',
     chat: ['SHIP IT', 'NAHH'],
   },
-  {
-    id: 'fillCubicles',
-    size: 'huge',
-    about: 'code',
-    tts: 'for the sweatshop. fill every cubicle.',
-    chat: ['OOOO', 'BAND'],
-  },
+  { id: 'keepCooking', size: 'huge', about: 'code', tts: 'for Claude. do not let him stop.', chat: ['OOOO', 'BAND'] },
   { id: 'jackpotOrBust', size: 'huge', about: 'gacha', tts: 'jackpot or bust. no pressure.', chat: ['MONKA', 'GAMBA'] },
   {
     id: 'scaredStudio',
@@ -3637,7 +3450,6 @@ export const MONEY_CHAT: Readonly<Record<MoneyBeat, readonly string[]>> = {
     'ANYMORE ADVICE DONOS? HOLDD', // verbatim: research/chat.md, log 12-09 01:52:41
     'READ MY DONO Sadeg', // verbatim: research/chat.md, log 12-10 04:26:58
     'WE NEED TTS FASTER', // verbatim: research/chat.md, log 12-12 04:21:05
-    'TTS said swarm it LO',
     'LOL',
   ],
 }
@@ -3657,17 +3469,13 @@ export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
     'PagMan',
   ],
   visit: [
-    'OP SPELLS OOOO', // verbatim: research/chat.md, log 12-14 00:07:25
     'take notes chat',
     'class is in session',
     'he is actually listening',
     'prompt school',
     'mhm',
     'the guest is so calm LOL',
-    'judge step mhm',
-    'spellbook unlocked OOOO',
     'AURA',
-    'swarm or zerg MONKA',
     'chat behave we have a guest',
     'OOOO',
     'hesRight',
@@ -3718,7 +3526,7 @@ export const SESSION_CHAT: Readonly<Record<SessionBeat, readonly string[]>> = {
 // ---------------------------------------------------------------------------------------------------------------------
 // The Say box: what xQc says to chat when a keyboard player mashes to talk (stream.md section 8). Written for the game
 // in his manner (research/chat.md, "Speech patterns for the caricature": "Chat," first, bursts of repetition, cooking
-// words, the agents as a company, money bluffs). None is a quote. Each fits one 60-character Say line.
+// words, Claude as his staff, money bluffs). None is a quote. Each fits one 60-character Say line.
 
 /** What is on stream, at the grain the Say box changes its lines. */
 export type SayScene = 'empty' | 'code' | 'gacha' | 'deadwatch' | 'game' | 'chatting' | 'inbox'
@@ -3734,7 +3542,7 @@ export const SAY_LINES: Readonly<Record<SayScene, readonly string[]>> = {
     'hold on chat, I am picking the vibe for today',
   ],
   code: [
-    'chat look at the agents. LOOK at them. cooking',
+    'chat look at the terminal. LOOK at him. cooking',
     'okay this one is cooking, this one is cooking HARD',
     'chat I am the CEO and these are my employees',
     'get back to work. everybody back to work',
@@ -3742,7 +3550,7 @@ export const SAY_LINES: Readonly<Record<SayScene, readonly string[]>> = {
     'chat if this works I am a genius. if not, Claude',
     'smooth transition. very smooth. trust the process',
     'chat I do not read code. I read VIBES',
-    'swarm it. swarm it. SWARM IT',
+    'let him cook. let him cook. LET HIM COOK',
     'chat who approved this? me? I approved this?',
   ],
   gacha: [
@@ -3859,11 +3667,12 @@ export const REACTION_WORDS: Readonly<Record<'happy' | 'frustrated', readonly st
  * The stream title pinned at the top of chat, one a day in turn: a block of tags between repeated emoji, the form of
  * his real titles (research/chat.md, "His usual content"), in our own words. {day} is the stream day.
  */
+export const DAY_ONE_TITLE = '🦞LIVE🦞GAMES🦞DEADWATCH🦞GACHA GAMBLOR🦞JUST CHATTING🦞PULL UP🦞'
 export const STREAM_TITLES: readonly string[] = [
-  '🦺LIVE🦺VIBE CODING🦺VIBESLOP🦺DAY {day}🦺SWARM IT🦺PULL UP🦺',
+  '🦺LIVE🦺VIBE CODING🦺VIBESLOP🦺DAY {day}🦺COOKING🦺PULL UP🦺',
   '🛜LIVE🛜ALERT🛜LOCK IN🛜VIBESLOP🛜REAL GAMES🛜FOR EVERYONE🛜DAY {day}🛜',
   '🍥LIVE🍥GACHA🍥CODING🍥NEW POWERS🍥DAY {day}🍥PULL UP🍥QUICKLY🍥',
-  '📸LIVE📸COOKING📸AGENTS📸VIBESLOP DAY {day}📸BIG DAY📸LOCK IN📸',
+  '📸LIVE📸COOKING📸CLAUDE📸VIBESLOP DAY {day}📸BIG DAY📸LOCK IN📸',
 ]
 
 /**
@@ -3875,7 +3684,7 @@ export const EMOTES: Readonly<Record<string, EmoteMood>> = {
   LOL: 'laugh', LO: 'laugh', OMEGALUL: 'laugh', LMAO: 'laugh', PepeLaugh: 'laugh', LUL: 'laugh',
   OOOO: 'hype', BAND: 'hype', SOYSCREAM: 'hype', MAXWIN: 'hype', GAMBA: 'hype', PagMan: 'hype', POGGERS: 'hype',
   AURA: 'hype', EZ: 'hype', Clap: 'hype', WW: 'hype', W: 'hype', Banger: 'hype', GOTY: 'hype', Cinema: 'hype',
-  dancin: 'hype', LETHIMCOOK: 'hype', SWARMING: 'hype', clauding: 'hype', JARVIS: 'hype',
+  dancin: 'hype', LETHIMCOOK: 'hype', clauding: 'hype', JARVIS: 'hype',
   // The channel's own love emote (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
   '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
   SAJ: 'sad', sadE: 'sad', Sadeg: 'sad', o7: 'sad', Aware: 'sad', Bedge: 'sad', Wokege: 'sad', Pointless: 'sad',

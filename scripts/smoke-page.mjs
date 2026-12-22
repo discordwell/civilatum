@@ -5,7 +5,7 @@
 //   pnpm build:streamer && node scripts/smoke-page.mjs dist streamer
 //   pnpm build:civilatum && node scripts/smoke-page.mjs dist civilatum
 //
-// For Streamer Mode it opens the page on its Streamr.tv login, presses Enter to log in under the default name and Enter again to go
+// For Streamer Mode it opens the page on its Streamr.tv login, presses Enter to log in under the default name and Go live to go
 // live, then the dev pages ?only=deadwatch and ?fixture=midRun; every Streamer Mode address carries the senses' fakes,
 // so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
 // not: that one request's failure is the game's to shrug off, and is no failure of the page. For both games
@@ -99,11 +99,11 @@ try {
       await page.keyboard.press('Enter')
       await page.waitForFunction(() => window.streamer?.channel?.get().loggedIn, null, { timeout: 5000 })
         .catch(() => fail('Enter did not log in'))
-      if ((await phase(page)) !== 'bench') return fail(`opened on ${await phase(page)}, not the bench`)
+      if ((await phase(page)) !== 'offline') return fail(`opened on ${await phase(page)}, not before the first stream`)
       await page.waitForTimeout(1000)
-      await page.keyboard.press('Enter')
+      await page.locator('[data-setup] button', { hasText: 'Go live' }).click({ timeout: 5000 }).catch(() => fail('no Go live on the set-up screen'))
       await page.waitForFunction(() => window.streamer?.getState().clock.phase === 'live', null, { timeout: 5000 })
-        .catch(() => fail('Enter did not go live'))
+        .catch(() => fail('Go live did not go live'))
       await page.waitForTimeout(3000) // a few seconds of the stream itself
     })
     await visit(`?only=deadwatch&${FAKES}`)

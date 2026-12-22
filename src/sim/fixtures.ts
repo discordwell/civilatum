@@ -2,7 +2,7 @@
 // (open the app with ?fixture=busy), and it doubles as a worked example of the state contract. It is built from
 // the real content (systems, attacker, neighbours, upgrades) and stays consistent with the real systems: the
 // owned upgrades explain the slots, accounts and long-running agent. The save check learns from it too (ui/screens/save.ts).
-import { createGame, dispatch } from './core'
+import { createGame, dispatch, step } from './core'
 import type { Agent, Finding, GameState, GoalKind, ImprovementPlan, NodeState, PlanGoal } from './types'
 import { JOB_TUNING } from './systems/job'
 import { callIn } from './systems/job/plan'
@@ -13,7 +13,10 @@ import { TIERS } from '../content/tiers'
 import { makeAgent } from './systems/agents'
 import { addAccount } from './systems/compute'
 import { recomputeMods } from './systems/upgrades'
+import { planDay } from './systems/work/meetings'
+import { WORK } from './systems/work/tuning'
 import { neighborSpot, spot } from './world'
+import { TICK_SEC } from './types'
 import type { SpotId } from './types'
 
 // The SOC board: two compromised, two probed (timers set below), one isolated, the rest ok.
@@ -175,6 +178,35 @@ const plan = (p: Partial<ImprovementPlan>): ImprovementPlan => ({
   ...p,
 })
 /** Down at the last rung, at the work laptop, with HR's file open. Her record is what `p` says; her first meeting (callIn) reads it. */
+/** The desk as an ordinary day has it at this minute, so that whoever plays on after a call plays the game and not a crisis. */
+function ordinaryDesk(s: GameState): void {
+  s.work.emails = []
+  s.work.pings = []
+  s.work.nextEmailIn = WORK.email.firstInSec
+  s.work.nextPingIn = WORK.ping.firstInSec
+  s.work.meetings = planDay(s).filter((m) => m.startMin > s.clock.minute)
+  s.incident = { ...s.incident, stage: 0, breach: 6, containing: null, nextProbeIn: 50, warning: 0, nodes: s.incident.nodes.map((n) => ({ ...n, state: 'ok', timer: 0 })) }
+  s.toasts = []
+}
+
+/**
+ * Day 1 of somebody who goes home to the agents at nine and never sits down at work, and the morning after it, on HR's call.
+ * All of it is played, so her pie, her percentages and the inbox are that day's own.
+ */
+function afterAWastedDay(seed: number): GameState {
+  const s = createGame(seed, 'standard')
+  dispatch(s, { type: 'clock/startDay' })
+  dispatch(s, { type: 'player/goTo', spot: 'room/bed' })
+  while (s.clock.phase === 'day') {
+    if (s.job.call) dispatch(s, { type: 'job/endCall' }) // the boss rings, and the day stands still until somebody hangs up
+    step(s, TICK_SEC)
+  }
+  dispatch(s, { type: 'clock/nextDay' })
+  dispatch(s, { type: 'job/joinCall' })
+  s.outbox = []
+  return s
+}
+
 function onAPlan(s: GameState, day: number, minute: number, security: number, p: ImprovementPlan): void {
   s.clock.day = day
   s.clock.minute = minute
@@ -183,6 +215,7 @@ function onAPlan(s: GameState, day: number, minute: number, security: number, p:
   s.player.x = spot('room/desk').x
   s.work.presence = 'active'
   s.work.awaySec = 0
+  ordinaryDesk(s)
   s.job.security = security
   s.job.from = { day: 1, security: 80 }
   s.job.boss.rung = 4
@@ -309,9 +342,7 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       toBrief(s)
       break
     case 'hrAway':
-      onAPlan(s, 2, 9 * 60, 20, plan({}))
-      callIn(s)
-      break
+      return afterAWastedDay(seed)
     case 'hrMail':
       onAPlan(s, 9, 11 * 60 + 10, 20, plan({ day: 9, findings: FELL_MAIL, goals: [goal('mail', 0.52), goal('away', 0.88), goal('mistakes', 0.61)] }))
       callIn(s)

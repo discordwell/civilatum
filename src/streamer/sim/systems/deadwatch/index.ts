@@ -56,7 +56,7 @@ export const deadwatchSystem: System = {
       today: { kills: 0, headshots: 0, deaths: 0, playSec: 0, autopilotSec: 0, idleSec: 0 },
     }
   },
-  // Nobody plays Deadwatch on the bench: the audience reads it as idle, not the spine's default half-good player.
+  // Nobody plays Deadwatch off stream: the audience reads it as idle, not the spine's default half-good player.
   onDayStart(s) {
     s.deadwatch.today = { kills: 0, headshots: 0, deaths: 0, playSec: 0, autopilotSec: 0, idleSec: 0 }
     feed(s)

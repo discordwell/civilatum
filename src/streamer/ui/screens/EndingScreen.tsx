@@ -11,7 +11,7 @@ import { fmtInt, fmtMoney } from '../format'
 import { readBest, sensesClass } from '../save'
 import { newGame, useGame } from '../store'
 import { logInForNewRun, useChannel } from '../../identity/record'
-import { XqcFace } from '../../senses/avatar/XqcFace'
+import { YouFace } from '../senses/YouFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import '../windows/facecam/facecam.css'
 import './ending.css'
@@ -114,7 +114,7 @@ export function EndingScreen() {
     <div className="sm-screen sm-end won" data-ending={kind}>
       <div className="sm-end-light" aria-hidden="true" />
       <figure className="sm-end-face">
-        <XqcFace mood="happy" label={name} />
+        <YouFace mood="happy" label={name} />
         <figcaption className="sm-end-name">{name}</figcaption>
       </figure>
       <div className="sm-end-words">

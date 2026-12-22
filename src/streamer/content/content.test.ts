@@ -1,7 +1,7 @@
 // What the simulation and the views count on from the written content, whoever writes the next line.
 import { expect, it } from 'vitest'
 import { fillChannel, hasChannel, localChannel } from '../identity/channel'
-import { createGame } from '../sim/core'
+import { createGame, dispatch } from '../sim/core'
 import { fill as fillChat } from '../sim/systems/chat/feed'
 import { needsOf } from '../sim/systems/chat/needs'
 import { fill as fillMail } from '../ui/windows/inbox/mailText'
@@ -18,6 +18,7 @@ const blanks = (v: unknown): string[] => [...new Set(strings(v).flatMap((t) => t
 
 it('every blank a chat line, a mail or an agent line carries is one the code that shows it fills', () => {
   const s = createGame(1)
+  dispatch(s, { type: 'clock/skipTutorial' }) // day 2, the first with mail
   // Chat: a blank nobody fills loses its braces and reads as a bare word. The guests' lines take the guest's handle.
   const filled = (b: string): boolean => {
     const t = fillChat(s, b)

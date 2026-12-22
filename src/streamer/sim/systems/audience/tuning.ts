@@ -5,21 +5,21 @@ export const AUDIENCE = {
   sScale: 1.1,
   /** Interest under this, with the target under it too, is 0: the meter reads 0 and the dead-chat count runs. */
   zeroBelow: 1,
-  /** Day 1 cannot kill the stream: interest never falls under this on day 1 (economy.md). */
-  day1Floor: 10,
+  /** Day 2, the first with a desk to fill, cannot kill the stream: interest never falls under this (economy.md). */
+  firstDeskFloor: 10,
   /**
-   * (play-w3d) Day 1's first seconds are for reading the screen: interest does not fall under its opening value for
-   * this long, so a new player's empty frame no longer costs half the viewers before they have read what it says.
+   * (play-w3d) Its first seconds are for reading the screen: interest does not fall under its opening value for this
+   * long, so a new player's empty frame costs nothing before they have read what it says.
    */
-  day1GraceSec: 30,
+  firstDeskGraceSec: 40,
   /**
-   * After the grace, day 1's chat drifts off before it leaves: interest falls with a lag this many times the usual at
-   * first, easing back to the usual over day1EaseSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
+   * After the grace, that day's chat drifts off before it leaves: interest falls with a lag this many times the usual at
+   * first, easing back to the usual over firstDeskEaseSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
    * with Gacha Gamblor idle on stream, interest went from 54 at 30 s to 22 at 39 s, the moment the grace ended, faster
    * than a new player can read the top bar's arrow and act. Now about 44 at 39 s, and the floor at about 80 s.
    */
-  day1EaseSlow: 4,
-  day1EaseSec: 45,
+  firstDeskEaseSlow: 4,
+  firstDeskEaseSec: 45,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
   day1Interest: 55,
   carry: 0.4,

@@ -23,7 +23,7 @@
   color: var(--tm-dim);
 }
 
-/* ---------- header: department, feature, progress, the harness's pips, cost ---------- */
+/* ---------- header: department, feature, progress, the prompt's passes, cost ---------- */
 .tm-head {
   flex: none;
   display: flex;
@@ -77,16 +77,6 @@
   background: var(--sm-good);
   transition: width 400ms var(--sm-ease);
 }
-.tm-auto {
-  flex: none;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-weight: 800;
-  font-size: 10px;
-  font-stretch: 112%;
-  color: #0b1a1e;
-  background: #ff7ad9;
-}
 .tm-pips {
   flex: none;
   display: inline-flex;
@@ -107,10 +97,6 @@
   line-height: 16px;
   color: var(--sm-text-3);
   background: rgba(233, 239, 240, 0.06);
-}
-.tm-pip sub {
-  font-size: 8px;
-  vertical-align: 0;
 }
 .tm-pip em {
   margin-left: 3px;
@@ -274,30 +260,6 @@
 .tm-l.error::before {
   content: '✕';
 }
-.tm-tag {
-  display: inline-block;
-  min-width: 14px;
-  margin-right: 5px;
-  padding: 0 3px;
-  border-radius: 3px;
-  text-indent: 0;
-  text-align: center;
-  font-weight: 700;
-  font-size: 9.5px;
-  line-height: 14px;
-  color: #0b1a1e;
-  background: var(--tag);
-}
-.tm-tag.t1 { --tag: #8fc8ff; }
-.tm-tag.t2 { --tag: #4fe0a4; }
-.tm-tag.t3 { --tag: #c3a8ff; }
-.tm-tag.t4 { --tag: #ffd15c; }
-.tm-tag.t5 { --tag: #ff9fd9; }
-.tm-tag.t6 { --tag: #7fe3e9; }
-.tm-tag.t7 { --tag: #ffb36b; }
-.tm-tag.t8 { --tag: #b8f5d8; }
-.tm-tag.t9 { --tag: #e3ecee; }
-
 /* A fresh session's welcome, as Claude Code opens (day-default.png). */
 .tm-welcome {
   flex: none;
@@ -479,7 +441,6 @@
 .tm-flash.good { --flash: var(--sm-good); }
 .tm-flash.bad { --flash: #ff7a6a; }
 .tm-flash.wait { --flash: var(--sm-hype-2); }
-.tm-flash.hype { --flash: #ff9fd9; }
 @keyframes tm-flash {
   0% { opacity: 0; transform: scale(1.12); }
   7% { opacity: 1; transform: scale(1); }
@@ -487,7 +448,7 @@
   100% { opacity: 0; }
 }
 
-/* ---------- the prompt line: the spell chip, then xQc's suggestion with the player's typing over it ---------- */
+/* ---------- the prompt line: xQc's suggestion with the player's typing over it ---------- */
 .tm-prompt {
   position: relative;
   flex: none;
@@ -495,7 +456,7 @@
   align-items: flex-start;
   gap: 8px;
   margin: 4px 8px 6px;
-  padding: 6px 10px 8px 6px;
+  padding: 6px 10px 8px;
   border-radius: 6px;
   background: #111c20;
   box-shadow: inset 0 0 0 1px var(--sm-line-2);
@@ -525,24 +486,6 @@
 .tm-prompt.steer {
   background: #2a1210;
   box-shadow: inset 0 0 0 1px rgba(255, 106, 106, 0.6);
-}
-.tm-chip {
-  flex: none;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 4px;
-  font-family: var(--sm-font);
-  font-weight: 800;
-  font-size: 10px;
-  font-stretch: 112%;
-  line-height: 18px;
-  white-space: nowrap;
-  color: #0b1a1e;
-  background: var(--sm-hype-2);
-}
-.tm-chip.raw {
-  color: var(--sm-text-2);
-  background: rgba(233, 239, 240, 0.1);
 }
 .tm-text {
   flex: 1;
@@ -716,9 +659,6 @@
     border-radius: 50%;
     font-size: 0;
   }
-  .tm-pip sub {
-    display: none;
-  }
   .tm-pips {
     gap: 3px;
   }
@@ -731,7 +671,7 @@
 }
 .sm-term.compact .tm-prompt {
   margin: 2px 6px 5px;
-  padding: 4px 8px 6px 4px;
+  padding: 4px 8px 6px;
 }
 .sm-term.compact .tm-card {
   margin-top: 2px;

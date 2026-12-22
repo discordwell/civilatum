@@ -7,7 +7,8 @@ import { installChannelApi, useLoggedIn } from '../identity/record'
 import { Root } from './Root'
 import { installKeys } from './keys'
 import { LiveScreen } from './live/LiveScreen'
-import { BenchScreen } from './bench/BenchScreen'
+import { DayOne } from './opening/DayOne'
+import { Offline } from './opening/Offline'
 import { EndingScreen } from './screens/EndingScreen'
 import { Paused } from './screens/Screens'
 import { SummaryScreen } from './screens/SummaryScreen'
@@ -19,17 +20,17 @@ export const MIN_READABLE_SCALE = 0.72
 
 /**
  * The screen for the run's phase. Publishing is the only end (user, 2026-12-19: "let's not have a time limit or fail
- * state"), so the ending is drawn for a published run alone (save.ts turns an older build's lost run into a bench).
+ * state"), so the ending is drawn for a published run alone.
  */
 export function PhaseScreen() {
   const s = useGame()
   switch (s.clock.phase) {
-    case 'bench':
-      return <BenchScreen />
+    case 'offline':
+      return s.clock.day === 1 ? <DayOne s={s} /> : <Offline />
     case 'live':
       return (
         <>
-          <LiveScreen />
+          {s.clock.day === 1 ? <DayOne s={s} /> : <LiveScreen />}
           {s.clock.paused && <Paused s={s} />}
         </>
       )

@@ -356,46 +356,9 @@
 }
 /* The pace (play-w3f): the sentence, and its word coloured by where it lands: Early green, On time blue, Late slate.
    No alarm colour: no day ends the run (user, 2026-12-19: "let's not have a time limit or fail state"). */
-.sm-sum-progress .pace {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.sm-sum-progress .built {
   color: var(--sm-text-2);
   font-size: var(--t-14);
-}
-.sm-sum-progress .pace em {
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-style: normal;
-  font-size: var(--t-12);
-  font-weight: 800;
-  color: #0b1a1e;
-  background: var(--sm-good);
-}
-.sm-sum-progress .pace.onTime em {
-  background: var(--sm-info);
-}
-.sm-sum-progress .pace.late em {
-  color: var(--sm-text);
-  background: rgba(125, 151, 168, 0.32);
-}
-/* Day 1's night: the forecast and its word, then the lever on a line of its own. */
-.sm-sum-progress .pace.first {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.sm-sum-progress .pace.first p {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-}
-/* The one thing to do next, at the pace line's size (verify-lever-w3q-r1: at 12 px it read as small print at 1280x720). */
-.sm-sum-progress .pace.first small {
-  font-size: var(--t-14);
-  line-height: 1.4;
-  color: var(--sm-text-2);
 }
 
 .sm-sum-foot {

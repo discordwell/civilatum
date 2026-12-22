@@ -1,14 +1,16 @@
 // One window's chrome (look.md section 4): a 32 px title bar (icon, title or tabs, key cap, the On-air pill with its
-// freshness ring, minimize), the body from the registry, and whole-cell resize handles round its edge. Where it sits
+// freshness ring, a terminal's +, minimize), the body from the registry, and whole-cell resize handles round its edge. Where it sits
 // and every gesture on it are the desk's; this only draws and reports pointer-downs.
 import { memo, useMemo } from 'react'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { kindOf } from '../../sim/systems/desk'
+import { AGENTS } from '../../sim/systems/agents'
+import { kindOf, windowOf } from '../../sim/systems/desk'
 import type { DeskWindow, PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { Icon } from '../icons'
 import { KeyCap } from '../KeyCap'
 import { freshness, iconOf, paneTitle } from '../panes'
+import { act, getState } from '../store'
 import { BodyBoundary } from '../windows/BodyBoundary'
 import { bodyFor } from '../windows/registry'
 import type { Edges } from './geometry'
@@ -65,6 +67,17 @@ export interface WinProps {
   resizing: boolean
   lift?: number // px it ends above its cells: on air along the frame's bottom edge, under its tags and the call's strip
   handlers: WinHandlers
+}
+
+/** Another terminal: in free cells of the desk, else as a tab of the window whose + was pressed. It takes the keys. */
+function openTerminal(from: DeskWindow): void {
+  const had = new Set(getState().agents.terminals.map((t) => t.id))
+  act({ type: 'agents/open' })
+  const t = getState().agents.terminals.find((x) => !had.has(x.id))
+  if (!t) return
+  const pane: PaneId = `term:${t.id}`
+  if (windowOf(getState().desk, pane)?.minimized) act({ type: 'desk/tab', pane, into: from.id })
+  act({ type: 'desk/focus', pane })
 }
 
 /** A press inside an element marked data-keeps-keys: it acts where it is and takes no keys. */
@@ -139,6 +152,17 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, lift
             >
               On air
             </span>
+          )}
+          {kindOf(pane) === 'terminal' && s.agents.terminals.length < AGENTS.maxTerminals && (
+            <button
+              className="sm-win-btn"
+              aria-label="Another terminal"
+              title="Another terminal"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => openTerminal(w)}
+            >
+              <Icon name="plus" size={12} />
+            </button>
           )}
           <button
             className="sm-win-btn"

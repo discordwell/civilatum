@@ -85,8 +85,7 @@ interface Run {
 }
 
 function owned(s: GameState): string[] {
-  const a = s.agents
-  return [...s.mods.owned, ...a.cards.filter((c) => c !== 'builder'), ...(a.strap !== 'lanyard' ? [a.strap] : [])]
+  return s.gacha.autoOwned ? ['autoSpin'] : []
 }
 
 function play(name: string, seed: number): Run {
@@ -96,7 +95,7 @@ function play(name: string, seed: number): Run {
   const bot = makeBot(profile, seed)
   const run: Run = { profile: name, seed, won: false, day: 0, at: '', income: 0, tokens: 0, money: 0, fans: 0, days: [] }
   let had = owned(s)
-  while ((s.clock.phase === 'bench' || s.clock.phase === 'summary') && (s.clock.phase === 'bench' ? s.clock.day : s.clock.day + 1) <= capDays) {
+  while ((s.clock.phase === 'offline' || s.clock.phase === 'summary') && (s.clock.phase === 'offline' ? s.clock.day : s.clock.day + 1) <= capDays) {
     const limits = noLimits()
     const at = Object.fromEntries([...WHERES, 'other'].map((w) => [w, [] as number[]])) as unknown as Record<Where, number[]>
     let moneyWait = 0
@@ -111,7 +110,7 @@ function play(name: string, seed: number): Run {
         had = now
       }
       tickLimits(limits, x, bot.coder, TICK_SEC)
-      if (x.agents.terminals.some((t) => t.job?.wait === 'money')) moneyWait += TICK_SEC
+      if (x.agents.terminals.some((t) => t.job?.held)) moneyWait += TICK_SEC
       for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
       x.outbox.length = 0
       if (ticks++ % 10 === 0) at[where(x, bot.person?.hands[0]?.task?.kind ?? null)].push(x.audience.interest)
@@ -167,7 +166,7 @@ for (const name of names) for (const seed of seeds) {
 // Day by day on the hand's seed, the hand's row under each.
 for (const r of runs.filter((x) => x.seed === HAND.seed)) {
   console.log(`\n${r.profile} on the hand's seed ${r.seed}: ${r.won ? `published d${r.day} ${r.at}` : 'not published'} (the hand: ${HAND.published})`)
-  console.log('  d who    income  tokens  build%   fans  int  wait ref  money$k terms  hands/mstop/agents/play%  guests  bought')
+  console.log('  d who    income  tokens  build%   fans  int  wait ref  money$k terms  hands/mstop/busy/play%  guests  bought')
   for (const d of r.days) {
     const i = d.day - 1
     console.log(['', pad(d.day, 2), 'person', pad(k(d.income), 6), pad(k(d.tokens), 7), pad(d.made.toFixed(1), 7), pad(k(d.fans), 6), pad(Math.round(d.interest), 4), pad(Math.round(d.moneyWait), 5), pad(d.refused, 3), pad(k(d.money), 8), pad(d.terminals, 5), pad(limitShares(d.limits), 22), '  ', d.guests.join(',').padEnd(6), d.bought.join(' ')].join(' '))
@@ -180,7 +179,7 @@ for (const r of runs.filter((x) => x.seed === HAND.seed)) {
 }
 
 // Means a run, every seed.
-console.log('\nprofile    seed       published      income/d tokens/d  build%/bday  fans d10  fans end  money end  wait days  hands/mstop/agents/play%  interest: gacha | typing | call | play | deadwatch')
+console.log('\nprofile    seed       published      income/d tokens/d  build%/bday  fans d10  fans end  money end  wait days  hands/mstop/busy/play%  interest: gacha | typing | call | play | deadwatch')
 for (const r of runs) {
   const building = r.days.filter((d) => d.made > 0.5)
   const tot = noLimits()

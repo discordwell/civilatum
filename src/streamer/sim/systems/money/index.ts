@@ -16,7 +16,7 @@ function freshReceipts(balance: number): Receipts {
     openBalance: balance,
     closeBalance: balance,
     income: { subs: 0, donations: 0, gifts: 0, payouts: 0, sponsors: 0, gacha: 0 },
-    spent: { tokens: 0, gacha: 0, upgrades: 0, scams: 0 },
+    spent: { tokens: 0, gacha: 0, autoSpin: 0, scams: 0 },
     creditUsed: 0,
     donations: 0,
     biggestDonation: 0,
@@ -141,13 +141,12 @@ export const incomeAt = (viewers: number, interest: number): number =>
 /**
  * The critical audience: the fans from which an ordinary stream's income pays for agent time again. An ordinary stream
  * is entertainment S of 1 (interest interestTarget(1), 60), with viewers where that interest settles them; agent time
- * is the cheapest way to build, one agent on a raw prompt in Regular mode at list price (AGENTS.workerSec a second).
- * Under it, a stream's income buys only a share of one agent's time: coding goes on, slowly. About 32,000 fans, under
- * a new channel's 40,000 (AUDIENCE.startFans). (user, 2026-12-19) "you do have to play deadwatch to build up a critical
+ * is one terminal at work in Regular (AGENTS.costPerSec). Under it, a stream's income buys only a share of that: coding
+ * goes on, slowly. A little under a new channel's 40,000 (AUDIENCE.startFans). (user, 2026-12-19) "you do have to play deadwatch to build up a critical
  * audience again. but you can do that"
  */
 export function criticalFans(): number {
   const interest = interestTarget(1)
   const perFan = incomeAt(viewerTarget(1, interest), interest)
-  return (AGENTS.rate.build * AGENTS.workerSec) / perFan
+  return AGENTS.costPerSec / perFan
 }
