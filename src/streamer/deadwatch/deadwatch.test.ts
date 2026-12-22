@@ -84,6 +84,13 @@ describe('walking and turning', () => {
     }
   })
 
+  it('from the start, W alone walks a new player down the aisle, into nothing', () => {
+    const s = createDeadwatch({ seed: 1 })
+    const { x, z } = s.player
+    run(s, 2.5, { walk: { fwd: 1, side: 0 } })
+    expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeGreaterThan(2.5 * WALK * 0.95)
+  })
+
   it('walls stop the player, who slides along them; no walk ends inside one', () => {
     const s = alone(9.5, 11.5, 0) // the tram is 2.5 m north
     run(s, 3, { walk: { fwd: 1, side: 0 } })

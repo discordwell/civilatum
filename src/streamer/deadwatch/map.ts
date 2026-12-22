@@ -42,8 +42,8 @@ export const LINTEL = 2.5
 const PLAN = [
   '#####O#########O############',
   '#..................#.......#',
-  '#..................#.......O',
-  '#..cC............@.#..bb...#',
+  '#................@.#.......O',
+  '#..cC..............#..bb...#',
   '#..cc......P.......#..bb...#',
   'O..................+.......#',
   '#.....TTTTTTTTT....+.......#',
@@ -123,10 +123,13 @@ export const SOLIDS: readonly Solid[] = [
   }),
 ]
 
-/** Where the player starts: beside the tram, looking down the lit aisle at a hole the first of them come in by. */
+/**
+ * Where the player starts: beside the tram, looking down the lit aisle at a hole the first of them come in by, with nothing in
+ * the way of the W key.
+ */
 export const START: { x: number; z: number; yaw: number } = (() => {
   const r = PLAN.findIndex((row) => row.includes('@'))
-  return { x: PLAN[r]!.indexOf('@') + 0.5, z: r + 0.5, yaw: -1.82 }
+  return { x: PLAN[r]!.indexOf('@') + 0.5, z: r + 0.5, yaw: -1.7 }
 })()
 
 export const cellOf = (x: number, z: number): number =>
