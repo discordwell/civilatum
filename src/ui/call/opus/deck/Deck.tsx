@@ -17,9 +17,9 @@ import './deck.css'
 const ARRIVE_MS = 900
 
 export function Deck({ script, c, deck, watching }: { script: CallScript; c: CallView; deck: DeckState; watching: boolean }) {
-  // The slide before this one, as it was last drawn, stays under the new one while that arrives.
-  const drawn = <OneSlide script={script} c={c} deck={deck} watching={watching} />
-  const last = useRef<{ slide: SlideName; node: JSX.Element }>({ slide: deck.slide, node: drawn })
+  // The slide before this one, as it ended up, stays under the new one while that arrives.
+  const past = <OneSlide script={script} c={c} deck={{ ...deck, past: true }} watching={false} />
+  const last = useRef<{ slide: SlideName; node: JSX.Element }>({ slide: deck.slide, node: past })
   const [under, setUnder] = useState<JSX.Element | null>(null)
   const changed = last.current.slide !== deck.slide
   const below = changed ? last.current.node : under
@@ -27,12 +27,12 @@ export function Deck({ script, c, deck, watching }: { script: CallScript; c: Cal
     if (last.current.slide !== deck.slide) {
       setUnder(last.current.node)
       const timer = window.setTimeout(() => setUnder(null), ARRIVE_MS)
-      last.current = { slide: deck.slide, node: drawn }
+      last.current = { slide: deck.slide, node: past }
       return () => window.clearTimeout(timer)
     }
   }, [deck.slide])
   useEffect(() => {
-    last.current = { slide: deck.slide, node: drawn }
+    last.current = { slide: deck.slide, node: past }
   })
   // The chart comes back near the end of her first meeting: it arrives the same way again.
   const visit = script.lines.slice(0, c.index + 1).filter((l, i, all) => l.slide !== all[i - 1]?.slide).length
@@ -41,7 +41,7 @@ export function Deck({ script, c, deck, watching }: { script: CallScript; c: Cal
       <Paints />
       {below && <div className="dk-under">{below}</div>}
       <div key={visit} className={`dk-arrive dk-arrive-${deck.slide}`}>
-        {drawn}
+        <OneSlide script={script} c={c} deck={deck} watching={watching} />
       </div>
       <Pointer script={script} deck={deck} away={deck.slide === 'chart' && script.bars[deck.at ?? -1]?.tone === 'today'} />
     </div>
@@ -88,11 +88,11 @@ function spotOf(script: CallScript, { slide, at }: DeckState): [x: number, y: nu
     case 'pie':
       return pieSpot(script.slices, at ?? 0)
     case 'goals':
-      return at === null ? [720, 548] : [792, 262]
+      return at === null ? [736, 556] : [736, 287]
     case 'results':
-      return [560, 556]
+      return [690, 548]
     case 'next':
-      return [884, 372]
+      return [926, 436]
     case 'title':
       return [474, 400]
     case 'thanks':

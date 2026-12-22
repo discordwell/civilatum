@@ -68,7 +68,8 @@ export function actPatrice(script: CallScript, c: CallView, moving: boolean): Ac
     case 'goals':
       return { ...you, hands: c.line.at === null && firstSentence && c.said.length < 24 ? fingers(script.goals.length) : 'folded' }
     case 'boss':
-      return { ...you, gaze: 'slide' }
+      // Harriet's one line: Patrice looks at her slide for it, or with nothing up, at the form.
+      return { ...you, gaze: c.line.slide ? 'slide' : 'form' }
     case 'questions':
       return { ...you, gaze: c.talking ? 'you' : 'over' }
     case 'close':

@@ -27,11 +27,15 @@ export interface DeckState {
   wasUp: boolean
   /** She has said the word the line's bar, slice or row waits for. */
   here: boolean
+  /** The slide is on its way out, under the next one: everything on it is where it ended up. */
+  past?: boolean
 }
 
 export function deckOf(script: CallScript, c: CallView): DeckState | null {
-  const { slide, at } = c.line
+  const { slide } = c.line
   if (!slide) return null
+  // While she answers a question the slide stays as her last line left it.
+  const at = c.answering === null ? c.line.at : script.lines.at(-1)!.at
   const said = c.stage === 'lines' ? script.lines.slice(0, c.index) : script.lines
   const before = Math.max(0, ...said.map((l) => (l.slide === 'chart' && l.at !== null ? l.at + 1 : 0)))
   const here = slide !== 'chart' || reached(c, HERE)

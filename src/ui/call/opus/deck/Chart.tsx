@@ -45,7 +45,7 @@ export function ChartSlide({ script, deck, n, holdMs, watching }: { script: Call
             bar={bar}
             x={PLOT.x[i]!}
             up={deck.up > i}
-            was={deck.at !== i || deck.wasUp}
+            was={deck.at !== i || deck.wasUp || deck.past === true}
             on={deck.at === null || deck.at === i}
             line={ask?.level ?? 0}
             holdMs={holdMs}
@@ -53,7 +53,7 @@ export function ChartSlide({ script, deck, n, holdMs, watching }: { script: Call
             patched={again}
           >
             {bar.tone === 'ask' && review && <rect className="dk-dark" width={SLIDE_W} height={SLIDE_H} />}
-            {bar.tone === 'today' && ask && <Line level={ask.level} from={PLOT.x[bars.indexOf(ask)]! + PLOT.w / 2} />}
+            {bar.tone === 'today' && ask && <Line level={ask.level} from={PLOT.x[bars.indexOf(ask)]! + PLOT.w + PLOT.dx + 5} />}
           </ChartBar>
         ))}
         {ringed !== null && bars[ringed] && <Ring key={ringed} x={PLOT.x[ringed]! + (PLOT.w + PLOT.dx) / 2} y={topOf(bars[ringed]!.level) + 8} rx={98} ry={36} color={PEN} delay={deck.wasUp ? 0 : RISE_MS - 100} />}
@@ -114,11 +114,13 @@ function ChartBar({ bar, x, up, was, on, line, holdMs, passed, patched, children
   const hue: Hue = isToday && settled ? (passed ? 'then' : 'now') : bar.tone
   const y = topOf(Math.max(0, level))
   const lines = wrap(bar.label, 15)
+  // Today's name waits above the line, clear of it, and the bar comes up to it.
+  const nameY = Math.min(y, isToday ? topOf(line) : y) + PLOT.dy - 30 - (lines.length - 1) * 32
   return (
     <g>
       {children}
       <Column x={x} top={y} hue={hue} />
-      <g className={on ? 'dk-label dk-on' : 'dk-label'} transform={`translate(${x + PLOT.w / 2 + PLOT.dx / 2} ${y + PLOT.dy - 30 - (lines.length - 1) * 32})`}>
+      <g className={on ? 'dk-label dk-on' : 'dk-label'} transform={`translate(${x + PLOT.w / 2 + PLOT.dx / 2} ${nameY})`}>
         {lines.map((text, i) => (
           <text key={text} y={i * 32} textAnchor="middle">
             {text}

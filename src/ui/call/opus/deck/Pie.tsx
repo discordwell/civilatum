@@ -43,10 +43,7 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
   const wedges = wedgesOf(script.slices)
   const picked = deck.at
   const whole = wedges.length === 1
-  const shift = (w: Wedge) => {
-    if (picked !== w.i || whole) return undefined
-    return { transform: `translate(${(Math.sin(rad(w.mid)) * PIE.out).toFixed(1)}px, ${(-Math.cos(rad(w.mid)) * PIE.out * (PIE.ry / PIE.rx)).toFixed(1)}px)` }
-  }
+  const shift = (w: Wedge) => (picked !== w.i || whole ? undefined : { transform: `translate(${outOf(w).map((v) => `${v.toFixed(1)}px`).join(', ')})` })
   const lit = (w: Wedge): boolean => picked === null || picked === w.i
   const back = [...wedges].sort((a, b) => Math.cos(rad(b.mid)) - Math.cos(rad(a.mid)))
   const beside = wedges.slice(1)
@@ -89,13 +86,16 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
           </g>
         )}
         {beside.map((w, k) => {
-          const [ex, ey] = at(w.mid, 0.9)
-          const y = rows[k]!
           const on = picked === w.i
+          const [dx, dy] = on ? outOf(w) : [0, 0]
+          const [ex, ey] = [at(w.mid, 0.9)[0] + dx, at(w.mid, 0.9)[1] + dy]
+          const y = rows[k]!
           return (
             <g key={w.i} className={`dk-name ${on ? 'dk-on' : lit(w) ? '' : 'dk-pale'}`}>
-              <path className="dk-leader" d={`M${ex.toFixed(1)} ${ey.toFixed(1)} L${LABEL_X - 44} ${y} H${LABEL_X - 12}`} style={on ? shift(w) : undefined} />
-              <circle className="dk-leader-dot" cx={ex} cy={ey} r="5" style={on ? shift(w) : undefined} />
+              <g key={String(on)} className="dk-leader">
+                <path d={`M${ex.toFixed(1)} ${ey.toFixed(1)} L${LABEL_X - (on ? 24 : 44)} ${y} H${LABEL_X - 12}`} />
+                <circle cx={ex} cy={ey} r="5" />
+              </g>
               <text x={LABEL_X} y={y + 11}>
                 {w.label}
               </text>
@@ -120,6 +120,9 @@ export function pieSpot(slices: CallScript['slices'], i: number): [x: number, y:
   const [x, y] = i === 0 ? nameAt(w) : at(w.mid, 0.74)
   return i === 0 ? [x + 20, y + 40] : [x - 10, y + 4]
 }
+
+/** How far a slice comes out of the pie, and which way. */
+const outOf = (w: Wedge): [dx: number, dy: number] => [Math.sin(rad(w.mid)) * PIE.out, -Math.cos(rad(w.mid)) * PIE.out * (PIE.ry / PIE.rx)]
 
 /** Where each name goes: level with its slice, and never on the one above. */
 function rowsOf(wedges: Wedge[]): number[] {

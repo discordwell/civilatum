@@ -62,13 +62,15 @@
 /* the inside of Patrice's picture, zoomed on her face as its tile gets smaller */
 .oc-zoom { transform: translate(720px, 427px) scale(var(--z)) translate(var(--cx), var(--cy)); transition: transform 0.5s var(--ease-out); }
 .oc { --z: 1; --cx: -720px; --cy: -427px; }
-.oc-share { --z: 1.43; --cx: -600px; --cy: -316px; }
+.oc-share { --z: 1.46; --cx: -604px; --cy: -311px; }
+.oc-solo.oc-close { --z: 1.5; --cx: -674px; --cy: -308px; }
 .oc-chat { --z: 1.8; --cx: -600px; --cy: -250px; }
 .oc-boss { --z: 1.5; --cx: -600px; --cy: -262px; }
 
 .oc-patrice { left: 0; top: var(--oc-bar); width: 1440px; height: calc(900px - var(--oc-bar)); border-radius: 0; z-index: 1; }
 .oc-harriet { left: 1180px; top: 64px; width: 236px; height: 150px; }
 .oc-you { left: 1224px; top: 226px; width: 192px; height: 124px; }
+.oc-close .oc-you { left: 1180px; width: 236px; height: 150px; }
 .oc-solo .oc-patrice { box-shadow: none; }
 .oc-solo .oc-patrice .oc-plate { opacity: 0; }
 /* her camera comes in the way a bureau's network lets it */
@@ -86,16 +88,17 @@
 .oc-chat .oc-patrice { left: 1082px; top: 54px; width: 338px; height: 236px; border-radius: 8px; }
 .oc-chat .oc-harriet { left: 1082px; top: 302px; width: 163px; height: 108px; }
 .oc-chat .oc-you { left: 1257px; top: 302px; width: 163px; height: 108px; }
-.oc-chat .oc-off b { width: 48px; height: 48px; font-size: 19px; }
+.oc-chat .oc-off { padding-bottom: 30px; }
+.oc-chat .oc-off b { width: 46px; height: 46px; font-size: 19px; }
 
 /* today's bar: nothing to read, nothing to press, two people looking at the same thing */
 .oc-harriet, .oc-caption > *, .oc-top > * { transition: left 0.5s var(--ease-out), top 0.5s var(--ease-out), width 0.5s var(--ease-out), height 0.5s var(--ease-out), opacity 0.6s; }
 .oc-held .oc-harriet, .oc-held .oc-caption > *, .oc-held .oc-top > * { opacity: 0.35; }
 
 /* and the camera comes closer to her */
-.oc-watch.oc-share .oc-zoom { --z: 1.7; --cy: -290px; transition: transform 3s cubic-bezier(0.45, 0, 0.6, 1); }
+.oc-watch.oc-share .oc-zoom { --z: 1.75; --cy: -280px; transition: transform 3s cubic-bezier(0.45, 0, 0.6, 1); }
 
-.oc-stopped { position: absolute; left: 50%; top: 64px; z-index: 3; translate: -50% 0; padding: 8px 20px; border-radius: 6px; background: rgba(9, 13, 22, 0.86); color: #fff; font-size: 20px; font-weight: 600; animation: oc-stopped 3.4s both; }
+.oc-stopped { position: absolute; left: 20px; top: 60px; z-index: 3; padding: 8px 20px; border-radius: 6px; background: rgba(9, 13, 22, 0.86); color: #fff; font-size: 20px; font-weight: 600; animation: oc-stopped 3.4s both; }
 @keyframes oc-stopped { from { opacity: 0; transform: translateY(-12px); } 8%, 84% { opacity: 1; transform: none; } to { opacity: 0; } }
 
 /* ---------- the words ---------- */

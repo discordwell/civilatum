@@ -31,16 +31,19 @@ export function HrCall({ script, onEnd }: CallProps) {
   const boss = !joining && c.line.who === 'boss'
   const asking = c.stage === 'questions'
   const viseme = visemeOf(c.line.text, c.said, c.talking)
+  const stopped = useStopped(deck !== null)
+  // She stops sharing to let you go, and then there is only her face.
+  const close = stopped && script.passed === false
   const layout = joining ? 'join' : asking ? 'chat' : deck === null ? 'solo' : boss ? 'boss' : 'share'
   // Today's bar at her second meeting, from her first word about it until it stops.
   const watching = c.line.hold !== undefined && (c.talking || c.held)
-  const stopped = useStopped(deck !== null)
   return (
-    <div className={cx('oc', `oc-${layout}`, watching && 'oc-watch', c.held && 'oc-held', !c.ready && 'oc-keys-wait')} onClick={c.next} role="dialog" aria-label={`Video call with ${HR.name}, ${HR.title}`}>
+    <div className={cx('oc', `oc-${layout}`, watching && 'oc-watch', close && 'oc-close', c.held && 'oc-held', !c.ready && 'oc-keys-wait')} onClick={c.next} role="dialog" aria-label={`Video call with ${HR.name}, ${HR.title}`}>
       <Bar script={script} skip={c.skip} />
 
       <div className={cx('oc-tile oc-patrice', !joining && !boss && c.talking && 'oc-speaking')}>
-        {!joining && <PatriceVideo acting={acting} viseme={boss ? 'rest' : viseme} nth={script.nth} />}
+        {/* Drawn afresh once she stops sharing: her picture is twice the size then, and a moving drawing keeps the grain it started with. */}
+        {!joining && <PatriceVideo key={stopped ? 'after' : 'before'} acting={acting} viseme={boss ? 'rest' : viseme} nth={script.nth} />}
         <Plate name={HR.first} />
       </div>
       <div className={cx('oc-tile oc-harriet', boss && c.talking && 'oc-speaking')}>

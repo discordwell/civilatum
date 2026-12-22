@@ -71,8 +71,8 @@ function Window() {
         ))}
         <path d="M112 -14 V186 M300 -14 V186" stroke="#cfc6ab" strokeWidth="3" />
       </g>
-      <rect x="18" y="368" width="376" height="18" rx="3" fill="#f1ecdc" />
-      <rect x="18" y="384" width="376" height="7" fill="#c4bda6" />
+      <rect x="26" y="368" width="358" height="18" rx="3" fill="#f1ecdc" />
+      <rect x="26" y="384" width="358" height="7" fill="#c4bda6" />
       <Pot x={82} y={368} name="Dale" pot="#c96f4a">
         <path d="M-10 0 C-30 -40 -34 -90 -22 -132 C-10 -92 -4 -40 0 0 Z M0 0 C-8 -60 0 -120 14 -160 C22 -110 16 -50 8 0 Z M8 0 C14 -40 26 -82 44 -112 C46 -70 32 -28 14 0 Z" fill="#4f8f5b" />
         <path d="M-20 -118 C-14 -80 -8 -40 -4 -4 M13 -140 C14 -90 10 -40 5 -4 M40 -98 C34 -60 24 -28 12 -2" stroke="#c7d98a" strokeWidth="3" fill="none" />

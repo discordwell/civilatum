@@ -13,6 +13,7 @@
 }
 .dk-under, .dk-arrive, .dk-slide, .dk-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dk-slide { overflow: hidden; }
+.dk-under * { animation: none !important; transition: none !important; }
 .dk text { font-family: var(--dk-title); }
 .dk-title text { font-size: 46px; font-weight: 700; }
 .dk .dk-foot { font-size: 20px; font-weight: 400; }
@@ -62,9 +63,10 @@
 .dk-name text { font-size: 36px; font-weight: 700; fill: #1b1d33; transition: opacity 0.3s; }
 .dk-name.dk-on text { font-size: 46px; }
 .dk-name.dk-pale text { opacity: 0.55; }
-.dk-leader { fill: none; stroke: #4c5d7c; stroke-width: 3; transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.dk-leader-dot { fill: #1b1d33; transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.dk-pale .dk-leader, .dk-pale .dk-leader-dot { opacity: 0.4; }
+.dk-leader { fill: #1b1d33; animation: dk-show 0.3s 0.35s both; }
+.dk-leader path { fill: none; stroke: #4c5d7c; stroke-width: 3; }
+.dk-pale .dk-leader { opacity: 0.4; animation: none; }
+@keyframes dk-show { from { opacity: 0; } }
 
 /* ---------- the goals, and how they went ---------- */
 .dk-table { position: absolute; left: 28px; right: 28px; top: 138px; bottom: 52px; display: grid; grid-template-columns: minmax(0, 1fr) 178px 178px; grid-template-rows: 38px; grid-auto-rows: minmax(0, 122px); gap: 9px 12px; }
@@ -113,11 +115,12 @@
 .dk .dk-ribbon { font-size: 42px; font-weight: 700; fill: #fff; }
 
 /* ---------- today's bar: closer and closer, and the lights go down on everything but it and the line ---------- */
-.dk-slide { transform-origin: 66% 56%; transition: transform 0.6s cubic-bezier(0.3, 0, 0.2, 1); }
+.dk-slide { transform-origin: 66% 69%; transition: transform 0.6s cubic-bezier(0.3, 0, 0.2, 1); }
 .dk-slide.dk-lights { transform: scale(1.34); transition: transform 2.8s cubic-bezier(0.45, 0, 0.6, 1); }
 .dk-dark { fill: #08184c; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
-.dk-lights .dk-dark { opacity: 0.74; }
-.dk-lights .dk-label text, .dk-lights .dk-when { fill: #fff; stroke: #0f1f4e; opacity: 1; }
+.dk-lights .dk-dark { opacity: 0.82; }
+.dk-lights .dk-label text { fill: #fff; stroke: #0f1f4e; opacity: 1; }
+.dk .dk-lights .dk-when { fill: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
   .dk *, .dk { animation-delay: 0s !important; transition-delay: 0s !important; }
