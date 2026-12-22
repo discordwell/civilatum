@@ -861,6 +861,14 @@ npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
 npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent,absent 20 all
 ```
 
+`scripts/balance/streamer-money.ts` answers what a price, a job's size, the pay or a line of the score does to every kind
+of player, in one table: the day each publishes, what held its build back, what it has left. A number is turned on the
+command line, for that run only:
+
+```
+npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,follower,personBest,best AGENTS.workerSec=80
+```
+
 `scripts/balance/streamer-options.ts` prices each way of running the agents over a stream: the points a second and the
 dollars a point of every harness, in Regular and in fast mode. `docs/BALANCE.md`, section "Streamer Mode", has the
 runs' results, the profiles and how to run both scripts.
@@ -922,6 +930,8 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `UPGRADES`, `MODS` | `sim/systems/upgrades/tuning.ts` | Auto-Spin, the worker cap's rungs, prompt caching. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
+| `MONEY_RULE` | `ui/bench/levers.ts` | What the bench asks in hand before it names a lever. |
+| `HANDS_MODEL` | `ui/bench/hands.ts` | The bench's model of one pair of hands (`scripts/balance/bench-fit.ts` fits it). |
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
