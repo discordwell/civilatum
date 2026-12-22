@@ -130,7 +130,7 @@ export const audienceSystem: System = {
     a.codeIdleSec = a.inputs.codeCan ? 0 : a.codeIdleSec + dt
     wear(s, dt)
     keepRate(s, dt)
-    if (tripPaused(s, 'overlock') || s.overlock.last?.focused === false) a.paid.overlock = T.pausedShare * a.played.overlock
+    overlockPays(s)
     if (a.kept.leftAt !== null) a.paid.gacha = gachaTrip(s) ? T.pausedShare * a.played.gacha : 0
     notePlay(s, dt)
 
@@ -433,6 +433,22 @@ function overlockWaiting(s: GameState): boolean {
   return r !== null && r.waiting === true && s.desk.focus === 'overlock' && s.clock.sec - r.at <= OVERLOCK.staleSec
 }
 
+/**
+ * What Overlock is paid while the keys are off it, the floor of a return (AudienceState.paid): its paused worth while a
+ * trip pauses it or in the trip's first second; nothing once it is off the stream, left past OVERLOCK.awaySec, or left
+ * for anything but a trip. Between (a prompt's last key more than AUDIENCE.tripKeySec ago) it keeps what it was paid.
+ * Regression (fix-back-w3p-r1): back from a minute of Gacha Gamblor on stream, nothing paused, the floor lifted
+ * Overlock on 86 of 100 ticks of its first 6 s, by 0.15 on the mean.
+ */
+function overlockPays(s: GameState): void {
+  const a = s.audience
+  if (s.overlock.last?.focused !== false) return
+  const from = s.overlock.awayFrom // null in the trip's first second, a glance to the report
+  const glance = from === null && (onTrip(s) || s.desk.focus.startsWith('term:'))
+  if (a.share.overlock > 0 && (glance || tripPaused(s, 'overlock'))) a.paid.overlock = T.pausedShare * a.played.overlock
+  else if (a.share.overlock <= 0 || from === null || s.clock.sec - from >= OVERLOCK.awaySec) a.paid.overlock = 0
+}
+
 /** The keys came back to Overlock under WINDOW_SEC ago by its report: its window may still hold the trip's other side. */
 function backWithin(s: GameState): boolean {
   const r = s.overlock.last
@@ -452,7 +468,7 @@ function backWithin(s: GameState): boolean {
  */
 function backPaused(s: GameState): boolean {
   const r = s.overlock.last
-  if (r === null || s.desk.focus !== 'overlock' || s.audience.played.overlock <= 0) return false
+  if (r === null || s.desk.focus !== 'overlock' || s.audience.paid.overlock <= 0) return false
   if (r.phase === 'down' || r.waiting) return false
   return r.lent && overlockStatus(s).kind === 'active' && backWithin(s) && r.idleSec < PLAYING_SEC
 }
