@@ -10,7 +10,7 @@ import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
 import { DT, EYE, createDeadwatch, step } from './engine'
 import type { DeadwatchEvent, DeadwatchInput, DeadwatchState } from './engine'
-import { makeReport } from './report'
+import { makeReport, reportNow } from './report'
 import type { DeadwatchReport } from './report'
 import { Controls } from './controls'
 import { createHudMemory, hear, hudOf } from './hud'
@@ -226,9 +226,11 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       hear(run.hud, s, happened)
       if (p.sound !== false) sound.play(happened, s)
       events.push(...happened)
-      if (s.t >= run.nextReportAt) {
-        run.prev = makeReport(s, run.prev, focused())
-        run.nextReportAt += 1
+      const f = focused()
+      const due = s.t >= run.nextReportAt
+      if (due || reportNow(s, run.prev, f)) {
+        run.prev = makeReport(s, run.prev, f)
+        if (due) run.nextReportAt += 1
         p.onReport?.(run.prev)
       }
     }

@@ -108,6 +108,8 @@ export interface Player {
   shells: number
   reloadUntil: number | null
   readyAt: number
+  /** When the hands last swapped guns. */
+  drawnAt: number
   triggerHeld: boolean
   /** Engine seconds a pull of the trigger waits for the gun until. */
   wantUntil: number
@@ -327,7 +329,7 @@ export function createDeadwatch(opts: { seed: number }): DeadwatchState {
     phaseAt: 0,
     player: {
       ...{ x: START.x, z: START.z, px: START.x, pz: START.z, vx: 0, vz: 0, yaw: START.yaw, pitch: 0, running: false, stride: 0 },
-      ...{ hp: MAX_HP, gun: 'pistol', mag: { pistol: GUNS.pistol.mag, shotgun: 0 }, shells: 0, reloadUntil: null, readyAt: 0 },
+      ...{ hp: MAX_HP, gun: 'pistol', mag: { pistol: GUNS.pistol.mag, shotgun: 0 }, shells: 0, reloadUntil: null, readyAt: 0, drawnAt: -99 },
       ...{ triggerHeld: false, wantUntil: -1, firedAt: -99 },
       ...{ lastHurtAt: -99, hurtFrom: 0, hurtPart: 'body', invulnUntil: 0, stillSec: 0, owedSec: 0 },
     },
@@ -551,6 +553,7 @@ function draw(s: DeadwatchState, gun: GunId, events: DeadwatchEvent[]): void {
   pl.gun = gun
   pl.reloadUntil = null
   pl.readyAt = Math.max(pl.readyAt, s.t + GUNS[gun].draw)
+  pl.drawnAt = s.t
   events.push({ type: 'swap', gun })
 }
 

@@ -9,7 +9,7 @@ import {
 } from './engine'
 import type { DeadwatchEvent, DeadwatchInput, DeadwatchState, Ghoul, GhoulKind, Point3 } from './engine'
 import { COLS, OPENINGS, ROWS, SOLIDS, WALKABLE, castRay, cellOf, distances, NO_WAY } from './map'
-import { FULL_MARKS_KPM, WINDOW_SEC, killsAMinute, makeReport, perfOf, roundHitRate, roundPlayedSec } from './report'
+import { FULL_MARKS_KPM, GLANCE_SEC, WINDOW_SEC, killsAMinute, makeReport, perfOf, roundHitRate, roundPlayedSec } from './report'
 import type { DeadwatchReport } from './report'
 import { deadwatchHands, playDeadwatch } from '../sim/systems/deadwatch/play'
 
@@ -352,9 +352,12 @@ describe('sitting around and autopilot', () => {
     expect(why('wander')).toContain('not-shooting')
   })
 
-  it('an unfocused match reads idle, whatever happens in it', () => {
+  it('a match the keys have been off for more than a glance reads idle, whatever happens in it', () => {
     const h = deadwatchHands('sharp', 5)
     playDeadwatch(h, 20)
+    expect(h.prev!.status.kind).toBe('active')
+    // Its first GLANCE_SEC a glance, the match read as if the keys were on it (verify-back-w3p-r1).
+    playDeadwatch(h, GLANCE_SEC / 2, 'away')
     expect(h.prev!.status.kind).toBe('active')
     playDeadwatch(h, 4, 'away')
     expect(h.prev!.status).toEqual({ kind: 'idle', why: 'unfocused' })

@@ -375,8 +375,18 @@ when it loses focus, and it reads idle then. (user, 2026-12-14) "if you're just 
 just playing on autopilot, people are just going to be so annoyed." Six seconds in which your hands change nothing are
 idle, and a key held into a wall or a weight on the button changes nothing. A frozen aim, shots at nobody or next to none
 of them hits, shooting while spinning on the spot, and never firing at the dead in front of you read as autopilot. Turning,
-walking, shooting and calling out with T are all play, and the seconds on the floor and between rounds count for nothing
-either way.
+walking, shooting and calling out with T are all play, and neither the floor nor the breather between rounds counts as
+sitting still.
+
+Keys off the match for under a second are a glance: it reads as if you sat at it touching nothing. Left longer for a short
+trip of the hands (a prompt typed, an ask, a mail) it reads as paused, for 20 s at most; left longer than that, or for no
+trip, it reads idle. What chat sees of your play is measured on the seconds the keys were on the match: back from a trip,
+the match waits up to 2 s of its play for your first touch (worth nothing yet, never idle), and while you shoot, reload,
+swap guns or put the crosshair on someone you come back to the reading you left, never worth less than the trip paid,
+and it moves only with what you do then. Come back and touch nothing, or only wave the mouse for a second with someone to
+shoot, and it reads the match's every second. A death in the trip is the match's doing: while down you are read on the
+match. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
+drop balls at the rate it read, never worth less than the trip paid.
 
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
@@ -808,12 +818,14 @@ under `civilatum/`.
 | `streamer/hint/onStream` | Day 1's keys hint has been done. |
 | `streamer/camera/resting-face` | The camera's resting face, twenty numbers. |
 
-A save of another shape is refused and a new run starts, and the bench says so. `ui/save.ts` fingerprints the state's
-shape, so a field change needs no `SAVE_VERSION` bump. A change of meaning does. One older shape is carried on: the
-builds up to commit 471535b kept a field in the clock for how a run was lost, always empty in them, and the loader drops
-it. A save of theirs left at one of the old endings, had one been written, would open as the next day's bench with its
-money, fans, build and upgrades as they were. None was: the last build that could lose cleared its save at the loss
-and stamped another shape, refused as old like any other. A dev page reads the save and never writes or clears it.
+(user, 2026-12-19) "you can pretty much always recover your run, at least for now". A save another build wrote goes
+on: `ui/save.ts` fingerprints the state's shape, and a save of another shape has each field it lacks filled in as a new
+run of its seed has it (`ui/old-saves/` keeps saves written by five earlier builds, the live one included, and
+`save.test.ts` plays each on). The builds up to commit 471535b kept a field in the clock for how a run was lost, always
+empty in them, and the loader drops it; a save of theirs left at one of the old endings would open as the next day's
+bench with its money, fans, build and upgrades as they were. A save of a `SAVE_VERSION` this build does not know (a
+change of meaning bumps it), or one that cannot be read or played, is refused and a new run starts, and the bench says
+so. A dev page reads the save and never writes or clears it.
 
 ### Dev pages
 
