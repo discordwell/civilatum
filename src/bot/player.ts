@@ -134,6 +134,8 @@ export interface Task {
 export interface Brain {
   decide(p: Player): Task | null
   onDayStart?(p: Player): void
+  /** What just happened, for a player who learns from it (beginner.ts). */
+  onEvent?(ev: GameEvent, p: Player): void
 }
 
 /** The laptop an action needs your hands on, and the home tab if it needs one. null: not a laptop action. */
@@ -323,6 +325,7 @@ export class Player {
   /** Feed the events the sim raised (state.outbox). The run loop calls this after every step and dispatch. */
   observe(events: readonly GameEvent[]): void {
     for (const ev of events) {
+      this.brain.onEvent?.(ev, this)
       switch (ev.type) {
         case 'emailArrived':
           this.changedAt.set(ev.emailId, this.now)
@@ -418,10 +421,6 @@ export class Player {
    */
   seesTurn(a: Agent): boolean {
     return this.panesVisible && streamShowsTurn(a) && this.noticesAgent(a)
-  }
-
-  noticesCallout(meetingId: string): boolean {
-    return this.notices('work', calloutKey(meetingId))
   }
 
   /** A knock at your door is heard from anywhere. */
@@ -835,5 +834,5 @@ export class Player {
 const KNOCK_KEY = '#knock' // someone at your door
 const DOORBELL_KEY = '#doorbell' // your delivery at the door
 const CODE_KEY = '#code' // the unlock code reaching your phone
-const calloutKey = (meetingId: string): string => `#callout:${meetingId}`
+export const calloutKey = (meetingId: string): string => `#callout:${meetingId}`
 const always = (): boolean => true

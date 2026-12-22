@@ -171,6 +171,18 @@ describe('the balance bot', () => {
     expect(r.stats.violations).toBe(0)
   })
 
+  // (user, 2026-12-21) "a human who is bad is different from an agent playing that just keeps doing the same boneheaded
+  // thing over and over": the two are compared, so nothing but the learning may tell them apart.
+  it('the beginner who learns and the one who never does play the same first day, and part on the second', () => {
+    const twoDays = (profile: Profile) => runGame({ seed: 5, profile, realism: 'standard', maxDays: 2 })
+    const learner = twoDays(PROFILES.beginner)
+    const stuck = twoDays(PROFILES['beginner-stuck'])
+    expect(stuck.days[0]).toEqual(learner.days[0])
+    expect(stuck.learned).toEqual([])
+    expect(learner.learned.length).toBeGreaterThan(0)
+    expect(stuck.days[1]).not.toEqual(learner.days[1])
+  })
+
   /** An evening at tier 2 with the only account spent, no own account left to open and no money for a bigger plan. */
   function outOfUsage(revealed: boolean): GameState {
     const s = createGame(4, 'standard')

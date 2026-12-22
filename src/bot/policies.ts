@@ -20,7 +20,7 @@ import { NEIGHBORS, PEOPLE, REGULARS } from '../content/neighbors'
 import { deliveryWaits } from '../sim/player'
 import { ROOM_DOOR, SEAT_SPOT, YOUR_DOOR, inApartment, neighborSpot, placeOf, shopFor, spot, tripSec, whereOf } from '../sim/world'
 import type { Spot } from '../sim/world'
-import { ALERT, glowLevel, type Brain, type Human, type Player, type Step, type Task } from './player'
+import { ALERT, calloutKey, glowLevel, type Brain, type Human, type Player, type Step, type Task } from './player'
 
 // ---------- build orders: research in the order a player wants it ----------
 
@@ -158,6 +158,11 @@ export interface Profile extends Human {
   autonomy: 'early' | 'mitigated' | 'hybrid' | false
   /** Degenerate habits the exploit probes play. Ordinary players have none. */
   quirks?: Quirks
+  /** Somebody on a first run (beginner.ts), making a beginner's mistakes. `learns`: the chance that one showing of what
+   * it did wrong sinks in, 0 for a player who never learns. */
+  beginner?: { learns: number }
+  /** The profile whose dice this one rolls (its own by default), so that two play the same game until they differ. */
+  dice?: string
 }
 
 export interface DropIns {
@@ -249,6 +254,54 @@ const NOVICE: Profile = {
   autonomy: false,
 }
 
+// Somebody on a first run who is not good at video games and is trying (user, 2026-12-21: "somebody who's a noob being
+// able to try, make mistakes, and still recover"). These are its hands and habits on day 1; beginner.ts has the mistakes
+// it makes and what it learns from them. A measuring instrument: the game never reads it.
+const BEGINNER: Profile = {
+  name: 'beginner',
+  blurb: 'a first run: slow, misses things, loses an afternoon once, and learns from what the game shows',
+  limits: {
+    reactionSec: 1.2, // looks for where the thing is before moving; the novice takes 1
+    keysPerSec: 5.5, // mashes with a few fingers; the novice 7, the average player 9
+    actionGapSec: 0.6, // finds the button, then clicks it
+    read: {
+      email: 6.5, // 25 words (the median email, subject and sender with it) at an adult's 238 words a minute
+      ping: 6, // 28 words with the three replies at the same pace is 7 s; the last reply is skimmed
+      card: 22, // 115 words before you can choose is 29 s; the options are skimmed
+      permission: 4, // a shell command it has never seen
+      pitch: 5,
+      issue: 4,
+      pane: 2.5, // a raw terminal
+    },
+  },
+  // email: an ask looks like an FYI one time in three. phish and cards: what they are is news to it until it has met one
+  // (beginner.ts); these are the odds after that. steer 0: it does not know an agent can be corrected mid-run.
+  skills: {
+    email: 0.65, phish: 0.3, ping: 0.65, cards: [0.6, 0.5, 0.4],
+    permission: 0.5, pitch: 0.45, issue: 0.5, steer: 0,
+  },
+  views: { work: true, home: true },
+  idle: false,
+  prompt: {
+    quality: 0.45, pretype: false, watch: 1, workflows: false, maxAgents: 1, worthShare: 0.3, refactorAt: Infinity,
+  },
+  // Goes back to work when it blazes, or 45 s after leaving it, when it remembers; three calls in ten it does not hear.
+  attention: {
+    workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 20, presenceSec: 45,
+    tunnel: { chance: 0.3, sec: 25 }, neglectGuard: false,
+  },
+  cardPuntChance: 0.4,
+  spend: {
+    order: BUILD_ORDERS.cheapest, reserveDays: 0.5, maxResearch: 2, plans: false, cloud: 'never', overage: false,
+    recruits: 0,
+  },
+  life: { eatBelow: 20, stockTo: 2, sleepAt: null, sleepWhenSpent: false },
+  feed: { clearIssuesAt: 8, closeCallouts: true, calloutHeatMax: 40, screenshotHeatMax: 100 },
+  dropIns: { help: 0.3, whenQuiet: false, sureSec: Infinity, dayErrandSec: 0 },
+  autonomy: false,
+  beginner: { learns: 0.4 }, // a mistake shown once a day is made two or three times, one shown three times a day once
+}
+
 const HELPER_DROP_INS: DropIns = { ...EXPERT.dropIns, help: 1, whenQuiet: false, sureSec: Infinity }
 
 // The degenerate probes play as the expert except for the one thing each probes.
@@ -256,6 +309,15 @@ export const PROFILES = {
   expert: EXPERT,
   average: AVERAGE,
   novice: NOVICE,
+  beginner: BEGINNER,
+  // The same hands and, dice included, the same first day; it plays that day again every day.
+  'beginner-stuck': {
+    ...BEGINNER,
+    name: 'beginner-stuck',
+    blurb: "the beginner's hands and first day, never learning: the same mistakes every day",
+    beginner: { learns: 0 },
+    dice: 'beginner',
+  },
   slacker: {
     ...EXPERT,
     name: 'slacker',
@@ -419,10 +481,12 @@ const ERRAND_SLACK_SEC = 15 // an errand is taken on only with this much of the 
 const ERRAND_DETOUR_SEC = 6 // out of the apartment anyway, an errand this many seconds out of the way is done on the way
 
 type DemandOption = DemandDef['options'][number]
+/** What wants you on the work laptop's screen. */
+export type WorkItem = 'email' | 'ping' | 'meeting' | 'callout' | 'probe' | 'fallen' | 'restore'
 
 /** One priority list for everyone, tuned per profile. Holds what a person remembers between moments. */
 export class PriorityPolicy implements Brain {
-  readonly profile: Profile
+  readonly profile: Profile // a learner's own copy, which it changes overnight (beginner.ts)
   private tunnelUntil = -Infinity
   private callRolled = false
   private usageRanOut = false
@@ -496,6 +560,11 @@ export class PriorityPolicy implements Brain {
 
   // ---------- the work laptop ----------
 
+  /** Has this player taken in the thing on the work laptop's screen? A beginner takes longer to (beginner.ts). */
+  protected sees(p: Player, _kind: WorkItem, id: string): boolean {
+    return p.notices('work', id)
+  }
+
   private atWork(p: Player): Task | null {
     const s = p.s
     const prof = this.profile
@@ -507,14 +576,14 @@ export class PriorityPolicy implements Brain {
 
     const q = prof.quirks ?? {}
     for (const m of w.meetings) {
-      if (m.callout && p.noticesCallout(m.id)) return p.task1('callout', { type: 'work/answerCallout', meetingId: m.id }, () => m.callout !== null)
+      if (m.callout && this.sees(p, 'callout', calloutKey(m.id))) return p.task1('callout', { type: 'work/answerCallout', meetingId: m.id }, () => m.callout !== null)
     }
     for (const m of w.meetings) {
-      if (m.state === 'ringing' && !q.skipMeetings && p.notices('work', m.id)) return p.task1('join', { type: 'work/joinMeeting', meetingId: m.id }, () => m.state === 'ringing')
+      if (m.state === 'ringing' && !q.skipMeetings && this.sees(p, 'meeting', m.id)) return p.task1('join', { type: 'work/joinMeeting', meetingId: m.id }, () => m.state === 'ringing')
     }
     if (!inc.containing) {
       let probed = null
-      for (const n of inc.nodes) if (n.state === 'probed' && p.notices('work', n.id) && (!probed || n.timer < probed.timer)) probed = n
+      for (const n of inc.nodes) if (n.state === 'probed' && this.sees(p, 'probe', n.id) && (!probed || n.timer < probed.timer)) probed = n
       if (probed) return p.contain(probed.id)
     }
 
@@ -522,21 +591,21 @@ export class PriorityPolicy implements Brain {
     // `toArchive` for one Archive of the lot, once nothing unread is left or one of them is about to run out.
     const toArchive = w.emails.filter((e) => e.state === 'open' && this.toArchive.has(e.id))
     let email: Email | null = null
-    for (const e of w.emails) if (e.state === 'open' && !q.ignoreEmail && !this.toArchive.has(e.id) && p.notices('work', e.id) && (!email || e.timeLeft < email.timeLeft)) email = e
+    for (const e of w.emails) if (e.state === 'open' && !q.ignoreEmail && !this.toArchive.has(e.id) && this.sees(p, 'email', e.id) && (!email || e.timeLeft < email.timeLeft)) email = e
     let ping = null
-    for (const x of w.pings) if (x.state === 'open' && p.notices('work', x.id) && (!ping || x.timeLeft < ping.timeLeft)) ping = x
+    for (const x of w.pings) if (x.state === 'open' && this.sees(p, 'ping', x.id) && (!ping || x.timeLeft < ping.timeLeft)) ping = x
     const itemLeft = Math.min(email?.timeLeft ?? Infinity, ping?.timeLeft ?? Infinity)
 
     if (!inc.containing && itemLeft > IMMINENT_SEC) {
-      for (const n of inc.nodes) if (n.state === 'compromised' && p.notices('work', n.id)) return p.contain(n.id)
+      for (const n of inc.nodes) if (n.state === 'compromised' && this.sees(p, 'fallen', n.id)) return p.contain(n.id)
     }
     if (ping && ping.timeLeft <= (email?.timeLeft ?? Infinity)) return p.ping(ping)
     if (toArchive.length > 0 && (!email || toArchive.some((e) => e.timeLeft <= IMMINENT_SEC))) return p.archive(toArchive)
     if (email) return p.email(email, (id) => this.toArchive.add(id))
     if (!inc.containing) {
-      for (const n of inc.nodes) if (n.state === 'compromised' && p.notices('work', n.id)) return p.contain(n.id)
+      for (const n of inc.nodes) if (n.state === 'compromised' && this.sees(p, 'fallen', n.id)) return p.contain(n.id)
       for (const n of inc.nodes) {
-        if (n.state === 'isolated' && n.timer <= 0 && p.notices('work', n.id)) return p.task1('restore', { type: 'incident/restore', nodeId: n.id }, () => n.state === 'isolated')
+        if (n.state === 'isolated' && n.timer <= 0 && this.sees(p, 'restore', n.id)) return p.task1('restore', { type: 'incident/restore', nodeId: n.id }, () => n.state === 'isolated')
       }
     }
     if (inc.containing) return null
