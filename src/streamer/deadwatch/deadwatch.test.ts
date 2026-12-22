@@ -28,6 +28,13 @@ describe("what Deadwatch's report calls the play", () => {
     expect(cornered.filter((r) => r.status.kind !== 'active')).toEqual([])
   })
 
+  // Regression (fix-fps-w3s-r2): seven on him at once, he turned from one to the next for 7.2 s and fell without a shot.
+  it('is play in a hand that falls before it can choose whom to shoot', () => {
+    const swarmed = reports('ordinary', 9404, 290).filter((r) => r.at > 274)
+    expect(swarmed.some((r) => r.owedSec > 7)).toBe(true)
+    expect(swarmed.filter((r) => r.status.kind !== 'active')).toEqual([])
+  })
+
   // Regression (verify-fps-w3s-r2): wave and spinclick, a click about once a second, read as play 77 to 100% of the time.
   // From 20 s in, with the wave on and the player up: the walk of the first ones in and the seconds on the floor are no
   // evidence either way.

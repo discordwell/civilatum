@@ -367,9 +367,10 @@ when it loses focus, and it reads idle then. (user, 2026-12-14) "if you're just 
 just playing on autopilot, people are just going to be so annoyed." Six seconds in which your hands change nothing are
 idle, and a key held into a wall or a weight on the button changes nothing. A frozen aim, shot after shot at nobody, and
 never firing at the dead in front of you read as autopilot. Shots are counted, not timed, so a click a second while the
-view spins or waves about reads as autopilot like a fast one: each shot at nobody counts one, a near miss takes off half
-and a hit one, and at eight you are spraying until you aim. Turning, walking, shooting and calling out with T are all
-play, and neither the floor nor the breather between rounds counts as sitting still.
+view spins or waves about reads as autopilot like a fast one: each shot at nobody while there is somebody to shoot counts
+one, a near miss takes off a quarter and a hit one, and at eight you are spraying until you aim. Shots at the wall of an empty
+hall count for nothing. Turning, walking, shooting and calling out with T are all play, and neither the floor nor the
+breather between rounds counts as sitting still.
 
 Keys off the match for under a second are a glance: it reads as if you sat at it touching nothing. Left longer for a short
 trip of the hands (a prompt typed, an ask, a mail) it reads as paused, for 20 s at most; left longer than that, or for no

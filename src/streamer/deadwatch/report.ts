@@ -27,8 +27,12 @@ export { IDLE_SEC }
 export const FULL_MARKS_KPM = 22.5
 /** A frozen aim is judged only over a window with someone to shoot (engine owed) for at least this long. */
 export const JUDGE_UP_SEC = 3
-/** Someone to shoot for this long since the last shot, the time the keys were elsewhere left out: not shooting. */
-export const SHOT_OWED_SEC = 7
+/**
+ * Someone to shoot for this long since the last shot, the time the keys were elsewhere left out: not shooting. An honest
+ * hand with seven of them on it, turning from one to the next until it fell, once went 7.2 s without a shot
+ * (fix-fps-w3s-r2, ordinary, seed 9404).
+ */
+export const SHOT_OWED_SEC = 8
 /** The share of a trip's seconds still excused once hands that came back have had their moment and made no move. */
 export const TRIP_EXCUSED = 0.5
 /** Under this many widths of the view turned in a whole window, the aim is frozen: one spot held (stream.md 11). */
@@ -47,7 +51,7 @@ export const AIMED_HITS = 0.4
  * about once a second always read as play, and turning on the spot with one did for 52 to 90 seconds in 100: eight
  * seconds hold six to nine such clicks, and an honest hand backed into a corner misses that many. No honest player got
  * past 6 in 4,000 matches, on the mouse or on the keys; whoever clicks without looking, about one shot in four of his
- * near anybody, is at 8 in about fifteen shots (notes/fix-fps-w3s-r2.md).
+ * near anybody, is at 8 fifteen shots or so after the first of the dead come in sight (notes/fix-fps-w3s-r2.md).
  */
 export const SPRAY_ASTRAY = 8
 

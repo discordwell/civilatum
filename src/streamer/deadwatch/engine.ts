@@ -132,9 +132,10 @@ export interface Player {
   /** Seconds of play with someone to shoot since the last shot (owed): what shows a player who never fires. */
   owedSec: number
   /**
-   * How far the shots fired while a wave was on have gone astray: one up for a shot at nobody, half of one down for a
-   * miss near one of the dead in the clear (aimedWithin), one down for a hit; from 0 to ASTRAY_MOST. What shows a
-   * player who shoots at nobody, however slowly.
+   * How far the shots fired while a wave was on have gone astray: one up for a shot at nobody with somebody there to
+   * shoot (owed), a quarter down for a miss near one of the dead (aimedWithin), one down for a hit; from 0 to
+   * ASTRAY_MOST. What shows a player who shoots at nobody, however slowly. A shot at the wall of an empty hall is a
+   * player trying the gun.
    */
   astray: number
 }
@@ -400,6 +401,9 @@ function owed(p: Player, g: Ghoul): number {
   return Math.hypot(dx, dz) < NEAR_M ? 0.5 : 0
 }
 
+/** There is somebody to shoot, and how surely: 1 in view, half of one close by, 0 nobody. */
+const somebody = (s: DeadwatchState): number => s.ghouls.reduce((most, g) => Math.max(most, owed(s.player, g)), 0)
+
 /**
  * How near a shot must pass to a ghoul's head, body or legs, `t` metres off, to be meant for it: 0.7 m, up to 30
  * degrees of one at arm's length (backed into a corner and side-stepping, an honest hand misses by that), and more down
@@ -448,7 +452,7 @@ export function step(s: DeadwatchState, input: DeadwatchInput): DeadwatchEvent[]
   s.t += DT
   s.steps++
   ghoulsStep(s, events)
-  const due = s.phase === 'play' ? s.ghouls.reduce((most, g) => Math.max(most, owed(pl, g)), 0) : 0
+  const due = s.phase === 'play' ? somebody(s) : 0
   if (due > 0) bucket.up += DT
   pl.owedSec += due * DT
   lootStep(s, events)
@@ -612,7 +616,8 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
   // A shot at the wall between waves is nobody's autopilot: the evidence is of the waves.
   if (s.phase === 'play') {
     bucket.shots++
-    pl.astray = clamp(pl.astray + (hurt.size > 0 ? -1 : near ? -0.5 : 1), 0, ASTRAY_MOST)
+    const went = hurt.size > 0 ? -1 : near ? -0.25 : somebody(s) ? 1 : 0
+    pl.astray = clamp(pl.astray + went, 0, ASTRAY_MOST)
   }
   for (const [id, h] of hurt) landHit(s, id, h, events, bucket)
 }
