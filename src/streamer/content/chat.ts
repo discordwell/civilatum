@@ -367,6 +367,43 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
 // ---------------------------------------------------------------------------------------------------------------------
 // What chat says about what is on stream, by mood. Shown at about 1 + viewers/8000 lines a second (stream.md 7).
 
+// While a Deadwatch match's ending plays (deadwatch/ending): Dot dancing under the fireworks, or the dead dancing on her.
+const sameWhateverMood = (lines: readonly string[]): ByMood => ({ hyped: lines, fine: lines, bored: lines, leaving: lines })
+export const DEADWATCH_WON_CHAT: ByMood = sameWhateverMood([
+  'DOT DOT DOT',
+  'GO DOT',
+  'GRANDMA GOES HARD',
+  'she is 63 btw',
+  'THE BELLS',
+  'not one smile. a professional',
+  'WW',
+  'i would take that tram',
+  'dancin',
+  'her knees are better than mine',
+  'OOOO',
+  'THIS IS CINEMA',
+  '{chemote}W',
+  'run it back',
+  'why is she better at this than me',
+])
+export const DEADWATCH_LOST_CHAT: ByMood = sameWhateverMood([
+  'LMAOOOO',
+  'HE HAS THE HAT',
+  'NOT THE HAT',
+  'the zombie dances better',
+  'they are doing her dance',
+  'outplayed by a guy with no brain',
+  'o7 dot',
+  'o7 the streak',
+  'NAHH',
+  'IT KEEPS GOING LOL',
+  'who made this',
+  '{chemote}L',
+  'uninstall',
+  'they won fair and square',
+  'HA HA HA',
+])
+
 // Day 2's first seconds, the box still empty and the new model out since this morning: chat wants to see it (day 1 of
 // anything is exciting), and says where to put it.
 const NEW_MODEL_LINES: readonly string[] = [
@@ -389,7 +426,7 @@ const NEW_MODEL_LINES: readonly string[] = [
   'whats it cost',
   'he has never opened a terminal in his life',
 ]
-export const NEW_MODEL_CHAT: ByMood = { hyped: NEW_MODEL_LINES, fine: NEW_MODEL_LINES, bored: NEW_MODEL_LINES, leaving: NEW_MODEL_LINES }
+export const NEW_MODEL_CHAT: ByMood = sameWhateverMood(NEW_MODEL_LINES)
 
 export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
   empty: {
