@@ -868,10 +868,11 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     slide. Each firing says which it was, and the third earns "Third Time's the Charm".
   - **Seen**: the goals and their percentages hang in the work laptop's corner and on the brief in the tip's place. The
     HUD's job security has a mark at 40, or on probation at 20, and says when she looks; the goals are three lights in it,
-    in place of its word (faint: too early to say; lit; red), and being available flickers for its last hour before it goes
-    off, since that happens at the home laptop. Her second meeting stands on the brief's calendar and on Conferral's. With
-    the tip's place taken, the morning's tip comes from Patrice on your phone, and so does a word the first time a goal comes
-    on track or falls off it. Texts wait for each other (`spacingSec`).
+    in place of its word (lit: on track, and it counts; a green or red outline: how it goes so far), and being available
+    flickers for its last hour before it goes off, since that happens at the home laptop. Her second meeting stands on the
+    brief's calendar and on Conferral's. With the tip's place taken, the morning's tip comes from Patrice on your phone, and
+    so does a word the first time a goal comes on track or falls off it, and a warning when nobody has seen you for three
+    hours or job security nears 0. Texts wait for each other (`spacingSec`).
 - **The meter moves in front of you** (user, 2026-12-22): "The game can show you your score moving in real time, like if you
   screw something up or get it right. It's more just a little bit of aesthetics that the HR person isn't using in-game
   terms." Every change of job security shows at the meter as it happens, with its size and what it was for

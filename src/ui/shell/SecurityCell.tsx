@@ -103,8 +103,8 @@ function looksShort(s: GameState, plan: ImprovementPlan, gone: boolean): string 
 }
 
 /**
- * HR's goals as lights, up to her second meeting: faint while it is too early to say, lit on track, red off it. (user,
- * 2026-12-22) "If you're on track to complete it, then you get the points and you immediately lose them again when you're
+ * HR's goals as lights, up to her second meeting: lit is on track and counts, the outline alone is how it goes so far,
+ * green or red, faint with nothing to go by. (user, 2026-12-22) "If you're on track to complete it, then you get the points and you immediately lose them again when you're
  * off track." They are lost at the home laptop, where only this bar tells you, so being available flickers for its last
  * hour before it goes. They have the place of the meter's word: how it stands is the mark on it.
  */
@@ -114,8 +114,8 @@ function GoalLights({ s, goals }: { s: GameState; goals: readonly PlanGoal[] }) 
       {goals.map((g) => (
         <i
           key={`${g.kind} ${g.onTrack}`}
-          className={cx('sec-goal', g.onTrack ? 'sec-lit' : !g.early && 'sec-off', awayTakesGoal(s, g) && 'sec-going')}
-          title={`${GOALS[g.kind].short}: ${tooEarly(g) ? 'too early to say' : `${goalNow(g)}% of ${goalNeed}%${g.onTrack ? ', on track' : ''}`}`}
+          className={cx('sec-goal', g.onTrack ? 'sec-lit' : g.went.all > 0 && (g.went.ok >= JOB_TUNING.plan.need * g.went.all ? 'sec-so-far' : 'sec-off'), awayTakesGoal(s, g) && 'sec-going')}
+          title={`${GOALS[g.kind].short}: ${goalNow(g) ?? 0}% of ${goalNeed}%, ${tooEarly(g) ? 'too early to say' : g.onTrack ? 'on track' : 'off track'}`}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d={GLYPH[g.kind]} />
