@@ -86,7 +86,7 @@ export const RULES_PAGES = [
 
 /** People in Slacker's direct messages when nobody is pinging you. Fictional, every one. */
 export const CONTACTS = [
-  { name: 'Deputy Secretary (Office)', status: 'In a meeting', tone: 'busy' },
+  { name: 'Harriet Tolliver', status: 'In a meeting', tone: 'busy' },
   { name: 'Your deputy', status: 'Answering your mail', tone: 'busy' },
   { name: 'IT Service Desk', status: 'Away since 2019', tone: 'away' },
   { name: 'Records Officer', status: 'Watching', tone: 'on' },
@@ -115,7 +115,7 @@ export const SLACKER = {
 export const OLD_MAIL = [
   { from: 'Records Management', when: 'Mon', subject: 'Your annual records training is 214 days overdue (module 3 of 14)', due: 'Overdue', share: 1, overdue: true },
   { from: 'Designated Agency Ethics Official', when: 'Tue', subject: 'Reminder: outside activities disclosure (Form OCIO-450). Hobbies that use agency hours count.', due: 'Due Friday', share: 0.3 },
-  { from: 'Office of Legislative Affairs', when: 'Wed', subject: 'Staff question for hearing prep: "what is vibe coding, and does the CIO do it?"', due: 'Due Thursday', share: 0.4 },
+  { from: 'Office of Legislative Affairs', when: 'Wed', subject: 'FW: FW: FW: "what is vibe coding, and which CIO does it?" Cover sheet attached.', due: 'Due Thursday', share: 0.4 },
   { from: 'Facilities, 4th Floor', when: 'Mon', subject: 'The fridge will be emptied Friday at 5:00 PM. This includes the yogurt.', due: 'Due Friday', share: 0.2 },
   { from: 'Parking Services', when: 'Last Thu', subject: 'Your parking permit has been reassigned to the space heater in B-12', due: 'No action possible', share: 0 },
 ]

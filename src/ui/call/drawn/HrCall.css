@@ -1,0 +1,176 @@
+/* The video conference with HR (HrCall.tsx): every tile is placed on the 1440x900 board, and the layout class on the
+   root moves them. solo: Patrice has the whole picture. share: the slide has it (its own look is deck/deck.css), and
+   whoever speaks the big tile beside it. chat: the tiles give way to your questions. Nothing under 16 px: a call is not
+   small print. */
+.oc {
+  --oc-bar: 44px;
+  --oc-words: 176px; /* the caption band: a name and three rows. The slide ends 10 px above it */
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  overflow: hidden;
+  background: #131a28;
+  color: var(--work-call-ink);
+  font-family: var(--font-work);
+  user-select: none;
+}
+
+/* ---------- the bar ---------- */
+.oc-top { position: absolute; inset: 0 0 auto; z-index: 5; height: var(--oc-bar); display: flex; align-items: center; gap: 16px; padding: 0 20px; background: #0d1422; font-size: 17px; color: var(--work-call-dim); }
+.oc-top > b { color: #fff; font-size: 20px; font-weight: 700; }
+.oc-class { position: absolute; left: 50%; top: 0; translate: -50% 0; padding: 0 22px 1px; border-radius: 0 0 6px 6px; background: var(--work-classified); color: #fff; font-size: 16px; font-weight: 700; line-height: 26px; white-space: nowrap; }
+.oc-rec { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.oc-rec::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--alarm); animation: oc-rec 2s steps(2, jump-none) infinite; }
+@keyframes oc-rec { 50% { opacity: 1; } 100% { opacity: 0.25; } }
+.oc-elapsed { min-width: 2.4em; font-variant-numeric: tabular-nums; }
+.oc-top button { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 14px; border: 0; border-radius: 4px; background: #263351; color: #fff; font-size: 17px; font-weight: 600; }
+.oc-top button:hover { background: #34456c; }
+.oc-top .k-kbd { font-size: 16px; }
+
+/* ---------- the tiles ---------- */
+.oc-tile {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #1f2a40;
+  box-shadow: 0 0 0 2px #0b111d;
+  transition: left 0.5s var(--ease-out), top 0.5s var(--ease-out), width 0.5s var(--ease-out), height 0.5s var(--ease-out), border-radius 0.5s, opacity 0.3s;
+}
+.oc-tile > svg { display: block; max-width: none; }
+.oc-speaking { box-shadow: 0 0 0 2px #0b111d, 0 0 0 5px #45c98a; }
+.oc-plate {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(9, 13, 22, 0.78);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.oc-plate svg { width: 18px; height: 18px; color: #ff7a83; }
+.oc-off { position: absolute; inset: 0; display: grid; place-items: center; background: #26324c; }
+.oc-off b { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; background: #4a5a80; color: #fff; font-size: 23px; font-weight: 700; }
+
+/* the inside of Patrice's picture, zoomed on her face as its tile gets smaller */
+.oc-zoom { transform: translate(720px, 427px) scale(var(--z)) translate(var(--cx), var(--cy)); transition: transform 0.5s var(--ease-out); }
+.oc { --z: 1; --cx: -720px; --cy: -427px; }
+.oc-share { --z: 1.46; --cx: -604px; --cy: -311px; }
+.oc-solo.oc-close { --z: 1.5; --cx: -674px; --cy: -308px; }
+.oc-chat { --z: 1.8; --cx: -600px; --cy: -250px; }
+.oc-boss { --z: 1.68; --cx: -600px; --cy: -262px; }
+
+.oc-patrice { left: 0; top: var(--oc-bar); width: 1440px; height: calc(900px - var(--oc-bar)); border-radius: 0; z-index: 1; }
+.oc-harriet { left: 1180px; top: 64px; width: 236px; height: 150px; }
+.oc-you { left: 1224px; top: 226px; width: 192px; height: 124px; }
+.oc-close .oc-you { left: 1180px; width: 236px; height: 150px; }
+.oc-solo .oc-patrice { box-shadow: none; }
+.oc-solo .oc-patrice .oc-plate { opacity: 0; }
+/* her camera comes in the way a bureau's network lets it */
+.oc-solo .oc-patrice > svg { animation: oc-arrive 0.6s steps(4, jump-none) both; }
+@keyframes oc-arrive { from { filter: blur(22px) saturate(0.6); } to { filter: none; } }
+
+.oc-join .oc-patrice, .oc-join .oc-harriet { opacity: 0; }
+.oc-join .oc-you { left: 320px; top: 84px; width: 800px; height: 600px; }
+.oc-join .oc-you .oc-plate { font-size: 22px; padding: 5px 12px; left: 14px; bottom: 14px; }
+.oc-join .oc-you .oc-plate svg { width: 22px; height: 22px; }
+
+.oc-share .oc-patrice, .oc-boss .oc-harriet { left: 1082px; top: 54px; width: 338px; height: 456px; border-radius: 8px; }
+.oc-share .oc-harriet, .oc-boss .oc-patrice { left: 1082px; top: 522px; width: 163px; height: 192px; border-radius: 8px; }
+.oc-share .oc-you, .oc-boss .oc-you { left: 1257px; top: 522px; width: 163px; height: 192px; }
+.oc-chat .oc-patrice { left: 1082px; top: 54px; width: 338px; height: 236px; border-radius: 8px; }
+.oc-chat .oc-harriet { left: 1082px; top: 302px; width: 163px; height: 108px; }
+.oc-chat .oc-you { left: 1257px; top: 302px; width: 163px; height: 108px; }
+.oc-chat .oc-off { padding-bottom: 30px; }
+.oc-chat .oc-off b { width: 46px; height: 46px; font-size: 19px; }
+
+/* today's bar: nothing to read, nothing to press, two people looking at the same thing */
+.oc-harriet, .oc-caption > *, .oc-top > * { transition: left 0.5s var(--ease-out), top 0.5s var(--ease-out), width 0.5s var(--ease-out), height 0.5s var(--ease-out), opacity 0.6s; }
+.oc-held .oc-harriet, .oc-held .oc-caption > *, .oc-held .oc-top > * { opacity: 0.35; }
+
+/* and the camera comes closer to her */
+.oc-watch.oc-share .oc-zoom { --z: 1.75; --cy: -280px; transition: transform 3s cubic-bezier(0.45, 0, 0.6, 1); }
+
+.oc-stopped { position: absolute; left: 20px; top: 60px; z-index: 3; padding: 8px 20px; border-radius: 6px; background: rgba(9, 13, 22, 0.86); color: #fff; font-size: 20px; font-weight: 600; animation: oc-stopped 3.4s both; }
+@keyframes oc-stopped { from { opacity: 0; transform: translateY(-12px); } 8%, 84% { opacity: 1; transform: none; } to { opacity: 0; } }
+
+/* ---------- the words ---------- */
+.oc-caption {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 4;
+  height: var(--oc-words);
+  padding: 12px 180px 0 40px;
+  background: #0b101b;
+  font-family: var(--font-work);
+}
+.oc-who { display: flex; align-items: baseline; gap: 10px; font-size: 18px; line-height: 24px; color: var(--work-call-dim); }
+.oc-who b { color: #8fd0ff; font-weight: 700; }
+.oc-words { margin-top: 4px; font-size: 33px; font-weight: 600; line-height: 41px; color: #fff; text-wrap: balance; }
+.oc-unsaid { opacity: 0; }
+.oc-go { position: absolute; right: 40px; bottom: 30px; opacity: 0.4; transition: opacity 0.2s; }
+.oc-go .k-kbd { height: 34px; padding: 0 14px; font-size: 16px; }
+.oc-go.oc-on { opacity: 1; animation: oc-nudge 1.5s ease-in-out infinite; }
+@keyframes oc-nudge { 0%, 60%, 100% { transform: none; } 75% { transform: translateY(-5px); } }
+.oc-keys-wait .k-kbd { opacity: 0.35; }
+
+/* ---------- the slide, in the strip that says whose it is ---------- */
+.oc-shared { position: absolute; left: 20px; top: 54px; width: 1048px; height: 660px; display: flex; flex-direction: column; overflow: hidden; border-radius: 8px 8px 0 0; animation: oc-shared 0.35s var(--ease-out) both; }
+@keyframes oc-shared { from { opacity: 0; transform: scale(0.94); } }
+.oc-shared > p { flex: none; height: 30px; display: flex; align-items: center; gap: 9px; padding: 0 12px; background: #2c6e4f; color: #fff; font-size: 17px; font-weight: 600; }
+.oc-shared > p svg { width: 20px; height: 16px; }
+
+/* ---------- the chat ---------- */
+.oc-ask { position: absolute; left: 1082px; top: 422px; width: 338px; height: 292px; display: flex; flex-direction: column; gap: 8px; animation: oc-row 0.35s 0.15s var(--ease-out) both; }
+@keyframes oc-row { from { opacity: 0; transform: translateY(14px); } }
+.oc-ask > * { flex: 1; min-height: 0; display: flex; align-items: center; gap: 12px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px; font-size: 19px; font-weight: 600; line-height: 1.15; text-align: left; }
+.oc-ask button { background: #f4f6fb; color: #17213a; }
+.oc-ask button:hover { background: #fff; box-shadow: 0 0 0 3px var(--game-lamp); }
+.oc-ask .oc-none { background: #2b3857; color: #fff; }
+/* while she answers, Space is hers */
+.oc-listening .oc-none .k-kbd { opacity: 0.35; }
+.oc-ask .oc-sent { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: #2f6fd6; color: #fff; opacity: 0.7; }
+.oc-ask .oc-sent.oc-on { opacity: 1; }
+
+/* ---------- how they move ---------- */
+.oc-tag { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-size: 17px; font-weight: 700; fill: #3b3112; }
+.oc-label { font-family: var(--font-work); font-size: 14px; font-weight: 700; fill: #3d3d3d; }
+.oc-ease { transition: transform 0.16s ease-out; }
+.oc-ease-slow { transition: transform 0.38s cubic-bezier(0.3, 0, 0.2, 1); }
+.oc-arm { transition: transform 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.12); }
+.oc-breathe { animation: oc-breathe 4.6s ease-in-out infinite; }
+@keyframes oc-breathe { 50% { transform: translateY(2.6px); } }
+.oc-sway { transform-origin: 0 150px; animation: oc-sway 7s ease-in-out infinite; }
+@keyframes oc-sway { 0%, 100% { transform: rotate(-0.5deg); } 50% { transform: rotate(0.7deg) translateY(1px); } }
+.oc-sway-talk { animation: oc-talk 1.7s ease-in-out infinite; }
+@keyframes oc-talk { 0%, 100% { transform: none; } 22% { transform: translateY(4px) rotate(0.8deg); } 48% { transform: translateY(-1px) rotate(-0.6deg); } 74% { transform: translateY(3px) rotate(0.2deg); } }
+.oc-blink { animation: oc-blink 6.3s infinite; }
+.oc-blink-late { animation-delay: -2.4s; animation-duration: 5.2s; }
+@keyframes oc-blink { 0%, 21%, 23.6%, 62%, 64.6%, 67%, 69.6%, 100% { transform: none; } 22%, 22.8%, 63%, 63.8%, 68%, 68.8% { transform: translateY(4px) scaleY(0.08); } }
+.oc-quote { animation: oc-quote 0.42s ease-in-out infinite alternate; transform-origin: 0 6px; }
+@keyframes oc-quote { from { transform: none; } to { transform: scaleY(0.52); } }
+.oc-writing { animation: oc-writing 0.5s linear infinite; }
+@keyframes oc-writing { 25% { transform: translate(5px, -4px); } 50% { transform: translate(11px, 1px); } 75% { transform: translate(6px, 4px); } }
+.oc-dangle { animation: oc-dangle 3.1s ease-in-out infinite; }
+@keyframes oc-dangle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+.oc-glow { animation: oc-glow 3.7s ease-in-out infinite; }
+@keyframes oc-glow { 50% { opacity: 0.7; } }
+.oc-you-typing { animation: oc-you-typing 0.3s ease-in-out infinite alternate; }
+@keyframes oc-you-typing { to { transform: translateY(2px); } }
+.oc-ride { animation: oc-ride 1.3s ease-in-out infinite; }
+@keyframes oc-ride { 30% { transform: translate(2px, 4px); } 60% { transform: translate(-1px, -2px); } 80% { transform: translate(1px, 3px); } }
+.oc-city { animation: oc-city 14s linear infinite; }
+@keyframes oc-city { to { transform: translateX(-720px); } }
+
+/* With reduced motion everything is where it ends up at once: the global rule cuts the durations, this the waits. */
+@media (prefers-reduced-motion: reduce) {
+  .oc *, .op * { animation-delay: 0s !important; transition-delay: 0s !important; }
+  .oc-stopped { animation: none; }
+}

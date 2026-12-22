@@ -50,8 +50,19 @@ export function useViewKeys(view: View, handler: Handler): void {
 /** How long after unlocking the work laptop's digit keys do nothing, so a fifth press cannot answer a ping unread. */
 export const UNLOCK_HOLD_MS = 300
 let unlockedAt = -Infinity
+
+/**
+ * On a call (sim job.call) the day stands still and its keys are the call's (ui/call/useCall). For this long after it
+ * ends the keys that move a call along do nothing, so one press too many answers nobody and sends nothing.
+ */
+export const HANG_UP_HOLD_MS = 300
+let hungUpAt = -Infinity
+const callKey = (e: KeyboardEvent): boolean => e.key === ' ' || e.key === 'Enter' || e.key === 'Escape' || /^[0-9]$/.test(e.key)
+
 onEvents((ev) => {
   if (ev.type === 'signIn' && ev.step === 'in') unlockedAt = performance.now()
+  else if (ev.type === 'callStarted') letGo()
+  else if (ev.type === 'callEnded') hungUpAt = performance.now()
 })
 
 /**
@@ -234,6 +245,16 @@ function down(): void {
 export function onKeyDown(e: KeyboardEvent): void {
   const s = getState()
   if (s.clock.phase !== 'day') return // screens outside the day handle their own keys
+  if (s.job.call) {
+    // So does a call. A Tab meant for the next pane, as the call comes in, would walk the focus onto a button of the bar,
+    // which then takes every Space and Enter meant for the call.
+    if (e.key === 'Tab') e.preventDefault()
+    return
+  }
+  if (callKey(e) && performance.now() - hungUpAt < HANG_UP_HOLD_MS) {
+    e.preventDefault()
+    return
+  }
   if (e.key === 'Escape') {
     const open = [...escapes].pop()
     if (open && !s.clock.paused) open.current()

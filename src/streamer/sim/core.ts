@@ -15,6 +15,8 @@ import { inboxSystem } from './systems/inbox'
 import { guestsSystem } from './systems/guests'
 import { buildSystem } from './systems/build'
 import { agentsSystem } from './systems/agents'
+import { introSystem } from './systems/intro'
+import { lightsSystem } from './systems/lights'
 import type { EndReason } from './systems/clock/types'
 
 /** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
@@ -40,6 +42,8 @@ export const SYSTEMS: System[] = [
   inboxSystem,
   moneySystem,
   guestsSystem,
+  lightsSystem, // after the senses and the games, whose moments turn them on
+  introSystem, // last: it watches what the others did
 ]
 
 export function createGame(seed: number): GameState {
@@ -108,6 +112,9 @@ function handleCore(s: GameState, a: Action): boolean {
       return true
     case 'clock/endStream':
       if (s.clock.phase === 'live') endStream(s, 'quit')
+      return true
+    case 'clock/skipTutorial':
+      if (s.clock.phase === 'offline' && s.clock.day === 1) nextDay(s)
       return true
     case 'clock/nextDay':
       if (s.clock.phase === 'summary') nextDay(s)

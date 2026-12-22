@@ -3,6 +3,7 @@
 // is the HUD's (shell/Hud HungerCell), in every view.
 import type { ReactNode } from 'react'
 import { BOSS } from '../../content/boss'
+import { HR } from '../../content/hr'
 import { DELIVERY_MENU } from '../../content/food'
 import { ECONOMY, HUNGR, HUNGR_NOT_YET, foodDef, fmtWindow, fridgeCount, fridgeRoom, isHangry } from '../../sim/systems/economy'
 import { caller, fromWhere, neighborDef, openErrand } from '../../sim/systems/neighbors'
@@ -11,6 +12,7 @@ import { fmtClock, fmtMoney } from '../../sim/util'
 import type { Spot } from '../../sim/world'
 import { Badge, Button, Choice, Panel, cx } from '../kit'
 import { answers } from '../hallway/DemandPopup'
+import { senderOf } from '../shell/BossText'
 import { errandWhere, firstName } from '../hallway/facts'
 
 const foodName = (id: string): string => foodDef(id)?.name ?? id
@@ -129,25 +131,26 @@ export function PhonePanel({ s, onOrder, onClose }: { s: GameState; onOrder: (id
           ))}
         </ul>
       </section>
-      <BossThread s={s} />
+      <Thread s={s} from={BOSS} />
+      <Thread s={s} from={HR} />
     </Popover>
   )
 }
 
 /**
- * (user, 2026-11-29) "They get a text message from their boss at every threshold". Your boss's last texts, for a
- * player who missed one as it came in (shell/BossText): a short thread, oldest first, each with its day and time.
- * Nothing at all until she has texted. Last in the panel, under the shops, so the food the phone is for stays in view
+ * (user, 2026-11-29) "They get a text message from their boss at every threshold". Your boss's last texts, and what HR
+ * signed off, for a player who missed one as it came in (shell/BossText): a short thread each, oldest first, each text
+ * with its day and time. Nothing at all until they have texted. Last in the panel, under the shops, so the food the phone is for stays in view
  * when it opens; the panel scrolls down to it.
  */
-function BossThread({ s }: { s: GameState }) {
-  const texts = s.job.boss.texts.slice(-PHONE_TEXTS)
+function Thread({ s, from }: { s: GameState; from: typeof BOSS | typeof HR }) {
+  const texts = s.job.boss.texts.filter((t) => senderOf(t) === from).slice(-PHONE_TEXTS)
   if (texts.length === 0) return null
   return (
-    <section className="rm-phone-sec rm-texts" aria-label={`Texts from ${BOSS.name}`}>
+    <section className="rm-phone-sec rm-texts" aria-label={`Texts from ${from.name}`}>
       <h3>
-        {BOSS.name}
-        <span className="rm-texts-title">{BOSS.title}</span>
+        {from.name}
+        <span className="rm-texts-title">{from.title}</span>
       </h3>
       <ol className="rm-thread">
         {texts.map((t) => (

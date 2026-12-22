@@ -3643,6 +3643,7 @@ export const REACTION_WORDS: Readonly<Record<'happy' | 'frustrated', readonly st
  * The stream title pinned at the top of chat, one a day in turn: a block of tags between repeated emoji, the form of
  * his real titles (research/chat.md, "His usual content"), in our own words. {day} is the stream day.
  */
+export const DAY_ONE_TITLE = '🦞LIVE🦞GAMES🦞DEADWATCH🦞GACHA GAMBLOR🦞JUST CHATTING🦞PULL UP🦞'
 export const STREAM_TITLES: readonly string[] = [
   '🦺LIVE🦺VIBE CODING🦺VIBESLOP🦺DAY {day}🦺COOKING🦺PULL UP🦺',
   '🛜LIVE🛜ALERT🛜LOCK IN🛜VIBESLOP🛜REAL GAMES🛜FOR EVERYONE🛜DAY {day}🛜',

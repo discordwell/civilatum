@@ -7,6 +7,7 @@
 // The fans who leave are the audience's (audience/index.ts).
 import { SILENCE_CHAT } from '../../../content/chat'
 import { pick } from '../../rng'
+import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { echo, startWave, wave, wonderStep } from './feed'
 import { CHAT } from './tuning'
@@ -22,6 +23,7 @@ export function askedAfter(sec: number): number {
 
 /** Each live tick: chat asks once more as the silence passes each step, and is relieved once it ends. */
 export function tickSilence(s: GameState): void {
+  if (dayOne(s)) return // nobody asks where he went while he is being shown how this works
   const c = s.chat
   const asked = askedAfter(s.senses.silentSec)
   if (asked > c.asked) {

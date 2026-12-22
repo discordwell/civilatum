@@ -13,7 +13,7 @@ export const AGENTS = {
    * playable build, and that is all that speeds a run up besides more terminals and Fast. One entry a tier
    * (builds/ladder.ts TIERS); the last has only fixes left to do.
    */
-  pointsPerSec: [1.5, 1.5, 2, 2.75, 3.5, 4.25, 4.25],
+  pointsPerSec: [1.25, 1.25, 1.5, 2, 2.25, 2.5, 2.5],
   /**
    * A new project goes fast: nothing to read yet. Until the first playable build (CAR GAME (1), 300 points) points
    * count this many times (jobs.ts greenfield). (user, 2026-12-14) "you are going to have to make the partial games
@@ -112,8 +112,6 @@ export const AGENTS = {
   resumeSec: 30,
 
   // ---- terminals ----
-  /** (user, 2026-12-22) "for the first day you aren't vibecoding at all": the first terminal opens on this day. */
-  firstDay: 2,
   maxTerminals: 4,
 
   // ---- the screen ----

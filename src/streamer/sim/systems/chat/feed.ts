@@ -16,6 +16,7 @@ import {
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
+import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { pausedGame, playsDeadwatch, stakeHeat } from '../audience'
@@ -203,7 +204,7 @@ function scene(s: GameState, src: Source): ByMood {
     case 'other':
       return SCENE_CHAT.clutter
     case 'empty':
-      return SCENE_CHAT.empty
+      return dayOne(s) ? SCENE_CHAT.justChatting : SCENE_CHAT.empty // on day 1 he fills the stream himself
   }
 }
 

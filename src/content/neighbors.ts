@@ -322,7 +322,7 @@ export const NEIGHBORS: NeighborDef[] = [
       { id: 'redacted-private', text: 'My repo is private. Nobody can see the commit timestamps.', response: 'Private is a start. One commit account? Amateur. But keep talking.', friendship: 1 },
       { id: 'redacted-neighbor', text: "It's just me, your neighbor from 4E.", response: 'That is exactly what a neighbor from 4E would say.', friendship: 0 },
       { id: 'redacted-policy', text: "It's totally safe. They have a privacy policy.", response: 'A privacy policy is a confession in advance.', friendship: -1 },
-      { id: 'redacted-treasury', text: "I'm a senior official at the Department of the Treasury.", response: '(A second deadbolt. Then a third. There were only two.)', friendship: -2 },
+      { id: 'redacted-treasury', text: "I'm one of the Treasury's 61 Chief Information Officers.", response: '(A second deadbolt. Then a third. There were only two.)', friendship: -2 },
     ],
     favor: { ask: "Mail his letter from a post office three ZIP codes away. Pay cash. Don't read it.", seconds: 24, doneLine: "Mailed, three ZIPs over. The clerk asked your name. You said 'Account.'" },
     agreeLine: "Account created. Holder: 'Account Holder.' If anyone asks, this was a dream.",

@@ -5,7 +5,8 @@ import { createGame, dispatch, step } from '../../src/sim/core'
 import { TICK_SEC } from '../../src/sim/types'
 import type { Realism } from '../../src/sim/types'
 import { Player } from '../../src/bot/player'
-import { PriorityPolicy, PROFILES } from '../../src/bot/policies'
+import { brainFor } from '../../src/bot/beginner'
+import { PROFILES } from '../../src/bot/policies'
 import { botSeed } from '../../src/bot/run'
 
 const name = (process.argv[2] ?? 'slacker') as keyof typeof PROFILES
@@ -14,8 +15,8 @@ const days = Number(process.argv[4] ?? 3)
 const realism = (process.argv[5] ?? 'standard') as Realism
 const prof = PROFILES[name]
 const s = createGame(seed, realism)
-const pol = new PriorityPolicy(prof)
-const p = new Player(s, prof, botSeed(seed, prof.name), pol)
+const brain = brainFor(prof)
+const p = new Player(s, brain.profile, botSeed(seed, brain.profile.dice ?? prof.name), brain)
 let by = new Map<string, number>()
 let counts = new Map<string, number>()
 const settle = () => {

@@ -1,6 +1,8 @@
 // Ending screens. Owner: project-upgrades. Every list is safe to pick from at random; an entry with
 // `when` is preferred while its condition holds (see pickEnding in sim/systems/project/endings.ts).
 
+import type { Achievement } from '../sim/types'
+
 /** A condition the run must meet for an ending to be the preferred pick. */
 export type EndingWhen =
   | 'lowHeat' // the internet barely noticed
@@ -13,7 +15,7 @@ export type EndingWhen =
   | 'offRails' // your agents went off the rails at least once
   | 'cloud' // cloud boxes are on tonight's bill
 
-export interface EndingText { title: string; text: string; when?: EndingWhen }
+export interface EndingText { title: string; text: string; when?: EndingWhen; achievement?: Achievement }
 
 export const WON_ENDINGS: EndingText[] = [
   { title: 'The Machines Did the Work', text: 'Civilatum 1.0 is live and the bureau is back online. The press release thanks "the team": 41 agents and a mouse jiggler.' },
@@ -30,10 +32,10 @@ export const FIRED_ENDINGS: EndingText[] = [
   { title: 'Unmuted', text: 'Called on in the all-hands, you unmuted and said "Yes, proceed, and add tests." To 300 people.' },
   // No counts: a fixed "41" sat above the run's real numbers and read as a wrong count (first-time play-test, round 3).
   { title: 'Wrong Window', text: 'Your boss pinged "you there?" Your agent asked "Should I proceed?" You told your boss to proceed.' },
-  { title: 'Resignation Accepted', text: 'Your auto-reply answered the front office\'s "WHERE ARE YOU" with "Thank you for your message." Your resignation was accepted. You did not submit one.' },
+  { title: 'Resignation Accepted', text: 'Your auto-reply answered the "WHERE ARE YOU" from upstairs with "Thank you for your message." Your resignation was accepted. You did not submit one.' },
   { title: 'Position Automated', text: 'Your status reports got so good that leadership made the agent writing them Acting CIO. It does not need a mouse jiggler.' },
-  { title: 'Ratioed by Congress', text: 'A subcommittee put your commit graph on a poster board. 84% of it fell in business hours. Separation is effective on adjournment.', when: 'highHeat' },
-  { title: 'Issue Closed', text: 'Someone filed "The Treasury is being hacked." Your agent closed it, citing the Code of Conduct. The Inspector General reopened it.', when: 'highHeat' },
+  { title: 'Ratioed by Congress', text: 'A subcommittee put your commit graph on a poster board. Nobody in the room knew whose it was. HR did. The call took four minutes.', when: 'highHeat' },
+  { title: 'Issue Closed', text: 'Someone filed "The Treasury is being hacked." Your agent closed it, citing the Code of Conduct. HR has one of those too. It is longer.', when: 'highHeat' },
   { title: 'Off the Rails', text: 'Your long-running agent drafted the bureau\'s breach press release. It plugged Civilatum. Twice. With a wishlist link.', when: 'offRails' },
   { title: 'Self-Documented', text: 'A long-running agent added your real work schedule to the README and pushed it to main. Excellent docs, honestly. HR agreed.', when: 'offRails' },
   { title: 'Hallway Incident', text: '1A reported your account requests to building management, who reported them to your employer. The muffins were entered into evidence.', when: 'hallway' },

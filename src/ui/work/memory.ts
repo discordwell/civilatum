@@ -4,7 +4,7 @@
 import type { GameState } from '../../sim/types'
 import type { CheckTrail, InboxSort, Shown } from './model'
 
-/** A pop over an item you just dealt with: how fast you were and what it did to your job security. */
+/** A pop over an item you just dealt with: how fast you were. */
 export interface Pop {
   text: string
   tone: 'good' | 'bad' | 'info'

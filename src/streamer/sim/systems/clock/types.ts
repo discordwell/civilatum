@@ -30,6 +30,7 @@ export interface ClockState {
 export type ClockAction =
   | { type: 'clock/goLive' } // offline -> live
   | { type: 'clock/endStream' } // end today's stream early; nothing pays per minute left, so it only costs the day
+  | { type: 'clock/skipTutorial' } // (user, 2026-12-22) "if you've played before you have an option to skip the tutorial"
   | { type: 'clock/nextDay' } // summary -> the next day, offline
   | { type: 'clock/pause'; paused: boolean }
 

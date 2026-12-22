@@ -55,9 +55,9 @@ export interface EmailDef {
 export interface PersonDef { id: string; name: string; role: string }
 /**
  * Your boss's texts of one kind (sim BossTextKind): `first` until you have been put on a performance improvement plan,
- * `again` once you have. Each is one line of a dozen words at most.
+ * `again` once you have, `third` when there is no plan left to be put on. Each is one line of a dozen words at most.
  */
-export interface BossLinesDef { first: string[]; again: string[] }
+export interface BossLinesDef { first: string[]; again: string[]; third?: string[] }
 export interface PingDef { id: string; from: string; text: string; replies: PingReply[]; urgency: 1 | 2 | 3; context: 'any' | 'incident' | 'heat' | 'away' | 'meeting' }
 export interface MeetingDef { id: string; title: string; organizer: string; durationMin: 30 | 60; minDay: number; context?: 'any' | 'incident' | 'heat'; callouts: { question: string; bluff: string }[] }
 

@@ -368,3 +368,32 @@
   align-items: baseline;
   gap: 3px 8px;
 }
+
+/* The voice that reads your typing, and who you look like: one of several, flipped through. */
+.sm-gear-flip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sm-text-2);
+  font-weight: 600;
+}
+.sm-gear-flip span {
+  margin-right: auto;
+}
+.sm-gear-flip b {
+  min-width: 104px;
+  text-align: center;
+  color: var(--sm-text);
+}
+.sm-gear-flip button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--sm-text);
+  background: rgba(214, 236, 240, 0.1);
+  font-size: 16px;
+  line-height: 1;
+}
+.sm-gear-flip button:hover {
+  background: rgba(214, 236, 240, 0.22);
+}

@@ -38,8 +38,8 @@ export interface NumberPopProps {
   minDelta?: number
   /** Which direction is good for the player. Default 'good' (up is good). */
   upIs?: UpIs
-  /** Where the change floats: 'above' (default), 'below' (for numbers at the top edge) or 'right'. */
-  at?: 'above' | 'below' | 'right'
+  /** Where the change floats: 'above' (default), 'below' (for numbers at the top edge), 'right', or 'none': said elsewhere. */
+  at?: 'above' | 'below' | 'right' | 'none'
   className?: string
 }
 
@@ -108,7 +108,7 @@ export function NumberPop({ value, format = fmtInt, formatDelta, minDelta = 1, u
       <span key={bump.n} className={cx('k-num-v', bump.n > 0 && 'k-num-bump', `k-tone-${bump.tone}`)}>
         {format(shown)}
       </span>
-      {pops.map((p) => (
+      {at !== 'none' && pops.map((p) => (
         <span key={p.id} className={cx('k-pop', `k-pop-${at}`, `k-tone-${p.tone}`, p.big && 'k-pop-big')} aria-hidden="true">
           {p.text}
         </span>

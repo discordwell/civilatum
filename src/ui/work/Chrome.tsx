@@ -6,22 +6,19 @@ import { offRails } from '../../sim/systems/agents'
 import { fmtClock } from '../../sim/util'
 import type { GameState, WorkApp } from '../../sim/types'
 import { sfx } from '../audio'
+import { PlanNote } from '../call/CallScene'
 import { Badge, Button, GovWindow } from '../kit'
 import { CALL_APP, CHAT_APP, NOTICES, RULES_PAGES } from './copy'
 import { Hammock } from './Slacker'
 import { memoryOf } from './memory'
 import type { NoticeState } from './memory'
 import type { LiveMeeting } from './model'
-import { awayLabel } from './model'
+import { awayLabel, hrOnBar } from './model'
 import './Chrome.css'
 
 /** The calendar date for a day of the run: the run starts on a Monday. Flavor only. */
 export function dateOf(day: number): Date {
   return new Date(2026, 10, 23 + (day - 1)) // Monday 23 November 2026
-}
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-export function weekdayOf(day: number): string {
-  return WEEKDAY[dateOf(day).getDay()]!
 }
 
 /** `notices`, when given, takes the Agency Notice's corner: the work laptop's toasts land there, over nothing you click. */
@@ -44,7 +41,8 @@ export function Desktop({ s, joke, notices, children }: { s: GameState; joke: (t
         {40 + s.clock.day} days ago
       </div>
       {children}
-      {notices ?? <AgencyNotice joke={joke} at={memoryOf(s).notice} />}
+      {/* On an improvement plan, HR's form has the corner (user, 2026-12-22), over the joke. */}
+      {notices ?? (s.job.plan ? <div className="wd-notice"><PlanNote /></div> : <AgencyNotice joke={joke} at={memoryOf(s).notice} />)}
     </div>
   )
 }
@@ -192,7 +190,7 @@ export function Taskbar({ s, live, raised, onRaise, onApp, joke }: { s: GameStat
         `wt-slacker${app !== 'chat' && openPings > 0 ? ' wt-flash' : ''}`,
       )}
       {task('soc', 'Watchfloor', <Badge world="gov">{hot}</Badge>, raised === 'soc', () => onRaise('soc'))}
-      {task('call', CALL_APP, live ? <Badge world="gov" tone="alarm">{live.kind === 'joined' ? 'LIVE' : live.kind === 'ringing' ? 'RING' : 'YOU'}</Badge> : null, raised === 'call', () => onRaise('call'))}
+      {task('call', CALL_APP, live ? <Badge world="gov" tone="alarm">{live.kind === 'joined' ? 'LIVE' : live.kind === 'ringing' ? 'RING' : 'YOU'}</Badge> : hrOnBar(s) ? <Badge world="gov" tone="alarm">HR</Badge> : null, raised === 'call', () => onRaise('call'))}
       <button type="button" className="wt-task" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => joke(`Timecard certified: 8.0 hours worked today. It is ${fmtClock(s.clock.minute)}.`)}>
         <span className="wt-task-label">Timecard</span>
       </button>

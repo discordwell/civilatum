@@ -383,6 +383,12 @@ export function setAudition(read: (() => GameState) | null): void {
   audition = read
 }
 
+/** The day 2 cutscene plays over silence: the score stops while it is up and comes back after. */
+let hushed = false
+export function hushMusic(on: boolean): void {
+  hushed = on
+}
+
 function frame(): void {
   if (!ctx || !g) return
   const nowMs = performance.now()
@@ -438,7 +444,7 @@ function pumpMusic(bed: ReturnType<typeof bedOf>, now: number, dt: number): void
   const tau = bed.energy > music.energy ? 3 : 8 // quick to lift with chat, slow to settle
   music.energy += (bed.energy - music.energy) * (1 - Math.exp(-dt / tau))
   const vol = g!.musicVol.gain
-  const want = bed.music.phase !== 'won' // the launch's own fanfare plays over silence
+  const want = !hushed && bed.music.phase !== 'won' // the launch's own fanfare plays over silence
   if (!want) {
     if (music.on) vol.setTargetAtTime(0, now, 0.3)
     music.on = false

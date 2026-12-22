@@ -1,5 +1,6 @@
-// The pop over an item you just dealt with ("Fast +0.9", "Just in time +0.3", "−2"): it jumps, floats up and
-// fades. Its text and tone come from WorkScreen, which reads them off the sim's own events.
+// The pop over an item you just dealt with ("Fast", "Just in time", "Wrong call"): it jumps, floats up and fades. It says
+// how well it went; how much it moved your job security is said at that meter, in the same colours
+// (shell/SecurityCell.tsx). Its text and tone come from WorkScreen, which reads them off the sim's own events.
 import { cx } from '../kit'
 import type { Pop } from './memory'
 

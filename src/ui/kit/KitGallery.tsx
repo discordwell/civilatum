@@ -35,7 +35,7 @@ import './KitGallery.css'
 
 const TIERS = [3, 5, 8, 12, 17, 23, 30]
 const PROMPT = 'fix the pathfinding so units stop walking into the ocean, and add a test that proves it before you tell me it works'
-const REPLY = 'Go with "aware of reports". Looping in Legal. Please do not forward this to the Secretary.'
+const REPLY = 'Go with "aware of reports". Looping in Legal. Please do not forward this upstairs.'
 
 /** Seconds since mount, wrapped at `period`, ticking at 10 Hz: drives the live countdowns. */
 function useLoop(period: number): number {
@@ -547,7 +547,7 @@ function Specimens() {
       gov: (
         <div className="g-grid2">
           <Panel title="Records" aside="2 pending">Annual records training is 214 days overdue (module 3 of 14).</Panel>
-          <Panel title="Urgent" accent="bad">The Secretary wants containment % by 8.</Panel>
+          <Panel title="Urgent" accent="bad">Upstairs wants containment % by 8.</Panel>
         </div>
       ),
       dev: (
@@ -586,7 +586,7 @@ function Specimens() {
             }
             status={<><span>Connected</span><span>Items: 1,904</span><span>All mail is a federal record.</span></>}
           >
-            <div className="g-well g-paper">Please send containment % before the Secretary wakes up.</div>
+            <div className="g-well g-paper">Please send containment % before anybody upstairs wakes up.</div>
           </GovWindow>
         </div>
       ),

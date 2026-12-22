@@ -21,7 +21,7 @@ import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
 import { shoutOut } from './windows/chat/shout'
 import { openWaiting } from './windows/inbox/open'
-import { MASH_CHARS, sayKey, sayLine } from './say'
+import { cutTyped, sayKey, typedText } from './say'
 import { act, getState } from './store'
 import { TOAST_MS, toast } from './toasts'
 
@@ -34,6 +34,22 @@ export interface KeyPress {
   ctrl?: boolean
   meta?: boolean
   repeat?: boolean
+}
+
+/**
+ * Shift is down to run in Deadwatch (its window says so: runShift), and is no part of a chord until it is let go, wherever
+ * the keys go meanwhile. Regression (verify-fps-w3s-r1): Alt+1 while running was Alt+Shift+1, which loads layout 1: it
+ * took Deadwatch off the stream and gave the keys to a terminal, not to chat.
+ */
+let shiftRuns = false
+export const runShift = (): void => {
+  shiftRuns = true
+}
+
+/** Whether Shift is held as part of the chord this press makes. Asked of every press, before any window sees it. */
+export function chordShift(e: { code: string; shiftKey: boolean; repeat?: boolean }): boolean {
+  if (!e.shiftKey || (e.code.startsWith('Shift') && !e.repeat)) shiftRuns = false
+  return e.shiftKey && !shiftRuns
 }
 
 const ARROW_ZONE: Partial<Record<string, Zone>> = {
@@ -50,7 +66,7 @@ const ARROW_ZONE: Partial<Record<string, Zone>> = {
 export function typingIn(s: GameState): boolean {
   const p = s.desk.focus
   if (p.startsWith('term:')) return (termOf(s, Number(p.slice(5)))?.prompt.at ?? 0) > 0
-  if (p === 'chat') return s.senses.say.chars > 0
+  if (p === 'chat') return typedText() !== ''
   if (p !== 'inbox') return false
   const m = s.inbox.mail.find((x) => x.id === s.inbox.open)
   return m !== undefined && m.typed > 0 && (m.state === 'unread' || m.state === 'read')
@@ -77,8 +93,8 @@ export function wordStart(text: string, at: number): number {
 
 /**
  * Backspace takes back the last key, Option+Backspace the last word, of the text being typed in the focused pane: a
- * prompt's last typed letter (its stops came with the letter before them), a mashed key's characters in the Say box or
- * a reply (verify-tidyui-w3f-r1: the typing models could take nothing back, so Option+Backspace deleted nothing, and in
+ * prompt's last typed letter (its stops came with the letter before them), a letter of the Say box's line, or a mashed
+ * key's characters in a reply (verify-tidyui-w3f-r1: the typing models could take nothing back, so Option+Backspace deleted nothing, and in
  * the inbox Backspace archived the mail whose reply was half typed). Null when it is not that key or nothing is typed.
  */
 export function takeBack(k: KeyPress, s: GameState): Action[] | null {
@@ -94,8 +110,9 @@ export function takeBack(k: KeyPress, s: GameState): Action[] | null {
     return [{ type: 'agents/back', term, to: word ? wordStart(text, at) : Math.max(0, to) }]
   }
   if (p === 'chat') {
-    const chars = s.senses.say.chars
-    return [{ type: 'stream/sayBack', to: word ? wordStart(sayLine(s).text, chars) : Math.max(0, chars - MASH_CHARS) }]
+    const line = typedText()
+    cutTyped(word ? wordStart(line, line.length) : line.length - 1)
+    return []
   }
   const m = s.inbox.mail.find((x) => x.id === s.inbox.open)!
   const reply = replyOf(MAIL_BY_ID[m.def]!) ?? ''
@@ -108,12 +125,14 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   const d = s.desk
   if (!k.alt) {
     if (k.code === 'Tab') return [{ type: 'desk/cycle', dir: k.shift ? -1 : 1 }]
-    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for SENSES.emoteSec.
-    if (k.code === 'Equal' && !k.shift) return [{ type: 'stream/emote', expr: 'happy' }]
-    if (k.code === 'Minus' && !k.shift) return [{ type: 'stream/emote', expr: 'frustrated' }]
+    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for SENSES.emoteSec. With Shift they
+    // are + and _ for whatever is being typed, and in a game nothing is.
+    const game = handsOnGame(s)
+    if (k.code === 'Equal' && (!k.shift || game)) return [{ type: 'stream/emote', expr: 'happy' }]
+    if (k.code === 'Minus' && (!k.shift || game)) return [{ type: 'stream/emote', expr: 'frustrated' }]
     // (play-w3d defect 2) A playtest, Deadwatch or Gacha Gamblor holds every key, so the Say box is out of reach: T is
     // the mouth there, a line a press. Anywhere else T is a letter for the pane.
-    if (k.code === 'KeyT' && !k.shift && handsOnGame(s)) return [{ type: 'stream/callout' }]
+    if (k.code === 'KeyT' && game) return [{ type: 'stream/callout' }]
     return null
   }
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]
@@ -216,7 +235,8 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (paneHandlers.get(s.desk.focus)?.(k)) return []
   const back = takeBack(k, s)
   if (back || edit) return back ?? []
-  if (s.desk.focus === 'chat' && !k.repeat) return sayKey(k.key, s)
+  // A held letter repeats, as in any box: "NOOOOO".
+  if (s.desk.focus === 'chat' && !(k.repeat && k.key === 'Enter')) return sayKey(k.key, s)
   return null
 }
 
@@ -224,7 +244,10 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
 const editable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
-/** Alt+Shift+M mutes and unmutes every sound, on every screen. A bare M is a letter, and Alt+M minimizes. */
+/**
+ * Alt+Shift+M mutes and unmutes every sound, on every screen. A bare M is a letter, and Alt+M minimizes. Its Shift
+ * counts even while it is held to run in Deadwatch: silence by mistake is a press to undo, a game off the stream is not.
+ */
 export const isMuteKey = (k: KeyPress): boolean => k.code === 'KeyM' && !!k.alt && !!k.shift && !k.ctrl && !k.meta
 
 /**
@@ -238,6 +261,7 @@ export function installKeys(): () => void {
   installAudio()
   const pressedLive = new WeakSet<Event>()
   const onPress = (e: KeyboardEvent): void => {
+    chordShift(e)
     if (getState().clock.phase === 'live') pressedLive.add(e)
   }
   const onKey = (e: KeyboardEvent): void => {
@@ -249,8 +273,8 @@ export function installKeys(): () => void {
     }
     const s = getState()
     if (!pressedLive.has(e) || s.clock.phase !== 'live') return
-    const { code, key, altKey: alt, shiftKey: shift, ctrlKey: ctrl, metaKey: meta, repeat } = e
-    const out = liveKey({ code, key, alt, shift, ctrl, meta, repeat }, s)
+    const { code, key, altKey: alt, ctrlKey: ctrl, metaKey: meta, repeat } = e
+    const out = liveKey({ code, key, alt, shift: chordShift(e), ctrl, meta, repeat }, s)
     if (out === null) return
     e.preventDefault()
     for (const a of out) act(a)

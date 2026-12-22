@@ -41,6 +41,7 @@ function book(s: GameState, def: MeetingDef, startMin: number): Meeting {
     calloutsLeft: callouts.length,
     pendingCallouts: callouts.map((c) => ({ question: fillText(s, c.question), bluff: fillText(s, c.bluff) })),
     nextCalloutIn: 0,
+   
   }
 }
 
@@ -90,7 +91,7 @@ function calloutTimedOut(s: GameState, m: Meeting): void {
     toast(s, `Your AI notetaker answered for you: "${bluff}"`, 'good', 'work')
     return
   }
-  settleMissed(s, M.calloutMissed, REASON.calloutMissed, WORK.gradeWeight.callout)
+  settleMissed(s, M.calloutMissed, REASON.calloutMissed, 'meetings', WORK.gradeWeight.callout)
   emit(s, { type: 'calloutMissed', meetingId: m.id })
   toast(s, `Called on in "${m.title}". You said nothing.`, 'bad', 'work')
 }
@@ -105,6 +106,7 @@ function tickJoined(s: GameState, m: Meeting, dt: number): void {
     m.state = 'over'
     m.calloutsLeft = 0
     m.pendingCallouts = []
+    emit(s, { type: 'meetingOver', meetingId: m.id })
     return
   }
   if (m.calloutsLeft <= 0) return
@@ -127,7 +129,7 @@ export function tickMeetings(s: GameState, dt: number): void {
         if (m.ringLeft <= 0) {
           m.state = 'skipped'
           m.ringLeft = 0
-          settleMissed(s, M.skipped, REASON.meetingSkipped, WORK.gradeWeight.meetingSkipped)
+          settleMissed(s, M.skipped, REASON.meetingSkipped, 'meetings', WORK.gradeWeight.meetingSkipped)
           emit(s, { type: 'meetingSkipped', meetingId: m.id })
           toast(s, `You skipped "${m.title}". ${m.organizer} noticed.`, 'bad', 'work')
         }
@@ -158,6 +160,6 @@ export function answerCallout(s: GameState, meetingId: string): void {
   const share = shareLeft(m.callout.timeLeft, m.callout.timeTotal)
   m.callout = null
   m.nextCalloutIn = calloutGap(s, m)
-  settleRight(s, M.calloutAnswered, share, REASON.calloutAnswered, WORK.gradeWeight.callout)
+  settleRight(s, M.calloutAnswered, share, REASON.calloutAnswered, 'meetings', WORK.gradeWeight.callout)
   emit(s, { type: 'calloutAnswered', meetingId: m.id, auto: false })
 }

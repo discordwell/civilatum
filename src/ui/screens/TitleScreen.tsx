@@ -10,10 +10,11 @@ import { Button, Kbd, Stage, cx } from '../kit'
 import { digitOf } from '../shell/keys'
 import { newGame, urlInput, urlRealism } from '../store'
 import type { InputMode } from '../typing/model'
+import { Trophies } from './Achievement'
 import { GameBackdrop } from './Backdrop'
 import { INPUT_COPY, REALISM_COPY, continueCopy, eraOf, goButtons, inputCopy, realismCopy, realismLabel } from './copy'
 import { KEY_GATES, useScreenKeys } from './hooks'
-import { loadSavedGame, readBest, readInputPref, readRealismPref, readSave, writeInputPref, writeRealismPref } from './save'
+import { loadSavedGame, readAchievements, readBest, readInputPref, readRealismPref, readSave, writeInputPref, writeRealismPref } from './save'
 import type { BestScore, BestTable, SaveRead } from './save'
 import './screens.css'
 import './TitleScreen.css'
@@ -38,6 +39,7 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
   const [input, setInput] = useState<InputMode>(() => urlInput() ?? readInputPref() ?? 'mash')
   const [save, setSave] = useState<SaveRead>(() => (lost ? { ok: false, reason: 'corrupt' } : readSave()))
   const [bests] = useState<Record<InputMode, BestTable>>(() => ({ mash: readBest('mash'), type: readBest('type') }))
+  const [trophies] = useState(readAchievements)
   const best = bests[input]
   const mode = realismCopy(realism)
 
@@ -185,6 +187,7 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
         <KeyStrip />
 
         <p className="sc-disclaimer">A parody. Everyone in it is fictional.</p>
+        <Trophies earned={trophies} />
       </div>
     </Stage>
   )

@@ -17,11 +17,19 @@ const seeds = Number(process.argv[2] ?? 30)
 const profiles = (process.argv[3] ?? 'expert,average,novice').split(',') as (keyof typeof PROFILES)[]
 const floors = (process.argv[4] ?? '10,15,20,25,30').split(',').map(Number)
 
+/** The rest of the day, hanging up on whoever calls: the day stands still while somebody is on the line. */
+function waitOut(s: GameState): void {
+  while (s.clock.phase === 'day') {
+    if (s.job.call) dispatch(s, { type: 'job/endCall' })
+    step(s, TICK_SEC)
+  }
+}
+
 /** Day 1 out of the apartment all day: in the hallway, never at a laptop. Ends at bedtime, or fired. */
 function wasteDay1(s: GameState): void {
   dispatch(s, { type: 'clock/startDay' })
   dispatch(s, { type: 'player/look', view: 'hallway' })
-  while (s.clock.phase === 'day') step(s, TICK_SEC)
+  waitOut(s)
   s.outbox.splice(0)
 }
 
@@ -29,7 +37,7 @@ function wasteDay1(s: GameState): void {
 function stayAway(s: GameState): number | null {
   dispatch(s, { type: 'clock/startDay' })
   dispatch(s, { type: 'player/look', view: 'hallway' })
-  while (s.clock.phase === 'day') step(s, TICK_SEC)
+  waitOut(s)
   return s.ending?.kind === 'fired' ? s.clock.minute : null
 }
 

@@ -1,6 +1,7 @@
 // The terminals: the player types a prompt and presses Enter, and Claude builds VIBESLOP from it. Every hand on them is
 // an action; the rules live in jobs.ts, the words in words.ts.
 import { cursorAt, pressKey } from '../../../../ui/typing/model'
+import { dayOne } from '../../dayOne'
 import { chance } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
@@ -84,7 +85,7 @@ export const agentsSystem: System = {
   onDayStart(s) {
     const a = s.agents
     a.today = freshDay()
-    if (s.clock.day >= AGENTS.firstDay && a.terminals.length === 0) openTerminal(s)
+    if (!dayOne(s) && a.terminals.length === 0) openTerminal(s)
     feedCode(s)
   },
   // Jobs wait overnight where they stopped (nothing runs off stream); clock times start again at 0. An idle terminal's
@@ -200,7 +201,7 @@ function act(s: GameState, a: AgentsAction): void {
       return
     }
     case 'agents/open':
-      if (st.terminals.length === 0) return // no Claude yet (AGENTS.firstDay)
+      if (st.terminals.length === 0) return // no Claude yet
       if (st.terminals.length >= AGENTS.maxTerminals) return refuse(s, null, 'Four terminals is all the desk holds.')
       openTerminal(s)
       return

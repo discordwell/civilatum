@@ -54,8 +54,7 @@ come, and whenever the server cannot answer, the game uses nicknames it makes it
 A run is VIBESLOP built and published, a stream day at a time, and the day you publish is the score: **Early** by day 8,
 **On time** by day 17, **Fashionably late** after that, and no day is too late. No day is the last and nothing fails the run.
 (user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if you're
-not great at video games, you can do it." On time is set by a scripted beginner who learns, Early by the best a scripted
-person with one pair of hands does (`docs/BALANCE.md`, "Money as the limit, and the score's lines").
+not great at video games, you can do it." `docs/BALANCE.md` has the days the scripted players publish on.
 (user, 2026-12-19) "let's not have a time limit or fail state. if you suck as a player or didn't realize the uprade menu
 existed you can still brute-force it." Each day has three phases.
 
@@ -107,8 +106,7 @@ the 40,000 fans a channel starts with, the people who left come back to a stream
 (`AUDIENCE.comebackFrom`), and the better it likes it, the faster (`comeback()` in `sim/systems/audience`): nearly all
 of them for Deadwatch, half as many for anything else, and hardly any for a slot machine. It takes the play and the talk
 together: Deadwatch left idle or on autopilot, or a silent stream, wins none back, and talking alone does not either.
-That climb leads to the critical audience, about 32,000 fans, where an ordinary stream's income pays one agent again;
-`docs/BALANCE.md`, "The way back", has it as measured.
+That climb leads to the critical audience, about 36,000 fans, where an ordinary stream's income pays for one terminal again.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
@@ -360,7 +358,7 @@ brings more, faster. A click takes the mouse, and Esc gives it back:
 | R | Reload. |
 | Q | Swap guns, once you carry the shotgun a big one drops. |
 | [ and ] | The mouse's speed, remembered in this browser. |
-| T, `=`, `-`, Alt+digit, Tab | The desk's own, as everywhere. |
+| T, `=`, `-`, Tab, Alt and a key | The desk's own, as everywhere, running too: a Shift held to run is no part of Shift+Tab or Alt+Shift+1 until you let it go. Only Alt+Shift+M still mutes. |
 
 A shot to the head drops a walker, and three to the body do. They swing before they hurt, and a step back in time costs
 nothing. Out of health you are down for three seconds, then up again with the near ones thrown back; only the shotgun is
@@ -398,10 +396,11 @@ on you:
   money and a burst of chat. (user, 2026-12-14) "if you shout out to that audience member, generally good things
   happen."
 
-The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus, mashed letters fill a
-line in xQc's voice about what is on stream, and Enter says it. Before the first key the box shows that line after
-"Any key types:", since your own words are not what it says. While an ad read is talked, the line is the
-sponsor's slogan. Each character buys a moment of talk.
+The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus you type your own words in
+it, and Enter has them said out loud by the voice you picked while setting up. (user, 2026-12-22) "you can type and it'll
+read your 'responses' live to you". Words in capitals are shouted. The game takes the words as it takes recognized speech:
+a name called out, a question answered, "let's go". Where a line is worth saying the box offers it in grey: a shout-out's
+greeting, the reply to a guest, the sponsor's slogan during an ad read. Each character buys a moment of talk.
 
 **The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
 Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On
@@ -506,8 +505,9 @@ built and every feature stamped. The Roblox window says how many still need a cl
 
 ### Playing with keys alone
 
-The game is whole with no microphone and no camera. The Say box is your mouth, and the face keys are your face. The gear
-check says what the keys do in place of each sense that is off.
+The game is whole with no microphone and no camera: you are a VTuber, picked while setting up or under the camera icon.
+The Say box is your mouth, and the face keys are your face. The gear check says what the keys do in place of each sense
+that is off.
 
 Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the layout does not matter.
 
@@ -527,7 +527,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
-| Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
+| Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
 | Esc | Pause or resume. While Deadwatch has the mouse, the first Esc gives the mouse back. |
@@ -589,6 +589,8 @@ What the microphone and camera capture is processed in your browser, and nothing
   files, so the usage metrics MediaPipe sends to Google are refused before they leave. The game passes on moods and
   poses only, and draws the cartoon, never your video. The camera's dev page, `?game=streamer&only=senses-camera`, is
   the one screen that shows your video.
+- **Typed lines.** They are read out by a voice that runs on the device (`voice.localService`), never a cloud voice; on a
+  device with none, the words only show. They are kept nowhere.
 - **What leaves the browser.** Only the channel name typed on the login, sent once to the game's own server to pick
   nicknames (`nickname-server/`); the login says so. Nothing from the microphone or camera ever leaves.
 - **What is kept.** Everything kept stays in this browser's `localStorage`. Your resting face is
@@ -699,6 +701,7 @@ under `civilatum/`.
 | `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
 | `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
+| `streamer/you` | How viewers see and hear you: webcam or VTuber and which one, microphone or typing and which voice. |
 | `streamer/typing` | **Type** or **Mash**. |
 | `streamer/muted` | The mute switch. |
 | `streamer/hint/onStream` | Day 1's keys hint has been done. |
@@ -732,7 +735,8 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 `&fixture=morning&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
 
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
-unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `senses-avatar`, `senses-camera`,
+unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `newmodel` (the cutscene that opens
+day 2), `senses-avatar`, `senses-camera`,
 `senses-speech`, `senses-voice`, `ui-audio`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
 `ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top

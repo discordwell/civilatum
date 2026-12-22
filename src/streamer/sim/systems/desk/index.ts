@@ -2,7 +2,8 @@
 // layout.ts; this wraps them as a system and says when the frame cut to something else.
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
-import { addPane as addTo, applyDeskAction, defaultDesk, onAir } from './layout'
+import { dayOne } from '../../dayOne'
+import { addPane as addTo, applyDeskAction, dayOneDesk, defaultDesk, onAir, windowOf } from './layout'
 import type { DeskAction, PaneId } from './types'
 
 export { COLS, ROWS } from './types'
@@ -20,10 +21,14 @@ const isDesk = (a: Action): a is DeskAction => a.type.startsWith('desk/')
 export const deskSystem: System = {
   id: 'desk',
   init(s) {
-    s.desk = defaultDesk()
+    s.desk = dayOneDesk()
+  },
+  onDayStart(s) {
+    if (s.clock.day === 2) s.desk = defaultDesk()
   },
   handle(s, a) {
     if (!isDesk(a)) return false
+    if (dayOne(s) && (a.type === 'desk/preset' || a.type === 'desk/frame')) return true // one layout, and it holds still
     if (s.clock.phase !== 'offline' && s.clock.phase !== 'live') return true
     const before = airKey(s)
     const refused = applyDeskAction(s.desk, a)
@@ -31,6 +36,15 @@ export const deskSystem: System = {
     else if (airKey(s) !== before) emit(s, { type: 'desk/cut' })
     return true
   },
+}
+
+/** His face fills the stream, or goes back to its corner. */
+export function fillFace(s: GameState, fill: boolean): void {
+  const w = windowOf(s.desk, 'facecam')
+  const f = s.desk.frame
+  if (!w) return
+  const filled = !w.minimized && w.rect.c === f.c && w.rect.r === f.r && w.rect.w === f.w && w.rect.h === f.h
+  if (filled !== fill) applyDeskAction(s.desk, { type: 'desk/show', pane: 'facecam' })
 }
 
 /** A pane appears on the desk: the Roblox window with the first build, a terminal as it opens. */

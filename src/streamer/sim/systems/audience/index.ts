@@ -227,9 +227,9 @@ function seeFrame(s: GameState): void {
   s.audience.faceOnAir = air.faceOnAir
 }
 
-/** Day 1 never falls under its floor, nor in its first AUDIENCE.day1GraceSec under where it opened (play-w3d). */
+/** Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. */
 export const floorOf = (s: GameState): number =>
-  s.clock.day !== 1 ? 0 : s.clock.sec < T.day1GraceSec ? T.day1Interest : T.day1Floor
+  s.clock.day !== 1 ? 0 : T.day1Interest
 
 /**
  * The lag, in seconds, with which interest moves toward `target`: AUDIENCE.interestTau, except that on day 1 a fall

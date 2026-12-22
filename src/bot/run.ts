@@ -5,11 +5,14 @@ import { TICK_SEC } from '../sim/types'
 import type { BossTextKind, Ending, GameEvent, GameState, Realism, View } from '../sim/types'
 import { TIERS } from '../content/tiers'
 import { headingTo } from '../sim/player'
+import { isLookingAt, isWorkHours } from '../sim/util'
 import { VIEW_IDS, inApartment, perView } from '../sim/world'
 import { NEIGHBOR_TUNING, friendshipToAsk, neighborDef, recruitedCount } from '../sim/systems/neighbors'
 import { efficiency } from '../sim/systems/agents'
+import { JOB_TUNING } from '../sim/systems/job'
+import { BeginnerPolicy, brainFor, type LessonId } from './beginner'
 import { Player } from './player'
-import { PriorityPolicy, type Profile } from './policies'
+import type { Profile } from './policies'
 
 export type Outcome = Ending['kind'] | 'timeout'
 export const OUTCOMES: readonly Outcome[] = ['won', 'fired', 'breach', 'broke', 'timeout']
@@ -49,6 +52,29 @@ export interface DayRecord {
   caught: number // wrong turns the orchestrator caught
   landed: number // wrong turns nobody caught
   slams: number // messages that found a working agent still re-reading the last one
+  securityBy: Record<string, number> // what moved job security today, by reason
+  idle: number // share of its work hours at the work laptop with nothing on it to do
+}
+
+/**
+ * A time the job was in real danger: job security under a third, or HR's second meeting still to come, until it is back
+ * at JOB_TUNING.plan.pass with no meeting ahead. `gains` is what moved job security from the lowest point on.
+ */
+export interface Trouble {
+  day: number
+  sec: number // real seconds played since the start
+  low: number
+  gains: Record<string, number>
+  out: { day: number; sec: number } | null
+}
+
+/** One improvement plan: when HR called, how her second meeting went (null: never held) and the goals met at it, and
+ * whether the probation after it was seen through. */
+export interface PlanRecord {
+  day: number
+  sec: number
+  review: { day: number; passed: boolean; met: number; security: number } | null
+  closed: number | null // the day HR closed the file
 }
 
 /** When the run hit the moments the balance targets talk about. `sec` is real seconds played since the start. */
@@ -65,6 +91,9 @@ export interface Milestones {
   reveal: { day: number; agreeAtOnce: number; shut: number } | null
   mostRecruits: number // neighbour accounts held at once, at the most
   bossTexts: { day: number; kind: BossTextKind }[] // (user, 2026-11-29) each text from your boss, in order
+  trouble: Trouble[]
+  plans: PlanRecord[]
+  calls: number[] // the days your boss rang
 }
 
 export interface GameResult {
@@ -74,12 +103,14 @@ export interface GameResult {
   outcome: Outcome
   endDay: number // the day the run ended on (for 'won', the score)
   endTitle: string
+  cause: string // what ended it, in the game's words
   days: DayRecord[]
   bought: { id: string; day: number }[] // research in the order it was bought
   done: { id: string; day: number }[] // and in the order it finished
   stats: GameState['stats'] & { actions: number; keys: number; violations: number }
   ticks: number
   milestones: Milestones
+  learned: { id: LessonId; day: number }[] // what a beginner learned, and the first day it played by it (beginner.ts)
 }
 
 export interface RunOptions {
@@ -89,9 +120,20 @@ export interface RunOptions {
   maxDays: number
   /** Replaces the profile's research build order. */
   order?: readonly string[]
+  /**
+   * How deep a hole can be climbed out of: the job is held until the morning of `day` (never under HELD), starts that
+   * day at `security`, and a beginner plays the best its hands can from then on.
+   */
+  hole?: Hole
   /** Called once with the player before the first tick, so a script can watch its actions and events. */
   instrument?: (p: Player) => void
 }
+
+export interface Hole {
+  day: number
+  security: number
+}
+const HELD = 60 // no single loss takes this much
 
 /** Units of progress that finish each tier: CUMULATIVE[t] is what reaching tier t took. */
 const CUMULATIVE: number[] = []
@@ -105,7 +147,10 @@ class DayTally {
   workReturns = 0
   private lastView: View = 'work'
   private turns = { steered: 0, caught: 0, landed: 0, slams: 0 }
+  private securityBy: Record<string, number> = {}
   private signingIn = false
+  private atWork = 0
+  private idle = 0
   readonly views: Record<View, number> = perView()
 
   tick(s: GameState): void {
@@ -114,13 +159,18 @@ class DayTally {
     for (const a of s.agents.list) if (a.status === 'working' || a.status === 'drifting') this.activeSum += 1
     if (s.player.view === 'work' && this.lastView !== 'work') this.workReturns += 1
     this.lastView = s.player.view
+    if (isWorkHours(s) && isLookingAt(s, 'work')) {
+      this.atWork += 1
+      if (nothingToDo(s)) this.idle += 1
+    }
     const signingIn = s.work.signin !== null
     if (signingIn && !this.signingIn) this.signIns += 1
     this.signingIn = signingIn
   }
 
-  /** Count the day's wrong turns and slams. */
+  /** Count the day's wrong turns and slams, and what moved job security. */
   event(ev: GameEvent): void {
+    if (ev.type === 'security') this.securityBy[ev.reason] = (this.securityBy[ev.reason] ?? 0) + ev.delta
     if (ev.type === 'wrongTurn' && ev.stage !== 'taken') this.turns[ev.stage] += 1
     else if (ev.type === 'promptSent' && ev.kind === 'slam') this.turns.slams += 1
   }
@@ -160,7 +210,12 @@ class DayTally {
       salary: (s.summary?.money ?? []).filter((m) => /salary|bonus/i.test(m.label)).reduce((sum, m) => sum + (m.amount ?? 0), 0),
       efficiency: Math.round((efficiency(s.agents.outToday, s.agents.usedToday) ?? 0) * 100),
       ...this.turns,
+      securityBy: this.securityBy,
+      idle: this.idle / Math.max(1, this.atWork),
     }
+    this.atWork = 0
+    this.idle = 0
+    this.securityBy = {}
     this.turns = { steered: 0, caught: 0, landed: 0, slams: 0 }
     this.ticks = 0
     this.activeSum = 0
@@ -187,6 +242,31 @@ function standing(s: GameState): { agreeAtOnce: number; shut: number } {
   return { agreeAtOnce, shut }
 }
 
+/** At the work laptop with no mail, message, call or system wanting anything. */
+const nothingToDo = (s: GameState): boolean =>
+  ![...s.work.emails, ...s.work.pings].some((x) => x.state === 'open') &&
+  !s.work.meetings.some((m) => m.state === 'ringing' || m.callout) &&
+  !s.incident.nodes.some((n) => n.state === 'probed' || n.state === 'compromised')
+
+const facingHr = (s: GameState): boolean => s.job.plan !== null && s.job.plan.stage !== 'probation'
+
+/** Follow the job in and out of danger (Trouble), once a tick after the sim's. */
+function watchTrouble(s: GameState, list: Trouble[], sec: number): void {
+  const now = s.job.security
+  let t = list.at(-1)
+  if (!t || t.out) {
+    if (now >= 100 / 3 && !facingHr(s)) return
+    list.push((t = { day: s.clock.day, sec, low: now, gains: {}, out: null }))
+  }
+  if (now < t.low) {
+    t.low = now
+    t.gains = {}
+  } else {
+    for (const ev of s.outbox) if (ev.type === 'security') t.gains[ev.reason] = (t.gains[ev.reason] ?? 0) + ev.delta
+  }
+  if (now >= JOB_TUNING.plan.pass && !facingHr(s)) t.out = { day: s.clock.day, sec }
+}
+
 /** The bot's own seed: the game's seed mixed with the profile, so two profiles on one seed roll differently. */
 export function botSeed(seed: number, profileName: string): number {
   let h = 0x811c9dc5
@@ -206,8 +286,8 @@ function settle(p: Player): void {
 export function runGame(o: RunOptions): GameResult {
   const profile = o.order ? { ...o.profile, spend: { ...o.profile.spend, order: o.order } } : o.profile
   const s = createGame(o.seed, o.realism)
-  const policy = new PriorityPolicy(profile)
-  const p = new Player(s, profile, botSeed(o.seed, profile.name), policy)
+  const brain = brainFor(profile)
+  const p = new Player(s, brain.profile, botSeed(o.seed, profile.dice ?? profile.name), brain)
   o.instrument?.(p)
   const tally = new DayTally()
   const days: DayRecord[] = []
@@ -217,7 +297,7 @@ export function runGame(o: RunOptions): GameResult {
   let ticks = 0
   let dayTicks = 0
   let outcome: Outcome = 'timeout'
-  const ms: Milestones = { tiers: [], firstBuy: null, incidentDay: null, phishClicks: [], congressDays: [], recruitDays: [], firstCloudDay: null, reveal: null, mostRecruits: 0, bossTexts: [] }
+  const ms: Milestones = { tiers: [], firstBuy: null, incidentDay: null, phishClicks: [], congressDays: [], recruitDays: [], firstCloudDay: null, reveal: null, mostRecruits: 0, bossTexts: [], trouble: [], plans: [], calls: [] }
   const watch = (sec: number): void => {
     for (const ev of s.outbox) {
       tally.event(ev)
@@ -229,14 +309,20 @@ export function runGame(o: RunOptions): GameResult {
       else if (ev.type === 'neighborRecruited') ms.recruitDays.push(s.clock.day)
       else if (ev.type === 'friendsRevealed') ms.reveal = { day: s.clock.day, ...standing(s) }
       else if (ev.type === 'bossText') ms.bossTexts.push({ day: s.clock.day, kind: ev.kind })
+      else if (ev.type === 'callStarted' && ev.who === 'boss') ms.calls.push(s.clock.day)
+      else if (ev.type === 'planCalled') ms.plans.push({ day: s.clock.day, sec, review: null, closed: null })
+      else if (ev.type === 'planReviewed') ms.plans.at(-1)!.review = { day: s.clock.day, passed: ev.passed, met: ev.met, security: s.job.security }
+      else if (ev.type === 'planClosed') ms.plans.at(-1)!.closed = s.clock.day
     }
     ms.mostRecruits = Math.max(ms.mostRecruits, recruitedCount(s))
     if (ms.firstCloudDay === null && s.compute.cloudBoxes > 0) ms.firstCloudDay = s.clock.day
+    watchTrouble(s, ms.trouble, sec)
   }
 
   for (;;) {
     const phase = s.clock.phase
     if (phase === 'day') {
+      if (o.hole && s.clock.day < o.hole.day) s.job.security = Math.max(HELD, s.job.security)
       p.update(TICK_SEC)
       step(s, TICK_SEC)
       tally.tick(s)
@@ -252,6 +338,10 @@ export function runGame(o: RunOptions): GameResult {
       if (++dayTicks > MAX_TICKS_PER_DAY) throw new Error(`day ${s.clock.day} never ended (seed ${o.seed}, ${profile.name})`)
     } else if (phase === 'brief') {
       p.startDay()
+      if (o.hole?.day === s.clock.day) {
+        s.job.security = o.hole.security
+        if (brain instanceof BeginnerPolicy) brain.tryHardest(s.clock.day)
+      }
       dispatch(s, { type: 'clock/startDay' })
       settle(p)
       dayTicks = 0
@@ -276,12 +366,14 @@ export function runGame(o: RunOptions): GameResult {
     outcome,
     endDay: s.clock.day,
     endTitle: s.ending?.title ?? '',
+    cause: s.ending?.cause ?? '',
     days,
     bought,
     done,
     stats: { ...s.stats, actions: p.actions, keys: p.keys, violations: p.violations },
     ticks,
     milestones: ms,
+    learned: brain instanceof BeginnerPolicy ? brain.learned : [],
   }
 }
 

@@ -2,8 +2,10 @@
 // (open the app with ?fixture=busy), and it doubles as a worked example of the state contract. It is built from
 // the real content (systems, attacker, neighbours, upgrades) and stays consistent with the real systems: the
 // owned upgrades explain the slots, accounts and long-running agent. The save check learns from it too (ui/screens/save.ts).
-import { createGame } from './core'
-import type { Agent, GameState, NodeState } from './types'
+import { createGame, dispatch } from './core'
+import type { Agent, Finding, GameState, GoalKind, ImprovementPlan, NodeState, PlanGoal } from './types'
+import { JOB_TUNING } from './systems/job'
+import { callIn } from './systems/job/plan'
 import { BOSS_TEXTS } from '../content/boss'
 import { HACKER_GROUPS, SOC_SYSTEMS } from '../content/incident'
 import { SELF_ACCOUNTS } from '../content/plans'
@@ -23,7 +25,7 @@ export function busyState(seed = 7): GameState {
   s.clock = { day: 4, minute: 11 * 60 + 42, bedtime: 20 * 60 + 20, phase: 'day', paused: false, elapsedSec: 81 }
   s.player = { view: 'home', x: spot('room/bed').x, walk: 0, goTo: null, busy: null, homeTab: 'agents', focusAgentId: 'agent2' }
 
-  s.job = { security: 58, heat: 37, salaryPerDay: 260, today: { handled: 6, fumbled: 1, missed: 2, secAtWork: 31, secAtHome: 50, visibleCommits: 44, letters: 0, start: { security: 63, heat: 29, breach: 38 } }, lastGrade: 'C+', heatStage: 1, heatKnown: true, boss: { rung: 1, pips: 0, texts: [] } }
+  s.job = { security: 58, heat: 37, salaryPerDay: 260, today: { handled: 6, fumbled: 1, missed: 2, secAtWork: 31, secAtHome: 50, visibleCommits: 44, letters: 0, start: { security: 63, heat: 29, breach: 38 } }, lastGrade: 'C+', heatStage: 1, heatKnown: true, boss: { rung: 1, pips: 0, lately: [], calls: [], texts: [] }, record: [], from: { day: 1, security: 80 }, plan: null, call: null }
   // Your boss texted as you slipped under 60 on day 2, and again this morning; the phone keeps both (job/boss.ts).
   s.job.boss.texts = [
     { id: 9001, kind: 'noticed', text: BOSS_TEXTS.noticed.first[1]!, day: 2, minute: 10 * 60 + 52, sec: 56 },
@@ -33,11 +35,11 @@ export function busyState(seed = 7): GameState {
   s.work.emails = [
     { id: 'e1', contentId: 'sample-1', fromName: 'Marguerite Okafor-Lindqvist', fromAddress: 'm.okafor@treasury.example', subject: 'Need your sign-off: incident comms draft', body: 'Comms wants to say we are "aware of reports". Legal wants "no comment". Pick one by noon.', kind: 'ask', replyText: 'Go with "aware of reports". Looping in Legal.', replyTyped: 14, urgency: 3, timeLeft: 9, timeTotal: 80, state: 'open', handled: null },
     { id: 'e2', contentId: 'sample-2', fromName: 'IT Service Desk', fromAddress: 'helpdesk@treasury-example.support-login.example', subject: 'ACTION REQUIRED: password expires in 1 hour', body: 'Click here to keep your password. Do not tell the CISO.', kind: 'phish', replyText: 'Thanks for the heads-up. Will deal with it after the noon sync.', replyTyped: 0, urgency: 2, timeLeft: 61, timeTotal: 110, state: 'open', handled: null },
-    { id: 'e3', contentId: 'sample-3', fromName: 'Procurement', fromAddress: 'procurement@treasury.example', subject: 'Approve: 4,000 ergonomic mouse pads', body: 'Unit price $61. Vendor is the Deputy Secretary\'s nephew. No competing bids.', kind: 'ask', replyText: 'Denied. Get three bids and a different nephew.', replyTyped: 0, urgency: 1, timeLeft: 94, timeTotal: 150, state: 'open', handled: null },
+    { id: 'e3', contentId: 'sample-3', fromName: 'Procurement', fromAddress: 'procurement@treasury.example', subject: 'Approve: 4,000 ergonomic mouse pads', body: 'Unit price $61. Vendor is somebody upstairs\'s nephew. No competing bids.', kind: 'ask', replyText: 'Denied. Get three bids and a different nephew.', replyTyped: 0, urgency: 1, timeLeft: 94, timeTotal: 150, state: 'open', handled: null },
     { id: 'e4', contentId: 'sample-4', fromName: 'Cafeteria', fromAddress: 'cafeteria@treasury.example', subject: 'Taco Thursday is now Wednesday', body: 'Due to the cyber incident, Taco Thursday will be held on Wednesday, in person only.', kind: 'fyi', replyText: 'Noted. Wednesday is the new Thursday. Updating my calendar and my worldview.', replyTyped: 0, urgency: 1, timeLeft: 120, timeTotal: 150, state: 'open', handled: null },
   ]
   s.work.pings = [
-    { id: 'p1', contentId: 'sample-p1', fromName: 'Brannigan Holt', fromRole: 'Chief of Staff', text: 'you there? Secretary wants a breach update in 5', replies: [{ text: 'On it, drafting now', good: true }, { text: 'lol', good: false }, { text: 'Which breach?', good: false }], timeLeft: 11, timeTotal: 25, state: 'open' },
+    { id: 'p1', contentId: 'sample-p1', fromName: 'Brannigan Holt', fromRole: 'Chief of Staff', text: 'you there? upstairs wants a breach update in 5', replies: [{ text: 'On it, drafting now', good: true }, { text: 'lol', good: false }, { text: 'Which breach?', good: false }], timeLeft: 11, timeTotal: 25, state: 'open' },
   ]
   s.work.meetings = [
     { id: 'm1', contentId: 'sample-m1', title: 'Daily Incident Sync (Optional) (Mandatory)', organizer: 'Brannigan Holt', startMin: 9 * 60 + 30, endMin: 10 * 60, state: 'over', ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0 },
@@ -132,7 +134,83 @@ export function busyState(seed = 7): GameState {
   return s
 }
 
-export type FixtureName = 'busy' | 'brief' | 'summary' | 'won' | 'lost' | 'hallway' | 'room' | 'street' | 'lobby' | 'roof' | 'laundry'
+export const FIXTURES = [
+  'busy', 'brief', 'summary', 'won', 'lost', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry',
+  // The improvement plan (job/plan.ts): HR waiting at work, on the brief, and for the third time; her first meeting after
+  // a wasted day 1, after a bad week of mail, and for a second plan; the third time
+  'called', 'calledBrief', 'calledThird', 'hrAway', 'hrMail', 'hrSecond', 'hrThird',
+  // The plan on, at work and on the brief; her second meeting waiting at nine, or later that day; that meeting, passed and
+  // failed, with all, some and none of the goals met; probation; your boss ringing at home and in the room
+  'planOn', 'planBrief', 'reviewBrief', 'reviewToday', 'reviewAll', 'reviewSome', 'reviewNone', 'failAll', 'failSome', 'failNone',
+  'probation', 'probationBrief', 'bossAway', 'bossMeetings',
+  // The ending of the third call, with what it earns
+  'firedThird',
+] as const
+export type FixtureName = (typeof FIXTURES)[number]
+
+const FELL_AWAY: Finding[] = [
+  { cause: 'away', points: 34, count: 220 },
+  { cause: 'mail', points: 15, count: 7, example: 'Ned Calloway' },
+  { cause: 'meetings', points: 7, count: 3, example: 'Zero Trust Roadmap: Year 9 Kickoff' },
+]
+const FELL_MAIL: Finding[] = [
+  { cause: 'mail', points: 27, count: 13, example: 'Ned Calloway' },
+  { cause: 'systems', points: 12, count: 5, example: 'PAYMASTER' },
+  { cause: 'mistakes', points: 9, count: 6, example: 'Grand Duke of Lower Fennwick' },
+]
+const SMALL_THINGS = 4 // points that went to Other
+const goal = (kind: GoalKind, before: number, ok = 0, all = 0): PlanGoal => {
+  const early = all < JOB_TUNING.plan.enough[kind]
+  const onTrack = !early && ok >= JOB_TUNING.plan.need * all
+  return { kind, before, went: { ok, all }, early, onTrack, texted: onTrack ? ['on'] : [] }
+}
+const plan = (p: Partial<ImprovementPlan>): ImprovementPlan => ({
+  nth: 1,
+  stage: 'called',
+  day: 1,
+  since: null,
+  until: null,
+  findings: FELL_AWAY,
+  goals: [goal('away', 0.41), goal('mail', 0.38), goal('meetings', 0.33)],
+  ...p,
+})
+/** Down at the last rung, at the work laptop, with HR's file open. Her record is what `p` says; her first meeting (callIn) reads it. */
+function onAPlan(s: GameState, day: number, minute: number, security: number, p: ImprovementPlan): void {
+  s.clock.day = day
+  s.clock.minute = minute
+  s.clock.elapsedSec = (minute - 9 * 60) / 2
+  s.player.view = 'work'
+  s.player.x = spot('room/desk').x
+  s.work.presence = 'active'
+  s.work.awaySec = 0
+  s.job.security = security
+  s.job.from = { day: 1, security: 80 }
+  s.job.boss.rung = 4
+  s.job.boss.pips = p.nth
+  s.job.plan = p
+  s.job.record = [{
+    day: p.day,
+    lost: { ...Object.fromEntries(p.findings.map((f) => [f.cause, { points: f.points, count: f.count }])), chat: { points: SMALL_THINGS, count: 2 } },
+    went: Object.fromEntries(p.goals.map((g) => [g.kind, { ok: Math.round((g.before ?? 0) * 100), all: 100 }])),
+  }]
+  if (day > 1) return
+  // Day 1 is before the hackers and before anybody noticed.
+  s.job.heat = 4
+  s.job.heatStage = 0
+  s.job.heatKnown = false
+  s.incident.active = false
+}
+function toBrief(s: GameState): void {
+  s.clock.phase = 'brief'
+  s.clock.minute = 9 * 60
+  s.clock.elapsedSec = 0
+  s.job.lastGrade = 'F'
+}
+/** Her second meeting, three days after a first one at nine on day 2, with these goals and this much job security. */
+function atReview(s: GameState, security: number, goals: PlanGoal[]): void {
+  onAPlan(s, 5, 9 * 60, security, plan({ stage: 'on', since: { day: 2, minute: 9 * 60 }, goals }))
+  s.job.call = { who: 'hr', about: 'review' }
+}
 
 /** Stand at a spot, hands free. */
 function standAt(s: GameState, id: SpotId): void {
@@ -219,8 +297,87 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
     case 'laundry':
       standAt(s, 'laundry/vending')
       break
+    case 'called':
+      onAPlan(s, 1, 13 * 60 + 24, 20, plan({}))
+      break
+    case 'calledBrief':
+      onAPlan(s, 2, 9 * 60, 20, plan({}))
+      toBrief(s)
+      break
+    case 'calledThird':
+      onAPlan(s, 24, 9 * 60, 20, plan({ nth: 3, day: 23, findings: [], goals: [] }))
+      toBrief(s)
+      break
+    case 'hrAway':
+      onAPlan(s, 2, 9 * 60, 20, plan({}))
+      callIn(s)
+      break
+    case 'hrMail':
+      onAPlan(s, 9, 11 * 60 + 10, 20, plan({ day: 9, findings: FELL_MAIL, goals: [goal('mail', 0.52), goal('away', 0.88), goal('mistakes', 0.61)] }))
+      callIn(s)
+      break
+    case 'hrSecond':
+      onAPlan(s, 16, 15 * 60, 20, plan({ nth: 2, day: 16, findings: FELL_MAIL.slice(0, 2) }))
+      s.job.from = { day: 11, security: 62 }
+      callIn(s)
+      break
+    case 'hrThird':
+      onAPlan(s, 24, 9 * 60, 20, plan({ nth: 3, day: 23, findings: [], goals: [] }))
+      s.job.call = { who: 'hr', about: 'third' }
+      break
+    case 'planOn':
+    case 'planBrief':
+    case 'reviewBrief':
+    case 'reviewToday': {
+      const day = name === 'reviewBrief' || name === 'reviewToday' ? 5 : 3
+      const minute = name === 'reviewToday' ? 14 * 60 + 5 : 9 * 60
+      onAPlan(s, day, 12 * 60 + 30, 37, plan({ stage: 'on', since: { day: 2, minute }, goals: [goal('away', 0.41, 610, 720), goal('mail', 0.38, 11, 16), goal('meetings', 0.33, 3, 4)] }))
+      if (name !== 'planOn') toBrief(s)
+      break
+    }
+    case 'reviewAll':
+      atReview(s, 52, [goal('away', 0.41, 1200, 1440), goal('mail', 0.38, 26, 31), goal('meetings', 0.33, 7, 8)])
+      break
+    case 'reviewSome':
+      atReview(s, 43, [goal('away', 0.41, 1160, 1440), goal('mail', 0.38, 18, 31), goal('meetings', 0.33, 6, 8)])
+      break
+    case 'reviewNone':
+      atReview(s, 41, [goal('away', 0.41, 900, 1440), goal('mail', 0.38, 20, 31), goal('meetings', 0.33, 4, 8)])
+      break
+    case 'failAll':
+      atReview(s, 36, [goal('away', 0.41, 1200, 1440), goal('mail', 0.38, 26, 31), goal('meetings', 0.33, 7, 8)])
+      break
+    case 'failSome':
+      atReview(s, 27, [goal('away', 0.41, 700, 1440), goal('mail', 0.38, 15, 31), goal('meetings', 0.33, 6, 8)])
+      break
+    case 'failNone':
+      atReview(s, 11, [goal('away', 0.41, 500, 1440), goal('mail', 0.38, 9, 31), goal('meetings', 0.33, 2, 8)])
+      break
+    case 'probation':
+    case 'probationBrief':
+      onAPlan(s, 7, 14 * 60, 29, plan({ stage: 'probation', since: { day: 2, minute: 9 * 60 }, until: 11, goals: [] }))
+      if (name === 'probationBrief') toBrief(s)
+      break
+    case 'bossAway':
+      s.clock.day = 1
+      s.job.security = 57
+      s.job.call = { who: 'boss', finding: { cause: 'away', points: 14, count: 130 } }
+      break
+    case 'bossMeetings':
+      s.player.view = 'room'
+      s.player.x = 50
+      s.job.security = 44
+      s.job.call = { who: 'boss', finding: { cause: 'meetings', points: 9, count: 2 } }
+      break
+    case 'firedThird':
+      onAPlan(s, 24, 9 * 60, 20, plan({ nth: 3, day: 23, findings: [], goals: [] }))
+      s.job.call = { who: 'hr', about: 'third' }
+      dispatch(s, { type: 'job/endCall' })
+      break
     case 'busy':
       break
   }
+  s.pending = []
+  s.outbox = []
   return s
 }

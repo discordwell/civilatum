@@ -51,6 +51,11 @@ export function endStreamSoon(s: GameState, why: EndReason): void {
   if (s.clock.ending === null || why === 'won') s.clock.ending = why
 }
 
+/** Day 1 runs on to `sec` once its lessons are done. */
+export function jumpTo(s: GameState, sec: number): void {
+  s.clock.sec = Math.max(s.clock.sec, sec)
+}
+
 /** The build calls this the moment the game is published: the stream turns into the launch and the run is won. */
 export function publish(s: GameState): void {
   endStreamSoon(s, 'won')

@@ -1,0 +1,293 @@
+/* Setting up (SetUp.tsx): you, large, over one dock with the two choices and the button. It fills its window. */
+.su {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  container: su / size;
+  background: #0a1417;
+}
+.su-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.su-face {
+  position: absolute;
+  inset: 0;
+  animation: su-in 260ms var(--sm-ease) both;
+}
+@keyframes su-in {
+  from {
+    opacity: 0.2;
+    transform: scale(0.965);
+  }
+}
+
+/* The arrows stand beside the character. */
+.su-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--sm-text);
+  background: rgba(233, 239, 240, 0.12);
+  transition: background var(--sm-snap-ms), transform var(--sm-snap-ms) var(--sm-ease);
+}
+.su-arrow svg {
+  width: 13px;
+  height: 13px;
+}
+.su-arrow:hover {
+  background: rgba(233, 239, 240, 0.26);
+}
+.su-arrow:active {
+  transform: scale(0.92);
+}
+.su-arrow.big {
+  position: absolute;
+  top: 46%;
+  width: 76px;
+  height: 76px;
+  margin-top: -38px;
+  color: #fff;
+  background: rgba(8, 14, 18, 0.5);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22), 0 14px 34px -12px rgba(0, 0, 0, 0.7);
+}
+.su-arrow.big svg {
+  width: 32px;
+  height: 32px;
+}
+.su-arrow.big:hover {
+  color: #0b1417;
+  background: #fff;
+}
+.su-arrow.big.prev {
+  left: max(28px, calc(50% - 44cqh));
+}
+.su-arrow.big.next {
+  right: max(28px, calc(50% - 44cqh));
+}
+.su-name {
+  position: absolute;
+  left: 32px;
+  top: 28px;
+  font-size: 56px;
+  font-weight: 900;
+  font-stretch: var(--sm-wide);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 3px 24px rgba(0, 0, 0, 0.5);
+  animation: su-name 320ms var(--sm-ease) both;
+}
+@keyframes su-name {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+/* What the picked voice is saying. */
+.su-bubble {
+  position: absolute;
+  left: calc(50% + 25cqh);
+  top: 9%;
+  max-width: 250px;
+  padding: 13px 18px 14px;
+  border-radius: 20px 20px 20px 4px;
+  background: #fff;
+  color: #0b1a1e;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6);
+}
+.su-bubble i {
+  font-style: normal;
+  opacity: 0.32;
+}
+.su-bubble.shout {
+  background: var(--sm-hype-2);
+}
+
+/* The one thing asked of you now. */
+.su-ask {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 64px);
+  padding: 18px 30px 20px;
+  border-radius: 20px;
+  background: rgba(7, 14, 17, 0.8);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 20px 50px -18px rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 34px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: su-ask 260ms var(--sm-ease) both;
+}
+@keyframes su-ask {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.96);
+  }
+}
+.su-ask.good {
+  color: #06231a;
+  background: var(--sm-good);
+}
+.su-fill {
+  position: relative;
+  width: min(420px, 60cqw);
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.16);
+}
+.su-fill i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--sm-hype), var(--sm-hype-2));
+  transition: width 90ms linear;
+}
+
+/* ---------- the dock ---------- */
+.su-dock {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 14px 32px;
+  align-items: end;
+  padding: 20px 32px 16px;
+  background: linear-gradient(180deg, #142025, #0c1519);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.09), 0 -18px 40px -18px rgba(0, 0, 0, 0.7);
+}
+.su-choice h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  margin-bottom: 9px;
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--sm-text-2);
+}
+.su-picks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.36);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+}
+.su-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 56px;
+  border-radius: 12px;
+  color: var(--sm-text-2);
+  font-size: 19px;
+  font-weight: 780;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: background var(--sm-snap-ms), color var(--sm-snap-ms);
+}
+.su-pick svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.su-pick:hover {
+  color: #fff;
+  background: rgba(233, 239, 240, 0.07);
+}
+.su-pick.on {
+  color: #0b1417;
+  background: #f1f5f5;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.8);
+}
+.su-voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.su-voice-name {
+  min-width: 158px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+}
+.su-live {
+  align-self: end;
+  height: 64px;
+  padding: 0 44px;
+  border-radius: 16px;
+  color: #fff;
+  background: var(--sm-live);
+  font-size: 26px;
+  font-weight: 900;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 16px 36px -12px rgba(255, 61, 74, 0.9);
+  transition: transform var(--sm-snap-ms) var(--sm-ease), background var(--sm-snap-ms);
+}
+.su-live:hover {
+  background: #ff5560;
+  transform: translateY(-1px);
+}
+.su-live:active {
+  transform: translateY(1px);
+}
+.su-privacy {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-14);
+  font-weight: 550;
+  color: var(--sm-text-2);
+}
+.su-privacy svg {
+  flex: none;
+  color: var(--sm-good);
+}
+@container su (max-width: 1000px) {
+  .su-dock {
+    gap: 12px 20px;
+    padding: 16px 20px 13px;
+  }
+  .su-pick {
+    font-size: 16px;
+    gap: 7px;
+  }
+  .su-voice-name {
+    min-width: 134px;
+    font-size: 15px;
+  }
+  .su-live {
+    padding: 0 26px;
+    font-size: 22px;
+  }
+}

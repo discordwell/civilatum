@@ -1,7 +1,7 @@
-// The shout-out by keys: aim at the rainbow name, fill the Say box with a line to it, and give chat the keys, so
-// mashing the line and Enter says it to them (stream.md section 7). Alt+S (ui/keys.ts) and chat's button both start
-// it, from any window: chat is where the name is, not where the hands are. Too late, it says so (play-first10: Alt+S
-// after the name left did nothing at all, or seemed to work).
+// The shout-out by keys: aim at the rainbow name, have the Say box offer a line to it, and give chat the keys, so that
+// any words with the name in them, typed and sent with Enter, greet it (stream.md section 7). Alt+S (ui/keys.ts) and
+// chat's button both start it, from any window: chat is where the name is, not where the hands are. Too late, it says so
+// (play-first10: Alt+S after the name left did nothing at all, or seemed to work).
 import { CHAT } from '../../../sim/systems/chat'
 import type { Action, GameState } from '../../../sim/types'
 import { altCap } from '../../KeyCap'

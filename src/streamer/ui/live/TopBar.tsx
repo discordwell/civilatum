@@ -241,7 +241,7 @@ function Presets({ s }: { s: GameState }) {
 /**
  * The microphone and the camera: each icon opens the gear check under it, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
  */
-function Senses({ s }: { s: GameState }) {
+export function Senses({ s }: { s: GameState }) {
   const c = s.senses.config
   const live = s.clock.phase === 'live'
   const st = useSenses()
@@ -270,7 +270,7 @@ function Senses({ s }: { s: GameState }) {
     <span className="sm-senses" data-cell="senses" ref={box}>
       <button
         className={`sm-sense-btn${open === 'voice' ? ' open' : ''}${problem('voice')}`}
-        title={c.mic === 'off' ? 'Microphone off: talk with the Say box. Click for the gear check.' : 'Microphone'}
+        title={c.mic === 'off' ? 'Microphone off: type in chat to talk. Click to change it.' : 'Microphone'}
         aria-label="Microphone"
         aria-expanded={open === 'voice'}
         onClick={flip('voice')}
@@ -285,7 +285,7 @@ function Senses({ s }: { s: GameState }) {
       </button>
       <button
         className={`sm-sense-btn sm-cam${c.camera ? '' : ' off'}${open === 'camera' ? ' open' : ''}${problem('camera')}`}
-        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click for the gear check.'}
+        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click to change it.'}
         aria-label="Camera"
         aria-expanded={open === 'camera'}
         onClick={flip('camera')}
