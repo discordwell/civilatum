@@ -87,6 +87,8 @@ function withAutonomy(order: readonly string[]): string[] {
 
 /** The workflows (user, 2026-11-30: "When you get workflows, those are less efficient per token"). */
 const WORKFLOW_RESEARCH = ['long-running', 'orchestrator', 'prompt-caching', 'agent-swarm', 'reviewer-agent']
+/** What answers, attends or guards the work laptop for you. */
+const OFFICE_RESEARCH: readonly string[] = ['mouse-jiggler', 'phish-filter', 'auto-reply', 'ai-notetaker', 'delegate-deputy', 'soc-playbook', 'cross-alerts']
 const withoutWorkflows = (order: readonly string[]): string[] => order.filter((id) => !WORKFLOW_RESEARCH.includes(id))
 
 // ---------- profiles ----------
@@ -191,6 +193,8 @@ export interface Quirks {
    * home and "flicking back to their work computer every minute or so and ... responding to emails" (LOOK_IN).
    */
   afterHr?: 'desk' | 'looksIn'
+  /** At the work laptop only in these in-game minutes of the workday, meetings or not: what is the least an office takes? */
+  officeHours?: readonly (readonly [from: number, to: number])[]
   deliveryOnly?: boolean // never goes out for food: eats what the fridge starts with, then lives on Hungr
 }
 
@@ -449,6 +453,23 @@ export const PROFILES = {
   // resource, then even if somebody's like, 'Hey change your ways,' you're going to have a hard time completing the
   // game": it must not finish sooner than the expert.
   burner: { ...EXPERT, name: 'burner', blurb: 'the expert, spending job security down to an improvement plan for the free time, twice', quirks: { burnJob: true } },
+  // The dullest plan that wins (balance pass, 2026-12-22): two sittings of an hour, nothing in between, no meeting unless
+  // it falls in one, and no research but what makes the agents faster.
+  'two-sittings': {
+    ...EXPERT,
+    name: 'two-sittings',
+    blurb: 'the expert, at work from 11:30 to 12:30 and from 3:00 to 4:00 and never else, buying nothing for the office',
+    attention: { ...EXPERT.attention, neglectGuard: false },
+    spend: { ...EXPERT.spend, order: BUILD_ORDERS.expert.filter((id) => !OFFICE_RESEARCH.includes(id)) },
+    quirks: { officeHours: [[11.5 * 60, 12.5 * 60], [15 * 60, 16 * 60]] },
+  },
+  'two-sittings-average': {
+    ...AVERAGE,
+    name: 'two-sittings-average',
+    blurb: "the same two sittings with the average player's hands",
+    spend: { ...AVERAGE.spend, order: BUILD_ORDERS.balanced.filter((id) => !OFFICE_RESEARCH.includes(id)) },
+    quirks: { officeHours: [[11.5 * 60, 12.5 * 60], [15 * 60, 16 * 60]] },
+  },
   desk: { ...AVERAGE, name: 'desk', blurb: "wastes the first day; after HR's call it sits at the work laptop and does nothing else", quirks: { afterHr: 'desk' } },
   'looks-in': { ...AVERAGE, name: 'looks-in', blurb: "wastes the first day; after HR's call it looks in at work once a minute, for ten to twenty seconds", quirks: { afterHr: 'looksIn' } },
 
@@ -526,7 +547,7 @@ export class PriorityPolicy implements Brain {
   private readonly busyToday = { at: 0, working: 0, held: 0 }
 
   constructor(profile: Profile) {
-    this.profile = profile.quirks?.burnJob || profile.quirks?.afterHr ? { ...profile } : profile // its own, to turn off a laptop in
+    this.profile = profile.quirks?.burnJob || profile.quirks?.afterHr || profile.quirks?.officeHours ? { ...profile } : profile // its own, to turn off a laptop in
   }
 
   onDayStart(p: Player): void {
@@ -558,6 +579,8 @@ export class PriorityPolicy implements Brain {
     if (at !== 'work') this.cameToWork = p.now
     else this.sinceLook = this.cameToWork
     if (prof.quirks?.burnJob) prof.views = { work: s.job.plan ? !hrWaits(s) : !plansLeft(s), home: true }
+    const hours = prof.quirks?.officeHours
+    if (hours) prof.views = { work: !isWorkHours(s) || hrWaits(s) || hours.some(([from, to]) => s.clock.minute >= from && s.clock.minute < to), home: true }
     if (prof.life.sleepAt !== null && s.clock.minute >= prof.life.sleepAt) return p.sleep()
     const knock = this.knockTask(p)
     if (knock) return knock

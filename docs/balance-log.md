@@ -36,6 +36,18 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   row or something you can get an animation of the little claude code guy blowing smoke off his gun".
 - **Measured** (8 days, 3 seeds): a day of coding brings the expert 0.85 crashes and 1.0 ONESHOTs, the average player 0.8 and
   0.5, the weak one 0.95 and 0.2.
+
+## 2026-12-22: Civilatum, the letter from Congress matters
+
+- **What**: public commits heat 0.035 -> 0.05 a unit (`JOB_TUNING.commitHeatPerUnit`), and the letter at heat 100 costs 40 job
+  security, not 25 (`congressSecurity`).
+- **Why**: the balance pass on the easier workday: anybody who looks in at work every hour or so sat at 95 or more on nearly
+  every night from day 3, and heat, the one pressure left, cost about 5 points a day. (user, 2026-12-22) "as a game it works
+  better if there is somebody who can put you under pressure so it's not just like a Claude Code simulator."
+- **Expect** (the pass tried it, 24 seeds): the first letter around day 7 to 8, so the first week stays easy. The average player
+  gets 1.3 letters a game, has a worst night of 66 (was 97) and wins on day 12.3 (12.1); the expert wins on day 9.4 (9.0); the
+  laziest plan gets 3.3 letters; the beginner still wins 21 of 24. What the owner asked of the workday (`scripts/balance/pace.ts`)
+  stays within 2 points; being gone 10 to 3 every day gets harsher.
 - **What happened**:
 
 ## 2026-12-22: Deadwatch, a match that is won or lost
@@ -127,7 +139,15 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   bigger one for whoever lives at the home laptop. The expert still wins on day 9, the average player on day 12.5 (was 14),
   the novice is no longer fired by day 34 at the latest, and the beginner who learns now wins, around day 25 (was: no wins
   in 40 days).
-- **What happened**:
+- **What happened** (balance pass, played at b47bda25; 24 seeds unless said): the four things asked for hold. The price is
+  that the office asks nothing of anybody who looks in every hour and a half. Nights from day 3 at 95 or more: the average
+  player 50% -> 100%, the beginner who learns 6% -> 95%, the expert 85% -> 98% (12 seeds). Nobody who keeps looking in is
+  fired. HR: the novice 12 of 12 -> 0 of 24, the beginner 10 of 12 -> 1 of 24. The office still bites whoever stays away
+  longer: `two-sittings-average` (an hour at 11:30, an hour at 3:00) is fired in 15 of 24 and meets HR in all, and with the
+  mouse jiggler bought first in none and in 1. To a player who does look in, office research was not worth buying before
+  either: with none of the seven (jiggler, auto-reply, notetaker, deputy, SOC playbook, phish filter, cross-laptop alerts)
+  the average player wins on day 11.3 instead of 12.1 (before the change 13.6 instead of 14.4). Heat shows on day 2 and is announced in four steps, but costs
+  about 5 a day against a right answer's 1 to 3, and a letter (-25) reaches 1 expert in 12 and no average player.
 
 ## 2026-12-22: Civilatum, the plan's goals, her second meeting and the probation
 
@@ -170,7 +190,9 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
   **What is left.** The one that never learns passes nearly half of the second meetings it gets to, and is gone by day 7
   all the same. If that is too kind, `hold` 9 is the first thing to try.
-- **What happened**:
+- **What happened** (balance pass at b47bda25, after the easier workday above, which decides most of it): `looks-in`, fired
+  or breached in 12 of 12 the commit before, now passes and wins 12 of 12, on day 13. `desk` passes every time, as before. The burner
+  still gains nothing: day 9.1, the expert 9.0. The one that never learns is fired in 12 of 24, not nearly always.
 
 ## 2026-12-22: Civilatum, the improvement plan as a call, a deadline and changes
 

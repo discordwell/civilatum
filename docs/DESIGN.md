@@ -873,14 +873,14 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   the rest fold into one. Showing as Away is one running total under the meter that climbs for as long as you are gone, so an
   hour of it sits beside what a good reply earns; other costs by the second show each time they have taken a point. The meter
   is the one place that says how much: over an item you dealt with the work laptop says how well ("Fast", "Wrong call").
-- Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.035 per unit, x1.6 while
+- Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.05 per unit, x1.6 while
   the breach is active), with neglect (looking at the home laptop more than twice as long as the work laptop
   during work hours: +0.03/s), with a public breach, with some off-the-rails incidents, with closing a callout
   issue by citing the Code of Conduct (+2) and with screenshots. It decays by `heatDecay` per second and 8 overnight.
 - The player meets heat at stage 1. Until then neither the HUD nor the brief shows it (`job.heatKnown`, set once a
   run at the first stage up).
 - Heat stages at 20 / 40 / 60 / 80 drive the feed's snark tier, "heat" pings from the boss, and a security drain
-  of 0.01/s per stage in work hours. At 100: a congressional letter (security -25, heat back to 70). It is written to the top of
+  of 0.01/s per stage in work hours. At 100: a congressional letter (security -40, heat back to 70). It is written to the top of
   the department and rolls down to you.
 - Day end: a grade A-F from handled vs fumbled vs missed work. The breach counts once, through the SOC: a probe
   blocked or a system isolated is handled, a system that falls is missed; the meter itself does not move the

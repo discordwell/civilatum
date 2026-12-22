@@ -65,7 +65,9 @@ export const JOB_TUNING = {
   },
 
   // Heat sources. Visible commits only count in work hours; the project marks which output is visible.
-  commitHeatPerUnit: 0.035,
+  // Since the workday got easier (2026-12-22) the public is where the pressure is: (user, 2026-12-22) "it works better if
+  // there is somebody who can put you under pressure so it's not just like a Claude Code simulator."
+  commitHeatPerUnit: 0.05,
   breachCommitMult: 1.6, // while the breach is active
   neglectRatio: 2, // home-laptop time over work-laptop time, today, that counts as neglecting the job
   neglectGraceSec: 20, // home-laptop seconds today before neglect can start
@@ -80,7 +82,7 @@ export const JOB_TUNING = {
 
   // At congressAt heat a congressional letter lands.
   congressAt: 100,
-  congressSecurity: -25,
+  congressSecurity: -40, // from 100 it lands you at your boss's first rung, and she rings
   congressHeatAfter: 70,
 
   // A change of heat smaller than this updates the number without a 'heat' event, so what rises or cools a little every
