@@ -48,9 +48,9 @@ export const AUDIENCE = {
    */
   codeGraceSec: 10,
   // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active": while a guest is on
-  // call, code on stream is worth at least this and does not wear. 1.7 lost to a playtest of the last build (1.95)
-  // and to Gacha Gamblor at the top bets (2.56 at the $2,500 bet and five balls a second); 2.6 beats both.
-  guestsCode: 2.6,
+  // call, code on stream is worth at least this and does not wear: more than a playtest of the last build (1.95), the
+  // biggest balls as fast as they drop (2.5) and a perfect aim on Deadwatch's first day back (2.9).
+  guestsCode: 3,
   guestsLeaveCode: 0.3, // code novelty when they leave
   gameBase: 0.15,
   gameBuilt: 1.8, // game = (0.15 + 1.8 p^2 x (playtesting ? 1 : 0.7)) x (0.5 + 0.5 x novelty)
@@ -60,8 +60,7 @@ export const AUDIENCE = {
   /**
    * A build chat has not seen played yet is a first look: while it is playtested on stream it is worth at least this
    * times its look novelty, which is fresh at each new build, held through its first laps and then worn over about a
-   * minute of playtesting it. So the first playtest of a build is worth watching (spun Gacha Gamblor is 1.1, fresh
-   * code 1.25) and the next ones much less, while a late build's own worth (1.95 at the end) stays above it.
+   * minute of playtesting it. So the first playtest of a build is worth watching (as much as fresh code, 1.25) and the next ones much less, while a late build's own worth (1.95 at the end) stays above it.
    * Regression (play-w3f): an early build was worth 0.15 on stream, the worst content on the desk, and the first
    * build's toast invites the player to play it for chat's first look; a keys player's first playtests took interest
    * from 70 to 26.
@@ -75,24 +74,40 @@ export const AUDIENCE = {
    * to 68: CAR GAME (1)'s 6 s run had hidden it. And it was worth 1.1, under fresh code's 1.25; now the same.
    */
   gameLookLaps: 1.5,
-  gachaTop: 1.6, // gacha = 1.6 (1 - e^(-rate / 0.8)) (1 + 0.2 bet) (0.7 + 0.3 novelty) (auto ? 0.85 : 1)
+  // ---- Gacha Gamblor: the stake decides. (user, 2026-12-21) "it works if you have money; if you play cheap balls your
+  // audience is less interested. So Gacha is good when you have money and an audience, because spending a lot playing
+  // Gacha for a decently-sized audience works as a loop." At one ball a second a big one keeps chat near interest 75 to
+  // 80, where a stream's whole income is about what the balls lose (index.ts stakeHeat, crowd). ----
+  // gacha = (small + (big - small) x heat x crowd) x (1 - e^(-rate / 0.8)) x (0.7 + 0.3 novelty) x (auto ? 0.85 : 1)
+  gachaSmall: 0.5, // balls that are pocket change to the channel
+  gachaBig: 2.5, // balls that are a show; under guestsCode, however fast they drop
   gachaRateScale: 0.8,
-  gachaBetBonus: 0.2,
+  /** Dollars a ball for every 1,000 fans at which it is halfway from small to big: $140 for 40,000 fans. */
+  gachaStake: 3.5,
+  gachaStakePower: 1.5,
+  /** Fans from which the crowd is all there; a smaller one makes less of the same ball, by the square root. */
+  gachaCrowdFans: 40_000,
   gachaAuto: 0.85, // "he's not even clicking"
   gachaIdleRate: 0.1, // drops a second under which the machine sits idle
   gachaIdle: -0.3,
   gachaWearSec: 900,
   gachaFloor: 0.7,
   gachaRecoverPerSec: 1 / 300,
+  // ---- Deadwatch = (0.75 + 0.85 perf) x (0.35 + 0.65 novelty) x (1 + exciteLift x excitement). Free, and in ordinary
+  // hands (perf about 0.26) it keeps a stream alive without making it grow. ----
+  deadwatchBase: 0.75,
+  deadwatchSkill: 0.85,
   /**
-   * deadwatch = (0.45 + 1.0 perf) (0.35 + 0.65 novelty): a game being played reads to chat before the kills do, and
-   * a perfect aim is worth what it was (1.45). Regression (build-comeback-w3j, the play-test's hands in the sim): at
-   * (0.25 + 1.2 perf) a worn Deadwatch by a person's ordinary aim (perf 0.27) was worth 0.33, just chatting's 0.3, and
-   * from a broke bench a refused terminal or chat kept as many fans as playing it. Bending perf instead (perf to the
-   * power 0.6) lifted the scripted skilled hand's stream too and moved the expert's seed 10 to Early.
+   * The Deadwatch excitement (index.ts excite). (user, 2026-12-21) "Maybe we should buff the audience gain of Overlock,
+   * *especially* if you're playing for the first time in a while", and "when they stop saying them after about a day
+   * that's when the "Deadwatch excitement" buff wears off". Seconds are live ones: a stream day is 360 of them.
    */
-  deadwatchBase: 0.45,
-  deadwatchSkill: 1.0,
+  exciteLift: 0.8, // what a whole excitement adds to Deadwatch, as a share of what it is worth without
+  exciteWearSec: 360, // played this long, a whole one is spent
+  exciteAwaySec: 120, // off the stream for less than this builds none: popping in and out earns nothing
+  exciteBuildSec: 420, // and past it, this long builds a whole one
+  /** Hands that play this long are back at it, and chat says so. */
+  exciteHelloSec: 2,
   deadwatchAutopilot: -0.3,
   deadwatchIdle: -0.5, // worse than an empty frame: leaving Deadwatch up while you type elsewhere, past DEADWATCH.awaySec
   deadwatchAway: 0, // the keys off the match a moment and on no trip (index.ts onTrip): worth nothing yet
@@ -110,9 +125,9 @@ export const AUDIENCE = {
    * first, 4 s reading back what he typed, a key every 3.5 s), where 3 s let each pause read as the game left.
    */
   tripKeySec: 6,
-  deadwatchWearSec: 180,
-  deadwatchFloor: 0.35,
-  deadwatchRecoverPerSec: 1 / 120,
+  deadwatchWearSec: 240,
+  deadwatchFloor: 0.5,
+  deadwatchRecoverPerSec: 1 / 300,
   adRead: 0.6, // content during an ad read
   adReadGrin: 0.9, // while you grin through it
 
@@ -164,18 +179,16 @@ export const AUDIENCE = {
   startFans: 40_000,
   /**
    * The comeback (audience comeback()): under startFans, this share of the fans a second, times what is left to win
-   * back (1 - fans / startFans), times how much chat likes the stream over comebackFrom, where chat has all but left.
-   * From the floor (fanFloor, broke), Deadwatch played with the play-test's keys (T, = and - on a moment, a grin and
-   * swings; no asks) reaches the critical audience (money criticalFans()) in 5 stream days with an ordinary person's
-   * aim, 4 or 5 with a good one's and 6 to 8 with a careless one's, gaining every day (systems/deadwatch/hand.ts,
-   * calibrated on the play-test's days; seeds 1-8); the scripted casual, novice and skilled hands in 3; idle,
-   * autopiloted, silent or absent, never (recover.test.ts). Just chatting (interest about 20) and the gun alone win
-   * none back; the gun and T with no face win a little in each day's opening minute (2,000 to 2,100-2,500 in 8 days). (user, 2026-12-19) "you do have to play deadwatch to
-   * build up a critical audience again. but you can do that". Chosen in build-comeback-w3j with deadwatchBase; it was
-   * 0.006 over 25, where the person's ordinary aim climbed about 14 days and a careless one never (play3-climb).
+   * back (1 - fans / startFans), times how much chat likes the stream over comebackFrom, where chat has all but left,
+   * times what is on. The people who left come home for Deadwatch, half as many for anything else and hardly any for a
+   * slot machine. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can
+   * do that"; (user, 2026-12-21) "Gacha is good when you have money and an audience". Idle, autopiloted, silent or
+   * absent streams win none back.
    */
   comebackRate: 0.008,
   comebackFrom: 22,
+  comebackElse: 0.5,
+  comebackGacha: 0.15,
   /** Of the viewers a burst brings (a raid, gift subs), this share follow the channel and come back tomorrow. */
   burstFollow: 0.25,
 

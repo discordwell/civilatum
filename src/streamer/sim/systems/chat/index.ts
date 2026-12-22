@@ -8,6 +8,7 @@ import {
   ASKS,
   ASK_OUTCOME_CHAT,
   BUG_CHAT,
+  DEADWATCH_BACK_CHAT,
   DONATIONS,
   GUEST_CHAT,
   MONEY_CHAT,
@@ -18,6 +19,7 @@ import {
   RESUB_MESSAGES,
   SESSION_CHAT,
   SHOUTOUT_CHAT,
+  STAKE_CHAT,
   STREAM_MOMENT_CHAT,
   STREAM_TITLES,
   SUB_ALERT_WEIGHTS,
@@ -232,7 +234,7 @@ function demandWant(s: GameState): Want | null {
   if (sh.empty >= 0.5) return 'anything'
   const main = mainSource(s)
   // A bigger bet only where one can be chosen (needs.ts), asked after the dice are drawn as they always were.
-  if (main === 'gacha' && s.audience.inputs.gacha.bet < 3 && chance(s, 0.25) && biggerBet(s)) return 'bet'
+  if (main === 'gacha' && chance(s, 0.4) && biggerBet(s)) return 'bet'
   let best: Want | null = null
   let bestValue = sourceValue(s, main) * CHAT.demandEdge
   for (const [want, w] of Object.entries(WANT_SOURCE) as [Want, { src: Source; pane: PaneId }][]) {
@@ -610,6 +612,19 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     // Chat turns on a stream as it sinks: FASTER as it gets bored, o7 as it leaves; an emote wall when it is hyped.
     if (ev.band < was && ev.band <= 1) startWave(s, ev.band === 0 ? 'leaving' : 'bored', ev.band === 0 ? 1.3 : 1)
     else if (ev.band === 3) startWave(s, 'hypeTrain')
+  },
+  // A good while off Deadwatch and he is on it again: as many say so as there is excitement.
+  'audience/deadwatchBack': (s) => {
+    const { level } = s.audience.excitement
+    const n = Math.round(CHAT.helloLines * level)
+    if (n === 0) return
+    echo(s, DEADWATCH_BACK_CHAT.relief.slice(0, 1), 1)
+    echo(s, DEADWATCH_BACK_CHAT.relief, n)
+    startWave(s, 'deadwatchBack', level)
+  },
+  'gacha/bigBall': (s, ev) => {
+    if (s.audience.viewers >= CHAT.stakeCrowd && ev.lost > 0 && chance(s, CHAT.stakeLanded))
+      echo(s, STAKE_CHAT.landed, 2, null, 'plain', { amount: ev.lost })
   },
   'audience/zero': (s) => echo(s, SESSION_CHAT.deadStream, 4),
   'stream/words': (s, ev) => heard(s, ev.words),

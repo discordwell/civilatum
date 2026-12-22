@@ -4,21 +4,24 @@ import {
   ALERT_TEXT,
   BURSTS,
   BUILD_BY_TIER,
+  DEADWATCH_BACK_CHAT,
   GUEST_CHAT,
   HANDLES,
   HANDLE_PARTS,
   PLAYTEST_CHAT,
   SCENE_CHAT,
   SILENCE_CHAT,
+  STAKE_CHAT,
 } from '../../../content/chat'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
-import { pausedGame } from '../audience'
-import { PLAYING_SEC } from '../../../deadwatch/report'
+import { pausedGame, playsDeadwatch, stakeHeat } from '../audience'
+import { PLAYING_SEC, WINDOW_SEC } from '../../../deadwatch/report'
 import { SOURCES } from '../desk'
+import { GACHA } from '../gacha/tuning'
 import type { Source } from '../desk/types'
 import { canSay, sayable } from './needs'
 import { CHAT } from './tuning'
@@ -65,7 +68,7 @@ export interface Vars {
 }
 
 /**
- * Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}; others get a plausible value. The
+ * Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}, {crowd}; others get a plausible value. The
  * channel's tokens ({ch} and the rest) stay as they are: the sim never knows the name, and the view fills them.
  */
 export function fill(s: GameState, text: string, vars: Vars = {}): string {
@@ -84,6 +87,8 @@ export function fill(s: GameState, text: string, vars: Vars = {}): string {
         return String(vars.months ?? randInt(s, 2, 80))
       case 'day':
         return String(vars.day ?? s.clock.day)
+      case 'crowd':
+        return s.audience.viewers < 1000 ? String(Math.round(s.audience.viewers)) : `${Math.round(s.audience.viewers / 1000)}k`
       case 'points':
         return String(randInt(s, 100, 9000))
       case 'trick':
@@ -193,6 +198,39 @@ function scene(s: GameState, src: Source): ByMood {
   }
 }
 
+/** What chat says now about something other than the play on a source: its lines, and the share of the source's they are. */
+interface Aside {
+  odds: number
+  lines: readonly string[]
+}
+
+/** The keys came back to a match under way from a trip a moment ago (its report's window): he never left Deadwatch. */
+const backFromTrip = (s: GameState): boolean => {
+  const r = s.deadwatch.last
+  return r !== null && r.backSec < WINDOW_SEC && s.audience.excitement.backSec > r.backSec + 2
+}
+
+/**
+ * The Deadwatch excitement as chat says it, only while he really plays: relief in the first minutes back and never for a
+ * return from a typed prompt, then asking for more, and content once little of it is left.
+ */
+function excitedAside(s: GameState): Aside | null {
+  const { level, backSec } = s.audience.excitement
+  if (level <= 0 || !playsDeadwatch(s)) return null
+  const { relief, pro, old, more, fed } = DEADWATCH_BACK_CHAT
+  const lines =
+    backSec < CHAT.reliefSec ? [...(backFromTrip(s) ? [] : relief), ...pro, ...old] : level < CHAT.fedUnder ? [...more, ...fed] : [...pro, ...old, ...more]
+  return { odds: CHAT.excitedShare * level, lines }
+}
+
+/** The size of the balls dropping, when it is worth a word: small for the channel, or big with a crowd to see it. */
+function stakeAside(s: GameState): Aside | null {
+  if (s.audience.inputs.gacha.rate < 0.1) return null
+  const heat = stakeHeat(s)
+  if (heat < GACHA.smallHeat) return { odds: CHAT.stakeShare, lines: STAKE_CHAT.small }
+  return heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd ? { odds: CHAT.stakeShare, lines: STAKE_CHAT.big } : null
+}
+
 export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.tier, 0, BUILD_BY_TIER.length - 1)]!
 
 /** The step of SILENCE_CHAT chat is on in the silence under way: -1 while the quiet is still free (silence.ts). */
@@ -204,7 +242,12 @@ function feedLine(s: GameState): void {
   if (step >= 0 && chance(s, CHAT.silence.share)) {
     say(s, pick(s, SILENCE_CHAT.steps[step]!))
   } else if (s.audience.inputs.guests && chance(s, CHAT.guestShare)) say(s, fill(s, pick(s, GUEST_CHAT.visit)))
-  else say(s, fill(s, pick(s, sayable(s, scene(s, topic(s))[moodOf(s)]))))
+  else {
+    const src = topic(s)
+    const aside = src === 'deadwatch' ? excitedAside(s) : src === 'gacha' ? stakeAside(s) : null
+    const lines = aside && chance(s, aside.odds) ? aside.lines : sayable(s, scene(s, src)[moodOf(s)])
+    say(s, fill(s, pick(s, lines), { amount: s.gacha.bet }))
+  }
 }
 
 // ---------- bursts and reactions ----------

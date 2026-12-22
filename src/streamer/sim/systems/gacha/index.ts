@@ -4,7 +4,7 @@
 import { NEAR_MISS, SLOT_TABLE, autoDue, createMachine, dropRate, land, spin } from '../../../gacha/engine'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
-import { feedAudience, openMoment } from '../audience'
+import { AUDIENCE, feedAudience, openMoment, stakeHeat } from '../audience'
 import { canAfford, charge, earn, isBroke } from '../money'
 import { owns } from '../upgrades'
 import { GACHA } from './tuning'
@@ -48,10 +48,12 @@ export function autoPlaying(s: GameState): boolean {
   return autoSpins(s) && (g.handAt === null || s.clock.sec - g.handAt > GACHA.handSec)
 }
 
+const earnedBets = (fans: number): number => GACHA.betFans.filter((f) => fans >= f).length
+
 /** Open the bets the channel's fans have earned. */
 function openBets(s: GameState): void {
   const g = s.gacha
-  const earned = GACHA.betFans.filter((f) => s.audience.fans >= f).length
+  const earned = earnedBets(s.audience.fans)
   for (; g.open < earned; g.open++) emit(s, { type: 'gacha/unlocked', bet: GACHA.bets[g.open]! })
 }
 
@@ -69,11 +71,11 @@ function drop(s: GameState, count: number): boolean {
 function landBalls(s: GameState): void {
   for (const d of land(s.gacha.machine, s.clock.sec)) {
     earn(s, d.payout, 'gacha')
+    const heat = stakeHeat(s, d.bet)
     const moment = d.nearMiss ? NEAR_MISS.moment : SLOT_TABLE[d.slot].moment
-    if (moment !== 0) {
-      const kind = d.nearMiss ? 'near miss' : d.slot
-      openMoment(s, { kind, valence: moment > 0 ? 1 : -1, size: Math.abs(moment), source: 'gacha' })
-    }
+    const size = moment === 0 ? 0 : Math.abs(moment) + (heat >= GACHA.bigHeat ? 1 : heat < GACHA.smallHeat ? -1 : 0)
+    if (size > 0) openMoment(s, { kind: d.nearMiss ? 'near miss' : d.slot, valence: moment > 0 ? 1 : -1, size, source: 'gacha' })
+    if (heat >= GACHA.bigHeat && s.audience.share.gacha > 0) emit(s, { type: 'gacha/bigBall', lost: Math.max(0, d.bet - d.payout) })
   }
 }
 
@@ -103,8 +105,8 @@ export const gachaSystem: System = {
   init(s) {
     s.gacha = {
       machine: createMachine(s.seed ^ 0x5eed6ac4),
-      bet: GACHA.bets[0],
-      open: 1,
+      bet: GACHA.startBet,
+      open: earnedBets(AUDIENCE.startFans),
       auto: true,
       handAt: null,
       broke: false,

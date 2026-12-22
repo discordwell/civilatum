@@ -17,7 +17,7 @@
 // - (user, 2026-12-15) Lauren is Potoooooooo ("after the famous horse"). A real chat line that named her by her real
 //   handle names the guest who came instead (GUEST_EVENT_CHAT), and its comment says "adapted".
 // - Nothing from research/prompts.md section 12's "do not use" list appears.
-// - Placeholders the sim fills: {name} a handle, {months}, {count}, {amount} in dollars, {day}.
+// - Placeholders the sim fills: {name} a handle, {months}, {count}, {amount} in dollars, {day}, {crowd} the viewers.
 // - The channel's name is a token, which the sim keeps as text and only a view fills (identity/channel.ts): {ch} is what
 //   chat calls the channel in lowercase, {Ch} as written, {CH} in capitals, {chtag} the name as a handle, {chemote} its
 //   emote prefix. (user, 2026-12-21) "I'd like you to choose your channel name at the beginning ... Your fans will
@@ -166,6 +166,7 @@ export type BurstCue =
   | 'bigLoss'
   | 'multikill'
   | 'death'
+  | 'deadwatchBack' // the hands are on Deadwatch again after a good while
   | 'autopilot'
   | 'gag' // a bug showed in a playtest
   | 'itsBack'
@@ -2021,6 +2022,7 @@ export const BURSTS: readonly Burst[] = [
   { id: 'noooo', tokens: ['NOOOO', 'NAHH'], repeat: [1, 1], cues: ['nearMiss', 'bigLoss'] },
   { id: 'ez', tokens: ['EZ Clap', 'EZ'], repeat: [1, 2], cues: ['multikill'] },
   { id: 'lol', tokens: ['LOL', 'LO', 'OMEGALUL'], repeat: [1, 2], cues: ['death', 'gag', 'bigLoss'] },
+  { id: 'deadwatchBack', tokens: ['DEADWATCH', 'DEADWATCH OOOO', 'FINALLY'], repeat: [1, 2], cues: ['deadwatchBack'] },
 
   // The game's builds.
   { id: 'nahh', tokens: ['NAHH'], repeat: [1, 2], cues: ['gag', 'explosion'] },
@@ -2327,6 +2329,36 @@ export const ASKS: readonly AskDef[] = [
     wants: 'deadwatch',
     replies: ["shoot? chat I'm not shooting a video", 'in a minute chat', 'after this prompt I shoot'],
     wrong: 0,
+  },
+  {
+    id: 'missDeadwatch',
+    kind: 'demand',
+    about: 'any',
+    text: '@{ch} when Deadwatch',
+    keywords: ['deadwatch', 'later', 'tonight'],
+    wants: 'deadwatch',
+    replies: ['Deadwatch tonight, I promise', 'when? 1945, history was my best subject', 'after the next prompt chat'],
+    wrong: 1,
+  },
+  {
+    id: 'usedToBePro',
+    kind: 'demand',
+    about: 'any',
+    text: 'you were a PRO play Deadwatch',
+    keywords: ['deadwatch', 'pro', 'later'],
+    wants: 'deadwatch',
+    replies: ['pro of what, prompting?', 'I still got it, one second', 'let me finish this and I shoot'],
+    wrong: 0,
+  },
+  {
+    id: 'oneMatch',
+    kind: 'demand',
+    about: 'any',
+    text: 'one match. thats all we ask.',
+    keywords: ['match', 'deadwatch', 'later'],
+    wants: 'deadwatch',
+    replies: ['one match, then back to work', 'a match? we have no fire here', 'ask me again in ten'],
+    wrong: 1,
   },
 
   // The terminals.
@@ -3876,6 +3908,162 @@ export const SILENCE_CHAT: {
   relief: [
     { tokens: ['HE LIVES', 'HE SPEAKS'], repeat: [1, 2] },
     { tokens: ['OOOO', 'HE IS BACK'], repeat: [1, 2] },
+  ],
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The Deadwatch excitement (audience excite()): what chat types while he is playing it again after a good while off it,
+// thick at first and thinner as it wears, and none once it is spent. (user, 2026-12-21) "well they should say other things
+// as well; when they stop saying them after about a day that's when the "Deadwatch excitement" buff wears off."
+// Drawn by feed.ts excitedLine: `relief` in his first minutes back, `more` once he has been at it a while, `fed` when little
+// of it is left.
+
+export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'more' | 'fed', readonly string[]>> = {
+  relief: [
+    'Finally some Deadwatch!', // the owner's words (user, 2026-12-21), with the game's new name
+    'DEADWATCH',
+    'DEADWATCH??',
+    'NO WAY DEADWATCH',
+    'FINALLY',
+    'FINALLY A REAL GAME',
+    'IS THIS DEADWATCH',
+    'WE ARE SO BACK',
+    'WE WAITED SO LONG',
+    'HE OPENED IT',
+    'he remembered he has this installed',
+    'I thought he uninstalled',
+    'something that isnt code HOLY',
+    'a shooter. on this stream. Cinema',
+    'wake up everyone he is on Deadwatch',
+    'cancel my meetings',
+    'I checked every day for this',
+    'chat this is not a drill',
+    'the drought is over',
+    'WE MISSED THIS @{ch}',
+    '@{ch} DEADWATCH LETS GO',
+    'I just got here is this real',
+    'SOYSCREAM DEADWATCH',
+    'telling my group chat rn',
+    'about time',
+  ],
+  pro: [
+    'he did this for a LIVING',
+    'they used to PAY him to do this',
+    'this was his actual job',
+    'once a pro always a pro',
+    'retired my ass',
+    'the hands remember',
+    'muscle memory',
+    'he played this on a stage btw',
+    'somebody sign him again',
+    'call his old team',
+    'he could still go pro',
+    'pro {ch} is back',
+    'washed allegations are OVER',
+    'this is what he was built for',
+    'pro player with a coding problem',
+    'he quit being a pro to argue with a robot Aware',
+    'look at that crosshair',
+    'AURA',
+    'claude could never',
+  ],
+  old: [
+    'new here? he was a pro at this',
+    'new viewers have no idea',
+    'sit down kids this is the real stream',
+    'this is how I found the stream',
+    'I was here for the pro days',
+    'old heads eating good today',
+    'back when he only played this',
+    'he used to do this 12 hours a day',
+    'before the clankers there was this',
+    'you had to be there',
+    'my little brother thinks he is a programmer',
+    'explain it to the new guys chat',
+    'wait he can AIM??',
+    'since when is he good at a game',
+    'I only knew the coding guy wtf',
+    'who is this and where is the vibe coder',
+    'first time seeing him play this HUH',
+    'day one viewers stand up',
+  ],
+  more: [
+    'one more match',
+    'ONE MORE',
+    '@{ch} one more match',
+    'run it back',
+    'dont stop',
+    'dont you dare alt tab',
+    'if he opens a terminal I riot',
+    'claude can wait',
+    'let claude cook you just shoot',
+    'keep this on till midnight',
+    '24 hour Deadwatch stream when',
+    'subbing if he plays another',
+    'do this every day pls',
+    'again again again',
+    'just one more ok',
+  ],
+  fed: [
+    'ok I got my fix',
+    'good stream',
+    'one last match?',
+    'I can sleep now',
+    'worth the wait',
+    'still beats watching code',
+    'thank you for the Deadwatch @{ch}',
+    'same time next week?',
+  ],
+}
+
+// What chat types about the size of a ball: pocket change to a channel this big, or a show (audience stakeHeat). (user,
+// 2026-12-21) "if you play cheap balls your audience is less interested." {amount} is the bet and {crowd} the viewers.
+// `landed` answers a big ball coming down for nothing in front of a big chat.
+
+export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed', readonly string[]>> = {
+  small: [
+    '${amount}???',
+    '${amount} a ball LOL',
+    '{crowd} people watching a ${amount} bet',
+    'my grandma bets more',
+    'pocket change Aware',
+    'is this a kids arcade',
+    'millionaire btw',
+    'bro is betting his couch money',
+    'he is RICH why is he betting ${amount}',
+    'the donos are bigger than the bets',
+    'wake me up when he bets real money',
+    'wallet check',
+    'zzz small balls',
+    'my lunch cost more than that ball',
+  ],
+  big: [
+    '${amount} A BALL',
+    '${amount} PER BALL OOOO',
+    'thats my rent',
+    'thats two of my rents',
+    'he is dropping my paycheck every second',
+    'I cant watch MONKA',
+    'I cant look away',
+    'real stakes finally',
+    'his accountant is in chat crying',
+    'this is why I sub',
+    'one ball = my car',
+    'he does not CARE',
+    'MONKA the balance',
+    '{crowd} people holding their breath',
+  ],
+  landed: [
+    '${amount} GONE',
+    'there goes ${amount}',
+    'NAHH ${amount} FOR THAT',
+    'that ball was my rent',
+    '${amount} evaporated LOL',
+    'he didnt even blink',
+    'again',
+    'NEXT ONE',
+    'pain',
+    'Aware ${amount}',
   ],
 }
 
