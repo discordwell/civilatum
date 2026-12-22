@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Streamer Mode, the Deadwatch excitement starts at the first shot
+
+- **What**: hands count as playing Deadwatch, for its excitement, once they have shot in the last eight seconds of the
+  match; a match opened and not touched used to count until it read as idle. Chat greets the return at that first shot
+  (`AUDIENCE.exciteHelloSec` 2 gone), and only with `exciteHello` 0.1 of the excitement built up. New `GACHA.wastedAt`
+  0.92: words only, the bet says "wasted" when the one under it is worth more than that share of it to chat.
+- **Why**: chat raved about his aim before he had fired, and the machine told 2,000 fans' streamer the same of $20 and
+  $500 a ball.
+- **Expect**: nothing to move. The scripted players shoot from the first second (`streamer-season.ts`, seeds 1 and 2:
+  expert publishes on day 6 and 6, keys 7 and 8, average 11 and 11, beginner 14 and 13, weak 16 and 15).
+- **What happened**:
+
 ## 2026-12-22: Streamer Mode, what the two games are worth to chat
 
 - **What**: Gacha Gamblor is worth what a ball costs for the channel that watches it, not a fifth more a bet

@@ -56,7 +56,7 @@ export interface Excitement {
   level: number // 0..1: whole when a run starts, spent after AUDIENCE.exciteWearSec of play
   offSec: number // live seconds Deadwatch has been off the stream since the hands last played it there
   backSec: number // seconds the hands have played it since it was last off for AUDIENCE.exciteAwaySec
-  left: boolean // the keys have been elsewhere since (a prompt typed): his return is no longer news
+  left: boolean // his return is no news: too little had built up, or the keys have been elsewhere since (a prompt typed)
 }
 
 /** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */
@@ -145,7 +145,7 @@ export type AudienceEvent =
   | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
   | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
   | { type: 'audience/mood'; band: MoodBand }
-  | { type: 'audience/deadwatchBack' } // the hands are on Deadwatch again after a good while, and chat is excited
+  | { type: 'audience/deadwatchBack' } // his first shot at Deadwatch after a good while off it, and chat is excited
   | { type: 'audience/zero' } // interest hit 0: 15 s to win chat back
 
 export interface AudienceTypes {

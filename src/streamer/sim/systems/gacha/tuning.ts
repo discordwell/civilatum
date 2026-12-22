@@ -9,6 +9,7 @@ export const GACHA: {
   startBet: number
   smallHeat: number
   bigHeat: number
+  wastedAt: number
   showBalls: number
   autoRate: number
   autoFloor: number
@@ -29,6 +30,8 @@ export const GACHA: {
    */
   smallHeat: 0.2,
   bigHeat: 0.6,
+  /** A ball is wasted on a channel when the bet under it is worth more than this share of it to chat. */
+  wastedAt: 0.92,
   /** The game tells the player to raise to a bet, or to go to the machine, only while the money pays this many balls. */
   showBalls: 60,
   /** Claude Auto-Spin's drops a second (SPEC 10: one a second, worth 0.85 of hand play). */

@@ -310,16 +310,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 70px;
-  font-size: 14px;
+  min-width: 122px;
+  font-size: 15px;
   font-weight: 800;
   font-stretch: 85%;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
-.gg-bet small { font-size: 10px; font-weight: 650; font-stretch: 85%; white-space: nowrap; color: #cbb6e6; }
-/* What the bet is to chat: the control's floor lights up as it rises, from a dull violet to the machine's gold. */
-.gg-heat {
+.gg-bet small { font-size: 13.5px; font-weight: 700; font-stretch: 85%; white-space: nowrap; color: #d9caf0; }
+/* How much of a show the bet is: the control's floor lights up with it, from a dull violet to the machine's gold. */
+.gg-show {
   position: absolute;
   left: 0;
   bottom: 0;
@@ -328,20 +328,36 @@
   background: #7d6aa6;
   transition: width 260ms cubic-bezier(0.2, 0.8, 0.2, 1), background 260ms;
 }
-.gg-fair .gg-heat { background: #ff8fd2; }
-.gg-hot .gg-heat { background: linear-gradient(90deg, #ff8f3f, #ffd15c); box-shadow: 0 0 10px rgba(255, 190, 90, 0.8); }
-.gg-bet.gg-dull small { color: #a896c4; }
-.gg-bet.gg-fair small { color: #ffc6ef; }
-.gg-bet.gg-hot small { color: #ffd98a; }
-.gg .gg-step { width: 22px; height: 100%; padding: 0; font-size: 18px; font-weight: 800; color: #ffc6ef; background: none; }
+.gg-stake-fair .gg-show { background: #ff8fd2; }
+.gg-stake-big .gg-show { background: linear-gradient(90deg, #ff8f3f, #ffd15c); box-shadow: 0 0 10px rgba(255, 190, 90, 0.8); }
+.gg-stake-wasted .gg-show { background: #ff8a73; }
+.gg-stake-fair small { color: #ffc6ef; }
+.gg-stake-big small { color: #ffd98a; }
+.gg-stake-wasted small { color: #ffab98; }
+.gg .gg-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 26px;
+  height: 100%;
+  padding: 0 7px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffc6ef;
+  background: none;
+}
+.gg-step .gg-cap { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
 .gg .gg-step:disabled { opacity: 0.25; cursor: default; }
-.gg-compact .gg-bet span { min-width: 62px; font-size: 12px; }
-.gg-compact .gg-bet small { font-size: 9px; }
-.gg-compact .gg-step { width: 18px; }
+/* A narrow window gives the bet a row of its own, so that its words can be read beside a big Spin. */
+.gg-compact .gg-ctl { flex-wrap: wrap; }
+.gg-compact .gg-bet { flex: 1 0 100%; height: 32px; }
+.gg-compact .gg-bet span { flex: 1; flex-direction: row; align-items: baseline; justify-content: center; gap: 7px; font-size: 16px; }
+.gg-compact .gg-bet small { font-size: 14px; }
 .gg-large .gg-bet { border-radius: 12px; }
-.gg-large .gg-bet span { min-width: 84px; font-size: 19px; }
-.gg-large .gg-bet small { font-size: 12px; }
-.gg-large .gg-step { width: 30px; font-size: 22px; }
+.gg-large .gg-bet span { min-width: 132px; font-size: 20px; }
+.gg-large .gg-bet small { font-size: 14.5px; }
+.gg-large .gg-step { font-size: 22px; }
 
 @media (prefers-reduced-motion: reduce) {
   .gg-invite, .gg-hot .gg-logo, .gg[data-idle='true'] .gg-spin::after { animation: none; }

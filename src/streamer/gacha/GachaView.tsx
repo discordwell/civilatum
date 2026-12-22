@@ -21,8 +21,8 @@ export interface GachaViewProps {
   clock: () => number
   /** What one ball costs, in dollars. */
   bet: number
-  /** What a ball at this bet is to the chat watching, in words, how much (0 to 1) and whether it is a show for them. */
-  stake?: { says: string; heat: number; tone: 'dull' | 'fair' | 'hot'; title: string }
+  /** What a ball at this bet is to the channel, in words; how much of a show it is there, 0 to 1; and its size. */
+  stake?: { says: string; show: number; size: 'small' | 'fair' | 'big' | 'wasted'; title: string }
   /** The bets the player may choose from, low to high. Omit to hide the bet picker. */
   bets?: readonly number[]
   onBet?: (bet: number) => void
@@ -497,10 +497,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       {banner?.slot === 'jackpot' && <div key={`flash${banner.id}`} className="gg-flash" aria-hidden="true" />}
       <div className="gg-ctl">
         {bets && bets.length > 1 && (
-          <div className={`gg-bet${stake ? ` gg-${stake.tone}` : ''}`} aria-label="Bet" title={stake?.title}>
-            {stake && <i className="gg-heat" style={{ width: `${Math.max(4, stake.heat * 100)}%` }} />}
+          <div className={`gg-bet${stake ? ` gg-stake-${stake.size}` : ''}`} aria-label="Bet" title={stake?.title}>
+            {stake && <i className="gg-show" style={{ width: `${Math.max(4, stake.show * 100)}%` }} />}
             <button className="gg-step" aria-label="Lower bet" disabled={betIndex <= 0} {...press(() => stepBet(-1))}>
-              ‹
+              ‹{caps && <kbd className="gg-cap">[</kbd>}
             </button>
             <span>
               {money(bet)}
@@ -513,7 +513,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
               disabled={betIndex >= bets.length - 1}
               {...press(() => stepBet(1))}
             >
-              ›
+              {caps && <kbd className="gg-cap">]</kbd>}›
             </button>
           </div>
         )}

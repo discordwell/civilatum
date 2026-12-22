@@ -7,16 +7,16 @@ import { GachaView } from '../../../gacha/GachaView'
 import type { GachaViewHandle } from '../../../gacha/GachaView'
 import { useAudio } from '../../../gacha/audio'
 import type { SpinCount } from '../../../gacha/types'
-import { STAKE_TEXT } from '../../../content/screens'
-import { stakeHeat } from '../../../sim/systems/audience'
-import { GACHA, autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
+import { STAKE_TITLE } from '../../../content/screens'
+import { stakeShow, stakeSize } from '../../../sim/systems/audience'
+import { autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
 import { owns } from '../../../sim/systems/upgrades'
-import type { GameState } from '../../../sim/types'
-import { fmtInt, fmtMoney } from '../../format'
+import { fmtInt } from '../../format'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { camCover } from '../camCover'
+import { stakeSays } from './stake'
 import './toasts'
 
 const clock = (): number => getState().clock.sec
@@ -28,14 +28,6 @@ function spin(count: SpinCount): boolean {
   return getState().gacha.machine.nextId !== before
 }
 
-/** What the machine says of the bet: how this chat takes a ball of that size. */
-function stakeOf(s: GameState) {
-  const heat = stakeHeat(s)
-  const tone = heat < GACHA.smallHeat ? 'dull' : heat < GACHA.bigHeat ? 'fair' : 'hot'
-  const title = STAKE_TEXT.title.replace('{bet}', fmtMoney(s.gacha.bet)).replace('{fans}', fmtInt(s.audience.fans))
-  return { says: STAKE_TEXT[tone], heat, tone, title } as const
-}
-
 export default function GachaBody({ pane, focused }: BodyProps) {
   const s = useGame()
   const g = s.gacha
@@ -43,6 +35,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
   const audio = useAudio(false, 0.5)
   usePaneKeys(pane, (k) => !k.alt && !k.ctrl && !k.meta && !k.repeat && (view.current?.press(k.key) ?? false))
   const next = nextBet(s)
+  const size = stakeSize(s)
   return (
     <GachaView
       ref={view}
@@ -50,7 +43,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       clock={clock}
       bet={g.bet}
       bets={betsOpen(s)}
-      stake={stakeOf(s)}
+      stake={{ says: stakeSays(s), show: stakeShow(s), size, title: STAKE_TITLE[size] }}
       nextBet={next ? { bet: next.bet, needs: `${fmtInt(next.fans / 1000)}k fans` } : undefined}
       onBet={(bet) => act({ type: 'gacha/bet', bet })}
       onSpin={spin}

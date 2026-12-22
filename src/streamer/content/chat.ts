@@ -48,6 +48,7 @@ export type ByMood = Readonly<Record<Mood, readonly string[]>>
  *   spinning on the auto-spin upgrade.
  * - 'deadwatchGood', 'deadwatchBad', 'deadwatchIdle', 'deadwatchAutopilot': Deadwatch played well (perf about 0.5 and
  *   up), played badly, left idle on stream, or sprayed on autopilot (stream.md section 11).
+ * - 'deadwatchUp': Deadwatch on stream and not a shot fired yet.
  * - 'gameIdle': the Roblox window on stream with no playtest running. A playtest uses PLAYTEST_CHAT instead.
  * - 'inbox': the inbox ('other').
  * - 'clutter': any other 'other': the harness board, settings, or a window too small to watch.
@@ -59,6 +60,7 @@ export type Scene =
   | 'gacha'
   | 'gachaIdle'
   | 'gachaAuto'
+  | 'deadwatchUp'
   | 'deadwatchGood'
   | 'deadwatchBad'
   | 'deadwatchIdle'
@@ -811,6 +813,31 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     leaving: ['o7', 'unwatchable aim', 'im out', 'retired fr', 'Aware'],
   },
 
+  deadwatchUp: {
+    hyped: ['HUH', 'wait', 'modCheck', 'PaceMan', 'here we go', 'go go go', 'shoot something', 'any second now', '{chemote}L'],
+    fine: [
+      'HUH',
+      '??',
+      'wait',
+      'modCheck',
+      'PaceMan',
+      'mhm',
+      'Clueless',
+      'well go on',
+      'shoot something',
+      'left click buddy',
+      'any day now',
+      'is he playing or',
+      'the gun works you know',
+      'is the mouse plugged in',
+      'he is reading the controls',
+      'tutorial stream',
+      'any key buddy',
+      '3 2 1',
+    ],
+    bored: ['shoot something', 'modCheck', 'FASTER', 'any day now', 'left click buddy', 'Wokege', 'zzz', 'loading screen stream'],
+    leaving: ['o7', 'modCheck', 'Aware', 'im out', 'Bedge', 'he forgot which button shoots'],
+  },
   deadwatchIdle: {
     hyped: ['AFK?', '??', 'he is typing in the other window LOL', 'he left deadwatch running', 'HELLO'],
     fine: ['AFK?', 'wake up', 'hes not even playing', 'they are eating u', 'hello??', '??', '@{ch} AFK?'],
@@ -3915,9 +3942,11 @@ export const SILENCE_CHAT: {
 // thick at first and thinner as it wears, and none once it is spent. (user, 2026-12-21) "well they should say other
 // things as well; when they stop saying them after about a day that's when the "Deadwatch excitement" buff wears off."
 // Drawn by feed.ts excitedAside: `relief` in his first minute back, `more` once he has been at it a while, `fed` when
-// little of it is left.
+// little of it is left, and `aim` only while he plays well. The first line of `relief` opens the burst.
 
-export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'more' | 'fed', readonly string[]>> = {
+export const DEADWATCH_BACK_CHAT: Readonly<
+  Record<'relief' | 'pro' | 'aim' | 'old' | 'more' | 'fed', readonly string[]>
+> = {
   relief: [
     'Finally some Deadwatch!', // the owner's words (user, 2026-12-21), with the game's new name
     'DEADWATCH',
@@ -3944,27 +3973,41 @@ export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'mo
     'SOYSCREAM DEADWATCH',
     'telling my group chat rn',
     'about time',
+    'I had given up on this',
+    'ringing the bell for my whole house',
+    'did he misclick or is this happening',
+    'nobody say the word code',
+    'I leave for ONE day and he plays Deadwatch',
+    'my notifications said Deadwatch I ran',
+    'how long has it been',
+    'putting the big monitor on for this',
   ],
   pro: [
     'he did this for a LIVING',
     'they used to PAY him to do this',
     'this was his actual job',
     'once a pro always a pro',
-    'retired my ass',
-    'the hands remember',
-    'muscle memory',
     'he played this on a stage btw',
-    'somebody sign him again',
-    'call his old team',
-    'he could still go pro',
     'pro {ch} is back',
-    'washed allegations are OVER',
     'this is what he was built for',
     'pro player with a coding problem',
     'he quit being a pro to argue with a robot Aware',
+    'claude could never',
+    'somewhere his old coach is smiling',
+    'he had a jersey and everything',
+  ],
+  aim: [
+    'wait he can AIM??',
+    'since when is he good at a game',
+    'retired my ass',
+    'the hands remember',
+    'muscle memory',
+    'somebody sign him again',
+    'call his old team',
+    'he could still go pro',
+    'washed allegations are OVER',
     'look at that crosshair',
     'AURA',
-    'claude could never',
   ],
   old: [
     'new here? he was a pro at this',
@@ -3979,12 +4022,13 @@ export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'mo
     'you had to be there',
     'my little brother thinks he is a programmer',
     'explain it to the new guys chat',
-    'wait he can AIM??',
-    'since when is he good at a game',
     'I only knew the coding guy wtf',
     'who is this and where is the vibe coder',
     'first time seeing him play this HUH',
     'day one viewers stand up',
+    'my dad used to watch him play this',
+    'wait this is what he is famous for?',
+    'I followed for the shooter and stayed for the clankers',
   ],
   more: [
     'one more match',
@@ -4002,6 +4046,10 @@ export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'mo
     'do this every day pls',
     'again again again',
     'just one more ok',
+    'forget the game make this the job again',
+    'hide his alt key',
+    'nobody ask about the build',
+    'I am skipping dinner for this',
   ],
   fed: [
     'ok I got my fix',

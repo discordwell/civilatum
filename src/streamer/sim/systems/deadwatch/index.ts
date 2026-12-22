@@ -32,7 +32,9 @@ function awayNow(s: GameState, status: DeadwatchStatus): boolean {
 /** Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. */
 export function deadwatchStarting(s: GameState): boolean {
   const { airFrom, last } = s.deadwatch
-  return airFrom !== null && s.clock.sec - airFrom < DEADWATCH.staleSec && (last === null || last.at < airFrom)
+  // The tick it goes on stream, chat speaks before this system has seen it there.
+  if (airFrom === null) return s.audience.share.deadwatch > 0
+  return s.clock.sec - airFrom < DEADWATCH.staleSec && (last === null || last.at < airFrom)
 }
 
 function feed(s: GameState): void {
@@ -87,7 +89,7 @@ export const deadwatchSystem: System = {
     if (s.clock.phase !== 'live' || s.clock.paused) return true
     const o = s.deadwatch
     const r = a.report
-    o.last = { at: s.clock.sec, perf: r.perf, status: r.status, idleSec: r.idleSec, backSec: r.backSec, playedBack: r.playedBack, lent: r.lent, waiting: r.waiting, focused: r.focused, phase: r.phase }
+    o.last = { at: s.clock.sec, perf: r.perf, status: r.status, idleSec: r.idleSec, backSec: r.backSec, playedBack: r.playedBack, lent: r.lent, waiting: r.waiting, focused: r.focused, phase: r.phase, fired: r.window.shots > 0 }
     o.awayFrom = r.status.kind === 'idle' && r.status.why === 'unfocused' ? (o.awayFrom ?? s.clock.sec) : null
     o.today.kills += r.kills
     o.today.headshots += r.headshots
