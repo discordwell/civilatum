@@ -1374,8 +1374,7 @@ short (stopped, or the lever the bench named needed more than there was), every 
 
 **The lines.** On time is by day 16: the beginner who learns makes it on @@ONTIME@@ runs, a day or more in hand on
 @@SPARE@@, and the one who never learns on none, though it is out on day @@STUCK@@. Early is by day 7: the best scripted
-player makes it on every run, and the best of one pair of hands (`personBest`) on @@EARLY@@. `sim/bot.test.ts` and
-`ui/bench/score.season.test.ts` hold the directions.
+player makes it on every run, and the best of one pair of hands (`personBest`) on @@EARLY@@.
 
 **The way back** takes no longer: from the floor, broke (`FROM=floored`), `person` was back at the critical audience after
 3.3 stream days and the beginner after 3.6 before this, and after 2.9 and 3.4 now (seeds 4201 to 4208).
