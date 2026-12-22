@@ -1,7 +1,7 @@
 // A person's hands on Deadwatch across the range a person could have, careless to pro (hand.ts). (user, 2026-12-19) "we
-// could have issues where the scripted players are either like perfect aimbots or really, really, really bad": the hands
-// see only what the picture shows, react, turn over a time and miss. Their perf is what the season bots weigh Deadwatch
-// by, and what each scored in the shooter this one replaced (notes/build-fps-w3s.md).
+// could have issues where the scripted players are either like perfect aimbots or really, really, really bad": the
+// hands see only what the picture shows, react, turn over a time and miss. Their perf is what the season bots weigh
+// Deadwatch by, and what each scored in the shooter this one replaced (notes/build-fps-w3s.md).
 import { describe, expect, it } from 'vitest'
 import { eyeOf, step } from '../../../deadwatch/engine'
 import type { DeadwatchReport } from '../../../deadwatch/report'
@@ -37,8 +37,8 @@ describe("a person's hands across the range", () => {
     })
   }, 120_000)
 
-  // (user, 2026-12-14) "if you're just playing on autopilot, people are just going to be so annoyed": and somebody who is
-  // playing, however badly, between waves and on the floor included, is never told he is not.
+  // (user, 2026-12-14) "if you're just playing on autopilot, people are just going to be so annoyed": and somebody who
+  // is playing, however badly, between waves and on the floor included, is never told he is not.
   it.each(HAND_KINDS)('the %s hand is never called idle or autopilot, in 40 matches of a day each', (kind) => {
     for (let seed = 1; seed <= 40; seed++) expect(day(kind, seed).wrong, `seed ${seed}`).toEqual([])
   }, 120_000)

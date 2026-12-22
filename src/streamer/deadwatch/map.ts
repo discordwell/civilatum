@@ -124,8 +124,8 @@ export const SOLIDS: readonly Solid[] = [
 ]
 
 /**
- * Where the player starts: beside the tram, looking down the lit aisle at a hole the first of them come in by, with nothing in
- * the way of the W key.
+ * Where the player starts: beside the tram, looking down the lit aisle at a hole the first of them come in by, with
+ * nothing in the way of the W key.
  */
 export const START: { x: number; z: number; yaw: number } = (() => {
   const r = PLAN.findIndex((row) => row.includes('@'))
@@ -311,7 +311,10 @@ export function distances(goal: number): number[] {
   return dist
 }
 
-/** From (x, z), the point to walk to next on the way to where `dist` was measured from: the furthest one a straight walk reaches. */
+/**
+ * From (x, z), the point to walk to next on the way to where `dist` was measured from: the furthest one a straight walk
+ * reaches.
+ */
 export function wayOn(dist: readonly number[], x: number, z: number): { x: number; z: number } {
   let cell = cellOf(x, z)
   let to = { x, z }

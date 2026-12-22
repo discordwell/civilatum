@@ -1,7 +1,7 @@
-// The ways of not playing Deadwatch, as scripts: what the audience must never take for play (user, 2026-12-14: "if you're
-// just sitting around in Overlock or if you're just playing on autopilot, people are just going to be so annoyed").
-// The scripted players that do play are a person's hands (sim/systems/deadwatch/hand.ts). Seeded, so a match one of
-// them is left alone with replays like any other.
+// The ways of not playing Deadwatch, as scripts: what the audience must never take for play (user, 2026-12-14: "if
+// you're just sitting around in Overlock or if you're just playing on autopilot, people are just going to be so
+// annoyed"). The scripted players that do play are a person's hands (sim/systems/deadwatch/hand.ts). Seeded, so a match
+// one of them is left alone with replays like any other.
 import { DT, STILL, wrap } from './engine'
 import type { DeadwatchInput, DeadwatchState } from './engine'
 

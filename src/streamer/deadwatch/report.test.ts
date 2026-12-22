@@ -1,6 +1,6 @@
-// A report judges the play only on the seconds the keys were on the match. Regression (verify-busy-w3l-r3): back from
-// a 12 s prompt, the 8 s window was the trip's seconds (someone to shoot, no shot, the aim still), so the reports
-// read autopilot for 3 to 4 s while the hand played: "Deadwatch looks like autopilot" under the needle, a call-out saying
+// A report judges the play only on the seconds the keys were on the match. Regression (verify-busy-w3l-r3): back from a
+// 12 s prompt, the 8 s window was the trip's seconds (someone to shoot, no shot, the aim still), so the reports read
+// autopilot for 3 to 4 s while the hand played: "Deadwatch looks like autopilot" under the needle, a call-out saying
 // nothing, chat saying "wake up", and the stream worth less than an empty frame.
 import { describe, expect, it } from 'vitest'
 import { DT, STILL, step } from './engine'

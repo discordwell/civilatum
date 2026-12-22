@@ -1,6 +1,6 @@
-// A headless Deadwatch player for the sim's bot and tests: the real match and a person's hands (hand.ts) or a way of not
-// playing (deadwatch/bot.ts), stepped and reported exactly as the window does it, so a bot's report is one a person's
-// play would send.
+// A headless Deadwatch player for the sim's bot and tests: the real match and a person's hands (hand.ts) or a way of
+// not playing (deadwatch/bot.ts), stepped and reported exactly as the window does it, so a bot's report is one a
+// person's play would send.
 import { createBot } from '../../../deadwatch/bot'
 import type { BotKind } from '../../../deadwatch/bot'
 import { DT, STILL, createDeadwatch, step } from '../../../deadwatch/engine'

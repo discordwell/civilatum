@@ -1,6 +1,6 @@
-// Deadwatch as wet noir: a flooded depot at night, lit by a few sodium lamps and the moon through the holes in its wall.
-// Every lamp's light is stopped by the walls, the tram and the crates (worked out once, by the shots' own rays), the
-// floor is wet and mirrors the room, and the dead are shapes against the light with embers for eyes. Its HUD is the
+// Deadwatch as wet noir: a flooded depot at night, lit by a few sodium lamps and the moon through the holes in its
+// wall. Every lamp's light is stopped by the walls, the tram and the crates (worked out once, by the shots' own rays),
+// the floor is wet and mirrors the room, and the dead are shapes against the light with embers for eyes. Its HUD is the
 // depot's departure board: amber figures on black flaps.
 import { poseOf } from '../bodies'
 import type { Ghoul } from '../bodies'
@@ -54,7 +54,10 @@ const BH = ROWS * FINE
 const LAYERS = Math.ceil(N / 4)
 let baked: Uint8Array | null = null
 
-/** Which lights reach each spot, at the floor and at chest height: four lights to a layer, the chest's layers after the floor's. */
+/**
+ * Which lights reach each spot, at the floor and at chest height: four lights to a layer, the chest's layers after the
+ * floor's.
+ */
 function bake(): Uint8Array {
   if (baked) return baked
   const out = new Uint8Array(BW * BH * 4 * LAYERS * 2)

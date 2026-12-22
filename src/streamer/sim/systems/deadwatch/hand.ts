@@ -1,11 +1,11 @@
-// A person's hands on Deadwatch, for the sim's bot and tests: they see what the picture shows, react, turn the view over
-// a travel time and click with a miss, walk backwards from what gets close, and forget to reload. (user, 2026-12-19) "we
-// could have issues where the scripted players are either like perfect aimbots or really, really, really bad": so a
-// hand is never told where anyone is. What it knows of the dead is what is inside the picture, in the clear and not
-// under the facecam at its last look; what is behind it, only from the warnings the HUD draws (the mark for one close
-// and out of sight, the red edge a blow came from). Six of them, careless to pro. Their numbers were set so each plays
-// Deadwatch as well, by the report's perf, as the hand of its name played the gallery shooter this one replaced
-// (notes/build-fps-w3s.md has both tables). Seeded: a hand's match replays like any other.
+// A person's hands on Deadwatch, for the sim's bot and tests: they see what the picture shows, react, turn the view
+// over a travel time and click with a miss, walk backwards from what gets close, and forget to reload. (user,
+// 2026-12-19) "we could have issues where the scripted players are either like perfect aimbots or really, really,
+// really bad": so a hand is never told where anyone is. What it knows of the dead is what is inside the picture, in the
+// clear and not under the facecam at its last look; what is behind it, only from the warnings the HUD draws (the mark
+// for one close and out of sight, the red edge a blow came from). Six of them, careless to pro. Their numbers were set
+// so each plays Deadwatch as well, by the report's perf, as the hand of its name played the gallery shooter this one
+// replaced (notes/build-fps-w3s.md has both tables). Seeded: a hand's match replays like any other.
 import { poseOf } from '../../../deadwatch/bodies'
 import { dice } from '../../../deadwatch/bot'
 import { PLAYER_R, STILL, eyeOf, wrap } from '../../../deadwatch/engine'
@@ -59,10 +59,10 @@ export const HANDS: Record<HandKind, Aim> = {
 }
 
 /**
- * What every hand shares, the eyes and the loop of looking and acting: a look at the screen takes `look` seconds and the
- * next follows `rest` after the last thing done; a click lands `lag` after the view arrives and is held `click`; with
- * nobody in sight the view is turned about every `sweepEvery`. The facecam covers the picture's top right, from `camX`
- * across and above `camY` (228 x 164 px of the 700): nothing under it is seen.
+ * What every hand shares, the eyes and the loop of looking and acting: a look at the screen takes `look` seconds and
+ * the next follows `rest` after the last thing done; a click lands `lag` after the view arrives and is held `click`;
+ * with nobody in sight the view is turned about every `sweepEvery`. The facecam covers the picture's top right, from
+ * `camX` across and above `camY` (228 x 164 px of the 700): nothing under it is seen.
  */
 export const EYES = { look: 0.07, rest: 0.03, lag: 0.02, click: 0.05, sweepEvery: 0.7, camX: VIEW.w - 234, camY: 170 }
 
@@ -126,7 +126,9 @@ export function createHand(kind: HandKind, seed = 1): DeadwatchHand {
   const gauss = (): number => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r())
   const jit = (sec: number, f = 0.25): number => sec * (1 - f + 2 * f * r())
 
-  /** The turn under way: from when to when, how much is done, and how far there is to go now, asked anew at every step. */
+  /**
+   * The turn under way: from when to when, how much is done, and how far there is to go now, asked anew at every step.
+   */
   let turn: { t0: number; t1: number; done: number; left: (s: DeadwatchState) => { yaw: number; pitch: number } } | null = null
   let clickAt: number | null = null
   let clickTill = -1

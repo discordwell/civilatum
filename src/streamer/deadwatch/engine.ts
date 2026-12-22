@@ -1,7 +1,7 @@
 // Deadwatch's engine: a basic first-person shooter against waves of the dead (user, 2026-12-21: "It should behave more
-// like an actual first-person shooter"; "maybe it looks kind of like Call of Duty Zombies. But really I was thinking just
-// like a basic first-person shooter"). You walk, turn and shoot in a place with walls (map.ts); the dead climb in, find
-// their way to you and swing; each round is a wave of them, more than the last. It is pure and seeded: no DOM, no
+// like an actual first-person shooter"; "maybe it looks kind of like Call of Duty Zombies. But really I was thinking
+// just like a basic first-person shooter"). You walk, turn and shoot in a place with walls (map.ts); the dead climb in,
+// find their way to you and swing; each round is a wave of them, more than the last. It is pure and seeded: no DOM, no
 // timers, no Math.random. The same seed and the same inputs give the same match, step for step, so a test can replay
 // one and a scripted hand can play one with no browser. The view (DeadwatchView.tsx) steps it at DT and draws it; the
 // simulation reads only the report (report.ts).
@@ -82,7 +82,9 @@ export const MULTIKILL_SEC = 3
 export const BUCKET_SEC = 0.5
 export const BUCKETS = 16
 
-/** intro: the count-in. play: the wave. down: out of health, getting up. over: the wave is cleared, the next on its way. */
+/**
+ * intro: the count-in. play: the wave. down: out of health, getting up. over: the wave is cleared, the next on its way.
+ */
 export type Phase = 'intro' | 'play' | 'down' | 'over'
 
 export interface Player {
@@ -389,9 +391,9 @@ function owed(p: Player, g: Ghoul): boolean {
 }
 
 /**
- * How near a shot must pass to a ghoul's head, body or legs, `t` metres off, to be meant for it: 0.7 m, up to 30 degrees
- * of one at arm's length (backed into a corner and side-stepping, an honest hand misses by that), and more down the
- * hall, where a poor hand's miss is wide.
+ * How near a shot must pass to a ghoul's head, body or legs, `t` metres off, to be meant for it: 0.7 m, up to 30
+ * degrees of one at arm's length (backed into a corner and side-stepping, an honest hand misses by that), and more down
+ * the hall, where a poor hand's miss is wide.
  */
 const aimedWithin = (t: number): number => Math.max(Math.min(0.7, 0.55 * t), 0.11 * t)
 

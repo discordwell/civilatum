@@ -20,7 +20,9 @@ export interface Hud {
   score: number
   kills: number
   hp: number
-  /** The last blow: seconds ago, where from (radians right of straight ahead), and what it hit. Null when it has faded. */
+  /**
+   * The last blow: seconds ago, where from (radians right of straight ahead), and what it hit. Null when it has faded.
+   */
   hurt: { age: number; from: number; part: Part } | null
   gun: { name: string; ammo: number; mag: number; spare: number | null; reload: number | null }
   /** The mark on the crosshair for the last hit. */
@@ -213,7 +215,9 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
 
 export const healthShare = (hud: Hud): number => hud.hp / MAX_HP
 
-/** The HUD's size for a picture's: 1 at 960 x 540, no smaller than its words can be read and no bigger than they need. */
+/**
+ * The HUD's size for a picture's: 1 at 960 x 540, no smaller than its words can be read and no bigger than they need.
+ */
 export const hudUnit = (w: number, h: number): number => Math.max(0.62, Math.min(1.3, Math.min(w / 700, h / 540)))
 
 /**

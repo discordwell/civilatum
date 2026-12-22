@@ -1,4 +1,5 @@
-// What the shooter's picture says, checked against the match that decides it. Both looks draw these words and no others.
+// What the shooter's picture says, checked against the match that decides it. Both looks draw these words and no
+// others.
 import { describe, expect, it } from 'vitest'
 import { DOWN_SEC, GUNS, INTRO_SEC, STILL, createDeadwatch, eyeOf, lookAlong, step, waveSize } from './engine'
 import type { DeadwatchState } from './engine'

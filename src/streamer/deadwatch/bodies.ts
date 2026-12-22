@@ -69,7 +69,9 @@ export interface Ghoul {
   headshot: boolean
 }
 
-/** Where a ghoul's parts are. The head is a ball, the body a rod from hips to neck with a radius, the legs one below it. */
+/**
+ * Where a ghoul's parts are. The head is a ball, the body a rod from hips to neck with a radius, the legs one below it.
+ */
 export interface Pose {
   feet: Point3
   hips: Point3
@@ -99,7 +101,8 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   const fx = Math.sin(g.yaw)
   const fz = -Math.cos(g.yaw)
   const u = g.diedAt !== null ? clamp01((t - g.diedAt) / FALL_SEC) : g.actEnd === Infinity ? 0 : clamp01((t - g.actAt) / (g.actEnd - g.actAt))
-  // A limp: the body rocks from leg to leg and the head hangs after it, by less than half a head, or no head could be hit.
+  // A limp: the body rocks from leg to leg and the head hangs after it, by less than half a head, or no head could be
+  // hit.
   const stride = g.gait * (g.kind === 'runner' ? 3.4 : 4.4) + g.look * 6
   const rock = Math.sin(stride) * 0.035 * size
   let lean = g.kind === 'runner' ? 0.34 : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look

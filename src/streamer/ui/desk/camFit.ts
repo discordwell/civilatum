@@ -1,10 +1,11 @@
 // How big the facecam is drawn over the window on air under it, so it hides none of that window's play (play3: the
-// facecam lay over Deadwatch's targets, the course ahead in a playtest, Gacha Gamblor's drop and a full-frame terminal's
-// log). The cam keeps its cells (what is on air is the sim's) and the corner of them nearest the frame's corner; it
-// shrinks, its shape kept, until it clears what the game under it needs seen: in Deadwatch the
-// level the dead walk at and all under it, and the HUD's corners; in a playtest the course, everything below the sky band; in Gacha Gamblor
-// the board's middle, where the balls drop; over a terminal it takes at most half the log's height, and the terminal
-// starts its log under it (terminal body). Pure, so it is tested and the fit script reads the same numbers.
+// facecam lay over Deadwatch's targets, the course ahead in a playtest, Gacha Gamblor's drop and a full-frame
+// terminal's log). The cam keeps its cells (what is on air is the sim's) and the corner of them nearest the frame's
+// corner; it shrinks, its shape kept, until it clears what the game under it needs seen: in Deadwatch the level the
+// dead walk at and all under it, and the HUD's corners; in a playtest the course, everything below the sky band; in
+// Gacha Gamblor the board's middle, where the balls drop; over a terminal it takes at most half the log's height, and
+// the terminal starts its log under it (terminal body). Pure, so it is tested and the fit script reads the same
+// numbers.
 import { hudBoxes } from '../../deadwatch/hud'
 import { kindOf, rectPx } from '../../sim/systems/desk'
 import type { DeskState, DeskWindow, Rect } from '../../sim/systems/desk/types'
@@ -17,8 +18,8 @@ const BAR = 32
 export const CAM_MIN_SCALE = 0.4
 
 /**
- * How far over the middle of Deadwatch's picture the dead come, as a share of its height: a walker's head at arm's length
- * (deadwatch/bodies.ts) is this far over the eye's level, and those further off are lower.
+ * How far over the middle of Deadwatch's picture the dead come, as a share of its height: a walker's head at arm's
+ * length (deadwatch/bodies.ts) is this far over the eye's level, and those further off are lower.
  */
 export const DEADWATCH_OVER = 0.12
 

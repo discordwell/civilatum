@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { Controls, MOUSE_SPEED, RAD_PER_PX, clampSpeed } from './controls'
 import { DT, createDeadwatch, step, wrap } from './engine'
 
-/** The view after `sec` seconds of a display at `hz`, the mouse moved `px` a second, the engine stepped at its own rate. */
+/**
+ * The view after `sec` seconds of a display at `hz`, the mouse moved `px` a second, the engine stepped at its own rate.
+ */
 function turned(hz: number, sec: number, px: number, key?: string): number {
   const c = new Controls()
   const s = createDeadwatch({ seed: 1 })

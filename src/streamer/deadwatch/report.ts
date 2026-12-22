@@ -14,38 +14,31 @@ export { IDLE_SEC }
 /**
  * The kills a minute chat counts as full marks: perf (perfOf) rises with the window's kills to 1 at this rate, so at
  * 22.5 three kills in WINDOW_SEC are full marks. Nobody has measured where a real person's aim sits: the hands
- * (sim/systems/deadwatch/hand.ts) span about 5 to 29 kills a minute (the pro hand, the fastest the loop of looking and
- * acting allows with the facecam over the frame's corner), Deadwatch's scripted players read the state and kill 20 to
- * 52. A person's round-over card states the round's kills a minute (killsAMinute): once the owner's own round gives
- * his number, this is the line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30). A
+ * (sim/systems/deadwatch/hand.ts) span about 4 to 32 kills a minute, and were set so that each scores what the hand of
+ * its name scored in the shooter this one replaced (build-fps-w3s). A person's scoreboard states the round's kills a
+ * minute (killsAMinute): once the owner's own round gives his number, this is the line that moves the game to him. A
  * person's play reads by it at once. The season bots weigh Deadwatch by each hand's mean perf, DEADWATCH_PERF in
  * sim/bot.ts, measured at this constant: when it moves, run scripts/balance/deadwatch-aim.ts and put the hands' line it
- * prints there (hands.test.ts fails until then). The fixtures the expert bot plays move with it: at 15 with that line,
- * the 'agents' fixture (sim/fixtures.ts) reaches day 6 with no job running (agents/fixtures.test.ts fails; the rest of
- * the suite passes). Where it can go (fix-aim-w3k-r1, the climb from the floor, seeds
- * 1-8): sim/recover.test.ts passes with it at 10 and at 32.5. At 30 the careless hand (about 5 kills a minute) takes 8
- * to 10 days (mean 8.9) and the good hand 5, its most; at 35 the good hand takes 5.4 (the test fails) and one careless
- * seed 11; at 40 the careless hand takes 10.6 and the ordinary 6.75, past their 10 and 6. At 10 the ordinary hand
- * takes 4, its least. Past those ends, the comeback (audience tuning comebackRate) has to move with it.
+ * prints there (hands.test.ts fails until then).
  * (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is
  * probably untuned. I mean we could have issues where the scripted players are either like perfect aimbots or really,
  * really, really bad"
  */
 export const FULL_MARKS_KPM = 22.5
-/** Autopilot is judged only over a window where the gang was out of cover at least this long. */
+/** A frozen aim is judged only over a window with someone to shoot (engine owed) for at least this long. */
 export const JUDGE_UP_SEC = 3
-/** Someone to shoot for this long since the last shot (engine Player.owedSec): not shooting. */
+/** Someone to shoot for this long since the last shot, the time the keys were elsewhere left out: not shooting. */
 export const SHOT_OWED_SEC = 7
-/** Under this much crosshair travel in the window, the aim is frozen: one spot held (stream.md 11: 10% of a width). */
+/** Under this many widths of the view turned in a whole window, the aim is frozen: one spot held (stream.md 11). */
 export const FROZEN_TRAVEL = 0.1
 /** And with less than this of any input: a player on the keys aims by side-stepping, and turns nothing. */
 export const PARKED_SEC = 1
 /**
- * Whoever hits this share of SPRAY_SHOTS shots or more was aiming, however little or much the view turned: down an aisle
- * the dead walk straight into the crosshair, and a player on the arrow keys looks round by holding one down.
+ * Whoever hits this share of SPRAY_SHOTS shots or more was aiming, however little or much the view turned: down an
+ * aisle the dead walk straight into the crosshair, and a player on the arrow keys looks round by holding one down.
  */
 export const AIMED_HITS = 0.4
-/** At least this many shots, fewer than SPRAY_AIMED of them aimed at anyone, and at most two lucky kills: spraying. */
+/** At least this many shots, fewer than SPRAY_AIMED of them near anyone, and at most two lucky kills: spraying. */
 export const SPRAY_SHOTS = 6
 export const SPRAY_AIMED = 0.3
 /** Or this many shots with no more than SPRAY_HITS of them hits, however near they passed: a crowd is no aim. */
@@ -57,9 +50,10 @@ export const SPIN_TURNS = 2.2
 export type IdleWhy = 'no-input' | 'unfocused'
 /**
  * Why play reads as autopilot:
- * - frozen-aim: the crosshair barely moved while the gang was up, whatever was fired (a lucky kill does not excuse it);
- * - spraying: shooting a lot, mostly nowhere near anyone (a lucky kill or two does not excuse it);
- * - not-shooting: input, but not one shot while the gang was up (hiding behind the wall, waving the mouse).
+ * - frozen-aim: the view barely turned with someone to shoot, whatever was fired (a lucky kill does not excuse it);
+ * - spraying: shooting a lot at nobody, or hitting next to nothing, or spinning on the spot (two lucky kills do not
+ *   excuse it);
+ * - not-shooting: input, but not one shot at the dead in front of the player (walking about, waving the mouse).
  */
 export type AutopilotWhy = 'frozen-aim' | 'spraying' | 'not-shooting'
 
@@ -74,7 +68,7 @@ export interface DeadwatchWindow {
   sec: number
   kills: number
   shots: number
-  /** Shots that landed near an enemy out of cover, hit or miss: the player was aiming at someone. */
+  /** Shots that passed near one of the dead in the clear, hit or miss: the player was aiming at someone. */
   aimedShots: number
   hits: number
   /** Hits over shots, or 1 with no shots. */
@@ -113,7 +107,9 @@ export interface DeadwatchReport {
    * from the last report that found them on the match to the first that found them back. Oldest first.
    */
   away: [number, number][]
-  /** The engine's count of seconds a shot is owed (Player.owedSec), and how many of them ran while the keys were away. */
+  /**
+   * The engine's count of seconds a shot is owed (Player.owedSec), and how many of them ran while the keys were away.
+   */
   owedSec: number
   owedAway: number
   /** Seconds since the player last played, the seconds the game held them left out (engine Player.stillSec). */
@@ -122,7 +118,7 @@ export interface DeadwatchReport {
   phase: Phase
   hp: number
   score: number
-  /** Seconds left in the round, or null in an endless match. */
+  /** Seconds until the next wave, or null while one is on. */
   timeLeft: number | null
   /** Since the view started. */
   totals: Totals
@@ -167,14 +163,14 @@ export function perfOf(w: DeadwatchWindow): number {
   return Math.min(1, (w.kills * 60) / (FULL_MARKS_KPM * WINDOW_SEC)) * (0.5 + 0.5 * w.accuracy)
 }
 
-/** Seconds of the current round played: from the end of its intro to now, or to the round's end once it is over. */
+/** Seconds of the current round played: from its wave's start to now, or to its end once it is cleared. */
 export function roundPlayedSec(s: DeadwatchState): number {
   return s.phase === 'intro' ? 0 : Math.max(0, (s.phase === 'over' ? s.phaseAt : s.t) - s.roundAt)
 }
 
 /**
  * The round's kills a minute: its kills x 60 / the seconds of it played, so a round cut short counts what was played;
- * 0 before a second of play. What the round-over card shows, a person's own number to set FULL_MARKS_KPM by.
+ * 0 before a second of play. What its scoreboard shows, a person's own number to set FULL_MARKS_KPM by.
  */
 export function killsAMinute(s: DeadwatchState): number {
   const sec = roundPlayedSec(s)
@@ -217,8 +213,8 @@ function awayOf(s: DeadwatchState, prev: DeadwatchReport | null, focused: boolea
  * The report for now. `prev` is the last report this view sent (null for the first), so the counts are the change
  * since then; `focused` is whether the player's keys reach Deadwatch, which only the view knows.
  * The play is judged only on the seconds the keys were on the match: seconds they were elsewhere are no evidence of how
- * the hands play. Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (the gang
- * out of cover, no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Deadwatch
+ * the hands play. Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (someone
+ * to shoot, no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Deadwatch
  * looks like autopilot" under the needle, a call-out (T) saying nothing, chat saying "wake up", and the stream worth
  * less than an empty frame. Perf still counts the whole window: chat saw no kills while the keys were away.
  */

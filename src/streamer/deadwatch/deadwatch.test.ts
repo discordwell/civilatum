@@ -1,5 +1,5 @@
-// Deadwatch as a first-person shooter (user, 2026-12-21: "It should behave more like an actual first-person shooter"): you
-// walk, turn and shoot in a place with walls, the dead come for you round them, and what the report says of it.
+// Deadwatch as a first-person shooter (user, 2026-12-21: "It should behave more like an actual first-person shooter"):
+// you walk, turn and shoot in a place with walls, the dead come for you round them, and what the report says of it.
 import { describe, expect, it } from 'vitest'
 import { GHOULS, poseOf } from './bodies'
 import { BOT_KINDS, createBot } from './bot'
@@ -330,8 +330,8 @@ function reports(kind: Parameters<typeof deadwatchHands>[0], seed: number, sec: 
 // (user, 2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are just
 // going to be so annoyed."
 describe('sitting around and autopilot', () => {
-  // Judged from 20 s in, with the wave on and the player up: the count-in, the walk of the first ones in and the seconds
-  // on the floor are no evidence either way.
+  // Judged from 20 s in, with the wave on and the player up: the count-in, the walk of the first ones in and the
+  // seconds on the floor are no evidence either way.
   it.each(BOT_KINDS)('%s is never taken for play for long, whatever the seed', (kind) => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const judged = reports(kind, seed, 180).filter((r) => r.at >= 20 && r.phase === 'play')

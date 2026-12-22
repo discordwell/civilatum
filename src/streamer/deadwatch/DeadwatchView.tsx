@@ -1,5 +1,5 @@
-// Deadwatch's view: it takes the mouse and the keys while it has the focus, steps the engine at a fixed rate whatever the
-// display does, has a look draw it (look.ts), and reports to its parent about once a second.
+// Deadwatch's view: it takes the mouse and the keys while it has the focus, steps the engine at a fixed rate whatever
+// the display does, has a look draw it (look.ts), and reports to its parent about once a second.
 //
 // Controls: W A S D walk, Shift runs, the mouse turns the view, the left button fires, R reloads, Q swaps guns, [ and ]
 // set the mouse's speed. With no mouse: the arrow keys turn and look, and Space fires. A click takes the mouse (pointer
