@@ -108,6 +108,14 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
   )
 }
 
+/** Where on a slice her mouse goes: under its name, or on it. */
+export function pieSpot(slices: CallScript['slices'], i: number): [x: number, y: number] {
+  const w = wedgesOf(slices)[i]
+  if (!w) return [PIE.x, PIE.y]
+  const [x, y] = at(w.mid, i === 0 ? 0.56 : 0.74)
+  return i === 0 ? [x + 20, y + 40] : [x - 10, y + 4]
+}
+
 /** Where each name goes: level with its slice, and never on the one above. */
 function rowsOf(wedges: Wedge[]): number[] {
   const rows: number[] = []

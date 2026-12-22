@@ -32,9 +32,11 @@ export function HrCall({ script, onEnd }: CallProps) {
   const asking = c.stage === 'questions'
   const viseme = visemeOf(c.line.text, c.said, c.talking)
   const layout = joining ? 'join' : asking ? 'chat' : deck === null ? 'solo' : boss ? 'boss' : 'share'
+  // Today's bar at her second meeting, from her first word about it until it stops.
+  const watching = c.line.hold !== undefined && (c.talking || c.held)
   const stopped = useStopped(deck !== null)
   return (
-    <div className={cx('oc', `oc-${layout}`, c.held && 'oc-held', !c.ready && 'oc-keys-wait')} onClick={c.next} role="dialog" aria-label={`Video call with ${HR.name}, ${HR.title}`}>
+    <div className={cx('oc', `oc-${layout}`, watching && 'oc-watch', c.held && 'oc-held', !c.ready && 'oc-keys-wait')} onClick={c.next} role="dialog" aria-label={`Video call with ${HR.name}, ${HR.title}`}>
       <Bar script={script} skip={c.skip} />
 
       <div className={cx('oc-tile oc-patrice', !joining && !boss && c.talking && 'oc-speaking')}>
@@ -62,7 +64,7 @@ export function HrCall({ script, onEnd }: CallProps) {
             <SharedIcon />
             {HR.first} is sharing: {DECK.file}
           </p>
-          <Deck script={script} c={c} deck={deck} moving={moving} />
+          <Deck script={script} c={c} deck={deck} watching={watching} />
         </section>
       )}
       {stopped && <p className="oc-stopped">{HR.first} has stopped sharing</p>}

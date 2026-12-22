@@ -46,7 +46,7 @@
 @keyframes dk-draw { from { stroke-dashoffset: 1; stroke-opacity: 0; } 4% { stroke-opacity: 1; } to { stroke-dashoffset: 0; } }
 
 /* ---------- the chart ---------- */
-.dk-label text { font-size: 29px; font-weight: 700; fill: #1b1d33; opacity: 0.62; transition: opacity 0.3s; paint-order: stroke; stroke: #f3f8fd; stroke-width: 7px; stroke-linejoin: round; }
+.dk-label text { font-size: 29px; font-weight: 700; fill: #1b1d33; opacity: 0.62; transition: opacity 0.3s, fill 0.5s, stroke 0.5s; paint-order: stroke; stroke: #f3f8fd; stroke-width: 7px; stroke-linejoin: round; }
 .dk-label.dk-on text { opacity: 1; }
 .dk .dk-when { font-size: 25px; font-weight: 400; fill: #33415e; }
 .dk .dk-typed { font-family: var(--dk-hand); font-variation-settings: var(--home-casual); font-weight: 700; fill: #1b1d33; }
@@ -112,9 +112,12 @@
 .dk .dk-time { font-size: 64px; font-weight: 700; fill: #d92b20; }
 .dk .dk-ribbon { font-size: 42px; font-weight: 700; fill: #fff; }
 
-/* ---------- the lights go down on everything but today's bar and the line ---------- */
+/* ---------- today's bar: closer and closer, and the lights go down on everything but it and the line ---------- */
+.dk-slide { transform-origin: 66% 56%; transition: transform 0.6s cubic-bezier(0.3, 0, 0.2, 1); }
+.dk-slide.dk-lights { transform: scale(1.34); transition: transform 2.8s cubic-bezier(0.45, 0, 0.6, 1); }
 .dk-dark { fill: #08184c; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
-.dk-lights .dk-dark { opacity: 0.5; }
+.dk-lights .dk-dark { opacity: 0.74; }
+.dk-lights .dk-label text, .dk-lights .dk-when { fill: #fff; stroke: #0f1f4e; opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .dk *, .dk { animation-delay: 0s !important; transition-delay: 0s !important; }

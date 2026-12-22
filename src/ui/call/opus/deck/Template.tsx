@@ -130,15 +130,13 @@ export function Globe({ x, y, r, color = '#2f7fc1', opacity = 0.16 }: { x: numbe
   )
 }
 
-/** Greedy lines of at most `max` characters. */
+/** On one line if it fits `max` characters, or else on two about as long as each other. */
 export function wrap(text: string, max: number): string[] {
-  const lines: string[] = []
-  for (const word of text.split(' ')) {
-    const line = lines.at(-1)
-    if (line !== undefined && line.length + 1 + word.length <= max) lines[lines.length - 1] = `${line} ${word}`
-    else lines.push(word)
-  }
-  return lines
+  if (text.length <= max) return [text]
+  const words = text.split(' ')
+  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+  const longest = (pair: string[]): number => Math.max(...pair.map((l) => l.length))
+  return splits.sort((a, b) => longest(a) - longest(b))[0] ?? [text]
 }
 
 /** Her pen: a loop round something, drawn by hand, not quite closed. */

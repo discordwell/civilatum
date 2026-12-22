@@ -13,15 +13,15 @@ import type { Hue } from './Template'
 import type { DeckState } from './cues'
 
 /** The plot: the front of the bars, in the slide's pixels. A bar's height is its level, to scale. */
-export const PLOT = { x: [186, 432, 678], w: 134, floor: 528, h: 368, dx: 26, dy: -17 } as const
+export const PLOT = { x: [140, 378, 616], w: 130, floor: 528, h: 368, dx: 26, dy: -17 } as const
 export const topOf = (level: number): number => PLOT.floor - level * PLOT.h
-const LEFT = 74
-const RIGHT = 788
+const LEFT = 58
+const RIGHT = 778
 
 const RISE_MS = 1000
 const PEN = '#1a36d6'
 
-export function ChartSlide({ script, deck, n, holdMs }: { script: CallScript; deck: DeckState; n: number; holdMs: number }) {
+export function ChartSlide({ script, deck, n, holdMs, watching }: { script: CallScript; deck: DeckState; n: number; holdMs: number; watching: boolean }) {
   const { bars } = script
   const again = script.about === 'plan' && script.nth > 1
   const review = script.about === 'review'
@@ -31,11 +31,11 @@ export function ChartSlide({ script, deck, n, holdMs }: { script: CallScript; de
   // The pen comes out for the bar she needs you to get to, and for one she goes back to.
   const ringed = deck.at !== null && deck.here && !onToday && (deck.wasUp || (bars[deck.at]?.tone === 'ask' && !review)) ? deck.at : null
   return (
-    <Slide className={onToday && holdMs > 0 ? 'dk-lights' : ''}>
+    <Slide className={watching ? 'dk-lights' : ''}>
       <Page title={DECK.titles.chart} n={n} />
       <svg className="dk-art" viewBox={`0 0 ${SLIDE_W} ${SLIDE_H}`} role="img" aria-label={bars.slice(0, deck.up).map((b) => b.label).join(', ')}>
         <Wall />
-        <g transform="translate(818 150)">
+        <g transform="translate(822 152)">
           <LeapingMan />
         </g>
         {again && ask && <LastTime ask={ask} x={PLOT.x[bars.indexOf(ask)]!} />}
@@ -52,11 +52,11 @@ export function ChartSlide({ script, deck, n, holdMs }: { script: CallScript; de
             passed={script.passed}
             patched={again}
           >
-            {bar.tone === 'today' && <rect className="dk-dark" width={SLIDE_W} height={SLIDE_H} />}
+            {bar.tone === 'ask' && review && <rect className="dk-dark" width={SLIDE_W} height={SLIDE_H} />}
             {bar.tone === 'today' && ask && <Line level={ask.level} from={PLOT.x[bars.indexOf(ask)]! + PLOT.w / 2} />}
           </ChartBar>
         ))}
-        {ringed !== null && bars[ringed] && <Ring key={ringed} x={PLOT.x[ringed]! + PLOT.dx / 2} y={topOf(bars[ringed]!.level) + 4} rx={112} ry={42} color={PEN} delay={deck.wasUp ? 0 : RISE_MS - 100} />}
+        {ringed !== null && bars[ringed] && <Ring key={ringed} x={PLOT.x[ringed]! + PLOT.dx / 2} y={topOf(bars[ringed]!.level) + 8} rx={98} ry={36} color={PEN} delay={deck.wasUp ? 0 : RISE_MS - 100} />}
       </svg>
     </Slide>
   )
@@ -82,8 +82,8 @@ function Line({ level, from }: { level: number; from: number }) {
   const y = topOf(level)
   return (
     <g className="dk-line">
-      <path d={`M${from} ${y} H${RIGHT + 14}`} stroke="#7a5600" strokeWidth="7" opacity="0.25" transform="translate(0 2)" />
-      <path d={`M${from} ${y} H${RIGHT + 14}`} stroke="#f0ad00" strokeWidth="5" strokeDasharray="15 9" />
+      <path d={`M${from} ${y} H${RIGHT + 6}`} stroke="#7a5600" strokeWidth="7" opacity="0.25" transform="translate(0 2)" />
+      <path d={`M${from} ${y} H${RIGHT + 6}`} stroke="#ffc414" strokeWidth="5" strokeDasharray="15 9" />
     </g>
   )
 }
@@ -113,12 +113,12 @@ function ChartBar({ bar, x, up, was, on, line, holdMs, passed, patched, children
   const settled = !isToday || (passed ? level >= line : t >= SHORT_FALL)
   const hue: Hue = isToday && settled ? (passed ? 'then' : 'now') : bar.tone
   const y = topOf(Math.max(0, level))
-  const lines = wrap(bar.label, 14)
+  const lines = wrap(bar.label, 15)
   return (
     <g>
       {children}
       <Column x={x} top={y} hue={hue} />
-      <g className={on ? 'dk-label dk-on' : 'dk-label'} transform={`translate(${x + PLOT.w / 2 + PLOT.dx / 2} ${y + PLOT.dy - 16 - (lines.length - 1) * 32})`}>
+      <g className={on ? 'dk-label dk-on' : 'dk-label'} transform={`translate(${x + PLOT.w / 2 + PLOT.dx / 2} ${y + PLOT.dy - 30 - (lines.length - 1) * 32})`}>
         {lines.map((text, i) => (
           <text key={text} y={i * 32} textAnchor="middle">
             {text}
@@ -173,5 +173,5 @@ function When({ text, x, patched }: { text: string; x: number; patched: boolean 
 
 /** The pen marks of the last time she showed somebody this slide. It was you. */
 function LastTime({ ask, x }: { ask: Bar; x: number }) {
-  return <Ring x={x + PLOT.dx / 2 - 20} y={topOf(ask.level) + 16} rx={104} ry={38} color={PEN} old />
+  return <Ring x={x + PLOT.dx / 2 - 20} y={topOf(ask.level) + 22} rx={98} ry={36} color={PEN} old />
 }

@@ -93,11 +93,12 @@ function stepsTo(day: string): string[] {
 
 /** Where each day's shoes go, on the way to the page. */
 const STEPS: readonly (readonly [x: number, y: number, turn: number])[] = [
-  [128, 470, 24],
-  [262, 330, 62],
-  [410, 452, 38],
-  [470, 300, 60],
+  [98, 422, 30],
+  [262, 262, 58],
+  [424, 418, 64],
 ]
+/** The dotted lines between them, and the last one, to the page. */
+const HOPS = ['M112 330 C120 270 150 232 186 224', 'M344 256 C392 268 418 296 424 336', 'M486 374 C500 352 516 340 540 334']
 
 export function NextSlide({ script, n }: { script: CallScript; n: number }) {
   const { review } = script
@@ -109,30 +110,31 @@ export function NextSlide({ script, n }: { script: CallScript; n: number }) {
       <Page title={DECK.titles.next} n={n} />
       <svg className="dk-art" viewBox={`0 0 ${SLIDE_W} ${SLIDE_H}`} role="img" aria-label={`${review.day} at ${review.time}`}>
         {/* the steps, from a chart for learning to dance */}
-        {steps.slice(0, -1).map((_, i) => {
-          const [ax, ay] = STEPS[i]!
-          const [bx, by] = STEPS[i + 1]!
-          return <path key={i} className="dk-step" style={{ animationDelay: `${i * 0.24 + 0.45}s` }} d={`M${ax + 46} ${ay - 44} Q${(ax + bx) / 2 + 26} ${(ay + by) / 2 - 92} ${bx - 50} ${by - 34}`} fill="none" stroke="#1557b0" strokeWidth="4" strokeDasharray="3 11" strokeLinecap="round" />
-        })}
+        <marker id="dk-hop" viewBox="0 0 12 12" refX="7" refY="6" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M1 1 L11 6 L1 11 Z" fill="#1557b0" />
+        </marker>
         {steps.map((day, i) => {
           const [x, y, turn] = STEPS[i]!
           return (
-            <g key={day} className="dk-step" style={{ animationDelay: `${i * 0.24 + 0.3}s` }}>
-              <g transform={`translate(${x} ${y}) rotate(${turn})`} fill="#23407c">
-                <g transform="translate(-25 12)">
-                  <ShoePrint side={-1} />
+            <g key={day}>
+              <g className="dk-step" style={{ animationDelay: `${i * 0.26 + 0.3}s` }}>
+                <g transform={`translate(${x} ${y}) rotate(${turn}) scale(1.22)`} fill="#23407c">
+                  <g transform="translate(-25 14)">
+                    <ShoePrint side={-1} />
+                  </g>
+                  <g transform="translate(25 -16)" fill="#d92b20">
+                    <ShoePrint side={1} />
+                  </g>
                 </g>
-                <g transform="translate(25 -14)" fill="#d92b20">
-                  <ShoePrint side={1} />
-                </g>
+                <text x={x} y={y + 112} textAnchor="middle" className="dk-when">
+                  {day}
+                </text>
               </g>
-              <text x={x} y={y + 96} textAnchor="middle" className="dk-when">
-                {day}
-              </text>
+              <path className="dk-step" style={{ animationDelay: `${i * 0.26 + 0.42}s` }} d={HOPS[i]} fill="none" stroke="#1557b0" strokeWidth="4.5" strokeDasharray="2 11" strokeLinecap="round" markerEnd="url(#dk-hop)" />
             </g>
           )
         })}
-        <g transform="translate(566 150)">
+        <g transform="translate(576 152)">
           <CalendarPage day={review.day} time={review.time} patched={again} />
         </g>
       </svg>
@@ -232,14 +234,21 @@ function Sunset() {
         ))}
       </g>
       <g fill="none" stroke="#3a1c40" strokeWidth="5" strokeLinecap="round">
-        <path d="M250 246 q15 -16 28 0 q14 -16 29 -2 M330 288 q11 -12 21 0 q11 -12 22 -1 M786 262 q15 -16 28 0 q14 -16 29 -2" transform="translate(-60 10)" />
+        <path d="M92 304 q15 -16 28 0 q14 -16 29 -2 M150 352 q11 -12 21 0 q11 -12 22 -1 M900 262 q15 -16 28 0 q14 -16 29 -2" />
       </g>
       <path d={`M0 ${SLIDE_H} V566 C160 520 330 560 520 556 C740 552 900 520 ${SLIDE_W} 548 V${SLIDE_H} Z`} fill="#1a0d30" />
-      {/* the chair */}
-      <g transform="translate(806 418)" stroke="#1a0d30" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M18 -36 L128 134 M22 134 L118 38 M-6 74 H112" strokeWidth="11" fill="none" />
-        <path d="M18 -36 C26 22 58 78 118 78 L112 92 C44 92 12 30 6 -30 Z" fill="#1a0d30" strokeWidth="4" />
-        <path d="M22 -10 C32 34 60 72 104 80" stroke="#c8386b" strokeWidth="5" fill="none" />
+      {/* the chair, turned to the sun */}
+      <g transform="translate(760 440)" strokeLinecap="round" strokeLinejoin="round">
+        <g stroke="#120824" strokeWidth="8" fill="none">
+          <path d="M168 -98 L40 110 M34 0 L166 108" />
+        </g>
+        <path d="M132 -84 C116 -4 74 66 0 14 L34 0 C100 48 148 -24 168 -98 Z" fill="#f7d9a8" stroke="#120824" strokeWidth="4" />
+        <path d="M124 -52 C108 6 74 50 26 26 L58 12 C104 32 142 -14 158 -66 Z" fill="#d8335f" />
+        <path d="M108 -12 C94 18 74 36 50 34 L82 20 C104 20 126 4 140 -24 Z" fill="#f7d9a8" />
+        <g stroke="#1a0d30" strokeWidth="10" fill="none">
+          <path d="M132 -84 L4 124 M0 14 L132 122" />
+        </g>
+        <path d="M132 -84 L168 -98 M0 14 L34 0" stroke="#1a0d30" strokeWidth="9" />
       </g>
     </g>
   )

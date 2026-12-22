@@ -2,12 +2,13 @@
 // (user, 2026-12-22) "I genuinely think that forcing the player to see some PowerPoint presentation about how much they
 // suck is genuinely kind of hilarious."
 import { useEffect, useRef, useState } from 'react'
+import { cx } from '../../../kit'
 import type { CallScript, SlideName } from '../../script'
 import type { CallView } from '../../useCall'
 import { ChartSlide, PLOT, topOf } from './Chart'
 import { GoalsSlide, ResultsSlide } from './Goals'
 import { NextSlide, ThanksSlide, TitleSlide } from './Pages'
-import { PieSlide } from './Pie'
+import { PieSlide, pieSpot } from './Pie'
 import { Paints } from './Template'
 import type { DeckState } from './cues'
 import './deck.css'
@@ -15,9 +16,9 @@ import './deck.css'
 /** How long a slide's arrival takes at most (deck.css): the one before it stays under it for that long. */
 const ARRIVE_MS = 900
 
-export function Deck({ script, c, deck, moving }: { script: CallScript; c: CallView; deck: DeckState; moving: boolean }) {
+export function Deck({ script, c, deck, watching }: { script: CallScript; c: CallView; deck: DeckState; watching: boolean }) {
   // The slide before this one, as it was last drawn, stays under the new one while that arrives.
-  const drawn = <OneSlide script={script} c={c} deck={deck} />
+  const drawn = <OneSlide script={script} c={c} deck={deck} watching={watching} />
   const last = useRef<{ slide: SlideName; node: JSX.Element }>({ slide: deck.slide, node: drawn })
   const [under, setUnder] = useState<JSX.Element | null>(null)
   const changed = last.current.slide !== deck.slide
@@ -42,20 +43,20 @@ export function Deck({ script, c, deck, moving }: { script: CallScript; c: CallV
       <div key={visit} className={`dk-arrive dk-arrive-${deck.slide}`}>
         {drawn}
       </div>
-      <Pointer script={script} deck={deck} away={c.held || (deck.slide === 'chart' && script.bars[deck.at ?? -1]?.tone === 'today')} still={!moving} />
+      <Pointer script={script} deck={deck} away={deck.slide === 'chart' && script.bars[deck.at ?? -1]?.tone === 'today'} />
     </div>
   )
 }
 
 const PAGE: Record<SlideName, number> = { title: 1, chart: 2, pie: 3, goals: 4, next: 5, results: 3, thanks: 1 }
 
-function OneSlide({ script, c, deck }: { script: CallScript; c: CallView; deck: DeckState }) {
+function OneSlide({ script, c, deck, watching }: { script: CallScript; c: CallView; deck: DeckState; watching: boolean }) {
   const n = PAGE[deck.slide]
   switch (deck.slide) {
     case 'title':
       return <TitleSlide script={script} n={n} />
     case 'chart':
-      return <ChartSlide script={script} deck={deck} n={n} holdMs={c.line.hold ?? 0} />
+      return <ChartSlide script={script} deck={deck} n={n} holdMs={c.line.hold ?? 0} watching={watching} />
     case 'pie':
       return <PieSlide script={script} deck={deck} n={n} />
     case 'goals':
@@ -70,10 +71,10 @@ function OneSlide({ script, c, deck }: { script: CallScript; c: CallView; deck: 
 }
 
 /** Her mouse. It goes to what she is talking about, and wanders when she is not. */
-function Pointer({ script, deck, away, still }: { script: CallScript; deck: DeckState; away: boolean; still: boolean }) {
+function Pointer({ script, deck, away }: { script: CallScript; deck: DeckState; away: boolean }) {
   const [x, y] = spotOf(script, deck)
   return (
-    <svg className={`dk-pointer ${away ? 'dk-away' : ''} ${still ? 'dk-still' : ''}`} style={{ transform: `translate(${x}px, ${y}px)` }} viewBox="0 0 32 46" aria-hidden="true">
+    <svg className={cx('dk-pointer', away && 'dk-away')} style={{ transform: `translate(${x}px, ${y}px)` }} viewBox="0 0 32 46" aria-hidden="true">
       <path d="M3 3 V35 L11 28 L17 42 L24 39 L18 25 L29 25 Z" fill="#fff" stroke="#14172b" strokeWidth="3" strokeLinejoin="round" />
     </svg>
   )
@@ -85,11 +86,11 @@ function spotOf(script: CallScript, { slide, at }: DeckState): [x: number, y: nu
       return bar ? [PLOT.x[at ?? 0]! + PLOT.w * 0.62, Math.min(PLOT.floor - 40, topOf(bar.level) + 46)] : [700, 300]
     }
     case 'pie':
-      return at === 0 ? [300, 424] : [930, 200 + 74 * ((at ?? 1) - 1)]
+      return pieSpot(script.slices, at ?? 0)
     case 'goals':
       return at === null ? [720, 548] : [792, 262]
     case 'results':
-      return [470, 566]
+      return [560, 556]
     case 'next':
       return [900, 520]
     case 'title':
