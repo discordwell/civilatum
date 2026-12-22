@@ -23,15 +23,16 @@ describe("what Deadwatch's report calls the play", () => {
 
   // Regression (verify-fps-w3s-r1): seven shots 0.5 to 0.8 m wide of the one at arm's length read as spraying.
   it('is play in a hand backed into a corner, side-stepping and missing', () => {
-    const cornered = reports('good', 5831, 325).filter((r) => r.at > 305)
+    const cornered = reports('good', 4, 75).filter((r) => r.at > 40)
     expect(cornered.some((r) => r.window.shots >= 6 && r.window.hits === 0)).toBe(true)
     expect(cornered.filter((r) => r.status.kind !== 'active')).toEqual([])
   })
 
   // Regression (fix-fps-w3s-r2): seven on him at once, he turned from one to the next for 7.2 s and fell without a shot.
   it('is play in a hand that falls before it can choose whom to shoot', () => {
-    const swarmed = reports('ordinary', 9404, 290).filter((r) => r.at > 274)
-    expect(swarmed.some((r) => r.owedSec > 7)).toBe(true)
+    // The longest an honest hand went without firing in 3,700 matches of ten minutes, once matches could be won.
+    const swarmed = reports('ordinary', 20284, 110).filter((r) => r.at > 85)
+    expect(swarmed.some((r) => r.owedSec > 6.5)).toBe(true)
     expect(swarmed.filter((r) => r.status.kind !== 'active')).toEqual([])
   })
 

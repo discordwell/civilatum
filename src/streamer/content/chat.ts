@@ -87,6 +87,8 @@ export type StreamMoment =
   | 'deadwatchHeadshot'
   | 'deadwatchMultikill'
   | 'deadwatchDeath'
+  | 'deadwatchVictory'
+  | 'deadwatchDefeat'
   | 'reacted' // he reacted to a moment in its window
   | 'reactionMissed' // a size 3+ moment went by with no reaction
   | 'twoTrackFull' // talking while typing reached full combo
@@ -1014,6 +1016,14 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
   deadwatchDeath: {
     warm: ['LOL', 'LO', 'OMEGALUL', 'behind you', 'o7', 'diff', 'they ate him', 'Classic'],
     cold: ['o7', 'Classic', 'Aware', 'LOL'],
+  },
+  deadwatchVictory: {
+    warm: ['HE WON', 'GG', 'DOT!!!', 'GO DOT', 'the HIPS', 'WHO IS THAT LOL', 'thats who we were playing??', 'grandma got MOVES', 'EZ Clap', 'WW'],
+    cold: ['he won one', 'gg i guess', 'WHO IS THAT LOL', 'dot carried', 'DOT!!!'],
+  },
+  deadwatchDefeat: {
+    warm: ['HE LOST', 'OMEGALUL', 'YOU LOSE LOL', 'gg go next', 'they took the HAT', 'lost to dead people', 'the game is bullying him', 'NOOOO'],
+    cold: ['YOU LOSE', 'of course', 'Classic', 'even the game knows', 'LOL', 'they took her hat'],
   },
   reacted: {
     warm: ['LOL', 'his face LOL', 'CLIP IT', 'Cinema', 'LO', 'he is losing it', 'this guy LOL'],

@@ -31,6 +31,8 @@ export interface DeadwatchSimState {
   airFrom: number | null
   /** Clock sec before which Deadwatch raises no new moment (DEADWATCH.momentGapSec after the last). */
   momentUntil: number
+  /** Matches won in a row, as the match last reported: a run carried on from a save goes on with it. */
+  streak: number
   /** How the play last read while Deadwatch was on stream; null while it is off stream. */
   reading: DeadwatchStatus['kind'] | null
   /** Today's matches as chat saw them, for the night's summary. Seconds count only while Deadwatch is on stream. */

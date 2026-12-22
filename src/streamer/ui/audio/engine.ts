@@ -8,6 +8,7 @@ import { LIFT_SEC, musicParams, playNote, stepNotes, stepSec } from '../../../ui
 import type { MusicParams } from '../../../ui/audio/music'
 import { noiseBuffer } from '../../../ui/audio/synth'
 import type { Out } from '../../../ui/audio/synth'
+import { LIGHTS } from '../../sim/systems/lights'
 import type { GameState } from '../../sim/types'
 import { getState, onEvents } from '../store'
 import { onToast } from '../toasts'
@@ -274,6 +275,8 @@ export function cue(id: CueId, p: Omit<Cue, 'id'> = {}): void {
 function onEvent(ev: { type: string } & Record<string, unknown>, s: GameState): void {
   if (ev.type === 'audience/moment' && ev.kind === 'tier') liftMusic()
   if (!live()) return
+  // A Deadwatch match won or lost has music of its own (deadwatch/ending/score.ts): the score makes way while it plays.
+  if (ev.type === 'lights/on' && (ev.cue === 'victory' || ev.cue === 'defeat')) duckMusic(0, ctx!.currentTime, LIGHTS.sec)
   for (const c of cuesFor(ev, s)) queue(c)
 }
 

@@ -306,7 +306,7 @@ function layout(s: GameState, bot: Bot): Action[] {
  */
 export const DEADWATCH_PERF: Record<DeadwatchPlayer, number> = {
   ...{ idle: 0, wall: 0, weight: 0, frozen: 0, spin: 0, spinfire: 0, spinclick: 0, wave: 0, spray: 0, wander: 0 },
-  ...{ careless: 0.14, ordinary: 0.29, good: 0.32, practised: 0.49, sharp: 0.77, pro: 0.82 },
+  ...{ careless: 0.13, ordinary: 0.28, good: 0.3, practised: 0.47, sharp: 0.74, pro: 0.78 },
 }
 
 /** What a source would be worth on air with the bot playing it: a game at the bot's own pace and skill. */
