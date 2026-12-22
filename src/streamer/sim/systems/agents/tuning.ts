@@ -157,19 +157,18 @@ export const AGENTS = {
   // ---- money (economy.md; SPEC 4) ----
   /**
    * Dollars a worker-second, regular mode. (user, 2026-12-14) "money is your primary limit". (user, 2026-12-21) "Yeah I
-   * think that seems fine", to money becoming the limit by a bigger job per prompt and dearer agent time together: $64
-   * since build-money-w3t, twice the $32 before it, with a job three times as long (stageSec).
-   * What the stream pays doubled with it (money/tuning.ts), and so did the start money, mail's pay, a guest's credit and
-   * the shop: "you have a lot of money, like you are making a lot more money" (user, 2026-12-14), and nobody is poorer for
-   * playing. The price against the pay is what sets the critical audience (money criticalFans(), 31,973 of the 40,000 a
-   * run starts with) and how long the way back from the floor takes, so the two move together: at $64 on the old pay the
-   * critical audience was 63,945 fans, more than a new channel has. What makes money the limit is the bigger job, which
-   * takes the typing away, and a bench that names something bigger to burn it on every night (ui/bench/levers.ts).
-   * Before: $1.20 to $8 (2026-12-16), $12 when fast mode's price a point fell (12-17), $19 to $33 as guests came every
-   * third day and the bots stopped saving (12-18), $32 (12-18). notes/build-economy-w3e.md, fix-money-w3g-r1.md, -r2.md.
-   * Turn it, and see everybody move: npx tsx scripts/balance/streamer-money.ts 4201-4208 AGENTS.workerSec=80
+   * think that seems fine", to money becoming the limit by a bigger job per prompt and dearer agent time together: $72,
+   * where it was $32, with a job three times as long (stageSec). What the stream pays doubled (money/tuning.ts), and the
+   * start money, mail's pay, a guest's credit and the shop with it: "you have a lot of money, like you are making a lot
+   * more money" (user, 2026-12-14). So against the pay agent time is an eighth dearer. That share is what decides how
+   * much money matters: at $64, the pay's own double, half again faster hands brought the player who follows the bench
+   * as much as cheaper agent time did; at $72 the price moves its day and the hands hardly do (fix-money-w3t-r1,
+   * streamer-money.ts ask). It also sets the critical audience (money criticalFans(): 35,969 of the 40,000 a run starts
+   * with, so nobody is poor for playing) and how long the way back from the floor takes; over $80 a new channel is under it.
+   * Turn it, and see everybody move: npx tsx scripts/balance/streamer-money.ts 4201-4208 AGENTS.workerSec=64
+   * And what it does to what limits a player: npx tsx scripts/balance/streamer-money.ts ask 4201-4216 follower
    */
-  workerSec: 64,
+  workerSec: 72,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**

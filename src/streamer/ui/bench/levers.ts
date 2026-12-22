@@ -646,7 +646,7 @@ type Priced = Bill & Pick<Lever, 'price' | 'spent'>
  * Fast that burned $75,000 a day over the income, and players sat on $100,000 to $200,000 for four days "short" of it
  * (followerMic, seeds 4201-4204). Turn it with scripts/balance/streamer-money.ts (BENCH.slack=...).
  */
-export const MONEY_RULE = { priced: 1 / 2, free: 1 / 8, slack: 1.25 }
+export const MONEY_RULE = { priced: 1 / 2, free: 1 / 8, slack: 1 }
 
 /**
  * The money a lever needs in hand to run, by the bench's rule: a day of its tokens within the money and a day's income,

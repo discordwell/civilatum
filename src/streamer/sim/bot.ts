@@ -20,7 +20,7 @@ import { handsOnGame, handsPlaying } from './systems/senses'
 import { nextBuy, savingFor } from './systems/upgrades/bot'
 import type { ShopPolicy } from './systems/upgrades/bot'
 import { autoSpins, betsOpen } from './systems/gacha'
-import { incomeAt, incomeRate } from './systems/money'
+import { criticalFans, incomeAt, incomeRate } from './systems/money'
 import { SLOT_TABLE } from '../gacha/engine'
 import { CLOCK } from './systems/clock'
 import { PERSON, PERSON_CODE, PERSON_PLAN, makePerson, personActions, personBench, resetPerson, terminalsOn } from './person'
@@ -657,6 +657,7 @@ function followBench(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): 
   const was = p.slips
   p.slips = plan.slips?.(day, bot.dice) ?? null
   p.saving = null
+  p.climbs = s.audience.fans < criticalFans() && (!plan.follows || chance(bot.dice, plan.follows(day)))
   const h = s.agents.harnesses[0]!
   if (was?.wrongSleeve && !p.slips?.wrongSleeve) {
     dispatch(s, { type: 'agents/spell', harness: 1, spell: h.spell, preset: true })

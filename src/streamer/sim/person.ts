@@ -23,6 +23,8 @@ import type { Terminal } from './systems/agents/types'
 import { publishable } from './systems/build'
 import { onCall, openLine } from './systems/guests'
 import { pick } from './systems/inbox/bot'
+import { GACHA, betsOpen } from './systems/gacha'
+import { criticalFans } from './systems/money'
 import { INBOX, replyOf, timeLeft, waiting } from './systems/inbox'
 import type { Mail } from './systems/inbox/types'
 import { deadwatchHands, playDeadwatch } from './systems/deadwatch/play'
@@ -304,6 +306,12 @@ export interface PersonState {
   slips: Slips | null // today's
   /** What the lever its bench named last needs in hand, when the money did not carry it: what a follower saves for. */
   saving: number | null
+  /**
+   * It read the bench's way back this morning ("The way back: Deadwatch is free", under the critical audience) and keeps
+   * Deadwatch on stream till the channel is over it. Regression (fix-money-w3t-r1): since fans come back in full only for
+   * Deadwatch, a floored person who put its first $100 into Gacha Gamblor took 5.4 days to climb where it took 3.
+   */
+  climbs: boolean
   hands: Hands[]
   seen: string[] // what it has looked at: moments, asks, names, turns, prompts, emails, lines
   due: Seen[]
@@ -334,6 +342,7 @@ export function makePerson(plan: PersonPlan): PersonState {
     speed: PERSON,
     slips: null,
     saving: null,
+    climbs: false,
     hands: Array.from({ length: plan.pairs }, () => ({ free: 0, task: null })),
     seen: [],
     due: [],
@@ -361,11 +370,11 @@ export function makePerson(plan: PersonPlan): PersonState {
 
 /**
  * A new stream: the clock starts again at 0, the hands start empty, and what it saw yesterday is gone. Its speeds are
- * the day's; its slips and what it saves for stand as the bench left them (bot.ts playDay).
+ * the day's; its slips, what it saves for and whether it climbs stand as the bench left them (bot.ts playDay).
  */
 export function resetPerson(p: PersonState, plan: PersonPlan, day: number): void {
-  const { slips, saving } = p
-  Object.assign(p, makePerson(plan), { speed: { ...PERSON, ...plan.speeds?.(day) }, slips, saving })
+  const { slips, saving, climbs } = p
+  Object.assign(p, makePerson(plan), { speed: { ...PERSON, ...plan.speeds?.(day) }, slips, saving, climbs })
 }
 
 /**
@@ -843,7 +852,12 @@ function homePress(s: GameState, bot: Bot, p: PersonState): Task | null {
     opts.push({ at: p.nextGrin, step: press([{ type: 'stream/emote', expr: 'happy' }]), then: () => {
       p.nextGrin = now + p.speed.grinGapSec
     } })
-  if (home === 'gacha' && s.money.balance >= s.gacha.bet) {
+  // A bet over the machine's own that the money lasts under a minute at goes down a size ([). Never to $20 balls, which
+  // bore a channel of this size: with no money for its own bet it goes to Deadwatch (home, below).
+  const lower = betsOpen(s).filter((b) => b < s.gacha.bet && b >= GACHA.startBet).at(-1)
+  if (home === 'gacha' && lower !== undefined && s.money.balance < 40 * s.gacha.bet)
+    opts.push({ at: now, step: press([{ type: 'gacha/bet', bet: lower }], 'gacha'), then: () => {} })
+  else if (home === 'gacha' && s.money.balance >= s.gacha.bet) {
     opts.push({ at: p.nextSpin, step: press([{ type: 'gacha/spin', count: 1 }], 'gacha'), then: () => {
       p.nextSpin = now + randRange(bot.dice, p.speed.spinGapSec[0], p.speed.spinGapSec[1])
     } })
@@ -1002,7 +1016,7 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   if (prof.code) noteMoney(s, bot, prof.code)
   if (now >= p.nextLook) {
     p.nextLook = now + p.speed.lookSec
-    p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.deadwatch && s.money.balance < s.gacha.bet ? 'deadwatch' : 'gacha'
+    p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.deadwatch && (s.money.balance < s.gacha.bet || (p.climbs && s.audience.fans < criticalFans())) ? 'deadwatch' : 'gacha'
   }
   look(s, bot, p)
   const wasThinking = thinking(p)

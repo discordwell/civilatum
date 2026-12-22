@@ -331,14 +331,14 @@ export function codeActions(
 /**
  * Whether money that is not there holds its build back now: a job waits for money, an idle terminal with a ticket
  * cannot pay to start, or it holds back from fast mode or from its biggest swarm (with room for it under the cap)
- * because the balance and credit, keeping nothing back, cannot carry them, or (a player who follows the bench) the lever
- * the bench named waits for them. Its hands, terminals and the worker cap are
+ * because the balance and credit, keeping nothing back, cannot carry them, or (a player who follows the bench) every
+ * terminal is busy and the lever the bench named, more agents or faster ones, waits for them. Its hands, terminals and the worker cap are
  * the other limits; this one is the owner's (user, 2026-12-14) "money is your primary limit". The season script
  * reports its share of each stream. Regression (verify-money-w3g-r1): it counted fast mode the expert held back to
  * keep seven minutes of income in hand, so the column measured the bot's caution and not a shortage.
  */
 export function moneyHolds(s: GameState, c: Coder): boolean {
-  if (c.heldFast || c.heldLever) return true
+  if (c.heldFast || (c.heldLever && s.agents.terminals.every((t) => t.job || t.auto))) return true
   return s.agents.terminals.some((t) => {
     if (t.job) return t.job.wait === 'money' || t.job.chip === c.lean[t.id]
     return !t.auto && ticketFor(s, t) !== null && !canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens')
