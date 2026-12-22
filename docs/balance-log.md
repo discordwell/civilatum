@@ -11,6 +11,49 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Civilatum, the plan's goals, her second meeting and the probation
+
+- **What**: the three changes at 10 points each and the deadline of the entry below are gone. HR asks for three goals, a
+  share each (`plan.need` 0.75), and looks at them from five o'clock on the day of her call, once there is enough of one to
+  say (`plan.enough`: half a workday, 5 emails, 2 meetings, 5 calls on mail and chat). One on track holds `plan.hold` 10 points
+  (8 was tried first), which go when it falls off. Exactly three days after her call, 40 passes and less is fired; what
+  the goals hold then is kept, and there are none on the seven nights of probation (`plan.reviewDays`, `plan.probationDays`),
+  each of which has to end above 20. Up to her second meeting what is left undone takes nothing from somebody who looks
+  in at work at least every 90 seconds (`plan.goneSec`); from anybody else it takes what it always did. Two plans a run
+  (`plan.count`), the third call fires. 0 fires at any time. The jump from 8 to 10: two goals on track are then the
+  twenty points from the line to 40, whatever else the days bring.
+- **Why**: (user, 2026-12-22) "be on time to 75% of your meetings. respond to 75% of your emails within 3 business hours. Be
+  available at least 75% of the workday ... If you're on track to complete it, then you get the points and you immediately
+  lose them again when you're off track." And: "if you're just sitting on your work computer and not vibe coding, you get
+  kind of bored", "they are flicking back to their work computer every minute or so and they're responding to emails, how
+  do you dig yourself out of a hole?" At `hold` 8, and with only the goals' own misses spared, the player who looks in
+  once a minute passed 0 of 105 second meetings.
+- **Expect**: somebody who does the job and nothing else passes with room to spare. Somebody who looks in once a minute and
+  answers what is there passes more often than not. Nobody at work for three hours on a plan is fired that afternoon, with
+  two texts first. After the second meeting everything counts again, so the week after it is harder than the three days.
+
+  `scripts/balance/beginner.ts 60`, 120 seeds, 25 days. Two new players, each of whom wastes day 1: `desk` then sits at
+  work and does nothing else, `looks-in` then goes there once a minute for ten to twenty seconds.
+
+  | Player | Fired | Second meetings passed | |
+  |---|---|---|---|
+  | desk | 0% | 120 of 120, at 82 (median) | its hands are busy 41% of the workday (6 seeds) |
+  | looks-in | 77%, the rest lost to the breach | 58 of 91, at 43 to 46: 32 of 32 with all three goals met, 24 of 29 with two, 2 of 22 with one, 0 of 8 with none | nobody sees the probation through: at 20 seconds a minute the work of day 5 and later is too much for it |
+  | beginner, who learns | 12% | 96 of 97 | 87 of the 120 games had a plan |
+  | the same hands, never learning | 87%, the rest lost to the breach | 32 of 68 | all gone by day 7 |
+  | novice | 37% (98% before) | 183 of 183 | 38 fired on probation, one by the third call |
+  | slacker | 100% | none held | on day 2, before her second meeting |
+  | afk | 0%, all lost to the breach | none held | |
+  | average, expert | 0% | never on a plan | won on day 14 and 9, as before |
+  | burner | 0% | 120 of 120 | won on day 9.4 on average, the expert on day 9.2; dropping work again on probation costs it another day or the breach |
+
+  A look at work of up to 25 seconds instead of 20 passes 61 of 64 second meetings, up to 30 seconds 71 of 72 (measured at
+  `hold` 8, before the goals waited for her first look).
+
+  **What is left.** The one that never learns passes nearly half of the second meetings it gets to, and is gone by day 7
+  all the same. If that is too kind, `hold` 9 is the first thing to try.
+- **What happened**:
+
 ## 2026-12-22: Civilatum, the improvement plan as a call, a deadline and changes
 
 - **What**: at 20 job security the fall stops and HR waits; nothing takes the job lower until you call in, by the next
