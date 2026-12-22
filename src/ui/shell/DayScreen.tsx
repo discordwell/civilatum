@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { DemandPopup } from '../hallway/DemandPopup'
 import { ToastStack } from '../kit'
+import { CallScene } from '../call/CallScene'
 import { useGame } from '../store'
 import { Hud } from './Hud'
 import { useJuice } from './juice'
@@ -54,6 +55,7 @@ export function DayScreen() {
         <DemandPopup />
       </div>
       {juice.fanfare !== null && <Fanfare tier={juice.fanfare} onDone={juice.dismissFanfare} />}
+      <CallScene />
       {s.clock.paused && <PauseScreen />}
     </div>
   )

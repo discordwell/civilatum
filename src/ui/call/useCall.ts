@@ -24,17 +24,24 @@ export function timing(text: string): number[] {
   })
 }
 
-export type CallStage = 'lines' | 'questions' | 'close'
+/** How long you see yourself joining before she speaks. */
+const JOINING_MS = 1500
+
+/**
+ * joining: HR's call is connecting (it goes on by itself). ringing: your phone, until you pick up. Then the lines, the
+ * questions (HR's call), and her last words.
+ */
+export type CallStage = 'joining' | 'ringing' | 'lines' | 'questions' | 'close'
 export interface CallView {
   stage: CallStage
   line: CallLine
-  said: string // the part of the line said so far
+  said: string // the part of the line said so far; empty while it rings or connects
   talking: boolean // the line is still being said
   index: number // of the script's lines
   asked: ReadonlySet<number> // the questions put in the chat so far
   answering: number | null // the question the line answers
   ready: boolean // keys act (the mouse always does)
-  next: () => void
+  next: () => void // pick up, finish the line, or go to the next
   ask: (question: number) => void
   leave: () => void // no more questions: she closes, and then the call ends
   skip: (() => void) | null // to the plan's terms, while they are still to come
@@ -42,7 +49,7 @@ export interface CallView {
 
 export function useCall(script: CallScript, onEnd: () => void): CallView {
   const [index, setIndex] = useState(0)
-  const [stage, setStage] = useState<CallStage>('lines')
+  const [stage, setStage] = useState<CallStage>(script.who === 'boss' ? 'ringing' : 'joining')
   const [answering, setAnswering] = useState<number | null>(null)
   const [asked, setAsked] = useState<ReadonlySet<number>>(new Set())
   const [chars, setChars] = useState(0)
@@ -54,11 +61,19 @@ export function useCall(script: CallScript, onEnd: () => void): CallView {
     : script.lines[index]!
   const text = spoken.text
 
+  const waiting = stage === 'joining' || stage === 'ringing'
+  useEffect(() => {
+    if (stage !== 'joining') return
+    const timer = window.setTimeout(() => setStage('lines'), JOINING_MS)
+    return () => window.clearTimeout(timer)
+  }, [stage])
+
   // The words come out at talking pace, on the wall clock: the sim stands still during a call.
   const full = [...text].length
   useEffect(() => {
-    if (reducedMotion()) return setChars(full)
     setChars(0)
+    if (waiting) return
+    if (reducedMotion()) return setChars(full)
     const at = timing(text)
     const t0 = performance.now()
     let raf = requestAnimationFrame(function step(now) {
@@ -67,14 +82,15 @@ export function useCall(script: CallScript, onEnd: () => void): CallView {
       if (n >= 0) raf = requestAnimationFrame(step)
     })
     return () => cancelAnimationFrame(raf)
-  }, [text, stage, index, answering, full])
+  }, [text, stage, index, answering, full, waiting])
 
-  const talking = chars < full
+  const talking = !waiting && chars < full
   const terms = script.lines.findIndex((l) => l.slide === 'plan')
   const end = useRef(onEnd)
   end.current = onEnd
 
   const next = () => {
+    if (waiting) return setStage('lines')
     if (talking) return setChars(full)
     if (stage === 'close') return end.current()
     if (stage === 'questions') return

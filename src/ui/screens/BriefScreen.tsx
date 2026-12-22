@@ -16,6 +16,7 @@ import { WORK_END_MIN } from '../../sim/types'
 import type { Meeting } from '../../sim/types'
 import { fmtClock, fmtMoney } from '../../sim/util'
 import { initAudio, sfx } from '../audio'
+import { PlanSheet } from '../call/CallScene'
 import { Button, GovWindow, Meter, SegmentedMeter, Stage, cx } from '../kit'
 import { act, getState, useGame } from '../store'
 import { calendarRange, layoutMeetings } from './calendar'
@@ -85,10 +86,17 @@ export function BriefScreen() {
 
         <aside className="sc-brief-side">
           <Review grade={s.job.lastGrade} />
-          <div className="sc-sticky sc-brief-tip">
-            <b>Tip</b>
-            {morningTip(s)}
-          </div>
+          {/* On an improvement plan, the plan is the tip (user, 2026-12-22). */}
+          {s.job.plan ? (
+            <div className="sc-brief-plan">
+              <PlanSheet />
+            </div>
+          ) : (
+            <div className="sc-sticky sc-brief-tip">
+              <b>Tip</b>
+              {morningTip(s)}
+            </div>
+          )}
           <div className="sc-clockin">
             <Button world="game" variant="primary" size="lg" keyHint="Enter" onClick={clockIn} block>
               Clock in

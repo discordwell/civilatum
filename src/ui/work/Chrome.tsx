@@ -6,6 +6,7 @@ import { offRails } from '../../sim/systems/agents'
 import { fmtClock } from '../../sim/util'
 import type { GameState, WorkApp } from '../../sim/types'
 import { sfx } from '../audio'
+import { PlanNote } from '../call/CallScene'
 import { Badge, Button, GovWindow } from '../kit'
 import { CALL_APP, CHAT_APP, NOTICES, RULES_PAGES } from './copy'
 import { Hammock } from './Slacker'
@@ -44,7 +45,8 @@ export function Desktop({ s, joke, notices, children }: { s: GameState; joke: (t
         {40 + s.clock.day} days ago
       </div>
       {children}
-      {notices ?? <AgencyNotice joke={joke} at={memoryOf(s).notice} />}
+      {/* On an improvement plan, HR's form has the corner (user, 2026-12-22), over the joke. */}
+      {notices ?? (s.job.plan ? <div className="wd-notice"><PlanNote /></div> : <AgencyNotice joke={joke} at={memoryOf(s).notice} />)}
     </div>
   )
 }
