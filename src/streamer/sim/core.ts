@@ -17,6 +17,7 @@ import { modsSystem } from './systems/upgrades'
 import { buildSystem } from './systems/build'
 import { agentsSystem } from './systems/agents'
 import { introSystem } from './systems/intro'
+import { lightsSystem } from './systems/lights'
 import type { EndReason } from './systems/clock/types'
 
 /** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
@@ -43,6 +44,7 @@ export const SYSTEMS: System[] = [
   moneySystem,
   guestsSystem,
   modsSystem,
+  lightsSystem, // after the senses and the games, whose moments turn them on
   introSystem, // last: it watches what the others did
 ]
 

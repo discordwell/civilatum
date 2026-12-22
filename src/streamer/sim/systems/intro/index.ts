@@ -5,6 +5,8 @@ import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { keyViewer } from '../chat'
 import { CLOCK, jumpTo } from '../clock'
+import { fillFace } from '../desk'
+import { light, off } from '../lights'
 import { handsPlaying } from '../senses'
 import type { Lesson } from './types'
 
@@ -13,6 +15,8 @@ export const LESSONS: readonly Lesson[] = ['game', 'face', 'superchat', 'subscri
 const INTRO = {
   playSec: 10, // of play, for "play a game"
   beatSec: 4, // between lessons
+  tellSec: 11, // to read what the face lesson is about
+  holdSec: 1.5, // of the right face under each light
   paid: 500,
   months: 61,
   restSec: 90, // what is left of the day once everything is learned
@@ -34,10 +38,42 @@ function learn(s: GameState, lesson: Lesson): void {
   jumpTo(s, CLOCK.liveSec - INTRO.restSec)
 }
 
+/**
+ * (user, 2026-12-22) "you have to make a happy face and angry face so the player can see how the recognition works & what
+ * it's expecting." His face fills the stream; the light goes green until he has been thrilled, then red until he has been
+ * furious.
+ */
+function faceLesson(s: GameState, dt: number): void {
+  const f = s.intro.face
+  if (f.step === 'told') {
+    if (f.sec === 0) fillFace(s, true)
+    f.sec += dt
+    if (f.sec < INTRO.tellSec) return
+    f.step = 'happy'
+    f.sec = 0
+    light(s, 'happy', 'lesson')
+    return
+  }
+  f.sec = s.lights.on?.face === 'right' ? f.sec + dt : 0
+  if (f.sec < INTRO.holdSec) return
+  f.sec = 0
+  if (f.step === 'happy') {
+    f.step = 'angry'
+    light(s, 'angry', 'lesson')
+  } else {
+    off(s)
+    fillFace(s, false)
+    learn(s, 'face')
+  }
+}
+
+/** The player has read it: on to the green light. */
+export const skipTold = (s: GameState): void => void (s.intro.face.sec = Math.max(s.intro.face.sec, INTRO.tellSec))
+
 export const introSystem: System = {
   id: 'intro',
   init(s) {
-    s.intro = { learned: [], nextAt: 0, playedSec: 0, faces: { happy: false, frustrated: false }, paid: INTRO.paid, months: INTRO.months }
+    s.intro = { learned: [], nextAt: 0, playedSec: 0, face: { step: 'told', sec: 0 }, paid: INTRO.paid, months: INTRO.months }
   },
   onGoLive(s) {
     if (dayOne(s)) s.intro.nextAt = 2
@@ -49,7 +85,7 @@ export const introSystem: System = {
         if (handsPlaying(s) && (i.playedSec += dt) >= INTRO.playSec) learn(s, 'game')
         return
       case 'face':
-        if (i.faces.happy && i.faces.frustrated) learn(s, 'face')
+        faceLesson(s, dt)
         return
       case 'superchat':
         if (!s.chat.rainbow) keyViewer(s, { paid: i.paid })
@@ -58,13 +94,13 @@ export const introSystem: System = {
         if (!s.chat.rainbow) keyViewer(s, { months: i.months })
     }
   },
+  handle(s, a) {
+    if (a.type !== 'intro/read') return false
+    if (lessonOf(s) === 'face' && s.intro.face.step === 'told') skipTold(s)
+    return true
+  },
   onEvent(s, ev) {
     const lesson = lessonOf(s)
-    // A face counts from the camera or from its key, not from a shout.
-    if (lesson === 'face' && ev.type === 'stream/gesture' && (ev.via === 'camera' || ev.via === 'keys')) {
-      if (ev.valence === 1) s.intro.faces.happy = true
-      if (ev.valence === -1) s.intro.faces.frustrated = true
-    }
     if (ev.type === 'chat/shoutout' && (lesson === 'superchat' || lesson === 'subscriber')) learn(s, lesson)
   },
 }

@@ -3,7 +3,7 @@
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { dayOne } from '../../dayOne'
-import { addPane as addTo, applyDeskAction, dayOneDesk, defaultDesk, onAir, removePane as removeFrom } from './layout'
+import { addPane as addTo, applyDeskAction, dayOneDesk, defaultDesk, onAir, removePane as removeFrom, windowOf } from './layout'
 import type { DeskAction, PaneId } from './types'
 
 export { COLS, ROWS } from './types'
@@ -36,6 +36,15 @@ export const deskSystem: System = {
     else if (airKey(s) !== before) emit(s, { type: 'desk/cut' })
     return true
   },
+}
+
+/** His face fills the stream, or goes back to its corner. */
+export function fillFace(s: GameState, fill: boolean): void {
+  const w = windowOf(s.desk, 'facecam')
+  const f = s.desk.frame
+  if (!w) return
+  const filled = !w.minimized && w.rect.c === f.c && w.rect.r === f.r && w.rect.w === f.w && w.rect.h === f.h
+  if (filled !== fill) applyDeskAction(s.desk, { type: 'desk/show', pane: 'facecam' })
 }
 
 /** A pane appears on the desk: the Roblox window with the first build, a terminal when the harness opens one. */

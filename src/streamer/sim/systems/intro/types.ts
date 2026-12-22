@@ -7,12 +7,13 @@ export interface IntroState {
   learned: Lesson[] // in LESSONS order
   nextAt: number // clock sec the next one starts: chat gets a beat to react to the last
   playedSec: number // seconds the hands have played a game
-  faces: { happy: boolean; frustrated: boolean } // the big faces pulled so far
+  /** The face lesson: told what it is about, then the happy face held under the green light, then the angry one under the red. */
+  face: { step: 'told' | 'happy' | 'angry'; sec: number }
   paid: number // what the superchat pays
   months: number // how long the key subscriber has been one
 }
 
-export type IntroAction = { type: 'intro/none' }
+export type IntroAction = { type: 'intro/read' } // the player has read what the face lesson is about
 export type IntroEvent = { type: 'intro/learned'; lesson: Lesson } | { type: 'intro/done' }
 
 export interface IntroTypes {

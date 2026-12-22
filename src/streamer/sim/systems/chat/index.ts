@@ -53,6 +53,7 @@ import { CHAT } from './tuning'
 import type { Ask, AskKind, ChatAction, ChatDay, ChatState, Rainbow, ShoutVia, Want } from './types'
 
 export { CHAT }
+export { echo } from './feed'
 
 const isChat = (a: Action): a is ChatAction => a.type.startsWith('chat/')
 
