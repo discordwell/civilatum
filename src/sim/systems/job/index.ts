@@ -46,7 +46,7 @@ export function adjustSecurity(s: GameState, delta: number, reason: string, caus
 
 /** The same for what goes on taking it, a second at a time: the meter shows it as one running total, not as a change each. */
 export function drainSecurity(s: GameState, delta: number, reason: string, cause: JobCause): void {
-  if (!covers(s, cause)) move(s, delta, reason, cause, true)
+  if (s.job.plan?.stage !== 'on' && !covers(s, cause)) move(s, delta, reason, cause, true)
 }
 
 function move(s: GameState, delta: number, reason: string, cause: JobCause, running = false): void {

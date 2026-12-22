@@ -495,7 +495,7 @@ const TIER0_DAY_SEC = (BASE_BEDTIME_MIN - DAY_START_MIN) / SIM_MIN_PER_SEC // th
 const ERRAND_SLACK_SEC = 15 // an errand is taken on only with this much of the day to spare after it
 const ERRAND_DETOUR_SEC = 6 // out of the apartment anyway, an errand this many seconds out of the way is done on the way
 
-/** One of the owner's players (Quirks.afterHr): this long at home, then this long at work, as much as there is to do. */
+/** One of the owner's players (Quirks.afterHr): a look at work every so often, as long as there is something to do there. */
 const LOOK_IN = { everySec: 60, leastSec: 10, mostSec: 20 }
 
 type DemandOption = DemandDef['options'][number]
@@ -508,6 +508,7 @@ export class PriorityPolicy implements Brain {
   private tunnelUntil = -Infinity
   private callRolled = false
   private cameToWork = 0
+  private sinceLook = 0 // when its last look at work began
   private usageRanOut = false
   private ranOutYesterday = false
   private ranOutAtCap = Infinity // the day's usage cap when it last ran out: more than that, and it has been seen to
@@ -555,6 +556,7 @@ export class PriorityPolicy implements Brain {
       prof.views = { work: told, home: !told || prof.quirks.afterHr === 'looksIn' }
     }
     if (at !== 'work') this.cameToWork = p.now
+    else this.sinceLook = this.cameToWork
     if (prof.quirks?.burnJob) prof.views = { work: s.job.plan ? !hrWaits(s) : !plansLeft(s), home: true }
     if (prof.life.sleepAt !== null && s.clock.minute >= prof.life.sleepAt) return p.sleep()
     const knock = this.knockTask(p)
@@ -682,7 +684,7 @@ export class PriorityPolicy implements Brain {
     const glow = p.workGlowSeen()
     const alerts = p.workAlertsSeen()
     const looksIn = prof.quirks?.afterHr === 'looksIn' && isWorkHours(s) // by the clock and the calendar, whatever the light says
-    if (looksIn && (p.now - p.lastOn.work >= LOOK_IN.everySec || this.meetingSoon(s))) return this.leaveHome(p)
+    if (looksIn && (p.now - this.sinceLook >= LOOK_IN.everySec || this.meetingSoon(s))) return this.leaveHome(p)
     if (prof.views.work && !looksIn) {
       const urgent = glow >= prof.attention.workGlowNow || (alerts & URGENT_WORK) !== 0 || this.meetingSoon(s)
       const presenceDue = isWorkHours(s) && !s.mods.autoPresence && p.now - p.lastOn.work >= prof.attention.presenceSec

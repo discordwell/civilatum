@@ -4,7 +4,7 @@
 // owned upgrades explain the slots, accounts and long-running agent. The save check learns from it too (ui/screens/save.ts).
 import { createGame, dispatch } from './core'
 import type { Agent, Finding, GameState, GoalKind, ImprovementPlan, NodeState, PlanGoal } from './types'
-import { isOnTrack } from './systems/job/plan'
+import { callIn, isOnTrack } from './systems/job/plan'
 import { BOSS_TEXTS } from '../content/boss'
 import { HACKER_GROUPS, SOC_SYSTEMS } from '../content/incident'
 import { SELF_ACCOUNTS } from '../content/plans'
@@ -41,9 +41,9 @@ export function busyState(seed = 7): GameState {
     { id: 'p1', contentId: 'sample-p1', fromName: 'Brannigan Holt', fromRole: 'Chief of Staff', text: 'you there? Secretary wants a breach update in 5', replies: [{ text: 'On it, drafting now', good: true }, { text: 'lol', good: false }, { text: 'Which breach?', good: false }], timeLeft: 11, timeTotal: 25, state: 'open' },
   ]
   s.work.meetings = [
-    { id: 'm1', contentId: 'sample-m1', title: 'Daily Incident Sync (Optional) (Mandatory)', organizer: 'Brannigan Holt', startMin: 9 * 60 + 30, endMin: 10 * 60, state: 'over', ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0, silent: false },
-    { id: 'm2', contentId: 'sample-m2', title: 'Zero Trust Roadmap: Year 9 Kickoff', organizer: 'Priya Vantongeren', startMin: 11 * 60 + 30, endMin: 12 * 60 + 30, state: 'joined', ringLeft: 0, callout: { question: 'And the CIO can speak to the timeline?', bluff: 'Great question. Let us take that offline.', timeLeft: 4.2, timeTotal: 7 }, calloutsLeft: 1, pendingCallouts: [{ question: 'Any objections from the CIO?', bluff: 'None from me. Strong alignment.' }], nextCalloutIn: 6, silent: false },
-    { id: 'm3', contentId: 'sample-m3', title: 'Budget Passback Pre-Brief Prep', organizer: 'Odalys Brightwater', startMin: 14 * 60, endMin: 14 * 60 + 30, state: 'scheduled', ringLeft: 0, callout: null, calloutsLeft: 2, pendingCallouts: [{ question: 'CIO, is the passback number final?', bluff: 'Final-ish. Final in spirit.' }, { question: 'CIO, can IT absorb a 4% cut?', bluff: 'We can absorb anything. We are very absorbent.' }], nextCalloutIn: 0, silent: false },
+    { id: 'm1', contentId: 'sample-m1', title: 'Daily Incident Sync (Optional) (Mandatory)', organizer: 'Brannigan Holt', startMin: 9 * 60 + 30, endMin: 10 * 60, state: 'over', ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0 },
+    { id: 'm2', contentId: 'sample-m2', title: 'Zero Trust Roadmap: Year 9 Kickoff', organizer: 'Priya Vantongeren', startMin: 11 * 60 + 30, endMin: 12 * 60 + 30, state: 'joined', ringLeft: 0, callout: { question: 'And the CIO can speak to the timeline?', bluff: 'Great question. Let us take that offline.', timeLeft: 4.2, timeTotal: 7 }, calloutsLeft: 1, pendingCallouts: [{ question: 'Any objections from the CIO?', bluff: 'None from me. Strong alignment.' }], nextCalloutIn: 6 },
+    { id: 'm3', contentId: 'sample-m3', title: 'Budget Passback Pre-Brief Prep', organizer: 'Odalys Brightwater', startMin: 14 * 60, endMin: 14 * 60 + 30, state: 'scheduled', ringLeft: 0, callout: null, calloutsLeft: 2, pendingCallouts: [{ question: 'CIO, is the passback number final?', bluff: 'Final-ish. Final in spirit.' }, { question: 'CIO, can IT absorb a 4% cut?', bluff: 'We can absorb anything. We are very absorbent.' }], nextCalloutIn: 0 },
   ]
   s.work.presence = 'away'
   s.work.awaySec = 38
@@ -173,7 +173,7 @@ const plan = (p: Partial<ImprovementPlan>): ImprovementPlan => ({
   goals: [goal('away', 0.41), goal('mail', 0.38), goal('meetings', 0.33)],
   ...p,
 })
-/** Down at the last rung, at the work laptop, with HR's file open. */
+/** Down at the last rung, at the work laptop, with HR's file open. Her record is what `p` says; her first meeting (callIn) reads it. */
 function onAPlan(s: GameState, day: number, minute: number, security: number, p: ImprovementPlan): void {
   s.clock.day = day
   s.clock.minute = minute
@@ -309,16 +309,16 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       break
     case 'hrAway':
       onAPlan(s, 2, 9 * 60, 20, plan({}))
-      s.job.call = { who: 'hr', about: 'plan' }
+      callIn(s)
       break
     case 'hrMail':
-      onAPlan(s, 9, 11 * 60 + 10, 20, plan({ day: 9, findings: FELL_MAIL, goals: [goal('mail', 0.52), goal('systems', 0.4), goal('mistakes', 0.61)] }))
-      s.job.call = { who: 'hr', about: 'plan' }
+      onAPlan(s, 9, 11 * 60 + 10, 20, plan({ day: 9, findings: FELL_MAIL, goals: [goal('mail', 0.52), goal('away', 0.88), goal('mistakes', 0.61)] }))
+      callIn(s)
       break
     case 'hrSecond':
       onAPlan(s, 16, 15 * 60, 20, plan({ nth: 2, day: 16, findings: FELL_MAIL.slice(0, 2) }))
       s.job.from = { day: 11, security: 62 }
-      s.job.call = { who: 'hr', about: 'plan' }
+      callIn(s)
       break
     case 'hrThird':
       onAPlan(s, 24, 9 * 60, 20, plan({ nth: 3, day: 23, findings: [], goals: [] }))
@@ -376,5 +376,7 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
     case 'busy':
       break
   }
+  s.pending = []
+  s.outbox = []
   return s
 }

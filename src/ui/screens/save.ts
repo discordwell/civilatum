@@ -202,7 +202,6 @@ function beforePlans(s: GameState): void {
   const wasOnPlan = job.boss.rung === JOB_TUNING.boss.rungs.length
   Object.assign(job, { record: [], from: { day: 1, security: JOB_TUNING.startSecurity }, plan: null, call: null })
   Object.assign(job.boss, { lately: [], calls: [] })
-  for (const m of s.work.meetings) m.silent = false
   if (!wasOnPlan) return
   resumeOldPlan(s)
   // HR reads her record out on the call, and that build kept none: she has all of it down to being Away, which costs

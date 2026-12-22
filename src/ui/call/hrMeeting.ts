@@ -10,7 +10,7 @@ const LASTS_MIN = 30
 
 const slot = (about: keyof typeof HR_MEETING, startMin: number, state: Meeting['state']): Meeting => ({
   id: HR_ID, contentId: HR_ID, title: HR_MEETING[about], organizer: HR.name, startMin, endMin: startMin + LASTS_MIN,
-  state, ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0, silent: false,
+  state, ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0,
 })
 
 /** She waits for you now, first thing on the brief; or her second meeting is later today, at its minute. */

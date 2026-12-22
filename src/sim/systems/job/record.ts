@@ -105,7 +105,7 @@ export function otherPoints(s: GameState, findings: readonly Finding[]): number 
 
 // ---------- how it went ----------
 
-/** One more thing for a tally: it went right or it did not. A meeting you joined and then sat silent in is taken back. */
+/** One more thing for a tally: it went right or it did not. */
 export interface Change { kind: GoalKind; ok: number; all: number }
 const went = (kind: GoalKind, right: boolean): Change => ({ kind, ok: right ? 1 : 0, all: 1 })
 
@@ -128,12 +128,10 @@ export function changesOf(s: GameState, ev: GameEvent): Change[] {
       return ev.auto ? [went('chat', true)] : [went('chat', true), went('mistakes', ev.good)]
     case 'pingMissed':
       return [went('chat', false)]
-    case 'meetingJoined': // while it rings is the only time you can
+    case 'meetingJoined': // "on time": while it rings is the only time you can
       return [went('meetings', true)]
     case 'meetingSkipped':
       return [went('meetings', false)]
-    case 'calloutMissed':
-      return ev.first ? [{ kind: 'meetings', ok: -1, all: 0 }] : []
     case 'nodeContained': // a probe stopped, not a fallen system isolated
       return s.incident.nodes.find((n) => n.id === ev.nodeId)?.state === 'ok' ? [went('systems', true)] : []
     case 'nodeCompromised':
@@ -145,7 +143,7 @@ export function changesOf(s: GameState, ev: GameEvent): Change[] {
 
 export function addTo(t: Tally, { ok, all }: Change): void {
   t.all += all
-  t.ok = Math.max(0, t.ok + ok)
+  t.ok += ok
 }
 
 export function recordChange(s: GameState, c: Change): void {

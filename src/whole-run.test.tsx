@@ -107,11 +107,32 @@ it('a run saved mid-day and loaded goes on exactly as the one that was never sav
 
 // The save check learns what a state may hold from the fixtures, so a field or a kind of value that a system starts
 // writing and no fixture has would turn away real saves.
+const turnedAway = (states: GameState[]): string[] =>
+  states.filter((s) => (saveGame(s), !readSave().ok)).map((s) => `day ${s.clock.day}, ${s.clock.phase}, HR's file: ${s.job.plan?.stage ?? 'none'}`)
+
 it('every morning and every night of the run can be saved and continued', () => {
-  for (const s of calm) {
-    saveGame(s)
-    expect(readSave().ok, `day ${s.clock.day}, ${s.clock.phase}`).toBe(true)
+  expect(turnedAway(calm)).toEqual([])
+})
+
+// The average player never meets HR. Saved on the brief with her waiting, a run was turned away as unreadable, and gone.
+it('so can those of somebody whom HR calls in', () => {
+  const s = createGame(SEED, 'standard')
+  const bot = new Player(s, PROFILES.desk, SEED, new PriorityPolicy(PROFILES.desk))
+  const nights: GameState[] = []
+  while (s.clock.day < 6) {
+    if (s.clock.phase === 'day') {
+      bot.update(TICK_SEC)
+      step(s, TICK_SEC)
+    } else {
+      nights.push(copy({ ...s, outbox: [] }))
+      if (s.clock.phase === 'brief') bot.startDay()
+      dispatch(s, { type: s.clock.phase === 'brief' ? 'clock/startDay' : 'clock/nextDay' })
+    }
+    bot.observe(s.outbox)
+    s.outbox.length = 0
   }
+  expect(new Set(nights.map((n) => n.job.plan?.stage))).toEqual(new Set([undefined, 'called', 'on', 'probation']))
+  expect(turnedAway(nights)).toEqual([])
 })
 
 // Older builds' saves are told apart by the fields the check knows. One it does not know can be missing from an old

@@ -8,7 +8,7 @@
 //   none --PLAN_AT a third time--> called --her call, a short one--> fired
 // This file is the file itself: when it starts, its calls, its goals. What it does to job security, and the firings, are
 // job/index.ts's.
-import type { GameState, GoalKind, ImprovementPlan, PlanGoal, SummaryLine } from '../../types'
+import type { GameState, GoalKind, ImprovementPlan, JobCause, PlanGoal, SummaryLine } from '../../types'
 import { emit, fmtClock, weekdayOf } from '../../util'
 import { addTo, findingsOf, shareOnRecord } from './record'
 import type { Change } from './record'
@@ -77,21 +77,36 @@ export function probationStarts(s: GameState, plan: ImprovementPlan): void {
 
 // ---------- the goals ----------
 
-/** With a file open its goals are what counts: what one of them measures takes nothing by itself, nor does a bad night. */
-export const covers = (s: GameState, cause: string): boolean => {
+/** What is left undone, against what is done wrong. */
+const LEFT_UNDONE: ReadonlySet<JobCause> = new Set(['away', 'mail', 'chat', 'meetings', 'systems'])
+
+/**
+ * What a file spares you. Up to her second meeting its goals are what counts: what you leave undone takes nothing, asked
+ * for or not, and nothing runs down by the second (job/index.ts drainSecurity). On probation it is as it was before the
+ * file, but for a goal that is on track: that has its own misses, since three in four is enough, and being available has
+ * chat's, since nobody minds a slow answer from somebody they can see is there. A bad night takes nothing on either.
+ */
+export function covers(s: GameState, cause: JobCause): boolean {
   const plan = s.job.plan
-  return !!plan && plan.stage !== 'called' && (cause === 'review' || plan.goals.some((g) => g.kind === cause))
+  if (!plan || plan.stage === 'called') return false
+  if (cause === 'review') return true
+  if (plan.stage === 'on') return LEFT_UNDONE.has(cause) || plan.goals.some((g) => g.kind === cause)
+  return plan.goals.some((g) => g.onTrack && (g.kind === cause || (g.kind === 'away' && cause === 'chat')))
 }
 
 const isGoal = (cause: string): cause is GoalKind => cause in P.enough
-/** What she asks for when the slices name too few things you can change. */
-const ANYBODY: readonly GoalKind[] = ['away', 'mail', 'meetings', 'chat']
+/**
+ * What she asks for: (user, 2026-12-22) "they should set achievable goals where you don't have to be on your work computer
+ * constantly." Chat and the alarms want somebody there, so she asks for those only of somebody whose biggest slice it is.
+ */
+const ANYBODY: readonly GoalKind[] = ['away', 'mail', 'meetings', 'mistakes']
 
 /** What she asks for: what cost the most first, of what you can do something about. */
 function goalsFor(s: GameState, { findings }: ImprovementPlan): PlanGoal[] {
   // Showing as Away is nothing to change with the jiggler on, unless that is what cost you.
   const rest = ANYBODY.filter((k) => k !== 'away' || !s.mods.autoPresence)
-  const kinds = new Set([...findings.map((f) => f.cause).filter(isGoal), ...rest])
+  const named = findings.map((f) => f.cause).filter(isGoal).filter((k, i) => i === 0 || ANYBODY.includes(k))
+  const kinds = new Set([...named, ...rest])
   return [...kinds].slice(0, P.goals).map((kind) => ({ kind, before: shareOnRecord(s, kind), went: { ok: 0, all: 0 }, onTrack: false, texted: [] }))
 }
 

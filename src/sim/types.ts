@@ -235,7 +235,6 @@ export interface Meeting {
   calloutsLeft: number
   pendingCallouts: { question: string; bluff: string }[]
   nextCalloutIn: number // while joined: seconds until your name comes up again
-  silent: boolean // your name came up in it and nobody answered
 }
 export interface WorkState {
   emails: Email[] // newest first; done ones linger briefly then drop
@@ -718,7 +717,7 @@ export type GameEvent =
   | { type: 'meetingOver'; meetingId: string } // one you joined has ended
   | { type: 'calledOn'; meetingId: string }
   | { type: 'calloutAnswered'; meetingId: string; auto: boolean }
-  | { type: 'calloutMissed'; meetingId: string; first: boolean } // first: of this meeting
+  | { type: 'calloutMissed'; meetingId: string }
   | { type: 'presence'; presence: 'active' | 'away' }
   | { type: 'signIn'; step: 'code' | 'wrong' | 'in' } // the code reached your phone, a wrong digit, unlocked
   | { type: 'incidentStarted' }

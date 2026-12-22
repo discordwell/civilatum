@@ -41,7 +41,7 @@ function book(s: GameState, def: MeetingDef, startMin: number): Meeting {
     calloutsLeft: callouts.length,
     pendingCallouts: callouts.map((c) => ({ question: fillText(s, c.question), bluff: fillText(s, c.bluff) })),
     nextCalloutIn: 0,
-    silent: false,
+   
   }
 }
 
@@ -91,10 +91,8 @@ function calloutTimedOut(s: GameState, m: Meeting): void {
     toast(s, `Your AI notetaker answered for you: "${bluff}"`, 'good', 'work')
     return
   }
-  const first = !m.silent
-  m.silent = true
   settleMissed(s, M.calloutMissed, REASON.calloutMissed, 'meetings', WORK.gradeWeight.callout)
-  emit(s, { type: 'calloutMissed', meetingId: m.id, first })
+  emit(s, { type: 'calloutMissed', meetingId: m.id })
   toast(s, `Called on in "${m.title}". You said nothing.`, 'bad', 'work')
 }
 
