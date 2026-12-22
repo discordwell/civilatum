@@ -1385,6 +1385,12 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
     text(['LEFT', 'SCORE', 'KILLS'][i], 74 * u, y, 12, i ? '#bad1cf' : amber, 'left', 43 * u)
     text([H.left, H.score.toLocaleString('en-US'), H.kills][i], 170 * u, y, 17, paper, 'right', 54 * u)
   }
+  // Under it, small: the lives left in this round, and the matches won in a row.
+  rect(left, 82 * u, 168 * u, 20 * u, black)
+  text('LIVES', 20 * u, 92.5 * u, 12, '#bad1cf', 'left', 34 * u)
+  for (let i = 0; i < H.downs.of; i++)
+    rect((56 + i * 9) * u, 88 * u, 6 * u, 9 * u, i < H.downs.left ? H.downs.left === 1 ? danger : mint : '#34474b')
+  text('STREAK ' + H.streak, 170 * u, 92.5 * u, 12, H.streak ? amber : '#bad1cf', 'right', 64 * u)
   const hy = boxes.health.y + 6 * u
   const hp = H.hp <= 30 ? danger : mint
   rect(left, hy, 186 * u, 41 * u, black)

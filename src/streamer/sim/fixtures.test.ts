@@ -23,6 +23,8 @@ it('every named fixture is still the state its name promises', () => {
     playtest: (s) => s.clock.phase === 'live' && s.build.playtest !== null,
     bigWin: (s) => s.clock.phase === 'live' && s.gacha.machine.balls[0]?.slot === 'legendary',
     jackpot: (s) => s.clock.phase === 'live' && s.gacha.machine.balls[0]?.slot === 'jackpot',
+    victory: (s) => s.clock.phase === 'live' && s.audience.share.deadwatch > 0 && s.deadwatch.streak > 0,
+    defeat: (s) => s.clock.phase === 'live' && s.audience.share.deadwatch > 0 && s.deadwatch.streak > 0,
   }
   for (const name of FIXTURES) {
     const s = fixtureState(name)

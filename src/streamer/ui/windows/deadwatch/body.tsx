@@ -6,22 +6,35 @@ import { useState } from 'react'
 import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'
 import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
+import { endMatch } from '../../../deadwatch/engine'
 import type { DeadwatchState } from '../../../deadwatch/engine'
 import type { GameState } from '../../../sim/types'
 import { gameOut } from '../../audio/engine'
 import { runShift } from '../../keys'
 import { act, useGame } from '../../store'
-import { isDevSession } from '../../url'
+import { isDevSession, urlFixture } from '../../url'
 import { camCover } from '../camCover'
 import type { BodyProps } from '../types'
 
-let kept: { key: string; session: DeadwatchSession } | null = null
+let kept: { seed: number; session: DeadwatchSession } | null = null
 
-/** Today's match: a new run or a new day deals a fresh one. */
+/**
+ * The run's match: a match is longer than a day's play of it, so it goes on from one day to the next. A page opened on
+ * a saved run begins a new match, the streak as it was.
+ */
 function sessionFor(s: GameState): DeadwatchSession {
-  const key = `${s.seed}:${s.clock.day}`
-  if (kept?.key !== key) kept = { key, session: createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0) }
+  if (kept?.seed !== s.seed) {
+    kept = { seed: s.seed, session: createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak) }
+    endSoon(kept.session)
+  }
   return kept.session
+}
+
+/** ?fixture=victory and ?fixture=defeat: the match is won, or lost, two seconds after the page opens on it. */
+function endSoon({ match }: DeadwatchSession): void {
+  const fixture = urlFixture()
+  if (fixture !== 'victory' && fixture !== 'defeat') return
+  setTimeout(() => match.ending ?? endMatch(match, fixture === 'victory'), 2000)
 }
 
 const SPEED_KEY = 'streamer/deadwatch/mouse'

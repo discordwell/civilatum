@@ -359,8 +359,20 @@ the stream, chat asks for Deadwatch.
 **Deadwatch.** A basic first-person shooter, and free. (user, 2026-12-21) "It should behave more like an actual
 first-person shooter"; "maybe it looks kind of like Call of Duty Zombies. But really I was thinking just like a basic
 first-person shooter." You hold a shut tram depot against waves of the dead, who climb in through the holes in its walls
-and find their way to you. A round is a number of them, not a clock, so a slow player stays in the easy ones; each round
-brings more, faster. A click takes the mouse, and Esc gives it back:
+and find their way to you. A round is a number of them, not a clock, and each round brings more, faster.
+
+A match is three rounds (`MATCH` in `deadwatch/engine.ts`). Clear the third and you win it; go down five times in one round
+and you lose it. Either way the match ends in fifteen seconds of its own: (user, 2026-12-22) "Deadwatch it's winning a
+Victory Royale or some key match; the game shows fireworks and your character dancing. Normally games don't have big "you
+lose" animations but we'll make an exception here." Won, you see who you have been all along, Dot, the night conductor,
+dancing, and the light behind the game is green; lost, the dead rub it in, and it is red. Then the next match starts by
+itself. The HUD keeps the lives left in the round and the **streak**, the matches won in a row: each win starts the next
+match two rounds further on, so a streak ends where the rounds are too much for your hands, and a loss puts you back in the
+easy ones. A match goes on from one day to the next, and the streak from a saved run. Nothing in the match moves while an
+ending plays, and what chat was told of your play stays as it was. The scenes and their music are in `deadwatch/ending/`,
+drawn on a canvas of their own whichever look is on.
+
+A click takes the mouse, and Esc gives it back:
 
 | Key | In Deadwatch |
 |---|---|
@@ -373,8 +385,8 @@ brings more, faster. A click takes the mouse, and Esc gives it back:
 | T, `=`, `-`, Tab, Alt and a key | The desk's own, as everywhere, running too: a Shift held to run is no part of Shift+Tab or Alt+Shift+1 until you let it go. Only Alt+Shift+M still mutes. |
 
 A shot to the head drops a walker, and three to the body do. They swing before they hurt, and a step back in time costs
-nothing. Out of health you are down for three seconds, then up again with the near ones thrown back; only the shotgun is
-lost. A cleared round shows its scoreboard: kills, headshots, hits, kills a minute, times down, score. The match runs on
+nothing. Out of health you are down for three seconds, then up again with the near ones thrown back and the nearest dead;
+only the shotgun is lost. A cleared round shows its scoreboard: kills, headshots, hits, kills a minute, times down, score. The match runs on
 when it loses focus, and it reads idle then. (user, 2026-12-14) "if you're just sitting around in Overlock or if you're
 just playing on autopilot, people are just going to be so annoyed." Six seconds in which your hands change nothing are
 idle, and a key held into a wall or a weight on the button changes nothing. A frozen aim, shot after shot at nobody, and
@@ -645,7 +657,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
-| `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
+| `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
@@ -734,7 +746,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 |---|---|
 | `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=deadwatch`. |
 | `&seed=<n>` | Pins the run's dice. |
-| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`, `crash`, `oneshot`, `bigWin`, `jackpot`, `victory`, `defeat`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as Claudeus Maximus without it. |

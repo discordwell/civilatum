@@ -1,7 +1,7 @@
 // What the HUD says: every number and every word on the shooter's picture, worked out here once so both looks say the
 // same true things and a test can read them. A look decides only how they are drawn. The memory holds what outlasts the
 // step it happened in: the mark on the crosshair, the points floating up, the banner. Pure.
-import { DOWN_SEC, GUNS, MAX_HP, lookAlong, nextWaveIn, waveLeft, wrap } from './engine'
+import { DOWN_SEC, GUNS, MATCH, MAX_HP, downsLeft, lookAlong, nextWaveIn, waveLeft, wrap } from './engine'
 import type { DeadwatchEvent, DeadwatchState, Part, Point3 } from './engine'
 import { killsAMinute, roundHitRate } from './report'
 
@@ -15,6 +15,10 @@ export interface Box {
 
 export interface Hud {
   round: number
+  /** Matches won in a row. (user, 2026-12-22) try not to be "happy about losing your Deadwatch streak" */
+  streak: number
+  /** Times the player can still go down this round before the match is lost, of how many. */
+  downs: { left: number; of: number }
   /** The dead left in this wave, in the building or still to come; 0 between waves. */
   left: number
   score: number
@@ -113,7 +117,7 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         m.banner = { text: e.count === 3 ? 'THREE DOWN' : e.count === 5 ? 'FIVE DOWN' : `${e.count} DOWN`, sub: `+${e.points}`, at: s.t, tone: 'good' }
         break
       case 'wave':
-        m.banner = { text: `ROUND ${e.round}`, sub: '', at: s.t, tone: 'plain' }
+        m.banner = { text: `ROUND ${e.round} OF ${MATCH.rounds}`, sub: e.round === MATCH.rounds ? 'Clear it and you win' : '', at: s.t, tone: 'plain' }
         break
       case 'spawn':
         if (e.kind === 'brute') m.banner = { text: 'A BIG ONE', sub: 'it carries a shotgun', at: s.t, tone: 'bad' }
@@ -122,7 +126,12 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         m.banner = { text: 'SHOTGUN', sub: '', at: s.t, tone: 'good' }
         break
       case 'respawn':
-        m.banner = { text: 'BACK UP', sub: '', at: s.t, tone: 'good' }
+        m.banner = { text: 'BACK UP', sub: downsLeft(s) === 1 ? 'Last life' : `${downsLeft(s)} lives left`, at: s.t, tone: 'good' }
+        break
+      case 'match':
+        m.mark = null
+        m.banner = null
+        m.pops = []
         break
       case 'death':
         // What comes up now is said over the middle of the picture: nothing floats across it.
@@ -200,9 +209,11 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
   const coming = nextWaveIn(s)
   return {
     round: s.round,
+    streak: s.streak,
+    downs: { left: s.phase === 'over' ? MATCH.downs : downsLeft(s), of: MATCH.downs },
     left: s.phase === 'over' || s.phase === 'intro' ? 0 : waveLeft(s),
     score: s.score,
-    kills: s.totals.kills,
+    kills: s.totals.kills - s.killsBefore,
     hp: Math.ceil(p.hp),
     hurt: hurtAge < HURT_SEC ? { age: hurtAge, from: wrap(p.hurtFrom - p.yaw), part: p.hurtPart } : null,
     gun: {
@@ -234,13 +245,13 @@ export const healthShare = (hud: Hud): number => hud.hp / MAX_HP
 export const hudUnit = (w: number, h: number): number => Math.max(0.62, Math.min(1.3, Math.min(w / 700, h / 540)))
 
 /**
- * Where the HUD's three corners are, in the picture's pixels: the round and the score top left, the health bottom left,
+ * Where the HUD's three corners are, in the picture's pixels: the round, the score, the downs and the streak top left, the health bottom left,
  * the gun bottom right. A look draws each inside its box, and the desk keeps the facecam off them (ui/desk/camFit.ts).
  */
 export function hudBoxes(w: number, h: number): { round: Box; health: Box; gun: Box } {
   const u = hudUnit(w, h)
   return {
-    round: { x: 0, y: 0, w: 190 * u, h: 92 * u },
+    round: { x: 0, y: 0, w: 190 * u, h: 112 * u },
     health: { x: 0, y: h - 58 * u, w: 210 * u, h: 58 * u },
     gun: { x: w - 180 * u, y: h - 70 * u, w: 180 * u, h: 70 * u },
   }

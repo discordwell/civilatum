@@ -16,7 +16,7 @@ import { light } from './systems/lights'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'morning', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest', 'crash', 'oneshot', 'bigWin', 'jackpot'] as const
+export const FIXTURES = ['fresh', 'morning', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest', 'crash', 'oneshot', 'bigWin', 'jackpot', 'victory', 'defeat'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
@@ -96,6 +96,18 @@ function playtestStage(seed: number): GameState {
   playFor(s, { ...expertKeeping, code: undefined }, 20, seed)
   dispatch(s, { type: 'build/playtest' })
   step(s, TICK_SEC)
+  return s
+}
+
+/**
+ * Live with Deadwatch filling the frame and the keys on it, matches already won in a row. The window ends the match two
+ * seconds after the page opens (ui/windows/deadwatch/body.tsx), so its ending and the light with it can be seen at once.
+ */
+function deadwatchDay(seed: number, streak: number): GameState {
+  const s = midMorning(seed)
+  playFor(s, { ...PROFILES.average, content: 'deadwatch' }, 40, seed)
+  dispatch(s, { type: 'desk/air', pane: 'deadwatch', zone: 'fill' })
+  s.deadwatch.streak = streak
   return s
 }
 
@@ -182,5 +194,9 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       return winning(seed, 'legendary')
     case 'jackpot':
       return winning(seed, 'jackpot')
+    case 'victory':
+      return deadwatchDay(seed, 2)
+    case 'defeat':
+      return deadwatchDay(seed, 4)
   }
 }
