@@ -8,7 +8,7 @@ import { buildTo } from '../../sim/systems/build'
 import { act, goLive, newGame, playUntil, talking } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { keyCap } from '../KeyCap'
-import { benchNotes, noteLine } from './notes'
+import { benchNotes, guestComing, noteLine } from './notes'
 import { PacePanel } from './Panels'
 import { benchBack, wayBackLine } from './wayBack'
 
@@ -35,12 +35,10 @@ describe('a guest day at $0', () => {
     s.guests.meter = 100
     s.guests.invite = 'due'
     const guest = s.guests.next
-    const line = wayBackLine(benchBack(s)!)
-    expect(line).toContain(`${guest}'s invite comes when you go live: accepted, it brings $10,000 of token credit for code.`)
-    expect(line).not.toContain('tokens and balls wait for chat to pay')
-    expect(line).not.toContain('The money is gone') // verify-bench-w3o-r1: it opened "The money is gone, but ..."
-    expect(line).toContain('The way back: Deadwatch is free.')
-    expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain(`${guest}'s invite comes when you go live`)
+    expect(guestComing(s)).toMatchObject({ guest, when: 'golive' })
+    expect(guestComing(s)!.credit).toBeGreaterThan(0)
+    expect(benchBack(s)!.lead).toContain(guest)
+    expect(benchBack(s)!.key).toBe(keyCap('deadwatch'))
   })
 
   it('says so of an invite waiting in the inbox too, and nothing of a guest once none is coming', () => {
@@ -52,11 +50,13 @@ describe('a guest day at $0', () => {
     const live = structuredClone(s)
     live.clock.phase = 'bench' // the same mail seen from a bench, as an invite that came overnight is
     live.money.balance = 0
-    expect(wayBackLine(benchBack(live)!)).toContain("invite waits in the inbox: accepted, it brings $10,000 of token credit")
+    expect(guestComing(live)).toMatchObject({ when: 'inbox' })
+    expect(benchBack(live)!.lead).toContain(guestComing(live)!.guest)
     const none = benchOf(3)
     none.money.balance = 0
     none.guests.invite = 'none'
-    expect(wayBackLine(benchBack(none)!)).toContain('The money is gone: tokens and balls wait for chat to pay.')
+    expect(guestComing(none)).toBeNull()
+    expect(benchBack(none)!.lead).not.toContain(none.guests.next)
   })
 })
 

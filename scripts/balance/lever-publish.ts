@@ -24,10 +24,11 @@ import { createGame, dispatch } from '../../src/streamer/sim/core'
 import { UNLOCKS, unlockStatus } from '../../src/streamer/sim/systems/agents'
 import { AGENTS } from '../../src/streamer/sim/systems/agents/tuning'
 import { earnedOf } from '../../src/streamer/sim/systems/money'
+import { UPGRADES, owns } from '../../src/streamer/sim/systems/upgrades'
 import type { Action, GameState } from '../../src/streamer/sim/types'
 import { TICK_SEC } from '../../src/streamer/sim/types'
 import { setupOf, typingOf } from '../../src/streamer/ui/bench/hands'
-import { NAMING, advice } from '../../src/streamer/ui/bench/levers'
+import { NAMING, advice, buyOf } from '../../src/streamer/ui/bench/levers'
 import type { Lever, Naming } from '../../src/streamer/ui/bench/levers'
 import { forecast } from '../../src/streamer/ui/bench/pace'
 
@@ -80,10 +81,18 @@ function singles(s: GameState): { arm: string; acts: Action[] }[] {
     out.push({ arm: `a ${ORDINAL[n]} terminal`, acts: Array.from({ length: n - a.terminals.length }, () => ({ type: 'agents/open' }) as Action) })
   if (!a.fast) out.push({ arm: 'Fast', acts: [{ type: 'agents/fast', on: true }] })
   const price = (id: string): number => UNLOCKS.find((u) => u.id === id)!.price
-  const open = (id: 'swarm' | 'climbing' | 'chestRig' | 'conductor'): boolean => unlockStatus(s, id) === 'open'
+  const open = (id: 'swarm' | 'planner' | 'climbing' | 'chestRig' | 'conductor'): boolean => unlockStatus(s, id) === 'open'
   const buy = (...ids: string[]): Action[] => ids.map((id) => ({ type: 'agents/buy', id }) as Action)
   const pays = (...ids: string[]): boolean => s.money.balance >= ids.reduce((x, id) => x + price(id), 0)
   if (open('swarm') && pays('swarm')) out.push({ arm: 'the Swarm', acts: [...buy('swarm'), fill(s)] })
+  if (open('planner') && pays('planner')) out.push({ arm: 'the Planner', acts: [...buy('planner'), fill(s)] })
+  // The Swarm with the worker cap's first rung, which gives it the agents (build-money-w3t).
+  const cap = UPGRADES.workers8.price
+  if (!owns(s, 'workers8') && s.money.balance >= cap + (open('swarm') ? price('swarm') : 0))
+    out.push({
+      arm: open('swarm') ? 'the Cubicles and the Swarm' : 'the Cubicles',
+      acts: [{ type: 'mods/buy', id: 'workers8' }, ...(open('swarm') ? [...buy('swarm'), fill(s)] : [])],
+    })
   if (open('climbing') && pays('climbing')) out.push({ arm: 'the Climbing Harness', acts: [...buy('climbing'), fill(s)] })
   if (open('chestRig') && pays('chestRig')) out.push({ arm: 'the Chest Rig', acts: [...buy('chestRig'), fill(s)] })
   const ring: Action = { type: 'agents/head', harness: 1, on: true }
@@ -94,7 +103,7 @@ function singles(s: GameState): { arm: string; acts: Action[] }[] {
 }
 
 /** A lever the bench names, as its shop rows and its button take it: each part bought, then the rest at once. */
-const taken = (l: Lever): Action[] => [...l.buy.map((id) => ({ type: 'agents/buy', id }) as Action), ...l.rest]
+const taken = (l: Lever): Action[] => [...l.buy.map(buyOf), ...l.rest]
 
 /** The bench's model on the arm's desk: the day it prints and the typing it adds a day over the bench's own desk. */
 function said(bench: GameState, s: GameState): { said: number | null; typing: number | null } {

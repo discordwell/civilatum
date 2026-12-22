@@ -4,7 +4,8 @@
 // bench every desk of a grid is put in place, the money topped up so it never holds a job, and one stream day is
 // played with nothing else changed (no shopping). The desks: 1 to 4 terminals, Regular or Fast, and harnesses made by
 // their spell's recipe from cards granted free: the bench's own, a raw Builder, with the Swarm, the Climbing Harness,
-// the Chest Rig, both straps with the Swarm, and the Chest Rig with the Conductor on its head ring (after
+// the Chest Rig, both straps with the Swarm, the Swarm with the worker cap's first rung, and the Chest Rig with the
+// Conductor on its head ring (after
 // notes/build-bench-w3o/grid.ts and notes/fix-bench-w3o-r2/cgrid.ts, which fitted the constants as they stand).
 //
 // The fit: on each bench, every desk's points against the bench's own desk in Regular on its fewest terminals, the log
@@ -31,7 +32,7 @@ import { presetHarness } from '../../src/streamer/sim/systems/agents/cards'
 import { STRAPS } from '../../src/streamer/sim/systems/agents/tuning'
 import type { Harness } from '../../src/streamer/sim/systems/agents/types'
 import { earnedOf } from '../../src/streamer/sim/systems/money'
-import { tokenPrice, workerCap } from '../../src/streamer/sim/systems/upgrades'
+import { owns, tokenPrice, workerCap } from '../../src/streamer/sim/systems/upgrades'
 import type { GameState } from '../../src/streamer/sim/types'
 import { HANDS_MODEL, measure, pointsPerSec } from '../../src/streamer/ui/bench/hands'
 import type { HandsModel, Setup } from '../../src/streamer/ui/bench/hands'
@@ -54,7 +55,7 @@ interface Row {
 
 // ---------- the grid ----------
 
-type Part = 'swarm' | 'climbing' | 'chestRig' | 'conductor'
+type Part = 'swarm' | 'climbing' | 'chestRig' | 'conductor' | 'workers8'
 const KINDS: Record<string, Part[] | 'raw'> = {
   own: [],
   raw: 'raw',
@@ -64,10 +65,15 @@ const KINDS: Record<string, Part[] | 'raw'> = {
   rigSwarm: ['climbing', 'chestRig', 'swarm'],
   climbSwarm: ['climbing', 'swarm'],
   conductor: ['climbing', 'chestRig', 'conductor'],
+  // The worker cap's first rung is a lever since a job got long enough for four terminals to fill a cap of 4
+  // (build-money-w3t): the Swarm with room for it, on the strap as it is and on the Chest Rig.
+  capSwarm: ['workers8', 'swarm'],
+  capRigSwarm: ['workers8', 'climbing', 'chestRig', 'swarm'],
 }
 
 /** Own `id` on a copy of the bench, as the shop would grant it, or by hand where its build is not reached yet. */
 function own(s: GameState, id: Part): void {
+  if (id === 'workers8') return void (owns(s, id) || s.mods.owned.push(id))
   if (unlockStatus(s, id) === 'owned' || grant(s, id)) return
   if (id === 'climbing' || id === 'chestRig') {
     s.agents.strap = id
@@ -80,7 +86,7 @@ function variant(bench: GameState, kind: string, terms: number, fast: boolean): 
   const s = structuredClone(bench)
   const k = KINDS[kind]!
   if (k !== 'raw') {
-    const fresh = k.filter((id) => unlockStatus(s, id) !== 'owned')
+    const fresh = k.filter((id) => (id === 'workers8' ? !owns(s, id) : unlockStatus(s, id) !== 'owned'))
     if (k.length > 0 && fresh.length === 0 && kind !== 'conductor') return null // nothing new: the same as own
     for (const id of k) own(s, id)
   }
@@ -120,7 +126,7 @@ function grid(name: string, seed: number, days: number[]): void {
           const v = variant(s, kind, terms, fast)
           if (!v) continue
           const h0 = v.agents.harnesses[0]!
-          const key = `${h0.head}|${h0.slots.join()}|${v.agents.strap}|${terms}|${fast}`
+          const key = `${h0.head}|${h0.slots.join()}|${v.agents.strap}|${workerCap(v)}|${terms}|${fast}`
           if (seen.has(key)) continue
           seen.add(key)
           const conduct = h0.head

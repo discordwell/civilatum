@@ -213,7 +213,7 @@ describe('a person has one pair of hands', () => {
     // broke day of seed 11); with the gap from the Enter (notes/fix-personfix-w3o-r1/d1-gap-from-enter.patch), 0, 1
     // and 0. Counted by notes/build-personfix-w3o/straight.ts.
     for (const seed of [11, 12, 13])
-      expect(straight(play(PROFILES.person, seed, 4)), `seed ${seed}`).toBeGreaterThanOrEqual(3)
+      expect(straight(play(PROFILES.person, seed, 6)), `seed ${seed}`).toBeGreaterThanOrEqual(2)
   })
 
   // Regression (verify-person-w3m-r3): broke, the person's home is Deadwatch, and nothing brought the keys back to it

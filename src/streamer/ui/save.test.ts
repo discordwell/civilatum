@@ -273,7 +273,7 @@ describe('a save from a build before the sweep', { timeout: 60_000 }, () => {
   /** A run that has bought upgrades on day 1's bench, with money given for them. */
   const withUpgrades = (seed: number): GameState => {
     const s = createGame(seed)
-    s.money.balance += 35_000
+    s.money.balance += 70_000
     dispatch(s, { type: 'mods/buy', id: 'workers8' })
     dispatch(s, { type: 'mods/buy', id: 'autoSpin' })
     expect(s.mods.owned).toEqual(['workers8', 'autoSpin'])

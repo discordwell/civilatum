@@ -8,15 +8,19 @@ export const CLOCK = {
   // streams and burn yourself into poverty you just lose audience each time": a dead stream costs fans instead
   // (AUDIENCE.deadStreamFans). Until then day 20 ended an unpublished run, and so did three dead streams in a row.
   /**
-   * Published by this day is early; from lateFrom on it is late; between, on time. Early was day 4 (economy.md's
-   * speedrun, from a prototype where tokens cost a tenth of today's). Moved to day 6 on 2026-12-16 (build-economy-w3e)
-   * against scripts/balance/streamer-season.ts: the best play the bot has (the best profile: 7 keys a second, every
-   * card and upgrade, a Conductor from day 3, fast mode while the money holds) publishes on day 6 on 9 or 10 of seeds
-   * 1 to 11 (fix-economy-w3e-r1). Day 1 has no Swarm to buy, so its points are what can be typed; from day 3 the best
-   * is limited by money, reaching 10,000 points late on day 5; stage 3 then takes most of day 6, 90-second playtests
-   * of the last build, and a fix that does not hold can push the last one past midnight. The expert publishes on
-   * days 7 and 8, the keys player on 8 to 10, the average keys-only player on 13 and 14.
+   * Published by this day is early; from lateFrom on it is late; between, on time. Two lines of a score, not deadlines:
+   * nothing happens on either day, and no screen names the second before a run is published (ui/bench/pace.ts).
+   * (user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if
+   * you're not great at video games, you can do it. Note that a human who is bad is different from an agent playing that
+   * just keeps doing the same boneheaded thing over and over and over. The point is to make the human who is bad have to
+   * actually Kind of optimize."
+   * On time is set by a beginner who learns (sim/beginner.ts LEARNER, the `beginner` profile): slow hands, a first day of
+   * dead ends, a night's money at the machine, and some of what the bench says acted on. The same hands that never learn
+   * (`stuck`) publish around day 74. Early is set by the best one pair of hands does (`personBest`). Measured with
+   *   npx tsx scripts/balance/streamer-money.ts 4201-4216 stuck,beginner,follower,personBest,best
+   * and docs/BALANCE.md has the table. Early was day 4, then day 6 (2026-12-16), a mark only the scripts that type, spin
+   * and talk in the same second reached; late was from day 11.
    */
-  earlyBy: 6,
-  lateFrom: 11,
+  earlyBy: 7,
+  lateFrom: 17,
 }

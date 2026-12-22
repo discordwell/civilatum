@@ -391,7 +391,7 @@ describe('the bench by mouse', () => {
   it('names every rail section in a bar always in view, with how many things the money buys', () => {
     const s = newGame(2)
     buildTo(s, 300)
-    s.money.balance = 5_500 // the Climbing Harness costs $5,000 since build-economy-w3e (it was $2,000)
+    s.money.balance = 10_500 // the Climbing Harness costs $10,000 since the dollars doubled (build-money-w3t)
     loadState(s)
     const html = renderToStaticMarkup(<BenchScreen />)
     const bar = html.slice(html.indexOf('class="bn-rail-jump"'))

@@ -1236,7 +1236,8 @@ Money is counted two ways, and a sentence about how often money "held the build 
 refuse waited on a free terminal: nothing ran there that could have. Money was **short** while it stopped the build,
 and also while the bot kept out of fast mode because its balance and credit could not carry the jobs that ran, plus one
 more of its biggest harness only when a terminal was free to start it, or ran a smaller harness than its biggest swarm,
-with room for it under the worker cap, because the money could not carry the swarm (`moneyHolds` in
+with room for it under the worker cap, because the money could not carry the swarm, or, for a player who follows the
+bench, while the lever the bench named needs more than there is (`moneyHolds` in
 `sim/systems/agents/bot.ts`): money that is not there either way, but in the second two the build goes on, slower.
 The profiles that code with `CODE_STYLES` decide fast mode and their swarm live. Of the person profiles
 (`sim/person.ts`), `person` and `personMic` want neither, so for them short and stopped are the same seconds.
@@ -1285,8 +1286,8 @@ So money limits the player, and the day a run publishes follows from how well it
 money should be what holds back the expert, keys and average players' build on most days (money short, the season
 script's `shortD`, once called `bound`), and what a player earns should come mostly from the audience (mail at most
 about a third, the script's `mail`). Publishing by `CLOCK.earlyBy` is early, and from `CLOCK.lateFrom` it is late: the
-best publishes early on at least 4 seeds in 5 and never later than day 7, the expert and the keys player on time, and
-the average and careful players late. Nothing loses a run, and the weak player always publishes: both are the owner's
+best publishes early on at least 4 seeds in 5, and every scripted player who changes something is out on time ("Money as
+the limit, and the score's lines", below, has how the two lines were set). Nothing loses a run, and the weak player always publishes: both are the owner's
 calls of 2026-12-19, above. No day is the last and no number of dead streams ends a run; a player who buys nothing and
 changes nothing still publishes (`brute`). A dead stream costs fans, and a channel dead streams took to the floor of
 fans climbs back by playing Deadwatch ("The way back", below). Every player meets the first guest by day 3, a player on
@@ -1313,9 +1314,76 @@ talks through the Say box, and calls out with T while a playtest or Deadwatch ha
 | `silent` | None | Puts code on stream and says nothing. |
 | `absent` | None | Goes live with whatever the desk shows and does nothing. |
 
+### Money as the limit, and the score's lines
+
+- (user, 2026-12-14) "money is your primary limit"
+- (user, 2026-12-21) "Yeah I think that seems fine", to money becoming the limit by a bigger job per prompt and dearer
+  agent time together, each starting at 2x, with the deadlines retuned.
+- (user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if you're
+  not great at video games, you can do it. Note that a human who is bad is different from an agent playing that just keeps
+  doing the same boneheaded thing over and over and over. The point is to make the human who is bad have to actually Kind
+  of optimize."
+
+One command measures all of it, and a number turned on its line is tried without editing anything:
+
+```sh
+npx tsx scripts/balance/streamer-money.ts 4201-4216 stuck,beginner,follower,followerMic,personBest,best
+npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,follower AGENTS.workerSec=80 AGENTS.stageSec.build=80
+```
+
+**What changed** (`build-money-w3t`).
+
+| | before | now | where |
+|---|---|---|---|
+| A build stage: what one Enter starts | 40 s, one pass | 120 s, three passes of 40 s | `AGENTS.stageSec`, `AGENTS.passSec` |
+| A wrong turn, an agent a pass | 0.35 | 0.2 | `AGENTS.turnChance` |
+| A permission prompt, a pass | 0.5 | 0.25 | `AGENTS.askChance` |
+| An agent, a second | $32 | $64 | `AGENTS.workerSec` |
+| Subs and bits, a second per 1,000 viewers at interest 100 | $0.85 | $1.70 | `MONEY.subPer1k` |
+| A donation, on average | $108 | $215 | `MONEY.donoSizes` |
+| Mail pays its written sum at | 95,000 viewers | 60,000 (twice the pay at any size) | `INBOX.payViewers` |
+| A guest's token credit | $10,000 | $20,000 | `content/mail.ts` |
+| The first bench's money | $12,000 | $50,000 | `MONEY.startMoney` |
+| The shop, but for the Planner and the Tester | | twice the price | `agents/shop.ts`, `upgrades/tuning.ts` |
+| Early, On time | by day 6, by day 10 | by day 7, by day 16 | `CLOCK.earlyBy`, `CLOCK.lateFrom` |
+
+**Why the pay moved with the price.** What the price of agent time does to a channel is its ratio to the pay. At $64 on
+the old pay the critical audience was 63,945 fans, more than the 40,000 a run starts with, and from the floor the climb to
+it, which slows as it nears 40,000 (`comeback()`), would have been days longer. So every dollar doubled and the critical
+audience is 31,973 as before. What makes money the limit is the other half: a prompt that works three times as long takes
+a third of the typing a point, and a bench that always has something bigger to burn it on (the worker cap's rungs and the
+Planner are levers now, and the money rule asks for the day the hands would run and not every terminal at full tilt).
+
+**Why three times the job, not two.** Measured on the way, with $24,000 on the first bench and a job of one long pass
+(seeds 4201 to 4206): at twice the job the beginner who learns published on day 16.3 and the player who follows the bench on day 9.5 with
+its hands holding the build back for 44% of its live seconds; at 2.5 times, days 15.3 and 9.3; at three times, days 13.5
+and 9.0 with 35%. A higher pay in place of a bigger job did little (day 15.5 at a fifth more): more money bought more
+prompts to type, and a worse stream.
+
+**The players.** `follower` is `person` (one pair of hands at a person's speed, on keys) who each morning takes the lever
+the bench names while the money carries it, and buys and sets up nothing else; `followerMic` has a microphone and a camera.
+`beginner` (`sim/beginner.ts`) is somebody on a first run who is not good at video games: 30 words a minute, late to react,
+the careless hand at Deadwatch, a first day of dead ends, a night's money at Gacha Gamblor, cards in the wrong sleeves,
+mail forgotten; and it learns, a little quicker over the first five days, a mistake made once or twice and not every day,
+and some of what the bench says acted on, more of it each day. `stuck` is the same hands on the same first day, every day.
+
+@@TABLE@@
+
+Shares are of the live seconds of the building days (day 2 to the day before publishing), as `scripts/balance/limits.ts`
+counts them: the hands (a ticket and the money were there, the hands were elsewhere), money stopped a terminal, money was
+short (stopped, or the lever the bench named needed more than there was), every terminal busy, a playtest running.
+
+**The lines.** On time is by day 16: the beginner who learns makes it on @@ONTIME@@ runs, a day or more in hand on
+@@SPARE@@, and the one who never learns on none, though it is out on day @@STUCK@@. Early is by day 7: the best scripted
+player makes it on every run, and the best of one pair of hands (`personBest`) on @@EARLY@@.
+
+**The way back** takes no longer: from the floor, broke (`FROM=floored`), `person` was back at the critical audience after
+3.3 stream days and the beginner after 3.6 before this, and after 2.9 and 3.4 now (seeds 4201 to 4208).
+
 ### Results
 
-The code of `streamer/rules` (2026-12-19, `fix-rules-w3i-r1`, commit b71cbf2: the rules unit with the offers unit's
+Measured before one prompt worked three times as long and the dollars doubled (above): the paces, the money and the words
+of this table are of that build, and what each profile is is unchanged. The code of `streamer/rules` (2026-12-19, `fix-rules-w3i-r1`, commit b71cbf2: the rules unit with the offers unit's
 mail curve merged in, and the best buying prompt caching after the Swarm). The six profiles that code played seeds 1001
 to 1016 with the script's cap at 40 days, and `brute` and the three that never publish played seeds 1001 to 1008 with
 the cap at 60. "Published" is the day of publishing, with the number of seeds in brackets. "Short" counts the days from
@@ -1419,12 +1487,12 @@ you do have to play deadwatch to build up a critical audience again. but you can
   29,046 on day 1 (day 1 cannot die), to about 21,950 on its first dead day (about 5% while chat leaves, then the
   fifth), and reaches the floor on day 11 on all eight.
 - **The floor.** 2,000 fans (`AUDIENCE.fanFloor`), 5% of the 40,000 a new channel starts with. A floored channel's
-  ordinary stream earns about $1 to $4 a second, an agent's raw prompt costs $32, so coding from the floor goes on
+  ordinary stream earns about $2 to $8 a second, an agent's raw prompt costs $64, so coding from the floor goes on
   slowly, and the comeback below is in proportion to the fans there are to bring others back, so it starts slow.
 - **The critical audience.** The channel size from which an ordinary stream's income pays for agent time again:
   `criticalFans()` in `sim/systems/money`, the fans at which a stream of entertainment 1 (interest
   `interestTarget(1)`, 60), with the viewers that interest settles at, earns one agent's raw prompt in Regular mode
-  (`AGENTS.workerSec` a second, $32). It is 31,973 fans. `money.test.ts` measures the income there over eight seeds.
+  (`AGENTS.workerSec` a second, $64). It is 31,973 fans, as it was at $32 and half the pay. `money.test.ts` measures the income there over eight seeds.
 - **The comeback.** Under the 40,000 a channel starts with, a played stream wins fans back: each live second,
   `AUDIENCE.comebackRate` (0.006) of the fans, times what is left to win back (1 - fans / 40,000), times the square
   root of how far interest is over chat's bored band (25, `AUDIENCE.comebackFrom`) out of the 75 above it
@@ -1556,6 +1624,9 @@ bench, `fix-lever-w3q-r1`), while a stream day's income fell from about $210,000
 So the bench names a lever that adds typing when it is the soonest the money carries, and says what it costs.
 
 ### Where the numbers came from
+
+The newest pass is "Money as the limit, and the score's lines", above (2026-12-21, `build-money-w3t`). The passes below
+came before it, in dollars worth half of today's and with a build stage of 40 seconds.
 
 Each pass below measured with the season script, or the bot before it, on its own branch. The comment on each value it
 changed has the before and the after, and the unit's notes are in `.drafts/streamer/notes/<label>.md`, outside git.

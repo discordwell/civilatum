@@ -252,7 +252,7 @@ describe("the owner's intent for the code", () => {
       // best hand (the pro's) seed 1's stream earns $24,134 and the balance reaches $16,958 of the $23,760 that starts
       // the job again, so no work comes back before midnight; seeds 2 and 3 recover (build-aim-w3k broke.ts).
       const s = equipped(seed, ['CRANK IT'], 32)
-      s.money.balance = 2_000
+      s.money.balance = 20_000 // its start, 10 s of $1,584 a second, and no more
       const crank = coder({ spells: 'CRANK IT', fast: true, terminals: 1 })
       const bot = makeBot({ ...crank, content: 'auto', deadwatch: 'skilled' }, seed)
       let stalledAt: number | null = null
