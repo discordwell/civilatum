@@ -100,7 +100,7 @@ export interface JobState {
 // to explain game mechanics that the player might have been missing. You should be like, 'Here are the causes,' and sort
 // of, 'Here's how much they matter.'"
 /**
- * What takes job security, as HR sorts it (job/causes.ts): every reason it falls belongs to one.
+ * What takes job security, as HR sorts it (job/record.ts): every reason it falls belongs to one.
  * away: showing as Away. mail, chat: left to run out. meetings: skipped, or silent when called on. mistakes: a wrong
  * call on mail, a bad reply. systems: fallen, or offline. public: the internet talking, a letter from Congress.
  * review: a night's D or F. agents: something one of your agents did on its own.
@@ -134,7 +134,7 @@ export interface PlanGoal {
 }
 /**
  * The file HR has open on you.
- * called: job security fell to JOB_TUNING.plan.at, HR waits on Conferral, and until you call in it cannot fall further
+ * called: job security fell to PLAN_AT, HR waits on Conferral, and until you call in it cannot fall further
  *   ("You can pause further declines until that starts").
  * on: her call is over. (user, 2026-12-22) "They schedule a meeting exactly 3 days from the unskippable one. ... At the
  *   meeting it literally is just: Are you at that 40% mark?" Nobody can fire you before it.
@@ -745,7 +745,9 @@ export type GameEvent =
   | { type: 'heat'; delta: number; reason: string }
   | { type: 'heatStage'; stage: number }
   | { type: 'congressLetter' } // heat hit 100: security -25, heat back to 70; the feed posts the letter
-  | { type: 'security'; delta: number; reason: string }
+  // How far job security moved, after any floor, and what for. running: one second's worth of something that goes on
+  // taking it (showing as Away, a system down): the meter adds those up (ui/shell/changes.ts)
+  | { type: 'security'; delta: number; reason: string; cause: JobCause; running: boolean }
   | { type: 'bossText'; id: number; kind: BossTextKind } // a text from your boss reached your phone (job.boss.texts)
   | { type: 'callStarted'; who: JobCall['who'] }
   | { type: 'callEnded'; who: JobCall['who'] }

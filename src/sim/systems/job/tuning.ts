@@ -78,8 +78,8 @@ export const JOB_TUNING = {
   congressSecurity: -25,
   congressHeatAfter: 70,
 
-  // A change smaller than this updates the number without a 'security' or 'heat' event, so per-tick drains
-  // (thousandths) do not flood the UI. Work and the incident land their drains once a second, which does count.
+  // A change of heat smaller than this updates the number without a 'heat' event, so what rises or cools a little every
+  // tick does not flood the UI.
   eventMinDelta: 0.01,
 
   // The day-end review. score = handled / (handled + fumbled * fumbleWeight + missed * missWeight). Each item

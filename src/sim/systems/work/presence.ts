@@ -3,9 +3,9 @@
 // keeps the dot Active, which stops all four, but not the compounding of misses while you are off the laptop
 // (shared.isAway). Sitting down at the locked laptop shows its lock screen until you type the code (work.signin).
 import type { GameState } from '../../types'
-import { emit, isLookingAt } from '../../util'
+import { emit, isLookingAt, secondsCrossed } from '../../util'
 import { randInt } from '../../rng'
-import { adjustSecurity } from '../job'
+import { drainSecurity } from '../job'
 import { WORK } from './tuning'
 import { REASON, isAway } from './shared'
 
@@ -22,9 +22,8 @@ export function tickPresence(s: GameState, dt: number): void {
   // isAway's `!looking` keeps you Active at the laptop even when awayGraceSec is 0.
   setPresence(s, isAway(s) && !s.mods.autoPresence ? 'away' : 'active')
   if (w.presence !== 'away') return
-  // The drain lands once per whole second of play: one security event a second rather than ten.
-  const seconds = Math.floor(s.clock.elapsedSec) - Math.floor(s.clock.elapsedSec - dt)
-  if (seconds > 0) adjustSecurity(s, -WORK.presence.awayDrainPerSec * seconds, REASON.away, 'away')
+  const seconds = secondsCrossed(s, dt)
+  if (seconds > 0) drainSecurity(s, -WORK.presence.awayDrainPerSec * seconds, REASON.away, 'away')
 }
 
 /**

@@ -102,6 +102,12 @@ export function isOnTrack({ kind, went }: PlanGoal): boolean {
   return went.all >= P.enough[kind] && went.ok >= P.need * went.all
 }
 
+/** You show as Away, and another hour of it puts this goal off track. */
+export function awayTakesGoal(s: GameState, g: PlanGoal): boolean {
+  const inAnHour = { ...g, went: { ok: g.went.ok, all: g.went.all + 60 } }
+  return g.kind === 'away' && g.onTrack && s.work.presence === 'away' && !isOnTrack(inAnHour)
+}
+
 /** What landed before her call is not hers to count: only mail waits long enough for that to matter. */
 export function countsSince(s: GameState, waited: number): boolean {
   const since = s.job.plan?.since

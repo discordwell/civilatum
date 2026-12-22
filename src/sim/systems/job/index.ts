@@ -5,11 +5,11 @@ import { SIM_MIN_PER_SEC } from '../../types'
 import { FIRED_ENDINGS } from '../../../content/endings'
 import type { EndingText } from '../../../content/endings'
 import { HEAT_STAGES } from '../../../content/feed'
-import { PLAN_ENDINGS } from '../../../content/hr'
-import { canUse, clamp, emit, endGame, fmtClock, isLookingAt, isWorkHours, toast } from '../../util'
+import { GOALS, PLAN_ENDINGS } from '../../../content/hr'
+import { canUse, clamp, emit, endGame, fmtClock, isLookingAt, isWorkHours, secondsCrossed, toast } from '../../util'
 import { earn } from '../economy'
 import { pickEnding } from '../project/endings'
-import { bossReads, calledOn, freshBoss, nightTexts, noteSecond, sendGoalText, sendMorningTip } from './boss'
+import { bossReads, calledOn, freshBoss, nightTexts, noteSecond, sendMorningTip } from './boss'
 import { PLAN_AT, callIn, callPlan, countsSince, covers, hrCall, moveGoal, passesReview, planNotes, planStarts, probationStarts } from './plan'
 import { causeOf, changesOf, recordChange, recordPoints, recordThings, recordToday } from './record'
 import type { Change } from './record'
@@ -18,7 +18,7 @@ import { JOB_TUNING as T } from './tuning'
 
 export { JOB_TUNING } from './tuning'
 export { reviewDay } from './review'
-export { PLAN_AT, callIn, hrCall, hrWaits, passesReview, plansLeft, reviewAt } from './plan'
+export { PLAN_AT, awayTakesGoal, callIn, hrCall, hrWaits, passesReview, plansLeft, reviewAt } from './plan'
 export { otherPoints, shareOf, tipCause, worstOf } from './record'
 
 /**
@@ -37,20 +37,25 @@ export function securityFloor(s: GameState): number {
  * Change job security. `cause` is the line of HR's record a loss goes on (job/record.ts); a gain names what it was for.
  * Reasons show up in toasts and the day summary. Falling to PLAN_AT opens a file, or gets you called in the third time.
  * What a goal on that file measures takes nothing here: the goal has it (moveGoal). 0 is a firing, but not before HR's
- * second meeting. A change smaller than JOB_TUNING.eventMinDelta (a per-tick drain) raises no 'security' event.
+ * second meeting.
  */
 export function adjustSecurity(s: GameState, delta: number, reason: string, cause: JobCause): void {
-  if (!Number.isFinite(delta)) return // a bad number from another unit must not poison the slice
   if (delta < 0 && covers(s, cause)) return
   move(s, delta, reason, cause)
 }
 
-function move(s: GameState, delta: number, reason: string, cause: JobCause): void {
+/** The same for what goes on taking it, a second at a time: the meter shows it as one running total, not as a change each. */
+export function drainSecurity(s: GameState, delta: number, reason: string, cause: JobCause): void {
+  if (!covers(s, cause)) move(s, delta, reason, cause, true)
+}
+
+function move(s: GameState, delta: number, reason: string, cause: JobCause, running = false): void {
+  if (!Number.isFinite(delta)) return // a bad number from another unit must not poison the slice
   const before = s.job.security
   s.job.security = clamp(before + delta, securityFloor(s), 100)
   const applied = s.job.security - before
   if (applied < 0) recordPoints(s, cause, -applied)
-  if (Math.abs(delta) >= T.eventMinDelta && applied !== 0) emit(s, { type: 'security', delta: applied, reason })
+  if (applied !== 0) emit(s, { type: 'security', delta: applied, reason, cause, running })
   if (s.job.security <= 0 && s.job.plan?.stage !== 'on') return fire(s, firedCause(s, reason))
   if (!s.job.plan && delta < 0 && s.job.security <= PLAN_AT) callPlan(s)
 }
@@ -68,8 +73,7 @@ function count(s: GameState, c: Change, sinceHerCall: boolean): void {
 function hold(s: GameState, g: PlanGoal): void {
   const points = g.onTrack ? T.plan.hold : -T.plan.hold
   emit(s, { type: 'planGoal', kind: g.kind, onTrack: g.onTrack, points })
-  sendGoalText(s, g)
-  move(s, points, g.onTrack ? 'On track' : 'Off track', g.kind)
+  move(s, points, `${g.onTrack ? 'On track' : 'Off track'}: ${GOALS[g.kind].topic}`, g.kind)
 }
 
 /**
@@ -250,12 +254,13 @@ export const jobSystem: System = {
       if (isNeglecting(s)) adjustHeat(s, T.neglectHeatPerSec * dt, 'Neglecting the job')
     }
     if (s.mods.heatDecay > 0) changeHeat(s, -s.mods.heatDecay * dt, 'Cooling off')
-    if (working && s.job.heatStage > 0) adjustSecurity(s, -T.stageSecurityDrainPerSec * s.job.heatStage * dt, 'The internet is talking about you', 'public')
+    const seconds = secondsCrossed(s, dt)
+    if (working && seconds > 0 && s.job.heatStage > 0) drainSecurity(s, -T.stageSecurityDrainPerSec * s.job.heatStage * seconds, 'The internet is talking', 'public')
     const min = dt * SIM_MIN_PER_SEC
     const away = s.work.presence === 'away'
     if (away) recordThings(s, 'away', min)
     if (working) count(s, { kind: 'away', ok: away ? 0 : min, all: min }, true)
-    if (Math.floor(s.clock.elapsedSec) > Math.floor(s.clock.elapsedSec - dt)) noteSecond(s)
+    if (seconds > 0) noteSecond(s)
     if (s.clock.phase !== 'day') return
     bossReads(s)
     // Her second meeting comes at its minute, wherever you are; not while your name is up in another one.

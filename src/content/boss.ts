@@ -54,7 +54,7 @@ export const BOSS_TEXTS: Record<Exclude<BossTextKind, 'hr' | 'low'>, BossLinesDe
     first: [
       "You're on a performance improvement plan. HR is waiting on Conferral. Call in.",
       "I've put you on a performance improvement plan. HR is on Conferral. Go call in.",
-      'Performance improvement plan. Not my idea. Not not my idea. HR is on Conferral, call in.',
+      'Improvement plan. Not my idea. Not not my idea. HR is on Conferral, call in.',
       'HR is on Conferral about your performance improvement plan. She has slides. Call in.',
     ],
     again: [

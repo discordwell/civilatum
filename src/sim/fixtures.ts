@@ -154,7 +154,8 @@ const FELL_MAIL: Finding[] = [
 const SMALL_THINGS = 4 // points that went to Other
 const goal = (kind: GoalKind, before: number, ok = 0, all = 0): PlanGoal => {
   const g: PlanGoal = { kind, before, went: { ok, all }, onTrack: false, texted: [] }
-  return { ...g, onTrack: isOnTrack(g) }
+  const onTrack = isOnTrack(g)
+  return { ...g, onTrack, texted: onTrack ? ['on'] : [] }
 }
 const plan = (p: Partial<ImprovementPlan>): ImprovementPlan => ({
   nth: 1,

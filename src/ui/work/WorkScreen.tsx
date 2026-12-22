@@ -8,7 +8,7 @@ import { workLocked } from '../../sim/systems/work'
 import { canUse, isLookingAt } from '../../sim/util'
 import type { Action, Email, GameEvent, SystemNode, Toast as SimToast, View, WorkApp } from '../../sim/types'
 import { sfx } from '../audio'
-import { Toast, cx, fmtTimer, signed } from '../kit'
+import { Toast, cx, fmtTimer } from '../kit'
 import { digitOf, isTypingKey, useViewKeys } from '../shell/keys'
 import { act, getState, inputMode, onEvents, useGame } from '../store'
 import { clearMark, keyedOn, marked, typeKey, typedReply, typingRatio } from '../typing/hands'
@@ -36,44 +36,15 @@ export function WorkScreen() {
   return <WorkLaptop />
 }
 
-/** The sum of the job-security changes among `evs`, or null when there were none. */
-function securityOf(evs: readonly GameEvent[]): number | null {
-  let sum: number | null = null
-  for (const ev of evs) if (ev.type === 'security') sum = (sum ?? 0) + ev.delta
-  return sum
-}
-
 /**
- * (user, 2026-11-27) Response time is the grade. The pop over an item you just answered: how fast you were, by
- * the share of its clock you had left, and what the sim did to your job security for it.
+ * (user, 2026-11-27) Response time is the grade. The pop over an item you just answered: how fast you were, by the share
+ * of its clock you had left. What it did to your job security shows at that meter, as every change does
+ * (shell/SecurityCell.tsx).
  */
-function answerPop(evs: readonly GameEvent[], shareLeft: number, right: boolean, wrongWord: string, at: number): Pop {
-  const sec = securityOf(evs)
-  const num = sec === null ? '' : ` ${signed(sec, (a) => a.toFixed(1))}`
-  return right ? { text: `${speedWord(shareLeft)}${num}`, tone: 'good', at } : { text: `${wrongWord}${num}`, tone: 'bad', at }
-}
+const answerPop = (shareLeft: number, right: boolean, wrongWord: string, at: number): Pop =>
+  right ? { text: speedWord(shareLeft), tone: 'good', at } : { text: wrongWord, tone: 'bad', at }
 
 const share = (left: number, total: number) => (total > 0 ? Math.max(0, Math.min(1, left / total)) : 0)
-
-/**
- * The job-security change each emailHandled among `evs` brought, in order: the sim settles one email after another,
- * each one's security events just before its emailHandled, so a batch archive splits cleanly.
- */
-function perEmail(evs: readonly GameEvent[]): { ev: Extract<GameEvent, { type: 'emailHandled' }>; phish: boolean; sec: GameEvent[] }[] {
-  const out: { ev: Extract<GameEvent, { type: 'emailHandled' }>; phish: boolean; sec: GameEvent[] }[] = []
-  let sec: GameEvent[] = []
-  for (const ev of evs) {
-    if (ev.type === 'security') sec.push(ev)
-    else if (ev.type === 'emailHandled') {
-      out.push({ ev, phish: false, sec })
-      sec = []
-    } else if (ev.type === 'phishClicked') {
-      const last = out.at(-1)
-      if (last && last.ev.emailId === ev.emailId) last.phish = true
-    }
-  }
-  return out
-}
 
 function WorkLaptop() {
   const s = useGame()
@@ -229,17 +200,17 @@ function WorkLaptop() {
     },
     [s, m],
   )
-  /** Pop each email a respond or an archive settled: how fast, and what it did to job security. */
+  /** Pop each email a respond or an archive settled: how fast. */
   const popEmails = useCallback(
     (evs: readonly GameEvent[], shares: ReadonlyMap<string, number>): boolean => {
-      const done = perEmail(evs)
-      for (const { ev, phish, sec } of done) {
+      const done = evs.filter((ev) => ev.type === 'emailHandled')
+      for (const ev of done) {
         const left = shares.get(ev.emailId) ?? 0
-        const pop: Pop = phish
+        const pop: Pop = evs.some((x) => x.type === 'phishClicked' && x.emailId === ev.emailId)
           ? { text: 'Phished', tone: 'bad', at: s.clock.elapsedSec }
           : ev.result === 'unneeded'
             ? { text: 'Not needed', tone: 'info', at: s.clock.elapsedSec }
-            : answerPop(sec, left, ev.result === 'right', 'Wrong call', s.clock.elapsedSec)
+            : answerPop(left, ev.result === 'right', 'Wrong call', s.clock.elapsedSec)
         m.pops.set(`email:${ev.emailId}`, pop)
       }
       return done.length > 0
@@ -275,7 +246,7 @@ function WorkLaptop() {
       if (!handled || handled.type !== 'pingHandled') return sfx('deny', 'work')
       m.chosen.set(pingId, reply)
       sfx('send', 'work')
-      m.pops.set(`ping:${pingId}`, answerPop(evs, left, handled.good, 'Bad reply', s.clock.elapsedSec))
+      m.pops.set(`ping:${pingId}`, answerPop(left, handled.good, 'Bad reply', s.clock.elapsedSec))
     },
     [s, m, send],
   )
@@ -301,7 +272,7 @@ function WorkLaptop() {
       const evs = send({ type: 'work/answerCallout', meetingId })
       if (!evs.some((ev) => ev.type === 'calloutAnswered')) return sfx('deny', 'work')
       sfx('send', 'work')
-      m.pops.set(`call:${meetingId}`, answerPop(evs, left, true, '', s.clock.elapsedSec))
+      m.pops.set(`call:${meetingId}`, answerPop(left, true, '', s.clock.elapsedSec))
     },
     [s, m, send],
   )

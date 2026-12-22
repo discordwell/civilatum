@@ -96,6 +96,12 @@ export function busyHere(s: GameState, kind: Busy['kind'], label: string, sec: n
   return { kind, label, remaining: sec, total: sec, then: s.player.view, thenX: s.player.x }
 }
 
+/** Whole seconds of play that ended during this tick, so a cost by the second lands once a second. */
+export function secondsCrossed(s: GameState, dt: number): number {
+  const now = s.clock.elapsedSec + 1e-9
+  return Math.floor(now) - Math.floor(now - dt)
+}
+
 export function isWorkHours(s: GameState): boolean {
   return s.clock.minute >= DAY_START_MIN && s.clock.minute < WORK_END_MIN
 }

@@ -8,7 +8,7 @@
 // your manager or from somebody where they're like, 'Hey what's going on?'" When it falls fast she rings instead.
 import { BOSS, BOSS_TEXTS } from '../../../content/boss'
 import { CAUSES, GOALS, PROBATION_LOW } from '../../../content/hr'
-import type { BossState, BossText, BossTextKind, GameState, PlanGoal, SummaryLine } from '../../types'
+import type { BossState, BossText, BossTextKind, Finding, GameState, PlanGoal, SummaryLine } from '../../types'
 import { pickQuiet } from '../../rng'
 import { emit } from '../../util'
 import { tipCause, worstOf } from './record'
@@ -39,17 +39,21 @@ const rearmAt = (index: number): number => RUNGS[index]!.at + B.rearm
 export function bossReads(s: GameState, night = false): void {
   const b = s.job.boss
   const sec = s.job.security
-  const stage = s.job.plan?.stage
-  if (stage === 'called') {
+  const { plan } = s.job
+  if (plan?.stage === 'called') {
     while (b.rung <= LAST) sendText(s, RUNGS[b.rung++]!.kind)
     return
   }
-  if (stage === 'on') return
+  if (plan && !night) {
+    if (plan.stage === 'probation') sendLow(s)
+    sendGoalTexts(s, plan.goals)
+  }
+  if (plan?.stage === 'on') return
   b.rung = Math.min(b.rung, LAST)
-  if (stage === 'probation' && !night) sendLow(s)
   while (b.rung < LAST && sec <= RUNGS[b.rung]!.at) {
     if (!night && calledOn(s)) return // somebody is waiting for your answer: she can wait too
-    if (!night && fallingFast(s)) return ring(s)
+    const worst = night || plan ? null : fallingFast(s)
+    if (worst) return ring(s, worst)
     if (!night && justTexted(s)) return
     sendText(s, RUNGS[b.rung++]!.kind)
   }
@@ -71,23 +75,26 @@ function sendText(s: GameState, kind: keyof typeof BOSS_TEXTS): void {
   deliver(s, kind, pickQuiet(s, before > 1 && third ? third : before > 0 ? again : first, s.nextId))
 }
 
-/** HR texts the first time a goal comes on track, and the first time it falls off. */
-export function sendGoalText(s: GameState, g: PlanGoal): void {
-  const about = g.onTrack ? 'on' : 'off'
-  if (g.texted.includes(about)) return
-  g.texted.push(about)
-  deliver(s, 'hr', GOALS[g.kind][about])
+/** HR texts the first time a goal comes on track, and the first time it falls off after that: one at a time, while it is so. */
+function sendGoalTexts(s: GameState, goals: PlanGoal[]): void {
+  for (const g of goals) {
+    if (justTexted(s)) return
+    const about = g.onTrack ? 'on' : 'off'
+    if (g.texted.includes(about) || (about === 'off' && !g.texted.includes('on'))) continue
+    g.texted.push(about)
+    deliver(s, 'hr', GOALS[g.kind][about])
+  }
 }
 
 /** On probation and at the line, once a day: she looks when the day ends. */
 function sendLow(s: GameState): void {
-  if (Math.round(s.job.security) > PLAN_AT || s.job.boss.texts.some((t) => t.kind === 'low' && t.day === s.clock.day)) return
+  if (Math.round(s.job.security) > PLAN_AT || justTexted(s) || s.job.boss.texts.some((t) => t.kind === 'low' && t.day === s.clock.day)) return
   deliver(s, 'low', pickQuiet(s, PROBATION_LOW, s.nextId))
 }
 
-/** On a plan the brief shows the plan where the tip was, so the morning's tip comes from HR, on your phone. */
+/** On a plan the brief shows the plan where the tip was, so the morning's tip comes from HR, on your phone: not while she talks. */
 export function sendMorningTip(s: GameState): void {
-  const cause = s.job.plan && s.job.plan.stage !== 'called' ? tipCause(s) : null
+  const cause = s.job.plan && !s.job.call ? tipCause(s) : null
   if (cause) deliver(s, 'hr', CAUSES[cause].tip)
 }
 
@@ -111,19 +118,20 @@ export function noteSecond(s: GameState): void {
 /** Your name was just called in a meeting. */
 export const calledOn = (s: GameState): boolean => s.work.meetings.some((m) => m.callout)
 
-/** It fell this fast, and she has a call left for today and for this run. */
-function fallingFast(s: GameState): boolean {
+/** What it fell for, when it fell this fast and she has a call left for today and for this run. */
+function fallingFast(s: GameState): Finding | null {
   const { lately, calls } = s.job.boss
   const today = calls.filter((day) => day === s.clock.day).length
-  return today < CALL.perDay && calls.length < CALL.perRun && Math.max(...lately) - s.job.security >= CALL.drop
+  const fast = today < CALL.perDay && calls.length < CALL.perRun && Math.max(...lately) - s.job.security >= CALL.drop
+  return fast ? worstOf(s, s.clock.day) : null
 }
 
 /** She rings, about what cost you the most today, in place of the texts for every rung this fall passed. */
-function ring(s: GameState): void {
+function ring(s: GameState, worst: Finding): void {
   const b = s.job.boss
   while (b.rung < LAST && s.job.security <= RUNGS[b.rung]!.at) b.rung += 1
   b.calls.push(s.clock.day)
-  s.job.call = { who: 'boss', finding: worstOf(s, s.clock.day)! } // it fell today, so something took it
+  s.job.call = { who: 'boss', finding: { ...worst, count: Math.max(1, worst.count) } } // a system lost yesterday costs today too
   emit(s, { type: 'callStarted', who: 'boss' })
 }
 

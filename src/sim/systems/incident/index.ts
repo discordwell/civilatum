@@ -5,8 +5,8 @@ import type { GameState, System } from '../../types'
 import { BREACH_ENDINGS } from '../../../content/endings'
 import { HACKER_GROUPS, INCIDENT_REASONS, INCIDENT_SUMMARY, SOC_SYSTEMS } from '../../../content/incident'
 import { chancePerSec, pick, randRange } from '../../rng'
-import { clamp, emit, endGame, isWorkHours } from '../../util'
-import { adjustHeat, adjustSecurity } from '../job'
+import { clamp, emit, endGame, isWorkHours, secondsCrossed } from '../../util'
+import { adjustHeat, drainSecurity } from '../job'
 import { addAlert, fill, incidentToast, stageName } from './alerts'
 import { countNodes, probe, probeInterval, restore, startContain, tickContain, tickNodes } from './nodes'
 import { INCIDENT_TUNING as T } from './tuning'
@@ -93,19 +93,14 @@ function onPhish(s: GameState): void {
   if (s.clock.phase === 'day') probe(s) // unless those 8 points ended the run
 }
 
-/** Whole seconds of play that ended during this tick, so per-second costs land once a second. */
-function secondsCrossed(s: GameState, dt: number): number {
-  const now = s.clock.elapsedSec + 1e-9
-  return Math.floor(now) - Math.floor(now - dt)
-}
-
-function drainSecurity(s: GameState, dt: number): void {
+/** What fallen and offline systems take from job security, once a second. */
+function systemsCost(s: GameState, dt: number): void {
   const pulses = secondsCrossed(s, dt)
   if (pulses <= 0) return
   const hot = countNodes(s, 'compromised')
-  if (hot > 0) adjustSecurity(s, -T.securityPerCompromisedSec * hot * pulses, INCIDENT_REASONS.compromised, 'systems')
+  if (hot > 0) drainSecurity(s, -T.securityPerCompromisedSec * hot * pulses, INCIDENT_REASONS.compromised, 'systems')
   const offline = countNodes(s, 'isolated')
-  if (offline > 0 && isWorkHours(s)) adjustSecurity(s, -T.securityPerIsolatedSec * offline * pulses, INCIDENT_REASONS.offline, 'systems')
+  if (offline > 0 && isWorkHours(s)) drainSecurity(s, -T.securityPerIsolatedSec * offline * pulses, INCIDENT_REASONS.offline, 'systems')
 }
 
 /** 0..1, rising over the last few real seconds before the next probe (or the start): the SOC's pre-glow. */
@@ -147,7 +142,7 @@ function tickActive(s: GameState, dt: number): void {
   if (s.clock.phase !== 'day') return
   if (leaked(s)) goPublic(s)
 
-  drainSecurity(s, dt)
+  systemsCost(s, dt)
   if (chancePerSec(s, T.ambientAlertPerSec, dt)) addAlert(s, 'ambient')
 }
 

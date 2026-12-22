@@ -236,7 +236,7 @@ export const GOALS: Record<GoalKind, GoalWords> = {
     ask: 'Be available at least 75% of the workday',
     short: 'Available',
     topic: 'availability',
-    on: "You've been green all morning. People are remarking on it. Keep it up.",
+    on: "You've been green for a while now. People are remarking on it. Keep it up.",
     off: "You've gone gray again. People can see it from here.",
   },
   mail: {
