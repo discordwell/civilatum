@@ -8,11 +8,12 @@ import type { DeadwatchInput, DeadwatchState } from './engine'
 /**
  * idle: nothing at all. wall: W held, into a wall and against it. weight: something heavy on the mouse button. frozen:
  * the crosshair parked and the trigger clicked. spin: turning on the spot, never firing. spinfire: the same, clicking
- * all the while. spray: the view thrown about and the trigger clicked wherever it lands. wander: walking about and
- * looking around, never firing.
+ * all the while; spinclick: slower, with a click about once a second. wave: the mouse waved to and fro, with a click
+ * about once a second. spray: the view thrown about and the trigger clicked wherever it lands. wander: walking about
+ * and looking around, never firing.
  */
-export type BotKind = 'idle' | 'wall' | 'weight' | 'frozen' | 'spin' | 'spinfire' | 'spray' | 'wander'
-export const BOT_KINDS: readonly BotKind[] = ['idle', 'wall', 'weight', 'frozen', 'spin', 'spinfire', 'spray', 'wander']
+export type BotKind = 'idle' | 'wall' | 'weight' | 'frozen' | 'spin' | 'spinfire' | 'spinclick' | 'wave' | 'spray' | 'wander'
+export const BOT_KINDS: readonly BotKind[] = ['idle', 'wall', 'weight', 'frozen', 'spin', 'spinfire', 'spinclick', 'wave', 'spray', 'wander']
 
 export interface DeadwatchBot {
   readonly kind: BotKind
@@ -54,6 +55,10 @@ export function createBot(kind: BotKind, seed = 1): DeadwatchBot {
       case 'spin':
       case 'spinfire':
         return { turn: { yaw: 3 * DT, pitch: 0 }, trigger: kind === 'spinfire' && click(s, 0.25) }
+      case 'spinclick':
+        return { turn: { yaw: 1 * DT, pitch: 0 }, trigger: click(s, 1) }
+      case 'wave':
+        return { turn: { yaw: 3.8 * Math.cos(Math.PI * s.t) * DT, pitch: 0 }, trigger: click(s, 0.9) }
       case 'spray':
       case 'wander': {
         if (s.t >= nextLook) {
