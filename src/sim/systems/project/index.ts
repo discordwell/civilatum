@@ -12,17 +12,11 @@ import { earn } from '../economy'
 import { adjustHeat } from '../job'
 import { addPost } from '../feed'
 import { pickEnding } from './endings'
+import { PROJECT_TUNING } from './tuning'
+
+export { PROJECT_TUNING }
 
 export { pickEnding } from './endings'
-
-export const PROJECT_TUNING = {
-  outputReportSec: 1, // output is reported in 'output' events this often
-  revenueMinTier: 4, // Civilatum earns nothing before this tier
-  wishlistPayout: 0.15, // dollars each wishlist brings in per night, from revenueMinTier
-  screenshotWishlists: [0, 25, 60, 150, 400, 1000, 0], // wishlists a screenshot of each tier brings
-  screenshotHeat: 4, // heat a posted screenshot adds (before mods.heatGain)
-  slopNoteAt: 10, // the day summary warns about slop from this level
-}
 
 // The functions below take amounts from other units. A non-finite amount is a bug upstream; it is dropped
 // so it cannot make progress NaN for the rest of the run.
