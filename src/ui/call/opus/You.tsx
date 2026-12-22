@@ -2,16 +2,23 @@
 // behind you the bed and the other laptop, both of them on. The same person as world/Avatar.tsx, from the front.
 import { memo, useId } from 'react'
 import { YOU } from '../../world/Avatar'
+import type { YouDo } from './acting'
 import { shift } from './Face'
 
 const INK = '#1e1622'
-/** listening; caught: she has seen the bed; typing: a question going into the chat. */
-export type YouDo = 'listening' | 'caught' | 'typing'
+/** Where you look, in the drawing's units, and how far your eyebrows are up. Her slides are on your left. */
+const FACE: Record<YouDo, { look: readonly [number, number]; brow: number }> = {
+  listening: { look: [0, 0], brow: 0 },
+  caught: { look: [6, 0], brow: -9 },
+  typing: { look: [0, 5], brow: 0 },
+  watching: { look: [-8, -1], brow: -8 },
+  relieved: { look: [0, 0], brow: -6 },
+  sunk: { look: [-2, 7], brow: 2 },
+}
 
 export const YouVideo = memo(function YouVideo({ doing }: { doing: YouDo }) {
   const id = useId().replace(/:/g, '')
   const caught = doing === 'caught'
-  const look: readonly [number, number] = doing === 'typing' ? [0, 5] : caught ? [6, 0] : [0, 0]
   return (
     <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
       <defs>
@@ -54,7 +61,7 @@ export const YouVideo = memo(function YouVideo({ doing }: { doing: YouDo }) {
       <g className="oc-ease-slow" style={shift(caught ? 74 : 0, 0)}>
         <g transform="translate(300 176)">
           <g className={doing === 'typing' ? 'oc-you-typing' : 'oc-breathe'}>
-            <Figure look={look} caught={caught} />
+            <Figure doing={doing} />
           </g>
         </g>
       </g>
@@ -62,7 +69,8 @@ export const YouVideo = memo(function YouVideo({ doing }: { doing: YouDo }) {
   )
 })
 
-function Figure({ look, caught }: { look: readonly [number, number]; caught: boolean }) {
+function Figure({ doing }: { doing: YouDo }) {
+  const { look, brow } = FACE[doing]
   return (
     <g>
       {/* the robe, the shirt and the tie */}
@@ -97,18 +105,30 @@ function Figure({ look, caught }: { look: readonly [number, number]; caught: boo
           <circle cx="28" cy="2" r="7.4" fill={INK} />
         </g>
       </g>
-      <g className="oc-ease" style={shift(0, caught ? -9 : 0)}>
+      <g className="oc-ease" style={shift(0, brow)}>
         <path d="M-43 -20 C-36 -28 -22 -27 -14 -21" stroke={INK} strokeWidth="6.4" fill="none" strokeLinecap="round" />
         <path d="M43 -20 C36 -28 22 -27 14 -21" stroke={INK} strokeWidth="6.4" fill="none" strokeLinecap="round" />
       </g>
       <path d="M2 8 C-7 24 -6 32 5 33" stroke={YOU.skinDark} strokeWidth="5" fill="none" strokeLinecap="round" />
-      {caught ? (
-        <path d="M-18 52 H18 M-8 46 V58 M8 46 V58" stroke={INK} strokeWidth="4.6" strokeLinecap="round" />
-      ) : (
-        <path d="M-15 52 C-6 49 8 50 15 54" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
-      )}
+      <YourMouth doing={doing} />
     </g>
   )
+}
+
+function YourMouth({ doing }: { doing: YouDo }) {
+  const line = { stroke: INK, strokeWidth: 5, fill: 'none', strokeLinecap: 'round' } as const
+  switch (doing) {
+    case 'caught':
+      return <path d="M-18 52 H18 M-8 46 V58 M8 46 V58" {...line} strokeWidth={4.6} />
+    case 'watching':
+      return <ellipse cx="-2" cy="53" rx="7.5" ry="6" fill={INK} />
+    case 'relieved':
+      return <path d="M-20 47 C-12 62 12 62 20 47 Z" {...line} fill="#fff" />
+    case 'sunk':
+      return <path d="M-14 58 C-6 48 8 48 15 58" {...line} />
+    default:
+      return <path d="M-15 52 C-6 49 8 50 15 54" {...line} />
+  }
 }
 const TERRY: readonly (readonly [number, number])[] = [
   [-120, 150], [-138, 178], [-110, 186], [-128, 208], [-146, 226], [-92, 204], [-100, 228], [120, 150], [138, 178], [110, 186], [128, 208], [146, 226], [92, 204], [100, 228],

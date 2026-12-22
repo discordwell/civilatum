@@ -1,0 +1,56 @@
+// When a slide moves while she talks about it. Nothing on a slide starts with the line: a bar goes up on her word
+// "here", a column lights up when she says what it is. The words are matched as they come out, so a changed line still
+// works, and once a line is said everything on the slide is where it ends up.
+import { useEffect, useState } from 'react'
+import type { CallScript, SlideName } from '../../script'
+import type { CallView } from '../../useCall'
+
+/** The slide moves a little before the word it moves on. */
+const EARLY_CHARS = 5
+
+/** Whether she has got to these words. True once the line is said, whether it has them or not. */
+export function reached(c: Pick<CallView, 'talking' | 'said' | 'line'>, words: RegExp): boolean {
+  if (!c.talking) return true
+  const at = c.line.text.search(words)
+  return at >= 0 && [...c.said].length >= at - EARLY_CHARS
+}
+
+/** "roughly like this", "now you're here", "get here", "up here", "this is you, today" */
+const HERE = /\b(here|this)\b/
+
+/** What is on the slide now, for whatever draws it and for the people who look at it. */
+export interface DeckState {
+  slide: SlideName
+  at: number | null
+  /** The chart: how many of its bars are up, and whether the line's own bar was up before the line. */
+  up: number
+  wasUp: boolean
+  /** She has said the word the line's bar, slice or row waits for. */
+  here: boolean
+}
+
+export function deckOf(script: CallScript, c: CallView): DeckState | null {
+  const { slide, at } = c.line
+  if (!slide) return null
+  const said = c.stage === 'lines' ? script.lines.slice(0, c.index) : script.lines
+  const before = Math.max(0, ...said.map((l) => (l.slide === 'chart' && l.at !== null ? l.at + 1 : 0)))
+  const here = slide !== 'chart' || reached(c, HERE)
+  return { slide, at, up: at !== null && here ? Math.max(before, at + 1) : before, wasUp: at !== null && at < before, here }
+}
+
+/** How long something on the slide takes to move: her eyes are on it for that long. */
+const MOVE_MS: Partial<Record<SlideName, number>> = { chart: 1150, pie: 700, goals: 500, results: 1300, next: 1500, title: 900, thanks: 1400 }
+
+/** Whether the slide is moving right now. */
+export function useMoving(deck: DeckState | null, c: CallView): boolean {
+  const [moved, setMoved] = useState('')
+  // The next slide, bar, slice or row is a new move; so is the word that starts one.
+  const key = deck ? `${deck.slide} ${deck.at} ${deck.here} ${c.line.text.length}` : ''
+  const waits = deck !== null && !deck.here
+  useEffect(() => {
+    if (!key || waits) return
+    const timer = window.setTimeout(() => setMoved(key), MOVE_MS[deck!.slide] ?? 0)
+    return () => window.clearTimeout(timer)
+  }, [key, waits])
+  return deck !== null && (c.held || (!waits && moved !== key))
+}
