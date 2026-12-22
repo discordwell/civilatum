@@ -57,9 +57,8 @@
 /* ---------- the pie ---------- */
 .dk-wedge { transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .dk-hue { transition: fill 0.3s, stroke 0.3s; }
-.dk .dk-onslice { font-size: 46px; font-weight: 700; fill: #fff; paint-order: stroke; stroke-width: 7px; stroke-linejoin: round; transition: stroke 0.3s; }
-.dk-name text { font-size: 36px; font-weight: 700; fill: #1b1d33; transition: opacity 0.3s; }
-.dk-name.dk-on text { font-size: 46px; }
+.dk .dk-onslice { font-weight: 700; fill: #fff; paint-order: stroke; stroke-width: 7px; stroke-linejoin: round; transition: stroke 0.3s; }
+.dk-name text { font-weight: 700; fill: #1b1d33; transition: opacity 0.3s; }
 .dk-name.dk-pale text { opacity: 0.55; }
 .dk-leader { fill: #1b1d33; animation: dk-show 0.3s 0.35s both; }
 .dk-leader path { fill: none; stroke: #4c5d7c; stroke-width: 3; }

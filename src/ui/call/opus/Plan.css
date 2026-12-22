@@ -15,6 +15,7 @@
 
 /* how many: the first thing you look for */
 .pl-sum { display: flex; align-items: baseline; gap: 7px; padding: 15px 0 5px; font-size: 18px; font-weight: 600; }
+.pl-sum.pl-early { padding: 19px 0 8px; font-size: 21px; line-height: 1; }
 .pl-sum b { font-family: var(--pl-title); font-size: 28px; font-weight: 700; line-height: 1; }
 
 .pl li { display: grid; column-gap: 10px; align-items: center; border-top: 1px solid var(--work-rule-soft); }
@@ -34,9 +35,10 @@
 .pl-sheet .pl-ask { grid-column: 2 / 4; font-size: 16px; line-height: 1.16; }
 .pl-sheet .pl-count { grid-column: 3; grid-row: 2; font-size: 25px; }
 .pl-sheet .pl-bar { grid-column: 2; grid-row: 2; height: 9px; }
-/* the badge and the mark say it; in words only while there is nothing else to say */
-.pl-sheet li em { grid-column: 3; grid-row: 2; font-size: 15px; line-height: 25px; }
-.pl-sheet li:not(.pl-early) em { display: none; }
+/* the badge and the mark say it, and while it is too early for all of them, the line above them does */
+.pl-sheet li em { display: none; }
+.pl-sum:not(.pl-early) + ul .pl-early .pl-bar { visibility: hidden; }
+.pl-sum:not(.pl-early) + ul .pl-early em { display: block; grid-column: 2; grid-row: 2; font-size: 15px; line-height: 25px; text-align: left; }
 
 .pl footer { color: var(--work-ink); }
 .pl-sheet footer { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -18px -12px; padding: 9px 18px 11px; background: #e8f0fa; font-size: 16px; line-height: 1.2; white-space: nowrap; }
@@ -44,6 +46,26 @@
 .pl-calm.pl-sheet footer { background: #edf0f4; }
 .pl-sheet footer.pl-now { background: var(--pl-bad); color: #fff; }
 .pl-sheet footer.pl-now b { color: #fff; }
+
+/* probation: one number, and the line under it */
+.pl-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pl-line span { color: var(--work-ink-strong); font-weight: 650; }
+.pl-line b { font-weight: 850; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.pl-line .pl-bar, .pl-line p { grid-column: 1 / 3; }
+.pl-line .pl-bar::after { width: 4px; margin-left: -2px; background: var(--pl-bad); }
+.pl-line.pl-short .pl-bar::after { background: var(--work-ink-strong); }
+.pl-line p { color: var(--work-ink-strong); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.pl-line.pl-short p { color: var(--pl-bad); font-weight: 750; }
+.pl-sheet .pl-line { padding: 26px 0 20px; row-gap: 14px; }
+.pl-sheet .pl-line span { font-size: 20px; }
+.pl-sheet .pl-line b { font-size: 56px; }
+.pl-sheet .pl-line .pl-bar { grid-row: auto; height: 16px; }
+.pl-sheet .pl-line p { font-size: 18px; }
+.pl-note .pl-line { flex: 1; align-content: center; row-gap: 11px; }
+.pl-note .pl-line span { font-size: 16px; }
+.pl-note .pl-line b { font-size: 46px; }
+.pl-note .pl-line .pl-bar { grid-column: 1 / 3; height: 12px; }
+.pl-note .pl-line p { font-size: 14px; }
 
 /* waiting for you */
 .pl-camera { position: relative; overflow: hidden; background: #1f2a40; --z: 1.7; --cx: -600px; --cy: -262px; }
@@ -65,6 +87,7 @@
 .pl-note .pl-count { font-size: 20px; }
 .pl-note .pl-bar { grid-column: 2; height: 7px; }
 .pl-note li em { font-size: 12px; }
+.pl-note .pl-early { column-gap: 6px; }
 .pl-note footer { margin: 0 -12px; padding: 5px 12px 6px; background: var(--work-beige); font-size: 13px; line-height: 1.2; white-space: nowrap; }
 .pl-note .pl-called { display: flex; flex-direction: column; height: 100%; }
 .pl-note .pl-camera { flex: 1; min-height: 0; margin: -2px -12px 8px; }

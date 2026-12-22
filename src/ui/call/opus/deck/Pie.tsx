@@ -4,7 +4,7 @@
 import { DECK } from '../../../../content/hr'
 import type { CallScript } from '../../script'
 import { PieSlice } from './ClipArt'
-import { Page, SLIDE_H, SLIDE_W, Slide } from './Template'
+import { Page, SLIDE_H, SLIDE_W, Slide, wrap } from './Template'
 import type { DeckState } from './cues'
 
 const PIE = { x: 366, y: 316, rx: 262, ry: 186, deep: 46, out: 50 } as const
@@ -84,15 +84,7 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
 
         {wedges[0] && (
           <g className="dk-wedge" style={shift(wedges[0])}>
-            <text
-              className="dk-onslice"
-              stroke={side(wedges[0])}
-              textAnchor="middle"
-              x={nameAt(wedges[0])[0]}
-              y={nameAt(wedges[0])[1] + 14}
-            >
-              {wedges[0].label}
-            </text>
+            <Name text={wedges[0].label} at={nameAt(wedges[0])} size={46} room={246} anchor="middle" stroke={side(wedges[0])} />
           </g>
         )}
         {beside.map((w, k) => {
@@ -106,9 +98,7 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
                 <path d={`M${ex.toFixed(1)} ${ey.toFixed(1)} L${LABEL_X - (on ? 24 : 44)} ${y} H${LABEL_X - 12}`} />
                 <circle cx={ex} cy={ey} r="5" />
               </g>
-              <text x={LABEL_X} y={y + 11}>
-                {w.label}
-              </text>
+              <Name text={w.label} at={[LABEL_X, y - 3]} size={on ? 46 : 36} room={SLIDE_W - LABEL_X - 24} />
             </g>
           )
         })}
@@ -143,12 +133,43 @@ const tagAt = (w: Wedge): number => {
   return Math.min(w.to - pad, Math.max(w.from + pad, 360 + 90))
 }
 
+interface NameProps {
+  text: string
+  at: readonly [x: number, y: number] // the middle of it, up and down
+  size: number
+  room: number // how wide it may be
+  anchor?: 'start' | 'middle'
+  stroke?: string
+}
+/** About how wide a line of it is, in ems. */
+const ems = (line: string): number => [...line].reduce((sum, c) => sum + (/[iljtfrI ,.']/.test(c) ? 0.34 : 0.57), 0)
+const linesOf = (text: string): string[] => wrap(text, 14)
+/** A slice's name: on two lines if it is long, and smaller before it is too wide. */
+function Name({ text, at: [x, y], size, room, anchor = 'start', stroke }: NameProps) {
+  const lines = linesOf(text)
+  const px = Math.min(size, room / Math.max(...lines.map(ems)))
+  return (
+    <text className={stroke && 'dk-onslice'} stroke={stroke} textAnchor={anchor} style={{ fontSize: px }}>
+      {lines.map((line, i) => (
+        <tspan key={line} x={x} y={y + px * (0.32 + (i - (lines.length - 1) / 2) * 1.04)}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  )
+}
+
 /** Where each name goes: level with its slice, and never on the one above. */
 function rowsOf(wedges: Wedge[]): number[] {
-  const rows: number[] = []
-  for (const w of wedges) rows.push(Math.max(at(tagAt(w))[1], (rows.at(-1) ?? 172 - LABEL_GAP) + LABEL_GAP))
+  // From the middle of one name to the middle of the next: more when either is on two lines.
+  const tall = wedges.map((w) => (linesOf(w.label).length > 1 ? LABEL_GAP * 1.45 : LABEL_GAP))
+  const gap = (i: number): number => (i === 0 ? 0 : (tall[i - 1]! + tall[i]!) / 2)
+  let least = 172
+  const rows = wedges.map((w, i) => (least = Math.max(at(tagAt(w))[1], least + gap(i))))
   const over = (rows.at(-1) ?? 0) - 396
-  return over > 0 ? rows.map((y, i) => Math.max(172 + i * LABEL_GAP, y - over)) : rows
+  if (over <= 0) return rows
+  least = 172
+  return rows.map((y, i) => (least = i === 0 ? Math.max(least, y - over) : Math.max(least + gap(i), y - over)))
 }
 
 /** The arc from one angle to another; more than half the way round in two steps. */
