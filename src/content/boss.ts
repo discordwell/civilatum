@@ -13,6 +13,29 @@ import type { BossLinesDef } from './types'
 export const BOSS = { name: 'Harriet Tolliver', title: 'Associate Deputy Director', initials: 'HT' }
 
 export const BOSS_TEXTS: Record<Exclude<BossTextKind, HrTextKind>, BossLinesDef> = {
+  // A letter from Congress (sim work/letter.ts): the one text that is not about you slipping. {by} is when.
+  letter: {
+    first: [
+      'Congress wrote to the top. It has reached you. Answer it {by}.',
+      "There's a letter from Congress in your inbox. I'd answer it {by}.",
+      'A letter from Congress just landed on you. Reply {by}. Do reply.',
+    ],
+    again: [
+      'Another letter from Congress. You know the drill. Answer it {by}.',
+      'Congress again. Same inbox. They want it {by}.',
+    ],
+  },
+  letterLate: {
+    first: [
+      'Congress called about the letter. They asked for you by title.',
+      'The letter is late. It gets later every hour, I checked.',
+      'My boss asked about the letter. So did theirs. Please answer it.',
+    ],
+    again: [
+      'The letter. Still. Answer it before I have to know what is in it.',
+      'Congress is holding. They like the music. Answer the letter.',
+    ],
+  },
   noticed: {
     first: [
       'Quick check-in. IT says your laptop has been idle since breakfast.',

@@ -36,7 +36,8 @@ are missing beside the ones that exist. A one-note player who does as well as th
 In Civilatum read the card's `nine to five` line first. (user, 2026-12-22) "given that the point of the game is to sneak off
 during work hours we don't want to punish players *too* aggressively in a way they can't control. A better question might be
 how much time is the sample player spending in office vs. on claude". Somebody who looks in every hour belongs near 100: that is
-no finding. The pressure is the office's, not the public's (`scripts/balance/pace.ts` prints what each takes).
+no finding. The pressure is the office's, and the public takes nothing: its worst is a letter
+to answer (`scripts/balance/pace.ts` plays a day of every kind).
 
 ## 3. Hunt the meta
 

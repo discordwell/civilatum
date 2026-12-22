@@ -1,0 +1,42 @@
+/* ---------- a letter from Congress: the boss of emails (Letter.tsx) ---------- */
+.wi-row.wi-letter.wi-sel { background: #fbf5e4; box-shadow: inset 4px 0 0 #8a1c1c; }
+.cong { margin-top: 8px; border: 2px solid #3a1214; background: #fffdf5; cursor: default; }
+.cong-boss {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: center;
+  padding: 10px 14px 12px 10px;
+  background: #3a1214;
+  color: #fff;
+}
+.cong-gavel { grid-row: 1 / -1; width: 46px; height: 46px; }
+.cong-boss b { font-size: var(--w-lg); line-height: 1.2; text-wrap: balance; }
+.cong-bar { display: flex; gap: 4px; height: 14px; padding: 3px; background: #1b0708; }
+.cong-bar i { flex: 1; background: linear-gradient(180deg, #ff5a4a, #c4231d); transition: opacity 260ms ease-out, transform 260ms ease-out; transform-origin: left; }
+.cong-bar i.cong-gone { opacity: 0.12; transform: scaleX(0.92); }
+.cong-opener { margin: 0; padding: 10px 14px 0; font-size: var(--w-sm); line-height: 1.4; color: var(--work-grey); }
+.cong-ask { margin: 0; padding: 10px 14px 12px; font-size: 19px; line-height: 1.25; font-weight: 700; color: var(--work-ink-strong); text-wrap: balance; animation: cong-in 180ms ease-out; }
+.cong-answers { display: grid; gap: 6px; padding: 0 14px; }
+.cong-answers .k-choice { width: 100%; min-height: 34px; text-align: left; font-size: var(--w-md); }
+.cong-answers .k-choice:disabled .k-choice-label { text-decoration: line-through; }
+.cong-said { margin: 0; padding: 10px 14px 12px; min-height: 18px; font-size: var(--w-sm); font-weight: 600; color: var(--work-grey); }
+.cong-said.cong-ok { color: #1f6b3a; }
+.cong-said.cong-bad { color: var(--work-red); }
+.cong-slip { animation: cong-shake 320ms ease-out; }
+.cong-end { margin: 8px 0 6px; font-size: 19px; line-height: 1.25; font-weight: 700; color: var(--work-ink-strong); text-wrap: balance; }
+.wi-row .wi-when.cong-late { color: var(--work-red); font-weight: 700; }
+@keyframes cong-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes cong-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-9px) rotate(-0.4deg); }
+  45% { transform: translateX(8px) rotate(0.4deg); }
+  70% { transform: translateX(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cong-slip, .cong-ask { animation: none; }
+}
+/* Beaten: its last words are the prize, so they do not fade like handled mail does. */
+.wi-row.wi-letter.wi-res .wi-main { opacity: 1; }

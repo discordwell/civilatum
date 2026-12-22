@@ -65,28 +65,21 @@ export const JOB_TUNING = {
   },
 
   // Heat sources. Visible commits only count in work hours; the project marks which output is visible.
-  // What the public thinks is the smaller pressure: (user, 2026-12-22) "I would like the pressure in civilatum to stay
-  // primarily from the office. If you are being dilligent and checking in every hour then, yes, your performance should be
-  // near 100!" scripts/balance/pace.ts prints what each of the two takes.
-  commitHeatPerUnit: 0.035,
+  // Heat is what the public can see: your commits in work hours, and what you post. The stealth research hides them.
+  commitHeatPerUnit: 0.05,
   breachCommitMult: 1.6, // while the breach is active
-  neglectRatio: 2, // home-laptop time over work-laptop time, today, that counts as neglecting the job
-  neglectGraceSec: 20, // home-laptop seconds today before neglect can start
-  neglectHeatPerSec: 0.03,
   overnightHeatDecay: 8,
 
   // Heat stages 1..4 begin at these heats. A stage drops only once heat is stageHysteresis below its threshold,
   // so heat hovering at a threshold does not flap the snark tier.
   stageAt: [20, 40, 60, 80],
   stageHysteresis: 3,
-  // (user, 2026-12-22) "balancing their game and their work is the entire point! If the public notices them working on their
-  // game during work hours ... and you get dinged simply because you're working on your game that feels like punishing the
-  // player". It was 0.01 a stage: 4 to 5 points a day off the average player, more than the office took.
-  stageSecurityDrainPerSec: 0,
+  // Nothing the public thinks takes job security. (user, 2026-12-22) "balancing their game and their work is the entire point!
+  // If the public notices them working on their game during work hours ... and you get dinged simply because you're working on
+  // your game that feels like punishing the player". What it can do is write you a letter (work/letter.ts).
 
   // At congressAt heat a congressional letter lands.
   congressAt: 100,
-  congressSecurity: -25,
   congressHeatAfter: 70,
 
   // A change of heat smaller than this updates the number without a 'heat' event, so what rises or cools a little every

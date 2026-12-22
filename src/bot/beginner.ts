@@ -161,7 +161,6 @@ const TEACHES: Record<JobCause, readonly LessonId[]> = {
   meetings: ['meetings'],
   mistakes: ['mail', 'replies', 'phish'],
   systems: ['soc'],
-  public: [],
   review: ['jobFirst'],
   agents: [],
 }

@@ -191,6 +191,15 @@ function daySummaryLines(s: GameState, summary: DaySummary): void {
   if (s.upgrades.active.length > 0) summary.notes.push({ label: `Still in research: ${names(s.upgrades.active.map((r) => r.id))}`, tone: 'neutral' })
 }
 
+/**
+ * (user, 2026-12-22) "you should be pushed to research the stealth commit tech": each time more of the internet notices you,
+ * the next thing that would hide you, if it can be had by now.
+ */
+function pushStealth(s: GameState): void {
+  const next = UPGRADES.find((u) => u.category === 'opsec' && !['owned', 'researching', 'tierLocked', 'missingRequires'].includes(upgradeStatus(s, u)))
+  if (next) toast(s, `Research can hide you: ${next.name}.`, 'info', 'home')
+}
+
 export const upgradesSystem: System = {
   id: 'upgrades',
   init(s) {
@@ -206,6 +215,7 @@ export const upgradesSystem: System = {
     return true
   },
   onEvent(s, ev) {
+    if (ev.type === 'heatStage' && ev.rising) return pushStealth(s)
     if (ev.type !== 'tierUp') return
     const unlocked = UPGRADES.filter((u) => u.tier === ev.tier).length
     if (unlocked > 0) toast(s, `${unlocked} new research project${unlocked === 1 ? '' : 's'} unlocked.`, 'info', 'home')

@@ -13,21 +13,32 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 ## 2026-12-22: Civilatum, the pressure is the office, and its emergencies stay rare
 
-- **What**: heat a unit 0.05 -> 0.035 and the letter 40 -> 25 again, as before the entry on the letter. Security alarms still come 6%
-  faster a day, but never by more than 30% (`INCIDENT_TUNING.maxDailySpeedup`): the same as before to day 7. New measures: the
-  bot card's `nine to five` line and `scripts/balance/pace.ts` say how much of the workday goes to the office and to Claude.
-- **Why**: (user, 2026-12-22) the words above, "A better question might be how much time is the sample player spending in office
-  vs. on claude", and "and I do like the infrequent office emergencies!" Alarms had no cap: 4 to 5 on day 2, over 8 by day 20.
+- **What**: nothing the public does takes job security any more. Gone: the drain of 0.01 a second a heat stage, the letter's hit, and
+  heat for being at home more than twice as long as at work. The letter at heat 100 is four questions to answer
+  (`WORK.letter`): a slip costs 8, done earns 4 (10 without a slip) and 25 less heat, and from five hours on it costs 0.15 a
+  second until it is answered. Heat a visible unit stays 0.05: it only decides how soon that comes. Security alarms still come
+  6% faster a day, but never by more than 30% (`INCIDENT_TUNING.maxDailySpeedup`). New measures: the bot card's `nine to five`
+  line and `scripts/balance/pace.ts` say how much of the workday goes to the office and to Claude.
+- **Why**: (user, 2026-12-22) "balancing their game and their work is the entire point! If the public notices them working on their
+  game during work hours ... and you get dinged simply because you're working on your game that feels like punishing the player";
+  "the letter should cost you a *lot* if you fail to respond properly ... it'll penalize you until you do"; "A better question
+  might be how much time is the sample player spending in office vs. on claude"; "and I do like the infrequent office
+  emergencies!" The drain took 4 to 5 points a day off the average player, more than the office did. Alarms had no cap: 4 to 5
+  on day 2, over 8 by day 20.
 - **Measured** (12 seeds; share of nine to five in the office / on Claude; before is `de904d08`, the morning of 2026-12-22):
 
   | Player | Day 1 | Days 2-3 | Days 4-8 | Day 9 on |
   |---|---|---|---|---|
   | Average, before | 36 / 58 | 44 / 45 | 58 / 33 | 76 / 15 |
-  | Average, now | 26 / 67 | 30 / 57 | 33 / 59 | 40 / 49 |
+  | Average, now | 26 / 67 | 30 / 60 | 33 / 58 | 39 / 51 |
   | Beginner, before | 47 / 47 | 77 / 14 | 83 / 10 | 85 / 9 |
-  | Beginner, now | 40 / 57 | 52 / 38 | 46 / 47 | 48 / 44 |
+  | Beginner, now | 41 / 55 | 53 / 37 | 47 / 45 | 49 / 43 |
+  | Expert, before | 34 / 56 | 37 / 47 | 50 / 37 | 63 / 24 |
+  | Expert, now | 22 / 67 | 26 / 59 | 30 / 57 | 34 / 51 |
 
   Looking in every hour: never under 95 on any of 14 days with the beginner's hands or the average player's (10 seeds).
+  Letters: a player who never researches stealth meets 1.3 a game, the first around day 9; one who researches it first meets
+  none, and wins a day later for it. Scripted players answer every one: the average makes 1.3 slips, the expert 0.1.
 - **Tried and left out**: 0.3 a second while Away, not 0.2. It costs nobody who looks in within 90 minutes, but
   `two-sittings-average` already meets HR in every game and is fired in 12 of 16; with it, 15.
 - **What happened**:

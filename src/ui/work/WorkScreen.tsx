@@ -236,6 +236,14 @@ function WorkLaptop() {
     },
     [s, m, send, popEmails],
   )
+  /** One question of a letter from Congress. The sim's event makes the sound. */
+  const answerLetter = useCallback(
+    (e: Email, choice: number) => {
+      if (!send({ type: 'work/letter', emailId: e.id, choice }).some((ev) => ev.type === 'letterAnswered')) sfx('deny', 'work')
+      redraw()
+    },
+    [send],
+  )
   const answerPing = useCallback(
     (pingId: string, reply: number) => {
       const p = s.work.pings.find((x) => x.id === pingId && x.state === 'open')
@@ -348,6 +356,9 @@ function WorkLaptop() {
     } else if (r.type === 'work/respond') {
       const email = sorted.find((x) => x.id === r.emailId)
       if (email) respondTo(email)
+    } else if (r.type === 'work/letter') {
+      const email = sorted.find((x) => x.id === r.emailId)
+      if (email) answerLetter(email, r.choice)
     } else if (r.type === 'work/archive') archiveIds(r.emailIds)
     else if (r.type === 'work/app') switchApp(r.app)
     else if (r.type === 'work/ping') answerPing(r.pingId, r.reply)
@@ -392,6 +403,7 @@ function WorkLaptop() {
             onType={typeInto}
             onRespond={respondTo}
             onArchive={archiveIds}
+            onAnswer={answerLetter}
             memory={m}
             reply={selected ? replyView(selected) : null}
             mash={mash}

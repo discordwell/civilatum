@@ -184,20 +184,6 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     ],
     tip: 'Downed systems cost you most. Contain them early.',
   },
-  public: {
-    label: 'Public attention',
-    slice: 'Visibility',
-    main: [
-      () => "Mostly, it's the internet. People keep sending me a picture of everything you publish. It's very green, and it's very daytime.",
-      "What you do after five is yours. I'd just like more of it to be after five.",
-    ],
-    also: () => "Then the internet has noticed you. There's no box for that, so I drew one. I'd publish things after five.",
-    boss: [
-      () => "My nephew sent me a chart of your commits. There's a mountain on it, and it's at two in the afternoon.",
-      'Whatever that is, do it after five.',
-    ],
-    tip: 'The internet noticed you. Code after five.',
-  },
   // Never a slice (sim job/record.ts): a bad night is what the day's misses did, over again.
   review: {
     label: 'Bad reviews',

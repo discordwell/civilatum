@@ -35,6 +35,22 @@ export const WORK = {
     lingerSec: 3, // a resolved email stays on the list this long
   },
 
+  // The letter from Congress, the boss of emails (letter.ts). (user, 2026-12-22) "the letter should cost you a *lot* if you fail
+  // to respond properly ... You are allowed to be late ... but it'll penalize you until you do."
+  letter: {
+    questions: 4,
+    sec: 150, // five in-game hours to answer it in...
+    morningSec: 60, // ...two of them at least when it stayed the night
+    wrong: -8, // a slip. Somebody who guesses makes about four
+    latePerSec: -0.15, // in work hours, once it is late: 36 a day
+    done: 4,
+    flawless: 10,
+    heat: -25, // the Subcommittee has moved on
+    weight: 2, // in the day's grade
+    armSec: 0.35, // between two answers
+    lingerSec: 5,
+  },
+
   ping: {
     firstInSec: 45, // the day's first mail is read before anybody writes in Slacker
     // (user, 2026-11-30) "Office messages should be more noticeable. Maybe like a second tab, 'Slacker' ... that you

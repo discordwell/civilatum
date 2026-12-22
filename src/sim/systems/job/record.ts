@@ -77,8 +77,6 @@ export function causeOf(ev: GameEvent): JobCause | null {
       return ev.good ? null : 'mistakes'
     case 'nodeCompromised':
       return 'systems'
-    case 'congressLetter':
-      return 'public'
     case 'agentOffRails':
       return OFF_RAILS.find((d) => d.id === ev.contentId)?.effect === 'jobSecurity' ? 'agents' : null
     default:

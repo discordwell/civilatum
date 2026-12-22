@@ -52,6 +52,8 @@ function eventCues(ev: GameEvent, s: GameState, mem: CueMemory): Cue[] {
     case 'emailHandled':
       // A response nobody needed (user, 2026-11-30: "costs little but time") is only the send.
       return ev.result === 'unneeded' ? [] : [cue(ev.result === 'right' ? 'right' : 'wrong', undefined, 'work')]
+    case 'letterAnswered':
+      return [cue(ev.ok ? 'right' : 'wrong', undefined, 'work')]
     case 'emailMissed':
     case 'pingMissed':
     case 'calloutMissed':

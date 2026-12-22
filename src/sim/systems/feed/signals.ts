@@ -7,7 +7,7 @@ import type { GameEvent, GameState, Post } from '../../types'
 import { CONGRESS_CLERK, CONGRESS_LETTERS, RADAR_POSTS, type RadarSignal } from '../../../content/feed'
 import { chance } from '../../rng'
 import { fmtClock } from '../../util'
-import { isBossPing } from '../work'
+import { deliverLetter, isBossPing } from '../work'
 import { fill, pickContent, type Slots } from './content'
 import { addPost, postContent } from './posts'
 
@@ -63,7 +63,10 @@ export function onWorkEvent(s: GameState, ev: GameEvent): void {
       return signalPost(s, 'public')
     case 'congressLetter': {
       const letter = pickContent(s, CONGRESS_LETTERS, [() => true])
-      if (letter) tag(s, addPost(s, { ...CONGRESS_CLERK, text: `LETTER TO THE TREASURY (FW: FW: FW: THE CIO): ${fill(s, letter.text)}`, category: 'radar', about: 'press' }))
+      if (!letter) return
+      const text = fill(s, letter.text)
+      tag(s, addPost(s, { ...CONGRESS_CLERK, text: `LETTER TO THE TREASURY (FW: FW: FW: THE CIO): ${text}`, category: 'radar', about: 'press' }))
+      deliverLetter(s, text) // the letter the feed is reading is the one on your desk
       return
     }
     default:

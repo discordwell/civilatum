@@ -72,7 +72,7 @@ const busyNow = (s: GameState): boolean => waiting(s).all > 0 || s.work.meetings
 if (turned.length) console.log(`with ${turned.join(' ')}`)
 for (const name of HANDS) {
   console.log(`\n== ${name}'s hands, ${SEEDS} seeds: job security at bedtime by day (it starts at ${JOB_TUNING.startSecurity})`)
-  console.log(`${''.padEnd(31)}${Array.from({ length: DAYS }, (_, i) => `day ${i + 1}`.padStart(7)).join('')}   fired   HR | nine to five: office, Claude | busy | points lost a day: office, public | back at the desk: waiting (late), s to clear`)
+  console.log(`${''.padEnd(31)}${Array.from({ length: DAYS }, (_, i) => `day ${i + 1}`.padStart(7)).join('')}   fired   HR | nine to five: office, Claude | busy | points lost a day | back at the desk: waiting (late), s to clear`)
   for (const kind of KINDS) {
     const byDay: number[][] = Array.from({ length: DAYS }, () => [])
     let fired = 0
@@ -80,7 +80,7 @@ for (const name of HANDS) {
     let desk = 0
     let busy = 0
     let daysPlayed = 0
-    const lost = { office: 0, public: 0 }
+    let lost = 0
     const time = { office: 0, claude: 0 }
     const backs: { all: number; late: number; clear: number }[] = []
     for (let seed = 1; seed <= SEEDS; seed++) {
@@ -114,7 +114,7 @@ for (const name of HANDS) {
           const observe = p.observe.bind(p)
           p.observe = (events) => {
             observe(events)
-            for (const ev of events) if (ev.type === 'security' && ev.delta < 0) lost[ev.cause === 'public' ? 'public' : 'office'] -= ev.delta
+            for (const ev of events) if (ev.type === 'security' && ev.delta < 0) lost -= ev.delta
             if (s.clock.phase !== 'day') return
             if (s.clock.day !== day) [day, out, turnedAt] = [s.clock.day, false, s.clock.minute]
             const here = isLookingAt(s, 'work')
@@ -151,7 +151,6 @@ for (const name of HANDS) {
       })
     }
     const b = backs.length ? `${f1(mean(backs.map((x) => x.all)))} (${f1(mean(backs.map((x) => x.late)))}), ${f0(mean(backs.map((x) => x.clear)))}` : ''
-    const took = `${f1(lost.office / daysPlayed)}, ${f1(lost.public / daysPlayed)}`
-    console.log(`${kind.name.padEnd(31)}${byDay.map((xs) => f0(mean(xs)).padStart(7)).join('')}   ${`${fired}/${SEEDS}`.padEnd(6)}${`${hr}/${SEEDS}`.padStart(6)} | ${`${f0((100 * time.office) / daysPlayed)}%, ${f0((100 * time.claude) / daysPlayed)}%`.padEnd(28)} | ${`${Math.round((100 * busy) / Math.max(1, desk))}%`.padStart(4)} | ${took.padEnd(12)} | ${b}`)
+    console.log(`${kind.name.padEnd(31)}${byDay.map((xs) => f0(mean(xs)).padStart(7)).join('')}   ${`${fired}/${SEEDS}`.padEnd(6)}${`${hr}/${SEEDS}`.padStart(6)} | ${`${f0((100 * time.office) / daysPlayed)}%, ${f0((100 * time.claude) / daysPlayed)}%`.padEnd(28)} | ${`${Math.round((100 * busy) / Math.max(1, desk))}%`.padStart(4)} | ${f1(lost / daysPlayed).padEnd(17)} | ${b}`)
   }
 }

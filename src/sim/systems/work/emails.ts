@@ -19,6 +19,7 @@ import { DECOY_REPLIES } from '../../../content/work-decoys'
 import { chance } from '../../rng'
 import { emit, isWorkHours, newId, toast } from '../../util'
 import { typingFactor } from '../economy'
+import { isLetter } from './letter'
 import { WORK } from './tuning'
 import { REASON, fillText, nextGap, pickContent, settleAuto, settleMissed, settleRight, settleWrong, shareLeft, workArrives } from './shared'
 
@@ -140,7 +141,7 @@ export function tickEmails(s: GameState, dt: number): void {
   const w = s.work
   for (const e of w.emails) {
     e.timeLeft -= dt
-    if (e.state === 'open' && e.timeLeft <= 0) expire(s, e)
+    if (e.state === 'open' && e.timeLeft <= 0 && !isLetter(e)) expire(s, e) // Congress waits, and tickLetters bills it
   }
   w.emails = w.emails.filter((e) => e.state === 'open' || e.timeLeft > 0)
   w.nextEmailIn -= dt * (w.presence === 'away' ? W.awaySpeedup : 1)
@@ -176,7 +177,7 @@ export function typeReplyText(s: GameState, emailId: string, chars: number): voi
 /** Send the typed reply. Responding stays one email at a time, and the whole reply must be typed. */
 export function respond(s: GameState, emailId: string): void {
   const e = openEmail(s, emailId)
-  if (!e) return
+  if (!e || isLetter(e)) return // it is answered question by question (letter.ts)
   if (e.replyTyped < e.replyText.length) {
     toast(s, 'Finish typing the reply first.', 'info', 'work')
     return
@@ -188,6 +189,7 @@ export function respond(s: GameState, emailId: string): void {
 export function archive(s: GameState, emailIds: readonly string[]): void {
   for (const id of new Set(emailIds)) {
     const e = openEmail(s, id)
-    if (e) settle(s, e, 'archive', 'you')
+    if (e && isLetter(e)) toast(s, 'You cannot archive Congress. It wants an answer.', 'info', 'work')
+    else if (e) settle(s, e, 'archive', 'you')
   }
 }

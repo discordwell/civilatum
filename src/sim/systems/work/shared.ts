@@ -4,7 +4,7 @@ import { PEOPLE } from '../../../content/work'
 import type { PersonDef } from '../../../content/types'
 import { pick, rand, randRange } from '../../rng'
 import { clamp, isLookingAt, isWorkHours } from '../../util'
-import { adjustSecurity, covers, recordWork } from '../job'
+import { LETTER_LATE, LETTER_WRONG, adjustSecurity, covers, recordWork } from '../job'
 import { WORK } from './tuning'
 
 /** Why job security moved. The job unit shows these in toasts and the day summary. */
@@ -22,6 +22,9 @@ export const REASON = {
   meetingSkipped: 'Skipped a meeting',
   calloutAnswered: 'Bluffed through a callout',
   calloutMissed: 'Silent when called on',
+  letterWrong: LETTER_WRONG,
+  letterLate: LETTER_LATE,
+  letterDone: 'Answered Congress',
 } as const
 
 // Every penalty and reward of the job lands in one of the three settle functions below: job security first,

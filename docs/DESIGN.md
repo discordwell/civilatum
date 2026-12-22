@@ -845,7 +845,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   - **What the plan spares you** (`covers`). Up to her second meeting what you leave undone takes nothing by itself, asked
     for or not, for as long as you keep looking in at work: three in four really is enough, and nobody has to sit there all
     day. Whoever does not look in for three hours of the workday (`goneSec`) pays what it always cost, all the way down.
-    Wrong calls and what the internet says cost as ever. "It should be easy enough that if you're just sitting on your work
+    Wrong calls cost as ever. "It should be easy enough that if you're just sitting on your work
     computer and not vibe coding, you get kind of bored."
   - **0 is a firing, on the spot, at any time.** "If you do drop to zero before the second meeting, you're immediately
     fired. If you drop to zero at any point in time, in fact, you're just fired right there on the spot." On the way there,
@@ -878,15 +878,30 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   the rest fold into one. Showing as Away is one running total under the meter that climbs for as long as you are gone, so an
   hour of it sits beside what a good reply earns; other costs by the second show each time they have taken a point. The meter
   is the one place that says how much: over an item you dealt with the work laptop says how well ("Fast", "Wrong call").
-- Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.035 per unit, x1.6 while
-  the breach is active), with neglect (looking at the home laptop more than twice as long as the work laptop
-  during work hours: +0.03/s), with a public breach, with some off-the-rails incidents, with closing a callout
-  issue by citing the Code of Conduct (+2) and with screenshots. It decays by `heatDecay` per second and 8 overnight.
+- Heat 0..100 is the public noticing. **It takes no job security, ever** (the compiler has no such cause). (user, 2026-12-22)
+  "balancing their game and their work is the entire point! If the public notices them working on their game during work hours
+  (after all, this is a game that takes place during work hours) and you get dinged simply because you're working on your game
+  that feels like punishing the player". "'public noticing during office hours' as a threat needs to be something the player
+  can handle." It rises with visible commits in work hours (+0.05 per unit, x1.6 while the breach is active), with a public
+  breach, with some off-the-rails incidents, with closing a callout issue by citing the Code of Conduct (+2) and with
+  screenshots. It decays by `heatDecay` per second and 8 overnight.
 - The player meets heat at stage 1. Until then neither the HUD nor the brief shows it (`job.heatKnown`, set once a
   run at the first stage up).
-- Heat stages at 20 / 40 / 60 / 80 drive the feed's snark tier, "heat" pings from the boss, and a security drain
-  of 0.01/s per stage in work hours. At 100: a congressional letter (security -25, heat back to 70). It is written to the top of
-  the department and rolls down to you.
+- Heat stages at 20 / 40 / 60 / 80 drive the feed's snark tier and "heat" pings from the boss, and each names the next research
+  that would hide you, if it can be had (`upgrades pushStealth`): "you should be pushed to research the stealth commit tech".
+- **The letter from Congress, the boss of emails** (`work/letter.ts`, `ui/work/Letter.tsx`, `content/letter.ts`). At heat 100 it
+  is written to the top of the department and rolls down to your inbox; heat falls back to 70, and your boss texts you
+  wherever you are. (user, 2026-12-22) "A funny letter from congress is honestly totally fine, but the player needs to be able
+  to respond to it". "the letter should cost you a *lot* if you fail to respond properly, and the response needs to be much
+  more effortful. Maybe, like, instead of mashing you have to make several choices in a row. You are allowed to be late; it
+  doesn't expire after the same timeframe as other emails, but it'll penalize you until you do. letters from congress are kind
+  of like the boss of emails lol".
+  - It opens with one of the feed's `CONGRESS_LETTERS` and asks four of sixteen questions, one at a time, under a bar that
+    shortens. Three answers each, 1 to 3. The proper one says nothing, politely; the slips confess, joke or promise.
+  - A slip costs 8, is struck out, and the question stands. The last proper answer earns 4, or 10 without a slip, and 25 less
+    heat. It cannot be archived, typed at or left to the deputy.
+  - It is due in five hours, and at least two hours into the next morning if it stays the night. After that it costs 0.15 a
+    second of work hours until it is answered, and your boss asks after it once a day. One letter at a time.
 - Day end: a grade A-F from handled vs fumbled vs missed work. The breach counts once, through the SOC: a probe
   blocked or a system isolated is handled, a system that falls is missed; the meter itself does not move the
   grade. Salary $280 (x `salaryMult`) plus a bonus for A ($140) or B ($70). D costs 3 security, F costs 6 (on day

@@ -102,10 +102,10 @@ export interface JobState {
 /**
  * What takes job security, as HR sorts it (job/record.ts): every reason it falls belongs to one.
  * away: showing as Away. mail, chat: left to run out. meetings: skipped, or silent when called on. mistakes: a wrong
- * call on mail, a bad reply. systems: fallen, or offline. public: the internet talking, a letter from Congress.
+ * call on mail, a bad reply. systems: fallen, or offline. Nothing the public does is one.
  * review: a night's D or F. agents: something one of your agents did on its own.
  */
-export type JobCause = 'away' | 'mail' | 'chat' | 'meetings' | 'mistakes' | 'systems' | 'public' | 'review' | 'agents'
+export type JobCause = 'away' | 'mail' | 'chat' | 'meetings' | 'mistakes' | 'systems' | 'review' | 'agents'
 /** What one cause took: points of job security, and how many things took them (for away, in-game minutes). */
 export interface Loss { points: number; count: number; example?: string } // example: the last one's name, for HR to mention
 export interface Finding extends Loss { cause: JobCause }
@@ -169,7 +169,7 @@ export type JobCall = { who: 'hr'; about: 'plan' | 'review' | 'third' } | { who:
  * hr: how a goal is going, or what cost you the most yesterday.
  */
 export type HrTextKind = 'low' | 'gone' | 'hr'
-export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | HrTextKind
+export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | 'letter' | 'letterLate' | HrTextKind
 export interface BossText {
   id: number
   kind: BossTextKind
@@ -211,6 +211,17 @@ export interface Email {
   timeTotal: number
   state: 'open' | 'done' | 'wrong' | 'missed' // done: the right call, or a response nobody needed (no credit)
   handled: { by: EmailHand; action: EmailAction } | null // what was done to it, once anyone acted; null while open or missed
+  letter?: Letter // it is from Congress: questions to answer, and no reply to type
+}
+/** The boss of emails (work/letter.ts): questions in a row, each with three answers of which one is proper. */
+export interface Letter {
+  opener: string // what the feed is quoting
+  questions: { id: string; order: number[] }[] // content/letter.ts, and which of its three answers stands where (0: the proper one)
+  at: number // the question in front
+  struck: number[] // places already tried, and wrong, on the question in front
+  wrong: number // slips so far
+  said: { ok: boolean; text: string; sec: number } | null // what came back to the last answer, at clock.elapsedSec
+  nagged: number // the last day your boss asked after it, once it is late
 }
 /** (user, 2026-11-30) Chat lives in its own app, Slacker: the work laptop shows mail or chat, one at a time. */
 export type WorkApp = 'mail' | 'chat'
@@ -656,6 +667,7 @@ export type Action =
   | { type: 'work/typeReply'; emailId: string; keys: number }
   | { type: 'work/typeReplyText'; emailId: string; chars: number } // type mode: characters typed one for one
   | { type: 'work/respond'; emailId: string } // send the typed reply (one email at a time)
+  | { type: 'work/letter'; emailId: string; choice: number } // an answer to Congress, by its place on the page
   | { type: 'work/archive'; emailIds: string[] } // archive one email or several at once
   | { type: 'work/app'; app: WorkApp } // bring mail or Slacker to the front
   | { type: 'work/ping'; pingId: string; reply: number } // in Slacker
@@ -711,6 +723,7 @@ export type GameEvent =
   | { type: 'emailArrived'; emailId: string; urgency: number }
   // unneeded: a response to mail that wanted Archive. waited: in-game minutes since it landed
   | { type: 'emailHandled'; emailId: string; action: EmailAction; by: EmailHand; result: 'right' | 'wrong' | 'unneeded'; waited: number }
+  | { type: 'letterAnswered'; emailId: string; ok: boolean } // one question of a letter from Congress, properly or not
   | { type: 'emailMissed'; emailId: string; waited: number }
   | { type: 'phishClicked'; emailId: string }
   | { type: 'pingArrived'; pingId: string }
@@ -747,8 +760,8 @@ export type GameEvent =
   | { type: 'upgradeDone'; id: string }
   | { type: 'money'; delta: number; label: string }
   | { type: 'heat'; delta: number; reason: string }
-  | { type: 'heatStage'; stage: number }
-  | { type: 'congressLetter' } // heat hit 100: security -25, heat back to 70; the feed posts the letter
+  | { type: 'heatStage'; stage: number; rising: boolean }
+  | { type: 'congressLetter' } // heat hit 100 and went back to 70: the feed posts the letter, and it lands in your inbox
   // How far job security moved, after any floor, and what for. running: one second's worth of something that goes on
   // taking it (showing as Away, a system down): the meter adds those up (ui/shell/changes.ts)
   | { type: 'security'; delta: number; reason: string; cause: JobCause; running: boolean }

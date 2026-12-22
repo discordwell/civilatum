@@ -76,6 +76,17 @@ function sendText(s: GameState, kind: keyof typeof BOSS_TEXTS): void {
   deliver(s, kind, pickQuiet(s, before > 1 && third ? third : before > 0 ? again : first, s.nextId))
 }
 
+/** A letter from Congress is in your inbox, and she tells you wherever you are. `by`: "by 2:15 PM", "first thing tomorrow". */
+export function bossTellsOfLetter(s: GameState, by: string): void {
+  const { first, again } = BOSS_TEXTS.letter
+  deliver(s, 'letter', pickQuiet(s, s.job.today.letters > 1 || s.job.boss.pips > 0 ? again : first, s.nextId).replace('{by}', by))
+}
+
+/** It is late, and she asks after it: the day it falls due, and every morning after. */
+export function bossWantsLetter(s: GameState): void {
+  sendText(s, 'letterLate')
+}
+
 /** HR texts the first time a goal comes on track, and the first time it falls off after that: one at a time, while it is so. */
 function sendGoalTexts(s: GameState, goals: PlanGoal[]): void {
   for (const g of goals) {

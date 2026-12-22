@@ -3,6 +3,7 @@
 // job.adjustSecurity and job.recordWork (see ./shared settle).
 import type { GameState, System, WorkApp } from '../../types'
 import { canUse, clamp } from '../../util'
+import { answerLetter, lettersOvernight, tickLetters } from './letter'
 import { WORK } from './tuning'
 import { archive, respond, tickEmails, typeReply, typeReplyText } from './emails'
 import { replyToPing, scheduleNextPing, tickPings } from './pings'
@@ -11,6 +12,7 @@ import { answerCallout, joinMeeting, planDay, tickMeetings } from './meetings'
 
 export { WORK } from './tuning'
 export { REASON } from './shared'
+export { deliverLetter, isLetter } from './letter'
 export { isBossPing } from './pings'
 export { ACTION_NAME, EMAIL_WANTS, replyPerKey, wantedLine } from './emails'
 export { atLockScreen, sitDownAtWork, workLocked, workSilent } from './presence'
@@ -44,8 +46,8 @@ export const workSystem: System = {
   },
   onDayStart(s) {
     const w = s.work
-    // Yesterday's leftovers go unanswered without penalty: the day that owned them has been graded.
-    w.emails = []
+    // Yesterday's leftovers go unanswered without penalty: the day that owned them has been graded. Congress still waits.
+    w.emails = lettersOvernight(s)
     w.pings = []
     w.presence = 'active'
     w.awaySec = 0
@@ -61,6 +63,7 @@ export const workSystem: System = {
     tickSignIn(s, dt) // before presence: you show Away until the code is in
     tickPresence(s, dt)
     tickEmails(s, dt)
+    tickLetters(s, dt)
     tickPings(s, dt)
     tickMeetings(s, dt)
   },
@@ -77,6 +80,9 @@ export const workSystem: System = {
         return true
       case 'work/archive':
         if (canUseApp(s, 'mail') && Array.isArray(a.emailIds)) archive(s, a.emailIds)
+        return true
+      case 'work/letter':
+        if (canUseApp(s, 'mail')) answerLetter(s, a.emailId, a.choice)
         return true
       case 'work/app':
         if (canUse(s, 'work') && (a.app === 'mail' || a.app === 'chat')) s.work.app = a.app

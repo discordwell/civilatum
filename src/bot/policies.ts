@@ -125,7 +125,6 @@ export interface Profile extends Human {
     // walk back (desk to bed is 1.8 s with the sit, user 2026-11-28) lands on top of it.
     presenceSec: number
     tunnel: { chance: number; sec: number } // chance a call from the work laptop is ignored, and for how long
-    neglectGuard: boolean // keep home time under twice work time in work hours (the neglect heat rule)
   }
   cardPuntChance: number // share of decision cards punted to the agent unread
   spend: {
@@ -211,7 +210,7 @@ const EXPERT: Profile = {
   views: { work: true, home: true },
   idle: false,
   prompt: { quality: 1, pretype: true, watch: 2, workflows: 'all', maxAgents: 10, worthShare: 0.25, refactorAt: 15 },
-  attention: { workGlowNow: 2, workGlowSoon: 1, homeGlowGo: 1, homeCheckSec: 8, presenceSec: 38, tunnel: { chance: 0, sec: 0 }, neglectGuard: true },
+  attention: { workGlowNow: 2, workGlowSoon: 1, homeGlowGo: 1, homeCheckSec: 8, presenceSec: 38, tunnel: { chance: 0, sec: 0 } },
   cardPuntChance: 0,
   spend: { order: BUILD_ORDERS.expert, reserveDays: 1.5, maxResearch: 2, plans: true, cloud: 'need', overage: false, recruits: PEOPLE.length },
   life: { eatBelow: 40, stockTo: 4, sleepAt: null, sleepWhenSpent: true },
@@ -234,7 +233,7 @@ const AVERAGE: Profile = {
   idle: false,
   prompt: { quality: 0.8, pretype: false, watch: 2, workflows: 'unwatched', maxAgents: 6, worthShare: 0.3, refactorAt: 30 },
   // presenceSec: back 3 s before the 45 s Away grace is up, the walk included.
-  attention: { workGlowNow: 3, workGlowSoon: 2, homeGlowGo: 2, homeCheckSec: 15, presenceSec: 42, tunnel: { chance: 0.12, sec: 15 }, neglectGuard: false },
+  attention: { workGlowNow: 3, workGlowSoon: 2, homeGlowGo: 2, homeCheckSec: 15, presenceSec: 42, tunnel: { chance: 0.12, sec: 15 } },
   cardPuntChance: 0.1,
   spend: { order: BUILD_ORDERS.balanced, reserveDays: 1, maxResearch: 2, plans: true, cloud: 'need', overage: false, recruits: PEOPLE.length },
   life: { eatBelow: 30, stockTo: 3, sleepAt: null, sleepWhenSpent: true },
@@ -256,7 +255,7 @@ const NOVICE: Profile = {
   views: { work: true, home: true },
   idle: false,
   prompt: { quality: 0.45, pretype: false, watch: 1, workflows: false, maxAgents: 2, worthShare: 0.3, refactorAt: Infinity },
-  attention: { workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 25, presenceSec: 55, tunnel: { chance: 0.25, sec: 25 }, neglectGuard: false },
+  attention: { workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 25, presenceSec: 55, tunnel: { chance: 0.25, sec: 25 } },
   cardPuntChance: 0.3,
   spend: { order: BUILD_ORDERS.cheapest, reserveDays: 0.5, maxResearch: 3, plans: false, cloud: 'never', overage: false, recruits: 0 },
   life: { eatBelow: 25, stockTo: 2, sleepAt: null, sleepWhenSpent: false },
@@ -299,7 +298,7 @@ const BEGINNER: Profile = {
   // Goes back to work when it blazes, or 65 s after leaving it, when it remembers; three calls in ten it does not hear.
   attention: {
     workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 20, presenceSec: 65,
-    tunnel: { chance: 0.3, sec: 25 }, neglectGuard: false,
+    tunnel: { chance: 0.3, sec: 25 },
   },
   cardPuntChance: 0.4,
   spend: {
@@ -432,8 +431,8 @@ export const PROFILES = {
   lazy: {
     ...EXPERT,
     name: 'lazy',
-    blurb: 'the expert, but it turns to work only for a blazing glow or to stay Active, and ignores the neglect rule',
-    attention: { ...EXPERT.attention, workGlowNow: 3, workGlowSoon: 3, presenceSec: 43, neglectGuard: false },
+    blurb: 'the expert, but it turns to work only for a blazing glow or to stay Active',
+    attention: { ...EXPERT.attention, workGlowNow: 3, workGlowSoon: 3, presenceSec: 43 },
   },
   'meeting-skipper': { ...EXPERT, name: 'meeting-skipper', blurb: 'the expert, but it never joins a meeting', quirks: { skipMeetings: true } },
   'email-ignorer': { ...EXPERT, name: 'email-ignorer', blurb: 'the expert, but it never answers an email', quirks: { ignoreEmail: true } },
@@ -459,7 +458,6 @@ export const PROFILES = {
     ...EXPERT,
     name: 'two-sittings',
     blurb: 'the expert, at work from 11:30 to 12:30 and from 3:00 to 4:00 and never else, buying nothing for the office',
-    attention: { ...EXPERT.attention, neglectGuard: false },
     spend: { ...EXPERT.spend, order: BUILD_ORDERS.expert.filter((id) => !OFFICE_RESEARCH.includes(id)) },
     quirks: { officeHours: [[11.5 * 60, 12.5 * 60], [15 * 60, 16 * 60]] },
   },
@@ -493,7 +491,6 @@ const DAY_BILLS_BASE = ECONOMY.rentPerDay
 const ACTIVE_SHARE = 0.75 // share of a day an agent you keep busy is actually working (burning usage), until measured
 const IMMINENT_SEC = 8 // an item this close to timing out beats a compromised system
 const MEETING_LEAD_SEC = 2 // be at the work laptop this many real seconds before a meeting starts
-const NEGLECT_MARGIN_SEC = 4 // the neglect guard turns back to work this far ahead of the line
 const SPENT_SHARE = 0.1 // usage left at bedtime, as a share of the day's cap, under which the day counts as spent
 const RECRUIT_MIN_SEC = 45 // real seconds of evening a visit needs at the door: pitches, the favor, the walk back
 const RECRUIT_YES_SEC = 8 // and one to a friend who says yes at once
@@ -677,15 +674,8 @@ export class PriorityPolicy implements Brain {
     if (!prof.views.home) return null
     if (this.meetingSoon(s)) return null
     const glow = p.homeGlowSeen()
-    if (prof.attention.neglectGuard && isWorkHours(s) && glow < 3 && this.nearNeglect(p)) return null
     if (glow >= prof.attention.homeGlowGo || p.homeAlertsSeen() !== 0 || p.now - p.lastOn.home >= prof.attention.homeCheckSec) return p.look('home')
     return null
-  }
-
-  /** True when a few more seconds at home would trip the neglect rule (home time over twice work time today). */
-  private nearNeglect(p: Player): boolean {
-    const home = p.workHoursSec.home + NEGLECT_MARGIN_SEC
-    return home >= JOB_TUNING.neglectGraceSec && home > JOB_TUNING.neglectRatio * p.workHoursSec.work
   }
 
   private meetingSoon(s: GameState): boolean {
