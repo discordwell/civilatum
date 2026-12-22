@@ -8,6 +8,7 @@ import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
+import { firstDesk } from '../../sim/dayOne'
 import type { GameState } from '../../sim/types'
 import { presetActions } from '../desk/fill'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
@@ -51,16 +52,16 @@ function Interest({ s }: { s: GameState }) {
   const a = s.audience
   const live = s.clock.phase === 'live'
   const leaving = live && a.deadSec > 0
-  // Day 1's opening grace holds the needle where it opened, so the bar prints no fall while it runs (verify-day1-w3h:
+  // Day 2's opening grace holds the needle where it opened, so the bar prints no fall while it runs (verify-day1-w3h:
   // "-0.4/s" under a needle that never moved, the frame saying "Chat waits").
-  const grace = live && s.clock.day === 1 && s.clock.sec < AUDIENCE.day1GraceSec
+  const grace = live && firstDesk(s) && s.clock.sec < AUDIENCE.firstDeskGraceSec
   const rate = grace ? Math.max(0, interestRate(s)) : interestRate(s)
   const tone = a.interest >= 80 ? 'hot' : a.interest < LEAVING_LINE ? 'cold' : ''
   const why = useWhy(s)
   const excited = excitementShown(s)
   // Day 1's floor holds the needle: the rate says so where it would read "+0.0/s" (play-first10: five minutes at 10).
   const floor = floorOf(s)
-  const held = live && floor > 0 && rate === 0 && a.interest <= floor + 1e-6
+  const held = live && !grace && floor > 0 && rate === 0 && a.interest <= floor + 1e-6
   return (
     <span
       className={`sm-bar-cell sm-interest${why || excited !== null ? ' why' : ''}${leaving ? ' leaving' : ''}`}

@@ -8,6 +8,7 @@ import {
   GUEST_CHAT,
   HANDLES,
   HANDLE_PARTS,
+  NEW_MODEL_CHAT,
   PLAYTEST_CHAT,
   SCENE_CHAT,
   SILENCE_CHAT,
@@ -19,7 +20,7 @@ import { chance, pick, rand, randInt, randRange } from '../../rng'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
-import { pausedGame, playsDeadwatch, stakeHeat } from '../audience'
+import { pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
 import { PLAYING_SEC } from '../../../deadwatch/report'
 import { deadwatchStarting } from '../deadwatch'
 import { SOURCES } from '../desk'
@@ -204,7 +205,7 @@ function scene(s: GameState, src: Source): ByMood {
     case 'other':
       return SCENE_CHAT.clutter
     case 'empty':
-      return dayOne(s) ? SCENE_CHAT.justChatting : SCENE_CHAT.empty // on day 1 he fills the stream himself
+      return dayOne(s) ? SCENE_CHAT.justChatting : reading(s) ? NEW_MODEL_CHAT : SCENE_CHAT.empty // on day 1 he fills it himself
   }
 }
 

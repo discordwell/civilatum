@@ -26,7 +26,7 @@ export function light(s: GameState, feeling: Feeling, cue: Cue): void {
   if (s.lights.on) off(s)
   const at = s.clock.sec
   s.lights.on = { feeling, cue, at, until: cue === 'lesson' ? null : at + LIGHTS.sec, face: 'none', rightSec: 0, judgedSec: 0 }
-  s.lights.today.cues++
+  if (cue !== 'lesson') s.lights.today.cues++
   emit(s, { type: 'lights/on', feeling, cue })
 }
 
@@ -36,7 +36,7 @@ export function off(s: GameState): void {
   if (!l) return
   s.lights.on = null
   const nailed = l.judgedSec > 0 && l.rightSec / l.judgedSec >= LIGHTS.nailed
-  if (nailed) s.lights.today.nailed++
+  if (nailed && l.cue !== 'lesson') s.lights.today.nailed++
   emit(s, { type: 'lights/off', feeling: l.feeling, cue: l.cue, nailed })
 }
 

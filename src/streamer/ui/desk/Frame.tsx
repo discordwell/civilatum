@@ -12,27 +12,24 @@ import { onEvents } from '../store'
 import { callAlert } from '../windows/call/alerts'
 import { AirHint } from './AirHint'
 import { ALERTS_PX, edgeColumn } from './geometry'
-import { KeysHint, hintInFrame } from './KeysHint'
+import { firstDesk } from '../../sim/dayOne'
 
 /**
- * Under the windows: the empty frame's words. On day 1, in a frame tall enough (hintInFrame), the keys lesson sits under
- * them, where it covers nothing, and while the day's reading grace runs (AUDIENCE.day1GraceSec) a line says how long
- * chat waits for the show.
+ * Under the windows: the empty frame's words. On day 2, the first with a desk to fill, they say what the box is for, and
+ * while the reading grace runs (AUDIENCE.firstDeskGraceSec) how long chat waits for the show.
  */
 export function FrameEmpty({ s }: { s: GameState }) {
   const b = rectPx(s.desk.frame)
-  const day1 = s.clock.day === 1
-  const lesson = day1 && hintInFrame(s)
-  const wait = s.clock.phase === 'live' ? AUDIENCE.day1GraceSec - s.clock.sec : 0
+  const first = firstDesk(s)
+  const wait = s.clock.phase === 'live' ? AUDIENCE.firstDeskGraceSec - s.clock.sec : 0
   return (
     <div className="sm-frame-empty" style={{ left: b.x, top: b.y, width: b.width, height: b.height }} data-frame-empty>
       {/* (user, 2026-12-14) "there's a box that takes up the left-hand side of your screen and that just says, 'This
           is streaming.'" The owner's words: keep them. */}
       <div className="inner">
         <h1>This is streaming.</h1>
-        {day1 && <p>Viewers see what you put in this box. Drag a window into it.</p>}
-        {lesson && <KeysHint s={s} inFrame />}
-        {lesson && wait > 0 && (
+        {first && <p>Viewers see what you put in this box. Drag a window into it.</p>}
+        {first && wait > 0 && (
           <p className="wait" data-grace>
             Chat waits <b>{fmtTimer(wait)}</b> for the show to start.
           </p>

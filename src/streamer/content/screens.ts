@@ -41,11 +41,9 @@ export const SUMMARY_TEXT = {
     mail: '{n} new emails, {open} waiting',
     mailOne: '1 new email, {open} waiting',
     talk: '{talk}% talking, {deadAir} s dead air',
-    // play-w3f: "Reacted to 16 of 50 moments" never said what a moment is or which key reacts.
-    reacted: 'Reacted to {reacted} of {moments} moments, like a jackpot or a kill: {how} within {sec} s',
-    reactKeys: '= or -',
-    reactMic: 'a yell, = or -',
-    reactCamera: 'a big face, a yell, = or -',
+    lights: 'The right face for {nailed} of {cues} lights', // sim/systems/lights: the green and the red
+    lightOne: 'The right face for {nailed} of 1 light',
+    lessons: 'Streaming 101: passed',
   },
 } as const
 
@@ -291,6 +289,7 @@ export const WAY_BACK_TEXT = {
 
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
 export type TurnWhen =
+  | 'firstDay'
   | 'died'
   | 'diedIdle'
   | 'guests'
@@ -306,6 +305,7 @@ export type TurnWhen =
   | 'quietIdle'
 
 export const TURN_LINES: Record<TurnWhen, string> = {
+  firstDay: 'You played a game, pulled some faces and got paid for it. This is a real job.',
   died: 'Claude kept working through it. Nobody was watching.',
   diedIdle: 'Nobody was watching. Claude was not working either.', // a dead day with no job run
   guests: '{guest} dropped by. Chat watched code on purpose.',

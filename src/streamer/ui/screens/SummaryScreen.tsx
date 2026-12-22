@@ -11,7 +11,8 @@ import {
   TURN_LINES,
 } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
-import { AUDIENCE, dayAverages } from '../../sim/systems/audience'
+import { dayOne } from '../../sim/dayOne'
+import { dayAverages } from '../../sim/systems/audience'
 import { TOTAL_POINTS, unstamped } from '../../sim/systems/build'
 import { clockLabel } from '../../sim/systems/clock'
 import { earnedOf, isBroke } from '../../sim/systems/money'
@@ -62,6 +63,7 @@ export function turnLine(s: GameState): string {
   const tierUp = tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000)
   const up = s.audience.yesterday !== null && a.peakViewers > s.audience.yesterday.peakViewers * 1.05
   const cases: [TurnWhen, boolean][] = [
+    ['firstDay', dayOne(s)],
     // verify-screens-w3i-r3: "Claude kept working through it" on a dead day with no job run.
     ['died', s.clock.endedBy === 'dead' && s.agents.today.cost > 0],
     ['diedIdle', s.clock.endedBy === 'dead'],
@@ -109,11 +111,10 @@ export function happened(s: GameState): string[] {
   const v = s.senses.today
   const talk = v.liveSec > 0 ? Math.round((v.talkSec / v.liveSec) * 100) : 0
   out.push(fill(e.talk, { talk, deadAir: Math.round(v.deadAirSec) }))
-  if (a.moments > 0) {
-    const c = s.senses.config
-    const how = c.camera ? e.reactCamera : c.mic !== 'off' ? e.reactMic : e.reactKeys
-    out.push(fill(e.reacted, { reacted: a.reacted, moments: a.moments, how, sec: AUDIENCE.reactSec }))
-  }
+  const { cues, nailed } = s.lights.today
+  if (cues > 0) out.push(fill(cues === 1 ? e.lightOne : e.lights, { nailed, cues }))
+  // Day 1 is all streaming: the mail and the build start on day 2.
+  if (dayOne(s)) return [e.lessons, ...out].slice(0, 6)
   out.push(fill(box.arrived === 1 ? e.mailOne : e.mail, { n: box.arrived, open: waiting(s).length }))
   return out.slice(0, 6)
 }
@@ -341,7 +342,7 @@ export function SummaryScreen() {
           <Happened s={s} />
           <Receipt s={s} />
         </div>
-        <Progress s={s} />
+        {!dayOne(s) && <Progress s={s} />}
         <footer className="sm-sum-foot">
           <button className="sm-btn" onClick={next} aria-disabled={!ready}>
             {SUMMARY_TEXT.next}

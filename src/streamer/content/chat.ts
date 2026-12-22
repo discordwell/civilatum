@@ -365,6 +365,30 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
 // ---------------------------------------------------------------------------------------------------------------------
 // What chat says about what is on stream, by mood. Shown at about 1 + viewers/8000 lines a second (stream.md 7).
 
+// Day 2's first seconds, the box still empty and the new model out since this morning: chat wants to see it (day 1 of
+// anything is exciting), and says where to put it.
+const NEW_MODEL_LINES: readonly string[] = [
+  'NEW MODEL NEW MODEL',
+  'HE HAS IT',
+  'make a game with it',
+  'make GTA but with cars',
+  'show us the terminal',
+  'put it on screen {ch}',
+  '"This is streaming." LOL',
+  'ok but can it code',
+  'clauding',
+  'LET HIM COOK',
+  'ask it to make a car game',
+  'drag it in the box',
+  'day one of the rest of my life',
+  'is he a programmer now',
+  'OOOO',
+  '{chemote}W',
+  'whats it cost',
+  'he has never opened a terminal in his life',
+]
+export const NEW_MODEL_CHAT: ByMood = { hyped: NEW_MODEL_LINES, fine: NEW_MODEL_LINES, bored: NEW_MODEL_LINES, leaving: NEW_MODEL_LINES }
+
 export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
   empty: {
     hyped: [

@@ -1,6 +1,7 @@
 // The audience system: what the frame shows, times how the player engages, is the stream's entertainment S. Interest
 // follows S within about ten seconds, viewers follow interest and leave twice as fast as they come back, and fans
 // carry the channel from day to day (SPEC 4). Moments open short windows where a reaction moves interest at once.
+import { dayOne, firstDesk } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
 import { endStreamSoon } from '../clock'
@@ -227,23 +228,32 @@ function seeFrame(s: GameState): void {
   s.audience.faceOnAir = air.faceOnAir
 }
 
-/** Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. */
-export const floorOf = (s: GameState): number =>
-  s.clock.day !== 1 ? 0 : T.day1Interest
+/**
+ * Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. On day 2 it does not for as long
+ * as it takes to read a desk seen for the first time, and it cannot reach 0 all day.
+ */
+export function floorOf(s: GameState): number {
+  if (dayOne(s)) return T.day1Interest
+  if (!firstDesk(s)) return 0
+  return reading(s) ? s.audience.today.openInterest : T.firstDeskFloor
+}
+
+/** The first seconds of the first desk of his own (AUDIENCE.firstDeskGraceSec). */
+export const reading = (s: GameState): boolean => firstDesk(s) && s.clock.sec < T.firstDeskGraceSec
 
 /**
- * The lag, in seconds, with which interest moves toward `target`: AUDIENCE.interestTau, except that on day 1 a fall
- * starts slow as the reading grace ends and eases to the usual lag over AUDIENCE.day1EaseSec (tuning.ts says why).
+ * The lag, in seconds, with which interest moves toward `target`: AUDIENCE.interestTau, except that on day 2 a fall
+ * starts slow as the reading grace ends and eases to the usual lag over AUDIENCE.firstDeskEaseSec (tuning.ts says why).
  */
 function lagOf(s: GameState, target: number): number {
-  if (s.clock.day !== 1 || target >= s.audience.interest) return T.interestTau
-  const eased = Math.min(1, Math.max(0, s.clock.sec - T.day1GraceSec) / T.day1EaseSec)
-  return T.interestTau * (T.day1EaseSlow - (T.day1EaseSlow - 1) * eased)
+  if (!firstDesk(s) || target >= s.audience.interest) return T.interestTau
+  const eased = Math.min(1, Math.max(0, s.clock.sec - T.firstDeskGraceSec) / T.firstDeskEaseSec)
+  return T.interestTau * (T.firstDeskEaseSlow - (T.firstDeskEaseSlow - 1) * eased)
 }
 
 /**
  * Where interest is heading, points a second, now: toward the entertainment's target at its lag; nowhere on a floor it
- * cannot fall under. Day 1's reading grace only holds it up, so there it reads how fast interest starts to fall the
+ * cannot fall under. The reading grace only holds it up, so there it reads how fast interest starts to fall the
  * moment the grace ends, and a dull stream shows before it costs (verify-desk-w3e-r1: the bar read "55 +0.0/s"
  * whatever was on air, and then interest fell 33 points in 9 s). The top bar's arrow.
  */
@@ -253,7 +263,7 @@ export function interestRate(s: GameState): number {
   const target = interestTarget(a.ent)
   const r = (target - a.interest) / lagOf(s, target)
   if (a.interest > floorOf(s) + 1e-6 || r >= 0) return r
-  return s.clock.day === 1 && s.clock.sec < T.day1GraceSec ? r : 0
+  return reading(s) ? r : 0
 }
 
 /** Novelty wears while a source is on stream, in proportion to its share, and recovers while it is off (stream.md 3). */

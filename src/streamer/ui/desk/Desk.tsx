@@ -18,7 +18,6 @@ import { Backlight } from './Backlight'
 import { FrameEmpty, FrameOutline } from './Frame'
 import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, liftOf, movedFrame, pressFocus, preview, resized, setEdgeLift, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
-import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
 import { Win } from './Win'
 import type { WinHandlers } from './Win'
@@ -313,7 +312,6 @@ export function Desk() {
         onTagDown={frameDown('move')}
         onGripDown={frameDown('size')}
       />
-      {s.clock.day > 1 && <KeysHint s={s} />}
       <CallLayer s={s} onStrip={setStripPx} onList={setListPx} />
       <Toasts s={s} />
       {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}
