@@ -74,6 +74,8 @@ The exploit probes each play the expert with one degenerate habit (`Profile.quir
 | `email-ignorer` | Never answers an email (the deputy still answers some). |
 | `energy-drinker` | Keeps an energy-drink buzz going all day (two cans in the fridge, bought at the bodega). |
 | `burner` | Spends job security down to an improvement plan for the free time, does the plan, and does it again while HR has a plan left (user, 2026-12-22: "if you're just burning through it like a resource"). It must not ship sooner than the expert. |
+| `desk` | Wastes the first day; after HR's call it sits at the work laptop and does nothing else (user, 2026-12-22: "you get kind of bored"). It should pass with room to spare. |
+| `looks-in` | Wastes the first day; after HR's call it looks in at work once a minute for ten to twenty seconds (user, 2026-12-22: "flicking back to their work computer every minute or so"). It should be able to climb out. |
 | `delivery-only` | Never goes out for food: eats what the fridge starts with, then lives on Hungr, ordering whenever it is hangry (the hunger targets in `docs/BALANCE.md` measure the expert against it). |
 
 ### The beginner
