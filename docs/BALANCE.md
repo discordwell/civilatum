@@ -1402,7 +1402,7 @@ burning: money was short for 60 to 66% of the seconds and for 42 to 46% in the l
 player makes it on every run, and the best of one pair of hands (`personBest`) on 22 of 32.
 
 **The way back** takes no longer: from the floor, broke (`FROM=floored`), `person` was back at the critical audience after
-3.3 stream days and the beginner after 3.6 before this, and after 2.9 and 3.4 now (seeds 4201 to 4208).
+3.3 stream days and the beginner after 3.6 before this (seeds 4201 to 4208), and both after 3 now (seeds 4201 to 4204).
 
 ### Results
 
