@@ -68,7 +68,7 @@ last few seconds and the camera's latest mood, among others. `docs/STREAMER.md`,
 
 ```
 pnpm typecheck
-pnpm test         # both games, a few minutes; includes 30-day soak runs per Civilatum mode
+pnpm test         # both games, a minute or two
 pnpm bot -- --profile expert,average --realism standard --seeds 30 --maxDays 25
 npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent,absent 20 all
 ```
@@ -138,7 +138,7 @@ somewhere else. Civilatum's image, `public/civilatum/og.png`, is its title scree
 | `src/content/` | Everything written for Civilatum: emails, pings, meetings, decision cards, feed posts, neighbours, upgrades, tiers. |
 | `writing/` | The writers' sources that `scripts/build-*.mjs` turn into `content/cards.ts`, `chatter.ts` and `work.ts`. |
 | `src/ui/` | Civilatum's React. `store.ts` is the only bridge to the sim. `shell/` is the stage, HUD and keys; `work/`, `home/`, `hallway/` and `screens/` are the views. `kit/`, `typing/model.ts` and parts of `audio/` are shared with Streamer Mode. |
-| `src/bot/` | Civilatum's headless player, used for balance and soak tests. |
+| `src/bot/` | Civilatum's headless player, used for balance and for the test that plays a whole run. |
 | `src/streamer/` | Streamer Mode: `sim/` (its simulation and bot), `ui/`, `builds/`, `gacha/`, `deadwatch/`, `senses/` and `content/`. |
 | `scripts/` | Content builders, balance traces, the browser checks, the smoke test of a build and Streamer Mode's preview image. |
 

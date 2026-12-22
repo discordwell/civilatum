@@ -91,13 +91,6 @@ export function solveArm(dx: number, dy: number): { upper: number; fore: number 
   return { upper: deg(dir + atShoulder), fore: -deg(atShoulder + atHand) }
 }
 
-/** Where a leg posed at (thigh, knee) puts the ankle: forward kinematics, the check on solveLeg. */
-export function ankleOf(thigh: number, knee: number, hipY: number): { x: number; y: number } {
-  const a = (thigh * Math.PI) / 180
-  const b = ((thigh + knee) * Math.PI) / 180
-  return { x: -LEG.thigh * Math.sin(a) - LEG.shin * Math.sin(b), y: hipY + LEG.thigh * Math.cos(a) + LEG.shin * Math.cos(b) }
-}
-
 /** The slipper's angle to the ground: flat while planted, toe down after it leaves, toe up just before it lands. */
 function footAbs(t: number): number {
   const s = RUN.stance

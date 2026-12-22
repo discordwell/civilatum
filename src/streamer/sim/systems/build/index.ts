@@ -513,14 +513,7 @@ function tryPublish(s: GameState): void {
   publish(s)
 }
 
-/** What ships: hidden bugs left in it and its mean polish, for the launch's reviews and payout. */
-export function launchQuality(s: GameState): { hidden: number; polish: number } {
-  const hidden = BUG_IDS.filter((b) => s.build.bugs[b] === 'hidden').length
-  const polish = FEATURE_IDS.reduce((a, f) => a + polishOf(s, f) * FEATURES[f].points, 0) / TOTAL_POINTS
-  return { hidden, polish }
-}
-
-// ---------- for fixtures and tests ----------
+// ---------- for fixtures ----------
 
 /**
  * Build the project to `points` in feature order at this polish, as earlier days of play would have: a fixture's

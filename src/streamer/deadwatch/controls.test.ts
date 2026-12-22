@@ -1,6 +1,5 @@
-// What the engine, the view and the desk rely on in the hands' side of Deadwatch (controls.ts): the desk gets every key
-// that is not the shooter's, nothing stays held once the focus has gone, and a turn or a shot is the same at any frame
-// rate.
+// What the engine, the view and the desk rely on in the hands' side of Deadwatch (controls.ts): nothing stays held once
+// the focus has gone, and a turn or a shot is the same at any frame rate. (Whose key is whose: ui/keys.test.ts.)
 import { describe, expect, it } from 'vitest'
 import { Controls, RAD_PER_PX } from './controls'
 import { DT, createDeadwatch, step, wrap } from './engine'
@@ -45,11 +44,6 @@ describe("Deadwatch's controls", () => {
       was = input.trigger
     }
     expect(shots).toEqual([expect.closeTo(100, 6), expect.closeTo(-200, 6)])
-  })
-
-  it("leave the desk's keys to the desk", () => {
-    const c = new Controls()
-    for (const k of ['KeyT', 'Equal', 'Minus', 'Digit3', 'Tab', 'Escape', 'Enter', 'Backspace']) expect(c.keyDown(k, false), k).toBe(false)
   })
 
   it('hold nothing down once the focus has gone', () => {

@@ -351,12 +351,3 @@ export function tripSec(from: Where, to: SpotId, sit = true): number {
   const sec = legs.reduce((t, l) => t + l.walkSec + (l.through?.sec ?? 0), 0)
   return sec + (sit && spot(to).use.kind === 'sit' ? SIT_SEC : 0)
 }
-
-/**
- * Seconds from one view's usual spot to another's, as player/look goes there: a laptop's seat, or a place's ENTRY
- * (just inside your room's door, just outside it in the hallway, off the stairs, out the front).
- */
-export function viewTripSec(from: View, to: View): number {
-  const at = (v: View): SpotId => (isSeat(v) ? SEAT_SPOT[v] : ENTRY[v])
-  return tripSec(whereOf({ view: from, x: spot(at(from)).x }), at(to))
-}

@@ -3,7 +3,7 @@
 // The bench's cards, straps, spells, gauges and stream titles stay in the draft for the units that draw them.
 //
 // Budgets (look.md: the calm screens keep to 45 words outside their panels): a turn line <= 14 words, an ending's
-// text <= 30 words, an upgrade's effect <= 24 words. content.test.ts holds them. A real line of xQc's carries its
+// text <= 30 words, an upgrade's effect <= 24 words. A real line of xQc's carries its
 // source in a comment; everything else is ours, in his style. Placeholders in braces are filled by the screen.
 
 // ---------- the shop (the upgrades a bench section sells) ----------

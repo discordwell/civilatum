@@ -15,7 +15,10 @@ distance, `src/sim/world.ts`), the neighbours as friends (drop-ins, errands and 
 neighbours pay"). The before-and-after tables in "After the browser playtest", "The lock", "The neighbours pay",
 "Respond or archive, and Slacker" and "Prompting like real programming" record those passes and stay as they were
 measured; the two round-3 units each measured on their own branch, before the other merged. The design and the user's
-rules are in `docs/DESIGN.md`.
+rules are in `docs/DESIGN.md`. The test files this part names (`agents.test.ts`, `integration.test.ts`,
+`workflows.test.ts`, the soaks) were removed on 2026-12-22: balance is measured with the commands below after a large
+change, not held by tests (user, 2026-12-22: "it's not something where it should be conceived of as sort of a
+traditional test").
 
 ### Reproduce
 
@@ -1197,7 +1200,8 @@ Some profiles were failing for reasons in the bot, which would have misled the t
 This part records what Streamer Mode's bot does with the numbers on the build it names, and where those numbers came
 from. The rules are in `docs/STREAMER.md`. Each number sits in a tuning table beside the system that reads it, and
 `docs/STREAMER.md`, section "Where the numbers live", lists the tables. The comment on each value says which measurement
-set it.
+set it. Most tests this part names (`bot.test.ts`, `recover.test.ts`, `brute.test.ts` and others) were removed on
+2026-12-22; see "No balance tests" at the end.
 
 ### Reproduce
 
@@ -1595,9 +1599,9 @@ buy cards on days 2 and 3.
 
 Before (`build-teach-w3g`), the forecast read the last stream day alone, and one slow day moved it by 3 to 9 days. On
 `average` seed 6, night 5 said day 23 to a run that published on day 14; `weak` nights swung up to day 107.
-`ui/bench/pace.season.test.ts` plays runs of `best` (seeds 1 to 4), `keys` (1 to 4) and `average` (1 to 6) to the day
-they publish (at most 40) and checks, for each, that no night from the third tells a run that publishes by day 7 that it
-is Late, and over the pool a mean error from the third night between -1.5 and +2 days with at least 80% of the nights
+A test, removed on 2026-12-22, played runs of `best` (seeds 1 to 4), `keys` (1 to 4) and `average` (1 to 6) to the day
+they publish (at most 40) and checked, for each, that no night from the third told a run that published by day 7 that it
+was Late, and over the pool a mean error from the third night between -1.5 and +2 days with at least 80% of the nights
 within 2 days (60% for `average`). Until 2026-12-19 it checked for no false "past" instead. Since money binds the
 average player's first building days (`fix-money-w3g-r2`), it builds slowly while money holds it and speeds up as its
 rungs and guests come, so its early nights run 2 to 4 days late: 69% and 71% of its nights land within 2 days on that
@@ -1850,17 +1854,10 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   no day short a quarter of its stream (19%, 20% and 18% on days 2, 4 and 5), and on seeds 1201 to 1216
   three expert runs of the main line before had none either.
 
-### Balance tests
+### No balance tests
 
-A test that bounds one seed's outcome fails whenever another change reshuffles the dice. Assert the direction on every
-seed. Assert a magnitude on the mean over a pool of seeds, with the bound outside the noise you measured.
-`src/streamer/builds/camera.test.ts` is one: it checks every tick of every seed, and it bounds the mean of each seed's
-longest blocked run. So are the guest gifts' check in `sim/systems/guests/intent.test.ts` (the mean of eight seeds,
-where its pools ran 178 to 211 points against a bound of 100) and the pace test in `sim/bot.test.ts`, which asks money
-to be short (`moneyHolds`, not only stopping the build) for the expert, keys and average players for some of the stream
-on some day of every run, and for a quarter of the stream on more than 15% of their days together (on its seeds, 2 of
-10, 6 of 15 and 13 of 32 on commit b71cbf2).
-`sim/systems/money/money.test.ts` bounds the critical audience's income on the mean of eight seeds (within 15% of one
-agent's price), and its direction on each. `sim/brute.test.ts` asks the brute-force player to publish on two seeds with
-day 1's desk unchanged every day, and `sim/longrun.test.ts` plays runs that never publish to day 45 and day 60, asks
-that nothing ends them, and bills and builds on day 120 by day 6's rules.
+No test asserts a pace, a price or an income (user, 2026-12-22, of game balance: "it's not something where it should be
+conceived of as sort of a traditional test"). After a large change to a system, play the runs with the scripts under
+"Reproduce", look at the whole (does one way of playing make the rest pointless, can a wrecked run come back, does a
+part of the day go dead) and note here what changed. Read a pool of seeds, never one: any other change reshuffles the
+dice.

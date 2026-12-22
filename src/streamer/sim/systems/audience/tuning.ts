@@ -117,6 +117,7 @@ export const AUDIENCE = {
   adReadGrin: 0.9, // while you grin through it
 
   // ---- engagement (stream.md 4) ----
+  // (user, 2026-12-14) "the core of streaming is talking"
   talkSilent: 0.45, // talk = 0.45 + 0.85 x min(talkShare, 0.75)
   talkGain: 0.85,
   talkCap: 0.75,
@@ -169,7 +170,7 @@ export const AUDIENCE = {
    * swings; no asks) reaches the critical audience (money criticalFans()) in 5 stream days with an ordinary person's
    * aim, 4 or 5 with a good one's and 6 to 8 with a careless one's, gaining every day (systems/deadwatch/hand.ts,
    * calibrated on the play-test's days; seeds 1-8); the scripted casual, novice and skilled hands in 3; idle,
-   * autopiloted, silent or absent, never (recover.test.ts). Just chatting (interest about 20) and the gun alone win
+   * autopiloted, silent or absent, never. Just chatting (interest about 20) and the gun alone win
    * none back; the gun and T with no face win a little in each day's opening minute (2,000 to 2,100-2,500 in 8 days). (user, 2026-12-19) "you do have to play deadwatch to
    * build up a critical audience again. but you can do that". Chosen in build-comeback-w3j with deadwatchBase; it was
    * 0.006 over 25, where the person's ordinary aim climbed about 14 days and a careless one never (play3-climb).

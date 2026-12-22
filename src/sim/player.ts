@@ -18,12 +18,6 @@ export type Perform = (a: Action) => void
 /** The busy kinds that move you: a door, the stairs, the sit. A goTo may be redirected while they last. */
 const MOVING: ReadonlySet<Busy['kind']> = new Set(['sitting', 'door', 'stairs'])
 
-/** True while you are on the way somewhere: a goTo under way, or a door, a flight of stairs or the sit. */
-export function isMoving(s: GameState): boolean {
-  const p = s.player
-  return p.goTo !== null || (p.busy !== null && MOVING.has(p.busy.kind))
-}
-
 /**
  * The view a trip under way ends at: the laptop of a seat, or the place of any other spot. Null when you are not
  * on the way anywhere. While a held arrow walks you, null too: you can stop anywhere.

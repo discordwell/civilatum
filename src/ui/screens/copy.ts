@@ -1,5 +1,5 @@
 // Words the screens use: realism modes, grade remarks, status words, the share line and the morning tip.
-// Pure functions of the state, so they are unit-tested.
+// Pure functions of the state.
 import { TIERS } from '../../content/tiers'
 import { REALISM_RULES } from '../../sim/systems/agents/tuning'
 import { ECONOMY, isHangry } from '../../sim/systems/economy'

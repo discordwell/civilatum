@@ -6,7 +6,7 @@ import { emit } from '../../util'
 import { guestWorkers } from '../guests'
 import { charge } from '../money'
 import { MODS, UPGRADES } from './tuning'
-import type { ModFlags, UpgradeId } from './types'
+import type { UpgradeId } from './types'
 
 export { MODS, UPGRADES }
 
@@ -49,13 +49,6 @@ export function workerCap(s: GameState): number {
 
 /** A worker-second's cost as a share of its list price: prompt caching takes a quarter off, fast mode or not. */
 export const tokenPrice = (s: GameState): number => (owns(s, 'caching') ? MODS.cachedPrice : 1)
-
-/** Every upgrade's effect at once, for a system or a readout. */
-export const modFlags = (s: GameState): ModFlags => ({
-  autoSpin: owns(s, 'autoSpin'),
-  workerCap: workerCap(s),
-  tokenPrice: tokenPrice(s),
-})
 
 /** The highest Gacha Gamblor bet level the channel has opened (0 is the first bet); opened bets stay open. */
 export const betUnlocked = (s: GameState): number => s.gacha.open - 1

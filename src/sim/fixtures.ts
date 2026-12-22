@@ -1,7 +1,7 @@
 // A hand-built mid-game state with every slice populated. UI is built and screenshotted against this
 // (open the app with ?fixture=busy), and it doubles as a worked example of the state contract. It is built from
 // the real content (systems, attacker, neighbours, upgrades) and stays consistent with the real systems: the
-// owned upgrades explain the slots, accounts and long-running agent; fixtures.test.ts ticks it.
+// owned upgrades explain the slots, accounts and long-running agent. The save check learns from it too (ui/screens/save.ts).
 import { createGame } from './core'
 import type { Agent, GameState, NodeState } from './types'
 import { BOSS_TEXTS } from '../content/boss'

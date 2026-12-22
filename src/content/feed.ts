@@ -509,10 +509,10 @@ export const CONGRESS_LETTERS: CongressLetterDef[] = [
 // ---------- signal posts: a work emergency, posted as it happens ----------
 // (user, 2026-11-27) The feed is noise with signal in it, not an early alert. Hand-written (the drafts had none).
 // Each is about something going wrong at work right now, written like any other post and without the detail the
-// work laptop gives, by one of the feed's regular voices: an author who only ever posted signal would be a tell
-// (sim/systems/feed/feed.test.ts holds every signal author to also writing ordinary posts). breach: a bureau system is under attack (probed or just fallen). boss: the front office is
-// chasing you (a boss ping is waiting). meeting: a meeting is ringing ({title} {time} {organizer}). public: the
-// breach just hit the news. The congressional letter is its own signal post (CONGRESS_LETTERS).
+// work laptop gives, by one of the feed's regular voices: an author who only ever posted signal would be a tell, so
+// each of them also writes ordinary posts. breach: a bureau system is under attack (probed or just fallen). boss: the
+// front office is chasing you (a boss ping is waiting). meeting: a meeting is ringing ({title} {time} {organizer}).
+// public: the breach just hit the news. The congressional letter is its own signal post (CONGRESS_LETTERS).
 export type RadarSignal = 'breach' | 'boss' | 'meeting' | 'public'
 export type RadarPostDef = PostDef & { signal: RadarSignal }
 
