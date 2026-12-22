@@ -50,7 +50,7 @@ export function HrCall({ script, onEnd }: CallProps) {
         <Plate name={BOSS.name.split(' ')[0]!} />
       </div>
       <div className="oc-tile oc-you">
-        <YouVideo doing={asking && c.talking && c.answering !== null ? 'listening' : asking ? 'typing' : /\bbed\b/.test(c.said) ? 'caught' : 'listening'} />
+        <YouVideo doing={asking && !c.talking ? 'typing' : /\bbed\b/.test(c.said) ? 'caught' : 'listening'} />
         <Plate name="You" muted />
       </div>
 
