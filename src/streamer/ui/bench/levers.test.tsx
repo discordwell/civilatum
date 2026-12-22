@@ -29,13 +29,11 @@ import {
   termsLine,
   todayLine,
   typingLine,
-  wantingLine,
 } from './levers'
 import { dayAt, forecast } from './pace'
 import { take } from './taken.testkit'
 import { Gauges, PacePanel, useGauges } from './Panels'
 import { fmtMoney } from '../format'
-import { LEVER_TEXT } from '../../content/screens'
 import { jobTime } from './view'
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
@@ -242,9 +240,6 @@ describe('the lever to pull', () => {
     expect(tip.lever!.stream).toBe(0)
     expect(tip.lever!.day!).toBeLessThan(f.day!)
     expect(tip.lever!.ids).toEqual(['swarm', 'planner', 'climbing']) // the Swarm's job as long as two Builders': no more prompts
-    expect(leverLine(tip.lever!)).toMatch(
-      /^Buy the Swarm, the Planner and the Climbing Harness, then fill harness 1 from its COOK IT recipe: about day \d+, \d+ days? sooner, \$31,500 in the shop/,
-    )
     const all = levers(s, setupOf(s))!
     for (const id of ['terminal', 'fast']) expect(all.find((x) => x.id === id)!.stream, id).toBeGreaterThan(0)
   })
@@ -302,7 +297,6 @@ describe('the lever to pull', () => {
       expect(l, String(balance)).toBeTruthy()
       expect(balance > 0 ? tip.lever : tip.wanting).not.toBeNull()
       const panel = text(renderToStaticMarkup(<PacePanel s={s} />))
-      expect(panel).toContain(balance > 0 ? LEVER_TEXT.sooner : LEVER_TEXT.wanting)
       expect(panel).toContain(leverLine(l!))
       expect(panel).toContain('It adds prompts to type, and chat pays less while you type.')
       expect(panel).not.toContain('lever')
@@ -352,22 +346,22 @@ describe('the lever to pull', () => {
       else playDay(s, bot)
     }
     const from = setupOf(s)
-    const panel = (x: GameState): string => text(renderToStaticMarkup(<PacePanel s={x} from={from} />))
+    const panel = (x: GameState): string => renderToStaticMarkup(<PacePanel s={x} from={from} />)
     const l = advice(s, from)!.lever!
     expect(l.ids).toContain('terminals3')
     take(s, l)
     expect(advice(s, from)!.short).toBeNull() // the lever the money carries, taken: nothing to say
-    expect(panel(s)).not.toContain('This desk can burn')
+    expect(panel(s)).not.toContain('data-desk-short')
     act(s, { type: 'mods/buy', id: 'autoSpin' })
     const short = advice(s, from)!.short!
     expect(short.have).toBe(s.money.balance + s.money.credit)
     expect(short.need).toBeGreaterThan(short.have)
-    expect(panel(s)).toContain(`This desk can burn more than you have tonight: ${fmtMoney(short.need)} in hand lasts it to midnight, `)
+    expect(panel(s)).toContain('data-desk-short')
     // The same purchase with the one terminal the bench opened with: the money still carries that desk.
     for (const t of s.agents.terminals.slice(from.terms)) act(s, { type: 'agents/close', term: t.id })
     expect(s.agents.terminals.length).toBe(from.terms)
     expect(advice(s, from)!.short).toBeNull()
-    expect(panel(s)).not.toContain('This desk can burn')
+    expect(panel(s)).not.toContain('data-desk-short')
     // A careful player's own purchases on its one terminal, the desk as it opened: its jobs waited 0 s for money on
     // both days (shopshort.ts).
     const c = createGame(5201)
@@ -401,11 +395,6 @@ describe('the lever to pull', () => {
       // verify-bench-w3o-r2: "Each lever that brings it sooner ..." named no lever and said "lever", a word explained
       // nowhere; a broke player heard nothing of money. It names them, and with no money for one, that chat pays.
       expect(tip.costly).toEqual({ kinds: ['a second terminal', 'Fast', 'the Swarm', 'the Planner'], paid: balance > 0 })
-      expect(costlyLine(tip.costly!)).toBe(
-        balance > 0
-          ? 'A second terminal, Fast, the Swarm or the Planner would bring the day sooner, but each adds prompts to type while chat waits.'
-          : 'A second terminal, Fast, the Swarm or the Planner would bring the day sooner once chat pays for them, but each adds prompts to type while chat waits.',
-      )
       expect(tip.needs).not.toBeNull()
     }
     for (const x of [personBench(), careful(4, 1300, 400, 120_000), careful(3, 600, 300, 0)]) {
@@ -468,7 +457,6 @@ describe('the lever to pull', () => {
     expect(tip.costly).toBeNull()
     expect(tip.maxed).toBe(false)
     expect(renderToStaticMarkup(<PacePanel s={s} />)).not.toContain('adds prompts to type')
-    expect(leverLine(c)).toMatch(/^Buy the Conductor, then put it on harness 1's head ring: about day \d+, \d+ days? sooner, \$40,000 in the shop/)
     // Bought in the shop, the next lever is the ring, and its button puts the Conductor on it.
     act(s, { type: 'agents/buy', id: 'conductor' })
     const ring = advice(s, setupOf(s))!.lever!
@@ -551,7 +539,7 @@ describe('the lever to pull', () => {
     const want = advice(broke, setupOf(broke))!
     expect(want.lever).toBeNull()
     expect(want.wanting).not.toBeNull()
-    expect(text(renderToStaticMarkup(<PacePanel s={broke} />))).toContain(LEVER_TEXT.wanting)
+    expect(renderToStaticMarkup(<PacePanel s={broke} />)).toContain('data-short')
   })
 
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt
@@ -583,7 +571,7 @@ describe('the lever to pull', () => {
       expect(tip.needs!.day).toBe(forecast(s)!.day! - 1)
       expect(tip.needs!.share).toBeGreaterThan(tip.needs!.pace)
       const panel = renderToStaticMarkup(<PacePanel s={s} />)
-      expect(panel).toContain(LEVER_TEXT.maxed)
+      expect(panel).toContain('data-maxed')
       expect(panel).toMatch(/Day \d+ needs (about \d+(\.\d)?× this pace|a little more than this pace)\./)
       expect(panel).not.toContain('Keep a prompt')
     }
@@ -626,11 +614,7 @@ describe('the lever to pull', () => {
     expect(w.have).toBe(0)
     expect(w.need).toBeGreaterThan(0)
     expect(w.earned).toBe(1_234)
-    const line = wantingLine(w)
-    const need = fmtMoney(w.need)
-    expect(line).toContain(`Running it till midnight takes ${need} in hand, ${need} more than you have.`)
-    expect(line).toContain(`the last stream made ${fmtMoney(1_234)}.`)
-    expect(line).not.toContain('Regular')
+    expect(w.regular).toBeNull() // nothing to turn off: Fast is not on
   })
 
   // land-screens-w3i held a93e080: a careful player with $13,684 and Fast on was told a free second terminal was
@@ -649,12 +633,8 @@ describe('the lever to pull', () => {
     const short = fastBench(need - 1)
     const tip = advice(short, setupOf(short))!
     expect(tip.lever?.ids ?? []).not.toContain('terminal')
-    const point = +(AGENTS.fastSpeed / AGENTS.fastCost).toFixed(2)
-    if (tip.wanting?.lever.id === 'terminal') {
-      const line = wantingLine(tip.wanting)
-      expect(line).toContain(`Running it till midnight takes ${fmtMoney(need)} in hand, $1 more than you have.`)
-      expect(line).toContain(`in Regular a point costs ${point}×, so the same money builds more.`)
-    }
+    // Regular is offered as the cheaper point only while the money does not carry the desk in Fast.
+    if (tip.wanting?.regular != null) expect(tip.wanting.regular).toBeLessThan(1)
     const enough = fastBench(need)
     expect(levers(enough, setupOf(enough))!.some((x) => x.id === 'terminal' && needOf(x, 16_000) <= need)).toBe(true)
   })

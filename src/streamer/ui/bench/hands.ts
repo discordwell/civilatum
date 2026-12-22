@@ -58,15 +58,19 @@ export function setupOf(s: GameState): Setup {
  * - `hands`: the hands feed at most this over (the Hands gauge plus `other`, seconds a point) points a second.
  * - `other`: seconds a point the hands give the build whatever the harness: the first prompt of each terminal, the
  *   playtests, the wait for a hand to come free. A Conductor takes the typing (its Hands gauge reads 0), not these.
- * - `n`: how the two limits meet: (agents^-n + hands^-n)^(-1/n), a soft minimum; at 0.71 each weighs on the other long
+ * - `n`: how the two limits meet: (agents^-n + hands^-n)^(-1/n), a soft minimum; near 1 each weighs on the other long
  *   before it is reached, as one pair of hands does that also talks, spins and answers chat.
- * - `typing`: the hands' typing a day is this times the day's points times the Hands gauge (R² 0.85; the person types a
- *   prompt in 9.8 s against the gauge's 8.6 and its steers and answers).
- * - `stream`: chat pays exp(-stream x more seconds typed a day) of what it paid (person 0.0084, personMic 0.0073):
+ * - `typing`: the hands' typing a day is this times the day's points times the Hands gauge (the person types a prompt in
+ *   9.8 s against the gauge's 8.6 and its steers and answers).
+ * - `stream`: chat pays exp(-stream x more seconds typed a day) of what it paid:
  *   Gacha Gamblor sits idle and nobody talks while the hands type, so 33 more seconds a day cost a person a quarter of
  *   the day's income.
  */
-export const HANDS_MODEL = { hands: 1.0204, other: 0.0908, n: 0.7073, typing: 0.969, stream: 0.0078 } as const
+export const HANDS_MODEL = { hands: 2.2217, other: 0.2553, n: 1.112, typing: 1.082, stream: 0.0093 } as const
+// Fitted again when a build stage became three passes of 40 s and the worker cap's rung a lever (build-money-w3t,
+// 2026-12-22, person and personMic, seeds 4301-4304, days 2, 4, 6 and 8, 1,149 desks against their bench's own): the log
+// of a desk's points is off by 0.181 rms where the constants before it were off by 0.198, and the direction of the desks
+// that made 15% more or fewer points is right on 99.9%.
 // Fitted again, after a retune, by one command: npx tsx scripts/balance/bench-fit.ts (it plays the grid of desks and
 // prints this line with its errors).
 export type HandsModel = { [K in keyof typeof HANDS_MODEL]: number }

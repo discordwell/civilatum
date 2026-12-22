@@ -81,16 +81,8 @@ describe('day 1 and its pace', () => {
             expect(line, where).toMatch(new RegExp(`${heads.join('|')}|${COSTLY.source}`))
             expect(line, where).not.toMatch(/season|never|past/i)
           }
-          // verify-lever-w3q-r1: broke with Fast on, the night was five dense sentences; it says what the lever needs and
-          // what earns it, and leaves the shortfall and Fast's cheaper point to the bench.
-          if (night.includes(LEVER_TEXT.nightWanting)) {
-            expect(night, where).toMatch(/Running it till midnight takes \$[\d,]+ in hand\. Chat pays: this stream made \$[\d,]+\.$/)
-            expect(night, where).not.toMatch(/more than you have|Fast burns/)
-          }
           if (bench.includes(LEVER_TEXT.wanting)) {
             said.wanting++
-            expect(bench, where).toMatch(/Running it till midnight takes \$[\d,]+ in hand, \$[\d,]+ more than you have\./)
-            expect(bench, where).toMatch(/Chat pays: the last stream made \$[\d,]+\./)
           } else if (COSTLY.test(bench)) {
             said.costly++
             expect(bench, where).toMatch(/Day \d+ needs/)

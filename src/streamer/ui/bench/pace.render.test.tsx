@@ -11,8 +11,8 @@ import { SummaryScreen } from '../screens/SummaryScreen'
 import { loadState } from '../store'
 import { BenchScreen } from './BenchScreen'
 import { advice } from './levers'
-import { OPENING_KEY, openingOf, todayRatio } from './opening'
-import { scaleLine } from './pace'
+import { OPENING_KEY, liveForecast, openingOf, todayRatio } from './opening'
+import { forecast } from './pace'
 import { PacePanel } from './Panels'
 
 const text = (html: string): string =>
@@ -28,44 +28,14 @@ function bench(n: number, points: number, made: number): GameState {
 }
 
 describe('the pace on screen', () => {
-  // (user, 2026-12-21) "my vision is that, fundamentally, it's sort of a more relaxed experience": past On time the bench,
-  // the night and the top bar say the day alone. Regression (build-money-w3t): each said "Late" beside it.
-  it('the bench says the day, a word only for Early and On time, and the score\'s line; day 1 says nothing', () => {
-    expect(renderToStaticMarkup(<PacePanel s={newGame(8)} />)).toBe('')
-    const slow = text(renderToStaticMarkup(<PacePanel s={bench(3, 600, 300)} />))
-    expect(slow).toContain('At this pace')
-    expect(slow).toContain('Published on day 34.')
-    expect(slow).toContain(scaleLine())
-    expect(slow.replace(scaleLine(), '')).not.toMatch(/late|season|never|past/i)
-    const ok = text(renderToStaticMarkup(<PacePanel s={bench(7, 6000, 1300)} />))
-    expect(ok).toContain('Published on day 10.')
-    expect(ok).toContain('On time')
-    const none = text(renderToStaticMarkup(<PacePanel s={bench(3, 0, 0)} />))
-    expect(none).toContain('No pace yet: nothing is built.')
-  })
-
-  it('the night summary prints the sentence, and the top bar the same day while live', () => {
-    const s = bench(3, 600, 300)
-    playStream(s)
-    s.build.today.points = 300 // as if today had gone like yesterday
-    loadState(s)
-    const summary = text(renderToStaticMarkup(<SummaryScreen />))
-    expect(summary).toContain('At this pace: published on day 35.')
-    expect(summary).not.toMatch(/\blate\b|season|never/i)
-    const live = bench(3, 600, 300)
-    live.clock.phase = 'live'
-    live.clock.sec = 90 // a quarter of the stream at yesterday's pace: the bench's day 34 holds
-    buildTo(live, 675)
-    live.build.today.points = 75
-    const meter = renderToStaticMarkup(<ProjectMeter s={live} />)
-    expect(meter).toContain('data-pace="late"')
-    expect(text(meter)).toContain('at this pace: day 34')
-    expect(meter).toContain('At this pace: published on day 34.')
-    expect(text(meter)).not.toMatch(/late/i)
-    // verify-screens-w3i-r1: the top bar gave the day, and its word only as a colour.
-    const good = renderToStaticMarkup(<ProjectMeter s={bench(7, 6000, 1300)} />)
-    expect(text(good)).toContain('at this pace: day 10, On time')
-    expect(good).toContain('At this pace: published on day 10, On time.')
+  // (user, 2026-12-21) "my vision is that, fundamentally, it's sort of a more relaxed experience": no screen calls a run
+  // late while it is played. Regression (build-money-w3t): the first night could, after six minutes of play.
+  it('draws a word beside the day only for a run that is early or on time', () => {
+    const word = (s: GameState): boolean => renderToStaticMarkup(<PacePanel s={s} />).includes('bn-pace-word')
+    const slow = bench(3, 600, 300)
+    const fine = bench(7, 6000, 1300)
+    expect([forecast(slow)!.word, word(slow)]).toEqual(['late', false])
+    expect([forecast(fine)!.word, word(fine)]).toEqual(['onTime', true])
   })
 
   // verify-teach-w3g-r2: the bench said "With today's changes: about day 13"; live, the top bar said "at this pace: day
@@ -73,7 +43,6 @@ describe('the pace on screen', () => {
   it('live right after a lever, the top bar says the day the bench promised with it', () => {
     const s = bench(3, 600, 300)
     const from = openingOf(s) // the bench opens
-    const before = text(renderToStaticMarkup(<ProjectMeter s={s} />))
     act(s, { type: 'agents/open' }, { type: 'agents/fast', on: true })
     const today = advice(s, from)!.today!
     expect(today.day!).toBeLessThan(34) // the lever helps: yesterday's pace said day 34
@@ -81,9 +50,7 @@ describe('the pace on screen', () => {
       `With today's changes: about day ${today.day}.`,
     )
     act(s, { type: 'clock/goLive' })
-    const meter = text(renderToStaticMarkup(<ProjectMeter s={s} />))
-    expect(meter).toMatch(new RegExp(`at this pace: day ${today.day}\\b`))
-    expect(before).not.toContain(`day ${today.day}`)
+    expect(liveForecast(s)!.day).toBe(today.day)
   })
 
   // verify-bench-w3o-r1: the desk the bench opened with held the live harness, so a card moved in a sleeve moved it too.

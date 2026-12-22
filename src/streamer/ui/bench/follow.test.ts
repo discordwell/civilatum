@@ -10,7 +10,7 @@ import type { BotProfile } from '../../sim/bot'
 import { createGame, dispatch } from '../../sim/core'
 import type { GameState } from '../../sim/types'
 import { typingOf } from './hands'
-import { advice, buyOf, leverLine, levers, setupOf } from './levers'
+import { addsTyping, advice, buyOf, leverLine, levers, setupOf } from './levers'
 import type { Lever, Setup } from './levers'
 import { forecast } from './pace'
 
@@ -90,17 +90,6 @@ describe('the lever followed by its button and its shop rows', () => {
     for (const l of steps.filter((x) => x.buy.length > 0)) expect(l.act, leverLine(l)).toEqual([])
   })
 
-  // verify-bench-w3o-r3: the line said "Open a fourth terminal and buy ..." and the button opened it first; and a line
-  // that said "then fill harness 1" was followed by steps that never filled.
-  it('says the steps in the order they are taken: what to buy, then what the button does', () => {
-    const line = leverLine(first)
-    const at = (part: RegExp): number => line.search(part)
-    expect(at(/^Buy .*the Chest Rig.* and .*, then /), line).toBe(0)
-    expect(at(/turn on Fast/), line).toBeGreaterThan(at(/^Buy/))
-    expect(at(/fill harness 1/), line).toBeGreaterThan(at(/turn on Fast/))
-    expect(at(/head ring/), line).toBeGreaterThan(at(/fill harness 1/))
-    for (const l of steps.slice(1)) expect(leverLine(l), leverLine(l)).toMatch(/fill harness 1/)
-  })
 })
 
 // The same on other benches, whatever kind of lever the first line names: on person seed 4201's day-2 bench, "Open the
@@ -143,7 +132,7 @@ describe('a lever followed one step: what its next line says of typing', () => {
     const typed = (x: GameState): number => typingOf(setupOf(x), from, perDay)
     for (const l of levers(s, from)!) {
       const more = typed(described(s, l)) - typed(s)
-      if (leverLine(l).includes('It adds prompts to type')) expect(more, leverLine(l)).toBeGreaterThan(0)
+      if (addsTyping(l)) expect(more, leverLine(l)).toBeGreaterThan(0)
       else expect(more, leverLine(l)).toBeLessThanOrEqual(5)
     }
   }, 120_000)

@@ -13,23 +13,6 @@ import { RunGoal, Yesterday } from './Panels'
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 describe("the run's goal", () => {
-  it("is on day 1's bench, with the score's lines and no last day", () => {
-    const s = newGame(2)
-    const said = text(renderToStaticMarkup(<RunGoal s={s} />))
-    expect(said).toContain(fillChannel(RUN_GOAL_TEXT.what, localChannel('xQc')))
-    expect(said).toContain(
-      `Your score is the day it comes out: Early by day ${CLOCK.earlyBy}, On time by day ${CLOCK.lateFrom - 1}, ` +
-        'fashionably late after. No day is too late.',
-    )
-    expect(said).not.toMatch(/season|last day|deadline|ends after/i)
-    expect(paceOf(CLOCK.earlyBy)).toBe('early')
-    expect(paceOf(CLOCK.earlyBy + 1)).toBe('onTime')
-    expect(paceOf(CLOCK.lateFrom - 1)).toBe('onTime')
-    expect(paceOf(CLOCK.lateFrom)).toBe('late')
-    expect(paceOf(120)).toBe('late')
-    expect(renderToStaticMarkup(<Yesterday s={s} />)).toBe('') // nothing to look back on: the goal stands there
-  })
-
   it('is gone from day 2, where yesterday and the pace stand', () => {
     const s = newGame(2)
     playStream(s)

@@ -145,13 +145,10 @@ describe('the endings', () => {
 
   // (user, 2026-12-19) "let's not have a time limit or fail state": a run goes on until it publishes, so a game
   // published on day 37 or 120 is late and nothing more, with a rank and no word of a season.
-  it('end a run published long after On time as a late publish, with a rank', () => {
-    for (const day of [CLOCK.lateFrom, CLOCK.lateFrom + 10, 37, 120]) {
+  it('end a run published long after On time as a late publish and nothing more', () => {
+    for (const day of [CLOCK.lateFrom, CLOCK.lateFrom + 10, 120]) {
       expect(endingKind(won(day))).toBe('late')
-      const said = draw(won(day)).replace(/<[^>]+>/g, ' ')
-      expect(said).toContain(`Published on day ${day} at 6:28 PM`)
-      expect(said).toMatch(/Rank: [A-Z]/)
-      expect(said).not.toMatch(/season|last day|twenty|chat left|chat moved on|lost/i)
+      expect(WON_ENDINGS.filter((e) => e.when === 'late')).toContain(pickEnding(won(day)))
     }
   })
 

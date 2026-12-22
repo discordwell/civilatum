@@ -5,7 +5,7 @@ import { expect, it } from 'vitest'
 import { AUDIENCE, interestRate } from '../../sim/systems/audience'
 import { act, goLive, newGame, playSec, spinning } from '../../sim/testkit'
 import { fmtInt } from '../format'
-import { TopBar } from './TopBar'
+import { TopBar, brokeIn } from './TopBar'
 
 const leaving = (html: string): string | null =>
   html.match(/data-cell="fans-leaving"[^>]*>(.*?)<\/span>/)?.[1]?.replace(/<!-- -->/g, '') ?? null
@@ -54,7 +54,7 @@ it('prints no countdown to broke while the jobs are on hold for money', () => {
   expect(t.job).not.toBeNull()
   s.money.balance = 100
   s.money.rate = { in: 5, out: 60 }
-  expect(renderToStaticMarkup(<TopBar s={s} />)).toContain('Burned in')
+  expect(brokeIn(s)).toBeGreaterThan(0)
   t.job!.wait = 'money'
-  expect(renderToStaticMarkup(<TopBar s={s} />)).not.toContain('Burned in')
+  expect(brokeIn(s)).toBeNull()
 })
