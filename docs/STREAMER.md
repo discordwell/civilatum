@@ -508,9 +508,8 @@ the scripted person (`sim/person.ts`), who types every prompt, talks, spins and 
 reads three of the strap's gauges, Speed, Cost and Hands, and the terminals and the worker cap: the agents make no more
 than every terminal's jobs at the Speed gauge and no more than the cap's agents can, the hands feed no more than a share
 set by the Hands gauge and the seconds a point they give the build whatever the strap (a terminal's first prompt, the
-playtests), and the two limits meet softly. A Conductor takes the typing (its Hands gauge reads 0), not those seconds:
-on the person's desks it made 1.22× the points of the same desk without it (1.08× on three terminals in Regular, 1.38×
-in Fast), and the model says 1.27×. It rises with Speed and falls with Cost and Hands, so a change
+playtests), and the two limits meet softly. A Conductor takes the typing (its Hands gauge reads 0), not those seconds.
+After a retune `scripts/balance/bench-fit.ts` fits it again in one command. It rises with Speed and falls with Cost and Hands, so a change
 that makes every gauge better never makes the forecast later; when a change makes it later, the line says which gauge
 did it ("Later: more prompts to type for the same points (Hands).", or Speed, or under the worker cap Cost). Speed
 prints two decimals; when a change of the strap alone makes the day sooner and no gauge, as printed, reads better, the

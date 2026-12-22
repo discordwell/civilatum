@@ -7,18 +7,11 @@
 // later, with nothing to say that the Hands gauge was worse).
 //
 // Fitted from the scripted person (sim/person.ts, one pair of hands: person and personMic), not from the scripted
-// players who type, spin and talk in the same second: notes/build-bench-w3o/grid.ts played each to the benches of days
-// 2, 4 and 8 on seeds 4301-4312 and, from a copy of each bench, one day of every desk of 1 to 4 terminals, Regular or
-// Fast, and seven harnesses (its own, one Builder, the Swarm, the Climbing Harness, the Chest Rig and both with the
-// Swarm, each filled from its spell's recipe), the money topped up so that it never held a job: 2,279 desk-days on 72
-// benches, guest days left out (fit4.py). And notes/fix-bench-w3o-r2/cgrid.ts did the same on seeds 4801-4808, days 4,
-// 5, 7 and 8, for the Chest Rig with and without the Conductor on its head ring and the Swarm, 3 and 4 terminals,
-// Regular or Fast: 1,342 desk-days more (cfit.py). Against each bench's own desk the model is off by 15% of a day's
-// points on the first rows and 17% on the second (rms of the log), and of the desks that made 15% more or fewer points
-// it has the direction of 99.7% and 99.2%. The Conductor made 1.22x the points of the same desk without it on the mean
-// (1.08x on three terminals in Regular, 1.38x in Fast); the model says 1.27x (verify-bench-w3o-r2: the model as first
-// fitted counted no hands at all for a Conductor and said 4.4x). Its error in days: notes/build-bench-w3o.md and
-// notes/fix-bench-w3o-r2.md.
+// players who type, spin and talk in the same second, by scripts/balance/bench-fit.ts: from a copy of each of their
+// benches it plays one day of every desk of 1 to 4 terminals, Regular or Fast, and ten harnesses and caps, the money
+// topped up so that it never held a job. The first fits (notes/build-bench-w3o.md, notes/fix-bench-w3o-r2.md) were off by
+// 15 to 17% of a day's points; one that counted no hands at all for a Conductor said it made 4.4x (it made 1.22x), which
+// is why `other` is there.
 import { AGENTS, gauges } from '../../sim/systems/agents'
 import type { Gauges } from '../../sim/systems/agents/measure'
 import { STRAPS, harnessOf, peakAgents } from '../../sim/systems/agents'
