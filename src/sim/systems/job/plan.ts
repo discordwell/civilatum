@@ -6,6 +6,7 @@
 //   none --job security falls to PLAN_AT--> called --her call--> on --three days on, her second call--> 40? probation : fired
 //   probation --the end of a day at PLAN_AT or under--> fired;  --the end of its last day--> none
 //   none --PLAN_AT a third time--> called --her call, a short one--> fired
+//   any --job security 0--> fired, on the spot
 // This file is the file itself: when it starts, its calls, its goals. What it does to job security, and the firings, are
 // job/index.ts's.
 import type { GameState, GoalKind, ImprovementPlan, JobCause, PlanGoal, SummaryLine, Tally } from '../../types'
@@ -88,11 +89,11 @@ export const goneFromWork = (s: GameState): boolean => isWorkHours(s) && s.work.
 const LEFT_UNDONE: ReadonlySet<JobCause> = new Set(['away', 'mail', 'chat', 'meetings', 'systems'])
 
 /**
- * What the file spares you: a bad night, on probation too. And up to her second meeting what one of its goals measures
- * and, for as long as you keep looking in at work, everything you leave undone, asked for or not. Three in four is enough, so the fourth
- * takes nothing. Gone from the work laptop for longer than JOB_TUNING.plan.goneSec of the workday, it costs what it
- * always did, all the way down: (user, 2026-12-22) "If you do drop to zero before the second meeting, you're immediately
- * fired."
+ * What the file spares you: a bad night, on probation too. And up to her second meeting, for as long as you keep looking
+ * in at work, what one of its goals measures and everything you leave undone, asked for or not. Three in four is enough,
+ * so the fourth takes nothing. Gone from the work laptop for longer than JOB_TUNING.plan.goneSec of the workday, it costs
+ * what it always did, all the way down: (user, 2026-12-22) "If you do drop to zero before the second meeting, you're
+ * immediately fired."
  */
 export function covers(s: GameState, cause: JobCause): boolean {
   const plan = s.job.plan
