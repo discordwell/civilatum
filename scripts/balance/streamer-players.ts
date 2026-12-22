@@ -1,0 +1,135 @@
+// The balance pass's own players for Streamer Mode, beside sim/bot.ts's PROFILES: the one-note players (one activity from
+// start to end), and the plans that looked like the best way to play (2026-12-22, at b47bda25). streamer-money.ts plays
+// them by name like any other. And `reactions`: the face for the lights behind the game, which no profile in sim/ pulls.
+import { PROFILES } from '../../src/streamer/sim/bot'
+import type { Bot, BotProfile } from '../../src/streamer/sim/bot'
+import { dispatch } from '../../src/streamer/sim/core'
+import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
+import { betsOpen } from '../../src/streamer/sim/systems/gacha'
+import type { Expr } from '../../src/streamer/sim/systems/senses/types'
+import type { GameState } from '../../src/streamer/sim/types'
+
+export interface Player {
+  profile: BotProfile
+  /** What it changes about itself after each tick: a plan that turns with the day, the build or the money. */
+  turn?: (s: GameState, p: BotProfile, bot: Bot) => void
+}
+
+const { average, best, beginner, expert, personMic } = PROFILES
+
+/** The best hands with Claude's prompts mashed, ten letters a second. */
+const mashed = { ...best.code, mode: 'mash', cps: 10 } as const
+
+const plain = (profile: BotProfile): Player => ({ profile })
+
+/** No code before it has `bank` dollars in hand; from then on, all of it. */
+const saver = (name: string, from: BotProfile, bank: number): Player => {
+  const code = from.code!
+  let rich = false
+  return {
+    profile: { ...from, name, code: { ...code, share: 0, playtest: false } },
+    turn: (s, p) => {
+      if (rich || s.money.balance < bank) return
+      rich = true
+      p.code = code
+    },
+  }
+}
+
+/** One pair of hands that keeps `home` on stream from start to end, whatever a person would go back to. */
+const stays = (home: 'deadwatch' | 'code', profile: BotProfile): Player => ({
+  profile,
+  turn: (_s, _p, bot) => {
+    bot.person!.home = home
+    bot.person!.nextLook = Infinity
+  },
+})
+
+export const PLAYERS: Record<string, () => Player> = {
+  // ---- one note ----
+  /** Deadwatch on stream from start to end, prompts typed beside it. */
+  deadwatchOnly: () => plain({ ...average, name: 'deadwatchOnly', content: 'deadwatch', spin: 0, bets: undefined }),
+  deadwatchPro: () => plain({ ...best, name: 'deadwatchPro', content: 'deadwatch', spin: 0, autoSpin: false, bets: undefined }),
+  /** Gacha Gamblor from start to end, broke or not. */
+  gachaOnly: () => plain({ ...average, name: 'gachaOnly', deadwatch: null, reads: false }),
+  gachaPro: () => plain({ ...best, name: 'gachaPro', content: 'gacha', deadwatch: null, reads: false }),
+  /** Only prompts: the code on stream, four terminals in Fast, not a word to chat, no face, no game. */
+  promptsOnly: () => plain({ ...average, name: 'promptsOnly', talk: 0, react: 0, answers: 0, shouts: 0, spin: 0, deadwatch: null, reads: false, bets: undefined, content: 'terminal', code: { ...mashed, thrift: undefined, share: 1 } }),
+  /** The same, talking to chat all the while. */
+  promptsTalk: () => plain({ ...best, name: 'promptsTalk', content: 'terminal', spin: 0, deadwatch: null, reads: false, autoSpin: false, bets: undefined, code: { ...mashed, share: 1 } }),
+
+  /** The same three with one pair of hands. */
+  personDeadwatch: () => stays('deadwatch', { ...PROFILES.personBest, name: 'personDeadwatch', deadwatch: 'ordinary', autoSpin: false }),
+  personPrompts: () => stays('code', { ...PROFILES.personBest, name: 'personPrompts', autoSpin: false }),
+  /** A beginner's hands that prompt and say nothing, however few are watching. */
+  quiet: () => stays('code', {
+    ...{ ...beginner, name: 'quiet', talk: 0, grin: false, answers: 0, shouts: 0, react: 0, autoSpin: false },
+    person: { ...beginner.person, speeds: (day) => ({ ...beginner.person.speeds!(day), promptMinInterest: 0, playMinInterest: 0, nearlyGone: 0 }) },
+  }),
+
+  // ---- getting stuck ----
+  /** A beginner who thinks the machine is where the money is: the biggest bet open, always, and never Deadwatch. */
+  gambler: () => ({
+    profile: { ...beginner, name: 'gambler', deadwatch: null },
+    turn: (s) => {
+      const bet = betsOpen(s).at(-1)!
+      if (s.gacha.bet !== bet) dispatch(s, { type: 'gacha/bet', bet })
+    },
+  }),
+  /** A beginner who opens everything on the first day: four terminals, Fast always on. */
+  allIn: () => ({
+    profile: { ...beginner, name: 'allIn', person: { ...beginner.person, terminals: [[2, 4]], fastFrom: 1 } },
+    turn: (s) => {
+      if (!s.agents.fast && s.clock.day > 1) dispatch(s, { type: 'agents/fast', on: true })
+    },
+  }),
+
+  // ---- the hunt ----
+  /** The average player who opens a second terminal, or all four. */
+  averageTwo: () => plain({ ...average, name: 'averageTwo', code: { ...average.code, terminals: 2 } }),
+  averageFour: () => plain({ ...average, name: 'averageFour', code: { ...average.code, terminals: 4 } }),
+  mash: () => plain({ ...best, name: 'mash', code: { ...mashed, share: 0.6 } }),
+  /** Twelve letters a prompt, the fewest Enter takes. */
+  terse: () => plain({ ...best, name: 'terse', code: { ...mashed, chars: 12, share: 0.6 } }),
+  /** Claude spins, he talks and prompts: he never touches the machine, answers nobody and pulls no swings. */
+  lazy: () => plain({ ...best, name: 'lazy', content: 'gacha', deadwatch: null, reads: false, spin: 0.15, react: 0, answers: 0, shouts: 0, swingEverySec: null, code: { ...mashed, share: 0.6 } }),
+  /** No playtest until the last point is in, then all of them. */
+  lateTests: () => ({
+    profile: { ...best, name: 'lateTests', code: { ...mashed, share: 0.6, playtest: false } },
+    turn: (s, p) => {
+      p.code!.playtest = s.build.points >= TOTAL_POINTS
+    },
+  }),
+  /** The same with one pair of hands. */
+  personLate: () => ({
+    profile: { ...PROFILES.personBest, name: 'personLate', code: { ...PROFILES.personBest.code, playtest: false } },
+    turn: (s, p) => {
+      p.code!.playtest = s.build.points >= TOTAL_POINTS
+    },
+  }),
+  saver: () => saver('saver', { ...best, code: { ...mashed, share: 0.6 } }, 500_000),
+  /** A beginner who hears "Deadwatch is free" and saves up on it first. */
+  saverBeginner: () => saver('saverBeginner', beginner, 150_000),
+  /** One pair of hands with a microphone, a camera, short prompts, four terminals and Fast: the plan as a person can do it. */
+  personTerse: () => plain({ ...PROFILES.personBest, name: 'personTerse', code: { ...PROFILES.personBest.code, chars: 12, thrift: undefined }, person: { ...PROFILES.personBest.person, fastFrom: 1 } }),
+  personRich: () => plain({ ...personMic, name: 'personRich', bets: 0.15 }),
+  expertMash: () => plain({ ...expert, name: 'expertMash', code: { ...expert.code, mode: 'mash', cps: 10, share: 0.6 } }),
+}
+
+const FACE: Record<'happy' | 'angry', Expr> = { happy: 'happy', angry: 'frustrated' }
+
+/**
+ * The face the lights ask for, held while they are on, from `delay` seconds after they come on: a person sees the light
+ * and pulls it. A camera shows it; without one it is = or -, pressed as the last press runs out.
+ */
+export function reactions(s: GameState, bot: Bot, delay: number): void {
+  const l = s.lights.on
+  if (!l || s.clock.phase !== 'live' || l.cue === 'lesson') return
+  const want = FACE[l.feeling]
+  if (s.clock.sec - l.at < delay || s.senses.expr === want) return
+  if (bot.profile.camera) {
+    dispatch(s, { type: 'stream/face', expr: want })
+    bot.face = want
+    bot.faceUntil = l.until ?? s.clock.sec // then back to the resting face
+  } else dispatch(s, { type: 'stream/emote', expr: want as 'happy' | 'frustrated' })
+}
