@@ -173,23 +173,28 @@ export function harnessBurn(s: GameState, h: Harness, fast = s.agents.fast): num
 }
 
 /**
- * What the balance needs before a terminal builds again, a job on hold to go back to work or a prompt to start (`first`),
- * and before every job on hold for money does (`all`; 0 with none on hold).
+ * What the balance needs to get building: before a terminal goes on, a job on hold back to work or a prompt started
+ * (`first`), before every job on hold for money does (`all`; 0 with none on hold), and to keep one terminal at work for
+ * AGENTS.resumeSec (`stretch`).
  */
-export function goOnCost(s: GameState): { first: number; all: number } {
-  const burn = (job: Job): number => burnRate(s, job, agentsFor(s, job.stages[job.stage]!))
-  const held = s.agents.terminals.flatMap((t) => (t.job?.wait === 'money' ? [burn(t.job) * T.resumeSec] : []))
-  const free = s.agents.terminals.flatMap((t) =>
-    t.job?.wait === 'money' ? [] : [t.job ? burn(t.job) * T.startGuardSec : startCost(s, harnessOf(s, t.chip))],
-  )
-  return { first: Math.min(...held, ...free), all: held.reduce((x, y) => x + y, 0) }
+export function goOnCost(s: GameState): { first: number; all: number; stretch: number } {
+  const each = s.agents.terminals.map((t) => {
+    const job = t.job
+    if (!job) return { held: false, burn: startCost(s, harnessOf(s, t.chip)) / T.startGuardSec }
+    return { held: job.wait === 'money', burn: burnRate(s, job, agentsFor(s, job.stages[job.stage]!)) }
+  })
+  return {
+    first: Math.min(...each.map((x) => x.burn * (x.held ? T.resumeSec : T.startGuardSec))),
+    all: each.reduce((sum, x) => sum + (x.held ? x.burn * T.resumeSec : 0), 0),
+    stretch: Math.min(...each.map((x) => x.burn)) * T.resumeSec,
+  }
 }
 
-/** Whether there is work and the money does not get a terminal, or all of those on hold for it, going again. */
+/** Whether there is work and the money carries neither the jobs on hold nor a stretch of one terminal. */
 export function outOfTokens(s: GameState): boolean {
   if (!s.agents.terminals.some((t) => t.job || ticketFor(s, t) !== null)) return false
-  const { first, all } = goOnCost(s)
-  return !canAfford(s, Math.max(first, all), 'tokens')
+  const { all, stretch } = goOnCost(s)
+  return !canAfford(s, Math.max(all, stretch), 'tokens')
 }
 
 /** What a job on this harness needs in hand to start now: its first stage's burn for AGENTS.startGuardSec. */

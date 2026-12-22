@@ -12,7 +12,10 @@ import { openingOf } from './opening'
 export const benchAdviser: Adviser = (s) => {
   const burn = betToBurn(s)
   if (burn) return { steps: [{ type: 'gacha/bet', bet: burn.bet }], saving: null }
-  if (outOfTokens(s)) return { steps: [], saving: Math.max(goOnCost(s).first, goOnCost(s).all) }
+  if (outOfTokens(s)) {
+    const { all, stretch } = goOnCost(s)
+    return { steps: s.agents.fast ? [{ type: 'agents/fast', on: false }] : [], saving: Math.max(all, stretch) }
+  }
   const tip = advice(s, openingOf(s))
   const l = tip?.lever
   if (l) return { steps: l.buy.length > 0 ? [buyOf(l.buy[0]!)] : l.act, saving: null }

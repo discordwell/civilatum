@@ -4,7 +4,7 @@
 // costs nothing to play, so the night and the bench say both, with Deadwatch's key, and how far the climb has come
 // against the critical audience (money criticalFans()) while the channel is under it. Pure: the screens draw these.
 import { WAY_BACK_TEXT as W } from '../../content/screens'
-import { goOnCost, outOfTokens } from '../../sim/systems/agents'
+import { AGENTS, goOnCost, outOfTokens } from '../../sim/systems/agents'
 import { criticalFans, isBroke } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
@@ -73,11 +73,15 @@ function brokeLead(s: GameState): string {
   return fill(W.brokeGuest, { guest: g.guest, when, credit: fmtMoney(g.credit) })
 }
 
-/** Money for a ball and none for tokens: how many jobs stopped, and what gets the first back to work. */
+/** Money for a ball and next to none for tokens: how many jobs stopped, and what gets the first back to work. */
 function dryLead(s: GameState): string {
   const n = s.agents.terminals.filter((t) => t.job?.wait === 'money').length
-  const { first, all } = goOnCost(s)
-  return fill(n === 0 ? W.dry : n === 1 ? W.dryOne : W.dryMany, { n, need: fmtMoney(first), all: fmtMoney(all) })
+  const { first, all, stretch } = goOnCost(s)
+  const have = s.money.balance
+  const sec = Math.round((have / stretch) * AGENTS.resumeSec)
+  const lead = n === 1 ? W.dryOne : n > 1 ? W.dryMany : have < first ? W.dry : W.dryThin
+  const said = fill(lead, { n, sec, need: fmtMoney(first), all: fmtMoney(all) })
+  return s.agents.fast ? `${said} ${W.dryFast}` : said
 }
 
 /**
