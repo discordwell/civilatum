@@ -4,7 +4,8 @@
 // find their way to you and swing; each round is a wave of them, more than the last. It is pure and seeded: no DOM, no
 // timers, no Math.random. The same seed and the same inputs give the same match, step for step, so a test can replay
 // one and a scripted hand can play one with no browser. The view (DeadwatchView.tsx) steps it at DT and draws it; the
-// simulation reads only the report (report.ts).
+// simulation reads only the report (report.ts). Step for step means in one JavaScript engine: the last digits of
+// Math.sin differ between Node and Chrome, and a long match drifts apart over them.
 import { CORPSE_SEC, GHOULS, hitGhoul, poseOf, rayToRod } from './bodies'
 import type { Ghoul, GhoulKind, Part, Pose } from './bodies'
 import { OPENINGS, START, castRay, cellOf, distances, inTheClear, pushOut, straightWalk, wayOn } from './map'
