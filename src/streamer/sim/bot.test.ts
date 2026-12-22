@@ -386,23 +386,20 @@ describe("the owner's intent", () => {
   // train), and one lucky raid outweighs three days of the expert's edge in fans. Regression (build-rules-w3i): on seed
   // 5 the keys player's shout-outs brought 6,288 fans on day 3 to the expert's 2,616 and it closed day 3 with 63,015 fans
   // to 61,196, after a change that only moved the dice; before that change seeds 10 and 14 did the same.
-  // The interest too is the pool's mean: with a person's best hand on Deadwatch the expert goes quiet while it types a
-  // prompt, and one seed of the pool can read a point or two under the keys player's (build-aim-w3k: seed 1, 222.2 to
-  // 225.8; talking through it, the best's twoTracks, it leads on every seed).
-  it('more engagement grows a bigger channel: the expert outgrows the keys-only talker', () => {
-    const fans = { keys: 0, expert: 0 }
-    const interest = { keys: 0, expert: 0 }
+  // The more engaged is the best player, who talks through a prompt (twoTracks): ahead on every seed by 27 to 40 points
+  // over three days (build-fps-w3s, seeds 1-8). The expert goes quiet while it types and leads by a point or two on a
+  // pool of 20, less than one seed's luck; until build-fps-w3s this gave it a Deadwatch aimbot to lead with.
+  it('more engagement grows a bigger channel: the best player outgrows the keys-only talker', () => {
+    const fans = { keys: 0, best: 0 }
     for (const seed of SEEDS) {
-      const keys = createGame(seed)
-      const expert = createGame(seed)
-      for (let d = 1; d <= 3; d++) {
-        interest.keys += day(keys, PROFILES.keys, seed).avgInterest
-        interest.expert += day(expert, PROFILES.expert, seed).avgInterest
-      }
-      fans.keys += keys.audience.fans
-      fans.expert += expert.audience.fans
+      const runs = { keys: createGame(seed), best: createGame(seed) }
+      const interest = { keys: 0, best: 0 }
+      for (let d = 1; d <= 3; d++)
+        for (const p of ['keys', 'best'] as const) interest[p] += day(runs[p], PROFILES[p], seed).avgInterest
+      expect(interest.best, `seed ${seed}`).toBeGreaterThan(interest.keys)
+      fans.keys += runs.keys.audience.fans
+      fans.best += runs.best.audience.fans
     }
-    expect(interest.expert).toBeGreaterThan(interest.keys)
-    expect(fans.expert).toBeGreaterThan(fans.keys)
+    expect(fans.best).toBeGreaterThan(fans.keys)
   })
 })

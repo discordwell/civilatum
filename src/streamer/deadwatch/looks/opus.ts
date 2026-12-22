@@ -956,10 +956,11 @@ function flaps(ctx: Ctx, text: string, x: number, y: number, w: number, h: numbe
     ctx.fill()
     ctx.fillStyle = 'rgba(255,255,255,.055)'
     ctx.fillRect(at, y, w, h / 2)
+    // The split goes behind the figure: across it, a 6 read as an 8.
+    ctx.fillStyle = '#000000'
+    ctx.fillRect(at, y + h / 2 - 0.5, w, Math.max(1, h * 0.035))
     ctx.fillStyle = colour
     ctx.fillText(ch, at + w / 2, y + h * 0.54)
-    ctx.fillStyle = '#050608'
-    ctx.fillRect(at, y + h / 2 - 0.5, w, Math.max(1, h * 0.035))
     at += w + gap
   }
   return at - x - gap
