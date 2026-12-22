@@ -229,16 +229,18 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
 Money is what limits a player who plays well (user, 2026-12-14: "money is your primary limit"; 2026-12-21, on making it
-so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). An agent costs $64 a second
+so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). An agent costs $72 a second
 and one prompt keeps a terminal at work for minutes, so a stream of a few prompts burns tens of thousands of dollars, and
 there is always more to burn it on: the bench names the next thing with what it takes ("The next thing to burn money
-on: ..."), and once every point is in, a bigger bet at Gacha Gamblor. Being out of money is the edge of what you can burn
-tonight and never more than that.
+on: ..."), and once the last points are a stream away or in, a bigger bet at Gacha Gamblor and how long the money lasts at
+it. Being out of money is the edge of what you can burn tonight and never more than that.
 
 Money never goes below $0. A job starts only if the balance covers its first 10 s (`AGENTS.startGuardSec`), and a
-running job waits when the money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money
-that comes in till then stays yours, and PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held
-jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
+running job waits when the money runs out. Jobs on hold go back to work one at a time, the cheapest first, each once the
+balance carries it and what already runs for 30 s (`AGENTS.resumeSec`): the money that comes in till then stays yours, and
+PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held jobs wait for their 30 s. A bench that opens
+without the money to get a terminal, or all the jobs on hold, going again names no purchase: it says which jobs stopped, at
+what sum one goes on and all of them, that chat pays once you are live, and that Deadwatch is free. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
 out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
 cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Deadwatch is free,
 as a job put on hold for money does. Going broke never ends the run, because Deadwatch is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
@@ -570,10 +572,13 @@ hands type, and each second typed costs the stream: Gacha Gamblor sits idle and 
 person 33 more seconds a day cost about a quarter of the day's income.
 
 Under the forecast, whatever its word, the pace panel names the lever, or set of levers pulled together, that brings the
-publish day soonest by the model and that the money carries: another terminal, or two or three at once, fast mode, the
+publish day soonest by the model and that the money carries, or, when none moves it by a whole day, lands the last point
+most hours of stream sooner (an hour at the least: "about day 7, 4 hours sooner"): another terminal, or two or three at once, fast mode, the
 Swarm, the Planner, each strap in the shop, the one a strap needs bought with it (a card or strap bought, then put to work
-by the harness's own recipe), the next two rungs of the worker cap, the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
-leaves the ring empty, so a fill keeps a Conductor that is on it). Of two on the same day, the one that leaves the
+by the harness's own recipe), the rungs of the worker cap, the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
+leaves the ring empty, so a fill keeps a Conductor that is on it). Prompt Caching builds no faster and is named, after
+those, while it takes more off the rest of the build's bill than it costs ("and the rest of the build costs about $89,000
+less"): where money is the limit, a cheaper point is more points. Of two on the same day, the one that leaves the
 stream as it is goes first, then the cheaper in the shop, the cheaper point and the faster. A lever that leaves more to
 type than the desk as it stands says what it costs in its line ("Buy the Swarm, then open a second terminal, turn on
 Fast and fill harness 1 from its COOK IT recipe: about day 11, 24 days sooner, $10,000 in the shop, a point costs 1.48×.
@@ -587,8 +592,9 @@ a veto, unless the run would go broke for it: a lever that adds typing is named 
 income it leaves carry a day of its desk in its own mode (Fast when it turns Fast on). With the Conductor
 on, the hands no longer type each prompt, so another terminal or Fast keeps the stream too.  It never names the
 second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card you own would fill. With
-none left at all it says "Nothing left to buy or turn on brings it sooner. This is what full burn looks like." A set never carries a
-lever that adds no speed and saves no typing on top of the rest.
+every terminal open, Fast on and nothing on sale that builds faster it says so ("This is what full burn looks like."), and
+with the last points a few hours away, that they land before midnight. The Judge and the Tester are not weighed: they make
+better work, not more points. A set never carries a lever that adds no speed and saves no typing on top of the rest.
 
 The line says the steps in the order they are taken: what to buy, then what its button does ("Buy the Chest Rig and the
 Conductor, then open a fourth terminal, fill harness 1 from its COOK IT recipe and put the Conductor on its head ring:
@@ -601,7 +607,7 @@ rule: a day of a lever's tokens (the run's pace, sped up by what the lever does 
 terminal adds) within your balance and a day's income, its price on top; at the start of the day an eighth of a day of
 its tokens in hand for a free lever and half a day beside the price for one you buy (what the shop has already taken on
 this bench counts as a price paid); and your balance and a day's income carry a day of the lever's desk in Regular, as
-the model's hands run it and a quarter over (`MONEY_RULE` in `ui/bench/levers.ts`). Where they cannot, money is the limit, and a channel whose money cannot pay its own
+the model's hands run it (`MONEY_RULE` in `ui/bench/levers.ts`), and never more than the points still to build cost. Where they cannot, money is the limit, and a channel whose money cannot pay its own
 pace (broke after a dead stream) is offered no lever. If nothing you can afford brings the day sooner, the panel names,
 whatever the word, the one that needs the least money ("The next thing to burn money on:"), what it needs,
 how much is missing, and what the last stream made, and with Fast on a desk the money does not carry, the cheaper point

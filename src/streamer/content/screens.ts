@@ -588,6 +588,7 @@ export const BENCH_NOTE_TEXT = {
   burnStream: 'a whole stream',
   burnHours: 'about {n} hours',
   burnKey: 'goes there live, then ] raises the bet.',
+  burnTens: 'goes there live, then X drops ten at once.',
   // play3-holes: day 30 at 0 points said only "No pace yet: nothing is built."
   start: 'Nothing is built until a prompt goes out.',
   startKey: 'goes to a terminal: type its prompt and send it.',

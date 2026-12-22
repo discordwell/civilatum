@@ -202,7 +202,7 @@ export interface Lever {
   // 0.2x to 1.1x more money, not the 2x its speed would bill), nor by a terminal opened since the bench opened, so a
   // lever's need does not grow as its own terminal is opened: the screens unit's money rule, kept (needOf).
   daily: number
-  // A stream day of the lever's desk in Regular, as one pair of hands runs it and a bit over (MONEY_RULE.slack): what
+  // A stream day of the lever's desk in Regular, as one pair of hands runs it (MONEY_RULE.slack): what
   // the money in hand and a day's income carry before the lever is called affordable (needOf).
   carry: number
   // The same in the lever's own mode (Fast when it turns Fast on): what a lever that adds typing must be carried for,
@@ -565,7 +565,7 @@ function billOf(x: Setup, from: Setup, perDay: number, income: number, left: num
   const more = Math.max(typed - typingOf(from, from, perDay), typed - typingOf(bare, from, perDay))
   const xc = measure(x).costPerPoint
   const base = Math.max(pointsPerSec(from), 1e-12)
-  // A day of desk `y`: what the hands would make on it at the run's pace, and a bit over, never more than full tilt.
+  // A day of desk `y`: what the hands would make on it at the run's pace, never more than full tilt or what is left.
   const dayOn = (y: Setup): number =>
     measure(y).costPerPoint *
     Math.min(left, deskRate(y) * CLOCK.liveSec, MONEY_RULE.slack * perDay * (pointsPerSec(y) / base))
@@ -644,10 +644,12 @@ type Priced = Bill & Pick<Lever, 'price' | 'spent'>
 /**
  * What the money rule asks (needOf). `priced`, `free`: the share of a day's tokens in hand at the open, for a lever with a
  * price and a free one. `slack`: a day of the lever's desk is what the model's hands make on it, times this. It was the
- * desk at full tilt, every terminal running all day, until one prompt kept a terminal busy twice as long
- * (build-money-w3t): one pair of hands runs four terminals at about 60% of that, so the bench asked $160,000 in hand for a
- * Fast that burned $75,000 a day over the income, and players sat on $100,000 to $200,000 for four days "short" of it
- * (followerMic, seeds 4201-4204). Turn it with scripts/balance/streamer-money.ts (BENCH.slack=...).
+ * desk at full tilt, every terminal running all day, until one prompt kept a terminal busy three times as long
+ * (build-money-w3t): players sat on $100,000 to $200,000 for four days "short" of a Fast one pair of hands could not have
+ * burned it on. More than 1 leaves money lying about; under it the bench names desks that run dry: at 0.6 a beginner was
+ * out a day sooner and woke with no money for a job on 2.5 mornings a run where it did on 1.3 (seeds 6101-6112). A night
+ * that burns it all is the game; the morning after says what gets a job going (wayBack.ts). Turn it with
+ * scripts/balance/streamer-money.ts (BENCH.slack=...).
  */
 export const MONEY_RULE = { priced: 1 / 2, free: 1 / 8, slack: 1 }
 

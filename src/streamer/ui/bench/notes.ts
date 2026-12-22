@@ -140,38 +140,50 @@ function lastBill(s: GameState): number | null {
   return end !== null && end <= 1 ? left * measure(setupOf(s)).costPerPoint : null
 }
 
-/**
- * With the last points a stream away or in, tokens have little left to pay for, and chat goes on paying through the last
- * playtests: the biggest bet over the machine's that the fans have opened and the money lasts a good while at, and the
- * share of a busy stream it lasts. (user, 2026-12-21) "Gacha is good when you have money and an audience, because
- * spending a lot playing Gacha for a decently-sized audience works as a loop." (build-money-w3t: runs ended with two to
- * four days of income and nothing on the last benches to spend it on.)
- */
-export function betToBurn(s: GameState): { bet: number; share: number; bill: number } | null {
+interface Burn {
+  bet: number
+  share: number // the share of a busy stream the money lasts at it
+  bill: number // what the points still to build cost
+}
+
+/** The money left over once the last points and their fixes are paid, at `bet` a ball; null before the last stretch. */
+function burnAt(s: GameState, bet: number): Burn | null {
   const bill = s.build.published ? null : lastBill(s)
   if (bill === null) return null
-  const lasts = (bet: number): number => (s.money.balance - FIX_MONEY - bill) / (bet * LOST * BALLS_A_STREAM)
-  const bet = biggerBets(s).filter((b) => lasts(b) >= BURN_SHARE).at(-1)
-  return bet === undefined ? null : { bet, share: Math.min(1, lasts(bet)), bill }
+  const share = (s.money.balance - FIX_MONEY - bill) / (bet * LOST * BALLS_A_STREAM)
+  return share < BURN_SHARE ? null : { bet, share: Math.min(1, share), bill }
 }
 
 /**
- * What the money is for at the end: the bet to go to; else, with every point in, the next one up, which the fans or the
- * money do not reach yet (verify-money-w3t-r1: $159,524 on day 10 and not a word of what to do with it).
+ * With the last points a stream away or in, tokens have little left to pay for, and chat goes on paying through the last
+ * playtests: the biggest bet over the machine's that the fans have opened and the money lasts a good while at. (user,
+ * 2026-12-21) "Gacha is good when you have money and an audience, because spending a lot playing Gacha for a
+ * decently-sized audience works as a loop." (build-money-w3t: runs ended with two to four days of income and nothing on
+ * the last benches to spend it on.)
+ */
+export const betToBurn = (s: GameState): Burn | null =>
+  biggerBets(s).reduce<Burn | null>((x, bet) => burnAt(s, bet) ?? x, null)
+
+/**
+ * What the money is for at the end: the bet to go to, or the machine's own while the money lasts at it; else, with every
+ * point in, the next one up, which the money or the fans do not reach yet (verify-money-w3t-r1: $159,524 on day 10 and
+ * not a word of what to do with it).
  */
 function burnNote(s: GameState): BenchNote | null {
   const have = fmtMoney(s.money.balance)
-  const b = betToBurn(s)
+  const up = betToBurn(s)
+  const b = up ?? burnAt(s, s.gacha.bet)
   if (b) {
     const hours = b.share >= 1 ? T.burnStream : fill(T.burnHours, { n: Math.round((b.share * CLOCK.liveSec * CLOCK.minPerSec) / 60) })
     const lead = b.bill > 0 ? fill(T.burnLast, { bill: fmtMoney(b.bill) }) : T.burnBuilt
-    return { id: 'burn', text: `${lead} ${fill(T.burn, { have, hours, bet: fmtMoney(b.bet) })}`, key: keyCap('gacha'), then: T.burnKey }
+    const text = `${lead} ${fill(T.burn, { have, hours, bet: fmtMoney(b.bet) })}`
+    return { id: 'burn', text, key: keyCap('gacha'), then: up ? T.burnKey : T.burnTens }
   }
   if (s.build.published || s.build.points < TOTAL_POINTS) return null
-  const up = biggerBets(s)[0]
-  if (up !== undefined) {
-    const text = fill(T.burnUp, { bet: fmtMoney(up), have, n: fmtInt(s.money.balance / (up * LOST)) })
-    return s.money.balance < up ? null : { id: 'burn', text: `${T.burnBuilt} ${text}`, key: keyCap('gacha'), then: T.burnKey }
+  const bigger = biggerBets(s)[0]
+  if (bigger !== undefined) {
+    const text = fill(T.burnUp, { bet: fmtMoney(bigger), have, n: fmtInt(s.money.balance / (bigger * LOST)) })
+    return s.money.balance < bigger ? null : { id: 'burn', text: `${T.burnBuilt} ${text}`, key: keyCap('gacha'), then: T.burnKey }
   }
   const next = nextBet(s)
   if (!next || s.audience.fans >= next.fans) return null
