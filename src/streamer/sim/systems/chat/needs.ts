@@ -57,7 +57,7 @@ export function needsOf(text: string): readonly LineNeed[] {
 
 /** Talk of code, Claude or the game he will make: none of it exists on day 1. The channel may be called Claudeus. */
 const CODE_TALK =
-  /claud(?!eus)|\bthe game (?:is )?(?:done|ready|out|good|yet)|game (?:done|ready)|\bcod(e|es|ed|er|ing)\b|vibe|\bagents?\b|prompt|roblox|terminal|\btokens?\b|slop|swarm|\bbugs?\b|\bship|publish|\bbuil[dt]|anthropic|openai|car game|playtest|\bharness|\bgame dev|\bdev\b|software|compil|\brepo\b|\bmain\b|\bPR\b|jarvis|let ?him ?cook|cooking/i
+  /claud(?!eus)|\brobots?\b|\bthe car\b|\bthe game (?:is )?(?:done|ready|out|good|yet)|game (?:done|ready)|\bcod(e|es|ed|er|ing)\b|vibe|\bagents?\b|prompt|roblox|terminal|\btokens?\b|slop|swarm|\bbugs?\b|\bship|publish|\bbuil[dt]|anthropic|openai|car game|playtest|\bharness|\bgame dev|\bdev\b|software|compil|\brepo\b|\bmain\b|\bPR\b|jarvis|let ?him ?cook|cooking/i
 
 /** Whether chat can say `text` now. */
 export const canSay = (s: GameState, text: string): boolean =>
