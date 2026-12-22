@@ -11,6 +11,33 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Streamer Mode, after the balance pass: a second terminal on day 3, and guests who pay by the channel
+
+- **What**: a second terminal opens by itself as day 3 goes live (`AGENTS.secondOnDay` 3), if the player has not opened one. A
+  guest's credit is $20,000 times the root of fans / 40,000, never more than all of it (`guests/index.ts startVisit`).
+- **Why**: the pass found the ordinary player with 4 to 5 days of income in hand and one terminal to the end, because nothing
+  tells them of the +; and a stream that is silent, faceless and only types prompts publishing "On time", living off guests.
+- **Expect** (the pass tried both, with two terminals from day 2): average, day 12.7 -> 8.7, a day later with the second one on
+  day 3; the silent one that only prompts, 15.0 -> 20.7; everybody else within half a day. From the floor, a channel that stays
+  silent takes about 62 days, not 28; a beginner climbing back 23, not 22.
+- **Measured** (`streamer-money.ts` 4201-4203, faces on): average day 12.7 -> 9.3 with 2.2 days of income left (was 7.9);
+  beginner 12.3 -> 12.7; weak 10.3 -> 10.7; `quiet`, the silent one that only prompts, 15.0 -> 21.7.
+- **Left alone**: Claude's price rising with his speed (the pass's third idea). It would tighten money for the best players and
+  slow the weak and the beginner by two to three days.
+- **What happened**:
+
+## 2026-12-22: Streamer Mode, a crash and ONESHOT
+
+- **What**: new (`AGENTS` in `agents/tuning.ts`). A wrong turn nobody caught takes its terminal down half the time
+  (`crashChance`), a risky command that blows up always; three prompts in a row with nothing gone wrong are a ONESHOT
+  (`oneshotAfter`). Each has the terminal and the light for 15 s (`sceneSec`), at least 100 s apart (`sceneGapSec`). A crashed
+  terminal does no work and costs nothing.
+- **Why**: (user, 2026-12-22) "your system can crash with an error message that taunts you; if you do enough good prompts in a
+  row or something you can get an animation of the little claude code guy blowing smoke off his gun".
+- **Measured** (8 days, 3 seeds): a day of coding brings the expert 0.85 crashes and 1.0 ONESHOTs, the average player 0.8 and
+  0.5, the weak one 0.95 and 0.2.
+- **What happened**:
+
 ## 2026-12-22: Deadwatch, a match that is won or lost
 
 - **What**: rounds without end -> matches (`MATCH` in `src/streamer/deadwatch/engine.ts`): three rounds win one, five times

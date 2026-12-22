@@ -6,7 +6,7 @@ import { chance } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { feedAudience } from '../audience'
-import { addPane } from '../desk'
+import { addPane, showArrival } from '../desk'
 import { TIERS } from '../../../builds'
 import { bugsOf, unstamped } from '../build'
 import { notePromptKey } from '../senses'
@@ -98,6 +98,13 @@ export const agentsSystem: System = {
     a.lastKeyAt = -1e9
     a.burn = { ...a.burn, perSec: 0, minute: 0, spent: 0 }
     a.sceneFrom = 0
+    // One terminal the first day with Claude, then a second, for whoever has not found the + (the balance pass: the money was
+    // there from day 3 and the ordinary player never opened one).
+    if (s.clock.day === AGENTS.secondOnDay && a.terminals.length === 1) {
+      openTerminal(s)
+      showArrival(s, 'term:2')
+      emit(s, { type: 'agents/notice', text: 'claude 2 is up. Two prompts at once.' })
+    }
     for (const t of a.terminals) {
       t.scene = null
       t.interrupts = 0
