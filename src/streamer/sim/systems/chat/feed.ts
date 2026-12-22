@@ -19,7 +19,7 @@ import { chance, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { pausedGame, playsDeadwatch, stakeHeat } from '../audience'
-import { PLAYING_SEC, WINDOW_SEC } from '../../../deadwatch/report'
+import { PLAYING_SEC } from '../../../deadwatch/report'
 import { SOURCES } from '../desk'
 import { GACHA } from '../gacha/tuning'
 import type { Source } from '../desk/types'
@@ -207,22 +207,16 @@ interface Aside {
   lines: readonly string[]
 }
 
-/** The keys came back to a match under way from a trip a moment ago (its report's window): he never left Deadwatch. */
-const backFromTrip = (s: GameState): boolean => {
-  const r = s.deadwatch.last
-  return r !== null && r.backSec < WINDOW_SEC && s.audience.excitement.backSec > r.backSec + 2
-}
-
 /**
  * The Deadwatch excitement as chat says it, only while he really plays: relief in the first minutes back and never for
  * a return from a typed prompt, then asking for more, and content once little of it is left.
  */
 function excitedAside(s: GameState): Aside | null {
-  const { level, backSec } = s.audience.excitement
+  const { level, backSec, left } = s.audience.excitement
   if (level <= 0 || !playsDeadwatch(s)) return null
   const { relief, pro, old, more, fed } = DEADWATCH_BACK_CHAT
   const odds = CHAT.excitedShare * level
-  if (backSec < CHAT.reliefSec) return { odds, lines: [...(backFromTrip(s) ? [] : relief), ...pro, ...old] }
+  if (backSec < CHAT.reliefSec) return { odds, lines: [...(left ? [] : relief), ...pro, ...old] }
   return { odds, lines: level < CHAT.fedUnder ? [...more, ...fed] : [...pro, ...old, ...more] }
 }
 

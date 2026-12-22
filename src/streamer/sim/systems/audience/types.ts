@@ -56,6 +56,7 @@ export interface Excitement {
   level: number // 0..1: whole when a run starts, spent after AUDIENCE.exciteWearSec of play
   offSec: number // live seconds Deadwatch has been off the stream since the hands last played it there
   backSec: number // seconds the hands have played it since it was last off for AUDIENCE.exciteAwaySec
+  left: boolean // the keys have been elsewhere since (a prompt typed): his return is no longer news
 }
 
 /** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */

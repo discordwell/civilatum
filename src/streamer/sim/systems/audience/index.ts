@@ -79,7 +79,7 @@ export const audienceSystem: System = {
       share: air.share,
       faceOnAir: air.faceOnAir,
       novelty: { code: 1, game: 1, look: 1, gacha: 1, deadwatch: 1 },
-      excitement: { level: 1, offSec: T.exciteAwaySec, backSec: 0 },
+      excitement: { level: 1, offSec: T.exciteAwaySec, backSec: 0, left: false },
       codeOpen: 1,
       codeIdleSec: T.codeGraceSec,
       played: { gacha: 0, deadwatch: 0 },
@@ -299,8 +299,12 @@ export function playsDeadwatch(s: GameState): boolean {
 function excite(s: GameState, dt: number): void {
   const e = s.audience.excitement
   const share = s.audience.share.deadwatch
+  if (s.deadwatch.awayFrom !== null) e.left = true
   if (playsDeadwatch(s)) {
-    if (e.offSec >= T.exciteAwaySec) e.backSec = 0
+    if (e.offSec >= T.exciteAwaySec) {
+      e.backSec = 0
+      e.left = false
+    }
     e.offSec = 0
     const was = e.backSec
     e.backSec += dt

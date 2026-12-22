@@ -82,8 +82,8 @@ export const AUDIENCE = {
   gachaSmall: 0.6, // balls that are pocket change to the channel
   gachaBig: 2.5, // balls that are a show; under guestsCode, however fast they drop
   gachaRateScale: 0.8,
-  /** Dollars a ball for every 1,000 fans at which it is halfway from small to big: $100 for 40,000 fans. */
-  gachaStake: 2.5,
+  /** Dollars a ball for every 1,000 fans at which it is halfway from small to big: $80 for 40,000 fans. */
+  gachaStake: 2,
   gachaStakePower: 2,
   /** Fans from which the crowd is all there; a smaller one makes less of the same ball, by the square root. */
   gachaCrowdFans: 40_000,
@@ -128,7 +128,7 @@ export const AUDIENCE = {
    */
   tripKeySec: 6,
   deadwatchWearSec: 240,
-  deadwatchFloor: 0.4,
+  deadwatchFloor: 0.5,
   deadwatchRecoverPerSec: 1 / 300,
   adRead: 0.6, // content during an ad read
   adReadGrin: 0.9, // while you grin through it
