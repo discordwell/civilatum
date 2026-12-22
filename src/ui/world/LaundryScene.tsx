@@ -451,7 +451,7 @@ const CAN_PAINT: [RegExp, string, string][] = [
 function SlotItems({ slot, x, y }: { slot: VendSlot; x: number; y: number }) {
   if (slot.soldOut) {
     return (
-      <g data-item="none">
+      <g>
         <path d={`M${x + 4} ${y + 22} q6 -10 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0`} stroke="#9aa0a8" strokeWidth="2" fill="none" />
         <g transform={`rotate(-4 ${x + 62} ${y + 17})`}>
           <rect x={x + 28} y={y + 9} width="68" height="17" rx="2" fill="#b3261e" />
@@ -466,7 +466,7 @@ function SlotItems({ slot, x, y }: { slot: VendSlot; x: number; y: number }) {
   if (kind === 'can') {
     const [, body, mark] = CAN_PAINT.find(([re]) => re.test(slot.label)) ?? [null, '#c0442f', '#fff2dc']
     return (
-      <g data-item="can">
+      <g>
         {[0, 1, 2, 3, 4].map((k) => (
           <g key={k}>
             <rect x={x + 4 + k * 24} y={y + 2} width="17" height="26" rx="3" fill={body} />
@@ -480,7 +480,7 @@ function SlotItems({ slot, x, y }: { slot: VendSlot; x: number; y: number }) {
   }
   if (kind === 'bar') {
     return (
-      <g data-item="bar">
+      <g>
         {[0, 1, 2].map((k) => (
           <g key={k}>
             <rect x={x + 4 + k * 30} y={y + 14} width="26" height="14" rx="2" fill="#c9a14f" />
@@ -496,7 +496,7 @@ function SlotItems({ slot, x, y }: { slot: VendSlot; x: number; y: number }) {
     )
   }
   return (
-    <g data-item="bag">
+    <g>
       {[0, 1, 2, 3].map((k) => (
         <path key={k} d={`M${x + 4 + k * 30} ${y + 28} q-2 -12 1 -24 h24 q3 12 1 24z`} fill={['#ff8a3d', '#ffd23f', '#86c86e', '#ff8a3d'][k]} />
       ))}

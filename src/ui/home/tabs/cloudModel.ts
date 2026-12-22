@@ -1,4 +1,4 @@
-// What the Cloud tab shows: accounts, slots and tonight's bill. Pure, so it is unit-tested.
+// What the Cloud tab shows: accounts, slots and tonight's bill.
 // Prices, caps, limits and the bill's labels all come from the compute and economy systems.
 import { PLANS, SELF_ACCOUNTS } from '../../../content/plans'
 import { UPGRADES } from '../../../content/upgrades'
@@ -8,7 +8,6 @@ import { CLOUD_LABEL, COMPUTE, OVERAGE_LABEL, SUBSCRIPTIONS_LABEL, agentSlots, p
 import { ECONOMY, RENT_LABEL } from '../../../sim/systems/economy'
 
 export { COMPUTE, planPrice }
-export const PLAN_IDS: PlanId[] = PLANS.map((p) => p.id)
 
 export function planName(plan: PlanId): string {
   return planDef(plan)?.name ?? plan

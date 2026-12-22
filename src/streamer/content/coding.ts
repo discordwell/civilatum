@@ -94,7 +94,7 @@ export interface MomentScript {
 }
 
 
-/** Every placeholder the lines use. A line with any other is a bug (content.test.ts checks). */
+/** Every placeholder the lines use. A line with any other is shown with its braces. */
 export const PLACEHOLDERS = [
   '{feature}',
   '{call}',
@@ -1896,7 +1896,7 @@ export const EVENT_REPLIES: EventReply[] = [
 
 /**
  * A Builder at work on each feature: tool lines with Roblox paths, and thinking lines. Each feature has at least as many
- * as a terminal keeps (30), so a builder always has a line its terminal is not showing (words.test.ts checks).
+ * as a terminal keeps (30), so a builder always has a line its terminal is not showing.
  */
 export const BUILDER_LINES: Record<FeatureId, string[]> = {
   car: [
@@ -2450,16 +2450,6 @@ export const CARD_LINES: Record<Exclude<CardKind, 'builder'>, string[]> = {
     "Thinking... he's talking to chat. Perfect time to merge.",
     'Ticket closed. Opening the next one before anyone notices.',
   ],
-}
-
-/** The banner each time the lit card changes. */
-export const BANNERS: Record<CardKind, string[]> = {
-  builder: ['BUILD', 'BUILD x{n}'],
-  planner: ['PLAN'],
-  tester: ['TEST {passed} passed, {failed} failed'],
-  judge: ['JUDGE'],
-  swarm: ['SWARM x3'],
-  conductor: ['ON ITS OWN'],
 }
 
 const jv = (

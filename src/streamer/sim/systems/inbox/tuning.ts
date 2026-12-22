@@ -35,8 +35,8 @@ export const INBOX = {
    * rounding error for a strong one. build-money-w3g made pay a straight line through 120,000 viewers. This curve pays
    * a stream of 60,000 viewers what the line did, one of 40,000 a fifth less, one of 12,000 under half and one of
    * 370,000 two and a half times. Through 100,000 fans at a power of 2 the best published Early on 3 of seeds 7-11
-   * (sim/bot.test.ts), and through 100,000 viewers the average's third night on seed 6 forecast day 25 for a run that
-   * published on day 13 (ui/bench/pace.season.test.ts): both cut the early days' pay. Only pay scales: a scam takes
+   * and through 100,000 viewers the average's third night on seed 6 forecast day 25 for a run that
+   * published on day 13: both cut the early days' pay. Only pay scales: a scam takes
    * what it says, and a fan's gift and a refund are what they are.
    */
   payViewers: 95_000,

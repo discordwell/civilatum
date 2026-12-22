@@ -1,6 +1,5 @@
 // What the walkable world shows, derived from GameState: how each place is drawn (its scale, where feet go, the
-// camera), the prompt at the spot you stand at, the pose you are in, and the dots on the building's cutaway. Pure, so
-// it is tested. The map itself (the spots, their x, what Up does) is the sim's: sim/world.ts.
+// camera), the prompt at the spot you stand at, the pose you are in, and the dots on the building's cutaway. The map itself (the spots, their x, what Up does) is the sim's: sim/world.ts.
 //
 // (user, 2026-11-28) "You're like an actual avatar and you walk around your apartment." (user, 2026-11-28) "Too many
 // words. Having words at the beginning makes it hard.": a prompt is a key glyph and at most two words.

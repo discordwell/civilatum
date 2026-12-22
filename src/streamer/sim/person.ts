@@ -49,7 +49,7 @@ export const PERSON = {
   /**
    * Mashed keys a second in the Say box and in a mail's reply (3 characters a key in both: ui/say.ts MASH_CHARS,
    * INBOX.mashChars). hands.mjs pressed one every 45 ms, a script's pace; 10 a second is a quick person mashing with
-   * two hands, and the rate the test holds the hands to.
+   * two hands, and never faster.
    */
   mashKeysPerSec: 10,
   /** Characters a mashed key writes in the Say box (ui/say.ts MASH_CHARS; a mail's reply: INBOX.mashChars, also 3). */
@@ -941,9 +941,4 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   }
   out.push(...mouth(s, bot, p), ...face(s, bot, p))
   return out
-}
-
-/** For the season script and the tests: what the profile's hands are doing now. */
-export function personTask(bot: Bot): Kind | null {
-  return bot.person?.hands[0]?.task?.kind ?? null
 }

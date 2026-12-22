@@ -7,7 +7,7 @@ import type { BugId, BuildId, DriveState, GoalProgress, Toast } from './types'
 /** What a HUD can read out while driving. `family`: who is aboard, with whoever fell off struck out. */
 export type Readout = 'clock' | 'gates' | 'score' | 'trickPopup' | 'fuel' | 'storm' | 'family'
 
-/** The readouts each build's HUD has. A bug in a readout is on screen exactly while the readout is (Hud.test.tsx). */
+/** The readouts each build's HUD has. A bug in a readout is on screen exactly while the readout is (agree.ts checks it). */
 export const READOUTS: Record<BuildId, readonly Readout[]> = {
   baseplate: [],
   carGame: [],

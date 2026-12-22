@@ -199,13 +199,6 @@ export function useLoggedIn(): boolean {
   return loggedIn()
 }
 
-/** For tests: forget the page's copy, so the next read takes storage and the address again. */
-export function reloadChannel(): void {
-  rec = null
-  cached = null
-  changed()
-}
-
 /**
  * window.streamer.channel, for scripts: what the views fill with, whether a channel is chosen, logging in as a name
  * (the login's own rule and answer) and out.

@@ -221,8 +221,6 @@ export const BUILDS: Record<BuildId, BuildConfig> = {
   },
 }
 
-export const BUILD_IDS = TIERS.map((t) => t.build)
-
 export const buildOfTier = (tier: Tier): BuildConfig => BUILDS[TIERS[tier]!.build]
 
 export const hasFeature = (cfg: BuildConfig, f: FeatureId): boolean => cfg.features.includes(f)

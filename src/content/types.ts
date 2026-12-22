@@ -77,7 +77,7 @@ export interface AskDef {
   text: string // what they ask, in your doorway
   errand: { at: ErrandAt; do: string; seconds: number } // `do`: the errand spot's prompt, at most two words
   yes: string // their reply to "Sure"
-  thanks: string // once it is done
+  thanks: string // once it is done; with `fed`, 66 characters at most: a toast out in the building is one line
   /**
    * (user, 2026-12-06) The building feeds people who go out: food with their thanks, eaten there and then. `what` is
    * named in the thanks line; `hunger` is what it is worth (25 to 40). Only an errand out in the building has it.
@@ -105,7 +105,8 @@ export interface RegularDef extends NeighborDef {
   at: SpotId
   /**
    * (user, 2026-12-06) The regulars share: once a day, with friendship at NEIGHBOR_TUNING.sharesAt, walking up to or
-   * past their spot gets you `what` (worth `hunger`), eaten there and then, with `line` in their voice.
+   * past their spot gets you `what` (worth `hunger`), eaten there and then, with `line` in their voice
+   * (66 characters at most: a toast out in the building is one line).
    */
   shares: { what: string; hunger: number; line: string }
 }

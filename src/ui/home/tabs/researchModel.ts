@@ -1,4 +1,4 @@
-// What the Research tab shows for each upgrade, derived from the state. Pure, so it is unit-tested.
+// What the Research tab shows for each upgrade, derived from the state.
 // Every rule comes from the upgrades system: upgradeStatus decides what a card can do, researchLeft the agent work
 // an active research still needs, RESEARCH_TUNING how many can run.
 import type { Agent, GameState, Mods, Research, UpgradeCategory, UpgradeDef } from '../../../sim/types'
@@ -79,11 +79,6 @@ export function researchShelf(s: GameState, filter: CategoryFilter): { cards: Ca
     .map((c) => c.def)
     .sort((a, b) => a.cost - b.cost)
   return { cards, elsewhere }
-}
-
-/** Every card for a filter, sorted (the shelf without the hint). */
-export function researchCards(s: GameState, filter: CategoryFilter): Card[] {
-  return researchShelf(s, filter).cards
 }
 
 export interface CategoryMeta {

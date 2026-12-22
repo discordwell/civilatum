@@ -2,7 +2,7 @@
 // while that holds. The dice: chat draws from the game's one random stream, so a line left out costs the dice it would
 // have drawn said. The feed draws from a pool minus the lines that do not hold, with one pick as before; a donation's
 // message, a wave's token and an echo left out draw theirs all the same. A need moves no later draw, and a season plays
-// out the same whatever chat may say (dice.test.ts).
+// out the same whatever chat may say.
 import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import type { GameState } from '../../types'
@@ -55,7 +55,7 @@ export function needsOf(text: string): readonly LineNeed[] {
 /** Whether chat can say `text` now. */
 export const canSay = (s: GameState, text: string): boolean => needsOf(text).every((n) => HOLDS[n](s))
 
-/** The lines of `pool` chat can say now (every pool has lines that need nothing: needs.test.ts). */
+/** The lines of `pool` chat can say now (every pool has lines that need nothing: content.test.ts). */
 export function sayable(s: GameState, pool: readonly string[]): readonly string[] {
   return pool.every((x) => canSay(s, x)) ? pool : pool.filter((x) => canSay(s, x))
 }

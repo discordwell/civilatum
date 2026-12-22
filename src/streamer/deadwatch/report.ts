@@ -18,11 +18,10 @@ export { IDLE_SEC }
  * his number, this is the line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30). A
  * person's play reads by it at once. The season bots weigh Deadwatch by each hand's mean perf, DEADWATCH_PERF in
  * sim/bot.ts, measured at this constant: when it moves, run scripts/balance/deadwatch-aim.ts and put the hands' line it
- * prints there (hands.test.ts fails until then). The fixtures the expert bot plays move with it: at 15 with that line,
- * the 'agents' fixture (sim/fixtures.ts) reaches day 6 with no job running (agents/fixtures.test.ts fails; the rest of
- * the suite passes). Where it can go (fix-aim-w3k-r1, the climb from the floor, seeds
- * 1-8): sim/recover.test.ts passes with it at 10 and at 32.5. At 30 the careless hand (about 5 kills a minute) takes 8
- * to 10 days (mean 8.9) and the good hand 5, its most; at 35 the good hand takes 5.4 (the test fails) and one careless
+ * prints there. The fixtures the expert bot plays move with it: at 15 with that line, the 'agents' fixture
+ * (sim/fixtures.ts) reaches day 6 with no job running. Where it can go (fix-aim-w3k-r1, the climb from the floor, seeds
+ * 1-8): the climb takes the days it should with it at 10 and at 32.5. At 30 the careless hand (about 5 kills a minute) takes 8
+ * to 10 days (mean 8.9) and the good hand 5, its most; at 35 the good hand takes 5.4 and one careless
  * seed 11; at 40 the careless hand takes 10.6 and the ordinary 6.75, past their 10 and 6. At 10 the ordinary hand
  * takes 4, its least. Past those ends, the comeback (audience tuning comebackRate) has to move with it.
  * (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is

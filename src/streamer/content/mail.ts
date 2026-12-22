@@ -11,10 +11,10 @@
 //   carries its source in a comment.
 // - A guest says only what research/twitter.md shows that person said to him on the call, or a neutral greeting
 //   (SPEC section 10). No line comes from a post, and no email presents a post as mail.
-// - Word budgets, held by content.test.ts: subject <= 48 characters, body <= 40 words, reply <= 60 characters.
+// - Word budgets: subject <= 48 characters, body <= 40 words, reply <= 60 characters.
 //
-// Every choice's `effects` is what the simulation does; `does` says the same in words, and a test checks that each
-// sum of money it names is in the effects. Placeholders in braces are filled when the mail arrives (MAIL_VARS).
+// Every choice's `effects` is what the simulation does; `does` says the same in words, each sum of money it moves
+// included. Placeholders in braces are filled when the mail arrives (MAIL_VARS).
 import type { Source } from '../sim/systems/desk/types'
 import { SITE_BRAND } from './login'
 
@@ -111,7 +111,7 @@ export interface MailDef {
 }
 
 /**
- * Every placeholder the mails use, filled when a mail arrives. A test checks no other brace survives. {pay} is the sum
+ * Every placeholder the mails use, filled when a mail arrives. Any other would show with its braces. {pay} is the sum
  * a sponsor, payout, sale or token mail pays: its `amount` is what a stream of INBOX.payViewers viewers is paid, and
  * the inbox scales it on a curve to the stream the mail came to (inbox payAt; play-w3f: fixed sums carried weak
  * streamers and meant nothing to strong ones).
@@ -144,7 +144,10 @@ export interface GuestDef {
   color: string // their name in chat and their tile's ring
 }
 
-/** The roster, a guest a line. They take turns in this order, and nobody comes twice before everyone has come. */
+/**
+ * The roster, a guest a line. They take turns in this order, and nobody comes twice before everyone has come. Every text
+ * calls them by these names: (user, 2026-12-14) "It shouldn't just say 'the OpenAI guy.'"
+ */
 export const ROSTER = [
   // (user, 2026-12-15) "You could actually go call Poteto Potoooooooo instead (after the famous horse)": Lauren, as
   // "Pot" and eight o's.
@@ -759,7 +762,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'fast-mode-receipt', kind: 'bill', label: 'Billing', minTier: 1,
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
     // play-w3f: "You turned it on anyway. A lot." came to players who never turned it on. Now its fine print, true
-    // for anyone. Its numbers are fast mode's (agents intent.test.ts checks them against AGENTS).
+    // for anyone. Its numbers are fast mode's (AGENTS.fastSpeed and fastCost in the agents' tuning).
     subject: 'Fast mode: the fine print',
     body: 'Fast mode: 2 times the speed, 2.5 times the spend per second. Some streamers leave it on all day. We do not '
       + 'judge. We bill.',
@@ -1151,7 +1154,8 @@ const BORIS = 'bcherny'
  *   shows that person saying on it (the tag in each comment; C is YouTube's captions with stutters cut, P a poster's
  *   quote), or a neutral greeting.
  * - roon and bcherny were not on the call: theirs are neutral talk about the player's game and prompts, with no
- *   opinion about any real person, company or product.
+ *   opinion about any real person, company or product. (user, 2026-12-15) "A guest may say a line the research shows
+ *   that person said on the call, and otherwise only neutral talk about the player's game and prompts."
  * - Each part holds two events of 180 s without a repeat: a greeting, at most nine lines and a goodbye apiece.
  */
 export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {

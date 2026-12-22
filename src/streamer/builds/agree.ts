@@ -350,11 +350,6 @@ const flagsOf = (sights: ReturnType<typeof sightsOf>): Flag[] =>
     counted && sight === 'none' ? [{ bug, kind: 'counted', why }] : !counted && sight === 'clear' && !oneWay ? [{ bug, kind: 'drawn', why }] : [],
   )
 
-/** This tick's disagreements: the frame drawn from `s`, in its window, against the bugs the engine counts on screen. */
-export function checkTick(s: DriveState, mem: Memory = newMemory()): Flag[] {
-  return flagsOf(sightsOf(s, mem))
-}
-
 /**
  * The one-tick rule. A frame lasts 1/60 s. A thing drawn for one frame alone, or counted a frame early or late at the
  * edge of a sighting (a cloud passing through the camera, a sliver of the 8x car: 12 such ticks in 9.75 million on
@@ -374,8 +369,6 @@ export interface CheckOptions {
   size?: Size
   /** One-tick disagreements on which B gives the answer the picture supports. */
   excused?: (d: Excused) => void
-  /** Called after each tick's step, before it is judged: a test makes the engine slip with it. */
-  meddle?: (s: DriveState) => void
 }
 
 /**
@@ -383,7 +376,7 @@ export interface CheckOptions {
  * disagreements B answers right go to `excused` instead.
  */
 export function checkCase(c: Case, secs: number, report: (d: Disagreement) => void, opts: CheckOptions = {}): number {
-  const { size = VERIFIER_SIZE, excused = () => {}, meddle } = opts
+  const { size = VERIFIER_SIZE, excused = () => {} } = opts
   const s = startPlaytest(c)
   const drive = c.driver === 'wild' ? wild(c.seed) : botInput
   const mem = newMemory()
@@ -406,7 +399,6 @@ export function checkCase(c: Case, secs: number, report: (d: Disagreement) => vo
     // Once the end card is up nothing can be reported, and nothing is counted.
     if (s.phase === 'over' || (s.phase === 'drive' && driveTime(s) > secs)) break
     ticks++
-    meddle?.(s)
     const sights = sightsOf(s, mem)
     for (const x of sights) if (x.sight !== 'none') shownAt[x.bug] = s.t
     const flags = flagsOf(sights)

@@ -1,10 +1,9 @@
-// Owner: neighbors. The nine doors of your building, curated from the writers' draft neighbors.final.json, and the
-// three regulars at the end (REGULARS), from the writers' draft street.final.json.
+// Owner: neighbors. The nine doors of your building, The Halcyon at Fogbottom, curated from the writers' draft
+// neighbors.final.json, and the three regulars at the end (REGULARS), from the writers' draft street.final.json.
 // All fiction. Each neighbour has six pitches worth 3, 2, 1, 0, -1 and -2 friendship; the bio hints at which is which.
 // A 'money' answer to a demand costs a flat NEIGHBOR_TUNING.demandMoney ($40), so dollar figures in demands say $40.
 import type { NeighborDef, RegularDef } from './types'
 
-export const BUILDING_NAME = 'The Halcyon at Fogbottom'
 /** Your own door. The neighbours call you 'the humming one'. */
 export const PLAYER_UNIT = '4E'
 

@@ -1,5 +1,5 @@
 // What the shell shows, derived from GameState: the HUD's words and fractions, the light one laptop throws on
-// the other, the labelled alerts that research buys, the sky outside the bedroom window. Pure, so it is tested.
+// the other, the labelled alerts that research buys, the sky outside the bedroom window.
 // (The world you walk in has its own: world/places.ts.)
 import { FINAL_TIER, TIERS } from '../../content/tiers'
 import { rankFor } from '../../content/endings'

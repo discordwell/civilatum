@@ -403,35 +403,3 @@ export function notePromptKey(s: GameState, prompt: { mash: boolean; words: read
   t.mash = prompt.mash
   t.words = prompt.words.map(soundKey).filter((w) => w.length > 0)
 }
-
-function editDistance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
-  for (let i = 1; i <= a.length; i++) {
-    let diag = row[0]!
-    row[0] = i
-    for (let j = 1; j <= b.length; j++) {
-      const up = row[j]!
-      row[j] = Math.min(up + 1, row[j - 1]! + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1))
-      diag = up
-    }
-  }
-  return row[b.length]!
-}
-
-/** Two spoken forms match: equal sound keys, or at most one edit per five letters of the target. */
-export function soundsLike(heard: string, target: string): boolean {
-  const a = soundKey(heard)
-  const b = soundKey(target)
-  return b.length > 0 && editDistance(a, b) <= Math.floor(b.length / 5)
-}
-
-/**
- * Did the player say `target` in the last `sec` seconds? A name said as two words ("moon dad") matches it written as
- * one, so runs of up to three heard words are tried joined.
- */
-export function heardMatch(s: GameState, target: string, sec: number): boolean {
-  const words = s.senses.heard.filter((h) => s.clock.sec - h.at <= sec).flatMap((h) => h.words)
-  for (let i = 0; i < words.length; i++)
-    for (let n = 1; n <= 3 && i + n <= words.length; n++) if (soundsLike(words.slice(i, i + n).join(''), target)) return true
-  return false
-}

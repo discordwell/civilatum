@@ -5,7 +5,7 @@
 // a minute to pro about 29, the honest top), and Deadwatch's scripted players (deadwatch/bot.ts): skilled, casual and
 // novice are aimbots that read the state, an upper bound and nobody's hands; frozen, spray and idle are ways of not
 // playing. The lever for Deadwatch's numbers: it ends with the hands' line of DEADWATCH_PERF (sim/bot.ts) at the
-// present FULL_MARKS_KPM (deadwatch/report.ts), which hands.test.ts checks within 15%: move the constant, run this, put
+// present FULL_MARKS_KPM (deadwatch/report.ts): move the constant, run this, put
 // the line in. seeds: a count (1..N) or a list (1,4,9); 8 when left out.
 //   npx tsx scripts/balance/deadwatch-aim.ts [seeds] [players]
 //   npx tsx scripts/balance/deadwatch-aim.ts 8 careless,ordinary,pro,skilled
