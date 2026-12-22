@@ -1730,7 +1730,7 @@
       "context": "heat",
       "callouts": [
         {
-          "question": "Mock question: 'Was your CIO coding a video game during the breach?'",
+          "question": "Mock question: 'Was your CIO coding a video game?'",
           "bluff": "He was engaged in continuous capability development."
         },
         {
@@ -1738,7 +1738,7 @@
           "bluff": "I'd refer the Member to Tab 12. Tab 12 refers to Tab 9."
         },
         {
-          "question": "Mock question: 'Did his AI close a complaint about him, citing a Code of Conduct?'",
+          "question": "Mock question: 'His AI has a Code of Conduct?'",
           "bluff": "The Code of Conduct speaks for itself. At length."
         },
         {
@@ -1905,7 +1905,7 @@
           "bluff": "COBOL is less a gap and more a heritage."
         },
         {
-          "question": "CIO, upstairs says we're 'AI-first' as of Monday. What is that?",
+          "question": "CIO, upstairs is 'AI-first' as of Monday. Meaning what?",
           "bluff": "Humans first. AI a very close, very fast second."
         },
         {
@@ -2000,7 +2000,7 @@
     },
     {
       "id": "mtg-press-availability-prep",
-      "title": "If a Reporter Calls Your Desk (Please Do Not Answer)",
+      "title": "If a Reporter Calls Your Desk (Do Not Answer)",
       "organizer": "comms",
       "durationMin": 30,
       "context": "heat",
@@ -2228,7 +2228,7 @@
       "context": "heat",
       "callouts": [
         {
-          "question": "CIO, upstairs will ask where you were in hour one. Where were you?",
+          "question": "CIO, upstairs will ask where you were in hour one.",
           "bluff": "Coordinating. Remotely. From a secure location. Indoors."
         },
         {
@@ -2236,11 +2236,11 @@
           "bluff": "Not like this. We've learned. It'll happen differently."
         },
         {
-          "question": "CIO, Harriet's boss heard there's a game. Is there a game?",
+          "question": "CIO, Harriet's boss heard there's a game. Is there?",
           "bluff": "I'd call it a historical simulation exercise."
         },
         {
-          "question": "CIO, the last slide is blank. What goes on the last slide?",
+          "question": "CIO, the last slide is blank. What goes on it?",
           "bluff": "Treasury is safe, secure, and shipping. Serving. Serving."
         }
       ]
