@@ -1367,15 +1367,39 @@ the careless hand at Deadwatch, a first day of dead ends, a night's money at Gac
 mail forgotten; and it learns, a little quicker over the first five days, a mistake made once or twice and not every day,
 and some of what the bench says acted on, more of it each day. `stuck` is the same hands on the same first day, every day.
 
-@@TABLE@@
+Before (commit 550a9694, the same players, seeds 4201 to 4208) -> now (seeds 4201 to 4216; `stuck` on 4201 to 4208):
+
+| player | published, day | the word | income a day | tokens a day | hands / stopped / short / agents / playtests, % | left, days of income |
+|---|---|---|---|---|---|---|
+| `stuck` | 61.9 (59-63) | 8 Late | $10k | $9.9k | 2 / 51 / 51 / 43 / 4 | 0.8 |
+| `beginner` | 20.6 (20-22) -> 13.8 (13-16) | 8 Late -> 16 On time | $11k -> $24k | $13k -> $28k | 39 / 20 / 76 / 23 / 9 -> 25 / 19 / 73 / 38 / 13 | 3.3 -> 2.7 |
+| `follower` | 12.8 (12-13) -> 9.1 (8-10) | 8 Late -> 16 On time | $21k -> $53k | $21k -> $47k | 57 / 9 / 81 / 14 / 12 -> 35 / 6 / 74 / 35 / 19 | 2.3 -> 2.5 |
+| `followerMic` | 11.4 (10-13) -> 7.4 (6-8) | 1 On time, 7 Late -> 9 Early, 7 On time | $39k -> $86k | $25k -> $60k | 45 / 0 / 80 / 29 / 18 -> 33 / 1 / 66 / 42 / 22 | 4.9 -> 3.0 |
+| `person` | 13.0 (13-13) -> 9.8 (9-10) | 8 Late -> 16 On time | $28k -> $79k | $17k -> $44k | 54 / 1 / 1 / 19 / 13 -> 25 / 0 / 0 / 55 / 19 | 5.2 -> 4.8 |
+| `personMic` | 12.9 (12-13) -> 9.9 (9-10) | 8 Late -> 16 On time | $63k -> $170k | $19k -> $44k | 36 / 0 / 0 / 29 / 16 -> 18 / 0 / 0 / 58 / 19 | 9.1 -> 7.6 |
+| `personBest` | 8.2 (8-10) -> 7.2 (7-8) | 8 On time -> 12 Early, 4 On time | $80k -> $149k | $37k -> $71k | 17 / 1 / 97 / 66 / 18 -> 10 / 1 / 94 / 68 / 20 | 2.7 -> 2.2 |
+| `expert` | 7.0 (7-7) -> 6.4 (6-7) | 8 On time -> 16 Early | $83k -> $150k | $48k -> $99k | 38 / 1 / 35 / 43 / 34 -> 25 / 4 / 55 / 54 / 31 | 1.4 -> 1.4 |
+| `best` | 6.0 (6-6) -> 6.1 (6-7) | 8 Early -> 16 Early | $99k -> $179k | $56k -> $101k | 34 / 0 / 19 / 49 / 34 -> 19 / 1 / 23 / 58 / 32 | 1.5 -> 1.5 |
+
+On a second pool (seeds 5301 to 5316) the beginner published on day 13.4, `follower` on 9.1, `followerMic` on 7.5, `personBest` on 7.4 and `best` on 6.0.
 
 Shares are of the live seconds of the building days (day 2 to the day before publishing), as `scripts/balance/limits.ts`
 counts them: the hands (a ticket and the money were there, the hands were elsewhere), money stopped a terminal, money was
 short (stopped, or the lever the bench named needed more than there was), every terminal busy, a playtest running.
 
-**The lines.** On time is by day 16: the beginner who learns makes it on @@ONTIME@@ runs, a day or more in hand on
-@@SPARE@@, and the one who never learns on none, though it is out on day @@STUCK@@. Early is by day 7: the best scripted
-player makes it on every run, and the best of one pair of hands (`personBest`) on @@EARLY@@.
+**Money, for a player who follows the bench.** Counted as money short, it holds the build back for about twice as many of
+the live seconds as the hands or as every terminal being busy. By this count it was short for most of the run before as
+well (81%, the bench naming Fast every morning); what moved is the hands, from 57% to 35%. On 184 of the 208 benches of `follower` that had anything
+left to build there was something it was short for (both pools); the other benches were mostly the last one, a few hundred
+points from the end. Little of it is money that stopped a terminal (6 or 7% of the seconds): the bench names a desk the
+money carries, and what it cannot carry yet is the bigger one. The night before the last point it holds 0.6 days of income,
+and at the end 2.5 to 2.9: chat goes on paying through the last two days of playtests, which tokens do not speed, and the
+bench then names the biggest bet at Gacha Gamblor that the money can lose. With a microphone the income outgrows the
+burning: money was short for 60 to 66% of the seconds and for 42 to 46% in the last third of the run.
+
+**The lines.** On time is by day 16: the beginner who learns makes it on 32 of 32 runs, a day or more in hand on
+30, and the one who never learns on none, though it is out on day 62 (59 to 63). Early is by day 7: the best scripted
+player makes it on every run, and the best of one pair of hands (`personBest`) on 22 of 32.
 
 **The way back** takes no longer: from the floor, broke (`FROM=floored`), `person` was back at the critical audience after
 3.3 stream days and the beginner after 3.6 before this, and after 2.9 and 3.4 now (seeds 4201 to 4208).

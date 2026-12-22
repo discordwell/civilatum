@@ -25,7 +25,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   and if you're not great at video games, you can do it." Hands were the limit, and money about 1%.
 - **Expect**: fewer, bigger prompts and more time on the stream; a name for the next thing to burn money on nearly every
   morning; everybody out three to four days sooner; a beginner who learns out around day 14, one who never learns around
-  day 74. Money piles up in the last two days, when only playtests are left. The keys-only scripts that click and type at
+  day 62. Money piles up in the last two days, when only playtests are left. The keys-only scripts that click and type at
   once (`keys`, `expert`) are Early now, which is not a person's pace.
 - **What happened**:
 

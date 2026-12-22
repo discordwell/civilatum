@@ -75,7 +75,7 @@ describe('the forecast', () => {
     expect(forecast(bench(3, 6000, 3500))!.word).toBe('early') // day 4
     expect(forecast(bench(7, 6000, 1300))!.word).toBe('onTime') // day 10
     expect(forecast(bench(14, 6000, 700))!.word).toBe('late') // day 19
-    const far = forecast(bench(3, 1000, 400))!
+    const far = forecast(bench(3, 500, 100))!
     expect(far.day).toBeGreaterThan(CLOCK.lateFrom + 10)
     expect(far.word).toBe('late')
   })

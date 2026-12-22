@@ -5,7 +5,7 @@ export const MONEY = {
    * (user, 2026-12-21: "You're role-playing as a millionaire, highly successful streamer"). It was $12,000, and $24,000
    * when every dollar doubled with agent time (build-money-w3t; agents/tuning.ts workerSec). At $24,000 a beginner's
    * second and third days ran one terminal on what was left (292 and 584 points; seeds 4201-4208, out on days 13 to 16);
-   * at $50,000 it opens the second terminal on day 2 and is out on days 12 to 15.
+   * at $50,000 it opens the second terminal on day 2 and is out on days 12 to 16.
    */
   startMoney: 50_000,
   // (user, 2026-12-14) "For streamer mode you have a lot of money, like you are making a lot more money." Subs and
