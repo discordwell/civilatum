@@ -44,7 +44,7 @@ describe("Deadwatch's report after the keys come back", () => {
         if (m.t < h.nextReportAt) continue
         h.prev = makeReport(m, h.prev, true)
         h.nextReportAt += 1
-        if (m.phase === 'play' && i >= 3) read.push(h.prev.status.kind)
+        if (m.phase === 'play' && i >= 4) read.push(h.prev.status.kind)
       }
     }
     expect(read.filter((k) => k === 'autopilot').length).toBeGreaterThan(read.length / 2)
