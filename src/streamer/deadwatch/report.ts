@@ -19,7 +19,7 @@ export { IDLE_SEC }
  * minute (killsAMinute): once the owner's own round gives his number, this is the line that moves the game to him. A
  * person's play reads by it at once. The season bots weigh Deadwatch by each hand's mean perf, DEADWATCH_PERF in
  * sim/bot.ts, measured at this constant: when it moves, run scripts/balance/deadwatch-aim.ts and put the hands' line it
- * prints there (hands.test.ts fails until then).
+ * prints there.
  * (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is
  * probably untuned. I mean we could have issues where the scripted players are either like perfect aimbots or really,
  * really, really bad"

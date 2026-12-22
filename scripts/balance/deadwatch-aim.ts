@@ -3,8 +3,8 @@
 // headshot share, times down a day, mean perf (the report's, 0 in a second read idle or autopilot) and the seconds read
 // idle or autopilot. The players: a person's hands (sim/systems/deadwatch/hand.ts, careless to pro) and the ways of not
 // playing (deadwatch/bot.ts). The lever for Deadwatch's numbers: it ends with the hands' line of DEADWATCH_PERF
-// (sim/bot.ts) at the present FULL_MARKS_KPM (deadwatch/report.ts), which hands.test.ts checks: move the constant, run
-// this, put the line in. seeds: a count (1..N) or a list (1,4,9); 8 when left out.
+// (sim/bot.ts) at the present FULL_MARKS_KPM (deadwatch/report.ts): move the constant, run this, put the line in.
+// seeds: a count (1..N) or a list (1,4,9); 8 when left out.
 //   npx tsx scripts/balance/deadwatch-aim.ts [seeds] [players]
 //   npx tsx scripts/balance/deadwatch-aim.ts 40 careless,ordinary,pro
 import { BOT_KINDS } from '../../src/streamer/deadwatch/bot'

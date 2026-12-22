@@ -372,8 +372,8 @@ function layout(s: GameState, bot: Bot): Action[] {
 /**
  * How well each kind of Deadwatch player reads to chat, on average: the report's perf over a 360-s day of the engine,
  * the seconds it reads idle or autopilot at 0 (scripts/balance/deadwatch-aim.ts, seeds 1-40); the ways of not playing
- * are worth nothing. It follows from deadwatch/report.ts FULL_MARKS_KPM: when that moves, the hands' line is
- * the one the script prints. systems/deadwatch/hands.test.ts measures it again.
+ * are worth nothing. It follows from deadwatch/report.ts FULL_MARKS_KPM: when that moves, the hands' line is the one the
+ * script prints.
  */
 export const DEADWATCH_PERF: Record<DeadwatchPlayer, number> = {
   ...{ idle: 0, wall: 0, weight: 0, frozen: 0, spin: 0, spinfire: 0, spray: 0, wander: 0 },
