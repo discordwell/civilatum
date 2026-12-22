@@ -264,7 +264,15 @@ export function DeadwatchView(props: DeadwatchViewProps) {
           c.height = ph
         }
       const { match: s, hud } = runRef.current
-      if (ending === undefined && (s.ending || s.round === MATCH.rounds || downsLeft(s) === 1)) ending = makeEnding({ scene: endingScene, words: endingWords })
+      if (ending === undefined && (s.ending || s.round === MATCH.rounds || downsLeft(s) === 1)) {
+        try {
+          ending = makeEnding({ scene: endingScene, words: endingWords })
+        } catch (e) {
+          // A match goes on without its ending.
+          console.error('Deadwatch: no picture for the ending', e)
+          ending = null
+        }
+      }
       endingScene.style.display = endingWords.style.display = s.ending ? 'block' : 'none'
       const alpha = Math.min(1, acc / DT)
       const pl = s.player

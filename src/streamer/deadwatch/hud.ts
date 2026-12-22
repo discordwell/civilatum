@@ -120,6 +120,11 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
       case 'respawn':
         m.banner = { text: 'BACK UP', sub: downsLeft(s) === 1 ? 'Last life' : `${downsLeft(s)} lives left`, at: s.t, tone: 'good' }
         break
+      case 'match':
+        m.mark = null
+        m.banner = null
+        m.pops = []
+        break
       case 'death':
         // What comes up now is said over the middle of the picture: nothing floats across it.
         m.banner = null
@@ -194,7 +199,7 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
   return {
     round: s.round,
     streak: s.streak,
-    downs: { left: downsLeft(s), of: MATCH.downs },
+    downs: { left: s.phase === 'over' ? MATCH.downs : downsLeft(s), of: MATCH.downs },
     left: s.phase === 'over' || s.phase === 'intro' ? 0 : waveLeft(s),
     score: s.score,
     kills: s.totals.kills - s.killsBefore,

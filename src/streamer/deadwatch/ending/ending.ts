@@ -1,7 +1,7 @@
 // The two endings of a match, fifteen seconds each: what a picture of one is given, the beats the picture and the music
-// (score.ts) share, and the words. (user, 2026-12-22) "Deadwatch it's winning a Victory Royale or some key match; the game
-// shows fireworks and your character dancing. Normally games don't have big "you lose" animations but we'll make an
-// exception here." They are a scene of their own on a canvas of their own, whichever look draws the match.
+// (score.ts) share, and the words. (user, 2026-12-22) "Deadwatch it's winning a Victory Royale or some key match; the
+// game shows fireworks and your character dancing. Normally games don't have big "you lose" animations but we'll make
+// an exception here." They are a scene of their own on a canvas of their own, whichever look draws the match.
 import type { Box } from '../hud'
 
 /** Seconds of a beat at 128 a minute: an ending (engine MATCH.endingSec) is 32 of them, eight bars. */

@@ -290,6 +290,7 @@ export type DeadwatchEvent =
   | { type: 'respawn' }
   | { type: 'loot'; at: Point3 }
   | { type: 'pickup'; gun: GunId }
+  | { type: 'match' }
   | { type: 'wave'; round: number }
   | { type: 'cleared'; round: number }
   | { type: 'footstep'; running: boolean }
@@ -410,12 +411,15 @@ export function endMatch(s: DeadwatchState, won: boolean): void {
   for (const x of [s.player, ...s.ghouls]) Object.assign(x, { px: x.x, pz: x.z })
 }
 
-/** The next match, on the same clock and dice, with a breather's count-in. Who sat still or never fired still did. */
+/**
+ * The next match, on the same clock and dice, with a breather's count-in. Who sat still or never fired still did, and a
+ * trigger held through the ending is no shot.
+ */
 function nextMatch(s: DeadwatchState): void {
   const { stillSec, owedSec } = s.player
   Object.assign(s, {
     ...{ round: 1, ending: null, roundAt: s.t, phase: 'intro', phaseAt: s.t + BREAK_SEC - INTRO_SEC },
-    ...{ player: { ...freshPlayer(s.t), stillSec, owedSec }, ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0 },
+    ...{ player: { ...freshPlayer(s.t), stillSec, owedSec, triggerHeld: true }, ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0 },
     ...{ score: 0, roundTotals: zeroTotals(), killsBefore: s.totals.kills, killTimes: [] },
   } satisfies Partial<DeadwatchState>)
 }
@@ -487,8 +491,9 @@ export function aimingAt(s: DeadwatchState): boolean {
 export function step(s: DeadwatchState, input: DeadwatchInput): DeadwatchEvent[] {
   if (s.ending) {
     s.ending.sec += DT
-    if (s.ending.sec >= MATCH.endingSec) nextMatch(s)
-    return []
+    if (s.ending.sec < MATCH.endingSec) return []
+    nextMatch(s)
+    return [{ type: 'match' }]
   }
   const events: DeadwatchEvent[] = []
   const pl = s.player
