@@ -27,7 +27,10 @@ import { NEAR_ZERO, WhyLine, useWhy } from './WhyLine'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Deadwatch. */
 export const LEAVING_LINE = NEAR_ZERO
-/** "Broke in" shows when the money would run out within this long at the current burn. */
+/**
+ * "Burned in" shows when the money would run out within this long at the current burn. It read "Broke in" until (user,
+ * 2026-12-21) "You're role-playing as a millionaire, highly successful streamer": spent, not ruined.
+ */
 const BROKE_WARN_SEC = 60
 /** Hold a layout this long to save the current one into it, as a right-click does. */
 const HOLD_MS = 600
@@ -113,7 +116,7 @@ function Money({ s }: { s: GameState }) {
     <span className="sm-bar-cell" data-cell="money">
       <span className="sm-bar-num">{fmtMoney(m.balance)}</span>
       {warn ? (
-        <span className="sm-bar-sub down">Broke in {fmtTimer(broke)}</span>
+        <span className="sm-bar-sub down">Burned in {fmtTimer(broke)}</span>
       ) : (
         <span className={`sm-bar-sub ${net < -0.01 ? 'down' : net > 0.01 ? 'up' : ''}`}>{fmtRate(net, true)}</span>
       )}

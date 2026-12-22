@@ -7,10 +7,13 @@ import { BENCH_NOTE_TEXT as T } from '../../content/screens'
 import { MAIL_BY_ID } from '../../content/mail'
 import { STRAPS, harnessOf, presetHarness } from '../../sim/systems/agents'
 import type { Harness } from '../../sim/systems/agents/types'
+import { TOTAL_POINTS } from '../../sim/systems/build'
 import type { PaneId } from '../../sim/systems/desk/types'
+import { betsOpen } from '../../sim/systems/gacha'
+import { SLOT_TABLE } from '../../gacha/engine'
 import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
-import { fmtInt } from '../format'
+import { fmtInt, fmtMoney } from '../format'
 import { keyCap } from '../KeyCap'
 import { termState } from '../windows/terminal/view'
 
@@ -19,7 +22,7 @@ const fill = (t: string, v: Record<string, string | number>): string =>
 
 /** A note: what it says, and the key that acts on it with what the key does, when there is one. */
 export interface BenchNote {
-  id: 'allow' | 'missed' | 'sleeves' | 'start'
+  id: 'allow' | 'missed' | 'sleeves' | 'start' | 'burn'
   text: string
   key: string | null
   then: string
@@ -108,9 +111,32 @@ function startNote(s: GameState): BenchNote | null {
   return t ? { id: 'start', text: T.start, key: keyCap(`term:${t.id}`), then: T.startKey } : null
 }
 
+/** What a ball costs on average, past what the machine pays back. */
+const LOST = 1 - Object.values(SLOT_TABLE).reduce((a, r) => a + r.chance * r.pays, 0)
+/** Balls a busy stream drops: a hand on Space with a ten now and then. */
+const BALLS_A_STREAM = 1_000
+
+/**
+ * With every point in, tokens have nothing left to build, and chat goes on paying through the last playtests: the
+ * biggest bet the fans have opened that the money loses at a busy stream's pace, when it is bigger than the machine's.
+ * (user, 2026-12-21) "Gacha is good when you have money and an audience, because spending a lot playing Gacha for a
+ * decently-sized audience works as a loop." (build-money-w3t: runs ended with two to four days of income and nothing on
+ * the last benches to spend it on.)
+ */
+export function betToBurn(s: GameState): number | null {
+  if (s.build.points < TOTAL_POINTS || s.build.published) return null
+  const fits = betsOpen(s).filter((b) => b > s.gacha.bet && b * LOST * BALLS_A_STREAM <= s.money.balance)
+  return fits.at(-1) ?? null
+}
+
+function burnNote(s: GameState): BenchNote | null {
+  const bet = betToBurn(s)
+  return bet === null ? null : { id: 'burn', text: fill(T.burn, { bet: fmtMoney(bet) }), key: keyCap('gacha'), then: T.burnKey }
+}
+
 /** Every note this bench has, most urgent first. */
 export function benchNotes(s: GameState): BenchNote[] {
-  return [startNote(s), allowNote(s), sleevesNote(s), missedNote(s)].filter((n): n is BenchNote => n !== null)
+  return [startNote(s), allowNote(s), sleevesNote(s), missedNote(s), burnNote(s)].filter((n): n is BenchNote => n !== null)
 }
 
 /** A note as one line of text: "claude 1 waits on an Allow card ... ⌥4 goes there, then 1 or 2." */

@@ -11,6 +11,7 @@
 // (mouth and face below), at a share that falls while the hands do something that takes thought.
 import { MAIL_BY_ID } from '../content/mail'
 import { chance, randRange } from './rng'
+import type { Dice } from './rng'
 import type { Bot } from './bot'
 import { CHAT } from './systems/chat/tuning'
 import { chipFor, crankPays, startedPlaytest, wantsPlaytest } from './systems/agents/bot'
@@ -150,6 +151,12 @@ export const PERSON = {
   mailBatch: 3,
   mailSoonSec: 90,
   mailOpenSec: 30,
+  /**
+   * Interest under which somebody reading (a mail, or the screen) looks up and goes back to the stream: the needle is in
+   * the red and the line under it says chat is nearly gone. Regression (build-money-w3t): a slow reader answered its
+   * go-live mail for half a minute while chat went to 0, and the stream died with the inbox open.
+   */
+  nearlyGone: 15,
   /** The drive: the Roblox window tells the sim the hands play about twice a second (stream/played), the hands' beat. */
   drivePulseSec: 0.5,
   /**
@@ -187,14 +194,50 @@ export const PERSON = {
   shopKeepSec: 20,
 } as const
 
+/** A person's speeds and habits: PERSON's numbers, or another person's where they differ (sim/beginner.ts). */
+export type Speeds = {
+  [K in keyof typeof PERSON]: (typeof PERSON)[K] extends number
+    ? number
+    : (typeof PERSON)[K] extends readonly number[]
+      ? readonly [number, number]
+      : (typeof PERSON)[K]
+}
+
+/** What a person gets wrong today, or has not found out yet (sim/beginner.ts). */
+export interface Slips {
+  /** Stretches the hands do nothing while they work something out: [from, seconds, the game taken off the stream]. */
+  lost: readonly (readonly [number, number, boolean])[]
+  /** It holds X on Gacha Gamblor for this stretch, whatever the money says: [from, seconds]. */
+  binge: readonly [number, number] | null
+  /** It never opens its mail, a guest's included. */
+  noMail: boolean
+  /** On the bench it leaves the cards of harness 1 in the wrong sleeves. */
+  wrongSleeve: boolean
+  /** It has not found = and -, T, X (ten balls) or the shout-out yet. */
+  noFace: boolean
+  noCallout: boolean
+  noTens: boolean
+  noShout: boolean
+}
+
 /** What a profile's person does that is a choice, not a speed: its terminals by day, and its guests' days. */
 export interface PersonPlan {
   /** Pairs of hands: one. The test gives it two, to show that its check finds the second. */
   pairs: number
-  /** Terminals it keeps open from each day on: [day, count], in order. */
+  /** Terminals it keeps open from each day on: [day, count], in order. A follower's are the bench's (`follows`). */
   terminals: readonly (readonly [number, number])[]
   /** On a guest's call it puts the code on stream filling the frame and types prompts back to back, as the hand did. */
   codeOnCall: boolean
+  /**
+   * It does what the bench tells it (bot.ts Adviser): on a morning, with this chance, it takes the lever the bench names,
+   * and the next, while the money carries them. It buys nothing else and sets nothing else up: day 1's desk stands until
+   * a lever changes it. Without it, the plan's terminals and the profile's shop list.
+   */
+  follows?: (day: number) => number
+  /** Its own speeds on a day, where they differ from PERSON's. */
+  speeds?: (day: number) => Partial<Speeds>
+  /** What it gets wrong on a day. */
+  slips?: (day: number, dice: Dice) => Slips
 }
 
 /** The hand's plan: one terminal on day 1, three from day 2, four from day 9 (play3-season's benches). */
@@ -214,7 +257,7 @@ export const PERSON_CODE: CodeStyle = {
 
 type Kind =
   | 'steer' | 'invite' | 'line' | 'react' | 'allow' | 'shout' | 'ask' | 'publish' | 'playtest' | 'mail' | 'ad'
-  | 'place' | 'say' | 'prompt' | 'press'
+  | 'place' | 'say' | 'prompt' | 'press' | 'lost'
 
 /** What a step needs still to be so, or the task (or the mail's part of it) is dropped. */
 type Guard =
@@ -227,6 +270,7 @@ type Guard =
   | { k: 'invite'; id: number }
   | { k: 'moment'; id: number }
   | { k: 'mail'; id: number }
+  | { k: 'calm'; over: number }
 
 interface Step {
   sec: number // the hands' seconds on it
@@ -256,6 +300,10 @@ interface Seen {
 }
 
 export interface PersonState {
+  speed: Speeds // today's: PERSON's, or its plan's
+  slips: Slips | null // today's
+  /** What the lever its bench named last needs in hand, when the money did not carry it: what a follower saves for. */
+  saving: number | null
   hands: Hands[]
   seen: string[] // what it has looked at: moments, asks, names, turns, prompts, emails, lines
   due: Seen[]
@@ -283,6 +331,9 @@ export interface PersonState {
 
 export function makePerson(plan: PersonPlan): PersonState {
   return {
+    speed: PERSON,
+    slips: null,
+    saving: null,
     hands: Array.from({ length: plan.pairs }, () => ({ free: 0, task: null })),
     seen: [],
     due: [],
@@ -308,9 +359,13 @@ export function makePerson(plan: PersonPlan): PersonState {
   }
 }
 
-/** A new stream: the clock starts again at 0, the hands start empty, and what it saw yesterday is gone. */
-export function resetPerson(p: PersonState, plan: PersonPlan): void {
-  Object.assign(p, makePerson(plan))
+/**
+ * A new stream: the clock starts again at 0, the hands start empty, and what it saw yesterday is gone. Its speeds are
+ * the day's; its slips and what it saves for stand as the bench left them (bot.ts playDay).
+ */
+export function resetPerson(p: PersonState, plan: PersonPlan, day: number): void {
+  const { slips, saving } = p
+  Object.assign(p, makePerson(plan), { speed: { ...PERSON, ...plan.speeds?.(day) }, slips, saving })
 }
 
 /**
@@ -333,12 +388,15 @@ function carriesFast(s: GameState): boolean {
  * What money holds back, written where codeActions writes it for the sketch profiles (agents/bot.ts moneyHolds reads
  * it, and the season script's money short with it). Fast mode the bench left off because the money in hand did not
  * carry it, while that is still so: once the day's money clears the bar it is not money that keeps it in Regular. And
- * a terminal kept off its biggest swarm for want of money (promptTask), until the money carries the swarm. Regression
+ * a terminal kept off its biggest swarm for want of money (promptTask), until the money carries the swarm. And, for a
+ * player who follows the bench, the lever the bench named and the money did not carry, until it does. Regression
  * (verify-personfix-w3o-r1): the person wrote neither, so personBest's money short was only its money stopped, though
  * its bench kept it out of fast mode for want of money on every building day of seeds 4601-4608.
  */
 function noteMoney(s: GameState, bot: Bot, code: CodeStyle): void {
   const c = bot.coder
+  const saving = bot.person!.saving
+  c.heldLever = saving !== null && s.money.balance + s.money.credit < saving
   c.heldFast = code.fast && !s.agents.fast && s.money.yesterday !== null && !carriesFast(s)
   if (code.big && crankPays(s, code, 0)) c.lean = {}
 }
@@ -401,6 +459,8 @@ function holds(s: GameState, g: Guard): boolean {
       return s.audience.moments.some((m) => m.id === g.id && m.until > s.clock.sec)
     case 'mail':
       return pendingMail(s, g.id) !== null
+    case 'calm':
+      return s.audience.interest >= g.over
   }
 }
 
@@ -440,16 +500,16 @@ function look(s: GameState, bot: Bot, p: PersonState): void {
   for (const key of onScreen(s, bot)) {
     if (p.seen.includes(key)) continue
     p.seen.push(key)
-    p.due.push({ key, at: now + PERSON.noticeSec + readSec(bot, key) })
+    p.due.push({ key, at: now + p.speed.noticeSec + readSec(bot, p, key) })
   }
   if (p.seen.length > 200) p.seen.splice(0, p.seen.length - 200)
 }
 
 /** How long it reads a thing once seen, before it acts on it (its hands go on meanwhile). */
-function readSec(bot: Bot, key: string): number {
-  if (key.startsWith('a:')) return randRange(bot.dice, PERSON.askReadSec[0], PERSON.askReadSec[1])
-  if (key.startsWith('l:') || key.startsWith('i:')) return PERSON.lineReadSec
-  if (key.startsWith('r:')) return PERSON.nameReadSec
+function readSec(bot: Bot, p: PersonState, key: string): number {
+  if (key.startsWith('a:')) return randRange(bot.dice, p.speed.askReadSec[0], p.speed.askReadSec[1])
+  if (key.startsWith('l:') || key.startsWith('i:')) return p.speed.lineReadSec
+  if (key.startsWith('r:')) return p.speed.nameReadSec
   return 0
 }
 
@@ -485,6 +545,8 @@ function guardKey(g: Guard): string {
       return `idle:${g.term}`
     case 'mail':
       return `mail:${g.id}`
+    case 'calm':
+      return 'calm'
   }
 }
 
@@ -495,6 +557,23 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
   const now = s.clock.sec
   const prof = bot.profile
   const code = prof.code
+  const slips = p.slips
+
+  // Working something out: the hands do nothing, and nothing new on screen is taken in.
+  // Chat nearly gone is what breaks it off: the line under the needle says so in red, and what to press.
+  const lost = slips?.lost.find(([at, sec]) => now >= at && now < at + sec)
+  if (slips && lost && s.audience.interest < p.speed.nearlyGone) p.slips = { ...slips, lost: slips.lost.filter((x) => x !== lost) }
+  else if (lost) {
+    const off = lost[2] ? homePane(p) : null
+    const acts: Action[] = off && s.audience.share[off === 'gacha' ? 'gacha' : 'deadwatch'] > 0 ? [{ type: 'desk/air', pane: off, zone: 'off' }] : []
+    const steps: Step[] = Array.from({ length: Math.max(1, Math.ceil(lost[0] + lost[1] - now)) }, () => ({ sec: 1, acts: [], guard: { k: 'calm', over: p.speed.nearlyGone } }))
+    steps[0]!.acts = acts
+    return { kind: 'lost', steps, thought: true, eyes: true }
+  }
+  // A night at the machine: X again and again, for as long as the money pays ten balls.
+  const binge = slips?.binge
+  if (binge && now >= binge[0] && now < binge[0] + binge[1] && s.money.balance >= 10 * s.gacha.bet)
+    return { kind: 'press', steps: [{ sec: 2 * p.speed.pressSec, acts: [{ type: 'gacha/spin', count: 10 }], pane: 'gacha' }], thought: false, eyes: false }
 
   // A wrong turn it saw: the steer, at once (AGENTS.steerSec to catch it).
   for (const d of ready(p, now, 't:')) {
@@ -503,17 +582,17 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     if (!t) continue
     const g: Guard = { k: 'turn', term: t.id, key: d.key }
     const n = Math.max(0, t.prompt.text.length - t.prompt.at)
-    return typing('steer', t.id, n, g, false)
+    return typing(p, 'steer', t.id, n, g, false)
   }
   // The guest's email: Alt+Y from wherever the keys are, once read.
   for (const d of ready(p, now, 'i:')) {
     drop(p, d.key)
     const m = inviteOf(s)
-    if (!m || `i:${m.id}` !== d.key || !prof.mail || prof.mail === 'decline') continue
+    if (!m || `i:${m.id}` !== d.key || !prof.mail || prof.mail === 'decline' || slips?.noMail) continue
     const choice = MAIL_BY_ID[m.def]!.choices.findIndex((c) => c.verb === 'accept')
     if (choice < 0) continue
     const acts: Action[] = [{ type: 'inbox/open', id: m.id }, { type: 'inbox/choose', id: m.id, choice }]
-    return { kind: 'invite', steps: [{ sec: PERSON.pressSec, acts, guard: { k: 'invite', id: m.id } }], thought: false, eyes: false }
+    return { kind: 'invite', steps: [{ sec: p.speed.pressSec, acts, guard: { k: 'invite', id: m.id } }], thought: false, eyes: false }
   }
   // The guest's line: T while a game has the keys (it answers them), else the right reply clicked, mostly.
   for (const d of ready(p, now, 'l:')) {
@@ -522,11 +601,11 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     if (!line || `l:${line.id}` !== d.key || prof.mail !== 'answer') continue
     const g: Guard = { k: 'line', id: line.id }
     const game = handsOnGame(s)
-    if (game) return { kind: 'line', steps: [{ sec: PERSON.pressSec, acts: [{ type: 'stream/callout' }], pane: game, guard: g }], thought: false, eyes: false }
+    if (game) return { kind: 'line', steps: [{ sec: p.speed.pressSec, acts: [{ type: 'stream/callout' }], pane: game, guard: g }], thought: false, eyes: false }
     const wrong = line.def.ask?.wrong ?? -1
-    const right = chance(bot.dice, PERSON.right)
+    const right = chance(bot.dice, p.speed.right)
     const option = (right ? (wrong === 0 ? 1 : 0) : Math.max(0, wrong)) as 0 | 1 | 2
-    return { kind: 'line', steps: [{ sec: PERSON.clickSec, acts: [{ type: 'guests/answer', id: line.id, option }], guard: g }], thought: false, eyes: false }
+    return { kind: 'line', steps: [{ sec: p.speed.clickSec, acts: [{ type: 'guests/answer', id: line.id, option }], guard: g }], thought: false, eyes: false }
   }
   // A moment: = or - from any window (keys). The camera reacts with the face, which is not the hands (face()).
   if (!prof.camera) {
@@ -534,10 +613,10 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
       drop(p, d.key)
       const id = Number(d.key.slice(2))
       const m = s.audience.moments.find((x) => x.id === id)
-      if (!m || m.until <= now) continue
+      if (!m || m.until <= now || slips?.noFace) continue
       const expr: Expr = m.valence > 0 ? 'happy' : 'frustrated'
-      p.nextGrin = now + PERSON.grinGapSec // the reaction holds the face
-      return { kind: 'react', steps: [{ sec: PERSON.pressSec, acts: [{ type: 'stream/emote', expr }], guard: { k: 'moment', id } }], thought: false, eyes: false }
+      p.nextGrin = now + p.speed.grinGapSec // the reaction holds the face
+      return { kind: 'react', steps: [{ sec: p.speed.pressSec, acts: [{ type: 'stream/emote', expr }], guard: { k: 'moment', id } }], thought: false, eyes: false }
     }
   }
   // A permission prompt: to its terminal, read the command, the key.
@@ -547,12 +626,12 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
       const t = s.agents.terminals.find((x) => permKey(x) === d.key)
       if (!t) continue
       const ask = t.job!.pass!.ask!
-      const allow = chance(bot.dice, PERSON.right) === !ask.risky
+      const allow = chance(bot.dice, p.speed.right) === !ask.risky
       const g: Guard = { k: 'perm', term: t.id, key: d.key }
       const pane = termPane(t.id)
       const steps: Step[] = [
-        { sec: PERSON.allowReadSec, acts: [], pane, guard: g },
-        { sec: PERSON.pressSec, acts: [{ type: 'agents/answer', term: t.id, allow }], pane, guard: g },
+        { sec: p.speed.allowReadSec, acts: [], pane, guard: g },
+        { sec: p.speed.pressSec, acts: [{ type: 'agents/answer', term: t.id, allow }], pane, guard: g },
       ]
       return { kind: 'allow', steps, thought: true, eyes: true, term: t.id }
     }
@@ -561,15 +640,15 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
   for (const d of ready(p, now, 'r:')) {
     drop(p, d.key)
     const r = s.chat.rainbow
-    if (!r || `r:${r.id}` !== d.key) continue
+    if (!r || `r:${r.id}` !== d.key || slips?.noShout) continue
     const g: Guard = { k: 'rainbow', id: r.id }
     if (!keysPlayer(bot))
-      return { kind: 'shout', steps: [{ sec: PERSON.clickSec, acts: [{ type: 'chat/point', id: r.id }], guard: g }], thought: false, eyes: false }
+      return { kind: 'shout', steps: [{ sec: p.speed.clickSec, acts: [{ type: 'chat/point', id: r.id }], guard: g }], thought: false, eyes: false }
     const alt: Action[] = s.desk.focus === 'chat' ? [{ type: 'chat/select', id: r.id }] : [{ type: 'chat/select', id: r.id }, { type: 'desk/focus', pane: 'chat' }]
-    const steps: Step[] = [{ sec: s.desk.focus === 'chat' ? PERSON.pressSec : PERSON.switchSec, acts: alt, guard: g }]
-    for (let i = 0; i < PERSON.shoutPresses; i++) steps.push(mash('chat', g))
-    steps.push({ sec: PERSON.pressSec, acts: [{ type: 'stream/sayEnter', to: r.name }], pane: 'chat', guard: g })
-    p.nextSay = Math.max(p.nextSay, now + PERSON.sayAfterShoutSec) // a shout-out is a line on air
+    const steps: Step[] = [{ sec: s.desk.focus === 'chat' ? p.speed.pressSec : p.speed.switchSec, acts: alt, guard: g }]
+    for (let i = 0; i < p.speed.shoutPresses; i++) steps.push(mash(p, 'chat', g))
+    steps.push({ sec: p.speed.pressSec, acts: [{ type: 'stream/sayEnter', to: r.name }], pane: 'chat', guard: g })
+    p.nextSay = Math.max(p.nextSay, now + p.speed.sayAfterShoutSec) // a shout-out is a line on air
     return { kind: 'shout', steps, thought: false, eyes: false }
   }
   // An ask: read it, then the reply clicked (keys) or selected and talked to (microphone), one selection at a time.
@@ -584,16 +663,16 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     drop(p, d.key)
     const g: Guard = { k: 'ask', id }
     if (!keysPlayer(bot))
-      return { kind: 'ask', steps: [{ sec: PERSON.clickSec, acts: [{ type: 'chat/select', id }], guard: g }], thought: false, eyes: false }
+      return { kind: 'ask', steps: [{ sec: p.speed.clickSec, acts: [{ type: 'chat/select', id }], guard: g }], thought: false, eyes: false }
     const rightOne = ask.replies.findIndex((_, i) => i !== ask.wrong)
-    const option = chance(bot.dice, PERSON.right) || ask.wrong === null ? rightOne : ask.wrong
-    return { kind: 'ask', steps: [{ sec: PERSON.clickSec, acts: [{ type: 'chat/reply', id, option }], guard: g }], thought: false, eyes: false }
+    const option = chance(bot.dice, p.speed.right) || ask.wrong === null ? rightOne : ask.wrong
+    return { kind: 'ask', steps: [{ sec: p.speed.clickSec, acts: [{ type: 'chat/reply', id, option }], guard: g }], thought: false, eyes: false }
   }
-  p.due = p.due.filter((d) => d.at > now - PERSON.letGoSec) // what it saw and let go
+  p.due = p.due.filter((d) => d.at > now - p.speed.letGoSec) // what it saw and let go
 
   if (code?.publish && publishable(s)) {
     // Publish: to the Roblox window, P and P again.
-    const press: Step = { sec: PERSON.pressSec, acts: [], pane: 'roblox' }
+    const press: Step = { sec: p.speed.pressSec, acts: [], pane: 'roblox' }
     return { kind: 'publish', steps: [press, { ...press, acts: [{ type: 'build/publish' }] }], thought: false, eyes: false }
   }
   // What is on stream: home, if it is not up (a playtest just over leaves the Roblox window there).
@@ -603,18 +682,18 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     // A playtest: to the Roblox window (on stream), Enter, and the drive to its end. Not on a guest's call it spends
     // coding (the hand's guest days: the code filling the frame, prompt after prompt).
     const coding = plan.codeOnCall && onCall(s)
-    const warm = now >= PERSON.mailOpenSec && s.audience.interest >= PERSON.playMinInterest
-    if (code.playtest && warm && !coding && !s.build.playtest && wantsPlaytest(s, bot.coder, code.playGap ?? PERSON.playGapSec)) {
-      return { kind: 'playtest', steps: [{ sec: PERSON.pressSec, acts: [{ type: 'build/playtest' }], pane: 'roblox' }], thought: false, eyes: false, drive: { waited: 0 } }
+    const warm = now >= p.speed.mailOpenSec && s.audience.interest >= p.speed.playMinInterest
+    if (code.playtest && warm && !coding && !s.build.playtest && wantsPlaytest(s, bot.coder, code.playGap ?? p.speed.playGapSec)) {
+      return { kind: 'playtest', steps: [{ sec: p.speed.pressSec, acts: [{ type: 'build/playtest' }], pane: 'roblox' }], thought: false, eyes: false, drive: { waited: 0 } }
     }
   }
   // Mail, in a sitting.
-  if (prof.mail) {
+  if (prof.mail && !slips?.noMail) {
     const task = mailTask(s, bot, p)
     if (task) return task
     const ad = s.inbox.deals.find((x) => x.kind === 'adRead')
     if (ad && ad.kind === 'adRead' && !ad.reading && !s.inbox.deals.some((x) => x.kind === 'adRead' && x.reading))
-      return { kind: 'ad', steps: [{ sec: PERSON.clickSec, acts: [{ type: 'inbox/adRead' }] }], thought: false, eyes: false }
+      return { kind: 'ad', steps: [{ sec: p.speed.clickSec, acts: [{ type: 'inbox/adRead' }] }], thought: false, eyes: false }
   }
   // The Say line when it is due, before a prompt: the person's order, not hands.mjs's (PERSON.promptGapSec says why).
   // Not from Deadwatch: there the hands stay on the game and T is the mouth (the hand's climbs, play3-climb kind D).
@@ -625,27 +704,27 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
   return homePress(s, bot, p)
 }
 
-function mash(pane: PaneId, guard?: Guard): Step {
-  return { sec: 1 / PERSON.mashKeysPerSec, acts: [{ type: 'stream/say', keys: PERSON.sayCharsPerPress }], pane, guard }
+function mash(p: PersonState, pane: PaneId, guard?: Guard): Step {
+  return { sec: 1 / p.speed.mashKeysPerSec, acts: [{ type: 'stream/say', keys: p.speed.sayCharsPerPress }], pane, guard }
 }
 
 /** A prompt or a steer: to the terminal, a look (prompts), the letters one by one, Enter. */
-function typing(kind: 'prompt' | 'steer', term: number, letters: number, g: Guard, look: boolean, chip?: number): Task {
+function typing(p: PersonState, kind: 'prompt' | 'steer', term: number, letters: number, g: Guard, look: boolean, chip?: number): Task {
   const pane = termPane(term)
   const steps: Step[] = []
-  if (chip !== undefined) steps.push({ sec: PERSON.pressSec, acts: [{ type: 'agents/chip', term, chip }], pane, guard: g })
-  if (look) steps.push({ sec: PERSON.readPromptSec, acts: [], pane, guard: g })
+  if (chip !== undefined) steps.push({ sec: p.speed.pressSec, acts: [{ type: 'agents/chip', term, chip }], pane, guard: g })
+  if (look) steps.push({ sec: p.speed.readPromptSec, acts: [], pane, guard: g })
   for (let i = 0; i < letters; i++)
-    steps.push({ sec: 1 / PERSON.promptKeysPerSec, acts: [{ type: 'agents/mash', term, keys: 1 }], pane, guard: g })
-  steps.push({ sec: PERSON.pressSec, acts: [{ type: 'agents/send', term }], pane, guard: g })
+    steps.push({ sec: 1 / p.speed.promptKeysPerSec, acts: [{ type: 'agents/mash', term, keys: 1 }], pane, guard: g })
+  steps.push({ sec: p.speed.pressSec, acts: [{ type: 'agents/send', term }], pane, guard: g })
   return { kind, steps, thought: true, eyes: true, term }
 }
 
 function promptTask(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan, code: CodeStyle): Task | null {
   const now = s.clock.sec
   const call = plan.codeOnCall && onCall(s)
-  if (!call && (now - p.lastPrompt < p.promptGap || s.audience.interest < PERSON.promptMinInterest)) return null
-  const rested = (id: number): boolean => now - (bot.coder.sentAt[id] ?? -1e9) >= PERSON.refusedRestSec
+  if (!call && (now - p.lastPrompt < p.promptGap || s.audience.interest < p.speed.promptMinInterest)) return null
+  const rested = (id: number): boolean => now - (bot.coder.sentAt[id] ?? -1e9) >= p.speed.refusedRestSec
   const t = s.agents.terminals.find(
     (x) => !x.job && !x.auto && rested(x.id) && !taken(p, `idle:${x.id}`) && ticketFor(s, x) !== null,
   )
@@ -661,8 +740,8 @@ function promptTask(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan, co
   const letters = Math.max(AGENTS.minChars, want) - t.prompt.at
   // The gap runs from now, as the hands take the prompt up (hands.mjs's last.prompt = now).
   p.lastPrompt = now
-  p.promptGap = randRange(bot.dice, PERSON.promptGapSec[0], PERSON.promptGapSec[1])
-  return typing('prompt', t.id, Math.max(0, letters), { k: 'idle', term: t.id }, true, chip !== t.chip && owned ? chip : undefined)
+  p.promptGap = randRange(bot.dice, p.speed.promptGapSec[0], p.speed.promptGapSec[1])
+  return typing(p, 'prompt', t.id, Math.max(0, letters), { k: 'idle', term: t.id }, true, chip !== t.chip && owned ? chip : undefined)
 }
 
 /** bot.ts keepOf: the machine's next ten balls, and the price of its next purchase while it saves for one. */
@@ -673,11 +752,11 @@ function keepOf(s: GameState, bot: Bot): number {
 
 function sayTask(s: GameState, bot: Bot, p: PersonState): Task {
   const now = s.clock.sec
-  p.nextSay = now + randRange(bot.dice, PERSON.sayGapSec[0], PERSON.sayGapSec[1])
+  p.nextSay = now + randRange(bot.dice, p.speed.sayGapSec[0], p.speed.sayGapSec[1])
   const steps: Step[] = []
-  const left = Math.max(0, PERSON.sayPresses - Math.ceil(s.senses.say.chars / PERSON.sayCharsPerPress))
-  for (let i = 0; i < left; i++) steps.push(mash('chat'))
-  steps.push({ sec: PERSON.pressSec, acts: [{ type: 'stream/sayEnter' }], pane: 'chat' })
+  const left = Math.max(0, p.speed.sayPresses - Math.ceil(s.senses.say.chars / p.speed.sayCharsPerPress))
+  for (let i = 0; i < left; i++) steps.push(mash(p, 'chat'))
+  steps.push({ sec: p.speed.pressSec, acts: [{ type: 'stream/sayEnter' }], pane: 'chat' })
   return { kind: 'say', steps, thought: false, eyes: false }
 }
 
@@ -688,13 +767,13 @@ function sayTask(s: GameState, bot: Bot, p: PersonState): Task {
 function mailTask(s: GameState, bot: Bot, p: PersonState): Task | null {
   const now = s.clock.sec
   const all = waiting(s).filter((m) => m.kind !== 'invite' && !taken(p, `mail:${m.id}`))
-  if (all.length === 0) return null
+  if (all.length === 0 || s.audience.interest < p.speed.nearlyGone) return null
   const due = (m: Mail): number => {
     const left = timeLeft(s, m)
     return left === 'tomorrow' ? Infinity : left
   }
-  const soon = all.some((m) => due(m) <= PERSON.mailSoonSec)
-  if (all.length < PERSON.mailBatch && !soon && now > PERSON.mailOpenSec) return null
+  const soon = all.some((m) => due(m) <= p.speed.mailSoonSec)
+  if (all.length < p.speed.mailBatch && !soon && now > p.speed.mailOpenSec) return null
   const money = (k: string): boolean => k === 'payout' || k === 'sale' || k === 'tokens'
   const order = (m: Mail): number => (money(m.kind) ? 0 : 1)
   const list = [...all].sort((a, b) => order(a) - order(b) || due(a) - due(b))
@@ -704,12 +783,12 @@ function mailTask(s: GameState, bot: Bot, p: PersonState): Task | null {
     const d = MAIL_BY_ID[m.def]!
     const choice = pick(s, d, bot.profile.mail ?? 'answer')
     if (choice < 0) continue
-    steps.push({ sec: PERSON.clickSec, acts: [{ type: 'inbox/open', id: m.id }], pane: 'inbox', guard: g })
-    steps.push({ sec: PERSON.mailReadSec, acts: [], pane: 'inbox', guard: g })
+    steps.push({ sec: p.speed.clickSec, acts: [{ type: 'inbox/open', id: m.id }], pane: 'inbox', guard: g })
+    steps.push({ sec: p.speed.mailReadSec, acts: [], pane: 'inbox', guard: g })
     const reply = d.choices[choice]?.verb === 'respond' ? (replyOf(d) ?? '') : ''
     for (let i = Math.ceil((reply.length - m.typed) / INBOX.mashChars); i > 0; i--)
-      steps.push({ sec: 1 / PERSON.mashKeysPerSec, acts: [{ type: 'inbox/type', keys: 1 }], pane: 'inbox', guard: g })
-    steps.push({ sec: PERSON.pressSec, acts: [{ type: 'inbox/choose', id: m.id, choice }], pane: 'inbox', guard: g })
+      steps.push({ sec: 1 / p.speed.mashKeysPerSec, acts: [{ type: 'inbox/type', keys: 1 }], pane: 'inbox', guard: g })
+    steps.push({ sec: p.speed.pressSec, acts: [{ type: 'inbox/choose', id: m.id, choice }], pane: 'inbox', guard: g })
   }
   return steps.length > 0 ? { kind: 'mail', steps, thought: true, eyes: true } : null
 }
@@ -718,20 +797,20 @@ function mailTask(s: GameState, bot: Bot, p: PersonState): Task | null {
 function placeTask(s: GameState, p: PersonState): Task | null {
   const sh = s.audience.share
   if (p.home === 'code') {
-    if (sh.terminal > PERSON.homeUpShare) return null
+    if (sh.terminal > p.speed.homeUpShare) return null
     return {
       kind: 'place',
       steps: [
-        { sec: PERSON.switchSec, acts: [{ type: 'desk/focus', pane: 'term:1' }] },
-        { sec: PERSON.pressSec, acts: [{ type: 'desk/air', pane: 'term:1', zone: 'fill' }], pane: 'term:1' },
+        { sec: p.speed.switchSec, acts: [{ type: 'desk/focus', pane: 'term:1' }] },
+        { sec: p.speed.pressSec, acts: [{ type: 'desk/air', pane: 'term:1', zone: 'fill' }], pane: 'term:1' },
       ],
       thought: false,
       eyes: false,
     }
   }
   const pane = homePane(p)!
-  if (sh[p.home === 'gacha' ? 'gacha' : 'deadwatch'] > PERSON.homeUpShare) return null
-  return { kind: 'place', steps: [{ sec: PERSON.switchSec, acts: [{ type: 'desk/show', pane }] }], thought: false, eyes: false }
+  if (sh[p.home === 'gacha' ? 'gacha' : 'deadwatch'] > p.speed.homeUpShare) return null
+  return { kind: 'place', steps: [{ sec: p.speed.switchSec, acts: [{ type: 'desk/show', pane }] }], thought: false, eyes: false }
 }
 
 /** The presses that keep a stream going at home, whichever is due first. */
@@ -746,36 +825,37 @@ function homePress(s: GameState, bot: Bot, p: PersonState): Task | null {
   // mail, a refused prompt's Enter or a shout-out the keys stayed away, Deadwatch idled on stream and a broke person's
   // stream died: from the floor, seed 4502, dead at 46 s with Deadwatch played 0 s.
   if (home === 'deadwatch' && s.desk.focus !== 'deadwatch')
-    return { kind: 'press', steps: [{ sec: PERSON.switchSec, acts: [switchTo('deadwatch')] }], thought: false, eyes: false }
+    return { kind: 'press', steps: [{ sec: p.speed.switchSec, acts: [switchTo('deadwatch')] }], thought: false, eyes: false }
   const opts: { at: number; step: Step; then: () => void }[] = []
-  const press = (acts: Action[], pane?: PaneId): Step => ({ sec: PERSON.pressSec, acts, pane })
-  if (keys && prof.swingEverySec && p.swingBack > 0)
+  const press = (acts: Action[], pane?: PaneId): Step => ({ sec: p.speed.pressSec, acts, pane })
+  const face = keys && !p.slips?.noFace
+  if (face && prof.swingEverySec && p.swingBack > 0)
     opts.push({ at: p.swingBack, step: press([{ type: 'stream/emote', expr: 'happy' }]), then: () => {
       p.swingBack = 0
-      p.nextGrin = now + PERSON.grinGapSec
+      p.nextGrin = now + p.speed.grinGapSec
     } })
-  else if (keys && prof.swingEverySec)
+  else if (face && prof.swingEverySec)
     opts.push({ at: p.nextSwing, step: press([{ type: 'stream/emote', expr: 'frustrated' }]), then: () => {
-      p.nextSwing = now + PERSON.swingGapSec
-      p.swingBack = now + PERSON.swingBackSec
+      p.nextSwing = now + p.speed.swingGapSec
+      p.swingBack = now + p.speed.swingBackSec
     } })
-  if (keys && prof.grin && p.swingBack === 0)
+  if (face && prof.grin && p.swingBack === 0)
     opts.push({ at: p.nextGrin, step: press([{ type: 'stream/emote', expr: 'happy' }]), then: () => {
-      p.nextGrin = now + PERSON.grinGapSec
+      p.nextGrin = now + p.speed.grinGapSec
     } })
   if (home === 'gacha' && s.money.balance >= s.gacha.bet) {
     opts.push({ at: p.nextSpin, step: press([{ type: 'gacha/spin', count: 1 }], 'gacha'), then: () => {
-      p.nextSpin = now + randRange(bot.dice, PERSON.spinGapSec[0], PERSON.spinGapSec[1])
+      p.nextSpin = now + randRange(bot.dice, p.speed.spinGapSec[0], p.speed.spinGapSec[1])
     } })
-    if (s.money.balance >= 10 * s.gacha.bet)
+    if (s.money.balance >= 10 * s.gacha.bet && !p.slips?.noTens)
       opts.push({ at: p.nextTen, step: press([{ type: 'gacha/spin', count: 10 }], 'gacha'), then: () => {
-        p.nextTen = now + randRange(bot.dice, PERSON.tenGapSec[0], PERSON.tenGapSec[1])
+        p.nextTen = now + randRange(bot.dice, p.speed.tenGapSec[0], p.speed.tenGapSec[1])
       } })
   }
   // T while the last line runs out, on a game the hands play.
-  if (keys && home && s.desk.focus === home && handsPlaying(s) && s.senses.say.airUntil - now <= PERSON.calloutLeadSec)
+  if (keys && !p.slips?.noCallout && home && s.desk.focus === home && handsPlaying(s) && s.senses.say.airUntil - now <= p.speed.calloutLeadSec)
     opts.push({ at: p.nextCall, step: press([{ type: 'stream/callout' }], home), then: () => {
-      p.nextCall = now + randRange(bot.dice, PERSON.calloutGapSec[0], PERSON.calloutGapSec[1])
+      p.nextCall = now + randRange(bot.dice, p.speed.calloutGapSec[0], p.speed.calloutGapSec[1])
     } })
   const due = opts.filter((o) => o.at <= now).sort((a, b) => a.at - b.at)[0]
   if (!due) return null
@@ -790,13 +870,14 @@ function nextStep(s: GameState, bot: Bot, p: PersonState, task: Task): Step | nu
   const now = s.clock.sec
   while (task.steps.length > 0) {
     const st = task.steps[0]!
+    if (task.kind === 'mail' && s.audience.interest < p.speed.nearlyGone) return null // the rest of the mail waits
     if (st.guard && !holds(s, st.guard)) {
       // What it needed is gone: the rest of what needed it goes too (a mail answered elsewhere, a turn gone by).
       const g = st.guard
       task.steps = task.steps.filter((x) => !sameGuard(x.guard, g))
       continue
     }
-    if (st.pane && s.desk.focus !== st.pane) return { sec: PERSON.switchSec, acts: [switchTo(st.pane)] }
+    if (st.pane && s.desk.focus !== st.pane) return { sec: p.speed.switchSec, acts: [switchTo(st.pane)] }
     task.steps.shift()
     return st
   }
@@ -818,17 +899,17 @@ function nextStep(s: GameState, bot: Bot, p: PersonState, task: Task): Step | nu
     c.play = null
     c.lastPlay = now
     task.drive = undefined
-    return { sec: PERSON.pressSec, acts }
+    return { sec: p.speed.pressSec, acts }
   }
   if (now - play.at <= play.report.seconds) acts.push({ type: 'stream/played' })
-  return { sec: PERSON.drivePulseSec, acts }
+  return { sec: p.speed.drivePulseSec, acts }
 }
 
 /** The step's bookkeeping in the bot's coder (the season script reads what it types) and the plan's clocks. */
 function began(s: GameState, bot: Bot, p: PersonState, st: Step): void {
   const now = s.clock.sec
   const talk = (sec: number): void => {
-    if (bot.profile.mic === 'level') p.talkUntil = Math.max(p.talkUntil, now + st.sec + sec + PERSON.talkAfterClickSec)
+    if (bot.profile.mic === 'level') p.talkUntil = Math.max(p.talkUntil, now + st.sec + sec + p.speed.talkAfterClickSec)
   }
   for (const a of st.acts) {
     if (a.type === 'chat/point') talk(CHAT.shoutTalkSec)
@@ -868,15 +949,15 @@ const thinking = (p: PersonState): boolean => p.hands.some((h) => h.task?.though
 function mouth(s: GameState, bot: Bot, p: PersonState): Action[] {
   const now = s.clock.sec
   if (bot.profile.mic !== 'level') return []
-  const share = thinking(p) ? PERSON.talkThought : PERSON.talkFree
+  const share = thinking(p) ? p.speed.talkThought : p.speed.talkFree
   if (now >= p.voiceUntil) {
     p.speaking = !p.speaking
-    const burst = randRange(bot.dice, PERSON.burstSec[0], PERSON.burstSec[1])
+    const burst = randRange(bot.dice, p.speed.burstSec[0], p.speed.burstSec[1])
     p.voiceUntil = now + (p.speaking ? burst : (burst * (1 - share)) / share)
   }
   const yell = now < p.yellUntil
   const speaking = p.speaking || yell || now < p.talkUntil
-  return [{ type: 'stream/voice', speaking, level: PERSON.voiceLevel[yell ? 'yell' : speaking ? 'talk' : 'quiet'], yell }]
+  return [{ type: 'stream/voice', speaking, level: p.speed.voiceLevel[yell ? 'yell' : speaking ? 'talk' : 'quiet'], yell }]
 }
 
 /** The camera: a grin at rest (a third of the time while thinking), reactions to what it sees, and the swings. */
@@ -894,14 +975,14 @@ function face(s: GameState, bot: Bot, p: PersonState): Action[] {
     drop(p, d.key)
     const m = s.audience.moments.find((x) => x.id === Number(d.key.slice(2)))
     if (!m || m.until <= now) continue
-    if (m.valence > 0 && prof.mic === 'level') p.yellUntil = now + PERSON.yellSec // smiling already: a yell is the reaction
-    else show(m.valence > 0 ? 'happy' : 'frustrated', now + PERSON.reactFaceSec)
+    if (m.valence > 0 && prof.mic === 'level') p.yellUntil = now + p.speed.yellSec // smiling already: a yell is the reaction
+    else show(m.valence > 0 ? 'happy' : 'frustrated', now + p.speed.reactFaceSec)
   }
   const think = thinking(p)
   const resting: Expr = prof.grin && (!think || p.thinkFace) ? 'happy' : 'neutral'
   if (prof.swingEverySec && now >= p.nextSwing) {
-    p.nextSwing = now + PERSON.swingGapSec * randRange(bot.dice, PERSON.swingJitter[0], PERSON.swingJitter[1])
-    show('frustrated', now + PERSON.swingFaceSec)
+    p.nextSwing = now + p.speed.swingGapSec * randRange(bot.dice, p.speed.swingJitter[0], p.speed.swingJitter[1])
+    show('frustrated', now + p.speed.swingFaceSec)
   } else if (now >= p.faceUntil && p.face !== resting) show(resting, now)
   return out
 }
@@ -920,14 +1001,14 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   const out: Action[] = []
   if (prof.code) noteMoney(s, bot, prof.code)
   if (now >= p.nextLook) {
-    p.nextLook = now + PERSON.lookSec
+    p.nextLook = now + p.speed.lookSec
     p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.deadwatch && s.money.balance < s.gacha.bet ? 'deadwatch' : 'gacha'
   }
   look(s, bot, p)
   const wasThinking = thinking(p)
   p.steps = 0
   handsTick(s, bot, p, plan, out)
-  if (thinking(p) && !wasThinking) p.thinkFace = chance(bot.dice, PERSON.faceThought)
+  if (thinking(p) && !wasThinking) p.thinkFace = chance(bot.dice, p.speed.faceThought)
   // Deadwatch: the aim plays while the keys are there and the hands do nothing else; still for a press there; away
   // while the keys are elsewhere (its reports say unfocused).
   if (prof.deadwatch && s.audience.share.deadwatch > 0) {

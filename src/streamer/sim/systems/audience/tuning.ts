@@ -98,42 +98,12 @@ export const AUDIENCE = {
   deadwatchAway: 0, // the keys off the match a moment and on no trip (index.ts onTrip): worth nothing yet
   /**
    * A game paused while the hands are on a short trip (index.ts pausedGame) is worth this share of what it was worth
-   * played, for no longer than DEADWATCH.awaySec; back on it and played again, all of it (resumeSec). Chosen in
+   * played, for no longer than DEADWATCH.awaySec; back on it, what its own measure reads, which left the trip out. Chosen in
    * build-busy-w3l with notes/build-busy-w3l/trip.ts.
    */
   pausedShare: 0.8,
   /** What a game was worth played follows its worth with this lag, for its pause (index.ts notePlay). */
   playedTau: 10,
-  /**
-   * Back from a trip that paused it, a game the hands play again stays paused for this long at most (index.ts
-   * pausedGame): what tells chat the hands play it still holds the trip for about as long. Deadwatch's perf is the
-   * kills of the report's 8 s window (deadwatch/report WINDOW_SEC); Gacha Gamblor's drop rate is a 4 s average that a
-   * ball a second takes about 8 s to rebuild (gacha/engine RATE_TAU_SEC). Regression (verify-busy-w3l-r3): the pause
-   * ended on the first tick the keys were back, so a stream at 45 to 58 typed over for 12 s fell to 19.5-29.3 within 7
-   * s of coming back to the practised hand's Deadwatch (6 of 7 seeds), and to 24.3 on Gacha Gamblor: coming back to the
-   * game was worth less than staying away. Chosen in build-dip-w3o. The seconds are the keys back on the game, a trip
-   * earns them only after as many seconds of play the game's measure scored since the last trip, and they last no
-   * longer than the trips the measure still holds: a second away, a second back (index.ts noteBack, GameBack.lagSec).
-   */
-  resumeSec: 8,
-  /**
-   * The first seconds back from such a trip Deadwatch stays paused whether or not its report reads play yet (index.ts
-   * resumed): it reports once a second, and a hand takes a moment to find the match. Past them a match the hands do not
-   * play is idle, as it always was. Regression (build-dip-w3o, seed 3905): the practised hand came back to a match with
-   * nobody in sight and waited, its first report read idle, and interest fell 31.8 -> 27.8 in a second. Gacha Gamblor's
-   * first ball back is enough for as long, before a second can follow (resumeRate). Regression (fix-dip-w3o-r2): after
-   * a 12 s prompt one ball read 0.24 to 0.27, under resumeRate, so for the second before the next ball the machine was
-   * worth 0.40 to 0.45 against the 0.87 it was worth paused (verify seed 4730, day 3).
-   */
-  resumeGraceSec: 2,
-  /**
-   * Gacha Gamblor back from such a trip stays paused only while its drop rate is at least this: more than one ball can
-   * make it, since one adds 0.25 (1 / gacha/engine RATE_TAU_SEC) to what a long trip left (0.01 to 0.05); two balls a
-   * second apart read 0.35 to 0.45. A player who drops one ball on his way past is not spinning it again
-   * (verify-busy-w3l-r3 day.ts "tap": 18 s typed, 2 s back and one ball, all day: with one ball enough the stream gained
-   * 2.2 points of interest a day over the build before the return held, 3.4 with the played worth set high first).
-   */
-  resumeRate: 0.3,
   /**
    * A prompt key this recent, or the hands off Deadwatch this recently, means the keys in a terminal are on a trip, not
    * sitting there (index.ts onTrip). 6 s holds a person's pauses inside a prompt (verify-busy-w3l-r1: 1.5 s reading it
