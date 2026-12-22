@@ -173,7 +173,8 @@ export function interestWhy(s: GameState, up = false): Why | null {
   // Hands that drive a playtest cannot reach the bet, and a ball that is big for the channel is not called small.
   const outgrown = main === 'gacha' && ['small', 'fair'].includes(stakeSize(s)) && handsOnGame(s) !== 'roblox'
   const raise = outgrown ? nextStake(s) : null
-  if (raise !== null) options.push(['stake', 'gacha', stakeValue(s) / stakeValue(s, raise)])
+  const small = raise === null ? 1 : stakeValue(s) / stakeValue(s, raise)
+  if (small < SHORT) options.push(['stake', 'gacha', small])
   // Nobody is sent off an excited chat's Deadwatch, which is free, to burn money at the machine.
   const thrilled = main === 'deadwatch' && a.excitement.level >= T.exciteMissed
   const sources = (Object.keys(PANE_OF) as Source[]).filter(
@@ -183,7 +184,9 @@ export function interestWhy(s: GameState, up = false): Why | null {
   // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.
   const played = (e.content + sh.gacha * Math.max(0, worth(s, 'gacha') - sourceValue(s, 'gacha'))) * e.talk
   const there = best ? worth(s, best) * talkWith(s, best) : 0
-  if (best && best !== main && e.content > 0 && there > CHAT.demandEdge * played) options.push(['better', best, played / there])
+  // Balls too small for the channel are mended on the machine, by one key, before anybody is sent to another window.
+  const sends = small >= SHORT && best !== main && e.content > 0 && there > CHAT.demandEdge * played
+  if (best && sends) options.push(['better', best, played / there])
   const pick = options.filter((o) => o[2] < SHORT).sort((x, y) => x[2] - y[2])[0]
   return pick ? why(pick[0], pick[1]) : null
 }

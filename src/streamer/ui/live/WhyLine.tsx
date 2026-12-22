@@ -17,6 +17,7 @@ import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { airKeys } from '../desk/AirHint'
 import { altCap } from '../KeyCap'
+import { fmtMoney } from '../format'
 import { BUILDS, PANE_KEY } from '../panes'
 import { stakeWords } from '../windows/gacha/stake'
 
@@ -200,7 +201,7 @@ function belied(s: GameState, said: WhySaid): boolean {
   const typing = [T.typingQuiet, ...(['gacha', 'deadwatch'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
   if (said.fix === T.fix.drive && handsOnGame(s) !== 'roblox') return true
-  if (said.fix === T.fix.raise && said.words !== stakeWords(s)) return true
+  if (said.fix === T.fix.raise && !said.words.startsWith(`${fmtMoney(s.gacha.bet)} `)) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
 }
