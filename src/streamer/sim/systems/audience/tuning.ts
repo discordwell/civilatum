@@ -93,17 +93,17 @@ export const AUDIENCE = {
   gachaWearSec: 900,
   gachaFloor: 0.7,
   gachaRecoverPerSec: 1 / 300,
-  // ---- Deadwatch = (0.8 + 0.6 perf) x (0.35 + 0.65 novelty) x (1 + exciteLift x excitement). Free, and in ordinary
+  // ---- Deadwatch = (0.9 + 0.6 perf) x (0.35 + 0.65 novelty) x (1 + exciteLift x excitement). Free, and in ordinary
   // hands (perf about 0.26) it keeps a stream alive without making it grow; the best hands (0.84) do better with it,
   // and still not as well as big balls before a crowd. ----
-  deadwatchBase: 0.8,
+  deadwatchBase: 0.9,
   deadwatchSkill: 0.6,
   /**
    * The Deadwatch excitement (index.ts excite). (user, 2026-12-21) "Maybe we should buff the audience gain of Overlock,
    * *especially* if you're playing for the first time in a while", and "when they stop saying them after about a day
    * that's when the "Deadwatch excitement" buff wears off". Seconds are live ones: a stream day is 360 of them.
    */
-  exciteLift: 0.8, // what a whole excitement adds to Deadwatch, as a share of what it is worth without
+  exciteLift: 0.7, // what a whole excitement adds to Deadwatch, as a share of what it is worth without
   exciteWearSec: 360, // played this long, a whole one is spent
   exciteAwaySec: 120, // off the stream for less than this builds none
   exciteBuildSec: 420, // past it, this long builds a whole one, slowly at first: a third of it after a stream day
