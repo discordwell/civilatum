@@ -51,12 +51,10 @@ export const buildSystem: System = {
       played: [],
       published: false,
       today: freshDay(0),
-      yesterday: null,
     }
   },
   onDayStart(s) {
     const b = s.build
-    if (s.clock.day > 1) b.yesterday = b.today
     b.today = freshDay(b.tier)
   },
   onGoLive(s) {

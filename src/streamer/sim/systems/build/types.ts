@@ -83,7 +83,6 @@ export interface BuildState {
   played: Tier[] // tiers whose build has been playtested: the first playtest of a tier is its first look
   published: boolean
   today: BuildDay
-  yesterday: BuildDay | null
 }
 
 export type BuildAction =

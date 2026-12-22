@@ -1,6 +1,6 @@
 // Draws Streamer Mode's link preview, public/streamer/og.png, 1200x630, from the game's own look: the studio's petrol,
-// the red broadcast frame with its LIVE pill, the cartoon facecam face (drawn by the game's own XqcFace), a prompt with
-// its spell chip, chat with a rainbow name, and the name in the game's type, Archivo. No logo, no photograph, and no
+// the red broadcast frame with its LIVE pill, the cartoon facecam face (drawn by the game's own XqcFace), a prompt,
+// chat with a rainbow name, and the name in the game's type, Archivo. No logo, no photograph, and no
 // likeness of anyone but the game's own cartoon. Run it again after the face or the look changes:
 //
 //   node node_modules/tsx/dist/cli.mjs scripts/og-streamer.tsx [out.png]
@@ -56,8 +56,6 @@ body { width: ${W}px; height: ${H}px; overflow: hidden; font-family: 'Archivo Va
 .prompt { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; align-items: center; gap: 14px;
   padding: 14px 16px; border-radius: 12px; background: rgba(13,22,26,.9); border: 1px solid rgba(214,236,240,.15);
   font-family: 'Martian Mono Variable', monospace; font-size: 19px; color: #e9eff0; }
-.chip { flex: none; padding: 5px 10px; border-radius: 6px; background: #ffd15c; color: #14201f;
-  font-family: 'Archivo Variable', sans-serif; font-weight: 800; font-size: 17px; letter-spacing: .04em; }
 .side { display: flex; flex-direction: column; min-width: 0; padding-top: 6px; }
 h1 { font-size: 128px; line-height: .9; font-weight: 850; font-stretch: 80%; letter-spacing: -.01em; }
 h1 span { display: block; }

@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest'
 import { MAIL_BY_ID, ROSTER } from '../content/mail'
 import { createGame, dispatch, step } from './core'
+import { fixtureState } from './fixtures'
 import { waiting } from './systems/inbox'
 
 // The guests wait on the inbox to say how their email ended: a guest with no email, or an email gone without a word,
@@ -31,4 +32,25 @@ it("the guests keep coming, each in turn, however the inbox ends each one's emai
     while (invite() || s.guests.visit) step(s)
   }
   expect(new Set(wrote)).toEqual(new Set(ROSTER.map((g) => g.id)))
+})
+
+// Three jobs on hold all afternoon at $1,586, $3,758 and $5,321, each more than one of them needs: all of them waited for
+// the sum of all, and the top bar, the guests' meter and chat went on calling the run out of money.
+it('jobs that ran out of money go back to work one at a time, as the money for each comes in', () => {
+  const s = fixtureState('agents')
+  const jobs = s.agents.terminals.filter((t) => t.job)
+  s.agents.terminals = jobs
+  const held = (): number => jobs.filter((t) => t.job?.held).length
+  // Nothing in hand until each is on hold (one that waits for an answer goes on hold once it has it).
+  for (let i = 0; i < 600 && held() < jobs.length; i++) {
+    s.money.balance = s.money.credit = 0
+    for (const t of jobs) if (t.job?.pass.ask?.state === 'asking') dispatch(s, { type: 'agents/answer', term: t.id, allow: true })
+    step(s)
+  }
+  expect(held()).toBe(jobs.length)
+  for (let i = 0; i < 100_000 && held() === jobs.length; i++) {
+    s.money.balance += 100
+    step(s)
+  }
+  expect(held()).toBe(jobs.length - 1)
 })

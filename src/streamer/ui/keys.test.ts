@@ -71,6 +71,8 @@ it('every kind of window is in the table above, but the facecam, which has no ke
 
 it.each(WINDOWS)('no key means one thing to $name and another to the desk', ({ name, pane, takes, shared }) => {
   const s = createGame(3)
+  s.clock.phase = 'summary'
+  dispatch(s, { type: 'clock/nextDay' }) // day 2, the first with a terminal
   addPane(s, 'roblox')
   buildTo(s, TOTAL_POINTS) // so P asks to publish
   dispatch(s, { type: 'clock/goLive' })
