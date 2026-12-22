@@ -74,7 +74,7 @@ export function causeOf(ev: GameEvent): JobCause | null {
     case 'emailHandled':
       return ev.result === 'wrong' ? 'mistakes' : null
     case 'pingHandled':
-      return ev.good ? null : 'mistakes'
+      return ev.grade === 'wrong' ? 'mistakes' : null
     case 'nodeCompromised':
       return 'systems'
     case 'agentOffRails':
@@ -149,7 +149,7 @@ export function changesOf(s: GameState, ev: GameEvent): Change[] {
     case 'emailMissed':
       return [went('mail', false)]
     case 'pingHandled':
-      return ev.auto ? [went('chat', true)] : [went('chat', true), went('mistakes', ev.good)]
+      return ev.auto ? [went('chat', true)] : [went('chat', true), went('mistakes', ev.grade !== 'wrong')]
     case 'pingMissed':
       return [went('chat', false)]
     case 'meetingJoined': // "on time": while it rings is the only time you can

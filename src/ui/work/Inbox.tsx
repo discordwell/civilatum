@@ -3,7 +3,7 @@
 // Check several (a click on their boxes, or Shift with the arrows) to archive them in one go. Resolved mail is
 // stamped, then leaves. (user, 2026-11-30) "I should be able to organize my work and email has a few too many
 // options. Approve/deny/reply/archive/phish = confusing. Respond or archive."
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { isHangry } from '../../sim/systems/economy'
 import { ACTION_NAME, EMAIL_WANTS, wantedLine } from '../../sim/systems/work'
@@ -249,12 +249,14 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
   const tone = isOpen ? deadlineTone(e.timeLeft, e.timeTotal) : null
   const sel = selected && isOpen
   const used = isOpen && e.timeTotal > 0 ? Math.max(0, Math.min(1, 1 - e.timeLeft / e.timeTotal)) : 0
+  // Its turn to land, when it came while you were out (WhileOut.tsx). Kept from the first draw, so nothing lands twice.
+  const [lands] = useState(() => (memory.slip && s.clock.elapsedSec - memory.slip.at < 1 ? memory.slip.landing.indexOf(e.id) : -1))
   // A resolved email fades over the last moments of its linger.
-  const style = (isOpen ? { ['--urg' as string]: used.toFixed(3), ['--hurry' as string]: hurry ?? 0 } : { opacity: Math.max(0.15, Math.min(1, e.timeLeft / 0.7)) }) as CSSProperties
+  const style = (isOpen ? { ['--urg' as string]: used.toFixed(3), ['--hurry' as string]: hurry ?? 0, ['--land' as string]: Math.max(0, lands) } : { opacity: Math.max(0.15, Math.min(1, e.timeLeft / 0.7)) }) as CSSProperties
   const pop = memory.pops.get(`email:${e.id}`)
   return (
     <article
-      className={cx('wi-row', e.letter && 'wi-letter', tone === 'bad' && 'wi-urgent', tone === 'warn' && 'wi-soon', sel && 'wi-sel', checked && isOpen && 'wi-checked', unread && isOpen && 'wi-unread', !isOpen && `wi-res wi-${e.state}`, hurry !== null && 'w-next')}
+      className={cx('wi-row', lands >= 0 && 'wi-landing', e.letter && 'wi-letter', tone === 'bad' && 'wi-urgent', tone === 'warn' && 'wi-soon', sel && 'wi-sel', checked && isOpen && 'wi-checked', unread && isOpen && 'wi-unread', !isOpen && `wi-res wi-${e.state}`, hurry !== null && 'w-next')}
       data-email={e.id}
       data-sel={sel ? '1' : undefined}
       style={style}

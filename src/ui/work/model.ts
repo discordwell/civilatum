@@ -336,7 +336,7 @@ export const ENTER_CALLED_ON = 'Nothing to send. You were called on, though: Spa
 /** (user, 2026-11-30) A digit in the mail app while chat waits: chat is answered in Slacker. */
 export const CHAT_IN_SLACKER = 'Chat is in Slacker. Tab switches.'
 /** Enter in Slacker with no call to join: its replies are on the digits. */
-export const SLACKER_DIGITS = 'Slacker replies are on 1, 2 and 3.'
+export const SLACKER_DIGITS = 'Slacker replies are on the number keys.'
 /** Backspace in Slacker: archiving is the mail app's. */
 export const SLACKER_BACKSPACE = 'Archiving is in mail. Tab switches.'
 /**
@@ -451,6 +451,36 @@ export function enterTarget(s: GameState, sel: Email | null): 'respond' | 'join'
   if (reply?.complete) return 'respond'
   if (liveMeeting(s.work.meetings)?.kind === 'ringing') return 'join'
   return hrOnBar(s) && !reply?.started ? 'callIn' : null
+}
+
+// ---------- while you were out ----------
+
+/** What came up while you were away from the desk and still wants you, for the pink slip (WhileOut.tsx). */
+export interface Slip {
+  at: number // clock.elapsedSec you sat down
+  minutes: number // in-game, that you were gone
+  emailed: number
+  messaged: number
+  hacked: number
+  met: number // meetings held without you
+  landing: string[] // the emails, in the order they land: the most pressing first
+}
+/** Gone less than this many in-game minutes, it was a glance. */
+export const SLIP_AFTER_MIN = 40
+
+/** `left`: when you last got up from the desktop. Not today, and you have been gone since nine. */
+export function slipOf(s: GameState, left: { day: number; minute: number } | null): Slip | null {
+  const since = left?.day === s.clock.day ? left.minute : DAY_START_MIN
+  const minutes = s.clock.minute - since
+  if (minutes < SLIP_AFTER_MIN) return null
+  const gone = minutes / SIM_MIN_PER_SEC
+  const came = (x: { state: string; timeLeft: number; timeTotal: number }): boolean => x.state === 'open' && x.timeTotal - x.timeLeft < gone
+  const emails = s.work.emails.filter(came)
+  const pings = s.work.pings.filter(came)
+  const hacked = s.incident.nodes.filter((n) => n.state === 'probed' || n.state === 'compromised').length
+  const met = s.work.meetings.filter((m) => m.state === 'skipped' && m.startMin >= since).length
+  if (emails.length + pings.length + hacked + met === 0) return null
+  return { at: s.clock.elapsedSec, minutes, emailed: emails.length, messaged: pings.length, hacked, met, landing: emails.sort((a, b) => a.timeLeft - b.timeLeft).map((e) => e.id) }
 }
 
 // ---------- toasts ----------

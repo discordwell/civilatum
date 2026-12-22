@@ -1,0 +1,35 @@
+/* ---------- the pink slip (WhileOut.tsx) ---------- */
+/* Over the Agency Notice, the one thing on the desktop nobody needs. Slacker's preview beside it stays in view. */
+.wo {
+  grid-area: notice;
+  align-self: start;
+  justify-self: center;
+  position: relative;
+  z-index: 6;
+  width: 232px;
+  margin-top: -44px;
+  padding: 12px 16px 14px;
+  background: #f7a8bb;
+  color: #2c0f17;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  transform: rotate(-3deg);
+  pointer-events: none;
+  animation: wo-slap 220ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.wo h4 { margin: 0; padding-bottom: 6px; border-bottom: 2px solid #2c0f17; font-size: 17px; font-weight: 800; letter-spacing: 0.02em; }
+.wo p { margin: 8px 0 6px; font-size: 22px; font-weight: 800; line-height: 1; }
+.wo ul { margin: 0; padding: 0; list-style: none; }
+.wo li { display: flex; align-items: center; gap: 9px; padding: 3px 0; font-size: 15px; font-weight: 600; }
+.wo li b { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; }
+.wo-box { position: relative; flex: none; width: 13px; height: 13px; border: 2px solid #2c0f17; background: #fbd0da; }
+.wo-on::after { content: ''; position: absolute; left: 2px; top: -5px; width: 6px; height: 12px; border: solid #14358f; border-width: 0 3px 3px 0; transform: rotate(38deg); animation: wo-tick 120ms ease-out backwards; animation-delay: calc(160ms + var(--i) * 170ms); }
+.wo-leaving { opacity: 0; transform: rotate(-3deg) translateY(24px); transition: opacity 320ms, transform 320ms; }
+@keyframes wo-slap { from { opacity: 0; transform: rotate(9deg) scale(1.5); } }
+@keyframes wo-tick { from { opacity: 0; transform: rotate(38deg) scale(2.2); } }
+
+/* What came while you were out lands one after the other, with a ding each (WorkScreen.tsx). */
+.wi-row.wi-landing { animation: wi-land 200ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards; animation-delay: calc(120ms + var(--land) * 95ms); }
+@keyframes wi-land { from { opacity: 0; transform: translateX(-46px); background: var(--work-amber-bg); } }
+@media (prefers-reduced-motion: reduce) {
+  .wo, .wo-on::after, .wi-row.wi-landing { animation: none; }
+}

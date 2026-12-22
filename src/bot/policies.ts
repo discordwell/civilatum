@@ -276,7 +276,7 @@ const BEGINNER: Profile = {
     actionGapSec: 0.6, // finds the button, then clicks it
     read: {
       email: 6.5, // 25 words (the median email, subject and sender with it) at an adult's 238 words a minute
-      ping: 6, // 28 words with the three replies at the same pace is 7 s; the last reply is skimmed
+      ping: 7, // 32 words with about four replies at the same pace is 8 s; the last reply is skimmed
       card: 22, // 115 words before you can choose is 29 s; the options are skimmed
       permission: 4, // a shell command it has never seen
       pitch: 5,

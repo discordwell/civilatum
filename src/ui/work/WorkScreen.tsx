@@ -7,7 +7,8 @@ import { INCIDENT_TUNING } from '../../sim/systems/incident'
 import { workLocked } from '../../sim/systems/work'
 import { canUse, isLookingAt } from '../../sim/util'
 import type { Action, Email, GameEvent, SystemNode, Toast as SimToast, View, WorkApp } from '../../sim/types'
-import { sfx } from '../audio'
+import { playSound, sfx } from '../audio'
+import type { SoundId } from '../audio'
 import { Toast, cx, fmtTimer } from '../kit'
 import { digitOf, isTypingKey, useViewKeys } from '../shell/keys'
 import { act, getState, inputMode, onEvents, useGame } from '../store'
@@ -22,8 +23,9 @@ import { MailDock, PREVIEW_SEC, Slacker, SlackerDock } from './Slacker'
 import { forget, memoryOf } from './memory'
 import type { Pop } from './memory'
 import type { CheckRun } from './model'
-import { ARCHIVE_ARM_MS, chatQueue, enterTarget, foldCount, frontPing, liveMeeting, nextMark, replyView, routeWorkKey, settled, showPing, showSelection, sortInbox, speedWord } from './model'
+import { ARCHIVE_ARM_MS, chatQueue, enterTarget, foldCount, frontPing, liveMeeting, nextMark, replyView, routeWorkKey, settled, showPing, showSelection, sortInbox, speedWord, slipOf } from './model'
 import { Soc } from './Soc'
+import { LAND_MS, WhileOut } from './WhileOut'
 import { useBreachRate, useFlash, useJokes } from './hooks'
 import './WorkScreen.css'
 
@@ -84,6 +86,19 @@ function WorkLaptop() {
   const [jolt, setJolt] = useState(0)
   const jokes = useJokes<WorkApp>()
   const rate = useBreachRate(s.incident.breach, s.clock.elapsedSec)
+
+  // (user, 2026-12-22) "when you go online it should feel a bit frenetic; you do have to deal with things that have come up
+  // during your time away": it all lands at once, a ding each, with a slip that says how long you were gone.
+  const [slip] = useState(() => (m.slip = slipOf(s, m.leftAt)))
+  useEffect(() => {
+    const dings: SoundId[] = slip ? [...Array(slip.emailed).fill('mail'), ...Array(slip.messaged).fill('ping'), ...Array(slip.hacked).fill('probe')] : []
+    const timers = dings.slice(0, 8).map((id, i) => window.setTimeout(() => playSound(id, 'work'), 140 + i * LAND_MS))
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t))
+      const st = getState()
+      memoryOf(st).leftAt = { day: st.clock.day, minute: st.clock.minute }
+    }
+  }, [slip])
 
   // Sitting down to unread chat: its preview shows again, so coming back to the laptop never hides a message.
   useEffect(() => {
@@ -254,7 +269,8 @@ function WorkLaptop() {
       if (!handled || handled.type !== 'pingHandled') return sfx('deny', 'work')
       m.chosen.set(pingId, reply)
       sfx('send', 'work')
-      m.pops.set(`ping:${pingId}`, answerPop(left, handled.good, 'Bad reply', s.clock.elapsedSec))
+      const at = s.clock.elapsedSec
+      m.pops.set(`ping:${pingId}`, handled.grade === 'fine' ? { text: 'Fair enough', tone: 'info', at } : answerPop(left, handled.grade === 'right', 'Bad reply', at))
     },
     [s, m, send],
   )
@@ -386,6 +402,7 @@ function WorkLaptop() {
     <div className={`ws${live?.kind === 'callout' ? ' ws-called' : ''}`} data-view="work" data-app={app}>
       <div className="ws-classif">UNCLASSIFIED // FOR OFFICIAL USE ONLY</div>
       <Desktop s={s} joke={joke} notices={workToasts.length > 0 ? <WorkToasts toasts={workToasts} /> : null}>
+        <WhileOut s={s} slip={slip} />
         <div className="ws-top">
           <Conferral s={s} live={live} enterTo={enterTo} jolt={jolt} next={next} pops={m.pops} onJoin={joinCall} onAnswer={answerCall} onCallIn={callIn} />
         </div>

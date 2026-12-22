@@ -18,7 +18,7 @@ import { JOB_TUNING as T } from './tuning'
 
 export { JOB_TUNING } from './tuning'
 export { reviewDay } from './review'
-export { bossTellsOfLetter, bossWantsLetter } from './boss'
+export { bossTellsOfLetter, bossWantsLetter, calendarReminds } from './boss'
 export { PLAN_AT, awayTakesGoal, callIn, covers, hrCall, hrWaits, passesReview, plansLeft, reviewAt } from './plan'
 export { otherPoints, shareOf, tipCause, worstOf } from './record'
 

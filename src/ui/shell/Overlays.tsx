@@ -44,7 +44,7 @@ function controls(mode: InputMode): Control[] {
     { keys: ['Backspace'], what: words ? 'Clear a typo. Back to terminals. Archive' : 'Back to terminals. Archive' },
     // Backspace keeps a reply you have started (ui/work/model keepsReply); Shift archives it anyway.
     { keys: ['Shift', 'Backspace'], what: 'Archive a reply you started' },
-    { keys: ['1', '2', '3'], what: 'Pick. Slacker replies' },
+    { keys: ['1-5'], what: 'Pick. Slacker replies' },
     { keys: ['0'], what: 'The agent decides' },
     // Typing the words a letter is the text's, so 1 and 2 answer (home/agents/homeKeys ANSWER_KEYS).
     { keys: words ? ['1', '2'] : ['Y', 'N'], what: words ? 'Allow, deny a command' : 'Allow, deny' },

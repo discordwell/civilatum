@@ -220,7 +220,7 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
     the email whose reply you have started, it archives nothing and says "Backspace keeps a reply you started.
     Shift+Backspace archives."; Shift+Backspace (or Shift+Delete) archives them anyway. Checked emails other than the
     one you are writing go by plain Backspace. A digit with chat waiting says "Chat is in Slacker. Tab switches."
-  - In Slacker: 1-3 answer the conversation in front. It stays in front until answered or run out, so a new message
+  - In Slacker: 1-5 answer the conversation in front. It stays in front until answered or run out, so a new message
     waits in the list; one that comes up by itself takes digits after 600 ms, and its reply caps light then. Enter
     joins a ringing meeting, or calls in to a waiting HR (else it says the replies are on the digits); a letter says the same while a conversation
     is in front, else buzzes, and Backspace says archiving is in mail. The work laptop's one-line replies (a refused
@@ -235,7 +235,7 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   sends the prompt at home. Tab cycles focus between the terminals at
   home (Shift+Tab goes back). With a decision card up, Tab puts it off ("decide later") and moves on; Enter on that
   pane brings it back.
-- Digits 1-3 choose an option: Slacker replies, decision cards, neighbour pitches, the knock band's door (wherever you
+- Digits choose an option: Slacker replies (three to five), decision cards, neighbour pitches, the knock band's door (wherever you
   stand; on a laptop you click it: 1 walks you to your door and opens it), your answer in the doorway, food in the
   open fridge, phone or shop. 0 on a decision card is "you decide".
 - Y / N answer the focused agent's permission prompt, else the only agent asking. With several asking and the
@@ -692,12 +692,23 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     unread chat), then lists who is waiting with their clocks. A click there opens that conversation. In Slacker the
     same corner shows the mail app's: how many emails are open and when the next is due.
   - In Slacker each waiting ping is a direct message with its own clock; Up and Down step through them, the one in
-    front takes 1-3. From the mail app a digit says "Chat is in Slacker. Tab switches."
+    front takes 1-5. From the mail app a digit says "Chat is in Slacker. Tab switches."
   - Its look nods to a well-known team chat app (a dark sidebar of channels and direct messages, a white message
     pane, a composer) without its logo, colours or name: the sidebar is agency green and the mark a hammock.
 - **Pings.** Every 58-96 s, the first of the day after 45 s, and 60-100 s (two hours or more) to answer with one of three
-  quick replies. Good +1 to +2.5 by the clock left, bad -1.5, missed -2. A bad reply that
-  gives away your agent habit (`leak`) also adds heat +2.
+  to five quick replies. (user, 2026-12-22) "sometimes there are 4 or 5 options and it isn't always everything but one is
+  wrong. Like there are currently ones that are obviously wrong and you should absolutely take a big hit for just slopping out a
+  response, but if it's something reasonable either make it correct or neutral." So a reply is right (+1 to +2.5 by the clock
+  left), fine (0: reasonable, or only funny; they react with a shrug) or wrong (-6); missed -2. A wrong reply that gives away
+  your agent habit (`leaks`) also adds heat +2. Writing one: who is asking decides. A joke is fine with the intern or your
+  deputy, and gets you nothing with counsel or in a crisis. Wrong is refusing, confessing, destroying evidence or insulting
+  them, and has to be plain to anybody who reads it. A few have no wrong answer at all.
+- **The pile** (user, 2026-12-22): "if you're checking in hourly then you *should* be coming back to some backlog. If you check in
+  less frequently you get more backlog! So when you go online it should feel a bit frenetic; you do have to deal with things that
+  have come up during your time away." Mail and pings come at 0.4 of their pace while you look at the work laptop and at 1.8 of it
+  while you do not (`WORK.pile`), in work hours; once you show Away, faster still. After 40 in-game minutes or more away, what came
+  lands in the inbox one row after another with a ding each, the most pressing first, and a pink "While you were out" slip lies on
+  the Agency Notice for 4.5 s: how long, who emailed, messaged, hacked and met without you (`ui/work/WhileOut.tsx`).
 - **Presence.** After `awayGraceSec` (45, an hour and a half) without looking at the work laptop in work hours you show Away: pings
   come three times as fast, some are "you there?", and security drains 0.2/s. The mouse jiggler keeps you showing Active,
   which stops all three, but it answers nothing (see below).
@@ -725,9 +736,11 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     press cannot answer a ping unread. The lock screen says what to do with almost no words: a padlock, four
     boxes, the phone. Its clock sits bottom left, clear of the toasts that land top left. Inside the grace, coming back costs only the walk.
   - Everything else about Away is unchanged: the drain, the compounding misses, the faster pings.
-- **Meetings.** 2-3 per day, shown at the brief. A meeting rings for 20 s: join or it is skipped (-2.5). While
+- **Meetings.** 2-3 per day, shown at the brief. Ten minutes before one, your phone says so if you are not at
+  the work laptop. A meeting rings for 20 s: join or it is skipped (-8, but -2.5 on your first day). (user, 2026-12-22) "I trust
+  that 'being in office for meetings' is still a thing?" While
   joined, each callout gives you 12 s to be on the work laptop and click the bluff (+1 to +2.5 by the clock
-  left; missed: -2). You are free to look away between callouts. Incident meetings are booked only once the
+  left; missed: -4). You are free to look away between callouts. Incident meetings are booked only once the
   hackers are in, heat meetings once the internet has noticed you (heat stage 1).
 - Work load grows 5% per day **up to 1.5 times day 1's** (balance rule: late days are busier, but the growth
   stops where a full-time job is still doable; uncapped, even the dutiful player was fired by day 22).

@@ -5,7 +5,7 @@
 // HUD's heat and Civilatum cells, buzzes, and goes after a few seconds. It sits in the HUD's band, so it never covers
 // the view under it: a prompt, the doorway's bubble, a shop, a laptop's work, the knock band. It takes no click.
 // The phone (P) keeps the history.
-import { BOSS, BOSS_TEXTS } from '../../content/boss'
+import { BOSS, BOSS_TEXTS, CALENDAR } from '../../content/boss'
 import { HR } from '../../content/hr'
 import type { BossText, GameState } from '../../sim/types'
 import { cx } from '../kit'
@@ -26,7 +26,7 @@ export function bossNotice(s: GameState): BossText | null {
 }
 
 /** Who a text is from: your boss, or with a file open HR (user, 2026-12-22). */
-export const senderOf = (t: BossText): typeof BOSS | typeof HR => (t.kind in BOSS_TEXTS ? BOSS : HR)
+export const senderOf = (t: BossText): typeof BOSS | typeof HR | typeof CALENDAR => (t.kind === 'calendar' ? CALENDAR : t.kind in BOSS_TEXTS ? BOSS : HR)
 
 export function BossTextBanner() {
   const s = useGame()

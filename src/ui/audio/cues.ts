@@ -63,7 +63,7 @@ function eventCues(ev: GameEvent, s: GameState, mem: CueMemory): Cue[] {
     case 'pingArrived':
       return [cue('ping')]
     case 'pingHandled':
-      return [cue(ev.good ? 'right' : 'wrong', undefined, 'work')]
+      return ev.grade === 'fine' ? [] : [cue(ev.grade, undefined, 'work')] // a fine one is only the send
     case 'meetingJoined':
       return [cue('meetingJoin')]
     case 'meetingSkipped':

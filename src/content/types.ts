@@ -1,5 +1,5 @@
 // Shapes of the static content tables. Runtime copies of these live in GameState (see sim/types.ts).
-import type { EmailKind, PingReply, PlanId, PostCategory, SpotId } from '../sim/types'
+import type { EmailKind, PlanId, PostCategory, SpotId } from '../sim/types'
 
 export interface TierDef {
   tier: number
@@ -58,7 +58,14 @@ export interface PersonDef { id: string; name: string; role: string }
  * `again` once you have, `third` when there is no plan left to be put on. Each is one line of a dozen words at most.
  */
 export interface BossLinesDef { first: string[]; again: string[]; third?: string[] }
-export interface PingDef { id: string; from: string; text: string; replies: PingReply[]; urgency: 1 | 2 | 3; context: 'any' | 'incident' | 'heat' | 'away' | 'meeting' }
+/**
+ * A chat message and three to five answers by grade. (user, 2026-12-22) "sometimes there are 4 or 5 options and it isn't always
+ * everything but one is wrong. Like there are currently ones that are obviously wrong and you should absolutely take a big hit
+ * for just slopping out a response, but if it's something reasonable either make it correct or neutral". Who is asking decides:
+ * a joke is fine with the intern or your deputy, and gets you nothing with counsel or in a crisis. `leaks` is wrong too, and
+ * gives away your agent habit (heat).
+ */
+export interface PingDef { id: string; from: string; text: string; right: [string, ...string[]]; fine?: string[]; wrong?: string[]; leaks?: string[]; urgency: 1 | 2 | 3; context: 'any' | 'incident' | 'heat' | 'away' | 'meeting' }
 export interface MeetingDef { id: string; title: string; organizer: string; durationMin: 30 | 60; minDay: number; context?: 'any' | 'incident' | 'heat'; callouts: { question: string; bluff: string }[] }
 
 /** A line you can say at their door: `friendship` is how far it moves the one number (sim NeighborState.friendship). */

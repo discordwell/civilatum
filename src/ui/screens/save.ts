@@ -9,7 +9,7 @@ import { fixtureState } from '../../sim/fixtures'
 import { JOB_TUNING, resumeOldPlan } from '../../sim/systems/job'
 import { WORK } from '../../sim/systems/work'
 import { SIM_MIN_PER_SEC, TICK_SEC } from '../../sim/types'
-import type { Achievement, GameState, Loss, Realism } from '../../sim/types'
+import type { Achievement, GameState, Loss, PingReply, Realism } from '../../sim/types'
 import { REALISMS, inputMode, isDevSession, isRealism, loadState } from '../store'
 import { isInputMode } from '../typing/model'
 import type { InputMode } from '../typing/model'
@@ -193,9 +193,23 @@ const saveShape = (): string => referenceOf().shape
 
 /**
  * The shapes of builds whose saves this one takes, and what makes each one's save this build's. 858047d1 is the page
- * from 2026-12-06 to the improvement plan (2026-12-22): the owner may have a run in progress on it.
+ * from 2026-12-06 to the improvement plan (2026-12-22), d41909d1 the one from there to the graded replies (2026-12-22): the
+ * owner may have a run in progress on either.
  */
-const UPGRADES: Partial<Record<string, (s: GameState) => void>> = { '858047d1': beforePlans }
+const UPGRADES: Partial<Record<string, (s: GameState) => void>> = {
+  '858047d1': (s) => (beforePlans(s), withGrades(s)),
+  d41909d1: (s) => (withoutPublic(s), withGrades(s)),
+}
+
+/** Until 2026-12-22 a reply was good or it was not. */
+function withGrades(s: GameState): void {
+  for (const { replies } of s.work.pings) {
+    for (const r of replies as (PingReply & { good?: boolean })[]) {
+      r.grade ??= r.good ? 'right' : 'wrong'
+      delete r.good
+    }
+  }
+}
 
 /** Until 2026-12-22 the public took job security. HR has no words for that line of her record any more: it goes. */
 function withoutPublic(s: GameState): void {

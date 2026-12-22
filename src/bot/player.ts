@@ -819,11 +819,12 @@ export class Player {
     return right ? wants : wants === 'respond' ? 'archive' : 'respond'
   }
 
+  /** A right one with the ping skill, else any of the others. */
   judgePing(p: Ping): number {
     const want = this.rng.chance(this.skills.ping)
     const fits: number[] = []
     p.replies.forEach((r, i) => {
-      if (r.good === want) fits.push(i)
+      if ((r.grade === 'right') === want) fits.push(i)
     })
     return fits.length > 0 ? this.rng.pick(fits) : 0
   }

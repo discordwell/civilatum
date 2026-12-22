@@ -11,6 +11,9 @@ export type { SfxName } from './engine'
 export { initAudio } from './engine'
 /** Play a UI sound, panned to the side it belongs to. Does nothing before initAudio or while muted. */
 export { sfx } from './engine'
+/** Play one of the sim's sounds by hand: the pile landing when you sit back down (work/WorkScreen.tsx). */
+export { playSound } from './engine'
+export type { SoundId } from './sounds'
 /** Mute or unmute everything; remembered in localStorage. */
 export { setMuted, isMuted } from './engine'
 /** The mute state as React state, for a mute toggle anywhere. */

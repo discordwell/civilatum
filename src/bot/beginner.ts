@@ -272,7 +272,7 @@ export class BeginnerPolicy extends PriorityPolicy {
         }
         break
       case 'pingHandled':
-        if (!ev.good) d.badReplies += 1
+        if (ev.grade === 'wrong') d.badReplies += 1
         break
       case 'decisionMade':
         this.profile.skills.cards = this.settled.cards

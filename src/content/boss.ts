@@ -12,7 +12,10 @@ import type { BossLinesDef } from './types'
  */
 export const BOSS = { name: 'Harriet Tolliver', title: 'Associate Deputy Director', initials: 'HT' }
 
-export const BOSS_TEXTS: Record<Exclude<BossTextKind, HrTextKind>, BossLinesDef> = {
+/** Your phone reminding you of a meeting (sim work/meetings.ts). */
+export const CALENDAR = { name: 'Calendar', title: 'Your phone', initials: 'Cal' }
+
+export const BOSS_TEXTS: Record<Exclude<BossTextKind, HrTextKind | 'calendar'>, BossLinesDef> = {
   // A letter from Congress (sim work/letter.ts): the one text that is not about you slipping. {by} is when.
   letter: {
     first: [

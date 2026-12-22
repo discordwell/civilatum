@@ -21,7 +21,7 @@ import { emit, isWorkHours, newId, toast } from '../../util'
 import { typingFactor } from '../economy'
 import { isLetter } from './letter'
 import { WORK } from './tuning'
-import { REASON, fillText, nextGap, pickContent, settleAuto, settleMissed, settleRight, settleWrong, shareLeft, workArrives } from './shared'
+import { REASON, fillText, nextGap, pileSpeed, pickContent, settleAuto, settleMissed, settleRight, settleWrong, shareLeft, workArrives } from './shared'
 
 const W = WORK.email
 
@@ -144,7 +144,7 @@ export function tickEmails(s: GameState, dt: number): void {
     if (e.state === 'open' && e.timeLeft <= 0 && !isLetter(e)) expire(s, e) // Congress waits, and tickLetters bills it
   }
   w.emails = w.emails.filter((e) => e.state === 'open' || e.timeLeft > 0)
-  w.nextEmailIn -= dt * (w.presence === 'away' ? W.awaySpeedup : 1)
+  w.nextEmailIn -= dt * (w.presence === 'away' ? W.awaySpeedup : pileSpeed(s))
   if (w.nextEmailIn <= 0) {
     if (workArrives(s)) deliver(s)
     w.nextEmailIn = nextGap(s, W.gapSec)
