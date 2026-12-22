@@ -48,6 +48,7 @@ export type ByMood = Readonly<Record<Mood, readonly string[]>>
  *   spinning on the auto-spin upgrade.
  * - 'deadwatchGood', 'deadwatchBad', 'deadwatchIdle', 'deadwatchAutopilot': Deadwatch played well (perf about 0.5 and
  *   up), played badly, left idle on stream, or sprayed on autopilot (stream.md section 11).
+ * - 'deadwatchUp': Deadwatch on stream and not a shot fired yet.
  * - 'gameIdle': the Roblox window on stream with no playtest running. A playtest uses PLAYTEST_CHAT instead.
  * - 'inbox': the inbox ('other').
  * - 'clutter': any other 'other': the harness board, settings, or a window too small to watch.
@@ -59,6 +60,7 @@ export type Scene =
   | 'gacha'
   | 'gachaIdle'
   | 'gachaAuto'
+  | 'deadwatchUp'
   | 'deadwatchGood'
   | 'deadwatchBad'
   | 'deadwatchIdle'
@@ -808,6 +810,31 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     leaving: ['o7', 'unwatchable aim', 'im out', 'retired fr', 'Aware'],
   },
 
+  deadwatchUp: {
+    hyped: ['HUH', 'wait', 'modCheck', 'PaceMan', 'here we go', 'go go go', 'shoot something', 'any second now', '{chemote}L'],
+    fine: [
+      'HUH',
+      '??',
+      'wait',
+      'modCheck',
+      'PaceMan',
+      'mhm',
+      'Clueless',
+      'well go on',
+      'shoot something',
+      'left click buddy',
+      'any day now',
+      'is he playing or',
+      'the gun works you know',
+      'is the mouse plugged in',
+      'he is reading the controls',
+      'tutorial stream',
+      'any key buddy',
+      '3 2 1',
+    ],
+    bored: ['shoot something', 'modCheck', 'FASTER', 'any day now', 'left click buddy', 'Wokege', 'zzz', 'loading screen stream'],
+    leaving: ['o7', 'modCheck', 'Aware', 'im out', 'Bedge', 'he forgot which button shoots'],
+  },
   deadwatchIdle: {
     hyped: ['AFK?', '??', 'he is typing in the other window LOL', 'he left deadwatch running', 'HELLO'],
     fine: ['AFK?', 'wake up', 'hes not even playing', 'they are shooting u', 'hello??', '??', '@{ch} AFK?'],

@@ -189,10 +189,10 @@ function scene(s: GameState, src: Source): ByMood {
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
     case 'deadwatch':
       if (pausedGame(s, 'deadwatch') && s.desk.focus !== 'deadwatch') return DEADWATCH_PAUSED
-      if (deadwatchStarting(s)) return SCENE_CHAT.justChatting
+      if (deadwatchStarting(s)) return SCENE_CHAT.deadwatchUp
       if (i.deadwatch.idle || i.deadwatch.away) return SCENE_CHAT.deadwatchIdle
       if (i.deadwatch.autopilot) return (s.deadwatch.last?.idleSec ?? Infinity) < PLAYING_SEC ? DEADWATCH_AWAKE : SCENE_CHAT.deadwatchAutopilot
-      if (!s.deadwatch.last?.fired) return SCENE_CHAT.justChatting // no shot yet: no aim to cheer or to laugh at
+      if (!s.deadwatch.last?.fired) return SCENE_CHAT.deadwatchUp
       return playsWell(s) ? SCENE_CHAT.deadwatchGood : SCENE_CHAT.deadwatchBad
     case 'roblox':
       return i.playtesting ? PLAYTEST_CHAT[buildOf(s)] : SCENE_CHAT.gameIdle

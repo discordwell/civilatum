@@ -32,7 +32,9 @@ function awayNow(s: GameState, status: DeadwatchStatus): boolean {
 /** Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. */
 export function deadwatchStarting(s: GameState): boolean {
   const { airFrom, last } = s.deadwatch
-  return airFrom !== null && s.clock.sec - airFrom < DEADWATCH.staleSec && (last === null || last.at < airFrom)
+  // The tick it goes on stream, chat speaks before this system has seen it there.
+  if (airFrom === null) return s.audience.share.deadwatch > 0
+  return s.clock.sec - airFrom < DEADWATCH.staleSec && (last === null || last.at < airFrom)
 }
 
 function feed(s: GameState): void {
