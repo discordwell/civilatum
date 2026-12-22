@@ -51,7 +51,6 @@ export interface EmailDef {
   tags: string[]
   heatMin?: number // only arrives once job.heatStage >= this (press and Congress mail follows heat, not the calendar)
   tell?: string // phish only: the giveaway, shown after a wrong action so players learn
-  opening?: true // the first email of a run: what your title is worth (docs/DESIGN.md, "Who you are")
 }
 export interface PersonDef { id: string; name: string; role: string }
 /**

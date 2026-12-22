@@ -44,11 +44,7 @@ function arrivable(s: GameState): EmailDef[] {
 }
 
 function deliver(s: GameState): void {
-  // (user, 2026-12-22) "Like even if their title is CIO The vibe is like corporate experience." The run's first email
-  // says what the title is worth, before anything else uses it.
-  const mail = arrivable(s)
-  const opening = mail.filter((d) => d.opening && !s.work.seenContent.includes(d.id))
-  const def = pickContent(s, opening.length > 0 ? opening : mail)
+  const def = pickContent(s, arrivable(s))
   if (!def) return
   if (def.kind === 'phish' && chance(s, s.mods.phishFilter)) {
     toast(s, `Phish filter quarantined "${fillText(s, def.subject)}"`, 'good', 'work')

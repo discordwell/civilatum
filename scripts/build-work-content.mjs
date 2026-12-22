@@ -245,7 +245,7 @@ export function curate(emailDraft, pingDraft, cast) {
 
   for (const [i, e] of emails.entries()) {
     const where = `emails[${i}] ${e?.id}`
-    if (!only(e, where, ['id', 'from', 'subject', 'body', 'kind', 'correct', 'replyText', 'urgency', 'minDay', 'tags', 'heatMin', 'tell', 'opening'])) continue
+    if (!only(e, where, ['id', 'from', 'subject', 'body', 'kind', 'correct', 'replyText', 'urgency', 'minDay', 'tags', 'heatMin', 'tell'])) continue
     ident(e.id, where)
     if (only(e.from, `${where} from`, ['name', 'address'])) {
       text(e.from.name, where, 'from.name', LEN.fromName)
@@ -274,11 +274,6 @@ export function curate(emailDraft, pingDraft, cast) {
     else if (e.tell !== undefined) bad(where, `a ${e.kind} email has a tell (phish only)`)
     if (tokens(e, where) && !e.tags?.includes('incident')) bad(where, 'names the attacker but is not tagged incident (it could arrive before the breach)')
   }
-
-  // The run's first email (sim work/emails deliver) says who you are, so it has to be able to arrive on day 1.
-  const opening = emails.filter((e) => e?.opening !== undefined)
-  if (opening.length !== 1 || opening[0].opening !== true) bad('emails', `${opening.length} are marked opening (want one, set to true)`)
-  else if (opening[0].minDay !== 1 || opening[0].heatMin !== undefined || opening[0].tags?.includes('incident')) bad(opening[0].id, 'is the opening email but cannot arrive on day 1')
 
   for (const [i, p] of pings.entries()) {
     const where = `pings[${i}] ${p?.id}`
@@ -367,7 +362,6 @@ const renderEmail = (e) =>
     ['tags', `[${e.tags.map(q).join(', ')}]`],
     ['heatMin', e.heatMin],
     ['tell', e.tell === undefined ? undefined : q(e.tell)],
-    ['opening', e.opening],
   ])
 const renderPing = (p) =>
   fields([

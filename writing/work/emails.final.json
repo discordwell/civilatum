@@ -1,19 +1,6 @@
 {
   "emails": [
     {
-      "id": "title-in-place-of-a-raise",
-      "from": { "name": "Office of Human Capital", "address": "ohc@treasury.example" },
-      "subject": "Your title, in place of a raise",
-      "body": "There was no money for raises in 2022, so everybody got a title instead. Yours is Chief Information Officer. The Department now has 61 of them. Please confirm that you still have yours.",
-      "kind": "reply",
-      "correct": "reply",
-      "replyText": "Confirmed. Still have the title. Still no raise.",
-      "urgency": 1,
-      "minDay": 1,
-      "tags": ["hr"],
-      "opening": true
-    },
-    {
       "id": "fy27-it-spend-plan",
       "from": { "name": "Ned Calloway, Budget Office", "address": "ned.calloway@treasury.example" },
       "subject": "FY27 IT spend plan due COB Friday",

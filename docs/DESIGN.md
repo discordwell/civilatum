@@ -39,28 +39,10 @@ in-game days it takes to ship Civilatum 1.0 without getting fired.**
 
 ### Who you are
 
-(user, 2026-12-22) "We also have to figure out how to square this with the fact that this was like the ... Treasury CIO
-vibe coding. He's probably getting fired by appointment. or Congress. So I actually think for Civilatum the player is
-more just like a bureaucrat. Like even if their title is CIO The vibe is like corporate experience. I feel like this is a
-trope that is understood fairly well. ... this is a game kind of feeling like Office Space, rather than, say, Succession"
-
-- **A bureaucrat with a big title.** The title is Chief Information Officer, and it means what "vice president" means at a
-  bank. One year there was no money for raises, so everybody got a title. The Bureau of Fiscal Continuity has more chiefs
-  than chairs: the Chief of Staff has a staff of one, the General Counsel has been acting since 2021, and the department
-  has a CIO for every bureau, 61 of them. The first email of a run says so (`opening` in `content/work.ts`). You applied
-  for the job on a website. You have a supervisor, a timecard, a badge that expired and an HR business partner.
-- **Nobody above you is important either.** Harriet Tolliver, your boss, is an Associate Deputy Director: she has a boss,
-  who has a boss. They are "upstairs". Nobody you deal with has been on television. The Secretary does not know your name,
-  and neither does Congress.
-- **You are fired the way anybody is:** by HR, on a call, with slides. Not by the Secretary, and not at a hearing.
-- **Congress and the press are weather.** They happen to the bureau. A letter from Congress is addressed to somebody six
-  levels up and reaches you forwarded nine times, with a cover sheet and a due date. A hearing is somebody else's: you make
-  the binder.
-- **The internet still thinks you are important.** It has the title and draws the wrong conclusion. So does Congress, whose
-  letter to your Chief Information Officer got 61 replies.
-- **Office Space, not Succession.** What is at stake is a cover sheet, a room booking, a reply-all, the microwave. Nobody
-  schemes and nobody is powerful. Everybody is tired, polite and covered by a form. No power plays, no corridors of power,
-  no urgent calls from the top.
+(user, 2026-12-22) "So I actually think for Civilatum the player is more just like a bureaucrat. Like even if their title is
+CIO The vibe is like corporate experience. ... this is a game kind of feeling like Office Space, rather than, say, Succession."
+So your boss is a middle manager with a boss of her own, HR fires you on a call with slides, and Congress and the press are
+things that happen to the bureau. The game never explains any of it.
 
 Everything in the game is fiction. No real person is named or depicted. Product names that may appear: Claude, Claude
 Code, GitHub, AWS. No logos, no Treasury seal.
