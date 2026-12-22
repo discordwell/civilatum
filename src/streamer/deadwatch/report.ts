@@ -46,7 +46,7 @@ export const SPRAY_AIMED = 0.3
 /**
  * But not on fewer than SPRAY_MANY shots from a view that went to and fro this many widths: a hand after someone, and
  * missing. Regression (verify-fps-w3s-r1): backed into a corner and side-stepping, an honest hand put seven shots 0.5 to
- * 0.8 m wide of one at arm's length, near nobody by aimedWithin, and read as autopilot. In every such window of 4,200
+ * 0.8 m wide of one at arm's length, near nobody by aimedWithin, and read as autopilot. In every such window of 3,000
  * honest matches the view had gone to and fro 2.8 widths or more; a spinner's and a side-stepper's never does
  * (notes/fix-fps-w3s-r1.md).
  */
