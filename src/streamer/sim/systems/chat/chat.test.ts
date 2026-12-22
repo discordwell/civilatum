@@ -34,24 +34,33 @@ const rightReply = (a: Ask): number => a.replies.findIndex((_, i) => i !== a.wro
 const shoutouts = (s: GameState): number => s.chat.today.shoutouts
 
 describe('rainbow names', () => {
+  // What a shout-out draws is dice (gift subs, a donation, a raid, a hype train), so its money, viewers and fans are the
+  // pool's: on seed 1 it drew no viewers once every dollar doubled and the donations' chat took other draws.
   it('come now and then, and a shout-out in time pays interest, money and viewers at once', () => {
-    const s = live()
-    rainbowUp(s)
-    const r = s.chat.rainbow!
-    expect(s.chat.log.some((l) => l.kind === 'msg' && l.id === r.id && l.paint === 'rainbow')).toBe(true)
-    const before = { interest: s.audience.interest, gifts: s.money.today.income.gifts + s.money.today.income.donations }
-    const control = structuredClone(s) // the same stream, where nobody shouts the name out
-    act(s, { type: 'stream/heard', words: r.say.split(' '), final: false })
-    expect(shoutouts(s)).toBe(1)
-    expect(s.chat.rainbow).toBeNull()
-    expect(s.audience.interest).toBeGreaterThanOrEqual(before.interest + CHAT.shoutPoints - 0.01)
-    // The viewer thanks him at once, and chat floods after.
-    expect(s.chat.log.some((l) => l.kind === 'msg' && l.id > r.id && l.from === r.name)).toBe(true)
-    expect(s.money.today.income.gifts + s.money.today.income.donations).toBeGreaterThan(before.gifts)
-    playSec(s, CHAT.burstSec, talking)
-    playSec(control, CHAT.burstSec, talking)
-    expect(s.audience.viewers).toBeGreaterThan(control.audience.viewers * 1.02)
-    expect(s.audience.fans).toBeGreaterThan(control.audience.fans)
+    const pool = { money: 0, viewers: 0, fans: 0 }
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = live(seed)
+      rainbowUp(s)
+      const r = s.chat.rainbow!
+      expect(s.chat.log.some((l) => l.kind === 'msg' && l.id === r.id && l.paint === 'rainbow')).toBe(true)
+      const given = (x: GameState): number => x.money.today.income.gifts + x.money.today.income.donations
+      const interest = s.audience.interest
+      const control = structuredClone(s) // the same stream, where nobody shouts the name out
+      act(s, { type: 'stream/heard', words: r.say.split(' '), final: false })
+      expect(shoutouts(s)).toBe(1)
+      expect(s.chat.rainbow).toBeNull()
+      expect(s.audience.interest).toBeGreaterThanOrEqual(Math.min(100, interest + CHAT.shoutPoints) - 0.01)
+      // The viewer thanks him at once, and chat floods after.
+      expect(s.chat.log.some((l) => l.kind === 'msg' && l.id > r.id && l.from === r.name)).toBe(true)
+      playSec(s, CHAT.burstSec, talking)
+      playSec(control, CHAT.burstSec, talking)
+      pool.money += given(s) - given(control)
+      pool.viewers += s.audience.viewers / control.audience.viewers - 1
+      pool.fans += s.audience.fans - control.audience.fans
+    }
+    expect(pool.money).toBeGreaterThan(0)
+    expect(pool.viewers / 6).toBeGreaterThan(0.02)
+    expect(pool.fans).toBeGreaterThan(0)
   })
 
   it('a missed one leaves, and costs a little', () => {

@@ -43,8 +43,8 @@ function midBench(seed: number): GameState {
   s.audience.fans = 52_000
   s.audience.closing = 66
   s.audience.novelty.code = 0.35
-  s.money.balance = 8_400
-  s.money.today.openBalance = 8_400
+  s.money.balance = 40_000
+  s.money.today.openBalance = 40_000
   buildTo(s, 3_500)
   dispatch(s, { type: 'desk/preset', slot: 1 })
   return s
@@ -60,8 +60,8 @@ function lateBench(seed: number): GameState {
   s.audience.fans = 95_000
   s.audience.closing = 74
   s.audience.novelty.code = 0.15
-  s.money.balance = 31_000
-  s.money.today.openBalance = 31_000
+  s.money.balance = 80_000
+  s.money.today.openBalance = 80_000
   buildTo(s, 8_500)
   stamp(s, ['car', 'track', 'blockyWorld', 'ramps', 'tricks'])
   dispatch(s, { type: 'desk/preset', slot: 2 })

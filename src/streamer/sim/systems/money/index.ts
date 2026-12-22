@@ -131,12 +131,12 @@ export function incomeRate(s: GameState): number {
 export const isBroke = (s: GameState): boolean => s.money.balance < MONEY.brokeUnder
 
 /** A donation's mean size: MONEY.donoSizes at their shares. */
-const MEAN_DONATION = MONEY.donoSizes.reduce((a, x, i) => a + x * MONEY.donoWeights[i]!, 0)
+const meanDonation = (): number => MONEY.donoSizes.reduce((a, x, i) => a + x * MONEY.donoWeights[i]!, 0)
 
 /** What subs and donations bring a live second, on average, at these viewers and this interest (the tick's rates). */
 export const incomeAt = (viewers: number, interest: number): number =>
   (viewers / 1000) * MONEY.subPer1k * (interest / 100) ** MONEY.subPower +
-  MONEY.donoPer50k * (viewers / 50_000) * (interest / 100) ** MONEY.donoPower * MEAN_DONATION
+  MONEY.donoPer50k * (viewers / 50_000) * (interest / 100) ** MONEY.donoPower * meanDonation()
 
 /**
  * The critical audience: the fans from which an ordinary stream's income pays for agent time again. An ordinary stream

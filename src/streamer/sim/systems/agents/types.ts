@@ -58,9 +58,16 @@ export interface Ask {
   waited: number // real seconds it has been asking
 }
 
-/** What a build stage rolled when it started: the agents' wrong turns, a permission prompt, its fixes. */
+/**
+ * One pass of a build stage (AGENTS.passSec work seconds of it), and what it rolled as it started: the agents' wrong
+ * turns, a permission prompt, its fixes. Its points land as it ends, and the next pass begins until the stage is done.
+ * Every time in it is a work second of the stage.
+ */
 export interface Pass {
-  fixSec: number // work seconds spent on the feature's known bugs first
+  /** Where in the stage it began and ends. A save from before the passes has neither: one pass, the whole stage. */
+  from?: number
+  to?: number
+  fixSec: number // the work second its fixes end at: known bugs first
   fixed: boolean
   turns: Turn[]
   ask: Ask | null

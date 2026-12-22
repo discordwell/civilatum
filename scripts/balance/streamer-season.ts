@@ -42,6 +42,7 @@ import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
 import { moneyHolds } from '../../src/streamer/sim/systems/agents/bot'
 import { autoPlaying } from '../../src/streamer/sim/systems/gacha'
 import { workerCap } from '../../src/streamer/sim/systems/upgrades'
+import { benchAdviser } from '../../src/streamer/ui/bench/adviser'
 import { limitShares, moneyShort, noLimits, tickLimits } from './limits'
 import type { Limits } from './limits'
 
@@ -169,7 +170,7 @@ function play(name: string, seed: number): Run {
   // A run has mail to answer: a profile that talks and was given no policy reads it and takes every guest.
   const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
   const s = FROM ? fixtureState(FROM, seed) : createGame(seed)
-  const bot = makeBot(profile, seed)
+  const bot = makeBot(profile, seed, benchAdviser)
   const run: Run = { profile: name, seed, result: 'playing', pace: '', day: 0, at: '', money: 0, fans: 0, peakViewers: 0, tokens: 0, earned: 0, mail: 0, bought: [], guests: [], shortDays: [0, 0], stopDays: [0, 0], building: { live: 0, short: 0, stopped: 0 }, waited: 0, refused: 0, waitDays: 0, left: 0, leftBuilt: 0, atBuilt: -1, tail: 0, olLive: 0, olIncome: 0, ended: {}, days: [] }
   let had = owned(s)
   const next = (): number => (s.clock.phase === 'bench' ? s.clock.day : s.clock.day + 1)

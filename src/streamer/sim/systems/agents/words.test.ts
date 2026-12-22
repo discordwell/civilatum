@@ -150,6 +150,8 @@ describe('a working line', () => {
   // the two banners sat in its view as one line twice.
   it('numbers a job\'s build stages, so no banner shows twice in one job', () => {
     const s = newGame(9001)
+    s.money.balance = 1_000_000
+    act(s, { type: 'agents/fast', on: true }) // two jobs in a stream: one in Regular is four minutes
     goLive(s)
     const banners = new Map<number, string[]>()
     const seen = new WeakSet<Line>()
