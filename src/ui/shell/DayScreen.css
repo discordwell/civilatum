@@ -62,6 +62,8 @@
 .day-demand { position: absolute; z-index: var(--z-modal); inset: var(--hud-h) 0 0 0; pointer-events: none; }
 .day:has(.day-demand .dp) .day-view > .vp,
 .day:has(.day-demand .dp) .day-toasts { transform: scale(var(--knock)); }
+/* What just moved job security hangs from the bar (SecurityCell.css) over the knock's empty top edge, not under it. */
+.day:has(.day-demand .dp):not(.is-paused) .day-hud { z-index: calc(var(--z-modal) + 1); }
 @media (prefers-reduced-motion: reduce) {
   .day-view > .vp, .day-toasts { transition: none; }
 }

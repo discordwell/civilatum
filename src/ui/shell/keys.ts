@@ -244,7 +244,13 @@ function down(): void {
 /** The window's keydown listener (installKeys). */
 export function onKeyDown(e: KeyboardEvent): void {
   const s = getState()
-  if (s.clock.phase !== 'day' || s.job.call) return // screens outside the day, and a call, handle their own keys
+  if (s.clock.phase !== 'day') return // screens outside the day handle their own keys
+  if (s.job.call) {
+    // So does a call. A Tab meant for the next pane, as the call comes in, would walk the focus onto a button of the bar,
+    // which then takes every Space and Enter meant for the call.
+    if (e.key === 'Tab') e.preventDefault()
+    return
+  }
   if (callKey(e) && performance.now() - hungUpAt < HANG_UP_HOLD_MS) {
     e.preventDefault()
     return
