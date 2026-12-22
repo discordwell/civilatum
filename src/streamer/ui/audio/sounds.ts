@@ -402,6 +402,63 @@ const TABLE = {
   },
 
   // ---------- chat is leaving ----------
+  // ---------- the terminal's big moments, timed to their pictures (ui/windows/terminal/scenes) ----------
+  crash: {
+    label: 'The terminal goes down',
+    when: 'agents/moment crash: a wrong turn nobody caught, or a risky command, took it down',
+    bus: 'alert',
+    gap: 5,
+    prio: 9,
+    duck: 0.1,
+    play: (o, t) => {
+      // The same quarter of a second over and over, as a stuck machine plays it, then the power goes.
+      for (let i = 0; i < 9; i++) {
+        const at = t + i * 0.062
+        tone(o, { t: at, f: 233 - (i % 3) * 12, type: 'square', a: 0.002, d: 0.045, peak: 0.075, lp: 2600 })
+        noise(o, { t: at, d: 0.03, peak: 0.07, bp: 1500 + (i % 4) * 700, q: 2 })
+      }
+      tone(o, { t: t + 0.58, f: 330, to: 34, glide: 1.1, type: 'sawtooth', a: 0.01, hold: 0.7, d: 0.6, peak: 0.13, lp: 1800, lpTo: 180, send: 0.25 })
+      noise(o, { t: t + 0.56, a: 0.002, d: 0.3, peak: 0.12, bp: 300, bpTo: 90, q: 0.8 })
+      // Then it hums to itself, pleased.
+      tone(o, { t: t + 1.9, f: 55, type: 'triangle', a: 0.5, hold: 2.4, d: 1.6, peak: 0.07, lp: 300 })
+      tone(o, { t: t + 1.9, f: 55.6, type: 'triangle', a: 0.5, hold: 2.4, d: 1.6, peak: 0.06, lp: 300 })
+      return 6.5
+    },
+  },
+  oneshot: {
+    label: 'ONESHOT',
+    when: 'agents/moment oneshot: three prompts in a row with nothing gone wrong',
+    bus: 'alert',
+    gap: 5,
+    prio: 9,
+    duck: 0.15,
+    play: (o, t) => {
+      // Spurs, a shot and its echoes off the hills, the word landing, the gun spinning, two breaths and a wink.
+      for (let i = 0; i < 6; i++) {
+        bell(o, { t: t + 0.18 + i * 0.26, f: mtof(96 + (i % 2) * 3), ratio: 3.1, index: 1.1, d: 0.12, peak: 0.03, send: 0.15 })
+        noise(o, { t: t + 0.18 + i * 0.26, d: 0.05, peak: 0.03, bp: 260, q: 1 })
+      }
+      const shot = t + 2.25
+      for (const [at, v] of [[0, 1], [0.34, 0.28], [0.72, 0.13]] as const) {
+        noise(o, { t: shot + at, a: 0.001, d: 0.22, peak: 0.24 * v, bp: 1900, bpTo: 260, q: 0.5, send: 0.4 })
+        tone(o, { t: shot + at, f: 190, to: 42, glide: 0.12, a: 0.001, d: 0.2, peak: 0.22 * v })
+      }
+      tone(o, { t: t + 2.68, f: 78, to: 38, glide: 0.2, a: 0.001, d: 0.45, peak: 0.24 })
+      noise(o, { t: t + 2.68, d: 0.12, peak: 0.12, bp: 420, q: 0.7, send: 0.3 })
+      for (let i = 0; i < 20; i++) {
+        const u = i / 20
+        noise(o, { t: t + 3.42 + 1.85 * (1 - (1 - u) ** 0.55), d: 0.02, peak: 0.045, bp: 3400, q: 3 })
+      }
+      seq([76, 79, 78, 74, 71], t + 3.55, 0.3, (m, at, i) =>
+        tone(o, { t: at, f: mtof(m), to: mtof(m + (i === 4 ? -0.4 : 0.15)), glide: 0.2, a: 0.03, hold: i === 4 ? 0.7 : 0.12, d: 0.2, peak: 0.05, send: 0.5 }))
+      bell(o, { t: t + 5.32, f: mtof(91), ratio: 2.4, index: 1.4, d: 0.2, peak: 0.05, send: 0.2 })
+      noise(o, { t: t + 6.9, a: 0.12, d: 0.95, peak: 0.075, bp: 1500, bpTo: 700, q: 0.8, send: 0.3 })
+      noise(o, { t: t + 9.4, a: 0.2, d: 0.8, peak: 0.055, bp: 1100, bpTo: 500, q: 0.8, send: 0.35 })
+      noise(o, { t: t + 12.2, d: 0.06, peak: 0.06, bp: 900, q: 1.5 })
+      bell(o, { t: t + 13.0, f: mtof(100), ratio: 2, index: 0.8, d: 0.9, peak: 0.06, send: 0.5 })
+      return 14
+    },
+  },
   heartbeat: {
     label: 'Heartbeat',
     when: 'interest under 20 from day 2 (v = how close to 0): faster and louder as it falls',

@@ -56,6 +56,16 @@ export const AGENTS = {
   explodeChance: 0.5,
   explodeLoss: 0.3,
 
+  // ---- the big moments (types.ts Scene) ----
+  /** As long as the light behind the game stays on (lights LIGHTS.sec). A crashed terminal does no work and costs nothing. */
+  sceneSec: 15,
+  /** No scene starts within this long of the last one's start: about two a day at most with four terminals. */
+  sceneGapSec: 100,
+  /** A wrong turn nobody caught takes the terminal down this often; a risky command that blows up always does. */
+  crashChance: 0.5,
+  /** This many prompts in a row with nothing gone wrong is a ONESHOT, and the count starts over. */
+  oneshotAfter: 3,
+
   // ---- two terminals on one feature: merge conflicts ----
   sharedPoints: 0.6,
   sharedBugs: 1.3,

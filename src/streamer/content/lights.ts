@@ -1,15 +1,33 @@
 // What chat says about his face while the lights are on (sim/systems/lights): the right face, the opposite one, or none.
-import type { Feeling } from '../sim/systems/lights/types'
+// Lines that only make sense for what happened are under its cue.
+import type { Cue, Feeling, Light } from '../sim/systems/lights/types'
 
-export const LIGHT_CHAT: Record<Feeling, Record<'right' | 'wrong' | 'none', readonly string[]>> = {
+type Lines = Record<Light['face'], readonly string[]>
+
+const ANY: Record<Feeling, Lines> = {
   happy: {
-    right: ['LOOK AT HIS FACE', 'he is SO happy', 'clip that', 'W face', 'the TEETH', 'this is why i pay rent late', 'LMAO HIS FACE', 'best face on the site', 'im happy because hes happy'],
-    wrong: ['WHY IS HE MAD', 'bro WON and hes furious', 'who hurt you', 'he won?? hello??', 'smile challenge impossible', 'therapy stream', 'sir you won'],
-    none: ['say something with your face', 'is he alive', 'bro won and blinked', 'hello?? you WON', 'not even a smile', 'he does not care LOL'],
+    right: ['LOOK AT HIS FACE', 'he is SO happy', 'clip that', 'W face', 'the TEETH', 'LMAO HIS FACE', 'best face on the site', 'im happy because hes happy'],
+    wrong: ['WHY IS HE MAD', 'who hurt you', 'smile challenge impossible', 'therapy stream', 'hello??'],
+    none: ['say something with your face', 'is he alive', 'not even a smile', 'he does not care LOL'],
   },
   angry: {
     right: ['HES FUMING', '10/10 rage', 'the VEIN', 'clip it clip it', 'MALDING', 'desk check', 'somebody hide the keyboard', 'LMAO HE IS SO MAD', 'protect the monitor'],
-    wrong: ['why is he SMILING', 'he WANTED to lose', 'threw on purpose', 'psycho behavior', 'bro is happy about it??', 'smiling through it LOL', 'he bet against himself'],
+    wrong: ['why is he SMILING', 'psycho behavior', 'bro is happy about it??', 'smiling through it LOL'],
     none: ['where is the rage', 'no reaction??', 'be mad about it', 'he does not even care', 'BREAK SOMETHING', 'i am angrier than he is'],
   },
 }
+
+const WON: Partial<Lines> = {
+  wrong: ['bro WON and hes furious', 'he won?? hello??', 'sir you won'],
+  none: ['bro won and blinked', 'hello?? you WON'],
+}
+
+const FOR: Partial<Record<Cue, Partial<Lines>>> = {
+  bigWin: WON,
+  victory: WON,
+  defeat: { wrong: ['he WANTED to lose', 'threw on purpose', 'he bet against himself'] },
+  crash: { right: ['he is going to throw it', 'the laptop is next'], wrong: ['he LIKES it??', 'bro is happy it broke', 'he never wanted to code'] },
+  oneshot: { wrong: ['it WORKED. why is he mad', 'claude did nothing wrong'], none: ['clap for the little guy', 'he is trying SO hard for you'] },
+}
+
+export const lightLines = (l: Light, face: Light['face']): readonly string[] => [...ANY[l.feeling][face], ...(FOR[l.cue]?.[face] ?? [])]

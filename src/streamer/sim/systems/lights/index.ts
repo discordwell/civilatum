@@ -1,6 +1,6 @@
 // The lights behind the game: green, be thrilled; red, be furious. A game's big moment turns them on (light), the face is
 // judged while they last, and chat says what it thinks of it.
-import { LIGHT_CHAT } from '../../../content/lights'
+import { lightLines } from '../../../content/lights'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump } from '../audience'
@@ -47,14 +47,14 @@ function judge(s: GameState, l: Light, dt: number): void {
   if (face !== l.face) {
     l.face = face
     emit(s, { type: 'lights/face', feeling: l.feeling, cue: l.cue, face })
-    if (l.cue !== 'lesson' && face !== 'none') echo(s, LIGHT_CHAT[l.feeling][face], 3)
+    if (l.cue !== 'lesson' && face !== 'none') echo(s, lightLines(l, face), 3)
   }
   if (early || l.cue === 'lesson') return
   l.judgedSec += dt
   if (face === 'right') l.rightSec += dt
   bump(s, dt * (face === 'right' ? LIGHTS.rightPerSec : face === 'wrong' ? -LIGHTS.wrongPerSec : -LIGHTS.nonePerSec))
   // Nobody home after a few seconds: chat says so, once.
-  if (face === 'none' && l.rightSec === 0 && l.judgedSec >= 3 && l.judgedSec - dt < 3) echo(s, LIGHT_CHAT[l.feeling].none, 3)
+  if (face === 'none' && l.rightSec === 0 && l.judgedSec >= 3 && l.judgedSec - dt < 3) echo(s, lightLines(l, 'none'), 3)
 }
 
 export const lightsSystem: System = {

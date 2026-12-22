@@ -48,6 +48,18 @@ export interface Job {
   cost: number
   took: number // real seconds it has run
   steered: number
+  messy: boolean // a wrong turn landed, a command blew up, or it was slammed
+}
+
+/**
+ * A big moment that has the terminal for AGENTS.sceneSec, with the light behind the game (sim/systems/lights). (user,
+ * 2026-12-22) "your system can crash with an error message that taunts you; if you do enough good prompts in a row or
+ * something you can get an animation of the little claude code guy blowing smoke off his gun and it says "ONESHOT"".
+ */
+export interface Scene {
+  kind: 'crash' | 'oneshot'
+  pick: number // which of CRASHES (content/coding.ts) it says
+  left: number // seconds of it to go
 }
 
 /** Why a suggestion is what it is. */
@@ -88,6 +100,7 @@ export interface Terminal {
   idleSec: number
   script: { id: string; t: number; beat: number } | null // a moment script playing in it
   event: 'explosion' | 'tierUp' | 'apology' | null // the next suggestion answers this
+  scene: Scene | null
 }
 
 export interface AgentsDay {
@@ -112,6 +125,8 @@ export interface AgentsState {
   burn: { perSec: number; minute: number; spent: number; record: number }
   lastKeyAt: number // clock sec of the last prompt key
   everSent: boolean // the run's first prompt is the kickoff
+  clean: number // prompts done in a row with nothing gone wrong
+  sceneFrom: number // clock sec the next scene may start
   dice: { rng: number } // the terminals' words have their own dice, so text never moves the game's
   today: AgentsDay
 }
