@@ -10,6 +10,7 @@ import type { Frame, MakeLook } from '../look'
 import { CEILING, COLS, LINTEL, OPENINGS, ROWS, SILL, SOLIDS, castRay } from '../map'
 import type { Point3, Solid } from '../map'
 import { Batch, Quads, multiply, perspective, program, viewOf } from './gl'
+import type { Mat4, Program } from './gl'
 
 type RGB = readonly [number, number, number]
 const times3 = (v: Point3, k: number): Point3 => ({ x: v.x * k, y: v.y * k, z: v.z * k })
@@ -249,7 +250,7 @@ const QUAD = (): Quads => {
 const VERT = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal; layout(location=2) in vec3 aTint; layout(location=3) in float aStuff;
 layout(location=4) in mat4 aModel; layout(location=8) in vec4 aInst;
-uniform mat4 uViewProj; uniform float uInstanced; uniform float uMirror;
+uniform mat4 uViewProj; uniform float uInstanced;
 out vec3 vPos; out vec3 vNormal; out vec3 vTint; out vec3 vLocal; flat out float vStuff;
 void main() {
   if (uInstanced > .5) {
@@ -258,8 +259,18 @@ void main() {
     vNormal = mat3(aModel) * (aNormal / max(sq, vec3(1e-9)));
     vTint = aInst.rgb; vStuff = aInst.w; vLocal = aPos * sqrt(sq);
   } else { vPos = aPos; vNormal = aNormal; vTint = aTint; vStuff = aStuff; vLocal = aPos; }
-  gl_Position = uViewProj * vec4(vPos.x, uMirror > .5 ? -vPos.y : vPos.y, vPos.z, 1.);
+#ifdef MIRROR
+  gl_Position = uViewProj * vec4(vPos.x, -vPos.y, vPos.z, 1.);
+#else
+  gl_Position = uViewProj * vec4(vPos, 1.);
+#endif
 }`
+
+/**
+ * MIRROR is the room upside down, as the wet floor shows it. It has a program of its own because it alone discards: a
+ * shader that may discard makes the graphics chip shade what lies hidden behind other things too.
+ */
+const MIRROR = '#define MIRROR\n'
 
 const FRAG = `
 precision highp sampler2DArray;
@@ -267,7 +278,7 @@ precision highp sampler2DArray;
 #define LAYERS ${LAYERS}
 in vec3 vPos; in vec3 vNormal; in vec3 vTint; in vec3 vLocal; flat in float vStuff;
 uniform vec3 uEye; uniform vec3 uLight[N]; uniform vec4 uGlow[N]; uniform sampler2DArray uReach;
-uniform vec3 uFlashAt; uniform float uFlash; uniform float uMirror; uniform float uDown; uniform float uTime; uniform vec2 uSize;
+uniform vec3 uFlashAt; uniform float uFlash; uniform float uDown; uniform float uTime; uniform vec2 uSize;
 uniform vec4 uFeet[20];
 out vec4 color;
 
@@ -282,13 +293,17 @@ float joint(vec2 uv, float w) { vec2 f = abs(fract(uv) - .5); vec2 e = fwidth(uv
 
 void main() {
   vec3 n = normalize(vNormal); vec3 V = uEye - vPos; float dist = length(V); V /= dist;
-  if (uMirror > .5 && vPos.y < .01) discard;
+#ifdef MIRROR
+  if (vPos.y < .01) discard;
+  const bool fine = false;
+#else
+  const bool fine = true;
+#endif
   float id = floor(vStuff + .001);
   bool still = id < 9.5;
   if (still && dot(n, V) < 0.) n = -n;
   vec3 base = vTint; float shine = 0., tight = 24., wet = 0.; vec3 self = vec3(0.);
   vec2 uv = abs(n.y) > .5 ? vPos.xz : abs(n.x) > .5 ? vPos.zy : vPos.xy;
-  bool fine = uMirror < .5;
   if (!fine && id != 7. && id != 9. && id != 13.) {
     // What the wet floor shows of a thing needs its colour and its light, and none of its grain.
     base = id == 0. && vPos.y < 1.42 ? vec3(.06, .14, .12) : vTint * .8;
@@ -429,6 +444,7 @@ export const makeOpus: MakeLook = ({ scene, hud }) => {
   const ctx = hud.getContext('2d')
   if (!gl || !ctx) return null
   const main = program(gl, VERT, FRAG)
+  const mirror = program(gl, MIRROR + VERT, MIRROR + FRAG)
   const air = program(gl, AIR_VERT, AIR_FRAG)
   const { room, floor } = placeMesh()
   const roomMesh = room.mesh(gl)
@@ -821,67 +837,67 @@ export const makeOpus: MakeLook = ({ scene, hud }) => {
         const flatOut = g.diedAt === null ? 0 : clamp01((now - g.diedAt) / 0.7)
         feet.set([mix(g.px, g.x, f.alpha), mix(g.pz, g.z, f.alpha), 0.12 + 0.3 * flatOut, 0.85], n++ * 4)
       }
-      box.clear()
-      ball.clear()
-      limb.clear()
-      for (const g of s.ghouls) ghoul(g, now, f.alpha)
-      for (const g of s.corpses) ghoul(g, now, 1)
-      for (const l of s.loot) loot(l, now)
+      const flash = Math.max(0, 1 - (now - s.player.firedAt) / 0.055)
+      const lit = (prog: Program, viewProj: Mat4): void => {
+        prog.use()
+        gl.uniform1i(prog.at('uReach'), 0)
+        gl.uniform3fv(prog.at('uLight'), lightAt)
+        gl.uniform4fv(prog.at('uGlow'), glow)
+        gl.uniform4fv(prog.at('uFeet'), feet)
+        gl.uniform3f(prog.at('uEye'), cam.x, cam.y, cam.z)
+        gl.uniform1f(prog.at('uDown'), down)
+        gl.uniform1f(prog.at('uTime'), now)
+        gl.uniform2f(prog.at('uSize'), scene.width, scene.height)
+        gl.uniform1f(prog.at('uFlash'), flash)
+        gl.uniform3f(prog.at('uFlashAt'), eye.x + f3.x * 0.7 + r3.x * 0.12, eye.y + f3.y * 0.7 - 0.05, eye.z + f3.z * 0.7 + r3.z * 0.12)
+        gl.uniformMatrix4fv(prog.at('uViewProj'), false, viewProj)
+      }
+      const empty = (): void => {
+        for (const b of [box, ball, limb]) b.clear()
+      }
 
       gl.viewport(0, 0, scene.width, scene.height)
       gl.depthMask(true)
       gl.disable(gl.BLEND)
       gl.enable(gl.DEPTH_TEST)
-      gl.depthRange(0.06, 1)
       gl.clearColor(0.02, 0.03, 0.05, 1)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      main.use()
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, reach)
-      gl.uniform1i(main.at('uReach'), 0)
-      gl.uniform3fv(main.at('uLight'), lightAt)
-      gl.uniform4fv(main.at('uGlow'), glow)
-      gl.uniform4fv(main.at('uFeet'), feet)
-      gl.uniform3f(main.at('uEye'), cam.x, cam.y, cam.z)
-      gl.uniform1f(main.at('uDown'), down)
-      gl.uniform1f(main.at('uTime'), now)
-      gl.uniform2f(main.at('uSize'), scene.width, scene.height)
-      const flash = Math.max(0, 1 - (now - s.player.firedAt) / 0.055)
-      gl.uniform1f(main.at('uFlash'), flash)
-      gl.uniform3f(main.at('uFlashAt'), eye.x + f3.x * 0.7 + r3.x * 0.12, eye.y + f3.y * 0.7 - 0.05, eye.z + f3.z * 0.7 + r3.z * 0.12)
+
+      // What covers most goes first, so what it hides is never shaded. The gun, in a sliver of the depth range of its
+      // own, so no wall cuts it.
+      gl.depthRange(0, 0.06)
+      empty()
+      const muzzle = held(f, { r: r3, u: u3, f: f3 })
+      const gunVp = multiply(perspective(GUN_FOV, f.w / f.h, 0.02, 10), viewOf(eye))
+      lit(main, gunVp)
+      gl.uniform1f(main.at('uInstanced'), 1)
+      for (const b of [box, ball, limb]) b.draw()
+
+      gl.depthRange(0.06, 1)
+      empty()
+      for (const g of s.ghouls) ghoul(g, now, f.alpha)
+      for (const g of s.corpses) ghoul(g, now, 1)
+      for (const l of s.loot) loot(l, now)
       gl.uniformMatrix4fv(main.at('uViewProj'), false, vp)
-      const things = (first: boolean): void => {
-        gl.uniform1f(main.at('uInstanced'), 0)
-        roomMesh.draw()
-        gl.uniform1f(main.at('uInstanced'), 1)
-        for (const b of [box, ball, limb]) first ? b.draw() : b.redraw()
-      }
-      // The room upside down first, then the wet floor over it, then the room.
-      gl.uniform1f(main.at('uMirror'), 1)
-      things(true)
-      gl.clear(gl.DEPTH_BUFFER_BIT)
-      gl.uniform1f(main.at('uMirror'), 0)
+      for (const b of [box, ball, limb]) b.draw()
+      gl.uniform1f(main.at('uInstanced'), 0)
+      roomMesh.draw()
+      // The room upside down lies under the floor, so it lands only where the floor will show; then the wet floor over it.
+      lit(mirror, vp)
+      gl.uniform1f(mirror.at('uInstanced'), 0)
+      roomMesh.draw()
+      gl.uniform1f(mirror.at('uInstanced'), 1)
+      for (const b of [box, ball, limb]) b.redraw()
+      main.use()
       gl.uniform1f(main.at('uInstanced'), 0)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.SRC_ALPHA)
       floorMesh.draw()
-      gl.disable(gl.BLEND)
-      things(false)
       drawAir(f, vp, r3, u3)
 
-      // The gun last, in a sliver of the depth range of its own, so no wall cuts it.
-      gl.depthMask(true)
-      gl.disable(gl.BLEND)
       gl.depthRange(0, 0.06)
-      box.clear()
-      ball.clear()
-      limb.clear()
-      const muzzle = held(f, { r: r3, u: u3, f: f3 })
-      const gunVp = multiply(perspective(GUN_FOV, f.w / f.h, 0.02, 10), viewOf(eye))
-      main.use()
-      gl.uniformMatrix4fv(main.at('uViewProj'), false, gunVp)
-      gl.uniform1f(main.at('uInstanced'), 1)
-      for (const b of [box, ball, limb]) b.draw()
       if (flash > 0 || now - s.player.firedAt < 0.4) {
         air.use()
         gl.uniformMatrix4fv(air.at('uViewProj'), false, gunVp)
@@ -914,6 +930,7 @@ export const makeOpus: MakeLook = ({ scene, hud }) => {
       for (const b of [box, ball, limb, soft, cone, shaft]) b.dispose()
       gl.deleteTexture(reach)
       gl.deleteProgram(main.id)
+      gl.deleteProgram(mirror.id)
       gl.deleteProgram(air.id)
     },
   }
