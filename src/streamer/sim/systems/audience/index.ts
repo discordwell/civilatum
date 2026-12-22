@@ -321,9 +321,9 @@ export function stakeHeat(s: GameState, bet: number = s.gacha.bet): number {
 }
 
 /** What a second of balls at this stake is worth to chat before their pace, novelty and whose hands drop them. */
-function stakeValue(s: GameState): number {
+export function stakeValue(s: GameState, bet: number = s.gacha.bet): number {
   const crowd = Math.min(1, Math.sqrt(s.audience.fans / T.gachaCrowdFans))
-  return T.gachaSmall + (T.gachaBig - T.gachaSmall) * stakeHeat(s) * crowd
+  return T.gachaSmall + (T.gachaBig - T.gachaSmall) * stakeHeat(s, bet) * crowd
 }
 
 /** What one source on stream is worth a second at full share, now (stream.md 3). Chat's demands name the best. */

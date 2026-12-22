@@ -5,6 +5,7 @@ export const GACHA: {
   startBet: number
   smallHeat: number
   bigHeat: number
+  showBalls: number
   autoRate: number
   autoFloor: number
   handSec: number
@@ -23,6 +24,8 @@ export const GACHA: {
    */
   smallHeat: 0.2,
   bigHeat: 0.6,
+  /** The money in hand, in balls at a bet, from which the game tells the player to raise to it: a minute or two of them. */
+  showBalls: 60,
   /** Claude Auto-Spin's drops a second (SPEC 10: one a second, worth 0.85 of hand play). */
   autoRate: 1,
   /** Claude stops dropping while money is under this (the shop's words: "Stops under $1,000"). */

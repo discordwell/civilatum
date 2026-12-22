@@ -4,6 +4,7 @@
 // it, a test or a bot reads it. Nothing here moves interest: S = content x talk x face x chat x two-track is index.ts's.
 import type { GameState } from '../../types'
 import { CHAT } from '../chat/tuning'
+import { GACHA } from '../gacha/tuning'
 import { windowOf } from '../desk/layout'
 import type { PaneId, Source } from '../desk/types'
 import { handsOnGame, talkShare } from '../senses'
@@ -17,6 +18,7 @@ import {
   interestTarget,
   pausedGame,
   sourceValue,
+  stakeValue,
   talkFactor,
   worthOnAir,
 } from '.'
@@ -28,11 +30,12 @@ import {
  * - empty: half the frame or more shows nothing worth watching.
  * - quiet: the talk factor sits near its silent value, and nobody talks now.
  * - bored: the face reads bored now (a face left neutral drifts there), and its factor sits short of what a grin makes.
+ * - stake: Gacha Gamblor drops balls that are small for the channel, and a bigger bet is open that the money can stand.
  * - better: another source would be clearly worth more on stream than what is on played by hand (by chat's own demand
  *   edge), counting the talk the keys lose on the way there.
  * - asks: chat's questions go unanswered.
  */
-export type WhyKind = 'idle' | 'empty' | 'quiet' | 'bored' | 'better' | 'asks'
+export type WhyKind = 'idle' | 'empty' | 'quiet' | 'bored' | 'stake' | 'better' | 'asks'
 
 /** Where the keys are: on the game the reason names, in a terminal, or elsewhere (chat, the inbox, another game). */
 export type Hands = 'game' | 'terminal' | 'other'
@@ -86,6 +89,12 @@ function worth(s: GameState, src: Source): number {
   const rate = s.money.balance < s.gacha.bet ? 0 : 1
   const played = { ...i, gacha: { ...i.gacha, rate, auto: false } }
   return sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, 'gacha')
+}
+
+/** The next bet up, while the money pays enough balls at it to be a show and not a farewell; null when there is none. */
+function nextStake(s: GameState): number | null {
+  const up = GACHA.bets.slice(0, s.gacha.open).find((b) => b > s.gacha.bet)
+  return up !== undefined && s.money.balance >= up * GACHA.showBalls ? up : null
 }
 
 /**
@@ -161,6 +170,8 @@ export function interestWhy(s: GameState, up = false): Why | null {
   if (talkShare(s) < 0.25 && !s.senses.talking) options.push(['quiet', main, talkFactor(s) / talkTop])
   if (s.senses.expr === 'bored') options.push(['bored', main, faceFactor(s) / faceTop])
   if (a.inputs.asksAnswered !== null && a.inputs.asksAnswered < 0.5) options.push(['asks', main, chatFactor(s) / (T.chatBase + T.chatGain)])
+  const raise = main === 'gacha' ? nextStake(s) : null
+  if (raise !== null) options.push(['stake', 'gacha', stakeValue(s) / stakeValue(s, raise)])
   const sources = (Object.keys(PANE_OF) as Source[]).filter((x) => windowOf(s.desk, PANE_OF[x]!))
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
   // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.

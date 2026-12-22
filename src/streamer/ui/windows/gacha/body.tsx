@@ -7,9 +7,12 @@ import { GachaView } from '../../../gacha/GachaView'
 import type { GachaViewHandle } from '../../../gacha/GachaView'
 import { useAudio } from '../../../gacha/audio'
 import type { SpinCount } from '../../../gacha/types'
-import { autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
+import { STAKE_TEXT } from '../../../content/screens'
+import { stakeHeat } from '../../../sim/systems/audience'
+import { GACHA, autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
 import { owns } from '../../../sim/systems/upgrades'
-import { fmtInt } from '../../format'
+import type { GameState } from '../../../sim/types'
+import { fmtInt, fmtMoney } from '../../format'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
@@ -23,6 +26,14 @@ function spin(count: SpinCount): boolean {
   const before = getState().gacha.machine.nextId
   act({ type: 'gacha/spin', count })
   return getState().gacha.machine.nextId !== before
+}
+
+/** What the machine says of the bet: how this chat takes a ball of that size. */
+function stakeOf(s: GameState) {
+  const heat = stakeHeat(s)
+  const tone = heat < GACHA.smallHeat ? 'dull' : heat < GACHA.bigHeat ? 'fair' : 'hot'
+  const title = STAKE_TEXT.title.replace('{bet}', fmtMoney(s.gacha.bet)).replace('{fans}', fmtInt(s.audience.fans))
+  return { says: STAKE_TEXT[tone], heat, tone, title } as const
 }
 
 export default function GachaBody({ pane, focused }: BodyProps) {
@@ -39,6 +50,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       clock={clock}
       bet={g.bet}
       bets={betsOpen(s)}
+      stake={stakeOf(s)}
       nextBet={next ? { bet: next.bet, needs: `${fmtInt(next.fans / 1000)}k fans` } : undefined}
       onBet={(bet) => act({ type: 'gacha/bet', bet })}
       onSpin={spin}

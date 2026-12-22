@@ -23,7 +23,7 @@ import { MicBars } from './MicBars'
 import { SoundButton } from './SoundButton'
 import { FastChip, ProjectMeter } from './ProjectMeter'
 import { WaitingChips, anyWaits, showsPresets, showsStrip, useRoom } from './Waiting'
-import { NEAR_ZERO, WhyLine, useWhy } from './WhyLine'
+import { ExcitementLine, NEAR_ZERO, WhyLine, excitementShown, useWhy } from './WhyLine'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Deadwatch. */
 export const LEAVING_LINE = NEAR_ZERO
@@ -57,11 +57,12 @@ function Interest({ s }: { s: GameState }) {
   const rate = grace ? Math.max(0, interestRate(s)) : interestRate(s)
   const tone = a.interest >= 80 ? 'hot' : a.interest < LEAVING_LINE ? 'cold' : ''
   const why = useWhy(s)
+  const excited = excitementShown(s)
   // Day 1's floor holds the needle: the rate says so where it would read "+0.0/s" (play-first10: five minutes at 10).
   const floor = floorOf(s)
   const held = live && floor > 0 && rate === 0 && a.interest <= floor + 1e-6
   return (
-    <span className={`sm-bar-cell sm-interest${why ? ' why' : ''}${leaving ? ' leaving' : ''}`} data-cell="interest">
+    <span className={`sm-bar-cell sm-interest${why || excited ? ' why' : ''}${leaving ? ' leaving' : ''}`} data-cell="interest">
       {/* While chat leaves, the countdown takes the label's room: the bar says what it is. */}
       {!leaving && <span className="sm-bar-label">Interest</span>}
       <span className={`sm-interest-bar ${tone}`}>
@@ -78,7 +79,7 @@ function Interest({ s }: { s: GameState }) {
           </span>
         </>
       )}
-      {why && <WhyLine said={why} />}
+      {why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}
     </span>
   )
 }

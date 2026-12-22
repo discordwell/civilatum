@@ -297,6 +297,8 @@
 @keyframes gg-glint { 0%, 35% { translate: -110% 0; } 75%, 100% { translate: 110% 0; } }
 
 .gg-bet {
+  position: relative;
+  overflow: hidden;
   flex: none;
   display: flex;
   align-items: center;
@@ -308,21 +310,37 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 46px;
-  font-size: 13px;
+  min-width: 70px;
+  font-size: 14px;
   font-weight: 800;
   font-stretch: 85%;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
-.gg-bet small { font-size: 9px; font-weight: 650; font-stretch: 100%; color: #cbb6e6; }
+.gg-bet small { font-size: 10px; font-weight: 650; font-stretch: 85%; white-space: nowrap; color: #cbb6e6; }
+/* What the bet is to chat: the control's floor lights up as it rises, from a dull violet to the machine's gold. */
+.gg-heat {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #7d6aa6;
+  transition: width 260ms cubic-bezier(0.2, 0.8, 0.2, 1), background 260ms;
+}
+.gg-fair .gg-heat { background: #ff8fd2; }
+.gg-hot .gg-heat { background: linear-gradient(90deg, #ff8f3f, #ffd15c); box-shadow: 0 0 10px rgba(255, 190, 90, 0.8); }
+.gg-bet.gg-dull small { color: #a896c4; }
+.gg-bet.gg-fair small { color: #ffc6ef; }
+.gg-bet.gg-hot small { color: #ffd98a; }
 .gg .gg-step { width: 22px; height: 100%; padding: 0; font-size: 18px; font-weight: 800; color: #ffc6ef; background: none; }
 .gg .gg-step:disabled { opacity: 0.25; cursor: default; }
-.gg-compact .gg-bet span { min-width: 40px; font-size: 12px; }
+.gg-compact .gg-bet span { min-width: 62px; font-size: 12px; }
+.gg-compact .gg-bet small { font-size: 9px; }
 .gg-compact .gg-step { width: 18px; }
 .gg-large .gg-bet { border-radius: 12px; }
-.gg-large .gg-bet span { min-width: 64px; font-size: 17px; }
-.gg-large .gg-bet small { font-size: 11px; }
+.gg-large .gg-bet span { min-width: 84px; font-size: 19px; }
+.gg-large .gg-bet small { font-size: 12px; }
 .gg-large .gg-step { width: 30px; font-size: 22px; }
 
 @media (prefers-reduced-motion: reduce) {
