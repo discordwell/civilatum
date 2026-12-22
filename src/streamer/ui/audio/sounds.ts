@@ -304,6 +304,103 @@ const TABLE = {
     },
   },
 
+  // ---------- the cutscene that opens day 2 ----------
+  phoneBuzz: {
+    label: 'Phone buzzes on the desk',
+    when: 'the cutscene: a notification (v = 1: the long one that takes it over the edge)',
+    bus: 'desk',
+    play: (o, t, { v = 0.4 }) => {
+      // A motor against wood: a low square wave, chopped, with the desk rattling under it.
+      const pulses = Math.round(3 + v * 5)
+      for (let i = 0; i < pulses; i++) {
+        const at = t + i * 0.085
+        tone(o, { t: at, f: 148, type: 'square', a: 0.006, hold: 0.045, d: 0.03, peak: 0.085, lp: 620 })
+        noise(o, { t: at, a: 0.004, d: 0.06, peak: 0.05, bp: 340, q: 1.4 })
+      }
+      return pulses * 0.085
+    },
+  },
+  thud: {
+    label: 'Phone hits the floor',
+    when: 'the cutscene: the phone has gone over the edge of the desk',
+    bus: 'desk',
+    play: (o, t) => {
+      tone(o, { t, f: 130, to: 48, glide: 0.09, a: 0.001, d: 0.2, peak: 0.2 })
+      noise(o, { t, d: 0.05, peak: 0.1, lp: 1400 })
+      noise(o, { t: t + 0.13, d: 0.03, peak: 0.035, bp: 1900, q: 1.5 })
+      return 0.25
+    },
+  },
+  filmChord: {
+    label: 'The launch film',
+    when: 'the cutscene: a line of the launch film appears (n = which)',
+    bus: 'alert',
+    play: (o, t, { n = 0 }) => {
+      const [low, ...rest] = [[48, 64, 67, 71, 74], [45, 60, 64, 67, 71], [41, 60, 65, 69, 76]][n % 3]!
+      tone(o, { t, f: mtof(low!), a: 0.3, hold: 1.2, d: 1.4, peak: 0.06 })
+      pad(o, t, rest, 1.3, 0.016, 0.5)
+      mallet(o, { t: t + 0.12, f: mtof(rest[3]! + 12), peak: 0.05, d: 1.2, send: 0.5 })
+      return 3
+    },
+  },
+  keyTap: {
+    label: 'A key typed in the launch film',
+    when: 'the cutscene: a letter of the prompt (v = 1: Enter)',
+    bus: 'desk',
+    gap: 0.03,
+    play: (o, t, { v = 0.4 }) => {
+      noise(o, { t, d: 0.014, peak: 0.05 + 0.05 * v, bp: 2300, q: 1.1 })
+      tone(o, { t, f: 260 - 90 * v, a: 0.001, d: 0.03 + 0.03 * v, peak: 0.04 + 0.05 * v })
+      return 0.06
+    },
+  },
+  worldPop: {
+    label: 'The car game appears',
+    when: 'the cutscene: the car game pops into being, a piece at a time',
+    bus: 'desk',
+    play: (o, t) => {
+      seq([60, 64, 67, 72, 76, 79, 84], t, 0.085, (m, at) => {
+        tone(o, { t: at, f: mtof(m) * 0.7, to: mtof(m), glide: 0.04, a: 0.002, d: 0.09, peak: 0.1 })
+      })
+      return 0.7
+    },
+  },
+  carFall: {
+    label: 'The car leaves the world',
+    when: 'the cutscene: the car has driven off the edge of its game',
+    bus: 'desk',
+    play: (o, t) => {
+      tone(o, { t, f: 1250, to: 260, glide: 0.6, a: 0.02, hold: 0.4, d: 0.2, peak: 0.07 })
+      return 0.65
+    },
+  },
+  youWin: {
+    label: 'YOU WIN!',
+    when: 'the cutscene: the car game thinks that went well',
+    bus: 'desk',
+    play: (o, t) => {
+      seq([72, 76, 79, 84], t, 0.09, (m, at, i) => {
+        tone(o, { t: at, f: mtof(m), type: 'square', a: 0.002, d: i === 3 ? 0.35 : 0.08, peak: 0.05, lp: 3600 })
+      })
+      return 0.7
+    },
+  },
+  slam: {
+    label: 'The name slams in',
+    when: 'the cutscene: VIBESLOP',
+    bus: 'alert',
+    prio: 8,
+    play: (o, t) => {
+      tone(o, { t, f: 120, to: 34, glide: 0.35, a: 0.001, hold: 0.05, d: 0.9, peak: 0.18 })
+      noise(o, { t, d: 0.22, peak: 0.12, lp: 2600, lpTo: 300, send: 0.4 })
+      for (const m of [36, 43, 48, 55]) {
+        const stab = { a: 0.004, hold: 0.2, d: 1, peak: 0.028, lp: 2600, lpTo: 300, send: 0.3 }
+        tone(o, { t, f: mtof(m), type: 'sawtooth', ...stab })
+      }
+      return 1.5
+    },
+  },
+
   // ---------- chat is leaving ----------
   heartbeat: {
     label: 'Heartbeat',
