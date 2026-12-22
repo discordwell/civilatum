@@ -228,13 +228,14 @@ function excitedAside(s: GameState): Aside | null {
   return { odds, lines: [...pro, ...old, ...(playsWell(s) ? aim : []), ...(!first ? more : left ? [] : relief)] }
 }
 
-/** The size of the balls dropping, when it is worth a word: small for the channel, or big with a crowd to see it. */
+/** The size of the balls dropping, when it is worth a word: small for the channel, or big before a crowd having fun. */
 function stakeAside(s: GameState): Aside | null {
   if (s.audience.inputs.gacha.rate < 0.1) return null
   const odds = CHAT.stakeShare
   const heat = stakeHeat(s)
   if (heat < GACHA.smallHeat) return { odds, lines: STAKE_CHAT.small }
-  return heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd ? { odds, lines: STAKE_CHAT.big } : null
+  const gasps = heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd && s.audience.mood >= 2
+  return gasps ? { odds, lines: STAKE_CHAT.big } : null
 }
 
 export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.tier, 0, BUILD_BY_TIER.length - 1)]!
