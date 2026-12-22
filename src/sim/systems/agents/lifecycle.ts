@@ -269,7 +269,7 @@ function applyOffRails(s: GameState, a: Agent, def: OffRailsDef): void {
     case 'usage':
       return burnUsage(s, a.accountId, cost)
     case 'jobSecurity':
-      return adjustSecurity(s, -cost, def.title)
+      return adjustSecurity(s, -cost, def.title, 'agents')
   }
 }
 

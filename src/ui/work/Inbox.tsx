@@ -37,7 +37,7 @@ interface InboxProps {
   memory: WorkMemory
   reply: ReplyView | null // the selected email's reply field
   mash: number
-  enterTo: 'respond' | 'join' | null
+  enterTo: 'respond' | 'join' | 'callIn' | null
   arming: boolean // the selected email came up by itself just now: Enter and Backspace wait (model settled)
   next: Next
   raised: boolean
@@ -239,7 +239,7 @@ interface RowProps {
   onRespond: (e: Email) => void
   onArchive: (ids: string[]) => void
   mash: number
-  enterTo: 'respond' | 'join' | null
+  enterTo: 'respond' | 'join' | 'callIn' | null
   batch: boolean // emails are checked: Backspace archives those, not this one alone
 }
 
@@ -316,7 +316,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
                 key={a}
                 variant={a === 'respond' ? 'primary' : 'default'}
                 disabled={!actionEnabled(e, a)}
-                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch || keepsReply([e.id], e, typedOn()) ? undefined : 'Backspace'}
+                keyHint={a === 'respond' ? (enterTo === 'respond' || enterTo === null ? 'Enter' : undefined) : batch || keepsReply([e.id], e, typedOn()) ? undefined : 'Backspace'}
                 title={a === 'respond' && !actionEnabled(e, a) ? 'Type the reply first' : undefined}
                 onClick={() => (a === 'respond' ? onRespond(e) : onArchive([e.id]))}
               >

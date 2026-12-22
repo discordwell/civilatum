@@ -98,6 +98,10 @@
 .sc-meet-short { flex-direction: row; align-items: baseline; gap: 8px; }
 .sc-meet-short b { padding-right: 0; flex: 0 1 auto; }
 .sc-meet-short span { flex: 1 1 auto; padding-right: 46px; }
+/* half an hour beside another: the title over its time, or neither can be read */
+.sc-meet-half { flex-direction: column; align-items: stretch; gap: 0; padding-top: 1px; }
+.sc-meet-half span { padding-right: 0; }
+.sc-meet-hr { border-left-color: var(--work-red); }
 .sc-meet-over { opacity: 0.55; }
 .sc-meet-skipped { background: repeating-linear-gradient(135deg, #efe9dc 0 6px, #e4ddcc 6px 12px); border-left-color: var(--work-red); }
 .sc-meet-skipped b { text-decoration: line-through; color: var(--work-grey); }

@@ -5,8 +5,7 @@ import { beforeAll, expect, it, vi } from 'vitest'
 import { Player } from './bot/player'
 import { PROFILES, PriorityPolicy } from './bot/policies'
 import { createGame, dispatch, step } from './sim/core'
-import { fixtureState } from './sim/fixtures'
-import type { FixtureName } from './sim/fixtures'
+import { FIXTURES, fixtureState } from './sim/fixtures'
 import { TICK_SEC } from './sim/types'
 import type { Action, GameState } from './sim/types'
 import { BriefScreen } from './ui/screens/BriefScreen'
@@ -108,20 +107,38 @@ it('a run saved mid-day and loaded goes on exactly as the one that was never sav
 
 // The save check learns what a state may hold from the fixtures, so a field or a kind of value that a system starts
 // writing and no fixture has would turn away real saves.
+const turnedAway = (states: GameState[]): string[] =>
+  states.filter((s) => (saveGame(s), !readSave().ok)).map((s) => `day ${s.clock.day}, ${s.clock.phase}, HR's file: ${s.job.plan?.stage ?? 'none'}`)
+
 it('every morning and every night of the run can be saved and continued', () => {
-  for (const s of calm) {
-    saveGame(s)
-    expect(readSave().ok, `day ${s.clock.day}, ${s.clock.phase}`).toBe(true)
+  expect(turnedAway(calm)).toEqual([])
+})
+
+// The average player never meets HR. Saved on the brief with her waiting, a run was turned away as unreadable, and gone.
+it('so can those of somebody whom HR calls in', () => {
+  const s = createGame(SEED, 'standard')
+  const bot = new Player(s, PROFILES.desk, SEED, new PriorityPolicy(PROFILES.desk))
+  const nights: GameState[] = []
+  while (s.clock.day < 6) {
+    if (s.clock.phase === 'day') {
+      bot.update(TICK_SEC)
+      step(s, TICK_SEC)
+    } else {
+      nights.push(copy({ ...s, outbox: [] }))
+      if (s.clock.phase === 'brief') bot.startDay()
+      dispatch(s, { type: s.clock.phase === 'brief' ? 'clock/startDay' : 'clock/nextDay' })
+    }
+    bot.observe(s.outbox)
+    s.outbox.length = 0
   }
+  expect(new Set(nights.map((n) => n.job.plan?.stage))).toEqual(new Set([undefined, 'called', 'on', 'probation']))
+  expect(turnedAway(nights)).toEqual([])
 })
 
 // Older builds' saves are told apart by the fields the check knows. One it does not know can be missing from an old
 // save that is then let in, and draws a black page on every reload.
 it('a save without any one field the running game writes is turned away', () => {
-  const mayBeMissing = /^\.economy\.fridge\.|\.accounts\[\]\.note$|\.posts\[\]\.(about|tagged)$|\.leak$|\.target\.id$/
-  // The check does not know these (save.ts filledFixture leaves them null). Filling them in changes the shape and so
-  // retires every save there is: do it with the next change of the state, which does that anyway.
-  const notKnownYet = /^\.agents\.list\[\]\.course\.|^\.work\.emails\[\]\.handled\./
+  const mayBeMissing = /^\.economy\.fridge\.|^\.job\.record\[\]\.(lost|went)\.\w+(\.example)?$|\.accounts\[\]\.note$|\.posts\[\]\.(about|tagged)$|\.leak$|\.target\.id$/
   const tried = new Set<string>()
   const letIn: string[] = []
   for (const s of calm) {
@@ -134,7 +151,7 @@ it('a save without any one field the running game writes is turned away', () => 
       for (const k of Object.keys(o)) {
         const at = `${path}.${k}`
         walk(o[k], at)
-        if (tried.has(at) || mayBeMissing.test(at) || notKnownYet.test(at)) continue
+        if (tried.has(at) || mayBeMissing.test(at)) continue
         tried.add(at)
         const value = o[k]
         delete o[k]
@@ -148,10 +165,8 @@ it('a save without any one field the running game writes is turned away', () => 
   expect(letIn).toEqual([])
 }, 60_000)
 
-const NAMED: FixtureName[] = ['busy', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry', 'won', 'lost']
-
 it('every screen draws whatever the run brings, and every place and ending', () => {
-  for (const name of NAMED) drawn.push({ at: name, html: draw(fixtureState(name)) })
+  for (const name of FIXTURES) drawn.push({ at: name, html: draw(fixtureState(name)) })
   // Only where a word cannot be the text itself: the agents show code, "undefined" and all.
   const missing = / (?:class|style|transform|d|c?[xy]|r|width|height)="[^"]*\b(?:NaN|undefined)\b|\[object /
   expect(drawn.filter(({ html }) => missing.test(html)).map(({ at }) => at)).toEqual([])

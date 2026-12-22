@@ -4,7 +4,7 @@
     {
       "id": "cos",
       "name": "Dana Whitcombe",
-      "role": "Chief of Staff to the Deputy Secretary"
+      "role": "Chief of Staff (Staff of One)"
     },
     {
       "id": "ciso",
@@ -48,7 +48,7 @@
       "from": "cos",
       "urgency": 2,
       "context": "any",
-      "text": "The Deputy Secretary wants a one-pager by 3. One page. Last time it was not.",
+      "text": "Upstairs wants a one-pager by 3, with the new cover sheet. The cover sheet is two pages.",
       "replies": [
         {
           "text": "Can it be a GitHub README?",
@@ -337,7 +337,7 @@
       "from": "cos",
       "urgency": 3,
       "context": "any",
-      "text": "The Deputy Sec is in the elevator. 90 seconds. Give me one number that sounds like progress.",
+      "text": "Harriet is stuck in the elevator with her boss. Give me one number that sounds like progress.",
       "replies": [
         {
           "text": "Tier 3: Classical Era.",
@@ -405,7 +405,7 @@
       "from": "cos",
       "urgency": 2,
       "context": "any",
-      "text": "Budget drill: cut 4% from IT. Not the cloud line. The Deputy Sec likes the word 'cloud.'",
+      "text": "Budget drill: cut 4% from IT. Not the cloud line. Upstairs just learned the word 'cloud.'",
       "replies": [
         {
           "text": "Anything but the Claude line.",
@@ -516,7 +516,7 @@
       "from": "ciso",
       "urgency": 3,
       "context": "incident",
-      "text": "Attacker is reading the Deputy Sec's inbox. Approve isolating the mail server? Y/N",
+      "text": "Attacker is in Harriet's inbox and has started replying all. Approve isolating the mail server? Y/N",
       "replies": [
         {
           "text": "Y",
@@ -601,7 +601,7 @@
       "from": "cos",
       "urgency": 3,
       "context": "incident",
-      "text": "The Deputy Sec wants a status every 30 min. It's been 41. Where is my status.",
+      "text": "Upstairs wants a status every 30 min. It's been 41. Seven other people will also tell you this.",
       "replies": [
         {
           "text": "Contained-ish. Full update in 5.",
@@ -1023,7 +1023,7 @@
       "from": "cos",
       "urgency": 3,
       "context": "heat",
-      "text": "The Deputy Sec's nephew showed her your game. She asked if Treasury is a playable civ. Do NOT say yes.",
+      "text": "Harriet's nephew showed her your game. She asked if Treasury is a playable civ. Do NOT say yes.",
       "replies": [
         {
           "text": "Only in the DLC.",
@@ -1270,7 +1270,7 @@
       "from": "cos",
       "urgency": 3,
       "context": "away",
-      "text": "The Deputy Secretary noticed you were 'Away' during the 10:00. She noticed out loud.",
+      "text": "Harriet noticed you were 'Away' during the 10:00. She noticed out loud. It's in the minutes.",
       "replies": [
         {
           "text": "Was waiting out a rate limit.",
@@ -1488,7 +1488,7 @@
       "from": "intern",
       "urgency": 1,
       "context": "meeting",
-      "text": "you just told the Deputy Sec 'great point, let me spin up an agent.' is that a thing we say",
+      "text": "you just told harriet's boss 'great point, let me spin up an agent.' is that a thing we say",
       "replies": [
         {
           "text": "It is now.",
@@ -1723,22 +1723,22 @@
       ]
     },
     {
-      "id": "mtg-testimony-murder-board",
-      "title": "Testimony Prep: Murder Board",
+      "id": "mtg-binder-murder-board",
+      "title": "Binder Prep: Murder Board (You Play the Witness)",
       "organizer": "counsel",
       "durationMin": 60,
       "context": "heat",
       "callouts": [
         {
-          "question": "Mock question: 'Were you coding a video game during the breach?'",
-          "bluff": "I was engaged in continuous capability development."
+          "question": "Mock question: 'Was your CIO coding a video game?'",
+          "bluff": "He was engaged in continuous capability development."
         },
         {
-          "question": "Mock question: 'Who pays for your Claude credits?'",
-          "bluff": "I'd refer the Member to my financial disclosure. Page 9."
+          "question": "Mock question: 'Who pays for his Claude credits?'",
+          "bluff": "I'd refer the Member to Tab 12. Tab 12 refers to Tab 9."
         },
         {
-          "question": "Mock question: 'Did your AI close a complaint about you, citing a Code of Conduct?'",
+          "question": "Mock question: 'His AI has a Code of Conduct?'",
           "bluff": "The Code of Conduct speaks for itself. At length."
         },
         {
@@ -1905,7 +1905,7 @@
           "bluff": "COBOL is less a gap and more a heritage."
         },
         {
-          "question": "CIO, the Deputy Secretary asks what 'AI-first' means for us.",
+          "question": "CIO, upstairs is 'AI-first' as of Monday. Meaning what?",
           "bluff": "Humans first. AI a very close, very fast second."
         },
         {
@@ -1947,7 +1947,7 @@
           "bluff": "Verified, in the sense that we believe in them."
         },
         {
-          "question": "CIO, if this fails, who briefs the Deputy Secretary?",
+          "question": "CIO, if this fails, who goes upstairs and says so?",
           "bluff": "Whoever is nearest the door. Procedurally."
         }
       ]
@@ -2000,7 +2000,7 @@
     },
     {
       "id": "mtg-press-availability-prep",
-      "title": "Press Availability Prep (No Questions, Ideally)",
+      "title": "If a Reporter Calls Your Desk (Do Not Answer)",
       "organizer": "comms",
       "durationMin": 30,
       "context": "heat",
@@ -2197,7 +2197,7 @@
     },
     {
       "id": "mtg-all-hands-resilience",
-      "title": "Deputy Secretary's All-Hands: 'Resilience'",
+      "title": "All-Hands: 'Resilience' (Cake) (Small Cake)",
       "organizer": "cos",
       "durationMin": 60,
       "context": "any",
@@ -2222,13 +2222,13 @@
     },
     {
       "id": "mtg-post-incident-briefing",
-      "title": "Deputy Secretary Briefing: Post-Incident",
+      "title": "Pre-Brief for the Briefing Upstairs (Room TBD)",
       "organizer": "cos",
       "durationMin": 60,
       "context": "heat",
       "callouts": [
         {
-          "question": "CIO, the Deputy Secretary wants to know where you were in hour one.",
+          "question": "CIO, upstairs will ask where you were in hour one.",
           "bluff": "Coordinating. Remotely. From a secure location. Indoors."
         },
         {
@@ -2236,11 +2236,11 @@
           "bluff": "Not like this. We've learned. It'll happen differently."
         },
         {
-          "question": "CIO, she asks: is it true about the game?",
+          "question": "CIO, Harriet's boss heard there's a game. Is there?",
           "bluff": "I'd call it a historical simulation exercise."
         },
         {
-          "question": "CIO, final words for the Deputy Secretary?",
+          "question": "CIO, the last slide is blank. What goes on it?",
           "bluff": "Treasury is safe, secure, and shipping. Serving. Serving."
         }
       ]

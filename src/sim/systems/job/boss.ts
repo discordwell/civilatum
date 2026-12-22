@@ -2,54 +2,63 @@
 // surprise, so it gets to be a bit of a surprise for the player as well. They get a text message from their boss at
 // every threshold, with the final one being a notification that they've been put on a performance improvement plan."
 // Your boss reads job security as it moves and texts your phone: once for each rung it falls to or through, the last
-// rung being the performance improvement plan (PIP). Nothing texts below the PIP: the firing that follows is the
-// surprise. The phone (ui/shell/BossText) shows each text a few seconds wherever you are, and keeps the history.
+// rung being the performance improvement plan (job/plan.ts), whose text says HR is waiting for your call. The phone
+// (ui/shell/BossText) shows each text a few seconds wherever you are, and keeps the history.
+// (user, 2026-12-22) "If you're on a rapidly decreasing trajectory, I even think it would be fine to have a call from
+// your manager or from somebody where they're like, 'Hey what's going on?'" When it falls fast she rings instead.
 import { BOSS, BOSS_TEXTS } from '../../../content/boss'
-import type { BossState, BossText, BossTextKind, GameState, SummaryLine } from '../../types'
+import { CAUSES, GOALS, PLAN_GONE, PLAN_LOW, PROBATION_LOW } from '../../../content/hr'
+import type { BossState, BossText, BossTextKind, Finding, GameState, ImprovementPlan, PlanGoal, SummaryLine } from '../../types'
 import { pickQuiet } from '../../rng'
 import { emit } from '../../util'
+import { goneFromWork } from './plan'
+import { tipCause, worstOf } from './record'
 import { JOB_TUNING } from './tuning'
 
 const B = JOB_TUNING.boss
+const CALL = JOB_TUNING.bossCall
 const RUNGS = B.rungs
+const LAST = RUNGS.length - 1 // the plan's rung
+const PLAN_AT = RUNGS[LAST]!.at
 
 export function freshBoss(): BossState {
-  return { rung: 0, pips: 0, texts: [] }
+  return { rung: 0, pips: 0, lately: [], calls: [], texts: [] }
 }
 
-/** True while you are on a performance improvement plan: your boss has texted about every rung. */
-export function onPip(s: GameState): boolean {
-  return s.job.boss.rung === RUNGS.length
-}
-
-/** Where security must climb back to before the rung at `index` can text again; for the PIP, where it ends. */
-function rearmAt(index: number): number {
-  const r = RUNGS[index]!
-  return r.kind === 'pip' ? B.offPip : r.at + B.rearm
-}
+/** Where security must climb back to before the rung at `index`, one above the plan's, can text again. */
+const rearmAt = (index: number): number => RUNGS[index]!.at + B.rearm
 
 /**
- * Each rung security falls to or through texts once, in order down, the PIP last. A big loss that passes several rungs
- * texts each of them, one at a time: in the day the next waits B.spacingSec after the last, so each shows on the phone
- * on its own (ui/shell/BossText). Climbing back past a rung's rearm level lets it text again, in silence, except the
- * PIP: coming off it is one text. Runs each tick of the day (job tick), and once at night after the review (`night`),
- * when the texts come all together: the night's summary quotes them, and a PIP the review brings is that night's.
+ * Each rung security falls to or through texts once, in order down. A big loss that passes several rungs texts each of
+ * them, one at a time: in the day the next waits B.spacingSec after the last, so each shows on the phone on its own
+ * (ui/shell/BossText). A plan does not wait: every text she still owed comes with the plan's, which is the one that
+ * shows. Climbing back past a rung's rearm level lets it text again, in silence. While a plan is on she leaves you to
+ * HR; on probation the rungs above the line are hers again. Runs each tick of the day (job tick), and once at night
+ * after the review (`night`), when the texts come all together: the night's summary quotes them, and a plan the review
+ * brings is that night's.
  */
 export function bossReads(s: GameState, night = false): void {
   const b = s.job.boss
   const sec = s.job.security
-  while (b.rung < RUNGS.length && sec <= RUNGS[b.rung]!.at) {
+  const { plan } = s.job
+  if (plan?.stage === 'called') {
+    while (b.rung <= LAST) sendText(s, RUNGS[b.rung++]!.kind)
+    return
+  }
+  if (plan && !night) {
+    sendWarnings(s, plan.stage)
+    sendGoalTexts(s, plan.goals)
+  }
+  if (plan?.stage === 'on') return
+  b.rung = Math.min(b.rung, LAST)
+  while (b.rung < LAST && sec <= RUNGS[b.rung]!.at) {
+    if (!night && calledOn(s)) return // somebody is waiting for your answer: she can wait too
+    const worst = night || plan ? null : fallingFast(s)
+    if (worst) return ring(s, worst)
     if (!night && justTexted(s)) return
-    const kind = RUNGS[b.rung]!.kind
-    b.rung += 1
-    sendText(s, kind)
-    if (kind === 'pip') b.pips += 1
+    sendText(s, RUNGS[b.rung++]!.kind)
   }
-  while (b.rung > 0 && sec >= rearmAt(b.rung - 1)) {
-    const leaving = onPip(s)
-    b.rung -= 1
-    if (leaving) sendText(s, 'offPip')
-  }
+  while (b.rung > 0 && sec >= rearmAt(b.rung - 1)) b.rung -= 1
 }
 
 /** The last text came today less than B.spacingSec ago: the next one waits, so two never share the screen. */
@@ -58,39 +67,94 @@ function justTexted(s: GameState): boolean {
   return !!t && t.day === s.clock.day && s.clock.elapsedSec - t.sec < B.spacingSec
 }
 
-/** One text from your boss: a line of its kind, the `again` lines once you have been on a PIP before. */
-function sendText(s: GameState, kind: BossTextKind): void {
+/** One text from your boss: a line of its kind, the `again` lines once you have been on a plan before. */
+function sendText(s: GameState, kind: keyof typeof BOSS_TEXTS): void {
   const b = s.job.boss
-  const before = kind === 'offPip' ? b.pips - 1 : b.pips // PIPs before this one
-  const lines = BOSS_TEXTS[kind]
-  const id = s.nextId++
+  const before = s.job.plan || kind === 'offPip' ? b.pips - 1 : b.pips // plans before the one it is about
+  const { first, again, third } = BOSS_TEXTS[kind]
   // The run's dice pick the words without moving: a text changes nothing else that happens (the same game, same day).
-  const text: BossText = { id, kind, text: pickQuiet(s, before > 0 ? lines.again : lines.first, id), day: s.clock.day, minute: s.clock.minute, sec: s.clock.elapsedSec }
-  b.texts.push(text)
-  if (b.texts.length > B.keep) b.texts.splice(0, b.texts.length - B.keep)
-  emit(s, { type: 'bossText', id: text.id, kind })
+  deliver(s, kind, pickQuiet(s, before > 1 && third ? third : before > 0 ? again : first, s.nextId))
 }
+
+/** HR texts the first time a goal comes on track, and the first time it falls off after that: one at a time, while it is so. */
+function sendGoalTexts(s: GameState, goals: PlanGoal[]): void {
+  for (const g of goals) {
+    if (justTexted(s)) return
+    const about = g.onTrack ? 'on' : 'off'
+    if (g.texted.includes(about) || (about === 'off' && !g.texted.includes('on'))) continue
+    g.texted.push(about)
+    deliver(s, 'hr', GOALS[g.kind][about])
+  }
+}
+
+/** HR warns you, each once a day, while there is still something to do about it. */
+function sendWarnings(s: GameState, stage: ImprovementPlan['stage']): void {
+  const warn = (kind: 'low' | 'gone', lines: readonly string[]) => {
+    if (justTexted(s) || s.job.boss.texts.some((t) => t.kind === kind && t.day === s.clock.day)) return
+    deliver(s, kind, pickQuiet(s, lines, s.nextId))
+  }
+  const now = Math.round(s.job.security)
+  if (stage === 'probation') return now <= PLAN_AT ? warn('low', PROBATION_LOW) : undefined
+  if (now <= JOB_TUNING.plan.lowAt) warn('low', PLAN_LOW)
+  if (goneFromWork(s)) warn('gone', PLAN_GONE)
+}
+
+/** On a plan the brief shows the plan where the tip was, so the morning's tip comes from HR, on your phone: not while she talks. */
+export function sendMorningTip(s: GameState): void {
+  const cause = s.job.plan && !s.job.call ? tipCause(s) : null
+  if (cause) deliver(s, 'hr', CAUSES[cause].tip)
+}
+
+function deliver(s: GameState, kind: BossTextKind, text: string): void {
+  const b = s.job.boss
+  const t: BossText = { id: s.nextId++, kind, text, day: s.clock.day, minute: s.clock.minute, sec: s.clock.elapsedSec }
+  b.texts.push(t)
+  if (b.texts.length > B.keep) b.texts.splice(0, b.texts.length - B.keep)
+  emit(s, { type: 'bossText', id: t.id, kind })
+}
+
+// ---------- her call ----------
+
+/** Remember job security at the end of each second of play, for as long as she looks back. */
+export function noteSecond(s: GameState): void {
+  const { lately } = s.job.boss
+  lately.push(s.job.security)
+  if (lately.length > CALL.inSec) lately.shift()
+}
+
+/** Your name was just called in a meeting. */
+export const calledOn = (s: GameState): boolean => s.work.meetings.some((m) => m.callout)
+
+/** What it fell for, when it fell this fast and she has a call left for today and for this run. */
+function fallingFast(s: GameState): Finding | null {
+  const { lately, calls } = s.job.boss
+  const today = calls.filter((day) => day === s.clock.day).length
+  const fast = today < CALL.perDay && calls.length < CALL.perRun && Math.max(...lately) - s.job.security >= CALL.drop
+  return fast ? worstOf(s, s.clock.day) : null
+}
+
+/** She rings, about what cost you the most today, in place of the texts for every rung this fall passed. */
+function ring(s: GameState, worst: Finding): void {
+  const b = s.job.boss
+  while (b.rung < LAST && s.job.security <= RUNGS[b.rung]!.at) b.rung += 1
+  b.calls.push(s.clock.day)
+  s.job.call = { who: 'boss', finding: { ...worst, count: Math.max(1, worst.count) } } // a system lost yesterday costs today too
+  emit(s, { type: 'callStarted', who: 'boss' })
+}
+
+// ---------- the night ----------
 
 /**
  * The boss reads the review's hit at night, unless it fired you (the surprise): what she texts goes in the night's
  * notes, quoted, since the phone shows nothing over the summary. A wasted day 1 that the review takes to the floor so
- * ends on the PIP that night, not at 9:00 the next morning.
+ * ends on the plan that night, not at 9:00 the next morning. `closed`: HR closed your file tonight, and she says so.
  */
-export function nightTexts(s: GameState): SummaryLine[] {
+export function nightTexts(s: GameState, closed: boolean): SummaryLine[] {
   if (s.ending) return []
   const first = s.nextId
+  if (closed) sendText(s, 'offPip')
   bossReads(s, true)
   return s.job.boss.texts
     .filter((t) => t.id >= first)
     .map((t): SummaryLine => ({ label: `${BOSS.name} texted: \u201c${t.text}\u201d`, tone: t.kind === 'offPip' ? 'good' : 'bad' }))
-}
-
-/** The night's report card remembers the plan: put on it today, taken off it today, or still on it. */
-export function pipNotes(s: GameState): SummaryLine[] {
-  const today = s.job.boss.texts.filter((t) => t.day === s.clock.day && (t.kind === 'pip' || t.kind === 'offPip'))
-  const notes: SummaryLine[] = today.map((t) =>
-    t.kind === 'pip' ? { label: 'Put on a performance improvement plan', tone: 'bad' } : { label: 'Off the performance improvement plan', tone: 'good' },
-  )
-  if (today.length === 0 && onPip(s)) notes.push({ label: 'Still on a performance improvement plan', tone: 'bad' })
-  return notes
 }

@@ -822,7 +822,7 @@ const TABLE = {
   // pocket, wherever you are: muffled, lower and longer than the code's buzz on the desk.
   bossText: {
     label: 'Text from your boss',
-    when: 'bossText: a text from your boss reaches your phone (heard from every view)',
+    when: 'bossText: a text from your boss or HR reaches your phone, or your boss rings it (heard from every view)',
     side: 'center',
     gap: 0.5,
     prio: 3,

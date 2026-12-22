@@ -1,6 +1,6 @@
 // Every fixed number in the job rules (docs/DESIGN.md, "Job security, heat and snark"), in one table for the
 // balance pass. Numbers an upgrade can change live in state.mods instead: heatGain, heatDecay, salaryMult.
-import type { BossTextKind } from '../../types'
+import type { BossTextKind, GoalKind } from '../../types'
 
 export const JOB_TUNING = {
   startSecurity: 80,
@@ -23,9 +23,45 @@ export const JOB_TUNING = {
       { kind: 'pip', at: 20 },
     ] as const satisfies readonly { kind: BossTextKind; at: number }[],
     rearm: 10, // a rung texts again only once job security has climbed this far back above it
-    offPip: 40, // climbing back to here takes you off the PIP, with one text: 20 above it
     keep: 12, // texts the phone keeps
     spacingSec: 8, // a fall past several rungs texts each, this far apart in the day, so each shows on its own
+  },
+
+  // The performance improvement plan (user, 2026-12-22). It starts at the last rung above. "They schedule a meeting
+  // exactly 3 days from the unskippable one. ... At the meeting it literally is just: Are you at that 40% mark? ... So
+  // once you pass, by the way, you are on probation for another week. If you get down to 20 again at the end of any day,
+  // they will fire you. After that you can go on another pip. ... If somehow you get on a third one, they just fire you."
+  plan: {
+    pass: 40, // what the second meeting looks at, by the number on the screen
+    reviewDays: 3, // the second meeting is this many days after the first, to the minute
+    probationDays: 7, // nights on probation, the second meeting's own the first
+    count: 2, // plans in a run. The call after that fires you
+    // (user, 2026-12-22) "be on time to 75% of your meetings. respond to 75% of your emails within 3 business hours. Be
+    // available at least 75% of the workday"
+    goals: 3,
+    need: 0.75,
+    mailHours: 3,
+    // (user, 2026-12-22) "If you're on track to complete it, then you get the points and you immediately lose them again
+    // when you're off track. ... Once you pass the 3 days Whatever your score is on the goal, that's just what you keep."
+    hold: 10, // two of the three are the twenty points from the line to 40
+    // "You only get the benefit once you've done a couple of meetings. After your first day it assesses if you're on track
+    // or off track." Fewer than this is too early to say, whatever the day (away: minutes, half a workday).
+    enough: { away: 240, mail: 5, chat: 4, meetings: 2, mistakes: 5, systems: 3 } as Record<GoalKind, number>,
+    // Up to the second meeting what is left undone takes nothing from somebody who looks in at work every so often (plan.ts
+    // covers): this many seconds of the workday without a look, three in-game hours, and it costs what it always did.
+    goneSec: 90,
+    lowAt: 10, // HR texts that it is going the wrong way: at 0 you are fired, second meeting or not
+    lookBackDays: 3, // her record goes back this many days, today included
+    // (user, 2026-12-22) "basically three main things and then other": the rest of the pie. Nobody is shown the threshold.
+    slices: 3,
+    sliceShare: 0.1, // a cause that took less than this share of it is Other, unless it is the first
+  },
+  // Your boss calls instead of texting when job security falls this fast (user, 2026-12-22): "Hey what's going on?"
+  bossCall: {
+    drop: 15, // points lost...
+    inSec: 75, // ...in this many seconds of play
+    perDay: 1,
+    perRun: 3,
   },
 
   // Heat sources. Visible commits only count in work hours; the project marks which output is visible.
@@ -47,8 +83,8 @@ export const JOB_TUNING = {
   congressSecurity: -25,
   congressHeatAfter: 70,
 
-  // A change smaller than this updates the number without a 'security' or 'heat' event, so per-tick drains
-  // (thousandths) do not flood the UI. Work and the incident land their drains once a second, which does count.
+  // A change of heat smaller than this updates the number without a 'heat' event, so what rises or cools a little every
+  // tick does not flood the UI.
   eventMinDelta: 0.01,
 
   // The day-end review. score = handled / (handled + fumbled * fumbleWeight + missed * missWeight). Each item

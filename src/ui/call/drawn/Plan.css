@@ -1,0 +1,94 @@
+/* The improvement plan on the morning brief (.pl-sheet, a printout of HR's slides in the tip's place, 316 wide and 390
+   tall at most) and in the work laptop's corner (.pl-note, 248 x 240). See Plan.tsx. */
+.pl { --pl-good: #2e7d32; --pl-bad: #c5281e; --pl-soft: #6d7788; --pl-title: "Trebuchet MS", "Public Sans Variable", "Segoe UI", sans-serif; font-family: var(--font-work); color: var(--work-ink-strong); }
+.pl.pl h2 { font-family: var(--pl-title); font-style: normal; font-stretch: normal; font-weight: 700; line-height: 1.15; }
+.pl ul { margin: 0; padding: 0; list-style: none; }
+
+.pl-sheet { position: relative; padding: 0 18px 12px; background: #fdfdfb; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 22px 40px rgba(10, 4, 18, 0.55); transform: rotate(-0.8deg); }
+.pl-sheet header { position: relative; height: 54px; margin: 0 -18px; }
+.pl-sheet header svg { position: absolute; inset: 0; width: 100%; height: 66px; }
+.pl-band { fill: #1557b0; }
+.pl-swoosh { fill: #ffa422; }
+.pl-calm .pl-band { fill: #51627f; }
+.pl-calm .pl-swoosh { fill: #c3cede; }
+.pl-sheet header h2 { position: absolute; left: 18px; top: 9px; font-size: 26px; color: #fff; text-shadow: 2px 2px 0 rgba(4, 17, 58, 0.45); white-space: nowrap; }
+
+/* how many: the first thing you look for */
+.pl-sum { display: flex; align-items: baseline; gap: 7px; padding: 15px 0 5px; font-size: 18px; font-weight: 600; }
+.pl-sum.pl-early { padding: 19px 0 8px; font-size: 21px; line-height: 1; }
+.pl-sum b { font-family: var(--pl-title); font-size: 28px; font-weight: 700; line-height: 1; }
+
+.pl li { display: grid; column-gap: 10px; align-items: center; border-top: 1px solid var(--work-rule-soft); }
+.pl-met { color: var(--pl-good); }
+.pl-short { color: var(--pl-bad); }
+.pl-early { color: var(--pl-soft); }
+.pl-badge { display: block; }
+.pl-ask { color: var(--work-ink-strong); font-weight: 600; text-wrap: balance; }
+.pl-count { font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; text-align: right; }
+.pl li em { font-style: normal; font-weight: 700; white-space: nowrap; text-align: right; }
+/* the share so far, and the mark it has to pass */
+.pl-bar { position: relative; display: block; background: linear-gradient(currentColor, currentColor) 0 0 / var(--v) 100% no-repeat #e3ded2; }
+.pl-bar::after { content: ""; position: absolute; left: var(--need); top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--work-ink-strong); }
+
+.pl-sheet li { grid-template-columns: 26px minmax(0, 1fr) auto; row-gap: 3px; padding: 6px 0; }
+.pl-sheet .pl-badge { width: 26px; height: 26px; align-self: start; margin-top: 2px; }
+.pl-sheet .pl-ask { grid-column: 2 / 4; font-size: 16px; line-height: 1.16; }
+.pl-sheet .pl-count { grid-column: 3; grid-row: 2; font-size: 25px; }
+.pl-sheet .pl-bar { grid-column: 2; grid-row: 2; height: 9px; }
+/* the badge and the mark say it, and while it is too early for all of them, the line above them does */
+.pl-sheet li em { display: none; }
+.pl-sum:not(.pl-early) + ul .pl-early .pl-bar { visibility: hidden; }
+.pl-sum:not(.pl-early) + ul .pl-early em { display: block; grid-column: 2; grid-row: 2; font-size: 15px; line-height: 25px; text-align: left; }
+
+.pl footer { color: var(--work-ink); }
+.pl-sheet footer { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -18px -12px; padding: 9px 18px 11px; background: #e8f0fa; font-size: 16px; line-height: 1.2; white-space: nowrap; }
+.pl-sheet footer b { font-size: 17px; color: var(--work-ink-strong); }
+.pl-calm.pl-sheet footer { background: #edf0f4; }
+.pl-sheet footer.pl-now { background: var(--pl-bad); color: #fff; }
+.pl-sheet footer.pl-now b { color: #fff; }
+
+/* probation: one number, and the line under it */
+.pl-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pl-line span { color: var(--work-ink-strong); font-weight: 650; }
+.pl-line b { font-weight: 850; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.pl-line .pl-bar, .pl-line p { grid-column: 1 / 3; }
+.pl-line .pl-bar::after { width: 4px; margin-left: -2px; background: var(--pl-bad); }
+.pl-line.pl-short .pl-bar::after { background: var(--work-ink-strong); }
+.pl-line p { color: var(--work-ink-strong); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.pl-line.pl-short p { color: var(--pl-bad); font-weight: 750; }
+.pl-sheet .pl-line { padding: 26px 0 20px; row-gap: 14px; }
+.pl-sheet .pl-line span { font-size: 20px; }
+.pl-sheet .pl-line b { font-size: 56px; }
+.pl-sheet .pl-line .pl-bar { grid-row: auto; height: 16px; }
+.pl-sheet .pl-line p { font-size: 18px; }
+.pl-note .pl-line { flex: 1; align-content: center; row-gap: 11px; }
+.pl-note .pl-line span { font-size: 16px; }
+.pl-note .pl-line b { font-size: 46px; }
+.pl-note .pl-line .pl-bar { grid-column: 1 / 3; height: 12px; }
+.pl-note .pl-line p { font-size: 14px; }
+
+/* waiting for you */
+.pl-camera { position: relative; overflow: hidden; background: #1f2a40; --z: 1.7; --cx: -600px; --cy: -262px; }
+.pl-camera > svg { display: block; max-width: none; }
+.pl-camera i { position: absolute; left: 8px; top: 8px; padding: 2px 9px; background: var(--work-red); color: #fff; font-size: 14px; font-style: normal; font-weight: 700; }
+.pl-sheet .pl-camera { height: 214px; margin: 0 -18px 14px; }
+.pl.pl-sheet.pl-called h2 { font-size: 25px; }
+.pl-sheet.pl-called p { margin: 8px 0 6px; font-size: 18px; line-height: 1.3; }
+
+/* the work laptop's corner: she blinks there, and no more, beside a day you are busy with */
+.pl-note .oc-breathe, .pl-note .oc-sway, .pl-note .oc-dangle { animation: none; }
+.pl-note { height: 100%; }
+.pl-note .k-govwin-body { display: flex; flex-direction: column; padding: 2px 12px 0; background: var(--work-paper); }
+.pl-note ul { flex: 1; display: flex; flex-direction: column; }
+.pl-note li { flex: 1; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 3px; align-content: center; }
+.pl-note li:first-child { border-top: 0; }
+.pl-note .pl-badge { width: 20px; height: 20px; }
+.pl-note .pl-ask { font-size: 15px; line-height: 1.1; white-space: nowrap; }
+.pl-note .pl-count { font-size: 20px; }
+.pl-note .pl-bar { grid-column: 2; height: 7px; }
+.pl-note li em { font-size: 12px; }
+.pl-note .pl-early { column-gap: 6px; }
+.pl-note footer { margin: 0 -12px; padding: 5px 12px 6px; background: var(--work-beige); font-size: 13px; line-height: 1.2; white-space: nowrap; }
+.pl-note .pl-called { display: flex; flex-direction: column; height: 100%; }
+.pl-note .pl-camera { flex: 1; min-height: 0; margin: -2px -12px 8px; }
+.pl.pl-note h2 { margin-bottom: 8px; font-size: 18px; }

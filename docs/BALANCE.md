@@ -574,7 +574,7 @@ ends day 2 at 24). Below 20 a wasted day 1 starts firing the average; above it a
 
 **The texts.** Four rungs, `JOB_TUNING.boss`: 60, 45 and 30, then the performance improvement plan (PIP) at 20, the
 floor, so a wasted day 1 ends on it. A fall past several rungs texts each, 8 s apart, and the nightly review's fall
-texts that night. A rung texts again only 10 above it, and the PIP ends at 40. The words come from
+texts that night. A rung texts again only 10 above it, and the PIP then ended at 40. The words come from
 the run's dice without moving them (`pickQuiet`), so the texts change no outcome.
 
 `pnpm bot -- --profile expert,average,novice,slacker,helper,ignorer --realism standard --seeds 30 --maxDays 25 --card`,
@@ -1081,7 +1081,9 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 - Commit heat is 0.035 per visible unit, unchanged.
 - Day 1's floor (`JOB_TUNING.firstDayFloor`) is 20.
 - Your boss texts at 60, 45 and 30, and puts you on a performance improvement plan at 20 (`JOB_TUNING.boss`). A rung
-  texts again 10 above it; the plan ends at 40. A fall past several rungs texts each, 8 s apart.
+  texts again 10 above it. A fall past several rungs texts each, 8 s apart. Since 2026-12-22 the plan is a call with
+  goals, a second meeting three days later that looks for 40, and a week of probation (`JOB_TUNING.plan`), and she rings on
+  a fast fall (`docs/balance-log.md`).
 
 ### Rule changes
 
@@ -1113,7 +1115,8 @@ These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
 - **Day 1 cannot fire you** (user, 2026-11-29; `job/index.ts securityFloor`). Security stops at 20 on day 1; from
   day 2 every rule fires you as before.
 - **Your boss texts you as the job slips, the last text a PIP** (user, 2026-11-29; `job/boss.ts`, `content/boss.ts`,
-  `ui/shell/BossText`). The only warning: nothing texts below the PIP.
+  `ui/shell/BossText`). The last text says HR is waiting: the plan is two of her meetings and a probation since
+  2026-12-22 (`docs/DESIGN.md`, "Job security, heat and snark").
 - **Respond or archive** (user, 2026-11-30; `work/emails.ts`). Two actions on an email; a response nobody needed costs
   only the typing, a response to a phish is a click. Archive takes several at once (`work/archive`).
 - **The deputy answers on its own** (user, 2026-11-30; `work/emails.ts expire`). No Delegate button: it answers

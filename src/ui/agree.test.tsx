@@ -9,6 +9,8 @@ import { spotsIn } from '../sim/world'
 import { homeKey } from './home/agents/homeKeys'
 import { createJuice } from './home/agents/juice'
 import { tonightsBill } from './home/tabs/cloudModel'
+import { onKeyDown } from './shell/keys'
+import { loadState } from './store'
 import { routeWorkKey } from './work/model'
 import { LAUNDRY_SPOTS } from './world/LaundryScene'
 import { LOBBY_SPOTS } from './world/LobbyScene'
@@ -70,6 +72,15 @@ it('every letter types on the work laptop with an email open', () => {
     return !(r && typeof r === 'object' && 'type' in r && r.type === 'work/typeReply')
   })
   expect(lost).toEqual([])
+})
+
+// (play-test, 2026-12-22) Your boss rang while a prompt was being typed, the Tab for the next pane put the focus on the
+// bar's Work button, and from then on Space never picked up.
+it('a Tab on a call moves the focus nowhere', () => {
+  loadState(fixtureState('bossAway'))
+  const preventDefault = vi.fn()
+  onKeyDown({ ...press('Tab'), preventDefault } as unknown as KeyboardEvent)
+  expect(preventDefault).toHaveBeenCalled()
 })
 
 // Private windows and blocked site data throw on every read; older builds and other tools leave anything behind.

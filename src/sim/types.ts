@@ -89,13 +89,87 @@ export interface JobState {
   heatStage: number // 0..4, which snark tier the internet has reached (drives feed and work pings)
   heatKnown: boolean // the internet has noticed you (heat stage 1, once a run): from then the UI shows public heat
   boss: BossState // your boss texting your phone as job security falls (job/boss.ts)
+  record: DayRecord[] // HR's record: today last, and the JOB_TUNING.plan.lookBackDays before it (job/record.ts)
+  from: { day: number; security: number } // where HR's chart of you starts: day 1, then the night your last file was closed
+  plan: ImprovementPlan | null // the file HR has open on you (job/plan.ts)
+  call: JobCall | null // somebody is talking to you: the day stands still until it ends (job/endCall)
 }
+
+// (user, 2026-12-22) "With the performance improvement plan, that can be a cutscene. It's a video conference and you
+// have to call in and then when you click, this is just like somebody talking to you. ... This is kind of a good chance
+// to explain game mechanics that the player might have been missing. You should be like, 'Here are the causes,' and sort
+// of, 'Here's how much they matter.'"
+/**
+ * What takes job security, as HR sorts it (job/record.ts): every reason it falls belongs to one.
+ * away: showing as Away. mail, chat: left to run out. meetings: skipped, or silent when called on. mistakes: a wrong
+ * call on mail, a bad reply. systems: fallen, or offline. public: the internet talking, a letter from Congress.
+ * review: a night's D or F. agents: something one of your agents did on its own.
+ */
+export type JobCause = 'away' | 'mail' | 'chat' | 'meetings' | 'mistakes' | 'systems' | 'public' | 'review' | 'agents'
+/** What one cause took: points of job security, and how many things took them (for away, in-game minutes). */
+export interface Loss { points: number; count: number; example?: string } // example: the last one's name, for HR to mention
+export interface Finding extends Loss { cause: JobCause }
+
+/** What HR can ask of you: the causes a player can do something about today. */
+export type GoalKind = Extract<JobCause, 'away' | 'mail' | 'chat' | 'meetings' | 'mistakes' | 'systems'>
+/** How one of them went: `ok` of `all` (away: in-game minutes of the workday; the others count things). */
+export interface Tally { ok: number; all: number }
+/** One day on HR's record: what took job security, by cause, and how each thing she can ask of you went. */
+export interface DayRecord {
+  day: number
+  lost: Partial<Record<JobCause, Loss>>
+  went: Partial<Record<GoalKind, Tally>>
+}
+/**
+ * (user, 2026-12-22) "be on time to 75% of your meetings. respond to 75% of your emails within 3 business hours. Be
+ * available at least 75% of the workday ... The three goals are simply a means to boost your score ... You only get the
+ * benefit once you've done a couple of meetings. After your first day it assesses if you're on track or off track."
+ */
+export interface PlanGoal {
+  kind: GoalKind
+  before: number | null // the share her record showed when she asked for it, 0..1; null: nothing to go by
+  went: Tally // since her call
+  texted: ('on' | 'off')[] // what HR has texted about it: each once
+  early: boolean // too early to say: her first day is not over, or there is not enough of it yet. Never on track while it is
+  onTrack: boolean // JOB_TUNING.plan.need or better: it holds JOB_TUNING.plan.hold points of job security, which go the moment it is not
+}
+/**
+ * The file HR has open on you.
+ * called: job security fell to PLAN_AT, HR waits on Conferral, and until you call in it cannot fall further ("You can
+ *   pause further declines until that starts").
+ * on: her call is over. (user, 2026-12-22) "They schedule a meeting exactly 3 days from the unskippable one. ... At the
+ *   meeting it literally is just: Are you at that 40% mark?"
+ * probation: you passed. (user, 2026-12-22) "you are on probation for another week. If you get down to 20 again at the
+ *   end of any day, they will fire you." The goals are over ("The three goals end once the pip is over ... Whatever your
+ *   score is on the goal, that's just what you keep"), so there are none.
+ * Two files a run. A third time you are called in, and she fires you ("If somehow you get on a third one, they just fire
+ * you"). At 0 you are fired on the spot, file or no file.
+ */
+export interface ImprovementPlan {
+  nth: number // 1 for the first of the run
+  stage: 'called' | 'on' | 'probation'
+  day: number // the day job security fell to it
+  since: { day: number; minute: number } | null // when her call was: the goals count from then, and the second meeting is JOB_TUNING.plan.reviewDays later to the minute
+  until: number | null // probation: its last day
+  findings: Finding[] // what took the most, biggest first: the slices of her pie, and the rest of it goes to Other. Set as the call starts
+  goals: PlanGoal[] // the biggest cause's first. Set as the call starts; none on probation
+}
+/**
+ * A call you are on. hr: a video conference, about the plan, the second meeting three days later (review), or the third
+ * time, when there is no plan. boss: (user, 2026-12-22) "If you're on a rapidly decreasing trajectory, I even think it
+ * would be fine to have a call from your manager or from somebody where they're like, 'Hey what's going on?'": on your
+ * phone, wherever you are, about today's worst cause.
+ */
+export type JobCall = { who: 'hr'; about: 'plan' | 'review' | 'third' } | { who: 'boss'; finding: Finding }
 
 /**
  * What a text from your boss is about: falling through one of the rungs of job security (JOB_TUNING.boss.rungs, top
- * down; the last puts you on a performance improvement plan), or climbing back off the plan.
+ * down; the last puts you on a performance improvement plan), or HR closing your file. The rest are from HR. low: at the
+ * line on probation, or on the way to 0 before her second meeting. gone: nobody has seen you at work for hours, on a plan.
+ * hr: how a goal is going, or what cost you the most yesterday.
  */
-export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip'
+export type HrTextKind = 'low' | 'gone' | 'hr'
+export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | HrTextKind
 export interface BossText {
   id: number
   kind: BossTextKind
@@ -107,6 +181,8 @@ export interface BossText {
 export interface BossState {
   rung: number // how many rungs your boss has texted about, top down: 0 none; all of them is the PIP
   pips: number // times you were put on a performance improvement plan this run: the texts after one know it
+  lately: number[] // job security at the end of each of the last seconds of play today (JOB_TUNING.bossCall.inSec of them)
+  calls: number[] // the days your boss rang you, one entry a call
   texts: BossText[] // newest last, the last JOB_TUNING.boss.keep: the phone's message history
 }
 
@@ -529,7 +605,10 @@ export interface Ending {
   days: number
   rank: string
   cause?: string // what ended the run, in plain words: a firing says what got you fired
+  achievement?: Achievement // what this ending earned
 }
+/** (user, 2026-12-22) "Maybe there's even an achievement for it." */
+export interface Achievement { id: string; title: string; text: string }
 
 export interface Toast { id: number; text: string; tone: 'good' | 'bad' | 'info' | 'hype'; side: 'work' | 'home' | 'room'; ttl: number }
 
@@ -583,6 +662,9 @@ export type Action =
   | { type: 'work/joinMeeting'; meetingId: string }
   | { type: 'work/answerCallout'; meetingId: string }
   | { type: 'work/codeDigit'; digit: number } // one key typed at the lock screen (0-9)
+  // the improvement plan's call (job/plan.ts)
+  | { type: 'job/joinCall' } // HR is waiting: at the work laptop, or from the morning brief, where it starts the day
+  | { type: 'job/endCall' } // hang up, on HR (the plan is on) or on your boss: the day goes on
   | { type: 'incident/contain'; nodeId: string }
   | { type: 'incident/restore'; nodeId: string }
   // home laptop (need view 'home')
@@ -627,15 +709,17 @@ export type GameEvent =
   | { type: 'dayEnd'; day: number }
   | { type: 'workHoursEnd' }
   | { type: 'emailArrived'; emailId: string; urgency: number }
-  | { type: 'emailHandled'; emailId: string; action: EmailAction; by: EmailHand; result: 'right' | 'wrong' | 'unneeded' } // unneeded: a response to mail that wanted Archive
-  | { type: 'emailMissed'; emailId: string }
+  // unneeded: a response to mail that wanted Archive. waited: in-game minutes since it landed
+  | { type: 'emailHandled'; emailId: string; action: EmailAction; by: EmailHand; result: 'right' | 'wrong' | 'unneeded'; waited: number }
+  | { type: 'emailMissed'; emailId: string; waited: number }
   | { type: 'phishClicked'; emailId: string }
   | { type: 'pingArrived'; pingId: string }
-  | { type: 'pingHandled'; pingId: string; good: boolean }
+  | { type: 'pingHandled'; pingId: string; good: boolean; auto: boolean } // auto: the auto-reply, not you
   | { type: 'pingMissed'; pingId: string }
   | { type: 'meetingRinging'; meetingId: string }
   | { type: 'meetingJoined'; meetingId: string }
   | { type: 'meetingSkipped'; meetingId: string }
+  | { type: 'meetingOver'; meetingId: string } // one you joined has ended
   | { type: 'calledOn'; meetingId: string }
   | { type: 'calloutAnswered'; meetingId: string; auto: boolean }
   | { type: 'calloutMissed'; meetingId: string }
@@ -665,8 +749,16 @@ export type GameEvent =
   | { type: 'heat'; delta: number; reason: string }
   | { type: 'heatStage'; stage: number }
   | { type: 'congressLetter' } // heat hit 100: security -25, heat back to 70; the feed posts the letter
-  | { type: 'security'; delta: number; reason: string }
+  // How far job security moved, after any floor, and what for. running: one second's worth of something that goes on
+  // taking it (showing as Away, a system down): the meter adds those up (ui/shell/changes.ts)
+  | { type: 'security'; delta: number; reason: string; cause: JobCause; running: boolean }
   | { type: 'bossText'; id: number; kind: BossTextKind } // a text from your boss reached your phone (job.boss.texts)
+  | { type: 'callStarted'; who: JobCall['who'] }
+  | { type: 'callEnded'; who: JobCall['who'] }
+  | { type: 'planCalled'; nth: number } // job security fell to it: HR is waiting on Conferral
+  | { type: 'planGoal'; kind: GoalKind; onTrack: boolean } // one of the plan's goals came on track or fell off it: the 'security' event after it says what that moved
+  | { type: 'planReviewed'; passed: boolean; met: number } // the second meeting is over: probation, or you are fired. met: the goals that were on track
+  | { type: 'planClosed' } // the probation is over, and so is the file
   | { type: 'spotUsed'; spot: SpotId } // Up at a spot with nothing of the sim's behind it (the fridge, a shop's window, the mailboxes): the UI opens it
   | { type: 'hungry' }
   | { type: 'ate'; foodId: string }

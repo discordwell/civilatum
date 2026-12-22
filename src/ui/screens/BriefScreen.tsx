@@ -3,6 +3,8 @@
 // (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard." Outside the calendar the brief
 // is numbers, bars and at most 45 words: a meter is its name, its status word, its number
 // and its bar, and the one tip is at most nine words.
+// (user, 2026-12-22) "It's a video conference and you have to call in": the morning HR waits, her call is on the calendar
+// at 9:00 and the button is Call in, which starts the day on it.
 // (user, 2026-12-06) "We want to grow the UI as the player encounters components; we don't need to show public heat
 // and breach initially. Just job security & Civilatum." Public heat joins the meters once the internet has noticed
 // you (heat stage 1), the breach once the hackers are in.
@@ -10,12 +12,14 @@ import { useEffect, useState } from 'react'
 import { FINAL_TIER, TIERS } from '../../content/tiers'
 import { ECONOMY } from '../../sim/systems/economy'
 import { INCIDENT_TUNING } from '../../sim/systems/incident'
-import { JOB_TUNING } from '../../sim/systems/job'
+import { JOB_TUNING, PLAN_AT, hrCall } from '../../sim/systems/job'
 import { WORK } from '../../sim/systems/work'
 import { WORK_END_MIN } from '../../sim/types'
 import type { Meeting } from '../../sim/types'
 import { fmtClock, fmtMoney } from '../../sim/util'
 import { initAudio, sfx } from '../audio'
+import { PlanSheet } from '../call/CallScene'
+import { HR_ID, hrMeeting } from '../call/hrMeeting'
 import { Button, GovWindow, Meter, SegmentedMeter, Stage, cx } from '../kit'
 import { act, getState, useGame } from '../store'
 import { calendarRange, layoutMeetings } from './calendar'
@@ -38,10 +42,12 @@ export function BriefScreen() {
     setSaved(saveGame(getState()))
   }, [s.seed, s.clock.day])
 
+  const waits = hrCall(s) // her first call for as long as she waits, or her second one at nine
+  const hers = hrMeeting(s) // on the calendar: that one, or her second one later today
   const clockIn = () => {
     initAudio()
     sfx('send', 'work')
-    act({ type: 'clock/startDay' })
+    act({ type: waits ? 'job/joinCall' : 'clock/startDay' })
   }
   const ready = useScreenKeys((e) => {
     if (e.key === 'Enter') {
@@ -77,7 +83,7 @@ export function BriefScreen() {
           )}
         </header>
 
-        <MeetingCalendar meetings={s.work.meetings} now={s.clock.minute} day={s.clock.day} />
+        <MeetingCalendar meetings={hers ? [hers, ...s.work.meetings] : s.work.meetings} now={s.clock.minute} day={s.clock.day} />
 
         <section className="sc-brief-status" aria-label="Status">
           <StatusRows />
@@ -85,13 +91,20 @@ export function BriefScreen() {
 
         <aside className="sc-brief-side">
           <Review grade={s.job.lastGrade} />
-          <div className="sc-sticky sc-brief-tip">
-            <b>Tip</b>
-            {morningTip(s)}
-          </div>
+          {/* On an improvement plan, the plan is the tip (user, 2026-12-22). */}
+          {s.job.plan ? (
+            <div className="sc-brief-plan">
+              <PlanSheet />
+            </div>
+          ) : (
+            <div className="sc-sticky sc-brief-tip">
+              <b>Tip</b>
+              {morningTip(s)}
+            </div>
+          )}
           <div className="sc-clockin">
             <Button world="game" variant="primary" size="lg" keyHint="Enter" onClick={clockIn} block>
-              Clock in
+              {waits ? 'Call in' : 'Clock in'}
             </Button>
           </div>
         </aside>
@@ -132,12 +145,12 @@ function MeetingCalendar({ meetings, now, day }: { meetings: Meeting[]; now: num
         ))}
         <div className="sc-cal-lanes">
           {layoutMeetings(meetings).map(({ meeting: m, col, cols }) => {
-            const tag = MEETING_STATE[m.state]
+            const tag = m.id === HR_ID && m.state === 'ringing' ? 'Waiting' : MEETING_STATE[m.state]
             const short = m.endMin - m.startMin <= 30
             return (
               <div
                 key={m.id}
-                className={cx('sc-meet', `sc-meet-${m.state}`, short && 'sc-meet-short')}
+                className={cx('sc-meet', `sc-meet-${m.state}`, short && 'sc-meet-short', short && cols > 1 && 'sc-meet-half', m.id === HR_ID && 'sc-meet-hr')}
                 style={{ top: pct(m.startMin), height: `calc(${((Math.max(m.endMin, m.startMin + 15) - m.startMin) / span) * 100}% - 2px)`, left: `${(col / cols) * 100}%`, width: `calc(${100 / cols}% - 4px)` }}
                 title={`${m.title}, ${fmtClock(m.startMin)} to ${fmtClock(m.endMin)}, ${m.organizer}`}
               >
@@ -181,7 +194,7 @@ function StatusRows() {
           <b className={`k-tone-${secTone}`}>{securityWord(sec)}</b>
           <em className="sc-num">{Math.round(sec)}</em>
         </div>
-        <Meter world="game" value={sec / 100} tone={secTone} size="lg" label="Job security" />
+        <Meter world="game" value={sec / 100} tone={secTone} size="lg" label="Job security" marks={!s.job.plan ? undefined : s.job.plan.stage === 'probation' ? PROBATION_MARKS : PLAN_MARKS} />
       </div>
 
       {s.job.heatKnown && (
@@ -246,6 +259,8 @@ const HEAT_MARKS = JOB_TUNING.stageAt.map((h, i, all) => ({
   at: h / JOB_TUNING.congressAt,
   ...(i === all.length - 1 ? { label: heatWord(i + 1), tone: 'alarm' as const } : {}),
 }))
+const PLAN_MARKS = [{ at: JOB_TUNING.plan.pass / 100, label: String(JOB_TUNING.plan.pass) }]
+const PROBATION_MARKS = [{ at: PLAN_AT / 100, label: String(PLAN_AT), tone: 'bad' as const }]
 const BREACH_MARKS = [{ at: (INCIDENT_TUNING.publicStage * INCIDENT_TUNING.breachPerStage) / 100, label: 'Public' }]
 
 /** Yesterday's grade, stamped on an index card under a one-word label, as the tip's post-it has; before the first
