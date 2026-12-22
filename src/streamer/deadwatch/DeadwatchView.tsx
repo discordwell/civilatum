@@ -67,7 +67,7 @@ export interface DeadwatchViewProps {
    * and gives both back when it turns false.
    */
   focus?: boolean
-  /** What covers the game (the desk's facecam), in the view's pixels, so its words keep clear. */
+  /** What covers the game (the desk's facecam), in the view's layout pixels, so its words keep clear. */
   cover?: Box | null
   /** Which look draws it; the page's ?look= when left out. */
   look?: LookId
@@ -264,7 +264,11 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         roll: 0,
         fovY: fovFor(rect.width, rect.height),
       }
-      const hands = { focused: focused(), locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover: p.cover ?? null }
+      // The desk is drawn on a board scaled to the page: the facecam's box is in the board's pixels, the picture in the
+      // page's.
+      const k = rect.width / (wrapRef.current?.offsetWidth || rect.width)
+      const cover = p.cover ? { x: p.cover.x * k, y: p.cover.y * k, w: p.cover.w * k, h: p.cover.h * k } : null
+      const hands = { focused: focused(), locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
       look.draw({
         ...{ s, events, alpha, now, dt: drawnAt < 0 ? 0 : Math.max(0, s.t - drawnAt), eye },
         ...{ w: rect.width, h: rect.height, dpr, hud: hudOf(s, hud, hands, now) },
