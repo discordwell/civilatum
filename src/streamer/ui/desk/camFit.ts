@@ -1,11 +1,12 @@
 // How big the facecam is drawn over the window on air under it, so it hides none of that window's play (play3: the
-// facecam lay over Deadwatch's gang, the course ahead in a playtest, Gacha Gamblor's drop and a full-frame terminal's
-// log). The cam keeps its cells (what is on air is the sim's) and the corner of them nearest the frame's corner; it
-// shrinks, its shape kept, until it clears what the game under it needs seen: in Deadwatch every place the gang can
-// stand, run or walk, and the HUD's corners; in a playtest the course, everything below the sky band; in Gacha Gamblor
-// the board's middle, where the balls drop; over a terminal it takes at most half the log's height, and the terminal
-// starts its log under it (terminal body). Pure, so it is tested and the fit script reads the same numbers.
-import { EYE_COVER, EYE_STAND, FOCAL, FRAME_H, FRAME_W, HORIZON_Y, KINDS, SPOTS } from '../../deadwatch/engine'
+// facecam lay over Deadwatch's targets, the course ahead in a playtest, Gacha Gamblor's drop and a full-frame
+// terminal's log). The cam keeps its cells (what is on air is the sim's) and the corner of them nearest the frame's
+// corner; it shrinks, its shape kept, until it clears what the game under it needs seen: in Deadwatch the level the
+// dead walk at and all under it, and the HUD's corners; in a playtest the course, everything below the sky band; in
+// Gacha Gamblor the board's middle, where the balls drop; over a terminal it takes at most half the log's height, and
+// the terminal starts its log under it (terminal body). Pure, so it is tested and the fit script reads the same
+// numbers.
+import { hudBoxes } from '../../deadwatch/hud'
 import { kindOf, rectPx } from '../../sim/systems/desk'
 import type { DeskState, DeskWindow, Rect } from '../../sim/systems/desk/types'
 import type { Box } from './geometry'
@@ -16,96 +17,23 @@ const BAR = 32
 /** The smallest the cam is drawn, as a share of its size: under this its face is too small to read. */
 export const CAM_MIN_SCALE = 0.4
 
-/** A rect in Deadwatch's frame units: x from the frame's centre, y down from it (deadwatch/engine project). */
-export interface FrameRect {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
-}
+/**
+ * How far over the middle of Deadwatch's picture the dead come, as a share of its height: a walker's head at arm's
+ * length (deadwatch/bodies.ts) is this far over the eye's level, and those further off are lower.
+ */
+export const DEADWATCH_OVER = 0.12
 
 /**
- * Where a figure `h` metres tall standing at (x, z) can be on screen, at either eye height (ducked or standing). Its
- * half width with room: a body is 0.16 of its height either side (engine BODY_HALF_W), a Deadbolt's shield 0.22.
+ * What of Deadwatch the facecam must leave clear in a body of `w` x `h` px: the whole width from just over the eye's
+ * level down, where the dead walk, the crosshair is and the gun is held; and the HUD's round and score, top left.
  */
-function figure(x: number, z: number, h: number, half = 0.45): FrameRect {
-  const s = FOCAL / z
-  return {
-    x0: (x - half) * s,
-    x1: (x + half) * s,
-    y0: HORIZON_Y - (h - EYE_COVER) * s,
-    y1: HORIZON_Y + EYE_STAND * s,
-  }
-}
-
-const span = (a: FrameRect, b: FrameRect): FrameRect => ({
-  x0: Math.min(a.x0, b.x0),
-  y0: Math.min(a.y0, b.y0),
-  x1: Math.max(a.x1, b.x1),
-  y1: Math.max(a.y1, b.y1),
-})
-
-/**
- * Every part of Deadwatch's frame the gang can be in (engine planCycle, spawn): beside, behind and over each spot's
- * cover, the run between two spots less than 6 m apart in depth, a Pin's sprint in from the roof's side to its spot,
- * and the Deadbolt's walk up the middle from 26 m to 11 m. Each as the box from one end to the other, tallest kind
- * that can be there. Read from the engine, so it follows the arena if the arena changes.
- */
-export function deadwatchPlay(): FrameRect[] {
-  // Only Latches and Pins take cover; the Deadbolt walks the middle in the open (engine spawn).
-  const tall = Math.max(KINDS.latch.height, KINDS.pin.height)
-  const pin = KINDS.pin.height
-  const out: FrameRect[] = []
-  const sides = SPOTS.map((sp) => {
-    const z = sp.z + sp.d / 2
-    const reach = sp.w / 2 + 0.55
-    return { z, x: sp.x, reach, ends: [sp.x - reach, sp.x + reach] }
-  })
-  for (const s of sides) {
-    out.push(span(figure(s.ends[0]!, s.z, tall), figure(s.ends[1]!, s.z, tall)))
-    // A Pin sprints in from beyond the frame's side, at its spot's depth.
-    const side = s.x < 0 ? -1 : 1
-    out.push(span(figure(side * (s.z * 0.82 + 0.8), s.z, pin), figure(s.x + side * s.reach, s.z, pin)))
-  }
-  // A run from one spot's side to another's less than 6 m away in depth (engine nearSpot), in steps: it recedes as it
-  // crosses, so one box from end to end would claim the near end's height all the way.
-  const STEPS = 8
-  for (const [i, a] of sides.entries())
-    for (const [j, b] of sides.entries()) {
-      if (j <= i || Math.abs(SPOTS[i]!.z - SPOTS[j]!.z) >= 6) continue
-      for (const xa of a.ends)
-        for (const xb of b.ends)
-          for (let n = 0; n < STEPS; n++) {
-            const at = (u: number): [number, number] => [xa + (xb - xa) * u, a.z + (b.z - a.z) * u]
-            const [x0, z0] = at(n / STEPS)
-            const [x1, z1] = at((n + 1) / STEPS)
-            out.push(span(figure(x0, z0, tall), figure(x1, z1, tall)))
-          }
-    }
-  const bolt = KINDS.deadbolt.height
-  out.push(span(figure(-0.9, 11, bolt, 0.6), figure(1.2, 11, bolt, 0.6)))
-  return out
-}
-
-let play: FrameRect[] | null = null
-
-/** Deadwatch's play and HUD corners in a body of `w` x `h` px, as boxes in the body's pixels (render.ts drawHud). */
 export function deadwatchKeep(w: number, h: number): Box[] {
-  play ??= deadwatchPlay()
-  const k = Math.min(w / FRAME_W, h / FRAME_H)
-  const u = Math.max(0.62, Math.min(1.3, Math.min(w / 960, h / 540)))
-  const PAD = 10
-  const boxes: Box[] = play.map((r) => ({
-    x: w / 2 + r.x0 * k - PAD,
-    y: h / 2 + r.y0 * k - PAD,
-    width: (r.x1 - r.x0) * k + 2 * PAD,
-    height: (r.y1 - r.y0) * k + 2 * PAD,
-  }))
-  // The score with its kills top left, the health bottom left, the cylinder bottom right.
-  boxes.push({ x: 0, y: 0, width: 220 * u, height: 110 * u })
-  boxes.push({ x: 0, y: h - 70 * u, width: 260 * u, height: 70 * u })
-  boxes.push({ x: w - 90 * u, y: h - 90 * u, width: 90 * u, height: 90 * u })
-  return boxes
+  const { round } = hudBoxes(w, h)
+  const top = h * (0.5 - DEADWATCH_OVER)
+  return [
+    { x: 0, y: top, width: w, height: h - top },
+    { x: round.x, y: round.y, width: round.w, height: round.h },
+  ]
 }
 
 /** The share of a playtest's height from its top that is sky: the chase camera's horizon lies below it. */
@@ -172,10 +100,10 @@ const fits = new Map<string, Box>()
 
 /**
  * Where the cam goes when no box in its own corner leaves the play clear, as when a player puts it on Deadwatch's
- * score, health or cylinder, or in the middle of the gang: the biggest box of its shape, down to CAM_MIN_SCALE, clear
+ * score, or over the dead: the biggest box of its shape, down to CAM_MIN_SCALE, clear
  * somewhere over the window under it inside the frame, so still on air, the nearest its corner. Null when there is
  * none (verify-desk-w3k-r1: moved over a full-frame Deadwatch it shrank to 91x66 in its corner and still covered the
- * score and kills, and in the middle it lay over the gang on half the ticks).
+ * score and kills, and in the middle it lay over the targets on half the ticks).
  */
 function slide(d: DeskState, under: DeskWindow, lift: number, base: Box, at: (w: number, h: number) => Box, clear: (cam: Box) => boolean): Box | null {
   const F = rectPx(d.frame)

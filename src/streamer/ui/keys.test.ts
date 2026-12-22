@@ -1,6 +1,7 @@
 // The desk's keys (keys.ts) and the keys of each window are written in eight files, and none of them sees the others.
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { Controls } from '../deadwatch/controls'
 import { createGame, dispatch, step } from '../sim/core'
 import { TOTAL_POINTS, buildTo } from '../sim/systems/build'
 import { KINDS, addPane, kindOf } from '../sim/systems/desk'
@@ -59,7 +60,7 @@ const WINDOWS: { name: string; pane: PaneId; takes(k: KeyPress, s: GameState): b
     name: 'Deadwatch',
     pane: 'deadwatch',
     shared: 'KeyT',
-    takes: readBy('../deadwatch/DeadwatchView.tsx', /'((?:Key|Shift|Space|Arrow|Digit)\w*)'/g),
+    takes: (k) => k.code === 'KeyT' || new Controls().keyDown(k.code, false),
   },
 ]
 

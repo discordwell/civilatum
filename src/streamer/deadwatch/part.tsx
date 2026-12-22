@@ -4,26 +4,39 @@
 // URL parameters:
 //   seed=7            the match's seed
 //   w=960&h=540       the window's size in pixels (440x300 to 1400x800 is the range it must play well in)
-//   match=90          seconds a round lasts; 0 plays forever
-//   script=skilled    a scripted player: skilled, casual, novice (aimbots that read every enemy's place from the state
-//                     and trace the shot), frozen, spray or idle
+//   script=ordinary   a scripted player: a person's hands (careless, ordinary, good, practised, sharp, pro) or a way of
+//                     not playing (bot.ts); the panel has a button for each
+//   look=opus         which look draws it: codex or opus
+//   round=5           starts the match at a later round, its wave about to come
+//   gun=1             with the shotgun in hand
 //   speed=1           the clock's speed, for scripts
+//   hold=42.5         the scripted player's match as it stands at that engine second, still, for a photograph
 //   sound=0           mute
-//   lock=1            offer pointer lock on click (optional; the crosshair follows the cursor without it)
 //   panel=0           hide the report panel
 //
-// For scripts, window.__deadwatch has state(), reports(), frames() (main-thread ms per frame) and targets(): for each
-// enemy a click would hit now, the page point (client pixels) to move the real mouse to, on its head if it can be.
+// For scripts, window.__deadwatch has state(), reports(), frames() (main-thread ms per drawn frame) and targets(): each
+// ghoul in the clear and in the picture, with the radians the view must turn to be on its head and on its body.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { DeadwatchView } from './DeadwatchView'
+import { createHand, HAND_KINDS, isHand } from '../sim/systems/deadwatch/hand'
+import { poseOf } from './bodies'
 import { BOT_KINDS, createBot } from './bot'
 import type { BotKind } from './bot'
-import { cameraOf, enemyShape, exposed, traceShot } from './engine'
-import type { DeadwatchState } from './engine'
-import { toScreen, viewportFor } from './render'
+import { MOUSE_SPEED } from './controls'
+import { DeadwatchView, createSession } from './DeadwatchView'
+import type { Scripted } from './DeadwatchView'
+import { GUNS, SHELLS, eyeOf, step, wrap } from './engine'
+import type { DeadwatchState, Point3 } from './engine'
+import { hear } from './hud'
+import { LOOKS, lookFromUrl } from './looks'
+import type { LookId } from './looks'
 import { killsAMinute, roundHitRate } from './report'
 import type { DeadwatchReport } from './report'
+
+interface Turn {
+  yaw: number
+  pitch: number
+}
 
 declare global {
   interface Window {
@@ -31,7 +44,7 @@ declare global {
       state: () => DeadwatchState | null
       reports: () => DeadwatchReport[]
       frames: () => number[]
-      targets: () => { id: number; kind: string; part: 'head' | 'body'; x: number; y: number }[]
+      targets: () => { id: number; kind: string; dist: number; head: Turn; body: Turn }[]
     }
   }
 }
@@ -90,24 +103,57 @@ const STATUS_PILL: CSSProperties = {
   fontWeight: 800,
   marginBottom: 8,
 }
+const CHOICE: CSSProperties = {
+  font: 'inherit',
+  padding: '2px 8px',
+  margin: '0 4px 4px 0',
+  borderRadius: 6,
+  border: '1px solid rgba(214,236,240,.16)',
+  background: 'transparent',
+  color: 'inherit',
+  cursor: 'pointer',
+}
+
+/** The scripted player of this name, or null for the person at the mouse. */
+function playerNamed(name: string | null, seed: number): Scripted | null {
+  if (name === null) return null
+  if (isHand(name)) return createHand(name, seed)
+  return (BOT_KINDS as readonly string[]).includes(name) ? createBot(name as BotKind, seed) : null
+}
+
+const angleTo = (s: DeadwatchState, p: Point3): Turn => {
+  const o = eyeOf(s.player)
+  const dx = p.x - o.x
+  const dz = p.z - o.z
+  return { yaw: wrap(Math.atan2(dx, -dz) - s.player.yaw), pitch: Math.atan2(p.y - o.y, Math.hypot(dx, dz)) - s.player.pitch }
+}
 
 export default function DeadwatchPart() {
   const params = useMemo(() => new URLSearchParams(location.search), [])
   const seed = num(params, 'seed', 7)
   const w = Math.max(200, num(params, 'w', 960))
   const h = Math.max(150, num(params, 'h', 540))
-  const matchSec = num(params, 'match', 90)
   const speed = Math.max(0.1, num(params, 'speed', 1))
-  const scriptName = params.get('script')
-  const script = BOT_KINDS.includes(scriptName as BotKind) ? (scriptName as BotKind) : null
-  const bot = useMemo(() => (script ? createBot(script, seed) : null), [script, seed])
+  const hold = params.has('hold') ? num(params, 'hold', 0) : null
+  const [script, setScript] = useState(params.get('script'))
+  const [look, setLook] = useState<LookId>(() => lookFromUrl(location.search))
+  const [mouseSpeed, setMouseSpeed] = useState(MOUSE_SPEED.usual)
+  const bot = useMemo(() => playerNamed(script, seed), [script, seed])
+  // A choice in the panel deals the match again.
+  const session = useMemo(() => {
+    const x = createSession(seed)
+    x.match.round = Math.max(1, num(params, 'round', 1))
+    // Played to just before the moment here, and the last of it on screen, so its sparks and smoke are in the picture.
+    if (hold !== null && bot) while (x.match.t < hold - 1.5) hear(x.hud, x.match, step(x.match, bot.input(x.match)))
+    if (params.has('gun')) Object.assign(x.match.player, { gun: 'shotgun', shells: SHELLS, mag: { pistol: GUNS.pistol.mag, shotgun: GUNS.shotgun.mag } })
+    return x
+  }, [seed, bot, hold, params])
   const showPanel = params.get('panel') !== '0'
 
   const [report, setReport] = useState<DeadwatchReport | null>(null)
   const reports = useRef<DeadwatchReport[]>([])
   const frames = useRef<number[]>([])
   const match = useRef<DeadwatchState | null>(null)
-  const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     document.title = 'Deadwatch'
@@ -119,33 +165,20 @@ export default function DeadwatchPart() {
       frames: () => frames.current.slice(),
       targets: () => {
         const s = match.current
-        const canvas = box.current?.querySelector('canvas')
-        if (!s || !canvas) return []
-        const rect = canvas.getBoundingClientRect()
-        const vp = viewportFor(rect.width, rect.height, 1)
-        const cam = cameraOf(s)
-        const page = (p: { x: number; y: number }) => {
-          const q = toScreen(vp, p.x, p.y)
-          return { x: rect.left + q.x, y: rect.top + q.y }
-        }
-        // Only what a click would hit now: the head's middle if it is in the clear, else the body's.
-        const out: { id: number; kind: string; part: 'head' | 'body'; x: number; y: number }[] = []
-        for (const e of s.enemies.filter(exposed)) {
-          const sh = enemyShape(cam, e, s.t)
-          for (const [part, b] of [['head', sh.head], ['body', sh.body]] as const) {
-            const mid = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }
-            const hit = traceShot(s, mid)
-            if (hit.kind !== 'enemy' || hit.id !== e.id) continue
-            out.push({ id: e.id, kind: e.kind, part, ...page(mid) })
-            break
-          }
-        }
-        return out
+        if (!s) return []
+        return s.ghouls
+          .filter((g) => g.clear)
+          .map((g) => {
+            const p = poseOf(g, s.t)
+            const body = { x: p.neck.x, y: (p.neck.y + p.hips.y) / 2, z: p.neck.z }
+            return { id: g.id, kind: g.kind, dist: Math.hypot(g.x - s.player.x, g.z - s.player.z), head: angleTo(s, p.head), body: angleTo(s, body) }
+          })
+          .sort((a, b) => a.dist - b.dist)
       },
     }
   }, [])
 
-  const side = showPanel && w + 320 < window.innerWidth
+  const side = showPanel && w + 340 < window.innerWidth
   return (
     <div style={PAGE}>
       <div style={{ display: 'flex', flexDirection: side ? 'row' : 'column', gap: 16, alignItems: 'flex-start' }}>
@@ -153,23 +186,26 @@ export default function DeadwatchPart() {
           <div style={TITLE_BAR}>
             <span style={{ fontWeight: 800 }}>Deadwatch</span>
             <span style={{ color: '#6d8187' }}>
-              seed {seed} · {w}×{h}
-              {script ? ` · script: ${script}` : ''}
+              seed {seed} · {w}×{h} · {look}
+              {script ? ` · ${script}` : ''}
             </span>
           </div>
-          <div ref={box} style={{ width: w, height: h }}>
+          <div style={{ width: w, height: h }}>
             <DeadwatchView
               seed={seed}
-              matchSec={matchSec}
+              session={session}
               bot={bot}
               speed={speed}
-              sound={params.get('sound') !== '0'}
-              pointerLock={params.get('lock') === '1'}
+              until={hold ?? undefined}
+              look={look}
+              sound={params.get('sound') === '0' ? false : undefined}
               autoFocus
+              mouseSpeed={mouseSpeed}
+              onMouseSpeed={setMouseSpeed}
               onMatch={(s) => (match.current = s)}
               onFrame={(ms) => {
                 frames.current.push(ms)
-                if (frames.current.length > 2000) frames.current.splice(0, 1000)
+                if (frames.current.length > 8000) frames.current.splice(0, 4000)
               }}
               onReport={(r) => {
                 reports.current.push(r)
@@ -178,19 +214,35 @@ export default function DeadwatchPart() {
             />
           </div>
         </div>
-        {showPanel && <ReportPanel report={report} match={match.current} width={side ? 290 : w} />}
+        {showPanel && (
+          <div style={{ ...PANEL, width: side ? 300 : w }}>
+            <div style={{ marginBottom: 8 }}>
+              {['you', ...HAND_KINDS, ...BOT_KINDS].map((name) => (
+                <button
+                  key={name}
+                  style={{ ...CHOICE, fontWeight: (script ?? 'you') === name ? 800 : 500, color: (script ?? 'you') === name ? '#4fe0a4' : undefined }}
+                  onClick={() => setScript(name === 'you' ? null : name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <div style={{ marginBottom: 8 }}>
+              {(Object.keys(LOOKS) as LookId[]).map((name) => (
+                <button key={name} style={{ ...CHOICE, color: look === name ? '#4fe0a4' : undefined }} onClick={() => setLook(name)}>
+                  look: {name}
+                </button>
+              ))}
+            </div>
+            <ReportPanel report={report} match={match.current} />
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
-interface PanelProps {
-  report: DeadwatchReport | null
-  match: DeadwatchState | null
-  width: number
-}
-
-function ReportPanel({ report, match, width }: PanelProps) {
+function ReportPanel({ report, match }: { report: DeadwatchReport | null; match: DeadwatchState | null }) {
   const row = (label: string, value: string) => (
     <div style={ROW}>
       <span style={{ color: '#a2b4b9' }}>{label}</span>
@@ -198,10 +250,10 @@ function ReportPanel({ report, match, width }: PanelProps) {
     </div>
   )
   const st = report?.status
-  // The round so far, as its results card will say it: a person's kills a minute (report.ts FULL_MARKS_KPM).
+  // The round so far, as its scoreboard will say it: a person's kills a minute (report.ts FULL_MARKS_KPM).
   const hitRate = match ? roundHitRate(match) : null
   return (
-    <div style={{ ...PANEL, width }}>
+    <>
       <div style={{ fontWeight: 800, marginBottom: 8 }}>What the audience sees</div>
       {st ? (
         <div style={{ ...STATUS_PILL, background: STATUS_COLORS[st.kind] }}>
@@ -213,12 +265,13 @@ function ReportPanel({ report, match, width }: PanelProps) {
       )}
       {report && (
         <>
+          {match && row('Round', `${match.round} (${match.phase})`)}
           {match && row('Kills a minute (round)', killsAMinute(match).toFixed(1))}
           {match && row('Hits (round)', hitRate === null ? '–' : `${Math.round(100 * hitRate)}%`)}
           {row('Skill (last 8 s)', report.perf.toFixed(2))}
           {row('Kills / shots / hits (8 s)', `${report.window.kills} / ${report.window.shots} / ${report.window.hits}`)}
-          {row('Aim travel (8 s)', `${report.window.aimTravel.toFixed(2)} widths`)}
-          {row('Gang out of cover (8 s)', `${report.window.enemyUpSec.toFixed(1)} s`)}
+          {row('View turned (8 s)', `${report.window.aimTravel.toFixed(2)} widths`)}
+          {row('The dead in the clear (8 s)', `${report.window.enemyUpSec.toFixed(1)} s`)}
           {row('Idle for', `${report.idleSec.toFixed(1)} s`)}
           {row('Health', `${report.hp}`)}
           {row('Score', report.score.toLocaleString('en-US'))}
@@ -226,10 +279,6 @@ function ReportPanel({ report, match, width }: PanelProps) {
           {row('Damage taken', `${report.totals.damageTaken}`)}
         </>
       )}
-      <div style={{ marginTop: 12, color: '#6d8187', lineHeight: 1.5 }}>
-        Mouse aims, click fires. Hold Space, S or Shift to duck behind the wall. R reloads. Shoot a padlock before its
-        keyhole goes red, or duck.
-      </div>
-    </div>
+    </>
   )
 }

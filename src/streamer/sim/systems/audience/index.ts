@@ -519,8 +519,8 @@ function backWithin(s: GameState): boolean {
 /**
  * Back from time away, Deadwatch stays paused at what leaving it paid (AudienceState.paid) while the hands play it for
  * the first WINDOW_SEC: its report reads active play with an input within PLAYING_SEC and lends them the reading they
- * left (DeadwatchReport lent: back from a trip or a glance they were playing at, and they shoot, reload, duck or find
- * someone, or have not yet had UP_BACK_SEC of the gang out to; not while they have still to touch it). Its perf is the
+ * left (DeadwatchReport lent: back from a trip or a glance they were playing at, and they shoot, reload, swap guns or
+ * find someone, or have not yet had UP_BACK_SEC of someone to shoot; not while they have still to touch it). Its perf is the
  * kills of 8 s, which swing by a third from one second to the next whatever the hands do (on the practised hand's
  * steady play with no trip at all, 201 of 597 half seconds read under the paused worth; build-back-w3p). Hands that
  * come back and do not play it, only wave the mouse, or play it on autopilot, get what the report reads; so does a

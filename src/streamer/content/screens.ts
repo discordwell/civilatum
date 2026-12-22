@@ -346,8 +346,8 @@ export const WHY_TEXT = {
     spin: 'drops a ball',
     shoot: 'move and shoot',
     aim: 'aim at them', // autopilot: shots mostly nowhere near anyone
-    moveAim: 'move your aim', // autopilot: the crosshair barely moved while the gang was up
-    fire: 'shoot at them', // autopilot: not one shot while the gang was up
+    moveAim: 'move your aim', // autopilot: the view barely turned with someone to shoot
+    fire: 'shoot at them', // autopilot: not one shot with someone to shoot
     free: 'Deadwatch is free',
     play: 'play it',
     raise: 'raises the bet',

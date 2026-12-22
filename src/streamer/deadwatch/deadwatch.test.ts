@@ -1,19 +1,53 @@
-// The audience pays Deadwatch by what its report calls the play, and the report reads the engine's cover and pauses.
-import { expect, it } from 'vitest'
+// What the rest of the game relies on in Deadwatch: the audience pays it by what its report calls the play, the season
+// scripts replay it, and its map is walked by the player, the scripted hands and the dead alike.
+import { describe, expect, it } from 'vitest'
+import { BOT_KINDS } from './bot'
+import { OPENINGS, START, WALKABLE, cellOf, distances, NO_WAY } from './map'
+import type { DeadwatchReport } from './report'
+import { HAND_KINDS } from '../sim/systems/deadwatch/hand'
 import { deadwatchHands, playDeadwatch } from '../sim/systems/deadwatch/play'
 import type { DeadwatchPlayer, HandsAt } from '../sim/systems/deadwatch/play'
 
-/** How many of two minutes of reports call the play each thing, a report a second. */
-function reads(player: DeadwatchPlayer, at: HandsAt = 'play'): Record<string, number> {
-  const hands = deadwatchHands(player, 4)
-  const n: Record<string, number> = { active: 0, idle: 0, autopilot: 0 }
-  for (let i = 0; i < 1200; i++)
-    for (const a of playDeadwatch(hands, 0.1, at)) if (a.type === 'deadwatch/report') n[a.report.status.kind]!++
-  return n
-}
+const reports = (player: DeadwatchPlayer, seed: number, sec: number, at: HandsAt = 'play'): DeadwatchReport[] =>
+  playDeadwatch(deadwatchHands(player, seed), sec, at).flatMap((a) => (a.type === 'deadwatch/report' ? [a.report] : []))
 
-it("a person's play reads as play to the audience, good aim or bad, and a match left alone reads as idle", () => {
-  for (const hand of ['careless', 'ordinary', 'good'] as const) expect(reads(hand).active, hand).toBeGreaterThan(80)
-  expect(reads('ordinary', 'still').active).toBeLessThan(40)
-  expect(reads('ordinary', 'away').active).toBeLessThan(40)
+// (user, 2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are just
+// going to be so annoyed."
+describe("what Deadwatch's report calls the play", () => {
+  it.each(HAND_KINDS)('is play in the %s hand, always: badly played, on the floor, between waves', (hand) => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const wrong = reports(hand, seed, 360).filter((r) => r.status.kind !== 'active').map((r) => `${r.at.toFixed(0)} s ${JSON.stringify(r.status)}`)
+      expect(wrong, `seed ${seed}`).toEqual([])
+    }
+  })
+
+  // From 20 s in, with the wave on and the player up: the walk of the first ones in and the seconds on the floor are no
+  // evidence either way.
+  it.each(BOT_KINDS)('is hardly ever play when it is %s', (kind) => {
+    for (const seed of [1, 2, 3, 4]) {
+      const judged = reports(kind, seed, 180).filter((r) => r.at >= 20 && r.phase === 'play')
+      const passed = judged.filter((r) => r.status.kind === 'active').length
+      expect(passed, `seed ${seed}: ${passed} of ${judged.length} s read as play`).toBeLessThan(0.15 * judged.length)
+    }
+  })
+
+  it('is not play once the hands are still or the keys elsewhere', () => {
+    for (const at of ['still', 'away'] as const) expect(reports('ordinary', 4, 120, at).filter((r) => r.status.kind === 'active').length, at).toBeLessThan(40)
+  })
+})
+
+it('a match replays exactly from its seed and inputs', () => {
+  const play = (seed: number): string => {
+    const h = deadwatchHands('practised', seed)
+    playDeadwatch(h, 60)
+    return JSON.stringify(h.match)
+  }
+  expect(play(41)).toBe(play(41))
+  expect(play(42)).not.toBe(play(41))
+})
+
+it("every opening, and every square anybody can stand on, is a walk from the player's start", () => {
+  const dist = distances(cellOf(START.x, START.z))
+  for (const o of OPENINGS) expect(WALKABLE[cellOf(o.in.x, o.in.z)], `opening ${o.id}`).toBe(true)
+  WALKABLE.forEach((ok, i) => ok && expect(dist[i], `square ${i}`).toBeLessThan(NO_WAY))
 })
