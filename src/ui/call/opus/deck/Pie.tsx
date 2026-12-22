@@ -77,6 +77,7 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
           <g className="dk-wedge" style={shift(wedges[0])}>
             <text
               className={`dk-onslice ${lit(wedges[0]) ? '' : 'dk-pale'}`}
+              stroke={lit(wedges[0]) ? wedges[0].paint.dark : wedges[0].paint.paleDark}
               textAnchor="middle"
               x={nameAt(wedges[0])[0]}
               y={nameAt(wedges[0])[1] + 14}
@@ -88,7 +89,7 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
         {beside.map((w, k) => {
           const on = picked === w.i
           const [dx, dy] = on ? outOf(w) : [0, 0]
-          const [ex, ey] = [at(w.mid, 0.9)[0] + dx, at(w.mid, 0.9)[1] + dy]
+          const [ex, ey] = [at(tagAt(w), 0.9)[0] + dx, at(tagAt(w), 0.9)[1] + dy]
           const y = rows[k]!
           return (
             <g key={w.i} className={`dk-name ${on ? 'dk-on' : lit(w) ? '' : 'dk-pale'}`}>
@@ -124,10 +125,16 @@ export function pieSpot(slices: CallScript['slices'], i: number): [x: number, y:
 /** How far a slice comes out of the pie, and which way. */
 const outOf = (w: Wedge): [dx: number, dy: number] => [Math.sin(rad(w.mid)) * PIE.out, -Math.cos(rad(w.mid)) * PIE.out * (PIE.ry / PIE.rx)]
 
+/** Where on its rim a slice's name is tied to it: as near three o'clock, where the names are, as the slice goes. */
+const tagAt = (w: Wedge): number => {
+  const pad = (w.to - w.from) * 0.2
+  return Math.min(w.to - pad, Math.max(w.from + pad, 360 + 90))
+}
+
 /** Where each name goes: level with its slice, and never on the one above. */
 function rowsOf(wedges: Wedge[]): number[] {
   const rows: number[] = []
-  for (const w of wedges) rows.push(Math.max(at(w.mid)[1], (rows.at(-1) ?? 172 - LABEL_GAP) + LABEL_GAP))
+  for (const w of wedges) rows.push(Math.max(at(tagAt(w))[1], (rows.at(-1) ?? 172 - LABEL_GAP) + LABEL_GAP))
   const over = (rows.at(-1) ?? 0) - 396
   return over > 0 ? rows.map((y, i) => Math.max(172 + i * LABEL_GAP, y - over)) : rows
 }

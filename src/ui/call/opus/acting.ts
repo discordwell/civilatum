@@ -57,16 +57,16 @@ export function actPatrice(script: CallScript, c: CallView, moving: boolean): Ac
   const you: Acting = { gaze: 'you', mood, hands: 'folded' }
   // Somebody else's words, in quotes: 'acknowledged', 'automated assistant'. An apostrophe has a letter before it.
   if (c.talking && /(^|\s)'[^']*$/.test(c.said)) return { ...you, hands: 'quotes' }
+  // The goals: "So, three things", on her fingers, and then the columns as she names them.
+  if (beat === 'goals' && c.talking && c.index > 0 && script.lines[c.index - 1]!.slide !== 'goals') return firstSentence ? { ...you, hands: fingers(script.goals.length) } : { ...you, gaze: 'slide' }
   if (moving && beat !== 'title' && beat !== 'questions') return { ...you, gaze: 'slide' }
   switch (beat) {
     case 'title':
-      // "I made some slides": she has a look at them herself.
-      return { ...you, gaze: firstSentence ? 'you' : moving ? 'slide' : 'you' }
+      // "I made some slides", at the end of it: she has a look at them herself.
+      return { ...you, gaze: c.talking && !firstSentence && !/[.?!] /.test(c.line.text.slice(c.said.length)) ? 'slide' : 'you' }
     case 'chart':
       // What a bar means, she says to you, over her glasses.
       return { ...you, gaze: c.line.at === null || (c.talking && firstSentence && c.said.length < 24) ? 'you' : 'over' }
-    case 'goals':
-      return { ...you, hands: c.line.at === null && firstSentence && c.said.length < 24 ? fingers(script.goals.length) : 'folded' }
     case 'boss':
       // Harriet's one line: Patrice looks at her slide for it, or with nothing up, at the form.
       return { ...you, gaze: c.line.slide ? 'slide' : 'form' }
