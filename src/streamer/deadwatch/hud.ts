@@ -70,14 +70,18 @@ export interface HudMemory {
   turned: number
   shots: number
   reloads: number
+  swaps: number
 }
 
-export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, turned: 0, shots: 0, reloads: 0 })
+export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, turned: 0, shots: 0, reloads: 0, swaps: 0 })
 
 const MARK_SEC = 0.22
 const POP_SEC = 0.9
 const BANNER_SEC = 1.6
 const HURT_SEC = 1
+
+/** What is left for the shotgun, in it and carried. */
+const shotgunRounds = (s: DeadwatchState): number => s.player.mag.shotgun + s.player.shells
 
 /** Takes in one step's events. */
 export function hear(m: HudMemory, s: DeadwatchState, events: readonly DeadwatchEvent[]): void {
@@ -88,6 +92,10 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         break
       case 'reload':
         m.reloads++
+        break
+      case 'swap':
+        // Back to the pistol with shells left: only Q does that.
+        if (e.gun === 'pistol' && shotgunRounds(s) > 0) m.swaps++
         break
       case 'footstep':
         m.walked++
@@ -111,7 +119,7 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         if (e.kind === 'brute') m.banner = { text: 'A BIG ONE', sub: 'it carries a shotgun', at: s.t, tone: 'bad' }
         break
       case 'pickup':
-        m.banner = { text: 'SHOTGUN', sub: 'Q swaps guns', at: s.t, tone: 'good' }
+        m.banner = { text: 'SHOTGUN', sub: '', at: s.t, tone: 'good' }
         break
       case 'respawn':
         m.banner = { text: 'BACK UP', sub: '', at: s.t, tone: 'good' }
@@ -178,13 +186,16 @@ function keysOf(s: DeadwatchState, m: HudMemory, h: Hands): Hud['keys'] {
   }
   const low = p.mag[p.gun] <= 3 && p.reloadUntil === null && (p.gun === 'pistol' || p.shells > 0)
   if (m.reloads < 3 && (m.shots < 4 || low)) out.push({ keys: ['R'], words: 'reload' })
+  if (m.swaps < 2 && shotgunRounds(s) > 0) out.push({ keys: ['Q'], words: 'swap guns' })
   return out
 }
 
 export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud {
   const p = s.player
   const g = GUNS[p.gun]
-  const banner = m.banner && now - m.banner.at < BANNER_SEC ? { ...m.banner, age: now - m.banner.at } : null
+  // The scoreboard has the middle of the picture to itself: nothing floats behind it.
+  const card = cardOf(s)
+  const banner = !card && m.banner && now - m.banner.at < BANNER_SEC ? { ...m.banner, age: now - m.banner.at } : null
   const hurtAge = now - p.lastHurtAt
   const coming = nextWaveIn(s)
   return {
@@ -202,11 +213,11 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
       reload: p.reloadUntil === null ? null : Math.max(0, Math.min(1, 1 - (p.reloadUntil - now) / g.reload)),
     },
     mark: m.mark && now - m.mark.at < MARK_SEC ? { kind: m.mark.kind, age: now - m.mark.at } : null,
-    pops: m.pops.map((x) => ({ text: x.text, big: x.big, age: now - x.born, at: x.at })),
+    pops: (card ? [] : m.pops).map((x) => ({ text: x.text, big: x.big, age: now - x.born, at: x.at })),
     banner,
     down: s.phase === 'down' ? Math.max(0, s.phaseAt + DOWN_SEC - now) : null,
     next: coming === null ? null : `Round ${s.phase === 'intro' ? s.round : s.round + 1} in ${Math.ceil(coming)}`,
-    card: cardOf(s),
+    card,
     behind: s.phase === 'play' ? behindOf(s) : null,
     keys: keysOf(s, m, h),
     ask: h.scripted ? null : !h.focused ? 'Click to play' : null,
