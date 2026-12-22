@@ -85,16 +85,17 @@ export function probationStarts(s: GameState, plan: ImprovementPlan): void {
 const LEFT_UNDONE: ReadonlySet<JobCause> = new Set(['away', 'mail', 'chat', 'meetings', 'systems'])
 
 /**
- * What the plan spares you, up to her second meeting: what one of its goals measures, a bad night, and, for as long as
- * you keep looking in at work, everything you leave undone, asked for or not. Three in four is enough, so the fourth
+ * What the file spares you: a bad night, on probation too. And up to her second meeting what one of its goals measures
+ * and, for as long as you keep looking in at work, everything you leave undone, asked for or not. Three in four is enough, so the fourth
  * takes nothing. Gone from the work laptop for longer than JOB_TUNING.plan.goneSec of the workday, it costs what it
  * always did, all the way down: (user, 2026-12-22) "If you do drop to zero before the second meeting, you're immediately
  * fired."
  */
 export function covers(s: GameState, cause: JobCause): boolean {
   const plan = s.job.plan
-  if (plan?.stage !== 'on') return false
+  if (!plan || plan.stage === 'called') return false
   if (cause === 'review') return true
+  if (plan.stage === 'probation') return false
   const gone = isWorkHours(s) && s.work.awaySec > P.goneSec
   return !gone && (LEFT_UNDONE.has(cause) || plan.goals.some((g) => g.kind === cause))
 }

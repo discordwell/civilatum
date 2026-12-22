@@ -405,7 +405,7 @@ export const REVIEW_CALL = {
   } satisfies Record<Met, Say>,
   // (user, 2026-12-22) "once you pass, by the way, you are on probation for another week. If you get down to 20 again at the
   // end of any day, they will fire you."
-  staying: (f: CallFacts) => `So you're staying. You're on probation for ${spoken(f.probation)} days. There's no list this time. It's just your job.`,
+  staying: (f: CallFacts) => `So you're staying. You're on probation for ${spoken(f.probation)} days. There's no list this time. It's just your job, and I'm writing down the fourth one again.`,
   line: "And if you're ever back down here when the day ends, that's it. I won't need slides for that.",
   bossPassed: ["Good. I'd just learned your name.", "I told them you'd turn it around. I said 'probably.'"],
   closePassed: "All right. I hope I never see you again. I mean that nicely.",
