@@ -150,7 +150,7 @@ describe("the owner's intent", () => {
 
   // (user, 2026-12-14) "So playing Overlock is like your recovery mode"
   // Every hand from careless (about 4 kills a minute) to pro (about 32) lives to midnight with more viewers than it
-  // opened with and money for the machine. Over days from the floor: recover.test.ts.
+  // opened with and money for the machine.
   it('a broke player can recover on Deadwatch, where the dead machine loses the stream', () => {
     const broke = (s: GameState): GameState => {
       s.money.balance = 0

@@ -1859,9 +1859,7 @@ longest blocked run. So are the guest gifts' check in `sim/systems/guests/intent
 where its pools ran 178 to 211 points against a bound of 100) and the pace test in `sim/bot.test.ts`, which asks money
 to be short (`moneyHolds`, not only stopping the build) for the expert, keys and average players for some of the stream
 on some day of every run, and for a quarter of the stream on more than 15% of their days together (on its seeds, 2 of
-10, 6 of 15 and 13 of 32 on commit b71cbf2). The way back is checked the same way: `sim/recover.test.ts` asks every
-climb from the floor to live each day, close higher each night and get there, and bounds the days only on the mean of
-eight seeds (careless at most 10, ordinary 4 to 6, good 3 to 5, and never longer for a better hand).
+10, 6 of 15 and 13 of 32 on commit b71cbf2).
 `sim/systems/money/money.test.ts` bounds the critical audience's income on the mean of eight seeds (within 15% of one
 agent's price), and its direction on each. `sim/brute.test.ts` asks the brute-force player to publish on two seeds with
 day 1's desk unchanged every day, and `sim/longrun.test.ts` plays runs that never publish to day 45 and day 60, asks
