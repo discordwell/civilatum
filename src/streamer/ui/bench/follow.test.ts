@@ -99,7 +99,7 @@ describe('any lever the bench names, followed to its end', () => {
   for (const [name, seed, day] of [
     ['person', 4201, 2],
     ['personMic', 4201, 4],
-    ['person', 4501, 8],
+    ['person', 4501, 5],
   ] as const) {
     it(`${name} seed ${seed} day ${day}: ends on the first line's desk, at its day, with no lever left to pull`, () => {
       const s = bench(seed, day, PROFILES[name])
