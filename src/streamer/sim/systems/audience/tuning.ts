@@ -82,8 +82,8 @@ export const AUDIENCE = {
   gachaSmall: 0.5, // balls that are pocket change to the channel
   gachaBig: 2.5, // balls that are a show; under guestsCode, however fast they drop
   gachaRateScale: 0.8,
-  /** Dollars a ball for every 1,000 fans at which it is halfway from small to big: $140 for 40,000 fans. */
-  gachaStake: 3.5,
+  /** Dollars a ball for every 1,000 fans at which it is halfway from small to big: $100 for 40,000 fans. */
+  gachaStake: 2.5,
   gachaStakePower: 1.5,
   /** Fans from which the crowd is all there; a smaller one makes less of the same ball, by the square root. */
   gachaCrowdFans: 40_000,
@@ -186,7 +186,7 @@ export const AUDIENCE = {
    * do that"; (user, 2026-12-21) "Gacha is good when you have money and an audience". Idle, autopiloted, silent or
    * absent streams win none back.
    */
-  comebackRate: 0.008,
+  comebackRate: 0.0065,
   comebackFrom: 22,
   comebackElse: 0.5,
   comebackGacha: 0.15,
