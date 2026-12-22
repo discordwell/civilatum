@@ -1008,7 +1008,7 @@ function drawHud(ctx: Ctx, f: Frame): void {
   type(ctx, 21 * u, 800)
   words(ctx, hud.score.toLocaleString('en-US'), x, b.y + pad * 1.5 + 11 * u, PALE)
   type(ctx, 12 * u, 600)
-  words(ctx, `${hud.kills} kills`, x, b.y + pad * 1.5 + 33 * u, DIM)
+  words(ctx, `${hud.kills} ${hud.kills === 1 ? 'kill' : 'kills'}`, x, b.y + pad * 1.5 + 33 * u, DIM)
   if (hud.next === null) words(ctx, `${hud.left} left`, x, b.y + pad * 1.5 + 52 * u, AMBER)
 
   // Health: a tube of light that empties.
@@ -1038,7 +1038,7 @@ function drawHud(ctx: Ctx, f: Frame): void {
   words(ctx, `/ ${hud.gun.mag}`, right, g.y + pad * 1.1 + 22 * u, DIM, 'right')
   type(ctx, 11.5 * u, 700, tight ? 'condensed' : 'normal')
   words(ctx, hud.gun.name.toUpperCase(), g.x + pad * 1.2, g.y + pad * 1.1 + 9 * u, PALE)
-  if (hud.gun.spare !== null) words(ctx, `+${hud.gun.spare} shells`, g.x + pad * 1.2, g.y + pad * 1.1 + 26 * u, DIM)
+  if (hud.gun.spare !== null) words(ctx, `+${hud.gun.spare} ${hud.gun.spare === 1 ? 'shell' : 'shells'}`, g.x + pad * 1.2, g.y + pad * 1.1 + 26 * u, DIM)
   const line = { x: g.x + pad * 1.2, y: g.y + g.h - pad * 1.55, w: g.w - pad * 2.7 }
   ctx.fillStyle = 'rgba(255,255,255,.14)'
   ctx.fillRect(line.x, line.y, line.w, 3 * u)
