@@ -311,7 +311,7 @@ export function Desk() {
         onTagDown={frameDown('move')}
         onGripDown={frameDown('size')}
       />
-      <KeysHint s={s} />
+      {s.clock.day > 1 && <KeysHint s={s} />}
       <CallLayer s={s} onStrip={setStripPx} onList={setListPx} />
       <Toasts s={s} />
       {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}

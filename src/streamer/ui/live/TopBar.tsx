@@ -242,7 +242,7 @@ function Presets({ s }: { s: GameState }) {
  * The microphone and the camera: each icon opens the gear check under it, the same controls the bench's gear section
  * has, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
  */
-function Senses({ s }: { s: GameState }) {
+export function Senses({ s }: { s: GameState }) {
   const c = s.senses.config
   const live = s.clock.phase === 'live'
   const st = useSenses()

@@ -5,6 +5,7 @@ import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import type { GuestId, MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
 import { pickWeighted, randInt, randRange } from '../../rng'
 import type { Dice } from '../../rng'
+import { dayOne } from '../../dayOne'
 import { TICK_SEC } from '../../types'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
@@ -88,6 +89,7 @@ export const inboxSystem: System = {
     const box = s.inbox
     if (s.clock.day > 1) box.yesterday = box.today
     box.today = freshDay()
+    if (dayOne(s)) return
     if (s.clock.day > 1 && box.lastSilentSec >= CHAT.silence.steps[0]) deliverTriggered(s, 'longSilence', -1)
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
@@ -104,6 +106,7 @@ export const inboxSystem: System = {
     box.tier = s.audience.inputs.tier
   },
   tick(s, dt) {
+    if (dayOne(s)) return
     const box = s.inbox
     const now = s.clock.sec
     if (now >= box.nextAt) {

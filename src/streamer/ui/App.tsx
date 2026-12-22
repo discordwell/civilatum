@@ -7,6 +7,7 @@ import { installChannelApi, useLoggedIn } from '../identity/record'
 import { Root } from './Root'
 import { installKeys } from './keys'
 import { LiveScreen } from './live/LiveScreen'
+import { DayOne } from './opening/DayOne'
 import { Offline } from './opening/Offline'
 import { EndingScreen } from './screens/EndingScreen'
 import { Paused } from './screens/Screens'
@@ -25,11 +26,11 @@ export function PhaseScreen() {
   const s = useGame()
   switch (s.clock.phase) {
     case 'bench':
-      return <Offline />
+      return s.clock.day === 1 ? <DayOne s={s} /> : <Offline />
     case 'live':
       return (
         <>
-          <LiveScreen />
+          {s.clock.day === 1 ? <DayOne s={s} /> : <LiveScreen />}
           {s.clock.paused && <Paused s={s} />}
         </>
       )

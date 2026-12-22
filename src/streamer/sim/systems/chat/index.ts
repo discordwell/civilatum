@@ -22,6 +22,7 @@ import {
   STAKE_CHAT,
   STREAM_MOMENT_CHAT,
   STREAM_TITLES,
+  DAY_ONE_TITLE,
   SUB_ALERT_WEIGHTS,
 } from '../../../content/chat'
 import type {
@@ -36,6 +37,7 @@ import type {
 } from '../../../content/chat'
 import { MOMENTS } from '../../../content/coding'
 import { chance, pick, pickWeighted, randInt, randRange } from '../../rng'
+import { dayOne } from '../../dayOne'
 import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump, feedAudience, openMoment, sourceValue, viewerBurst, wantedOnAir } from '../audience'
@@ -110,7 +112,7 @@ export const chatSystem: System = {
   onGoLive(s) {
     const c = (s.chat = freshStream(s.chat))
     const day = s.clock.day
-    c.title = fill(s, STREAM_TITLES[(day - 1) % STREAM_TITLES.length]!, { day })
+    c.title = dayOne(s) ? DAY_ONE_TITLE : fill(s, STREAM_TITLES[(day - 2) % STREAM_TITLES.length]!, { day })
     c.nextAsk = randRange(s, CHAT.askFirst[0], CHAT.askFirst[1])
     c.nextRainbow = randRange(s, CHAT.rainbowFirst[0], CHAT.rainbowFirst[1])
     c.nextWave = randRange(s, CHAT.waveEvery[0], CHAT.waveEvery[1])
@@ -127,11 +129,13 @@ export const chatSystem: System = {
     const now = s.clock.sec
     tickAsks(s, dt)
     tickRainbow(s, dt)
-    if (now >= c.nextAsk && c.asks.length < CHAT.asksOpenMax) {
+    // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
+    const lessons = dayOne(s) && s.intro.learned.length < 4
+    if (!dayOne(s) && now >= c.nextAsk && c.asks.length < CHAT.asksOpenMax) {
       c.nextAsk = now + randRange(s, CHAT.askEvery[0], CHAT.askEvery[1])
       newAsk(s)
     }
-    if (now >= c.nextRainbow && !c.rainbow) {
+    if (!lessons && now >= c.nextRainbow && !c.rainbow) {
       c.nextRainbow = now + CHAT.rainbowSec + randRange(s, CHAT.rainbowEvery[0], CHAT.rainbowEvery[1])
       newRainbow(s)
     }
@@ -359,13 +363,29 @@ function newRainbow(s: GameState): void {
   }
   const v = pick(s, options)
   c.rainbowsSeen.push(v.id)
-  const line = say(s, pick(s, v.arrive), v.name, 'rainbow')
+  const line = say(s, pick(s, sayable(s, v.arrive)), v.name, 'rainbow')
   const now = s.clock.sec
   const until = now + CHAT.rainbowSec
   c.rainbow = { id: line.id, viewer: v.id, name: v.name, say: v.say, text: line.text, at: now, until, talk: 0 }
   c.today.rainbows++
   echo(s, RAINBOW_CHAT.arrives, 2)
   emit(s, { type: 'chat/rainbow', id: line.id, name: v.name })
+}
+
+/** Day 1's key viewers: one who has just paid, one who has subscribed for years. They wait longer than the rest. */
+export function keyViewer(s: GameState, why: { paid: number } | { months: number }): void {
+  newRainbow(s)
+  const c = s.chat
+  const r = c.rainbow!
+  r.until = s.clock.sec + CHAT.rainbowSec * 2
+  c.selected = r.id // whatever he says next is meant for them
+  if ('paid' in why) {
+    c.pendingDono = { amount: why.paid, from: r.name }
+    earn(s, why.paid, 'donations')
+  } else {
+    alertLine(s, 'resub', r.name, { months: why.months }, 0, '')
+    emit(s, { type: 'chat/alert', alert: 'resub', from: r.name, amount: 0 })
+  }
 }
 
 function tickRainbow(s: GameState, dt: number): void {

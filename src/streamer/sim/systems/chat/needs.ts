@@ -5,6 +5,7 @@
 // out the same whatever chat may say.
 import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
+import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { harnessOf, showingTurn, startCost, ticketFor } from '../agents/jobs'
 import { pausedGame, stakeHeat } from '../audience'
@@ -54,10 +55,20 @@ export function needsOf(text: string): readonly LineNeed[] {
   return typeof need === 'string' ? [need] : need
 }
 
+/** Talk of code, Claude or the game he will make: none of it exists on day 1. The channel may be called Claudeus. */
+const CODE_TALK =
+  /claud(?!eus)|\bthe game (?:is )?(?:done|ready|out|good|yet)|game (?:done|ready)|\bcod(e|es|ed|er|ing)\b|vibe|\bagents?\b|prompt|roblox|terminal|\btokens?\b|slop|swarm|\bbugs?\b|\bship|publish|\bbuil[dt]|anthropic|openai|car game|playtest|\bharness|\bgame dev|\bdev\b|software|compil|\brepo\b|\bmain\b|\bPR\b|jarvis|let ?him ?cook|cooking/i
+
 /** Whether chat can say `text` now. */
-export const canSay = (s: GameState, text: string): boolean => needsOf(text).every((n) => HOLDS[n](s))
+export const canSay = (s: GameState, text: string): boolean =>
+  !(dayOne(s) && CODE_TALK.test(text)) && needsOf(text).every((n) => HOLDS[n](s))
+
+/** What anybody in chat can say any day, for a day-1 pool that was all about code. */
+const ANY_DAY = ['W', 'WW', 'LUL', 'KEKW', 'HUH', 'POGGERS', 'EZ', 'lets go', 'hi chat', 'first']
 
 /** The lines of `pool` chat can say now (every pool has lines that need nothing: content.test.ts). */
 export function sayable(s: GameState, pool: readonly string[]): readonly string[] {
-  return pool.every((x) => canSay(s, x)) ? pool : pool.filter((x) => canSay(s, x))
+  if (pool.every((x) => canSay(s, x))) return pool
+  const can = pool.filter((x) => canSay(s, x))
+  return can.length === 0 && dayOne(s) ? ANY_DAY : can
 }

@@ -16,10 +16,11 @@ import { guestsSystem } from './systems/guests'
 import { modsSystem } from './systems/upgrades'
 import { buildSystem } from './systems/build'
 import { agentsSystem } from './systems/agents'
+import { introSystem } from './systems/intro'
 import type { EndReason } from './systems/clock/types'
 
 /** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 
 // Order matters. The clock first: it keeps time and decides how a stream's end leaves the run. The desk before the
 // audience, which reads what is on air; the senses before the audience, which reads the mouth and face; the audience
@@ -42,6 +43,7 @@ export const SYSTEMS: System[] = [
   moneySystem,
   guestsSystem,
   modsSystem,
+  introSystem, // last: it watches what the others did
 ]
 
 export function createGame(seed: number): GameState {
@@ -110,6 +112,9 @@ function handleCore(s: GameState, a: Action): boolean {
       return true
     case 'clock/endStream':
       if (s.clock.phase === 'live') endStream(s, 'quit')
+      return true
+    case 'clock/skipTutorial':
+      if (s.clock.phase === 'bench' && s.clock.day === 1) nextDay(s)
       return true
     case 'clock/nextDay':
       if (s.clock.phase === 'summary') nextDay(s)

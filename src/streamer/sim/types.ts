@@ -34,6 +34,7 @@ interface Systems {
   mods: Owned<'mods', import('./systems/upgrades/types').ModsTypes>
   build: Owned<'build', import('./systems/build/types').BuildTypes>
   agents: Owned<'agents', import('./systems/agents/types').AgentsTypes>
+  intro: Owned<'intro', import('./systems/intro/types').IntroTypes>
 }
 
 export type SystemId = keyof Systems

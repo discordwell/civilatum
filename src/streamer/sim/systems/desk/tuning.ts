@@ -38,6 +38,21 @@ export const PANE_HOME: Record<PaneId, Rect> = {
 // (user, 2026-12-14) "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
 export const DEFAULT_FRAME: Rect = { c: 0, r: 0, w: 6, h: 8 }
 
+/**
+ * Day 1. (user, 2026-12-22) "You log in and you see a window showing what you're streaming and your chat." You fill the
+ * stream until a game goes on; the lesson has the row under it (ui/opening).
+ */
+export const DAY_ONE: DeskLayout = {
+  frame: { c: 0, r: 0, w: 9, h: 7 },
+  windows: [
+    { tabs: ['facecam'], active: 'facecam', rect: { c: 0, r: 0, w: 9, h: 7 }, minimized: false },
+    { tabs: ['chat'], active: 'chat', rect: { c: 9, r: 0, w: 3, h: 8 }, minimized: false },
+    { tabs: ['gacha'], active: 'gacha', rect: { c: 6, r: 4, w: 3, h: 4 }, minimized: true },
+    { tabs: ['deadwatch'], active: 'deadwatch', rect: { c: 6, r: 2, w: 5, h: 4 }, minimized: true },
+    { tabs: ['inbox'], active: 'inbox', rect: { c: 6, r: 1, w: 6, h: 7 }, minimized: true },
+  ],
+}
+
 /** The frame's size limits, in cells. */
 export const FRAME_MIN = { w: 4, h: 4 }
 
