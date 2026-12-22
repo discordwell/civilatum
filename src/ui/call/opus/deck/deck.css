@@ -53,7 +53,6 @@
 .dk .dk-typed { font-family: var(--dk-hand); font-variation-settings: var(--home-casual); font-weight: 700; fill: #1b1d33; }
 .dk-line { animation: dk-across 0.5s ease-out both; }
 @keyframes dk-across { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
-.dk-dim { transition: opacity 0.6s; }
 
 /* ---------- the pie ---------- */
 .dk-wedge { transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1); }

@@ -1,5 +1,5 @@
-// What she asks for, and three days later how it went. (user, 2026-12-22) "they can say the percentages that you get and
-// that you need." Red is you and yellow is what she needs, as on the chart.
+// What she asks for, and three days later how it went. (user, 2026-12-22) "they can say the percentages that you get
+// and that you need." Red is you and yellow is what she needs, as on the chart.
 import { DECK } from '../../../../content/hr'
 import { cx } from '../../../kit'
 import type { CallView } from '../../useCall'
@@ -8,7 +8,7 @@ import { Balloons, StockPhoto } from './ClipArt'
 import { reached } from './cues'
 import type { DeckState } from './cues'
 import { bounce, useSince } from './rise'
-import { Page, Slide } from './Template'
+import { PEN, Page, Slide } from './Template'
 
 const IS_YOU = /\bis you\b/
 const WHAT_WE_NEED = /\bwhat we need\b/
@@ -21,7 +21,8 @@ export function GoalsSlide({ script, deck, c, n }: { script: CallScript; deck: D
   const you = !first || reached(c, IS_YOU)
   const need = !first || reached(c, WHAT_WE_NEED)
   // "While you're doing it, you look good. When you stop, you stop looking good": the first row does it.
-  const doing = deck.at !== null && c.talking && LOOK_GOOD.test(c.line.text) && reached(c, LOOK_GOOD) && !reached(c, STOP)
+  const shows = deck.at !== null && c.talking && LOOK_GOOD.test(c.line.text)
+  const doing = shows && reached(c, LOOK_GOOD) && !reached(c, STOP)
   return (
     <Slide>
       <Page title={DECK.titles.goals} n={n} />
@@ -34,7 +35,11 @@ export function GoalsSlide({ script, deck, c, n }: { script: CallScript; deck: D
         <b className={cx('dk-col dk-col-you', !you && 'dk-wait')}>{DECK.you}</b>
         <b className={cx('dk-col dk-col-need', !need && 'dk-wait')}>{DECK.need}</b>
         {script.goals.map((g, i) => (
-          <div key={g.kind} className={cx('dk-goal', deck.at !== null && deck.at !== i && 'dk-aside')} style={{ ['--i' as string]: i }}>
+          <div
+            key={g.kind}
+            className={cx('dk-goal', deck.at !== null && deck.at !== i && 'dk-aside')}
+            style={{ ['--i' as string]: i }}
+          >
             <span className="dk-bullet">{i + 1}</span>
             <span className="dk-ask">{g.ask}</span>
             <You g={g} shown={you} doing={doing && deck.at === i} />
@@ -50,7 +55,8 @@ export function GoalsSlide({ script, deck, c, n }: { script: CallScript; deck: D
 function You({ g, shown, doing }: { g: GoalRow; shown: boolean; doing: boolean }) {
   const up = useSince(doing, 520)
   const has = g.you
-  const now = has === null ? null : doing ? Math.round(has + (Math.max(g.need, has) - has) * Math.min(1, bounce(up / 520))) : has
+  const climbed = doing ? Math.min(1, bounce(up / 520)) : 0
+  const now = has === null ? null : Math.round(has + (Math.max(g.need, has) - has) * climbed)
   const good = now !== null && now >= g.need
   return (
     <span className={cx('dk-cell', good ? 'dk-good' : has === null ? 'dk-none' : 'dk-short', !shown && 'dk-wait')}>
@@ -63,9 +69,9 @@ const STAYING = /\bstaying\b/
 
 /** Her second meeting: a tick or a cross for each, and the balloons that came with the slide. */
 export function ResultsSlide({ script, c, n }: { script: CallScript; c: CallView; n: number }) {
-  const line = c.line.text
   // She only ever ticks one of them. The other she says to your face.
-  const staying = script.passed === true && (script.lines.slice(0, c.index).some((l) => l.slide === 'results' && STAYING.test(l.text)) || (STAYING.test(line) && reached(c, STAYING)))
+  const said = script.lines.slice(0, c.index).some((l) => STAYING.test(l.text))
+  const staying = script.passed === true && (said || (STAYING.test(c.line.text) && reached(c, STAYING)))
   return (
     <Slide>
       <Page title={DECK.titles.results} n={n} />
@@ -81,7 +87,9 @@ export function ResultsSlide({ script, c, n }: { script: CallScript; c: CallView
           <div key={g.kind} className="dk-goal" style={{ ['--i' as string]: i }}>
             <Mark met={g.met === true} />
             <span className="dk-ask">{g.ask}</span>
-            <span className={cx('dk-cell', g.met ? 'dk-good' : g.you === null ? 'dk-none' : 'dk-short')}>{g.you === null ? <small>Nothing on file</small> : `${g.you}%`}</span>
+            <span className={cx('dk-cell', g.met ? 'dk-good' : g.you === null ? 'dk-none' : 'dk-short')}>
+              {g.you === null ? <small>Nothing on file</small> : `${g.you}%`}
+            </span>
             <span className="dk-cell dk-need">{g.need}%</span>
           </div>
         ))}
@@ -122,7 +130,7 @@ function Tick({ on }: { on: boolean }) {
   return (
     <svg className="dk-tick" viewBox="0 0 44 44" role="img" aria-label={on ? 'Ticked' : 'Not ticked'}>
       <rect x="4" y="8" width="32" height="32" fill="#fff" stroke="#1b1d33" strokeWidth="3" />
-      {on && <path className="dk-pen" pathLength="1" d="M9 22 C13 26 16 30 18 35 C22 22 30 10 43 3" fill="none" stroke="#1a36d6" strokeWidth="6.5" strokeLinecap="round" />}
+      {on && <path className="dk-pen" pathLength="1" d="M9 22 C13 26 16 30 18 35 C22 22 30 10 43 3" fill="none" stroke={PEN} strokeWidth="6.5" strokeLinecap="round" />}
     </svg>
   )
 }

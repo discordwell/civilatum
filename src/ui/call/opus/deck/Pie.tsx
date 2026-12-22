@@ -1,6 +1,6 @@
-// What it was, by how much, with no numbers. (user, 2026-12-22) "then it goes to a pie chart. ... They need to see sort of
-// the major factors so the pie chart is showing their relative importance." The slice she is on comes out of the pie; the
-// rest go pale. The biggest has its name on it, the others beside it.
+// What it was, by how much, with no numbers. (user, 2026-12-22) "then it goes to a pie chart. ... They need to see sort
+// of the major factors so the pie chart is showing their relative importance." The slice she is on comes out of the pie;
+// the rest go pale. The biggest has its name on it, the others beside it.
 import { DECK } from '../../../../content/hr'
 import type { CallScript } from '../../script'
 import { PieSlice } from './ClipArt'
@@ -26,14 +26,18 @@ interface Wedge { i: number; from: number; to: number; mid: number; paint: Paint
 
 const rad = (deg: number): number => (deg * Math.PI) / 180
 /** A point of the pie, `k` of the way out, at an angle clockwise from the top. */
-const at = (deg: number, k = 1): [x: number, y: number] => [PIE.x + Math.sin(rad(deg)) * PIE.rx * k, PIE.y - Math.cos(rad(deg)) * PIE.ry * k]
+const at = (deg: number, k = 1): [x: number, y: number] => [
+  PIE.x + Math.sin(rad(deg)) * PIE.rx * k,
+  PIE.y - Math.cos(rad(deg)) * PIE.ry * k,
+]
 const xy = ([x, y]: [number, number], down = 0): string => `${x.toFixed(1)} ${(y + down).toFixed(1)}`
 
 function wedgesOf(slices: CallScript['slices']): Wedge[] {
   let from = FIRST_MID - (slices[0]?.share ?? 0) * 180
   return slices.map((s, i) => {
     const to = from + s.share * 360
-    const w = { i, from, to, mid: (from + to) / 2, paint: s.other ? OTHER : PAINT[i % PAINT.length]!, label: s.label, share: s.share }
+    const paint = s.other ? OTHER : PAINT[i % PAINT.length]!
+    const w = { i, from, to, mid: (from + to) / 2, paint, label: s.label, share: s.share }
     from = to
     return w
   })
@@ -43,7 +47,12 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
   const wedges = wedgesOf(script.slices)
   const picked = deck.at
   const whole = wedges.length === 1
-  const shift = (w: Wedge) => (picked !== w.i || whole ? undefined : { transform: `translate(${outOf(w).map((v) => `${v.toFixed(1)}px`).join(', ')})` })
+  const shift = (w: Wedge) => {
+    if (picked !== w.i || whole) return undefined
+    const [dx, dy] = outOf(w)
+    return { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` }
+  }
+  const side = (w: Wedge): string => (lit(w) ? w.paint.dark : w.paint.paleDark)
   const lit = (w: Wedge): boolean => picked === null || picked === w.i
   const back = [...wedges].sort((a, b) => Math.cos(rad(b.mid)) - Math.cos(rad(a.mid)))
   const beside = wedges.slice(1)
@@ -57,7 +66,7 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
         {back.map((w) => (
           <g key={w.i} className="dk-wedge" style={shift(w)}>
             {sidesOf(w).map((d) => (
-              <path key={d} className="dk-hue" d={d} fill={lit(w) ? w.paint.dark : w.paint.paleDark} stroke={lit(w) ? w.paint.dark : w.paint.paleDark} strokeWidth="1.5" strokeLinejoin="round" />
+              <path key={d} className="dk-hue" d={d} fill={side(w)} stroke={side(w)} strokeWidth="1.5" strokeLinejoin="round" />
             ))}
           </g>
         ))}
@@ -76,8 +85,8 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
         {wedges[0] && (
           <g className="dk-wedge" style={shift(wedges[0])}>
             <text
-              className={`dk-onslice ${lit(wedges[0]) ? '' : 'dk-pale'}`}
-              stroke={lit(wedges[0]) ? wedges[0].paint.dark : wedges[0].paint.paleDark}
+              className="dk-onslice"
+              stroke={side(wedges[0])}
               textAnchor="middle"
               x={nameAt(wedges[0])[0]}
               y={nameAt(wedges[0])[1] + 14}
@@ -123,7 +132,10 @@ export function pieSpot(slices: CallScript['slices'], i: number): [x: number, y:
 }
 
 /** How far a slice comes out of the pie, and which way. */
-const outOf = (w: Wedge): [dx: number, dy: number] => [Math.sin(rad(w.mid)) * PIE.out, -Math.cos(rad(w.mid)) * PIE.out * (PIE.ry / PIE.rx)]
+const outOf = (w: Wedge): [dx: number, dy: number] => [
+  Math.sin(rad(w.mid)) * PIE.out,
+  -Math.cos(rad(w.mid)) * PIE.out * (PIE.ry / PIE.rx),
+]
 
 /** Where on its rim a slice's name is tied to it: as near three o'clock, where the names are, as the slice goes. */
 const tagAt = (w: Wedge): number => {
@@ -140,9 +152,9 @@ function rowsOf(wedges: Wedge[]): number[] {
 }
 
 /** The arc from one angle to another; more than half the way round in two steps. */
-function arc(from: number, to: number, down = 0): string {
+function arc(from: number, to: number): string {
   const mid = (from + to) / 2
-  const go = (deg: number) => `A${PIE.rx} ${PIE.ry} 0 0 1 ${xy(at(deg), down)}`
+  const go = (deg: number) => `A${PIE.rx} ${PIE.ry} 0 0 1 ${xy(at(deg))}`
   return `${go(mid)} ${go(to)}`
 }
 function topOf(w: Wedge): string {
@@ -153,7 +165,8 @@ function topOf(w: Wedge): string {
 function sidesOf(w: Wedge): string[] {
   const d = PIE.deep
   const face = (deg: number) => `M${xy([PIE.x, PIE.y])} L${xy(at(deg))} L${xy(at(deg), d)} L${xy([PIE.x, PIE.y], d)} Z`
-  const rim = (a: number, b: number) => `M${xy(at(a))} ${arc(a, b)} L${xy(at(b), d)} A${PIE.rx} ${PIE.ry} 0 0 0 ${xy(at((a + b) / 2), d)} A${PIE.rx} ${PIE.ry} 0 0 0 ${xy(at(a), d)} Z`
+  const back = (deg: number) => `A${PIE.rx} ${PIE.ry} 0 0 0 ${xy(at(deg), d)}`
+  const rim = (a: number, b: number) => `M${xy(at(a))} ${arc(a, b)} L${xy(at(b), d)} ${back((a + b) / 2)} ${back(a)} Z`
   // Only the front of the rim is seen: from three o'clock round to nine.
   const parts: string[] = w.share > 0.999 ? [] : [face(w.from), face(w.to)]
   for (const turn of [0, 360]) {

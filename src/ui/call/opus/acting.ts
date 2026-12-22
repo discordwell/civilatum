@@ -44,7 +44,10 @@ export function beatOf(script: CallScript, c: CallView): Beat {
 }
 
 /** Whether the last bar of her second meeting has gone up: until then nobody's face says how it ends. */
-const settled = (script: CallScript, c: CallView): boolean => script.about !== 'review' || c.stage === 'close' || c.index > script.terms! || (c.index === script.terms && !c.talking && !c.held)
+function settled(script: CallScript, c: CallView): boolean {
+  if (script.about !== 'review' || c.stage === 'close') return true
+  return c.index === script.terms ? !c.talking && !c.held : c.index > script.terms!
+}
 
 /** Patrice, `said` letters into the line. `moving`: something on her slide is, and she looks at it until it stops. */
 export function actPatrice(script: CallScript, c: CallView, moving: boolean): Acting {
@@ -58,12 +61,15 @@ export function actPatrice(script: CallScript, c: CallView, moving: boolean): Ac
   // Somebody else's words, in quotes: 'acknowledged', 'automated assistant'. An apostrophe has a letter before it.
   if (c.talking && /(^|\s)'[^']*$/.test(c.said)) return { ...you, hands: 'quotes' }
   // The goals: "So, three things", on her fingers, and then the columns as she names them.
-  if (beat === 'goals' && c.talking && c.index > 0 && script.lines[c.index - 1]!.slide !== 'goals') return firstSentence ? { ...you, hands: fingers(script.goals.length) } : { ...you, gaze: 'slide' }
+  if (beat === 'goals' && c.talking && script.lines[c.index - 1]?.slide !== 'goals')
+    return firstSentence ? { ...you, hands: fingers(script.goals.length) } : { ...you, gaze: 'slide' }
   if (moving && beat !== 'title' && beat !== 'questions') return { ...you, gaze: 'slide' }
   switch (beat) {
-    case 'title':
+    case 'title': {
       // "I made some slides", at the end of it: she has a look at them herself.
-      return { ...you, gaze: c.talking && !firstSentence && !/[.?!] /.test(c.line.text.slice(c.said.length)) ? 'slide' : 'you' }
+      const lastSentence = !firstSentence && !/[.?!] /.test(c.line.text.slice(c.said.length))
+      return { ...you, gaze: c.talking && lastSentence ? 'slide' : 'you' }
+    }
     case 'chart':
       // What a bar means, she says to you, over her glasses.
       return { ...you, gaze: c.line.at === null || (c.talking && firstSentence && c.said.length < 24) ? 'you' : 'over' }
@@ -82,8 +88,8 @@ export function actPatrice(script: CallScript, c: CallView, moving: boolean): Ac
 const fingers = (n: number): Hands => (n >= 3 ? 3 : n === 2 ? 2 : 1)
 
 /**
- * You, on camera. listening; caught: she has seen the bed; typing: a question going into the chat; watching: today's bar;
- * relieved, or sunk: where it stopped.
+ * You, on camera. listening; caught: she has seen the bed; typing: a question going into the chat; watching: today's
+ * bar; relieved, or sunk: where it stopped.
  */
 export type YouDo = 'listening' | 'caught' | 'typing' | 'watching' | 'relieved' | 'sunk'
 export function youDo(script: CallScript, c: CallView): YouDo {

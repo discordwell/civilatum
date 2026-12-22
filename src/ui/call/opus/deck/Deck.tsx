@@ -1,4 +1,4 @@
-// HR's slides as they reach you: the file, one slide at a time, each with a transition nobody chose, and her mouse on it.
+// HR's slides as they reach you: one at a time, each with a transition nobody chose, and her mouse on it.
 // (user, 2026-12-22) "I genuinely think that forcing the player to see some PowerPoint presentation about how much they
 // suck is genuinely kind of hilarious."
 import { useEffect, useRef, useState } from 'react'
@@ -17,7 +17,15 @@ import './deck.css'
 /** How long a slide's arrival takes at most (deck.css): the one before it stays under it for that long. */
 const ARRIVE_MS = 900
 
-export function Deck({ script, c, deck, watching }: { script: CallScript; c: CallView; deck: DeckState; watching: boolean }) {
+interface DeckProps {
+  script: CallScript
+  c: CallView
+  deck: DeckState
+  /** Today's bar is going up, and nobody looks at anything else. */
+  watching: boolean
+}
+
+export function Deck({ script, c, deck, watching }: DeckProps) {
   // The slide before this one, as it ended up, stays under the new one while that arrives.
   const past = <OneSlide script={script} c={c} deck={{ ...deck, past: true }} watching={false} />
   const last = useRef<{ slide: SlideName; node: JSX.Element }>({ slide: deck.slide, node: past })
@@ -36,6 +44,7 @@ export function Deck({ script, c, deck, watching }: { script: CallScript; c: Cal
   useEffect(() => {
     last.current = { slide: deck.slide, node: past }
   })
+  const onToday = deck.slide === 'chart' && script.bars[deck.at ?? -1]?.tone === 'today'
   // The chart comes back near the end of her first meeting: it arrives the same way again.
   const visit = script.lines.slice(0, c.index + 1).filter((l, i, all) => l.slide !== all[i - 1]?.slide).length
   return (
@@ -45,14 +54,14 @@ export function Deck({ script, c, deck, watching }: { script: CallScript; c: Cal
       <div key={visit} className={`dk-arrive dk-arrive-${deck.slide}`}>
         <OneSlide script={script} c={c} deck={deck} watching={watching} />
       </div>
-      <Pointer script={script} deck={deck} away={deck.slide === 'chart' && script.bars[deck.at ?? -1]?.tone === 'today'} />
+      <Pointer script={script} deck={deck} away={onToday} />
     </div>
   )
 }
 
 const PAGE: Record<SlideName, number> = { title: 1, chart: 2, pie: 3, goals: 4, next: 5, results: 3, thanks: 1 }
 
-function OneSlide({ script, c, deck, watching }: { script: CallScript; c: CallView; deck: DeckState; watching: boolean }) {
+function OneSlide({ script, c, deck, watching }: DeckProps) {
   const n = PAGE[deck.slide]
   switch (deck.slide) {
     case 'title':
@@ -76,7 +85,12 @@ function OneSlide({ script, c, deck, watching }: { script: CallScript; c: CallVi
 function Pointer({ script, deck, away }: { script: CallScript; deck: DeckState; away: boolean }) {
   const [x, y] = spotOf(script, deck)
   return (
-    <svg className={cx('dk-pointer', away && 'dk-away')} style={{ transform: `translate(${x}px, ${y}px)` }} viewBox="0 0 32 46" aria-hidden="true">
+    <svg
+      className={cx('dk-pointer', away && 'dk-away')}
+      style={{ transform: `translate(${x}px, ${y}px)` }}
+      viewBox="0 0 32 46"
+      aria-hidden="true"
+    >
       <path d="M3 3 V35 L11 28 L17 42 L24 39 L18 25 L29 25 Z" fill="#fff" stroke="#14172b" strokeWidth="3" strokeLinejoin="round" />
     </svg>
   )

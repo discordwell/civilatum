@@ -7,7 +7,16 @@ import { Handshake, ShoePrint } from './ClipArt'
 import { Footer, Globe, INK, Page, SLIDE_H, SLIDE_W, Slide } from './Template'
 
 /** Letters from the button with the slanted A on it: `deep` copies behind, then the gradient, then the shine. */
-function WordArt({ text, size, d, id, deep = 9, colors, side }: { text: string; size: number; d: string; id: string; deep?: number; colors: readonly [string, string, string]; side: string }) {
+interface WordArtProps {
+  text: string
+  size: number
+  d: string // the curve it stands on
+  id: string
+  deep?: number
+  colors: readonly [string, string, string]
+  side: string
+}
+function WordArt({ text, size, d, id, deep = 9, colors, side }: WordArtProps) {
   const word = (key: string, props: Record<string, string | number | undefined>) => (
     <text key={key} className="dk-wordart" fontSize={size} textAnchor="middle" {...props}>
       <textPath href={`#${id}`} startOffset="50%">
@@ -38,7 +47,15 @@ function WordArt({ text, size, d, id, deep = 9, colors, side }: { text: string; 
 }
 
 /** A box the template left for something. Nobody has clicked it. */
-function Placeholder({ x, y, w, h, text, className = '' }: { x: number; y: number; w: number; h: number; text: string; className?: string }) {
+interface PlaceholderProps {
+  x: number
+  y: number
+  w: number
+  h: number
+  text: string
+  className?: string
+}
+function Placeholder({ x, y, w, h, text, className = '' }: PlaceholderProps) {
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill="#fff" fillOpacity="0.16" stroke="#fff" strokeWidth="2.4" strokeDasharray="8 6" />

@@ -65,7 +65,7 @@
 .oc-share { --z: 1.46; --cx: -604px; --cy: -311px; }
 .oc-solo.oc-close { --z: 1.5; --cx: -674px; --cy: -308px; }
 .oc-chat { --z: 1.8; --cx: -600px; --cy: -250px; }
-.oc-boss { --z: 1.5; --cx: -600px; --cy: -262px; }
+.oc-boss { --z: 1.68; --cx: -600px; --cy: -262px; }
 
 .oc-patrice { left: 0; top: var(--oc-bar); width: 1440px; height: calc(900px - var(--oc-bar)); border-radius: 0; z-index: 1; }
 .oc-harriet { left: 1180px; top: 64px; width: 236px; height: 150px; }

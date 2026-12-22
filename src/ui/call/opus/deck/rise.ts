@@ -15,10 +15,12 @@ export function bounce(t: number): number {
 
 /** The first stretch is the same whatever is coming: this much of the way to the line, in this much of the time. */
 const DASH = { to: 0.62, by: 0.27 }
+/** When a bar that is not going to make it turns red. */
+export const SHORT_FALL = 0.94
 /** When a bar that makes it is at the line. */
 const OVER_AT = 0.8
 
-/** Today's bar, `t` (0..1) into the hold: how high it is, on its way to `level`, with the line it has to reach at `line`. */
+/** Today's bar, `t` (0..1) into the hold: how high it is, on its way to `level`. The line it has to reach is at `line`. */
 export function creep(t: number, level: number, line: number): number {
   const dash = line * DASH.to
   if (level <= dash) {
@@ -39,7 +41,10 @@ export function creep(t: number, level: number, line: number): number {
 }
 const outCrawl = (t: number): number => 1 - (1 - clamp(t)) ** 1.9
 
-/** Milliseconds since `on` came true, a new number every frame until `ms`; `ms` at once with reduced motion, or if it was on from the start (`done`). */
+/**
+ * Milliseconds since `on` came true, a new number every frame until `ms`. It is `ms` at once with reduced motion, or
+ * for something that had finished before it was drawn (`done`).
+ */
 export function useSince(on: boolean, ms: number, done = false): number {
   const [at, setAt] = useState(done || (on && still()) ? ms : 0)
   const ended = useRef(done)

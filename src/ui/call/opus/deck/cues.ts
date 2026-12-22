@@ -40,11 +40,20 @@ export function deckOf(script: CallScript, c: CallView): DeckState | null {
   const before = Math.max(0, ...said.map((l) => (l.slide === 'chart' && l.at !== null ? l.at + 1 : 0)))
   // A line without the word (Harriet's, or "Any questions?") leaves the slide as it is.
   const here = slide !== 'chart' || c.answering !== null || !HERE.test(c.line.text) || reached(c, HERE)
-  return { slide, at, up: at !== null && here ? Math.max(before, at + 1) : before, wasUp: at !== null && at < before, here }
+  const up = at !== null && here ? Math.max(before, at + 1) : before
+  return { slide, at, up, wasUp: at !== null && at < before, here }
 }
 
 /** How long something on the slide takes to move: her eyes are on it for that long. */
-const MOVE_MS: Partial<Record<SlideName, number>> = { chart: 1150, pie: 700, goals: 500, results: 1300, next: 1500, title: 900, thanks: 1400 }
+const MOVE_MS: Record<SlideName, number> = {
+  title: 900,
+  chart: 1150,
+  pie: 700,
+  goals: 500,
+  next: 1500,
+  results: 1300,
+  thanks: 1400,
+}
 
 /** Whether the slide is moving right now. */
 export function useMoving(deck: DeckState | null, c: CallView): boolean {
@@ -54,7 +63,7 @@ export function useMoving(deck: DeckState | null, c: CallView): boolean {
   const waits = deck !== null && !deck.here
   useEffect(() => {
     if (!key || waits) return
-    const timer = window.setTimeout(() => setMoved(key), MOVE_MS[deck!.slide] ?? 0)
+    const timer = window.setTimeout(() => setMoved(key), MOVE_MS[deck!.slide])
     return () => window.clearTimeout(timer)
   }, [key, waits])
   return deck !== null && (c.held || (!waits && moved !== key))

@@ -6,8 +6,7 @@ import type { ReactNode } from 'react'
 import { DECK } from '../../../../content/hr'
 import type { Bar, CallScript } from '../../script'
 import { LeapingMan } from './ClipArt'
-import { SHORT_FALL } from './outcome'
-import { bounce, creep, useSince } from './rise'
+import { SHORT_FALL, bounce, creep, useSince } from './rise'
 import { HUE, Page, Ring, SLIDE_H, SLIDE_W, Slide, wrap } from './Template'
 import type { Hue } from './Template'
 import type { DeckState } from './cues'
@@ -15,13 +14,21 @@ import type { DeckState } from './cues'
 /** The plot: the front of the bars, in the slide's pixels. A bar's height is its level, to scale. */
 export const PLOT = { x: [140, 378, 616], w: 130, floor: 528, h: 368, dx: 26, dy: -17 } as const
 export const topOf = (level: number): number => PLOT.floor - level * PLOT.h
+const middleOf = (i: number): number => PLOT.x[i]! + (PLOT.w + PLOT.dx) / 2
 const LEFT = 58
 const RIGHT = 778
 
 const RISE_MS = 1000
-const PEN = '#1a36d6'
 
-export function ChartSlide({ script, deck, n, holdMs, watching }: { script: CallScript; deck: DeckState; n: number; holdMs: number; watching: boolean }) {
+interface ChartSlideProps {
+  script: CallScript
+  deck: DeckState
+  n: number
+  holdMs: number // how long today's bar takes
+  watching: boolean
+}
+
+export function ChartSlide({ script, deck, n, holdMs, watching }: ChartSlideProps) {
   const { bars } = script
   const again = script.about === 'plan' && script.nth > 1
   const review = script.about === 'review'
@@ -29,7 +36,8 @@ export function ChartSlide({ script, deck, n, holdMs, watching }: { script: Call
   const ask = bars.find((b) => b.tone === 'ask')
   const onToday = today >= 0 && deck.at === today
   // The pen comes out for the bar she needs you to get to, and for one she goes back to.
-  const ringed = deck.at !== null && deck.here && !onToday && (deck.wasUp || (bars[deck.at]?.tone === 'ask' && !review)) ? deck.at : null
+  const rings = deck.here && !onToday && (deck.wasUp || (deck.at !== null && bars[deck.at] === ask && !review))
+  const ringed = rings ? deck.at : null
   return (
     <Slide className={watching ? 'dk-lights' : ''}>
       <Page title={DECK.titles.chart} n={n} />
@@ -38,7 +46,8 @@ export function ChartSlide({ script, deck, n, holdMs, watching }: { script: Call
         <g transform="translate(822 152)">
           <LeapingMan />
         </g>
-        {again && ask && <LastTime ask={ask} x={PLOT.x[bars.indexOf(ask)]!} />}
+        {/* the ring from the last time she showed somebody this slide. It was you */}
+        {again && ask && <Ring x={middleOf(bars.indexOf(ask)) - 14} y={topOf(ask.level) + 22} old />}
         {bars.map((bar, i) => (
           <ChartBar
             key={i}
@@ -56,7 +65,9 @@ export function ChartSlide({ script, deck, n, holdMs, watching }: { script: Call
             {bar.tone === 'today' && ask && <Line level={ask.level} from={PLOT.x[bars.indexOf(ask)]! + PLOT.w + PLOT.dx + 5} />}
           </ChartBar>
         ))}
-        {ringed !== null && bars[ringed] && <Ring key={ringed} x={PLOT.x[ringed]! + (PLOT.w + PLOT.dx) / 2} y={topOf(bars[ringed]!.level) + 8} rx={98} ry={36} color={PEN} delay={deck.wasUp ? 0 : RISE_MS - 100} />}
+        {ringed !== null && bars[ringed] && (
+          <Ring key={ringed} x={middleOf(ringed)} y={topOf(bars[ringed]!.level) + 8} delay={deck.wasUp ? 0 : RISE_MS - 100} />
+        )}
       </svg>
     </Slide>
   )
@@ -173,7 +184,3 @@ function When({ text, x, patched }: { text: string; x: number; patched: boolean 
   )
 }
 
-/** The pen marks of the last time she showed somebody this slide. It was you. */
-function LastTime({ ask, x }: { ask: Bar; x: number }) {
-  return <Ring x={x + (PLOT.w + PLOT.dx) / 2 - 14} y={topOf(ask.level) + 22} rx={98} ry={36} color={PEN} old />
-}

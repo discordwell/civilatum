@@ -111,8 +111,16 @@ export function Footer({ n, dark = false }: { n: number; dark?: boolean }) {
   )
 }
 
+interface GlobeProps {
+  x: number
+  y: number
+  r: number
+  color?: string
+  opacity?: number
+}
+
 /** Lines round a ball: the sign for "global", on everything, for a bureau of one building. */
-export function Globe({ x, y, r, color = '#2f7fc1', opacity = 0.16 }: { x: number; y: number; r: number; color?: string; opacity?: number }) {
+export function Globe({ x, y, r, color = '#2f7fc1', opacity = 0.16 }: GlobeProps) {
   return (
     <g transform={`translate(${x} ${y})`} fill="none" stroke={color} strokeWidth="2.2" opacity={opacity}>
       <circle r={r} />
@@ -139,9 +147,10 @@ export function wrap(text: string, max: number): string[] {
   return splits.sort((a, b) => longest(a) - longest(b))[0] ?? [text]
 }
 
-/** Her pen: a loop round something, drawn by hand, not quite closed. */
-export function Ring({ x, y, rx, ry, color, delay = 0, old = false }: { x: number; y: number; rx: number; ry: number; color: string; delay?: number; old?: boolean }) {
-  const at = (px: number, py: number): string => `${(x + px * rx).toFixed(1)} ${(y + py * ry).toFixed(1)}`
+export const PEN = '#1a36d6'
+/** Her pen: a loop round the top of a bar, drawn by hand, not quite closed. */
+export function Ring({ x, y, delay = 0, old = false }: { x: number; y: number; delay?: number; old?: boolean }) {
+  const at = (px: number, py: number): string => `${(x + px * 98).toFixed(1)} ${(y + py * 36).toFixed(1)}`
   return (
     <path
       className={old ? undefined : 'dk-pen'}
@@ -149,7 +158,7 @@ export function Ring({ x, y, rx, ry, color, delay = 0, old = false }: { x: numbe
       style={old ? undefined : { animationDelay: `${delay}ms` }}
       d={`M${at(-0.62, -0.86)} C${at(-1.12, -0.5)} ${at(-1.16, 0.62)} ${at(-0.5, 0.92)} C${at(0.12, 1.16)} ${at(1.06, 0.86)} ${at(1.05, 0.04)} C${at(1.04, -0.78)} ${at(0.24, -1.14)} ${at(-0.36, -1)} C${at(-0.66, -0.93)} ${at(-0.9, -0.72)} ${at(-0.98, -0.42)}`}
       fill="none"
-      stroke={color}
+      stroke={PEN}
       strokeWidth="7"
       strokeLinecap="round"
       opacity={old ? 0.4 : 1}

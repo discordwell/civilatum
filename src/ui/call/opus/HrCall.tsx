@@ -38,12 +38,20 @@ export function HrCall({ script, onEnd }: CallProps) {
   // Today's bar at her second meeting, from her first word about it until it stops.
   const watching = c.line.hold !== undefined && (c.talking || c.held)
   return (
-    <div className={cx('oc', `oc-${layout}`, watching && 'oc-watch', close && 'oc-close', c.held && 'oc-held', !c.ready && 'oc-keys-wait')} onClick={c.next} role="dialog" aria-label={`Video call with ${HR.name}, ${HR.title}`}>
+    <div
+      className={cx('oc', `oc-${layout}`, watching && 'oc-watch', close && 'oc-close', c.held && 'oc-held', !c.ready && 'oc-keys-wait')}
+      onClick={c.next}
+      role="dialog"
+      aria-label={`Video call with ${HR.name}, ${HR.title}`}
+    >
       <Bar script={script} skip={c.skip} />
 
       <div className={cx('oc-tile oc-patrice', !joining && !boss && c.talking && 'oc-speaking')}>
-        {/* Drawn afresh once she stops sharing: her picture is twice the size then, and a moving drawing keeps the grain it started with. */}
-        {!joining && <PatriceVideo key={stopped ? 'after' : 'before'} acting={acting} viseme={boss ? 'rest' : viseme} nth={script.nth} />}
+        {/* Drawn afresh once she stops sharing: her picture is twice the size then, and a moving drawing keeps the grain
+            it started with. */}
+        {!joining && (
+          <PatriceVideo key={stopped ? 'after' : 'before'} acting={acting} viseme={boss ? 'rest' : viseme} nth={script.nth} />
+        )}
         <Plate name={HR.first} />
       </div>
       <div className={cx('oc-tile oc-harriet', boss && c.talking && 'oc-speaking')}>
@@ -76,7 +84,13 @@ export function HrCall({ script, onEnd }: CallProps) {
       {joining ? (
         <Caption who="Conferral" title="" text="Joining. Your camera is on." said="Joining. Your camera is on." />
       ) : (
-        <Caption who={boss ? BOSS.name : HR.name} title={boss ? BOSS.title : HR.title} text={c.line.text} said={c.said} go={(asking && !c.talking) || c.held ? null : c.talking ? 'talking' : 'waiting'} />
+        <Caption
+          who={boss ? BOSS.name : HR.name}
+          title={boss ? BOSS.title : HR.title}
+          text={c.line.text}
+          said={c.said}
+          go={c.talking ? 'talking' : asking || c.held ? null : 'waiting'}
+        />
       )}
     </div>
   )
