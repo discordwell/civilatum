@@ -236,6 +236,18 @@ export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.t
 /** The step of SILENCE_CHAT chat is on in the silence under way: -1 while the quiet is still free (silence.ts). */
 export const wonderStep = (c: ChatState): number => Math.min(c.asked, SILENCE_CHAT.steps.length) - 1
 
+/**
+ * One of `lines` that nobody has typed lately: a whole sentence is one viewer's, and the same one twice on the screen reads
+ * as a machine. A word or two is everybody's. Null when chat has just said what it draws.
+ */
+function unsaid(s: GameState, lines: readonly string[]): string | null {
+  for (let i = 0; i < 3; i++) {
+    const text = fill(s, pick(s, lines), { amount: s.gacha.bet })
+    if (text.length <= CHAT.chantChars || !s.chat.log.some((l) => l.text === text)) return text
+  }
+  return null
+}
+
 /** One ordinary line: where the streamer went if chat wonders, the guests if they are here, else what is on stream. */
 function feedLine(s: GameState): void {
   const step = wonderStep(s.chat)
@@ -245,8 +257,8 @@ function feedLine(s: GameState): void {
   else {
     const src = topic(s)
     const aside = src === 'deadwatch' ? excitedAside(s) : src === 'gacha' ? stakeAside(s) : null
-    const lines = aside && chance(s, aside.odds) ? aside.lines : sayable(s, scene(s, src)[moodOf(s)])
-    say(s, fill(s, pick(s, lines), { amount: s.gacha.bet }))
+    const own = aside && chance(s, aside.odds) ? unsaid(s, aside.lines) : null
+    say(s, own ?? fill(s, pick(s, sayable(s, scene(s, src)[moodOf(s)]))))
   }
 }
 

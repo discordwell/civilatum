@@ -292,8 +292,8 @@ export function playsDeadwatch(s: GameState): boolean {
 
 /**
  * The Deadwatch excitement: playing it on stream wears it, by its share of the frame, to nothing in about a stream day.
- * It builds only once Deadwatch has been off the stream a good while, so a player who pops in and out earns none, and
- * one who only plays Deadwatch has it once. On stream with nobody playing, it stands still.
+ * It builds only once Deadwatch has been off the stream a good while, and faster the longer it has been, so a player who
+ * pops in and out earns next to none, and one who only plays Deadwatch has it once. On stream with nobody playing, it stands still.
  */
 function excite(s: GameState, dt: number): void {
   const e = s.audience.excitement
@@ -307,7 +307,8 @@ function excite(s: GameState, dt: number): void {
     e.level = Math.max(0, e.level - (share * dt) / T.exciteWearSec)
   } else if (share <= 0) {
     e.offSec += dt
-    if (e.offSec > T.exciteAwaySec) e.level = Math.min(1, e.level + dt / T.exciteBuildSec)
+    const missed = Math.max(0, e.offSec - T.exciteAwaySec) / T.exciteBuildSec
+    e.level = Math.min(1, e.level + (2 * missed * dt) / T.exciteBuildSec)
   }
 }
 

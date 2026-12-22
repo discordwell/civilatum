@@ -104,8 +104,8 @@ export const AUDIENCE = {
    */
   exciteLift: 0.8, // what a whole excitement adds to Deadwatch, as a share of what it is worth without
   exciteWearSec: 360, // played this long, a whole one is spent
-  exciteAwaySec: 120, // off the stream for less than this builds none: popping in and out earns nothing
-  exciteBuildSec: 420, // and past it, this long builds a whole one
+  exciteAwaySec: 120, // off the stream for less than this builds none
+  exciteBuildSec: 420, // past it, this long builds a whole one, little of it in the first hours: a third after a stream day
   exciteMissed: 0.4, // with this much built up, chat misses Deadwatch and the line under the needle says so
   /** Hands that play this long are back at it, and chat says so. */
   exciteHelloSec: 2,
