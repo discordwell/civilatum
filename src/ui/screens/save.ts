@@ -175,12 +175,12 @@ function filledFixture(): GameState {
 let reference: { shape: string; rules: Rules } | null = null
 /**
  * This build's reference states, as a shape and as rules: a fresh game, the night summary with every list and
- * every nullable field filled in, and a hallway talk. A fresh game alone starts with the summary null and most
+ * every nullable field filled in, a hallway talk, and HR's file at each of its stages, whose dates fill in as it goes. A fresh game alone starts with the summary null and most
  * lists empty, and would say nothing about what goes in them.
  */
 function referenceOf(): { shape: string; rules: Rules } {
   if (!reference) {
-    const states = [createGame(1, 'standard'), filledFixture(), fixtureState('hallway')]
+    const states = [createGame(1, 'standard'), filledFixture(), fixtureState('hallway'), fixtureState('calledBrief'), fixtureState('probationBrief')]
     const rules: Rules = new Map()
     for (const s of states) learn(rules, s)
     reference = { shape: stateShape(states), rules }
