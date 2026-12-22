@@ -63,7 +63,8 @@ export const HANDS_MODEL = { hands: 2.2217, other: 0.2553, n: 1.112, typing: 1.0
 // Fitted again when a build stage became three passes of 40 s and the worker cap's rung a lever (build-money-w3t,
 // 2026-12-22, person and personMic, seeds 4301-4304, days 2, 4, 6 and 8, 1,149 desks against their bench's own): the log
 // of a desk's points is off by 0.181 rms where the constants before it were off by 0.198, and the direction of the desks
-// that made 15% more or fewer points is right on 99.9%.
+// that made 15% more or fewer points is right on 99.9%. Checked by a new fit after agent time went to $72 and the two games
+// moved (fix-money-w3t-r1, the same seeds, 1,137 desks): 0.176 as they stand and 0.176 fitted again, so they stay.
 // Fitted again, after a retune, by one command: npx tsx scripts/balance/bench-fit.ts (it plays the grid of desks and
 // prints this line with its errors).
 export type HandsModel = { [K in keyof typeof HANDS_MODEL]: number }

@@ -22,7 +22,7 @@ import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { BUILDS, PROJECT } from '../panes'
-import { advice, costlyLine, leverLine, nightWantingLine, setupOf } from '../bench/levers'
+import { advice, costlyLine, leverLine, maxedLine, nightWantingLine, setupOf } from '../bench/levers'
 import { builtLine, forecast, paceSentence, paceWordText } from '../bench/pace'
 import type { PaceWord } from '../bench/pace'
 import { WayBackLine } from '../bench/Panels'
@@ -346,9 +346,7 @@ export function firstNight(
       ? `${LEVER_TEXT.nightWanting} ${leverLine(tip.wanting.lever)} ${nightWantingLine(tip.wanting)}`
       : tip?.costly
         ? costlyLine(tip.costly)
-        : tip?.maxed
-        ? LEVER_TEXT.maxed
-        : ''
+        : maxedLine(tip?.maxed ?? null)
   return { pace, how, line: how ? `${pace} ${how}` : pace, word: f.word }
 }
 

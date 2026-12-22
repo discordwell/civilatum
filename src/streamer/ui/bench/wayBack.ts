@@ -4,6 +4,7 @@
 // costs nothing to play, so the night and the bench say both, with Deadwatch's key, and how far the climb has come
 // against the critical audience (money criticalFans()) while the channel is under it. Pure: the screens draw these.
 import { WAY_BACK_TEXT as W } from '../../content/screens'
+import { AGENTS, goOnCost, outOfTokens } from '../../sim/systems/agents'
 import { criticalFans, isBroke } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
@@ -16,7 +17,7 @@ const fill = (t: string, v: Record<string, string | number>): string =>
 /** What the way back says, and the key that takes it. */
 export interface WayBack {
   lead: string // what happened: the fans that left or came back, the money gone; empty when the climb says it all
-  climb: string | null // "Fans: 12,000 of 31,973.": while the channel is under the critical audience
+  climb: string | null // "Fans: 12,000 of 35,969.": while the channel is under the critical audience
   climbWhy: string // what the critical audience is, for the climb's title
   way: string // "The way back: Deadwatch is free."
   key: string // Alt 3
@@ -67,9 +68,20 @@ export function nightBack(s: GameState): WayBack | null {
  */
 function brokeLead(s: GameState): string {
   const g = guestComing(s)
-  if (!g) return W.broke
+  if (!g) return isBroke(s) ? W.broke : dryLead(s)
   const when = g.when === 'golive' ? W.guestGoLive : W.guestInbox
   return fill(W.brokeGuest, { guest: g.guest, when, credit: fmtMoney(g.credit) })
+}
+
+/** Money for a ball and next to none for tokens: how many jobs stopped, and what gets the first back to work. */
+function dryLead(s: GameState): string {
+  const n = s.agents.terminals.filter((t) => t.job?.wait === 'money').length
+  const { first, all, stretch } = goOnCost(s)
+  const have = s.money.balance
+  const sec = Math.round((have / stretch) * AGENTS.resumeSec)
+  const lead = n === 1 ? W.dryOne : n > 1 ? W.dryMany : have < first ? W.dry : W.dryThin
+  const said = fill(lead, { n, sec, need: fmtMoney(first), all: fmtMoney(all) })
+  return s.agents.fast ? `${said} ${W.dryFast}` : said
 }
 
 /**
@@ -85,7 +97,7 @@ export function benchBack(s: GameState): WayBack | null {
     const left = Math.round(y.openFans - y.closeFans)
     leads.push(left > 0 ? fill(W.dead, { fans: fmtInt(left) }) : W.deadNone)
   }
-  if (isBroke(s)) leads.push(brokeLead(s))
+  if (isBroke(s) || outOfTokens(s)) leads.push(brokeLead(s))
   // A channel only under the critical audience: the climb's distance is the whole lead.
   return leads.length || climbing(fans) ? way(leads.join(' '), fans, true) : null
 }

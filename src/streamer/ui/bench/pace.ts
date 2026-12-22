@@ -145,14 +145,20 @@ const streamed = (s: GameState): number =>
  */
 export function dayAt(s: GameState, perDay: number): number | null {
   const c = s.clock
-  const left = workBetween(s.build.points, TOTAL_POINTS)
   const tail = unstamped(s).length > 0 ? STAMP_DAY : 0
+  const end = lastPointIn(s, perDay)
+  if (end === null) return null
   const at = streamed(s)
-  if (left <= 1e-6) return c.day + (c.phase === 'summary' || at + tail > 1 ? 1 : 0)
-  if (perDay <= 1e-6) return null
-  const end = at + left / perDay // stream days from this morning's start to the last point
+  if (end === at) return c.day + (c.phase === 'summary' || at + tail > 1 ? 1 : 0)
   const k = Math.max(0, Math.ceil(end - 1)) // the days after today's it lands on
   return c.day + k + (end - k + tail > 1 ? 1 : 0)
+}
+
+/** Stream days from this morning's start to the last point at `perDay` agents' points a day; null when it builds nothing. */
+export function lastPointIn(s: GameState, perDay: number): number | null {
+  const left = workBetween(s.build.points, TOTAL_POINTS)
+  if (left <= 1e-6) return streamed(s)
+  return perDay <= 1e-6 ? null : streamed(s) + left / perDay
 }
 
 /**
