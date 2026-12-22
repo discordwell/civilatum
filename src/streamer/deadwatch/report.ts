@@ -43,7 +43,7 @@ export const SPRAY_SHOTS = 6
 export const SPRAY_AIMED = 0.3
 /** Or this many shots with no more than SPRAY_HITS of them hits, however near they passed: a crowd is no aim. */
 export const SPRAY_MANY = 10
-export const SPRAY_HITS = 0.1
+export const SPRAY_HITS = 0.2
 /** Or shooting while the view turns this many times round, all one way. */
 export const SPIN_TURNS = 2.2
 

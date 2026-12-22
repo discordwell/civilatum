@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { BOT_KINDS } from '../../../deadwatch/bot'
 import { makeReport } from '../../../deadwatch/report'
 import { createDeadwatch } from '../../../deadwatch/engine'
 import { act, both, goLive, newGame, playSec, playUntil, replying, spinning, talking } from '../../testkit'
@@ -133,6 +134,18 @@ describe("the owner's intent", () => {
     }
     // Leaving it up with nobody at it at all (the window not even drawing) is idle too.
     expect(lasts(live({ day: 2 }))).toBeLessThan(empty - 10)
+  })
+
+  // Found on the merge with the return from a trip (build-fps-w3s): excused while he was down, a player who spun on the
+  // spot and never fired held chat to midnight.
+  it.each(BOT_KINDS)('no way of not playing holds a stream as long as an empty one: %s', (kind) => {
+    const lasts = (s: GameState, script: Script): number => {
+      playUntil(s, () => false, both(talking, smile, script))
+      expect(s.clock.endedBy).toBe('dead')
+      return s.clock.sec
+    }
+    const empty = lasts(live({ day: 2, deadwatch: false }), () => {})
+    for (const seed of [1, 5, 9]) expect(lasts(live({ day: 2 }), playing(kind, seed)), `seed ${seed}`).toBeLessThan(empty)
   })
 
   // (user, 2026-12-14) "So playing Overlock is like your recovery mode"
