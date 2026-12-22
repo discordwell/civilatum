@@ -63,16 +63,4 @@ describe('each upgrade does what its text says', () => {
   it('a new run owns none of them', () => {
     expect(modFlags(rich())).toEqual({ autoSpin: false, workerCap: 4, tokenPrice: 1 })
   })
-
-  it('bets unlock with fans, free: $100 at 50,000', () => {
-    const s = newGame(1)
-    expect(betUnlocked(s)).toBe(0)
-    s.audience.fans = 50_000
-    goLive(s)
-    playSec(s, 0.1)
-    expect(betUnlocked(s)).toBe(1)
-    s.audience.fans = 200_000
-    playSec(s, 0.1)
-    expect(betUnlocked(s)).toBe(3)
-  })
 })

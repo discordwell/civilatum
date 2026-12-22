@@ -49,8 +49,8 @@ export const AUDIENCE = {
   codeGraceSec: 10,
   // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active": while a guest is on
   // call, code on stream is worth at least this and does not wear: more than a playtest of the last build (1.95), the
-  // biggest balls as fast as they drop (2.5) and a perfect aim on Deadwatch's first day back (2.9).
-  guestsCode: 3,
+  // biggest balls as fast as they drop (2.5) and a perfect aim on Deadwatch's first day back (2.5).
+  guestsCode: 2.6,
   guestsLeaveCode: 0.3, // code novelty when they leave
   gameBase: 0.15,
   gameBuilt: 1.8, // game = (0.15 + 1.8 p^2 x (playtesting ? 1 : 0.7)) x (0.5 + 0.5 x novelty)
@@ -79,12 +79,12 @@ export const AUDIENCE = {
   // Gacha for a decently-sized audience works as a loop." At one ball a second a big one keeps chat near interest 75 to
   // 80, where a stream's whole income is about what the balls lose (index.ts stakeHeat, crowd). ----
   // gacha = (small + (big - small) x heat x crowd) x (1 - e^(-rate / 0.8)) x (0.7 + 0.3 novelty) x (auto ? 0.85 : 1)
-  gachaSmall: 0.5, // balls that are pocket change to the channel
+  gachaSmall: 0.6, // balls that are pocket change to the channel
   gachaBig: 2.5, // balls that are a show; under guestsCode, however fast they drop
   gachaRateScale: 0.8,
   /** Dollars a ball for every 1,000 fans at which it is halfway from small to big: $100 for 40,000 fans. */
   gachaStake: 2.5,
-  gachaStakePower: 1.5,
+  gachaStakePower: 2,
   /** Fans from which the crowd is all there; a smaller one makes less of the same ball, by the square root. */
   gachaCrowdFans: 40_000,
   gachaAuto: 0.85, // "he's not even clicking"
@@ -93,10 +93,11 @@ export const AUDIENCE = {
   gachaWearSec: 900,
   gachaFloor: 0.7,
   gachaRecoverPerSec: 1 / 300,
-  // ---- Deadwatch = (0.75 + 0.85 perf) x (0.35 + 0.65 novelty) x (1 + exciteLift x excitement). Free, and in ordinary
-  // hands (perf about 0.26) it keeps a stream alive without making it grow. ----
-  deadwatchBase: 0.75,
-  deadwatchSkill: 0.85,
+  // ---- Deadwatch = (0.8 + 0.6 perf) x (0.35 + 0.65 novelty) x (1 + exciteLift x excitement). Free, and in ordinary
+  // hands (perf about 0.26) it keeps a stream alive without making it grow; the best hands (0.84) do better with it, and
+  // still not as well as big balls before a crowd. ----
+  deadwatchBase: 0.8,
+  deadwatchSkill: 0.6,
   /**
    * The Deadwatch excitement (index.ts excite). (user, 2026-12-21) "Maybe we should buff the audience gain of Overlock,
    * *especially* if you're playing for the first time in a while", and "when they stop saying them after about a day
@@ -127,7 +128,7 @@ export const AUDIENCE = {
    */
   tripKeySec: 6,
   deadwatchWearSec: 240,
-  deadwatchFloor: 0.5,
+  deadwatchFloor: 0.4,
   deadwatchRecoverPerSec: 1 / 300,
   adRead: 0.6, // content during an ad read
   adReadGrin: 0.9, // while you grin through it

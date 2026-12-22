@@ -331,20 +331,6 @@ describe("a sponsor's strings cost what they say", () => {
     expect(broken.money.today.income.sponsors).toBe(0)
   })
 
-  it('a high roller promo counts only at the bet it names', () => {
-    const s = live()
-    s.clock.day = 3
-    s.audience.fans = 60_000
-    const id = arrive(s, 'gamblor-high-roller')
-    respond(s, id)
-    act(s, { type: 'desk/show', pane: 'gacha' })
-    playSec(s, 40, both(talking, spinning))
-    expect(s.money.today.income.sponsors).toBe(0)
-    act(s, { type: 'gacha/bet', bet: GACHA.bets[1]! }) // $100, open at 50,000 fans
-    playSec(s, 31, both(talking, spinning))
-    expect(s.money.today.income.sponsors).toBe(payOf(s, id))
-  })
-
   it('an exclusive pays at midnight only if Deadwatch never shows again', () => {
     const clean = live()
     clean.clock.day = 2

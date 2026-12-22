@@ -350,13 +350,13 @@ export const MAILS: readonly MailDef[] = [
     id: 'gamblor-high-roller', kind: 'sponsor', label: 'Sponsor', amount: 7000, minDay: 3, minFans: 50000,
     from: { name: 'Gacha Gamblor Publishing', address: 'promo@gachagamblor.example' },
     subject: 'High roller promo: {pay}',
-    body: 'Run Gacha Gamblor at the $100 bet on stream for 30 seconds. We cover the promo. We do not cover the balls.',
+    body: 'Run Gacha Gamblor at the $500 bet on stream for 30 seconds. We cover the promo. We do not cover the balls.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'big bet. chat. BIG BET',
-        does: 'Within 2 minutes, keep Gacha Gamblor at half the box or more for 30 s at the $100 bet or higher: pays '
+        does: 'Within 2 minutes, keep Gacha Gamblor at half the box or more for 30 s at the $500 bet or higher: pays '
           + '{pay}. The balls you drop are still yours to pay for.',
-        effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 30, withinSec: 120, pays: 7000, betLevel: 1 }],
+        effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 30, withinSec: 120, pays: 7000, betLevel: 2 }],
       },
       archive(),
     ],
