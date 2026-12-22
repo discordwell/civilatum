@@ -1011,6 +1011,17 @@ function drawHud(ctx: Ctx, f: Frame): void {
   words(ctx, `${hud.kills} ${hud.kills === 1 ? 'kill' : 'kills'}`, x, b.y + pad * 1.5 + 33 * u, DIM)
   if (hud.next === null) words(ctx, `${hud.left} left`, x, b.y + pad * 1.5 + 52 * u, AMBER)
 
+  // Under them, small: the lives left in this round as lamps, and the matches won in a row.
+  const ly = b.y + 95 * u
+  for (let i = 0; i < hud.downs.of; i++) {
+    ctx.fillStyle = i >= hud.downs.left ? 'rgba(255,255,255,.14)' : hud.downs.left === 1 ? RED : AMBER
+    ctx.beginPath()
+    ctx.arc(b.x + pad * 1.5 + (4 + i * 11) * u, ly, 3.4 * u, 0, 2 * Math.PI)
+    ctx.fill()
+  }
+  type(ctx, 12 * u, 700)
+  words(ctx, `Streak ${hud.streak}`, x, ly, hud.streak > 0 ? AMBER : DIM)
+
   // Health: a tube of light that empties.
   const hb = at.health
   const share = healthShare(hud)

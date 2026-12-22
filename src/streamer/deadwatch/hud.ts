@@ -118,7 +118,7 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         m.banner = { text: 'SHOTGUN', sub: 'Q swaps guns', at: s.t, tone: 'good' }
         break
       case 'respawn':
-        m.banner = { text: 'BACK UP', sub: `Down ${downsLeft(s) === 1 ? 'once' : `${downsLeft(s)} times`} more and you lose`, at: s.t, tone: 'good' }
+        m.banner = { text: 'BACK UP', sub: downsLeft(s) === 1 ? 'Last life' : `${downsLeft(s)} lives left`, at: s.t, tone: 'good' }
         break
       case 'death':
         // What comes up now is said over the middle of the picture: nothing floats across it.

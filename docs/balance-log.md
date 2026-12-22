@@ -11,6 +11,23 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Deadwatch, a match that is won or lost
+
+- **What**: rounds without end -> matches (`MATCH` in `src/streamer/deadwatch/engine.ts`): three rounds win one, five times
+  down in one round loses it, each win in a row starts the next match two rounds further on, and a 15-second ending plays
+  with the match's clock stopped. A match's first round with no streak is a step easier than round 1 was (4 of the dead,
+  not 6). Getting up again now hurts the nearest of the dead by 100 (`BLAST_HURTS`), which drops a walker or a runner. A
+  match goes on over the days, where each day dealt a new one. The hands' perf (`DEADWATCH_PERF`), old -> new: careless
+  0.14 -> 0.13, ordinary 0.29 -> 0.28, good 0.32 -> 0.30, practised 0.49 -> 0.47, sharp 0.77 -> 0.74, pro 0.82 -> 0.78.
+- **Why**: (user, 2026-12-22) "Deadwatch it's winning a Victory Royale or some key match", and the "you lose" that goes with
+  it. Without the easier start and the blast, the careless hand lost every first match, down six times in round 1.
+- **Expect**: of 24 seeds, the careless hand wins its first match 3 times in 4 and mostly loses the next; ordinary and good
+  hands win three or four and then lose one; practised about five; sharp and pro seldom lose. A match takes an ordinary
+  hand 145 s at first and 220 s on average, the 15 s after it not counted. The light at each ending is a new swing in
+  interest: about +26 for the right face held through it, -10 for no face, -32 for the wrong one (`LIGHTS`), and the
+  season's scripts that pull no face now pay that -10 once a match.
+- **What happened**:
+
 ## 2026-12-22: Civilatum, the plan's goals, her second meeting and the probation
 
 - **What**: the three changes at 10 points each and the deadline of the entry below are gone. HR asks for three goals, a

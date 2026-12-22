@@ -3,13 +3,14 @@
 // panned and dimmed by where they are, so one behind you is heard before it is seen.
 import { bell, mallet, mtof, noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
+import { createScore } from './ending/score'
 import { wrap } from './engine'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
 
 export interface DeadwatchSound {
   /** Opens the audio; browsers allow it only from a click or a key press, so the view calls it from one. */
   unlock(): void
-  /** One step's events, and the throats of the dead near the player. */
+  /** One step's events, and the throats of the dead near the player; while a match's ending plays, its music. */
   play(events: readonly DeadwatchEvent[], s: DeadwatchState): void
   dispose(): void
 }
@@ -24,6 +25,7 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
   /** Engine seconds before which no more throats, so a crowd is a murmur and not a wall. */
   let nextGroan = 0
   const dice = (): number => Math.random()
+  const score = createScore()
 
   /** The desk's bus with this game's own level before it, made again if the desk opens another context. */
   let desk: { dest: AudioNode; out: Out } | null = null
@@ -76,6 +78,7 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
     play(events, s) {
       const o = outNow()
       if (!o) return
+      if (s.ending) return score.play(o, s.ending)
       const t = o.ctx.currentTime + 0.005
       if (s.t >= nextGroan || nextGroan - s.t > 5) {
         nextGroan = s.t + Math.max(0.35, 2.4 - 0.18 * s.ghouls.length) * (0.6 + 0.8 * dice())

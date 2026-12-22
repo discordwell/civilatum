@@ -23,8 +23,9 @@ describe("what Deadwatch's report calls the play", () => {
 
   // Regression (verify-fps-w3s-r1): seven shots 0.5 to 0.8 m wide of the one at arm's length read as spraying.
   it('is play in a hand backed into a corner, side-stepping and missing', () => {
-    const cornered = reports('good', 5831, 325).filter((r) => r.at > 305)
-    expect(cornered.some((r) => r.window.shots >= 6 && r.window.hits === 0)).toBe(true)
+    // One of its seven shots near anyone: the poorest window of a good hand in 1,500 matches.
+    const cornered = reports('good', 955, 150).filter((r) => r.at > 130)
+    expect(cornered.some((r) => r.window.shots >= 6 && r.window.hits === 0 && r.window.aimedShots < 0.3 * r.window.shots)).toBe(true)
     expect(cornered.filter((r) => r.status.kind !== 'active')).toEqual([])
   })
 

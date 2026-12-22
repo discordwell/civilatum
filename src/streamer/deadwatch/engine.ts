@@ -410,12 +410,12 @@ export function endMatch(s: DeadwatchState, won: boolean): void {
   for (const x of [s.player, ...s.ghouls]) Object.assign(x, { px: x.x, pz: x.z })
 }
 
-/** The next match, on the same clock and dice, with a breather's count-in. */
+/** The next match, on the same clock and dice, with a breather's count-in. Who sat still or never fired still did. */
 function nextMatch(s: DeadwatchState): void {
-  const { stillSec } = s.player
+  const { stillSec, owedSec } = s.player
   Object.assign(s, {
     ...{ round: 1, ending: null, roundAt: s.t, phase: 'intro', phaseAt: s.t + BREAK_SEC - INTRO_SEC },
-    ...{ player: { ...freshPlayer(s.t), stillSec }, ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0 },
+    ...{ player: { ...freshPlayer(s.t), stillSec, owedSec }, ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0 },
     ...{ score: 0, roundTotals: zeroTotals(), killsBefore: s.totals.kills, killTimes: [] },
   } satisfies Partial<DeadwatchState>)
 }
