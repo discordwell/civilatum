@@ -1,0 +1,60 @@
+/* The improvement plan on the morning brief (.pl-sheet, a sheet of paper in the tip's place, 316 wide) and in the work
+   laptop's corner (.pl-note, 248 x 240). See Plan.tsx. */
+.pl { font-family: var(--font-work); color: var(--work-ink-strong); }
+.pl.pl h2 { font-family: var(--font-work); font-style: normal; font-stretch: normal; font-weight: 750; line-height: 1.15; }
+.pl ul { margin: 0; padding: 0; list-style: none; }
+
+.pl-sheet { padding: 16px 18px 16px; background: #fbfaf6; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 22px 40px rgba(10, 4, 18, 0.55); transform: rotate(-0.8deg); }
+.pl-sheet header { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 8px; border-bottom: 3px solid var(--work-navy); }
+.pl.pl-sheet h2 { font-size: 24px; color: var(--work-navy); }
+.pl-sheet header span { font-size: 12px; color: var(--work-grey); }
+
+/* the number, and where it has to be */
+.pl-target p { display: flex; align-items: center; gap: 14px; }
+.pl-target p b { font-size: 60px; font-weight: 850; line-height: 1; color: var(--work-red); font-variant-numeric: tabular-nums; }
+.pl-target p span { font-size: 17px; font-weight: 650; line-height: 1.15; }
+.pl-target p em { font-style: normal; font-size: 28px; line-height: 0.95; font-weight: 850; color: var(--work-green); }
+.pl-target > i { position: relative; display: block; height: 14px; margin-top: 9px; background: linear-gradient(90deg, var(--work-red) calc(var(--now) * 100%), #e6e0d2 0); }
+.pl-target > i::after { content: ""; position: absolute; top: -5px; bottom: -5px; left: calc(var(--pass) * 100% - 2px); width: 4px; background: var(--work-green); }
+.pl-sheet .pl-target { padding: 10px 0 14px; }
+
+.pl li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
+.pl-box { width: 24px; height: 24px; color: var(--work-ink-strong); }
+.pl-ask { font-weight: 600; line-height: 1.2; }
+.pl li > b { color: var(--work-green); font-weight: 850; }
+.pl-count { font-style: normal; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pl-count small { font-size: 0.8em; font-weight: 600; color: var(--work-grey); }
+.pl-bar { grid-column: 2 / 4; height: 6px; margin-top: 5px; background: linear-gradient(90deg, var(--work-navy-2) calc(var(--v) * 100%), #ddd6c6 0); }
+.pl-met .pl-ask { color: var(--work-grey); font-weight: 500; }
+.pl-sheet li { padding: 9px 0; border-top: 1px solid var(--work-rule-soft); }
+.pl-sheet .pl-ask { font-size: 16px; }
+.pl-sheet li > b, .pl-sheet .pl-count { font-size: 20px; }
+
+/* waiting for you */
+.pl-camera { position: relative; overflow: hidden; background: #1f2a40; --z: 1.7; --cx: -600px; --cy: -262px; }
+.pl-camera > svg { display: block; max-width: none; }
+.pl-camera i { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: var(--work-red); color: #fff; font-size: 13px; font-style: normal; font-weight: 700; }
+.pl-sheet .pl-camera { height: 214px; margin: -16px -18px 14px; }
+.pl-sheet.pl-called p { margin-top: 8px; font-size: 18px; line-height: 1.3; }
+.pl-called p b { color: var(--work-red); font-weight: 850; }
+
+/* the work laptop's corner: she blinks there, and no more, beside a day you are busy with */
+.pl-note .oc-breathe, .pl-note .oc-sway, .pl-note .oc-dangle { animation: none; }
+.pl-note { height: 100%; }
+.pl-note .k-govwin-body { padding: 8px 12px 8px; background: var(--work-paper); }
+.pl-note .pl-target p b { font-size: 38px; }
+.pl-note .pl-target p { gap: 8px; }
+.pl-note .pl-target p span { font-size: 13px; }
+.pl-note .pl-target p em { font-size: 19px; }
+.pl-note .pl-target > i { height: 9px; margin-top: 3px; }
+.pl-note ul { flex: 1; display: flex; flex-direction: column; margin-top: 9px; }
+.pl-note li { flex: 1; column-gap: 8px; border-top: 1px solid var(--work-rule-soft); align-content: center; }
+.pl-note li { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.pl-note .pl-box { width: 18px; height: 18px; }
+.pl-note .pl-ask { font-size: 13px; white-space: nowrap; }
+.pl-note li > b, .pl-note .pl-count { font-size: 15px; }
+.pl-note .pl-bar { height: 4px; margin-top: 3px; }
+.pl-note .pl-called { display: flex; flex-direction: column; height: 100%; }
+.pl-note .pl-camera { flex: 1; min-height: 0; margin: -8px -12px 8px; }
+.pl.pl-note h2 { font-size: 17px; }
+.pl-note .pl-called p { font-size: 14px; }
