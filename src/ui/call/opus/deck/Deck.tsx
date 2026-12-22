@@ -2,6 +2,7 @@
 // (user, 2026-12-22) "I genuinely think that forcing the player to see some PowerPoint presentation about how much they
 // suck is genuinely kind of hilarious."
 import { useEffect, useRef, useState } from 'react'
+import { sfx } from '../../../audio'
 import { cx } from '../../../kit'
 import type { CallScript, SlideName } from '../../script'
 import type { CallView } from '../../useCall'
@@ -25,6 +26,7 @@ export function Deck({ script, c, deck, watching }: { script: CallScript; c: Cal
   const below = changed ? last.current.node : under
   useEffect(() => {
     if (last.current.slide !== deck.slide) {
+      sfx('click', 'work')
       setUnder(last.current.node)
       const timer = window.setTimeout(() => setUnder(null), ARRIVE_MS)
       last.current = { slide: deck.slide, node: past }

@@ -38,7 +38,8 @@ export function deckOf(script: CallScript, c: CallView): DeckState | null {
   const at = c.answering === null ? c.line.at : script.lines.at(-1)!.at
   const said = c.stage === 'lines' ? script.lines.slice(0, c.index) : script.lines
   const before = Math.max(0, ...said.map((l) => (l.slide === 'chart' && l.at !== null ? l.at + 1 : 0)))
-  const here = slide !== 'chart' || reached(c, HERE)
+  // A line without the word (Harriet's, or "Any questions?") leaves the slide as it is.
+  const here = slide !== 'chart' || c.answering !== null || !HERE.test(c.line.text) || reached(c, HERE)
   return { slide, at, up: at !== null && here ? Math.max(before, at + 1) : before, wasUp: at !== null && at < before, here }
 }
 
