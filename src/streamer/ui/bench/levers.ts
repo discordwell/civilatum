@@ -388,6 +388,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   const L = LEVER_TEXT.levers
   const typedNow = typingOf(now, from, f.perDay)
   const income = streamIncome(s)
+  const left = workBetween(s.build.points, TOTAL_POINTS)
   const spent = s.money.today.spent.upgrades
   const h = chip === null ? null : s.agents.harnesses[chip - 1]!
   // A sleeve left empty that the recipe fills: a strap bought on this bench, its sleeves not filled yet. Every change to
@@ -471,7 +472,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       cost: xc,
       price,
       spent,
-      ...billOf(x, from, f.perDay, income),
+      ...billOf(x, from, f.perDay, income, left),
       typing: typed - typedNow,
       buy: bought,
       act: bought.length > 0 ? [] : rest,
@@ -496,7 +497,8 @@ function cachingOf(s: GameState, now: Setup, from: Setup, perDay: number, income
   const price = UPGRADES.caching.price
   const x = { ...now, price: MODS.cachedPrice }
   const cost = measure(x).costPerPoint
-  const saves = workBetween(s.build.points, TOTAL_POINTS) * (measure(now).costPerPoint - cost)
+  const left = workBetween(s.build.points, TOTAL_POINTS)
+  const saves = left * (measure(now).costPerPoint - cost)
   if (saves <= price) return null
   return {
     ids: ['caching'],
@@ -512,7 +514,7 @@ function cachingOf(s: GameState, now: Setup, from: Setup, perDay: number, income
     cost,
     price,
     spent: s.money.today.spent.upgrades,
-    ...billOf(x, from, perDay, income),
+    ...billOf(x, from, perDay, income, left),
     typing: 0,
     buy: ['caching'],
     act: [],
@@ -548,10 +550,11 @@ type Bill = Pick<Lever, 'stream' | 'daily' | 'carry' | 'burn'>
 
 /**
  * What desk `x` bills, against the desk `from` the bench opened with (whose pace is `perDay` agents' points a day), with
- * `income` the last stream's from chat. Every figure reads `x` and the opening only, so the whole of a lever and what is
+ * `income` the last stream's from chat and `left` the points still to build: a day never bills more than those cost.
+ * Regression (fix-money-w3t-r1): with 402 points left, "Turn on Fast" asked for $114,413 in hand. Every figure reads `x` and the opening only, so the whole of a lever and what is
  * left of it once a part is bought or a terminal is open bill the same.
  */
-function billOf(x: Setup, from: Setup, perDay: number, income: number): Bill {
+function billOf(x: Setup, from: Setup, perDay: number, income: number, left: number): Bill {
   const typed = typingOf(x, from, perDay)
   // The typing it adds a day: over the desk the bench opened with, and the terminals' and Fast's over the same desk
   // with the bench's opening terminals and mode, so a terminal pulled beside the Chest Rig counts as what it is, more
@@ -565,11 +568,11 @@ function billOf(x: Setup, from: Setup, perDay: number, income: number): Bill {
   // A day of desk `y`: what the hands would make on it at the run's pace, and a bit over, never more than full tilt.
   const dayOn = (y: Setup): number =>
     measure(y).costPerPoint *
-    Math.min(deskRate(y) * CLOCK.liveSec, MONEY_RULE.slack * perDay * (pointsPerSec(y) / base))
+    Math.min(left, deskRate(y) * CLOCK.liveSec, MONEY_RULE.slack * perDay * (pointsPerSec(y) / base))
   return {
     // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
     stream: more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0,
-    daily: perDay * (pointsPerSec({ ...x, terms: Math.min(x.terms, from.terms) }) / base) * xc,
+    daily: Math.min(left, perDay * (pointsPerSec({ ...x, terms: Math.min(x.terms, from.terms) }) / base)) * xc,
     carry: dayOn({ ...x, fast: false }),
     burn: dayOn(x),
   }
@@ -775,7 +778,8 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   if ((naming === 'keeps' && at.word !== 'late') || !least) return { ...none, costly, maxed, needs }
   // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
   // held the build back, give the other kind of advice: income ... or a cheaper point").
-  const hot = now.fast && afford({ ...billOf(now, from, f.perDay, income), price: 0, spent: 0 }, income, naming, false) > have
+  const left = workBetween(s.build.points, TOTAL_POINTS)
+  const hot = now.fast && afford({ ...billOf(now, from, f.perDay, income, left), price: 0, spent: 0 }, income, naming, false) > have
   const regular = hot ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
   const wanting = { lever: least, need: need(least), have, earned: m ? earnedOf(m) : 0, regular }
   return { ...none, wanting }
@@ -802,8 +806,9 @@ function shortOf(s: GameState, from: Setup, income: number, have: number, naming
   const now = setupOf(s)
   if (now.terms <= from.terms && (!now.fast || from.fast)) return null
   const spent = s.money.today.spent.upgrades
+  const left = workBetween(s.build.points, TOTAL_POINTS)
   const bill = (x: Setup): number =>
-    afford({ ...billOf(x, from, f.perDay, income), price: 0, spent }, income, naming, false)
+    afford({ ...billOf(x, from, f.perDay, income, left), price: 0, spent }, income, naming, false)
   if (bill(from) > have + spent) return null
   const need = bill(now)
   return need > have ? { need, have } : null

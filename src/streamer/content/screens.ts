@@ -580,7 +580,7 @@ export const BENCH_NOTE_TEXT = {
   sleevesMany: 'Sleeves {sleeves} of the {strap} are empty on {spell}: drag cards in, or fill them from the strap\'s tag.',
   // Every point in: what the money is for now (ui/bench/notes.ts burnNote). Fixes still take a prompt each
   // (verify-money-w3t-r1: "The build needs no more tokens" stood beside four terminals asking for a fix).
-  burnBuilt: 'Every point is in, and only fixes still take tokens.',
+  burnBuilt: 'Only fixes still take tokens.',
   burnLast: 'The last points cost about {bill}.',
   burn: 'Burn the rest on the show: {have} is {hours} of {bet} balls.',
   burnUp: 'The next thing to burn it on: {bet} a ball. {have} is about {n} of them.',

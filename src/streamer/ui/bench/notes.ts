@@ -10,7 +10,8 @@ import type { Harness } from '../../sim/systems/agents/types'
 import { TOTAL_POINTS } from '../../sim/systems/build'
 import { CLOCK } from '../../sim/systems/clock'
 import type { PaneId } from '../../sim/systems/desk/types'
-import { betsOpen, nextBet } from '../../sim/systems/gacha'
+import { stakeSize } from '../../sim/systems/audience'
+import { GACHA, nextBet } from '../../sim/systems/gacha'
 import { SLOT_TABLE } from '../../gacha/engine'
 import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
@@ -123,6 +124,13 @@ const FIX_MONEY = 8_000
 /** A bet is worth going to when the money lasts this share of a stream at it: two hours of the twelve. */
 const BURN_SHARE = 1 / 6
 
+/** The bets over the machine's that the fans have opened and that chat gets something more for (audience stakeSize). */
+function biggerBets(s: GameState): number[] {
+  const wasted = (bet: number): boolean => stakeSize({ ...s, gacha: { ...s.gacha, bet } }) === 'wasted'
+  const open = GACHA.bets.filter((_, i) => i < s.gacha.open || s.audience.fans >= GACHA.betFans[i]!)
+  return open.filter((b) => b > s.gacha.bet && !wasted(b))
+}
+
 /** What the points still to build cost on this desk; null while the last of them is more than a stream away. */
 function lastBill(s: GameState): number | null {
   const left = workBetween(s.build.points, TOTAL_POINTS)
@@ -143,7 +151,7 @@ export function betToBurn(s: GameState): { bet: number; share: number; bill: num
   const bill = s.build.published ? null : lastBill(s)
   if (bill === null) return null
   const lasts = (bet: number): number => (s.money.balance - FIX_MONEY - bill) / (bet * LOST * BALLS_A_STREAM)
-  const bet = betsOpen(s).filter((b) => b > s.gacha.bet && lasts(b) >= BURN_SHARE).at(-1)
+  const bet = biggerBets(s).filter((b) => lasts(b) >= BURN_SHARE).at(-1)
   return bet === undefined ? null : { bet, share: Math.min(1, lasts(bet)), bill }
 }
 
@@ -160,13 +168,13 @@ function burnNote(s: GameState): BenchNote | null {
     return { id: 'burn', text: `${lead} ${fill(T.burn, { have, hours, bet: fmtMoney(b.bet) })}`, key: keyCap('gacha'), then: T.burnKey }
   }
   if (s.build.published || s.build.points < TOTAL_POINTS) return null
-  const up = betsOpen(s).find((x) => x > s.gacha.bet)
+  const up = biggerBets(s)[0]
   if (up !== undefined) {
     const text = fill(T.burnUp, { bet: fmtMoney(up), have, n: fmtInt(s.money.balance / (up * LOST)) })
     return s.money.balance < up ? null : { id: 'burn', text: `${T.burnBuilt} ${text}`, key: keyCap('gacha'), then: T.burnKey }
   }
   const next = nextBet(s)
-  if (!next) return null
+  if (!next || s.audience.fans >= next.fans) return null
   const v = { bet: fmtMoney(next.bet), fans: fmtInt(next.fans), now: fmtInt(s.audience.fans) }
   return { id: 'burn', text: `${T.burnBuilt} ${fill(T.burnNext, v)}`, key: null, then: '' }
 }
