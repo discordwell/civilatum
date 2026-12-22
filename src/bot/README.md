@@ -36,6 +36,8 @@ it never shifts the sim's random stream. A 20-game, 40-day batch takes about 2-5
 | `expert` | Fast, accurate, good priorities. Buys research in the `expert` build order (multipliers first), upgrades plans when usage cannot feed the fleet, runs no agent worth under 25% of one (`worthShare`), buys the next identity (Second Email, the LLC) first whenever it runs out with every account it may open open, recruits as many neighbours as it needs once the reveal has fired and it is short (a friend who says yes at once first, then the friendliest, then the nearest; a regular only after 5 PM or once the hallway has nobody left), eats, refactors slop, closes callouts below heat 75. Steers the wrong turns it reads in the two streams it watches (`skills.steer` 0.9) and hands every agent to the orchestrator once it has one. Goes to the door for every drop-in once the work laptop is quiet, says Sure to the errands it can fold into its day (16 s at most, there and back: its own doorway and the hallway's doors) and Not now to the rest. |
 | `average` | Slower and less accurate. Waits for agents to stop before prompting, and steers less (`skills.steer` 0.6). Hands the agents it does not watch to the orchestrator. Sometimes tunnel-visions on the home laptop. `balanced` build order. Helps with about half the drop-ins, whenever it hears them, any errand the day still has room for; ignores the rest. Recruits as the expert does, once the reveal has fired. |
 | `novice` | Slow, often wrong, short prompts, punts cards, buys the cheapest research, never upgrades a plan. Ignores every drop-in. |
+| `beginner` | Somebody on a first run who is trying: slower than the novice, misses things, opens the wrong thing, loses an afternoon once, and learns from what the game shows (see "The beginner"). |
+| `beginner-stuck` | The beginner's hands and, dice included, its first day, over and over: it learns nothing. |
 | `slacker` | The expert, but it never looks at the work laptop. It rushes the mouse jiggler, then work automation. |
 | `dutiful` | The expert, but it never looks at the home laptop. |
 | `afk` | Does nothing. |
@@ -72,6 +74,29 @@ The exploit probes each play the expert with one degenerate habit (`Profile.quir
 | `email-ignorer` | Never answers an email (the deputy still answers some). |
 | `energy-drinker` | Keeps an energy-drink buzz going all day (two cans in the fridge, bought at the bodega). |
 | `delivery-only` | Never goes out for food: eats what the fridge starts with, then lives on Hungr, ordering whenever it is hangry (the hunger targets in `docs/BALANCE.md` measure the expert against it). |
+
+### The beginner
+
+(user, 2026-12-21) "It does have to be built around somebody who's a noob being able to try, make mistakes, and still
+recover. ... Note that a human who is bad is different from an agent playing that just keeps doing the same boneheaded
+thing over and over and over. The point is to make the human who is bad have to actually kind of optimize." The rule
+holds if `beginner` is fired in few games (under 1 in 5), `beginner-stuck` in most, and `slacker` and `afk` nearly always.
+
+```sh
+npx tsx scripts/balance/beginner.ts          # the table: two pools of 30 seeds, and the climbs out of a hole (minutes)
+npx tsx scripts/balance/beginner.ts 30 beginner,beginner-stuck
+npx tsx scripts/balance/security-trace.ts beginner 5 8       # one game: what moved job security each day, by reason
+```
+
+`beginner.ts` has its mistakes and its lessons. Each lesson names what the game shows (a toast, the lock screen, the
+boss's text, the night's numbers, the brief's tip) and what the player does differently from the next morning. One
+showing sinks in with the chance `Profile.beginner.learns`, at most three count a day. Practice makes its hands 7%
+quicker a day, down to 60% of day 1's times. In trouble (under 40, or on a performance improvement plan) a beginner who
+has learned to put the job first stays at the work laptop but for a 10 s look at the agents now and then. "Trouble" in
+the table is job security under a third or a plan, until it is back at 40 and off the plan (`run.ts` `Trouble`).
+
+Its numbers are estimates, not measurements of people, and three of them decide the result: its reading and mashing
+speed, `learns`, and whether it leaves an inbox that is not empty to look at the agents (`PULL_SEC`, `SPARE_ABOVE`).
 
 Food (user, 2026-12-06): every profile eats from the fridge below its `life.eatBelow` (plus 20 once it is up
 anyway), the biggest thing that still fits under 100. Only the bodega stocks the fridge, so it fills it there, to

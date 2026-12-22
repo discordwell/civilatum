@@ -2,33 +2,13 @@
 //   pnpm bot -- --profile expert --realism standard --seeds 20 --maxDays 40 [--json]
 // Games run in parallel worker threads, one batch per profile, and print as one table per profile
 // (src/bot/README.md explains the columns). --json prints every game's full day-by-day timeline instead.
-import { availableParallelism } from 'node:os'
 import { parseArgs } from 'node:util'
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import type { Realism } from '../sim/types'
+import { defaultThreads, runBatch } from './batch'
 import { BUILD_ORDERS, PROFILE_NAMES, PROFILES, isBuildOrderName, isProfileName, type ProfileName } from './policies'
-import { OUTCOMES, runGame, summarize, type BatchSummary, type GameResult } from './run'
+import { OUTCOMES, summarize, type BatchSummary, type GameResult } from './run'
 import { UPGRADES } from '../content/upgrades'
 import { scorecard } from './scorecard'
-
-interface Job {
-  profile: ProfileName
-  realism: Realism
-  maxDays: number
-  order: readonly string[] | null
-  seeds: number[]
-}
-
-function runJob(job: Job): GameResult[] {
-  const profile = PROFILES[job.profile]
-  return job.seeds.map((seed) => runGame({ seed, profile, realism: job.realism, maxDays: job.maxDays, ...(job.order ? { order: job.order } : {}) }))
-}
-
-// ---------- the worker side ----------
-
-if (!isMainThread) {
-  parentPort!.postMessage(runJob(workerData as Job))
-}
 
 // ---------- arguments ----------
 
@@ -63,14 +43,6 @@ function positiveInt(name: string, raw: string): number {
   const n = Number(raw)
   if (!Number.isInteger(n) || n < 1) fail(`--${name} wants a whole number above 0, got "${raw}"`)
   return n
-}
-
-// Each worker compiles the sim before its first game, so it should get a few games, and past about eight threads
-// the batch gets no faster.
-const MAX_DEFAULT_THREADS = 8
-const MIN_GAMES_PER_THREAD = 2
-function defaultThreads(seeds: number): number {
-  return Math.max(1, Math.min(MAX_DEFAULT_THREADS, availableParallelism() - 1, Math.ceil(seeds / MIN_GAMES_PER_THREAD)))
 }
 
 function parseOptions(argv: string[]): Options {
@@ -121,29 +93,6 @@ function parseOptions(argv: string[]): Options {
     card: values.card,
     threads: values.threads ? positiveInt('threads', values.threads) : defaultThreads(seeds),
   }
-}
-
-// ---------- running ----------
-
-function runInWorker(job: Job): Promise<GameResult[]> {
-  return new Promise((resolve, reject) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: job, execArgv: process.execArgv })
-    w.once('message', (results: GameResult[]) => {
-      resolve(results)
-      void w.terminate()
-    })
-    w.once('error', reject)
-  })
-}
-
-async function runBatch(o: Options, profile: ProfileName): Promise<GameResult[]> {
-  const seeds = Array.from({ length: o.seeds }, (_, i) => o.firstSeed + i)
-  const base = { profile, realism: o.realism, maxDays: o.maxDays, order: o.order }
-  if (o.threads <= 1) return runJob({ ...base, seeds })
-  const chunks: number[][] = Array.from({ length: Math.min(o.threads, seeds.length) }, () => [])
-  seeds.forEach((seed, i) => chunks[i % chunks.length]!.push(seed))
-  const parts = await Promise.all(chunks.map((chunk) => runInWorker({ ...base, seeds: chunk })))
-  return parts.flat().sort((a, b) => a.seed - b.seed)
 }
 
 // ---------- the table ----------
@@ -211,7 +160,8 @@ async function main(): Promise<void> {
   const report: { profile: ProfileName; summary: BatchSummary; games: GameResult[] }[] = []
   for (const profile of o.profiles) {
     const t0 = performance.now()
-    const results = await runBatch(o, profile)
+    const games = { profile: PROFILES[profile], realism: o.realism, maxDays: o.maxDays, ...(o.order ? { order: o.order } : {}) }
+    const results = await runBatch(games, o.firstSeed, o.seeds, o.threads)
     const sum = summarize(results)
     report.push({ profile, summary: sum, games: results })
     if (o.card) process.stdout.write(`${scorecard(profile, results)}\n`)
@@ -223,9 +173,7 @@ async function main(): Promise<void> {
   }
 }
 
-if (isMainThread) {
-  main().catch((err: unknown) => {
-    process.stderr.write(`${err instanceof Error ? (err.stack ?? err.message) : String(err)}\n`)
-    process.exit(1)
-  })
-}
+main().catch((err: unknown) => {
+  process.stderr.write(`${err instanceof Error ? (err.stack ?? err.message) : String(err)}\n`)
+  process.exit(1)
+})
