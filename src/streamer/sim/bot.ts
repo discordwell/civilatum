@@ -25,6 +25,7 @@ import { SLOT_TABLE } from '../gacha/engine'
 import { CLOCK } from './systems/clock'
 import { PERSON, PERSON_CODE, PERSON_PLAN, makePerson, personActions, personBench, resetPerson, terminalsOn } from './person'
 import type { PersonPlan, PersonState } from './person'
+import { LEARNER, STUCK } from './beginner'
 import type { Action, GameState } from './types'
 import { TICK_SEC } from './types'
 
@@ -72,6 +73,9 @@ export interface BotProfile {
 }
 
 const TYPED = { form: 'short', mode: 'type' } as const
+
+/** One terminal on day 1's desk, and from the second morning what the bench says. */
+const FOLLOW_PLAN: PersonPlan = { ...PERSON_PLAN, terminals: [[1, 1]], follows: (day) => (day >= 2 ? 1 : 0) }
 
 /**
  * Coding styles for the profiles: a shy raw prompter, a keyboard player, a fast expert with harnesses, and the best
@@ -277,6 +281,26 @@ export const PROFILES = {
    * stays Gacha Gamblor: with Deadwatch as home, every prompt took the keys off the match and the run never published.
    */
   personBest: { name: 'personBest', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'pro', mail: 'answer', code: { ...PERSON_CODE, conduct: true, big: true, fast: true, thrift: CARRY_SEC }, shop: SHOPS.personBest, person: { ...PERSON_PLAN, terminals: [[1, 1], [2, 4]] } },
+  /**
+   * The person at the keys who does what the bench says (build-money-w3t): person's hands, and each morning the levers
+   * the bench names while the money carries them, in place of the hand's three and four terminals and its four
+   * purchases. The measuring stick for "money is your primary limit" (user, 2026-12-14): a player who plays the way the
+   * game tells them to.
+   */
+  follower: { name: 'follower', mic: 'off', camera: false, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: { ...PERSON_CODE, conduct: true }, person: FOLLOW_PLAN },
+  /** The same with personMic's microphone and camera. */
+  followerMic: { name: 'followerMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: { ...PERSON_CODE, conduct: true }, person: FOLLOW_PLAN },
+  /**
+   * Somebody on a first run who is not good at video games, and learns (sim/beginner.ts): what the deadlines are set by.
+   * (user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if
+   * you're not great at video games, you can do it."
+   */
+  beginner: { name: 'beginner', mic: 'off', camera: false, talk: 0.7, grin: true, swingEverySec: null, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1, deadwatch: 'careless', mail: 'answer', code: { ...PERSON_CODE, conduct: true }, person: LEARNER },
+  /**
+   * The same hands that never learn: the beginner's first day, over and over. (user, 2026-12-21) "Note that a human who
+   * is bad is different from an agent playing that just keeps doing the same boneheaded thing over and over and over."
+   */
+  stuck: { name: 'stuck', mic: 'off', camera: false, talk: 0.7, grin: true, swingEverySec: null, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1, deadwatch: 'careless', mail: 'answer', code: PERSON_CODE, person: STUCK },
 } satisfies Record<string, BotProfile>
 
 /** The keys player's stream on Deadwatch, as the play-test's hands played it: no asks, no shout-outs, no code or shop. */
@@ -323,10 +347,19 @@ export interface Bot {
   mail: MailBot | null
   coder: Coder // its hands on the terminals
   person: PersonState | null // a profile with one pair of hands (sim/person.ts)
+  adviser: Adviser | null // what the bench tells a player who follows it (PersonPlan.follows)
 }
 
-export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, nextBet: 0, deadwatch: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder(), person: profile.person ? makePerson(profile.person) : null }
+/**
+ * What the bench tells the player to do now (ui/bench/adviser.ts, which reads the page's own advice): the next step of the
+ * lever it names, a purchase or a button, none when it names none the money carries; and then what the lever to save for
+ * needs in hand. The sim never reads the page, so whoever plays a follower hands this to makeBot.
+ */
+export type Adviser = (s: GameState) => { steps: Action[]; saving: number | null }
+
+export function makeBot(profile: BotProfile, seed = 1, adviser: Adviser | null = null): Bot {
+  if (profile.person?.follows && !adviser) throw new Error(`${profile.name} follows the bench: makeBot needs its adviser`)
+  return { adviser, profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, nextBet: 0, deadwatch: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder(), person: profile.person ? makePerson(profile.person) : null }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'deadwatch', 'roblox']
@@ -559,7 +592,8 @@ function chat(s: GameState, bot: Bot): Action[] {
 export function botActions(s: GameState, bot: Bot): Action[] {
   const code = bot.profile.code
   const plan = bot.profile.person
-  const benchStyle = code && plan ? { ...code, terminals: terminalsOn(plan, s.clock.day) } : code
+  // A follower's desk is what the bench's levers made it.
+  const benchStyle = code && plan ? { ...code, terminals: terminalsOn(plan, s.clock.day), ...(plan.follows ? { setup: false } : {}) } : code
   if (s.clock.phase === 'bench') {
     const person = plan && benchStyle ? personBench(s, benchStyle) : []
     return [...layout(s, bot), ...(benchStyle ? benchCode(s, benchStyle) : []), ...person]
@@ -597,6 +631,36 @@ function keepOf(s: GameState, bot: Bot): number {
 /** Its next purchase on the bench, if it shops. */
 const shop = (s: GameState, bot: Bot): Action | null => (bot.profile.shop ? nextBuy(s, bot.profile.shop) : null)
 
+/**
+ * A follower's bench: the lever the bench names, a step at a time as its buttons and shop rows go, until it names none
+ * the money carries. On a morning it does not look, nothing changes. A wrong sleeve is put right the next morning.
+ */
+function followBench(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): void {
+  const day = s.clock.day
+  const was = p.slips
+  p.slips = plan.slips?.(day, bot.dice) ?? null
+  p.saving = null
+  const h = s.agents.harnesses[0]!
+  if (was?.wrongSleeve && !p.slips?.wrongSleeve) {
+    dispatch(s, { type: 'agents/spell', harness: 1, spell: h.spell, preset: true })
+    if (s.agents.cards.includes('conductor')) dispatch(s, { type: 'agents/head', harness: 1, on: true })
+  }
+  if (plan.follows && bot.adviser && chance(bot.dice, plan.follows(day))) {
+    for (let i = 0; i < 12; i++) {
+      const told = bot.adviser(s)
+      p.saving = told.saving
+      if (told.steps.length === 0) break
+      for (const a of told.steps) dispatch(s, a)
+    }
+  }
+  // The first card at the end of the strap, where a Swarm or a Planner does nothing.
+  if (p.slips?.wrongSleeve && new Set(h.slots.filter((c) => c !== null)).size > 1) {
+    const cards = h.slots.filter((c) => c !== null)
+    const slots = [...cards.slice(1), cards[0]!, ...h.slots.slice(cards.length)]
+    slots.forEach((card, slot) => dispatch(s, { type: 'agents/slot', harness: 1, slot, card }))
+  }
+}
+
 export interface DayLog {
   day: number
   endedBy: EndReason | null
@@ -619,11 +683,12 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void, 
   // Shopping first, one purchase at a time (one can open the next), then the harnesses are filled with what it owns.
   for (let buy = shop(s, bot); buy; buy = shop(s, bot)) dispatch(s, buy)
   for (const a of botActions(s, bot)) dispatch(s, a)
+  if (bot.person && bot.profile.person) followBench(s, bot, bot.person, bot.profile.person)
   // The bot's times are clock seconds, which start again at 0 each stream.
   Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, nextSpin: 0, nextBet: 0, due: [], chatDue: [], shoutTo: null })
   if (bot.mail) Object.assign(bot.mail, { nextLook: 0, working: null, answerAt: null })
   bot.coder = makeCoder()
-  if (bot.person && bot.profile.person) resetPerson(bot.person, bot.profile.person)
+  if (bot.person && bot.profile.person) resetPerson(bot.person, bot.profile.person, s.clock.day)
   dispatch(s, { type: 'clock/goLive' })
   const live = (): boolean => s.clock.phase === 'live'
   while (live()) {

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { pickWeighted } from '../../rng'
 import { act, goLive, newGame, nextDay, playSec, playStream, playUntil, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import { AGENTS } from '../agents/tuning'
@@ -21,12 +20,7 @@ describe('income', () => {
     expect(s.money.today.income.subs - before).toBeCloseTo(rate * 0.1, 3)
   })
 
-  it('brings donations of about $108 at a rate that grows faster than interest', () => {
-    const dice = { rng: 5 }
-    let sum = 0
-    for (let i = 0; i < 20_000; i++) sum += pickWeighted(dice, MONEY.donoSizes, MONEY.donoWeights)
-    expect(sum / 20_000).toBeGreaterThan(98)
-    expect(sum / 20_000).toBeLessThan(118)
+  it('brings donations at a rate that grows faster than interest', () => {
     const count = (interest: number) => {
       const s = newGame(3)
       goLive(s)

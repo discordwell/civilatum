@@ -170,18 +170,22 @@ export const wordOf = (day: number | null): PaceWord | null => (day === null ? n
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
 
-/** A forecast's word as the screens print it: the ending screen's Early, On time and Late. */
-export const paceWordText = (w: PaceWord): string => ENDING_SCREEN.pace[w]
+/**
+ * A forecast's word as the screens print it before a run is published: the ending's Early or On time, and nothing for a
+ * later day. The day and the lever that brings it sooner say what there is to say. (user, 2026-12-21) "my vision is
+ * that, fundamentally, it's sort of a more relaxed experience." Regression (build-money-w3t): the first night could
+ * read "day 43 ... Late" to somebody who had played six minutes.
+ */
+export const paceWordText = (w: PaceWord | null): string | null => (w === null || w === 'late' ? null : ENDING_SCREEN.pace[w])
 
-/** The score in the ending's words: "The day you publish is the score: Early by day 6, On time on days 7 to 10, ...". */
+/** The score in one light line, in the ending's words: "Publish by day 7 and it is Early, by day 15 and it is On time ...". */
 export const scaleLine = (): string =>
   fill(SCALE_TEXT, {
     early: ENDING_SCREEN.pace.early,
     earlyBy: CLOCK.earlyBy,
     onTime: ENDING_SCREEN.pace.onTime,
-    onTimeFrom: CLOCK.earlyBy + 1,
     onTimeTo: CLOCK.lateFrom - 1,
-    late: ENDING_SCREEN.pace.late,
+    late: ENDING_SCREEN.pace.late.toLowerCase(),
   })
 
 /** The forecast in one sentence: "At this pace: published on day 31." With every point in, the stamps left. */
@@ -203,12 +207,16 @@ export function paceDayLine(s: GameState, f: Forecast): string {
   return f.day === null ? PACE_TEXT.none : fill(PACE_TEXT.day, { day: f.day })
 }
 
-/** The top bar's line under its build meter: "at this pace: day 31, Late", or no pace yet. */
-export const paceShort = (f: Forecast): string =>
-  f.day === null || !f.word ? PACE_TEXT.shortNone : fill(PACE_TEXT.short, { day: f.day, word: paceWordText(f.word) })
+/** The top bar's line under its build meter: "at this pace: day 12, On time", "at this pace: day 31", or no pace yet. */
+export function paceShort(f: Forecast): string {
+  if (f.day === null) return PACE_TEXT.shortNone
+  const word = paceWordText(f.word)
+  return fill(word ? PACE_TEXT.short : PACE_TEXT.shortDay, { day: f.day, word: word ?? '' })
+}
 
-/** The top bar's tooltip: "At this pace: published on day 31, Late.", or the stamps left, or no pace yet. */
+/** The top bar's tooltip: "At this pace: published on day 12, On time.", the day alone, the stamps left, or no pace. */
 export function paceTip(s: GameState, f: Forecast): string {
-  if (f.built || f.day === null || !f.word) return paceSentence(s, f)
-  return fill(PACE_TEXT.tip, { day: f.day, word: paceWordText(f.word) })
+  const word = paceWordText(f.word)
+  if (f.built || f.day === null || !word) return paceSentence(s, f)
+  return fill(PACE_TEXT.tip, { day: f.day, word })
 }

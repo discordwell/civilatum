@@ -163,12 +163,13 @@ export const RUN_GOAL_TEXT = {
 } as const
 
 /**
- * The score in one sentence, on day 1's goal and under every bench's pace, in the ending screen's words. Late has no
- * end (user, 2026-12-19: "let's not have a time limit or fail state").
+ * The score in one light line, on day 1's goal and under every bench's pace, in the ending screen's words. The last word
+ * has no end (user, 2026-12-19: "let's not have a time limit or fail state"), and nothing in it hurries anybody (user,
+ * 2026-12-21): "fundamentally, it's sort of a more relaxed experience. You're role-playing as a millionaire, highly
+ * successful streamer. It's going to be kind of fun. It's going to be kind of chill."
  */
 export const SCALE_TEXT =
-  'The day you publish is the score: {early} by day {earlyBy}, {onTime} on days {onTimeFrom} to {onTimeTo}, {late} after '
-  + 'that. No day is too late.'
+  'Your score is the day it comes out: {early} by day {earlyBy}, {onTime} by day {onTimeTo}, {late} after. No day is too late.'
 
 // ---------- the new project's boost (ui/bench/Panels.tsx Gauges) ----------
 
@@ -284,13 +285,14 @@ export const PACE_TEXT = {
   // The top bar's line under its build meter, and its tooltip: the day and its word (verify-screens-w3i-r1: the word
   // was only the line's colour).
   short: 'at this pace: day {day}, {word}',
+  shortDay: 'at this pace: day {day}', // past On time: the day alone, no word (user, 2026-12-21: "kind of chill")
   tip: 'At this pace: published on day {day}, {word}.',
   shortNone: 'no pace yet: nothing built',
   next: '{left} points to {build}', // the same line on day 1, which has no pace yet
   // The night summary of day 1: the day the run publishes if the next days go as this one did on this desk, with no
   // word for it (build-lever-w3q: "Late" on the first night read as a verdict on a player who had not yet had a bench
   // that weighs a lever), and then the lever the next bench names.
-  first: 'At today\'s pace, with the desk as it is: published on day {day}.',
+  first: 'At today\'s pace it comes out on day {day}. Day 1 is for finding the buttons.',
 } as const
 
 // ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------
@@ -318,7 +320,7 @@ export const WHY_TEXT = {
   asks: 'Questions go unanswered',
   // The money gone or interest near 0: the line names Deadwatch, free (user, 2026-12-19: "you do have to play deadwatch
   // to build up a critical audience again").
-  noMoney: 'The money is gone',
+  noMoney: 'You burned it all',
   nearZero: 'Chat is nearly gone',
   codeWaits: 'Code waits for money', // hands on Deadwatch, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
@@ -441,6 +443,10 @@ export const LEVER_TEXT = {
     buy: 'buy {names}',
     names: {
       swarm: 'the Swarm',
+      planner: 'the Planner',
+      workers8: 'the Cubicles (8 agents at once)',
+      workers16: 'the Warehouse (16 agents at once)',
+      workers32: 'the Local Pond (32 agents at once)',
       climbing: 'the Climbing Harness',
       chestRig: 'the Chest Rig',
       racing: 'the Racing Harness',
@@ -462,10 +468,12 @@ export const LEVER_TEXT = {
   // least, with what it needs and what earns it (land-day1-w3h: money binds, so most new players can afford no lever on
   // day 2).
   sooner: 'To publish sooner:',
-  wanting: 'To publish sooner, once you can pay for it:',
+  // Short of money is the edge of what you can burn tonight, with what to do about it, never ruin (user, 2026-12-21:
+  // "You're role-playing as a millionaire, highly successful streamer").
+  wanting: 'The next thing to burn money on:',
   // The first night says them of the next bench, in the bench's own header words ("Before the stream").
   nightSooner: 'Before tomorrow\'s stream, to publish sooner:',
-  nightWanting: 'Before tomorrow\'s stream, once you can pay for it:',
+  nightWanting: 'The next thing to burn money on:',
   // Levers bring the day sooner and each adds typing: none is the advice or has a button (play3-season: the first lever
   // each morning, a terminal or Fast, made a keys stream worse each time; verify-bench-w3o-r1: the Swarm offered beside
   // its cost on day 2 made the person more points and less income on 16 of 16 benches). Each control says what it does
@@ -477,19 +485,19 @@ export const LEVER_TEXT = {
   costlyEach: 'each adds',
   costlyIt: 'it adds',
   kinds: { fast: 'Fast', fill: 'the {spell} recipe', ring: 'the Conductor on the ring' },
-  short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream earned {earned}.',
+  short: 'Running it till midnight takes {need} in hand, {missing} more than you have. Chat pays: the last stream made {earned}.',
   // verify-lever-w3q-r1: the bench's own lever, four terminals, then $28,000 in the shop: the money ran out at 190 s and
   // the stream died, and nothing on the bench had said the desk now outran the money.
-  deskShort: 'This desk needs {need} in hand so the money lasts the day: {missing} short.',
+  deskShort: 'This desk can burn more than you have tonight: {need} in hand lasts it to midnight, {missing} more than there is.',
   // The first night's, of the lever to save for: the bench's words, less the shortfall and Fast's cheaper point.
-  nightShort: 'It needs {need} in hand so the money lasts the day. Chat earns it: the last stream earned {earned}.',
+  nightShort: 'Running it till midnight takes {need} in hand. Chat pays: this stream made {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
-  regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
+  regular: 'Fast burns more than chat pays for: in Regular a point costs {point}×, so the same money builds more.',
   // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card. Not said while
   // the worker cap holds the desk, which the bench names no lever for (verify-bench-w3o-r1: it read as untrue beside the
   // terminals line saying the cap holds them).
   // verify-bench-w3o-r2: "No lever left" beside a Conductor on sale. Each of these is weighed, alone and together.
-  maxed: 'No terminal, Fast, strap, Swarm or Conductor left brings it sooner.',
+  maxed: 'Nothing left to buy or turn on brings it sooner. This is what full burn looks like.',
   // As a multiple of the pace, not two shares of the build (verify-bench-w3o-r1: "Day 36 needs about 3% ...; this pace
   // makes 2%" for 2.7555% against 2.7532%, and the pace counts agents' work where "Yesterday: 0% to 4%" beside it counts
   // build points: a new project's boost and a guest's visit make the two differ).
@@ -535,6 +543,9 @@ export const BENCH_NOTE_TEXT = {
   // play3-holes: after the Chest Rig the gauges and the forecast stood still and nothing said its sleeves were empty.
   sleevesOne: 'Sleeve {sleeves} of the {strap} is empty on {spell}: drag a card in, or fill it from the strap\'s tag.',
   sleevesMany: 'Sleeves {sleeves} of the {strap} are empty on {spell}: drag cards in, or fill them from the strap\'s tag.',
+  // Every point in: what the money is for now (ui/bench/notes.ts betToBurn).
+  burn: 'The build needs no more tokens. Burn it on the show: Gacha Gamblor takes {bet} a ball now.',
+  burnKey: 'goes there live, then ] raises the bet.',
   // play3-holes: day 30 at 0 points said only "No pace yet: nothing is built."
   start: 'Nothing is built until a prompt goes out.',
   startKey: 'goes to a terminal: type its prompt and send it.',
@@ -554,7 +565,8 @@ export const WAY_BACK_TEXT = {
   key: '{key} puts it on stream.',
   dead: '{fans} fans left with chat yesterday, and nothing else.', // the bench after a dead stream
   deadNone: 'Chat left yesterday. It cost nothing else.',
-  broke: 'The money is gone: tokens and balls wait for chat to pay.', // the bench of a broke channel
+  // The bench of a broke channel (user, 2026-12-21: "a millionaire, highly successful streamer"): spent, not ruined.
+  broke: 'You burned it all. Chat pays again once you are live: tokens and balls wait for it.',
   // play3-holes: on a guest day at $0 the bench said the money was gone, and the guest's credit paid $10,000 of tokens.
   // verify-bench-w3o-r1: it still opened "The money is gone, but ...": the guest's credit is said alone.
   brokeGuest: '{guest}\'s invite {when}: accepted, it brings {credit} of token credit for code.',
@@ -600,7 +612,7 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   betterDay: 'Up on yesterday: {peak} at the peak.',
   ended: 'You ended it early. Chat assumes you rage quit. Chat is right.',
   // verify-day1 nit (build-screens-w3i): a broke day that lost fans read "A normal day".
-  brokeDown: 'No money, no tokens. Fans drifted off. Deadwatch is still free.',
+  brokeDown: 'You burned it all, and some fans wandered off. Deadwatch is still free.',
   quiet: 'A normal day. Chat came, chat stayed, the guys cooked.',
   quietIdle: 'A quiet day. Chat came, chat stayed. No agent ran.', // play3: "the guys cooked" on a day none ran
 }
@@ -684,7 +696,7 @@ export const DAY_RECEIPT = {
 // screen shows one of three kinds: published early, on time or late. Publishing is the only way a run ends
 // (user, 2026-12-19): "let's not have a time limit or fail state."
 
-/** When a won ending fits: early (by CLOCK.earlyBy, day 6), late (day 11 or later), or a feat of the run. */
+/** When a won ending fits: early (by CLOCK.earlyBy), late (from CLOCK.lateFrom), or a feat of the run. */
 export type EndingWhen = 'early' | 'late' | 'collab' | 'whale' | 'ramen' | 'mainCharacter'
 
 export interface EndingText {
@@ -750,7 +762,9 @@ export const WON_ENDINGS: readonly EndingText[] = [
 /** The ending screen's words (economy.md: Score). The kicker names how the run ended. */
 export const ENDING_SCREEN = {
   kicker: { early: 'Published.', onTime: 'Published.', late: 'Published.' },
-  pace: { early: 'Early', onTime: 'On time', late: 'Late' },
+  // Said only once it is out, or in the score's own line; no screen calls a run late while it is played (user,
+  // 2026-12-21: "a more relaxed experience").
+  pace: { early: 'Early', onTime: 'On time', late: 'Fashionably late' },
   score: 'Published on day {day} at {clock}', // economy.md's own wording
   rank: 'Rank',
   best: 'Your best with {senses}: day {day} at {clock}',
@@ -766,12 +780,12 @@ export const ENDING_SCREEN = {
  */
 export const RANKS: readonly { maxDay: number; rank: string }[] = [
   { maxDay: 3, rank: 'Prompt Godhood' }, // his phrase (prompts.md 4.37)
-  { maxDay: 4, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
-  { maxDay: 6, rank: 'Conductor at the Orchestra' }, // his post (prompts.md 3.1)
-  { maxDay: 8, rank: 'Mega Cook' },
-  { maxDay: 10, rank: 'Senior Swarmer' },
-  { maxDay: 13, rank: 'Rageprompter' }, // his word (prompts.md 3.2)
-  { maxDay: 16, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
+  { maxDay: 5, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
+  { maxDay: 7, rank: 'Conductor at the Orchestra' }, // his post (prompts.md 3.1); the last of Early (CLOCK.earlyBy)
+  { maxDay: 9, rank: 'Mega Cook' },
+  { maxDay: 12, rank: 'Senior Swarmer' },
+  { maxDay: 16, rank: 'Rageprompter' }, // his word (prompts.md 3.2); the last of On time (CLOCK.lateFrom)
+  { maxDay: 24, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
   { maxDay: Infinity, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
 ]
 

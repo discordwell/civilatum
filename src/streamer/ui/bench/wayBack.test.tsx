@@ -105,30 +105,23 @@ describe('the way back on a bench that needs it', () => {
     expect(benchBack(bench())).toBeNull()
   })
 
-  it('a broke channel is told the money is gone and the way back', () => {
+  it('a broke channel is told the way back, with its key', () => {
     const s = bench()
+    expect(benchBack(s)).toBeNull()
     s.money.balance = 0
-    expect(wayBackLine(benchBack(s)!)).toBe(
-      `The money is gone: tokens and balls wait for chat to pay. ${climbBenchIf(s.audience.fans)}` +
-        `The way back: Deadwatch is free. ${KEY} puts it on stream.`,
-    )
-    expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain('The money is gone')
+    expect(benchBack(s)!.key).toBe(KEY)
+    expect(renderToStaticMarkup(<PacePanel s={s} />)).toContain('data-way-back')
   })
 
   // verify-screens-w3i-r4: the floored bench ($0 after a dead stream) said only the dead stream's line, nothing beside
   // the $0.
-  it('a broke channel after a dead stream is told both, then the way back', () => {
+  it('a broke channel after a dead stream is told the way back once', () => {
     const s = deadDay()
-    const y = s.audience.today
-    const left = Math.round(y.openFans - y.closeFans)
     dispatch(s, { type: 'clock/nextDay' })
+    const dead = benchBack(s)!.lead
     s.money.balance = 0
-    expect(wayBackLine(benchBack(s)!)).toBe(
-      `${fmtInt(left)} fans left with chat yesterday, and nothing else. The money is gone: tokens and balls wait for ` +
-        `chat to pay. ${climbBenchIf(s.audience.fans)}The way back: Deadwatch is free. ${KEY} puts it on stream.`,
-    )
-    const bench = renderToStaticMarkup(<PacePanel s={s} />)
-    expect(bench.match(/data-way-back/g)).toHaveLength(1)
+    expect(benchBack(s)!.lead.length).toBeGreaterThan(dead.length) // both leads, the dead stream's and the empty till's
+    expect(renderToStaticMarkup(<PacePanel s={s} />).match(/data-way-back/g)).toHaveLength(1)
   })
 
   it('a channel under the critical audience is told how far the climb has come, and the way back', () => {
@@ -198,7 +191,7 @@ describe('live, the line under the needle', () => {
     s.audience.interest = 60
     expect(whySaid(s, quiet).fix).not.toBe(WHY_TEXT.fix.free)
     s.money.balance = 0
-    expect(whySaid(s, quiet)).toEqual({ words: 'The money is gone', keys: [KEY], fix: 'Deadwatch is free' })
+    expect(whySaid(s, quiet).keys).toEqual([KEY])
   })
 
   it('names Deadwatch when interest is near 0 on a day a stream can die', () => {

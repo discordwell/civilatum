@@ -51,8 +51,11 @@ come, and whenever the server cannot answer, the game uses nicknames it makes it
 
 ### A run
 
-A run is VIBESLOP built and published, a stream day at a time, and the day you publish is the score: **Early** by day 6,
-**On time** on days 7 to 10, **Late** after that, and no day is too late. No day is the last and nothing fails the run.
+A run is VIBESLOP built and published, a stream day at a time, and the day you publish is the score: **Early** by day 7,
+**On time** by day 16, **Fashionably late** after that, and no day is too late. No day is the last and nothing fails the run.
+(user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if you're
+not great at video games, you can do it." On time is set by a scripted beginner who learns, Early by the best a scripted
+person with one pair of hands does (`docs/BALANCE.md`, "Money as the limit, and the score's lines").
 (user, 2026-12-19) "let's not have a time limit or fail state. if you suck as a player or didn't realize the uprade menu
 existed you can still brute-force it." Each day has three phases.
 
@@ -78,10 +81,11 @@ existed you can still brute-force it." Each day has three phases.
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
 **The pace.** The bench, the summary and the top bar say where the run is heading if the next days go at the run's pace:
-"At this pace: published on day 31.", with that day's word: **Early**, **On time** or **Late** (the top bar's line
-reads "at this pace: day 31, Late"; `CLOCK.earlyBy` and
-`CLOCK.lateFrom`, as the ending reads them). The word informs and does not threaten: Late is slate grey, not red, and
-has no end. With nothing built yet the line says so: "No pace yet: nothing is built." The pace is the run's own average
+"At this pace: published on day 31.", with the day's word when it is **Early** or **On time**, and the day alone
+past that (the top bar's line reads "at this pace: day 12, On time", or "at this pace: day 31"; `CLOCK.earlyBy` and
+`CLOCK.lateFrom`, as the ending reads them). No screen calls a run late while it is played (user, 2026-12-21): "my vision
+is that, fundamentally, it's sort of a more relaxed experience. You're role-playing as a millionaire, highly successful
+streamer. It's going to be kind of fun. It's going to be kind of chill."  With nothing built yet the line says so: "No pace yet: nothing is built." The pace is the run's own average
 a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below the run's
 average, and a player who has sped up is paced at the new speed. A day a guest came counts the visit's share of it at
 the run's average and the rest as it went, since the guest's tokens and agents are a gift while the rest of the day is
@@ -91,12 +95,11 @@ Fast turned on, a part bought, on the bench or live), so the top bar starts the 
 changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole day. A new
 project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast day 2. Day
 1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next build needs
-instead ("246 points to CAR GAME (1)"). Day 1's night gives the day at today's pace with the desk as it is, with no
-Early, On time or Late word, since the player has not yet had a bench that weighs a lever ("At today's pace, with the
-desk as it is: published on day 35."), and on the line under it the lever the next bench names, as it names it
+instead ("246 points to CAR GAME (1)"). Day 1's night gives the day at today's pace with no word for it ("At today's pace it comes out on day 35. Day 1 is
+for finding the buttons."), and on the line under it the lever the next bench names, as it names it
 ("Before tomorrow's stream, to publish sooner: Open a second terminal: about day 17, 8 days sooner, a point costs about
 the same. It adds prompts to type, and chat pays less while you type."); a player who cannot pay for one hears the one
-to save for, what it needs and what earns it ("Before tomorrow's stream, once you can pay for it: ..."). With every
+to save for, what it needs and what earns it ("The next thing to burn money on: ..."). With every
 point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the
 forecast.
 
@@ -113,8 +116,8 @@ so does the bench of a channel whose money is gone (after a dead stream as well,
 under half of where the run began. Live, with the money gone or interest under 20, the line under the interest needle
 says so and names Deadwatch ("Chat is nearly gone [Alt 3] Deadwatch is free"; `ui/bench/wayBack.ts`,
 `ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
-under 20. With your hands already on Deadwatch and the money gone, the line sends you to nothing that costs money: "The
-money is gone [T] talks". It never sends them to code that is on hold for money either, whatever the interest: "Code
+under 20. With your hands already on Deadwatch and the money gone, the line sends you to nothing that costs money: "You
+burned it all [T] talks". It never sends them to code that is on hold for money either, whatever the interest: "Code
 waits for money".
 
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
@@ -125,7 +128,7 @@ closes it), asks once, "Lose day N?", in the same words in both: **Start over** 
 login, then day 1's bench, and **Keep it** (Esc) closes the question.
 
 A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
-time or Late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
+time or Fashionably late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
 score and the run's numbers, and Enter starts a new run.
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
@@ -221,10 +224,17 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
   link in a scam mail.
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
+Money is what limits a player who plays well (user, 2026-12-14: "money is your primary limit"; 2026-12-21, on making it
+so by a bigger job per prompt and dearer agent time together: "Yeah I think that seems fine"). An agent costs $64 a second
+and one prompt keeps a terminal at work for minutes, so a stream of a few prompts burns tens of thousands of dollars, and
+there is always more to burn it on: the bench names the next thing with what it takes ("The next thing to burn money
+on: ..."), and once every point is in, a bigger bet at Gacha Gamblor. Being out of money is the edge of what you can burn
+tonight and never more than that.
+
 Money never goes below $0. A job starts only if the balance covers its first 10 s (`AGENTS.startGuardSec`), and a
 running job waits when the money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money
 that comes in till then stays yours, and PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held
-jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Broke in": the money already ran
+jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
 out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
 cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Deadwatch is free,
 as a job put on hold for money does. Going broke never ends the run, because Deadwatch is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
@@ -250,7 +260,7 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime over the channel's name, viewers, interest
-and where it is heading (with why, while it falls), money and its rate (or "Broke in 0:40" when the money would run out
+and where it is heading (with why, while it falls), money and its rate (or "Burned in 0:40" when the money would run out
 within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter with the
 pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
 idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a fuller bar,
@@ -508,10 +518,14 @@ on 23 of 24 runs and more points on 21 of 24 (the person and the person with a m
 arrangement will do, and **Dry run** (D) plays it through. On the bench, Left and Right pick a sleeve, Up, Down and
 Space cycle the cards that fit it, Backspace empties it, and Tab goes to the next harness.
 
-A job's seconds are one figure: its stages' work at the current speed. The bench's "A job 80 s" and the terminal's
-start line ("On the stove: one builder, one builder. 80 s") both read it (`workSec` in `sim/systems/agents/cards.ts`).
+A job's seconds are one figure: its stages' work at the current speed. The bench's "A job 240 s" and the terminal's
+start line ("On the stove: one builder, one builder. 240 s") both read it (`workSec` in `sim/systems/agents/cards.ts`).
 The dry run lists the stages, which add up to it, then what a job averages waiting on your answer to a permission
 prompt, on a Judge's redos and on the Conductor's next ticket, and the total with those waits.
+
+A Builder works for two minutes in three passes of 40 seconds (`AGENTS.stageSec`, `AGENTS.passSec`). Each pass fixes the
+known bugs first, may take a wrong turn or stop at a permission prompt, and lands its points as it ends, so one Enter
+moves the build again and again while you are back on the stream.
 
 **The levers.** Each control that sets the pace says, in one line under it, what it does to speed and to money, with the
 numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash** (any key
@@ -526,9 +540,8 @@ the scripted person (`sim/person.ts`), who types every prompt, talks, spins and 
 reads three of the strap's gauges, Speed, Cost and Hands, and the terminals and the worker cap: the agents make no more
 than every terminal's jobs at the Speed gauge and no more than the cap's agents can, the hands feed no more than a share
 set by the Hands gauge and the seconds a point they give the build whatever the strap (a terminal's first prompt, the
-playtests), and the two limits meet softly. A Conductor takes the typing (its Hands gauge reads 0), not those seconds:
-on the person's desks it made 1.22× the points of the same desk without it (1.08× on three terminals in Regular, 1.38×
-in Fast), and the model says 1.27×. It rises with Speed and falls with Cost and Hands, so a change
+playtests), and the two limits meet softly. A Conductor takes the typing (its Hands gauge reads 0), not those seconds.
+After a retune `scripts/balance/bench-fit.ts` fits it again in one command. It rises with Speed and falls with Cost and Hands, so a change
 that makes every gauge better never makes the forecast later; when a change makes it later, the line says which gauge
 did it ("Later: more prompts to type for the same points (Hands).", or Speed, or under the worker cap Cost). Speed
 prints two decimals; when a change of the strap alone makes the day sooner and no gauge, as printed, reads better, the
@@ -538,8 +551,8 @@ person 33 more seconds a day cost about a quarter of the day's income.
 
 Under the forecast, whatever its word, the pace panel names the lever, or set of levers pulled together, that brings the
 publish day soonest by the model and that the money carries: another terminal, or two or three at once, fast mode, the
-Swarm, each strap in the shop, the one a strap needs bought with it (a card or strap bought, then put to work by the
-harness's own recipe), the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
+Swarm, the Planner, each strap in the shop, the one a strap needs bought with it (a card or strap bought, then put to work
+by the harness's own recipe), the next two rungs of the worker cap, the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
 leaves the ring empty, so a fill keeps a Conductor that is on it). Of two on the same day, the one that leaves the
 stream as it is goes first, then the cheaper in the shop, the cheaper point and the faster. A lever that leaves more to
 type than the desk as it stands says what it costs in its line ("Buy the Swarm, then open a second terminal, turn on
@@ -551,10 +564,10 @@ less each day on the way; until 2026-12-21 the bench named only a lever that add
 day 2 it named none. On unseen seeds one named lever of 42 was followed by a dead stream (personMic seed 5206's day 2:
 the second, third and fourth terminals, then $28,000 spent in the shop on the same bench). The income lost is said, not
 a veto, unless the run would go broke for it: a lever that adds typing is named only when the money in hand and the
-income it leaves carry its desk all day at full tilt in its own mode (Fast when it turns Fast on). With the Conductor
-on, the hands no longer type each prompt, so another terminal or Fast keeps the stream too. It never names the worker
-cap, the second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card you own would fill. With
-none left at all it says "No terminal, Fast, strap, Swarm or Conductor left brings it sooner." A set never carries a
+income it leaves carry a day of its desk in its own mode (Fast when it turns Fast on). With the Conductor
+on, the hands no longer type each prompt, so another terminal or Fast keeps the stream too.  It never names the
+second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card you own would fill. With
+none left at all it says "Nothing left to buy or turn on brings it sooner. This is what full burn looks like." A set never carries a
 lever that adds no speed and saves no typing on top of the rest.
 
 The line says the steps in the order they are taken: what to buy, then what its button does ("Buy the Chest Rig and the
@@ -567,11 +580,12 @@ with "With today's changes" at the day it said (`ui/bench/follow.test.ts`). The 
 rule: a day of a lever's tokens (the run's pace, sped up by what the lever does to each job, not by the jobs another
 terminal adds) within your balance and a day's income, its price on top; at the start of the day an eighth of a day of
 its tokens in hand for a free lever and half a day beside the price for one you buy (what the shop has already taken on
-this bench counts as a price paid); and your balance and a day's income carry the lever's desk all day at full tilt in
-Regular, every terminal running. Where they cannot, money is the limit, and a channel whose money cannot pay its own
+this bench counts as a price paid); and your balance and a day's income carry a day of the lever's desk in Regular, as
+the model's hands run it and a quarter over (`MONEY_RULE` in `ui/bench/levers.ts`). Where they cannot, money is the limit, and a channel whose money cannot pay its own
 pace (broke after a dead stream) is offered no lever. If nothing you can afford brings the day sooner, the panel names,
-whatever the word, the one that needs the least money ("To publish sooner, once you can pay for it:"), what it needs,
-how much is missing, and what the last stream earned, and with Fast on the cheaper point. That one pulls nothing: with a
+whatever the word, the one that needs the least money ("The next thing to burn money on:"), what it needs,
+how much is missing, and what the last stream made, and with Fast on a desk the money does not carry, the cheaper point
+in Regular. That one pulls nothing: with a
 part to buy, its button opens the part's shop row, and with none it is a line, not a button. When no lever is left at
 all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this pace.",
 or "a little more than this pace"). For the person and the person with a microphone the lever named, taken alone, made
@@ -580,13 +594,14 @@ the model says its desk types more than the desk as it stands (`ui/bench/levers.
 once Fast is on, which then takes typing off the hands (`ui/bench/follow.test.ts`). A change made on the bench shows as
 "With today's changes: about day N", measured against the desk the day's bench opened with, which a reload keeps
 (`ui/bench/levers.ts`, `ui/bench/opening.ts`). When a terminal opened or Fast turned on at the bench, with what the
-shop has taken since, leaves a desk the money in hand and a day's income no longer carry all day at full tilt (the
+shop has taken since, leaves a desk the money in hand and a day's income no longer carry all day (the
 end-of-day part of the rule a lever is named by), where the desk the bench opened with was carried, the panel says so
-("This desk needs $22,572 in hand so the money lasts the day: $5,097 short.").
+("This desk can burn more than you have tonight: $22,572 in hand lasts it to midnight, $5,097 more than there is.").
 
 The bench also names what holds the build that the pace does not say: a terminal held on an Allow card ("claude 1 waits
 on an Allow card: it builds nothing until you answer."), a guest whose invite lapsed yesterday, the empty sleeves of a
-strap you bought, and, with nothing built yet, that a prompt starts the build (`ui/bench/notes.ts`). On a broke bench on
+strap you bought, with nothing built yet, that a prompt starts the build, and with every point in and money left, the
+biggest bet at Gacha Gamblor that money can lose in a stream (`ui/bench/notes.ts`). On a broke bench on
 a guest's day it says the guest brings token credit, not that tokens wait for chat.
 
 More workers make results faster and cost more for each point. (user, 2026-12-14) "if you use more like large agent
@@ -880,6 +895,14 @@ npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
 npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent,absent 20 all
 ```
 
+`scripts/balance/streamer-money.ts` answers what a price, a job's size, the pay or a line of the score does to every kind
+of player, in one table: the day each publishes, what held its build back, what it has left. A number is turned on the
+command line, for that run only:
+
+```
+npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,follower,personBest,best AGENTS.workerSec=80
+```
+
 `scripts/balance/streamer-options.ts` prices each way of running the agents over a stream: the points a second and the
 dollars a point of every harness, in Regular and in fast mode. `docs/BALANCE.md`, section "Streamer Mode", has the
 runs' results, the profiles and how to run both scripts.
@@ -941,6 +964,8 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `UPGRADES`, `MODS` | `sim/systems/upgrades/tuning.ts` | Auto-Spin, the worker cap's rungs, prompt caching. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
+| `MONEY_RULE` | `ui/bench/levers.ts` | What the bench asks in hand before it names a lever. |
+| `HANDS_MODEL` | `ui/bench/hands.ts` | The bench's model of one pair of hands (`scripts/balance/bench-fit.ts` fits it). |
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |

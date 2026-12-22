@@ -466,7 +466,7 @@ function beginStage(s: GameState, t: Terminal, job: Job): void {
   job.done = 0
   job.held = 0
   job.wait = null
-  job.pass = st.kind === 'build' ? rollPass(s, job, st) : null
+  job.pass = st.kind === 'build' ? rollPass(s, job, st, 0) : null
   // A stage that starts right under the same banner (a second redo after one that had nothing new to say) does not
   // print it twice; the mini harness shows which stage is lit.
   const banner = stageBanner(job.stages, job.stage, agentsFor(s, st))
@@ -474,18 +474,23 @@ function beginStage(s: GameState, t: Terminal, job: Job): void {
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
 }
 
+/** The work second the lit pass ends at: the stage's own end for a pass with none (a save from before the passes). */
+const passEnd = (job: Job): number => job.pass?.to ?? job.stages[job.stage]!.sec
+
 /**
- * What a build stage rolls as it starts (harness.md 4): fixes first, each agent's wrong turn, a permission prompt. With
+ * What a pass of a build stage rolls as it starts, `from` work seconds into the stage (harness.md 4): fixes first, each
+ * agent's wrong turn, a permission prompt. With
  * the whole game built there is nothing to build after the fixes, so the pass is its fixes alone: no wrong turn, no
  * prompt. Regression (fix-economy-w3e-r1): a fix job on a finished game worked on for the rest of its 40 s, and its
  * wrong turns brought bugs back while the player was stamping the last features.
  */
-function rollPass(s: GameState, job: Job, st: Stage): Pass {
+function rollPass(s: GameState, job: Job, st: Stage, from: number): Pass {
   const n = agentsFor(s, st)
   const known = bugsOf(s, job.feature, 'known').length
-  const fixSec = Math.min(st.sec, (known * T.fixSec) / n)
   const fixOnly = s.build.points >= TOTAL_POINTS
-  if (fixOnly) st.sec = Math.max(fixSec, T.fixOnlySec)
+  if (fixOnly) st.sec = from + Math.max(Math.min(T.passSec, (known * T.fixSec) / n), from > 0 ? 0 : T.fixOnlySec)
+  const to = Math.min(st.sec, from + T.passSec)
+  const fixSec = Math.min(to, from + (known * T.fixSec) / n)
   const p =
     T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1) * (1 - T.rambleTurn * job.ramble)
   const rows = WRONG_TURNS.filter((w) => w.feature === job.feature)
@@ -496,21 +501,21 @@ function rollPass(s: GameState, job: Job, st: Stage): Pass {
   const taken: typeof rows = []
   for (let i = 0; i < (fixOnly ? 0 : n); i++) {
     if (!chance(s, p)) continue
-    const at = Math.min(fixSec + T.turnAt + 0.7 * turns.length, st.sec - 0.5)
+    const at = Math.min(fixSec + T.turnAt + 0.7 * turns.length, to - 0.5)
     taken.push(fresh(s, term, rows, (w) => w.turn, taken))
     turns.push({ agent: i, id: taken.at(-1)!.id, at, state: 'coming', left: 0 })
   }
   let ask: Pass['ask'] = null
-  if (fixSec < st.sec - 4 && chance(s, T.askChance)) {
+  if (!fixOnly && fixSec < to - 4 && chance(s, T.askChance)) {
     const risky = chance(s, T.riskyShare)
     const fits = PERMISSIONS.filter((q) => q.risky === risky && (!q.feature || q.feature === job.feature))
     const own = fits.filter((q) => q.feature === job.feature)
     // The feature's own prompts half the time, while the terminal is not showing them all.
     const mine = own.length > 0 && chance(s.agents.dice, 0.5) && own.some((x) => !holds(term, askLine(x.command)))
     const q = fresh(s, term, mine ? own : fits, (x) => askLine(x.command))
-    ask = { at: randRange(s, fixSec + 2, st.sec - 2), command: q.command, risky, state: 'coming', waited: 0 }
+    ask = { at: randRange(s, fixSec + 2, to - 2), command: q.command, risky, state: 'coming', waited: 0 }
   }
-  return { fixSec, fixed: fixSec === 0, turns, ask, exploded: false }
+  return { from, to, fixSec, fixed: known === 0, turns, ask, exploded: false }
 }
 
 // ---------- the player's hands on a running job ----------
@@ -829,7 +834,14 @@ function work(s: GameState, t: Terminal, job: Job, w: number): void {
     for (const turn of pass.turns) if (turn.state === 'coming' && to >= turn.at) showTurn(s, t, job, turn)
   }
   job.done = to
-  if (job.done >= st.sec) endStage(s, t, job)
+  if (job.done >= st.sec) return endStage(s, t, job)
+  // A pass over inside its stage: its points land, and the same agents go on with the next.
+  const end = passEnd(job)
+  if (pass && to >= end) {
+    resolvePass(s, t, job, st, Math.max(1, job.held))
+    job.pass = rollPass(s, job, st, end)
+    if (job.done >= st.sec) endStage(s, t, job, true)
+  }
 }
 
 function fixes(s: GameState, t: Terminal, job: Job): void {
@@ -840,12 +852,13 @@ function fixes(s: GameState, t: Terminal, job: Job): void {
   for (const bug of [...fixed, ...back]) print(t, fixReply(s, bug, true) ?? `Fixed: ${bug}.`, 'reply')
 }
 
-function endStage(s: GameState, t: Terminal, job: Job): void {
+/** `landed`: the build stage's last pass has landed already, and nothing was left for another (rollPass, fixes alone). */
+function endStage(s: GameState, t: Terminal, job: Job, landed = false): void {
   const st = job.stages[job.stage]!
   const n = Math.max(1, job.held)
   switch (st.kind) {
     case 'build':
-      resolvePass(s, t, job, st, n)
+      if (!landed) resolvePass(s, t, job, st, n)
       break
     case 'redo': {
       const r = st.restore!
@@ -919,12 +932,12 @@ function land(s: GameState, job: Job, f: FeatureId, made: number, polish: number
   return out
 }
 
-/** A build stage ends: each agent's points, its wrong turns, an explosion, its bugs, all onto the build. */
+/** A pass of a build stage ends: each agent's points, its wrong turns, an explosion, its bugs, all onto the build. */
 function resolvePass(s: GameState, t: Terminal, job: Job, st: Stage, n: number): void {
   const pass = job.pass!
   for (const turn of pass.turns) landTurn(s, t, job, turn)
   const shared = s.agents.terminals.some((o) => o !== t && o.job && o.job.feature === job.feature && o.job.id < job.id)
-  const buildSec = st.sec - pass.fixSec
+  const buildSec = passEnd(job) - pass.fixSec
   let total = 0
   const lost: { points: number; id: string }[] = []
   for (let i = 0; i < n; i++) {
@@ -962,13 +975,14 @@ function resolvePass(s: GameState, t: Terminal, job: Job, st: Stage, n: number):
     if (bug) job.bugs++
     job.pending.push({ feature: f, points: l.points, polish, bug, turn: l.id })
   }
-  if (shared) {
+  // Said once a stage, however many passes land on the same feature.
+  if (shared && !pass.from) {
     print(t, eventReply(s, 'mergeConflict') ?? 'Merge conflict.', 'warn')
     agentMoment(s, t, 'mergeConflict', -1, 1)
   }
 }
 
-/** A Judge: each landed wrong turn caught goes back for a 10 s redo; the job's work gets polish (harness.md 3). */
+/** A Judge: each landed wrong turn caught goes back for a redo (AGENTS.stageSec); the job's work gets polish (harness.md 3). */
 function judge(s: GameState, t: Terminal, job: Job, n: number): void {
   const caught = job.pending.filter(() => chance(s, 1 - T.judgeMiss ** n))
   job.pending = []
@@ -980,8 +994,8 @@ function judge(s: GameState, t: Terminal, job: Job, n: number): void {
   }
   const verdict = WRONG_TURNS.find((w) => w.id === caught[0]!.turn)?.judge
   print(t, verdict ?? failure('judge-back', featureVars(job.feature)), 'banner')
-  print(t, 'Sending it back. 10 s redo, one builder.', 'reply')
   const sec = T.stageSec.redo
+  print(t, `Sending it back. ${Math.round(sec / speedOf(s))} s redo, one builder.`, 'reply')
   const redos = caught.map((c): Stage => ({ kind: 'redo', agents: 1, sec, planned: false, tired: 0, restore: c }))
   job.stages.splice(job.stage + 1, 0, ...redos)
   agentMoment(s, t, 'judge', -1, 2)

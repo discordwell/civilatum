@@ -6,6 +6,7 @@ import { dispatch } from '../../sim/core'
 import { benchCode } from '../../sim/systems/agents/bot'
 import { earnedOf } from '../../sim/systems/money'
 import type { Action, GameState } from '../../sim/types'
+import { buyOf } from './levers'
 import type { Lever } from './levers'
 import { forecast } from './pace'
 
@@ -14,7 +15,7 @@ import { forecast } from './pace'
  * nothing is left to buy (the terminal, Fast, the recipe, the Conductor on the head ring).
  */
 export function take(s: GameState, l: Lever): void {
-  const bought: Action[] = l.buy.map((id) => ({ type: 'agents/buy', id }))
+  const bought: Action[] = l.buy.map(buyOf)
   for (const a of [...bought, ...l.rest]) dispatch(s, a)
 }
 

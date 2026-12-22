@@ -250,7 +250,7 @@ describe("the owner's intent for the code", () => {
       // switch between fast mode and regular mode"), and one job of nine is still far past what the stream pays.
       // Its Deadwatch is a person's best hand, the pro's.
       const s = equipped(seed, ['CRANK IT'], 32)
-      s.money.balance = 2_000
+      s.money.balance = 20_000 // its start, 10 s of $1,584 a second, and no more
       const crank = coder({ spells: 'CRANK IT', fast: true, terminals: 1 })
       const bot = makeBot({ ...crank, content: 'auto', deadwatch: 'pro' }, seed)
       let stalledAt: number | null = null

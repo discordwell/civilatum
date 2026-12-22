@@ -25,8 +25,8 @@ export const endingKind = (s: GameState): EndingKind => paceOf(s.clock.score?.da
 function feats(s: GameState): EndingWhen[] {
   const out: EndingWhen[] = []
   if (s.guests.visits > 0) out.push('collab')
-  if (s.money.balance >= 50_000) out.push('whale')
-  if (s.money.balance < 1_000) out.push('ramen')
+  if (s.money.balance >= 100_000) out.push('whale')
+  if (s.money.balance < 2_000) out.push('ramen')
   if (s.audience.fans >= 100_000) out.push('mainCharacter')
   return out
 }

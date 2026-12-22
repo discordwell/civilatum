@@ -153,7 +153,7 @@ describe('what chat says needs to be true', () => {
     const typing = (x: GameState): void => {
       const p = x.agents.terminals[0]!.prompt
       if (Math.round(x.clock.sec * 10) % 3 !== 0) return
-      if (p.at >= p.text.length) dispatch(x, { type: 'agents/back', term: 1, to: 0 }) // read back, start over
+      if (p.at >= p.text.length) dispatch(x, { type: 'agents/back', term: 1, to: 1 }) // read back, start over: the line is never empty
       else dispatch(x, { type: 'agents/mash', term: 1, keys: 1 })
     }
     for (const seed of [1, 2]) {

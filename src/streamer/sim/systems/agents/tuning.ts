@@ -7,11 +7,22 @@ import type { StageKind, StrapId } from './types'
 export const AGENTS = {
   // ---- cards (harness.md 3), regular mode ----
   /**
-   * Work seconds each stage takes. A build stage was 20 and a redo 10 (build-economy-w3e, 2026-12-16): one prompt now
-   * keeps its workers busy twice as long (a lone builder 40 s regular, 20 s fast), so an expert's terminals are not
-   * waiting on its typing. The play-test (notes/play-w3d) had the expert bot typing-bound with 0.7 of 4 agents busy.
+   * Work seconds each stage takes: how much one Enter starts. A build stage is 120, three passes of `passSec` (it was 20
+   * until 2026-12-16 and 40, one pass, until build-money-w3t, 2026-12-21). (user, 2026-12-21) "Yeah I think that seems
+   * fine", to money becoming the limit by a bigger job per prompt and dearer agent time together, "each starting at 2x".
+   * At 40 one pair of hands was the limit (half the stream typing or late to type, money 1%): at three times the job it
+   * types a third of the prompts a point, the hands are back on the stream, and what it can burn is what holds it back.
+   * At 2x a beginner who learns published on day 16, at 2.5x 15, at 3x 13.5 (12-15); the player who follows the bench on
+   * days 9.5, 9.3 and 9.0. The plan, the tests and the judge doubled with it. Turn it, and see everybody move, with
+   * npx tsx scripts/balance/streamer-money.ts 4201-4208 AGENTS.stageSec.build=80
    */
-  stageSec: { plan: 6, build: 40, test: 6, judge: 5, redo: 20 } as Record<StageKind, number>,
+  stageSec: { plan: 12, build: 120, test: 12, judge: 10, redo: 20 } as Record<StageKind, number>,
+  /**
+   * A build stage works in passes this long. Each pass lands its points as it ends, and rolls its own fixes, wrong turns
+   * and permission prompt as it begins (turnChance, askChance), so a big job moves the meter every 40 s and stays
+   * something to look at, and a new project's first build still comes after 80 s of work (greenfield).
+   */
+  passSec: 40,
   /** Worker-seconds a second, per agent. */
   rate: { plan: 0.75, build: 1, test: 0.5, judge: 0.75, redo: 1 } as Record<StageKind, number>,
   /**
@@ -78,16 +89,21 @@ export const AGENTS = {
   explodeBug: 1 / 3,
 
   // ---- wrong turns and permission prompts (harness.md 4) ----
-  turnChance: 0.35,
-  /** It shows this many work seconds into a build stage. */
+  /**
+   * An agent's wrong turn, a pass. It was 0.35 when a job was one pass: at 0.2 three passes show one on about half the
+   * jobs, and a point carries under two thirds as many. A bigger job is not three times the chores.
+   */
+  turnChance: 0.2,
+  /** It shows this many work seconds into the pass. */
   turnAt: 8,
-  /** The player has this many real seconds to steer it, or until the stage ends. */
+  /** The player has this many real seconds to steer it, or until the pass ends. */
   steerSec: 8,
   steerLoss: 0.1,
   turnLoss: 0.5,
   /** A ramble (a prompt past 60 characters) is a clearer brief: up to half the wrong turns. */
   rambleTurn: 0.5,
-  askChance: 0.5,
+  /** A permission prompt, a pass: it was 0.5 of a one-pass job. Now 0.58 of a build stage shows one, half as many a point. */
+  askChance: 0.25,
   riskyShare: 0.2,
   explodeChance: 0.5,
   explodeLoss: 0.3,
@@ -140,31 +156,20 @@ export const AGENTS = {
 
   // ---- money (economy.md; SPEC 4) ----
   /**
-   * Dollars a worker-second, regular mode. It was $1.20 (build-economy-w3e, 2026-12-16), when a day of tokens cost an
-   * expert $1,500 against $27,000 to $118,000 earned. At $8 the best profile spends most of what it earns on tokens
-   * from day 3 and publishes on day 6, the expert on days 7 and 8, a weak streamer cannot keep fast mode or a swarm
-   * going and does not finish (scripts/balance/streamer-season.ts, 3 seeds; notes/build-economy-w3e.md). $6.50 made
-   * the best no faster (its first day is typing and its last is playtests) and the average player a day faster.
-   * $12 since fast mode went from 2x the price a point to 1.25x (tidysim-w3f, 2026-12-17): at $8 the players who run
-   * fast mode bought 1.6 times the points with the same money (the best published on day 5, the weak streamer on day
-   * 14); at $11 the weak streamer still finished on 11 seeds of 16, and at $12.50 on none.
-   * $19 since build-money-w3g (2026-12-18), with a point 1.5 times a worker-second: a point costs 5% more and an
-   * engaged player can spend half as much again a second, so money, not the hands or the cap, limits the expert, keys
-   * and average players on most days from day 2 (the season script's `bound`), at the paces they had. $24 since the
-   * guests come every third day (guests GUESTS_TUNING.fillPerSec): their credit made every coding profile a day
-   * faster, and at $25 the best missed day 6 on 2 of seeds 7-11, at $23 the average published on day 12 on half of
-   * seeds 1-6. $27 since a guest's rush runs every agent at fast speed for the Regular price (guests rush).
-   * $33 since no bot keeps income in hand live (fix-money-w3g-r1): at $27 the expert's and keys player's money,
-   * no longer held back, made the average publish on days 9 to 12 and the weak streamer on every seed (101-108). At
-   * $32 the weak streamer still won all 8; at $33 it wins some and the average publishes on days 11 to 13. At $36
-   * the average moved half a day more and the weak streamer won all 8 again: a player who waits for money fills the
-   * guest meter faster (guests stalledPerSec), and the guest's credit and rush pay back much of a dearer token.
-   * $32 since the bot goes fast whenever the money carries its running jobs (fix-money-w3g-r2): the expert, quiet while
-   * it types, published on days 7 to 9 and the best on day 6 on 5 of 8 seeds at $33 and 7 of 8 at $31 (701-708), 8 of
-   * 8 at $32 (709-716), the average on days 12 to 14 at each. At $32 on seeds 721-735: best day 6 on 11 of 15, expert
-   * day 7 on 14, keys days 8 to 10, average days 13 to 15.
+   * Dollars a worker-second, regular mode. (user, 2026-12-14) "money is your primary limit". (user, 2026-12-21) "Yeah I
+   * think that seems fine", to money becoming the limit by a bigger job per prompt and dearer agent time together: $64
+   * since build-money-w3t, twice the $32 before it, with a job three times as long (stageSec).
+   * What the stream pays doubled with it (money/tuning.ts), and so did the start money, mail's pay, a guest's credit and
+   * the shop: "you have a lot of money, like you are making a lot more money" (user, 2026-12-14), and nobody is poorer for
+   * playing. The price against the pay is what sets the critical audience (money criticalFans(), 31,973 of the 40,000 a
+   * run starts with) and how long the way back from the floor takes, so the two move together: at $64 on the old pay the
+   * critical audience was 63,945 fans, more than a new channel has. What makes money the limit is the bigger job, which
+   * takes the typing away, and a bench that names something bigger to burn it on every night (ui/bench/levers.ts).
+   * Before: $1.20 to $8 (2026-12-16), $12 when fast mode's price a point fell (12-17), $19 to $33 as guests came every
+   * third day and the bots stopped saving (12-18), $32 (12-18). notes/build-economy-w3e.md, fix-money-w3g-r1.md, -r2.md.
+   * Turn it, and see everybody move: npx tsx scripts/balance/streamer-money.ts 4201-4208 AGENTS.workerSec=80
    */
-  workerSec: 32,
+  workerSec: 64,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**
@@ -205,7 +210,7 @@ export const AGENTS = {
   /** A stage waiting this long for agents in fast mode is a moment (the PC is screaming). */
   capMomentSec: 5,
   /** A burn record counts from this much a minute. */
-  burnRecordMin: 600,
+  burnRecordMin: 1200,
   burnTau: 60,
 }
 

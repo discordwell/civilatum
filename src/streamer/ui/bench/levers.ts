@@ -23,7 +23,8 @@ import { CLOCK } from '../../sim/systems/clock'
 import { onAir } from '../../sim/systems/desk'
 import { autoSpinNeeds } from '../../sim/systems/gacha'
 import { earnedOf } from '../../sim/systems/money'
-import { owns, tokenPrice, workerCap } from '../../sim/systems/upgrades'
+import { UPGRADES, owns, tokenPrice, workerCap } from '../../sim/systems/upgrades'
+import type { UpgradeId } from '../../sim/systems/upgrades/types'
 import type { Action, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { keyCap } from '../KeyCap'
@@ -120,13 +121,24 @@ export const deskRate = (x: Setup): number => agentsRate(x)
  * harness's own recipe (a card in the binder builds nothing), the recipe filled from the cards already owned, and the
  * Conductor on the head ring (verify-bench-w3o-r2: once the Chest Rig was owned, as the bench itself advised, the
  * Conductor was on sale and never weighed; it made the person more points and more income on 18 of 18 benches, and the
- * bench said "No lever left brings it sooner"). Not the worker cap (a person never ran more agents than four), nor the
- * second harness as it comes (its SWARM IT, and the person's chip never picks it).
+ * bench said "No lever left brings it sooner"). And since a prompt's job is twice as long (build-money-w3t) the Planner
+ * and the worker cap's rungs: one Enter now keeps a terminal busy long enough that four of them fill a cap of 4, so with
+ * no rung named the bench had nothing left to burn money on by day 3 and $100,000 to $200,000 sat unspent
+ * (followerMic, seeds 4201-4204). Not the second harness as it comes (its SWARM IT, and the person's chip never picks it).
  */
 export type LeverId = 'terminal' | 'terminals2' | 'terminals3' | 'fast' | Bought | 'ring' | 'fill'
 
-/** What a lever buys in the shop: the Swarm, a strap, the Conductor. */
-type Bought = Extract<UnlockId, 'swarm' | 'climbing' | 'chestRig' | 'racing' | 'exo' | 'conductor'>
+/** A rung of the worker cap, sold beside the harness tech. */
+type Rung = Extract<UpgradeId, 'workers8' | 'workers16' | 'workers32'>
+const RUNGS = ['workers8', 'workers16', 'workers32'] as const
+const isRung = (b: Bought): b is Rung => (RUNGS as readonly Bought[]).includes(b)
+
+/** What a lever buys in the shop: the Swarm, the Planner, a strap, the Conductor, a rung of the worker cap. */
+type Bought = Extract<UnlockId, 'swarm' | 'planner' | 'climbing' | 'chestRig' | 'racing' | 'exo' | 'conductor'> | Rung
+
+/** The shop's button for a part, and its row on the page. */
+export const buyOf = (id: Bought): Action => (isRung(id) ? { type: 'mods/buy', id } : { type: 'agents/buy', id })
+const rowOf = (id: Bought): string => (isRung(id) ? `[data-rung="${id}"]` : `[data-unlock="${id}"]`)
 
 /** A strap the shop sells, in its order. */
 const SOLD_STRAPS = ['climbing', 'chestRig', 'racing', 'exo'] as const
@@ -178,8 +190,8 @@ export interface Lever {
   // 0.2x to 1.1x more money, not the 2x its speed would bill), nor by a terminal opened since the bench opened, so a
   // lever's need does not grow as its own terminal is opened: the screens unit's money rule, kept (needOf).
   daily: number
-  // A stream day of the lever's desk at full tilt in Regular, every terminal running: what the money in hand and a
-  // day's income carry before the lever is called affordable (needOf).
+  // A stream day of the lever's desk in Regular, as one pair of hands runs it and a bit over (MONEY_RULE.slack): what
+  // the money in hand and a day's income carry before the lever is called affordable (needOf).
   carry: number
   // The same in the lever's own mode (Fast when it turns Fast on): what a lever that adds typing must be carried for,
   // with the income it leaves, or the run goes broke for it (afford).
@@ -217,8 +229,8 @@ interface Worked {
   refill: boolean
 }
 
-/** A purchase that goes into a sleeve, so the recipe that puts it to work comes with it: the Swarm and every strap. */
-const fills = (b: Bought): boolean => b !== 'conductor'
+/** A purchase that goes into a sleeve, so the recipe that puts it to work comes with it: the Swarm, the Planner, straps. */
+const fills = (b: Bought): boolean => b !== 'conductor' && !isRung(b)
 
 /**
  * Harness `h` as the levers of `set` leave it. A card or strap bought for a sleeve is put to work by the harness's own
@@ -231,7 +243,7 @@ const fills = (b: Bought): boolean => b !== 'conductor'
 function worked(s: GameState, h: Harness, set: readonly Move[]): Worked {
   const a = s.agents
   const bought = set.flatMap((m) => (m.buy ? [m.buy] : []))
-  const cards = [...a.cards, ...bought.filter((b): b is 'swarm' | 'conductor' => b === 'swarm' || b === 'conductor')]
+  const cards = [...a.cards, ...bought.filter((b): b is 'swarm' | 'planner' | 'conductor' => b === 'swarm' || b === 'planner' || b === 'conductor')]
   const strap = bought.reduce<StrapId>((x, b) => (isStrap(b) ? wider(x, b) : x), a.strap)
   const refill = set.some((m) => m.id === 'fill') || bought.some(fills)
   const base = refill ? presetHarness(h.spell, cards, strap) : { ...h, slots: [...h.slots] }
@@ -256,13 +268,20 @@ function moves(s: GameState, now: Setup): Move[] {
   for (let k = 1; now.terms + k <= AGENTS.maxTerminals && k <= ids.length; k++)
     out.push({ id: ids[k - 1]!, price: 0, buy: null, needs: null, open: k })
   if (!now.fast) out.push({ id: 'fast', price: 0, buy: null, needs: null })
+  // The rungs of the worker cap not owned yet, every one: a rung first weighed once the one before it is bought would
+  // take the place of the lever the player is in the middle of (follow.test.ts).
+  RUNGS.filter((id) => !owns(s, id)).forEach((id, i, left) =>
+    out.push({ id, price: UPGRADES[id].price, buy: id, needs: i === 0 ? null : left[i - 1]! }),
+  )
   const chip = chipOf(s)
   if (chip === null) return out
   const h = s.agents.harnesses[chip - 1]!
-  const price = (id: Bought): number => UNLOCKS.find((u) => u.id === id)!.price
+  const price = (id: UnlockId): number => UNLOCKS.find((u) => u.id === id)!.price
   // The Swarm, where the harness's recipe has a sleeve for it.
   if (unlockStatus(s, 'swarm') === 'open' && SPELL_PRESETS[h.spell].cards.includes('swarm'))
     out.push({ id: 'swarm', price: price('swarm'), buy: 'swarm', needs: null })
+  if (unlockStatus(s, 'planner') === 'open' && SPELL_PRESETS[h.spell].cards.includes('planner'))
+    out.push({ id: 'planner', price: price('planner'), buy: 'planner', needs: null })
   // A strap, or the Conductor, open now or once the one before it is bought in the same set. Not the Climbing Harness
   // on day 2 (the brief of build-bench-w3o: "The bench never names ... Climbing on day 2"; fix-person-w3m-r2: no card
   // for its sleeve). Bought with the Swarm it fills (Swarm, Builder, Builder: as long a job as two Builders), and the
@@ -274,7 +293,7 @@ function moves(s: GameState, now: Setup): Move[] {
     if (id === 'climbing' && s.clock.day <= 2) continue
     const u = UNLOCKS.find((x) => x.id === id)!
     const status = unlockStatus(s, id)
-    const before = u.needs as Bought | null
+    const before = u.needs as (typeof SOLD_STRAPS)[number] | null
     if (status === 'open') out.push({ id, price: u.price, buy: id, needs: null })
     else if (
       status === 'locked' &&
@@ -369,6 +388,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     const x = { ...now }
     x.terms += opens(set)
     if (set.some((m) => m.id === 'fast')) x.fast = true
+    for (const m of set) if (m.buy && isRung(m.buy)) x.cap = Math.max(x.cap, UPGRADES[m.buy].workers!)
     const to = workedBy(set)
     if (to) {
       x.h = to.h
@@ -377,13 +397,10 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     return x
   }
   const out: Lever[] = []
-  for (let bits = 1; bits < 1 << all.length; bits++) {
-    const set = all.filter((_, i) => bits & (1 << i))
+  for (const set of setsOf(all)) {
     const ids = set.map((m) => m.id)
-    // A bought strap that needs the one before it, without it; two moves that open terminals; or a fill beside a
-    // purchase that fills by itself.
+    // A bought part that needs the one before it, without it; or a fill beside a purchase that fills by itself.
     if (set.some((m) => m.needs && !ids.includes(m.needs))) continue
-    if (set.filter((m) => m.open).length > 1) continue
     if (ids.includes('fill') && set.some((m) => m.buy && fills(m.buy))) continue
     if (gaps && !workedBy(set)?.refill && set.some((m) => m.buy || m.id === 'ring')) continue
     // A strap whose new sleeves the recipe leaves empty: no card owned goes there (fix-person-w3m-r2: Climbing on day
@@ -398,7 +415,11 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     // Each lever in a set adds speed on top of the rest, or keeps the hands from typing more than the rest would make
     // them (the Climbing Harness beside the Swarm: a job as long as two Builders', so no more prompts than now).
     const typed = typingOf(x, from, f.perDay)
+    // One that another in the set needs earns its place through that one. Regression (build-money-w3t): the Cubicles with
+    // the Warehouse in the set "added nothing", so the pair was never weighed until the Cubicles were bought, and the
+    // next line then named a desk the first never described.
     const idle = (mv: Move): boolean => {
+      if (set.some((o) => o.needs === mv.buy && mv.buy !== null)) return false
       const rest = pulled(set.filter((o) => o !== mv))
       return pointsPerSec(rest) >= rate * (1 - 1e-3) && typingOf(rest, from, f.perDay) <= typed + SAME_TYPING_SEC
     }
@@ -437,9 +458,30 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       act: bought.length > 0 ? [] : rest,
       rest,
       work,
-      shop: bought.length > 0 ? `[data-unlock="${bought[0]}"]` : null,
+      shop: bought.length > 0 ? rowOf(bought[0]!) : null,
     })
   }
+  return out
+}
+
+/**
+ * Every set of moves worth weighing: one move that opens terminals at most, the straps and the worker cap's rungs each in
+ * their order (a later one needs the ones before it), and any of the rest.
+ */
+function setsOf(all: readonly Move[]): Move[][] {
+  const ladder = (is: (m: Move) => boolean): Move[][] => {
+    const steps = all.filter(is)
+    return [[], ...steps.map((_, i) => steps.slice(0, i + 1))]
+  }
+  const strap = (m: Move): boolean => m.buy !== null && isStrap(m.buy)
+  const rung = (m: Move): boolean => m.buy !== null && isRung(m.buy)
+  const terminals: Move[][] = [[], ...all.filter((m) => m.open).map((m) => [m])]
+  const rest = all.filter((m) => !m.open && !strap(m) && !rung(m))
+  const free = Array.from({ length: 1 << rest.length }, (_, bits) => rest.filter((_m, i) => bits & (1 << i)))
+  const out: Move[][] = []
+  for (const t of terminals)
+    for (const f of free)
+      for (const st of ladder(strap)) for (const r of ladder(rung)) if (t.length + f.length + st.length + r.length > 0) out.push(all.filter((m) => t.includes(m) || f.includes(m) || st.includes(m) || r.includes(m)))
   return out
 }
 
@@ -461,14 +503,17 @@ function billOf(x: Setup, from: Setup, perDay: number, income: number): Bill {
   const bare = { ...x, terms: from.terms, fast: from.fast }
   const more = Math.max(typed - typingOf(from, from, perDay), typed - typingOf(bare, from, perDay))
   const xc = measure(x).costPerPoint
-  const regular = { ...x, fast: false }
   const base = Math.max(pointsPerSec(from), 1e-12)
+  // A day of desk `y`: what the hands would make on it at the run's pace, and a bit over, never more than full tilt.
+  const dayOn = (y: Setup): number =>
+    measure(y).costPerPoint *
+    Math.min(deskRate(y) * CLOCK.liveSec, MONEY_RULE.slack * perDay * (pointsPerSec(y) / base))
   return {
     // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
     stream: more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0,
     daily: perDay * (pointsPerSec({ ...x, terms: Math.min(x.terms, from.terms) }) / base) * xc,
-    carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
-    burn: deskRate(x) * xc * CLOCK.liveSec,
+    carry: dayOn({ ...x, fast: false }),
+    burn: dayOn(x),
   }
 }
 
@@ -484,7 +529,10 @@ export interface Wanting {
   need: number
   have: number
   earned: number
-  /** With Fast on, what a point costs in Regular against Fast: the same money builds more. Null in Regular. */
+  /**
+   * With Fast on and a desk that burns more than the money and a day's income carry: what a point costs in Regular
+   * against Fast, so the same money builds more. Null in Regular, and while the money carries Fast.
+   */
   regular: number | null
 }
 
@@ -529,8 +577,15 @@ export interface Advice {
 /** A desk's bill with what is paid for it in the shop, now and already today: what the money rule weighs. */
 type Priced = Bill & Pick<Lever, 'price' | 'spent'>
 
-/** The share of a day's tokens a lever needs in hand at the open (needOf): with a price, and free. */
-const START = { priced: 1 / 2, free: 1 / 8 }
+/**
+ * What the money rule asks (needOf). `priced`, `free`: the share of a day's tokens in hand at the open, for a lever with a
+ * price and a free one. `slack`: a day of the lever's desk is what the model's hands make on it, times this. It was the
+ * desk at full tilt, every terminal running all day, until one prompt kept a terminal busy twice as long
+ * (build-money-w3t): one pair of hands runs four terminals at about 60% of that, so the bench asked $160,000 in hand for a
+ * Fast that burned $75,000 a day over the income, and players sat on $100,000 to $200,000 for four days "short" of it
+ * (followerMic, seeds 4201-4204). Turn it with scripts/balance/streamer-money.ts (BENCH.slack=...).
+ */
+export const MONEY_RULE = { priced: 1 / 2, free: 1 / 8, slack: 1.25 }
 
 /**
  * The money a lever needs in hand to run, by the bench's rule: a day of its tokens within the money and a day's income,
@@ -543,7 +598,7 @@ const START = { priced: 1 / 2, free: 1 / 8 }
  *
  * The start of the day: a lever with a price is paid from the money in hand at the open, and keeps half a day of its
  * tokens beside it (verify-teach-w3g-r1 sent a careful player with $17,705 to a $15,000 worker cap, and the next day's
- * jobs starved at $1). A free lever leaves the money in hand as it is, and keeps an eighth (START). verify-screens-w3i-r2:
+ * jobs starved at $1). A free lever leaves the money in hand as it is, and keeps an eighth (MONEY_RULE). verify-screens-w3i-r2:
  * at half a day, the bench told careful players who buy nothing, on 8 of 15 day 1 nights, that a free second terminal
  * was $5,451 short, while opened anyway it came sooner on 15 of 16 such benches and waited 0 s for money on 14. What
  * the shop took on this bench already counts as a price paid (Lever.spent): the money in hand at the open is down by
@@ -560,7 +615,7 @@ const START = { priced: 1 / 2, free: 1 / 8 }
 export const needOf = (l: Priced, income: number, start = true): number =>
   l.price +
   Math.max(
-    start ? l.daily * (l.price + l.spent > 0 ? START.priced : START.free) : -Infinity,
+    start ? l.daily * (l.price + l.spent > 0 ? MONEY_RULE.priced : MONEY_RULE.free) : -Infinity,
     l.daily - income,
     l.carry - income,
   )
@@ -642,12 +697,13 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   // The one to save for: the one that needs the least money (under `keeps`, of those that keep the stream).
   const need = (l: Lever): number => afford(l, income, naming)
   const least = [...keeps].sort((x, y) => need(x) - need(y) || x.day! - y.day! || y.pace - x.pace)[0]
-  // No lever left, said only when the worker cap does not hold the desk: the cap is a lever the bench never names.
-  const maxed = sooner.length === 0 && !capped(now)
+  // No lever left, said only when no rung of the worker cap is left to lift a desk it holds.
+  const maxed = sooner.length === 0 && !(capped(now) && !owns(s, 'workers32'))
   if ((naming === 'keeps' && at.word !== 'late') || !least) return { ...none, costly, maxed, needs }
   // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
   // held the build back, give the other kind of advice: income ... or a cheaper point").
-  const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
+  const hot = now.fast && afford({ ...billOf(now, from, f.perDay, income), price: 0, spent: 0 }, income, naming, false) > have
+  const regular = hot ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
   const wanting = { lever: least, need: need(least), have, earned: m ? earnedOf(m) : 0, regular }
   return { ...none, wanting }
 }
@@ -663,7 +719,7 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
  * then their own shop (notes/fix-lever-w3q-r1/shopshort.ts): said on 16 benches, whose jobs then waited 139 s a day for
  * money on the mean (the dead stream among them), and on none of the other 118, whose jobs waited 0 s. Their own shop
  * alone: said on none of 176. Not for a purchase alone, nor with the start of the day's share
- * (START): a careful player's purchases on its one terminal were called short on 12 of 88 benches (46 with START), and
+ * (MONEY_RULE): a careful player's purchases on its one terminal were called short on 12 of 88 benches (46 with MONEY_RULE), and
  * its jobs then waited 3 s a day: at full tilt a terminal runs more jobs than one pair of hands sends it, and only more
  * terminals or Fast bring the desk near that.
  */

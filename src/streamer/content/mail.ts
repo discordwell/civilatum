@@ -166,8 +166,9 @@ export const GUESTS = Object.fromEntries(ROSTER.map((g): [string, GuestDef] => [
 
 // (user, 2026-12-15) The email comes from the guest, and accepting starts their event at once. The credit was $15,000
 // until the event brought the rush (guests GUESTS_TUNING.rush, build-money-w3g): fast mode at Regular's price makes a
-// credit go twice as far, and at $15,000 the players who meet the most guests published two days sooner.
-const GUEST_EVENT = { seconds: 180, credit: 10000, interest: 15, workers: 8 }
+// credit go twice as far, and at $15,000 the players who meet the most guests published two days sooner. $20,000 since
+// agent time costs twice as much (build-money-w3t, 2026-12-21; it was $10,000): it buys the same work.
+const GUEST_EVENT = { seconds: 180, credit: 20_000, interest: 15, workers: 8 }
 
 /** A guest's email, one per guest on the roster: the meter brings the next guest's when it fills. */
 const inviteOf = (guest: GuestId): MailDef => ({
@@ -183,7 +184,7 @@ const inviteOf = (guest: GuestId): MailDef => ({
       // (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone is very
       // interested in vibe coding while that event is active."
       does: `The event starts now. For 180 s ${guest} is on call and in chat, code on stream beats anything else you `
-        + 'can show, $10,000 of token credit arrives, every agent runs at fast speed for the Regular price, 8 more '
+        + 'can show, $20,000 of token credit arrives, every agent runs at fast speed for the Regular price, 8 more '
         + 'agents may work and interest jumps 15. Their lines need answers.',
       effects: [{ do: 'guests', ...GUEST_EVENT }],
     },
@@ -634,7 +635,7 @@ export const MAILS: readonly MailDef[] = [
     body: 'Your agent clips are everywhere. One post called you a "generational prompter" and got 11 million views. '
       + 'People who build with AI want to drop by your stream.',
     choices: [
-      archive('Nothing. It hints at the guests: the meter on stream brings one, sooner while the game is behind.'),
+      archive('Nothing. It hints at the guests: the meter on stream brings one, sooner on a slow build.'),
     ],
   },
   // (user, 2026-12-14) "One will include getting Lauren and the OpenAI guy. It will give you a fuck ton of free tokens
@@ -1509,7 +1510,7 @@ export const VISIT_TEXT = {
   // build behind its pace, and code off the stream.
   meter: 'Guest',
   meterLine: '{name} drops by when this fills',
-  meterHow: 'Fills while you are live: faster while the game is behind and the code is off stream. The email comes '
+  meterHow: 'Fills while you are live: faster on a slow build and with the code off stream. The email comes '
     + 'only by {by}, so the visit fits before midnight.',
   // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.
   meterDue: '{name} writes next stream: too late today for a visit',
