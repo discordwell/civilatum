@@ -528,7 +528,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           {caps && <kbd className="gg-cap">X</kbd>}
         </button>
         {props.sale && (
-          <button className="gg-auto" title={props.sale.title} {...press(props.sale.onBuy)}>
+          <button className="gg-auto gg-buy" title={props.sale.title} {...press(props.sale.onBuy)}>
             {props.sale.label} <small>{money(props.sale.price)}</small>
           </button>
         )}

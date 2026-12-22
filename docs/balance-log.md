@@ -123,7 +123,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   `follower` 8.91 -> 8.50; with agent time at two thirds of the price -0.77 -> -0.62, at half again +0.30 -> +1.27, with
   hands half again as fast -0.87 -> -0.11. On days: beginner 13.9 -> 13.9, `followerMic` 8.0 -> 7.7, `personBest` 7.4 ->
   7.7, best 5.9 -> 6.1; the player who never learns 92 -> 100. Brute force 23, weak 17, average 13, keys 8 (seeds 6101 to
-  6104). The table is in `docs/BALANCE.md`, "Money as the limit, and the score's lines".
+  6104). The table is in the git history of `docs/BALANCE.md`.
 - **What happened**:
 
 ## 2026-12-22: Streamer Mode, the Deadwatch excitement starts at the first shot
