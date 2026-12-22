@@ -210,10 +210,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
                 </div>
                 <div className="wi-subj">{m.subject}</div>
                 <div className="wi-l3">
-                  <span className="k-deadline k-gov wi-deadline">
-                    <Meter value={m.share} size="sm" tone="neutral" striped={m.overdue} label="Deadline" />
-                    <span className="k-deadline-label">{m.due}</span>
-                  </span>
+                  <span className="k-deadline-label">{m.due}</span>
                 </div>
               </div>
             </article>

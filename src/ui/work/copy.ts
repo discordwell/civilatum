@@ -113,11 +113,11 @@ export const SLACKER = {
 
 /** Mail from before the run that nobody will ever answer, under "Older". Not game items: no actions, no clock. */
 export const OLD_MAIL = [
-  { from: 'Records Management', when: 'Mon', subject: 'Your annual records training is 214 days overdue (module 3 of 14)', due: 'Overdue', share: 1, overdue: true },
-  { from: 'Designated Agency Ethics Official', when: 'Tue', subject: 'Reminder: outside activities disclosure (Form OCIO-450). Hobbies that use agency hours count.', due: 'Due Friday', share: 0.3 },
-  { from: 'Office of Legislative Affairs', when: 'Wed', subject: 'FW: FW: FW: "what is vibe coding, and which CIO does it?" Cover sheet attached.', due: 'Due Thursday', share: 0.4 },
-  { from: 'Facilities, 4th Floor', when: 'Mon', subject: 'The fridge will be emptied Friday at 5:00 PM. This includes the yogurt.', due: 'Due Friday', share: 0.2 },
-  { from: 'Parking Services', when: 'Last Thu', subject: 'Your parking permit has been reassigned to the space heater in B-12', due: 'No action possible', share: 0 },
+  { from: 'Records Management', when: 'Mon', subject: 'Your annual records training is 214 days overdue (module 3 of 14)', due: 'Overdue' },
+  { from: 'Designated Agency Ethics Official', when: 'Tue', subject: 'Reminder: outside activities disclosure (Form OCIO-450). Hobbies that use agency hours count.', due: 'Due Friday' },
+  { from: 'Office of Legislative Affairs', when: 'Wed', subject: 'FW: FW: FW: "what is vibe coding, and which CIO does it?" Cover sheet attached.', due: 'Due Thursday' },
+  { from: 'Facilities, 4th Floor', when: 'Mon', subject: 'The fridge will be emptied Friday at 5:00 PM. This includes the yogurt.', due: 'Due Friday' },
+  { from: 'Parking Services', when: 'Last Thu', subject: 'Your parking permit has been reassigned to the space heater in B-12', due: 'No action possible' },
 ]
 
 /**
