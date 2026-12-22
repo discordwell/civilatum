@@ -117,7 +117,9 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         m.banner = { text: 'BACK UP', sub: '', at: s.t, tone: 'good' }
         break
       case 'death':
+        // What comes up now is said over the middle of the picture: nothing floats across it.
         m.banner = null
+        m.pops = []
         break
       default:
         break
