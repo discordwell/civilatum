@@ -11,7 +11,7 @@ import { earn } from '../economy'
 import { pickEnding } from '../project/endings'
 import { bossReads, calledOn, freshBoss, nightTexts, noteSecond, sendMorningTip } from './boss'
 import { PLAN_AT, callIn, callPlan, countGoal, countsSince, covers, hrCall, judgeGoals, passesReview, planNotes, planStarts, probationStarts } from './plan'
-import { causeOf, changesOf, recordChange, recordPoints, recordThings, recordToday } from './record'
+import { causeOf, changesOf, nameOf, recordChange, recordPoints, recordThings, recordToday } from './record'
 import type { Change } from './record'
 import { jobHeadlines, jobNotes, reviewDay } from './review'
 import { JOB_TUNING as T } from './tuning'
@@ -284,7 +284,7 @@ export const jobSystem: System = {
 
   onEvent(s, ev) {
     const cause = causeOf(ev)
-    if (cause) recordThings(s, cause)
+    if (cause) recordThings(s, cause, 1, nameOf(s, ev))
     for (const c of changesOf(s, ev)) count(s, c, !('waited' in ev) || countsSince(s, ev.waited))
     if (ev.type === 'dayStart') sendMorningTip(s)
     if (ev.type === 'workHoursEnd') settleGoals(s) // her first look at them is when her first day is over

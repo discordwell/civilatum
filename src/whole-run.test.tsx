@@ -138,7 +138,7 @@ it('so can those of somebody whom HR calls in', () => {
 // Older builds' saves are told apart by the fields the check knows. One it does not know can be missing from an old
 // save that is then let in, and draws a black page on every reload.
 it('a save without any one field the running game writes is turned away', () => {
-  const mayBeMissing = /^\.economy\.fridge\.|^\.job\.record\[\]\.(lost|went)\.\w+$|\.accounts\[\]\.note$|\.posts\[\]\.(about|tagged)$|\.leak$|\.target\.id$/
+  const mayBeMissing = /^\.economy\.fridge\.|^\.job\.record\[\]\.(lost|went)\.\w+(\.example)?$|\.accounts\[\]\.note$|\.posts\[\]\.(about|tagged)$|\.leak$|\.target\.id$/
   const tried = new Set<string>()
   const letIn: string[] = []
   for (const s of calm) {

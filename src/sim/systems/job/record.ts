@@ -32,8 +32,33 @@ export function recordPoints(s: GameState, cause: JobCause, points: number): voi
 }
 
 /** `n` more of what the cause counts. */
-export function recordThings(s: GameState, cause: JobCause, n = 1): void {
-  lossOf(s, cause).count += n
+export function recordThings(s: GameState, cause: JobCause, n = 1, example?: string): void {
+  const loss = lossOf(s, cause)
+  loss.count += n
+  if (example) loss.example = example
+}
+
+/** Who wrote it, which meeting, what went down: the name on what an event is about, if HR would mention it. */
+export function nameOf(s: GameState, ev: GameEvent): string | undefined {
+  const w = s.work
+  const person = (from: string | undefined): string | undefined => from?.split(',')[0]
+  switch (ev.type) {
+    case 'emailMissed':
+    case 'emailHandled': {
+      // Missed: somebody real who was waiting. Handled wrong: the phish, if that is what you answered.
+      const e = w.emails.find((x) => x.id === ev.emailId)
+      return e?.kind === (ev.type === 'emailMissed' ? 'ask' : 'phish') ? person(e.fromName) : undefined
+    }
+    case 'pingMissed':
+      return w.pings.find((x) => x.id === ev.pingId)?.fromName
+    case 'meetingSkipped':
+    case 'calloutMissed':
+      return w.meetings.find((m) => m.id === ev.meetingId)?.title
+    case 'nodeCompromised':
+      return s.incident.nodes.find((n) => n.id === ev.nodeId)?.name
+    default:
+      return undefined
+  }
 }
 
 /** The cause an event is one more thing of. Away counts minutes and a review its night: job/index.ts adds those. */
@@ -66,8 +91,9 @@ function ranked(days: readonly DayRecord[]): Finding[] {
   const sums = new Map<JobCause, Finding>()
   for (const { lost } of days) {
     for (const [cause, loss] of Object.entries(lost) as [JobCause, Loss][]) {
-      const sum = sums.get(cause) ?? { cause, points: 0, count: 0 }
-      sums.set(cause, { cause, points: sum.points + loss.points, count: sum.count + loss.count })
+      const sum: Finding = sums.get(cause) ?? { cause, points: 0, count: 0 }
+      const example = loss.example ?? sum.example
+      sums.set(cause, { cause, points: sum.points + loss.points, count: sum.count + loss.count, ...(example ? { example } : {}) })
     }
   }
   return [...sums.values()].filter((f) => f.points > 0).sort((a, b) => b.points - a.points)

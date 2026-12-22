@@ -126,9 +126,9 @@ function planScript(s: GameState, plan: ImprovementPlan): CallScript {
   say(words.now, 'chart', 1)
   if (words.normally) say(words.normally, 'chart', 1)
   say(words.ask(f), 'chart', 2)
-  plan.findings.forEach(({ cause, count }, i) => {
+  plan.findings.forEach(({ cause, count, example }, i) => {
     const { main, also } = CAUSES[cause]
-    const facts = { count, when: whenOf(s, cause) }
+    const facts = { count, when: whenOf(s, cause), example }
     for (const line of i === 0 ? [main[0](facts), main[1]] : [also(facts)]) say(line, 'pie', i)
   })
   const other = slices.findIndex((x) => x.other)

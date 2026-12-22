@@ -57,6 +57,7 @@ export const DECK = {
 export interface CauseFacts {
   count: number // how many things it was (away: in-game minutes)
   when: string // "today", "yesterday", "since Monday"
+  example?: string // one of them by name: who wrote, which meeting, what went down, or the phish you answered
 }
 type Quote = (f: CauseFacts) => string
 
@@ -64,7 +65,7 @@ export interface CauseWords {
   label: string // the game's own name for it: the night's biggest cost
   slice: string // HR's name for it, on the pie
   // (user, 2026-12-22) "The pie chart is when they can get to be a little bit more specific. So the pie chart does need to
-  // be dynamically generated. But it can be simple.": how many it was and since when, from her record.
+  // be dynamically generated. But it can be simple.": how many it was, since when, and one of them by name, from her record.
   /** The biggest slice: what people saw, and the one thing to know about it. */
   main: [saw: Quote, know: string]
   /** The second or third slice: one line. */
@@ -111,7 +112,7 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Missed mail',
     slice: 'Email',
     main: [
-      (f) => `Mostly, it's email. ${N(f.count)} that nobody answered ${f.when}. People write to you, and then they write to me, to ask if you're all right.`,
+      (f) => `Mostly, it's email. ${N(f.count)} that nobody answered ${f.when}. ${f.example ? `${f.example} wrote to me, to ask if you were all right.` : "People write to you, and then they write to me, to ask if you're all right."}`,
       "They will wait a few hours. It's the urgent ones that won't, so I'd do those first. That's why they put 'urgent.'",
     ],
     also: (f) => `Then email. ${N(f.count)} that nobody answered ${f.when}. People will wait a few hours for an answer. They won't wait for no answer.`,
@@ -125,7 +126,7 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Missed chat',
     slice: 'Chat',
     main: [
-      (f) => `Mostly, it's chat. ${N(f.count)} that just sat there ${f.when}. Somebody asks you a quick question, and then they watch the screen.`,
+      (f) => `Mostly, it's chat. ${N(f.count)} that just sat there ${f.when}. ${f.example ?? 'Somebody'} asked you a quick question, and then sat and watched the screen.`,
       "On chat you've got most of an hour. After that they stop waiting, and they go and ask somebody who doesn't know.",
     ],
     also: (f) => `Then chat. ${N(f.count)} that just sat there ${f.when}. People give it most of an hour, and then they stop asking you things. It feels nice, but it isn't good.`,
@@ -139,10 +140,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Missed meetings',
     slice: 'Attendance',
     main: [
-      (f) => `Mostly, it's meetings. ${N(f.count)} that you weren't really in ${f.when}. There's an empty square with your initials, and people have started saying good morning to it.`,
+      (f) => `Mostly, it's meetings. ${N(f.count)} that you weren't really in ${f.when}${f.example ? `, and one was '${f.example}.'` : '.'} People have started saying good morning to the empty square.`,
       "You don't have to contribute. Just join when it rings, and be somewhere nearby when they say your name.",
     ],
-    also: (f) => `Then meetings. ${N(f.count)} that you weren't really in ${f.when}. You don't have to talk in them. You do have to be in them.`,
+    also: (f) => `Then meetings. ${N(f.count)} that you weren't really in ${f.when}${f.example ? `, and one was '${f.example}.'` : '.'} You don't have to talk in them. You do have to be in them.`,
     boss: [
       (f) => (Math.round(f.count) === 1 ? 'You and I had a meeting today. I was in it.' : `You and I had ${spoken(f.count)} meetings today. I was in them.`),
       "You don't have to say anything smart. Be there when it rings, and be there when they say your name.",
@@ -153,10 +154,16 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Wrong calls',
     slice: 'Judgment',
     main: [
-      (f) => `Mostly, it's what you do send. ${N(f.count)} that came back to me ${f.when}. I have a folder. I'm not going to read to you from the folder.`,
+      (f) =>
+        f.example
+          ? `Mostly, it's what you do send. You wrote back to '${f.example}.' I looked into it, and that isn't who it was.`
+          : `Mostly, it's what you do send. ${N(f.count)} that came back to me ${f.when}. I have a folder. I'm not going to read to you from the folder.`,
       "Look at who it's from before you answer. Some of it only wants filing, and some of it isn't from who it says it's from.",
     ],
-    also: (f) => `Then there's what you do send. ${N(f.count)} that came back to me ${f.when}. Read it again first. Some of it doesn't want an answer, it wants filing.`,
+    also: (f) =>
+      f.example
+        ? `Then there's what you do send. You wrote back to '${f.example}.' That isn't who it was.`
+        : `Then there's what you do send. ${N(f.count)} that came back to me ${f.when}. Read it again first. Some of it doesn't want an answer, it wants filing.`,
     boss: [
       (f) => `What are you sending people? I've had ${many(f.count, 'one', spoken(f.count))} forwarded to me.`,
       "Read it before you answer it. If it isn't asking for anything, file it. If it's asking for gift cards, it isn't me.",
@@ -167,7 +174,7 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Systems down',
     slice: 'Security',
     main: [
-      (f) => `Mostly, it's the systems. ${N(f.count)} went down ${f.when}. Security flags something, nobody goes, and then a thing that was working isn't.`,
+      (f) => `Mostly, it's the systems. ${N(f.count)} went down ${f.when}${f.example ? `, and one was ${f.example}` : ''}. Security flags something, nobody goes, and then a thing that was working isn't.`,
       "They tell me that if you go when it's flagged, it's a minute's work. If you go later, that's your afternoon.",
     ],
     also: (f) => `Then security. ${N(f.count)} went down ${f.when}. If you go when they flag it, it's a minute. They'd like you to know they do flag it.`,

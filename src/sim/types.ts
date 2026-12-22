@@ -107,7 +107,7 @@ export interface JobState {
  */
 export type JobCause = 'away' | 'mail' | 'chat' | 'meetings' | 'mistakes' | 'systems' | 'public' | 'review' | 'agents'
 /** What one cause took: points of job security, and how many things took them (for away, in-game minutes). */
-export interface Loss { points: number; count: number }
+export interface Loss { points: number; count: number; example?: string } // example: the last one's name, for HR to mention
 export interface Finding extends Loss { cause: JobCause }
 
 /** What HR can ask of you: the causes a player can do something about today. */

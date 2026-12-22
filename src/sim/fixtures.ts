@@ -150,13 +150,13 @@ export type FixtureName = (typeof FIXTURES)[number]
 
 const FELL_AWAY: Finding[] = [
   { cause: 'away', points: 34, count: 220 },
-  { cause: 'mail', points: 15, count: 7 },
-  { cause: 'meetings', points: 7, count: 3 },
+  { cause: 'mail', points: 15, count: 7, example: 'Ned Calloway' },
+  { cause: 'meetings', points: 7, count: 3, example: 'Zero Trust Roadmap: Year 9 Kickoff' },
 ]
 const FELL_MAIL: Finding[] = [
-  { cause: 'mail', points: 27, count: 13 },
-  { cause: 'systems', points: 12, count: 5 },
-  { cause: 'mistakes', points: 9, count: 6 },
+  { cause: 'mail', points: 27, count: 13, example: 'Ned Calloway' },
+  { cause: 'systems', points: 12, count: 5, example: 'PAYMASTER' },
+  { cause: 'mistakes', points: 9, count: 6, example: 'Grand Duke of Lower Fennwick' },
 ]
 const SMALL_THINGS = 4 // points that went to Other
 const goal = (kind: GoalKind, before: number, ok = 0, all = 0): PlanGoal => {
