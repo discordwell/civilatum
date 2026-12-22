@@ -3,13 +3,13 @@
 // every threshold, with the final one being a notification that they've been put on a performance improvement plan."
 // Your boss texting your personal phone as job security falls through each rung (sim job/boss.ts): one line, a dozen
 // words at most, deadpan. The last rung is the performance improvement plan.
-import type { BossTextKind } from '../sim/types'
+import type { BossTextKind, HrTextKind } from '../sim/types'
 import type { BossLinesDef } from './types'
 
 /** Your boss: the Deputy Secretary the bureau's mail already names (content/work.ts), on her own phone this time. */
 export const BOSS = { name: 'Harriet Tolliver', title: 'Deputy Secretary', initials: 'HT' }
 
-export const BOSS_TEXTS: Record<Exclude<BossTextKind, 'hr' | 'low'>, BossLinesDef> = {
+export const BOSS_TEXTS: Record<Exclude<BossTextKind, HrTextKind>, BossLinesDef> = {
   noticed: {
     first: [
       'Quick check-in. IT says your laptop has been idle since breakfast.',

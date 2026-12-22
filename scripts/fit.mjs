@@ -7,7 +7,7 @@
 // The states are set by hand through civ.getState(); the lock screen is reached with real keys.
 import { chromium } from 'playwright-core'
 import { BOSS_TEXTS } from '../src/content/boss'
-import { CAUSES, GOALS, PLAN_LOW, PROBATION_LOW } from '../src/content/hr'
+import { CAUSES, GOALS, PLAN_GONE, PLAN_LOW, PROBATION_LOW } from '../src/content/hr'
 
 const base = process.argv[2] ?? 'http://127.0.0.1:5391/'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -123,6 +123,7 @@ const cutText = (page) =>
     ...Object.values(BOSS_TEXTS).flatMap((t) => [t.first, t.again, t.third ?? []].flat()),
     ...Object.values(GOALS).flatMap((g) => [g.on, g.off]),
     ...Object.values(CAUSES).map((c) => c.tip),
+    ...PLAN_GONE,
     ...PLAN_LOW,
     ...PROBATION_LOW,
   ]

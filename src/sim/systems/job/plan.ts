@@ -81,6 +81,9 @@ export function probationStarts(s: GameState, plan: ImprovementPlan): void {
 
 // ---------- the goals ----------
 
+/** Too long into the workday without a look at the work laptop. */
+export const goneFromWork = (s: GameState): boolean => isWorkHours(s) && s.work.awaySec > P.goneSec
+
 /** What is left undone, against what is done wrong. */
 const LEFT_UNDONE: ReadonlySet<JobCause> = new Set(['away', 'mail', 'chat', 'meetings', 'systems'])
 
@@ -96,8 +99,7 @@ export function covers(s: GameState, cause: JobCause): boolean {
   if (!plan || plan.stage === 'called') return false
   if (cause === 'review') return true
   if (plan.stage === 'probation') return false
-  const gone = isWorkHours(s) && s.work.awaySec > P.goneSec
-  return !gone && (LEFT_UNDONE.has(cause) || plan.goals.some((g) => g.kind === cause))
+  return !goneFromWork(s) && (LEFT_UNDONE.has(cause) || plan.goals.some((g) => g.kind === cause))
 }
 
 const isGoal = (cause: string): cause is GoalKind => cause in P.enough

@@ -280,6 +280,12 @@ export const GOALS: Record<GoalKind, GoalWords> = {
   },
 }
 
+/** Before her second meeting: nobody has seen you at work for JOB_TUNING.plan.goneSec, and from now on it costs. */
+export const PLAN_GONE = [
+  "Nobody's seen you for three hours. That one I do write down. Go and sit at your desk.",
+  "You've been gone for three hours. I can overlook lunch. I can't overlook this. Go back.",
+]
+
 /** Before her second meeting, on the way to being fired without it. */
 export const PLAN_LOW = [
   "It's going the wrong way. I don't have to wait for the meeting, you know. Go and answer somebody.",

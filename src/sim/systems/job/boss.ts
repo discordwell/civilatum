@@ -7,10 +7,11 @@
 // (user, 2026-12-22) "If you're on a rapidly decreasing trajectory, I even think it would be fine to have a call from
 // your manager or from somebody where they're like, 'Hey what's going on?'" When it falls fast she rings instead.
 import { BOSS, BOSS_TEXTS } from '../../../content/boss'
-import { CAUSES, GOALS, PLAN_LOW, PROBATION_LOW } from '../../../content/hr'
-import type { BossState, BossText, BossTextKind, Finding, GameState, PlanGoal, SummaryLine } from '../../types'
+import { CAUSES, GOALS, PLAN_GONE, PLAN_LOW, PROBATION_LOW } from '../../../content/hr'
+import type { BossState, BossText, BossTextKind, Finding, GameState, ImprovementPlan, PlanGoal, SummaryLine } from '../../types'
 import { pickQuiet } from '../../rng'
 import { emit } from '../../util'
+import { goneFromWork } from './plan'
 import { tipCause, worstOf } from './record'
 import { JOB_TUNING } from './tuning'
 
@@ -45,7 +46,7 @@ export function bossReads(s: GameState, night = false): void {
     return
   }
   if (plan && !night) {
-    sendLow(s, plan.stage === 'probation')
+    sendWarnings(s, plan.stage)
     sendGoalTexts(s, plan.goals)
   }
   if (plan?.stage === 'on') return
@@ -86,11 +87,16 @@ function sendGoalTexts(s: GameState, goals: PlanGoal[]): void {
   }
 }
 
-/** HR texts, once a day, while there is still something to do about it: at the line on probation, or on the way to 0. */
-function sendLow(s: GameState, probation: boolean): void {
-  const line = probation ? PLAN_AT : JOB_TUNING.plan.lowAt
-  if (Math.round(s.job.security) > line || justTexted(s) || s.job.boss.texts.some((t) => t.kind === 'low' && t.day === s.clock.day)) return
-  deliver(s, 'low', pickQuiet(s, probation ? PROBATION_LOW : PLAN_LOW, s.nextId))
+/** HR warns you, each once a day, while there is still something to do about it. */
+function sendWarnings(s: GameState, stage: ImprovementPlan['stage']): void {
+  const warn = (kind: 'low' | 'gone', lines: readonly string[]) => {
+    if (justTexted(s) || s.job.boss.texts.some((t) => t.kind === kind && t.day === s.clock.day)) return
+    deliver(s, kind, pickQuiet(s, lines, s.nextId))
+  }
+  const now = Math.round(s.job.security)
+  if (stage === 'probation') return now <= PLAN_AT ? warn('low', PROBATION_LOW) : undefined
+  if (now <= JOB_TUNING.plan.lowAt) warn('low', PLAN_LOW)
+  if (goneFromWork(s)) warn('gone', PLAN_GONE)
 }
 
 /** On a plan the brief shows the plan where the tip was, so the morning's tip comes from HR, on your phone: not while she talks. */

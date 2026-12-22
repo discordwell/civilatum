@@ -164,10 +164,12 @@ export type JobCall = { who: 'hr'; about: 'plan' | 'review' | 'third' } | { who:
 
 /**
  * What a text from your boss is about: falling through one of the rungs of job security (JOB_TUNING.boss.rungs, top
- * down; the last puts you on a performance improvement plan), or HR closing your file. low and hr are from HR: you are
- * at the line on probation, and how a goal is going or what cost you the most yesterday.
+ * down; the last puts you on a performance improvement plan), or HR closing your file. The rest are from HR. low: at the
+ * line on probation, or on the way to 0 before her second meeting. gone: nobody has seen you at work for hours, on a plan.
+ * hr: how a goal is going, or what cost you the most yesterday.
  */
-export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | 'low' | 'hr'
+export type HrTextKind = 'low' | 'gone' | 'hr'
+export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | HrTextKind
 export interface BossText {
   id: number
   kind: BossTextKind

@@ -4,7 +4,7 @@ import { PEOPLE } from '../../../content/work'
 import type { PersonDef } from '../../../content/types'
 import { pick, rand, randRange } from '../../rng'
 import { clamp, isLookingAt, isWorkHours } from '../../util'
-import { adjustSecurity, recordWork } from '../job'
+import { adjustSecurity, covers, recordWork } from '../job'
 import { WORK } from './tuning'
 
 /** Why job security moved. The job unit shows these in toasts and the day summary. */
@@ -62,11 +62,14 @@ export function isAway(s: GameState): boolean {
   return isWorkHours(s) && !isLookingAt(s, 'work') && s.work.awaySec >= s.mods.awayGraceSec
 }
 
-/** (user, 2026-11-27) A miss. While you are Away each miss in a row costs awayMissGrowth more than the last. */
+/**
+ * (user, 2026-11-27) A miss. While you are Away each miss in a row costs awayMissGrowth more than the last; one that HR's
+ * plan spares you is no part of the row.
+ */
 export function settleMissed(s: GameState, security: number, reason: string, cause: JobCause, weight: number): void {
   const away = isAway(s)
   const mult = away ? Math.pow(1 + WORK.awayMissGrowth, s.work.missStreak) : 1
-  if (away) s.work.missStreak += 1
+  if (away && !covers(s, cause)) s.work.missStreak += 1
   adjustSecurity(s, security * mult, reason, cause)
   recordWork(s, 'missed', weight)
 }
