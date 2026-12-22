@@ -19,6 +19,8 @@ it('every named fixture is still the state its name promises', () => {
     floored: (s) => s.clock.phase === 'bench' && s.money.balance === 0 && s.clock.deadStreak > 0,
     agents: (s) => s.clock.phase === 'live' && s.agents.terminals.filter((t) => t.job && !t.job.wait).length >= 2,
     playtest: (s) => s.clock.phase === 'live' && s.build.playtest !== null,
+    bigWin: (s) => s.clock.phase === 'live' && s.gacha.machine.balls[0]?.slot === 'legendary',
+    jackpot: (s) => s.clock.phase === 'live' && s.gacha.machine.balls[0]?.slot === 'jackpot',
   }
   for (const name of FIXTURES) {
     const s = fixtureState(name)

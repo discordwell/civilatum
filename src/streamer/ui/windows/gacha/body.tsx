@@ -2,15 +2,16 @@
 // and decides each ball, and the view replays the falls it decided on the sim's clock, so money and ball land
 // together. A click on the board spins only when the window already has focus: a click that brings it forward never
 // spends (SPEC 10). Keys come through the desk's router while the pane has focus.
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { BIG_WIN_SEC } from '../../../gacha/bigwin'
 import { GachaView } from '../../../gacha/GachaView'
 import type { GachaViewHandle } from '../../../gacha/GachaView'
-import { useAudio } from '../../../gacha/audio'
 import type { SpinCount } from '../../../gacha/types'
 import { STAKE_TITLE } from '../../../content/screens'
 import { stakeShow, stakeSize } from '../../../sim/systems/audience'
-import { autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
+import { autoSpinNeeds, betsOpen, bigWinOn, nextBet } from '../../../sim/systems/gacha'
 import { owns } from '../../../sim/systems/upgrades'
+import { duckBed, useGameOut } from '../../audio/engine'
 import { fmtInt } from '../../format'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
@@ -32,14 +33,20 @@ export default function GachaBody({ pane, focused }: BodyProps) {
   const s = useGame()
   const g = s.gacha
   const view = useRef<GachaViewHandle>(null)
-  const audio = useAudio(false, 0.5)
+  const audio = useGameOut()
   usePaneKeys(pane, (k) => !k.alt && !k.ctrl && !k.meta && !k.repeat && (view.current?.press(k.key) ?? false))
+  // The big win brings its own tune: the stream's bed goes quiet under it, also when the sound comes on halfway.
+  const win = bigWinOn(s)
+  useEffect(() => {
+    if (win && audio) duckBed(0.12, win.at + BIG_WIN_SEC - clock())
+  }, [win?.id, audio !== null])
   const next = nextBet(s)
   const size = stakeSize(s)
   return (
     <GachaView
       ref={view}
       drops={g.machine.balls}
+      show={win}
       clock={clock}
       bet={g.bet}
       bets={betsOpen(s)}

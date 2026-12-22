@@ -309,6 +309,11 @@ export function playCue(c: Cue): void {
   play(c, true)
 }
 
+/** The bed gives way to a tune of a game's own (Gacha Gamblor's big win) for `sec` seconds. */
+export function duckBed(level: number, sec: number): void {
+  if (live() && sec > 0) duckMusic(level, ctx!.currentTime, sec)
+}
+
 function duckMusic(level: number, t: number, len: number): void {
   const d = g!.duck.gain
   if (t < duckState.until && level >= duckState.level) return // a deeper duck is already holding

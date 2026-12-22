@@ -12,6 +12,7 @@ export const GACHA: {
   wastedAt: number
   showBalls: number
   autoRate: number
+  bigWinRate: number
   autoFloor: number
   handSec: number
   brokeSec: number
@@ -36,6 +37,11 @@ export const GACHA: {
   showBalls: 60,
   /** Claude Auto-Spin's drops a second (SPEC 10: one a second, worth 0.85 of hand play). */
   autoRate: 1,
+  /**
+   * What the machine reads as while a big win plays, in drops a second: the show is what chat came for, so his hands can
+   * be off it. Without this, chat called a machine raining coins idle.
+   */
+  bigWinRate: 1,
   /** Claude stops dropping while money is under this (the shop's words: "Stops under $1,000"). */
   autoFloor: 1_000,
   /** A drop by hand within this long means chat sees him playing, not the machine: auto's 0.85 does not apply. */

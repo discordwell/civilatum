@@ -1,10 +1,14 @@
 // The Gacha Gamblor system: spins charge the bet through money and let the engine decide each ball, landings bank
 // their payouts and raise chat's moments, and the audience reads the real drop rate, bet and auto flag (stream.md 10).
 // Steady play is best by the audience's curve, not by a rule here: a burst buys the same balls for less show.
+import { bigWinOf, earnsShow, isBig, showOn } from '../../../gacha/bigwin'
+import type { BigWin } from '../../../gacha/bigwin'
 import { NEAR_MISS, SLOT_TABLE, autoDue, createMachine, dropRate, land, spin } from '../../../gacha/engine'
+import type { GachaDrop } from '../../../gacha/types'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, feedAudience, openMoment, stakeHeat } from '../audience'
+import { light } from '../lights'
 import { canAfford, charge, earn, isBroke } from '../money'
 import { owns } from '../upgrades'
 import { GACHA } from './tuning'
@@ -67,6 +71,23 @@ function drop(s: GameState, count: number): boolean {
   return true
 }
 
+/** The big win playing in the machine's window now, or null. */
+export const bigWinOn = (s: GameState): BigWin | null => (showOn(s.gacha.bigWin, s.clock.sec) ? s.gacha.bigWin : null)
+
+/**
+ * A big one is down: the show, and the green light with it. (user, 2026-12-22) "These have explicit in-game cues.
+ * Gamblor is easy; there's a ~15-second long big win animation". The light is for a face chat can judge, so it needs
+ * viewers who saw the ball (`seen`). A Legendary's show needs them too, and gives way to a light that is already on;
+ * the Jackpot plays whatever else is going on, but leaves the face lesson its lights.
+ */
+function bigWin(s: GameState, d: GachaDrop, seen: boolean): void {
+  const g = s.gacha
+  if (!isBig(d.slot) || !earnsShow(g.bigWin, d.slot, s.clock.sec)) return
+  if (d.slot === 'legendary' && (!seen || s.lights.on)) return
+  g.bigWin = bigWinOf(d, d.slot, s.clock.sec)
+  if (seen && s.lights.on?.cue !== 'lesson') light(s, 'happy', 'bigWin')
+}
+
 /** Bank what has landed and raise what chat saw. */
 function landBalls(s: GameState): void {
   for (const d of land(s.gacha.machine, s.clock.sec)) {
@@ -76,7 +97,8 @@ function landBalls(s: GameState): void {
     const big = heat >= GACHA.bigHeat
     const size = moment === 0 ? 0 : Math.abs(moment) + (big ? 1 : heat < GACHA.smallHeat ? -1 : 0)
     const kind = d.nearMiss ? 'near miss' : d.slot
-    if (size > 0) openMoment(s, { kind, valence: moment > 0 ? 1 : -1, size, source: 'gacha' })
+    const seen = size > 0 && openMoment(s, { kind, valence: moment > 0 ? 1 : -1, size, source: 'gacha' })
+    bigWin(s, d, seen)
     if (big && s.audience.share.gacha > 0) emit(s, { type: 'gacha/bigBall', lost: Math.max(0, d.bet - d.payout) })
   }
 }
@@ -98,7 +120,7 @@ function noteBroke(s: GameState): void {
 function feed(s: GameState): void {
   const g = s.gacha
   const live = s.clock.phase === 'live'
-  const rate = live ? dropRate(g.machine, s.clock.sec).perSec : 0
+  const rate = live ? Math.max(dropRate(g.machine, s.clock.sec).perSec, bigWinOn(s) ? GACHA.bigWinRate : 0) : 0
   feedAudience(s, { gacha: { rate, bet: Math.max(0, GACHA.bets.indexOf(g.bet)), auto: live && autoPlaying(s) } })
 }
 
@@ -111,6 +133,7 @@ export const gachaSystem: System = {
       open: earnedBets(AUDIENCE.startFans),
       auto: true,
       handAt: null,
+      bigWin: null,
       broke: false,
     }
   },
@@ -125,6 +148,7 @@ export const gachaSystem: System = {
     m.lastRelease = null
     m.rate = { v: 0, at: null }
     s.gacha.handAt = null
+    s.gacha.bigWin = null
     openBets(s)
   },
   tick(s) {
@@ -158,6 +182,7 @@ export const gachaSystem: System = {
   // Balls still falling were paid for: they land when the stream ends, and nobody sees them.
   onDayEnd(s) {
     for (const d of land(s.gacha.machine, Infinity)) earn(s, d.payout, 'gacha')
+    s.gacha.bigWin = null
     feed(s)
   },
 }

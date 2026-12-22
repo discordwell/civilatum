@@ -370,6 +370,18 @@ under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gac
 so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops balls for you, worth less to chat than
 your own hand, and it stops when money runs low. A toggles it.
 
+**The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
+casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
+goes dark, the ball climbs out of its bin with a face on, and a counter rolls up from nothing, faster and faster, through
+BIG WIN, STUPID WIN and ILLEGAL WIN (the Jackpot also through CALL YOUR MOM). It sticks just short, and the true amount
+slams in with the slot's name while coins fill the window; the Jackpot's is bigger all through. Casinos let a second
+press skip the count. Here nothing skips it, because the light runs as long; as at pachinko, the balls go on: you can
+spin, and Auto does, and what lands under it pays. The machine reads to chat as busy meanwhile, so hands off it is fine.
+A Legendary gets its show only if viewers saw it and no other light is on, and not within two minutes of the last one:
+then it gets a short banner and no light. The Jackpot always gets its show. The times are in `gacha/bigwin.ts`.
+`?game=streamer&fixture=bigWin` and `&fixture=jackpot` start one at once; `?game=streamer&only=gacha&win=jackpot&at=9`
+holds that second of it still.
+
 **The two games.** (user, 2026-12-21) "it works if you have money; if you play cheap balls your audience is less
 interested. So Gacha is good when you have money and an audience, because spending a lot playing Gacha for a
 decently-sized audience works as a loop." A ball's size is its price against the channel's fans (`stakeHeat()` in

@@ -61,8 +61,6 @@
    corner); GachaView sets its size to end before that corner. */
 .gg-large .gg-head { padding: 18px 26px 0; }
 .gg-large .gg-logo small { margin-top: 8px; font-size: 13px; }
-.gg-hot .gg-logo { animation: gg-hot 0.45s steps(2) 6; }
-@keyframes gg-hot { 50% { filter: drop-shadow(0 2px 0 #5a1240) drop-shadow(0 0 26px rgba(255, 240, 160, 1)) brightness(1.25); } }
 
 /* ---------- the board ---------- */
 .gg-board {
@@ -130,6 +128,15 @@
 .gg-last em { display: block; font-size: 12px; font-style: normal; font-weight: 750; color: var(--slot); }
 
 /* ---------- big wins ---------- */
+/* The big win's canvas (BigWinShow.tsx): over the logo and the board, never over the buttons, and never in a press's way. */
+.gg-bigwin {
+  position: absolute;
+  pointer-events: none;
+  /* More of its dark past the window's edge, for when the board shakes; none of it over the buttons. */
+  outline: 14px solid rgba(13, 2, 30, 0.84);
+  clip-path: inset(-14px -14px 0);
+}
+.gg-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .gg-banner {
   position: absolute;
   left: 50%;
@@ -147,41 +154,31 @@
   font-weight: 900;
   font-style: italic;
   font-stretch: 125%;
+  font-size: calc(clamp(28px, 10cqw, 68px) * var(--gg-fit, 1));
   line-height: 0.9;
   letter-spacing: -0.02em;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  background-image: linear-gradient(#ffe0f2, #ff6ac0 55%, #d42f98);
+  filter: drop-shadow(0 3px 0 #4a0a35) drop-shadow(0 0 20px rgba(255, 90, 190, 0.8));
 }
 .gg-banner span {
   display: inline-block;
   margin-top: 6px;
   padding: 3px 14px 5px;
   border-radius: 999px;
+  font-size: calc(clamp(16px, 4.6cqw, 32px) * var(--gg-fit, 1));
   font-weight: 850;
   font-stretch: 110%;
   color: #fff;
   background: rgba(22, 4, 42, 0.8);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
-.gg-banner-legendary b {
-  font-size: calc(clamp(28px, 10cqw, 68px) * var(--gg-fit, 1));
-  background-image: linear-gradient(#ffe0f2, #ff6ac0 55%, #d42f98);
-  filter: drop-shadow(0 3px 0 #4a0a35) drop-shadow(0 0 20px rgba(255, 90, 190, 0.8));
-}
-.gg-banner-legendary span { font-size: calc(clamp(16px, 4.6cqw, 32px) * var(--gg-fit, 1)); }
-.gg-banner-jackpot { animation-duration: 3.4s; }
-.gg-banner-jackpot b {
-  font-size: calc(clamp(34px, 12.5cqw, 96px) * var(--gg-fit, 1));
-  background-image: linear-gradient(90deg, #ff5f6d, #ffb347, #fff275, #6ff7a8, #6fd3ff, #a98bff, #ff7ad9, #ff5f6d);
-  background-size: 200% 100%;
-  filter: drop-shadow(0 4px 0 #3a0a2e) drop-shadow(0 0 28px rgba(255, 230, 120, 0.9));
-  animation: gg-rainbow 0.9s linear infinite;
-}
-.gg-banner-jackpot span {
-  font-size: calc(clamp(20px, 6.4cqw, 46px) * var(--gg-fit, 1));
-  box-shadow: inset 0 0 0 2px #ffd15c, 0 0 30px rgba(255, 210, 90, 0.7);
-}
+/* Another Legendary while a big win plays: small, in the board's top left corner, off the big one's words. */
+.gg-banner-under { left: 0 !important; top: 0 !important; translate: none; display: flex; align-items: center; gap: 8px; }
+.gg-banner-under b { font-size: clamp(16px, 3.4cqw, 30px); }
+.gg-banner-under span { margin: 0; padding: 2px 10px 3px; font-size: clamp(12px, 2.4cqw, 20px); }
 @keyframes gg-banner {
   0% { opacity: 0; scale: 0.3; }
   14% { opacity: 1; scale: 1.14; }
@@ -189,18 +186,6 @@
   84% { opacity: 1; scale: 1.03; }
   100% { opacity: 0; scale: 1.08; }
 }
-@keyframes gg-rainbow { to { background-position: 200% 0; } }
-
-.gg-flash {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(circle at 50% 92%, #fff8d8, rgba(255, 200, 90, 0.75) 35%, rgba(255, 90, 200, 0.25) 65%, transparent 85%);
-  animation: gg-flash 0.6s ease-out forwards;
-}
-@keyframes gg-flash { from { opacity: 1; } to { opacity: 0; } }
 
 /* ---------- the buttons ---------- */
 .gg-ctl { flex: none; display: flex; gap: 6px; align-items: stretch; padding: 8px 10px 10px; }
@@ -360,7 +345,6 @@
 .gg-large .gg-step { font-size: 22px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gg-invite, .gg-hot .gg-logo, .gg[data-idle='true'] .gg-spin::after { animation: none; }
+  .gg-invite, .gg[data-idle='true'] .gg-spin::after { animation: none; }
   .gg-banner { animation-name: gg-in; }
-  .gg-banner-jackpot b { animation: none; }
 }

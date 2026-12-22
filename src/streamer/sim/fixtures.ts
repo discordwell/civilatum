@@ -2,6 +2,8 @@
 // Each is played by the bot from a new game, so it is a state the rules can reach, and then set where earlier days
 // would have taken it (build progress through the build's buildTo, money spent on tokens, cards bought).
 import { FEATURE_IDS } from '../builds'
+import type { BigSlot } from '../gacha/bigwin'
+import { land, rig } from '../gacha/engine'
 import { CODE_STYLES, PROFILES, botActions, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame, dispatch, step } from './core'
@@ -10,10 +12,11 @@ import { CARRY_SEC } from './systems/agents/bot'
 import { AUDIENCE } from './systems/audience'
 import type { UnlockId } from './systems/agents'
 import { TOTAL_POINTS, buildTo, setBugs, stamp } from './systems/build'
+import { GACHA } from './systems/gacha'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest'] as const
+export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest', 'bigWin', 'jackpot'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
@@ -122,6 +125,21 @@ function flooredBench(seed: number): GameState {
   return s
 }
 
+/**
+ * Live on day 6 with Gacha Gamblor filling most of the stream and a ball in the air that is about to win big: the show
+ * and its light start a second or two after loading.
+ */
+function winning(seed: number, slot: BigSlot): GameState {
+  const s = midBench(seed)
+  dispatch(s, { type: 'desk/preset', slot: 0 })
+  playFor(s, { ...expertKeeping, code: undefined }, 4, seed)
+  dispatch(s, { type: 'desk/show', pane: 'gacha' })
+  s.gacha.bet = GACHA.bets[2]!
+  land(s.gacha.machine, Infinity)
+  rig(s.gacha.machine, slot, s.gacha.bet, s.clock.sec + 0.3)
+  return s
+}
+
 export function fixtureState(name: FixtureName, seed = 7): GameState {
   switch (name) {
     case 'fresh':
@@ -159,5 +177,9 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       return agentsDay(seed)
     case 'playtest':
       return playtestStage(seed)
+    case 'bigWin':
+      return winning(seed, 'legendary')
+    case 'jackpot':
+      return winning(seed, 'jackpot')
   }
 }

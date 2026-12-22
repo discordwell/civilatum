@@ -75,7 +75,7 @@ export function landing(o: Out, t: number, slot: Slot, pan: number): void {
 }
 
 /** Synth brass: two detuned saws through a filter that opens on the attack. */
-function brass(o: Out, t: number, m: number, hold: number, peak: number): void {
+export function brass(o: Out, t: number, m: number, hold: number, peak: number): void {
   for (const det of [-8, 8]) tone(o, { t, f: mtof(m), type: 'sawtooth', detune: det, a: 0.025, hold, d: 0.4, peak, lp: 3800, lpTo: 1200, send: 0.25 })
 }
 

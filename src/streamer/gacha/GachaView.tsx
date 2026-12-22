@@ -1,9 +1,12 @@
 // Gacha Gamblor's window: the board, the drops replayed on it, and the buttons. It decides nothing. The parent spins
 // the engine when asked, passes the drops back, and the view replays each fall the engine already decided, landing on
 // the parent's clock so the money and the ball arrive together.
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Out } from '../../ui/audio/synth'
+import { BigWinShow } from './BigWinShow'
 import { bannerAt } from './banner'
+import { isBig } from './bigwin'
+import type { BigWin } from './bigwin'
 import { BINS, FALL_SEC, JACKPOT_HALF, Y_CHUTE, Y_FLOOR, ballAt, ballPath } from './board'
 import type { BallPath } from './board'
 import { BALL_COLORS, SLOT_LOOK, ballSprite, ballY, geometry, glowColumn, paintPops, paintSparks, paintStatic, pegSpots, px, py, tileRect } from './draw'
@@ -17,6 +20,8 @@ import './GachaView.css'
 export interface GachaViewProps {
   /** Balls the parent has spun and not yet dropped from this list. Each id is replayed once, release to landing. */
   drops: readonly GachaDrop[]
+  /** The big win playing now (bigwin.ts), or null. A Legendary that lands without one gets the short banner. */
+  show?: BigWin | null
   /** The simulation's clock in seconds, read every frame. It may move in ticks; the view smooths it. */
   clock: () => number
   /** What one ball costs, in dollars. */
@@ -104,8 +109,6 @@ function layoutFor(w: number, h: number, cover: Cover | null | undefined): { siz
   return { size, logo: Math.max(14, Math.min(cap, room / LOGO_STACKED_WIDTH)), stack: true }
 }
 
-type Big = 'jackpot' | 'legendary'
-
 /** Seconds the board must sit empty before it starts inviting a click. */
 const INVITE_AFTER = 2.5
 const SINK_SEC = 0.28
@@ -164,10 +167,26 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     window.addEventListener('pointerdown', note, { capture: true })
     return () => window.removeEventListener('pointerdown', note, { capture: true })
   }, [])
+  const shakeBoard = useCallback((px: number, ms: number) => {
+    if (reducedMotion()) return
+    const k = (f: number) => `translate(${(Math.sin(f * 37) * px).toFixed(1)}px, ${(Math.cos(f * 23) * px * 0.6).toFixed(1)}px)`
+    boardRef.current?.animate([k(1), k(2), k(3), k(4), 'none'].map((transform) => ({ transform })), { duration: ms, easing: 'ease-out' })
+  }, [])
+  const show = props.show ?? null
+  const sceneNow = useCallback(() => sceneRef.current.t, [])
+  /** The middle of the tile the big win landed in, in the view's pixels. */
+  const winBin = useCallback(() => {
+    const g = sceneRef.current.geo
+    const w = propsRef.current.show
+    const board = boardRef.current
+    if (!g || !w || !board) return null
+    const r = tileRect(g, ballPath({ pathId: w.pathId, slot: w.slot, nearMiss: false }).bin)
+    return { x: board.offsetLeft + r.x + r.w / 2, y: board.offsetTop + r.y + r.h / 2 }
+  }, [])
   const [box, setBox] = useState({ w: 520, h: 620 })
   const { size, logo, stack } = layoutFor(box.w, box.h, props.cover)
   const [idle, setIdle] = useState(false)
-  const [banner, setBanner] = useState<{ id: number; slot: Big; amount: number } | null>(null)
+  const [banner, setBanner] = useState<{ id: number; amount: number } | null>(null)
   const [lastPull, setLastPull] = useState<{ slot: Slot; payout: number } | null>(null)
   const [refusal, setRefusal] = useState<{ id: number; count: SpinCount; text: string } | null>(null)
 
@@ -229,11 +248,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       const o = propsRef.current.audio
       if (o && o.ctx.state === 'running') fn(o, o.ctx.currentTime + 0.005)
     }
-    const shake = (px: number, ms: number) => {
-      if (still) return
-      const k = (f: number) => `translate(${(Math.sin(f * 37) * px).toFixed(1)}px, ${(Math.cos(f * 23) * px * 0.6).toFixed(1)}px)`
-      boardRef.current?.animate([k(1), k(2), k(3), k(4), 'none'].map((transform) => ({ transform })), { duration: ms, easing: 'ease-out' })
-    }
+    const shake = shakeBoard
 
     const land = (lv: Live, g: Geo, now: number) => {
       const d = lv.drop
@@ -245,7 +260,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       const scale = Math.max(0.75, Math.min(1.35, g.ux / 48))
       const popSize = { common: 12, rare: 16, epic: 21, legendary: 26, jackpot: 32 }[d.slot] * scale
       const n = { common: 5, rare: 12, epic: 26, legendary: 60, jackpot: 170 }[d.slot]
-      const big = d.slot === 'legendary' || d.slot === 'jackpot'
+      const big = isBig(d.slot)
+      const show = propsRef.current.show?.id === d.id
       // A big win's amount is in its banner. Quick wins in one bin add up in one rising number instead of stacking.
       const recent = big ? undefined : scene.pops.find((p) => p.bin === lv.path.bin && now - p.born < 0.45)
       if (recent) {
@@ -274,10 +290,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           spin: (Math.random() - 0.5) * 18,
         })
       }
-      sound((o, t) => sfx.landing(o, t, d.slot, pan))
+      if (!show) sound((o, t) => sfx.landing(o, t, d.slot, pan)) // the show brings its own
       if (d.slot !== 'common') setLastPull({ slot: d.slot, payout: d.payout })
       if (big) {
-        setBanner({ id: d.id, slot: d.slot as Big, amount: d.payout })
+        if (!show) setBanner({ id: d.id, amount: d.payout })
         shake(d.slot === 'jackpot' ? 9 : 5, d.slot === 'jackpot' ? 700 : 420)
       } else if (d.slot === 'epic') shake(2, 220)
     }
@@ -329,7 +345,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
 
       if (g) {
         for (const [id, lv] of scene.live) {
-          const t = now - lv.drop.releaseAt
+          // A big one waits at the floor for the parent to bank it (a tick at most): only then is it known whether it
+          // starts a show.
+          const held = isBig(lv.drop.slot) && lv.landedAt === null && p.drops.some((d) => d.id === id)
+          const t = Math.min(now - lv.drop.releaseAt, held ? FALL_SEC - 1e-4 : Infinity)
           if (lv.lastT < 0 && t >= 0) sound((o, at) => sfx.release(o, at))
           for (const key of lv.path.keys) if (key.t > lv.lastT && key.t <= t && t - key.t < 0.4) contact(lv, key, now - (t - key.t), g)
           lv.lastT = Math.max(lv.lastT, t)
@@ -351,7 +370,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [shakeBoard])
 
   const ask = (count: SpinCount) => {
     const accepted = propsRef.current.onSpin(count) !== false
@@ -378,7 +397,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   }, [refusal])
   useEffect(() => {
     if (!banner) return
-    const id = setTimeout(() => setBanner(null), banner.slot === 'jackpot' ? 3400 : 2300)
+    const id = setTimeout(() => setBanner(null), 2300)
     return () => clearTimeout(id)
   }, [banner])
   // The banner keeps clear of the cover (banner.ts), measured in layout pixels: the desk may scale the whole view.
@@ -388,7 +407,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const el = bannerRef.current
     const root = rootRef.current
     const board = boardRef.current
-    if (!el || !root || !board) return
+    if (!el || !root || !board || show) return // under a show it has a place of its own (.gg-banner-under)
     let x = 0
     let y = 0
     for (let n: HTMLElement | null = board; n && n !== root; n = n.offsetParent as HTMLElement | null) {
@@ -400,7 +419,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     el.style.left = at ? `${at.x}px` : ''
     el.style.top = at ? `${at.y}px` : ''
     if (at && at.fit < 1) el.style.setProperty('--gg-fit', at.fit.toFixed(3))
-  }, [banner, box.w, box.h, cv?.x, cv?.y, cv?.w, cv?.h])
+  }, [banner, show, box.w, box.h, cv?.x, cv?.y, cv?.w, cv?.h])
 
   const stepBet = (dir: 1 | -1) => {
     if (!bets || !props.onBet) return
@@ -452,7 +471,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   return (
     <div
       ref={rootRef}
-      className={`gg gg-${size}${banner?.slot === 'jackpot' ? ' gg-hot' : ''}`}
+      className={`gg gg-${size}`}
       tabIndex={ownKeys ? 0 : undefined}
       onKeyDown={ownKeys ? onKey : undefined}
       data-idle={idle}
@@ -474,7 +493,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       </div>
       <div className="gg-board" ref={boardRef} {...press(() => armedRef.current && ask(1))}>
         <canvas ref={canvasRef} aria-hidden="true" />
-        {idle && !banner && (
+        {idle && !banner && !show && (
           <div className="gg-invite" aria-hidden="true">
             {invite}
           </div>
@@ -487,14 +506,21 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
             <em>+{money(lastPull.payout)}</em>
           </div>
         )}
+        {show && (
+          <>
+            <BigWinShow key={show.id} win={show} now={sceneNow} cover={cv} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
+            <p className="gg-said" role="status">
+              {SLOT_LOOK[show.slot].name}: {money(show.amount)}
+            </p>
+          </>
+        )}
         {banner && (
-          <div key={banner.id} ref={bannerRef} className={`gg-banner gg-banner-${banner.slot}`} role="status">
-            <b>{banner.slot === 'jackpot' ? 'JACKPOT' : 'Legendary!'}</b>
+          <div key={banner.id} ref={bannerRef} className={`gg-banner${show ? ' gg-banner-under' : ''}`} role="status">
+            <b>Legendary!</b>
             <span>+{money(banner.amount)}</span>
           </div>
         )}
       </div>
-      {banner?.slot === 'jackpot' && <div key={`flash${banner.id}`} className="gg-flash" aria-hidden="true" />}
       <div className="gg-ctl">
         {bets && bets.length > 1 && (
           <div className={`gg-bet${stake ? ` gg-stake-${stake.size}` : ''}`} aria-label="Bet" title={stake?.title}>
