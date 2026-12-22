@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Streamer Mode, Gacha Gamblor's big win turns the green light on
+
+- **What**: new. A Legendary or a Jackpot starts a 15 s show with the green light (`BIG_WIN_SEC` 15); the next Legendary's
+  waits 120 s after one ends (`REST_SEC`), the Jackpot never waits. While one plays the machine reads as a ball a second
+  at least (`GACHA.bigWinRate` 1).
+- **Why**: (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation". At a ball a second a
+  Legendary lands about every 110 s, and a show that never stops is no event. Without the rate, chat called the machine
+  idle while it rained coins, because his hands were off it.
+- **Expect**: a show or two in a stream spent at the machine. By the light's own numbers a happy face through it is worth
+  up to 26 interest, no face costs about 10, and a furious one about 33. Bots make no faces, so their Gacha days read a
+  little worse than before.
+
 ## 2026-12-22: Streamer Mode, the harness is gone and day 1 has no code
 
 - **What**: one Claude a prompt, no cards, cap, caching or shop. `AGENTS.pointsPerSec` 1.5 -> 1.25, 1.25, 1.5, 2, 2.25, 2.5, 2.5 by the build reached; `workerSec` is `costPerSec`, still $72. `CLOCK.earlyBy` 7 -> 8, `lateFrom` 17 -> 18.

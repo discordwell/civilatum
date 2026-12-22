@@ -4,6 +4,8 @@
 // (?game=streamer&only=ui-audio) runs it, and scripts call window.streamerAudioCheck().
 import { musicParams, playNote, stepNotes, stepSec } from '../../../ui/audio/music'
 import type { Out } from '../../../ui/audio/synth'
+import { BIG_WIN_SEC } from '../../gacha/bigwin'
+import { bigWinScore } from '../../gacha/bigwinSound'
 import * as gacha from '../../gacha/sound'
 import { fixtureState } from '../../sim/fixtures'
 import { bedOf } from './cues'
@@ -157,6 +159,13 @@ export async function runAudioCheck(): Promise<AudioReport> {
     })
     const problems = st.clipped ? ['clips'] : []
     rows.push({ name: 'Stack: jackpot, donation, sub, tier up, toast, bed', group: 'stack', ...st, problems })
+  }
+  // Fifteen seconds of a whole band.
+  for (const slot of ['legendary', 'jackpot'] as const) {
+    const st = await render(BIG_WIN_SEC + 1, (g) => {
+      for (const b of bigWinScore({ slot, id: 1 })) b.play(gameOut(g), 0.05 + b.t)
+    })
+    rows.push({ name: `Stack: Gacha's big win, ${slot}`, group: 'stack', ...st, problems: st.clipped ? ['clips'] : [] })
   }
   return { ok: rows.every((r) => r.problems.length === 0), rows, ms: Math.round(performance.now() - t0) }
 }
