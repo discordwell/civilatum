@@ -1,6 +1,6 @@
 // The speech sense's test corpus, carried over from the measured prototype (.drafts/streamer/spikes/webspeech/
-// corpus.js): 20 made-up viewer names of rising oddness, the sentences a streamer puts them in, and talk with no name.
-// The tests, the part page and the bench (bench/measure.mjs, whose recording reads these lines) all use it.
+// corpus.js): 20 made-up viewer names of rising oddness, and talk with no name.
+// The part page and the bench (bench/measure.ts, whose recording reads these lines) use it.
 import type { SpokenName } from './types'
 
 export interface CorpusName extends SpokenName {
@@ -30,15 +30,6 @@ export const NAMES: readonly CorpusName[] = [
   { id: 'xiao', display: 'Xiaolongbaobao', say: 'Shao long bao bao', tier: 4, aliases: ['xiao long bao'] },
   { id: 'omega', display: 'OmegaLUL_Larry', say: 'Omega lul Larry', tier: 4, aliases: ['omega lol larry'] },
   { id: 'thicc', display: 'ThiccSandwichEnergy', say: 'thick sandwich energy', tier: 4 },
-]
-
-/** Shout-out sentences around a name: [before, after]. The name lands at the start, middle and end. */
-export const TEMPLATES: readonly (readonly [string, string])[] = [
-  ['yo shout out to', 'thank you for the sub'],
-  ['', 'appreciate you man, welcome in'],
-  ['thanks for the five gifted', ''],
-  ["what's up", 'how are you doing'],
-  ['big love to', 'for the raid'],
 ]
 
 /** Talk with no viewer name in it, with the topic it is about (null: none). Some carry words close to a name. */

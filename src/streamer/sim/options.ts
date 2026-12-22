@@ -1,7 +1,7 @@
 // What each way of running the agents buys over a stream: points a second and dollars a point, one terminal kept busy
 // for a whole stream by a player's own hands, money no object. The options are a spell's preset harness (raw is the
-// bare prompt) in Regular mode or fast mode. scripts/balance/streamer-options.ts prints them all; the agents' intent
-// test holds the spend ladder to its rule: every step up in price buys speed.
+// bare prompt) in Regular mode or fast mode. scripts/balance/streamer-options.ts prints them all; the rule
+// of the spend ladder is that every step up in price buys speed, and it names the steps that do not.
 //
 // Both figures come from the jobs the stream finished. The job running at midnight is billed to the second while its
 // points land only when it ends, the next day (jobs wait overnight), so counting it charged a Regular stream about 7%

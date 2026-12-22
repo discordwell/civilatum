@@ -1,6 +1,6 @@
 // What a terminal window shows, read off the sim as a player reads the screen (harness.md 4 and 10): its state, the
 // mini harness in its header, the prompt line split around the cursor, a tool line's parts. And what a key does in a
-// focused terminal, as actions. Pure: the body draws these, the tests check them, and no rule lives here.
+// focused terminal, as actions. Pure: the body draws these, and no rule lives here.
 import { FEATURES } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import { cursorAt, keyedChars, typesText } from '../../../../ui/typing/model'

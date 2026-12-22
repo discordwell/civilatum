@@ -72,8 +72,6 @@ export function useSenses(): Record<SenseKind, SenseStatus> {
   )
 }
 
-export const senseStatus = (kind: SenseKind): SenseStatus => statuses[kind]
-
 const failedPhase = (p: Phase): boolean => p === 'refused' || p === 'unavailable' || p === 'failed'
 
 /** A sense the player cannot use: said once in plain words, as a toast; the gear check keeps saying it. */

@@ -1,4 +1,8 @@
-/** Every number the Gacha Gamblor system runs on (stream.md 10, economy.md "Gacha Gamblor"; SPEC 10). */
+/**
+ * Every number the Gacha Gamblor system runs on (stream.md 10, economy.md "Gacha Gamblor"; SPEC 10).
+ * (user, 2026-12-14) "Gacha Gamblor costs money." "Generally you kind of want to keep a steady stream going." "you can
+ * click a lot to be entertaining but it's more expensive"
+ */
 export const GACHA: {
   bets: readonly number[]
   betFans: readonly number[]

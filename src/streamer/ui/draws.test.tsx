@@ -1,0 +1,85 @@
+// Every screen, window and toast draws whatever the simulation and the content hand it over a whole run. A blank
+// ({name}) nobody fills, a NaN or an undefined in a text is seen by the player alone.
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, expect, it, vi } from 'vitest'
+import { PROFILES, botActions, makeBot } from '../sim/bot'
+import { createGame, step } from '../sim/core'
+import { FIXTURES, fixtureState } from '../sim/fixtures'
+import { KINDS } from '../sim/systems/desk'
+import type { PaneKind } from '../sim/systems/desk/types'
+import { TICK_SEC } from '../sim/types'
+import { PhaseScreen } from './App'
+import { act, getState, loadState, onEvents, refresh } from './store'
+import { onToast, toastFor } from './toasts'
+import { mailToast } from './windows/call/toasts'
+import { BODIES, STRAY_BODIES } from './windows/registry'
+import { installBuildEvents } from './windows/roblox/events'
+import { installAgentsEvents } from './windows/terminal/events'
+
+/** What is wrong with the words of a drawing: a blank left in, a number or a value that is not there. */
+const wrong = (html: string): string[] =>
+  html.split(/<[^>]*>|\n/).filter((t) => /\{\w+\}|\bNaN\b|\bundefined\b|\bInfinity\b|\[object /.test(t))
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const drawn = (): string => renderToStaticMarkup(<PhaseScreen />)
+
+it('the page finds a body for every kind of window, which it looks for by file name', () => {
+  expect(STRAY_BODIES).toEqual([])
+  expect(Object.keys(KINDS).filter((k) => !BODIES[k as PaneKind])).toEqual([])
+})
+
+it('every screen draws every state a run passes through with no blank, NaN or undefined in its words', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {}) // React on useLayoutEffect, which a string has no use for
+  for (const name of FIXTURES) {
+    loadState(fixtureState(name))
+    expect(wrong(drawn()), name).toEqual([])
+  }
+  const toasts: string[] = []
+  onToast((t) => toasts.push(t.title, t.detail ?? ''))
+  installAgentsEvents()
+  installBuildEvents()
+  onEvents((ev, s) => {
+    for (const t of [toastFor(ev, s), mailToast(ev, s)]) if (t) toasts.push(t.title, t.detail ?? '')
+  })
+  for (const profile of ['expert', 'keys'] as const) {
+    loadState(createGame(12))
+    const bot = makeBot(PROFILES[profile], 12)
+    for (let day = 1; day <= 2; day++) {
+      expect(wrong(drawn()), `${profile}'s bench, day ${day}`).toEqual([])
+      act({ type: 'clock/goLive' })
+      for (let i = 0; getState().clock.phase === 'live'; i++) {
+        for (const a of botActions(getState(), bot)) act(a)
+        step(getState(), TICK_SEC)
+        refresh()
+        if (i % 200 === 0) expect(wrong(drawn()), `${profile}, day ${day}, tick ${i}`).toEqual([])
+      }
+      expect(wrong(drawn()), `${profile}'s night, day ${day}`).toEqual([])
+      act({ type: 'clock/nextDay' })
+    }
+  }
+  expect(toasts.length).toBeGreaterThan(20)
+  expect(toasts.flatMap(wrong)).toEqual([])
+}, 120_000)
+
+// Private windows and blocked site data throw on every read; older builds and other pages leave anything behind.
+it.each(['throws', '{not json', '[1,2]'])('the page opens when browser storage holds %s', async (held) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const read = () => {
+    if (held === 'throws') throw new Error('blocked')
+    return held
+  }
+  vi.stubGlobal('localStorage', { getItem: read, setItem: read, removeItem: read })
+  vi.stubGlobal('location', { search: '' })
+  vi.resetModules()
+  const page = await import('./App')
+  const store = await import('./store')
+  renderToStaticMarkup(<page.App />)
+  for (const s of [createGame(1), fixtureState('midRun')]) {
+    store.loadState(s)
+    renderToStaticMarkup(<page.PhaseScreen />)
+  }
+})

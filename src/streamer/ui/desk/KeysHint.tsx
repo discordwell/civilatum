@@ -38,7 +38,6 @@ export const hintInFrame = (s: GameState): boolean => frameIsEmpty(onAir(s.desk)
 /** The card: two cells wide, one cell tall. */
 const WIDTH = 228
 const HEIGHT = 86
-export const HINT_SIZE = { width: WIDTH, height: HEIGHT }
 
 const overlaps = (a: Rect, b: Rect): boolean =>
   a.c < b.c + b.w && b.c < a.c + a.w && a.r < b.r + b.h && b.r < a.r + a.h

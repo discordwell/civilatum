@@ -1,6 +1,6 @@
 // A headless player for Streamer Mode: it plays whole days through actions only, reading the state the way a player
 // reads the screen, with its own dice so it never moves the game's. Profiles are rough people, not strategies: the
-// tests use them to check the owner's intent, and the balance work will use them to tune.
+// balance scripts use them to see what a change does to a run.
 import { dispatch, step } from './core'
 import { chance, randRange } from './rng'
 import type { Dice } from './rng'
@@ -175,8 +175,7 @@ export const PROFILES = {
   /**
    * No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream, and puts each
    * playtest on stream while it drives it, calling out with T there and in Deadwatch, where the Say box is out of reach
-   * (as every profile without a microphone does). The engaged keyboard streamer the chat, silence and audience intent
-   * tests rely on; its stream earns about two thirds of what the expert's does, and its hands type a prompt a third of
+   * (as every profile without a microphone does). The engaged keyboard streamer; its stream earns about two thirds of what the expert's does, and its hands type a prompt a third of
    * the time. Its money goes into agents a prompt (a Swarm on day 2's bench when it can), so its income, not its hands,
    * holds it back; it publishes on days 8 to 10 (seeds 721-735, fix-money-w3g-r2). It spends what it earns, as every
    * profile does. The average keys-only player is `average`.
@@ -189,7 +188,7 @@ export const PROFILES = {
    * prompts less, a fifth of the time to the keys player's third. It talks and reacts a little over half the time
    * (0.55; 0.6 until fix-money-w3g-r2: once the bot went fast whenever its money carried its running jobs, it published
    * on day 12 on 3 of 16 seeds, 701-716; at 0.55 on 2, and 6 on day 14. Prompting a seventh of the time did as well
-   * but left SWARM IT fast beaten on price and speed by CRANK IT for its hands, intent.test.ts). Its stream earns
+   * but left SWARM IT fast beaten on price and speed by CRANK IT for its hands). Its stream earns
    * about two thirds of the keys player's, and money holds it back on days 2 and 4 on most seeds; it publishes late,
    * on days 13 to 15 (seeds 721-735, fix-money-w3g-r2; the economy brief: "around days 13 to 18"). Regression
    * (verify-money-w3g-r1): it kept three
@@ -411,7 +410,7 @@ function layout(s: GameState, bot: Bot): Action[] {
  * How well each kind of Deadwatch player reads to chat, on average: the report's perf over a 360-s day of the engine,
  * the seconds it reads idle or autopilot at 0 (scripts/balance/deadwatch-aim.ts, seeds 1-8; the aimbots' over 200 s,
  * as landed before the hands). It follows from deadwatch/report.ts FULL_MARKS_KPM: when that moves, the hands' line is
- * the one the script prints. systems/deadwatch/hands.test.ts measures it again.
+ * the one the script prints.
  */
 export const DEADWATCH_PERF: Record<DeadwatchPlayer, number> = {
   ...{ skilled: 0.95, casual: 0.9, novice: 0.55, frozen: 0, spray: 0, idle: 0 },

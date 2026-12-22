@@ -3,7 +3,6 @@
 // on a tick, a walk you just set off above all, waits up to one real tick: 0.1 s mashing, 0.17 s typing. So a
 // walk set off when the next tick is further away than a mashing tick takes it at once, and the sim runs a little
 // slower after it until the time it took early is paid back: the clock keeps its pace, and a walk starts on the press.
-// Pure, so the pace is unit-tested.
 import { TICK_SEC } from '../sim/types'
 
 /** While time is owed, this share of each real second's sim time repays it: the game runs that much slower. */

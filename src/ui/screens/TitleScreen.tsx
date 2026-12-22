@@ -1,5 +1,7 @@
 // The title: the finished game glowing behind a big leaning wordmark, the realism mode and the input mode, Start or
 // Continue, and the keys on one strip.
+// (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard. Having a cluttered screen isn't
+// inherently bad especially for the job." So at most 45 words here, the logo aside, for a first-time visitor.
 import { useState } from 'react'
 import type { Realism } from '../../sim/types'
 import { fmtMoney } from '../../sim/util'

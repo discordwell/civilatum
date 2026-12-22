@@ -711,11 +711,6 @@ export function openAsk(
   return ask
 }
 
-/** A line in chat from someone in particular: a guest, a system's own message. */
-export function postLine(s: GameState, from: string, text: string, guest = false): void {
-  if (s.clock.phase === 'live') say(s, text, from, guest ? 'guest' : undefined)
-}
-
 /** Chat answers something another system did, in `n` lines from `lines` (the guests system's GUEST_EVENT_CHAT). */
 export function chatEcho(s: GameState, lines: readonly string[], n: number): void {
   if (s.clock.phase === 'live') echo(s, lines, n)

@@ -89,6 +89,3 @@ export function benchBack(s: GameState): WayBack | null {
   // A channel only under the critical audience: the climb's distance is the whole lead.
   return leads.length || climbing(fans) ? way(leads.join(' '), fans, true) : null
 }
-
-/** The whole line as text: "… Fans: 12,000 of 31,973. The way back: Deadwatch is free. Alt 3 puts it on stream." */
-export const wayBackLine = (w: WayBack): string => [w.lead, w.climb, w.way, w.key, w.then].filter(Boolean).join(' ')

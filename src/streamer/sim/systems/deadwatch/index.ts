@@ -1,6 +1,9 @@
 // The Deadwatch system: reports in, the audience's inputs and chat's moments out. Played well, Deadwatch is free
 // entertainment; sat in front of or played on autopilot, chat is "so annoyed" (brief): the audience values idle
 // below an empty frame and autopilot below nothing, and this system only says which one the player is doing.
+// (user, 2026-12-14; the game was named Deadwatch on 2026-12-21) "You can play OverLock, Which is like a basic shooting
+// game. It does not cost money." "So playing Overlock is like your recovery mode because if you're playing and you're
+// engaging and you're responding, you still have to talk and respond to people in the chat."
 import type { DeadwatchStatus } from '../../../deadwatch/report'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'

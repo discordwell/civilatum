@@ -162,7 +162,10 @@ export const guestsSystem: System = {
   },
 }
 
-/** The next guest's email goes out: the inbox delivers it. */
+/**
+ * The next guest's email goes out: the inbox delivers it. (user, 2026-12-15) "So the email no longer waits for tier 3 or
+ * for code on stream."
+ */
 function invite(s: GameState): void {
   const g = s.guests
   g.invite = 'sent'

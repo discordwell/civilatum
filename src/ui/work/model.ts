@@ -1,5 +1,5 @@
 // What the work laptop shows and which action each key sends, as pure functions of the game state and the
-// screen's own view state (which email is selected, which ping is in front). No React, so it is unit-tested.
+// screen's own view state (which email is selected, which ping is in front). No React.
 import { DAY_START_MIN, SIM_MIN_PER_SEC, WORK_END_MIN } from '../../sim/types'
 import type { Action, Email, EmailAction, GameState, Meeting, Ping } from '../../sim/types'
 
@@ -180,16 +180,6 @@ export function actionEnabled(e: Email, action: EmailAction): boolean {
 /** The in-game minute an open email is due: "due 2:40 PM" on its row, for a player planning a sitting. */
 export function dueAt(nowMin: number, timeLeftSec: number): number {
   return nowMin + Math.max(0, timeLeftSec) * SIM_MIN_PER_SEC
-}
-
-/** "Due in 42 min", "Due in 1 hr 15 min", "Overdue". Deadlines read in in-game minutes, like a real calendar. */
-export function dueLabel(timeLeftSec: number): string {
-  if (timeLeftSec <= 0) return 'Overdue'
-  const min = Math.ceil(timeLeftSec * SIM_MIN_PER_SEC)
-  if (min < 60) return `Due in ${min} min`
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return m === 0 ? `Due in ${h} hr` : `Due in ${h} hr ${m} min`
 }
 
 /** In-game minute an item arrived, from its clock. */

@@ -1,5 +1,5 @@
 // Numbers the end-of-day report derives for display: the receipt's rows and running balance, and how far the tier
-// bar moved today. Pure, so they are unit-tested.
+// bar moved today.
 import { FOODS } from '../../content/food'
 import { TIERS } from '../../content/tiers'
 import { FOOD_LABEL } from '../../sim/systems/economy'

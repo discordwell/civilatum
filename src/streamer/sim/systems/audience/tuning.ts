@@ -134,6 +134,7 @@ export const AUDIENCE = {
   adReadGrin: 0.9, // while you grin through it
 
   // ---- engagement (stream.md 4) ----
+  // (user, 2026-12-14) "the core of streaming is talking"
   talkSilent: 0.45, // talk = 0.45 + 0.85 x min(talkShare, 0.75)
   talkGain: 0.85,
   talkCap: 0.75,

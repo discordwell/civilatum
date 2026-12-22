@@ -1,4 +1,4 @@
-// What each key does on the home laptop, as a pure function of the state, so the whole key map is unit-tested.
+// What each key does on the home laptop, as a pure function of the state.
 // HomeScreen runs the answer. One router for every key: a decision card that is up owns the digits; the answer keys
 // (Y and N, or 1 and 2 typing the words) answer whoever is asking; letters type into the focused pane. A card or a
 // permission prompt takes its keys only once it is armed (juice ARM_MS), so a key meant for something else never
