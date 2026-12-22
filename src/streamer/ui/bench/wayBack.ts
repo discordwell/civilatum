@@ -9,7 +9,7 @@ import { criticalFans, isBroke } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { keyCap } from '../KeyCap'
-import { and, guestComing } from './notes'
+import { guestComing } from './notes'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -73,13 +73,11 @@ function brokeLead(s: GameState): string {
   return fill(W.brokeGuest, { guest: g.guest, when, credit: fmtMoney(g.credit) })
 }
 
-/** Money for a ball and none for tokens: which jobs stopped, and what gets the first back to work. */
+/** Money for a ball and none for tokens: how many jobs stopped, and what gets the first back to work. */
 function dryLead(s: GameState): string {
-  const held = s.agents.terminals.filter((t) => t.job?.wait === 'money')
+  const n = s.agents.terminals.filter((t) => t.job?.wait === 'money').length
   const { first, all } = goOnCost(s)
-  const names = and(held.map((t) => `claude ${t.id}`))
-  const v = { need: fmtMoney(first), all: fmtMoney(all), have: fmtMoney(s.money.balance), names }
-  return fill(held.length === 0 ? W.dry : held.length === 1 ? W.dryOne : W.dryMany, v)
+  return fill(n === 0 ? W.dry : n === 1 ? W.dryOne : W.dryMany, { n, need: fmtMoney(first), all: fmtMoney(all) })
 }
 
 /**

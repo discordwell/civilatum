@@ -32,7 +32,7 @@ export interface BenchNote {
   then: string
 }
 
-export const and = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+const and = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 
 /** Terminals whose job waits on an Allow card: nothing builds there until it is answered, and nothing answers overnight. */
 function allowNote(s: GameState): BenchNote | null {

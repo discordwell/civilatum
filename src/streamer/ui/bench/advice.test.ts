@@ -41,8 +41,12 @@ it('jobs that ran out of money go back to work one at a time, and the bench name
   const waiting = (): number => s.agents.terminals.filter((t) => t.job?.wait === 'money').length
   const jobs = s.agents.terminals.filter((t) => t.job)
   s.agents.terminals = jobs
-  s.money.balance = s.money.credit = 0
-  step(s, TICK_SEC)
+  // Nothing in hand until each has stopped for it (one that waits for an answer or an agent stops once it goes on).
+  for (let i = 0; i < 600 && waiting() < jobs.length; i++) {
+    s.money.balance = s.money.credit = 0
+    for (const t of jobs) if (t.job?.pass?.ask?.state === 'asking') dispatch(s, { type: 'agents/answer', term: t.id, allow: true })
+    step(s, TICK_SEC)
+  }
   expect(waiting()).toBe(jobs.length)
 
   const night = structuredClone(s)

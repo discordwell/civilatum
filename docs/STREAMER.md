@@ -239,7 +239,7 @@ Money never goes below $0. A job starts only if the balance covers its first 10 
 running job waits when the money runs out. Jobs on hold go back to work one at a time, the cheapest first, each once the
 balance carries it and what already runs for 30 s (`AGENTS.resumeSec`): the money that comes in till then stays yours, and
 PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held jobs wait for their 30 s. A bench that opens
-without the money to get a terminal, or all the jobs on hold, going again names no purchase: it says which jobs stopped, at
+without the money to get a terminal, or all the jobs on hold, going again names no purchase: it says how many jobs stopped, at
 what sum one goes on and all of them, that chat pays once you are live, and that Deadwatch is free. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
 out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
 cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Deadwatch is free,

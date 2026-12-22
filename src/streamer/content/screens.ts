@@ -611,9 +611,9 @@ export const WAY_BACK_TEXT = {
   // The bench of a broke channel (user, 2026-12-21: "a millionaire, highly successful streamer"): spent, not ruined.
   broke: 'You burned it all. Chat pays again once you are live: tokens and balls wait for it.',
   // Something in hand, and not enough for a job: what gets the first terminal building again, and that chat pays for it.
-  dry: 'You burned through it: a prompt needs {need} to start, and you have {have}. Chat pays once you are live.',
-  dryOne: 'You burned through it, and {names} stopped mid-job. It goes on at {need}, and you have {have}. Chat pays once you are live.',
-  dryMany: 'You burned through it, and {names} stopped mid-job. One goes on at {need}, all of them at {all}, and you have {have}. Chat pays once you are live.',
+  dry: 'You burned through it: a prompt needs {need} in hand to start. Chat pays once you are live.',
+  dryOne: 'You burned through it, and a job stopped. It goes on at {need} in hand. Chat pays once you are live.',
+  dryMany: 'You burned through it, and {n} jobs stopped. One goes on at {need} in hand, all of them at {all}. Chat pays once you are live.',
   // play3-holes: on a guest day at $0 the bench said the money was gone, and the guest's credit paid $10,000 of tokens.
   // verify-bench-w3o-r1: it still opened "The money is gone, but ...": the guest's credit is said alone.
   brokeGuest: '{guest}\'s invite {when}: accepted, it brings {credit} of token credit for code.',
