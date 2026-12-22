@@ -36,7 +36,28 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   first day back is the best free day there is, and then it takes a day and a half of other things to have another. From
   the floor Deadwatch takes about three days, and Gacha Gamblor does not get there in a week. Whoever leaves the cheap
   machine on all run is much poorer than before.
-@@TABLE@@
+- **Measured** (`scripts/balance/streamer-games.ts 3 6`, the keys player's stream with only the game on it; before is the
+  same script on 80fd86c5):
+
+  | One stream day | Before | Now |
+  |---|---|---|
+  | $20 a ball, 40,000 fans | interest 72, $49k in, $2k lost | 40, $19k in, $2k lost |
+  | $100 a ball, 40,000 fans | 80, $64k in, $12k lost | 75, $54k in, $12k lost |
+  | $500 a ball, 40,000 fans | 86, $79k in, $58k lost | 89, $76k in, $60k lost |
+  | $20 a ball, 200,000 fans | 90, $388k in, $2k lost | 38, $86k in, $2k lost |
+  | Deadwatch in ordinary hands, 40,000 fans | 40, $15k in | first day back 69, $41k in; then 57, $28k |
+  | Deadwatch in the best hands | 61, $33k in | first day back 81, $58k in; then 70, $50k |
+  | From the floor to 32,000 fans, Deadwatch in ordinary hands | 4 days | 3 days |
+  | The same with $20 balls and $50,000 | 2 days | 8,700 fans after 6 days |
+
+  Six days of nothing but Deadwatch take 40,000 fans to 43,000 in ordinary hands and to 60,000 in the best. The scripted
+  players (`streamer-season.ts`, seeds 1 to 4) publish on these days, on the mean, before and now: best 6.0 and 6.0, expert
+  6.5 and 6.3, personBest 7.0 and 7.5, keys 7.5 and 8.0, follower 8.8 and 9.3, personMic 9.8 and 9.8, person 10.3 and
+  10.3, average 10.8 and 12.0, beginner 13.0 and 14.3 (13 to 15), weak 15.5 and 16.3. Brute force still takes 23, and ends
+  with $3 million where it had $10 million. Two edits to `sim/bot.ts` let a script play the new game at all: the one that
+  sets its bet takes the bet that pays best, and those that shop leave the machine for Deadwatch when chat would rather
+  have it. None of the `person` hands does either, nor sees that chat misses Deadwatch: a person who acts on the screen
+  should do better than they do.
 - **What happened**:
 
 ## 2026-12-22: Streamer Mode, money as the limit, and generous lines
