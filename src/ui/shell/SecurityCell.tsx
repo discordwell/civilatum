@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
 import { GOALS } from '../../content/hr'
 import { JOB_TUNING, PLAN_AT, awayTakesGoal, hrWaits, reviewAt } from '../../sim/systems/job'
 import type { GameState, GoalKind, ImprovementPlan } from '../../sim/types'
-import { weekdayOf } from '../../sim/util'
+import { fmtClock, weekdayOf } from '../../sim/util'
 import { goalNeed, goalNow, tooEarly } from '../call/script'
 import { Meter, NumberPop, cx, signed } from '../kit'
 import { onEvents } from '../store'
@@ -83,15 +83,23 @@ function Note({ s, away }: { s: GameState; away: AwayRun | null }) {
     )
   const gone = s.work.presence === 'away'
   if (!plan) return gone ? <span className="hud-neg">You show as Away</span> : <span>Last review {s.job.lastGrade}</span>
-  const at = reviewAt(plan)
-  const short = (day: number) => weekdayOf(day).slice(0, 3) // "Probation to Wednesday" is wider than the cell
-  const looks = at ? `${JOB_TUNING.plan.pass} by ${gone ? short(at.day) : weekdayOf(at.day)}` : gone ? 'on probation' : `Probation to ${short(plan.until!)}`
   return (
     <span className="sec-looks">
       {gone && <b className="hud-neg">Away, </b>}
-      {looks}
+      {looksShort(s, plan, gone)}
     </span>
   )
+}
+
+/** When she looks, in the room there is: "40 by Friday", on the day "40 by 2:05"; "Probation to Thu". */
+function looksShort(s: GameState, plan: ImprovementPlan, gone: boolean): string {
+  const at = reviewAt(plan)
+  if (at) {
+    const when = at.day === s.clock.day ? fmtClock(at.minute).split(' ')[0] : gone ? weekdayOf(at.day).slice(0, 3) : weekdayOf(at.day)
+    return `${JOB_TUNING.plan.pass} by ${when}`
+  }
+  if (gone) return 'on probation'
+  return plan.until === s.clock.day ? 'Probation, last day' : `Probation to ${weekdayOf(plan.until!).slice(0, 3)}`
 }
 
 /**

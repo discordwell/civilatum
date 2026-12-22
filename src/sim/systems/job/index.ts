@@ -5,7 +5,7 @@ import { SIM_MIN_PER_SEC } from '../../types'
 import { FIRED_ENDINGS } from '../../../content/endings'
 import type { EndingText } from '../../../content/endings'
 import { HEAT_STAGES } from '../../../content/feed'
-import { GOALS, PLAN_ENDINGS } from '../../../content/hr'
+import { GOALS, PLAN_ENDINGS, spoken } from '../../../content/hr'
 import { canUse, clamp, emit, endGame, fmtClock, isLookingAt, isWorkHours, secondsCrossed, toast } from '../../util'
 import { earn } from '../economy'
 import { pickEnding } from '../project/endings'
@@ -105,7 +105,7 @@ function hangUp(s: GameState): void {
       return fire(s, `HR's second meeting, day ${s.clock.day}: job security had to be ${T.plan.pass} by then, and it was ${Math.round(s.job.security)}.`, PLAN_ENDINGS.review)
     }
     case 'third':
-      return fire(s, `Job security fell to ${PLAN_AT} a third time, on day ${plan.day}. There are only ever ${T.plan.count} improvement plans.`, PLAN_ENDINGS.third)
+      return fire(s, `Job security fell to ${PLAN_AT} a third time, on day ${plan.day}. There are only ever ${spoken(T.plan.count)} improvement plans.`, PLAN_ENDINGS.third)
   }
 }
 

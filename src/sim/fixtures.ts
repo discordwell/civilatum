@@ -2,7 +2,7 @@
 // (open the app with ?fixture=busy), and it doubles as a worked example of the state contract. It is built from
 // the real content (systems, attacker, neighbours, upgrades) and stays consistent with the real systems: the
 // owned upgrades explain the slots, accounts and long-running agent. The save check learns from it too (ui/screens/save.ts).
-import { createGame } from './core'
+import { createGame, dispatch } from './core'
 import type { Agent, Finding, GameState, GoalKind, ImprovementPlan, NodeState, PlanGoal } from './types'
 import { isOnTrack } from './systems/job/plan'
 import { BOSS_TEXTS } from '../content/boss'
@@ -133,13 +133,19 @@ export function busyState(seed = 7): GameState {
   return s
 }
 
-export type FixtureName =
-  | 'busy' | 'brief' | 'summary' | 'won' | 'lost' | 'hallway' | 'room' | 'street' | 'lobby' | 'roof' | 'laundry'
-  // The improvement plan (job/plan.ts): HR waiting at work and on the brief, the call after a wasted day 1, after a bad
-  // week of mail, and for a second plan; the plan on, at work and on the brief; your boss ringing at home and in the room
-  | 'called' | 'calledBrief' | 'calledThird' | 'hrAway' | 'hrMail' | 'hrSecond' | 'hrThird'
-  | 'planOn' | 'planBrief' | 'reviewBrief' | 'reviewAll' | 'reviewSome' | 'reviewNone' | 'failAll' | 'failSome' | 'failNone'
-  | 'probation' | 'probationBrief' | 'bossAway' | 'bossMeetings'
+export const FIXTURES = [
+  'busy', 'brief', 'summary', 'won', 'lost', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry',
+  // The improvement plan (job/plan.ts): HR waiting at work, on the brief, and for the third time; her first meeting after
+  // a wasted day 1, after a bad week of mail, and for a second plan; the third time
+  'called', 'calledBrief', 'calledThird', 'hrAway', 'hrMail', 'hrSecond', 'hrThird',
+  // The plan on, at work and on the brief; her second meeting waiting at nine, or later that day; that meeting, passed and
+  // failed, with all, some and none of the goals met; probation; your boss ringing at home and in the room
+  'planOn', 'planBrief', 'reviewBrief', 'reviewToday', 'reviewAll', 'reviewSome', 'reviewNone', 'failAll', 'failSome', 'failNone',
+  'probation', 'probationBrief', 'bossAway', 'bossMeetings',
+  // The ending of the third call, with what it earns
+  'firedThird',
+] as const
+export type FixtureName = (typeof FIXTURES)[number]
 
 const FELL_AWAY: Finding[] = [
   { cause: 'away', points: 34, count: 220 },
@@ -320,9 +326,11 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       break
     case 'planOn':
     case 'planBrief':
-    case 'reviewBrief': {
-      const day = name === 'reviewBrief' ? 5 : 3
-      onAPlan(s, day, 12 * 60 + 30, 37, plan({ stage: 'on', since: { day: 2, minute: 9 * 60 }, goals: [goal('away', 0.41, 610, 720), goal('mail', 0.38, 11, 16), goal('meetings', 0.33, 3, 4)] }))
+    case 'reviewBrief':
+    case 'reviewToday': {
+      const day = name === 'reviewBrief' || name === 'reviewToday' ? 5 : 3
+      const minute = name === 'reviewToday' ? 14 * 60 + 5 : 9 * 60
+      onAPlan(s, day, 12 * 60 + 30, 37, plan({ stage: 'on', since: { day: 2, minute }, goals: [goal('away', 0.41, 610, 720), goal('mail', 0.38, 11, 16), goal('meetings', 0.33, 3, 4)] }))
       if (name !== 'planOn') toBrief(s)
       break
     }
@@ -359,6 +367,11 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       s.player.x = 50
       s.job.security = 44
       s.job.call = { who: 'boss', finding: { cause: 'meetings', points: 9, count: 2 } }
+      break
+    case 'firedThird':
+      onAPlan(s, 24, 9 * 60, 20, plan({ nth: 3, day: 23, findings: [], goals: [] }))
+      s.job.call = { who: 'hr', about: 'third' }
+      dispatch(s, { type: 'job/endCall' })
       break
     case 'busy':
       break

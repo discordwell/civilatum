@@ -12,14 +12,14 @@ import { useEffect, useState } from 'react'
 import { FINAL_TIER, TIERS } from '../../content/tiers'
 import { ECONOMY } from '../../sim/systems/economy'
 import { INCIDENT_TUNING } from '../../sim/systems/incident'
-import { HR, HR_MEETING } from '../../content/hr'
 import { JOB_TUNING, PLAN_AT, hrCall } from '../../sim/systems/job'
 import { WORK } from '../../sim/systems/work'
-import { DAY_START_MIN, WORK_END_MIN } from '../../sim/types'
+import { WORK_END_MIN } from '../../sim/types'
 import type { Meeting } from '../../sim/types'
 import { fmtClock, fmtMoney } from '../../sim/util'
 import { initAudio, sfx } from '../audio'
 import { PlanSheet } from '../call/CallScene'
+import { HR_ID, hrMeeting } from '../call/hrMeeting'
 import { Button, GovWindow, Meter, SegmentedMeter, Stage, cx } from '../kit'
 import { act, getState, useGame } from '../store'
 import { calendarRange, layoutMeetings } from './calendar'
@@ -33,12 +33,6 @@ import './BriefScreen.css'
 
 const MEETING_STATE: Partial<Record<Meeting['state'], string>> = { ringing: 'Ringing', joined: 'Joined', skipped: 'Skipped', over: 'Over' }
 
-/** HR's call as the calendar shows it: first thing, before anything else on it. */
-const hrSlot = (about: keyof typeof HR_MEETING): Meeting => ({
-  id: 'hr', contentId: 'hr', title: HR_MEETING[about], organizer: HR.name, startMin: DAY_START_MIN, endMin: DAY_START_MIN + 30,
-  state: 'ringing', ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0, silent: false,
-})
-
 export function BriefScreen() {
   const s = useGame()
   const [saved, setSaved] = useState<boolean | null>(null)
@@ -49,6 +43,7 @@ export function BriefScreen() {
   }, [s.seed, s.clock.day])
 
   const waits = hrCall(s) // her first call for as long as she waits, or her second one at nine
+  const hers = hrMeeting(s) // on the calendar: that one, or her second one later today
   const clockIn = () => {
     initAudio()
     sfx('send', 'work')
@@ -88,7 +83,7 @@ export function BriefScreen() {
           )}
         </header>
 
-        <MeetingCalendar meetings={waits ? [hrSlot(waits), ...s.work.meetings] : s.work.meetings} now={s.clock.minute} day={s.clock.day} />
+        <MeetingCalendar meetings={hers ? [hers, ...s.work.meetings] : s.work.meetings} now={s.clock.minute} day={s.clock.day} />
 
         <section className="sc-brief-status" aria-label="Status">
           <StatusRows />
@@ -150,12 +145,12 @@ function MeetingCalendar({ meetings, now, day }: { meetings: Meeting[]; now: num
         ))}
         <div className="sc-cal-lanes">
           {layoutMeetings(meetings).map(({ meeting: m, col, cols }) => {
-            const tag = m.id === 'hr' ? 'Waiting' : MEETING_STATE[m.state]
+            const tag = m.id === HR_ID && m.state === 'ringing' ? 'Waiting' : MEETING_STATE[m.state]
             const short = m.endMin - m.startMin <= 30
             return (
               <div
                 key={m.id}
-                className={cx('sc-meet', `sc-meet-${m.state}`, short && 'sc-meet-short')}
+                className={cx('sc-meet', `sc-meet-${m.state}`, short && 'sc-meet-short', short && cols > 1 && 'sc-meet-half', m.id === HR_ID && 'sc-meet-hr')}
                 style={{ top: pct(m.startMin), height: `calc(${((Math.max(m.endMin, m.startMin + 15) - m.startMin) / span) * 100}% - 2px)`, left: `${(col / cols) * 100}%`, width: `calc(${100 / cols}% - 4px)` }}
                 title={`${m.title}, ${fmtClock(m.startMin)} to ${fmtClock(m.endMin)}, ${m.organizer}`}
               >

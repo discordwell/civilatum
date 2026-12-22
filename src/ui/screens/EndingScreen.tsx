@@ -4,14 +4,15 @@
 // (user, 2026-11-28) "Too many words." The ending keeps the score, the run's numbers and what got you fired, and
 // drops the captions that explained them.
 import { useEffect, useState } from 'react'
-import type { Ending, GameState } from '../../sim/types'
+import type { Achievement, Ending, GameState } from '../../sim/types'
 import { sfx } from '../audio'
 import { Button, Stage, cx } from '../kit'
 import { inputMode, useGame } from '../store'
+import { AchievementCard } from './Achievement'
 import { GameBackdrop } from './Backdrop'
 import { bestText, eraOf, shareLine } from './copy'
 import { KEY_GATES, stepAt, useScreenKeys, useTimeline } from './hooks'
-import { clearSave, readBest, recordWin } from './save'
+import { clearSave, keepAchievement, readBest, recordWin } from './save'
 import type { WinRecord } from './save'
 import { Stamp } from './Stamp'
 import { TitleScreen } from './TitleScreen'
@@ -67,6 +68,14 @@ function recordOnce(s: GameState, ending: Ending): WinRecord {
   return r
 }
 
+const earned = new WeakMap<GameState, boolean>()
+/** Whether what this run earned is new to this browser, asked once a run like the record. */
+function isNewOnce(s: GameState, a: Achievement): boolean {
+  const isNew = earned.get(s) ?? keepAchievement(a)
+  earned.set(s, isNew)
+  return isNew
+}
+
 /** The ending, until Play again; then the title, which starts the next run (and so leaves this screen). */
 export function EndingScreen() {
   const [title, setTitle] = useState(false)
@@ -79,6 +88,7 @@ function EndingView({ onPlayAgain }: { onPlayAgain: () => void }) {
   const won = ending.kind === 'won'
   const v = VERDICT[ending.kind]
   const [record] = useState<WinRecord | null>(() => (won ? recordOnce(s, ending) : null))
+  const [isNew] = useState(() => !!ending.achievement && isNewOnce(s, ending.achievement))
   const [best] = useState(() => readBest(inputMode())[s.realism])
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
   const { t } = useTimeline(1600)
@@ -170,6 +180,7 @@ function EndingView({ onPlayAgain }: { onPlayAgain: () => void }) {
         </section>
 
         <PersonnelForm ending={ending} verdict={v} s={s} landed={t >= 500} />
+        {ending.achievement && <AchievementCard earned={ending.achievement} isNew={isNew} />}
       </div>
     </Stage>
   )

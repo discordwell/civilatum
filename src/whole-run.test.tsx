@@ -5,8 +5,7 @@ import { beforeAll, expect, it, vi } from 'vitest'
 import { Player } from './bot/player'
 import { PROFILES, PriorityPolicy } from './bot/policies'
 import { createGame, dispatch, step } from './sim/core'
-import { fixtureState } from './sim/fixtures'
-import type { FixtureName } from './sim/fixtures'
+import { FIXTURES, fixtureState } from './sim/fixtures'
 import { TICK_SEC } from './sim/types'
 import type { Action, GameState } from './sim/types'
 import { BriefScreen } from './ui/screens/BriefScreen'
@@ -145,13 +144,8 @@ it('a save without any one field the running game writes is turned away', () => 
   expect(letIn).toEqual([])
 }, 60_000)
 
-const NAMED: FixtureName[] = [
-  'busy', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry', 'won', 'lost',
-  'called', 'calledBrief', 'hrAway', 'hrMail', 'hrSecond', 'planOn', 'planBrief', 'bossAway', 'bossMeetings',
-]
-
 it('every screen draws whatever the run brings, and every place and ending', () => {
-  for (const name of NAMED) drawn.push({ at: name, html: draw(fixtureState(name)) })
+  for (const name of FIXTURES) drawn.push({ at: name, html: draw(fixtureState(name)) })
   // Only where a word cannot be the text itself: the agents show code, "undefined" and all.
   const missing = / (?:class|style|transform|d|c?[xy]|r|width|height)="[^"]*\b(?:NaN|undefined)\b|\[object /
   expect(drawn.filter(({ html }) => missing.test(html)).map(({ at }) => at)).toEqual([])

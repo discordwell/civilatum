@@ -2,10 +2,11 @@
 // Join bar; a call you sit in is a slim bar over the strip; being called on is the loudest thing on the screen.
 import type { CSSProperties } from 'react'
 import { HR, HR_MEETING } from '../../content/hr'
-import { hrCall } from '../../sim/systems/job'
+import { hrCall, hrWaits } from '../../sim/systems/job'
 import { WORK } from '../../sim/systems/work'
 import type { GameState, Meeting } from '../../sim/types'
 import { fmtClock, weekdayOf } from '../../sim/util'
+import { hrMeeting } from '../call/hrMeeting'
 import { Button, Kbd, cx, fmtTimer } from '../kit'
 import { CALL_APP } from './copy'
 import { latestPop } from './memory'
@@ -43,7 +44,8 @@ export function Conferral({ s, live, enterTo, jolt, next, pops, onJoin, onAnswer
 const people = (m: Meeting) => 9 + (hashOf(m.id + m.title) % 70)
 
 function Calendar({ s, joined, pop }: { s: GameState; joined: Meeting | null; pop: Pop | undefined }) {
-  const meetings = s.work.meetings
+  const hers = hrWaits(s) ? null : hrMeeting(s) // while she waits she has the bar instead
+  const meetings = hers ? [...s.work.meetings, hers] : s.work.meetings
   const [lo, hi] = calendarSpan(meetings)
   const span = hi - lo
   const x = (min: number) => `${((Math.max(lo, Math.min(hi, min)) - lo) / span) * 100}%`

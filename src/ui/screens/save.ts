@@ -9,7 +9,7 @@ import { fixtureState } from '../../sim/fixtures'
 import { JOB_TUNING, resumeOldPlan } from '../../sim/systems/job'
 import { WORK } from '../../sim/systems/work'
 import { SIM_MIN_PER_SEC, TICK_SEC } from '../../sim/types'
-import type { GameState, Loss, Realism } from '../../sim/types'
+import type { Achievement, GameState, Loss, Realism } from '../../sim/types'
 import { REALISMS, inputMode, isDevSession, isRealism, loadState } from '../store'
 import { isInputMode } from '../typing/model'
 import type { InputMode } from '../typing/model'
@@ -374,6 +374,24 @@ export function recordWin(realism: Realism, days: number, rank: string, seed: nu
   const best: BestScore = { days, rank, seed, at: now, prevDays: old?.days }
   if (!writeRaw(bestKey(input), { ...table, [realism]: best })) return { kind: 'unsaved' }
   return old ? { kind: 'faster', prevDays: old.days } : { kind: 'first' }
+}
+
+// ---------- achievements ----------
+
+const ACHIEVEMENTS_KEY = 'civilatum/achievements'
+const isAchievement = (x: unknown): x is Achievement => isObj(x) && [x.id, x.title, x.text].every((v) => typeof v === 'string')
+
+/** What this browser's endings have earned, the first first. */
+export function readAchievements(): Achievement[] {
+  const raw = readRaw(ACHIEVEMENTS_KEY)
+  return Array.isArray(raw) ? raw.filter(isAchievement) : []
+}
+/** Keep one. True when this browser had not earned it before. */
+export function keepAchievement({ id, title, text }: Achievement): boolean {
+  const had = readAchievements()
+  if (had.some((a) => a.id === id)) return false
+  writeRaw(ACHIEVEMENTS_KEY, [...had, { id, title, text }])
+  return true
 }
 
 // ---------- the laptops this browser has looked at ----------
