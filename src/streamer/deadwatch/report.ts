@@ -38,6 +38,13 @@ export const JUDGE_UP_SEC = 3
 export const SHOT_OWED_SEC = 7
 /** Under this much crosshair travel in the window, the aim is frozen: one spot held (stream.md 11: 10% of a width). */
 export const FROZEN_TRAVEL = 0.1
+/** And with less than this of any input: a player on the keys aims by side-stepping, and turns nothing. */
+export const PARKED_SEC = 1
+/**
+ * Whoever hits this share of SPRAY_SHOTS shots or more was aiming, however little or much the view turned: down an aisle
+ * the dead walk straight into the crosshair, and a player on the arrow keys looks round by holding one down.
+ */
+export const AIMED_HITS = 0.4
 /** At least this many shots, fewer than SPRAY_AIMED of them aimed at anyone, and at most two lucky kills: spraying. */
 export const SPRAY_SHOTS = 6
 export const SPRAY_AIMED = 0.3
@@ -183,11 +190,13 @@ export function roundHitRate(s: DeadwatchState): number | null {
 export function statusOf(s: DeadwatchState, w: DeadwatchWindow, focused: boolean, owedSec = s.player.owedSec): DeadwatchStatus {
   if (!focused) return { kind: 'idle', why: 'unfocused' }
   if (s.player.stillSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
-  if (w.enemyUpSec >= JUDGE_UP_SEC && w.aimTravel < FROZEN_TRAVEL) return { kind: 'autopilot', why: 'frozen-aim' }
+  const onTarget = w.shots >= SPRAY_SHOTS && w.hits >= AIMED_HITS * w.shots
+  const parked = w.aimTravel < FROZEN_TRAVEL && w.inputSec < PARKED_SEC
+  if (w.enemyUpSec >= JUDGE_UP_SEC && parked && !onTarget) return { kind: 'autopilot', why: 'frozen-aim' }
   const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
   const missing = w.shots >= SPRAY_MANY && w.hits <= SPRAY_HITS * w.shots
   const spinning = w.shots >= SPRAY_SHOTS && w.spin >= SPIN_TURNS
-  if (w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }
+  if (!onTarget && w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }
   if (owedSec >= SHOT_OWED_SEC) return { kind: 'autopilot', why: 'not-shooting' }
   return { kind: 'active' }
 }
