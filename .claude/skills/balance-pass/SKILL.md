@@ -30,8 +30,8 @@ Same seeds, the commit before the batch against now, a few minutes of machine ti
   prompts to the agents. In Civilatum: only office work, only the agents
 
 Streamer Mode: `npx tsx scripts/balance/streamer-season.ts <seeds> <players> <days>`. Civilatum: `pnpm bot -- --profile
-<players> --seeds 12 --maxDays 25 --card`. The top of each file says what it prints. A one-note player who does as well as the
-balanced one is the finding. So is a number that changes nothing when you move it.
+<players> --seeds 12 --maxDays 25 --card`. The top of each file says what it prints. Write the players that
+are missing beside the ones that exist. A one-note player who does as well as the balanced one is the finding. So is a number that changes nothing when you move it.
 
 ## 3. Hunt the meta
 
