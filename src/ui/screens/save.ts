@@ -2,7 +2,7 @@
 // Storage can be missing, full or blocked (private windows, previews): every read and write is behind
 // try/catch, and a failure only means the feature quietly does nothing. A dev page (?fixture=, ?only=) reads
 // but never writes or clears.
-import { CAUSES } from '../../content/hr'
+import { CAUSES, GOALS } from '../../content/hr'
 import { TIERS } from '../../content/tiers'
 import { SAVE_VERSION, createGame, dispatch, step } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
@@ -149,7 +149,7 @@ function keepsRules(rules: Rules, saved: unknown, path = ''): boolean {
 function filledFixture(): GameState {
   const s = fixtureState('summary')
   const loss: Loss = { points: 1, count: 1 }
-  s.job.record = [{ day: 4, lost: Object.fromEntries(Object.keys(CAUSES).map((cause) => [cause, loss])), went: { away: { ok: 1, all: 2 } } }]
+  s.job.record = [{ day: 4, lost: Object.fromEntries(Object.keys(CAUSES).map((cause) => [cause, loss])), went: Object.fromEntries(Object.keys(GOALS).map((kind) => [kind, { ok: 1, all: 2 }])) }]
   s.job.plan = fixtureState('planOn').job.plan
   s.job.boss.lately = [58]
   s.job.boss.calls = [2]

@@ -37,6 +37,29 @@ Civilatum is a browser parody game. You play an unnamed, fictional Treasury CIO 
 being hacked. You are vibe-coding a hex strategy game called Civilatum with a fleet of Claude agents. **Score: how few
 in-game days it takes to ship Civilatum 1.0 without getting fired.**
 
+### Who you are
+
+(user, 2026-12-22) "We also have to figure out how to square this with the fact that this was like the ... Treasury CIO
+vibe coding. He's probably getting fired by appointment. or Congress. So I actually think for Civilatum the player is
+more just like a bureaucrat. Like even if their title is CIO The vibe is like corporate experience. I feel like this is a
+trope that is understood fairly well. ... this is a game kind of feeling like Office Space, rather than, say, Succession"
+
+- **A bureaucrat with a big title.** The title is Chief Information Officer, and it means what "vice president" means at a
+  bank. One year there was no money for raises, so everybody got a title. The Bureau of Fiscal Continuity has more chiefs
+  than chairs: the Chief of Staff has a staff of one, the General Counsel has been acting since 2021, and the department
+  has a CIO for every bureau. You applied for the job on a website. You have a supervisor, a timecard, a badge that expired
+  and an HR business partner.
+- **Nobody above you is important either.** Harriet Tolliver, your boss, is an Associate Deputy Director: she has a boss,
+  who has a boss. They are "upstairs". Nobody you deal with has been on television. The Secretary does not know your name,
+  and neither does Congress.
+- **You are fired the way anybody is:** by HR, on a call, with slides. Not by the Secretary, and not at a hearing.
+- **Congress and the press are weather.** They happen to the bureau. A letter from Congress is addressed to somebody six
+  levels up and reaches you forwarded nine times, with a cover sheet and a due date. A hearing is somebody else's: you make
+  the binder.
+- **Office Space, not Succession.** What is at stake is a cover sheet, a room booking, a reply-all, the microwave. Nobody
+  schemes and nobody is powerful. Everybody is tired, polite and covered by a form. No power plays, no corridors of power,
+  no urgent calls from the top.
+
 Everything in the game is fiction. No real person is named or depicted. Product names that may appear: Claude, Claude
 Code, GitHub, AWS. No logos, no Treasury seal.
 
@@ -761,10 +784,10 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   letter or the nightly review. The losses still happen and the HUD's meter shows them down to 20. From day 2 every
   rule fires you as before. A wasted day 1 ends on HR's improvement plan (below), with day 2 starting on her call.
 - **Every loss has a cause.** `adjustSecurity` takes one (`JobCause`), so nothing can take the job without going on HR's
-  record: the compiler asks. `job.losses` keeps, for today and the two days before it (`JOB_TUNING.plan.lookBackDays`),
+  record: the compiler asks. `job.record` keeps, for today and the two days before it (`JOB_TUNING.plan.lookBackDays`),
   the points each cause really took, after any floor, and how many things took them: mails and messages missed, meetings
-  skipped or silent, wrong calls, systems fallen, and for being Away the in-game minutes (`job/causes.ts`). The night
-  names the biggest ("Showing as Away cost you 16") on any day that lost ground, and the next morning's tip is about it.
+  skipped or silent, wrong calls, systems fallen, and for being Away the in-game minutes; and beside that the share of
+  each thing HR can ask about that went right (`job/record.ts`). The night names the biggest ("Showing as Away cost you 16") on any day that lost ground, and the next morning's tip is about it.
 - **Your boss texts you** (user, 2026-11-29): "so let's make the threats less of an unmistakeable thing. When I got
   fired it was a fucking surprise, ..., so it gets to be a bit of a surprise for the player as well. They get a text
   message from their boss at every threshold, with the final one being a notification that they've been put on a
@@ -789,27 +812,55 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   `JOB_TUNING.bossCall.drop` within `inSec` seconds of play that goes through a rung above the plan's brings her call in
   place of the texts: today's worst cause, what she wants, and she hangs up. Once a day and three times a run at most,
   never on a plan, and not while your name is up in a meeting.
-- **The improvement plan** (user, 2026-12-22): "It's a video conference and you have to call in ... You can pause further
-  declines until that starts. This is kind of a good chance to explain game mechanics that the player might have been
-  missing"; "they have a compressed time frame to make discrete changes and then it boosts them if they succeed. To
-  survive the pip they actually have to get their work performance up from 20 to 40. ... It absolutely should force a
-  restart and this is also, I think, good gameplay matching reality." (`job/plan.ts`, numbers in `JOB_TUNING.plan`.)
-  - **Called.** The fall that reaches 20 stops at 20, however big the hit, and HR waits on Conferral. Until you call in
-    job security cannot fall. The deadline counts from that day.
-  - **The call** (`job/joinCall`): from the work laptop's call bar (Enter there too, while no reply is started), or from
-    the next morning's brief, where it is on the calendar at 9:00 and the big button is Call in. The day cannot start
-    without it, so the hold lasts one night at most. Patrice Ommundsen reads out what took the most over the last three
-    days, up to three causes, each in in-game time and points (`content/hr.ts`, `ui/call/script.ts`), and asks for three
-    changes. While anybody is on a call the day stands still and no action lands but hanging up (`core.ts`): the arrows
-    let go, a trip under way goes on after, rings and callout clocks hold.
-  - **The changes** come from the causes you can do something about, filled up from away, mail, chat and meetings. Only what
-    you do yourself counts. The moment one is made she signs it off on your phone and its boost goes back on.
-  - **The end.** 40 on the meter (39.6 reads 40, and is) closes the file at any time. 5 PM on the last day under 40 is a
-    firing, and so is 0. A second fall to 20 brings a second, shorter plan; a third is a firing on the spot. Each firing
-    says which it was.
-  - **Seen**: the plan hangs in the work laptop's corner and on the brief in the tip's place; the HUD's job security has a
-    mark at 40 and says "HR is waiting", then "40 by Thursday". With the tip's place taken, the morning's tip comes from
-    Patrice on your phone.
+- **The improvement plan** (user, 2026-12-22): "With the performance improvement plan, that can be a cutscene. It's a video
+  conference and you have to call in and then when you click, this is just like somebody talking to you. ... It absolutely
+  should force a restart and this is also, I think, good gameplay matching reality." (`job/plan.ts`; numbers in
+  `JOB_TUNING.plan`.) Job security runs from 80 down to 20, and 20 is where people get touchy: "It feels like it reflects
+  real life. People get touchy when you do the bare minimum or look like you're trying to game the system."
+  - **Called.** The fall that reaches 20 stops at 20, however big the hit, and HR waits on Conferral. "You can pause further
+    declines until that starts." You call in from the work laptop's call bar in work hours, or from the next morning's brief,
+    where the big button is Call in; the day cannot start without it.
+  - **Her first meeting: slides.** "Forcing the player to see some PowerPoint presentation about how much they suck is
+    genuinely kind of hilarious." Patrice Ommundsen never says a number of the game's: "You don't say the numbers, 80 and
+    20. This is not like some games like roguelikes: you want to expose mechanics because crunching the numbers is part of
+    the gameplay." The game shows its own numbers (below); she has a chart, a pie and percentages of ordinary things.
+    1. A bar chart with no numbers on it. "'If I had to draw a chart, your performance X time ago, when you started ... was
+       roughly like this.' It shows a bar that's filled up to 80. ... I want to say, 'You were here' and then it's green and
+       then it says, 'Now you're here.' Then when you get here you get fired but we're actually going to ... we need you to
+       get here & points to a yellow bar that's at 2/5 high."
+    2. A pie: "the major factors so the pie chart is showing their relative importance ... three main things and then
+       other." What took the most over the last three days (`JOB_TUNING.plan.lookBackDays`); a cause under `sliceShare` of
+       it is Other. Each gets a line or two about what people saw and the one thing to know. No language model writes any of
+       it: the words are in `content/hr.ts` and `ui/call/script.ts` picks them.
+    3. The goals, with the percentage you get and the one she needs: "be on time to 75% of your meetings. respond to 75% of
+       your emails within 3 business hours. Be available at least 75% of the workday". Three of them, from the slices you can
+       do something about, filled up from availability, email, meetings and chat.
+    4. The next meeting, and that she looks at one thing in it.
+  - **On track** (`PlanGoal`). Each goal is a share, counted from her call. "If you're on track to complete it, then you get
+    the points and you immediately lose them again when you're off track. The idea is that you can't complete it early." At
+    75% or better, with enough of it to say, it holds `hold` points of job security; the moment it is not, they go. While a
+    file is open the goals are what counts: what one of them measures takes nothing by itself, nor does a bad night, so
+    three in four really is enough and nobody has to sit at the work laptop all day. What no goal measures costs as ever.
+    "It should be easy enough that if you're just sitting on your work computer and not vibe coding, you get kind of bored."
+  - **Her second meeting.** "They schedule a meeting exactly 3 days from the unskippable one." To the minute, wherever you
+    are; at nine it is the brief's button. "At the meeting it literally is just: Are you at that 40% mark?" (39.6 reads 40,
+    and is.) She says something about the goals, all, some or none of them met, and none and 40 is "sufficiently impressed by
+    your overall performance". "But whether or not you do, the question of whether you're fired is entirely dependent on
+    whether you're at 40%." Until that meeting nobody can fire you, not even at 0.
+  - **Probation.** "So once you pass, by the way, you are on probation for another week. If you get down to 20 again at the
+    end of any day, they will fire you." Seven nights, the goals go on, and at the line HR texts that she looks when the day
+    ends. At 0 you are fired on the spot, as ever. After the seventh night the file is closed and what the goals held is yours.
+  - **Again.** "After that you can go on another pip. Which is exactly the same thing. They will say 7 days again. If somehow
+    you get on a third one, they just fire you. Maybe there's even an achievement for it." On the second she says that if it
+    happens again they just do it again: "they also slightly lie to you about the third pip". The third time the deck has one
+    slide. Each firing says which it was, and the third earns "Third Time's the Charm".
+  - **Seen**: the goals and their percentages hang in the work laptop's corner and on the brief in the tip's place; the
+    HUD's job security has a mark at 40, or on probation at 20, and says when she looks. With the tip's place taken, the
+    morning's tip comes from Patrice on your phone, and so does a word the first time a goal comes on track or falls off it.
+- **The meter moves in front of you** (user, 2026-12-22): "The game can show you your score moving in real time, like if you
+  screw something up or get it right. It's more just a little bit of aesthetics that the HR person isn't using in-game
+  terms." Every change of job security shows at the meter as it happens, with its size and what it was for; showing as Away
+  is one running total that climbs for as long as you are gone, so an hour of it sits beside what a good reply earns.
 - Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.035 per unit, x1.6 while
   the breach is active), with neglect (looking at the home laptop more than twice as long as the work laptop
   during work hours: +0.03/s), with a public breach, with some off-the-rails incidents, with closing a callout
