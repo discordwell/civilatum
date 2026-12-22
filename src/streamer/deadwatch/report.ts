@@ -28,7 +28,7 @@ export const FULL_MARKS_KPM = 22.5
 /** A frozen aim is judged only over a window with someone to shoot (engine owed) for at least this long. */
 export const JUDGE_UP_SEC = 3
 /** Someone to shoot for this long since the last shot, the time the keys were elsewhere left out: not shooting. */
-export const SHOT_OWED_SEC = 8
+export const SHOT_OWED_SEC = 7
 /** Under this many widths of the view turned in a whole window, the aim is frozen: one spot held (stream.md 11). */
 export const FROZEN_TRAVEL = 0.1
 /** And with less than this of any input: a player on the keys aims by side-stepping, and turns nothing. */

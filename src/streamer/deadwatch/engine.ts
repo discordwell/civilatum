@@ -123,7 +123,7 @@ export interface Player {
    * judged by it (IDLE_SEC).
    */
   stillSec: number
-  /** Seconds of play with someone to shoot (owed) since the last shot: what shows a player who never fires. */
+  /** Seconds of play with someone to shoot since the last shot (owed): what shows a player who never fires. */
   owedSec: number
 }
 
@@ -380,14 +380,15 @@ export function traceShot(s: DeadwatchState, o: Point3, d: Point3): ShotHit {
   return { kind: 'solid', solid: wall?.solid ?? null, at, normal: { x: wall?.nx ?? 0, y: wall?.ny ?? 1, z: wall?.nz ?? 0 } }
 }
 
-/** A shot is owed to a ghoul in the clear that the player can see, or that is this close whichever way they face. */
+/** A shot is owed to a ghoul in the clear that the player can see, and half of one to one this close behind him. */
 const NEAR_M = 7
 const IN_VIEW = 0.6
-function owed(p: Player, g: Ghoul): boolean {
-  if (!g.clear) return false
+function owed(p: Player, g: Ghoul): number {
+  if (!g.clear) return 0
   const dx = g.x - p.x
   const dz = g.z - p.z
-  return Math.hypot(dx, dz) < NEAR_M || Math.abs(wrap(Math.atan2(dx, -dz) - p.yaw)) < IN_VIEW
+  if (Math.abs(wrap(Math.atan2(dx, -dz) - p.yaw)) < IN_VIEW) return 1
+  return Math.hypot(dx, dz) < NEAR_M ? 0.5 : 0
 }
 
 /**
@@ -439,10 +440,9 @@ export function step(s: DeadwatchState, input: DeadwatchInput): DeadwatchEvent[]
   s.t += DT
   s.steps++
   ghoulsStep(s, events)
-  if (s.phase === 'play' && s.ghouls.some((g) => owed(pl, g))) {
-    bucket.up += DT
-    pl.owedSec += DT
-  }
+  const due = s.phase === 'play' ? s.ghouls.reduce((most, g) => Math.max(most, owed(pl, g)), 0) : 0
+  if (due > 0) bucket.up += DT
+  pl.owedSec += due * DT
   lootStep(s, events)
   phaseStep(s, events)
   return events

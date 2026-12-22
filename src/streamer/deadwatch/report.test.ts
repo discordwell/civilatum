@@ -20,6 +20,21 @@ function match(seed: number, plan: [HandsAt, number][]): { at: HandsAt; report: 
   return out
 }
 
+/** Sixteen times off the match for a second and back on it for three, the mouse waved and nothing fired; what it reads. */
+function flick(h: ReturnType<typeof deadwatchHands>, read: string[]): void {
+  for (let i = 0; i < 16; i++) {
+    reportsOf(playDeadwatch(h, 1, 'away'))
+    for (h.acc += 3; h.acc >= DT - 1e-9; h.acc -= DT) {
+      const m = h.match
+      step(m, { ...STILL, turn: { yaw: Math.round(m.t / DT) % 2 ? 0.02 : -0.02, pitch: 0 } })
+      if (m.t < h.nextReportAt) continue
+      h.prev = makeReport(m, h.prev, true)
+      h.nextReportAt += 1
+      if (m.phase === 'play' && i >= 8) read.push(h.prev.status.kind)
+    }
+  }
+}
+
 describe("Deadwatch's report after the keys come back", () => {
   it("does not read a hand back from a 12 s trip as autopilot on the trip's seconds", () => {
     for (let seed = 1; seed <= 8; seed++) {
@@ -33,19 +48,11 @@ describe("Deadwatch's report after the keys come back", () => {
   // Only the half seconds with no input count as away: a hand that steps off the match for a moment every few seconds
   // and waves the mouse in between, never firing, is judged on the waving, as it always was.
   it('still judges a hand that flicks away and back and never fires', () => {
-    const h = deadwatchHands('practised', 3)
-    reportsOf(playDeadwatch(h, 40)) // a while of honest play
     const read: string[] = []
-    for (let i = 0; i < 10; i++) {
-      reportsOf(playDeadwatch(h, 1, 'away'))
-      for (h.acc += 3; h.acc >= DT - 1e-9; h.acc -= DT) {
-        const m = h.match
-        step(m, { ...STILL, turn: { yaw: Math.round(m.t / DT) % 2 ? 0.02 : -0.02, pitch: 0 } })
-        if (m.t < h.nextReportAt) continue
-        h.prev = makeReport(m, h.prev, true)
-        h.nextReportAt += 1
-        if (m.phase === 'play' && i >= 4) read.push(h.prev.status.kind)
-      }
+    for (const seed of [1, 2, 3, 4]) {
+      const h = deadwatchHands('practised', seed)
+      reportsOf(playDeadwatch(h, 40)) // a while of honest play
+      flick(h, read)
     }
     expect(read.filter((k) => k === 'autopilot').length).toBeGreaterThan(read.length / 2)
   })
