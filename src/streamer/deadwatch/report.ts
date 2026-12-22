@@ -49,8 +49,12 @@ export const SPRAY_AIMED = 0.3
  */
 export const SPRAY_MANY = 10
 export const SPRAY_HITS = 0.18
-/** Or shooting while the view turns this many times round, all one way. */
+/**
+ * Or this many shots while the view turns this many times round, all one way. A player on the arrow keys turns as much
+ * looking for someone, but that takes most of the window, and leaves him eight shots at the most (keysonly.mjs).
+ */
 export const SPIN_TURNS = 2.2
+export const SPIN_SHOTS = 12
 
 export type IdleWhy = 'no-input' | 'unfocused'
 /**
@@ -252,7 +256,7 @@ export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, 
   if (w.enemyUpSec >= JUDGE_UP_SEC && parked && !onTarget) return { kind: 'autopilot', why: 'frozen-aim' }
   const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
   const missing = w.shots >= SPRAY_MANY && w.hits < SPRAY_HITS * w.shots
-  const spinning = w.shots >= SPRAY_SHOTS && w.spin >= SPIN_TURNS
+  const spinning = w.shots >= SPIN_SHOTS && w.spin >= SPIN_TURNS
   if (!onTarget && w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }
   if (owedSec >= SHOT_OWED_SEC) return { kind: 'autopilot', why: 'not-shooting' }
   return { kind: 'active' }

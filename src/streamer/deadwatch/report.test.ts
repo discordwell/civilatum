@@ -255,7 +255,9 @@ describe('a player on the keyboard', () => {
 
   it('is playing while he hits what he shoots at, however much or little he turns', () => {
     expect(read({ spin: 2.6, aimTravel: 12 })).toBe('active')
-    expect(read({ spin: 2.6, aimTravel: 12, hits: 1 })).toBe('spraying')
+    expect(read({ spin: 2.6, aimTravel: 12, hits: 4, shots: 20 })).toBe('spraying')
+    // Turning round to find someone, he hit two of eight down the aisle.
+    expect(read({ spin: 2.6, aimTravel: 12, hits: 2, shots: 8 })).toBe('active')
     expect(read({ aimTravel: 0.02, inputSec: 0.3 })).toBe('active')
     expect(read({ aimTravel: 0.02, inputSec: 0.3, hits: 0, kills: 0 })).toBe('frozen-aim')
   })
