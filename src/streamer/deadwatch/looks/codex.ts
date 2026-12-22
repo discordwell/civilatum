@@ -1,6 +1,6 @@
 // The last service. Cold glazed brick, red enamel and islands of tungsten in the rain.
 import { poseOf, type Ghoul } from '../bodies'
-import { healthShare, hudBoxes, hudUnit, toPicture } from '../hud'
+import { apart, healthShare, hudBoxes, hudUnit, toPicture } from '../hud'
 import type { Frame, MakeLook } from '../look'
 import { CEILING, COLS, OPENINGS, ROWS, SOLIDS, type Point3 } from '../map'
 import { Quads, multiply, perspective, program, unitBox, viewOf } from './gl'
@@ -1469,16 +1469,20 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
     if (k === 'head') ticks(19, 4, amber, 2)
   }
   c.restore()
-  for (const p of H.pops) {
+  const pops = H.pops.flatMap((p) => {
     const loc = toPicture(f.eye, p.at, w, h)
-    if (!loc) continue
+    if (!loc) return []
     const y = max(16, loc.y - u * (24 + p.age * 67))
     const width = (p.big ? 144 : 54) * u
     const x = safe(max(width / 2, min(w - width / 2, loc.x)), y, width, 22)
+    return [{ p, box: { x: x - width / 2, y: y - 11 * u, w: width, h: 22 * u } }]
+  })
+  apart(pops.map((q) => q.box)).forEach((b, i) => {
+    const { p } = pops[i]
     c.globalAlpha = sat((.9 - p.age) * 4)
-    ticket(x - width / 2, y - 11 * u, width, 22 * u)
-    text(p.text, x, y, p.big ? 16 : 14, p.big ? amber : paper, 'center', width - 12 * u)
-  }
+    ticket(b.x, b.y, b.w, b.h)
+    text(p.text, b.x + b.w / 2, b.y + b.h / 2, p.big ? 16 : 14, p.big ? amber : paper, 'center', b.w - 12 * u)
+  })
   c.globalAlpha = 1
   function strip(t: string, y: number, width: number, size: number, tint: string) {
     const ht = max(17, (size + 9) * u)

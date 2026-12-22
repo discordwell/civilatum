@@ -4,7 +4,7 @@
 // depot's departure board: amber figures on black flaps.
 import { poseOf } from '../bodies'
 import type { Ghoul } from '../bodies'
-import { healthShare, hudBoxes, hudUnit, toPicture } from '../hud'
+import { apart, healthShare, hudBoxes, hudUnit, toPicture } from '../hud'
 import type { Box, Hud } from '../hud'
 import type { Frame, MakeLook } from '../look'
 import { CEILING, COLS, LINTEL, OPENINGS, ROWS, SILL, SOLIDS, castRay } from '../map'
@@ -1008,7 +1008,7 @@ function drawHud(ctx: Ctx, f: Frame): void {
   type(ctx, 21 * u, 800)
   words(ctx, hud.score.toLocaleString('en-US'), x, b.y + pad * 1.5 + 11 * u, PALE)
   type(ctx, 12 * u, 600)
-  words(ctx, `${hud.kills} kills`, x, b.y + pad * 1.5 + 33 * u, DIM)
+  words(ctx, `${hud.kills} ${hud.kills === 1 ? 'kill' : 'kills'}`, x, b.y + pad * 1.5 + 33 * u, DIM)
   if (hud.next === null) words(ctx, `${hud.left} left`, x, b.y + pad * 1.5 + 52 * u, AMBER)
 
   // Health: a tube of light that empties.
@@ -1038,7 +1038,7 @@ function drawHud(ctx: Ctx, f: Frame): void {
   words(ctx, `/ ${hud.gun.mag}`, right, g.y + pad * 1.1 + 22 * u, DIM, 'right')
   type(ctx, 11.5 * u, 700, tight ? 'condensed' : 'normal')
   words(ctx, hud.gun.name.toUpperCase(), g.x + pad * 1.2, g.y + pad * 1.1 + 9 * u, PALE)
-  if (hud.gun.spare !== null) words(ctx, `+${hud.gun.spare} shells`, g.x + pad * 1.2, g.y + pad * 1.1 + 26 * u, DIM)
+  if (hud.gun.spare !== null) words(ctx, `+${hud.gun.spare} ${hud.gun.spare === 1 ? 'shell' : 'shells'}`, g.x + pad * 1.2, g.y + pad * 1.1 + 26 * u, DIM)
   const line = { x: g.x + pad * 1.2, y: g.y + g.h - pad * 1.55, w: g.w - pad * 2.7 }
   ctx.fillStyle = 'rgba(255,255,255,.14)'
   ctx.fillRect(line.x, line.y, line.w, 3 * u)
@@ -1046,14 +1046,21 @@ function drawHud(ctx: Ctx, f: Frame): void {
   ctx.fillRect(line.x, line.y, line.w * (hud.gun.reload ?? hud.gun.ammo / hud.gun.mag), 3 * u)
 
   if (hud.down === null && !hud.ask) drawCrosshair(ctx, hud, cx, cy, u)
-  for (const p of hud.pops) {
+  const pops = hud.pops.flatMap((p) => {
     const q = toPicture(f.eye, P(p.at.x, p.at.y + 0.25 + p.age * 0.45, p.at.z), W, H)
-    if (!q) continue
+    if (!q) return []
+    const size = (p.big ? 15 : 13) * u
+    type(ctx, size, 800)
+    const w = ctx.measureText(p.text).width + 6 * u
+    return [{ p, size, box: { x: q.x - w / 2, y: Math.min(q.y, cy - 26 * u) - size * 0.65, w, h: size * 1.3 } }]
+  })
+  apart(pops.map((q) => q.box)).forEach((b, i) => {
+    const { p, size } = pops[i]!
     ctx.globalAlpha = clamp01((0.9 - p.age) * 3)
-    type(ctx, (p.big ? 15 : 13) * u, 800)
-    words(ctx, p.text, q.x, Math.min(q.y, cy - 26 * u), p.big ? AMBER : PALE, 'center')
+    type(ctx, size, 800)
+    words(ctx, p.text, b.x + b.w / 2, b.y + b.h / 2, p.big ? AMBER : PALE, 'center')
     ctx.globalAlpha = 1
-  }
+  })
   if (hud.banner) {
     const y = H * 0.21
     ctx.globalAlpha = clamp01((1.6 - hud.banner.age) * 3)

@@ -75,6 +75,15 @@ export class Controls {
     return true
   }
 
+  private down(...codes: string[]): 0 | 1 {
+    return codes.some((c) => this.held.has(c)) ? 1 : 0
+  }
+
+  /** Shift is down with a walk key: to run, and for no chord of the desk's. */
+  get running(): boolean {
+    return this.down('ShiftLeft', 'ShiftRight') === 1 && this.down('KeyW', 'KeyA', 'KeyS', 'KeyD') === 1
+  }
+
   keyUp(code: string): void {
     this.held.delete(code)
   }
@@ -100,7 +109,6 @@ export class Controls {
 
   /** The input for one step, taking what has gathered since the last. */
   next(): DeadwatchInput {
-    const down = (...codes: string[]): number => (codes.some((c) => this.held.has(c)) ? 1 : 0)
     const turn = { yaw: 0, pitch: 0 }
     let trigger = this.button || this.held.has('Space')
     // A pull needs the trigger let go before it: one step of rest between two quick ones. It fires where the view was
@@ -113,15 +121,15 @@ export class Controls {
       this.pending = { yaw: 0, pitch: 0 }
     }
     this.wasTrigger = trigger
-    this.keyTurn.yaw = ramp(this.keyTurn.yaw, down('ArrowRight') - down('ArrowLeft'))
-    this.keyTurn.pitch = ramp(this.keyTurn.pitch, down('ArrowUp') - down('ArrowDown'))
+    this.keyTurn.yaw = ramp(this.keyTurn.yaw, this.down('ArrowRight') - this.down('ArrowLeft'))
+    this.keyTurn.pitch = ramp(this.keyTurn.pitch, this.down('ArrowUp') - this.down('ArrowDown'))
     turn.yaw += this.keyTurn.yaw * KEY_TURN.yaw * DT
     turn.pitch += this.keyTurn.pitch * KEY_TURN.pitch * DT
     const input: DeadwatchInput = {
-      walk: { fwd: down('KeyW') - down('KeyS'), side: down('KeyD') - down('KeyA') },
+      walk: { fwd: this.down('KeyW') - this.down('KeyS'), side: this.down('KeyD') - this.down('KeyA') },
       turn,
       trigger,
-      run: down('ShiftLeft', 'ShiftRight') === 1,
+      run: this.down('ShiftLeft', 'ShiftRight') === 1,
       reload: this.reload,
       swap: this.swap,
       talk: this.talk,

@@ -36,6 +36,22 @@ export interface KeyPress {
   repeat?: boolean
 }
 
+/**
+ * Shift is down to run in Deadwatch (its window says so: runShift), and is no part of a chord until it is let go, wherever
+ * the keys go meanwhile. Regression (verify-fps-w3s-r1): Alt+1 while running was Alt+Shift+1, which loads layout 1: it
+ * took Deadwatch off the stream and gave the keys to a terminal, not to chat.
+ */
+let shiftRuns = false
+export const runShift = (): void => {
+  shiftRuns = true
+}
+
+/** Whether Shift is held as part of the chord this press makes. Asked of every press, before any window sees it. */
+export function chordShift(e: { code: string; shiftKey: boolean; repeat?: boolean }): boolean {
+  if (!e.shiftKey || (e.code.startsWith('Shift') && !e.repeat)) shiftRuns = false
+  return e.shiftKey && !shiftRuns
+}
+
 const ARROW_ZONE: Partial<Record<string, Zone>> = {
   ArrowLeft: 'left',
   ArrowRight: 'right',
@@ -108,12 +124,14 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   const d = s.desk
   if (!k.alt) {
     if (k.code === 'Tab') return [{ type: 'desk/cycle', dir: k.shift ? -1 : 1 }]
-    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for SENSES.emoteSec.
-    if (k.code === 'Equal' && !k.shift) return [{ type: 'stream/emote', expr: 'happy' }]
-    if (k.code === 'Minus' && !k.shift) return [{ type: 'stream/emote', expr: 'frustrated' }]
+    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for SENSES.emoteSec. With Shift they
+    // are + and _ for whatever is being typed, and in a game nothing is.
+    const game = handsOnGame(s)
+    if (k.code === 'Equal' && (!k.shift || game)) return [{ type: 'stream/emote', expr: 'happy' }]
+    if (k.code === 'Minus' && (!k.shift || game)) return [{ type: 'stream/emote', expr: 'frustrated' }]
     // (play-w3d defect 2) A playtest, Deadwatch or Gacha Gamblor holds every key, so the Say box is out of reach: T is
     // the mouth there, a line a press. Anywhere else T is a letter for the pane.
-    if (k.code === 'KeyT' && !k.shift && handsOnGame(s)) return [{ type: 'stream/callout' }]
+    if (k.code === 'KeyT' && game) return [{ type: 'stream/callout' }]
     return null
   }
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]
@@ -224,7 +242,10 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
 const editable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
-/** Alt+Shift+M mutes and unmutes every sound, on every screen. A bare M is a letter, and Alt+M minimizes. */
+/**
+ * Alt+Shift+M mutes and unmutes every sound, on every screen. A bare M is a letter, and Alt+M minimizes. Its Shift
+ * counts even while it is held to run in Deadwatch: silence by mistake is a press to undo, a game off the stream is not.
+ */
 export const isMuteKey = (k: KeyPress): boolean => k.code === 'KeyM' && !!k.alt && !!k.shift && !k.ctrl && !k.meta
 
 /**
@@ -238,6 +259,7 @@ export function installKeys(): () => void {
   installAudio()
   const pressedLive = new WeakSet<Event>()
   const onPress = (e: KeyboardEvent): void => {
+    chordShift(e)
     if (getState().clock.phase === 'live') pressedLive.add(e)
   }
   const onKey = (e: KeyboardEvent): void => {
@@ -249,8 +271,8 @@ export function installKeys(): () => void {
     }
     const s = getState()
     if (!pressedLive.has(e) || s.clock.phase !== 'live') return
-    const { code, key, altKey: alt, shiftKey: shift, ctrlKey: ctrl, metaKey: meta, repeat } = e
-    const out = liveKey({ code, key, alt, shift, ctrl, meta, repeat }, s)
+    const { code, key, altKey: alt, ctrlKey: ctrl, metaKey: meta, repeat } = e
+    const out = liveKey({ code, key, alt, shift: chordShift(e), ctrl, meta, repeat }, s)
     if (out === null) return
     e.preventDefault()
     for (const a of out) act(a)
