@@ -32,12 +32,15 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   Whole games (12 seeds, 25 days): the expert wins on day 8.8 (was 9.0), the average player on 12.3 (was 11.8), both at 99-100. The
   beginner ends day 1 at 56 (was 58), is at 70 on days 2-3 (was 75), then at 96 and 99, and wins 7 of 12. Without the easy first
   day it was 45 and 65. Nine to five, office / Claude: average 33/60, 35/54, 38/53, 47/43 (was 26/67, 30/60, 33/58, 39/51).
-- **Found**: six office upgrades are not worth their price. Auto-reply and the deputy only answer what has already run out, and in a
-  whole game the average player meets 153 emails and 72 chats, of which 2 run out. The notetaker answers half the times you are
-  called on, which a player who came to the meeting answers anyway. The phish filter, the SOC playbook and the cross-laptop alerts
-  save a few seconds each. Bought first, the six answer 0.2 messages and 2 callouts a game, and the win comes on day 14.8, not
-  12.1, at the same performance. Asked the owner what to do.
-- **What happened**:
+- **Found**: the office upgrades buy time away, not a sooner win. Owned from the first minute (96 seeds, 8 days): somebody who looks
+  in every hour averages 97 to 99 with or without them; the beginner's hands, gone four hours at a time, average 61 with none, 86
+  with the Mouse Jiggler alone, 78 with the other six and 95 with all seven. Auto-reply and the deputy leave the pile as it was:
+  they answer only what has run out. This entry first said six of them were not worth their price, because buying them first moved
+  the win from day 12.1 to 14.8. That measured the wrong thing: the average bot is back at the work laptop 9 times a workday, after
+  30 in-game minutes, and the expert 14 times, so nothing is left to run out.
+- **What happened**: they stay as they are (user, 2026-12-23): "Totally fine to have these upgrades. Not every player wants to be
+  locked into the office; ... these seem quite powerful and the main rason not being used is because the agent doesn't care about
+  QOL and will happily bop, bop, bop from the laptop to the computer all day".
 
 ## 2026-12-22: Civilatum, the pressure is the office, and its emergencies stay rare
 

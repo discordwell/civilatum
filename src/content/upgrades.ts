@@ -4,6 +4,8 @@
 // number raises it to at least that level.
 // Costs climb with tier ($30-80 at tier 0, $450-850 at tier 5); agentWork is about 11% of that tier's need through
 // tier 3, and 13-23% at tiers 4 and 5, whose needs fell when their usage per second rose (content/tiers.ts).
+// The office ones buy time away from the desk, and stay (user, 2026-12-23): "Totally fine to have these upgrades. Not every
+// player wants to be locked into the office". The simulated player hops back all day, so its win day says nothing about them.
 import type { UpgradeDef } from '../sim/types'
 
 export const UPGRADES: UpgradeDef[] = [
