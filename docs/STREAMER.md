@@ -6,8 +6,6 @@ called VIBESLOP with Claude, and you keep chat entertained while it works. Chat'
 bring money, and money pays for Claude. **Score: the stream day and the clock time you publish VIBESLOP. Lower
 is better.**
 
-Streamer Mode is on the branch `streamer/main`.
-
 This page has two parts. "Playing" is for a player: how a run goes, what each window does, the keys, and what the
 game does with your microphone and camera. "Inside the code" is for a maintainer: where each part lives, the rules the
 code keeps, the dev pages, the scripts, the tests, and where the numbers and the owner's decisions are. How the two

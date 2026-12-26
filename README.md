@@ -10,8 +10,7 @@ address, built by its own command: Civilatum at `discordwell.com/civilatum/` (`p
 - **Streamer Mode.** You are the streamer xQc, live. You vibe code a Roblox game called VIBESLOP with Claude agents
   while you keep chat entertained: you talk, spin Gacha Gamblor, shoot in Deadwatch, answer chat and your inbox, and
   arrange one crowded screen so that what is on stream is worth watching. Your microphone and camera can be part of how
-  you play, and every sense also has keys. Publish VIBESLOP in as few stream days as you can. Streamer Mode is on the
-  branch `streamer/main`.
+  you play, and every sense also has keys. Publish VIBESLOP in as few stream days as you can.
 
 Everything in Civilatum is fiction: every person, bureau, outlet and hacker group is made up. Streamer Mode's player is
 xQc, drawn as an original cartoon, and its guests are real people. Its chat uses made-up handles. Both games use real

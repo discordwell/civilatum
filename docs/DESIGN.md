@@ -3,7 +3,7 @@
 This repository holds two browser parody games, Civilatum and Streamer Mode. Each is a game of its own, on its own page
 at its own address: Civilatum at `discordwell.com/civilatum/`, Streamer Mode at `discordwell.com/streamer/`. This page
 has how the two are kept apart, and Civilatum's design. Streamer Mode's design, its controls and what it does with the
-player's microphone and camera are in `docs/STREAMER.md`. Streamer Mode is on the branch `streamer/main`.
+player's microphone and camera are in `docs/STREAMER.md`.
 
 ## Two games, two pages
 
