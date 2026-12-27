@@ -1,13 +1,14 @@
 // The project: the game you are building. Agent output becomes progress after the slop tax, progress climbs
 // the tiers in content/tiers.ts, and reaching the final tier wins the run. Output that lands in the repo
 // during work hours is public commits unless opsec hides it; screenshots and research bring wishlists,
-// and from Closed Beta the game earns money every night.
+// and from Closed Beta the game earns money every night, and so can a Patreon.
 import { SIM_MIN_PER_SEC } from '../../types'
-import type { Agent, DaySummary, GameState, System } from '../../types'
+import type { Agent, DaySummary, GameState, PatreonPage, System } from '../../types'
 import type { TierDef } from '../../../content/types'
 import { DEV_HANDLE, FINAL_TIER, TIERS } from '../../../content/tiers'
 import { WON_ENDINGS, rankFor } from '../../../content/endings'
-import { canUse, clamp, emit, endGame, isWorkHours, toast } from '../../util'
+import { PATREON_NAMES } from '../../../content/patreon'
+import { canUse, clamp, emit, endGame, fmtMoney, isWorkHours, toast } from '../../util'
 import { earn } from '../economy'
 import { adjustHeat } from '../job'
 import { addPost } from '../feed'
@@ -87,6 +88,29 @@ export function revenueTonight(s: GameState): number {
   return Math.round(s.mods.revenuePerDay + s.project.wishlists * PROJECT_TUNING.wishlistPayout)
 }
 
+/**
+ * What Claude is waiting to hear about your Patreon, once it has rewritten it: which of its two drafts, or, after you
+ * asked for the truth and it put that up, whether it may stay. Until you say, the old page is up and pays what it did.
+ */
+export function patreonAsks(s: GameState): 'drafts' | 'truth' | null {
+  const { page, settled } = s.project.patreon
+  if (settled || !s.upgrades.owned.includes('patreon-boost')) return null
+  return page === 'claude' ? 'truth' : 'drafts'
+}
+
+/** What patrons pay tonight. Every page Claude wrote pays the same (user, 2026-12-27: "All 3 options behave the same"). */
+export function patreonTonight(s: GameState): number {
+  const pays = s.mods.patreonPerDay
+  return s.project.patreon.page === 'placeholder' ? Math.min(pays, PROJECT_TUNING.patreonPlain) : pays
+}
+
+function answerPatreon(s: GameState, page: PatreonPage): void {
+  const asks = patreonAsks(s)
+  if (!asks || (asks === 'drafts' && page === 'placeholder')) return
+  s.project.patreon = { page, settled: asks === 'truth' || page !== 'claude' }
+  if (s.project.patreon.settled) toast(s, `Your Patreon: "${PATREON_NAMES[page]}" Patrons pay ${fmtMoney(patreonTonight(s))} a night.`, 'good', 'home')
+}
+
 function climbTiers(s: GameState): void {
   const p = s.project
   while (p.tier < FINAL_TIER && p.progress >= tierNeed(s)) {
@@ -154,6 +178,13 @@ function payRevenue(s: GameState, summary: DaySummary): void {
   summary.money.push({ label: 'Civilatum sales', amount, tone: 'good' })
 }
 
+function payPatrons(s: GameState, summary: DaySummary): void {
+  const amount = patreonTonight(s)
+  if (amount <= 0) return
+  earn(s, amount, 'Patreon')
+  summary.money.push({ label: 'Patreon', amount, tone: 'good' })
+}
+
 function summaryNotes(s: GameState, summary: DaySummary): void {
   const p = s.project
   const notes = summary.notes
@@ -186,6 +217,7 @@ export const projectSystem: System = {
       lostToday: 0,
       lastScreenshotTier: 0,
       outputBatch: { units: 0, visible: 0, reportIn: PROJECT_TUNING.outputReportSec },
+      patreon: { page: 'placeholder', settled: false },
     }
   },
   onDayStart(s) {
@@ -207,13 +239,16 @@ export const projectSystem: System = {
     }
   },
   handle(s, a) {
-    if (a.type !== 'feed/postScreenshot') return false
-    if (canUse(s, 'home')) postScreenshot(s)
+    if (a.type !== 'feed/postScreenshot' && a.type !== 'project/patreon') return false
+    if (!canUse(s, 'home')) return true
+    if (a.type === 'project/patreon') answerPatreon(s, a.page)
+    else postScreenshot(s)
     return true
   },
   onDayEnd(s, summary) {
     reportOutput(s)
     payRevenue(s, summary)
+    payPatrons(s, summary)
     summaryNotes(s, summary)
   },
 }

@@ -172,6 +172,7 @@ const MOD_WORDS: Partial<Record<keyof Mods, { label: string; fmt: (v: number) =>
   typingMult: { label: 'Typing speed', fmt: (v) => `×${fmtNum(v)}` },
   revenuePerDay: { label: 'Revenue', fmt: (v) => `$${fmtNum(v)}/day` },
   wishlistRate: { label: 'Wishlists', fmt: (v) => `${fmtNum(v)}/day` },
+  patreonPerDay: { label: 'Patrons', fmt: (v) => `$${fmtNum(v)}/day` },
 }
 const BOOL_WORDS: Partial<Record<keyof Mods, string>> = {
   autonomousUnlocked: 'Long-running mode unlocked',

@@ -152,6 +152,8 @@ export function actionPlace(a: Action): { view: View; tab?: HomeTab } | null {
       return { view: 'home', tab: 'agents' }
     case 'upgrades':
       return { view: 'home', tab: 'research' }
+    case 'project':
+      return { view: 'home' }
     case 'compute':
       return { view: 'home', tab: 'cloud' }
     case 'feed':

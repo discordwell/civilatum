@@ -277,6 +277,21 @@ export const UPGRADES: UpgradeDef[] = [
     mods: [{ key: 'heatDecay', op: 'add', value: 0.02 }],
   },
   {
+    // (user, 2026-12-27) "when your game reaches the stage where you'll need money to run more parallel accounts, you can set
+    // up a Patreon (Claude research). as a kinda throwaway joke you don't get a lot of interest!"
+    id: 'patreon', name: 'Patreon Page', category: 'revenue', tier: 4, cost: 60, agentWork: 45, requires: [],
+    flavor: 'Step 1 of 9: "Tell people who you are!" You clicked Skip.',
+    effect: 'Patrons pay you $12 every night.',
+    mods: [{ key: 'patreonPerDay', op: 'add', value: 12 }],
+  },
+  {
+    // (user, 2026-12-27) "So you have to research 'boost my Patreon'". Done, Claude has a question (project patreonAsks).
+    id: 'patreon-boost', name: 'Boost My Patreon', category: 'revenue', tier: 4, cost: 160, agentWork: 90, requires: ['patreon'],
+    flavor: '"Placeholder Developer is making games!" has two patrons. One of them is you.',
+    effect: 'Claude rewrites your page. Patrons pay $100 every night instead of $12.',
+    mods: [{ key: 'patreonPerDay', op: 'add', value: 88 }],
+  },
+  {
     id: 'early-access', name: 'Early Access Page', category: 'revenue', tier: 4, cost: 350, agentWork: 138, requires: [],
     flavor: 'A store page listing features that exist, will exist, or were mentioned once by an agent. Also a five-legged horse.',
     effect: 'Civilatum earns $200 every night.',

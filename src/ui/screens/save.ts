@@ -193,12 +193,19 @@ const saveShape = (): string => referenceOf().shape
 
 /**
  * The shapes of builds whose saves this one takes, and what makes each one's save this build's. 858047d1 is the page
- * from 2026-12-06 to the improvement plan (2026-12-22), d41909d1 the one from there to the graded replies (2026-12-22): the
- * owner may have a run in progress on either.
+ * from 2026-12-06 to the improvement plan (2026-12-22), d41909d1 the one from there to the graded replies (2026-12-22),
+ * ca939938 the one from there to the Patreon (2026-12-27): the owner may have a run in progress on any of them.
  */
 const UPGRADES: Partial<Record<string, (s: GameState) => void>> = {
-  '858047d1': (s) => (beforePlans(s), withGrades(s)),
-  d41909d1: (s) => (withoutPublic(s), withGrades(s)),
+  '858047d1': (s) => (beforePlans(s), withGrades(s), withPatreon(s)),
+  d41909d1: (s) => (withoutPublic(s), withGrades(s), withPatreon(s)),
+  ca939938: withPatreon,
+}
+
+/** Until 2026-12-27 there was no Patreon. */
+function withPatreon(s: GameState): void {
+  s.project.patreon = { page: 'placeholder', settled: false }
+  s.mods.patreonPerDay = 0
 }
 
 /** Until 2026-12-22 a reply was good or it was not. */

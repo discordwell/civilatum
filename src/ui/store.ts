@@ -1,6 +1,6 @@
 // The one bridge between React and the sim. The sim mutates one GameState in place; React re-renders on a
 // version counter. Components call useGame() to read and act() to dispatch.
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { createGame, dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import type { FixtureName } from '../sim/fixtures'
@@ -92,7 +92,7 @@ export function simRate(): number {
  * words, up to 0.9 s), so you move on the press. The ticks after it repay the time (ticks.ts): the clock keeps its pace.
  */
 export function quicken(): void {
-  if (state.clock.phase !== 'day' || state.clock.paused || !takeEarly(ticks, timeScale())) return
+  if (holds > 0 || state.clock.phase !== 'day' || state.clock.paused || !takeEarly(ticks, timeScale())) return
   step(state, TICK_SEC)
   publish()
 }
@@ -138,12 +138,21 @@ export function useGame(): GameState {
   return state
 }
 
+/** The day stands still while anything that uses this is on screen: a window to read, not to race. */
+let holds = 0
+export function useHoldDay(): void {
+  useEffect(() => {
+    holds++
+    return () => void holds--
+  }, [])
+}
+
 let last = 0
 function frame(now: number): void {
   const dt = Math.min(0.25, (now - last) / 1000) // a backgrounded tab does not fast-forward
   last = now
   // The sim always steps TICK_SEC; type mode takes fewer steps a second (ticks.ts).
-  const due = advance(ticks, dt, timeScale())
+  const due = holds > 0 ? 0 : advance(ticks, dt, timeScale())
   for (let i = 0; i < due; i++) step(state, TICK_SEC)
   if (due > 0) publish()
   requestAnimationFrame(frame)

@@ -4,6 +4,7 @@
 import { useEffect } from 'react'
 import { agentSlots } from '../../sim/systems/compute'
 import { fleetEfficiency } from '../../sim/systems/agents'
+import { patreonAsks } from '../../sim/systems/project'
 import { DAY_START_MIN } from '../../sim/types'
 import type { GameState, HomeTab } from '../../sim/types'
 import { clamp, fmtClock } from '../../sim/util'
@@ -22,6 +23,7 @@ import { ChainBadge } from './agents/Arcade'
 import { armed, cardUp, deferCard, homeJuice, juiceFrame, liveBroke, liveResult, paneJuice, reopenCard } from './agents/juice'
 import { fleetLine, focusedAgent, gridLayout, isSpent, permissionHint, permissionTarget, slotUse, statusView } from './agents/model'
 import { PreviewCard, UsagePanel } from './agents/SidePanels'
+import { PatreonWindow } from './patreon/PatreonWindow'
 import { CloudTab } from './tabs/CloudTab'
 import { FeedTab } from './tabs/FeedTab'
 import { ResearchTab } from './tabs/ResearchTab'
@@ -73,6 +75,7 @@ export function HomeScreen() {
   // registers before any tab panel's handler.
   const onKey = (e: KeyboardEvent): boolean => {
     const st = getState()
+    if (patreonAsks(st)) return true // the window over the terminals has the keys
     const mode = inputMode()
     const on = focusedAgent(st)
     const k = pressHomeKey(j, st, e, performance.now(), { mode, marked: mode === 'type' && marked('home', on?.id, on?.draft.length ?? 0) })
@@ -128,6 +131,7 @@ export function HomeScreen() {
   const layout = gridLayout(agents.length)
   const panel = tab === 'research' ? <ResearchTab /> : tab === 'cloud' ? <CloudTab /> : null
   const vis = s.mods.agentVisibility
+  const asks = s.player.view === 'home' ? patreonAsks(s) : null
   // The shell leaves the home side's toasts to this screen (shellToastSides), on every tab. Over a decision card
   // they sit above it, never on it; on the feed, in its rail's free space, never on a post or an issue.
   const toasts = <ToastStack className="hs-toasts" toasts={s.toasts} side="home" max={3} />
@@ -209,6 +213,7 @@ export function HomeScreen() {
         </div>
         <HomeTabs s={s} />
         <Tmux s={s} focusId={focusId} />
+        {asks && <PatreonWindow s={s} asks={asks} />}
       </div>
     </WorldScope>
   )

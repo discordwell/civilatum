@@ -401,7 +401,10 @@ export interface ProjectState {
   lostToday: number // progress agents destroyed today
   lastScreenshotTier: number // highest tier you have posted a screenshot of (0 = none yet)
   outputBatch: { units: number; visible: number; reportIn: number } // output not yet reported in an 'output' event
+  patreon: { page: PatreonPage; settled: boolean } // settled: you have told Claude which rewrite of it to keep (patreonAsks)
 }
+/** Who your Patreon says you are (content/patreon.ts). placeholder: whoever the form says, because you clicked Skip. */
+export type PatreonPage = 'placeholder' | 'claire' | 'studio' | 'claude'
 
 // ---------- money and body (owner: economy) ----------
 export interface LedgerEntry { label: string; amount: number }
@@ -502,6 +505,7 @@ export interface Mods {
   // revenue
   revenuePerDay: number // flat income from the game
   wishlistRate: number
+  patreonPerDay: number // what patrons pay a night, for a page worth reading
 }
 
 /**
@@ -702,6 +706,7 @@ export type Action =
   | { type: 'feed/closeIssue'; issueId: string } // cite the Code of Conduct
   | { type: 'feed/fixIssue'; issueId: string }
   | { type: 'feed/postScreenshot' }
+  | { type: 'project/patreon'; page: PatreonPage } // answer Claude about your Patreon (patreonAsks)
   // food
   | { type: 'economy/eat'; foodId: string } // at the fridge
   | { type: 'economy/order'; foodId: string } // Hungr on the phone, anywhere you stand, only while you are hangry

@@ -1,0 +1,49 @@
+/* A page of the open web, in daylight, over the glowing terminals. Its two halves: the page, and Claude asking about it. */
+.ptn { position: absolute; inset: 0; z-index: 40; display: flex; padding: 16px 34px; background: rgba(10, 8, 24, 0.66); backdrop-filter: blur(3px) saturate(0.8); -webkit-backdrop-filter: blur(3px) saturate(0.8); }
+.ptn-window { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: #faf6ee; box-shadow: 0 0 0 1.5px var(--home-line), 0 30px 80px rgba(0, 0, 0, 0.65); animation: ptn-in 0.26s var(--ease-snap); }
+@keyframes ptn-in { from { transform: translateY(18px) scale(0.98); opacity: 0; } }
+
+.ptn-bar { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; background: #2a2450; color: var(--home-dim); font-size: 13px; }
+.ptn-bar i { width: 11px; height: 11px; border-radius: 50%; background: #5a4f94; }
+.ptn-bar span { flex: 1; margin: 0 10px; padding: 4px 14px; border-radius: 99px; background: #1c1738; color: var(--home-text); }
+.ptn-bar b { padding: 3px 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); color: var(--home-text); }
+.ptn-bar b.is-live { background: #d8402f; color: #fff; }
+
+.ptn-page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 14px 24px 18px; font-family: var(--font-work); color: #241b2f; }
+.ptn-now { flex: none; display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.ptn-now svg { width: 34px; height: 34px; }
+.ptn-now span, .ptn-now em { color: #776d80; }
+.ptn-now em { margin-left: auto; }
+
+.ptn-drafts { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.ptn-drafts article { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #e4dccd, 0 8px 22px rgba(60, 40, 30, 0.1); }
+.ptn-drafts svg { flex: 1; min-height: 0; width: 100%; display: block; }
+.ptn-drafts h3 { flex: none; margin: 14px 20px 6px; font-size: 27px; font-weight: 800; line-height: 1.1; }
+.ptn-drafts small { font-size: 17px; font-weight: 500; color: #776d80; }
+.ptn-drafts p { flex: none; margin: 0 20px 18px; font-size: 16px; line-height: 1.45; }
+
+.ptn-truth { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 14px 34px; }
+.ptn-hi { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; }
+.ptn-hi h2 { margin: 0; font-size: 44px; font-weight: 850; line-height: 1; }
+.ptn-count { margin-left: auto; display: inline-flex; align-items: baseline; gap: 8px; font-size: 24px; font-weight: 700; color: #776d80; }
+.ptn-count.is-up { color: #1f7a45; }
+.ptn-count small { font-size: 16px; font-weight: 600; }
+.ptn-who { display: flex; flex-direction: column; gap: 16px; }
+.ptn-who p, .ptn-game { margin: 0; font-size: 21px; line-height: 1.4; }
+.ptn-who u { font-weight: 800; text-decoration: none; background: #ffe08a; padding: 0 4px; }
+.ptn-who figure { align-self: center; width: 400px; height: 256px; margin: 0; overflow: hidden; border: 8px solid #fff; border-bottom-width: 22px; box-shadow: 0 6px 18px rgba(60, 40, 30, 0.28); transform: rotate(-3deg); }
+.ptn-who { grid-row: 2 / 4; }
+.ptn-shot { position: relative; min-height: 0; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 1px #d9cfbe, 0 8px 22px rgba(60, 40, 30, 0.16); }
+
+.ptn-mark { flex: none; display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #c9643f; color: #fff6ec; font-family: var(--font-home); font-size: 30px; line-height: 1; }
+.ptn-hi .ptn-mark { width: 70px; height: 70px; font-size: 46px; }
+
+.ptn-talk { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 16px 24px 18px; background: linear-gradient(180deg, #221c49, #1a1538); color: var(--home-text); }
+.ptn-says { display: flex; align-items: flex-start; gap: 14px; }
+.ptn-says p { margin: 0 0 6px; font-size: 17px; line-height: 1.4; font-variation-settings: var(--home-casual); animation: ptn-in 0.3s var(--ease-snap); }
+.ptn-says p:last-child { margin-bottom: 0; }
+.ptn-replies { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.ptn-replies .k-choice { font-size: 15px; }
+.ptn-replies.is-waiting { visibility: hidden; }
+.ptn-replies .k-kbd { transition: opacity 0.18s ease-out; }
+.ptn-talk.is-arming .k-kbd { opacity: 0.28; }
