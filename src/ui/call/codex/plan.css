@@ -1,0 +1,83 @@
+.cx-paper {
+  display: grid;
+  grid-template-rows: auto auto auto repeat(3, 1fr);
+  color: #262637;
+  background: #f8f1df;
+  box-shadow: 3px 5px 12px #150f2244;
+  font: 600 15px/1.14 var(--font-work);
+  font-variant-numeric: tabular-nums;
+}
+.cx-sheet {
+  width: 316px;
+  height: 374px;
+  padding: 15px;
+  transform: rotate(-.65deg);
+}
+.cx-sheet::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 116px;
+  width: 80px;
+  height: 18px;
+  background: #ddceafbb;
+  transform: rotate(2deg);
+}
+.cx-paper header, .cx-security, .cx-goal footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cx-paper header {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--work-navy);
+  padding: 7px 0 10px;
+  border-bottom: 2px solid #b98b47;
+}
+.cx-paper header span { font-size: 13px; font-weight: 600; }
+.cx-security { padding: 8px 0; font-size: 15px; }
+.cx-security b, .cx-security strong { font-size: 28px; }
+.cx-security strong { background: #ffdc7e; color: #543900; padding: 0 5px; }
+.cx-due { padding: 6px; text-align: center; color: white; background: #42415a; }
+.cx-goal { display: grid; align-content: center; gap: 6px; border-bottom: 1px solid #d4c6a8; }
+.cx-goal footer { font-size: 14px; }
+.cx-good { --status: #116546; }
+.cx-low { --status: #a12f26; }
+.cx-early { --status: #575669; }
+.cx-goal b, .cx-goal strong, .cx-security b { color: var(--status); font-weight: 800; }
+.cx-goal span { color: #695638; font-weight: 500; }
+.cx-notice {
+  grid-row: 3 / -1;
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  border-top: 1px solid #b7a98f;
+  line-height: 1.35;
+  font-size: 18px;
+}
+.cx-notice b { font-size: 23px; color: var(--work-navy); }
+.cx-note {
+  width: 248px;
+  height: var(--ws-bottom, 236px);
+  background: #f8f5ea;
+  border: 1px solid #18233a;
+  padding: 0 8px 3px;
+  font-size: 12px;
+}
+.cx-note header {
+  font-size: 15px;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  color: white;
+  background: linear-gradient(var(--work-navy-2),var(--work-navy));
+  border: 0;
+}
+.cx-note header span { font-size: 12px; }
+.cx-note .cx-security { font-size: 13px; padding: 4px 0; }
+.cx-note .cx-security b, .cx-note .cx-security strong { font-size: 20px; }
+.cx-note .cx-due { padding: 3px; background: #dce4ef; color: #1d3051; }
+.cx-note .cx-goal { gap: 2px; }
+.cx-note .cx-goal footer { font-size: 12px; }
+.cx-note .cx-notice { font-size: 14px; }
+.cx-note .cx-notice b { font-size: 17px; }
