@@ -3,26 +3,19 @@
 import { DECK } from '../../../../content/hr'
 import { cx } from '../../../kit'
 import type { CallView } from '../../useCall'
-import type { CallScript, GoalRow } from '../../script'
+import type { CallScript } from '../../script'
 import { Balloons, StockPhoto } from './ClipArt'
 import { reached } from './cues'
-import type { DeckState } from './cues'
-import { bounce, useSince } from './rise'
 import { PEN, Page, Slide } from './Template'
 
 const IS_YOU = /\bis you\b/
 const WHAT_WE_NEED = /\bwhat we need\b/
-const LOOK_GOOD = /\byou look good\b/
-const STOP = /\bstop\b/i
 
-export function GoalsSlide({ script, deck, c, n }: { script: CallScript; deck: DeckState; c: CallView; n: number }) {
-  // The first line of the slide puts the columns up as she names them. After that they are up.
-  const first = script.lines[c.index - 1]?.slide !== 'goals' && c.stage === 'lines'
-  const you = !first || reached(c, IS_YOU)
-  const need = !first || reached(c, WHAT_WE_NEED)
-  // "While you're doing it, you look good. When you stop, you stop looking good": the first row does it.
-  const shows = deck.at !== null && c.talking && LOOK_GOOD.test(c.line.text)
-  const doing = shows && reached(c, LOOK_GOOD) && !reached(c, STOP)
+export function GoalsSlide({ script, c, n }: { script: CallScript; c: CallView; n: number }) {
+  // The columns go up as she names them. On its way out, under the next slide, they are up.
+  const here = c.line.slide === 'goals'
+  const you = !here || reached(c, IS_YOU)
+  const need = !here || reached(c, WHAT_WE_NEED)
   return (
     <Slide>
       <Page title={DECK.titles.goals} n={n} />
@@ -35,33 +28,17 @@ export function GoalsSlide({ script, deck, c, n }: { script: CallScript; deck: D
         <b className={cx('dk-col dk-col-you', !you && 'dk-wait')}>{DECK.you}</b>
         <b className={cx('dk-col dk-col-need', !need && 'dk-wait')}>{DECK.need}</b>
         {script.goals.map((g, i) => (
-          <div
-            key={g.kind}
-            className={cx('dk-goal', deck.at !== null && deck.at !== i && 'dk-aside')}
-            style={{ ['--i' as string]: i }}
-          >
+          <div key={g.kind} className="dk-goal" style={{ ['--i' as string]: i }}>
             <span className="dk-bullet">{i + 1}</span>
             <span className="dk-ask">{g.ask}</span>
-            <You g={g} shown={you} doing={doing && deck.at === i} />
+            <span className={cx('dk-cell', g.you === null ? 'dk-none' : g.you >= g.need ? 'dk-good' : 'dk-short', !you && 'dk-wait')}>
+              {g.you === null ? <small>Nothing on file</small> : `${g.you}%`}
+            </span>
             <span className={cx('dk-cell dk-need', !need && 'dk-wait')}>{g.need}%</span>
           </div>
         ))}
       </div>
     </Slide>
-  )
-}
-
-/** Your share. While she says what doing it looks like, it is what she needs, and green. */
-function You({ g, shown, doing }: { g: GoalRow; shown: boolean; doing: boolean }) {
-  const up = useSince(doing, 520)
-  const has = g.you
-  const climbed = doing ? Math.min(1, bounce(up / 520)) : 0
-  const now = has === null ? null : Math.round(has + (Math.max(g.need, has) - has) * climbed)
-  const good = now !== null && now >= g.need
-  return (
-    <span className={cx('dk-cell', good ? 'dk-good' : has === null ? 'dk-none' : 'dk-short', !shown && 'dk-wait')}>
-      {now === null ? <small>Nothing on file</small> : `${now}%`}
-    </span>
   )
 }
 

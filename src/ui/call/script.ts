@@ -94,7 +94,6 @@ function factsOf(s: GameState, plan: ImprovementPlan): CallFacts {
     ago: agoOf(s, s.job.from.day),
     review: `${day} at ${time}`,
     reviewDay: day,
-    between: weekdayOf(at.day - 1),
     goals: plan.goals.length,
     days: P.reviewDays,
     probation: P.probationDays,
@@ -132,16 +131,14 @@ function planScript(s: GameState, plan: ImprovementPlan): CallScript {
     for (const line of i === 0 ? [main[0](facts), main[1]] : [also(facts)]) say(line, 'pie', i)
   })
   const other = slices.findIndex((x) => x.other)
-  if (other >= 0 && words.other) say(pickQuiet(s, words.other, plan.day + 1), 'pie', other)
+  if (other >= 0 && words.other) say(words.other, 'pie', other)
   const terms = lines.length
   say(words.goals(f), 'goals')
-  say(words.enough, 'goals')
-  say(words.whileYouDo, 'goals', 0)
   say(words.next(f), 'next')
-  if (plan.nth > 1) say(words.question(f), 'next')
-  else say(words.question(f), 'chart', 2)
+  if (plan.nth > 1) say(words.byThen, 'next')
+  else say(words.byThen, 'chart', 2)
   const { slide, at: bar } = lines.at(-1)!
-  lines.push({ who: 'boss', text: pickQuiet(s, words.boss(f), plan.day), slide, at: bar })
+  lines.push({ who: 'boss', text: pickQuiet(s, words.boss, plan.day), slide, at: bar })
   say(words.questions, slide, bar)
 
   const mine = plan.findings.flatMap((x) => QUESTIONS.filter((q) => q.about === x.cause))
@@ -194,8 +191,7 @@ function reviewScript(s: GameState, plan: ImprovementPlan): CallScript {
   say((passed ? W.passed : W.failed)[met](f), 'results')
   if (passed) {
     say(W.staying(f), 'results')
-    say(W.line, 'chart', 0)
-    boss(pickQuiet(s, W.bossPassed, plan.day), 'chart', 0)
+    boss(pickQuiet(s, W.bossPassed, plan.day), 'results')
   } else {
     say(W.fired)
     boss(pickQuiet(s, W.bossFailed, plan.day), null)

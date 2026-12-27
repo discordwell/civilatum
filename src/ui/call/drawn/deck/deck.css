@@ -73,7 +73,6 @@
 .dk-goal { grid-column: 1 / 4; position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr) 178px 178px; gap: 12px; align-items: center; animation: dk-row 0.4s calc(var(--i) * 0.13s + 0.45s) ease-out both; transition: opacity 0.3s; }
 .dk-goal::before { content: ""; position: absolute; inset: 0 0 0 28px; z-index: -1; background: linear-gradient(#fff, #e4eef9); box-shadow: inset 0 0 0 2px #b9cde4, 3px 4px 0 rgba(36, 56, 92, 0.14); }
 @keyframes dk-row { from { opacity: 0; transform: translateX(-60px); } }
-.dk-aside { opacity: 0.45; }
 .dk-bullet { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #bfe3ff 0 6%, #3b8de0 40%, #0d3f8d); color: #fff; font-size: 34px; font-weight: 700; box-shadow: 2px 3px 0 rgba(4, 17, 58, 0.3); }
 .dk-ask { font-size: 31px; font-weight: 700; line-height: 1.16; text-wrap: balance; }
 .dk-cell { height: 100%; display: grid; place-items: center; font-size: 66px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; transition: opacity 0.2s, transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), background-color 0.2s; box-shadow: inset 0 0 0 2px rgba(4, 17, 58, 0.3); background-image: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 49%, rgba(0, 0, 0, 0.05) 51%, rgba(255, 255, 255, 0.14)); }

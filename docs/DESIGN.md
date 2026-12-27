@@ -857,7 +857,11 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
        out of availability, email, meetings and right calls: "achievable goals where you don't have to be on your work
        computer constantly". Chat and security alarms want somebody there, so she asks for those only when they are the
        biggest slice.
-    4. The next meeting, and that she looks at one thing in it.
+    4. When you meet next, and that your performance has to be up at the yellow bar by then. (user, 2026-12-27) "We don't need
+       to over-explain the 'we will do this every day at 5' ... The 'we'll fire you if you look really bad at 5pm any given day'
+       doesn't need to be said! People don't necessarily say this outright but nobody on earth would be surprised by a real
+       HR department pushing up the timeline". The rules below are the game's: its sheet, note and top bar show them, and
+       nobody in it recites them.
   - **On track** (`PlanGoal`). "The three goals are simply a means to boost your score." Each is a share, counted from her
     call. "You only get the benefit once you've done a couple of meetings. After your first day it assesses if you're on
     track or off track": until five on the day of her call, or with too little of it to say (`enough`), it is neither. From
@@ -879,7 +883,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   - **Probation.** "So once you pass, by the way, you are on probation for another week. If you get down to 20 again at the
     end of any day, they will fire you." Seven nights. "The three goals end once the pip is over. ... Once you pass the 3
     days Whatever your score is on the goal, that's just what you keep." Everything costs again, but for a bad night, and at
-    the line HR texts that she looks when the day ends. After the seventh night the file is closed.
+    the line HR texts you to go and answer somebody. After the seventh night the file is closed.
   - **Again.** "After that you can go on another pip. Which is exactly the same thing. They will say 7 days again. If somehow
     you get on a third one, they just fire you. Maybe there's even an achievement for it." On the second she says that if it
     happens again they just do it again: "they also slightly lie to you about the third pip". The third time the deck has one

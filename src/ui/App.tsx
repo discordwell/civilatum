@@ -59,7 +59,7 @@ const PARTS: Record<string, { box: Box; render: () => JSX.Element }> = {
   ending: { box: 'stage', render: () => <EndingScreen /> },
   day: { box: 'stage', render: () => <DayScreen /> },
   pause: { box: 'stage', render: () => <PauseScreen /> },
-  // The improvement plan's call, your boss's, and the plan's two sheets (?only=call&fixture=hrAway, and &look=codex)
+  // The improvement plan's call, your boss's, and the plan's two sheets (?only=call&fixture=hrAway)
   call: { box: 'stage', render: () => <CallScene /> },
   plansheet: { box: 'stage', render: () => <PlanSheet /> },
   plannote: { box: 'stage', render: () => <PlanNote /> },
