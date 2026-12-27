@@ -1,11 +1,11 @@
 // Claude's rewrite of your Patreon, in a browser window over the home laptop: its two drafts, or the truth, and what you say to
 // it (content/patreon.ts). The day stands still while it is up; leave the laptop and it waits for you.
 import { useEffect, useState } from 'react'
-import { DRAFTS, PATREON_NAMES, PATREON_TALK, PATRONS, TRUTH } from '../../../content/patreon'
+import { DRAFTS, PATREON_NAMES, PATREON_TALK, PATRONS, TRUTH, youDid } from '../../../content/patreon'
 import type { PatreonReply, PatreonStep } from '../../../content/patreon'
 import { patreonTonight } from '../../../sim/systems/project'
 import type { GameState } from '../../../sim/types'
-import { fmtMoney } from '../../../sim/util'
+import { fmtClock, fmtMoney } from '../../../sim/util'
 import { sfx } from '../../audio'
 import { CALL_GATE } from '../../call/useCall'
 import { YouVideo } from '../../call/drawn/You'
@@ -138,12 +138,41 @@ function Truth({ s, news }: { s: GameState; news: boolean }) {
         </p>
         <figure>
           <YouVideo doing="watching" />
+          <Notes time={fmtClock(s.clock.minute)} />
         </figure>
       </div>
       <p className="ptn-game">{TRUTH.game}</p>
       <div className="ptn-shot">
         <CivPreview tier={s.project.tier} progress={0.7} />
       </div>
+      <dl className="ptn-credits">
+        {TRUTH.credits.map(([what, who]) => (
+          <div key={what}>
+            <dt>{what}</dt>
+            <dd>{who}</dd>
+          </div>
+        ))}
+        <div className="is-you">
+          <dt>{TRUTH.yours}</dt>
+          <dd>{youDid(s.stats.prompts)}</dd>
+        </div>
+      </dl>
     </div>
+  )
+}
+
+/** What Claude wrote on your photo, in the photo's own units (YouVideo's 640 by 400). */
+function Notes({ time }: { time: string }) {
+  const { robe, tie, laptop } = TRUTH.notes
+  return (
+    <svg className="ptn-notes" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <text x="12" y="272">{robe}</text>
+      <text x="12" y="304">{time}</text>
+      <path d="M66 316 Q78 352 134 346 M116 336 L136 346 L120 360" />
+      <text x="628" y="330" textAnchor="end">{tie}</text>
+      <path d="M470 344 Q400 384 330 352 M350 346 L328 351 L342 368" />
+      <text x="628" y="92" textAnchor="end">{laptop}</text>
+      <path d="M574 102 V126 M564 116 L574 128 L584 116" />
+    </svg>
   )
 }

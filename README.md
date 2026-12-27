@@ -33,7 +33,7 @@ Useful Civilatum URLs while developing:
 | `?seed=<n>` | Pins the dice, so a run can be replayed. |
 | `?realism=vibes\|standard\|staff` | Starts in that mode. |
 | `?input=mash\|type` | Preselects the input mode on the title; with `?fixture=`, opens the fixture in it. |
-| `?fixture=busy\|brief\|summary\|won\|lost\|hallway\|room\|street\|lobby\|roof\|laundry\|patreon` | Opens a hand-built state with every panel filled. |
+| `?fixture=busy\|brief\|summary\|won\|lost\|hallway\|room\|street\|lobby\|roof\|laundry\|patreon\|patreonTruth` | Opens a hand-built state with every panel filled. |
 | `?only=<part>&fixture=<name>` | Renders one UI part alone. |
 
 In the browser console, `civ.getState()`, `civ.act(action)`, `civ.newGame(realism, seed, input)`,

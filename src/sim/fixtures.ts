@@ -138,7 +138,7 @@ export function busyState(seed = 7): GameState {
 }
 
 export const FIXTURES = [
-  'busy', 'brief', 'summary', 'won', 'lost', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry', 'patreon',
+  'busy', 'brief', 'summary', 'won', 'lost', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry', 'patreon', 'patreonTruth',
   // The improvement plan (job/plan.ts): HR waiting at work, on the brief, and for the third time; her first meeting after
   // a wasted day 1, after a bad week of mail, and for a second plan; the third time
   'letter', 'letterHome', 'called', 'calledBrief', 'calledThird', 'hrAway', 'hrMail', 'hrSecond', 'hrThird',
@@ -331,7 +331,9 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       standAt(s, 'laundry/vending')
       break
     case 'patreon': // Closed Beta, and Claude has just rewritten your Patreon
+    case 'patreonTruth': // or has put up the truth instead
       s.project.tier = 4
+      if (name === 'patreonTruth') s.project.patreon.page = 'claude'
       s.upgrades.owned.push('patreon', 'patreon-boost')
       recomputeMods(s)
       s.toasts = []
