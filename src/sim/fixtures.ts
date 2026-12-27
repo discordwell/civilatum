@@ -109,7 +109,7 @@ export function busyState(seed = 7): GameState {
   ]
   s.agents.nextId = 5
 
-  s.project = { tier: 3, progress: Math.round(TIERS[3]!.need * 0.4), slop: 23, totalOutput: 1522, outputToday: 141, wishlists: 85, revenueToday: 0, tierHistory: [{ tier: 1, day: 1, minute: 16 * 60 }, { tier: 2, day: 2, minute: 15 * 60 + 12 }, { tier: 3, day: 3, minute: 19 * 60 + 2 }], screenshotsToday: 0, wishlistsToday: 0, lostToday: 12, lastScreenshotTier: 2, outputBatch: { units: 0, visible: 0, reportIn: 1 } }
+  s.project = { tier: 3, progress: Math.round(TIERS[3]!.need * 0.4), slop: 23, totalOutput: 1522, outputToday: 141, wishlists: 85, revenueToday: 0, tierHistory: [{ tier: 1, day: 1, minute: 16 * 60 }, { tier: 2, day: 2, minute: 15 * 60 + 12 }, { tier: 3, day: 3, minute: 19 * 60 + 2 }], screenshotsToday: 0, wishlistsToday: 0, lostToday: 12, lastScreenshotTier: 2, outputBatch: { units: 0, visible: 0, reportIn: 1 }, patreon: { page: 'placeholder', settled: false } }
   s.economy = { money: 312, ledger: [{ label: 'Delivery pad thai', amount: -24 }], hunger: 34, fridge: { ramen: 1 }, delivery: null, brokeDays: 0, caffeineSec: 0 }
 
   s.neighbors.list[0] = { id: 'marjorie', friendship: 6, status: 'recruited', favorDone: true, usedPitches: ['marjorie-motion', 'marjorie-treasurer', 'marjorie-agenda'], cooldownDays: 0, accountId: 'acct3', asked: 1 }
@@ -138,7 +138,7 @@ export function busyState(seed = 7): GameState {
 }
 
 export const FIXTURES = [
-  'busy', 'brief', 'summary', 'won', 'lost', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry',
+  'busy', 'brief', 'summary', 'won', 'lost', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry', 'patreon',
   // The improvement plan (job/plan.ts): HR waiting at work, on the brief, and for the third time; her first meeting after
   // a wasted day 1, after a bad week of mail, and for a second plan; the third time
   'letter', 'letterHome', 'called', 'calledBrief', 'calledThird', 'hrAway', 'hrMail', 'hrSecond', 'hrThird',
@@ -329,6 +329,12 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       break
     case 'laundry':
       standAt(s, 'laundry/vending')
+      break
+    case 'patreon': // Closed Beta, and Claude has just rewritten your Patreon
+      s.project.tier = 4
+      s.upgrades.owned.push('patreon', 'patreon-boost')
+      recomputeMods(s)
+      s.toasts = []
       break
     case 'letter':
     case 'letterHome': {

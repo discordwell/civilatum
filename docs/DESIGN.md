@@ -628,6 +628,14 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   phish filter), life (coffee, standing desk, meal prep), revenue (early-access page, wishlists). The feed's tags
   come from Keyword Alerts (tier 0, `feedRadar` +0.5) and Social Listening Suite (tier 2, +0.5 more). The early-access
   page (tier 4) earns $200 a night and each wishlist $0.15 a night.
+- **The Patreon** (user, 2026-12-27): "when your game reaches the stage where you'll need money to run more parallel
+  accounts, you can set up a Patreon (Claude research). as a kinda throwaway joke you don't get a lot of interest!" Two
+  researches at Closed Beta, where every agent starts to burn five times the usage. Patreon Page pays $12 a night. Boost My
+  Patreon has Claude rewrite it: a window over the home laptop shows two drafts, Claire Loh and Odin's Eye Studios, or the
+  truth if you ask for it, which it puts up at once and then apologizes for (words in `content/patreon.ts`, window in
+  `ui/home/patreon/`, state `project.patreon`, action `project/patreon`). Any page Claude wrote pays $100 a night, your old one
+  still $12, and nothing else follows from the choice. The day stands still while the window is up, and it waits if you
+  leave the laptop. A player sees it once: it is finished, and nothing more belongs in it.
 
 #### The job (work laptop)
 

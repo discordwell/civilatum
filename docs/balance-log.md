@@ -11,6 +11,21 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-27: Civilatum, a Patreon
+
+- **What**: two researches at Closed Beta. Patreon Page ($60, 45 units) pays $12 a night. Boost My Patreon ($160, 90 units) lets
+  Claude rewrite the page, and any page it wrote pays $100 a night; putting the old one back pays $12
+  (`PROJECT_TUNING.patreonPlain`). For scale: the Early Access Page is $350 and 138 units for $200 a night.
+- **Why**: (user, 2026-12-27) "Do you have any way to increase your income? Maybe, like, when your game reaches the stage where
+  you'll need money to run more parallel accounts, you can set up a Patreon". Closed Beta is that stage: agents burn five times
+  the usage, and the usage the players hold goes from 1,600 a day to over 5,000 in three days.
+- **Expect**: a cheap early choice at Closed Beta that pays for about four more Max 20x accounts. Not a sooner win.
+- **Measured** (24 seeds, 25 days, bought as soon as it unlocks): the average player has the page on day 5 and the boost on day 6
+  to 7, holds $27 to $93 more on days 6 to 8, and wins on day 13 (12-13; it was 12, 11-16). The expert has both by day 5, holds $51
+  to $119 more on days 5 to 8, and wins on day 9 as before. In their own build orders neither gets to it, or to any other
+  revenue research, before they win. The beginner wins 17 of 24 (was 16).
+- **What happened**:
+
 ## 2026-12-22: Civilatum, a pile when you come back, meetings that count, and answers that are only fine
 
 - **What**: `WORK.pile` is new: mail and chat come at 0.4 of their pace while you are at the work laptop, 1.8 while you are not. A

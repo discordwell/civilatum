@@ -15,7 +15,7 @@ import { researchLeft, upgradeDef, upgradeStatus } from '../sim/systems/upgrades
 import { NEIGHBOR_TUNING, canKnock, caller, errandSpotOf, friendshipOf, friendshipToAsk, offeredPitches, openErrand, recruitedCount, visiting, yourDoorFrom } from '../sim/systems/neighbors'
 import type { Caller } from '../sim/systems/neighbors'
 import { workUrgency } from '../sim/systems/work'
-import { canPostScreenshot } from '../sim/systems/project'
+import { canPostScreenshot, patreonAsks } from '../sim/systems/project'
 import { NEIGHBORS, PEOPLE, REGULARS } from '../content/neighbors'
 import { deliveryWaits } from '../sim/player'
 import { ROOM_DOOR, SEAT_SPOT, YOUR_DOOR, inApartment, neighborSpot, placeOf, shopFor, spot, tripSec, whereOf } from '../sim/world'
@@ -31,7 +31,7 @@ export const BUILD_ORDERS = {
   expert: [
     'claude-md', 'more-ram', 'status-line', 'second-email', 'prompt-library', 'coffee',
     'git-worktrees', 'plan-mode', 'mouse-jiggler', 'notification-hooks', 'skip-permissions', 'phish-filter',
-    'long-running', 'orchestrator', 'private-repo', 'llc', 'bigger-model', 'prompt-caching', 'early-access', 'subagents', 'commit-accounts',
+    'long-running', 'orchestrator', 'private-repo', 'llc', 'bigger-model', 'prompt-caching', 'early-access', 'patreon', 'patreon-boost', 'subagents', 'commit-accounts',
     'account-router', 'closet-rack', 'agent-swarm', 'auto-reply', 'voice-dictation', 'spot-instances',
     'decision-records', 'merch', 'issue-templates', 'ai-notetaker', 'hooks', 'standing-desk', 'meal-prep',
     'cross-alerts', 'soc-playbook', 'delegate-deputy', 'fleet-dashboard', 'wishlist-campaign', 'talking-points',
@@ -48,7 +48,7 @@ export const BUILD_ORDERS = {
     'long-running', 'orchestrator', 'voice-dictation', 'llc', 'private-repo', 'auto-reply', 'account-router', 'standing-desk', 'cross-alerts',
     'ai-notetaker', 'spot-instances',
     'bigger-model', 'prompt-caching', 'decision-records', 'fleet-dashboard', 'hooks', 'test-suite', 'commit-accounts', 'soc-playbook', 'delegate-deputy',
-    'early-access', 'subagents', 'closet-rack', 'talking-points', 'wishlist-campaign', 'timestamp-laundering',
+    'early-access', 'patreon', 'patreon-boost', 'subagents', 'closet-rack', 'talking-points', 'wishlist-campaign', 'timestamp-laundering',
     'agent-swarm', 'merch', 'launch-trailer',
   ],
   'agents-first': [
@@ -1118,6 +1118,7 @@ export class PriorityPolicy implements Brain {
   private feedTask(p: Player): Task | null {
     const s = p.s
     const f = this.profile.feed
+    if (patreonAsks(s)) return p.task1('patreon', { type: 'project/patreon', page: 'claire' })
     if (canPostScreenshot(s) && s.job.heat < f.screenshotHeatMax) return p.task1('screenshot', { type: 'feed/postScreenshot' })
     let open = 0
     for (const i of s.feed.issues) if (i.state === 'open' && !this.keepOpen.has(i.id)) open++

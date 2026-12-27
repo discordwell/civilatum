@@ -65,6 +65,7 @@ export const BASE_MODS: Mods = {
   dropInRate: 1,
   revenuePerDay: 0,
   wishlistRate: 0,
+  patreonPerDay: 0,
 }
 
 type NumericMod = { [K in keyof Mods]: Mods[K] extends number ? K : never }[keyof Mods]
