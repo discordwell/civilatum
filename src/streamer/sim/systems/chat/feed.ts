@@ -3,7 +3,6 @@
 import {
   ALERT_TEXT,
   BURSTS,
-  BUILD_BY_TIER,
   DEADWATCH_BACK_CHAT,
   DEADWATCH_LOST_CHAT,
   DEADWATCH_WON_CHAT,
@@ -17,6 +16,8 @@ import {
   STAKE_CHAT,
 } from '../../../content/chat'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
+import { buildOfTier } from '../../../builds'
+import type { Tier } from '../../../builds'
 import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import { dayOne } from '../../dayOne'
@@ -245,7 +246,7 @@ function stakeAside(s: GameState): Aside | null {
   return gasps ? { odds, lines: STAKE_CHAT.big } : null
 }
 
-export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.tier, 0, BUILD_BY_TIER.length - 1)]!
+export const buildOf = (s: GameState) => buildOfTier(s.audience.inputs.tier as Tier).id
 
 /** The step of SILENCE_CHAT chat is on in the silence under way: -1 while the quiet is still free (silence.ts). */
 export const wonderStep = (c: ChatState): number => Math.min(c.asked, SILENCE_CHAT.steps.length) - 1

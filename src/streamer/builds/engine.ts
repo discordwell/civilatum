@@ -1,11 +1,9 @@
-import { BUG_IDS, BUGS } from './bugs'
 import { STOPS, cargoDef } from './content'
 import {
   DT,
   GOAL_LINGER,
   GRAVITY,
   HELD_LINGER,
-  PAUSE_SLACK,
   configOf,
   driveTime,
   end,
@@ -13,9 +11,10 @@ import {
   glimpse,
   has,
   moment,
+  newTest,
   on,
   reachGoal,
-  ticksDriven,
+  hasCar,
   toast,
 } from './core'
 import { BUILDS } from './ladder'
@@ -38,9 +37,9 @@ import {
 } from './math'
 import { newPacking, packedSupplies, stepPacking } from './packing'
 import { PICTURE, newChaseView, stepView } from './picture'
-import { CARD_PATIENCE, addDog, answerCard, nearMiss, passenger, seatTheDog, stepRun, togglePause } from './run'
+import { CARD_PATIENCE, addDog, answerCard, nearMiss, passenger, seatTheDog, stepRun } from './run'
 import { showBugs } from './screen'
-import type { BugId, BuildConfig, BuildId, DriveInput, DriveState } from './types'
+import type { BugId, CarBuild, CarConfig, DriveInput, DriveState } from './types'
 import {
   LOT_PADS,
   PAD_RADIUS,
@@ -73,28 +72,17 @@ const ATMOSPHERE = 120
 const FLOAT_LIFT = 4
 /** gravityQuits: how fast a floating car loses its speed across the ground, per second. */
 const FLOAT_DRAG = 1.5
-/** The release's title screen starts the game by itself after this long, so a playtest always ends. */
-export const TITLE_SECONDS = 6
 
-export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[], known: readonly BugId[] = []): DriveState {
-  const cfg: BuildConfig = BUILDS[build]
+export function createDrive(build: CarBuild, seed: number, bugs: readonly BugId[], known: readonly BugId[] = []): DriveState {
+  const cfg = BUILDS[build]
   const dice = { rng: seed | 0 }
   const world = layout(cfg, dice)
   const features = new Set(cfg.features)
   const stops = STOPS[build] ?? { at: [], cards: [] }
   const s: DriveState = {
-    build,
-    // In table order, without repeats, and only bugs whose feature this build has: nothing else can show.
-    bugs: BUG_IDS.filter((b) => bugs.includes(b) && features.has(BUGS[b].feature)),
-    seed,
+    ...newTest(build, seed, bugs, known),
+    phase: features.has('packing') ? 'pack' : 'drive',
     rng: dice.rng,
-    tick: 0,
-    t: 0,
-    phase: features.has('menus') ? 'title' : features.has('packing') ? 'pack' : 'drive',
-    driveStart: 0,
-    driveStartTick: 0,
-    paused: false,
-    softlocked: false,
     car: {
       pos: [...world.spawn.pos],
       vel: [0, 0, 0],
@@ -125,9 +113,8 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     route: world.route,
     packing: features.has('packing') ? newPacking(bugs.includes('familyInTrunk')) : null,
     family: [],
-    fuel: features.has('supplies') ? 0.85 : 1,
+    fuel: features.has('wagon') ? 0.85 : 1,
     snacks: 0.8,
-    morale: 0.8,
     storm: { z: world.spawn.pos[2] - 70, dir: 1 },
     idle: 0,
     stops: { at: [...stops.at], cards: [...stops.cards], reached: 0 },
@@ -135,11 +122,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     waitLeft: 0,
     repairs: 0,
     repairAt: null,
-    night: 0,
-    lights: false,
-    rain: 0,
-    voice: null,
-    nextVoice: 6,
+    rain: features.has('storm') ? 0.7 : 0,
     score: 0,
     combo: 0,
     spawn: { pos: [...world.spawn.pos], yaw: world.spawn.yaw },
@@ -164,26 +147,13 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     flash: 0,
     wet: false,
     stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0, falls: 0 },
-    seen: {},
-    found: [],
-    known: [],
-    moments: [],
-    toasts: [],
-    goalReached: false,
-    goalAt: null,
-    kept: null,
-    stampable: [...cfg.features],
-    closing: null,
-    endReason: null,
   }
-  s.known = s.bugs.filter((b) => known.includes(b))
   s.glitch.floorGoneAt = 3 + nextRand(s) * 3
   if (on(s, 'stormAhead')) s.storm = { z: s.startZ + 320, dir: -1 }
   if (features.has('family')) {
     const trunk = on(s, 'familyInTrunk')
+    // The dog comes if you pack its crate.
     s.family = [passenger('Dad', 0), passenger('Mom', 1, trunk), passenger('Kid', 2, trunk), passenger('Grandma', 3, trunk)]
-    // Before packing exists the dog simply comes along; from Last Exit on, it comes if you pack its crate.
-    if (!features.has('packing')) addDog(s)
   }
   seatTheDog(s)
   return s
@@ -203,8 +173,7 @@ export function step(s: DriveState, input: DriveInput): void {
  * A test does not outstay its point (play3-season: a cleared Flip Lot ran on to its 60 s cap, and Trail West's stop
  * card held the car at Dry Fork until the cap after its bug was filed). Once the goal is reached with nothing left to
  * find (every bug the build carries is filed, before this test or in it, or it carries none), the drive ends itself
- * GOAL_LINGER seconds later; once a filed bug holds the car for good, HELD_LINGER seconds later. Counted in ticks, so a
- * pause does not hold it off.
+ * GOAL_LINGER seconds later; once a filed bug holds the car for good, HELD_LINGER seconds later.
  */
 function closeWhenDone(s: DriveState): void {
   if (s.phase !== 'drive') return
@@ -218,12 +187,8 @@ function closeWhenDone(s: DriveState): void {
   else if (s.goalReached && s.bugs.every(filed)) s.closing = { tick: s.tick + Math.round(GOAL_LINGER / DT), why: 'goal', bug: null }
 }
 
-/** The bug that holds the car for good, if one does: pauseSoftlock's lock, or stopEverySecond's card come back. */
-function holdsTheCar(s: DriveState): BugId | null {
-  if (s.softlocked) return 'pauseSoftlock'
-  if (s.card && s.card.reopened > 0) return 'stopEverySecond'
-  return null
-}
+/** The bug that holds the car for good, if one does: stopEverySecond's card come back. */
+const holdsTheCar = (s: DriveState): BugId | null => (s.card && s.card.reopened > 0 ? 'stopEverySecond' : null)
 
 /**
  * A bug that is the way the car moves shows in its motion now, and for `hold` seconds more. It is on screen on the
@@ -238,26 +203,15 @@ function onCar(s: DriveState, bug: BugId, hold = 0): void {
 function tick(s: DriveState, input: DriveInput): void {
   s.tick++
   if (s.card && input.choice !== null) answerCard(s, input.choice)
-  else if (s.card && s.tick - s.card.openedTick >= CARD_PATIENCE * 60) answerCard(s, 0)
-  else if (input.pause && has(s, 'menus') && s.phase === 'drive' && !s.card) togglePause(s)
-  if (s.paused) {
-    // The world stands still, but the cap still counts, so pausing cannot make a playtest endless.
-    capTime(s)
-    return
-  }
+  else if (s.card && s.t - s.card.openedAt >= CARD_PATIENCE) answerCard(s, 0)
   s.t += DT
   s.flash = Math.max(0, s.flash - DT * 3)
-  if (s.phase === 'title') {
-    if (input.start || s.t >= TITLE_SECONDS) s.phase = s.packing ? 'pack' : 'drive'
-    if (s.phase === 'drive') startDrive(s)
-    return
-  }
   if (s.phase === 'pack') {
     if (stepPacking(s, input)) startDrive(s)
     return
   }
   const cfg = configOf(s)
-  if (!has(s, 'car')) {
+  if (!hasCar(s)) {
     capTime(s)
     return
   }
@@ -269,7 +223,7 @@ function tick(s: DriveState, input: DriveInput): void {
   // cameraStuck shows once the car is far enough from the spawn to look smaller than the chase camera ever draws it:
   // 8 m out it is 18 m from the stuck eye, against 8.5 m behind it when followed.
   if (on(s, 'cameraStuck') && Math.hypot(car.pos[0] - s.spawn.pos[0], car.pos[2] - s.spawn.pos[2]) > 8) {
-    glimpse(s, 'cameraStuck', car.pos)
+    glimpse(s, 'cameraStuck')
   }
   const throttle = controlThrottle(s, input)
   const air = airControls(s, input)
@@ -287,13 +241,12 @@ function tick(s: DriveState, input: DriveInput): void {
   capTime(s)
 }
 
-/** What the throttle does this tick, after the things that override it: a stop, a softlock, an empty tank. */
+/** What the throttle does this tick, after the things that override it: a stop, an empty tank. */
 export function controlThrottle(s: DriveState, input: DriveInput): number {
   let t = input.throttle
   if (on(s, 'reverseOnly') && t > 0) t = -t
-  if (has(s, 'supplies') && s.fuel <= 0) t = Math.min(0, t)
+  if (has(s, 'wagon') && s.fuel <= 0) t = Math.min(0, t)
   if (s.card !== null || s.waitLeft > 0) t = 0
-  if (s.softlocked) t = 0
   return t
 }
 
@@ -316,16 +269,12 @@ function airControls(s: DriveState, input: DriveInput): AirControls {
 }
 
 function capTime(s: DriveState): void {
-  const cfg = configOf(s)
-  if (s.phase !== 'drive') return
-  if (driveTime(s) >= cfg.seconds || ticksDriven(s) >= cfg.seconds + PAUSE_SLACK) end(s, 'time')
+  if (s.phase === 'drive' && driveTime(s) >= configOf(s).seconds) end(s, 'time')
 }
 
 function startDrive(s: DriveState): void {
   s.phase = 'drive'
   s.driveStart = s.t
-  s.driveStartTick = s.tick
-  s.nextVoice = s.t + 4
   s.glitch.nextCloud = s.t + 2
   if (!s.packing) return
   const got = packedSupplies(s.packing)
@@ -336,11 +285,6 @@ function startDrive(s: DriveState): void {
   toast(s, got.cans === 0 ? 'No gas cans packed. Bold.' : `Packed ${got.things} things. Go!`)
 }
 
-/** The playtest is over before its goal or cap: Esc, or the window closed. */
-export function quit(s: DriveState): void {
-  end(s, 'quit')
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // Driving
 
@@ -349,7 +293,7 @@ function ground(s: DriveState, x: number, z: number): number {
   return groundHeight(configOf(s).world, s.ramps, x, z, on(s, 'riverFloor'))
 }
 
-function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle: number): void {
+function stepGround(s: DriveState, cfg: CarConfig, input: DriveInput, throttle: number): void {
   const car = s.car
   const bed = on(s, 'riverFloor')
   const n = groundNormal(cfg.world, s.ramps, car.pos[0], car.pos[2], bed)
@@ -368,7 +312,6 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
   const pullingOver = s.card !== null || s.waitLeft > 0
   speed -= speed * (pullingOver ? 4 : throttle === 0 ? 0.9 : 0.15) * DT
   if (speed > top) speed -= (speed - top) * 2 * DT
-  if (s.softlocked) speed = 0
   if (on(s, 'reverseOnly') && input.throttle > 0 && speed < -3) onCar(s, 'reverseOnly', 0.5)
 
   // The river drags at the car, at the surface or, with riverFloor, along the bottom.
@@ -443,7 +386,7 @@ const AIR_SPIN = 0.25
 /** How fast a flip or a spin stops once its key is let go, per second. */
 const AIR_STOP = 6
 
-function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
+function stepAir(s: DriveState, cfg: CarConfig, input: AirControls): void {
   const car = s.car
   const g = s.glitch.noGravity ? -FLOAT_LIFT : GRAVITY
   car.vel[1] -= g * DT
@@ -497,7 +440,7 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
   land(s, cfg, gh)
 }
 
-function land(s: DriveState, cfg: BuildConfig, gh: number): void {
+function land(s: DriveState, cfg: CarConfig, gh: number): void {
   const car = s.car
   s.glitch.launched = false
   s.glitch.fromSky = false
@@ -620,7 +563,7 @@ function crash(s: DriveState): void {
   s.stats.crashes++
   toast(s, 'WRECKED')
   moment(s, { kind: 'crash', t: s.t, weight: 2 })
-  if (has(s, 'damage')) loseParts(s, 1)
+  if (has(s, 'packing')) loseParts(s, 1)
 }
 
 function stepWreck(s: DriveState): void {
@@ -747,7 +690,7 @@ function stepLoose(s: DriveState): void {
   if (s.loose.length > 60) s.loose.splice(0, s.loose.length - 60)
 }
 
-function hitProps(s: DriveState, cfg: BuildConfig): void {
+function hitProps(s: DriveState, cfg: CarConfig): void {
   const car = s.car
   car.against = false
   if (car.burst > 0) return
@@ -836,6 +779,6 @@ function bump(s: DriveState, nrm: Vec3): void {
     toast(s, 'CRUNCH')
     moment(s, { kind: 'crash', t: s.t, weight: 2 })
     s.stats.crashes++
-    if (has(s, 'damage')) loseParts(s, 1)
+    if (has(s, 'packing')) loseParts(s, 1)
   }
 }

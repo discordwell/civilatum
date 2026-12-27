@@ -1,7 +1,8 @@
 // The top bar's two readouts of the build (look.md 9): the Fast chip beside the money, and the project meter. Fast
 // is one switch for every terminal; the chip shows it and flips it. The meter names VIBESLOP's
-// current build, marks the tiers on its bar, and in the playtest stage counts the stamps that publishing needs.
-import { FEATURE_IDS, TIERS } from '../../builds'
+// current build, marks the tiers on its bar, and in the playtest stage counts the stamps that publishing needs: the
+// mouse's, never the car games', which are deleted before anything is published.
+import { MOUSE_FEATURES, TIERS, buildOfTier, isMouse } from '../../builds'
 import { AGENTS } from '../../sim/systems/agents'
 import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
 import type { GameState } from '../../sim/types'
@@ -41,14 +42,14 @@ export function ProjectMeter({ s }: { s: GameState }) {
   const b = s.build
   const p = Math.max(0, Math.min(1, b.points / TOTAL_POINTS))
   const n = next(s)
-  const stamped = FEATURE_IDS.filter((f) => b.features[f].stamped).length
+  const stamped = MOUSE_FEATURES.filter((f) => b.features[f].stamped).length
   const ready = publishable(s)
-  const late = stamped > 0 || b.tier >= 5
+  const late = stamped > 0 || b.tier >= 7
   // A new build lights the meter for a few seconds, wherever the Roblox window is (verify-project-w2-r1).
   const fresh = newBuild(s)
   const title = `${TIERS[b.tier]!.title}: ${fmtInt(b.points)} of ${fmtInt(TOTAL_POINTS)} points. ${
     n ? `Next: ${n.title} at ${fmtInt(n.points)}.` : 'Every build reached.'
-  } ${stamped} of ${FEATURE_IDS.length} features have a clean playtest.`
+  }${isMouse(buildOfTier(b.tier)) ? ` ${stamped} of ${MOUSE_FEATURES.length} features have a clean playtest.` : ''}`
   return (
     <span
       key={fresh ? `new-${fresh.tier}` : 'meter'}
@@ -63,7 +64,7 @@ export function ProjectMeter({ s }: { s: GameState }) {
       {ready ? (
         <span className="sm-bar-stage">Ship it</span>
       ) : late ? (
-        <span className="sm-bar-stage sm-stamps">{`✓${stamped}/${FEATURE_IDS.length}`}</span>
+        <span className="sm-bar-stage sm-stamps">{`✓${stamped}/${MOUSE_FEATURES.length}`}</span>
       ) : (
         <span className="sm-bar-stage">{TIERS[b.tier]!.title}</span>
       )}

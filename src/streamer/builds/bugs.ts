@@ -1,9 +1,46 @@
+import type { Bug as RollBug } from '../roll/engine'
+import { FEATURES, PIVOT } from './ladder'
 import type { BugDef, BugId } from './types'
 
-// The bug table of design/builds.md section 2.3. The engine reads only `id` (each one is a switch where it breaks
-// something); the stream simulation reads the rest. Adding a bug is a row here and its switch in the engine.
+// The bug table. The engines read only `id` (each one is a switch where it breaks something); the stream simulation reads
+// the rest. Adding a bug is a row here and its switch in the engine.
 export const BUGS: Record<BugId, BugDef> = {
-  // ---- car (tier 1, CAR GAME (1)): blatant, because early bugs are the content
+  // ---- wagon (tier 1, Trail West)
+  fuelBackwards: {
+    id: 'fuelBackwards',
+    name: 'Fuel goes up as you drive',
+    feature: 'wagon',
+    kind: 'logic',
+    severity: 'cosmetic',
+    fun: 0.4,
+    words: ['fuel', 'gas', 'tank', 'petrol', 'infinite'],
+    chat: ['infinite gas glitch', 'the car makes gas now', 'dont tell anyone, its a feature'],
+    shows: 'the fuel gauge fills up as you drive, on past 100%',
+  },
+  stopEverySecond: {
+    id: 'stopEverySecond',
+    name: 'The same stop every second',
+    feature: 'wagon',
+    kind: 'logic',
+    severity: 'blocker',
+    fun: 0.6,
+    words: ['card', 'popup', 'pop up', 'stop', 'again', 'keeps opening'],
+    chat: ['the question is back', 'are we there yet (we are not)', 'popup simulator', 'close it CLOSE IT'],
+    shows: 'after you answer a stop card it opens again every second, so the car never leaves the stop',
+  },
+  riverFloor: {
+    id: 'riverFloor',
+    name: 'You drive on the river bed',
+    feature: 'wagon',
+    kind: 'feel',
+    severity: 'cosmetic',
+    fun: 0.8,
+    words: ['river', 'water', 'underwater', 'submarine', 'bed', 'swim'],
+    chat: ['submarine dlc', 'the family is breathing water', 'finding nemo speedrun', 'its a boat now'],
+    shows: 'the river is not solid; the wagon drives along the bottom, under water',
+  },
+
+  // ---- car (tier 2, CAR GAME (1)): blatant, because early bugs are the content
   fallThrough: {
     id: 'fallThrough',
     name: 'The car falls through the ground',
@@ -82,7 +119,7 @@ export const BUGS: Record<BugId, BugDef> = {
     shows: 'the car is drawn eight times too big while it collides like a normal car, so it clips through everything',
   },
 
-  // ---- track and blockyWorld (tier 2, Cone Rally): the track and the world start breaking
+  // ---- track (tier 3, Cone Rally): the track and the world start breaking
   gatesShuffled: {
     id: 'gatesShuffled',
     name: 'Checkpoints count in a random order',
@@ -108,7 +145,7 @@ export const BUGS: Record<BugId, BugDef> = {
   treeTrampoline: {
     id: 'treeTrampoline',
     name: 'Trees are trampolines',
-    feature: 'blockyWorld',
+    feature: 'track',
     kind: 'feel',
     severity: 'cosmetic',
     fun: 0.9,
@@ -130,7 +167,7 @@ export const BUGS: Record<BugId, BugDef> = {
   cloudsFall: {
     id: 'cloudsFall',
     name: 'The clouds fall out of the sky',
-    feature: 'blockyWorld',
+    feature: 'track',
     kind: 'feel',
     severity: 'cosmetic',
     fun: 0.8,
@@ -139,7 +176,7 @@ export const BUGS: Record<BugId, BugDef> = {
     shows: 'cloud blocks drop out of the sky onto the course one by one and stay there',
   },
 
-  // ---- ramps and tricks (tier 3, Flip Lot)
+  // ---- ramps and tricks (tier 4, Flip Lot)
   bounceDoubles: {
     id: 'bounceDoubles',
     name: 'Every bounce is twice as high',
@@ -154,7 +191,7 @@ export const BUGS: Record<BugId, BugDef> = {
   gravityQuits: {
     id: 'gravityQuits',
     name: 'Gravity turns off after a trick',
-    feature: 'tricks',
+    feature: 'ramps',
     kind: 'feel',
     severity: 'blocker',
     fun: 0.8,
@@ -198,7 +235,7 @@ export const BUGS: Record<BugId, BugDef> = {
   landingExplodes: {
     id: 'landingExplodes',
     name: 'Every landing explodes the car',
-    feature: 'ramps',
+    feature: 'tricks',
     kind: 'feel',
     severity: 'major',
     fun: 0.9,
@@ -207,7 +244,7 @@ export const BUGS: Record<BugId, BugDef> = {
     shows: 'on landing the car bursts into its parts, which fly back together a second later',
   },
 
-  // ---- family, longRoad, supplies (tier 4, Trail West)
+  // ---- family, packing, storm (tier 5, Last Exit)
   familyCubes: {
     id: 'familyCubes',
     name: 'The family is drawn as grey cubes',
@@ -230,17 +267,6 @@ export const BUGS: Record<BugId, BugDef> = {
     chat: ['GRANDMA ON THE ROOF', 'she is asserting dominance', 'grandma tpose speedrun', 'most stable family member'],
     shows: 'Grandma T-poses on the roof; the first big bounce throws her off and she is left behind, waving',
   },
-  fuelBackwards: {
-    id: 'fuelBackwards',
-    name: 'Fuel goes up as you drive',
-    feature: 'supplies',
-    kind: 'logic',
-    severity: 'cosmetic',
-    fun: 0.4,
-    words: ['fuel', 'gas', 'tank', 'petrol', 'infinite'],
-    chat: ['infinite gas glitch', 'the car makes gas now', 'dont tell anyone, its a feature'],
-    shows: 'the fuel gauge fills up as you drive, on past 100%',
-  },
   dogDriving: {
     id: 'dogDriving',
     name: 'The dog is driving',
@@ -252,30 +278,6 @@ export const BUGS: Record<BugId, BugDef> = {
     chat: ['THE DOG IS DRIVING', 'good boy behind the wheel', 'dad got demoted', 'licensed and bonded'],
     shows: "the dog drives, paws on the wheel and head out of the window, and Dad rides in the back",
   },
-  stopEverySecond: {
-    id: 'stopEverySecond',
-    name: 'The same stop every second',
-    feature: 'longRoad',
-    kind: 'logic',
-    severity: 'blocker',
-    fun: 0.6,
-    words: ['card', 'popup', 'pop up', 'stop', 'again', 'keeps opening'],
-    chat: ['the question is back', 'are we there yet (we are not)', 'popup simulator', 'close it CLOSE IT'],
-    shows: 'after you answer a stop card it opens again every second, so the car never leaves the stop',
-  },
-  riverFloor: {
-    id: 'riverFloor',
-    name: 'The car drives on the river bed',
-    feature: 'longRoad',
-    kind: 'feel',
-    severity: 'cosmetic',
-    fun: 0.8,
-    words: ['river', 'water', 'underwater', 'submarine', 'bed', 'swim'],
-    chat: ['submarine dlc', 'the family is breathing water', 'finding nemo speedrun', 'its a boat now'],
-    shows: 'the river is not solid; the car drives along the bottom with the family under water',
-  },
-
-  // ---- packing, storm, damage (tier 5, Last Exit (beta))
   cargoYeet: {
     id: 'cargoYeet',
     name: 'Packed cargo flies out at the first bump',
@@ -287,17 +289,6 @@ export const BUGS: Record<BugId, BugDef> = {
     chat: ['YEET', 'there goes the tent', 'packing was pointless', 'the suitcase has places to be'],
     shows: 'after 2.5 s of driving or the first hard landing, everything packed flies out the back',
   },
-  fogWall: {
-    id: 'fogWall',
-    name: 'The fog is a solid wall',
-    feature: 'storm',
-    kind: 'feel',
-    severity: 'major',
-    fun: 0.4,
-    words: ['fog', 'cant see', "can't see", 'grey screen', 'mist', 'white'],
-    chat: ['silent hill at home', 'is my stream frozen', 'driving by vibes only'],
-    shows: 'fog closes in from 1 to 11 m, so the screen is nearly all grey',
-  },
   familyInTrunk: {
     id: 'familyInTrunk',
     name: 'The family gets packed in the trunk',
@@ -308,6 +299,28 @@ export const BUGS: Record<BugId, BugDef> = {
     words: ['family', 'trunk', 'seats', 'packed', 'luggage'],
     chat: ['family members go in the seats', 'grandma is cargo now', 'call cps', 'efficient packing tbh'],
     shows: 'the family appears as cargo in the trunk grid and rides on the roof rack; the seats are empty',
+  },
+  tapeBall: {
+    id: 'tapeBall',
+    name: 'Repairs wrap the car in tape',
+    feature: 'packing',
+    kind: 'feel',
+    severity: 'cosmetic',
+    fun: 0.8,
+    words: ['tape', 'duct', 'repair', 'ball', 'wrapped'],
+    chat: ['flex tape car', 'its held together by hope', 'mummy car', 'that is a lot of tape'],
+    shows: 'each repair wraps three bands of grey tape round the car, so two repairs make it a ball of tape',
+  },
+  fogWall: {
+    id: 'fogWall',
+    name: 'The fog is a solid wall',
+    feature: 'storm',
+    kind: 'feel',
+    severity: 'major',
+    fun: 0.4,
+    words: ['fog', 'cant see', "can't see", 'grey screen', 'mist', 'white'],
+    chat: ['silent hill at home', 'is my stream frozen', 'driving by vibes only'],
+    shows: 'fog closes in from 1 to 11 m, so the screen is nearly all grey',
   },
   stormAhead: {
     id: 'stormAhead',
@@ -331,66 +344,200 @@ export const BUGS: Record<BugId, BugDef> = {
     chat: ['rain is going home', 'reverse rain', 'the sky is drinking', 'tenet weather'],
     shows: 'the rain rises from the ground into the sky',
   },
-  tapeBall: {
-    id: 'tapeBall',
-    name: 'Repairs wrap the car in tape',
-    feature: 'damage',
+
+  // ---- the mouse (tiers 6 to 8). Three can be played today; the rest wait for their switch (MOUSE_SWITCH below).
+  cubeWheel: {
+    id: 'cubeWheel',
+    name: 'The cheese is a cube',
+    feature: 'wheel',
+    kind: 'feel',
+    severity: 'cosmetic',
+    fun: 1,
+    words: ['cube', 'square', 'block', 'minecraft', 'corners', 'not round'],
+    chat: ['IT IS A CUBE', 'square cheese', 'thud thud thud'],
+    shows: 'the cheese is a cube, and rolls anyway',
+  },
+  cheeseShrinks: {
+    id: 'cheeseShrinks',
+    name: 'The cheese shrinks as it rolls',
+    feature: 'wheel',
+    kind: 'feel',
+    severity: 'major',
+    fun: 0.9,
+    words: ['shrink', 'smaller', 'tiny', 'too small', 'coin'],
+    chat: ['its getting smaller', 'who is eating it'],
+    shows: 'the cheese gets smaller as it rolls, until the mouse stands on a coin',
+  },
+  mouseMissing: {
+    id: 'mouseMissing',
+    name: 'The mouse is missing',
+    feature: 'mouse',
+    kind: 'logic',
+    severity: 'cosmetic',
+    fun: 0.9,
+    words: ['missing', 'nobody', 'no mouse', 'where is the mouse', "where's the mouse", 'invisible', 'empty', 'gone'],
+    chat: ['where is the mouse', 'the cheese drives itself', 'MOUSE IS MISSING'],
+    shows: 'a wheel with nobody on it',
+  },
+  mouseWalks: {
+    id: 'mouseWalks',
+    name: 'The mouse gets off and walks',
+    feature: 'mouse',
+    kind: 'logic',
+    severity: 'major',
+    fun: 0.9,
+    words: ['walk', 'walking', 'on foot', 'got off', 'gets off', 'left the cheese', 'left the wheel'],
+    chat: ['he just walks', 'mouse said no', 'walking simulator'],
+    shows: 'the mouse gets off, leaves the wheel where it is, and walks',
+  },
+  mouseGiant: {
+    id: 'mouseGiant',
+    name: 'The mouse is far too big',
+    feature: 'mouse',
     kind: 'feel',
     severity: 'cosmetic',
     fun: 0.8,
-    words: ['tape', 'duct', 'repair', 'ball', 'wrapped'],
-    chat: ['flex tape car', 'its held together by hope', 'mummy car', 'that is a lot of tape'],
-    shows: 'each repair wraps three bands of grey tape round the car, so two repairs make it a ball of tape',
+    words: ['giant', 'huge', 'too big', 'massive', 'big mouse'],
+    chat: ['BIG MOUSE', 'thats a capybara'],
+    shows: 'the mouse is far too big for the cheese',
   },
-
-  // ---- dashboard, voices, menus, weather (tier 6, Last Exit 1.0): subtle, found only by playing a while
-  headlightsOff: {
-    id: 'headlightsOff',
-    name: 'The headlights never turn on',
-    feature: 'dashboard',
-    kind: 'feel',
+  cannotFall: {
+    id: 'cannotFall',
+    name: 'It can never fall',
+    feature: 'balance',
+    kind: 'logic',
     severity: 'major',
     fun: 0.4,
-    words: ['headlight', 'lights', 'dark', 'black', 'night'],
-    chat: ['driving by echolocation', 'who turned off the world', 'the road is a rumor'],
-    shows: 'night falls and the road goes black',
+    words: ['cannot fall', "can't fall", 'cant fall', 'never falls', 'sideways', 'glued'],
+    chat: ['fall already', 'this is so safe'],
+    shows: 'the wheel leans flat on its side and never falls',
   },
-  voiceLoop: {
-    id: 'voiceLoop',
-    name: 'The kid says "are we there yet" every second',
-    feature: 'voices',
+  tipsAlone: {
+    id: 'tipsAlone',
+    name: 'It falls over standing still',
+    feature: 'balance',
+    kind: 'feel',
+    severity: 'major',
+    fun: 0.7,
+    words: ['tips', 'tipped', 'falls over', 'fell over', 'standing still', 'by itself'],
+    chat: ['it just fell', 'he did nothing'],
+    shows: 'the wheel falls over while it stands still',
+  },
+  jumpGone: {
+    id: 'jumpGone',
+    name: 'The jump is gone',
+    feature: 'jump',
+    kind: 'logic',
+    severity: 'blocker',
+    fun: 0.6,
+    words: ['no jump', "can't jump", 'cant jump', 'jump is gone', "doesn't jump", 'removed the jump'],
+    chat: ['where is the jump', 'he deleted jumping'],
+    shows: 'Space does nothing, and a sign says the jump was removed',
+  },
+  moonJump: {
+    id: 'moonJump',
+    name: 'The jump goes to space',
+    feature: 'jump',
+    kind: 'feel',
+    severity: 'major',
+    fun: 0.9,
+    words: ['moon', 'space', 'orbit', 'too high', 'flying', 'floats'],
+    chat: ['cheese moon', 'bye mouse'],
+    shows: 'a jump goes up, and up',
+  },
+  flamingos: {
+    id: 'flamingos',
+    name: 'There are flamingos everywhere',
+    feature: 'heap',
+    kind: 'logic',
+    severity: 'cosmetic',
+    fun: 0.9,
+    words: ['flamingo', 'pink', 'birds', 'decorated'],
+    chat: ['FLAMINGOS', 'why is it pink'],
+    shows: 'plastic flamingos stand on everything',
+  },
+  carLoose: {
+    id: 'carLoose',
+    name: 'The old car is still in there',
+    feature: 'heap',
+    kind: 'logic',
+    severity: 'cosmetic',
+    fun: 0.8,
+    words: ['car', 'old game', 'driving about', 'who is driving'],
+    chat: ['THE CAR', 'he deleted the car btw'],
+    shows: "the old car game's car drives about on the Heap",
+  },
+  controlsFlip: {
+    id: 'controlsFlip',
+    name: 'The camera turns and left is right',
+    feature: 'camera',
+    kind: 'logic',
+    severity: 'major',
+    fun: 0.6,
+    words: ['left is right', 'flipped', 'reversed', 'backwards', 'controls', 'inverted'],
+    chat: ['left is right', 'skill issue or bug'],
+    shows: 'the camera swings round, and left is right',
+  },
+  cameraInside: {
+    id: 'cameraInside',
+    name: 'The camera is inside the cheese',
+    feature: 'camera',
+    kind: 'feel',
+    severity: 'major',
+    fun: 0.7,
+    words: ['inside', 'in the cheese', 'camera', "can't see", 'cant see', 'yellow'],
+    chat: ['we live in the cheese', 'cheese cam'],
+    shows: 'the camera is inside the cheese',
+  },
+  squeakLoop: {
+    id: 'squeakLoop',
+    name: 'One squeak, for ever',
+    feature: 'sound',
     kind: 'feel',
     severity: 'cosmetic',
-    fun: 0.7,
-    words: ['are we there yet', 'kid', 'voice', 'loop', 'again'],
-    chat: ['ARE WE THERE YET', 'kid is stuck in a loop', 'leave the kid', 'ok this is relatable'],
-    shows: 'the kid\'s line loops every second',
+    fun: 0.6,
+    words: ['squeak', 'squeaking', 'loop', 'noise', 'make it stop'],
+    chat: ['squeak squeak squeak', 'my ears'],
+    shows: "one squeak plays for ever, and the mouse's mouth goes with it",
+  },
+  oldBuildOpens: {
+    id: 'oldBuildOpens',
+    name: 'Play opens the car game',
+    feature: 'menus',
+    kind: 'logic',
+    severity: 'major',
+    fun: 0.8,
+    words: ['car game', 'wrong game', 'old game', 'old build'],
+    chat: ['wrong game', 'the car game is back'],
+    shows: 'Play opens CAR GAME (1) for a few seconds',
   },
   pauseSoftlock: {
     id: 'pauseSoftlock',
-    name: 'Pausing locks the game',
+    name: 'The pause menu has no way out',
     feature: 'menus',
     kind: 'logic',
     severity: 'blocker',
     fun: 0.5,
-    words: ['pause', 'stuck', 'frozen', 'locked', 'wont move', "won't move", 'cant move', "can't move", 'softlock'],
-    chat: ['softlocked', 'the car is on strike', 'have you tried turning it off and on', 'unplayable (affectionate)'],
-    shows: 'after a pause or a stop card the car never moves again, and the game still says Paused',
-  },
-  nightNeverEnds: {
-    id: 'nightNeverEnds',
-    name: 'Night never ends',
-    feature: 'weather',
-    kind: 'logic',
-    severity: 'major',
-    fun: 0.4,
-    words: ['night', 'sun', 'morning', 'dawn', 'never ends', 'dark'],
-    chat: ['the sun got nerfed', 'eternal night update', 'its been night for an hour'],
-    shows: 'the sun never comes back after night falls',
+    words: ['pause', 'stuck', 'frozen', 'locked', "won't move", 'wont move', "can't move", 'cant move', 'softlock'],
+    chat: ['softlocked', 'unplayable (affectionate)'],
+    shows: 'the pause menu opens and never closes',
   },
 }
 
 export const BUG_IDS = Object.keys(BUGS) as BugId[]
+
+/**
+ * The mouse's bugs that its engine can show, by the engine's name for each. The others are named above, so that words,
+ * prompts and chat can be written, and are never switched on: add one here the day the engine has it.
+ */
+export const MOUSE_SWITCH: Partial<Record<BugId, RollBug>> = {
+  mouseMissing: 'missing',
+  cubeWheel: 'cube',
+  mouseWalks: 'walk',
+}
+
+/** The bugs a playtest can show, and so the only ones the project ever gets. */
+export const PLAYABLE_BUGS = BUG_IDS.filter((b) => FEATURES[BUGS[b].feature].tier < PIVOT || b in MOUSE_SWITCH)
 
 /** Does a phrase the player said or typed name this bug? */
 export function namesBug(phrase: string, id: BugId): boolean {

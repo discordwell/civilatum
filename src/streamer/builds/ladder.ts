@@ -1,8 +1,9 @@
-import type { BuildConfig, BuildId, CarTuning, FeatureDef, FeatureId, Look, Tier } from './types'
+import type { BuildConfig, BuildId, CarBuild, CarConfig, CarTuning, FeatureDef, FeatureId, Look, MouseBuild, MouseConfig, Tier } from './types'
 
-// The ladder of design/builds.md section 2: seven tiers, seven builds, three worlds. Each build is a configuration of
-// the one engine. A build has every feature of its own tier and of every tier below, so later builds are earlier ones
-// with more switched on, and every bug can still show in the release.
+// The ladder: nine tiers, nine builds, two games. The first five playable builds are car prototypes, each a configuration
+// of the driving engine; then he has a new idea, deletes them all, and the last three are the mouse on its cheese.
+// (user, 2026-12-27) "let's make the final game like that; we can keep the car games as a prototype just like how the
+// oregon trail-esque version is the first prototype"
 
 export interface TierDef {
   tier: Tier
@@ -15,17 +16,18 @@ export interface TierDef {
 
 export const TIERS: readonly TierDef[] = [
   { tier: 0, build: 'baseplate', points: 0, title: 'Baseplate' },
-  { tier: 1, build: 'carGame', points: 300, title: 'CAR GAME (1)' },
-  { tier: 2, build: 'coneRally', points: 1000, title: 'Cone Rally' },
-  { tier: 3, build: 'flipLot', points: 2500, title: 'Flip Lot' },
-  { tier: 4, build: 'trailWest', points: 4500, title: 'Trail West' },
-  { tier: 5, build: 'lastExitBeta', points: 7000, title: 'Last Exit (beta)' },
-  // Last Exit 1.0 arrives with the last point, so a run ends in playtests of a nearly finished game, and that is meant:
+  { tier: 1, build: 'trailWest', points: 300, title: 'Trail West' },
+  { tier: 2, build: 'carGame', points: 700, title: 'CAR GAME (1)' },
+  { tier: 3, build: 'coneRally', points: 1200, title: 'Cone Rally' },
+  { tier: 4, build: 'flipLot', points: 2000, title: 'Flip Lot' },
+  { tier: 5, build: 'lastExit', points: 3000, title: 'Last Exit' },
+  { tier: 6, build: 'mouseGame', points: 4700, title: 'MOUSE GAME (1)' },
+  { tier: 7, build: 'bigCheeseBeta', points: 7200, title: 'Big Cheese (beta)' },
+  // Big Cheese 1.0 arrives with the last point, so a run ends in playtests of a nearly finished game, and that is meant:
   // "honestly if you move towards playtests when your game is actually getting good THIS IS TOTALLY FINE AND GOOD
   // EMERGENT GAMEPLAY" (user, 2026-12-20). The measure is the share of the run those last days take: "maybe if it's
-  // like 3/8 days that's too much, but 3/15 feels absolutely fine" (user, 2026-12-20). On seeds 1-8 of the seven season
-  // profiles the tail is at most a quarter of a run (build-playtest-w3k notes, "For the docs").
-  { tier: 6, build: 'lastExit', points: 10000, title: 'Last Exit 1.0' },
+  // like 3/8 days that's too much, but 3/15 feels absolutely fine" (user, 2026-12-20).
+  { tier: 8, build: 'bigCheese', points: 10000, title: 'Big Cheese 1.0' },
 ]
 
 /** The tier a project with this many build points has reached. */
@@ -35,28 +37,37 @@ export function tierAt(points: number): Tier {
   return t
 }
 
-/** The game's 15 features (builds.md 2.4). Points add up to 10,000. */
+/** The game's 16 features. Points add up to 10,000. */
 export const FEATURES: Record<FeatureId, FeatureDef> = {
-  car: { id: 'car', name: 'Car', department: 'Cars', points: 300, tier: 1 },
-  track: { id: 'track', name: 'Track and Checkpoints', department: 'Main', points: 400, tier: 2 },
-  blockyWorld: { id: 'blockyWorld', name: 'Blocky World', department: 'Graphics', points: 300, tier: 2 },
-  ramps: { id: 'ramps', name: 'Ramps', department: 'Island', points: 700, tier: 3 },
-  tricks: { id: 'tricks', name: 'Air Tricks', department: 'Functionality', points: 800, tier: 3 },
-  family: { id: 'family', name: 'The Family', department: 'Graphics', points: 600, tier: 4 },
-  longRoad: { id: 'longRoad', name: 'The Long Road', department: 'Island', points: 800, tier: 4 },
-  supplies: { id: 'supplies', name: 'Supplies and Stops', department: 'Functionality', points: 600, tier: 4 },
-  packing: { id: 'packing', name: 'Packing', department: 'Functionality', points: 900, tier: 5 },
-  storm: { id: 'storm', name: 'The Storm', department: 'Island', points: 800, tier: 5 },
-  damage: { id: 'damage', name: 'Damage', department: 'Cars', points: 800, tier: 5 },
-  weather: { id: 'weather', name: 'Weather and Night', department: 'Graphics', points: 700, tier: 6 },
-  dashboard: { id: 'dashboard', name: 'Dashboard and Rear Cam', department: 'Cars', points: 600, tier: 6 },
-  voices: { id: 'voices', name: 'Family Voices', department: 'Main', points: 800, tier: 6 },
-  menus: { id: 'menus', name: 'Title and Menus', department: 'Main', points: 900, tier: 6 },
+  wagon: { id: 'wagon', name: 'The Wagon Trail', department: 'Graphics', points: 300, tier: 1 },
+  car: { id: 'car', name: 'Car', department: 'Cars', points: 400, tier: 2 },
+  track: { id: 'track', name: 'Track and Checkpoints', department: 'Main', points: 500, tier: 3 },
+  ramps: { id: 'ramps', name: 'Ramps', department: 'Island', points: 400, tier: 4 },
+  tricks: { id: 'tricks', name: 'Air Tricks', department: 'Functionality', points: 400, tier: 4 },
+  family: { id: 'family', name: 'The Family', department: 'Graphics', points: 300, tier: 5 },
+  packing: { id: 'packing', name: 'Packing', department: 'Functionality', points: 400, tier: 5 },
+  storm: { id: 'storm', name: 'The Storm', department: 'Island', points: 300, tier: 5 },
+  // Nobody told the car guys that the car game is over.
+  wheel: { id: 'wheel', name: 'The Cheese', department: 'Cars', points: 900, tier: 6 },
+  mouse: { id: 'mouse', name: 'The Mouse', department: 'Graphics', points: 800, tier: 6 },
+  balance: { id: 'balance', name: 'Balance', department: 'Functionality', points: 800, tier: 7 },
+  jump: { id: 'jump', name: 'Jumping', department: 'Functionality', points: 800, tier: 7 },
+  heap: { id: 'heap', name: 'The Heap', department: 'Island', points: 900, tier: 7 },
+  camera: { id: 'camera', name: 'Camera', department: 'Main', points: 800, tier: 8 },
+  sound: { id: 'sound', name: 'Music and Squeaks', department: 'Main', points: 1000, tier: 8 },
+  menus: { id: 'menus', name: 'Title and Menus', department: 'Main', points: 1000, tier: 8 },
 }
 
 export const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[]
 
-const upTo = (tier: Tier): FeatureId[] => FEATURE_IDS.filter((f) => FEATURES[f].tier <= tier)
+/** The tier of the first mouse build. When it arrives the car prototypes are deleted, with their bugs and their stamps. */
+export const PIVOT: Tier = 6
+
+/** What the car prototypes were made of, deleted at the pivot, and what the published game is made of. */
+export const CAR_FEATURES = FEATURE_IDS.filter((f) => FEATURES[f].tier < PIVOT)
+export const MOUSE_FEATURES = FEATURE_IDS.filter((f) => FEATURES[f].tier >= PIVOT)
+
+const mouseUpTo = (tier: Tier): FeatureId[] => MOUSE_FEATURES.filter((f) => FEATURES[f].tier <= tier)
 
 const baseCar: CarTuning = { topSpeed: 24, accel: 11, brake: 18, turnRate: 1.9, grip: 0.92, airTurn: 14, bounce: 0.22 }
 
@@ -75,22 +86,40 @@ const GRID_LOOK: Look = {
   biome: 'grid',
 }
 
+/** Trail West looks like the computer game in the school library, 1985. */
+const RETRO_LOOK: Look = {
+  skyTop: [0.02, 0.02, 0.1],
+  skyHorizon: [0.33, 0.33, 1],
+  fogNear: 120,
+  fogFar: 420,
+  sun: [0.6, 0.7, 0.3],
+  edge: 1,
+  detail: 0,
+  grass: [0.1, 0.62, 0.12],
+  road: [0.66, 0.34, 0.06],
+  car: 'covered',
+  carColor: [0.66, 0.34, 0.06],
+  biome: 'prairie',
+  retro: 100,
+}
+
+/** Last Exit runs from the storm into a low red sun: dark behind, and light enough ahead to see the road by. */
 const ASH_LOOK: Look = {
-  skyTop: [0.16, 0.12, 0.22],
-  skyHorizon: [0.78, 0.42, 0.26],
-  fogNear: 40,
-  fogFar: 210,
-  sun: [-0.3, 0.35, 0.85],
-  edge: 0.82,
+  skyTop: [0.3, 0.26, 0.46],
+  skyHorizon: [1, 0.6, 0.36],
+  fogNear: 70,
+  fogFar: 280,
+  sun: [-0.3, 0.55, 0.85],
+  edge: 0.86,
   detail: 2,
-  grass: [0.42, 0.42, 0.2],
-  road: [0.17, 0.17, 0.19],
+  grass: [0.68, 0.6, 0.34],
+  road: [0.36, 0.36, 0.4],
   car: 'wagon',
-  carColor: [0.33, 0.52, 0.42],
+  carColor: [0.8, 0.2, 0.16],
   biome: 'ash',
 }
 
-export const BUILDS: Record<BuildId, BuildConfig> = {
+export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: MouseConfig } = {
   baseplate: {
     id: 'baseplate',
     tier: 0,
@@ -98,26 +127,38 @@ export const BUILDS: Record<BuildId, BuildConfig> = {
     tagline: 'an empty place',
     world: 'baseplate',
     look: { ...GRID_LOOK, car: 'none' },
-    features: upTo(0),
+    features: [],
     goal: { kind: 'none' },
     seconds: 5,
     car: baseCar,
   },
+  trailWest: {
+    id: 'trailWest',
+    tier: 1,
+    title: 'Trail West',
+    tagline: 'take the wagon west, three stops',
+    world: 'highway',
+    look: RETRO_LOOK,
+    features: ['wagon'],
+    goal: { kind: 'stops', count: 3 },
+    seconds: 75,
+    car: { ...baseCar, topSpeed: 21, accel: 9, turnRate: 1.7 },
+  },
   carGame: {
     id: 'carGame',
-    tier: 1,
+    tier: 2,
     title: 'CAR GAME (1)',
     tagline: 'drive to the green thing',
     world: 'baseplate',
     look: GRID_LOOK,
-    features: upTo(1),
+    features: ['car'],
     goal: { kind: 'reach', z: 90 },
     seconds: 30,
     car: { ...baseCar, topSpeed: 16, grip: 0.97 },
   },
   coneRally: {
     id: 'coneRally',
-    tier: 2,
+    tier: 3,
     title: 'Cone Rally',
     tagline: 'one lap through the gates in order',
     world: 'lot',
@@ -135,14 +176,14 @@ export const BUILDS: Record<BuildId, BuildConfig> = {
       carColor: [0.12, 0.42, 0.92],
       biome: 'lot',
     },
-    features: upTo(2),
+    features: ['car', 'track'],
     goal: { kind: 'lap' },
     seconds: 45,
     car: { ...baseCar, topSpeed: 26, accel: 13, turnRate: 2.1, grip: 0.95 },
   },
   flipLot: {
     id: 'flipLot',
-    tier: 3,
+    tier: 4,
     title: 'Flip Lot',
     tagline: 'land flips for points',
     world: 'lot',
@@ -160,67 +201,57 @@ export const BUILDS: Record<BuildId, BuildConfig> = {
       carColor: [0.97, 0.33, 0.16],
       biome: 'lot',
     },
-    features: upTo(3),
+    features: ['car', 'track', 'ramps', 'tricks'],
     goal: { kind: 'score', target: 2000 },
     seconds: 60,
     car: { ...baseCar, topSpeed: 30, accel: 14 },
   },
-  trailWest: {
-    id: 'trailWest',
-    tier: 4,
-    title: 'Trail West',
-    tagline: 'drive the family west, three stops',
-    world: 'highway',
-    look: {
-      skyTop: [0.3, 0.58, 0.95],
-      skyHorizon: [0.98, 0.9, 0.72],
-      fogNear: 90,
-      fogFar: 330,
-      sun: [0.6, 0.7, 0.3],
-      edge: 0.84,
-      detail: 1,
-      grass: [0.8, 0.68, 0.3],
-      road: [0.62, 0.46, 0.3],
-      car: 'wagon',
-      carColor: [0.55, 0.3, 0.17],
-      biome: 'prairie',
-    },
-    features: upTo(4),
-    goal: { kind: 'stops', count: 3 },
-    seconds: 90,
-    car: { ...baseCar, topSpeed: 25, accel: 10, turnRate: 1.7 },
-  },
-  lastExitBeta: {
-    id: 'lastExitBeta',
-    tier: 5,
-    title: 'Last Exit (beta)',
-    tagline: 'pack the car, then get your family as far as you can',
-    world: 'highway',
-    look: ASH_LOOK,
-    features: upTo(5),
-    // Far enough that a person on the keyboard needs most of the 90 s, and one who dawdles meets the storm. At 1,500 m
-    // here and 1,800 m for 1.0 the keyboard driver of keyboard.check.ts got there in 82 and 86 s of 90 at the median,
-    // and missed the 1.0 on a third of the seeds: the bot, steering by an analog value, set those distances. 1.0's
-    // 1,600 m still left a slower person (a 350 ms reaction, or the browser's own lag) short on 4 seeds of 10.
-    goal: { kind: 'distance', target: 1400 },
-    seconds: 90,
-    car: { ...baseCar, topSpeed: 27, accel: 9, turnRate: 1.6 },
-  },
+  // The last car game is the long road again, with everything on it.
   lastExit: {
     id: 'lastExit',
-    tier: 6,
-    title: 'Last Exit 1.0',
+    tier: 5,
+    title: 'Last Exit',
     tagline: 'pack the car, then outrun the storm',
     world: 'highway',
-    look: { ...ASH_LOOK, carColor: [0.62, 0.16, 0.14], edge: 0.86 },
-    features: upTo(6),
-    // See the beta's goal.
+    look: ASH_LOOK,
+    features: CAR_FEATURES,
+    // Far enough that a person on the keyboard needs most of the 90 s, and one who dawdles meets the storm. At 1,600 m
+    // a slower person (a 350 ms reaction, or the browser's own lag) came up short on 4 seeds of 10 (keyboard.check.ts).
     goal: { kind: 'distance', target: 1500 },
     seconds: 90,
     car: { ...baseCar, topSpeed: 28, accel: 10, turnRate: 1.65 },
   },
+  mouseGame: {
+    id: 'mouseGame',
+    tier: 6,
+    title: 'MOUSE GAME (1)',
+    tagline: 'new idea. delete everything',
+    features: mouseUpTo(6),
+    goal: { kind: 'climb' },
+    seconds: 90,
+  },
+  bigCheeseBeta: {
+    id: 'bigCheeseBeta',
+    tier: 7,
+    title: 'Big Cheese (beta)',
+    tagline: 'roll the cheese up the Heap',
+    features: mouseUpTo(7),
+    goal: { kind: 'climb' },
+    seconds: 90,
+  },
+  bigCheese: {
+    id: 'bigCheese',
+    tier: 8,
+    title: 'Big Cheese 1.0',
+    tagline: 'roll the cheese to the green thing',
+    features: mouseUpTo(8),
+    goal: { kind: 'climb' },
+    seconds: 90,
+  },
 }
 
 export const buildOfTier = (tier: Tier): BuildConfig => BUILDS[TIERS[tier]!.build]
+
+export const isMouse = (cfg: BuildConfig): cfg is MouseConfig => cfg.tier >= PIVOT
 
 export const hasFeature = (cfg: BuildConfig, f: FeatureId): boolean => cfg.features.includes(f)

@@ -1,21 +1,23 @@
-import { DT, PAUSE_SLACK, configOf, driveTime, goalStamps, on, ticksDriven } from './core'
-import type { BugId, BuildId, DriveState, GoalProgress, Toast } from './types'
+import { DT, configOf, driveTime, goalStamps, on } from './core'
+import type { BugId, CarBuild, DriveState, GoalProgress, TestState, Toast } from './types'
 
 // The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
 // engine can know a bug is on screen exactly while the HUD shows it.
 
-/** What a HUD can read out while driving. `family`: who is aboard, with whoever fell off struck out. */
-export type Readout = 'clock' | 'gates' | 'score' | 'trickPopup' | 'fuel' | 'storm' | 'family'
+/**
+ * What a HUD can read out while driving. `clock`: Cone Rally's lap time. `left`: the seconds the playtest has left, where
+ * the build has no clock of its own to get wrong (timerHours). `family`: who is aboard, with whoever fell off struck out.
+ */
+export type Readout = 'clock' | 'left' | 'gates' | 'score' | 'trickPopup' | 'fuel' | 'storm' | 'family'
 
 /** The readouts each build's HUD has. A bug in a readout is on screen exactly while the readout is (agree.ts checks it). */
-export const READOUTS: Record<BuildId, readonly Readout[]> = {
+export const READOUTS: Record<CarBuild, readonly Readout[]> = {
   baseplate: [],
+  trailWest: ['fuel'],
   carGame: [],
   coneRally: ['clock', 'gates'],
-  flipLot: ['clock', 'score', 'trickPopup'],
-  trailWest: ['clock', 'fuel', 'family'],
-  lastExitBeta: ['clock', 'fuel', 'storm', 'family'],
-  lastExit: ['clock', 'fuel', 'storm', 'family'],
+  flipLot: ['left', 'score', 'trickPopup'],
+  lastExit: ['left', 'fuel', 'storm', 'family'],
 }
 
 export const shows = (s: DriveState, r: Readout): boolean => READOUTS[s.build].includes(r)
@@ -28,6 +30,8 @@ export function readoutBugs(s: DriveState, r: Readout): BugId[] {
   switch (r) {
     case 'clock':
       return on(s, 'timerHours') ? ['timerHours'] : []
+    case 'left':
+      return on(s, 'timerHours') && !s.goalReached && !s.closing ? ['timerHours'] : []
     case 'gates':
       return s.glitch.gatesWrong ? ['gatesShuffled'] : []
     case 'score':
@@ -39,24 +43,10 @@ export function readoutBugs(s: DriveState, r: Readout): BugId[] {
     case 'storm':
       return s.storm.dir < 0 ? ['stormAhead'] : []
     case 'family':
-      // Once Grandma falls off, the family row shows her struck out (greyed on Trail West) for the rest of the drive.
+      // Once Grandma falls off, the family row shows her struck out for the rest of the drive.
       return s.family.some((p) => p.name === 'Grandma' && p.out) ? ['grandmaRoof'] : []
   }
 }
-
-/** pauseSoftlock: the game was resumed, but the HUD still says Paused and the car never moves. */
-export const stuckSign = (s: DriveState): boolean => s.softlocked && !s.paused && s.phase === 'drive'
-
-/** How long a line the family says stays up as a subtitle. */
-export const SUBTITLE_SECONDS = 2.5
-
-/** The line the subtitle shows now, if any. */
-export function subtitle(s: DriveState): DriveState['voice'] {
-  return s.voice && s.t - s.voice.t < SUBTITLE_SECONDS && s.phase === 'drive' ? s.voice : null
-}
-
-/** voiceLoop: the subtitle shows the kid's line, said again every second. */
-export const loopShows = (s: DriveState): boolean => on(s, 'voiceLoop') && subtitle(s)?.line === 'are we there yet'
 
 /** The horn sounds while driving, and its bubble blinks HONK over the car (hornStuck is on screen all that time). */
 export const honking = (s: DriveState): boolean => s.phase === 'drive' && s.hornOn
@@ -80,9 +70,9 @@ export const POPUP_SECONDS = 1.6
  * The toasts the HUD shows now: the newest three still fresh, none while packing or once the end card is up. Where the
  * build has a trick popup, a trick's toast is left out: the popup says it bigger.
  */
-export function cornerToasts(s: DriveState): Toast[] {
+export function cornerToasts(s: TestState): Toast[] {
   if (s.phase === 'over' || s.phase === 'pack') return []
-  const popup = shows(s, 'trickPopup')
+  const popup = s.build === 'flipLot'
   return s.toasts.filter((x) => s.t - x.t < TOAST_SECONDS && x.t <= s.t && !(popup && x.trick)).slice(-3)
 }
 
@@ -99,27 +89,21 @@ export function trickPopup(s: DriveState): { t: number; name: string; points: nu
 
 const pad = (n: number) => String(Math.floor(n)).padStart(2, '0')
 
-/** The build's clock: lap time on the lot's rally, time left in the stunt game, time on the road on the highway. */
+/** timerHours: someone formatted seconds as hours, and kept the hundredths as a fourth field. */
+const inHours = (secs: number): string => `0:00:${pad(secs / 60)}:${pad(secs % 60)} h`
+
+/** Cone Rally's lap time. */
 export function clockText(s: DriveState): string {
-  const cfg = configOf(s)
-  const secs =
-    cfg.goal.kind === 'lap'
-      ? s.t - s.lap.startT
-      : cfg.goal.kind === 'score'
-        ? Math.max(0, cfg.seconds - driveTime(s))
-        : driveTime(s)
-  // timerHours: someone formatted seconds as hours, and kept the hundredths as a fourth field.
-  if (on(s, 'timerHours')) return `0:00:${pad(secs / 60)}:${pad(secs % 60)} h`
-  if (cfg.goal.kind === 'score') return `${Math.ceil(secs - 1e-6)}`
+  const secs = s.t - s.lap.startT
+  if (on(s, 'timerHours')) return inHours(secs)
   // Whole tenths first, so 3.4999999 from adding up 1/60 s ticks reads 3.5.
   const tenths = Math.round(secs * 10)
   return `${Math.floor(tenths / 600)}:${pad((tenths / 10) % 60)}.${tenths % 10}`
 }
 
-/** The gate counter: "2/3" on the lot, the checkpoint count on the highway. */
+/** The gate counter: "2/3", then where to go once they are all passed. */
 export function gateText(s: DriveState): string {
-  if (configOf(s).world === 'lot') return `${s.lap.passed}/${lapGates(s)}`
-  return `${s.lap.passed}`
+  return !s.glitch.gatesWrong && s.lap.passed >= lapGates(s) ? 'FINISH' : `${s.lap.passed}/${lapGates(s)}`
 }
 
 /** The gates a lap passes before its finish on the lot (the finish ends the lap); every checkpoint on the highway. */
@@ -178,20 +162,11 @@ export function goalProgress(s: DriveState): GoalProgress {
 }
 
 /**
- * Seconds the playtest has left: its cap less the driving so far, and never more than the pause slack leaves (the cap
- * counts while paused; engine capTime). What the playtest's own clock shows, whatever the build's HUD says.
+ * The playtest's clock in words, for either game: the seconds left (`low` for the last ten); once the goal is reached,
+ * that its stamps are kept (or that a bug showed and none is) and what Esc does now, or, with nothing left to find, when
+ * it ends; once a filed bug holds the car for good, that the test is done.
  */
-export function timeLeft(s: DriveState): number {
-  const cap = configOf(s).seconds
-  return Math.max(0, Math.min(cap - driveTime(s), cap + PAUSE_SLACK - ticksDriven(s)))
-}
-
-/**
- * The playtest's clock in words: the seconds left (`low` for the last ten); once the goal is reached, that its stamps
- * are kept (or that a bug showed and none is) and what Esc does now, or, with nothing left to find, when it ends; once a
- * filed bug holds the car for good, that the test is done.
- */
-export function testClock(s: DriveState): { big: string; small: string; low: boolean } {
+export function testClock(s: TestState): { big: string; small: string; low: boolean } {
   const c = s.closing
   const ends = c ? `Ends in ${Math.max(1, Math.ceil((c.tick - s.tick) * DT - 1e-6))} s` : ''
   if (c?.why === 'held') return { big: 'Test done', small: `A filed bug holds the car. ${ends}`, low: false }
@@ -199,8 +174,8 @@ export function testClock(s: DriveState): { big: string; small: string; low: boo
     const kept = goalStamps(s).length > 0 ? 'Stamps kept' : s.stampable.length === 0 ? 'Nothing to stamp' : 'A bug showed: no stamp'
     return { big: 'Goal reached', small: `${kept}. ${c ? ends : 'Esc ends the test'}`, low: false }
   }
-  const left = Math.ceil(timeLeft(s) - 1e-6)
-  return { big: String(left), small: 's left', low: left <= 10 }
+  const left = Math.max(0, Math.ceil(configOf(s).seconds - driveTime(s) - 1e-6))
+  return { big: on(s, 'timerHours') ? inHours(left) : String(left), small: 's left', low: left <= 10 }
 }
 
 /** Metres to the next stop, or null past the last one. */
@@ -211,8 +186,3 @@ export function toNextStop(s: DriveState): number | null {
 
 /** The fuel gauge's number, in percent. fuelBackwards is on screen once this number climbs, not when the tank does. */
 export const fuelPercent = (fuel: number): number => Math.round(fuel * 100)
-
-/** The family's mood as a face, for the HUD's four (or five) faces. */
-export function moodFace(morale: number): 'happy' | 'okay' | 'sad' {
-  return morale > 0.6 ? 'happy' : morale > 0.3 ? 'okay' : 'sad'
-}

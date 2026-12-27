@@ -4,7 +4,7 @@
 // the sim filed. publish: 10,000 points with one feature left to stamp. The window is drawn at its smallest (4x3) and
 // at the on-stream size of the Show and build layout (7x5).
 import { useEffect } from 'react'
-import { FEATURE_IDS, botPlaytest } from '../../../builds'
+import { MOUSE_FEATURES, botPlaytest } from '../../../builds'
 import { drainOutbox } from '../../../sim/core'
 import { TOTAL_POINTS, buildTo, stamp } from '../../../sim/systems/build'
 import { addPane } from '../../../sim/systems/desk'
@@ -25,7 +25,7 @@ function setUp(scene: Scene): void {
   addPane(s, 'roblox')
   if (scene === 'publish') {
     buildTo(s, TOTAL_POINTS)
-    stamp(s, FEATURE_IDS.slice(0, -1))
+    stamp(s, MOUSE_FEATURES.slice(0, -1))
   }
   if ((scene === 'play' || scene === 'report') && !s.build.playtest) act({ type: 'build/playtest' })
   if (scene === 'report') {

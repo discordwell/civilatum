@@ -1,7 +1,7 @@
 // Claude at work: one prompt is a job of three passes, each landing its points on the build as it ends, with wrong
 // turns the player can steer, permission prompts that stop it, and money billed by the second. index.ts turns the
 // player's actions into these calls.
-import { FEATURES, FEATURE_IDS, TIERS } from '../../../builds'
+import { FEATURES, FEATURE_IDS, PIVOT, TIERS } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import {
   CRASHES,
@@ -28,6 +28,7 @@ import {
   complete,
   featureOpen,
   fixKnown,
+  gone,
   landPoints,
   nextFeature,
   noteTrouble,
@@ -164,6 +165,26 @@ function playScript(s: GameState, t: Terminal, dt: number): void {
 }
 
 // ---------- tickets and prompts ----------
+
+/**
+ * The car games were just deleted under the terminals: whoever was on one goes on with the mouse. A wrong turn or a
+ * suggestion about a car goes with it.
+ */
+export function leaveDeleted(s: GameState): void {
+  for (const t of s.agents.terminals) {
+    if (t.job && gone(s, t.job.feature)) {
+      const next = nextFeature(s, FEATURES[t.job.feature].department)
+      if (next) t.job.feature = next
+      else t.job = null
+      if (t.job) t.job.pass.turn = null
+    }
+    if (t.feature && gone(s, t.feature)) t.feature = t.job?.feature ?? null
+    if (t.prompt.feature && gone(s, t.prompt.feature)) {
+      t.saved = null
+      resuggest(s, t)
+    }
+  }
+}
 
 const needsWork = (s: GameState, f: FeatureId): boolean =>
   (featureOpen(s, f) && !complete(s, f)) || bugsOf(s, f, 'known').length > 0
@@ -578,7 +599,7 @@ function fixes(s: GameState, t: Terminal, job: Job): void {
 }
 
 /**
- * A new project builds fast: under the first playable build (TIERS[1], CAR GAME (1) at 300 points) points count
+ * A new project builds fast: under the first playable build (TIERS[1], Trail West at 300 points) points count
  * AGENTS.greenfield times, and the part of them that crosses the line counts as it is.
  */
 function greenfield(s: GameState, points: number): number {
@@ -603,6 +624,7 @@ function landPass(s: GameState, t: Terminal, job: Job): { feature: string; point
   const made = greenfield(s, rate * (pass.to - pass.fixSec) * job.power * kept)
   const bugRate = T.bugsPerPoint * (shared ? T.sharedBugs : 1)
   const polish = Math.min(1, T.polishBase + T.polishPower * job.power)
+  const was = s.build.tier
   const landed = landPoints(s, job.feature, made, polish, made * bugRate + (strayed ? T.turnBug : 0))
   const sum = landed.reduce((x, l) => x + l.points, 0)
   job.points += sum
@@ -619,7 +641,9 @@ function landPass(s: GameState, t: Terminal, job: Job): { feature: string; point
     print(t, eventReply(s, 'mergeConflict') ?? 'Merge conflict.', 'warn')
     agentMoment(s, t, 'mergeConflict', -1, 1)
   }
-  return { feature: FEATURES[job.feature].name, points: Math.round(sum), pct: pctOf(s, job.feature) }
+  const said = { feature: FEATURES[job.feature].name, points: Math.round(sum), pct: pctOf(s, job.feature) }
+  if (was < PIVOT && s.build.tier >= PIVOT) leaveDeleted(s)
+  return said
 }
 
 function finishJob(s: GameState, t: Terminal, job: Job): void {

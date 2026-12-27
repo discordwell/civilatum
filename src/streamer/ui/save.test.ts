@@ -1,6 +1,6 @@
 // The run's save stands on every slice of the state: any system may add a field, and players' saves outlive the code.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { botInput, startPlaytest, step as stepDrive } from '../builds'
+import { startPlaytest, stepAlone } from '../builds'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
 import { dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
@@ -47,11 +47,12 @@ it('a run saved mid-stream goes on as it would have without the reload, whatever
   expect(bare(back)).toEqual(bare(s))
 }, 60_000)
 
-it('a playtest saved mid-drive goes on from the same tick after a reload, whatever the engine keeps', async () => {
-  const s = fixtureState('playtest')
+it.each(['midRun', 'playtest'] as const)('a playtest of either game (%s) saved in its middle goes on from the same tick', async (at) => {
+  const s = fixtureState(at)
+  if (!s.build.playtest) dispatch(s, { type: 'build/playtest' })
   const drive = startPlaytest(s.build.playtest!)
-  while (drive.phase !== 'drive') stepDrive(drive, botInput(drive))
-  for (let i = 0; i < 60 * 5; i++) stepDrive(drive, botInput(drive))
+  while (drive.phase !== 'drive') stepAlone(drive, true)
+  for (let i = 0; i < 60 * 5; i++) stepAlone(drive, true)
   const unlend = lendDrive(() => drive)
   saveGame(s)
   unlend()
@@ -60,8 +61,8 @@ it('a playtest saved mid-drive goes on from the same tick after a reload, whatev
   expect(getState().clock).toMatchObject({ day: s.clock.day, sec: s.clock.sec, paused: true })
   const back = resumedFrom()!.drive!
   for (let i = 0; i < 60 * 20; i++) {
-    stepDrive(drive, botInput(drive))
-    stepDrive(back, botInput(back))
+    stepAlone(drive, true)
+    stepAlone(back, true)
   }
   expect(back).toEqual(drive)
 }, 60_000)

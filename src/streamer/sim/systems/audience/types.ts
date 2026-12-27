@@ -7,7 +7,7 @@ import type { Expr, Via } from '../senses/types'
 export interface AudienceInputs {
   /** Build progress p, 0..1: build points over the final tier's. Set by the build system. */
   progress: number
-  /** The build's tier, 0..6. A new tier makes the game window fresh again. Set by the build system. */
+  /** The build's tier, 0..8. A new tier makes the game window fresh again. Set by the build system. */
   tier: number
   /** The player is playtesting the game window now (it is worth more played than watched). Set by the build system. */
   playtesting: boolean

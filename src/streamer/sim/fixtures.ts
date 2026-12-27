@@ -1,7 +1,7 @@
 // Named states to build and check screens against, through `?game=streamer&fixture=<name>` once the shell reads it.
 // Each is played by the bot from a new game, so it is a state the rules can reach, and then set where earlier days
 // would have taken it (build progress through the build's buildTo, money spent on tokens).
-import { FEATURE_IDS } from '../builds'
+import { MOUSE_FEATURES } from '../builds'
 import type { BigSlot } from '../gacha/bigwin'
 import { land, rig } from '../gacha/engine'
 import { CODE_STYLES, PROFILES, botActions, makeBot, playDay } from './bot'
@@ -35,7 +35,7 @@ function playFor(s: GameState, profile: BotProfile, sec: number, seed: number, d
 }
 
 /**
- * The start of day 6, in the long middle (3,500 points, tier 3 Flip Lot): yesterday's receipts from a day the expert
+ * The start of day 6, in the long middle (3,500 points, tier 5 Last Exit): yesterday's receipts from a day the expert
  * played, code worn to 0.35, money spent down on tokens, the Split layout up.
  */
 function midMorning(seed: number): GameState {
@@ -54,7 +54,7 @@ function midMorning(seed: number): GameState {
 }
 
 /**
- * The start of day 11, near the end (8,500 points, tier 5 Last Exit (beta), the playtest stage): the early features
+ * The start of day 11, near the end (8,500 points, tier 7 Big Cheese (beta), the playtest stage): some features
  * stamped, the game window up in Show and build.
  */
 function lateMorning(seed: number): GameState {
@@ -66,7 +66,7 @@ function lateMorning(seed: number): GameState {
   s.money.balance = 80_000
   s.money.today.openBalance = 80_000
   buildTo(s, 8_500)
-  stamp(s, ['car', 'track', 'blockyWorld', 'ramps', 'tricks'])
+  stamp(s, ['balance', 'jump', 'heap'])
   dispatch(s, { type: 'desk/preset', slot: 2 })
   return s
 }
@@ -86,13 +86,12 @@ function agentsDay(seed: number): GameState {
 }
 
 /**
- * The playtest stage, live, with Last Exit (beta) being played: the release's bugs half found, the game window on
- * stream. The view runs the engine from `build.playtest`; its report has not come back.
+ * The playtest stage, live, with Big Cheese (beta) being played: one bug found and one not, the game window on stream. The view runs the engine from `build.playtest`; its report has not come back.
  */
 function playtestStage(seed: number): GameState {
   const s = lateMorning(seed)
-  setBugs(s, ['grandmaRoof', 'cargoYeet', 'stormAhead'], 'hidden')
-  setBugs(s, ['fogWall'], 'known')
+  setBugs(s, ['mouseWalks'], 'hidden')
+  setBugs(s, ['cubeWheel'], 'known')
   playFor(s, { ...expertKeeping, code: undefined }, 20, seed)
   dispatch(s, { type: 'build/playtest' })
   step(s, TICK_SEC)
@@ -179,7 +178,7 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       playFor(s, expertKeeping, 194, seed)
       // The last playtests, done: every feature stamped at 10,000 points, and the player publishes.
       buildTo(s, TOTAL_POINTS)
-      stamp(s, FEATURE_IDS)
+      stamp(s, MOUSE_FEATURES)
       dispatch(s, { type: 'build/publish' })
       step(s, TICK_SEC)
       return s

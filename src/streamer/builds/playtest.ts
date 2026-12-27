@@ -1,25 +1,17 @@
+import { botInput } from './bot'
 import { BUGS, namesBug } from './bugs'
-import {
-  PAUSE_SLACK,
-  REPORT_WINDOW,
-  bugsOnScreen,
-  configOf,
-  goalStamps,
-  moment,
-  reportable,
-  setStampable,
-  toast,
-} from './core'
-import { botInput, botWantsReport } from './bot'
-import { TITLE_SECONDS, createDrive, step } from './engine'
+import { DT, REPORT_WINDOW, bugsOnScreen, configOf, driveTime, end, goalStamps, moment, reportable, setStampable, toast } from './core'
+import { createDrive, step as stepDrive } from './engine'
 import { distanceFromHome, goalProgress } from './hudText'
-import { buildOfTier } from './ladder'
+import { BUILDS, buildOfTier, isMouse } from './ladder'
+import { botClimb, climbProgress, createClimb, longestFall, stepClimb } from './mouse'
 import { PACK_SECONDS } from './packing'
-import type { BugId, DriveState, PlaytestInput, PlaytestReport, Tier } from './types'
+import { NO_INPUT, type BugId, type CarConfig, type DriveState, type MouseConfig, type MouseState, type PlayState, type PlaytestInput, type PlaytestReport, type TestState, type Tier } from './types'
 
-// A playtest as a thing the player does (design/builds.md section 4): the current tier's build, with exactly the
-// unfixed bugs switched on, driven until its goal, its cap or Esc. A bug counts as found only when the player reports
-// it within 3 seconds of it being on screen, by a key, a click, a typed prompt or speech.
+// A playtest as a thing the player does: the current tier's build, with exactly the unfixed bugs switched on, played
+// until its goal, its cap or Esc. A bug counts as found only when the player reports it within 3 seconds of it being on
+// screen, by a key, a click, a typed prompt or speech. This is the one door to both games: the car prototypes' engine
+// (engine.ts) and the mouse's (mouse.ts).
 
 /** The bugs that can show in this tier's build: those of features it has. The rest stay hidden whatever you do. */
 export function bugsThatCanShow(tier: Tier, bugs: readonly BugId[]): BugId[] {
@@ -29,44 +21,59 @@ export function bugsThatCanShow(tier: Tier, bugs: readonly BugId[]): BugId[] {
 
 export { bugsOnScreen, reportable }
 
-/**
- * The most seconds a playtest of this tier takes when nobody pauses it: its title screen, its packing and its cap, as
- * createDrive starts them. A pause or a release's stop card stops the drive's clock, and the cap then allows
- * PAUSE_SLACK more.
- */
+/** The most seconds a playtest of this tier takes: its packing and its cap. */
 export function longestTest(tier: Tier): number {
   const cfg = buildOfTier(tier)
-  const title = cfg.features.includes('menus') ? TITLE_SECONDS : 0
-  const packing = cfg.features.includes('packing') ? PACK_SECONDS : 0
-  return title + packing + cfg.seconds
+  return (cfg.features.includes('packing') ? PACK_SECONDS : 0) + cfg.seconds
 }
 
-/**
- * The most seconds a playtest of this tier can take, pauses included: longestTest, and PAUSE_SLACK more in a build
- * with menus, whose pause key and stop cards stop the drive's clock (verify-playtest-w3k-r2: Last Exit 1.0's late line
- * said "needs up to 156" of a test the cap lets run to 186).
- */
-export function mostTest(tier: Tier): number {
-  return longestTest(tier) + (buildOfTier(tier).features.includes('menus') ? PAUSE_SLACK : 0)
+export const isClimb = (s: PlayState): s is MouseState => 'roll' in s
+
+export function startDrive(cfg: CarConfig, input: PlaytestInput): DriveState {
+  return ready(createDrive(cfg.id, input.seed, input.bugs, input.known), input)
 }
 
-export function startPlaytest(input: PlaytestInput): DriveState {
-  const s = createDrive(buildOfTier(input.tier).id, input.seed, input.bugs, input.known)
+export function startClimb(cfg: MouseConfig, input: PlaytestInput): MouseState {
+  return ready(createClimb(cfg.id, input.seed, input.bugs, input.known), input)
+}
+
+export function startPlaytest(input: PlaytestInput): PlayState {
+  const cfg = buildOfTier(input.tier)
+  return isMouse(cfg) ? startClimb(cfg, input) : startDrive(cfg, input)
+}
+
+function ready<S extends TestState>(s: S, input: PlaytestInput): S {
   if (input.stampable) setStampable(s, input.stampable)
   return s
 }
 
+/** One tick with nobody at the window: the bot plays, or no key is down. */
+export function stepAlone(s: PlayState, bot: boolean): void {
+  if (isClimb(s)) stepClimb(s, bot ? botClimb(s) : {})
+  else stepDrive(s, bot ? botInput(s) : NO_INPUT)
+}
+
+/** The playtest is over before its goal or cap: Esc, or the window closed. */
+export const quit = (s: TestState): void => end(s, 'quit')
+
 /**
- * A playtest already on the road: the bot gets through the title and the packing out of sight, and what was said there
- * is not shown. For the Roblox window's autopilot between playtests, whose packing panel sat under the window's report
- * and dock (play-w3d); it then still said "Packed: Tent. Camping. in this?" and "Packed 8 things. Go!" for two seconds
- * after every playtest, for packing nobody saw (verify-builds2-w3e-r1).
+ * A drive already on the road: the bot gets through the packing out of sight, and what was said there is not shown. For
+ * the Roblox window's autopilot between playtests, whose packing panel sat under the window's report and dock
+ * (play-w3d); it then still said "Packed: Tent. Camping. in this?" and "Packed 8 things. Go!" for two seconds after
+ * every playtest, for packing nobody saw (verify-builds2-w3e-r1).
  */
-export function startOnTheRoad(input: PlaytestInput): DriveState {
-  const s = startPlaytest(input)
-  for (let i = 0; s.phase !== 'drive' && s.phase !== 'over' && i < 60 * 120; i++) step(s, botInput(s))
+export function onTheRoad(s: DriveState): DriveState {
+  for (let i = 0; s.phase === 'pack' && i < 60 * 120; i++) stepDrive(s, botInput(s))
   s.toasts = []
   return s
+}
+
+/** A player who notices things: report a bug once it has been on screen for a second. */
+export function botWantsReport(s: TestState): boolean {
+  return reportable(s).some((b) => {
+    const g = s.seen[b]!
+    return s.t - g.first >= 1 || s.t > g.until
+  })
 }
 
 /**
@@ -74,7 +81,7 @@ export function startOnTheRoad(input: PlaytestInput): DriveState {
  * narrow the report to the bugs they name. Returns the bugs filed; none means nothing broken was on screen, and chat
  * gets a small roast for it.
  */
-export function reportBug(s: DriveState, words?: string): BugId[] {
+export function reportBug(s: TestState, words?: string): BugId[] {
   if (s.phase === 'over') return []
   const names = (b: BugId) => words === undefined || namesBug(words, b)
   const hit = reportable(s).filter(names)
@@ -92,7 +99,7 @@ export function reportBug(s: DriveState, words?: string): BugId[] {
   return file(s, hit)
 }
 
-function file(s: DriveState, hit: BugId[]): BugId[] {
+function file(s: TestState, hit: BugId[]): BugId[] {
   for (const b of hit) {
     s.found.push(b)
     toast(s, `Bug noted: ${BUGS[b].name}`)
@@ -114,7 +121,7 @@ const CUES = ['bug', 'bugged', 'buggy', 'broken', 'glitch', 'glitched']
  * (verify-playfix-w3g-r2: a bug named 2 s after it left the screen arrived past its 3 s and filed nothing).
  */
 export function wordsReport(
-  s: DriveState,
+  s: TestState,
   words: readonly string[],
   key: (w: string) => string = lower,
   late = 0,
@@ -130,38 +137,43 @@ export function wordsReport(
 
 const lower = (w: string): string => w.toLowerCase().replace(/[^a-z0-9'/]/g, '')
 
-/** What the playtest hands the simulation. Call it once the drive is over (or at any time, for a live readout). */
-export function playtestReport(s: DriveState): PlaytestReport {
-  const cfg = configOf(s)
+/** What the playtest hands the simulation. Call it once it is over (or at any time, for a live readout). */
+export function playtestReport(s: PlayState): PlaytestReport {
+  const how = isClimb(s)
+    ? { distance: climbProgress(s).have, progress: climbProgress(s), score: 0, falls: s.roll.falls.length, longestFall: longestFall(s) }
+    : {
+        distance: configOf(s).world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
+        progress: goalProgress(s),
+        score: s.score,
+        falls: s.stats.falls,
+        longestFall: 0,
+      }
   return {
-    tier: cfg.tier,
+    tier: BUILDS[s.build].tier,
     build: s.build,
     seed: s.seed,
-    seconds: s.phase === 'drive' || s.phase === 'over' ? Math.round((s.t - s.driveStart) * 10) / 10 : 0,
+    seconds: Math.round(driveTime(s) * 10) / 10,
     endReason: s.endReason ?? 'quit',
     heldBy: s.endReason === 'held' ? (s.closing?.bug ?? null) : null,
     goalReached: s.goalReached,
     goalSec: s.goalAt === null ? null : Math.round(s.goalAt * 10) / 10,
     stamped: goalStamps(s),
-    distance: cfg.world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
-    progress: goalProgress(s),
-    score: s.score,
-    stats: { ...s.stats },
+    ...how,
     bugs: s.bugs.map((id) => ({ id, sightings: s.seen[id]?.episodes ?? 0, found: s.found.includes(id) })),
     moments: s.moments.slice(),
   }
 }
 
 /**
- * A whole playtest with the bot at the wheel, reporting what it notices: for a simulation that plays with no person
- * and no screen. About 5,400 ticks for a 90 second build, tens of milliseconds.
+ * A whole playtest with the bot at the keys, reporting what it notices: for a simulation that plays with no person and
+ * no screen. About 5,400 ticks for a 90 second build, tens of milliseconds.
  */
 export function botPlaytest(input: PlaytestInput): PlaytestReport {
   const s = startPlaytest(input)
-  // The cap is in drive time; title, packing and pauses come on top, so bound the ticks generously.
-  for (let i = 0; i < 60 * 240 && s.phase !== 'over'; i++) {
+  // The cap is in play time and packing comes on top, so bound the ticks generously.
+  for (let i = 0; i < 240 / DT && s.phase !== 'over'; i++) {
     if (botWantsReport(s)) reportBug(s)
-    step(s, botInput(s))
+    stepAlone(s, true)
   }
   return playtestReport(s)
 }

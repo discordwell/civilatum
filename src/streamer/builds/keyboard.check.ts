@@ -1,15 +1,15 @@
-// Every build played on the keyboard by a person-like driver (keyDriver.ts), seed after seed, with what each run that
+// Every car prototype played on the keyboard by a person-like driver (keyDriver.ts), seed after seed, with what each run that
 // missed its goal lost to. Also the bot for comparison, and the drivers a build must beat: one who only holds W, one who
 // stops for 5 s (at 10, 30 or 60 s), one who dawdles. Exits 1 when a clean build misses the bar.
 //
-//   npx tsx src/streamer/builds/keyboard.check.ts [--seeds 1-10] [--tiers 1-6] [--react 0.2] [--bugs id,id]
+//   npx tsx src/streamer/builds/keyboard.check.ts [--seeds 1-10] [--tiers 1-5] [--react 0.2] [--bugs id,id]
 //     [--drivers keys,bot,holdW,stop@10,stop@30,stop@60,dawdles] [--every 3] [--quiet]
 import { botInput } from './bot'
 import { step } from './engine'
 import { keyDriver, keysInput, NO_KEYS } from './keyDriver'
 import { BUILDS, TIERS } from './ladder'
-import { startPlaytest } from './playtest'
-import type { BugId, DriveInput, DriveState, Tier } from './types'
+import { startDrive } from './playtest'
+import type { BugId, CarConfig, DriveInput, DriveState, Tier } from './types'
 import { ROAD_HALF, roadX } from './world'
 
 const arg = (name: string, fallback: string) => {
@@ -21,7 +21,7 @@ const range = (r: string) => {
   return Array.from({ length: (b ?? a!) - a! + 1 }, (_, i) => a! + i)
 }
 const seeds = range(arg('seeds', '1-10'))
-const tiers = range(arg('tiers', '1-6')) as Tier[]
+const tiers = range(arg('tiers', '1-5')) as Tier[]
 const react = Number(arg('react', '0.2'))
 const bugs = arg('bugs', '').split(',').filter(Boolean) as BugId[]
 const quiet = process.argv.includes('--quiet')
@@ -39,7 +39,7 @@ const coarse = (d: Driver): Driver => {
       last = d(s)
       return last
     }
-    return { ...last, start: false, choice: null, pack: null, pause: false }
+    return { ...last, choice: null, pack: null }
   }
 }
 /** The bar: a person on keys reaches the goal on 8 of 10 seeds, on every tier. */
@@ -66,7 +66,7 @@ interface Run {
 }
 
 function drive(tier: Tier, seed: number, driver: Driver): Run {
-  const s = startPlaytest({ tier, seed, bugs })
+  const s = startDrive(BUILDS[TIERS[tier]!.build] as CarConfig, { tier, seed, bugs })
   let wrecks = 0
   let was = 0
   let offRoad = 0
@@ -159,7 +159,7 @@ for (const tier of tiers) {
       failed = true
     }
     // CAR GAME (1) is the broken driving test whose bugs are the content (design/builds.md): its flag is straight ahead.
-    if (name === 'holdW' && bugs.length === 0 && won > 0 && tier > 1) {
+    if (name === 'holdW' && bugs.length === 0 && won > 0 && TIERS[tier]!.build !== 'carGame') {
       console.log('  FAIL: holding W alone reached the goal')
       failed = true
     }

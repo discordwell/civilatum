@@ -61,7 +61,10 @@ for (const [w, h] of [
   const page = await browser.newPage({ viewport: { width: w, height: h } })
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.goto(`${base}?game=streamer&fixture=playtest&seed=7`)
+  await page.goto(`${base}?game=streamer&fixture=midRun&voice=fake&speech=fake&camera=fake&seed=7`)
+  await page.waitForFunction(() => window.streamer)
+  await page.evaluate(() => window.streamer.act({ type: 'build/playtest' }))
+  await page.evaluate(() => window.streamer.act({ type: 'desk/air', pane: 'roblox', zone: 'fill' }))
   await page.waitForSelector('.rb-game:not(.idle) .bv-pack')
   const box = await page.locator('.rb-game:not(.idle)').boundingBox()
   // A click on the game focuses the window (a click that only focuses is not a report).

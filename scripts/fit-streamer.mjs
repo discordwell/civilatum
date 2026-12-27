@@ -599,7 +599,7 @@ for (const [W, H] of SIZES) {
       cell.classList.remove('why')
       for (const [words, keys, fix] of [
         ['Gacha Gamblor idle while you type', ['Alt ↵'], 'code on stream'],
-        ['Last Exit (beta) would hold chat better', ['Alt 8'], 'on stream'],
+        ['Big Cheese (beta) would hold chat better', ['Alt 8'], 'on stream'],
         // Broke or near 0, the line names Deadwatch (WhyLine.tsx wayBack).
         ['Chat is nearly gone', ['Alt 3'], 'Deadwatch is free'],
       ]) {

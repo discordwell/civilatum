@@ -5,6 +5,7 @@
 // out the same whatever chat may say.
 import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
+import { BUILDS, PIVOT } from '../../../builds'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { showingTurn, startCost, ticketFor } from '../agents/jobs'
@@ -34,7 +35,7 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,
   biggerBet,
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
-  car: (s) => s.build.tier >= 1,
+  car: (s) => s.build.tier >= BUILDS.carGame.tier && s.build.tier < PIVOT,
   publish: (s) => s.build.published || publishable(s),
   left: (s) => !(['gacha', 'deadwatch'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
   fast: (s) => s.agents.fast,

@@ -101,6 +101,7 @@ export interface MailDef {
   dueSec?: number // a clock on the mail itself; at 0 it lapses as if archived
   minDay?: number
   minTier?: number
+  maxTier?: number // for a mail about the car games: none comes once they are deleted
   minFans?: number
   trigger?: MailTrigger
   guest?: GuestId // an invite: the guest who wrote it, and who comes
@@ -382,7 +383,7 @@ export const MAILS: readonly MailDef[] = [
     ],
   },
   {
-    id: 'saplings', kind: 'sponsor', label: 'Sponsor', amount: 3000, minTier: 2,
+    id: 'saplings', kind: 'sponsor', label: 'Sponsor', amount: 3000, minTier: 3,
     from: { name: 'Saplings for Prompts', address: 'grow@saplings.example' },
     subject: 'One prompt, one tree: {pay}',
     body: 'Somewhere a pond gets a little lower every time you prompt. Read our line within 90 seconds and we plant a '
@@ -499,7 +500,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [claimPay(3200)],
   },
   {
-    id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 2, dueSec: 60,
+    id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 4, dueSec: 60,
     from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Milestone bonus: claim in 60 s',
     body: 'Your game reached {build}. Here is a bonus for the clips. It expires in 60 seconds, like most attention.',
@@ -544,12 +545,10 @@ export const MAILS: readonly MailDef[] = [
     choices: [claimPay(7500)],
   },
   {
-    // Trail West is the tier 4 build; Grandma rides along (design/builds.md section 2.2).
-    id: 'early-access-tips', kind: 'sale', label: 'Money', amount: 4000, minTier: 4,
+    id: 'early-access-tips', kind: 'sale', label: 'Money', amount: 4000, minTier: 6,
     from: { name: 'Early Access Tips', address: 'tips@earlyaccess.example' },
-    subject: 'People played Trail West and tipped',
-    body: '{pay} in tips from the early access build. One tip says "grandma is on the roof again". It is a five-star '
-      + 'tip.',
+    subject: 'People played {build} and tipped',
+    body: '{pay} in tips from the early access build. One tip says "is the mouse ok". It is a five-star tip.',
     choices: [claimPay(4000)],
   },
 
@@ -683,7 +682,7 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // The body is a real agent's reply, verbatim (prompts.md 5.13). The decoy is his "my bad brother" (2.11).
-    id: 'island-strike', kind: 'notice', label: 'Claude', minTier: 2,
+    id: 'island-strike', kind: 'notice', label: 'Claude', minTier: 3,
     from: { name: 'Island (terminal 2)', address: 'island@vibeslop.example' },
     subject: 'Island is holding all further work',
     body: 'Island is holding all further work until you decide on scope. I\'m holding too.',
@@ -708,7 +707,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive()],
   },
   {
-    id: 'roblox-autosave', kind: 'notice', label: 'Platform', minTier: 1,
+    id: 'roblox-autosave', kind: 'notice', label: 'Platform', minTier: 2, maxTier: 5,
     from: { name: 'Roblox Studio', address: 'studio@roblox.example' },
     subject: 'Autosave: 41 versions of one car',
     body: 'We kept 41 autosaves of the same car. Version 38 has seven wheels. None of them touch the ground.',
@@ -724,7 +723,7 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // The local pond is his (prompts.md 2.19). No claim is made about him.
-    id: 'local-pond', kind: 'notice', label: 'Platform', minTier: 2,
+    id: 'local-pond', kind: 'notice', label: 'Platform', minTier: 3,
     from: { name: 'Local Pond Authority', address: 'levels@localpond.example' },
     subject: 'The local pond is low',
     body: 'Water at the local pond is down 40% since you began prompting. We cannot prove anything. We are just saying.',
@@ -805,7 +804,7 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // "a human is 4 blocks", "family members go into the seats, not the trunks" (timeline.md, Dec 13, THE LAST DRIVE).
-    id: 'fan-dog', kind: 'fan', label: 'Fans', minTier: 4,
+    id: 'fan-dog', kind: 'fan', label: 'Fans', minTier: 5, maxTier: 5,
     from: { name: 'Benji\'s Owner', address: 'benji.owner@mail.example' },
     subject: 'please add my dog to the game',
     body: 'his name is Benji. he is 4 blocks. he goes in the seat, not the trunk. thank you',
@@ -820,7 +819,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('they get tokens grandma. tokens are like money')],
   },
   {
-    id: 'fan-class-vote', kind: 'fan', label: 'Fans', minTier: 2,
+    id: 'fan-class-vote', kind: 'fan', label: 'Fans', minTier: 3, maxTier: 5,
     from: { name: 'Ms. Alvarez, Grade 6', address: 'm.alvarez@school.example' },
     subject: 'My class voted on your game',
     body: 'Cone Rally beat recess in a class vote for best game. Recess has filed a complaint.',
@@ -849,7 +848,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('nine pages. correct')],
   },
   {
-    id: 'fan-cars-fly', kind: 'fan', label: 'Fans', minTier: 1,
+    id: 'fan-cars-fly', kind: 'fan', label: 'Fans', minTier: 2, maxTier: 5,
     from: { name: 'KEV (BIG FAN)', address: 'kev.bigfan@mail.example' },
     subject: 'MAKE THE CARS FLY',
     body: 'MAKE THE CARS FLY. I DONT CARE HOW. TELL CLAUDE. TELL THE CAR GUYS.',

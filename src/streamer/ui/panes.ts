@@ -1,4 +1,5 @@
 // What each pane is called on screen, its icon and its key (look.md section 4), and how fresh it still is to chat.
+import { TIERS } from '../builds'
 import { INBOX_TEXT } from '../content/mail'
 import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
@@ -10,16 +11,8 @@ import type { IconName } from './icons'
 /** The game the player builds, by its real workspace folder's name (owner, 2026-12-14: "VIBESLOP is a good name"). */
 export const PROJECT = 'VIBESLOP'
 
-/** The build the Roblox window runs, by tier: its window title says it (builds.md section 2.1). */
-export const BUILDS = [
-  'Baseplate',
-  'CAR GAME (1)',
-  'Cone Rally',
-  'Flip Lot',
-  'Trail West',
-  'Last Exit (beta)',
-  'Last Exit 1.0',
-] as const
+/** The build the Roblox window runs, by tier: its window title says it. */
+export const BUILDS = TIERS.map((t) => t.title)
 
 const ICON: Record<PaneKind, IconName> = {
   chat: 'chat',

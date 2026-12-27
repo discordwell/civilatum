@@ -1,4 +1,4 @@
-// The Roblox window: VIBESLOP's current build (builds.md 2; look.md 4 and 9). With no playtest it runs
+// The Roblox window: VIBESLOP's current build (look.md 4 and 9). With no playtest it runs
 // the build on autopilot, so the window is worth putting on stream, with a Play button bottom-left (the top-left is the
 // build's own HUD, the top-right the facecam's corner). Play starts a playtest: the current tier's build with exactly
 // the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug; the
@@ -172,7 +172,7 @@ function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: bo
         <button onClick={() => view.current?.quit()}>
           <kbd className="sm-key">Esc</kbd>Stop
         </button>
-        {!focused && <span className="rb-hint">Click to drive</span>}
+        {!focused && <span className="rb-hint">Click to play</span>}
       </div>
     </div>
   )
@@ -347,16 +347,14 @@ export function autopilotKey(k: KeyPress, s: GameState): 'play' | 'how' | null {
 /**
  * On autopilot, which key starts a playtest, said plainly over the dock (play-first10: a player held W, A and D for
  * 28 s while chat said "its just a menu"). A drive key pressed on autopilot flashes it (`nudge` counts them). The
- * Baseplate has no car yet (builds/ladder.ts: look car 'none'), so there it says so rather than "you drive"
- * (verify-hands-w3h-r1).
+ * Baseplate has nothing to play yet, so there it says so rather than "you play" (verify-hands-w3h-r1).
  */
 function HowToPlay({ tier, focused, nudge }: { tier: Tier; focused: boolean; nudge: number }) {
-  const car = buildOfTier(tier).look.car !== 'none'
   return (
     <p key={nudge} className={`rb-how${nudge > 0 ? ' nudge' : ''}`} data-how>
       Autopilot. {!focused && <kbd className="sm-key">{keyCap('roblox')}</kbd>}
       {!focused && ' then '}
-      <kbd className="sm-key">↵</kbd> starts a playtest{car ? ': you drive.' : '. An empty plate: no car yet.'}
+      <kbd className="sm-key">↵</kbd> starts a playtest{tier > 0 ? ': you play.' : '. An empty plate: nothing on it yet.'}
     </p>
   )
 }

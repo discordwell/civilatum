@@ -35,6 +35,9 @@ export const SUMMARY_TEXT = {
   noClip: 'No reactions, no clip.',
   events: {
     tier: '{build} came out',
+    pivot: 'The car games are deleted, with {n} bugs in them',
+    pivotOne: 'The car games are deleted, with 1 bug in them',
+    pivotNone: 'The car games are deleted',
     guests: '{guest} on call, {answered} of {lines} answered',
     deals: 'Sponsors: {done} paid, {missed} pulled',
     scams: 'Scammed out of {amount}',
@@ -51,6 +54,13 @@ export const SUMMARY_TEXT = {
 export const SUMMARY_MAIL_TEXT = {
   lapsed: '{n} emails went unanswered',
   lapsedOne: '1 email went unanswered',
+} as const
+
+/** The toast as the mouse arrives and the car prototypes go: the cleanest code is deleted code. */
+export const PIVOT_TEXT = {
+  more: 'Deleted the car games. {n} bugs fixed.',
+  one: 'Deleted the car games. 1 bug fixed.',
+  none: 'Deleted the car games. There was not even a bug left in them.',
 } as const
 
 /** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
@@ -75,6 +85,7 @@ export const PLAYTEST_TEXT = {
     score: '{have} of {need} points',
     stops: '{have} of {need} stops, {distance} m from home',
     distance: '{have} of {need} m',
+    climb: '{have} of {need} m up',
   },
   // The drive ended before its goal.
   time: 'Out of time at {sec} s: {progress}.',
@@ -88,6 +99,7 @@ export const PLAYTEST_TEXT = {
   stream: 'The stream ended {sec} s into the test: it keeps what it had, as Esc would.',
   empty: 'There is nothing to play yet: an empty plate.', // the Baseplate, which has no car and no goal
   falls: { one: 'You fell off the map once.', more: 'You fell off the map {n} times.' },
+  tumbles: { one: 'You fell once, {m} m.', more: 'You fell {n} times, {m} m at the most.' }, // off the cheese
   // The goal, by its kind; then, when the drive went on past it, how it ended.
   goal: {
     reach: 'You reached the green pad at {sec} s',
@@ -95,6 +107,7 @@ export const PLAYTEST_TEXT = {
     score: '{need} points at {sec} s',
     stops: 'All {need} stops made at {sec} s',
     distance: 'The safe zone, {need} m, at {sec} s',
+    climb: 'You reached the green thing at {sec} s',
   },
   then: {
     goal: '.',
@@ -111,6 +124,7 @@ export const PLAYTEST_TEXT = {
     score: 'Score {need} points',
     stops: 'Make all {need} stops',
     distance: 'Reach the safe zone, {need} m,',
+    climb: 'Roll the cheese to the green thing',
   },
   toStamp: '{how} to stamp {features}.',
   // Before the drive, over the Play button: the goal, its cap, and what it stamps (play3-first: the first build's goal
@@ -137,6 +151,8 @@ export const PLAYTEST_TEXT = {
   fixFirst: 'Fix the filed bugs, then test again.',
   building: 'Nothing to stamp yet: {feature} is {pct}% built.',
   allStamped: 'Every feature of {build} is stamped.',
+  // A drive the car games were deleted under.
+  gone: 'You deleted this game. The next test is {build}.',
 } as const
 
 /**
@@ -349,6 +365,9 @@ export const CLIP_NAMES: Record<string, string> = {
   falseReport: 'False report',
   trick: 'Trick',
   crash: 'Crash',
+  fall: 'The fall',
+  save: 'Saved it',
+  thunk: 'The jump',
   goal: 'Goal',
   emptyBaseplate: 'Empty baseplate',
   steer: 'Steered',
@@ -425,7 +444,7 @@ export const WON_ENDINGS: readonly EndingText[] = [
   },
   {
     title: 'Fashionably Late', when: 'late',
-    text: '{day} days and {spent} in tokens. The storm in Last Exit moves faster than development did.',
+    text: '{day} days and {spent} in tokens. The mouse gets to the top in under a minute.',
   },
   {
     // From his Notepad during the call, screen (prompts.md 3.4).
@@ -440,16 +459,16 @@ export const WON_ENDINGS: readonly EndingText[] = [
   },
   {
     title: 'Ramen Launch', when: 'ramen',
-    text: 'Last Exit 1.0 is live and you have {money} left. Claude is on unpaid leave. He always was.',
+    text: 'Big Cheese is live and you have {money} left. Claude is on unpaid leave. He always was.',
   },
   {
     title: 'Main Character', when: 'mainCharacter',
-    text: '{fans} fans watched you ship a game where Grandma rides on the roof. Half of them make games now. Most are '
+    text: '{fans} fans watched you ship a game about a mouse on a cheese. Half of them make games now. Most are '
       + 'hallways.',
   },
   {
     title: 'Shipped It',
-    text: 'Last Exit 1.0 is live. You pack the car, the storm comes, Grandma screams loudest. One review says '
+    text: 'Big Cheese is live. A mouse rolls a cheese up everything you ever deleted, and falls off. One review says '
       + '"absolute cinema". The review is yours.',
   },
   {

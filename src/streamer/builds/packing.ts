@@ -59,12 +59,14 @@ export function stepPacking(s: DriveState, input: DriveInput): boolean {
     case 'next':
       if (p.queue.length > 0) p.queue.push(p.queue.shift()!)
       c.rotated = false
+      findRoom(p)
       break
     case 'place':
       if (item && canPlace(p, c.x, c.y, item.w, item.h)) {
         p.placed.push({ id: item.id, x: c.x, y: c.y, w: item.w, h: item.h })
         p.queue.shift()
         c.rotated = false
+        findRoom(p)
         const quip = cargoDef(item.id)?.quip
         toast(s, quip ? `Packed: ${item.name}. ${quip[0]!.toUpperCase()}${quip.slice(1)}` : `Packed: ${item.name}`)
       } else toast(s, "Doesn't fit")
@@ -76,6 +78,19 @@ export function stepPacking(s: DriveState, input: DriveInput): boolean {
   }
   keepInTrunk(p)
   return p.secondsLeft <= 0 || p.queue.length === 0
+}
+
+/** The next thing comes to hand over the first room there is for it, so Space after Space packs the car. */
+function findRoom(p: Packing): void {
+  const item = currentItem(p)
+  if (!item) return
+  for (let y = 0; y < p.rows; y++)
+    for (let x = 0; x < p.cols; x++)
+      if (canPlace(p, x, y, item.w, item.h)) {
+        p.cursor.x = x
+        p.cursor.y = y
+        return
+      }
 }
 
 /**

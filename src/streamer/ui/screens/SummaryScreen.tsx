@@ -102,6 +102,8 @@ export function happened(s: GameState): string[] {
   const out: string[] = []
   if (tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000))
     out.push(fill(e.tier, { build: buildOf(s.audience.inputs.progress) }))
+  const { deleted } = s.build.today
+  if (deleted !== null) out.push(deleted === 0 ? e.pivotNone : deleted === 1 ? e.pivotOne : fill(e.pivot, { n: deleted }))
   const cut = nightLine(s) // a playtest the stream ended under: what it kept
   if (cut) out.push(cut)
   if (g.visitSec > 0) out.push(fill(e.guests, { guest: g.guests.join(' and '), answered: g.answered, lines: g.lines }))

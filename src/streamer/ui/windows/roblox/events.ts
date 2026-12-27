@@ -2,8 +2,9 @@
 // window until the next playtest), refusals and reports as private toasts when the window cannot be seen, and a new
 // build as a moment: a chime, a toast with the keys that put it on stream, the window's banner and the top bar's meter
 // lit for a few seconds. One subscription, made when this module loads, as the terminals' is.
-import { TIERS } from '../../../builds'
+import { PIVOT, TIERS } from '../../../builds'
 import type { Tier } from '../../../builds'
+import { PIVOT_TEXT } from '../../../content/screens'
 import type { TestResult } from '../../../sim/systems/build/types'
 import { onAir, windowOf } from '../../../sim/systems/desk'
 import type { GameEvent, GameState } from '../../../sim/types'
@@ -50,14 +51,12 @@ const streamed = (s: GameState): boolean => (onAir(s.desk).panes.roblox ?? 0) > 
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /** What the player is told with a new build: what to press for chat's first look at it. */
-function newBuildToast(s: GameState, tier: Tier): { title: string; detail: string } {
-  return {
-    title: `New build: ${TIERS[tier]!.title}`,
-    detail: streamed(s)
-      ? "It's on stream. Play it for chat's first look."
-      : "Alt+8 puts it on stream. Play it for chat's first look.",
-  }
-}
+const firstLook = (s: GameState): string =>
+  streamed(s) ? "It's on stream. Play it for chat's first look." : "Alt+8 puts it on stream. Play it for chat's first look."
+
+/** The day the mouse arrives, the one word on where the car games went. */
+export const pivotLine = (closed: number): string =>
+  closed === 0 ? PIVOT_TEXT.none : closed === 1 ? PIVOT_TEXT.one : PIVOT_TEXT.more.replace('{n}', String(closed))
 
 export function onBuildEvent(ev: GameEvent, s: GameState): void {
   switch (ev.type) {
@@ -68,7 +67,11 @@ export function onBuildEvent(ev: GameEvent, s: GameState): void {
     case 'build/tier':
       news = { tier: ev.tier, at: s.clock.sec, day: s.clock.day }
       chime(ev.tier)
-      toast({ ...newBuildToast(s, ev.tier), tone: 'good' })
+      // The mouse's arrival has a toast of its own, below.
+      if (ev.tier !== PIVOT) toast({ title: `New build: ${TIERS[ev.tier]!.title}`, detail: firstLook(s), tone: 'good' })
+      return
+    case 'build/pivot':
+      toast({ title: pivotLine(ev.closed), detail: `New build: ${TIERS[PIVOT]!.title}. ${firstLook(s)}`, tone: 'good' })
       return
     case 'build/report':
       if (hidden(s))

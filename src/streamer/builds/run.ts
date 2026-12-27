@@ -1,14 +1,13 @@
 import { inPicture, type Camera } from './camera'
-import { CARDS, HINT_LINES, STOPS, VOICE_LINES } from './content'
-import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
+import { CARDS, STOPS } from './content'
+import { DT, GRAVITY, configOf, end, glimpse, has, moment, on, reachGoal, toast } from './core'
 import { fuelPercent, shows } from './hudText'
 import { hash2, len, nextRand, scale, type Vec3 } from './math'
 import { pictureCamera } from './picture'
-import type { BugId, BuildConfig, Cloud, DriveState, Passenger, PassengerName } from './types'
+import type { BugId, BuildConfig, CarBuild, Cloud, DriveState, Passenger, PassengerName } from './types'
 import { ROAD_HALF, groundHeight, roadX } from './world'
 
-// The systems around the car: gates, supplies, the storm, stops and their cards, night, rain, the family's voices,
-// clouds and repairs. Each runs only in builds that have its feature. Bug switches sit where they break things.
+// The systems around the car: gates, supplies, the storm, stops and their cards, the family, clouds and repairs. Each runs only in builds that have its feature. Bug switches sit where they break things.
 
 /** One tick of everything that is not the car's own motion. `prev` is where the car was a tick ago. */
 export function stepRun(s: DriveState, prev: Vec3): void {
@@ -18,14 +17,12 @@ export function stepRun(s: DriveState, prev: Vec3): void {
   if (goal.kind === 'score' && s.score >= goal.target) reachGoal(s)
   if (goal.kind === 'distance' && car.pos[2] - s.startZ >= goal.target) reachGoal(s)
   if (has(s, 'track')) gates(s, prev)
-  if (has(s, 'supplies')) supplies(s)
+  if (has(s, 'wagon')) supplies(s)
   if (has(s, 'storm')) storm(s)
-  if (has(s, 'longRoad')) stops(s)
+  if (has(s, 'wagon')) stops(s)
   if (has(s, 'family')) family(s)
-  if (has(s, 'blockyWorld')) clouds(s)
-  if (has(s, 'damage')) repairs(s)
-  weather(s)
-  if (has(s, 'voices')) voices(s)
+  if (has(s, 'track')) clouds(s)
+  if (has(s, 'packing')) repairs(s)
   // The roadside is soft: leaving the highway costs speed, so the road is the fast way.
   if (cfg.world === 'highway' && car.grounded && Math.abs(car.pos[0] - roadX(car.pos[2])) > ROAD_HALF + 2) {
     car.vel = scale(car.vel, 1 - 1.2 * DT)
@@ -85,7 +82,7 @@ function gates(s: DriveState, prev: Vec3): void {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Fuel, snacks and the family's mood
+// Fuel and snacks
 
 function supplies(s: DriveState): void {
   const car = s.car
@@ -97,13 +94,10 @@ function supplies(s: DriveState): void {
     // number looks exactly like a clean one.
     const before = fuelPercent(s.fuel)
     s.fuel += burn
-    if (shows(s, 'fuel') && fuelPercent(s.fuel) > before) glimpse(s, 'fuelBackwards', car.pos, 1)
+    if (shows(s, 'fuel') && fuelPercent(s.fuel) > before) glimpse(s, 'fuelBackwards', 1)
   } else s.fuel = Math.max(0, s.fuel - burn)
   if (s.fuel <= 0 && speed < 0.5 && s.card === null) end(s, 'fuel')
-  if (s.family.length > 0) {
-    s.snacks = Math.max(0, s.snacks - DT / 150)
-    s.morale = Math.min(1, Math.max(0, s.morale + (s.snacks > 0 ? 0.002 : -0.01) * DT))
-  }
+  s.snacks = Math.max(0, s.snacks - DT / 150)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -132,8 +126,7 @@ const STORM_SURGE_MAX = 30
 function storm(s: DriveState): void {
   const car = s.car
   if (nextRand(s) < DT * 0.5) s.flash = 1
-  // The beta pulls the car over to read a stop's card, as the release pauses for it: the storm waits too. What a choice
-  // costs, it says (CardChoice.storm).
+  // The car pulls over to read a stop's card, and the storm waits. What a choice costs, it says (CardChoice.storm).
   if (s.card) return
   const gap = (car.pos[2] - s.storm.z) * s.storm.dir
   const surge = Math.min(STORM_SURGE_MAX, STORM_SURGE * Math.max(0, s.idle - STORM_GRACE))
@@ -146,7 +139,7 @@ function storm(s: DriveState): void {
 
 /** 0 when the storm is far, 1 when it is on the bumper. */
 export function stormNear(s: DriveState): number {
-  if (!has(s, 'storm') || s.phase === 'pack' || s.phase === 'title') return 0
+  if (!has(s, 'storm') || s.phase === 'pack') return 0
   const gap = Math.abs(s.car.pos[2] - s.storm.z)
   return Math.max(0, Math.min(1, 1 - (gap - 10) / 140))
 }
@@ -155,19 +148,17 @@ export function stormNear(s: DriveState): number {
 // Stops along the long road, each with a card
 
 /**
- * The bugs that, once on, hold the car for good before this build's goal: stopEverySecond brings the first stop's card
- * back every second, and in the release (menus) that card pauses the game, which pauseSoftlock never lets go of. Filed,
- * one ends the drive 2 s after it takes hold (engine closeWhenDone), and no goal is in reach until it is fixed: the
- * Roblox window says so before Play (verify-playtest-w3k-r1: Trail West promised its three stops over a filed stop
- * card).
+ * The bug that, once on, holds the car for good before this build's goal: stopEverySecond brings the first stop's card
+ * back every second. Filed, it ends the drive 2 s after it takes hold (engine closeWhenDone), and no goal is in reach
+ * until it is fixed: the Roblox window says so before Play (verify-playtest-w3k-r1: Trail West promised its three stops
+ * over a filed stop card).
  */
 export function carHolders(cfg: BuildConfig): BugId[] {
-  const st = STOPS[cfg.id]
-  if (!cfg.features.includes('longRoad') || !st || st.cards.length === 0) return []
+  const st = STOPS[cfg.id as CarBuild]
+  if (!cfg.features.includes('wagon') || !st || st.cards.length === 0) return []
   const g = cfg.goal
   const cardFirst = g.kind === 'stops' ? g.count > 1 : g.kind === 'distance' && st.at[0]! < g.target
-  if (!cardFirst) return []
-  return cfg.features.includes('menus') ? ['stopEverySecond', 'pauseSoftlock'] : ['stopEverySecond']
+  return cardFirst ? ['stopEverySecond'] : []
 }
 
 function stops(s: DriveState): void {
@@ -196,9 +187,7 @@ function stops(s: DriveState): void {
 }
 
 function openCard(s: DriveState, card: string, stop: number, reopened = 0): void {
-  s.card = { card, openedTick: s.tick, stop, reopened }
-  // In the release a card is a menu and pauses the game; before it, the car pulls over while you read.
-  if (has(s, 'menus')) s.paused = true
+  s.card = { card, openedAt: s.t, stop, reopened }
 }
 
 /** A card waits this long for an answer, then the first choice is taken, so no playtest stalls on one. */
@@ -214,24 +203,12 @@ export function answerCard(s: DriveState, choice: 0 | 1): void {
     // A card never fills the tank past full; a tank fuelBackwards overfilled stays overfull.
     s.fuel = Math.min(Math.max(1, s.fuel), Math.max(0, s.fuel + (c.fuel ?? 0)))
     s.snacks = clamp01(s.snacks + (c.snacks ?? 0))
-    s.morale = clamp01(s.morale + (c.morale ?? 0))
     s.waitLeft = c.wait ?? 0
     if (c.storm && has(s, 'storm')) s.storm.z += s.storm.dir * c.storm
     if (c.dog) addDog(s)
     toast(s, c.result)
   }
   if (on(s, 'stopEverySecond')) s.glitch.cardAgain = { at: s.t + 1, n: open.reopened + 1 }
-  if (s.paused) unpause(s)
-}
-
-export function togglePause(s: DriveState): void {
-  if (s.paused) unpause(s)
-  else s.paused = true
-}
-
-function unpause(s: DriveState): void {
-  s.paused = false
-  if (on(s, 'pauseSoftlock')) s.softlocked = true
 }
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
@@ -338,63 +315,6 @@ function repairs(s: DriveState): void {
       if (on(s, 'tapeBall')) car.tape += 3
       toast(s, on(s, 'tapeBall') ? `Taped it back on (${car.tape} rolls so far)` : 'Taped the door back on')
     }
-  }
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Night, headlights and rain
-
-/** How dark it is after this many seconds of driving in the release: day, dusk at 25 s, night 40-62 s, dawn by 78 s. */
-export function nightAt(drive: number): number {
-  if (drive < 25) return 0
-  if (drive < 40) return (drive - 25) / 15
-  if (drive < 62) return 1
-  if (drive < 78) return 1 - (drive - 62) / 16
-  return 0
-}
-
-/** How dark it gets before the headlights come on. */
-const LIGHTS_ON = 0.3
-
-function weather(s: DriveState): void {
-  const drive = driveTime(s)
-  if (has(s, 'weather')) {
-    const n = nightAt(drive)
-    // nightNeverEnds: once it is fully dark, it stays dark. It is on screen once the missing dawn would be a quarter of
-    // the way back to day, when the clean game's sky is about three times as bright; before that, dawn barely began.
-    s.night = on(s, 'nightNeverEnds') && (s.night >= 1 || n >= 1) ? 1 : n
-    if (s.night - n >= 0.25) glimpse(s, 'nightNeverEnds', s.car.pos)
-    // Rain comes and goes: a shower, a clear spell, then the storm's downpour.
-    s.rain = drive < 18 ? 0.45 : drive < 48 ? 0 : Math.min(1, (drive - 48) / 8)
-  } else if (has(s, 'storm')) s.rain = 0.7
-  if (has(s, 'dashboard')) {
-    // headlightsOff is on screen from the moment a clean car's lights come on and these stay dark.
-    const wanted = s.night > LIGHTS_ON
-    s.lights = wanted && !on(s, 'headlightsOff')
-    if (wanted && on(s, 'headlightsOff')) glimpse(s, 'headlightsOff', s.car.pos)
-  }
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// The family's voices
-
-function voices(s: DriveState): void {
-  if (s.t >= s.nextVoice) {
-    // The schedule draws its dice whether or not voiceLoop is on, so the loop changes nothing but the line.
-    const pickAt = Math.floor(nextRand(s) * VOICE_LINES.length)
-    s.nextVoice = s.t + 9 + nextRand(s) * 6
-    const line = VOICE_LINES[pickAt]!
-    const speaker = s.family.find((p) => p.name === line.who && !p.out)
-    if (speaker) s.voice = { who: line.who, line: line.line, t: s.t }
-  }
-  // The tick a quiet bug first shows (weather() ran just before), someone says so.
-  for (const [bug, hint] of Object.entries(HINT_LINES) as [BugId, { who: PassengerName; line: string }][]) {
-    const aboard = s.family.some((p) => p.name === hint.who && !p.out)
-    if (s.seen[bug]?.first === s.t && aboard) s.voice = { who: hint.who, line: hint.line, t: s.t }
-  }
-  // On screen while the subtitle shows it (screen.ts).
-  if (on(s, 'voiceLoop') && s.family.some((p) => p.name === 'Kid' && !p.out)) {
-    if (!s.voice || s.voice.line !== 'are we there yet' || s.t - s.voice.t >= 1) s.voice = { who: 'Kid', line: 'are we there yet', t: s.t }
   }
 }
 
