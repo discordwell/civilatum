@@ -1,10 +1,11 @@
 // The run's save stands on every slice of the state: any system may add a field, and players' saves outlive the code.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { startPlaytest, stepAlone } from '../builds'
+import { TIERS, startPlaytest, stepAlone } from '../builds'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
 import { dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { soundKey } from '../sim/systems/senses'
+import { stateProblems } from '../sim/testkit'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
 import { SAVE_KEY, lendDrive, readSave, saveGame } from './save'
@@ -65,6 +66,38 @@ it.each(['midRun', 'playtest'] as const)('a playtest of either game (%s) saved i
     stepAlone(back, true)
   }
   expect(back).toEqual(drive)
+}, 60_000)
+
+// Runs saved before the mouse, with seven tiers and fifteen features (sim/oldSaves.ts): 'longRoad' and 'supplies' are gone,
+// Trail West was the fourth build, and a job, a bug, a stamp and a playtest may hang on any of them.
+it.each([3_500, 8_500])('a run saved on the old ladder with %i points goes on at the same points', (points) => {
+  const s = fixtureState('agents')
+  const { build } = s
+  const old = ['car', 'track', 'blockyWorld', 'ramps', 'tricks', 'family', 'longRoad', 'supplies', 'packing', 'storm', 'damage']
+  const each = { ...build.features.wagon, done: points / old.length, polishSum: (points / old.length) * 0.6, stamped: true }
+  const was = {
+    ...build,
+    points,
+    tier: points < 4_500 ? 3 : 5,
+    features: Object.fromEntries(old.map((f) => [f, each])),
+    bugs: { wheelsOff: 'known', fuelBackwards: 'hidden', voiceLoop: 'known', headlightsOff: 'hidden' },
+    back: ['headlightsOff'],
+    played: [1, 4],
+    playtest: { tier: 4, seed: 9, bugs: ['voiceLoop'], known: ['voiceLoop'], sec: 20, showed: [], filed: [], kept: null, moments: 3, returned: [] },
+  }
+  s.agents.terminals[0]!.feature = 'longRoad' as never
+  s.agents.terminals[0]!.job!.feature = 'longRoad' as never
+  s.agents.terminals[1]!.prompt.feature = 'supplies' as never
+  saveGame(Object.assign(s, { build: was }))
+  kept.set(SAVE_KEY, JSON.stringify({ ...JSON.parse(kept.get(SAVE_KEY)!), version: 2, shape: 'before the mouse' }))
+  const read = readSave()
+  if (!read.ok) throw new Error(`refused: ${read.reason}`)
+  const b = read.state.build
+  expect([Math.round(b.points), TIERS[b.tier]!.title]).toEqual(points === 3_500 ? [3_500, 'Last Exit'] : [8_500, 'Big Cheese (beta)'])
+  expect(b.bugs.wheelsOff).toBe(points === 3_500 ? 'known' : 'absent')
+  expect([b.playtest!.tier, startPlaytest(b.playtest!).build]).toEqual([b.tier, TIERS[b.tier]!.build])
+  playOn(read.state, 60)
+  expect(stateProblems(read.state)).toEqual([])
 }, 60_000)
 
 it('no word the microphone heard is in the save, wherever a system keeps it', () => {

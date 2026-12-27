@@ -167,19 +167,21 @@ function playScript(s: GameState, t: Terminal, dt: number): void {
 // ---------- tickets and prompts ----------
 
 /**
- * The car games were just deleted under the terminals: whoever was on one goes on with the mouse. A wrong turn or a
- * suggestion about a car goes with it.
+ * The car games were just deleted under the terminals (or an old save knows features this build has not): whoever was
+ * on one goes on with what there is. A wrong turn or a suggestion about it goes with it.
  */
-export function leaveDeleted(s: GameState): void {
+export function leaveGone(s: GameState): void {
+  const off = (f: FeatureId | null): f is FeatureId => f !== null && (!FEATURES[f] || gone(s, f))
   for (const t of s.agents.terminals) {
-    if (t.job && gone(s, t.job.feature)) {
-      const next = nextFeature(s, FEATURES[t.job.feature].department)
+    if (t.job && off(t.job.feature)) {
+      const taken = s.agents.terminals.filter((o) => o !== t && o.job).map((o) => o.job!.feature)
+      const next = nextFeature(s, FEATURES[t.job.feature]?.department ?? null, taken)
+      t.job.pass.turn = null
       if (next) t.job.feature = next
       else t.job = null
-      if (t.job) t.job.pass.turn = null
     }
-    if (t.feature && gone(s, t.feature)) t.feature = t.job?.feature ?? null
-    if (t.prompt.feature && gone(s, t.prompt.feature)) {
+    if (off(t.feature)) t.feature = t.job?.feature ?? null
+    if (off(t.prompt.feature)) {
       t.saved = null
       resuggest(s, t)
     }
@@ -642,7 +644,7 @@ function landPass(s: GameState, t: Terminal, job: Job): { feature: string; point
     agentMoment(s, t, 'mergeConflict', -1, 1)
   }
   const said = { feature: FEATURES[job.feature].name, points: Math.round(sum), pct: pctOf(s, job.feature) }
-  if (was < PIVOT && s.build.tier >= PIVOT) leaveDeleted(s)
+  if (was < PIVOT && s.build.tier >= PIVOT) leaveGone(s)
   return said
 }
 

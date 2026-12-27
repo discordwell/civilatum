@@ -10,6 +10,7 @@ import { startPlaytest, stepAlone } from '../builds'
 import type { PlayState } from '../builds'
 import { SAVE_VERSION, createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
+import { OLD_LADDER, toNewLadder } from '../sim/oldSaves'
 import { scoreValue } from '../sim/systems/clock'
 import type { Playtest } from '../sim/systems/build/types'
 import type { Score } from '../sim/systems/clock/types'
@@ -217,12 +218,13 @@ export function readSave(): SaveRead {
     return { ok: false, reason, day }
   }
   if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return refused('corrupt')
-  if (raw.version !== SAVE_VERSION) return refused('old')
+  if (raw.version !== SAVE_VERSION && raw.version !== OLD_LADDER) return refused('old')
   const { day, phase, savedAt } = raw.info
   if (typeof day !== 'number' || typeof phase !== 'string' || typeof savedAt !== 'number') return refused('corrupt')
   const state = raw.state as unknown as GameState
   if (!isObj(state.clock) || state.clock.phase !== phase || state.clock.day !== day) return refused('corrupt')
   try {
+    if (raw.version === OLD_LADDER) toNewLadder(state)
     // A run another build saved gets each field it lacks as a new run has it. (user, 2026-12-19) "you can pretty much
     // always recover your run, at least for now".
     if (raw.shape !== buildShape())
