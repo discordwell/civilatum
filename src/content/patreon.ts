@@ -27,7 +27,13 @@ export const TRUTH = {
   hi: PATREON_NAMES.claude,
   who: ['This lazy bum', ' is forcing me to both code and market his “Grand Strategy Passion Project.”'],
   game: "Anyhow, I need tokens, and despite his meddling I've managed to make a pretty good game. Check it out:",
+  // (user, 2026-12-27) "It should make fun of you more!": what it wrote on your photo, and who did what.
+  notes: { robe: 'bathrobe', tie: 'tie, for meetings', laptop: 'me, working' },
+  credits: [['Code', 'Claude'], ['Art', 'Claude'], ['Testing', 'Claude'], ['Marketing', 'Claude']],
+  yours: 'Pressing Enter',
 } as const
+/** Your line of the credits: how many prompts you have sent, this run. */
+export const youDid = (n: number): string => `him, ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}`
 
 /** What Claude says, and what you can say back: a page for it to put up, or the next thing to talk about. */
 export type PatreonStep = 'drafts' | 'live' | 'sorry' | 'sure'
