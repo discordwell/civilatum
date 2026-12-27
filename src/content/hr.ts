@@ -9,7 +9,10 @@
 // - She says what people saw and did: the gray dot, the empty square, the one who called to ask if you were all right.
 // - Each cause still leaves you with one true thing you can use, in ordinary words: "most of an hour" is the grace before
 //   you show as Away and a chat message's clock, "a few hours" is an email's.
-// - Two sentences a line, about thirty words at most. Dry, tired, never cruel. She is not trying to be funny.
+// - Two short sentences a line. Dry, tired, never cruel. She is not trying to be funny.
+// - (user, 2026-12-27) "We don't need to over-explain the 'we will do this every day at 5' we just tell the player when their next
+//   meeting is and that their performance needs to be at par then." How the plan works, and that it can end early, is on the
+//   plan's sheet and the top bar. Nobody says it. And no wisdom: "the 'nobody's perfect' sounds a bit like AI slop".
 import { cap } from './words'
 import type { EndingText } from './endings'
 import type { GoalKind, JobCause } from '../sim/types'
@@ -92,6 +95,8 @@ function spokenSpan(min: number): string {
 }
 const N = (n: number): string => cap(spoken(n))
 const many = (n: number, one: string, more: string): string => (Math.round(n) === 1 ? one : more)
+/** The end of "three meetings you weren't in": one of them by name, or the one it was. */
+const named = (f: CauseFacts): string => (f.example ? many(f.count, `, '${f.example}.'`, `, and one was '${f.example}.'`) : '.')
 
 export const CAUSES: Record<JobCause, CauseWords> = {
   away: {
@@ -99,9 +104,9 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     slice: 'Availability',
     main: [
       (f) => `Mostly, it's that you weren't there. About ${spokenSpan(f.count)} of it ${f.when}. People go to find you, and there's a little gray dot.`,
-      "Nobody's saying don't get a coffee. But when you're gone most of an hour it turns gray, and then it's the only thing anybody can see.",
+      "Get a coffee, that's fine. Just don't be gone most of an hour.",
     ],
-    also: (f) => `Then there's the gray dot. About ${spokenSpan(f.count)} of it ${f.when}. If you're gone most of an hour it comes on, and I hear about it from people I've never met.`,
+    also: (f) => `Then there's the gray dot. About ${spokenSpan(f.count)} of it ${f.when}. I hear about it from people I've never met.`,
     boss: [
       (f) => `You've been gone for ${spokenSpan(f.count)}. I can explain slow. I can't explain gone.`,
       "Get back to your desk. And look in more than once an hour, because that's when it tells on you.",
@@ -113,9 +118,9 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     slice: 'Email',
     main: [
       (f) => `Mostly, it's email. ${N(f.count)} that nobody answered ${f.when}. ${f.example ? `${f.example} wrote to me, to ask if you were all right.` : "People write to you, and then they write to me, to ask if you're all right."}`,
-      "They will wait a few hours. It's the urgent ones that won't, so I'd do those first. That's why they put 'urgent.'",
+      "Most of them can wait a few hours. The ones that say 'urgent' can't.",
     ],
-    also: (f) => `Then email. ${N(f.count)} that nobody answered ${f.when}. People will wait a few hours for an answer. They won't wait for no answer.`,
+    also: (f) => `Then email. ${N(f.count)} that nobody answered ${f.when}. People will give you a few hours.`,
     boss: [
       (f) => `People are writing to me because you're not writing to them. ${N(f.count)} so far today.`,
       "Start with whatever's been sitting there longest. If it isn't asking for anything, just file it.",
@@ -127,7 +132,7 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     slice: 'Chat',
     main: [
       (f) => `Mostly, it's chat. ${N(f.count)} that just sat there ${f.when}. ${f.example ?? 'Somebody'} asked you a quick question, and then sat and watched the screen.`,
-      "On chat you've got most of an hour. After that they stop waiting, and they go and ask somebody who doesn't know.",
+      "You've got most of an hour on chat. Then they go and ask somebody who doesn't know.",
     ],
     also: (f) => `Then chat. ${N(f.count)} that just sat there ${f.when}. People give it most of an hour, and then they stop asking you things. It feels nice, but it isn't good.`,
     boss: [
@@ -140,10 +145,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Missed meetings',
     slice: 'Attendance',
     main: [
-      (f) => `Mostly, it's meetings. ${N(f.count)} that you weren't really in ${f.when}${f.example ? `, and one was '${f.example}.'` : '.'} People have started saying good morning to the empty square.`,
-      "You don't have to contribute. Just join when it rings, and be somewhere nearby when they say your name.",
+      (f) => `Mostly, it's meetings. ${N(f.count)} that you weren't really in ${f.when}${named(f)} People have started saying good morning to the empty square.`,
+      "You don't have to contribute. Just join, and be nearby when they say your name.",
     ],
-    also: (f) => `Then meetings. ${N(f.count)} that you weren't really in ${f.when}${f.example ? `, and one was '${f.example}.'` : '.'} You don't have to talk in them. You do have to be in them.`,
+    also: (f) => `Then meetings. ${N(f.count)} that you weren't really in ${f.when}${named(f)} You don't have to talk in them. You do have to be in them.`,
     boss: [
       (f) => (Math.round(f.count) === 1 ? 'You and I had a meeting today. I was in it.' : `You and I had ${spoken(f.count)} meetings today. I was in them.`),
       "You don't have to say anything smart. Be there when it rings, and be there when they say your name.",
@@ -158,12 +163,12 @@ export const CAUSES: Record<JobCause, CauseWords> = {
         f.example
           ? `Mostly, it's what you do send. You wrote back to '${f.example}.' I looked into it, and that isn't who it was.`
           : `Mostly, it's what you do send. ${N(f.count)} that came back to me ${f.when}. I have a folder. I'm not going to read to you from the folder.`,
-      "Look at who it's from before you answer. Some of it only wants filing, and some of it isn't from who it says it's from.",
+      "Look at who it's from before you answer. And some of it only wants filing.",
     ],
     also: (f) =>
       f.example
         ? `Then there's what you do send. You wrote back to '${f.example}.' That isn't who it was.`
-        : `Then there's what you do send. ${N(f.count)} that came back to me ${f.when}. Read it again first. Some of it doesn't want an answer, it wants filing.`,
+        : `Then there's what you do send. ${N(f.count)} that came back to me ${f.when}. Some of it doesn't want an answer, it wants filing.`,
     boss: [
       (f) => `What are you sending people? I've had ${many(f.count, 'one', spoken(f.count))} forwarded to me.`,
       "Read it before you answer it. If it isn't asking for anything, file it. If it's asking for gift cards, it isn't me.",
@@ -174,10 +179,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Systems down',
     slice: 'Security',
     main: [
-      (f) => `Mostly, it's the systems. ${N(f.count)} went down ${f.when}${f.example ? `, and one was ${f.example}` : ''}. Security flags something, nobody goes, and then a thing that was working isn't.`,
-      "They tell me that if you go when it's flagged, it's a minute's work. If you go later, that's your afternoon.",
+      (f) => `Mostly, it's the systems. ${N(f.count)} went down ${f.when}${f.example ? many(f.count, `. It was ${f.example}`, `, and one was ${f.example}`) : ''}. Security flags something, nobody goes, and then a thing that was working isn't.`,
+      "If you go when they flag it, it's a minute. If you go later, it's your afternoon.",
     ],
-    also: (f) => `Then security. ${N(f.count)} went down ${f.when}. If you go when they flag it, it's a minute. They'd like you to know they do flag it.`,
+    also: (f) => `Then security. ${N(f.count)} went down ${f.when}. They'd like you to know they do flag it.`,
     boss: [
       (f) => `Doug says we've lost ${spoken(f.count)} ${many(f.count, 'system', 'systems')} and nobody picked up. You're who picks up.`,
       "When he flags one, drop what you're doing and stay on it. It's quick then. It's a lot slower after.",
@@ -207,10 +212,7 @@ export const CAUSES: Record<JobCause, CauseWords> = {
 }
 
 /** The last slice. */
-const OTHER = [
-  "And this is Other. It's small things. I could read them out, but we'd be here all day, and I know you have somewhere to be.",
-  "And that's Other. Everybody has some Other.",
-]
+const OTHER = 'And this is Other. I could read it out, but I know you have somewhere to be.'
 
 // ---------- the goals ----------
 
@@ -275,20 +277,20 @@ export const GOALS: Record<GoalKind, GoalWords> = {
 
 /** Before her second meeting: nobody has seen you at work for JOB_TUNING.plan.goneSec, and from now on it costs. */
 export const PLAN_GONE = [
-  "Nobody's seen you for three hours. That one I do write down. Go and sit at your desk.",
+  "Nobody's seen you for three hours. Go and sit at your desk.",
   "Gone for three hours. I can overlook lunch. I can't overlook this. Go back.",
 ]
 
 /** Before her second meeting, on the way to being fired without it. */
 export const PLAN_LOW = [
-  "This is going the wrong way, and I don't have to wait. Go and answer somebody.",
-  "It's nearly at the bottom. There's no meeting for the bottom. Go to your desk.",
+  'This is going the wrong way. Go and answer somebody.',
+  "It's nearly at the bottom. Go to your desk.",
 ]
 
 /** Probation, at the line, while there is still some day left. */
 export const PROBATION_LOW = [
-  "You're back down there. I look at it when the day ends, so you have until then.",
-  "It's low again. I don't call when you're on probation. I just look, at the end of the day.",
+  "You're back down there. Go and answer somebody.",
+  "It's low again. There's still some day left.",
 ]
 
 // ---------- the calls ----------
@@ -298,7 +300,6 @@ export interface CallFacts {
   ago: string // when her chart starts: "on Monday", "nine days ago"
   review: string // "Friday at nine"
   reviewDay: string // "Friday"
-  between: string // the day before it: "Thursday"
   goals: number // how many she asks for
   days: number // to the second meeting
   probation: number // days of it
@@ -317,13 +318,11 @@ export interface PlanCallWords {
   normally: string | null
   ask: Say
   // the slices come here (CAUSES)
-  other: OneOf | null
+  other: string | null
   goals: Say
-  enough: string
-  whileYouDo: string
-  next: Say
-  question: Say
-  boss: (f: CallFacts) => OneOf
+  next: Say // when you meet again
+  byThen: string // and what has to be true by then
+  boss: OneOf
   questions: string
   close: string
 }
@@ -335,7 +334,7 @@ export const PLAN_CALL: [first: PlanCallWords, second: PlanCallWords] = [
       "Hi, thanks for calling in. You're on mute. That's all right, it usually goes faster.",
       "Good, you found the link. You're on mute. Also, is that a bed? Don't answer. If you answer I have to write it down.",
     ],
-    title: "This shouldn't come as a surprise. I say that at the start of all of these, and it always does. I made some slides.",
+    title: "This shouldn't come as a surprise. It always does. I made some slides.",
     // (user, 2026-12-22) "If I had to draw a chart, your performance X time ago, when you started the game, so however many
     // days ago, was roughly like this."
     then: (f) => `If I had to draw a chart, and they do make me draw a chart, your performance ${f.ago} was roughly like this.`,
@@ -343,19 +342,13 @@ export const PLAN_CALL: [first: PlanCallWords, second: PlanCallWords] = [
     // (user, 2026-12-22) "Then when you get here you get fired but we're actually going to... I kind of want a reference to
     // like [it did not come through] but we need you to get here & points to a yellow bar"
     normally: 'When you get here, you get fired. That\'s normally the whole meeting.',
-    ask: (f) => `But we're actually going to go ahead and give you ${spoken(f.days)} days, and we're going to need you to get here. So if you could do that, that'd be great.`,
+    ask: (f) => `But we're going to go ahead and give you ${spoken(f.days)} days, and we need you to get here. So if you could do that, that'd be great.`,
     other: OTHER,
     goals: (f) => `So, ${spoken(f.goals)} things. This column is you. This column is what we need.`,
-    enough: "You'll notice none of them is a hundred. Nobody here is at a hundred. Three out of four, and I don't write down the fourth.",
-    // (user, 2026-12-22) "After your first day it assesses if you're on track or off track."
-    whileYouDo: "I'll give you today. At five I start looking, and then while you're doing it, you look good. When you stop, you stop looking good, and it's pretty much immediate.",
-    next: (f) => `Then we talk again, ${f.review}. I can't move it up. So if it's going well by ${f.between}, that's lovely, just let it keep going well.`,
-    question: (f) => `And on ${f.reviewDay} there's only one question, which is whether you're up here. If you are, good. If you're not, it's a shorter call.`,
-    boss: (f) => [
-      "I don't want to hire again. It took eleven months and we got you.",
-      'For the record, I argued for you. Briefly.',
-      `You don't have to wait for ${f.reviewDay}, by the way. I can do it before that. I checked.`,
-    ],
+    next: (f) => `Then we talk again, ${f.review}.`,
+    byThen: 'And by then, your performance needs to be up here.',
+    // (user, 2026-12-27) "The eleven months to hire you bit is fine."
+    boss: ["I don't want to hire again. It took eleven months and we got you.", 'For the record, I argued for you. Briefly.'],
     questions: "Any questions? You're still on mute, so put it in the chat.",
     close: "All right. I'll put you down as 'acknowledged.' Go answer somebody.",
   },
@@ -370,11 +363,9 @@ export const PLAN_CALL: [first: PlanCallWords, second: PlanCallWords] = [
     ask: () => "So it's the same thing. If you could go ahead and get back up to here, that'd be great.",
     other: null,
     goals: (f) => `Same idea, ${spoken(f.goals)} things. This is you, and this is what we need.`,
-    enough: 'Three out of four. It was three out of four last time, too.',
-    whileYouDo: "And you know how it goes. I start looking at five. You do it, you look good. You stop, you don't.",
-    next: (f) => `${cap(spoken(f.days))} days again. ${cap(f.review)}. And after that it's the ${spoken(f.probation)} days again.`,
-    question: () => "And if it ever happens again, we just do this again. That's what it's for.", // it is not
-    boss: () => ["I told people you'd turned it around. They remember that I said that."],
+    next: (f) => `${cap(spoken(f.days))} days again. ${cap(f.review)}.`,
+    byThen: "And if it ever happens again, we just do this again. That's what it's for.", // it is not
+    boss: ["I told people you'd turned it around. They remember that I said that."],
     questions: 'Any questions this time? Chat is fine.',
     close: 'Acknowledged, again. I mean this kindly: go answer somebody.',
   },
@@ -393,7 +384,7 @@ export const REVIEW_CALL = {
   today: 'And this is you, today.',
   passed: {
     all: () => "And you did all of it. I want you to know that doesn't happen. I had to go and find the other form.",
-    some: (f) => `You didn't do all of it. ${cap(f.unmet ?? 'email')} is still ${f.unmet ?? 'email'}. But that's not the question today, and you're up here.`,
+    some: (f) => `You didn't do all of it. ${cap(f.unmet ?? 'email')} is still ${f.unmet ?? 'email'}. But you're up here, and that's what we needed.`,
     // (user, 2026-12-22) "they'll just say that they were sufficiently impressed by your overall performance"
     none: () => "Now, you didn't do any of the things. I looked twice. But we were sufficiently impressed by your overall performance.",
   } satisfies Record<Met, Say>,
@@ -403,9 +394,8 @@ export const REVIEW_CALL = {
     none: () => "And none of the things happened. I'm not upset. I'm going to stop sharing now.",
   } satisfies Record<Met, Say>,
   // (user, 2026-12-22) "once you pass, by the way, you are on probation for another week. If you get down to 20 again at the
-  // end of any day, they will fire you."
-  staying: (f: CallFacts) => `So you're staying. You're on probation for ${spoken(f.probation)} days. There's no list this time. It's just your job, and I'm writing down the fourth one again.`,
-  line: "And if you're ever back down here when the day ends, that's it. I won't need slides for that.",
+  // end of any day, they will fire you." (user, 2026-12-27) That last part "doesn't need to be said!"
+  staying: (f: CallFacts) => `So you're staying. You're on probation for ${spoken(f.probation)} days. No list this time. It's just your job.`,
   bossPassed: ["Good. I'd just learned your name.", "I told them you'd turn it around. I said 'probably.'"],
   closePassed: "All right. I hope I never see you again. I mean that nicely.",
   fired: "So we're going to go ahead and let you go. It's effective now. Somebody will come by for the laptop. The work one.",
@@ -427,13 +417,13 @@ export const THIRD_CALL = {
 export interface QuestionWords { about: GoalKind | null; ask: string; answer: Say }
 export const QUESTIONS: QuestionWords[] = [
   { about: 'away', ask: 'How long can I be gone?', answer: () => "Most of an hour, and then you're gray. Come back, do one thing, and you're green again. I've seen people do it with a mug in their hand." },
-  { about: 'mail', ask: "What if I can't answer it all?", answer: () => "Nobody can. Do what's been waiting longest, and anything urgent. If it isn't asking you a question, file it and move on." },
+  { about: 'mail', ask: "What if I can't answer it all?", answer: () => "Do anything urgent, then whatever's been waiting longest. If it isn't asking you a question, file it." },
   { about: 'chat', ask: 'Is chat really that important?', answer: () => "People mind it more than email. I think it's because they can see you're there." },
   { about: 'meetings', ask: 'Do I have to talk in meetings?', answer: () => "Only when they say your name. They'll wait about a quarter of an hour. I've timed it." },
   { about: 'mistakes', ask: 'How do I spot a fake one?', answer: () => 'Look at the address, not the name. And Harriet has never asked anybody for a gift card.' },
   { about: 'systems', ask: 'What do I do when an alarm goes off?', answer: () => "Go to it, and stay with it until it's done. If you walk off halfway, it isn't contained. They were very firm about that." },
   { about: null, ask: 'Can I still work on my game?', answer: () => "I don't know what you mean, and I'd like to keep it that way. Your evenings are yours." },
-  { about: null, ask: 'What if I finish early?', answer: () => "There's no early. I've had people do all of it by lunch and then stop, and that isn't finishing." },
+  { about: null, ask: 'What if I finish early?', answer: (f) => `There's no early. There's ${f.reviewDay}.` },
   { about: null, ask: "What if I don't make it?", answer: () => 'Somebody comes for the laptop. The work one.' },
 ]
 /** (user, 2026-12-22) "they also slightly lie to you about the third pip" */
@@ -455,7 +445,7 @@ export const PLAN_ENDINGS: Record<'review' | 'probation' | 'third', EndingText[]
     { title: 'Plan Concluded', text: 'Somebody came for the laptop at 9:20. They took the wrong one, opened it, and brought it back without a word.' },
   ],
   probation: [
-    { title: 'Probation Concluded', text: "Patrice didn't call. She said she wouldn't." },
+    { title: 'Probation Concluded', text: 'Nobody called this time. The work laptop just logged you out.' },
   ],
   third: [
     {

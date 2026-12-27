@@ -71,7 +71,7 @@ function OneSlide({ script, c, deck, watching }: DeckProps) {
     case 'pie':
       return <PieSlide script={script} deck={deck} n={n} />
     case 'goals':
-      return <GoalsSlide script={script} deck={deck} c={c} n={n} />
+      return <GoalsSlide script={script} c={c} n={n} />
     case 'results':
       return <ResultsSlide script={script} c={c} n={n} />
     case 'next':

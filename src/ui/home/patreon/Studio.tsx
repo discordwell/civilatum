@@ -8,12 +8,14 @@ export function Studio() {
   return (
     <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <Cabin />
-      <Knit />
-      <Hoodie />
-      <path fill="#ad6445" d="M0 317 H640 V400 H0Z" />
-      <Beanie />
-      <Mouse />
-      <Desks />
+      <g transform="translate(94 36) scale(.9)">
+        <Knit />
+        <Hoodie />
+        <path fill="#ad6445" d="M-105 313 H640 V405 H-105Z" />
+        <Beanie />
+        <Mouse />
+        <Desks />
+      </g>
     </svg>
   )
 }
@@ -25,13 +27,7 @@ function Cabin() {
       {Array.from({ length: 10 }, (_, i) => (
         <rect key={i} x={i * 66} width="63" height="318" fill={i % 3 ? '#bf8051' : '#cb895b'} />
       ))}
-      <g transform="translate(24 26) rotate(-7)" fill="none" stroke={ink} strokeWidth="4" strokeLinecap="round">
-        <path d="M0 0 H101 V75 H0Z" fill="#ffedc9" stroke="none" />
-        <path d="M31 0 H71" stroke="#ebbf7a" strokeWidth="14" />
-        <path d="M15 43 Q50 8 85 42 Q48 74 15 43 M51 14 v6 M26 20 l5 6 M75 19 l-5 7" />
-        <circle cx="50" cy="41" r="12" fill={ink} />
-        <circle cx="54" cy="37" r="4" fill="white" stroke="none" />
-      </g>
+      <Poster />
       <path d="M378 0 H628 V200 H378Z" fill="#714030" />
       <path d="M389 0 H617 V185 H389Z" fill="#425892" />
       <path d="M389 122 L452 64 L518 118 L589 57 L617 82 V185 H389Z" fill="#849ada" />
@@ -42,6 +38,54 @@ function Cabin() {
       {[[407, 37], [430, 74], [447, 26], [480, 57], [536, 19], [604, 43], [551, 115], [596, 153]].map(([x, y]) => (
         <circle key={x} cx={x} cy={y} r="3" fill="#fff" />
       ))}
+    </g>
+  )
+}
+
+// (user, 2026-12-27) "the poster in the background should depict Odin standing at the well, holding his eye in his hand (you
+// don't have to see that it's an eye, you can show Odin from the side or back), about to toss it in. Then the studio name."
+function Poster() {
+  const paper = '#fff0ce'
+  const sky = '#485881'
+  const ice = '#79dfd8'
+  return (
+    <g transform="translate(22 16) rotate(2.5)" fill={ink}>
+      <rect x="2" y="2" width="142" height="198" stroke={paper} strokeWidth="4" />
+      <path fill={sky} d="M4 4 H142 V133 Q101 142 57 130 L4 137Z" />
+      <circle cx="54" cy="43" r="26" fill={ice} />
+      <path fill={paper} d="M93 11 l1 5 4 1 -4 1 -1 5 -1 -5 -4 -1 4 -1Z M28 14 h3 v3 h-3Z M88 45 h3 v3 h-3Z" />
+      <path d="M111 4 H142 V133 H118 C153 74 111 66 128 26 Q120 42 99 44 Q116 36 119 19
+        C103 35 89 24 76 30 Q82 25 96 24 Q112 19 111 4" />
+      <path fill={ice} d="M116 93 Q140 75 126 42 Q149 80 125 99Z M127 32 Q126 13 142 9 V13 Q131 15 127 32" />
+      <path fill={ice} opacity=".45" d="M83 101 L72 67 Q100 88 129 63 L131 100Z" />
+      <path fill={ice} d="M85 97 Q96 94 88 79 Q102 88 100 93 Q114 90 117 75 Q122 84 120 96Z" />
+      <path d="M16 14 L22 31 L18 37 L20 136 H16 L15 37 L10 31Z" />
+      <path fill={ice} d="M16 14 V36 L10 31Z" />
+      <path d="M4 131 Q25 111 29 74 L19 79 V66 Q30 47 43 46 L44 28 L63 31 L64 39 L70 44 L65 45
+        V54 L77 64 L90 61 L94 74 L77 83 L60 77 Q60 111 75 134 L4 138Z" />
+      <path fill={sky} d="M17 126 Q38 100 42 63 L38 108 L46 97 L34 125Z" />
+      <path fill={ice} d="M54 80 Q62 87 61 112 L58 106 L65 133 L75 134 Q62 114 60 84Z M70 80 L77 83 L94 74
+        L93 70 L77 78Z M55 41 L65 47 C62 59 77 67 66 86 L62 71 L60 78 Q47 56 55 41" />
+      <path fill={paper} d="M54 41 Q59 47 65 47 Q63 53 69 65 L61 57 L66 77 Q49 57 54 41
+        M42 30 Q42 44 29 53 L43 49 L40 54 Q51 46 48 32Z" />
+      <path d="M28 27 Q35 25 42 25 Q51 14 39 13 Q64 11 67 29 L85 38 Q51 37 28 27" />
+      <path fill={ice} d="M22 65 Q19 62 15 64 Q10 66 13 69 Q10 71 13 72 Q11 74 14 75 Q12 78 19 77
+        L23 72 L17 67 L21 69 Q25 69 22 65" />
+      <path fill={ice} d="M90 64 Q96 62 95 56 Q97 52 100 60 Q107 65 114 55 Q117 52 116 57 Q123 51 119 59
+        Q123 59 117 64 Q118 67 109 69 L92 71Z" />
+      <circle cx="106" cy="56" r="5.5" fill={paper} />
+      <path d="M76 100 H138 V112 H135 V134 H79 V112 H76Z" />
+      <path fill={sky} d="M76 99 H138 V105 C138 119 76 119 76 105Z M80 114 L94 117 V126 L80 123Z M97 118 H117 V127 H97Z
+        M120 117 L134 114 V123 L120 126Z M86 127 L105 130 V136 H86Z M109 130 L128 127 V136 H109Z" />
+      <ellipse cx="107" cy="99" rx="31" ry="10" fill={ice} />
+      <ellipse cx="107" cy="99" rx="24" ry="6" fill={paper} />
+      <path d="M88 103 l1 10 -4 -2Z M107 105 l2 11 h-4Z M126 103 l3 8 -4 2Z" />
+      <g fontFamily="var(--font-game)" textAnchor="middle" fontWeight="850" fill={paper}>
+        <text x="73" y="165" fontSize="30" textLength="126" lengthAdjust="spacingAndGlyphs">ODIN'S EYE</text>
+        <text x="75" y="189" fontSize="23" fill={ice} letterSpacing="6"
+          textLength="110" lengthAdjust="spacingAndGlyphs">STUDIOS</text>
+      </g>
+      <path fill="#ebbf7a" opacity=".9" d="M51 -5 L94 -8 L95 6 L52 9Z" />
     </g>
   )
 }
@@ -173,8 +217,8 @@ function Desks() {
     <g fill={ink}>
       <path d="M36 305 Q-22 363 87 382 T244 404 M577 307 Q653 349 541 362 T524 406
         M567 324 Q648 342 610 370 T596 406" stroke={ink} strokeWidth="4" fill="none" />
-      <path d="M34 295 H54 V344 H83 L93 357 H0 V344 H34Z M565 309 H587 V355 H618 L628 366 H530 L541 355 H565Z" />
-      <g transform="translate(-49 173) skewY(10)">
+      <path d="M0 295 H20 V344 H49 L59 357 H-34 V344 H0Z M565 309 H587 V355 H618 L628 366 H530 L541 355 H565Z" />
+      <g transform="translate(-79 211) skewY(7) scale(1.1 .81)">
         <rect width="138" height="124" rx="8" />
         <path fill="#302846" d="M8 9 H130 V110 H8Z" />
         <g strokeWidth="5" strokeLinecap="round">
