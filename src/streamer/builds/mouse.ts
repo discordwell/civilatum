@@ -9,8 +9,8 @@ import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, has, moment, newTes
 import type { BugId, GoalProgress, MouseBuild, MouseConfig, MouseState } from './types'
 
 // The mouse on its cheese as a playtest: the thin layer between the toy (src/streamer/roll/) and the stream. It starts
-// the build's course with the bugs that are on, tells the stream what happens in it and which bugs the picture shows, and
-// ends the playtest. The toy knows nothing of any of it.
+// the build's course with the bugs that are on, tells the stream what happens in it and which bugs the picture shows,
+// and ends the playtest. The toy knows nothing of any of it.
 
 export type MouseInput = Input
 
@@ -31,13 +31,15 @@ export function createClimb(cfg: MouseConfig, seed: number, bugs: readonly BugId
   return { ...test, roll, told: 0 }
 }
 
-/** One tick. What shows is counted before the goal is, as in a drive: a bug on screen at the top keeps its stamp away. */
+/**
+ * One tick. What shows is counted before the goal is, as in a drive: a bug on screen at the top keeps its stamp away.
+ */
 export function stepClimb(s: MouseState, input: MouseInput): void {
   if (s.phase === 'over') return
   s.tick++
   s.t += DT
-  // The title and the pause stop the playtest's clock and nothing else: what is broken in them can be reported. A pause that he
-  // did not ask for runs on, and with nobody to report it the cap ends it.
+  // The title and the pause stop the playtest's clock and nothing else: what is broken in them can be reported. A pause
+  // that he did not ask for runs on, and with nobody to report it the cap ends it.
   if (s.roll.menu && !locked(s.roll)) s.driveStart += DT
   if (s.found.includes('pauseSoftlock')) free(s.roll)
   step(s.roll, input)
@@ -45,8 +47,8 @@ export function stepClimb(s: MouseState, input: MouseInput): void {
   for (; s.told < s.roll.moments.length; s.told++) tell(s, s.roll.moments[s.told]!)
   if (s.roll.goal && !s.goalReached) {
     reachGoal(s)
-    // The top is the end of it. A few seconds there, to enjoy it and to report what is still on screen; on the button a little
-    // longer, so that the tune is over and he has looked at you before anybody stamps anything.
+    // The top is the end of it. A few seconds there, to enjoy it and to report what is still on screen; on the button a
+    // little longer, so that the tune is over and he has looked at you before anybody stamps anything.
     s.closing = { tick: s.tick + Math.round((s.roll.pressed === null ? GOAL_LINGER : BUTTON_LINGER) / DT), why: 'goal', bug: null }
   }
   if (s.closing ? s.tick >= s.closing.tick : driveTime(s) >= configOf(s).seconds) end(s, s.closing ? 'goal' : 'time')

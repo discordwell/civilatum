@@ -1,5 +1,5 @@
-// What just happened, in the letters of the logo, where it happened: THUNK, BOING. And how deep he falls, beside him while he does.
-// One word at a time, gone in half a second, and never over him, over your face, or over the way ahead.
+// What just happened, in the letters of the logo, where it happened: THUNK, BOING. And how deep he falls, beside him
+// while he does. One word at a time, gone in half a second, and never over him, over your face, or over the way ahead.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { onPicture } from './camera'
 import { courseOf } from './course'
@@ -10,11 +10,23 @@ import { point, spotAt } from './model'
 import type { Moment, Shot, State } from './types'
 import type { V3 } from '../deadwatch/ending/mesh'
 
-export interface Box { x: number; y: number; w: number; h: number }
+export interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
 /** Where it is all drawn: the canvas, and the part of it that one sees. */
-export interface Room { w: number; h: number; seen: number; face: Box | null }
+export interface Room {
+  w: number
+  h: number
+  seen: number
+  face: Box | null
+}
 /** What lies over the picture and goes with it, drawn anew after each frame. */
-export interface Overlay { draw(s: State, shot: Shot, room: Room): void }
+export interface Overlay {
+  draw(s: State, shot: Shot, room: Room): void
+}
 
 /** A box smaller than this is a tile: no words there. */
 export const TILE = 300
@@ -49,31 +61,46 @@ const heIs = (s: State): V3 => {
 /** The word for it, and how big: or none, for most of what happens. */
 function wordFor(s: State, m: Moment): [text: string, size: number] | null {
   switch (m.kind) {
-    case 'thunk': return m.weight > 1 ? ['THUNK', 0.115] : null
-    case 'boing': return ['BOING', s.fall ? 0.17 : 0.125]
-    case 'up': return ['BOING', 0.19]
-    case 'honk': return ['HONK', s.fall ? 0.17 : 0.115]
-    case 'bonk': return m.power > 0.4 ? ['BONK', 0.08 + 0.05 * m.power] : null
-    case 'case': return ['BONK', 0.115]
-    case 'splash': return ['SPLASH', 0.15]
-    default: return null
+    case 'thunk':
+      return m.weight > 1 ? ['THUNK', 0.115] : null
+    case 'boing':
+      return ['BOING', s.fall ? 0.17 : 0.125]
+    case 'up':
+      return ['BOING', 0.19]
+    case 'honk':
+      return ['HONK', s.fall ? 0.17 : 0.115]
+    case 'bonk':
+      return m.power > 0.4 ? ['BONK', 0.08 + 0.05 * m.power] : null
+    case 'case':
+      return ['BONK', 0.115]
+    case 'splash':
+      return ['SPLASH', 0.15]
+    default:
+      return null
   }
 }
 
 /** Over a gap off the thunk, high, and down again in one piece. */
 function praise(s: State, m: Moment, last: number): string | null {
-  if (m.kind !== 'land' || s.fall || (m.tick - s.launch) / 60 < RARE.air || m.tick - last < RARE.between * 60) return null
+  if (m.kind !== 'land' || s.fall || (m.tick - s.launch) / 60 < RARE.air || m.tick - last < RARE.between * 60)
+    return null
   const off = s.moments.find((k) => k.kind === 'thunk' && k.weight > 1 && k.tick === s.launch)
   if (!off || Math.abs(s.lean) > 0.35 || !courseOf(s).gaps.some((g) => off.x <= g.from && m.x >= g.to)) return null
   return PRAISE[s.thunkJumps % PRAISE.length]
 }
 
-const lap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+const lap = (a: Box, b: Box) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 
-/** The world goes by under a word at this share of its pace: long enough to be read, and it still belongs to the place. */
+/**
+ * The world goes by under a word at this share of its pace: long enough to be read, and it still belongs to the place.
+ */
 const DRIFT = 0.4
 
-/** The first of these places where the least is hidden, there and where it will have got to when it goes: back and down. */
+/**
+ * The first of these places where the least is hidden, there and where it will have got to when it goes: back and down.
+ */
 function best(places: [x: number, y: number][], w: number, h: number, room: Room, him: Box): { x: number; y: number } {
   const height = { x: 0, y: 0, w: room.h * 0.36, h: room.h * 0.17 }
   const report = { x: 0, y: room.h - 74, w: 176, h: 74 }
@@ -84,7 +111,14 @@ function best(places: [x: number, y: number][], w: number, h: number, room: Room
     const x = clamp(px, w / 2 + 6, Math.max(w / 2 + 6, room.seen - w / 2 - 6))
     const y = clamp(py, h / 2 + 6, room.h - h / 2 - 6)
     const box = { x: x - w / 2 - room.h * 0.06, y: y - h / 2, w: w + room.h * 0.06, h: h + room.h * 0.08 }
-    const cost = (8 * lap(box, him) + (room.face ? 6 * lap(box, room.face) : 0) + 4 * lap(box, height) + 4 * lap(box, report) + 2 * lap(box, ahead)) / (w * h) + i * 0.03
+    const cost =
+      (12 * lap(box, him) +
+        (room.face ? 8 * lap(box, room.face) : 0) +
+        8 * lap(box, height) +
+        12 * lap(box, report) +
+        2 * lap(box, ahead)) /
+        (w * h) +
+      i * 0.03
     if (cost < least) [least, found] = [cost, { x, y }]
   })
   return found
@@ -104,94 +138,150 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
   const [deep, setDeep] = useState<{ text: string; px: number } | null>(null)
   const [wordAt, deepAt] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)]
   const mem = useRef({ told: -1, said: null as Said | null, praised: -1e9, side: 0, fell: -1, count: 0, hit: 0 })
-  useImperativeHandle(ref, () => ({
-    draw(s, shot, room) {
-      const m = mem.current
-      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-      const spot = (at: V3) => {
-        const p = onPicture(shot, at)
-        return { x: p.left * room.w, y: p.top * room.h }
-      }
-      const c = courseOf(s)
-      const metre = room.h / shot.size
-      const feet = spot(heIs(s))
-      const him: Box = { x: feet.x - 1.2 * metre, y: feet.y - (s.fall ? 2.4 : 3.5) * metre, w: 2.4 * metre, h: (s.fall ? 2.9 : 3.6) * metre }
-      // Letters as high as the picture has room for: a narrow one has less.
-      const tall = Math.min(room.h, room.seen * 0.72)
+  useImperativeHandle(
+    ref,
+    () => ({
+      draw(s, shot, room) {
+        const m = mem.current
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+        const spot = (at: V3) => {
+          const p = onPicture(shot, at)
+          return { x: p.left * room.w, y: p.top * room.h }
+        }
+        const c = courseOf(s)
+        const metre = room.h / shot.size
+        const feet = spot(heIs(s))
+        const him: Box = {
+          x: feet.x - 1.2 * metre,
+          y: feet.y - (s.fall ? 2.4 : 3.5) * metre,
+          w: 2.4 * metre,
+          h: (s.fall ? 2.9 : 3.6) * metre,
+        }
+        // Letters as high as the picture has room for: a narrow one has less.
+        const tall = Math.min(room.h, room.seen * 0.72)
 
-      // A page that has just come up says nothing of what was before.
-      if (m.told < 0 || m.told > s.moments.length) m.told = s.moments.length
-      for (; m.told < s.moments.length; m.told++) {
-        const k = s.moments[m.told]
-        const good = praise(s, k, m.praised)
-        if (good) m.praised = s.tick
-        const says = good ? ([good, 0.125] as const) : wordFor(s, k)
-        if (!says || room.h < TILE) continue
-        const [text, size] = says
-        if (m.said && m.said.size > size && (s.tick - m.said.tick) / 60 < 0.3) continue
-        const at = s.fall && k.kind !== 'splash' ? heIs(s) : point(c, k.x, s.height, s.z + (k.kind === 'honk' ? 1.6 : 0.5))
-        m.said = { text, at, size, tick: s.tick, turn: (m.told % 2 ? 1 : -1) * (6 + (m.told * 5) % 6), off: null, from: { x: 0, y: 0 } }
-        setWord({ text, px: Math.round(size * tall) })
-      }
-      const said = m.said
-      if (said) {
-        const age = (s.tick - said.tick) / 60
-        const lasts = LASTS + (said.size > BIG ? 0.2 : 0)
-        if (age < 0 || age > lasts) {
-          m.said = null
-          setWord(null)
-        } else if (wordAt.current) {
-          const at = spot(said.at)
-          const px = said.size * tall
-          const [w, h] = [spread(said.text) * px, TALL * px]
-          if (!said.off) {
-            const left = him.x - w / 2
-            // In a jump he comes up into whatever stands over him.
-            const up = s.jumping && s.vy > 0 ? 1.4 * metre : 0
-            const p = best([[at.x - w * 0.2, at.y + h * 0.75], [left, at.y + h * 0.2], [left, feet.y - metre], [left, him.y + h * 0.5],
-              [feet.x, him.y + him.h + h * 0.6], [left, him.y - h * 0.4], [feet.x, him.y - h * 0.6]],
-            w, h, room, { ...him, y: him.y - up, h: him.h + up })
-            said.off = p
-            said.from = at
+        // A page that has just come up says nothing of what was before.
+        if (m.told < 0 || m.told > s.moments.length) m.told = s.moments.length
+        for (; m.told < s.moments.length; m.told++) {
+          const k = s.moments[m.told]
+          const good = praise(s, k, m.praised)
+          if (good) m.praised = s.tick
+          const says = good ? ([good, 0.125] as const) : wordFor(s, k)
+          if (!says || room.h < TILE) continue
+          const [text, size] = says
+          if (m.said && m.said.size > size && (s.tick - m.said.tick) / 60 < 0.3) continue
+          const at =
+            s.fall && k.kind !== 'splash' ? heIs(s) : point(c, k.x, s.height, s.z + (k.kind === 'honk' ? 1.6 : 0.5))
+          m.said = {
+            text,
+            at,
+            size,
+            tick: s.tick,
+            turn: (m.told % 2 ? 1 : -1) * (6 + ((m.told * 5) % 6)),
+            off: null,
+            from: { x: 0, y: 0 },
           }
-          pose(wordAt.current, Math.max(w / 2 + 4, said.off.x + (at.x - said.from.x) * DRIFT), Math.min(room.h - h * 0.45, said.off.y + (at.y - said.from.y) * DRIFT), said.turn, age, lasts, calm)
+          setWord({ text, px: Math.round(size * tall) })
         }
-      }
+        const said = m.said
+        if (said) {
+          const age = (s.tick - said.tick) / 60
+          const lasts = LASTS + (said.size > BIG ? 0.2 : 0)
+          if (age < 0 || age > lasts) {
+            m.said = null
+            setWord(null)
+          } else if (wordAt.current) {
+            const at = spot(said.at)
+            const px = said.size * tall
+            const [w, h] = [spread(said.text) * px, TALL * px]
+            if (!said.off) {
+              const left = him.x - w / 2
+              // In a jump he comes up into whatever stands over him.
+              const up = s.jumping && s.vy > 0 ? 1.4 * metre : 0
+              const p = best(
+                [
+                  [at.x - w * 0.2, at.y + h * 0.75],
+                  [left, at.y + h * 0.2],
+                  [left, feet.y - metre],
+                  [left, him.y + h * 0.5],
+                  [feet.x, him.y + him.h + h * 0.6],
+                  [left, him.y - h * 0.4],
+                  [feet.x, him.y - h * 0.6],
+                ],
+                w,
+                h,
+                room,
+                { ...him, y: him.y - up, h: him.h + up },
+              )
+              said.off = p
+              said.from = at
+            }
+            pose(
+              wordAt.current,
+              Math.max(w / 2 + 4, said.off.x + (at.x - said.from.x) * DRIFT),
+              Math.min(room.h - h * 0.45, said.off.y + (at.y - said.from.y) * DRIFT),
+              said.turn,
+              age,
+              lasts,
+              calm,
+            )
+          }
+        }
 
-      // How deep: it counts beside him while he goes down, and stays a second where it stopped.
-      const f = s.fall
-      const fell = s.falls.length ? s.falls[s.falls.length - 1].tick : -1
-      if (f && f.kind !== 'up' && room.h >= TILE) {
-        const down = f.time < f.hit ? Math.min(f.deep, f.mouse[0].from[2] - along(f.mouse, f.time).up) : f.deep
-        const n = Math.round(down)
-        if (m.fell !== fell) Object.assign(m, { fell, count: 0, side: 0, hit: 0 })
-        if (n > m.count) {
-          m.count = n
-          setDeep({ text: `−${n}`, px: Math.round((0.1 + 0.09 * clamp(f.deep / 14)) * tall) })
+        // How deep: it counts beside him while he goes down, and stays a second where it stopped.
+        const f = s.fall
+        const fell = s.falls.length ? s.falls[s.falls.length - 1].tick : -1
+        if (f && f.kind !== 'up' && room.h >= TILE) {
+          const down = f.time < f.hit ? Math.min(f.deep, f.mouse[0].from[2] - along(f.mouse, f.time).up) : f.deep
+          const n = Math.round(down)
+          if (m.fell !== fell) Object.assign(m, { fell, count: 0, side: 0, hit: 0 })
+          if (n > m.count) {
+            m.count = n
+            setDeep({ text: `−${n}`, px: Math.round((0.1 + 0.09 * clamp(f.deep / 14)) * tall) })
+          }
+          if (!m.hit && f.time >= f.hit) m.hit = s.tick
         }
-        if (!m.hit && f.time >= f.hit) m.hit = s.tick
-      }
-      if (m.count && deepAt.current) {
-        const age = m.hit ? (s.tick - m.hit) / 60 : 0
-        const here = m.fell === fell
-        if (age > 1 || !here || s.tick < fell) {
-          m.count = 0
-          setDeep(null)
-        } else {
-          const px = (0.1 + 0.09 * clamp((f?.deep ?? 0) / 14)) * tall
-          const w = spread('−12') * px
-          m.side ||= him.x + him.w + w > room.seen - 8 || (room.face && lap({ x: him.x + him.w, y: him.y, w, h: him.h }, room.face) > 0) ? -1 : 1
-          const x = m.side > 0 ? him.x + him.w + w / 2 : Math.max(w / 2 + 6, him.x - w / 2)
-          const y = clamp(him.y + him.h * 0.4, px, room.h - px)
-          const slam = m.hit && !calm ? 0.4 * (1 - ease(age / 0.16)) : 0
-          deepAt.current.style.opacity = String(1 - clamp((age - 0.85) / 0.15))
-          deepAt.current.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${m.side * 5}deg) scale(${(1 + slam).toFixed(3)})`
+        if (m.count && deepAt.current) {
+          const age = m.hit ? (s.tick - m.hit) / 60 : 0
+          const here = m.fell === fell
+          if (age > 1 || !here || s.tick < fell) {
+            m.count = 0
+            setDeep(null)
+          } else {
+            const px = (0.1 + 0.09 * clamp((f?.deep ?? 0) / 14)) * tall
+            const w = spread('−12') * px
+            m.side ||=
+              him.x + him.w + w > room.seen - 8 ||
+              (room.face && lap({ x: him.x + him.w, y: him.y, w, h: him.h }, room.face) > 0)
+                ? -1
+                : 1
+            const x = m.side > 0 ? him.x + him.w + w / 2 : Math.max(w / 2 + 6, him.x - w / 2)
+            const y = clamp(him.y + him.h * 0.4, px, room.h - px)
+            const slam = m.hit && !calm ? 0.4 * (1 - ease(age / 0.16)) : 0
+            deepAt.current.style.opacity = String(1 - clamp((age - 0.85) / 0.15))
+            deepAt.current.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${m.side * 5}deg) scale(${(1 + slam).toFixed(3)})`
+          }
         }
-      }
-    },
-  }), [])
-  return <div className="roll-words" aria-hidden>
-    {word && <div key={word.text + word.px} ref={wordAt} style={{ opacity: 0, width: spread(word.text) * word.px, height: TALL * word.px }}><Word text={word.text} /></div>}
-    {deep && <div ref={deepAt} style={{ opacity: 0, width: spread(deep.text) * deep.px, height: TALL * deep.px }}><Word text={deep.text} ink="milk" /></div>}
-  </div>
+      },
+    }),
+    [],
+  )
+  return (
+    <div className="roll-words" aria-hidden>
+      {word && (
+        <div
+          key={word.text + word.px}
+          ref={wordAt}
+          style={{ opacity: 0, width: spread(word.text) * word.px, height: TALL * word.px }}
+        >
+          <Word text={word.text} />
+        </div>
+      )}
+      {deep && (
+        <div ref={deepAt} style={{ opacity: 0, width: spread(deep.text) * deep.px, height: TALL * deep.px }}>
+          <Word text={deep.text} ink="milk" />
+        </div>
+      )}
+    </div>
+  )
 })

@@ -1,4 +1,5 @@
-// oldBuildOpens: Play opens CAR GAME (1), the very one, for four seconds, and one can drive it. It tells the stream nothing.
+// oldBuildOpens: Play opens CAR GAME (1), the very one, for four seconds, and one can drive it. It tells the stream
+// nothing.
 import { DriveView } from './DriveView'
 import { BUILDS } from './ladder'
 

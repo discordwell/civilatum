@@ -5,10 +5,11 @@ import { dt } from './state'
 import { T } from './tuning'
 import type { State } from './types'
 
-// The tune of Big Cheese. The wheel cranks it: one turn of the cheese is one bar, and the thunk of the missing wedge is its first
-// beat, at full speed 150 beats a minute. So a bar has its place on the Heap: the turn that ends on the button is the fortieth, and
-// the button itself is the first beat of the last chord. Slower wheel, slower tune; standing, silence. In the air one note is held; in
-// a fall it runs down as a dropped music box does. Each of the deleted games adds its instrument.
+// The tune of Big Cheese. The wheel cranks it: one turn of the cheese is one bar, and the thunk of the missing wedge is
+// its first beat, at full speed 150 beats a minute. So a bar has its place on the Heap: the turn that ends on the
+// button is the fortieth, and the button itself is the first beat of the last chord. Slower wheel, slower tune;
+// standing, silence. In the air one note is held; in a fall it runs down as a dropped music box does. Each of the
+// deleted games adds its instrument.
 
 /** Steps in a bar. */
 export const STEPS = 16
@@ -67,12 +68,26 @@ const block = (o: Out, t: number, high: boolean, peak = 0.05) => {
   tone(o, { t, f: high ? 1397 : 1047, a: 0.001, d: 0.045, peak, pan: 0.2 })
   noise(o, { t, d: 0.014, peak: peak * 0.6, bp: high ? 2600 : 1900, q: 2, pan: 0.2 })
 }
-const brush = (o: Out, t: number, peak = 0.045) => void noise(o, { t, a: 0.004, d: 0.085, peak, bp: 2300, q: 0.6, pan: 0.1 })
+const brush = (o: Out, t: number, peak = 0.045) =>
+  void noise(o, { t, a: 0.004, d: 0.085, peak, bp: 2300, q: 0.6, pan: 0.1 })
 const hat = (o: Out, t: number, peak = 0.016) => void noise(o, { t, d: 0.026, peak, hp: 7800, pan: 0.15 })
 /** Holds as long as the wheel takes for `len` steps. */
 const reeds = (o: Out, t: number, notes: readonly number[], hold: number, peak: number) => {
-  for (const m of notes) for (const detune of [-7, 6])
-    tone(o, { t, f: mtof(m), type: 'sawtooth', detune, a: 0.03, hold: Math.max(0.02, hold - 0.06), d: 0.09, peak, lp: 1700, q: 0.8, pan: 0.18 })
+  for (const m of notes)
+    for (const detune of [-7, 6])
+      tone(o, {
+        t,
+        f: mtof(m),
+        type: 'sawtooth',
+        detune,
+        a: 0.03,
+        hold: Math.max(0.02, hold - 0.06),
+        d: 0.09,
+        peak,
+        lp: 1700,
+        q: 0.8,
+        pan: 0.18,
+      })
 }
 
 type Say = (by: string, midi: number | null, play: () => void) => void
@@ -162,14 +177,20 @@ function step(o: Out, t: number, turn: number, i: number, where: string, sec: nu
 
 /** Everybody, on the button: seconds after it, two bars at the wheel's best pace. */
 const ENDS: readonly { at: number; m?: number; chord?: readonly number[]; root?: number }[] = [
-  { at: 0.3, m: 84, chord: [64, 67, 72], root: 48 }, { at: 0.5, m: 79 }, { at: 0.7, m: 81 }, { at: 0.9, m: 83, chord: [62, 67, 71], root: 43 },
-  { at: 1.1, m: 84, chord: [65, 69, 72], root: 41 }, { at: 1.3, m: 86 }, { at: 1.5, m: 83, chord: [62, 67, 71], root: 43 },
+  { at: 0.3, m: 84, chord: [64, 67, 72], root: 48 },
+  { at: 0.5, m: 79 },
+  { at: 0.7, m: 81 },
+  { at: 0.9, m: 83, chord: [62, 67, 71], root: 43 },
+  { at: 1.1, m: 84, chord: [65, 69, 72], root: 41 },
+  { at: 1.3, m: 86 },
+  { at: 1.5, m: 83, chord: [62, 67, 71], root: 43 },
   { at: 1.9, m: 84, chord: [64, 67, 72, 76], root: 48 },
 ]
 function finale(o: Out, t: number, say: Say) {
   for (const { at, m, chord, root } of ENDS) {
     const last = at === 1.9
-    if (m) say('box', m, () => (box(o, t + at, m, 0.07, last ? 1.6 : 0.8), box(o, t + at, m + 12, 0.025, last ? 1.6 : 0.5)))
+    if (m)
+      say('box', m, () => (box(o, t + at, m, 0.07, last ? 1.6 : 0.8), box(o, t + at, m + 12, 0.025, last ? 1.6 : 0.5)))
     if (m) say('banjo', m - 12, () => banjo(o, t + at, m - 12, 0.1))
     if (chord) for (const k of chord) say('reeds', k, () => reeds(o, t + at, [k], last ? 0.75 : 0.16, 0.022))
     if (root) say('bass', root, () => bass(o, t + at, root, 0.18))
@@ -218,7 +239,9 @@ export function music(heard?: Heard) {
     lfo.connect(depth).connect(osc.detune)
     osc.connect(gain).connect(o.dest)
     for (const n of [osc, lfo]) n.start(t)
-    const stops = (end: number) => { for (const n of [osc, lfo]) n.stop(end) }
+    const stops = (end: number) => {
+      for (const n of [osc, lfo]) n.stop(end)
+    }
     stops(t + 6)
     held = { gain, stops }
   }
@@ -226,10 +249,12 @@ export function music(heard?: Heard) {
   return {
     /** One tick, whose end is heard at `t`. */
     tick(s: State, o: Out, t: number) {
-      const say = (when: number): Say => (by, midi, play) => {
-        heard?.({ t: when, by, midi })
-        play()
-      }
+      const say =
+        (when: number): Say =>
+        (by, midi, play) => {
+          heard?.({ t: when, by, midi })
+          play()
+        }
       clock++
       const turns = s.feel.crank ? s.angle / TAU : clock / (60 * 1.6)
       const before = angle
@@ -262,7 +287,18 @@ export function music(heard?: Heard) {
         const i = ((now % STEPS) + STEPS) % STEPS
         const m = i % 2 ? null : TUNE[inTune(Math.floor(now / STEPS))][i / 2]
         if (now !== old && m !== null) {
-          say(t)('box', m, () => tone(o, { t, f: mtof(m), to: mtof(m) * (1 - 0.05 * run!.time), type: 'triangle', a: 0.002, d: 0.5, peak: 0.045, send: 0.2 }))
+          say(t)('box', m, () =>
+            tone(o, {
+              t,
+              f: mtof(m),
+              to: mtof(m) * (1 - 0.05 * run!.time),
+              type: 'triangle',
+              a: 0.002,
+              d: 0.5,
+              peak: 0.045,
+              send: 0.2,
+            }),
+          )
         }
         return
       }
@@ -289,7 +325,7 @@ export function music(heard?: Heard) {
         const i = k - turn * STEPS
         const where = s.course === 'test' ? 'plate' : s.feel.crank ? placeOf(s, turn) : sectionAt(courseOf(s), s.x).id
         // How long a step lasts at this pace.
-        const sec = clamp((TAU / STEPS) / Math.max(0.4, Math.abs(s.speed)), 0.05, 0.5)
+        const sec = clamp(TAU / STEPS / Math.max(0.4, Math.abs(s.speed)), 0.05, 0.5)
         step(o, when, turn, i, where, sec, say(when))
         const m = i % 2 ? null : TUNE[inTune(turn)][i / 2]
         if (m !== null) last = m
@@ -310,7 +346,10 @@ const placeOf = (s: State, turn: number) => sectionAt(courseOf(s), Math.max(0, t
 
 /** Seconds of an eighth, and where in the title's own time it begins. */
 export const LULLABY = { eighth: 0.42, from: 1.5 }
-/** What is left of the tune while he sleeps: its first notes, a chord now and then, and a bar in which one only hears him. */
+/**
+ * What is left of the tune while he sleeps: its first notes, a chord now and then, and a bar in which one only hears
+ * him.
+ */
 export function lullaby(o: Out, t: number, n: number, heard?: Heard) {
   const bar = Math.floor(n / 8) % 9
   const i = n % 8
@@ -320,8 +359,9 @@ export function lullaby(o: Out, t: number, n: number, heard?: Heard) {
     heard?.({ t, by: 'box', midi: m })
     box(o, t, m, i ? 0.034 : 0.046, 1.7)
   }
-  if (i === 0) for (const k of [CHORDS[bar].root + 12, CHORDS[bar].notes[0]]) {
-    heard?.({ t, by: 'box', midi: k })
-    box(o, t, k, 0.026, 2)
-  }
+  if (i === 0)
+    for (const k of [CHORDS[bar].root + 12, CHORDS[bar].notes[0]]) {
+      heard?.({ t, by: 'box', midi: k })
+      box(o, t, k, 0.026, 2)
+    }
 }

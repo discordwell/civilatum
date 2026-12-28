@@ -6,8 +6,8 @@ import { point, spotAt } from './model'
 import { has } from './state'
 import type { State } from './types'
 
-// squeakLoop: one squeak, for ever, always the same. His mouth goes with it and a small note comes out, so that it is seen by whoever
-// has the sound off. It keeps out of the time of the tune: that is what gets on one's nerves.
+// squeakLoop: one squeak, for ever, always the same. His mouth goes with it and a small note comes out, so that it is
+// seen by whoever has the sound off. It keeps out of the time of the tune: that is what gets on one's nerves.
 
 /** Ticks from one squeak to the next. */
 const EVERY = 37
@@ -42,7 +42,10 @@ export function notes(m: Sink, s: State) {
     const n = Math.floor((s.tick - age) / EVERY)
     const k = 1.15 * Math.min(1, u * 9) * clamp((1 - u) * 4)
     if (k < 0.02) continue
-    const at = within(face, turned([1.15 + u * 1.5 + 0.2 * Math.sin(u * 11 + n), 0.1 + u * 2.3, 0.5], 0, 0, 0.24 * Math.sin(u * 13 + n)))
+    const at = within(
+      face,
+      turned([1.15 + u * 1.5 + 0.2 * Math.sin(u * 11 + n), 0.1 + u * 2.3, 0.5], 0, 0, 0.24 * Math.sin(u * 13 + n)),
+    )
     note(m, at, k, colours[n % 3], n % 2 === 1)
   }
 }

@@ -3,8 +3,8 @@ import { clamp, ease } from './math'
 import { create, has } from './state'
 import type { State } from './types'
 
-// The rules of the title and the pause, and of the two bugs that live there. While a menu is up the run stands still, its ticks
-// too, and only the menu's own clock goes on. Whoever holds the run opens the title and hands the keys in.
+// The rules of the title and the pause, and of the two bugs that live there. While a menu is up the run stands still,
+// its ticks too, and only the menu's own clock goes on. Whoever holds the run opens the title and hands the keys in.
 
 /** Ticks: how long CAR GAME (1) is there before the title is, and how long the title stands with nobody at the keys. */
 export const OLD = 240
@@ -13,7 +13,9 @@ export const IDLE = 180
 export const ITEMS = ['resume', 'bottom', 'sound'] as const
 export type Item = (typeof ITEMS)[number]
 
-export const openTitle = (s: State) => { s.menu = { kind: has(s, 'oldBuildOpens') ? 'oldBuild' : 'title', age: 0, pick: 0 } }
+export const openTitle = (s: State) => {
+  s.menu = { kind: has(s, 'oldBuildOpens') ? 'oldBuild' : 'title', age: 0, pick: 0 }
+}
 
 export function wake(s: State) {
   if (s.menu?.kind !== 'title') return
@@ -21,7 +23,9 @@ export function wake(s: State) {
   s.woke = s.tick
 }
 
-export const pause = (s: State) => { if (!s.menu && !s.goal) s.menu = { kind: 'pause', age: 0, pick: 0 } }
+export const pause = (s: State) => {
+  if (!s.menu && !s.goal) s.menu = { kind: 'pause', age: 0, pick: 0 }
+}
 
 /** pauseSoftlock: the pause is up, and none of its buttons is any good. */
 export const locked = (s: State) => s.menu?.kind === 'pause' && has(s, 'pauseSoftlock')
@@ -51,7 +55,9 @@ function choose(s: State, item: Item): Item | null {
 /** Keys that change something else on the desk: they are not "anything". */
 const DEAF = /^(?:Alt|AltGraph|Control|Meta|Shift|CapsLock|Tab|Escape|Dead|Unidentified|F\d+)$/
 
-/** A key goes down, by its KeyboardEvent.key. Returns what was chosen in the pause: the sound is the view's to switch. */
+/**
+ * A key goes down, by its KeyboardEvent.key. Returns what was chosen in the pause: the sound is the view's to switch.
+ */
 export function menuKey(s: State, key: string): Item | null {
   const m = s.menu
   const k = key.length === 1 ? key.toLowerCase() : key
@@ -90,6 +96,10 @@ const EVERY = 6.4
 export function sway(at: number) {
   const calm = 1.9 * Math.sin(at * 1.7) + 0.9 * Math.sin(at * 2.9 + 1)
   const t = (at % EVERY) - (EVERY - 1.7)
-  const near = t < 0 ? 0 : 11 * ease(t / 0.55) * (1 - ease((t - 0.75) / 0.3)) + 3 * Math.sin(t * 13) * ease((t - 0.7) / 0.2) * (1 - ease((t - 1.2) / 0.45))
+  const near =
+    t < 0
+      ? 0
+      : 11 * ease(t / 0.55) * (1 - ease((t - 0.75) / 0.3)) +
+        3 * Math.sin(t * 13) * ease((t - 0.7) / 0.2) * (1 - ease((t - 1.2) / 0.45))
   return calm * clamp(at / 2) + (Math.floor(at / EVERY) % 2 ? -near : near)
 }

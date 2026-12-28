@@ -1,5 +1,5 @@
-// The mouse on its cheese in the Roblox window: the toy's own picture, driven by the playtest, with the height over it and
-// nothing more.
+// The mouse on its cheese in the Roblox window: the toy's own picture, driven by the playtest, with the height over it
+// and nothing more.
 import { forwardRef, useEffect, useRef, useState } from 'react'
 import { KeyHints } from '../roll/hints'
 import { menuKey } from '../roll/menu'
@@ -21,9 +21,9 @@ const drawsGl = (): boolean =>
   typeof document === 'undefined' || document.createElement('canvas').getContext('webgl2') !== null
 
 /**
- * How much wider than the window the picture is drawn, in pixels. The toy keeps its mouse a third of the way in from the
- * left, just where a face in the left corner stands: a wider picture has it beside the face, half as wide as it is tall
- * round the wheel.
+ * How much wider than the window the picture is drawn, in pixels. The toy keeps its mouse a third of the way in from
+ * the left, just where a face in the left corner stands: a wider picture has it beside the face, half as wide as it is
+ * tall round the wheel.
  */
 const widen = (face: Cover): string => `max(0px, calc((${face.w}px + 17cqh) / 0.33 - 100cqw))`
 
@@ -92,7 +92,9 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
 /** The test's own clock shows for its last seconds only: nothing hurries you before. */
 const CLOCK_FROM = 15
 
-/** How high he is, the keys until they were used, and what lies over every playtest. Over the title there is nothing. */
+/**
+ * How high he is, the keys until they were used, and what lies over every playtest. Over the title there is nothing.
+ */
 function MouseHud({ s, keys }: { s: MouseState; keys: boolean }) {
   if (s.roll.menu && s.roll.menu.kind !== 'pause') return null
   const late = configOf(s).seconds - driveTime(s) <= CLOCK_FROM

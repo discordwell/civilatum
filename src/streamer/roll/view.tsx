@@ -12,10 +12,17 @@ import './over.css'
 const BLINK = 9
 
 /**
- * The picture, in a box of any size, and what lies over it: the words, the title, the pause. Whoever holds the run steps it in
- * `frame` and hands the state back; `lit` is the button at the top: this climb can finish the game.
+ * The picture, in a box of any size, and what lies over it: the words, the title, the pause. Whoever holds the run
+ * steps it in `frame` and hands the state back; `lit` is the button at the top: this climb can finish the game.
  */
-export function RollView({ frame, lit = false, wide = '0px', face = null, press, old }: {
+export function RollView({
+  frame,
+  lit = false,
+  wide = '0px',
+  face = null,
+  press,
+  old,
+}: {
   frame: (now: number) => State
   lit?: boolean
   /** The picture is drawn this much wider than its box, out over the right edge (CSS). */
@@ -45,7 +52,9 @@ export function RollView({ frame, lit = false, wide = '0px', face = null, press,
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
     }
-    const restored = () => { render = painter(canvas) }
+    const restored = () => {
+      render = painter(canvas)
+    }
     const lost = (e: Event) => e.preventDefault()
     canvas.addEventListener('webglcontextlost', lost)
     canvas.addEventListener('webglcontextrestored', restored)
@@ -58,13 +67,24 @@ export function RollView({ frame, lit = false, wide = '0px', face = null, press,
       const s = source.current.frame(now)
       const shot = render.draw(s, look)
       if (shot) {
-        const room = { w: canvas.clientWidth, h: canvas.clientHeight, seen: canvas.parentElement!.clientWidth, face: source.current.face }
+        const room = {
+          w: canvas.clientWidth,
+          h: canvas.clientHeight,
+          seen: canvas.parentElement!.clientWidth,
+          face: source.current.face,
+        }
         words.current?.draw(s, shot, room)
         title.current?.draw(s, shot, room)
       }
       setState(s)
       const m = s.menu
-      setShown(m?.kind === 'pause' ? `${m.pick} ${m.refused === undefined || m.age > m.refused + 30 ? m.refused : m.age}` : m ? `${m.kind} ${m.age < BLINK}` : `${titled(s)}`)
+      setShown(
+        m?.kind === 'pause'
+          ? `${m.pick} ${m.refused === undefined || m.age > m.refused + 30 ? m.refused : m.age}`
+          : m
+            ? `${m.kind} ${m.age < BLINK}`
+            : `${titled(s)}`,
+      )
       id = requestAnimationFrame(paint)
     }
     id = requestAnimationFrame(paint)
@@ -75,12 +95,16 @@ export function RollView({ frame, lit = false, wide = '0px', face = null, press,
       render.dispose()
     }
   }, [])
-  return <div className="roll-view">
-    <canvas ref={ref} style={{ width: `calc(100% + ${wide})` }} aria-label="Big Cheese" />
-    <div hidden={!!s?.menu}><Words ref={words} /></div>
-    {s && titled(s) && <Title ref={title} press={press && (() => press('Enter'))} />}
-    {s?.menu?.kind === 'title' && s.menu.age < BLINK && has(s, 'oldBuildOpens') && <div className="roll-blink" />}
-    {s?.menu?.kind === 'pause' && <Pause s={s} press={press} />}
-    {s?.menu?.kind === 'oldBuild' && <div className="roll-old">{old}</div>}
-  </div>
+  return (
+    <div className="roll-view">
+      <canvas ref={ref} style={{ width: `calc(100% + ${wide})` }} aria-label="Big Cheese" />
+      <div hidden={!!s?.menu}>
+        <Words ref={words} />
+      </div>
+      {s && titled(s) && <Title ref={title} press={press && (() => press('Enter'))} />}
+      {s?.menu?.kind === 'title' && s.menu.age < BLINK && has(s, 'oldBuildOpens') && <div className="roll-blink" />}
+      {s?.menu?.kind === 'pause' && <Pause s={s} press={press} />}
+      {s?.menu?.kind === 'oldBuild' && <div className="roll-old">{old}</div>}
+    </div>
+  )
 }
