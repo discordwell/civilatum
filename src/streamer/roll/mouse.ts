@@ -51,7 +51,7 @@ export function figure(m: Sink, foot: Frame, p: Pose, s: State) {
   for (const i of [0, 1] as const) {
     const side = i * 2 - 1
     const hand = atIn(body, p.hands[i])
-    limb(m, atIn(body, [0.09, 0.12, side * 0.37]), hand, 0.92, add(mul(body.y, -0.8), body.z, side), 0.113, fur)
+    limb(m, atIn(body, [0.09, 0.12, side * 0.37]), hand, p.arms, add(mul(body.y, -0.8), body.z, side), 0.113, fur)
     ball(m, { ...body, o: hand }, [0.145, 0.15, 0.145], pink, 0, 12)
     const toe = local(hips, p.feet[i], 0, 0, p.toes[i])
     limb(m, atIn(body, [0, -0.14, 0.22 * side]), toe.o, 0.5, hips.x, 0.104, umber)

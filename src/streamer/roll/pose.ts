@@ -26,8 +26,9 @@ export interface Pose {
   /** The helmet: lifted, and + into his neck, - over his eyes. */
   shell: number
   slip: number
-  /** From his middle, turned with the chest. */
+  /** From his middle, turned with the chest; and how long his arms are, which shows in his elbows. */
   hands: [V3, V3]
+  arms: number
   /** From the ground under him, turned with the hips; and how far the toes point up. */
   feet: [V3, V3]
   toes: [number, number]
@@ -55,7 +56,7 @@ const EYE = { turn: -0.42, nod: 0.24 }
 export const pair = (x: number, y: number, z: number): [V3, V3] => [[x, y, -z], [x, y, z]]
 export const standing = (): Pose => ({
   up: 0.54, fore: 0, yaw: -0.54, hips: 0, side: 0, roll: 0, coil: 0, turn: -0.4, nod: 0.07, cock: 0, shell: 0, slip: 0,
-  hands: pair(0.43, 0.045, 0.43), feet: pair(0.079, 0.078, 0.238), toes: [0, 0],
+  hands: pair(0.43, 0.045, 0.43), arms: 0.92, feet: pair(0.079, 0.078, 0.238), toes: [0, 0],
   wide: 0, shut: 0, dizzy: 0, mouth: 0, cheeks: 0, ears: 0, curl: 1, lift: 0, wag: 0.3, crumb: 0, bubble: 0,
 })
 
@@ -114,10 +115,10 @@ function wobble(p: Pose, s: State) {
   const far = Math.abs(s.lean)
   const over = Math.sign(s.lean) || 1
   const t = s.tick / 60
-  toward(p, ease((far - 0.2) / 0.2), { yaw: -0.95, hands: pair(0.14, 0.3, 1.02), curl: 0.7 })
+  toward(p, ease((far - 0.2) / 0.2), { yaw: -1.2, hands: pair(0.14, 0.42, 1.2), curl: 0.7 })
   const mill = ease((far - 0.46) / 0.12)
   if (mill > 0) {
-    const round = (a: number, side: number): V3 => [0.24, 0.24 + 0.74 * Math.sin(a), side * (0.62 + 0.42 * Math.cos(a))]
+    const round = (a: number, side: number): V3 => [0.3, 0.3 + 0.9 * Math.sin(a), side * (0.78 + 0.5 * Math.cos(a))]
     toward(p, mill, { yaw: -1.4, roll: 0.1 * over, turn: -0.2, wide: 1, mouth: 0.45, ears: 1, curl: 0.35, lift: 1, wag: 1,
       hands: [round(t * 25, -1), round(t * 25 + Math.PI, 1)], shell: 0.05 + 0.04 * Math.sin(t * 31) })
     // The foot on the side he leaves comes up.
@@ -166,9 +167,9 @@ function waiting(p: Pose, t: number) {
   // Over and over, once he has done all of it.
   const at = t < 15 ? t : 2 + ((t - 2) % 13)
   // Back, up the way, and at you.
-  p.turn += stops(at, [[2, 1.5], [3.2, 0.25], [4.4, -1.1], [5.6, 0]])
+  p.turn += stops(at, [[2, -1.15], [3.2, 0.3], [4.4, -0.75], [5.6, 0]])
   p.nod += stops(at, [[2, -0.1], [3.2, 0.45], [4.4, 0.18], [5.6, 0]])
-  p.yaw += stops(at, [[2, 0.35], [3.2, 0], [4.4, -0.45], [5.6, 0]])
+  p.yaw += stops(at, [[2, -0.75], [3.2, 0], [4.4, -0.45], [5.6, 0]])
   // He knocks on the rind and listens.
   const knock = between(at, 6, 9.4, 0.3)
   if (knock > 0) {
@@ -206,7 +207,7 @@ function dancing(p: Pose, age: number) {
   const flip = ([x, y, z]: V3): V3 => [x, y, -z]
   toward(p, ease((age - 0.95) / 0.15), {
     hands: left > 0 ? [flip(low), high] : [flip(high), low], yaw: US - 0.3 * left * hop - spin, hips: US - spin,
-    side: 0.2 * left * hop, up: 0.52 + 0.16 * hop, cock: -0.24 * left * hop, mouth: 0.75, shut: 0.8, wide: 0, shell: 0.1 * hop, wag: 1,
+    side: 0.2 * left * hop, up: 0.52 + 0.16 * hop, cock: -0.24 * left * hop, mouth: 0.75, shut: n % 4 > 1 ? 0.85 : 0, wide: n % 4 > 1 ? 0 : 0.4, shell: 0.1 * hop, wag: 1,
     feet: left > 0 ? [[0.1, 0.078, -0.24], [0.16, 0.078 + 0.36 * hop, 0.42]] : [[0.16, 0.078 + 0.36 * hop, -0.42], [0.1, 0.078, 0.24]],
   })
 }

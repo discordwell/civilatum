@@ -3,6 +3,7 @@ import { along } from './arcs'
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { clamp, ease, mix, wrap } from './math'
 import { spotAt } from './model'
+import { missed, passes } from './tumble'
 import type { Course, Fall, Look, Shot, Spot, State } from './types'
 
 // The eye: no perspective, from the open side and a little above, his feet always at the same spot of the picture. Where it
@@ -33,6 +34,8 @@ export function onPicture({ vp, flip }: Shot, [x, y, z]: V3): { left: number; to
   return { left: 0.5 + (u * flip) / 2, top: 0.5 - v / 2 }
 }
 
+/** The picture it is for: without motion, how wide for its height, and a small one, which never opens far. */
+interface View { calm: boolean; aspect: number; small: boolean }
 /** What it looks at, and where in the picture that is; in the Heap's own space, so that from one to the next it goes round it. */
 interface Aim { at: Spot; size: number; x: number; y: number; where: number; fit: number }
 const blend = (a: Aim, b: Aim, u: number): Aim => u <= 0 ? a : u >= 1 ? b : {
@@ -48,7 +51,7 @@ const ride = (c: Course, x: number, z: number, height: number): Aim =>
  * A fall. In a slip the eye stands still: he, the edge and what will catch him are all in the picture, and he falls through it.
  * Down a long way it goes with him, a little ahead. Then it is where he comes down before he is.
  */
-function falling(c: Course, s: State, f: Fall, calm: boolean): Aim {
+function falling(c: Course, s: State, f: Fall, { calm, aspect, small }: View): Aim {
   const t = f.time
   const { from } = f.mouse[0]
   const start = ride(c, f.from, s.z, from[2] - 1.9)
@@ -56,27 +59,41 @@ function falling(c: Course, s: State, f: Fall, calm: boolean): Aim {
   // The Heap's turns lie over each other: the same place, counted on from where he fell.
   const end: Aim = { ...home, at: [from[0] + wrap(home.at[0] - from[0]), home.at[1], home.at[2]] }
   const back = f.seat - f.leaves
+  // In half the stream your face takes the other side.
+  const x = mix(-0.42, -0.2, ease((aspect - 0.9) / 0.5))
   if (f.by === 'void') return blend(start, end, calm ? +(t > f.leaves) : ease((t - f.leaves) / 0.4))
   if (f.by === 'floor') return end
   if (f.kind === 'slip') {
     const low = along(f.mouse, f.hit)
-    const stage: Aim = f.by === 'junk' ? { at: [low.turn, low.out + 1, low.up], size: SIZE.slip, x: -0.2, y: -0.12, where: f.from, fit: 0 }
-      : { at: [mix(from[0], low.turn, 0.7), mix(from[1], low.out, 0.5), low.up + 1.9], size: SIZE.slip, x: -0.2, y: 0, where: f.from, fit: 0 }
+    const stage: Aim = f.by === 'junk' ? { at: [low.turn, low.out + 1, low.up], size: SIZE.slip, x, y: -0.12, where: f.from, fit: 0 }
+      : { at: [mix(from[0], low.turn, 0.7), mix(from[1], low.out, 0.5), low.up + 1.9], size: SIZE.slip, x, y: 0, where: f.from, fit: 0 }
     if (calm) return t < f.leaves + back * 0.3 ? stage : end
-    return blend(blend(start, stage, ease(t / 0.26)), end, ease((t - f.leaves) / (back + 0.05)))
+    return blend(blend(start, stage, ease(t / 0.2)), end, ease((t - f.leaves) / (back + 0.05)))
   }
   // Far enough ahead that one sees what is coming, and wider the longer he is under way.
   const far = f.kind === 'well' ? mix(SIZE.drop, SIZE.well, clamp((f.deep - 8) / 13)) : SIZE.drop
   const wide = (u: number) => mix(SIZE.lounge, far, u)
   const seen = (at: number, u: number): Aim => {
     const p = along(f.mouse, Math.min(at, f.seat))
-    return { at: [p.turn, p.out, p.up + 0.9], size: wide(u), x: -0.16, y: 0.1, where: f.from, fit: 0 }
+    return { at: [p.turn, p.out, p.up + 0.9], size: wide(u), x, y: 0.1, where: f.from, fit: 0 }
   }
   if (f.kind === 'up') return blend(blend(start, seen(t + 0.1, 0.7), ease(t / 0.4)), end, ease((t - f.seat + 0.6) / 0.6))
   // Cuts instead: where he goes, what catches him, where he sits.
   if (calm) return t < mix(f.hang, f.hit, 0.5) ? { ...seen(0, 0), y: 0.3 } : t < f.leaves + back * 0.35 ? seen(f.hit, 0.2) : end
-  const opens = ease((t - f.hit + 0.5) / 0.5)
-  const lead = 0.16 * ease((t - f.hang) / 0.4) * (1 - ease((t - f.hit + 0.16) / 0.16)) + 0.1 * ease((t - f.leaves) / 0.3)
+  // Thrown up again he comes nearer.
+  const closer = 1 - 0.75 * ease((t - f.leaves) / (back * 0.6))
+  if (missed(f)) {
+    // He goes by her. The eye stays with her while she claps her hands shut, and then has both of them in it, and the canvas;
+    // a small picture goes after him.
+    const met = passes(f)
+    const [her, low] = [along(f.mouse, met), along(f.mouse, f.hit)]
+    const by: Aim = { ...seen(met, 0), size: SIZE.slip, y: 0 }
+    const all: Aim = small ? seen(t + 0.2, 0.5) : { ...by, at: [mix(her.turn, low.turn, 0.5), mix(her.out, low.out, 0.5), mix(her.up, low.up, 0.5)], size: SIZE.well, y: 0.04 }
+    if (t < f.leaves + 0.1) return blend(t < met ? blend(start, seen(t + 0.1 * ease(t), 0), ease(t / 0.4)) : by, all, ease((t - met - 0.36) / 0.4))
+    return blend(blend(all, seen(t + 0.1, closer), ease((t - f.leaves - 0.1) / 0.6)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
+  }
+  const opens = Math.min(ease((t - f.hit + 0.62) / 0.5), closer)
+  const lead = 0.2 * ease((t - f.hang) / 0.4) * (1 - ease((t - f.hit + 0.16) / 0.16)) + 0.1 * ease((t - f.leaves) / 0.3)
   return blend(blend(start, seen(t + lead, opens), ease(t / 0.4)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
 }
 
@@ -91,9 +108,9 @@ function riding(c: Course, s: State): Aim {
 
 /** What it wants to look at this moment. */
 interface Want { at: V3; turn: number; size: number; x: number; y: number; where: number; fit: number }
-function wanted(s: State, calm: boolean): Want {
+function wanted(s: State, view: View): Want {
   const c = courseOf(s)
-  const { at, ...rest } = s.fall ? falling(c, s, s.fall, calm) : riding(c, s)
+  const { at, ...rest } = s.fall ? falling(c, s, s.fall, view) : riding(c, s)
   return { at: spotAt(at), turn: at[0], ...rest }
 }
 
@@ -120,7 +137,7 @@ export function camera() {
     const time = fresh || calm ? 1 : past
     tick = s.tick
     const small = (look.px ?? 600) < 300
-    const want = wanted(s, calm)
+    const want = wanted(s, { calm, aspect, small })
     const { at, turn, x, y } = want
 
     const k = s.feel.size / SIZE.ride

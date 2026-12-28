@@ -1,6 +1,6 @@
 import { dot, turned, type V3 } from '../deadwatch/ending/mesh'
 import { CANVAS, floor, gapAt, ground, sectionAt } from './course'
-import { along as line, clamp, mix, TAU, wrap } from './math'
+import { along as line, mix, TAU, wrap } from './math'
 import { perch, spotAt } from './model'
 import type { Arc, Catcher, Course, Fall, Spot, State } from './types'
 
@@ -120,8 +120,8 @@ export function plan(c: Course, s: State, f: Fall) {
   const top = spot(c, f.from + p.x, s.z + p.z, s.height + p.up)
   // Short of the far side, the wheel goes up over the edge without him.
   const gap = gapAt(c, f.from)
-  const hung: Spot = gap && f.by !== 'void' ? spot(c, clamp(f.from, gap.from + 1.2, gap.to - 1.3), s.z + p.z, s.height + p.up + 0.5)
-    : lifted(top, f.by === 'void' ? 0 : 0.45)
+  const hung: Spot = gap && f.by !== 'void' ? spot(c, Math.min(f.from + p.x, gap.to - 1.3), s.z + p.z, s.height + p.up + 1)
+    : lifted(top, f.by === 'void' ? 0 : 0.7)
   // Everything but the junk catches him on the outside, wherever he tipped: inside there is no room for it.
   const beside = (x: number, out: number, y: number) => spot(c, f.from + x, wide + out, s.height + y)
   const low = f.by === 'floor' ? spot(c, f.from + 1.25 * f.side, s.z * 0.6, s.height)
@@ -161,9 +161,9 @@ export function plan(c: Course, s: State, f: Fall) {
 function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Spot) => Spot, g: number): Arc[] {
   const lands = f.scoop - 0.03
   /** How long they are one lump to the eye: it should always be a good metre behind him. Lying on each other counts most. */
-  const close = (a: Arc) => {
+  const close = (a: Arc, until = lands - 0.02) => {
     let n = 0
-    for (let t = Math.max(a.t0, f.hang + 0.1); t < Math.min(a.t1, lands - 0.02); t += 0.016) {
+    for (let t = Math.max(a.t0, f.hang + 0.1); t < Math.min(a.t1, until); t += 0.016) {
       const [m, w] = [along(f.mouse, t), onArc(a, t)]
       const [p, q] = [spotAt([m.turn, m.out, m.up + 0.85]), spotAt([w.turn, w.out, w.up + 1])]
       const d: V3 = [p[0] - q[0], p[1] - q[1], p[2] - q[2]]
@@ -198,14 +198,14 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
   const gap = c.gaps.find((k) => f.from < k.to && f.from > k.from - 3)
   const ahead = !gap ? f.from + 2.5 : f.from < gap.from ? gap.from - 0.3 : Math.min(gap.to + 0.9, f.from + 4)
   const slid = on(ahead, across)
-  const topples = stay(0, stays, at, slid, Math.max(0.1, (slid[2] - at[2]) * 0.8))
+  const topples = stay(0, stays, at, slid, gap && f.from > gap.from ? 0.4 : 0.05)
   const goes = (o: number, b: number) => fit(stays, late, slid, aside, (8 * o) / (late - stays) ** 2, b)
   const k = first(goes, (a) => blocked(c, a, 0.6, 1.9) + close(a), 0.3)
   const off = late + 0.07
   // Over him, and then on his helmet or behind him.
   const [to, when] = f.onHead ? [lifted(end, 1.72), f.seat + 0.1] : [behind, lands]
   const comes = (o: number, b: number) => fit(off, when, aside, to, (8 * o) / (when - off) ** 2, b)
-  const n = first(comes, (a) => blocked(c, a, 0.6, 1.9) + (f.onHead ? 0 : close(a)), Math.max(1.2, (to[2] - aside[2]) * 0.5))
+  const n = first(comes, (a) => blocked(c, a, 0.6, 1.9) + close(a, when - (f.onHead ? 0.12 : 0.02)), Math.max(1.2, (to[2] - aside[2]) * 0.5))
   return [topples, goes(k.over, k.bow), stay(late, off, aside, aside, f.by === 'junk' ? 0 : -0.25), comes(n.over, n.bow),
     ...(f.onHead ? [stay(when, lands, to, behind, 0.7)] : []), rollsIn]
 }

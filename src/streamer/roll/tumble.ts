@@ -14,6 +14,14 @@ import type { Fall, State } from './types'
 /** He goes all the way down and Grandma is a moment too late. */
 export const missed = (f: Fall) => f.kind === 'well' && f.from > T.long
 
+/** When he goes by her, on his way all the way down. */
+export function passes(f: Fall) {
+  const top = f.mouse[0].from[2] - 1.9
+  let t = f.hang
+  while (t < f.hit && along(f.mouse, t).up > top - 2.9) t += 1 / 60
+  return t
+}
+
 /** Everything that can kick kicks. */
 const kicking = (t: number): Partial<Pose> => ({
   yaw: -1.15, hips: -0.7, turn: -0.2, nod: 0.2, cock: 0, wide: 1, mouth: 1, ears: 1, shell: 0.2, slip: 0.1, curl: 0.1, lift: 1.5, wag: 1, coil: 0,
@@ -22,7 +30,7 @@ const kicking = (t: number): Partial<Pose> => ({
 })
 /** Folded up: on his back in something, his hands and feet in the air. */
 const folded: Partial<Pose> = { yaw: -0.5, hips: -0.4, coil: 0.9, wide: 0, shut: 1, mouth: 0.3, nod: -0.25, shell: 0, slip: 0, ears: -0.7,
-  hands: pair(1.02, 0.4, 0.5), feet: pair(0.98, 0.5, 0.36), toes: [1.2, 1.2], curl: -0.5, lift: -1.7 }
+  hands: pair(1.02, 0.4, 0.5), feet: pair(0.98, 0.5, 0.36), toes: [1.2, 1.2], curl: -0.2, lift: -3.3 }
 /** Hugging his knees, so that he goes round. */
 const ball: Partial<Pose> = { yaw: -0.5, hips: -0.5, coil: 0.55, wide: 0, shut: 1, mouth: 0, nod: -0.4, turn: -0.2, shell: 0.03, slip: 0, ears: -0.8,
   hands: pair(0.66, -0.22, 0.34), feet: pair(0.5, 0.2, 0.25), toes: [0.4, 0.4], curl: 0.2, lift: 0.4, wag: 0.6 }
@@ -42,11 +50,13 @@ const startled: Partial<Pose> = { yaw: US, hips: -0.4, coil: 0, roll: 0, dizzy: 
 
 /** On his back in mid-air, his paws behind the helmet, one leg over the other, and waits for it to be over. */
 function lounging(t: number, yawn: number): Pose {
-  const p: Pose = { ...standing(), yaw: -0.75, hips: -0.5, turn: -0.35, nod: 0.05, hands: pair(-0.36, 0.72, 0.62), shut: 0.55, mouth: 0.05,
-    feet: [[0.34, -0.12, -0.02], [0.62 + 0.06 * Math.sin(t * 10), 0.08, 0.06]], toes: [-0.5, 0.5 + 0.4 * Math.sin(t * 10)], ears: -0.2, curl: 0.9, lift: 0.3, wag: 0.4,
-    shell: 0.04, slip: -0.1 }
+  // The foot that is up keeps time.
+  const beats = Math.sin(t * 10)
+  const p: Pose = { ...standing(), yaw: -0.8, hips: -0.7, turn: -0.4, nod: 0.12, hands: pair(-0.24, 0.86, 0.5), arms: 1.5, shut: 0.6, mouth: 0.1,
+    feet: [[0.16, -0.36, -0.14], [0.6, -0.12, 0.02 + 0.05 * beats]], toes: [1.2, 0.7 + 0.45 * beats], ears: -0.2, curl: 0.9, lift: 0.3, wag: 0.4,
+    shell: 0.06, slip: 0.1 }
   toward(p, yawn, { mouth: 1.2, shut: 1, nod: 0.45, cock: 0.2 })
-  p.hands[1] = [mix(p.hands[1][0], 0.95, yawn), mix(p.hands[1][1], 0.42, yawn), mix(p.hands[1][2], 0.3, yawn)]
+  p.hands[1] = mix3(p.hands[1], [0.95, 0.42, 0.3], yawn)
   return p
 }
 
@@ -70,8 +80,8 @@ function held(s: State, f: Fall): Held {
   if (t < hit) {
     const u = (t - hang) / (hit - hang)
     if (long) {
-      const all = hit - hang
-      const yawn = missed(f) ? between(t, hang + all * 0.55, hang + all * 0.9, 0.2) : 0
+      // He yawns just as he goes through her arms.
+      const yawn = missed(f) ? between(t, hang + 0.35, passes(f) + 0.35, 0.18) : 0
       Object.assign(p, mixed(p, lounging(t, yawn), ease((t - hang) / 0.3)))
       const lies = ease((t - hang) / 0.32) * (1 - ease((u - 0.9) / 0.1))
       // Onto the car he sits down, onto the canvas he lets himself fall.
@@ -199,7 +209,7 @@ function rolling(s: State, f: Fall) {
   const start = s.angle - from
   const bites = 0.3 * Math.sin((t - lands) * 34) * clamp((t - lands) / 0.04) * (1 - ease((t - f.scoop - 0.06) / 0.05))
   const end = mouth + (((f.to + T.phase - mouth) % TAU) + TAU) % TAU
-  const angle = t < lands ? mix(start, mouth, clamp(t / lands)) : mix(mouth, end, ease((t - f.scoop - 0.04) / (f.last - f.scoop - 0.04))) + bites
+  const angle = t < lands ? mix(start, mouth, clamp(t / (lands - 0.1))) : mix(mouth, end, ease((t - f.scoop - 0.04) / (f.last - f.scoop - 0.04))) + bites
   const topple = s.lean * 0.75 * (1 - ease(t / (f.hang + 0.1)))
   return { angle, tilt: topple + Math.sin(t * 7) * 0.9 * loose * ease((t - f.hang) / 0.3), yaw: Math.sin(t * 4.3) * 0.5 * loose * ease((t - f.hang) / 0.3) }
 }

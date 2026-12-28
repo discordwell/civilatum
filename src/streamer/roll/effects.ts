@@ -143,6 +143,12 @@ export function accents(m: Sink, s: State) {
         sparkle(m, at(hit, [Math.cos(a) * r, Math.sin(a) * r + u, 0.22], 0, 0, i + u * 4), 0.3 * w * big, i % 2 ? milk : 0xffbf04, 5)
       }
     }
+    // On his helmet first: that is a dent.
+    const late = (f.time - f.seat - 0.1) / 0.2
+    if (f.onHead && late > 0 && late < 1) {
+      const q = along(f.mouse, f.seat)
+      sparkle(m, turned(spotAt([q.turn, q.out - 0.7, q.up + 1.75]), q.turn - 0.4, -0.37, late), 1.5 * Math.sin(late * Math.PI), 0xff9f1a, 9)
+    }
     puff(m, f.mouse, f.seat, f.time, 1)
     puff(m, f.wheel, f.scoop - 0.03, f.time, 1.3)
     const { foot, pose } = tumbling(s, f)

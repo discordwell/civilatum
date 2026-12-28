@@ -6,7 +6,7 @@ import { point, spotAt } from './model'
 import { between } from './pose'
 import { deckChair, grandma, mattress, ox, tyreStack, umbrella } from './props'
 import { at, peg } from './toys'
-import { missed } from './tumble'
+import { missed, passes } from './tumble'
 import type { Catcher, Fall, State, ThingKind } from './types'
 
 // The silly thing that throws him back in a slip. It comes up from outside and below while he still hangs there, so that one
@@ -51,30 +51,26 @@ const draw: Partial<Record<Catcher, (m: Sink, f: Frame, n: Now) => void>> = {
     }
   },
   grandma(m, f, { throws }) {
-    seated(m, at(f, [0, -1.15, -1.3]), mix(0.14, 1, throws), 0)
+    seated(m, at(f, [0, -1.15, -1.3]), mix(0.14, 1, throws))
   },
 }
 
-/** Grandma in her deck chair; `clap` 1 has her hands together before her. */
-function seated(m: Sink, f: Frame, toss: number, clap: number, wave = 0) {
+/** Grandma in her deck chair. `reach` holds her arms out to both sides and `clap` 1 has them shut before her. */
+function seated(m: Sink, f: Frame, toss: number, reach = 0, clap = 0, wave = 0) {
   deckChair(m, at(f, [0, 0, -0.1], -Math.PI / 2), 1)
   const start = m.n
-  grandma(m, f, wave, 0.25, toss)
-  if (clap > 0) for (let i = start; i < m.n; i += FLOATS) {
+  grandma(m, f, wave, 0.25, mix(toss, 0.42, reach))
+  if (reach <= 0) return
+  // Sideways her arms lie between her lap and her hair: they swing round her shoulders.
+  const swing = mix(0.35, 1.95, clap) * reach
+  for (let i = start; i < m.n; i += FLOATS) {
     const d = m.data
     const p = sub([d[i], d[i + 1], d[i + 2]], f.o)
-    const [x, y, z] = [dot(p, f.x), dot(p, f.y), dot(p, f.z)]
-    const far = ease((z - 0.62) / 0.5) * ease((y - 1) / 0.2) * clap
-    for (const k of [0, 1, 2]) d[i + k] -= f.x[k] * x * 0.86 * far
+    const [x, y] = [dot(p, f.x), dot(p, f.y)]
+    const far = Math.abs(x) - 0.42
+    if (far < 0 || y < 1.3 || y > 2.1) continue
+    for (const k of [0, 1, 2]) d[i + k] += f.x[k] * Math.sign(x) * far * (Math.cos(swing) - 1) + f.z[k] * far * Math.sin(swing)
   }
-}
-
-/** When he goes by her, on his way all the way down. */
-function passes(f: Fall) {
-  const top = f.mouse[0].from[2] - 1.9
-  let t = f.hang
-  while (t < f.hit && along(f.mouse, t).up > top - 2.9) t += 1 / 60
-  return t
 }
 
 /** She is wherever he falls: then she is not on her roof. The same for the ox and the river. */
@@ -103,12 +99,13 @@ export function catcher(m: Sink, s: State, f: Fall) {
     const p = along(f.mouse, met)
     const q = 1 - ease(t / 0.3)
     if (t > f.leaves) return
-    // Her arms are open; she claps them shut; she looks at her hands, and then after him; and she waves.
+    // Her arms are open; she claps them shut; she leans over to look after him; and she waves.
     const late = t - met - 0.1
-    const clap = ease(late / 0.08) * (1 - ease((late - 0.45) / 0.2))
-    const wave = ease((late - 0.7) / 0.25)
-    const chair = turned(spotAt([p.turn, p.out - 1.7 + 9 * q, p.up - 1 - 6 * q ** 3]), p.turn - 0.1)
-    seated(m, chair, 0.52 * (1 - wave), clap, wave * (0.75 + 0.35 * Math.sin(t * 12)))
+    const clap = ease(late / 0.08) * (1 - ease((late - 0.26) / 0.1))
+    const looks = ease((late - 0.12) / 0.2)
+    const waves = ease((late - 0.3) / 0.16)
+    const chair = turned(spotAt([p.turn, p.out - 1.7 + 9 * q, p.up - 1 - 6 * q ** 3]), p.turn - 0.1, 0.22 * looks)
+    seated(m, chair, 0.1, 1 - waves, clap, waves * (0.8 + 0.3 * Math.sin(t * 15)))
     return
   }
   const make = draw[f.by]
@@ -116,7 +113,7 @@ export function catcher(m: Sink, s: State, f: Fall) {
   const p = along(f.mouse, f.hit)
   // It has done its work when the cheese has gone as well.
   const [met, off] = [f.wheel[2].t0, f.wheel[2].t1]
-  const q = 1 - ease((t + 0.02) / 0.26) + ease((t - off - 0.1) / 0.4)
+  const q = 1 - ease((t + 0.04) / 0.24) + ease((t - off - 0.1) / 0.4)
   const river = wet(courseOf(s), f)
   if (q >= 1 && !river) return
   const give = (a: number, b: number) => t < a ? 0 : t < b ? Math.sin((Math.PI / 2) * clamp((t - a) / ((b - a) * 0.5))) * (1 - ease((t - a - (b - a) * 0.5) / ((b - a) * 0.5)))
