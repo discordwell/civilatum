@@ -280,8 +280,8 @@ Things that want you take the terminal in big type:
 - **A wrong turn.** Claude marches off the other way. The prompt line becomes the steer. Send it in time, or the wrong turn
   lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
   and its Enter are dropped until you pause typing, and the foot says "Too late".
-- **A permission prompt.** Claude stops and holds the question up until you answer: 1 allows, 2 denies. Allowing a risky command can blow up
-  the pass, and denying a safe one can bring a bug.
+- **A permission prompt.** Claude stops and holds the question up until you answer: 1 allows, 2 denies. Allowing a risky
+  command can blow up the pass, and denying a safe one can bring a bug.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
 Sending into a busy terminal slams it: Claude re-reads for a while, billing and making nothing, and the prompt you

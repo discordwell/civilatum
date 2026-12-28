@@ -393,6 +393,7 @@
   line-height: 1.15;
 }
 .sm-place.ask[data-state='steer'] .big {
+  margin-top: 0;
   font-size: calc(var(--t20) * 1.05);
   line-height: 1.1;
 }
