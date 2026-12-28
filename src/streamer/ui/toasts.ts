@@ -78,9 +78,6 @@ export function useToasts(): readonly Toast[] {
 /** The toast a sim event earns, if any: the shell's own events. Other parts call toast() for theirs. */
 export function toastFor(ev: GameEvent, s: GameState): ToastInput | null {
   switch (ev.type) {
-    case 'audience/zero':
-      if (s.clock.phase !== 'live') return null
-      return { title: 'Chat is leaving', detail: 'Win them back within 15 seconds.', tone: 'bad' }
     case 'money/refused':
       return { title: 'Not enough money', detail: `That costs ${fmtMoney(ev.amount)}.`, tone: 'bad' }
     case 'inbox/chose': {

@@ -71,8 +71,8 @@
   top: 22px;
   bottom: auto;
 }
-/* A crash writes all down the left, and the gunslinger stands there. */
-.sm-clip.term ~ .sm-cap-line {
+/* A crash writes all down the left, and the gunslinger stands there; a match's words are all there too. */
+.sm-clip:is(.term, .match) ~ .sm-cap-line {
   inset: 22px 22px auto auto;
 }
 .sm-clip.term .tmx-crash-head {

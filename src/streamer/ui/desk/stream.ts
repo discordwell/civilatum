@@ -4,10 +4,11 @@ import { isGamePane, onAir, shownOn } from '../../sim/systems/desk'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
 import { termOf } from '../../sim/systems/agents'
 import { titleUp } from '../../sim/systems/build'
+import { endingNow } from '../../sim/systems/deadwatch'
 import { bigWinOn } from '../../sim/systems/gacha'
 import { farewell } from '../../sim/systems/guests'
 import type { GameState } from '../../sim/types'
-import { loudOf } from '../live/loud'
+import { asking } from '../live/loud'
 import { FACE_BIG, FACE_HEAD, FACE_WIDE, grid } from './grid'
 import type { Grid } from './grid'
 
@@ -54,14 +55,17 @@ export const slots = (s: GameState, g: Grid = grid()): Slot[] => slotsOf(s.desk,
 /** What cannot write or play round a face: it is drawn beside it instead. */
 const stiff = (p: PaneId | undefined): boolean => p === 'gacha' || p === 'inbox'
 
-/** A big win, a crash, a clean shot: it has its place on the stream to itself for a while. */
-const onStage = (s: GameState, p: PaneId): boolean =>
-  p === 'gacha' ? bigWinOn(s) !== null : p.startsWith('term:') && termOf(s, Number(p.slice(5)))?.scene != null
+/** A big win, a match won or lost, a crash, a clean shot: it has its place on the stream to itself for a while. */
+function onStage(s: GameState, p: PaneId): boolean {
+  if (p === 'gacha') return bigWinOn(s) !== null
+  if (p === 'deadwatch') return endingNow(s) !== null
+  return p.startsWith('term:') && termOf(s, Number(p.slice(5)))?.scene != null
+}
 
-/** What nobody may cover now, of the things on the stream: what has the keys, what asks, and a scene. */
+/** What nobody may cover now, of the things on the stream: what has it alone, what has the keys, what asks, and a scene. */
 const wanted = (s: GameState): PaneId[] => {
-  const asks = loudOf(s)
-  return shownOn(s.desk).filter((p) => p === s.desk.focus || p === asks || onStage(s, p))
+  const asks = asking(s).map((a) => a.pane)
+  return shownOn(s.desk).filter((p, _, { length }) => length === 1 || p === s.desk.focus || asks.includes(p) || onStage(s, p))
 }
 
 /** Your face is cut out over the stream, unless it has the stream or a half of it to itself; a new build's title lies over that too. */
@@ -127,8 +131,8 @@ function over(slot: Slot, head: Box): Box | null {
   return w < 8 ? null : { ...head, x: x - slot.x, w }
 }
 
-/** With nobody in the chair a corner is free for words and readouts; the machine and the mail stay as wide as they were. */
-const freed = (s: GameState, slot: Slot): boolean => !faceCut(s) || (s.senses.expr === 'away' && !stiff(slot.pane))
+/** With nobody in the chair a corner is free for words and readouts; the machine, the mail and a scene stay where they were. */
+const freed = (s: GameState, { pane }: Slot): boolean => !faceCut(s) || (s.senses.expr === 'away' && !stiff(pane) && !onStage(s, pane))
 
 /** What your face covers of a slot as it stands now, grown under a light or not. */
 export const faceOver = (s: GameState, slot: Slot, g: Grid = grid()): Box | null =>

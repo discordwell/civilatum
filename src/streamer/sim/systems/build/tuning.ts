@@ -8,12 +8,7 @@ export const BUILD = {
   troubleSec: 120,
   /** After a clean stamp a feature's prompts are praise for this long. */
   praiseSec: 60,
-  /**
-   * The risk word from the expected hidden bugs: low under 0.5, medium under 1.5, high above.
-   */
-  riskLow: 0.5,
-  riskMedium: 1.5,
-  /** A bug seen in a playtest and not filed raises the risk word: something is wrong with that feature. */
+  /** A bug seen in a playtest and not filed raises the feature's expected bugs (riskEst): something is wrong with it. */
   seenRisk: 0.5,
   /** The first playtest of a tier is the first look: a moment of 5 x (0.5 + polish), within 2..5. */
   firstLookBase: 0.5,

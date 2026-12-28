@@ -104,6 +104,10 @@
   color: #dfe8e9;
   font-weight: 600;
 }
+/* What he says of a file reads before the file's name. */
+.tm-rest {
+  color: #b4c4c7;
+}
 .tm-rest .add {
   color: var(--sm-good);
 }

@@ -54,12 +54,14 @@ export const AIMED_HITS = 0.4
  * near anybody, is at 8 fifteen shots or so after the first of the dead come in sight (notes/fix-fps-w3s-r2.md).
  */
 export const SPRAY_ASTRAY = 8
+/** Whoever hit one of them this lately is playing, however he aims: the next seconds decide again. */
+export const HIT_SEC = 5
 
 export type IdleWhy = 'no-input' | 'unfocused'
 /**
  * Why play reads as autopilot:
- * - frozen-aim: the view barely turned with someone to shoot, whatever was fired (a lucky kill does not excuse it);
- * - spraying: shooting at nobody, whatever moves the view (a lucky kill or two does not excuse it);
+ * - frozen-aim: the view barely turned with someone to shoot, whatever was fired (a hit excuses it for HIT_SEC);
+ * - spraying: shooting at nobody, whatever moves the view (a hit excuses it for as long, and pays it off or part of it);
  * - not-shooting: input, but not one shot at the dead in front of the player (walking about, waving the mouse).
  */
 export type AutopilotWhy = 'frozen-aim' | 'spraying' | 'not-shooting'
@@ -236,15 +238,23 @@ export function roundHitRate(s: DeadwatchState): number | null {
 }
 
 /**
- * How the play reads: idle with the keys elsewhere or the hands still for IDLE_SEC; else autopilot for a frozen aim over
- * the window `w`, for shots gone astray (spraying), or once a shot has been owed for SHOT_OWED_SEC. None is owed
- * while the match holds the player (held), but one owed before he went down still is: he who never fires is on the
- * floor a third of the time, and read as playing there he held a stream to midnight (build-fps-w3s). Honest hands never
- * owe one that long.
+ * How the play reads: idle with the keys elsewhere or the hands still for IDLE_SEC; play for HIT_SEC after a hit
+ * (`hitSec`: seconds since the last); else autopilot for a frozen aim over the window `w`, for shots gone astray
+ * (spraying), or once a shot has been owed for SHOT_OWED_SEC. None is owed while the match holds the player (held), but
+ * one owed before he went down still is: he who never fires is on the floor a third of the time, and read as playing
+ * there he held a stream to midnight (build-fps-w3s). Honest hands never owe one that long.
  */
-export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, owedSec: number, astray: number): DeadwatchStatus {
+export function statusOf(
+  w: DeadwatchWindow,
+  focused: boolean,
+  idleSec: number,
+  owedSec: number,
+  astray: number,
+  hitSec: number,
+): DeadwatchStatus {
   if (!focused) return { kind: 'idle', why: 'unfocused' }
   if (idleSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
+  if (hitSec < HIT_SEC) return { kind: 'active' }
   // A window cut short by a return has turned less: a hand shooting one who walks straight at it is not frozen.
   // Nor is one who let three walk into the crosshair and shot each: a parked aim never has every shot land.
   const onTarget = (w.shots >= AIMED_SHOTS && w.hits >= AIMED_HITS * w.shots) || (w.shots >= 2 && w.hits === w.shots)
@@ -360,14 +370,17 @@ function keptOf(s: DeadwatchState, prev: DeadwatchReport | null): Bucket[] {
  * leave the match or come back to it; the moment a glance becomes a trip; and during a return each change of the
  * match's phase and of whether it holds the player (a death, a respawn and the end of its grace, the end of a wave, the
  * next); and back, the hands' first input, the end of their REACT_SEC to find the mouse, their first move (a shot, a
- * reload, a swap, the crosshair onto someone) and the end of their UP_BACK_SEC to make one. A match's ending is told as
- * it begins, every second of it (the clock the reports are due by stands still), and as it ends.
+ * reload, a swap, the crosshair onto someone) and the end of their UP_BACK_SEC to make one. So is a hit by hands that read
+ * as no play. A match's ending is told as it begins, every second of it (the clock the reports are due by stands still),
+ * and as it ends.
  */
 export function reportNow(s: DeadwatchState, prev: DeadwatchReport | null, focused: boolean): boolean {
   if (prev === null) return s.ending !== null
   if (prev.focused !== focused) return true
   if (s.ending || prev.ending !== null) return !s.ending || prev.ending === null || Math.floor(s.ending.sec) !== Math.floor(prev.ending)
   if (!focused) return !prev.trip && prev.awayAt !== null && s.t - prev.awayAt >= GLANCE_SEC - 1e-9
+  // Whoever hits is told of at once: nobody is called a bot over his own headshot.
+  if (prev.status.kind !== 'active' && s.totals.hits > prev.totals.hits) return true
   const back = backOf(prev, s.t)
   // A change of phase or of hold matters to a return under way (its clocks run from the end of a hold). Elsewhere it
   // waits for the next report: one at every death and respawn moved the best scripted player's publishing a day later
@@ -475,7 +488,7 @@ export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focu
     moments: s.moments.filter((m) => m.at > (prev?.at ?? -1)),
     window: w,
     perf: perfOf(w),
-    status: statusOf(wJudged, !trip, idleSec, owedSec - owedAway * (lent ? 1 : TRIP_EXCUSED), s.player.astray),
+    status: statusOf(wJudged, !trip, idleSec, owedSec - owedAway * (lent ? 1 : TRIP_EXCUSED), s.player.astray, s.t - s.player.hitAt),
     kept,
     awayAt,
     trip,

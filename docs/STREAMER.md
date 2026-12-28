@@ -75,9 +75,10 @@ fundamentally, it's sort of a more relaxed experience. You're role-playing as a 
 It's going to be kind of fun. It's going to be kind of chill."
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
-with it. That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first
-seconds while a new player reads the screen. After that it falls slowly at first. A later day opens near the middle,
-pulled part of the way toward where yesterday closed. A dead stream costs fans and nothing else, and no number of them
+with it, though never within five seconds of a hit in Deadwatch (`AUDIENCE.hitHoldSec`). That is a dead stream. Day 1
+cannot die: its interest never falls under where it opened. Day 2 holds its opening value while a new player reads the
+desk, and after that it falls slowly at first; every other stream holds it for ten seconds (`AUDIENCE.openHoldSec`). A
+later day opens near the middle, pulled part of the way toward where yesterday closed. A dead stream costs fans and nothing else, and no number of them
 ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience
 each time and you do have to play deadwatch to build up a critical audience again. but you can do that" Its night says
 when chat left, how many fans left that day, that nothing else was lost, and the way back: Deadwatch is free, and Alt+3
@@ -158,13 +159,16 @@ a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, a
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
 microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel ("Chat wants a bigger ball": the next
-bet is `]` away and the money can stand it), Deadwatch that chat misses, or another source that would hold chat better
-than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While you
+bet is `]` away and the money can stand it), Deadwatch that chat misses, another source that would hold chat better
+than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out), the duller
+of two things that share the stream ("Old code takes half the stream", Alt+Backspace takes it off), or a guest who has
+gone. Falling faster than half a point a second it always has a reason, the largest there is however small: a face that says
+nothing, something chat has seen enough of, or only that chat calms down. Under a light the sign says it instead. While you
 drive a playtest, a line whose key would take your hands to another window names no key and says "after the test"; T
-and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing. A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
+and the face keys stay. In a stream's first seconds, while interest is held, it says nothing. A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
 reason that lasts; while it is up, falling stays a reason until interest rises. With no such reason, the same place says
 why the stream does well while you play Deadwatch to an excited chat: "Deadwatch excitement", a bar of what is left of
-it, and how many stream hours of play that is. `sim/systems/audience/why.ts` reads the reason off the factors above;
+it, and how many stream hours of play that is; never while interest falls. `sim/systems/audience/why.ts` reads the reason off the factors above;
 `ui/live/WhyLine.tsx` words it.
 
 Moments are things viewers see happen: a Jackpot, a death in Deadwatch, a donation, a crash in a playtest, the first
@@ -255,8 +259,8 @@ does to the thing in hand.
 **The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
 warms; under 20 the colour drains out of everything; at 0 the seconds left stand on the stream a third of its height, with
 the one key that saves it. A light floods the wall, the top bar's line is quiet, and your face grows for it, over whatever
-nobody needs then: never over what has the keys, a question, a big win or a crash. With one of those on both halves, or a
-guest over your head, it stays small.
+nobody needs then: never over what has the keys, a question, a big win, a match's end or a crash. With one of those on both
+halves, or a guest over your head, it stays small.
 
 The four layouts:
 
@@ -355,9 +359,9 @@ deck's worth of drops holds every bin's exact share. Bigger bets open as your fa
 already bet $500 a ball, and its machine starts at $100. The bet says what it is to this chat ("too small for this
 crowd", "fine", "BIG", "overkill"), and the edge under it lights up with it. (user, 2026-12-14) "everyone just kind of
 loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There actually is an upgrade
-that makes Claude auto-spin for you.") is a button on the machine once you can afford it. Claude climbs up out of it,
-takes the lever and tips his hat (`gacha/lever.ts`), and drops balls for you, worth less to chat than your own hand, and
-stops when money runs low. A toggles it.
+that makes Claude auto-spin for you.") is a button on the machine once you can afford it. A buys it, and then switches it
+on and off. Claude climbs up out of it, takes the lever and tips his hat (`gacha/lever.ts`; a big win goes first), and
+drops balls for you, worth less to chat than your own hand, and stops when money runs low.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
@@ -398,8 +402,9 @@ dancing, and the light behind the game is green; lost, the dead rub it in, and i
 itself. The HUD keeps the lives left in the round and the **streak**, the matches won in a row: each win starts the next
 match two rounds further on, so a streak ends where the rounds are too much for your hands, and a loss puts you back in the
 easy ones. A match goes on from one day to the next, and the streak from a saved run. Nothing in the match moves while an
-ending plays, and what chat was told of your play stays as it was. The scenes and their music are in `deadwatch/ending/`,
-drawn on a canvas of their own whichever look is on.
+ending plays, and chat watches it: a win is worth the best play there is and a loss half marks (`DEADWATCH.endingPerf`),
+and your face under the light comes on top. The scene plays in the left 60% of the stream, beside your face, and the
+laughing one points at it. The scenes and their music are in `deadwatch/ending/`, drawn on a canvas of their own whichever look is on.
 
 A click takes the mouse, and Esc gives it back:
 
@@ -421,8 +426,8 @@ just playing on autopilot, people are just going to be so annoyed." Six seconds 
 idle, and a key held into a wall or a weight on the button changes nothing. A frozen aim, shot after shot at nobody, and
 never firing at the dead in front of you read as autopilot. Shots are counted, not timed, so a click a second while the
 view spins or waves about reads as autopilot like a fast one: each shot at nobody while there is somebody to shoot counts
-one, a near miss takes off a quarter and a hit one, and at eight you are spraying until you aim. Shots at the wall of an empty
-hall count for nothing. Turning, walking, shooting and calling out with T are all play, and neither the floor nor the
+one, a near miss takes off a quarter, a hit three and a hit in the head all of it, and at eight you are spraying until you
+hit somebody. Whoever hit in the last five seconds is playing, however he aims. Every day starts at nothing. Shots at the wall of an empty hall count for nothing. Turning, walking, shooting and calling out with T are all play, and neither the floor nor the
 breather between rounds counts as sitting still.
 
 Keys off the match for under a second are a glance: it reads as if you sat at it touching nothing. Left longer for a short
@@ -507,7 +512,8 @@ like half a day.") the guest is on a call: they have a column of the stream with
 Code on stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
 price, every prompt lands as a full ramble's brief, and interest jumps. Their lines want answers: say their name or a
 word of the line, send the Say box's reply to them, press T while a game has your keys, or click a reply on their card
-in chat's tray. The reply the keys send wears its key. A line left on read cuts the call short. Events never overlap,
+in chat's tray. The reply the keys send wears its key. A line left on read cuts the call short. When they go, what they
+lifted goes down over 20 seconds (`AUDIENCE.guestsGlideSec`). Events never overlap,
 and the guests take turns, so nobody comes twice before everyone has come.
 
 On the stream each is a cut-out stand-in, never a likeness: a racehorse in a headset, a therapist's armchair, a rune stone, a
@@ -538,7 +544,14 @@ drive it. Your video is never drawn.
 Claude mechanics". So this is all of it.
 
 You type a prompt, or mash it, and press Enter. Claude builds for about two minutes in three passes, and each pass moves
-the game on. Now and then it takes a wrong turn you steer back, or asks permission. It costs money by the second.
+the game on. Now and then it takes a wrong turn you steer back, or asks permission. It costs money by the second. A feature
+that is finished before the prompt is up hands the rest of it to the next one.
+
+**Claude says nothing twice.** Each feature has some thirty lines for the log, said in their order and once a run, spread
+over all of its building; between them stands a plain edit that counts up ("Edit(3 files) +118 -43"). What comes from a list
+(a wrong turn, an **Allow?**, an answer, that the money is gone, a prompt in xQc's voice) comes again only after all the
+others that fit. The words are in `content/coding.ts`: Claude is earnest, literal and precise about the wrong thing, and
+never wise.
 
 - **Fast** is one switch for every terminal, among each terminal's switches: about twice the speed for more than twice the money. (user,
   2026-12-14) "You can switch between fast mode and regular mode."
@@ -905,7 +918,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
-| `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
+| `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter and the lines. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
 | `DEADWATCH` | `sim/systems/deadwatch/tuning.ts` | How long a match can go without a report before it reads idle, and how often Deadwatch can open a moment. How the match judges idle play, frozen aim and spraying is in `deadwatch/report.ts`. |
 

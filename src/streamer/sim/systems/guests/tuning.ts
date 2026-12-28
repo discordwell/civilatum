@@ -47,7 +47,6 @@ export const GUESTS_TUNING = {
   misreadBump: -1, // the reply that misreads the line: chat writes "he didn't read it"
   missBump: -3,
   missCutSec: 7.5, // 15 in-game minutes off the event for each line left on read
-  viewerLift: 0.2, // viewers +20% while a guest is on call (they arrive with the usual lag)
   fanBonus: 0.1, // fans +10% at the end of the day a guest came
   arriveSize: 5, // their arrival is a moment of this size
   byeSec: 4, // the call ended: the tile stays this long with the guest's goodbye
