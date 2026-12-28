@@ -1066,7 +1066,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'ramps-turned',
     feature: 'ramps',
-    turn: 'Turning the mega ramp around. Down is faster than up.',
+    turn: 'Turning the mega ramp around. Down is faster.',
     follow: [
       'Edit(Workspace/MegaRamp) rotated 180 degrees',
       'Run(Studio playtest) the car hit a wall. The wall is the ramp.',
