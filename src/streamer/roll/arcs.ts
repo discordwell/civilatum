@@ -95,7 +95,7 @@ export function plan(c: Course, s: State, f: Fall) {
   const gone = f.by === 'void' ? 0.08 : give.time
   const [again, home] = f.by === 'void' ? [lifted(end, 14), lifted(end, perch(0).up)] : [lifted(low, give.up), sits]
   const out = f.by === 'junk' ? { over: 0.25, bow: 0 } : f.by === 'void' ? { over: 0.4, bow: 0 }
-    : first((o, b) => toss(0, hung, low, o, 1, b), [blocked(c, hung, low, 0.95, 1.9)], 0)
+    : first((o, b) => toss(0, hung, low, o, 1, b), [blocked(c, hung, low, 0.95, 1.9)], 0, [0, 1, 2], 6)
   const back = f.by === 'void' ? { over: 0, bow: 0 }
     // From the canvas he goes up by his belly, and his tail hangs down.
     : first((o, b) => toss(0, again, home, o, 1, b), [blocked(c, again, home, 0.95, 1.9, f.by === 'canvas' ? 1.2 : 0.3)], f.by === 'floor' ? 0.7 : 1.5)

@@ -98,10 +98,11 @@ export function close(him: (t: number) => Spot, from: number, until: number): Co
 }
 
 /** The first arc with nothing in its way: higher and higher, straight if it can be, and else bowed outwards or inwards. */
-export function first(make: (over: number, bow: number) => Arc, counts: readonly Count[], over: number, bows: readonly number[] = [0, 1, 2, 3.4, 5]) {
+export function first(make: (over: number, bow: number) => Arc, counts: readonly Count[], over: number, bows: readonly number[] = [0, 1, 2, 3.4, 5],
+  steps = 12) {
   let best = { over, bow: 0 }
   let least = Infinity
-  for (const bow of bows) for (let i = 0; i < 12; i++) {
+  for (const bow of bows) for (let i = 0; i < steps; i++) {
     const a = make(over + i * 0.3, bow)
     let n = 0
     for (const count of counts) if (n < least) n += count(a, least - n)

@@ -65,8 +65,11 @@ function falling(c: Course, s: State, f: Fall, { calm, aspect, small }: View): A
   if (f.by === 'floor') return end
   if (f.kind === 'slip') {
     const low = along(f.mouse, f.hit)
+    // From over his helmet at the highest to under what stands there.
+    const top = along(f.mouse, f.hang + (f.hit - f.hang) * 0.25).up + 2.4
+    const size = Math.max(SIZE.slip, (top - low.up + 3.4) * 0.95)
     const stage: Aim = f.by === 'junk' ? { at: [low.turn, low.out + 1, low.up], size: SIZE.slip, x, y: -0.12, where: f.from, fit: 0 }
-      : { at: [mix(from[0], low.turn, 0.7), mix(from[1], low.out, 0.5), low.up + 1.9], size: SIZE.slip, x, y: 0, where: f.from, fit: 0 }
+      : { at: [mix(from[0], low.turn, 0.7), mix(from[1], low.out, 0.5), (top + low.up - 3.4) / 2], size, x, y: 0, where: f.from, fit: 0 }
     if (calm) return t < f.leaves + back * 0.3 ? stage : end
     return blend(blend(start, stage, ease(t / 0.2)), end, ease((t - f.leaves) / (back + 0.05)))
   }
@@ -75,7 +78,9 @@ function falling(c: Course, s: State, f: Fall, { calm, aspect, small }: View): A
   const wide = (u: number) => mix(SIZE.lounge, far, u)
   const seen = (at: number, u: number): Aim => {
     const p = along(f.mouse, Math.min(at, f.seat))
-    return { at: [p.turn, p.out, p.up + 0.9], size: wide(u), x, y: 0.1, where: f.from, fit: 0 }
+    // Never so far ahead that he himself goes out at the top.
+    const least = along(f.mouse, Math.min(t, at)).up - (wide(u) * 0.46 - 2.3)
+    return { at: [p.turn, p.out, Math.max(p.up, least) + 0.9], size: wide(u), x, y: 0.1, where: f.from, fit: 0 }
   }
   if (f.kind === 'up') return blend(blend(start, seen(t + 0.1, 0.7), ease(t / 0.4)), end, ease((t - f.seat + 0.6) / 0.6))
   // Cuts instead: where he goes, what catches him, where he sits.
@@ -95,7 +100,7 @@ function falling(c: Course, s: State, f: Fall, { calm, aspect, small }: View): A
     if (!calm && t < f.leaves + 0.1) return blend(blend(goes, by, ease((t - met + 0.4) / 0.4)), all, ease((t - met - 0.31) / 0.4))
     if (!calm) return blend(blend(all, seen(t + 0.1, closer), ease((t - f.leaves - 0.1) / 0.6)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
   }
-  const opens = Math.min(ease((t - f.hit + 0.62) / 0.5), closer)
+  const opens = Math.min(ease((t - f.hit + 0.7) / 0.5), closer)
   const lead = 0.2 * ease((t - f.hang) / 0.4) * (1 - ease((t - f.hit + 0.16) / 0.16)) + 0.1 * ease((t - f.leaves) / 0.3)
   return blend(blend(start, seen(t + lead, opens), ease(t / 0.4)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
 }
