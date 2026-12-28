@@ -1,6 +1,6 @@
 import { courseOf, nextGap } from './course'
 import { clamp } from './math'
-import { T } from './tuning'
+import { PACE, T } from './tuning'
 import type { Course, Input, State } from './types'
 
 // The autopilot: it plays from the state alone. It is on the screen for hours, so it has moods: careful, or lucky, when it
@@ -17,8 +17,6 @@ function crouchFor(far: number, up: number, speed: number) {
   return clamp((up / t + (T.gravity * t) / 2 - T.hop) / (T.full - T.hop) + 0.1)
 }
 
-/** The speed the leaps are reckoned for. */
-const PACE = 3.94
 const known = new Map<Course, readonly Leap[]>()
 export function leapsOf(c: Course): readonly Leap[] {
   let list = known.get(c)

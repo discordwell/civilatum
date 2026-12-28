@@ -58,7 +58,8 @@ const heap: Thing[] = [
   { ...plan, kind: 'car', x: 86, long: 6, z: -0.7, wide: 1.75,
     tops: [[0, 1.05], [1.2, 1.1], [1.9, 1.95], [4.2, 1.95], [4.9, 1.1], [6, 1]] },
   cone(94.6, 0.7), cone(97.2, -0.6),
-  { ...plan, kind: 'rail', x: 103.2, long: 15.6, z: -1.43, wide: 0.66, tops: [[0, 2.55], [5, 2.45], [10, 1.35], [15.6, 0]] },
+  // Its inner edge lies within the narrower way of the ramps, which begins where it ends.
+  { ...plan, kind: 'rail', x: 103.2, long: 15.6, z: -1.2, wide: 0.66, tops: [[0, 2.55], [5, 2.45], [10, 1.35], [15.6, 0]] },
   cone(106.4, 0.9), cone(109.3, 1.6), cone(112.2, 0.1), cone(114.8, 1.2),
   // the ramps
   { ...plan, kind: 'ducks', x: 130, long: 2.4, z: -2.75 },

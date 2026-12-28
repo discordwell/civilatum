@@ -1,6 +1,7 @@
 import { courseOf } from './course'
 import { jumpAt, leapsOf, nextCase } from './bot'
-import { PEOPLE } from './tuning'
+import { slow } from './state'
+import { PEOPLE, T } from './tuning'
 import type { Input, State } from './types'
 
 /**
@@ -62,7 +63,7 @@ export function person(who: keyof typeof PEOPLE, seed: number, busy = false) {
     if (hold <= 0 && off < 7.5 && off > 5 && !s.air) {
       hold = crouch(0.6)
       // The case comes on too: where the two of them will be 2 m apart.
-      dodge = s.x + ((off - 2 + (rand() - 0.5) * p.spread * 0.5) * s.speed) / (s.speed + 2.7)
+      dodge = s.x + ((off - 2 + (rand() - 0.5) * p.spread * 0.5) * s.speed) / (s.speed + T.cases.speed * slow(s))
     }
     const aim = dodge || (leap ? jumpAt(leap, s.speed) + slip : Infinity)
     // Once down, Space stays down for as long as they mean to crouch.

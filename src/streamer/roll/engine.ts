@@ -1,9 +1,9 @@
 import { courseOf, floor, gapAt, ground, sectionAt, slope, tilt } from './course'
 import { begin, falling } from './fall'
 import { clamp, ease, wrap } from './math'
-import { create, dice, dt, has, record, type Begin } from './state'
+import { create, dice, dt, gravity, has, record, slow, type Begin } from './state'
 import { act, blocked, judge, room, runsDown, standing, touch, wind } from './things'
-import { T } from './tuning'
+import { PACE, T } from './tuning'
 import type { Gap, Input, State } from './types'
 
 // A mouse on a wheel of cheese. Pure: a state of plain JSON, 60 ticks a second, its own dice; the same seed and hands give
@@ -43,14 +43,14 @@ function balance(s: State, steer: number) {
   const wild = clamp((Math.abs(s.lean) - 0.29) * 3) * moving
   const steady = clamp((s.tick - s.landed) / 32)
   const leaning = s.on < 0 || c.things[s.on].kind === 'board' ? tilt(c, s.x) * T.drift * moving * steady : 0
-  const push = leaning + wind(s) * clamp(v * 2) + clamp(steer, -1, 1) * s.feel.pull
+  const push = (leaning + wind(s) * clamp(v * 2)) * slow(s) + clamp(steer, -1, 1) * s.feel.pull
   const torque = push + s.lean * (T.runaway * wild - T.centre - 4 * (1 - moving))
   s.omega += (torque - T.damping * s.omega) * dt
   const going = s.omega * s.lean > 0 && Math.abs(s.lean) > T.danger
   s.lean += s.omega * dt * (going ? haste(s) : 1)
-  // The wheel finds back to the middle of what it rolls on.
-  const middle = s.on >= 0 && c.things[s.on].kind === 'rail' ? c.things[s.on].z : 0
-  s.z += (T.steer * s.lean - (s.z - middle) * 0.55) * (Math.abs(s.speed) / 3.94) * dt
+  // The wheel finds back to the middle of what it rolls on, and a rail holds it there.
+  const rail = s.on >= 0 && c.things[s.on].kind === 'rail' ? c.things[s.on] : null
+  s.z += (T.steer * s.lean - (rail ? (s.z - rail.z) * T.hold : s.z * 0.55)) * (Math.abs(s.speed) / PACE) * dt
   const { wide, kerb } = sectionAt(c, s.x)
   if (kerb && Math.abs(s.z) > wide - 0.6) {
     s.z = Math.sign(s.z) * (wide - 0.6)
@@ -73,7 +73,7 @@ function slip(s: State) {
 }
 
 function leave(s: State, thunk: boolean) {
-  const feel = Math.sqrt(s.feel.jump / 2.2)
+  const feel = Math.sqrt(s.feel.jump / 2.2) * slow(s)
   s.boost = thunk
   s.vy = (T.hop + (T.full - T.hop) * s.charge + (thunk ? T.thunk : 0)) * feel
     + Math.max(0, slope(courseOf(s), s.x) * s.speed * 0.5)
@@ -120,11 +120,11 @@ function miss(s: State, gap: Gap) {
 function boing(s: State) {
   const c = courseOf(s)
   record(s, 'boing', 1, 1)
-  s.speed = Math.max(s.speed, T.canvas)
+  s.speed = Math.max(s.speed, T.canvas * slow(s))
   // From its near end the first throw only goes to its middle, and the second one over.
   const to = s.x < 59.6 ? 62 : 67.8
   const time = (to - s.x) / s.speed
-  s.vy = (floor(c, to) - s.height) / time + (T.gravity * time) / 2
+  s.vy = (floor(c, to) - s.height) / time + (gravity(s) * time) / 2
   s.jumping = true
   s.boost = false
   s.launch = s.tick
@@ -157,7 +157,7 @@ function land(s: State, y: number, on: number) {
 function fly(s: State, old: number, line: number) {
   const c = courseOf(s)
   s.air += dt
-  s.vy -= T.gravity * dt
+  s.vy -= gravity(s) * dt
   s.height += s.vy * dt
   if (s.vy > 0 && room(c, s.x, s.height) < 0) {
     s.vy = -1
@@ -200,14 +200,14 @@ function roll(s: State, i: Input) {
   const walking = has(s, 'mouseWalks')
   const run = runsDown(s)
   const railing = s.on >= 0 && c.things[s.on].kind === 'rail'
-  const top = railing ? T.railSpeed : run ? feel.speed + T.run - 3.94 : feel.speed
+  const top = railing ? T.railSpeed * slow(s) : run ? feel.speed + (T.run - PACE) * slow(s) : feel.speed
   const want = drive * (drive < 0 ? T.reverse : top)
   const over = drive > 0 && s.speed > want
   // Thrown back, he lets it roll before he pushes again.
   const back = s.speed < 0 && s.tick - s.stopped < 90
-  const rate = over ? (s.speed > T.run + 0.1 ? T.settle : T.fade) : drive === 0 || back ? T.coast : s.speed * drive < 0 ? T.brake : T.push
+  const rate = over ? (s.speed > (T.run + 0.1) * slow(s) ? T.settle : T.fade) : drive === 0 || back ? T.coast : s.speed * drive < 0 ? T.brake : T.push
   // In the air there is little to push against; but a hop from standing carries him on, over whatever stopped him.
-  const hop = s.air > 0 && drive > 0 && s.speed < T.carry.to
+  const hop = s.air > 0 && drive > 0 && s.speed < T.carry.to * slow(s)
   const change = hop ? T.carry.push * dt : rate * dt * (s.air ? 0.24 : 1) * (railing ? 2 : 1) / (over ? 1 : feel.weight)
   s.speed += clamp(want - s.speed, -change, change)
   if (run) s.speed = Math.min(Math.max(s.speed, top), s.speed - slope(c, s.x) * T.gravity * T.slide * dt)
