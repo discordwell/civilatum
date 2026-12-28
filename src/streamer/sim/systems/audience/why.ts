@@ -3,6 +3,7 @@
 // screen said why or what to do; day 1 sat on its floor of 10 for five minutes with no word). Pure: the top bar words
 // it, a test or a bot reads it. Nothing here moves interest: S = content x talk x face x chat x two-track is index.ts's.
 import type { GameState } from '../../types'
+import { shownTier, stampable } from '../build'
 import { CHAT } from '../chat/tuning'
 import { GACHA } from '../gacha/tuning'
 import { breaksDeal } from '../inbox'
@@ -32,6 +33,7 @@ import {
  * - idle: a game sits on stream worth less than an empty frame (Gacha Gamblor with no ball dropping, Deadwatch idle or
  *   on autopilot). Nothing else counts until it goes: a stream's content under 0 takes its target to 0 whatever else.
  * - empty: half the stream or more shows nothing.
+ * - drive: his own game drives itself on stream, and there is something in it to play: played, it is worth more.
  * - quiet: the talk factor sits near its silent value, and nobody talks now.
  * - bored: the face reads bored now (a face left neutral drifts there), and its factor sits short of what a grin makes.
  * - stake: Gacha Gamblor drops balls that are small for the channel, and a bigger bet is open that the money can stand.
@@ -45,7 +47,7 @@ import {
  * - worn: chat has seen a lot of what is on.
  * - calm: none of these; interest comes down from something that went well.
  */
-export type WhyKind = 'idle' | 'empty' | 'quiet' | 'bored' | 'blank' | 'stake' | 'better' | 'half' | 'asks' | 'guest' | 'worn' | 'calm'
+export type WhyKind = 'idle' | 'empty' | 'drive' | 'quiet' | 'bored' | 'blank' | 'stake' | 'better' | 'half' | 'asks' | 'guest' | 'worn' | 'calm'
 
 /** Where the keys are: on the game the reason names, in a terminal, or elsewhere (chat, the inbox, another game). */
 export type Hands = 'game' | 'terminal' | 'other'
@@ -129,6 +131,12 @@ function talkWith(s: GameState, src: Source): number {
   return keysMove && s.senses.config.mic === 'off' ? T.talkSilent : talkFactor(s)
 }
 
+/** His game stands there with something in it: a build nobody has played, or a feature to test. */
+function toPlay(s: GameState): boolean {
+  const tier = shownTier(s)
+  return !s.audience.inputs.playtesting && tier > 0 && (!s.build.played.includes(tier) || stampable(s, tier).length > 0)
+}
+
 const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', deadwatch: 'deadwatch', roblox: 'roblox', terminal: 'term:1' }
 
 function mainSource(s: GameState): Source {
@@ -191,6 +199,10 @@ export function interestWhy(s: GameState, up = false): Why | null {
     .sort((x, y) => sh[y] * sourceValue(s, y) - sh[x] * sourceValue(s, x))[0]
   if (idle) return why('idle', idle, idle === 'gacha' && s.money.balance < s.gacha.bet)
   if (sh.empty >= 0.5) return why('empty', main)
+  if (main === 'roblox' && toPlay(s)) {
+    const driven = { ...s, audience: { ...a, inputs: { ...a.inputs, playtesting: true } } }
+    if (sourceValue(s, 'roblox') < SHORT * sourceValue(driven, 'roblox')) return why('drive', 'roblox')
+  }
 
   // The factors a press changes, each against what pressing makes of it; the furthest short is the reason.
   const talkTop = T.talkSilent + T.talkGain * T.talkCap
@@ -236,7 +248,8 @@ export function interestWhy(s: GameState, up = false): Why | null {
     const lifted = sh.terminal * (T.guestsCode - sourceValue(s, 'terminal'))
     options.push(['guest', main, e.content / (e.content + lifted)])
   }
-  if (fast) options.push(['worn', main, freshness(s, main)])
+  // Nobody is tired of a game he has missed: his return to Deadwatch wears off by its own bar.
+  if (fast && !thrilled) options.push(['worn', main, freshness(s, main)])
   const pick = options.filter((o) => o[2] < (fast ? 1 : SHORT)).sort((x, y) => x[2] - y[2])[0]
   return pick ? why(pick[0], pick[1]) : fast ? why('calm', main) : null
 }

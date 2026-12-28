@@ -5,7 +5,9 @@ import { PROFILES } from '../../src/streamer/sim/bot'
 import type { Bot, BotProfile } from '../../src/streamer/sim/bot'
 import { dispatch } from '../../src/streamer/sim/core'
 import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
-import { betsOpen } from '../../src/streamer/sim/systems/gacha'
+import { interestWhy } from '../../src/streamer/sim/systems/audience/why'
+import type { Source } from '../../src/streamer/sim/systems/desk/types'
+import { GACHA, betsOpen } from '../../src/streamer/sim/systems/gacha'
 import type { Expr } from '../../src/streamer/sim/systems/senses/types'
 import type { GameState } from '../../src/streamer/sim/types'
 
@@ -45,7 +47,40 @@ const stays = (home: 'deadwatch' | 'code', profile: BotProfile): Player => ({
   },
 })
 
+const HOME: Partial<Record<Source, 'gacha' | 'deadwatch' | 'code'>> = { gacha: 'gacha', deadwatch: 'deadwatch', terminal: 'code' }
+
+/**
+ * One pair of hands that reads the top bar's line and does it: the better thing to stream, or Deadwatch with the money gone
+ * or chat nearly gone. `big`: it also drops the biggest ball that is open while the money pays a show of them.
+ */
+const reads = (name: string, profile: BotProfile, big: boolean): Player => {
+  let until = 0
+  return {
+    profile: { ...profile, name },
+    turn: (s, _p, bot) => {
+      const p = bot.person!
+      const now = s.clock.sec
+      if (now < 1) until = 0
+      const bet = betsOpen(s).at(-1)!
+      if (big && s.gacha.bet < bet && s.money.balance >= bet * GACHA.showBalls) dispatch(s, { type: 'gacha/bet', bet })
+      const why = interestWhy(s)
+      const back = s.audience.interest < 20 || s.money.balance < s.gacha.bet
+      const go = back ? 'deadwatch' : why?.kind === 'better' ? HOME[why.source] : undefined
+      if (go) {
+        p.home = go
+        until = now + 20 // it gives the new thing a while
+      }
+      if (now < until) p.nextLook = now + 1
+    },
+  }
+}
+
 export const PLAYERS: Record<string, () => Player> = {
+  // ---- doing what the screen says ----
+  /** An ordinary person who reads the line, buys Claude Auto-Spin and drops the ball that says BIG. */
+  reader: () => reads('reader', PROFILES.person, true),
+  beginnerReads: () => reads('beginnerReads', beginner, false),
+
   // ---- one note ----
   /** Deadwatch on stream from start to end, prompts typed beside it. */
   deadwatchOnly: () => plain({ ...average, name: 'deadwatchOnly', content: 'deadwatch', spin: 0, bets: undefined }),
@@ -57,6 +92,14 @@ export const PLAYERS: Record<string, () => Player> = {
   promptsOnly: () => plain({ ...average, name: 'promptsOnly', talk: 0, react: 0, answers: 0, shouts: 0, spin: 0, deadwatch: null, reads: false, bets: undefined, content: 'terminal', code: { ...mashed, thrift: undefined, share: 1 } }),
   /** The same, talking to chat all the while. */
   promptsTalk: () => plain({ ...best, name: 'promptsTalk', content: 'terminal', spin: 0, deadwatch: null, reads: false, autoSpin: false, bets: undefined, code: { ...mashed, share: 1 } }),
+
+  /** Chat and nothing else: your face fills the stream, every question answered, one terminal beside it. */
+  chatOnly: () => plain({ ...average, name: 'chatOnly', content: 'keep', talk: 0.9, grin: true, answers: 1, shouts: 1, react: 0.9, spin: 0, deadwatch: null, reads: false, bets: undefined }),
+  /** Claude spins the biggest ball there is and builds one prompt at a time; one pair of hands does the rest. */
+  autoOnly: () => {
+    const p = reads('autoOnly', { ...PROFILES.person, spin: 0, person: { ...PROFILES.person.person, terminals: [[2, 1]] } }, true)
+    return { ...p, turn: (s, b, bot) => (p.turn!(s, b, bot), (bot.person!.nextSpin = bot.person!.nextTen = Infinity)) }
+  },
 
   /** The same three with one pair of hands. */
   personDeadwatch: () => stays('deadwatch', { ...PROFILES.personBest, name: 'personDeadwatch', deadwatch: 'ordinary', autoSpin: false }),

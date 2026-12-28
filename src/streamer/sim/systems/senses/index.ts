@@ -345,7 +345,8 @@ function hearTalk(s: GameState, mic: boolean, dt: number): void {
   if (hears) credit += dt
   else if (mic) v.mic.waitingSec += dt
   v.talkCredit = credit
-  pushSpan<TalkTick>(v.talkLog, hears ? 'talk' : mic ? 'waiting' : 'quiet', dt, SENSES.talkWindowSec)
+  const typed = now - v.twoTrack.keyAt <= SENSES.typedGapSec
+  pushSpan<TalkTick>(v.talkLog, hears ? 'talk' : mic ? 'waiting' : typed ? 'typed' : 'quiet', dt, SENSES.talkWindowSec)
 }
 
 const EPS = 1e-9
@@ -408,8 +409,9 @@ function twoTrackCredit(s: GameState): number {
 
 // ---------- for other systems ----------
 
-/** Share of the last 10 s spent talking, as counted, 0..1. */
-export const talkShare = (s: GameState): number => spanShare(s.senses.talkLog, (t) => t === 'talk')
+/** Share of the last 10 s spent talking, as counted, 0..1: a prompt typed counts as SENSES.typedTalk of it. */
+export const talkShare = (s: GameState): number =>
+  spanShare(s.senses.talkLog, (t) => t === 'talk') + SENSES.typedTalk * spanShare(s.senses.talkLog, (t) => t === 'typed')
 
 /**
  * The face over the last 30 s: the shares of happy, frustrated and bored (away included), and the swings between

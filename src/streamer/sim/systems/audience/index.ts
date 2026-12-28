@@ -85,6 +85,7 @@ export const audienceSystem: System = {
       played: { gacha: 0, deadwatch: 0 },
       kept: { rate: 0, machine: 0, leftAt: null, offAt: null, backRate: 0 },
       paid: { gacha: 0, deadwatch: 0 },
+      tested: { worth: 0, sec: 0 },
       tier: 0,
       guestsWere: false,
       glow: 0,
@@ -120,6 +121,7 @@ export const audienceSystem: System = {
     a.played = { gacha: 0, deadwatch: 0 }
     a.kept = { rate: 0, machine: 0, leftAt: null, offAt: null, backRate: 0 }
     a.paid = { gacha: 0, deadwatch: 0 }
+    a.tested = { worth: 0, sec: 0 }
     a.glow = 0
     a.mood = moodOf(a.interest)
     seeFrame(s)
@@ -137,6 +139,7 @@ export const audienceSystem: System = {
     deadwatchPays(s)
     if (a.kept.leftAt !== null) a.paid.gacha = gachaTrip(s) ? T.pausedShare * a.played.gacha : 0
     notePlay(s, dt)
+    noteTest(s, dt)
 
     // The stream's entertainment, and interest moving toward where it settles.
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
@@ -382,7 +385,8 @@ export function sourceValue(s: GameState, src: Source): number {
       // above Deadwatch, at its first test and its third; past the third nothing wears further.
       const shown = T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)
       const built = shown * (0.5 + 0.5 * n.game)
-      return i.playtesting ? Math.max(built, T.gameLook * Math.min(1, n.look)) : built
+      if (i.playtesting) return Math.max(built, T.gameLook * Math.min(1, n.look))
+      return Math.max(built, (a.tested.worth * a.tested.sec) / T.gameAfterSec)
     }
     case 'gacha':
     case 'deadwatch': {
@@ -690,6 +694,17 @@ function notePlay(s: GameState, dt: number): void {
   const o = i.deadwatch
   const glance = s.deadwatch.last?.focused === false
   if (!o.idle && !o.away && !o.autopilot && !glance && !deadwatchWaiting(s) && !pausedGame(s, 'deadwatch')) follow('deadwatch')
+}
+
+/** A playtest: what it is worth, built up as it is played, and once it is over the seconds chat still stays with it. */
+function noteTest(s: GameState, dt: number): void {
+  const t = s.audience.tested
+  if (!s.audience.inputs.playtesting) t.sec = Math.max(0, t.sec - dt)
+  else {
+    if (t.sec < T.gameAfterSec) t.worth = 0
+    t.sec = T.gameAfterSec
+    t.worth += (sourceValue(s, 'roblox') - t.worth) * Math.min(1, dt / T.playedTau)
+  }
 }
 
 /** The frame's content: each source's share times its value. */

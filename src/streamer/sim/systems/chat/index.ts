@@ -532,6 +532,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     if (s.audience.viewers >= CHAT.stakeCrowd && ev.lost > 0 && chance(s.chat.dice, CHAT.stakeLanded))
       remark(s, STAKE_CHAT.landed, 2, { vars: { amount: ev.lost } })
   },
+  'gacha/saves': (s, ev) => remark(s, STAKE_CHAT.saves, 3, { vars: { amount: ev.bet } }),
   'audience/zero': (s) => remark(s, SESSION_CHAT.deadStream, 4),
   'stream/words': (s, ev) => heard(s, ev, named(s, ev.words)),
   'stream/said': (s, ev) => {

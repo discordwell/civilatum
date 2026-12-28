@@ -130,6 +130,8 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       return { words: fill(T.idleAway, { game: nameOf(s, w.source) }), keys: [altCap(PANE_KEY[PANE[w.source]!])], fix: F.play }
     case 'empty':
       return { words: T.empty, keys: [altCap(PANE_KEY.gacha)], fix: F.gacha }
+    case 'drive':
+      return { words: fill(T.drive, { game: nameOf(s, 'roblox') }), keys: s.desk.focus === 'roblox' ? ['↵'] : [altCap(PANE_KEY.roblox), '↵'], fix: F.play }
     case 'quiet':
       if (mic) return { words: w.hands === 'terminal' ? T.typingQuiet : T.quiet, keys: [], fix: F.speak }
       // The keys type in a terminal, so T is a letter there: a Say line from chat is the talk in reach.

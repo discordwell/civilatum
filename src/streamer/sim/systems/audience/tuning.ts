@@ -51,10 +51,11 @@ export const AUDIENCE = {
    */
   codeGraceSec: 10,
   // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active": while a guest is on
-  // call, code on stream is worth at least this and does not wear: more than a playtest of the last build (1.95), the
-  // biggest balls as fast as they drop (2.5) and a perfect aim on Deadwatch's first day back (2.5).
-  guestsCode: 2.6,
-  guestsLift: 0.2, // and a fifth more viewers watch
+  // call, code on stream is worth at least this and does not wear: more than a playtest of the last build (1.95) and
+  // Deadwatch in ordinary hands on its first day back (1.8). It was 2.6, with a fifth more viewers, until 2026-12-28: a visit
+  // earned two to four times what the same three minutes earned alone.
+  guestsCode: 2.2,
+  guestsLift: 0.1, // and a tenth more viewers watch
   // The call over, all of that goes down to nothing over this long, and interest after it as slowly as on day 2 (easeSlow).
   // Regression (a tester, 2026-12-28): it went at once, and interest fell five points a second behind it.
   guestsGlideSec: 20,
@@ -81,6 +82,12 @@ export const AUDIENCE = {
    * to 68: CAR GAME (1)'s 6 s run had hidden it. And it was worth 1.1, under fresh code's 1.25; now the same.
    */
   gameLookLaps: 1.5,
+  /**
+   * A playtest just over still holds chat: what it was worth goes down to the autopilot's over this long. Regression
+   * (money.md, 2026-12-28, by hand on days 2, 4 and 5): what one does after a test is type the fix, and over that prompt
+   * interest fell from 60 to 33, and from 48 to 28.
+   */
+  gameAfterSec: 30,
   // ---- Gacha Gamblor: the stake decides. (user, 2026-12-21) "it works if you have money; if you play cheap balls your
   // audience is less interested. So Gacha is good when you have money and an audience, because spending a lot playing
   // Gacha for a decently-sized audience works as a loop." At one ball a second a big one keeps chat near interest 75 to

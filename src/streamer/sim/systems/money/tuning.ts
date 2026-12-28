@@ -13,7 +13,7 @@ export const MONEY = {
   // fixed sums mail pays ($2,000 to $25,000 a mail), is what a decent streamer lives on: before, mail was most of
   // an average streamer's money (scripts/balance/streamer-season.ts, the sub/don/gift/mail column).
   /**
-   * Subs and bits: $1.70 a second per 1,000 viewers at interest 100, and interest^subPower of that below it ($0.85 until
+   * Subs and bits: $1.60 a second per 1,000 viewers at interest 100, and interest^subPower of that below it ($0.85 until
    * build-money-w3t: the price of agent time doubled, and the pay with it). Subs are
    * the steady trickle: they were in proportion to interest, so a weak stream earned a fifth of a hyped one per viewer
    * and mail carried it. Since mail scales with the stream (a straight line through INBOX.payViewers in
@@ -23,17 +23,25 @@ export const MONEY = {
    * 0.75 since no bot keeps income in hand live (fix-money-w3g-r1): the profiles differ by how they stream, not by
    * what they keep, so a better stream earns more a viewer again: at 25 subs pay 35% of the top rate, at 90 92%.
    * At 1 (and donations at 2.5) the average published only 0.7 day later and the best lost Early seeds (101-108).
+   * 0.6 since 2026-12-28 (money.md): an ordinary day by hand closed at $11,000 and $1,800, and a guest's half day earned up
+   * to four times an ordinary one. At 25 subs pay 44% of the top rate, at 50 66%, at 90 94%.
    */
-  subPer1k: 1.7,
-  subPower: 0.75,
+  subPer1k: 1.6,
+  subPower: 0.6,
   /**
    * Donations a second per 50,000 viewers at interest 100; they go with interest^donoPower: a hyped chat is rich. Each
    * is a moment chat reacts to, so the rate stays where it was and the donations grew instead. The power was 2 (a chat
    * at interest 25 tipped 1/16 of a hyped one's rate); 1.5 since mail scales with the channel (build-money-w3g); 2.25
    * since no bot keeps income in hand live (fix-money-w3g-r1), as subPower: a chat at 25 tips 1/23 of a hyped one's.
+   * 1.6 since 2026-12-28, as subPower: at 25 a ninth of a hyped one's, at 50 a third, at 90 85%.
    */
-  donoPer50k: 0.575,
-  donoPower: 2.25,
+  donoPer50k: 0.53,
+  donoPower: 1.6,
+  /**
+   * While a guest is on call chat tips this much of it: it watches the guest. A visit pays in tokens and in work done, and at
+   * a whole rate of tips it earned over twice what the same three minutes earned alone (streamer-middle.ts).
+   */
+  guestTips: 0.5,
   /** Donation sizes and their shares: a mean of about $215 ($108 until build-money-w3t doubled every dollar). */
   donoSizes: [20, 50, 100, 200, 500, 1000, 2000, 5000],
   donoWeights: [0.292, 0.25, 0.18, 0.12, 0.08, 0.05, 0.025, 0.003],
