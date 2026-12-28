@@ -101,9 +101,9 @@ export default function RollPart() {
   const frame = (now: number) => {
     const k = keys.current
     const has = (a: string, b: string) => Number(k.has(`Key${a}`) || k.has(`Arrow${b}`))
-    // Half a tick ahead, so that on a screen of 60 frames a second each frame has its one tick, a little early or late. After a
-    // slow frame it catches up, without playing through a tab being put to sleep.
-    if (!time.current || time.current < now - 200) time.current = now - TICK / 2
+    // A quarter of a tick ahead, so that on a screen of 60 or of 120 frames a second each tick comes in its turn. After a slow
+    // frame it catches up, without playing through a tab being put to sleep.
+    if (!time.current || time.current < now - 200) time.current = now - TICK / 4
     while (time.current + TICK <= now) {
       time.current += TICK
       step(s, auto ? bot(s) : { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') })
