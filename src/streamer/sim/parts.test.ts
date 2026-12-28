@@ -1,6 +1,6 @@
 // What one part of the simulation counts on another part for, played through the real parts.
 import { expect, it } from 'vitest'
-import { MAIL_BY_ID, ROSTER } from '../content/mail'
+import { GUEST_PARTS, MAIL_BY_ID, ROSTER } from '../content/mail'
 import { createGame, dispatch, step } from './core'
 import { fixtureState } from './fixtures'
 import { waiting } from './systems/inbox'
@@ -53,4 +53,21 @@ it('jobs that ran out of money go back to work one at a time, as the money for e
     step(s)
   }
   expect(held()).toBe(jobs.length - 1)
+})
+
+// The senses hand on a word as speech matching spells it (graphics is grafiks), and the guests looked for it as it is
+// written: calling roon by name, or saying a word of his line, answered nothing.
+it("a guest is answered by their name, as it is written or heard, and by every word their line asks for", () => {
+  const s = fixtureState('midRun')
+  const deaf: string[] = []
+  for (const g of ROSTER)
+    for (const line of [...GUEST_PARTS[g.id].hello, ...GUEST_PARTS[g.id].lines])
+      for (const word of [g.id, ...g.hears, ...line.ask.keywords]) {
+        const now = s.clock.sec
+        const open = { id: 1, line: line.id, guest: g.id, at: now, until: now + 20 }
+        s.guests.visit = { guest: g.id, startedAt: now, endsAt: now + 180, hello: true, nextAt: now + 90, open, answered: 0, misread: 0, missed: 0 }
+        dispatch(s, { type: 'stream/heard', words: [word], final: true })
+        if (s.guests.visit.open) deaf.push(`${line.id}: ${word}`)
+      }
+  expect(deaf).toEqual([])
 })
