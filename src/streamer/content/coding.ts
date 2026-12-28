@@ -905,12 +905,15 @@ export const FIX_PROMPTS: FixPrompt[] = [
     'that says continue. Main guys, let us out.'),
 ]
 
-/** Wrong turns. Claude takes a bad idea seriously, calmly, with a number: here the bad logic is the joke. */
+/**
+ * Wrong turns. Claude takes a bad idea seriously, calmly, with a number: here the bad logic is the joke. `turn` fits a small
+ * card in large type up to about 55 characters.
+ */
 export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'car-amphibious',
     feature: 'car',
-    turn: 'Making the car amphibious. The Island department implies water.',
+    turn: 'Making the car amphibious, for the Island department.',
     follow: [
       'Write(ServerScriptService/Car/Hull.server.luau) +64 lines of buoyancy',
       'Thinking... a car that floats is two products in one',
@@ -922,7 +925,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'car-backstory',
     feature: 'car',
-    turn: 'Giving the car a backstory first. Players connect with characters.',
+    turn: 'Giving the car a backstory. Players like characters.',
     follow: [
       'Write(ReplicatedStorage/Lore/Car.md) chapter 1: born in a garage',
       'Write(ReplicatedStorage/Lore/Car.md) chapter 2: the garage burns down',
@@ -934,7 +937,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'car-engine',
     feature: 'car',
-    turn: 'Modelling the engine for realism: 212 parts, pistons included.',
+    turn: 'Modelling the engine: 212 parts, pistons included.',
     follow: [
       'Write(Workspace/Car/Engine/Piston1..8) +8 pistons',
       "Thinking... you never see the engine. But you'd know.",
@@ -946,7 +949,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'track-maze',
     feature: 'track',
-    turn: 'The rally would be more engaging as a maze. Adding walls.',
+    turn: 'A rally is more engaging as a maze. Adding walls.',
     follow: ['Write(Workspace/Track/Maze) +140 walls', "Thinking... a lap is just a maze you've solved before"],
     steer: 'NO MAZE. CONES.',
     steered: 'No maze. 140 walls removed. The cones are back where they were.',
@@ -991,7 +994,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'ramps-safety',
     feature: 'ramps',
-    turn: 'Adding guard rails and a speed limit to the mega ramp, for safety.',
+    turn: 'Adding a speed limit to the mega ramp, for safety.',
     follow: [
       'Write(Workspace/MegaRamp/Rails) both sides, padded',
       'Write(ServerScriptService/MegaRamp/Limit.server.luau) max 15 km/h',
@@ -1003,7 +1006,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'ramps-loops',
     feature: 'ramps',
-    turn: 'The mega ramp is now a loop. Then a second loop inside the first.',
+    turn: 'The mega ramp is a loop now. With a loop in the loop.',
     follow: [
       'Write(Workspace/MegaRamp/Loop_01) radius 40',
       'Write(Workspace/MegaRamp/Loop_02) radius 20, inside Loop_01',
@@ -1039,7 +1042,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'tricks-slowmo',
     feature: 'tricks',
-    turn: 'Every trick now plays in slow motion so it can be appreciated.',
+    turn: 'Every trick is in slow motion now, to be appreciated.',
     follow: [
       'Edit(ServerScriptService/Tricks/Air.server.luau) timescale 0.2 while airborne',
       "Thinking... a flip you can't see is a flip that didn't happen",
@@ -1111,7 +1114,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'supplies-market',
     feature: 'wagon',
-    turn: 'Snacks now trade on a market. Prices update every second.',
+    turn: 'Snacks trade on a market now. Prices move.',
     follow: ['Write(ServerScriptService/Supplies/Market.server.luau) +210', 'Thinking... a granola bar is an asset'],
     steer: 'NO MARKET. SNACKS.',
     steered: 'Market closed. A snack costs one coin, forever.',
@@ -1129,7 +1132,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'supplies-fair',
     feature: 'wagon',
-    turn: 'Making the stops fair: every choice now has the same outcome.',
+    turn: 'Making the stops fair: every choice ends the same.',
     follow: [
       "Edit(ServerScriptService/Stops/Choices.server.luau) outcome = 'fine'",
       'Thinking... no wrong answers, only choices',
@@ -1141,7 +1144,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'packing-huge-trunk',
     feature: 'packing',
-    turn: 'The trunk is too small for the items. Making the trunk bigger.',
+    turn: 'The items do not fit. Making the trunk bigger.',
     follow: ['Edit(Workspace/Car/Trunk) grid 6 x 4 -> 20 x 20', 'Thinking... why choose when you can bring everything'],
     steer: 'SMALL TRUNK. CHOOSE.',
     steered: 'Trunk back to 6 x 4. Choosing is the game; I see that now.',
@@ -1150,7 +1153,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'packing-inventory',
     feature: 'packing',
-    turn: 'Adding an inventory screen with filters and sorting, before the grid.',
+    turn: 'An inventory screen first, with filters and sorting.',
     follow: ['Write(StarterGui/Inventory) 4 tabs, 3 filters', 'Write(StarterGui/Inventory/Sort) by weight, by joy'],
     steer: 'NO MENUS. JUST PACK.',
     steered: 'Inventory screen cut. You pick things up off the driveway, like a person.',
@@ -1171,7 +1174,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'storm-friendly',
     feature: 'storm',
-    turn: 'Softening the storm. Players respond well to friendly weather.',
+    turn: 'Softening the storm. Players like friendly weather.',
     follow: ['Edit(Workspace/Storm/Wall) colour #FFC0CB', 'Thinking... a storm with a face is more relatable'],
     steer: 'SCARY. NOT CUTE.',
     steered: 'Pink removed. The storm is black and orange and has no face.',
@@ -1207,9 +1210,9 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'wheel-four',
     feature: 'wheel',
-    turn: 'Adding three more cheeses, one per corner. That is how wheels work.',
+    turn: 'Adding three more cheeses. Wheels come in fours.',
     follow: [
-      'Write(Workspace/Cheese/Axles) 2 axles, a cheese on each end',
+      'Write(Workspace/Cheese/Axles) 2 axles, one cheese per corner',
       'Thinking... the mouse could sit in the middle. In a seat. With a horn.',
     ],
     steer: 'ONE CHEESE. ONE.',
@@ -1249,7 +1252,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'mouse-real',
     feature: 'mouse',
-    turn: 'Making the mouse realistic. Real mice are afraid of everything.',
+    turn: 'Making the mouse realistic. Real mice are afraid.',
     follow: [
       'Edit(Workspace/Mouse) runs from light, noise and cheese wheels',
       'Run(Studio playtest) the mouse is under the baseplate',
@@ -1405,7 +1408,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'camera-map',
     feature: 'camera',
-    turn: 'Moving the camera straight up. You can see the whole map.',
+    turn: 'Moving the camera straight up. It sees the whole map.',
     follow: ['Edit(Camera/Follow.luau) 400 m up, looking down', 'Thinking... the mouse is still in there somewhere'],
     steer: 'BEHIND THE CHEESE.',
     steered: 'Behind the cheese. You can see the mouse again.',
@@ -1492,7 +1495,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'menus-banner',
     feature: 'menus',
-    turn: 'Adding a cookie banner. It is a cheese game, so: a cheese banner.',
+    turn: 'Adding a cookie banner. For cheese. A cheese banner.',
     follow: ['Write(StarterGui/Banner) Accept all cheese', 'Write(StarterGui/Banner/Options) 214 cheeses, all ticked'],
     steer: 'NO BANNER. PLAY.',
     steered: 'Banner gone. You accept nothing. You play.',
@@ -1513,7 +1516,7 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'menus-survey',
     feature: 'menus',
-    turn: 'The game opens with a survey: how did you like the game?',
+    turn: 'Opening with a survey: how did you like the game?',
     follow: [
       'Write(StarterGui/Survey) before the title. 12 questions.',
       'Write(StarterGui/Survey/Q3) would you fall off it again?',
@@ -2873,7 +2876,7 @@ export const PERMISSIONS: PermissionPrompt[] = [
   { command: 'Find out what the grey cube was', feature: 'heap' },
   { command: 'Put the wagon back on its wheels', feature: 'heap' },
   {
-    command: 'Compress the Heap to save space',
+    command: 'Zip the Heap (saves space)',
     boom: 'The Heap is a cube, 1 m across. Everything is in there.',
     feature: 'heap',
   },
