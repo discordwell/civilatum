@@ -83,10 +83,11 @@ function demandWant(s: GameState): Want | null {
 const fits = (s: GameState, d: AskDef): boolean =>
   (!d.on || d.on.includes(buildOf(s))) && (!d.needs || HOLDS[d.needs](s))
 
-/** One that fits and that nobody has asked all run. */
+/** One that fits and that nobody has asked all run: about what he has just done, if there is one. */
 function unasked(s: GameState, defs: readonly AskDef[]): AskDef | null {
   const free = defs.filter((d) => !s.chat.asksSeen.includes(d.text) && fits(s, d))
-  return free.length > 0 ? pick(s, free) : null
+  const now = free.filter((d) => d.needs === 'fell')
+  return free.length > 0 ? pick(s, now.length > 0 ? now : free) : null
 }
 
 /** All that fit have been asked: the one asked longest ago comes round again. */
