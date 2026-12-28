@@ -69,15 +69,17 @@ existed you can still brute-force it." Each day has three phases.
    the money (day 1's has the money only). The clip is the biggest moment viewers saw, with the face you had: a big win, a
    match's end, a crash and ONESHOT play again. **Go live** (Enter) starts the next day.
 
-**Day 1** is Streaming 101 (user, 2026-12-22: "play a game, make exaggerated facial expressions, call out superchats / key
-subscribers"), and it never works against you. While you set up, early viewers already talk in chat, and what you type into
-the Say box is said by your VTuber in the voice you picked. Live, a white line under the stream teaches one thing at a time:
-play a game (learned at the first kill in Deadwatch or the third ball at Gacha Gamblor, after 30 seconds at the latest), be
-thrilled and be furious, and say two names. For the faces, yours fills the stream. For the names the game stands still, and
-with no microphone any key writes the line the Say box offers and Enter says it. Then the game comes back with its keys, full
-health and a count-in of two seconds, after the faces with the round from its start. Until all is learned nobody goes down in
-Deadwatch, and all day no fan leaves for a silence. Five seconds after "That's streaming." the game takes the line's room, the
-clock comes, and the day has 30 seconds left (`sim/systems/intro`).
+**Day 1** is Streaming 101 (user, 2026-12-22: "play a game, make exaggerated facial expressions, call out superchats /
+key subscribers"), and it never works against you. While you set up, early viewers already talk in chat, and what you
+type into the Say box is said by your VTuber in the voice you picked. Live, a white line under the stream teaches one
+thing at a time: play a game (learned at the first kill in Deadwatch or the third ball at Gacha Gamblor, after 30
+seconds at the latest), be thrilled and be furious, and say two names. For the faces, yours fills the stream and chat
+says what it thinks of each. For the names the game stands still, and with no microphone any key writes the line the Say
+box offers and Enter says it. Then the game comes back with its keys, full health and a count-in of two seconds, after
+the faces with the round from its start. Until all is learned nobody goes down in Deadwatch, and all day no fan leaves
+for a silence, nobody mentions code or the game to come, and nobody calls you AFK in the first twelve seconds of a match
+you have just been handed. Five seconds after "That's streaming." the game takes the line's room, the clock comes, and
+the day has 30 seconds left (`sim/systems/intro`).
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
@@ -392,7 +394,7 @@ easy ones. A match goes on from one day to the next, and the streak from a saved
 ending plays, and what chat was told of your play stays as it was. The scenes and their music are in `deadwatch/ending/`,
 drawn on a canvas of their own whichever look is on.
 
-A click takes the mouse, and Esc gives it back:
+A click takes the mouse, and Esc gives it back. Until you do, the match takes it again whenever your keys come back to it:
 
 | Key | In Deadwatch |
 |---|---|
@@ -841,6 +843,7 @@ judging to you, so its exit code says nothing.
 | `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |
 | `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the summary and the endings. |
 | `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Deadwatch on the real desk, with a real mouse and keyboard. |
+| `ui/windows/deadwatch/mouse.check.mjs` | Whoever aims with the mouse in Deadwatch has it again after day 1's lesson about the face and whenever the match is back on the stream. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
