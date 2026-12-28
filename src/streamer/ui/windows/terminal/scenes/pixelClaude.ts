@@ -307,11 +307,11 @@ function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
       p.mouth = 'small'
       break
     case 'lift':
-      p.bob = Math.round(Math.abs(Math.sin(t * 7)) * 4)
+      p.bob = Math.round(Math.abs(Math.sin(t * 7)) * 3)
       p.eyes = 'happy'
       p.mouth = 'grin'
-      p.left = [-15, -22]
-      p.right = [15, -22]
+      p.left = [-15, -19]
+      p.right = [15, -19]
       break
     case 'coffee': {
       const sip = Math.max(0, Math.sin(t * 1.5) - 0.55) / 0.45

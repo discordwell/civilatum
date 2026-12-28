@@ -29,12 +29,15 @@ export function Work({ s, t }: { s: GameState; t: Terminal }) {
 
 /** A finished feature: he holds it up, and its name stands beside it. `at`: the part of the box that your face leaves free. */
 export function Finish({ s, f, at }: { s: GameState; f: Finished; at?: Room }) {
+  const name = nameOf(f.feature)
+  // A long word sets the size, so that it stands whole.
+  const fit = Math.min(1, 9 / Math.max(...name.split(' ').map((w) => w.length)))
   return (
     <div className="tm-made" role="status" key={f.at}>
       <div className="tm-made-at" style={at && { left: at.x, top: at.y, width: at.w, height: at.h }}>
         <div>
           <Made feature={f.feature} sec={s.clock.sec - f.at} />
-          <b>{nameOf(f.feature)}</b>
+          <b style={{ '--fit': fit.toFixed(2) } as CSSProperties}>{name}</b>
         </div>
       </div>
     </div>

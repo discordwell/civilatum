@@ -359,7 +359,7 @@
   flex: 1;
   min-width: 0;
   padding-right: 0.4em;
-  font: 900 max(var(--t32), 7.4cqw) / 0.98 var(--sm-font);
+  font: 900 calc(var(--fit) * max(var(--t32), 7.4cqw)) / 0.98 var(--sm-font);
   font-stretch: 94%;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -380,7 +380,7 @@
   .tm-made b {
     flex: none;
     padding: 10px 14px 16px;
-    font-size: max(var(--t32), 12cqmin);
+    font-size: calc(var(--fit) * max(var(--t32), 12cqmin));
     text-align: center;
   }
 }

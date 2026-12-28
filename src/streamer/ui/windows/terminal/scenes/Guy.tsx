@@ -146,7 +146,7 @@ export function Made({ feature, sec }: { feature: string; sec: number }) {
     const x = Math.round(W / 2)
     const { left } = drawClaude(g, 'lift', sec, { x, ground: H + Math.round((1 - outBack(span(sec, 0, 0.3))) * 60) })
     g.save()
-    g.translate(x - (THING.w * m) / 2, left[1] - 3 - THING.h * m)
+    g.translate(x - (THING.w * m) / 2, left[1] - 2 - THING.h * m)
     g.scale(m, m)
     thingOf(feature)(g, sec)
     g.restore()
