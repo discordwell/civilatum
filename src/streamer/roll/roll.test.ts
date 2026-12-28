@@ -156,6 +156,14 @@ it('upside down, neither he nor his way ahead is behind your face', () => {
   }
 })
 
+// The pause without a way out opened over the second gap only, and a jump to the moon took him past it: nobody found it, and
+// the last stamp waited for another day (2026-12-28).
+it('nobody jumps past the pause that opens by itself', () => {
+  const s = startAt({ seed: 7, bugs: ['moonJump', 'pauseSoftlock'] }, 38)
+  while (!s.menu && !s.goal && s.tick < 3600) step(s, { drive: 1, jump: s.tick > 60 && s.tick < 100, lean: -Math.sign(Math.round(s.lean * 3)) })
+  expect([s.menu?.kind, s.goal]).toEqual(['pause', false])
+})
+
 // Every fall began with him inside his cheese, and it flew through him all the way (2026-12-28). Its arcs find their own way
 // round whatever the course puts there.
 it('he and his cheese are never in each other in a fall', () => {

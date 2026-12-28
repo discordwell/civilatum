@@ -80,10 +80,13 @@ export function menuTick(s: State) {
   return s
 }
 
-/** pauseSoftlock opens the pause by itself, over the second gap; also where another bug has laid something over it. */
+/**
+ * pauseSoftlock opens the pause by itself, over the second gap; also where another bug has laid something over it, and up in
+ * the sky when a jump to the moon takes him past it.
+ */
 export function haunt(s: State) {
   const gap = has(s, 'pauseSoftlock') && !s.fall && COURSES[s.course].gaps[1]
-  if (gap && s.x > gap.from && s.x < gap.to) pause(s)
+  if (gap && s.x > gap.from) pause(s)
 }
 
 // ---------- the title's name, seen and heard: title.tsx draws it, sound.ts plays it ----------

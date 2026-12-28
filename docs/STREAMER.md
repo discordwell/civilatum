@@ -641,7 +641,8 @@ never wise.
 
 VIBESLOP is sixteen features in five departments, built across nine builds. Build points fill the features a few at a
 time. A new project builds fast: until the first playable build, Trail West, the work counts several times
-over. The work brings bugs, each a named way the build breaks, and a playtest finds them. A found bug waits for a fix, and
+over. The work brings bugs, each a named way the build breaks, and a playtest finds them. Two of which one would hide the
+other never come together. A found bug waits for a fix, and
 the next prompt on that feature fixes it first. Now and then a fix does not
 hold, and the bug comes back in a later playtest ("IT'S BACK").
 

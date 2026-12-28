@@ -474,7 +474,7 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.5,
     words: ['pause', 'resume', 'stuck', 'frozen', 'locked', "won't move", 'wont move', "can't move", 'cant move', 'softlock'],
-    shows: 'the pause menu opens by itself over the second gap: three buttons, all Resume, and none of them does',
+    shows: 'the pause menu opens by itself at the second gap: three buttons, all Resume, and none of them does',
   },
 }
 
@@ -488,6 +488,10 @@ export const MOUSE_SWITCH: ReadonlySet<BugId> = new Set<BugId>(WORKING)
 
 /** The bugs a playtest can show, and so the only ones the project ever gets. */
 export const PLAYABLE_BUGS = BUG_IDS.filter((b) => FEATURES[BUGS[b].feature].tier < PIVOT || MOUSE_SWITCH.has(b))
+
+/** Where one of a pair is on, the other never shows: a mouse that lies on his side cannot faint, and with no jump there is none
+ * to the moon. The project has one of them at a time, or a playtest would leave the other for the next day. */
+export const RIVALS: readonly (readonly BugId[])[] = [['cannotFall', 'tipsAlone'], ['jumpGone', 'moonJump']]
 
 /** Does a phrase the player said or typed name this bug? */
 export function namesBug(phrase: string, id: BugId): boolean {
