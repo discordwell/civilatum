@@ -28,6 +28,8 @@ const GIVES: Record<Catcher, { time: number; deep: number; up: number }> = {
   grandma: { time: 0.17, deep: 0.1, up: 1.5 }, car: { time: 0.13, deep: 0.35, up: 0 }, canvas: { time: 0.28, deep: 0.95, up: 0.1 },
 }
 
+/** The cheese comes down this far behind him, on whatever is there. */
+export const BEHIND = 2.6
 /** The river stands this far under the way, and in it the ox (heap/trail.ts). */
 export const water = (c: Course, x: number) => floor(c, x) - 3.19
 export const OX = -3.85
@@ -121,7 +123,7 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
   }
   /** On the ground at x: on whatever stands there. */
   const on = (x: number, z: number) => near(spot(c, x, z, Math.max(topAt(c, x - 0.5, z), topAt(c, x + 0.5, z))))
-  const behind = on(f.to - 2.6, 0)
+  const behind = on(f.to - BEHIND, 0)
   const rollsIn = stay(f.scoop, f.last, behind, end, Math.max(0, (behind[2] - end[2]) * 0.3))
   if (f.by === 'void') {
     // The same way out of the world a little later, and in again before him, so that he comes down on it.
