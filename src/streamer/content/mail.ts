@@ -500,14 +500,14 @@ export const MAILS: readonly MailDef[] = [
     choices: [claimPay(3200)],
   },
   {
-    id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 4, dueSec: 60,
+    id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 4,
     from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
-    subject: 'Milestone bonus: claim in 60 s',
-    body: 'Your game reached {build}. Here is a bonus for the clips. It expires in 60 seconds, like most attention.',
+    subject: 'Milestone bonus for {build}',
+    body: 'Your game reached {build}. Here is a bonus for the clips. It expires at midnight, like most attention.',
     choices: [
       {
         verb: 'claim', label: 'Claim',
-        does: 'Money +{pay}, if claimed within 60 s of arriving. After that it is gone.',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
         effects: [{ do: 'money', amount: 5000 }],
       },
     ],
