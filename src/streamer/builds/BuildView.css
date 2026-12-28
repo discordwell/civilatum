@@ -262,7 +262,7 @@
 }
 .bv-trick b {
   display: block;
-  font-size: 2.3em;
+  font-size: min(2.3em, 6.4cqw);
   color: #fff;
   -webkit-text-stroke: 0.05em #3a1407;
   text-shadow: 0.08em 0.08em 0 #ff5a1f;
@@ -571,6 +571,8 @@
   left: calc(2% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px) + 5.6em);
   display: flex;
+  flex-wrap: wrap-reverse;
+  max-width: calc(96% - var(--face-l, 0px) - var(--face-r, 0px));
   gap: 0.35em;
 }
 .bv-exit-family span {
