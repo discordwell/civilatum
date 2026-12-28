@@ -79,7 +79,7 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
             lit={props.ships?.(wouldStamp(s))}
             wide={cover?.x === 0 ? widen(cover) : undefined}
             face={cover}
-            press={press}
+            press={demo ? undefined : press}
             old={<OldBuild seed={input.seed} keys={props.keys !== false && !props.paused} />}
           />
         )}
@@ -99,8 +99,8 @@ function MouseHud({ s, keys }: { s: MouseState; keys: boolean }) {
   return (
     <div className="bv-hud">
       <div className="bv-climb">{heightOf(s)} m</div>
-      <KeyHints s={s.roll} on={keys && s.phase === 'drive' && !titled(s.roll)} className="bv-keys" />
-      {s.phase === 'drive' && (late || s.closing) && <TestClock s={s} />}
+      <KeyHints s={s.roll} on={keys && s.phase === 'drive' && !s.roll.menu && !titled(s.roll)} className="bv-keys" />
+      {s.phase === 'drive' && late && !s.closing && <TestClock s={s} />}
       <Toasts s={s} />
     </div>
   )

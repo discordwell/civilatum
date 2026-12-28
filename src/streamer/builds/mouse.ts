@@ -2,7 +2,7 @@ import { bot } from '../roll/bot'
 import { BUGS as TOY } from '../roll/bugs'
 import { COURSES, floor } from '../roll/course'
 import { create, step } from '../roll/engine'
-import { free, IDLE, openTitle, wake } from '../roll/menu'
+import { free, IDLE, locked, openTitle, wake } from '../roll/menu'
 import type { Bug, Input, Moment } from '../roll/types'
 import { MOUSE_SWITCH } from './bugs'
 import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, has, moment, newTest, reachGoal } from './core'
@@ -14,6 +14,8 @@ import type { BugId, GoalProgress, MouseBuild, MouseConfig, MouseState } from '.
 
 export type MouseInput = Input
 
+/** Seconds between the button and the end of the playtest. */
+const BUTTON_LINGER = 4.6
 const configured = (s: MouseState) => configOf(s) as MouseConfig
 /** How high the goal of its course is, in whole metres. */
 const topOf = (s: MouseState): number => {
@@ -34,16 +36,18 @@ export function stepClimb(s: MouseState, input: MouseInput): void {
   if (s.phase === 'over') return
   s.tick++
   s.t += DT
-  // The title and the pause stop the playtest's clock and nothing else: what is broken in them can be reported.
-  if (s.roll.menu) s.driveStart += DT
+  // The title and the pause stop the playtest's clock and nothing else: what is broken in them can be reported. A pause that he
+  // did not ask for runs on, and with nobody to report it the cap ends it.
+  if (s.roll.menu && !locked(s.roll)) s.driveStart += DT
   if (s.found.includes('pauseSoftlock')) free(s.roll)
   step(s.roll, input)
   for (const b of s.bugs) if (isToy(b) && TOY[b].seen(s.roll)) glimpse(s, b)
   for (; s.told < s.roll.moments.length; s.told++) tell(s, s.roll.moments[s.told]!)
   if (s.roll.goal && !s.goalReached) {
     reachGoal(s)
-    // The top is the end of it. A few seconds there, to enjoy it and to report what is still on screen.
-    s.closing = { tick: s.tick + Math.round(GOAL_LINGER / DT), why: 'goal', bug: null }
+    // The top is the end of it. A few seconds there, to enjoy it and to report what is still on screen; on the button a little
+    // longer, so that the tune is over and he has looked at you before anybody stamps anything.
+    s.closing = { tick: s.tick + Math.round((s.roll.pressed === null ? GOAL_LINGER : BUTTON_LINGER) / DT), why: 'goal', bug: null }
   }
   if (s.closing ? s.tick >= s.closing.tick : driveTime(s) >= configOf(s).seconds) end(s, s.closing ? 'goal' : 'time')
 }

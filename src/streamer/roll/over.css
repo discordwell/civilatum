@@ -77,13 +77,13 @@
 .roll-pause ul {
   position: absolute;
   right: 5%;
-  top: 9%;
+  top: 7%;
   display: grid;
-  gap: 0.34em;
+  gap: 0.5em;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: clamp(17px, min(6.6cqh, 5.4cqw), 46px);
+  font-size: clamp(16px, min(6.6cqh, 4.4cqw), 46px);
 }
 .roll-pause li {
   display: flex;

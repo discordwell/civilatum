@@ -510,7 +510,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('heap', 'more', 'praise', 'short', 'I just rolled over my own car. absolute cinema'),
   fp('heap', 'more', 'praise', 'short', 'best trash I ever saw. nobody tidy it up'),
   fp('heap', 'finish', 'calm', 'short', 'finish the heap. wagon, car, ramps, green thing'),
-  fp('heap', 'finish', 'calm', 'short', 'last bit of the mountain. flag on top. lock in'),
+  fp('heap', 'finish', 'calm', 'short', 'last bit of the mountain. flag goes half way up. lock in'),
   fp('camera', 'first', 'calm', 'short', 'the camera goes behind the cheese. it never flips'),
   fp('camera', 'first', 'calm', 'short', 'main guys. camera. I see the mouse and I see the drop'),
   fp('camera', 'first', 'calm', 'long', 'Okay, listen, main guys. The camera. I want to see the mouse, I want to see ' +
@@ -527,7 +527,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
     'can see how far. And then hold it for a second. Let them look. Main guys.'),
   fp('camera', 'more', 'calm', 'long', 'Okay, for the top. When I get to the green thing, finally, after like five ' +
     'hours, the camera goes around the mouse one time. Slow. Like when they sell you a car. The sun is behind him, ' +
-    "the flag's moving, he's got a dent in his helmet. And I'm not saying anything. For once I'm not saying " +
+    "there's confetti, he's got a dent in his helmet. And I'm not saying anything. For once I'm not saying " +
     "anything. That's the thumbnail. Main guys, make the thumbnail."),
   fp('camera', 'more', 'problem', 'short', 'the camera is behind a ramp again. big problem'),
   fp('camera', 'more', 'problem', 'short', 'I see the inside of a bus. why am I in the bus'),
@@ -865,7 +865,7 @@ export const FIX_PROMPTS: FixPrompt[] = [
   xp('flamingos', 'caps', 'short', 'NO FLAMINGOS. ZERO. NOT ONE. ZERO'),
   xp('flamingos', 'problem', 'long', 'Okay, why are there flamingos. I asked somebody to test the level. Test it! ' +
     "Play it, tell me if it works! And he went in there and he put flamingos. Everywhere. There's one on the wagon. " +
-    "There's one on the bus. There's like 30 at the top, around the flag, like it's a wedding. Take them out. Leave " +
+    "There's one on the bus. There's like 30 around the flag, like it's a wedding. Take them out. Leave " +
     'one. No. Take them all out.'),
   xp('carLoose', 'problem', 'short', 'the old car is still in there. I deleted that car'),
   xp('carLoose', 'caps', 'short', 'THE CAR IS DELETED. SOMEBODY TELL THE CAR'),
@@ -898,11 +898,11 @@ export const FIX_PROMPTS: FixPrompt[] = [
     "oh, sorry, and it opens the right one. So that's the first thing people see! A box! Play opens the cheese. Main " +
     'guys, the cheese. Only the cheese.'),
   xp('pauseSoftlock', 'problem', 'short', 'the pause menu has no way out. let me out'),
-  xp('pauseSoftlock', 'caps', 'short', 'LET ME OUT. CONTINUE BUTTON. LET ME OUT'),
+  xp('pauseSoftlock', 'caps', 'short', 'THREE RESUMES. NONE OF THEM RESUMES. LET ME OUT'),
   xp('pauseSoftlock', 'problem', 'long', 'Okay, so I paused. My food came, I paused, very responsible. And I come ' +
-    "back and there's no way out. It says paused. That's it. No button, escape does nothing, space does nothing. The " +
-    "mouse is just sitting there looking at me. It's been twenty minutes. We're both stuck in here. Give me a button " +
-    'that says continue. Main guys, let us out.'),
+    "back and there's three buttons. Resume, resume, resume. I press the first one, nothing. I press the second one, " +
+    "nothing. The third one, come on, nothing. The mouse is just sitting there eating. It's been twenty minutes. " +
+    "We're both stuck in here. Give me one that works. Main guys, let us out."),
 ]
 
 /**
@@ -1880,7 +1880,7 @@ export const EVENT_PROMPTS: EventPrompt[] = [
     "cheese over it. Whoever did that, that's genius. That was me? Did I say that? Okay, that was me. Spawn me in.", 7),
   ep('tierUp', 'praise', 'short', "it's done. it's actually done. publish it", 8),
   ep('tierUp', 'praise', 'short', 'ONE POINT ZERO. nobody touch anything. NOBODY', 8),
-  ep('tierUp', 'praise', 'short', 'green flag. top of the mountain. I am going up there', 8),
+  ep('tierUp', 'praise', 'short', 'green button. top of the mountain. I am going up there', 8),
   ep('tierUp', 'praise', 'long', "Okay, chat. Chat. CHAT. It's done. It's actually done. It was a wagon, and then it " +
     "was a car, and I deleted all of it, and now it's a mouse on a cheese and it's the best thing I have ever made. " +
     "It's a real game. I yapped for hours and they figured out what I want. Every guy that worked on this, you're " +
@@ -2074,7 +2074,7 @@ export const FINISH_REPLIES: Record<FeatureId, string[]> = {
     'It goes up 3 m and comes down 3 m. The jump is done.',
   ],
   heap: [
-    'The Heap is done: 28 m of things you did not want. The green flag is on top.',
+    'The Heap is done: 28 m of things you did not want. The green flag is half way up.',
     'It holds. I pulled on the wagon to check. Do not pull on the wagon.',
   ],
   camera: [
@@ -2438,7 +2438,7 @@ export const FIX_REPLIES: Record<BugId, { fixed: string; back: string }> = {
     back: 'Reopened. Play opens the cheese. Pressed twice, it opens the box. Fixing twice.',
   },
   pauseSoftlock: {
-    fixed: 'Fixed: the way out was behind the word PAUSED. Moved the word.',
+    fixed: 'Fixed: there were three pictures of a button. Now there is a button.',
     back: 'Reopened. You can leave the pause. The music stays in there. Fixing the music.',
   },
 }
@@ -2853,7 +2853,7 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Run(Studio playtest) rolled past the whole car game in 8 s',
     'Thinking... what if he deletes this one too. Then it goes on top.',
     'Edit(Workspace/Heap/Cacti) 4. Nobody remembers ordering them.',
-    'Write(Workspace/Heap/Top) the green flag. Flag moved.',
+    'Write(Workspace/Heap/HalfWay) the green flag. Flag moved.',
     'Run(Studio playtest) somebody emptied the trash. Put the mountain back.',
     'Heap: from the top you can see everything you deleted, in order.',
     'Edit(Lighting) daylight, a little dust',
@@ -2881,7 +2881,7 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Edit(Workspace/Mouse/Eyes) looks ahead. Not at me.',
     'Camera: 40 minutes of footage. 38 are the back of a helmet.',
     'Edit(Camera/Zoom.luau) zooms in when it is calm. Never zoomed.',
-    'Write(Camera/Goal.luau) goes round the flag once, slowly, like a shampoo advert',
+    'Write(Camera/Goal.luau) goes round the button once, slowly, like a shampoo advert',
     'Run(Studio playtest) the mouse turned with it. One full turn of the same ear.',
     'Edit(Camera/Goal.luau) the mouse stands still for it',
     'Thinking... it cannot see what is behind it. Looked. The river.',
@@ -2914,7 +2914,7 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Edit(SoundService/Boing) shorter. Boing. Not boinnnnng.',
     'Write(SoundService/Wind) only near the top',
     'Run(Studio playtest) fell in time with the music. Fell again for the recording.',
-    'Write(SoundService/Band/Flag) everybody plays at the flag. Not the same song.',
+    'Write(SoundService/Band/Button) everybody plays on the button. Nearly the same song.',
     'Sound: the tuba wants a solo. Put it at the bottom, where people land.',
   ],
   menus: [

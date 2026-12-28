@@ -129,7 +129,7 @@ export default function RollPart() {
   }
 
   return <main className="roll">
-    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit press={press} old={<OldBuild seed={setup.seed} keys />} /></div>
+    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit press={auto ? undefined : press} old={<OldBuild seed={setup.seed} keys />} /></div>
     <KeyHints s={s} on={!auto && !menu} />
     {top && !auto && <p className="roll-top">
       {Math.floor(s.goalTick! / 3600)}:{String(Math.floor(s.goalTick! / 60) % 60).padStart(2, '0')}

@@ -21,6 +21,7 @@ const Part = forwardRef<HTMLDivElement, { children: React.ReactNode }>(function 
   return <div ref={ref} className="roll-logo"><svg viewBox={`0 0 ${WIDE} 300`} width="100%" height="100%" overflow="visible">{children}</svg></div>
 })
 
+/** `press` is a click on it. Without one it is the autopilot's, and asks for nothing. */
 export const Title = forwardRef<Overlay, { press?: () => void }>(function Title({ press }, ref) {
   const id = useId()
   const box = useRef<HTMLDivElement>(null)
@@ -33,7 +34,7 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
       const narrow = room.seen < room.h * 1.32
       // Beside the Heap, in the sky; or over its top, where there is no beside.
       const right = room.face && room.face.x > 0 && !narrow ? room.face.y : room.h
-      const wide = Math.min(tile ? room.seen * 0.66 : narrow ? room.seen * 0.74 : room.seen * 0.43, room.h * (tile ? 1.2 : 0.85), (right - room.h * 0.05) * WIDE / HIGH)
+      const wide = Math.min(room.seen * (tile ? 0.66 : narrow ? 0.72 : 0.43), room.h * (tile ? 1.2 : narrow ? 0.62 : 0.85), (right - room.h * 0.05) * WIDE / HIGH)
       const k = wide / WIDE
       const left = tile || narrow ? (room.seen - wide) / 2 : room.seen * 0.735 - wide / 2
       const top = tile ? (room.h - 330 * k) / 2 : room.h * 0.05
@@ -63,10 +64,10 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
       const tip = gone ? 24 * Math.min(1, gone / 0.16) + 300 * Math.max(0, gone - 0.1) : 0
       put(parts.big.current, (lean + tip) * 1.5 + gone * 240, -560 * (1 - fall * fall) + 110 * Math.max(0, give) + Math.max(0, gone - 0.12) ** 2 * 2900 - 60 * Math.sin(Math.min(1, gone / 0.24) * Math.PI) * (gone ? 1 : 0),
         -3 + lean + tip, 1 + give * 0.5, 1 - give * 0.8, at > TITLE.drop ? 1 : 0)
-      const stamp = progress(at, TITLE.badge - 0.16, 0.16)
+      const stamp = tile ? 0 : progress(at, TITLE.badge - 0.16, 0.16)
       put(parts.badge.current, late * 60, late * late * 2300, 5 + late * 90, 1 + (1 - stamp) ** 2 * 2, undefined, stamp)
       if (parts.say.current) {
-        const on = at > TITLE.press && !gone ? 1 : 0
+        const on = at > TITLE.press && !gone && !tile ? 1 : 0
         parts.say.current.style.opacity = String(on * (0.72 + 0.28 * Math.cos((at - TITLE.press) * 3.4)))
         parts.say.current.style.fontSize = `${Math.round(clamp(k * 40, 15, 34))}px`
       }
@@ -81,7 +82,7 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
       <Part ref={parts.big}><Line id={id + 'b'} line="big" /></Part>
       <Part ref={parts.face}><Line id={id + 'f'} line="cheese" part="face" /></Part>
       <Part ref={parts.badge}><g transform="translate(486 352)"><Badge beta={false} /></g></Part>
-      <p ref={parts.say} style={{ opacity: 0 }}>press anything</p>
+      {press && <p ref={parts.say} style={{ opacity: 0 }}>press anything</p>}
     </div>
   </div>
 })

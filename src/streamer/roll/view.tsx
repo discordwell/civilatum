@@ -77,8 +77,8 @@ export function RollView({ frame, lit = false, wide = '0px', face = null, press,
   }, [])
   return <div className="roll-view">
     <canvas ref={ref} style={{ width: `calc(100% + ${wide})` }} aria-label="Big Cheese" />
-    <Words ref={words} />
-    {s && titled(s) && <Title ref={title} press={() => press?.('Enter')} />}
+    <div hidden={!!s?.menu}><Words ref={words} /></div>
+    {s && titled(s) && <Title ref={title} press={press && (() => press('Enter'))} />}
     {s?.menu?.kind === 'title' && s.menu.age < BLINK && has(s, 'oldBuildOpens') && <div className="roll-blink" />}
     {s?.menu?.kind === 'pause' && <Pause s={s} press={press} />}
     {s?.menu?.kind === 'oldBuild' && <div className="roll-old">{old}</div>}
