@@ -5,12 +5,18 @@ import { stand } from '../model'
 import { dogHead, driver, grandma, stationWagon, suitcase } from '../props/family'
 import { Distant } from '../props/kit'
 import { at } from '../toys'
+import { missed } from '../tumble'
+import type { Shot, State } from '../types'
 import { lying, profile, slab, streak, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
 const bags: Float32Array[] = []
 let paws: Float32Array, face: Float32Array
 const poses: Float32Array[][] = [[], []]
+/** How pale the station wagon is, 0 to 1: up from the storm it is behind him, and in the long fall he comes past it. */
+export const passed = ({ fall: f }: State, { aim }: Shot) =>
+  ease((aim[1] - 18) / 3) * (f && missed(f) ? 1 - ease((f.time - f.hang) / 0.5) : 1)
+
 /** Where Grandma sits: along the way, over it, across it, and how far she has turned to us. */
 export const ROOF = { x: 208.15, up: 5.15, z: 0.91, yaw: -0.69 }
 

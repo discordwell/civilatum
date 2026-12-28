@@ -26,7 +26,7 @@ in vec3 P,N,C,light;
 flat in float S;
 uniform vec3 eye,key,aim;
 uniform vec4 foot;
-uniform float hero,time,size,test,scroll;
+uniform float hero,time,size,test,scroll,passed;
 uniform highp sampler2DShadow shade;
 out vec4 color;
 
@@ -111,8 +111,8 @@ void main(){
   if(K==3.||K==5.) lit=c;
   vec3 air=mix(vec3(1.,.82,.63),vec3(.63,.82,1.),smoothstep(0.,23.,aim.y));
   float wide=smoothstep(19.,41.,size);
-  // The station wagon is behind him by then: as pale as the rest, until he falls past it.
-  if(stage==1.) pale=max(pale,smoothstep(18.,21.,aim.y)*(1.-wide));
+  // The station wagon, once he has passed it (heap/family.ts), is as pale as the rest.
+  if(stage==1.) pale=max(pale,passed*(1.-wide));
   lit=mix(lit,vec3(dot(lit,vec3(.3,.59,.11))),.4*pale);
   lit=mix(lit,mix(air,vec3(.76,.875,.95),.68),.36*pale);
   float mist=smoothstep(.63*size,1.93*size,dot(aim-P,eye));

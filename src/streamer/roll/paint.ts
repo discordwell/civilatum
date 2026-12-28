@@ -4,9 +4,10 @@ import { camera } from './camera'
 import { COURSES } from './course'
 import { accents, scenery } from './effects'
 import { heap, warm } from './heap'
+import { passed } from './heap/family'
 import { fitPicture } from './heap/picture'
-import { tread } from './heap/tread'
 import { press } from './heap/tower'
+import { tread } from './heap/tread'
 import { ease } from './math'
 import { fullscreen, ink } from './ink'
 import { through } from './glitcheye'
@@ -158,6 +159,7 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform3fv(p.at('key'), shot.key)
       gl.uniform3fv(p.at('aim'), shot.aim)
       gl.uniform4fv(p.at('foot'), tread(s))
+      gl.uniform1f(p.at('passed'), passed(s, shot))
       gl.uniform1f(p.at('size'), shot.size)
       gl.uniform1f(p.at('time'), s.tick / 60)
       gl.uniform1f(p.at('test'), +test)
