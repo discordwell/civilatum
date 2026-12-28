@@ -25,6 +25,7 @@ export const surface = `
 in vec3 P,N,C,light;
 flat in float S;
 uniform vec3 eye,key,aim;
+uniform vec4 foot;
 uniform float hero,time,size,test,scroll;
 uniform highp sampler2DShadow shade;
 out vec4 color;
@@ -56,7 +57,9 @@ vec3 cheddar(vec2 p) {
 float sunbeam(vec3 n) {
   vec3 uv=light;
   if(any(greaterThan(abs(uv.xy-.5),vec2(.49)))) return 1.;
-  uv.z-=.00069+.00055*(1.-max(dot(n,key),0.));
+  // Where the sun only grazes a side, that side would throw stripes on itself.
+  float faces=max(dot(n,key),0.);
+  uv.z-=.00069+.00055*(1.-faces)+.0015*(1.-smoothstep(0.,.3,faces));
   vec2 o=vec2(.74,-.74)/vec2(textureSize(shade,0));
   return .25*(texture(shade,uv+vec3(o,0.))+texture(shade,uv-vec3(o,0.))
     +texture(shade,uv+vec3(o.xx,0.))+texture(shade,uv-vec3(o.xx,0.)));
@@ -93,8 +96,9 @@ void main(){
     lit+=.06*c + vec3(1.,.72,.3)*pow(max(1.-e,0.),3.)*.26*sky;
     lit+=.075*vec3(1.,.48,.15)*smoothstep(.56,.93,n.y);
   }else{
-    float d=length(P.xz-aim.xz);
-    float under=smoothstep(-.4,.04,aim.y-P.y);
+    // The soft shadow right under him: on what he stands on, and not on whatever lies far below its edge.
+    float d=length(P.xz-foot.xz), down=foot.y-P.y;
+    float under=smoothstep(-.4,.04,down)*(1.-smoothstep(.45,1.1,down))*foot.w;
     lit*=1.-(.26*exp(-1.6*d*d)+.32*exp(-9.*d*d))*under;
   }
   if(K==1.) {
@@ -107,12 +111,14 @@ void main(){
   if(K==3.||K==5.) lit=c;
   vec3 air=mix(vec3(1.,.82,.63),vec3(.63,.82,1.),smoothstep(0.,23.,aim.y));
   float wide=smoothstep(19.,41.,size);
-  if(pale>.5){ lit=mix(vec3(dot(lit,vec3(.3,.59,.11))),lit,.6); lit=mix(lit,mix(air,vec3(.76,.875,.95),.68),.36); }
+  // The station wagon is behind him by then: as pale as the rest, until he falls past it.
+  if(stage==1.) pale=max(pale,smoothstep(18.,21.,aim.y)*(1.-wide));
+  lit=mix(lit,vec3(dot(lit,vec3(.3,.59,.11))),.4*pale);
+  lit=mix(lit,mix(air,vec3(.76,.875,.95),.68),.36*pale);
   float mist=smoothstep(.63*size,1.93*size,dot(aim-P,eye));
   float below=smoothstep(3.,13.,aim.y-P.y);
   if(hero<.5){
     float haze=max(mist*.91,below*.7)*(1.-wide);
-    if(stage==1.) haze=max(haze,.83*smoothstep(218.,234.,scroll)*(1.-wide));
     if(stage==2.) haze=(1.-smoothstep(220.,233.,scroll))*.78*(1.-wide);
     lit=mix(lit,mix(air,vec3(.58,.8,1.),smoothstep(19.,23.,aim.y)),haze);
     lit=mix(lit,vec3(1.,.74,.52),.14*(1.-smoothstep(-6.,2.,P.y)));

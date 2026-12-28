@@ -5,6 +5,7 @@ import { COURSES } from './course'
 import { accents, scenery } from './effects'
 import { heap, warm } from './heap'
 import { fitPicture } from './heap/picture'
+import { tread } from './heap/tread'
 import { press } from './heap/tower'
 import { ease } from './math'
 import { fullscreen, ink } from './ink'
@@ -134,7 +135,7 @@ export function painter(canvas: HTMLCanvasElement) {
         for (let i = hero * FLOATS + 1; i < m.n; i += FLOATS) m.data[i] += lift
       }
       live.fill(m)
-      const runs = world.heap.seen(shot, shot.where)
+      const runs = world.heap.seen(shot)
       const still = () => { for (const [from, to] of runs) scene.draw(from, to) }
       gl.enable(gl.DEPTH_TEST)
       shade.begin(2048, 2048)
@@ -156,6 +157,7 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform3fv(p.at('eye'), shot.eye)
       gl.uniform3fv(p.at('key'), shot.key)
       gl.uniform3fv(p.at('aim'), shot.aim)
+      gl.uniform4fv(p.at('foot'), tread(s))
       gl.uniform1f(p.at('size'), shot.size)
       gl.uniform1f(p.at('time'), s.tick / 60)
       gl.uniform1f(p.at('test'), +test)
