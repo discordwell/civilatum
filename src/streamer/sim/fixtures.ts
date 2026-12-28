@@ -8,6 +8,7 @@ import { CODE_STYLES, PROFILES, botActions, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame, dispatch, step } from './core'
 import { CARRY_SEC } from './systems/agents/bot'
+import { resuggest } from './systems/agents/jobs'
 import { AGENTS } from './systems/agents/tuning'
 import { AUDIENCE } from './systems/audience'
 import { TOTAL_POINTS, buildTo, setBugs, stamp } from './systems/build'
@@ -49,6 +50,8 @@ function midMorning(seed: number): GameState {
   s.money.balance = 40_000
   s.money.today.openBalance = 40_000
   buildTo(s, 3_500)
+  s.agents.everSent = true // the first prompt was days ago
+  for (const t of s.agents.terminals) resuggest(s, t)
   dispatch(s, { type: 'desk/layout', slot: 1 })
   return s
 }
