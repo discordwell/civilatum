@@ -1,5 +1,6 @@
 // What your face does now, for both ways it is drawn: cut out over the stream (FaceOut.tsx) and filling it (body.tsx).
 import type { FaceMood, FaceVoice, PoseFeed, PoseInput } from '../../../senses/avatar/types'
+import { climb, launch } from '../../../launch/timing'
 import { dayOne } from '../../../sim/dayOne'
 import { shownOn } from '../../../sim/systems/desk'
 import { allLearned } from '../../../sim/systems/intro'
@@ -53,6 +54,7 @@ function feel(now: number): void {
 /** Eyes on what the keys are on: up at the game, across at chat, down at a card in the work row. With the stream to itself, on you. */
 function alone(): PoseInput {
   const s = getState()
+  if (s.build.launch) return shipping(s.clock.sec - s.build.launch.at, s.senses.talking)
   const now = performance.now() / 1000
   feel(now)
   const e = exchangeNow(s)
@@ -87,6 +89,33 @@ function alone(): PoseInput {
   }
   if (now - felt.kill < SMILE_SEC) return { ...pose, brows: { raiseScreenLeft: 0.45, raiseScreenRight: 0.45 }, mouth: { smile: 0.8 } }
   return pose
+}
+
+/**
+ * His game comes out: up at the title, along with the counter, no breath while it sticks, and at the hit his jaw drops. It is
+ * no grin: that is what the light asks for, and chat says so.
+ */
+function shipping(at: number, talking: boolean): PoseInput {
+  const up = climb(at)
+  const hit = at - launch.slam
+  const mouth = (m: PoseInput['mouth']) => (talking ? {} : { mouth: m }) // his own words move it
+  const brows = (raise: number) => ({ raiseScreenLeft: raise, raiseScreenRight: raise })
+  const wide = { openScreenLeft: 1, openScreenRight: 1 } // no blink
+  if (at < launch.count) return { eyes: { lookX: -0.7, lookY: 0.6 }, brows: brows(0.5), head: { yaw: -14, pitch: -7, roll: 0 }, ...mouth({ open: 0 }) }
+  if (hit < 0 && at < launch.stick) {
+    const nod = Math.sin(at * (4 + 7 * up)) * (1 + 2 * up)
+    return { eyes: { lookX: -0.85, lookY: -0.05 }, brows: brows(0.3 + 0.7 * up), head: { yaw: -16, pitch: nod, roll: -3 * up }, ...mouth({ open: 0.3 * up, pucker: 0.4 }) }
+  }
+  if (hit < 0) return { eyes: { ...wide, lookX: -0.95, lookY: -0.05 }, brows: brows(1), head: { yaw: -20, pitch: 3, roll: -5 }, ...mouth({ open: 0.1, pucker: 0.8 }) }
+  // First at the number, then at you: did you see that.
+  const seen = hit > 1.3
+  const shake = Math.exp(-hit * 3)
+  return {
+    eyes: { ...wide, lookX: seen ? 0 : -0.9, lookY: 0 },
+    brows: brows(1),
+    head: { yaw: (seen ? 0 : -15) + Math.sin(hit * 46) * 12 * shake, pitch: -8 - 10 * shake + Math.sin(hit * 5) * 2, roll: Math.sin(hit * 3.1) * 4 },
+    ...mouth({ open: seen ? 0.8 : 1, pucker: 0.6 }),
+  }
 }
 
 /** He reads the question, tells you, and is pleased with it: the more so the less he understood. */
@@ -133,8 +162,7 @@ export function faceNow(s: GameState): FaceNow {
   const live = s.clock.phase === 'live'
   const saying = speaking()
   const said = typedVoice()
-  const talking = live && (v.talking || saying !== null)
-  const level = v.config.mic === 'off' ? 0 : v.voice.level
+  const heard = live && v.config.mic !== 'off' && v.voice.speaking && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec
   const yell = said.yell || (live && v.voice.yell && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec)
   const answer = exchangeNow(s)
   const asked = live && answer === null && handsOnGame(s) && !openLine(s) ? s.chat.ask : null
@@ -142,9 +170,9 @@ export function faceNow(s: GameState): FaceNow {
   const taught = !dayOne(s) || allLearned(s)
   const deadAir = live && taught && !asked && v.expr !== 'away' && v.silentSec >= SENSES.deadAirSec && saying === null
   const called = calloutLine(s)
-  // Between the end of a line and the end of its air the mouth rests: it moves with the voice that reads.
+  // Between the end of a line and the end of its air the mouth rests: it moves with the voice that reads, or his own.
   const unread = called !== null || (answer !== null && answer.done === null)
-  const aloud = talking && v.config.mic !== 'off' ? Math.max(level, 0.2) : unread ? SAY_TALK : 0
+  const aloud = heard ? Math.max(v.voice.level, 0.2) : unread ? SAY_TALK : 0
   const bubble: Bubble | null = answer
     ? null
     : saying !== null && called === null

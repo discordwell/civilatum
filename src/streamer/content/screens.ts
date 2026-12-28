@@ -25,7 +25,7 @@ export const SUMMARY_TEXT = {
   // The last point is in: what is left to do.
   built: 'All of it is built. Test the last {left}, then Publish.',
   builtOne: 'All of it is built. Test the last feature, then Publish.',
-  builtAll: 'All of it is built and tested. Publish on stream: P in the Roblox window.',
+  builtAll: 'All of it is built and tested. Publish it on your next stream.',
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'Nobody clipped anything.',
@@ -270,7 +270,7 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   diedIdle: 'Nobody was watching. Claude was not working either.', // a dead day with no job run
   guests: '{guest} dropped by. Chat watched code on purpose.',
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
-  tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
+  tierUp: 'You made {build}. Chat said GOTY. Chat says that a lot.',
   silent: 'Chat asked if you were okay. {fans} fans left without an answer.', // (user, 2026-12-15) silence costs fans
   bigSpend: '{spent} on tokens. The guys were very busy. Some of them were working.',
   bestDay: 'Best day yet: {peak} at the peak.', // the channel at its biggest: no close ever had more fans

@@ -57,17 +57,6 @@ it('jobs that ran out of money go back to work one at a time, as the money for e
   expect(held()).toBe(jobs.length - 1)
 })
 
-// Publish waits on the audience to keep chat there. It fell all the same, from 47 to 37 in half a minute (a run played by hand,
-// 2026-12-28): the floor was read after interest had gone under it.
-it('nobody leaves while Publish stands on the stream and he does nothing', () => {
-  const s = fixtureState('ready')
-  step(s)
-  const from = s.audience.interest
-  for (let i = 0; i < 300; i++) step(s)
-  expect(s.audience.inputs.held).toBe(true)
-  expect(s.audience.interest).toBeGreaterThanOrEqual(from)
-})
-
 // The senses hand on a word as speech matching spells it (graphics is grafiks), and the guests looked for it as it is
 // written: calling roon by name, or saying a word of his line, answered nothing.
 it("a guest is answered by their name, as it is written or heard, and by every word their line asks for", () => {

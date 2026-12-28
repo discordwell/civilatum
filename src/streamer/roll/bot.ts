@@ -1,6 +1,7 @@
-import { courseOf, nextGap } from './course'
-import { clamp } from './math'
-import { T } from './tuning'
+import { courseOf, nextGap, width } from './course'
+import { clamp, TAU } from './math'
+import { has } from './state'
+import { PACE, T } from './tuning'
 import type { Course, Input, State } from './types'
 
 // The autopilot: it plays from the state alone. It is on the screen for hours, so it has moods: careful, or lucky, when it
@@ -17,8 +18,6 @@ function crouchFor(far: number, up: number, speed: number) {
   return clamp((up / t + (T.gravity * t) / 2 - T.hop) / (T.full - T.hop) + 0.1)
 }
 
-/** The speed the leaps are reckoned for. */
-const PACE = 3.94
 const known = new Map<Course, readonly Leap[]>()
 export function leapsOf(c: Course): readonly Leap[] {
   let list = known.get(c)
@@ -59,51 +58,91 @@ const hash = (...n: number[]) => {
   const x = Math.sin(n.reduce((a, b) => a * 57.31 + b * 12.9898, 1.7)) * 43758.5453
   return x - Math.floor(x)
 }
-/** How often, of each mood's 5 s or of each place: it is lucky, it looks away till it falls, it jumps short, and it slips at
- * the very end of the tower. Its once-a-climb rest falls into one of the slots from `rest` on. */
-const MOOD = { ticks: 300, lucky: 0.5, away: 0.12, short: 0.17, end: 0.13, rest: 5 }
+/**
+ * How often, of each mood's 5 s or of each place: it is lucky, it looks away till it falls, it jumps short, it takes the rail,
+ * it stops before a lip and rolls back for a run-up, it jumps for joy on a thunk, it dawdles, and it slips at the very end
+ * of the tower. Its once-a-climb rest falls into one of the slots from `rest` on.
+ */
+const MOOD = { ticks: 300, lucky: 0.75, away: 0.085, short: 0.16, rail: 0.45, shy: 0.16, joy: 0.22, slow: 0.35, end: 0.11, rest: 4 }
 
 export function bot(s: State): Input {
   if (s.fall || s.goal) return {}
   const c = courseOf(s)
+  const { seed } = s
   const slot = Math.floor(s.tick / MOOD.ticks)
   const into = (s.tick % MOOD.ticks) / 60
   const trip = s.falls.length
   const gap = nextGap(c, s.x)
   const near = gap ? gap.from - s.x : 99
+  const fast = Math.max(1.5, s.speed)
+  const free = !s.air && s.on < 0
 
-  // Once a climb it stands and looks about.
-  if (slot === MOOD.rest + Math.floor(hash(s.seed, 77) * 5) && into < 4.6 && !s.air && s.on < 0 && (near > 8 || Math.abs(s.speed) < 0.2)) {
+  // It looks round before it starts, sometimes for longer; and once a climb it stands and looks about.
+  if (s.tick < 60 * 1.6 * (hash(seed, 21) - 0.35)) return {}
+  if (slot === MOOD.rest + Math.floor(hash(seed, 77) * 5) && into < 4.6 && free && (near > 8 || Math.abs(s.speed) < 0.2)) {
     return { lean: Math.abs(s.lean) > 0.3 ? -Math.sign(s.lean) : 0 }
   }
+  const odd = tease(s, slot, into, near)
+  if (odd) return odd
+  // Before a lip it sometimes thinks better of it, rolls back and comes again.
+  if (near > 2.2 && near < 9 && free && into < 1.4 && hash(seed, slot, 23) < MOOD.shy) return { drive: -1, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0 }
 
-  // The balance. Lucky, it leans out on purpose and has to save it; now and then it looks away for good.
-  const luck = hash(s.seed, slot)
+  // The balance. Lucky, it leans out on purpose and has to save it; now and then it looks away for good. Where the way is wide
+  // it wanders from side to side.
+  const luck = hash(seed, slot)
   const wary = near < 6 || s.x > 214 || nextCase(s) < 7
   const lucky = luck < MOOD.lucky && !wary
-  const end = s.x > 252 && hash(s.seed, trip, 31) < MOOD.end
-  const away = end || (hash(s.seed, slot, 4) < MOOD.away && !wary && s.x > 34 && into > 0.6)
-  const out = hash(s.seed, slot, 6) < 0.5 ? 1 : -1
+  const end = s.x > 252 && hash(seed, trip, 31) < MOOD.end
+  const away = end || (hash(seed, slot, 4) < MOOD.away && !wary && s.x > 34 && into > 0.6)
+  const out = hash(seed, slot, 6) < 0.5 ? 1 : -1
   const against = s.gust ? s.gust.side * 0.22 : 0
-  const risk = s.lean + against + (lucky ? 0.05 : 0.16) * s.omega + 0.14 * s.z
-  const late = lucky ? 0.6 + 0.24 * hash(s.seed, slot, 2) : 0.36
+  const wide = width(c, s.x)
+  const line = wide > 2 && near > 7 ? (wide - 1.1) * Math.sin(s.x * 0.21 + seed * 1.7) * (0.3 + 0.7 * hash(seed, 41)) : 0
+  const risk = s.lean + against + (lucky ? 0.05 : 0.16) * s.omega + 0.14 * (s.z - line)
+  const late = lucky ? 0.6 + 0.24 * hash(seed, slot, 2) : 0.36
   let lean = Math.abs(risk) > late || (s.peril && Math.abs(s.lean) > 0.2) ? -Math.sign(risk) : 0
-  if (away) lean = end ? 1 : out
+  if (has(s, 'cannotFall')) lean = flops(s, slot, into)
+  else if (away) lean = end ? 1 : out
   else if (lucky && into > 1 && into < 1.8 && !s.peril) lean = out
 
   // The jumps: at every second lip it waits for the thunk.
   const leap = nextLeap(s)
-  const pace = Math.max(1.5, s.speed)
   let jump = false
   if (leap && !s.jumping) {
     const n = leapsOf(c).indexOf(leap)
-    const thunk = leap.gap && hash(s.seed, n, trip, 5) < 0.5
-    const short = leap.gap && hash(s.seed, n, trip, 9) < MOOD.short
-    const at = short ? leap.to : thunk ? leap.from + 0.2 : leap.gap ? leap.to - 0.1 - 0.35 * hash(s.seed, n, trip) : jumpAt(leap, s.speed)
-    const need = short ? 0 : thunk ? Math.max(0.35, leap.need - 0.3) : leap.need
-    jump = s.x < at && (at - s.x) / pace < Math.max(0.05, need) * s.feel.crouch
+    const rail = c.things.some((t) => t.kind === 'rail' && t.x > leap.edge && t.x < leap.edge + 5) && hash(seed, trip, 17) < MOOD.rail
+    const thunk = leap.gap && (rail || hash(seed, n, trip, 5) < 0.5)
+    const short = leap.gap && !rail && hash(seed, n, trip, 9) < MOOD.short
+    const at = short ? leap.to : thunk ? leap.from + 0.2 : leap.gap ? leap.to - 0.1 - 0.35 * hash(seed, n, trip) : jumpAt(leap, s.speed)
+    // A slower wheel, or a lower jump, asks for more of it.
+    const more = Math.max(1, PACE / s.feel.speed) ** 2 * Math.max(1, 2.2 / s.feel.jump) ** 0.7 - 1
+    const need = short ? 0 : rail ? 1 : clamp((thunk ? Math.max(0.35, leap.need - 0.3) : leap.need) + more * 0.6)
+    jump = s.x < at && (at - s.x) / fast < Math.max(0.05, need) * s.feel.crouch
+  }
+  // For the joy of it, when nothing is in the way: down a while before a thunk, and up on it.
+  const turn = Math.floor((s.x + T.phase) / TAU + 1)
+  const thunkAt = turn * TAU - T.phase
+  const joy = 0.4 + 0.6 * hash(seed, turn, 13)
+  if (!jump && hash(seed, turn, trip, 11) < MOOD.joy && !s.jumping && near > 9 && s.on < 0 && s.speed > 3 && s.x < 214
+    && (!leap || leap.edge - thunkAt > 6 || leap.edge < thunkAt - 3) && nextCase(s) > 14) {
+    jump = s.x < thunkAt - 0.25 && (thunkAt - 0.25 - s.x) / fast < joy * s.feel.crouch
   }
   const off = nextCase(s)
-  if (!jump && off < 6.4 && !(leap && leap.edge - s.x < 3)) jump = off > (hash(s.seed, slot, 3) < 0.1 ? 0.9 : 2.35) && off < 4.6
-  return { drive: 1, lean, jump }
+  if (!jump && off < 6.4 && !(leap && leap.edge - s.x < 3)) jump = off > (hash(seed, slot, 3) < 0.1 ? 0.9 : 2.35) && off < 4.6
+  // Now and then it takes its time.
+  const slow = hash(seed, slot, 51) < MOOD.slow && near > 10 && s.x < 210 && !leap?.gap
+  return { drive: slow && s.speed > s.feel.speed * (0.5 + 0.3 * hash(seed, slot, 52)) ? 0 : 1, lean, jump }
+}
+
+/** cannotFall: nothing can happen to it, so it lets it lie, and now and then has it flop over to the other side. */
+const flops = (s: State, slot: number, into: number) => has(s, 'cannotFall') && into < 0.8 && slot % 2 ? -Math.sign(s.lean) : 0
+
+/** With some of the bugs on it does what shows them off. */
+function tease(s: State, slot: number, into: number, near: number): Input | null {
+  const safe = near > 7 && !s.air
+  // It stands, to be bumped into, or to keel over.
+  if ((has(s, 'mouseWalks') || has(s, 'tipsAlone')) && safe && slot % 2 && into < 2 && s.odd.faint === null) return { lean: flops(s, slot, into) }
+  // It tries to jump, again and again.
+  if (has(s, 'jumpGone') && into > 1 && into < 1.6) return { drive: 1, lean: Math.abs(s.lean) > 0.35 ? -Math.sign(s.lean) : 0, jump: true }
+  return null
 }

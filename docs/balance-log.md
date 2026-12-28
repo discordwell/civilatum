@@ -21,8 +21,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   5% less. With a guest on call chat tips half (`guestTips`), code is worth 2.2 (`guestsCode`, 2.6) and a tenth more viewers watch
   (`guestsLift`, a fifth). A morning with under $15,000 brings a letter from Streamr with the rest, every third day at most
   (`INBOX.advance`, `advanceDays`). The long prompt is gone (`AGENTS.rambleTurn`, `rambleChars`, `rambleBonus`; what a guest does
-  to a prompt is `guestPower` 1.25, as before). Two viewers quote a misheard answer, not four (`CHAT.quotes`). Interest really
-  holds while Publish stands there: it did not (47 to 37 in half a minute).
+  to a prompt is `guestPower` 1.25, as before). Two viewers quote a misheard answer, not four (`CHAT.quotes`).
 - **Why**: days 2 to 9 played by hand (`units/money.md`). Day 3 lost $29,700 at the machine, nearly all of it Auto at $500 a ball
   while prompts were typed; days 4 and 5 closed at $11,300 and $1,800. Every prompt of 50 letters took 15 to 25 points of
   interest, and the fix typed after a playtest 20 to 27. A guest's half day brought two to four times the same half day alone.
@@ -62,6 +61,91 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   only Deadwatch published as early as the mix. The letter every broke morning did the same: a wage for burning it all.
 - **What happened**:
 
+## 2026-12-28: Big Cheese, nobody stays at a gap
+
+- **What**: at a gap he has fallen into before, Space held on over the lip lets go by itself (`last` in `roll/engine.ts`); from the third try on the
+  jump goes as high as it takes, if it begins at most 3 m before the lip (`T.again`). The key hint for Space shows again until he is over.
+- **Why**: a tester fell four times in a row at the road's gap. Measured with two hands that do not know the jump, 40 tries each: who never lets go
+  of Space never got over any gap but the last, and who only taps it needed 3.9 tries at the road's since it is 4.2 m wide, eight at worst.
+- **Expect**: nothing for somebody who jumps well. Others are over at the second or third try.
+- **Measured** (`roll.check.ts`, 30 seeds, median and falls): beginner beta 49 s and 1.9, full 79 s and 4.2; average 43 s and 0.7, 64 s and 1.1. With each
+  bug on, and at both ends of every slider, all get up.
+- **What happened**:
+
+## 2026-12-28: Big Cheese asks more of somebody attentive, and no bug hides behind another
+
+- **What**: the small gap of the road is 4.2 m (2.9), and its red rail begins 3.2 m up (2.55), where hardly anything but the thunk takes him
+  (`roll/course.ts`). The gusts of the storm push 2.3 and 3.3 (2.5 and 2.5: `T.gust.push`, `hard`) and come 2 m earlier. In return
+  the boards tilt less: trail 0.45 and 0.5 (0.5 and 0.56), tower 0.45 to 0.65 (0.7 to 0.95). The first jury of ducks sits 3 m further
+  on. `cannotFall` and `tipsAlone` no longer come together, nor `jumpGone` and `moonJump` (`RIVALS` in `builds/bugs.ts`), and the
+  pause of `pauseSoftlock` also opens for whoever jumps past its gap.
+- **Why**: somebody attentive fell 0.7 times on the full climb and 0.3 on the beta; the plan says one or two, and one. In a playtest
+  the one of a pair hid the other, and a jump to the moon hid the pause: they were found a day later, and the last stamps waited.
+- **Expect**: the first fall of most players at the gap of the road, or in the second gust. A run a day shorter for some.
+- **Measured** (`roll.check.ts`, 100 seeds, median and falls): beginner beta 49 s and 1.9, full 80 s and 4.3; average beta 43 s and
+  0.6, full 64 s and 1.1. The beta still asks less of somebody attentive than the plan does: what trips them there trips a
+  beginner three times as often. The autopilot on the full climb: a wobble saved every 12 s, a slip every 52 s, the well or a drop in 40 of 100
+  climbs, the long one in 9, the button within 90 s in 77. With each bug on, with any two, and at both ends of every slider all get up.
+  The day a run publishes (`streamer-season.ts`): person, seeds 1 to 8, 9 9 8 9 8 10 9 9; before this change 10 8 10 10 10 8 10 9,
+  and 8 each while the mouse had only three bugs. The one 10 is a fix that did not hold on the last day. Best 5 6 5, expert 6 7 7,
+  keys 8 8 8, brute 11 11 12, weak 10 10 9.
+- **What happened**:
+
+## 2026-12-28: Streamer Mode, three more bugs in Big Cheese 1.0, and time to look at the button
+
+- **What**: `squeakLoop`, `oldBuildOpens` and `pauseSoftlock` can be played (`roll/bugs.ts`), so 1.0 has bugs in Music and Squeaks and in Title
+  and Menus, which had none. A playtest that reaches the button ends 4.6 s after it, not 3 (`BUTTON_LINGER`). The bot looks at the title for 3 s
+  (`IDLE`); that and the pause are not on the test's clock.
+- **Why**: the last two features of the game could not break. The stamps fell on him in the seconds in which he looks at you from the button.
+- **Expect**: one or two more bugs to find and fix on the last days, for everybody. A person who is stuck in the pause presses B.
+
+## 2026-12-28: Big Cheese, thirteen bugs that all let you up, and an autopilot that has bad days
+
+- **What**: ten more bugs of the mouse's can come (`roll/bugs.ts`), so the last three builds draw from thirteen and no longer from
+  three. What they change is in `T.odd` (`roll/tuning.ts`). A suitcase shoves 2.3 (2.7) and grazes 1.5 (1.7), the boards of the
+  trail tilt 0.5 and 0.56 (0.55 and 0.62). The autopilot (`MOOD` in `roll/bot.ts`) leans out on purpose in 75% of its five
+  seconds (50), looks away till it falls in 8.5% (12), jumps short at 16% of the lips (17), takes the rail in 45%, and new:
+  it wanders where the way is wide, dawdles, rolls back before a lip, and jumps on a thunk for the joy of it. The people of the
+  check misjudge a jump altogether now and then (`PEOPLE.lapse`, 10% and 8%).
+- **Why**: the last third of every run told the same three jokes, and the first ten seconds of every climb of the autopilot
+  were the same. A beginner fell 4.8 times once he could misjudge a jump; the plan says three or four.
+- **Expect**: a new bug in most playtests of the mouse. Bugs that keep a stamp away come from five features more. `moonJump` is
+  a shortcut: whoever jumps past the next turn lands on it.
+- **Measured** (`roll.check.ts`, 100 seeds, median and falls): beginner test 30 s and 1.5, beta 50 s and 2.0, full 80 s and 4.2; average
+  23 s and 0.1, 43 s and 0.3, 64 s and 0.8, still fewer than the plan's one or two. The autopilot on the full climb: a wobble saved
+  every 12 s, a slip every 56 s, a drop or the well in 44 of 100 climbs, the long one in 12, the button within 90 s in 73, and in
+  all of them within the cap. With each bug on, and with any two of them, everybody gets up every course.
+  A run (`streamer-season.ts 3 best,expert,keys,person,brute,weak 60`, the day each publishes, in brackets the same tree with only the
+  three old bugs): best 5 6 6 (5 5 5), expert 6 7 7 (6 6 7), keys 8 8 7 (8 8 8), person 10 8 10 (8 8 8), brute 11 11 11 (11 11 11), weak
+  10 10 10 (9 9 9). Over eight seeds the person needs 8.9 days for 8.0: the last playtests find three bugs instead of one, he tests
+  once or twice a day, and every bug found wants a fix and another test. If that is too long, the risk of the last prompts is the
+  number to turn, not the bugs.
+- **What happened**: with half the risk the person still needed 8.8 days. What cost the days were bugs that hid one another: see
+  the entry "no bug hides behind another".
+
+## 2026-12-28: Big Cheese, the rail's end, and a slower climb is an easier one
+
+- **What**: the red rail lies at z -1.2 (-1.43) and holds the wheel in its middle three times as well (`T.hold` 1.7, 0.55 before).
+  Under the planned top speed of 3.94 m/s (`PACE`) the tilts and gusts push less, gravity, jumps, the canvas, the rail and the
+  suitcases go slower, all in proportion (`slow` in `roll/state.ts`); the slider begins at 2 m/s (3). After a fall he sits 3.5 m past
+  a gap he had crossed (1), and the next gust waits until he has rolled for 0.8 s.
+- **Why**: the end of the rail threw him off with no warning, and at the slow end of the slider a beginner fell twice as often.
+- **Expect**: nothing at the planned speed, but a few more rides on the rail.
+- **Measured** (`roll.check.ts`, falls a climb of the modelled beginner): at 2, 3 and 3.94 m/s 1.3, 2.1 and 4.4 (at 3 m/s before:
+  7.8). Everybody reaches the top at both ends of every slider.
+- **What happened**:
+
+## 2026-12-28: Streamer Mode, one voice while a lesson waits for a name
+
+- **What**: while day 1 waits for a name, nobody's sub or donation comes but the one the lesson is about, and chat may ask for the name
+  in the same words again after 15 s (`CHAT.sayItRestSec`; two lines every 4 s before, `sayItEverySec`, beside a second list).
+  What a viewer sends because he named them comes at once, even in a moment that has chat to itself.
+- **Why**: a stranger's $1,000 stood over the $500 that the lesson is about.
+- **Expect**: nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3): best 5 5 6, expert 6 6 7, keys 8 8 8, person
+  8 8 8, brute 11 11 11, weak 9 9 9. Within a day of the two entries below.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, nobody leaves while Publish stands there
 
 - **What**: with everything tested and the Roblox window on the stream, interest can rise and not fall (`inputs.held`), so no
@@ -69,8 +153,10 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   heads for 100 and 90% more viewers join (`BUILD.launchViewers`).
 - **Why**: the last button of the game is no place to be hurried, and the show after it is the best thing ever on this stream.
 - **Expect**: nothing in the day a run publishes. Fans and the balance on the last receipt are a little higher.
-- **What happened**: (pass at b1ce46bc, by hand) half of it: no stream died on it, and interest fell all the same, 47 to 37.
-  Mended in the entry above.
+- **What happened**: it did not hold. The floor was read after the fall, so interest went from 66 to 34 in 160 s and a third of
+  the viewers left. Mended the same day, and a silence costs no fans there either: in silence till midnight interest stays at 65
+  and viewers go from 98,000 to 106,000 (the fixture `ready`). And chat had used up its wish after 40 s and talked of other things
+  for the next minute: `CHAT.shipShare` 0.85 -> 0.65 with 26 more lines, and about four sentences in ten want it out, all along.
 
 ## 2026-12-28: Streamer Mode, one asks at a time, and nothing runs out while a game has both hands
 

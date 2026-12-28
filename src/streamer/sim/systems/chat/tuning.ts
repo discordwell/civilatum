@@ -64,8 +64,8 @@ export const CHAT = {
   /** Viewers a chat needs to gasp at a big ball, and how often it does when one lands for less than it cost. */
   stakeCrowd: 25_000,
   stakeLanded: 0.3,
-  /** Once the game can be published, this share is one wish, whatever is on. */
-  shipShare: 0.85,
+  /** Once the game can be published, this share is one wish, whatever is on: no more than its lines last for (restSec). */
+  shipShare: 0.65,
   /** This share of the lines about the code is about what Claude builds just now, and about Fast while it is on. */
   workShare: 0.45,
   /** While a guest is here, this share of lines is about them: more at first, when nobody calls the stream dead either. */
@@ -126,8 +126,8 @@ export const CHAT = {
   morningDelay: [0.2, 2.2] as const,
   openingDelay: [2.4, 6] as const, // chat's hellos come after those
   pivotDelay: [0.3, 6] as const, // the car games get a long goodbye
-  /** A lesson waits for a name: chat asks for it this often. */
-  sayItEverySec: 4,
+  /** While a lesson waits for a name chat may ask for it in the same words again after this long. */
+  sayItRestSec: 15,
 
   // ---- asks (content/asks.ts): one at a time ----
   askFirst: [3, 6] as const,

@@ -12,10 +12,10 @@ interface Switch { key: 'rolls' | 'crank'; name: string; off: string }
 const m = (v: number) => `${v.toFixed(1)} m`
 const sec = (v: number) => `${v.toFixed(2)} s`
 const share = (v: number) => `${Math.round(v * 100)}%`
-// The slow end of the speed and the low end of the jump are the slowest and the lowest with which every gap can be jumped.
+// At both ends of each of them the climb can be finished. Slower is easier (state.ts slow); a jump lower than this falls short.
 const GROUPS: { title: string; rows: (Slider | Switch)[] }[] = [
   { title: 'Speed', rows: [
-    { key: 'speed', name: 'Top speed', from: 3, to: 6.5, step: 0.02, say: (v) => `${v.toFixed(2)} m/s` },
+    { key: 'speed', name: 'Top speed', from: 2, to: 6.5, step: 0.02, say: (v) => `${v.toFixed(2)} m/s` },
     { key: 'weight', name: 'How heavy it is', from: 0.3, to: 2.5, step: 0.05, say: share },
   ] },
   { title: 'Balance', rows: [

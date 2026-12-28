@@ -28,7 +28,7 @@ export interface AskDef {
   readonly bluff: Answer
   readonly misheard: readonly [say: string, back: string, quote: string]
   readonly on?: readonly BuildId[]
-  readonly needs?: LineNeed
+  readonly needs?: LineNeed | readonly LineNeed[]
 }
 
 /** What a demand wants: a source on half the stream, his face filling it, a bigger bet, or anything at all. */
@@ -468,13 +468,13 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
   game: [
     // Whatever the build.
     {
-      text: '@{ch} release date??', keys: 'release date soon friday publish',
+      text: '@{ch} release date??', keys: 'release date soon friday publish', needs: 'unready',
       honest: ['when it opens twice in a row', 'so never'],
       bluff: ['friday', 'WHICH friday'],
       misheard: ['a date? with who. I have nothing to wear', 'RELEASE date', 'i have nothing to wear'],
     },
     {
-      text: '@{ch} can we play it', keys: 'play soon done beta',
+      text: '@{ch} can we play it', keys: 'play soon done beta', needs: 'unready',
       honest: ['when it stops eating people', 'im built different'],
       bluff: ["it's already on your computer", 'WHAT'],
       misheard: ['can you pay for it? yes. please. somebody', 'PLAY', 'yes. please. somebody'],
@@ -486,7 +486,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ['who called? did they leave a message', 'nobody called. nobody ever calls', 'did they leave a message'],
     },
     {
-      text: '@{ch} is it on roblox yet', keys: 'roblox yet publish live',
+      text: '@{ch} is it on roblox yet', keys: 'roblox yet publish live', needs: 'unready',
       honest: ['not yet. it has to stop exploding', 'counterpoint: no it doesnt'],
       bluff: ["it's on there. look harder", 'my eyes hurt'],
       misheard: ['on the rocks? no ice for me', 'ROBLOX', 'no ice for me'],
@@ -516,7 +516,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ['my favorite cart? the one with the good wheel', 'PART. ...we all know that cart', 'the one with the good wheel'],
     },
     {
-      text: 'how do i get in the beta', keys: 'beta in soon list',
+      text: 'how do i get in the beta', keys: 'beta in soon list', needs: 'unready',
       honest: ["you don't want to be in there", 'is it dark'],
       bluff: ['say please', 'please'],
       misheard: ['in the bathtub? one leg at a time', 'BETA', 'one leg at a time'],
@@ -526,6 +526,26 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       honest: ['no', 'thank u for ur honesty'],
       bluff: ['we planned that for weeks', 'it started a minute ago'],
       misheard: ['is that soap? put it down', 'SUPPOSED', 'put it down'],
+    },
+
+    // Finished and tested, and still not out.
+    {
+      text: 'what are u waiting for', keys: 'waiting button publish scared', needs: 'publish',
+      honest: ['I like the button. I want to keep it', 'its a button not a dog'],
+      bluff: ['the right moment', 'u missed four of those'],
+      misheard: ["wading? no. it's not deep. I checked with a stick", 'WAITING', 'i checked with a stick'],
+    },
+    {
+      text: '@{ch} is it done done', keys: 'done yes tested finished', needs: 'publish',
+      honest: ['done done. I looked at every inch', 'then let GO of it'],
+      bluff: ['it was done on day one', 'on day one it was a floor'],
+      misheard: ["dun dun? that's shark music. everybody out", 'DONE. ...is there a shark', 'thats shark music'],
+    },
+    {
+      text: 'so is it out or', keys: 'out press button publish', needs: 'publish',
+      honest: ['one button. I keep looking at it', 'look at it with ur FINGER'],
+      bluff: ["it's out. of bugs", 'thats not what i asked'],
+      misheard: ['a trout? wrong stream. this is a mouse', 'OUT', 'wrong stream. this is a mouse'],
     },
 
     // Nothing but a floor.
@@ -740,7 +760,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ["why do I keep trolling? I'm not. this is me trying", 'ROLLING', 'this is me trying'],
     },
     {
-      text: 'did he just fall again', keys: 'fall fell again down', on: MICE,
+      text: 'did he just fall again', keys: 'fall fell again down', on: MICE, needs: 'fell',
       honest: ["we're calling it a descent", 'im calling it an ambulance'],
       bluff: ['he wanted to check something', 'the floor?'],
       misheard: ["did he call again? don't pick up", 'FALL. who keeps calling u', 'dont pick up'],
@@ -788,7 +808,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ["the flour is grey? don't bake with that", 'the FLOOR. ...too late', 'dont bake with that'],
     },
     {
-      text: 'whats at the top', keys: 'top green button goal', on: HEAP,
+      text: 'whats at the top', keys: 'top green button goal', on: HEAP, needs: 'unready',
       honest: ["something green. I can't press it yet", 'PRESS IT'],
       bluff: ['closure', 'and snacks?'],
       misheard: ["what's at the shop? bread, eggs. write it down", 'TOP. ...ok bread eggs', 'bread. eggs. write it down'],
@@ -1013,7 +1033,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ['I missed school? WHAT TIME IS IT', 'u are an ADULT', 'what time is it'],
     },
     {
-      text: 'whens the game out', keys: 'soon game out done', needs: 'game',
+      text: 'whens the game out', keys: 'soon game out done', needs: ['game', 'unready'],
       honest: ['when it stops doing that', 'doing WHAT'],
       bluff: ['soon', 'one soon or two'],
       misheard: ["the game? sunday. we're losing", 'YOUR game', 'sunday. were losing'],
@@ -1216,19 +1236,19 @@ export const DEMANDS: Readonly<Record<Want, readonly AskDef[]>> = {
 
   roblox: [
     {
-      text: 'SHOW THE GAME', keys: 'game later soon ready',
+      text: 'SHOW THE GAME', keys: 'game later soon ready', needs: 'unready',
       honest: ["it's not ready. neither am I", 'we have seen worse. yesterday'],
       bluff: ["your screens can't handle it", 'im on a fridge'],
       misheard: ['show some shame? look at me. this is it', 'the GAME', 'look at me. this is it'],
     },
     {
-      text: 'PLAY UR GAME', keys: 'play game later soon',
+      text: 'PLAY UR GAME', keys: 'play game later soon', needs: 'toTest',
       honest: ['after this prompt', 'theres always a prompt'],
       bluff: ['I finished it', 'claude didnt'],
       misheard: ['stay lame? every day', 'PLAY. UR. GAME.', 'stay lame. every day'],
     },
     {
-      text: 'we want to see it crash', keys: 'crash soon later play',
+      text: 'we want to see it crash', keys: 'crash soon later play', needs: 'unready',
       honest: ['me too, honestly', 'then press it'],
       bluff: ["it doesn't crash anymore", 'is that a promise or a threat'],
       misheard: ['you want to see cash? so do I', 'CRASH', 'so do i'],

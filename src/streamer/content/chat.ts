@@ -238,8 +238,10 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - game: he makes a game and it is not out: not on the first two mornings.
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
  * - toTest: a playtest of the build as it is has something left to test.
+ * - unready: the game cannot be published yet: from then on nobody is bored, and it is neither broken nor late.
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  * - rides: the mouse is on his cheese, and has not got off to walk.
+ * - fell: he has just fallen off it, and not for the first time in this playtest.
  */
 export type LineNeed =
   | 'waits'
@@ -255,8 +257,10 @@ export type LineNeed =
   | 'littleBall'
   | 'gachaDown'
   | 'toTest'
+  | 'unready'
   | 'bitten'
   | 'rides'
+  | 'fell'
 
 const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
   Object.fromEntries(lines.map((l) => [l, need]))
@@ -304,6 +308,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'toTest',
     'press play', 'press play buddy', 'PLAY IT', 'play it', '@{ch} play it', 'play it or close it',
     'the big blue button', 'i can see the play button from here', 'test it', 'now test it',
+    '{ch} please play the game you made, just once', 'any bugs left', 'one more test and its done',
   ),
   ...needing(
     'car', 'SHOW THE CARS', 'show us driving', 'who is driving', 'i know the road by now',
@@ -318,8 +323,8 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'game', 'still no game', 'is the game out', 'did claude work overnight',
     'put me in the game. i can be a bush', 'this is a preorder. I do not know for what.',
   ),
-  // Once all of it is tested, nobody has a word about boring games.
-  'I bought a real game yesterday. it works. so boring.': ['game', 'toTest'],
+  'I bought a real game yesterday. it works. so boring.': ['game', 'unready'],
+  'type 1 if ur bored': 'unready',
   ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
   ...needing(
     'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',
@@ -1347,8 +1352,7 @@ const MOUSE_FINE: readonly string[] = [
   'he runs backwards to go forwards', 'thats how a wheel works', 'what cheese is it', 'gouda', 'its clearly cheddar',
   'cheddar isnt round', 'who ate the slice', 'thunk', 'there it is again. thunk', 'the slice is the good part',
   'wait for the thunk and jump', 'jump on the thunk', 'dont jump on the thunk', 'he could just eat it',
-  'why not just walk up', 'its uphill the whole way', 'whats at the top', 'the green thing',
-  'what does the green thing do', 'nobody has been there', 'too fast', 'too slow', 'brake', 'mice cant brake',
+  'why not just walk up', 'its uphill the whole way', 'too fast', 'too slow', 'brake', 'mice cant brake',
   'the tail does nothing', 'the tail is for balance', 'i would buy this', 'im scared for him', 'he looked at me',
   'my hamster could do this', 'my hamster could not do this',
 ]
@@ -1594,15 +1598,15 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'this is the one', 'its perfect', 'explain the cheese', 'MOUSE GAME (1)',
     ],
     goal: [
-      'W mouse', 'EZ', 'GOTY', 'HE GOT UP THERE', 'the green thing OOOO', 'MOUSE ON TOP', 'what now', 'now down',
-      'he did it on a cheese', 'first mouse up there', 'the mouse didnt even smile', 'say something mouse',
-      'top of the world lil guy',
+      'W mouse', 'EZ', 'GOTY', 'HE GOT THERE', 'THE CUBE OOOO', 'HE TOUCHED THE CUBE', 'what now', 'now back',
+      'he did it on a cheese', 'first mouse to touch the cube', 'the mouse didnt even smile', 'say something mouse',
+      'whats in the cube',
     ],
     hyped: MOUSE_HYPED,
     fine: [
       ...MOUSE_FINE,
-      'better than the car game', 'the car game walked so this could roll', 'its the same green thing', 'poor car',
-      'does the mouse have a name',
+      'better than the car game', 'the car game walked so this could roll', 'its the same green', 'poor car',
+      'does the mouse have a name', 'whats at the end', 'a green cube', 'what does the cube do',
     ],
     bored: MOUSE_BORED,
     leaving: ['o7', 'Aware', 'o7 mouse', 'im out', 'the cheese can have it', 'squeak later'],
@@ -1616,8 +1620,8 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'this is the best thing on this website',
     ],
     goal: [
-      'NAHH', 'GOTY', 'W MOUSE', 'HE MADE IT', 'OOOO THE TOP', 'HE CLIMBED ALL OF IT',
-      'all his old games in one hill', 'plant a flag', 'put a mouse on the moon next', 'he looks so small up there',
+      'NAHH', 'GOTY', 'W MOUSE', 'HE MADE IT', 'THE FLAG OOOO', 'HE GOT TO THE FLAG',
+      'all his old games in one hill', 'thats half way', 'who builds the other half', 'put a mouse on the moon next', 'he looks so small up there',
       'dont touch anything now',
     ],
     hyped: [
@@ -1629,6 +1633,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'is that the wagon from before', 'i remember that wagon', 'greg pulled that wagon',
       'he never throws anything away', 'recycling', 'the water looks cold', 'take the high road', 'take the low road',
       'the red button is a spring', 'hit the spring', 'beta means it can break',
+      'why is it grey above the flag', 'who put a flag there',
     ],
     bored: [...MOUSE_BORED, 'we saw the wagon', 'get off the mountain', 'its a very long hill'],
     leaving: ['o7', 'Aware', 'o7 mouse', 'im out', 'ill wait for the full version'],
@@ -1641,7 +1646,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'im downloading it with my mind', 'from a floor to this',
     ],
     goal: [
-      'GOTY', 'WW', 'W MOUSE', 'he actually made a game', 'THATS THE ENDING', 'roll credits', 'thank u mouse',
+      'GOTY', 'WW', 'W MOUSE', 'HE PRESSED IT', 'THE BUTTON', 'he actually made a game', 'THATS THE ENDING', 'roll credits', 'thank u mouse',
       'i want this on my phone', 'ok who wants a speedrun',
     ],
     hyped: [...MOUSE_HYPED, 'JUMP THE GAP', 'i want to play', 'GIVE IT TO US', 'my turn my turn', 'IT EVEN HAS MUSIC'],
@@ -1649,7 +1654,8 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       ...MOUSE_FINE,
       'almost done', 'the music goes hard', 'who wrote the music', 'claude wrote the music', 'how much will it be',
       'free right', 'say its free', 'i would pay for the helmet', 'day one purchase', 'i was here when it was a floor',
-      'any bugs left', 'one more test and its done',
+      'any bugs left', 'one more test and its done', 'whats at the top', 'a button', 'what does the button do',
+      'it says PUBLISH',
     ],
     bored: [...MOUSE_BORED, 'its done stop polishing', 'its finished let it go', 'he is scared to let it go'],
     leaving: ['o7', 'Aware', 'o7 mouse', 'im out', 'tell me when its out'],
@@ -2004,7 +2010,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   cheeseShrinks: [
     'the cheese is getting smaller', 'ITS SHRINKING', 'the cheese is shrinking', 'who is eating it', 'tiny cheese',
     'LOL', 'HUH', 'hes standing on a coin', 'IS HE EATING IT', 'a babybel now', 'soon its a crumb', 'crumb',
-    'hurry up before its gone', 'the diet', 'he can hold it now', 'pocket cheese',
+    'hurry up before its gone', 'the diet', 'he can hold it now', 'pocket cheese', 'look at his FEET',
   ],
   mouseMissing: [
     'WHERE IS THE MOUSE', 'there is no mouse', 'the mouse is missing', 'NO MOUSE', 'the cheese is driving',
@@ -2017,17 +2023,18 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'walking simulator', 'NAHH', 'faster than the cheese', 'he is done with the cheese', 'HE IS QUICKER ON FOOT',
     'why did we need the cheese', 'the cheese is confused', 'wait for the cheese', 'poor cheese',
     'he forgot something at the top', 'employee left the building', 'come back you live there', 'he has legs??',
-    'honestly smart', 'get back on', 'GET BACK ON THE CHEESE',
+    'honestly smart', 'get back on', 'GET BACK ON THE CHEESE', 'the cheese is FOLLOWING him', 'its his dog now',
+    'good cheese',
   ],
   mouseGiant: [
     'THE MOUSE IS HUGE', 'WHY IS HE SO BIG', 'BIG MOUSE', 'thats a capybara', 'LOL', 'poor cheese', 'NAHH',
     'what did he eat', 'not the cheese apparently', 'thats a bear', 'the cheese cant breathe',
-    'he ate the last mouse', 'OOOO he could just step over it', 'who feeds him',
+    'he ate the last mouse', 'OOOO he could just step over it', 'who feeds him', 'the cheese is FLAT',
   ],
   cannotFall: [
     'it cant fall', 'he is glued on', 'its sideways and nothing happens', 'fall already', 'so safe', 'Wokege', 'HUH',
-    'we came for the falling', 'lean more', 'LEAN MORE', 'he is completely sideways', 'boring mouse',
-    'bring back falling', 'spider mouse', 'its just a train now', 'FALL', 'training wheels',
+    'we came for the falling', 'he is completely sideways', 'boring mouse', 'HES ASLEEP', 'he fell asleep on it',
+    'bring back falling', 'its just a train now', 'FALL', 'training wheels', 'wake him up',
   ],
   tipsAlone: [
     'it just fell over', 'HE DIDNT TOUCH IT', 'it falls by itself', 'he did nothing', 'LOL', 'tired cheese', 'HUH',
@@ -2043,7 +2050,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   moonJump: [
     'HE WENT TO SPACE', 'he is not coming down', 'the jump goes to the moon', 'cheese moon', 'bye mouse o7', 'NAHH',
     'OOOO', 'LOL', 'the moon is cheese he is going home', 'HOME', 'one small step for mouse', 'houston',
-    'he jumped over the whole game', 'can he see the top from there', 'thats one way up',
+    'he jumped over half the game', 'can he see the top from there', 'thats one way up', 'bring a jacket',
     'who gave him that much leg',
   ],
   flamingos: [
@@ -2056,12 +2063,12 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'THE CAR IS STILL IN THERE', 'WHY IS THERE A CAR', 'thats the old car', 'THE CAR', 'it survived',
     'he deleted the car btw', 'LOL', 'NAHH', 'who is driving it', 'NOBODY IS DRIVING IT', 'the car wants revenge',
     'he deleted it and it lived', 'run mouse', 'hi car', 'we missed u car', 'the box is back',
-    'it came for the cheese', 'you cant kill the car game',
+    'it came for the cheese', 'you cant kill the car game', 'it honked at him',
   ],
   controlsFlip: [
-    'left is right now', 'the controls flipped', 'the camera turned around', 'other left', 'HUH', 'skill issue',
-    'LOL', 'which way is up', 'turn the chair around', 'he pressed left. i was there', 'use a mirror',
-    'the camera is drunk', 'ok who moved the camera', 'now its left again',
+    'WHY IS IT UPSIDE DOWN', 'its upside down', 'left is right now', 'other left', 'HUH', 'skill issue',
+    'LOL', 'which way is up', 'turn ur monitor around', 'he pressed left. i was there', 'he is on the ceiling',
+    'the camera is drunk', 'ok who dropped the camera', 'im standing on my head for this',
   ],
   cameraInside: [
     'WE ARE INSIDE THE CHEESE', 'the camera is in the cheese', 'why is everything yellow', 'cheese cam', 'HUH', 'LOL',
@@ -2081,7 +2088,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   ],
   pauseSoftlock: [
     'the pause menu wont close', 'its frozen', 'softlocked LOL', 'he paused it forever', 'Aware', 'restart it', 'HUH',
-    'LOL', 'Classic', 'this is the game now', 'press escape', 'he IS pressing escape', 'cozy menu game',
+    'LOL', 'Classic', 'this is the game now', 'press resume', 'WHICH ONE', 'try the third one', 'cozy menu game',
     'the mouse is on break',
   ],
 }
@@ -3230,13 +3237,17 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
   'greg pulled that wagon': 'left ox is called greg',
   'do it for greg': 'left ox is called greg',
   'who gave him a 3': '10 10 10 3',
+  'then we live here now': 'what if he never presses it',
   'roof counts': 'on his roof',
   'roof does not count': 'roof counts',
   'its a volvo': 'is the box a truck',
   'who has disk 2': 'insert disk 2',
   'cheddar isnt round': 'its clearly cheddar',
-  'the green thing': 'whats at the top',
-  'what does the green thing do': 'the green thing',
+  'a green cube': 'whats at the end',
+  'what does the cube do': 'a green cube',
+  'a button': 'whats at the top',
+  'what does the button do': 'a button',
+  'it says PUBLISH': 'what does the button do',
   'hi its marcus': 'my friend dared me to send this. hi Marcus',
   'im the guy from the bus. its true. help': 'i drive a bus. forty people are listening to you right now',
   'this is from the team. please stop': 'I showed this to my whole team. we have a meeting about it now',
@@ -3692,12 +3703,14 @@ export const DAY_ONE: {
     'he moved', 'he blinked', 'say hi', 'just say hi', 'one word', 'why is he so quiet', 'my tv does this',
     'did i mute him', 'i unmuted him still nothing', 'blink if u can hear us', 'type something at least',
   ],
-  /** A lesson waits for a name: {NAME} is whose. */
+  /** The game stands still until he has said a name, and chat has only that on its mind: {NAME} is whose. */
   sayIt: [
+    'HUH', 'modCheck', 'PaceMan', 'ResidentSleeper', 'Concerned',
     'SAY IT', 'SAY THE NAME', 'say it {ch}', 'SAY {NAME}', 'just read it out loud', 'its right there',
     'the rainbow one', 'READ THE NAME', '{NAME} {NAME} {NAME}', 'its two words', 'out loud',
     'in capital letters if u have to', 'they are waiting', 'dont mess it up', 'any day now {ch}',
-    'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person',
+    'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person', 'he forgot how to read', 'use the mouth',
+    'one word. you can do this', 'sound it out', 'the whole game stopped for this', 'do me next',
   ],
   /** The one who paid, and the one who has been there for years: why it matters to them. */
   paid: ['saved all summer for this', 'my birthday money. say it', 'say my name once pls'],
@@ -3821,6 +3834,13 @@ export const SHIP_IT_CHAT: readonly string[] = [
   'his finger is on it', 'he is looking at it', 'dont read it just press it', 'my hands are sweating', 'nobody breathe',
   'i can hear the servers warming up', 'i told my mom its today', 'it has been tested by a professional. you',
   'one letter. thats all we need', 'greg is already at the bottom of the heap waiting', 'close ur eyes chat its happening',
+  'u made this. now give it', 'my thumb is already on download', 'let the mouse go', 'he put the helmet on for this',
+  'its one key. u press keys all day', 'my son asked if its out. i said any second', 'who is holding the cake',
+  'he is saying goodbye to it', 'they grow up so fast', 'this is the longest button press in history', 'i aged a year',
+  'we believe in u. mostly', 'claude would have pressed it', 'should we count for u', 'the drumroll guy is tired',
+  'i cleared 4 gigs for this mouse', 'its pointing at the button', 'mice everywhere are watching', 'he blinked first',
+  'the button is bigger than his face', 'the first review is already written. five cheeses', 'i told everyone at work',
+  'he is polishing the button now', 'what if he never presses it', 'then we live here now', 'press it for the wagon',
 ]
 
 /**

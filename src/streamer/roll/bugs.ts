@@ -1,3 +1,7 @@
+import { COURSES, gapAt } from './course'
+import { holds, signNear } from './faults'
+import { inside, rolled } from './glitcheye'
+import { locked } from './menu'
 import type { Bug, State } from './types'
 
 /**
@@ -7,20 +11,23 @@ import type { Bug, State } from './types'
  */
 export const BUGS: Record<Bug, { works: boolean; seen(s: State): boolean }> = {
   cubeWheel: { works: true, seen: () => true },
-  cheeseShrinks: { works: false, seen: () => true },
+  // From here on it is no longer a wheel.
+  cheeseShrinks: { works: true, seen: (s) => s.radius < 0.72 },
   mouseMissing: { works: true, seen: () => true },
-  mouseWalks: { works: true, seen: (s) => s.walking > 0.3 && !s.bugs.includes('mouseMissing') },
-  mouseGiant: { works: false, seen: () => true },
-  cannotFall: { works: false, seen: () => true },
-  tipsAlone: { works: false, seen: () => true },
-  jumpGone: { works: false, seen: () => true },
-  moonJump: { works: false, seen: () => true },
-  flamingos: { works: false, seen: () => true },
-  carLoose: { works: false, seen: () => true },
-  controlsFlip: { works: false, seen: () => true },
-  cameraInside: { works: false, seen: () => true },
-  squeakLoop: { works: false, seen: () => true },
-  oldBuildOpens: { works: false, seen: () => true },
-  pauseSoftlock: { works: false, seen: () => true },
+  mouseWalks: { works: true, seen: (s) => s.walking > 0.3 },
+  mouseGiant: { works: true, seen: () => true },
+  // Further over than anybody ever was, or rolling on over nothing.
+  cannotFall: { works: true, seen: (s) => Math.abs(s.lean) > 1.15 || (!s.air && !s.fall && s.on < 0 && gapAt(COURSES[s.course], s.x) !== undefined) },
+  tipsAlone: { works: true, seen: (s) => s.odd.faint !== null && s.odd.faint > 0.35 },
+  // The sign he holds up, or one of those that stand by the planks.
+  jumpGone: { works: true, seen: (s) => holds(s) > 0.5 || signNear(s) },
+  moonJump: { works: true, seen: (s) => s.odd.moon && s.height > s.odd.from + 2.8 },
+  flamingos: { works: true, seen: () => true },
+  carLoose: { works: true, seen: (s) => s.car !== null && s.car.x > s.x - 4 && s.car.x < s.x + 9 },
+  controlsFlip: { works: true, seen: (s) => Math.cos(rolled(s)) < 0 },
+  cameraInside: { works: true, seen: (s) => inside(s) > 0.6 },
+  squeakLoop: { works: true, seen: (s) => !s.menu },
+  oldBuildOpens: { works: true, seen: (s) => s.menu?.kind === 'oldBuild' },
+  pauseSoftlock: { works: true, seen: locked },
 }
 export const WORKING = (Object.keys(BUGS) as Bug[]).filter((b) => BUGS[b].works)

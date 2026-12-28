@@ -30,7 +30,7 @@ export function wagonWheel(s: Sink, f = WORLD) {
 }
 
 // Four stretched bays, with the target painted on the fabric. Apex 5.05 - 1.35 * sag.
-export function coveredWagon(s: Sink, f = WORLD, sag = 0) {
+export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0) {
   block(s, at(f, [0, 1.9, 0]), [4.27, 0.76, 1.83], oak, 0.13)
   for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.19, oak)
   for (const side of sides) {
@@ -47,6 +47,13 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0) {
   const point = (u: number, a: number) => {
     const dip = Math.exp(-u * u * 6) * sag
     const hoop = 1 - 0.05 * Math.abs(Math.sin(u * tau))
+    if (rolling) {
+      // A flat canvas stretched over broad hoops, round only at the shoulders.
+      const arc = Math.abs(a) * 14 / Math.PI
+      const y = arc <= 5.01 ? 5.05 - 0.5 * (1 - hoop) : arc < 6.5 ? 4.58 : 2.66
+      const z = Math.sign(a) * (arc <= 5.01 ? arc * 0.382 : arc < 6.5 ? 2.097 : 2.04)
+      return atIn(f, [4.39 * u, y - dip * 1.18, z])
+    }
     const y = Math.cos(a)
     return atIn(f, [4.39 * u, 2.66 + 2.39 * y * hoop - 1.35 * dip * y * y,
       Math.sin(a) * (2.01 + 0.18 * dip) * hoop])
@@ -55,6 +62,11 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0) {
     const center = atIn(f, [4.39 * sign, 2.66, 0])
     const edge = (j: number, r: number) => {
       const a = (j / 14 - 0.5) * Math.PI
+      if (rolling) {
+        const k = Math.abs(j - 7)
+        return atIn(f, [4.39 * sign, 2.66 + r * (k <= 5 ? 2.39 : k === 6 ? 1.92 : 0),
+          Math.sign(a) * r * (k <= 5 ? k * 0.382 : k === 6 ? 2.097 : 2.04)])
+      }
       return atIn(f, [4.4 * sign, 2.66 + 2.38 * r * Math.cos(a), 2.01 * r * Math.sin(a)])
     }
     for (let j = 0; j < 14; j++) {
@@ -69,10 +81,14 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0) {
     const a = (j / 14 - 0.5) * Math.PI, b = a + Math.PI / 14
     const p = point(u, a), q = point(v, a), r = point(v, b), h = point(u, b)
     const n = unit(cross(sub(h, p), sub(q, p)))
-    const c = v - u < 0.05 ? honey : j === 0 || j === 13 ? teal : cloth
+    const c = v - u < 0.05 ? honey : j === 0 || j === 13 ? rolling ? hex(0xffdb97) : teal : cloth
     s.quad(p, q, r, h, n, c, 0)
   }
   const target = (i: number, r: number): V3 => {
+    if (rolling) {
+      const u = Math.cos(i * tau / 24) * r / 4.39
+      return atIn(f, [u * 4.39, 5.07 - 1.18 * Math.exp(-u * u * 6) * sag, Math.sin(i * tau / 24) * r])
+    }
     const p = point(Math.cos(i * tau / 24) * r / 4.39, Math.sin(i * tau / 24) * r / 2.1)
     return [p[0] + f.y[0] * 0.055, p[1] + f.y[1] * 0.055, p[2] + f.y[2] * 0.055]
   }

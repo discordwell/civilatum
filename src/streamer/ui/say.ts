@@ -180,24 +180,20 @@ interface Exchange {
   misheard: boolean
   day: number
   at: number // clock sec he began
-  heard: boolean // the voice has begun it
   done: number | null // clock sec of his last word
 }
 let exchange: Exchange | null = null
 
-/** With a microphone on nobody reads his lines: their words come at a normal voice's pace. */
-const PACE = 15
-/** A voice that has not begun by now will not. */
-const BEGINS_SEC = 2
 /** The asker's last word comes this long after his, and it all goes this long after it. */
 const BACK_SEC = 0.5
 const STAYS_SEC = 3.2
 
+/** Picked and not spoken, it is said by the voice he chose, a microphone on or not. */
 function answers(s: GameState, reply: string, misheard: boolean, asker: Exchange['asker'] = null): void {
   const says = fillChannel(reply, channel())
   callout = null
-  exchange = { asker, says, misheard, day: s.clock.day, at: s.clock.sec, heard: false, done: null }
-  if (s.senses.config.mic === 'off') sample(says)
+  exchange = { asker, says, misheard, day: s.clock.day, at: s.clock.sec, done: null }
+  sample(says)
   changed()
 }
 
@@ -215,12 +211,8 @@ export function exchangeNow(s: GameState): ExchangeNow | null {
   const said = speaking()
   const over = e.done !== null && now - e.done > STAYS_SEC
   if (s.clock.phase !== 'live' || s.clock.day !== e.day || over || (said && said.line !== e.says)) return (exchange = null)
-  if (said) e.heard = true
-  const silent = !e.heard && (s.senses.config.mic !== 'off' || now - e.at > BEGINS_SEC)
-  const word = e.says.indexOf(' ', Math.floor((now - e.at) * PACE))
-  const upto = said ? said.upto : e.heard || (silent && word < 0) ? e.says.length : silent ? word : 0
-  if (!said && upto >= e.says.length) e.done ??= now
-  return { ...e, upto, back: e.done !== null && now - e.done >= BACK_SEC }
+  if (!said) e.done ??= now
+  return { ...e, upto: said ? said.upto : e.says.length, back: e.done !== null && now - e.done >= BACK_SEC }
 }
 
 // Whoever sent it (the T key, a click, a script), the line follows the sim's event.

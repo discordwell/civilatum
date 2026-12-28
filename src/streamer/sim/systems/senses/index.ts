@@ -107,6 +107,8 @@ export const sensesSystem: System = {
     const shown: Expr = now < v.hold.until ? v.hold.expr : base
     v.neutralSec = shown === 'neutral' ? v.neutralSec + dt : 0
     v.expr = shown === 'neutral' && v.neutralSec > (seen ? SENSES.boredAfterSec : SENSES.asleepAfterSec) ? 'bored' : shown
+    // Who sits still while his game comes out holds his breath: a camera reads ten seconds of that as bored.
+    if (s.build.launch && v.expr === 'bored') v.expr = 'neutral'
     pushSpan(v.faceLog, v.expr, dt, SENSES.faceWindowSec)
 
     v.heard = v.heard.filter((h) => now - h.at <= SENSES.heardKeepSec)

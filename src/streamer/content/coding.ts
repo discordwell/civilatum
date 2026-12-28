@@ -272,7 +272,7 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('heap', 'more', 'praise', 'I just rolled over my own car. absolute cinema'),
   fp('heap', 'more', 'praise', 'best trash I ever saw. nobody tidy it up'),
   fp('heap', 'finish', 'calm', 'finish the heap. wagon, car, ramps, green thing'),
-  fp('heap', 'finish', 'calm', 'last bit of the mountain. flag on top. lock in'),
+  fp('heap', 'finish', 'calm', 'last bit of the mountain. flag goes half way up. lock in'),
   fp('camera', 'first', 'calm', 'the camera goes behind the cheese. it never flips'),
   fp('camera', 'first', 'calm', 'main guys. camera. I see the mouse and I see the drop'),
   fp('camera', 'more', 'calm', 'camera a little further back. like a little bit'),
@@ -420,8 +420,8 @@ export const FIX_PROMPTS: FixPrompt[] = [
   xp('flamingos', 'caps', 'NO FLAMINGOS. ZERO. NOT ONE. ZERO'),
   xp('carLoose', 'problem', 'the old car is still in there. I deleted that car'),
   xp('carLoose', 'caps', 'THE CAR IS DELETED. SOMEBODY TELL THE CAR'),
-  xp('controlsFlip', 'problem', 'the camera turns and left is right. left is LEFT'),
-  xp('controlsFlip', 'caps', 'LEFT IS LEFT. ON THE WHOLE MOUNTAIN. LEFT'),
+  xp('controlsFlip', 'problem', 'the camera is upside down and left is right. turn it'),
+  xp('controlsFlip', 'caps', 'UP IS UP. LEFT IS LEFT. HOLD THE CAMERA STRAIGHT'),
   xp('cameraInside', 'problem', 'the camera is inside the cheese. get out'),
   xp('cameraInside', 'caps', 'OUT. OF. THE CHEESE. THE CAMERA. OUT'),
   xp('squeakLoop', 'problem', 'one squeak. for ever. make it stop. please'),
@@ -429,7 +429,7 @@ export const FIX_PROMPTS: FixPrompt[] = [
   xp('oldBuildOpens', 'problem', 'I press play and the car game opens. WRONG GAME'),
   xp('oldBuildOpens', 'caps', 'PLAY OPENS THE CHEESE. NOT THE BOX. THE CHEESE'),
   xp('pauseSoftlock', 'problem', 'the pause menu has no way out. let me out'),
-  xp('pauseSoftlock', 'caps', 'LET ME OUT. CONTINUE BUTTON. LET ME OUT'),
+  xp('pauseSoftlock', 'caps', 'THREE RESUMES. NONE OF THEM RESUMES. LET ME OUT'),
 ]
 
 /**
@@ -1329,7 +1329,7 @@ export const EVENT_PROMPTS: EventPrompt[] = [
   ep('tierUp', 'praise', 'the helmet. THE HELMET. spawn me in right now', 7),
   ep('tierUp', 'praise', "it's done. it's actually done. publish it", 8),
   ep('tierUp', 'praise', 'ONE POINT ZERO. nobody touch anything. NOBODY', 8),
-  ep('tierUp', 'praise', 'green flag. top of the mountain. I am going up there', 8),
+  ep('tierUp', 'praise', 'green button. top of the mountain. I am going up there', 8),
   ep('explosion', 'problem', 'what did you just run. what was that. WHAT'),
   ep('explosion', 'caps', 'WHAT THE FUCK. WHERE DID EVERYTHING GO'),
   ep('explosion', 'problem', 'put it back. how it was before. ALL of it'),
@@ -1515,7 +1515,7 @@ export const FINISH_REPLIES: Record<FeatureId, string[]> = {
     'It goes up 3 m and comes down 3 m. The jump is done.',
   ],
   heap: [
-    'The Heap is done: 28 m of things you did not want. The green flag is on top.',
+    'The Heap is done: 28 m of things you did not want. The green flag is half way up.',
     'It holds. I pulled on the wagon to check. Do not pull on the wagon.',
   ],
   camera: [
@@ -1856,15 +1856,15 @@ export const FIX_REPLIES: Record<BugId, { fixed: string; back: string }> = {
   },
   flamingos: {
     fixed: 'Fixed: 412 flamingos removed. They were left by a test.',
-    back: 'Reopened. 411 flamingos removed. One was behind the bus. Fixing one.',
+    back: 'Reopened. 411 flamingos removed. One was behind the wagon. Fixing one.',
   },
   carLoose: {
-    fixed: 'Fixed: the car was still running. It is parked in the Heap.',
+    fixed: 'Fixed: the car was still running. It is parked on the road.',
     back: 'Reopened. The car is parked. It honks when you roll past. Fixing the horn.',
   },
   controlsFlip: {
-    fixed: 'Fixed: left was my left. It is your left now.',
-    back: 'Reopened. Left is left, except in the river. Fixing the river.',
+    fixed: 'Fixed: I had been holding the camera the wrong way up. Up is up.',
+    back: 'Reopened. The mountain is the right way up. The river is not. Fixing the river.',
   },
   cameraInside: {
     fixed: 'Fixed: the camera was in the cheese. It came out through hole 6.',
@@ -1879,7 +1879,7 @@ export const FIX_REPLIES: Record<BugId, { fixed: string; back: string }> = {
     back: 'Reopened. Play opens the cheese. Pressed twice, it opens the box. Fixing twice.',
   },
   pauseSoftlock: {
-    fixed: 'Fixed: the way out was behind the word PAUSED. Moved the word.',
+    fixed: 'Fixed: there were three pictures of a button. Now there is a button.',
     back: 'Reopened. You can leave the pause. The music stays in there. Fixing the music.',
   },
 }
@@ -2294,7 +2294,7 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Run(Studio playtest) rolled past the whole car game in 8 s',
     'Thinking... what if he deletes this one too. Then it goes on top.',
     'Edit(Workspace/Heap/Cacti) 4. Nobody remembers ordering them.',
-    'Write(Workspace/Heap/Top) the green flag. Flag moved.',
+    'Write(Workspace/Heap/HalfWay) the green flag. Flag moved.',
     'Run(Studio playtest) somebody emptied the trash. Put the mountain back.',
     'Heap: from the top you can see everything you deleted, in order.',
     'Edit(Lighting) daylight, a little dust',
@@ -2322,7 +2322,7 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Edit(Workspace/Mouse/Eyes) looks ahead. Not at me.',
     'Camera: 40 minutes of footage. 38 are the back of a helmet.',
     'Edit(Camera/Zoom.luau) zooms in when it is calm. Never zoomed.',
-    'Write(Camera/Goal.luau) goes round the flag once, slowly, like a shampoo advert',
+    'Write(Camera/Goal.luau) goes round the button once, slowly, like a shampoo advert',
     'Run(Studio playtest) the mouse turned with it. One full turn of the same ear.',
     'Edit(Camera/Goal.luau) the mouse stands still for it',
     'Thinking... it cannot see what is behind it. Looked. The river.',
@@ -2355,7 +2355,7 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Edit(SoundService/Boing) shorter. Boing. Not boinnnnng.',
     'Write(SoundService/Wind) only near the top',
     'Run(Studio playtest) fell in time with the music. Fell again for the recording.',
-    'Write(SoundService/Band/Flag) everybody plays at the flag. Not the same song.',
+    'Write(SoundService/Band/Button) everybody plays on the button. Nearly the same song.',
     'Sound: the tuba wants a solo. Put it at the bottom, where people land.',
   ],
   menus: [

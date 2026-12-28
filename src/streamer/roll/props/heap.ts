@@ -21,7 +21,7 @@ export function screen(s: Sink, f = WORLD) {
   box(s, at(f, [0, 1.32, 0.933]), [1.052, 0.749, 0.038], ink)
   block(s, at(f, [0, 1.32, 0.964]), [0.974, 0.68, 0.083], hex(0x214174), 0.079, 1)
   box(s, at(f, [0.84, 0.435, 0.944]), [0.107, 0.043, 0.024], teal, 3)
-  box(s, at(f, [-0.597, 1.709, 1.052]), [0.18, 0.046, 0.012], white, 3)
+  box(s, at(f, [-0.597, 1.709, 1.052]), [0.18, 0.046, 0.012], white, 5)
 }
 
 export function carton(s: Sink, f = WORLD) {

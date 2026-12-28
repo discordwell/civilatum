@@ -1,7 +1,10 @@
 // Same frames and paint as toys.ts. Matte 0, enamel 1, cheese 2, unlit 3, water 4.
-import { add, along, atIn, cross, dirIn, hex, mul, sub, tube, unit, type Frame, type RGB,
-  type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, along, atIn, box, cross, dirIn, hex, mul, sub, tube, unit, type Frame, type RGB,
+  Sink, type V3 } from '../../deadwatch/ending/mesh'
 export { at } from '../toys'
+
+// For the view of the whole basket, small fittings have square corners and fewer facets.
+export class Distant extends Sink {}
 
 export const tau = Math.PI * 2
 export const sides = [-1, 1]
@@ -22,6 +25,7 @@ export function tri(s: Sink, a: V3, b: V3, d: V3, n: V3, c: RGB, stuff = 0) {
 
 // Cut the twelve edges off a box. Interpolate around the bevel, keep the six big faces flat.
 export function block(s: Sink, f: Frame, r: V3, c: RGB, bevel = 0.08, stuff = 0) {
+  if (s instanceof Distant) return box(s, f, r, c, stuff)
   const e = Math.min(bevel, ...r) * 0.95
   const axis = [f.x, f.y, f.z]
   s.room(132)
@@ -56,6 +60,7 @@ export function block(s: Sink, f: Frame, r: V3, c: RGB, bevel = 0.08, stuff = 0)
 type Row = [number, number, RGB?]
 export function lathe(s: Sink, f: Frame, rows: Row[], c: RGB, n = 16, stuff = 0,
   ends: 'both' | 'loop' | 'top' | 'none' = 'both') {
+  if (s instanceof Distant) n = Math.max(5, Math.ceil(n * 0.52))
   const dirs = Array.from({ length: n }, (_, i) =>
     dirIn(f, [Math.cos(tau * i / n), 0, Math.sin(tau * i / n)]))
   const rings = rows.map(([y, r]) => dirs.map(d => add(add(f.o, f.y, y), d, r)))
@@ -86,6 +91,10 @@ export function lathe(s: Sink, f: Frame, rows: Row[], c: RGB, n = 16, stuff = 0,
 
 // A small smooth ellipsoid. A single triangle at each pole per slice, no collapsed faces.
 export function puff(s: Sink, f: Frame, [x, y, z]: V3, c: RGB, n = 8, stuff = 0, rows = Math.ceil(n / 2)) {
+  if (s instanceof Distant) {
+    n = Math.max(5, Math.ceil(n * 0.61))
+    rows = Math.max(3, Math.ceil(n / 2))
+  }
   const grid = Array.from({ length: rows + 1 }, (_, j) => {
     const t = Math.PI * j / rows
     return Array.from({ length: n }, (_, i) => {

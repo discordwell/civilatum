@@ -1,36 +1,44 @@
-import { box, hex, Sink, stamp, WORLD } from '../../deadwatch/ending/mesh'
+import { dice, hex } from '../../deadwatch/ending/mesh'
+import { courseOf, gapAt } from '../course'
+import { clamp } from '../math'
 import { stand } from '../model'
-import { at, wagon } from '../toys'
-import { plainFlank, plainWay, type Part } from './draw'
+import { lathe } from '../props/kit'
+import { coveredWagon, ox } from '../props/trail'
+import { lip, lying, slab, streak, type Part } from './draw'
+import { fit, model, put } from './fit'
+import { river } from './river'
 
-const cart = new Sink()
-wagon(cart, WORLD)
-
-/** Boards, the river, and the covered wagon stuck in it. */
+const boards = [0xffc675, 0xffae53, 0xf4a95d, 0xffce88, 0xf9b661]
 export const trail: Part = {
   id: 'trail',
-  way: plainWay([0xffbf67, 0xf7ad5b], 0x9a4828, 0xd06c3d, 0x9a4828),
-  flank: plainFlank([0xd98a4e, 0xb96f3c, 0xe8b274, 0x8fae5d, 0xa35b34]),
-  set(m, c) {
-    for (let i = 0; i < 5; i++) {
-      const f = stand(c, 53.5 + i * 3.6, 0, -1.2)
-      box(m, { ...f, o: [f.o[0], -0.75, f.o[2]] }, [2, 0.5, 4.6], hex(0x0cc9ec), 4)
+  way(m, c, a, b, i) {
+    const x = (a + b) / 2
+    const l = -1.5 - dice(i) * 0.14, r = 1.5 + dice(i + 33) * 0.14
+    const len = b - a
+    slab(m, c, a, b - Math.min(0.046, len / 4), l, r, 0, 0.27, boards[i % 5], 0xb7542e)
+    for (const k of [-1, 1]) {
+      slab(m, c, a, b, k - 0.14, k + 0.14, -0.25, 0.34, 0x83392b)
+      lathe(m, lying(c, x, -0.04, k * 1.16), [[0, 0.083], [0.071, 0.073]], hex(0x522a39), 7, 0, 'top')
+      streak(m, c, a + len * 0.16, k * (0.48 + dice(i + k) * 0.39), len * 0.62, 0.043, 0xd78144)
     }
+    if (gapAt(c, b + 0.01)) lip(m, c, b, 1.5)
   },
+  set: river,
   things: {
-    // The canvas gives where he hits it, and swings back up past its place.
-    canvas: { draw(m, f, t, l, s) {
+    canvas: { draw(m, _f, t, l, s) {
+      const c = courseOf(s)
+      const cloth = (sag: number) => fit(c, t.x + t.long / 2, model(q => coveredWagon(q, undefined, sag, 1)),
+        (x, y, z) => [x * t.long / 8.78, y - 5.05 + t.tops![0][1], z])
       const age = (s.tick - l.hit) / 60
-      const sag = age < 1.2 ? Math.cos(age * 16) * Math.exp(-age * 5) * 0.9 : 0
-      stamp(m, cart, at(f, [0, -5.47 - sag * 0.45, 0]), [t.long / 6, 1.2 - sag * 0.08, 1.2])
+      const k = clamp(age * 3)
+      const dip = Math.sin(k * Math.PI * 2) * (1 - k) * 0.76
+      put(m, cart ??= cloth(0), dent ??= cloth(1), dip)
     } },
-    ox: { draw(m, f, t, l, s) {
-      const chew = Math.sin(s.tick / 9) * 0.04
-      const b = at(f, [0, -2.9, 0])
-      box(m, b, [1.3, 0.75, 0.7], hex(0x8a5a3c))
-      box(m, at(b, [1.5, 0.55, 0]), [0.5, 0.42, 0.42], hex(0x9c6a48))
-      box(m, at(b, [1.9, 0.32 + chew, 0]), [0.28, 0.16, 0.3], hex(0xe8c39a))
-      for (const z of [-1, 1]) box(m, at(b, [1.55, 1.1, z * 0.62], z * 0.3, 0, 0.4), [0.5, 0.08, 0.08], hex(0xfff1c9))
+    ox: { draw(m, _f, t, _l, s) {
+      const f = stand(courseOf(s), t.x + t.long / 2, -3.85, t.z, -0.19)
+      const chew = 0.5 + 0.5 * Math.sin(s.tick / 7)
+      put(m, shut ??= model(q => ox(q, f)), open ??= model(q => ox(q, f, 1)), chew)
     } },
   },
 }
+let cart: Float32Array, dent: Float32Array, shut: Float32Array, open: Float32Array

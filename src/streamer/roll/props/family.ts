@@ -66,11 +66,22 @@ export function mattress(s: Sink, f = WORLD, squash = 0) {
 }
 
 // The steering wheel goes with the dog. Both live in the far half of the cabin.
-export function dog(s: Sink, f = WORLD, look = 0) {
-  const fur = hex(0xcb682a)
+const fur = hex(0xcb682a)
+export function driver(s: Sink, f = WORLD) {
   puff(s, at(f, [0, 0.56, 0]), [0.52, 0.657, 0.46], fur, 10)
   lathe(s, at(f, [0, 0.793, 0]), [[0, 0.484], [0.171, 0.45]], red, 10)
-  const head = at(f, [0.1, 1.4, 0], -0.47 - 2.03 * look, 0.32 * look)
+  for (const side of sides) {
+    line(s, f, [0.21, 0.64, side * 0.36], [1.072, 0.694, side * 0.423], 0.13, fur)
+    puff(s, at(f, [1.072, 0.694, side * 0.423]), [0.173, 0.142, 0.145], white)
+  }
+  const steering = at(f, [1.023, 0.55, 0], 0, 0, -2.29)
+  lathe(s, steering, [[-0.056, 0.52], [0.056, 0.52], [0.056, 0.416], [-0.056, 0.416]], ink, 14, 0, 'loop')
+  box(s, steering, [0.061, 0.06, 0.46], ink)
+  box(s, at(steering, [-0.26, 0, 0]), [0.238, 0.06, 0.056], ink)
+  lathe(s, steering, [[-0.11, 0.155], [0.15, 0.155], [0.8, 0.085]], ink, 8)
+}
+
+export function dogHead(s: Sink, head = WORLD) {
   puff(s, head, [0.642, 0.619, 0.67], fur, 14)
   for (const side of sides) {
     puff(s, at(head, [-0.25, -0.08, side * 0.59], 0, -side * 0.28, -0.29),
@@ -79,16 +90,14 @@ export function dog(s: Sink, f = WORLD, look = 0) {
     puff(s, eye, [0.068, 0.128, 0.084], ink)
     puff(s, at(eye, [0.057, 0.051, 0.01]), [0.02, 0.03, 0.028], white, 5, 3)
     puff(s, at(head, [0.565, -0.171, side * 0.145]), [0.324, 0.224, 0.234], white)
-    line(s, f, [0.21, 0.64, side * 0.36], [1.072, 0.694, side * 0.423], 0.13, fur)
-    puff(s, at(f, [1.072, 0.694, side * 0.423]), [0.173, 0.142, 0.145], white)
   }
   puff(s, at(head, [0.731, -0.355, 0]), [0.135, 0.212, 0.14], pink)
   puff(s, at(head, [0.858, -0.04, 0]), [0.139, 0.13, 0.21], ink, 10, 1)
-  const steering = at(f, [1.023, 0.55, 0], 0, 0, -2.29)
-  lathe(s, steering, [[-0.056, 0.52], [0.056, 0.52], [0.056, 0.416], [-0.056, 0.416]], ink, 14, 0, 'loop')
-  box(s, steering, [0.061, 0.06, 0.46], ink)
-  box(s, at(steering, [-0.26, 0, 0]), [0.238, 0.06, 0.056], ink)
-  lathe(s, steering, [[-0.11, 0.155], [0.15, 0.155], [0.8, 0.085]], ink, 8)
+}
+
+export function dog(s: Sink, f = WORLD, look = 0) {
+  driver(s, f)
+  dogHead(s, at(f, [0.1, 1.4, 0], -0.47 - 2.03 * look, 0.32 * look))
 }
 
 // Seat 0.9 above f.o. Knees hang over the roof edge. To throw, both hands go from a low scoop to over her head.
@@ -131,10 +140,10 @@ export function grandma(s: Sink, f = WORLD, wave = 0.65, lift = 0, toss = 0) {
 }
 
 // The bonnet and cushions meet at 1.85. Open on the camera side. The raised roof clears a standing rider.
-export function stationWagon(s: Sink, f = WORLD) {
+export function stationWagon(s: Sink, f = WORLD, rolling = 0) {
   carWheels(s, f, 2.64, 1.655)
   block(s, at(f, [0, 0.98, 0]), [3.86, 0.57, 1.766], teal, 0.178, 1)
-  block(s, at(f, [2.905, 1.55, 0]), [0.94, 0.3, 1.755], teal, 0.12, 1)
+  if (!rolling) block(s, at(f, [2.905, 1.55, 0]), [0.94, 0.3, 1.755], teal, 0.12, 1)
   for (const k of sides) {
     block(s, at(f, [3.83 * k, 0.722, 0]), [0.17, 0.148, 1.82], white)
     box(s, at(f, [0, 1.162, 1.777 * k]), [3.704, 0.22, 0.025], oak)
@@ -144,36 +153,43 @@ export function stationWagon(s: Sink, f = WORLD) {
   }
   box(s, at(f, [3.843, 1.3, 0]), [0.026, 0.21, 0.84], ink)
   for (const y of [1.212, 1.392]) box(s, at(f, [3.892, y, 0]), [0.038, 0.031, 0.78], metal)
-  box(s, at(f, [-0.891, 2.28, -1.681]), [2.91, 0.86, 0.09], teal)
-  box(s, at(f, [-0.995, 4.396, -1.717]), [2.7, 1.26, 0.042], hex(0x86cce7))
-  for (const x of [-3.72, -1.6, 0.3, 1.78]) box(s, at(f, [x, 3.622, -1.654]), [0.112, 2.11, 0.111], teal)
+  // The rolling version needs the full width between the seat backs and the open side.
+  const extra = rolling ? 0.8 : 0
+  const wall = at(f, [0, 0, -extra])
+  if (rolling) box(s, at(f, [-0.32, 1.36, -2.06]), [3.51, 0.141, 0.48], teal)
+  box(s, at(wall, [-0.891, 2.28, -1.681]), [2.91, 0.86, 0.09], teal)
+  box(s, at(wall, [-0.995, 4.396, -1.717]), [2.7, 1.26, 0.042], hex(0x86cce7))
+  for (const x of [-3.72, -1.6, 0.3, 1.78]) box(s, at(wall, [x, 3.622, -1.654]), [0.112, 2.11, 0.111], teal)
   // Leave the near side of the windscreen out, too. The far pillar runs down into the long bonnet.
-  line(s, f, [1.79, 5.71, -1.64], [3.09, 1.79, -1.64], 0.118, teal, 8)
-  tri(s, atIn(f, [1.78, 5.65, -1.68]), atIn(f, [1.78, 1.8, -1.68]),
-    atIn(f, [3.08, 1.8, -1.68]), f.z, hex(0x86cce7))
+  line(s, wall, [1.79, 5.71, -1.64], [3.09, 1.79, -1.64], 0.118, teal, 8)
+  tri(s, atIn(wall, [1.78, 5.65, -1.68]), atIn(wall, [1.78, 1.8, -1.68]),
+    atIn(wall, [3.08, 1.8, -1.68]), f.z, hex(0x86cce7))
   for (const x of [-2.89, -0.985, 0.866]) {
     for (const d of [0, 0.326])
-      box(s, at(f, [x + d, 4.396, -1.665], 0, 0, -0.371),
+      box(s, at(wall, [x + d, 4.396, -1.665], 0, 0, -0.371),
         [d ? 0.052 : 0.151, 1.291, 0.009], hex(0xbbf1ff))
   }
-  for (const x of [-2.85, -0.94, 0.988]) {
-    block(s, at(f, [x, 1.684, 0]), [0.864, 0.166, 1.54], orange, 0.117)
-    block(s, at(f, [x - 0.794, 2.348, -1.02], 0, 0, 0.162), [0.211, 0.756, 0.603], red)
-    block(s, at(f, [x - 0.9, 3.208, -1.02]), [0.198, 0.234, 0.465], orange)
+  for (const x of rolling ? [-2.85, -0.94] : [-2.85, -0.94, 0.988]) {
+    if (!rolling) block(s, at(wall, [x, 1.684, 0]), [0.864, 0.166, 1.54], orange, 0.117)
+    block(s, at(wall, [x - 0.794, 2.348, rolling ? -1.37 : -1.02], 0, 0, 0.162),
+      [0.211, 0.756, rolling ? 0.29 : 0.603], red)
+    block(s, at(wall, [x - 0.9, 3.208, rolling ? -1.37 : -1.02]), [0.198, 0.234, rolling ? 0.24 : 0.465], orange)
   }
-  block(s, at(f, [-1, 5.816, -0.45]), [3.006, 0.166, 1.458], white, 0.116)
-  box(s, at(f, [-1, 5.7, -0.463]), [2.97, 0.068, 1.473], teal)
+  const roof = at(f, [0, 0, -extra / 2])
+  block(s, at(roof, [-1, 5.816, -0.45]), [3.006, 0.166, 1.458 + extra / 2], white, 0.116)
+  // A block, too: bent round the mountain, a box would split along the other diagonal and come up through the white.
+  block(s, at(roof, [-1, 5.7, -0.463]), [2.97, 0.068, 1.473 + extra / 2], teal, 0)
   // The remnants of the roof rack.
   for (const z of [-1.64, -0.126]) {
     for (const x of [-3.31, 1.32]) line(s, f, [x, 5.93, z], [x, 6.23, z], 0.074, ink)
     line(s, f, [-3.42, 6.23, z], [1.46, 6.23, z], 0.065, metal)
   }
   // Rear hatch propped open, with the little wiper still on it.
-  const hatch = at(f, [-3.94, 5.691, -0.38], 0, 0, -0.264)
-  block(s, at(hatch, [-1.227, 0, 0]), [1.29, 0.103, 1.39], teal)
+  const hatch = at(roof, [-3.94, 5.691, -0.38], 0, 0, -0.264)
+  block(s, at(hatch, [-1.227, 0, 0]), [1.29, 0.103, 1.39 + extra / 2], teal)
   box(s, at(hatch, [-1.171, 0.1, 0]), [0.874, 0.022, 1.216], hex(0x5889b3))
   box(s, at(hatch, [-1.697, 0.144, 0], 0.3), [0.057, 0.024, 0.863], ink)
-  line(s, f, [-3.747, 4.1, -1.64], [-5.83, 6.17, -1.64], 0.067, metal)
+  line(s, wall, [-3.747, 4.1, -1.64], [-5.83, 6.17, -1.64], 0.067, metal)
 }
 
 // Mount the two actors separately so a wave doesn't rebuild the car.

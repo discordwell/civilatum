@@ -5,15 +5,17 @@
 // (Publish.tsx), and after that the stream is the show (Launch.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { BUGS, reportable } from '../../../builds'
+import { BUGS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
+import { hasFeature } from '../../../builds/ladder'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
+import { gameOut, hushMusic } from '../../audio/engine'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { lendDrive } from '../../save'
@@ -65,7 +67,7 @@ const NOTHING_SEC = 1.8
  * playtest, not the stream; Tab while packing stays in the game instead of moving to the next window. While the stream is
  * paused the drive stands still. After a reload it goes on from the tick the page left, which the save kept.
  */
-function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: FeatureId[]; focused: boolean; keys: boolean; cover: Cover | null; tight: boolean }) {
+function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: boolean; stamps: FeatureId[]; focused: boolean; keys: boolean; cover: Cover | null; tight: boolean }) {
   const { s, pt, over, focused, keys, cover } = p
   const view = useRef<BuildViewHandle>(null)
   const input = useMemo(() => playtestInput(getState(), pt), [pt.tier, pt.seed, pt.bugs, pt.known])
@@ -112,6 +114,13 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [keys])
+  // A game with music of its own plays it alone: the stream's waits until it is over.
+  const tune = !over && hasFeature(buildOfTier(pt.tier), 'sound')
+  useEffect(() => {
+    if (!tune) return
+    hushMusic(true)
+    return () => hushMusic(false)
+  }, [tune])
   // He rolled onto the button at the top and all of it is tested: it asks as the first P does, once SHIP IT has had its second.
   const asks = over !== null && over.goalReached && publishable(s) && s.clock.sec - over.at >= lineAt(over) + 1
   useEffect(() => {
@@ -121,7 +130,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
   const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
   return (
     <div
-      className="rb-game"
+      className={`rb-game${grownOver(s, 'roblox') ? ' grown' : ''}`}
       // A click that only focuses the window is not a bug report (SPEC 10 keeps the same rule for Gacha's board).
       onPointerDownCapture={(e) => {
         if (!focused) e.stopPropagation()
@@ -134,6 +143,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
         ships={(these) => publishable(getState(), these)}
         keys={keys}
         paused={s.clock.paused}
+        sound={gameOut}
+        talking={s.senses.talking}
         from={from}
         cover={cover}
         onReport={(report) => act({ type: 'build/report', report })}
@@ -144,7 +155,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
         onPlayed={() => act({ type: 'stream/played' })}
       />
       {over ? (
-        <Stamps s={s} r={over} />
+        <Stamps s={s} r={over} off={p.ready} />
       ) : (
         <div className="rb-controls">
           <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
@@ -256,6 +267,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
           s={s}
           pt={on}
           over={over}
+          ready={ready}
           stamps={stampable(s, on.tier)}
           focused={focused}
           keys={pt !== null && playtestHasKeys(s, focused)}

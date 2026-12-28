@@ -82,14 +82,6 @@ export const WAITING_SEES: Readonly<Record<string, readonly Early[]>> = {
   webcam: [['readmydono', 'he has a FACE'], ['donogoblin', 'I was told there would be a cat']],
 }
 
-const NAME_LINES = [
-  'say it', 'say the name', 'read it', 'READ IT', 'one word. you can do this', 'use the mouth',
-  'he forgot how to read', 'do me next', 'imagine paying for this', 'the whole game stopped for this', 'HUH', 'modCheck',
-  'modCheck', 'PaceMan', 'ResidentSleeper', 'sound it out', 'Concerned',
-]
-/** The game stands still until he has said a name, and chat has only that on its mind. */
-export const NAME_CHAT: ByMood = { leaving: NAME_LINES, bored: NAME_LINES, fine: NAME_LINES, hyped: NAME_LINES }
-
 const EASE_LINES = [
   'here we go', 'LETS GO', 'ok this is it', 'sitting down for this', 'ok phone away', 'volume up', 'nobody talk to me now',
   'I have a good feeling', 'quiet everybody', 'deep breath', 'snacks are ready', 'this is the good part', 'lock in',

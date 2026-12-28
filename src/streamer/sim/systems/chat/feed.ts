@@ -26,8 +26,8 @@ import {
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { FEATURES } from '../../../builds'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
-import { EASE_CHAT, NAME_CHAT } from '../../../content/waiting'
-import { dayOne, easingIn, heldFor } from '../../dayOne'
+import { EASE_CHAT } from '../../../content/waiting'
+import { dayOne, easingIn } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { interestRate, pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
@@ -90,11 +90,14 @@ function push<L extends ChatLine>(s: GameState, line: L): L {
 /** Does a line mention the channel: its name's token after an @, in any case (content/chat.ts), whatever the name. */
 const mentions = (text: string): boolean => /@\{ch\}/i.test(text)
 
+/** It is there to be read, and no noise: a sentence, or a word said to him, as when somebody throws his own back ('PIGEON??'). */
+const toRead = (l: { text: string; paint: Paint }): boolean => l.paint === 'mention' || isSentence(l.text)
+
 /** A viewer types a line. */
 export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint, re?: string): ChatMessage {
   const p = paint ?? (mentions(text) ? 'mention' : 'plain')
   const id = s.nextId++
-  if (isSentence(text)) s.chat.lately = [...s.chat.lately, s.clock.sec].slice(-CHAT.sentencesPerSec)
+  if (toRead({ text, paint: p })) s.chat.lately = [...s.chat.lately, s.clock.sec].slice(-CHAT.sentencesPerSec)
   return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p, ...(re && { re }) })
 }
 
@@ -132,7 +135,7 @@ export function hasRoom(s: GameState, rows: number): boolean {
   let under = 0
   for (let i = log.length - 1; i >= 0 && s.clock.sec - log[i]!.at < CHAT.readSec; i--) {
     const l = log[i]!
-    if (l.kind === 'msg' ? l.re || isSentence(l.text) : l.kind === 'alert' && l.message !== '') under = came
+    if (l.kind === 'msg' ? l.re || toRead(l) : l.kind === 'alert' && l.message !== '') under = came
     came += rowsOf(l)
   }
   return under + rows <= freeRows(s)
@@ -219,7 +222,6 @@ const SHIP_IT: ByMood = { hyped: SHIP_IT_CHAT, fine: SHIP_IT_CHAT, bored: SHIP_I
 /** Chat's lines for a source as it is played now: an idle machine, Deadwatch on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
   const i = s.audience.inputs
-  if (heldFor(s) === Infinity) return NAME_CHAT // day 1: everybody waits for him to say it
   if (easingIn(s)) return EASE_CHAT
   switch (src) {
     case 'terminal':
@@ -393,7 +395,7 @@ function feedLine(s: GameState, stage: Stage | null): void {
   const d = s.chat.dice
   const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
   if (canTalk(s, stage) && chance(d, stage ? CHAT.stageShare : share)) {
-    const line = stage ? draw(s, sentences(stage.lines), stage.vars) : sentence(s)
+    const line = stage ? draw(s, sentences(stage.lines), stage.vars, stage.rest) : sentence(s)
     if (line === '') return
     if (line !== null) return void say(s, line)
   }
@@ -498,16 +500,18 @@ export function tickFeed(s: GameState, dt: number): void {
   const stage = stageOf(s)
   if ((stage?.key ?? null) !== c.stage) enter(s, stage)
 
-  // Reactions first, so that they get what room there is for sentences; one that waited too long for it is old news.
-  const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => a.at - b.at)
+  // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
+  // long for it is old news.
+  const toHim = (e: { paint: Paint }): number => (e.paint === 'mention' ? 0 : 1)
+  const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => toHim(a) - toHim(b) || a.at - b.at)
   if (due.length > 0) {
     const wait: typeof due = []
     for (const e of due) {
       if (e.re) say(s, e.text, e.from ?? chatter(s), e.paint, e.re)
       if (e.re || !canSay(s, e.text)) continue
-      if (isSentence(e.text) && !canTalk(s, stage)) {
+      if (toRead(e) && !canTalk(s, stage)) {
         if (now - e.at < CHAT.staleSec) wait.push(e)
-      } else if (isSentence(e.text) || hasRoom(s, CHAT.emoteRows))
+      } else if (toRead(e) || hasRoom(s, CHAT.emoteRows))
         say(s, e.text, e.from ?? chatter(s), e.paint === 'plain' ? undefined : e.paint)
     }
     c.echoes = [...wait, ...c.echoes.filter((e) => e.at > now)]

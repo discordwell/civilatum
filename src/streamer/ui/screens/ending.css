@@ -18,6 +18,13 @@
   position: absolute;
   right: 1.5%;
   top: 3%;
-  width: 44%;
+  width: min(78cqh, 17.7cqw + 47cqh, 92cqw);
   filter: drop-shadow(0 .5cqw 1.2cqw #04143a88);
+}
+/* In a tall picture it stands under his name and over the mouse. */
+@container (aspect-ratio < 1.2) {
+  .sm-finished-title {
+    top: 44px;
+    width: min(54cqh, 92cqw);
+  }
 }

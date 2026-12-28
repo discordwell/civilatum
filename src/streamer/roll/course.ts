@@ -1,6 +1,6 @@
 import { along, clamp, ease, TAU } from './math'
 import { HEAP, RING } from './shape'
-import type { Course, CourseId, Gap, SectionId, Section, Thing, Tilt } from './types'
+import type { Bug, Course, CourseId, Gap, SectionId, Section, Thing, Tilt } from './types'
 
 // The three courses as data, and what the rules and the picture ask of them. tasks/bigcheese.md says why each thing stands
 // where it stands.
@@ -25,23 +25,23 @@ const sections: Section[] = [
   { id: 'tower', from: 236, to: 258, wide: 1.2, kerb: false },
 ]
 const tilts: Tilt[] = [
-  { from: 34, to: 43, by: -0.55 }, { from: 45.5, to: 54, by: 0.62 },
+  { from: 34, to: 43, by: -0.45 }, { from: 45.5, to: 54, by: 0.5 },
   { from: 71, to: 79, by: 0.3 }, { from: 107, to: 116, by: -0.34 },
   { from: 132, to: 138, by: 0.45 }, { from: 157, to: 163, by: -0.36 },
   // The boards of the tower, each lying a little to its side.
-  { from: 236.4, to: 241.3, by: -0.7 }, { from: 241.6, to: 246.6, by: 0.8 }, { from: 247.1, to: 250.8, by: -0.9 },
-  { from: 251.3, to: 255.7, by: 0.95 },
+  { from: 236.4, to: 241.3, by: -0.45 }, { from: 241.6, to: 246.6, by: 0.5 }, { from: 247.1, to: 250.8, by: -0.6 },
+  { from: 251.3, to: 255.7, by: 0.65 },
 ]
 const gaps: Gap[] = [
   { from: lip(9), to: 66.4, deep: 1.7, fall: 'slip' },
-  { from: lip(16), to: 103.5, deep: 0.6, fall: 'slip' },
+  { from: lip(16), to: 104.8, deep: 0.6, fall: 'slip' },
   { from: lip(24), to: 154.4, deep: 0.6, fall: 'well' },
   { from: lip(27), to: 173.2, deep: 0.6, fall: 'drop' },
   { from: lip(34), to: 216.5, deep: 0.6, fall: 'well' },
 ]
 /** On top of the spiral: the far side of a jump a little lower than its lip, and two runs down on which the wheel gets away, each with a kicker at its foot. */
 const bumps = [
-  [lip(16), 0], [103.5, -0.35], [106.5, 0],
+  [lip(16), 0], [104.8, -0.35], [107.5, 0],
   [121, 0], [lip(20), 1.15], [lip(20) + 0.01, 0.3], [130.8, -0.7], [131.6, -0.7], [137.6, 1.75], [138.5, 1.8], [146.4, -1.05], [147.6, -1.05], [lip(24), 0.05], [154.4, -0.3], [157, 0],
   [160, 1.2], [161.5, 1.2], [166.6, -0.75], [167.4, -0.75], [lip(27), 0.05], [173.2, -0.3], [176, 0],
 ] as const
@@ -58,10 +58,13 @@ const heap: Thing[] = [
   { ...plan, kind: 'car', x: 86, long: 6, z: -0.7, wide: 1.75,
     tops: [[0, 1.05], [1.2, 1.1], [1.9, 1.95], [4.2, 1.95], [4.9, 1.1], [6, 1]] },
   cone(94.6, 0.7), cone(97.2, -0.6),
-  { ...plan, kind: 'rail', x: 103.2, long: 15.6, z: -1.43, wide: 0.66, tops: [[0, 2.55], [5, 2.45], [10, 1.35], [15.6, 0]] },
-  cone(106.4, 0.9), cone(109.3, 1.6), cone(112.2, 0.1), cone(114.8, 1.2),
+  // It reaches out over the gap to him, so high that hardly anything but the thunk takes him up there. Its inner edge lies
+  // within the narrower way of the ramps, which begins where it ends.
+  { ...plan, kind: 'rail', x: 103.2, long: 15.6, z: -1.2, wide: 0.66, tops: [[0, 3.2], [5, 2.9], [10, 1.45], [15.6, 0]] },
+  cone(106.9, 1.5), cone(109.3, 1.6), cone(112.2, 0.1), cone(114.8, 1.2),
   // the ramps
-  { ...plan, kind: 'ducks', x: 130, long: 2.4, z: -2.75 },
+  // The jury sits so far past the place where he comes down that he is not in front of its marks. Up the slope it sits in steps.
+  { ...plan, kind: 'ducks', x: 133.2, long: 2.4, z: -2.75 },
   { ...plan, kind: 'ducks', x: 158.6, long: 2.4, z: -2.75 },
   { ...plan, kind: 'flag', x: 178, long: 0.4, z: -1.6 },
   { ...plan, kind: 'ducks', x: 179, long: 2.4, z: -2.75 },
@@ -74,8 +77,8 @@ const heap: Thing[] = [
   { ...plan, kind: 'dog', x: 210.6, long: 0.9, z: -1.1, wide: 0.5 },
   // the storm
   { ...plan, kind: 'cloud', x: 217, long: 18, wide: 2 },
-  { ...plan, kind: 'gust', x: 219.4, long: 4 },
-  { ...plan, kind: 'gust', x: 227.4, long: 4 },
+  { ...plan, kind: 'gust', x: 217.8, long: 4, hard: 0.7 },
+  { ...plan, kind: 'gust', x: 225.4, long: 4 },
   // the tower
   { ...plan, kind: 'board', x: 236.4, long: 4.7, wide: 1.2, look: 'door' },
   { ...plan, kind: 'board', x: 241.6, long: 5, wide: 1.2, look: 'ladder' },
@@ -115,7 +118,33 @@ export const COURSES: Record<CourseId, Course> = {
   },
 }
 
-export const courseOf = (s: { course: CourseId }): Course => COURSES[s.course]
+/** jumpGone: a plank lies over every gap, and up everything one has to jump. */
+function planked(c: Course): Course {
+  const lay = (from: number, to: number, tops: [number, number][], at: Pick<Thing, 'z' | 'wide'>): Thing =>
+    ({ kind: 'plank', x: from, long: to - from, z: at.z, wide: at.wide, tops })
+  /** Up on the one side and down on the other. */
+  const over = (from: number, to: number, run: number, high: number, at: Pick<Thing, 'z' | 'wide'>) =>
+    lay(from - run, to + run, [[0, 0], [run, high], [to - from + run, high], [to - from + 2 * run, 0]], at)
+  const planks = [
+    ...c.gaps.map((g) => over(g.from, g.to, 1.3, c.things.some((t) => t.kind === 'canvas' && t.x > g.from && t.x < g.to) ? 0.55 : 0.16,
+      { z: 0, wide: width(c, g.from - 0.1) })),
+    ...c.things.filter((t) => t.kind === 'bar').map((t) => over(t.x, t.x + t.long, 1.9, t.tops![0][1] + 0.06, t)),
+    ...c.things.filter((t) => t.kind === 'car').map((t) => lay(t.x - 3.4, t.x + 0.05, [[0, 0], [3.4, t.tops![0][1] + 0.03]], t)),
+    ...c.steps.map(([x, top]) => lay(x - 2.2, x, [[0, 0], [2.2, top - floor(c, x - 0.01)]], { z: 0, wide: width(c, x - 0.1) })),
+  ].sort((a, b) => a.x - b.x)
+  return { ...c, gaps: [], steps: [], things: [...c.things, ...planks] }
+}
+/** cannotFall: not where there is no way either. Only the canvas stands up out of the air. */
+const solid = (c: Course): Course => ({ ...c, gaps: [], things: c.things.map((t) =>
+  t.kind === 'canvas' ? { ...t, tops: [[0, 0], [1, CANVAS], [t.long - 1, CANVAS], [t.long, 0]] } : t) })
+const changed = (change: (c: Course) => Course) =>
+  Object.fromEntries(Object.values(COURSES).map((c) => [c.id, change(c)])) as Record<CourseId, Course>
+
+/** The course as this run has it: two of the bugs lay it out anew. */
+export function courseOf({ course, bugs }: { course: CourseId; bugs?: readonly Bug[] }): Course {
+  if (!bugs?.length) return COURSES[course]
+  return (bugs.includes('jumpGone') ? PLANKED : bugs.includes('cannotFall') ? SOLID : COURSES)[course]
+}
 export const floor = (c: Course, x: number) => along(c.floor, x)
 export const slope = (c: Course, x: number) => (floor(c, x + 0.4) - floor(c, x - 0.4)) / 0.8
 export const sectionAt = (c: Course, x: number): Section =>
@@ -123,6 +152,9 @@ export const sectionAt = (c: Course, x: number): Section =>
 export const width = (c: Course, x: number) => sectionAt(c, x).wide
 export const gapAt = (c: Course, x: number) => c.gaps.find((g) => x > g.from && x < g.to)
 export const nextGap = (c: Course, x: number) => c.gaps.find((g) => x < g.to)
+
+const PLANKED = changed(planked)
+const SOLID = changed(solid)
 
 /** How far the boards tilt at x, -1 to 1: it comes and goes over 2 m. */
 export function tilt(c: Course, x: number) {

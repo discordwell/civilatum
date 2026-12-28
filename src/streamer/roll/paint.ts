@@ -3,8 +3,16 @@ import { program } from '../deadwatch/looks/gl'
 import { camera } from './camera'
 import { COURSES } from './course'
 import { accents, scenery } from './effects'
-import { heap } from './heap'
+import { heap, warm } from './heap'
+import { passed } from './heap/family'
+import { fitPicture } from './heap/picture'
+import { press } from './heap/tower'
+import { tread } from './heap/tread'
+import { ease } from './math'
 import { fullscreen, ink } from './ink'
+import { through } from './glitcheye'
+import { glitched } from './glitches'
+import { litter } from './litter'
 import { rider } from './rider'
 import { surface, veil, vertex } from './shaders'
 import type { CourseId, Look, Shot, State } from './types'
@@ -82,6 +90,7 @@ function target(gl: WebGL2RenderingContext, shadow: boolean) {
 }
 
 export function painter(canvas: HTMLCanvasElement) {
+  warm()
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false })!
   const p = program(gl, vertex, surface)
   const shadow = program(gl, vertex, 'void main(){}')
@@ -92,6 +101,7 @@ export function painter(canvas: HTMLCanvasElement) {
   const live = batch(gl)
   const over = batch(gl)
   const m = new Sink()
+  m.room(42000 * 3)
   const rain = new Sink()
   const shade = target(gl, true)
   const screen = target(gl, false)
@@ -109,14 +119,22 @@ export function painter(canvas: HTMLCanvasElement) {
         scene.fill(world.heap.mesh, true)
       }
       const { width, height } = canvas
-      const shot = eye(s, width, height, look)
+      const whole = eye(s, width, height, look)
+      fitPicture(whole, s, width / height, look)
+      const shot = through(s, whole, width / height, look)
+      const test = s.course === 'test'
       m.clear()
       rain.clear()
       world.heap.live(m, rain, s, look, shot)
-      scenery(m, s)
+      litter(m, s, shot)
+      if (!test) scenery(m, s)
       const hero = m.n / FLOATS
-      rider(m, s)
-      accents(m, s)
+      if (!glitched(m, s)) rider(m, s)
+      if (!test) accents(m, s)
+      if (s.course === 'full' && s.x > 255 && !s.fall && !s.air) {
+        const lift = ease((s.x - 255.35) / 0.63) * 0.37 * (1 - press(s, look))
+        for (let i = hero * FLOATS + 1; i < m.n; i += FLOATS) m.data[i] += lift
+      }
       live.fill(m)
       const runs = world.heap.seen(shot)
       const still = () => { for (const [from, to] of runs) scene.draw(from, to) }
@@ -125,8 +143,10 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.clear(gl.DEPTH_BUFFER_BIT)
       shadow.use()
       gl.uniformMatrix4fv(shadow.at('vp'), false, shot.sun)
-      still()
-      live.draw()
+      if (!test) {
+        still()
+        live.draw()
+      }
       screen.begin(width, height)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
@@ -138,8 +158,12 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform3fv(p.at('eye'), shot.eye)
       gl.uniform3fv(p.at('key'), shot.key)
       gl.uniform3fv(p.at('aim'), shot.aim)
+      gl.uniform4fv(p.at('foot'), tread(s))
+      gl.uniform1f(p.at('passed'), passed(s, shot))
       gl.uniform1f(p.at('size'), shot.size)
       gl.uniform1f(p.at('time'), s.tick / 60)
+      gl.uniform1f(p.at('test'), +test)
+      gl.uniform1f(p.at('scroll'), shot.where)
       gl.uniform1f(p.at('hero'), 0)
       still()
       live.draw(0, hero)
@@ -157,7 +181,16 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform1f(post.at('deep'), shot.deep)
       gl.uniform1f(post.at('inside'), shot.inside)
       gl.uniform1f(post.at('night'), shot.night)
-      gl.uniform1f(post.at('scroll'), s.x)
+      gl.uniform1f(post.at('roll'), shot.roll)
+      gl.uniform3fv(post.at('hub'), shot.hub)
+      gl.uniform1f(post.at('scroll'), shot.where)
+      gl.uniform1f(post.at('test'), +test)
+      gl.uniform1f(post.at('altitude'), shot.view.o[1])
+      const v = shot.vp
+      // The sky is turned back by itself when the picture is upside down.
+      const way = Math.cos(shot.roll)
+      gl.uniform4f(post.at('floorPlane'), v[12] * way, (v[13] - v[5] * 7.23) * way, shot.size, shot.eye[1])
+      gl.uniform2f(post.at('miss'), (v[0] * 22.9 + v[8] * 8.6) * way, (v[1] * 22.9 + v[9] * 8.6) * way)
       gl.uniform1f(post.at('time'), s.tick / 60)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       if (rain.n) {

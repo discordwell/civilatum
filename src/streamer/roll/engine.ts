@@ -1,9 +1,11 @@
 import { courseOf, floor, gapAt, ground, sectionAt, slope, tilt } from './course'
 import { begin, falling } from './fall'
+import { drift, faint, heel, lift, mischief, rammed, refuse, shrink, sprawl, squeak, weight } from './faults'
 import { clamp, ease, wrap } from './math'
-import { create, dice, dt, has, record, type Begin } from './state'
+import { haunt, menuTick } from './menu'
+import { create, dice, dt, gravity, has, record, slow, still, type Begin } from './state'
 import { act, blocked, judge, room, runsDown, standing, touch, wind } from './things'
-import { T } from './tuning'
+import { PACE, T } from './tuning'
 import type { Gap, Input, State } from './types'
 
 // A mouse on a wheel of cheese. Pure: a state of plain JSON, 60 ticks a second, its own dice; the same seed and hands give
@@ -14,6 +16,8 @@ export type { State, Input }
 
 /** How deep the missing wedge has the wheel sink, 0 to 1. */
 export const dip = (angle: number) => ease(1 - Math.abs(wrap(angle)) / 0.62)
+/** How far the wheel is past its thunk. A cube has four of them. */
+const beat = (s: State) => has(s, 'cubeWheel') ? wrap(s.angle * 4) / 4 : wrap(s.angle)
 
 /** Puts him at x, standing: for the page's "start here", and for tests. */
 export function startAt(o: Begin, x: number): State {
@@ -37,20 +41,22 @@ function awake(s: State, lean: number) {
 }
 
 function balance(s: State, steer: number) {
+  if (has(s, 'cannotFall')) return sprawl(s, steer)
+  if (s.odd.moon) return drift(s)
   const c = courseOf(s)
   const v = Math.abs(s.speed) / s.feel.speed
   const moving = clamp(v)
   const wild = clamp((Math.abs(s.lean) - 0.29) * 3) * moving
   const steady = clamp((s.tick - s.landed) / 32)
   const leaning = s.on < 0 || c.things[s.on].kind === 'board' ? tilt(c, s.x) * T.drift * moving * steady : 0
-  const push = leaning + wind(s) * clamp(v * 2) + clamp(steer, -1, 1) * s.feel.pull
+  const push = (leaning + wind(s) * clamp(v * 2)) * slow(s) + clamp(steer, -1, 1) * s.feel.pull
   const torque = push + s.lean * (T.runaway * wild - T.centre - 4 * (1 - moving))
   s.omega += (torque - T.damping * s.omega) * dt
   const going = s.omega * s.lean > 0 && Math.abs(s.lean) > T.danger
   s.lean += s.omega * dt * (going ? haste(s) : 1)
-  // The wheel finds back to the middle of what it rolls on.
-  const middle = s.on >= 0 && c.things[s.on].kind === 'rail' ? c.things[s.on].z : 0
-  s.z += (T.steer * s.lean - (s.z - middle) * 0.55) * (Math.abs(s.speed) / 3.94) * dt
+  // The wheel finds back to the middle of what it rolls on, and a rail holds it there.
+  const rail = s.on >= 0 && c.things[s.on].kind === 'rail' ? c.things[s.on] : null
+  s.z += (T.steer * s.lean - (rail ? (s.z - rail.z) * T.hold : s.z * 0.55)) * (Math.abs(s.speed) / PACE) * dt
   const { wide, kerb } = sectionAt(c, s.x)
   if (kerb && Math.abs(s.z) > wide - 0.6) {
     s.z = Math.sign(s.z) * (wide - 0.6)
@@ -72,17 +78,32 @@ function slip(s: State) {
   begin(s, long ? 'well' : 'slip')
 }
 
+/** How often he has fallen into the gap he is over, or comes to within `near` metres, and that gap. */
+function missed(s: State, near = 0) {
+  const c = courseOf(s)
+  const gap = c.gaps.find((g) => s.x > g.from - near && s.x < g.to)
+  return { gap, times: gap ? s.misses[c.gaps.indexOf(gap)] : 0 }
+}
+
 function leave(s: State, thunk: boolean) {
-  const feel = Math.sqrt(s.feel.jump / 2.2)
+  const c = courseOf(s)
+  const feel = Math.sqrt(s.feel.jump / 2.2) * slow(s)
   s.boost = thunk
   s.vy = (T.hop + (T.full - T.hop) * s.charge + (thunk ? T.thunk : 0)) * feel
-    + Math.max(0, slope(courseOf(s), s.x) * s.speed * 0.5)
+    + Math.max(0, slope(c, s.x) * s.speed * 0.5)
+  lift(s)
   s.launch = s.tick
   s.jumping = true
   s.wait = null
   s.charge = 0
   // Thrown back by something and still pushing: the jump goes at it, whenever it comes.
   if (s.tick - s.stopped < 120 && s.still === 0) s.speed = Math.max(s.speed, T.carry.from)
+  // The third time at a gap he jumps as high as it takes, however short he crouched.
+  const { gap, times } = missed(s, T.again)
+  if (gap && times >= 2) {
+    const time = (gap.to + 0.4 - s.x) / Math.max(s.speed, T.carry.from)
+    s.vy = Math.max(s.vy, Math.min((floor(c, gap.to) - s.height) / time + (weight(s) * time) / 2, (T.full + T.thunk) * slow(s)))
+  }
   if (!thunk) return
   s.thunkJumps++
   record(s, 'thunk', 4, 1)
@@ -91,10 +112,12 @@ function leave(s: State, thunk: boolean) {
 /** Space comes up: at once, on the thunk, or held back a blink because the thunk is about to come. */
 function letGo(s: State) {
   s.letGo = s.tick
-  const off = wrap(s.angle)
-  const round = !has(s, 'cubeWheel') && !has(s, 'mouseWalks') && s.speed > 1
-  if (round && off < 0 && -off / s.speed < T.early) s.wait = { charge: s.charge, left: -off / s.speed + dt }
-  else leave(s, round && Math.abs(off) < T.window * s.speed)
+  if (has(s, 'jumpGone')) return refuse(s)
+  const off = beat(s)
+  const turns = s.speed / s.radius
+  const round = !has(s, 'mouseWalks') && !s.odd.flat && s.speed > 1
+  if (round && off < 0 && -off / turns < T.early) s.wait = { charge: s.charge, left: -off / turns + dt }
+  else leave(s, round && Math.abs(off) < T.window * turns)
 }
 
 /** Stopped by something that stands in the way: it throws him back a little, so there is a run-up for the next try. */
@@ -120,11 +143,11 @@ function miss(s: State, gap: Gap) {
 function boing(s: State) {
   const c = courseOf(s)
   record(s, 'boing', 1, 1)
-  s.speed = Math.max(s.speed, T.canvas)
+  s.speed = Math.max(s.speed, T.canvas * slow(s))
   // From its near end the first throw only goes to its middle, and the second one over.
   const to = s.x < 59.6 ? 62 : 67.8
   const time = (to - s.x) / s.speed
-  s.vy = (floor(c, to) - s.height) / time + (T.gravity * time) / 2
+  s.vy = (floor(c, to) - s.height) / time + (gravity(s) * time) / 2
   s.jumping = true
   s.boost = false
   s.launch = s.tick
@@ -137,16 +160,17 @@ function thrownUp(s: State) {
 }
 
 function land(s: State, y: number, on: number) {
-  const power = clamp(-s.vy / 12)
+  const power = has(s, 'mouseGiant') ? 1 : clamp(-s.vy / 12)
+  if (has(s, 'mouseGiant')) record(s, 'quake', 1, clamp(-s.vy / 8))
   s.height = y
+  s.odd.twist = 0
   touch(s, on, power)
   if (on >= 0 && courseOf(s).things[on].kind === 'canvas') {
     if (s.tick - s.letGo <= T.touch * 60 && s.letGo > s.launch) return thrownUp(s)
     return boing(s)
   }
-  if (s.air > 0.5) judge(s, false)
   s.on = on
-  s.jumping = s.boost = false
+  s.jumping = s.boost = s.odd.moon = false
   s.air = s.vy = 0
   s.landed = s.tick
   s.omega *= 0.3
@@ -154,10 +178,18 @@ function land(s: State, y: number, on: number) {
   record(s, 'land', 1, power)
 }
 
+/** The jury has seen enough when he comes down and is going to make it: he still sees their marks before he is beside them. */
+function judged(s: State, gap?: Gap) {
+  if (s.vy > 0 || s.air < 0.28 || (s.jury && s.jury.tick >= s.launch)) return
+  const down = Math.max(0, s.height - floor(courseOf(s), gap ? gap.to : s.x))
+  const left = (s.vy + Math.sqrt(s.vy * s.vy + 2 * weight(s) * down)) / weight(s)
+  if (left < 0.6 && (!gap || s.x + s.speed * left > gap.to)) judge(s, false)
+}
+
 function fly(s: State, old: number, line: number) {
   const c = courseOf(s)
   s.air += dt
-  s.vy -= T.gravity * dt
+  s.vy -= weight(s) * dt
   s.height += s.vy * dt
   if (s.vy > 0 && room(c, s.x, s.height) < 0) {
     s.vy = -1
@@ -167,6 +199,7 @@ function fly(s: State, old: number, line: number) {
   const rail = s.boost && c.things.find((t) => t.kind === 'rail' && s.x > t.x - 4 && s.x < t.x + 3)
   if (rail) s.z += (rail.z - s.z) * 2.6 * dt
   const gap = gapAt(c, s.x)
+  judged(s, gap)
   if (gap && s.vy <= 0) {
     // Just short: the far edge catches him, a little further out after two misses.
     const help = s.misses[c.gaps.indexOf(gap)] >= 2 ? T.mercy : 0
@@ -186,7 +219,10 @@ function fly(s: State, old: number, line: number) {
   }
   if (at === 'wall') {
     s.x = old
-    return bonk(s)
+    bonk(s)
+    // It stops him, and what is under him there still catches him.
+    at = standing(s, old, s.z, s.height)
+    if (at === 'wall') return
   }
   if (at && s.vy <= 0 && s.height <= at.y) return land(s, at.y, at.on)
   if (gap && s.height < floor(c, gap.from) - gap.deep) return miss(s, gap)
@@ -200,34 +236,42 @@ function roll(s: State, i: Input) {
   const walking = has(s, 'mouseWalks')
   const run = runsDown(s)
   const railing = s.on >= 0 && c.things[s.on].kind === 'rail'
-  const top = railing ? T.railSpeed : run ? feel.speed + T.run - 3.94 : feel.speed
+  const top = (railing ? T.railSpeed * slow(s) : run ? feel.speed + (T.run - PACE) * slow(s) : feel.speed) * (walking ? T.odd.walk : 1)
   const want = drive * (drive < 0 ? T.reverse : top)
   const over = drive > 0 && s.speed > want
   // Thrown back, he lets it roll before he pushes again.
   const back = s.speed < 0 && s.tick - s.stopped < 90
-  const rate = over ? (s.speed > T.run + 0.1 ? T.settle : T.fade) : drive === 0 || back ? T.coast : s.speed * drive < 0 ? T.brake : T.push
+  const rate = over ? (s.speed > (T.run + 0.1) * slow(s) ? T.settle : T.fade) : drive === 0 || back ? T.coast : s.speed * drive < 0 ? T.brake : T.push
   // In the air there is little to push against; but a hop from standing carries him on, over whatever stopped him.
-  const hop = s.air > 0 && drive > 0 && s.speed < T.carry.to
-  const change = hop ? T.carry.push * dt : rate * dt * (s.air ? 0.24 : 1) * (railing ? 2 : 1) / (over ? 1 : feel.weight)
+  const hop = s.air > 0 && drive > 0 && s.speed < T.carry.to * slow(s)
+  const heavy = feel.weight * (has(s, 'mouseGiant') ? T.odd.giant.weight : 1)
+  const change = hop ? T.carry.push * dt : rate * dt * (s.air ? 0.24 : 1) * (railing ? 2 : 1) / (over ? 1 : heavy)
   s.speed += clamp(want - s.speed, -change, change)
   if (run) s.speed = Math.min(Math.max(s.speed, top), s.speed - slope(c, s.x) * T.gravity * T.slide * dt)
   if (drive !== 0) s.turn = clamp(s.turn - Math.sign(drive) * dt * 4)
   s.still = !feel.rolls && !i.drive && !i.lean && !i.jump && !s.air ? s.still + dt : 0
+  if (faint(s)) return void act(s)
 
   const [old, line] = [s.x, s.z]
   s.x = clamp(s.x + s.speed * dt, 0, c.long)
   if (s.x === 0 && s.speed < 0) s.speed = 0
-  s.gait += (s.x - old) * 5.4
-  const was = wrap(s.angle)
-  s.angle = s.x + T.phase
-  if (was * wrap(s.angle) <= 0 && Math.abs(was) < 0.2 && old !== s.x && !s.air && !walking) thunk(s)
-  walk(s, walking)
-  if (walking) s.lean = s.z = s.omega = 0
-  else balance(s, awake(s, i.lean ?? 0))
+  // The smaller the cheese, the faster it turns, and his feet with it.
+  s.gait += ((s.x - old) * 5.4) / Math.sqrt(s.radius)
+  const was = beat(s)
+  s.angle = has(s, 'cheeseShrinks') ? s.angle + (s.x - old) / s.radius : s.x + s.odd.twist + T.phase
+  shrink(s, s.x - old)
+  if (was * beat(s) <= 0 && Math.abs(was) < 0.5 && old !== s.x && !s.air && !walking && !s.odd.flat) thunk(s)
+  heel(s, walking)
+  // On foot he keeps his feet; it is the cheese behind him that may lie flat.
+  if (!walking || has(s, 'cannotFall')) balance(s, walking ? 0 : awake(s, i.lean ?? 0))
+  else s.lean = s.omega = 0
+  if (walking) s.z = 0
   if (s.fall) return
 
-  // Space crouches; letting go jumps, on the ground or a blink after it. In the air it is only held.
-  if (i.jump) s.charge = clamp(s.charge + dt / feel.crouch)
+  // Space crouches; letting go jumps, on the ground or a blink after it. In the air it is only held. Over a gap he has fallen
+  // into before, it lets go by itself while there is still time.
+  const last = s.charge > 0 && !s.jumping && s.air > T.grace - dt && s.air <= T.grace && missed(s).times > 0
+  if (i.jump && !last) s.charge = clamp(s.charge + dt / feel.crouch)
   else if (s.charge > 0) {
     if (!s.jumping && s.air <= T.grace) letGo(s)
     else s.letGo = s.tick
@@ -235,7 +279,7 @@ function roll(s: State, i: Input) {
   }
   if (s.wait) {
     s.wait.left -= dt
-    if (wrap(s.angle) >= 0 || s.wait.left <= 0) {
+    if (beat(s) >= 0 || s.wait.left <= 0) {
       s.charge = s.wait.charge
       leave(s, true)
     }
@@ -247,7 +291,9 @@ function roll(s: State, i: Input) {
   const canvas = c.things.findIndex((t) => t.kind === 'canvas')
   if (canvas >= 0 && s.letGo === s.tick && s.tick - s.things[canvas].hit <= T.touch * 60) return thrownUp(s)
 
-  if (act(s)) return begin(s, 'slip', 'mattress')
+  rammed(s)
+  squeak(s)
+  if (act(s) && !has(s, 'cannotFall')) return begin(s, 'slip', 'mattress')
   s.best = Math.max(s.best, s.height)
   if (s.x >= c.goal && !s.air) finish(s)
 }
@@ -280,27 +326,12 @@ function follow(s: State, old: number, line: number) {
   s.height = at.y
 }
 
-/** The missing wedge comes round: a dip one sees, and it shakes him a little. */
+/** The missing wedge comes round: a dip one sees, and it shakes him a little. A cube comes down on its next side. */
 function thunk(s: State) {
   s.thud = s.tick
-  if (has(s, 'cubeWheel')) return
-  s.omega += (dice(s) - 0.5) * Math.abs(s.speed) * T.shake
-  record(s, 'thunk', 1, clamp(Math.abs(s.speed) / 4))
-}
-
-/** mouseWalks: he gets off, and the cheese rolls after him like a dog. */
-function walk(s: State, walking: boolean) {
-  s.walking = clamp(s.walking + (walking ? 1 : -1) * dt * 2)
-  if (!walking) {
-    s.loose = null
-    return
-  }
-  s.peril = false
-  const w = (s.loose ??= { x: s.x, z: s.z, height: s.height, angle: s.angle, speed: 0 })
-  w.speed = (s.x - 2.6 - w.x) * 3
-  w.x += w.speed * dt
-  w.angle += w.speed * dt
-  w.height = floor(courseOf(s), w.x)
+  s.omega += (dice(s) - 0.5) * Math.abs(s.speed) * T.shake * s.radius
+  if (has(s, 'cubeWheel')) s.speed *= 0.93
+  record(s, 'thunk', 1, clamp(Math.abs(s.speed) / 4) * s.radius)
 }
 
 function finish(s: State) {
@@ -310,15 +341,17 @@ function finish(s: State) {
   if (s.course === 'full') s.pressed = s.tick
   s.speed = s.charge = 0
   record(s, 'goal', 5, 1)
+  // The green cube faints.
+  if (s.course === 'test') record(s, 'flop', 1, 1)
 }
 
 /** Advances the supplied JSON state in place, one fixed tick. */
 export function step(s: State, input: Input = {}) {
-  if (s.menu) {
-    s.menu.age++
-    return s
-  }
+  if (s.menu) return menuTick(s)
   s.tick++
+  // Switched on in the middle of a run, a bug may bring things of its own.
+  while (s.things.length < courseOf(s).things.length) s.things.push(still())
+  if (s.bugs.length) mischief(s)
   if (s.fall) {
     falling(s)
     act(s)
@@ -328,5 +361,6 @@ export function step(s: State, input: Input = {}) {
     s.lean *= 0.9
     s.turn *= 0.9
   }
+  haunt(s)
   return s
 }

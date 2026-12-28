@@ -1,14 +1,22 @@
-// The keys, shown until each has been used once on this page. The roll page and the Roblox window both show them.
+// The keys, shown until each has been used once on this page, and Space again before a gap he has fallen into: many only tap it.
+// The roll page and the Roblox window both show them.
 import { useEffect, useState } from 'react'
+import { courseOf, nextGap } from './course'
 import { has } from './state'
 import type { State } from './types'
 import './hints.css'
 
-/** `idle`: there is nothing for the key to do in this run. */
-const HINTS: { keys: string[]; codes: string[]; say: string; idle?: (s: State) => boolean }[] = [
+/** The next gap is one he has fallen into. */
+const fellThere = (s: State) => {
+  const gap = nextGap(courseOf(s), s.x)
+  return gap !== undefined && s.misses[courseOf(s).gaps.indexOf(gap)] > 0
+}
+
+/** `idle`: there is nothing for the key to do in this run. `again`: it shows although it has been used. */
+const HINTS: { keys: string[]; codes: string[]; say: string; idle?: (s: State) => boolean; again?: (s: State) => boolean }[] = [
   { keys: ['W'], codes: ['KeyW', 'ArrowUp'], say: 'roll', idle: (s) => s.feel.rolls },
   { keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], say: 'keep your balance', idle: (s) => has(s, 'mouseWalks') },
-  { keys: ['Space'], codes: ['Space'], say: 'hold, let go to jump' },
+  { keys: ['Space'], codes: ['Space'], say: 'hold, let go to jump', again: fellThere },
   { keys: ['S'], codes: ['KeyS', 'ArrowDown'], say: 'brake' },
 ]
 /** Every key of the climb. */
@@ -27,9 +35,9 @@ export function KeyHints({ s, on = true, className = '' }: { s: State; on?: bool
     window.addEventListener('keydown', down, true)
     return () => window.removeEventListener('keydown', down, true)
   }, [on])
-  const rest = HINTS.filter((h) => !h.codes.some((c) => used.has(c)) && !h.idle?.(s))
-  // When only the brake is left, nobody needs it any more.
-  if (!on || rest.every((h) => h.say === 'brake')) return null
+  const rest = HINTS.filter((h) => !h.idle?.(s) && (h.again?.(s) || !h.codes.some((c) => used.has(c))))
+  // At the top there is nothing left to press, and when only the brake is left, nobody needs it any more.
+  if (!on || s.goal || rest.every((h) => h.say === 'brake')) return null
   return <ul className={`roll-keys ${className}`}>
     {rest.map((h) => <li key={h.say}>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
   </ul>
