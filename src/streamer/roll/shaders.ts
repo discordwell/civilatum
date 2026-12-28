@@ -80,6 +80,7 @@ void main(){
   vec3 c=K==2.?cheddar(C.xy):C;
   if(K==4.) {
     float wave=sin(P.x*7.+P.z*12.+time*3.)*.3+sin(P.z*9.-time*4.)*.45+sin(P.x*4.+P.z*4.+time*2.);
+    if(n.y<.7) wave=sin(P.x*7.+P.z*12.+P.y+time*4.)*.3+sin(P.z*9.-P.x*5.+P.y*2.+time*8.)*.45+sin(P.x*4.+P.z*4.+P.y*1.5+time*6.);
     c=mix(c,vec3(.9,1,1),smoothstep(1.42,1.61,wave)*.95);
   }
   float sky=clamp(.6+.46*n.y,.12,1.);
@@ -97,7 +98,10 @@ void main(){
     lit*=1.-(.26*exp(-1.6*d*d)+.32*exp(-9.*d*d))*under;
   }
   if(K==1.) {
-    lit+=vec3(1.,.86,.63)*(.14*pow(max(h,0.),15.)+.77*smoothstep(.958,.982,h))*sh;
+    // A flat pane has the whole sun in it at once: there the glint is two or three slanting bars.
+    float bent=max(hero,smoothstep(.0004,.002,length(fwidth(N))));
+    float glint=smoothstep(.958,.982,h)*mix(smoothstep(.62,.7,sin(dot(P,vec3(3.1,3.5,3.1)))),1.,bent);
+    lit+=vec3(1.,.86,.63)*(.14*pow(max(h,0.),15.)+.77*glint)*sh;
     lit+=vec3(.8,.78,1.)*.26*smoothstep(.95,.99,n.y);
   }
   if(K==3.||K==5.) lit=c;
