@@ -480,9 +480,10 @@ drop balls at the rate it read, never worth less than the trip paid.
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
 **Chat.** The stream title is at the top and the feed scrolls under it. Chat names what it sees: the bug on the screen, the
-meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash, ONESHOT and your game coming out have chat to themselves
-while they last, and a win after its show, a fall, and a playtest from its goal on, for ten seconds (`sim/systems/chat/stage.ts`);
-whoever wants something of you waits, and nobody asks you anything while a guest does. Talk, or type, and two to four
+meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash, ONESHOT, a name that day 1 waits for
+and your game coming out have chat to themselves while they last, and a win after its show, a fall, and a playtest from its
+goal on, for ten seconds (`sim/systems/chat/stage.ts`); whoever wants something of you waits, and nobody asks you anything
+while a guest does. Talk, or type, and two to four
 viewers answer, one with your oddest word ("PIGEON??"). Nobody says a sentence somebody said in the last minute and a half. Its
 mood follows the show: while interest climbs, nobody is bored. A day opens with what happened the day before.
 
