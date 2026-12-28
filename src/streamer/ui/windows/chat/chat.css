@@ -19,8 +19,18 @@
   justify-content: flex-end;
   padding: 0 14px 8px;
   line-height: 1.42;
-  -webkit-mask: linear-gradient(transparent, #000 60px);
-  mask: linear-gradient(transparent, #000 60px);
+  -webkit-mask: linear-gradient(transparent, #000 var(--fade));
+  mask: linear-gradient(transparent, #000 var(--fade));
+  transition: --fade 0.3s;
+}
+@property --fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 60px;
+}
+/* The card that stops at the top is not faded there. */
+.sm-chat-log[data-holds] {
+  --fade: 0px;
 }
 @keyframes sm-line-in {
   from {
@@ -169,13 +179,24 @@
     --run: 0%;
   }
 }
+/* It rides up with the lines, stops at the top while they run on behind it, and slides out when its time is over
+   (donations.ts). */
 .sm-chat-alert[data-size='big'] {
-  position: relative;
+  position: sticky;
+  z-index: 1;
+  top: -20em;
+  transition: top 0.5s ease-in;
   gap: 0 14px;
   margin-block: 8px;
   padding: calc(var(--t14) * 1.1) 16px;
-  background: linear-gradient(105deg, rgba(255, 190, 70, 0.42), rgba(255, 140, 50, 0.16));
+  background: linear-gradient(105deg, rgba(255, 190, 70, 0.42), rgba(255, 140, 50, 0.16)), #0e181c;
   box-shadow: 0 0 30px rgba(255, 180, 60, 0.22);
+}
+.sm-chat-alert[data-held] {
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 12px 16px -4px rgba(8, 15, 18, 0.9), 0 0 30px rgba(255, 180, 60, 0.22);
+  transition-timing-function: ease-out;
 }
 .sm-chat-alert[data-size='big']::before {
   content: '';
@@ -205,6 +226,7 @@
 }
 .sm-chat-paused {
   position: absolute;
+  z-index: 3;
   left: 50%;
   bottom: 10px;
   transform: translateX(-50%);

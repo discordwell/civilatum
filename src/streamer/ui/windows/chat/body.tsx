@@ -14,6 +14,7 @@ import { openLine } from '../../../sim/systems/guests'
 import { useGrid } from '../../desk/grid'
 import { GuestAsk } from '../call/GuestAsk'
 import type { BodyProps } from '../types'
+import { holdBig, holdFrom, onTop } from './donations'
 import { Line, Words } from './Line'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
@@ -262,15 +263,21 @@ export default function ChatBody({ focused }: BodyProps) {
   // What waits in the tray is not also in the feed.
   const open = new Set<number>(c.asks.map((a) => a.id))
   if (c.rainbow) open.add(c.rainbow.id)
-  const shown = (frozen ?? c.log.slice(-SHOWN)).filter((l) => !open.has(l.id))
+  const feed = frozen ?? c.log.slice(-SHOWN)
+  // A big donation stays when chat has run past it, above the lines that are left.
+  const held = useRef(holdFrom(c.log, now)).current
+  holdBig(held, c.log, now, frozen !== null)
+  const top = onTop(held)
+  const past = held.cards.map((x) => x.line).filter((l) => !feed.includes(l)).sort((a, b) => a.id - b.id)
+  const shown = [...past, ...feed.filter((l) => !open.has(l.id))]
   const lastFrozen = frozen?.[frozen.length - 1]?.id ?? 0
   const newer = frozen ? c.log.filter((l) => l.id > lastFrozen).length : 0
 
   return (
     <div className="sm-chat" data-chat>
-      <div className="sm-chat-log" data-nofit onPointerEnter={hold} onPointerLeave={letGo}>
+      <div className="sm-chat-log" data-nofit data-holds={top !== undefined || undefined} onPointerEnter={hold} onPointerLeave={letGo}>
         {shown.map((l) => (
-          <Line key={l.id} line={l} seed={s.seed} />
+          <Line key={l.id} line={l} seed={s.seed} held={l === top} />
         ))}
         {frozen && (
           <button className="sm-chat-paused" onClick={letGo}>
