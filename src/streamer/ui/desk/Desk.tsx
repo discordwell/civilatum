@@ -4,6 +4,7 @@
 // actions, and what it would do is drawn from the same rules run on a copy. It never refuses.
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
+import { termOf } from '../../sim/systems/agents'
 import { CUTS, isGamePane, shownOn } from '../../sim/systems/desk'
 import { applyDeskAction } from '../../sim/systems/desk/layout'
 import type { DeskAction, DeskState, PaneId, Zone } from '../../sim/systems/desk/types'
@@ -11,7 +12,10 @@ import type { GameState } from '../../sim/types'
 import { cue } from '../audio/engine'
 import { paneTitle } from '../panes'
 import { act, getState } from '../store'
+import { FaceOut } from '../windows/facecam/FaceOut'
+import { Envelope } from '../windows/inbox/Envelope'
 import { openWaiting } from '../windows/inbox/open'
+import { Passes, jobName } from '../windows/terminal/parts'
 import { ChatColumn } from './ChatColumn'
 import { grid, useGrid } from './grid'
 import { Row } from './Row'
@@ -186,7 +190,7 @@ export function Desk({ s, bar, alt = false, under, over }: Props) {
             <div className="sm-lands" aria-hidden="true">
               {after(s, lands).map((x) => (
                 <i key={x.pane} className={x.pane === (tile ?? carried.pane) ? 'it' : ''} style={{ left: x.x, width: x.w }}>
-                  <b>{paneTitle(x.pane, s).title}</b>
+                  <b>{nameOf(s, x.pane)}</b>
                 </i>
               ))}
             </div>
@@ -198,13 +202,29 @@ export function Desk({ s, bar, alt = false, under, over }: Props) {
   )
 }
 
-/** What the pointer carries: its still picture, or its name on a card. */
-function Carried({ s, drag }: { s: GameState; drag: Drag }) {
-  const pic = stillOf(drag.pane, s)
+const termIn = (s: GameState, pane: PaneId) => (pane.startsWith('term:') ? termOf(s, Number(pane.slice(5))) : undefined)
+
+function nameOf(s: GameState, pane: PaneId): string {
+  const t = termIn(s, pane)
+  return t ? jobName(s, t) : paneTitle(pane, s).title
+}
+
+/** What the pointer carries: your face itself, a still picture, the mail as an envelope, or a terminal by its job. */
+function Carried({ s, drag: { pane, at } }: { s: GameState; drag: Drag }) {
+  const style = { left: at.x, top: at.y }
+  if (pane === 'facecam')
+    return (
+      <div className="sm-carried-you" style={style}>
+        <FaceOut s={s} />
+      </div>
+    )
+  const pic = stillOf(pane, s)
+  const t = termIn(s, pane)
   return (
-    <div className="sm-carried" style={{ left: drag.at.x, top: drag.at.y }}>
-      {pic && <img src={pic} alt="" />}
-      <b>{paneTitle(drag.pane, s).title}</b>
+    <div className={`sm-carried${pane === 'inbox' ? ' mail' : ''}`} style={style}>
+      {pane === 'inbox' ? <Envelope s={s} square /> : pic && <img src={pic} alt="" />}
+      <b>{nameOf(s, pane)}</b>
+      {t && <Passes t={t} />}
     </div>
   )
 }

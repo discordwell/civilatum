@@ -28,7 +28,7 @@ export function FaceBubble({ now }: { now: FaceNow }) {
   return b && <span className={`sm-face-says ${b.kind}${b.shout ? ' shout' : ''}`} data-caption={b.kind === 'typed' || undefined} data-callout={b.kind === 'callout' || undefined}>{b.text}</span>
 }
 
-const WANTS = { happy: { word: 'THRILLED', key: '=' }, angry: { word: 'FURIOUS', key: '-' } } as const
+const WANTS = { happy: { word: 'THRILLED', key: '=' }, angry: { word: 'FURIOUS', key: '–' } } as const
 
 /**
  * The face a light wants, large, with what is left of it; lit when yours is the one. Over your head at the stream's top,
@@ -44,7 +44,7 @@ export function Mood({ s, over, worn = false }: { s: GameState; over?: Box; worn
     <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}${over ? ' over' : ''}${worn ? ' worn' : ''}`} style={at} role="status" data-mood={l.feeling}>
       <i className="sm-ring" style={{ '--left': left.toFixed(3) } as CSSProperties} />
       {l.face === 'right' ? 'HOLD IT' : w.word}
-      {l.face !== 'right' && !s.senses.config.camera && <kbd className="sm-cap">{w.key}</kbd>}
+      {l.face !== 'right' && <kbd className="sm-cap">{w.key}</kbd>}
     </div>
   )
 }

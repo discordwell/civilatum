@@ -25,7 +25,7 @@
   user-select: none;
   font-family: 'Archivo Variable', system-ui, sans-serif;
   color: #fff;
-  --u: clamp(10px, 3cqh, 18px);
+  --u: clamp(12px, 3cqh, 18px);
   /* Top centre, right of the build's readout: Last Exit's mirror (picture.ts mirrorRect has the same sums). */
   --mx: max(36%, calc(2% + 15 * var(--u)));
   --mw: min(28%, calc(100% - 8px - var(--mx)));
@@ -494,6 +494,21 @@
 /* There the toasts' band starts under the clock. */
 .bv-lastExit[data-phase='drive'] .bv-toasts {
   top: max(25%, 8.4em, calc(16% + 4.6em));
+}
+/* A window too narrow for a lane beside the readout has the clock under it, and no mirror. */
+@container (max-width: 30em) {
+  .bv .bv-left {
+    --room: 96%;
+    left: 2%;
+    top: 7.8em;
+    transform: none;
+  }
+  .bv[data-phase='drive'] .bv-toasts {
+    top: max(25%, 10.4em);
+  }
+  .bv-rearcam {
+    display: none;
+  }
 }
 .bv-exit-gauges {
   position: absolute;

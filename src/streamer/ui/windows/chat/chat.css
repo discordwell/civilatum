@@ -267,6 +267,7 @@
   bottom: 10px;
   transform: translateX(-50%);
   padding: 5px 14px;
+  white-space: nowrap;
   border-radius: 99px;
   color: var(--sm-ink);
   background: var(--sm-porcelain);
@@ -368,7 +369,7 @@
 /* Whole, however long: it is what you say. Over 15 letters they stand closer instead of smaller. */
 .sm-rainbow b {
   display: block;
-  font-size: min(var(--t20), calc(152cqi / min(var(--n), 15)));
+  font-size: max(12px, min(var(--t20), calc(152cqi / min(var(--n), 15))));
   font-stretch: calc(100% - 8% * max(0, var(--n) - 15));
   line-height: calc(var(--t20) * 1.25);
   white-space: nowrap;

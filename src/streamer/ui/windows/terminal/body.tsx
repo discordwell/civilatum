@@ -120,7 +120,7 @@ function Rest({ s, t, at }: { s: GameState; t: Terminal; at: Room }) {
 }
 
 /** Room kept between the facecam and the log's words, in px. */
-const CAM_GAP = 4
+const CAM_GAP = 10
 
 /**
  * The log flows around the facecam where the cam lies over it, so no line is hidden (play3: a full-frame terminal's
@@ -136,17 +136,21 @@ function useUnderCam(cover: Cover | null) {
   const cam = useRef<HTMLElement>(null)
   const under = useRef(cover)
   const [fit] = useState(() => () => {
-    const cover = under.current
+    const at = under.current
     const l = log.current
     const inner = lines.current
     const f = cam.current
     const root = l?.closest<HTMLElement>('.sm-term')
     if (!l || !inner || !f || !root) return
-    if (!cover) {
+    if (!at) {
       f.style.display = ''
       delete f.dataset.at
       return
     }
+    // The face stands still while the terminal glides to its new place under it (deskcheck4: for some frames the words ran
+    // under the face).
+    const part = root.closest<HTMLElement>('.sm-part')
+    const cover = { ...at, x: at.x + (part ? parseFloat(part.style.left) - part.offsetLeft : 0) }
     const R = root.getBoundingClientRect()
     const k = R.height / (root.offsetHeight || 1) || 1
     const L = l.getBoundingClientRect()
@@ -192,7 +196,7 @@ function useUnderCam(cover: Cover | null) {
   return { log, lines, cam }
 }
 
-/** `asks`: a permission prompt or a wrong turn stands at the log's foot, with `cap`, the key that reaches it. */
+/** `asks`: a permission prompt or a wrong turn stands at the log's foot, `loud` or not, with `cap`, the key that reaches it. */
 function Log(p: {
   s: GameState
   t: Terminal
@@ -200,6 +204,7 @@ function Log(p: {
   focused: boolean
   cover: Cover | null
   asks: boolean
+  loud: boolean
   cap: ReactNode
 }) {
   const { s, t, state, focused, asks } = p
@@ -222,8 +227,8 @@ function Log(p: {
             </div>
           )}
           {held && <p className={`tm-held ${state}`}>{held}</p>}
-          {asks && state === 'steer' && <TurnCard t={t} />}
-          {asks && state === 'ask' && <AskCard s={s} t={t} keys={focused} cap={p.cap} />}
+          {asks && state === 'steer' && <TurnCard t={t} loud={p.loud} cap={p.cap} />}
+          {asks && state === 'ask' && <AskCard s={s} t={t} keys={focused} loud={p.loud} cap={p.cap} />}
         </div>
       </div>
     </div>
@@ -259,7 +264,8 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const asks = !scene && (state === 'ask' || state === 'steer')
   const whole = asks && tight && head !== null ? head.y : null
-  const cap = asks && !focused && loudOf(s) === pane && <kbd className="sm-cap">{keyCap(pane)}</kbd>
+  const loud = loudOf(s) === pane
+  const cap = asks && !focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>
   const hands = handsSay(s, t, typist)
   const made = scene ? null : finishedIn(s, t.id)
   const idle = !t.job && !justDone(t)
@@ -294,7 +300,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       {idle ? (
         <div className="tm-log-box" />
       ) : (
-        <Log s={s} t={t} state={state} focused={focused} cover={cover} asks={asks && whole === null} cap={cap} />
+        <Log s={s} t={t} state={state} focused={focused} cover={cover} asks={asks && whole === null} loud={loud} cap={cap} />
       )}
       {/* The foot stands beside your face. */}
       <div className="tm-foot" ref={foot} style={beside}>
@@ -309,7 +315,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       )}
       {whole !== null && (
         <div
-          className={`sm-place term ask loud tm-whole${focused ? ' focus' : ''}`}
+          className={`sm-place term ask tm-whole${loud ? ' loud' : ''}${focused ? ' focus' : ''}`}
           data-state={state}
           style={{ height: whole, '--row': `${whole}px` } as CSSProperties}
         >

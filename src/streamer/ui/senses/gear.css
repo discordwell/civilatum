@@ -287,21 +287,21 @@
     center / 14px no-repeat;
 }
 
-/* The top bar's popover: the same panel over the stream (TopBar.tsx gearAt says where). */
+/* Over the waiting stream: the same panel, beside your face (GearCheck.tsx says where). */
+.sm-gear-over {
+  z-index: 2500;
+}
 .sm-gear-pop {
   position: absolute;
   top: calc(var(--bar) + 8px);
   max-height: calc(var(--rowTop) + var(--row) + var(--pad) - var(--bar) - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  z-index: 900;
   width: 340px;
   padding: 10px;
   border-radius: 12px;
   background: #0e181c;
   box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px var(--sm-line-2);
-  text-align: left;
-  white-space: normal;
 }
 /* The one whose icon was pressed comes first, under the promise. */
 .sm-gear-pop .sm-gear-privacy {
@@ -313,8 +313,14 @@
 .sm-gear-pop-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   padding: 0 2px 8px;
+}
+.sm-gear-pop-head small {
+  flex: 1;
+  color: var(--sm-text-2);
+  font-size: var(--t12);
+  font-weight: 600;
 }
 .sm-gear-pop-head h2 {
   font-size: var(--t14);
@@ -331,8 +337,7 @@
   padding: 0 4px;
   border-radius: 6px;
 }
-.sm-sense-btn:hover,
-.sm-sense-btn.open {
+.sm-sense-btn:hover {
   background: rgba(214, 236, 240, 0.1);
 }
 .sm-sense-btn.problem {

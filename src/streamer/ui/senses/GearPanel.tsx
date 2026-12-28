@@ -305,7 +305,9 @@ function FaceTarget({ s, which }: { s: GameState; which: 'excited' | 'angry' }) 
 function CameraExtras({ s, status }: { s: GameState; status: SenseStatus }) {
   const tracking = status.phase === 'on'
   const ready = s.senses.gear.excited && s.senses.gear.angry
-  const mood = s.senses.expr === 'away' ? 'neutral' : s.senses.expr
+  // The face the camera reads now, big enough to count: while the stream waits its own stands still.
+  const { camera } = s.senses
+  const mood = camera?.big && camera.expr !== 'away' ? camera.expr : 'neutral'
   return (
     <div className="sm-gear-extras">
       <div className="sm-gear-cam">

@@ -13,6 +13,7 @@ import { AUDIENCE, bump, channelViewers, feedAudience, openMoment, viewerBurst }
 import { CHAT } from '../chat'
 import { say } from '../chat/feed'
 import { CLOCK } from '../clock'
+import type { Source } from '../desk/types'
 import { setMeter, startVisit } from '../guests'
 import { stalledForMoney } from '../agents/stall'
 import { charge, earn, giftCredit, isBroke } from '../money'
@@ -534,6 +535,10 @@ function missDeal(s: GameState, d: Deal): void {
   box.pulled[d.def] = s.clock.day + 1 + INBOX.pulledDays
   emit(s, { type: 'inbox/dealMissed', def: d.def })
 }
+
+/** Putting `source` on the stream now loses a deal: one that keeps it off, or one that counts the seconds of another. */
+export const breaksDeal = (s: GameState, source: Source): boolean =>
+  s.inbox.deals.some((d) => (d.kind === 'offAir' && d.source === source) || (d.kind === 'onAir' && d.run > 0 && d.source !== source))
 
 /** Token spend this second, kept for the last minute: $70 within one minute sends the spend alert. */
 function burn(s: GameState, amount: number): void {

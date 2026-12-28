@@ -96,7 +96,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
       else stepRig(motion, target, (now - last) / 1000)
       last = now
       const next = paint(motion.at, motion.vel, t, reduce?.matches ? 0 : 1)
-      if (cut) next.who = { ...next.who, transform: `translate(${counterLean(motion.at.roll * 0.85 + motion.at.slump * 4, 220).toFixed(1)} 0) ${next.who?.transform ?? ''}` }
+      next.who = { ...next.who, transform: `translate(${counterLean(motion.at.roll * 0.85 + motion.at.slump * 4, 220).toFixed(1)} 0) ${next.who?.transform ?? ''}` }
       apply(next)
     }
     draw(last)

@@ -1,6 +1,7 @@
 // Does everything on Streamer Mode's live screen fit where it is drawn, at the window sizes players have? In a real
-// browser, at five sizes, over the desks a run passes through and every pair the stream can show, it says which text is
-// under 12 pixels or cut, what leaves the window, and what lies over chat. It exits 1 if it finds any.
+// browser, at eight sizes, over the desks a run passes through and every pair the stream can show, it says which text is
+// under 12 pixels or cut, what leaves the window, what lies over chat and what is loud at once; then whether a game goes
+// blank while it changes size, and whether a key gets past the card of a window too small. It exits 1 if it finds any.
 //
 //   npx vite --port 5421 &
 //   node scripts/fit-streamer.mjs http://localhost:5421/ [1440x900,1280x720]
@@ -9,7 +10,7 @@
 import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5421/'
-const SIZES = (process.argv[3] ?? '1100x650,1280x720,1440x900,1920x1080,2560x1080').split(',').map((s) => s.split('x').map(Number))
+const SIZES = (process.argv[3] ?? '1000x600,1100x650,1280x720,1440x900,1920x1080,2560x1080,1180x980,1000x1300').split(',').map((s) => s.split('x').map(Number))
 const LEAST = 12
 
 /** What a terminal shows, by hand: its longest question, its longest wrong turn, a crash; and the lights. */
@@ -64,6 +65,8 @@ const DESKS = [
   ['agents', 'questions and turns in the row', "calm(); show('gacha'); ask(T[0]); turn(T[1]); ask(T[2])"],
   ['agents', 'a question on half the stream', "calm(); layout(1, 'term:1'); ask(T[0])"],
   ['agents', 'a wrong turn on half the stream', "calm(); layout(1, 'term:1'); turn(T[0])"],
+  ['agents', 'a question beside the mail on the stream', "calm(); pair('term:1', 'inbox'); ask(T[0])"],
+  ['agents', 'a wrong turn beside the mail on the stream', "calm(); pair('inbox', 'term:1'); act({ type: 'desk/focus', pane: 'term:1' }); turn(T[0])"],
   ['agents', 'a light over a question', "calm(); layout(1, 'term:1'); ask(T[0]); light('angry')"],
   ['agents', 'a light over a prompt', "calm(); term('term:1'); light('happy')"],
   // (claudecheck2) The line being typed lay behind your grown face.
@@ -80,6 +83,8 @@ const DESKS = [
   ['midRun', 'Flip Lot beside Gacha at the right', "s.guests.visit = null; pair('roblox', 'gacha')"],
   ['midRun', 'Deadwatch beside Gacha at the right', "pair('deadwatch', 'gacha')"],
   ['midRun', 'Flip Lot on a third beside Gacha', "pair('roblox', 'gacha'); act({ type: 'desk/cut', pane: 'roblox', by: -1 })"],
+  ['midRun', 'an empty inbox', "layout(1, 'inbox'); s.inbox.mail = []; s.inbox.open = null"],
+  ['midRun', 'Auto-Spin for sale on half the stream', "s.money.balance = 124000; layout(1, 'gacha')"],
   ['midRun', 'Auto-Spin on half the stream', "s.gacha.autoOwned = true; s.gacha.auto = false; layout(1, 'gacha')"],
   ['midRun', 'a playtest beside Gacha at the right', "pair('roblox', 'gacha'); act({ type: 'build/playtest' })"],
   ['lateRun', 'a question over your face', "layout(2, 'term:1'); ask(T[0])"],
@@ -145,7 +150,7 @@ function look(least) {
     if (asks) {
       const place = (asks.closest('.tm-log') ?? asks.closest('.sm-part')).getBoundingClientRect()
       if (r.top < place.top - 1 || r.bottom > place.bottom + 1) say(el, 'cut away')
-      const face = document.querySelector('.sm-you')?.getBoundingClientRect()
+      const face = window.streamer.getState().senses.expr !== 'away' && document.querySelector('.sm-you')?.getBoundingClientRect()
       if (face && r.right > face.left + 0.2 * face.width && r.left < face.right - 0.2 * face.width && r.bottom > face.top + 0.1 * face.height) say(el, 'under your face')
     } else if (el.closest('[data-nofit]')) continue
     if (r.left < -1 || r.right > W + 1 || r.bottom > H + 1) say(el, 'out of the window')
@@ -176,10 +181,15 @@ function look(least) {
   for (const el of document.querySelectorAll('.sm-yesno button, .gg-ctl button')) if (el.scrollWidth > el.clientWidth + 1) say(el, 'words out of their button')
   // Everything in the work row is there to be read and pressed.
   const row = document.querySelector('.sm-row-work')?.getBoundingClientRect()
-  for (const el of document.querySelectorAll('[data-row]')) if (row && el.getBoundingClientRect().height < row.height * 0.26) out.push(`a strip in the row: ${el.dataset.row}`)
+  for (const el of document.querySelectorAll('[data-row]')) {
+    const r = el.getBoundingClientRect()
+    if (r.height < 36 || r.height > r.width * 1.7) out.push(`a strip in the row, ${Math.round(r.width)}x${Math.round(r.height)}: ${el.dataset.row}`)
+  }
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
   if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
+  const loud = document.querySelectorAll('.sm-place.loud, .tm-card.loud, .sm-tile.loud, .sm-mood')
+  if (loud.length > 1) out.push(`loud at once: ${[...loud].map((x) => x.className).join(' and ')}`)
   // A letter is whole.
   for (const el of document.querySelectorAll('.sm-sheet .words')) if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) say(el, 'a letter cut')
   // A tile's words stand inside it.
@@ -193,9 +203,10 @@ function look(least) {
     const stamp = el.closest('.sm-tile').querySelector('.sm-stamp')?.getBoundingClientRect()
     if (r.height > 0 && stamp && Math.min(w.right, r.right) > stamp.left + 2 && r.bottom > stamp.top + 2 && r.top < stamp.bottom - 2) say(el, 'under its stamp')
   }
-  // What a guest asks is whole.
-  for (const el of document.querySelectorAll('.sm-place.ask .big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
-  // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build. An empty chair covers nothing.
+  // What a guest and a terminal ask is whole.
+  for (const el of document.querySelectorAll('.sm-place.ask .big, .tm-big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
+  // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build.
+  // An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you && state.senses.expr !== 'away')
     for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-foot > *, .rb-result, .rb-controls button, .sm-mood.worn')) {
@@ -220,6 +231,34 @@ function look(least) {
   return [...new Set(out)]
 }
 
+/** Run in the page: the pictures of a game that were blank as they were about to be shown, while a terminal came and went beside it. */
+async function blanks(game) {
+  const { act, refresh } = window.streamer
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  act({ type: 'desk/show', pane: game })
+  act({ type: 'desk/air', pane: game, zone: 'fill' })
+  refresh()
+  await wait(1500)
+  const canvas = document.querySelector(`.sm-part[data-pane="${game}"] canvas`)
+  const small = Object.assign(document.createElement('canvas'), { width: 24, height: 24 }).getContext('2d', { willReadFrequently: true })
+  let seen = 0
+  let blank = 0
+  const watch = new ResizeObserver(() => {
+    small.clearRect(0, 0, 24, 24)
+    small.drawImage(canvas, 0, 0, 24, 24)
+    seen++
+    if (small.getImageData(0, 0, 24, 24).data.every((x, i) => i % 4 === 3 || x === 0)) blank++
+  })
+  watch.observe(canvas)
+  for (const zone of ['right', 'off', 'right', 'off']) {
+    act({ type: 'desk/air', pane: 'term:1', zone })
+    refresh()
+    await wait(500)
+  }
+  watch.disconnect()
+  return { seen, blank }
+}
+
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
 let bad = 0
 for (const [width, height] of SIZES) {
@@ -242,6 +281,29 @@ for (const [width, height] of SIZES) {
   }
   await page.close()
 }
+// In a small window: without a graphics card a big picture takes longer to draw than the window takes to change.
+const page = await browser.newPage({ viewport: { width: 1000, height: 600 } })
+for (const game of ['gacha', 'roblox', 'deadwatch']) {
+  await page.goto(`${base}?game=streamer&fixture=midRun&seed=7&voice=fake&speech=fake&camera=fake`)
+  await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
+  const { seen, blank } = await page.evaluate(blanks, game)
+  if (blank > 0) (bad++, console.log(`${game}: ${blank} of ${seen} pictures blank while it changed size`))
+  else if (seen < 3) console.log(`${game}: too slow here to see it change size`)
+}
+// Regression (deskcheck4): behind the card of a window too small, Esc started the stream again, and Tab and Enter ended the day.
+await page.goto(`${base}?game=streamer&fixture=midRun&seed=7&voice=fake&speech=fake&camera=fake`)
+await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
+await page.setViewportSize({ width: 900, height: 560 })
+await page.waitForSelector('text=Too small')
+const clock = () => page.evaluate(() => { const { phase, paused, sec } = window.streamer.getState().clock; return `${phase} ${paused} ${sec}` })
+const waits = await clock()
+for (const key of ['Escape', 'Alt+KeyG', 'Alt+Digit1', 'a', 'Tab', 'Tab', 'Tab']) await page.keyboard.press(key)
+await page.waitForTimeout(400)
+if ((await clock()) !== waits) (bad++, console.log(`behind the card of a window too small the stream went from ${waits} to ${await clock()}`))
+await page.focus('text=Play anyway')
+await page.keyboard.press('Enter')
+await page.waitForTimeout(400)
+if (!(await clock()).startsWith('live false')) (bad++, console.log(`Play anyway left the stream ${await clock()}`))
 await browser.close()
 console.log(bad ? `${bad} found` : 'everything fits')
 process.exit(bad ? 1 : 0)

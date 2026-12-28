@@ -1,7 +1,7 @@
 // The work row under the stream: three places for what is not on it. A terminal is a card, a game a dimmed still picture,
 // the mail a closed envelope; with more things than places the games and the mail share one, and with three terminals they
 // fold into small squares. The mail opens here as a letter, one at a time. A new build of your game has a place of its own,
-// with its title on it, until you open it.
+// with its title on it, until you open it. A tall window has room for more lines of places.
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { TIERS } from '../../builds'
 import { TitleCard, still } from '../../builds/titles'
@@ -10,6 +10,7 @@ import { publishable, unopened } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
 import type { PaneId, TermId } from '../../sim/systems/desk/types'
+import { breaksDeal } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { asking, leaving, loudOf } from '../live/loud'
 import { keyCap } from '../KeyCap'
@@ -21,6 +22,7 @@ import { Letter } from '../windows/inbox/Letter'
 import { ahead } from '../windows/roblox/result'
 import { TermCard } from '../windows/terminal/card'
 import { Num } from './AltKeys'
+import { useGrid } from './grid'
 import { stillOf } from './stills'
 
 export type Lift = (e: PointerEvent, pane: PaneId) => void
@@ -34,7 +36,8 @@ interface TileProps {
 
 /** What a tile says at its foot, right: what the thing has for you. */
 function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
-  if (pane === 'deadwatch') return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 ? <small>Chat misses it</small> : null
+  if (pane === 'deadwatch')
+    return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 && !breaksDeal(s, pane) ? <small>Chat misses it</small> : null
   if (pane === 'roblox') return unopened(s) ? <em>NEW</em> : publishable(s) ? <small className="good">Ship it</small> : null
   return null
 }
@@ -165,32 +168,41 @@ function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: P
 }
 
 export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
+  const g = useGrid()
+  const letter = letterOpen(s.desk)
   // No mail comes on day 1.
   const row = rowOf(s.desk).filter((p) => p !== 'inbox' || !dayOne(s))
   const loud = loudOf(s)
   const item = (p: PaneId) => <Item key={p} s={s} pane={p} loud={loud} onLift={onLift} />
-  if (letterOpen(s.desk))
+  if (letter && g.lines === 1)
     return (
       <section className="sm-row-work open" data-work-row>
         <Beside s={s} row={row} loud={loud} onLift={onLift} />
         <Letter s={s} />
       </section>
     )
+  // In a tall window the open mail has the last line to itself.
+  const lines = letter ? g.lines - 1 : g.lines
+  const others = letter ? row.filter((p) => p !== 'inbox') : row
+  const places = PLACES * lines
   // A guest at the door has a place of their own, as a terminal has, and so has a new build.
   const card = (p: PaneId): boolean => p.startsWith('term:') || (p === 'inbox' && waitingInvite(s) !== null) || (p === 'roblox' && unopened(s))
-  const cards = row.filter(card)
-  const rest = row.filter((p) => !card(p))
-  if (cards.length >= PLACES)
-    return (
-      <section className="sm-row-work" data-work-row>
-        {cards.map(item)}
-        <Squares s={s} panes={rest} loud={loud} onLift={onLift} />
-      </section>
-    )
-  return (
-    <section className="sm-row-work" data-work-row>
+  const cards = others.filter(card)
+  const rest = others.filter((p) => !card(p))
+  const full = cards.length >= places
+  const groups = full ? [] : spread(rest, places - cards.length)
+  const count = cards.length + groups.length
+  const cols = Math.max(1, Math.ceil(count / lines))
+  const used = Math.ceil(count / cols)
+  const tall = g.lines > 1 && {
+    '--cols': cols,
+    '--last': cols * used - count + 1,
+    '--line': `${(g.row + g.gap) / (used + (letter ? 1 : 0)) - g.gap}px`,
+  }
+  const inPlaces = (
+    <>
       {cards.map(item)}
-      {spread(rest, PLACES - cards.length).map((group) =>
+      {groups.map((group) =>
         group.length === 1 ? (
           item(group[0]!)
         ) : (
@@ -199,6 +211,13 @@ export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
           </div>
         ),
       )}
+      {full && <Squares s={s} panes={rest} loud={loud} onLift={onLift} />}
+    </>
+  )
+  return (
+    <section className={`sm-row-work${tall ? ' tall' : ''}`} style={(tall || undefined) as CSSProperties} data-work-row>
+      {full && letter ? <div className="sm-line">{inPlaces}</div> : inPlaces}
+      {letter && <Letter s={s} />}
     </section>
   )
 }

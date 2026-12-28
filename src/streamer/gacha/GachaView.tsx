@@ -46,7 +46,7 @@ export interface GachaViewProps {
   /** Auto-spin switched on (one ball a second); leave it out while it is not owned: no switch. */
   auto?: boolean
   onAuto?: (on: boolean) => void
-  /** Auto-spin for sale, while it is not owned and the money pays for it. */
+  /** Auto-spin for sale, while it is not owned and the money pays for it. A click buys it; its key asks first. */
   sale?: { label: string; price: number; title: string; onBuy: () => void }
   /** The money auto-spin needs before it drops (a floor of its own, or the bet); the bet when left out. */
   autoNeeds?: number
@@ -99,8 +99,8 @@ function logoBy(w: number, face: Geo['face']): { px: number; narrow: boolean } {
 /** Buttons this wide have room for the price of ten, besides their keys. */
 const priced = (w: number, size: Size): boolean => size !== 'compact' && w >= (size === 'large' ? 760 : 560)
 
-/** A second A within this buys auto-spin (GachaView.css gg-armed runs as long). */
-const ARMED_MS = 2000
+/** How long the question stands whether A, one key among many, meant to spend that much. */
+const ASK_MS = 4000
 
 /** Seconds the board must sit empty before its lights start to run. */
 const INVITE_AFTER = 2.5
@@ -198,7 +198,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const [head, setHead] = useState<Geo['face'] | null>(null)
   const [idle, setIdle] = useState(false)
   const [banner, setBanner] = useState<{ id: number; amount: number } | null>(null)
-  const [armed, setArmed] = useState(false)
+  const [buying, setBuying] = useState(false)
   const [refusal, setRefusal] = useState<{ id: number; count: SpinCount; text: string } | null>(null)
 
   // The window's size picks the layout: compact under 4 desk rows, large when the window could fill the frame.
@@ -445,10 +445,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   }
 
   useEffect(() => {
-    if (!armed) return
-    const id = setTimeout(() => setArmed(false), ARMED_MS)
+    if (!buying) return
+    const id = setTimeout(() => setBuying(false), ASK_MS)
     return () => clearTimeout(id)
-  }, [armed])
+  }, [buying])
   useEffect(() => {
     if (!refusal) return
     const id = setTimeout(() => setRefusal(null), 1400)
@@ -477,18 +477,18 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     },
   })
   /**
-   * Space spins, X spins ×10, A twice buys auto-spin and A then switches it, [ and ] step the bet. The first A only arms the
-   * button, for whoever meant to type; any other key puts it down again.
+   * Space spins, X spins ×10, A twice buys auto-spin and A then switches it, [ and ] step the bet. The first A only asks, for
+   * whoever meant to type; any other key takes the question back.
    */
   const pressKey = (k: string): boolean => {
     const isA = k === 'a' || k === 'A'
     const buys = isA && props.sale !== undefined
-    setArmed(buys && !armed)
+    setBuying(buys && !buying)
     if (k === ' ') ask(1)
     else if (k === 'x' || k === 'X') ask(10)
     else if (isA && auto !== undefined) props.onAuto?.(!auto)
     else if (buys) {
-      if (armed) props.sale?.onBuy()
+      if (buying) props.sale?.onBuy()
     } else if (k === '[' || k === ']') stepBet(k === ']' ? 1 : -1)
     else return false
     return true
@@ -534,7 +534,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         {show && (
           <>
             <BigWinShow key={show.id} win={show} now={sceneNow} cover={null} beyond={props.beyond} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
-            <p className="gg-said" role="status">
+            <p className="gg-said" role="status" data-nofit>
               {SLOT_LOOK[show.slot].name}: {money(show.amount)}
             </p>
           </>
@@ -584,13 +584,12 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
             {refused(10)}
           </button>
           {props.sale && (
-            <button className={`gg-auto${armed ? ' gg-armed' : ''}`} title={props.sale.title} {...press(props.sale.onBuy)}>
+            <button className={`gg-auto${buying ? ' gg-on' : ''}`} title={props.sale.title} {...press(props.sale.onBuy)}>
               <b>
-                {props.sale.label}
+                {buying ? 'Buy it?' : props.sale.label}
                 <small>{money(props.sale.price)}</small>
               </b>
               {cap('A')}
-              {armed && <em role="status">{money(props.sale.price)}?<br />A again</em>}
             </button>
           )}
           {auto !== undefined && (

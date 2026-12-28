@@ -33,6 +33,10 @@ svg[data-cut] {
 [data-cut] [data-part='shout'] {
   display: none;
 }
+/* The outline is as white as they are. */
+[data-cut] [data-part^='zzz'] {
+  stroke: #2b1636;
+}
 /* What you say, over your head. */
 .sm-face-top {
   position: absolute;
@@ -122,9 +126,9 @@ svg[data-cut] {
   transform: translateX(-50%);
   transition: left 260ms var(--sm-ease);
 }
-/* A sign on your chest, as wide as your shoulders at the most. */
+/* A sign on your chest, no wider than your head: the prompt line ends there. */
 .sm-mood.worn {
-  --type: min(var(--t32), calc(var(--over) * 0.092));
+  --type: min(var(--t32), calc(var(--over) * 0.085));
   top: auto;
   bottom: 2%;
   gap: calc(var(--type) * 0.4);
@@ -140,7 +144,7 @@ svg[data-cut] {
 .sm-mood.worn .sm-cap {
   height: calc(var(--type) * 1.25);
   min-width: calc(var(--type) * 1.1);
-  font-size: calc(var(--type) * 0.75);
+  font-size: max(12px, var(--type) * 0.75);
 }
 .sm-mood.happy {
   --ink: #0b7a49;

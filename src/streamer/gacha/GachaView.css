@@ -244,10 +244,6 @@
 }
 .gg-presses > button:has(em) > :not(em) { visibility: hidden; }
 .gg-large .gg-presses em { font-size: 18px; }
-/* A has armed it: a second A buys, until the bar under it has run out (GachaView.tsx ARMED_MS). */
-.gg-presses > .gg-armed { color: #2a1400; background: #ffc93f; box-shadow: 0 4px 0 #a07a12, 0 0 22px rgba(255, 201, 63, 0.6); }
-.gg-armed::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: #2a1400; transform-origin: left; animation: gg-armed 2s linear both; }
-@keyframes gg-armed { to { transform: scaleX(0); } }
 
 /* An idle machine invites a press: a glint runs across Spin. */
 .gg-spin::after {

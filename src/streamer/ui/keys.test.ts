@@ -7,9 +7,10 @@ import { TOTAL_POINTS, buildTo } from '../sim/systems/build'
 import { PANE_KINDS, addPane, kindOf } from '../sim/systems/desk'
 import type { PaneId, PaneKind } from '../sim/systems/desk/types'
 import type { GameState } from '../sim/types'
-import { chordShift, publishKey, runShift, shellKey } from './keys'
+import { chordShift, liveKey, publishKey, runShift, shellKey } from './keys'
 import type { KeyPress } from './keys'
 import { sayKey } from './say'
+import { gearOpen } from './senses/gearOpen'
 import { loadState } from './store'
 import { chatKey } from './windows/chat/body'
 import { inboxKey } from './windows/inbox/useInbox'
@@ -84,6 +85,24 @@ it.each(WINDOWS)('no key means one thing to $name and another to the desk', ({ n
   expect(window.length).toBeGreaterThan(1)
   expect(desk).toContain('Tab')
   expect(window.filter((c) => desk.includes(c) && c !== shared)).toEqual([])
+})
+
+// Regression (deskcheck3): after the first screen nothing on the keyboard reached the microphone and the camera.
+it.each(['gacha', 'deadwatch', 'roblox', 'term:1', 'chat', 'inbox'] as const)('the gear check opens from %s, and from the pause card, and closes to where it was', (pane) => {
+  const s = createGame(3)
+  dispatch(s, { type: 'clock/skipTutorial' })
+  addPane(s, 'roblox')
+  dispatch(s, { type: 'clock/goLive' })
+  if (pane === 'roblox') dispatch(s, { type: 'build/playtest' })
+  dispatch(s, { type: 'desk/focus', pane })
+  const press = (): void => liveKey({ code: 'KeyG', key: '©', alt: true }, s)!.forEach((a) => dispatch(s, a))
+  for (const paused of [false, true]) {
+    dispatch(s, { type: 'clock/pause', paused })
+    press()
+    expect([gearOpen(), s.clock.paused]).toEqual(['voice', true])
+    press()
+    expect([gearOpen(), s.clock.paused]).toEqual([null, paused])
+  }
 })
 
 // Shift runs in Deadwatch (deadwatch/controls.ts) and is part of the desk's chords (Shift+Tab, Alt+Shift+1). Regression

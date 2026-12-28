@@ -37,19 +37,23 @@ function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
   )
 }
 
-/** `cap`: the key that reaches it, on the one that is loud while the keys are elsewhere. */
+/**
+ * `loud`: of all that asks, on the stream and off it, this one is (live/loud.ts); the others are outlines. `cap`: the key
+ * that reaches it, on the loud one while the keys are elsewhere.
+ */
 interface Asks {
   s: GameState
   t: Terminal
   keys: boolean
+  loud: boolean
   cap: ReactNode
 }
 
 /** A permission prompt at the log's foot: the command in big type and the two answers, by key or by click. */
-export function AskCard({ s, t, keys, cap }: Asks) {
+export function AskCard({ s, t, keys, loud, cap }: Asks) {
   const { t32 } = useGrid()
   return (
-    <div className="tm-card ask" role="alert">
+    <div className={`tm-card ask${loud ? ' loud' : ''}`} role="alert">
       <span className="tm-card-head">
         Allow?
         {cap}
@@ -61,12 +65,13 @@ export function AskCard({ s, t, keys, cap }: Asks) {
 }
 
 /** A wrong turn at the log's foot: what he does, big, and the seconds left to shout it down. */
-export function TurnCard({ t }: { t: Terminal }) {
+export function TurnCard({ t, loud, cap }: Omit<Asks, 's' | 'keys'>) {
   const { t32 } = useGrid()
   return (
-    <div className="tm-card turn" role="alert">
+    <div className={`tm-card turn${loud ? ' loud' : ''}`} role="alert">
       <span className="tm-card-head">
         Wrong turn <em>{secondsOf(t)} s</em>
+        {cap}
       </span>
       <Fit className="tm-big" text={turnOf(t)} most={t32} />
       <span className="tm-left">
@@ -77,7 +82,7 @@ export function TurnCard({ t }: { t: Terminal }) {
 }
 
 /** The insides of a card that asks (`sm-place ask`): in a wrong turn `line` is where it is shouted down. `most`: its largest type. */
-export function Whole({ s, t, keys, cap, line, most }: Asks & { line: ReactNode; most: number }) {
+export function Whole({ s, t, keys, cap, line, most }: Omit<Asks, 'loud'> & { line: ReactNode; most: number }) {
   if (t.job!.pass.ask?.state === 'asking')
     return (
       <>
