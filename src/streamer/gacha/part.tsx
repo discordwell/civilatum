@@ -2,9 +2,9 @@
 // engine, charges bets, banks payouts as balls land and runs auto-spin, as the simulation will.
 //
 // URL: seed=<n> (default 1), size=<w>x<h> or fill (default 520x620), auto=off|on|none (default off: owned, off),
-// money=<dollars> (default 20000), bet=<dollars> (default 100), mute=1, cam=0 (no facecam over the corner),
-// win=legendary|jackpot (a big win a second after loading), at=<sec> (with win: that second of it, held still). Keys while the board has focus: Space spins,
-// X spins ×10, A switches auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot and `spin(count)`.
+// money=<dollars> (default 20000), bet=<dollars> (default 100), mute=1, win=legendary|jackpot (a big win a second after
+// loading), at=<sec> (with win: that second of it, held still). Keys while the board has focus: Space spins, X spins
+// ×10, A switches auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot and `spin(count)`.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAudio } from './audio'
 import { BIG_WIN_SEC, bigWinOf, earnsShow, isBig, showOn } from './bigwin'
@@ -27,7 +27,6 @@ interface Params {
   money: number
   bet: number
   mute: boolean
-  cam: boolean
   win: BigSlot | null
   at: number | null
 }
@@ -49,7 +48,6 @@ function readParams(search: string): Params {
     money: num('money', 20_000),
     bet: BETS.includes(bet) ? bet : 100,
     mute: q.get('mute') === '1',
-    cam: q.get('cam') !== '0',
     win: q.get('win') === 'jackpot' ? 'jackpot' : q.get('win') === 'legendary' ? 'legendary' : null,
     at: q.has('at') ? Math.max(0, Math.min(BIG_WIN_SEC - 0.01, num('at', 0))) : null,
   }
@@ -188,7 +186,6 @@ export default function GachaPart() {
           auto={auto}
           onAuto={setAuto}
           audio={audio}
-          cover={q.cam ? undefined : null}
         />
       </div>
       <aside className="ggp-side" aria-label="Pretend wallet">

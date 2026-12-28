@@ -5,17 +5,18 @@
 import { useEffect, useRef } from 'react'
 import { BIG_WIN_SEC } from '../../../gacha/bigwin'
 import { GachaView } from '../../../gacha/GachaView'
-import type { GachaViewHandle } from '../../../gacha/GachaView'
+import type { Cover, GachaViewHandle } from '../../../gacha/GachaView'
 import type { SpinCount } from '../../../gacha/types'
 import { AUTO_SPIN_TEXT, STAKE_TITLE } from '../../../content/screens'
 import { stakeShow, stakeSize } from '../../../sim/systems/audience'
 import { GACHA, autoSpinNeeds, betsOpen, bigWinOn, nextBet } from '../../../sim/systems/gacha'
 import { duckBed, useGameOut } from '../../audio/engine'
+import { besideFace, faceBox, slots } from '../../desk/stream'
 import { fmtInt } from '../../format'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
+import type { GameState } from '../../../sim/types'
 import type { BodyProps } from '../types'
-import { camCover } from '../camCover'
 import { stakeSays } from './stake'
 import './toasts'
 
@@ -26,6 +27,21 @@ function spin(count: SpinCount): boolean {
   const before = getState().gacha.machine.nextId
   act({ type: 'gacha/spin', count })
   return getState().gacha.machine.nextId !== before
+}
+
+/** How much of the sticker's width, from its own edge of the stream, is face and not air. */
+const FACE_SOLID = 0.9
+
+/** Your face as it stands before the machine now, in the machine's pixels, and what of the stream it has beside it. */
+function yourFace(s: GameState): { cover: Cover | null; beyond: { left: number; right: number } } {
+  const slot = slots(s).find((x) => x.pane === 'gacha')
+  if (!slot) return { cover: null, beyond: { left: 0, right: 0 } }
+  const beyond = besideFace(s, slot)
+  const f = faceBox(s)
+  const w = f.w * FACE_SOLID
+  const x = (f.x === 0 ? 0 : f.x + f.w - w) - slot.x - beyond.left
+  const inside = x + w > 0 && x < slot.w - beyond.left - beyond.right
+  return { cover: inside ? { x, y: f.y, w, h: f.h } : null, beyond }
 }
 
 export default function GachaBody({ pane, focused }: BodyProps) {
@@ -70,7 +86,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       boardSpins={focused}
       ownKeys={false}
       keys={focused}
-      cover={camCover(s, pane)}
+      {...yourFace(s)}
       audio={audio}
     />
   )

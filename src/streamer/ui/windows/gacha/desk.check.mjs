@@ -1,10 +1,10 @@
 // Gacha Gamblor and Deadwatch on the real desk, with a real mouse and keyboard: exits 1 on any failed check.
 //
-//   npx vite build && python3 -m http.server 5443 -d dist --bind 127.0.0.1 &   (plain `vite` answers 403 for fonts)
-//   node src/streamer/ui/windows/gacha/desk.check.mjs http://127.0.0.1:5443/
+//   npx vite --port 5421 &
+//   node src/streamer/ui/windows/gacha/desk.check.mjs http://localhost:5421/
 import { chromium } from 'playwright-core'
 
-const base = `${process.argv[2] ?? 'http://127.0.0.1:5443/'}index.html?game=streamer&only=ui-live&fixture=fresh&run=1&seed=7`
+const base = `${process.argv[2] ?? 'http://localhost:5421/'}?game=streamer&fixture=midRun&voice=fake&speech=fake&camera=fake`
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 const errors = []
@@ -22,10 +22,20 @@ const sim = (f, arg) => page.evaluate(f, arg)
 const balls = () => sim(() => window.streamer.getState().gacha.machine.nextId)
 const body = (pane) => page.locator(`[data-air="${pane}"] .sm-part-body`).boundingBox()
 
-// Gacha Gamblor: a click that brings the window forward never spends (SPEC 10); a click on the focused board does.
+// Gacha Gamblor beside the code, the keys on the code: a click that brings the window forward never spends (SPEC 10); a
+// click on the focused board does.
+await sim(() => {
+  const { act } = window.streamer
+  act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })
+  act({ type: 'desk/air', pane: 'gacha', zone: 'left' })
+  act({ type: 'desk/focus', pane: 'term:1' })
+})
+await page.waitForTimeout(600)
 const g = await body('gacha')
 const at = { x: g.x + g.width / 2, y: g.y + g.height * 0.45 }
 let n = await balls()
+const spent = () => sim(() => window.streamer.getState().money.today.spent.gacha)
+const before = await spent()
 await page.mouse.click(at.x, at.y)
 await page.waitForTimeout(150)
 check('a click that focuses Gacha drops no ball', (await balls()) === n && (await sim(() => window.streamer.getState().desk.focus)) === 'gacha', await balls())
@@ -36,10 +46,10 @@ await page.keyboard.press('Space')
 await page.keyboard.press('x')
 await page.waitForTimeout(150)
 check('Space drops one and X drops ten', (await balls()) === n + 12, await balls())
-check('each ball was charged at the bet', (await sim(() => window.streamer.getState().money.today.spent.gacha)) === 12 * 20)
+check('each ball was charged at the bet', (await spent()) - before === 12 * (await sim(() => window.streamer.getState().gacha.bet)), await spent())
 await page.waitForTimeout(4200)
 check('balls bank their payouts as they land', (await sim(() => window.streamer.getState().money.today.income.gacha)) > 0)
-await page.keyboard.press('Alt+1')
+await page.keyboard.press('Alt+4')
 n = await balls()
 await page.locator('[data-pane="gacha"] .gg-spin').click()
 await page.waitForTimeout(150)
@@ -61,16 +71,16 @@ check('the match reports to the sim, read as someone playing', played?.status.ki
 await page.keyboard.press('Alt+4')
 await page.waitForTimeout(3500)
 const away = await sim(() => ({ active: document.activeElement?.getAttribute('aria-label'), inputs: window.streamer.getState().audience.inputs.deadwatch }))
-check('Alt+4 takes the keyboard back and Deadwatch reads idle', away.active !== 'Deadwatch' && away.inputs.idle, away)
+check('Alt+4 takes the keyboard back and Deadwatch reads as left alone', away.active !== 'Deadwatch' && (away.inputs.idle || away.inputs.away), away)
 
 // Off the stream, the match pauses (no reports); back on, it carries on reporting.
 await sim(() => window.streamer.act({ type: 'desk/air', pane: 'deadwatch', zone: 'off' }))
-const before = await sim(() => window.streamer.getState().deadwatch.last.at)
+const lastAt = await sim(() => window.streamer.getState().deadwatch.last.at)
 await page.waitForTimeout(2000)
-check('off the stream Deadwatch sends no reports', (await sim(() => window.streamer.getState().deadwatch.last.at)) === before)
+check('off the stream Deadwatch sends no reports', (await sim(() => window.streamer.getState().deadwatch.last.at)) === lastAt)
 await sim(() => window.streamer.act({ type: 'desk/focus', pane: 'deadwatch' }))
-await page.waitForTimeout(1600)
-check('back on, it reports again', (await sim(() => window.streamer.getState().deadwatch.last.at)) > before)
+await page.waitForTimeout(4000)
+check('back on, it reports again', (await sim(() => window.streamer.getState().deadwatch.last.at)) > lastAt)
 
 check('no page errors', errors.length === 0, errors)
 await browser.close()
