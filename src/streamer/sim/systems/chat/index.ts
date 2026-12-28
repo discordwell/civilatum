@@ -521,9 +521,10 @@ function donated(s: GameState, amount: number): void {
   const topical = sized.filter((x) => x.about === about)
   const drawn = topical.length > 0 && chance(s, 0.6) ? topical : sized
   const holds = (list: typeof DONATIONS): typeof DONATIONS => list.filter((x) => canSay(s, x.tts))
-  const d = pick(s, holds(drawn).length > 0 ? holds(drawn) : holds(sized))
-  alertLine(s, 'donation', from, { amount }, amount, d.tts)
-  echo(s, d.chat, 1)
+  const can = holds(drawn).length > 0 ? holds(drawn) : holds(sized)
+  const d = can.length > 0 ? pick(s, can) : null // money may come without a word
+  alertLine(s, 'donation', from, { amount }, amount, d?.tts)
+  if (d) echo(s, d.chat, 1)
   const big = size === 'big' || size === 'huge'
   echo(s, big ? MONEY_CHAT.bigDonation : MONEY_CHAT.donation, 2, null, 'plain', { amount })
   if (chance(s, 0.3)) echo(s, MONEY_CHAT.tts, 1)

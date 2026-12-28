@@ -3413,6 +3413,9 @@ export const DONATIONS: readonly Donation[] = [
     chat: ['W pizza', 'DLC'],
   },
   { id: 'oneBall', size: 'big', about: 'gacha', tts: 'big bet. one ball. I want to see it.', chat: ['GAMBA', 'MONKA'] },
+  { id: 'couch', size: 'big', about: 'any', tts: 'I sold the couch for this. I watch you standing up now.', chat: ['W', 'Aware'] },
+  { id: 'wife', size: 'big', about: 'any', tts: 'say hi to my wife. she is right here. she has questions about this donation.', chat: ['hi wife', 'LOL'] },
+  { id: 'dentist', size: 'big', about: 'any', tts: 'this was for the dentist. scream for both of us.', chat: ['LOL', 'NAHH'] },
   {
     id: 'oneSecond',
     size: 'big',
