@@ -137,10 +137,13 @@ function mainSource(s: GameState): Source {
   return (Object.keys(sh) as Source[]).reduce((a, b) => (sh[b] > sh[a] ? b : a))
 }
 
-/** How fresh what is on still is to chat, 1 when it is new: the part of its worth that wears (index.ts wear). */
+/**
+ * How fresh what is on still is to chat, 1 when it is new: the part of its worth that wears (index.ts wear). Nobody has
+ * seen enough code with a guest on call.
+ */
 function freshness(s: GameState, src: Source): number {
   const n = s.audience.novelty
-  if (src === 'terminal') return (T.codeBase + T.codeFresh * n.code) / (T.codeBase + T.codeFresh)
+  if (src === 'terminal') return s.audience.inputs.guests ? 1 : (T.codeBase + T.codeFresh * n.code) / (T.codeBase + T.codeFresh)
   return src === 'gacha' ? 0.7 + 0.3 * n.gacha : src === 'deadwatch' ? 0.35 + 0.65 * n.deadwatch : src === 'roblox' ? 0.5 + 0.5 * n.game : 1
 }
 

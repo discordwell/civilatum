@@ -14,12 +14,12 @@ export const AUDIENCE = {
   firstDeskGraceSec: 40,
   /**
    * After the grace, that day's chat drifts off before it leaves: interest falls with a lag this many times the usual at
-   * first, easing back to the usual over firstDeskEaseSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
+   * first, easing back to the usual over easeSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
    * with Gacha Gamblor idle on stream, interest went from 54 at 30 s to 22 at 39 s, the moment the grace ended, faster
    * than a new player can read the top bar's arrow and act. Now about 44 at 39 s, and the floor at about 80 s.
    */
-  firstDeskEaseSlow: 4,
-  firstDeskEaseSec: 45,
+  easeSlow: 4,
+  easeSec: 45,
   /** Every stream opens with this long in which interest cannot fall under where it opened. */
   openHoldSec: 10,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
@@ -55,7 +55,9 @@ export const AUDIENCE = {
   // biggest balls as fast as they drop (2.5) and a perfect aim on Deadwatch's first day back (2.5).
   guestsCode: 2.6,
   guestsLift: 0.2, // and a fifth more viewers watch
-  guestsGlideSec: 20, // the call over, all of that goes down to nothing over this long
+  // The call over, all of that goes down to nothing over this long, and interest after it as slowly as on day 2 (easeSlow).
+  // Regression (a tester, 2026-12-28): it went at once, and interest fell five points a second behind it.
+  guestsGlideSec: 20,
   guestsLeaveCode: 0.3, // code novelty when they leave
   gameBase: 0.15,
   gameBuilt: 1.8, // game = (0.15 + 1.8 p^2 x (playtesting ? 1 : 0.7)) x (0.5 + 0.5 x novelty)

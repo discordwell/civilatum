@@ -244,13 +244,15 @@ export const reading = (s: GameState): boolean => firstDesk(s) && s.clock.sec < 
 export const opening = (s: GameState): boolean => reading(s) || s.clock.sec < T.openHoldSec
 
 /**
- * The lag, in seconds, with which interest moves toward `target`: AUDIENCE.interestTau, except that on day 2 a fall
- * starts slow as the reading grace ends and eases to the usual lag over AUDIENCE.firstDeskEaseSec (tuning.ts says why).
+ * The lag, in seconds, with which interest moves toward `target`: AUDIENCE.interestTau, except that a fall starts slow and
+ * eases to the usual lag over AUDIENCE.easeSec as day 2's reading grace ends, and after a guest's goodbye (tuning.ts says
+ * why).
  */
 function lagOf(s: GameState, target: number): number {
-  if (!firstDesk(s) || target >= s.audience.interest) return T.interestTau
-  const eased = Math.min(1, Math.max(0, s.clock.sec - T.firstDeskGraceSec) / T.firstDeskEaseSec)
-  return T.interestTau * (T.firstDeskEaseSlow - (T.firstDeskEaseSlow - 1) * eased)
+  if (target >= s.audience.interest) return T.interestTau
+  const from = Math.max(firstDesk(s) ? T.firstDeskGraceSec : -Infinity, s.guests.bye?.at ?? -Infinity)
+  const eased = Math.min(1, Math.max(0, s.clock.sec - from) / T.easeSec)
+  return T.interestTau * (T.easeSlow - (T.easeSlow - 1) * eased)
 }
 
 /**
