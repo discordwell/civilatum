@@ -55,6 +55,13 @@ export const INBOX = {
    * all died. A third of the peak and three dead streams in a row: an honest bad stretch has a stream that lives.
    */
   washed: { grownFans: 60_000, downShare: 1 / 3, deadRun: 3 },
+  /**
+   * A morning with less than this in hand brings a letter from Streamr with the rest (index.ts deliverAdvance): about a day
+   * of one terminal, or a third of a day of three. (user, 2026-12-21) "You're role-playing as a millionaire, highly
+   * successful streamer. ... It's going to be kind of chill." Not for a channel under the critical audience, nor after a dead
+   * stream: there Deadwatch is the way back.
+   */
+  advance: 15_000,
   /** A channel under this share of its peak is far down: Deadwatch is the way back (index.ts deadwatchIsTheWayBack). */
   farDown: 0.5,
   /** Tokens worth this much within one minute send the spend alert, and this much in the run the limit notice. */

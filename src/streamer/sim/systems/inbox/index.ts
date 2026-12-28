@@ -16,7 +16,7 @@ import { CLOCK } from '../clock'
 import type { Source } from '../desk/types'
 import { setMeter, startVisit } from '../guests'
 import { stalledForMoney } from '../agents/stall'
-import { charge, earn, giftCredit, isBroke } from '../money'
+import { charge, criticalFans, earn, giftCredit, isBroke } from '../money'
 import { SENSES, handsFull } from '../senses'
 import { INBOX } from './tuning'
 import type { Deal, Due, InboxDay, Mail, MailVars } from './types'
@@ -102,6 +102,7 @@ export const inboxSystem: System = {
     if (s.clock.day > 1 && box.lastSilentSec >= CHAT.silence.steps[0]) deliverTriggered(s, 'longSilence', -1)
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
+    deliverAdvance(s)
     deliverWashed(s) // last, so it tops the list and Alt+9 opens it
   },
   onGoLive(s) {
@@ -273,6 +274,18 @@ function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?
 }
 
 /**
+ * He burned it all yesterday on a stream people like, and Streamr wants him live: the next of its letters brings what is
+ * missing to a day's money (INBOX.advance).
+ */
+function deliverAdvance(s: GameState): void {
+  const missing = INBOX.advance - s.money.balance
+  if (s.clock.day < 3 || missing < 500 || s.inbox.deadRun > 0 || s.audience.fans < criticalFans()) return
+  const all = MAILS.filter((d) => d.trigger === 'advance')
+  const next = all.reduce((a, d) => ((s.inbox.sent[d.id] ?? 0) < (s.inbox.sent[a.id] ?? 0) ? d : a))
+  deliver(s, next.id, -1, Math.round(missing / 10) * 10)
+}
+
+/**
  * The washed streamer's mail, an easter egg for a player who wrecks the channel on purpose. (user, 2026-12-19) "this
  * is more of an easter egg for someone who intentionally fucks the game up". It comes in the morning once the channel
  * grew to INBOX.washed.grownFans or more at some stream's close, has fallen to INBOX.washed.downShare of that peak or
@@ -324,8 +337,8 @@ function varsNow(s: GameState, d: MailDef): MailVars {
   }
 }
 
-/** A mail arrives now (`at` is the clock sec, or -1 overnight). */
-export function deliver(s: GameState, def: string, at: number): void {
+/** A mail arrives now (`at` is the clock sec, or -1 overnight); `pay`, the sum it brings where no text of its names one. */
+export function deliver(s: GameState, def: string, at: number, pay?: number): void {
   const d = MAIL_BY_ID[def]
   if (!d) return
   const box = s.inbox
@@ -337,7 +350,7 @@ export function deliver(s: GameState, def: string, at: number): void {
     at,
     state: 'unread',
     due: dueOf(s, at, d.dueSec),
-    vars: varsNow(s, d),
+    vars: { ...varsNow(s, d), ...(pay !== undefined && { pay }) },
     chose: null,
     typed: 0,
   }
@@ -345,7 +358,7 @@ export function deliver(s: GameState, def: string, at: number): void {
   box.sent[def] = (box.sent[def] ?? 0) + 1
   box.today.arrived++
   trim(s)
-  const amount = d.amount !== undefined ? { amount: m.vars.pay } : {}
+  const amount = d.amount !== undefined || pay !== undefined ? { amount: m.vars.pay } : {}
   emit(s, { type: 'inbox/arrived', id: m.id, def, kind: d.kind, ...amount })
 }
 
@@ -439,6 +452,10 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
         box.today.scammed += lost
         emit(s, { type: 'inbox/scammed', id: m.id, def: m.def, amount: lost })
       }
+      return
+    case 'pay':
+      earn(s, m.vars.pay, 'payouts')
+      box.today.paid += m.vars.pay
       return
     case 'credit':
       giftCredit(s, paid(m, e.amount))

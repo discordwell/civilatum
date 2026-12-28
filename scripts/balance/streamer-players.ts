@@ -63,6 +63,8 @@ const reads = (name: string, profile: BotProfile, big: boolean): Player => {
       if (now < 1) until = 0
       const bet = betsOpen(s).at(-1)!
       if (big && s.gacha.bet < bet && s.money.balance >= bet * GACHA.showBalls) dispatch(s, { type: 'gacha/bet', bet })
+      // A ball that says BIG is watched, not hammered: Claude drops them, one a second.
+      if (big && s.gacha.bet >= 500) p.nextSpin = p.nextTen = now + 1
       const why = interestWhy(s)
       const back = s.audience.interest < 20 || s.money.balance < s.gacha.bet
       const go = back ? 'deadwatch' : why?.kind === 'better' ? HOME[why.source] : undefined

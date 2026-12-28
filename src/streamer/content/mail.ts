@@ -56,6 +56,7 @@ export type MailTrigger =
   | 'spent10k' // the run's token spend passes $10,000
   | 'inboxOnAir' // the inbox sat in the stream box for 3 s
   | 'longSilence' // the morning after a day with a silence long enough that chat asked if he was ok
+  | 'advance' // the morning after a day that ended with too little for the next one (deliverAdvance): in turn
   | 'washed' // the morning after a grown channel was wrecked on purpose (sim/systems/inbox deliverWashed): once each
 
 export type MailVerb =
@@ -68,6 +69,7 @@ export type MailVerb =
 /** What a choice does, as data. */
 export type MailEffect =
   | { do: 'money'; amount: number } // now: payouts and gifts in, a scam's loss out (never below $0)
+  | { do: 'pay' } // now: the {pay} this mail came with
   | { do: 'credit'; amount: number } // free token dollars, spent before money, gone at midnight
   | { do: 'interest'; amount: number } // now
   // An ad read due within `withinSec`: say the slogan once on stream (inbox readSec), content worth less meanwhile.
@@ -145,6 +147,10 @@ const claim = (amount: number, ...chat: InChat[]): MailChoice => ({
 /** A claim of pay, which scales with the channel: its words name the sum {pay} (sim/systems/inbox INBOX.payKinds). */
 const claimPay = (amount: number): MailChoice => ({
   verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'money', amount }],
+})
+/** What Streamr sends him the morning after he burned it all: the mail's own {pay}, whatever that is. */
+const advance = (...chat: InChat[]): MailChoice => ({
+  verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'pay' }], chat,
 })
 const AD_SEC = 90 // stream.md section 12: an accepted ad read is due within 90 s (3 in-game hours)
 
@@ -526,6 +532,36 @@ export const MAILS: readonly MailDef[] = [
         effects: [{ do: 'money', amount: 5000 }],
       },
     ],
+  },
+  // The morning after he has burned it all: Streamr fills him up to a day's money (sim/systems/inbox deliverAdvance), so the
+  // sum is what is missing and not one written here. They come in this order, again and again.
+  {
+    id: 'advance-balance', kind: 'payout', paper: 'cheque', trigger: 'advance',
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'We can see your balance',
+    body: 'The whole office can. It is on the wall, next to the lunch menu. Here is {pay}. Please go live.',
+    choices: [advance(['streamr_partners', 'that is for the game. not for the ball machine'])],
+  },
+  {
+    id: 'advance-again', kind: 'payout', paper: 'cheque', trigger: 'advance',
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Again',
+    body: 'We told the office it was one time. The office had bets running. Here is {pay}. Greg says thank you.',
+    choices: [advance(['streamr_partners', 'greg has you broke by thursday'])],
+  },
+  {
+    id: 'advance-budget', kind: 'payout', paper: 'cheque', trigger: 'advance',
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'You are in the budget now',
+    body: 'Between coffee and chairs. Chairs complained. Here is {pay}.',
+    choices: [advance(['streamr_partners', 'we are standing. all of us'])],
+  },
+  {
+    id: 'advance-bank', kind: 'payout', paper: 'cheque', trigger: 'advance',
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Your bank called us',
+    body: 'They asked if you are a person. We said yes. Here is {pay}, so that they stop asking.',
+    choices: [advance(['streamr_partners', 'they called again'])],
   },
   {
     // "repopulate the sweatshop": his line from the 4.06M-view clip (prompts.md 1.6).

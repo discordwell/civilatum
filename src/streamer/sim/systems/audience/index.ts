@@ -4,6 +4,7 @@
 import { dayOne, firstDesk } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
+import { titleUp } from '../build'
 import { endStreamSoon } from '../clock'
 import { SOURCES, noSources, onAir } from '../desk'
 import type { Source } from '../desk/types'
@@ -712,6 +713,8 @@ function content(s: GameState): number {
   const a = s.audience
   let sum = 0
   for (const src of SOURCES) if (a.share[src] > 0) sum += a.share[src] * sourceValue(s, src)
+  // A new build's title is over all of it, whatever it is: everybody sees it come.
+  if (titleUp(s)) sum = Math.max(sum, T.gameLook)
   if (a.inputs.adRead) sum *= s.senses.expr === 'happy' ? T.adReadGrin : T.adRead
   return sum
 }
