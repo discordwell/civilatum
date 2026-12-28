@@ -142,9 +142,9 @@ function look(least) {
     const over = el.closest('.tm-log').getBoundingClientRect().top - el.getBoundingClientRect().top
     if (over > 2) say(el, `a question cut by ${Math.round(over)} px`)
   }
-  // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build.
+  // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build. An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
-  if (you)
+  if (you && state.senses.expr !== 'away')
     for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .rb-dock, .rb-controls button, .sm-mood.worn')) {
       const r = el.getBoundingClientRect()
       const air = you.width * 0.14
