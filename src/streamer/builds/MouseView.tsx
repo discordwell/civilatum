@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useState } from 'react'
 import { KeyHints } from '../roll/hints'
 import { RollView } from '../roll/view'
-import { configOf, driveTime } from './core'
+import { configOf, driveTime, wouldStamp } from './core'
 import { botClimb, climbKeys, climbPlays, heightOf, stepClimb } from './mouse'
 import { TestClock, Toasts } from './Overlays'
 import { startClimb } from './playtest'
@@ -51,7 +51,7 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
         style={cover?.x === 0 ? { right: 'auto', width: `calc(100% + ${widen(cover)})` } : undefined}
         onPointerDown={report}
       >
-        {gl && <RollView frame={(now) => advance(now).roll} />}
+        {gl && <RollView frame={(now) => advance(now).roll} lit={props.ships?.(wouldStamp(s))} />}
       </div>
       {!demo && <MouseHud s={s} keys={props.keys !== false && !props.bot} />}
     </GameWindow>
@@ -71,7 +71,7 @@ function MouseHud({ s, keys }: { s: MouseState; keys: boolean }) {
         <b>{heightOf(s)} m</b>
         {falls > 0 && <span>{falls === 1 ? '1 fall' : `${falls} falls`}</span>}
       </div>
-      <KeyHints on={keys && s.phase === 'drive'} className="bv-keys" />
+      <KeyHints s={s.roll} on={keys && s.phase === 'drive'} className="bv-keys" />
       {s.phase === 'drive' && (late || s.closing) && <TestClock s={s} />}
       <Toasts s={s} />
     </div>

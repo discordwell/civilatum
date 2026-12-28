@@ -536,8 +536,9 @@ export const unstamped = (s: GameState): FeatureId[] => MOUSE_FEATURES.filter((f
 export const stillNeed = (left: number): string =>
   left === 1 ? '1 feature still needs a clean playtest' : `${left} features still need a clean playtest`
 
-/** 10,000 points and a clean playtest stamp on every feature of the mouse game. */
-export const publishable = (s: GameState): boolean => s.build.points >= TOTAL_POINTS && unstamped(s).length === 0
+/** 10,000 points and a clean playtest stamp on every feature of the mouse game; or it would be so with `these` stamped too. */
+export const publishable = (s: GameState, these: readonly FeatureId[] = []): boolean =>
+  s.build.points >= TOTAL_POINTS && unstamped(s).every((f) => these.includes(f))
 
 function tryPublish(s: GameState): void {
   const b = s.build

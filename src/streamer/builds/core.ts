@@ -127,6 +127,13 @@ export function goalStamps(s: TestState): FeatureId[] {
   return (s.kept ?? []).filter((f) => s.stampable.includes(f) && !filed.has(f))
 }
 
+/** What reaching the goal now would stamp; after it, what it did. */
+export const wouldStamp = (s: TestState): FeatureId[] => {
+  if (s.goalReached) return goalStamps(s)
+  const showed = showedFeatures(s)
+  return s.stampable.filter((f) => !showed.has(f))
+}
+
 /** Tell the drive what a clean goal stamps now: of `features`, those this build has. */
 export function setStampable(s: TestState, features: readonly FeatureId[]): void {
   s.stampable = configOf(s).features.filter((f) => features.includes(f))
