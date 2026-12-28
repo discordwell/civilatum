@@ -60,7 +60,7 @@ function Live({ id, on, viewers, children }: {
 
 // Each speaker has a little face so even a two-word chat reads as a conversation.
 const HUES = ['#68ebff', '#fb9dde', '#ffe37f', '#b398ff', '#80ffc6']
-function Lines({ lines, start }: { lines: readonly string[]; start: number }) {
+export function Lines({ lines, start }: { lines: readonly string[]; start: number }) {
   return (
     <div className="lg-lines">
       {lines.map((text, i) => {

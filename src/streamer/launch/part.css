@@ -1,0 +1,64 @@
+.ln-part {
+  width: 100%;
+  height: 100%;
+  --tools: clamp(45px, 6vh, 66px);
+  --t14: clamp(12px, 1vw, 18px);
+  background: #08080d;
+}
+.ln-stage {
+  position: absolute;
+  inset: 0;
+  transform-origin: top center;
+  display: grid;
+  place-items: center;
+}
+.ln-part[data-solo='false'] .ln-stage {
+  transform: scale(.93);
+}
+.ln-monitor {
+  position: absolute;
+  width: min(100%, 177.77778vh);
+  aspect-ratio: 16 / 9;
+}
+.ln-controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: .48em;
+  justify-content: center;
+  align-items: center;
+  height: var(--tools);
+  padding-inline: 1.2vw;
+  font-weight: 690;
+  background: #1a1824;
+  accent-color: #b387ff;
+}
+.ln-controls button, .ln-controls select {
+  background: #35303f;
+  border-radius: .36em;
+  padding: .47em .75em;
+  font: inherit;
+  color: white;
+  border: 0;
+}
+.ln-controls select:first-of-type {
+  width: 12em;
+}
+.ln-controls button[aria-pressed='true'], .ln-controls button:hover {
+  background: #8048da;
+}
+.ln-controls button:disabled {
+  opacity: .48;
+}
+.ln-controls input[type='range'] {
+  flex: 1;
+  min-width: 3em;
+}
+.ln-controls output {
+  width: 4.8em;
+}
+.ln-controls label {
+  display: flex;
+  gap: .23em;
+  align-items: center;
+}

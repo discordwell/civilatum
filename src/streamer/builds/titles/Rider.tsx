@@ -126,3 +126,5 @@ export function Rider({ id, at, run }: { id: string; at: number; run: boolean })
     <g transform={`translate(0 ${-35 * hop})`}><Mouse id={id} at={at} run={run}/></g>
   </g>
 }
+
+export { Head, Helmet, Mouse, Paint, Wheel }
