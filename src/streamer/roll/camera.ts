@@ -1,4 +1,5 @@
 import { add, dot, sub, turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
+import { aside } from './aside'
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { along } from './fall'
 import { clamp, ease, mix, wrap } from './math'
@@ -62,6 +63,7 @@ export function camera() {
   let cut: { from: Want; to: Want; age: number } | null = null
   let size = 0
   let far = 0
+  const clear = aside()
 
   return (s: State, width: number, height: number, look: Look = {}): Shot => {
     const c = courseOf(s)
@@ -71,7 +73,7 @@ export function camera() {
     const time = fresh || look.calm ? 1 : past
     tick = s.tick
     const small = (look.px ?? 600) < 300
-    const want = wanted(s)
+    const want = clear(wanted(s), !!s.fall, look, aspect, time)
 
     // From one way of looking to another within half a second; along the way it is simply there.
     const now = `${s.fall ? s.falls.length + s.fall.kind : ''}${s.reset}`

@@ -282,6 +282,8 @@ export interface Look {
   calm?: boolean
   /** How high the picture stands on the page, in CSS pixels: a small one never opens far. */
   px?: number
+  /** What lies over a corner of it, your face: 0 to 1 of its width and height, from its top left (view.tsx writes it). */
+  face?: { x: number; y: number; w: number; h: number }
 }
 
 /** What the eye sees this frame (camera.ts), handed to both shaders as uniforms by paint.ts. */

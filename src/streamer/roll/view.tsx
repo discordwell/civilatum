@@ -6,15 +6,17 @@ import type { Look, Shot, State } from './types'
  * The picture, in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `lit` is the button
  * at the top: this climb can finish the game.
  */
-export function RollView({ frame, lit = false, onShot }: {
+export function RollView({ frame, lit = false, face = null, onShot }: {
   frame: (now: number) => State
   lit?: boolean
+  /** What lies over a corner of it, in CSS pixels of the box. */
+  face?: { x: number; y: number; w: number; h: number } | null
   /** After each frame: what the eye saw, to lay words over the picture (camera.ts onPicture). */
   onShot?: (s: State, shot: Shot) => void
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const source = useRef({ frame, lit, onShot })
-  source.current = { frame, lit, onShot }
+  const source = useRef({ frame, lit, face, onShot })
+  source.current = { frame, lit, face, onShot }
   useEffect(() => {
     const canvas = ref.current!
     let render = painter(canvas)
@@ -35,7 +37,9 @@ export function RollView({ frame, lit = false, onShot }: {
     const paint = (now: number) => {
       // Sized just before it is drawn: a size set later in the frame wipes it, black for as long as its window moves.
       resize()
-      const look: Look = { lit: source.current.lit, calm: calm.matches, px: canvas.clientHeight }
+      const { clientWidth: w, clientHeight: h } = canvas
+      const { lit, face } = source.current
+      const look: Look = { lit, calm: calm.matches, px: h, face: face ? { x: face.x / w, y: face.y / h, w: face.w / w, h: face.h / h } : undefined }
       const s = source.current.frame(now)
       const shot = render.draw(s, look)
       if (shot) source.current.onShot?.(s, shot)
