@@ -88,8 +88,8 @@ const words = (text: string): string[] => text.split(/\s+/)
 /** A line anybody may type at any time, as often as they like: emotes and noise. Every other one is one viewer's. */
 export const isCry = once((text) => words(text).every((w) => w in EMOTES || NOISE.test(w)))
 
-/** A line of two words or more that is not a cry: at most CHAT.sentencesPerSec of them are said in any second. */
-export const isSentence = (text: string): boolean => text.includes(' ') && !isCry(text)
+/** Two different words or more that are not a cry: at most CHAT.sentencesPerSec of these are said in any second. */
+export const isSentence = (text: string): boolean => !isCry(text) && new Set(words(text)).size > 1
 
 /** 'PLAY IT' and 'play it' are one line, and so is '@{ch} play it'. */
 const keyOf = once((text) =>

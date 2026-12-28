@@ -37,7 +37,11 @@ function odd(raw: string): boolean {
 const QUESTION = /^(?:who|what|whats|why|how|when|where|which|should|can|could|do|does|did|is|are|am|will|would|have|has)$/
 const asks = (raw: readonly string[]): boolean => raw.at(-1)!.endsWith('?') || QUESTION.test(letters(raw[0]!))
 
-const some = (s: GameState): number => randInt(s.chat.dice, CHAT.answers[0], CHAT.answers[1])
+/** A few viewers answer him, the first of them marked as meant for him, so that he sees he was heard. */
+function answer(s: GameState, lines: readonly string[]): void {
+  echo(s, lines, 1, { delay: CHAT.firstDelay, paint: 'mention' })
+  echo(s, lines, randInt(s.chat.dice, CHAT.answers[0], CHAT.answers[1]) - 1, { delay: CHAT.answerDelay })
+}
 
 /** Somebody throws his word back, and somebody else takes it up. */
 function quote(s: GameState, raw: string): void {
@@ -45,8 +49,8 @@ function quote(s: GameState, raw: string): void {
   emit(s, { type: 'chat/quote', id, word: letters(raw) })
   s.chat.quotedAt = s.clock.sec
   const vars = { said: `{said${id}}`, SAID: `{SAID${id}}` }
-  echo(s, ODD_WORD_CHAT.slice(0, 1), 1, { vars, delay: CHAT.firstDelay, rest: CHAT.quoteGapSec })
-  echo(s, ODD_WORD_CHAT.slice(1), 1, { vars, delay: CHAT.answerDelay })
+  echo(s, ODD_WORD_CHAT.slice(0, 1), 1, { vars, delay: CHAT.firstDelay, rest: CHAT.quoteGapSec, paint: 'mention' })
+  echo(s, ODD_WORD_CHAT.slice(1), 1, { vars, delay: CHAT.secondDelay })
 }
 
 /**
@@ -57,7 +61,9 @@ function quote(s: GameState, raw: string): void {
 export function heard(s: GameState, ev: Words, taken: boolean): void {
   const c = s.chat
   const now = s.clock.sec
-  const h = (c.hearing ??= { topics: [], quoted: false, taken: false })
+  if (c.hearing && now - c.hearing.at > CHAT.pauseSec) c.hearing = null // its end never came
+  const h = (c.hearing ??= { at: now, topics: [], quoted: false, taken: false })
+  h.at = now
   h.taken ||= taken
   if (ev.final) c.hearing = null
   if (h.taken || stageOf(s)?.loud) return
@@ -66,7 +72,7 @@ export function heard(s: GameState, ev: Words, taken: boolean): void {
     if (h.topics.length === 0 && now - c.answeredAt < CHAT.topicGapSec) return
     h.topics.push(i)
     c.answeredAt = now
-    echo(s, HEARD[i]!.says, some(s), { delay: CHAT.answerDelay })
+    answer(s, HEARD[i]!.says)
   })
   const whole = ev.final ? ev.raw : ev.raw.slice(0, -1)
   if (!h.quoted && now - c.quotedAt >= CHAT.quoteGapSec) {
@@ -78,6 +84,6 @@ export function heard(s: GameState, ev: Words, taken: boolean): void {
   }
   if (!ev.final || h.topics.length > 0 || h.quoted || now - c.answeredAt < CHAT.topicGapSec) return
   c.answeredAt = now
-  if (asks(ev.raw)) echo(s, ASKED_CHAT, some(s), { delay: CHAT.answerDelay })
-  else if (ev.raw.length >= 3) echo(s, TALKED_CHAT, some(s), { delay: CHAT.answerDelay })
+  if (asks(ev.raw)) answer(s, ASKED_CHAT)
+  else if (ev.raw.length >= 3) answer(s, TALKED_CHAT)
 }

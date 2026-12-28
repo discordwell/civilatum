@@ -24,8 +24,16 @@ export function askedAfter(sec: number): number {
 
 /** Each live tick: chat asks once more as the silence passes each step, and is relieved once it ends. */
 export function tickSilence(s: GameState): void {
-  if (dayOne(s)) return // nobody asks where he went while he is being shown how this works
   const c = s.chat
+  // On day 1 nobody asks where he went while he is being shown how this works: they only wait for his first word.
+  if (dayOne(s)) {
+    if (s.senses.today.talkSec === 0) c.asked = s.clock.sec > CHAT.helloSec / 2 ? 1 : 0
+    else if (c.asked > 0) {
+      c.asked = 0
+      remark(s, SILENCE_CHAT.firstWord, 4, { delay: CHAT.answerDelay })
+    }
+    return
+  }
   const asked = askedAfter(s.senses.silentSec)
   if (asked > c.asked) {
     c.asked = asked

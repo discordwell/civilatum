@@ -27,7 +27,7 @@
 //   mostly refer to you by that name". With the name xQc each line reads as it was written; a real line keeps its
 //   words, and only the channel's name in it is the token.
 // - Pure data: no imports but types, so the sim may read it (sim/purity.test.ts).
-import type { BugId, BuildId } from '../builds/types'
+import type { BugId, BuildId, FeatureId } from '../builds/types'
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Types
@@ -381,7 +381,7 @@ export const MOOD_EMOTES: ByMood = {
   ],
   fine: [
     'mhm', 'LO', 'LOL', 'Clueless', 'Classic', 'aga', 'waga', 'W', 'HUH', '{chemote}L', 'PepeLaugh', 'hesRight',
-    'Concerned', 'OOOO', 'Sus', 'NAHH',
+    'Concerned', 'OOOO', 'NAHH',
   ],
   bored: ['FASTER', 'Wokege', 'zzz', 'Bedge', 'ResidentSleeper', 'HUH', 'Aware', '??', 'Pointless', 'SAJ', 'LO'],
   leaving: ['o7', 'Aware', 'Bedge', 'sadE', 'SAJ', 'zzz', 'LOL', '?', 'Wokege'],
@@ -795,6 +795,136 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     leaving: ['o7', 'Aware', 'he is reading emails on stream Aware', 'clicking off', 'im out', 'kind regards bye'],
   },
 }
+
+/** What chat calls for while Claude builds each feature on stream, and what it says when that one is done. */
+export const FEATURE_CHAT: Readonly<Record<FeatureId, Readonly<Record<'work' | 'done', readonly string[]>>>> = {
+  wagon: {
+    work: [
+      'make it bumpy', 'give the ox a hat', 'does it need horses', 'it needs a river', 'more pixels', 'less pixels',
+      'add dysentery', 'put grandma in the wagon',
+    ],
+    done: ['WAGON DONE', 'the wagon rolls', 'ok lets go west', 'get in the wagon'],
+  },
+  car: {
+    work: [
+      'make it red', 'red is faster', 'four wheels pls', 'does it have wheels yet', 'VROOM', 'add a horn',
+      'BIGGER HORN', 'cup holders',
+    ],
+    done: ['THE CAR IS DONE', 'it has all four wheels', 'who wants to drive', 'shotgun'],
+  },
+  track: {
+    work: [
+      'more cones', 'add a loop', 'make it a circle', 'not a circle', 'put a tree in the middle',
+      'which way does it go', 'pit stop pls', 'a longer straight',
+    ],
+    done: ['TRACK DONE', 'green flag', 'start your engines', 'who is racing'],
+  },
+  ramps: {
+    work: [
+      'HIGHER', 'steeper', 'point it at the sun', 'where do we land', 'thats a wall not a ramp', 'add a second ramp',
+      'bus. put a bus', 'math is for ramps',
+    ],
+    done: ['RAMPS DONE', 'now jump it', 'send the car', 'who is insured'],
+  },
+  tricks: {
+    work: [
+      'kickflip', 'a car cant kickflip', 'let it kickflip', 'backflip when', 'give points for crashing', 'more points',
+      'name one after me', 'call it the {ch}',
+    ],
+    done: ['TRICKS DONE', 'show us a flip', 'do all of them', 'ok flip something'],
+  },
+  family: {
+    work: [
+      'is grandma in it', 'grandma gets the front seat', 'add a dog', 'the dog first', 'give dad a mustache',
+      'why are they all staring', 'the kid looks mad', 'do they have names',
+    ],
+    done: ['family done', 'everybody in the car', 'HI GRANDMA', 'the dog made it in'],
+  },
+  packing: {
+    work: [
+      'its tetris', 'make it fit', 'bigger trunk', 'let us pack the dog', 'do not pack the dog', 'the tv stays',
+      'more tape', 'put a couch in the list',
+    ],
+    done: ['packing done', 'close the trunk', 'sit on it till it closes', 'ok pack me'],
+  },
+  storm: {
+    work: [
+      'make it scarier', 'BIGGER STORM', 'give it a face', 'do not give it a face', 'add thunder', 'can it talk',
+      'put cows in it', 'slower pls im scared',
+    ],
+    done: ['STORM DONE', 'run', 'its behind us isnt it', 'close the windows'],
+  },
+  wheel: {
+    work: [
+      'more holes', 'less holes', 'make it cheddar', 'gouda pls', 'does it smell', 'make it stinky', 'let me eat it',
+      'its rounder than my car', 'the car guys are making cheese', 'cut a slice out', 'melt it', 'add wax',
+    ],
+    done: ['THE CHEESE IS DONE', 'who wants a slice', 'it rolls', 'dont eat it', 'thats a good looking cheese'],
+  },
+  mouse: {
+    work: [
+      'bigger ears', 'make him fatter', 'give him a job', 'he needs a hat', 'he has a helmet', 'does he have a name',
+      'make him smile', 'dont make him smile', 'more whiskers', 'little shoes', 'he looks like my boss', 'no tail??',
+    ],
+    done: ['THE MOUSE IS DONE', 'LOOK AT HIM', 'hi little guy', 'i would die for him', 'hes perfect dont touch him'],
+  },
+  balance: {
+    work: [
+      'make him wobble', 'MORE WOBBLE', 'less wobble', 'let him fall', 'make it harder', 'make it easier pls',
+      'i cant even stand on a skateboard', 'physics class', 'gravity is hard', 'he keeps typing the word lean',
+    ],
+    done: ['BALANCE DONE', 'he can fall properly now', 'now fall', 'show us the wobble', 'my turn to fall'],
+  },
+  jump: {
+    work: [
+      'higher', 'HIGHER THAN THAT', 'double jump', 'NO double jump', 'can mice jump', 'yes they can jump',
+      'let him fly', 'add a boing', 'make him do a flip', 'on the thunk',
+    ],
+    done: ['HE CAN JUMP', 'JUMPING DONE', 'jump', 'jump off something', 'over the wagon now'],
+  },
+  heap: {
+    work: [
+      'put the bus on it', 'put the wagon on it', 'put MY car on it', 'its a trash mountain', 'its HIS trash',
+      'add a lake', 'where does it end', 'a cable car for old people', 'more ramps', 'put a couch halfway up',
+      'a bench would be nice',
+    ],
+    done: ['THE MOUNTAIN IS DONE', 'thats a lot of garbage', 'who climbs first', 'its beautiful', 'bring snacks'],
+  },
+  camera: {
+    work: [
+      'closer', 'TOO CLOSE', 'follow the mouse', 'follow the cheese', 'drone shot', 'why is it upside down', 'look UP',
+      'zoom', 'shake it when he falls', 'let us see his face',
+    ],
+    done: ['camera done', 'i can see everything', 'cinema', 'say cheese', 'SAY CHEESE'],
+  },
+  sound: {
+    work: [
+      'SQUEAK', 'more squeak', 'less squeak', 'add a tuba', 'it needs a tuba', 'who sings it', 'let me sing it',
+      'boss music', 'i made a beat for this', 'a sad song when he falls', 'my cat hates this already',
+    ],
+    done: ['IT SQUEAKS', 'turn it UP', 'this goes so hard', 'the tuba made it in', 'new ringtone'],
+  },
+  menus: {
+    work: [
+      'make the button bigger', 'BIGGER BUTTON', 'put his face on it', 'comic sans', 'NOT comic sans',
+      'where is options', 'add credits', 'put chat in the credits', 'my name goes in the credits',
+      'a loading bar that lies',
+    ],
+    done: [
+      'IT HAS A TITLE SCREEN', 'PRESS START', 'it looks like a real game', 'am i in the credits',
+      'who is in the credits',
+    ],
+  },
+}
+
+/** "new idea. delete everything.": the car games go, with the {n} bugs that were open in them. */
+export const PIVOT_CHAT: readonly string[] = [
+  'o7', 'NAHH', 'Aware', 'OMEGALUL', 'HUH', 'HE DELETED THE CAR GAME', 'HE DELETED ALL OF IT', 'o7 car', 'o7 wagon',
+  'WHERE IS THE CAR', 'the car was FINE', 'the car was not fine', 'WHY A MOUSE', 'is that a mouse', 'on a CHEESE',
+  '{n} bugs fixed LOL', 'thats one way to fix {n} bugs', 'did he keep a copy', 'he did not keep a copy',
+  'all that money for a car', 'he does this every time', 'new game who dis', 'grandma was in that car',
+  'ok the mouse is cute tho', 'i liked the bus', 'nobody tell the car guys', 'from the top then',
+]
 
 /** While Fast is on, beside the code: what it costs. */
 export const FAST_CHAT: readonly string[] = [
@@ -1707,7 +1837,7 @@ export const RESULT_CHAT: Readonly<
   ],
   clean: [
     'no bugs??', 'NO BUGS', 'not one bug', 'it just worked', 'wait it worked', 'where are the bugs', 'theyre hiding',
-    'stamp it', 'tested W',
+    'tick it off', 'tested W',
   ],
   fell: [
     'fell {count} times', '{count} FALLS', '{count} falls and he calls it testing', 'the mouse wants a word',
@@ -2810,13 +2940,14 @@ export const HANDLE_PARTS: Readonly<Record<'first' | 'second' | 'names', readonl
 // bench heard 'thank' as tank, 'faster' as toaster and 'actually' as cactus, so those words are out, and so are words a
 // letter away from the streamer's own talk (honey/money, spoon/soon, comet/commit, crown/crowd).
 // They are people who like the stream and not what their names say: a tester (2026-12-28) called them mascots.
+// What they write when they arrive is on their card, which has room for 27 letters.
 
 export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
   {
     id: 'quietWaffle',
     name: 'quietwaffle',
     say: 'quiet waffle',
-    arrive: ['hi. long time lurker', 'finally off work whats going on'],
+    arrive: ['hi. long time lurker', 'finally off work hi'],
     shouted: ['HE SAID MY NAME', 'ok im never washing this monitor'],
     ignored: ['ok ill just lurk then'],
     pasta: 'I am quietwaffle. I do not type in caps. I do not spam. I watch and I eat. FASTER.',
@@ -2825,7 +2956,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'velvetGoose',
     name: 'velvetgoose',
     say: 'velvet goose',
-    arrive: ['is this seat taken', 'my brother says u never read names. prove him wrong'],
+    arrive: ['is this seat taken', 'my bro says u never read'],
     shouted: ['HA. TOLD HIM', 'my brother is speechless rn'],
     ignored: ['my brother was right'],
     pasta: 'I had twenty dollars on him reading my name. My brother owes me twenty dollars. Pay me Tobias.',
@@ -2834,7 +2965,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'pickleBaron',
     name: 'pickle_baron',
     say: 'pickle baron',
-    arrive: ['made this name when i was 9 pls dont judge', 'gonna be honest i came for the chair'],
+    arrive: ['i made this name at 9', 'i came for the chair'],
     shouted: ['HE SAID IT WITH A STRAIGHT FACE', 'im showing this to my kids'],
     ignored: ['fair. id skip it too'],
     pasta: 'I was nine. The site said pick a name. I liked pickles. I am thirty four now. It is on my email.',
@@ -2843,7 +2974,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'tidalBiscuit',
     name: 'tidalbiscuit',
     say: 'tidal biscuit',
-    arrive: ['first time chatting im nervous', 'its 3am here i have work at 6'],
+    arrive: ['first time chatting hi', 'its 3am i work at 6'],
     shouted: ['omg omg omg', 'worth being tired for'],
     ignored: ['ok going to bed'],
     pasta: 'It is 3 am. I have work at 6. He is still going. I am still here. We are both making mistakes.',
@@ -2852,7 +2983,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'lemonWizard',
     name: 'lemonwizard',
     say: 'lemon wizard',
-    arrive: ['been watching since the tiny webcam days', 'can u say hi to my roommate too'],
+    arrive: ['been here since the start', 'say hi to my roommate too'],
     shouted: ['ROOMMATE JUST SCREAMED', 'he pronounced it right'],
     ignored: ['roommate is laughing at me'],
     pasta: 'My roommate said he would do the dishes if I got a shoutout. The dishes have been there since Tuesday.',
@@ -2861,7 +2992,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'rustyAnchor',
     name: 'rustyanchor44',
     say: 'rusty anchor',
-    arrive: ['on a boat rn wifi is 9 dollars an hour', 'writing from the middle of the sea hello'],
+    arrive: ['im on a boat hello', 'boat wifi is $9 an hour'],
     shouted: ['THE WHOLE BOAT HEARD THAT', '9 dollars well spent'],
     ignored: ['wifi running out bye'],
     pasta:
@@ -2871,7 +3002,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'cosmicTurnip',
     name: 'cosmic_turnip',
     say: 'cosmic turnip',
-    arrive: ['hi from the hospital its just my knee', 'nurse says hi too'],
+    arrive: ['hi from the hospital', 'its just my knee'],
     shouted: ['the NURSE clapped', 'knee feels better already'],
     ignored: ['they are turning the lights off anyway'],
     pasta: 'It is just my knee. They said I could go home yesterday. The tv here is bigger. Do not tell them.',
@@ -2880,7 +3011,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'marblePanda',
     name: 'marblepanda',
     say: 'marble panda',
-    arrive: ['i have watched every single one', 'he never sees me but i see him'],
+    arrive: ['i watched every single one', 'he never sees me'],
     shouted: ['he KNOWS me now', 'im calling my dad'],
     ignored: ['its ok. next time'],
     pasta: 'I have watched every single one. I skipped a wedding. I skipped two weddings. It was worth it both times.',
@@ -2889,7 +3020,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'thunderTeacup',
     name: 'thunderteacup',
     say: 'thunder teacup',
-    arrive: ['my grandson set this up for me. hello', 'is this the right channel'],
+    arrive: ['hello this is margaret', 'is this the right channel'],
     shouted: ['oh how lovely', 'tell him he looks thin'],
     ignored: ['im closing the computer now'],
     pasta: 'Hello this is Margaret. My grandson set this up. He said type here. Is anybody eating properly.',
@@ -2898,7 +3029,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'grumpyBadger',
     name: 'grumpybadger_9',
     say: 'grumpy badger',
-    arrive: ['worst day at work ever cheer me up', 'got fired today so i can stay late'],
+    arrive: ['worst day at work ever', 'got fired today hi'],
     shouted: ['ok that helped', 'first good thing today'],
     ignored: ['figures'],
     pasta: 'I got fired today. I have a box with a plant in it. The plant is on my lap. We are both watching.',
@@ -2907,7 +3038,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'brassKettle',
     name: 'brasskettle',
     say: 'brass kettle',
-    arrive: ['cooking for 6 people and watching this', 'if i burn this its ur fault'],
+    arrive: ['cooking for 6 and watching', 'if i burn this its on u'],
     shouted: ['I DROPPED THE SPOON', 'dinner is ruined and im happy'],
     ignored: ['its burning anyway'],
     pasta:
@@ -2917,7 +3048,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'silverMoose',
     name: 'silvermoose',
     say: 'silver moose',
-    arrive: ['snowed in day 3', 'no school tomorrow LETS GO'],
+    arrive: ['snowed in day 3', 'no school tomorrow'],
     shouted: ['BEST SNOW DAY EVER', 'he said silver MOOSE'],
     ignored: ['power is flickering anyway'],
     pasta: 'Day three of the snow. We have eaten the good snacks. We are on the bad snacks. He is still live. Good.',
@@ -2926,7 +3057,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'mapleMoon',
     name: 'maplemoon',
     say: 'maple moon',
-    arrive: ['my little sister wants to say hi', 'she is 6 and she thinks u live in the computer'],
+    arrive: ['my sister says hi. shes 6', 'she thinks u live in the pc'],
     shouted: ['SHE IS RUNNING AROUND THE HOUSE', 'she is telling the neighbors'],
     ignored: ['ill tell her u were busy'],
     pasta: 'My sister is six. She put a cookie in front of the screen for you. It is still there. She checks.',
@@ -2935,7 +3066,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'gentleTornado',
     name: 'gentletornado',
     say: 'gentle tornado',
-    arrive: ['typing this with one hand holding a baby', 'he finally fell asleep dont yell'],
+    arrive: ['typing with a baby on me', 'dont yell he just slept'],
     shouted: ['HE WOKE UP. worth it', 'the baby smiled'],
     ignored: ['hes awake gotta go'],
     pasta:
@@ -2954,7 +3085,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'midnightBagel',
     name: 'midnightbagel',
     say: 'midnight bagel',
-    arrive: ['night shift at the gas station. nobody here', 'one customer in 4 hours'],
+    arrive: ['night shift nobody here', 'one customer in 4 hours'],
     shouted: ['I YELLED AND THE CUSTOMER LEFT', 'im putting this on the big tv'],
     ignored: ['customer. brb'],
     pasta:
@@ -2964,7 +3095,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'crispyFalcon',
     name: 'crispyfalcon',
     say: 'crispy falcon',
-    arrive: ['bet my friend 50 u read this', 'dont let me down {ch}'],
+    arrive: ['bet my friend 50 u read me', 'dont let me down'],
     shouted: ['50 DOLLARS LETS GO', 'he is venmoing me right now'],
     ignored: ['thats 50 dollars gone thanks'],
     pasta:
@@ -2974,7 +3105,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'noodlePilot',
     name: 'noodlepilot',
     say: 'noodle pilot',
-    arrive: ['actual pilot here. not flying rn', 'layover watching this at the gate'],
+    arrive: ['actual pilot here', 'stuck at gate 14'],
     shouted: ['THE WHOLE GATE LOOKED AT ME', 'ill say ur name over the speaker'],
     ignored: ['boarding. bye'],
     pasta:
@@ -2984,7 +3115,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'bubbleWalrus',
     name: 'bubblewalrus',
     say: 'bubble walrus',
-    arrive: ['first donation money from my first job', 'started a real job today'],
+    arrive: ['started my first job today', 'first paycheck goes to u'],
     shouted: ['BEST PAYCHECK EVER', 'mom hes TALKING TO ME'],
     ignored: ['back to work i guess'],
     pasta:
@@ -2994,7 +3125,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'jellyFarmer',
     name: 'jellyfarmer',
     say: 'jelly farmer',
-    arrive: ['real farmer btw. cows say hi', 'watching from a tractor'],
+    arrive: ['watching from a tractor', 'the cows say hi'],
     shouted: ['THE COWS HEARD THAT', 'im gonna name one after u'],
     ignored: ['gotta feed them anyway'],
     pasta: 'I have eighty cows and one bar of signal. The bar is on top of the tractor. So am I. Good evening.',
@@ -3003,7 +3134,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'mangoMonk',
     name: 'mangomonk',
     say: 'mango monk',
-    arrive: ['7 days no sugar pls distract me', 'talk to me about anything but cake'],
+    arrive: ['day 7 no sugar help', 'distract me from the cake'],
     shouted: ['ok that was better than cake', 'almost'],
     ignored: ['im eating the cake'],
     pasta: 'Day seven. No sugar. My hands know where the cookies are. My hands are walking. Somebody say something.',
@@ -3012,7 +3143,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'royalPenguin',
     name: 'royalpenguin',
     say: 'royal penguin',
-    arrive: ['my wife says one shoutout and we go to bed', 'be quick shes standing here'],
+    arrive: ['wife says one and then bed', 'quick shes at the door'],
     shouted: ['she said WOW', 'ok. bed. what a day'],
     ignored: ['she turned off the light'],
     pasta: 'My wife is standing in the door. She has her arms like that. You know how. One name and I can go to bed.',
@@ -3021,7 +3152,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'cherryHammer',
     name: 'cherryhammer',
     say: 'cherry hammer',
-    arrive: ['fixing my sink and watching this', 'theres water everywhere but ok'],
+    arrive: ['fixing my sink rn', 'theres water everywhere'],
     shouted: ['I DROPPED THE WRENCH IN IT', 'my kitchen is wet and i dont care'],
     ignored: ['ok theres a lot of water now'],
     pasta:
@@ -3031,7 +3162,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'lazyHippo',
     name: 'lazyhippo',
     say: 'lazy hippo',
-    arrive: ['havent left this couch since friday', 'im one with the couch'],
+    arrive: ['im one with this couch', 'havent moved since friday'],
     shouted: ['I STOOD UP FOR THAT', 'first time standing today'],
     ignored: ['too tired to be sad'],
     pasta:
@@ -3041,7 +3172,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'turboLlama',
     name: 'turbollama7',
     say: 'turbo llama',
-    arrive: ['running a marathon rn km 31', 'my legs are gone talk to me'],
+    arrive: ['running a marathon rn', 'km 31 talk to me'],
     shouted: ['I SPED UP', 'NEW PERSONAL BEST'],
     ignored: ['walking now'],
     pasta:
@@ -3051,7 +3182,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'tofuBandit',
     name: 'tofubandit',
     say: 'tofu bandit',
-    arrive: ['i drew u. its bad', 'my mom put it on the fridge anyway'],
+    arrive: ['i drew u. its bad', 'its on moms fridge anyway'],
     shouted: ['MOM HE SAID MY NAME', 'ill draw another one'],
     ignored: ['taking the drawing down'],
     pasta: 'I drew him. The hands are wrong. The face is also wrong. It is on the fridge. It looks at us when we eat.',
@@ -3060,7 +3191,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'orbitMuffin',
     name: 'orbit_muffin',
     say: 'orbit muffin',
-    arrive: ['learned english from this stream', 'my teacher asks where i learn these words'],
+    arrive: ['i learn english from this', 'my teacher has questions'],
     shouted: ['I UNDERSTAND EVERY WORD', 'thank you teacher'],
     ignored: ['i learn a sad word today'],
     pasta:
@@ -3070,7 +3201,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'paperFortress',
     name: 'paperfortress',
     say: 'paper fortress',
-    arrive: ['moving house today everything is in boxes', 'the only thing not packed is the computer'],
+    arrive: ['moving house today', 'only the pc is unpacked'],
     shouted: ['screamed. it echoes in here', 'first memory in the new house'],
     ignored: ['ok unplugging it now'],
     pasta: 'There is nothing in this room but me, a lamp and him. The movers ask what I am doing. I say wait.',
@@ -3079,7 +3210,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'denimWolf',
     name: 'denimwolf',
     say: 'denim wolf',
-    arrive: ['got dumped an hour ago hi', 'she never liked this stream anyway'],
+    arrive: ['got dumped an hour ago', 'she hated this stream'],
     shouted: ['WHO NEEDS HER', 'texting her a clip'],
     ignored: ['her too huh'],
     pasta: 'She said it is me or the stream. The stream has a chair and good lighting. I said can I have a minute.',
@@ -3088,7 +3219,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'mondayCoffeeClub',
     name: 'mondaycoffeeclub',
     say: 'monday coffee club',
-    arrive: ['theres 5 of us on one laptop', 'whole office is watching dont tell'],
+    arrive: ['theres 5 of us here', 'whole office is watching'],
     shouted: ['WE ALL YELLED. THE BOSS CAME', 'the boss sat down too'],
     ignored: ['meeting starting. bye'],
     pasta: 'There are five of us on one laptop. The report is late. The report has been late since you went live.',
@@ -3097,7 +3228,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     id: 'sundayPizzaGhost',
     name: 'sundaypizza_ghost',
     say: 'sunday pizza ghost',
-    arrive: ['delivering ur chats pizza rn', 'at a red light say something quick'],
+    arrive: ['delivering pizza rn', 'at a red light be quick'],
     shouted: ['honked for 10 seconds', 'free garlic bread for everybody'],
     ignored: ['light is green'],
     pasta: 'I have your pizza in my car. I do not know who you are. One of you ordered it. I am eating the crust.',
@@ -3462,6 +3593,7 @@ export const SESSION_CHAT: Readonly<Record<SessionBeat, readonly string[]>> = {
 export const SILENCE_CHAT: {
   readonly steps: readonly (readonly string[])[]
   readonly relieved: readonly string[]
+  readonly firstWord: readonly string[]
   readonly relief: readonly Pick<Burst, 'tokens' | 'repeat'>[] // waves no cue starts: only the silence ending does
 } = {
   steps: [
@@ -3494,6 +3626,8 @@ export const SILENCE_CHAT: {
     'OOOO', 'HE LIVES', 'he speaks', 'there he is', 'we thought u died', 'ok he is fine', 'welcome back', 'IT TALKS',
     'oh thank god', 'never do that again', 'cancel the ambulance', 'he was just thinking',
   ],
+  // His first word on day 1, after they had begun to wonder.
+  firstWord: ['HE TALKS', 'oh he CAN talk', 'thats what he sounds like', 'the voice??', 'ok so its not a photo', 'i was about to refresh', 'OOOO', 'he said something', 'SOUND WORKS', 'finally'],
   relief: [
     { tokens: ['HE LIVES', 'HE SPEAKS', 'OOOO'], repeat: [1, 1] },
     { tokens: ['OOOO', 'WW'], repeat: [1, 2] },
@@ -3619,6 +3753,7 @@ export const ANYTIME_CHAT: readonly string[] = [
 /** What makes sense only once somebody has said the other: the answer, and what it answers. */
 export const FOLLOWS: Readonly<Record<string, string>> = {
   'we know': 'im 12',
+  us: 'who is he talking to',
   'o7 plant': 'my plant died today',
   'sorry about the plant': 'my plant died today',
   'they noticed the phone': 'on my phone under the table',
@@ -4082,13 +4217,8 @@ export const DAY_ONE: {
     'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person',
   ],
   /** The one who paid, and the one who has been there for years: why it matters to them. */
-  paid: [
-    'that was my birthday money. say my name pls', 'saved up for this all summer. hi',
-    'just say my name once and i can die happy',
-  ],
-  years: [
-    '5 years. never missed one', '61 months and he has never said my name', 'subbed since school. i have a kid now',
-  ],
+  paid: ['saved all summer for this', 'my birthday money. say it', 'say my name once pls'],
+  years: ['5 years. never missed one', '61 months. say my name once', '5 years. i have a kid now'],
   /** Deadwatch, the day nobody knows of anything else. */
   deadwatch: [
     'he was a pro at this btw', 'a pro at what', 'clicking on zombies', 'they paid him for this??',

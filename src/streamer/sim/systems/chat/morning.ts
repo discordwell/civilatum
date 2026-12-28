@@ -42,8 +42,10 @@ export function note(s: GameState, m: Extract<AudienceEvent, { type: 'audience/m
 /** The first lines of a later day are about the one before: about the day chat walked out, all of them. */
 export function goodMorning(s: GameState): void {
   const [top, next] = [...s.chat.morning].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
-  const tell = (kind: NewsKind, n: number, x = { n: 0, name: '' }): void =>
-    echo(s, MORNING_CHAT[kind], n, { vars: { amount: x.n, n: x.n, build: x.name, guest: x.name }, delay: CHAT.morningDelay })
+  const tell = (kind: NewsKind, n: number, x = { n: 0, name: '' }): void => {
+    const vars = { amount: x.n, n: x.n, build: x.name, guest: x.name }
+    echo(s, MORNING_CHAT[kind], n, { vars, delay: CHAT.morningDelay })
+  }
   if (!top) return tell('nothing', 3)
   const alone = top.kind === 'left' || !next
   tell(top.kind, alone ? 4 : 3, top)

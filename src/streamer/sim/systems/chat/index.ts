@@ -10,8 +10,10 @@ import {
   DAY_ONE_TITLE,
   DEADWATCH_BACK_CHAT,
   DONATIONS,
+  FEATURE_CHAT,
   GUEST_CHAT,
   MONEY_CHAT,
+  PIVOT_CHAT,
   PLAYTEST_CHAT,
   PLAYTEST_MOMENT_CHAT,
   RAINBOW_CHAT,
@@ -295,7 +297,11 @@ function newAsk(s: GameState): void {
       ? d.kind === 'demand' && WANT_OF[d.wants ?? 'anything'] === want
       : d.kind === 'question' && (d.about === about || d.about === 'any' || (spending && d.about === 'money')))
   let options = ASKS.filter((d) => fits(d) && !c.asksSeen.includes(d.id))
-  if (options.length === 0) options = ASKS.filter(fits)
+  // All that fit have been asked: the one asked longest ago comes round again, and never the one of a moment ago.
+  if (options.length === 0) {
+    const last = (d: AskDef): number => c.asksSeen.lastIndexOf(d.id)
+    options = ASKS.filter(fits).sort((a, b) => last(a) - last(b)).slice(0, 1)
+  }
   if (options.length === 0) return
   const d = pick(s, options)
   c.asksSeen.push(d.id)
@@ -424,8 +430,9 @@ export function keyViewer(s: GameState, why: { paid: number } | { months: number
 function sayIt(s: GameState): void {
   const c = s.chat
   const r = c.rainbow
-  if (!r || s.clock.sec - r.at < CHAT.sayItAfterSec || c.stage !== null) return
-  if (Math.floor((s.clock.sec - r.at) / CHAT.sayItEverySec) === Math.floor((s.clock.sec - TICK_SEC - r.at) / CHAT.sayItEverySec)) return
+  if (!r || c.stage !== null) return
+  const waited = Math.round((s.clock.sec - r.at) / TICK_SEC)
+  if (waited === 0 || waited % Math.round(CHAT.sayItEverySec / TICK_SEC) !== 0) return
   echo(s, DAY_ONE.sayIt, 2, { vars: { name: r.name }, rest: CHAT.sayItEverySec * 3 })
 }
 
@@ -531,7 +538,8 @@ function subAlerts(s: GameState): void {
   const d = c.dice
   const kind = pickWeighted(d, SUB_KINDS, SUB_WEIGHTS)
   const again = kind === 'resub' || kind === 'primeRenew'
-  const name = chatterWho(s, (b) => (again ? b === 'sub' || b === 'og' : kind === 'sub' || kind === 'prime' ? b === null : true))
+  const first = kind === 'sub' || kind === 'prime'
+  const name = chatterWho(s, (b) => (again ? b === 'sub' || b === 'og' : !first || b === null))
   const months = monthsOf(s, name)
   const count = kind === 'giftBomb' ? pick(d, [2, 3, 5, 5, 10, 20]) : kind === 'watchStreak' ? randInt(d, 3, 30) : 1
   // Read aloud as a donation's message is: each once a day, and a resub may come without a word.
@@ -564,16 +572,16 @@ function donations(s: GameState): void {
   const { amount, from: own } = c.donos.shift()!
   const from = own ?? chatter(s)
   const size = sizeOf(amount)
-  const about = ABOUT[mainSource(s)] ?? 'any'
-  const known = (x: (typeof DONATIONS)[number]): boolean => !dayOne(s) || x.about === 'any' || x.about === 'gacha' || x.about === 'deadwatch'
-  const sized = DONATIONS.filter((x) => x.size === size && known(x))
-  const texts = (list: typeof DONATIONS): string[] => list.map((x) => x.tts)
-  const topical = chance(d, 0.6) ? draw(s, texts(sized.filter((x) => x.about === about)), {}, 'day') : null
-  const tts = topical ?? draw(s, texts(sized.filter((x) => x.about === 'any' || x.about === 'money' || x.about === about)), {}, 'day') // money may come without a word
+  const main = ABOUT[mainSource(s)] ?? 'any'
+  /** A message of this size about one of these that nobody has sent today, or null: money may come without a word. */
+  const message = (...about: AskDef['about'][]): string | null =>
+    draw(s, DONATIONS.filter((x) => x.size === size && about.includes(x.about)).map((x) => x.tts), {}, 'day')
+  const tts = (chance(d, 0.6) ? message(main) : null) ?? (dayOne(s) ? message('any', main) : message('any', 'money', main))
   const told = DONATIONS.find((x) => x.tts === tts)
   alertLine(s, 'donation', from, { amount }, amount, tts ?? '')
   if (told) echo(s, told.chat, 1)
-  echo(s, size === 'big' || size === 'huge' ? MONEY_CHAT.bigDonation : MONEY_CHAT.donation, told ? 1 : 2, { vars: { amount } })
+  const take = size === 'big' || size === 'huge' ? MONEY_CHAT.bigDonation : MONEY_CHAT.donation
+  echo(s, take, told ? 1 : 2, { vars: { amount } })
   if (told && chance(d, 0.25)) echo(s, MONEY_CHAT.tts, 1)
   emit(s, { type: 'chat/alert', alert: 'donation', from, amount })
 }
@@ -665,7 +673,10 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     const at = s.clock.sec
     if (s.build.lastTest!.tier > 0) s.chat.hold = { what: 'test', at, until: at + CHAT.holdSec, metres: 0 }
   },
-  'build/pivot': (s) => remember(s, 'mouse', 0, BUILDS.mouseGame.title),
+  'build/pivot': (s, ev) => {
+    remember(s, 'mouse', 0, BUILDS.mouseGame.title)
+    remark(s, PIVOT_CHAT, 9, { vars: { n: ev.closed }, delay: CHAT.pivotDelay })
+  },
   'build/published': (s) => {
     echo(s, PLAYTEST_MOMENT_CHAT.published.warm, 8)
     startWave(s, 'published', 2)
@@ -673,7 +684,8 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   'agents/receipt': (s, ev) => {
     if ((onAir(s.desk).panes[`term:${ev.term as TermNo}`] ?? 0) <= 0) return
     const done = ev.points > 0 && complete(s, ev.feature) && !gone(s, ev.feature)
-    reacts(s, done ? AGENT_MOMENT_CHAT.finished : AGENT_MOMENT_CHAT.receipt, done ? 4 : 1, { work: FEATURES[ev.feature].name })
+    if (done) remark(s, FEATURE_CHAT[ev.feature].done, 2)
+    reacts(s, AGENT_MOMENT_CHAT[done ? 'finished' : 'receipt'], done ? 3 : 1, { work: FEATURES[ev.feature].name })
   },
   'guests/arrive': (s, ev) => remember(s, 'guest', 0, ev.guest),
   'money/refused': (s) => {

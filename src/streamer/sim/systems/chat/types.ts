@@ -120,6 +120,7 @@ export interface News {
  * are numbers in content's HEARD.
  */
 export interface Hearing {
+  at: number // clock sec of its last words
   topics: number[]
   quoted: boolean
   taken: boolean // it named a viewer or answered an ask: the line was theirs

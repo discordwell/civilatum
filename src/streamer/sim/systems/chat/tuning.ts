@@ -51,8 +51,8 @@ export const CHAT = {
   stakeLanded: 0.3,
   /** Once the game can be published, this share is one wish, whatever is on. */
   shipShare: 0.85,
-  /** This share of the lines about the code is about Fast, while it is on. */
-  fastShare: 0.25,
+  /** This share of the lines about the code is about what Claude builds just now, and about Fast while it is on. */
+  workShare: 0.45,
   /** While a guest is here, this share of lines is about them, and for this long nobody calls the stream dead. */
   guestShare: 0.2,
   guestHelloSec: 20,
@@ -60,7 +60,7 @@ export const CHAT = {
   // ---- the moments that own chat (stage.ts) ----
   stageShare: 0.6, // of its lines are sentences
   stageFirst: 3, // lines that say what it is, in its first second
-  loudWaves: 0.7, // the size of the waves that run through a loud one
+  loudWaves: 0.7, // the size of the waves that run through a loud one, and of the one that opens a quiet one
   /** Chat stays on a fall and on a playtest's result this long, on a stumble for less. */
   holdSec: 10,
   stumbleSec: 5,
@@ -73,6 +73,8 @@ export const CHAT = {
   /** Viewers who answer a thing he talks about, and how soon. */
   answers: [2, 4] as const,
   answerDelay: [0.3, 1.5] as const,
+  /** No word for this long, and the next one begins another line. */
+  pauseSec: 4,
   /** Things chat answers in one line of his, and seconds between answers. */
   topicsALine: 2,
   topicGapSec: 2,
@@ -90,10 +92,11 @@ export const CHAT = {
   staleSec: 4,
   /** The one who says what it is, and the first lines of a day about the one before. */
   firstDelay: [0.2, 0.8] as const,
+  secondDelay: [0.9, 1.7] as const,
   morningDelay: [0.2, 2.2] as const,
   openingDelay: [2.4, 6] as const, // chat's hellos come after those
-  /** A lesson that waits for a name: chat asks for it from here on, this often. */
-  sayItAfterSec: 3,
+  pivotDelay: [0.3, 6] as const, // the car games get a long goodbye
+  /** A lesson waits for a name: chat asks for it this often. */
   sayItEverySec: 4,
 
   // ---- asks (stream.md 7) ----

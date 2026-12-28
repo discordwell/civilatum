@@ -64,7 +64,9 @@ const MOMENT: Record<MomentKind, Answer> = {
     const c = s.chat
     const now = s.clock.sec
     c.falls++
-    c.hold = { what: 'fall', at: now, until: now + ((m.n ?? 0) < CHAT.fall.small ? CHAT.stumbleSec : CHAT.holdSec), metres: m.n ?? 0 }
+    const metres = m.n ?? 0
+    const sec = metres < CHAT.fall.small ? CHAT.stumbleSec : CHAT.holdSec
+    c.hold = { what: 'fall', at: now, until: now + sec, metres }
     return null
   },
   save: row(TEST.save),

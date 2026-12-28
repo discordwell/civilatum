@@ -11,6 +11,21 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, a chat that can be read
+
+- **What**: `CHAT.linesMax` 12 -> 4 lines a second, `viewersPerLine` 8,000 -> 30,000, a burst 5 to 12 lines -> 4 to 9, and at
+  most two bursts at a time (four). New: three sentences a second at most (`sentencesPerSec`), each resting 90 s, 45 for
+  Deadwatch's return. A sub alert stands for $200 to $340 of subs ($90 to $155): the same money, half the rows. While a big win,
+  a match's end, a crash or ONESHOT plays, no new ask or rainbow name comes, and donations are told once it is over. An ask
+  that comes round again is the one asked longest ago. Chat's words have dice of their own.
+- **Why**: eight testers, 2026-12-28 (`units/crowd.md`): "Chat is six sentences on a loop". At 98,000 viewers a line was on the
+  screen for a second.
+- **Expect**: nothing for the pace. A few asks fewer in a day with big moments. Every seed plays out anew, because chat no
+  longer draws from the game's dice.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 6 ->
+  6 6 5, expert 6 6 7 -> 7 6 6, keys 8 8 8 -> 7 8 8, person 8 8 9 -> 9 9 8, brute 11 11 11 -> 11 11 12, weak 11 11 11 -> the same.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, the new desk and the mouse in one game, and small things the testers asked for
 
 - **What**: the two entries below, merged. The milestone bonus has no clock of 60 seconds, it is due by midnight like other

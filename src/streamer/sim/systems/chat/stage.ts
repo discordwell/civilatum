@@ -54,8 +54,9 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   const n = Math.round(t.progress.have)
   const sec = Math.round(t.goalSec ?? t.seconds)
   const bugs = t.found.length
-  const { any, made, short, quit, fell, clean, fuel, storm, nice } = RESULT_CHAT
-  const how = t.goalReached ? made : t.ended === 'quit' ? quit : t.ended === 'fuel' ? fuel : t.ended === 'storm' ? storm : short
+  const { any, made, short, quit, fuel, storm, fell, clean, nice } = RESULT_CHAT
+  const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit, fuel, storm }
+  const how = t.goalReached ? made : (ends[t.ended] ?? short)
   const vars = { n, need: Math.round(t.progress.need), unit: UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }
   // (chat, always) 69 is nice.
   const is69 = [t.goalReached ? sec : n, t.falls, bugs].includes(69)
@@ -84,10 +85,10 @@ export function stageOf(s: GameState): Stage | null {
     return {
       key: `win:${win.id}:${at}`,
       lines: [...WIN_CHAT[at], ...more],
-      first: at === 'stands' ? ['${amount} FROM ONE BALL', '${amount}', ...JACKPOT_CHAT.stands.slice(0, more.length > 0 ? 2 : 0)] : more.slice(0, 5),
+      first: at === 'stands' ? ['${amount} FROM ONE BALL', '${amount}', ...more.slice(0, 2)] : more.slice(0, 5),
       vars: {
         amount: win.amount,
-        minutes: Math.round(win.amount / (AGENTS.costPerSec * 60)),
+        minutes: Math.floor(win.amount / (AGENTS.costPerSec * 60)),
         ...(so >= win.amount / 50 && { now: rounded(so) }),
       },
       loud: true,
@@ -97,20 +98,20 @@ export function stageOf(s: GameState): Stage | null {
   // The light outlives a big win's show by a breath.
   if (l && l.cue !== 'lesson' && !(l.cue === 'bigWin' && share.gacha > 0)) {
     const key = `${l.cue}:${Math.round(l.at * 10)}`
-    const show = (lines: readonly string[], first: readonly string[] = []): Stage => ({ key, lines, first, vars: {}, loud: true })
+    const show = (lines: readonly string[], ...first: string[]): Stage => ({ key, lines, first, vars: {}, loud: true })
     if (l.cue === 'victory' && share.deadwatch > 0) return show(DEADWATCH_WON_CHAT)
     if (l.cue === 'defeat' && share.deadwatch > 0) return show(DEADWATCH_LOST_CHAT)
     if (l.cue === 'crash' || l.cue === 'oneshot') {
       const on = onAir(s.desk).panes
       const t = s.agents.terminals.find((x) => x.scene && (on[`term:${x.id}`] ?? 0) > 0)
-      if (t && l.cue === 'oneshot') return show(ONESHOT_CHAT, ['ONESHOT', 'ONE SHOT'])
+      if (t && l.cue === 'oneshot') return show(ONESHOT_CHAT, 'ONESHOT', 'ONE SHOT')
       if (t) {
         const says = CRASH_SAYS[t.scene!.pick] ?? []
-        return show([...CRASH_CHAT, ...says], ['IT CRASHED', ...says.slice(0, 2)])
+        return show([...CRASH_CHAT, ...says], 'IT CRASHED', ...says.slice(0, 2))
       }
     }
     // Its game is off the stream: all chat has is his face.
-    return show(UNSEEN_CHAT[l.feeling], ['WHAT HAPPENED', 'what is he looking at'])
+    return show(UNSEEN_CHAT[l.feeling], 'WHAT HAPPENED', 'what is he looking at')
   }
   const h = s.chat.hold
   if (!h || now >= h.until) return null
