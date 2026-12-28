@@ -411,7 +411,7 @@
   color: #ffd23c;
   -webkit-text-stroke: 0.14em #3a1430;
   paint-order: stroke;
-  text-shadow: 0 0.07em 0 #b9362b;
+  filter: drop-shadow(0 0.05em 0 #b9362b) drop-shadow(0 0.04em 0 #3a1430);
 }
 .rb-count b {
   display: inline-block;

@@ -336,7 +336,8 @@
   color: #ffd23c;
   -webkit-text-stroke: 0.14em #3a1430;
   paint-order: stroke;
-  text-shadow: 0 0.07em 0 #b9362b;
+  /* No text-shadow: that of the letters' fill would lie on their dark edge. */
+  filter: drop-shadow(0 0.05em 0 #b9362b) drop-shadow(0 0.04em 0 #3a1430);
 }
 
 /* The keys until they were used, in the sky on the right: he rolls on the left, and your face is below them. */
