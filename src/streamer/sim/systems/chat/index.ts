@@ -621,7 +621,7 @@ function onMoment(s: GameState, kind: string, valence: 1 | -1, size: number): vo
  * go through MOMENT_TABLE by kind, so most systems need no row here.
  */
 const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEvent, { type: T }>) => void } = {
-  'audience/moment': (s, ev) => onMoment(s, ev.kind, ev.valence, ev.size),
+  'audience/moment': (s, ev) => onMoment(s, ev.about ?? ev.kind, ev.valence, ev.size),
   'audience/reacted': (s) => {
     if (chance(s, 0.5)) echo(s, STREAM_MOMENT_CHAT.reacted[s.audience.mood >= 2 ? 'warm' : 'cold'], 1)
   },

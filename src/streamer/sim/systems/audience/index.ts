@@ -802,18 +802,21 @@ export function bump(s: GameState, points: number): void {
 
 /**
  * Something viewers see happen. With a `source`, only if that source holds at least `minShare` of the frame (agent
- * moments: AUDIENCE.agentMinShare of terminals); without one, always (a donation, a rainbow name). Returns whether
- * viewers saw it.
+ * moments: AUDIENCE.agentMinShare of terminals); without one, always (a donation, a rainbow name). `about` names which
+ * one of its kind it was, for chat to answer it by name: the bug a playtest showed. Returns whether viewers saw it.
  */
-export function openMoment(s: GameState, m: { kind: string; valence: 1 | -1; size: number; source?: Source; minShare?: number }): boolean {
+export function openMoment(
+  s: GameState,
+  m: { kind: string; valence: 1 | -1; size: number; source?: Source; minShare?: number; about?: string },
+): boolean {
   if (s.clock.phase !== 'live') return false
   const a = s.audience
   if (m.source && a.share[m.source] < (m.minShare ?? Number.MIN_VALUE)) return false
   const id = s.nextId++
   a.moments.push({ id, kind: m.kind, valence: m.valence, size: m.size, at: s.clock.sec, until: s.clock.sec + T.reactSec, reacted: false })
   a.today.moments++
-  const { kind, valence, size, source } = m
-  emit(s, { type: 'audience/moment', id, kind, valence, size, ...(source && { source }) })
+  const { kind, valence, size, source, about } = m
+  emit(s, { type: 'audience/moment', id, kind, valence, size, ...(source && { source }), ...(about && { about }) })
   return true
 }
 

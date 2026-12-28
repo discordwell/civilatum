@@ -140,7 +140,7 @@ export interface AudienceState {
 
 export type AudienceEvent =
   // source: the window it happened in, when only that window on stream shows it (an agent moment: 'terminal')
-  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number; source?: Source }
+  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number; source?: Source; about?: string }
   | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
   | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
   | { type: 'audience/mood'; band: MoodBand }
