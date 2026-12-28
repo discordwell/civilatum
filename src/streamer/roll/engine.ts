@@ -239,8 +239,10 @@ function roll(s: State, i: Input) {
   shrink(s, s.x - old)
   if (was * beat(s) <= 0 && Math.abs(was) < 0.5 && old !== s.x && !s.air && !walking && !s.odd.flat) thunk(s)
   heel(s, walking)
-  if (walking) s.lean = s.z = s.omega = 0
-  else balance(s, awake(s, i.lean ?? 0))
+  // On foot he keeps his feet; it is the cheese behind him that may lie flat.
+  if (!walking || has(s, 'cannotFall')) balance(s, walking ? 0 : awake(s, i.lean ?? 0))
+  else s.lean = s.omega = 0
+  if (walking) s.z = 0
   if (s.fall) return
 
   // Space crouches; letting go jumps, on the ground or a blink after it. In the air it is only held.

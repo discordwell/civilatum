@@ -2,7 +2,7 @@ import { add, atIn, box, FLOATS, hex, mix3, Sink, stamp, turned, within, WORLD, 
 import { cheese, spin } from './cheese'
 import { courseOf, slope, STEEP, tilt } from './course'
 import { dip } from './engine'
-import { clamp, ease, mix } from './math'
+import { clamp, ease, mix, TAU } from './math'
 import { point } from './model'
 import { mouse } from './mouse'
 import { flamingo, missingMouse, missingText } from './props/bugs'
@@ -26,10 +26,12 @@ const made = (build: (m: Sink) => void) => {
   return part
 }
 const bird = made((m) => flamingo(m))
-const sign = made((m) => {
+const board = (...text: string[]) => made((m) => {
   missingMouse(m)
-  write(m, at(WORLD, [missingText[0], missingText[1], missingText[2] + 0.02]), ['MOUSE IS', 'MISSING'], 0.07, ink, 0.55)
+  write(m, at(WORLD, [missingText[0], missingText[1], missingText[2] + 0.02]), text, 0.07, ink, 0.55)
 })
+const missing = board('MOUSE IS', 'MISSING')
+const still = board('STILL', 'MISSING')
 /** A cube of cheese: wax on the four sides it rolls on, and a face like the wheel's on the other two. */
 const cube = made((m) => {
   const R = 0.84
@@ -109,8 +111,9 @@ function walks(s: State): Pose {
   const from = rides({ ...s, lean: 0 })
   const glad = (1 - ease(Math.abs(s.speed) / 0.8)) * Math.abs(Math.sin(s.tick * 0.2)) * 0.16
   const angle = has(s, 'cubeWheel') ? tumbled(s, w.angle) : w.angle
-  const wheel = turned(point(c, w.x, w.height + s.radius + glad * on, w.z), c.shape.bearing(w.x),
-    Math.sin(s.tick * 0.1) * 0.12 * on)
+  const lies = has(s, 'cannotFall') ? s.lean * 0.75 : Math.sin(s.tick * 0.1) * 0.12 * on
+  const rise = Math.cos(lies) * s.radius + 0.485 * Math.abs(Math.sin(lies))
+  const wheel = turned(point(c, w.x, w.height + rise + glad * on, w.z), c.shape.bearing(w.x) + s.odd.way * laid(s), lies)
   // A sign has no legs: it hops.
   const hops = has(s, 'mouseMissing') && !s.air ? Math.abs(Math.sin(s.gait * 0.32)) * 0.42 * ease(Math.abs(s.speed) / 1.5) : 0
   const down = point(c, s.x + 0.4, s.height + Math.sin(on * Math.PI) * 0.75 + hops, s.z)
@@ -138,8 +141,13 @@ const crown = (s: State): V3 => [0.12, 1.93 - 0.5 * ease(s.charge), 0]
 
 function him(m: Sink, s: State, foot: Frame) {
   const from = m.n
-  if (has(s, 'mouseMissing')) stamp(m, sign, at(foot, [0, -0.06, 0], -0.3), 0.86)
-  else mouse(m, foot, s)
+  if (has(s, 'mouseMissing')) {
+    // Whoever stands and waits for him, or has just fallen: the sign turns round once, and says it again.
+    const waits = s.still > 2.4
+    const since = s.reset > 0 ? (s.tick - s.reset) / 60 : 99
+    const spin = waits ? ease((s.still - 2.4) / 0.45) : since > 2.6 ? ease((since - 2.6) / 0.45) : 0
+    stamp(m, (waits ? spin > 0.5 : since < 2.6 || (since < 3.1 && spin < 0.5)) ? still : missing, at(foot, [0, -0.06, 0], spin * TAU - 0.3), 0.86)
+  } else mouse(m, foot, s)
   if (has(s, 'flamingos')) for (let i = 0; i < s.odd.birds; i++) {
     const [x, z] = [[0, 0], [-0.3, 0.3], [0.26, -0.26], [-0.28, -0.32]][i]
     const head = has(s, 'mouseMissing') ? [0, 2.46, 0] as V3 : crown(s)
@@ -167,17 +175,17 @@ export function glitched(m: Sink, s: State): boolean {
   if (!HIS.some((b) => has(s, b))) return false
   const pose = s.fall ? tumbling(s, s.fall) : s.loose ? walks(s) : rides(s)
   const flat = s.fall ? 0 : laid(s)
-  const giant = has(s, 'mouseGiant')
   // The wheel under a giant gives, with each of his steps a little more.
-  const pressed = giant && !s.fall && !s.loose ? mix(0.5 + 0.06 * Math.cos(s.gait * 2), 1, flat) : 1
-  const small = s.radius < 1 && (!s.fall || s.fall.kind === 'up') && !s.loose ? 0 : null
-  let { foot } = pose
-  if (pressed < 1) foot = { ...foot, o: add(foot.o, [0, 1, 0], -2 * s.radius * (1 - pressed)) }
-  if (small !== null && s.fall) foot = { ...foot, o: add(foot.o, [0, 1, 0], -2 * (1 - s.radius)) }
+  const pressed = has(s, 'mouseGiant') && !s.fall && !s.loose ? mix(0.5 + 0.06 * Math.cos(s.gait * 2), 1, flat) : 1
+  // How much lower he stands on it than on a whole one.
+  const sunk = pressed < 1 ? 2 * s.radius * (1 - pressed) : s.fall?.kind === 'up' ? 2 * (1 - s.radius) : 0
+  const foot = sunk ? { ...pose.foot, o: add(pose.foot.o, [0, 1, 0], -sunk) } : pose.foot
   wheel(m, s, pose, pressed)
   // Lying there he thinks nothing of it: no trotting, no waving of arms, and soon his eyes are shut (mouse.ts blinks at 154).
-  const out = s.odd.flat > 0.8 || (s.odd.faint !== null && flat > 0.5)
-  him(m, s.odd.flat || s.odd.faint !== null ? { ...s, lean: 0, speed: 0, ...(out && { tick: 154 }) } : s, foot)
-  if (s.odd.flat > 1.2 && !s.fall) snores(m, s, foot)
+  const fainted = s.odd.faint !== null
+  const lies = fainted || (s.odd.flat > 0 && !s.loose)
+  const asleep = fainted ? flat > 0.5 : lies && s.odd.flat > 0.8
+  him(m, lies || s.loose ? { ...s, lean: 0, ...(lies && { speed: 0 }), ...(asleep && { tick: 154 }) } : s, foot)
+  if (lies && s.odd.flat > 1.2 && !s.fall) snores(m, s, foot)
   return true
 }

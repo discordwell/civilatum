@@ -69,7 +69,7 @@ export function sprawl(s: State, steer: number) {
     o.whirl += (want - o.whirl) * 2.5 * dt
     const reach = s.z + Math.sign(s.lean) * Math.cos(o.way) * 2.8
     const out = -Math.sin(o.way) * o.whirl * Math.sign(s.lean)
-    if (reach < -wide - 1 && out < 0 && s.course !== 'test' && s.x < courseOf(s).shape.tower) {
+    if (reach < -wide - 1 && out < 0 && !s.loose && s.course !== 'test' && s.x < courseOf(s).shape.tower) {
       o.whirl *= -1
       record(s, 'bonk', 1, 0.4)
     }

@@ -18,7 +18,7 @@ export const BUGS: Record<Bug, { works: boolean; seen(s: State): boolean }> = {
   cannotFall: { works: true, seen: (s) => Math.abs(s.lean) > 1.15 || (!s.air && !s.fall && s.on < 0 && gapAt(COURSES[s.course], s.x) !== undefined) },
   tipsAlone: { works: true, seen: (s) => s.odd.faint !== null && s.odd.faint > 0.35 },
   // The sign he jumped up, or one of those that stand by the planks.
-  jumpGone: { works: true, seen: (s) => s.tick - s.odd.nope < 132 || courseOf(s).things.some((t) => t.kind === 'plank' && t.x > s.x - 3 && t.x < s.x + 8) },
+  jumpGone: { works: true, seen: (s) => s.tick - s.odd.nope < 132 || courseOf(s).things.some((t) => t.kind === 'plank' && t.x > s.x - 3 && t.x < s.x + 10) },
   moonJump: { works: true, seen: (s) => s.odd.moon && s.height > s.odd.from + 2.8 },
   flamingos: { works: true, seen: () => true },
   carLoose: { works: true, seen: (s) => s.car !== null && s.car.x > s.x - 4 && s.car.x < s.x + 9 },
