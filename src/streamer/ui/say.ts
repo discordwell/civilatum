@@ -5,18 +5,17 @@
 // offers a line where there is one worth saying: a shout-out's greeting, the reply to a guest's open line, the slogan
 // of the ad read being talked, the bug on screen in a playtest. Typed as offered, it is addressed where it belongs.
 // While a game has the keys the box is out of reach, and T calls out instead: the sim says when (senses handsOnGame);
-// the line it says is kept here, for the Say row and the face to show. With a guest's line open, T sends the same
-// reply the box would.
+// the line it says is kept here, for the Say row and the face to show. And an answer picked for a viewer or a guest is said
+// here too, by the same voice: who asked what, his words as they come, and what they say to that (exchangeNow).
 import { useSyncExternalStore } from 'react'
 import { CALLOUT_LINES, SHOUTOUT_SAY } from '../content/chat'
-import { GUEST_PARTS, MAIL_BY_ID } from '../content/mail'
-import type { GuestLine } from '../content/mail'
+import { MAIL_BY_ID } from '../content/mail'
 import { canSay } from '../sim/systems/chat/needs'
-import { openLine } from '../sim/systems/guests'
+import { keyedReply, openLine } from '../sim/systems/guests'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
-import { sample, sayTyped } from './senses/typed'
+import { sample, sayTyped, speaking } from './senses/typed'
 import { onEvents } from './store'
 
 /** The longest line the box takes: about ten seconds of talking. */
@@ -54,11 +53,8 @@ function shoutUp(s: GameState): SayLine | null {
 function guestReply(s: GameState): SayLine | null {
   const line = openLine(s)
   if (!line) return null
-  return { text: replyText(line.def), to: `guest:${line.id}` }
+  return { text: line.def.ask.replies[keyedReply(line.def)]!.slice(0, SENSES.sayMaxChars), to: `guest:${line.id}` }
 }
-
-/** Which of a guest line's three replies the keys send (the Say box, and T in a game): the first that reads it right. */
-export const keyedReply = (wrong: 0 | 1 | 2): 0 | 1 | 2 => (wrong === 0 ? 1 : 0)
 
 /**
  * The slogan of the ad read being talked, while it is (the sim's deal.reading). Read from the sim each time, as a
@@ -70,12 +66,6 @@ function sloganUp(s: GameState): SayLine | null {
   const slogan = read && MAIL_BY_ID[read.def]?.slogan
   return slogan ? { text: slogan.slice(0, SENSES.sayMaxChars) } : null
 }
-
-const replyText = (def: GuestLine): string => def.ask.replies[keyedReply(def.ask.wrong)]!.slice(0, SENSES.sayMaxChars)
-
-const GUEST_LINES: ReadonlyMap<string, GuestLine> = new Map(
-  Object.values(GUEST_PARTS).flatMap((p) => [...p.hello, ...p.lines]).map((l) => [l.id, l]),
-)
 
 let bugLine: SayLine | null = null // a bug on screen in a playtest, offered by the Roblox window
 let lapsed: { name: string; day: number; sec: number } | null = null // a shout-out line whose name left before Enter
@@ -163,14 +153,11 @@ export function sayOffered(s: GameState): Action[] {
 let calls = 0
 let callout: { text: string; day: number; until: number } | null = null
 
-/**
- * A call-out went on the air: the next line about the game the hands are on, or, when it answered a guest's line
- * (`line`, its GuestLine id), the reply the keys send, until its air runs out.
- */
-export function noteCallout(s: GameState, game: HandsGame, until: number, line?: string): void {
+/** A call-out went on the air: the next line about the game the hands are on, until its air runs out. */
+export function noteCallout(s: GameState, game: HandsGame, until: number): void {
   const pool = CALLOUT_LINES[game].filter((x) => canSay(s, x))
-  const reply = line === undefined ? undefined : GUEST_LINES.get(line)
-  callout = { text: reply ? replyText(reply) : pool[calls++ % pool.length]!, day: s.clock.day, until }
+  callout = { text: pool[calls++ % pool.length]!, day: s.clock.day, until }
+  exchange = null
   changed()
 }
 
@@ -180,12 +167,68 @@ export function calloutLine(s: GameState): string | null {
   return c && s.clock.phase === 'live' && s.clock.day === c.day && s.clock.sec < c.until ? c.text : null
 }
 
+// ---------- answers ----------
+
+/** Somebody asked, he answers, and they have the last word. `asker`: a viewer; a guest stands there himself. */
+interface Exchange {
+  asker: { from: string; hue: number; asked: string; back: string } | null
+  says: string
+  misheard: boolean
+  day: number
+  at: number // clock sec he began
+  heard: boolean // the voice has begun it
+  done: number | null // clock sec of his last word
+}
+let exchange: Exchange | null = null
+
+/** With a microphone on nobody reads his lines: their words come at a normal voice's pace. */
+const PACE = 15
+/** A voice that has not begun by now will not. */
+const BEGINS_SEC = 2
+/** The asker's last word comes this long after his, and it all goes this long after it. */
+const BACK_SEC = 0.5
+const STAYS_SEC = 3.2
+
+function answers(s: GameState, says: string, misheard: boolean, asker: Exchange['asker'] = null): void {
+  callout = null
+  exchange = { asker, says, misheard, day: s.clock.day, at: s.clock.sec, heard: false, done: null }
+  if (s.senses.config.mic === 'off') sample(says)
+  changed()
+}
+
+/** What stands over his head while he answers somebody; `upto`: the letters he has said. */
+export interface ExchangeNow extends Exchange {
+  upto: number
+  back: boolean // they have answered
+}
+
+/** The answer on the air, or null. */
+export function exchangeNow(s: GameState): ExchangeNow | null {
+  const e = exchange
+  if (!e) return null
+  const now = s.clock.sec
+  const said = speaking()
+  const over = e.done !== null && now - e.done > STAYS_SEC
+  if (s.clock.phase !== 'live' || s.clock.day !== e.day || over || (said && said.line !== e.says)) return (exchange = null)
+  if (said) e.heard = true
+  const silent = !e.heard && (s.senses.config.mic !== 'off' || now - e.at > BEGINS_SEC)
+  const word = e.says.indexOf(' ', Math.floor((now - e.at) * PACE))
+  const upto = said ? said.upto : e.heard || (silent && word < 0) ? e.says.length : silent ? word : 0
+  if (!said && upto >= e.says.length) e.done ??= now
+  return { ...e, upto, back: e.done !== null && now - e.done >= BACK_SEC }
+}
+
 // Whoever sent it (the T key, a click, a script), the line follows the sim's event.
 onEvents((ev, s) => {
-  if (ev.type === 'stream/calledOut') {
-    noteCallout(s, ev.game, ev.until, ev.line)
+  if (ev.type === 'stream/calledOut' && ev.to === undefined) {
+    noteCallout(s, ev.game, ev.until)
     if (s.senses.config.mic === 'off') sample(callout!.text)
   }
+  if (ev.type === 'chat/askClosed' && ev.reply) {
+    const { from, hue, text } = ev.ask
+    answers(s, ev.reply.say, ev.reply.how === 'misheard', { from, hue, asked: text, back: ev.reply.back })
+  }
+  if (ev.type === 'guests/answered' && ev.reply) answers(s, ev.reply.say, ev.reply.quote !== null)
   if (ev.type === 'clock/end') cutTyped(0)
   if (ev.type === 'chat/rainbowLeft' && prefilled?.to === ev.name) {
     lapsed = { name: ev.name, day: s.clock.day, sec: s.clock.sec }

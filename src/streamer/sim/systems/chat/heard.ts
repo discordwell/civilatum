@@ -54,7 +54,7 @@ function quote(s: GameState, raw: string): void {
 }
 
 /**
- * The line he is saying, so far; `taken`: it named a viewer or answered an ask, who speak for themselves. Words come as
+ * The line he is saying, so far; `taken`: it named a viewer, who speaks for himself. Words come as
  * they are said, the whole line each time, so chat answers in the middle of a long one; the last word of a line that
  * goes on may not be all there yet.
  */

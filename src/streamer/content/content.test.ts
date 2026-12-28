@@ -5,6 +5,7 @@ import { createGame, dispatch } from '../sim/core'
 import { fill as fillChat } from '../sim/systems/chat/feed'
 import { needsOf } from '../sim/systems/chat/needs'
 import { fill as fillMail } from '../ui/windows/inbox/mailText'
+import * as asks from './asks'
 import * as chat from './chat'
 import * as coding from './coding'
 import * as mail from './mail'
@@ -24,7 +25,7 @@ it('every blank a chat line, a mail or an agent line carries is one the code tha
     const t = fillChat(s, b)
     return t !== b.slice(1, -1) && (t !== b || hasChannel(b))
   }
-  const { GUEST_EVENT_CHAT: guests, ...rest } = chat
+  const { GUEST_EVENT_CHAT: guests, ...rest } = { ...chat, ...asks }
   expect(blanks(rest).filter((b) => !filled(b))).toEqual([])
   expect(blanks(guests).filter((b) => !/^\{guest\}$/i.test(b) && !filled(b))).toEqual([])
   // Said as written, with only the channel's name put in: a burst's tokens and what chat asks in a silence.

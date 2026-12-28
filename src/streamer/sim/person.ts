@@ -10,7 +10,7 @@
 // them there, which costs PERSON.switchSec. The microphone and the camera are not hands: they run beside the task
 // (mouth and face below), at a share that falls while the hands do something that takes thought.
 import { MAIL_BY_ID } from '../content/mail'
-import { chance, randRange } from './rng'
+import { chance, pick as oneOf, randRange } from './rng'
 import type { Dice } from './rng'
 import type { Bot } from './bot'
 import { CHAT } from './systems/chat/tuning'
@@ -428,7 +428,7 @@ function holds(s: GameState, g: Guard): boolean {
       return !!t && permKey(t) === g.key
     }
     case 'ask':
-      return s.chat.asks.some((a) => a.id === g.id)
+      return s.chat.ask?.id === g.id
     case 'rainbow':
       return s.chat.rainbow?.id === g.id
     case 'line':
@@ -453,7 +453,7 @@ const sameGuard = (a: Guard | undefined, b: Guard | undefined): boolean =>
 function onScreen(s: GameState, bot: Bot): string[] {
   const out: string[] = []
   for (const m of s.audience.moments) if (m.until > s.clock.sec) out.push(`m:${m.id}`)
-  for (const a of s.chat.asks) out.push(`a:${a.id}`)
+  if (s.chat.ask) out.push(`a:${s.chat.ask.id}`)
   if (s.chat.rainbow) out.push(`r:${s.chat.rainbow.id}`)
   if (bot.profile.code) {
     for (const t of s.agents.terminals) {
@@ -574,7 +574,7 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     const acts: Action[] = [{ type: 'inbox/open', id: m.id }, { type: 'inbox/choose', id: m.id, choice }]
     return { kind: 'invite', steps: [{ sec: p.speed.pressSec, acts, guard: { k: 'invite', id: m.id } }], thought: false, eyes: false }
   }
-  // The guest's line: T while a game has the keys (it answers them), else the right reply clicked, mostly.
+  // The guest's line: T while a game has the keys (it answers them), else a reply clicked.
   for (const d of ready(p, now, 'l:')) {
     drop(p, d.key)
     const line = openLine(s)
@@ -582,9 +582,7 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     const g: Guard = { k: 'line', id: line.id }
     const game = handsOnGame(s)
     if (game) return { kind: 'line', steps: [{ sec: p.speed.pressSec, acts: [{ type: 'stream/callout' }], pane: game, guard: g }], thought: false, eyes: false }
-    const wrong = line.def.ask?.wrong ?? -1
-    const right = chance(bot.dice, p.speed.right)
-    const option = (right ? (wrong === 0 ? 1 : 0) : Math.max(0, wrong)) as 0 | 1 | 2
+    const option = oneOf(bot.dice, [0, 1, 2] as const)
     return { kind: 'line', steps: [{ sec: p.speed.clickSec, acts: [{ type: 'guests/answer', id: line.id, option }], guard: g }], thought: false, eyes: false }
   }
   // A moment: = or - from any window (keys). The camera reacts with the face, which is not the hands (face()).
@@ -631,21 +629,20 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     p.nextSay = Math.max(p.nextSay, now + p.speed.sayAfterShoutSec) // a shout-out is a line on air
     return { kind: 'shout', steps, thought: false, eyes: false }
   }
-  // An ask: read it, then the reply clicked (keys) or selected and talked to (microphone), one selection at a time.
+  // An ask: read it, then T while a game has the keys, a reply clicked, or (microphone) selected and talked to.
   for (const d of ready(p, now, 'a:')) {
     const id = Number(d.key.slice(2))
-    const ask = s.chat.asks.find((x) => x.id === id)
-    if (!ask) {
+    if (s.chat.ask?.id !== id) {
       drop(p, d.key)
       continue
     }
-    if (!keysPlayer(bot) && s.chat.asks.some((x) => x.id === s.chat.selected)) break
     drop(p, d.key)
     const g: Guard = { k: 'ask', id }
     if (!keysPlayer(bot))
       return { kind: 'ask', steps: [{ sec: p.speed.clickSec, acts: [{ type: 'chat/select', id }], guard: g }], thought: false, eyes: false }
-    const rightOne = ask.replies.findIndex((_, i) => i !== ask.wrong)
-    const option = chance(bot.dice, p.speed.right) || ask.wrong === null ? rightOne : ask.wrong
+    const game = handsOnGame(s)
+    if (game) return { kind: 'ask', steps: [{ sec: p.speed.pressSec, acts: [{ type: 'stream/callout' }], pane: game, guard: g }], thought: false, eyes: false }
+    const option = oneOf(bot.dice, [0, 1, 2])
     return { kind: 'ask', steps: [{ sec: p.speed.clickSec, acts: [{ type: 'chat/reply', id, option }], guard: g }], thought: false, eyes: false }
   }
   p.due = p.due.filter((d) => d.at > now - p.speed.letGoSec) // what it saw and let go

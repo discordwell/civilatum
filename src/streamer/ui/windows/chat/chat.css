@@ -68,6 +68,18 @@
   border-radius: 5px;
   background: rgba(143, 200, 255, 0.14);
 }
+/* What you said to them: white, as over your head. */
+.sm-chat-re {
+  display: block;
+  width: fit-content;
+  margin: 3px 0;
+  padding: 3px 10px 4px;
+  border-radius: 11px 11px 11px 3px;
+  color: #0b1a1e;
+  background: #fff;
+  font-weight: 750;
+  line-height: 1.25;
+}
 .sm-chat-guest {
   display: inline-block;
   margin-right: 6px;
@@ -311,20 +323,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.sm-ask small i {
-  font-style: normal;
-}
 .sm-ask-text {
-  font-size: var(--t14);
+  font-size: var(--t20);
   font-weight: 750;
   line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-.sm-ask.front .sm-ask-text {
-  font-size: var(--t20);
 }
 /* These two cut what stands out of a line. */
 :is(.sm-ask-text, .sm-rainbow small) .sm-emote {
@@ -357,6 +363,30 @@
 .sm-ask-replies li:hover {
   color: #fff;
   background: rgba(214, 236, 240, 0.2);
+}
+/* The one you give turns into what you say, and the rest lets go. */
+.sm-ask.picked {
+  pointer-events: none;
+  animation: sm-ask-out 700ms ease-in both;
+}
+.sm-ask.picked :is(small, .sm-ask-want, .sm-ring, li:not(.said)) {
+  opacity: 0.25;
+  transition: opacity 120ms;
+}
+.sm-ask-replies .said {
+  color: #0b1a1e;
+  background: #fff;
+  font-weight: 750;
+}
+@keyframes sm-ask-out {
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
 .sm-rainbow {
   grid-template-columns: auto minmax(0, 1fr) auto;

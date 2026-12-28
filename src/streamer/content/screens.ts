@@ -158,7 +158,7 @@ export const WHY_TEXT = {
   excitementLeft: '{hours}h left', // stream hours of play
   excitementTitle: 'Chat missed Deadwatch. Playing it wears this off, and a day or two without it brings it back.',
   missed: 'Chat misses Deadwatch',
-  asks: 'Questions go unanswered',
+  asks: 'Somebody asked you something',
   // The money gone or interest near 0: the line names Deadwatch, free (user, 2026-12-19: "you do have to play deadwatch
   // to build up a critical audience again").
   noMoney: 'You burned it all',
@@ -189,6 +189,7 @@ export const WHY_TEXT = {
     show: 'on stream',
     drive: 'after the test', // a playtest the hands drive: it ends by itself, then a key to another window
     answer: 'then 1 to 3',
+    answers: 'answers',
   },
 } as const
 

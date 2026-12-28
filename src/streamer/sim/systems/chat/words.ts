@@ -65,7 +65,7 @@ function guess(s: GameState, k: string): string {
 
 /**
  * Fill a line's blanks: {name} and {to} a viewer, {count}, {amount}, {now}, {minutes}, {months}, {day}, {crowd}, {n},
- * {need}, {unit}, {sec}, {bugs}, {trick}, {work}, {build}, {said}; in capitals ({TRICK}) the same in capitals. The
+ * {need}, {unit}, {sec}, {bugs}, {trick}, {work}, {build}, {said}, {quote}; in capitals ({TRICK}) the same in capitals. The
  * channel's tokens ({ch} and the rest) stay as they are: the sim never knows the name, and the view fills them.
  */
 export function fill(s: GameState, text: string, vars: Vars = {}): string {

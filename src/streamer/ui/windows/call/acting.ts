@@ -47,7 +47,7 @@ const AT_THE_STREAM: PoseInput = { head: { yaw: -24 }, eyes: { lookX: -0.9, look
 type Took = { guest: GuestId; as: 'glad' | 'lost' | 'cross'; day: number; sec: number }
 let took: Took | null = null
 onEvents((ev, s) => {
-  if (ev.type === 'guests/answered') took = { guest: ev.guest, as: ev.right ? 'glad' : 'lost', day: s.clock.day, sec: s.clock.sec }
+  if (ev.type === 'guests/answered') took = { guest: ev.guest, as: ev.reply?.quote ? 'lost' : 'glad', day: s.clock.day, sec: s.clock.sec }
   else if (ev.type === 'guests/missed') took = { guest: ev.guest, as: 'cross', day: s.clock.day, sec: s.clock.sec }
 })
 

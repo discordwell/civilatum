@@ -16,7 +16,7 @@ import { CLOCK } from '../clock'
 import { setMeter, startVisit } from '../guests'
 import { stalledForMoney } from '../agents/stall'
 import { charge, earn, giftCredit, isBroke } from '../money'
-import { SENSES } from '../senses'
+import { SENSES, handsFull } from '../senses'
 import { INBOX } from './tuning'
 import type { Deal, Due, InboxDay, Mail, MailVars } from './types'
 
@@ -124,6 +124,10 @@ export const inboxSystem: System = {
     if (s.money.tokens >= INBOX.spentAlert) deliverTriggered(s, 'spent10k', now)
     box.onAirSec = s.audience.share.inbox > 0 ? box.onAirSec + dt : 0
     if (box.onAirSec >= INBOX.onAirNoticeSec) deliverTriggered(s, 'inboxOnAir', now)
+    // A letter with a clock of its own waits while a game has both his hands.
+    if (handsFull(s))
+      for (const m of box.mail)
+        if (m.due.day === s.clock.day && MAIL_BY_ID[m.def]!.dueSec !== undefined) m.due.sec = Math.min(CLOCK.liveSec, m.due.sec + dt)
     for (const m of box.mail) if (pending(m) && pastDue(s, m)) lapse(s, m)
     for (const d of [...box.deals]) keepDeal(s, d, dt)
     feedAudience(s, { adRead: box.deals.some((d) => d.kind === 'adRead' && d.reading) })

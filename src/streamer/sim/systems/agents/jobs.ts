@@ -44,6 +44,7 @@ import { onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { guestRush } from '../guests'
 import { light } from '../lights'
+import { came, handsFull, roomFor } from '../senses'
 import { AGENTS } from './tuning'
 import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
 import {
@@ -92,7 +93,8 @@ export const startCost = (s: GameState): number => burnRate(s) * T.startGuardSec
 /** Real seconds until the job stops at this speed: its end, or its permission prompt if that comes first. */
 function untilStop(s: GameState, job: Job): number {
   const ask = job.pass.ask
-  const stop = ask?.state === 'coming' ? Math.min(job.sec, ask.at) : job.sec
+  // One that waits for his hands (roomFor) stops nothing yet.
+  const stop = ask?.state === 'coming' && ask.at > job.done ? Math.min(job.sec, ask.at) : job.sec
   return job.reread + Math.max(0, stop - job.done) / speedOf(s)
 }
 
@@ -446,6 +448,7 @@ export function slam(s: GameState, t: Terminal): void {
 /** One tick of every terminal: steer windows, permission prompts, billing, work and its lines. */
 export function tickJobs(s: GameState, dt: number): void {
   const a = s.agents
+  const full = handsFull(s)
   if (s.clock.sec - a.lastKeyAt <= T.typingSec) a.today.typingSec += dt
   const ready: { t: Terminal; job: Job }[] = []
   for (const t of a.terminals) {
@@ -465,10 +468,12 @@ export function tickJobs(s: GameState, dt: number): void {
       continue
     }
     if (a.paused) continue
-    // Steer windows run in real seconds; a wrong turn nobody steers lands.
+    // Steer windows run in real seconds; a wrong turn nobody steers lands. While a game has both his hands Claude stands
+    // where he turned, and nobody is late with an answer.
     const turn = showingTurn(job)
+    if (turn && full) continue
     if (turn && (turn.left -= dt) <= 0) landTurn(s, t, job)
-    if (job.pass.ask?.state === 'asking') job.pass.ask.waited += dt
+    if (job.pass.ask?.state === 'asking') job.pass.ask.waited += full ? 0 : dt
     else ready.push({ t, job })
   }
   // A job that ends, or reaches its permission prompt, within this tick bills only the part of the tick it used.
@@ -577,20 +582,27 @@ function moveOn(s: GameState, t: Terminal, job: Job): void {
   if (t.prompt.at === 0 && t.prompt.kind !== 'steer' && t.prompt.kind !== 'event') resuggest(s, t)
 }
 
-/** Work seconds go into the job: fixes, the wrong turn and the permission prompt as their time comes, and its passes. */
+/**
+ * Work seconds go into the job: fixes, the wrong turn and the permission prompt as their time comes, and its passes. A turn
+ * or a prompt whose time comes while a game has his hands waits for them, and is gone with its pass.
+ */
 function work(s: GameState, t: Terminal, job: Job, sec: number): void {
   moveOn(s, t, job)
   const pass = job.pass
   let to = job.done + sec
-  if (pass.ask?.state === 'coming' && to >= pass.ask.at) {
-    to = pass.ask.at
+  if (pass.ask?.state === 'coming' && to >= pass.ask.at && roomFor(s)) {
+    came(s)
+    to = Math.max(job.done, pass.ask.at)
     pass.ask.state = 'asking'
     pass.ask.command = askAbout(s, job.feature, pass.ask.risky).command
     print(t, askLine(pass.ask.command), 'ask')
     if (pass.ask.risky) agentMoment(s, t, 'permission', -1, 2)
   }
   if (!pass.fixed && to >= pass.fixSec) fixes(s, t, job)
-  if (pass.turn?.state === 'coming' && to >= pass.turn.at) showTurn(s, t, job, pass.turn)
+  if (pass.turn?.state === 'coming' && to >= pass.turn.at && roomFor(s)) {
+    came(s)
+    showTurn(s, t, job, pass.turn)
+  }
   job.done = Math.min(to, job.sec)
   if (job.done < pass.to) return
   const landed = landPass(s, t, job)
@@ -641,7 +653,8 @@ function landPass(s: GameState, t: Terminal, job: Job): string {
   landTurn(s, t, job)
   const shared = s.agents.terminals.some((o) => o !== t && o.job && o.job.feature === job.feature && o.job.id < job.id)
   const strayed = pass.turn?.state === 'landed'
-  const kept = (strayed ? 1 - T.turnLoss : pass.turn ? 1 - T.steerLoss : 1) * (pass.exploded ? 1 - T.explodeLoss : 1)
+  const steered = pass.turn?.state === 'steered'
+  const kept = (strayed ? 1 - T.turnLoss : steered ? 1 - T.steerLoss : 1) * (pass.exploded ? 1 - T.explodeLoss : 1)
   const rate = T.pointsPerSec[s.build.tier]! * (shared ? T.sharedPoints : 1)
   const made = greenfield(s, rate * (pass.to - pass.fixSec) * job.power * kept)
   const bugRate = T.bugsPerPoint * (shared ? T.sharedBugs : 1)

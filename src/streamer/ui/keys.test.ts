@@ -75,7 +75,7 @@ it.each(WINDOWS)('no key means one thing to $name and another to the desk', ({ n
   addPane(s, 'roblox')
   buildTo(s, TOTAL_POINTS) // so P asks to publish
   dispatch(s, { type: 'clock/goLive' })
-  while (s.clock.phase === 'live' && !(s.chat.asks.length > 0 && s.inbox.mail.length > 0)) step(s)
+  while (s.clock.phase === 'live' && !(s.chat.ask && s.inbox.mail.length > 0)) step(s)
   if (name === 'a playtest') dispatch(s, { type: 'build/playtest' })
   dispatch(s, { type: 'desk/focus', pane })
   loadState(s)

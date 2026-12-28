@@ -67,7 +67,7 @@ it("a guest is answered by their name, as it is written or heard, and by every w
       for (const word of [g.id, ...g.hears, ...line.ask.keywords]) {
         const now = s.clock.sec
         const open = { id: 1, line: line.id, guest: g.id, at: now, until: now + 20 }
-        s.guests.visit = { guest: g.id, startedAt: now, endsAt: now + 180, hello: true, nextAt: now + 90, open, answered: 0, misread: 0, missed: 0 }
+        s.guests.visit = { guest: g.id, startedAt: now, endsAt: now + 180, hello: true, nextAt: now + 90, open, answered: 0, missed: 0 }
         dispatch(s, { type: 'stream/heard', words: [word], final: true })
         if (s.guests.visit.open) deaf.push(`${line.id}: ${word}`)
       }

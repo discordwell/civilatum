@@ -15,17 +15,18 @@ import { chatEcho, chatHears } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
 import { stalledForMoney } from '../agents/stall'
+import { handsFull, sayAloud } from '../senses'
 import { soundKey } from '../senses/sound'
 import type { Via } from '../senses/types'
 import { GUESTS_TUNING } from './tuning'
-import type { GuestsDay, GuestsState, OpenLine } from './types'
+import type { GuestReply, GuestsDay, GuestsState, OpenLine } from './types'
 
 export { GUESTS_TUNING }
 
 const T = GUESTS_TUNING
 
 const freshDay = (meter: number): GuestsDay => ({
-  meterOpen: meter, guests: [], visitSec: 0, lines: 0, answered: 0, misread: 0, missed: 0,
+  meterOpen: meter, guests: [], visitSec: 0, lines: 0, answered: 0, missed: 0,
 })
 
 const perGuest = (): Record<GuestId, number> =>
@@ -141,16 +142,18 @@ export const guestsSystem: System = {
   handle(s, a) {
     if (a.type !== 'guests/answer') return false
     const open = s.guests.visit?.open
-    if (s.clock.phase === 'live' && open && open.id === a.id) answer(s, a.option !== LINE_BY_ID[open.line]!.ask.wrong, 'reply')
+    if (s.clock.phase === 'live' && open && open.id === a.id) say(s, a.option)
     return true
   },
   onEvent(s, ev) {
     if (s.clock.phase !== 'live') return
     if (ev.type === 'stream/words') heard(s, ev.words)
-    // A Say line sent to them, or T while a game has the keys (senses: a call-out is the reply then).
+    // A Say line sent to them, which the box has said, or T while a game has the keys (senses: a call-out is the reply then).
     else if ((ev.type === 'stream/said' || ev.type === 'stream/calledOut') && ev.to !== undefined) {
       const open = s.guests.visit?.open
-      if (open && (ev.to === `guest:${open.id}` || ev.to === open.guest)) answer(s, true, 'keys')
+      if (!open || (ev.to !== `guest:${open.id}` && ev.to !== open.guest)) return
+      if (ev.type === 'stream/said') answer(s, 'keys')
+      else say(s, keyedReply(LINE_BY_ID[open.line]!))
     }
   },
   // Nothing runs overnight: a call still on at midnight ends with the stream.
@@ -191,20 +194,30 @@ function heard(s: GameState, words: readonly string[]): void {
   const open = s.guests.visit?.open
   if (!open) return
   const keys = [open.guest, ...GUESTS[open.guest].hears, ...LINE_BY_ID[open.line]!.ask.keywords].map(soundKey)
-  if (words.some((w) => keys.includes(w))) answer(s, true, 'speech')
+  if (words.some((w) => keys.includes(w))) answer(s, 'speech')
 }
 
-function answer(s: GameState, right: boolean, via: Via | 'reply'): void {
+/** Which of a line's three replies the keys send (the Say box, and T in a game): the honest one. */
+export const keyedReply = (def: GuestLine): 0 | 1 | 2 => (def.ask.misheard === 0 ? 1 : 0)
+
+/** One of the three replies: he says it. */
+function say(s: GameState, option: 0 | 1 | 2): void {
+  const { replies, misheard, quote } = LINE_BY_ID[s.guests.visit!.open!.line]!.ask
+  const text = replies[option]!
+  sayAloud(s, text)
+  answer(s, 'reply', { say: text, quote: option === misheard ? quote : null })
+}
+
+/** They have their answer, whichever it is. */
+function answer(s: GameState, via: Via | 'reply', reply: GuestReply | null = null): void {
   const v = s.guests.visit!
   const open = v.open!
   v.open = null
   v.nextAt = Math.max(v.nextAt, s.clock.sec + T.lineGap)
-  if (right) v.answered++
-  else v.misread++
-  if (right) s.guests.today.answered++
-  else s.guests.today.misread++
-  bump(s, right ? T.answerBump : T.misreadBump)
-  emit(s, { type: 'guests/answered', id: open.id, guest: open.guest, right, via })
+  v.answered++
+  s.guests.today.answered++
+  bump(s, T.answerBump)
+  emit(s, { type: 'guests/answered', id: open.id, guest: open.guest, via, reply })
 }
 
 function visitTick(s: GameState, dt: number): void {
@@ -212,6 +225,7 @@ function visitTick(s: GameState, dt: number): void {
   const v = g.visit!
   const now = s.clock.sec
   g.today.visitSec += dt
+  if (v.open && handsFull(s)) v.open.until += dt
   if (v.open && now > v.open.until) {
     const { id, guest } = v.open
     v.open = null
@@ -284,7 +298,7 @@ export function startVisit(
   const now = s.clock.sec
   g.visit = {
     guest: o.guest, startedAt: now, endsAt: now + o.seconds, hello: false, nextAt: now + T.firstLineSec, open: null,
-    answered: 0, misread: 0, missed: 0,
+    answered: 0, missed: 0,
   }
   g.visits++
   g.came[o.guest]++

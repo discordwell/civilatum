@@ -8,7 +8,7 @@ import { REACTION_WORDS } from '../../content/chat'
 import { SAY_TEXT } from '../../content/screens'
 import { heldFor } from '../../sim/dayOne'
 import { MicBars } from '../live/MicBars'
-import { calloutLine, shoutLapsed, useSayLine } from '../say'
+import { calloutLine, exchangeNow, shoutLapsed, useSayLine } from '../say'
 import { speaking } from '../senses/typed'
 import { onEvents, useGame } from '../store'
 import '../windows/chat/chat.css'
@@ -63,7 +63,8 @@ export function SayRow({ focused }: { focused: boolean }) {
   const talking = live && (v.talking || saying !== null)
   // A typed line is not said until Enter: the mouth says so, not "Talking" (play3).
   const unsaid = typed !== ''
-  const called = unsaid ? null : calloutLine(s)
+  const answer = exchangeNow(s)
+  const called = unsaid ? null : (calloutLine(s) ?? (answer?.done === null ? answer.says : null))
   const micOff = v.config.mic === 'off'
   const gone = called === null ? shoutLapsed(s) : null
   const offered = offer !== null && (focused || offer.to !== undefined)

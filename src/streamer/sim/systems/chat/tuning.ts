@@ -129,25 +129,38 @@ export const CHAT = {
   /** A lesson waits for a name: chat asks for it this often. */
   sayItEverySec: 4,
 
-  // ---- asks (stream.md 7) ----
+  // ---- asks (content/asks.ts): one at a time ----
   askFirst: [3, 6] as const,
-  askEvery: [7, 12] as const,
+  /** The next comes so long after the last one closed. */
+  askGap: [4, 8] as const,
   askSec: 15,
-  asksOpenMax: 3,
   /** A demand rather than a question this often, when some other source would do better on stream. */
   demandOdds: 0.4,
+  /** A question is about what is on the stream this often, while there is one nobody has asked. */
+  aboutOdds: 0.65,
   /** A demand names a source worth this much more than what is up. */
   demandEdge: 1.15,
   /** A demand is met when what it wants holds this much of the stream: about half. */
   demandShare: 0.45,
+  /** Once the stream shows something else, chat has it for this long before anybody demands another thing. */
+  peaceSec: 30,
   answerPoints: 1, // x (0.5 + 0.5 x the share of the clock left)
-  missPoints: -1, // a miss or a misread
   demandPoints: 2.5,
-  talkedOutPoints: 0.5,
+  excusePoints: 0.5, // something said to a demand
   /** Select or point at an ask and talk this long into the microphone: answered. */
   answerTalkSec: 1.5,
-  /** The share of asks answered counts those closed in the last minute. */
+  /** An answer lifts chat for this long. */
   answeredWindowSec: 60,
+  /** He says about this many letters a second: chat laughs when he is done, not before. */
+  lettersPerSec: 15,
+  /** The asker first, then everybody, in seconds after his last word. */
+  backDelay: [0.5, 0.9] as const,
+  crowdDelay: [0.7, 3.2] as const,
+  /** Viewers who quote a misheard answer at once, faces that laugh and for how long, and when somebody comes back to it. */
+  quotes: 4,
+  laughs: 5,
+  laughSec: 5,
+  stillDelay: [22, 50] as const,
 
   // ---- rainbow viewers (stream.md 7; SPEC 6) ----
   // (user, 2026-12-14) "You have to respond to your audience also. Occasionally some audience member will show up with a

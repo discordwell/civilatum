@@ -147,7 +147,7 @@ function Alert({ line, at, held }: { line: ChatAlert; at: LineKey; held: boolean
 }
 
 /**
- * One line of chat; `seed` is the run's, which with the line's id picks how the line calls the channel. `held`: it stops
+ * One line of chat, under what he said if it answers that; `seed` is the run's, which with the line's id picks how the line calls the channel. `held`: it stops
  * at the top of the feed (donations.ts).
  */
 export const Line = memo(function Line({ line, seed, held = false }: { line: ChatLine; seed: number; held?: boolean }) {
@@ -159,6 +159,7 @@ export const Line = memo(function Line({ line, seed, held = false }: { line: Cha
   const letter = line.paint === 'letter' ? letterOf(line.from) : undefined
   return (
     <div className="sm-chat-msg" data-paint={line.paint} data-held={held || undefined}>
+      {line.re && <span className="sm-chat-re">{line.re}</span>}
       {letter && <Stamp d={letter} />}
       {line.badge && <BadgeIcon badge={line.badge} hue={hue} />}
       {line.paint === 'guest' && <span className="sm-chat-guest">Guest</span>}

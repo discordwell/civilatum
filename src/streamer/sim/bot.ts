@@ -475,7 +475,7 @@ function chat(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
   const c = s.chat
   const now = s.clock.sec
-  const open = [...c.asks.map((x) => ({ id: x.id, rainbow: false })), ...(c.rainbow ? [{ id: c.rainbow.id, rainbow: true }] : [])]
+  const open = [...(c.ask ? [{ id: c.ask.id, rainbow: false }] : []), ...(c.rainbow ? [{ id: c.rainbow.id, rainbow: true }] : [])]
   for (const x of open) {
     if (bot.chatSeen.includes(x.id)) continue
     bot.chatSeen.push(x.id)
@@ -484,10 +484,10 @@ function chat(s: GameState, bot: Bot): Action[] {
   if (bot.chatSeen.length > 50) bot.chatSeen.splice(0, bot.chatSeen.length - 50)
   const out: Action[] = []
   // One selection at a time: a microphone answers the selected ask by talking, so it waits for that one first.
-  const busy = p.mic !== 'off' && c.asks.some((x) => x.id === c.selected)
+  const busy = p.mic !== 'off' && c.ask !== null && c.ask.id === c.selected
   for (const d of bot.chatDue.filter((x) => x.at <= now)) {
-    const ask = c.asks.find((x) => x.id === d.id)
-    if (ask && p.mic === 'off') out.push({ type: 'chat/reply', id: ask.id, option: ask.replies.findIndex((_, i) => i !== ask.wrong) })
+    const ask = c.ask?.id === d.id ? c.ask : null
+    if (ask && p.mic === 'off') out.push({ type: 'chat/reply', id: ask.id, option: 0 })
     else if (ask && busy) continue
     else if (ask) out.push({ type: 'chat/select', id: ask.id })
     else if (c.rainbow?.id === d.id && p.mic === 'off') bot.shoutTo = c.rainbow.name
