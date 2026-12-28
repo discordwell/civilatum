@@ -106,7 +106,9 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
         <Left s={s} t={t} />
       </div>
       {t.job && <Passes t={t} />}
-      <p className={`now${hands?.warn ? ' warn' : ''}`} data-nofit>{flash ? `${flash.head} ${flash.line ?? ''}` : hands && (hands.warn || t.prompt.at > 0) ? hands.text : nowOf(t)}</p>
+      <div className={`now${hands?.warn ? ' warn' : ''}`}>
+        <p data-nofit>{flash ? `${flash.head} ${flash.line ?? ''}` : hands && (hands.warn || t.prompt.at > 0) ? hands.text : nowOf(t)}</p>
+      </div>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
       <span className="tools">
         <More s={s} />

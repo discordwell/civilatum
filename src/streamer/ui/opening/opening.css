@@ -27,14 +27,13 @@
 .d1[data-live='false'] .sm-stream > .mark {
   display: none;
 }
-/* A line under the stream, and air under that. */
+/* What to learn now, in the work row's place. */
 .d1-lesson {
   position: absolute;
   left: var(--x);
   top: var(--rowTop);
   width: var(--sw);
-  min-height: min(var(--row), calc(var(--t14) * 8));
-  max-height: var(--row);
+  height: var(--row);
   display: grid;
   grid-template-columns: 1fr auto;
   grid-template-rows: auto 1fr;
@@ -103,10 +102,12 @@
 }
 .d1-say h2 {
   margin: 0;
-  font-size: calc(var(--t32) * 1.15);
+  /* As large as the row is high. */
+  font-size: clamp(calc(var(--t32) * 1.15), calc(var(--row) * 0.21), calc(var(--t32) * 1.6));
   line-height: 1.15;
   font-weight: 800;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 .d1-say p {
   margin: 0;
@@ -166,7 +167,7 @@
   align-content: center;
 }
 .d1-say.long h2 {
-  font-size: var(--t20);
+  font-size: clamp(var(--t20), calc(var(--row) * 0.115), calc(var(--t20) * 1.4));
   line-height: 1.2;
   letter-spacing: 0;
 }
@@ -191,6 +192,14 @@
   background: rgba(5, 14, 16, 0.78);
   color: #fff;
 }
+/* Between the stream's top and his ears. */
+.d1-face.over {
+  left: calc(var(--x) + var(--mid));
+  top: calc(var(--bar) + var(--sh) * 0.022);
+  bottom: auto;
+  gap: calc(var(--t14) * 0.5);
+  padding: calc(var(--t14) * 0.8) calc(var(--t20) * 1.2) var(--t14);
+}
 .d1-face b {
   font-size: calc(var(--t32) * 1.25);
   font-stretch: var(--sm-wide);
@@ -202,7 +211,7 @@
 }
 .d1-face-bar {
   position: relative;
-  width: 420px;
+  width: calc(var(--sw) * 0.27);
   height: 18px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.16);

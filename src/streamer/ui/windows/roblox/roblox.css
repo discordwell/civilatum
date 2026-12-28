@@ -1,6 +1,6 @@
 /* The Roblox window: the build fills it; the window's own controls sit bottom-left, in Roblox Studio's bright blue, small
-   enough to leave the game the screen. Your face stands in a bottom corner: --face-l or --face-r is how much of the bottom
-   it has (camCover.ts), and everything down there keeps clear of it. */
+   enough to leave the game the screen. Your face stands in a bottom corner: they and all else down there stand beside it, or
+   over it (--face-l, --face-r, --face-up: camCover.ts clearFoot). */
 .sm-roblox {
   --rb-blue: #00a2ff;
   position: absolute;
@@ -28,14 +28,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(55% 45% at 0% 100%, rgba(5, 12, 15, 0.72), transparent);
+  background: radial-gradient(55% 45% at var(--face-l, 0%) calc(100% - var(--face-up, 0px)), rgba(5, 12, 15, 0.72), transparent);
 }
 .rb-over {
   position: absolute;
   z-index: 1;
   left: calc(10px + var(--face-l, 0px));
-  bottom: 10px;
-  right: max(10px + var(--face-r, 0px), 25%);
+  bottom: calc(10px + var(--face-up, 0px));
+  right: max(10px, 40% - var(--face-l, 0px) - var(--face-up, 0px), 10px + var(--face-r, 0px));
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -49,7 +49,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px 5px 5px;
+  padding: 5px;
   border-radius: 10px;
   background: rgba(10, 18, 22, 0.78);
   backdrop-filter: blur(10px);
@@ -112,6 +112,7 @@
 }
 .rb-what {
   display: flex;
+  padding-right: 5px;
   flex-direction: column;
   line-height: 1.15;
   min-width: 0;
@@ -250,12 +251,12 @@
 /* ---------- during a playtest: report a bug, bottom-left; stop comes with the pointer or Alt ---------- */
 /* The build's HUD keeps its bottom row above them: the packing panel's last line and the gauges ran under them. */
 .sm-roblox.playing {
-  --floor: calc(var(--t20) * 1.4 + 44px);
+  --floor: calc(var(--t20) * 1.4 + 44px + var(--face-up, 0px));
 }
 .rb-controls {
   position: absolute;
   left: var(--face-l, 0px);
-  bottom: 0;
+  bottom: var(--face-up, 0px);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -356,11 +357,11 @@
   85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
 }
-/* Clear of your face, also while a light makes it large (1.7 times). */
+/* Clear of your face. */
 @container (min-width: 640px) {
   .rb-new {
-    left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) * 0.85);
-    max-width: calc(96% - (var(--face-l, 0px) + var(--face-r, 0px)) * 1.7);
+    left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
+    max-width: calc(96% - var(--face-l, 0px) - var(--face-r, 0px));
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1391,14 +1391,15 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
   for (let i = 0; i < H.downs.of; i++)
     rect((56 + i * 9) * u, 88 * u, 6 * u, 9 * u, i < H.downs.left ? H.downs.left === 1 ? danger : mint : '#34474b')
   text('STREAK ' + H.streak, 170 * u, 92.5 * u, 12, H.streak ? amber : '#bad1cf', 'right', 64 * u)
+  const hx = boxes.health.x
   const hy = boxes.health.y + 6 * u
   const hp = H.hp <= 30 ? danger : mint
-  rect(left, hy, 186 * u, 41 * u, black)
-  rect(20 * u, hy + 17 * u, 18 * u, 6 * u, hp)
-  rect(26 * u, hy + 11 * u, 6 * u, 18 * u, hp)
-  text(H.hp, 68 * u, hy + 22 * u, 26, paper, 'center', 48 * u)
+  rect(hx + left, hy, 186 * u, 41 * u, black)
+  rect(hx + 20 * u, hy + 17 * u, 18 * u, 6 * u, hp)
+  rect(hx + 26 * u, hy + 11 * u, 6 * u, 18 * u, hp)
+  text(H.hp, hx + 68 * u, hy + 22 * u, 26, paper, 'center', 48 * u)
   for (let i = 0; i < 10; i++) {
-    const x = (98 + i * 9) * u
+    const x = hx + (98 + i * 9) * u
     rect(x, hy + 12 * u, 7 * u, 17 * u, '#34474b')
     rect(x, hy + 12 * u, 7 * u * sat(healthShare(H) * 10 - i), 17 * u, hp)
   }
@@ -1529,11 +1530,16 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
     const below = H.down !== null || (H.next !== null && !H.card)
     strip(H.ask, cy + (below ? 121 : 89) * u, 154 * u, 17, paper)
   }
+  // The note stands between the health and the gun, or over them where they stand side by side; the keys over the health.
+  const beside = boxes.gun.x > hx + 500 * u
+  const wide = min(w - (beside ? 421 : 22) * u, 311 * u)
+  const noteY = beside ? h - 21 * u : boxes.gun.y - 18 * u
+  const over = H.note !== null && !beside && safe(cx, noteY, wide, 21 * u) - wide / 2 < hx + 170 * u ? 36 : 0
   H.keys.forEach((line, i) => {
-    const y = h - (76 + (H.keys.length - 1 - i) * 26) * u
-    let x = left + 5 * u
+    const y = boxes.health.y - (18 + over + (H.keys.length - 1 - i) * 26) * u
+    let x = hx + left + 5 * u
     const cap = (line.keys[0].length > 1 ? 51 : 21) * u
-    ticket(left, y - 12 * u, line.keys.length * cap + 70 * u, 24 * u)
+    ticket(hx + left, y - 12 * u, line.keys.length * cap + 70 * u, 24 * u)
     for (const key of line.keys) {
       rect(x + u, y - 10 * u, cap - 2 * u, 20 * u, paper)
       text(key, x + cap / 2, y, 13, black, 'center', cap - 3 * u)
@@ -1541,6 +1547,5 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
     }
     text(line.words, x + 6 * u, y, 13, paper, 'left', 53 * u)
   })
-  // Between the health and the gun, or over them when the gun's box has come across.
-  if (H.note) strip(H.note, h - (boxes.gun.x < w / 2 ? 88 : 21) * u, min(w - 421 * u, 311 * u), 12, paper)
+  if (H.note) strip(H.note, noteY, wide, 12, paper)
 }

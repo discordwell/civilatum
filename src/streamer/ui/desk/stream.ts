@@ -118,6 +118,20 @@ export interface Room {
 
 const NO_ROOM: Room = { left: 0, right: 0, cover: null }
 
+/** The part of `head` that lies over a slot, in the slot's pixels. */
+function over(slot: Slot, head: Box): Box | null {
+  const x = Math.max(head.x, slot.x)
+  const w = Math.min(head.x + head.w, slot.x + slot.w) - x
+  return w < 8 ? null : { ...head, x: x - slot.x, w }
+}
+
+/** With nobody in the chair a corner is free for words and readouts; the machine and the mail stay as wide as they were. */
+const freed = (s: GameState, slot: Slot): boolean => !faceCut(s) || (s.senses.expr === 'away' && !stiff(slot.pane))
+
+/** What your face covers of a slot as it stands now, grown under a light or not. */
+export const faceOver = (s: GameState, slot: Slot, g: Grid = grid()): Box | null =>
+  freed(s, slot) ? null : over(slot, headBox(g, faceSide(s), faceBig(s)))
+
 /**
  * What a slot gives up for your face. A light makes the face grow for a while, and what is wanted makes room for that and
  * for the sign over it: a terminal, the machine and the mail stand beside it, and the dead of Deadwatch write their words
@@ -125,14 +139,13 @@ const NO_ROOM: Room = { left: 0, right: 0, cover: null }
  */
 export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
   // During a call your face has a column of its own.
-  if (!faceCut(s) || peopleOn(s)) return NO_ROOM
+  if (freed(s, slot) || peopleOn(s)) return NO_ROOM
   const big = faceBig(s) && slot.pane !== 'roblox' && wanted(s).includes(slot.pane)
   const side = big ? faceSide(s) : homeSide(s)
-  const head = headBox(g, side, big)
-  const from = Math.max(head.x, slot.x)
-  const w = Math.min(head.x + head.w, slot.x + slot.w) - from
-  if (w < 8) return NO_ROOM
-  const cover = { x: from - slot.x, y: big ? 0 : head.y, w, h: big ? g.sh : head.h }
+  const head = over(slot, headBox(g, side, big))
+  if (!head) return NO_ROOM
+  const { w } = head
+  const cover = big ? { ...head, y: 0, h: g.sh } : head
   if (slot.pane === 'deadwatch' || (!big && !stiff(slot.pane))) return { left: 0, right: 0, cover }
   return side === 'left' ? { left: w, right: 0, cover } : { left: 0, right: w, cover }
 }

@@ -113,7 +113,7 @@
 
 /* When chat walks out they go grey with the rest. */
 .sm-live.cold .sm-guest {
-  filter: saturate(calc(1 - 0.8 * var(--drain))) brightness(calc(1 - 0.18 * var(--drain)));
+  filter: var(--cold);
 }
 .sm-live.dying .sm-guest {
   filter: grayscale(1) brightness(0.4);

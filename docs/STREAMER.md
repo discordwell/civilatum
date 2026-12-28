@@ -227,8 +227,9 @@ The live screen is one desk at the size of the browser window, right from 1000x6
 
 - **The stream**, 16:9, by far the biggest thing. One thing fills it, or two share it side by side, half and half or two
   thirds and a third; it never has a hole. Your face is cut out over its bottom corner, and what is under it makes room:
-  a log writes round it, a slot machine stands beside it, Deadwatch moves its gun's readout, the mouse rolls beside it. A
-  game with a third of the stream has no room to give, so the face is on the other side then. What chat gets from a source
+  a log writes round it, a slot machine stands beside it, Deadwatch moves its health and its gun's readout, a build its
+  buttons, and the mouse rolls beside it. A game with a third of the stream has no room to give, so the face is on the other
+  side then. With nobody in front of the camera, words and readouts take the corner back. What chat gets from a source
   goes by its share of the stream, your face aside. Before anything is on it, it says "This is streaming." (user,
   2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
 - **Chat** beside it, always whole. What waits on you and private notices take their place in it.
@@ -236,7 +237,7 @@ The live screen is one desk at the size of the browser window, right from 1000x6
   game a still picture, the mail a closed envelope. Your own game's says when it is new, how much of it is built, and near
   the end how many of its features are stamped. With more things the games and the mail share a place, and with three
   terminals they fold into small squares. The mail opens there as a letter; a terminal that asks beside it is a whole
-  card. On day 1 the line that teaches is there, and after the lessons the games.
+  card. On day 1 the line that teaches has it, and after the lessons the games.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
   camera, the sound and the clock.
@@ -252,8 +253,9 @@ does to the thing in hand.
 
 **The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
 warms; under 20 the colour drains out of everything; at 0 the seconds left stand on the stream a third of its height, with
-the one key that saves it. A light floods the wall, and your face grows for it, over whatever nobody needs then: never over
-what has the keys, a question, a big win or a crash. With one of those on both halves, or a guest over your head, it stays small.
+the one key that saves it. A light floods the wall, the top bar's line is quiet, and your face grows for it, over whatever
+nobody needs then: never over what has the keys, a question, a big win or a crash. With one of those on both halves, or a
+guest over your head, it stays small.
 
 The four layouts:
 
