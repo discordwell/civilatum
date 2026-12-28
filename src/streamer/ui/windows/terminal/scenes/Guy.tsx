@@ -104,19 +104,19 @@ export function Guy({ s, t }: { s: GameState; t: Terminal }) {
   const crash = t.scene?.kind === 'crash' ? AGENTS.sceneSec - t.scene.left : null
   const draw = (g: Ctx, W: number, H: number, k: number): void => {
     const sec = s.clock.sec
+    if (crash !== null) return void drawClaude(g, 'fall', crash, { x: Math.round(Math.max(HALF, was.current ? was.current.x / k : W / 2)), ground: H - Math.round(FALL / k) })
     const planted = t.job ? (t.job.done - t.job.pass.from) / speedOf(s) : t.idleSec
     for (let i = 0; i < flags(t); i++) {
       const last = i === flags(t) - 1
       if (!last || planted >= PLANT_SEC) drawFlag(g, endOf(W, t, i), H, last ? planted - 0.3 : sec + i)
     }
-    if (crash !== null) return void drawClaude(g, 'fall', crash, { x: Math.round(Math.max(HALF, was.current ? was.current.x / k : W / 2)), ground: H - Math.round(FALL / k) })
     const d = doing(s, t, W)
     if (!d) return void (was.current = null)
-    // He walks to where he should be. A picture that was not looked at for a while finds him there.
+    // He walks to where he should be. A picture that was not looked at for a while finds him there, and asleep he is there.
     const from = was.current ? was.current.x / k : d.x
     const dt = was.current ? sec - was.current.sec : -1
     const far = dt >= 0 && dt < 1 ? d.x - from : 0
-    const go = far !== 0 && Math.abs(far) > PACE * dt && d.pose !== 'march'
+    const go = far !== 0 && (t.job !== null || justDone(t)) && Math.abs(far) > PACE * dt && d.pose !== 'march'
     const x = go ? from + Math.sign(far) * PACE * dt : d.x
     was.current = { x: x * k, sec }
     const at = { x: Math.round(x), ground: H }

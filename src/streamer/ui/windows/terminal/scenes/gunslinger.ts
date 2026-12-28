@@ -179,7 +179,7 @@ function dusk(g: Ctx, W: number, H: number, ground: number, sunX: number, t: num
   }
 }
 
-/** The columns he and the word have to themselves; `over`: they are his alone, and the word stands above this row. */
+/** The columns he and the word have to themselves; `over`: they are his alone, and the word stands about this row, wide. */
 export interface Stage {
   from: number
   to: number
@@ -281,10 +281,10 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   const { over } = room
   const lines = over !== null || wideRoom >= H * 1.5 ? ['ONESHOT'] : ['ONE', 'SHOT']
   const widest = Math.max(...lines.map(wide))
-  const k = Math.max(1, Math.min(Math.floor(((over === null ? wideRoom : W) - 8) / widest), Math.floor((over === null ? ground - 50 : over * 0.4) / (lines.length * (LH + 1.5)))))
+  const k = Math.max(1, Math.min(Math.floor(((over === null ? wideRoom : W) - 8) / widest), Math.floor((over === null ? ground - 50 : over * 0.68) / (lines.length * (LH + 1.5)))))
   const lh = LH * k + Math.round(k * 1.6)
   const hatTop = ground + 7 - BODY.leg - BODY.h - 13
-  const wy = over === null ? Math.max(3, Math.min(Math.round(H * 0.05) + 2, hatTop - lines.length * lh + k * 2)) : over - LH * k - 3
+  const wy = over === null ? Math.max(3, Math.min(Math.round(H * 0.05) + 2, hatTop - lines.length * lh + k * 2)) : Math.round(over * 0.66)
   const wx = over === null ? room.from + Math.max(4, Math.round(wideRoom * 0.03) + 2) : 4
   if (t >= BEAT.word) {
     let n = 0

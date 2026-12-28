@@ -32,7 +32,9 @@ function Head({ text, one }: { text: string; one: boolean }) {
     h.style.fontSize = ''
     if (!one) return
     const most = parseFloat(getComputedStyle(h).fontSize)
-    h.style.fontSize = `${Math.floor(Math.min(1, h.parentElement!.clientWidth / h.scrollWidth) * most * 2) / 2}px`
+    const box = getComputedStyle(h.parentElement!)
+    const room = h.parentElement!.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight)
+    h.style.fontSize = `${Math.floor(Math.min(1, room / h.offsetWidth) * most * 2) / 2}px`
   })
   return (
     <h1 ref={el} className={`tmx-crash-head${one ? ' one' : ''}${text.length > 26 ? ' long' : ''}`}>

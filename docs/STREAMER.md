@@ -61,8 +61,8 @@ existed you can still brute-force it." Each day has three phases.
    from then on there is a terminal. From day 3 the night's **Go live** goes straight into the next stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
-   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or log
-   out.
+   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, set how prompts
+   are typed, start a new run, or log out.
 3. **The night**, on the same grid: the clip of the day where the stream was, one line about the day, how far the game and
    the next guest have come, and the day's receipt where chat was, with what you talked, faced, answered and missed under
    the money. **Go live** (Enter) starts the next day.
@@ -262,26 +262,32 @@ anyway**.
 
 ### The windows
 
-**Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. On the stream it shows the
-feature it is on, a bar of the prompt's three passes with the seconds left, the log, and the line you type; as a card in the
-work row, the same without the log. The prompt line holds a suggested prompt in xQc's voice. In **Type** you type it letter
-by letter, in **Mash** any keys fill it. Enter sends it. A short prompt is a shout and a long one a ramble, and \ swaps
-between them. A longer prompt is a stronger brief, and a ramble also makes fewer wrong turns. The switches (Type, Shout,
-**Fast**, **PAUSE IT**, another terminal) stand under the line while it has the keys, and come with the pointer otherwise.
+**Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. On the stream it shows a bar of
+the prompt's three passes, the feature it is on with the seconds left, the log, and the line you type; as a card in the work
+row, the same without the log.
+
+The little Claude of ONESHOT lives there. He works his way along the bar and plants a flag at the end of each pass, sits
+down with a coffee when you PAUSE IT, turns his pockets out when the money is gone, and drops off the bar in a crash. With
+nothing to do he sleeps; on the stream he does it large, under the last thing he said. When a feature is finished he lifts it
+over his head for everybody to see.
+
+The prompt line holds a suggested prompt in xQc's voice. You type it letter by letter, or, set so on the pause card, any keys
+fill it. It goes from white to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. \ swaps a
+short prompt for a longer one while the line is empty; a long one also makes fewer wrong turns. The switches (**Fast**,
+**PAUSE IT**, another terminal) stand under the line while it has the keys, and come with the pointer otherwise.
 Things that want you take the terminal in big type:
 
-- **A wrong turn.** Claude heads the wrong way. The prompt line becomes the steer. Send it in time, or the wrong turn
+- **A wrong turn.** Claude marches off the other way. The prompt line becomes the steer. Send it in time, or the wrong turn
   lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
   and its Enter are dropped until you pause typing, and the foot says "Too late".
-- **A permission prompt.** Claude stops until you answer: 1 allows, 2 denies. Allowing a risky command can blow up
+- **A permission prompt.** Claude stops and holds the question up until you answer: 1 allows, 2 denies. Allowing a risky command can blow up
   the pass, and denying a safe one can bring a bug.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
 Sending into a busy terminal slams it: Claude re-reads for a while, billing and making nothing, and the prompt you
-typed is spent. The work already done stays. While you type into a busy terminal, the line under the prompt says what
-Enter would do and cost now (one second more for each slam in the last 20 seconds or so, up to six). Under the shortest
-prompt Enter sends, Enter is refused and slams nothing, so the line says how many keys are left. You start with one terminal
-and can open up to four, for nothing.
+typed is spent. The work already done stays. Each slam in the last 20 seconds or so adds a second, up to six. Once what you
+typed over a job is long enough to send, the terminal says "↵ interrupts Claude". You start with one terminal and can open up
+to four, for nothing.
 
 **The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
@@ -721,7 +727,7 @@ under `civilatum/`.
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
 | `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
 | `streamer/you` | How viewers see and hear you: webcam or VTuber and which one, microphone or typing and which voice. |
-| `streamer/typing` | **Type** or **Mash**. |
+| `streamer/typing` | Prompts typed letter by letter, or mashed. |
 | `streamer/muted` | The mute switch. |
 | `streamer/hint/onStream` | Day 1's keys hint has been done. |
 | `streamer/camera/resting-face` | The camera's resting face, twenty numbers. |

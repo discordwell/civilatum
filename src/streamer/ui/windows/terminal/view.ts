@@ -88,11 +88,12 @@ export function toolParts(text: string): { verb: string; arg: string; rest: stri
 }
 
 /** A permission prompt's line comes as "? Allow: ... [Y] [N]"; the question mark and the answers are drawn. */
-export const questionOf = (l: Line): string => (l.kind === 'ask' ? l.text.replace(/^\?\s*/, '').replace(/\s*\[Y\] \[N\]$/, '') : l.text)
+const ANSWERS = /\s*\[Y\] \[N\]$/
+export const questionOf = (l: Line): string => (l.kind === 'ask' ? l.text.replace(/^\?\s*/, '').replace(ANSWERS, '') : l.text)
 
 /** What Claude said last, to you. A new session has said one thing. */
 export function lastSaid(t: Terminal): Line {
-  const says = (l: Line): boolean => l.kind === 'reply' || l.kind === 'ask' || l.kind === 'error' || l.kind === 'warn'
+  const says = (l: Line): boolean => l.kind === 'reply' || l.kind === 'error' || l.kind === 'warn' || (l.kind === 'ask' && !ANSWERS.test(l.text))
   return [...t.lines].reverse().find(says) ?? { kind: 'ask', text: 'Tell me what to build.' }
 }
 

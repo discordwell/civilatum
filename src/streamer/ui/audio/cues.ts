@@ -6,6 +6,8 @@
 // their names and in their `kind` and `outcome` fields, so they sound when they merge: a `chat/giftSubs`, a
 // `chat/shoutout` with `outcome: 'raid'`, an `inbox/guestsArrive`, a `build/tierUp`.
 import type { MusicInputs } from '../../../ui/audio/mix'
+import type { FeatureId } from '../../builds'
+import { complete } from '../../sim/systems/build'
 import { CLOCK } from '../../sim/systems/clock'
 import type { GameState } from '../../sim/types'
 import { NEAR_ZERO } from '../live/WhyLine'
@@ -61,6 +63,7 @@ function byName(ev: AnyEvent, s: GameState): Cue[] {
 /** The cues one sim event makes. */
 export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
   if (ev.type === 'agents/moment' && (ev.kind === 'crash' || ev.kind === 'oneshot')) return [{ id: ev.kind }]
+  if (ev.type === 'build/landed') return complete(s, ev.feature as FeatureId) ? [{ id: 'built' }] : []
   if (ev.type === 'inbox/arrived') return [{ id: 'toast' }]
   if (!KNOWN.has(ev.type.split('/')[0]!)) return byName(ev, s)
   switch (ev.type) {
@@ -91,16 +94,21 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
 /** At most this many cues play from one moment. */
 const MAX_AT_ONCE = 3
 
+/** What is bigger news than the finished feature that came with it. */
+const OVER_BUILT: CueId[] = ['tierUp', 'oneshot', 'crash']
+
 /**
  * The cues of one moment (one act, one tick) that play: each once, the most important first. A toast's chime is
- * dropped when the event behind it makes its own sound, and a window's tock when it also cut the stream.
+ * dropped when the event behind it makes its own sound, a window's tock when it also cut the stream, and a finished
+ * feature's when it made a new build.
  */
 export function mergeBatch(cues: Cue[]): Cue[] {
   const seen = new Set<CueId>()
   const one = cues.filter((c) => !seen.has(c.id) && seen.add(c.id))
+  const bigger = OVER_BUILT.some((id) => seen.has(id))
   const quiet = one.some((c) => c.id !== 'toast' && c.id !== 'toastBad')
   return one
-    .filter((c) => !(quiet && (c.id === 'toast' || c.id === 'toastBad')) && !(seen.has('cut') && c.id === 'snap'))
+    .filter((c) => !(quiet && (c.id === 'toast' || c.id === 'toastBad')) && !(seen.has('cut') && c.id === 'snap') && !(bigger && c.id === 'built'))
     .sort((a, b) => (CUES[b.id].prio ?? 1) - (CUES[a.id].prio ?? 1))
     .slice(0, MAX_AT_ONCE)
 }

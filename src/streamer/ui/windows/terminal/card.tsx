@@ -59,7 +59,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
         <Num pane={pane} />
       </div>
     )
-  const made = finishedIn(s, t.id)
+  const made = scene ? null : finishedIn(s, t.id)
   if (made || scene?.kind === 'oneshot')
     return (
       <div className={cls} {...press}>

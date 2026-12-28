@@ -204,7 +204,8 @@ function useUnderCam(cover: Cover | null) {
     const camTop = cover.y - CAM_GAP
     const camFoot = Math.min(foot, cover.y + cover.h + CAM_GAP)
     const onRight = cover.x + cover.w / 2 > (left + right) / 2
-    const width = Math.ceil(onRight ? right - cover.x + CAM_GAP : cover.x + cover.w + CAM_GAP - left)
+    // On the left it also keeps clear what hangs out of a line's edge, its bullet.
+    const width = Math.ceil(onRight ? right - cover.x + CAM_GAP : cover.x + cover.w + CAM_GAP - left + 1.7 * parseFloat(pad.fontSize))
     f.style.height = '0'
     f.dataset.at = ''
     for (let pass = 0; pass < 5; pass++) {
@@ -291,7 +292,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const over = cover !== null && wide - cover.w < LEAST_BESIDE
   const hands = handsSay(s, t, typist)
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
-  const made = finishedIn(s, t.id)
+  const made = scene ? null : finishedIn(s, t.id)
   const face = faceOver(s, pane)
   const idle = !t.job && !justDone(t)
   // The free room for him alone, between the top and the foot.

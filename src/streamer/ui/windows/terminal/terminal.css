@@ -278,6 +278,7 @@
 }
 .tm-says {
   position: relative;
+  z-index: 1; /* what he snores goes up behind it */
   max-width: 24em;
   margin-top: auto;
   padding: 0.6em 0.95em;
@@ -358,7 +359,7 @@
   flex: 1;
   min-width: 0;
   padding-right: 0.4em;
-  font: 900 max(var(--t32), 9cqmin) / 0.98 var(--sm-font);
+  font: 900 max(var(--t32), 7.4cqw) / 0.98 var(--sm-font);
   font-stretch: 94%;
   letter-spacing: -0.02em;
   text-wrap: balance;

@@ -408,6 +408,25 @@ const TABLE = {
       return 6.5
     },
   },
+  built: {
+    label: 'A feature is finished',
+    when: 'build/landed with the last of its points: Claude lifts it over his head',
+    bus: 'alert',
+    gap: 1,
+    prio: 5,
+    duck: 0.5,
+    play: (o, t) => {
+      // Two last blows of the hammer, up it goes, and it shines.
+      for (const at of [0, 0.12]) {
+        tone(o, { t: t + at, f: 210, to: 130, glide: 0.04, a: 0.001, d: 0.07, peak: 0.12 })
+        noise(o, { t: t + at, d: 0.025, peak: 0.08, bp: 2100, q: 1.4 })
+      }
+      tone(o, { t: t + 0.24, f: 262, to: 784, glide: 0.14, type: 'triangle', a: 0.01, d: 0.14, peak: 0.06, lp: 3000 })
+      seq([72, 79, 84, 88], t + 0.36, 0.045, (m, at) => mallet(o, { t: at, f: mtof(m), peak: 0.085, d: 0.7, send: 0.3 }))
+      bell(o, { t: t + 0.56, f: mtof(96), ratio: 2, index: 1, d: 0.9, peak: 0.05, send: 0.45 })
+      return 1.6
+    },
+  },
   oneshot: {
     label: 'ONESHOT',
     when: 'agents/moment oneshot: three prompts in a row with nothing gone wrong',

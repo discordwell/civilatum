@@ -409,11 +409,12 @@
 .sm-place .two button {
   margin-bottom: calc(var(--t14) * 1.1);
 }
-/* On the stream he has the left of it, and the answers stand beside him, one over the other. */
+/* On the stream the answers stand one over the other, on the left, where a light's large face leaves them free. */
 .tm-card .two {
-  grid-template: 'him yes' 1fr 'him no' 1fr / auto minmax(0, 220px);
+  grid-template: 'yes him' 1fr 'no him' 1fr '. him' 4px / minmax(0, 220px) auto;
   align-items: stretch;
-  margin: 0 0 calc(var(--t14) * -1.1) -6px;
+  justify-content: start;
+  margin-bottom: calc(var(--t14) * -1.1);
 }
 .tm-card .two .tmx-holds {
   grid-area: him;
@@ -423,10 +424,10 @@
 }
 .tm-card .two .no {
   grid-area: no;
-  margin-bottom: calc(var(--t14) * 0.8);
 }
 .tm-card .two button {
   height: auto;
+  margin: 0;
 }
 .two button {
   display: flex;

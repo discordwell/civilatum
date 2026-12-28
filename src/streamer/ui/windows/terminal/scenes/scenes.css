@@ -181,10 +181,14 @@
   padding: 12px 8px 16px 16px;
 }
 .tmx-crash.over .tmx-crash-taunts {
-  font-size: calc(var(--t14) * 1.2);
+  font-size: calc(var(--t14) * 1.1);
 }
 .tmx-crash.over .tmx-crash-footer {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tmx-crash.over .tmx-crash-footer code {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* A card: one line, one taunt. */
