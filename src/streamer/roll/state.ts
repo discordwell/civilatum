@@ -21,7 +21,7 @@ export interface Begin { seed?: number; bugs?: readonly Bug[]; course?: CourseId
 export function create({ seed = 7, bugs = [], course = 'full', feel = FEEL }: Begin = {}): State {
   const c = courseOf({ course })
   const s: State = {
-    course, seed, dice: seed >>> 0, bugs: [...bugs], feel: { ...feel }, tick: 0, menu: null,
+    course, seed, dice: seed >>> 0, bugs: [...bugs], feel: { ...feel }, tick: 0, menu: null, woke: NEVER,
     x: 0, z: 0, height: 0, speed: 0, vy: 0, angle: T.phase, radius: 1, on: -1,
     lean: 0, omega: 0, peril: false, stale: 0,
     charge: 0, air: 0, jumping: false, boost: false, wait: null, letGo: NEVER,

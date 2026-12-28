@@ -1,3 +1,4 @@
+import { locked } from './menu'
 import type { Bug, State } from './types'
 
 /**
@@ -19,8 +20,8 @@ export const BUGS: Record<Bug, { works: boolean; seen(s: State): boolean }> = {
   carLoose: { works: false, seen: () => true },
   controlsFlip: { works: false, seen: () => true },
   cameraInside: { works: false, seen: () => true },
-  squeakLoop: { works: false, seen: () => true },
-  oldBuildOpens: { works: false, seen: () => true },
-  pauseSoftlock: { works: false, seen: () => true },
+  squeakLoop: { works: true, seen: (s) => !s.menu },
+  oldBuildOpens: { works: true, seen: (s) => s.menu?.kind === 'oldBuild' },
+  pauseSoftlock: { works: true, seen: locked },
 }
 export const WORKING = (Object.keys(BUGS) as Bug[]).filter((b) => BUGS[b].works)

@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } from 'react'
+import type { Out } from '../../ui/audio/synth'
 import { DT, setStampable } from './core'
 import { botWantsReport, playtestReport, quit, reportBug, wordsReport } from './playtest'
 import type { BugId, Cover, FeatureId, Moment, PlayState, PlaytestInput, PlaytestReport } from './types'
@@ -46,6 +47,13 @@ export interface BuildViewProps {
    * for a minute believing it was the playtest.)
    */
   demo?: boolean
+  /**
+   * Where the game's own sounds go: the desk's games bus, null while nothing is to be heard. Left out, it is silent, as it is while the
+   * bot plays. Only the mouse has any.
+   */
+  sound?: () => Out | null
+  /** You are talking: the game makes room. */
+  talking?: boolean
   /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
   paused?: boolean
   /**
@@ -74,7 +82,7 @@ export interface BuildViewHandle {
 export interface Game<S extends PlayState> {
   begin(): S
   /** A key went down while the game has them (not one held down). */
-  onKey?(key: string, s: S): void
+  onKey?(key: string, s: S, e: KeyboardEvent): void
   /** Before a frame's ticks. */
   frame?(s: S): void
   /** One tick, by the held keys or by the bot. True when the player's hands did something in the game. */
@@ -134,7 +142,7 @@ export function usePlaytest<S extends PlayState>(
       held.add(k)
       if (k === 'b') run.current.reported = true
       if (k === 'Escape') quit(s)
-      g.onKey?.(k, s)
+      g.onKey?.(k, s, e)
     }
     const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))
     const onBlur = () => held.clear()

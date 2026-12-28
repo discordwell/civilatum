@@ -4,6 +4,7 @@ import { courseOf, ground } from './course'
 import { along } from './fall'
 import { clamp, ease, TAU } from './math'
 import { point, spotAt } from './model'
+import { notes } from './squeak'
 import { has } from './state'
 import { at } from './toys'
 import type { State } from './types'
@@ -68,6 +69,7 @@ export function scenery(m: Sink, s: State) {
 
 /** What belongs to him: the ticks of a wobble, stars. */
 export function accents(m: Sink, s: State) {
+  notes(m, s)
   const c = courseOf(s)
   const f = s.fall
   if (f) {

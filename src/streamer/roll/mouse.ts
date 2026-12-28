@@ -1,6 +1,7 @@
 import { along, atIn, ball, hex, mix3, rod, Sink, tube, turned, within,
   type Frame, type V3 } from '../deadwatch/ending/mesh'
 import { clamp, ease, mix } from './math'
+import { mouth } from './squeak'
 import { cone } from './toys'
 import type { State } from './types'
 
@@ -79,6 +80,7 @@ function face(m: Sink, f: Frame, s: State, flying: number, float: number) {
   ball(m, local(f, [0.702, -0.075, 0]), [0.137, 0.108, 0.159], ink, 1, 18)
   ball(m, local(f, [0.8, -0.014, 0.029]), [0.032, 0.022, 0.046], pink, 3)
   ball(m, local(f, [0.584, -0.345, 0]), [0.079, 0.103, 0.084], milk)
+  mouth(m, f, s)
   const shell = local(f, [-0.039 - flying * 0.053, 0.251 + float, 0], 0, 0, 0.11 + flying * 0.1)
   helmet(m, shell, s.dents > 0)
   if (s.hat) cone(m, local(shell, [-0.08, 0.5, 0], 0.4, 0.1, 0.16), 0.8)

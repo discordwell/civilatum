@@ -1,20 +1,39 @@
-import { useEffect, useRef } from 'react'
+import '@fontsource-variable/archivo/standard.css'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { painter } from './paint'
-import type { Look, Shot, State } from './types'
+import { Pause } from './pause'
+import { has } from './state'
+import { Title, titled } from './title'
+import { Words, type Box, type Overlay } from './words'
+import type { Look, State } from './types'
+import './over.css'
+
+/** Ticks of dark between CAR GAME (1) and the title: nobody was meant to see that. */
+const BLINK = 9
 
 /**
- * The picture, in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `lit` is the button
- * at the top: this climb can finish the game.
+ * The picture, in a box of any size, and what lies over it: the words, the title, the pause. Whoever holds the run steps it in
+ * `frame` and hands the state back; `lit` is the button at the top: this climb can finish the game.
  */
-export function RollView({ frame, lit = false, onShot }: {
+export function RollView({ frame, lit = false, wide = '0px', face = null, press, old }: {
   frame: (now: number) => State
   lit?: boolean
-  /** After each frame: what the eye saw, to lay words over the picture (camera.ts onPicture). */
-  onShot?: (s: State, shot: Shot) => void
+  /** The picture is drawn this much wider than its box, out over the right edge (CSS). */
+  wide?: string
+  /** What lies over a corner of it, in CSS pixels of the box. */
+  face?: Box | null
+  /** The title or the pause was pressed with the pointer: the key that does the same (menu.ts menuKey). */
+  press?: (key: string) => void
+  /** CAR GAME (1), for oldBuildOpens. */
+  old?: ReactNode
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const source = useRef({ frame, lit, onShot })
-  source.current = { frame, lit, onShot }
+  const words = useRef<Overlay>(null)
+  const title = useRef<Overlay>(null)
+  const source = useRef({ frame, lit, face })
+  source.current = { frame, lit, face }
+  const [s, setState] = useState<State | null>(null)
+  const [, setShown] = useState('')
   useEffect(() => {
     const canvas = ref.current!
     let render = painter(canvas)
@@ -38,7 +57,14 @@ export function RollView({ frame, lit = false, onShot }: {
       const look: Look = { lit: source.current.lit, calm: calm.matches, px: canvas.clientHeight }
       const s = source.current.frame(now)
       const shot = render.draw(s, look)
-      if (shot) source.current.onShot?.(s, shot)
+      if (shot) {
+        const room = { w: canvas.clientWidth, h: canvas.clientHeight, seen: canvas.parentElement!.clientWidth, face: source.current.face }
+        words.current?.draw(s, shot, room)
+        title.current?.draw(s, shot, room)
+      }
+      setState(s)
+      const m = s.menu
+      setShown(m?.kind === 'pause' ? `${m.pick} ${m.refused === undefined || m.age > m.refused + 30 ? m.refused : m.age}` : m ? `${m.kind} ${m.age < BLINK}` : `${titled(s)}`)
       id = requestAnimationFrame(paint)
     }
     id = requestAnimationFrame(paint)
@@ -49,5 +75,12 @@ export function RollView({ frame, lit = false, onShot }: {
       render.dispose()
     }
   }, [])
-  return <canvas ref={ref} style={{ display: 'block', width: '100%', height: '100%' }} aria-label="Big Cheese" />
+  return <div className="roll-view">
+    <canvas ref={ref} style={{ width: `calc(100% + ${wide})` }} aria-label="Big Cheese" />
+    <Words ref={words} />
+    {s && titled(s) && <Title ref={title} press={() => press?.('Enter')} />}
+    {s?.menu?.kind === 'title' && s.menu.age < BLINK && has(s, 'oldBuildOpens') && <div className="roll-blink" />}
+    {s?.menu?.kind === 'pause' && <Pause s={s} press={press} />}
+    {s?.menu?.kind === 'oldBuild' && <div className="roll-old">{old}</div>}
+  </div>
 }

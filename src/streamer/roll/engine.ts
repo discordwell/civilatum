@@ -1,6 +1,7 @@
 import { courseOf, floor, gapAt, ground, sectionAt, slope, tilt } from './course'
 import { begin, falling } from './fall'
 import { clamp, ease, wrap } from './math'
+import { haunt, menuTick } from './menu'
 import { create, dice, dt, has, record, type Begin } from './state'
 import { act, blocked, judge, room, runsDown, standing, touch, wind } from './things'
 import { T } from './tuning'
@@ -314,10 +315,7 @@ function finish(s: State) {
 
 /** Advances the supplied JSON state in place, one fixed tick. */
 export function step(s: State, input: Input = {}) {
-  if (s.menu) {
-    s.menu.age++
-    return s
-  }
+  if (s.menu) return menuTick(s)
   s.tick++
   if (s.fall) {
     falling(s)
@@ -328,5 +326,6 @@ export function step(s: State, input: Input = {}) {
     s.lean *= 0.9
     s.turn *= 0.9
   }
+  haunt(s)
   return s
 }

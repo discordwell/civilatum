@@ -6,7 +6,7 @@ import type { Shape } from './shape'
 //   the rules           engine, state, things, fall, course, shape, tuning, bot, people, roll.check
 //   the Heap            heap/ (a file a section), toys, shaders, paint
 //   the mouse, the eye  mouse, rider, cheese, effects, catch, camera, ink
-//   round the game      view, hints, sound, music, the title, the pause, words over the picture, and builds/
+//   round the game      menu, view, hints, title, pause, words, letters, sound, music, and builds/
 //   the page            part, feel
 //   everybody           types, math, model, and bugs: a line a bug, changed by whoever builds it
 // The rules write State and nobody else does. The others read it and draw or play what it says.
@@ -188,8 +188,11 @@ export interface State {
   bugs: Bug[]
   feel: Feel
   tick: number
-  /** While a menu is up the run stands still, its ticks too; the menu has a clock of its own. */
-  menu: { kind: 'title' | 'pause' | 'oldBuild'; age: number; pick: number } | null
+  /** While a menu is up the run stands still, its ticks too; the menu has a clock of its own. `refused` is its age when a button
+   * last did nothing (menu.ts writes it). */
+  menu: { kind: 'title' | 'pause' | 'oldBuild'; age: number; pick: number; refused?: number } | null
+  /** The tick a key woke him at the title (menu.ts writes it). */
+  woke: number
 
   // the wheel
   x: number

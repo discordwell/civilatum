@@ -2,9 +2,10 @@ import { bot } from '../roll/bot'
 import { BUGS as TOY } from '../roll/bugs'
 import { COURSES, floor } from '../roll/course'
 import { create, step } from '../roll/engine'
+import { free, IDLE, openTitle, wake } from '../roll/menu'
 import type { Bug, Input, Moment } from '../roll/types'
 import { MOUSE_SWITCH } from './bugs'
-import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, moment, newTest, reachGoal, toast } from './core'
+import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, has, moment, newTest, reachGoal } from './core'
 import type { BugId, GoalProgress, MouseBuild, MouseConfig, MouseState } from './types'
 
 // The mouse on its cheese as a playtest: the thin layer between the toy (src/streamer/roll/) and the stream. It starts
@@ -23,7 +24,9 @@ const isToy = (b: BugId): b is Bug & BugId => MOUSE_SWITCH.has(b)
 
 export function createClimb(cfg: MouseConfig, seed: number, bugs: readonly BugId[], known: readonly BugId[] = []): MouseState {
   const test = newTest<MouseBuild>(cfg.id, seed, bugs, known)
-  return { ...test, roll: create({ seed, bugs: test.bugs.filter(isToy), course: cfg.course }), told: 0 }
+  const roll = create({ seed, bugs: test.bugs.filter(isToy), course: cfg.course })
+  if (has(test, 'menus')) openTitle(roll)
+  return { ...test, roll, told: 0 }
 }
 
 /** One tick. What shows is counted before the goal is, as in a drive: a bug on screen at the top keeps its stamp away. */
@@ -31,6 +34,9 @@ export function stepClimb(s: MouseState, input: MouseInput): void {
   if (s.phase === 'over') return
   s.tick++
   s.t += DT
+  // The title and the pause stop the playtest's clock and nothing else: what is broken in them can be reported.
+  if (s.roll.menu) s.driveStart += DT
+  if (s.found.includes('pauseSoftlock')) free(s.roll)
   step(s.roll, input)
   for (const b of s.bugs) if (isToy(b) && TOY[b].seen(s.roll)) glimpse(s, b)
   for (; s.told < s.roll.moments.length; s.told++) tell(s, s.roll.moments[s.told]!)
@@ -47,16 +53,18 @@ function tell(s: MouseState, m: Moment): void {
   if (m.kind === 'fall') {
     const f = s.roll.falls.at(-1)!
     const metres = Math.round(fellBy(f) * 10) / 10
-    toast(s, f.by === 'void' ? 'Fell out of the world' : `Fell ${Math.max(1, Math.round(metres))} m`)
     moment(s, { kind: 'fall', t: s.t, metres, weight: m.weight })
   } else if (m.kind === 'save') moment(s, { kind: 'save', t: s.t, weight: 2 })
   else if ((m.kind === 'thunk' || m.kind === 'up') && m.weight > 1) {
-    toast(s, m.kind === 'up' ? 'BOING' : 'THUNK')
     moment(s, { kind: 'thunk', t: s.t, weight: m.kind === 'up' ? m.weight : 3 })
   }
 }
 
-export const botClimb = (s: MouseState): MouseInput => bot(s.roll)
+/** The bot's hands. It looks at the title for three seconds, and presses anything. */
+export function botClimb(s: MouseState): MouseInput {
+  if (s.roll.menu && s.roll.menu.age >= IDLE) wake(s.roll)
+  return bot(s.roll)
+}
 
 /** Held keys as the toy reads them: W and S (or Up and Down) trot, A and D (Left and Right) lean, Space crouches. */
 export function climbKeys(held: ReadonlySet<string>): MouseInput {
@@ -69,7 +77,7 @@ export function climbKeys(held: ReadonlySet<string>): MouseInput {
 
 /** Did this tick's input do something in the game as it stands (played.ts has the car's)? A tumble takes no keys. */
 export const climbPlays = (s: MouseState, i: MouseInput): boolean =>
-  s.phase === 'drive' && !s.roll.fall && !s.roll.goal && (i.drive !== 0 || i.lean !== 0 || i.jump === true)
+  s.phase === 'drive' && !s.roll.menu && !s.roll.fall && !s.roll.goal && (i.drive !== 0 || i.lean !== 0 || i.jump === true)
 
 /** How high it is now. */
 export const heightOf = (s: MouseState): number => Math.max(0, Math.round(s.roll.height))

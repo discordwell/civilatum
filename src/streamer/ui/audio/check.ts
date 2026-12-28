@@ -1,5 +1,5 @@
-// The offline level check. Nobody building this can hear it, so every cue, a sample of Gacha Gamblor's sounds, the
-// bed and the warning are rendered with an OfflineAudioContext through the engine's own graph and measured: peak,
+// The offline level check. Nobody building this can hear it, so every cue, a sample of Gacha Gamblor's sounds, all of Big
+// Cheese's and a whole climb of it, the bed and the warning are rendered with an OfflineAudioContext through the engine's own graph and measured: peak,
 // loudness, length, and whether anything clips when the loudest moments land at once. The sound bench
 // (?game=streamer&only=ui-audio) runs it, and scripts call window.streamerAudioCheck().
 import { musicParams, playNote, stepNotes, stepSec } from '../../../ui/audio/music'
@@ -11,6 +11,7 @@ import { launchScore } from '../../launch/sound'
 import { launch } from '../../launch/timing'
 import { win as winScore } from '../../deadwatch/ending/score'
 import * as gacha from '../../gacha/sound'
+import * as cheese from '../../roll/listen'
 import { fixtureState } from '../../sim/fixtures'
 import { bedOf } from './cues'
 import type { Cue } from './cues'
@@ -21,6 +22,8 @@ import { CUE_IDS, CUES } from './sounds'
 const RATE = 44100
 /** One sound alone stays under the limiter's threshold (-6 dB): the limiter is for stacks. */
 export const SOLO_PEAK_MAX = 0.52
+/** A climb of the bot with a slip, a drop and the well in it. */
+const CLIMB = 9
 /** A sound quieter than this is probably broken. */
 export const SOLO_PEAK_MIN = 0.04
 /** The bed sits under the cues. */
@@ -147,6 +150,10 @@ export async function runAudioCheck(): Promise<AudioReport> {
     const st = await render(smp.sec + 0.6, (g) => smp.play(gameOut(g), 0.05))
     rows.push({ name: smp.name, group: 'game', ...st, problems: soloProblems(st) })
   }
+  for (const one of cheese.singles()) {
+    const st = await render(4, (g) => one.play(gameOut(g), 0.05))
+    rows.push({ name: `Cheese: ${one.name}`, group: 'game', ...st, problems: soloProblems(st) })
+  }
   for (const [name, interest, sec, phase] of [
     ['Bed: off stream, calm', 50, 0, 'offline'],
     ['Bed: a slow stream, noon', 30, 20, 'live'],
@@ -177,6 +184,10 @@ export async function runAudioCheck(): Promise<AudioReport> {
     const problems = st.clipped ? ['clips'] : []
     rows.push({ name: 'Stack: jackpot, donation, sub, title, toast, bed', group: 'stack', ...st, problems })
   }
+  const tune = await render(75, (g) => cheese.tune(gameOut(g), 0.05))
+  rows.push({ name: "Cheese: the climb's tune", group: 'bed', ...tune, problems: [] })
+  const climb = await render(110, (g) => cheese.climb(gameOut(g), 0.05, { seed: CLIMB }))
+  rows.push({ name: 'Stack: a climb of Big Cheese', group: 'stack', ...climb, problems: climb.clipped ? ['clips'] : [] })
   // Fifteen seconds of a whole band. Publishing is the loudest of them, all through and at its loudest.
   const match = await render(17, (g) => {
     for (const n of winScore()) n.play(gameOut(g), 0.05 + n.at)
