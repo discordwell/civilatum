@@ -5,8 +5,8 @@
 // seeds and profiles as in streamer-money.ts. `guests` also plays each first guest's day twice, the same to the second
 // till the email comes, once taking the call and once turning it down.
 //
-// The middle: day 3 to the day before publishing. left: money in hand at midnight on its days with no guest (mean, the
-// poorest, and how many of them under $15,000). in: what those days earned, Gacha Gamblor's payouts left out; guest: the
+// The middle: day 3 to the day before publishing. left: money in hand at midnight on its days with no guest (mean, and how
+// many of them under $15,000); morning: those still under it with what Streamr's letter brings the next morning. in: what those days earned, Gacha Gamblor's payouts left out; guest: the
 // same of the days a guest came. auto: what the balls lost a day while Claude dropped them. low: the longest stretch with
 // interest under 25, and the days that had one over a minute.
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
@@ -33,6 +33,7 @@ interface Day {
   day: number
   guest: boolean
   left: number
+  sent: number // what Streamr's letter brought the morning after
   earned: number
   auto: number
   low: number
@@ -61,13 +62,15 @@ function run(name: string, seed: number, cap: number, declineOn = 0, watch?: (s:
   const days: Day[] = []
   while (s.clock.phase !== 'won' && days.length < cap) {
     const points = s.build.points
-    const d: Day = { day: days.length + 1, guest: false, left: 0, earned: 0, auto: 0, low: 0, points: 0 }
+    const d: Day = { day: days.length + 1, guest: false, left: 0, sent: 0, earned: 0, auto: 0, low: 0, points: 0 }
     mine.mail = d.day === declineOn ? 'decline' : profile.mail
     let low = 0
     let bet = 0
     let paid = 0
     playDay(s, bot, (x) => {
       x.outbox.length = 0
+      if (x.clock.sec < 0.15 && days.length > 0)
+        days.at(-1)!.sent = x.inbox.mail.reduce((n, m) => (m.day === x.clock.day && m.def.startsWith('advance') ? n + m.vars.pay : n), 0)
       turn?.(x, mine, bot)
       if (mine.react > 0 && name !== 'stuck') reactions(x, bot, name.startsWith('beginner') ? 4 : 2)
       low = x.audience.interest < LOW ? low + 0.1 : 0
@@ -92,7 +95,7 @@ const k = (x: number): string => (Number.isFinite(x) ? `$${(x / 1000).toFixed(1)
 const row = (cells: (string | number)[]): string => `| ${cells.join(' | ')} |`
 const rule = (n: number): string => row(Array.from({ length: n }, () => '---'))
 
-console.log(row(['player', 'publishes on day', 'mean', 'left (mean, poorest, under $15k)', 'in', 'guest', 'auto a day', 'low: longest, days']))
+console.log(row(['player', 'publishes on day', 'mean', 'left (mean, under $15k, morning)', 'in', 'guest', 'auto a day', 'low: longest, days']))
 console.log(rule(8))
 for (const name of names) {
   const runs = seeds.map((seed) => run(name, seed, CAP))
@@ -104,7 +107,7 @@ for (const name of names) {
       name,
       runs.map((r) => (r.won ? r.day : 'no')).join(' '),
       mean(runs.map((r) => (r.won ? r.day : CAP))).toFixed(1),
-      `${k(mean(plain.map((d) => d.left)))}, ${k(Math.min(...plain.map((d) => d.left)))}, ${plain.filter((d) => d.left < TOMORROW).length} of ${plain.length}`,
+      `${k(mean(plain.map((d) => d.left)))}, ${plain.filter((d) => d.left < TOMORROW).length} of ${plain.length}, ${plain.filter((d) => d.left + d.sent < 0.96 * TOMORROW).length}`,
       k(mean(plain.map((d) => d.earned))),
       k(mean(middle.filter((d) => d.guest).map((d) => d.earned))),
       k(mean(middle.map((d) => d.auto))),
@@ -137,6 +140,7 @@ if (withGuests) {
   console.log(row(['player', 'seed', 'day', 'with the guest', 'credit used', 'alone', 'times', 'points', 'alone']))
   console.log(rule(9))
   for (const name of names) {
+    const all = { with: 0, alone: 0 }
     for (const seed of seeds) {
       let day = 0
       let from = 0
@@ -151,6 +155,9 @@ if (withGuests) {
       const a = stretch(name, seed, day, from, to, 0)
       const b = stretch(name, seed, day, from, to, day)
       console.log(row([name, seed, day, k(a.earned), k(a.credit), k(b.earned), (a.earned / b.earned).toFixed(1), Math.round(a.points), Math.round(b.points)]))
+      all.with += a.earned
+      all.alone += b.earned
     }
+    console.log(row([name, 'all', '', k(all.with), '', k(all.alone), (all.with / all.alone).toFixed(1), '', '']))
   }
 }

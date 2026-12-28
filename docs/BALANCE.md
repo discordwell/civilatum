@@ -1200,58 +1200,86 @@ Some profiles were failing for reasons in the bot, which would have misled the t
 
 ## Streamer Mode
 
-What Streamer Mode's scripted players do with the numbers. The rules are in `docs/STREAMER.md`, and its section "Where the
-numbers live" lists the tables. Everything measured before the harness went (2026-12-22) was measured on other rules: it
-is in this file's git history.
+How money and interest work now (2026-12-28), and what the scripted players do with them. Each number is in the `tuning.ts` its
+name says; `docs/STREAMER.md` has the rules around them. A channel starts with 40,000 fans and $50,000.
+
+### Interest
+
+Interest runs after a target, `100 x (1 - e^(-S / 1.1))`, with a lag of 12 seconds: S 0.5 is 37, 1 is 60, 1.5 is 74, 2 is 84. S
+is five factors multiplied (`AUDIENCE`).
+
+| Factor | From | To |
+|---|---|---|
+| What is on, by its share of the stream | -0.5, a match nobody plays; -0.3, a still machine; 0.3, your face alone | 2.5, big balls as fast as they fall |
+| Talk | 0.45, silent | 1.09, talking three quarters of the time; a prompt being typed counts as half a talk |
+| Face | 0.75, neutral; less when bored | 1.2, a grin with swings |
+| Chat | 0.95 | 1.05, for a minute after you answered somebody |
+| Talking while you type (microphone) | 1 | 1.25 |
+
+- Gacha Gamblor is worth 0.6 with balls that are small for the channel and 2.5 with big ones before a crowd; 0.85 of it when Claude
+  drops them. Deadwatch is 0.9 to 1.5 by how well you play, up to 70% more while chat has missed it, and wears to two thirds in
+  under three minutes. Code is 1.25 fresh, 0.25 when chat has seen enough, 2.2 with a guest on call.
+- Your own game: the first look at a build 1.25; after that 0.15 for the first and 1.95 for the last, driven by you. A
+  playtest that is over goes down to the autopilot's worth in 30 seconds. While Publish stands there, interest cannot fall.
+- Viewers go to fans x (0.35 + 1.15 x interest / 100), and leave twice as fast as they come. Interest 0 for 15 seconds ends
+  the stream and costs a fifth of the fans.
+
+### Money
+
+| In, at 40,000 fans | Interest 25 | 50 | 75 | 90 |
+|---|---|---|---|---|
+| Subs and tips, a second | $21 | $61 | $128 | $185 |
+
+| Out | |
+|---|---|
+| One terminal at work | $72 a second, $8,640 a prompt; Fast 2.5 times that for twice the speed |
+| A ball | it loses 24% of the bet on average: $120 at $500 |
+| Claude Auto-Spin | $40,000 once, and then a ball a second |
+
+- **Mail** pays its written sum x (viewers / 60,000)^1.5 and is about a quarter of an ordinary player's income.
+- **A guest** brings $20,000 of token credit, Claude at twice the speed for the Regular price, and code as the best thing on
+  stream; chat tips half as much meanwhile (`MONEY.guestTips`).
+- **Claude watches the money.** At the lever he takes a smaller ball when it pays fewer than 40 of yours, and yours again from 60
+  (`GACHA.autoLow`, `showBalls`).
+- **Nobody wakes up broke** more than once in three days: Streamr fills a morning up to $15,000 (`INBOX.advance`, `advanceDays`).
+  From the floor there is no such letter; the way back is Deadwatch, to the critical audience of 34,500 fans, where an ordinary
+  stream pays for one terminal.
+
+### What it aims at
+
+- (user, 2026-12-14) "if you are incredibly good, you can get yourself on this super virtuous cycle and just absolutely take off
+  and finish it very quickly", and "money is your primary limit".
+- (user, 2026-12-19) "let's not have a time limit or fail state." (user, 2026-12-21) "It's going to be kind of fun. It's going to
+  be kind of chill."
+- Early is by day 8 (`CLOCK.earlyBy`), late from day 18.
+- A good ordinary day leaves about $15,000 for tomorrow. Whoever does what the top bar's line says is never under interest 25 for
+  more than a minute. No one thing done all day beats doing everything.
+
+### Results
+
+Seeds 1 to 6; the last two rows seeds 1 to 36. An ordinary day is one with no guest, from day 3 to the day before publishing.
+
+| Player (`sim/bot.ts`, `scripts/balance/streamer-players.ts`) | Publishes on day | An ordinary day earns | Left at midnight |
+|---|---|---|---|
+| `best`, microphone and camera | 5.5 | $181k | $72k |
+| `expert` | 6.2 | $152k | $150k |
+| `keys`, `average` | 8.2, 8.3 | $110k, $99k | $169k, $90k |
+| `reader`, a person who does what the line says | 7.8 | $99k | $80k |
+| `person`, one pair of hands | 8.3 | $92k | $119k |
+| `weak` | 9.0 | $49k | $10k |
+| `beginnerReads`, a beginner who does what the line says | 10.0 | $45k | $94k |
+| `beginner`, who does not read it | 11.7 | $25k | $34k |
+| `chatOnly`, `autoOnly`: chat alone, Auto-Spin and one prompt | 9.7, 10.7 | $50k, $175k | $23k, $249k |
+| `personMix`, a practised person at everything | 7.2 | $92k | |
+| `personDeadwatch`, the same hands and only Deadwatch | 7.9 | $46k | |
 
 ### Reproduce
 
 ```sh
-# The table under "Results": who publishes when, what they earn and burn, and what held them back.
-npx tsx scripts/balance/streamer-money.ts 4201-4204 best,expert,average,keys,weak,person,personBest,beginner
-# One number turned, for that run only.
-npx tsx scripts/balance/streamer-money.ts 4201-4208 person,beginner AGENTS.costPerSec=80
-# Every day of one profile's runs.
-npx tsx scripts/balance/streamer-season.ts 3 keys 60 all
+npx tsx scripts/balance/streamer-middle.ts 1-6 person,reader,beginnerReads guests   # the table above, and a guest against the same day alone
+npx tsx scripts/balance/streamer-money.ts 1-36 personMix,personDeadwatch            # the last two rows; AGENTS.costPerSec=80 turns a number
+npx tsx scripts/balance/streamer-season.ts 3 keys 60 all                            # every day of one player's runs
 ```
 
-The days are a cap on the script, not a season: nothing ends a run but publishing. The top of each script says what its
-columns mean, and the comment on each profile in `src/streamer/sim/bot.ts` how it plays.
-
-### What it aims at
-
-- (user, 2026-12-14) "if you are incredibly good, you can get yourself on this super virtuous cycle and just absolutely
-  take off and finish it very quickly."
-- (user, 2026-12-14) "money is your primary limit", and "If you're fucking off to vibe code and you're not keeping your
-  audience engaged, you're not going to get a lot of money and you're basically living hand to mouth here."
-- (user, 2026-12-19) "let's not have a time limit or fail state." A wrecked channel climbs back by playing Deadwatch.
-- (user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if you're
-  not great at video games, you can do it."
-
-Publishing by day 8 (`CLOCK.earlyBy`) is Early and from day 18 (`CLOCK.lateFrom`) late.
-
-### Results
-
-2026-12-22, seeds 4201 to 4204, no code on day 1. "Before" is the same seeds with the harness, coding from day 1.
-
-| Player | Publishes on day | Before | Earns a day | Burns a day | Money stopped it, share of the stream |
-|---|---|---|---|---|---|
-| `best` | 5.5 | 6.3 | $158k | $82k | 0% |
-| `expert` | 6.5 | 6.0 | $139k | $71k | 0% |
-| `personBest` | 7.3 | 7.8 | $80k | $46k | 2% |
-| `keys` | 8.0 | 8.0 | $78k | $58k | 0% |
-| `person` | 9.3 | 9.8 | $51k | $36k | 5% |
-| `weak` | 11.5 | 16.3 | $28k | $33k | 44% |
-| `beginner`, who learns | 12.8 | 13.3 | $23k | $25k | 13% |
-| `average` | 13.0 | 12.5 | $84k | $35k | 0% |
-
-Money now stops only the weak and the beginner. The better players keep two to seven days of income in hand at the end:
-there is less to burn it on than there was.
-
-### No balance tests
-
-No test asserts a pace, a price or an income (user, 2026-12-22, of game balance: "it's not something where it should be
-conceived of as sort of a traditional test"). After a large change to a system, play the runs with the scripts under
-"Reproduce", look at the whole (does one way of playing make the rest pointless, can a wrecked run come back, does a
-part of the day go dead) and note here what changed. Read a pool of seeds, never one: any other change reshuffles the
-dice.
+No test asserts a pace, a price or an income (user, 2026-12-22: "it's not something where it should be conceived of as sort of a
+traditional test"). Read many seeds: six tell half a day apart at best, and a one-note player needs thirty.

@@ -8,6 +8,7 @@ import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
 import { interestWhy } from '../../src/streamer/sim/systems/audience/why'
 import type { Source } from '../../src/streamer/sim/systems/desk/types'
 import { GACHA, betsOpen } from '../../src/streamer/sim/systems/gacha'
+import { handsPlaying } from '../../src/streamer/sim/systems/senses'
 import type { Expr } from '../../src/streamer/sim/systems/senses/types'
 import type { GameState } from '../../src/streamer/sim/types'
 
@@ -50,24 +51,46 @@ const stays = (home: 'deadwatch' | 'code', profile: BotProfile): Player => ({
 const HOME: Partial<Record<Source, 'gacha' | 'deadwatch' | 'code'>> = { gacha: 'gacha', deadwatch: 'deadwatch', terminal: 'code' }
 
 /**
- * One pair of hands that reads the top bar's line and does it: the better thing to stream, or Deadwatch with the money gone
- * or chat nearly gone. `big`: it also drops the biggest ball that is open while the money pays a show of them.
+ * One pair of hands that reads the top bar's line and does it: the better thing to stream, Deadwatch with the money gone
+ * or chat nearly gone, T when nobody talks and = for the face. `big`: it also drops the biggest ball that is open while the money pays a show of them.
  */
 const reads = (name: string, profile: BotProfile, big: boolean): Player => {
   let until = 0
+  let press = 0 // T and = are pressed no sooner than a line of talk lasts
+  let stood = { kind: '', at: 0 } // the reason on the screen, and since when: it takes a moment to be read
   return {
     profile: { ...profile, name },
     turn: (s, _p, bot) => {
       const p = bot.person!
       const now = s.clock.sec
-      if (now < 1) until = 0
+      if (now < 1) until = press = 0
       const bet = betsOpen(s).at(-1)!
       if (big && s.gacha.bet < bet && s.money.balance >= bet * GACHA.showBalls) dispatch(s, { type: 'gacha/bet', bet })
       // A ball that says BIG is watched, not hammered: Claude drops them, one a second.
       if (big && s.gacha.bet >= 500) p.nextSpin = p.nextTen = now + 1
+
       const why = interestWhy(s)
-      const back = s.audience.interest < 20 || s.money.balance < s.gacha.bet
-      const go = back ? 'deadwatch' : why?.kind === 'better' ? HOME[why.source] : undefined
+      const kind = why ? `${why.kind}/${why.source}` : ''
+      if (kind !== stood.kind || now < stood.at) stood = { kind, at: now }
+      const read = why !== null && now - stood.at >= READ_SEC
+      if (read && now >= press && why.kind === 'quiet' && handsPlaying(s)) {
+        dispatch(s, { type: 'stream/callout' })
+        press = now + 5
+      } else if (read && now >= press && (why.kind === 'bored' || why.kind === 'blank')) {
+        dispatch(s, { type: 'stream/emote', expr: 'happy' })
+        press = now + 5
+      }
+      let go: 'gacha' | 'deadwatch' | 'code' | undefined
+      if (s.audience.interest < 20 || s.money.balance < s.gacha.bet) go = 'deadwatch'
+      else if (why?.kind === 'better') go = HOME[why.source]
+      if (read && why.kind === 'idle' && !p.hands[0]!.task?.drive) {
+        // "Gacha Gamblor idle while you type [Alt Enter] code on stream", and from anywhere else, back to it.
+        const { focus } = s.desk
+        if (focus.startsWith('term:')) {
+          dispatch(s, { type: 'desk/air', pane: focus, zone: 'fill' })
+          go = 'code'
+        } else if (focus !== why.source) p.hands[0]!.task = null
+      }
       if (go) {
         p.home = go
         until = now + 20 // it gives the new thing a while
@@ -76,12 +99,16 @@ const reads = (name: string, profile: BotProfile, big: boolean): Player => {
     },
   }
 }
+/** From a line on the screen to doing it: the line waits 1.5 s before it shows (ui/live/WhyLine.tsx), and is read. */
+const READ_SEC = 3
 
 export const PLAYERS: Record<string, () => Player> = {
   // ---- doing what the screen says ----
   /** An ordinary person who reads the line, buys Claude Auto-Spin and drops the ball that says BIG. */
   reader: () => reads('reader', PROFILES.person, true),
   beginnerReads: () => reads('beginnerReads', beginner, false),
+  /** The hands of `personDeadwatch` on everything: the machine, Deadwatch when chat misses it, whatever the line names. */
+  personMix: () => reads('personMix', { ...PROFILES.personBest, deadwatch: 'ordinary' }, false),
 
   // ---- one note ----
   /** Deadwatch on stream from start to end, prompts typed beside it. */
