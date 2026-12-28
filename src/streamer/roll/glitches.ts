@@ -91,7 +91,7 @@ function rides(s: State): Pose {
   const aside = s.odd.faint === null ? 0 : Math.sign(lean) * (h * (1 - Math.cos(lean)) + Math.abs(Math.sin(lean))) * r
   const base = turned(point(c, s.x, s.height, s.z), c.shape.bearing(s.x), Math.atan(tilt(c, s.x) * STEEP) * flat, g * flat)
   // Keeling over he turns as a coin does, so that one sees his face and not the soles of his feet.
-  const way = (s.odd.faint === null ? s.odd.way : 1.15) * flat
+  const way = (s.odd.faint === null ? s.odd.way : s.odd.side < 0 ? -1.15 : -1.95) * flat
   const wheel = within(base, turned([aside * Math.sin(way), rise, aside * Math.cos(way)], way, lean))
   const tip = clamp(s.lean, -1, 1) * 0.8 * (1 - flat)
   const bob = Math.sin(s.tick * 0.36) * 0.15 * ease((Math.abs(tip) - 0.27) / 0.4)

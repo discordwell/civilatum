@@ -2004,7 +2004,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   cheeseShrinks: [
     'the cheese is getting smaller', 'ITS SHRINKING', 'the cheese is shrinking', 'who is eating it', 'tiny cheese',
     'LOL', 'HUH', 'hes standing on a coin', 'IS HE EATING IT', 'a babybel now', 'soon its a crumb', 'crumb',
-    'hurry up before its gone', 'the diet', 'he can hold it now', 'pocket cheese',
+    'hurry up before its gone', 'the diet', 'he can hold it now', 'pocket cheese', 'look at his FEET',
   ],
   mouseMissing: [
     'WHERE IS THE MOUSE', 'there is no mouse', 'the mouse is missing', 'NO MOUSE', 'the cheese is driving',
@@ -2017,17 +2017,18 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'walking simulator', 'NAHH', 'faster than the cheese', 'he is done with the cheese', 'HE IS QUICKER ON FOOT',
     'why did we need the cheese', 'the cheese is confused', 'wait for the cheese', 'poor cheese',
     'he forgot something at the top', 'employee left the building', 'come back you live there', 'he has legs??',
-    'honestly smart', 'get back on', 'GET BACK ON THE CHEESE',
+    'honestly smart', 'get back on', 'GET BACK ON THE CHEESE', 'the cheese is FOLLOWING him', 'its his dog now',
+    'good cheese',
   ],
   mouseGiant: [
     'THE MOUSE IS HUGE', 'WHY IS HE SO BIG', 'BIG MOUSE', 'thats a capybara', 'LOL', 'poor cheese', 'NAHH',
     'what did he eat', 'not the cheese apparently', 'thats a bear', 'the cheese cant breathe',
-    'he ate the last mouse', 'OOOO he could just step over it', 'who feeds him',
+    'he ate the last mouse', 'OOOO he could just step over it', 'who feeds him', 'the cheese is FLAT',
   ],
   cannotFall: [
     'it cant fall', 'he is glued on', 'its sideways and nothing happens', 'fall already', 'so safe', 'Wokege', 'HUH',
-    'we came for the falling', 'lean more', 'LEAN MORE', 'he is completely sideways', 'boring mouse',
-    'bring back falling', 'spider mouse', 'its just a train now', 'FALL', 'training wheels',
+    'we came for the falling', 'he is completely sideways', 'boring mouse', 'HES ASLEEP', 'he fell asleep on it',
+    'bring back falling', 'its just a train now', 'FALL', 'training wheels', 'wake him up',
   ],
   tipsAlone: [
     'it just fell over', 'HE DIDNT TOUCH IT', 'it falls by itself', 'he did nothing', 'LOL', 'tired cheese', 'HUH',
@@ -2043,7 +2044,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   moonJump: [
     'HE WENT TO SPACE', 'he is not coming down', 'the jump goes to the moon', 'cheese moon', 'bye mouse o7', 'NAHH',
     'OOOO', 'LOL', 'the moon is cheese he is going home', 'HOME', 'one small step for mouse', 'houston',
-    'he jumped over the whole game', 'can he see the top from there', 'thats one way up',
+    'he jumped over half the game', 'can he see the top from there', 'thats one way up', 'bring a jacket',
     'who gave him that much leg',
   ],
   flamingos: [
@@ -2056,12 +2057,12 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'THE CAR IS STILL IN THERE', 'WHY IS THERE A CAR', 'thats the old car', 'THE CAR', 'it survived',
     'he deleted the car btw', 'LOL', 'NAHH', 'who is driving it', 'NOBODY IS DRIVING IT', 'the car wants revenge',
     'he deleted it and it lived', 'run mouse', 'hi car', 'we missed u car', 'the box is back',
-    'it came for the cheese', 'you cant kill the car game',
+    'it came for the cheese', 'you cant kill the car game', 'it honked at him',
   ],
   controlsFlip: [
-    'left is right now', 'the controls flipped', 'the camera turned around', 'other left', 'HUH', 'skill issue',
-    'LOL', 'which way is up', 'turn the chair around', 'he pressed left. i was there', 'use a mirror',
-    'the camera is drunk', 'ok who moved the camera', 'now its left again',
+    'WHY IS IT UPSIDE DOWN', 'its upside down', 'left is right now', 'other left', 'HUH', 'skill issue',
+    'LOL', 'which way is up', 'turn ur monitor around', 'he pressed left. i was there', 'he is on the ceiling',
+    'the camera is drunk', 'ok who dropped the camera', 'im standing on my head for this',
   ],
   cameraInside: [
     'WE ARE INSIDE THE CHEESE', 'the camera is in the cheese', 'why is everything yellow', 'cheese cam', 'HUH', 'LOL',

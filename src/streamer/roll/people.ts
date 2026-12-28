@@ -56,6 +56,8 @@ export function person(who: keyof typeof PEOPLE, seed: number, busy = false) {
       target = n
       hold = crouch(leap.need < 0.15 ? 0.5 : 1)
       slip = (rand() - 0.5) * p.spread * 0.6 - (leap.gap ? 0.7 : 0.1)
+      // Far too soon, or over the edge with the key still down.
+      if (rand() < p.lapse) slip += rand() < 0.5 ? 1.6 : -3
       dodge = 0
     }
     const off = nextCase(s)

@@ -315,7 +315,7 @@ export const BUGS: Record<BugId, BugDef> = {
     shows: 'the rain rises from the ground into the sky',
   },
 
-  // ---- the mouse (tiers 6 to 8). Three can be played today; the rest wait for their switch (MOUSE_SWITCH below).
+  // ---- the mouse (tiers 6 to 8). Which of them can be played today: MOUSE_SWITCH below.
   cubeWheel: {
     id: 'cubeWheel',
     name: 'The cheese is a cube',
@@ -343,8 +343,8 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'logic',
     severity: 'cosmetic',
     fun: 0.9,
-    words: ['missing', 'nobody', 'no mouse', 'where is the mouse', "where's the mouse", 'invisible', 'empty', 'gone'],
-    shows: 'a wheel with nobody on it',
+    words: ['missing', 'sign', 'nobody', 'no mouse', 'where is the mouse', "where's the mouse", 'invisible', 'empty', 'gone'],
+    shows: 'a sign rides on the cheese, MOUSE IS MISSING',
   },
   mouseWalks: {
     id: 'mouseWalks',
@@ -353,8 +353,8 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'logic',
     severity: 'major',
     fun: 0.9,
-    words: ['walk', 'walking', 'on foot', 'got off', 'gets off', 'left the cheese', 'left the wheel'],
-    shows: 'the mouse gets off, leaves the wheel where it is, and walks',
+    words: ['walk', 'walking', 'on foot', 'got off', 'gets off', 'left the cheese', 'left the wheel', 'follows', 'like a dog'],
+    shows: 'the mouse walks ahead on foot, and the cheese rolls after him like a dog',
   },
   mouseGiant: {
     id: 'mouseGiant',
@@ -364,7 +364,7 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['giant', 'huge', 'too big', 'massive', 'big mouse'],
-    shows: 'the mouse is far too big for the cheese',
+    shows: 'the mouse is a giant, and the cheese is squashed flat under him',
   },
   cannotFall: {
     id: 'cannotFall',
@@ -373,8 +373,8 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'logic',
     severity: 'major',
     fun: 0.4,
-    words: ['cannot fall', "can't fall", 'cant fall', 'never falls', 'sideways', 'glued'],
-    shows: 'the wheel leans flat on its side and never falls',
+    words: ['cannot fall', "can't fall", 'cant fall', 'never falls', 'sideways', 'glued', 'on its side', 'asleep', 'sleeping', 'floating'],
+    shows: 'the cheese slides up the mountain flat on its side, the mouse asleep on it, over the gaps too',
   },
   tipsAlone: {
     id: 'tipsAlone',
@@ -383,8 +383,8 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'feel',
     severity: 'major',
     fun: 0.7,
-    words: ['tips', 'tipped', 'falls over', 'fell over', 'standing still', 'by itself'],
-    shows: 'the wheel falls over while it stands still',
+    words: ['tips', 'tipped', 'falls over', 'fell over', 'standing still', 'by itself', 'faint', 'keels'],
+    shows: 'the mouse and his cheese stand still, and fall over like a goat that faints',
   },
   jumpGone: {
     id: 'jumpGone',
@@ -393,8 +393,8 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'logic',
     severity: 'blocker',
     fun: 0.6,
-    words: ['no jump', "can't jump", 'cant jump', 'jump is gone', "doesn't jump", 'removed the jump'],
-    shows: 'Space does nothing, and a sign says the jump was removed',
+    words: ['no jump', "can't jump", 'cant jump', 'jump is gone', "doesn't jump", 'removed the jump', 'plank', 'sign'],
+    shows: 'planks lie over every gap, Space does nothing, and a sign says that Claude removed the jump',
   },
   moonJump: {
     id: 'moonJump',
@@ -404,7 +404,7 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.9,
     words: ['moon', 'space', 'orbit', 'too high', 'flying', 'floats'],
-    shows: 'a jump goes up, and up',
+    shows: 'the mouse jumps up to the moon, and comes down a whole turn higher',
   },
   flamingos: {
     id: 'flamingos',
@@ -414,7 +414,7 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.9,
     words: ['flamingo', 'pink', 'birds', 'decorated'],
-    shows: 'plastic flamingos stand on everything',
+    shows: 'plastic flamingos stand on everything, one on his helmet, and all of them look at him',
   },
   carLoose: {
     id: 'carLoose',
@@ -423,18 +423,18 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'logic',
     severity: 'cosmetic',
     fun: 0.8,
-    words: ['car', 'old game', 'driving about', 'who is driving'],
-    shows: "the old car game's car drives about on the Heap",
+    words: ['car', 'old game', 'driving about', 'who is driving', 'honk'],
+    shows: 'the red box car of the old game drives down the way at him, honks, and throws him over its roof',
   },
   controlsFlip: {
     id: 'controlsFlip',
-    name: 'The camera turns and left is right',
+    name: 'The camera hangs upside down',
     feature: 'camera',
     kind: 'logic',
     severity: 'major',
     fun: 0.6,
-    words: ['left is right', 'flipped', 'reversed', 'backwards', 'controls', 'inverted'],
-    shows: 'the camera swings round, and left is right',
+    words: ['upside down', 'left is right', 'flipped', 'reversed', 'backwards', 'controls', 'inverted', 'ceiling'],
+    shows: 'the whole picture turns upside down, and left is right',
   },
   cameraInside: {
     id: 'cameraInside',
@@ -443,8 +443,8 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'feel',
     severity: 'major',
     fun: 0.7,
-    words: ['inside', 'in the cheese', 'camera', "can't see", 'cant see', 'yellow'],
-    shows: 'the camera is inside the cheese',
+    words: ['inside', 'in the cheese', 'camera', "can't see", 'cant see', 'yellow', 'holes'],
+    shows: 'everything is yellow cheese, and one sees the mountain through its holes',
   },
   squeakLoop: {
     id: 'squeakLoop',

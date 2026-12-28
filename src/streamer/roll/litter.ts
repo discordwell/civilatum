@@ -44,7 +44,7 @@ function plankOver(m: Sink, s: State, c: Course, t: Thing, n: number) {
 }
 
 /** Clear of the junk, and of him. */
-const beside = (c: Course, x: number) => Math.min(-1.25, 0.75 - width(c, x))
+const beside = (c: Course, x: number) => Math.min(-1.25, 1.2 - width(c, x))
 /** It jumps up out of the ground when he tries to jump; the one that stands there already hops. */
 function signs(m: Sink, s: State, c: Course, near: (p: V3) => boolean) {
   const age = (s.tick - s.odd.nope) / 60
@@ -55,13 +55,13 @@ function signs(m: Sink, s: State, c: Course, near: (p: V3) => boolean) {
     const mine = s.odd.nopeAt > x - 9 && s.odd.nopeAt < x + 1
     told ||= mine
     const up = mine && age < 0.9 ? Math.abs(Math.sin(age * 9)) * 0.7 * Math.exp(-age * 3) : 0
-    const f = stand(c, x, up, beside(c, x), -0.32)
+    const f = stand(c, x, up, beside(c, x), -0.24)
     if (near(f.o)) stamp(m, sorry, at(f, [0, 0, 0], 0, 0, Math.sin(n * 5) * 0.06 + up * 0.1), 1.05)
   })
   if (told || age > 2.6 || s.odd.nope === NEVER) return
   const out = ease(age / 0.16) * (1 + 0.24 * Math.exp(-age * 7) * Math.sin(age * 26)) * (1 - ease((age - 2.2) / 0.3))
   const x = Math.min(s.odd.nopeAt + 5, c.long - 1)
-  stamp(m, sorry, stand(c, x, -3.9 * (1 - out), beside(c, x), -0.32), 1.05)
+  stamp(m, sorry, stand(c, x, -3.9 * (1 - out), beside(c, x), -0.24), 1.05)
 }
 
 const work = new Sink()

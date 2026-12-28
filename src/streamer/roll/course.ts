@@ -25,7 +25,7 @@ const sections: Section[] = [
   { id: 'tower', from: 236, to: 258, wide: 1.2, kerb: false },
 ]
 const tilts: Tilt[] = [
-  { from: 34, to: 43, by: -0.55 }, { from: 45.5, to: 54, by: 0.62 },
+  { from: 34, to: 43, by: -0.5 }, { from: 45.5, to: 54, by: 0.56 },
   { from: 71, to: 79, by: 0.3 }, { from: 107, to: 116, by: -0.34 },
   { from: 132, to: 138, by: 0.45 }, { from: 157, to: 163, by: -0.36 },
   // The boards of the tower, each lying a little to its side.

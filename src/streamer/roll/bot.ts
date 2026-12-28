@@ -62,10 +62,10 @@ const hash = (...n: number[]) => {
 }
 /**
  * How often, of each mood's 5 s or of each place: it is lucky, it looks away till it falls, it jumps short, it takes the rail,
- * it stops before a lip and rolls back for a run-up, it jumps for joy on a thunk, and it slips at the very end of the tower. Its
- * once-a-climb rest falls into one of the slots from `rest` on.
+ * it stops before a lip and rolls back for a run-up, it jumps for joy on a thunk, it dawdles, and it slips at the very end
+ * of the tower. Its once-a-climb rest falls into one of the slots from `rest` on.
  */
-const MOOD = { ticks: 300, lucky: 0.6, away: 0.07, short: 0.1, rail: 0.45, shy: 0.16, joy: 0.3, end: 0.14, rest: 4 }
+const MOOD = { ticks: 300, lucky: 0.75, away: 0.085, short: 0.16, rail: 0.45, shy: 0.16, joy: 0.22, slow: 0.35, end: 0.11, rest: 4 }
 
 export function bot(s: State): Input {
   if (s.fall || s.goal) return {}
@@ -99,11 +99,12 @@ export function bot(s: State): Input {
   const out = hash(seed, slot, 6) < 0.5 ? 1 : -1
   const against = s.gust ? s.gust.side * 0.22 : 0
   const wide = width(c, s.x)
-  const line = wide > 2 && near > 7 ? (wide - 1.5) * Math.sin(s.x * 0.21 + seed * 1.7) * hash(seed, 41) : 0
+  const line = wide > 2 && near > 7 ? (wide - 1.1) * Math.sin(s.x * 0.21 + seed * 1.7) * (0.3 + 0.7 * hash(seed, 41)) : 0
   const risk = s.lean + against + (lucky ? 0.05 : 0.16) * s.omega + 0.14 * (s.z - line)
   const late = lucky ? 0.6 + 0.24 * hash(seed, slot, 2) : 0.36
   let lean = Math.abs(risk) > late || (s.peril && Math.abs(s.lean) > 0.2) ? -Math.sign(risk) : 0
-  if (away) lean = end ? 1 : out
+  if (has(s, 'cannotFall')) lean = flops(s, slot, into)
+  else if (away) lean = end ? 1 : out
   else if (lucky && into > 1 && into < 1.8 && !s.peril) lean = out
 
   // The jumps: at every second lip it waits for the thunk.
@@ -115,7 +116,9 @@ export function bot(s: State): Input {
     const thunk = leap.gap && (rail || hash(seed, n, trip, 5) < 0.5)
     const short = leap.gap && !rail && hash(seed, n, trip, 9) < MOOD.short
     const at = short ? leap.to : thunk ? leap.from + 0.2 : leap.gap ? leap.to - 0.1 - 0.35 * hash(seed, n, trip) : jumpAt(leap, s.speed)
-    const need = short ? 0 : rail ? 1 : thunk ? Math.max(0.35, leap.need - 0.3) : leap.need
+    // A slower wheel, or a lower jump, asks for more of it.
+    const more = Math.max(1, PACE / s.feel.speed) ** 2 * Math.max(1, 2.2 / s.feel.jump) ** 0.7 - 1
+    const need = short ? 0 : rail ? 1 : clamp((thunk ? Math.max(0.35, leap.need - 0.3) : leap.need) + more * 0.6)
     jump = s.x < at && (at - s.x) / fast < Math.max(0.05, need) * s.feel.crouch
   }
   // For the joy of it, when nothing is in the way: down a while before a thunk, and up on it.
@@ -128,18 +131,20 @@ export function bot(s: State): Input {
   }
   const off = nextCase(s)
   if (!jump && off < 6.4 && !(leap && leap.edge - s.x < 3)) jump = off > (hash(seed, slot, 3) < 0.1 ? 0.9 : 2.35) && off < 4.6
-  return { drive: 1, lean, jump }
+  // Now and then it takes its time.
+  const slow = hash(seed, slot, 51) < MOOD.slow && near > 10 && s.x < 210 && !leap?.gap
+  return { drive: slow && s.speed > s.feel.speed * (0.5 + 0.3 * hash(seed, slot, 52)) ? 0 : 1, lean, jump }
 }
+
+/** cannotFall: nothing can happen to it, so it lets it lie, and now and then has it flop over to the other side. */
+const flops = (s: State, slot: number, into: number) => has(s, 'cannotFall') && into < 0.8 && slot % 2 ? -Math.sign(s.lean) : 0
 
 /** With some of the bugs on it does what shows them off. */
 function tease(s: State, slot: number, into: number, near: number): Input | null {
-  // Nothing can happen to it, so it lets it lie, and now and then has it flop over to the other side.
-  const flops = has(s, 'cannotFall') && into < 0.8 && slot % 2 ? -Math.sign(s.lean) : 0
   const safe = near > 7 && !s.air
   // It stands, to be bumped into, or to keel over.
-  if ((has(s, 'mouseWalks') || has(s, 'tipsAlone')) && safe && slot % 2 && into < 2 && s.odd.faint === null) return { lean: flops }
+  if ((has(s, 'mouseWalks') || has(s, 'tipsAlone')) && safe && slot % 2 && into < 2 && s.odd.faint === null) return { lean: flops(s, slot, into) }
   // It tries to jump, again and again.
   if (has(s, 'jumpGone') && into > 1 && into < 1.6) return { drive: 1, lean: Math.abs(s.lean) > 0.35 ? -Math.sign(s.lean) : 0, jump: true }
-  if (has(s, 'cannotFall') && s.lean !== 0 && near > 2.5) return { drive: 1, lean: flops }
   return null
 }

@@ -140,6 +140,14 @@ export function drift(s: State) {
   s.omega = 0
   s.z *= 0.972
   s.odd.twist *= 0.96
+  // He would come down in a gap: he hurries a little, and nobody notices.
+  const gap = nextGap(c, s.x)
+  if (gap && s.vy < 0) {
+    const high = Math.max(0, s.height - floor(c, gap.to))
+    const time = (s.vy + Math.sqrt(s.vy * s.vy + 2 * weight(s) * high)) / weight(s)
+    const lands = s.x + s.speed * time
+    if (time > 0.1 && lands > gap.from - 0.3 && lands < gap.to + 0.5) s.speed += clamp((gap.to + 0.8 - s.x) / time - s.speed, -7 * dt, 7 * dt)
+  }
   const up = above(c.shape, s.x)
   if (s.vy > 0 || c.shape.tower === Infinity || up > c.goal - 1 || s.height < floor(c, up) + 0.4) return
   s.z += c.shape.rad(s.x) - c.shape.rad(up)

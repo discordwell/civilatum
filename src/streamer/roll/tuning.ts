@@ -20,7 +20,7 @@ export const T = {
   danger: 0.43, saved: 0.18, tip: 1, steer: 1.4, shake: 0.36, stale: 1.5,
   canvas: 4.4, touch: 0.12,
   cone: 1.5, hat: 0.12,
-  cases: { every: 4.1, speed: 2.7, from: 182.5, shove: 2.7, graze: 1.7 },
+  cases: { every: 4.1, speed: 2.7, from: 182.5, shove: 2.3, graze: 1.5 },
   gust: { warn: 0.6, blow: 1.05, push: 2.5 },
   slip: { back: 8, more: 2 },
   /**
@@ -47,9 +47,9 @@ export const T = {
 
 /**
  * The two people of roll.check.ts: seconds to react, how far it leans before they answer and how long they press at least,
- * how they time a jump, and whether they go on pressing while he falls.
+ * how they time a jump, how often they misjudge one altogether, and whether they go on pressing while he falls.
  */
 export const PEOPLE = {
-  beginner: { delay: 0.45, threshold: 0.45, keep: 0.3, hold: 0.33, variation: 0.67, spread: 3.45, fights: true },
-  average: { delay: 0.22, threshold: 0.4, keep: 0.1, hold: 0.54, variation: 0.42, spread: 2.35, fights: false },
+  beginner: { delay: 0.45, threshold: 0.45, keep: 0.3, hold: 0.33, variation: 0.67, spread: 3.45, lapse: 0.1, fights: true },
+  average: { delay: 0.22, threshold: 0.4, keep: 0.1, hold: 0.54, variation: 0.42, spread: 2.35, lapse: 0.08, fights: false },
 } as const
