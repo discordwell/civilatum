@@ -20,6 +20,13 @@ export const LIGHTS = {
 const FACE: Record<Feeling, Expr> = { happy: 'happy', angry: 'frustrated' }
 const OPPOSITE: Record<Feeling, Expr> = { happy: 'frustrated', angry: 'happy' }
 
+/**
+ * How many have a word about the face he makes. In the lesson it is all there is on the stream and what he pulled it for,
+ * and they have it once: before a camera a face comes and goes.
+ */
+const wordsFor = (l: Light, face: Light['face']): number =>
+  l.cue !== 'lesson' ? 3 : l.rightSec > 0 ? 0 : face === 'right' ? 5 : 3
+
 /** Turn the lights on for a big moment. A newer one takes over from the one that is on. */
 export function light(s: GameState, feeling: Feeling, cue: Cue): void {
   if (s.clock.phase !== 'live') return
@@ -45,10 +52,17 @@ function judge(s: GameState, l: Light, dt: number): void {
   const face = expr === FACE[l.feeling] ? 'right' : expr === OPPOSITE[l.feeling] ? 'wrong' : 'none'
   const early = s.clock.sec - l.at < LIGHTS.firstSec
   if (face !== l.face) {
+    const was = l.face
     l.face = face
     emit(s, { type: 'lights/face', feeling: l.feeling, cue: l.cue, face })
-    if (l.cue !== 'lesson' && face !== 'none') echo(s, lightLines(l, face), 3)
+    if (face !== 'none') {
+      // What somebody was about to say of the face before is no longer true.
+      const { echoes } = s.chat
+      s.chat.echoes = echoes.filter((e) => !lightLines(l, was).includes(e.text))
+      echo(s, lightLines(l, face), wordsFor(l, face))
+    }
   }
+  if (l.cue === 'lesson' && face === 'right') l.rightSec += dt
   if (early || l.cue === 'lesson') return
   l.judgedSec += dt
   if (face === 'right') l.rightSec += dt
