@@ -315,7 +315,7 @@ stop's card. On the packing screen, the arrows or W, A, S and D move the item, S
 it, and Enter is done.
 
 **Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
-face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, loses his tongue at 10×, holds his breath over
+face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, has his tongue out at 10×, holds his breath over
 the Jackpot, looks at you after ten poor balls in a row, and with nothing to do he yawns, knocks on the glass and
 sleeps. Space spins one ball, X spins ten, and [ and ] step the bet; while the window has focus, its buttons show their
 keys where there is room. A click on the board spins only when the window already has focus, so a click to focus never
