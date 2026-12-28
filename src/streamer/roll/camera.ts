@@ -3,7 +3,7 @@ import { along } from './arcs'
 import { aside, turnedFrom } from './aside'
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { clamp, ease, mix, wrap } from './math'
-import { wished } from './glitcheye'
+import { overhead, wished } from './glitcheye'
 import { spotAt } from './model'
 import { missed, passes } from './tumble'
 import type { Course, Fall, Look, Shot, Spot, State } from './types'
@@ -151,7 +151,7 @@ export function camera() {
     const time = fresh || calm ? 1 : past
     tick = s.tick
     const small = (look.px ?? 600) < 300
-    const want = clear(wished(s, wanted(s, { calm, aspect, small })), !!s.fall, look, aspect, time)
+    const want = clear(wished(s, wanted(s, { calm, aspect, small })), !!s.fall, overhead(s, look), aspect, time)
     const { at, turn, x, y } = want
 
     const k = s.feel.size / SIZE.ride

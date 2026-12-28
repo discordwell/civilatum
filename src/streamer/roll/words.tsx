@@ -159,11 +159,14 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
         const c = courseOf(s)
         const metre = room.h / shot.size
         const feet = spot(heIs(s))
+        // Upside down (controlsFlip) he hangs from his feet, and the way ahead goes to the left.
+        const over = Math.cos(shot.roll) < 0
+        const [tall, high] = s.fall ? [2.9, 2.4] : [3.6, 3.5]
         const him: Box = {
           x: feet.x - 1.2 * metre,
-          y: feet.y - (s.fall ? 2.4 : 3.5) * metre,
+          y: feet.y - (over ? tall - high : high) * metre,
           w: 2.4 * metre,
-          h: (s.fall ? 2.9 : 3.6) * metre,
+          h: tall * metre,
         }
         const middle = { x: him.x + him.w / 2, y: him.y + him.h / 2 }
         const seen: Seen[] = [...always(room), [him, 12]]
@@ -171,18 +174,18 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
         if (s.fall?.wheel.length) {
           const w = along(s.fall.wheel, s.fall.time)
           const at = spot(spotAt([w.turn, w.out, w.up]))
-          seen.push([{ x: at.x - 1.2 * metre, y: at.y - 2.3 * metre, w: 2.4 * metre, h: 2.5 * metre }, 6])
+          seen.push([{ x: at.x - 1.2 * metre, y: at.y - (over ? 0.2 : 2.3) * metre, w: 2.4 * metre, h: 2.5 * metre }, 6])
         }
         // Once something has him he goes his own way: a word stays behind, and is not in it, nor where he sits down.
         const drift = s.fall ? DRIFT.falls : DRIFT.rides
         let goes = { x: -0.06 * room.h, y: 0.08 * room.h }
-        if (s.fall && s.fall.time > s.fall.hit - 0.1) {
+        if (s.fall && s.fall.time > s.fall.hit - 0.1 && !over) {
           const { mouse, leaves, time, to, seat: sat } = s.fall
           for (const t of [0.1, 0.2, 0.3, 0.42, 0.56, 0.75]) {
             if (leaves + t < time) continue
             const p = along(mouse, leaves + t)
             const at = spot(spotAt([p.turn, p.out, p.up]))
-            seen.push([{ x: at.x - him.w / 2, y: at.y - 2.4 * metre, w: him.w, h: 2.6 * metre }, 2])
+            seen.push([{ ...him, x: at.x - him.w / 2, y: at.y + him.y - feet.y }, 2])
           }
           const { x, y, size } = seat(room)
           const near = room.h / size
@@ -193,7 +196,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
           goes = { x: drift * soon * (x - sits.x), y: drift * soon * (y - sits.y) }
         }
         // Letters as high as the picture has room for: a narrow one has less.
-        const tall = Math.min(room.h, room.w * 0.72)
+        const letters = Math.min(room.h, room.w * 0.72)
 
         // A page that has just come up says nothing of what was before.
         if (m.told < 0 || m.told > s.moments.length) m.told = s.moments.length
@@ -218,7 +221,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             off: null,
             from: { x: 0, y: 0 },
           }
-          setWord({ text, px: Math.round(size * tall) })
+          setWord({ text, px: Math.round(size * letters) })
         }
         const f = s.fall
         const fell = s.falls.length ? s.falls[s.falls.length - 1].tick : -1
@@ -228,7 +231,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
           const { size, lasts } = AGAIN
           const at = heIs(s)
           m.said = { text: 'AGAIN', at, drift, size, tick: s.tick, lasts, turn: -7, off: null, from: { x: 0, y: 0 } }
-          setWord({ text: 'AGAIN', px: Math.round(size * tall), ink: 'milk' })
+          setWord({ text: 'AGAIN', px: Math.round(size * letters), ink: 'milk' })
         }
         const said = m.said
         if (said) {
@@ -238,21 +241,21 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             setWord(null)
           } else if (wordAt.current) {
             const at = spot(said.at)
-            const px = said.size * tall
+            const px = said.size * letters
             const wide: [number, number] = [spread(said.text) * px, TALL * px]
             const [w, h] = wide
             if (!said.off) {
-              const left = him.x - w / 2
+              const behind = over ? him.x + him.w + w / 2 : him.x - w / 2
               // In a jump he comes up into whatever stands over him.
-              const up = s.jumping && s.vy > 0 ? 1.4 * metre : 0
+              const up = s.jumping && s.vy > 0 && !over ? 1.4 * metre : 0
               said.off = best(
                 s.fall ? everywhere(room) : [
                   [at.x - w * 0.2, at.y + h * 0.75],
-                  [left, at.y + h * 0.2],
-                  [left, feet.y - metre],
-                  [left, him.y + h * 0.5],
+                  [behind, at.y + h * 0.2],
+                  [behind, feet.y - metre],
+                  [behind, him.y + h * 0.5],
                   [feet.x, him.y + him.h + h * 0.6],
-                  [left, him.y - h * 0.4],
+                  [behind, him.y - h * 0.4],
                   [feet.x, him.y - h * 0.6],
                 ],
                 wide,
@@ -261,7 +264,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
                   ...seen,
                   ...(m.stands && m.number ? [[m.number, 10] as const] : []),
                   [{ ...him, y: him.y - up, h: up }, 12],
-                  [{ x: him.x + him.w * 1.15, y: 0, w: room.w, h: room.h }, 2],
+                  [{ x: over ? him.x - him.w * 0.15 - room.w : him.x + him.w * 1.15, y: 0, w: room.w, h: room.h }, 2],
                 ],
                 { goes, near: s.fall ? middle : undefined },
               )
@@ -281,7 +284,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
           if (m.fell !== fell) Object.assign(m, { fell, count: 0, side: -1, hit: 0, stands: null })
           if (n > m.count) {
             m.count = n
-            m.px = Math.round((0.1 + 0.09 * clamp(f.deep / 14)) * tall)
+            m.px = Math.round((0.1 + 0.09 * clamp(f.deep / 14)) * letters)
             setDeep({ text: `−${n}`, px: m.px })
           }
           if (!m.hit && f.time >= f.hit) m.hit = s.tick

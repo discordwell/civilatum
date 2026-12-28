@@ -10,6 +10,7 @@ import {
   MOUSE_FEATURES,
   PIVOT,
   PLAYABLE_BUGS,
+  RIVALS,
   TIERS,
   bugsThatCanShow,
   buildOfTier,
@@ -266,11 +267,14 @@ function setBug(s: GameState, bug: BugId, status: BugStatus): void {
 
 /**
  * The dice say a feature gets a bug (builds.md 2.4): one of its named bugs of that kind that is not on yet, else any
- * that is not, else one that was fixed comes back. A feature with every bug on gets no worse. Returns the bug, if any.
+ * that is not, else one that was fixed comes back. A feature with every bug on gets no worse, and none comes that another
+ * would hide. Returns the bug, if any.
  */
 export function addBug(s: GameState, f: FeatureId, kind: 'logic' | 'feel'): BugId | null {
   if (gone(s, f)) return null
-  const absent = bugsOf(s, f, 'absent')
+  const on = (b: BugId): boolean => s.build.bugs[b] === 'hidden' || s.build.bugs[b] === 'known'
+  const couldShow = (b: BugId): boolean => !RIVALS.some((pair) => pair.includes(b) && pair.some((x) => x !== b && on(x)))
+  const absent = bugsOf(s, f, 'absent').filter(couldShow)
   const ofKind = absent.filter((b) => BUGS[b].kind === kind)
   const fresh = ofKind.length > 0 ? ofKind : absent
   if (fresh.length > 0) {
@@ -278,7 +282,7 @@ export function addBug(s: GameState, f: FeatureId, kind: 'logic' | 'feel'): BugI
     setBug(s, bug, 'hidden')
     return bug
   }
-  const fixed = bugsOf(s, f, 'fixed')
+  const fixed = bugsOf(s, f, 'fixed').filter(couldShow)
   if (fixed.length === 0) return null
   const bug = pick(s, fixed)
   setBug(s, bug, 'hidden')

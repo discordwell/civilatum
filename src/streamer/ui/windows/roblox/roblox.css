@@ -523,6 +523,25 @@
     transform: scale(1.16, 1.34);
   }
 }
+/* Publish lands: they fly up off the picture. */
+.rb-stamps.off .rb-stamp {
+  opacity: 0;
+  animation: rb-off 480ms;
+}
+@keyframes rb-off {
+  0% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: translateY(0.12em) rotate(5deg) scale(1.04, 0.95);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-125cqh) rotate(-32deg);
+  }
+}
 /* The one line after the last. */
 .rb-result {
   position: absolute;
@@ -552,6 +571,7 @@
   .rb-publish span::after,
   .rb-stamp,
   .rb-stamp::after,
+  .rb-stamps.off .rb-stamp,
   .rb-count b,
   .rb-bugs,
   .rb-result {

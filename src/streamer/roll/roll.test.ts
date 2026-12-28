@@ -6,6 +6,7 @@ import { camera, onPicture } from './camera'
 import { courseOf, floor, gapAt } from './course'
 import { startAt, step } from './engine'
 import { begin } from './fall'
+import { through } from './glitcheye'
 import { fitPicture } from './heap/picture'
 import { point } from './model'
 import { tumbling } from './tumble'
@@ -145,6 +146,34 @@ it('he splashes as he goes into the water, not as he misses the wagon', () => {
   const over = along(f.mouse, f.time).up - water(courseOf(s), f.from)
   expect(over).toBeLessThan(0)
   expect(over).toBeGreaterThan(-1.5)
+})
+
+// Upside down he hung behind your face on half the stream, wheel and all, and was out of the picture on two thirds (2026-12-28).
+it('upside down, neither he nor his way ahead is behind your face', () => {
+  const h = 593
+  for (const w of [527, 703]) for (const left of [0, w - 224]) for (const x of [5, 40, 60, 75, 128, 160, 195, 206, 220, 241]) {
+    const s = startAt({ seed: 7, bugs: ['controlsFlip'] }, x)
+    Object.assign(s, { tick: 200, odd: { ...s.odd, over: { on: true, tick: 100 } } })
+    const c = courseOf(s)
+    const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
+    const whole = camera()(s, w, h, look)
+    fitPicture(whole, s, w / h, look)
+    const shot = through(s, whole, w / h, look)
+    for (const [ahead, up] of [[0, 0.1], [0, 1.8], [0, 3.5], [3, 0.5], [6, 0.5]]) {
+      const p = onPicture(shot, point(c, x + ahead, floor(c, x + ahead) + up))
+      const seen = p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
+      const behind = p.left * w > left && p.left * w < left + 224 && p.top * h > 316
+      expect({ w, left, x, ahead, up, seen, behind }).toEqual({ w, left, x, ahead, up, seen: true, behind: false })
+    }
+  }
+})
+
+// The pause without a way out opened over the second gap only, and a jump to the moon took him past it: nobody found it, and
+// the last stamp waited for another day (2026-12-28).
+it('nobody jumps past the pause that opens by itself', () => {
+  const s = startAt({ seed: 7, bugs: ['moonJump', 'pauseSoftlock'] }, 38)
+  while (!s.menu && !s.goal && s.tick < 3600) step(s, { drive: 1, jump: s.tick > 60 && s.tick < 100, lean: -Math.sign(Math.round(s.lean * 3)) })
+  expect([s.menu?.kind, s.goal]).toEqual(['pause', false])
 })
 
 // Every fall began with him inside his cheese, and it flew through him all the way (2026-12-28). Its arcs find their own way

@@ -5,12 +5,20 @@ import { stand } from '../model'
 import { dogHead, driver, grandma, stationWagon, suitcase } from '../props/family'
 import { Distant } from '../props/kit'
 import { at } from '../toys'
+import { missed } from '../tumble'
+import type { Shot, State } from '../types'
 import { lying, profile, slab, streak, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
 const bags: Float32Array[] = []
 let paws: Float32Array, face: Float32Array
 const poses: Float32Array[][] = [[], []]
+/** How pale the station wagon is, 0 to 1: up from the storm it is behind him, and in the long fall he comes past it. */
+export const passed = ({ fall: f }: State, { aim }: Shot) =>
+  ease((aim[1] - 18) / 3) * (f && missed(f) ? 1 - ease((f.time - f.hang) / 0.5) : 1)
+
+/** Where Grandma sits: along the way, over it, across it, and how far she has turned to us. */
+export const ROOF = { x: 208.15, up: 5.15, z: 0.91, yaw: -0.69 }
 
 export const family: Part = {
   id: 'family',
@@ -41,21 +49,22 @@ export const family: Part = {
       const body = model(q => stationWagon(q, undefined, 1), m instanceof Distant)
       put(m, fit(c, t.x + t.long / 2, body,
         (x, y, z) => [x * t.long / 7.72, y - 1.48 + 1.55 * ease((y - 1.55) / 4.08), z * 1.22]))
-      profile(t, (a, b, h, end, i) => {
+      profile(t, (a, b, h, end, i, closed) => {
         const bonnet = i >= 10
         const seat = i === 4 || i === 8
-        slab(m, c, a, b, -2.2, 2.2, -0.01, 0.97, 0x098285, 0x099292)
-        slab(m, c, a, b, 2.2, 2.22, -0.17, 0.45, 0xe8a045, 0x8d422d)
-        if (!(m instanceof Distant)) slab(m, c, a, b, 2.22, 2.24, -0.19, 0.043, 0xffd490)
-        if (!(m instanceof Distant)) slab(m, c, a, b, 2.22, 2.24, -0.56, 0.043, 0xffd490)
+        // A little wider than the seats, whose sides go down into it.
+        slab(m, c, a, b, -2.21, 2.21, -0.01, 0.97, 0x098285, 0x099292, 0, -0.01, closed)
+        slab(m, c, a, b, 2.21, 2.23, -0.17, 0.45, 0xe8a045, 0x8d422d, 0, -0.17, closed)
+        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.19, 0.043, 0xffd490, 0xffd490, 0, -0.19, closed)
+        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.56, 0.043, 0xffd490, 0xffd490, 0, -0.56, closed)
         slab(m, c, a, b, -2.2, 2.2, h, Math.max(h, end) + 0.04,
           bonnet ? 0x21b7ad : seat ? 0xffbd43 : 0xf27331,
-          bonnet ? 0x097f87 : 0xc2382f, 0, end)
+          bonnet ? 0x097f87 : 0xc2382f, 0, end, closed)
       })
     } },
     grandma: { draw(m, _f, _t, _l, s) {
       const under = ease(1 - Math.abs(s.x - 209) / 3.4)
-      const f = stand(courseOf(s), 208.15, 5.15, 0.91, -0.69)
+      const f = stand(courseOf(s), ROOF.x, ROOF.up, ROOF.z, ROOF.yaw)
       // Only the arm and feet change. Blend neighbouring poses in place, including the striped socks.
       const wave = Math.sin(s.tick / 7)
       const a = 1 + Math.min(0, Math.sign(wave))

@@ -67,7 +67,7 @@ const NOTHING_SEC = 1.8
  * playtest, not the stream; Tab while packing stays in the game instead of moving to the next window. While the stream is
  * paused the drive stands still. After a reload it goes on from the tick the page left, which the save kept.
  */
-function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: FeatureId[]; focused: boolean; keys: boolean; cover: Cover | null; tight: boolean }) {
+function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: boolean; stamps: FeatureId[]; focused: boolean; keys: boolean; cover: Cover | null; tight: boolean }) {
   const { s, pt, over, focused, keys, cover } = p
   const view = useRef<BuildViewHandle>(null)
   const input = useMemo(() => playtestInput(getState(), pt), [pt.tier, pt.seed, pt.bugs, pt.known])
@@ -156,7 +156,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
         onPlayed={() => act({ type: 'stream/played' })}
       />
       {over ? (
-        <Stamps s={s} r={over} />
+        <Stamps s={s} r={over} off={p.ready} />
       ) : (
         <div className="rb-controls">
           <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
@@ -268,6 +268,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
           s={s}
           pt={on}
           over={over}
+          ready={ready}
           stamps={stampable(s, on.tier)}
           focused={focused}
           keys={pt !== null && playtestHasKeys(s, focused)}

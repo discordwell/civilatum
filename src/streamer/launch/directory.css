@@ -1,14 +1,15 @@
+/* Everything is measured in --u (unit.ts). The eight pictures have what the words leave. */
 .ln-site {
   --lg-violet: #b189ff;
-  --lg-gap: 1.2vw;
-  --lg-size: 1.2vw;
-  --lg-edge: 2.3vw;
-  --gap: .64vw;
-  --pad: 1.1vw;
-  --t12: .96vw;
-  --t14: 1.06vw;
-  --t20: 1.5vw;
-  --bar: 6.4vh;
+  --lg-gap: calc(1.2 * var(--u));
+  --lg-size: max(13px, calc(1.2 * var(--u)));
+  --lg-edge: calc(2.3 * var(--u));
+  --gap: calc(.64 * var(--u));
+  --pad: calc(1.1 * var(--u));
+  --t12: max(12px, calc(.96 * var(--u)));
+  --t14: max(12px, calc(1.06 * var(--u)));
+  --t20: calc(1.5 * var(--u));
+  --bar: calc(3.6 * var(--u));
   display: flex;
   flex-direction: column;
   color: #faf8ff;
@@ -16,6 +17,14 @@
 }
 .ln-site .lg-nav {
   opacity: 1;
+}
+.ln-site .lg-mark {
+  width: calc(2.5 * var(--u));
+  height: calc(2.5 * var(--u));
+}
+.ln-site[data-tall] .lg-nav-search {
+  left: 46%;
+  width: 30%;
 }
 .ln-next {
   font-size: var(--t14);
@@ -33,15 +42,15 @@
 .ln-site header {
   display: flex;
   margin-inline: var(--lg-edge);
-  height: 10.8vh;
+  height: calc(5.4 * var(--u));
   align-items: baseline;
   gap: .46em;
   font-size: var(--t20);
   color: #b7abc9;
-  padding-top: 2.4vh;
+  padding-top: calc(1.2 * var(--u));
 }
 .ln-site h1 {
-  font-size: 2.15vw;
+  font-size: calc(2.15 * var(--u));
   letter-spacing: -.03em;
   font-weight: 870;
   color: white;
@@ -69,18 +78,25 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
-  gap: 2.3vh var(--lg-gap);
-  padding: 0 var(--lg-edge) 2.1vh;
+  grid-template: repeat(2, minmax(0, 1fr) auto) / repeat(4, minmax(0, 1fr));
+  column-gap: var(--lg-gap);
+  padding: 0 var(--lg-edge);
+}
+.ln-site[data-tall] .ln-feeds {
+  grid-template: repeat(3, minmax(0, 1fr) auto) / repeat(3, minmax(0, 1fr));
 }
 .ln-feed {
+  grid-row: span 2;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  font-size: 1.35vw;
+  display: grid;
+  grid-template: subgrid / minmax(0, 1fr);
 }
-.ln-feed > strong {
-  margin-top: 1.26vh;
+.ln-about {
+  padding: calc(.7 * var(--u)) 0 calc(1.7 * var(--u));
+}
+.ln-about strong {
+  display: block;
+  font-size: max(14px, calc(1.35 * var(--u)));
   letter-spacing: -.018em;
   line-height: 1.16;
   font-weight: 730;
@@ -102,11 +118,9 @@
 .ln-video {
   position: relative;
   container-type: size;
-  height: calc(36vh - 4.4vw);
-  flex: none;
   overflow: hidden;
   isolation: isolate;
-  border-radius: .68vw;
+  border-radius: calc(.68 * var(--u));
   opacity: .79;
 }
 .ln-game {
@@ -114,6 +128,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 .ln-player, .ln-dave, .ln-box {
   position: absolute;
@@ -124,10 +139,10 @@
   transform-origin: bottom;
 }
 .ln-feed[data-on='true'] .ln-video {
-  box-shadow: 0 0 0 .23vw #b182ff, 0 .35vw 1.6vw #a05fff69;
+  box-shadow: 0 0 0 calc(.23 * var(--u)) #b182ff, 0 calc(.35 * var(--u)) calc(1.6 * var(--u)) #a05fff69;
   opacity: 1;
 }
-.ln-feed[data-on='true'] > strong {
+.ln-feed[data-on='true'] .ln-about strong {
   color: #d5bdff;
 }
 .ln-feed[data-on='true'] :is(.ln-player, .ln-box, .ln-dave) {
@@ -136,7 +151,7 @@
   width: min(57%, 74cqh);
 }
 .ln-site .ln-feed .ln-dave {
-  width: 49%;
+  width: min(49%, 78cqh);
   right: -1%;
 }
 .ln-site .ln-feed[data-on='true'] .ln-dave {
@@ -167,7 +182,7 @@
   width: min(24%, 30cqh);
   position: absolute;
   top: 16%;
-  left: 34%;
+  left: max(36%, 50% - 22cqh);
 }
 .ln-machine svg:first-child {
   animation: none;
@@ -183,7 +198,7 @@
   width: 83%;
 }
 .ln-site .lg-lines {
-  font-size: min(5.6cqw, 7cqh);
+  font-size: max(12px, min(5.6cqw, 7cqh));
   padding: .37em .65em;
   gap: .06em;
 }
@@ -194,23 +209,26 @@
   padding: .25em .68em;
   min-height: 0;
   border-width: .19em;
-  font-size: min(6cqw, 7.4cqh);
+  font-size: max(12px, min(6cqw, 7.4cqh));
   transform: rotate(-1deg);
 }
 .ln-site .lg-mail {
-  font-size: min(6.3cqw, 7.7cqh);
+  font-size: max(13px, min(6.3cqw, 7.7cqh));
   padding: .28em .76em;
+}
+.ln-site :is(.lg-mail, .lg-board) b {
+  font-size: max(12px, .84em);
 }
 .ln-site .lg-mail small {
   margin-left: .6em;
   padding: .04em .4em;
   border-radius: .32em;
-  font-size: .78em;
+  font-size: max(12px, .78em);
   color: white;
   background: #743add;
 }
 .ln-site .lg-play {
-  font-size: min(5.6cqw, 7cqh);
+  font-size: max(12px, min(5.6cqw, 7cqh));
   padding: .42em 0 .66em;
 }
 .ln-metres {
@@ -219,7 +237,7 @@
   left: 5%;
   color: white;
   background: #201031db;
-  font-size: 8cqw;
+  font-size: min(8cqw, 11cqh);
   padding: 0 .55em;
   border-radius: .22em;
   font-weight: 870;
@@ -232,9 +250,10 @@
   inset: auto 0 0;
   color: #7bffde;
   background: #051320f5;
-  padding: .6em .84em;
-  font: 550 min(4.45cqw, 6cqh)/1.5 var(--sm-mono);
-  font-stretch: 86%;
+  padding: .6em;
+  font: 550 max(12px, min(4.45cqw, 6cqh))/1.5 var(--sm-mono);
+  font-stretch: 75%;
+  letter-spacing: -.03em;
 }
 .ln-command div {
   color: white;
@@ -250,14 +269,24 @@
   vertical-align: middle;
 }
 .ln-mine {
-  grid-area: 2 / 3;
+  grid-area: 3 / 3 / span 2;
+}
+.ln-site[data-tall] .ln-mine {
+  grid-area: 5 / 1 / span 2 / span 2;
+}
+/* Across two columns the picture keeps the head of the chair, not its foot. */
+.ln-mine .lg-studio {
+  --high: max(100cqh, 50cqw);
+  position: absolute;
+  top: max(-7.5cqw, 100cqh - var(--high));
+  height: var(--high);
 }
 .ln-site .ln-mine .ln-video {
   opacity: 1;
   box-shadow: 0 0 0 2px #81ffed;
 }
 .ln-site .ln-mine[data-on='true'] .ln-video {
-  box-shadow: 0 0 0 .23vw #81ffed, 0 .35vw 1.6vw #45dfdb9c;
+  box-shadow: 0 0 0 calc(.23 * var(--u)) #81ffed, 0 calc(.35 * var(--u)) calc(1.6 * var(--u)) #45dfdb9c;
 }
 .ln-mine .lg-status {
   background: #141024ed;
@@ -265,14 +294,14 @@
 .ln-mine .lg-note {
   width: 4.5em;
   top: 29%;
-  font-size: 9cqh;
+  font-size: min(9.3cqw, 9cqh);
 }
-.ln-mine > strong {
+.ln-mine .ln-about strong {
   display: flex;
   align-items: center;
   gap: .42em;
 }
-.ln-mine > strong b {
+.ln-mine .ln-about strong b {
   color: #132131;
   border-radius: .25em;
   padding: .16em .46em;
