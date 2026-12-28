@@ -35,7 +35,7 @@ const HAND = `
   const says = { honest: 'high enough to think on the way down', bluff: 'then I owe 126k people a spin, chat', misheard: "how long does cake take? forty minutes. don't open the oven" }
   const asked = (from = 'sundaypizza_ghost') => { s.guests.visit = null; s.chat.rainbow = null; const at = s.clock.sec; s.chat.ask = { id: s.nextId++, from, hue: 3, text: '@{ch} how many prompts deep are we', keys: [], replies: Object.entries(says).map(([how, say]) => ({ how, say, back: 'SHOTGUN. the one with the bullets' })), quote: 'the oven', wants: null, betAt: 0, at, until: at + 15, stood: 0, talk: 0 } }
   const answered = (from) => { asked(from); act({ type: 'chat/reply', option: 2 }) }
-  const leave = (n = 8) => { s.audience.interest = -9; s.audience.deadSec = 1; if (n > 0) setTimeout(leave, 100, n - 1) } // an answer would hold them
+  const leave = (n = 8) => { s.audience.interest = -1e3; s.audience.deadSec = 1; if (n > 0) setTimeout(leave, 100, n - 1) } // an answer would hold them
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -55,7 +55,7 @@ const DESKS = [
   ['midRun', 'mail beside Gacha', "layout(1, 'gacha'); act({ type: 'desk/air', pane: 'inbox', zone: 'right' })"],
   ['midRun', 'mail on a third', "act({ type: 'desk/cut', pane: 'inbox', by: -1 })"],
   ['midRun', 'the longest word on a third', "letter('hate-real-dev')"],
-  ['midRun', 'chat leaves', "s.audience.interest = 0; s.audience.deadSec = 8"],
+  ['midRun', 'chat leaves', "leave()"],
   ['agents', 'three terminals', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' })"],
   ['agents', 'the envelope under two games', "act({ type: 'desk/layout', slot: 1 }); act({ type: 'desk/focus', pane: 'term:1' })"],
   ['agents', 'the envelope among three games', "act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })"],

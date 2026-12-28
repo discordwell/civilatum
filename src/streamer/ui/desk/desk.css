@@ -360,7 +360,10 @@
   align-items: flex-start;
   justify-content: flex-end;
   gap: calc(var(--sh) * 0.035);
-  padding: calc(var(--sh) * 0.07) 0 0 calc(var(--sw) * 0.03);
+  padding: calc(var(--sh) * 0.03) 0 0 calc(var(--sw) * 0.03);
+}
+.sm-last.playing span {
+  margin-top: 8px;
 }
 .sm-last.playing > b {
   font-size: min(var(--sh) * 0.36, 100cqw / (var(--n) * 0.7));
@@ -384,9 +387,6 @@
 .sm-last.playing.alone > b {
   font-size: calc(var(--sh) * 0.22);
   text-shadow: 0 4px 30px #000;
-}
-.sm-last.playing.alone span {
-  margin-top: 8px;
 }
 .sm-last.playing.alone > div {
   text-shadow: 0 2px 12px #000;
