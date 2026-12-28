@@ -11,6 +11,13 @@ export interface Stand { y: number; on: number }
 /** The boards of the tower give under the wheel, most in their middle. */
 const give = (t: Thing, x: number) => 0.13 * ease(Math.min(x - t.x, t.x + t.long - x) / 1.2)
 
+/** And a plank a good deal more, the longer it is: this far under the wheel at x, along its whole length. */
+export function bend(t: Thing, x: number, wheel: number) {
+  const [u, v] = [(x - t.x) / t.long, (wheel - t.x) / t.long]
+  if (v <= 0 || v >= 1) return 0
+  return 0.016 * t.long * Math.sin(Math.PI * v) * Math.sin(Math.PI * clamp(u < v ? (u / v) * 0.5 : 1 - ((1 - u) / (1 - v)) * 0.5))
+}
+
 const covers = (t: Thing, x: number, z: number) =>
   x >= t.x && x <= t.x + t.long && Math.abs(z - t.z) <= t.wide
 
@@ -26,7 +33,7 @@ export function standing(s: State, x: number, z: number, foot: number): Stand | 
   if (!gapAt(c, x)) offer(ground(c, x, z), -1)
   c.things.forEach((t, i) => {
     if (!covers(t, x, z)) return
-    if (t.tops) offer(ground(c, x, z) + along(t.tops, x - t.x), i, t.kind === 'rail')
+    if (t.tops) offer(ground(c, x, z) + along(t.tops, x - t.x) - (t.kind === 'plank' ? bend(t, x, x) : 0), i, t.kind === 'rail')
     else if (t.kind === 'board' && best) best = { y: best.y - give(t, x), on: i }
   })
   return wall ? 'wall' : best

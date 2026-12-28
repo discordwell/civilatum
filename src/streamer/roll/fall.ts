@@ -69,6 +69,9 @@ export function begin(s: State, kind: FallKind, wanted?: Catcher) {
   s.speed = s.vy = s.charge = s.air = 0
   s.peril = s.jumping = s.boost = false
   s.wait = s.gust = null
+  s.odd.moon = false
+  s.odd.flat = s.odd.stood = s.odd.twist = 0
+  s.odd.birds = Math.min(1, s.odd.birds)
 }
 
 /**
@@ -176,6 +179,10 @@ export function falling(s: State) {
     courseOf(s).things.forEach((t, i) => {
       if (t.kind === f.by) s.things[i].hit = s.tick
     })
+  }
+  if (s.radius < 1 && f.time >= f.scoop) {
+    s.radius = 1
+    record(s, 'pop', 1, 1)
   }
   if (f.time < f.last) return
   if (f.onHead || f.deep > 10) s.dents++

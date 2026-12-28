@@ -1,3 +1,5 @@
+import { GLITCH } from './glitcheye'
+
 // The last pass over the picture: the sky, the ink line, the paper edge round him.
 export const fullscreen = `
 out vec2 uv;
@@ -12,10 +14,10 @@ in vec2 uv;
 uniform sampler2D layer;
 uniform highp sampler2D depth;
 uniform vec2 size;
-// inside and night (Shot) are there for the bugs that need them.
-uniform float scroll,time,deep,inside,night;
+uniform float scroll,time,deep;
 out vec4 color;
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+${GLITCH}
 float cloud(vec2 p) {
   p.x=mod(p.x,2.)-1.;
   float a=length((p-vec2(-.18,.025))*vec2(.66,1.))-.14;
@@ -47,7 +49,8 @@ vec3 sky(vec2 v){
 void main(){
   vec4 base=texture(layer,uv);
   float d=texture(depth,uv).r;
-  vec3 c=d>=1.?sky(uv):base.rgb;
+  vec2 up=turnedBack(uv);
+  vec3 c=d>=1.?moonlit(sky(up),up):base.rgb;
   float edge=0.,outline=0.,paper=0.;
   vec2 px=vec2(max(1.15,size.y*.0023))/size;
   for(int i=0;i<8;i++){
@@ -65,6 +68,7 @@ void main(){
     c=mix(c,vec3(1.,.978,.845),smoothstep(.0,.6,paper));
     c=mix(c,vec3(.16,.08,.13),smoothstep(.0,.65,outline));
   }else c=mix(c,vec3(.205,.08,.10),edge*.74);
+  c=within(c,uv,base.a);
   float grain=(hash(gl_FragCoord.xy)-.5)*.022;
   color=vec4(c+grain,1.);
 }`

@@ -2,9 +2,9 @@ import { atIn, ball, box, dice, hex, rod, Sink, turned, type Frame, type V3 } fr
 import { catcher } from './catch'
 import { courseOf, ground } from './course'
 import { along } from './fall'
+import { taller } from './glitches'
 import { clamp, ease, TAU } from './math'
 import { point, spotAt } from './model'
-import { has } from './state'
 import { at } from './toys'
 import type { State } from './types'
 
@@ -94,9 +94,9 @@ export function accents(m: Sink, s: State) {
     return
   }
   const frame = turned(point(c, s.x, s.height, s.z), c.shape.bearing(s.x) - 0.37, -0.33)
-  if (s.peril && !has(s, 'mouseMissing')) {
+  if (s.peril) {
     const side = Math.sign(s.lean)
-    const head = at(frame, [s.lean * 1.54, 2.9, 0.2])
+    const head = at(frame, [s.lean * 1.54, 2.9 + taller(s), 0.2])
     for (let i = 0; i < 3; i++) {
       const arm = at(head, [0, 0, 0], 0, 0, side * (-1.36 + i * 0.47))
       const r = 1.44 + Math.sin(s.tick / 4 + i) * 0.13

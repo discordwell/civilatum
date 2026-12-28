@@ -2,6 +2,7 @@ import { add, dot, sub, turned, type Frame, type V3 } from '../deadwatch/ending/
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { along } from './fall'
 import { clamp, ease, mix, wrap } from './math'
+import { through, wished } from './glitcheye'
 import { spotAt } from './model'
 import type { Look, Shot, State } from './types'
 
@@ -26,10 +27,10 @@ function ortho(f: Frame, width: number, height: number, depth: number, dx = 0, d
 }
 
 /** Where a place in the world stands in the picture, 0 to 1 from its left and from its top: for words laid over it. */
-export function onPicture({ vp, flip }: Shot, [x, y, z]: V3): { left: number; top: number } {
+export function onPicture({ vp }: Shot, [x, y, z]: V3): { left: number; top: number } {
   const u = vp[0] * x + vp[4] * y + vp[8] * z + vp[12]
   const v = vp[1] * x + vp[5] * y + vp[9] * z + vp[13]
-  return { left: 0.5 + (u * flip) / 2, top: 0.5 - v / 2 }
+  return { left: 0.5 + u / 2, top: 0.5 - v / 2 }
 }
 
 /** What it wants to look at, before any easing. */
@@ -71,7 +72,7 @@ export function camera() {
     const time = fresh || look.calm ? 1 : past
     tick = s.tick
     const small = (look.px ?? 600) < 300
-    const want = wanted(s)
+    const want = wished(s, wanted(s))
 
     // From one way of looking to another within half a second; along the way it is simply there.
     const now = `${s.fall ? s.falls.length + s.fall.kind : ''}${s.reset}`
@@ -109,11 +110,11 @@ export function camera() {
     const view = turned(o, turn - 0.4, -0.37)
     const light = turned(o, turn - 0.88, -0.96)
     const span = high * 2.3
-    return {
+    return through(s, {
       vp: ortho(view, high * aspect, high, DEEP, mix(x, -0.16, all), mix(y, 0, all) - jolt),
       sun: ortho(light, span, span, Math.max(62, span * 1.6)),
       view, eye: view.z, key: light.z, aim: at, size: high, deep: DEEP,
-      flip: 1, inside: 0, night: 0,
-    }
+      roll: 0, inside: 0, night: 0, hub: [0, 0, 0],
+    }, aspect, look)
   }
 }

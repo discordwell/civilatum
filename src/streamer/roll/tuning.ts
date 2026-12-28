@@ -23,6 +23,24 @@ export const T = {
   cases: { every: 4.1, speed: 2.7, from: 182.5, shove: 2.7, graze: 1.7 },
   gust: { warn: 0.6, blow: 1.05, push: 2.5 },
   slip: { back: 8, more: 2 },
+  /**
+   * The bugs (faults.ts). The cheese shrinks `to` this radius, most of it within `over` metres. The giant takes `weight` times
+   * as long to start and stop. Flat on its side the wheel leans `lie`, and it gets there `fall` hard. Standing `wait` seconds
+   * it keels over, lies there from `down` to `up` and is on its feet at `last`. On the moon gravity is a `light`-th. The loose
+   * car drives at `speed`, throws him up at `toss` and comes again after `every` seconds. The two of the camera begin `first`
+   * seconds after Play, last `on` and are away `off`.
+   */
+  odd: {
+    shrink: { to: 0.18, over: 13 },
+    giant: { weight: 1.7 },
+    flat: { lie: Math.PI / 1.5, fall: 13, flop: 1.3 },
+    faint: { wait: 0.8, down: 0.72, up: 1.35, last: 1.75 },
+    moon: { light: 3.2, more: 1.25, most: 12.2 },
+    walk: 1.5,
+    car: { speed: 4.2, long: 4.7, wide: 1.25, toss: 9.6, every: [5, 8] },
+    over: { first: 1.7, on: 6, off: 7 },
+    inside: { first: 1.4, on: 5, off: 11 },
+  },
   /** Where the canvas throws him, and where the parked car does; and the end of the tower, where Grandma misses. */
   well: 142, drop: 93.6, long: 251.6,
 } as const

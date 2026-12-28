@@ -1,6 +1,6 @@
 import { along, clamp, ease, TAU } from './math'
 import { HEAP, RING } from './shape'
-import type { Course, CourseId, Gap, SectionId, Section, Thing, Tilt } from './types'
+import type { Bug, Course, CourseId, Gap, SectionId, Section, Thing, Tilt } from './types'
 
 // The three courses as data, and what the rules and the picture ask of them. tasks/bigcheese.md says why each thing stands
 // where it stands.
@@ -115,7 +115,33 @@ export const COURSES: Record<CourseId, Course> = {
   },
 }
 
-export const courseOf = (s: { course: CourseId }): Course => COURSES[s.course]
+/** jumpGone: a plank lies over every gap, and up everything one has to jump. */
+function planked(c: Course): Course {
+  const lay = (from: number, to: number, tops: [number, number][], at: Pick<Thing, 'z' | 'wide'>): Thing =>
+    ({ kind: 'plank', x: from, long: to - from, z: at.z, wide: at.wide, tops })
+  /** Up on the one side and down on the other. */
+  const over = (from: number, to: number, run: number, high: number, at: Pick<Thing, 'z' | 'wide'>) =>
+    lay(from - run, to + run, [[0, 0], [run, high], [to - from + run, high], [to - from + 2 * run, 0]], at)
+  const planks = [
+    ...c.gaps.map((g) => over(g.from, g.to, 1.3, c.things.some((t) => t.kind === 'canvas' && t.x > g.from && t.x < g.to) ? 0.55 : 0.16,
+      { z: 0, wide: width(c, g.from - 0.1) })),
+    ...c.things.filter((t) => t.kind === 'bar').map((t) => over(t.x, t.x + t.long, 1.9, t.tops![0][1] + 0.06, t)),
+    ...c.things.filter((t) => t.kind === 'car').map((t) => lay(t.x - 3.4, t.x + 0.05, [[0, 0], [3.4, t.tops![0][1] + 0.03]], t)),
+    ...c.steps.map(([x, top]) => lay(x - 2.2, x, [[0, 0], [2.2, top - floor(c, x - 0.01)]], { z: 0, wide: width(c, x - 0.1) })),
+  ].sort((a, b) => a.x - b.x)
+  return { ...c, gaps: [], steps: [], things: [...c.things, ...planks] }
+}
+/** cannotFall: not where there is no way either. Only the canvas stands up out of the air. */
+const solid = (c: Course): Course => ({ ...c, gaps: [], things: c.things.map((t) =>
+  t.kind === 'canvas' ? { ...t, tops: [[0, 0], [1, CANVAS], [t.long - 1, CANVAS], [t.long, 0]] } : t) })
+const changed = (change: (c: Course) => Course) =>
+  Object.fromEntries(Object.values(COURSES).map((c) => [c.id, change(c)])) as Record<CourseId, Course>
+
+/** The course as this run has it: two of the bugs lay it out anew. */
+export function courseOf({ course, bugs }: { course: CourseId; bugs?: readonly Bug[] }): Course {
+  if (!bugs?.length) return COURSES[course]
+  return (bugs.includes('jumpGone') ? PLANKED : bugs.includes('cannotFall') ? SOLID : COURSES)[course]
+}
 export const floor = (c: Course, x: number) => along(c.floor, x)
 export const slope = (c: Course, x: number) => (floor(c, x + 0.4) - floor(c, x - 0.4)) / 0.8
 export const sectionAt = (c: Course, x: number): Section =>
@@ -123,6 +149,9 @@ export const sectionAt = (c: Course, x: number): Section =>
 export const width = (c: Course, x: number) => sectionAt(c, x).wide
 export const gapAt = (c: Course, x: number) => c.gaps.find((g) => x > g.from && x < g.to)
 export const nextGap = (c: Course, x: number) => c.gaps.find((g) => x < g.to)
+
+const PLANKED = changed(planked)
+const SOLID = changed(solid)
 
 /** How far the boards tilt at x, -1 to 1: it comes and goes over 2 m. */
 export function tilt(c: Course, x: number) {

@@ -5,6 +5,8 @@ import { COURSES } from './course'
 import { accents, scenery } from './effects'
 import { heap } from './heap'
 import { fullscreen, ink } from './ink'
+import { glitched } from './glitches'
+import { litter } from './litter'
 import { rider } from './rider'
 import { surface, veil, vertex } from './shaders'
 import type { CourseId, Look, Shot, State } from './types'
@@ -113,9 +115,10 @@ export function painter(canvas: HTMLCanvasElement) {
       m.clear()
       rain.clear()
       world.heap.live(m, rain, s, look, shot)
+      litter(m, s, shot)
       scenery(m, s)
       const hero = m.n / FLOATS
-      rider(m, s)
+      if (!glitched(m, s)) rider(m, s)
       accents(m, s)
       live.fill(m)
       const runs = world.heap.seen(shot)
@@ -157,6 +160,8 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform1f(post.at('deep'), shot.deep)
       gl.uniform1f(post.at('inside'), shot.inside)
       gl.uniform1f(post.at('night'), shot.night)
+      gl.uniform1f(post.at('roll'), shot.roll)
+      gl.uniform3fv(post.at('hub'), shot.hub)
       gl.uniform1f(post.at('scroll'), s.x)
       gl.uniform1f(post.at('time'), s.tick / 60)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
