@@ -13,7 +13,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 ## 2026-12-28: Streamer Mode, a chat that can be read
 
-- **What**: `CHAT.linesMax` 12 -> 4 lines a second, `viewersPerLine` 8,000 -> 30,000, a burst 5 to 12 lines -> 4 to 9, and at
+- **What**: `CHAT.linesMax` 12 -> 3.5 lines a second, `viewersPerLine` 8,000 -> 36,000, a burst 5 to 12 lines -> 4 to 9, and at
   most two bursts at a time (four). New: three sentences a second at most (`sentencesPerSec`), each resting 90 s, 45 for
   Deadwatch's return. A sub alert stands for $200 to $340 of subs ($90 to $155): the same money, half the rows. While a big win,
   a match's end, a crash or ONESHOT plays, no new ask or rainbow name comes, and donations are told once it is over. An ask

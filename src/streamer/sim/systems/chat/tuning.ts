@@ -2,12 +2,12 @@ import type { ShoutOutcome } from '../../../content/chat'
 
 /** Every number chat runs on (stream.md sections 6 and 7, economy.md's events). Starting values for the balance bot. */
 export const CHAT = {
-  // ---- the feed: 1 + viewers / 30,000 lines a second, at most 4, plus bursts and reactions. A dozen to two dozen lines
+  // ---- the feed: 1 + viewers / 36,000 lines a second, at most 3.5, plus bursts and reactions. A dozen to two dozen lines
   // fit the column, and one has to stay long enough to be read. ----
   logMax: 150,
   linesBase: 1,
-  viewersPerLine: 30_000,
-  linesMax: 4,
+  viewersPerLine: 36_000,
+  linesMax: 3.5,
   linesMin: 0.6, // a dying chat still mutters
   linesByMood: [0.7, 0.85, 1, 1.2], // a bored chat types less, a hyped one more
   /** Names have this many colours (the view's palette). */
@@ -20,7 +20,7 @@ export const CHAT = {
   /** In any second, however big the crowd: emotes carry the speed. */
   sentencesPerSec: 3,
   /** The feed's own: this share of its lines, and no more than this many a second. The rest is left to reactions. */
-  talkShare: 0.55,
+  talkShare: 0.6,
   talkPerSec: 1.8,
   /** A line rests a minute and a half before anybody types it again; the ones about Deadwatch's return, sooner. */
   restSec: 93, // and it is on its way for up to three
@@ -95,6 +95,7 @@ export const CHAT = {
   /** The one who says what it is, and the first lines of a day about the one before. */
   firstDelay: [0.2, 0.8] as const,
   secondDelay: [0.9, 1.7] as const,
+  nameDelay: [0.3, 1.5] as const,
   morningDelay: [0.2, 2.2] as const,
   openingDelay: [2.4, 6] as const, // chat's hellos come after those
   pivotDelay: [0.3, 6] as const, // the car games get a long goodbye

@@ -259,6 +259,8 @@ export function draw(s: GameState, lines: readonly string[], vars: Vars = {}, re
 
 const sentences = (lines: readonly string[]): readonly string[] => lines.filter((x) => !isCry(x))
 const cries = (lines: readonly string[]): readonly string[] => lines.filter(isCry)
+/** What a whole crowd shouts at once: one emote. */
+const chant = (lines: readonly string[]): readonly string[] => cries(lines).filter((x) => !x.includes(' '))
 
 /** What chat says about what is on stream: hyped, it says the fine lines too, and leaving, the bored ones. */
 function sceneLines(s: GameState, src: Source): readonly string[] {
@@ -414,7 +416,7 @@ function enter(s: GameState, stage: Stage | null): void {
   echo(s, stage.first, CHAT.stageFirst, { vars: stage.vars, delay: [0.1, 1] })
   // 69 meters: chat has one word for it.
   const word = stage.first.length > 0 && stage.first.every(isCry)
-  wave(s, { tokens: cries(word ? stage.first : stage.lines), repeat: [1, 2] }, stage.loud ? 1 : CHAT.loudWaves)
+  wave(s, { tokens: chant(word ? stage.first : stage.lines), repeat: [1, 2] }, stage.loud ? 1 : CHAT.loudWaves)
 }
 
 /** Post what is due: the reactions, the bursts, the steady feed, and a burst of chat's own now and then. */
@@ -454,7 +456,7 @@ export function tickFeed(s: GameState, dt: number): void {
     }
   }
   c.waves = c.waves.filter((w) => w.left > 0)
-  if (stage?.loud && c.waves.length === 0) wave(s, { tokens: cries(stage.lines), repeat: [1, 2] }, CHAT.loudWaves)
+  if (stage?.loud && c.waves.length === 0) wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.loudWaves)
 
   c.owed += lineRate(s) * dt
   for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage)

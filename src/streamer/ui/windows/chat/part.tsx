@@ -33,7 +33,7 @@ function Column({ tall }: { tall: string }) {
 }
 
 type Speed = 'natural' | 'slow' | 'busy' | 'flood'
-/** Viewers and interest that hold chat at a speed: the feed is about 1 + viewers / 8000 lines a second, by mood. */
+/** Viewers and interest that hold chat at a speed: the feed grows with the viewers, by mood (CHAT.linesMax). */
 const HOLD: Record<Exclude<Speed, 'natural'>, { viewers: number; interest: number; burstEvery: number }> = {
   slow: { viewers: 12_000, interest: 30, burstEvery: 0 },
   busy: { viewers: 70_000, interest: 65, burstEvery: 0 },

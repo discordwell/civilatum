@@ -1852,7 +1852,7 @@ export const RESULT_CHAT: Readonly<
 
 // ---------------------------------------------------------------------------------------------------------------------
 // One pool per named bug (builds/bugs.ts): what chat says when it shows, the way chat reports a bug before the streamer
-// has. The first three of each say what is wrong, and one of them is always said first.
+// has. The first three of each say what is wrong, and two of them come at once.
 
 export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   // ---- the wagon
@@ -2012,7 +2012,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   // ---- the mouse
   cubeWheel: [
     'THE CHEESE IS A CUBE', 'WHY IS IT A CUBE', 'the wheel is square', 'square cheese', 'THUD THUD THUD',
-    'minecraft cheese', 'LOL', 'NAHH', 'why does it still roll', 'IT STILL ROLLS', 'thats a die', 'roll a six',
+    'minecraft cheese', 'LOL', 'NAHH', 'why does it still roll', 'IT STILL ROLLS', 'thats a dice', 'roll a six',
     'corners. on a wheel', 'thud', 'he has no idea its a cube', 'my back hurts looking at it',
     'the mouse didnt sign up for corners', 'feta', 'who told it cube', 'his poor knees',
   ],
@@ -2029,7 +2029,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   ],
   mouseWalks: [
     'HE GOT OFF', 'the mouse is walking', 'he just walks LOL', 'mouse said no', 'he left the cheese',
-    'walking simulator', 'NAHH', 'faster than the cheese', 'he is done with the cheese', 'HES FASTER ON FOOT',
+    'walking simulator', 'NAHH', 'faster than the cheese', 'he is done with the cheese', 'HE IS QUICKER ON FOOT',
     'why did we need the cheese', 'the cheese is confused', 'wait for the cheese', 'poor cheese',
     'he forgot something at the top', 'employee left the building', 'come back you live there', 'he has legs??',
     'honestly smart', 'get back on', 'GET BACK ON THE CHEESE',

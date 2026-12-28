@@ -24,7 +24,7 @@ type Seen = Extract<AudienceEvent, { type: 'audience/moment' }>
 interface Row {
   chat: MomentChat | readonly string[]
   cue?: BurstCue
-  /** One of these is said first of all: what it is. */
+  /** Two of these come early among them: what it is. */
   first?: readonly string[]
   vars?: Vars
 }
@@ -107,9 +107,9 @@ export function onMoment(s: GameState, m: Seen): void {
   // The next thing in a playtest is news of its own: chat lets go of the last fall.
   if (m.source === 'roblox' && m.size >= 2) s.chat.hold = null
   const o = r.vars ? { vars: r.vars } : {}
-  if (r.first) remark(s, r.first, 1, { ...o, delay: CHAT.firstDelay })
+  if (r.first) remark(s, r.first, 2, { ...o, delay: CHAT.nameDelay })
   remark(s, 'warm' in r.chat ? r.chat[warmth(s)] : r.chat, 1 + Math.min(4, m.size), o)
-  if (r.cue && !stageOf(s)) startWave(s, r.cue, Math.min(2, 0.6 + m.size / 4))
+  if (r.cue && !stageOf(s)) startWave(s, r.cue, 0.4 + m.size / 7)
 }
 
 /** For the moments that have no window to react in: what he did, and what chat thinks of it. */

@@ -1,5 +1,6 @@
-// Chat finds what it says to a moment by a name the system that opens it picks: a name it does not know falls back on any
-// good or bad line, and nobody sees that. From the first playtests to 2026-12-28 no bug on the screen was ever named.
+// The build says in a moment's `about`, in free text, which bug is on the screen, and chat looks its lines up by it. A kind
+// of moment without lines does not compile (moments.ts); a bug's id that no longer arrives would go unseen, as it did from
+// the first playtests to 2026-12-28: no bug was ever named.
 import { expect, it } from 'vitest'
 import { BUG_CHAT } from '../../../content/chat'
 import { dispatch, step } from '../../core'
