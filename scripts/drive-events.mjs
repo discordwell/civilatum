@@ -1,7 +1,7 @@
 // Plays the guest events and the mail clocks in the real game, by keys and clicks, and checks what the sim did after
 // each step: the guest meter on the frame's edge, a guest's email arriving and accepted from the inbox, one event with
 // that guest (one call tile, a line answered by a click, code on stream, the goodbye), a second event with the next
-// guest on the roster, the inbox's "due today" and its last-minute countdown, a mail let lapse at midnight, and the
+// guest on the roster, a letter's last-minute countdown, a mail let lapse at midnight, and the
 // summary that counts it. The script fills the meter and moves the clock by hand where the real wait would be days or
 // minutes; everything the player does is a key, a click or window.streamer.act. Screenshots go to the out dir. Exits
 // 1 on a failed check or a page error.
@@ -167,7 +167,7 @@ await S(() => {
 await run(5)
 
 // ---------- every mail answered within a day ----------
-// Two mails arrive now: one waits "due today"; near the end of the stream the letter counts down its last minute.
+// Two mails arrive now; near the end of the stream the letter counts down its last minute.
 await S(() => {
   const s = window.streamer.getState()
   s.inbox.nextAt = s.clock.sec + 0.2
@@ -190,7 +190,7 @@ await S(() => {
 })
 await talk()
 await run(0.6)
-const rings = await page.locator('.sm-letter header em').count()
+const rings = await page.locator('.sm-sheet .from em').count()
 check(rings > 0, `in the stream's last minute the letter counts down (${rings})`)
 await shot('08-inbox-last-minute')
 // Let them lapse: the stream ends with mail unanswered.

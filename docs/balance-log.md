@@ -11,6 +11,20 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, your own game is the star
+
+- **What**: the first time a build's goal is reached, and when the last feature is tested, the green light comes on (cue
+  `finish`): 15 s, worth what the other lights are. A new build reaches the stream with its title, once nothing on it would
+  mind (`sim/systems/build/arrival.ts`), and not in the tick its points land: chat's interest in it, the mail that waits for
+  it and the moment `tier` (always 5; it was 4 with the game off the stream) start then. A title lasts 5 s; a playtest's
+  stamps take 0.6 s, 0.5 s each, and 5 s for their line, and a title waits for them.
+- **Why**: eight testers (`units/mygame.md`): "My game got a whole new version and I nearly missed it."
+- **Expect**: up to nine more lights a run, and with a face for them a little more interest around playtests.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
+  5 5 5, expert 6 6 6 -> 6 6 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 8 8 8, brute 11 12 11 -> 11 11 11, weak 11 11 11 ->
+  11 11 11. Before the light on the last feature, which comes after the last thing that takes time.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, Claude says nothing twice
 
 - **What**: a line of the log every 2.6 to 5.4 s, was 1.4 to 2.8 (`AGENTS.lineGap`). A prompt whose feature is finished goes on
@@ -40,6 +54,20 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   from guest to guest, so he gains most; over seeds 1 to 8 he is out on day 10.6 on the mean, from 11.0.
   In one game with the four branches below (`3 ... 40`): best 5 6 5, expert 6 6 6, keys 8 8 8, person 8 9 8, brute 11 11 11, weak
   11 11 11, each within a day of what they were there.
+- **What happened**:
+
+## 2026-12-28: Streamer Mode, every letter you answer does something
+
+- **What**: `INBOX.weights` notice 12 -> 5, bill 9 -> 4, spam 5 -> 2: together 13 letters of 100 where they were 26. Enter writes
+  a reply out, so a sponsor is accepted with two presses (a letter pressed for every three of the reply, 10 to 14, before).
+  A reply to a fan, a hater or a notice brings its writer into chat 7 to 16 seconds later (`INBOX.turnsUpSec`), and nothing else.
+  Claiming what the clips earned brings 8% more viewers over 25 seconds.
+- **Why**: testers, 2026-12-28 (`units/mail.md`): "Answering most mail and typing long prompts is work for nothing."
+- **Expect**: more of what comes is an offer, a fan or a trap, and mail brings somewhat more money: the other kinds come
+  15% more often. Nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
+  5 5 5, expert 6 6 6 -> 6 7 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 8 8 8, brute 11 12 11 -> 12 12 11, weak 11 11 11 -> 10 11 11.
+  Of 108 letters in 27 days of `person`, notices, bills and spam were 25 in 100 before and are 12.
 - **What happened**:
 
 ## 2026-12-28: Streamer Mode, the four branches in one game

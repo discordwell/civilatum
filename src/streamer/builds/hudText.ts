@@ -1,4 +1,4 @@
-import { DT, configOf, driveTime, goalStamps, on } from './core'
+import { DT, configOf, driveTime, on } from './core'
 import type { BugId, CarBuild, DriveState, GoalProgress, TestState, Toast } from './types'
 
 // The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
@@ -67,7 +67,7 @@ export const TOAST_SECONDS = 2.2
 export const POPUP_SECONDS = 1.6
 
 /**
- * The toasts the HUD shows now: the newest three still fresh, none while packing or once the end card is up. Where the
+ * The toasts the HUD shows now: the newest three still fresh, none while packing or once it is over. Where the
  * build has a trick popup, a trick's toast is left out: the popup says it bigger.
  */
 export function cornerToasts(s: TestState): Toast[] {
@@ -162,18 +162,15 @@ export function goalProgress(s: DriveState): GoalProgress {
 }
 
 /**
- * The playtest's clock in words, for either game: the seconds left (`low` for the last ten); once the goal is reached,
- * that its stamps are kept (or that a bug showed and none is) and what Esc does now, or, with nothing left to find, when
- * it ends; once a filed bug holds the car for good, that the test is done.
+ * The playtest's clock in words, for either game: the seconds left (`low` for the last ten); once the goal is reached, that
+ * and what Esc does now, or, with nothing left to find, when it ends; once a filed bug holds the car for good, that the
+ * test is done.
  */
 export function testClock(s: TestState): { big: string; small: string; low: boolean } {
   const c = s.closing
-  const ends = c ? `Ends in ${Math.max(1, Math.ceil((c.tick - s.tick) * DT - 1e-6))} s` : ''
+  const ends = c ? `Ends in ${Math.max(1, Math.ceil((c.tick - s.tick) * DT - 1e-6))} s` : 'Esc ends the test'
   if (c?.why === 'held') return { big: 'Test done', small: `A filed bug holds the car. ${ends}`, low: false }
-  if (s.goalReached) {
-    const kept = goalStamps(s).length > 0 ? 'Stamps kept' : s.stampable.length === 0 ? 'Nothing to stamp' : 'A bug showed: no stamp'
-    return { big: 'Goal reached', small: `${kept}. ${c ? ends : 'Esc ends the test'}`, low: false }
-  }
+  if (s.goalReached) return { big: 'Goal reached', small: ends, low: false }
   const left = Math.max(0, Math.ceil(configOf(s).seconds - driveTime(s) - 1e-6))
   const hours = on(s, 'timerHours')
   return { big: hours ? inHours(left) : String(left), small: hours ? 'left' : 's left', low: left <= 10 }

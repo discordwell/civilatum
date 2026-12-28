@@ -11,7 +11,7 @@ export interface BuildViewProps {
   input: PlaytestInput
   /**
    * What a clean goal stamps now, by the simulation's rule, while the drive runs: a feature finished or a bug filed
-   * meanwhile changes it, and the clock's words at the goal follow (TestState stampable). Left out, the input's.
+   * meanwhile changes it (TestState stampable). Left out, the input's.
    */
   stampable?: readonly FeatureId[]
   /** Called once, when the playtest ends: its goal, its cap, the storm, an empty tank or Esc. */
@@ -38,7 +38,7 @@ export interface BuildViewProps {
    */
   onTheRoad?: boolean
   /**
-   * A demo, not a playtest (the Roblox window between playtests): the picture drives on, desaturated, under an AUTOPILOT
+   * A demo, not a playtest (the Roblox window between playtests): the picture drives on under a small AUTOPILOT
    * tag, and none of the run's HUD or its rear cam is drawn. Read once, when the view starts. (play-w3f defect 6: after
    * a playtest ended, the autopilot drove on under the live HUD, distance and timer running, and the player steered on
    * for a minute believing it was the playtest.)

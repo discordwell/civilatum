@@ -1,5 +1,5 @@
-// One sponsor's string as a line of text with its progress: what it asks, how far along it is, and the time left. The
-// inbox shows it under the mail it came from, chat's column over the Say box.
+// One sponsor's string as a line of text with its progress, at the foot of chat: what it asks, how far along it is, and
+// the time left.
 import { AD_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { DealSource } from '../../../content/mail'
 import { READ_TEXT } from '../../../content/screens'
@@ -63,8 +63,8 @@ export function dealProgress(d: Deal): number {
  * slogan is in the box), else chat's key. With a microphone on, talking aloud does it too: "or" after the slogan, and
  * "say it or" after the sponsor's name at the foot of chat (verify-desk-w3k-r1: "JUICER Energy ad or type it").
  */
-function TalkKey({ s, compact }: { s: GameState; compact: boolean }) {
-  const mic = s.senses.config.mic === 'off' ? '' : compact ? READ_TEXT.aloud : 'or '
+function TalkKey({ s }: { s: GameState }) {
+  const mic = s.senses.config.mic === 'off' ? '' : READ_TEXT.aloud
   if (handsOnGame(s))
     return (
       <span className="how">
@@ -92,23 +92,18 @@ function SmileNow({ s }: { s: GameState }) {
   return <span className="warn">{s.senses.config.camera ? AD_TEXT.smileNow : AD_TEXT.grinNow}</span>
 }
 
-export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Deal; compact?: boolean }) {
+export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
   const def = MAIL_BY_ID[deal.def]!
   const live = s.clock.phase === 'live'
   const pays = fmtMoney(deal.pays)
   const bar = <i className="sm-deal-bar" style={{ ['--p' as string]: dealProgress(deal).toFixed(3) }} />
   if (deal.kind === 'adRead') {
-    // At the foot of chat, whose read it is (the slogan is in the Say box under it);
-    // in the inbox, the slogan. Both with the read's clock (play3: the strip folded the read away, clock and all).
+    // Whose read it is, and its clock: the slogan is in the Say box under it.
     if (deal.reading)
       return (
         <span className="sm-deal reading" data-deal="adRead" data-reading>
-          <span className="what">
-            {compact
-              ? READ_TEXT.reading.replace('{sponsor}', def.from.name)
-              : AD_TEXT.sayIt.replace('{slogan}', def.slogan ?? '')}
-          </span>
-          {live && <TalkKey s={s} compact={compact} />}
+          <span className="what">{READ_TEXT.reading.replace('{sponsor}', def.from.name)}</span>
+          {live && <TalkKey s={s} />}
           {deal.mustLookHappy && <SmileNow s={s} />}
           {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}
           {bar}
@@ -124,7 +119,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
         title={live ? AD_TEXT.tip : undefined}
       >
         <span className="what">
-          {compact ? def.from.name : `${def.from.name} ad read`} · {pays}
+          {def.from.name} · {pays}
         </span>
         {deal.mustLookHappy && <span className="warn">{AD_TEXT.smileTag}</span>}
         {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}

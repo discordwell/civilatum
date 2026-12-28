@@ -4,7 +4,7 @@
 //
 // Events of systems built after this file (chat, the inbox and its guests, the build) are matched by the words in
 // their names and in their `kind` and `outcome` fields, so they sound when they merge: a `chat/giftSubs`, a
-// `chat/shoutout` with `outcome: 'raid'`, an `inbox/guestsArrive`, a `build/tierUp`.
+// `chat/shoutout` with `outcome: 'raid'`, an `inbox/guestsArrive`.
 import type { MusicInputs } from '../../../ui/audio/mix'
 import type { FeatureId } from '../../builds'
 import { complete } from '../../sim/systems/build'
@@ -38,12 +38,11 @@ function words(ev: AnyEvent): string[] {
 const SUB = new Set(['sub', 'subs', 'resub', 'subscription', 'subscribe', 'subscribed', 'gift', 'gifts', 'gifted'])
 const DONATION = new Set(['donation', 'donations', 'donate', 'donated', 'bits', 'cheer'])
 const RAID = new Set(['raid', 'raided', 'hype'])
-const TIER = new Set(['tier', 'tierup', 'milestone'])
 const ARRIVE = new Set(['arrive', 'arrived', 'arrives', 'join', 'joined', 'joins', 'here', 'start', 'started', 'come'])
 const LEAVE = new Set(['leave', 'leaves', 'left', 'gone', 'bye', 'end', 'ended', 'out'])
 
 /** A cue for an event of a system built later, read from the words it is named with. */
-function byName(ev: AnyEvent, s: GameState): Cue[] {
+function byName(ev: AnyEvent): Cue[] {
   const w = words(ev)
   const has = (set: Set<string>): boolean => w.some((x) => set.has(x))
   if (w.includes('guest') || w.includes('guests')) {
@@ -54,9 +53,6 @@ function byName(ev: AnyEvent, s: GameState): Cue[] {
   if (has(RAID)) return [{ id: 'raid' }]
   if (has(DONATION)) return [{ id: 'donation' }]
   if (has(SUB)) return [{ id: 'sub' }]
-  if (has(TIER) && !w.includes('down')) {
-    return [{ id: 'tierUp', n: typeof ev.tier === 'number' ? ev.tier : s.audience.inputs.tier }]
-  }
   return []
 }
 
@@ -65,7 +61,8 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
   if (ev.type === 'agents/moment' && (ev.kind === 'crash' || ev.kind === 'oneshot')) return [{ id: ev.kind }]
   if (ev.type === 'build/landed') return complete(s, ev.feature as FeatureId) ? [{ id: 'built' }] : []
   if (ev.type === 'inbox/arrived') return [{ id: 'toast' }]
-  if (!KNOWN.has(ev.type.split('/')[0]!)) return byName(ev, s)
+  if (ev.type === 'build/title') return [{ id: 'title', n: Number(ev.tier) }]
+  if (!KNOWN.has(ev.type.split('/')[0]!)) return byName(ev)
   switch (ev.type) {
     case 'desk/cut':
       return [{ id: 'cut' }]
@@ -81,8 +78,6 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
       if (ev.kind === 'gifts') return [{ id: 'sub' }]
       if (ev.kind === 'payouts' || ev.kind === 'sponsors') return [{ id: 'moneyIn' }]
       return []
-    case 'audience/moment':
-      return ev.kind === 'tier' ? [{ id: 'tierUp', n: s.build.tier }] : []
     case 'audience/zero':
       // The countdown's first tick, on the event itself, so "Chat is leaving" does not chime over it.
       return s.clock.day === 1 ? [] : [{ id: 'countdown', n: 0 }]
@@ -95,12 +90,12 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
 const MAX_AT_ONCE = 3
 
 /** What is bigger news than the finished feature that came with it. */
-const OVER_BUILT: CueId[] = ['tierUp', 'oneshot', 'crash']
+const OVER_BUILT: CueId[] = ['title', 'oneshot', 'crash']
 
 /**
  * The cues of one moment (one act, one tick) that play: each once, the most important first. A toast's chime is
  * dropped when the event behind it makes its own sound, a window's tock when it also cut the stream, and a finished
- * feature's when it made a new build.
+ * feature's when a new build's title comes with it.
  */
 export function mergeBatch(cues: Cue[]): Cue[] {
   const seen = new Set<CueId>()

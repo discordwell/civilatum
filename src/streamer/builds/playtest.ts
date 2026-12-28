@@ -111,13 +111,8 @@ export function reportBug(s: TestState, words?: string): BugId[] {
   const hit = reportable(s).filter(names)
   if (hit.length === 0) {
     // Pointing again at a bug already filed is not a false alarm; pointing at nothing is.
-    const again = s.found.filter((b) => names(b) && s.t <= s.seen[b]!.until + REPORT_WINDOW)
-    if (again.length > 0) {
-      toast(s, `Already noted: ${BUGS[again[0]!].name}`)
-      return []
-    }
-    toast(s, words === undefined ? 'Nothing broken there' : `Nothing like "${words.trim()}" broke just now`)
-    moment(s, { kind: 'falseReport', t: s.t, weight: 1 })
+    const again = s.found.some((b) => names(b) && s.t <= s.seen[b]!.until + REPORT_WINDOW)
+    if (!again) moment(s, { kind: 'falseReport', t: s.t, weight: 1 })
     return []
   }
   return file(s, hit)
@@ -126,7 +121,6 @@ export function reportBug(s: TestState, words?: string): BugId[] {
 function file(s: TestState, hit: BugId[]): BugId[] {
   for (const b of hit) {
     s.found.push(b)
-    toast(s, `Bug noted: ${BUGS[b].name}`)
     moment(s, { kind: 'filed', t: s.t, bug: b, weight: 1 })
   }
   return hit

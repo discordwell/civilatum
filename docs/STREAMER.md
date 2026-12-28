@@ -238,10 +238,11 @@ The live screen is one desk at the size of the browser window, right from 1000x6
   2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
 - **Chat** beside it, always whole. What waits on you and private notices take their place in it.
 - **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
-  game a still picture, the mail a closed envelope. Your own game's says when it is new, how much of it is built, and near
-  the end how many of its features are stamped. With more things the games and the mail share a place, and with three
-  terminals they fold into small squares. The mail opens there as a letter; a terminal that asks beside it is a whole
-  card. On day 1 the line that teaches has it, and after the lessons the games.
+  game a still picture, the mail a closed envelope. Your own game's says how far the next build is, and once it is all built
+  what is left to test; a new build has a place of its own, with its title on it, until you open it. With more things the
+  games and the mail share a place, and with three terminals they fold into small squares. The mail opens there as a
+  letter; a terminal that asks beside it is a whole card. On day 1 the line that teaches has it, and after the lessons the
+  games.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
   camera, the sound and the clock.
@@ -251,8 +252,8 @@ other side, out of it, or onto a tile, which takes its place; a pill at its top 
 the seam between two. Your face can be dragged onto a half too. Nothing is refused, and the outline shows what a drop does.
 A click on a game's picture puts it on the stream.
 
-**One thing at a time is loud**, solid amber with its key: a wrong turn, a guest at the door, a permission prompt. The rest
-wait as outlines, each with its time. At rest nothing else wears a key; hold Alt and everything does, with what else it
+**One thing at a time is loud**, solid amber with its key: a wrong turn, a guest at the door, a permission prompt, a new
+build. The rest wait as outlines, each with its time. At rest nothing else wears a key; hold Alt and everything does, with what else it
 does to the thing in hand.
 
 **The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
@@ -302,21 +303,32 @@ typed over a job is long enough to send, the terminal says "↵ interrupts Claud
 to four, for nothing.
 
 **The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no
-playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
-HUD, so it never passes for a playtest. W, A, S, D or an arrow pressed there says big on the picture that Enter starts
-one. A playtest that ends leaves its report there, headed "Playtest over". A build that comes out while you play an older
-one waits for the end of the playtest: until then the window, its title and chat are the old one's, and a toast says the
-new one is there.
+playtest it drives the build on autopilot, in full colour, under a small **AUTOPILOT** and with none of the build's HUD.
+At its foot stands one big **Play**, with how far the next build is, or what is left to test. W, A, S, D or an arrow
+pressed there makes Play jump. When a playtest would test nothing, Play is small and grey and says why: all tested, bugs to
+fix first, or what is still being built.
+
+**A new build is an event.** Its title, drawn in its own style (`builds/titles/`), takes the whole stream for five seconds,
+over whatever is on it, with your face in front and the wall in its colours, and chat sees it for the first time. It waits
+for a breather: never in a Deadwatch wave you are fighting, a playtest, under a light or a wrong turn, nor while you type.
+Until then the desk shows the build before; Play pressed meanwhile brings the title at once. A title still waiting at
+midnight opens the next stream. A Deadwatch match stands still behind it.
+
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
-within a few seconds of seeing a bug. On the cheese the height and the falls stand over the picture and nothing else does,
-till the test's last 15 seconds. Words report one too: say what broke, or "bug", and while chat has your keys the
-Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
-recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes
-with the pointer at that corner. When VIBESLOP is fully built,
-**Publish** (P) waits beside **Play**. Publishing ends the run, so with every feature stamped P asks once, in a box just
-above the Publish button, and a second P while it shows publishes. With a feature still to stamp, P says how many are
-missing.
+within a few seconds of seeing a bug: a red chip beside the button counts them, and nothing covers the game. On the cheese
+the height and the falls stand over the picture and nothing else does, till the test's last 15 seconds. Words report one
+too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
+you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
+(`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner.
+
+**It ends in stamps.** The playtest's last picture stays, and every feature that came through is stamped on it, TESTED and
+its name, crooked, half a second apart, each with a thud that shakes the stream, while the count goes up: 3 of 8. A bug you
+reported gets a red one, IT'S BACK if its fix did not hold. Then one line for five seconds, "2 tested, 1 bug found", or how
+the playtest ended, and the autopilot is back; Enter plays again at any time. The first time you finish a build the green
+light comes on with them. So it does when nothing is left to test in all of VIBESLOP, and a gold one lands over the others:
+SHIP IT. From then on **Publish** (P) stands there, large and gold, before Play. Publishing ends the run, so P asks once, in
+a box just above the button, and a second P while it shows publishes. Before that P says how many features are missing.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"). The first five are prototypes. Then he has a new
@@ -462,20 +474,23 @@ read your 'responses' live to you". Words in capitals are shouted. The game take
 a name called out, a question answered, "let's go". Where a line is worth saying the box offers it in grey: a shout-out's
 greeting, the reply to a guest, the sponsor's slogan during an ad read. Each character buys a moment of talk.
 
-**The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). In the work row it is an envelope with the
-newest offer on it, and Alt+9 opens it as a letter there: who writes, what it pays, the reply to type and one main
-button. On the stream it is a light webmail, read as Gmail without Gmail's logo. Up and Down go through the mail,
-letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On a mail whose one answer is
-Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link worth clicking, such as the
-Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the mail turns down, such as a
-sponsor's before its reply is typed, says why in the mail ("Type the reply first: 23 letters to go."). Once a reply is
-begun, Backspace edits it. The letter closes when something else has the keys. Mail brings money (Streamr payouts,
-sales), token credit, sponsor deals, noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying you!" (user,
+**The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). In the work row it is an envelope with the stamp
+of who wrote the letter on top, and the sum in it if there is one. On top lies a guest's letter, then what brings money, a
+payout or an offer, then the rest, the newest first of each. Alt+9 opens it there: the letter comes out, whole at any size,
+and the next ones stick out behind it with their stamps. Everybody who writes has a stamp of their own, and what a letter is
+written on says what it is: a card, a cheque, a page from a notebook, printer paper, a prize, hate cut out of a newspaper. On
+the stream the inbox is an open envelope: chat reads the letter that stands in it, and what you write back is on the
+envelope. Up and Down go through the letters and Backspace archives. Enter does what the dark button says and is never
+turned down: on a letter that wants a reply it writes the reply out, and again, it sends it. Letters write the reply too, and
+once it is begun Backspace takes letters of it back. A trap's link is a click and no key; the address may be all that gives
+it away. Whoever you answer turns up in chat by name within half a minute and has something to say about it, beside their
+stamp, and that holds the top of the feed for six seconds as a big donation does. Some bring viewers. The letter closes when something else has the keys. Mail brings money (Streamr payouts,
+sales), token credit, sponsor deals, a little noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying you!" (user,
 2026-12-19) "also offers do scale based on stream size. nonlinearly, but they do scale." What a mail pays grows faster
-than the stream: the sum it names is its written sum times the stream's viewers over 95,000 to the power 1.5, counting
+than the stream: the sum it names is its written sum times the stream's viewers over 60,000 to the power 1.5, counting
 those watching when it came, or yesterday's average for the morning's mail (`INBOX.payViewers`, `INBOX.payPower`). A
-stream of 12,000 viewers is paid a twenty-second of the written sum, one of 50,000 about two fifths, and one of
-370,000 nearly eight times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad
+stream of 12,000 viewers is paid an eleventh of the written sum, one of 50,000 about three quarters, and one of
+370,000 fifteen times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad
 read: a click anywhere on the deal's line starts it, and you say the sponsor's line on stream once, smiling if the
 deal says so; the line names the key that talks it from where your keys are (Alt+1 and type, Enter in the Say box, or
 T in a game). Typed into the Say box as shown, the line is the read; spoken, it takes as long of talking as the line
@@ -564,15 +579,15 @@ over. The work brings bugs, each a named way the build breaks, and a playtest fi
 the next prompt on that feature fixes it first. Now and then a fix does not
 hold, and the bug comes back in a later playtest ("IT'S BACK").
 
-A playtest stamps a feature clean when you reach the build's goal with nothing of that feature showing, the feature
-fully built, and no known bug on it. A bug found on it later takes the stamp away.
+A playtest tests a feature when you reach the build's goal with nothing of that feature broken on the screen, the feature
+fully built, and no known bug on it. A bug found on it later undoes that. (In the code a tested feature is `stamped`.)
 
 **The car games are deleted when the mouse arrives** (MOUSE GAME (1), 4,700 points), and every open bug in them with
-them: the cleanest code is deleted code. The Roblox window says so once ("Deleted the car games. 7 bugs fixed."), and the
-night does. If you are driving one of them at that moment the playtest is over, and the mouse stands where the car was.
+them: the cleanest code is deleted code. The mouse's title throws them in the bin ("Deleted the car games. 7 bugs fixed."),
+and the night says so. If you are driving one of them at that moment the playtest is over and the title comes at once.
 What was still to build of them counts as built, a terminal still on them goes on with the mouse, and their
-stamps no longer count. From then on a build has only the mouse's features, of its tier and below. To publish, VIBESLOP
-must be fully built and all eight of those stamped. The Roblox window says how many still need a clean playtest.
+tests no longer count. From then on a build has only the mouse's features, of its tier and below. To publish, VIBESLOP
+must be fully built and all eight of those tested.
 
 ### Playing with keys alone
 
@@ -588,7 +603,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt, held | A number on everything it reaches, and what else it does to the thing in hand. |
 | Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Deadwatch or the Roblox window on stream, in place of the game there or of your face's half, else filling it. |
 | Alt+4 to Alt+7 | Focus terminal 1 to 4. |
-| Alt+9 | Open the mail on the first one still waiting, the newest. Again: put it away. |
+| Alt+9 | Open the mail on its top letter. Again: put it away. |
 | Alt+0 | Your face fills the stream. Again: back to its corner. |
 | Alt+Enter | What has the keys fills the stream. |
 | Alt+Left, Right | It takes that half of the stream; what filled it takes the other. |
@@ -600,7 +615,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest's line is open there, T answers it instead, playing or not. |
-| P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
+| P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |

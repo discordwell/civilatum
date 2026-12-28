@@ -26,6 +26,10 @@ const HAND = `
   const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const pair = (a, b) => { show(b); show(a); act({ type: 'desk/air', pane: a, zone: 'left' }); act({ type: 'desk/air', pane: b, zone: 'right' }); act({ type: 'desk/focus', pane: a }) }
   const call = () => { const at = s.clock.sec; s.guests.visit = { guest: s.guests.next, startedAt: at, endsAt: at + 180, hello: false, nextAt: at + 2, open: null, answered: 0, misread: 0, missed: 0 } }
+  const build = (points, tested) => { s.build.playtest = null; s.build.points = points; s.build.tier = s.build.opened = points >= 10000 ? 8 : 7; for (const f of Object.values(s.build.features)) f.stamped = false; for (const f of tested) s.build.features[f].stamped = true }
+  const title = (tier) => { calm(); s.build.tier = tier; s.build.arrival = { tier, from: tier - 1, closed: 30, at: s.clock.sec - 2 } }
+  const stamps = (stamped, found) => { s.build.playtest = null; for (const f of stamped) s.build.features[f].stamped = true; s.build.lastTest = { tier: 7, ended: 'goal', heldBy: null, goalReached: true, goalSec: 41, seconds: 44, progress: { have: 28, need: 28 }, distance: 28, falls: 1, longestFall: 4, missed: ['cubeWheel'], back: found.slice(0, 1), stamped, found, ships: found.length === 0, day: s.clock.day, at: s.clock.sec - 5.4 } }
+  const letter = (def) => { const m = { ...s.inbox.mail.at(-1), id: s.nextId++, def, kind: 'sponsor', state: 'read', due: { day: s.clock.day, sec: 360 }, chose: null, typed: 0 }; s.inbox.mail.push(m); act({ type: 'inbox/open', id: m.id }) }
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -40,15 +44,22 @@ const DESKS = [
   ['midRun', 'your face', "act({ type: 'desk/layout', slot: 3 })"],
   ['midRun', 'nothing on', "act({ type: 'desk/layout', slot: 0 }); s.desk.air = []; s.desk.faceFills = false"],
   ['midRun', 'mail open', "act({ type: 'desk/layout', slot: 1 }); act({ type: 'desk/focus', pane: 'inbox' })"],
+  ['midRun', 'the longest letter', "letter('washed-shoot')"],
   ['midRun', 'mail on the stream', "act({ type: 'desk/air', pane: 'inbox', zone: 'fill' })"],
+  ['midRun', 'mail beside Gacha', "layout(1, 'gacha'); act({ type: 'desk/air', pane: 'inbox', zone: 'right' })"],
+  ['midRun', 'mail on a third', "act({ type: 'desk/cut', pane: 'inbox', by: -1 })"],
+  ['midRun', 'the longest word on a third', "letter('hate-real-dev')"],
   ['midRun', 'chat leaves', "s.audience.interest = 0; s.audience.deadSec = 8"],
   ['agents', 'three terminals', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' })"],
+  ['agents', 'the envelope under two games', "act({ type: 'desk/layout', slot: 1 }); act({ type: 'desk/focus', pane: 'term:1' })"],
+  ['agents', 'the envelope among three games', "act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })"],
   ['agents', 'four terminals and mail', "act({ type: 'agents/open' }); act({ type: 'desk/layout', slot: 3 }); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a terminal typed into', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/focus', pane: 'term:2' }); for (let i = 0; i < 9; i++) act({ type: 'agents/mash', term: 2, keys: 1 })"],
   ['agents', 'a permission prompt', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/air', pane: 'gacha', zone: 'fill' }); const j = s.agents.terminals.find((t) => t.job); for (const t of s.agents.terminals) { t.job = structuredClone(j.job); t.job.pass.turn = null; t.job.pass.ask = { at: 0, command: ['Restart Studio (not responding)', 'Import 41 meshes from Downloads', 'Delete the old road and everything on it'][t.id % 3], risky: false, state: 'asking', waited: 0 } }"],
   ['agents', 'one of three terminals fills it', "calm(); term('term:1')"],
   ['agents', 'three terminals and mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a question beside the mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' }); ask(T[1])"],
+  ['agents', 'a question beside the longest letter', "letter('washed-shoot')"],
   ['agents', 'a wrong turn beside the mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' }); turn(T[1])"],
   ['agents', 'questions and turns in the row', "calm(); show('gacha'); ask(T[0]); turn(T[1]); ask(T[2])"],
   ['agents', 'a question on half the stream', "calm(); layout(1, 'term:1'); ask(T[0])"],
@@ -78,11 +89,21 @@ const DESKS = [
   ['jackpot', 'the jackpot', ''],
   ['playtest', 'a playtest', ''],
   ['playtest', 'a playtest fills', "act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })"],
-  ['playtest', 'a playtest beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
+  ['playtest', 'its stamps', "s.lights.on = null; stamps(['balance', 'jump', 'heap', 'wheel'], ['mouseWalks', 'cubeWheel', 'mouseMissing'])"],
+  ['playtest', 'the last stamp', "stamps(['wheel', 'mouse', 'balance', 'jump', 'heap'], [])"],
+  ['playtest', 'a light over its stamps', "light('happy'); stamps(['balance', 'jump'], ['mouseWalks'])"],
+  ['playtest', 'a playtest beside Gacha', "s.lights.on = null; act({ type: 'build/playtest' }); act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['lateRun', 'autopilot beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['midRun', 'a guest at the door', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' }); s.clock.sec = 60; s.guests.meter = 100"],
   ['midRun', 'a guest on call', "s.guests.visit = { guest: 'Potoooooooo', startedAt: s.clock.sec - 30, endsAt: s.clock.sec + 150, hello: true, nextAt: s.clock.sec + 90, open: { id: 1, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }, answered: 0, misread: 0, missed: 0 }"],
   ['defeat', 'a light', "act({ type: 'desk/show', pane: 'deadwatch' }); s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }"],
+  ['lateRun', 'what is left to test', "calm(); build(10000, ['balance']); show('roblox')"],
+  ['lateRun', 'what is left to test, on half the stream', "layout(1, 'roblox'); pair('roblox', 'gacha')"],
+  ['lateRun', 'what is left to test, off the stream', "show('gacha')"],
+  ['lateRun', 'Publish', "build(10000, Object.keys(s.build.features)); show('roblox')"],
+  ['lateRun', 'Publish on half the stream', "pair('roblox', 'gacha')"],
+  ['agents', 'a new build off the stream', "calm(); show('gacha'); s.build.tier = 6; s.build.opened = 5"],
+  ['agents', "a new build's title", "show('gacha'); title(6)"],
   ['fresh', 'setting up', ''],
   ['summary', 'the night', ''],
 ]
@@ -110,7 +131,7 @@ function look(least) {
     if (r.width < 1 || r.height < 1) continue
     // Transforms count: a pixel is a pixel.
     const px = parseFloat(getComputedStyle(el).fontSize) * (el.offsetWidth > 20 ? r.width / el.offsetWidth : 1)
-    if (px < least - 0.3 && !el.closest('.sm-slip')) say(el, `${px.toFixed(1)} px`)
+    if (px < least - 0.3 && !el.closest('.sm-slip, .sm-stamp')) say(el, `${px.toFixed(1)} px`)
     // What asks on the stream is whole in its place, and clear of your face (a check found the question cut away).
     const asks = el.closest('.tm-card, .tm-whole')
     if (asks) {
@@ -151,12 +172,25 @@ function look(least) {
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
   if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
+  // A letter is whole.
+  for (const el of document.querySelectorAll('.sm-sheet .words')) if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) say(el, 'a letter cut')
+  // A tile's words stand inside it.
+  for (const el of document.querySelectorAll('.sm-tile .in > *')) {
+    const r = el.getBoundingClientRect()
+    const tile = el.closest('.sm-tile').getBoundingClientRect()
+    if (r.height > 0 && (r.top < tile.top || r.bottom > tile.bottom)) say(el, 'cut by its tile')
+    const words = document.createRange()
+    words.selectNodeContents(el)
+    const w = words.getBoundingClientRect()
+    const stamp = el.closest('.sm-tile').querySelector('.sm-stamp')?.getBoundingClientRect()
+    if (r.height > 0 && stamp && Math.min(w.right, r.right) > stamp.left + 2 && r.bottom > stamp.top + 2 && r.top < stamp.bottom - 2) say(el, 'under its stamp')
+  }
   // What a guest asks is whole.
   for (const el of document.querySelectorAll('.sm-place.ask .big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
   // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build. An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you && state.senses.expr !== 'away')
-    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-dock, .rb-controls button, .sm-mood.worn')) {
+    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-foot > *, .rb-result, .rb-controls button, .sm-mood.worn')) {
       const r = el.getBoundingClientRect()
       const air = you.width * 0.14
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')
@@ -186,7 +220,7 @@ for (const [width, height] of SIZES) {
     if (open !== fixture) {
       await page.goto(`${base}?game=streamer&fixture=${fixture}&seed=7&voice=fake&speech=fake&camera=fake`)
       await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
-      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important }' })
+      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important }' })
       await page.evaluate(() => document.fonts.ready)
       open = fixture
     }

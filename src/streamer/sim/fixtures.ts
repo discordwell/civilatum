@@ -89,13 +89,16 @@ function agentsDay(seed: number): GameState {
 }
 
 /**
- * The playtest stage, live, with Big Cheese (beta) being played: one bug found and one not, the game window on stream. The view runs the engine from `build.playtest`; its report has not come back.
+ * The playtest stage, live, with Big Cheese (beta) being played: one bug found and one not, one feature tested and two that
+ * this test can, the game window on stream. The view runs the engine from `build.playtest`; its report has not come back.
  */
 function playtestStage(seed: number): GameState {
   const s = lateMorning(seed)
   setBugs(s, ['mouseWalks'], 'hidden')
   setBugs(s, ['cubeWheel'], 'known')
+  for (const f of ['balance', 'jump'] as const) s.build.features[f].stamped = false
   playFor(s, { ...expertKeeping, code: undefined }, 20, seed)
+  s.lights.on = null // whatever the bot won
   dispatch(s, { type: 'desk/show', pane: 'roblox' })
   dispatch(s, { type: 'desk/air', pane: 'roblox', zone: 'fill' })
   dispatch(s, { type: 'build/playtest' })

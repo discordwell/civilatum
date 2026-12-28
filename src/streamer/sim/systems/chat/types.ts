@@ -3,8 +3,11 @@
 // for the money that comes in. Everything the chat window shows is here, so a bot reads chat the way a player does.
 import type { AlertKind, AskOutcome, ShoutOutcome } from '../../../content/chat'
 
-/** How a viewer's message is painted: an @ mention, a rainbow name, a guest of the stream, an ask aimed at xQc. */
-export type Paint = 'plain' | 'mention' | 'rainbow' | 'guest' | 'ask'
+/**
+ * How a viewer's message is painted: an @ mention, a rainbow name, a guest of the stream, an ask aimed at xQc, somebody
+ * whose letter he answered.
+ */
+export type Paint = 'plain' | 'mention' | 'rainbow' | 'guest' | 'ask' | 'letter'
 
 /** The badge before a name. */
 export type Badge = 'sub' | 'og' | 'gifter' | 'vip' | 'mod'

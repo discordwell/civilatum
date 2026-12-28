@@ -8,6 +8,7 @@ import type { DeadwatchStatus } from '../../../deadwatch/report'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { feedAudience, openMoment } from '../audience'
+import { titleUp } from '../build/arrival'
 import { light } from '../lights'
 import { DEADWATCH } from './tuning'
 
@@ -26,14 +27,15 @@ export function endingNow(s: GameState): 'won' | 'lost' | null {
 }
 
 /**
- * How the play reads now: the last report's status, or idle once it is stale. A match's ending is a show, whatever the
- * hands did before it and do meanwhile. Regression (the testers of 2026-12-28): it kept the reading of the seconds before
- * it, nothing after a death, and YOU LOSE took interest from 61 to 6 and viewers from 58,000 to 35,000.
+ * How the play reads now: the last report's status, or idle once it is stale. Behind a new build's title the match stands
+ * still, and reads as it did. A match's ending is a show, whatever the hands did before it and do meanwhile. Regression (the
+ * testers of 2026-12-28): it kept the reading of the seconds before it, nothing after a death, and YOU LOSE took interest
+ * from 61 to 6 and viewers from 58,000 to 35,000.
  */
 export function deadwatchStatus(s: GameState): DeadwatchStatus {
   if (endingNow(s)) return PLAYED
   const r = s.deadwatch.last
-  return r !== null && s.clock.sec - r.at <= DEADWATCH.staleSec ? r.status : IDLE
+  return r !== null && (s.clock.sec - r.at <= DEADWATCH.staleSec || titleUp(s) !== null) ? r.status : IDLE
 }
 
 /**

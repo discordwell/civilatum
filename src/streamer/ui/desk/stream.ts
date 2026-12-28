@@ -3,6 +3,7 @@
 import { isGamePane, onAir, shownOn } from '../../sim/systems/desk'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
 import { termOf } from '../../sim/systems/agents'
+import { titleUp } from '../../sim/systems/build'
 import { endingNow } from '../../sim/systems/deadwatch'
 import { bigWinOn } from '../../sim/systems/gacha'
 import { farewell } from '../../sim/systems/guests'
@@ -67,8 +68,8 @@ const wanted = (s: GameState): PaneId[] => {
   return shownOn(s.desk).filter((p, _, { length }) => length === 1 || p === s.desk.focus || asks.includes(p) || onStage(s, p))
 }
 
-/** Your face is cut out over the stream, unless it has the stream or a half of it to itself. */
-export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam')
+/** Your face is cut out over the stream, unless it has the stream or a half of it to itself; a new build's title lies over that too. */
+export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam') || titleUp(s) !== null
 
 /**
  * A light wants a face: it stands large, unless chat is walking out, a guest stands over it, or it would cover something
@@ -83,7 +84,8 @@ export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audi
  */
 function homeSide(s: GameState): 'left' | 'right' {
   const [left, right] = shownOn(s.desk)
-  if (peopleOn(s) || !left || !right) return 'right'
+  // A title keeps the right corner free for it.
+  if (peopleOn(s) || titleUp(s) || !left || !right) return 'right'
   const shares = onAir(s.desk).panes
   const third = (p: PaneId): boolean => (isGamePane(p) || stiff(p)) && formOf(shares[p]!) === 'narrow'
   if (third(left) || third(right)) return third(left) ? 'right' : 'left'
@@ -138,8 +140,8 @@ export const faceOver = (s: GameState, slot: Slot, g: Grid = grid()): Box | null
 
 /**
  * What a slot gives up for your face. A light makes the face grow for a while, and what is wanted makes room for that and
- * for the sign over it: a terminal, the machine and the mail stand beside it, and the dead of Deadwatch write their words
- * there. The rest keeps the room it always gives, so nothing jumps, least of all under a car being driven.
+ * for the sign over it: a terminal and the machine stand beside it, the dead of Deadwatch write their words there, and the
+ * mail finds a place for its letter itself. The rest keeps the room it always gives, so nothing jumps, least of all under a car being driven.
  */
 export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
   // During a call your face has a column of its own.
@@ -150,7 +152,7 @@ export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
   if (!head) return NO_ROOM
   const { w } = head
   const cover = big ? { ...head, y: 0, h: g.sh } : head
-  if (slot.pane === 'deadwatch' || (!big && !stiff(slot.pane))) return { left: 0, right: 0, cover }
+  if (slot.pane === 'deadwatch' || slot.pane === 'inbox' || (!big && !stiff(slot.pane))) return { left: 0, right: 0, cover }
   return side === 'left' ? { left: w, right: 0, cover } : { left: 0, right: w, cover }
 }
 

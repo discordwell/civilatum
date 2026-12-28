@@ -445,6 +445,13 @@
 .sm-deal .what {
   min-width: 0;
 }
+.sm-deal .how {
+  flex: none;
+  white-space: nowrap;
+}
+.sm-deal .how .sm-key {
+  margin: 0 2px;
+}
 .sm-deal .left {
   color: var(--sm-text);
 }
@@ -471,9 +478,6 @@
   height: 4px;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--sm-good) calc(var(--p) * 100%), rgba(214, 236, 240, 0.16) 0);
-}
-.sm-mail .sm-deal {
-  color: var(--sm-ink-2);
 }
 
 /* As they come, the room takes their colour, brightest on their side. */
