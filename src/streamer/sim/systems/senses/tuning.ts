@@ -35,6 +35,9 @@ export const SENSES = {
   // packing or driving, out-talked a player driving and calling out. A press counts only while the hands play.
   /** A playtest is being played while it took the player's input within this long (stream/played). */
   playedSec: 3,
+  /** After a wave or a drive, what waited for his hands comes one by one for this long, so many seconds apart. */
+  breatherSec: 15,
+  apartSec: 3,
   /** Silence this long is dead air: the "..." bubble over the face. Chat waits longer to ask (CHAT.silence). */
   deadAirSec: 5,
   /** A neutral face held this long before the camera reads as bored. */

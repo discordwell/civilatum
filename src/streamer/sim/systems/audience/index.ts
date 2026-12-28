@@ -28,7 +28,7 @@ export const DEFAULT_INPUTS: AudienceInputs = {
   playtesting: false,
   gacha: { rate: 1, bet: 0, auto: false },
   deadwatch: { perf: 0.5, autopilot: false, idle: false, away: false },
-  asksAnswered: null,
+  answered: false,
   codeCan: false,
   codeTyping: false,
   guests: false,
@@ -744,8 +744,8 @@ export function faceFactor(s: GameState): number {
   return clamp(raw, T.faceMin, T.faceMax)
 }
 
-/** Chat: how many of its recent asks you answered. */
-export const chatFactor = (s: GameState): number => T.chatBase + T.chatGain * (s.audience.inputs.asksAnswered ?? T.chatNoAsks)
+/** Chat: whether you have answered anybody lately. */
+export const chatFactor = (s: GameState): number => (s.audience.inputs.answered ? T.chatAnswered : T.chatQuiet)
 
 /** Two-track: talking about one thing while typing another, up to x1.25. */
 export const twoTrackFactor = (s: GameState): number => 1 + T.twoTrackGain * s.senses.twoTrack.combo * s.senses.twoTrack.credit

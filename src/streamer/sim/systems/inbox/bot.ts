@@ -5,7 +5,7 @@
 import { MAIL_BY_ID } from '../../../content/mail'
 import type { MailDef } from '../../../content/mail'
 import type { Action, GameState } from '../../types'
-import { openLine } from '../guests'
+import { keyedReply, openLine } from '../guests'
 import { CLOCK } from '../clock'
 import { replyOf, waiting } from './index'
 import type { Mail } from './types'
@@ -59,8 +59,7 @@ export function mailActions(s: GameState, bot: MailBot): Action[] {
   if (line && bot.guests === 'answer') {
     bot.answerAt ??= now + ANSWER_AFTER_SEC
     if (now >= bot.answerAt) {
-      const wrong = line.def.ask?.wrong ?? -1
-      out.push({ type: 'guests/answer', id: line.id, option: wrong === 0 ? 1 : 0 })
+      out.push({ type: 'guests/answer', id: line.id, option: keyedReply(line.def) })
       bot.answerAt = null
     }
     return out

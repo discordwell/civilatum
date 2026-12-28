@@ -166,7 +166,7 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       return { words, keys: [altCap(PANE_KEY[other]), altCap('↵')], fix: F.fillIt }
     }
     case 'asks':
-      return { words: T.asks, keys: [altCap(PANE_KEY.chat)], fix: F.answer }
+      return handsOnGame(s) ? { words: T.asks, keys: ['T'], fix: F.answers } : { words: T.asks, keys: [altCap(PANE_KEY.chat)], fix: F.answer }
     case 'guest':
       return { words: fill(T.guest, { guest: s.guests.bye?.guest ?? 'The guest' }), keys: [], fix: '' }
     case 'worn':

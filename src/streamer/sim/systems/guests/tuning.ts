@@ -44,7 +44,6 @@ export const GUESTS_TUNING = {
   lineGap: 3, // and at least this long after it closed
   lineWindow: 20, // seconds to answer a line
   answerBump: 2,
-  misreadBump: -1, // the reply that misreads the line: chat writes "he didn't read it"
   missBump: -3,
   missCutSec: 7.5, // 15 in-game minutes off the event for each line left on read
   fanBonus: 0.1, // fans +10% at the end of the day a guest came

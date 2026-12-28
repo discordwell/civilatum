@@ -1,7 +1,8 @@
 // Chat: the stream's simulated chat (stream.md sections 6, 7 and 14; SPEC sections 6 and 7). Lines about what is on
 // stream in chat's mood, bursts of one token, asks aimed at the streamer, rainbow names to shout out, and the alerts
 // for the money that comes in. Everything the chat window shows is here, so a bot reads chat the way a player does.
-import type { AlertKind, AskOutcome, NewsKind, ShoutOutcome } from '../../../content/chat'
+import type { AnswerHow, Want } from '../../../content/asks'
+import type { AlertKind, NewsKind, ShoutOutcome } from '../../../content/chat'
 
 /**
  * How a viewer's message is painted: an @ mention, a rainbow name, a guest of the stream, an ask aimed at xQc, somebody
@@ -22,6 +23,7 @@ export interface ChatMessage {
   badge: Badge | null
   text: string
   paint: Paint
+  re?: string // what he had just said to them: a viewer answers his answer
 }
 
 /** A sub, a gift, a donation, a raid: who, the row's words, and what they wrote with it. */
@@ -46,30 +48,35 @@ export interface ChatNotice {
 
 export type ChatLine = ChatMessage | ChatAlert | ChatNotice
 
-/** question: answered by talking or a reply key. demand: met by doing it. guest: a guest's line, like a question. */
-export type AskKind = 'question' | 'demand' | 'guest'
+/** One thing he can say to an ask, and what its asker makes of it. */
+export interface Reply {
+  how: AnswerHow
+  say: string
+  back: string
+}
 
-/** What a demand wants: a source on half the stream, your face filling it, a bigger bet, or anything at all. */
-export type Want = 'gacha' | 'deadwatch' | 'roblox' | 'terminal' | 'cam' | 'bet' | 'anything'
-
-/** A message aimed at xQc with a clock on it (stream.md section 7). Its id is its line's id. */
+/**
+ * A viewer wants something of him, with a clock on it (content/asks.ts): a question, or a demand, which is met by doing
+ * it. Its id is its line's id.
+ */
 export interface Ask {
   id: number
-  kind: AskKind
   from: string
   hue: number
   text: string
-  keywords: string[] // said aloud, any one answers it
-  replies: string[] // what xQc can say, by key 1, 2, 3
-  wrong: number | null // the reply that misreads the ask; null when none does
+  keys: string[] // said aloud, any one answers it
+  replies: Reply[] // in the card's order, by key 1, 2, 3
+  quote: string // what chat repeats of the misheard one
   wants: Want | null // a demand's
   betAt: number // the Gacha bet when it opened: a 'bet' demand wants more
   at: number
   until: number
+  stood: number // seconds its clock stood still because a game had both his hands
   talk: number // seconds talked while aimed at it
-  answer: number // interest for an answer at once; less as its clock runs down
-  miss: number // interest for missing or misreading it
 }
+
+/** How an ask ended: he said something, he did what it wanted, or nobody said anything and it faded. */
+export type AskEnd = 'answered' | 'met' | 'faded'
 
 /** How a shout-out reached chat: a name heard, a name typed in a Say line, or talking while pointing at it. */
 export type ShoutVia = 'speech' | 'typed' | 'talk'
@@ -101,6 +108,7 @@ export interface Echo {
   text: string
   from: string | null // null: any chatter
   paint: Paint
+  re?: string // said whatever room there is: they answer what he told them
 }
 
 /** What owns chat for a while after it is over: the mouse's fall, a playtest's goal, or its result (stage.ts). */
@@ -132,16 +140,14 @@ export interface Hearing {
   at: number // clock sec of its last words
   topics: number[]
   quoted: boolean
-  taken: boolean // it named a viewer or answered an ask: the line was theirs
+  taken: boolean // it named a viewer: the line was theirs
 }
 
 /** One stream's chat, for the summary. */
 export interface ChatDay {
   lines: number
   asks: number
-  answered: number // questions and guests answered, demands met or talked out of
-  misread: number
-  missed: number
+  answered: number // or done
   rainbows: number
   shoutouts: number
   rainbowsMissed: number
@@ -163,11 +169,13 @@ export interface ChatState {
   morning: News[] // yesterday's
   log: ChatLine[] // the newest last, at most CHAT.logMax
   title: string // pinned at the top of chat
-  asks: Ask[]
+  ask: Ask | null
   rainbow: Rainbow | null
   selected: number | null // an ask's or the rainbow's id: keys and talk go to it
   pointed: number | null // the pointer rests on it: point and talk
-  closed: { at: number; ok: boolean }[] // asks closed lately, for the share answered
+  closed: { at: number }[] // answered or done in the last minute
+  air: { on: string; at: number } // what the stream shows, and since when
+  laughs: number // clock sec until which its faces laugh, whatever it thinks of the stream
   owed: number // lines owed to the feed
   waves: Wave[]
   echoes: Echo[]
@@ -184,20 +192,20 @@ export interface ChatState {
   pendingDono: { amount: number; from: string } | null // a shout-out's donation, so its alert names the viewer
   asked: number // how many times chat has asked where he went in the silence under way (silence.ts); 0 while he talks
   rainbowsSeen: string[] // viewers met this run, oldest first, so a name does not come back soon
-  asksSeen: string[] // asks used lately
+  asksSeen: string[] // the text of every ask of this run, in the order they came
   today: ChatDay
   yesterday: ChatDay | null
 }
 
 export type ChatAction =
   | { type: 'chat/select'; id: number | null } // a click on an ask or a rainbow name; null lets go
-  | { type: 'chat/cycle'; dir: 1 | -1 } // Up and Down in chat: the next ask or rainbow name
   | { type: 'chat/point'; id: number | null } // the pointer rests on an ask or a rainbow name: point and talk
-  | { type: 'chat/reply'; option: number; id?: number } // 1, 2 or 3 in chat: say that reply (to the selected ask)
+  | { type: 'chat/reply'; option: number; id?: number } // 1, 2 or 3 in chat: say that reply to the ask
 
 export type ChatEvent =
-  | { type: 'chat/ask'; id: number; kind: AskKind }
-  | { type: 'chat/askClosed'; id: number; kind: AskKind; end: AskOutcome; points: number }
+  | { type: 'chat/ask'; id: number }
+  // `reply`: what he said, when it was one of the ask's own; the page has it said (ui/say.ts).
+  | { type: 'chat/askClosed'; ask: Ask; end: AskEnd; reply: Reply | null }
   | { type: 'chat/rainbow'; id: number; name: string }
   | { type: 'chat/shoutout'; id: number; name: string; outcome: ShoutOutcome; via: ShoutVia }
   | { type: 'chat/rainbowLeft'; id: number; name: string }

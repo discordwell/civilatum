@@ -14,6 +14,12 @@ export interface OpenLine {
   until: number // clock sec its answer window closes
 }
 
+/** What he said to a guest; `quote` is what chat makes of it when he misheard them. */
+export interface GuestReply {
+  say: string
+  quote: string | null
+}
+
 /** One guest event: one guest, one call tile. Never two at once. */
 export interface Visit {
   guest: GuestId
@@ -23,7 +29,6 @@ export interface Visit {
   nextAt: number // clock sec the next line may open
   open: OpenLine | null
   answered: number
-  misread: number
   missed: number
 }
 
@@ -34,7 +39,6 @@ export interface GuestsDay {
   visitSec: number // seconds they were on call today
   lines: number
   answered: number
-  misread: number
   missed: number
 }
 
@@ -64,7 +68,8 @@ export type GuestsEvent =
   | { type: 'guests/invite'; guest: GuestId } // the inbox delivers the guest's email
   | { type: 'guests/arrive'; guest: GuestId; seconds: number; credit: number }
   | { type: 'guests/line'; id: number; line: string; guest: GuestId; text: string; setup?: string; until: number }
-  | { type: 'guests/answered'; id: number; guest: GuestId; right: boolean; via: Via | 'reply' }
+  // `reply`: the one of the line's three he said, unless he found his own words.
+  | { type: 'guests/answered'; id: number; guest: GuestId; via: Via | 'reply'; reply: GuestReply | null }
   | { type: 'guests/missed'; id: number; guest: GuestId } // left on read: the call gets shorter
   | { type: 'guests/bye'; guest: GuestId; line: string; text: string } // as the call ends, before guests/leave
   | { type: 'guests/leave'; guest: GuestId; answered: number; missed: number }

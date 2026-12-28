@@ -1,6 +1,7 @@
 // Every system puts lines, cards and waves of emotes into the one column chat has. On a check of 2026-12-28 each of them
 // was fine alone, and together they carried the best lines off in a second and answered cards that said nothing.
 import { expect, it } from 'vitest'
+import { QUESTIONS } from '../../../content/asks'
 import { BUG_CHAT, DONATIONS, MONEY_CHAT } from '../../../content/chat'
 import { step } from '../../core'
 import { fixtureState } from '../../fixtures'
@@ -12,7 +13,7 @@ import { isSentence, noteSaid } from './words'
 it('what somebody writes stays until it can be read, however loud the moment', () => {
   const s = fixtureState('playtest')
   s.chat.log = []
-  openAsk(s, { kind: 'question', text: 'is it out', keywords: [], replies: ['no'] })
+  openAsk(s, QUESTIONS.game[0]!)
   for (let t = 0; t < CHAT.askSec - 1; t += TICK_SEC) {
     if (Math.round(t / TICK_SEC) % 10 === 0) {
       chatBurst(s, 'gag', 4)

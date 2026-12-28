@@ -2,7 +2,7 @@
 // else on the stream it is cut out (FaceOut.tsx).
 import { YouFace } from '../../senses/YouFace'
 import { useGame } from '../../store'
-import { FaceBubble, FaceHint, Mood } from './FaceOut'
+import { FaceTop, Mood } from './FaceOut'
 import { faceNow } from './you'
 import './facecam.css'
 
@@ -12,10 +12,7 @@ export default function FacecamBody() {
   return (
     <div className="sm-facecam" data-expr={s.senses.expr}>
       <YouFace className="sm-face" pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
-      <span className="sm-face-top">
-        <FaceBubble now={now} />
-        <FaceHint hint={now.hint} />
-      </span>
+      <FaceTop s={s} now={now} />
       <Mood s={s} />
     </div>
   )

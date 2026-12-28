@@ -6,7 +6,7 @@ import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { deadwatchReturning } from '../audience'
 import { autoPlaying, handPlaying } from '../gacha'
 import { openLine } from '../guests'
-import { deadwatchStatus } from '../deadwatch'
+import { DEADWATCH, deadwatchStatus } from '../deadwatch'
 import { soundKey } from './sound'
 import { SENSES } from './tuning'
 import type { CameraRead, Expr, HandsGame, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
@@ -32,6 +32,8 @@ function fresh({ config, camera, bestTwoTrackSec, gear }: Carried): SensesState 
     voice: { speaking: false, level: 0, yell: false, at: LONG_AGO },
     say: { chars: 0, airUntil: 0 },
     playedAt: LONG_AGO,
+    fullAt: LONG_AGO,
+    cameAt: LONG_AGO,
     talking: false,
     chatHears: false,
     talkCredit: 0,
@@ -82,6 +84,7 @@ export const sensesSystem: System = {
   tick(s, dt) {
     const v = s.senses
     const now = s.clock.sec
+    if (handsFull(s)) v.fullAt = now
     const mic = micSpeaking(s)
     v.talking = mic || now < v.say.airUntil
     hearTalk(s, mic, dt)
@@ -181,13 +184,16 @@ export const sensesSystem: System = {
         break
       case 'stream/callout': {
         const game = handsOnGame(s)
-        // (play-w3f defect 3) With a guest's line open, T is the reply to them: every key is the game's, so it is the
-        // keys player's one way to answer there. A reply is about the line, not the game, so it needs no play.
+        // (play-w3f defect 3) With a guest's line open, T is the reply to them, and else to the viewer who asks: every key
+        // is the game's, so it is the keys player's one way to answer there. A reply is about the line, not the game, so
+        // it needs no play.
         const line = openLine(s)
-        if (!game || (!line && !handsPlaying(s))) break
+        const ask = line ? null : s.chat.ask
+        if (!game || (!line && !ask && !handsPlaying(s))) break
         const until = now + SENSES.calloutSec
         v.say.airUntil = Math.max(v.say.airUntil, until)
-        emit(s, line ? { type: 'stream/calledOut', game, until, to: `guest:${line.id}`, line: line.line } : { type: 'stream/calledOut', game, until })
+        const to = line ? `guest:${line.id}` : ask ? `ask:${ask.id}` : undefined
+        emit(s, { type: 'stream/calledOut', game, until, ...(to && { to }) })
         break
       }
     }
@@ -204,7 +210,7 @@ export const sensesSystem: System = {
  * are just going to be so annoyed". So a call-out is a press each time, never a held key or an idle one: one press is
  * one line of SENSES.calloutSec on the air, from the press, and a press while a line is on the air starts the next
  * from then instead of banking. What it is worth is hearTalk's to say: the same as a Say line's air. While a guest's
- * line is open a call-out is the reply to it instead, and answers it (play-w3f defect 3).
+ * line is open a call-out is the reply to it instead, and answers it (play-w3f defect 3); so it is to a viewer's ask.
  */
 export function handsOnGame(s: GameState): HandsGame | null {
   const p = s.desk.focus
@@ -228,6 +234,38 @@ export function handsPlaying(s: GameState): boolean {
   if (game === 'deadwatch') return deadwatchStatus(s).kind === 'active' || deadwatchReturning(s)
   if (game === 'gacha') return handPlaying(s) || autoPlaying(s)
   return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
+}
+
+/**
+ * A game has both his hands: a wave of Deadwatch or a playtest. Meanwhile no clock runs, on an ask, a name, a wrong turn, a
+ * guest's line or a letter, and nothing that needs other keys comes. Not at the slot machine nor in a terminal: there the
+ * crowding is the fun.
+ */
+export function handsFull(s: GameState): boolean {
+  const game = handsOnGame(s)
+  if (game !== 'deadwatch') return game === 'roblox'
+  const { last } = s.deadwatch
+  return last?.phase === 'play' && s.clock.sec - last.at <= DEADWATCH.staleSec
+}
+
+/**
+ * Whether something that needs other keys than the game's may come now: a name, a wrong turn, a question from Claude. What
+ * waited for his hands comes one at a time once they are free.
+ */
+export function roomFor(s: GameState): boolean {
+  const { fullAt, cameAt } = s.senses
+  const now = s.clock.sec
+  return !handsFull(s) && (now - fullAt > SENSES.breatherSec || now - cameAt >= SENSES.apartSec)
+}
+
+/** It came. */
+export const came = (s: GameState): void => void (s.senses.cameAt = s.clock.sec)
+
+/** A line of his goes on the air: he says it, and it is talk for as long as its letters take. */
+export function sayAloud(s: GameState, text: string): void {
+  const v = s.senses
+  const sec = Math.max(SENSES.calloutSec, text.length / SENSES.airCharsPerSec)
+  v.say.airUntil = Math.max(v.say.airUntil, s.clock.sec + sec)
 }
 
 /** A camera reads the face; without one it is the keys player's, which lives by itself. */

@@ -98,7 +98,7 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
           ({ guest, share, own }) => {
             const s = window.streamer.getState()
             const at = s.clock.sec
-            s.guests.visit = guest ? { guest: 'roon', startedAt: at, endsAt: at + 400, hello: true, nextAt: at + 300, open: null, answered: 0, misread: 0, missed: 0 } : null
+            s.guests.visit = guest ? { guest: 'roon', startedAt: at, endsAt: at + 400, hello: true, nextAt: at + 300, open: null, answered: 0, missed: 0 } : null
             s.guests.bye = s.lights.on = s.gacha.bigWin = null
             Object.assign(s.desk, { air: ['gacha', 'term:1'], cut: share, focus: 'gacha' })
             Object.assign(s.gacha, { open: 4, bet: own === 'for sale' ? 20 : 2500, autoOwned: own !== 'for sale', auto: false }) // 20 has the longest words
@@ -142,7 +142,7 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
           ({ guest, feeling, air }) => {
             const s = window.streamer.getState()
             const at = s.clock.sec
-            s.guests.visit = guest ? { guest: 'roon', startedAt: at, endsAt: at + 400, hello: true, nextAt: at + 300, open: null, answered: 0, misread: 0, missed: 0 } : null
+            s.guests.visit = guest ? { guest: 'roon', startedAt: at, endsAt: at + 400, hello: true, nextAt: at + 300, open: null, answered: 0, missed: 0 } : null
             s.guests.bye = s.gacha.bigWin = null
             Object.assign(s.audience, { interest: 70, deadSec: 0 }) // no sign while chat walks out
             s.lights.on = { feeling, cue: 'deadwatch', at, until: at + 15, face: 'none', rightSec: 0, judgedSec: 0 }

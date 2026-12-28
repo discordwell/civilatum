@@ -11,6 +11,28 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, one asks at a time, and nothing runs out while a game has both hands
+
+- **What**: one ask at a time (`CHAT.asksOpenMax` 3 -> gone), the next 4 to 8 s after the last closed (`askGap`; every 7 to 12 s
+  before, `askEvery`). An ask missed or misread cost 1 point of interest (`missPoints`), a guest's line misread 1
+  (`GUESTS_TUNING.misreadBump`): now a missed ask costs nothing and a misheard answer pays like any other. The chat factor went
+  by the share of asks answered in the last minute, 0.8 + 0.3 x the share, 0.95 with none closed: now 1.05 for a minute after
+  any answer, else 0.95 (`AUDIENCE.chatAnswered`, `chatQuiet`). For 30 s after the stream shows something new nobody demands
+  anything but a bigger bet (`peaceSec`). An answer picked, or given with T, is on the air for its letters over 8 a second, 3 s
+  at least. While a wave of Deadwatch or a playtest has the keys, the clocks of an ask, a rainbow name, a wrong turn (its job
+  waits and costs nothing), a guest's line and a letter with one of its own stand still, and a name, a wrong turn or an Allow?
+  comes only after it, 3 s apart for 15 s (`SENSES.apartSec`, `breatherSec`); an ask that has stood 20 s of it goes within 5 s after
+  (`stoodSec`, `lastCallSec`); a turn or an Allow? still waiting when its pass ends
+  is gone, and the pass lands whole.
+- **Why**: the testers: "When I am shooting, five things want me at once and each is three keys away"; "The funniest answer
+  to a question is the wrong one, and it costs me"; "Chat asked me 'did u sleep' five times in two days."
+- **Expect**: whoever plays Deadwatch or tests much loses less to wrong turns he could not steer, and nobody who leaves chat
+  alone sinks for it. Whoever answered nearly everything is a twentieth worse off.
+- **Measured**: `streamer-season.ts 3 best,expert,keys,person,brute,weak 60`, the day each run publishes, with the climb of the
+  entry below in it, and in brackets that entry's: best 5 5 5 (6 5 6), expert 6 6 7 (6 7 6), keys 8 8 8 (8 8 8), person 8 8 8
+  (9 8 9), brute 10 11 11 (11 12 11), weak 10 10 9 (11 11 11).
+- **What happened**:
+
 ## 2026-12-28: Big Cheese, the check of the climb put right
 
 - **What**: a lean key still down after a fall cannot tip him for 1.5 s (`T.stale`, new). A slip lasts 1.7 s (2.0 to 2.2), out

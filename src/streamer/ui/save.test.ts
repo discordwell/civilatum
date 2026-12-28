@@ -129,7 +129,7 @@ it('a run saved over words this version no longer has goes on without them', () 
   s.inbox.deals.push({ kind: 'offAir', mail: 9001, def: 'since deleted', pays: 1, source: 'deadwatch', broken: false })
   const { sec } = s.clock
   s.guests.visit = {
-    ...{ guest: 'bcherny', startedAt: sec, endsAt: sec + 100, hello: true, nextAt: sec + 30, answered: 0, misread: 0, missed: 0 },
+    ...{ guest: 'bcherny', startedAt: sec, endsAt: sec + 100, hello: true, nextAt: sec + 30, answered: 0, missed: 0 },
     open: { id: 9002, line: 'since deleted', guest: 'bcherny', at: sec, until: sec + 10 },
   }
   s.chat.rainbow = { id: 9003, viewer: 'since deleted', name: 'x', say: 'x', text: 'x', at: sec, until: sec + 10, talk: 0 }

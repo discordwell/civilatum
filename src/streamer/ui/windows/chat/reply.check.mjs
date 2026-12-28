@@ -38,21 +38,21 @@ for (const [width, height] of [
       const s = st.getState()
       st.act({ type: 'desk/focus', pane: s.desk.air[0] ?? 'term:1' })
       const now = st.getState()
-      now.chat.asks = []
+      now.chat.ask = null
       now.chat.nextAsk = now.clock.sec
       return now.desk.focus
     })
-    await page.waitForFunction(() => window.streamer.getState().chat.asks.length > 0, null, { timeout: 15000 })
+    await page.waitForFunction(() => window.streamer.getState().chat.ask !== null, null, { timeout: 15000 })
     await page.waitForTimeout(400)
     const target = await sim(() => {
-      const li = document.querySelector('[data-pane="chat"] .sm-ask.front .sm-ask-replies li')
+      const li = document.querySelector('[data-pane="chat"] .sm-ask .sm-ask-replies li')
       const b = li?.getBoundingClientRect()
       const s = window.streamer.getState()
       const id = li?.closest('[data-ask]')?.getAttribute('data-ask') ?? null
       return b && b.width > 0 ? { x: b.x + b.width / 2, y: b.y + b.height / 2, id: Number(id), focus: s.desk.focus } : null
     })
     if (!target) {
-      expect(false, `${where}: the front ask's reply 1 is drawn`)
+      expect(false, `${where}: the ask's reply 1 is drawn`)
       continue
     }
     expect(target.focus !== 'chat', `${where}: ${away} has the keys, not chat`)
@@ -63,7 +63,7 @@ for (const [width, height] of [
     await page.waitForTimeout(250)
     const after = await sim((id) => {
       const s = window.streamer.getState()
-      return { open: s.chat.asks.some((a) => a.id === id) }
+      return { open: s.chat.ask?.id === id }
     }, target.id)
     expect(!after.open, `${where}: mouse down, ${HOLD_MS} ms, mouse up on reply 1 answers the ask`)
     await page.mouse.move(width / 2, 4)

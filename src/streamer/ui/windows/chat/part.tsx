@@ -178,8 +178,8 @@ function Panel() {
         <dd data-slow>{frames.slow}</dd>
         <dt>Interest</dt>
         <dd>{s.audience.interest.toFixed(0)}</dd>
-        <dt>Asks open</dt>
-        <dd>{s.chat.asks.length}</dd>
+        <dt>Asked today</dt>
+        <dd>{s.chat.today.asks}</dd>
       </dl>
       <Jump to="emotes">
         <span aria-hidden="true"><Emote word="LOL" /> <Emote word="SAJ" /> <Emote word="GAMBA" /></span>

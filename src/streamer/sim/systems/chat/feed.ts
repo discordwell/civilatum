@@ -87,11 +87,11 @@ function push<L extends ChatLine>(s: GameState, line: L): L {
 const mentions = (text: string): boolean => /@\{ch\}/i.test(text)
 
 /** A viewer types a line. */
-export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint): ChatMessage {
+export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint, re?: string): ChatMessage {
   const p = paint ?? (mentions(text) ? 'mention' : 'plain')
   const id = s.nextId++
   if (isSentence(text)) s.chat.lately = [...s.chat.lately, s.clock.sec].slice(-CHAT.sentencesPerSec)
-  return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p })
+  return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p, ...(re && { re }) })
 }
 
 /** Rows no card takes from the column: an ask with its replies, a guest's line, a name to shout out, a big donation. */
@@ -100,7 +100,7 @@ function freeRows({ chat, guests, clock }: GameState): number {
   const stands = (l: ChatLine): boolean =>
     l.kind === 'alert' && l.alert === 'donation' && l.amount >= from && clock.sec - l.at < sec
   const taken =
-    (chat.asks.length > 0 ? CHAT.askRows : 0) +
+    (chat.ask ? CHAT.askRows : 0) +
     (guests.visit?.open ? CHAT.askRows : 0) +
     (chat.rainbow ? CHAT.nameRows : 0) +
     (chat.log.some(stands) ? rows : 0)
@@ -112,6 +112,7 @@ const wrapped = (letters: number): number => Math.ceil(letters / CHAT.rowLetters
 function rowsOf(l: ChatLine): number {
   if (l.kind === 'alert') return 1.5 + wrapped(l.message.length)
   if (l.kind === 'notice') return 1
+  if (l.re) return 1.6 + wrapped(l.re.length)
   return isCry(l.text) ? CHAT.emoteRows : wrapped(l.text.length + l.from.length)
 }
 
@@ -127,7 +128,7 @@ export function hasRoom(s: GameState, rows: number): boolean {
   let under = 0
   for (let i = log.length - 1; i >= 0 && s.clock.sec - log[i]!.at < CHAT.readSec; i--) {
     const l = log[i]!
-    if (l.kind === 'msg' ? isSentence(l.text) : l.kind === 'alert' && l.message !== '') under = came
+    if (l.kind === 'msg' ? l.re || isSentence(l.text) : l.kind === 'alert' && l.message !== '') under = came
     came += rowsOf(l)
   }
   return under + rows <= freeRows(s)
@@ -374,6 +375,9 @@ function sentence(s: GameState): string | null {
   return draw(s, lines, vars, 'day') ?? again() ?? smallTalk(s)
 }
 
+/** What it types at a misheard answer. */
+export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
+
 function feedLine(s: GameState, stage: Stage | null): void {
   const d = s.chat.dice
   const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
@@ -384,6 +388,7 @@ function feedLine(s: GameState, stage: Stage | null): void {
   }
   if (!hasRoom(s, CHAT.emoteRows)) return
   const mood = moodOf(s)
+  if (!stage && s.clock.sec < s.chat.laughs) return void say(s, pick(d, LAUGHS))
   const own = sayable(s, cries(stage ? stage.lines : scene(s, topic(s))[mood]))
   say(s, pick(d, own.length > 0 && (stage || chance(d, 0.5)) ? own : sayable(s, MOOD_EMOTES[mood])))
 }
@@ -487,7 +492,8 @@ export function tickFeed(s: GameState, dt: number): void {
   if (due.length > 0) {
     const wait: typeof due = []
     for (const e of due) {
-      if (!canSay(s, e.text)) continue
+      if (e.re) say(s, e.text, e.from ?? chatter(s), e.paint, e.re)
+      if (e.re || !canSay(s, e.text)) continue
       if (isSentence(e.text) && !canTalk(s, stage)) {
         if (now - e.at < CHAT.staleSec) wait.push(e)
       } else if (isSentence(e.text) || hasRoom(s, CHAT.emoteRows))
