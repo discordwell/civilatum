@@ -27,8 +27,9 @@ interface Said {
   size: number
   tick: number
   turn: number
-  /** From where it happened to where the word is, once there is a place for it. */
+  /** Where the word was put, and where in the picture it had happened then. */
   off: { x: number; y: number } | null
+  from: { x: number; y: number }
 }
 
 /** Seconds. A big one stays a little longer. */
@@ -69,7 +70,10 @@ function praise(s: State, m: Moment, last: number): string | null {
 
 const lap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 
-/** The first of these places where the least is hidden. */
+/** The world goes by under a word at this share of its pace: long enough to be read, and it still belongs to the place. */
+const DRIFT = 0.4
+
+/** The first of these places where the least is hidden, there and where it will have got to when it goes: back and down. */
 function best(places: [x: number, y: number][], w: number, h: number, room: Room, him: Box): { x: number; y: number } {
   const height = { x: 0, y: 0, w: room.h * 0.36, h: room.h * 0.17 }
   const report = { x: 0, y: room.h - 74, w: 176, h: 74 }
@@ -79,8 +83,8 @@ function best(places: [x: number, y: number][], w: number, h: number, room: Room
   places.forEach(([px, py], i) => {
     const x = clamp(px, w / 2 + 6, Math.max(w / 2 + 6, room.seen - w / 2 - 6))
     const y = clamp(py, h / 2 + 6, room.h - h / 2 - 6)
-    const box = { x: x - w / 2, y: y - h / 2, w, h }
-    const cost = (8 * lap(box, him) + (room.face ? 6 * lap(box, room.face) : 0) + 4 * lap(box, height) + 4 * lap(box, report) + 2 * lap(box, ahead)) / (w * h) + i * 0.02
+    const box = { x: x - w / 2 - room.h * 0.06, y: y - h / 2, w: w + room.h * 0.06, h: h + room.h * 0.08 }
+    const cost = (8 * lap(box, him) + (room.face ? 6 * lap(box, room.face) : 0) + 4 * lap(box, height) + 4 * lap(box, report) + 2 * lap(box, ahead)) / (w * h) + i * 0.03
     if (cost < least) [least, found] = [cost, { x, y }]
   })
   return found
@@ -126,7 +130,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
         const [text, size] = says
         if (m.said && m.said.size > size && (s.tick - m.said.tick) / 60 < 0.3) continue
         const at = s.fall && k.kind !== 'splash' ? heIs(s) : point(c, k.x, s.height, s.z + (k.kind === 'honk' ? 1.6 : 0.5))
-        m.said = { text, at, size, tick: s.tick, turn: (m.told % 2 ? 1 : -1) * (6 + (m.told * 5) % 6), off: null }
+        m.said = { text, at, size, tick: s.tick, turn: (m.told % 2 ? 1 : -1) * (6 + (m.told * 5) % 6), off: null, from: { x: 0, y: 0 } }
         setWord({ text, px: Math.round(size * tall) })
       }
       const said = m.said
@@ -142,12 +146,15 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
           const [w, h] = [spread(said.text) * px, TALL * px]
           if (!said.off) {
             const left = him.x - w / 2
-            const p = best([[at.x - w * 0.2, at.y + h * 0.75], [left, at.y + h * 0.2], [left, feet.y - metre], [feet.x, him.y + him.h + h * 0.6],
-              [left + w * 0.3, him.y - h * 0.4], [feet.x, him.y - h * 0.6]], w, h, room, him)
-            said.off = { x: p.x - at.x, y: p.y - at.y }
+            // In a jump he comes up into whatever stands over him.
+            const up = s.jumping && s.vy > 0 ? 1.4 * metre : 0
+            const p = best([[at.x - w * 0.2, at.y + h * 0.75], [left, at.y + h * 0.2], [left, feet.y - metre], [left, him.y + h * 0.5],
+              [feet.x, him.y + him.h + h * 0.6], [left, him.y - h * 0.4], [feet.x, him.y - h * 0.6]],
+            w, h, room, { ...him, y: him.y - up, h: him.h + up })
+            said.off = p
+            said.from = at
           }
-          // The world goes by under it; at the edge of the picture it waits.
-          pose(wordAt.current, Math.max(w / 2 + 4, at.x + said.off.x), Math.min(room.h - h * 0.45, at.y + said.off.y), said.turn, age, lasts, calm)
+          pose(wordAt.current, Math.max(w / 2 + 4, said.off.x + (at.x - said.from.x) * DRIFT), Math.min(room.h - h * 0.45, said.off.y + (at.y - said.from.y) * DRIFT), said.turn, age, lasts, calm)
         }
       }
 

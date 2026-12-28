@@ -23,9 +23,9 @@ export function mouth(m: Sink, head: Frame, s: State) {
   if (!has(s, 'squeakLoop') || s.menu) return
   const open = Math.sin(Math.PI * clamp(squeaks(s) / 15))
   if (open < 0.05) return
-  const at = within(head, turned([0.6, -0.41, 0], 0))
-  ball(m, at, [0.09, 0.05 + 0.15 * open, 0.17], ink, 0, 16)
-  ball(m, within(at, turned([0.05, -0.05 * open, 0], 0)), [0.06, 0.07 * open, 0.11], rose, 0, 14)
+  const at = within(head, turned([0.63, -0.4 - 0.08 * open, 0], 0))
+  ball(m, at, [0.11, 0.05 + 0.21 * open, 0.2], ink, 0, 16)
+  ball(m, within(at, turned([0.06, -0.08 * open, 0], 0)), [0.07, 0.09 * open, 0.13], rose, 0, 14)
 }
 
 /** Three notes on their way up from it, one a squeak. */
