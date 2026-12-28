@@ -661,6 +661,12 @@
   font-weight: 800;
   white-space: nowrap;
 }
+/* No room for him between the words: the seconds say it. */
+@container place (max-width: 165px) {
+  .sm-place.ask .turn .tm-work {
+    visibility: hidden;
+  }
+}
 /* Where the answers have little room they are small, and so is he. */
 @container place (max-width: 225px) {
   .sm-place.ask .head {
