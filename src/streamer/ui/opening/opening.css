@@ -58,8 +58,7 @@
 }
 @keyframes d1-line {
   from {
-    opacity: 0;
-    transform: translateY(26px);
+    transform: translateY(44px);
   }
 }
 .d1-say {
@@ -223,6 +222,7 @@
   bottom: 0;
   width: 46% !important;
   height: 78% !important;
+  will-change: transform; /* it moves every frame: on a layer of its own, the line under it is painted once */
 }
 
 /* A light is on: the line has its colour, and what it wants is as big as it can be. */
