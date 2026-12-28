@@ -273,6 +273,7 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - publish: the Publish key works now (10,000 points and every feature stamped), or the game is out.
  * - left: no game on stream is paused while the hands make a short trip (audience pausedGame): the game is left.
  * - fast: Fast is on.
+ * - littleBall: a ball at the machine's bet is little, whatever the channel: under $500.
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
  */
 export type LineNeed =
@@ -283,6 +284,7 @@ export type LineNeed =
   | 'publish'
   | 'left'
   | 'fast'
+  | 'littleBall'
   | 'gachaDown'
 
 /**
@@ -338,6 +340,8 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   // times in four natural runs of a profile). Chat's real line on fast mode going on asks the same.
   'turn off fast mode. love, your accountant': 'fast',
   'DISABLE FAST MODE {CH}': 'fast',
+  'why fast mode': 'fast',
+  'little bet, nothing crazy': 'littleBall', // he says it himself (CALLOUT_LINES)
   // Regression (verify-busy-w3l-r2): "put the gacha back up" was read aloud beside the machine on air.
   'put the gacha back up, I am begging': 'gachaDown',
   // Regression (verify-busy-w3l-r1): at the last build with 10,000 points and features still unstamped, chat said
@@ -3409,10 +3413,10 @@ export const DONATIONS: readonly Donation[] = [
   },
   { id: 'oneBall', size: 'big', about: 'gacha', tts: 'big bet. one ball. I want to see it.', chat: ['GAMBA', 'MONKA'] },
   {
-    id: 'tenSeconds',
+    id: 'oneSecond',
     size: 'big',
     about: 'money',
-    tts: 'this covers about ten seconds of Fast. use them well.',
+    tts: 'this covers about one second of Fast. use it well.',
     chat: ['Aware', 'LOL'],
   },
   {

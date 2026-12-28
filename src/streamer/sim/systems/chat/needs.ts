@@ -39,6 +39,7 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   publish: (s) => s.build.published || publishable(s),
   left: (s) => !(['gacha', 'deadwatch'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
   fast: (s) => s.agents.fast,
+  littleBall: (s) => s.gacha.bet < 500,
   gachaDown: (s) => s.audience.share.gacha < CHAT.demandShare,
 }
 

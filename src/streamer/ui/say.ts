@@ -11,6 +11,7 @@ import { useSyncExternalStore } from 'react'
 import { CALLOUT_LINES, SHOUTOUT_SAY } from '../content/chat'
 import { GUEST_PARTS, MAIL_BY_ID } from '../content/mail'
 import type { GuestLine } from '../content/mail'
+import { canSay } from '../sim/systems/chat/needs'
 import { openLine } from '../sim/systems/guests'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
@@ -145,7 +146,7 @@ let callout: { text: string; day: number; until: number } | null = null
  * (`line`, its GuestLine id), the reply the keys send, until its air runs out.
  */
 export function noteCallout(s: GameState, game: HandsGame, until: number, line?: string): void {
-  const pool = CALLOUT_LINES[game]
+  const pool = CALLOUT_LINES[game].filter((x) => canSay(s, x))
   const reply = line === undefined ? undefined : GUEST_LINES.get(line)
   callout = { text: reply ? replyText(reply) : pool[calls++ % pool.length]!, day: s.clock.day, until }
   changed()
