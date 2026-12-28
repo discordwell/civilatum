@@ -7,10 +7,17 @@ import { BigWinShow } from './BigWinShow'
 import { bannerAt } from './banner'
 import { isBig } from './bigwin'
 import type { BigWin } from './bigwin'
-import { BINS, FALL_SEC, JACKPOT_HALF, Y_CHUTE, Y_FLOOR, ballAt, ballPath } from './board'
+import { BINS, FALL_SEC, JACKPOT_HALF, Y_FLOOR, ballAt, ballPath } from './board'
 import type { BallPath } from './board'
-import { BALL_COLORS, SLOT_LOOK, ballSprite, ballY, geometry, glowColumn, paintPops, paintSparks, paintStatic, pegSpots, px, py, tileRect } from './draw'
-import type { Geo, PegSpot, Pop, Spark } from './draw'
+import {
+  BALL_COLORS, SLOT_LOOK, ballSprite, ballY, falling, geometry, glowColumn, makeProps, paintCoins, paintCups, paintLastPegs, paintPops, paintSign,
+  paintSparks, paintStatic, pegSpots, popLife, px, py, signBox, spit, tileRect,
+} from './draw'
+import type { Coin, Geo, Hit, PegSpot, Pop, Props, Spark } from './draw'
+import { drawHost, knockBy, landed, newHost, spat, stepHost } from './host'
+import type { Host, Watched } from './host'
+import { SHELF, TRIED, hiring, paintLever, paintSpot } from './lever'
+import type { Hand } from './lever'
 import * as sfx from './sound'
 import type { GachaDrop, Slot, SpinCount } from './types'
 import '@fontsource-variable/archivo/wdth.css'
@@ -60,11 +67,10 @@ export interface GachaViewProps {
    * them.
    */
   keys?: boolean
-  /**
-   * What covers the view (the desk's facecam), in its pixels: the logo keeps clear of it. Null when nothing does;
-   * left out, the desk's cam corner is assumed (look.md 3: the top-right 228x200 px).
-   */
+  /** What stands before the view (the desk's face, as large as it is now), in its pixels: the big win's words keep clear. */
   cover?: Cover | null
+  /** How far the big win's picture reaches past the view's sides, in pixels: the desk lends it what is behind the face. */
+  beyond?: { left: number; right: number }
   /** Where the sounds go. Silent without it. */
   audio?: Out | null
 }
@@ -84,34 +90,21 @@ export interface Cover {
   h: number
 }
 
-/** The logo's largest type size by layout, and its width per pixel of type: on one line, and as "Gacha / Gamblor". */
-const LOGO_PX: Record<Size, number> = { compact: 18, normal: 26, large: 44 }
-const LOGO_WIDTH = 9.8
-const LOGO_STACKED_WIDTH = 5.6
-/** The desk's cam corner (look.md 3): where the facecam sits over a window when nobody says otherwise. */
-const CAM = { w: 228, h: 200 }
-/** The cover as given, or the desk's cam corner when the parent says nothing. */
-const coverOf = (w: number, cover: Cover | null | undefined): Cover | null =>
-  cover === undefined ? { x: w - CAM.w, y: 0, w: CAM.w, h: CAM.h } : cover
+/** The layout for a view this size. */
+const sizeOf = (w: number, h: number): Size => (h < 360 || w < 400 ? 'compact' : w >= 640 && h >= 480 ? 'large' : 'normal')
 
-/** How far down the logo reaches: a cover lower than this leaves it alone. */
-const LOGO_ROW = 70
+/** "Gamblor" is this wide for its size, in the logo's widest letters and its narrowest. */
+const NAME_WIDE = 5.5
+const NAME_NARROW = 4.1
 
-/**
- * The layout for a view this size: compact under 4 desk rows, large from 5x6 cells (look.md 4). The logo sits left
- * and ends before whatever covers the top of the view (the facecam), going onto two lines when one would not read.
- */
-function layoutFor(w: number, h: number, cover: Cover | null | undefined): { size: Size; logo: number; stack: boolean } {
-  const size: Size = h < 360 || w < 400 ? 'compact' : w >= 560 && h >= 560 ? 'large' : 'normal'
-  const pad = size === 'large' ? 26 : 12
-  const cv = coverOf(w, cover)
-  const room = cv && cv.y < LOGO_ROW && cv.x > pad ? cv.x - pad - 8 : w - 2 * pad
-  const cap = LOGO_PX[size]
-  if (room / LOGO_WIDTH >= LOGO_PX.compact) return { size, logo: Math.min(cap, room / LOGO_WIDTH), stack: false }
-  return { size, logo: Math.max(14, Math.min(cap, room / LOGO_STACKED_WIDTH)), stack: true }
+/** The logo either side of his head: its type size, and whether its letters are the narrow ones. */
+function logoBy(w: number, face: Geo['face']): { px: number; narrow: boolean } {
+  const room = w / 2 - face.r * 1.16 - 10
+  const wide = room / NAME_WIDE
+  return wide >= 20 ? { px: Math.min(50, wide), narrow: false } : { px: Math.max(12, room / NAME_NARROW), narrow: true }
 }
 
-/** Seconds the board must sit empty before it starts inviting a click. */
+/** Seconds the board must sit empty before its lights start to run. */
 const INVITE_AFTER = 2.5
 const SINK_SEC = 0.28
 
@@ -131,14 +124,21 @@ interface Scene {
   geo: Geo | null
   layer: HTMLCanvasElement | null
   sprites: HTMLCanvasElement[]
+  props: Props | null
   pegs: PegSpot[]
   live: Map<number, Live>
   done: Set<number>
   glow: Map<string, { at: number; color: string }>
-  binHit: ({ at: number } | undefined)[]
+  binHit: (Hit | undefined)[]
   rimHit: { at: number; side: number } | null
   sparks: Spark[]
+  coins: Coin[]
   pops: Pop[]
+  host: Host | null
+  /** When Claude was bought, while this was open. */
+  hiredAt: number
+  /** The last of his knocks that was heard, in seconds without a ball. */
+  knocked: number
   /** The view's clock: the parent's, smoothed between its ticks. */
   t: number
   perf: number
@@ -147,7 +147,7 @@ interface Scene {
 }
 
 function newScene(): Scene {
-  return { geo: null, layer: null, sprites: [], pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], pops: [], t: NaN, perf: 0, busyAt: 0 }
+  return { geo: null, layer: null, sprites: [], props: null, pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], coins: [], pops: [], host: null, hiredAt: -Infinity, knocked: 0, t: NaN, perf: 0, busyAt: 0 }
 }
 
 export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function GachaView(props, ref) {
@@ -169,6 +169,19 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     window.addEventListener('pointerdown', note, { capture: true })
     return () => window.removeEventListener('pointerdown', note, { capture: true })
   }, [])
+  const handRef = useRef<Hand>('none')
+  // Claude Auto-Spin is bought: he comes to work.
+  const owned = auto !== undefined
+  const ownedRef = useRef(owned)
+  useEffect(() => {
+    const scene = sceneRef.current
+    if (owned && !ownedRef.current && !Number.isNaN(scene.t)) {
+      scene.hiredAt = scene.t
+      const o = propsRef.current.audio
+      if (o && o.ctx.state === 'running') sfx.hired(o, o.ctx.currentTime + 0.01)
+    }
+    ownedRef.current = owned
+  }, [owned])
   const shakeBoard = useCallback((px: number, ms: number) => {
     if (reducedMotion()) return
     const k = (f: number) => `translate(${(Math.sin(f * 37) * px).toFixed(1)}px, ${(Math.cos(f * 23) * px * 0.6).toFixed(1)}px)`
@@ -186,10 +199,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     return { x: board.offsetLeft + r.x + r.w / 2, y: board.offsetTop + r.y + r.h / 2 }
   }, [])
   const [box, setBox] = useState({ w: 520, h: 620 })
-  const { size, logo, stack } = layoutFor(box.w, box.h, props.cover)
+  const size = sizeOf(box.w, box.h)
+  const [head, setHead] = useState<Geo['face'] | null>(null)
   const [idle, setIdle] = useState(false)
   const [banner, setBanner] = useState<{ id: number; amount: number } | null>(null)
-  const [lastPull, setLastPull] = useState<{ slot: Slot; payout: number } | null>(null)
   const [refusal, setRefusal] = useState<{ id: number; count: SpinCount; text: string } | null>(null)
 
   // The window's size picks the layout: compact under 4 desk rows, large when the window could fill the frame.
@@ -224,11 +237,13 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       scene.geo = g
       scene.layer = layer
       scene.pegs = pegSpots(g)
+      scene.props = makeProps(g)
+      setHead(g.face)
       scene.sprites = BALL_COLORS.map((col) => ballSprite(g, col))
     }
     const ro = new ResizeObserver(rebuild)
     ro.observe(board)
-    // The labels on the prize tiles are drawn with the font, so draw again once it has loaded.
+    // The labels on the cups are drawn with the font, so draw again once it has loaded.
     void document.fonts?.ready.then(rebuild)
     document.fonts?.addEventListener('loadingdone', rebuild)
     return () => {
@@ -258,12 +273,14 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       const tile = tileRect(g, lv.path.bin)
       const x = tile.x + tile.w / 2
       const pan = (BINS[lv.path.bin]!.left + 0.5) / 5
-      scene.binHit[lv.path.bin] = { at: now }
-      const scale = Math.max(0.75, Math.min(1.35, g.ux / 48))
-      const popSize = { common: 12, rare: 16, epic: 21, legendary: 26, jackpot: 32 }[d.slot] * scale
-      const n = { common: 5, rare: 12, epic: 26, legendary: 60, jackpot: 170 }[d.slot]
       const big = isBig(d.slot)
       const show = propsRef.current.show?.id === d.id
+      const { force, coins, sum } = DOWN[d.slot]
+      scene.binHit[lv.path.bin] = { at: now, force }
+      if (scene.host) landed(scene.host, d.slot, now)
+      if (!show) scene.coins.push(...spit(g, lv.path.bin, still ? Math.ceil(coins / 3) : coins, now))
+      // The sum is as large as it is worth: by what the cup pays, and a little by the bet.
+      const popSize = sum * Math.max(0.85, Math.min(1.3, g.ux / 42)) * (0.86 + 0.07 * Math.log10(Math.max(1, d.bet / 5)))
       // A big win's amount is in its banner. Quick wins in one bin add up in one rising number instead of stacking.
       const recent = big ? undefined : scene.pops.find((p) => p.bin === lv.path.bin && now - p.born < 0.45)
       if (recent) {
@@ -273,9 +290,16 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         recent.size = Math.max(recent.size, popSize)
       } else if (!big) {
         const color = d.slot === 'common' ? '#c9ffe4' : look.fill
-        scene.pops.push({ bin: lv.path.bin, amount: d.payout, x, y: tile.y, text: `+${money(d.payout)}`, color, size: popSize, born: now })
+        const text = `+${money(d.payout)}`
+        // Beside the Jackpot's sign, not on it.
+        const sign = signBox(g)
+        const clear = sign.w / 2 + 4 + text.length * popSize * 0.33
+        const at = Math.abs(x - g.cx) < clear ? g.cx + Math.sign(x - g.cx) * clear : x
+        scene.pops.push({ bin: lv.path.bin, amount: d.payout, x: at, y: tile.y - 4, text, color, size: popSize, born: now })
       }
+      const scale = Math.max(0.75, Math.min(1.35, g.ux / 48))
       const confetti = ['#ff4fa3', '#ffd15c', '#5fd8ff', '#5cf0a8', '#a98bff', '#fff7d1']
+      const n = { common: 0, rare: 6, epic: 26, legendary: 60, jackpot: 170 }[d.slot]
       for (let i = 0; i < (still ? Math.ceil(n / 3) : n); i++) {
         const a = -Math.PI / 2 + (Math.random() - 0.5) * (big ? 2.4 : 1.6)
         const v = (big ? 220 + Math.random() * 380 : 90 + Math.random() * 160) * scale
@@ -293,7 +317,6 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         })
       }
       if (!show) sound((o, t) => sfx.landing(o, t, d.slot, pan)) // the show brings its own
-      if (d.slot !== 'common') setLastPull({ slot: d.slot, payout: d.payout })
       if (big) {
         if (!show) setBanner({ id: d.id, amount: d.payout })
         shake(d.slot === 'jackpot' ? 9 : 5, d.slot === 'jackpot' ? 700 : 420)
@@ -307,7 +330,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         sound((o, t) => sfx.peg(o, t, key.row, pan))
       } else if (key.at === 'rim') {
         scene.rimHit = { at: now, side: Math.sign(key.x) }
-        scene.pops.push({ bin: -1, amount: 0, x: px(g, 0), y: py(g, Y_FLOOR) - g.tileH, text: 'So close', color: '#ffc6ef', size: 14 * Math.max(0.8, Math.min(1.3, g.ux / 48)), born: now })
+        scene.pops.push({ bin: -1, amount: 0, x: px(g, 0), y: g.rim - g.pegR, text: 'So close', color: '#ffc6ef', size: 14 * Math.max(0.8, Math.min(1.3, g.ux / 48)), born: now })
         sound((o, t) => sfx.nearMiss(o, t, pan))
         shake(2, 200)
       } else if (key.at === 'floor') {
@@ -326,6 +349,12 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       scene.perf = perf
       scene.t = Number.isNaN(scene.t) ? target : Math.max(target - 0.12, Math.min(target + 0.1, scene.t + dt))
       const now = scene.t
+      // A new day starts the clock again, and him with it.
+      if (scene.host && now < scene.host.seen - 1) {
+        scene.host = null
+        scene.hiredAt = -Infinity
+      }
+      const host = (scene.host ??= newHost(now))
 
       // New drops join the board. One already long gone (the window was closed) is not replayed.
       for (const d of p.drops) {
@@ -351,7 +380,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           // starts a show.
           const held = isBig(lv.drop.slot) && lv.landedAt === null && p.drops.some((d) => d.id === id)
           const t = Math.min(now - lv.drop.releaseAt, held ? FALL_SEC - 1e-4 : Infinity)
-          if (lv.lastT < 0 && t >= 0) sound((o, at) => sfx.release(o, at))
+          if (lv.lastT < 0 && t >= 0) {
+            spat(host, now)
+            sound((o, at) => sfx.release(o, at))
+          }
           for (const key of lv.path.keys) if (key.t > lv.lastT && key.t <= t && t - key.t < 0.4) contact(lv, key, now - (t - key.t), g)
           lv.lastT = Math.max(lv.lastT, t)
           if (t > FALL_SEC + SINK_SEC) {
@@ -367,8 +399,17 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         setIdle(nowIdle)
       }
 
+      // The big win is him too: he comes back from it still beaming.
+      if (p.show) Object.assign(host, { busyAt: now, feel: 'perk', until: now + 1.2 })
+      const quiet = now - host.busyAt
+      const knock = knockBy(quiet)
+      if (knock > scene.knocked && quiet - knock < 0.2) sound((o, at) => sfx.knock(o, at))
+      scene.knocked = knock
+
       if (!g || !scene.layer) return
-      draw(ctx, g, scene, now, real, nowIdle && !still)
+      // He is up there in the big win while it plays.
+      const away = p.show ? Math.min(1, (now - p.show.at) / 0.3) * (1 - Math.max(0, (now - p.show.at - 14.4) / 0.5)) : 0
+      draw(ctx, g, scene, host, now, real, { invite: nowIdle && !still, still, hand: handRef.current, away: Math.max(0, Math.min(1, away)) })
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
@@ -404,7 +445,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   }, [banner])
   // The banner keeps clear of the cover (banner.ts), measured in layout pixels: the desk may scale the whole view.
   const bannerRef = useRef<HTMLDivElement>(null)
-  const cv = coverOf(box.w, props.cover)
+  const cv = props.cover ?? null
   useLayoutEffect(() => {
     const el = bannerRef.current
     const root = rootRef.current
@@ -462,13 +503,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   // Auto-spin is on and the money is under what it needs: it waits, and says what for (verify:gacha:r1).
   const autoNeeds = props.autoNeeds ?? bet
   const starved = auto === true && wallet !== undefined && wallet < autoNeeds
-  const invite = starved
-    ? `Auto-spin waits for ${money(autoNeeds)}`
-    : boardSpins
-      ? caps
-        ? 'Space drops a ball'
-        : 'Click to drop a ball'
-      : 'Click to play'
+  handRef.current = auto === undefined ? 'none' : starved ? 'broke' : auto ? 'pulls' : 'rests'
+  const logo = head && logoBy(box.w, head)
 
   return (
     <div
@@ -479,38 +515,20 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       data-idle={idle}
       aria-label="Gacha Gamblor"
     >
-      <div className="gg-head">
-        <div className="gg-logo" style={{ fontSize: Math.round(logo) }}>
-          {stack ? (
-            <>
-              Gacha
-              <br />
-              Gamblor
-            </>
-          ) : (
-            'Gacha Gamblor'
-          )}
-          <small>Spin to win</small>
-        </div>
-      </div>
       <div className="gg-board" ref={boardRef} {...press(() => armedRef.current && ask(1))}>
+        {logo && (
+          <div
+            className={`gg-logo${logo.narrow ? ' gg-logo-narrow' : ''}`}
+            style={{ fontSize: logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32 }}
+          >
+            <b>Gacha</b>
+            <b>Gamblor</b>
+          </div>
+        )}
         <canvas ref={canvasRef} aria-hidden="true" />
-        {idle && !banner && !show && (
-          <div className="gg-invite" aria-hidden="true">
-            {invite}
-          </div>
-        )}
-        {size === 'large' && lastPull && (
-          <div className="gg-last" style={{ '--slot': SLOT_LOOK[lastPull.slot].fill } as React.CSSProperties}>
-            <i>{SLOT_LOOK[lastPull.slot].label}</i>
-            <span>Last pull</span>
-            <b>{SLOT_LOOK[lastPull.slot].name}</b>
-            <em>+{money(lastPull.payout)}</em>
-          </div>
-        )}
         {show && (
           <>
-            <BigWinShow key={show.id} win={show} now={sceneNow} cover={cv} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
+            <BigWinShow key={show.id} win={show} now={sceneNow} cover={cv} beyond={props.beyond} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
             <p className="gg-said" role="status">
               {SLOT_LOOK[show.slot].name}: {money(show.amount)}
             </p>
@@ -546,7 +564,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           </div>
         )}
         <button ref={spinRef} className={`gg-spin${short(1) ? ' gg-short' : ''}`} {...press(() => ask(1))}>
-          Spin <small>{refusal?.count === 1 ? refusal.text : money(bet)}</small>
+          Spin {refusal?.count === 1 && <small>{refusal.text}</small>}
           {caps && <kbd className="gg-cap">Space</kbd>}
         </button>
         <button ref={tenRef} className={`gg-ten${short(10) ? ' gg-short' : ''}`} aria-label={`Spin ten times for ${money(bet * 10)}`} {...press(() => ask(10))}>
@@ -560,7 +578,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         )}
         {auto !== undefined && (
           <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
-            Auto{auto && <small>{starved ? `Need ${money(autoNeeds)}` : '1/s'}</small>}
+            Auto{starved && <small>Need {money(autoNeeds)}</small>}
             {caps && <kbd className="gg-cap">A</kbd>}
           </button>
         )}
@@ -569,12 +587,50 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   )
 })
 
+/** What a landing does: how hard the cup takes it, the coins it spits, and the size of its sum. */
+const DOWN: Record<Slot, { force: number; coins: number; sum: number }> = {
+  common: { force: 0.1, coins: 1, sum: 14 },
+  rare: { force: 0.3, coins: 3, sum: 21 },
+  epic: { force: 0.65, coins: 14, sum: 36 },
+  legendary: { force: 1, coins: 40, sum: 48 },
+  jackpot: { force: 1, coins: 80, sum: 60 },
+}
+
+/** What Gamblor has to look at. */
+function watched(g: Geo, s: Scene, now: number): Watched {
+  const { x, y, r } = g.face
+  const claude = hiring({ now, hiredAt: s.hiredAt })
+    ? { x: (g.shelf.x + SHELF.him * g.shelf.k - x) / r, y: (g.shelf.y - 24 * g.shelf.k - y) / r, liked: now > s.hiredAt + TRIED }
+    : null
+  let low: { x: number; y: number } | null = null
+  for (const lv of s.live.values()) {
+    const t = now - lv.drop.releaseAt
+    if (t < 0 || t >= FALL_SEC) continue
+    const p = ballAt(lv.path, t)
+    if (!low || p.y > low.y) low = p
+  }
+  if (!low) return { ball: null, near: false, claude }
+  return { claude, ball: { x: (px(g, low.x) - x) / r, y: (ballY(g, low.y) - y) / r }, near: low.y > 6 && Math.abs(low.x) < 0.56 }
+}
+
 /** One frame: the static board, then what moves on it. */
-function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene, now: number, real: number, invite: boolean): void {
+function draw(
+  c: CanvasRenderingContext2D,
+  g: Geo,
+  s: Scene,
+  host: Host,
+  now: number,
+  real: number,
+  { invite, still, hand, away }: { invite: boolean; still: boolean; hand: Hand; away: number },
+): void {
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.clearRect(0, 0, c.canvas.width, c.canvas.height)
   c.drawImage(s.layer!, 0, 0)
   c.setTransform(g.dpr, 0, 0, g.dpr, 0, 0)
+  const watch = watched(g, s, now)
+  stepHost(host, watch, now)
+  paintLastPegs(c, g, s.props!, s.binHit, now)
+  paintSign(c, g, now, watch.near, still)
   c.globalCompositeOperation = 'lighter'
 
   // The idle board runs a slow wave down its pegs, an arcade cabinet's attract mode.
@@ -624,12 +680,6 @@ function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene, now: number, real: 
     const reach = slot === 'common' ? g.vy * 1.4 : slot === 'rare' ? g.vy * 2.6 : slot === 'epic' ? g.vy * 4.5 : g.h * 0.95
     c.globalAlpha = (slot === 'common' ? 0.5 : 0.85) * f
     glowColumn(c, r.x + r.w / 2, r.y + r.h / 2, Math.max(r.w * 1.5, g.ux * 1.2), reach, SLOT_LOOK[slot].glow)
-    c.globalAlpha = 0.9 * f
-    c.strokeStyle = '#ffffff'
-    c.lineWidth = 2
-    c.beginPath()
-    c.roundRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, 6)
-    c.stroke()
     c.globalAlpha = 1
   })
 
@@ -652,41 +702,39 @@ function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene, now: number, real: 
     }
   }
 
-  // Balls: a waiting one in the chute when the board is free, then each fall with its trail.
-  let queued = 0
-  let chuteBusy = false
-  for (const lv of s.live.values()) {
-    const t = now - lv.drop.releaseAt
-    if (t < 0) queued++
-    if (t < 0.25) chuteBusy = true
-  }
-  if (!chuteBusy) {
-    const bob = invite ? Math.sin(real * 3.2) * g.ballR * 0.18 : 0
-    c.globalCompositeOperation = 'source-over'
-    stamp(c, g, s.sprites[0]!, g.cx, ballY(g, Y_CHUTE) + bob, 1, 1, 1)
-    c.globalCompositeOperation = 'lighter'
+  c.globalCompositeOperation = 'source-over'
+  const lever = { now, spatAt: host.spatAt, hand, hiredAt: s.hiredAt, still }
+  if (!hiring(lever)) paintLever(c, g, lever)
+  if (away < 1) {
+    c.globalAlpha = 1 - away
+    drawHost(c, host, g.face, now, still)
+    c.globalAlpha = 1
   }
 
+  // Each fall with its trail. One that is down goes into its cup, behind its front, and the cup spits.
+  const queued = [...s.live.values()].filter((lv) => now < lv.drop.releaseAt).length
+  paintCoins(c, g, s.coins, now, true)
   for (const lv of s.live.values()) {
     const t = now - lv.drop.releaseAt
-    if (t < 0) continue
+    if (t < FALL_SEC) continue
+    const r = tileRect(g, lv.path.bin)
+    const k = Math.min(1, (t - FALL_SEC) / SINK_SEC)
+    const from = ballY(g, Y_FLOOR)
+    stamp(c, g, s.sprites[lv.color]!, r.x + r.w / 2, from + (r.y + r.h * 0.7 - from) * k, 1 - 0.3 * k, 1 - 0.3 * k, 1)
+  }
+  paintCups(c, g, s.props!, s.binHit, now)
+  c.globalCompositeOperation = 'lighter'
+  for (const lv of s.live.values()) {
+    const t = now - lv.drop.releaseAt
+    if (t < 0 || t >= FALL_SEC) continue
     const color = BALL_COLORS[lv.color]!
-    const p = ballAt(lv.path, Math.min(t, FALL_SEC))
-    let x = px(g, p.x)
-    let y = ballY(g, p.y)
-    let alpha = 1
-    let scale = 1
-    if (lv.landedAt !== null || t >= FALL_SEC) {
-      // Into the prize tile.
-      const k = Math.min(1, (t - FALL_SEC) / SINK_SEC)
-      const r = tileRect(g, lv.path.bin)
-      x = r.x + r.w / 2
-      y = y + (r.y + r.h * 0.4 - y) * k
-      alpha = 1 - k
-      scale = 1 - 0.5 * k
-    }
+    const p = ballAt(lv.path, t)
+    const x = px(g, p.x)
+    const y = ballY(g, p.y)
+    // It comes up out of his throat.
+    const scale = Math.min(1, 0.55 + t * 4.5)
     // A comet tail through where it was a few hundredths of a second ago, thinning as it goes.
-    if (t > 0.02 && t < FALL_SEC) {
+    if (t > 0.02) {
       c.lineCap = 'round'
       c.strokeStyle = color[3]
       let prev = { x, y }
@@ -706,14 +754,14 @@ function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene, now: number, real: 
     const halo = c.createRadialGradient(x, y, 0, x, y, g.ballR * 2.6)
     halo.addColorStop(0, color[3])
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)')
-    c.globalAlpha = 0.45 * alpha
+    c.globalAlpha = 0.45
     c.fillStyle = halo
     c.beginPath()
     c.arc(x, y, g.ballR * 2.6, 0, Math.PI * 2)
     c.fill()
-    const struck = p.key > 0 && p.since < 0.07 && t < FALL_SEC ? 1 - p.since / 0.07 : 0
+    const struck = p.key > 0 && p.since < 0.07 ? 1 - p.since / 0.07 : 0
     c.globalCompositeOperation = 'source-over'
-    stamp(c, g, s.sprites[lv.color]!, x, y, (1 + 0.16 * struck) * scale, (1 - 0.14 * struck) * scale, alpha)
+    stamp(c, g, s.sprites[lv.color]!, x, y, (1 + 0.16 * struck) * scale, (1 - 0.14 * struck) * scale, 1)
     c.globalCompositeOperation = 'lighter'
   }
   c.globalAlpha = 1
@@ -721,10 +769,10 @@ function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene, now: number, real: 
   if (queued > 0) {
     c.globalCompositeOperation = 'source-over'
     const text = `+${queued}`
-    c.font = `800 ${Math.max(10, Math.round(g.ballR * 1.1))}px "Archivo Variable", system-ui`
+    c.font = `800 ${Math.max(12, Math.round(g.ballR * 1.1))}px "Archivo Variable", system-ui`
     const w = c.measureText(text).width + 10
-    const x = g.cx + g.ballR * 2.4
-    const y = ballY(g, Y_CHUTE) - g.ballR * 0.9
+    const x = g.face.x - g.face.r * 0.86 - w
+    const y = g.face.y + g.face.r * 0.5
     c.fillStyle = 'rgba(255, 79, 163, 0.92)'
     c.beginPath()
     c.roundRect(x, y, w, g.ballR * 1.8, g.ballR)
@@ -739,8 +787,16 @@ function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene, now: number, real: 
   paintSparks(c, s.sparks, now, 520 * Math.max(0.7, g.vy / 45))
   s.sparks = s.sparks.filter((sp) => now - sp.born < sp.life)
   c.globalCompositeOperation = 'source-over'
+  paintCoins(c, g, s.coins, now, false)
+  s.coins = s.coins.filter((k) => falling(g, k, now))
+  if (hiring(lever)) {
+    // Claude's first day: everything else goes dark but him, and Gamblor, who has to see this.
+    paintSpot(c, g, lever)
+    drawHost(c, host, g.face, now, still)
+    paintLever(c, g, lever)
+  }
   paintPops(c, s.pops, now)
-  s.pops = s.pops.filter((p) => now - p.born < 1.1)
+  s.pops = s.pops.filter((p) => now - p.born < popLife(p))
 }
 
 function stamp(c: CanvasRenderingContext2D, g: Geo, sprite: HTMLCanvasElement, x: number, y: number, sx: number, sy: number, alpha: number): void {

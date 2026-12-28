@@ -314,16 +314,19 @@ Drive with W, A, S and D or the arrows. In the air, up flips and left and right 
 stop's card. On the packing screen, the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips
 it, and Enter is done.
 
-**Gacha Gamblor.** Balls drop through pegs into prize bins, and each ball costs the bet. Space spins one ball, X spins
-ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
-spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes,
-on average. Its odds are dealt from a shuffled deck of tickets, so each deck's worth of drops holds every bin's exact
-share. Bigger bets open as your fans grow and stay open; a new channel can already bet $500 a ball, and its machine
-starts at $100. The bet says what it is to this chat ("bores chat", "chat wants more", "chat loves it"), and the edge
-under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
-so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There
-actually is an upgrade that makes Claude auto-spin for you.") is a button on the machine once you can afford it. Claude
-then drops balls for you, worth less to chat than your own hand, and stops when money runs low. A toggles it.
+**Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
+face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, loses his tongue at 10×, holds his breath over
+the Jackpot, looks at you after ten poor balls in a row, and with nothing to do he yawns, knocks on the glass and
+sleeps. Space spins one ball, X spins ten, and [ and ] step the bet; while the window has focus, its buttons show their
+keys where there is room. A click on the board spins only when the window already has focus, so a click to focus never
+spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so each
+deck's worth of drops holds every bin's exact share. Bigger bets open as your fans grow and stay open; a new channel can
+already bet $500 a ball, and its machine starts at $100. The bet says what it is to this chat ("bores chat", "chat wants
+more", "chat loves it"), and the edge under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha
+Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There actually is an upgrade that makes
+Claude auto-spin for you.") is a button on the machine once you can afford it. Claude climbs up out of it, takes the
+lever and tips his hat (`gacha/lever.ts`), and drops balls for you, worth less to chat than your own hand, and stops
+when money runs low. A toggles it.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
