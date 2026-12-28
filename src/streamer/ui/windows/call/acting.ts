@@ -82,8 +82,8 @@ export function acting(s: GameState): Acting {
     if (took.as === 'lost') return { doing: 'lost', mood: 'neutral', pose: now - took.sec < 0.7 ? STARTLED : LOST }
     return { doing: took.as, mood: took.as === 'glad' ? 'happy' : 'frustrated' }
   }
+  if (here < GUESTS_TUNING.firstLineSec + 1) return { doing: 'landed', mood: 'happy' }
   // They see what you see.
   if (s.lights.on) return { doing: 'watching', mood: s.lights.on.feeling === 'happy' ? 'happy' : 'frustrated' }
-  if (here < GUESTS_TUNING.firstLineSec + 1) return { doing: 'landed', mood: 'happy' }
   return { doing: 'watching', mood: 'neutral', pose: AT_THE_STREAM }
 }
