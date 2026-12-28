@@ -25,7 +25,7 @@ export const SUMMARY_TEXT = {
   builtAll: 'Every point is in and every feature is stamped. Publish on stream: P in the Roblox window.',
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
-  noClip: 'No reactions, no clip.',
+  noClip: 'Nobody clipped anything.',
   // The day the mouse arrived.
   pivot: 'The car games are deleted, with {n} bugs in them.',
   pivotOne: 'The car games are deleted, with 1 bug in them.',

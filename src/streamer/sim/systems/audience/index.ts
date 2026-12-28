@@ -753,7 +753,7 @@ function react(s: GameState, valence: 1 | -1 | 0, via: 'camera' | 'voice' | 'spe
   const shown = valence === 0 ? m.valence : valence
   const expr = shown > 0 ? 'happy' : 'frustrated'
   holdFace(s, expr, T.holdSec)
-  if (!a.today.clip || m.size > a.today.clip.size) a.today.clip = { kind: m.kind, size: m.size, sec: m.at, expr }
+  if (a.today.clip?.sec === m.at && a.today.clip.kind === m.kind) a.today.clip.expr = expr
   emit(s, { type: 'audience/reacted', id: m.id, matched, via })
 }
 
@@ -803,7 +803,7 @@ export function bump(s: GameState, points: number): void {
 /**
  * Something viewers see happen. With a `source`, only if that source holds at least `minShare` of the frame (agent
  * moments: AUDIENCE.agentMinShare of terminals); without one, always (a donation, a rainbow name). `about` names which
- * one of its kind it was, for chat to answer it by name: the bug a playtest showed. Returns whether viewers saw it.
+ * one of its kind it was, for chat and the night: the bug a playtest showed, the crash a terminal had. Returns whether viewers saw it.
  */
 export function openMoment(
   s: GameState,
@@ -816,7 +816,9 @@ export function openMoment(
   a.moments.push({ id, kind: m.kind, valence: m.valence, size: m.size, at: s.clock.sec, until: s.clock.sec + T.reactSec, reacted: false })
   a.today.moments++
   const { kind, valence, size, source, about } = m
-  emit(s, { type: 'audience/moment', id, kind, valence, size, ...(source && { source }), ...(about && { about }) })
+  const more = { ...(source && { source }), ...(about && { about }) }
+  if (!a.today.clip || size > a.today.clip.size) a.today.clip = { kind, size, sec: s.clock.sec, expr: s.senses.expr, ...more }
+  emit(s, { type: 'audience/moment', id, kind, valence, size, ...more })
   return true
 }
 

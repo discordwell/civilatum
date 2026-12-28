@@ -118,12 +118,13 @@ export function agentMoment(
   valence: 1 | -1,
   size: number,
   script?: string,
+  about?: string,
 ): void {
   let seen = false
   if (t) {
     const shown = (onAir(s.desk).panes[`term:${t.id}`] ?? 0) > 0
     const minShare = AUDIENCE.agentMinShare
-    seen = shown && openMoment(s, { kind, valence, size, source: 'terminal', minShare })
+    seen = shown && openMoment(s, { kind, valence, size, source: 'terminal', minShare, about })
   } else seen = openMoment(s, { kind, valence, size })
   emit(s, { type: 'agents/moment', kind, term: t?.id ?? null, seen })
   if (script && t) t.script = { id: script, t: 0, beat: 0 }
@@ -134,9 +135,10 @@ function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   const a = s.agents
   if (s.clock.phase !== 'live' || s.clock.sec < a.sceneFrom) return false
   a.sceneFrom = s.clock.sec + T.sceneGapSec
-  t.scene = { kind, pick: Math.floor(rand(a.dice) * CRASHES.length), left: T.sceneSec }
+  const pick = Math.floor(rand(a.dice) * CRASHES.length)
+  t.scene = { kind, pick, left: T.sceneSec }
   const crash = kind === 'crash'
-  agentMoment(s, t, kind, crash ? -1 : 1, 4)
+  agentMoment(s, t, kind, crash ? -1 : 1, 4, undefined, String(pick))
   light(s, crash ? 'angry' : 'happy', kind) // on stream or not: they always see his face
   return true
 }

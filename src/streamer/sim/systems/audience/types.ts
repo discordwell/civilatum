@@ -74,6 +74,16 @@ export interface Moment {
 export type MoodBand = 0 | 1 | 2 | 3
 
 /** One stream's record, for the summary and the next day. */
+/** The clip of the day: the biggest moment viewers saw, and the face he had in it. */
+export interface Clip {
+  kind: string
+  size: number
+  sec: number
+  expr: Expr
+  source?: Source
+  about?: string
+}
+
 export interface AudienceDay {
   openInterest: number
   openViewers: number
@@ -89,7 +99,7 @@ export interface AudienceDay {
   moments: number
   reacted: number
   missed: number // big moments (size 3 or more) nobody reacted to
-  clip: { kind: string; size: number; sec: number; expr: Expr } | null // the clip of the day: the biggest moment reacted to
+  clip: Clip | null
   trace: { interest: number[]; viewers: number[] } // a sample every AUDIENCE.traceSec from the open, for the summary
   openProgress: number // build progress when the stream opened, for the summary's "from"
   bonusFans: number // fans the day's-end bonus brought (the guests' visit)
