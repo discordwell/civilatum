@@ -66,6 +66,8 @@ export function SayRow({ focused }: { focused: boolean }) {
   const called = unsaid ? null : calloutLine(s)
   const micOff = v.config.mic === 'off'
   const gone = called === null ? shoutLapsed(s) : null
+  const offered = offer !== null && (focused || offer.to !== undefined)
+  const says = called !== null || gone !== null || unsaid || saying !== null || offered
   // What is left of the offered line once its beginning is typed; any other words put it away.
   const rest = offer && offer.text.toLowerCase().startsWith(typed.toLowerCase()) ? offer.text.slice(typed.length) : ''
   if (micOff && offer?.to !== undefined && heldFor(s) === Infinity)
@@ -89,8 +91,8 @@ export function SayRow({ focused }: { focused: boolean }) {
     >
       <span className="sm-say-mouth">
         <MicBars level={micOff ? 0 : v.voice.level} talking={talking} bars={4} height={16} />
-        {/* (verify-keysplay-w3e-r1) A call-out takes the row's width, on one line: the green bars say talking. */}
-        {called === null && !unsaid && !(saying && !focused) && talking && 'Talking'}
+        {/* (verify-keysplay-w3e-r1) One text in the row: beside words of its own the green bars say talking. */}
+        {talking && !says && 'Talking'}
       </span>
       <span className="sm-say-line">
         {called !== null ? (
@@ -112,10 +114,10 @@ export function SayRow({ focused }: { focused: boolean }) {
             <b>{saying.line.slice(0, saying.upto)}</b>
             {saying.line.slice(saying.upto)}
           </span>
-        ) : focused || offer?.to !== undefined ? (
+        ) : focused || offered ? (
           <>
             {focused && <i className="sm-caret" />}
-            <span>{offer ? <Painted text={offer.text} name={offer.to} /> : SAY_TEXT.empty}</span>
+            <span>{offer ? <Painted text={offer.text} name={offer.to} /> : !talking && SAY_TEXT.empty}</span>
           </>
         ) : (
           !talking && <span>Quiet</span>
