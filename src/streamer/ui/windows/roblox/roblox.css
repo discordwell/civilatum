@@ -111,7 +111,8 @@
 }
 
 /* ---------- everything is tested: Publish, and nothing else ---------- */
-.sm-roblox.ready .bv-demo-tag {
+/* What the last playtest said is behind it now. */
+.sm-roblox.ready :is(.bv-demo-tag, .rb-result) {
   display: none;
 }
 .rb-ready {

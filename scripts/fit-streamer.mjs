@@ -30,6 +30,7 @@ const HAND = `
   const title = (tier) => { calm(); s.build.tier = tier; s.build.arrival = { tier, from: tier - 1, closed: 30, at: s.clock.sec - 2 } }
   const stamps = (stamped, found) => { s.build.playtest = null; for (const f of stamped) s.build.features[f].stamped = true; s.build.lastTest = { tier: 7, ended: 'goal', heldBy: null, goalReached: true, goalSec: 41, seconds: 44, progress: { have: 28, need: 28 }, distance: 28, falls: 1, longestFall: 4, missed: ['cubeWheel'], back: found.slice(0, 1), stamped, found, ships: found.length === 0, day: s.clock.day, at: s.clock.sec - 5.4 } }
   const letter = (def) => { const m = { ...s.inbox.mail.at(-1), id: s.nextId++, def, kind: 'sponsor', state: 'read', due: { day: s.clock.day, sec: 360 }, chose: null, typed: 0 }; s.inbox.mail.push(m); act({ type: 'inbox/open', id: m.id }) }
+  const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, code: key === 'p' ? 'KeyP' : key }))
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -100,8 +101,11 @@ const DESKS = [
   ['lateRun', 'what is left to test', "calm(); build(10000, ['balance']); show('roblox')"],
   ['lateRun', 'what is left to test, on half the stream', "layout(1, 'roblox'); pair('roblox', 'gacha')"],
   ['lateRun', 'what is left to test, off the stream', "show('gacha')"],
-  ['lateRun', 'Publish', "build(10000, Object.keys(s.build.features)); show('roblox')"],
-  ['lateRun', 'Publish on half the stream', "pair('roblox', 'gacha')"],
+  ['ready', 'Publish', "show('roblox')"],
+  ['ready', 'Publish asks', "press('p')"],
+  ['ready', 'Publish on half the stream', "s.guests.visit = null; pair('roblox', 'gacha')"], // the question stands for five seconds
+  ['ready', 'Publish beside a guest', "show('roblox'); call()"],
+  ['ready', 'his game comes out', "s.guests.visit = null; act({ type: 'build/publish' }); s.clock.sec += 11"],
   ['agents', 'a new build off the stream', "calm(); show('gacha'); s.build.tier = 6; s.build.opened = 5"],
   ['agents', "a new build's title", "show('gacha'); title(6)"],
   ['fresh', 'setting up', ''],
@@ -114,6 +118,8 @@ const DESKS = [
   ['fresh', 'day 1, learned', "s.intro.holds = false; s.intro.learned.push('subscriber'); s.intro.nextAt = s.clock.sec + 9"],
   ['fresh', 'day 1, the game alone', "s.intro.nextAt = 0"],
   ['summary', 'the night', ''],
+  ['won', 'everybody plays it', ''],
+  ['won', 'the picture he posts', "press('Enter')"],
 ]
 
 /** Run in the page: every visible text that is small or cut, and every part of the desk out of its place. */
@@ -229,11 +235,12 @@ for (const [width, height] of SIZES) {
   for (const [fixture, name, set] of DESKS) {
     if (open !== fixture) {
       await page.goto(`${base}?game=streamer&fixture=${fixture}&seed=7&voice=fake&speech=fake&camera=fake`)
-      await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
+      await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream, .ln-site'), null, { timeout: 90000 })
       await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important }' })
       await page.evaluate(() => document.fonts.ready)
       open = fixture
     }
+    if (name === 'the picture he posts') await page.waitForTimeout(1600) // the page takes no key at first
     await page.evaluate(`(() => { const { act, getState, refresh } = window.streamer; const s = getState(); ${HAND}; ${set}; refresh() })()`)
     await page.waitForTimeout(700)
     const found = await page.evaluate(look, LEAST)

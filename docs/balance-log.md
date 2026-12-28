@@ -11,6 +11,15 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, nobody leaves while Publish stands there
+
+- **What**: with everything tested and the Roblox window on the stream, interest can rise and not fall (`inputs.held`), so no
+  stream dies on it; midnight still comes. The second P is the score, and the stream then runs 15 s more in which interest
+  heads for 100 and 90% more viewers join (`BUILD.launchViewers`).
+- **Why**: the last button of the game is no place to be hurried, and the show after it is the best thing ever on this stream.
+- **Expect**: nothing in the day a run publishes. Fans and the balance on the last receipt are a little higher.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, the mouse gets its three courses, and climbs take longer
 
 - **What**: the caps of the mouse's builds (`seconds` in `builds/ladder.ts`) are 60, 150 and 240 s (90 each). MOUSE GAME (1),

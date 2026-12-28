@@ -12,7 +12,7 @@ export interface KeyGate {
 export const GATES = {
   summary: { minMs: 1500, quietMs: 800 },
   /** The page where everybody plays his game: a look at it, whatever he hammered during the show. */
-  playing: { minMs: 2500, quietMs: 700 },
+  playing: { minMs: 1500, quietMs: 600 },
   ending: { minMs: 3000, quietMs: 1200 },
 } satisfies Record<string, KeyGate>
 

@@ -337,8 +337,9 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   ...needing(
     'game', 'still no game', 'is the game out', 'did claude work overnight',
     'put me in the game. i can be a bush', 'this is a preorder. I do not know for what.',
-    'I bought a real game yesterday. it works. so boring.',
   ),
+  // Once all of it is tested, nobody has a word about boring games.
+  'I bought a real game yesterday. it works. so boring.': ['game', 'toTest'],
   ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
   ...needing(
     'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',

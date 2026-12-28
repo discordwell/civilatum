@@ -19,11 +19,12 @@ function placeFor(s: GameState, pane: PaneId): CSSProperties {
   const beside = face ? slot.w - face.w : slot.w
   const over = beside < LEAST_BESIDE
   const wide = over ? slot.w : beside
+  const big = Math.round(Math.min((wide - 2 * AIR) * 0.142, slot.h * 0.158, 128))
   return {
     left: !over && face && face.x <= 8 ? face.w : 0,
     width: wide,
-    bottom: over ? face!.h + AIR / 2 : AIR,
-    '--big': `${Math.round(Math.min((wide - 2 * AIR) * 0.142, slot.h * 0.158, 128))}px`,
+    bottom: AIR / 2 + Math.round(big * 0.22) + (over ? face!.h : 0), // its base stands out of its box by this much
+    '--big': `${big}px`,
   } as CSSProperties
 }
 

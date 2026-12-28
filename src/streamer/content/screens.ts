@@ -45,7 +45,7 @@ export const OLD_RUN_TEXT = {
 export const PUBLISH_TEXT = {
   press: 'Publish',
   ask: 'Publish Big Cheese?',
-  detail: 'It ends the run on day {day}. Press it again.',
+  detail: 'It ends the run on day\u00a0{day}. Press it again.',
 } as const
 
 // ---------- a playtest (ui/windows/roblox): its stamps, the one line after it, and what is left ----------

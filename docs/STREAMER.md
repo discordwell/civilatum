@@ -108,9 +108,15 @@ that was running. Your microphone and camera stay off until you turn them on aga
 **Starting over.** **New run**, on the pause card, asks once, "Lose day N?": **Start over** (Enter) discards the run and
 opens the login, then day 1, and **Keep it** (Esc) closes the question.
 
-A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
-time or Fashionably late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
-score and the run's numbers, and Enter starts a new run.
+A run ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock does
+after it, and the stream stays live for fifteen seconds more, which nothing skips: the title slams over all of it with the
+mouse on the summit behind and your face in front, the wall goes gold, a counter, "playing now", climbs from your viewers,
+sticks one short and slams home, the mouse takes off its helmet, and the set switches off. Chat has nothing else to talk
+about, and the light wants THRILLED. Then Streamr.tv, where every channel of the first screen plays your game and yours is
+OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its title, your channel's name
+and your face on it, a line about something this run did, and the run's receipt (its longest fall, the bugs found, how often
+chat typed FASTER, the best score so far). Enter there starts a new run. A reload in the show comes back paused at its
+second, and after it to Streamr.tv, until a new run starts (`launch/`, `ui/screens/EndingScreen.tsx`).
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
@@ -342,8 +348,10 @@ its name, crooked, half a second apart, each with a thud that shakes the stream,
 reported gets a red one, IT'S BACK if its fix did not hold. Then one line for five seconds, "2 tested, 1 bug found", or how
 the playtest ended, and the autopilot is back; Enter plays again at any time. The first time you finish a build the green
 light comes on with them. So it does when nothing is left to test in all of VIBESLOP, and a gold one lands over the others:
-SHIP IT. From then on **Publish** (P) stands there, large and gold, before Play. Publishing ends the run, so P asks once, in
-a box just above the button, and a second P while it shows publishes. Before that P says how many features are missing.
+SHIP IT. From then on the window is one thing, **Publish** (P), gold and as wide as your face lets it be, with the mouse on
+top of it. While it stands on the stream nothing on the desk is loud, interest holds, and chat has one wish. Play is there
+with the pointer or Alt. Publishing ends the run, so the first press only asks, and a second while the question stands does
+it. Before all is tested P says how many features are missing.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"). The first five are prototypes. Then he has a new
@@ -469,7 +477,7 @@ drop balls at the rate it read, never worth less than the trip paid.
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
 **Chat.** The stream title is at the top and the feed scrolls under it. Chat names what it sees: the bug on the screen, the
-meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash and ONESHOT have chat to themselves
+meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash, ONESHOT and your game coming out have chat to themselves
 while they last, and a win after its show, a fall, and a playtest from its goal on, for ten seconds (`sim/systems/chat/stage.ts`);
 whoever wants something of you waits, and nobody asks you anything while a guest does. Talk, or type, and two to four
 viewers answer, one with your oddest word ("PIGEON??"). Nobody says a sentence somebody said in the last minute and a half. Its
@@ -727,7 +735,7 @@ What the microphone and camera capture is processed in your browser, and nothing
 
   The rest of the save keeps only results made from those readings, such as the face you wore in the day's clip, the
   seconds you talked at an ask or a rainbow name, which moments you reacted to, and the fans that left in a silence.
-  The camera's latest mood stays until it reads another. The save is cleared when the run ends. Your preferences
+  The camera's latest mood stays until it reads another. The save is cleared when a new run starts. Your preferences
   live there too.
 
 ## Inside the code
@@ -750,6 +758,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works. |
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`rider.ts`, `mouse.ts`, `camera.ts`), and what stands round the game (`view.tsx`, sound, music). It knows nothing of the stream. |
+| `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
@@ -798,7 +807,7 @@ In the browser, `window.streamer` drives the running game:
 | `streamer.getState()` | The live `GameState`. It is mutated in place. |
 | `streamer.act(action)` | Dispatch one action, then save, play the events' sounds and re-render. |
 | `streamer.refresh()` | Re-render after a script changed the state by hand. |
-| `streamer.toast({ title, tone, detail, near })` | Show a private toast; `near`, a selector, draws it just above that element while it is drawn. |
+| `streamer.toast({ title, tone, detail })` | Show a private toast. |
 | `streamer.senses.say(text)` | With `?speech=fake`, the fake recognizer hears `text`. |
 | `streamer.senses.status()` | Each sense's phase and the sentence it shows. |
 | `streamer.channel.get()` | The channel: its name, its nicknames, where they came from, and whether one is chosen. |
@@ -813,7 +822,10 @@ These let a new part arrive without edits to the shell:
 
 - A window's body is `ui/windows/<kind>/body.tsx`, default-exporting a component. `ui/windows/registry.tsx` finds it.
 - A part page is any `part.tsx` under `src/streamer/`, default-exporting a component (see "Dev pages").
-- A new system is one line in `sim/types.ts` and one in `SYSTEMS` in `sim/core.ts`.
+- A new system is one line in `sim/types.ts` and one in `SYSTEMS` in `sim/core.ts`. It stands still while the game comes out,
+  unless it is in `IN_SHOW` there too.
+- Publishing has one way in, `pressPublish()` in `ui/windows/roblox/publishing.ts`: the first call asks, a second while the
+  question stands publishes. P and a click call it, and anything else that can be pressed may.
 
 ### Saves and storage
 
@@ -822,8 +834,8 @@ under `civilatum/`.
 
 | Key | What is there |
 |---|---|
-| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
-| `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
+| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a new run starts. |
+| `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`), kept the moment Publish is pressed. |
 | `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
 | `streamer/you` | How viewers see and hear you: webcam or VTuber and which one, microphone or typing and which voice. |
 | `streamer/typing` | Prompts typed letter by letter, or mashed. |
@@ -848,7 +860,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 |---|---|
 | `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=deadwatch`. |
 | `&seed=<n>` | Pins the run's dice. |
-| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`, `crash`, `oneshot`, `bigWin`, `jackpot`, `victory`, `defeat`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `ready`, `won`, `floored`, `agents`, `playtest`, `crash`, `oneshot`, `bigWin`, `jackpot`, `victory`, `defeat`. The bot plays each from a new game, so the rules can reach it. `ready` has everything tested and Publish on the stream: P and P again start the show. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as Claudeus Maximus without it. |
@@ -863,7 +875,7 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 `&fixture=morning&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
 
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
-unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `newmodel` (the cutscene that opens
+unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `launch`, `newmodel` (the cutscene that opens
 day 2), `senses-avatar`, `senses-camera`,
 `senses-speech`, `senses-voice`, `roll` (Big Cheese), `ui-audio`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
