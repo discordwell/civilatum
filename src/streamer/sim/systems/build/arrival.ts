@@ -1,0 +1,83 @@
+// What the build puts on the stream by itself: a new version's title, five seconds over whatever is on, once nothing there
+// would mind; and a playtest's stamps, falling one by one on its last picture. The desk draws both from here, and neither
+// comes over the other.
+import type { Tier } from '../../../builds'
+import type { GameState } from '../../types'
+import { emit } from '../../util'
+import { showingTurn } from '../agents/jobs'
+import { openMoment } from '../audience'
+import { CLOCK } from '../clock'
+import { shownOn } from '../desk'
+import { bigWinOn } from '../gacha'
+import { handsOnGame } from '../senses'
+import { BUILD } from './tuning'
+import type { Arrival, TestResult } from './types'
+
+// ---------- a new build's title ----------
+
+/** The build the desk shows and chat talks about: the one being played, and the last one until the new one's title is up. */
+export function shownTier(s: GameState): Tier {
+  const { playtest, arrival, tier } = s.build
+  return playtest?.tier ?? (arrival && arrival.at === null ? arrival.from : tier)
+}
+
+/** The title on the stream now. */
+export const titleUp = (s: GameState): (Arrival & { at: number }) | null => {
+  const a = s.build.arrival
+  return a && a.at !== null ? { ...a, at: a.at } : null
+}
+
+/** A build has come and he has not had its window on the stream since: its tile asks for him. */
+export const unopened = (s: GameState): boolean => s.build.arrival === null && s.build.opened < s.build.tier
+
+/** In the middle of a wave with the hands on it: the title waits for the round to end. */
+const inWave = (s: GameState): boolean =>
+  handsOnGame(s) === 'deadwatch' && s.audience.share.deadwatch > 0 && s.deadwatch.last !== null && s.deadwatch.last.phase !== 'over'
+
+/**
+ * Nothing on the stream minds five seconds of something else: no playtest and no stamps falling, no light, no show, no wave,
+ * no wrong turn to steer, nobody typing, and chat not walking out.
+ */
+function breather(s: GameState): boolean {
+  const { agents, lights, clock } = s
+  return (
+    s.build.playtest === null &&
+    ceremony(s) === null &&
+    lights.on === null &&
+    bigWinOn(s) === null &&
+    !inWave(s) &&
+    s.audience.deadSec === 0 &&
+    !agents.terminals.some((t) => t.scene !== null || showingTurn(t.job)) &&
+    clock.sec - agents.lastKeyAt > BUILD.typedSec &&
+    clock.sec + BUILD.titleSec < CLOCK.liveSec
+  )
+}
+
+/** The title comes up now. For the stream this is when the build arrives. */
+export function reveal(s: GameState, a: Arrival): void {
+  a.at = s.clock.sec
+  emit(s, { type: 'build/title', tier: a.tier })
+  openMoment(s, { kind: 'tier', valence: 1, size: 5 })
+}
+
+export function tickArrival(s: GameState): void {
+  const b = s.build
+  if (b.arrival && b.arrival.at === null && breather(s)) reveal(s, b.arrival)
+  if (b.arrival && b.arrival.at !== null && s.clock.sec - b.arrival.at >= BUILD.titleSec) b.arrival = null
+  if (b.arrival === null && shownOn(s.desk).includes('roblox')) b.opened = b.tier
+}
+
+// ---------- the stamps ----------
+
+/** Seconds after the report the i-th stamp lands: the features first, then the bugs. */
+export const stampAt = (i: number): number => BUILD.stampFrom + i * BUILD.stampSec
+
+export const stampsOf = (r: TestResult): number => r.stamped.length + r.found.length
+
+/** The playtest whose stamps are falling, or whose one line stands, now. */
+export function ceremony(s: GameState): TestResult | null {
+  const r = s.build.lastTest
+  if (!r || s.build.playtest || r.ended === 'stream' || r.day !== s.clock.day) return null
+  const age = s.clock.sec - r.at
+  return age >= 0 && age < stampAt(stampsOf(r)) + BUILD.resultSec ? r : null
+}

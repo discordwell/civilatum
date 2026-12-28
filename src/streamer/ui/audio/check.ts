@@ -154,7 +154,7 @@ export async function runAudioCheck(): Promise<AudioReport> {
     // The loudest moment the game can make: a jackpot lands as a donation, a sub and a tier up arrive, over the bed.
     const st = await render(5, (g) => {
       gacha.landing(gameOut(g), 0.05, 'jackpot', 0)
-      for (const id of ['donation', 'sub', 'tierUp', 'toast'] as const) playOn(g, { id, n: 3 }, 0.05)
+      for (const id of ['donation', 'sub', 'title', 'toast'] as const) playOn(g, { id, n: 3 }, 0.05)
       drawMusic(g, 95, 300, 'live', 2)
     })
     const problems = st.clipped ? ['clips'] : []

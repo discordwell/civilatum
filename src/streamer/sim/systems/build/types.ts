@@ -54,12 +54,23 @@ export interface TestResult {
   distance: number // metres: from home on the highway, driven elsewhere
   falls: number // times the car fell off the map, or the mouse off its cheese
   longestFall: number // metres, of the mouse's
-  found: BugId[] // filed now: hidden until this playtest
+  found: BugId[] // reported in it, one already filed too
   missed: BugId[] // showed in it and not filed (B was not pressed in time): what kept a feature from its stamp
   stamped: FeatureId[]
   back: BugId[] // fixes that did not hold, seen again
   day: number
   at: number // clock sec it was filed
+}
+
+/**
+ * A new build on its way to the stream: its title waits for a breather, then has all of the stream for a few seconds. Until
+ * it is up the desk shows the build before.
+ */
+export interface Arrival {
+  tier: Tier
+  from: Tier
+  closed: number // the bugs that went with the car games, when the mouse comes with it
+  at: number | null // clock sec its title came up; null while it waits
 }
 
 export interface BuildDay {
@@ -83,6 +94,9 @@ export interface BuildState {
   playtest: Playtest | null
   lastTest: TestResult | null // the last playtest filed
   played: Tier[] // tiers whose build has been playtested: the first playtest of a tier is its first look
+  finished: Tier[] // tiers whose goal has been reached: the first time gets the green light
+  arrival: Arrival | null
+  opened: Tier // the newest build he has had on the stream: a newer one's tile asks for him
   published: boolean
   today: BuildDay
 }
@@ -96,7 +110,8 @@ export type BuildAction =
 export type BuildEvent =
   | { type: 'build/landed'; feature: FeatureId; points: number } // build points reached a feature
   | { type: 'build/window' } // the first work landed: the Roblox window joins the desk with the Baseplate
-  | { type: 'build/tier'; tier: Tier } // a new build: the Roblox window's title changes
+  | { type: 'build/tier'; tier: Tier } // the points of a new build are in
+  | { type: 'build/title'; tier: Tier } // and its title is on the stream
   | { type: 'build/pivot'; closed: number } // the mouse arrived: the car games are deleted, with this many open bugs
   | { type: 'build/bug'; bug: BugId; status: BugStatus; was: BugStatus } // a bug changed status
   | { type: 'build/playtest'; tier: Tier; seed: number; bugs: BugId[] } // the view starts the engine with these

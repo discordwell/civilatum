@@ -4,7 +4,7 @@ import { forwardRef, useEffect, useState } from 'react'
 import { RollView } from '../roll/view'
 import { configOf, driveTime } from './core'
 import { botClimb, climbKeys, climbPlays, heightOf, stepClimb } from './mouse'
-import { OverCard, OverCardType, TestClock, Toasts } from './Overlays'
+import { TestClock, Toasts } from './Overlays'
 import { startClimb } from './playtest'
 import type { Cover, MouseConfig, MouseState } from './types'
 import { usePlaytest, type BuildViewHandle, type BuildViewProps } from './usePlaytest'
@@ -72,7 +72,6 @@ function MouseHud({ s }: { s: MouseState }) {
       </div>
       {s.phase === 'drive' && (late || s.closing) && <TestClock s={s} />}
       <Toasts s={s} />
-      {s.phase === 'over' ? <OverCard s={s} /> : <OverCardType />}
     </div>
   )
 }

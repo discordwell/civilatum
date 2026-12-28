@@ -3,6 +3,7 @@
 import { isGamePane, onAir, shownOn } from '../../sim/systems/desk'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
 import { termOf } from '../../sim/systems/agents'
+import { titleUp } from '../../sim/systems/build'
 import { bigWinOn } from '../../sim/systems/gacha'
 import { farewell } from '../../sim/systems/guests'
 import type { GameState } from '../../sim/types'
@@ -63,8 +64,8 @@ const wanted = (s: GameState): PaneId[] => {
   return shownOn(s.desk).filter((p) => p === s.desk.focus || p === asks || onStage(s, p))
 }
 
-/** Your face is cut out over the stream, unless it has the stream or a half of it to itself. */
-export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam')
+/** Your face is cut out over the stream, unless it has the stream or a half of it to itself; a new build's title lies over that too. */
+export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam') || titleUp(s) !== null
 
 /**
  * A light wants a face: it stands large, unless chat is walking out, a guest stands over it, or it would cover something
@@ -79,7 +80,8 @@ export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audi
  */
 function homeSide(s: GameState): 'left' | 'right' {
   const [left, right] = shownOn(s.desk)
-  if (peopleOn(s) || !left || !right) return 'right'
+  // A title keeps the right corner free for it.
+  if (peopleOn(s) || titleUp(s) || !left || !right) return 'right'
   const shares = onAir(s.desk).panes
   const third = (p: PaneId): boolean => (isGamePane(p) || stiff(p)) && formOf(shares[p]!) === 'narrow'
   if (third(left) || third(right)) return third(left) ? 'right' : 'left'

@@ -21,4 +21,11 @@ export const BUILD = {
   fireAt: 0.7,
   /** A clean stamp of a feature this rough gets "it's slop". */
   slopUnder: 0.5,
+  /** A new build's title has the stream this long. It waits until nobody has typed for typedSec. */
+  titleSec: 5,
+  typedSec: 1,
+  /** A playtest's stamps: the first lands after stampFrom, one more every stampSec, then its line stands for resultSec. */
+  stampFrom: 0.6,
+  stampSec: 0.5,
+  resultSec: 5,
 }
