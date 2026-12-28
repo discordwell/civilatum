@@ -341,6 +341,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   'turn off fast mode. love, your accountant': 'fast',
   'DISABLE FAST MODE {CH}': 'fast',
   'why fast mode': 'fast',
+  'this covers about one second of Fast. use it well.': 'fast',
   'little bet, nothing crazy': 'littleBall', // he says it himself (CALLOUT_LINES)
   // Regression (verify-busy-w3l-r2): "put the gacha back up" was read aloud beside the machine on air.
   'put the gacha back up, I am begging': 'gachaDown',
