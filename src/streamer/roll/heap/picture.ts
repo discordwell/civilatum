@@ -1,3 +1,4 @@
+import { cameFrom } from '../glitcheye'
 import { ease, mix } from '../math'
 import { overFace } from '../aside'
 import type { Look, Shot, State } from '../types'
@@ -11,8 +12,11 @@ export function fitPicture(shot: Shot, s: State, aspect: number, look: Look = {}
   const { px = 600 } = look
   const over = overFace(look)
   const wide = ease((size - 28) / (Math.max(40, 48 / aspect) - 28))
-  const envelope = (from: number, to: number, fade: number) =>
-    shot.fit * ease((shot.where - from) / fade) * ease((to - shot.where) / fade)
+  const [before, much] = cameFrom(s)
+  const envelope = (from: number, to: number, fade: number) => {
+    const at = (x: number) => ease((x - from) / fade) * ease((to - x) / fade)
+    return shot.fit * mix(at(shot.where), at(before), much)
+  }
   const full = s.course === 'full'
   const river = envelope(44, 68, 7)
   const wagon = full ? envelope(194, 218, 7) : 0

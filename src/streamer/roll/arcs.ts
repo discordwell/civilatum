@@ -71,11 +71,13 @@ export function plan(c: Course, s: State, f: Fall) {
     f.mouse = f.wheel = [up, stay(f.seat, f.last, end)]
     return
   }
-  const p = perch(s.lean)
-  const top = spot(c, f.from + p.x, s.z + p.z, s.height + p.up)
+  // From on top of his wheel, which a bug may have shrunk.
+  const { x, z, up } = perch(s.lean)
+  const p = { x: x * s.radius, up: up * s.radius }
+  const top = spot(c, f.from + p.x, s.z + z * s.radius, s.height + p.up)
   // Short of the far side, the wheel goes up over the edge without him.
   const gap = short(c, f)
-  const hung: Spot = gap && f.by !== 'void' ? spot(c, Math.min(f.from + p.x, gap.to - 1.3), s.z + p.z, s.height + p.up + 1.5)
+  const hung: Spot = gap && f.by !== 'void' ? spot(c, Math.min(f.from + p.x, gap.to - 1.3), s.z + z * s.radius, s.height + p.up + 1.5)
     : lifted(top, f.by === 'void' ? 0 : 0.7)
   // Everything but the junk catches him on the outside, wherever he tipped: inside there is no room for it.
   const beside = (x: number, out: number, y: number) => spot(c, f.from + x, wide + out, s.height + y)

@@ -176,6 +176,6 @@ function portrait(s: Sink) {
   place(P.surfboard, 9.1, 8.76, 0.37, 0.7)
   place(P.cone, 14.9, 4.4, 0.26)
   place(P.cone, 13.3, 5.77)
-  cheese(s, turned([-1.82, 1.72, 0], -0.12, 0, 1.04), false)
+  cheese(s, turned([-1.82, 1.72, 0], -0.12, 0, 1.04))
   mouse(s, turned([-1.82, 2.71, 0], -0.12), create())
 }

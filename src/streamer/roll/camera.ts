@@ -3,6 +3,7 @@ import { along } from './arcs'
 import { aside } from './aside'
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { clamp, ease, mix, wrap } from './math'
+import { wished } from './glitcheye'
 import { spotAt } from './model'
 import { missed, passes } from './tumble'
 import type { Course, Fall, Look, Shot, Spot, State } from './types'
@@ -29,10 +30,10 @@ function ortho(f: Frame, width: number, height: number, depth: number, dx = 0, d
 }
 
 /** Where a place in the world stands in the picture, 0 to 1 from its left and from its top: for words laid over it. */
-export function onPicture({ vp, flip }: Shot, [x, y, z]: V3): { left: number; top: number } {
+export function onPicture({ vp }: Shot, [x, y, z]: V3): { left: number; top: number } {
   const u = vp[0] * x + vp[4] * y + vp[8] * z + vp[12]
   const v = vp[1] * x + vp[5] * y + vp[9] * z + vp[13]
-  return { left: 0.5 + (u * flip) / 2, top: 0.5 - v / 2 }
+  return { left: 0.5 + u / 2, top: 0.5 - v / 2 }
 }
 
 /** The picture it is for: without motion, how wide for its height, and a small one, which never opens far. */
@@ -55,7 +56,7 @@ const ride = (c: Course, x: number, z: number, height: number): Aim =>
 function falling(c: Course, s: State, f: Fall, { calm, aspect, small }: View): Aim {
   const t = f.time
   const { from } = f.mouse[0]
-  const start = ride(c, f.from, s.z, from[2] - 1.9)
+  const start = ride(c, f.from, s.z, from[2] - 1.9 * s.radius)
   const home = ride(c, f.to, 0, floor(c, f.to))
   // The Heap's turns lie over each other: the same place, counted on from where he fell.
   const end: Aim = { ...home, at: [from[0] + wrap(home.at[0] - from[0]), home.at[1], home.at[2]] }
@@ -150,7 +151,7 @@ export function camera() {
     const time = fresh || calm ? 1 : past
     tick = s.tick
     const small = (look.px ?? 600) < 300
-    const want = clear(wanted(s, { calm, aspect, small }), !!s.fall, look, aspect, time)
+    const want = clear(wished(s, wanted(s, { calm, aspect, small })), !!s.fall, look, aspect, time)
     const { at, turn, x, y } = want
 
     const k = s.feel.size / SIZE.ride
@@ -174,7 +175,7 @@ export function camera() {
       vp: ortho(view, high * aspect, high, DEEP, mix(x, -0.16, all), mix(y, 0, all) - (calm ? 0 : jolt(s))),
       sun: ortho(light, span, span, Math.max(62, span * 1.6)),
       view, eye: view.z, key: light.z, aim: at, size: high, deep: DEEP, where: want.where, fit: want.fit,
-      flip: 1, inside: 0, night: 0,
+      roll: 0, inside: 0, night: 0, hub: [0, 0, 0],
     }
   }
 }

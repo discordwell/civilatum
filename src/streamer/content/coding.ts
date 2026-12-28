@@ -829,9 +829,9 @@ export const FIX_PROMPTS: FixPrompt[] = [
   xp('mouseWalks', 'problem', 'short', 'the mouse gets off and walks. on the cheese. ON IT'),
   xp('mouseWalks', 'caps', 'short', 'ON THE CHEESE. NOT NEXT TO THE CHEESE. ON IT'),
   xp('mouseWalks', 'problem', 'long', "Okay, so the mouse got off. He got off the cheese and he's walking. And he's " +
-    "faster! He's way faster than the cheese! So the cheese is standing there and he's halfway up the mountain, on " +
-    "foot, with his helmet on. I get it. I'd walk too. But that's not the game. The game is called the cheese. He " +
-    'gets back on. Graphics guys, tell him.'),
+    "faster! He's way faster than the cheese! And the cheese comes rolling after him, like a dog. He stops, it " +
+    "bumps into him. I get it. I'd walk too. But that's not the game. The game is called the cheese. He gets back " +
+    'on. Graphics guys, tell him.'),
   xp('mouseGiant', 'problem', 'short', 'the mouse is bigger than the cheese. smaller'),
   xp('mouseGiant', 'caps', 'short', 'SMALL. A MOUSE IS SMALL. SMALL MOUSE'),
   xp('mouseGiant', 'problem', 'long', "Okay, so the mouse is huge. He's like a cow. He's standing on that little " +
@@ -840,9 +840,10 @@ export const FIX_PROMPTS: FixPrompt[] = [
     "can stay big, the helmet's funny. Graphics guys."),
   xp('cannotFall', 'problem', 'short', 'it can never fall. it has to fall. let it fall'),
   xp('cannotFall', 'caps', 'short', 'LET ME FALL. I WANT TO FALL. LET ME FALL'),
-  xp('cannotFall', 'problem', 'long', "Okay, so I can't fall. I'm flat on my side, look, the mouse is sideways, and " +
-    "we're still rolling. I drove up a wall. I'm on the wall now. Nobody in chat is saying anything, because nothing " +
-    "can happen. It's like watching an elevator. I want to fall. Functionality guys, let me fall off my own cheese."),
+  xp('cannotFall', 'problem', 'long', "Okay, so I can't fall. I'm flat on my side, look, the mouse is asleep, and " +
+    "we're still going. We went over a gap. There was nothing there! Nobody in chat is saying anything, because " +
+    "nothing can happen. It's like watching an elevator. I want to fall. Functionality guys, let me fall off my own " +
+    'cheese.'),
   xp('tipsAlone', 'problem', 'short', 'it falls over standing still. I did nothing'),
   xp('tipsAlone', 'caps', 'short', 'I DID NOT TOUCH IT. STAND UP. STAY'),
   xp('tipsAlone', 'problem', 'long', "Okay, so I'm standing still. I'm on flat ground. I'm not touching anything, " +
@@ -865,19 +866,19 @@ export const FIX_PROMPTS: FixPrompt[] = [
   xp('flamingos', 'caps', 'short', 'NO FLAMINGOS. ZERO. NOT ONE. ZERO'),
   xp('flamingos', 'problem', 'long', 'Okay, why are there flamingos. I asked somebody to test the level. Test it! ' +
     "Play it, tell me if it works! And he went in there and he put flamingos. Everywhere. There's one on the wagon. " +
-    "There's one on the bus. There's like 30 at the top, around the flag, like it's a wedding. Take them out. Leave " +
-    'one. No. Take them all out.'),
+    "There's one on my helmet. They're all looking at me. At the top there's a whole wedding of them. Take them out. " +
+    'Leave one. No. Take them all out.'),
   xp('carLoose', 'problem', 'short', 'the old car is still in there. I deleted that car'),
   xp('carLoose', 'caps', 'short', 'THE CAR IS DELETED. SOMEBODY TELL THE CAR'),
-  xp('carLoose', 'problem', 'long', "Okay, so I'm on the mountain, I'm on my cheese, and a car drives past me. The " +
-    "box car! The first one! I deleted that car. I was there. And there's nobody in it, it's just driving around my " +
-    "new game like it lives here. It didn't even look at me. Get it out. Or park it. Island guys, somebody go and " +
+  xp('carLoose', 'problem', 'long', "Okay, so I'm on the mountain, I'm on my cheese, and a car comes at me. The " +
+    "box car! The first one! I deleted that car. I was there. And there's nobody in it. It honks, it drives under " +
+    "me, I'm in the air, and it's gone, like it lives here. Get it out. Or park it. Island guys, somebody go and " +
     'park that car.'),
-  xp('controlsFlip', 'problem', 'short', 'the camera turns and left is right. left is LEFT'),
-  xp('controlsFlip', 'caps', 'short', 'LEFT IS LEFT. ON THE WHOLE MOUNTAIN. LEFT'),
-  xp('controlsFlip', 'problem', 'long', 'Okay, so I go around the corner and the camera turns, and now left is ' +
-    "right. So I press left, I go right, I fall off. I climb back up, same corner, I'm smart now, I press right. And " +
-    "it turned back! So I go right, and I fall off. It's waiting for me. It knows. Left is left. Everywhere. Main " +
+  xp('controlsFlip', 'problem', 'short', 'the camera is upside down and left is right. turn it'),
+  xp('controlsFlip', 'caps', 'short', 'UP IS UP. LEFT IS LEFT. HOLD THE CAMERA STRAIGHT'),
+  xp('controlsFlip', 'problem', 'long', "Okay, so I'm rolling, and the whole mountain goes upside down. And now left is " +
+    "right. So I press left, I go right, I fall off. I climb back up, it does it again, I'm smart now, I press right. " +
+    "And it turned back! So I go right, and I fall off. It's waiting for me. It knows. Up is up. Left is left. Main " +
     'guys.'),
   xp('cameraInside', 'problem', 'short', 'the camera is inside the cheese. get out'),
   xp('cameraInside', 'caps', 'short', 'OUT. OF. THE CHEESE. THE CAMERA. OUT'),
@@ -2415,15 +2416,15 @@ export const FIX_REPLIES: Record<BugId, { fixed: string; back: string }> = {
   },
   flamingos: {
     fixed: 'Fixed: 412 flamingos removed. They were left by a test.',
-    back: 'Reopened. 411 flamingos removed. One was behind the bus. Fixing one.',
+    back: 'Reopened. 411 flamingos removed. One was behind the wagon. Fixing one.',
   },
   carLoose: {
-    fixed: 'Fixed: the car was still running. It is parked in the Heap.',
+    fixed: 'Fixed: the car was still running. It is parked on the road.',
     back: 'Reopened. The car is parked. It honks when you roll past. Fixing the horn.',
   },
   controlsFlip: {
-    fixed: 'Fixed: left was my left. It is your left now.',
-    back: 'Reopened. Left is left, except in the river. Fixing the river.',
+    fixed: 'Fixed: I had been holding the camera the wrong way up. Up is up.',
+    back: 'Reopened. The mountain is the right way up. The river is not. Fixing the river.',
   },
   cameraInside: {
     fixed: 'Fixed: the camera was in the cheese. It came out through hole 6.',

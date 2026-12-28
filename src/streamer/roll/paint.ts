@@ -8,6 +8,9 @@ import { fitPicture } from './heap/picture'
 import { press } from './heap/tower'
 import { ease } from './math'
 import { fullscreen, ink } from './ink'
+import { through } from './glitcheye'
+import { glitched } from './glitches'
+import { litter } from './litter'
 import { rider } from './rider'
 import { surface, veil, vertex } from './shaders'
 import type { CourseId, Look, Shot, State } from './types'
@@ -114,15 +117,17 @@ export function painter(canvas: HTMLCanvasElement) {
         scene.fill(world.heap.mesh, true)
       }
       const { width, height } = canvas
-      const shot = eye(s, width, height, look)
-      fitPicture(shot, s, width / height, look)
+      const whole = eye(s, width, height, look)
+      fitPicture(whole, s, width / height, look)
+      const shot = through(s, whole, width / height, look)
       const test = s.course === 'test'
       m.clear()
       rain.clear()
       world.heap.live(m, rain, s, look, shot)
+      litter(m, s, shot)
       if (!test) scenery(m, s)
       const hero = m.n / FLOATS
-      rider(m, s)
+      if (!glitched(m, s)) rider(m, s)
       if (!test) accents(m, s)
       if (s.course === 'full' && s.x > 255 && !s.fall && !s.air) {
         const lift = ease((s.x - 255.35) / 0.63) * 0.37 * (1 - press(s, look))
@@ -172,12 +177,16 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform1f(post.at('deep'), shot.deep)
       gl.uniform1f(post.at('inside'), shot.inside)
       gl.uniform1f(post.at('night'), shot.night)
+      gl.uniform1f(post.at('roll'), shot.roll)
+      gl.uniform3fv(post.at('hub'), shot.hub)
       gl.uniform1f(post.at('scroll'), shot.where)
       gl.uniform1f(post.at('test'), +test)
       gl.uniform1f(post.at('altitude'), shot.view.o[1])
       const v = shot.vp
-      gl.uniform4f(post.at('floorPlane'), v[12], v[13] - v[5] * 7.23, shot.size, shot.eye[1])
-      gl.uniform2f(post.at('miss'), v[0] * 22.9 + v[8] * 8.6, v[1] * 22.9 + v[9] * 8.6)
+      // The sky is turned back by itself when the picture is upside down.
+      const way = Math.cos(shot.roll)
+      gl.uniform4f(post.at('floorPlane'), v[12] * way, (v[13] - v[5] * 7.23) * way, shot.size, shot.eye[1])
+      gl.uniform2f(post.at('miss'), (v[0] * 22.9 + v[8] * 8.6) * way, (v[1] * 22.9 + v[9] * 8.6) * way)
       gl.uniform1f(post.at('time'), s.tick / 60)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       if (rain.n) {

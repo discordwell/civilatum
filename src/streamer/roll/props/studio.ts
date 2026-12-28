@@ -96,7 +96,7 @@ export function studio(canvas: HTMLCanvasElement) {
     gl.bindTexture(gl.TEXTURE_2D, tex)
   }
   const model = new Sink(), rider = new Sink(), scene = new Sink()
-  cheese(rider, turned([0, 1.01, 0], 0, 0, 1.04), false)
+  cheese(rider, turned([0, 1.01, 0], 0, 0, 1.04))
   mouse(rider, turned([0, 2, 0], 0), create())
   return {
     model,

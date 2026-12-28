@@ -2,44 +2,30 @@ import { turned, within, type Sink } from '../deadwatch/ending/mesh'
 import { cheese, spin } from './cheese'
 import { courseOf, slope } from './course'
 import { dip } from './engine'
-import { ease, mix } from './math'
+import { ease } from './math'
 import { perch, point } from './model'
 import { figure, mouse } from './mouse'
-import { has } from './state'
 import { tumbling } from './tumble'
 import type { State } from './types'
 
-export { tumbling }
+/** He trembles as it gets serious, and stands still when there is nothing more to be done. */
+export function trembles(s: State, tip: number) {
+  const far = Math.abs(tip)
+  return s.course === 'test' ? 0 : Math.sin(s.tick * 0.36) * 0.15 * ease((far - 0.27) / 0.3) * (1 - ease((far - 0.62) / 0.06))
+}
 
-/** The wheel, and him on it, off it, or walking ahead of it. */
+/** The wheel and him on it. The bugs that change either draw them in glitches.ts. */
 export function rider(m: Sink, s: State) {
-  const cube = has(s, 'cubeWheel')
   const plain = s.course === 'test'
   if (s.fall) {
     const { foot, pose, wheel, angle } = tumbling(s, s.fall)
-    cheese(m, within(wheel, spin(angle)), cube, plain)
-    if (has(s, 'mouseMissing')) return
+    cheese(m, within(wheel, spin(angle)), plain)
     return figure(m, foot, pose, s)
   }
   const c = courseOf(s)
   const g = s.air ? 0 : Math.atan(slope(c, s.x))
-  const p = perch(s.lean, cube ? 0 : dip(s.angle) * 0.162)
-  const hub = cube ? 0.84 * (Math.abs(Math.cos(s.angle)) + Math.abs(Math.sin(s.angle))) : p.hub
-  const wheel = turned(point(c, s.x, s.height + hub, s.z), c.shape.bearing(s.x), p.tilt)
-  if (s.loose) {
-    const w = s.loose
-    cheese(m, within(turned(point(c, w.x, w.height + 1, w.z), c.shape.bearing(w.x)), spin(w.angle)), cube, plain)
-  } else cheese(m, within(wheel, spin(s.angle - g)), cube, plain)
-  if (has(s, 'mouseMissing')) return
-
-  if (s.walking) {
-    const w = ease(s.walking)
-    const h = mix(s.height + 2, s.height, w) + Math.sin(w * Math.PI) * 0.75
-    mouse(m, turned(point(c, s.x + 0.63 * w, h, s.z), c.shape.bearing(s.x), 0, g), s)
-    return
-  }
-  // He trembles as it gets serious, and stands still when there is nothing more to be done.
-  const far = Math.abs(p.tip)
-  const bob = plain ? 0 : Math.sin(s.tick * 0.36) * 0.15 * ease((far - 0.27) / 0.3) * (1 - ease((far - 0.62) / 0.06))
-  mouse(m, within(wheel, turned([p.x, cube ? hub : p.top, 0], 0, -p.tilt * 0.85, -p.tip + bob)), s)
+  const p = perch(s.lean, dip(s.angle) * 0.162)
+  const wheel = turned(point(c, s.x, s.height + p.hub, s.z), c.shape.bearing(s.x), p.tilt)
+  cheese(m, within(wheel, spin(s.angle - g)), plain)
+  mouse(m, within(wheel, turned([p.x, p.top, 0], 0, -p.tilt * 0.85, -p.tip + trembles(s, p.tip))), s)
 }

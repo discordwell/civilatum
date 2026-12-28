@@ -55,6 +55,9 @@ export function begin(s: State, kind: FallKind, wanted?: Catcher) {
   s.speed = s.vy = s.charge = s.air = 0
   s.peril = s.jumping = s.boost = false
   s.wait = s.gust = null
+  s.odd.moon = false
+  s.odd.flat = s.odd.stood = s.odd.twist = 0
+  s.odd.birds = Math.min(1, s.odd.birds)
 }
 
 /** One tick of it. */
@@ -63,7 +66,7 @@ export function falling(s: State) {
   const before = f.time
   f.time += dt
   // His height is that of the way under his wheel; until something catches him his feet are still the wheel higher.
-  const wheel = f.kind === 'up' ? 0 : perch(0).up
+  const wheel = f.kind === 'up' ? 0 : perch(0).up * s.radius
   s.height = along(f.mouse, f.time).up - (f.time < f.hit ? wheel * (1 - f.time / f.hit) : f.by === 'void' ? wheel : 0)
   if (before < f.hit && f.time >= f.hit) {
     record(s, f.by === 'canvas' ? 'boing' : f.by === 'car' ? 'honk' : f.by === 'junk' ? 'bonk' : 'land', 1, 1)
@@ -72,6 +75,10 @@ export function falling(s: State) {
     })
   }
   if (before < f.seat && f.time >= f.seat) bowl(s, f.to - BEHIND - 1.5, f.to + 1.5)
+  if (s.radius < 1 && f.time >= f.scoop) {
+    s.radius = 1
+    record(s, 'pop', 1, 1)
+  }
   if (f.time < f.last) return
   if (f.onHead || f.deep > 10) s.dents++
   s.fall = null

@@ -2,6 +2,7 @@ import { atIn, ball, box, dice, hex, rod, Sink, turned, type Frame, type V3 } fr
 import { along, water, wet } from './arcs'
 import { catcher } from './catch'
 import { courseOf, ground } from './course'
+import { taller } from './glitches'
 import { clamp, ease, TAU } from './math'
 import { point, spotAt } from './model'
 import { headOf } from './mouse'
@@ -159,17 +160,18 @@ export function accents(m: Sink, s: State) {
     return
   }
   const frame = turned(point(c, s.x, s.height, s.z), c.shape.bearing(s.x) - 0.37, -0.33)
-  if (s.peril && !has(s, 'mouseMissing') && s.course !== 'test') {
+  if (s.peril) {
     const side = Math.sign(s.lean)
+    const tall = taller(s)
     // Drops fly off him while his arms go round.
-    if (Math.abs(s.lean) > 0.5) for (let i = 0; i < 6; i++) {
+    if (Math.abs(s.lean) > 0.5 && !has(s, 'mouseMissing')) for (let i = 0; i < 6; i++) {
       const u = (s.tick / 26 + i / 6) % 1
       const a = (i % 2 ? 0.5 : 2.6) + 0.5 * (dice(i + Math.floor(s.tick / 26 + i / 6) * 7) - 0.5)
-      const o = at(frame, [s.lean * 1.4 + Math.cos(a) * (0.9 + 1.5 * u), 3 + Math.sin(a) * (0.5 + 1.2 * u) - 1.6 * u * u, 0.5], 0, 0, a - Math.PI / 2)
+      const o = at(frame, [s.lean * 1.4 + Math.cos(a) * (0.9 + 1.5 * u), 3 + tall + Math.sin(a) * (0.5 + 1.2 * u) - 1.6 * u * u, 0.5], 0, 0, a - Math.PI / 2)
       const r = 0.11 * Math.sin(Math.PI * Math.min(1, u * 1.2 + 0.1))
       ball(m, o, [r, r * 1.6, r], hex(0x7fdcff), 1, 7)
     }
-    const head = at(frame, [s.lean * 1.54, 2.9, 0.2])
+    const head = at(frame, [s.lean * 1.54, 2.9 + tall, 0.2])
     for (let i = 0; i < 3; i++) {
       const arm = at(head, [0, 0, 0], 0, 0, side * (-1.36 + i * 0.47))
       const r = 1.44 + Math.sin(s.tick / 4 + i) * 0.13

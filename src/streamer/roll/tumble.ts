@@ -181,8 +181,8 @@ export function tumbling(s: State, f: Fall): { foot: Frame; pose: Pose; wheel: F
   const a = along(f.mouse, t)
   const w = along(f.wheel, t)
   const wheel = rolling(s, f)
-  const hub = turned(spotAt([w.turn, w.out, w.up + 1.02 + 0.16 * Math.abs(Math.sin(wheel.tilt))]), w.turn + wheel.yaw, wheel.tilt)
-  if (f.kind === 'up') return { foot: within(hub, turned([0, 0.985, 0], 0)), pose: thrown(t), wheel: hub, angle: wheel.angle }
+  const hub = turned(spotAt([w.turn, w.out, w.up + (1.02 + 0.16 * Math.abs(Math.sin(wheel.tilt))) * s.radius]), w.turn + wheel.yaw, wheel.tilt)
+  if (f.kind === 'up') return { foot: within(hub, turned([0, 0.985 * s.radius, 0], 0)), pose: thrown(t), wheel: hub, angle: wheel.angle }
   if (f.by === 'void') {
     // As stiff as he came.
     const still = f.time < f.leaves ? perch(s.lean) : perch(0)
