@@ -10,7 +10,7 @@ import { startPlaytest, stepAlone } from '../builds'
 import type { PlayState } from '../builds'
 import { SAVE_VERSION, createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
-import { OLD_LADDER, toNewLadder } from '../sim/oldSaves'
+import { OLD_LADDER, letGo, toNewLadder } from '../sim/oldSaves'
 import { scoreValue } from '../sim/systems/clock'
 import type { Playtest } from '../sim/systems/build/types'
 import type { Score } from '../sim/systems/clock/types'
@@ -133,13 +133,10 @@ export function lendDrive(get: () => PlayState | null): () => void {
   }
 }
 
-/** Why a saved run was not carried on: a save version this build cannot read, or a file that cannot be read or played. */
-export type Refusal = 'old' | 'corrupt'
-
 export type SaveRead =
-  | { ok: true; info: SaveInfo; state: GameState; drive: PlayState | null }
-  | { ok: false; reason: 'none' }
-  | { ok: false; reason: Refusal; day: number | null } // the day it had reached, when that much can be read
+  | { ok: true; info: SaveInfo; state: GameState; drive: PlayState | null; beforeMouse: boolean } // of the old ladder
+  // Nothing saved, a save version this build cannot read, or a file that cannot be read or played.
+  | { ok: false; reason: 'none' | 'old' | 'corrupt' }
 
 /** Save the run as it stands. True when saved; false when the run is over or storage refused. */
 export function saveGame(s: GameState, now = Date.now()): boolean {
@@ -213,29 +210,28 @@ function fillLacking(saved: Record<string, unknown>, fresh: Record<string, unkno
 export function readSave(): SaveRead {
   const raw = readRaw(SAVE_KEY)
   if (raw === null) return { ok: false, reason: 'none' }
-  const refused = (reason: Refusal): SaveRead => {
-    const day = isObj(raw) && isObj(raw.info) && typeof raw.info.day === 'number' ? raw.info.day : null
-    return { ok: false, reason, day }
-  }
+  const refused = (reason: 'old' | 'corrupt'): SaveRead => ({ ok: false, reason })
   if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return refused('corrupt')
   if (raw.version !== SAVE_VERSION && raw.version !== OLD_LADDER) return refused('old')
   const { day, phase, savedAt } = raw.info
   if (typeof day !== 'number' || typeof phase !== 'string' || typeof savedAt !== 'number') return refused('corrupt')
   const state = raw.state as unknown as GameState
   if (!isObj(state.clock) || state.clock.phase !== phase || state.clock.day !== day) return refused('corrupt')
+  const beforeMouse = raw.version === OLD_LADDER
   try {
-    if (raw.version === OLD_LADDER) toNewLadder(state)
+    if (beforeMouse) toNewLadder(state)
     // A run another build saved gets each field it lacks as a new run has it. (user, 2026-12-19) "you can pretty much
     // always recover your run, at least for now".
     if (raw.shape !== buildShape())
       fillLacking(raw.state, createGame(state.seed) as unknown as Record<string, unknown>)
+    letGo(state)
   } catch {
     return refused('corrupt')
   }
   const at = state.clock.phase
   if (!savedPhase(at) || !runs(state)) return refused('corrupt')
   const drive = at === 'live' && drivable(raw.drive, state.build.playtest) ? raw.drive : null
-  return { ok: true, info: { day: state.clock.day, phase: at, savedAt }, state, drive }
+  return { ok: true, info: { day: state.clock.day, phase: at, savedAt }, state, drive, beforeMouse }
 }
 
 // ---------- best scores, one per senses class: a microphone raises the ceiling (stream.md 8) ----------

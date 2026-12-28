@@ -535,7 +535,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
         busy={busy !== null}
       />
       {!compact && <Foot s={s} t={t} mode={mode} state={state} focused={focused} band={busy !== null} late={late} />}
-      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} />}
+      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick % CRASHES.length]!} sec={AGENTS.sceneSec - t.scene.left} />}
     </div>
   )
 }

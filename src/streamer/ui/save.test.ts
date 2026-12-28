@@ -100,6 +100,32 @@ it.each([3_500, 8_500])('a run saved on the old ladder with %i points goes on at
   expect(stateProblems(read.state)).toEqual([])
 }, 60_000)
 
+// The words in content/ are rewritten from version to version, and a save holds some by id. A run saved over a wrong turn
+// deleted since was refused, or stopped the game as the turn came up.
+it('a run saved over words this version no longer has goes on without them', () => {
+  const s = fixtureState('agents')
+  const [a, b] = s.agents.terminals.filter((t) => t.job)
+  a!.job!.pass.turn = { id: 'since deleted', at: a!.job!.done + 20, state: 'coming', left: 0 }
+  b!.job!.pass.turn = { id: 'since deleted', at: b!.job!.done, state: 'showing', left: 8 }
+  b!.saved = { ...b!.prompt, text: 'what he was typing before the wrong turn', at: 12 }
+  b!.prompt = { ...b!.prompt, text: 'NO NO NO', kind: 'steer', at: 0 }
+  s.inbox.mail.push({ ...s.inbox.mail[0]!, id: 9001, def: 'since deleted', state: 'read' })
+  s.inbox.open = 9001
+  s.inbox.deals.push({ kind: 'offAir', mail: 9001, def: 'since deleted', pays: 1, source: 'deadwatch', broken: false })
+  const { sec } = s.clock
+  s.guests.visit = {
+    ...{ guest: 'bcherny', startedAt: sec, endsAt: sec + 100, hello: true, nextAt: sec + 30, answered: 0, misread: 0, missed: 0 },
+    open: { id: 9002, line: 'since deleted', guest: 'bcherny', at: sec, until: sec + 10 },
+  }
+  s.chat.rainbow = { id: 9003, viewer: 'since deleted', name: 'x', say: 'x', text: 'x', at: sec, until: sec + 10, talk: 0 }
+  saveGame(s)
+  const read = readSave()
+  if (!read.ok) throw new Error(`refused: ${read.reason}`)
+  expect(read.state.agents.terminals.find((t) => t.id === b!.id)!.prompt).toEqual(b!.saved)
+  playOn(read.state, 120)
+  expect(stateProblems(read.state)).toEqual([])
+}, 60_000)
+
 it('no word the microphone heard is in the save, wherever a system keeps it', () => {
   const s = fixtureState('midRun')
   dispatch(s, { type: 'stream/senses', mic: 'speech', camera: false })

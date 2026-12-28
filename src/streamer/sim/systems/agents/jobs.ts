@@ -167,24 +167,26 @@ function playScript(s: GameState, t: Terminal, dt: number): void {
 // ---------- tickets and prompts ----------
 
 /**
- * The car games were just deleted under the terminals (or an old save knows features this build has not): whoever was
- * on one goes on with what there is. A wrong turn or a suggestion about it goes with it.
+ * The car games were just deleted under the terminals, or a save knows a feature or a wrong turn this version has not:
+ * whoever was on one goes on with what there is. A wrong turn of it and its steer go with it, and so does a suggestion
+ * about it, but not one the player is typing: that is sent for the next ticket as it stands.
  */
 export function leaveGone(s: GameState): void {
   const off = (f: FeatureId | null): f is FeatureId => f !== null && (!FEATURES[f] || gone(s, f))
   for (const t of s.agents.terminals) {
+    const turn = t.job?.pass.turn
+    if (t.job && turn && (off(t.job.feature) || !rowOf(turn))) t.job.pass.turn = null
     if (t.job && off(t.job.feature)) {
       const taken = s.agents.terminals.filter((o) => o !== t && o.job).map((o) => o.job!.feature)
       const next = nextFeature(s, FEATURES[t.job.feature]?.department ?? null, taken)
-      t.job.pass.turn = null
       if (next) t.job.feature = next
       else t.job = null
     }
     if (off(t.feature)) t.feature = t.job?.feature ?? null
-    if (off(t.prompt.feature)) {
-      t.saved = null
-      resuggest(s, t)
-    }
+    if (!showingTurn(t.job)) promptBack(s, t)
+    if (!off(t.prompt.feature)) continue
+    if (t.prompt.at > 0) t.prompt.feature = ticketFor(s, t)
+    else resuggest(s, t)
   }
 }
 
@@ -357,6 +359,7 @@ export function showingTurn(job: Job | null): Turn | null {
   return turn?.state === 'showing' ? turn : null
 }
 
+/** A wrong turn's words. A save can hold one these words no longer have: leaveGone lets it go as the save is read. */
 const rowOf = (turn: Turn) => WRONG_TURNS.find((w) => w.id === turn.id)!
 
 /** A steer sent in time: the pass loses a tenth instead of half. */
@@ -371,7 +374,7 @@ export function steer(s: GameState, t: Terminal): void {
   promptBack(s, t)
 }
 
-/** After a wrong turn is steered or lands, the line gives back what the steer took over. */
+/** After a wrong turn is steered, lands or is gone, the line gives back what the steer took over. */
 function promptBack(s: GameState, t: Terminal): void {
   if (t.prompt.kind !== 'steer') return
   if (t.saved) t.prompt = t.saved
