@@ -2,7 +2,7 @@
 // from the bottom at whatever speed chat types, and under it the tray of what waits on the streamer: asks with their
 // clocks and the rainbow name to shout out. The Say row under it all is the shell's (desk/SayRow.tsx). Everything here
 // is drawn from the sim's chat slice; every control is an action, so a script can do what a player does.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AskOutcome, ShoutOutcome } from '../../../content/chat'
 import { CHAT } from '../../../sim/systems/chat'
 import type { Ask, ChatLine, Rainbow, Want } from '../../../sim/systems/chat/types'
@@ -268,6 +268,12 @@ export default function ChatBody({ focused }: BodyProps) {
   const held = useRef(holdFrom(c.log, now)).current
   holdBig(held, c.log, now, frozen !== null)
   const top = onTop(held)
+  // The lines fade out under the title, and the held card does not: the fade is no taller than what is above the card.
+  const feedRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const over = feedRef.current!.querySelector<HTMLElement>('[data-held]')?.offsetTop
+    feedRef.current!.style.setProperty('--over', over === undefined ? null : `${Math.max(0, over)}px`)
+  })
   const past = held.cards.map((x) => x.line).filter((l) => !feed.includes(l)).sort((a, b) => a.id - b.id)
   const shown = [...past, ...feed.filter((l) => !open.has(l.id))]
   const lastFrozen = frozen?.[frozen.length - 1]?.id ?? 0
@@ -275,7 +281,14 @@ export default function ChatBody({ focused }: BodyProps) {
 
   return (
     <div className="sm-chat" data-chat>
-      <div className="sm-chat-log" data-nofit data-holds={top !== undefined || undefined} onPointerEnter={hold} onPointerLeave={letGo}>
+      <div
+        ref={feedRef}
+        className="sm-chat-log"
+        data-nofit
+        data-holds={top !== undefined || undefined}
+        onPointerEnter={hold}
+        onPointerLeave={letGo}
+      >
         {shown.map((l) => (
           <Line key={l.id} line={l} seed={s.seed} held={l === top} />
         ))}

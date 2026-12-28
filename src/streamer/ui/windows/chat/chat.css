@@ -19,6 +19,7 @@
   justify-content: flex-end;
   padding: 0 14px 8px;
   line-height: 1.42;
+  --fade: min(60px, var(--over, 60px)); /* --over: what is above the card that holds the top (body.tsx) */
   -webkit-mask: linear-gradient(transparent, #000 var(--fade));
   mask: linear-gradient(transparent, #000 var(--fade));
   transition: --fade 0.3s;
@@ -26,11 +27,10 @@
 @property --fade {
   syntax: '<length>';
   inherits: false;
-  initial-value: 60px;
+  initial-value: 0px;
 }
-/* The card that stops at the top is not faded there. */
 .sm-chat-log[data-holds] {
-  --fade: 0px;
+  transition: none; /* it shrinks with the card's own steps */
 }
 @keyframes sm-line-in {
   from {
