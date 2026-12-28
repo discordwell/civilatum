@@ -12,7 +12,7 @@ import type { Catcher, Moment, State } from './types'
 // audio clock: so the page, the desk and the check that renders a whole climb into a file hear the same. The tune is in music.ts.
 
 /** Whatever plays as long as something lasts, and is only louder and softer: the creak of a lean, rain, wind. */
-interface Held { gain: AudioParam; pan: AudioParam; f: AudioParam; band: AudioParam; stop(): void; level: number }
+interface Held { gain: AudioParam; pan: AudioParam; f: AudioParam; band: AudioParam; end(): void; level: number }
 
 function creaking({ ctx, dest }: Out): Held {
   // Wood that sticks and slips: a slow saw, of which one hears only where the wood rings.
@@ -40,7 +40,11 @@ function held(ctx: BaseAudioContext, dest: AudioNode, src: AudioScheduledSourceN
   const pan = ctx.createStereoPanner()
   src.connect(filter).connect(gain).connect(pan).connect(dest)
   src.start()
-  return { gain: gain.gain, pan: pan.pan, f, band: filter.frequency, stop: () => src.stop(), level: 0 }
+  const end = () => {
+    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
+    src.stop(ctx.currentTime + 0.2)
+  }
+  return { gain: gain.gain, pan: pan.pan, f, band: filter.frequency, end, level: 0 }
 }
 /** To this level, within `tau` seconds or so. */
 function level(v: Held, to: number, t: number, tau = 0.04) {
@@ -190,8 +194,8 @@ export function ear({ tune = true, sounds = true, heard }: Sounding = {}) {
 
   const long = (o: Out) => {
     if (voices?.dest !== o.dest) {
-      voices?.creak.stop()
-      voices?.rain.stop()
+      voices?.creak.end()
+      voices?.rain.end()
       voices = { dest: o.dest, creak: creaking(o), rain: blowing(o, 'highpass', 2400) }
     }
     return voices!
@@ -264,8 +268,8 @@ export function ear({ tune = true, sounds = true, heard }: Sounding = {}) {
     },
     /** Its long voices end. */
     close() {
-      voices?.creak.stop()
-      voices?.rain.stop()
+      voices?.creak.end()
+      voices?.rain.end()
       voices = null
     },
   }
@@ -316,10 +320,12 @@ export function live(shared?: () => Out | null) {
   let out: { from: AudioNode; o: Out; gain: GainNode } | null = null
   let next = 0
   let quiet = true
+  let talks = false
   const outNow = (): Out | null => {
     const o = shared ? shared() : own?.state === 'running' ? { ctx: own, dest: own.destination } : null
     if (o && out?.from !== o.dest) {
       const gain = o.ctx.createGain()
+      gain.gain.value = talks ? LEVEL.talking : LEVEL.open
       gain.connect(o.dest)
       all.close()
       out = { from: o.dest, gain, o: { ctx: o.ctx, dest: gain } }
@@ -345,6 +351,7 @@ export function live(shared?: () => Out | null) {
     },
     /** While you talk it makes room. */
     soften(talking: boolean) {
+      talks = talking
       if (out) out.gain.gain.setTargetAtTime(talking ? LEVEL.talking : LEVEL.open, out.o.ctx.currentTime, talking ? 0.12 : 0.5)
     },
     hush() {
