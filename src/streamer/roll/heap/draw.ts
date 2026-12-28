@@ -21,9 +21,11 @@ export interface Part {
 
 export const lying = (c: Course, x: number, h = 0, z = 0) => place(c, x, h, z, slope(c, x))
 
+/** Which ends of a slab are closed. Where the next one goes on there should be none: seen edge on it shows in the seam as a dark hair. */
+type Closed = 'both' | 'behind' | 'ahead' | 'none'
 /** A piece of the way, from l to r across it. Drop the ends a little for bevels, kerbs and painted trim. */
 export function slab(m: Sink, c: Course, a: number, b: number, l: number, r: number, up: number, thick: number,
-  color: number, side = color, stuff: number = STUFF.matt, end = up) {
+  color: number, side = color, stuff: number = STUFF.matt, end = up, closed: Closed = 'both') {
   const P = (x: number, z: number, y = 0) => point(c, x, ground(c, x, z) + (x === a ? up : end) - y, z)
   const A = P(a, l), B = P(a, r), C = P(b, r), D = P(b, l)
   const x = (a + b) / 2
@@ -41,21 +43,23 @@ export function slab(m: Sink, c: Course, a: number, b: number, l: number, r: num
   const E = P(a, l, thick), F = P(a, r, thick), G = P(b, r, thick), H = P(b, l, thick)
   const s = hex(side)
   if (!(m instanceof Distant)) m.quad(E, F, G, H, mul(f.y, -1), s, stuff)
-  m.quad(A, E, F, B, mul(f.x, -1), s, stuff)
-  m.quad(C, D, H, G, f.x, s, stuff)
+  if (closed === 'both' || closed === 'behind') m.quad(A, E, F, B, mul(f.x, -1), s, stuff)
+  if (closed === 'both' || closed === 'ahead') m.quad(C, D, H, G, f.x, s, stuff)
   m.quad(B, C, G, F, f.z, s, stuff)
   m.quad(A, D, H, E, mul(f.z, -1), s, stuff)
 }
 
 /** Follow every break in a thing's collision line and subdivide the longer chords around the bend. */
-export function profile(t: Thing, draw: (a: number, b: number, start: number, end: number, i: number) => void) {
+export function profile(t: Thing,
+  draw: (a: number, b: number, start: number, end: number, i: number, closed: Closed) => void) {
   const tops = t.tops!
   for (let i = 1; i < tops.length; i++) {
     const left = tops[i - 1][0], right = tops[i][0]
     const n = Math.ceil((right - left) / (t.kind === 'wagon' ? 0.34 : 0.45))
     for (let j = 0; j < n; j++) {
       const a = left + (right - left) * j / n, b = left + (right - left) * (j + 1) / n
-      draw(a + t.x, b + t.x, along(tops, a), along(tops, b), i)
+      const first = i === 1 && !j, last = i === tops.length - 1 && j === n - 1
+      draw(a + t.x, b + t.x, along(tops, a), along(tops, b), i, first ? 'behind' : last ? 'ahead' : 'none')
     }
   }
 }

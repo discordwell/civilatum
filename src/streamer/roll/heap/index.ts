@@ -23,10 +23,7 @@ const DRAWS = Object.assign({}, ...Object.values(PARTS).map((p) => p.things)) as
 
 type Run = [from: number, to: number]
 /** What is drawn or left out as one: its vertices up close, those for far off, and the box around it. */
-interface Piece { near: Run; far: Run; center: V3; half: V3; wagon: boolean }
-
-// Once the wagon has left the picture, keep its tall roof out of the tower silhouette.
-const behindTower = (shot: Shot, x: number) => x > 224 && shot.size < 24 && shot.fit > 0.5
+interface Piece { near: Run; far: Run; center: V3; half: V3 }
 
 /** Project the bounding box on the two screen axes. Keep a margin for shadows cast into the picture.
  * Never guess that the mountain covers something: from above, one sees far more of its back than one thinks. */
@@ -42,7 +39,7 @@ function visible({ vp }: Shot, [x, y, z]: V3, [w, h, d]: V3) {
 const distant = ({ size, aim, eye }: Shot, [x, y, z]: V3) => size > DISTANT
   || (aim[0] - x) * eye[0] + (aim[1] - y) * eye[1] + (aim[2] - z) * eye[2] > size * MISTY
 
-// Mark the wagon and tower separately. When seen through the other turn they take the blue of the distance.
+// Mark the wagon and the tower: seen from the other turn they are paler than close by (shaders.ts).
 function depth(m: Sink, first: number, x: number) {
   const offset = x >= 236 ? 40 : x >= 205 && x < 214 ? 20 : 0
   if (offset) for (let i = first + 9; i < m.n; i += FLOATS) m.data[i] += offset
@@ -56,7 +53,7 @@ function* build(c: Course) {
   const moving: ((m: Sink, over: Sink, s: State, look: Look, shot: Shot) => void)[] = []
   let m = mesh, again = 0
   const blank = create({ course: c.id })
-  const cut = (make: () => void, wagon = false) => {
+  const cut = (make: () => void) => {
     const from = m.n / FLOATS
     make()
     const run: Run = [from, m.n / FLOATS]
@@ -75,7 +72,7 @@ function* build(c: Course) {
     const half = (k: number) => (high[k] - low[k]) / 2
     pieces.push({ near: run, far: run,
       center: [center(0), center(1), center(2)],
-      half: [half(0), half(1), half(2)], wagon })
+      half: [half(0), half(1), half(2)] })
   }
   function* assemble() {
     if (c.id !== 'test') {
@@ -117,21 +114,20 @@ function* build(c: Course) {
           const first = m.n
           d.draw(m, f, t, blank.things[n], blank, {})
           depth(m, first, t.x)
-        }, t.kind === 'wagon')
+        })
         yield
         continue
       }
       if (m === far) continue
-      const h = t.kind === 'grandma' ? 7 : t.kind === 'canvas' ? -2 : 1
+      const h = t.kind === 'grandma' ? 7 : t.kind === 'canvas' ? -2 : t.kind === 'cloud' ? 4 : 1
       const center = stand(c, x, h, t.z).o
       const r = Math.max(2.3, t.long / 2 + 1)
-      const half: V3 = [r, 3.4, r]
+      const half: V3 = [r, t.kind === 'cloud' ? 6 : 3.4, r]
       moving.push((into, over, s, look, shot) => {
         const l = s.things[n]
         if (away(s, t.kind)) return
-        if ((t.kind === 'grandma' || t.kind === 'dog') && behindTower(shot, shot.where)) return
-        if (t.kind !== 'suitcase' && t.kind !== 'cube' && !l.vy && !visible(shot, center, half)) return
-        if (t.kind === 'suitcase' && (l.gone || Math.abs(t.x + l.x - s.x) > 33 && shot.size < 22)) return
+        const at = t.kind === 'suitcase' ? stand(c, t.x + l.x, 1 + l.y, l.z).o : center
+        if (t.kind !== 'cube' && !l.vy && !visible(shot, at, half)) return
         const first = into.n
         d.draw(into, f, t, l, s, look, distant(shot, center), shot.eye)
         depth(into, first, t.x)
@@ -149,10 +145,9 @@ function* build(c: Course) {
   }
   return {
     mesh,
-    seen(shot: Shot, x = 0): Run[] {
+    seen(shot: Shot): Run[] {
       const runs: Run[] = []
       for (const p of pieces) {
-        if (p.wagon && behindTower(shot, x)) continue
         if (!visible(shot, p.center, p.half)) continue
         const [from, to] = distant(shot, p.center) ? p.far : p.near
         const last = runs[runs.length - 1]
