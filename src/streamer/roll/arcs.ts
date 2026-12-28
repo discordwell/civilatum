@@ -1,5 +1,5 @@
 import { blocked, close, first, onArc, topAt } from './clear'
-import { CANVAS, floor, gapAt, sectionAt } from './course'
+import { CANVAS, floor, sectionAt } from './course'
 import { along as line, clamp, wrap } from './math'
 import { perch } from './model'
 import type { Arc, Catcher, Course, Fall, Spot, State } from './types'
@@ -31,8 +31,10 @@ const GIVES: Record<Catcher, { time: number; deep: number; up: number }> = {
 /** The river stands this far under the way, and in it the ox (heap/trail.ts). */
 export const water = (c: Course, x: number) => floor(c, x) - 3.19
 export const OX = -3.85
-/** He was short at the river: he goes under, and the ox that stands there has him out again on its horns. */
-export const wet = (c: Course, f: Fall) => f.by === 'ox' && !!gapAt(c, f.from)
+/** The gap he was short of: he goes from inside it, or from its far edge. */
+const short = (c: Course, f: Fall) => c.gaps.find((g) => f.from > g.from && f.from <= g.to)
+/** That was the river: he goes under, and the ox that stands there has him out again on its horns. */
+export const wet = (c: Course, f: Fall) => f.by === 'ox' && !!short(c, f)
 
 const spot = (c: Course, x: number, z: number, y: number): Spot => [c.shape.bearing(x), c.shape.rad(x) + z, y]
 const lifted = (p: Spot, up: number): Spot => [p[0], p[1], p[2] + up]
@@ -70,7 +72,7 @@ export function plan(c: Course, s: State, f: Fall) {
   const p = perch(s.lean)
   const top = spot(c, f.from + p.x, s.z + p.z, s.height + p.up)
   // Short of the far side, the wheel goes up over the edge without him.
-  const gap = gapAt(c, f.from)
+  const gap = short(c, f)
   const hung: Spot = gap && f.by !== 'void' ? spot(c, Math.min(f.from + p.x, gap.to - 1.3), s.z + p.z, s.height + p.up + 1.5)
     : lifted(top, f.by === 'void' ? 0 : 0.7)
   // Everything but the junk catches him on the outside, wherever he tipped: inside there is no room for it.
@@ -123,7 +125,7 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
   const rollsIn = stay(f.scoop, f.last, behind, end, Math.max(0, (behind[2] - end[2]) * 0.3))
   if (f.by === 'void') {
     // The same way out of the world a little later, and in again before him, so that he comes down on it.
-    const gap = gapAt(c, f.from)
+    const gap = short(c, f)
     const rolled = stay(0, 0.3, at, gap ? [c.shape.bearing(clamp(f.from, gap.from + 1.05, gap.to - 1.05)), at[1], at[2]] : [at[0] + 2.3 / at[1], at[1], at[2]])
     const fell = fit(0.3, f.hit + 0.15, rolled.to, [rolled.to[0], gap ? at[1] : low[1], low[2]], g * 0.9)
     return [rolled, fell, fit(fell.t1, f.seat - 0.16, lifted(end, 8), end, g * 0.5), stay(f.seat - 0.16, f.last, end)]
@@ -145,7 +147,7 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
     : f.by === 'ox' || f.by === 'grandma' ? [low[0] + 0.5 / low[1], low[1] + 0.4, low[2] + 0.45]
     : [low[0] + 0.4 / low[1], low[1], low[2] + 0.15]
   const stays = f.kind === 'slip' ? 0.32 : 0.45
-  const gap = c.gaps.find((k) => f.from < k.to && f.from > k.from - 3)
+  const gap = c.gaps.find((k) => f.from <= k.to && f.from > k.from - 3)
   const ahead = !gap ? f.from + 2.5 : f.from < gap.from ? gap.from - 0.3 : Math.min(gap.to + 0.9, f.from + 4)
   const room = sectionAt(c, ahead).wide - 0.6
   const slid = on(ahead, clamp(at[1] - c.shape.rad(f.from), -room, room))
