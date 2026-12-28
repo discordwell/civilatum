@@ -185,7 +185,7 @@ export const WHY_TEXT = {
   parts: { third: 'a third of the stream', half: 'half the stream', most: 'most of the stream' },
   what: { oldCode: 'Old code', code: 'Code', idleCode: 'Idle code', gacha: 'Gacha', chat: 'Just your face', inbox: 'Mail' },
   blank: 'Your face says nothing',
-  worn: 'Chat has seen enough {what}',
+  worn: 'Chat is tired of {what}',
   guest: '{guest} is gone', // while what they lifted goes down
   calm: 'Chat is calming down', // from something that went well, with nothing to put right
   // (user, 2026-12-21) "if you play cheap balls your audience is less interested."

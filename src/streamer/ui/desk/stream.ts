@@ -7,7 +7,7 @@ import { endingNow } from '../../sim/systems/deadwatch'
 import { bigWinOn } from '../../sim/systems/gacha'
 import { farewell } from '../../sim/systems/guests'
 import type { GameState } from '../../sim/types'
-import { loudOf } from '../live/loud'
+import { asking } from '../live/loud'
 import { FACE_BIG, FACE_HEAD, FACE_WIDE, grid } from './grid'
 import type { Grid } from './grid'
 
@@ -63,8 +63,8 @@ function onStage(s: GameState, p: PaneId): boolean {
 
 /** What nobody may cover now, of the things on the stream: what has it alone, what has the keys, what asks, and a scene. */
 const wanted = (s: GameState): PaneId[] => {
-  const asks = loudOf(s)
-  return shownOn(s.desk).filter((p, _, { length }) => length === 1 || p === s.desk.focus || p === asks || onStage(s, p))
+  const asks = asking(s).map((a) => a.pane)
+  return shownOn(s.desk).filter((p, _, { length }) => length === 1 || p === s.desk.focus || asks.includes(p) || onStage(s, p))
 }
 
 /** Your face is cut out over the stream, unless it has the stream or a half of it to itself. */
@@ -129,8 +129,8 @@ function over(slot: Slot, head: Box): Box | null {
   return w < 8 ? null : { ...head, x: x - slot.x, w }
 }
 
-/** With nobody in the chair a corner is free for words and readouts; the machine and the mail stay as wide as they were. */
-const freed = (s: GameState, slot: Slot): boolean => !faceCut(s) || (s.senses.expr === 'away' && !stiff(slot.pane))
+/** With nobody in the chair a corner is free for words and readouts; the machine, the mail and a scene stay where they were. */
+const freed = (s: GameState, { pane }: Slot): boolean => !faceCut(s) || (s.senses.expr === 'away' && !stiff(pane) && !onStage(s, pane))
 
 /** What your face covers of a slot as it stands now, grown under a light or not. */
 export const faceOver = (s: GameState, slot: Slot, g: Grid = grid()): Box | null =>
