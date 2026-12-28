@@ -1,8 +1,8 @@
 import { courseOf, gapAt, ground, slope } from './course'
 import { along, clamp, ease } from './math'
-import { dice, dt, NEVER, record } from './state'
+import { dice, dt, NEVER, record, slow } from './state'
 import { T } from './tuning'
-import type { Course, State, Thing } from './types'
+import type { Course, Live, State, Thing } from './types'
 
 // What stands on the way, and what it does to him.
 
@@ -67,11 +67,45 @@ export function judge(s: State, fell: boolean) {
   s.jury = { tick: s.tick, marks: [mark(), mark(), mark()] }
 }
 
+/** A cone flies, to the side the push came from. */
+function kick(s: State, l: Live, speed: number, side: number) {
+  l.hit = s.tick
+  Object.assign(l, { vx: speed, vy: 5 + dice(s) * 3, vz: -side * (1 + dice(s) * 2), va: 9 - dice(s) * 18 })
+}
+/** He sits down among the cones, and the cheese comes down behind him: what stood there flies. */
+export function bowl(s: State, from: number, to: number) {
+  courseOf(s).things.forEach((t, i) => {
+    const l = s.things[i]
+    if (t.kind !== 'cone' || l.gone || l.vy || t.x < from || t.x > to) return
+    kick(s, l, 1 + dice(s) * 2, t.z < 0 ? 1 : -1)
+    record(s, 'cone', 1, 0.6)
+  })
+}
+
+/** MOUSE GAME (1): the goal is afraid of him. It waits right after the gap and hops off as he comes near, twice; then there
+ * is no way left to go. */
+function cube(s: State, t: Thing, l: Live) {
+  if (l.vy) {
+    l.vy -= T.gravity * dt
+    l.x += l.vx * dt
+    l.y += l.vy * dt
+    l.a += l.va * dt
+    if (l.y > 0) return
+    Object.assign(l, { hit: s.tick, x: T.cube.at.find((x) => Math.abs(x - l.x) < 1), y: 0, a: 0, vx: 0, vy: 0, va: 0 })
+    record(s, 'land', 1, 0.5)
+  } else if (l.x < 0 && !s.fall && t.x + l.x - s.x < T.cube.near) {
+    const { at, hop } = T.cube
+    const next = at.find((x) => x > l.x)!
+    Object.assign(l, { hit: s.tick, vx: (next - l.x) / hop, vy: (T.gravity * hop) / 2, va: -Math.PI / 2 / hop })
+  }
+}
+
 /** Everything that moves by itself or by a touch. True when it took the wheel away from him. */
 export function act(s: State): boolean {
   const c = courseOf(s)
   const over = s.height - ground(c, s.x, s.z)
   let lost = false
+  s.clock += dt * slow(s)
   c.things.forEach((t, i) => {
     const l = s.things[i]
     if (t.kind === 'cone') {
@@ -86,15 +120,16 @@ export function act(s: State): boolean {
         const push = Math.sign(s.z - t.z || 1)
         s.omega += push * T.cone * clamp(Math.abs(s.speed) / 3)
         s.speed *= 0.9
-        l.hit = s.tick
         record(s, 'cone', 1, clamp(Math.abs(s.speed) / 5))
-        if (!s.hat && dice(s) < T.hat) Object.assign(l, { gone: true }), s.hat = true
-        else Object.assign(l, { vx: s.speed * 1.2 + 1, vy: 5 + dice(s) * 3, vz: -push * (1 + dice(s) * 2), va: 9 - dice(s) * 18 })
+        if (!s.hat && dice(s) < T.hat) Object.assign(l, { gone: true, hit: s.tick }), s.hat = true
+        else kick(s, l, s.speed * 1.2 + 1, push)
       }
-    } else if (t.kind === 'suitcase') lost = suitcase(s, t, i, over) || lost
+    } else if (t.kind === 'cube') cube(s, t, l)
+    else if (t.kind === 'suitcase') lost = suitcase(s, t, i, over) || lost
     else if (t.kind === 'gust' && !s.fall) {
       const last = l.hit === NEVER || l.hit < s.reset
-      if (last && s.x > t.x && s.x < t.x + t.long && s.speed > 1) {
+      // He has got up and is rolling before the next one comes.
+      if (last && s.x > t.x && s.x < t.x + t.long && s.speed > 1 && s.tick - s.reset > 50) {
         l.hit = s.tick
         // The seed says which side the first comes from; the second comes from the other.
         const first = s.seed % 2 ? 1 : -1
@@ -132,7 +167,7 @@ function suitcase(s: State, t: Thing, i: number, over: number) {
   const { first, count } = casesOf(c)
   const n = i - first
   const round = T.cases.every * count
-  const clock = s.tick * dt + n * T.cases.every + (s.seed % 7) * 0.6
+  const clock = s.clock + n * T.cases.every + (s.seed % 7) * 0.6
   const age = clock % round
   const before = l.x
   l.x = -age * T.cases.speed
@@ -176,7 +211,6 @@ export function clear(s: State) {
   c.things.forEach((t, i) => {
     const l = s.things[i]
     if (t.kind === 'suitcase' && Math.abs(t.x + l.x - s.x - 5) < 7) l.gone = true
-    if (t.kind === 'cone' && Math.abs(t.x - s.x) < 1.6) l.gone = true
   })
 }
 

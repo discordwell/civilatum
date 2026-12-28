@@ -188,6 +188,8 @@ export interface State {
   bugs: Bug[]
   feel: Feel
   tick: number
+  /** Seconds for the suitcases, which run slower in a slower climb (things.ts). */
+  clock: number
   /** While a menu is up the run stands still, its ticks too; the menu has a clock of its own. */
   menu: { kind: 'title' | 'pause' | 'oldBuild'; age: number; pick: number } | null
 

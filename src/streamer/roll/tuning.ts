@@ -1,8 +1,10 @@
 import type { Feel } from './types'
 
+/** The top speed everything on the way is laid out for. */
+export const PACE = 3.94
 /** What the owner decides by hand (the Feel panel of part.tsx): the values the climb has until then. */
 export const FEEL: Feel = {
-  speed: 3.94, weight: 1, warn: 1.2, pull: 6.6, crouch: 0.62, jump: 2.2, rolls: false, size: 9.1, cost: 1, crank: true,
+  speed: PACE, weight: 1, warn: 1.2, pull: 6.6, crouch: 0.62, jump: 2.2, rolls: false, size: 9.1, cost: 1, crank: true,
 }
 
 // Seconds, metres (a cheese radius) and radians. One tick is 1/60 second.
@@ -16,6 +18,8 @@ export const T = {
   carry: { from: 2, push: 8, to: 3.4 },
   // A wheel rolls up `climb`; what is higher stops it, `front` before its middle is there, and it bounces back this fast.
   climb: 0.32, front: 0.6, bump: 0.12, bonk: 3.1,
+  // On a rail the wheel comes back to its middle this fast, three times as fast as on the way.
+  hold: 1.7,
   damping: 4.25, centre: 2.5, runaway: 7, drift: 2.65,
   danger: 0.43, saved: 0.18, tip: 1, steer: 1.4, shake: 0.36, stale: 1.5,
   canvas: 4.4, touch: 0.12,
@@ -23,6 +27,8 @@ export const T = {
   cases: { every: 4.1, speed: 2.7, from: 182.5, shove: 2.7, graze: 1.7 },
   gust: { warn: 0.6, blow: 1.05, push: 2.5 },
   slip: { back: 8, more: 2 },
+  // The green cube of the test course: where it waits, from its place at the end, how near it lets him come, seconds a hop.
+  cube: { at: [-13.4, -6.4, 0], near: 4.9, hop: 0.8 },
   /** Where the canvas throws him, and where the parked car does; and the end of the tower, where Grandma misses. */
   well: 142, drop: 93.6, long: 251.6,
 } as const

@@ -120,7 +120,7 @@ function* build(c: Course) {
       moving.push((into, over, s, look, shot) => {
         const l = s.things[n]
         if ((t.kind === 'grandma' || t.kind === 'dog') && behindTower(shot, s.x)) return
-        if (t.kind !== 'suitcase' && !l.vy && !visible(shot, center, half, hidden)) return
+        if (t.kind !== 'suitcase' && t.kind !== 'cube' && !l.vy && !visible(shot, center, half, hidden)) return
         if (t.kind === 'suitcase' && (l.gone || Math.abs(t.x + l.x - s.x) > 33 && shot.size < 22)) return
         const first = into.n
         d.draw(into, f, t, l, s, look, shot.size > DISTANT)

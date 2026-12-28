@@ -1,6 +1,11 @@
 // What nobody who plays or steps the climb can see coming.
 import { expect, it } from 'vitest'
+import { camera, onPicture } from './camera'
+import { courseOf, floor, gapAt } from './course'
 import { startAt, step } from './engine'
+import { begin } from './fall'
+import { point } from './model'
+import { FEEL, PACE } from './tuning'
 
 // A key held on through a fall threw him over again within a second of landing, and he got nowhere (2026-12-28).
 it('a lean key still down after a fall does not throw him over again', () => {
@@ -33,4 +38,84 @@ it('a menu stops the whole climb', () => {
   const { menu, ...after } = s
   expect(menu?.age).toBe(90)
   expect(after).toEqual(before)
+})
+
+// The red rail let him go right at the edge of a narrower way, and he was over it with not one orange tick (2026-12-28).
+it('nobody who rides the rail goes over the edge without a warning', () => {
+  let rides = 0
+  for (let seed = 1; seed <= 8; seed++) for (const z of [-0.6, 0, 0.3]) for (const lean of [-0.3, 0, 0.3]) {
+    const s = Object.assign(startAt({ seed }, 92.8), { speed: PACE, z, lean })
+    let warned = 0
+    let on = false
+    while (s.x < 125 && !s.fall && s.tick < 1200) {
+      warned = s.peril ? warned + 1 : 0
+      step(s, { drive: 1, jump: s.x > 96.7 && s.x < 99.3 })
+      on ||= s.on >= 0 && s.x > 104
+    }
+    if (!on) continue
+    rides++
+    if (s.fall) expect({ x: s.x, warned: warned > 24 }).toEqual({ x: s.x, warned: true })
+  }
+  expect(rides).toBeGreaterThan(40)
+})
+
+// At the slow end of the speed slider a beginner fell twice as often: a tilt pushed as hard and lasted longer, and a jump came
+// down short (2026-12-28).
+it('a slower climb asks for no more than the planned one', () => {
+  const at = (speed: number, x: number) => Object.assign(startAt({ seed: 3, feel: { ...FEEL, speed } }, x), { speed })
+  const lands = (speed: number) => {
+    const s = at(speed, 148.9)
+    while (!s.jumping) step(s, { drive: 1, jump: s.x < 150 })
+    while (s.air || s.jumping) step(s, { drive: 1 })
+    return s.x
+  }
+  const leans = (speed: number) => {
+    const s = at(speed, 33.5)
+    let most = 0
+    while (s.x < 44 && !s.fall) {
+      step(s, { drive: 1 })
+      most = Math.max(most, Math.abs(s.lean))
+    }
+    return most
+  }
+  for (const speed of [3, 3.4]) {
+    expect(Math.abs(lands(speed) - lands(PACE))).toBeLessThan(0.5)
+    expect(leans(speed)).toBeLessThan(leans(PACE) + 0.02)
+  }
+})
+
+// He sat down in a traffic cone, and the cheese waited behind him over a gap (2026-12-28).
+it('after a fall there is a place for him and for the cheese behind him', () => {
+  for (const course of ['test', 'full'] as const) for (let x = 1; x < courseOf({ course }).goal; x += 0.7) {
+    const s = startAt({ course, seed: 5 }, x)
+    const c = courseOf(s)
+    if (gapAt(c, x)) continue
+    begin(s, 'slip')
+    const { to, seat, by } = s.fall!
+    if (by === 'floor') continue
+    while (s.fall!.time < seat + 0.15) step(s)
+    for (const at of [to, to - 2.4]) {
+      expect(gapAt(c, at)).toBeUndefined()
+      // The cheese may come down on the car's boot, and rolls off it.
+      const under = c.things.filter((t, i) => (at === to && t.kind === 'car' || t.kind === 'wagon') && at > t.x - 1 && at < t.x + t.long + 1
+        || t.kind === 'cone' && !s.things[i].gone && !s.things[i].vy && Math.abs(t.x - at) < 1.2)
+      expect(under).toEqual([])
+    }
+  }
+})
+
+// On half the stream, with your face in the corner, he saw 4 m of the way ahead and a suitcase half a second before it hit (2026-12-28).
+it('your face leaves him 10 m of the way ahead on half the stream', () => {
+  const [w, h] = [527, 593]
+  for (const left of [0, w - 224]) for (const x of [5, 75, 128, 160, 195, 220, 235]) {
+    const s = startAt({ seed: 7 }, x)
+    const c = courseOf(s)
+    const shot = camera()(s, w, h, { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } })
+    for (let ahead = 0; ahead <= 10; ahead += 0.5) {
+      const p = onPicture(shot, point(c, x + ahead, floor(c, x + ahead) + 0.5))
+      const seen = p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
+      const behind = p.left * w > left && p.left * w < left + 224 && p.top * h > 316
+      expect({ x, ahead, seen, behind }).toEqual({ x, ahead, seen: true, behind: false })
+    }
+  }
 })
