@@ -14,7 +14,7 @@ import type { BugId, GoalProgress, MouseBuild, MouseState } from './types'
 export type MouseInput = Input
 
 /** How high the goal is, in whole metres. */
-export const TOP = Math.round(floor(T.goal))
+const TOP = Math.round(floor(T.goal))
 
 export function createClimb(build: MouseBuild, seed: number, bugs: readonly BugId[], known: readonly BugId[] = []): MouseState {
   const test = newTest(build, seed, bugs, known)
