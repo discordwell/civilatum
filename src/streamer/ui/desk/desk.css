@@ -751,12 +751,11 @@
   background: rgba(255, 100, 190, 0.14);
   box-shadow: inset 0 0 0 1px rgba(255, 140, 210, 0.3);
 }
-.sm-part.gacha:not(.focus) :is(.gg-spin::after, .gg-invite) {
+.sm-part.gacha:not(.focus) .gg-spin::after {
   display: none;
 }
 @container (max-width: 560px) {
-  .sm-part.gacha :is(.gg-spin, .gg-ten) small,
-  .sm-part.gacha .gg-logo small {
+  .sm-part.gacha .gg-ten small {
     display: none;
   }
 }

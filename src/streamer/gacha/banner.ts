@@ -1,7 +1,7 @@
-// Where the short banner of a Legendary without a show ("Legendary!") sits on the board. It centres 40% down the
-// board, unless what covers the view (the desk's facecam) reaches it: then it moves beside the cover, a little
-// smaller if it must, or under it (play-first10: with Gacha on the frame's top half, the facecam hid the right of
-// "Legendary!").
+// Where the short banner of a Legendary without a show ("Legendary!") sits on the board. It centres 57% down the board,
+// under Gamblor's chin, unless what covers the view (the desk's facecam) reaches it: then it moves beside the cover, a
+// little smaller if it must, or under it (play-first10: with Gacha on the frame's top half, the facecam hid the right
+// of "Legendary!").
 import type { Cover } from './GachaView'
 
 /** Clear space kept between the banner and the cover or the board's edge. */
@@ -28,7 +28,7 @@ export function bannerAt(
   const hits = (x: number, y: number): boolean =>
     x - w / 2 < c.x + c.w + GAP && c.x - GAP < x + w / 2 && y - h / 2 < c.y + c.h + GAP && c.y - GAP < y + h / 2
   const x = board.w / 2
-  const y = board.h * 0.4
+  const y = board.h * 0.57
   if (!hits(x, y)) return null
   const left = c.x - GAP // the room left of the cover, and right of it
   const right = board.w - (c.x + c.w + GAP)

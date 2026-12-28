@@ -328,16 +328,19 @@ jumps, much further as the missing wedge comes round. It wobbles before it falls
 you land lower down and roll on. Chat loves a fall, the more the longer, and it feels a save and a great jump too. All
 three mouse builds are the same climb today (`roll/`).
 
-**Gacha Gamblor.** Balls drop through pegs into prize bins, and each ball costs the bet. Space spins one ball, X spins
-ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
-spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes,
-on average. Its odds are dealt from a shuffled deck of tickets, so each deck's worth of drops holds every bin's exact
-share. Bigger bets open as your fans grow and stay open; a new channel can already bet $500 a ball, and its machine
-starts at $100. The bet says what it is to this chat ("too small for this crowd", "fine", "BIG", "overkill"), and the edge
-under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
-so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There
-actually is an upgrade that makes Claude auto-spin for you.") is a button on the machine once you can afford it. Claude
-then drops balls for you, worth less to chat than your own hand, and stops when money runs low. A toggles it.
+**Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
+face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, has his tongue out at 10×, holds his breath over
+the Jackpot, looks at you after ten poor balls in a row, and with nothing to do he yawns, knocks on the glass and
+sleeps. Space spins one ball, X spins ten, and [ and ] step the bet; while the window has focus, its buttons show their
+keys where there is room. A click on the board spins only when the window already has focus, so a click to focus never
+spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so each
+deck's worth of drops holds every bin's exact share. Bigger bets open as your fans grow and stay open; a new channel can
+already bet $500 a ball, and its machine starts at $100. The bet says what it is to this chat ("too small for this
+crowd", "fine", "BIG", "overkill"), and the edge under it lights up with it. (user, 2026-12-14) "everyone just kind of
+loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There actually is an upgrade
+that makes Claude auto-spin for you.") is a button on the machine once you can afford it. Claude climbs up out of it,
+takes the lever and tips his hat (`gacha/lever.ts`), and drops balls for you, worth less to chat than your own hand, and
+stops when money runs low. A toggles it.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
@@ -417,7 +420,10 @@ drop balls at the rate it read, never worth less than the trip paid.
 
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
-**Chat.** The stream title is at the top and the feed scrolls under it. Below the feed is the tray of what waits on you:
+**Chat.** The stream title is at the top and the feed scrolls under it. Chat's emotes are sixteen little faces drawn from
+the VTubers (`ui/windows/chat/emotes.tsx`), small in a sentence and twice that alone, with the word as the tooltip. A word
+shouted to be read, such as FASTER or GOTY, stays, with its face beside it. A donation is a line, from $200 a card, and
+from $1,000 a card twice as high with the sum large. Below the feed is the tray of what waits on you:
 
 - **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
   keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants

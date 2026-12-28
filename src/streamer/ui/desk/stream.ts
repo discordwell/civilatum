@@ -51,16 +51,17 @@ export const slots = (s: GameState, g: Grid = grid()): Slot[] => slotsOf(s.desk,
 const stiff = (p: PaneId | undefined): boolean => p === 'gacha' || p === 'inbox'
 
 /**
- * The corner your face stands in: the right one, but where only the thing on the left can make room for it. A game with a
- * third of the stream has no room to give, so the face is on the other two thirds then.
+ * The corner your face stands in: the right one, but where only the thing on the left can make room for it. A game or the
+ * mail with a third of the stream has no room to give, so the face is on the other two thirds then, and beside the mail
+ * the machine keeps its width.
  */
 export function faceSide(s: GameState): 'left' | 'right' {
   const [left, right] = shownOn(s.desk)
   if (peopleOn(s) || !left || !right) return 'right'
   const shares = onAir(s.desk).panes
-  const third = (p: PaneId): boolean => isGamePane(p) && formOf(shares[p]!) === 'narrow'
+  const third = (p: PaneId): boolean => (isGamePane(p) || stiff(p)) && formOf(shares[p]!) === 'narrow'
   if (third(left) || third(right)) return third(left) ? 'right' : 'left'
-  return stiff(right) && !stiff(left) ? 'left' : 'right'
+  return stiff(right) && (!stiff(left) || right === 'gacha') ? 'left' : 'right'
 }
 
 /** Your face is cut out over the stream, unless it has the stream or a half of it to itself. */
