@@ -756,3 +756,9 @@
     display: none;
   }
 }
+/* Beside a guest half the stream is this narrow: the buttons keep their words, and the keys show with Alt. */
+@container (max-width: 440px) {
+  .sm-part.gacha .gg-ctl .gg-cap {
+    display: none;
+  }
+}
