@@ -8,6 +8,10 @@
   position: absolute;
   inset: 0;
 }
+/* Leaves and plumes stand higher than the face's box. */
+svg[data-cut] {
+  overflow: visible;
+}
 [data-cut] [data-room],
 [data-cut] [data-part^='spark'],
 [data-cut] [data-part='shout'] {

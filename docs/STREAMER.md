@@ -867,7 +867,7 @@ The decisions and where they are kept:
 | Decision | Where |
 |---|---|
 | Each game is its own thing (2026-12-20): Streamer Mode is its own page at its own address, with no front screen and no link to Civilatum. | `streamer.html`, `vite.config.ts` |
-| "This is streaming." on a stream with nothing on it. | `ui/desk/Stream.tsx` |
+| "This is streaming." on a stream with nothing on it. | `ui/desk/StreamView.tsx` |
 | The project is VIBESLOP. | `ui/panes.ts` |
 | Silence never ends a stream: chat asks, fans leave. | `sim/systems/audience/tuning.ts`, `sim/systems/chat/silence.ts` |
 | Guest events, one guest at a time, as an incentive to build. | `content/mail.ts`, `sim/systems/guests/` |

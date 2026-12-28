@@ -17,7 +17,7 @@ import { grid, useGrid } from './grid'
 import { Row } from './Row'
 import type { Lift } from './Row'
 import { stillOf } from './stills'
-import { Stream } from './Stream'
+import { Stream } from './StreamView'
 import { peopleWide, slotsOf } from './stream'
 import { Wall } from './Wall'
 

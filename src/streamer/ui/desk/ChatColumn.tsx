@@ -8,7 +8,7 @@ import { DealRows } from '../windows/call/DealRows'
 import { bodyFor } from '../windows/registry'
 import { Num } from './AltKeys'
 import { SayRow } from './SayRow'
-import { keepsKeys } from './Stream'
+import { keepsKeys } from './StreamView'
 import { TitleRow } from './TitleRow'
 import { Toasts } from './Toasts'
 

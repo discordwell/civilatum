@@ -202,7 +202,7 @@
   z-index: 26;
 }
 
-/* Nothing on it yet (Stream.tsx Standby). */
+/* Nothing on it yet (StreamView.tsx Standby). */
 .sm-standby {
   position: absolute;
   inset: 0;
