@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Big Cheese, the rail's end, and a slower climb is an easier one
+
+- **What**: the red rail lies at z -1.2 (-1.43) and holds the wheel in its middle three times as well (`T.hold` 1.7, 0.55 before).
+  Under the planned top speed of 3.94 m/s (`PACE`) the tilts and gusts push less, gravity, jumps, the canvas, the rail and the
+  suitcases go slower, all in proportion (`slow` in `roll/state.ts`); the slider begins at 2 m/s (3). After a fall he sits 3.5 m past
+  a gap he had crossed (1), and the next gust waits until he has rolled for 0.8 s.
+- **Why**: the end of the rail threw him off with no warning, and at the slow end of the slider a beginner fell twice as often.
+- **Expect**: nothing at the planned speed, but a few more rides on the rail.
+- **Measured** (`roll.check.ts`, falls a climb of the modelled beginner): at 2, 3 and 3.94 m/s 1.3, 2.1 and 4.4 (at 3 m/s before:
+  7.8). Everybody reaches the top at both ends of every slider.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, one voice while a lesson waits for a name
 
 - **What**: while day 1 waits for a name, nobody's sub or donation comes but the one the lesson is about, and chat may ask for the name

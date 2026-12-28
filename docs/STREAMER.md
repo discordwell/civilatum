@@ -369,7 +369,7 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |
 | Last Exit | Pack the car, then outrun the storm. |
-| MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube. |
+| MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube that is afraid of him. |
 | Big Cheese (beta) | Roll the cheese up the Heap, everything he ever deleted, to the flag half way. |
 | Big Cheese 1.0 | The whole Heap, to the button on top. |
 
@@ -383,7 +383,8 @@ held it rolls out and stands. The way winds up past the deleted games: grey plat
 whose canvas throws you over, a road with a parked car, stunt ramps, the family's luggage and their station wagon, a
 storm, and a tower of boards. A fall is no end: most cost a few metres, short at the ramps a whole turn or a trip down
 the well and up again off the canvas, and one off the end of the tower half the Heap. A or D still held from the fall
-cannot tip him again. Stand still and the picture draws back until you see all of it. Chat loves a fall, the more the
+cannot tip him again. Stand still and the picture draws back until you see all of it. On a part of the stream he rolls over
+your face, so that the way ahead stays in sight (`roll/aside.ts`). Chat loves a fall, the more the
 longer, and it feels a save and a great jump too.
 
 **Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
@@ -992,7 +993,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
 | `AGENTS` | `sim/systems/agents/tuning.ts` | A prompt's length and its passes, what they build by the build reached, bugs, wrong turns, permission prompts, prompt power, the new project's fast start, what a second costs, Fast, what a job on hold for money waits for. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
-| `T`, `FEEL` | `roll/tuning.ts` | How the cheese rolls, leans, jumps and falls. `FEEL` is the part only hands can judge: `?game=streamer&only=roll` has a slider for each and a button that copies what was set. |
+| `T`, `FEEL` | `roll/tuning.ts` | How the cheese rolls, leans, jumps and falls. `FEEL` is the part only hands can judge: `?game=streamer&only=roll` has a slider for each and a button that copies what was set. A top speed under the planned one (`PACE`) is the same climb in slow motion, and easier. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter and the lines. |
