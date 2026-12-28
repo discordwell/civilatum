@@ -29,14 +29,18 @@ export function FaceBubble({ now }: { now: FaceNow }) {
 
 const WANTS = { happy: { word: 'THRILLED', key: '=' }, angry: { word: 'FURIOUS', key: '-' } } as const
 
-/** The face a light wants, large, with what is left of it; lit when yours is the one. */
-export function Mood({ s }: { s: GameState }) {
-  const l = s.lights.on
-  if (!l || l.cue === 'lesson') return null
+const moodOf = (s: GameState) => (s.lights.on && s.lights.on.cue !== 'lesson' ? s.lights.on : null)
+/** The sign over your face is up. */
+export const moodOn = (s: GameState): boolean => moodOf(s) !== null
+
+/** The face a light wants, large, with what is left of it; lit when yours is the one. It hangs over your face, `side` of the stream. */
+export function Mood({ s, side = 'right' }: { s: GameState; side?: 'left' | 'right' }) {
+  const l = moodOf(s)
+  if (!l) return null
   const w = WANTS[l.feeling]
   const left = l.until === null ? 1 : Math.max(0, (l.until - s.clock.sec) / LIGHTS.sec)
   return (
-    <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}`} role="status" data-mood={l.feeling}>
+    <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}`} style={{ [side]: '7%' }} role="status" data-mood={l.feeling}>
       <i className="sm-ring" style={{ '--left': left.toFixed(3) } as CSSProperties} />
       {l.face === 'right' ? 'HOLD IT' : w.word}
       {l.face !== 'right' && !s.senses.config.camera && <kbd className="sm-cap">{w.key}</kbd>}
