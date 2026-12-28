@@ -90,12 +90,12 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
 const MAX_AT_ONCE = 3
 
 /** What is bigger news than the finished feature that came with it. */
-const OVER_BUILT: CueId[] = ['tierUp', 'oneshot', 'crash']
+const OVER_BUILT: CueId[] = ['title', 'oneshot', 'crash']
 
 /**
  * The cues of one moment (one act, one tick) that play: each once, the most important first. A toast's chime is
  * dropped when the event behind it makes its own sound, a window's tock when it also cut the stream, and a finished
- * feature's when it made a new build.
+ * feature's when a new build's title comes with it.
  */
 export function mergeBatch(cues: Cue[]): Cue[] {
   const seen = new Set<CueId>()

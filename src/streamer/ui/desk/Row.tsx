@@ -11,15 +11,13 @@ import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
 import type { PaneId, TermId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { fmtMoney } from '../format'
 import { asking, leaving, loudOf } from '../live/loud'
 import { keyCap } from '../KeyCap'
 import { paneTitle } from '../panes'
 import { waitingInvite } from '../windows/call/invite'
 import { InviteCard } from '../windows/call/InviteCard'
+import { Envelope } from '../windows/inbox/Envelope'
 import { Letter } from '../windows/inbox/Letter'
-import { defOf, fill } from '../windows/inbox/mailText'
-import { waitingList } from '../windows/inbox/open'
 import { ahead } from '../windows/roblox/result'
 import { TermCard } from '../windows/terminal/card'
 import { Num } from './AltKeys'
@@ -38,10 +36,6 @@ interface TileProps {
 function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
   if (pane === 'deadwatch') return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 ? <small>Chat misses it</small> : null
   if (pane === 'roblox') return unopened(s) ? <em>NEW</em> : publishable(s) ? <small className="good">Ship it</small> : null
-  if (pane === 'inbox') {
-    const m = waitingList(s)[0]
-    return m && m.vars.pay > 0 ? <small>{fmtMoney(m.vars.pay)}</small> : null
-  }
   return null
 }
 
@@ -58,11 +52,6 @@ function Ahead({ s }: { s: GameState }) {
   )
 }
 
-const nameOf = (s: GameState, pane: PaneId): string => {
-  const m = pane === 'inbox' ? waitingList(s)[0] : undefined
-  return m ? fill(defOf(m).subject, m) : paneTitle(pane, s).title
-}
-
 function Tile({ s, pane, onLift, square }: TileProps) {
   const pic = stillOf(pane, s)
   const saves = pane === 'deadwatch' && leaving(s) !== null
@@ -72,13 +61,13 @@ function Tile({ s, pane, onLift, square }: TileProps) {
       className={`sm-tile${pane === 'inbox' ? ' mail' : ''}${square ? ' square' : ''}${saves ? ' saves' : ''}${fresh ? ' fresh' : ''}`}
       data-pane={pane}
       data-row={pane}
-      title={square ? nameOf(s, pane) : undefined}
+      title={square ? paneTitle(pane, s).title : undefined}
       onPointerDown={(e) => onLift(e, pane)}
     >
-      {pane === 'inbox' ? <i className="flap" /> : pic && <img className="pic" src={pic} alt="" draggable={false} />}
-      {!square && (
+      {pane === 'inbox' ? <Envelope s={s} square={square} /> : pic && <img className="pic" src={pic} alt="" draggable={false} />}
+      {!square && pane !== 'inbox' && (
         <span className="in">
-          <b>{nameOf(s, pane)}</b>
+          <b>{paneTitle(pane, s).title}</b>
           <Note s={s} pane={pane} />
           {pane === 'roblox' && <Ahead s={s} />}
         </span>

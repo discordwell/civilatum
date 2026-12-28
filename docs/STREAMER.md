@@ -474,20 +474,23 @@ read your 'responses' live to you". Words in capitals are shouted. The game take
 a name called out, a question answered, "let's go". Where a line is worth saying the box offers it in grey: a shout-out's
 greeting, the reply to a guest, the sponsor's slogan during an ad read. Each character buys a moment of talk.
 
-**The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). In the work row it is an envelope with the
-newest offer on it, and Alt+9 opens it as a letter there: who writes, what it pays, the reply to type and one main
-button. On the stream it is a light webmail, read as Gmail without Gmail's logo. Up and Down go through the mail,
-letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On a mail whose one answer is
-Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link worth clicking, such as the
-Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the mail turns down, such as a
-sponsor's before its reply is typed, says why in the mail ("Type the reply first: 23 letters to go."). Once a reply is
-begun, Backspace edits it. The letter closes when something else has the keys. Mail brings money (Streamr payouts,
-sales), token credit, sponsor deals, noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying you!" (user,
+**The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). In the work row it is an envelope with the stamp
+of who wrote the letter on top, and the sum in it if there is one. On top lies a guest's letter, then what brings money, a
+payout or an offer, then the rest, the newest first of each. Alt+9 opens it there: the letter comes out, whole at any size,
+and the next ones stick out behind it with their stamps. Everybody who writes has a stamp of their own, and what a letter is
+written on says what it is: a card, a cheque, a page from a notebook, printer paper, a prize, hate cut out of a newspaper. On
+the stream the inbox is an open envelope: chat reads the letter that stands in it, and what you write back is on the
+envelope. Up and Down go through the letters and Backspace archives. Enter does what the dark button says and is never
+turned down: on a letter that wants a reply it writes the reply out, and again, it sends it. Letters write the reply too, and
+once it is begun Backspace takes letters of it back. A trap's link is a click and no key; the address may be all that gives
+it away. Whoever you answer turns up in chat by name within half a minute and has something to say about it, beside their
+stamp, and that holds the top of the feed for six seconds as a big donation does. Some bring viewers. The letter closes when something else has the keys. Mail brings money (Streamr payouts,
+sales), token credit, sponsor deals, a little noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying you!" (user,
 2026-12-19) "also offers do scale based on stream size. nonlinearly, but they do scale." What a mail pays grows faster
-than the stream: the sum it names is its written sum times the stream's viewers over 95,000 to the power 1.5, counting
+than the stream: the sum it names is its written sum times the stream's viewers over 60,000 to the power 1.5, counting
 those watching when it came, or yesterday's average for the morning's mail (`INBOX.payViewers`, `INBOX.payPower`). A
-stream of 12,000 viewers is paid a twenty-second of the written sum, one of 50,000 about two fifths, and one of
-370,000 nearly eight times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad
+stream of 12,000 viewers is paid an eleventh of the written sum, one of 50,000 about three quarters, and one of
+370,000 fifteen times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad
 read: a click anywhere on the deal's line starts it, and you say the sponsor's line on stream once, smiling if the
 deal says so; the line names the key that talks it from where your keys are (Alt+1 and type, Enter in the Say box, or
 T in a game). Typed into the Say box as shown, the line is the read; spoken, it takes as long of talking as the line
@@ -600,7 +603,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt, held | A number on everything it reaches, and what else it does to the thing in hand. |
 | Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Deadwatch or the Roblox window on stream, in place of the game there or of your face's half, else filling it. |
 | Alt+4 to Alt+7 | Focus terminal 1 to 4. |
-| Alt+9 | Open the mail on the first one still waiting, the newest. Again: put it away. |
+| Alt+9 | Open the mail on its top letter. Again: put it away. |
 | Alt+0 | Your face fills the stream. Again: back to its corner. |
 | Alt+Enter | What has the keys fills the stream. |
 | Alt+Left, Right | It takes that half of the stream; what filled it takes the other. |

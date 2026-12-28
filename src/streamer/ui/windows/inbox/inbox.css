@@ -1,676 +1,971 @@
-/* The inbox: light porcelain webmail inside the dark desk (look.md section 13). Its own palette on purpose, so on a
-   crowded desk it is known by its colour before its title is read. */
+/* The mail: a letter (Sheet.tsx) in the work row, and in the envelope that the stream becomes; its envelope closed is in
+   the row too (Envelope.tsx). What a letter is written on says what it is before a word is read (content/mail.ts MailPaper). */
 
-/* The window's own bar goes light with it. */
-.sm-win-slot[data-pane='inbox'] .sm-win {
-  background: var(--sm-porcelain);
+/* ---------- a stamp ---------- */
+.sm-stamp {
+  flex: none;
+  position: relative;
+  display: block;
+  width: var(--stamp);
+  height: var(--stamp);
+  filter: drop-shadow(0 1px 1.5px rgba(10, 24, 28, 0.45));
 }
-.sm-win-slot[data-pane='inbox'] .sm-win-bar {
-  background: #e6ecec;
-  color: var(--sm-ink-2);
-  border-bottom: 1px solid var(--sm-porcelain-line);
+.sm-stamp > svg:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* A guest looks out of theirs. */
+.sm-stamp.guest > svg:last-child {
+  position: absolute;
+  left: 6%;
+  bottom: 10%;
+  width: 88%;
+  height: 100%;
+}
+
+/* ---------- the letter ---------- */
+.sm-sheet {
+  --paper: #fcfdfb;
+  --rule: rgba(20, 32, 31, 0.16);
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr);
+  column-gap: calc(var(--stamp) * 0.2);
+  border-radius: 6px;
+  color: var(--sm-ink);
+  background: var(--paper);
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  font-size: var(--t14);
+  line-height: 1.4;
+}
+.sm-sheet > .sm-stamp {
+  grid-row: 1 / 3;
+}
+.sm-sheet > :is(header, .words) {
+  grid-column: 2;
+}
+.sm-sheet > footer {
+  grid-column: 1 / -1;
+}
+.sm-sheet header {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--t14) * 0.8);
+  min-width: 0;
+}
+.sm-sheet .from {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.sm-sheet .from b {
+  display: block;
+  font-weight: 900;
+  font-stretch: 116%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sm-sheet .from small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1em;
+  height: 1.25em; /* when it came goes first, if there is no room for it: the address may be all that tells a trap */
+  overflow: hidden;
+  font-size: var(--t12);
+  font-weight: 550;
+  color: #56666a;
+  white-space: nowrap;
+}
+.sm-sheet .from em {
+  font-style: normal;
+  font-weight: 800;
+  color: #a8500a;
+}
+.sm-sheet header strong {
+  flex: none;
+  font-size: var(--t32);
+  font-weight: 850;
+  line-height: 1;
+}
+/* Whole at any size: the words step down, then the subject stands in line with them, and last the address and the
+   stamp make room (Sheet.tsx Words). */
+.sm-sheet .words {
+  --h: var(--t20);
+  --w: var(--t20);
+  --line: calc(var(--w) * 1.32);
+  min-height: 0;
+  overflow: hidden;
+  font-size: var(--w);
+  line-height: var(--line);
+}
+.sm-sheet .words:is([data-step='2'], [data-step='3']) {
+  --w: var(--t14);
+}
+.sm-sheet .words:is([data-step='4'], [data-step='5'], [data-step='6']) {
+  --w: var(--t12);
+}
+.sm-sheet h2 {
+  font-size: calc(var(--h) * var(--fit, 1)); /* --fit: its longest word is no wider than the page (Sheet.tsx) */
+  font-weight: 750;
+  line-height: 1.25;
+}
+.sm-sheet .words p {
+  color: #33413f;
+}
+.sm-sheet .words:is([data-step='3'], [data-step='4'], [data-step='5'], [data-step='6']) > :not(.face) {
+  display: inline;
+  font-size: var(--w);
+}
+.sm-sheet .words:is([data-step='3'], [data-step='4'], [data-step='5'], [data-step='6']) > :not(:last-child)::after {
+  content: '  ';
+  white-space: pre-wrap;
+}
+.sm-sheet:has(.words:is([data-step='5'], [data-step='6'])) .from small,
+.sm-sheet:has(.words[data-step='6']) > .sm-stamp {
+  display: none;
+}
+.sm-sheet .words[data-step='6'] {
+  --line: calc(var(--w) * 1.16);
+}
+.sm-sheet:has(.words[data-step='6']) {
+  grid-template-columns: 0 minmax(0, 1fr);
+  column-gap: 0;
+}
+.sm-sheet blockquote {
+  margin: 0.25em 0 0;
+  padding-left: 0.7em;
+  border-left: 3px solid var(--rule);
+  color: #56666a;
+  font-style: italic;
+}
+
+/* ---------- its foot: the reply, and the buttons ---------- */
+.sm-letter footer,
+.sm-inbox footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sm-letter footer > div,
+.sm-inbox footer > div {
+  flex: 1;
+  min-width: 0;
+}
+:is(.sm-letter, .sm-inbox) footer .reply {
+  font: 500 var(--t14) / 1.3 var(--sm-mono);
+  font-stretch: 75%;
+  color: var(--unwritten);
+}
+:is(.sm-letter, .sm-inbox) footer .reply u {
+  text-decoration: none;
+  color: var(--written);
+}
+:is(.sm-letter, .sm-inbox) footer .reply u::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1.2em;
+  margin: 0 1px;
+  vertical-align: -0.25em;
+  background: var(--written);
+}
+:is(.sm-letter, .sm-inbox) footer .say {
+  font-size: var(--t12);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--says);
+}
+:is(.sm-letter, .sm-inbox) footer button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: var(--press);
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: var(--t14);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+:is(.sm-letter, .sm-inbox) footer .sm-key {
+  color: inherit;
+  opacity: 0.7;
+  background: rgba(127, 150, 150, 0.2);
+}
+
+/* ---------- papers ---------- */
+/* A company's good card, with a band of its colour. */
+.sm-sheet.card,
+.edge.card,
+.under.card {
+  background: linear-gradient(90deg, var(--tint, #51605f) 7px, #fcfdfb 7px);
+}
+/* Money: a cheque, with the lines nobody can copy. */
+.sm-sheet.cheque,
+.edge.cheque,
+.under.cheque {
+  --rule: rgba(16, 92, 56, 0.4);
+  background:
+    repeating-radial-gradient(circle at 12% 130%, transparent 0 6px, rgba(24, 120, 72, 0.13) 6px 7px),
+    repeating-radial-gradient(circle at 88% -40%, transparent 0 6px, rgba(24, 120, 72, 0.13) 6px 7px),
+    #e2f3e4;
+}
+.sm-sheet.cheque::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1.5px solid var(--rule);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.sm-sheet.cheque header strong {
+  padding: 0.12em 0.32em 0.14em;
+  border-radius: 4px;
+  background: #fbfffa;
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+  color: #0f5a37;
+}
+/* A page out of somebody's notebook. */
+.sm-sheet.page,
+.edge.page,
+.under.page {
+  background: #fffdf0;
+}
+.sm-sheet.page .words {
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), #b4d0e6 calc(var(--line) - 1px) var(--line));
+}
+.sm-sheet.page h2 {
+  line-height: var(--line);
+}
+.sm-sheet.page::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--margin);
+  width: 1.5px;
+  background: #c9b2ee;
+  pointer-events: none;
+}
+.sm-sheet.page {
+  mask: radial-gradient(circle at calc(var(--margin) * 0.45) 50%, transparent 5px, #000 5.5px) 0 0 / 100% 33.4%;
+}
+/* A machine's: printer paper, with the holes that pull it along. */
+.sm-sheet.print,
+.edge.print,
+.under.print {
+  background: repeating-linear-gradient(#f5f9f6 0 26px, #e3f1e9 26px 52px);
+}
+.sm-sheet.print {
+  mask:
+    radial-gradient(circle at 9px 9px, transparent 3.4px, #000 3.9px) 0 4px / 18px 18px repeat-y,
+    radial-gradient(circle at 9px 9px, transparent 3.4px, #000 3.9px) 100% 4px / 18px 18px repeat-y,
+    linear-gradient(#000 0 0) 18px 0 / calc(100% - 36px) 100% no-repeat;
+}
+.sm-sheet.print::before {
+  content: '';
+  position: absolute;
+  inset: 0 19px;
+  border: dashed rgba(20, 32, 31, 0.28);
+  border-width: 0 1px;
+  pointer-events: none;
+}
+.sm-sheet.print .words {
+  font-family: var(--sm-mono);
+  font-stretch: 75%;
+  line-height: 1.4;
+}
+.sm-sheet.print .words p {
+  font-size: max(12px, calc(var(--w) * 0.93));
+}
+.sm-sheet.print h2 {
+  font-size: calc(var(--h) * var(--fit, 1) * 0.9);
+}
+/* The narrower type, before a word is lost. */
+.sm-sheet.print .words[data-step='6'] {
+  font-family: var(--sm-font);
+  font-stretch: 100%;
+  line-height: var(--line);
+}
+.sm-sheet.print .words:is([data-step='0'], [data-step='1']) p {
+  font-size: calc(var(--t20) * 0.8);
+}
+/* A newsletter, with its name across it. */
+.sm-sheet.news,
+.edge.news,
+.under.news {
+  background: #f6ecd6;
+}
+.sm-sheet.news header {
+  border-bottom: 3px double rgba(20, 32, 31, 0.55);
+}
+.sm-sheet.news .from b {
+  font-size: var(--t20);
+  font-stretch: 125%;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+/* Hate: the subject cut out of other people's papers. */
+.sm-sheet.cutout,
+.edge.cutout,
+.under.cutout {
+  background: radial-gradient(60% 90% at 20% 0%, rgba(255, 255, 255, 0.35), transparent), radial-gradient(70% 80% at 90% 100%, rgba(90, 60, 20, 0.25), transparent), #d9c5a0;
+}
+.sm-sheet.cutout .words p {
+  color: #2d2414;
+}
+.sm-sheet.cutout .from small {
+  color: #5c4c2c;
+}
+.sm-sheet.cutout h2 {
+  word-spacing: 0.35em;
+}
+.sm-sheet.cutout h2 span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.sm-sheet.cutout h2 i {
+  display: inline-block;
+  padding: 0 0.14em;
+  font-style: normal;
+  line-height: 1.12;
+  background: #fff;
+  box-shadow: 0 1px 1.5px rgba(40, 25, 5, 0.5);
+}
+.sm-sheet.cutout h2 i:nth-child(2n) {
+  color: #fff;
+  background: var(--sm-ink);
+  font-stretch: 78%;
+  transform: rotate(3deg) translateY(1px);
+}
+.sm-sheet.cutout h2 i:nth-child(3n) {
+  color: var(--sm-ink);
+  background: #ffe066;
+  font-stretch: 125%;
+  font-weight: 900;
+  transform: rotate(-4deg);
+}
+.sm-sheet.cutout h2 i:nth-child(5n + 1) {
+  color: #123a4a;
+  background: #9fdcf2;
+  font-family: var(--sm-mono);
+  transform: rotate(-3deg) translateY(1px);
+}
+.sm-sheet.cutout h2 i:nth-child(7n + 4) {
+  color: #fff;
+  background: #a8469a;
+  transform: rotate(2deg) scale(1.08);
+}
+/* You won!! */
+.sm-sheet.prize,
+.edge.prize,
+.under.prize {
+  background: repeating-conic-gradient(from 4deg at 78% 40%, #ffe45c 0 9deg, #ffd21f 9deg 18deg);
+}
+.sm-sheet.prize::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 3px dotted #d9348c;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.sm-sheet.prize h2 {
+  color: #b01670;
+  font-weight: 900;
+  font-stretch: 112%;
+}
+.sm-sheet.prize .words p {
+  color: #3a2a00;
+  font-weight: 600;
+}
+.sm-sheet.prize .from small {
+  color: #6b4e00;
+}
+/* What a trap would have you click: official, or a prize. */
+:is(.sm-letter, .sm-inbox) footer .trap {
+  --pull: linear-gradient(#12857f, #0b6e6a);
+  color: #fff;
+  background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.6) 50%, transparent 60%) 130% 0 / 260% 100% no-repeat, var(--pull);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  animation: sm-shine 2.6s ease-in-out infinite;
+}
+:is(.sm-letter, .sm-inbox) footer.prize .trap {
+  --pull: linear-gradient(#f2529f, #c81f78);
+}
+@keyframes sm-shine {
+  60%,
+  100% {
+    background-position: -60% 0, 0 0;
+  }
+}
+/* A guest's, in their colour. */
+.sm-sheet.guest,
+.edge.guest,
+.under.guest {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tint, #a98bff) 55%, #fff), color-mix(in srgb, var(--tint, #a98bff) 14%, #fff) 70%);
+}
+
+/* ---------- open in the work row ---------- */
+.sm-letter {
+  --stamp: min(calc(var(--row) * 0.37), calc(var(--t20) * 4.6));
+  --peek: calc(var(--t14) * 2.5);
+  --margin: calc(var(--t20) * 1.25);
+  --press: calc(var(--t14) * 2.85);
+  --written: var(--sm-ink);
+  --unwritten: #6c7a79;
+  --says: #8a4a00;
+  --edge: rgba(20, 32, 31, 0.32);
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.sm-letter .sm-sheet {
+  position: absolute;
+  z-index: 5;
+  inset: 0 calc(var(--n) * var(--peek)) 0 0;
+  padding: calc(var(--t14) * 0.85) calc(var(--t20) * 1.1) calc(var(--t14) * 0.9) calc(var(--margin) + var(--t14) * 0.7);
+}
+.sm-letter .sm-sheet .words {
+  margin: calc(var(--t14) * 0.45) 0 calc(var(--t14) * 0.5);
+}
+.sm-letter .sm-sheet.news header {
+  padding-bottom: 4px;
+}
+.sm-letter footer button {
+  background: rgba(255, 255, 255, 0.6);
+}
+/* A low row (grid.ts lowRow). */
+[data-low] .sm-letter {
+  --stamp: calc(var(--row) * 0.31);
+  --margin: calc(var(--t20) * 0.9);
+  --press: calc(var(--t14) * 2.45);
+}
+[data-low] .sm-letter .sm-sheet {
+  padding-top: calc(var(--t14) * 0.65);
+  padding-bottom: calc(var(--t14) * 0.65);
+}
+[data-low] .sm-letter .sm-sheet .words {
+  margin: 2px 0 3px;
+}
+[data-low] .sm-letter .sm-sheet .words[data-step='6'] {
+  margin: 0;
+}
+[data-low] .sm-letter .sm-sheet header strong {
+  font-size: calc(var(--t20) * 1.2);
+}
+.sm-letter footer .main {
+  color: #fff;
+  background: linear-gradient(90deg, var(--sm-ink) calc(var(--f) * 100%), #74827f 0);
   box-shadow: none;
 }
-.sm-win-slot[data-pane='inbox'] .sm-win.focus .sm-win-bar {
-  color: var(--sm-ink);
+.sm-letter .none,
+.sm-inbox .none {
+  margin: auto;
+  color: var(--sm-text-2);
+  font-size: var(--t20);
 }
-.sm-win-slot[data-pane='inbox'] .sm-win-bar small {
-  color: var(--sm-ink-3);
-}
-.sm-win-slot[data-pane='inbox'] .sm-win-bar .sm-key {
-  color: var(--sm-ink-2);
-  background: rgba(20, 32, 31, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(20, 32, 31, 0.16), inset 0 -1px 0 rgba(20, 32, 31, 0.12);
-}
-.sm-win-slot[data-pane='inbox'] .sm-win-btn {
-  color: var(--sm-ink-3);
-}
-
-.sm-mail {
+.sm-letter .none {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: 148px 236px minmax(0, 1fr);
-  background: var(--sm-porcelain);
-  color: var(--sm-ink);
-  font-size: var(--t12);
-  user-select: none;
-}
-.sm-mail.narrow {
-  grid-template-columns: 52px 232px minmax(0, 1fr);
-}
-.sm-mail.slim {
-  grid-template-columns: 52px 196px minmax(0, 1fr);
-}
-/* Nothing open: the list takes the room the reading pane is not using, so senders and subjects read whole
-   (play-first10: "AI Growth …" and "Spend alert: $70 in o…" beside a pane that only said "Pick an email"). */
-.sm-mail.picking {
-  grid-template-columns: 148px minmax(236px, 3fr) minmax(0, 2fr);
-}
-.sm-mail.narrow.picking {
-  grid-template-columns: 52px minmax(232px, 3fr) minmax(0, 2fr);
-}
-.sm-mail.slim.picking {
-  grid-template-columns: 52px minmax(196px, 3fr) minmax(0, 2fr);
-}
-/* Under five columns: the folders and one pane, the list or the open mail (body.tsx, tiny). */
-.sm-mail.tiny {
-  grid-template-columns: 52px minmax(0, 1fr);
-}
-.sm-mail.tiny.reads .sm-mail-list,
-.sm-mail.tiny.lists .sm-mail-read {
-  display: none;
-}
-.sm-mail.tiny .sm-mail-read {
-  padding: 12px 14px;
-}
-.sm-mail-back {
-  display: block;
-  margin: -4px 0 8px;
-  padding: 2px 0;
-  color: var(--sm-ink-2);
-  font-weight: 650 !important;
-}
-.sm-mail-back:hover {
-  color: var(--sm-ink);
-}
-.sm-mail button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-/* ---------- folders ---------- */
-.sm-mail-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 8px;
-  background: #edf2f2;
-  border-right: 1px solid var(--sm-porcelain-line);
-  min-width: 0;
-}
-.sm-mail-me {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  margin: 0 0 10px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(20, 32, 31, 0.12), 0 4px 12px -6px rgba(20, 32, 31, 0.25);
-  min-width: 0;
-}
-.sm-mail-me .addr {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--t12);
-  font-weight: 650;
-  color: var(--sm-ink-2);
-}
-.sm-mail-av.me {
-  background: var(--sm-ink-accent);
-  color: #fff;
-  width: 24px;
-  height: 24px;
-  font-size: var(--t12);
-}
-.sm-mail-folder {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: var(--sm-r-pill);
-  color: var(--sm-ink-2);
-  font-weight: 550;
-  text-align: left;
-}
-.sm-mail-folder:hover {
-  background: rgba(20, 32, 31, 0.05);
-}
-.sm-mail-folder b {
-  margin-left: auto;
-  font-weight: 750;
-  color: var(--sm-ink);
-}
-.sm-mail-folder.on {
-  background: #cfe7e4;
-  color: #07403d;
-  font-weight: 700;
-}
-.sm-mail.narrow .sm-mail-me {
-  justify-content: center;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
-.sm-mail.narrow .sm-mail-me .addr,
-.sm-mail.narrow .sm-mail-folder .label {
-  display: none;
-}
-.sm-mail.narrow .sm-mail-folder {
-  position: relative;
-  justify-content: center;
-  padding: 0;
-}
-.sm-mail.narrow .sm-mail-folder b {
-  position: absolute;
-  top: 1px;
-  right: 2px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--sm-ink-accent);
-  color: #fff;
-  font-size: var(--t12);
-  line-height: 15px;
-  text-align: center;
-}
-
-/* ---------- the list ---------- */
-.sm-mail-list {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  background: #fbfcfc;
-  border-right: 1px solid var(--sm-porcelain-line);
-}
-.sm-mail-list > header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 14px 14px 10px;
-  border-bottom: 1px solid #e6ecec;
-}
-.sm-mail-list > header b {
-  font-size: var(--t14);
-  font-weight: 750;
-}
-.sm-mail-list > header span {
-  color: var(--sm-ink-3);
-  font-size: var(--t12);
-  font-weight: 600;
-}
-/* New mail waiting above the list while the arrows move through it (body.tsx steadyList): in the header, so no row moves. */
-.sm-mail-list > header .sm-mail-held {
-  flex: none;
-  margin-left: auto;
-  padding: 1px 7px;
-  border: 0;
-  border-radius: 999px;
-  background: #1a73e8;
-  color: #fff;
-  font: inherit;
-  font-size: var(--t12);
-  font-weight: 700;
-  cursor: pointer;
-}
-.sm-mail-list ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden auto;
-  scrollbar-width: thin;
-}
-.sm-mail-empty {
-  padding: 18px 14px;
-  color: var(--sm-ink-3);
-  line-height: 1.5;
-}
-.sm-mail-row {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px 12px;
-  border-bottom: 1px solid #edf1f1;
-  color: var(--sm-ink-2);
-  cursor: pointer;
-}
-.sm-mail-row:hover {
-  background: #f1f5f5;
-}
-.sm-mail-row.sel {
-  background: #e3f1ef;
-  box-shadow: inset 3px 0 0 var(--sm-ink-accent);
-}
-.sm-mail-row.done {
-  opacity: 0.7;
-}
-.sm-mail-av {
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  font-weight: 800;
-  font-size: var(--t12);
-}
-.sm-mail-row-main {
-  min-width: 0;
-}
-/* The sender wraps rather than end in "…" (verify-hands-w3h-r2: "GPU Giveaway O…" beside an open mail's half empty
-   pane); when it is due stays on the first line, at the right. */
-.sm-mail-from {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
-  color: var(--sm-ink);
-  font-weight: 500;
-}
-.sm-mail-from .name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.sm-mail-from > :not(.name) {
-  white-space: nowrap;
-}
-.sm-mail-from .when {
-  flex: none;
-  color: var(--sm-ink-3);
-  font-size: var(--t12);
-  font-weight: 500;
-}
-.sm-mail-subj,
-.sm-mail-snip {
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* The subject wraps to a third line before it is cut: beside an open mail the list is narrow. */
-.sm-mail-subj {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  white-space: normal;
-  color: var(--sm-ink);
-}
-.sm-mail-snip {
-  color: var(--sm-ink-3);
-}
-.sm-mail-row.unread .sm-mail-from,
-.sm-mail-row.unread .sm-mail-subj {
-  font-weight: 750;
-}
-.sm-mail-row.unread .sm-mail-from .when {
-  color: var(--sm-ink);
-  font-weight: 700;
-}
-.sm-mail-lbl {
-  display: inline-block;
-  margin-right: 5px;
-  padding: 0 6px;
-  border-radius: 4px;
-  font-size: var(--t12);
-  font-weight: 700;
-  vertical-align: 1px;
-}
-.sm-mail-lbl.sponsor {
-  background: #fff0d6;
-  color: #8a5200;
-}
-.sm-mail-lbl.collab {
-  background: #ece6ff;
-  color: #4b35b8;
-}
-.sm-mail-lbl.money {
-  background: #ddf5e6;
-  color: #1d6b3c;
-}
-
-/* A mail's own clock: a ring that empties, red in its last 15 s. */
-.sm-mail-due {
-  --f: 1;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #8a5200;
-  font-size: var(--t12);
-  font-weight: 750;
-}
-.sm-mail-due::before {
-  content: '';
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: conic-gradient(currentColor calc(var(--f) * 360deg), rgba(20, 32, 31, 0.12) 0);
-}
-.sm-mail-due.late {
-  color: #c2273a;
-}
-/* (user, 2026-12-15) Every waiting mail says when it is due: quiet until its last minute, when the ring takes over. */
-.sm-mail-dueby {
-  flex: none;
-  color: var(--sm-ink-3);
-  font-size: var(--t12);
-  font-weight: 600;
-}
-.sm-mail-dueby.today {
-  color: var(--sm-ink-2);
-}
-
-/* ---------- the open mail ---------- */
-.sm-mail-read {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  padding: 18px 22px;
-  overflow: hidden auto;
-  background: #fff;
-  scrollbar-width: thin;
-}
-.sm-mail-read.empty {
-  display: grid;
   place-content: center;
-  justify-items: center;
-  gap: 10px;
-  color: var(--sm-ink-3);
+  border-radius: 12px;
+  background: var(--sm-tile);
+  box-shadow: inset 0 0 0 1px var(--sm-edge);
+}
+/* The ones behind it stick out at the right, each a little less high. */
+.sm-letter .under {
+  --stamp: calc(var(--t14) * 2.05);
+  position: absolute;
+  z-index: calc(5 - var(--i));
+  top: calc(var(--i) * 5px);
+  bottom: calc(var(--i) * 5px);
+  right: calc((var(--n) - var(--i)) * var(--peek));
+  width: calc(var(--peek) + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 6px;
+  color: var(--sm-ink);
+  font-size: var(--t12);
+  font-weight: 800;
+  box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.8), inset 0 0 0 99px rgba(10, 30, 36, calc(var(--i) * 0.05));
+  transition: transform 140ms var(--sm-ease);
+}
+.sm-letter .under:hover {
+  transform: translateX(4px);
+}
+.sm-letter .under small {
+  width: var(--stamp);
+  font-size: var(--t12);
   text-align: center;
 }
-.sm-mail-read h2 {
-  font-size: var(--t20);
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.sm-mail-onair {
-  margin: -6px 0 12px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #ffe8ea;
-  color: #b3192b;
-  font-weight: 700;
-}
-.sm-mail-who {
+
+/* ---------- on the stream ---------- */
+.sm-inbox {
+  --stamp: calc(var(--t20) * 3.4);
+  --margin: calc(var(--t20) * 1.6);
+  --press: calc(var(--t20) * 2.1);
+  --side: calc(var(--t20) * 2);
+  --vee: calc(var(--t20) * 1.6);
+  --written: #fff;
+  --unwritten: #8fa9ae;
+  --says: var(--sm-wait);
+  --edge: rgba(214, 236, 240, 0.4);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: 36px 1fr auto;
-  gap: 10px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  /* The lining, with the pattern that keeps a bill from being read through it. */
+  background:
+    linear-gradient(#0a2228, transparent calc(var(--t20) * 1.6)),
+    radial-gradient(90% 70% at 50% 30%, transparent, rgba(4, 16, 20, 0.6)),
+    repeating-linear-gradient(35deg, transparent 0 7px, rgba(150, 214, 220, 0.09) 7px 9px),
+    repeating-linear-gradient(-35deg, transparent 0 7px, rgba(150, 214, 220, 0.09) 7px 9px),
+    #1c4a54;
+}
+.sm-inbox:is(.half, .narrow, .wide) {
+  --side: calc(var(--t20) * 1.1);
+  --stamp: calc(var(--t20) * 2.8);
+  --margin: calc(var(--t20) * 1.2);
+}
+.sm-inbox .stack {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 2 * var(--side) - var(--beside-l, 0px) - var(--beside-r, 0px));
+  max-width: calc(var(--t20) * 38);
+  margin: calc(var(--t20) * 1.1) auto 0;
+  translate: calc((var(--beside-l, 0px) - var(--beside-r, 0px)) / 2);
+}
+.sm-inbox.beside {
+  --beside-l: var(--face-l, 0px);
+  --beside-r: var(--face-r, 0px);
+}
+.sm-inbox .edge {
+  --stamp: calc(var(--t20) * 1.45);
+  flex: none;
+  position: relative;
+  z-index: calc(5 - var(--i));
+  display: flex;
   align-items: center;
-  margin: 12px 0 14px;
-  color: var(--sm-ink-2);
-  line-height: 1.4;
-}
-.sm-mail-who b {
+  gap: 10px;
+  height: calc(var(--t20) * 1.75 + 10px);
+  margin: 0 calc(var(--i) * var(--t14) * 0.8) -10px;
+  padding: 0 14px 8px;
+  border-radius: 6px 6px 0 0;
   color: var(--sm-ink);
-}
-.sm-mail-who .addr,
-.sm-mail-who span {
-  color: var(--sm-ink-3);
-  font-size: var(--t12);
-}
-.sm-mail-text p {
-  max-width: 60ch;
-  margin-bottom: 10px;
-  color: #2b3837;
   font-size: var(--t14);
-  line-height: 1.5;
+  text-align: left;
+  white-space: nowrap;
+  box-shadow: 0 -6px 16px -8px rgba(0, 0, 0, 0.6), inset 0 0 0 99px rgba(10, 30, 36, calc(var(--i) * 0.045));
+  transition: transform 140ms var(--sm-ease);
+}
+.sm-inbox .edge:hover {
+  transform: translateY(-4px);
+}
+.sm-inbox .edge b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 800;
+  font-stretch: 112%;
+}
+.sm-inbox .edge small {
+  font-size: var(--t12);
+  font-weight: 700;
+}
+.sm-inbox .edge strong {
+  font-weight: 850;
+}
+.sm-inbox .top {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+}
+/* The letter's foot is down in the envelope. */
+.sm-inbox .sm-sheet {
+  grid-area: 1 / 1;
+  margin-bottom: calc(var(--vee) * -1);
+  padding: calc(var(--t20) * 1.1) calc(var(--t20) * 1.4) calc(var(--vee) + var(--t14)) calc(var(--margin) + var(--t20) * 0.7);
+}
+.sm-inbox:is(.half, .narrow, .wide) .sm-sheet {
+  padding-right: calc(var(--t20) * 0.9);
+  padding-left: calc(var(--margin) + var(--t20) * 0.5);
+}
+.sm-inbox .sm-sheet header {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.sm-inbox .sm-sheet .from {
+  flex: 1 1 auto;
+}
+.sm-inbox .sm-sheet .from b {
+  font-size: var(--t20);
+  white-space: normal;
+}
+.sm-inbox.narrow .sm-sheet .from b {
+  font-stretch: 94%;
+}
+.sm-inbox .sm-sheet .from small {
+  height: auto;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.sm-mail-text blockquote {
-  margin: 4px 0 12px;
-  padding: 2px 0 2px 12px;
-  border-left: 3px solid #d6dede;
-  color: var(--sm-ink-2);
-  font-size: var(--t12);
-  font-style: italic;
+.sm-inbox .sm-sheet .words {
+  --h: var(--t32);
+  margin-top: calc(var(--t20) * 0.7);
 }
-.sm-mail-text blockquote span {
-  display: block;
-  color: var(--sm-ink-3);
-  font-style: normal;
-  font-size: var(--t12);
+.sm-inbox .sm-sheet h2 {
+  margin-bottom: 0.3em;
+  line-height: 1.15;
 }
-.sm-mail-reply {
-  margin: 6px 0 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #f6f8f8;
-  box-shadow: inset 0 0 0 1px #dde4e4;
+.sm-inbox .sm-sheet .words:not([data-step='0']) {
+  --h: var(--t20);
 }
-.sm-mail-reply.focus {
-  box-shadow: inset 0 0 0 1.5px var(--sm-ink-accent);
+/* On the lines of a notebook page. */
+.sm-inbox .sm-sheet.page h2 {
+  margin: 0;
+  line-height: var(--line);
 }
-.sm-mail-reply.ready {
-  background: #eef8f6;
+.sm-inbox .sm-sheet.page .words[data-step='0'] h2 {
+  line-height: calc(2 * var(--line));
+  background: linear-gradient(#fffdf0, #fffdf0) 0 0 / 100% calc(100% - 1px) no-repeat; /* none runs through it */
 }
-/* An Enter the mail turned down (play-w3f): the reply box shakes and goes amber once, and a line says why. */
-.sm-mail-reply.refused {
-  animation: sm-mail-refused 600ms var(--sm-ease, ease) both;
+/* Where your face stands over the letter its words go round it, as a log does. */
+.sm-sheet .words > .face {
+  float: right;
+  width: var(--in-w);
+  height: 100%;
+  shape-outside: inset(calc(100% - var(--in-h)) 0 0 0);
 }
-@keyframes sm-mail-refused {
-  0% {
-    box-shadow: inset 0 0 0 2px #d98a00;
-    background: #fff4dc;
-    transform: translateX(0);
-  }
-  20% {
-    transform: translateX(-4px);
-  }
-  40% {
-    transform: translateX(4px);
-  }
-  60% {
-    transform: translateX(-2px);
-  }
-  100% {
-    box-shadow: inset 0 0 0 1.5px #d98a00;
-    background: #fff8e8;
-    transform: translateX(0);
-  }
+.sm-sheet .words > .face.left {
+  float: left;
 }
-@media (prefers-reduced-motion: reduce) {
-  .sm-mail-reply.refused {
-    animation: none;
-    box-shadow: inset 0 0 0 1.5px #d98a00;
-  }
+/* A guest stands in the envelope with their letter. */
+.sm-inbox:not(.round) .sm-sheet.guest {
+  grid-template-columns: 0 minmax(0, 1fr);
+  column-gap: 0;
 }
-.sm-mail-refused {
-  margin-top: 8px;
-  color: #8a5200;
-  font-size: var(--t12);
-  font-weight: 650;
-  line-height: 1.4;
+.sm-inbox:not(.round) .sm-sheet.guest > .sm-stamp {
+  --stamp: calc(var(--t20) * 13);
+  position: absolute;
+  right: calc(var(--t20) * 1.2);
+  bottom: calc(var(--t20) * -1.7);
 }
-.sm-mail-reply .to {
-  color: var(--sm-ink-3);
-  font-size: var(--t12);
-  font-weight: 650;
+.sm-inbox:not(.round) .sm-sheet.guest > .sm-stamp > svg:first-child {
+  display: none;
 }
-.sm-mail-reply p {
-  margin-top: 4px;
-  font-size: var(--t14);
-  line-height: 1.4;
-  color: #b7c1c0;
+/* The envelope's front, over the letter's foot: what you write back is written there. */
+.sm-inbox .pocket {
+  position: relative;
+  z-index: 7;
+  min-height: calc(var(--t20) * 4.4);
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: calc(var(--t20) * 0.9) calc(var(--side) + var(--face-r, 0px)) calc(var(--t20) * 0.9) calc(var(--side) + var(--face-l, 0px));
 }
-.sm-mail-reply p b {
+.sm-inbox .pocket::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--vee) * -1) 0 0;
+  background: linear-gradient(#2f545e, #234047 60%);
+  clip-path: polygon(0 0, 50% var(--vee), 100% 0, 100% 100%, 0 100%);
+}
+.sm-inbox .pocket::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--vee) * -1) 0 auto;
+  height: calc(var(--vee) + 3px);
+  background: rgba(190, 226, 230, 0.35);
+  clip-path: polygon(0 0, 50% var(--vee), 100% 0, 100% 2.5px, 50% calc(var(--vee) + 2.5px), 0 2.5px);
+}
+.sm-inbox footer {
+  width: 100%;
+  max-width: calc(var(--t20) * 38);
+}
+.sm-inbox footer .reply {
+  font-size: var(--t20);
+}
+.sm-inbox footer .main {
   color: var(--sm-ink);
-  font-weight: 600;
+  background: linear-gradient(90deg, #fff calc(var(--f) * 100%), #93aab0 0);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
-.sm-mail-reply .hint {
-  display: block;
-  margin-top: 6px;
-  color: var(--sm-ink-3);
-  font-size: var(--t12);
+.sm-inbox:is(.half, .narrow, .wide) footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
-.sm-mail-caret {
-  display: inline-block;
-  width: 2px;
-  height: 1.1em;
-  margin: 0 1px -3px;
-  background: var(--sm-ink-accent);
-  animation: sm-mail-blink 1s steps(1) infinite;
+.sm-inbox:is(.half, .narrow, .wide) footer > div {
+  flex-basis: 100%;
 }
-@keyframes sm-mail-blink {
-  50% {
+.sm-inbox:is(.half, .narrow, .wide) footer .reply {
+  font-size: var(--t14);
+}
+.sm-inbox:is(.half, .narrow, .wide) {
+  --press: calc(var(--t14) * 2.6);
+}
+/* Your face is on it: little room, and the buttons say the most of it. */
+.sm-inbox.round footer {
+  gap: 8px;
+  justify-content: flex-start;
+}
+.sm-inbox.round footer button {
+  padding: 0 10px;
+}
+
+/* ---------- closed, in the work row ---------- */
+.sm-tile.mail {
+  --stamp: min(calc(var(--row) * 0.32), calc(var(--t20) * 4));
+  background: #1f3036;
+}
+.sm-tile.mail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#2c434b, #263a41);
+  clip-path: polygon(0 0, 100% 0, 50% 58%);
+}
+.sm-tile .flap {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+}
+.sm-tile .flap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#334d55, #2a4148);
+  clip-path: polygon(0 -2%, 100% -2%, 50% 57%);
+}
+.sm-tile.mail:hover .flap::before {
+  background: linear-gradient(#456670, #38545d);
+}
+.sm-tile.mail .sm-stamp {
+  position: absolute;
+  z-index: 2;
+  right: 14px;
+  top: 14px;
+  transform: rotate(4deg);
+}
+.sm-tile.mail .in {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.sm-tile.mail small {
+  color: var(--sm-text);
+}
+.sm-tile.mail strong {
+  font-size: var(--t32);
+  font-weight: 850;
+  line-height: 1.1;
+}
+.sm-stack .sm-tile.mail {
+  --stamp: calc(var(--row) * 0.3);
+}
+.sm-stack .sm-tile.mail .sm-stamp {
+  top: 50%;
+  width: auto;
+  height: min(var(--stamp), 80%);
+  aspect-ratio: 1;
+  transform: translateY(-50%) rotate(4deg);
+}
+.sm-stack .sm-tile.mail .in {
+  right: calc(var(--stamp) + 22px);
+  bottom: 12%;
+}
+.sm-stack .sm-tile.mail strong {
+  font-size: calc(var(--t20) * 1.2);
+}
+/* One of four: the stamp stands over the line. */
+.sm-stack.two .sm-tile.mail .sm-stamp {
+  top: 7px;
+  right: 9px;
+  height: calc(88cqh - var(--t20) * 1.1 - 8px);
+  transform: rotate(4deg);
+}
+.sm-stack.two .sm-tile.mail strong {
+  font-size: var(--t20);
+}
+/* One of three on each other, in a low row: one line, as the games over it have, the sum and who sends it, or who writes. */
+.sm-stack .sm-tile.mail {
+  container-type: size;
+}
+@container (max-height: 62px) {
+  .sm-stack .sm-tile.mail .in {
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+  }
+  .sm-stack .sm-tile.mail strong {
+    font-size: var(--t20);
+  }
+}
+@container (max-height: 46px) {
+  .sm-stack .sm-tile.mail .in {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sm-stack .sm-tile.mail strong {
+    order: -1;
+  }
+  .sm-stack .sm-tile.mail small {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sm-stack .sm-tile.mail small:has(+ b) {
+    margin-right: auto;
+    font-size: var(--t20);
+    font-weight: 750;
+  }
+  .sm-stack .sm-tile.mail small + b {
+    display: none;
+  }
+}
+.sm-tile.mail.square {
+  --stamp: 74%;
+}
+.sm-tile.mail.square .sm-stamp {
+  left: 13%;
+  right: auto;
+  top: 50%;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+}
+
+/* ---------- motion ---------- */
+/* The next one comes from behind the last. */
+.sm-letter .sm-sheet {
+  animation: sm-letter-next 200ms var(--sm-ease);
+}
+@keyframes sm-letter-next {
+  from {
+    transform: translateX(var(--peek)) scale(0.975);
+  }
+}
+/* The first comes out of its envelope: the flap goes up, the letter comes out, and the envelope is gone. */
+.sm-letter {
+  clip-path: inset(-60px -60px 0);
+}
+.sm-letter.opening .sm-sheet:not(.gone) {
+  animation: sm-letter-rise 260ms var(--sm-ease) 110ms backwards;
+}
+@keyframes sm-letter-rise {
+  from {
+    transform: translateY(45%) scale(0.92);
+  }
+}
+.sm-letter.opening::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: #143038;
+  animation: sm-inside 260ms ease-in 110ms both;
+}
+@keyframes sm-inside {
+  to {
     opacity: 0;
   }
 }
-.sm-mail-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.sm-mail-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 16px;
-  border-radius: var(--sm-r-pill);
-  font-weight: 700 !important;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px #cfd8d8;
-}
-.sm-mail-btn:hover {
-  background: #f3f6f6;
-}
-.sm-mail-btn.primary {
-  color: #fff !important;
-  background: var(--sm-ink-accent);
-  box-shadow: 0 4px 12px -4px rgba(11, 110, 106, 0.7);
-}
-.sm-mail-btn.primary:hover {
-  background: #0d7e79;
-}
-.sm-mail-btn[aria-disabled='true'] {
-  opacity: 0.45;
-  box-shadow: inset 0 0 0 1px #cfd8d8;
-  background: #fff;
-  color: var(--sm-ink) !important;
-}
-.sm-mail-btn kbd {
-  font: 700 10px/1 var(--sm-font);
-  padding: 3px 5px;
-  border-radius: 4px;
-  color: inherit;
-  background: rgba(20, 32, 31, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(20, 32, 31, 0.16);
-}
-.sm-mail-btn.primary kbd {
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-}
-.sm-mail-fine {
-  max-width: 60ch;
-  margin-top: 12px;
-  color: var(--sm-ink-3);
-  font-size: var(--t12);
-  line-height: 1.45;
-}
-.sm-mail-outcome {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #f3f6f6;
-  color: var(--sm-ink-2);
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-/* The guests' email: the lilac grant card. */
-.sm-mail-grant {
-  margin-top: 4px;
-  padding: 14px;
+.sm-letter > .pocket {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
   border-radius: 12px;
-  background: linear-gradient(160deg, #f4f1ff, #eef8f6);
-  box-shadow: inset 0 0 0 1px #dcd5ff;
+  overflow: hidden;
+  pointer-events: none;
 }
-.sm-mail-grant .top {
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 12px;
+.sm-letter > .pocket::before,
+.sm-letter > .pocket::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
-.sm-mail-grant .ic {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #5b44c9;
-  color: #ffe27a;
+.sm-letter > .pocket::before {
+  background: linear-gradient(#2c434b, #1f3036);
+  clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+  animation: sm-pocket 260ms ease-in 110ms both;
 }
-.sm-mail-grant b {
-  display: block;
-  font-size: var(--t14);
-  font-weight: 750;
+@keyframes sm-pocket {
+  to {
+    transform: translateY(101%);
+  }
 }
-.sm-mail-grant .top > div > span {
-  display: block;
-  margin-top: 2px;
-  color: var(--sm-ink-2);
+.sm-letter > .pocket::after {
+  background: linear-gradient(#334d55, #2a4148);
+  clip-path: polygon(0 0, 100% 0, 50% 57%);
+  transform-origin: 50% 0;
+  animation: sm-flap 130ms ease-in both;
 }
-
-/* A sponsor's string under its mail. */
-.sm-mail-deal {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #fff7e8;
-  color: #6b4100;
-  box-shadow: inset 0 0 0 1px #f3dcb0;
+@keyframes sm-flap {
+  to {
+    transform: scaleY(0);
+  }
 }
-.sm-mail-deal .sm-deal {
-  flex: 1;
+/* On the stream every letter comes up out of the envelope. */
+.sm-inbox .sm-sheet {
+  animation: sm-inbox-rise 280ms var(--sm-ease);
 }
-
-/* ---------- a deal's line (at the foot of chat it is dressed by call.css) ---------- */
-.sm-deal {
-  --p: 0;
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  min-width: 0;
-  font-weight: 650;
+@keyframes sm-inbox-rise {
+  from {
+    transform: translateY(70%);
+  }
 }
-.sm-deal .what {
-  min-width: 0;
+/* Archived it goes down, answered or cashed it is off. */
+.sm-sheet.gone {
+  z-index: 9;
+  pointer-events: none;
 }
-.sm-deal.go {
-  cursor: pointer;
+:is(.sm-letter, .sm-inbox) .sm-sheet.archive {
+  animation: sm-letter-away 240ms ease-in both;
 }
-.sm-deal .how {
-  flex: none;
-  white-space: nowrap;
+@keyframes sm-letter-away {
+  to {
+    transform: translateY(105%) rotate(-2deg);
+  }
 }
-.sm-deal .how .sm-key {
-  margin: 0 2px;
+:is(.sm-letter, .sm-inbox) .sm-sheet.answer {
+  animation: sm-letter-off 320ms ease-in both;
 }
-.sm-deal .left {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
+@keyframes sm-letter-off {
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(12%, -70%) rotate(7deg) scale(0.55);
+    opacity: 0;
+  }
 }
-.sm-deal .warn {
-  color: #c2273a;
+/* A new one on top of the pile: its stamp lands. */
+.sm-tile.mail .sm-stamp {
+  animation: sm-stamp-lands 180ms ease-in;
 }
-.sm-deal .ok {
-  color: #1d6b3c;
-}
-.sm-deal-bar {
-  flex-basis: 100%;
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, currentColor calc(var(--p) * 100%), rgba(0, 0, 0, 0.1) 0);
-}
-.sm-deal-go {
-  height: 24px;
-  padding: 0 10px;
-  border-radius: var(--sm-r-pill);
-  font-weight: 750 !important;
-  color: #fff !important;
-  background: #c26a00;
+@keyframes sm-stamp-lands {
+  from {
+    scale: 1.9;
+    opacity: 0;
+  }
 }

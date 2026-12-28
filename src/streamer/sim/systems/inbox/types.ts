@@ -104,11 +104,12 @@ export interface InboxState {
   peakFans: number // the most fans the channel had at a stream's close (its start before the first)
   deadRun: number // streams in a row that chat left (clock/end by 'dead'), since the last washed mail
   lastSilentSec: number // the longest silence of the last stream that ended: the counter's letter names it
+  answered: { at: number; from: string; text: string }[] // who will say something in chat over an answer, and when
 }
 
 export type InboxAction =
   | { type: 'inbox/open'; id: number } // into the reading pane; an unread mail is read
-  | { type: 'inbox/type'; keys: number } // mash the open mail's reply
+  | { type: 'inbox/type'; keys: number } // write some of the open mail's reply
   | { type: 'inbox/back'; to: number } // Backspace, Option+Backspace: the open mail's reply typed only up to `to`
   | { type: 'inbox/choose'; id: number; choice: number } // take a choice; a reply must be typed out first
   | { type: 'inbox/adRead' } // start reading the ad that is due soonest
