@@ -1,0 +1,211 @@
+/* Chat and the part page. A line and a half of chat high, 22 px at 1440x900, and twice that alone. The margins let a
+   face stand out of its line, so that lines with one keep the distance of the others. */
+.sm-emote {
+  display: inline-block;
+  width: 1.6em;
+  height: 1.6em;
+  margin-block: -0.3em;
+  vertical-align: middle;
+}
+.sm-emote.alone {
+  width: 3.2em;
+  height: 3.2em;
+}
+
+/* A brief movement when a message arrives. Even a full log eventually comes to rest. */
+@media (prefers-reduced-motion: no-preference) {
+  .sm-emote-splash {
+    animation: sm-emote-splash 650ms ease-out var(--emote-plays, 2);
+    transform-origin: 22px 21px;
+  }
+  .sm-emote-stream {
+    animation: sm-emote-stream 760ms ease-in var(--emote-plays, 2);
+  }
+  .sm-emote-bubble {
+    animation: sm-emote-bubble 2s ease-in-out var(--emote-plays, 1);
+    transform-origin: 28px 13px;
+  }
+  .sm-emote-drip {
+    animation: sm-emote-drip 1.8s ease-in var(--emote-plays, 1);
+  }
+  .sm-emote-coin {
+    animation: sm-emote-coin 2.4s ease-in-out var(--emote-plays, 1);
+  }
+  .sm-emote-clap {
+    animation: sm-emote-clap 600ms ease-in-out var(--emote-plays, 3);
+    transform-origin: 16px 40px;
+  }
+  .sm-emote-dance {
+    animation: sm-emote-dance 860ms ease-in-out var(--emote-plays, 2);
+    transform-origin: 22px 22px;
+  }
+  .sm-emote-wave {
+    animation: sm-emote-wave 760ms ease-in-out var(--emote-plays, 2);
+    transform-origin: 32px 39px;
+  }
+  .sm-emote-trail {
+    animation: sm-emote-trail 460ms ease-out var(--emote-plays, 3);
+  }
+}
+@keyframes sm-emote-splash {
+  44% { transform: scale(.84) translateY(-2px); }
+  72% { transform: translateY(1px); }
+}
+@keyframes sm-emote-stream {
+  from { transform: translateY(-1px); }
+  85% { transform: translateY(4px); opacity: 1; }
+  to { transform: translateY(5px); opacity: 0; }
+}
+@keyframes sm-emote-bubble {
+  50% { transform: scale(.64); }
+}
+@keyframes sm-emote-drip {
+  55% { transform: translateY(0); }
+  74% { transform: translateY(7px); opacity: 1; }
+  81% { transform: translateY(10px); opacity: 0; }
+  82% { transform: translateY(-2px); opacity: 0; }
+}
+@keyframes sm-emote-coin {
+  12%, 28%, 44% { transform: scaleX(1); }
+  20%, 36% { transform: scaleX(.36); }
+}
+@keyframes sm-emote-clap {
+  50% { transform: rotate(-16deg); }
+}
+@keyframes sm-emote-dance {
+  28% { transform: translateY(-1px) rotate(8deg); }
+  74% { transform: rotate(-2deg); }
+}
+@keyframes sm-emote-wave {
+  32% { transform: rotate(-19deg); }
+  74% { transform: rotate(7deg); }
+}
+@keyframes sm-emote-trail {
+  from { transform: translateX(3px); }
+  to { transform: translateX(-4px); opacity: .4; }
+}
+
+/* Only on ?only=ui-windows-chat, under the live feed. */
+.sm-chat-part {
+  overflow-y: auto;
+  scrollbar-color: var(--sm-text-3) transparent;
+}
+.sm-chat-part #live-chat {
+  height: 100%;
+  padding: 16px 0;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.sm-chat-part .sm-emote-jump {
+  height: 32px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.sm-emote-sheet {
+  --emote-plays: infinite;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--chat);
+  gap: 18px;
+  align-content: center;
+  min-height: 100%;
+  padding: 24px;
+}
+.sm-emote-sheet header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  grid-column: 1 / -1;
+}
+.sm-emote-sheet h2 {
+  font-size: var(--t32);
+  font-stretch: 115%;
+  margin-right: auto;
+}
+.sm-emote-sheet label {
+  color: var(--sm-text-2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sm-emote-sheet select {
+  font: inherit;
+  font-weight: 650;
+  color: var(--sm-text);
+  border-radius: 6px;
+  border: 1px solid var(--sm-line-2);
+  background: var(--sm-graphite-3);
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.sm-emote-sheet :is(select, button):hover {
+  border-color: var(--sm-text-2);
+}
+.sm-emote-sizes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sm-emote-sizes > div {
+  display: grid;
+  grid-template-rows: auto repeat(8, 1fr);
+  background: rgba(11, 20, 24, 0.74);
+  border-radius: 12px;
+  padding: 0 12px;
+}
+.sm-emote-sizes :is(figure, h3) {
+  display: grid;
+  grid-template-columns: 40px 48px 80px minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+}
+.sm-emote-sizes h3,
+.sm-emote-chat h3 {
+  color: var(--sm-text-2);
+  font-weight: 650;
+  font-size: 13px;
+  line-height: 40px;
+}
+.sm-emote-sizes figure {
+  border-top: 1px solid var(--sm-line);
+  min-height: clamp(72px, 9.6vh, 104px);
+}
+.sm-emote-sizes figcaption,
+.sm-emote-sizes h3 span:last-child {
+  justify-self: start;
+  padding: 0 8px;
+}
+.sm-emote-sizes figcaption {
+  color: var(--sm-text-2);
+  font-size: var(--t14);
+  line-height: 1.55;
+  word-spacing: 5px;
+}
+.sm-emote-sizes b {
+  color: var(--sm-text);
+}
+@media (max-width: 1170px) {
+  .sm-emote-sheet {
+    padding: 14px;
+    gap: 12px;
+  }
+  .sm-emote-sizes :is(figure, h3) {
+    grid-template-columns: 36px 40px 70px minmax(0, 1fr);
+  }
+  .sm-emote-sizes figcaption {
+    line-height: 1.4;
+    word-spacing: 2px;
+  }
+}
+.sm-emote-chat.sm-chat-col {
+  position: static;
+  padding: 0 14px 12px;
+}
+.sm-emote-chat h3 {
+  border-bottom: 1px solid var(--sm-line);
+  margin-bottom: 8px;
+}
+.sm-emote-chat .sm-chat-msg {
+  line-height: 1.42;
+  margin-block: auto;
+}

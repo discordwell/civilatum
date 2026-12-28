@@ -34,6 +34,9 @@ export const CHAT = {
   waveEvery: [10, 22] as const,
   /** A reaction's lines come after this delay: people take a moment. */
   echoDelay: [0.3, 2.4] as const,
+  /** What a guest says is answered within two seconds, and a word of it worth shouting by this many. */
+  hearDelay: [0.8, 1.9] as const,
+  hearShouts: 9,
 
   // ---- asks (stream.md 7) ----
   askFirst: [3, 6] as const,
