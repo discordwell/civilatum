@@ -66,7 +66,7 @@
   cursor: pointer;
   container-type: size;
 }
-.gg-board canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gg-board canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 
 @keyframes gg-in { from { opacity: 0; } }
 
@@ -83,7 +83,7 @@
 .gg-banner {
   position: absolute;
   left: 50%;
-  top: 40%;
+  top: 57%;
   /* Its own width, not the half board right of left: 50%, so -50% centres it and banner.ts measures it whole. */
   width: max-content;
   translate: -50% -50%;

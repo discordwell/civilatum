@@ -69,7 +69,7 @@ export interface GachaViewProps {
   keys?: boolean
   /** What stands before the view (the desk's face, as large as it is now), in its pixels: the big win's words keep clear. */
   cover?: Cover | null
-  /** How far the big win's picture reaches past the view's sides, in pixels: the desk lends it what is behind the face. */
+  /** How far what is larger than the board may reach past the view's sides, in pixels: the desk lends it the strip behind the face. */
   beyond?: { left: number; right: number }
   /** Where the sounds go. Silent without it. */
   audio?: Out | null
@@ -225,11 +225,14 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       const { width: w, height: h } = board.getBoundingClientRect()
       if (w < 10 || h < 10) return
       const dpr = Math.min(3, window.devicePixelRatio || 1)
-      canvas.width = Math.round(w * dpr)
+      const beyond = propsRef.current.beyond ?? { left: 0, right: 0 }
+      const wide = beyond.left + w + beyond.right
+      canvas.width = Math.round(wide * dpr)
       canvas.height = Math.round(h * dpr)
-      const g = geometry(w, h, dpr)
+      Object.assign(canvas.style, { left: `${-beyond.left}px`, width: `${wide}px` })
+      const g = geometry(w, h, dpr, beyond)
       const layer = document.createElement('canvas')
-      layer.width = canvas.width
+      layer.width = Math.round(w * dpr)
       layer.height = canvas.height
       const c = layer.getContext('2d')!
       c.scale(dpr, dpr)
@@ -280,7 +283,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       if (scene.host) landed(scene.host, d.slot, now)
       if (!show) scene.coins.push(...spit(g, lv.path.bin, still ? Math.ceil(coins / 3) : coins, now))
       // The sum is as large as it is worth: by what the cup pays, and a little by the bet.
-      const popSize = sum * Math.max(0.85, Math.min(1.3, g.ux / 42)) * (0.86 + 0.07 * Math.log10(Math.max(1, d.bet / 5)))
+      const popSize = Math.max(13, sum * Math.max(0.85, Math.min(1.3, g.ux / 42)) * (0.86 + 0.07 * Math.log10(Math.max(1, d.bet / 5))))
       // A big win's amount is in its banner. Quick wins in one bin add up in one rising number instead of stacking.
       const recent = big ? undefined : scene.pops.find((p) => p.bin === lv.path.bin && now - p.born < 0.45)
       if (recent) {
@@ -579,7 +582,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         {auto !== undefined && (
           <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
             Auto{starved && <small>Need {money(autoNeeds)}</small>}
-            {caps && <kbd className="gg-cap">A</kbd>}
+            {caps && !starved && <kbd className="gg-cap">A</kbd>}
           </button>
         )}
       </div>
@@ -625,8 +628,9 @@ function draw(
 ): void {
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.clearRect(0, 0, c.canvas.width, c.canvas.height)
-  c.drawImage(s.layer!, 0, 0)
-  c.setTransform(g.dpr, 0, 0, g.dpr, 0, 0)
+  const left = Math.round(g.beyond.left * g.dpr)
+  c.drawImage(s.layer!, left, 0)
+  c.setTransform(g.dpr, 0, 0, g.dpr, left, 0)
   const watch = watched(g, s, now)
   stepHost(host, watch, now)
   paintLastPegs(c, g, s.props!, s.binHit, now)
@@ -795,7 +799,7 @@ function draw(
     drawHost(c, host, g.face, now, still)
     paintLever(c, g, lever)
   }
-  paintPops(c, s.pops, now)
+  paintPops(c, g, s.pops, now)
   s.pops = s.pops.filter((p) => now - p.born < popLife(p))
 }
 

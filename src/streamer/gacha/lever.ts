@@ -56,10 +56,11 @@ function placed(g: Geo, o: LeverNow): { x: number; y: number; k: number } {
   const { x, y, k } = g.shelf
   const t = o.now - o.hiredAt
   const near = hiring(o) && !o.still ? inOut(span(t, 0, 0.35)) * (1 - inOut(span(t, HIRE_SEC - 0.5, HIRE_SEC))) : 0
-  const room = (g.w - 4 - g.face.x - g.face.r) / (SHELF.w - SHELF.foot + 2) / k
-  const size = k * (1 + (Math.max(NEAR_LEAST, Math.min(NEAR, room)) - 1) * near)
+  const room = (g.w + g.beyond.right - 4 - g.face.x - g.face.r) / (SHELF.w - SHELF.foot + 2) / k
+  const high = y / (SHELF.tall + 7) / k // his hat comes off
+  const size = k * (1 + (Math.min(high, Math.max(NEAR_LEAST, Math.min(NEAR, room))) - 1) * near)
   const end = x + SHELF.w * k
-  return { x: end + near * Math.min(g.w - 4 - end, SHELF.w * (size - k)), y, k: size }
+  return { x: end + near * Math.min(g.w + g.beyond.right - 4 - end, SHELF.w * (size - k)), y, k: size }
 }
 
 /** The dark round him on his first day, and his light. */
@@ -67,7 +68,7 @@ export function paintSpot(c: CanvasRenderingContext2D, g: Geo, o: LeverNow): voi
   const t = o.now - o.hiredAt
   const on = span(t, 0, 0.25) * (1 - span(t, HIRE_SEC - 0.5, HIRE_SEC))
   c.fillStyle = `rgba(13, 2, 30, ${DIM * on})`
-  c.fillRect(0, 0, g.w, g.h)
+  c.fillRect(-g.beyond.left, 0, g.beyond.left + g.w + g.beyond.right, g.h)
   const at = placed(g, o)
   const cx = at.x - (SHELF.w - SHELF.him) * at.k
   c.save()
@@ -81,8 +82,8 @@ export function paintSpot(c: CanvasRenderingContext2D, g: Geo, o: LeverNow): voi
     [0.75, 0.12],
   ] as const) {
     const beam = c.createLinearGradient(0, 0, 0, reach)
-    beam.addColorStop(0, `rgba(255, 220, 130, ${light * 1.6})`)
-    beam.addColorStop(1, `rgba(255, 190, 90, ${light})`)
+    beam.addColorStop(0, `rgba(255, 243, 200, ${light * 1.5})`)
+    beam.addColorStop(1, `rgba(255, 220, 140, ${light * 1.1})`)
     c.fillStyle = beam
     c.beginPath()
     c.moveTo(cx - 12 * at.k * wide, 0)

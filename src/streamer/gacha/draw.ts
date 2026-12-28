@@ -39,6 +39,8 @@ export interface Geo {
   w: number
   h: number
   dpr: number
+  /** How far the canvas reaches past its sides, for what is larger than the board: nothing of the board is there. */
+  beyond: { left: number; right: number }
   /** Pixels per peg gap, and per row. */
   ux: number
   vy: number
@@ -61,7 +63,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 /** A peg gap is at most this many rows wide: the board stays a board on a whole stream. */
 const WIDEST = 1.9
 
-export function geometry(w: number, h: number, dpr: number): Geo {
+export function geometry(w: number, h: number, dpr: number, beyond: Geo['beyond']): Geo {
   const binH = clamp(h * 0.125, 40, 64)
   const tileH = clamp(binH * 0.48, 20, 30)
   const pad = 3
@@ -76,7 +78,7 @@ export function geometry(w: number, h: number, dpr: number): Geo {
   const ballR = clamp(Math.min(ux, vy * 1.3) * 0.245, 5, 18)
   const pegR = clamp(ballR * 0.34, 2, 6)
   const face = { x: w / 2, y: top - pegR - ballR - MOUTH * r, r }
-  return { w, h, dpr, ux, vy, cx: w / 2, top, rim, tile: h - pad - tileH, tileH, pegR, ballR, face, shelf: shelfAt(w, ux, vy, top, face) }
+  return { w, h, dpr, beyond, ux, vy, cx: w / 2, top, rim, tile: h - pad - tileH, tileH, pegR, ballR, face, shelf: shelfAt(w, ux, vy, top, face) }
 }
 
 /** Rows below the chute the shelf hangs at, where there is a choice. */
@@ -248,8 +250,22 @@ function paintPeg(c: CanvasRenderingContext2D, g: Geo, x: number, y: number, rai
 
 // ---------- the cups ----------
 
-/** One cup: a bucket in its slot's colour with what it pays on it. The Jackpot's is gold, with its number on a sign. */
-function cupSprite(g: Geo, i: number): HTMLCanvasElement {
+/** Sets the largest letters the label fits a cup in: narrower ones first, then smaller, but never under 12 pixels. */
+function fitLabel(c: CanvasRenderingContext2D, w: number, h: number, label: string): boolean {
+  const most = clamp(h * 0.52, 12, 18)
+  const tries: [CanvasFontStretch, number][] = [['normal', most], ['condensed', most], ['extra-condensed', 13], ['extra-condensed', 12]]
+  return tries.some(([stretch, size]) => {
+    c.fontStretch = stretch
+    c.font = `850 ${size}px ${FONT}`
+    return c.measureText(label).width <= w - 4
+  })
+}
+
+/**
+ * One cup: a bucket in its slot's colour with what it pays on it; `bare`, the number without its ×. The Jackpot's is
+ * gold, with its number on a sign.
+ */
+function cupSprite(g: Geo, i: number, bare: boolean): HTMLCanvasElement {
   const b = BINS[i]!
   const look = SLOT_LOOK[b.slot]
   const { w } = tileRect(g, i)
@@ -292,15 +308,9 @@ function cupSprite(g: Geo, i: number): HTMLCanvasElement {
   if (b.slot === 'jackpot') {
     star(c, w / 2, lip + (h - lip) * 0.5, Math.min(w * 0.3, (h - lip) * 0.4))
   } else {
-    // In a narrow one the narrow letters, then smaller ones down to 12 pixels, then the number alone.
-    const most = clamp(h * 0.52, 12, 18)
-    const fits = (stretch: CanvasFontStretch, size: number) => {
-      c.fontStretch = stretch
-      c.font = `850 ${size}px ${FONT}`
-      return c.measureText(look.label).width <= w - 4
-    }
-    const text = fits('normal', most) || fits('condensed', most) || fits('extra-condensed', 13) || fits('extra-condensed', 12) ? look.label : look.label.slice(0, -1)
-    c.fillText(text, w / 2, lip + (h - lip) * 0.52)
+    const label = bare ? look.label.slice(0, -1) : look.label
+    fitLabel(c, w, h, label)
+    c.fillText(label, w / 2, lip + (h - lip) * 0.52)
   }
   return cv
 }
@@ -332,7 +342,10 @@ export function makeProps(g: Geo): Props {
     paintPeg(c, g, size / 2, size / 2, rail)
     return cv
   }
-  return { cups: BINS.map((_, i) => cupSprite(g, i)), pegs: pegSpots(g).filter((p) => p.row === ROWS - 1), peg: [peg(false), peg(true)] }
+  // Where one cup has no room for its ×, none has one.
+  const c = document.createElement('canvas').getContext('2d')!
+  const bare = BINS.some((b, i) => b.slot !== 'jackpot' && !fitLabel(c, tileRect(g, i).w, g.h - g.tile, SLOT_LOOK[b.slot].label))
+  return { cups: BINS.map((_, i) => cupSprite(g, i, bare)), pegs: pegSpots(g).filter((p) => p.row === ROWS - 1), peg: [peg(false), peg(true)] }
 }
 
 export interface Hit {
@@ -452,10 +465,13 @@ const fall = (g: Geo): number => g.vy * 24
 export function spit(g: Geo, i: number, n: number, now: number): Coin[] {
   const r = tileRect(g, i)
   const up = Math.min(2.2, 1 + n / 16)
+  // Beside the Jackpot they go out, away from its sign.
+  const side = r.x + r.w / 2 - g.cx
+  const out = Math.abs(side) < g.ux * 1.5 ? Math.sign(side) * 0.5 : 0
   return Array.from({ length: n }, (_, k) => ({
     x: r.x + r.w * (0.3 + 0.4 * Math.random()),
     y: r.y + r.h * 0.4,
-    vx: (n === 1 ? 0.3 : 1) * (Math.random() - 0.5) * g.ux * (2 + n / 6),
+    vx: (n === 1 ? 0.3 : 1) * (Math.random() - 0.5 + out) * g.ux * (2 + n / 6),
     vy: -g.vy * (7 + 3 * Math.random()) * up,
     r: clamp(g.ballR * (0.62 + 0.25 * Math.random()), 5, 12),
     born: now + k * Math.min(0.03, 0.5 / n),
@@ -556,7 +572,7 @@ export function paintSparks(c: CanvasRenderingContext2D, sparks: Spark[], now: n
 /** The bigger the sum, the longer it hangs. */
 export const popLife = (p: Pop): number => 0.9 + p.size / 50
 
-export function paintPops(c: CanvasRenderingContext2D, pops: Pop[], now: number): void {
+export function paintPops(c: CanvasRenderingContext2D, g: Geo, pops: Pop[], now: number): void {
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.fontStretch = 'semi-expanded'
@@ -570,7 +586,7 @@ export function paintPops(c: CanvasRenderingContext2D, pops: Pop[], now: number)
     c.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3
     c.font = `900 ${Math.round(p.size * grow)}px ${FONT}`
     const half = c.measureText(p.text).width / 2 + 4
-    const x = Math.max(half, Math.min(c.canvas.width / (c.getTransform().a || 1) - half, p.x))
+    const x = Math.max(half, Math.min(g.w - half, p.x))
     const y = p.y - (24 + p.size * 0.7) * Math.sqrt(k) - p.size * 0.3
     c.lineWidth = Math.max(2, p.size * 0.22)
     c.strokeStyle = 'rgba(28, 6, 40, 0.85)'
