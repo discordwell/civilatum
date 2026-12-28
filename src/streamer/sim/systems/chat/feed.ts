@@ -26,8 +26,8 @@ import {
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { FEATURES } from '../../../builds'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
-import { EASE_CHAT, NAME_CHAT } from '../../../content/waiting'
-import { dayOne, easingIn, heldFor } from '../../dayOne'
+import { EASE_CHAT } from '../../../content/waiting'
+import { dayOne, easingIn } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { interestRate, pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
@@ -219,7 +219,6 @@ const SHIP_IT: ByMood = { hyped: SHIP_IT_CHAT, fine: SHIP_IT_CHAT, bored: SHIP_I
 /** Chat's lines for a source as it is played now: an idle machine, Deadwatch on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
   const i = s.audience.inputs
-  if (heldFor(s) === Infinity) return NAME_CHAT // day 1: everybody waits for him to say it
   if (easingIn(s)) return EASE_CHAT
   switch (src) {
     case 'terminal':
@@ -393,7 +392,7 @@ function feedLine(s: GameState, stage: Stage | null): void {
   const d = s.chat.dice
   const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
   if (canTalk(s, stage) && chance(d, stage ? CHAT.stageShare : share)) {
-    const line = stage ? draw(s, sentences(stage.lines), stage.vars) : sentence(s)
+    const line = stage ? draw(s, sentences(stage.lines), stage.vars, stage.rest) : sentence(s)
     if (line === '') return
     if (line !== null) return void say(s, line)
   }
