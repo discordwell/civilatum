@@ -361,6 +361,13 @@
   85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
 }
+/* Clear of your face, also while a light makes it large (1.7 times). */
+@container (min-width: 640px) {
+  .rb-new {
+    left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) * 0.85);
+    max-width: calc(96% - (var(--face-l, 0px) + var(--face-r, 0px)) * 1.7);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .rb-new {
     animation-name: rb-new-still;

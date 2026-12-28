@@ -39,11 +39,12 @@ function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
     // What is left of the published game: its points first, and from its last builds on the stamps.
     const all = MOUSE_FEATURES.length
     const stamped = all - unstamped(s).length
+    const unseen = b.tier > 0 && !b.played.includes(b.tier)
     return (
       <>
-        {b.tier > 0 && !b.played.includes(b.tier) && <em className="new">NEW</em>}
+        {unseen && <em>NEW</em>}
         {(stamped > 0 || b.tier >= TIERS.length - 2) && <small title={`${stamped} of ${all} features have a clean playtest`}>{`✓ ${stamped}/${all}`}</small>}
-        {next && (
+        {next && !unseen && (
           <i
             className="sm-made"
             style={{ '--f': (b.points / TOTAL_POINTS).toFixed(3) } as CSSProperties}
