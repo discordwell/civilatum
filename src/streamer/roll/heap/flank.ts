@@ -39,11 +39,11 @@ export function fill(m: Sink, sector: number) {
   const start = m.n
   for (let i = sector; i < sector + 2; i++) {
     const a = TAU * i / 16
-    // Three of them lie under the river.
-    const sunk = i > 7 && i < 11
-    const f = turned(spotAt([a, 15.4, sunk ? -8.1 : -6.65]), a + dice(i) - 0.5, 0, (dice(i + 13) - 0.5) * 0.41)
+    // There the river has its bed.
+    if (i > 7 && i < 11) continue
+    const f = turned(spotAt([a, 15.4, -6.65]), a + dice(i) - 0.5, 0, (dice(i + 13) - 0.5) * 0.41)
     junk(m, i % 4 ? carton : screen, f, 2.76)
-    if (!sunk) junk(m, i % 3 ? paperBall : folder, at(f, [1.7, 3.28, 0], 0.4, -0.23, dice(i + 88) - 0.5), 1.8)
+    junk(m, i % 3 ? paperBall : folder, at(f, [1.7, 3.28, 0], 0.4, -0.23, dice(i + 88) - 0.5), 1.8)
   }
   const row = [[-16, 4, 1.54, -0.18], [-11, 9, 1.48, 0.22], [-9, 12, 1.65, -0.38]]
   if (sector === 14) for (const [x, z, scale, roll] of row) {
