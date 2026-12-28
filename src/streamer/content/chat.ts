@@ -423,7 +423,7 @@ const NEW_MODEL_LINES: readonly string[] = [
   'ok but can it code',
   'clauding',
   'LET HIM COOK',
-  'ask it to make a car game',
+  'ask it to make oregon trail',
   'drag it in the box',
   'day one of the rest of my life',
   'is he a programmer now',
