@@ -80,12 +80,13 @@ function loose(m: Sink, s: State, c: Course) {
 }
 
 /** All of them look at him, wherever he is. */
-function flamingos(m: Sink, s: State, c: Course, him: V3, near: (p: V3) => boolean) {
+function flamingos(m: Sink, s: State, c: Course, him: V3, eye: V3, near: (p: V3) => boolean) {
   flockOf(s).forEach((b, i) => {
     const l = s.odd.flock[i]
     if (l?.gone) return
     const f = stand(c, b.x + (l?.x ?? 0), b.y + (l?.y ?? 0), b.z + (l?.z ?? 0))
-    if (!near(f.o)) return
+    // Those behind the mountain nobody sees. Behind the tower there is only sky.
+    if (!near(f.o) || (c.id !== 'test' && b.x < c.shape.tower && Math.abs(b.x - s.x) > 16 && f.o[0] * eye[0] + f.o[2] * eye[2] < 1)) return
     const age = l ? (s.tick - l.hit) / 60 : 9
     const shake = age < 1 && !l?.vy ? Math.sin(age * 34) * 0.35 * Math.exp(-age * 4) : 0
     const yaw = Math.atan2(-(him[2] - f.o[2]), him[0] - f.o[0])
@@ -106,5 +107,5 @@ export function litter(m: Sink, s: State, shot: Shot) {
     signs(m, s, c, near)
   }
   if (s.car && has(s, 'carLoose')) loose(m, s, c)
-  if (has(s, 'flamingos')) flamingos(m, s, c, him, near)
+  if (has(s, 'flamingos')) flamingos(m, s, c, him, shot.eye, near)
 }

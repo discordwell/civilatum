@@ -43,18 +43,16 @@ const cube = made((m) => {
   }
 })
 
-/** Moves every corner drawn since `from`. */
-function bent(m: Sink, from: number, to: (p: V3) => V3) {
+/** Everything drawn since `from`, so many times as big seen from a place, `flat` so many times as high. In place: he alone has
+ * forty thousand corners. */
+function grown(m: Sink, from: number, o: V3, k: number, flat = k) {
+  const d = m.data
+  const [x, y, z] = o
   for (let i = from; i < m.n; i += FLOATS) {
-    const p = to([m.data[i], m.data[i + 1], m.data[i + 2]])
-    for (const k of [0, 1, 2]) m.data[i + k] = p[k]
+    d[i] = x + (d[i] - x) * k
+    d[i + 1] = y + (d[i + 1] - y) * flat
+    d[i + 2] = z + (d[i + 2] - z) * k
   }
-}
-/** So much along each axis of the frame, from its place. */
-const swell = (f: Frame, [a, b, c]: V3) => (p: V3): V3 => {
-  const d: V3 = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]
-  const by = (n: V3) => d[0] * n[0] + d[1] * n[1] + d[2] * n[2]
-  return atIn(f, [by(f.x) * a, by(f.y) * b, by(f.z) * c])
 }
 
 /** A cube does not turn evenly: it lies on its side, heaves itself over the corner and slams down on the next. */
@@ -128,12 +126,11 @@ function wheel(m: Sink, s: State, { wheel, angle }: Pose, squash: number) {
   if (has(s, 'cubeWheel')) stamp(m, cube, f, s.radius)
   else {
     cheese(m, f, false)
-    if (s.radius < 1) bent(m, from, swell(f, [s.radius, s.radius, s.radius]))
+    if (s.radius < 1) grown(m, from, f.o, s.radius)
   }
   if (squash >= 1) return
   // As if it had no air left in it.
-  const under: Frame = { ...WORLD, o: add(wheel.o, [0, 1, 0], -s.radius) }
-  bent(m, from, swell(under, [1.2 - squash * 0.2, squash, 1.2 - squash * 0.2]))
+  grown(m, from, add(wheel.o, [0, 1, 0], -s.radius), 1.2 - squash * 0.2, squash)
 }
 
 /** Where the top of his helmet is from his feet. */
@@ -155,7 +152,7 @@ function him(m: Sink, s: State, foot: Frame) {
     stamp(m, bird, at(foot, add(head, [x, -Math.hypot(x, z) * 0.35, z]), -0.5 + i * 0.7, 0,
       Math.sin(s.tick * 0.3 - i) * 0.09 + s.lean * 0.3), 0.4 - i * 0.03)
   }
-  if (has(s, 'mouseGiant')) bent(m, from, swell(foot, [GIANT, GIANT, GIANT]))
+  if (has(s, 'mouseGiant')) grown(m, from, foot.o, GIANT)
 }
 
 /** Asleep on his side: three Zs go up from him, one after the other. */

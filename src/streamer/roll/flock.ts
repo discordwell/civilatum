@@ -18,7 +18,7 @@ function perched(c: Course): Bird[] {
   const birds: Bird[] = []
   const add = (x: number, z: number, y = 0, size = 0.8, loose = false) => birds.push({ x, z, y, size, loose })
   const thing = (x: number, room: number) =>
-    c.things.some((t) => (t.kind === 'car' || t.kind === 'wagon' || t.kind === 'bar') && x > t.x - room && x < t.x + t.long + room)
+    c.things.some((t) => (t.kind === 'car' || t.kind === 'wagon' || t.kind === 'bar' || t.kind === 'cube') && x > t.x - room && x < t.x + t.long + room)
   // Along both edges, like a fence that somebody gave up on.
   let i = 0
   for (let x = 4; x < c.goal - 2; x += 2.3 + (i % 3) * 0.7, i++) {
@@ -39,7 +39,8 @@ function perched(c: Course): Bird[] {
     if (t.kind === 'canvas') for (const k of [-3, 3]) add(mid + k, k * 0.2, 0.3, 0.7)
     if (t.kind === 'wagon') for (const k of [-1.6, 0, 1.4]) add(mid - 1.6 + k, -1.4, 5.7, 0.6)
     if (t.kind === 'ducks') for (const k of [-0.8, 0.8]) add(mid + k, t.z - 0.7, 0.5, 0.8)
-    if (t.kind === 'flag' || t.kind === 'cube') for (const k of [-1.3, 1.3]) add(mid + k, t.z * 0.9, 0, 0.8)
+    if (t.kind === 'flag') for (const k of [-1.3, 1.3]) add(mid + k, t.z * 0.9, 0, 0.8)
+    if (t.kind === 'cube') for (const k of [-0.5, 0.5]) add(mid + k, k, 2, 0.6)
     // Around the button like a wedding.
     if (t.kind === 'button') for (let k = 0; k < 14; k++)
       add(mid + Math.cos(k * 0.449) * 2.1, Math.sin(k * 0.449) * 2.1, -0.1, 0.6 + (k % 3) * 0.12)
