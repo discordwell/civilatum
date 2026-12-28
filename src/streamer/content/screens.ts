@@ -377,7 +377,7 @@ export const ENDINGS: readonly EndingText[] = [
   // "now we're entering prompt godhood" (prompts.md 4.37).
   { when: 'early', title: 'Prompt Godhood', text: 'You never wrote a line of code. You never read one either.' },
   { when: 'early', title: 'Any% Prompt', text: 'From an empty floor to this in {day} days. Chat is asking for the DLC.' },
-  { when: 'late', title: 'Fashionably Late', text: 'It took you {day} days to get up there. It takes the mouse two minutes.' },
+  { when: 'late', title: 'Fashionably Late', text: 'It took you {day} days to get up there. The mouse needs a minute and a half.' },
   { when: 'broke', title: 'Ramen Launch', text: 'Big Cheese is out and you have {money} left. Claude is on unpaid leave.' },
   // "Buddy, money is not my problem" (research/chat.md, Clip Arcade 3:44).
   { when: 'rich', title: 'Money Is Not My Problem', text: 'You shipped it with {money} in the bank. Only the cheese has holes.' },
