@@ -138,12 +138,13 @@ export const audienceSystem: System = {
     if (a.kept.leftAt !== null) a.paid.gacha = gachaTrip(s) ? T.pausedShare * a.played.gacha : 0
     notePlay(s, dt)
 
-    // The stream's entertainment, and interest moving toward where it settles.
+    // The stream's entertainment, and interest moving toward where it settles, from the floor it stands on before it moves.
+    const floor = floorOf(s)
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
     const target = s.build.launch ? 100 : interestTarget(a.ent) // his game is out: chat has never been like this
     a.interest += (target - a.interest) * Math.min(1, dt / lagOf(s, target))
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
-    a.interest = clamp(a.interest, floorOf(s), 100)
+    a.interest = clamp(a.interest, floor, 100)
 
     for (const m of a.moments) {
       if (now <= m.until) continue
@@ -230,7 +231,7 @@ function seeFrame(s: GameState): void {
 /**
  * Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. No stream falls under that in
  * its first seconds, on day 2 for as long as it takes to read a desk seen for the first time, and that day it cannot
- * reach 0 at all.
+ * reach 0 at all. While Publish stands on the stream (held), the floor is wherever interest is.
  */
 export function floorOf(s: GameState): number {
   if (s.audience.inputs.held) return s.audience.interest
@@ -709,11 +710,11 @@ export const talkFactor = (s: GameState): number => T.talkSilent + T.talkGain * 
 
 /**
  * (user, 2026-12-15) "You'll start losing followers": past AUDIENCE.silenceFansSec with no talk, a share of the fans
- * leaves every second, and none the moment the player talks again.
+ * leaves every second, and none the moment the player talks again, nor while he looks at Publish (held).
  */
 function leaveInSilence(s: GameState, dt: number): void {
   const a = s.audience
-  const over = dayOne(s) ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
+  const over = dayOne(s) || s.audience.inputs.held ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
   if (over <= 0) {
     a.silenceLoss = 0
     return
