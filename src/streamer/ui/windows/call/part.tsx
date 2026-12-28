@@ -1,7 +1,8 @@
-// A visit and the mail's deals: `?game=streamer&only=ui-windows-call&stage=<call|bye|buzz|invite|read>`.
-// call: a guest on call with a line open and code on stream. bye: the call just ended, the goodbye on the tile. buzz:
-// the meter and a sponsor's deals at the foot of chat. invite: the guest's email just in. read: an ad
-// read under way. `&guest=<n>` brings the roster's nth guest instead of the first. Still unless `&run=1`.
+// A visit and the mail's deals: `?game=streamer&only=ui-windows-call&stage=<name>`. The visit: invite, the guest's email
+// just in; come, they drop in; call, their line is on and they say it; wait, doze, no answer yet; glad, lost, cross, how
+// they take a right answer, a wrong one and none; bye, the wave; sink, they go. buzz: the meter and a sponsor's deals at
+// the foot of chat. read: an ad read under way. `&guest=<n>` brings the roster's nth guest instead of the first,
+// `&line=<n>` their nth line. Still unless `&run=1`.
 // Scroll below the desk to see the four guests. Choose an expression to enlarge it.
 import { useEffect, useState } from 'react'
 import { MAIL_BY_ID, ROSTER } from '../../../content/mail'
@@ -9,6 +10,7 @@ import type { FaceMood, FaceVoice, PoseInput } from '../../../senses/avatar/type
 import { Vtuber } from '../../../senses/vtuber/Vtuber'
 import { createGame, dispatch, step } from '../../../sim/core'
 import { feedAudience } from '../../../sim/systems/audience'
+import { GUESTS_TUNING, openLine } from '../../../sim/systems/guests'
 import { deliver } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { TICK_SEC } from '../../../sim/types'
@@ -60,19 +62,29 @@ function setUp(stage: string): GameState {
   }
   s.guests.meter = 100
   s.guests.next = ROSTER[Number(query().get('guest') ?? 0) % ROSTER.length]!.id
+  s.guests.said[s.guests.next] = Number(query().get('line') ?? 0)
   tick(s, 6)
   const invite = s.inbox.mail.find((m) => m.kind === 'invite')!
   dispatch(s, { type: 'inbox/open', id: invite.id })
   if (stage === 'invite') return s
   dispatch(s, { type: 'inbox/choose', id: invite.id, choice: 0 })
   dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
-  tick(s, 30) // the first line goes by unanswered; the second is open now
-  if (stage === 'bye') {
-    s.guests.visit!.endsAt = s.clock.sec + 0.5
-    tick(s, 1)
+  if (stage === 'come') return s
+  tick(s, 3)
+  dispatch(s, { type: 'guests/answer', id: s.guests.visit!.open!.id, option: 1 })
+  tick(s, SECONDS[stage] ?? SECONDS.call!) // since the greeting; their first line opens at 15
+  const open = openLine(s)
+  if (open && (stage === 'glad' || stage === 'lost'))
+    dispatch(s, { type: 'guests/answer', id: open.id, option: (stage === 'lost' ? open.def.ask.wrong : (open.def.ask.wrong + 1) % 3) as 0 | 1 | 2 })
+  if (stage === 'glad' || stage === 'lost') tick(s, 1)
+  if (stage === 'bye' || stage === 'sink') {
+    s.guests.visit!.endsAt = s.clock.sec
+    tick(s, stage === 'bye' ? 1 : GUESTS_TUNING.byeSec - 0.8)
   }
   return s
 }
+/** How long after the greeting was answered each stage of the visit is. */
+const SECONDS: Record<string, number> = { hello: 0.5, watch: 8, call: 16.6, wait: 22, doze: 31, glad: 18, lost: 18, cross: 36, bye: 1, sink: 1 }
 
 const q = query()
 const s = setUp(q.get('stage') ?? 'call')

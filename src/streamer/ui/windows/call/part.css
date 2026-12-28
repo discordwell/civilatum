@@ -12,6 +12,9 @@
   font: 700 16px 'Archivo Variable', sans-serif;
   overflow-x: auto;
 }
+.call-gallery svg[data-cut] {
+  clip-path: none;
+}
 .call-lineup {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

@@ -264,12 +264,18 @@ const TABLE = {
     prio: 6,
     duck: 0.4,
     play: (o, t) => {
-      // A call's join chime, warm: up a fifth, then up a fourth, over a soft chord.
-      seq([72, 79, 84], t, 0.12, (m, at) => {
+      // They fall in and land (windows/call/call.css sm-drop): a whistle down, a thud, and then a call's join chime, warm:
+      // up a fifth, then up a fourth, over a soft chord.
+      tone(o, { t, f: 1500, to: 480, glide: 0.44, a: 0.03, hold: 0.32, d: 0.08, peak: 0.022, send: 0.2 })
+      const lands = t + 0.45
+      tone(o, { t: lands, f: 130, to: 48, glide: 0.12, a: 0.002, d: 0.26, peak: 0.13 })
+      noise(o, { t: lands, a: 0.002, d: 0.08, peak: 0.04, bp: 800, q: 0.7 })
+      const chime = lands + 0.18
+      seq([72, 79, 84], chime, 0.12, (m, at) => {
         bell(o, { t: at, f: mtof(m), ratio: 2, index: 0.9, d: 0.7, peak: 0.06, send: 0.3 })
       })
-      pad(o, t + 0.1, [60, 64, 67, 71], 0.6, 0.02)
-      return 1.5
+      pad(o, chime + 0.1, [60, 64, 67, 71], 0.6, 0.02)
+      return 2.1
     },
   },
   guestOut: {

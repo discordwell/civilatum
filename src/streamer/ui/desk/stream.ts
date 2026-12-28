@@ -59,8 +59,8 @@ export function faceSide(s: GameState): 'left' | 'right' {
 /** Your face is cut out over the stream, unless it has the stream or a half of it to itself. */
 export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam')
 
-/** A light wants a face: it stands large, unless chat is walking out. */
-export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audience.deadSec === 0
+/** A light wants a face: it stands large, unless chat is walking out or a guest stands over it. */
+export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audience.deadSec === 0 && !peopleOn(s)
 
 /** Your face as drawn: its foot on the stream's. */
 export function faceBox(s: GameState, g: Grid = grid()): Box {
