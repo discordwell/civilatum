@@ -3,12 +3,15 @@
 import { forwardRef, useId, useImperativeHandle, useRef } from 'react'
 import { Badge, Line } from '../builds/titles/Logo'
 import { pop, progress } from '../builds/titles/frame'
+import { ASKS } from './aside'
 import { onPicture } from './camera'
 import { courseOf, floor, width } from './course'
-import { clamp } from './math'
+import { LOW } from './heap/picture'
+import { clamp, mix } from './math'
 import { sway, TITLE } from './menu'
 import { point } from './model'
-import { TILE, type Overlay, type Room } from './words'
+import type { Room } from './places'
+import { TILE, type Overlay } from './words'
 import type { Shot, State } from './types'
 
 /** Seconds after the key until the last of it is out of the picture. */
@@ -31,11 +34,45 @@ function skies(s: State, shot: Shot, room: Room, above: number) {
   }
   return { left: left / room.w, right: 1 - right / room.w }
 }
+/** From here down the Heap may be as broad as it is: the name ends above it. */
+const FOOT = 0.42
+
+interface Place {
+  left: number
+  top: number
+  wide: number
+}
 /**
- * With less than this beside the Heap the name stands over its top. Best on the right: when it falls he stands on the
- * left.
+ * Beside the top of the Heap, best on the right: when it falls he stands on the left. It ends over your face and over what
+ * viewers ask there, and when your face has grown to the top it is on the other side. In a picture with no room beside the
+ * Heap it stands over it, and the Heap lower (heap/picture.ts).
  */
-const BESIDE = 0.28
+function placed(sky: { left: number; right: number }, { w, h, face }: Room): Place & { side: 'left' | 'right' | null } {
+  const top = h * 0.05
+  if (h < TILE) {
+    const wide = Math.min(w * 0.66, h * 1.2)
+    return { left: (w - wide) / 2, top: (h - 330 * (wide / WIDE)) / 2, wide, side: null }
+  }
+  const free = (x: number, wide: number) => {
+    const foot = face && face.x < x + wide && face.x + face.w > x ? face.y - ASKS * face.h : h
+    return Math.min(wide, ((foot - top) * WIDE) / HIGH)
+  }
+  if (w / h < LOW.under) {
+    const wide = Math.min(w * 0.62, h * 0.56)
+    // Your face has grown over all of it: it stays where it is.
+    const fits = free((w - wide) / 2, wide)
+    const is = fits > wide * 0.7 ? fits : wide
+    return { left: (w - is) / 2, top, wide: is, side: null }
+  }
+  const on = (side: 'left' | 'right') => {
+    const wide = Math.min(clamp(sky[side], 0.34, 0.41) * w, h * 0.85)
+    return free(side === 'left' ? 0 : w - wide, wide)
+  }
+  const [left, right] = [on('left'), on('right')]
+  return right > left * 0.8
+    ? { left: w * 0.985 - right, top, wide: right, side: 'right' }
+    : { left: w * 0.015, top, wide: left, side: 'left' }
+}
 
 /** The title is up, or on its way out. */
 export const titled = (s: State) => s.menu?.kind === 'title' || (s.tick - s.woke) / 60 < GOES
@@ -61,7 +98,7 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
     badge: useRef<HTMLDivElement>(null),
     say: useRef<HTMLParagraphElement>(null),
   }
-  const sky = useRef({ left: 0, right: 0 })
+  const mem = useRef({ at: null as Place | null, side: null as 'left' | 'right' | null, age: 0 })
   useImperativeHandle(
     ref,
     () => ({
@@ -69,21 +106,20 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
         if (!box.current) return
         const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
         const tile = room.h < TILE
-        if (s.menu) sky.current = skies(s, shot, room, room.h * 0.42)
-        const side = sky.current.right > BESIDE ? 'right' : 'left'
-        const beside = !tile && sky.current[side] > BESIDE
-        // Not into the face either, when it is on that side.
-        const { face } = room
-        const foot = face && (face.x > 0 ? 'right' : 'left') === side ? face.y : room.h
-        const wide = Math.min(
-          room.w * (tile ? 0.66 : beside ? clamp(sky.current[side], 0.385, 0.45) : 0.62),
-          room.h * (tile ? 1.2 : beside ? 0.85 : 0.6),
-          ((foot - room.h * 0.05) * WIDE) / HIGH,
-        )
+        const m = mem.current
+        if (s.menu || !m.at) {
+          const { side, ...to } = placed(skies(s, shot, room, room.h * FOOT), room)
+          const age = s.menu?.age ?? 0
+          // It goes over to the other side when your face grows, or comes back.
+          const past = (age - m.age) / 60
+          const go = !m.at || calm || past < 0 || past > 1 ? 1 : 1 - Math.exp(-past * 9)
+          const { left, top, wide } = m.at ?? to
+          m.at = { left: mix(left, to.left, go), top: mix(top, to.top, go), wide: mix(wide, to.wide, go) }
+          m.side = side
+          m.age = age
+        }
+        const { left, top, wide } = m.at
         const k = wide / WIDE
-        const gap = room.w * (beside ? 0.015 : 0.5)
-        const left = !beside ? gap - wide / 2 : side === 'right' ? room.w - gap - wide : gap + room.w * 0.03
-        const top = tile ? (room.h - 330 * k) / 2 : room.h * 0.05
         Object.assign(box.current.style, {
           left: `${left}px`,
           top: `${top}px`,
@@ -119,7 +155,7 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
         put(parts.face.current, ...under)
         const fall = clamp((at - TITLE.drop) / (TITLE.lands - TITLE.drop))
         const lean = calm ? 0 : sway(at - TITLE.lands)
-        const away = beside && side === 'left' ? -1 : 1
+        const away = m.side === 'left' ? -1 : 1
         const tip = gone ? away * (24 * Math.min(1, gone / 0.16) + 300 * Math.max(0, gone - 0.1)) : 0
         put(
           parts.big.current,
@@ -145,7 +181,7 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
         )
         if (parts.say.current) {
           const on = at > TITLE.press && !gone && !tile ? 1 : 0
-          parts.say.current.style.opacity = String(on * (0.72 + 0.28 * Math.cos((at - TITLE.press) * 3.4)))
+          parts.say.current.style.opacity = String(on * (0.88 + 0.12 * Math.cos((at - TITLE.press) * 3.4)))
           parts.say.current.style.fontSize = `${Math.round(clamp(k * 40, 15, 34))}px`
         }
       },

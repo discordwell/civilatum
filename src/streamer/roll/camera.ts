@@ -1,6 +1,6 @@
 import { dot, turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
 import { along } from './arcs'
-import { aside } from './aside'
+import { aside, turnedFrom } from './aside'
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { clamp, ease, mix, wrap } from './math'
 import { wished } from './glitcheye'
@@ -13,9 +13,9 @@ import type { Course, Fall, Look, Shot, Spot, State } from './types'
 
 /** Heights of the picture in metres, for a ride of 9.1 (Feel.size moves them all). While he lies back in a long fall it stays
  * near him, and opens for the landing: at the well's 28 m he would be too small to be seen waiting. */
-const SIZE = { ride: 9.1, crouch: 8.6, lip: 12, slip: 11.5, lounge: 10, drop: 16, well: 28, whole: 40, top: 7 }
+export const SIZE = { ride: 9.1, crouch: 8.6, lip: 12, slip: 11.5, lounge: 10, drop: 16, well: 28, whole: 40, top: 7 }
 /** Where his feet are, in the picture: -1 to 1 from left to right and from bottom to top. */
-const FEET = { x: -0.36, y: -0.42 }
+export const FEET = { x: -0.36, y: -0.42 }
 const DEEP = 90
 
 function ortho(f: Frame, width: number, height: number, depth: number, dx = 0, dy = 0) {
@@ -168,7 +168,7 @@ export function camera() {
     const high = mix(size, whole, all)
 
     const o: V3 = [mix(at[0], 0, all), mix(at[1], top * 0.45, all), mix(at[2], 0, all)]
-    const view = turned(o, turn - 0.4, -0.37)
+    const view = turned(o, turn - 0.4 + turnedFrom(look) * all, -0.37)
     const light = turned(o, turn - 0.88, -0.96)
     const span = high * 2.3
     return {

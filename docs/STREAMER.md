@@ -340,7 +340,7 @@ unfixed bugs switched on, driven by you while the window has focus. Press B, cli
 within a few seconds of seeing a bug: a red chip beside the button counts them, and nothing covers the game. On the cheese
 the height and the keys you have not used yet stand over the picture, and the clock for the test's last 15 seconds. What
 happens is written where it happens, in the logo's letters, and gone in half a second: THUNK, BOING, HONK, BONK, SPLASH; and
-how deep he falls counts beside him while he does. Words report one
+how deep he falls counts beside him while he does. A fall that costs him a whole game says AGAIN as he sits. Words report one
 too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
 you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
 (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner.
@@ -379,7 +379,8 @@ car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answ
 the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
 
 Big Cheese 1.0 opens on its title, the whole Heap, until you press anything. P is its pause: Resume, From the bottom, Sound,
-by the arrows and Enter or the pointer. Both stop the test's clock and nothing else on the desk; Esc still ends the test.
+by the arrows and Enter or the pointer. Both stop the test's clock and nothing else on the desk, and keep clear of your face,
+a grown one too, and of what viewers ask over it; Esc still ends the test.
 
 On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
 jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it, and with no key

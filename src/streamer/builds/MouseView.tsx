@@ -71,6 +71,7 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
             frame={frame}
             lit={props.ships?.(wouldStamp(s))}
             face={cover}
+            faceNow={props.coverNow}
             press={demo ? undefined : press}
             old={<OldBuild seed={input.seed} keys={props.keys !== false && !props.paused} />}
           />

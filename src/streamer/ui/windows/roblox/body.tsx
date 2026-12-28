@@ -21,7 +21,7 @@ import type { KeyPress } from '../../keys'
 import { lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
 import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
-import { camCover, clearFoot, grownOver } from '../camCover'
+import { camCover, clearFoot, faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
@@ -47,7 +47,7 @@ function Idle({ s, cover }: { s: GameState; cover: Cover | null }) {
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} onReport={() => setRun((r) => r + 1)} />
+      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} coverNow={faceNow(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
     </div>
   )
 }
@@ -147,6 +147,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
         talking={s.senses.talking}
         from={from}
         cover={cover}
+        coverNow={faceNow(s, 'roblox')}
         onReport={(report) => act({ type: 'build/report', report })}
         onMoments={(moments) => {
           for (const moment of moments) act({ type: 'build/moment', moment })
