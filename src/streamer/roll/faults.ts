@@ -271,7 +271,7 @@ export function heel(s: State, walking: boolean) {
   const c = courseOf(s)
   const w = (s.loose ??= { x: s.x, z: s.z, height: s.height, angle: s.angle, speed: 0 })
   const stands = Math.abs(s.speed) < 0.6
-  const want = (s.x - (stands ? 1.2 : 2.1) - w.x) * 9 - w.speed * 3.4
+  const want = (s.x - (stands ? 1.2 : 2.1) - w.x) * 9 - (w.speed - s.speed) * 3.4
   w.speed += clamp(want, -26, 26) * dt
   w.x += w.speed * dt
   w.angle += (w.speed * dt) / s.radius

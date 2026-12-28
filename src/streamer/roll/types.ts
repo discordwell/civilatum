@@ -6,6 +6,7 @@ import type { Shape } from './shape'
 //   the rules           engine, state, things, fall, course, shape, tuning, bot, people, roll.check
 //   the Heap            heap/ (a file a section), toys, shaders, paint
 //   the mouse, the eye  mouse, rider, cheese, effects, catch, camera, ink
+//   the bugs            faults and flock in the rules; what they draw: glitches, litter, glitcheye, strokes
 //   round the game      view, hints, sound, music, the title, the pause, words over the picture, and builds/
 //   the page            part, feel
 //   everybody           types, math, model, and bugs: a line a bug, changed by whoever builds it

@@ -23,7 +23,15 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   were the same. A beginner fell 4.8 times once he could misjudge a jump; the plan says three or four.
 - **Expect**: a new bug in most playtests of the mouse. Bugs that keep a stamp away come from five features more. `moonJump` is
   a shortcut: whoever jumps past the next turn lands on it.
-- **Measured** (`roll.check.ts full 100`): SEE BELOW
+- **Measured** (`roll.check.ts`, 100 seeds, median and falls): beginner test 30 s and 1.5, beta 50 s and 2.0, full 80 s and 4.2; average
+  23 s and 0.1, 43 s and 0.3, 64 s and 0.8, still fewer than the plan's one or two. The autopilot on the full climb: a wobble saved
+  every 12 s, a slip every 56 s, a drop or the well in 44 of 100 climbs, the long one in 12, the button within 90 s in 73, and in
+  all of them within the cap. With each bug on, and with any two of them, everybody gets up every course.
+  A run (`streamer-season.ts 3 best,expert,keys,person,brute,weak 60`, the day each publishes, in brackets the same tree with only the
+  three old bugs): best 5 6 6 (5 5 5), expert 6 7 7 (6 6 7), keys 8 8 7 (8 8 8), person 10 8 10 (8 8 8), brute 11 11 11 (11 11 11), weak
+  10 10 10 (9 9 9). Over eight seeds the person needs 8.9 days for 8.0: the last playtests find three bugs instead of one, he tests
+  once or twice a day, and every bug found wants a fix and another test. If that is too long, the risk of the last prompts is the
+  number to turn, not the bugs.
 - **What happened**:
 
 ## 2026-12-28: Streamer Mode, one voice while a lesson waits for a name
