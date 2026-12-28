@@ -19,15 +19,18 @@ const HOT = 80
 export function dress(s: GameState): { className: string; style: CSSProperties } {
   const live = s.clock.phase === 'live'
   const at = s.audience.interest
-  const names = [
-    'sm-screen sm-live',
-    s.lights.on && `lit ${s.lights.on.feeling}`,
-    live && at >= HOT && 'hot',
-    live && at < NEAR_ZERO && s.clock.day > 1 && 'cold',
-    leaving(s) !== null && 'dying',
-    playing(s) && 'playing',
-  ]
-  return { className: names.filter(Boolean).join(' '), style: { '--drain': Math.max(0, Math.min(1, 1 - at / NEAR_ZERO)).toFixed(2) } as CSSProperties }
+  // The loudest state has the desk to itself.
+  const state =
+    leaving(s) !== null
+      ? 'dying'
+      : s.lights.on
+        ? `lit ${s.lights.on.feeling}`
+        : live && at >= HOT
+          ? 'hot'
+          : live && at < NEAR_ZERO && s.clock.day > 1
+            ? 'cold'
+            : ''
+  return { className: ['sm-screen sm-live', state, playing(s) && 'playing'].filter(Boolean).join(' '), style: { '--drain': Math.max(0, Math.min(1, 1 - at / NEAR_ZERO)).toFixed(2) } as CSSProperties }
 }
 
 export function LiveScreen() {

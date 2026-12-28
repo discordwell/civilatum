@@ -133,7 +133,13 @@
 .sm-bar-say {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  container-type: inline-size;
+}
+@container (max-width: 215px) {
+  .sm-why .f,
+  .sm-excited-bar {
+    display: none;
+  }
 }
 .sm-why {
   display: flex;
@@ -149,6 +155,10 @@
   min-width: 0;
   white-space: normal;
   text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .sm-why .f {
   color: var(--sm-text-2);

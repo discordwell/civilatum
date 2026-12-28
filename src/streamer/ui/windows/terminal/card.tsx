@@ -29,6 +29,9 @@ function nowOf(t: Terminal): string {
 
 const KEEP = 30
 
+/** What it asks, in the largest type that keeps it whole. */
+const bigOf = (text: string): string => `big${text.length > 34 ? ' long' : ''}`
+
 export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameState; pane: TermId; loud: boolean; small?: boolean; onLift: Lift }) {
   const typist = useTypist(pane)
   const t = termOf(s, Number(pane.slice(5)))
@@ -62,7 +65,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
           Allow?
           {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
         </div>
-        <b className="big">{t.job!.pass.ask!.command}</b>
+        <b className={bigOf(t.job!.pass.ask!.command)}>{t.job!.pass.ask!.command}</b>
         <Answers t={t} keys={focused} />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}

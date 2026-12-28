@@ -30,7 +30,7 @@ export function WayBack({ s }: { s: GameState }) {
   const fans = s.audience.today.closeFans
   const v = { fans: fmtInt(fans), critical: fmtInt(need) }
   return (
-    <p className="sm-sum-back" data-way-back>
+    <p className="back" data-way-back>
       {said}{' '}
       {fans < need && (
         <span data-climb title={fill(W.climbWhy, v)}>

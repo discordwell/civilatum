@@ -1,7 +1,7 @@
 // Everything Streamer Mode draws, in the browser window at its real size, with Streamer Mode's tokens scoped under
 // .sm-root. The App and every part page draw inside it.
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
-import { gridVars, typeVars, gridFor, useGrid } from './desk/grid'
+import { LOW_ROW, gridFor, gridVars, typeVars, useGrid } from './desk/grid'
 // The tokens and base rules load first, so each screen's own rules win over them.
 import './look.css'
 
@@ -18,7 +18,7 @@ export function Root({ children }: { children: ReactNode }) {
   const style = { ...gridVars(g), width: g.w, height: g.h, transform: g.scale < 1 ? `scale(${g.scale})` : undefined }
   return (
     <div className="sm-window">
-      <div className="sm-root" style={style as CSSProperties} onMouseDown={keepFocus}>
+      <div className="sm-root" data-low={g.row < LOW_ROW || undefined} style={style as CSSProperties} onMouseDown={keepFocus}>
         {children}
       </div>
     </div>

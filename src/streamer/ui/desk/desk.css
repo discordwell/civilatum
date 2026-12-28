@@ -116,8 +116,18 @@
   overflow: hidden;
   transition: left 200ms var(--sm-ease), width 200ms var(--sm-ease);
 }
-.sm-part.gacha {
-  background: linear-gradient(#481650, #240a4a 45%, #0b0528);
+/* The machine's own light, over all of its part: it stands beside your face. */
+.sm-part.gacha::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(80% 50% at 40% 0%, rgba(255, 90, 200, 0.35), transparent 70%),
+    radial-gradient(70% 50% at 40% 100%, rgba(80, 120, 255, 0.35), transparent 70%),
+    linear-gradient(#24073a, #12052a 60%, #0a0820);
+}
+.sm-part.gacha .gg {
+  background: none;
 }
 .sm-part.inbox {
   background: var(--sm-porcelain);
@@ -223,10 +233,10 @@
 
 /* ---------- the state of the stream is in the stream ---------- */
 /* Hot: chat loves it, and the room warms. */
-.sm-live.hot:not(.lit) .sm-wall {
+.sm-live.hot .sm-wall {
   filter: brightness(1.15) saturate(1.1);
 }
-.sm-live.hot:not(.lit) .sm-wall::before {
+.sm-live.hot .sm-wall::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -234,7 +244,7 @@
   background: linear-gradient(158deg, rgba(255, 170, 70, 0.22), transparent 60%);
 }
 /* Cold: the colour goes with chat. */
-.sm-live.cold :is(.sm-part-body, .sm-you, .sm-chat-col, .sm-wall i, .sm-tile .pic, .sm-tile.mail) {
+.sm-live.cold :is(.sm-part, .sm-you, .sm-chat-col, .sm-wall i, .sm-tile .pic, .sm-tile.mail) {
   filter: saturate(calc(1 - 0.8 * var(--drain))) brightness(calc(1 - 0.18 * var(--drain)));
 }
 .sm-live.cold .sm-wall {
@@ -247,7 +257,7 @@
 .sm-live.dying {
   background: #080f12;
 }
-.sm-live.dying .sm-part-body {
+.sm-live.dying :is(.sm-part, .sm-standby) {
   filter: grayscale(1) brightness(0.26) blur(2px);
 }
 .sm-live.dying .sm-you {
@@ -297,7 +307,7 @@
   font-size: var(--t20);
 }
 /* The hands are on it already: the game stays playable, the number stands at its side. */
-.sm-live.dying:has(.sm-last.playing) .sm-part-body {
+.sm-live.dying:has(.sm-last.playing) .sm-part {
   filter: grayscale(0.85);
 }
 .sm-last.playing {
@@ -599,6 +609,7 @@
 }
 .sm-desk.alt :is(.sm-part, .sm-place, .sm-letter, .sm-chat-col):not(.focus) > :not(.sm-num),
 .sm-desk.alt .sm-you .sm-face,
+.sm-desk.alt .sm-part.gacha:not(.focus)::before,
 .sm-desk.alt .sm-tile > :not(.sm-num),
 .sm-desk.alt .sm-tile.mail::before,
 .sm-desk.alt .sm-standby,
@@ -629,7 +640,7 @@
 .sm-desk.dragging {
   cursor: grabbing;
 }
-.sm-desk.dragging .sm-part-body,
+.sm-desk.dragging .sm-part,
 .sm-desk.dragging .sm-standby {
   filter: brightness(0.5);
 }

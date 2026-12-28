@@ -80,6 +80,9 @@ export function gridFor(winW: number, winH: number): Grid {
   }
 }
 
+/** A row this low has no room for two lines under a card's bar: its margins close up (row.css). */
+export const LOW_ROW = 176
+
 /** The measures as custom properties, for the style sheets. */
 export const gridVars = (g: Grid): Record<string, string> => ({
   ...Object.fromEntries((['bar', 'pad', 'gap', 'x', 'sw', 'sh', 'rowTop', 'row', 'chat', 'face'] as const).map((k) => [`--${k}`, `${g[k]}px`])),
