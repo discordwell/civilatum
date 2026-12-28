@@ -47,6 +47,8 @@ const DESKS = [
   ['midRun', 'the longest word on a third', "letter('hate-real-dev')"],
   ['midRun', 'chat leaves', "s.audience.interest = 0; s.audience.deadSec = 8"],
   ['agents', 'three terminals', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' })"],
+  ['agents', 'the envelope under two games', "act({ type: 'desk/layout', slot: 1 }); act({ type: 'desk/focus', pane: 'term:1' })"],
+  ['agents', 'the envelope among three games', "act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })"],
   ['agents', 'four terminals and mail', "act({ type: 'agents/open' }); act({ type: 'desk/layout', slot: 3 }); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a terminal typed into', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/focus', pane: 'term:2' }); for (let i = 0; i < 9; i++) act({ type: 'agents/mash', term: 2, keys: 1 })"],
   ['agents', 'a permission prompt', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/air', pane: 'gacha', zone: 'fill' }); const j = s.agents.terminals.find((t) => t.job); for (const t of s.agents.terminals) { t.job = structuredClone(j.job); t.job.pass.turn = null; t.job.pass.ask = { at: 0, command: ['Restart Studio (not responding)', 'Import 41 meshes from Downloads', 'Delete the old road and everything on it'][t.id % 3], risky: false, state: 'asking', waited: 0 } }"],
@@ -149,6 +151,11 @@ function look(least) {
     const r = el.getBoundingClientRect()
     const tile = el.closest('.sm-tile').getBoundingClientRect()
     if (r.height > 0 && (r.top < tile.top || r.bottom > tile.bottom)) say(el, 'cut by its tile')
+    const words = document.createRange()
+    words.selectNodeContents(el)
+    const w = words.getBoundingClientRect()
+    const stamp = el.closest('.sm-tile').querySelector('.sm-stamp')?.getBoundingClientRect()
+    if (r.height > 0 && stamp && Math.min(w.right, r.right) > stamp.left + 2 && r.bottom > stamp.top + 2 && r.top < stamp.bottom - 2) say(el, 'under its stamp')
   }
   for (const el of document.querySelectorAll('.sm-place.ask .big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
   for (const el of document.querySelectorAll('.tm-card')) {

@@ -793,6 +793,16 @@
 .sm-stack .sm-tile.mail strong {
   font-size: calc(var(--t20) * 1.2);
 }
+/* One of four: the stamp stands over the line. */
+.sm-stack.two .sm-tile.mail .sm-stamp {
+  top: 7px;
+  right: 9px;
+  height: calc(88cqh - var(--t20) * 1.1 - 8px);
+  transform: rotate(4deg);
+}
+.sm-stack.two .sm-tile.mail strong {
+  font-size: var(--t20);
+}
 /* One of three on each other, in a low row: one line, as the games over it have, the sum and who sends it, or who writes. */
 .sm-stack .sm-tile.mail {
   container-type: size;
