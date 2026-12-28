@@ -1,7 +1,7 @@
 // The show, heard: a score of beats at the picture's own seconds (timing.ts), made with the store-free synth. The button goes
 // down, the title lands, a march runs after the counter and climbs a key with every bar; when the counter sticks there is
 // nothing but a heart and one string; and the hit has the whole band, the crowd and the fireworks. The set switches off.
-import { bell, mallet, mtof, noise, rng, tone } from '../../ui/audio/synth'
+import { bell, leveled, mallet, mtof, noise, rng, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
 import { FIREWORKS, climb, launch } from './timing'
 
@@ -10,6 +10,12 @@ export interface Beat {
   t: number
   play: (o: Out, at: number) => void
 }
+
+/**
+ * The band against the other games. Recorded from the running game (2026-12-28), the loudest three seconds stood at -9.5 LUFS,
+ * 18 dB over a fight in Deadwatch: that hurts in headphones. It is the loudest thing there is, by a few dB.
+ */
+const LEVEL = 0.6
 
 // ---------- the band ----------
 
@@ -227,5 +233,5 @@ export function launchScore(): Beat[] {
     tone(o, { t, f: 880, to: 110, glide: 0.05, a: 0.001, d: 0.09, peak: 0.2 })
     bell(o, { t: t + 0.03, f: mtof(96), ratio: 2, index: 0.5, d: 0.75, peak: 0.05, send: 0.5 })
   })
-  return out.sort((a, b) => a.t - b.t)
+  return out.sort((a, b) => a.t - b.t).map(({ t, play }) => ({ t, play: (o, at) => play(leveled(o, LEVEL), at) }))
 }
