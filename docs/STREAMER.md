@@ -361,9 +361,10 @@ deck's worth of drops holds every bin's exact share. Bigger bets open as your fa
 already bet $500 a ball, and its machine starts at $100. The bet says what it is to this chat ("too small for this
 crowd", "fine", "BIG", "overkill"), and the edge under it lights up with it. (user, 2026-12-14) "everyone just kind of
 loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There actually is an upgrade
-that makes Claude auto-spin for you.") is a button on the machine once you can afford it. A buys it, and then switches it
-on and off. Claude climbs up out of it, takes the lever and tips his hat (`gacha/lever.ts`; a big win goes first), and
-drops balls for you, worth less to chat than your own hand, and stops when money runs low.
+that makes Claude auto-spin for you.") is a button on the machine once you can afford it. A twice within two seconds
+buys it, and then A switches it on and off. Claude climbs up out of it, takes the lever and tips his hat
+(`gacha/lever.ts`; a big win goes first), and drops balls for you, worth less to chat than your own hand, and stops when
+money runs low.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It

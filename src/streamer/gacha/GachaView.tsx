@@ -99,6 +99,9 @@ function logoBy(w: number, face: Geo['face']): { px: number; narrow: boolean } {
 /** Buttons this wide have room for the price of ten, besides their keys. */
 const priced = (w: number, size: Size): boolean => size !== 'compact' && w >= (size === 'large' ? 760 : 560)
 
+/** A second A within this buys auto-spin (GachaView.css gg-armed runs as long). */
+const ARMED_MS = 2000
+
 /** Seconds the board must sit empty before its lights start to run. */
 const INVITE_AFTER = 2.5
 const SINK_SEC = 0.28
@@ -195,6 +198,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const [head, setHead] = useState<Geo['face'] | null>(null)
   const [idle, setIdle] = useState(false)
   const [banner, setBanner] = useState<{ id: number; amount: number } | null>(null)
+  const [armed, setArmed] = useState(false)
   const [refusal, setRefusal] = useState<{ id: number; count: SpinCount; text: string } | null>(null)
 
   // The window's size picks the layout: compact under 4 desk rows, large when the window could fill the frame.
@@ -441,6 +445,11 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   }
 
   useEffect(() => {
+    if (!armed) return
+    const id = setTimeout(() => setArmed(false), ARMED_MS)
+    return () => clearTimeout(id)
+  }, [armed])
+  useEffect(() => {
     if (!refusal) return
     const id = setTimeout(() => setRefusal(null), 1400)
     return () => clearTimeout(id)
@@ -467,13 +476,20 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       if (e.detail === 0) fn()
     },
   })
-  /** Space spins, X spins ×10, A buys auto-spin and then switches it, [ and ] step the bet. */
+  /**
+   * Space spins, X spins ×10, A twice buys auto-spin and A then switches it, [ and ] step the bet. The first A only arms the
+   * button, for whoever meant to type; any other key puts it down again.
+   */
   const pressKey = (k: string): boolean => {
+    const isA = k === 'a' || k === 'A'
+    const buys = isA && props.sale !== undefined
+    setArmed(buys && !armed)
     if (k === ' ') ask(1)
     else if (k === 'x' || k === 'X') ask(10)
-    else if ((k === 'a' || k === 'A') && auto !== undefined) props.onAuto?.(!auto)
-    else if ((k === 'a' || k === 'A') && props.sale) props.sale.onBuy()
-    else if (k === '[' || k === ']') stepBet(k === ']' ? 1 : -1)
+    else if (isA && auto !== undefined) props.onAuto?.(!auto)
+    else if (buys) {
+      if (armed) props.sale?.onBuy()
+    } else if (k === '[' || k === ']') stepBet(k === ']' ? 1 : -1)
     else return false
     return true
   }
@@ -568,12 +584,13 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
             {refused(10)}
           </button>
           {props.sale && (
-            <button className="gg-auto" title={props.sale.title} {...press(props.sale.onBuy)}>
+            <button className={`gg-auto${armed ? ' gg-armed' : ''}`} title={props.sale.title} {...press(props.sale.onBuy)}>
               <b>
                 {props.sale.label}
                 <small>{money(props.sale.price)}</small>
               </b>
               {cap('A')}
+              {armed && <em role="status">{money(props.sale.price)}?<br />A again</em>}
             </button>
           )}
           {auto !== undefined && (
