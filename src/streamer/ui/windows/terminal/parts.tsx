@@ -99,9 +99,11 @@ export function Tools({ s, t, typist }: { s: GameState; t: Terminal; typist: Typ
   return (
     <span className="tm-tools" data-keeps-keys>
       {t.prompt.at > 0 && <small>{Math.round(100 * promptPower(t.prompt.at))}%</small>}
-      <button onClick={() => setTypingMode(mode === 'type' ? 'mash' : 'type')} title={mode === 'type' ? 'Type the prompt letter by letter. Click to mash any keys instead.' : 'Any key types the next letter. Click to type it yourself.'}>
-        {mode === 'type' ? 'Type' : 'Mash'}
-      </button>
+      {a.everSent && (
+        <button onClick={() => setTypingMode(mode === 'type' ? 'mash' : 'type')} title={mode === 'type' ? 'Type the prompt letter by letter. Click to mash any keys instead.' : 'Any key types the next letter. Click to type it yourself.'}>
+          {mode === 'type' ? 'Type' : 'Mash'}
+        </button>
+      )}
       <button onClick={() => act({ type: 'agents/form', term: t.id, form: t.form === 'short' ? 'long' : 'short' })} title="Shout or ramble: \">
         {t.form === 'short' ? 'Shout' : 'Ramble'}
       </button>
