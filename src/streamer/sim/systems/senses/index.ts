@@ -4,7 +4,7 @@
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { deadwatchReturning } from '../audience'
-import { handPlaying } from '../gacha'
+import { autoPlaying, handPlaying } from '../gacha'
 import { openLine } from '../guests'
 import { deadwatchStatus } from '../deadwatch'
 import { soundKey } from './sound'
@@ -211,14 +211,14 @@ export function handsOnGame(s: GameState): HandsGame | null {
  * idle nor autopilot (verify-keysplay-w3e-r3: T earned talk while the aim sat frozen; the owner's "if you're just
  * playing on autopilot, people are just going to be so annoyed" above); or a trip's pause holds it, or the keys came
  * back to it a moment ago and its report has not seen the hands yet (audience deadwatchReturning; verify-busy-w3l-r3: a
- * T pressed the moment the keys came back said nothing, the last report still "unfocused"). Gacha Gamblor: a ball dropped by hand lately;
- * auto-spin's balls are not the hands. A playtest: the build took the player's input within SENSES.playedSec
- * (stream/played).
+ * T pressed the moment the keys came back said nothing, the last report still "unfocused"). Gacha Gamblor: a ball dropped by hand lately,
+ * or Claude Auto-Spin dropping them, which leaves the player the talking. A playtest: the build took the player's input
+ * within SENSES.playedSec (stream/played).
  */
 export function handsPlaying(s: GameState): boolean {
   const game = handsOnGame(s)
   if (game === 'deadwatch') return deadwatchStatus(s).kind === 'active' || deadwatchReturning(s)
-  if (game === 'gacha') return handPlaying(s)
+  if (game === 'gacha') return handPlaying(s) || autoPlaying(s)
   return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
 }
 
