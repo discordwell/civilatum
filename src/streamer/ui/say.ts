@@ -14,6 +14,7 @@ import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
 import { canSay } from '../sim/systems/chat/needs'
 import { keyedReply, openLine } from '../sim/systems/guests'
+import { nextRead } from '../sim/systems/inbox'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
@@ -59,12 +60,13 @@ function guestReply(s: GameState): SayLine | null {
 }
 
 /**
- * The slogan of the ad read being talked, while it is (the sim's deal.reading). Read from the sim each time, as a
+ * The slogan of the ad read being talked (the sim's deal.reading), or of the one that waits to be: said, it is the read. Read
+ * from the sim each time, as a
  * guest's reply is: verify-hands-w3h-r2 found that after a typed pass that did not finish the read, the box offered an
  * ordinary line while the deal's tag still said "type it, then ↵".
  */
 function sloganUp(s: GameState): SayLine | null {
-  const read = s.inbox.deals.find((d) => d.kind === 'adRead' && d.reading)
+  const read = s.inbox.deals.find((d) => d.kind === 'adRead' && d.reading) ?? nextRead(s)
   const slogan = read && MAIL_BY_ID[read.def]?.slogan
   return slogan ? { text: slogan.slice(0, SENSES.sayMaxChars) } : null
 }
@@ -158,7 +160,7 @@ let callout: { text: string; day: number; until: number } | null = null
 /** A call-out went on the air: the next line about the game the hands are on, until its air runs out. */
 export function noteCallout(s: GameState, game: HandsGame, until: number): void {
   const pool = CALLOUT_LINES[game].filter((x) => canSay(s, x))
-  callout = { text: pool[calls++ % pool.length]!, day: s.clock.day, until }
+  callout = { text: sloganUp(s)?.text ?? pool[calls++ % pool.length]!, day: s.clock.day, until }
   exchange = null
   changed()
 }
@@ -279,7 +281,8 @@ export function sayKey(key: string, s: GameState): Action[] | null {
     sayTyped(text)
     const to = offer && same(text, offer.text) ? offer.to : undefined
     const enter: Action = to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }
-    return [{ type: 'stream/say', keys: text.length }, enter]
+    const reads: Action[] = nextRead(s) && offer && same(text, offer.text) && offer.text === sloganUp(s)?.text ? [{ type: 'inbox/adRead' }] : []
+    return [...reads, { type: 'stream/say', keys: text.length }, enter]
   }
   if ([...key].length !== 1 || key === '=' || key === '-') return null
   if (typed.length < MOST_CHARS && !(key === ' ' && typed === '')) {

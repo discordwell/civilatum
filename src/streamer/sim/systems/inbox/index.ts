@@ -61,6 +61,12 @@ function dice(s: GameState): Dice {
   }
 }
 
+/** The ad read to start next: the one due soonest, and none while one is being read. */
+export function nextRead(s: GameState): Extract<Deal, { kind: 'adRead' }> | null {
+  const reads = s.inbox.deals.filter((d) => d.kind === 'adRead')
+  return reads.some((d) => d.reading) ? null : (reads.sort((x, y) => x.due - y.due)[0] ?? null)
+}
+
 export const inboxSystem: System = {
   id: 'inbox',
   init(s) {
@@ -163,10 +169,8 @@ export const inboxSystem: System = {
         return true
       case 'inbox/adRead': {
         if (phase !== 'live') return true
-        const ad = box.deals
-          .filter((d): d is Extract<Deal, { kind: 'adRead' }> => d.kind === 'adRead' && !d.reading)
-          .sort((x, y) => x.due - y.due)[0]
-        if (!ad || box.deals.some((d) => d.kind === 'adRead' && d.reading)) return true
+        const ad = nextRead(s)
+        if (!ad) return true
         ad.reading = true
         if (ad.interestOnRead) bump(s, ad.interestOnRead)
         emit(s, { type: 'inbox/adStart', def: ad.def, sketchy: Boolean(MAIL_BY_ID[ad.def]!.sketchy) })

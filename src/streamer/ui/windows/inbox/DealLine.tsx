@@ -123,7 +123,11 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
         </span>
         {deal.mustLookHappy && <span className="warn">{AD_TEXT.smileTag}</span>}
         {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}
-        {live && <button className="sm-deal-go">{AD_TEXT.button}</button>}
+        {live && (
+          <button className="sm-deal-go">
+            {AD_TEXT.button} <kbd className="sm-key">{handsOnGame(s) ? 'T' : s.desk.focus === 'chat' ? '↵' : keyCap('chat')}</kbd>
+          </button>
+        )}
       </span>
     )
   }
