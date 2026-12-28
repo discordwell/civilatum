@@ -300,6 +300,10 @@ export interface Shot {
   /** Metres of picture from top to bottom, and from front to back. */
   size: number
   deep: number
+  /** Where along the way it looks, in a fall not where he is; and how much heap/picture.ts may fit the sets there into it: 1, and
+   * 0 while a fall has its own view (camera.ts writes both). */
+  where: number
+  fit: number
   /** -1 mirrors the picture (controlsFlip). */
   flip: 1 | -1
   /** 0 to 1: the eye is in the cheese (cameraInside); how dark the sky is (moonJump). */

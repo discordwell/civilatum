@@ -740,7 +740,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       misheard: ["why do I keep trolling? I'm not. this is me trying", 'ROLLING', 'this is me trying'],
     },
     {
-      text: 'did he just fall again', keys: 'fall fell again down', on: MICE,
+      text: 'did he just fall again', keys: 'fall fell again down', on: MICE, needs: 'fell',
       honest: ["we're calling it a descent", 'im calling it an ambulance'],
       bluff: ['he wanted to check something', 'the floor?'],
       misheard: ["did he call again? don't pick up", 'FALL. who keeps calling u', 'dont pick up'],

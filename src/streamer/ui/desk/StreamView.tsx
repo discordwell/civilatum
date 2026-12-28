@@ -23,7 +23,7 @@ import { useGrid } from './grid'
 import { NewBuild } from './NewBuild'
 import type { Lift } from './Row'
 import { faceBox, faceCut, peopleWide, roomIn, signOnChest, slots } from './stream'
-import type { Form, Slot } from './stream'
+import type { Box, Form, Slot } from './stream'
 
 const BodyHost = memo(function BodyHost({ pane, form, focused }: { pane: PaneId; form: Form; focused: boolean }) {
   const Body = bodyFor(kindOf(pane))
@@ -79,18 +79,31 @@ function Standby({ s }: { s: GameState }) {
   )
 }
 
-/** Chat walks out: the seconds left, and the key that wins it back. Once that is played, over the other thing on the stream. */
-function Last({ s, left, parts }: { s: GameState; left: number; parts: Slot[] }) {
+/**
+ * Chat walks out: the seconds left, and the key that wins it back. Once that is played, over the other thing on the
+ * stream. It keeps clear of your face's column, where you may be answering somebody; with your face filling the place it
+ * is under that.
+ */
+function Last({ s, left, parts, face, wide }: { s: GameState; left: number; parts: Slot[]; face: Box; wide: number }) {
   const on = handsOnGame(s) === 'deadwatch'
   const other = on ? parts.find((p) => p.pane !== 'deadwatch') : undefined
+  const alone = on && !other
+  const count = String(Math.ceil(left))
+  let from = other?.x ?? 0
+  let to = other ? other.x + other.w : wide
+  // On a third there is no room beside your face, and there you answer to the side (FaceOut.tsx toTheSide).
+  if (faceCut(s) && !alone && other?.form !== 'narrow') {
+    if (face.x === 0) from = Math.max(from, face.w)
+    else to = Math.min(to, face.x)
+  }
   return (
     <div
-      className={`sm-last${on ? ' playing' : ''}${on && !other ? ' alone' : ''}`}
-      style={other && { left: other.x, right: 'auto', width: other.w }}
+      className={`sm-last${on ? ' playing' : ''}${alone ? ' alone' : ''}${faceCut(s) ? '' : ' low'}`}
+      style={{ ...(!alone && { left: from, right: 'auto', width: to - from }), '--n': count.length } as CSSProperties}
       role="alert"
       data-leaving
     >
-      <b>{Math.ceil(left)}</b>
+      <b>{count}</b>
       <div>
         <p>Chat is leaving</p>
         <span>
@@ -158,7 +171,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
         {parts.length === 2 && s.clock.day > 1 && <span className="sm-seam" style={{ left: parts[1]!.x }} onPointerDown={onSeam} />}
         {peopleWide(s, g) > 0 && <CallColumn s={s} width={peopleWide(s, g)} alone={!faceCut(s)} />}
         <NewBuild s={s} width={g.sw - peopleWide(s, g)} />
-        {left !== null && <Last s={s} left={left} parts={parts} />}
+        {left !== null && <Last s={s} left={left} parts={parts} face={face} wide={g.sw} />}
       </div>
       <i className="mark tl" />
       <i className="mark tr" />

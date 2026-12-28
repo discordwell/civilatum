@@ -26,6 +26,8 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
     case 'inbox/dealMissed':
       return { title: AD_TEXT.missed.replace('{sponsor}', MAIL_BY_ID[ev.def]!.from.name), tone: 'bad' }
     case 'guests/arrive':
+      // A channel with hardly a fan left gets none.
+      if (ev.credit <= 0) return null
       return { title: money(VISIT_TEXT.creditToast, ev.credit), detail: VISIT_TEXT.alertArrive.replace('{name}', ev.guest), tone: 'good' }
     case 'guests/missed':
       return { title: VISIT_TEXT.missToast.replace('{name}', ev.guest), tone: 'bad' }

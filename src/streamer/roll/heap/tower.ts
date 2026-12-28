@@ -1,60 +1,68 @@
-import { box, hex, rod, type V3 } from '../../deadwatch/ending/mesh'
-import { floor } from '../course'
-import { clamp, ease } from '../math'
-import { spotAt } from '../model'
-import { at, peg } from '../toys'
+import { courseOf } from '../course'
+import { ease } from '../math'
+import { publishButton, greenPad } from '../props/summit'
+import { door, ladder, surfboard, towerSign } from '../props/tower'
+import { at } from '../toys'
+import type { Course, Look, State, Thing } from '../types'
 import { slab, type Part } from './draw'
+import { fit, model, put, toy } from './fit'
 
-/** A door, a ladder, a road sign and a surfboard one after the other, sky on both sides, and the button at the end. */
+const boards = { door: [door, 0.29], ladder: [ladder, 0.332], sign: [towerSign, 0.26],
+  surf: [surfboard, 0.25] } as const
+const pairs = new Map<Thing, Float32Array[]>()
+const buttons: Float32Array[][] = [[], []]
+
+export function press(s: State, look: Look) {
+  if (s.pressed === null) return 0
+  const age = (s.tick - s.pressed) / 60
+  return ease(age / 0.14) * (look.lit ? 1 : 1 - ease((age - 0.7) / 0.14))
+}
+
+function board(c: Course, t: Thing, bend: number) {
+  const [make, height] = boards[t.look as keyof typeof boards]
+  return fit(c, t.x + t.long / 2, model(make), (x, y, z) => {
+    const u = x / 2.7, dx = u * t.long / 2
+    const curl = t.look === 'surf' ? 0.21 * u ** 4 : 0
+    const bow = 0.13 * ease((t.long / 2 - Math.abs(dx)) / 1.2)
+    // Flatten the decorative panels. They still catch light, without throwing him off at the edges.
+    const face = t.look === 'door' && y < 0.35 ? 0.268 + (y - 0.268) * (y < 0.268 ? 1 : 0.56) : y
+    return [dx, face - height - curl - bow * bend, z]
+  })
+}
+
 export const tower: Part = {
   id: 'tower',
-  way(m, c, a, b, i) {
-    const x = (a + b) / 2
-    // Between the boards only a beam; the boards themselves are things.
-    const board = c.things.some((t) => t.kind === 'board' && x > t.x && x < t.x + t.long)
-    slab(m, c, a, b, -0.16, 0.16, -0.22, 0.24, 0x303858)
-    if (!board) slab(m, c, a, b - 0.012, -1.2, 1.2, 0, 0.2, 0x4fb477, 0x2f8f5a)
-    if (i % 2 === 0) {
-      const turn = c.shape.bearing(a)
-      const p = (y: number, out: number): V3 => spotAt([turn, out, y])
-      rod(m, p(floor(c, a) - 0.45, 6.5), p(floor(c, a) - 5.2, 3.4), 0.1, hex(0x303858), 0, 5)
+  way(m, c, a, b) {
+    // Narrow joints between the four boards.
+    const cuts = c.things.filter(t => t.kind === 'board')
+    let start = a
+    for (const t of cuts) {
+      if (t.x >= b || t.x + t.long <= a) continue
+      if (start < t.x) slab(m, c, start, t.x, -1.19, 1.19, 0, 0.24, 0x4b5066)
+      start = t.x + t.long
     }
-  },
-  flank() {},
-  set(m) {
-    // What holds it up: a stack of crates in the middle.
-    for (let i = 0; i < 6; i++) box(m, { o: [0, 14.6 + i * 2.1, 0], x: [Math.cos(i), 0, Math.sin(i)], y: [0, 1, 0], z: [-Math.sin(i), 0, Math.cos(i)] },
-      [3 - i * 0.22, 1.04, 3 - i * 0.22], hex([0xe9d5a8, 0x7f8fac, 0xd98a4e][i % 3]), 10)
+    if (start < b && start < 255.7) slab(m, c, start, b, -1.19, 1.19, 0, 0.24, 0x4b5066)
   },
   things: {
-    board: { draw(m, f, t, _l, s) {
-      // It tips under the wheel: down at the end he is on.
-      const u = clamp((s.x - t.x) / t.long)
-      const on = !s.fall && s.x > t.x && s.x < t.x + t.long && !s.air
-      const give = on ? 0.13 * ease(Math.min(s.x - t.x, t.x + t.long - s.x) / 1.2) : 0
-      const b = at(f, [0, -give - 0.1, 0], 0, 0, on ? (0.5 - u) * 0.05 : 0)
-      const L = t.long / 2 - 0.05
-      if (t.look === 'ladder') {
-        for (const z of [-0.85, 0.85]) box(m, at(b, [0, 0, z]), [L, 0.09, 0.13], hex(0xc3cad6))
-        for (let i = 0; i < 9; i++) box(m, at(b, [-L + 0.3 + i * ((2 * L - 0.6) / 8), 0, 0]), [0.16, 0.07, 0.85], hex(0xaeb7c6))
-        return
-      }
-      const paint = { door: 0x2f9e8f, sign: 0xffc72e, surf: 0xff6fae }[t.look!] ?? 0xffffff
-      box(m, b, [L, 0.1, t.wide], hex(paint))
-      if (t.look === 'door') {
-        for (const x of [-1.1, 1.1]) box(m, at(b, [x, 0.105, 0]), [0.85, 0.012, 0.85], hex(0x278577))
-        box(m, at(b, [L - 0.4, 0.16, 0.9]), [0.12, 0.08, 0.12], hex(0xffc72e))
-      }
-      if (t.look === 'sign') for (const z of [-1, 1]) box(m, at(b, [0, 0.105, z * (t.wide - 0.14)]), [L - 0.1, 0.012, 0.05], hex(0x291d30))
-      if (t.look === 'surf') box(m, at(b, [0, 0.105, 0]), [L, 0.012, 0.13], hex(0xfff1cf))
+    board: { draw(m, _f, t, l, s) {
+      const c = courseOf(s)
+      let p = pairs.get(t)
+      if (!p) pairs.set(t, p = [board(c, t, 0), board(c, t, 1)])
+      const dist = Math.min(s.x - t.x, t.x + t.long - s.x)
+      const on = !s.fall && !s.air && dist >= 0
+      const age = (s.tick - l.hit) / 60
+      const bend = on ? 1 : ease(1 + dist / 0.74) * (1 - ease(age / 1.7))
+      put(m, p[0], p[1], bend)
     } },
     button: { draw(m, f, _t, _l, s, look) {
-      const age = s.pressed === null ? 99 : (s.tick - s.pressed) / 60
-      // Lit it stays down; not lit it goes down, click, and comes up again, click.
-      const down = s.pressed === null ? 0 : look.lit ? ease(age / 0.14) : ease(age / 0.14) * (1 - ease((age - 0.7) / 0.14))
-      peg(m, at(f, [0, -0.12, 0]), 1.5, 0.14, 0x303858, 28)
-      peg(m, at(f, [0, 0.02 - down * 0.02, 0]), 1.2, 0.2 - down * 0.17, look.lit ? 0x2ff07a : 0x9aa6a2, 28)
-      if (look.lit) peg(m, at(f, [0, 0.03 - down * 0.02, 0]), 0.9, 0.2 - down * 0.17, 0xb6ffd0, 24)
+      const lit = Number(!!look.lit), down = press(s, look)
+      const pair = buttons[lit]
+      const pad = at(f, [0, -0.33, 0])
+      toy(m, base ??= model(greenPad), at(pad, [0, -0.49, 0]), [0.62, 0.75, 0.72])
+      const button = (k: number) => model(q => publishButton(q, undefined, lit, k))
+      const a = pair[0] ??= button(0), b = pair[1] ??= button(1)
+      toy(m, down === 0 ? a : down === 1 ? b : model(q => put(q, a, b, down)), pad, 0.65)
     } },
   },
 }
+let base: Float32Array

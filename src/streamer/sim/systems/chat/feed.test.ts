@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { QUESTIONS } from '../../../content/asks'
 import { BUG_CHAT, DONATIONS, MONEY_CHAT } from '../../../content/chat'
-import { step } from '../../core'
+import { dispatch, step } from '../../core'
 import { fixtureState } from '../../fixtures'
 import { TICK_SEC } from '../../types'
 import { earn } from '../money'
@@ -45,4 +45,21 @@ it('a donation that says nothing is not answered as if it did', () => {
   expect(cards.length).toBeGreaterThan(5)
   const words = MONEY_CHAT.tts.filter((x) => isSentence(x))
   expect(s.chat.log.filter((l) => l.kind === 'msg' && words.includes(l.text))).toEqual([])
+})
+
+// Regression (2026-12-28): 'PIGEON??' is one word, so it was taken for noise, and a wave of FASTER left no room for it.
+it('a word of his is thrown back at him, however loud chat is', () => {
+  const s = fixtureState('midRun')
+  for (let round = 0; round < 8; round++) {
+    s.chat.log = []
+    dispatch(s, { type: 'stream/heard', words: ['my', 'pigeon', 'is', 'a', 'genius'], final: true })
+    for (let t = 0; t < 6; t += TICK_SEC) {
+      if (Math.round(t / TICK_SEC) % 10 === 0) {
+        chatBurst(s, 'bored', 4)
+        chatEcho(s, BUG_CHAT.mouseWalks, 3)
+      }
+      step(s, TICK_SEC)
+    }
+    expect(s.chat.log.filter((l) => l.kind === 'msg' && l.paint === 'mention' && /^\{SAID\d+\}\?\?$/.test(l.text))).toHaveLength(1)
+  }
 })

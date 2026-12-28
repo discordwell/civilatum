@@ -1,7 +1,7 @@
 // Deadwatch's sounds, synthesized from the store-free primitives in src/ui/audio/synth.ts: a flat pistol crack and a
 // shotgun's boom with the hall's slap after them, the wet knock of a hit, and the dead: low throats and dragging feet,
 // panned and dimmed by where they are, so one behind you is heard before it is seen.
-import { bell, mallet, mtof, noise, tone } from '../../ui/audio/synth'
+import { bell, leveled, mallet, mtof, noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
 import { createScore } from './ending/score'
 import { wrap } from './engine'
@@ -15,11 +15,14 @@ export interface DeadwatchSound {
   dispose(): void
 }
 
+/** This game against the desk's other sounds. */
+export const DEADWATCH_LEVEL = 0.5
+
 /**
  * Where the sounds go: the desk's games bus behind its one mute and its limiter (ui/audio/engine.ts gameOut), or an
  * audio context of its own when nobody hands one over (the part page).
  */
-export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchSound {
+export function createSound(shared?: () => Out | null, volume = DEADWATCH_LEVEL): DeadwatchSound {
   let own: AudioContext | null = null
   let ownOut: Out | null = null
   /** Engine seconds before which no more throats, so a crowd is a murmur and not a wall. */
@@ -27,18 +30,10 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
   const dice = (): number => Math.random()
   const score = createScore()
 
-  /** The desk's bus with this game's own level before it, made again if the desk opens another context. */
-  let desk: { dest: AudioNode; out: Out } | null = null
   const outNow = (): Out | null => {
     if (!shared) return own?.state === 'running' ? ownOut : null
     const o = shared()
-    if (o && desk?.dest !== o.dest) {
-      const level = o.ctx.createGain()
-      level.gain.value = volume
-      level.connect(o.dest)
-      desk = { dest: o.dest, out: { ctx: o.ctx, dest: level } }
-    }
-    return o && desk!.out
+    return o && leveled(o, volume)
   }
 
   /** Where a point sounds from: left to right, and how loud over the distance. */

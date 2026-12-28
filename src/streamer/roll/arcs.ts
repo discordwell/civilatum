@@ -134,7 +134,7 @@ export function plan(c: Course, s: State, f: Fall) {
   f.deep = Math.max(0, s.height - low[2])
   const { lasts, hang, sits, rolls } = CLOCK[f.by === 'floor' || f.by === 'void' ? f.by : f.kind]
   // Under water he is gone for a moment; then he comes up as high as an ox can throw.
-  const give = wet(c, f) ? { time: 0.3, deep: 1.4, up: floor(c, f.from + 0.8) - 0.4 - low[2] } : GIVES[f.by]
+  const give = wet(c, f) ? { time: 0.3, deep: 1, up: floor(c, f.from + 0.8) - 0.4 - low[2] } : GIVES[f.by]
   // Out of the world he is gone for a blink, and falls in from above, onto his wheel.
   const gone = f.by === 'void' ? 0.08 : give.time
   const [again, home] = f.by === 'void' ? [lifted(end, 10), lifted(end, perch(0).up)] : [lifted(low, give.up), end]
@@ -160,7 +160,7 @@ export function plan(c: Course, s: State, f: Fall) {
 /** The cheese: it stays on the edge a moment longer, takes the same way, and comes down where he sits. */
 function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Spot) => Spot, g: number): Arc[] {
   const lands = f.scoop - 0.03
-  /** How long one does not see both: from where the eye stands they should be side by side or one over the other. */
+  /** How long they are one lump to the eye: it should always be a good metre behind him. Lying on each other counts most. */
   const close = (a: Arc) => {
     let n = 0
     for (let t = Math.max(a.t0, f.hang + 0.1); t < Math.min(a.t1, lands - 0.02); t += 0.016) {
@@ -168,7 +168,8 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
       const [p, q] = [spotAt([m.turn, m.out, m.up + 0.85]), spotAt([w.turn, w.out, w.up + 1])]
       const d: V3 = [p[0] - q[0], p[1] - q[1], p[2] - q[2]]
       const eye = turned([0, 0, 0], m.turn - 0.4, -0.37)
-      if (Math.hypot(dot(d, eye.x), dot(d, eye.y)) < 1.9) n++
+      const seen = Math.hypot(dot(d, eye.x), dot(d, eye.y))
+      n += seen < 1.9 ? 5 : seen < 2.9 ? 1 : 0
     }
     return n
   }

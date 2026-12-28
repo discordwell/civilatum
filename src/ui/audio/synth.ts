@@ -7,6 +7,22 @@ export interface Out {
   dest: AudioNode
 }
 
+const levels = new WeakMap<AudioNode, Map<number, GainNode>>()
+
+/** The same place at another level: a whole score turned up or down in front of its bus. */
+export function leveled(o: Out, level: number): Out {
+  let made = levels.get(o.dest)
+  if (!made) levels.set(o.dest, (made = new Map()))
+  let g = made.get(level)
+  if (!g) {
+    g = o.ctx.createGain()
+    g.gain.value = level
+    g.connect(o.dest)
+    made.set(level, g)
+  }
+  return { ctx: o.ctx, dest: g }
+}
+
 export const mtof = (m: number): number => 440 * 2 ** ((m - 69) / 12)
 
 /** A small seeded generator (mulberry32): sound variations repeat exactly in offline renders. */

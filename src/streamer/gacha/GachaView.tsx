@@ -2,6 +2,7 @@
 // the engine when asked, passes the drops back, and the view replays each fall the engine already decided, landing on
 // the parent's clock so the money and the ball arrive together.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import { BigWinShow } from './BigWinShow'
 import { BIG_WIN_SEC, isBig } from './bigwin'
@@ -148,6 +149,11 @@ interface Scene {
 function newScene(): Scene {
   return { geo: null, layer: null, sprites: [], props: null, pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], coins: [], pops: [], host: null, hiredAt: -Infinity, tune: false, knocked: 0, t: NaN, perf: 0, busyAt: 0 }
 }
+
+/** Your face stands beside the machine, and bored it leans over by this much of its width, right where the last button is. */
+const LEAN = 0.16
+const leanRoom = (beyond?: { left: number; right: number }): CSSProperties | undefined =>
+  beyond && { marginLeft: Math.round(beyond.left * LEAN), marginRight: Math.round(beyond.right * LEAN) }
 
 export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function GachaView(props, ref) {
   const { bet, bets, stake, auto, money: wallet, boardSpins = true, ownKeys = true } = props
@@ -546,7 +552,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           </div>
         )}
       </div>
-      <div className="gg-ctl">
+      <div className="gg-ctl" style={size === 'large' ? leanRoom(props.beyond) : undefined}>
         {bets && bets.length > 1 && (
           <div className={`gg-bet${stake ? ` gg-stake-${stake.size}` : ''}`} aria-label="Bet" title={stake?.title}>
             {stake && <i className="gg-show" style={{ width: `${Math.max(4, stake.show * 100)}%` }} />}

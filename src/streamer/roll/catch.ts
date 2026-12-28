@@ -92,7 +92,7 @@ function wades(m: Sink, s: State, f: Fall, throws: number) {
   const him = along(f.mouse, Math.min(Math.max(t, f.hit), f.leaves)).up - 2.75 - 0.74 * throws
   const deep = ease((t - f.hit + 0.16) / 0.16) * (1 - ease((t - f.leaves) / 0.1))
   const stands = floor(c, f.from) + OX
-  const o = mix3(from, [under[0], mix(stands, Math.min(stands, him), deep), under[2]], there)
+  const o = mix3(from, [under[0], mix(stands, clamp(him, stands - 0.9, stands), deep), under[2]], there)
   ox(m, turned(o, mix(c.shape.bearing(home.x) - 0.19, p.turn, there)), 0.5 + 0.5 * Math.sin(t * 11), throws)
 }
 

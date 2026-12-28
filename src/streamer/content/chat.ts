@@ -240,6 +240,7 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - toTest: a playtest of the build as it is has something left to test.
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  * - rides: the mouse is on his cheese, and has not got off to walk.
+ * - fell: he has just fallen off it, and not for the first time in this playtest.
  */
 export type LineNeed =
   | 'waits'
@@ -257,6 +258,7 @@ export type LineNeed =
   | 'toTest'
   | 'bitten'
   | 'rides'
+  | 'fell'
 
 const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
   Object.fromEntries(lines.map((l) => [l, need]))
@@ -3685,12 +3687,14 @@ export const DAY_ONE: {
     'he moved', 'he blinked', 'say hi', 'just say hi', 'one word', 'why is he so quiet', 'my tv does this',
     'did i mute him', 'i unmuted him still nothing', 'blink if u can hear us', 'type something at least',
   ],
-  /** A lesson waits for a name: {NAME} is whose. */
+  /** The game stands still until he has said a name, and chat has only that on its mind: {NAME} is whose. */
   sayIt: [
+    'HUH', 'modCheck', 'PaceMan', 'ResidentSleeper', 'Concerned',
     'SAY IT', 'SAY THE NAME', 'say it {ch}', 'SAY {NAME}', 'just read it out loud', 'its right there',
     'the rainbow one', 'READ THE NAME', '{NAME} {NAME} {NAME}', 'its two words', 'out loud',
     'in capital letters if u have to', 'they are waiting', 'dont mess it up', 'any day now {ch}',
-    'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person',
+    'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person', 'he forgot how to read', 'use the mouth',
+    'one word. you can do this', 'sound it out', 'the whole game stopped for this', 'do me next',
   ],
   /** The one who paid, and the one who has been there for years: why it matters to them. */
   paid: ['saved all summer for this', 'my birthday money. say it', 'say my name once pls'],
