@@ -566,7 +566,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   },
   // Nobody waits for an answer now: chat is the show's (stage.ts).
   'build/published': (s) => {
-    Object.assign(s.chat, { asks: [], rainbow: null, selected: null, pointed: null, donos: [], hold: null } satisfies Partial<ChatState>)
+    Object.assign(s.chat, { ask: null, rainbow: null, selected: null, pointed: null, donos: [], hold: null } satisfies Partial<ChatState>)
   },
   'agents/receipt': (s, ev) => {
     if ((onAir(s.desk).panes[`term:${ev.term as TermNo}`] ?? 0) <= 0) return
