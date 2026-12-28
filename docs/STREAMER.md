@@ -163,7 +163,7 @@ entertainment is what the stream shows times how you engage, five factors multip
   "the most entertaining is if you cycle between happy and frustrated a lot. But being happy most of the time". A
   neutral face held for a while before the camera reads bored, which costs, and so does long frustration. On keys the face
   reads bored once nothing has been touched for 30 seconds.
-- **Chat.** The share of chat's asks you answered lately.
+- **Chat.** Whether you have answered anybody in the last minute. A question you leave costs nothing.
 - **Two tracks.** Talking while you type prompts fills a combo. A full combo is a moment: chat spams "HOW". Reading your
   prompt aloud is one track, not two.
 
@@ -172,7 +172,7 @@ most and what to press: a game idle on stream ("Gacha Gamblor idle while you typ
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
-microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel ("Chat wants a bigger ball": the next
+microphone, Alt+1 and a Say line), a bored face, somebody who waits for an answer, balls that are small for the channel ("Chat wants a bigger ball": the next
 bet is `]` away and the money can stand it), Deadwatch that chat misses, another source that would hold chat better
 than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out), the duller
 of two things that share the stream ("Old code takes half the stream", Alt+Backspace takes it off), or a guest who has
@@ -481,17 +481,28 @@ small ones between are money and no card. It is a line, from $200 a card, and fr
 large, which stops at the top of the feed for six seconds while the lines run on behind it (`ui/windows/chat/donations.ts`).
 Below the feed is the tray of what waits on you:
 
-- **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
-  keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants
-  something done, such as a game on half the stream, your face filling it, or a bigger bet. Each ask has a clock, and a
-  reply can misread it. A new ask or rainbow name joins the tray above the cards already there, so they do not move
-  under the pointer.
-- **A guest's line,** while one is on call, with three ways to answer it.
+- **Somebody asks**, one viewer at a time: a question, or a demand for something else on the stream, your face filling it or a
+  bigger bet, which is also met by doing it. The card has three answers, in any order: an honest one, a bluff, and one to
+  something you misheard ("when? 1945, history was my best subject"). All three pay the same. Click one (the press answers),
+  press 1, 2 or 3 while chat has the keys, press T while a game has them, which gives the misheard one, or select the card and
+  talk; typing or saying a word of it answers too. The next comes four to eight seconds later, and none comes back while there
+  is another that fits. An unanswered one pales and is gone, for nothing. For 30 seconds after the stream shows something new,
+  nobody demands something else. The words are in `content/asks.ts`, and know which build is up.
+- **A guest's line,** while one is on call, with three answers of the same three kinds.
 - **A rainbow name.** Now and then a viewer with a rainbow name arrives. Shout them out before they leave: say their
   name, type it, or point at it and talk. Alt+S starts a typed shout-out from any window; once the name has left, it
   says so instead, and a shout-out line still in the Say box says the name left. A shout-out draws viewers,
   money and a burst of chat. (user, 2026-12-14) "if you shout out to that audience member, generally good things
   happen."
+
+**Your answer is heard.** You say it over your head, in the voice you picked, under the question it answers, and it counts as
+talk. Then the asker has the last word, there and in chat, and what you misheard goes round chat for a while.
+
+**Nothing runs out while a game has both your hands**: a wave of Deadwatch or a playtest (`handsFull()` in
+`sim/systems/senses`). The clock of an ask, a name, a wrong turn, a guest's line and a letter stands still, Claude waits where
+he took the wrong turn, and what needs other keys (a name, a wrong turn, an **Allow?**) comes only once your hands are free:
+between two rounds, while you are down, after the match or the drive, one at a time and three seconds apart. A question still
+comes, over your head with a T beside it. At the slot machine and in a terminal everything goes on at once.
 
 The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus you type your own words in
 it, and Enter has them said out loud by the voice you picked while setting up. (user, 2026-12-22) "you can type and it'll
@@ -546,8 +557,9 @@ run out drops the meter to half. Accepting starts the event at once. For half a 
 like half a day.") the guest is on a call: they have a column of the stream with your face, and the rest of it makes room.
 Code on stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
 price, every prompt lands as a full ramble's brief, and interest jumps. Their lines want answers: say their name or a
-word of the line, send the Say box's reply to them, press T while a game has your keys, or click a reply on their card
-in chat's tray. The reply the keys send wears its key. A line left on read cuts the call short. When they go, what they
+word of the line, send the Say box's reply to them, press T while a game has your keys or 1, 2 or 3 while chat has them, or
+click a reply on their card in chat's tray; a viewer's question stands back meanwhile. The reply the keys send wears its key. A misheard one pays as the others do, and gets a look from them. A line
+left on read cuts the call short. When they go, what they
 lifted goes down over 20 seconds (`AUDIENCE.guestsGlideSec`). Events never overlap,
 and the guests take turns, so nobody comes twice before everyone has come.
 
@@ -640,7 +652,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+T, Alt+C | Type or mash the prompts; another terminal. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
-| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest's line is open there, T answers it instead, playing or not. |
+| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest or a viewer waits for an answer, T gives it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
@@ -651,8 +663,8 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
 short line about the game, about as long as a shout, and it never banks. It counts only while your hands play: a ball
 dropped by hand lately, active play in Deadwatch, or input to the playtest. (user, 2026-12-14) "if you're playing and
-you're engaging and you're responding, you still have to talk and respond to people in the chat". With a guest's line
-open, T is your reply to them: it answers the line and goes on the air whether or not your hands play.
+you're engaging and you're responding, you still have to talk and respond to people in the chat". With a guest or a
+viewer waiting, T is your answer to them, and goes on the air whether or not your hands play.
 
 The hard way to play is two streams at once. (user, 2026-12-14) "if you're really an expert, the challenge is in talking
 to the audience about [Gacha Gamblor] while typing prompts suggested in the same style into Claude. This is really
@@ -773,7 +785,7 @@ them.
   checks every sim file, and the side-game engines and content the sim imports, for these rules.
 - Chat's words are `content/chat.ts`, and `sim/systems/chat/` picks them: `feed.ts` the lines, `words.ts` what was said
   lately, `stage.ts` which moment owns chat, `moments.ts` the answer to each thing viewers see, `heard.ts` the answer to
-  what you say. A kind of moment nobody wrote lines for does not compile. A word of yours that chat throws back is a number
+  what you say, `asks.ts` who wants something of you and what comes of your answer (`content/asks.ts`). A kind of moment nobody wrote lines for does not compile. A word of yours that chat throws back is a number
   in its line, and the page fills it from memory (`ui/windows/chat/heard.ts`), so it is in no save.
 - The fast games run at frame rate in their views and report to the sim through actions. Deadwatch sends
   `deadwatch/report` about once a second. A playtest's drive runs in the Roblox window and sends `build/moment`,

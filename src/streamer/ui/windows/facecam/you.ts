@@ -55,6 +55,8 @@ function alone(): PoseInput {
   const s = getState()
   const now = performance.now() / 1000
   feel(now)
+  const e = exchangeNow(s)
+  if (e) return answering(e, s.clock.sec)
   const shown = shownOn(s.desk)
   if (shown.includes('facecam')) return {}
   const away = faceSide(s) === 'left' ? 1 : -1 // where the stream is from your corner of it
@@ -69,8 +71,6 @@ function alone(): PoseInput {
         : { x: 0.6 * away, y: -0.7, yaw: 9 * away, pitch: 8 }
   // Following what moves there.
   const dart = Math.sin(now * 1.3) * 0.16 + Math.sin(now * 3.1) * 0.08
-  const e = exchangeNow(s)
-  if (e) return answering(e, s.clock.sec)
   const pose: PoseInput = {
     eyes: { lookX: at.x + dart, lookY: at.y + dart * 0.4 },
     head: { yaw: at.yaw + Math.sin(now * 0.7) * 3, pitch: at.pitch + Math.sin(now * 0.9) * 1.5 },

@@ -410,7 +410,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       text: 'what did he just change', keys: 'change changed everything wheels',
       honest: ["I'll know when I hit it", 'with the face'],
       bluff: ['only the bad parts', 'there was more bad than i thought'],
-      misheard: ['spare change? in the couch. leave me the coins with holes', 'CHANGE. in the CODE', 'leave me the ones with holes'],
+      misheard: ["did he change clothes? he doesn't own clothes. SHOULD HE", 'the CODE. ...a small vest maybe', 'should he'],
     },
   ],
 
@@ -507,7 +507,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       text: 'is it multiplayer', keys: 'multiplayer friends online solo',
       honest: ['it can barely handle one', 'one what'],
       bluff: ['millions', 'of bugs'],
-      misheard: ['multi layer? like a cake? yes', 'can i play it with FRIENDS', 'like a cake. yes'],
+      misheard: ['multi layer? yes. sponge, cream, sponge', 'can i play it with FRIENDS', 'sponge, cream, sponge'],
     },
     {
       text: 'whats ur favorite part of the game', keys: 'favorite part fun loading',
@@ -533,7 +533,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       text: 'where is the game', keys: 'floor game here coming', on: ['baseplate'],
       honest: ["that's it. that's the floor", 'nice floor'],
       bluff: ["it's invisible for now", 'so is my refund'],
-      misheard: ['the grain? in the bowl. he eats at six', 'WHO eats at six', 'he eats at six'],
+      misheard: ['the jam? behind the milk. who finished the bread', 'the GAME. ...it was me', 'who finished the bread'],
     },
     {
       text: 'is it just a floor', keys: 'floor yes big', on: ['baseplate'],
@@ -707,7 +707,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       text: 'can the mouse eat the cheese', keys: 'eat cheese no mouse', on: MICE,
       honest: ['then what does it stand on', 'oh'],
       bluff: ["it's on a diet", 'its on a CHEESE'],
-      misheard: ["can the boss eat the cheese? it's his cheese", 'WHAT boss', 'its his cheese'],
+      misheard: ["can the moose meet the geese? I'll ask. no promises", 'the MOUSE. but keep me posted', 'ill ask. no promises'],
     },
     {
       text: 'whats his name', keys: 'name mouse dennis', on: MICE,
@@ -1028,13 +1028,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       text: 'who does ur graphics', keys: 'graphics claude art', needs: 'game',
       honest: ['Claude. blindfolded', 'it adds up'],
       bluff: ['a guy in Paris', 'the guy in paris says no'],
-      misheard: ['my giraffes? nobody does them. they do themselves', 'GRAPHICS', 'they do themselves'],
-    },
-    {
-      text: 'whats the green light for', keys: 'light green happy smile',
-      honest: ['it tells me to smile', 'thats so sad'],
-      bluff: ["it's just my aura", 'ur aura has a cable'],
-      misheard: ["the green knight? he's fine. he's in the shed", 'WHO is in the shed', 'hes in the shed'],
+      misheard: ['my giraffes? they do their own hair', 'GRAPHICS', 'they do their own hair'],
     },
   ],
 }
@@ -1078,10 +1072,10 @@ export const DEMANDS: Readonly<Record<Want, readonly AskDef[]>> = {
       misheard: ['my cousin misses me? which one. the loud one?', 'im the loud one', 'which one. the loud one'],
     },
     {
-      text: 'gamble time', keys: 'time gamble soon later',
+      text: 'bet time', keys: 'time bet soon later',
       honest: ["I'm working. look at me, working", 'i dont like it. stop'],
       bluff: ["I don't know that word", 'its on ur search history'],
-      misheard: ["bedtime? already? I haven't brushed", 'GAMBLE', 'i havent brushed'],
+      misheard: ["bedtime? already? I haven't brushed", 'BET. TIME.', 'i havent brushed'],
     },
   ],
 
@@ -1118,7 +1112,7 @@ export const DEMANDS: Readonly<Record<Want, readonly AskDef[]>> = {
     },
     {
       text: 'add a zero', keys: 'zero add no more', needs: 'biggerBet',
-      honest: ['zero is where this ends', 'poetry'],
+      honest: ["I'm out of zeros", 'use an o'],
       bluff: ['I did. in front', 'thats 0100'],
       misheard: ['a zero? I have some left over from school', 'at the END of the BET', 'left over from school'],
     },

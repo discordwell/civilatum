@@ -20,6 +20,7 @@ import { emit } from '../../util'
 import { bump, sourceValue, wantedOnAir } from '../audience'
 import { hasPane, shownOn } from '../desk'
 import type { PaneId, Source } from '../desk/types'
+import { openLine } from '../guests'
 import { SENSES, handsFull, sayAloud } from '../senses'
 import { LAUGHS, fill, remark, say } from './feed'
 import { answersAsk } from './match'
@@ -123,7 +124,7 @@ export function openAsk(s: GameState, d: AskDef, wants: Want | null = null): Ask
   const now = s.clock.sec
   const ask: Ask = {
     ...{ id: line.id, from, hue: hueOf(from), text: d.text, keys: d.keys.split(' '), replies, quote: d.misheard[2] },
-    ...{ wants, betAt: s.audience.inputs.gacha.bet, at: now, until: now + CHAT.askSec, talk: 0 },
+    ...{ wants, betAt: s.audience.inputs.gacha.bet, at: now, until: now + CHAT.askSec, stood: 0, talk: 0 },
   }
   c.ask = ask
   c.asksSeen.push(d.text)
@@ -138,16 +139,23 @@ function micTalking(s: GameState): boolean {
   return v.config.mic !== 'off' && v.voice.speaking && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec
 }
 
+/** A guest has asked him something meanwhile: the viewer's question stands back until that is answered. */
+const waits = (s: GameState): boolean => openLine(s) !== null
+
 export function tickAsk(s: GameState, dt: number): void {
   const c = s.chat
   const on = shownOn(s.desk).join()
   if (on !== c.air.on) c.air = { on, at: s.clock.sec }
   const { ask } = c
   if (!ask) return
-  if (handsFull(s)) {
+  const full = handsFull(s)
+  if (full || waits(s)) {
     ask.at += dt
     ask.until += dt
   }
+  // T could have answered it all through the wave: once that is over it does not stay for another.
+  if (full) ask.stood += dt
+  else if (ask.stood >= CHAT.stoodSec) ask.until = Math.min(ask.until, s.clock.sec + CHAT.lastCallSec)
   if (ask.wants && met(s, ask, ask.wants)) return over(s, ask, 'met', CHAT.demandPoints)
   if (ask.id === aim(s) && micTalking(s) && (ask.talk += dt) >= CHAT.answerTalkSec) return ownWords(s, ask)
   if (s.clock.sec > ask.until) over(s, ask, 'faded', 0)
@@ -192,7 +200,7 @@ const ownWords = (s: GameState, ask: Ask): void => over(s, ask, 'answered', wort
 /** Words he said or typed: one of the ask's own, or its asker's name, answers it. */
 export function heardByAsker(s: GameState, words: readonly string[]): void {
   const { ask } = s.chat
-  if (ask && answersAsk(words, ask.keys, ask.from)) ownWords(s, ask)
+  if (ask && !waits(s) && answersAsk(words, ask.keys, ask.from)) ownWords(s, ask)
 }
 
 function over(s: GameState, ask: Ask, end: AskEnd, points: number, r: Reply | null = null): void {

@@ -10,6 +10,8 @@
 import { useSyncExternalStore } from 'react'
 import { CALLOUT_LINES, SHOUTOUT_SAY } from '../content/chat'
 import { MAIL_BY_ID } from '../content/mail'
+import { fillChannel } from '../identity/channel'
+import { channel } from '../identity/record'
 import { canSay } from '../sim/systems/chat/needs'
 import { keyedReply, openLine } from '../sim/systems/guests'
 import { SENSES } from '../sim/systems/senses'
@@ -189,7 +191,8 @@ const BEGINS_SEC = 2
 const BACK_SEC = 0.5
 const STAYS_SEC = 3.2
 
-function answers(s: GameState, says: string, misheard: boolean, asker: Exchange['asker'] = null): void {
+function answers(s: GameState, reply: string, misheard: boolean, asker: Exchange['asker'] = null): void {
+  const says = fillChannel(reply, channel())
   callout = null
   exchange = { asker, says, misheard, day: s.clock.day, at: s.clock.sec, heard: false, done: null }
   if (s.senses.config.mic === 'off') sample(says)

@@ -134,6 +134,9 @@ export const CHAT = {
   /** The next comes so long after the last one closed. */
   askGap: [4, 8] as const,
   askSec: 15,
+  /** One that has stood through a wave this long has so many seconds left after it: the next wants its turn. */
+  stoodSec: 20,
+  lastCallSec: 5,
   /** A demand rather than a question this often, when some other source would do better on stream. */
   demandOdds: 0.4,
   /** A question is about what is on the stream this often, while there is one nobody has asked. */
@@ -155,7 +158,7 @@ export const CHAT = {
   lettersPerSec: 15,
   /** The asker first, then everybody, in seconds after his last word. */
   backDelay: [0.5, 0.9] as const,
-  crowdDelay: [0.7, 3.2] as const,
+  crowdDelay: [1.1, 3.6] as const,
   /** Viewers who quote a misheard answer at once, faces that laugh and for how long, and when somebody comes back to it. */
   quotes: 4,
   laughs: 5,

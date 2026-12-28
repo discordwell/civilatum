@@ -71,6 +71,7 @@ export interface Ask {
   betAt: number // the Gacha bet when it opened: a 'bet' demand wants more
   at: number
   until: number
+  stood: number // seconds its clock stood still because a game had both his hands
   talk: number // seconds talked while aimed at it
 }
 

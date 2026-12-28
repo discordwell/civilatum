@@ -154,7 +154,7 @@ export const AUDIENCE = {
   faceMax: 1.2,
   // Answering somebody lifts the stream for a minute, and leaving a question costs nothing. Until 2026-12-28 this went by the
   // share of the asks answered, down to 0.8, and whoever fought or drove while three of them ran out lost chat for it.
-  chatAnswered: 1.1,
+  chatAnswered: 1.05,
   chatQuiet: 0.95,
   twoTrackGain: 0.25, // two-track = 1 + 0.25 combo credit
   twoTrackFullBump: 3, // "HOW"

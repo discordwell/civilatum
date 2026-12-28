@@ -35,18 +35,21 @@ function startShoutOut(): void {
   for (const a of shoutOut(getState()) ?? []) act(a)
 }
 
-/** Chat's own keys while it has focus: 1, 2, 3 say a reply to the ask; Up and Down walk the tray. */
+/** Chat's own keys while it has focus: 1, 2, 3 say a reply, to a guest first; Up and Down walk the tray. */
 export function chatKey(k: KeyPress): boolean {
   if (k.repeat) return false
   const digit = /^(?:Digit|Numpad)([1-3])$/.exec(k.code)?.[1]
   if (digit) {
     // Once a line is begun a digit is part of it.
-    if (!getState().chat.ask || typedText() !== '') return false
-    act({ type: 'chat/reply', option: Number(digit) - 1 })
+    if (typedText() !== '') return false
+    const option = Number(digit) - 1
+    const line = openLine(getState())
+    if (!line && !getState().chat.ask) return false
+    act(line ? { type: 'guests/answer', id: line.id, option: option as 0 | 1 | 2 } : { type: 'chat/reply', option })
     return true
   }
   if (k.code === 'ArrowUp' || k.code === 'ArrowDown') {
-    const step = trayStep(getState().chat, k.code === 'ArrowUp' ? -1 : 1)
+    const step = trayStep(getState(), k.code === 'ArrowUp' ? -1 : 1)
     if (step) act(step)
     return true
   }
@@ -173,7 +176,7 @@ export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: 
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <span>{say}</span>
+              <span>{fillChannel(say, channel())}</span>
               {capOf(i) && <kbd className="sm-key">{capOf(i)}</kbd>}
             </li>
           ))}
@@ -248,7 +251,7 @@ export default function ChatBody({ focused }: BodyProps) {
 
   const picked = usePicked()
   // Newest on top, the order Up and Down walk (tray.ts).
-  const cards = trayCards(c)
+  const cards = trayCards(s)
 
   // What waits in the tray is not also in the feed.
   const open = new Set(cards.map((x) => x.id))
@@ -310,7 +313,7 @@ export default function ChatBody({ focused }: BodyProps) {
                 now={now}
                 selected={x.id === c.selected}
                 keys={focused}
-                inPlay={handsOnGame(s) !== null && !openLine(s)}
+                inPlay={handsOnGame(s) !== null}
                 picked={null}
                 seed={s.seed}
               />
