@@ -12,7 +12,9 @@ import { Offline } from './opening/Offline'
 import { EndingScreen } from './screens/EndingScreen'
 import { Paused } from './screens/Screens'
 import { SummaryScreen } from './screens/SummaryScreen'
+import { GearCheck } from './senses/GearCheck'
 import { installSenses } from './senses/bridge'
+import { gearOpen } from './senses/gearOpen'
 import { pauseStream, startTicker, useGame } from './store'
 
 /**
@@ -24,16 +26,18 @@ export function PhaseScreen() {
   switch (s.clock.phase) {
     case 'offline':
       return s.clock.day === 1 ? <DayOne s={s} /> : <Board><Offline /></Board>
-    case 'live':
+    case 'live': {
+      const gear = gearOpen()
       return (
         <>
-          {/* Behind the pause card nothing can be pressed, and Tab stays on the card. */}
+          {/* Behind the pause card and the gear check nothing can be pressed, and Tab stays on them. */}
           <div style={{ display: 'contents' }} {...(s.clock.paused && { inert: '' })}>
             {s.clock.day === 1 ? <DayOne s={s} /> : <LiveScreen />}
           </div>
-          {s.clock.paused && <Paused s={s} />}
+          {s.clock.paused && (gear ? <GearCheck s={s} on={gear} /> : <Paused s={s} />)}
         </>
       )
+    }
     case 'summary':
       return <SummaryScreen />
     case 'won':

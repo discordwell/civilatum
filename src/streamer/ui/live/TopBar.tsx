@@ -1,6 +1,5 @@
 // The top bar. Left to right: LIVE, chat's interest (the biggest), viewers, money, the line that says what to do about it,
 // and at the right, small, the four layouts, the senses, the sound and the clock.
-import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useChannel } from '../../identity/record'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
@@ -10,13 +9,12 @@ import type { LayoutSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
-import { useGrid } from '../desk/grid'
-import type { Grid } from '../desk/grid'
-import { faceBox, faceCut, slots } from '../desk/stream'
-import { GearPanel } from '../senses/GearPanel'
+import { altCap } from '../KeyCap'
 import { isFailed, useSenses } from '../senses/bridge'
 import type { SenseKind } from '../senses/bridge'
+import { openGear } from '../senses/gearOpen'
 import { act } from '../store'
+import { leaving } from './loud'
 import { SoundButton } from './SoundButton'
 import { ExcitementLine, NEAR_ZERO, WhyLine, excitementShown, useWhy } from './WhyLine'
 
@@ -141,76 +139,34 @@ function Layouts({ s }: { s: GameState }) {
   )
 }
 
-/** The panel's width (gear.css), and the air beside it. */
-const GEAR = { w: 340, gap: 10 }
-
-/** Where the gear check stands, from the bar's left: over the stream beside your face, which it is about. */
-function gearAt(s: GameState, g: Grid): number {
-  const slot = slots(s, g).find((x) => x.pane === 'facecam')
-  const face = faceCut(s) ? faceBox(s, g) : slot ? { x: slot.x + slot.w / 2 - g.sh * 0.42, w: g.sh * 0.84 } : { x: g.sw, w: 0 }
-  const left = face.x - GEAR.gap - GEAR.w
-  const right = face.x + face.w + GEAR.gap
-  return Math.round(left >= 0 ? left : right + GEAR.w <= g.sw ? right : 0)
-}
-
-/**
- * The microphone and the camera: each icon opens the gear check under it, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
- */
+/** The microphone and the camera, which open the gear check on theirs, and the sound. */
 export function Senses({ s }: { s: GameState }) {
-  const g = useGrid()
   const c = s.senses.config
   const st = useSenses()
-  const [open, setOpen] = useState<SenseKind | null>(null)
-  const box = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const away = (e: PointerEvent): void => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(null)
-    }
-    const esc = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      setOpen(null)
-    }
-    window.addEventListener('pointerdown', away)
-    window.addEventListener('keydown', esc, true)
-    return () => {
-      window.removeEventListener('pointerdown', away)
-      window.removeEventListener('keydown', esc, true)
-    }
-  }, [open])
-  const flip = (k: SenseKind) => () => setOpen(open === k ? null : k)
+  const open = (k: SenseKind) => () => openGear(s, k).forEach(act)
   const problem = (k: SenseKind) => (isFailed(st[k]) ? ' problem' : '')
   return (
-    <span className="sm-senses" data-cell="senses" ref={box}>
-      <button
-        className={`sm-sense-btn${c.mic === 'off' ? '' : ' on'}${open === 'voice' ? ' open' : ''}${problem('voice')}`}
-        title={c.mic === 'off' ? 'Microphone off: type in chat to talk. Click to change it.' : 'Microphone'}
-        aria-label="Microphone"
-        aria-expanded={open === 'voice'}
-        onClick={flip('voice')}
-      >
-        <Icon name="mic" />
-      </button>
-      <button
-        className={`sm-sense-btn${c.camera ? ' on' : ''}${open === 'camera' ? ' open' : ''}${problem('camera')}`}
-        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click to change it.'}
-        aria-label="Camera"
-        aria-expanded={open === 'camera'}
-        onClick={flip('camera')}
-      >
-        <Icon name="face" />
-      </button>
+    <span className="sm-senses" data-cell="senses">
+      <span className="sm-gear-keyed">
+        <button
+          className={`sm-sense-btn${c.mic === 'off' ? '' : ' on'}${problem('voice')}`}
+          title={`${c.mic === 'off' ? 'Microphone off: type in chat to talk' : 'Microphone on'} (${altCap('G')})`}
+          aria-label="Microphone"
+          onClick={open('voice')}
+        >
+          <Icon name="mic" />
+        </button>
+        <button
+          className={`sm-sense-btn${c.camera ? ' on' : ''}${problem('camera')}`}
+          title={`${c.camera ? 'Camera on' : 'Camera off: = grins, - rages'} (${altCap('G')})`}
+          aria-label="Camera"
+          onClick={open('camera')}
+        >
+          <Icon name="face" />
+        </button>
+        <b aria-hidden="true">G</b>
+      </span>
       <SoundButton />
-      {open && (
-        <div className="sm-gear-pop" style={{ left: gearAt(s, g) }} role="dialog" aria-label="Gear check">
-          <div className="sm-gear-pop-head">
-            <h2>Gear check</h2>
-            <kbd className="sm-key">Esc</kbd>
-          </div>
-          <GearPanel focus={open} />
-        </div>
-      )}
     </span>
   )
 }
@@ -234,8 +190,8 @@ export function TopBar({ s }: { s: GameState }) {
       <Interest s={s} />
       <Viewers s={s} />
       <Money s={s} />
-      {/* A light says what to do: nothing else does while it is on. */}
-      <span className="sm-bar-say">{s.lights.on ? null : why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
+      {/* A light says what to do, and so does chat leaving: nothing else does then. */}
+      <span className="sm-bar-say">{s.lights.on || leaving(s) !== null ? null : why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
       <span className="sm-bar-gear">
         <Layouts s={s} />
         <hr />

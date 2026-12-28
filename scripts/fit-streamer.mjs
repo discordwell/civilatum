@@ -1,6 +1,7 @@
 // Does everything on Streamer Mode's live screen fit where it is drawn, at the window sizes players have? In a real
-// browser, at five sizes, over the desks a run passes through and every pair the stream can show, it says which text is
-// under 12 pixels or cut, what leaves the window, and what lies over chat. It exits 1 if it finds any.
+// browser, at eight sizes, over the desks a run passes through and every pair the stream can show, it says which text is
+// under 12 pixels or cut, what leaves the window, and what lies over chat; then whether a game goes blank while it
+// changes size. It exits 1 if it finds any.
 //
 //   npx vite --port 5421 &
 //   node scripts/fit-streamer.mjs http://localhost:5421/ [1440x900,1280x720]
@@ -9,7 +10,7 @@
 import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5421/'
-const SIZES = (process.argv[3] ?? '1100x650,1280x720,1440x900,1920x1080,2560x1080').split(',').map((s) => s.split('x').map(Number))
+const SIZES = (process.argv[3] ?? '1000x600,1100x650,1280x720,1440x900,1920x1080,2560x1080,1180x980,1000x1300').split(',').map((s) => s.split('x').map(Number))
 const LEAST = 12
 
 /** What a terminal shows, by hand: its longest question, its longest wrong turn, a crash; and the lights. */
@@ -52,6 +53,8 @@ const DESKS = [
   ['agents', 'questions and turns in the row', "calm(); show('gacha'); ask(T[0]); turn(T[1]); ask(T[2])"],
   ['agents', 'a question on half the stream', "calm(); layout(1, 'term:1'); ask(T[0])"],
   ['agents', 'a wrong turn on half the stream', "calm(); layout(1, 'term:1'); turn(T[0])"],
+  ['agents', 'a question beside the mail on the stream', "calm(); pair('term:1', 'inbox'); ask(T[0])"],
+  ['agents', 'a wrong turn beside the mail on the stream', "calm(); pair('inbox', 'term:1'); act({ type: 'desk/focus', pane: 'term:1' }); turn(T[0])"],
   ['agents', 'a light over a question', "calm(); layout(1, 'term:1'); ask(T[0]); light('angry')"],
   ['agents', 'a light over a prompt', "calm(); term('term:1'); light('happy')"],
   ['agents', 'a crash', "calm(); layout(1, 'term:1'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
@@ -62,6 +65,8 @@ const DESKS = [
   ['midRun', 'Flip Lot beside Gacha at the right', "s.guests.visit = null; pair('roblox', 'gacha')"],
   ['midRun', 'Deadwatch beside Gacha at the right', "pair('deadwatch', 'gacha')"],
   ['midRun', 'Flip Lot on a third beside Gacha', "pair('roblox', 'gacha'); act({ type: 'desk/cut', pane: 'roblox', by: -1 })"],
+  ['midRun', 'an empty inbox', "layout(1, 'inbox'); s.inbox.mail = []; s.inbox.open = null"],
+  ['midRun', 'Auto-Spin for sale on half the stream', "s.money.balance = 124000; layout(1, 'gacha')"],
   ['midRun', 'Auto-Spin on half the stream', "s.gacha.autoOwned = true; s.gacha.auto = false; layout(1, 'gacha')"],
   ['midRun', 'a playtest beside Gacha at the right', "pair('roblox', 'gacha'); act({ type: 'build/playtest' })"],
   ['lateRun', 'a question over your face', "layout(2, 'term:1'); ask(T[0])"],
@@ -127,12 +132,15 @@ function look(least) {
   for (const el of document.querySelectorAll('.sm-yesno button, .gg-ctl button')) if (el.scrollWidth > el.clientWidth + 1) say(el, 'words out of their button')
   // Everything in the work row is there to be read and pressed.
   const row = document.querySelector('.sm-row-work')?.getBoundingClientRect()
-  for (const el of document.querySelectorAll('[data-row]')) if (row && el.getBoundingClientRect().height < row.height * 0.26) out.push(`a strip in the row: ${el.dataset.row}`)
+  for (const el of document.querySelectorAll('[data-row]')) {
+    const r = el.getBoundingClientRect()
+    if (r.height < 36 || r.height > r.width * 1.7) out.push(`a strip in the row, ${Math.round(r.width)}x${Math.round(r.height)}: ${el.dataset.row}`)
+  }
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
   if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
   // What a terminal asks is whole.
-  for (const el of document.querySelectorAll('.sm-place.ask .big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
+  for (const el of document.querySelectorAll('.sm-place.ask .big, .tm-big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
   for (const el of document.querySelectorAll('.tm-card')) {
     const over = el.closest('.tm-log').getBoundingClientRect().top - el.getBoundingClientRect().top
     if (over > 2) say(el, `a question cut by ${Math.round(over)} px`)
@@ -160,6 +168,34 @@ function look(least) {
   return [...new Set(out)]
 }
 
+/** Run in the page: the pictures of a game that were blank as they were about to be shown, while a terminal came and went beside it. */
+async function blanks(game) {
+  const { act, refresh } = window.streamer
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  act({ type: 'desk/show', pane: game })
+  act({ type: 'desk/air', pane: game, zone: 'fill' })
+  refresh()
+  await wait(1500)
+  const canvas = document.querySelector(`.sm-part[data-pane="${game}"] canvas`)
+  const small = Object.assign(document.createElement('canvas'), { width: 24, height: 24 }).getContext('2d', { willReadFrequently: true })
+  let seen = 0
+  let blank = 0
+  const watch = new ResizeObserver(() => {
+    small.clearRect(0, 0, 24, 24)
+    small.drawImage(canvas, 0, 0, 24, 24)
+    seen++
+    if (small.getImageData(0, 0, 24, 24).data.every((x, i) => i % 4 === 3 || x === 0)) blank++
+  })
+  watch.observe(canvas)
+  for (const zone of ['right', 'off', 'right', 'off']) {
+    act({ type: 'desk/air', pane: 'term:1', zone })
+    refresh()
+    await wait(500)
+  }
+  watch.disconnect()
+  return { seen, blank }
+}
+
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
 let bad = 0
 for (const [width, height] of SIZES) {
@@ -181,6 +217,14 @@ for (const [width, height] of SIZES) {
     for (const f of found) console.log(`${width}x${height} ${name}: ${f}`)
   }
   await page.close()
+}
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+for (const game of ['gacha', 'roblox', 'deadwatch']) {
+  await page.goto(`${base}?game=streamer&fixture=midRun&seed=7&voice=fake&speech=fake&camera=fake`)
+  await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
+  const { seen, blank } = await page.evaluate(blanks, game)
+  // The observer's first call is not a change of size.
+  if (blank > 1 || seen < 2) (bad++, console.log(`${game}: ${blank} of ${seen} pictures blank while it changed size`))
 }
 await browser.close()
 console.log(bad ? `${bad} found` : 'everything fits')

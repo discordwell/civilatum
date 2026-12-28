@@ -1,6 +1,7 @@
 // The crash that has a terminal for fifteen seconds, and knows exactly whose fault it was.
 import type { CSSProperties } from 'react'
 import type { Crash as Words } from '../../../../content/coding'
+import { FACE_HEAD, FACE_WIDE } from '../../../desk/grid'
 import type { Cover } from '../../camCover'
 import './scenes.css'
 
@@ -14,14 +15,14 @@ function restartProgress(sec: number): number {
   return 1
 }
 
-/** What is written stands clear of your face: over it in a narrow terminal, else beside it. */
+/** What is written stands clear of your face, and at the foot of the sign on its chest: over it in a narrow terminal, else beside it. */
 function clearOf(cover: Cover | null, over: boolean): CSSProperties {
   if (!cover) return {}
-  const at = over ? { '--foot': `${cover.h}px` } : cover.x > 8 ? { '--free': `${cover.x - FACE_AIR}px` } : { '--from': `${cover.w}px` }
+  const sign = Math.round(cover.h * (FACE_WIDE - FACE_HEAD)) // it is as wide as the sticker, and the head is not
+  const { x, w, h } = cover
+  const at = over ? { '--foot': `${h}px` } : x > 8 ? { '--free': `${x}px`, '--free-foot': `${x - sign}px` } : { '--from': `${w}px`, '--from-foot': `${w + sign}px` }
   return at as CSSProperties
 }
-/** Between the words' left margin and the face. */
-const FACE_AIR = 34
 
 /**
  * `sec`: seconds since it went down, 0..15, about twenty new values a second.

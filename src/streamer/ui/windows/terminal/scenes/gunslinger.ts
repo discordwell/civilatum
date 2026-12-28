@@ -334,13 +334,22 @@ function dusk(g: Ctx, W: number, H: number, ground: number, sunX: number, t: num
   }
 }
 
-/** Draws second `t` of it on a canvas of W x H pixels. `calm`: no shaking and no flash (prefers-reduced-motion). */
-export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boolean): void {
+/** The room he needs to each side of his middle: an arm at the left, the gun at the right. */
+const REACH = { left: 31, right: 52 }
+
+/**
+ * Draws second `t` of it on a canvas of W x H pixels. `calm`: no shaking and no flash (prefers-reduced-motion).
+ * `face`: what your face covers of its width, at one side of it.
+ */
+export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boolean, face: { from: number; to: number } | null): void {
   g.imageSmoothingEnabled = false
   g.setTransform(1, 0, 0, 1, 0, 0)
   g.globalAlpha = 1
   const ground = H - Math.max(14, Math.round(H * 0.1))
-  const home = Math.round(W * 0.47)
+  const usual = Math.round(W * 0.47)
+  const atRight = face !== null && face.from + face.to > W
+  const free = !face ? [0, W] as const : atRight ? [0, face.from] as const : [face.to, W] as const
+  const home = Math.round(Math.max(free[0] + REACH.left, Math.min(usual, free[1] - REACH.right)))
 
   const since = t - BEAT.fire
   const slam = t - BEAT.word - 0.16
@@ -349,7 +358,7 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   const sy = Math.round(Math.cos(t * 81) * jolt)
   g.save()
   g.translate(sx, sy)
-  dusk(g, W, H, ground, Math.round(W * 0.24), t)
+  dusk(g, W, H, ground, Math.round(W * 0.24) + home - usual, t)
 
   // ---- how he stands at this second ----
   const p: Pose = { x: home, ground: ground + 7, bob: 0, squash: 0, lean: 0, step: -1, eyes: 'open', look: 0, mouth: 'none', cheeks: 0, hat: 0, hatTilt: 0, left: [-25, 8], right: [25, 8] }
@@ -518,7 +527,7 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   }
   const mouthX = home + 8
   const mouthY = bodyY + 20
-  if (t > BEAT.blow) plume(g, home + 27, mouthY - 16, t, BEAT.blow, 0.95, Math.min(W * 0.36, W - home - 36))
+  if (t > BEAT.blow) plume(g, home + 27, mouthY - 16, t, BEAT.blow, 0.95, Math.min(W * 0.36, Math.max(24, free[1] - home - 36)))
   ring(g, mouthX + 10, mouthY - 12, t, BEAT.again + 0.1, W * 0.62, wy + lh * 0.9)
   // Feet kick up dust as he comes in, and where he stops.
   for (let i = 0; i < 7; i++) {

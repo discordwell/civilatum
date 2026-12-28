@@ -206,6 +206,10 @@
 .sm-stream > .sm-mood {
   z-index: 26;
 }
+/* The number on your face comes first. */
+.sm-desk.alt .sm-stream > .sm-mood {
+  z-index: 24;
+}
 
 /* Nothing on it yet (StreamView.tsx Standby). */
 .sm-standby {
@@ -278,7 +282,7 @@
 .sm-live.dying .sm-chat-col {
   filter: grayscale(1) brightness(0.75);
 }
-.sm-live.dying :is(.sm-tile:not(.saves), .sm-place) {
+.sm-live.dying :is(.sm-tile:not(.saves), .sm-place, .sm-letter) {
   filter: grayscale(1) brightness(0.4);
 }
 .sm-last {
@@ -700,6 +704,7 @@
   place-items: center;
   box-shadow: inset 0 0 0 2px rgba(238, 243, 243, 0.45);
   color: var(--sm-text-2);
+  font-style: normal;
   transition: left 120ms var(--sm-ease), width 120ms var(--sm-ease);
 }
 .sm-lands i.it {
@@ -736,6 +741,18 @@
   bottom: 11px;
   font-size: var(--t20);
   text-shadow: 0 1px 10px #000;
+}
+.sm-carried .tm-passes {
+  margin: 14px 14px 0;
+}
+.sm-carried-you {
+  position: absolute;
+  z-index: 60;
+  height: var(--face);
+  aspect-ratio: 340 / 370;
+  transform: translate(-50%, -50%) rotate(-3deg) scale(0.8);
+  filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
 }
 /* The one it would trade places with. */
 .sm-desk.dragging .sm-tile:hover,

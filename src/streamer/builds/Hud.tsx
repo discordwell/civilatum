@@ -98,7 +98,8 @@ function BuildHud({ s }: { s: DriveState }) {
 }
 
 /**
- * The playtest's own clock, on every build and apart from the build's HUD: the seconds its cap leaves, top centre over
+ * The playtest's own clock, apart from the build's HUD (a score attack counts the same seconds down itself, and there
+ * it only says how the test ends): the seconds its cap leaves, top centre over
  * the sky (under the mirror on Last Exit), red for the last ten; once the goal is reached, that the stamps are kept and
  * what Esc does. play3-first: a new player's first test ended on a 30 s cap he could not see, having driven past the
  * green pad; play3-season: nothing said a reached goal was safe.
@@ -113,6 +114,7 @@ function TestClock({ s }: { s: DriveState }) {
       </div>
     )
   }
+  if (configOf(s).goal.kind === 'score') return null
   return (
     <div className={`bv-left${c.low ? ' bv-left-low' : ''}`} {...COVER}>
       <b>{c.big}</b> {c.small}
@@ -171,7 +173,7 @@ function StuntHud({ s }: { s: DriveState }) {
             <span>{s.goalReached ? 'cleared' : `${thousands(target)} to clear`}</span>
           </div>
           {/* A score attack: a gate only pays points, and its toast says so. */}
-          <div className="bv-stunt-time">
+          <div className={`bv-stunt-time${testClock(s).low ? ' bv-low' : ''}`}>
             <span className="bv-clock" {...gives(readoutBugs(s, 'clock'))}>
               {clock}
             </span>

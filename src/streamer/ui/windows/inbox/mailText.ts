@@ -35,6 +35,12 @@ export function fill(text: string, m: Mail): string {
   )
 }
 
+/** A mail's subject and what it pays, the sum said once: from the end of the subject it stands apart, within it it stays. */
+export function headline(m: Mail): { subject: string; pays: string | null } {
+  const apart = defOf(m).subject.replace(/[,:] \{pay\}$/, '')
+  return { subject: fill(apart, m), pays: m.vars.pay > 0 && !apart.includes('{pay}') ? fmtMoney(m.vars.pay) : null }
+}
+
 /** Stream seconds left today while live; a whole day before the stream. Every deal not done by then is missed. */
 export const dayLeft = (s: GameState): number => (s.clock.phase === 'live' ? CLOCK.liveSec - s.clock.sec : CLOCK.liveSec)
 

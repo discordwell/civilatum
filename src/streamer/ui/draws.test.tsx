@@ -84,6 +84,17 @@ it('the night plays the big win that is the clip of the day', () => {
   expect(drawn().includes('gg-bigwin')).toBe(true)
 })
 
+// Regression (deskcheck3): Claude Auto-Spin was for sale by mouse alone, on a button with no key.
+it('every button of the machine wears its key while the machine has the keys', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  loadState(fixtureState('midRun'))
+  getState().money.balance = 200_000
+  act({ type: 'desk/show', pane: 'gacha' })
+  const buttons = [...drawn().split('class="gg-ctl"')[1]!.split('</section>')[0]!.matchAll(/<button.*?<\/button>/g)].map((m) => m[0])
+  expect(buttons.some((b) => b.includes('gg-buy'))).toBe(true)
+  expect(buttons.filter((b) => !b.includes('gg-cap'))).toEqual([])
+})
+
 // Private windows and blocked site data throw on every read; older builds and other pages leave anything behind.
 it.each(['throws', '{not json', '[1,2]'])('the page opens when browser storage holds %s', async (held) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})

@@ -218,6 +218,9 @@
   color: #fff;
   text-shadow: 0.07em 0.07em 0 #3a1407;
 }
+.bv-stunt-time.bv-low {
+  color: #ff6b5e;
+}
 .bv-stunt-combo {
   display: inline-block;
   margin-top: 0.4em;
@@ -441,7 +444,7 @@
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 0 0.2em #000, 0 0 0.45em rgba(0, 0, 0, 0.8), 0.06em 0.06em 0 #000;
 }
-/* The playtest's clock (Hud.tsx TestClock), on every build: centred over the sky between the build's readout (--lane)
+/* The playtest's clock (Hud.tsx TestClock): centred over the sky between the build's readout (--lane)
    and the cam corner, and on Last Exit under the mirror's label. It is the window's clock, not the build's, so it
    wears the window's own plate, the same on every build. A window too small to have that lane (at 4x3 cells, 371 px,
    the cam corner alone is 228) gives it 10em right of the readout, over the cam corner's sky: there the lane came to

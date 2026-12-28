@@ -15,7 +15,8 @@ export function Fit({ text, most, className = 'big' }: { text: string; most: num
     const el = ref.current
     const room = el?.closest('.sm-place, .tm-log')
     if (!el || !room) return
-    const key = [text, most, room.clientWidth, room.clientHeight].join()
+    // Its own width too: the log's card grows narrow beside your face after the text was first fitted.
+    const key = [text, most, el.clientWidth, room.clientWidth, room.clientHeight].join()
     if (key === fitted.current) return
     fitted.current = key
     for (let px = most; px >= t14; px--) {

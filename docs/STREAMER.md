@@ -158,7 +158,8 @@ Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
 microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel (the next
 bet is `]` away and the money can stand it), Deadwatch that chat misses, or another source that would hold chat better
-than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While you
+than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). It
+sends nobody to what breaks a sponsor's deal, unless the money is gone, and then it says the deal goes. While you
 drive a playtest, a line whose key would take your hands to another window names no key and says "after the drive"; T
 and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing. A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
 reason that lasts; while it is up, falling stays a reason until interest rises. With no such reason, the same place says
@@ -233,8 +234,8 @@ The live screen is one desk at the size of the browser window, right from 1000x6
 - **Chat** beside it, always whole. What waits on you and private notices take their place in it.
 - **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
   game a still picture, the mail a closed envelope. With more things the games and the mail share a place, and with three
-  terminals they fold into small squares. The mail opens there as a letter; a terminal that asks beside it is a whole
-  card. On day 1 the line that teaches has it, and after the lessons the games.
+  terminals they fold into small squares. The mail opens there as a letter, with nothing in it the envelope says so; a
+  terminal that asks beside it is a whole card. A tall window has room for more lines of places. On day 1 the line that teaches has it, and after the lessons the games.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
   camera, the sound and the clock.
@@ -325,8 +326,8 @@ share. Bigger bets open as your fans grow and stay open; a new channel can alrea
 starts at $100. The bet says what it is to this chat ("bores chat", "chat wants more", "chat loves it"), and the edge
 under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
 so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There
-actually is an upgrade that makes Claude auto-spin for you.") is a button on the machine once you can afford it. Claude
-then drops balls for you, worth less to chat than your own hand, and stops when money runs low. A toggles it.
+actually is an upgrade that makes Claude auto-spin for you.") is a button on the machine once you can
+afford it: a click buys it, or A pressed twice. Claude then drops balls for you, worth less to chat than your own hand, and stops when money runs low. A toggles it.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
@@ -520,7 +521,7 @@ built and every feature stamped. The Roblox window says how many still need a cl
 
 ### Playing with keys alone
 
-The game is whole with no microphone and no camera: you are a VTuber, picked while setting up or under the camera icon.
+The game is whole with no microphone and no camera: you are a VTuber, picked while setting up or in the gear check.
 The Say box is your mouth, and the face keys are your face. The gear check says what the keys do in place of each sense
 that is off.
 
@@ -545,6 +546,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
+| Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
@@ -564,7 +566,7 @@ hard." The two-track combo rewards it.
 ### Playing with voice and camera
 
 Each sense is separate, and each is optional. Turn them on as you set up on day 1, or in the **Gear check**, from the top bar's
-microphone and camera icons while live. Before any device opens, the game says: "Your microphone and camera are
+microphone and camera icons, Alt+G or the pause card. The stream waits while it is open. Before any device opens, the game says: "Your microphone and camera are
 processed in this browser. Nothing is recorded or sent anywhere."
 
 - **Microphone.** A voice meter: talking, yelling and silence. It tells a voice from key clatter by pitch, and its talk
@@ -807,7 +809,7 @@ judging to you, so its exit code says nothing.
 | Script | What it checks |
 |---|---|
 | `identity/login.check.mjs` | The first visit by real keys: the login first, a refused name, a name and Enter, chat, the top bar and the inbox using it, a reload, Log out. |
-| `scripts/fit-streamer.mjs` | On the desks a run passes through, at five window sizes: no text under 12 pixels or cut, nothing over chat or out of the window, no hole on the stream. |
+| `scripts/fit-streamer.mjs` | On the desks a run passes through, at eight window sizes: no text under 12 pixels or cut, nothing over chat or out of the window, no hole on the stream, no strip in the work row; and no game goes blank while it changes size. |
 | `scripts/drive-events.mjs` | The guest events and the mail clocks, played by keys and clicks. |
 | `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |
 | `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the summary and the endings. |

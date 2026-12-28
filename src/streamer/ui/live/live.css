@@ -204,7 +204,8 @@
   margin: 0 3px;
 }
 .sm-layouts,
-.sm-senses {
+.sm-senses,
+.sm-gear-keyed {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -231,18 +232,18 @@
   width: calc(var(--t20) * 1.15);
 }
 .sm-layouts button > span,
-.sm-layouts .shift {
+.sm-layouts .shift,
+.sm-gear-keyed > b {
   display: none;
 }
-/* Alt is held: the layouts wear their keys. */
-.sm-desk.alt .sm-bar-gear hr,
-.sm-desk.alt .sm-senses {
+/* Alt is held: the layouts and the gear check wear their keys. */
+.sm-desk.alt :is(.sm-bar-gear hr, .sm-sound) {
   display: none;
 }
 .sm-desk.alt .sm-layouts .shift {
   display: inline-grid;
 }
-.sm-desk.alt .sm-layouts button {
+.sm-desk.alt :is(.sm-layouts button, .sm-gear-keyed) {
   gap: 6px;
   height: calc(var(--t20) * 1.7);
   padding: 0 9px 0 8px;
@@ -252,8 +253,14 @@
   box-shadow: 0 3px 0 #a9b6b7;
   font: 800 var(--t14) / 1 var(--sm-font);
 }
-.sm-desk.alt .sm-layouts button > span {
+.sm-desk.alt :is(.sm-layouts button > span, .sm-gear-keyed > b) {
   display: inline;
+}
+.sm-desk.alt .sm-gear-keyed button {
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+  box-shadow: none;
 }
 .sm-clock {
   flex: none;

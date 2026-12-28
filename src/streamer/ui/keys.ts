@@ -23,6 +23,7 @@ import { openWaiting } from './windows/inbox/open'
 import { flipTypingMode } from './windows/terminal/typing'
 import { anotherTerminal } from './windows/terminal/view'
 import { cutTyped, sayKey, typedText } from './say'
+import { closeGear, gearOpen, openGear } from './senses/gearOpen'
 import { act, getState } from './store'
 import { TOAST_MS, toast } from './toasts'
 
@@ -231,6 +232,8 @@ export function usePaneKeys(pane: PaneId, handler: PaneKeyHandler): void {
  */
 export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (k.code === 'Escape') return k.repeat ? [] : [{ type: 'clock/pause', paused: !s.clock.paused }]
+  // The gear check opens from any window and from the pause card, and the same key puts it away.
+  if (k.code === 'KeyG' && k.alt && !k.shift && !k.ctrl && !k.meta) return k.repeat ? [] : gearOpen() ? closeGear() : openGear(s)
   if (s.clock.paused) return null
   const shell = shellKey(k, s)
   if (shell) return k.repeat ? [] : shell

@@ -10,7 +10,7 @@ import { fmtMoney, fmtTimer } from '../../format'
 import { act } from '../../store'
 import { outcome, pending, refusalLine, useInbox } from './body'
 import { declineAsked } from './decline'
-import { LABEL_TINT, archiveChoice, dayShort, defOf, dueWithin, enterChoice, fill, initialOf } from './mailText'
+import { LABEL_TINT, archiveChoice, dayShort, defOf, dueWithin, enterChoice, fill, headline, initialOf } from './mailText'
 import { refusalFor } from './refusal'
 
 const LAST_MINUTE = 60
@@ -52,7 +52,7 @@ export function Letter({ s }: { s: GameState }) {
       </header>
       <div className="words">
         <div>
-          <h2>{fill(d.subject, m)}</h2>
+          <h2>{headline(m).subject}</h2>
           <p>{fill(d.body, m).replace(/\n+/g, ' ')}</p>
         </div>
       </div>

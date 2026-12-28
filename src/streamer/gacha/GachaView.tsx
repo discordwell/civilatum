@@ -40,7 +40,7 @@ export interface GachaViewProps {
   /** Auto-spin switched on (one ball a second); leave it out while it is not owned: no switch. */
   auto?: boolean
   onAuto?: (on: boolean) => void
-  /** Auto-spin for sale, while it is not owned and the money pays for it. */
+  /** Auto-spin for sale, while it is not owned and the money pays for it. A click buys it; its key asks first. */
   sale?: { label: string; price: number; title: string; onBuy: () => void }
   /** The money auto-spin needs before it drops (a floor of its own, or the bet); the bet when left out. */
   autoNeeds?: number
@@ -116,6 +116,9 @@ function layoutFor(w: number, h: number, buttons: number, cover: Cover | null | 
   return { size, logo: Math.max(14, Math.min(cap, room / LOGO_STACKED_WIDTH)), stack: true }
 }
 
+/** How long the question stands whether A, one key among many, meant to spend that much. */
+const ASK_MS = 4000
+
 /** Seconds the board must sit empty before it starts inviting a click. */
 const INVITE_AFTER = 2.5
 const SINK_SEC = 0.28
@@ -149,10 +152,12 @@ interface Scene {
   perf: number
   /** Real seconds when the board last held a ball. */
   busyAt: number
+  /** The board sits empty and invites a press. */
+  inviting: boolean
 }
 
 function newScene(): Scene {
-  return { geo: null, layer: null, sprites: [], pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], pops: [], t: NaN, perf: 0, busyAt: 0 }
+  return { geo: null, layer: null, sprites: [], pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], pops: [], t: NaN, perf: 0, busyAt: 0, inviting: false }
 }
 
 export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function GachaView(props, ref) {
@@ -196,6 +201,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const [banner, setBanner] = useState<{ id: number; amount: number } | null>(null)
   const [lastPull, setLastPull] = useState<{ slot: Slot; payout: number } | null>(null)
   const [refusal, setRefusal] = useState<{ id: number; count: SpinCount; text: string } | null>(null)
+  const [buying, setBuying] = useState(false)
 
   // The window's size picks the layout: compact under 4 desk rows, large when the window could fill the frame.
   useEffect(() => {
@@ -230,6 +236,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       scene.layer = layer
       scene.pegs = pegSpots(g)
       scene.sprites = BALL_COLORS.map((col) => ballSprite(g, col))
+      // A canvas that changes size is blank, and this frame has been drawn already: draw it again.
+      draw(canvas.getContext('2d')!, g, scene)
     }
     const ro = new ResizeObserver(rebuild)
     ro.observe(board)
@@ -372,8 +380,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         setIdle(nowIdle)
       }
 
-      if (!g || !scene.layer) return
-      draw(ctx, g, scene, now, real, nowIdle && !still)
+      scene.inviting = nowIdle && !still
+      if (g) draw(ctx, g, scene)
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
@@ -402,6 +410,11 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const id = setTimeout(() => setRefusal(null), 1400)
     return () => clearTimeout(id)
   }, [refusal])
+  useEffect(() => {
+    if (!buying) return
+    const id = setTimeout(() => setBuying(false), ASK_MS)
+    return () => clearTimeout(id)
+  }, [buying])
   useEffect(() => {
     if (!banner) return
     const id = setTimeout(() => setBanner(null), 2300)
@@ -445,11 +458,15 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       if (e.detail === 0) fn()
     },
   })
-  /** Space spins, X spins ×10, A switches auto-spin, [ and ] step the bet. */
+  /** Space spins, X spins ×10, A switches auto-spin or, pressed twice, buys it, [ and ] step the bet. */
   const pressKey = (k: string): boolean => {
     if (k === ' ') ask(1)
     else if (k === 'x' || k === 'X') ask(10)
     else if ((k === 'a' || k === 'A') && auto !== undefined) props.onAuto?.(!auto)
+    else if ((k === 'a' || k === 'A') && props.sale) {
+      setBuying(!buying)
+      if (buying) props.sale.onBuy()
+    }
     else if (k === '[' || k === ']') stepBet(k === ']' ? 1 : -1)
     else return false
     return true
@@ -560,8 +577,12 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           {caps && <kbd className="gg-cap">X</kbd>}
         </button>
         {props.sale && (
-          <button className="gg-auto gg-buy" title={props.sale.title} {...press(props.sale.onBuy)}>
-            {props.sale.label} <small>{money(props.sale.price)}</small>
+          <button className={`gg-auto gg-buy${buying ? ' gg-on' : ''}`} title={props.sale.title} {...press(props.sale.onBuy)}>
+            <span>
+              {buying ? 'Buy it?' : props.sale.label}
+              <small>{money(props.sale.price)}</small>
+            </span>
+            {caps && <kbd className="gg-cap">A</kbd>}
           </button>
         )}
         {auto !== undefined && (
@@ -576,7 +597,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
 })
 
 /** One frame: the static board, then what moves on it. */
-function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene, now: number, real: number, invite: boolean): void {
+function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene): void {
+  const now = s.t
+  const real = s.perf / 1000
+  const invite = s.inviting
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.clearRect(0, 0, c.canvas.width, c.canvas.height)
   c.drawImage(s.layer!, 0, 0)

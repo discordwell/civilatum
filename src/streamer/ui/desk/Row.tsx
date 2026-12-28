@@ -1,23 +1,26 @@
 // The work row under the stream: three places for what is not on it. A terminal is a card, a game a dimmed still picture,
 // the mail a closed envelope; with more things than places the games and the mail share one, and with three terminals they
-// fold into small squares. The mail opens here as a letter, one at a time.
+// fold into small squares. The mail opens here as a letter, one at a time. A tall window has room for more lines of places.
+import { useEffect } from 'react'
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
+import { INBOX_TEXT } from '../../content/mail'
 import { dayOne } from '../../sim/dayOne'
 import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
 import type { PaneId, TermId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { fmtMoney } from '../format'
 import { asking, leaving, loudOf } from '../live/loud'
 import { paneTitle } from '../panes'
+import { act, getState } from '../store'
 import { waitingInvite } from '../windows/call/invite'
 import { InviteCard } from '../windows/call/InviteCard'
 import { Letter } from '../windows/inbox/Letter'
-import { defOf, fill } from '../windows/inbox/mailText'
-import { waitingList } from '../windows/inbox/open'
+import { headline } from '../windows/inbox/mailText'
+import { openWaiting, waitingList } from '../windows/inbox/open'
 import { TermCard } from '../windows/terminal/card'
 import { Num } from './AltKeys'
+import { useGrid } from './grid'
 import { stillOf } from './stills'
 
 export type Lift = (e: PointerEvent, pane: PaneId) => void
@@ -38,22 +41,34 @@ function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
   }
   if (pane === 'inbox') {
     const m = waitingList(s)[0]
-    return m && m.vars.pay > 0 ? <small>{fmtMoney(m.vars.pay)}</small> : null
+    const pays = m && headline(m).pays
+    return pays ? <small>{pays}</small> : null
   }
   return null
 }
 
 const nameOf = (s: GameState, pane: PaneId): string => {
   const m = pane === 'inbox' ? waitingList(s)[0] : undefined
-  return m ? fill(defOf(m).subject, m) : paneTitle(pane, s).title
+  return m ? headline(m).subject : paneTitle(pane, s).title
+}
+
+/** The mail opened with nothing in it. */
+function Empty() {
+  const [zero, joke] = INBOX_TEXT.empty.split(/(?<=\.) /)
+  return (
+    <>
+      {zero} <i>{joke}</i>
+    </>
+  )
 }
 
 function Tile({ s, pane, onLift, square }: TileProps) {
   const pic = stillOf(pane, s)
   const saves = pane === 'deadwatch' && leaving(s) !== null
+  const focused = s.desk.focus === pane
   return (
     <div
-      className={`sm-tile${pane === 'inbox' ? ' mail' : ''}${square ? ' square' : ''}${saves ? ' saves' : ''}`}
+      className={`sm-tile${pane === 'inbox' ? ' mail' : ''}${square ? ' square' : ''}${saves ? ' saves' : ''}${focused ? ' focus' : ''}`}
       data-pane={pane}
       data-row={pane}
       title={square ? nameOf(s, pane) : undefined}
@@ -62,7 +77,7 @@ function Tile({ s, pane, onLift, square }: TileProps) {
       {pane === 'inbox' ? <i className="flap" /> : pic && <img className="pic" src={pic} alt="" draggable={false} />}
       {!square && (
         <span className="in">
-          <b>{nameOf(s, pane)}</b>
+          <b>{focused && waitingList(s).length === 0 ? <Empty /> : nameOf(s, pane)}</b>
           <Note s={s} pane={pane} />
         </span>
       )}
@@ -139,34 +154,54 @@ function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: P
   )
 }
 
+/** The mail is open and there is one to read. With none the envelope says so, and the first to come opens. */
+function useLetter(s: GameState): boolean {
+  const open = letterOpen(s.desk)
+  const read = open && s.inbox.mail.some((m) => m.id === s.inbox.open)
+  const waits = waitingList(s).length > 0
+  useEffect(() => {
+    if (open && !read && waits) openWaiting(getState()).forEach(act)
+  }, [open, read, waits])
+  return read
+}
+
 export function Row({ s, onLift, lead }: { s: GameState; onLift: Lift; lead?: ReactNode }) {
+  const g = useGrid()
+  const letter = useLetter(s)
   // No mail comes on day 1.
   const row = rowOf(s.desk).filter((p) => p !== 'inbox' || !dayOne(s))
   const loud = loudOf(s)
   const item = (p: PaneId) => <Item key={p} s={s} pane={p} loud={loud} onLift={onLift} />
-  if (letterOpen(s.desk))
+  if (letter && g.lines === 1)
     return (
       <section className="sm-row-work open" data-work-row>
         <Beside s={s} row={row} loud={loud} onLift={onLift} />
         <Letter s={s} />
       </section>
     )
+  // In a tall window the open mail has the last line to itself.
+  const lines = letter ? g.lines - 1 : g.lines
+  const others = letter ? row.filter((p) => p !== 'inbox') : row
+  const places = PLACES * lines
   // A guest at the door has a place of their own, as a terminal has.
   const card = (p: PaneId): boolean => p.startsWith('term:') || (p === 'inbox' && waitingInvite(s) !== null)
-  const cards = row.filter(card)
-  const rest = row.filter((p) => !card(p))
-  if (cards.length >= PLACES)
-    return (
-      <section className="sm-row-work" data-work-row>
-        {cards.map(item)}
-        <Squares s={s} panes={rest} loud={loud} onLift={onLift} />
-      </section>
-    )
-  return (
-    <section className="sm-row-work" data-work-row>
+  const cards = others.filter(card)
+  const rest = others.filter((p) => !card(p))
+  const full = cards.length >= places
+  const groups = full ? [] : spread(rest, places - cards.length - (lead ? 1 : 0))
+  const count = cards.length + groups.length + (lead ? 1 : 0)
+  const cols = Math.max(1, Math.ceil(count / lines))
+  const used = Math.ceil(count / cols)
+  const tall = g.lines > 1 && {
+    '--cols': cols,
+    '--last': cols * used - count + 1,
+    '--line': `${(g.row + g.gap) / (used + (letter ? 1 : 0)) - g.gap}px`,
+  }
+  const inPlaces = (
+    <>
       {lead}
       {cards.map(item)}
-      {spread(rest, PLACES - cards.length - (lead ? 1 : 0)).map((group) =>
+      {groups.map((group) =>
         group.length === 1 ? (
           item(group[0]!)
         ) : (
@@ -175,6 +210,13 @@ export function Row({ s, onLift, lead }: { s: GameState; onLift: Lift; lead?: Re
           </div>
         ),
       )}
+      {full && <Squares s={s} panes={rest} loud={loud} onLift={onLift} />}
+    </>
+  )
+  return (
+    <section className={`sm-row-work${tall ? ' tall' : ''}`} style={(tall || undefined) as CSSProperties} data-work-row>
+      {full && letter ? <div className="sm-line">{inPlaces}</div> : inPlaces}
+      {letter && <Letter s={s} />}
     </section>
   )
 }

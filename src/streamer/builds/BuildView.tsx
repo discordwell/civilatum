@@ -199,7 +199,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
         horn: held.has('h'),
       })
 
-    // Size the canvas to its box at one pixel per CSS pixel: the Roblox window is small, and the GPU stays cool.
+    // Size the canvas to its box at one pixel per CSS pixel: the Roblox window is small, and the GPU stays cool. As a
+    // frame begins: a canvas that changes size is blank until it is drawn again.
     const fit = () => {
       const w = Math.max(64, Math.round(canvas.clientWidth))
       const h = Math.max(48, Math.round(canvas.clientHeight))
@@ -208,9 +209,6 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
         canvas.height = h
       }
     }
-    const resize = new ResizeObserver(fit)
-    resize.observe(canvas)
-    fit()
 
     let raf = 0
     let acc = 0
@@ -220,6 +218,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       // A paused stream: the drive stands where it was, and goes on from that tick (verify-shell-w3e-r2).
       if (!live.current.paused) acc += Math.min(0.1, (now - last) / 1000)
       last = now
+      fit()
       // The window the picture is drawn in, and what lies over it, as of the last frame: the engine counts by them.
       const screen = screenOf(canvas, live.current.cover)
       if (live.current.stampable && live.current.stampable !== stamps) {
@@ -277,7 +276,6 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     return () => {
       for (const k of Object.keys(edges) as (keyof typeof edges)[]) delete edges[k]
       cancelAnimationFrame(raf)
-      resize.disconnect()
       canvas.removeEventListener('pointerdown', onClick)
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('keyup', onKeyUp)

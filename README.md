@@ -85,7 +85,7 @@ node scripts/fit-streamer.mjs http://localhost:5173/   # Streamer Mode, on `pnpm
 `scripts/fit.mjs` checks in a real browser that every word Civilatum's HUD can show fits its cell (each tier, word, day
 and bedtime, and every text from your boss, with and without the heat cell that arrives once the internet notices you),
 and that a toast over the work laptop's lock screen covers none of it. `scripts/fit-streamer.mjs` checks that
-everything on Streamer Mode's live screen fits at 1280x720, 1440x900 and 1920x1080. Each prints each problem and exits
+everything on Streamer Mode's live screen fits, from 1000x600 to 2560x1080. Each prints each problem and exits
 1 if there is one.
 
 ## Build and deploy

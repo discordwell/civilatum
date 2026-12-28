@@ -63,6 +63,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
+  container-type: size;
 }
 .tm-log {
   position: absolute;
@@ -82,9 +83,28 @@
 .tm-log-cam {
   display: none;
 }
-.tm-lines > .tm-card,
 .tm-lines > .tm-flash {
   display: flow-root;
+}
+/* No higher than the log: what it says goes smaller first (Fit.tsx). */
+.tm-lines > .tm-card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100cqh - 16px);
+}
+.tm-card > * {
+  flex: none;
+}
+.tm-card > .tm-big {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+@container (max-height: 22em) {
+  .tm-log:has(.tm-card) {
+    -webkit-mask: linear-gradient(transparent 0, #000 12px);
+    mask: linear-gradient(transparent 0, #000 12px);
+  }
 }
 .tm-l {
   padding-bottom: 3px;
@@ -195,10 +215,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   font-size: var(--t14);
   font-weight: 800;
 }
 .tm-card-head em {
+  margin-left: auto;
   font-style: normal;
 }
 .tm-big {
@@ -238,18 +260,13 @@
   flex-direction: column;
 }
 .sm-term.tight .tm-card {
+  max-height: 100cqh;
   margin: 0;
   padding: calc(var(--t14) * 0.9) calc(var(--t14) * 1.1);
   box-shadow: none;
 }
-.sm-term.tight .tm-card > * {
-  flex: none;
-}
 .sm-term.tight .tm-card > .tm-big {
-  flex: 0 1 auto;
-  min-height: 0;
   margin: 4px 0 9px;
-  overflow: hidden;
 }
 .sm-term.tight .tm-card .sm-yesno button {
   height: calc(var(--t20) * 2);

@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { clockLabel } from '../../sim/systems/clock'
 import type { SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
+import { altCap } from '../KeyCap'
+import { openGear } from '../senses/gearOpen'
 import { act, resumedFrom } from '../store'
 import { LogOutButton, NewRunButton } from './RunMenu'
 import './screens.css'
@@ -47,6 +49,9 @@ export function Paused({ s }: { s: GameState }) {
           <button className="sm-btn" onClick={() => act({ type: 'clock/pause', paused: false })}>
             {/* While New run asks, Esc answers it ("Keep it"), so only that button shows the key. */}
             Resume {!asking && <kbd className="sm-key">Esc</kbd>}
+          </button>
+          <button className="sm-btn" onClick={() => openGear(s).forEach(act)}>
+            Mic and camera <kbd className="sm-key">{altCap('G')}</kbd>
           </button>
           <button className="sm-btn" onClick={() => act({ type: 'clock/endStream' })}>
             End the stream

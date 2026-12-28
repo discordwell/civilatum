@@ -73,11 +73,15 @@
   transform-origin: 0 0;
   text-shadow: 0.11cqw 0.11cqw 0 #690d20, 0 0 2cqw rgba(255, 31, 68, 0.36);
 }
+/* The words' left margin, which is .tmx-crash-safe's padding by its own inside, and the air before your face. */
+.tmx-crash-safe > * {
+  --margin: calc(max(12px, 5.56cqmin) + 8px);
+}
 /* The newest line stands at the foot, and the ones before it go up under the headline. */
 .tmx-crash-taunts {
   flex: 1;
   min-height: 0;
-  max-width: var(--free, none);
+  max-width: calc(var(--free, 200vw) - var(--margin));
   margin-left: var(--from, 0px);
   display: flex;
   flex-direction: column;
@@ -100,8 +104,8 @@
 }
 .tmx-crash-footer {
   flex: none;
-  max-width: var(--free, none);
-  margin-left: var(--from, 0px);
+  max-width: calc(var(--free-foot, 200vw) - var(--margin));
+  margin-left: var(--from-foot, 0px);
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;

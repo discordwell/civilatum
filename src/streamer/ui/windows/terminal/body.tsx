@@ -81,14 +81,29 @@ function Rest({ text }: { text: string }) {
   )
 }
 
+interface CardProps {
+  s: GameState
+  t: Terminal
+  keys: boolean // the keys are here: else the loud one wears the key that brings them
+  most: number
+}
+
+/** The key that brings the keys here, on the one request that is loud. */
+function KeyHere({ s, t, keys }: CardProps) {
+  const pane: TermId = `term:${t.id as 1 | 2 | 3 | 4}`
+  return !keys && loudOf(s) === pane ? <kbd className="sm-cap">{keyCap(pane)}</kbd> : null
+}
+
 /** The wrong turn on screen: what the agent is doing, big, and the seconds left to shout it down. */
-function TurnCard({ t, most }: { t: Terminal; most: number }) {
+function TurnCard(p: CardProps) {
+  const { t, most } = p
   const turn = showingTurn(t.job)!
   const row = WRONG_TURNS.find((w) => w.id === turn.id)
   return (
     <div className="tm-card turn" role="alert">
       <span className="tm-card-head">
         Wrong turn <em>{Math.ceil(turn.left)} s</em>
+        <KeyHere {...p} />
       </span>
       <Fit className="tm-big" text={row?.turn ?? 'Going somewhere you did not ask for.'} most={most} />
       <span className="tm-left">
@@ -99,13 +114,13 @@ function TurnCard({ t, most }: { t: Terminal; most: number }) {
 }
 
 /** A permission prompt: the command in big type and the two answers, by key or by click. */
-function AskCard({ s, t, keys, most }: { s: GameState; t: Terminal; keys: boolean; most: number }) {
-  const pane: TermId = `term:${t.id as 1 | 2 | 3 | 4}`
+function AskCard(p: CardProps) {
+  const { t, keys, most } = p
   return (
     <div className="tm-card ask" role="alert">
       <span className="tm-card-head">
         Allow?
-        {!keys && loudOf(s) === pane && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
+        <KeyHere {...p} />
       </span>
       <Fit className="tm-big" text={t.job!.pass.ask!.command} most={most} />
       <Answers t={t} keys={keys} />
@@ -255,12 +270,12 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; focused: boolean;
             </div>
           )}
           {held && <p className={`tm-held ${state}`}>{held}</p>}
-          {state === 'steer' && <TurnCard t={t} most={most} />}
+          {state === 'steer' && <TurnCard s={s} t={t} keys={focused} most={most} />}
           {state === 'ask' && <AskCard s={s} t={t} keys={focused} most={most} />}
         </div>
       </div>
       {/* Over the log and not the prompt: the next one can be typed while he blows the smoke off. */}
-      {t.scene?.kind === 'oneshot' && <OneShot sec={AGENTS.sceneSec - t.scene.left} />}
+      {t.scene?.kind === 'oneshot' && <OneShot sec={AGENTS.sceneSec - t.scene.left} cover={p.cover} />}
     </div>
   )
 }

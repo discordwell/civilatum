@@ -82,8 +82,10 @@ export function Learned() {
           <i key={x} className="done" />
         ))}
       </span>
-      <h2>That's streaming.</h2>
-      <p>The rest of the day is yours.</p>
+      <div className="d1-said">
+        <h2>That's streaming.</h2>
+        <p>The rest of the day is yours.</p>
+      </div>
     </div>
   )
 }
