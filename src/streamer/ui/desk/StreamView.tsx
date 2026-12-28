@@ -147,7 +147,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
           <Num pane="facecam" />
         </div>
       )}
-      {faceCut(s) && left === null && <Mood s={s} />}
+      {faceCut(s) && left === null && <Mood s={s} atLeft={faceSide(s) === 'left'} />}
     </main>
   )
 }

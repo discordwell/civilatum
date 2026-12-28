@@ -57,6 +57,9 @@ const stiff = (p: PaneId | undefined): boolean => p === 'gacha' || p === 'inbox'
 export function faceSide(s: GameState): 'left' | 'right' {
   const [left, right] = shownOn(s.desk)
   if (peopleOn(s) || !left || !right) return 'right'
+  // A match's end is a scene, and your face large under its light: they have a half each.
+  const cue = s.lights.on?.cue
+  if ((cue === 'victory' || cue === 'defeat') && [left, right].includes('deadwatch')) return left === 'deadwatch' ? 'right' : 'left'
   const shares = onAir(s.desk).panes
   const third = (p: PaneId): boolean => isGamePane(p) && formOf(shares[p]!) === 'narrow'
   if (third(left) || third(right)) return third(left) ? 'right' : 'left'

@@ -102,6 +102,10 @@ svg[data-cut] {
   line-height: 1;
   white-space: nowrap;
 }
+.sm-mood.at-left {
+  right: auto;
+  left: 7%;
+}
 .sm-mood.happy {
   --ink: #0b7a49;
 }
