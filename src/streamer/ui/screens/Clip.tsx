@@ -47,6 +47,6 @@ export function ClipPicture({ s }: { s: GameState }) {
       </div>
     )
   }
-  const pic = clip && stillOf(gameOf(s, clip.kind), s)
-  return <div className="sm-clip">{pic && <img src={pic} alt="" />}</div>
+  const pic = stillOf(gameOf(s, clip?.kind ?? ''), s)
+  return <div className={`sm-clip${clip ? '' : ' none'}`}>{pic && <img src={pic} alt="" />}</div>
 }

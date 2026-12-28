@@ -11,6 +11,19 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-27: Streamer Mode, the shares of the new desk
+
+- **What**: the desk is no longer a grid with a frame on it. One thing has all of the stream, or two have half and half or two
+  thirds and a third, so a source's share is 1, 0.67, 0.5 or 0.33. `AUDIENCE.otherValue` (0, a window too small to watch) and
+  `AUDIENCE.faceHidden` (0.75, a face off the stream) are gone: neither can happen. Layout 3 is a game at 0.67 and code at 0.33
+  (it was the build 0.63, Gacha 0.16, code 0.21).
+- **Why**: the new desk (`docs/STREAMER.md`, "The desk"). No value was turned to change the pace.
+- **Expect**: nothing for a player who fills the stream or halves it. Layout 3 is worth a little more: nothing in it is too small.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3): best 6 6 6 -> 6 6 5, expert 6 7 7 -> 6 7 6,
+  average 9 10 10 -> 9 9 9, keys 8 8 8 -> 8 8 8, weak 12 11 12 -> 12 12 11. `nocode`, `silent` and `absent` publish by day 40 in
+  neither.
+- **What happened**:
+
 ## 2026-12-27: Civilatum, a Patreon
 
 - **What**: two researches at Closed Beta. Patreon Page ($60, 45 units) pays $12 a night. Boost My Patreon ($160, 90 units) lets

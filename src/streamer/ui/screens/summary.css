@@ -34,6 +34,9 @@
   overflow: hidden;
   background: radial-gradient(90% 100% at 70% 60%, #17343b, #0a1417 75%);
 }
+.sm-clip.none img {
+  filter: grayscale(0.8) brightness(0.35);
+}
 .sm-clip.win {
   background: #2a0b2e;
 }
@@ -181,12 +184,6 @@
   transform: rotate(-0.6deg);
   transform-origin: 50% 0;
   filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.55));
-  animation: sm-slip 700ms steps(14);
-}
-@keyframes sm-slip {
-  from {
-    transform: rotate(-0.6deg) translateY(-100%);
-  }
 }
 .sm-slip .paper {
   height: 100%;

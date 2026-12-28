@@ -321,8 +321,10 @@
   background: currentColor;
 }
 .sm-place.ask .big {
+  flex: none;
   margin-top: 8px;
-  font-size: var(--t32);
+  /* As large as two lines of it stand over the answers. */
+  font-size: min(var(--t32), calc((var(--row) - 2.2 * var(--t14) - 3.6 * var(--t20) - 18px) / 2.12));
   font-weight: 850;
   font-stretch: 92%;
   line-height: 1.06;
@@ -568,7 +570,10 @@
   margin-top: 4px;
 }
 [data-low] .sm-place.ask[data-state='ask'] .big:not(.long) {
-  font-size: calc(var(--t32) * 0.82);
+  font-size: min(var(--t32), calc((var(--row) - 1.6 * var(--t14) - 3.2 * var(--t20) - 10px) / 2.12));
+}
+[data-low] .sm-place.ask .big.long {
+  font-size: var(--t14);
 }
 [data-low] .sm-place.ask[data-state='steer'] .big {
   font-size: var(--t20);
