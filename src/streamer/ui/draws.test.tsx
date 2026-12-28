@@ -2,9 +2,11 @@
 // ({name}) nobody fills, a NaN or an undefined in a text is seen by the player alone.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
+import { PIVOT, TIERS } from '../builds'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
 import { createGame, step } from '../sim/core'
 import { FIXTURES, fixtureState } from '../sim/fixtures'
+import { landPoints } from '../sim/systems/build'
 import { PANE_KINDS } from '../sim/systems/desk'
 import { TICK_SEC } from '../sim/types'
 import { PhaseScreen } from './App'
@@ -63,6 +65,34 @@ it('every screen draws every state a run passes through with no blank, NaN or un
   expect(toasts.length).toBeGreaterThan(4)
   expect(toasts.flatMap(wrong)).toEqual([])
 }, 120_000)
+
+// The car game went on under the mouse's title, and the banner about it is drawn only between playtests: whoever was
+// driving never heard that the car games are deleted.
+it('the mouse arriving in the middle of a car playtest ends it, and the Roblox window says what happened', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  loadState(fixtureState('midRun'))
+  act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })
+  act({ type: 'build/playtest' })
+  expect(drawn()).toContain('Report a bug')
+  landPoints(getState(), 'packing', TIERS[PIVOT]!.points, 0.6)
+  step(getState(), TICK_SEC)
+  refresh()
+  expect(drawn()).not.toContain('Report a bug')
+  expect(drawn()).toContain('Deleted the car games.')
+})
+
+// Regression (deskcheck2): the machine forgets its big win as the day ends, and the night showed a still in its place.
+it('the night plays the big win that is the clip of the day', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  loadState(fixtureState('bigWin'))
+  const s = getState()
+  for (let i = 0; i < 200 && !s.lights.on; i++) step(s, TICK_SEC)
+  act({ type: 'clock/endStream' })
+  step(s, TICK_SEC)
+  refresh()
+  expect(s.clock.phase).toBe('summary')
+  expect(drawn()).toContain('gg-bigwin')
+})
 
 // Private windows and blocked site data throw on every read; older builds and other pages leave anything behind.
 it.each(['throws', '{not json', '[1,2]'])('the page opens when browser storage holds %s', async (held) => {

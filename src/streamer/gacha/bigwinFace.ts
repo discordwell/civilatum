@@ -1,10 +1,11 @@
-// The star of Gacha Gamblor's big win: the ball that won it, with a face that loses its mind as the win grows. Drawn
-// in the ball's own units, its middle at 0, 0 and its edge at 1, so one drawing serves every size.
+// Gamblor's face: the ball that won the big win, losing its mind as the win grows, and the parts of it his everyday face
+// in the machine (host.ts) is made of. Drawn in the ball's own units, its middle at 0, 0 and its edge at 1, so one
+// drawing serves every size.
 
 export type Mood = 'smug' | 'grin' | 'tongue' | 'spiral' | 'puffed' | 'scream'
 
 const TAU = Math.PI * 2
-const INK = '#4a0f2c'
+export const INK = '#4a0f2c'
 const SKIN = '#ffc93f'
 
 export interface Ball {
@@ -18,7 +19,7 @@ export interface Ball {
   crown: boolean
 }
 
-const dot = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry = rx) => {
+export const dot = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry = rx) => {
   c.beginPath()
   c.ellipse(x, y, rx, ry, 0, 0, TAU)
 }
@@ -32,30 +33,34 @@ export function drawFace(c: CanvasRenderingContext2D, b: Ball): void {
   c.scale(b.r * wide * (1 + b.squash * 0.05), b.r * tall * (1 - b.squash * 0.06))
   c.lineJoin = 'round'
   c.lineCap = 'round'
-  body(c, b.mood)
+  body(c, b.mood === 'puffed' ? 1 : 0, b.mood !== 'scream')
   if (b.crown) crown(c)
   FACES[b.mood](c, b.t)
   c.restore()
 }
 
-function body(c: CanvasRenderingContext2D, mood: Mood): void {
-  if (mood === 'puffed') {
+/** An rgb colour between two, each [r, g, b]. */
+const tint = (a: readonly number[], b: readonly number[], k: number): string =>
+  `rgb(${a.map((v, i) => Math.round(v + (b[i]! - v) * k)).join(' ')})`
+
+/** The ball itself: how full of air its cheeks are, 0 to 1 (it goes red with it), and whether it blushes. */
+export function body(c: CanvasRenderingContext2D, puff: number, blush: boolean): void {
+  if (puff > 0.05) {
     // Two cheeks full of air, out past the edge.
     for (const s of [-1, 1]) {
-      c.fillStyle = '#ff8b4a'
+      c.fillStyle = tint([255, 181, 46], [255, 139, 74], puff)
       c.strokeStyle = INK
       c.lineWidth = 0.07
-      dot(c, s * 0.78, 0.26, 0.4, 0.37)
+      dot(c, s * (0.6 + 0.18 * puff), 0.26, 0.4, 0.37)
       c.fill()
       c.stroke()
     }
   }
-  const hot = mood === 'puffed'
   const skin = c.createRadialGradient(-0.32, -0.42, 0.05, 0, 0, 1.02)
   skin.addColorStop(0, '#fffbd6')
-  skin.addColorStop(0.28, hot ? '#ffc867' : '#ffe066')
-  skin.addColorStop(0.7, hot ? '#ff8a3c' : '#ffb52e')
-  skin.addColorStop(1, hot ? '#d83a2c' : '#d9691a')
+  skin.addColorStop(0.28, tint([255, 224, 102], [255, 200, 103], puff))
+  skin.addColorStop(0.7, tint([255, 181, 46], [255, 138, 60], puff))
+  skin.addColorStop(1, tint([217, 105, 26], [216, 58, 44], puff))
   c.fillStyle = skin
   c.strokeStyle = INK
   c.lineWidth = 0.075
@@ -74,7 +79,7 @@ function body(c: CanvasRenderingContext2D, mood: Mood): void {
   c.fill()
   dot(c, -0.72, -0.36, 0.055, 0.075)
   c.fill()
-  if (mood !== 'puffed' && mood !== 'scream') {
+  if (blush && puff < 0.5) {
     c.fillStyle = 'rgba(255, 70, 110, 0.5)'
     for (const s of [-1, 1]) {
       dot(c, s * 0.66, 0.14, 0.17, 0.11)
@@ -123,7 +128,7 @@ function crown(c: CanvasRenderingContext2D): void {
 }
 
 /** One eye: the white, the pupil looking (lx, ly) of the way to its edge, a glint, and a lid down over `lid` of it. */
-function eye(
+export function eye(
   c: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -160,7 +165,7 @@ function eye(
   c.stroke()
 }
 
-function brow(c: CanvasRenderingContext2D, x: number, y: number, w: number, lift: number, tilt: number): void {
+export function brow(c: CanvasRenderingContext2D, x: number, y: number, w: number, lift: number, tilt: number): void {
   c.strokeStyle = INK
   c.lineWidth = 0.085
   c.beginPath()
@@ -188,7 +193,7 @@ function mouth(c: CanvasRenderingContext2D, y: number, w: number, h: number, ins
   c.stroke(lips)
 }
 
-function teeth(c: CanvasRenderingContext2D, y: number, w: number, h: number, n: number, sag: number): void {
+export function teeth(c: CanvasRenderingContext2D, y: number, w: number, h: number, n: number, sag: number): void {
   c.fillStyle = '#fffdf0'
   c.strokeStyle = '#d9a37e'
   c.lineWidth = 0.02
@@ -371,7 +376,7 @@ const FACES: Record<Mood, (c: CanvasRenderingContext2D, t: number) => void> = {
   },
 }
 
-function tongue(c: CanvasRenderingContext2D, y: number, w: number, h: number): void {
+export function tongue(c: CanvasRenderingContext2D, y: number, w: number, h: number): void {
   c.fillStyle = '#ff5c86'
   c.strokeStyle = '#c42a5c'
   c.lineWidth = 0.035

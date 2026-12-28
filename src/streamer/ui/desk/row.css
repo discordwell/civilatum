@@ -27,12 +27,17 @@
 .sm-stack.two {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+/* An odd one out has the width of both. */
+.sm-stack.two > :last-child:nth-child(odd):not(.sm-strip),
+.sm-stack.two > :nth-child(odd):has(+ .sm-strip) {
+  grid-column: 1 / -1;
+}
 .sm-squares {
   flex: none;
   --side: calc((var(--row) - 2 * var(--gap)) / 3);
   display: grid;
   grid-template-columns: repeat(var(--n), var(--side));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   gap: var(--gap);
 }
 
@@ -44,6 +49,17 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: var(--gap);
   min-height: 0;
+}
+
+/* Something asks beside the open mail: its card is whole and the rest are squares. */
+.sm-beside {
+  display: flex;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+}
+.sm-beside > .sm-place {
+  flex: 1 1 0;
 }
 
 /* ---------- a tile: a game off the stream, or the closed mail ---------- */
@@ -67,11 +83,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.56) saturate(0.8);
+  filter: brightness(0.56) saturate(0.8) var(--cold,);
   transition: filter 200ms;
 }
 .sm-tile:hover .pic {
-  filter: brightness(0.85);
+  filter: brightness(0.85) var(--cold,);
 }
 .sm-tile::after {
   content: '';
@@ -109,6 +125,17 @@
 }
 .sm-stack .sm-tile .in {
   bottom: 9%;
+}
+/* Two beside each other in one place have room for their names. */
+.sm-stack.two .sm-tile .in {
+  left: 12px;
+  right: 12px;
+}
+.sm-stack.two .sm-tile b {
+  font-size: var(--t14);
+}
+.sm-stack.two .sm-tile :is(small, .sm-made) {
+  display: none;
 }
 .sm-tile small {
   flex: none;
@@ -191,6 +218,7 @@
   display: flex;
   flex-direction: column;
   padding: calc(var(--t14) * 1.1);
+  container-type: inline-size;
 }
 .sm-place .job {
   display: flex;
@@ -215,6 +243,11 @@
   font-weight: 850;
   font-stretch: 88%;
 }
+@container (max-width: 19.3em) {
+  .sm-place .job em {
+    font-size: calc(var(--t20) * 1.25);
+  }
+}
 .sm-place .job em.held {
   font-size: var(--t20);
   color: var(--sm-text-2);
@@ -229,17 +262,30 @@
   height: var(--t14);
 }
 .sm-place .now {
+  flex: 1;
+  min-height: 0;
   margin-top: 12px;
   color: var(--sm-text-2);
   font-size: var(--t14);
   line-height: 1.35;
-  overflow: hidden;
-  /* Two lines, or as many whole ones as the row has room for between the bar and the line to type. */
-  --room: calc(var(--row) - 6.2 * var(--t14) - var(--t32) - 35px);
-  max-height: min(2.7em, round(down, max(0px, var(--room)), 1.35em));
+  container-type: size;
 }
-.sm-place.done .now {
-  --room: calc(var(--row) - 5.2 * var(--t14) - var(--t32) - 23px);
+/* Two lines, or as many whole ones as there is room for between the bar and the line to type. */
+.sm-place .now p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@container (max-height: 2.65em) {
+  .sm-place .now p {
+    -webkit-line-clamp: 1;
+  }
+}
+@container (max-height: 1.3em) {
+  .sm-place .now p {
+    display: none;
+  }
 }
 .sm-place .now.warn {
   color: var(--sm-wait);
@@ -268,18 +314,80 @@
   color: #93a7ac;
 }
 /* The switches come with the pointer, in the place of what Claude is at. */
-.sm-place .tm-tools {
+.sm-place .tools {
   position: absolute;
   right: calc(var(--t14) * 1.1);
   left: calc(var(--t14) * 1.1);
   bottom: calc(var(--t14) * 4.6);
   display: none;
   flex-wrap: wrap;
+  gap: 4px;
   padding-top: 4px;
   background: #101b1f;
 }
-.sm-place:hover .tm-tools {
+.sm-place:hover .tools {
   display: flex;
+}
+.sm-place .tm-tools {
+  display: contents;
+}
+/* Alt is held: the card in hand is its number and what can be done to it. */
+.sm-desk.alt .sm-place.focus::before {
+  content: '';
+  position: absolute;
+  z-index: 38;
+  inset: 3px;
+  border-radius: 10px;
+  background: rgba(9, 18, 22, 0.93);
+}
+.sm-desk.alt .sm-place.focus .sm-num {
+  --side: min(calc(var(--t32) * 2.4), calc(var(--row) * 0.5));
+  left: 16%;
+  width: var(--side);
+  height: var(--side);
+  border-radius: 14px;
+  font-size: calc(var(--side) * 0.66);
+}
+.sm-desk.alt .sm-place.focus .sm-hand {
+  left: 33%;
+  top: calc(var(--row) * 0.5 - var(--t20) * 2);
+  gap: 12px;
+  padding: 0;
+  transform: none;
+  background: none;
+}
+.sm-desk.alt .sm-place.focus .tools {
+  display: flex;
+  z-index: 40;
+  left: 33%;
+  right: 6px;
+  top: calc(var(--row) * 0.5);
+  bottom: auto;
+  background: none;
+}
+/* In a narrow card the number stands over what can be done, a line of it and two of switches, all in the middle. */
+.sm-desk.alt {
+  --cap: calc(var(--row) * 0.26);
+  --cap-top: calc((var(--row) - var(--cap) - 1.3 * var(--t20) - 3.8 * var(--t12) - 16px) / 2);
+}
+@container (max-width: 19.3em) {
+  .sm-desk.alt .sm-place.focus .sm-num {
+    --side: var(--cap);
+    left: 50%;
+    top: calc(var(--cap-top) + var(--cap) / 2);
+  }
+  .sm-desk.alt .sm-place.focus :is(.sm-hand, .tools) {
+    left: 4px;
+    right: 4px;
+    justify-content: center;
+  }
+  .sm-desk.alt .sm-place.focus .sm-hand {
+    top: calc(var(--cap-top) + var(--cap) + 7px);
+    gap: 10px;
+  }
+  .sm-desk.alt .sm-place.focus .tools {
+    top: calc(var(--cap-top) + var(--cap) + 1.3 * var(--t20) + 9px);
+  }
 }
 .sm-place .oneshot {
   position: absolute;
@@ -288,7 +396,7 @@
   place-items: center;
   background: #2b1636;
   color: var(--sm-hype-2);
-  font-size: calc(var(--t32) * 1.3);
+  font-size: min(calc(var(--t32) * 1.3), 16cqi);
   font-weight: 900;
   font-stretch: 125%;
 }
@@ -298,6 +406,27 @@
 }
 .sm-place.small .job em {
   font-size: var(--t20);
+}
+.sm-stack.two .sm-place.small {
+  padding: 0 12px;
+}
+.sm-stack.two .sm-place.small :is(.job, .job em) {
+  font-size: var(--t14);
+  font-stretch: 86%;
+}
+.sm-place.square .job {
+  justify-content: center;
+}
+.sm-place.square {
+  justify-content: center;
+  padding: 0;
+  border-radius: 10px;
+}
+.sm-place.square .job em {
+  font-size: var(--t14);
+}
+.sm-place.square .job em.held {
+  font-size: var(--t12);
 }
 
 /* What asks. The loud one is solid amber, the rest wait as outlines. */
@@ -315,6 +444,7 @@
   min-height: calc(var(--t20) * 1.3);
   font-size: var(--t14);
   font-weight: 800;
+  white-space: nowrap;
 }
 .sm-place.ask .head em {
   font-style: normal;
@@ -332,18 +462,15 @@
   height: 100%;
   background: currentColor;
 }
+/* What it asks has the room between the head and the answers, as large as it goes there (Fit.tsx). */
 .sm-place.ask .big {
-  flex: none;
-  margin-top: 8px;
-  /* As large as two lines of it stand over the answers. */
-  font-size: min(var(--t32), calc((var(--row) - 2.2 * var(--t14) - 3.6 * var(--t20) - 18px) / 2.12));
+  flex: 1;
+  min-height: 0;
+  margin: 8px 0;
   font-weight: 850;
   font-stretch: 92%;
-  line-height: 1.06;
+  line-height: 1.08;
   letter-spacing: -0.01em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
 }
 .sm-place.ask .tm-type {
@@ -369,20 +496,14 @@
   background: rgba(255, 255, 255, 0.55);
   box-shadow: inset 0 -2px 0 var(--sm-ink);
 }
-.sm-place.ask .big.long,
-.sm-place.ask[data-state='steer'] .big {
-  font-size: min(calc(var(--t20) * 1.2), calc((var(--row) - 2.2 * var(--t14) - 3.6 * var(--t20) - 18px) / 2.4));
-  line-height: 1.15;
-  -webkit-line-clamp: 3;
-}
 /* Yes and No. */
-.two {
+.sm-yesno {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: auto;
 }
-.two button {
+.sm-yesno button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -394,10 +515,10 @@
   font-weight: 800;
   white-space: nowrap;
 }
-.two .yes {
+.sm-yesno .yes {
   background: rgba(214, 236, 240, 0.16);
 }
-.two .no {
+.sm-yesno .no {
   box-shadow: inset 0 0 0 2px rgba(214, 236, 240, 0.35);
 }
 :is(.sm-place.loud, .tm-card) .yes {
@@ -412,6 +533,9 @@
 .sm-row-work.open {
   grid-auto-flow: row;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.sm-row-work.open:has(> .sm-beside) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 }
 .sm-row-work.open > .sm-letter:first-child {
   grid-column: 1 / -1;
@@ -477,6 +601,7 @@
   min-height: 0;
   margin-top: 6px;
   overflow: hidden;
+  container-type: size;
 }
 .sm-letter .words p {
   display: -webkit-box;
@@ -555,8 +680,8 @@
   filter: brightness(0.62) saturate(0.8);
 }
 
-/* A low row (grid.ts LOW_ROW). */
-[data-low] .sm-place:not(.small) {
+/* A low row (grid.ts lowRow). */
+[data-low] .sm-place:not(.small, .square) {
   padding: calc(var(--t14) * 0.8) calc(var(--t14) * 1.1);
 }
 [data-low] .sm-place.small {
@@ -573,25 +698,14 @@
 }
 [data-low] .sm-place .now {
   margin-top: 6px;
-  --room: calc(var(--row) - 5.6 * var(--t14) - var(--t32) - 21px);
 }
-[data-low] .sm-place.done .now {
-  --room: calc(var(--row) - 4.6 * var(--t14) - var(--t32) - 13px);
+[data-low] .sm-place.ask .tm-type {
+  -webkit-line-clamp: 1;
 }
 [data-low] .sm-place.ask .big {
-  margin-top: 4px;
+  margin: 4px 0 7px;
 }
-[data-low] .sm-place.ask[data-state='ask'] .big:not(.long) {
-  font-size: min(var(--t32), calc((var(--row) - 1.6 * var(--t14) - 3.2 * var(--t20) - 10px) / 2.12));
-}
-[data-low] .sm-place.ask .big.long {
-  font-size: var(--t14);
-}
-[data-low] .sm-place.ask[data-state='steer'] .big {
-  font-size: var(--t20);
-  -webkit-line-clamp: 2;
-}
-[data-low] .two button {
+[data-low] .sm-yesno button {
   height: calc(var(--t20) * 1.9);
 }
 [data-low] .sm-letter {
@@ -600,21 +714,31 @@
 [data-low] .sm-letter footer button {
   height: calc(var(--t14) * 2.5);
 }
-/* The words run on from the subject, so that they all have room. */
 [data-low] .sm-letter .words {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
   margin-top: 3px;
   line-height: 1.3;
 }
-[data-low] .sm-letter .words :is(h2, p) {
-  display: inline;
-  font-size: var(--t14);
+@container (max-height: 5.8em) {
+  .sm-letter .words p {
+    -webkit-line-clamp: 2;
+  }
 }
-[data-low] .sm-letter h2::after {
-  content: '  ';
-  white-space: pre;
+/* Without room for the subject and two lines, the words run on from it. */
+@container (max-height: 4.45em) {
+  .sm-letter .words > div {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .sm-letter .words :is(h2, p) {
+    display: inline;
+    font-size: var(--t14);
+  }
+  .sm-letter h2::after {
+    content: '  ';
+    white-space: pre;
+  }
 }
 [data-low] .sm-letter footer {
   margin-top: 4px;

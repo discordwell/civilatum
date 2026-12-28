@@ -27,6 +27,7 @@
 .d1[data-live='false'] .sm-stream > .mark {
   display: none;
 }
+/* What to learn now, in the work row's place. */
 .d1-lesson {
   position: absolute;
   left: var(--x);
@@ -41,6 +42,31 @@
   border-radius: 12px;
   background: var(--sm-porcelain);
   color: var(--sm-ink);
+}
+/* Between two lessons the card is away. */
+.d1-lesson.beat {
+  opacity: 0;
+}
+.d1-lesson:not(.beat) {
+  animation: d1-in 350ms ease-out;
+}
+.d1-learned {
+  justify-content: center;
+}
+.d1-learned h2 {
+  margin-top: calc(var(--t14) * 1.2);
+  font-size: min(var(--t32), 10.4cqi);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.d1-learned p {
+  margin-top: 8px;
+  color: var(--sm-text-2);
+  font-size: var(--t14);
+}
+.d1-learned .d1-steps i.done {
+  background: var(--sm-good);
 }
 .d1-lesson header {
   grid-column: 1;
@@ -73,14 +99,15 @@
   flex-wrap: wrap;
   gap: 2px 14px;
   min-width: 0;
-  animation: d1-in 350ms ease-out;
 }
 .d1-say h2 {
   margin: 0;
-  font-size: calc(var(--t32) * 1.15);
+  /* As large as the row is high. */
+  font-size: clamp(calc(var(--t32) * 1.15), calc(var(--row) * 0.21), calc(var(--t32) * 1.6));
   line-height: 1.15;
   font-weight: 800;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 .d1-say p {
   margin: 0;
@@ -113,6 +140,13 @@
   font-weight: 700;
   cursor: pointer;
 }
+/* Its key, while Alt is held. */
+.d1-btn .sm-cap {
+  display: none;
+}
+.sm-desk.alt .d1-btn .sm-cap {
+  display: inline-grid;
+}
 .d1-btn:hover {
   background: #26393a;
 }
@@ -133,7 +167,7 @@
   align-content: center;
 }
 .d1-say.long h2 {
-  font-size: var(--t20);
+  font-size: clamp(var(--t20), calc(var(--row) * 0.115), calc(var(--t20) * 1.4));
   line-height: 1.2;
   letter-spacing: 0;
 }
@@ -158,6 +192,14 @@
   background: rgba(5, 14, 16, 0.78);
   color: #fff;
 }
+/* Between the stream's top and his ears. */
+.d1-face.over {
+  left: calc(var(--x) + var(--mid));
+  top: calc(var(--bar) + var(--sh) * 0.022);
+  bottom: auto;
+  gap: calc(var(--t14) * 0.5);
+  padding: calc(var(--t14) * 0.8) calc(var(--t20) * 1.2) var(--t14);
+}
 .d1-face b {
   font-size: calc(var(--t32) * 1.25);
   font-stretch: var(--sm-wide);
@@ -169,7 +211,7 @@
 }
 .d1-face-bar {
   position: relative;
-  width: 420px;
+  width: calc(var(--sw) * 0.27);
   height: 18px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.16);

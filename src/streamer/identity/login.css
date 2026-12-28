@@ -1,216 +1,295 @@
-/* The Streamr.tv login (Login.tsx): a made-up streaming site, dark with a violet accent, its nav dimmed behind one
-   card. At its real size in any window. */
-.lg-root {
-  --lg-violet: #8f5bff;
-  --lg-violet-2: #7a45f0;
-  --lg-bg: #0e0e11;
-  --lg-card: #1a1a1f;
-  --lg-field: #0e0e11;
-  --lg-line: #3d3d45;
-  --lg-text: #efeff1;
-  --lg-text-2: #adadb8;
-  --lg-bad: #ff8f8f;
+/* Streamr.tv. Leave the inner edge of each row free for the game title and the login. */
+.sm-screen.lg-root {
+  --lg-violet: #a77aff;
+  --lg-bad: #ff989d;
+  --lg-width: min(30cqw, 56cqh);
+  --lg-edge: calc(var(--pad) * 2);
+  --lg-gap: calc(var(--gap) * 2);
+  --lg-size: calc((var(--t14) + var(--t20)) / 2);
+  container: login / size;
   z-index: 3000;
-  background: var(--lg-bg);
-  color: var(--lg-text);
-  font-family: var(--sm-font);
+  background: radial-gradient(ellipse 46% 75% at 50% 48%, #291b43, transparent 87%), #0b0a10;
+  color: #f7f6fb;
   overflow: hidden;
 }
 
-.lg-site {
-  position: absolute;
-  inset: 0;
-}
 .lg-nav {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 18px;
-  height: 56px;
-  padding: 0 18px;
-  background: #18181c;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  gap: var(--lg-gap);
+  height: calc(var(--bar) + 6px);
+  padding: 0 var(--lg-edge);
+  background: #211f28;
+  border-bottom: 1px solid #37333f;
+  opacity: .56;
 }
-.lg-mark {
-  flex: none;
+.lg-mark,
+.lg-wordmark em,
+.lg-nav-link.selected {
   color: var(--lg-violet);
 }
 .lg-wordmark {
-  font-size: 22px;
-  font-weight: 900;
+  margin: 0 var(--pad) 0 -8px;
+  font-size: calc(var(--t20) * 1.16);
+  font-stretch: 113%;
+  font-weight: 950;
   font-style: italic;
-  letter-spacing: -0.02em;
-}
-.lg-wordmark em {
-  color: var(--lg-violet);
+  letter-spacing: -.04em;
 }
 .lg-nav-link {
-  color: var(--lg-text);
-  font-size: 17px;
-  font-weight: 650;
+  display: flex;
+  align-items: center;
+  margin: 0 4px;
+  height: 100%;
+  font-size: var(--lg-size);
+  font-weight: 700;
+}
+.lg-nav-link.selected {
+  box-shadow: inset 0 -3px 0 currentColor;
+}
+.lg-nav-more {
+  margin-right: auto;
+  font-size: var(--t20);
+  font-weight: bold;
 }
 .lg-nav-search {
-  margin-left: auto;
-  margin-right: auto;
-  width: 380px;
-  padding: 7px 12px;
+  position: absolute;
+  left: 37%;
+  width: 26%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+  border: 1px solid #666270;
   border-radius: 6px;
-  background: #2a2a30;
-  color: var(--lg-text-2);
-  font-size: 15px;
+  color: #bfbcc8;
+  font-size: var(--t14);
+}
+.lg-nav-search svg {
+  background: #413e49;
+  height: calc(var(--t12) * 2.8);
+  width: calc(var(--t12) * 3);
+  padding: 7px;
 }
 .lg-nav-btn {
-  padding: 7px 12px;
+  padding: .5em .85em;
   border-radius: 6px;
-  background: #2f2f35;
-  font-size: 14px;
-  font-weight: 650;
+  background: #484550;
+  font-size: var(--t14);
+  font-weight: 700;
 }
 .lg-nav-btn.strong {
-  background: var(--lg-violet);
-}
-.lg-page {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  padding: 30px 40px;
-}
-.lg-tile {
-  height: 200px;
-  border-radius: 6px;
-  background: linear-gradient(160deg, #24242b, #17171b);
-}
-.lg-veil {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.66);
+  background: #8b50fb;
 }
 
-.lg-card {
+/* Live directory */
+.lg-directory {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 440px;
-  transform: translate(-50%, -50%);
+  inset: calc(var(--bar) + 6px) var(--lg-edge) 0;
   display: flex;
   flex-direction: column;
-  padding: 30px 32px 26px;
-  border-radius: 8px;
-  background: var(--lg-card);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.7);
+  padding-bottom: 4cqh;
 }
-.lg-brand {
+.lg-browse {
   display: flex;
-  justify-content: center;
-  margin-bottom: 10px;
+  justify-content: space-between;
+  align-items: center;
+  height: 9cqh;
+  font-size: var(--t14);
+  opacity: .56;
+}
+.lg-browse h2 {
+  font-weight: 750;
+  font-size: var(--t20);
+}
+.lg-browse em {
+  font-style: normal;
+  color: #b697ff;
+}
+.lg-browse b {
+  margin-left: 6px;
+  background: #302e38;
+  border-radius: 6px;
+  padding: .55em .85em;
+}
+
+/* The login */
+.lg-center {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--lg-width);
+  height: max-content;
+  font-size: var(--lg-size);
+}
+.lg-title {
+  width: 100%;
+  margin-bottom: 1.3em;
+  font-family: var(--sm-font);
+  font-weight: 950;
+  letter-spacing: -4px;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 8px 16px #0a0516a8);
+}
+.lg-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.55em 1.8em;
+  border: 1px solid #514760;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #272432, #1b1923 52%);
+  box-shadow: inset 0 1px #ffffff10, 0 24px 56px #06041199;
 }
 .lg-card h1 {
-  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .38em;
+  margin-bottom: 1em;
   text-align: center;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: 1.45em;
+  font-weight: 820;
+  letter-spacing: -.03em;
+}
+.lg-card .lg-mark {
+  width: 1.48em;
+  height: 1.48em;
 }
 .lg-tabs {
   display: flex;
-  gap: 22px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--lg-line);
+  gap: 1.3em;
+  margin-bottom: 1.25em;
+  border-bottom: 1px solid #484250;
 }
 .lg-tab {
-  padding: 0 0 8px;
-  color: var(--lg-text-2);
-  font-size: 15px;
-  font-weight: 650;
-  cursor: default;
+  padding-bottom: .55em;
+  color: #bdb7ce;
+  font-size: .95em;
+  font-weight: 680;
+}
+button.lg-tab:hover {
+  color: white;
 }
 .lg-tab.on {
-  color: var(--lg-violet);
-  box-shadow: inset 0 -2px 0 var(--lg-violet);
+  color: #ba96ff;
+  box-shadow: inset 0 -3px currentColor;
 }
 .lg-label {
-  margin-bottom: 6px;
-  font-size: 14px;
+  margin-bottom: .5em;
+  font-size: var(--t14);
   font-weight: 700;
 }
-.lg-label.dim {
-  color: var(--lg-text-2);
-}
 .lg-input {
-  height: 40px;
-  padding: 0 12px;
-  border: 2px solid var(--lg-line);
-  border-radius: 6px;
-  outline: none;
-  background: var(--lg-field);
-  color: var(--lg-text);
-  font: 600 17px var(--sm-font);
+  height: 2.6em;
+  padding: 0 .8em;
+  border: 2px solid #615872;
+  border-radius: 8px;
+  background: #100e17;
+  color: #fff;
+  caret-color: #ceb9ff;
+  font: 600 1.04em var(--sm-font);
 }
 .lg-input::placeholder {
-  color: #74747f;
+  color: #9993ac;
 }
 .lg-input:focus {
   border-color: var(--lg-violet);
+  outline: none;
+  box-shadow: 0 0 0 3px #975cff26;
 }
-.lg-input.bad,
-.lg-input.bad:focus {
+.lg-input.bad {
   border-color: var(--lg-bad);
 }
-.lg-input.shake {
-  animation: lg-shake 0.32s;
-}
-@keyframes lg-shake {
-  25% {
-    transform: translateX(-6px);
-  }
-  50% {
-    transform: translateX(5px);
-  }
-  75% {
-    transform: translateX(-3px);
-  }
-}
 .lg-why {
-  min-height: 20px;
-  margin: 4px 0 8px;
+  min-height: 2.2em;
+  padding-top: .3em;
   color: var(--lg-bad);
-  font-size: 14px;
+  font-size: var(--t14);
   font-weight: 600;
+}
+.lg-why.tip {
+  color: #c7aaff;
 }
 .lg-submit {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  height: 42px;
-  margin-top: 22px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--lg-violet);
+  gap: .6em;
+  height: 2.65em;
+  border-radius: 8px;
+  background: linear-gradient(#995dff, #783df0);
+  box-shadow: inset 0 1px #ffffff38, 0 3px #4b2499, 0 9px 20px #7e3aff24;
   color: #fff;
-  font: 750 17px var(--sm-font);
-  cursor: pointer;
+  font-size: 1.06em;
+  font-weight: 780;
 }
 .lg-submit:hover {
-  background: var(--lg-violet-2);
+  filter: brightness(1.12);
+}
+.lg-submit:active {
+  transform: translateY(2px);
 }
 .lg-submit kbd {
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.22);
-  font: 650 13px var(--sm-font);
-}
-.lg-hint {
-  margin: 10px 0 0;
-  text-align: center;
-  color: var(--lg-text-2);
-  font-size: 13px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #41178c66;
+  font: 700 var(--t14) var(--sm-font);
 }
 .lg-privacy {
-  margin: 14px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--lg-line);
-  color: var(--lg-text-2);
-  font-size: 13px;
-  line-height: 1.4;
+  margin: 1.65em 0 0;
   text-align: center;
+  color: #b5afc4;
+  font-size: var(--t14);
+  line-height: 1.42;
+  text-wrap: balance;
+}
+
+/* Leave some space between Browse and Search on small desks. */
+@container login (width < 1250px) {
+  .lg-nav-more {
+    color: transparent;
+  }
+  .lg-nav-search {
+    left: 40%;
+    width: 22%;
+  }
+}
+
+/* The login has handed over the keys. Keep the desk covered until the directory has gone,
+   and let the controls come in once the camera is nearly home. */
+.lg-root[inert] {
+  animation: lg-out 140ms 150ms both;
+}
+.lg-root[inert] > * {
+  animation: lg-out 150ms ease-in both;
+}
+.lg-root[inert] .lg-mine .lg-video,
+.sm-desk:has(> .lg-arriving) > .sm-stream {
+  opacity: 0;
+}
+/* Don't rasterize the full-screen blur while the camera is in flight. */
+.sm-desk:has(> .lg-arriving) > .sm-wall {
+  display: none;
+}
+.su.lg-arriving {
+  z-index: 3001;
+  background: transparent;
+  transform-origin: 0 0;
+}
+.lg-arriving .su-name {
+  animation-delay: 185ms;
+  animation-duration: 130ms;
+}
+.lg-arriving .su-dock {
+  animation: lg-out 110ms 210ms ease-in reverse both;
+}
+.lg-arriving .lg-studio {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: lg-out 80ms 90ms linear both;
+}
+@keyframes lg-out {
+  to { opacity: 0; }
 }

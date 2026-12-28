@@ -15,7 +15,7 @@ import { fmtInt } from '../../format'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
-import { camCover } from '../camCover'
+import { roomOf } from '../camCover'
 import './toasts'
 
 const clock = (): number => getState().clock.sec
@@ -69,7 +69,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       boardSpins={focused}
       ownKeys={false}
       keys={focused}
-      cover={camCover(s, pane)}
+      beyond={roomOf(s, pane) ?? undefined}
       audio={audio}
     />
   )

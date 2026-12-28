@@ -128,14 +128,17 @@ function refuse(s: GameState, why: string): void {
   emit(s, { type: 'build/refused', why })
 }
 
-/** The audience reads the build's progress, tier and whether it is being played (stream.md 3). */
+/**
+ * The audience reads the build's progress, the build it sees and whether it is being played (stream.md 3). A build that
+ * arrives during a playtest is seen once the playtest ends: till then the window has the old one, title and chat with it.
+ */
 function feed(s: GameState): void {
   const b = s.build
   const i = s.audience.inputs
   const progress = b.points / TOTAL_POINTS
+  const tier = b.playtest?.tier ?? b.tier
   const playtesting = b.playtest !== null
-  if (i.progress !== progress || i.tier !== b.tier || i.playtesting !== playtesting)
-    feedAudience(s, { progress, tier: b.tier, playtesting })
+  if (i.progress !== progress || i.tier !== tier || i.playtesting !== playtesting) feedAudience(s, { progress, tier, playtesting })
 }
 
 // ---------- features ----------
@@ -163,14 +166,15 @@ export function openFeatures(s: GameState): FeatureId[] {
 }
 
 /**
- * The feature a terminal takes next: one of the department's open ones, else any open one, preferring features no
- * other terminal is on (`taken`). Null when every feature is built.
+ * The feature a terminal takes next: of the open ones the fewest other terminals are on (`taken`, one entry for each of
+ * them), one of the department's if it can. Null when every feature is built.
  */
 export function nextFeature(s: GameState, dept: Department | null, taken: readonly FeatureId[] = []): FeatureId | null {
   const open = openFeatures(s)
-  const free = open.filter((f) => !taken.includes(f))
-  const ofDept = (list: FeatureId[]) => (dept ? list.filter((f) => FEATURES[f].department === dept) : [])
-  return ofDept(free)[0] ?? free[0] ?? ofDept(open)[0] ?? open[0] ?? null
+  const on = (f: FeatureId): number => taken.filter((x) => x === f).length
+  const least = Math.min(...open.map(on))
+  const free = open.filter((f) => on(f) === least)
+  return free.find((f) => FEATURES[f].department === dept) ?? free[0] ?? null
 }
 
 /** Polish 0..1: the points-weighted mean of the work that built it. */
@@ -306,8 +310,9 @@ export function fixKnown(s: GameState, f: FeatureId): { fixed: BugId[]; back: Bu
 
 /**
  * "new idea. delete everything." The mouse has arrived and the car games go, with every open bug in them: the cleanest
- * code is deleted code. What was still to build of them counts as built, so the project's points still add up to all of
- * them. Returns how many bugs went.
+ * code is deleted code. A playtest of one ends there, mid-drive: there is no game under it any more, nothing in it to
+ * file. What was still to build of them counts as built, so the project's points still add up to all of them. Returns
+ * how many bugs went.
  */
 export function deleteCarGames(s: GameState): number {
   const b = s.build
@@ -320,6 +325,7 @@ export function deleteCarGames(s: GameState): number {
     }
   }
   b.back = b.back.filter((x) => !gone(s, BUGS[x].feature))
+  b.playtest = null
   b.points = madeSoFar(s)
   return closed
 }
@@ -425,7 +431,7 @@ function itsBack(s: GameState, bug: BugId): void {
  */
 export function stampable(s: GameState, tier: Tier): FeatureId[] {
   return buildOfTier(tier).features.filter(
-    (f) => !gone(s, f) && complete(s, f) && bugsOf(s, f, 'known').length === 0 && !s.build.features[f].stamped,
+    (f) => complete(s, f) && bugsOf(s, f, 'known').length === 0 && !s.build.features[f].stamped,
   )
 }
 
@@ -462,8 +468,7 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
   const pt = b.playtest
   if (!pt || r.tier !== pt.tier) return
   const on = new Set(pt.bugs)
-  // A drive the car games were deleted under has nothing left to file.
-  const showed = r.bugs.filter((x) => on.has(x.id) && x.sightings > 0 && !gone(s, BUGS[x.id].feature))
+  const showed = r.bugs.filter((x) => on.has(x.id) && x.sightings > 0)
   for (const x of showed) itsBack(s, x.id) // what the view did not say live
   b.playtest = null
   const back = pt.returned

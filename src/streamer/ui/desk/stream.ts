@@ -2,8 +2,11 @@
 // beside them during a call, and your face, cut out, in a corner of the rest. What is under the face makes room for it.
 import { isGamePane, onAir, shownOn } from '../../sim/systems/desk'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
+import { termOf } from '../../sim/systems/agents'
+import { bigWinOn } from '../../sim/systems/gacha'
 import { farewell } from '../../sim/systems/guests'
 import type { GameState } from '../../sim/types'
+import { loudOf } from '../live/loud'
 import { FACE_BIG, FACE_HEAD, FACE_WIDE, grid } from './grid'
 import type { Grid } from './grid'
 
@@ -50,51 +53,105 @@ export const slots = (s: GameState, g: Grid = grid()): Slot[] => slotsOf(s.desk,
 /** What cannot write or play round a face: it is drawn beside it instead. */
 const stiff = (p: PaneId | undefined): boolean => p === 'gacha' || p === 'inbox'
 
-/**
- * The corner your face stands in: the right one, but where only the thing on the left can make room for it. A game with a
- * third of the stream has no room to give, so the face is on the other two thirds then.
- */
-export function faceSide(s: GameState): 'left' | 'right' {
-  const [left, right] = shownOn(s.desk)
-  if (peopleOn(s) || !left || !right) return 'right'
-  const shares = onAir(s.desk).panes
-  const third = (p: PaneId): boolean => isGamePane(p) && formOf(shares[p]!) === 'narrow'
-  if (third(left) || third(right)) return third(left) ? 'right' : 'left'
-  return stiff(right) && !stiff(left) ? 'left' : 'right'
+/** A big win, a crash, a clean shot: it has its place on the stream to itself for a while. */
+const onStage = (s: GameState, p: PaneId): boolean =>
+  p === 'gacha' ? bigWinOn(s) !== null : p.startsWith('term:') && termOf(s, Number(p.slice(5)))?.scene != null
+
+/** What nobody may cover now, of the things on the stream: what has the keys, what asks, and a scene. */
+const wanted = (s: GameState): PaneId[] => {
+  const asks = loudOf(s)
+  return shownOn(s.desk).filter((p) => p === s.desk.focus || p === asks || onStage(s, p))
 }
 
 /** Your face is cut out over the stream, unless it has the stream or a half of it to itself. */
 export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam')
 
-/** A light wants a face: it stands large, unless chat is walking out. */
-export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audience.deadSec === 0
-
-/** Your face as drawn: its foot on the stream's. */
-export function faceBox(s: GameState, g: Grid = grid()): Box {
-  const h = Math.round(faceBig(s) ? g.sh * FACE_BIG : g.face)
-  const w = stickerWide(h)
-  return { x: faceSide(s) === 'left' ? 0 : g.sw - w, y: g.sh - h, w, h }
-}
+/**
+ * A light wants a face: it stands large, unless chat is walking out, a guest stands over it, or it would cover something
+ * wanted on either side.
+ */
+export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audience.deadSec === 0 && !peopleOn(s) && wanted(s).length < 2
 
 /**
- * What your face covers of a slot, in the slot's pixels: the head's part of the sticker, at its everyday size, so
- * nothing jumps when a light makes it grow. Null when it is beside it.
+ * The corner your face stands in every day: the right one, but where only the thing on the left can make room for it. A
+ * game or the mail with a third of the stream has no room to give, so the face is on the other two thirds then, and beside
+ * the mail the machine keeps its width.
  */
-export function underFace(s: GameState, slot: Slot, g: Grid = grid()): Box | null {
-  if (!faceCut(s) || peopleOn(s)) return null
-  const w = Math.round(g.face * FACE_HEAD)
-  const x0 = faceSide(s) === 'left' ? 0 : g.sw - w
-  const from = Math.max(x0, slot.x)
-  const to = Math.min(x0 + w, slot.x + slot.w)
-  return to - from < 8 ? null : { x: from - slot.x, y: g.sh - g.face, w: to - from, h: g.face }
+function homeSide(s: GameState): 'left' | 'right' {
+  const [left, right] = shownOn(s.desk)
+  if (peopleOn(s) || !left || !right) return 'right'
+  const shares = onAir(s.desk).panes
+  const third = (p: PaneId): boolean => (isGamePane(p) || stiff(p)) && formOf(shares[p]!) === 'narrow'
+  if (third(left) || third(right)) return third(left) ? 'right' : 'left'
+  return stiff(right) && (!stiff(left) || right === 'gacha') ? 'left' : 'right'
 }
 
-/** What a slot's body gives up so that it stands beside your face, for a thing that cannot make room inside (stiff). */
-export function besideFace(s: GameState, slot: Slot, g: Grid = grid()): { left: number; right: number } {
-  const c = stiff(slot.pane) ? underFace(s, slot, g) : null
-  if (!c) return { left: 0, right: 0 }
-  return faceSide(s) === 'left' ? { left: c.w, right: 0 } : { left: 0, right: c.w }
+/** The corner it stands in now: large, it goes over the one of two that is not wanted. */
+export function faceSide(s: GameState): 'left' | 'right' {
+  const [left, right] = shownOn(s.desk)
+  const [want] = wanted(s)
+  if (!right || !want || !faceBig(s)) return homeSide(s)
+  return want === left ? 'right' : 'left'
 }
+
+/** How tall it stands: large under a light. */
+const tallOf = (big: boolean, g: Grid): number => (big ? Math.round(g.sh * FACE_BIG) : g.face)
+
+/** A box in a corner of the stream, its foot on the stream's. */
+const corner = (side: 'left' | 'right', w: number, h: number, g: Grid): Box => ({ x: side === 'left' ? 0 : g.sw - w, y: g.sh - h, w, h })
+
+/** Your face as drawn. */
+export function faceBox(s: GameState, g: Grid = grid()): Box {
+  const tall = tallOf(faceBig(s), g)
+  return corner(faceSide(s), stickerWide(tall), tall, g)
+}
+
+/** What your face covers: the head's part of the sticker, the rest of it is air beside the shoulders. */
+export const headBox = (g: Grid, side: 'left' | 'right' = 'right', big = false): Box => corner(side, Math.round(tallOf(big, g) * FACE_HEAD), tallOf(big, g), g)
+
+/** How a thing on the stream makes room for your face: its body stands beside it, or plays and writes round `cover`. */
+export interface Room {
+  left: number
+  right: number
+  cover: Box | null // in the slot's pixels
+}
+
+const NO_ROOM: Room = { left: 0, right: 0, cover: null }
+
+/** The part of `head` that lies over a slot, in the slot's pixels. */
+function over(slot: Slot, head: Box): Box | null {
+  const x = Math.max(head.x, slot.x)
+  const w = Math.min(head.x + head.w, slot.x + slot.w) - x
+  return w < 8 ? null : { ...head, x: x - slot.x, w }
+}
+
+/** With nobody in the chair a corner is free for words and readouts; the machine and the mail stay as wide as they were. */
+const freed = (s: GameState, slot: Slot): boolean => !faceCut(s) || (s.senses.expr === 'away' && !stiff(slot.pane))
+
+/** What your face covers of a slot as it stands now, grown under a light or not. */
+export const faceOver = (s: GameState, slot: Slot, g: Grid = grid()): Box | null =>
+  freed(s, slot) ? null : over(slot, headBox(g, faceSide(s), faceBig(s)))
+
+/**
+ * What a slot gives up for your face. A light makes the face grow for a while, and what is wanted makes room for that and
+ * for the sign over it: a terminal, the machine and the mail stand beside it, and the dead of Deadwatch write their words
+ * there. The rest keeps the room it always gives, so nothing jumps, least of all under a car being driven.
+ */
+export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
+  // During a call your face has a column of its own.
+  if (freed(s, slot) || peopleOn(s)) return NO_ROOM
+  const big = faceBig(s) && slot.pane !== 'roblox' && wanted(s).includes(slot.pane)
+  const side = big ? faceSide(s) : homeSide(s)
+  const head = over(slot, headBox(g, side, big))
+  if (!head) return NO_ROOM
+  const { w } = head
+  const cover = big ? { ...head, y: 0, h: g.sh } : head
+  if (slot.pane === 'deadwatch' || (!big && !stiff(slot.pane))) return { left: 0, right: 0, cover }
+  return side === 'left' ? { left: w, right: 0, cover } : { left: 0, right: w, cover }
+}
+
+/** Where a light's sign stands: over your head where one thing fills the stream, else on your chest, clear of the rest. */
+export const signOnChest = (s: GameState): boolean => shownOn(s.desk).length > 1 || peopleOn(s)
 
 /** A playtest fills the stream and the row goes dim: hands off the rest. */
 export const playing = (s: GameState): boolean => s.build.playtest !== null && isGamePane(s.desk.focus) && shownOn(s.desk).includes('roblox')

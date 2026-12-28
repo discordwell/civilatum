@@ -80,8 +80,8 @@ export function gridFor(winW: number, winH: number): Grid {
   }
 }
 
-/** A row this low has no room for two lines under a card's bar: its margins close up (row.css). */
-export const LOW_ROW = 176
+/** A row this low for its type has no room for two lines under a card's bar: its margins close up (row.css). */
+export const lowRow = (g: Grid): boolean => g.row < 12.6 * g.t14
 
 /** The measures as custom properties, for the style sheets. */
 export const gridVars = (g: Grid): Record<string, string> => ({

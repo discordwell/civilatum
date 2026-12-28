@@ -22,6 +22,18 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   6 6 6, expert 6 6 7 -> 6 6 6, keys 8 8 8 -> 8 8 8, person 8 8 9 -> 8 10 8, brute 11 11 11 -> 11 12 12, weak 11 11 11 -> 12 11 12.
 - **What happened**:
 
+## 2026-12-28: Streamer Mode, the four branches in one game
+
+- **What**: no number turned. The repairs of the mouse's ladder (a car playtest ends as the mouse arrives, terminals spread
+  over what is open, chat meets a new build after the playtest) now run on the new desk with the small things below. A
+  donation's message waits until two thirds of the others of its size have come.
+- **Why**: one game to play.
+- **Expect**: nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below; before the
+  guests and the held donations came in): best 5 5 6 -> 5 5 5, expert 6 6 7 -> 6 6 6, keys 8 8 8 -> 8 8 8, person 8 8 9 -> 9 9 8,
+  brute 11 11 11 -> 11 12 11, weak 11 11 11 -> 11 11 11.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, the new desk and the mouse in one game, and small things the testers asked for
 
 - **What**: the two entries below, merged. The milestone bonus has no clock of 60 seconds, it is due by midnight like other
@@ -42,21 +54,23 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   counts as built, their bugs close, and publishing needs the eight stamps of the mouse's features, not fifteen. A mail that
   waited for a tier waits for the one at the same points; the milestone bonus pays from tier 4 (`minTier`), five times a run as
   before. New moments in a playtest: a fall weighs 2 to 5 by its metres (`FALLS` in `builds/mouse.ts`: 3, 4.5, 6) and lifts
-  interest by that at once, a save 2, a jump on the thunk 3.
+  interest by that at once, a save 2, a jump on the thunk 3. With every open feature taken, a terminal goes to the one the
+  fewest others are on (before: they all went to the first). Chat's interest in a new build starts once the playtest of the
+  old one is over.
 - **Why**: (user, 2026-12-27) "let's make the final game like that; we can keep the car games as a prototype".
 - **Expect**: a new build to show nearly every day. The same day to publish, once the mouse has its bugs: today its engine
-  shows three of the sixteen, so the last playtests find nothing and a run ends up to a day sooner (one weak seed, two).
+  shows three of the sixteen, so the last playtests find nothing and a run ends up to a day sooner.
 - **Measured** (`streamer-season.ts`, seeds 1 to 3, the day published; the tail is live seconds from the last point to
   publishing):
 
   | Profile | Before | Now | With all sixteen bugs on |
   |---|---|---|---|
   | best | 6, 6, 6 | 5, 6, 5 | 6, 6, 6 |
-  | expert | 6, 7, 7 | 6, 6, 6 | 7, 7, 6 |
+  | expert | 6, 7, 7 | 6, 6, 7 | 7, 7, 6 |
   | keys | 8, 8, 8 | 8, 8, 8 | 8, 8, 9 |
   | person | 9, 9, 9 | 8, 9, 9 | 9, 9, 9 |
   | brute | 11, 11, 11 | 12, 11, 11 | 12, 12, 12 |
-  | weak | 12, 11, 12 | 12, 11, 10 | 11, 11, 11 |
+  | weak | 12, 11, 12 | 12, 11, 11 | 11, 11, 11 |
   | tail | 259-773 s | 51-319 s | 128-410 s |
 
   The third column is the proof that the missing bugs are the whole of it (every bug declared, counted as on screen while it

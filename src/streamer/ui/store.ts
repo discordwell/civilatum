@@ -3,13 +3,14 @@
 // through act(). Nothing here imports Civilatum's store, so loading Streamer Mode never boots Civilatum.
 import { useSyncExternalStore } from 'react'
 import type { PlayState } from '../builds'
+import { OLD_RUN_TEXT } from '../content/screens'
 import { createGame, dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { TICK_SEC } from '../sim/types'
 import type { SensesConfig } from '../sim/systems/senses/types'
 import type { Action, GameEvent, GameState } from '../sim/types'
+import { updatedLine } from './panes'
 import { clearSave, persist, readSave, saveGame } from './save'
-import type { Refusal } from './save'
 import { toast } from './toasts'
 import { isDevSession, pickSeed, urlFixture } from './url'
 
@@ -26,20 +27,14 @@ export interface Resumed {
   sec: number
   senses: SensesConfig
   drive: PlayState | null
+  updated: boolean // from before the mouse: its points make another game now (panes.ts updatedLine)
 }
 let resumed: Resumed | null = null
-
-/** A saved run this page could not carry on, so it started a new one: why, and the day the old one had reached. */
-export interface Refused {
-  reason: Refusal
-  day: number | null
-}
-let refused: Refused | null = null
 
 /**
  * `?fixture=` opens a named state; otherwise the saved run carries on, or a new one starts. A stream comes back paused
  * at its second, so nothing runs before the player is back; the senses bridge closes its devices until they are
- * turned on again.
+ * turned on again. A run whose game is another one now is told so: on the pause card, or as its next stream starts.
  */
 function boot(): GameState {
   const fixture = urlFixture()
@@ -48,13 +43,20 @@ function boot(): GameState {
     const save = readSave()
     if (save.ok) {
       const s = save.state
+      const updated = save.beforeMouse && s.build.tier > 0
       if (s.clock.phase === 'live') {
         dispatch(s, { type: 'clock/pause', paused: true })
-        resumed = { day: s.clock.day, sec: s.clock.sec, senses: { ...s.senses.config }, drive: save.drive }
+        resumed = { day: s.clock.day, sec: s.clock.sec, senses: { ...s.senses.config }, drive: save.drive, updated }
+      } else if (updated) {
+        const stop = onEvents((ev) => {
+          if (ev.type !== 'clock/live') return
+          stop()
+          toast({ title: OLD_RUN_TEXT.title, detail: updatedLine(s), tone: 'wait' })
+        })
       }
       return s
     }
-    if (save.reason !== 'none') refused = { reason: save.reason, day: save.day }
+    if (save.reason !== 'none') toast({ title: OLD_RUN_TEXT.lost, detail: OLD_RUN_TEXT.lostDetail, tone: 'bad' })
   }
   return createGame(pickSeed())
 }
@@ -64,14 +66,6 @@ let state: GameState = boot()
 export function resumedFrom(s: GameState = state): Resumed | null {
   const r = resumed
   return r && s.clock.phase === 'live' && s.clock.day === r.day && s.clock.sec === r.sec ? r : null
-}
-
-/**
- * The saved run this page could not carry on, before the new run's first stream; null otherwise. Regression
- * (verify-shell-w3e-r1): a save of another shape gave way to a new run and nothing said so.
- */
-export function refusedSave(s: GameState = state): Refused | null {
-  return refused && s.clock.phase === 'offline' && s.clock.day === 1 ? refused : null
 }
 
 /** Hand this step's events to their listeners (sound, juice, toasts), save if it is time, and wake React. */
@@ -98,7 +92,6 @@ export function act(action: Action): void {
 /** A new run: the old save is forgotten. */
 export function newGame(seed = pickSeed()): void {
   clearSave()
-  refused = null
   state = createGame(seed)
   publish()
 }

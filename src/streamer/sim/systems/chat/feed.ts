@@ -14,6 +14,7 @@ import {
   SCENE_CHAT,
   SILENCE_CHAT,
   STAKE_CHAT,
+  STREAM_MOMENT_CHAT,
 } from '../../../content/chat'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { buildOfTier } from '../../../builds'
@@ -181,6 +182,12 @@ const DEADWATCH_PAUSED = withoutAfk(SCENE_CHAT.deadwatchIdle, UNTRUE_ON_A_TRIP)
  */
 const DEADWATCH_AWAKE = withoutAfk(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege/i)
 
+/** While a big win's show is on, chat screams about it, and one wave of happy faces follows the other. */
+const bigWinOn = (s: GameState): boolean => s.lights.on?.cue === 'bigWin'
+const { warm: won } = STREAM_MOMENT_CHAT.gachaBigWin
+const BIG_WIN: ByMood = { hyped: won, fine: won, bored: won, leaving: won }
+const WON_FACES = { tokens: ['OOOO', 'MAXWIN', 'BAND', 'WW', 'SOYSCREAM'], repeat: [1, 3] } as const
+
 /** Deadwatch played well enough for chat to praise the aim. */
 const playsWell = (s: GameState): boolean => s.audience.inputs.deadwatch.perf >= 0.5
 
@@ -191,6 +198,7 @@ function scene(s: GameState, src: Source): ByMood {
     case 'terminal':
       return SCENE_CHAT.code
     case 'gacha':
+      if (bigWinOn(s)) return BIG_WIN
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
     case 'deadwatch':
       // The match has ended and its scene is on: there is nothing to shoot.
@@ -366,6 +374,7 @@ export function tickFeed(s: GameState, dt: number): void {
       if (canSay(s, e.text)) say(s, e.text, from, e.paint === 'plain' ? undefined : e.paint)
     }
   }
+  if (bigWinOn(s) && c.waves.length === 0) wave(s, WON_FACES)
   if (now >= c.nextWave) {
     c.nextWave = now + randRange(s, CHAT.waveEvery[0], CHAT.waveEvery[1])
     const cue = spontaneous(s)
