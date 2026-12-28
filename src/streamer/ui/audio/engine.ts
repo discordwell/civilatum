@@ -273,7 +273,6 @@ export function cue(id: CueId, p: Omit<Cue, 'id'> = {}): void {
 }
 
 function onEvent(ev: { type: string } & Record<string, unknown>, s: GameState): void {
-  if (ev.type === 'audience/moment' && ev.kind === 'tier') liftMusic()
   if (!live()) return
   // A Deadwatch match won or lost has music of its own (deadwatch/ending/score.ts): the score makes way while it plays.
   if (ev.type === 'lights/on' && (ev.cue === 'victory' || ev.cue === 'defeat')) duckMusic(0, ctx!.currentTime, LIGHTS.sec)
@@ -300,7 +299,7 @@ function play(c: Cue, now = false): void {
   const clock = ctx!.currentTime + 0.005
   if (!now && clock < (lastAt.get(c.id) ?? -Infinity) + (def.gap ?? 0.08)) return
   lastAt.set(c.id, clock)
-  if (c.id === 'tierUp') liftMusic()
+  if (c.id === 'title') liftMusic()
   if (c.id === 'countdown') warn.lastCount = c.n ?? 0 // the pump goes on from this tick
   const len = playOn(g!, c, clock)
   if (def.duck !== undefined) duckMusic(def.duck, clock, len)
@@ -327,7 +326,7 @@ function duckMusic(level: number, t: number, len: number): void {
   d.setTargetAtTime(1, t + len * 0.85, 0.5)
 }
 
-/** A tier up lifts the music for a while. */
+/** A new build lifts the music for a while. */
 function liftMusic(): void {
   if (ctx) music.liftUntil = ctx.currentTime + LIFT_SEC
 }

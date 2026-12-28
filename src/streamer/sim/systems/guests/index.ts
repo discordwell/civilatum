@@ -15,6 +15,7 @@ import { chatEcho, chatHears } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
 import { stalledForMoney } from '../agents/stall'
+import { soundKey } from '../senses/sound'
 import type { Via } from '../senses/types'
 import { GUESTS_TUNING } from './tuning'
 import type { GuestsDay, GuestsState, OpenLine } from './types'
@@ -185,12 +186,12 @@ function fillMeter(s: GameState, points: number): void {
 const named = (lines: readonly string[], guest: GuestId): string[] =>
   lines.map((l) => l.replaceAll('{guest}', guest).replaceAll('{GUEST}', guest.toUpperCase()))
 
-/** Speech: the guest's name or a keyword of their line answers it. */
+/** Speech: the guest's name or a keyword of their line answers it. What was heard is spelled as speech matching does. */
 function heard(s: GameState, words: readonly string[]): void {
   const open = s.guests.visit?.open
   if (!open) return
-  const keys = [...GUESTS[open.guest].hears, ...LINE_BY_ID[open.line]!.ask.keywords]
-  if (words.some((w) => keys.includes(w.toLowerCase()))) answer(s, true, 'speech')
+  const keys = [open.guest, ...GUESTS[open.guest].hears, ...LINE_BY_ID[open.line]!.ask.keywords].map(soundKey)
+  if (words.some((w) => keys.includes(w))) answer(s, true, 'speech')
 }
 
 function answer(s: GameState, right: boolean, via: Via | 'reply'): void {
@@ -300,8 +301,6 @@ export function startVisit(
   fanBonusTonight(s, T.fanBonus)
   openMoment(s, { kind: 'guests', valence: 1, size: T.arriveSize })
   emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds, credit })
-  chatHears(s, GUEST_PARTS[o.guest].arrive)
-  chatEcho(s, named(GUEST_EVENT_CHAT.arrive, o.guest), 4)
 }
 
 /** The email was turned down or let lapse: the meter falls, and the next guest in turn writes when it refills. */

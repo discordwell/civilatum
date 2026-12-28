@@ -20,9 +20,9 @@ export const SUMMARY_TEXT = {
   next: 'Go live',
   viewers: 'Viewers',
   // The last point is in: what is left to do.
-  built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
-  builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
-  builtAll: 'Every point is in and every feature is stamped. Publish on stream: P in the Roblox window.',
+  built: 'All of it is built. Test the last {left}, then Publish.',
+  builtOne: 'All of it is built. Test the last feature, then Publish.',
+  builtAll: 'All of it is built and tested. Publish on stream: P in the Roblox window.',
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'Nobody clipped anything.',
@@ -32,18 +32,11 @@ export const SUMMARY_TEXT = {
   pivotNone: 'The car games are deleted.',
 } as const
 
-/** The toast as the mouse arrives and the car prototypes go: the cleanest code is deleted code. */
-export const PIVOT_TEXT = {
-  more: 'Deleted the car games. {n} bugs fixed.',
-  one: 'Deleted the car games. 1 bug fixed.',
-  none: 'Deleted the car games. There was not even a bug left in them.',
-} as const
-
 /** A run whose VIBESLOP was another game when it was saved, and a run this version cannot open. */
 export const OLD_RUN_TEXT = {
   title: 'The game got an update',
   now: 'At {pct}% VIBESLOP is {build} now.',
-  stamps: 'At {pct}% VIBESLOP is {build} now, and its stamps start again.',
+  tests: 'At {pct}% VIBESLOP is {build} now, and its tests start again.',
   lost: 'Your saved run could not be opened',
   lostDetail: 'A new one starts here.',
 } as const
@@ -54,91 +47,60 @@ export const PUBLISH_TEXT = {
   detail: 'It ends the run on day {day}. P again to publish.',
 } as const
 
-// ---------- a playtest's report (ui/windows/roblox/result.ts): the Roblox window's box after a playtest ----------
+// ---------- a playtest (ui/windows/roblox): its stamps, the one line after it, and what is left ----------
 
-/**
- * Why a playtest ended and what would stamp, under "Playtest over" (play3-season: the box read "Nothing filed, nothing
- * stamped." when the storm caught the car and when the cap ran out 62 m short; play3-first: a new player's first test
- * ended on a 30 s cap he could not see, past the green pad). One line for why, from the drive's end reason and its
- * numbers; one for what would stamp when nothing did. {progress} is one of `progress`, by the build's goal.
- */
 export const PLAYTEST_TEXT = {
+  tested: 'Tested',
+  bug: 'Bug',
+  back: "It's back", // a fix that did not hold, reported again
+  ships: 'Ship it', // over them all, when nothing is left to test in the whole game
+  // The line, after the last stamp: '2 tested, 1 bug found, 1 got away'.
+  result: {
+    tested: '{n} tested',
+    all: 'All of {build} is tested',
+    found: '{n} bugs found',
+    foundOne: '1 bug found',
+    away: '{n} got away',
+    // The only thing there is to say: which bug it was, and the key for the next one.
+    missed: '\u201c{bug}\u201d got away. B reports a bug.',
+    missedMore: '{n} bugs got away. B reports a bug.',
+  },
+  // With none of that: how it ended, by the drive's end reason; {progress} by the build's goal.
+  ends: {
+    time: 'Out of time, {progress}',
+    storm: 'The storm caught you, {progress}',
+    fuel: 'Out of gas, {progress}',
+    quit: 'Stopped, {progress}',
+    held: '\u201c{bug}\u201d is in the way. Fix it first.', // a bug that holds the car for good
+    goal: 'You made it. Nothing new to test.',
+  },
   progress: {
-    none: 'nothing to drive to',
-    reach: '{have} of {need} m to the green pad',
-    lap: '{have} of {need} gates before the finish',
+    none: '',
+    reach: '{have} of {need} m',
+    lap: '{have} of {need} gates',
     score: '{have} of {need} points',
-    stops: '{have} of {need} stops, {distance} m from home',
+    stops: '{have} of {need} stops',
     distance: '{have} of {need} m',
     climb: '{have} of {need} m up',
   },
-  // The drive ended before its goal.
-  time: 'Out of time at {sec} s: {progress}.',
-  storm: 'The storm caught you: {progress}.',
-  fuel: 'Out of gas: {progress}.',
-  quit: 'You stopped it at {sec} s: {progress}.',
-  // A bug already filed held the car for good (play3-season: Trail West's stop held the car at Dry Fork until
-  // the cap after its bug was filed): the test is done for this build.
-  held: '{bug} held the car at {sec} s: {progress}. Done until it is fixed.',
-  // The stream ended under the test (play3-season: tests cut at midnight filed nothing): it keeps what Esc would.
-  stream: 'The stream ended {sec} s into the test: it keeps what it had, as Esc would.',
-  empty: 'There is nothing to play yet: an empty plate.', // the Baseplate, which has no car and no goal
-  falls: { one: 'You fell off the map once.', more: 'You fell off the map {n} times.' },
-  tumbles: { one: 'You fell once, {m} m.', more: 'You fell {n} times, {m} m at the most.' }, // off the cheese
-  // The goal, by its kind; then, when the drive went on past it, how it ended.
-  goal: {
-    reach: 'You reached the green pad at {sec} s',
-    lap: 'One lap done at {sec} s',
-    score: '{need} points at {sec} s',
-    stops: 'All {need} stops made at {sec} s',
-    distance: 'The safe zone, {need} m, at {sec} s',
-    climb: 'You reached the green thing at {sec} s',
-  },
-  then: {
-    goal: '.',
-    time: ', then the time ran out at {sec} s.',
-    storm: ', then the storm caught you.',
-    fuel: ', then out of gas.',
-    quit: ', then you stopped it at {sec} s.',
-    held: ', then {bug} held the car.',
-  },
-  // What would stamp, when the playtest stamped nothing.
-  how: {
-    reach: 'Touch the green pad',
-    lap: 'Drive one lap through the gates',
-    score: 'Score {need} points',
-    stops: 'Make all {need} stops',
-    distance: 'Reach the safe zone, {need} m,',
-    climb: 'Roll the cheese to the green thing',
-  },
-  toStamp: '{how} to stamp {features}.',
-  // Before the drive, over the Play button: the goal, its cap, and what it stamps (play3-first: the first build's goal
-  // was said only after the test, by "Nothing filed, nothing stamped.").
-  before: '{how} within {cap} s to stamp {features}.',
-  beforeNothing: '{how} within {cap} s. {why}',
-  fixBefore: 'Nothing stamps until the filed bugs are fixed.',
-  // A filed bug that holds the car before the goal (verify-playtest-w3k-r1: Trail West promised its three stops over a
-  // filed bug that holds the car at the first).
-  heldBefore: 'The filed bug “{bug}” holds the car, so nothing stamps until it is fixed.',
-  // A test that may run past midnight still starts (play3-season: two tests cut at midnight filed nothing, and a third
-  // was skipped for fear of it).
-  late: 'The stream ends in {left} s: this test needs up to {needs}.',
-  // The night's "What happened" line for a test the stream ended under (ui/screens/SummaryScreen.tsx happened).
+  empty: 'Nothing to play yet. Build something.', // the Baseplate
+  // Under Play: how far it is.
+  next: 'Next: {build}',
+  left: 'Left to test: {features}',
+  leftMore: '{features} and {n} more',
+  // Play tests nothing now, and why.
+  allTested: 'Everything here is tested',
+  fixOne: '1 bug to fix first',
+  fixMore: '{n} bugs to fix first',
+  building: '{feature} is {pct}% built',
+  // While he plays, beside B.
+  bugs: { one: '1 bug', more: '{n} bugs' },
+  nothing: 'Nothing broken there',
+  // The night, for a test the stream ended under.
   night: {
     none: 'The stream ended during a playtest of {build}: it had earned nothing yet.',
-    kept: 'The stream ended during a playtest of {build}: it kept what it had, as Esc would ({what}).',
-    stamped: '{features} stamped',
-    filedOne: '1 bug filed',
-    filed: '{n} bugs filed',
+    kept: 'The stream ended during a playtest of {build}: it kept what it had ({what}).',
   },
-  showed: '{features} showed a bug, so no stamp.',
-  showedBug: '{features} showed a bug, so no stamp: {bugs}. Press B when a bug shows to file it.',
-  fixFirst: 'Fix the filed bugs, then test again.',
-  building: 'Nothing to stamp yet: {feature} is {pct}% built.',
-  allStamped: 'Every feature of {build} is stamped.',
-  // A newer build is out by the time this one's report is read; the car games are deleted as the mouse arrives.
-  newer: 'The next test is {build}.',
-  gone: 'You deleted this game. The next test is {build}.',
 } as const
 
 /**
@@ -247,14 +209,13 @@ export const MAIL_TEXT = {
   declined: 'You said Not now to {name}',
   short: 'Needs {need} on stream; {left} left today.',
   byEnd: 'within {left} s, when the stream ends',
-  held: '{n} new ↑', // mail that came while the arrows moved through the list, waiting above it
-  heldTitle: 'New mail waits above the list so no row moves under the arrows. Click, or ↑ from the top, shows it.',
 } as const
 
 /** The Say box: what it says before a word is typed, and the key that has a typed line said. */
 export const SAY_TEXT = {
   empty: 'Type to talk. CAPITALS to shout.',
   enter: '↵ say it',
+  anyKey: 'any key', // day 1's names write themselves
 } as const
 
 /**

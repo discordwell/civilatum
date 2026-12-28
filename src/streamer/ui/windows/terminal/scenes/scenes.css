@@ -21,17 +21,30 @@
   image-rendering: pixelated;
 }
 
-/* ---------- the crash ---------- */
-.tmx-crash::after {
-  content: '';
+/* ---------- the pixel Claude (Guy.tsx): his picture stands on the foot of its box ---------- */
+.tmx-px {
   position: absolute;
   inset: 0;
-  z-index: 8;
+  overflow: hidden;
   pointer-events: none;
-  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 5px);
-  opacity: 0.17;
-  mix-blend-mode: screen;
 }
+.tmx-px canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  image-rendering: pixelated;
+}
+
+/* On the bar, and over the crash as he drops off it. */
+.tmx-guy {
+  bottom: var(--bar);
+}
+.tmx-guy.falls {
+  z-index: 21;
+  bottom: calc(var(--bar) - 320px);
+}
+
+/* ---------- the crash ---------- */
 .tmx-crash {
   color: #ffe7e4;
   background:
@@ -40,24 +53,35 @@
     #090306;
   font-family: var(--sm-mono);
 }
+.tmx-crash.early {
+  background: rgba(120, 8, 26, 0.35);
+}
 .tmx-crash::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
-  border: max(2px, 0.55cqw) solid #db1738;
-  box-shadow: inset 0 0 0 max(2px, 0.35cqw) rgba(255, 34, 62, 0.24), inset 0 0 8cqw rgba(176, 8, 28, 0.18);
+  border: 3px solid #db1738;
+  border-radius: inherit;
+  box-shadow: inset 0 0 8cqw rgba(176, 8, 28, 0.18);
 }
-/* What is written on it: over your face, or as wide as your face leaves it (Crash.tsx --foot, --free, --from). */
+.tmx-crash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 5px);
+  opacity: 0.17;
+  mix-blend-mode: screen;
+}
 .tmx-crash-safe {
   position: absolute;
   z-index: 3;
-  inset: 0 0 var(--foot, 0px);
-  padding: max(12px, 5cqmin);
+  inset: 0;
+  min-width: 0;
+  padding: clamp(18px, 6cqh, 48px) clamp(16px, 4cqw, 48px) clamp(16px, 4cqh, 32px);
   display: flex;
   flex-direction: column;
-  gap: 2cqmin;
-  container-type: size;
 }
 .tmx-crash-head {
   flex: none;
@@ -65,66 +89,68 @@
   color: #ff3954;
   font-family: var(--sm-font);
   font-stretch: var(--sm-wide);
-  font-size: clamp(20px, min(9.4cqw, 13cqh), 104px);
+  font-size: clamp(28px, 9.4cqw, 92px);
   font-weight: 800;
-  letter-spacing: -0.055em;
-  line-height: 0.96;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
   text-wrap: balance;
-  transform-origin: 0 0;
-  text-shadow: 0.11cqw 0.11cqw 0 #690d20, 0 0 2cqw rgba(255, 31, 68, 0.36);
+  text-shadow: 0.05em 0.05em 0 #690d20;
 }
-/* The words' left margin, which is .tmx-crash-safe's padding by its own inside, and the air before your face. */
-.tmx-crash-safe > * {
-  --margin: calc(max(12px, 5.56cqmin) + 8px);
+.tmx-crash-head.long {
+  font-stretch: 88%;
+  letter-spacing: -0.03em;
 }
-/* The newest line stands at the foot, and the ones before it go up under the headline. */
+.tmx-crash-head.one {
+  width: max-content;
+  white-space: nowrap;
+}
 .tmx-crash-taunts {
   flex: 1;
   min-height: 0;
-  max-width: calc(var(--free, 200vw) - var(--margin));
-  margin-left: var(--from, 0px);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: clamp(4px, 1.4cqh, 13px);
+  gap: 0.5em;
+  padding: 12px 0;
   overflow: hidden;
+  /* The oldest go out at the top. */
+  -webkit-mask: linear-gradient(transparent 12px, #000 calc(12px + 1.2em));
+  mask: linear-gradient(transparent 12px, #000 calc(12px + 1.2em));
+  font-size: clamp(var(--t14), 3.4cqw, 38px);
 }
 .tmx-crash-taunt {
   flex: none;
   margin: 0;
-  padding-left: 0.48em;
-  border-left: max(3px, 0.45cqw) solid #ff3954;
-  color: #ffe7e4;
-  font-size: clamp(14px, 4.2cqw, 40px);
+  padding-left: 0.55em;
+  border-left: 0.16em solid #8f1028;
+  color: #c79a99;
+  font-size: max(var(--t12), 0.8em);
+  font-stretch: 85%;
   font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-  text-shadow: 0.08cqw 0.08cqw 0 #4e0b1b;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+.tmx-crash-taunt.newest {
+  border-left-color: #ff3954;
+  color: #ffe7e4;
+  font-size: 1em;
 }
 .tmx-crash-footer {
   flex: none;
-  max-width: calc(var(--free-foot, 200vw) - var(--margin));
-  margin-left: var(--from-foot, 0px);
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 6px 12px;
   color: #ff9aa2;
   font-size: var(--t12);
-  line-height: 1.2;
-  letter-spacing: 0.05em;
+  font-stretch: 85%;
 }
 .tmx-crash-footer code {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tmx-crash-restart {
-  position: relative;
-  grid-column: 1 / -1;
-  grid-row: 2;
-  height: 12px;
+  flex: 1 1 96px;
+  height: 14px;
   overflow: hidden;
   border: 1px solid #8f1028;
   background: #210713;
@@ -133,66 +159,66 @@
   display: block;
   height: 100%;
   background: repeating-linear-gradient(135deg, #ff3151 0 7px, #ff5e63 7px 12px);
-  box-shadow: 0 0 1.4cqw rgba(255, 30, 64, 0.65);
 }
 .tmx-crash-restart-label {
   white-space: nowrap;
   color: #ff4058;
   font-weight: 800;
 }
-/* A card in the work row: what happened, and the restart. */
-@container (max-height: 240px) {
-  .tmx-crash-head {
-    margin-bottom: auto;
-    font-size: min(10.4cqw, 20cqh);
-  }
-  .tmx-crash-taunts,
-  .tmx-crash-footer code,
-  .tmx-crash-restart-label {
-    display: none;
-  }
+
+/* A card: one line, one taunt. */
+.tmx-crash.card .tmx-crash-safe {
+  padding: calc(var(--t14) * 1.2);
 }
+.tmx-crash.card .tmx-crash-head {
+  font-size: calc(var(--t32) * 1.15);
+}
+.tmx-crash.card .tmx-crash-taunts {
+  -webkit-mask: none;
+  mask: none;
+  justify-content: center;
+  padding: 4px 0;
+  font-size: var(--t20);
+}
+.tmx-crash.card .tmx-crash-taunt:not(.newest) {
+  display: none;
+}
+.tmx-crash.card .tmx-crash-footer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+/* As it goes down: strips of it slip sideways. */
 .tmx-crash-tear {
   position: absolute;
   z-index: 6;
   inset: 0;
   overflow: hidden;
-  color: #ffeced;
-  font-family: var(--sm-font);
+  font: 800 clamp(20px, 7.6cqw, 94px) / 0.92 var(--sm-font);
   font-stretch: var(--sm-wide);
-  font-size: clamp(20px, 7.6cqw, 94px);
-  font-weight: 800;
-  line-height: 0.92;
   mix-blend-mode: screen;
-  pointer-events: none;
 }
 .tmx-crash-tear-band {
   position: absolute;
   left: 4%;
   width: 60%;
+  height: 0.76em;
   overflow: hidden;
   white-space: nowrap;
   background: #e51e40;
   color: #fff5f2;
-  clip-path: inset(0 0 0 0);
 }
 .tmx-crash-tear-band-one {
   top: 12%;
-  height: 0.76em;
   clip-path: inset(9% 0 40% 0);
 }
 .tmx-crash-tear-band-two {
-  top: 24%;
-  height: 0.76em;
+  top: 34%;
   clip-path: inset(43% 0 16% 0);
 }
 .tmx-crash-tear-band-three {
   top: 77%;
-  height: 0.6em;
-  color: #ff9ca8;
-  font-family: var(--sm-mono);
-  font-size: 0.28em;
-  letter-spacing: 0.15em;
+  height: 0.4em;
   clip-path: inset(10% 0 30% 0);
 }
 

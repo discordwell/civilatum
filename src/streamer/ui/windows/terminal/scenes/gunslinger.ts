@@ -1,6 +1,6 @@
-// The little guy (pixelClaude.ts) blows the smoke off his gun, on a small canvas that is blown up hard-edged. Everything is
-// worked out from the second of the scene, so any moment of it can be drawn on its own and nothing moves while the game is
-// paused.
+// The little guy (pixelClaude.ts) blows the smoke off his gun, on a small canvas that is blown up hard-edged.
+// Everything is worked out from the second of the scene, so any moment of it can be drawn on its own and nothing
+// moves while the game is paused.
 import { BODY, INK, arm, figure, standing } from './pixelClaude'
 import type { Stance } from './pixelClaude'
 import { box, inOut, noise, outBack, outCubic, puff, span, turned } from './pixels'
@@ -179,22 +179,27 @@ function dusk(g: Ctx, W: number, H: number, ground: number, sunX: number, t: num
   }
 }
 
-/** The room he needs to each side of his middle: an arm at the left, the gun at the right. */
-const REACH = { left: 31, right: 52 }
-
 /**
- * Draws second `t` of it on a canvas of W x H pixels. `calm`: no shaking and no flash (prefers-reduced-motion).
- * `face`: what your face covers of its width, at one side of it.
+ * The columns he and the word have to themselves; `over`: they are his alone, and the word stands about this row,
+ * wide.
  */
-export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boolean, face: { from: number; to: number } | null): void {
+export interface Stage {
+  from: number
+  to: number
+  over: number | null
+  ground: number // the row the street begins at
+}
+/** Where the street begins in a picture `H` high with nothing in the way. */
+export const groundOf = (H: number): number => H - Math.max(14, Math.round(H * 0.1))
+
+/** Draws second `t` of it on a canvas of W x H pixels. `calm`: no shaking and no flash (prefers-reduced-motion). */
+export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boolean, room: Stage): void {
   g.imageSmoothingEnabled = false
   g.setTransform(1, 0, 0, 1, 0, 0)
   g.globalAlpha = 1
-  const ground = H - Math.max(14, Math.round(H * 0.1))
-  const usual = Math.round(W * 0.47)
-  const atRight = face !== null && face.from + face.to > W
-  const free = !face ? [0, W] as const : atRight ? [0, face.from] as const : [face.to, W] as const
-  const home = Math.round(Math.max(free[0] + REACH.left, Math.min(usual, free[1] - REACH.right)))
+  const { ground, over } = room
+  const wideRoom = room.to - room.from
+  const home = room.from + Math.round(wideRoom * (room.over === null ? 0.47 : 0.5))
 
   const since = t - BEAT.fire
   const slam = t - BEAT.word - 0.16
@@ -203,7 +208,7 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   const sy = Math.round(Math.cos(t * 81) * jolt)
   g.save()
   g.translate(sx, sy)
-  dusk(g, W, H, ground, Math.round(W * 0.24) + home - usual, t)
+  dusk(g, W, H, ground, room.from + Math.round(wideRoom * 0.24), t)
 
   // ---- how he stands at this second ----
   const p = standing(home, ground + 7, 'cowboy')
@@ -279,13 +284,15 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   if (p.step < 0 && t > BEAT.word + 0.6 && breath > 0.6) p.bob += 1
 
   // ---- the word, behind him ----
-  const lines = W >= H * 1.7 ? ['ONESHOT'] : ['ONE', 'SHOT']
-  const widest = Math.max(...lines.map(wide))
-  const k = Math.max(1, Math.min(Math.floor((W - 8) / widest), Math.floor((ground - 50) / (lines.length * (LH + 1.5)))))
+  const sizeOf = (lines: string[]): number =>
+    Math.floor(Math.min(((over === null ? wideRoom : W) - 8) / Math.max(...lines.map(wide)), (over === null ? ground - 43 : over * 0.68) / (lines.length * (LH + 1.5))))
+  // On one line, unless two make it larger.
+  const lines = over !== null || sizeOf(['ONESHOT']) >= sizeOf(['ONE', 'SHOT']) ? ['ONESHOT'] : ['ONE', 'SHOT']
+  const k = Math.max(1, sizeOf(lines))
   const lh = LH * k + Math.round(k * 1.6)
   const hatTop = ground + 7 - BODY.leg - BODY.h - 13
-  const wy = Math.max(3, Math.min(Math.round(H * 0.05) + 2, hatTop - lines.length * lh + k * 2))
-  const wx = Math.max(4, Math.round(W * 0.03) + 2)
+  const wy = over === null ? Math.max(3, Math.min(Math.round(H * 0.05) + 2, hatTop - lines.length * lh + k * 2)) : Math.round(over * 0.66)
+  const wx = over === null ? room.from + Math.max(4, Math.round(wideRoom * 0.03) + 2) : 4
   if (t >= BEAT.word) {
     let n = 0
     for (const [li, line] of lines.entries()) {
@@ -373,7 +380,7 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   }
   const mouthX = home + 8
   const mouthY = bodyY + 20
-  if (t > BEAT.blow) plume(g, home + 27, mouthY - 16, t, BEAT.blow, 0.95, Math.min(W * 0.36, Math.max(24, free[1] - home - 36)))
+  if (t > BEAT.blow) plume(g, home + 27, mouthY - 16, t, BEAT.blow, 0.95, Math.min(W * 0.36, W - home - 36))
   ring(g, mouthX + 10, mouthY - 12, t, BEAT.again + 0.1, W * 0.62, wy + lh * 0.9)
   // Feet kick up dust as he comes in, and where he stops.
   for (let i = 0; i < 7; i++) {

@@ -13,7 +13,7 @@ import { sayKey } from './say'
 import { gearOpen } from './senses/gearOpen'
 import { loadState } from './store'
 import { chatKey } from './windows/chat/body'
-import { inboxKey } from './windows/inbox/body'
+import { inboxKey } from './windows/inbox/useInbox'
 import { autopilotKey } from './windows/roblox/body'
 import { terminalKey } from './windows/terminal/view'
 
@@ -41,7 +41,7 @@ const WINDOWS: { name: string; pane: PaneId; takes(k: KeyPress, s: GameState): b
   { name: 'a terminal', pane: 'term:1', takes: mode('type') },
   { name: 'a terminal, mashing', pane: 'term:1', takes: mode('mash') },
   { name: 'chat and its Say box', pane: 'chat', takes: (k, s) => chatKey(k) || sayKey(k.key, s) !== null },
-  { name: 'the inbox', pane: 'inbox', takes: (k, s) => inboxKey(k, s, s.inbox.mail, { openAt() {}, take() {} }) },
+  { name: 'the inbox', pane: 'inbox', takes: (k, s) => inboxKey(k, s, s.inbox.mail[0]!, { step() {}, take() {}, close() {} }) },
   { name: 'the build on autopilot', pane: 'roblox', takes: (k, s) => autopilotKey(k, s) !== null },
   // Tab skips an item while the car is packed: the window keeps it from the desk then (ui/windows/roblox/body.tsx).
   {

@@ -56,7 +56,7 @@ export const buildName = (s: GameState): string =>
 export function updatedLine(s: GameState): string {
   const { tier, points } = s.build
   const pct = Math.floor((100 * points) / TOTAL_POINTS)
-  return (tier < PIVOT ? OLD_RUN_TEXT.now : OLD_RUN_TEXT.stamps)
+  return (tier < PIVOT ? OLD_RUN_TEXT.now : OLD_RUN_TEXT.tests)
     .replace('{pct}', String(pct))
     .replace('{build}', BUILDS[tier]!)
 }

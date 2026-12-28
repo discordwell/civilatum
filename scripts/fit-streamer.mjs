@@ -27,6 +27,10 @@ const HAND = `
   const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const pair = (a, b) => { show(b); show(a); act({ type: 'desk/air', pane: a, zone: 'left' }); act({ type: 'desk/air', pane: b, zone: 'right' }); act({ type: 'desk/focus', pane: a }) }
   const call = () => { const at = s.clock.sec; s.guests.visit = { guest: s.guests.next, startedAt: at, endsAt: at + 180, hello: false, nextAt: at + 2, open: null, answered: 0, misread: 0, missed: 0 } }
+  const build = (points, tested) => { s.build.playtest = null; s.build.points = points; s.build.tier = s.build.opened = points >= 10000 ? 8 : 7; for (const f of Object.values(s.build.features)) f.stamped = false; for (const f of tested) s.build.features[f].stamped = true }
+  const title = (tier) => { calm(); s.build.tier = tier; s.build.arrival = { tier, from: tier - 1, closed: 30, at: s.clock.sec - 2 } }
+  const stamps = (stamped, found) => { s.build.playtest = null; for (const f of stamped) s.build.features[f].stamped = true; s.build.lastTest = { tier: 7, ended: 'goal', heldBy: null, goalReached: true, goalSec: 41, seconds: 44, progress: { have: 28, need: 28 }, distance: 28, falls: 1, longestFall: 4, missed: ['cubeWheel'], back: found.slice(0, 1), stamped, found, ships: found.length === 0, day: s.clock.day, at: s.clock.sec - 5.4 } }
+  const letter = (def) => { const m = { ...s.inbox.mail.at(-1), id: s.nextId++, def, kind: 'sponsor', state: 'read', due: { day: s.clock.day, sec: 360 }, chose: null, typed: 0 }; s.inbox.mail.push(m); act({ type: 'inbox/open', id: m.id }) }
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -41,15 +45,22 @@ const DESKS = [
   ['midRun', 'your face', "act({ type: 'desk/layout', slot: 3 })"],
   ['midRun', 'nothing on', "act({ type: 'desk/layout', slot: 0 }); s.desk.air = []; s.desk.faceFills = false"],
   ['midRun', 'mail open', "act({ type: 'desk/layout', slot: 1 }); act({ type: 'desk/focus', pane: 'inbox' })"],
+  ['midRun', 'the longest letter', "letter('washed-shoot')"],
   ['midRun', 'mail on the stream', "act({ type: 'desk/air', pane: 'inbox', zone: 'fill' })"],
+  ['midRun', 'mail beside Gacha', "layout(1, 'gacha'); act({ type: 'desk/air', pane: 'inbox', zone: 'right' })"],
+  ['midRun', 'mail on a third', "act({ type: 'desk/cut', pane: 'inbox', by: -1 })"],
+  ['midRun', 'the longest word on a third', "letter('hate-real-dev')"],
   ['midRun', 'chat leaves', "s.audience.interest = 0; s.audience.deadSec = 8"],
   ['agents', 'three terminals', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' })"],
+  ['agents', 'the envelope under two games', "act({ type: 'desk/layout', slot: 1 }); act({ type: 'desk/focus', pane: 'term:1' })"],
+  ['agents', 'the envelope among three games', "act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })"],
   ['agents', 'four terminals and mail', "act({ type: 'agents/open' }); act({ type: 'desk/layout', slot: 3 }); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a terminal typed into', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/focus', pane: 'term:2' }); for (let i = 0; i < 9; i++) act({ type: 'agents/mash', term: 2, keys: 1 })"],
   ['agents', 'a permission prompt', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/air', pane: 'gacha', zone: 'fill' }); const j = s.agents.terminals.find((t) => t.job); for (const t of s.agents.terminals) { t.job = structuredClone(j.job); t.job.pass.turn = null; t.job.pass.ask = { at: 0, command: ['Restart Studio (not responding)', 'Import 41 meshes from Downloads', 'Delete the old road and everything on it'][t.id % 3], risky: false, state: 'asking', waited: 0 } }"],
   ['agents', 'one of three terminals fills it', "calm(); term('term:1')"],
   ['agents', 'three terminals and mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a question beside the mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' }); ask(T[1])"],
+  ['agents', 'a question beside the longest letter', "letter('washed-shoot')"],
   ['agents', 'a wrong turn beside the mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' }); turn(T[1])"],
   ['agents', 'questions and turns in the row', "calm(); show('gacha'); ask(T[0]); turn(T[1]); ask(T[2])"],
   ['agents', 'a question on half the stream', "calm(); layout(1, 'term:1'); ask(T[0])"],
@@ -58,7 +69,13 @@ const DESKS = [
   ['agents', 'a wrong turn beside the mail on the stream', "calm(); pair('inbox', 'term:1'); act({ type: 'desk/focus', pane: 'term:1' }); turn(T[0])"],
   ['agents', 'a light over a question', "calm(); layout(1, 'term:1'); ask(T[0]); light('angry')"],
   ['agents', 'a light over a prompt', "calm(); term('term:1'); light('happy')"],
+  // (claudecheck2) The line being typed lay behind your grown face.
+  ['agents', 'typing under a light on half the stream', "calm(); layout(1, 'term:1'); act({ type: 'agents/mash', term: 1, keys: 20 }); light('happy')"],
+  ['agents', 'typing under a light on a third', "calm(); layout(2, 'term:1'); light('happy')"],
+  ['agents', 'typing beside ONESHOT', "calm(); layout(2, 'term:1'); T[0].scene = { kind: 'oneshot', pick: 0, left: 8 }; light('happy')"],
+  ['agents', 'a light over a terminal nobody types in', "calm(); layout(1, 'gacha'); light('happy')"],
   ['agents', 'a crash', "calm(); layout(1, 'term:1'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
+  ['agents', 'a crash on a third', "calm(); layout(2, 'gacha'); T[0].scene = { kind: 'crash', pick: 3, left: 6 }"],
   ['agents', 'a crash in the row', "calm(); show('gacha'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
   ['agents', 'a guest at the door', "calm(); show('deadwatch'); s.guests.meter = 100"],
   ['agents', 'a guest at the door, four terminals', "calm(); act({ type: 'agents/open' }); show('deadwatch'); s.guests.meter = 100"],
@@ -77,12 +94,30 @@ const DESKS = [
   ['jackpot', 'the jackpot', ''],
   ['playtest', 'a playtest', ''],
   ['playtest', 'a playtest fills', "act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })"],
-  ['playtest', 'a playtest beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
+  ['playtest', 'its stamps', "s.lights.on = null; stamps(['balance', 'jump', 'heap', 'wheel'], ['mouseWalks', 'cubeWheel', 'mouseMissing'])"],
+  ['playtest', 'the last stamp', "stamps(['wheel', 'mouse', 'balance', 'jump', 'heap'], [])"],
+  ['playtest', 'a light over its stamps', "light('happy'); stamps(['balance', 'jump'], ['mouseWalks'])"],
+  ['playtest', 'a playtest beside Gacha', "s.lights.on = null; act({ type: 'build/playtest' }); act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['lateRun', 'autopilot beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['midRun', 'a guest at the door', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' }); s.clock.sec = 60; s.guests.meter = 100"],
   ['midRun', 'a guest on call', "s.guests.visit = { guest: 'Potoooooooo', startedAt: s.clock.sec - 30, endsAt: s.clock.sec + 150, hello: true, nextAt: s.clock.sec + 90, open: { id: 1, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }, answered: 0, misread: 0, missed: 0 }"],
   ['defeat', 'a light', "act({ type: 'desk/show', pane: 'deadwatch' }); s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }"],
+  ['lateRun', 'what is left to test', "calm(); build(10000, ['balance']); show('roblox')"],
+  ['lateRun', 'what is left to test, on half the stream', "layout(1, 'roblox'); pair('roblox', 'gacha')"],
+  ['lateRun', 'what is left to test, off the stream', "show('gacha')"],
+  ['lateRun', 'Publish', "build(10000, Object.keys(s.build.features)); show('roblox')"],
+  ['lateRun', 'Publish on half the stream', "pair('roblox', 'gacha')"],
+  ['agents', 'a new build off the stream', "calm(); show('gacha'); s.build.tier = 6; s.build.opened = 5"],
+  ['agents', "a new build's title", "show('gacha'); title(6)"],
   ['fresh', 'setting up', ''],
+  ['fresh', 'day 1, which game', "act({ type: 'clock/goLive' }); s.clock.sec = 3"],
+  ['fresh', 'day 1, what the faces are for', "show('gacha'); s.intro.learned = ['game']; s.intro.nextAt = 0"],
+  ['fresh', 'day 1, a green light', "act({ type: 'intro/read' })"],
+  ['fresh', 'day 1, a name', "s.lights.on = null; show('deadwatch'); s.intro.learned = ['game', 'face']; s.intro.nextAt = 0"],
+  ['fresh', 'day 1, the longest name', "s.chat.rainbow.name = 'sundaypizza_ghost'"],
+  ['fresh', 'day 1, the longest name for five years', "s.intro.learned = ['game', 'face', 'superchat']"],
+  ['fresh', 'day 1, learned', "s.intro.holds = false; s.intro.learned.push('subscriber'); s.intro.nextAt = s.clock.sec + 9"],
+  ['fresh', 'day 1, the game alone', "s.intro.nextAt = 0"],
   ['summary', 'the night', ''],
 ]
 
@@ -109,8 +144,15 @@ function look(least) {
     if (r.width < 1 || r.height < 1) continue
     // Transforms count: a pixel is a pixel.
     const px = parseFloat(getComputedStyle(el).fontSize) * (el.offsetWidth > 20 ? r.width / el.offsetWidth : 1)
-    if (px < least - 0.3 && !el.closest('.sm-slip')) say(el, `${px.toFixed(1)} px`)
-    if (el.closest('[data-nofit]')) continue
+    if (px < least - 0.3 && !el.closest('.sm-slip, .sm-stamp')) say(el, `${px.toFixed(1)} px`)
+    // What asks on the stream is whole in its place, and clear of your face (a check found the question cut away).
+    const asks = el.closest('.tm-card, .tm-whole')
+    if (asks) {
+      const place = (asks.closest('.tm-log') ?? asks.closest('.sm-part')).getBoundingClientRect()
+      if (r.top < place.top - 1 || r.bottom > place.bottom + 1) say(el, 'cut away')
+      const face = document.querySelector('.sm-you')?.getBoundingClientRect()
+      if (face && r.right > face.left + 0.2 * face.width && r.left < face.right - 0.2 * face.width && r.bottom > face.top + 0.1 * face.height) say(el, 'under your face')
+    } else if (el.closest('[data-nofit]')) continue
     if (r.left < -1 || r.right > W + 1 || r.bottom > H + 1) say(el, 'out of the window')
     const clips = getComputedStyle(el)
     if (clips.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && clips.textOverflow !== 'ellipsis') say(el, 'cut across')
@@ -127,12 +169,13 @@ function look(least) {
     if (chat && r.right > chat.left + 1 && r.bottom > chat.top) out.push(`over chat: ${el.className}`)
   }
   // In a card each part ends before the next begins.
-  for (const card of document.querySelectorAll('.sm-place, .sm-letter')) {
+  for (const card of document.querySelectorAll('.sm-place, .sm-letter, .tmx-crash-safe')) {
     const boxes = [...card.children].filter((x) => getComputedStyle(x).position === 'static').map((x) => [x, x.getBoundingClientRect()])
     boxes.forEach(([x, r], i) => {
       const next = boxes[i + 1]
       if (next && r.height > 0 && next[1].height > 0 && next[1].top < r.bottom - 2) say(x, 'under what follows it')
-      if (r.bottom > card.getBoundingClientRect().bottom + 1) say(x, 'out of its card')
+      const c = card.getBoundingClientRect()
+      if (r.bottom > c.bottom + 1 || r.right > c.right + 1) say(x, 'out of its card')
     })
   }
   for (const el of document.querySelectorAll('.sm-yesno button, .gg-ctl button')) if (el.scrollWidth > el.clientWidth + 1) say(el, 'words out of their button')
@@ -145,25 +188,36 @@ function look(least) {
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
   if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
-  const loud = document.querySelectorAll('.sm-place.loud, .tm-card.loud, .sm-mood')
+  const loud = document.querySelectorAll('.sm-place.loud, .tm-card.loud, .sm-tile.loud, .sm-mood')
   if (loud.length > 1) out.push(`loud at once: ${[...loud].map((x) => x.className).join(' and ')}`)
-  // What a terminal asks is whole.
-  for (const el of document.querySelectorAll('.sm-place.ask .big, .tm-big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
-  for (const el of document.querySelectorAll('.tm-card')) {
-    const over = el.closest('.tm-log').getBoundingClientRect().top - el.getBoundingClientRect().top
-    if (over > 2) say(el, `a question cut by ${Math.round(over)} px`)
+  // A letter is whole.
+  for (const el of document.querySelectorAll('.sm-sheet .words')) if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) say(el, 'a letter cut')
+  // A tile's words stand inside it.
+  for (const el of document.querySelectorAll('.sm-tile .in > *')) {
+    const r = el.getBoundingClientRect()
+    const tile = el.closest('.sm-tile').getBoundingClientRect()
+    if (r.height > 0 && (r.top < tile.top || r.bottom > tile.bottom)) say(el, 'cut by its tile')
+    const words = document.createRange()
+    words.selectNodeContents(el)
+    const w = words.getBoundingClientRect()
+    const stamp = el.closest('.sm-tile').querySelector('.sm-stamp')?.getBoundingClientRect()
+    if (r.height > 0 && stamp && Math.min(w.right, r.right) > stamp.left + 2 && r.bottom > stamp.top + 2 && r.top < stamp.bottom - 2) say(el, 'under its stamp')
   }
+  // What a guest and a terminal ask is whole.
+  for (const el of document.querySelectorAll('.sm-place.ask .big, .tm-big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
   // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build.
   // An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you && state.senses.expr !== 'away')
-    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .rb-dock, .rb-controls button, .sm-mood.worn')) {
+    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-foot > *, .rb-result, .rb-controls button, .sm-mood.worn')) {
       const r = el.getBoundingClientRect()
       const air = you.width * 0.14
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')
     }
   const s = document.querySelector('.sm-stream')?.getBoundingClientRect()
-  if (s && Math.abs(s.width / s.height - 16 / 9) > 0.01) out.push(`the stream is ${s.width}x${s.height}`)
+  // On day 1, once its lessons have gone, the stream has the row's room as well.
+  const under = document.querySelector('.sm-row-work, .d1-lesson, .su')
+  if (s && under && Math.abs(s.width / s.height - 16 / 9) > 0.01) out.push(`the stream is ${s.width}x${s.height}`)
   // Whole and never a hole: the parts on the stream meet, and end where it ends.
   const parts = [...document.querySelectorAll('.sm-part, .sm-guest')].map((x) => x.getBoundingClientRect()).sort((a, b) => a.left - b.left)
   if (s && parts.length > 0) {
@@ -215,7 +269,7 @@ for (const [width, height] of SIZES) {
     if (open !== fixture) {
       await page.goto(`${base}?game=streamer&fixture=${fixture}&seed=7&voice=fake&speech=fake&camera=fake`)
       await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
-      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important }' })
+      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important }' })
       await page.evaluate(() => document.fonts.ready)
       open = fixture
     }

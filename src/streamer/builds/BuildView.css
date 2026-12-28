@@ -62,19 +62,18 @@
   text-transform: uppercase;
 }
 
-/* A demo, not a playtest: the picture drained of colour under one tag where the build's readout would be, and no HUD,
-   so it cannot pass for a run that counts (play-w3f defect 6). */
+/* A demo, not a playtest: one small tag where the build's readout would be, and no HUD, so it cannot pass for a run that
+   counts (play-w3f defect 6). */
 .bv-demo .bv-canvas {
-  filter: saturate(0.35) brightness(0.78);
   cursor: default;
 }
 .bv-demo-tag {
   position: absolute;
-  left: 3cqh;
-  top: 3cqh;
-  padding: 0.55em 0.8em;
-  border-radius: 8px;
-  font-size: max(12px, calc(var(--u) * 0.95));
+  left: 2.6cqh;
+  top: 2.6cqh;
+  padding: 0.5em 0.75em;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 850;
   font-stretch: 115%;
   letter-spacing: 0.14em;
@@ -350,6 +349,19 @@
   color: #fff6df;
   -webkit-text-stroke: 0.28em #3a1430;
   paint-order: stroke;
+}
+
+/* The keys until they were used, in the sky on the right: he rolls on the left, and your face is below them. */
+.bv .bv-keys {
+  right: 2.5%;
+  top: 4%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.2cqh;
+}
+.bv .bv-keys li {
+  padding: 3px 9px 5px;
+  font-size: clamp(12px, 2.5cqh, 15px);
 }
 
 /* ---- Last Exit: the finished game's gauges */
@@ -814,9 +826,6 @@
   font-weight: 700;
   line-height: 1.25;
 }
-.bv-toasts .bv-toast-bug {
-  background: #ff3d4a;
-}
 /* CAR GAME's debug text fills the top left: its toasts stack up from the bottom, where there is nothing. */
 .bv-carGame .bv-toasts,
 .bv-baseplate .bv-toasts {
@@ -831,54 +840,9 @@
   border-radius: 0;
   background: rgb(40, 40, 40);
 }
-.bv-over {
-  position: absolute;
-  left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
-  bottom: calc(4% + var(--floor, 0px));
-  transform: translateX(-50%);
-  width: min(28em, calc(86% - var(--face-l, 0px) - var(--face-r, 0px)));
-  padding: 0.9em 1.1em;
-  border-radius: 0.6em;
-  background: rgba(13, 22, 26, 0.92);
-  color: #e9eff0;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 14px 30px -10px rgba(0, 0, 0, 0.5);
-  animation: bv-rise-c 0.2s ease-out;
-}
-@keyframes bv-rise-c {
-  from {
-    opacity: 0;
-  }
-}
-.bv-over h3 {
-  margin: 0 0 0.2em;
-  font-size: 1.5em;
-  font-weight: 800;
-}
-.bv-over p {
-  margin: 0.35em 0 0;
-  font-size: 1em;
-  line-height: 1.35;
-}
-.bv-over b {
-  margin-right: 0.3em;
-  color: #4fe0a4;
-}
-.bv-over .bv-missed b {
-  color: #ff6a6a;
-}
-.bv-over-type {
+/* The playtest is over: the picture stays, for the window to write on. */
+.bv[data-phase='over'] .bv-hud {
   visibility: hidden;
-  animation: none;
-}
-/* The end card has the bottom row to itself: the gauges and names of a drive that is over poked out round its left and
-   right edges (verify-builds2-w3e-r1). */
-.bv[data-phase='over'] :is(.bv-exit-gauges, .bv-exit-family, .bv-trail-supplies) {
-  visibility: hidden;
-}
-.bv-baseplate .bv-over {
-  font-family: 'Courier New', monospace;
-  background: rgba(30, 30, 30, 0.85);
-  border-radius: 0;
 }
 
 .bv-card-again {
@@ -888,8 +852,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bv-stunt-score,
   .bv-trick,
-  .bv-card,
-  .bv-over {
+  .bv-card {
     animation: none;
   }
 }

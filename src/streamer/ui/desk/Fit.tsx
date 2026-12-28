@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useGrid } from './grid'
 
 /** Before paint in the page; a server render (the tests) has no layout, and no warning. */
-const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+export const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** `most` is the largest type it takes; the smallest is the desk's for reading. Its card has a height, or a greatest one. */
 export function Fit({ text, most, className = 'big' }: { text: string; most: number; className?: string }) {
@@ -15,14 +15,16 @@ export function Fit({ text, most, className = 'big' }: { text: string; most: num
     const el = ref.current
     const room = el?.closest('.sm-place, .tm-log')
     if (!el || !room) return
-    // Its own width too: the log's card grows narrow beside your face after the text was first fitted.
-    const key = [text, most, el.clientWidth, room.clientWidth, room.clientHeight].join()
-    if (key === fitted.current) return
-    fitted.current = key
+    // Its own width too: in a log it changes as the words beside your face do.
+    const key = (): string => [text, most, room.clientWidth, room.clientHeight, el.clientWidth].join()
+    if (key() === fitted.current) return
+    const card = el.closest<HTMLElement>('.tm-card') // in a log it stands as high as its words, out of the top if need be
     for (let px = most; px >= t14; px--) {
       el.style.fontSize = `${px}px`
-      if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break
+      const inRoom = !card || card.offsetHeight <= room.clientHeight
+      if (inRoom && el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break
     }
+    fitted.current = key()
   })
   return (
     <b ref={ref} className={className}>

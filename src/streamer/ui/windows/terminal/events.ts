@@ -1,12 +1,15 @@
 // What the terminals say that is not a line of a log: a moment in one flashes big across it for a few seconds, so the
-// funny part reads from across the desk; a refused key shows under its prompt; notices
-// go to the private toasts. One subscription, made when this module loads.
+// funny part reads from across the desk; a finished feature is held up for everybody to see; a refused key shows
+// under its prompt; notices go to the private toasts. One subscription, made when this module loads.
+import type { FeatureId } from '../../../builds'
 import { termOf } from '../../../sim/systems/agents'
 import type { LineKind, Terminal } from '../../../sim/systems/agents/types'
 import type { MomentKind } from '../../../content/coding'
+import { complete } from '../../../sim/systems/build'
 import type { GameEvent, GameState } from '../../../sim/types'
 import { onEvents } from '../../store'
 import { toast } from '../../toasts'
+import { DONE_SEC } from './view'
 
 export type Tone = 'good' | 'bad' | 'wait'
 
@@ -34,7 +37,14 @@ const BIG: Partial<Record<MomentKind, { head: string; tone: Tone; quote?: LineKi
   pause: { head: 'PAUSE IT', tone: 'wait' },
 }
 
+/** A feature that has just been finished, in the terminal that finished it. */
+export interface Finished {
+  feature: FeatureId
+  at: number // clock sec
+}
+
 const flashes = new Map<number, Flash>()
+const finished = new Map<number, Finished>()
 const refusals = new Map<number, { why: string; at: number }>()
 let nextId = 1
 
@@ -43,6 +53,11 @@ const fresh = (s: GameState, at: number, sec: number): boolean => s.clock.sec >=
 export function flashOf(s: GameState, term: number): Flash | null {
   const f = flashes.get(term)
   return f && fresh(s, f.at, FLASH_SEC) ? f : null
+}
+
+export function finishedIn(s: GameState, term: number): Finished | null {
+  const f = finished.get(term)
+  return f && fresh(s, f.at, DONE_SEC) ? f : null
 }
 
 export function refusalOf(s: GameState, term: number): string | null {
@@ -62,6 +77,14 @@ export function onAgentsEvent(ev: GameEvent, s: GameState): void {
       if (!big || !t) return
       const line = big.quote ? lastOf(t, big.quote) : null
       flashes.set(t.id, { id: nextId++, head: big.head, line, tone: big.tone, at: s.clock.sec })
+      return
+    }
+    case 'build/landed': {
+      // Points land only on a feature that still needs some, so this is the once that finishes it.
+      if (!complete(s, ev.feature)) return
+      const on = s.agents.terminals.filter((t) => (t.job?.feature ?? t.feature) === ev.feature)
+      const t = on[0] ?? s.agents.terminals.find((x) => x.job)
+      if (t) finished.set(t.id, { feature: ev.feature, at: s.clock.sec })
       return
     }
     case 'agents/refused':

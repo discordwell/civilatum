@@ -1,23 +1,22 @@
-// A terminal off the stream, a card in the work row: what it builds, one thick bar with the seconds left, what it does now,
-// and the line to type. A permission prompt or a wrong turn takes the card; the loud one (live/loud.ts) is solid amber and
-// wears its key.
-import type { CSSProperties } from 'react'
-import { CRASHES, WRONG_TURNS } from '../../../content/coding'
-import { AGENTS, showingTurn, termOf } from '../../../sim/systems/agents'
+// A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds
+// left, what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one
+// (live/loud.ts) is solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
+import { CRASHES } from '../../../content/coding'
+import { AGENTS, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import { Hand, Num } from '../../desk/AltKeys'
-import { Fit } from '../../desk/Fit'
-import { lowRow, useGrid } from '../../desk/grid'
+import { useGrid } from '../../desk/grid'
 import type { Lift } from '../../desk/Row'
 import { keyCap } from '../../KeyCap'
-import { Answers } from './body'
+import { Whole } from './asks'
 import { Crash } from './scenes/Crash'
-import { flashOf } from './events'
-import { Left, More, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './parts'
+import { OneShot } from './scenes/OneShot'
+import { finishedIn, flashOf } from './events'
+import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName } from './parts'
 import { useTypist } from './typist'
-import { builtLast, termState, toolParts } from './view'
+import { lastSaid, questionOf, termState, toolParts } from './view'
 
 /** A plain edit, "Edit(Workspace/Cheese) +12 -3", says nothing. */
 const PLAIN = /\) \+\d+ -\d+$/
@@ -25,10 +24,9 @@ const PLAIN = /\) \+\d+ -\d+$/
 /** What Claude is at, in its own words: the last line that says something. */
 function nowOf(t: Terminal): string {
   const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== '' && !PLAIN.test(l.text)
-  const last = [...t.lines].reverse().find(says)
-  if (!last) return 'Tell me what to build.'
+  const last = t.job ? ([...t.lines].reverse().find(says) ?? lastSaid(t)) : lastSaid(t)
   const p = last.kind === 'tool' ? toolParts(last.text) : null
-  const text = p ? p.rest || p.arg : last.text.replace(/^\?\s*/, '').replace(/\s*\[Y\] \[N\]$/, '')
+  const text = p ? p.rest || p.arg : questionOf(last)
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
@@ -45,15 +43,15 @@ interface Props {
 
 export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const typist = useTypist(pane)
-  const g = useGrid()
+  const { t32 } = useGrid()
   const t = termOf(s, Number(pane.slice(5)))
   if (!t) return null
   const state = termState(s, t)
   const focused = s.desk.focus === pane
   const asks = state === 'ask' || state === 'steer'
   const name = jobName(s, t)
-  const flash = flashOf(s, t.id)
-  const done = builtLast(t) !== null
+  const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
+  const done = !t.job && t.lines.length > 0
   const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}`}`
   const press = {
     'data-pane': pane,
@@ -70,55 +68,46 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
         <Num pane={pane} small />
       </div>
     )
-  if (state === 'ask')
+  const made = scene ? null : finishedIn(s, t.id)
+  if (made || scene?.kind === 'oneshot')
+    return (
+      <div className={cls} {...press}>
+        {made ? <Finish s={s} f={made} /> : <OneShot sec={scene!.sec} />}
+        <Num pane={pane} />
+      </div>
+    )
+  if (asks && !scene)
     return (
       <div className={cls} data-state={state} {...press}>
-        <div className="head">
-          Allow?
-          {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
-        </div>
-        <Fit text={t.job!.pass.ask!.command} most={g.t32} />
-        <Answers t={t} keys={focused} />
+        <Whole
+          s={s}
+          t={t}
+          keys={focused}
+          cap={!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
+          line={<PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />}
+          most={t32}
+        />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}
       </div>
     )
-  const turn = state === 'steer' ? showingTurn(t.job)! : null
-  if (turn)
-    return (
-      <div className={cls} data-state={state} {...press}>
-        <div className="head">
-          Wrong turn
-          <span className="run" style={{ '--f': turnLeft(t).toFixed(3) } as CSSProperties}>
-            <i />
-          </span>
-          {Math.ceil(turn.left)} s{!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
-        </div>
-        <Fit text={WRONG_TURNS.find((w) => w.id === turn.id)?.turn ?? ''} most={g.t32} />
-        {/* A low row has one line of it. */}
-        <PromptLine t={t} typist={typist} focused={focused} keep={lowRow(g) ? KEEP / 3 : KEEP} />
-        <Num pane={pane} />
-        {focused && <Hand onAir={false} />}
-      </div>
-    )
+  // The line under the bar: a moment, else what the hands should know, else the name.
+  const flash = flashOf(s, t.id)
   const hands = focused ? handsSay(s, t, typist) : null
   return (
     <div className={cls} data-state={state} {...press}>
+      <Work s={s} t={t} />
       <div className="job">
-        <b>{name}</b>
+        {flash ? <b className={`flash ${flash.tone}`}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b>{name}</b>}
         <Left s={s} t={t} />
       </div>
-      {t.job && <Passes t={t} />}
-      <div className={`now${hands?.warn ? ' warn' : ''}`}>
-        <p data-nofit>{flash ? `${flash.head} ${flash.line ?? ''}` : hands && (hands.warn || t.prompt.at > 0) ? hands.text : nowOf(t)}</p>
-      </div>
+      <p className="now" data-nofit>
+        {flash?.line ?? nowOf(t)}
+      </p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
-      <span className="tools">
-        <More s={s} />
-        <Tools s={s} t={t} typist={typist} />
-      </span>
-      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick % CRASHES.length]!} sec={AGENTS.sceneSec - t.scene.left} />}
-      {t.scene?.kind === 'oneshot' && <b className="oneshot">ONESHOT</b>}
+      {focused && !hands && <Length t={t} />}
+      <Tools s={s} />
+      {scene && <Crash words={CRASHES[scene.pick % CRASHES.length]!} sec={scene.sec} card />}
       <Num pane={pane} />
       {focused && <Hand onAir={false} />}
     </div>

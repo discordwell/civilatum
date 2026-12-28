@@ -48,6 +48,118 @@ function swoosh(o: Out, t: number, len: number, peak: number): void {
   noise(o, { t, a: len * 0.85, d: len * 0.15, peak, bp: 500, bpTo: 5200, q: 0.9, send: 0.25 })
 }
 
+/** Something heavy lands. */
+function thump(o: Out, t: number, f: number, peak: number, d = 0.22): void {
+  tone(o, { t, f, to: f * 0.36, glide: 0.1, a: 0.001, d, peak })
+  noise(o, { t, d: 0.05, peak: peak * 0.5, lp: 1500 })
+}
+
+/** A mouse. */
+const squeak = (o: Out, t: number, f = 1700): number => tone(o, { t, f, to: f * 1.5, glide: 0.07, a: 0.004, hold: 0.03, d: 0.07, peak: 0.035, send: 0.2 })
+
+/** Knocks that come slower and softer: a wheel, a cone, whatever rolls away. */
+function rollsOff(o: Out, t: number, n: number, bp: number, peak: number): void {
+  let at = t
+  for (let i = 0; i < n; i++) {
+    noise(o, { t: at, d: 0.03, peak: peak * (1 - i / n), bp, q: 3, pan: (i / n) * 0.7 })
+    at += 0.07 * 1.17 ** i
+  }
+}
+
+/** The fanfare under the games that have a budget: bells going up over a brass swell, higher for each. */
+function fanfare(o: Out, t: number, k: number): void {
+  tone(o, { t, f: mtof(31 + k), to: mtof(26 + k), glide: 0.4, a: 0.003, d: 0.6, peak: 0.13 })
+  seq([67, 71, 74, 79, 83, 86], t, 0.06, (m, at) => {
+    bell(o, { t: at, f: mtof(m + k), ratio: 2, index: 1.1, d: 0.9, peak: 0.045, send: 0.35 })
+  })
+  const swell = { type: 'sawtooth', a: 0.06, hold: 0.5, d: 0.7, peak: 0.016, lp: 3600, lpTo: 1100 } as const
+  for (const det of [-7, 7]) {
+    for (const m of [55, 62, 67]) tone(o, { t: t + 0.05, f: mtof(m + k), detune: det, send: 0.3, ...swell })
+  }
+  noise(o, { t: t + 0.2, a: 0.1, d: 1.0, peak: 0.03, hp: 6500, send: 0.5 })
+}
+
+/** Each title's own sound by its build's tier, on the beats of its card (builds/titles; seconds from the reveal). */
+const TITLES: Record<number, (o: Out, t: number) => void> = {
+  // Trail West, on the speaker inside the computer.
+  1: (o, t) => {
+    const beep = (m: number, at: number, d = 0.09): number => tone(o, { t: at, f: mtof(m), type: 'square', a: 0.001, hold: d, d: 0.02, peak: 0.045, lp: 4200 })
+    noise(o, { t: t + 0.18, d: 0.05, peak: 0.08, bp: 900, q: 1 })
+    seq([55, 60, 64, 67], t + 0.18, 0.045, (m, at) => beep(m, at, 0.03))
+    seq([67, 72, 72, 74, 76, 72, 79], t + 0.55, 0.15, (m, at, i) => beep(m, at, i === 6 ? 0.4 : 0.1))
+  },
+  // CAR GAME (1): a box lands, a wheel leaves. No music.
+  2: (o, t) => {
+    thump(o, t + 0.23, 140, 0.18, 0.3)
+    noise(o, { t: t + 0.24, d: 0.12, peak: 0.06, bp: 420, q: 0.8 })
+    rollsOff(o, t + 0.45, 14, 700, 0.07)
+    bell(o, { t: t + 1.1, f: mtof(76), ratio: 1, index: 0.2, d: 0.7, peak: 0.05 })
+  },
+  // Cone Rally: tyres, the start, and one cone.
+  3: (o, t) => {
+    tone(o, { t, f: 1150, to: 820, glide: 0.28, type: 'sawtooth', a: 0.01, hold: 0.2, d: 0.08, peak: 0.022, bp: 1500, q: 3 })
+    noise(o, { t, a: 0.01, d: 0.29, peak: 0.07, bp: 2300, bpTo: 1500, q: 2 })
+    rollsOff(o, t + 0.3, 10, 520, 0.06)
+    fanfare(o, t + 0.3, 2)
+  },
+  // Flip Lot: over it goes, and seven letters come down.
+  4: (o, t) => {
+    swoosh(o, t, 0.24, 0.08)
+    for (let i = 0; i < 7; i++) {
+      const at = t + 0.26 + i * 0.031
+      mallet(o, { t: at, f: mtof([64, 67, 69, 71, 74, 76, 79][i]!), peak: 0.07, d: 0.35, send: 0.25, pan: (i - 3) * 0.15 })
+      noise(o, { t: at, d: 0.02, peak: 0.05, bp: 1300, q: 1 })
+    }
+    fanfare(o, t + 0.48, 4)
+  },
+  // Last Exit: the sign, the storm behind, and the suitcase that never holds.
+  5: (o, t) => {
+    noise(o, { t, a: 0.25, d: 0.12, peak: 0.05, bp: 300, bpTo: 900, q: 1 })
+    bell(o, { t: t + 0.33, f: 210, ratio: 1.41, index: 3, d: 0.9, peak: 0.08, send: 0.4 })
+    thump(o, t + 0.33, 150, 0.16)
+    fanfare(o, t + 0.4, 5)
+    noise(o, { t: t + 0.9, a: 0.12, d: 2.6, peak: 0.13, lp: 260, lpTo: 60, send: 0.5 })
+    noise(o, { t: t + 1.44, a: 0.1, d: 0.08, peak: 0.03, bp: 1900, q: 5 })
+    thump(o, t + 2.71, 190, 0.1, 0.12)
+    thump(o, t + 2.95, 210, 0.05, 0.1)
+  },
+  // MOUSE GAME (1): five games in the bin, the lid, a cheese, a mouse, and the bugs that went with them.
+  6: (o, t) => {
+    seq([0.69, 0.8, 0.91, 1.02, 1.13], 0, 0, (at, _, i) => {
+      noise(o, { t: t + at, d: 0.07, peak: 0.09, bp: 700 + i * 90, q: 1.2 })
+      bell(o, { t: t + at, f: 330 - i * 18, ratio: 2.7, index: 2, d: 0.16, peak: 0.04 })
+    })
+    bell(o, { t: t + 1.23, f: 250, ratio: 1.47, index: 3.4, d: 0.5, peak: 0.09, send: 0.25 })
+    thump(o, t + 1.23, 120, 0.12)
+    for (let i = 0; i < 6; i++) tone(o, { t: t + 1.3 + i * 0.09, f: 74, to: 52, glide: 0.06, a: 0.004, d: 0.07, peak: 0.1 - i * 0.012 })
+    squeak(o, t + 1.72)
+    seq([79, 84], t + 1.9, 0.08, (m, at) => bell(o, { t: at, f: mtof(m), ratio: 2, index: 0.7, d: 0.6, peak: 0.06, send: 0.2 }))
+  },
+  // Big Cheese (beta): the wheel, the mouse, and the sticker slapped on.
+  7: (o, t) => {
+    thump(o, t + 0.33, 110, 0.16)
+    tone(o, { t: t + 0.33, f: 180, to: 420, glide: 0.16, a: 0.004, d: 0.18, peak: 0.05 })
+    squeak(o, t + 0.4)
+    noise(o, { t: t + 0.47, d: 0.05, peak: 0.16, bp: 2100, q: 0.8 })
+    thump(o, t + 0.47, 230, 0.1, 0.08)
+    fanfare(o, t + 0.56, 7)
+    seq([72, 76, 79, 81, 79, 76, 84], t + 1.2, 0.13, (m, at) => mallet(o, { t: at, f: mtof(m), peak: 0.05, d: 0.4, send: 0.25 }))
+  },
+  // Big Cheese 1.0: the whole band, twice.
+  8: (o, t) => {
+    swoosh(o, t, 0.23, 0.06)
+    thump(o, t + 0.23, 130, 0.2)
+    thump(o, t + 0.33, 105, 0.18)
+    noise(o, { t: t + 0.47, d: 0.06, peak: 0.1, bp: 1900, q: 0.8 })
+    fanfare(o, t + 0.47, 5)
+    fanfare(o, t + 1.25, 10)
+    squeak(o, t + 1.05)
+    seq([77, 81, 84, 89, 93, 96], t + 2, 0.09, (m, at, i) => {
+      bell(o, { t: at, f: mtof(m), ratio: 2, index: 1.2, d: i === 5 ? 1.8 : 0.6, peak: 0.055, send: 0.45 })
+    })
+  },
+}
+
 const TABLE = {
   // ---------- the desk ----------
   snap: {
@@ -173,7 +285,7 @@ const TABLE = {
   },
   donation: {
     label: 'Donation alert',
-    when: 'money/in from donations, or an event named for a donation',
+    when: 'chat/alert, a donation as its card comes, or an event named for a donation',
     bus: 'alert',
     gap: 0.3,
     prio: 4,
@@ -232,27 +344,49 @@ const TABLE = {
       return 1.6
     },
   },
-  tierUp: {
-    label: 'Tier up',
-    when: 'a new build tier: audience/moment kind tier, or an event named for a tier',
+  title: {
+    label: "A new build's title",
+    when: "build/title: its title takes the stream (n = the build's tier)",
     bus: 'alert',
     gap: 1,
-    prio: 7,
-    duck: 0.25,
+    prio: 8,
+    duck: 0.15,
     play: (o, t, { n = 1 }) => {
-      const k = (n * 2) % 12
-      swoosh(o, t, 0.3, 0.04)
-      const hit = t + 0.3
-      tone(o, { t: hit, f: mtof(31 + k), to: mtof(26 + k), glide: 0.4, a: 0.003, d: 0.6, peak: 0.13 })
-      seq([67, 71, 74, 79, 83, 86], hit, 0.06, (m, at) => {
-        bell(o, { t: at, f: mtof(m + k), ratio: 2, index: 1.1, d: 0.9, peak: 0.045, send: 0.35 })
-      })
-      // A brass swell under the bells: two detuned saws a voice, the filter closing.
-      const swell = { type: 'sawtooth', a: 0.06, hold: 0.5, d: 0.7, peak: 0.016, lp: 3600, lpTo: 1100 } as const
-      for (const det of [-7, 7]) {
-        for (const m of [55, 62, 67]) tone(o, { t: hit + 0.05, f: mtof(m + k), detune: det, send: 0.3, ...swell })
-      }
-      noise(o, { t: hit + 0.2, a: 0.1, d: 1.0, peak: 0.03, hp: 6500, send: 0.5 })
+      ;(TITLES[n] ?? TITLES[3]!)(o, t)
+      return 4.2
+    },
+  },
+  stamp: {
+    label: 'A stamp comes down',
+    when: 'a playtest is over: a feature that came through (n = which), or with v = 1 a bug he caught',
+    bus: 'alert',
+    gap: 0.1,
+    prio: 6,
+    duck: 0.5,
+    play: (o, t, { n = 0, v = 0 }) => {
+      // It is over the picture for a tenth of a second (Stamps.tsx FALL_MS).
+      const hit = t + 0.1
+      const up = v ? 1 : 2 ** (Math.min(n, 9) / 24)
+      noise(o, { t, a: 0.09, d: 0.02, peak: 0.03, bp: 900, bpTo: 2400, q: 1 })
+      tone(o, { t: hit, f: 165 * up, to: 46 * up, glide: 0.09, a: 0.001, d: 0.3, peak: 0.18 })
+      noise(o, { t: hit, a: 0.001, d: 0.07, peak: 0.12, lp: 1900, send: 0.25 })
+      tone(o, { t: hit, f: 410 * up, to: 260 * up, glide: 0.03, a: 0.001, d: 0.06, peak: 0.06 })
+      if (v) for (const f of [104, 110]) tone(o, { t: hit + 0.03, f, type: 'square', a: 0.004, hold: 0.09, d: 0.07, peak: 0.03, lp: 1300 })
+      return 0.45
+    },
+  },
+  shipIt: {
+    label: 'The gold stamp',
+    when: 'a playtest tested the last there was to test in the whole game',
+    bus: 'alert',
+    prio: 8,
+    duck: 0.15,
+    play: (o, t) => {
+      const hit = t + 0.1
+      noise(o, { t, a: 0.09, d: 0.02, peak: 0.04, bp: 700, bpTo: 2600, q: 1 })
+      tone(o, { t: hit, f: 128, to: 34, glide: 0.16, a: 0.001, d: 0.6, peak: 0.16 })
+      noise(o, { t: hit, a: 0.001, d: 0.12, peak: 0.1, lp: 1700, send: 0.4 })
+      fanfare(o, hit + 0.12, 5)
       return 2
     },
   },
@@ -412,6 +546,25 @@ const TABLE = {
       tone(o, { t: t + 1.9, f: 55, type: 'triangle', a: 0.5, hold: 2.4, d: 1.6, peak: 0.07, lp: 300 })
       tone(o, { t: t + 1.9, f: 55.6, type: 'triangle', a: 0.5, hold: 2.4, d: 1.6, peak: 0.06, lp: 300 })
       return 6.5
+    },
+  },
+  built: {
+    label: 'A feature is finished',
+    when: 'build/landed with the last of its points: Claude lifts it over his head',
+    bus: 'alert',
+    gap: 1,
+    prio: 5,
+    duck: 0.5,
+    play: (o, t) => {
+      // Two last blows of the hammer, up it goes, and it shines.
+      for (const at of [0, 0.12]) {
+        tone(o, { t: t + at, f: 210, to: 130, glide: 0.04, a: 0.001, d: 0.07, peak: 0.12 })
+        noise(o, { t: t + at, d: 0.025, peak: 0.08, bp: 2100, q: 1.4 })
+      }
+      tone(o, { t: t + 0.24, f: 262, to: 784, glide: 0.14, type: 'triangle', a: 0.01, d: 0.14, peak: 0.06, lp: 3000 })
+      seq([72, 79, 84, 88], t + 0.36, 0.045, (m, at) => mallet(o, { t: at, f: mtof(m), peak: 0.085, d: 0.7, send: 0.3 }))
+      bell(o, { t: t + 0.56, f: mtof(96), ratio: 2, index: 1, d: 0.9, peak: 0.05, send: 0.45 })
+      return 1.6
     },
   },
   oneshot: {

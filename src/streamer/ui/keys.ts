@@ -10,9 +10,10 @@ import { MAIL_BY_ID } from '../content/mail'
 import { PUBLISH_TEXT } from '../content/screens'
 import { termOf } from '../sim/systems/agents'
 import { TOTAL_POINTS, publishable } from '../sim/systems/build'
-import { beforeMail, hasPane, letterOpen, shownOn } from '../sim/systems/desk'
+import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
 import { INBOX, replyOf } from '../sim/systems/inbox'
 import type { LayoutSlot, PaneId, Zone } from '../sim/systems/desk/types'
+import { lessonOf } from '../sim/systems/intro'
 import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
@@ -22,7 +23,7 @@ import { shoutOut } from './windows/chat/shout'
 import { openWaiting } from './windows/inbox/open'
 import { flipTypingMode } from './windows/terminal/typing'
 import { anotherTerminal } from './windows/terminal/view'
-import { cutTyped, sayKey, typedText } from './say'
+import { cutTyped, sayKey, sayOffered, typedText, writeOffered } from './say'
 import { closeGear, gearOpen, openGear } from './senses/gearOpen'
 import { act, getState } from './store'
 import { TOAST_MS, toast } from './toasts'
@@ -174,6 +175,38 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   return null
 }
 
+// ---------- day 1's lessons ----------
+
+/** The two games of the first lesson, by the keys on their pictures. */
+export const LESSON_GAMES = ['deadwatch', 'gacha'] as const
+
+/**
+ * What a key means to the lesson that is speaking: 1 and 2 put a game on, Enter has read what the faces are for, and
+ * without a microphone any key writes the next letter of the name's line and Enter says it. Null when it means nothing there.
+ */
+export function lessonKey(k: KeyPress, s: GameState): Action[] | null {
+  if (k.alt || k.ctrl || k.meta) return null
+  const enter = k.key === 'Enter'
+  switch (lessonOf(s)) {
+    case 'game': {
+      const pane = shownOn(s.desk).some(isGamePane) || typedText() !== '' ? undefined : LESSON_GAMES[Number(k.key) - 1]
+      return pane ? [{ type: 'desk/show', pane }] : null
+    }
+    case 'face':
+      return enter && s.intro.face.step === 'told' && typedText() === '' ? [{ type: 'intro/read' }] : null
+    case 'superchat':
+    case 'subscriber':
+      if (s.senses.config.mic !== 'off' || k.key === '=' || k.key === '-') return null
+      if (enter) return k.repeat ? [] : sayOffered(s)
+      if ([...k.key].length !== 1) return null
+      // A key still down from the game writes nothing.
+      if (!k.repeat) writeOffered()
+      return []
+    case null:
+      return null
+  }
+}
+
 // ---------- Publish ----------
 
 /** When P last asked to publish, by the page's clock: a second P within the toast's time answers it. */
@@ -235,6 +268,8 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   // The gear check opens from any window and from the pause card, and the same key puts it away.
   if (k.code === 'KeyG' && k.alt && !k.shift && !k.ctrl && !k.meta) return k.repeat ? [] : gearOpen() ? closeGear() : openGear(s)
   if (s.clock.paused) return null
+  const lesson = lessonKey(k, s)
+  if (lesson) return lesson
   const shell = shellKey(k, s)
   if (shell) return k.repeat ? [] : shell
   const pub = publishKey(k, s)
@@ -269,9 +304,18 @@ export function installKeys(): () => void {
   // The sound starts with the player's first press or click: installed here because every screen routes keys.
   installAudio()
   const pressedLive = new WeakSet<Event>()
+  let touchedAt = -Infinity
+  /** Your face is awake while your hands are (senses asleepAfterSec): said once a second, whatever they touch. */
+  const touch = (): void => {
+    const s = getState()
+    if (s.clock.phase !== 'live' || s.clock.paused || performance.now() - touchedAt < 1000) return
+    touchedAt = performance.now()
+    act({ type: 'stream/touched' })
+  }
   const onPress = (e: KeyboardEvent): void => {
     chordShift(e)
     if (getState().clock.phase === 'live') pressedLive.add(e)
+    touch()
   }
   const onKey = (e: KeyboardEvent): void => {
     if (editable(e.target)) return
@@ -290,7 +334,11 @@ export function installKeys(): () => void {
   }
   window.addEventListener('keydown', onPress, true)
   window.addEventListener('keydown', onKey)
+  window.addEventListener('pointermove', touch, true)
+  window.addEventListener('pointerdown', touch, true)
   return () => {
+    window.removeEventListener('pointermove', touch, true)
+    window.removeEventListener('pointerdown', touch, true)
     window.removeEventListener('keydown', onPress, true)
     window.removeEventListener('keydown', onKey)
   }

@@ -2,15 +2,16 @@
 // player opens one and takes a choice, and the choice does what the mail says. Sponsors' strings become deals kept
 // here until they pay or are pulled. The inbox has its own dice, so mail never moves the rest of the game's rolls.
 import { MAILS, MAIL_BY_ID } from '../../../content/mail'
-import type { GuestId, MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
+import type { GuestId, InChat, MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
 import { pickWeighted, randInt, randRange } from '../../rng'
 import type { Dice } from '../../rng'
 import { dayOne } from '../../dayOne'
 import { TICK_SEC } from '../../types'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
-import { AUDIENCE, bump, channelViewers, feedAudience, openMoment } from '../audience'
+import { AUDIENCE, bump, channelViewers, feedAudience, openMoment, viewerBurst } from '../audience'
 import { CHAT } from '../chat'
+import { say } from '../chat/feed'
 import { CLOCK } from '../clock'
 import type { Source } from '../desk/types'
 import { setMeter, startVisit } from '../guests'
@@ -81,6 +82,7 @@ export const inboxSystem: System = {
       peakFans: s.audience.fans,
       deadRun: 0,
       lastSilentSec: 0,
+      answered: [],
     }
   },
   // Mail that came overnight: 2 to 4 from the pool, the counter's letter after a day with a silence long enough that
@@ -126,6 +128,7 @@ export const inboxSystem: System = {
     for (const m of box.mail) if (pending(m) && pastDue(s, m)) lapse(s, m)
     for (const d of [...box.deals]) keepDeal(s, d, dt)
     feedAudience(s, { adRead: box.deals.some((d) => d.kind === 'adRead' && d.reading) })
+    turnUp(s, dt)
   },
   handle(s, a) {
     if (!isInbox(a)) return false
@@ -186,6 +189,7 @@ export const inboxSystem: System = {
       else if (d.kind !== 'offAir') missDeal(s, d)
     }
     box.deals = []
+    box.answered = []
     feedAudience(s, { adRead: false })
     for (const m of box.mail) if (pending(m) && m.due.day <= s.clock.day) lapse(s, m)
   },
@@ -368,7 +372,35 @@ function choose(s: GameState, id: number, index: number): void {
   m.chose = index
   s.inbox.today.answered++
   for (const e of c.effects) apply(s, m, e)
+  if (c.chat) answered(s, c.chat)
   emit(s, { type: 'inbox/chose', id, def: m.def, choice: index })
+}
+
+/**
+ * Whoever was answered turns up in chat over it, once the player is at something else (INBOX.turnsUpSec), and has more
+ * to say a moment later. Near midnight they hurry, because chat ends with the stream.
+ */
+function answered(s: GameState, lines: readonly InChat[]): void {
+  if (s.clock.phase !== 'live') return
+  const [soon, late] = INBOX.turnsUpSec
+  const [next, nextLate] = INBOX.turnsUpNextSec
+  const hurry = Math.min(1, (CLOCK.liveSec - s.clock.sec) / (late + nextLate * lines.length))
+  let at = s.clock.sec + randRange(dice(s), soon, late) * hurry
+  for (const [from, text] of lines) {
+    s.inbox.answered.push({ at, from, text })
+    at += randRange(dice(s), next, nextLate) * hurry
+  }
+}
+
+/**
+ * Those due say it, and chat keeps it in sight (ui/windows/chat/donations.ts). A light has chat to itself: they wait
+ * until it is out.
+ */
+function turnUp(s: GameState, dt: number): void {
+  const box = s.inbox
+  if (s.lights.on) for (const w of box.answered) w.at += dt
+  for (const w of box.answered) if (w.at <= s.clock.sec) say(s, w.text, w.from, 'letter')
+  box.answered = box.answered.filter((w) => w.at > s.clock.sec)
 }
 
 /**
@@ -430,6 +462,9 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
       return
     case 'moment':
       openMoment(s, { kind: e.kind, valence: -1, size: e.size, source: 'terminal', minShare: AUDIENCE.agentMinShare })
+      return
+    case 'viewers':
+      viewerBurst(s, e.share, INBOX.viewersSec)
       return
   }
 }

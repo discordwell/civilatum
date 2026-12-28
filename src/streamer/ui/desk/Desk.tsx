@@ -13,6 +13,7 @@ import { cue } from '../audio/engine'
 import { paneTitle } from '../panes'
 import { act, getState } from '../store'
 import { FaceOut } from '../windows/facecam/FaceOut'
+import { Envelope } from '../windows/inbox/Envelope'
 import { openWaiting } from '../windows/inbox/open'
 import { Passes, jobName } from '../windows/terminal/parts'
 import { ChatColumn } from './ChatColumn'
@@ -89,11 +90,10 @@ interface Props {
   bar: ReactNode
   alt?: boolean
   under?: ReactNode // in the work row's place, on day 1
-  lead?: ReactNode // the row's first card, on day 1
   over?: ReactNode // over the stream, on day 1
 }
 
-export function Desk({ s, bar, alt = false, under, lead, over }: Props) {
+export function Desk({ s, bar, alt = false, under, over }: Props) {
   useGrid()
   const ref = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -182,7 +182,7 @@ export function Desk({ s, bar, alt = false, under, lead, over }: Props) {
       {bar}
       <Stream s={s} alt={alt} onLift={lift} onSeam={seam} />
       {over}
-      {under ?? <Row s={s} onLift={lift} lead={lead} />}
+      {under ?? <Row s={s} onLift={lift} />}
       <ChatColumn s={s} />
       {carried && (
         <>
@@ -222,7 +222,7 @@ function Carried({ s, drag: { pane, at } }: { s: GameState; drag: Drag }) {
   const t = termIn(s, pane)
   return (
     <div className={`sm-carried${pane === 'inbox' ? ' mail' : ''}`} style={style}>
-      {pane === 'inbox' ? <i className="flap" /> : pic && <img src={pic} alt="" />}
+      {pane === 'inbox' ? <Envelope s={s} square /> : pic && <img src={pic} alt="" />}
       <b>{nameOf(s, pane)}</b>
       {t && <Passes t={t} />}
     </div>

@@ -1,4 +1,5 @@
-// What the pixel pictures of the terminal are drawn with: rectangles on whole pixels, puffs of smoke, and a little arithmetic.
+// What the pixel pictures of the terminal are drawn with: rectangles on whole pixels, puffs of smoke, and a little
+// arithmetic.
 export type Ctx = CanvasRenderingContext2D
 
 export const clamp01 = (x: number): number => Math.max(0, Math.min(1, x))
@@ -46,16 +47,17 @@ export function sprite(g: Ctx, rows: Rows, inks: Inks, x: number, y: number): vo
   })
 }
 
-/** The same picture `k` times as large, turned by `a` radians about its point `at`, which lies on (x, y); `flip` mirrors it. */
-export function turned(g: Ctx, rows: Rows, inks: Inks, at: readonly [number, number], x: number, y: number, a: number, k: number, flip = false): void {
+type Point = readonly [number, number]
+
+/** The same picture `k` times as large, turned by `a` radians about its point `at`, which lies on (x, y). */
+export function turned(g: Ctx, rows: Rows, inks: Inks, at: Point, x: number, y: number, a: number, k: number): void {
   const cos = Math.cos(a)
   const sin = Math.sin(a)
-  const f = flip ? -1 : 1
   const R = (Math.max(rows[0]!.length, rows.length) + 1) * k
   for (let py = -R; py <= R; py++) {
     for (let px = -R; px <= R; px++) {
-      const u = (cos * px * f + sin * py) / k + at[0] + 0.5
-      const v = (-sin * px * f + cos * py) / k + at[1] + 0.5
+      const u = (cos * px + sin * py) / k + at[0] + 0.5
+      const v = (-sin * px + cos * py) / k + at[1] + 0.5
       const ink = inks[rows[Math.floor(v)]?.[Math.floor(u)] ?? '.']
       if (!ink) continue
       g.fillStyle = ink

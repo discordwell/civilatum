@@ -16,7 +16,7 @@ import {
   toNextStop,
   trickPopup,
 } from './hudText'
-import { COVER, OverCard, OverCardType, TestClock, Toasts, gives } from './Overlays'
+import { COVER, TestClock, Toasts, gives } from './Overlays'
 import { canPlace, currentItem } from './packing'
 import { project } from './picture'
 import { stormNear } from './run'
@@ -41,7 +41,6 @@ export function Hud({ s, camera, canvas, onChoice }: HudProps) {
         </>
       )}
       <Toasts s={s} />
-      {s.phase === 'over' ? <OverCard s={s} /> : <OverCardType />}
     </div>
   )
 }

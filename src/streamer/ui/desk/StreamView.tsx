@@ -18,6 +18,7 @@ import { FaceOut, Mood } from '../windows/facecam/FaceOut'
 import { bodyFor } from '../windows/registry'
 import { Hand, Num } from './AltKeys'
 import { useGrid } from './grid'
+import { NewBuild } from './NewBuild'
 import type { Lift } from './Row'
 import { faceBox, faceCut, peopleWide, roomIn, signOnChest, slots } from './stream'
 import type { Form, Slot } from './stream'
@@ -124,8 +125,10 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
   const parts = slots(s, g)
   const left = leaving(s)
   const face = faceBox(s, g)
+  // A light's word hangs at the top; over a terminal, whose top is where Claude is, it lies on your chest.
+  const low = parts.some((x) => kindOf(x.pane) === 'terminal' && x.x < face.x + face.w && face.x < x.x + x.w)
   return (
-    <main className={`sm-stream${cut ? ' cut' : ''}`} data-frame>
+    <main className={`sm-stream${cut ? ' cut' : ''}${low ? ' low' : ''}`} style={{ '--you': `${face.x + face.w / 2}px` } as CSSProperties} data-frame>
       <div className="sm-air">
         {parts.map((slot) => (
           <Part key={slot.pane} s={s} slot={slot} alt={alt} onLift={onLift} />
@@ -133,6 +136,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
         {shownOn(s.desk).length === 0 && <Standby s={s} />}
         {parts.length === 2 && s.clock.day > 1 && <span className="sm-seam" style={{ left: parts[1]!.x }} onPointerDown={onSeam} />}
         {peopleWide(s, g) > 0 && <CallColumn s={s} width={peopleWide(s, g)} alone={!faceCut(s)} />}
+        <NewBuild s={s} width={g.sw - peopleWide(s, g)} />
         {left !== null && <Last s={s} left={left} parts={parts} />}
       </div>
       <i className="mark tl" />

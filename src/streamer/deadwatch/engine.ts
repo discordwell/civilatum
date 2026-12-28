@@ -9,7 +9,7 @@
 import { CORPSE_SEC, GHOULS, hitGhoul, poseOf, rayToRod } from './bodies'
 import type { Ghoul, GhoulKind, Part, Pose } from './bodies'
 import { OPENINGS, START, castRay, cellOf, distances, inTheClear, pushOut, straightWalk, wayOn } from './map'
-import type { Point3, Solid } from './map'
+import type { Opening, Point3, Solid } from './map'
 
 export type { Ghoul, GhoulKind, Part, Pose } from './bodies'
 export type { Point3 } from './map'
@@ -216,6 +216,8 @@ export interface Loot {
 export interface DeadwatchState {
   seed: number
   rng: number
+  /** Day 1's lessons talk over the match: no blow takes the last of the player's health, and somebody comes where he looks. */
+  mercy: boolean
   /** Engine seconds since the state was made. Rounds and matches follow one another on this one clock. */
   t: number
   steps: number
@@ -368,6 +370,8 @@ export const downsLeft = (s: DeadwatchState): number => Math.max(0, MATCH.downs 
 
 const zeroTotals = (): Totals => ({ kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 })
 const emptyBucket = (at: number): Bucket => ({ at, shots: 0, hits: 0, kills: 0, travel: 0, up: 0, input: 0 })
+/** When the half second that holds engine second `t` began. */
+const bucketAt = (t: number): number => Math.floor(t / BUCKET_SEC + 1e-9) * BUCKET_SEC
 
 /** The player as a match begins: at the start, whole, with a full pistol. */
 const freshPlayer = (t: number): Player => ({
@@ -383,6 +387,7 @@ export function createDeadwatch(opts: { seed: number; streak?: number }): Deadwa
   return {
     seed: opts.seed,
     rng: opts.seed | 0,
+    mercy: false,
     t: 0,
     steps: 0,
     round: 1,
@@ -421,6 +426,18 @@ export function endMatch(s: DeadwatchState, won: boolean): void {
   s.moments.push({ at: s.t, kind: won ? 'victory' : 'defeat', valence: won ? 1 : -1, size: 5 })
   // Nothing is between two steps while the clock stands still.
   for (const x of [s.player, ...s.ghouls]) Object.assign(x, { px: x.x, pz: x.z })
+}
+
+/**
+ * The round again from its start, for hands that were taken off it (day 1's lesson about your face): the player whole and
+ * where a match begins, nobody else in the building, and the wave due at the next step. What was earned stays. How he
+ * played before it is no evidence of how he plays now: the report called the first second back a frozen aim.
+ */
+export function restartRound(s: DeadwatchState): void {
+  Object.assign(s, {
+    ...{ phase: 'intro', phaseAt: s.t - INTRO_SEC, player: { ...freshPlayer(s.t), triggerHeld: true } },
+    ...{ ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0, buckets: [emptyBucket(bucketAt(s.t))] },
+  } satisfies Partial<DeadwatchState>)
 }
 
 /**
@@ -549,7 +566,7 @@ export function step(s: DeadwatchState, input: DeadwatchInput): DeadwatchEvent[]
 }
 
 function currentBucket(s: DeadwatchState): Bucket {
-  const at = Math.floor(s.t / BUCKET_SEC + 1e-9) * BUCKET_SEC
+  const at = bucketAt(s.t)
   let b = s.buckets[s.buckets.length - 1]!
   if (b.at < at - 1e-9) {
     b = emptyBucket(at)
@@ -791,12 +808,22 @@ function throwBack(s: DeadwatchState, g: Ghoul, dx: number, dz: number, push: nu
   g.kz = dz * push
 }
 
+/** The open hole nearest the middle of what the player sees; undefined when he sees none. */
+function holeInSight({ player: p }: DeadwatchState, odds: readonly number[]): Opening | undefined {
+  const off = ({ in: at }: Opening): number => Math.abs(wrap(Math.atan2(at.x - p.x, p.z - at.z) - p.yaw))
+  const seen = OPENINGS.filter((o, i) => odds[i]! > 0 && off(o) < 0.6 && inTheClear(eyeOf(p), { x: o.in.x, y: EYE, z: o.in.z }))
+  return seen.sort((a, b) => off(a) - off(b))[0]
+}
+
 function spawn(s: DeadwatchState, events: DeadwatchEvent[]): void {
   // In by a hole a walk of 6 m or more away, the nearer the likelier: they keep coming, and never at your back at once.
   const far = OPENINGS.map((o) => s.way[cellOf(o.in.x, o.in.z)]! / 10)
   const odds = far.map((d) => (d < 6 ? 0 : 1 / (d * d)))
   let pick = rand(s) * odds.reduce((a, b) => a + b, 0)
-  const opening = OPENINGS[Math.max(0, odds.findIndex((o) => (pick -= o) <= 0 && o > 0))]!
+  const drawn = OPENINGS[Math.max(0, odds.findIndex((o) => (pick -= o) <= 0 && o > 0))]!
+  // While day 1 teaches, whoever has nobody to shoot gets one where he looks: a stranger stood before an empty hall for ten
+  // seconds, and the first of them came from behind.
+  const opening = (s.mercy && s.ghouls.length === 0 && holeInSight(s, odds)) || drawn
   const brute = s.brutes > 0 && s.toCome <= Math.ceil(waveSize(hardness(s)) * 0.6)
   if (brute) s.brutes--
   const kind: GhoulKind = brute ? 'brute' : rand(s) < runnerShare(hardness(s)) ? 'runner' : 'walker'
@@ -929,7 +956,7 @@ function blow(s: DeadwatchState, g: Ghoul, dist: number, events: DeadwatchEvent[
   const from = Math.atan2(g.x - pl.x, -(g.z - pl.z))
   const facing = Math.abs(wrap(from + Math.PI - g.yaw))
   if (s.phase === 'down' || s.t < pl.invulnUntil || dist > k.reach + 0.3 || facing > 1) return
-  const damage = Math.min(pl.hp, Math.round(k.damage * (part === 'head' ? HEAD_BLOW : 1)))
+  const damage = Math.min(s.mercy ? pl.hp - 1 : pl.hp, Math.round(k.damage * (part === 'head' ? HEAD_BLOW : 1)))
   pl.hp -= damage
   pl.lastHurtAt = s.t
   pl.hurtFrom = from

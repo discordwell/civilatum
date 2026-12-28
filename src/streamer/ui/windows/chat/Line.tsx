@@ -7,8 +7,11 @@ import type { LineKey } from '../../../identity/channel'
 import { useChannel } from '../../../identity/record'
 import type { Badge, ChatAlert, ChatLine } from '../../../sim/systems/chat/types'
 import { fmtMoney } from '../../format'
+import { Stamp } from '../inbox/signs'
+import { letterOf } from '../inbox/mailText'
 import { donationSize } from './donations'
 import { Emote, isEmoteWord, isShouted } from './emotes'
+import { fillHeard } from './heard'
 
 /**
  * Name colours, one per hue index (CHAT.hues): Twitch's fifteen defaults in spirit, lifted to read on graphite. The
@@ -153,15 +156,17 @@ export const Line = memo(function Line({ line, seed, held = false }: { line: Cha
   if (line.kind === 'notice') return <div className="sm-chat-notice">{line.text}</div>
   if (line.kind === 'alert') return <Alert line={line} at={at} held={held} />
   const hue = HUES[line.hue % HUES.length]!
+  const letter = line.paint === 'letter' ? letterOf(line.from) : undefined
   return (
-    <div className="sm-chat-msg" data-paint={line.paint}>
+    <div className="sm-chat-msg" data-paint={line.paint} data-held={held || undefined}>
+      {letter && <Stamp d={letter} />}
       {line.badge && <BadgeIcon badge={line.badge} hue={hue} />}
       {line.paint === 'guest' && <span className="sm-chat-guest">Guest</span>}
       <b className="u" style={line.paint === 'rainbow' ? undefined : { color: hue }}>
         {fillChannel(line.from, channel) /* a handle made of the channel's, {chtag}watcher_2019 */}
       </b>
       <span className="colon">: </span>
-      <Words text={line.text} at={at} />
+      <Words text={fillHeard(line.text)} at={at} />
     </div>
   )
 })

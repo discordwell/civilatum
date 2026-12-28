@@ -1,7 +1,7 @@
 // The data shapes of VIBESLOP's builds. A build is one of two games: the car prototypes, a configuration of the driving
 // engine each, and the mouse on its cheese (src/streamer/roll/). A bug is a named switch, a playtest's state is plain
 // JSON, and a playtest ends in one report: the only thing the stream simulation reads.
-import type { State as Roll } from '../roll/engine'
+import type { CourseId, State as Roll } from '../roll/types'
 import type { Quat, Vec3 } from './math'
 import type { ChaseView } from './picture'
 
@@ -204,6 +204,8 @@ export interface CarConfig extends BuildBase {
 /** A build of the mouse on its cheese. */
 export interface MouseConfig extends BuildBase {
   id: MouseBuild
+  /** Which of the toy's courses it is (roll/course.ts). */
+  course: CourseId
   goal: ClimbGoal
 }
 export type BuildConfig = CarConfig | MouseConfig
@@ -496,7 +498,7 @@ export interface TestState {
   /**
    * The build's features a clean goal stamps now, by the simulation's rule (complete, unstamped, nothing filed on them):
    * the Roblox window keeps it up to date while the playtest runs (BuildView stampable). Every feature of the build when
-   * no project stands behind it (the builds page). The clock's words at the goal are true of it (core goalStamps).
+   * no project stands behind it (the builds page).
    */
   stampable: FeatureId[]
   /**

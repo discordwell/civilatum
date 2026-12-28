@@ -23,7 +23,7 @@ it('the top bar sends nobody to the game a sponsor pays to keep off the stream',
   const effects = MAILS.flatMap((m) => m.choices.flatMap((c) => c.effects.map((e) => ({ def: m.id, e }))))
   const { def, e } = effects.find((x): x is { def: string; e: Extract<MailEffect, { do: 'offAir' }> } => x.e.do === 'offAir')!
   const s = fixtureState('agents')
-  dispatch(s, { type: 'desk/layout', slot: 1 })
+  Object.assign(s.desk, { air: ['term:1'], focus: 'term:1', faceFills: false })
   const advice = (deals: GameState['inbox']['deals']): string => {
     s.inbox.deals = deals
     return said(s)
@@ -34,7 +34,7 @@ it('the top bar sends nobody to the game a sponsor pays to keep off the stream',
     expect(advice([{ kind: 'offAir', mail: 1, def, pays: e.pays, source: e.source, broken: false }]), `${when}, bound`).not.toContain(keyCap('deadwatch'))
     s.inbox.deals = []
   }
-  s.audience.interest = 60
+  s.audience.interest = 95 // falling, whatever is on
   s.audience.excitement.level = 1
   check('chat misses it')
   for (const pane of [...s.desk.air]) dispatch(s, { type: 'desk/air', pane, zone: 'off' })

@@ -1,12 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { painter } from './paint'
-import type { State } from './engine'
+import type { Look, Shot, State } from './types'
 
-/** The desk can supply the simulation, the clock and the input independently. */
-export function RollView({ frame }: { frame: (now: number) => State }) {
+/**
+ * The picture, in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `lit` is the button
+ * at the top: this climb can finish the game.
+ */
+export function RollView({ frame, lit = false, onShot }: {
+  frame: (now: number) => State
+  lit?: boolean
+  /** After each frame: what the eye saw, to lay words over the picture (camera.ts onPicture). */
+  onShot?: (s: State, shot: Shot) => void
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const source = useRef(frame)
-  source.current = frame
+  const source = useRef({ frame, lit, onShot })
+  source.current = { frame, lit, onShot }
   useEffect(() => {
     const canvas = ref.current!
     let render = painter(canvas)
@@ -22,11 +30,15 @@ export function RollView({ frame }: { frame: (now: number) => State }) {
     const lost = (e: Event) => e.preventDefault()
     canvas.addEventListener('webglcontextlost', lost)
     canvas.addEventListener('webglcontextrestored', restored)
+    const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let id = 0
     const paint = (now: number) => {
       // Sized just before it is drawn: a size set later in the frame wipes it, black for as long as its window moves.
       resize()
-      render.draw(source.current(now))
+      const look: Look = { lit: source.current.lit, calm: calm.matches, px: canvas.clientHeight }
+      const s = source.current.frame(now)
+      const shot = render.draw(s, look)
+      if (shot) source.current.onShot?.(s, shot)
       id = requestAnimationFrame(paint)
     }
     id = requestAnimationFrame(paint)

@@ -3,7 +3,10 @@
 // so a bot plays every mode and the game is whole with no device at all.
 import type { Span } from '../../util'
 
-/** What the face shows. bored includes neutral held over 10 s; away is no face in view for 2 s (camera only). */
+/**
+ * What the face shows. bored includes a neutral face held too long before a camera, and hands that touch nothing on keys;
+ * away is no face in view for 2 s (camera only).
+ */
 export type Expr = 'happy' | 'frustrated' | 'neutral' | 'bored' | 'away'
 
 /** Microphone: off, a level meter (talking, yelling, silence), or the browser's on-device speech recognition too. */
@@ -65,7 +68,7 @@ export interface SensesState {
   camera: CameraRead | null // the camera's last read; null until it reports
   hold: { expr: Expr; until: number } // an emote key or a reaction holds the face on this
   expr: Expr // what the cartoon face shows this tick
-  neutralSec: number // how long the face has been neutral; past 10 s it reads bored
+  neutralSec: number // how long the face has been neutral, and on keys the hands still: then it reads bored
   faceLog: Span<Expr>[] // the last 30 s of the face
   heard: { words: string[]; at: number }[] // words recognized in the last few seconds, lower case; then dropped
   speechGestureAt: number // the last exclamation heard, so one shout counts once
@@ -103,6 +106,8 @@ export type SensesAction =
   // the title): the Roblox window sends it about twice a second while they play. Deadwatch and Gacha Gamblor need none:
   // their reports and hand spins say it.
   | { type: 'stream/played' }
+  // A key or the mouse, whatever it did: on keys the face is awake. The page sends it about once a second.
+  | { type: 'stream/touched' }
 
 export type SensesEvent =
   | { type: 'stream/gesture'; valence: Valence; via: Via } // something that reads as a reaction: a face change, a yell, an exclamation, an emote key
@@ -113,7 +118,8 @@ export type SensesEvent =
   | { type: 'stream/calledOut'; game: HandsGame; until: number; to?: string; line?: string }
   // Recognized words, for chat to match names and keywords once. They may have been said up to `late` s before they
   // came (SENSES.heardLateSec): a rule timed from when they were said allows for it.
-  | { type: 'stream/words'; words: string[]; final: boolean; late: number }
+  // `raw` is them as written, for chat to throw one back; an event is in no save.
+  | { type: 'stream/words'; words: string[]; raw: string[]; final: boolean; late: number }
   | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"
   | { type: 'stream/configured'; mic: Mic; camera: boolean } // the senses were switched: the browser side follows
   | { type: 'stream/calibrating'; sense: Calibrated } // asked for: the browser side runs it on the device

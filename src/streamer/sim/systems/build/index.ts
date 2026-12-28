@@ -22,10 +22,13 @@ import { clamp, emit } from '../../util'
 import { bump, feedAudience, openMoment } from '../audience'
 import { publish } from '../clock'
 import { addPane, hasPane, onAir } from '../desk'
+import { light } from '../lights'
+import { reveal, shownTier, tickArrival, titleUp } from './arrival'
 import { BUILD } from './tuning'
 import type { BugStatus, BuildAction, BuildDay, FeatureState, Playtest, TestEnd } from './types'
 
 export { BUILD }
+export { ceremony, lineAt, shownTier, stampTimes, titleUp, unopened } from './arrival'
 
 /** Every build point there is: the last tier's threshold. */
 export const TOTAL_POINTS = TIERS[TIERS.length - 1]!.points
@@ -62,6 +65,9 @@ export const buildSystem: System = {
       playtest: null,
       lastTest: null,
       played: [],
+      finished: [],
+      arrival: null,
+      opened: 0,
       published: false,
       today: freshDay(0),
     }
@@ -88,6 +94,7 @@ export const buildSystem: System = {
       const t = b.features[f].trouble
       while (t.length > 0 && now - t[0]! > BUILD.troubleSec) t.shift()
     }
+    tickArrival(s)
     feed(s)
   },
   handle(s, a) {
@@ -119,6 +126,7 @@ export const buildSystem: System = {
     const pt = s.build.playtest
     if (pt) fileReport(s, cutShort(pt), 'stream')
     s.build.playtest = null
+    if (titleUp(s)) s.build.arrival = null // one still waiting opens the next stream
     s.build.today.tierTo = s.build.tier
     feed(s)
   },
@@ -128,15 +136,12 @@ function refuse(s: GameState, why: string): void {
   emit(s, { type: 'build/refused', why })
 }
 
-/**
- * The audience reads the build's progress, the build it sees and whether it is being played (stream.md 3). A build that
- * arrives during a playtest is seen once the playtest ends: till then the window has the old one, title and chat with it.
- */
+/** The audience reads the build's progress, the build it sees and whether it is being played (stream.md 3). */
 function feed(s: GameState): void {
   const b = s.build
   const i = s.audience.inputs
   const progress = b.points / TOTAL_POINTS
-  const tier = b.playtest?.tier ?? b.tier
+  const tier = shownTier(s)
   const playtesting = b.playtest !== null
   if (i.progress !== progress || i.tier !== tier || i.playtesting !== playtesting) feedAudience(s, { progress, tier, playtesting })
 }
@@ -331,18 +336,22 @@ export function deleteCarGames(s: GameState): number {
 }
 
 function tierUp(s: GameState, tier: Tier): void {
-  const pivot = s.build.tier < PIVOT && tier >= PIVOT
-  s.build.tier = tier
-  s.build.today.tierTo = tier
+  const b = s.build
+  const pivot = b.tier < PIVOT && tier >= PIVOT
+  const playing = b.playtest !== null
+  const from = shownTier(s)
+  b.arrival = { tier, from, closed: b.arrival?.closed ?? 0, at: null }
+  b.tier = tier
+  b.today.tierTo = tier
   emit(s, { type: 'build/tier', tier })
   if (pivot) {
     const closed = deleteCarGames(s)
-    s.build.today.fixed += closed
-    s.build.today.deleted = closed
-    emit(s, { type: 'build/pivot', closed })
+    b.arrival.closed = closed
+    b.today.fixed += closed
+    b.today.deleted = closed
+    // The game went from under his hands: he sees at once what became of it.
+    if (playing) reveal(s, b.arrival)
   }
-  // A new build is news wherever you look; with the game window on stream it is the reveal.
-  openMoment(s, { kind: 'tier', valence: 1, size: robloxOnAir(s) ? 5 : 4 })
 }
 
 const robloxOnAir = (s: GameState): boolean => (onAir(s.desk).panes.roblox ?? 0) > 0 && s.audience.share.roblox > 0
@@ -365,6 +374,9 @@ export function unfixedBugs(s: GameState): BugId[] {
 function startPlaytest(s: GameState): void {
   const b = s.build
   if (b.playtest) return refuse(s, 'Already playing.')
+  // A new build was waiting for its title: that comes first, and Play once more starts it.
+  if (b.arrival && b.arrival.at === null) return reveal(s, b.arrival)
+  b.arrival = null
   ensureProject(s)
   const seed = randInt(s, 1, 2_000_000_000)
   const bugs = unfixedBugs(s)
@@ -408,8 +420,9 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }
   const size = clamp(m.weight, 1, 5)
-  const about = m.kind === 'gag' ? m.bug : undefined
-  const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about })
+  const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : undefined
+  const n = m.kind === 'fall' ? m.metres : m.kind === 'trick' ? m.points : undefined
+  const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about, n })
   // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
   if (seen && m.kind === 'fall') bump(s, size)
   if (m.kind === 'gag') itsBack(s, m.bug)
@@ -426,8 +439,7 @@ function itsBack(s: GameState, bug: BugId): void {
 
 /**
  * The features of a build a clean goal stamps now: complete, not stamped yet, nothing filed (known) on them. The rule
- * fileReport stamps by; the Roblox window hands it to the drive while it runs (playtestInput, BuildView stampable), so
- * the clock's words at the goal are true of what the report will stamp.
+ * fileReport stamps by; the Roblox window hands it to the drive while it runs (playtestInput, BuildView stampable).
  */
 export function stampable(s: GameState, tier: Tier): FeatureId[] {
   return buildOfTier(tier).features.filter(
@@ -504,10 +516,14 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     missed: showed.filter((x) => !x.found).map((x) => x.id),
     stamped,
     back,
+    ships: stamped.length > 0 && publishable(s),
     day: s.clock.day,
     at: s.clock.sec,
   }
   emit(s, { type: 'build/report', found, stamped, back, ended })
+  const first = r.goalReached && !b.finished.includes(pt.tier)
+  if (first) b.finished.push(pt.tier)
+  if ((first || b.lastTest.ships) && robloxOnAir(s)) light(s, 'happy', 'finish')
   feed(s)
 }
 
@@ -553,6 +569,7 @@ export function buildTo(s: GameState, points: number, polish = 0.65): void {
   }
   b.points = madeSoFar(s)
   b.tier = tierAt(b.points)
+  b.opened = b.tier
   if (b.tier >= PIVOT) deleteCarGames(s)
   b.today.tierTo = b.tier
   if (b.points > 0 && !hasPane(s.desk, 'roblox')) addPane(s, 'roblox') // as if it had been there for days: no news

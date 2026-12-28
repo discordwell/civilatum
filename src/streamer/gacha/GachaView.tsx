@@ -198,8 +198,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const [head, setHead] = useState<Geo['face'] | null>(null)
   const [idle, setIdle] = useState(false)
   const [banner, setBanner] = useState<{ id: number; amount: number } | null>(null)
-  const [refusal, setRefusal] = useState<{ id: number; count: SpinCount; text: string } | null>(null)
   const [buying, setBuying] = useState(false)
+  const [refusal, setRefusal] = useState<{ id: number; count: SpinCount; text: string } | null>(null)
 
   // The window's size picks the layout: compact under 4 desk rows, large when the window could fill the frame.
   useEffect(() => {
@@ -445,15 +445,15 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   }
 
   useEffect(() => {
-    if (!refusal) return
-    const id = setTimeout(() => setRefusal(null), 1400)
-    return () => clearTimeout(id)
-  }, [refusal])
-  useEffect(() => {
     if (!buying) return
     const id = setTimeout(() => setBuying(false), ASK_MS)
     return () => clearTimeout(id)
   }, [buying])
+  useEffect(() => {
+    if (!refusal) return
+    const id = setTimeout(() => setRefusal(null), 1400)
+    return () => clearTimeout(id)
+  }, [refusal])
   useEffect(() => {
     if (!banner) return
     const id = setTimeout(() => setBanner(null), 2300)
@@ -477,18 +477,18 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     },
   })
   /**
-   * Space spins, X spins ×10, A pressed twice buys auto-spin and then switches it, [ and ] step the bet. Any other key takes
-   * the question back: he meant to type.
+   * Space spins, X spins ×10, A twice buys auto-spin and A then switches it, [ and ] step the bet. The first A only asks, for
+   * whoever meant to type; any other key takes the question back.
    */
   const pressKey = (k: string): boolean => {
     const isA = k === 'a' || k === 'A'
-    const sale = isA ? props.sale : undefined
-    setBuying(sale !== undefined && !buying)
+    const buys = isA && props.sale !== undefined
+    setBuying(buys && !buying)
     if (k === ' ') ask(1)
     else if (k === 'x' || k === 'X') ask(10)
     else if (isA && auto !== undefined) props.onAuto?.(!auto)
-    else if (sale) {
-      if (buying) sale.onBuy()
+    else if (buys) {
+      if (buying) props.sale?.onBuy()
     } else if (k === '[' || k === ']') stepBet(k === ']' ? 1 : -1)
     else return false
     return true

@@ -104,7 +104,7 @@ export function ClipPicture({ s }: { s: GameState }) {
     const words = CRASHES[Number(clip.about)] ?? CRASHES[0]!
     return (
       <div className="sm-clip term">
-        <Again now={now} draw={(sec) => (clip.kind === 'crash' ? <Crash words={words} sec={sec} cover={cover} /> : <OneShot sec={sec} cover={null} />)} />
+        <Again now={now} draw={(sec) => (clip.kind === 'crash' ? <Crash words={words} sec={sec} face={cover} /> : <OneShot sec={sec} face={cover} />)} />
       </div>
     )
   }

@@ -1,7 +1,9 @@
 // Chat's column: the stream's title, chat, what the mail and the next guest have put on the stream, and the Say box.
-// Nothing ever covers it: private notices take a place at its top, in its flow.
+// Nothing ever covers it: private notices take a place at its top, in its flow. Before the first stream it is early, and
+// some are here already.
 import { memo } from 'react'
 import type { GameState } from '../../sim/types'
+import { Waiting } from '../opening/Waiting'
 import { act } from '../store'
 import { BodyBoundary } from '../windows/BodyBoundary'
 import { DealRows } from '../windows/call/DealRows'
@@ -35,6 +37,7 @@ export function ChatColumn({ s }: { s: GameState }) {
       <TitleRow />
       <Toasts />
       <div className="sm-chat-body">
+        {s.clock.day === 1 && <Waiting live={s.clock.phase === 'live'} lines={s.chat.log.length} />}
         <Body focused={focused} />
       </div>
       <DealRows s={s} />

@@ -68,6 +68,18 @@
     filter: brightness(0.9);
   }
 }
+/* A new build's title is up: the room has its colours. */
+.sm-flood.title {
+  background: linear-gradient(rgba(4, 14, 18, 0.6), rgba(4, 14, 18, 0.16) calc(var(--bar) * 1.7)),
+    radial-gradient(80% 90% at 22% 30%, var(--a), transparent 72%), radial-gradient(90% 100% at 88% 90%, var(--b), transparent 78%),
+    color-mix(in srgb, var(--a) 40%, var(--b));
+  animation: sm-title-light 120ms ease-out;
+}
+@keyframes sm-title-light {
+  from {
+    opacity: 0;
+  }
+}
 /* The room's grain, so no light bands. */
 .sm-wall::after {
   content: '';
@@ -129,9 +141,6 @@
 .sm-part.gacha .gg {
   background: none;
 }
-.sm-part.inbox {
-  background: var(--sm-porcelain);
-}
 .sm-part.terminal {
   background: linear-gradient(#0e1a1f, #091216);
 }
@@ -190,6 +199,15 @@
   background: linear-gradient(90deg, transparent 5px, #fff 5px 7px, transparent 7px);
 }
 
+/* A new build's title over everything on it but your face (NewBuild.tsx): a hard cut, as broadcasts do. */
+.sm-title {
+  position: absolute;
+  z-index: 24;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+
 /* Your face, its foot on the stream's. */
 .sm-you {
   position: absolute;
@@ -205,6 +223,13 @@
 }
 .sm-stream > .sm-mood {
   z-index: 26;
+}
+.sm-stream.low > .sm-mood {
+  top: auto;
+  right: auto;
+  bottom: 3%;
+  left: var(--you);
+  transform: translateX(-50%);
 }
 /* The number on your face comes first. */
 .sm-desk.alt .sm-stream > .sm-mood {

@@ -1,102 +1,51 @@
-// The mail, open in the work row: one letter at a time. Who writes, what it pays, what they want, the reply typed over
-// their suggestion, and one main button, which Enter presses. Up and Down go through the rest.
+// The mail, open in the work row: one letter, out of its envelope, and behind it the ones that wait, by their stamps.
+import { useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { INBOX_TEXT } from '../../../content/mail'
-import { MAIL_TEXT } from '../../../content/screens'
-import { replyOf, timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { Num } from '../../desk/AltKeys'
-import { fmtMoney, fmtTimer } from '../../format'
-import { act } from '../../store'
-import { outcome, pending, refusalLine, useInbox } from './body'
-import { declineAsked } from './decline'
-import { LABEL_TINT, archiveChoice, dayShort, defOf, dueWithin, enterChoice, fill, headline, initialOf } from './mailText'
-import { refusalFor } from './refusal'
-
-const LAST_MINUTE = 60
+import { lowRow, useGrid } from '../../desk/grid'
+import { defOf } from './mailText'
+import { Foot, Sheet } from './Sheet'
+import { Stamp, groundOf } from './signs'
+import { useInbox } from './useInbox'
+import './inbox.css'
 
 export function Letter({ s }: { s: GameState }) {
-  const { open: m, list, take } = useInbox(true)
-  if (!m)
-    return (
-      <article className="sm-letter" data-pane="inbox" data-inbox>
-        <p className="none">{INBOX_TEXT.empty}</p>
-        <Num pane="inbox" />
-      </article>
-    )
-  const d = defOf(m)
-  const open = pending(m)
-  const reply = open ? replyOf(d) : undefined
-  const ready = reply === undefined || m.typed >= reply.length
-  const main = enterChoice(d)
-  const away = archiveChoice(d)
-  const [bg, ink] = LABEL_TINT[d.label]
-  const left = open ? timeLeft(s, m) : null
-  const at = list.findIndex((x) => x.id === m.id)
-  const refusal = open ? refusalFor(s, m.id) : null
-  const asked = open && d.kind === 'invite' && declineAsked(s, m.id)
-  // One line under the words: what stands in the way, else what the main button does.
-  const say =
-    (refusal && refusalLine(refusal, m)) ||
-    (asked && MAIL_TEXT.declineAsk.replace('{name}', d.from.name)) ||
-    (open && dayShort(s, d)) ||
-    null
+  const g = useGrid()
+  const { open, next, gone, forget, take, show } = useInbox()
+  const peek = next.slice(0, lowRow(g) ? 1 : 3)
+  const first = useRef(open?.id)
   return (
-    <article className="sm-letter" data-pane="inbox" data-inbox data-open={m.def}>
-      <header>
-        <i style={{ background: bg, color: ink }}>{initialOf(d)}</i>
-        <b>{d.from.name}</b>
-        {typeof left === 'number' && s.clock.phase === 'live' && left <= LAST_MINUTE && <em>{fmtTimer(left)}</em>}
-        {list.length > 1 && <small>{`${at + 1} of ${list.length} ↑↓`}</small>}
-        {m.vars.pay > 0 && <strong>{fmtMoney(m.vars.pay)}</strong>}
-      </header>
-      <div className="words">
-        <div>
-          <h2>{headline(m).subject}</h2>
-          <p>{fill(d.body, m).replace(/\n+/g, ' ')}</p>
-        </div>
-      </div>
+    <section className={`sm-letter${open?.id === first.current ? ' opening' : ''}`} style={{ '--n': peek.length } as CSSProperties} data-pane="inbox" data-inbox>
+      {peek
+        .map((m, i) => (
+          <button
+            key={m.id}
+            className={`under ${defOf(m).paper}`}
+            style={{ '--i': i + 1, '--tint': groundOf(defOf(m)) } as CSSProperties}
+            title={defOf(m).from.name}
+            onClick={() => show(m)}
+          >
+            <Stamp d={defOf(m)} />
+            {i === peek.length - 1 && next.length > peek.length && <small>+{next.length - peek.length}</small>}
+          </button>
+        ))
+        .reverse()}
       {open ? (
-        <footer>
-          {say ? (
-            <p className="say" role="status">
-              {say}
-            </p>
-          ) : reply !== undefined ? (
-            <p className="reply">
-              <u>{reply.slice(0, m.typed)}</u>
-              {reply.slice(m.typed)}
-            </p>
-          ) : (
-            <p className="say" />
-          )}
-          {d.choices.map((c, i) =>
-            i === main ? null : (
-              <button key={i} onClick={() => take(i)} title={dueWithin(fill(c.does, m), s)}>
-                {c.label}
-                {i === away && m.typed === 0 && <kbd className="sm-key">⌫</kbd>}
-              </button>
-            ),
-          )}
-          {main >= 0 && (
-            <button
-              className="main"
-              style={{ '--f': (reply ? m.typed / reply.length : 1).toFixed(3) } as CSSProperties}
-              aria-disabled={!ready}
-              title={dueWithin(fill(d.choices[main]!.does, m), s)}
-              onClick={() => (ready ? take(main) : act({ type: 'desk/focus', pane: 'inbox' }))}
-            >
-              {d.choices[main]!.label}
-              <kbd className="sm-cap">↵</kbd>
-            </button>
-          )}
-        </footer>
+        <Sheet key={open.id} s={s} m={open}>
+          <Foot s={s} m={open} take={take} />
+        </Sheet>
       ) : (
-        <footer>
-          <p className="say">{outcome(m, d)}</p>
-        </footer>
+        <p className="none">{INBOX_TEXT.empty}</p>
       )}
+      {gone && (
+        <Sheet key={`gone ${gone.m.id}`} s={s} m={gone.m} gone={gone.how} onGone={forget}>
+          <Foot s={s} m={gone.m} take={() => {}} />
+        </Sheet>
+      )}
+      <i className="pocket" />
       <Num pane="inbox" />
-    </article>
+    </section>
   )
 }

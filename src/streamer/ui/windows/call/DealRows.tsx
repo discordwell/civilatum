@@ -29,7 +29,7 @@ export function DealRows({ s }: { s: GameState }) {
   return (
     <div className="sm-deals" data-keeps-keys>
       {s.inbox.deals.map((d) => (
-        <DealLine key={d.mail} s={s} deal={d} compact />
+        <DealLine key={d.mail} s={s} deal={d} />
       ))}
       {settled && (
         <span className={`sm-deal done${settled.paid ? ' paid' : ' unpaid'}`} data-edge-done>

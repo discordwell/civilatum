@@ -6,6 +6,7 @@ import { kindOf } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
 import { arriving } from '../windows/call/acting'
 import { useGrid } from './grid'
+import { TitleLight } from './NewBuild'
 import { slots } from './stream'
 
 export function Wall({ s }: { s: GameState }) {
@@ -18,6 +19,7 @@ export function Wall({ s }: { s: GameState }) {
         <i key={x.pane} className={`w-${kindOf(x.pane)}`} style={{ '--at': `${((x.x + x.w / 2) / g.sw) * 100}%`, '--part': x.w / g.sw } as CSSProperties} />
       ))}
       {guest && <b key={guest.at} className="sm-flood guest" style={{ '--ring': guest.color } as CSSProperties} />}
+      <TitleLight s={s} />
       <b className={`sm-flood happy${light === 'happy' ? ' on' : ''}`} />
       <b className={`sm-flood angry${light === 'angry' ? ' on' : ''}`} data-light={light} />
     </div>

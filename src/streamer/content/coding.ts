@@ -63,8 +63,8 @@ export interface WrongTurn {
 export interface PermissionPrompt { command: string; boom?: string; feature?: FeatureId; game?: 'cars' | 'mouse' }
 /** A line for him to type, `t` seconds after its moment. */
 export interface MomentBeat { t: number; text: string }
-/** What a moment gives him to type, if anything, and what chat says while it can see it. */
-export interface MomentScript { kind: MomentKind; beats: MomentBeat[]; chat: string[] }
+/** What a moment gives him to type. */
+export interface MomentScript { kind: MomentKind; beats: MomentBeat[] }
 
 /** Every placeholder the lines use. A line with any other is shown with its braces. */
 export const PLACEHOLDERS = ['{feature}', '{call}', '{guys}', '{pct}', '{cost}', '{secs}', '{left}'] as const
@@ -3179,33 +3179,10 @@ export const CRASHES: readonly Crash[] = [
   },
 ]
 
-/** What some moments give him to type, and what chat says to those content/chat.ts has no lines of its own for. */
+/** What some moments give him to type. What chat says to them is content/chat.ts's. */
 export const MOMENTS: MomentScript[] = [
-  {
-    kind: 'crash',
-    beats: [],
-    chat: ['LMAOOOO', 'IT CRASHED', 'HACKED', 'have u tried turning it off', 'o7 the laptop', 'its talking to him LOL', 'EVEN THE COMPUTER', 'SKILL ISSUE', 'the error is right tho', 'NAHH', 'buy a new one'],
-  },
-  {
-    kind: 'oneshot',
-    beats: [],
-    chat: ['ONESHOT', 'ONE SHOT', 'ONESHOT ONESHOT ONESHOT', 'NO WAY', 'HE COOKED', 'the smoke LMAO', 'little guy goes hard', 'W CLAUDE', 'three in a row??', 'make no mistakes he said', 'CLIP IT'],
-  },
-  {
-    kind: 'permission', // a risky one, on stream
-    beats: [],
-    chat: ["DON'T", 'say yes', 'he is not reading it', 'he never reads it', 'Sus', 'YES YES YES', 'what does it do', 'press it', 'we are so cooked'],
-  },
-  {
-    kind: 'broke', // money ran out under a running job, which has said so itself
-    beats: [
-      { t: 2.5, text: "hold on, I'm in debt. one sec. chat, gacha time" },
-    ],
-    chat: ['BROKE', 'Aware', 'the guys are staring LO', 'gamba for tokens', 'brokie', 'SAJ'],
-  },
-  {
-    kind: 'pause', // PAUSE IT with three or more terminals at work
-    beats: [{ t: 0, text: 'PAUSE PAUSE PAUSE IT PAUSE IT' }],
-    chat: ['PAUSE IT', 'PAUSE PAUSE PAUSE', 'MONKA', 'the PC is screaming', 'frozen o7'],
-  },
+  // Money ran out under a running job, which has said so itself.
+  { kind: 'broke', beats: [{ t: 2.5, text: "hold on, I'm in debt. one sec. chat, gacha time" }] },
+  // PAUSE IT with three or more terminals at work.
+  { kind: 'pause', beats: [{ t: 0, text: 'PAUSE PAUSE PAUSE IT PAUSE IT' }] },
 ]

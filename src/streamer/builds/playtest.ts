@@ -58,7 +58,7 @@ export function startDrive(cfg: CarConfig, input: PlaytestInput): DriveState {
 }
 
 export function startClimb(cfg: MouseConfig, input: PlaytestInput): MouseState {
-  return ready(createClimb(cfg.id, input.seed, input.bugs, input.known), input)
+  return ready(createClimb(cfg, input.seed, input.bugs, input.known), input)
 }
 
 export function startPlaytest(input: PlaytestInput): PlayState {
@@ -111,13 +111,8 @@ export function reportBug(s: TestState, words?: string): BugId[] {
   const hit = reportable(s).filter(names)
   if (hit.length === 0) {
     // Pointing again at a bug already filed is not a false alarm; pointing at nothing is.
-    const again = s.found.filter((b) => names(b) && s.t <= s.seen[b]!.until + REPORT_WINDOW)
-    if (again.length > 0) {
-      toast(s, `Already noted: ${BUGS[again[0]!].name}`)
-      return []
-    }
-    toast(s, words === undefined ? 'Nothing broken there' : `Nothing like "${words.trim()}" broke just now`)
-    moment(s, { kind: 'falseReport', t: s.t, weight: 1 })
+    const again = s.found.some((b) => names(b) && s.t <= s.seen[b]!.until + REPORT_WINDOW)
+    if (!again) moment(s, { kind: 'falseReport', t: s.t, weight: 1 })
     return []
   }
   return file(s, hit)
@@ -126,7 +121,6 @@ export function reportBug(s: TestState, words?: string): BugId[] {
 function file(s: TestState, hit: BugId[]): BugId[] {
   for (const b of hit) {
     s.found.push(b)
-    toast(s, `Bug noted: ${BUGS[b].name}`)
     moment(s, { kind: 'filed', t: s.t, bug: b, weight: 1 })
   }
   return hit
@@ -196,12 +190,12 @@ export function playtestReport(s: PlayState): PlaytestReport {
 
 /**
  * A whole playtest with the bot at the keys, reporting what it notices: for a simulation that plays with no person and
- * no screen. About 5,400 ticks for a 90 second build, tens of milliseconds.
+ * no screen. Up to 14,400 ticks for the longest build, tens of milliseconds.
  */
 export function botPlaytest(input: PlaytestInput): PlaytestReport {
   const s = startPlaytest(input)
-  // The cap is in play time and packing comes on top, so bound the ticks generously.
-  for (let i = 0; i < 240 / DT && s.phase !== 'over'; i++) {
+  // Its cap ends it, and a goal reached in the last second lingers a little longer.
+  for (let i = 0; i < (longestTest(input.tier) + 60) / DT && s.phase !== 'over'; i++) {
     if (botWantsReport(s)) reportBug(s)
     stepAlone(s, true)
   }
