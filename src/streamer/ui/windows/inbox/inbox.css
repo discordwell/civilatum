@@ -128,6 +128,9 @@
 .sm-sheet:has(.words[data-step='6']) > .sm-stamp {
   display: none;
 }
+.sm-sheet .words[data-step='6'] {
+  --line: calc(var(--w) * 1.16);
+}
 .sm-sheet:has(.words[data-step='6']) {
   grid-template-columns: 0 minmax(0, 1fr);
   column-gap: 0;
@@ -439,6 +442,9 @@
 }
 [data-low] .sm-letter .sm-sheet .words {
   margin: 2px 0 3px;
+}
+[data-low] .sm-letter .sm-sheet .words[data-step='6'] {
+  margin: 0;
 }
 [data-low] .sm-letter .sm-sheet header strong {
   font-size: calc(var(--t20) * 1.2);

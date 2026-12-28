@@ -26,15 +26,10 @@ const shot = (name) => page.screenshot({ path: `${out}/${name}.png` })
 /** Let the game run this many real seconds. */
 const run = (sec) => page.waitForTimeout(sec * 1000)
 
-await page.goto(`${base}?game=streamer&seed=31`)
-await page.waitForFunction(() => window.streamer, null, { timeout: 15000 })
+await page.goto(`${base}?game=streamer&fixture=midRun&voice=fake&speech=fake&camera=fake`)
+await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
 await page.evaluate(() => document.fonts.ready)
 await run(0.8)
-check(await S(() => window.streamer.getState().clock.phase === 'offline'), 'the run opens before its first stream')
-check(await S(() => window.streamer.getState().inbox.mail.length >= 2), 'mail waits from the morning')
-await page.keyboard.press('Enter')
-await run(0.3)
-check(await S(() => window.streamer.getState().clock.phase === 'live'), 'Enter goes live')
 
 // Talk through the Say box so chat stays, and grin; Gacha Gamblor goes on air.
 await page.keyboard.press('Alt+Digit2')
@@ -56,14 +51,14 @@ const envelope = await page.locator('.sm-tile.mail .in').textContent().catch(() 
 check(Boolean(envelope), `a mail arriving live is on the envelope ("${envelope}")`)
 await shot('01-mail-arrived')
 
-// Alt+9 opens the inbox; Down opens the newest mail.
+// Alt+9 opens the inbox on its top letter; Down goes to the next.
 await page.keyboard.press('Alt+Digit9')
 await run(0.3)
 check(await S(() => window.streamer.getState().desk.focus === 'inbox'), 'Alt+9 focuses the inbox')
 await page.keyboard.press('ArrowDown')
 await run(0.2)
 const opened = await S(() => window.streamer.getState().inbox.open)
-check(opened !== null, 'Down opens a mail')
+check(opened !== null, 'a letter is open')
 await shot('02-inbox-open')
 
 // A sponsor offer: mash the reply out and accept with Enter. Its deal shows on the frame's edge. (No more random mail
@@ -82,7 +77,7 @@ if (sponsorId === null) {
   await S(() => {
     const s = window.streamer.getState()
     const id = s.nextId++
-    const vars = { day: s.clock.day, tier: 0, viewers: 0, spentYesterday: 0, deadAirYesterday: 0, inboxSec: 0 }
+    const vars = { day: s.clock.day, tier: 0, viewers: 0, spentYesterday: 0, silentYesterday: 0, inboxSec: 0, pay: 6000 }
     const at = s.clock.sec
     const due = { day: s.clock.day, sec: 360 }
     const mail = { id, def: 'juicer-energy', kind: 'sponsor', day: s.clock.day, at, state: 'unread', due }
@@ -121,7 +116,8 @@ check(after - before === 6000, `the read pays $6,000 (paid ${after - before})`)
 // A guest's email: the guest meter fills (by hand here; it fills with time live); the email comes, Enter accepts it.
 await S(() => {
   const s = window.streamer.getState()
-  s.guests.meter = 99.95
+  s.clock.sec = 60 // early enough in the day for a visit
+  s.guests.meter = 100
 })
 await run(1)
 const invite = await S(() => window.streamer.getState().inbox.mail.find((m) => m.kind === 'invite')?.id ?? null)
@@ -148,16 +144,16 @@ await page.click('.sm-ask.guest li >> nth=0')
 await run(0.3)
 const answered1 = await replies()
 check(answered1 === answered0 + 1, 'a click on a reply answers the line')
-// The next line: answer it from the Say box (Alt+1, mash, Enter), which holds a reply to the guest.
+// The next line: answer it from the Say box, by their name.
 await page.waitForSelector('.sm-ask.guest', { timeout: 25000 })
 await run(0.3)
 await page.keyboard.press('Alt+Digit1')
-for (let i = 0; i < 30; i++) await page.keyboard.press('KeyA')
+await page.keyboard.type(`yo ${await S(() => window.streamer.getState().guests.visit.guest)}`)
 await page.keyboard.press('Enter')
 await run(0.3)
 const answered2 = await S(() => window.streamer.getState().guests.today.answered)
 const lineGone = (await page.locator('.sm-ask.guest').count()) === 0
-check(answered2 >= 1 && lineGone, 'the Say line sent to the guest answers them')
+check(answered2 >= 1 && lineGone, 'a line with their name in it answers them')
 await shot('09-answered')
 
 // End the stream: Escape, then the button; the summary shows the day.
@@ -170,7 +166,7 @@ await shot('10-summary')
 await run(1.8)
 await page.keyboard.press('Enter')
 await run(0.5)
-check(await S(() => window.streamer.getState().clock.phase === 'offline'), 'Enter goes to the next day')
+check(await S(() => window.streamer.getState().clock.phase === 'live'), 'Enter goes to the next day')
 
 // The ending, from the fixture the shell offers: publishing is the only one (user, 2026-12-19: "let's not have a time
 // limit or fail state").

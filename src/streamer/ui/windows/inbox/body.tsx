@@ -13,12 +13,10 @@ import { Stamp, groundOf } from './signs'
 import { useInbox } from './useInbox'
 import './inbox.css'
 
-const EDGES = 3
-
 export default function InboxBody({ pane, form }: BodyProps) {
   const { s, open, next, gone, forget, take, show } = useInbox()
   const g = useGrid()
-  const edges = next.slice(0, EDGES)
+  const edges = next.slice(0, form === 'narrow' ? 1 : 3)
   // The letter stands beside your face where that leaves it room, and else its words go round it.
   const cover = camCover(s, pane)
   const wide = slots(s, g).find((x) => x.pane === pane)?.w ?? 0
@@ -38,7 +36,7 @@ export default function InboxBody({ pane, form }: BodyProps) {
             >
               <Stamp d={defOf(m)} />
               <b>{defOf(m).from.name}</b>
-              {i === EDGES - 1 && next.length > EDGES && <small>+{next.length - EDGES}</small>}
+              {i === edges.length - 1 && next.length > edges.length && <small>+{next.length - edges.length}</small>}
               {m.vars.pay > 0 && <strong>{fmtMoney(m.vars.pay)}</strong>}
             </button>
           ))

@@ -514,6 +514,9 @@
 [data-low] .sm-row-work.open:not(:has(> .sm-beside)) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
 }
+[data-low] .sm-row-work.open .sm-tile small {
+  display: none;
+}
 .sm-row-work.open > .sm-letter:first-child {
   grid-column: 1 / -1;
 }
