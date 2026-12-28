@@ -105,7 +105,9 @@ export function newAsk(s: GameState): void {
   const own = QUESTIONS[subject(s)]
   const others = [...QUESTIONS.any, ...(spending ? QUESTIONS.money : [])]
   const [first, then] = chance(s, CHAT.aboutOdds) ? [own, others] : [others, own]
-  const question = unasked(s, first) ?? unasked(s, then) ?? oldest(s, [...own, ...others])
+  // What he has only just done is asked about now or never.
+  const now = own.filter((d) => d.needs === 'fell')
+  const question = unasked(s, now) ?? unasked(s, first) ?? unasked(s, then) ?? oldest(s, [...own, ...others])
   if (question) openAsk(s, question)
 }
 

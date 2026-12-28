@@ -14,6 +14,8 @@ import { you } from './you'
 
 /** Whether the line being read now is the player's, for the sim to hear. */
 let forGame = false
+/** When the last line that is not ended, by the page's clock. */
+let sampledAt = -Infinity
 let reader: Reader | null = null
 
 /** A browser a script drives stays quiet: the device's voices do not go through the sound --mute-audio turns off. */
@@ -23,6 +25,7 @@ const scripted = (): boolean =>
 const theReader = (): Reader =>
   (reader ??= createReader(
     (e) => {
+      if (!forGame && e.type === 'end') sampledAt = performance.now()
       if (!forGame || getState().clock.phase !== 'live') return
       if (e.type === 'shout') {
         // A microphone that is on reports its own yells.
@@ -53,6 +56,11 @@ export function sample(line: string, who = you().voice): void {
 }
 
 export const hush = (): void => reader?.stop()
+
+/** Recognized words come this long after they were said. */
+const LATE_MS = 1300
+/** A microphone hears a line that is not for the game, or just did, from the speakers. */
+export const overheard = (): boolean => (!forGame && speaking() !== null) || performance.now() - sampledAt < LATE_MS
 
 /** What is being said now, for the face and the captions: null while nothing is. */
 export function speaking(): { caption: string; line: string; upto: number; shout: boolean } | null {

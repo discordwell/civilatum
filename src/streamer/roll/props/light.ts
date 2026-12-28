@@ -55,10 +55,10 @@ float sunbeam(vec3 n) {
     +texture(shade,uv+vec3(o.xx,0.))+texture(shade,uv-vec3(o.xx,0.)));
 }
 void main(){
-  vec3 n=normalize(N);
+  vec3 n=N/max(length(N),.00001);
   float l=dot(n,key);
   float sh=sunbeam(n);
-  float h=max(dot(n,normalize(key+eye)),0.);
+  float h=max(dot(n,(key+eye)/max(length(key+eye),.00001)),0.);
   float e=abs(dot(n,eye));
   vec3 c=S==2.?cheddar(C.xy):C;
   if(S==4.) {
@@ -80,7 +80,7 @@ void main(){
     lit*=1.-(.26*exp(-1.6*d*d)+.32*exp(-9.*d*d))*under;
   }
   if(S==1.) {
-    lit+=vec3(1.,.86,.63)*(.14*pow(h,15.)+.77*smoothstep(.958,.982,h))*sh;
+    lit+=vec3(1.,.86,.63)*(.14*pow(max(h,0.),15.)+.77*smoothstep(.958,.982,h))*sh;
     lit+=vec3(.8,.78,1.)*.26*smoothstep(.95,.99,n.y);
   }
   if(S==3.) lit=c;

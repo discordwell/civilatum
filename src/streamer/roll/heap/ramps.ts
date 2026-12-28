@@ -1,47 +1,52 @@
-import { ball, box, hex, type Frame, type Sink } from '../../deadwatch/ending/mesh'
+import { atIn, box, dice, hex } from '../../deadwatch/ending/mesh'
+import { courseOf, floor, gapAt } from '../course'
 import { ease } from '../math'
+import { stand } from '../model'
+import { duckBody, duckHead, paddle } from '../props/ramps'
 import { at, pennant } from '../toys'
-import { plainFlank, plainWay, type Part } from './draw'
+import { lip, lying, slab, streak, type Part } from './draw'
+import { model, toy } from './fit'
 
-/** A number out of bars, as on a clock radio: no text in WebGL. */
-const BARS: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }
-const AT: Record<string, [number, number, boolean]> = {
-  a: [0, 1, false], b: [0.5, 0.5, true], c: [0.5, -0.5, true], d: [0, -1, false], e: [-0.5, -0.5, true], f: [-0.5, 0.5, true], g: [0, 0, false],
-}
-export function figure(m: Sink, f: Frame, n: number, k: number, color = 0x291d30) {
-  const text = String(n)
-  ;[...text].forEach((d, i) => {
-    const o = (i - (text.length - 1) / 2) * 1.5
-    for (const bar of BARS[d]) {
-      const [x, y, up] = AT[bar]
-      box(m, at(f, [(o + x) * k, y * k, 0]), up ? [0.13 * k, 0.5 * k, 0.02] : [0.5 * k, 0.13 * k, 0.02], hex(color), 3)
-    }
-  })
-}
-
-/** Blue and red: two runs down, two kickers, a jury of rubber ducks, a small green flag. */
+const heads: Float32Array[][] = [[], []], bodies: Float32Array[] = [], signs: Float32Array[] = []
 export const ramps: Part = {
   id: 'ramps',
-  way: plainWay([0x4173b0, 0x3c6aa4], 0xf53a41, 0xffbf29),
-  flank: plainFlank([0x3772cf, 0xf0525c, 0xfff2cb, 0x5b8fd6, 0xffbf29]),
+  way(m, c, a, b, i) {
+    slab(m, c, a, b, -1.9, 1.9, 0, 0.39, 0x297cdb, 0x194590)
+    for (const k of [-1, 1]) {
+      const z = k * 1.756
+      slab(m, c, a, b, z - 0.15, z + 0.15, 0.024, 0.32, 0xff384c, 0xd81b3e)
+      streak(m, c, a, k * (0.21 + dice(i) * 1.19), (b - a) * 0.87, 0.067, 0x71b7ed)
+    }
+    if (gapAt(c, b + 0.005) || floor(c, b) - floor(c, b + 0.02) > 0.5) {
+      lip(m, c, b, 1.91)
+      for (const x of [b - 2.52, b - 1.71, b - 0.9]) for (const k of [-1, 1]) {
+        const f = lying(c, x, 0.04)
+        const p = (x: number, z: number) => atIn(f, [x, 0, z * k])
+        m.quad(p(-0.4, 1.09), p(0, 0), p(0.29, 0), p(-0.11, 1.09), f.y, hex(0xfff7db), 3)
+      }
+    }
+  },
   things: {
-    ducks: { draw(m, f, t, _l, s) {
+    ducks: { draw(m, _f, t, _l, s, _look, distant = false) {
+      const level = Number(distant)
+      const x = t.x + t.long / 2
+      const f = stand(courseOf(s), x, 0.56, t.z - 0.46, -0.28)
+      box(m, at(f, [0, -0.19, 0]), [2.95, 0.19, 1], hex(0xffe3a3))
       const age = s.jury ? (s.tick - s.jury.tick) / 60 : 99
-      const up = ease(age / 0.25) * (1 - ease((age - 2.2) / 0.3))
-      box(m, at(f, [0, 0.2, -0.3]), [2.4, 0.3, 0.7], hex(0xe9e2d0))
       for (let i = 0; i < 3; i++) {
-        const d = at(f, [(i - 1) * 1.6, 0.5 + Math.abs(Math.sin(s.tick / 14 + i)) * 0.06, 0], -0.25)
-        ball(m, at(d, [0, 0.38, 0]), [0.62, 0.42, 0.46], hex(0xffd22e), 1, 12)
-        ball(m, at(d, [0.28, 1, 0]), [0.34, 0.34, 0.34], hex(0xffd22e), 1, 12)
-        box(m, at(d, [0.66, 0.94, 0]), [0.17, 0.06, 0.17], hex(0xff7e2d))
-        if (up <= 0) continue
-        const board = at(d, [0, 1.35 + up * 1.05, 0.1])
-        box(m, board, [0.62, 0.62 * up, 0.05], hex(0xfff6d8))
-        if (up > 0.8 && s.jury) figure(m, at(board, [0, 0, 0.08]), s.jury.marks[i], 0.32)
+        const up = ease((age - i * 0.044) / 0.17) * (1 - ease((age - 2) / 0.21))
+        const look = Math.atan2(3.1 + s.z, s.x - x - (i - 1) * 1.87)
+        const d = at(f, [(i - 1) * 1.87, 0, 0])
+        toy(m, bodies[level] ??= model(duckBody, distant), d, 0.74)
+        const head = at(d, [0.195, 0.94, 0.19], 0.28 - look, (i - 1) * 0.11, 0.085 + up * 0.14)
+        toy(m, heads[level][i] ??= model(q => duckHead(q, undefined, i), distant), head, 0.74)
+        if (s.jury && up) {
+          const points = s.jury.marks[i]
+          const sign = at(d, [-0.46, 0.48 + up * 0.13, 0.39], -0.21, -1.61 * (1 - up), 0.06)
+          toy(m, signs[points] ??= model(q => paddle(q, undefined, points)), sign, 0.81)
+        }
       }
     } },
-    flag: { draw(m, f, _t, _l, s) {
-      pennant(m, f, true, s.tick / 9)
-    } },
+    flag: { draw(m, f, _t, _l, s) { pennant(m, f, true, s.tick / 9) } },
   },
 }
