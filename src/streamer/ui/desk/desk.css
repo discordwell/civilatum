@@ -751,8 +751,3 @@
 .sm-part.gacha:not(.focus) .gg-spin::after {
   display: none;
 }
-@container (max-width: 560px) {
-  .sm-part.gacha .gg-ten small {
-    display: none;
-  }
-}
