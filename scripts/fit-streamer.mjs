@@ -29,6 +29,9 @@ const DESKS = [
   ['agents', 'four terminals and mail', "act({ type: 'agents/open' }); act({ type: 'desk/layout', slot: 3 }); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a terminal typed into', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/focus', pane: 'term:2' }); for (let i = 0; i < 9; i++) act({ type: 'agents/mash', term: 2, keys: 1 })"],
   ['agents', 'a permission prompt', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/air', pane: 'gacha', zone: 'fill' }); const j = s.agents.terminals.find((t) => t.job); for (const t of s.agents.terminals) { t.job = structuredClone(j.job); t.job.pass.turn = null; t.job.pass.ask = { at: 0, command: ['Restart Studio (not responding)', 'Import 41 meshes from Downloads', 'Delete the old road and everything on it'][t.id % 3], risky: false, state: 'asking', waited: 0 } }"],
+  // The crash with the longest headline, late enough that most of its taunts are said (a tester read them through each other).
+  ['crash', 'a crash on the stream', "s.agents.terminals[0].scene = { kind: 'crash', pick: 3, left: 6 }"],
+  ['crash', 'a crash on a card', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' }); s.agents.terminals[0].scene = { kind: 'crash', pick: 3, left: 6 }"],
   ['playtest', 'a playtest', ''],
   ['defeat', 'a light', "act({ type: 'desk/show', pane: 'deadwatch' }); s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }"],
   ['fresh', 'setting up', ''],
@@ -76,12 +79,13 @@ function look(least) {
     if (chat && r.right > chat.left + 1 && r.bottom > chat.top) out.push(`over chat: ${el.className}`)
   }
   // In a card each part ends before the next begins.
-  for (const card of document.querySelectorAll('.sm-place, .sm-letter')) {
+  for (const card of document.querySelectorAll('.sm-place, .sm-letter, .tmx-crash-safe')) {
     const boxes = [...card.children].filter((x) => getComputedStyle(x).position === 'static').map((x) => [x, x.getBoundingClientRect()])
     boxes.forEach(([x, r], i) => {
       const next = boxes[i + 1]
       if (next && r.height > 0 && next[1].height > 0 && next[1].top < r.bottom - 2) say(x, 'under what follows it')
-      if (r.bottom > card.getBoundingClientRect().bottom + 1) say(x, 'out of its card')
+      const c = card.getBoundingClientRect()
+      if (r.bottom > c.bottom + 1 || r.right > c.right + 1) say(x, 'out of its card')
     })
   }
   const s = document.querySelector('.sm-stream')?.getBoundingClientRect()

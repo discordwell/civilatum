@@ -113,6 +113,9 @@
   gap: 0.5em;
   padding: 12px 0;
   overflow: hidden;
+  /* The oldest go out at the top. */
+  -webkit-mask: linear-gradient(transparent, #000 1.4em);
+  mask: linear-gradient(transparent, #000 1.4em);
   font-size: clamp(var(--t14), 3.4cqw, 38px);
 }
 .tmx-crash-taunt {
@@ -121,7 +124,7 @@
   padding-left: 0.55em;
   border-left: 0.16em solid #8f1028;
   color: #c79a99;
-  font-size: 0.8em;
+  font-size: max(var(--t12), 0.8em);
   font-stretch: 85%;
   font-weight: 700;
   line-height: 1.18;
@@ -199,6 +202,8 @@
   font-size: calc(var(--t32) * 1.15);
 }
 .tmx-crash.card .tmx-crash-taunts {
+  -webkit-mask: none;
+  mask: none;
   justify-content: center;
   padding: 4px 0;
   font-size: var(--t20);
