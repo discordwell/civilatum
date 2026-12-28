@@ -132,15 +132,14 @@ export const PLAYTEST_TEXT = {
 } as const
 
 /**
- * On Gacha Gamblor's bet, and under the needle after "$20 a ball is": what the ball is to the channel (audience
- * stakeSize). A fact about the money and never chat's mood, which the stream's silence or a bored face can sink under any
- * ball.
+ * On Gacha Gamblor's bet: what the ball is to the channel (audience stakeSize). A fact about the money and never chat's
+ * mood, which the stream's silence or a bored face can sink under any ball.
  */
 export const STAKE_TEXT = {
-  small: 'small for {fans} fans',
-  fair: 'so-so for {fans} fans',
-  big: 'big for {fans} fans',
-  wasted: 'wasted on {fans} fans',
+  small: 'too small for this crowd',
+  fair: 'fine',
+  big: 'BIG',
+  wasted: 'overkill',
 } as const
 export const STAKE_TITLE = {
   small: 'The bigger the channel, the bigger the ball it wants.',
@@ -172,7 +171,7 @@ export const WHY_TEXT = {
   bored: 'Your face reads bored',
   better: '{best} would hold chat better',
   // (user, 2026-12-21) "if you play cheap balls your audience is less interested."
-  stake: '{bet} a ball is {stake}', // STAKE_TEXT, the words on the machine
+  stake: 'Chat wants a bigger ball',
   // (user, 2026-12-21) "that's when the "Deadwatch excitement" buff wears off": the owner's name for it, under the
   // needle while he plays and it lasts, and what chat feels before he does.
   excitement: 'Deadwatch excitement',

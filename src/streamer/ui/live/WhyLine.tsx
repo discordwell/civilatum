@@ -4,7 +4,7 @@
 // the router takes. It holds a few seconds and waits for a new reason to last before it changes, so it never flickers.
 import { useRef } from 'react'
 import { WHY_TEXT } from '../../content/screens'
-import { AUDIENCE, floorOf, pausedGame } from '../../sim/systems/audience'
+import { AUDIENCE, floorOf, pausedGame, stakeSize } from '../../sim/systems/audience'
 import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
@@ -17,9 +17,7 @@ import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { shownOn } from '../../sim/systems/desk'
 import { altCap } from '../KeyCap'
-import { fmtMoney } from '../format'
 import { BUILDS, PANE_KEY } from '../panes'
-import { stakeWords } from '../windows/gacha/stake'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -136,7 +134,7 @@ function sayWhy(s: GameState, w: Why): WhySaid {
     case 'bored':
       return camera ? { words: T.bored, keys: [], fix: F.bigFace } : { words: T.bored, keys: ['='], fix: F.grin }
     case 'stake':
-      return { words: stakeWords(s), keys: w.hands === 'game' ? [']'] : [altCap(PANE_KEY.gacha), ']'], fix: F.raise }
+      return { words: T.stake, keys: w.hands === 'game' ? [']'] : [altCap(PANE_KEY.gacha), ']'], fix: F.raise }
     case 'better': {
       // Deadwatch wins by the excitement chat has saved up for it: say that, not that it is the better source.
       if (w.source === 'deadwatch' && s.audience.excitement.level >= AUDIENCE.exciteMissed)
@@ -189,8 +187,8 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
  * again (senses handsPlaying), and a line about typing once the keys are out of the terminal (verify-dip-w3o-r1:
  * "Deadwatch looks like autopilot" held 3-4 s over a report that read active play again; "Nobody talks while you type"
  * up to 3 s after the keys were back on the game), one that waits for the end of a playtest the hands have left
- * (look-games: "$100 a ball is small for 53k fans after the drive" with the hands on the machine), and one about a bet
- * the player has changed since.
+ * (look-games: "$100 a ball is small for 53k fans after the drive" with the hands on the machine), and one about a small
+ * ball once the ball is big.
  */
 function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
@@ -201,7 +199,7 @@ function belied(s: GameState, said: WhySaid): boolean {
   const typing = [T.typingQuiet, ...(['gacha', 'deadwatch'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
   if (said.fix === T.fix.drive && handsOnGame(s) !== 'roblox') return true
-  if (said.fix === T.fix.raise && !said.words.startsWith(`${fmtMoney(s.gacha.bet)} `)) return true
+  if (said.words === T.stake && !['small', 'fair'].includes(stakeSize(s))) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
 }
