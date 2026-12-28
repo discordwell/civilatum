@@ -1,67 +1,80 @@
 .roll {
   position: fixed;
   inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
   background: #251d31;
   color: #fff1cf;
-  font: 650 clamp(12px, 1.18vw, 17px)/1.3 system-ui, sans-serif;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
+  font: 600 15px/1.35 system-ui, sans-serif;
 }
-.roll header, .roll footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 1.65vw; padding: 10px 2vw }
-.roll strong {
-  margin-right: auto;
-  text-shadow: 0 0.08em #b9362b;
-  transform: rotate(-2deg);
-  color: #ffcc49;
-  letter-spacing: -0.05em;
-  font: italic 1000 1.6em/1 system-ui;
-  text-transform: uppercase;
-}
-.roll label { display: flex; align-items: center; gap: 6px; cursor: pointer }
-.roll input { accent-color: #ffc32b; margin: 0; font: inherit; color: inherit }
-.roll input[type=number] { width: 5em; background: #46384e; border: 0; border-radius: 4px; padding: 3px 6px }
-.roll input[type=checkbox] {
-  appearance: none;
-  cursor: pointer;
-  width: 1.84em;
-  height: 1.08em;
-  border-radius: 1em;
-  background: #554a62;
-  padding: 0.16em;
-}
-.roll input[type=checkbox]::after {
-  content: '';
-  display: block;
-  background: #fff3d9;
-  width: 0.76em;
-  height: 0.76em;
-  border-radius: 50%;
-}
-.roll input[type=checkbox]:checked { background: #ffca32 }
-.roll input[type=checkbox]:checked::after { background: #352435; transform: translateX(0.76em) }
-.roll label:has(:checked), .roll label:hover, .roll button:hover { color: #ffce5d }
-.roll section { min-height: 0; margin: auto; width: 100%; height: 100% }
-.roll footer { justify-content: center; gap: 8px 3.3vw }
-.roll button { background: transparent; font: inherit; color: inherit; border: none; cursor: pointer }
+.roll-stage { width: 100%; height: 100% }
 .roll kbd {
   display: inline-block;
-  padding: 2px 6px;
-  font: inherit;
+  min-width: 1.5em;
+  padding: 3px 7px;
+  font: 700 0.95em/1.2 system-ui, sans-serif;
+  text-align: center;
   color: #291d30;
   background: #fff0d2;
-  border-radius: 5px;
-  margin: 0 2px;
+  border-radius: 6px;
   box-shadow: 0 2px #ae8a81;
 }
-@media (max-width: 650px), (max-height: 420px) {
-  .roll { font-size: 11px }
-  .roll header, .roll footer { padding: 6px 1vw; justify-content: space-around; gap: 4px }
-  .roll input[type=number] { width: 3.2em }
-  .roll label { gap: 3px }
-  .roll kbd { padding: 1px 4px; margin: 0 }
-  .roll button { padding: 0 }
+.roll .roll-keys { left: 28px; bottom: 26px; gap: 10px 26px }
+.roll .roll-keys li { font-size: 17px }
+.roll-top {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 7px 13px 9px;
+  font-size: 20px;
+  background: rgb(37 29 49 / 0.82);
+  border-radius: 10px;
+  pointer-events: none;
 }
-@media (max-width: 490px) {
-  .roll strong { display: none }
-  .roll footer span { white-space: nowrap }
+
+.roll aside { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; max-height: calc(100% - 28px) }
+.roll button {
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: #fff1cf;
+  background: #4a3d57;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.roll button:hover { background: #5f4f6f }
+.roll button:disabled { opacity: 0.35; cursor: default }
+.roll .roll-main { color: #2b2033; background: #ffca32 }
+.roll .roll-main:hover { background: #ffd65f }
+.roll .roll-gear { padding: 6px 14px; font-size: 14px; background: rgb(37 29 49 / 0.72) }
+.roll-corner {
+  width: 288px;
+  margin-top: 8px;
+  padding: 4px 14px 14px;
+  overflow-y: auto;
+  background: rgb(37 29 49 / 0.94);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.roll h2 { margin: 14px 0 7px; font: 800 14px/1.2 system-ui, sans-serif; color: #ffcc49 }
+.roll-row { display: flex; flex-wrap: wrap; gap: 6px }
+.roll fieldset { margin: 0 0 9px; padding: 0; border: 0 }
+.roll legend { padding: 0; color: #c9b8cf; font-size: 12px }
+.roll-feel label:not(.roll-switch) { display: grid; grid-template-columns: 1fr auto; gap: 0 8px }
+.roll-feel output { font-variant-numeric: tabular-nums }
+.roll-feel .roll-set, .roll-feel .roll-set output { color: #ffca32 }
+.roll-feel input[type=range] { grid-column: 1 / -1; width: 100%; margin: 1px 0 5px }
+.roll input { accent-color: #ffc32b }
+.roll-switch { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer }
+.roll-seed { display: block; padding: 8px 0 3px }
+.roll-seed input, .roll-line { font: inherit; color: inherit; background: #46384e; border: 0; border-radius: 5px; padding: 4px 7px }
+.roll-seed input { width: 6em }
+.roll-line { width: 100%; box-sizing: border-box; margin-top: 8px }
+@media (max-width: 620px), (max-height: 420px) {
+  .roll .roll-keys { left: 12px; bottom: 12px; gap: 6px }
+  .roll .roll-keys li, .roll-top { padding: 4px 8px 6px; font-size: 13px }
 }

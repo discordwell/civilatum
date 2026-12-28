@@ -331,7 +331,8 @@ midnight opens the next stream. A Deadwatch match stands still behind it.
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug: a red chip beside the button counts them, and nothing covers the game. On the cheese
-the height and the falls stand over the picture and nothing else does, till the test's last 15 seconds. Words report one
+the height, the falls and the keys you have not used yet stand over the picture and nothing else does, till the test's last
+15 seconds. Words report one
 too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
 you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
 (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner.
@@ -357,18 +358,21 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |
 | Last Exit | Pack the car, then outrun the storm. |
-| MOUSE GAME (1) | A mouse on a wheel of cheese. |
-| Big Cheese (beta) | Roll the cheese up the Heap: everything he ever deleted. |
-| Big Cheese 1.0 | The same, to the green thing on top. |
+| MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube. |
+| Big Cheese (beta) | Roll the cheese up the Heap, everything he ever deleted, to the flag half way. |
+| Big Cheese 1.0 | The whole Heap, to the button on top. |
 
 Drive with W, A, S and D or the arrows. In the air, let go of up and press it again to flip, and left and right spin; a
 car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card. On the packing screen,
 the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
 
 On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
-jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it. A fall is no end:
-you land lower down and roll on. Chat loves a fall, the more the longer, and it feels a save and a great jump too. All
-three mouse builds are the same climb today (`roll/`).
+jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it, and with no key
+held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
+whose canvas throws you over, a road with a parked car, stunt ramps, the family's luggage and their station wagon, a
+storm, and a tower of boards. A fall is no end: most cost a few metres, short at the ramps a whole turn or a trip down
+the well and up again off the canvas, and one off the end of the tower half the Heap. Stand still and the picture draws
+back until you see all of it. Chat loves a fall, the more the longer, and it feels a save and a great jump too.
 
 **Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
 face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, has his tongue out at 10×, holds his breath over
@@ -744,8 +748,8 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
-| `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once `MOUSE_SWITCH` has the engine's switch for it. |
-| `roll/` | Big Cheese, the mouse on its wheel: a pure engine and its bot, its picture, and its own page (`only=roll`). It knows nothing of the stream. |
+| `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works. |
+| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`rider.ts`, `mouse.ts`, `camera.ts`), and what stands round the game (`view.tsx`, sound, music). It knows nothing of the stream. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
@@ -926,8 +930,9 @@ judging to you, so its exit code says nothing.
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on
-keys and fails when a clean build misses its goal. `roll/roll.check.ts` plays the mouse as a beginner, an average player
-and the bot, and prints how they fared. The voice meter's bench (`senses/voice/bench/`), the camera's check
+keys and fails when a clean build misses its goal. `roll/roll.check.ts` plays the mouse's three courses as a beginner
+and an average player, each also looking away, and as the bot, and prints how they fared; and it lets go of the keys at
+every place, where nobody may fall. The voice meter's bench (`senses/voice/bench/`), the camera's check
 (`senses/camera/check/`) and the face line's reel (`ui/senses/bench/face-reel.mjs`) measure the senses against recorded
 clips. Their measurements are in the comments of the tuning they set.
 
@@ -958,6 +963,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
 | `AGENTS` | `sim/systems/agents/tuning.ts` | A prompt's length and its passes, what they build by the build reached, bugs, wrong turns, permission prompts, prompt power, the new project's fast start, what a second costs, Fast, what a job on hold for money waits for. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
+| `T`, `FEEL` | `roll/tuning.ts` | How the cheese rolls, leans, jumps and falls. `FEEL` is the part only hands can judge: `?game=streamer&only=roll` has a slider for each and a button that copies what was set. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter and the lines. |

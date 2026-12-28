@@ -5,7 +5,7 @@ import { checkCase } from './agree'
 import { BUG_IDS } from './bugs'
 import { keyDriver } from './keyDriver'
 import { BUILDS, TIERS, buildOfTier, isMouse } from './ladder'
-import { playtestReport, startPlaytest, stepAlone } from './playtest'
+import { longestTest, playtestReport, startPlaytest, stepAlone } from './playtest'
 import { allFinite, play } from './testkit'
 import type { CarBuild } from './types'
 
@@ -33,7 +33,7 @@ it.each(cars)('%s with every bug on at once still ends, with no NaN, for a scrip
 it.each(mice)("the mouse's build of tier %i can be stamped whole, and ends with every bug on at once", (tier) => {
   const run = (bugs: typeof BUG_IDS) => {
     const s = startPlaytest({ tier, seed: 3, bugs })
-    for (let i = 0; i < 60 * 240 && s.phase !== 'over'; i++) stepAlone(s, true)
+    for (let i = 0; i < 60 * (longestTest(tier) + 10) && s.phase !== 'over'; i++) stepAlone(s, true)
     return s
   }
   expect(playtestReport(run([])).stamped).toEqual(buildOfTier(tier).features)

@@ -1,12 +1,15 @@
 import { FLOATS, Sink } from '../deadwatch/ending/mesh'
 import { program } from '../deadwatch/looks/gl'
-import { heap } from './heap'
-import { skyline } from './skyline'
-import { accents, scenery } from './effects'
-import { rider } from './rider'
 import { camera } from './camera'
-import { fullscreen, ink, surface, vertex } from './shaders'
-import type { State } from './engine'
+import { COURSES } from './course'
+import { accents, scenery } from './effects'
+import { heap } from './heap'
+import { fullscreen, ink } from './ink'
+import { rider } from './rider'
+import { surface, vertex } from './shaders'
+import type { CourseId, Look, Shot, State } from './types'
+
+// Puts a state on a canvas: a shadow map, the picture, and one pass that inks it.
 
 function batch(gl: WebGL2RenderingContext) {
   const vao = gl.createVertexArray()
@@ -84,35 +87,41 @@ export function painter(canvas: HTMLCanvasElement) {
   const shadow = program(gl, vertex, 'void main(){}')
   const post = program(gl, fullscreen, ink)
   const scene = batch(gl)
-  const { mesh, range } = heap()
-  scene.fill(mesh, true)
+  let world: { id: CourseId; heap: ReturnType<typeof heap> } | null = null
   const live = batch(gl)
   const m = new Sink()
   const shade = target(gl, true)
   const screen = target(gl, false)
+  const eye = camera()
   function bind(tex: WebGLTexture | null, id: number) {
     gl.activeTexture(gl.TEXTURE0 + id)
     gl.bindTexture(gl.TEXTURE_2D, tex)
   }
   return {
-    draw(s: State) {
-      if (gl.isContextLost()) return
+    /** Draws it, and says what the eye saw: null when there is nothing to draw on. */
+    draw(s: State, look: Look = {}): Shot | null {
+      if (gl.isContextLost()) return null
+      if (world?.id !== s.course) {
+        world = { id: s.course, heap: heap(COURSES[s.course]) }
+        scene.fill(world.heap.mesh, true)
+      }
       const { width, height } = canvas
-      const shot = camera(s, width / height)
+      const shot = eye(s, width, height, look)
       m.clear()
-      skyline(m, s.x, shot.view)
+      world.heap.live(m, s, look, shot)
       scenery(m, s)
       const hero = m.n / FLOATS
       rider(m, s)
       accents(m, s)
       live.fill(m)
-      const [from, to] = range(s.x)
+      const runs = world.heap.seen(shot)
+      const still = () => { for (const [from, to] of runs) scene.draw(from, to) }
       gl.enable(gl.DEPTH_TEST)
-      shade.begin(1024, 1024)
+      shade.begin(2048, 2048)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       shadow.use()
       gl.uniformMatrix4fv(shadow.at('vp'), false, shot.sun)
-      scene.draw(from, to)
+      still()
       live.draw()
       screen.begin(width, height)
       gl.clearColor(0, 0, 0, 0)
@@ -125,9 +134,10 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform3fv(p.at('eye'), shot.eye)
       gl.uniform3fv(p.at('key'), shot.key)
       gl.uniform3fv(p.at('aim'), shot.aim)
+      gl.uniform1f(p.at('size'), shot.size)
       gl.uniform1f(p.at('time'), s.tick / 60)
       gl.uniform1f(p.at('hero'), 0)
-      scene.draw(from, to)
+      still()
       live.draw(0, hero)
       gl.uniform1f(p.at('hero'), 1)
       live.draw(hero)
@@ -140,9 +150,13 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform1i(post.at('layer'), 0)
       gl.uniform1i(post.at('depth'), 1)
       gl.uniform2f(post.at('size'), width, height)
+      gl.uniform1f(post.at('deep'), shot.deep)
+      gl.uniform1f(post.at('inside'), shot.inside)
+      gl.uniform1f(post.at('night'), shot.night)
       gl.uniform1f(post.at('scroll'), s.x)
       gl.uniform1f(post.at('time'), s.tick / 60)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
+      return shot
     },
     dispose() {
       for (const pass of [p, shadow, post]) gl.deleteProgram(pass.id)

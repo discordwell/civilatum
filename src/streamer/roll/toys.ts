@@ -1,6 +1,6 @@
 import { along, atIn, ball, box, hex, rod, tube, turned, within, type Frame, type Sink,
   type V3 } from '../deadwatch/ending/mesh'
-import { TAU } from './course'
+import { TAU } from './math'
 
 const soot = hex(0x252944)
 const wood = hex(0xa64d34)
