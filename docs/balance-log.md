@@ -11,6 +11,17 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Big Cheese, nobody stays at a gap
+
+- **What**: at a gap he has fallen into before, Space held on over the lip lets go by itself (`last` in `roll/engine.ts`); from the third try on the
+  jump goes as high as it takes, if it begins at most 3 m before the lip (`T.again`). The key hint for Space shows again until he is over.
+- **Why**: a tester fell four times in a row at the road's gap. Measured with two hands that do not know the jump, 40 tries each: who never lets go
+  of Space never got over any gap but the last, and who only taps it needed 3.9 tries at the road's since it is 4.2 m wide, eight at worst.
+- **Expect**: nothing for somebody who jumps well. Others are over at the second or third try.
+- **Measured** (`roll.check.ts`, 30 seeds, median and falls): beginner beta 49 s and 1.9, full 79 s and 4.2; average 43 s and 0.7, 64 s and 1.1. With each
+  bug on, and at both ends of every slider, all get up.
+- **What happened**:
+
 ## 2026-12-28: Big Cheese asks more of somebody attentive, and no bug hides behind another
 
 - **What**: the small gap of the road is 4.2 m (2.9), and its red rail begins 3.2 m up (2.55), where hardly anything but the thunk takes him

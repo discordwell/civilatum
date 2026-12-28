@@ -23,6 +23,26 @@ it('a lean key still down after a fall does not throw him over again', () => {
   }
 })
 
+// Who only tapped Space was too short for the road's gap up to eight times, and who never let go of it never jumped (2026-12-28).
+it('nobody who has not understood the jump stays at a gap', () => {
+  for (const course of ['test', 'beta', 'full'] as const) {
+    const c = courseOf(startAt({ course }, 0))
+    for (const gap of c.gaps.filter((g) => g.from < c.goal)) for (const tap of [0.1, 0.8, 1.5, null]) {
+      const misses = c.gaps.map(() => 0)
+      let tries = 0
+      for (let over = false; !over && tries < 9; tries++) {
+        const s = startAt({ seed: tries + 1, course }, gap.from - 8)
+        Object.assign(s, { misses })
+        while (!s.fall && !(over = s.x > gap.to + 1 && !s.air)) {
+          const left = gap.from - s.x
+          step(s, { drive: 1, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0, jump: tap === null ? left < 1.5 : left > tap && left < tap + 0.3 })
+        }
+      }
+      expect(tries, `${course} at ${gap.from}, tap ${tap}`).toBeLessThanOrEqual(3)
+    }
+  }
+})
+
 // Leaning into the parked car in the air put him inside it, and he fell through the road for ever (2026-12-28).
 it('nobody falls through the way beside the parked car', () => {
   for (let x = 85; x < 91; x += 0.5) for (let z = -2.4; z < 1.7; z += 0.2) for (const lean of [-1, 1]) {
