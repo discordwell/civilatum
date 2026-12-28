@@ -1,5 +1,6 @@
-/* The Roblox window (look.md 4 and 10): the build fills it; the window's own controls sit bottom-left, in Roblox
-   Studio's bright blue, small enough to leave the game the screen. The top-right stays clear for the facecam. */
+/* The Roblox window: the build fills it; the window's own controls sit bottom-left, in Roblox Studio's bright blue, small
+   enough to leave the game the screen. Your face stands in a bottom corner: they and all else down there stand beside it, or
+   over it (--face-l, --face-r, --face-up: camCover.ts clearFoot). */
 .sm-roblox {
   --rb-blue: #00a2ff;
   position: absolute;
@@ -27,14 +28,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(55% 45% at 0% 100%, rgba(5, 12, 15, 0.72), transparent);
+  background: radial-gradient(55% 45% at var(--face-l, 0%) calc(100% - var(--face-up, 0px)), rgba(5, 12, 15, 0.72), transparent);
 }
 .rb-over {
   position: absolute;
   z-index: 1;
-  left: 10px;
-  bottom: 10px;
-  right: 40%;
+  left: calc(10px + var(--face-l, 0px));
+  bottom: calc(10px + var(--face-up, 0px));
+  right: max(10px, 40% - var(--face-l, 0px) - var(--face-up, 0px), 10px + var(--face-r, 0px));
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -48,7 +49,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px 5px 5px;
+  padding: 5px;
   border-radius: 10px;
   background: rgba(10, 18, 22, 0.78);
   backdrop-filter: blur(10px);
@@ -111,6 +112,7 @@
 }
 .rb-what {
   display: flex;
+  padding-right: 5px;
   flex-direction: column;
   line-height: 1.15;
   min-width: 0;
@@ -246,48 +248,49 @@
   color: var(--sm-text-2);
 }
 
-/* ---------- during a playtest: report and stop, small, bottom-left ---------- */
+/* ---------- during a playtest: report a bug, bottom-left; stop comes with the pointer or Alt ---------- */
 /* The build's HUD keeps its bottom row above them: the packing panel's last line and the gauges ran under them. */
 .sm-roblox.playing {
-  --floor: 38px;
+  --floor: calc(var(--t20) * 1.4 + 44px + var(--face-up, 0px));
 }
 .rb-controls {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
+  left: var(--face-l, 0px);
+  bottom: var(--face-up, 0px);
   display: flex;
   align-items: center;
-  gap: 6px;
-  pointer-events: none;
+  gap: 8px;
+  padding: 14px 22px 22px;
 }
 .rb-controls button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 9px 0 4px;
-  border-radius: 6px;
+  gap: 10px;
+  padding: 8px 15px 8px 9px;
+  border-radius: 9px;
   font-weight: 700;
-  font-size: var(--t12);
+  font-size: var(--t14);
+  line-height: 1;
   color: #fff;
-  background: rgba(10, 18, 22, 0.7);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
-  pointer-events: auto;
+  background: rgba(10, 18, 22, 0.86);
 }
-.rb-controls button:first-child {
-  background: rgba(196, 40, 52, 0.85);
+.rb-controls button:hover {
+  background: rgba(30, 44, 50, 0.95);
 }
-.rb-controls button .sm-key {
-  color: #fff;
-  background: rgba(0, 0, 0, 0.25);
+.rb-controls .stop {
+  opacity: 0;
+  transition: opacity 140ms;
+}
+.rb-controls:hover .stop,
+.sm-desk.alt .rb-controls .stop {
+  opacity: 1;
 }
 .rb-hint {
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
   color: #fff;
   font-weight: 650;
-  font-size: var(--t12);
+  font-size: var(--t14);
   background: rgba(10, 18, 22, 0.6);
 }
 
@@ -341,12 +344,25 @@
   text-overflow: ellipsis;
   max-width: 100%;
 }
+.rb-new em {
+  margin-top: 5px;
+  font-style: normal;
+  font-weight: 750;
+  font-size: clamp(12px, 3cqi, 18px);
+}
 @keyframes rb-new {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-4deg); }
   6% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); }
   11% { transform: translate(-50%, -50%) scale(1) rotate(0); }
   85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+}
+/* Clear of your face. */
+@container (min-width: 640px) {
+  .rb-new {
+    left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
+    max-width: calc(96% - var(--face-l, 0px) - var(--face-r, 0px));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rb-new {
@@ -403,19 +419,6 @@
   }
 }
 
-/* On autopilot: which key starts a playtest (body.tsx HowToPlay). A drive key pressed on autopilot flashes it. */
-.rb-how {
-  max-width: 100%;
-  padding: 4px 9px;
-  border-radius: 7px;
-  background: rgba(10, 18, 22, 0.78);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-  color: var(--sm-text-2);
-  font-size: var(--t12);
-  font-weight: 650;
-  line-height: 1.5;
-}
 /* Before Play: the goal and what it stamps, and the stream's end when it comes first (body.tsx Before). */
 .rb-before {
   max-width: 340px;
@@ -437,35 +440,4 @@
 }
 .rb-goal + .rb-late {
   margin-top: 3px;
-}
-.rb-how .sm-key {
-  margin: 0 2px;
-}
-.rb-how.nudge {
-  animation: rb-nudge 2.4s ease-out;
-}
-@keyframes rb-nudge {
-  0%,
-  8% {
-    color: #fff;
-    background: rgba(0, 150, 255, 0.92);
-    transform: translateX(-3px);
-  }
-  4% {
-    transform: translateX(3px);
-  }
-  12% {
-    transform: none;
-  }
-  70% {
-    color: #fff;
-    background: rgba(0, 150, 255, 0.85);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rb-how.nudge {
-    animation: none;
-    color: #fff;
-    background: rgba(0, 150, 255, 0.85);
-  }
 }

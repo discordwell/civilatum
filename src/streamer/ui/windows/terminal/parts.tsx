@@ -6,13 +6,14 @@ import { AGENTS, jobLeft, promptPower } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
 import { Icon } from '../../icons'
+import { altCap } from '../../KeyCap'
 import { act, getState } from '../../store'
 import { refusalOf } from './events'
 import type { Finished } from './events'
 import { Guy, Made } from './scenes/Guy'
 import type { Typist } from './typist'
 import { markOn } from './typist'
-import { canSend, featureOf, justDone, keysToSend, promptParts, termState } from './view'
+import { anotherTerminal, canSend, featureOf, justDone, keysToSend, promptParts, termState } from './view'
 import type { Room } from './view'
 
 /** What it builds, by name. */
@@ -130,15 +131,14 @@ export function handsSay(s: GameState, t: Terminal, typist: Typist): string | nu
   return t.job && t.prompt.at > 0 && keysToSend(t.prompt) === 0 ? '↵ interrupts Claude' : null
 }
 
-/** Another terminal, up to four, for nothing. It takes the keys. */
-function openTerminal(): void {
-  const had = new Set(getState().agents.terminals.map((t) => t.id))
-  act({ type: 'agents/open' })
-  const t = getState().agents.terminals.find((x) => !had.has(x.id))
-  if (t) act({ type: 'desk/focus', pane: `term:${t.id}` })
-}
+/** A switch's key, with Alt: on it while Alt is held. */
+const Key = ({ k }: { k: string }) => (
+  <kbd className="tm-key" aria-hidden="true">
+    {k}
+  </kbd>
+)
 
-/** The switches: Fast and PAUSE IT for every terminal, and another one. */
+/** The switches: Fast and PAUSE IT for every terminal, and another one while there is room for it. */
 export function Tools({ s }: { s: GameState }) {
   const a = s.agents
   return (
@@ -147,18 +147,29 @@ export function Tools({ s }: { s: GameState }) {
         className={a.fast ? 'on' : ''}
         aria-pressed={a.fast}
         onClick={() => act({ type: 'agents/fast', on: !a.fast })}
-        title={`${a.fast ? 'Fast' : 'Regular'}, every terminal. Fast is ${AGENTS.fastSpeed}x the speed and ${AGENTS.fastCost}x the money.`}
+        title={`${a.fast ? 'Fast' : 'Regular'}, every terminal: ${altCap('F')}. Fast is ${AGENTS.fastSpeed}x the speed and ${AGENTS.fastCost}x the money.`}
       >
+        <Key k="F" />
         <Icon name="bolt" size={12} />
         Fast
       </button>
       {(a.paused || a.terminals.some((x) => x.job)) && (
-        <button className={a.paused ? 'on' : ''} onClick={() => act({ type: 'agents/pause', paused: !a.paused })}>
+        <button
+          className={a.paused ? 'on' : ''}
+          title={`Every terminal: ${altCap('P')}`}
+          onClick={() => act({ type: 'agents/pause', paused: !a.paused })}
+        >
+          <Key k="P" />
           {a.paused ? 'Resume' : 'PAUSE IT'}
         </button>
       )}
       {a.terminals.length < AGENTS.maxTerminals && (
-        <button aria-label="Another terminal" title="Another terminal" onClick={openTerminal}>
+        <button
+          aria-label="Another terminal"
+          title={`Another terminal: ${altCap('C')}`}
+          onClick={() => anotherTerminal(getState()).forEach(act)}
+        >
+          <Key k="C" />
           <Icon name="plus" size={12} />
         </button>
       )}

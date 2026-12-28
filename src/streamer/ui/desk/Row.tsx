@@ -2,13 +2,15 @@
 // the mail a closed envelope; with more things than places the games and the mail share one, and with three terminals they
 // fold into small squares. The mail opens here as a letter, one at a time.
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
-import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
+import { MOUSE_FEATURES, TIERS } from '../../builds'
+import { dayOne } from '../../sim/dayOne'
+import { TOTAL_POINTS, publishable, unstamped } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
 import type { PaneId, TermId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { fmtMoney } from '../format'
-import { leaving, loudOf } from '../live/loud'
+import { asking, leaving, loudOf } from '../live/loud'
 import { paneTitle } from '../panes'
 import { waitingInvite } from '../windows/call/invite'
 import { InviteCard } from '../windows/call/InviteCard'
@@ -33,7 +35,25 @@ function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
   if (pane === 'deadwatch') return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 ? <small>Chat misses it</small> : null
   if (pane === 'roblox') {
     if (publishable(s)) return <small className="good">Ship it</small>
-    return <i className="sm-made" style={{ '--f': (s.build.points / TOTAL_POINTS).toFixed(3) } as CSSProperties} title={`${Math.floor((100 * s.build.points) / TOTAL_POINTS)}% built`} />
+    const b = s.build
+    const next = TIERS[b.tier + 1]
+    // What is left of the published game: its points first, and from its last builds on the stamps.
+    const all = MOUSE_FEATURES.length
+    const stamped = all - unstamped(s).length
+    const unseen = b.tier > 0 && !b.played.includes(b.tier)
+    return (
+      <>
+        {unseen && <em>NEW</em>}
+        {(stamped > 0 || b.tier >= TIERS.length - 2) && <small title={`${stamped} of ${all} features have a clean playtest`}>{`✓ ${stamped}/${all}`}</small>}
+        {next && !unseen && (
+          <i
+            className="sm-made"
+            style={{ '--f': (b.points / TOTAL_POINTS).toFixed(3) } as CSSProperties}
+            title={`${Math.floor((100 * b.points) / TOTAL_POINTS)}% built. Next: ${next.title}`}
+          />
+        )}
+      </>
+    )
   }
   if (pane === 'inbox') {
     const m = waitingList(s)[0]
@@ -90,35 +110,66 @@ function spread(list: PaneId[], places: number): PaneId[][] {
 
 const PLACES = 3
 
-export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
-  const row = rowOf(s.desk)
+/** What has no place of its own, as small squares in columns of three. */
+function Squares({ s, panes, loud, onLift }: { s: GameState; panes: PaneId[]; loud: PaneId | null; onLift: Lift }) {
+  if (panes.length === 0) return null
+  return (
+    <div className="sm-squares" style={{ '--n': Math.ceil(panes.length / 3) } as CSSProperties}>
+      {panes.map((p) =>
+        p.startsWith('term:') ? (
+          <TermCard key={p} s={s} pane={p as TermId} loud={loud === p} size="square" onLift={onLift} />
+        ) : (
+          <Tile key={p} s={s} pane={p} square onLift={onLift} />
+        ),
+      )}
+    </div>
+  )
+}
+
+/** The mail is open and the rest shares the place beside it. What asks there is whole, with its answers. */
+function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: PaneId | null; onLift: Lift }) {
+  const terms = row.filter((p) => p.startsWith('term:'))
+  const games = row.filter(isGamePane)
+  const asks = asking(s).find((a) => terms.includes(a.pane))?.pane
+  if (asks)
+    return (
+      <div className="sm-beside">
+        <Item s={s} pane={asks} loud={loud} onLift={onLift} />
+        <Squares s={s} panes={[...terms, ...games].filter((p) => p !== asks)} loud={loud} onLift={onLift} />
+      </div>
+    )
+  const all = terms.length + games.length
+  if (all === 0) return null
+  return (
+    <div className={`sm-stack${all > 2 ? ' two' : ''}`}>
+      {terms.map((p) => (
+        <TermCard key={p} s={s} pane={p as TermId} loud={loud === p} size="small" onLift={onLift} />
+      ))}
+      {all > 4 ? (
+        <div className="sm-strip">
+          {games.map((p) => (
+            <Tile key={p} s={s} pane={p} square onLift={onLift} />
+          ))}
+        </div>
+      ) : (
+        games.map((p) => <Tile key={p} s={s} pane={p} onLift={onLift} />)
+      )}
+    </div>
+  )
+}
+
+export function Row({ s, onLift, lead }: { s: GameState; onLift: Lift; lead?: ReactNode }) {
+  // No mail comes on day 1.
+  const row = rowOf(s.desk).filter((p) => p !== 'inbox' || !dayOne(s))
   const loud = loudOf(s)
   const item = (p: PaneId) => <Item key={p} s={s} pane={p} loud={loud} onLift={onLift} />
-  if (letterOpen(s.desk)) {
-    const terms = row.filter((p) => p.startsWith('term:'))
-    const games = row.filter((p) => isGamePane(p))
-    const small = terms.map((p) => <TermCard key={p} s={s} pane={p as TermId} loud={loud === p} small onLift={onLift} />)
-    const many = terms.length + games.length > 4
+  if (letterOpen(s.desk))
     return (
       <section className="sm-row-work open" data-work-row>
-        {terms.length + games.length > 0 && (
-          <div className={`sm-stack${terms.length + games.length > 2 ? ' two' : ''}`}>
-            {small}
-            {many ? (
-              <div className="sm-strip">
-                {games.map((p) => (
-                  <Tile key={p} s={s} pane={p} square onLift={onLift} />
-                ))}
-              </div>
-            ) : (
-              games.map(item)
-            )}
-          </div>
-        )}
+        <Beside s={s} row={row} loud={loud} onLift={onLift} />
         <Letter s={s} />
       </section>
     )
-  }
   // A guest at the door has a place of their own, as a terminal has.
   const card = (p: PaneId): boolean => p.startsWith('term:') || (p === 'inbox' && waitingInvite(s) !== null)
   const cards = row.filter(card)
@@ -127,19 +178,14 @@ export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
     return (
       <section className="sm-row-work" data-work-row>
         {cards.map(item)}
-        {rest.length > 0 && (
-          <div className="sm-squares" style={{ '--n': Math.ceil(rest.length / 3) } as CSSProperties}>
-            {rest.map((p) => (
-              <Tile key={p} s={s} pane={p} square onLift={onLift} />
-            ))}
-          </div>
-        )}
+        <Squares s={s} panes={rest} loud={loud} onLift={onLift} />
       </section>
     )
   return (
     <section className="sm-row-work" data-work-row>
+      {lead}
       {cards.map(item)}
-      {spread(rest, PLACES - cards.length).map((group) =>
+      {spread(rest, PLACES - cards.length - (lead ? 1 : 0)).map((group) =>
         group.length === 1 ? (
           item(group[0]!)
         ) : (

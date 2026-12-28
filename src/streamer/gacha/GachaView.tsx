@@ -1,10 +1,9 @@
 // Gacha Gamblor's window: the board, the drops replayed on it, and the buttons. It decides nothing. The parent spins
 // the engine when asked, passes the drops back, and the view replays each fall the engine already decided, landing on
 // the parent's clock so the money and the ball arrive together.
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import { BigWinShow } from './BigWinShow'
-import { bannerAt } from './banner'
 import { isBig } from './bigwin'
 import type { BigWin } from './bigwin'
 import { BINS, FALL_SEC, JACKPOT_HALF, Y_FLOOR, ballAt, ballPath } from './board'
@@ -67,8 +66,6 @@ export interface GachaViewProps {
    * them.
    */
   keys?: boolean
-  /** What stands before the view (the desk's face, as large as it is now), in its pixels: the big win's words keep clear. */
-  cover?: Cover | null
   /** How far what is larger than the board may reach past the view's sides, in pixels: the desk lends it the strip behind the face. */
   beyond?: { left: number; right: number }
   /** Where the sounds go. Silent without it. */
@@ -81,14 +78,6 @@ export interface GachaViewHandle {
 }
 
 type Size = 'compact' | 'normal' | 'large'
-
-/** A box in the view's pixels. */
-export interface Cover {
-  x: number
-  y: number
-  w: number
-  h: number
-}
 
 /** The layout for a view this size. */
 const sizeOf = (w: number, h: number): Size => (h < 360 || w < 400 ? 'compact' : w >= 640 && h >= 480 ? 'large' : 'normal')
@@ -446,27 +435,6 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const id = setTimeout(() => setBanner(null), 2300)
     return () => clearTimeout(id)
   }, [banner])
-  // The banner keeps clear of the cover (banner.ts), measured in layout pixels: the desk may scale the whole view.
-  const bannerRef = useRef<HTMLDivElement>(null)
-  const cv = props.cover ?? null
-  useLayoutEffect(() => {
-    const el = bannerRef.current
-    const root = rootRef.current
-    const board = boardRef.current
-    if (!el || !root || !board || show) return // under a show it has a place of its own (.gg-banner-under)
-    let x = 0
-    let y = 0
-    for (let n: HTMLElement | null = board; n && n !== root; n = n.offsetParent as HTMLElement | null) {
-      x += n.offsetLeft
-      y += n.offsetTop
-    }
-    el.style.removeProperty('--gg-fit') // measured at its full size
-    const at = bannerAt({ x, y, w: board.clientWidth, h: board.clientHeight }, cv, el.offsetWidth, el.offsetHeight)
-    el.style.left = at ? `${at.x}px` : ''
-    el.style.top = at ? `${at.y}px` : ''
-    if (at && at.fit < 1) el.style.setProperty('--gg-fit', at.fit.toFixed(3))
-  }, [banner, show, box.w, box.h, cv?.x, cv?.y, cv?.w, cv?.h])
-
   const stepBet = (dir: 1 | -1) => {
     if (!bets || !props.onBet) return
     const i = Math.max(0, bets.indexOf(bet))
@@ -531,14 +499,14 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         <canvas ref={canvasRef} aria-hidden="true" />
         {show && (
           <>
-            <BigWinShow key={show.id} win={show} now={sceneNow} cover={cv} beyond={props.beyond} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
+            <BigWinShow key={show.id} win={show} now={sceneNow} cover={null} beyond={props.beyond} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
             <p className="gg-said" role="status">
               {SLOT_LOOK[show.slot].name}: {money(show.amount)}
             </p>
           </>
         )}
         {banner && (
-          <div key={banner.id} ref={bannerRef} className={`gg-banner${show ? ' gg-banner-under' : ''}`} role="status">
+          <div key={banner.id} className={`gg-banner${show ? ' gg-banner-under' : ''}`} role="status">
             <b>Legendary!</b>
             <span>+{money(banner.amount)}</span>
           </div>

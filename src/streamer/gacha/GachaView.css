@@ -84,7 +84,7 @@
   position: absolute;
   left: 50%;
   top: 57%;
-  /* Its own width, not the half board right of left: 50%, so -50% centres it and banner.ts measures it whole. */
+  /* Its own width, not the half board right of left: 50%, so -50% centres it. */
   width: max-content;
   translate: -50% -50%;
   text-align: center;
@@ -97,7 +97,7 @@
   font-weight: 900;
   font-style: italic;
   font-stretch: 125%;
-  font-size: calc(clamp(28px, 10cqw, 68px) * var(--gg-fit, 1));
+  font-size: clamp(28px, 10cqw, 68px);
   line-height: 0.9;
   letter-spacing: -0.02em;
   -webkit-background-clip: text;
@@ -111,7 +111,7 @@
   margin-top: 6px;
   padding: 3px 14px 5px;
   border-radius: 999px;
-  font-size: calc(clamp(16px, 4.6cqw, 32px) * var(--gg-fit, 1));
+  font-size: clamp(16px, 4.6cqw, 32px);
   font-weight: 850;
   font-stretch: 110%;
   color: #fff;
@@ -250,6 +250,10 @@
   line-height: 1.1;
 }
 .gg-bet small { font-size: 13px; font-weight: 700; font-stretch: 85%; white-space: nowrap; color: #d9caf0; }
+/* Between the two sizes there is room for the word over two lines, and beside Auto-Spin's price for no key on ×10. */
+.gg:not(.gg-large, .gg-compact) .gg-bet span { min-width: 84px; }
+.gg:not(.gg-large, .gg-compact) .gg-bet small { max-width: 7em; font-size: 12px; line-height: 1; white-space: normal; text-wrap: balance; text-align: center; }
+.gg:not(.gg-large, .gg-compact) .gg-ctl:has(.gg-buy) .gg-ten .gg-cap { display: none; }
 /* How much of a show the bet is: the control's floor lights up with it, from a dull violet to the machine's gold. */
 .gg-show {
   position: absolute;

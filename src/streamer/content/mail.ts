@@ -101,6 +101,7 @@ export interface MailDef {
   dueSec?: number // a clock on the mail itself; at 0 it lapses as if archived
   minDay?: number
   minTier?: number
+  maxTier?: number // for a mail about the car games: none comes once they are deleted
   minFans?: number
   trigger?: MailTrigger
   guest?: GuestId // an invite: the guest who wrote it, and who comes
@@ -141,7 +142,7 @@ export interface GuestDef {
   id: string // their handle: in chat, on the call tile, and the name on their email
   address: string // their email's address
   hears: readonly string[] // what speech recognition may hear for their name, lower case: say it to answer them
-  color: string // their name in chat and their tile's ring
+  color: string // their name in chat, their half of the column, and the room as they come
 }
 
 /**
@@ -178,22 +179,20 @@ const inviteOf = (guest: GuestId): MailDef => ({
   // (user, 2026-12-15) The email waits for no tier and no code on stream: it is the incentive to go and build.
   id: `invite-${guest}`, kind: 'invite', label: 'Collab', trigger: 'guestTurn', guest, dueSec: 60,
   from: { name: guest, address: GUESTS[guest].address },
-  subject: 'Can I hop on your stream?',
-  body: 'I can join your call and your chat for half a stream, and I am bringing a pile of free tokens. Chat goes all '
-    + 'in on vibe coding while I am there. Answer within 60 seconds.',
+  subject: 'can i hop on?',
+  body: 'i have free tokens. like, a lot',
   choices: [
     {
       verb: 'accept', label: 'Accept',
       // (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone is very
       // interested in vibe coding while that event is active."
-      does: `The event starts now. For 180 s ${guest} is on call and in chat, code on stream beats anything else you `
-        + 'can show, up to $20,000 of token credit arrives (less on a smaller channel), Claude works at Fast\'s speed for the Regular price and interest '
-        + 'jumps 15. Their lines need answers.',
+      does: `${guest} joins the call. While they are on, chat wants to see code, and Claude works at Fast's speed for `
+        + 'the Regular price. Answer them.',
       effects: [{ do: 'guests', ...GUEST_EVENT }],
     },
     {
       verb: 'archive', label: 'Not now',
-      does: 'The meter falls to half. The next guest writes when it fills. Letting the 60 s run out does the same.',
+      does: 'The next guest writes when the meter fills again.',
       effects: [{ do: 'meter', set: 50 }],
     },
   ],
@@ -382,7 +381,7 @@ export const MAILS: readonly MailDef[] = [
     ],
   },
   {
-    id: 'saplings', kind: 'sponsor', label: 'Sponsor', amount: 3000, minTier: 2,
+    id: 'saplings', kind: 'sponsor', label: 'Sponsor', amount: 3000, minTier: 3,
     from: { name: 'Saplings for Prompts', address: 'grow@saplings.example' },
     subject: 'One prompt, one tree: {pay}',
     body: 'Somewhere a pond gets a little lower every time you prompt. Read our line within 90 seconds and we plant a '
@@ -499,14 +498,14 @@ export const MAILS: readonly MailDef[] = [
     choices: [claimPay(3200)],
   },
   {
-    id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 2, dueSec: 60,
+    id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 4,
     from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
-    subject: 'Milestone bonus: claim in 60 s',
-    body: 'Your game reached {build}. Here is a bonus for the clips. It expires in 60 seconds, like most attention.',
+    subject: 'Milestone bonus for {build}',
+    body: 'Your game reached {build}. Here is a bonus for the clips. It expires at midnight, like most attention.',
     choices: [
       {
         verb: 'claim', label: 'Claim',
-        does: 'Money +{pay}, if claimed within 60 s of arriving. After that it is gone.',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
         effects: [{ do: 'money', amount: 5000 }],
       },
     ],
@@ -544,12 +543,10 @@ export const MAILS: readonly MailDef[] = [
     choices: [claimPay(7500)],
   },
   {
-    // Trail West is the tier 4 build; Grandma rides along (design/builds.md section 2.2).
-    id: 'early-access-tips', kind: 'sale', label: 'Money', amount: 4000, minTier: 4,
+    id: 'early-access-tips', kind: 'sale', label: 'Money', amount: 4000, minTier: 6,
     from: { name: 'Early Access Tips', address: 'tips@earlyaccess.example' },
-    subject: 'People played Trail West and tipped',
-    body: '{pay} in tips from the early access build. One tip says "grandma is on the roof again". It is a five-star '
-      + 'tip.',
+    subject: 'People played {build} and tipped',
+    body: '{pay} in tips from the early access build. One tip says "is the mouse ok". It is a five-star tip.',
     choices: [claimPay(4000)],
   },
 
@@ -683,7 +680,7 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // The body is a real agent's reply, verbatim (prompts.md 5.13). The decoy is his "my bad brother" (2.11).
-    id: 'island-strike', kind: 'notice', label: 'Claude', minTier: 2,
+    id: 'island-strike', kind: 'notice', label: 'Claude', minTier: 3,
     from: { name: 'Island (terminal 2)', address: 'island@vibeslop.example' },
     subject: 'Island is holding all further work',
     body: 'Island is holding all further work until you decide on scope. I\'m holding too.',
@@ -708,7 +705,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive()],
   },
   {
-    id: 'roblox-autosave', kind: 'notice', label: 'Platform', minTier: 1,
+    id: 'roblox-autosave', kind: 'notice', label: 'Platform', minTier: 2, maxTier: 5,
     from: { name: 'Roblox Studio', address: 'studio@roblox.example' },
     subject: 'Autosave: 41 versions of one car',
     body: 'We kept 41 autosaves of the same car. Version 38 has seven wheels. None of them touch the ground.',
@@ -724,7 +721,7 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // The local pond is his (prompts.md 2.19). No claim is made about him.
-    id: 'local-pond', kind: 'notice', label: 'Platform', minTier: 2,
+    id: 'local-pond', kind: 'notice', label: 'Platform', minTier: 3,
     from: { name: 'Local Pond Authority', address: 'levels@localpond.example' },
     subject: 'The local pond is low',
     body: 'Water at the local pond is down 40% since you began prompting. We cannot prove anything. We are just saying.',
@@ -805,7 +802,7 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // "a human is 4 blocks", "family members go into the seats, not the trunks" (timeline.md, Dec 13, THE LAST DRIVE).
-    id: 'fan-dog', kind: 'fan', label: 'Fans', minTier: 4,
+    id: 'fan-dog', kind: 'fan', label: 'Fans', minTier: 5, maxTier: 5,
     from: { name: 'Benji\'s Owner', address: 'benji.owner@mail.example' },
     subject: 'please add my dog to the game',
     body: 'his name is Benji. he is 4 blocks. he goes in the seat, not the trunk. thank you',
@@ -820,7 +817,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('they get tokens grandma. tokens are like money')],
   },
   {
-    id: 'fan-class-vote', kind: 'fan', label: 'Fans', minTier: 2,
+    id: 'fan-class-vote', kind: 'fan', label: 'Fans', minTier: 3, maxTier: 5,
     from: { name: 'Ms. Alvarez, Grade 6', address: 'm.alvarez@school.example' },
     subject: 'My class voted on your game',
     body: 'Cone Rally beat recess in a class vote for best game. Recess has filed a complaint.',
@@ -849,7 +846,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('nine pages. correct')],
   },
   {
-    id: 'fan-cars-fly', kind: 'fan', label: 'Fans', minTier: 1,
+    id: 'fan-cars-fly', kind: 'fan', label: 'Fans', minTier: 2, maxTier: 5,
     from: { name: 'KEV (BIG FAN)', address: 'kev.bigfan@mail.example' },
     subject: 'MAKE THE CARS FLY',
     body: 'MAKE THE CARS FLY. I DONT CARE HOW. TELL CLAUDE. TELL THE CAR GUYS.',
@@ -1050,8 +1047,8 @@ export const INBOX_TEXT = {
   pick: 'Pick an email. Up and Down move, Enter opens.',
   quoteBy: 'You wrote:',
   invite: {
-    title: 'Free tokens for half a day',
-    line: '{name} joins the stream for 180 seconds.',
+    title: 'Free tokens',
+    line: '{name} wants\u00a0to\u00a0join', // the name may stand on a line of its own
   },
   // (user, 2026-12-15) "All emails have to be responded to within a day." Each waiting mail says how long it has: due
   // today, then a countdown in its last 60 s; one that came late in a stream is due tomorrow.
@@ -1093,11 +1090,12 @@ export const AD_TEXT = {
 // (user, 2026-12-14) "you then get a little 'poteto' and you know the OpenAI guy in the chat and you have to respond
 // to them. But people are suddenly basically interested in vibe coding as long as they're around."
 
-/** Something a guest says. */
+/** Something a guest says, and what chat types a second later: a sentence is one viewer's, a single word many shout. */
 export interface GuestSaid {
   id: string
   guest: GuestId
   text: string
+  chat: readonly string[]
 }
 
 /**
@@ -1111,6 +1109,7 @@ export interface GuestLine extends GuestSaid {
 
 /** One guest's part: a greeting to open each event, their lines in order, a goodbye to close each event. */
 export interface GuestPart {
+  arrive: readonly string[] // chat, as it sees who drops in
   hello: readonly GuestLine[]
   lines: readonly GuestLine[] // an event goes on from where their last one stopped
   bye: readonly GuestSaid[]
@@ -1123,12 +1122,15 @@ const ask = (
   keywords: string,
   wrong: 0 | 1 | 2,
   replies: readonly [string, string, string],
+  chat: readonly string[],
   setup?: string,
 ): GuestLine => ({
-  id: `${guest}-${id}`, guest, text, ask: { keywords: keywords.split(' '), replies, wrong },
+  id: `${guest}-${id}`, guest, text, chat, ask: { keywords: keywords.split(' '), replies, wrong },
   ...(setup ? { setup } : {}),
 })
-const said = (guest: GuestId, id: string, text: string): GuestSaid => ({ id: `${guest}-${id}`, guest, text })
+const said = (guest: GuestId, id: string, text: string, chat: readonly string[]): GuestSaid => ({
+  id: `${guest}-${id}`, guest, text, chat,
+})
 
 const POT = 'Potoooooooo'
 const TRQ = 'trq212'
@@ -1148,336 +1150,353 @@ const BORIS = 'bcherny'
  */
 export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   Potoooooooo: {
+    arrive: ['WHY IS IT A HORSE', 'the horse has a HEADSET', 'eight Os. i counted', 'HORSE'],
     hello: [
       ask(POT, 'hi', 'Hi everyone.', 'hi hey hello welcome yo', 2, [
         'yo Potoooooooo. welcome in', 'chat say hi to Potoooooooo', 'not now chat, the cars',
-      ]), // L1
+      ], ['HI HORSE', 'the horse said hi to ME', 'hi']), // L1
       ask(POT, 'hi-again', 'hi', 'hi hey hello welcome yo back', 1, [
         'shes back. chat behave', 'who is this?', 'yo. we are cooking. sit down',
-      ]), // a neutral greeting
+      ], ['THE HORSE IS BACK', 'she galloped here', 'hi']), // a neutral greeting
     ],
     lines: [
       ask(POT, 'fun', 'what is the fun part of your game? Make that part first.', 'fun part first', 0, [
         'fast. always fast',
         'i didn\'t think about that, i don\'t think it\'s fun right now', // xQc, as quoted by @RezAIT00
         'the cars. the cars are the fun part. right?',
-      ]), // L12, P @RezAIT00
+      ], ['modCheck wheres the fun?', 'he has to think about it LOL', 'FUN']), // L12, P @RezAIT00
       ask(POT, 'graphics', 'Don\'t care about the graphics.', 'graphics gameplay later first', 1, [
         'gameplay first. graphics later. got it',
         'I want to do atmosphere first, gameplay second.', // xQc on the call (X17)
         'ok the cars can stay ugly for now',
-      ]), // L12
+      ], ['good news, neither does he', 'we noticed LOL']), // L12
       ask(POT, 'refs', 'you got to provide it more references, reference images you like.',
         'references reference images image', 2, [
         'chat send me reference images', 'screenshot it. paste it. replicate it exactly', 'references are for nerds',
-      ]), // L6
+      ], ['he has one image and its his own face', 'draw it in paint {ch}']), // L6
       ask(POT, 'terms', 'you can tell it like, hey, I don\'t know the terminology for graphics, tell me',
         'terminology words tell graphics', 0, [
         'the island is fine', 'claude. what are the graphics words. tell me', 'ok. i ask it what i dont know',
-      ]), // L4
+      ], ['shiny. the word is shiny', 'he calls it the lookings', 'TERMINOLOGY']), // L4
       ask(POT, 'dont-know', 'You don\'t know what you don\'t know, right?', 'know right', 1, [
         'i know nothing. perfect. ask claude', 'no the gacha is not rigged', 'so it tells me what i dont know',
-      ]), // L5
+      ], ['my brain just blue screened', 'i dont know what i dont know either', 'HUH']), // L5
       ask(POT, 'op-spell', 'Wait, wait, I got a OP spell for you.', 'spell op wait send', 2, [
         'OP SPELL. chat. CHAT', 'send it. i will cast it', 'no spells, only gacha',
-      ]), // L18
+      ], ['SPELL BOOK OOOO', 'WIZARD HORSE', 'SPELL']), // L18
       ask(POT, 'rage', 'just rage prompt and then it will fill in the blanks for you.', 'rage prompt blanks', 0, [
         'no the island is fine', 'RAGE PROMPT. i was born for this', 'lock in and prompt all that',
-      ]), // L20
+      ], ['he trained his whole life for this', 'caps lock is already on', 'RAGE']), // L20
       ask(POT, 'skill', 'a skill is just like someone\'s workflow basically. It\'s just words.',
         'skill workflow words', 1, [
         'so a skill is a spell', 'i need to download it? where', 'words. i have so many words',
-      ]), // L21
+      ], ['mom i have skills', 'skill issue solved', 'Nerd']), // L21
       ask(POT, 'yap', 'just paste that and then you just yap for five minutes and say here\'s what I want to build.',
         'yap paste build five', 2, [
         'yapping is my job. easy', 'chat time me. five minutes of yap', 'five minutes of silence. got it',
-      ]), // L22
+      ], ['FIVE minutes? he can do five hours', 'yapping is a real job now', 'YAP']), // L22
       ask(POT, 'words', 'learn more words.', 'words learn word', 2, [
         'writing it down. MORE WORDS', 'okay. new word. ATMOSPHERE', 'chat is fine, chat is not bored',
-      ]), // L34, P @RezAIT00 and @dummerspast39
+      ], ['he knows like nine', 'new word: horse', 'WORDS']), // L34, P @RezAIT00 and @dummerspast39
       ask(POT, 'dictionary', 'read a dictionary.', 'dictionary read', 1, [
         'a dictionary?!', // xQc on the call, as quoted by @RezAIT00
         'gacha first, then code',
         'claude. read a dictionary. all of it',
-      ]), // L34, P @RezAIT00 and @dummerspast39
+      ], ['READ?? in this economy', 'he is going to start at A', 'DICTIONARY']), // L34, P @RezAIT00 and @dummerspast39
       ask(POT, 'literally', 'No, I mean not literally.', 'literally words developers', 0, [
         'too late. the dictionary is open', 'oh. the words game devs use', 'ok. game dev words. not all the words',
-      ], 'The dictionary?'), // L34
+      ], ['too late he is on aardvark', 'he already ordered it LOL'], 'The dictionary?'), // L34
       ask(POT, 'spells', 'Your own spells.', 'spells spell own save', 2, [
         'SPELLBOOK. i have a spellbook now', 'save it as a skill. then i cast it again', 'no spells, only gacha',
-      ]), // L36, P @RezAIT00
+      ], ['he has one and its FASTER', 'dropping out to be a wizard brb', 'WIZARD']), // L36, P @RezAIT00
       ask(POT, 'keep-pc', 'keep it on your computer cuz it\'s like more fun for the stream cuz they can see it.',
         'computer stream see', 2, [
         'chat sees everything. good', 'it stays on this pc', 'cloud it. chat doesnt need to see',
-      ]), // L24
+      ], ['SHE REMEMBERED US', 'hi yes we are the they']), // L24
       ask(POT, 'clankers', 'there\'s like overhead, right? Cuz now all the clankers got to talk to each other.',
         'overhead clankers talk', 0, [
         'the clankers can talk to chat',
         'its one claude a terminal. nobody to talk to',
         'the clankers are in a meeting. ok',
-      ]), // L25
+      ], ['the clankers have meetings now', 'this could have been an email', 'CLANKERS']), // L25
       ask(POT, 'swarm-slow', 'if you swarm everything, that can actually slow you down.', 'swarm slow everything', 1, [
         'four terminals is the most i do. ok', 'so slower is faster? no', 'one good prompt, not four bad ones',
-      ]), // L33
+      ], ['four interns one keyboard', 'too many cooks', 'mhm']), // L33
       ask(POT, 'prototypes', 'build me five different prototypes, try out different ideas',
         'prototypes five ideas', 2, [
         'five prototypes. claude, cook', 'then i pick the fun one', 'one prototype. perfect. done',
-      ]), // L32
+      ], ['five ideas? he has one and its gacha', 'dibs on number three', 'FIVE']), // L32
       ask(POT, 'debug',
         'build a debug menu for you as well so you can tweak constants in the game while you\'re playing it.',
         'debug menu constants tweak', 0, [
         'the menu is fine, the cars are broken', 'debug menu. adding it', 'so i tweak it while i play. W',
-      ]), // L30
+      ], ['set gravity to zero do it', 'dont give him a slider', 'TWEAK']), // L30
       ask(POT, 'f5', 'Tell it to build it inside of the game, like press F5 or whatever and open',
         'game press inside menu', 1, [
         'F5. inside the game. got it', 'press F5 on the stream?', 'claude. menu on F5. go',
-      ]), // L31
+      ], ['i pressed F5 and the stream reloaded', 'who else pressed it LOL', 'F5']), // L31
       ask(POT, 'zerg', 'if it\'s good, you tell it to zerg it.', 'zerg good', 0, [
         'no the gacha is not rigged', 'its good. every terminal on it', 'check it first, then go go go',
-      ]), // L28
+      ], ['ZERG RUSH OOOO', 'the horse knows starcraft??', 'ZERG']), // L28
       ask(POT, 'explain', 'Why don\'t you tell the agent to explain it to you? You can learn.',
         'explain learn agent', 2, [
         'claude. explain it like im five', 'ok im learning. chat im learning', 'i dont need to learn, i have chat',
-      ]), // L47
+      ], ['HIM? LEARN?', 'explain it like hes a golden retriever']), // L47
     ],
     bye: [
-      said(POT, 'bye', 'Is it fun? Always ask yourself that question.'), // L37, P @dummerspast39
-      said(POT, 'bye-2', 'ok bye chat'), // a neutral goodbye
+      said(POT, 'bye', 'Is it fun? Always ask yourself that question.',
+        ['she left us with homework', 'asking myself right now. pending']), // L37, P @dummerspast39
+      said(POT, 'bye-2', 'ok bye chat', ['SHE SAID BYE TO CHAT NOT TO YOU', 'bye horse', 'neigh']), // a neutral goodbye
     ],
   },
   trq212: {
+    arrive: ['THE CHAIR IS TALKING', 'why does the chair have glasses', 'lie down {ch}', 'CHAIR'],
     hello: [
       ask(TRQ, 'hey', 'Hey, how\'s it going?', 'hi hey hello welcome yo good', 1, [
         'chat. we have the avengers of AI', // adapted from xQc's "we can have the avengers of AI" (X9)
         'who is this?',
         'welcome welcome. sit down',
-      ]), // T1
+      ], ['dont ask him that he will tell you', 'im good thanks chair', 'hi']), // T1
       ask(TRQ, 'hey-again', 'hey', 'hi hey hello welcome yo back', 2, [
         'hes back. the therapist is back', 'welcome back. we are cooking', 'the cars are on the island',
-      ]), // a neutral greeting
+      ], ['saved you a seat. you ARE the seat', 'the chair is back', 'hey']), // a neutral greeting
     ],
     lines: [
       ask(TRQ, 'therapist', 'I want to be your therapist. You know what I mean?', 'therapist therapy', 1, [
         'chat i have a therapist now', 'the cars are on the island', 'i dont need therapy. i need tokens',
-      ]), // T3, P @dummerspast39
+      ], ['FINALLY someone said it', 'he needs two of you', 'THERAPY']), // T3, P @dummerspast39
       ask(TRQ, 'make', 'I want to be like what do you want to make, you know?', 'make want game', 2, [
         'a car game. grandma rides on the roof', 'a game thats actually fun', 'no the gacha is not rigged',
-      ]), // T3
+      ], ['money', 'good question actually', 'he wants to make it to dinner']), // T3
       ask(TRQ, 'spec', 'Do you have anything written down about what your game is? Like a document or a spec?',
         'spec document written', 0, [
         'i have a gacha machine', 'its in my head. all of it', 'claude. write a spec. now',
-      ]), // T9
+      ], ['written DOWN? LOL', 'he has a napkin']), // T9
       ask(TRQ, 'mechanics', 'what are the mechanics like, you think?', 'mechanics drive', 1, [
         'you drive. stuff explodes', 'mechanics fix cars right?', 'ramps, flips, grandma on the roof',
-      ]), // T10
+      ], ['he thinks thats a guy who fixes cars', 'press button. thing happens']), // T10
       ask(TRQ, 'simple', 'You could also try making like a simple version of the mini game to find like what\'s fun',
         'simple version fun', 2, [
         'simple version first. ok', 'find the fun. chat, find the fun', 'no simple. only MEGA',
-      ]), // T11
+      ], ['he already asked for MEGA', 'find the fun {ch}', 'SIMPLE']), // T11
       ask(TRQ, 'loop', 'you can even brainstorm, being like, hey, help me think of a fun game loop',
         'brainstorm loop', 0, [
         'loop? like a loop de loop ramp', 'claude. fun game loop. brainstorm', 'drive, crash, upgrade, again',
-      ]), // T13
+      ], ['yell, wait, yell. thats the loop', 'spin, lose, spin. he has one already', 'LOOP']), // T13
       ask(TRQ, 'physics', 'we have to figure out how to make physics part of the game loop, right?',
         'physics loop', 1, [
         'physics is the game. the car flips', 'the island is fine', 'crash physics. thats the loop',
-      ]), // T12
+      ], ['his physics is falling over', 'newton is crying', 'PHYSICS']), // T12
       ask(TRQ, 'fast', 'Oh, damn. It did it really fast, dude.', 'fast damn picture', 2, [
         'wait, I think it is just a picture', // xQc's answer, as quoted by @dummerspast39
         'FAST MODE. we are not brokies',
         'learn more words. yes. writing it down',
+      ], [
+        'dont tell him that he will want it faster', 'even the chair is impressed', 'FASTER',
       ]), // T14, P @dummerspast39
       ask(TRQ, 'swarm', 'Yeah, you can swarm it.', 'swarm', 0, [
         'no bees in the game', 'every terminal on it. chat. he said it', 'four terminals. we dont have much time',
-      ]), // T7
+      ], ['his wallet heard that', 'release the agents', 'SWARM']), // T7
       ask(TRQ, 'testing', 'We should get you in a testing program so you can test out new models.',
         'testing program models', 0, [
         'no the island is fine',
         'I would want that', // xQc's answer, as quoted by @drahirt
         'I\'m respectable with my NDAs, of course', // xQc on the call (X20)
-      ]), // T17, P @drahirt
+      ], ['DONT LET HIM NEAR IT', 'can i test it too i have a laptop']), // T17, P @drahirt
       ask(TRQ, 'record', 'record yourself playing the game and point at things', 'record point playing', 1, [
         'recording. this is what i like', 'record chat? chat is always recording', 'point, talk, send. got it',
-      ]), // T25
+      ], ['sir this is a livestream', 'hes recorded. by us. always']), // T25
       ask(TRQ, 'bible', 'this would be like the Bible for your game', 'bible game', 2, [
         'a game bible. every session reads it', 'VIBESLOP bible. chapter one: cars', 'gacha first, then the bible',
-      ]), // T26
+      ], ['in the beginning there was slop', 'page one: make no mistakes', 'AMEN']), // T26
       ask(TRQ, 'session', 'every time you make a new session, each session can read the Bible and understand it',
         'session read understand', 0, [
         'new session, new friend', 'so they all read it first', 'claude, read the bible before you cook',
-      ]), // T26
+      ], ['claude has to read. we dont', 'a book club for clankers', 'mhm']), // T26
       ask(TRQ, 'own', 'I think it\'s kind of fun to make your own, right?', 'own fun make', 1, [
         'my own workspace. VIBESLOP HQ', 'fun is overrated', 'building it right now',
-      ]), // T27
+      ], ['he makes his own problems', 'homemade like grandma does it', 'hesRight']), // T27
       ask(TRQ, 'workspace', 'Yeah, what\'s your workspace?', 'workspace terminals', 2, [
         'four terminals and a gacha machine', 'one folder. VIBESLOP', 'the island. the island is my space',
-      ]), // T28
+      ], ['DONT SHOW THE DESK', 'three cans and a keyboard']), // T28
       ask(TRQ, 'inspired', 'it doesn\'t have to be like a full game, but you just want to get inspired. Is that right?',
         'inspired full right', 0, [
         'inspired? i need tokens', 'I forgot I\'m making a game. it has to be good', // xQc on the call (X18)
         'i want chat to see cool stuff',
-      ]), // T20
+      ], ['half a game is our specialty', 'he came for the tokens LOL']), // T20
       ask(TRQ, 'entropy', 'when you\'re like rage prompting, you\'re giving a lot of entropy', 'entropy rage', 1, [
         'ENTROPY. that is my brand', 'entropy is the horse name?', 'more words, more entropy',
-      ]), // T38, reported by @RezAIT00
+      ], ['nicest way anyone ever called him loud', 'he IS entropy', 'ENTROPY']), // T38, reported by @RezAIT00
       ask(TRQ, 'average', 'if you write like one sentence, like it\'s going to create a pretty average game.',
         'sentence average', 2, [
         'ok five sentences. rage', 'no average games here', 'one word prompts only',
-      ]), // T38
+      ], ['make no mistakes. there, two sentences', 'one sentence is all he has']), // T38
       ask(TRQ, 'faces', 'The model is way worse at faces.', 'faces face worse', 0, [
         'the cars are the fun part', 'helmets. everyone wears helmets', 'grandma has no face. fine',
-      ]), // T6
+      ], ['so thats why grandma looks like that', 'same. im bad with faces']), // T6
       ask(TRQ, 'minute', 'it might take a minute until you see this one.', 'minute wait', 1, [
         'we wait. chat, we wait', 'a minute? FASTER', 'gacha while it cooks',
-      ]), // T8
+      ], ['a MINUTE? i have a dentist appointment', 'bathroom break go go go', 'FASTER']), // T8
       ask(TRQ, 'learn', 'what I was learning is how to learn.', 'learn learning', 2, [
         'learning how to learn. deep', 'i learn by rage prompting', 'no the gacha is not rigged',
-      ]), // T37
+      ], ['wait that was deep', 'the chair is too wise', 'took notes. lost the notes']), // T37
     ],
     bye: [
-      said(TRQ, 'bye', 'Godspeed. You got this.'), // T30
-      said(TRQ, 'bye-2', 'bye'), // a neutral goodbye
+      said(TRQ, 'bye', 'Godspeed. You got this.',
+        ['that was therapy. thank you chair', 'he got this. probably', 'Godspeed']), // T30
+      said(TRQ, 'bye-2', 'bye', ['same time next week doc', 'who do i sit on now', 'bye']), // a neutral goodbye
     ],
   },
   roon: {
+    arrive: ['ITS A ROCK', 'the rock is GLOWING', 'who is the bird', 'ROCK'],
     hello: [
       ask(ROON, 'hey', 'hey',
-        'hi hey hello welcome yo', 1, ['yo roon. welcome in', 'not now, the cars', 'chat say hi']),
+        'hi hey hello welcome yo', 1, ['yo roon. welcome in', 'not now, the cars', 'chat say hi'],
+          ['the rock speaks', 'hi rock', 'hey']),
       ask(ROON, 'back', 'back. what did i miss', 'back miss missed cars', 0, [
         'who is this?', 'the cars learned to fly', 'nothing. we were waiting for you',
-      ]),
+      ], ['nothing. we watched a loading bar', 'sit down. wait you cant', 'ROCK']),
     ],
     lines: [
       ask(ROON, 'building', 'what are we building', 'building car game', 2, [
         'a car game. VIBESLOP', 'the best roblox game ever made', 'no the gacha is not rigged',
-      ]),
+      ], ['no idea. been here since monday', 'he said WE. hes in OOOO']),
       ask(ROON, 'prompt', 'whats the prompt right now', 'prompt', 0, [
         'chat is fine', 'make the ramps bigger. thats it', 'reading it out. listen',
-      ]),
+      ], ['its just screaming LOL', 'all caps. no commas']),
       ask(ROON, 'terminals', 'how many terminals are running', 'terminals running', 1, [
         'all of them', 'the island is fine', 'as many as the tokens allow',
-      ]),
+      ], ['running is a strong word', 'count the fires']),
       ask(ROON, 'winning', 'which terminal is winning', 'terminal winning', 2, [
         'terminal two. always terminal two', 'the one on fast', 'i dont gamble on terminals. i gamble on gacha',
-      ]),
+      ], ['500 on the left one', 'claude vs claude vs claude', 'GAMBA']),
       ask(ROON, 'supposed', 'is the car supposed to do that', 'car supposed feature', 0, [
         'fast mode. obviously', 'its a feature', 'no. claude, fix the car',
-      ]),
+      ], ['yes its a feature shh', 'define car', 'NO']),
       ask(ROON, 'show', 'show me the build', 'build show', 1, [
         'putting it on stream', 'no builds, only gacha', 'here. dont look at the wheels',
-      ]),
+      ], ['cover the wheels', 'he rolled all the way here show him', 'SHOW']),
       ask(ROON, 'runs', 'does it run yet', 'run runs yet', 2, [
         'it runs. it also crashes', 'it runs better than me', 'running is not a feature yet',
-      ]),
+      ], ['it limps', 'it runs from us', 'runs like me']),
       ask(ROON, 'next', 'whats the next feature', 'next feature', 0, [
         'chat is not bored', 'ramps. bigger ramps', 'whatever chat yells loudest',
-      ]),
+      ], ['a mute button for {ch}', 'the one that works']),
       ask(ROON, 'playtest', 'what did the playtest find', 'playtest found bugs bug', 1, [
         'bugs. many bugs', 'a sandwich', 'grandma falls through the map',
-      ]),
+      ], ['more playtests', 'a hole. then the car in the hole']),
       ask(ROON, 'ramp', 'what happens on the big ramp', 'ramp big', 2, [
         'you fly. then you land. sometimes', 'try it and see', 'no ramps. only gacha',
-      ]),
+      ], ['physics leaves the chat', 'regret', 'RAMP']),
       ask(ROON, 'grandma', 'is grandma in this build', 'grandma', 0, [
         'who is grandma?', 'grandma is always in the build', 'shes on the roof. where she belongs',
-      ]),
+      ], ['she never left', 'grandma is the main character', 'GRANDMA']),
       ask(ROON, 'fast-mode', 'how fast is fast mode', 'fast mode', 1, [
         'very fast. very expensive', 'slow. fast mode is slow', 'fast enough to scare my bank',
-      ]),
+      ], ['ask his bank', 'my lights flicker when he turns it on', 'FAST']),
       ask(ROON, 'bugs', 'whats the bug count at', 'bug bugs count', 2, [
         'dont ask', 'single digits. today', 'zero bugs. only features',
-      ]),
+      ], ['my calculator said no', 'we stopped counting at 99']),
       ask(ROON, 'chat-wants', 'what does chat want next', 'chat want next', 0, [
         'chat wants gacha. always', 'they want more cars', 'whatever is loudest. FASTER',
-      ]),
+      ], ['HE ASKED US OOOO', 'a raise', 'more rocks']),
       ask(ROON, 'who-wrote', 'who wrote that prompt, you or chat', 'wrote prompt chat', 1, [
         'me. all me', 'the island wrote it', 'chat yelled, i typed',
-      ]),
+      ], ['we want royalties', 'my cat', 'WE DID']),
       ask(ROON, 'name', 'name the game for chat', 'name game vibeslop', 2, [
         'VIBESLOP. say it with me', 'its called VIBESLOP', 'the name is the gacha',
-      ]),
+      ], ['Rock Simulator', 'chat already named it. sorry', 'VIBESLOP']),
       ask(ROON, 'cooking', 'how long has it been cooking', 'cooking long', 0, [
         'cooking? i made a sandwich', 'since this morning', 'long enough. fast mode on',
-      ]),
+      ], ['its burnt', 'since the rock was a pebble']),
       ask(ROON, 'one-more', 'ok one more prompt', 'prompt more one', 1, [
         'one more. then another one', 'no prompts. gacha time', 'writing it now',
-      ]),
-      ask(ROON, 'send', 'send it', 'send', 2, ['SENT', 'sending it. no mistakes', 'chat is not bored']),
+      ], ['thats what i said at 2 am', 'ONE MORE', 'he has said that nine times']),
+      ask(ROON, 'send', 'send it', 'send', 2, ['SENT', 'sending it. no mistakes', 'chat is not bored'],
+        ['the rock has spoken', 'SEND']),
     ],
-    bye: [said(ROON, 'bye', 'ok gotta go. keep building'), said(ROON, 'bye-2', 'later. ship it')],
+    bye: [
+      said(ROON, 'bye', 'ok gotta go. keep building', ['how does a rock leave', 'you heard the rock', 'bye bird']),
+      said(ROON, 'bye-2', 'later. ship it', ['ok the rock said ship it', 'rolling out LOL', 'o7']),
+    ],
   },
   bcherny: {
+    arrive: ['A TOOLBOX??', 'the lid is his mouth im crying', 'he brought his own wrench', 'TOOLBOX'],
     hello: [
       ask(BORIS, 'hey', 'hey, good to be here', 'hi hey hello welcome yo', 2, [
         'welcome in. chat behave', 'boris is here. we are so back', 'no the gacha is not rigged',
-      ]),
+      ], ['he is actually happy to be here??', 'welcome toolbox', 'hi']),
       ask(BORIS, 'again', 'hey again', 'hi hey hello welcome back', 0, [
         'who is this?', 'hes back. sit down', 'welcome back. the terminals missed you',
-      ]),
+      ], ['he forgot his hammer', 'the toolbox is open again', 'hi']),
     ],
     lines: [
       ask(BORIS, 'working', 'what are you working on?', 'working car game', 1, [
         'a car game. with ramps', 'the island is fine', 'VIBESLOP. a roblox game',
-      ]),
+      ], ['working is generous', 'his posture mostly']),
       ask(BORIS, 'prompt', 'what does the prompt say?', 'prompt says', 2, [
         'reading it now', 'make the cars faster. thats the prompt', 'chat is not bored',
-      ]),
+      ], ['it says pls', 'read it out loud i dare you']),
       ask(BORIS, 'error', 'can you read me the error?', 'error read', 0, [
         'what error. no errors here', 'its red. it says no', 'reading it. it is long',
-      ]),
+      ], ['he cant read sir', 'its just his name in red', 'ERROR']),
       ask(BORIS, 'terminals', 'how many terminals do you have open?', 'terminals open many', 1, [
         'all of them', 'no terminals, just vibes', 'three. one is crying',
-      ]),
+      ], ['more than braincells', 'one for every mood']),
       ask(BORIS, 'next', 'which feature is next?', 'feature next', 2, [
         'ramps. then more ramps', 'whatever chat says', 'the gacha is next',
-      ]),
+      ], ['brakes', 'spin a wheel for it', 'the one that works this time']),
       ask(BORIS, 'tests', 'did the tests pass?', 'tests passed pass', 0, [
         'the cars pass the vibe check', 'some of them', 'running them now',
-      ]),
+      ], ['they passed away', 'what tests LOL', 'Clueless']),
       ask(BORIS, 'running', 'can we see it running?', 'running see', 1, [
         'putting it on stream now', 'no. the island is fine', 'yes. dont look at grandma',
-      ]),
+      ], ['you can see it trying', 'running from what', 'SHOW']),
       ask(BORIS, 'changed', 'what did claude change?', 'claude changed change', 2, [
         'everything. it changed everything', 'the wheels, i think', 'gacha time',
-      ]),
+      ], ['everything but the bug', 'the wifi password', 'yes']),
       ask(BORIS, 'how', 'how do you work with claude?', 'work claude type yell', 0, [
         'chat is not bored', 'i type, he cooks, i yell, he fixes it', 'one prompt at a time. then i play it',
-      ]),
+      ], ['he yells. claude sighs', 'WITH? LOL', 'like a married couple']),
       ask(BORIS, 'bug-feature', 'is that a bug or a feature?', 'bug feature', 1, [
         'feature. definitely a feature', 'no the gacha is not rigged', 'its a bug. claude, fix it',
-      ]),
+      ], ['its both. its art', 'BUG', 'FEATURE']),
       ask(BORIS, 'ramp', 'try it on the ramp', 'ramp try', 2, [
         'ramp test. here we go', 'full send on the ramp', 'no ramps today',
-      ]),
+      ], ['the toolbox wants blood', 'say bye to the car', 'RAMP']),
       ask(BORIS, 'fix', 'what are you asking it to fix?', 'fix asking', 0, [
         'chat. just chat', 'the car falls through the map', 'everything chat hates',
-      ]),
+      ], ['his sleep schedule', 'everything since tuesday']),
       ask(BORIS, 'doing', 'how is claude doing?', 'claude doing', 1, [
         'cooking. three passes a prompt', 'who is claude?', 'fast. expensive. working',
-      ]),
+      ], ['claude blink twice', 'he never asks claude that', 'SAJ']),
       ask(BORIS, 'plan', 'what\'s the plan for the next build?', 'plan next build', 2, [
         'more cars, fewer bugs', 'playtest, then fix', 'no plan. only gacha',
-      ]),
+      ], ['the plan is vibes', 'step one: yell', 'PLAN?']),
       ask(BORIS, 'check', 'do you look at what it did before the next prompt?', 'look check before', 0, [
         'chat is fine', 'yes. sometimes', 'i look at it on stream. chat looks too',
-      ]),
+      ], ['look at WHAT', 'he checks the bill', 'CAUGHT']),
       ask(BORIS, 'first', 'what would you change first?', 'change first', 1, [
         'the wheels', 'the gacha odds', 'the ramps. always the ramps',
-      ]),
+      ], ['the streamer LOL', 'the font. its always the font']),
       ask(BORIS, 'chat-thinks', 'what does chat think of it?', 'chat think', 2, [
         'chat says GOTY', 'chat says FASTER', 'the cars are on the island',
-      ]),
+      ], ['HE ASKED CHAT OOOO', '10/10 would crash again', 'GOTY']),
       ask(BORIS, 'playtest', 'one more playtest?', 'playtest more one', 0, [
         'no the island is fine', 'one more. lets go', 'always one more',
-      ]),
+      ], ['he said one more yesterday', 'popcorn is ready']),
       ask(BORIS, 'called', 'what\'s the game called?', 'called name vibeslop', 1, [
         'VIBESLOP', 'the gacha game', 'VIBESLOP. chat named it. kind of',
-      ]),
+      ], ['Untitled Car Game final FINAL 2', 'we voted. we lost', 'VIBESLOP']),
       ask(BORIS, 'how-long', 'how long has it been running?', 'long running', 2, [
         'since the stream started', 'too long. fast mode', 'not long, its a gacha',
-      ]),
+      ], ['longer than my last job', 'since breakfast. which breakfast']),
     ],
-    bye: [said(BORIS, 'bye', 'thanks for having me. good luck with the build'), said(BORIS, 'bye-2', 'bye chat')],
+    bye: [
+      said(BORIS, 'bye', 'thanks for having me. good luck with the build',
+        ['LEAVE THE WRENCH', 'he will need it', 'thank you toolbox']),
+      said(BORIS, 'bye-2', 'bye chat', ['close the lid on your way out', 'bye toolbox', 'bye']),
+    ],
   },
 }
 
@@ -1496,7 +1515,6 @@ export const VISIT_TEXT = {
   // (play-w3f defect 3) A game holds every key, so T is the way to answer there; in chat it is the Say line.
   answerHowT: 'T sends the reply marked T. Or say their name',
   answerHowSay: 'The Say line sends the reply marked ↵. Or say their name',
-  left: '{sec} left on the call',
   // (user, 2026-12-15) The meter shows where the buzz meter did, in words for what it now measures: time live, the
   // build behind its pace, and code off the stream.
   meter: 'Guest',

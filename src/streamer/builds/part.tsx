@@ -6,7 +6,7 @@ import { botInput } from './bot'
 import { BuildView, type BuildViewHandle } from './BuildView'
 import { keyDriver } from './keyDriver'
 import { BUILDS, FEATURES, TIERS } from './ladder'
-import { bugsOnScreen, playtestReport } from './playtest'
+import { bugsOnScreen, isClimb, playtestReport } from './playtest'
 import type { BugId, Cover, DriveInput, DriveState, FeatureId, PackCommand, PlaytestReport, Tier } from './types'
 import './part.css'
 
@@ -32,7 +32,7 @@ export function readParams(search: string): PageParams {
   const t = q.get('tier') ?? '1'
   const byId = TIERS.find((x) => x.build === t)
   const n = Number(t)
-  const tier = (byId?.tier ?? (Number.isInteger(n) && n >= 0 && n <= 6 ? n : 1)) as Tier
+  const tier = (byId?.tier ?? (Number.isInteger(n) && n >= 0 && n < TIERS.length ? n : 1)) as Tier
   const raw = q.get('bugs') ?? ''
   const bugs = raw === 'all' ? [...BUG_IDS] : raw.split(',').filter((b): b is BugId => b in BUGS)
   const seed = Number(q.get('seed') ?? 7)
@@ -72,7 +72,7 @@ const PACK_PRESS: Record<PackCommand, string> = {
 
 /**
  * The keyboard drives the game. Any panel control but a text box hands it back once used, so W drives after a tick in
- * the bug list and Enter starts the title instead of pressing the tier button again.
+ * the bug list and Enter ends the packing instead of pressing the tier button again.
  */
 const handKeysBack = () => (document.activeElement as HTMLElement | null)?.blur()
 const isTextBox = (t: EventTarget) => t instanceof HTMLInputElement && (t.type === 'text' || t.type === 'number')
@@ -103,7 +103,10 @@ export default function BuildsPart() {
       report: () => view.current && playtestReport(view.current.state()),
       reportBug: (words?: string) => view.current?.report(words),
       onScreen: () => view.current && bugsOnScreen(view.current.state()),
-      botWants: () => view.current && botInput(view.current.state()),
+      botWants: () => {
+        const s = view.current?.state()
+        return s && !isClimb(s) && botInput(s)
+      },
       // For a script that plays by real key presses: a person on the keyboard (keyDriver.ts) decides once a game tick
       // here, and each key they press or let go is queued with when; the script takes the queue and presses those keys
       // through the browser's input with the same spacing, so a tap stays a tap. The page reads them as anyone's keys.
@@ -116,7 +119,7 @@ export default function BuildsPart() {
         let tick = -1
         const id = setInterval(() => {
           const s = view.current?.state()
-          if (!s || s.phase === 'over' || s.tick === tick) return
+          if (!s || isClimb(s) || s.phase === 'over' || s.tick === tick) return
           tick = s.tick
           if (of !== s) {
             of = s
@@ -129,7 +132,7 @@ export default function BuildsPart() {
             if (want[k] !== held[k]) queue.push({ at, key: DRIVE_KEYS[k], down: want[k] })
           }
           held = want
-          const press = s.phase === 'title' && i.start ? 'Enter' : i.choice !== null ? String(i.choice + 1) : i.pack ? PACK_PRESS[i.pack] : null
+          const press = i.choice !== null ? String(i.choice + 1) : i.pack ? PACK_PRESS[i.pack] : null
           if (press) queue.push({ at, key: press, down: true }, { at, key: press, down: false })
         }, 1000 / 60)
         plan.current = { stop: () => clearInterval(id), take: () => queue.splice(0) }
@@ -199,8 +202,9 @@ export default function BuildsPart() {
           <kbd>WASD</kbd> drive; in the air, press <kbd>W</kbd> <kbd>S</kbd> to flip and <kbd>A</kbd> <kbd>D</kbd> to
           spin ·{' '}
           <kbd>H</kbd> horn · <kbd>B</kbd> or click: report a bug ·{' '}
-          <kbd>1</kbd> <kbd>2</kbd> answer a card · <kbd>P</kbd> pause · <kbd>Esc</kbd> stop · <kbd>R</kbd> play again.
+          <kbd>1</kbd> <kbd>2</kbd> answer a card · <kbd>Esc</kbd> stop · <kbd>R</kbd> play again.
           Packing: arrows, <kbd>Space</kbd> pack, <kbd>Q</kbd> turn, <kbd>Tab</kbd> skip, <kbd>Enter</kbd> drive.
+          On the cheese: <kbd>W</kbd> <kbd>S</kbd> trot, <kbd>A</kbd> <kbd>D</kbd> lean, <kbd>Space</kbd> held and let go jumps.
         </p>
       </section>
 

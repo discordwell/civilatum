@@ -5,7 +5,21 @@ import { STRIDE, type Scene } from './scene'
 
 // A hand-rolled WebGL2 renderer that draws one thing: instanced boxes. One draw call for the whole world (two with
 // the rear camera), a sky gradient behind it, flat lighting, distance fog and darkened box edges for the toy look.
-// At night the sun and the ambient light fade and the car's headlights become a cone of light.
+
+/** Trail West's picture: the nearest of the sixteen colours a computer of 1985 had, with its dots for what is between. */
+const RETRO = `
+uniform float uRetro;
+const vec3 EGA[16] = vec3[16](vec3(0,0,0), vec3(0,0,2), vec3(0,2,0), vec3(0,2,2), vec3(2,0,0), vec3(2,0,2), vec3(2,1,0),
+  vec3(2,2,2), vec3(1,1,1), vec3(1,1,3), vec3(1,3,1), vec3(1,3,3), vec3(3,1,1), vec3(3,1,3), vec3(3,3,1), vec3(3,3,3));
+vec3 retro(vec3 c) {
+  if (uRetro < 0.5) return c;
+  ivec2 p = ivec2(gl_FragCoord.xy) & 1;
+  // Louder first, or everything in the shade comes out grey.
+  c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.5) * 4.6 + (float(p.x ^ p.y) * 2.0 - 1.0) * 0.3;
+  vec3 best = EGA[0];
+  for (int i = 1; i < 16; i++) if (distance(EGA[i], c) < distance(best, c)) best = EGA[i];
+  return best / 3.0;
+}`
 
 const BOX_VS = `#version 300 es
 layout(location=0) in vec3 aPos;
@@ -29,27 +43,19 @@ precision highp float;
 in vec3 vNormal; in vec3 vColor; in float vGlow; in vec3 vWorld; in vec3 vLocal; in vec3 vHalf;
 uniform vec3 uEye; uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uFog;
 uniform float uFogNear; uniform float uFogFar; uniform float uEdge; uniform float uFlash;
-uniform float uNight; uniform float uHeadOn; uniform vec3 uHeadPos; uniform vec3 uHeadDir;
-out vec4 outColor;
+out vec4 outColor;${RETRO}
 void main() {
   vec3 n = normalize(vNormal);
-  float day = 1.0 - uNight;
-  float sun = max(dot(n, uSun), 0.0) * day;
-  vec3 ambient = mix(vec3(0.32, 0.3, 0.3), uSky, 0.5 + 0.5 * n.y) * (1.0 - 0.86 * uNight);
+  float sun = max(dot(n, uSun), 0.0);
+  vec3 ambient = mix(vec3(0.32, 0.3, 0.3), uSky, 0.5 + 0.5 * n.y);
   vec3 c = vColor * (ambient * 0.78 + vec3(1.0, 0.95, 0.85) * sun * 0.55) + vColor * vGlow;
-  if (uHeadOn > 0.0) {
-    vec3 L = vWorld - uHeadPos;
-    float d = length(L);
-    float cone = smoothstep(0.86, 0.97, dot(L / max(d, 0.001), uHeadDir));
-    c += vColor * vec3(1.0, 0.95, 0.8) * cone * 1.7 / (1.0 + d * d * 0.0025) * uHeadOn;
-  }
   // Metres to the nearest edge of this face: the median of the three distances (the face's own axis is ~0).
   vec3 d = (1.0 - abs(vLocal)) * vHalf;
   float e = d.x + d.y + d.z - min(d.x, min(d.y, d.z)) - max(d.x, max(d.y, d.z));
   c *= mix(uEdge, 1.0, smoothstep(0.015, 0.07, e));
   float f = smoothstep(uFogNear, uFogFar, distance(vWorld, uEye));
   c = mix(c, uFog, f) + uFlash * 0.18;
-  outColor = vec4(c, 1.0);
+  outColor = vec4(retro(c), 1.0);
 }`
 
 const SKY_VS = `#version 300 es
@@ -61,7 +67,7 @@ const SKY_FS = `#version 300 es
 precision highp float;
 in vec2 vNdc;
 uniform mat4 uInvViewProj; uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uSun; uniform float uFlash;
-out vec4 outColor;
+out vec4 outColor;${RETRO}
 void main() {
   vec4 a = uInvViewProj * vec4(vNdc, -1.0, 1.0);
   vec4 b = uInvViewProj * vec4(vNdc, 1.0, 1.0);
@@ -69,7 +75,7 @@ void main() {
   float t = clamp(dir.y * 1.6 + 0.05, 0.0, 1.0);
   vec3 c = mix(uHorizon, uTop, t);
   c += vec3(1.0, 0.85, 0.6) * pow(max(dot(dir, normalize(uSun)), 0.0), 48.0) * 0.5;
-  outColor = vec4(c + uFlash * vec3(0.5, 0.45, 0.6), 1.0);
+  outColor = vec4(retro(c + uFlash * vec3(0.5, 0.45, 0.6)), 1.0);
 }`
 
 function cubeVertices(): Float32Array {
@@ -157,7 +163,7 @@ export function createGlRenderer(canvas: HTMLCanvasElement, opts: RendererOption
   const U = {
     viewProj: u(box, 'uViewProj'), eye: u(box, 'uEye'), sun: u(box, 'uSun'), sky: u(box, 'uSky'), fog: u(box, 'uFog'),
     fogNear: u(box, 'uFogNear'), fogFar: u(box, 'uFogFar'), edge: u(box, 'uEdge'), flash: u(box, 'uFlash'),
-    night: u(box, 'uNight'), headOn: u(box, 'uHeadOn'), headPos: u(box, 'uHeadPos'), headDir: u(box, 'uHeadDir'),
+    retro: u(box, 'uRetro'), skyRetro: u(sky, 'uRetro'),
     inv: u(sky, 'uInvViewProj'), top: u(sky, 'uTop'), horizon: u(sky, 'uHorizon'), skySun: u(sky, 'uSun'), skyFlash: u(sky, 'uFlash'),
   }
   const vao = gl.createVertexArray()!
@@ -195,6 +201,7 @@ export function createGlRenderer(canvas: HTMLCanvasElement, opts: RendererOption
     gl!.uniform3fv(U.horizon, L.skyHorizon)
     gl!.uniform3fv(U.skySun, L.sun)
     gl!.uniform1f(U.skyFlash, L.flash)
+    gl!.uniform1f(U.skyRetro, L.retro ? 1 : 0)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     gl!.depthMask(true)
     gl!.useProgram(box)
@@ -209,12 +216,7 @@ export function createGlRenderer(canvas: HTMLCanvasElement, opts: RendererOption
     gl!.uniform1f(U.fogFar, L.fogFar)
     gl!.uniform1f(U.edge, L.edge)
     gl!.uniform1f(U.flash, L.flash)
-    gl!.uniform1f(U.night, L.night)
-    gl!.uniform1f(U.headOn, L.headlights ? 1 : 0)
-    if (L.headlights) {
-      gl!.uniform3fv(U.headPos, L.headlights.pos)
-      gl!.uniform3fv(U.headDir, L.headlights.dir)
-    }
+    gl!.uniform1f(U.retro, L.retro ? 1 : 0)
     gl!.drawArraysInstanced(gl!.TRIANGLES, 0, 36, scene.count)
   }
 

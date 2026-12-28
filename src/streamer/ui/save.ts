@@ -6,11 +6,11 @@
 // to the stream at the second it left, and the same play from there plays out the same. A live stream is written
 // every SAVE_EVERY_MS and when the page is hidden or closed, so a crash loses a few seconds at most. A playtest's drive
 // runs in the Roblox window, outside the state: the window lends it here, and the save carries it beside the state.
-import { startPlaytest, step as stepDrive } from '../builds'
-import { NO_INPUT } from '../builds/types'
-import type { DriveState } from '../builds/types'
+import { startPlaytest, stepAlone } from '../builds'
+import type { PlayState } from '../builds'
 import { SAVE_VERSION, createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
+import { OLD_LADDER, letGo, toNewLadder } from '../sim/oldSaves'
 import { scoreValue } from '../sim/systems/clock'
 import type { Playtest } from '../sim/systems/build/types'
 import type { Score } from '../sim/systems/clock/types'
@@ -117,30 +117,27 @@ interface SaveFile {
   info: SaveInfo
   state: GameState
   /** The running playtest's drive, as the Roblox window had it. */
-  drive?: DriveState
+  drive?: PlayState
 }
 
 /** The running playtest's drive, lent by the Roblox window while it shows one. */
-let lentDrive: (() => DriveState | null) | null = null
+let lentDrive: (() => PlayState | null) | null = null
 
 /**
  * The Roblox window lends its playtest's drive while it runs, so a save keeps the drive at the same tick as the stream
  * and a reload comes back to that moment of it (verify-shell-w3e-r2: the drive started over). Returns the unlend.
  */
-export function lendDrive(get: () => DriveState | null): () => void {
+export function lendDrive(get: () => PlayState | null): () => void {
   lentDrive = get
   return () => {
     if (lentDrive === get) lentDrive = null
   }
 }
 
-/** Why a saved run was not carried on: a save version this build cannot read, or a file that cannot be read or played. */
-export type Refusal = 'old' | 'corrupt'
-
 export type SaveRead =
-  | { ok: true; info: SaveInfo; state: GameState; drive: DriveState | null }
-  | { ok: false; reason: 'none' }
-  | { ok: false; reason: Refusal; day: number | null } // the day it had reached, when that much can be read
+  | { ok: true; info: SaveInfo; state: GameState; drive: PlayState | null; beforeMouse: boolean } // of the old ladder
+  // Nothing saved, a save version this build cannot read, or a file that cannot be read or played.
+  | { ok: false; reason: 'none' | 'old' | 'corrupt' }
 
 /** Save the run as it stands. True when saved; false when the run is over or storage refused. */
 export function saveGame(s: GameState, now = Date.now()): boolean {
@@ -188,13 +185,13 @@ function runs(st: GameState): boolean {
  * Is a saved drive this playtest's, and can it go on? It must be the playtest's build and seed, not over, have the
  * fields this build's engine has, and drive 60 ticks without breaking. Otherwise the playtest starts over.
  */
-function drivable(d: unknown, pt: Playtest | null): d is DriveState {
+function drivable(d: unknown, pt: Playtest | null): d is PlayState {
   if (!pt || !isObj(d) || d.seed !== pt.seed || d.phase === 'over') return false
   try {
     const fresh = startPlaytest(pt)
     if (d.build !== fresh.build || Object.keys(d).sort().join() !== Object.keys(fresh).sort().join()) return false
-    const t = structuredClone(d) as unknown as DriveState
-    for (let i = 0; i < 60 && t.phase !== 'over'; i++) stepDrive(t, NO_INPUT)
+    const t = structuredClone(d) as unknown as PlayState
+    for (let i = 0; i < 60 && t.phase !== 'over'; i++) stepAlone(t, false)
     return !hasNaN(t)
   } catch {
     return false
@@ -214,30 +211,28 @@ function fillLacking(saved: Record<string, unknown>, fresh: Record<string, unkno
 export function readSave(): SaveRead {
   const raw = readRaw(SAVE_KEY)
   if (raw === null) return { ok: false, reason: 'none' }
-  const refused = (reason: Refusal): SaveRead => {
-    const day = isObj(raw) && isObj(raw.info) && typeof raw.info.day === 'number' ? raw.info.day : null
-    return { ok: false, reason, day }
-  }
+  const refused = (reason: 'old' | 'corrupt'): SaveRead => ({ ok: false, reason })
   if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return refused('corrupt')
-  if (raw.version !== SAVE_VERSION) return refused('old')
+  if (raw.version !== SAVE_VERSION && raw.version !== OLD_LADDER) return refused('old')
   const { day, phase, savedAt } = raw.info
   if (typeof day !== 'number' || typeof phase !== 'string' || typeof savedAt !== 'number') return refused('corrupt')
   const state = raw.state as unknown as GameState
   if (!isObj(state.clock) || state.clock.phase !== phase || state.clock.day !== day) return refused('corrupt')
+  const beforeMouse = raw.version === OLD_LADDER
   try {
+    if (isOldDesk(raw.state.desk)) raw.state.desk = fromOldDesk(raw.state.desk)
+    if (beforeMouse) toNewLadder(state)
     // A run another build saved gets each field it lacks as a new run has it. (user, 2026-12-19) "you can pretty much
     // always recover your run, at least for now".
-    if (raw.shape !== buildShape()) {
-      if (isOldDesk(raw.state.desk)) raw.state.desk = fromOldDesk(raw.state.desk)
-      fillLacking(raw.state, createGame(state.seed) as unknown as Record<string, unknown>)
-    }
+    if (raw.shape !== buildShape()) fillLacking(raw.state, createGame(state.seed) as unknown as Record<string, unknown>)
+    letGo(state)
   } catch {
     return refused('corrupt')
   }
   const at = state.clock.phase
   if (!savedPhase(at) || !runs(state)) return refused('corrupt')
   const drive = at === 'live' && drivable(raw.drive, state.build.playtest) ? raw.drive : null
-  return { ok: true, info: { day: state.clock.day, phase: at, savedAt }, state, drive }
+  return { ok: true, info: { day: state.clock.day, phase: at, savedAt }, state, drive, beforeMouse }
 }
 
 // ---------- best scores, one per senses class: a microphone raises the ceiling (stream.md 8) ----------

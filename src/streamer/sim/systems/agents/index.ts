@@ -1,14 +1,14 @@
 // The terminals: the player types a prompt and presses Enter, and Claude builds VIBESLOP from it. Every hand on them is
 // an action; the rules live in jobs.ts, the words in words.ts.
 import { cursorAt, pressKey } from '../../../../ui/typing/model'
+import { EVENT_REPLIES, FIX_REPLIES, TIER_REPLIES } from '../../../content/coding'
 import { dayOne } from '../../dayOne'
 import { chance } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { feedAudience } from '../audience'
 import { addPane } from '../desk'
-import { TIERS } from '../../../builds'
-import { bugsOf, unstamped } from '../build'
+import { bugsOf, publishable, unstamped } from '../build'
 import { notePromptKey } from '../senses'
 import {
   agentMoment,
@@ -16,6 +16,7 @@ import {
   codeAtWork,
   codeTyped,
   guestBrief,
+  nextUp,
   resuggest,
   showingTurn,
   slam,
@@ -23,15 +24,14 @@ import {
   steer,
   termOf,
   tickJobs,
-  ticketFor,
   working,
 } from './jobs'
 import { AGENTS } from './tuning'
 import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
-import { eventReply, lettersToSend, print, promptPower, rambleOf } from './words'
+import { fill, heard, justSaid, lettersToSend, print, promptPower, rambleOf, say } from './words'
 
 export { AGENTS }
-export { burnRate, jobLeft, nextSlamSec, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
+export { burnRate, jobLeft, leaveGone, nextSlamSec, nextUp, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
 export { lettersToSend, promptPower } from './words'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')
@@ -82,6 +82,7 @@ export const agentsSystem: System = {
       clean: 0,
       sceneFrom: 0,
       dice: { rng: (s.seed ^ 0x5bd1e995) | 0 },
+      said: {},
       today: freshDay(),
     }
   },
@@ -125,10 +126,9 @@ export const agentsSystem: System = {
   onEvent(s, ev) {
     if (ev.type === 'build/tier') {
       // A new build: one idle terminal's next suggestion cheers it, and Claude says it is playable.
-      const t = s.agents.terminals.find((x) => !x.job && x.prompt.at === 0) ?? s.agents.terminals[0]
+      const t = speaker(s)
       if (!t) return
-      const line = eventReply(s, 'tierUp', { tier: TIERS[ev.tier]!.title, left: unstamped(s).length }, ev.tier)
-      if (line) print(t, line, 'reply')
+      print(t, fill(TIER_REPLIES[ev.tier], { left: unstamped(s).length }), 'reply')
       if (t.prompt.at === 0 && t.prompt.kind !== 'steer') {
         t.event = 'tierUp'
         resuggest(s, t)
@@ -138,11 +138,17 @@ export const agentsSystem: System = {
       for (const bug of ev.back) {
         const onIt = s.agents.terminals.find((x) => x.feature !== null && bugsOf(s, x.feature, 'hidden').includes(bug))
         const t = onIt ?? s.agents.terminals[0]
-        if (t) print(t, `IT'S BACK. Reopened: the fix covered one case, not the one you drove.`, 'error')
+        if (t) print(t, `IT'S BACK. ${FIX_REPLIES[bug].back}`, 'error')
       }
+      const t = speaker(s)
+      if (t && ev.stamped.length > 0 && publishable(s)) print(t, 'Every feature is clean. It is ready.', 'reply')
     }
   },
 }
+
+/** The Claude that has a word on the whole project: one with nothing to do. */
+const speaker = (s: GameState): Terminal | undefined =>
+  s.agents.terminals.find((x) => !x.job && x.prompt.at === 0) ?? s.agents.terminals[0]
 
 /** What chat sees of the code now: at work (with the audience's grace after), or a prompt being typed (none after). */
 const feedCode = (s: GameState): void => feedAudience(s, { codeCan: codeAtWork(s), codeTyping: codeTyped(s) })
@@ -199,18 +205,19 @@ function act(s: GameState, a: AgentsAction): void {
       if (t?.job?.pass.ask?.state === 'asking' && live && !down(t)) answer(s, t, a.allow)
       return
     }
-    case 'agents/fast':
+    case 'agents/fast': {
       if (st.fast === a.on) return
       st.fast = a.on
-      for (const t of st.terminals) if (t.job) print(t, eventReply(s, a.on ? 'fastOn' : 'fastOff') ?? '', 'reply')
       emit(s, { type: 'agents/notice', text: a.on ? fastOn() : 'Regular' })
+      if (justSaid(s, [...EVENT_REPLIES.fastOn, ...EVENT_REPLIES.fastOff], AGENTS.switchSec)) return
+      for (const t of st.terminals) if (t.job) print(t, say(s, EVENT_REPLIES[a.on ? 'fastOn' : 'fastOff']), 'reply')
       return
+    }
     case 'agents/pause': {
       if (st.paused === a.paused) return
       st.paused = a.paused
-      const said = eventReply(s, a.paused ? 'pause' : 'unpause') ?? ''
       const jobs = st.terminals.filter((t) => t.job)
-      for (const t of jobs) print(t, said, 'reply')
+      for (const t of jobs) print(t, say(s, EVENT_REPLIES[a.paused ? 'pause' : 'unpause']), 'reply')
       if (a.paused && jobs.length >= AGENTS.pauseMoment && live) agentMoment(s, jobs[0]!, 'pause', 1, 3, 'pause')
       return
     }
@@ -233,11 +240,12 @@ function send(s: GameState, t: Terminal): void {
   const said = p.text.slice(0, p.at)
   if (t.job) {
     print(t, said, 'you')
+    heard(s, p.row ?? p.text)
     if (p.kind === 'steer' && showingTurn(t.job)) steer(s, t)
     else slam(s, t)
     return
   }
-  const feature = ticketFor(s, t)
+  const feature = nextUp(s, t)
   // A fix typed for a bug fixed meanwhile says so.
   if (!feature) return refuse(s, t.id, `${p.kind === 'fix' ? 'That bug is fixed already. ' : ''}Nothing left to build.`)
   const chars = p.at
@@ -253,6 +261,7 @@ function send(s: GameState, t: Terminal): void {
     if (before?.kind === 'error' && now?.kind === 'error' && before.text === now.text) t.lines.pop()
     return
   }
+  heard(s, p.row ?? p.text)
   a.everSent = true
   a.today.prompts++
   a.today.chars += chars

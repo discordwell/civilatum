@@ -3,11 +3,11 @@
 // name, where the one button is, so nobody goes live without pressing it.
 import { useEffect, useState } from 'react'
 import { cue, hushMusic } from '../audio/engine'
-import { Car } from './CarGame'
 import { Face } from './Face'
 import { LaunchFilm } from './LaunchFilm'
 import { Phone } from './Phone'
 import { useSteps } from './steps'
+import { Wagon } from './WagonGame'
 import './newmodel.css'
 
 /** Seconds into the film at which each shot after the first is cut to. */
@@ -26,8 +26,8 @@ function Name({ onDone }: { onDone: () => void }) {
   return (
     <div className="nm-shot nm-name">
       <div className="nm-rays" />
-      <svg className="nm-name-car" viewBox="0 0 200 170" aria-hidden>
-        <Car x={62} y={50} />
+      <svg className="nm-name-car" viewBox="0 0 260 240" aria-hidden>
+        <Wagon x={72} y={100} />
       </svg>
       {/* (user, 2026-12-14) "VIBESLOP is a good name" */}
       <h1>VIBESLOP</h1>

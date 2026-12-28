@@ -107,7 +107,8 @@ export function charge(s: GameState, amount: number, kind: SpendKind): boolean {
   m.today.creditUsed += credit
   m.spent += cash
   if (kind === 'tokens') m.tokens += amount
-  m.flow.out += cash
+  // The rate is what keeps going out, tokens and balls: Auto-Spin's price in it read "Burned in 0:01".
+  if (kind === 'tokens' || kind === 'gacha') m.flow.out += cash
   emit(s, { type: 'money/out', kind, amount, credit })
   return true
 }

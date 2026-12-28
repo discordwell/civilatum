@@ -1,47 +1,15 @@
 // What wants the player: a permission prompt, and a wrong turn while it can be shouted down. In the log of a terminal
 // on the stream each is a block in big type at the log's foot; where it has no room beside your face it takes the
 // terminal whole, over your head, as it takes a card in the work row.
-import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { WRONG_TURNS } from '../../../content/coding'
 import { AGENTS, showingTurn } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
 import { Guy, Holds } from './scenes/Guy'
+import { Fit } from '../../desk/Fit'
+import { useGrid } from '../../desk/grid'
 import { act } from '../../store'
-
-/** Before paint in the page; a server render (the tests) has no layout, and no warning. */
-export const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
-
-/** Type never goes under this. */
-const LEAST_TYPE = 13
-
-/** What it asks, as large as it stands whole in the room it has, up to the size in the style sheet. */
-function Big({ text }: { text: string }) {
-  const el = useRef<HTMLParagraphElement>(null)
-  const size = useRef<number | null>(null)
-  useBeforePaint(() => {
-    const p = el.current
-    if (!p) return
-    p.style.fontSize = ''
-    const most = Math.floor(parseFloat(getComputedStyle(p).fontSize))
-    const fits = (px: number): boolean => {
-      p.style.fontSize = `${px}px`
-      return p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1
-    }
-    // From the size it had, up or down: most draws find it where it was.
-    let px = Math.min(size.current ?? most, most)
-    if (fits(px)) while (px < most && fits(px + 1)) px++
-    else while (px > LEAST_TYPE && !fits(px - 1)) px--
-    size.current = fits(px) ? px : Math.max(LEAST_TYPE, px - 1)
-    p.style.fontSize = `${size.current}px`
-  })
-  return (
-    <p className="tm-big" ref={el}>
-      {text}
-    </p>
-  )
-}
 
 const commandOf = (t: Terminal): string => t.job!.pass.ask!.command
 /** What the agent is doing instead. */
@@ -57,7 +25,7 @@ const leftOf = (t: Terminal): number => showingTurn(t.job)!.left / AGENTS.steerS
 function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
   const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
   return (
-    <span className="two" data-keeps-keys>
+    <span className="sm-yesno" data-keeps-keys>
       <button className="yes" onClick={answer(true)}>
         Yes{keys && <kbd className="sm-cap">1</kbd>}
       </button>
@@ -79,13 +47,14 @@ interface Asks {
 
 /** A permission prompt at the log's foot: the command in big type and the two answers, by key or by click. */
 export function AskCard({ s, t, keys, cap }: Asks) {
+  const { t32 } = useGrid()
   return (
     <div className="tm-card ask" role="alert">
       <span className="tm-card-head">
         Allow?
         {cap}
       </span>
-      <Big text={commandOf(t)} />
+      <Fit className="tm-big" text={commandOf(t)} most={t32} />
       <Answers s={s} t={t} keys={keys} />
     </div>
   )
@@ -93,12 +62,13 @@ export function AskCard({ s, t, keys, cap }: Asks) {
 
 /** A wrong turn at the log's foot: what he does, big, and the seconds left to shout it down. */
 export function TurnCard({ t }: { t: Terminal }) {
+  const { t32 } = useGrid()
   return (
     <div className="tm-card turn" role="alert">
       <span className="tm-card-head">
         Wrong turn <em>{secondsOf(t)} s</em>
       </span>
-      <Big text={turnOf(t)} />
+      <Fit className="tm-big" text={turnOf(t)} most={t32} />
       <span className="tm-left">
         <i style={{ width: `${100 * leftOf(t)}%` }} />
       </span>
@@ -106,8 +76,8 @@ export function TurnCard({ t }: { t: Terminal }) {
   )
 }
 
-/** The insides of a card that asks (`sm-place ask`): in a wrong turn `line` is where it is shouted down. */
-export function Whole({ s, t, keys, cap, line }: Asks & { line: ReactNode }) {
+/** The insides of a card that asks (`sm-place ask`): in a wrong turn `line` is where it is shouted down. `most`: its largest type. */
+export function Whole({ s, t, keys, cap, line, most }: Asks & { line: ReactNode; most: number }) {
   if (t.job!.pass.ask?.state === 'asking')
     return (
       <>
@@ -115,7 +85,7 @@ export function Whole({ s, t, keys, cap, line }: Asks & { line: ReactNode }) {
           Allow?
           {cap}
         </div>
-        <Big text={commandOf(t)} />
+        <Fit className="tm-big" text={commandOf(t)} most={most} />
         <Answers s={s} t={t} keys={keys} />
       </>
     )
@@ -130,7 +100,7 @@ export function Whole({ s, t, keys, cap, line }: Asks & { line: ReactNode }) {
         <em>{secondsOf(t)} s</em>
         {cap}
       </div>
-      <Big text={turnOf(t)} />
+      <Fit className="tm-big" text={turnOf(t)} most={most} />
       {line}
     </>
   )

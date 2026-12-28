@@ -16,7 +16,7 @@ export interface BigWinProps {
   now: () => number
   /** What stands before the window (your face), and the bin that won, both in the window's pixels. */
   cover: Box | null
-  /** How far the picture reaches past the window's sides, behind what stands there. */
+  /** How far the picture reaches past the window's sides, behind what stands there. The words keep to the window. */
   beyond?: { left: number; right: number }
   from: () => { x: number; y: number } | null
   audio?: Out | null
@@ -45,7 +45,8 @@ export function BigWinShow(props: BigWinProps) {
       // The stage reaches from the window's top left corner to the bottom of the board.
       const root = board.parentElement!
       const { left, right } = p.beyond ?? { left: 0, right: 0 }
-      const w = left + root.clientWidth + right
+      const inner = root.clientWidth
+      const w = left + inner + right
       const h = board.offsetTop + board.offsetHeight
       const dpr = Math.min(2, window.devicePixelRatio || 1)
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -58,8 +59,8 @@ export function BigWinShow(props: BigWinProps) {
       const from = p.from()
       if (t >= 0 && t < BIG_WIN_SEC && from && w > 40 && h > 40) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-        const cover = p.cover && { ...p.cover, x: p.cover.x + left }
-        paintBigWin(ctx, { w, h, dpr, words: clearBox(w, h, cover), from: { x: from.x + left, y: from.y }, still: p.still }, win, t)
+        const words = clearBox(inner, h, p.cover)
+        paintBigWin(ctx, { w, h, dpr, words: { ...words, x: words.x + left }, from: { x: from.x + left, y: from.y }, still: p.still }, win, t)
       }
       for (const [i, tier] of tiers.entries()) if (last >= 0 && last < tier.at && t >= tier.at) p.onSlam(4 + i * 2, 260 + i * 80)
       last = t

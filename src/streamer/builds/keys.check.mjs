@@ -1,5 +1,5 @@
 // The part page's keyboard, checked in headless Chrome: after any side-panel control the game's keys still drive the
-// build, and Enter on the title starts it instead of pressing the tier button again. Exits 1 on a failure.
+// build, and Enter while packing starts the drive instead of pressing the tier button again. Exits 1 on a failure.
 //
 //   npx vite --port 5422 &
 //   node src/streamer/builds/keys.check.mjs http://localhost:5422/
@@ -42,7 +42,7 @@ const controls = [
   }],
 ]
 for (const [name, use] of controls) {
-  await open('tier=1')
+  await open('tier=carGame')
   await use()
   await page.waitForTimeout(300)
   const d = await driveW()
@@ -50,7 +50,7 @@ for (const [name, use] of controls) {
 }
 
 // The words box: a report by words, then the keys go back to the game.
-await open('tier=1&bugs=hornStuck')
+await open('tier=carGame&bugs=hornStuck')
 await page.waitForTimeout(400)
 await page.getByLabel('Say or type what broke').fill('the horn')
 await page.keyboard.press('Enter')
@@ -62,15 +62,15 @@ await page.keyboard.press('Escape')
 await page.waitForTimeout(200)
 expect((await state()).phase === 'over', 'Esc ends the playtest after the words box')
 
-// A tier button, then Enter as the title screen asks.
-await open('tier=1')
-await page.getByRole('radio', { name: /Last Exit 1\.0/ }).click()
+// A tier button, then Enter as the packing panel says.
+await open('tier=carGame')
+await page.getByRole('radio', { name: /Last Exit/ }).click()
 await page.waitForTimeout(800)
 const before = await state()
 await page.keyboard.press('Enter')
 await page.waitForTimeout(300)
 const after = await state()
-expect(before.phase === 'title' && after.phase === 'pack' && after.t > before.t, `Enter starts the title (${before.phase} -> ${after.phase})`)
+expect(before.phase === 'pack' && after.phase === 'drive' && after.t > before.t, `Enter ends the packing (${before.phase} -> ${after.phase})`)
 
 expect(errors.length === 0, `no page errors ${errors.join('; ')}`)
 await browser.close()

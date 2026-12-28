@@ -36,6 +36,8 @@ export function setTypingMode(m: TypingMode): void {
   for (const l of subs) l()
 }
 
+export const flipTypingMode = (): void => setTypingMode(typingMode() === 'type' ? 'mash' : 'type')
+
 export function useTypingMode(): TypingMode {
   return useSyncExternalStore(
     (l) => {

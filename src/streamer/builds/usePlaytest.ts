@@ -1,0 +1,204 @@
+import { useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } from 'react'
+import { DT, setStampable } from './core'
+import { botWantsReport, playtestReport, quit, reportBug, wordsReport } from './playtest'
+import type { BugId, Cover, FeatureId, Moment, PlayState, PlaytestInput, PlaytestReport } from './types'
+
+// What the Roblox window's game does whichever of its two games is up: it runs the playtest at 60 ticks a second from the
+// held keys, takes bug reports, tells the stream what happens, and hands the report back when it ends.
+
+export interface BuildViewProps {
+  /** Which build, with which bugs on. A new value starts a new playtest. */
+  input: PlaytestInput
+  /**
+   * What a clean goal stamps now, by the simulation's rule, while the drive runs: a feature finished or a bug filed
+   * meanwhile changes it, and the clock's words at the goal follow (TestState stampable). Left out, the input's.
+   */
+  stampable?: readonly FeatureId[]
+  /** Called once, when the playtest ends: its goal, its cap, the storm, an empty tank or Esc. */
+  onReport: (report: PlaytestReport) => void
+  /** Moments for the stream as they happen, at most about once a second, and at once for a bug filed or the goal. */
+  onMoments?: (moments: Moment[]) => void
+  /**
+   * The player's input did something in the game (played.ts inputPlays), at most twice a second while it does: the
+   * stream reads a playtest as played, not sat in front of.
+   */
+  onPlayed?: () => void
+  /** Listen to the keyboard; off while another window has the focus. */
+  keys?: boolean
+  /** Let the bot drive, and report the bugs it notices. */
+  bot?: boolean
+  /**
+   * What lies over the game and hides it (the desk's facecam), in the view's CSS pixels from its top left, or null when
+   * nothing does. A bug shown only under it is not on screen.
+   */
+  cover?: Cover | null
+  /**
+   * Start on the road: the bot gets through the packing before the first frame. For the window's autopilot between
+   * playtests, whose packing panel sat under the window's own report and dock.
+   */
+  onTheRoad?: boolean
+  /**
+   * A demo, not a playtest (the Roblox window between playtests): the picture drives on, desaturated, under an AUTOPILOT
+   * tag, and none of the run's HUD or its rear cam is drawn. Read once, when the view starts. (play-w3f defect 6: after
+   * a playtest ended, the autopilot drove on under the live HUD, distance and timer running, and the player steered on
+   * for a minute believing it was the playtest.)
+   */
+  demo?: boolean
+  /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
+  paused?: boolean
+  /**
+   * Carry on a playtest saved before a reload, from the tick it left, instead of starting it over: its state, and how
+   * many of its moments the stream already has.
+   */
+  from?: { drive: PlayState; sent: number } | null
+}
+
+export interface BuildViewHandle {
+  /** Report a bug: B, a click, or words a typed prompt or speech supplied. Returns the bugs filed. */
+  report(words?: string): BugId[]
+  /**
+   * Words the player said or typed (playtest.ts wordsReport): they file what they name on screen, or with a cue word
+   * everything there, and are only talk otherwise. `key` is the form they came in (speech: sound keys); `late`, how long
+   * after they were said they may have come (speech trails the voice).
+   */
+  say(words: readonly string[], key?: (w: string) => string, late?: number): BugId[]
+  /** End the playtest now (Esc). */
+  quit(): void
+  /** The live state, for scripts and checks. */
+  state(): PlayState
+}
+
+/** What each game does its own way. */
+export interface Game<S extends PlayState> {
+  begin(): S
+  /** A key went down while the game has them (not one held down). */
+  onKey?(key: string, s: S): void
+  /** Before a frame's ticks. */
+  frame?(s: S): void
+  /** One tick, by the held keys or by the bot. True when the player's hands did something in the game. */
+  tick(s: S, held: ReadonlySet<string>, bot: boolean): boolean
+}
+
+/** Keys that would scroll the page or leave it. */
+const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
+
+export function usePlaytest<S extends PlayState>(
+  props: BuildViewProps,
+  ref: ForwardedRef<BuildViewHandle>,
+  game: Game<S>,
+): { state: () => S; advance: (now: number) => S; report: () => void } {
+  const { input, from = null } = props
+  const begin = (): S => (from ? (structuredClone(from.drive) as S) : game.begin())
+  const stateRef = useRef<S | null>(null)
+  if (stateRef.current === null) stateRef.current = begin()
+  const state = (): S => stateRef.current!
+  const [, setFrame] = useState(0)
+  // Callbacks and flags change without restarting the playtest.
+  const live = useRef({ props, game })
+  live.current = { props, game }
+  const run = useRef({ advance: (_now: number): void => {}, reported: false })
+  const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
+
+  useImperativeHandle(ref, () => ({
+    report: (words?: string) => reportBug(state(), words),
+    say: (words, key, late) => wordsReport(state(), words, key, late),
+    quit: () => quit(state()),
+    state,
+  }))
+
+  useEffect(() => {
+    const s = begin()
+    stateRef.current = s
+    const held = new Set<string>()
+    let reported = false
+    let momentsSent = from?.sent ?? 0
+    let lastMomentsAt = 0
+    let played = false
+    let lastPlayedAt = 0
+    let stamps: readonly FeatureId[] | undefined
+    let acc = 0
+    let last = performance.now()
+    let frames = 0
+    run.current.reported = false
+
+    const keyName = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
+    const onKey = (e: KeyboardEvent) => {
+      const { props: p, game: g } = live.current
+      if (p.keys === false || p.paused) return
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      const k = keyName(e)
+      if (GAME_KEYS.has(e.key)) e.preventDefault()
+      if (e.repeat) return
+      held.add(k)
+      if (k === 'b') run.current.reported = true
+      if (k === 'Escape') quit(s)
+      g.onKey?.(k, s)
+    }
+    const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))
+    const onBlur = () => held.clear()
+    // On the way down (the capture phase): the Roblox window stops Esc, and Tab while packing, there so the desk around
+    // it does not pause the stream or move to the next window. Listening on the way back up, the view never saw them,
+    // and Tab skipped nothing on the desk (verify-builds2-w3e-r1).
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
+
+    run.current.advance = (now: number) => {
+      const { props: p, game: g } = live.current
+      // A paused stream: the drive stands where it was, and goes on from that tick (verify-shell-w3e-r2).
+      if (!p.paused) acc += Math.min(0.1, (now - last) / 1000)
+      last = now
+      if (p.stampable && p.stampable !== stamps) {
+        stamps = p.stampable
+        setStampable(s, stamps)
+      }
+      g.frame?.(s)
+      let ticks = 0
+      while (acc >= DT && ticks < 5) {
+        if (run.current.reported || (p.bot && botWantsReport(s))) reportBug(s)
+        run.current.reported = false
+        if (g.tick(s, held, p.bot ?? false)) played = true
+        acc -= DT
+        ticks++
+      }
+      if (ticks === 5) acc = 0
+      const sending = !p.paused
+      // A bug filed or the goal reached goes at once: the sim files from them what the stream keeps if it ends now.
+      const urgent = s.moments.slice(momentsSent).some((m) => m.kind === 'filed' || m.kind === 'goal')
+      if (sending && p.onMoments && s.moments.length > momentsSent && (urgent || now - lastMomentsAt > 1000)) {
+        p.onMoments(s.moments.slice(momentsSent))
+        momentsSent = s.moments.length
+        lastMomentsAt = now
+      }
+      if (sending && played && p.onPlayed && now - lastPlayedAt >= 500) {
+        p.onPlayed()
+        played = false
+        lastPlayedAt = now
+      }
+      if (sending && s.phase === 'over' && !reported) {
+        reported = true
+        if (p.onMoments && s.moments.length > momentsSent) p.onMoments(s.moments.slice(momentsSent))
+        p.onReport(playtestReport(s))
+      }
+      if (++frames % 2 === 0) setFrame(frames)
+    }
+    return () => {
+      run.current.advance = () => {}
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+    }
+    // The playtest restarts only when its input changes, not when the parent re-renders with a new array.
+  }, [inputKey])
+
+  return {
+    state,
+    advance: (now) => {
+      run.current.advance(now)
+      return state()
+    },
+    report: () => {
+      if (!live.current.props.paused) run.current.reported = true
+    },
+  }
+}

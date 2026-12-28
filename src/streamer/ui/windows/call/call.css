@@ -1,56 +1,426 @@
-/* A guest on the stream: a column with their name and what they say, over your face. */
+/* A guest on the stream: a booth in their colour over your half of the column. They stand on its ledge, behind your head. */
 .sm-guest {
   position: absolute;
   z-index: 2;
   right: 0;
   top: 0;
   bottom: 0;
-  padding: var(--t14);
-  background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--ring) 42%, #0b161a), #0b161a 75%);
+  background: linear-gradient(transparent 40%, oklch(from var(--ring) 0.3 0.06 h) 60%, #0b161a);
+  /* Your ears start a little under your face's box. */
+  --under: calc(var(--face) * 0.95);
+}
+.sm-guest.alone {
+  --under: 0px;
+}
+.sm-guest .booth {
+  position: absolute;
+  inset: 0 0 var(--under);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(85% 62% at 50% 62%, color-mix(in oklab, var(--ring) 82%, #fff), oklch(from var(--ring) 0.62 0.15 h) 56%, oklch(from var(--ring) 0.4 0.11 h));
+  box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--ring) 60%, #fff);
 }
 .sm-guest header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0 10px;
-  align-items: center;
-}
-.sm-guest .av {
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: calc(var(--t32) * 1.6);
-  height: calc(var(--t32) * 1.6);
-  border-radius: 14px;
-  color: #0b161a;
-  background: var(--ring);
-  font-size: var(--t32);
-  font-style: normal;
-  font-weight: 900;
-}
-.sm-guest.speaking .av {
-  box-shadow: 0 0 0 3px #fff;
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px 6px;
+  color: #fff;
+  background: rgba(8, 18, 22, 0.78);
+  line-height: 1.2;
 }
 .sm-guest b {
+  min-width: 0;
   font-size: var(--t20);
-  font-weight: 800;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 850;
 }
 .sm-guest small {
+  flex: none;
   color: var(--sm-text-2);
-  font-size: var(--t12);
-  font-weight: 600;
+  font-size: var(--t14);
+  font-weight: 700;
 }
 .sm-guest p {
-  margin-top: 14px;
-  padding: 11px 14px;
-  border-radius: 14px 14px 14px 4px;
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: center;
+  max-width: calc(100% - 16px);
+  margin-top: 8px;
+  padding: 8px 13px 9px;
+  border-radius: 14px;
   color: #0b1a1e;
   background: #fff;
   font-size: var(--t14);
-  font-weight: 700;
-  line-height: 1.35;
+  font-weight: 750;
+  line-height: 1.28;
+  text-wrap: pretty;
   overflow-wrap: anywhere;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.55);
+  animation: sm-guest-says 260ms cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+.sm-guest p.short {
+  font-size: var(--t20);
+  font-weight: 850;
+}
+.sm-guest p::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 1px);
+  border: solid transparent;
+  border-width: 9px 9px 0 2px;
+  border-top-color: #fff;
+}
+@keyframes sm-guest-says {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.6);
+  }
+}
+.sm-guest .who {
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  container-type: size;
+}
+.sm-guest .body {
+  height: min(100cqh, 94cqw * 370 / 340);
+  aspect-ratio: 340 / 370;
+  transform-origin: 50% 100%;
+  transition: height 220ms var(--sm-ease);
+}
+/* Steam and wrenches stand out at the sides; only the ledge cuts. */
+:is(.sm-guest, .sm-place.door) svg[data-cut] {
+  clip-path: inset(-40% -20% 0);
+}
+.sm-guest .rays {
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(from 0deg at 50% 58%, rgba(255, 255, 255, 0.5) 0 9deg, transparent 9deg 20deg);
+  -webkit-mask: radial-gradient(circle at 50% 58%, #000 10%, transparent 62%);
+  mask: radial-gradient(circle at 50% 58%, #000 10%, transparent 62%);
+  opacity: 0.16;
+}
+
+/* When chat walks out they go grey with the rest. */
+.sm-live.cold .sm-guest {
+  filter: var(--cold);
+}
+.sm-live.dying .sm-guest {
+  filter: grayscale(1) brightness(0.4);
+}
+
+/* ---------- they come: out of the top of the stream, onto the ledge, and your head jumps (acting.ts LANDS_SEC) ---------- */
+.sm-guest.in .body {
+  animation: sm-drop 1.15s both;
+}
+/* A chair springs, a toolbox lands on a corner, and a stone lands once. */
+.sm-guest {
+  --hop: -14%;
+  --tilt: 0deg;
+  --thud: 9px;
+}
+.sm-guest[data-guest='trq212'] {
+  --hop: -25%;
+}
+.sm-guest[data-guest='bcherny'] {
+  --tilt: 9deg;
+}
+.sm-guest[data-guest='roon'] {
+  --hop: -2%;
+  --thud: 18px;
+}
+@keyframes sm-drop {
+  0% {
+    transform: translateY(-130%) scale(0.86, 1.16);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.55);
+  }
+  39% {
+    transform: scale(0.88, 1.14);
+  }
+  46% {
+    transform: scale(1.26, 0.66);
+    animation-timing-function: ease-out;
+  }
+  60% {
+    transform: translateY(var(--hop)) rotate(var(--tilt)) scale(0.94, 1.08);
+    animation-timing-function: ease-in;
+  }
+  74% {
+    transform: rotate(calc(var(--tilt) * -0.4)) scale(1.1, 0.87);
+  }
+  87% {
+    transform: scale(0.97, 1.04);
+  }
+}
+.sm-guest.in .booth {
+  animation: sm-thud 0.4s 0.46s;
+}
+.sm-stream:has(.sm-guest.in) .sm-you {
+  transform-origin: 50% 100%;
+  animation: sm-hop 0.5s 0.5s;
+}
+@keyframes sm-thud {
+  15% {
+    transform: translateY(var(--thud));
+  }
+  45% {
+    transform: translateY(calc(var(--thud) * -0.4));
+  }
+  70% {
+    transform: translateY(calc(var(--thud) * 0.2));
+  }
+}
+@keyframes sm-hop {
+  35% {
+    transform: scale(0.94, 1.09);
+    animation-timing-function: ease-in;
+  }
+  70% {
+    transform: scale(1.04, 0.95);
+  }
+}
+/* What the landing throws up, to both sides. */
+.sm-guest .who::before,
+.sm-guest .who::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  bottom: -6px;
+  left: 50%;
+  width: 34%;
+  aspect-ratio: 2;
+  background:
+    radial-gradient(circle at 22% 70%, #fff6df 0 17%, transparent 18%),
+    radial-gradient(circle at 50% 46%, #fff6df 0 23%, transparent 24%),
+    radial-gradient(circle at 78% 68%, #fff6df 0 17%, transparent 18%);
+  opacity: 0;
+}
+.sm-guest.in .who::before {
+  --to: -178%;
+  animation: sm-dust 0.75s 0.45s ease-out;
+}
+.sm-guest.in .who::after {
+  --to: 78%;
+  animation: sm-dust 0.75s 0.45s ease-out;
+}
+@keyframes sm-dust {
+  from {
+    opacity: 1;
+    transform: translateX(-50%) scale(0.5);
+  }
+  50% {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--to), -40%) scale(1.5);
+  }
+}
+/* Who it is, large, until they speak. */
+.sm-guest header b {
+  transition: font-size 260ms var(--sm-ease);
+}
+.sm-guest.in header b {
+  font-size: calc(var(--t32) * 0.98);
+}
+.sm-guest.in header small {
+  display: none;
+}
+.sm-guest.in .rays {
+  opacity: 0.75;
+  animation: sm-rays 2s linear;
+}
+.sm-guest .rays {
+  transition: opacity 500ms;
+}
+@keyframes sm-rays {
+  to {
+    transform: rotate(40deg);
+  }
+}
+
+/* ---------- they go: a wave, down behind the ledge, and the hand last ---------- */
+.sm-guest.waving .body {
+  animation: sm-rock 0.62s ease-in-out infinite alternate;
+}
+@keyframes sm-rock {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+.sm-guest .glove {
+  position: absolute;
+  z-index: 2;
+  right: 2%;
+  bottom: -4%;
+  width: 34%;
+  transform-origin: 45% 100%;
+  animation:
+    sm-glove-up 0.4s 0.15s cubic-bezier(0.3, 1.7, 0.5, 1) backwards,
+    sm-glove 0.31s 0.3s ease-in-out infinite alternate;
+}
+@keyframes sm-glove-up {
+  from {
+    translate: 0 130%;
+  }
+}
+@keyframes sm-glove {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(24deg);
+  }
+}
+.sm-guest.sinking .body {
+  animation: sm-sink 0.62s both;
+}
+@keyframes sm-sink {
+  25% {
+    transform: translateY(-5%) scale(0.97, 1.05);
+    animation-timing-function: ease-in;
+  }
+  to {
+    transform: translateY(116%) scale(0.94, 1.06);
+  }
+}
+.sm-guest.sinking .glove {
+  translate: 0 135%;
+  transition: translate 0.4s 0.45s cubic-bezier(0.6, 0, 0.9, 0.5);
+}
+.sm-guest.sinking p {
+  opacity: 0;
+  transition: opacity 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-guest :is(.body, .booth, .rays, .glove, p),
+  .sm-place.door,
+  .sm-place.door .peek,
+  .sm-stream:has(.sm-guest.in) .sm-you {
+    animation: none !important;
+  }
+}
+
+/* ---------- at the door (InviteCard.tsx): they look in over the answers, and knock ---------- */
+.sm-place.door > :is(.big, .brings) {
+  position: relative;
+  z-index: 1;
+  max-width: 66%;
+}
+.sm-place.door {
+  container-type: inline-size;
+}
+.sm-place.ask.door > .big {
+  flex: none;
+  margin: 0;
+  /* Two lines of it stand over what they bring and the answers, and the longest name beside the face. */
+  font-size: max(var(--t12), min(var(--t32), 8.2cqw, calc((var(--row) - 3.4 * var(--t14) - 2.3 * var(--t20) - 8px) / 2.12)));
+}
+.sm-place.door .brings {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  margin-top: 4px;
+  font-size: var(--t14);
+  font-weight: 750;
+  line-height: 1.2;
+}
+.sm-place.door .brings em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.sm-place.door .sm-yesno {
+  position: relative;
+  z-index: 1;
+}
+.sm-place.door .sm-yesno button {
+  gap: 0.4em;
+  font-size: min(var(--t20), 5.7cqw);
+}
+.sm-place.door .no {
+  background: #1c2a2f;
+}
+.sm-place.door.loud .no {
+  background: #ffc437;
+}
+.sm-place.door .peek {
+  position: absolute;
+  right: calc(var(--t14) * 0.8);
+  /* Their chin is on the answers. */
+  bottom: calc(var(--t20) * 2.3 + var(--t14) * 0.8);
+  height: calc(var(--row) - var(--t20) * 2.3 - var(--t14) * 1.1);
+  aspect-ratio: 340 / 370;
+  transform-origin: 50% 100%;
+  animation: sm-peek 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+/* In a crowded row the answers stand one under the other, and what they bring on one line. */
+@container (max-width: 19.3em) {
+  .sm-place.door > * {
+    --answer: calc(var(--t20) * 1.7);
+  }
+  [data-low] .sm-place.door > * {
+    --answer: calc(var(--t20) * 1.3);
+  }
+  .sm-place.door .sm-yesno {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .sm-place.door .sm-yesno button {
+    height: var(--answer);
+    font-size: calc(var(--t14) * 1.1);
+  }
+  .sm-place.door .sm-cap {
+    height: calc(var(--t14) * 1.55);
+    padding: 0 0.35em;
+    font-size: var(--t12);
+  }
+  .sm-place.door .brings {
+    gap: 0.4em;
+    font-size: var(--t12);
+    font-stretch: 75%;
+    white-space: nowrap;
+  }
+  .sm-place.door .peek {
+    bottom: calc(2 * var(--answer) + 6px + var(--t14) * 0.8);
+    height: min(calc(var(--row) - 2 * var(--answer) - var(--t14) * 1.6), 62cqw);
+  }
+}
+.sm-place.door.loud {
+  animation: sm-knock 5s 0.6s infinite;
+}
+@keyframes sm-peek {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes sm-knock {
+  0%,
+  9%,
+  100% {
+    transform: none;
+  }
+  2%,
+  6% {
+    transform: translateX(5px) rotate(0.5deg);
+  }
+  4%,
+  8% {
+    transform: translateX(-3px);
+  }
 }
 
 /* At the foot of chat (DealRows.tsx): a line each. */
@@ -104,4 +474,20 @@
 }
 .sm-mail .sm-deal {
   color: var(--sm-ink-2);
+}
+
+/* As they come, the room takes their colour, brightest on their side. */
+.sm-flood.guest {
+  background: radial-gradient(75% 90% at 72% 30%, var(--ring), oklch(from var(--ring) 0.6 0.14 h) 45%, oklch(from var(--ring) 0.36 0.1 h) 100%);
+  animation: sm-guest-flood 2s ease-in-out both;
+}
+@keyframes sm-guest-flood {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  60% {
+    opacity: 1;
+  }
 }

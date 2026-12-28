@@ -11,7 +11,7 @@ import { TIERS } from '../../../builds/ladder'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
 import { AUDIENCE, bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
-import { chatEcho } from '../chat'
+import { chatEcho, chatHears } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
 import { stalledForMoney } from '../agents/stall'
@@ -238,6 +238,7 @@ function visitTick(s: GameState, dt: number): void {
       ...(def.setup ? { setup: def.setup } : {}),
       until: now + T.lineWindow,
     })
+    chatHears(s, def.chat)
   }
 }
 
@@ -263,6 +264,7 @@ function endVisit(s: GameState): void {
   dropLift(s, 'guests')
   const bye = byeOf(s, v.guest)
   emit(s, { type: 'guests/bye', guest: v.guest, line: bye.id, text: bye.text })
+  chatHears(s, bye.chat)
   chatEcho(s, named(GUEST_EVENT_CHAT.leave, v.guest), 3)
   emit(s, { type: 'guests/leave', guest: v.guest, answered: v.answered, missed: v.missed })
 }
@@ -300,6 +302,7 @@ export function startVisit(
   fanBonusTonight(s, T.fanBonus)
   openMoment(s, { kind: 'guests', valence: 1, size: T.arriveSize })
   emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds, credit })
+  chatHears(s, GUEST_PARTS[o.guest].arrive)
   chatEcho(s, named(GUEST_EVENT_CHAT.arrive, o.guest), 4)
 }
 

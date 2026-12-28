@@ -9,15 +9,15 @@ import { AGENTS, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
+import { useBeforePaint } from '../../desk/Fit'
+import { grid } from '../../desk/grid'
 import { keyCap } from '../../KeyCap'
 import { loudOf } from '../../live/loud'
 import { useGame } from '../../store'
-import { faceBox, faceCut, peopleOn, slots } from '../../desk/stream'
-import { FACE_HEAD, grid } from '../../desk/grid'
-import { camCover } from '../camCover'
+import { faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
-import { AskCard, TurnCard, Whole, useBeforePaint } from './asks'
+import { AskCard, TurnCard, Whole } from './asks'
 import { FLASH_SEC, finishedIn, flashOf, installAgentsEvents } from './events'
 import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName } from './parts'
 import { Crash } from './scenes/Crash'
@@ -80,13 +80,12 @@ function Diff({ text }: { text: string }) {
 /**
  * Why a job is not working, in a bar at the log's foot, under the log's last line. It names the state while it lasts;
  * the log's own line said what happened when it began, in other words (verify-project-w2-r1: the same words twice).
+ * Without money the log's line is the last there is, and says at what sum he goes on.
  */
 function heldText(state: TermState): string | null {
   switch (state) {
     case 'paused':
       return 'Paused. Nothing burns.'
-    case 'money':
-      return 'Out of money: on hold till there is enough to go on'
     case 'reread':
       return 'Re-reading from the top'
     default:
@@ -127,9 +126,8 @@ const CAM_GAP = 4
  * log lines ran under the cam) and the room beside the cam is used (verify-desk-w3k-r1: the log started under the cam
  * across its whole width, and a full-frame terminal's top left stood empty): a float the cam's height on the cam's
  * side, from its edge to the log's, where the cam lies in the log as laid out. The log hangs from its foot, so where
- * its top lies turns on how its lines wrap beside the float: from no float, a few passes settle it (a float left
- * standing from longer lines would hold the box open under shorter ones). It runs on each draw and again as the log's
- * box changes size, as it does while it glides to its new place.
+ * its top lies turns on how its lines wrap beside the float: a few passes settle it. It runs on each draw and again as
+ * the log's box changes size, as it does while it glides to its new place.
  */
 function useUnderCam(cover: Cover | null) {
   const log = useRef<HTMLDivElement>(null)
@@ -161,11 +159,16 @@ function useUnderCam(cover: Cover | null) {
     // On the left it also keeps clear what hangs out of a line's edge, its bullet, and the tip of an ear.
     const hangs = onRight ? 0 : 2.4 * parseFloat(pad.fontSize)
     const width = Math.ceil((onRight ? right - cover.x : cover.x + cover.w - left) + CAM_GAP + hangs)
-    f.style.height = '0'
-    f.dataset.at = ''
-    for (let pass = 0; pass < 5; pass++) {
-      const top = foot - inner.offsetHeight
-      const y0 = Math.max(0, camTop - top)
+    // How far down the words reach, not the float: measured with it, a float left too long by longer lines stayed so, and
+    // the words hung in the air over the log's foot.
+    const last = inner.lastElementChild as HTMLElement
+    const below = last === f ? 0 : parseFloat(getComputedStyle(last).marginBottom) || 0
+    let least = Infinity
+    for (let pass = 0; pass < 8; pass++) {
+      const top = foot - (last === f ? 0 : last.offsetTop + last.offsetHeight + below - inner.offsetTop)
+      let y0 = Math.max(0, camTop - top)
+      // Words that wrap one way move the face's top so that they wrap the other, and back: from here it only goes up.
+      if (pass > 2) y0 = least = Math.min(least, y0)
       const y1 = camFoot - top
       const want = width > 0 && y1 > y0 ? `${onRight ? 'right' : 'left'} ${width} ${Math.floor(y0)} ${Math.ceil(y1)}` : ''
       if (want === (f.dataset.at ?? '')) break
@@ -233,17 +236,6 @@ const LEAST_BESIDE = 170
 /** What asks needs more: its words are large, and Claude stands by the answers. */
 const LEAST_ASK = 240
 
-/** What your face covers of this terminal at the size it has now, a light's size too: the scenes leave it free. */
-function faceOver(s: GameState, pane: string): Room | null {
-  const slot = slots(s).find((x) => x.pane === pane)
-  if (!slot || !faceCut(s) || peopleOn(s)) return null
-  const f = faceBox(s)
-  const w = Math.round(f.h * FACE_HEAD)
-  const from = Math.max(slot.x, f.x === 0 ? 0 : grid().sw - w)
-  const to = Math.min(slot.x + slot.w, f.x === 0 ? w : grid().sw)
-  return to - from < 8 ? null : { x: from - slot.x, y: f.y, w: to - from, h: f.h }
-}
-
 export default function TerminalBody({ pane, focused }: BodyProps) {
   const s = useGame()
   const typist = useTypist(pane as TermId)
@@ -254,16 +246,17 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   if (!t) return <div className="sm-term gone">This terminal is closed.</div>
   const state = termState(s, t)
   const wide = box.current?.offsetWidth ?? Infinity
-  // The log writes round your everyday face, and nothing jumps when a light makes it grow. What asks keeps clear of it as
-  // it is now, and with no room beside it takes the terminal over your head.
-  const everyday = camCover(s, pane)
-  const face = faceOver(s, pane)
-  const over = everyday !== null && wide - everyday.w < LEAST_BESIDE
-  const tight = over || (face !== null && wide - face.w < LEAST_ASK)
+  // All of it keeps clear of your face as it stands now. With no room beside it the terminal ends over the face, and what
+  // asks takes all of that. Under a face grown for a light there is only him on his bar: nobody types there now
+  // (desk/stream.ts wanted).
+  const face = faceNow(s, pane)
+  const over = face !== null && wide - face.w < LEAST_BESIDE
+  const tight = face !== null && wide - face.w < LEAST_ASK
+  const under = over && grownOver(s, pane)
+  const cover = over && !under ? null : face
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const asks = !scene && (state === 'ask' || state === 'steer')
   const whole = asks && tight && face !== null ? headTop(face) : null
-  const cover = asks && !tight ? face : everyday
   const cap = asks && !focused && loudOf(s) === pane && <kbd className="sm-cap">{keyCap(pane)}</kbd>
   const hands = handsSay(s, t, typist)
   const made = scene ? null : finishedIn(s, t.id)
@@ -278,16 +271,16 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   }
   // He lifts what he has made under his bar, or with your face in the way over your head.
   const lifts: Room | null = all && (tight && face ? { x: 0, y: 0, w: all.w, h: face.y + face.h } : all)
-  const beside = cover && !over ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined
+  const beside = cover ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined
   // Over your face the switches stand beside it, and the log keeps its lines when the keys come.
   const side = over && {
-    paddingBottom: everyday.h,
-    '--from': `${everyday.x > 8 ? 0 : everyday.w}px`,
-    '--side': `${wide - everyday.w}px`,
+    paddingBottom: under ? undefined : face.h,
+    '--from': `${face.x > 8 ? 0 : face.w}px`,
+    '--side': `${wide - face.w}px`,
   }
   const line = <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
   return (
-    <div className={`sm-term${over ? ' over' : ''}`} ref={box} data-state={state} style={(side || undefined) as CSSProperties}>
+    <div className={`sm-term${under ? ' under' : over ? ' over' : ''}`} ref={box} data-state={state} style={(side || undefined) as CSSProperties}>
       <div className="tm-top" data-grip ref={top}>
         {!idle && <Work s={s} t={t} />}
         <header className="tm-job">
@@ -298,7 +291,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       {idle ? (
         <div className="tm-log-box" />
       ) : (
-        <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} asks={asks && whole === null} cap={cap} />
+        <Log s={s} t={t} state={state} focused={focused} cover={cover} asks={asks && whole === null} cap={cap} />
       )}
       {/* The foot stands beside your face. */}
       <div className="tm-foot" ref={foot} style={beside}>
@@ -309,7 +302,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
         </div>
       </div>
       {idle && all && !made && !scene && (
-        <Rest s={s} t={t} at={roomBeside(all, over ? null : cover, SLEEPER.w, SLEEPER.h, WORDS)} />
+        <Rest s={s} t={t} at={roomBeside(all, cover, SLEEPER.w, SLEEPER.h, WORDS)} />
       )}
       {whole !== null && (
         <div
@@ -317,7 +310,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
           data-state={state}
           style={{ height: whole, '--row': `${whole}px` } as CSSProperties}
         >
-          <Whole s={s} t={t} keys={focused} cap={cap} line={line} />
+          <Whole s={s} t={t} keys={focused} cap={cap} line={line} most={1.7 * grid().t32} />
         </div>
       )}
       {made && lifts && (
@@ -327,7 +320,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       )}
       {/* Over the log and not the prompt: the next one can be typed while he blows the smoke off. */}
       {scene?.kind === 'oneshot' && all && <OneShot sec={scene.sec} face={face} tall={all.y + all.h} />}
-      {scene?.kind === 'crash' && <Crash words={CRASHES[scene.pick]!} sec={scene.sec} face={face} />}
+      {scene?.kind === 'crash' && <Crash words={CRASHES[scene.pick % CRASHES.length]!} sec={scene.sec} face={face} />}
     </div>
   )
 }

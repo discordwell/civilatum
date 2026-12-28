@@ -1,12 +1,12 @@
-// The check that the picture and the count agree, at a size for a verifier: every bug on every build it can occur
-// in, over many seeds, every tick. Prints every tick where they disagree, then a summary. The test suite runs a small
+// The check that the picture and the count agree, at a size for a verifier: every bug on every car prototype it can
+// occur in, over many seeds, every tick. Prints every tick where they disagree, then a summary. The test suite runs a small
 // slice of it (builds.test.ts).
 //
-//   npx tsx src/streamer/builds/agree.check.ts [--tiers 1-6] [--seeds 1-8] [--secs 40] [--sets single,all,half,wild]
+//   npx tsx src/streamer/builds/agree.check.ts [--tiers 1-5] [--seeds 1-8] [--secs 40] [--sets single,all,half,wild]
 //                                              [--bugs cloudsFall,...] [--size 590x400] [--cover x,y,w,h] [--quiet]
 //
 // --size is the window the playtests are drawn in, which the engine reckons in too. --cover puts the facecam over the
-// picture, in that window's pixels (the desk's cam corner at 590x400 is 362,0,228,200).
+// picture, in that window's pixels (your face at 1054x593 is 830,316,224,277).
 // Sets: each bug alone, every bug of the build at once, two halves, and every bug under a wild driver. --bugs keeps the
 // playtests with one of those bugs and reports only those. --quiet prints the summary only. Exit code 1 when any tick
 // disagrees, but for the one-tick rule (agree.ts): a disagreement on one tick alone, on which B gives the answer the
@@ -26,7 +26,7 @@ const range = (spec: string): number[] =>
     return b === undefined ? [a!] : Array.from({ length: b - a! + 1 }, (_, i) => a! + i)
   })
 
-const tiers = range(arg('tiers', '1-6')) as Tier[]
+const tiers = range(arg('tiers', '1-5')) as Tier[]
 const seeds = range(arg('seeds', '1-8'))
 const secs = Number(arg('secs', '40'))
 const only = arg('bugs', '')

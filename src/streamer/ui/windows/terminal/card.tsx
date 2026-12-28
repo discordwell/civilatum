@@ -7,6 +7,7 @@ import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import { Hand, Num } from '../../desk/AltKeys'
+import { useGrid } from '../../desk/grid'
 import type { Lift } from '../../desk/Row'
 import { keyCap } from '../../KeyCap'
 import { Whole } from './asks'
@@ -17,9 +18,12 @@ import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName } from
 import { useTypist } from './typist'
 import { lastSaid, questionOf, termState, toolParts } from './view'
 
+/** A plain edit, "Edit(Workspace/Cheese) +12 -3", says nothing. */
+const PLAIN = /\) \+\d+ -\d+$/
+
 /** What Claude is at, in its own words: the last line that says something. */
 function nowOf(t: Terminal): string {
-  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== ''
+  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== '' && !PLAIN.test(l.text)
   const last = t.job ? ([...t.lines].reverse().find(says) ?? lastSaid(t)) : lastSaid(t)
   const p = last.kind === 'tool' ? toolParts(last.text) : null
   const text = p ? p.rest || p.arg : questionOf(last)
@@ -28,8 +32,18 @@ function nowOf(t: Terminal): string {
 
 const KEEP = 30
 
-export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameState; pane: TermId; loud: boolean; small?: boolean; onLift: Lift }) {
+interface Props {
+  s: GameState
+  pane: TermId
+  loud: boolean
+  /** Beside the open mail: its name and its seconds, or in a square the seconds alone. */
+  size?: 'card' | 'small' | 'square'
+  onLift: Lift
+}
+
+export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const typist = useTypist(pane)
+  const { t32 } = useGrid()
   const t = termOf(s, Number(pane.slice(5)))
   if (!t) return null
   const state = termState(s, t)
@@ -38,20 +52,20 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
   const name = jobName(s, t)
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const done = !t.job && t.lines.length > 0
-  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${small ? ' small' : ''}`
+  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}`}`
   const press = {
     'data-pane': pane,
     'data-row': pane,
     onPointerDown: (e: React.PointerEvent) => onLift(e, pane),
   }
-  if (small)
+  if (size !== 'card')
     return (
-      <div className={cls} {...press}>
+      <div className={cls} title={name} {...press}>
         <div className="job">
-          <b>{name}</b>
+          {size === 'small' && <b>{name}</b>}
           <Left s={s} t={t} />
         </div>
-        <Num pane={pane} />
+        <Num pane={pane} small />
       </div>
     )
   const made = scene ? null : finishedIn(s, t.id)
@@ -71,6 +85,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
           keys={focused}
           cap={!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
           line={<PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />}
+          most={t32}
         />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}
@@ -92,7 +107,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
       {focused && !hands && <Length t={t} />}
       <Tools s={s} />
-      {scene && <Crash words={CRASHES[scene.pick]!} sec={scene.sec} card />}
+      {scene && <Crash words={CRASHES[scene.pick % CRASHES.length]!} sec={scene.sec} card />}
       <Num pane={pane} />
       {focused && <Hand onAir={false} />}
     </div>

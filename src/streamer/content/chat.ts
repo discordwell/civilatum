@@ -132,6 +132,9 @@ export type PlaytestMoment =
   | 'trick'
   | 'crash'
   | 'nearMiss'
+  | 'fall' // the mouse, off its cheese
+  | 'save' // it wobbled, and stayed on
+  | 'thunk' // a jump on the missing wedge
   | 'stamp'
   | 'published'
 
@@ -266,10 +269,11 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  *   running and the money to start a job.
  * - biggerBet: a bet bigger than the one on the machine can be chosen.
  * - ball: the money pays a ball at the machine's bet.
- * - car: the build has a car (CAR GAME and up).
+ * - car: the build has a car (the car prototypes, until they are deleted).
  * - publish: the Publish key works now (10,000 points and every feature stamped), or the game is out.
  * - left: no game on stream is paused while the hands make a short trip (audience pausedGame): the game is left.
  * - fast: Fast is on.
+ * - littleBall: a ball at the machine's bet is little, whatever the channel: under $500.
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
  */
 export type LineNeed =
@@ -280,6 +284,7 @@ export type LineNeed =
   | 'publish'
   | 'left'
   | 'fast'
+  | 'littleBall'
   | 'gachaDown'
 
 /**
@@ -331,13 +336,20 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   'show us driving': 'car',
   // At the Baseplate there are no wheels to fix (fix-busy-w3l-r2).
   'I work in QA. I see the wheels. I feel the wheels. fix the wheels.': 'car',
+  // No game, nothing to be a tree in.
+  'put me in the game. as a tree. a big one.': 'car',
+  'this is a preorder. I do not know for what.': 'car',
+  'I bought a real game yesterday. it works. so boring.': 'car',
   // Regression (verify-busy-w3l-r2): "turn off fast mode" was read aloud while fast mode was off, the default (41-1,336
   // times in four natural runs of a profile). Chat's real line on fast mode going on asks the same.
   'turn off fast mode. love, your accountant': 'fast',
   'DISABLE FAST MODE {CH}': 'fast',
+  'why fast mode': 'fast',
+  'this covers about one second of Fast. use it well.': 'fast',
+  'little bet, nothing crazy': 'littleBall', // he says it himself (CALLOUT_LINES)
   // Regression (verify-busy-w3l-r2): "put the gacha back up" was read aloud beside the machine on air.
   'put the gacha back up, I am begging': 'gachaDown',
-  // Regression (verify-busy-w3l-r1): at Last Exit 1.0 with 10,000 points and features still unstamped, chat said
+  // Regression (verify-busy-w3l-r1): at the last build with 10,000 points and features still unstamped, chat said
   // "PUBLISH", "SHIP IT", "just publish it" and "publish or im out" 72-97 times a stream while the Publish key refused
   // with "N features still need a clean playtest"; a natural run sits there for a day (keys, seeds 3701-3702).
   'PUBLISH IT': 'publish',
@@ -415,7 +427,7 @@ const NEW_MODEL_LINES: readonly string[] = [
   'ok but can it code',
   'clauding',
   'LET HIM COOK',
-  'ask it to make a car game',
+  'ask it to make oregon trail',
   'drag it in the box',
   'day one of the rest of my life',
   'is he a programmer now',
@@ -1293,17 +1305,6 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
 // Playtests: chat while a build is played on stream (builds.md sections 2.2 and 4.4). Early builds are comedy, late
 // builds are a game chat wants to play.
 
-/** The build each tier runs, in tier order: the builds module's TIERS, which this copies. */
-export const BUILD_BY_TIER: readonly BuildId[] = [
-  'baseplate',
-  'carGame',
-  'coneRally',
-  'flipLot',
-  'trailWest',
-  'lastExitBeta',
-  'lastExit',
-]
-
 export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
   baseplate: {
     firstLook: [
@@ -1430,43 +1431,25 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
   },
 
   trailWest: {
-    firstLook: [
-      'OOOO THE FAMILY',
-      'oregon trail at home',
-      'grandma is here LOL',
-      'the prairie Cinema',
-      'they have faces OOOO',
-      'road trip OOOO',
-    ],
-    goal: ['MADE IT', 'family survived OOOO', 'W dad', 'EZ', 'third stop OOOO', 'Cinema'],
-    hyped: [
-      'TAKE THE SHALLOWS',
-      'DETOUR',
-      'feed the kid',
-      'save grandma',
-      'OOOO',
-      'the river MONKA',
-      'GO WEST',
-      'NAHH',
-      'Cinema',
-    ],
+    firstLook: ['oregon trail at home', 'its from 1985', 'THE PIXELS LOL', 'OOOO THE WAGON', 'my school had this', 'Cinema'],
+    goal: ['MADE IT', 'nobody died of anything', 'W oxen', 'EZ', 'third stop OOOO', 'Cinema'],
+    hyped: ['TAKE THE SHALLOWS', 'DETOUR', 'OOOO', 'the river MONKA', 'GO WEST', 'NAHH', 'FASTER OXEN', 'Cinema'],
     fine: [
       'take the detour',
       'snacks are low',
       'mhm',
-      'dad is driving LOL',
       'check the fuel',
+      'why does a wagon have fuel',
       'LO',
       'pick 2',
       'Concerned',
       '@{ch} take the detour',
-      'where is the dog?',
     ],
     bored: ['its just a road', 'FASTER', 'are we there yet', 'Wokege', 'long road', 'zzz'],
-    leaving: ['o7', 'the family is bored too', 'im out', 'Aware'],
+    leaving: ['o7', 'died of boredom', 'im out', 'Aware'],
   },
 
-  lastExitBeta: {
+  lastExit: {
     firstLook: [
       'this is actually fire', // builds.md section 4.4's chat line
       'i would play this', // builds.md section 4.4's chat line
@@ -1509,28 +1492,43 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
     leaving: ['o7', 'even the storm left', 'im out', 'Aware'],
   },
 
-  lastExit: {
-    firstLook: ['title screen OOOO', 'it has a menu OOOO', 'PUBLISH IT', 'release date??', 'Cinema', 'its done??'],
-    goal: ['SHIP IT', 'GOTY', 'he actually made a game', 'Cinema', 'WW', 'NAHH'],
-    hyped: [
-      'SHIP IT',
-      'headlights OOOO',
-      'are we there yet LOL',
-      'MONKA night',
-      'OOOO',
-      'PUBLISH',
-      'i want to play',
-      'its beautiful',
-      'NAHH',
-      'GOTY',
-    ],
-    fine: ['mhm', 'nice weather', 'the kid talks LOL', 'polish it', 'LO', 'almost done', 'Cinema', '@{ch} ship it'],
-    bored: ['just publish it', 'FASTER', 'stop testing', 'Wokege', 'zzz'],
-    leaving: ['o7', 'publish or im out', 'im out', 'Aware'],
+
+  mouseGame: {
+    firstLook: ['its a mouse', 'WHAT IS THAT', 'he deleted the car game LOL', 'why is it on a cheese', 'OOOO new game', 'GOTY'],
+    goal: ['HE GOT UP THERE', 'W mouse', 'EZ', 'GOTY', 'the green thing OOOO'],
+    hyped: ['LEAN', 'ROLL IT', 'GO MOUSE GO', 'JUMP', 'NAHH', 'OOOO', 'dont fall', 'MONKA'],
+    fine: ['its wobbling', 'lean left', 'mhm', 'nice cheese', 'LO', 'he is gonna fall', 'the mouse is so calm', '@{ch} careful'],
+    bored: ['fall already', 'FASTER', 'Wokege', 'zzz'],
+    leaving: ['o7 mouse', 'im out', 'Aware'],
+  },
+
+  bigCheeseBeta: {
+    firstLook: ['IT HAS A MOUNTAIN', 'OOOO', 'is that the wagon', 'the car is in the trash LOL', 'this looks good??', 'Cinema'],
+    goal: ['W MOUSE', 'HE MADE IT', 'OOOO THE TOP', 'NAHH', 'GOTY'],
+    hyped: ['DONT FALL', 'LEAN', 'JUMP', 'JUMP THE GAP', 'MONKA', 'OOOO', 'GO MOUSE GO', 'NAHH'],
+    fine: ['its wobbling', 'lean', 'mhm', 'dont look down', 'LO', 'the helmet LOL', 'the mouse is so calm', '@{ch} careful'],
+    bored: ['fall already', 'FASTER', 'Wokege', 'zzz'],
+    leaving: ['o7 mouse', 'im out', 'Aware'],
+  },
+
+  bigCheese: {
+    firstLook: ['IT HAS A TITLE', 'its done??', 'PUBLISH IT', 'release date??', 'Cinema', 'BIG CHEESE'],
+    goal: ['SHIP IT', 'GOTY', 'he actually made a game', 'W MOUSE', 'WW'],
+    hyped: ['SHIP IT', 'DONT FALL', 'LEAN', 'JUMP THE GAP', 'i want to play', 'OOOO', 'GO MOUSE GO', 'PUBLISH'],
+    fine: ['its wobbling', 'mhm', 'dont look down', 'LO', 'almost done', 'the band goes hard', 'the mouse is so calm', '@{ch} ship it'],
+    bored: ['just publish it', 'FASTER', 'fall already', 'Wokege', 'zzz'],
+    leaving: ['o7 mouse', 'publish or im out', 'im out'],
   },
 }
 
 export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> = {
+  // The mouse falls: the best thing that can happen on a stream.
+  fall: {
+    warm: ['HE FELL', 'NOOO', 'all the way down LOL', 'NAHH', 'o7 mouse', 'CLIP IT', 'the helmet LOL', 'LOL', 'AGAIN'],
+    cold: ['he fell', 'LOL', 'o7 mouse'],
+  },
+  save: { warm: ['HE SAVED IT', 'MONKA', 'HOW', 'OOOO', 'W save'], cold: ['close', 'MONKA'] },
+  thunk: { warm: ['IT FLIES', 'OOOO', 'WHAT A JUMP', 'AIR CHEESE', 'NAHH'], cold: ['nice jump', 'OOOO'] },
   reportedAloud: {
     warm: [
       'he saw it', // builds.md section 4.4's chat line
@@ -1793,7 +1791,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   fuelBackwards: [
     'infinite gas',
     'fuel going up LOL',
-    'the car makes gas',
+    'it makes gas',
     'dont fix it',
     'free gas',
     'mhm',
@@ -1812,7 +1810,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'who gave the dog the keys?',
   ],
   stopEverySecond: ['another popup', 'CLOSE IT', 'popup hell', 'LOL', 'the bridge is out again', 'HUH', 'NAHH'],
-  riverFloor: ['underwater car', 'they can breathe??', 'NAHH', 'scuba family', 'LOL', 'Concerned', 'HUH'],
+  riverFloor: ['we are underwater', 'who can breathe down there', 'NAHH', 'scuba DLC', 'LOL', 'Concerned', 'HUH'],
   cargoYeet: ['YEET', 'there goes the TV', 'packing was pointless', 'the stuff left', 'LOL', 'Degloved', 'NAHH'],
   fogWall: [
     'is my stream frozen',
@@ -1847,16 +1845,21 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   ],
   rainUp: ['the rain is going up', 'reverse rain', 'HUH', 'Aware', 'its fine', 'NAHH', 'LOL', 'is it raining up??'],
   tapeBall: ['tape ball', 'the car is just tape now', 'LOL', 'more tape', 'held together by tape', 'OOOO', 'NAHH'],
-  headlightsOff: ['cant see', 'turn on the lights', 'black screen??', 'MONKA', 'night mode', 'HUH', 'LOL'],
-  voiceLoop: [
-    'are we there yet',
-    'ARE WE THERE YET',
-    'mute the kid',
-    'LOL',
-    'Pointless are we there yet',
-    'NAHH',
-    'Aware',
-  ],
+  cubeWheel: ['IT IS A CUBE', 'square cheese', 'THUD THUD THUD', 'minecraft cheese', 'LOL', 'NAHH', 'why does it still roll'],
+  cheeseShrinks: ['its getting smaller', 'who is eating it', 'tiny cheese', 'LOL', 'HUH'],
+  mouseMissing: ['where is the mouse', 'NO MOUSE', 'the cheese is driving', 'he deleted the mouse', 'HUH', 'LOL', 'ghost mouse'],
+  mouseWalks: ['he just walks LOL', 'mouse said no', 'he left the cheese', 'walking simulator', 'NAHH', 'faster than the cheese'],
+  mouseGiant: ['BIG MOUSE', 'thats a capybara', 'LOL', 'poor cheese', 'NAHH'],
+  cannotFall: ['fall already', 'it cant fall', 'so safe', 'Wokege', 'HUH'],
+  tipsAlone: ['it just fell', 'he did nothing', 'LOL', 'tired cheese', 'HUH'],
+  jumpGone: ['where is the jump', 'he deleted jumping', 'JUMP', 'LOL', 'HUH'],
+  moonJump: ['cheese moon', 'bye mouse o7', 'NAHH', 'OOOO', 'LOL'],
+  flamingos: ['FLAMINGOS', 'why is it pink', 'who did this', 'LOL', 'HUH'],
+  carLoose: ['THE CAR', 'it survived', 'he deleted the car btw', 'LOL', 'NAHH'],
+  controlsFlip: ['left is right', 'other left', 'HUH', 'skill issue', 'LOL'],
+  cameraInside: ['we are in the cheese', 'cheese cam', 'HUH', 'LOL', 'is my stream yellow'],
+  squeakLoop: ['SQUEAK', 'my ears', 'make it stop', 'squeak squeak squeak', 'LOL'],
+  oldBuildOpens: ['wrong game', 'THE CAR GAME', 'he brought it back', 'LOL', 'HUH'],
   pauseSoftlock: [
     'its frozen',
     'softlocked LOL',
@@ -1866,16 +1869,6 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'HUH',
     'LOL',
     'Classic',
-  ],
-  nightNeverEnds: [
-    'still night',
-    'the sun quit',
-    'eternal night',
-    'Aware',
-    'Wokege',
-    'the sun is on break',
-    'LOL',
-    'HUH',
   ],
 }
 
@@ -3424,11 +3417,14 @@ export const DONATIONS: readonly Donation[] = [
     chat: ['W pizza', 'DLC'],
   },
   { id: 'oneBall', size: 'big', about: 'gacha', tts: 'big bet. one ball. I want to see it.', chat: ['GAMBA', 'MONKA'] },
+  { id: 'couch', size: 'big', about: 'any', tts: 'I sold the couch for this. I watch you standing up now.', chat: ['W', 'Aware'] },
+  { id: 'wife', size: 'big', about: 'any', tts: 'say hi to my wife. she is right here. she has questions about this donation.', chat: ['hi wife', 'LOL'] },
+  { id: 'dentist', size: 'big', about: 'any', tts: 'this was for the dentist. scream for both of us.', chat: ['LOL', 'NAHH'] },
   {
-    id: 'tenSeconds',
+    id: 'oneSecond',
     size: 'big',
     about: 'money',
-    tts: 'this covers about ten seconds of Fast. use them well.',
+    tts: 'this covers about one second of Fast. use it well.',
     chat: ['Aware', 'LOL'],
   },
   {
@@ -3446,6 +3442,119 @@ export const DONATIONS: readonly Donation[] = [
     about: 'code',
     tts: 'I run a game studio. we are scared. please stop.',
     chat: ['LOL', 'NAHH'],
+  },
+  { id: 'boat', size: 'huge', about: 'any', tts: 'this was going to be a boat.', chat: ['o7 boat', 'LOL'] },
+  {
+    id: 'meantFive',
+    size: 'huge',
+    about: 'any',
+    tts: 'I meant five dollars. how do I undo this',
+    chat: ['NAHH', 'LOL'],
+  },
+  {
+    id: 'hisDad',
+    size: 'huge',
+    about: 'any',
+    tts: 'this is his dad. he is grounded. I am staying.',
+    chat: ['W dad', 'LOL'],
+  },
+  {
+    id: 'goldBox',
+    size: 'huge',
+    about: 'any',
+    tts: 'I have nothing to say. I just like the gold box.',
+    chat: ['LOL', 'hesRight dono'],
+  },
+  {
+    id: 'dogPicked',
+    size: 'huge',
+    about: 'any',
+    tts: 'my dog watches this. he picked the amount.',
+    chat: ['W dog', 'LOL'],
+  },
+  {
+    id: 'beepBeep',
+    size: 'huge',
+    about: 'any',
+    tts: 'beep beep. I just wanted to hear it say beep beep.',
+    chat: ['beep beep', 'LOL'],
+  },
+  {
+    id: 'notForYou',
+    size: 'huge',
+    about: 'code',
+    tts: 'this is for Claude. not for you. I will know.',
+    chat: ['CAUGHT', 'LOL'],
+  },
+  {
+    id: 'chair',
+    size: 'huge',
+    about: 'code',
+    tts: 'buy Claude a chair. he has been standing all day.',
+    chat: ['W chair', 'LOL'],
+  },
+  {
+    id: 'bossBanned',
+    size: 'huge',
+    about: 'code',
+    tts: 'my boss banned Claude. this is from my boss.',
+    chat: ['CAUGHT', 'LOL'],
+  },
+  {
+    id: 'isHeOkay',
+    size: 'huge',
+    about: 'code',
+    tts: 'ask Claude if he is okay. do not say who sent it.',
+    chat: ['sadE', 'W Claude'],
+  },
+  {
+    id: 'tenYears',
+    size: 'huge',
+    about: 'code',
+    tts: 'for whoever has to read this code in ten years.',
+    chat: ['o7', 'Aware'],
+  },
+  {
+    id: 'bigTree',
+    size: 'huge',
+    about: 'game',
+    tts: 'put me in the game. as a tree. a big one.',
+    chat: ['W tree', 'DLC'],
+  },
+  {
+    id: 'preorder',
+    size: 'huge',
+    about: 'game',
+    tts: 'this is a preorder. I do not know for what.',
+    chat: ['LOL', 'he paid full price'],
+  },
+  {
+    id: 'gameWorks',
+    size: 'huge',
+    about: 'game',
+    tts: 'I bought a real game yesterday. it works. so boring.',
+    chat: ['hesRight dono', 'LOL'],
+  },
+  {
+    id: 'steve',
+    size: 'huge',
+    about: 'gacha',
+    tts: 'one of those balls is named Steve. bring him home.',
+    chat: ['STEVE', 'o7 Steve'],
+  },
+  {
+    id: 'aimLower',
+    size: 'huge',
+    about: 'deadwatch',
+    tts: 'zombie here. please aim lower. the hat is new.',
+    chat: ['LOL', 'NOT THE HAT'],
+  },
+  {
+    id: 'bingo',
+    size: 'huge',
+    about: 'deadwatch',
+    tts: 'from everyone at the retirement home. Dot, your bingo chair is still free.',
+    chat: ['DOT DOT DOT', 'W bingo'],
   },
 ]
 
@@ -3706,8 +3815,8 @@ export const EMOTES: Readonly<Record<string, EmoteMood>> = {
   OOOO: 'hype', BAND: 'hype', SOYSCREAM: 'hype', MAXWIN: 'hype', GAMBA: 'hype', PagMan: 'hype', POGGERS: 'hype',
   AURA: 'hype', EZ: 'hype', Clap: 'hype', WW: 'hype', W: 'hype', Banger: 'hype', GOTY: 'hype', Cinema: 'hype',
   dancin: 'hype', LETHIMCOOK: 'hype', clauding: 'hype', JARVIS: 'hype',
-  // The channel's own love emote (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
-  '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
+  // The channel's own emotes (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
+  '{chemote}W': 'hype', '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
   SAJ: 'sad', sadE: 'sad', Sadeg: 'sad', o7: 'sad', Aware: 'sad', Bedge: 'sad', Wokege: 'sad', Pointless: 'sad',
   Cooked: 'sad', ResidentSleeper: 'sad',
   HUH: 'think', mhm: 'think', hesRight: 'think', Classic: 'think', Clueless: 'think', Copege: 'think',

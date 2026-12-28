@@ -32,10 +32,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  isolation: isolate; /* the scenes stand high on the desk: here under the caption */
   background: radial-gradient(90% 100% at 70% 60%, #17343b, #0a1417 75%);
-}
-.sm-clip.none img {
-  filter: grayscale(0.8) brightness(0.35);
 }
 .sm-clip.win {
   background: #2a0b2e;
@@ -67,6 +65,18 @@
   background: rgba(8, 14, 18, 0.78);
   font-size: var(--t14);
   font-weight: 650;
+}
+/* A big win has its amount down there. */
+.sm-clip.win ~ .sm-cap-line {
+  top: 22px;
+  bottom: auto;
+}
+/* A crash writes all down the left, and the gunslinger stands there. */
+.sm-clip.term ~ .sm-cap-line {
+  inset: 22px 22px auto auto;
+}
+.sm-clip.term .tmx-crash-head {
+  max-width: 78%;
 }
 .sm-cap-line b {
   display: block;

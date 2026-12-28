@@ -192,7 +192,7 @@ export function Login() {
   return (
     <div className="sm-screen lg-root" data-login>
       <Navigation signUp={signUp} />
-      <Channels name={'name' in checked ? checked.name : ''} />
+      <Channels typed={value} name={'name' in checked ? checked.name : ''} />
       <div className="lg-center">
         <GameTitle />
         <form ref={form} className="lg-card" onSubmit={submit} aria-labelledby="lg-heading"

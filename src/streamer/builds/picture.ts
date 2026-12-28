@@ -1,6 +1,6 @@
 import { chaseAim, hasRearCam, underWater, type Camera } from './camera'
-import { configOf, floorGone, has, on } from './core'
-import { add, cross, len, lerp, lerp3, norm, rotate, scale, sub, type Quat, type Vec3 } from './math'
+import { configOf, floorGone, hasCar, on } from './core'
+import { add, cross, len, lerp3, norm, rotate, scale, sub, type Quat, type Vec3 } from './math'
 import { carShapes, cloudShapes, gateHeight, gatePosts, propShapes, rampShapes, type Emit, type MarkTag } from './shapes'
 import type { Cover, DriveState, Screen, WorldKind } from './types'
 import { LOT, PLATE, WATER_Y, riverDepth, roadX, terrainHeight } from './world'
@@ -19,20 +19,15 @@ import { LOT, PLATE, WATER_Y, riverDepth, roadX, terrainHeight } from './world'
  */
 export const PICTURE: Screen = { w: 590, h: 400, covers: [] }
 
-/** The cam corner the facecam may cover, top right (look.md); BuildView.css has it as --cam-w and --cam-h. */
-export const CAM_CORNER = { w: 228, h: 200 }
-
 /**
- * Where the rear-view mirror sits in a w x h picture, in CSS pixels from the top left: top centre, kept left of the cam
- * corner (228 px wide) that the facecam may cover. On a small window it moves left, but not over the distance readout
- * top left (15u wide, u the HUD's type size, BuildView.css --u), and narrows instead. BuildView.css .bv-rearcam
- * centres its label under it by the same sums.
+ * Where the rear-view mirror sits in a w x h picture, in CSS pixels from the top left: top centre. On a small window it
+ * moves right, off the distance readout top left (15u wide, u the HUD's type size, BuildView.css --u), and narrows.
+ * BuildView.css .bv-rearcam centres its label under it by the same sums.
  */
 export function mirrorRect(w: number, h: number): { x: number; y: number; w: number; h: number } {
   const u = Math.min(18, Math.max(10, 0.03 * h))
-  const fit = w - CAM_CORNER.w - 8
-  const mx = Math.round(Math.max(Math.min((w - w * 0.28) / 2, fit - w * 0.28), w * 0.02 + 15 * u))
-  const mw = Math.round(Math.min(w * 0.28, fit - mx))
+  const mx = Math.round(Math.max(w * 0.36, w * 0.02 + 15 * u))
+  const mw = Math.round(Math.min(w * 0.28, w - 8 - mx))
   return { x: mx, y: Math.round(h * 0.03), w: mw, h: Math.round(h * 0.13) }
 }
 
@@ -256,18 +251,13 @@ export function groundHides(g: GroundGrid, e: Vec3, p: Vec3): boolean {
 function armCamera(s: DriveState): Camera {
   const car = s.car
   const cfg = configOf(s)
-  if (!has(s, 'car')) {
+  if (!hasCar(s)) {
     // Nothing to follow: drift over the empty plate.
     const a = s.t * 0.08
     return { eye: [Math.sin(a) * 30, 14, -20 + Math.cos(a) * 10], target: [0, 0, 30], fov: 60 }
   }
   // hugeCar: the camera stands back far enough to see the whole building-sized car, as the chase camera does.
   const k = on(s, 'hugeCar') ? 3.2 : 1
-  if (s.phase === 'title') {
-    // The title screen circles the car in the driveway.
-    const a = 0.9 + s.t * 0.2
-    return { eye: add(car.pos, scale([Math.sin(a) * 15, 4.5, Math.cos(a) * 15], k)), target: add(car.pos, [0, 2.4 * k, 0]), fov: 50 }
-  }
   if (s.phase === 'pack') {
     // Behind the open boot, from the road side, with the driveway and the house beyond it.
     const back: Vec3 = [-Math.sin(car.yaw), 0, -Math.cos(car.yaw)]
@@ -296,7 +286,7 @@ function armCamera(s: DriveState): Camera {
 export function pictureCamera(s: DriveState): Camera {
   const cam = armCamera(s)
   // With cameraStuck the camera is bolted to the spawn, and seeing the car drive off behind things is the joke.
-  if (!has(s, 'car') || on(s, 'cameraStuck')) return cam
+  if (!hasCar(s) || on(s, 'cameraStuck')) return cam
   const focus = add(s.car.pos, [0, 0.5, 0])
   const arm = sub(cam.eye, focus)
   const eye = s.view.reach >= 1 || len(arm) < CLOSEST ? cam.eye : add(focus, scale(arm, s.view.reach))
@@ -340,7 +330,7 @@ export function mirrorCamera(s: DriveState): Camera | null {
  * tree, the bus, a ramp's back) pulls the eye in front of it, as Roblox's own camera does, easing back out once clear.
  */
 export function stepView(s: DriveState): void {
-  if (!has(s, 'car') || on(s, 'cameraStuck')) return
+  if (!hasCar(s) || on(s, 'cameraStuck')) return
   const v = s.view
   const car = s.car
   if (s.phase === 'drive') {
@@ -422,13 +412,12 @@ export interface PictureFog {
   under: boolean
 }
 
-/** How far the picture sees this tick: the build's fog, closing in at night, fogWall's wall, or under the river. */
+/** How far the picture sees this tick: the build's fog, fogWall's wall, or under the river. */
 export function pictureFog(s: DriveState): PictureFog {
   const look = configOf(s).look
   let near = look.fogNear
   let far = look.fogFar
   let wall = false
-  if (s.night > 0) far = lerp(far, 140, s.night)
   // The storm's fog: it rolls in with the storm, once the drive starts.
   if (on(s, 'fogWall') && (s.phase === 'drive' || s.phase === 'over')) {
     near = 1
@@ -441,7 +430,7 @@ export function pictureFog(s: DriveState): PictureFog {
   return { near, far, wall, under }
 }
 
-/** How many raindrops the scene draws round the camera this tick: the storm's, or the weather's showers. */
+/** How many raindrops the scene draws round the camera this tick: the storm's. */
 export const rainDrops = (s: DriveState): number => (configOf(s).world === 'highway' ? Math.round(240 * s.rain) : 0)
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -973,7 +962,7 @@ export function holeShapes(g: GroundGrid, emit: Emit): void {
  */
 export function carSight(s: DriveState, p: Picture, blockers: (() => Blockers) | null): { any: boolean; parts: Set<MarkTag> } {
   const parts = new Set<MarkTag>()
-  if (!has(s, 'car')) return { any: false, parts }
+  if (!hasCar(s)) return { any: false, parts }
   // Slot 0 is the car's plain parts; each tag gets its own.
   const tags: (MarkTag | null)[] = [null]
   THING.n = 0

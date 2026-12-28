@@ -5,6 +5,7 @@
 // out the same whatever chat may say.
 import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
+import { BUILDS, PIVOT } from '../../../builds'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { showingTurn, startCost, ticketFor } from '../agents/jobs'
@@ -34,10 +35,11 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,
   biggerBet,
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
-  car: (s) => s.build.tier >= 1,
+  car: (s) => s.build.tier >= BUILDS.carGame.tier && s.build.tier < PIVOT,
   publish: (s) => s.build.published || publishable(s),
   left: (s) => !(['gacha', 'deadwatch'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
   fast: (s) => s.agents.fast,
+  littleBall: (s) => s.gacha.bet < 500,
   gachaDown: (s) => s.audience.share.gacha < CHAT.demandShare,
 }
 
@@ -56,7 +58,7 @@ export const canSay = (s: GameState, text: string): boolean =>
   !(dayOne(s) && CODE_TALK.test(text)) && needsOf(text).every((n) => HOLDS[n](s))
 
 /** What anybody in chat can say any day, for a day-1 pool that was all about code. */
-const ANY_DAY = ['W', 'WW', 'LUL', 'KEKW', 'HUH', 'POGGERS', 'EZ', 'lets go', 'hi chat', 'first']
+const ANY_DAY = ['W', 'WW', 'LUL', 'LOL', 'HUH', 'POGGERS', 'EZ', 'lets go', 'hi chat', 'first']
 
 /** The lines of `pool` chat can say now (every pool has lines that need nothing: content.test.ts). */
 export function sayable(s: GameState, pool: readonly string[]): readonly string[] {

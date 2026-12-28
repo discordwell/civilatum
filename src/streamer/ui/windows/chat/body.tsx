@@ -2,7 +2,7 @@
 // from the bottom at whatever speed chat types, and under it the tray of what waits on the streamer: asks with their
 // clocks and the rainbow name to shout out. The Say row under it all is the shell's (desk/SayRow.tsx). Everything here
 // is drawn from the sim's chat slice; every control is an action, so a script can do what a player does.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AskOutcome, ShoutOutcome } from '../../../content/chat'
 import { CHAT } from '../../../sim/systems/chat'
 import type { Ask, ChatLine, Rainbow, Want } from '../../../sim/systems/chat/types'
@@ -14,6 +14,7 @@ import { openLine } from '../../../sim/systems/guests'
 import { useGrid } from '../../desk/grid'
 import { GuestAsk } from '../call/GuestAsk'
 import type { BodyProps } from '../types'
+import { holdBig, holdFrom, onTop } from './donations'
 import { Line, Words } from './Line'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
@@ -214,7 +215,7 @@ function RainbowCard({ r, now, s }: { r: Rainbow; now: number; s: GameState }) {
       <Ring rainbow left={(r.until - now) / (r.until - r.at)} />
       <TalkBar done={r.talk / CHAT.shoutTalkSec} />
       <div className="sm-ask-main">
-        <b className="sm-rb">{r.name}</b>
+        <b className="sm-rb" style={{ ['--n' as string]: r.name.length }}>{r.name}</b>
         <small data-nofit>
           <Words text={r.text} at={{ seed: s.seed, id: r.id }} />
         </small>
@@ -262,15 +263,34 @@ export default function ChatBody({ focused }: BodyProps) {
   // What waits in the tray is not also in the feed.
   const open = new Set<number>(c.asks.map((a) => a.id))
   if (c.rainbow) open.add(c.rainbow.id)
-  const shown = (frozen ?? c.log.slice(-SHOWN)).filter((l) => !open.has(l.id))
+  const feed = frozen ?? c.log.slice(-SHOWN)
+  // A big donation stays when chat has run past it, above the lines that are left.
+  const held = useRef(holdFrom(c.log, now)).current
+  holdBig(held, c.log, now, frozen !== null)
+  const top = onTop(held)
+  // The lines fade out under the title, and the held card does not: the fade is no taller than what is above the card.
+  const feedRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const over = feedRef.current!.querySelector<HTMLElement>('[data-held]')?.offsetTop
+    feedRef.current!.style.setProperty('--over', over === undefined ? null : `${Math.max(0, over)}px`)
+  })
+  const past = held.cards.map((x) => x.line).filter((l) => !feed.includes(l)).sort((a, b) => a.id - b.id)
+  const shown = [...past, ...feed.filter((l) => !open.has(l.id))]
   const lastFrozen = frozen?.[frozen.length - 1]?.id ?? 0
   const newer = frozen ? c.log.filter((l) => l.id > lastFrozen).length : 0
 
   return (
     <div className="sm-chat" data-chat>
-      <div className="sm-chat-log" data-nofit onPointerEnter={hold} onPointerLeave={letGo}>
+      <div
+        ref={feedRef}
+        className="sm-chat-log"
+        data-nofit
+        data-holds={top !== undefined || undefined}
+        onPointerEnter={hold}
+        onPointerLeave={letGo}
+      >
         {shown.map((l) => (
-          <Line key={l.id} line={l} seed={s.seed} />
+          <Line key={l.id} line={l} seed={s.seed} held={l === top} />
         ))}
         {frozen && (
           <button className="sm-chat-paused" onClick={letGo}>

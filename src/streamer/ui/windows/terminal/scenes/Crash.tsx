@@ -1,8 +1,9 @@
 // The crash that has a terminal for fifteen seconds, and knows exactly whose fault it was. Claude hangs in the air
 // for a moment, then he drops (Guy.tsx) and this comes down behind him. On the stream it leaves your face free; a
 // card has its headline on one line and the newest taunt.
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useRef } from 'react'
 import type { Crash as Words } from '../../../../content/coding'
+import { useBeforePaint } from '../../../desk/Fit'
 import type { Room } from '../view'
 import './scenes.css'
 
@@ -20,8 +21,6 @@ function restartProgress(sec: number): number {
   if (sec < 14) return 0.58 + 0.13 * clamp01((sec - 11.1) / 2.9)
   return 1
 }
-
-const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** The headline as large as it stands on one line, or as its style sheet has it. */
 function Head({ text, one }: { text: string; one: boolean }) {

@@ -1,9 +1,9 @@
-import { BUGS } from './bugs'
+import { BUGS, BUG_IDS } from './bugs'
 import { BUILDS } from './ladder'
-import type { Vec3 } from './math'
-import type { BugId, BuildConfig, DriveState, EndReason, FeatureId, Moment, Toast } from './types'
+import type { BugId, BuildConfig, BuildId, CarConfig, DriveState, EndReason, FeatureId, Moment, TestState, Toast } from './types'
 
-// What every part of the engine shares: the tick, the build's config, the bug switches, and how a bug shows itself.
+// What a playtest is, whichever game it runs: the tick, the build's config, the bug switches, how a bug shows itself, and
+// what a goal stamps.
 
 export const DT = 1 / 60
 export const GRAVITY = 18
@@ -12,38 +12,70 @@ export const REPORT_WINDOW = 3
 /** A bug off screen this long and back again is a new sighting, and a new gag for chat. */
 const EPISODE_GAP = 1
 
-export const configOf = (s: DriveState): BuildConfig => BUILDS[s.build]
-export const has = (s: DriveState, f: FeatureId): boolean => configOf(s).features.includes(f)
-export const on = (s: DriveState, bug: BugId): boolean => s.bugs.includes(bug)
+export function configOf(s: DriveState): CarConfig
+export function configOf(s: TestState): BuildConfig
+export function configOf(s: TestState): BuildConfig {
+  return BUILDS[s.build]
+}
+export const has = (s: TestState, f: FeatureId): boolean => configOf(s).features.includes(f)
+export const on = (s: TestState, bug: BugId): boolean => s.bugs.includes(bug)
+/** There is something to drive: every prototype but the Baseplate. */
+export const hasCar = (s: DriveState): boolean => configOf(s).look.car !== 'none'
 /** fallThrough: every eight seconds the floor stops existing for a second and a half. */
 export const floorGone = (s: DriveState): boolean =>
   on(s, 'fallThrough') && s.t >= s.glitch.floorGoneAt && (s.t - s.glitch.floorGoneAt) % 8 < 1.5
 
-/** Seconds of driving so far. */
-export const driveTime = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? s.t - s.driveStart : 0)
+/** A playtest of this build as it starts, before its game adds its own state. */
+export function newTest<B extends BuildId>(
+  build: B,
+  seed: number,
+  bugs: readonly BugId[],
+  known: readonly BugId[],
+): TestState & { build: B } {
+  const { features } = BUILDS[build]
+  // In table order, without repeats, and only bugs whose feature this build has: nothing else can show.
+  const own = BUG_IDS.filter((b) => bugs.includes(b) && features.includes(BUGS[b].feature))
+  return {
+    build,
+    bugs: own,
+    seed,
+    tick: 0,
+    t: 0,
+    phase: 'drive',
+    driveStart: 0,
+    seen: {},
+    found: [],
+    known: own.filter((b) => known.includes(b)),
+    moments: [],
+    toasts: [],
+    goalReached: false,
+    goalAt: null,
+    kept: null,
+    stampable: [...features],
+    closing: null,
+    endReason: null,
+  }
+}
+
+/** Seconds of play so far. */
+export const driveTime = (s: TestState): number => (s.phase === 'drive' || s.phase === 'over' ? s.t - s.driveStart : 0)
 
 /** Seconds after its goal that a drive with nothing left to find ends itself (engine closeWhenDone). */
 export const GOAL_LINGER = 3
 /** Seconds after a bug already filed takes hold of the car for good that the drive ends itself. */
 export const HELD_LINGER = 2
 
-/** Seconds a playtest may stand paused on top of its cap: the cap still counts while paused (engine capTime). */
-export const PAUSE_SLACK = 30
-
-/** Ticks since the drive began, in seconds, paused or not: what PAUSE_SLACK is measured against. */
-export const ticksDriven = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? (s.tick - s.driveStartTick) * DT : 0)
-
 /**
  * The bug is on screen now. `hold` keeps it there for a while after an event (a trick named wrong stays readable for
  * as long as its toast). This is the only way a playtest learns a bug showed, so finding one always means "it showed
  * and you reacted".
  */
-export function glimpse(s: DriveState, bug: BugId, at: Vec3, hold = 0): void {
+export function glimpse(s: TestState, bug: BugId, hold = 0): void {
   if (!on(s, bug)) return
   const g = s.seen[bug]
   const until = s.t + hold
   if (!g) {
-    s.seen[bug] = { first: s.t, until, tick: s.tick, episodes: 1, at: [...at] }
+    s.seen[bug] = { first: s.t, until, episodes: 1 }
     moment(s, { kind: 'gag', t: s.t, bug, weight: BUGS[bug].fun >= 0.8 ? 4 : 3 })
     return
   }
@@ -52,26 +84,22 @@ export function glimpse(s: DriveState, bug: BugId, at: Vec3, hold = 0): void {
     moment(s, { kind: 'gag', t: s.t, bug, weight: 1 })
   }
   g.until = Math.max(g.until, until)
-  g.tick = s.tick
-  g.at = [...at]
 }
 
-export function moment(s: DriveState, m: Moment): void {
+export function moment(s: TestState, m: Moment): void {
   s.moments.push(m)
 }
 
 /** A line on the HUD for a moment. `extra.bugs` are the bugs the line gives away: each is on screen while it shows. */
-export function toast(s: DriveState, text: string, extra: Omit<Toast, 't' | 'text'> = {}): void {
+export function toast(s: TestState, text: string, extra: Omit<Toast, 't' | 'text'> = {}): void {
   s.toasts.push({ t: s.t, text, ...extra })
   if (s.toasts.length > 12) s.toasts.shift()
 }
 
-export function end(s: DriveState, why: EndReason): void {
+export function end(s: TestState, why: EndReason): void {
   if (s.phase === 'over') return
   s.phase = 'over'
   s.endReason = why
-  s.paused = false
-  s.card = null
   const words: Record<EndReason, string> = {
     time: s.build === 'baseplate' ? 'There is nothing to play yet' : 'Time',
     goal: 'Finished',
@@ -85,7 +113,7 @@ export function end(s: DriveState, why: EndReason): void {
 }
 
 /** Features of the build one of whose bugs has shown in this drive: a goal stamps none of them. */
-export function showedFeatures(s: DriveState): Set<FeatureId> {
+export function showedFeatures(s: TestState): Set<FeatureId> {
   return new Set(s.bugs.filter((b) => s.seen[b]).map((b) => BUGS[b].feature))
 }
 
@@ -96,13 +124,13 @@ export function showedFeatures(s: DriveState): Set<FeatureId> {
  * clock's "Stamps kept" is true of it (verify-playtest-w3k-r1: it said so over a build whose one open feature was 37%
  * built, and the test stamped nothing).
  */
-export function goalStamps(s: DriveState): FeatureId[] {
+export function goalStamps(s: TestState): FeatureId[] {
   const filed = new Set(s.found.map((b) => BUGS[b].feature))
   return (s.kept ?? []).filter((f) => s.stampable.includes(f) && !filed.has(f))
 }
 
 /** Tell the drive what a clean goal stamps now: of `features`, those this build has. */
-export function setStampable(s: DriveState, features: readonly FeatureId[]): void {
+export function setStampable(s: TestState, features: readonly FeatureId[]): void {
   s.stampable = configOf(s).features.filter((f) => features.includes(f))
 }
 
@@ -110,26 +138,25 @@ export function setStampable(s: DriveState, features: readonly FeatureId[]): voi
  * A reached goal is safe: its stamps are fixed the moment it is reached, so driving on to find bugs can only add to
  * what the test files (play3-season: nothing said a reached goal was safe, and a cleared Flip Lot ran on to its cap).
  */
-export function reachGoal(s: DriveState): void {
+export function reachGoal(s: TestState): void {
   if (s.goalReached) return
   s.goalReached = true
   s.goalAt = driveTime(s)
   const showed = showedFeatures(s)
   s.kept = configOf(s).features.filter((f) => !showed.has(f))
   const goal = configOf(s).goal
-  toast(s, goal.kind === 'reach' ? 'YOU WIN (probably)' : goal.kind === 'lap' ? 'LAP COMPLETE' : 'Goal reached')
+  // The playtest's clock says that the goal is reached; these two builds have a word of their own for it.
+  if (goal.kind === 'reach') toast(s, 'YOU WIN (probably)')
+  if (goal.kind === 'lap') toast(s, 'LAP COMPLETE')
   moment(s, { kind: 'goal', t: s.t, weight: 5 })
-  if (goal.kind !== 'score' && goal.kind !== 'distance') end(s, 'goal')
+  if (goal.kind === 'reach' || goal.kind === 'lap' || goal.kind === 'stops') end(s, 'goal')
 }
 
-/**
- * Bugs on screen at this moment. While the game is paused its clock stands still, so only what this tick still shows
- * counts: the frozen picture and HUD, but not the stuck sign the pause menu covers.
- */
-export function bugsOnScreen(s: DriveState): BugId[] {
+/** Bugs on screen at this moment. */
+export function bugsOnScreen(s: TestState): BugId[] {
   return s.bugs.filter((b) => {
     const g = s.seen[b]
-    return g !== undefined && s.t <= g.until && (!s.paused || g.tick === s.tick)
+    return g !== undefined && s.t <= g.until
   })
 }
 
@@ -137,7 +164,7 @@ export function bugsOnScreen(s: DriveState): BugId[] {
  * Bugs a report would file now: on screen, or on screen within the 3 seconds before it, and not reported yet. A report
  * made `late` seconds before it reached the drive (words heard: speech trails the voice) is timed from when it was made.
  */
-export function reportable(s: DriveState, late = 0): BugId[] {
+export function reportable(s: TestState, late = 0): BugId[] {
   return s.bugs.filter((b) => {
     const g = s.seen[b]
     return g !== undefined && !s.found.includes(b) && s.t - late <= g.until + REPORT_WINDOW

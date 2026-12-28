@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { clockLabel } from '../../sim/systems/clock'
 import type { SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
+import { OLD_RUN_TEXT } from '../../content/screens'
+import { updatedLine } from '../panes'
 import { act, resumedFrom } from '../store'
 import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
 import { LogOutButton, NewRunButton } from './RunMenu'
@@ -49,11 +51,12 @@ export function Paused({ s }: { s: GameState }) {
         <h1>Paused</h1>
         {back ? (
           <p className="sm-lede" data-resumed>
-            {`You left at ${clockLabel(back.sec)} on day ${back.day}. The stream waited here: nothing was lost.`}
+            {`You left at ${clockLabel(back.sec)} on day ${back.day}. The stream waited here`}
+            {back.updated ? `. ${OLD_RUN_TEXT.title}. ${updatedLine(s)}` : ': nothing was lost.'}
             {devices && ` Your ${devices} ${both ? 'stay' : 'stays'} off until you turn ${both ? 'them' : 'it'} on.`}
           </p>
         ) : (
-          <p className="sm-lede">The stream and its clock wait for you. Day {s.clock.day}.</p>
+          <p className="sm-lede">Day {s.clock.day}</p>
         )}
         {back && devices && (
           <button className="sm-btn" onClick={() => act({ type: 'stream/senses', ...back.senses })}>
