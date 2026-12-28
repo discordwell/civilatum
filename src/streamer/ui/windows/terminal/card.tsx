@@ -30,8 +30,8 @@ function nowOf(t: Terminal): string {
 
 const KEEP = 30
 
-/** What it asks, in the largest type that keeps it whole. */
-const bigOf = (text: string): string => `big${text.length > 34 ? ' long' : ''}`
+/** What it asks, in the larger type while that keeps it whole. */
+const bigOf = (text: string, most = 34): string => `big${text.length > most ? ' long' : ''}`
 
 export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameState; pane: TermId; loud: boolean; small?: boolean; onLift: Lift }) {
   const typist = useTypist(pane)
@@ -81,6 +81,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
       </div>
     )
   const turn = state === 'steer' ? showingTurn(t.job)! : null
+  const wrong = WRONG_TURNS.find((w) => w.id === turn?.id)?.turn ?? ''
   if (turn && !scene)
     return (
       <div className={cls} data-state={state} {...press}>
@@ -93,7 +94,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
           <em>{Math.ceil(turn.left)} s</em>
           {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
         </div>
-        <b className="big">{WRONG_TURNS.find((w) => w.id === turn.id)?.turn}</b>
+        <b className={bigOf(wrong, 56)}>{wrong}</b>
         <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}

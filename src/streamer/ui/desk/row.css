@@ -176,9 +176,13 @@
 
 /* ---------- a terminal's card ---------- */
 .sm-place {
+  --pad: calc(var(--t14) * 1.1);
   display: flex;
   flex-direction: column;
-  padding: calc(var(--t14) * 1.1);
+  padding: var(--pad) calc(var(--t14) * 1.1);
+}
+.sm-place:not(.small) {
+  container: place / size;
 }
 .sm-place .job {
   display: flex;
@@ -226,7 +230,7 @@
   flex: 1 1 0;
   height: auto;
   min-height: 0;
-  margin-top: calc(var(--t14) * -1.1);
+  margin-top: calc(-1 * var(--pad));
 }
 .sm-place .tm-work + div {
   margin-top: 8px;
@@ -325,12 +329,13 @@
 .sm-place.ask .turn {
   flex: 1 1 0;
   min-height: 0;
-  margin-top: calc(var(--t14) * -1.1);
+  margin-top: calc(-1 * var(--pad));
   display: grid;
   grid-template: minmax(0, 1fr) auto / auto 1fr auto auto;
-  gap: 8px 10px;
+  gap: 4px 10px;
 }
 .sm-place.ask .turn .tm-work {
+  --bar: 7px;
   grid-area: 1 / 1 / 2 / -1;
   height: 100%;
   margin: 0;
@@ -344,7 +349,7 @@
   flex: none;
   margin-top: auto;
   /* As large as two lines of it stand on his hands. */
-  font-size: min(var(--t32), calc((var(--row) - 1.1 * var(--t14) - 1.3 * var(--t20) - var(--him) - 10px) / 2.12));
+  font-size: min(var(--t32), calc((var(--row) - var(--pad) - 1.3 * var(--t20) - var(--him) - 10px) / 2.12));
   font-weight: 850;
   font-stretch: 92%;
   line-height: 1.06;
@@ -355,6 +360,8 @@
   overflow: hidden;
 }
 .sm-place.ask .tm-type {
+  margin-top: 4px;
+  padding-top: 4px;
   border-top-color: color-mix(in srgb, currentColor 30%, transparent);
 }
 .sm-place.loud {
@@ -377,11 +384,16 @@
   background: rgba(255, 255, 255, 0.55);
   box-shadow: inset 0 -2px 0 var(--sm-ink);
 }
-.sm-place.ask .big.long,
-.sm-place.ask[data-state='steer'] .big {
-  font-size: calc(var(--t20) * 1.2);
+.sm-place.ask .big.long {
+  font-size: min(calc(var(--t20) * 1.2), calc((var(--row) - var(--pad) - 1.3 * var(--t20) - var(--him) - 8px) / 2.3));
   line-height: 1.15;
-  -webkit-line-clamp: 3;
+}
+.sm-place.ask[data-state='steer'] .big {
+  font-size: calc(var(--t20) * 1.05);
+  line-height: 1.1;
+}
+.sm-place.ask[data-state='steer'] .big.long {
+  font-size: calc(var(--t14) * 1.2);
 }
 /* Yes and No. */
 .two {
@@ -404,10 +416,10 @@
   height: var(--him);
 }
 .sm-place .two {
-  margin-bottom: calc(var(--t14) * -1.1);
+  margin-bottom: calc(-1 * var(--pad));
 }
 .sm-place .two button {
-  margin-bottom: calc(var(--t14) * 1.1);
+  margin-bottom: var(--pad);
 }
 /* On the stream the answers stand one over the other, on the left, where a light's large face leaves them free. */
 .tm-card .two {
@@ -453,6 +465,30 @@
 }
 :is(.sm-place.loud, .tm-card) .no {
   box-shadow: inset 0 0 0 2px var(--sm-ink);
+}
+
+/* A card with less room inside than this keeps its words close, and he has the rest. In a wrong turn he has the place between them. */
+@container place (max-height: 175px) {
+  .sm-place .tm-work:has(.tm-passes, .run) {
+    --bar: calc(var(--t14) * 0.7);
+  }
+  .sm-place .tm-work + div {
+    margin-top: 4px;
+  }
+  .sm-place .tm-type {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+  .sm-place .job {
+    margin-bottom: -2px;
+  }
+  .sm-place.ask .turn {
+    grid-template: minmax(0, 1fr) / auto 1fr auto auto;
+    align-items: end;
+  }
+  .sm-place.ask .turn .tm-work {
+    grid-area: auto;
+  }
 }
 
 /* ---------- the letter ---------- */
@@ -604,36 +640,13 @@
 
 /* A low row (grid.ts LOW_ROW). */
 [data-low] .sm-place:not(.small) {
-  padding: calc(var(--t14) * 0.8) calc(var(--t14) * 1.1);
+  --pad: calc(var(--t14) * 0.8);
 }
 [data-low] .sm-place.small {
   padding: 0 10px;
 }
 [data-low] .sm-place.small :is(.job, .job em) {
   font-size: var(--t14);
-}
-[data-low] .sm-place .tm-work:has(.tm-passes, .run) {
-  --bar: calc(var(--t14) * 0.7);
-}
-[data-low] .sm-place .tm-work {
-  margin-top: calc(var(--t14) * -0.8);
-}
-[data-low] .sm-place .tm-work + div {
-  margin-top: 4px;
-}
-/* No room for him over the words: he has the place between them. */
-[data-low] .sm-place.ask .turn {
-  margin-top: calc(var(--t14) * -0.8);
-  grid-template-rows: minmax(0, 1fr);
-  align-items: end;
-}
-[data-low] .sm-place.ask .turn .tm-work {
-  --bar: 6px;
-  grid-area: auto;
-}
-[data-low] .sm-place .tm-type {
-  margin-top: 4px;
-  padding-top: 4px;
 }
 /* Two lines to type and all of him: the name gives way. */
 [data-low] .sm-place.focus .job {
@@ -642,18 +655,11 @@
 [data-low] .sm-place.focus .job em {
   font-size: var(--t20);
 }
-[data-low] .sm-place .two {
-  margin-bottom: calc(var(--t14) * -0.8);
-}
-[data-low] .sm-place .two button {
-  margin-bottom: calc(var(--t14) * 0.8);
-}
-[data-low] .sm-place.ask .big.long {
-  font-size: min(var(--t20), calc((var(--row) - 0.8 * var(--t14) - 1.3 * var(--t20) - var(--him) - 8px) / 2.3));
-}
 [data-low] .sm-place.ask[data-state='steer'] .big {
   font-size: var(--t20);
-  -webkit-line-clamp: 2;
+}
+[data-low] .sm-place.ask[data-state='steer'] .big.long {
+  font-size: calc(var(--t14) * 1.08);
 }
 [data-low] .two button {
   height: calc(var(--t20) * 1.9);
