@@ -210,36 +210,61 @@
 .sm-place .job em.ok {
   color: var(--sm-good);
 }
-.sm-place .tm-passes {
-  margin-top: 12px;
+.sm-place .job b.warn {
+  color: var(--sm-wait);
 }
-.sm-place .tm-passes i {
-  height: var(--t14);
+.sm-place .job b.flash {
+  font-weight: 900;
+  font-stretch: 120%;
+  color: var(--flash);
 }
+/* Claude has all the room the words leave, up to the card's edge. */
+.sm-place .tm-work:has(.tm-passes, .run) {
+  --bar: var(--t14);
+}
+.sm-place .tm-work {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  margin-top: calc(var(--t14) * -1.1);
+}
+.sm-place .tm-work + div {
+  margin-top: 8px;
+}
+/* One line of what he does, where the row has room for it under a large Claude. */
 .sm-place .now {
-  margin-top: 12px;
+  flex: none;
   color: var(--sm-text-2);
   font-size: var(--t14);
   line-height: 1.35;
   overflow: hidden;
-  /* Two lines, or as many whole ones as the row has room for between the bar and the line to type. */
-  --room: calc(var(--row) - 6.2 * var(--t14) - var(--t32) - 35px);
-  max-height: min(2.7em, round(down, max(0px, var(--room)), 1.35em));
-}
-.sm-place.done .now {
-  --room: calc(var(--row) - 5.2 * var(--t14) - var(--t32) - 23px);
-}
-.sm-place .now.warn {
-  color: var(--sm-wait);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-height: round(down, clamp(0px, var(--row) - 197px, 1.35em), 1.35em);
 }
 .sm-place .tm-type {
   flex: none;
   min-height: 0;
-  margin-top: auto;
-  padding-top: 10px;
+  margin-top: 8px;
+  padding-top: 7px;
   border-top: 1px solid var(--sm-edge);
   color: #a9bbc0;
-  -webkit-line-clamp: 2;
+  --lines: 1;
+}
+/* The line in hand has two, and what he does makes way. */
+.sm-place.focus .tm-type {
+  --lines: 2;
+}
+.sm-place.focus .now {
+  display: none;
+}
+.sm-place .tm-length {
+  position: absolute;
+  right: calc(var(--t14) * 1.1);
+  bottom: calc(var(--t14) * 1.1);
+}
+.sm-place.focus:has(.tm-length) .tm-type p {
+  padding-right: 5.6em;
 }
 .sm-place.done {
   box-shadow: inset 0 0 0 1.5px rgba(238, 243, 243, 0.4);
@@ -269,17 +294,6 @@
 .sm-place:hover .tm-tools {
   display: flex;
 }
-.sm-place .oneshot {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: #2b1636;
-  color: var(--sm-hype-2);
-  font-size: calc(var(--t32) * 1.3);
-  font-weight: 900;
-  font-stretch: 125%;
-}
 .sm-place.small {
   justify-content: center;
   padding: 0 14px;
@@ -307,24 +321,30 @@
 .sm-place.ask .head em {
   font-style: normal;
 }
-.sm-place.ask .head .run {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: color-mix(in srgb, currentColor 20%, transparent);
+/* A wrong turn: he marches off the other way, and the bar runs out with him. */
+.sm-place.ask .turn {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: calc(var(--t14) * -1.1);
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / auto 1fr auto auto;
+  gap: 8px 10px;
 }
-.sm-place.ask .head .run i {
-  display: block;
-  width: calc(var(--f) * 100%);
+.sm-place.ask .turn .tm-work {
+  grid-area: 1 / 1 / 2 / -1;
   height: 100%;
-  background: currentColor;
+  margin: 0;
+}
+.sm-place.ask .run {
+  height: var(--bar);
+  border-radius: 3px;
+  background: linear-gradient(90deg, currentColor calc(var(--f) * 100%), color-mix(in srgb, currentColor 20%, transparent) 0);
 }
 .sm-place.ask .big {
   flex: none;
-  margin-top: 8px;
-  /* As large as two lines of it stand over the answers. */
-  font-size: min(var(--t32), calc((var(--row) - 2.2 * var(--t14) - 3.6 * var(--t20) - 18px) / 2.12));
+  margin-top: auto;
+  /* As large as two lines of it stand on his hands. */
+  font-size: min(var(--t32), calc((var(--row) - 1.1 * var(--t14) - 1.3 * var(--t20) - var(--him) - 10px) / 2.12));
   font-weight: 850;
   font-stretch: 92%;
   line-height: 1.06;
@@ -366,9 +386,47 @@
 /* Yes and No. */
 .two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
   gap: 8px;
-  margin-top: auto;
+}
+/* He stands on the edge between them, with the question on his hands: once his size, or twice where there is room. */
+.tm-card {
+  --him: 90px;
+}
+.sm-place.ask {
+  --him: clamp(45px, calc((var(--row) - 205px) * 99), 90px);
+}
+.two .tmx-holds {
+  position: relative;
+  inset: auto;
+  width: calc(var(--him) * 1.12);
+  height: var(--him);
+}
+.sm-place .two {
+  margin-bottom: calc(var(--t14) * -1.1);
+}
+.sm-place .two button {
+  margin-bottom: calc(var(--t14) * 1.1);
+}
+/* On the stream he has the left of it, and the answers stand beside him, one over the other. */
+.tm-card .two {
+  grid-template: 'him yes' 1fr 'him no' 1fr / auto minmax(0, 220px);
+  align-items: stretch;
+  margin: 0 0 calc(var(--t14) * -1.1) -6px;
+}
+.tm-card .two .tmx-holds {
+  grid-area: him;
+}
+.tm-card .two .yes {
+  grid-area: yes;
+}
+.tm-card .two .no {
+  grid-area: no;
+  margin-bottom: calc(var(--t14) * 0.8);
+}
+.tm-card .two button {
+  height: auto;
 }
 .two button {
   display: flex;
@@ -376,7 +434,7 @@
   justify-content: center;
   gap: 10px;
   min-width: 0;
-  height: calc(var(--t20) * 2.3);
+  height: min(calc(var(--t20) * 2.3), var(--him) + 1px);
   border-radius: 9px;
   font-size: var(--t20);
   font-weight: 800;
@@ -553,27 +611,37 @@
 [data-low] .sm-place.small :is(.job, .job em) {
   font-size: var(--t14);
 }
-[data-low] .sm-place .tm-passes {
-  margin-top: 8px;
+[data-low] .sm-place .tm-work:has(.tm-passes, .run) {
+  --bar: calc(var(--t14) * 0.7);
 }
-[data-low] .sm-place .tm-type {
-  padding-top: 6px;
+[data-low] .sm-place .tm-work {
+  margin-top: calc(var(--t14) * -0.8);
 }
-[data-low] .sm-place .now {
-  margin-top: 6px;
-  --room: calc(var(--row) - 5.6 * var(--t14) - var(--t32) - 21px);
-}
-[data-low] .sm-place.done .now {
-  --room: calc(var(--row) - 4.6 * var(--t14) - var(--t32) - 13px);
-}
-[data-low] .sm-place.ask .big {
+[data-low] .sm-place .tm-work + div {
   margin-top: 4px;
 }
-[data-low] .sm-place.ask[data-state='ask'] .big:not(.long) {
-  font-size: min(var(--t32), calc((var(--row) - 1.6 * var(--t14) - 3.2 * var(--t20) - 10px) / 2.12));
+/* No room for him over the words: he has the place between them. */
+[data-low] .sm-place.ask .turn {
+  margin-top: calc(var(--t14) * -0.8);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: end;
+}
+[data-low] .sm-place.ask .turn .tm-work {
+  --bar: 6px;
+  grid-area: auto;
+}
+[data-low] .sm-place .tm-type {
+  margin-top: 4px;
+  padding-top: 4px;
+}
+[data-low] .sm-place .two {
+  margin-bottom: calc(var(--t14) * -0.8);
+}
+[data-low] .sm-place .two button {
+  margin-bottom: calc(var(--t14) * 0.8);
 }
 [data-low] .sm-place.ask .big.long {
-  font-size: var(--t14);
+  font-size: min(var(--t20), calc((var(--row) - 0.8 * var(--t14) - 1.3 * var(--t20) - var(--him) - 8px) / 2.3));
 }
 [data-low] .sm-place.ask[data-state='steer'] .big {
   font-size: var(--t20);

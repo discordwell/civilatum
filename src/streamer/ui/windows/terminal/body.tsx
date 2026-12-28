@@ -1,8 +1,8 @@
-// A terminal on the stream: one Claude Code session at work on VIBESLOP, set large. The job and its seconds, the log with
-// the player's own words big in it, and the line that is typed; what wants the player takes the log's foot in big type.
-// The log writes round your face. Off the stream it is a card (card.tsx). Everything done here is an action.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+// A terminal on the stream: one Claude Code session at work on VIBESLOP, set large. Claude on his bar, the job and its
+// seconds, the log with the player's own words big in it, and the line that is typed; what wants the player takes the log's
+// foot in big type. The log writes round your face. With nothing to do he sleeps where the log was. Off the stream it is a
+// card (card.tsx). Everything done here is an action.
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CRASHES, WRONG_TURNS } from '../../../content/coding'
 import { AGENTS, showingTurn, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
@@ -10,18 +10,20 @@ import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import { keyCap } from '../../KeyCap'
 import { loudOf } from '../../live/loud'
-import { PROJECT } from '../../panes'
 import { act, useGame } from '../../store'
+import { faceBox, faceCut, peopleOn, slots } from '../../desk/stream'
+import { FACE_HEAD, grid } from '../../desk/grid'
 import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
-import { FLASH_SEC, flashOf, installAgentsEvents } from './events'
-import { Left, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './parts'
+import { FLASH_SEC, finishedIn, flashOf, installAgentsEvents } from './events'
+import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName, turnLeft } from './parts'
 import { Crash } from './scenes/Crash'
+import { Holds, SLEEPER, Sleeper } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { useTypist } from './typist'
-import { termState, toolParts } from './view'
-import type { TermState } from './view'
+import { justDone, lastSaid, questionOf, roomBeside, termState, toolParts } from './view'
+import type { Room, TermState } from './view'
 import './terminal.css'
 
 installAgentsEvents()
@@ -33,22 +35,26 @@ function LogLine({ l }: { l: Line }) {
       return (
         <div className="tm-l tool">
           <b>{p.verb}</b>
-          <span className="tm-arg">({p.arg})</span> <Rest text={p.rest} />
+          <span className="tm-arg">
+            (<wbr />
+            {/* A long path breaks after a slash, and starts beside its bullet. */}
+            {p.arg.split(/(?<=\/)/).map((x, i) => (
+              <Fragment key={i}>
+                {i > 0 && <wbr />}
+                {x}
+              </Fragment>
+            ))}
+            )
+          </span>{' '}
+          <Diff text={p.rest} />
         </div>
       )
   }
-  // A permission prompt's line comes as "? Allow: ... [Y] [N]": the gutter draws the question mark for every question,
-  // and the answers are 1 and 2 here (Y and N would be letters of the prompt), shown on the card over the log.
-  const text = l.kind === 'ask' ? l.text.replace(/^\?\s*/, '').replace(/\s*\[Y\] \[N\]$/, '') : l.text
-  return (
-    <div className={`tm-l ${l.kind}`}>
-      {text}
-    </div>
-  )
+  return <div className={`tm-l ${l.kind}`}>{questionOf(l)}</div>
 }
 
 /** The rest of a tool line: "+88" in green and "-4" in red, as a diff stat. */
-function Rest({ text }: { text: string }) {
+function Diff({ text }: { text: string }) {
   const parts = text.split(/(\+\d+|[−-]\d+\b)/)
   return (
     <span className="tm-rest">
@@ -96,19 +102,23 @@ function AskCard({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
         {!keys && loudOf(s) === pane && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
       </span>
       <p className="tm-big">{t.job!.pass.ask!.command}</p>
-      <Answers t={t} keys={keys} />
+      <Answers s={s} t={t} keys={keys} />
     </div>
   )
 }
 
-/** Yes and No to a permission prompt; with the keys here, on 1 and 2 (Y and N would be letters of the prompt). */
-export function Answers({ t, keys }: { t: Terminal; keys: boolean }) {
+/**
+ * Yes and No to a permission prompt, and Claude between them, holding the question up; with the keys here they are on 1 and 2
+ * (Y and N would be letters of the prompt).
+ */
+export function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
   const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
   return (
     <span className="two" data-keeps-keys>
       <button className="yes" onClick={answer(true)}>
         Yes{keys && <kbd className="sm-cap">1</kbd>}
       </button>
+      <Holds s={s} t={t} />
       <button className="no" onClick={answer(false)}>
         No{keys && <kbd className="sm-cap">2</kbd>}
       </button>
@@ -133,14 +143,21 @@ function heldText(state: TermState): string | null {
   }
 }
 
-/** A session that has printed nothing yet opens as Claude Code does: who it is, how it runs, where, and an ask. */
-function Welcome({ s }: { s: GameState }) {
+/** The room over him for what he said and for the last receipt, in px. */
+const WORDS = 150
+
+/** Nothing to do: he sleeps in the middle of the free room, and the last thing he said hangs over him. */
+function Rest({ s, t, at }: { s: GameState; t: Terminal; at: Room }) {
+  const size = Math.max(1, Math.floor(Math.min((at.w - 40) / SLEEPER.w, (at.h - WORDS) / SLEEPER.h, 6)))
+  const said = lastSaid(t)
+  const receipt = [...t.lines].reverse().find((l) => l.kind === 'receipt')
   return (
-    <div className="tm-welcome">
-      <b>✻ Claude</b> {s.agents.fast ? 'fast' : 'regular'}
-      <br />
-      ~/{PROJECT}
-      <p>Tell me what to build.</p>
+    <div className="tm-rest-box" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}>
+      {receipt && <LogLine l={receipt} />}
+      <p className={`tm-says ${said.kind}`}>{questionOf(said)}</p>
+      <div style={{ position: 'relative', alignSelf: 'stretch', height: size * SLEEPER.h, marginTop: 14 - size * SLEEPER.air, marginBottom: 'auto' }}>
+        <Sleeper s={s} t={t} size={size} />
+      </div>
     </div>
   )
 }
@@ -156,8 +173,9 @@ const CAM_GAP = 4
  * log lines ran under the cam) and the room beside the cam is used (verify-desk-w3k-r1: the log started under the cam
  * across its whole width, and a full-frame terminal's top left stood empty): a float the cam's height on the cam's
  * side, from its edge to the log's, where the cam lies in the log as laid out. The log hangs from its foot, so where
- * its top lies turns on how its lines wrap beside the float: a few passes settle it, one read when nothing moved. It
- * runs on each draw and again as the log's box changes size, as it does while it glides to its new place.
+ * its top lies turns on how its lines wrap beside the float: from no float, a few passes settle it (a float left standing
+ * from longer lines would hold the box open under shorter ones). It runs on each draw and again as the log's box changes
+ * size, as it does while it glides to its new place.
  */
 function useUnderCam(cover: Cover | null) {
   const log = useRef<HTMLDivElement>(null)
@@ -187,7 +205,9 @@ function useUnderCam(cover: Cover | null) {
     const camFoot = Math.min(foot, cover.y + cover.h + CAM_GAP)
     const onRight = cover.x + cover.w / 2 > (left + right) / 2
     const width = Math.ceil(onRight ? right - cover.x + CAM_GAP : cover.x + cover.w + CAM_GAP - left)
-    for (let pass = 0; pass < 4; pass++) {
+    f.style.height = '0'
+    f.dataset.at = ''
+    for (let pass = 0; pass < 5; pass++) {
       const top = foot - inner.offsetHeight
       const y0 = Math.max(0, camTop - top)
       const y1 = camFoot - top
@@ -224,7 +244,6 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; focused: boolean;
       <div className="tm-log" data-nofit ref={refs.log}>
         <div className="tm-lines" ref={refs.lines}>
           <i className="tm-log-cam" ref={refs.cam} aria-hidden />
-          {t.lines.length === 0 && <Welcome s={s} />}
           {/* The card says what it asks. */}
           {t.lines.map((l, i) => (state === 'ask' && l.kind === 'ask' && i === t.lines.length - 1 ? null : <LogLine key={i} l={l} />))}
           {flash && (
@@ -238,8 +257,6 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; focused: boolean;
           {state === 'ask' && <AskCard s={s} t={t} keys={focused} />}
         </div>
       </div>
-      {/* Over the log and not the prompt: the next one can be typed while he blows the smoke off. */}
-      {t.scene?.kind === 'oneshot' && <OneShot sec={AGENTS.sceneSec - t.scene.left} />}
     </div>
   )
 }
@@ -249,10 +266,23 @@ const KEEP = 64
 /** Beside a face with less room than this a line is no line: the terminal ends over the face instead. */
 const LEAST_BESIDE = 170
 
+/** What your face covers of this terminal at the size it has now, a light's size too: the scenes leave it free. */
+function faceOver(s: GameState, pane: string): Room | null {
+  const slot = slots(s).find((x) => x.pane === pane)
+  if (!slot || !faceCut(s) || peopleOn(s)) return null
+  const f = faceBox(s)
+  const w = Math.round(f.h * FACE_HEAD)
+  const from = Math.max(slot.x, f.x === 0 ? 0 : grid().sw - w)
+  const to = Math.min(slot.x + slot.w, f.x === 0 ? w : grid().sw)
+  return to - from < 8 ? null : { x: from - slot.x, y: f.y, w: to - from, h: f.h }
+}
+
 export default function TerminalBody({ pane, focused }: BodyProps) {
   const s = useGame()
   const typist = useTypist(pane as TermId)
   const box = useRef<HTMLDivElement>(null)
+  const foot = useRef<HTMLDivElement>(null)
+  const top = useRef<HTMLDivElement>(null)
   const t = termOf(s, Number(pane.slice(5)))
   if (!t) return <div className="sm-term gone">This terminal is closed.</div>
   const state = termState(s, t)
@@ -260,24 +290,45 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const wide = box.current?.offsetWidth ?? Infinity
   const over = cover !== null && wide - cover.w < LEAST_BESIDE
   const hands = handsSay(s, t, typist)
-  // The foot stands beside your face.
-  const foot = cover && !over ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined
+  const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
+  const made = finishedIn(s, t.id)
+  const face = faceOver(s, pane)
+  const idle = !t.job && !justDone(t)
+  // The free room for him alone, between the top and the foot.
+  const el = box.current
+  const all: Room | null = el && {
+    x: 0,
+    y: (top.current?.offsetTop ?? 0) + (top.current?.offsetHeight ?? 0),
+    w: el.offsetWidth,
+    h: (foot.current?.offsetTop ?? el.offsetHeight) - (top.current?.offsetTop ?? 0) - (top.current?.offsetHeight ?? 0),
+  }
   return (
     <div className="sm-term" ref={box} data-state={state} style={over ? { paddingBottom: cover.h } : undefined}>
-      <header className="tm-job" data-grip>
-        <b>{jobName(s, t)}</b>
-        <Left s={s} t={t} />
-      </header>
-      <Passes t={t} />
-      <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} />
-      <div className="tm-foot" style={foot}>
+      <div className="tm-top" data-grip ref={top}>
+        {!idle && <Work s={s} t={t} />}
+        <header className="tm-job">
+          <b>{jobName(s, t)}</b>
+          <Left s={s} t={t} />
+        </header>
+      </div>
+      {idle ? <div className="tm-log-box" /> : <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} />}
+      {/* The foot stands beside your face. */}
+      <div className="tm-foot" ref={foot} style={cover && !over ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined}>
         <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
         <div className="tm-hands">
-          <span className={hands.warn ? 'warn' : ''}>{hands.text}</span>
-          <Tools s={s} t={t} typist={typist} />
+          {hands ? <span className="warn">{hands}</span> : <Length t={t} />}
+          <Tools s={s} />
         </div>
       </div>
-      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} />}
+      {idle && all && !made && !scene && <Rest s={s} t={t} at={roomBeside(all, over ? null : cover, SLEEPER.w, SLEEPER.h, WORDS)} />}
+      {made && all && (
+        <div className="tm-made-box" style={{ top: all.y, height: all.h }}>
+          <Finish s={s} f={made} at={roomBeside({ ...all, y: 0 }, face && { ...face, y: face.y - all.y }, 100, 92)} />
+        </div>
+      )}
+      {/* Over the log and not the prompt: the next one can be typed while he blows the smoke off. */}
+      {scene?.kind === 'oneshot' && all && <OneShot sec={scene.sec} face={face} tall={all.y + all.h} />}
+      {scene?.kind === 'crash' && <Crash words={CRASHES[scene.pick]!} sec={scene.sec} face={face} />}
     </div>
   )
 }

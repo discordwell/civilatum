@@ -192,17 +192,17 @@ const HAMMER: Rows = [
 ]
 const HAMMER_INK: Inks = { w: INK.wood, s: INK.steel, d: INK.steelDark, l: INK.cream }
 
-const MUG: Rows = ['wwwwwww..', 'wbbbbbwww', 'wwwwwww.w', 'wwwwwww.w', 'wwwwwwwww', 'wwwwwww..', '.sssss...']
+const MUG: Rows = ['wwwwwwwww...', 'wbbbbbbbw...', 'wwwwwwwwwwww', 'wwwwwwwww..w', 'wwwwwwwww..w', 'wwwwwwwwwwww', 'wwwwwwwww...', 'wwwwwwwss...', '.sssssss....']
 const MUG_INK: Inks = { w: '#eef3f3', b: '#4a2c1e', s: '#aebcbd' }
 
-/** A flag on its pole, planted at (x, ground) for `t` seconds: it goes in, and waves. */
+/** A flag on its pole, planted at (x, ground) for `t` seconds: it goes in, and waves back over what is done. */
 export function drawFlag(g: Ctx, x: number, ground: number, t: number, ink: string = INK.good, dark: string = INK.goodDark): void {
   const up = Math.round(6 * (1 - outBack(span(t, 0, 0.18))))
   const top = ground - 25 - up
   box(g, x - 1, top, 2, 25 + up, INK.cream)
   for (let i = 0; i < 15; i++) {
     const wave = Math.round(Math.sin(i * 0.55 - t * 5) * (i / 9))
-    box(g, x + 1 + i, top + 1 + wave, 1, 10, i % 7 < 5 ? ink : dark)
+    box(g, x - 2 - i, top + 1 + wave, 1, 10, i % 7 < 5 ? ink : dark)
   }
 }
 
@@ -213,7 +213,7 @@ function snores(g: Ctx, x: number, y: number, t: number): void {
     const u = (t * 0.32 + i / 3) % 1
     const k = u < 0.4 ? 1 : 2
     g.globalAlpha = Math.min(1, u * 8) * (1 - u) ** 0.6
-    turned(g, Z, { z: '#cfe3e6' }, [2, 2], x + u * 16 + Math.round(Math.sin(u * 9) * 2), y - u * 22, 0, k)
+    turned(g, Z, { z: '#cfe3e6' }, [2, 2], x + u * 8 + Math.round(Math.sin(u * 9) * 2), y - u * 26, 0, k)
     g.globalAlpha = 1
   }
 }
@@ -223,10 +223,10 @@ function snores(g: Ctx, x: number, y: number, t: number): void {
 /**
  * hammer: at work, a step and a blow, `dir` the way he goes. walk, march (the hammer on his shoulder, very sure of it).
  * plant: once, in half a second, a flag goes in at his hand. hold: both hands up, for what he shows. lift: the same, glad.
- * coffee, broke (pockets out), sleep. fall: he notices, then he drops, turning. For the gunslinger's hat: climb, pull (a
+ * coffee, broke (pockets out), sleep, sit (awake again). fall: he notices, then he drops, turning. For the gunslinger's hat: climb, pull (a
  * lever that stands at his right hand, PULL_SEC a pull), tip (once).
  */
-export type ClaudePose = 'stand' | 'walk' | 'hammer' | 'march' | 'plant' | 'hold' | 'lift' | 'coffee' | 'broke' | 'sleep' | 'fall' | 'climb' | 'pull' | 'tip'
+export type ClaudePose = 'stand' | 'walk' | 'hammer' | 'march' | 'plant' | 'hold' | 'lift' | 'coffee' | 'broke' | 'sleep' | 'sit' | 'fall' | 'climb' | 'pull' | 'tip'
 
 /** Where he stands, the way he faces, and what he wears. */
 export interface Place {
@@ -234,6 +234,7 @@ export interface Place {
   ground: number
   dir?: 1 | -1
   hat?: Hat
+  reach?: number // plant: how far from his middle the flag goes in; FLAG_REACH at the most
 }
 
 /** Where his hands and the top of his head are, on the same canvas, for what is drawn with him. */
@@ -243,6 +244,8 @@ export interface Spots {
   right: [number, number]
 }
 
+export const FLAG_REACH = 27
+export const PLANT_SEC = 0.8
 export const HAMMER_SEC = 0.62
 export const PULL_SEC = 1.3
 /** He hangs in the air this long before he falls. */
@@ -251,7 +254,7 @@ const NOTICE = 0.55
 const blinks = (t: number): boolean => t % 3.4 > 3.28
 
 function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
-  const p = standing(at.x, at.ground, at.hat ?? (pose === 'hammer' || pose === 'march' ? 'hard' : 'none'))
+  const p = standing(at.x, at.ground, at.hat ?? (pose === 'hammer' || pose === 'march' || pose === 'plant' ? 'hard' : 'none'))
   if (blinks(t)) p.eyes = 'shut'
   const wave = Math.sin(t * 12)
   switch (pose) {
@@ -274,7 +277,7 @@ function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
       p.eyes = down && u < 0.75 ? 'shut' : p.eyes
       p.mouth = 'small'
       p.left = [-24, 7]
-      p.right = down ? [25, 4] : [22 - 2 * span(u, 0, 0.5), 2 - 14 * outCubic(span(u, 0.1, 0.55))]
+      p.right = down ? [25, 4] : [24, 4 - 12 * outCubic(span(u, 0.1, 0.55))]
       break
     }
     case 'march':
@@ -295,7 +298,7 @@ function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
       p.look = 1
       p.mouth = t > 0.3 ? 'grin' : 'none'
       p.eyes = t > 0.45 ? 'happy' : 'open'
-      p.right = [27, -16 + 18 * u]
+      p.right = [at.reach ?? FLAG_REACH, -16 + 18 * u]
       break
     }
     case 'hold':
@@ -315,7 +318,7 @@ function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
       p.sits = true
       p.eyes = sip > 0.3 ? 'shut' : p.eyes
       p.left = [-23, 9]
-      p.right = [22 - 14 * sip, 7 - 4 * sip]
+      p.right = [24 - 17 * sip, 7 - 5 * sip]
       p.mouth = sip > 0.2 ? 'none' : 'smirk'
       break
     }
@@ -325,6 +328,10 @@ function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
       p.squash = 1
       p.left = [-31, -1]
       p.right = [31, -1]
+      break
+    case 'sit':
+      p.sits = true
+      p.mouth = 'small'
       break
     case 'sleep':
       p.sits = true
@@ -416,7 +423,7 @@ export function drawClaude(g: Ctx, pose: ClaudePose, t: number, at: Place): Spot
   arm(g, p.x - 18, armY + 2, handL[0], handL[1])
   if (pose === 'hammer') {
     const u = (t / HAMMER_SEC) % 1
-    const a = u > 0.62 ? 0.5 : u < 0.1 ? 0.5 - 2 * u : -2.1 * outCubic(span(u, 0.1, 0.55)) + 0.3 * (1 - span(u, 0.1, 0.55))
+    const a = u > 0.62 ? 0.5 : u < 0.1 ? 0.5 - 2 * u : 0.3 - 2.2 * outCubic(span(u, 0.1, 0.55))
     turned(g, HAMMER, HAMMER_INK, [1, 3], handR[0], handR[1], a, 1.6)
     arm(g, p.x + 18, armY + 2, handR[0], handR[1])
     const hit = u - 0.62
@@ -427,14 +434,14 @@ export function drawClaude(g: Ctx, pose: ClaudePose, t: number, at: Place): Spot
         box(g, handR[0] + 20 + Math.cos(b) * d, p.ground - 1 + Math.sin(b) * d, 2, 2, i % 2 ? INK.cream : INK.band)
       }
   } else if (pose === 'coffee') {
-    sprite(g, MUG, MUG_INK, handR[0] - 3, handR[1] - 9)
+    sprite(g, MUG, MUG_INK, handR[0] - 4, handR[1] - 11)
     arm(g, p.x + 18, armY + 2, handR[0], handR[1])
     for (let i = 0; i < 6; i++) {
       const u = (t * 0.45 + i / 6) % 1
-      puff(g, handR[0] + Math.sin(u * 7 + i) * 2, handR[1] - 11 - u * 15, 0.9 + u * 1.3, '#dfe8e9', (1 - u) * 0.6)
+      puff(g, handR[0] + Math.sin(u * 7 + i) * 2, handR[1] - 13 - u * 15, 1 + u * 1.5, '#dfe8e9', (1 - u) * 0.6)
     }
   } else if (pose === 'plant') {
-    if (t < 0.3) drawFlag(g, handR[0], handR[1] + 14, 1)
+    drawFlag(g, handR[0], t < 0.3 ? handR[1] + 14 : p.ground, t < 0.3 ? 1 : t - 0.3)
     arm(g, p.x + 18, armY + 2, handR[0], handR[1])
   } else arm(g, p.x + 18, armY + 2, handR[0], handR[1])
   if (pose === 'sleep') {
@@ -444,7 +451,7 @@ export function drawClaude(g: Ctx, pose: ClaudePose, t: number, at: Place): Spot
       puff(g, p.x + 5 + b, bodyY + 15, b, '#a8dbe6', 0.85)
       box(g, p.x + 4 + b, bodyY + 14 - b / 2, 1, 1, '#ffffff')
     }
-    snores(g, p.x + 20, top - 4, t)
+    snores(g, p.x + 28, top + 7, t)
   }
   if (pose === 'broke') {
     // A moth lived there.

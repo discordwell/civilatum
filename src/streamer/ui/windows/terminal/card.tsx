@@ -1,6 +1,6 @@
-// A terminal off the stream, a card in the work row: what it builds, one thick bar with the seconds left, what it does now,
-// and the line to type. A permission prompt or a wrong turn takes the card; the loud one (live/loud.ts) is solid amber and
-// wears its key.
+// A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds left,
+// what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one (live/loud.ts) is
+// solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
 import type { CSSProperties } from 'react'
 import { CRASHES, WRONG_TURNS } from '../../../content/coding'
 import { AGENTS, showingTurn, termOf } from '../../../sim/systems/agents'
@@ -12,18 +12,19 @@ import type { Lift } from '../../desk/Row'
 import { keyCap } from '../../KeyCap'
 import { Answers } from './body'
 import { Crash } from './scenes/Crash'
-import { flashOf } from './events'
-import { Left, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './parts'
+import { Guy } from './scenes/Guy'
+import { OneShot } from './scenes/OneShot'
+import { finishedIn, flashOf } from './events'
+import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName, turnLeft } from './parts'
 import { useTypist } from './typist'
-import { termState, toolParts } from './view'
+import { lastSaid, questionOf, termState, toolParts } from './view'
 
 /** What Claude is at, in its own words: the last line that says something. */
 function nowOf(t: Terminal): string {
   const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== ''
-  const last = [...t.lines].reverse().find(says)
-  if (!last) return 'Tell me what to build.'
+  const last = t.job ? ([...t.lines].reverse().find(says) ?? lastSaid(t)) : lastSaid(t)
   const p = last.kind === 'tool' ? toolParts(last.text) : null
-  const text = p ? p.rest || p.arg : last.text.replace(/^\?\s*/, '').replace(/\s*\[Y\] \[N\]$/, '')
+  const text = p ? p.rest || p.arg : questionOf(last)
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
@@ -40,7 +41,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
   const focused = s.desk.focus === pane
   const asks = state === 'ask' || state === 'steer'
   const name = jobName(s, t)
-  const flash = flashOf(s, t.id)
+  const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const done = !t.job && t.lines.length > 0
   const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${small ? ' small' : ''}`
   const press = {
@@ -58,7 +59,15 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
         <Num pane={pane} />
       </div>
     )
-  if (state === 'ask')
+  const made = finishedIn(s, t.id)
+  if (made || scene?.kind === 'oneshot')
+    return (
+      <div className={cls} {...press}>
+        {made ? <Finish s={s} f={made} /> : <OneShot sec={scene!.sec} />}
+        <Num pane={pane} />
+      </div>
+    )
+  if (state === 'ask' && !scene)
     return (
       <div className={cls} data-state={state} {...press}>
         <div className="head">
@@ -66,21 +75,23 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
           {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
         </div>
         <b className={bigOf(t.job!.pass.ask!.command)}>{t.job!.pass.ask!.command}</b>
-        <Answers t={t} keys={focused} />
+        <Answers s={s} t={t} keys={focused} />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}
       </div>
     )
   const turn = state === 'steer' ? showingTurn(t.job)! : null
-  if (turn)
+  if (turn && !scene)
     return (
       <div className={cls} data-state={state} {...press}>
-        <div className="head">
-          Wrong turn
-          <span className="run" style={{ '--f': turnLeft(t).toFixed(3) } as CSSProperties}>
-            <i />
-          </span>
-          {Math.ceil(turn.left)} s{!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
+        <div className="head turn">
+          <span>Wrong turn</span>
+          <div className="tm-work">
+            <Guy s={s} t={t} />
+            <span className="run" style={{ '--f': turnLeft(t).toFixed(3) } as CSSProperties} />
+          </div>
+          <em>{Math.ceil(turn.left)} s</em>
+          {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
         </div>
         <b className="big">{WRONG_TURNS.find((w) => w.id === turn.id)?.turn}</b>
         <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
@@ -88,19 +99,23 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
         {focused && <Hand onAir={false} />}
       </div>
     )
+  // The line under the bar: a moment, else what the hands should know, else the name.
+  const flash = flashOf(s, t.id)
   const hands = focused ? handsSay(s, t, typist) : null
   return (
     <div className={cls} data-state={state} {...press}>
+      <Work s={s} t={t} />
       <div className="job">
-        <b>{name}</b>
+        {flash ? <b className={`flash ${flash.tone}`}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b>{name}</b>}
         <Left s={s} t={t} />
       </div>
-      {t.job && <Passes t={t} />}
-      <p className={`now${hands?.warn ? ' warn' : ''}`} data-nofit>{flash ? `${flash.head} ${flash.line ?? ''}` : hands && (hands.warn || t.prompt.at > 0) ? hands.text : nowOf(t)}</p>
+      <p className="now" data-nofit>
+        {flash?.line ?? nowOf(t)}
+      </p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
-      <Tools s={s} t={t} typist={typist} />
-      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} />}
-      {t.scene?.kind === 'oneshot' && <b className="oneshot">ONESHOT</b>}
+      {focused && !hands && <Length t={t} />}
+      <Tools s={s} />
+      {scene && <Crash words={CRASHES[scene.pick]!} sec={scene.sec} card />}
       <Num pane={pane} />
       {focused && <Hand onAir={false} />}
     </div>

@@ -1,20 +1,16 @@
-// What a terminal window shows, read off the sim as a player reads the screen: its state, the passes in its header, the
-// prompt line split around the cursor, a tool line's parts. And what a key does in a
-// focused terminal, as actions. Pure: the body draws these, and no rule lives here.
+// What a terminal window shows, read off the sim as a player reads the screen: its state, the prompt line split around the
+// cursor, a tool line's parts, what Claude said last. And what a key does in a focused terminal, as actions. Pure: the body
+// draws these, and no rule lives here.
 import { FEATURES } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import { cursorAt, keyedChars, typesText } from '../../../../ui/typing/model'
 import {
-  AGENTS,
-  jobLeft,
   lettersToSend,
-  nextSlamSec,
   showingTurn,
-  speedOf,
   termOf,
   ticketFor,
 } from '../../../sim/systems/agents'
-import type { PromptLine, Terminal } from '../../../sim/systems/agents/types'
+import type { Line, PromptLine, Terminal } from '../../../sim/systems/agents/types'
 import type { Action, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
 
@@ -41,44 +37,9 @@ export function termState(s: GameState, t: Terminal): TermState {
 /** The feature the terminal is on: its job's, else the ticket its next prompt would take. */
 export const featureOf = (s: GameState, t: Terminal): FeatureId | null => t.job?.feature ?? ticketFor(s, t)
 
-/** One pass of the job in the header: the lit one carries its seconds left. */
-export interface Pip {
-  state: 'done' | 'lit' | 'wait' | 'todo'
-  left: number | null
-}
-
-/** The job's passes, or, idle, the ones a prompt would run. */
-export function pips(s: GameState, t: Terminal): Pip[] {
-  const job = t.job
-  const n = Math.ceil((job?.sec ?? AGENTS.jobSec) / AGENTS.passSec)
-  const at = job ? Math.floor(job.pass.from / AGENTS.passSec) : -1
-  // A wrong turn on screen does not stop the pass; a question, PAUSE IT or a hold does.
-  const held = termState(s, t)
-  const waiting = held === 'ask' || held === 'paused' || held === 'money'
-  return Array.from({ length: n }, (_, i) => ({
-    state: !job || i > at ? 'todo' : i < at ? 'done' : waiting ? 'wait' : 'lit',
-    left: job && i === at ? Math.max(0, job.reread + (job.pass.to - job.done) / speedOf(s)) : null,
-  }))
-}
-
-/**
- * A busy terminal, before Enter interrupts it (play-w3f: a new player typed the next prompt while a job ran, sent it,
- * and lost it): the job's seconds still to work, and what Enter would cost, the prompt spent and the re-read the sim's
- * slam would bill. `short`: keys still to press before Enter sends at all (verify-teach-w3g-r1: from the first key
- * the band said Enter interrupts, but under the shortest prompt Enter is refused and interrupts nothing). Null while
- * idle, and while the prompt is a steer (Enter there saves the wrong turn).
- */
-export interface BusyNote {
-  left: number // seconds of work the job has left, at this speed
-  reread: number // seconds the next slam re-reads
-  short: number // keys still to press before Enter sends at all (keysToSend)
-}
-
-export function busyNote(s: GameState, t: Terminal): BusyNote | null {
-  const job = t.job
-  if (!job || t.prompt.kind === 'steer') return null
-  return { left: Math.max(0, jobLeft(s, job)), reread: nextSlamSec(t), short: keysToSend(t.prompt) }
-}
+/** A prompt has just ended: the bar stands a moment longer, whole, for its last flag. */
+const LAST_FLAG_SEC = 1.8
+export const justDone = (t: Terminal): boolean => !t.job && t.idleSec < LAST_FLAG_SEC && t.lines.some((l) => l.kind === 'receipt')
 
 /**
  * Keys still to press before Enter sends a prompt: of the characters the sim still wants typed (lettersToSend), the
@@ -126,9 +87,40 @@ export function toolParts(text: string): { verb: string; arg: string; rest: stri
   return m ? { verb: m[1]!, arg: m[2]!, rest: m[3]! } : null
 }
 
-/** A department and a feature name for the header. */
-export function ticketLabel(f: FeatureId | null): { dept: string; name: string } {
-  return f ? { dept: FEATURES[f].department, name: FEATURES[f].name } : { dept: 'Idle', name: 'nothing open' }
+/** A permission prompt's line comes as "? Allow: ... [Y] [N]"; the question mark and the answers are drawn. */
+export const questionOf = (l: Line): string => (l.kind === 'ask' ? l.text.replace(/^\?\s*/, '').replace(/\s*\[Y\] \[N\]$/, '') : l.text)
+
+/** What Claude said last, to you. A new session has said one thing. */
+export function lastSaid(t: Terminal): Line {
+  const says = (l: Line): boolean => l.kind === 'reply' || l.kind === 'ask' || l.kind === 'error' || l.kind === 'warn'
+  return [...t.lines].reverse().find(says) ?? { kind: 'ask', text: 'Tell me what to build.' }
+}
+
+/** Enter sends the prompt now, and interrupts nothing. */
+export const canSend = (t: Terminal): boolean => t.prompt.at > 0 && keysToSend(t.prompt) === 0 && (!t.job || t.prompt.kind === 'steer')
+
+/** What it is on, by name. */
+export const nameOf = (f: FeatureId | null): string => (f ? FEATURES[f].name : 'Nothing open')
+
+/** A place inside a terminal on the stream, in its own pixels. */
+export interface Room {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/**
+ * The part of `all` your face leaves free: beside it or above it, whichever has more room for a picture `w` by `h` with
+ * `over` pixels of words on top of it.
+ */
+export function roomBeside(all: Room, face: Room | null, w: number, h: number, over = 0): Room {
+  if (!face) return all
+  const left = face.x + face.w / 2 > all.x + all.w / 2
+  const beside = left ? { ...all, w: face.x - all.x } : { ...all, x: face.x + face.w, w: all.x + all.w - face.x - face.w }
+  const above = { ...all, h: face.y - all.y }
+  const fits = (r: Room): number => Math.min(r.w / w, (r.h - over) / h)
+  return fits(beside) >= fits(above) ? beside : above
 }
 
 /**

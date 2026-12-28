@@ -21,17 +21,30 @@
   image-rendering: pixelated;
 }
 
-/* ---------- the crash ---------- */
-.tmx-crash::after {
-  content: '';
+/* ---------- the pixel Claude (Guy.tsx): his picture stands on the foot of its box ---------- */
+.tmx-px {
   position: absolute;
   inset: 0;
-  z-index: 8;
+  overflow: hidden;
   pointer-events: none;
-  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 5px);
-  opacity: 0.17;
-  mix-blend-mode: screen;
 }
+.tmx-px canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  image-rendering: pixelated;
+}
+
+/* On the bar, and over the crash as he drops off it. */
+.tmx-guy {
+  bottom: var(--bar);
+}
+.tmx-guy.falls {
+  z-index: 21;
+  bottom: calc(var(--bar) - 320px);
+}
+
+/* ---------- the crash ---------- */
 .tmx-crash {
   color: #ffe7e4;
   background:
@@ -40,81 +53,100 @@
     #090306;
   font-family: var(--sm-mono);
 }
+.tmx-crash.early {
+  background: rgba(120, 8, 26, 0.35);
+}
 .tmx-crash::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
-  border: max(2px, 0.55cqw) solid #db1738;
-  box-shadow: inset 0 0 0 max(2px, 0.35cqw) rgba(255, 34, 62, 0.24), inset 0 0 8cqw rgba(176, 8, 28, 0.18);
+  border: 3px solid #db1738;
+  border-radius: inherit;
+  box-shadow: inset 0 0 8cqw rgba(176, 8, 28, 0.18);
+}
+.tmx-crash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 5px);
+  opacity: 0.17;
+  mix-blend-mode: screen;
 }
 .tmx-crash-safe {
   position: absolute;
   z-index: 3;
-  inset: 0 auto 0 0;
-  width: 64%;
+  inset: 0;
   min-width: 0;
-  box-sizing: border-box;
-  padding: 8% 2% 4.5% 5%;
+  padding: clamp(18px, 6cqh, 48px) clamp(16px, 4cqw, 48px) clamp(16px, 4cqh, 32px);
   display: flex;
   flex-direction: column;
 }
 .tmx-crash-head {
   flex: none;
-  max-width: 100%;
   margin: 0;
   color: #ff3954;
   font-family: var(--sm-font);
   font-stretch: var(--sm-wide);
-  font-size: clamp(24px, 7.6cqw, 94px);
+  font-size: clamp(28px, 9.4cqw, 92px);
   font-weight: 800;
-  letter-spacing: -0.055em;
-  line-height: 0.92;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
   text-wrap: balance;
-  text-shadow: 0.11cqw 0.11cqw 0 #690d20, 0 0 2cqw rgba(255, 31, 68, 0.36);
+  text-shadow: 0.05em 0.05em 0 #690d20;
+}
+.tmx-crash-head.long {
+  font-stretch: 88%;
+  letter-spacing: -0.03em;
+}
+.tmx-crash-head.one {
+  width: max-content;
+  white-space: nowrap;
 }
 .tmx-crash-taunts {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: clamp(4px, 1.1cqh, 13px);
-  padding: 4% 0 2%;
+  justify-content: flex-end;
+  gap: 0.5em;
+  padding: 12px 0;
+  overflow: hidden;
+  font-size: clamp(var(--t14), 3.4cqw, 38px);
 }
 .tmx-crash-taunt {
   flex: none;
-  max-width: 100%;
   margin: 0;
-  padding-left: 0.48em;
-  border-left: max(3px, 0.45cqw) solid #ff3954;
-  color: #ffe7e4;
-  font-size: clamp(14px, 4cqw, 38px);
+  padding-left: 0.55em;
+  border-left: 0.16em solid #8f1028;
+  color: #c79a99;
+  font-size: 0.8em;
+  font-stretch: 85%;
   font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-  text-shadow: 0.08cqw 0.08cqw 0 #4e0b1b;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+.tmx-crash-taunt.newest {
+  border-left-color: #ff3954;
+  color: #ffe7e4;
+  font-size: 1em;
 }
 .tmx-crash-footer {
   flex: none;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 1.2cqw;
-  min-width: 0;
+  gap: 6px 12px;
   color: #ff9aa2;
-  font-size: clamp(11px, 2.1cqw, 22px);
-  letter-spacing: 0.05em;
+  font-size: var(--t12);
+  font-stretch: 85%;
 }
 .tmx-crash-footer code {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tmx-crash-restart {
-  position: relative;
-  height: clamp(12px, 2.4cqh, 22px);
+  height: 14px;
   overflow: hidden;
   border: 1px solid #8f1028;
   background: #210713;
@@ -123,100 +155,89 @@
   display: block;
   height: 100%;
   background: repeating-linear-gradient(135deg, #ff3151 0 7px, #ff5e63 7px 12px);
-  box-shadow: 0 0 1.4cqw rgba(255, 30, 64, 0.65);
 }
 .tmx-crash-restart-label {
   white-space: nowrap;
   color: #ff4058;
   font-weight: 800;
 }
+
+/* Your face has most of it: the headline runs over the face's head, under the light's word, and the rest stands beside it. */
+.tmx-crash-strip {
+  position: absolute;
+  z-index: 3;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  transform-origin: 0 100%;
+}
+.tmx-crash.over .tmx-crash-head {
+  font-size: calc(var(--t32) * 1.2);
+  padding-bottom: 3px;
+}
+.tmx-crash.over .tmx-crash-safe {
+  padding: 12px 8px 16px 16px;
+}
+.tmx-crash.over .tmx-crash-taunts {
+  font-size: calc(var(--t14) * 1.2);
+}
+.tmx-crash.over .tmx-crash-footer {
+  grid-template-columns: 1fr;
+}
+
+/* A card: one line, one taunt. */
+.tmx-crash.card .tmx-crash-safe {
+  padding: calc(var(--t14) * 1.2);
+}
+.tmx-crash.card .tmx-crash-head {
+  font-size: calc(var(--t32) * 1.15);
+}
+.tmx-crash.card .tmx-crash-taunts {
+  justify-content: center;
+  padding: 4px 0;
+  font-size: var(--t20);
+}
+.tmx-crash.card .tmx-crash-taunt:not(.newest) {
+  display: none;
+}
+.tmx-crash.card .tmx-crash-footer {
+  grid-template-columns: 1fr auto;
+}
+
+/* As it goes down: strips of it slip sideways. */
 .tmx-crash-tear {
   position: absolute;
   z-index: 6;
   inset: 0;
   overflow: hidden;
-  color: #ffeced;
-  font-family: var(--sm-font);
+  font: 800 clamp(20px, 7.6cqw, 94px) / 0.92 var(--sm-font);
   font-stretch: var(--sm-wide);
-  font-size: clamp(20px, 7.6cqw, 94px);
-  font-weight: 800;
-  line-height: 0.92;
   mix-blend-mode: screen;
-  pointer-events: none;
 }
 .tmx-crash-tear-band {
   position: absolute;
   left: 4%;
   width: 60%;
+  height: 0.76em;
   overflow: hidden;
   white-space: nowrap;
   background: #e51e40;
   color: #fff5f2;
-  clip-path: inset(0 0 0 0);
 }
 .tmx-crash-tear-band-one {
   top: 12%;
-  height: 0.76em;
   clip-path: inset(9% 0 40% 0);
 }
 .tmx-crash-tear-band-two {
-  top: 24%;
-  height: 0.76em;
+  top: 34%;
   clip-path: inset(43% 0 16% 0);
 }
 .tmx-crash-tear-band-three {
   top: 77%;
-  height: 0.6em;
-  color: #ff9ca8;
-  font-family: var(--sm-mono);
-  font-size: 0.28em;
-  letter-spacing: 0.15em;
+  height: 0.4em;
   clip-path: inset(10% 0 30% 0);
-}
-
-/* The webcam lies over the top right of a terminal that fills the stream: the headline keeps left of it, the rest does not. */
-@container (min-width: 520px) {
-  .tmx-crash-safe {
-    width: 100%;
-    padding-right: 6%;
-  }
-  .tmx-crash-head {
-    width: 62%;
-    font-size: clamp(40px, 9.4cqw, 104px);
-  }
-  .tmx-crash-taunt {
-    font-size: clamp(20px, 4.3cqw, 42px);
-  }
-}
-/* Off stream, or half of it: no webcam, so all of it is the headline's. */
-@container (max-width: 519px) {
-  .tmx-crash-safe {
-    width: 100%;
-    padding: 9% 5% 5%;
-  }
-  .tmx-crash-head {
-    font-size: 13.5cqw;
-  }
-  .tmx-crash-taunt {
-    font-size: 6.4cqw;
-  }
-  .tmx-crash-footer {
-    grid-template-columns: 1fr auto;
-    font-size: 11px;
-  }
-  .tmx-crash-restart {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    height: 12px;
-  }
-}
-@container (max-width: 519px) and (max-height: 480px) {
-  .tmx-crash-head {
-    font-size: 11cqw;
-  }
-  .tmx-crash-taunt:not(.tmx-crash-taunt-newest) {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

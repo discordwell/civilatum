@@ -1,9 +1,18 @@
-// The crash that has a terminal for fifteen seconds, and knows exactly whose fault it was.
+// The crash that has a terminal for fifteen seconds, and knows exactly whose fault it was. Claude hangs in the air for a
+// moment, then he drops (Guy.tsx) and this comes down behind him. On the stream it leaves your face free; a card has its
+// headline on one line and the newest taunt.
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Crash as Words } from '../../../../content/coding'
+import type { Room } from '../view'
 import './scenes.css'
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, n))
 const easeOut = (n: number): number => 1 - (1 - clamp01(n)) ** 3
+
+/** The screen comes down when he does (pixelClaude.ts). */
+const DROP = 0.5
+/** Beside your face there is this much room for the whole of it; with less the headline stands over the face. */
+const WIDE = 300
 
 function restartProgress(sec: number): number {
   if (sec < 10.2) return 0.9 * clamp01(sec / 10.2)
@@ -12,78 +21,82 @@ function restartProgress(sec: number): number {
   return 1
 }
 
-/**
- * `sec`: seconds since it went down, 0..15, about twenty new values a second.
- * It stands still while the game is paused.
- */
-export function Crash({ words, sec }: { words: Words; sec: number }) {
-  const t = Math.max(0, Math.min(15, sec))
-  const glitch = t < 0.85 ? 1 - clamp01(t / 0.85) : 0
-  const headlineSettle = easeOut(clamp01(t / 0.7))
-  const lineAt = (index: number): number => 1.15 + index * 2.02
-  const latest = words.lines.reduce((found, _line, index) => (t >= lineAt(index) ? index : found), -1)
-  const restart = restartProgress(t)
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
+/** The headline as large as it stands on one line, or as its style sheet has it. */
+function Head({ text, one }: { text: string; one: boolean }) {
+  const el = useRef<HTMLHeadingElement>(null)
+  useBeforePaint(() => {
+    const h = el.current
+    if (!h) return
+    h.style.fontSize = ''
+    if (!one) return
+    const most = parseFloat(getComputedStyle(h).fontSize)
+    h.style.fontSize = `${Math.floor(Math.min(1, h.parentElement!.clientWidth / h.scrollWidth) * most * 2) / 2}px`
+  })
   return (
-    <div className="tmx-crash" role="alert" aria-label={`${words.head} ${words.code}`}>
+    <h1 ref={el} className={`tmx-crash-head${one ? ' one' : ''}${text.length > 26 ? ' long' : ''}`}>
+      {text}
+    </h1>
+  )
+}
+
+/** `sec`: seconds since it went down, 0..15. It stands still while the game is paused. `face`: what your face covers of it. */
+export function Crash({ words, sec, card = false, face = null }: { words: Words; sec: number; card?: boolean; face?: Room | null }) {
+  const t = Math.max(0, Math.min(15, sec))
+  const glitch = 1 - clamp01(t / 0.95)
+  const lineAt = (index: number): number => 1.15 + index * 2.02
+  const said = words.lines.filter((_line, index) => t >= lineAt(index))
+  const restart = restartProgress(t)
+  const over = face !== null && Math.max(face.x, 0) < WIDE
+  const settled = easeOut((t - DROP) / 0.4)
+  const bands: [string, number, string][] = [
+    ['one', -7, words.head],
+    ['two', 11, words.head],
+    ['three', -15, card ? '' : words.code],
+  ]
+  const free = !face ? undefined : face.x > 0 ? { width: face.x } : { left: face.w }
+  return (
+    <div className={`tmx-crash${card ? ' card' : ''}${over ? ' over' : ''}${t < DROP ? ' early' : ''}`} role="alert" aria-label={`${words.head} ${words.code}`}>
       <div className="tmx-crash-tear" aria-hidden style={{ opacity: glitch }}>
-        <span
-          className="tmx-crash-tear-band tmx-crash-tear-band-one"
-          style={{ transform: `translateX(${glitch * -7}cqw)` }}
-        >
-          {words.head}
-        </span>
-        <span
-          className="tmx-crash-tear-band tmx-crash-tear-band-two"
-          style={{ transform: `translateX(${glitch * 11}cqw)` }}
-        >
-          {words.head}
-        </span>
-        <span
-          className="tmx-crash-tear-band tmx-crash-tear-band-three"
-          style={{ transform: `translateX(${glitch * -15}cqw)` }}
-        >
-          {words.code}
-        </span>
-      </div>
-      <div className="tmx-crash-safe">
-        <h1
-          className="tmx-crash-head"
-          style={{ transform: `translateY(${(1 - headlineSettle) * -2}cqh) scale(${0.88 + headlineSettle * 0.12})` }}
-        >
-          {words.head}
-        </h1>
-        <div className="tmx-crash-taunts" aria-live="polite">
-          {words.lines.map((line, index) => {
-            const start = lineAt(index)
-            const typed = easeOut((t - start) / 0.34)
-            const visible = t >= start
-            const newest = index === latest
-            return (
-              <p
-                className={`tmx-crash-taunt${newest ? ' tmx-crash-taunt-newest' : ''}`}
-                key={`${line}-${index}`}
-                style={{
-                  opacity: !visible ? 0 : newest ? 1 : 0.62,
-                  clipPath: `inset(0 ${100 - typed * 100}% 0 0)`,
-                  transform: `translateY(${visible ? 0 : 1.5}cqh)`,
-                }}
-              >
-                {line}
-              </p>
-            )
-          })}
-        </div>
-        <div className="tmx-crash-footer">
-          <code>{words.code}</code>
-          <div className="tmx-crash-restart" aria-label={`Restart ${Math.round(restart * 100)} percent`}>
-            <span className="tmx-crash-restart-fill" style={{ width: `${restart * 100}%` }} />
-          </div>
-          <span className="tmx-crash-restart-label">
-            {restart === 1 ? 'RESTARTED' : 'RESTARTING'} {Math.round(restart * 100)}%
+        {bands.map(([name, by, text]) => (
+          <span key={name} className={`tmx-crash-tear-band tmx-crash-tear-band-${name}`} style={{ transform: `translateX(${glitch * by}cqw)` }}>
+            {text}
           </span>
-        </div>
+        ))}
       </div>
+      {t >= DROP && (
+        <>
+          {over && (
+            <div className="tmx-crash-strip" style={{ height: face!.y, transform: `scale(${1.3 - 0.3 * settled})` }}>
+              <Head text={words.head} one />
+            </div>
+          )}
+          <div className="tmx-crash-safe" style={over ? { ...free, top: face!.y } : free}>
+            {!over && <Head text={words.head} one={card} />}
+            <div className="tmx-crash-taunts" aria-live="polite">
+              {said.map((line, index) => (
+                <p
+                  className={`tmx-crash-taunt${index === said.length - 1 ? ' newest' : ''}`}
+                  key={line}
+                  style={{ clipPath: `inset(0 ${100 - easeOut((t - lineAt(index)) / 0.34) * 100}% 0 0)` }}
+                >
+                  {line}
+                </p>
+              ))}
+            </div>
+            <div className="tmx-crash-footer">
+              {!card && <code>{words.code}</code>}
+              <div className="tmx-crash-restart" aria-label={`Restart ${Math.round(restart * 100)} percent`}>
+                <span className="tmx-crash-restart-fill" style={{ width: `${restart * 100}%` }} />
+              </div>
+              <span className="tmx-crash-restart-label">
+                {restart === 1 ? 'RESTARTED' : 'RESTARTING'} {Math.round(restart * 100)}%
+              </span>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }
