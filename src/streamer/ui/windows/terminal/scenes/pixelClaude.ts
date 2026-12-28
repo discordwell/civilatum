@@ -292,7 +292,7 @@ function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
       p.eyes = down && u < 0.75 ? 'shut' : p.eyes
       p.mouth = 'small'
       p.left = [-24, 7]
-      p.right = down ? [25, 4] : [24, 4 - 12 * outCubic(span(u, 0.1, 0.55))]
+      p.right = down ? [25, 4] : [26, 4 - 4 * outCubic(span(u, 0.1, 0.55))] // the hammer stays under the top of his hat
       break
     }
     case 'march':
@@ -438,7 +438,7 @@ export function drawClaude(g: Ctx, pose: ClaudePose, t: number, at: Place): Spot
   arm(g, p.x - 18, armY + 2, handL[0], handL[1])
   if (pose === 'hammer') {
     const u = (t / HAMMER_SEC) % 1
-    const a = u > 0.62 ? 0.5 : u < 0.1 ? 0.5 - 2 * u : 0.3 - 2.2 * outCubic(span(u, 0.1, 0.55))
+    const a = u > 0.62 ? 0.5 : u < 0.1 ? 0.5 - 2 * u : 0.3 - 2.45 * outCubic(span(u, 0.1, 0.55))
     turned(g, HAMMER, HAMMER_INK, [1, 3], handR[0], handR[1], a, 1.6)
     arm(g, p.x + 18, armY + 2, handR[0], handR[1])
     const hit = u - 0.62

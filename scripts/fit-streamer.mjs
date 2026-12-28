@@ -60,6 +60,7 @@ const DESKS = [
   ['agents', 'typing beside ONESHOT', "calm(); layout(2, 'term:1'); T[0].scene = { kind: 'oneshot', pick: 0, left: 8 }; light('happy')"],
   ['agents', 'a light over a terminal nobody types in', "calm(); layout(1, 'gacha'); light('happy')"],
   ['agents', 'a crash', "calm(); layout(1, 'term:1'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
+  ['agents', 'a crash on a third', "calm(); layout(2, 'gacha'); T[0].scene = { kind: 'crash', pick: 3, left: 6 }"],
   ['agents', 'a crash in the row', "calm(); show('gacha'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
   ['agents', 'a guest at the door', "calm(); show('deadwatch'); s.guests.meter = 100"],
   ['agents', 'a guest at the door, four terminals', "calm(); act({ type: 'agents/open' }); show('deadwatch'); s.guests.meter = 100"],
@@ -154,7 +155,7 @@ function look(least) {
   // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build. An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you && state.senses.expr !== 'away')
-    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .rb-dock, .rb-controls button, .sm-mood.worn')) {
+    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-dock, .rb-controls button, .sm-mood.worn')) {
       const r = el.getBoundingClientRect()
       const air = you.width * 0.14
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')

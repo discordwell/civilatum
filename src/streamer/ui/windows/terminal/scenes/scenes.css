@@ -114,8 +114,8 @@
   padding: 12px 0;
   overflow: hidden;
   /* The oldest go out at the top. */
-  -webkit-mask: linear-gradient(transparent, #000 1.4em);
-  mask: linear-gradient(transparent, #000 1.4em);
+  -webkit-mask: linear-gradient(transparent 12px, #000 calc(12px + 1.2em));
+  mask: linear-gradient(transparent 12px, #000 calc(12px + 1.2em));
   font-size: clamp(var(--t14), 3.4cqw, 38px);
 }
 .tmx-crash-taunt {
@@ -137,8 +137,8 @@
 }
 .tmx-crash-footer {
   flex: none;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
   color: #ff9aa2;
@@ -149,6 +149,7 @@
   white-space: nowrap;
 }
 .tmx-crash-restart {
+  flex: 1 1 96px;
   height: 14px;
   overflow: hidden;
   border: 1px solid #8f1028;
@@ -163,35 +164,6 @@
   white-space: nowrap;
   color: #ff4058;
   font-weight: 800;
-}
-
-/* Your face has most of it: the headline runs over the face's head, under the light's word, and the rest stands beside it. */
-.tmx-crash-strip {
-  position: absolute;
-  z-index: 3;
-  left: 16px;
-  right: 16px;
-  top: 0;
-  display: flex;
-  align-items: flex-end;
-  transform-origin: 0 100%;
-}
-.tmx-crash.over .tmx-crash-head {
-  font-size: calc(var(--t32) * 1.2);
-  padding-bottom: 3px;
-}
-.tmx-crash.over .tmx-crash-safe {
-  padding: 12px 8px 16px 16px;
-}
-.tmx-crash.over .tmx-crash-taunts {
-  font-size: calc(var(--t14) * 1.1);
-}
-.tmx-crash.over .tmx-crash-footer {
-  grid-template-columns: minmax(0, 1fr);
-}
-.tmx-crash.over .tmx-crash-footer code {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 /* A card: one line, one taunt. */
@@ -212,6 +184,7 @@
   display: none;
 }
 .tmx-crash.card .tmx-crash-footer {
+  display: grid;
   grid-template-columns: 1fr auto;
 }
 

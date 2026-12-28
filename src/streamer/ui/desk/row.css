@@ -345,8 +345,8 @@
 .sm-place:hover .tm-tools {
   display: flex;
 }
-/* Alt is held: the card in hand is its number and what can be done to it. */
-.sm-desk.alt .sm-place.focus::before {
+/* Alt is held: the card in hand is its number and what can be done to it. On the stream it stays as it is. */
+.sm-desk.alt .sm-place.focus:not(.tm-whole)::before {
   content: '';
   position: absolute;
   z-index: 38;
@@ -527,7 +527,7 @@
 }
 /* Claude stands on the edge between them, with the question on his hands: once his size, twice where there is room, or three times. */
 .tm-card {
-  --him: 90px;
+  --him: clamp(90px, calc((var(--sh) - 700px) * 99), 135px);
 }
 .sm-place.ask:has(.tmx-holds) {
   --him: calc(clamp(45px, (var(--row) - 185px) * 99, 90px) + clamp(0px, (var(--row) - 380px) * 99, 45px));

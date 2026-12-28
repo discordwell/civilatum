@@ -98,20 +98,21 @@ const WORDS = 150
 
 /**
  * Nothing to do: he sleeps in the middle of the free room, and the last thing he said hangs over him. Where the room is
- * low he has it: the receipt goes and the words are small.
+ * low he has it: the receipt goes and the words are small, and over your grown head they go too.
  */
 function Rest({ s, t, at }: { s: GameState; t: Terminal; at: Room }) {
   const { t14 } = grid()
   const low = at.h < 22 * t14
-  const words = low ? 6 * t14 : WORDS
+  const mute = at.h < 6 * t14 + SLEEPER.h
+  const words = mute ? 0 : low ? 6 * t14 : WORDS
   const size = Math.max(1, Math.floor(Math.min((at.w - 40) / SLEEPER.w, (at.h - words) / SLEEPER.h, 6)))
   const said = lastSaid(t)
   const receipt = low ? undefined : [...t.lines].reverse().find((l) => l.kind === 'receipt')
   return (
     <div className={`tm-rest-box${low ? ' low' : ''}`} style={{ left: at.x, top: at.y, width: at.w, height: at.h }}>
       {receipt && <LogLine l={receipt} />}
-      <p className={`tm-says ${said.kind}`}>{questionOf(said)}</p>
-      <div className="tm-bed" style={{ height: size * SLEEPER.h, marginTop: 14 - size * SLEEPER.air }}>
+      {!mute && <p className={`tm-says ${said.kind}`}>{questionOf(said)}</p>}
+      <div className="tm-bed" style={{ height: size * SLEEPER.h, marginTop: mute ? 0 : 14 - size * SLEEPER.air }}>
         <Sleeper s={s} t={t} size={size} />
       </div>
     </div>
@@ -254,9 +255,10 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const tight = face !== null && wide - face.w < LEAST_ASK
   const under = over && grownOver(s, pane)
   const cover = over && !under ? null : face
+  const head = face && { ...face, y: headTop(face) }
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const asks = !scene && (state === 'ask' || state === 'steer')
-  const whole = asks && tight && face !== null ? headTop(face) : null
+  const whole = asks && tight && head !== null ? head.y : null
   const cap = asks && !focused && loudOf(s) === pane && <kbd className="sm-cap">{keyCap(pane)}</kbd>
   const hands = handsSay(s, t, typist)
   const made = scene ? null : finishedIn(s, t.id)
@@ -273,14 +275,15 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const lifts: Room | null = all && (tight && face ? { x: 0, y: 0, w: all.w, h: face.y + face.h } : all)
   const beside = cover ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined
   // Over your face the switches stand beside it, and the log keeps its lines when the keys come.
-  const side = over && {
-    paddingBottom: under ? undefined : face.h,
+  const side = over && !under && {
+    paddingBottom: face.h,
     '--from': `${face.x > 8 ? 0 : face.w}px`,
     '--side': `${wide - face.w}px`,
   }
   const line = <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
+  const cls = `sm-term${under ? ' under' : over ? ' over' : ''}`
   return (
-    <div className={`sm-term${under ? ' under' : over ? ' over' : ''}`} ref={box} data-state={state} style={(side || undefined) as CSSProperties}>
+    <div className={cls} ref={box} data-state={state} style={(side || undefined) as CSSProperties}>
       <div className="tm-top" data-grip ref={top}>
         {!idle && <Work s={s} t={t} />}
         <header className="tm-job">
@@ -302,7 +305,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
         </div>
       </div>
       {idle && all && !made && !scene && (
-        <Rest s={s} t={t} at={roomBeside(all, cover, SLEEPER.w, SLEEPER.h, WORDS)} />
+        <Rest s={s} t={t} at={roomBeside(all, under ? head : cover, SLEEPER.w, SLEEPER.h, under ? 0 : WORDS)} />
       )}
       {whole !== null && (
         <div
@@ -315,7 +318,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       )}
       {made && lifts && (
         <div className="tm-made-box" style={{ top: lifts.y, height: lifts.h }}>
-          <Finish s={s} f={made} at={roomBeside({ ...lifts, y: 0 }, face && { ...face, y: headTop(face) - lifts.y }, 76, 92)} />
+          <Finish s={s} f={made} at={roomBeside({ ...lifts, y: 0 }, head && { ...head, y: head.y - lifts.y }, 76, 92)} />
         </div>
       )}
       {/* Over the log and not the prompt: the next one can be typed while he blows the smoke off. */}
