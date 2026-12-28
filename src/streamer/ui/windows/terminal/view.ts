@@ -1,7 +1,6 @@
-// What a terminal window shows, read off the sim as a player reads the screen: its state, the prompt line split around the
-// cursor, a tool line's parts, what Claude said last. And what a key does in a focused terminal, as actions. Pure: the body
-// draws these, and no rule lives here.
-import { FEATURES } from '../../../builds'
+// What a terminal window shows, read off the sim as a player reads the screen: its state, the prompt line split
+// around the cursor, a tool line's parts, what Claude said last. And what a key does in a focused terminal, as
+// actions. Pure: the body draws these, and no rule lives here.
 import type { FeatureId } from '../../../builds'
 import { cursorAt, keyedChars, typesText } from '../../../../ui/typing/model'
 import {
@@ -39,7 +38,8 @@ export const featureOf = (s: GameState, t: Terminal): FeatureId | null => t.job?
 
 /** A prompt has just ended: the bar stands a moment longer, whole, for its last flag. */
 const LAST_FLAG_SEC = 1.8
-export const justDone = (t: Terminal): boolean => !t.job && t.idleSec < LAST_FLAG_SEC && t.lines.some((l) => l.kind === 'receipt')
+export const justDone = (t: Terminal): boolean =>
+  !t.job && t.idleSec < LAST_FLAG_SEC && t.lines.some((l) => l.kind === 'receipt')
 
 /**
  * Keys still to press before Enter sends a prompt: of the characters the sim still wants typed (lettersToSend), the
@@ -55,7 +55,10 @@ export function keysToSend(p: PromptLine): number {
   return Math.max(1, n) // the cursor on a mark before the line: the next key types past it
 }
 
-/** The prompt line around the cursor: what is typed, the punctuation the next key fills in, the next letter, the rest. */
+/**
+ * The prompt line around the cursor: what is typed, the punctuation the next key fills in, the next letter, the
+ * rest.
+ */
 export interface PromptParts {
   cut: boolean // the start is not shown: a long ramble keeps its cursor in view
   typed: string
@@ -89,19 +92,19 @@ export function toolParts(text: string): { verb: string; arg: string; rest: stri
 
 /** A permission prompt's line comes as "? Allow: ... [Y] [N]"; the question mark and the answers are drawn. */
 const ANSWERS = /\s*\[Y\] \[N\]$/
-export const questionOf = (l: Line): string => (l.kind === 'ask' ? l.text.replace(/^\?\s*/, '').replace(ANSWERS, '') : l.text)
+export const questionOf = (l: Line): string =>
+  l.kind === 'ask' ? l.text.replace(/^\?\s*/, '').replace(ANSWERS, '') : l.text
 
 /** What Claude said last, to you. A new session has said one thing. */
 export function lastSaid(t: Terminal): Line {
-  const says = (l: Line): boolean => l.kind === 'reply' || l.kind === 'error' || l.kind === 'warn' || (l.kind === 'ask' && !ANSWERS.test(l.text))
+  const says = (l: Line): boolean =>
+    l.kind === 'reply' || l.kind === 'error' || l.kind === 'warn' || (l.kind === 'ask' && !ANSWERS.test(l.text))
   return [...t.lines].reverse().find(says) ?? { kind: 'ask', text: 'Tell me what to build.' }
 }
 
 /** Enter sends the prompt now, and interrupts nothing. */
-export const canSend = (t: Terminal): boolean => t.prompt.at > 0 && keysToSend(t.prompt) === 0 && (!t.job || t.prompt.kind === 'steer')
-
-/** What it is on, by name. */
-export const nameOf = (f: FeatureId | null): string => (f ? FEATURES[f].name : 'Nothing open')
+export const canSend = (t: Terminal): boolean =>
+  t.prompt.at > 0 && keysToSend(t.prompt) === 0 && (!t.job || t.prompt.kind === 'steer')
 
 /** A place inside a terminal on the stream, in its own pixels. */
 export interface Room {
@@ -126,8 +129,8 @@ export function roomBeside(all: Room, face: Room | null, w: number, h: number, o
 
 /**
  * What a key does in a focused terminal (look.md 6): letters and the space fill the prompt (typed or mashed), Enter
- * sends, \ swaps the empty line for a longer or a shorter one, 1 and 2 answer a permission prompt (Y and N would be letters
- * of the prompt). Null when the key is not the terminal's; held keys do nothing.
+ * sends, \ swaps the empty line for a longer or a shorter one, 1 and 2 answer a permission prompt (Y and N would be
+ * letters of the prompt). Null when the key is not the terminal's; held keys do nothing.
  */
 export function terminalKey(k: KeyPress, s: GameState, term: number, mode: TypingMode): Action[] | null {
   const t = termOf(s, term)
@@ -137,7 +140,8 @@ export function terminalKey(k: KeyPress, s: GameState, term: number, mode: Typin
   if (!mine && !(ask && (k.key === '1' || k.key === '2'))) return null
   if (k.repeat) return []
   if (k.key === 'Enter') return [{ type: 'agents/send', term }]
-  if (k.key === '\\') return t.prompt.at > 0 ? [] : [{ type: 'agents/form', term, form: t.form === 'short' ? 'long' : 'short' }]
+  if (k.key === '\\')
+    return t.prompt.at > 0 ? [] : [{ type: 'agents/form', term, form: t.form === 'short' ? 'long' : 'short' }]
   if (k.key === '1' || k.key === '2') return [{ type: 'agents/answer', term, allow: k.key === '1' }]
   return mode === 'mash' ? [{ type: 'agents/mash', term, keys: 1 }] : [{ type: 'agents/key', term, key: k.key }]
 }

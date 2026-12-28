@@ -1,7 +1,7 @@
-// A terminal on the stream: one Claude Code session at work on VIBESLOP, set large. Claude on his bar, the job and its
-// seconds, the log with the player's own words big in it, and the line that is typed; what wants the player takes the log's
-// foot in big type. The log writes round your face. With nothing to do he sleeps where the log was. Off the stream it is a
-// card (card.tsx). Everything done here is an action.
+// A terminal on the stream: one Claude Code session at work on VIBESLOP, set large. Claude on his bar, the job and
+// its seconds, the log with the player's own words big in it, and the line that is typed; what wants the player takes
+// the log's foot in big type. The log writes round your face. With nothing to do he sleeps where the log was. Off the
+// stream it is a card (card.tsx). Everything done here is an action.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CRASHES, WRONG_TURNS } from '../../../content/coding'
 import { AGENTS, showingTurn, termOf } from '../../../sim/systems/agents'
@@ -108,8 +108,8 @@ function AskCard({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
 }
 
 /**
- * Yes and No to a permission prompt, and Claude between them, holding the question up; with the keys here they are on 1 and 2
- * (Y and N would be letters of the prompt).
+ * Yes and No to a permission prompt, and Claude between them, holding the question up; with the keys here they are on
+ * 1 and 2 (Y and N would be letters of the prompt).
  */
 export function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
   const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
@@ -155,7 +155,7 @@ function Rest({ s, t, at }: { s: GameState; t: Terminal; at: Room }) {
     <div className="tm-rest-box" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}>
       {receipt && <LogLine l={receipt} />}
       <p className={`tm-says ${said.kind}`}>{questionOf(said)}</p>
-      <div style={{ position: 'relative', alignSelf: 'stretch', height: size * SLEEPER.h, marginTop: 14 - size * SLEEPER.air, marginBottom: 'auto' }}>
+      <div className="tm-bed" style={{ height: size * SLEEPER.h, marginTop: 14 - size * SLEEPER.air }}>
         <Sleeper s={s} t={t} size={size} />
       </div>
     </div>
@@ -173,9 +173,9 @@ const CAM_GAP = 4
  * log lines ran under the cam) and the room beside the cam is used (verify-desk-w3k-r1: the log started under the cam
  * across its whole width, and a full-frame terminal's top left stood empty): a float the cam's height on the cam's
  * side, from its edge to the log's, where the cam lies in the log as laid out. The log hangs from its foot, so where
- * its top lies turns on how its lines wrap beside the float: from no float, a few passes settle it (a float left standing
- * from longer lines would hold the box open under shorter ones). It runs on each draw and again as the log's box changes
- * size, as it does while it glides to its new place.
+ * its top lies turns on how its lines wrap beside the float: from no float, a few passes settle it (a float left
+ * standing from longer lines would hold the box open under shorter ones). It runs on each draw and again as the log's
+ * box changes size, as it does while it glides to its new place.
  */
 function useUnderCam(cover: Cover | null) {
   const log = useRef<HTMLDivElement>(null)
@@ -205,7 +205,8 @@ function useUnderCam(cover: Cover | null) {
     const camFoot = Math.min(foot, cover.y + cover.h + CAM_GAP)
     const onRight = cover.x + cover.w / 2 > (left + right) / 2
     // On the left it also keeps clear what hangs out of a line's edge, its bullet, and the tip of an ear.
-    const width = Math.ceil(onRight ? right - cover.x + CAM_GAP : cover.x + cover.w + CAM_GAP - left + 2.4 * parseFloat(pad.fontSize))
+    const hangs = onRight ? 0 : 2.4 * parseFloat(pad.fontSize)
+    const width = Math.ceil((onRight ? right - cover.x : cover.x + cover.w - left) + CAM_GAP + hangs)
     f.style.height = '0'
     f.dataset.at = ''
     for (let pass = 0; pass < 5; pass++) {
@@ -303,6 +304,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
     w: el.offsetWidth,
     h: (foot.current?.offsetTop ?? el.offsetHeight) - (top.current?.offsetTop ?? 0) - (top.current?.offsetHeight ?? 0),
   }
+  const beside = cover && !over ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined
   return (
     <div className="sm-term" ref={box} data-state={state} style={over ? { paddingBottom: cover.h } : undefined}>
       <div className="tm-top" data-grip ref={top}>
@@ -312,16 +314,22 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
           <Left s={s} t={t} />
         </header>
       </div>
-      {idle ? <div className="tm-log-box" /> : <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} />}
+      {idle ? (
+        <div className="tm-log-box" />
+      ) : (
+        <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} />
+      )}
       {/* The foot stands beside your face. */}
-      <div className="tm-foot" ref={foot} style={cover && !over ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined}>
+      <div className="tm-foot" ref={foot} style={beside}>
         <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
         <div className="tm-hands">
           {hands ? <span className="warn">{hands}</span> : <Length t={t} />}
           <Tools s={s} />
         </div>
       </div>
-      {idle && all && !made && !scene && <Rest s={s} t={t} at={roomBeside(all, over ? null : cover, SLEEPER.w, SLEEPER.h, WORDS)} />}
+      {idle && all && !made && !scene && (
+        <Rest s={s} t={t} at={roomBeside(all, over ? null : cover, SLEEPER.w, SLEEPER.h, WORDS)} />
+      )}
       {made && all && (
         <div className="tm-made-box" style={{ top: all.y, height: all.h }}>
           <Finish s={s} f={made} at={roomBeside({ ...all, y: 0 }, face && { ...face, y: face.y - all.y }, 100, 92)} />

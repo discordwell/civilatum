@@ -276,6 +276,11 @@
   align-self: stretch;
   opacity: 0.75;
 }
+.tm-bed {
+  position: relative;
+  align-self: stretch;
+  margin-bottom: auto;
+}
 .tm-says {
   position: relative;
   z-index: 1; /* what he snores goes up behind it */

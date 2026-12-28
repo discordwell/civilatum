@@ -1,6 +1,6 @@
-// The crash that has a terminal for fifteen seconds, and knows exactly whose fault it was. Claude hangs in the air for a
-// moment, then he drops (Guy.tsx) and this comes down behind him. On the stream it leaves your face free; a card has its
-// headline on one line and the newest taunt.
+// The crash that has a terminal for fifteen seconds, and knows exactly whose fault it was. Claude hangs in the air
+// for a moment, then he drops (Guy.tsx) and this comes down behind him. On the stream it leaves your face free; a
+// card has its headline on one line and the newest taunt.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Crash as Words } from '../../../../content/coding'
 import type { Room } from '../view'
@@ -43,8 +43,12 @@ function Head({ text, one }: { text: string; one: boolean }) {
   )
 }
 
-/** `sec`: seconds since it went down, 0..15. It stands still while the game is paused. `face`: what your face covers of it. */
-export function Crash({ words, sec, card = false, face = null }: { words: Words; sec: number; card?: boolean; face?: Room | null }) {
+/**
+ * `sec`: seconds since it went down, 0..15. It stands still while the game is paused. `face`: what your face covers
+ * of it.
+ */
+export function Crash(p: { words: Words; sec: number; card?: boolean; face?: Room | null }) {
+  const { words, sec, card = false, face = null } = p
   const t = Math.max(0, Math.min(15, sec))
   const glitch = 1 - clamp01(t / 0.95)
   const lineAt = (index: number): number => 1.15 + index * 2.02
@@ -58,11 +62,16 @@ export function Crash({ words, sec, card = false, face = null }: { words: Words;
     ['three', -15, card ? '' : words.code],
   ]
   const free = !face ? undefined : face.x > 0 ? { width: face.x } : { left: face.w }
+  const cls = `tmx-crash${card ? ' card' : ''}${over ? ' over' : ''}${t < DROP ? ' early' : ''}`
   return (
-    <div className={`tmx-crash${card ? ' card' : ''}${over ? ' over' : ''}${t < DROP ? ' early' : ''}`} role="alert" aria-label={`${words.head} ${words.code}`}>
+    <div className={cls} role="alert" aria-label={`${words.head} ${words.code}`}>
       <div className="tmx-crash-tear" aria-hidden style={{ opacity: glitch }}>
         {bands.map(([name, by, text]) => (
-          <span key={name} className={`tmx-crash-tear-band tmx-crash-tear-band-${name}`} style={{ transform: `translateX(${glitch * by}cqw)` }}>
+          <span
+            key={name}
+            className={`tmx-crash-tear-band tmx-crash-tear-band-${name}`}
+            style={{ transform: `translateX(${glitch * by}cqw)` }}
+          >
             {text}
           </span>
         ))}

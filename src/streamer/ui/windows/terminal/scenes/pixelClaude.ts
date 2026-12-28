@@ -1,7 +1,7 @@
-// The pixel Claude: a canvas, a pose and a second, and he is drawn. All of him is worked out from the second, so any moment
-// can be drawn on its own and he stands still while the game is paused. He is about 58 of his own pixels wide and 35 high,
-// 48 with a hat; whoever draws him larger scales the canvas by a whole number first. The terminals have him on their bar
-// (Guy.tsx), ONESHOT makes a gunslinger of him (gunslinger.ts).
+// The pixel Claude: a canvas, a pose and a second, and he is drawn. All of him is worked out from the second, so any
+// moment can be drawn on its own and he stands still while the game is paused. He is about 58 of his own pixels wide
+// and 35 high, 48 with a hat; whoever draws him larger scales the canvas by a whole number first. The terminals have
+// him on their bar (Guy.tsx), ONESHOT makes a gunslinger of him (gunslinger.ts).
 import { box, clamp01, noise, outBack, outCubic, puff, span, sprite, turned } from './pixels'
 import type { Ctx, Inks, Rows } from './pixels'
 
@@ -192,17 +192,27 @@ const HAMMER: Rows = [
 ]
 const HAMMER_INK: Inks = { w: INK.wood, s: INK.steel, d: INK.steelDark, l: INK.cream }
 
-const MUG: Rows = ['wwwwwwwww...', 'wbbbbbbbw...', 'wwwwwwwwwwww', 'wwwwwwwww..w', 'wwwwwwwww..w', 'wwwwwwwwwwww', 'wwwwwwwww...', 'wwwwwwwss...', '.sssssss....']
+const MUG: Rows = [
+  'wwwwwwwww...',
+  'wbbbbbbbw...',
+  'wwwwwwwwwwww',
+  'wwwwwwwww..w',
+  'wwwwwwwww..w',
+  'wwwwwwwwwwww',
+  'wwwwwwwww...',
+  'wwwwwwwss...',
+  '.sssssss....',
+]
 const MUG_INK: Inks = { w: '#eef3f3', b: '#4a2c1e', s: '#aebcbd' }
 
 /** A flag on its pole, planted at (x, ground) for `t` seconds: it goes in, and waves back over what is done. */
-export function drawFlag(g: Ctx, x: number, ground: number, t: number, ink: string = INK.good, dark: string = INK.goodDark): void {
+export function drawFlag(g: Ctx, x: number, ground: number, t: number): void {
   const up = Math.round(6 * (1 - outBack(span(t, 0, 0.18))))
   const top = ground - 25 - up
   box(g, x - 1, top, 2, 25 + up, INK.cream)
   for (let i = 0; i < 15; i++) {
     const wave = Math.round(Math.sin(i * 0.55 - t * 5) * (i / 9))
-    box(g, x - 2 - i, top + 1 + wave, 1, 10, i % 7 < 5 ? ink : dark)
+    box(g, x - 2 - i, top + 1 + wave, 1, 10, i % 7 < 5 ? INK.good : INK.goodDark)
   }
 }
 
@@ -221,12 +231,14 @@ function snores(g: Ctx, x: number, y: number, t: number): void {
 // ---------- the poses ----------
 
 /**
- * hammer: at work, a step and a blow, `dir` the way he goes. walk, march (the hammer on his shoulder, very sure of it).
- * plant: once, in half a second, a flag goes in at his hand. hold: both hands up, for what he shows. lift: the same, glad.
- * coffee, broke (pockets out), sleep, sit (awake again). fall: he notices, then he drops, turning. For the gunslinger's hat: climb, pull (a
- * lever that stands at his right hand, PULL_SEC a pull), tip (once).
+ * hammer: at work, a step and a blow, `dir` the way he goes. walk, march (the hammer on his shoulder, very sure of
+ * it). plant: once, in half a second, a flag goes in at his hand. hold: both hands up, for what he shows. lift: the
+ * same, glad. coffee, broke (pockets out), sleep, sit (awake again). fall: he notices, then he drops, turning. For
+ * the gunslinger's hat: climb, pull (a lever that stands at his right hand, PULL_SEC a pull), tip (once).
  */
-export type ClaudePose = 'stand' | 'walk' | 'hammer' | 'march' | 'plant' | 'hold' | 'lift' | 'coffee' | 'broke' | 'sleep' | 'sit' | 'fall' | 'climb' | 'pull' | 'tip'
+export type ClaudePose =
+  | 'stand' | 'walk' | 'hammer' | 'march' | 'plant' | 'hold' | 'lift' | 'coffee' | 'broke' | 'sleep' | 'sit' | 'fall'
+  | 'climb' | 'pull' | 'tip'
 
 /** Where he stands, the way he faces, and what he wears. */
 export interface Place {
@@ -254,7 +266,8 @@ const NOTICE = 0.55
 const blinks = (t: number): boolean => t % 3.4 > 3.28
 
 function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
-  const p = standing(at.x, at.ground, at.hat ?? (pose === 'hammer' || pose === 'march' || pose === 'plant' ? 'hard' : 'none'))
+  const works = pose === 'hammer' || pose === 'march' || pose === 'plant'
+  const p = standing(at.x, at.ground, at.hat ?? (works ? 'hard' : 'none'))
   if (blinks(t)) p.eyes = 'shut'
   const wave = Math.sin(t * 12)
   switch (pose) {

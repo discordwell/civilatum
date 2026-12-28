@@ -1,6 +1,6 @@
-// A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds left,
-// what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one (live/loud.ts) is
-// solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
+// A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds
+// left, what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one
+// (live/loud.ts) is solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
 import type { CSSProperties } from 'react'
 import { CRASHES, WRONG_TURNS } from '../../../content/coding'
 import { AGENTS, showingTurn, termOf } from '../../../sim/systems/agents'

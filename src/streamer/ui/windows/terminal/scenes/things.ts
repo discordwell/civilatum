@@ -86,19 +86,28 @@ export const THINGS: Record<string, Draw> = {
     for (let i = 0; i < 26; i++) box(g, 2 + i, 23 - Math.round((i / 25) ** 1.6 * 18), 1, Math.round((i / 25) ** 1.6 * 18) + 1, i % 8 < 2 ? '#c96a22' : ORANGE)
     box(g, 26, 5, 2, 19, '#c96a22')
     // Up, and then away.
-    boxes(g, [[17, 6, 5, 1, PAPER], [18, 5, 4, 1, PAPER], [19, 4, 3, 1, PAPER], [14, 9, 2, 1, PAPER], [15, 8, 2, 1, PAPER], [16, 7, 2, 1, PAPER], [21, 3, 1, 4, PAPER]])
+    boxes(g, [
+      [17, 6, 5, 1, PAPER], [18, 5, 4, 1, PAPER], [19, 4, 3, 1, PAPER], [14, 9, 2, 1, PAPER], [15, 8, 2, 1, PAPER],
+      [16, 7, 2, 1, PAPER], [21, 3, 1, 4, PAPER],
+    ])
   },
   tricks: (g, t) => {
     // The box again, upside down, on purpose.
     wheel(g, 10, 5, 3.4, t * 3, INK, STEEL)
     wheel(g, 21, 5, 3.4, t * 3, INK, STEEL)
-    boxes(g, [[5, 6, 21, 6, RED], [5, 6, 21, 1, RED_DARK], [10, 12, 11, 5, RED], [11, 12, 4, 4, BLUE], [16, 12, 4, 4, BLUE], [10, 16, 11, 1, '#ff8a86']])
+    boxes(g, [
+      [5, 6, 21, 6, RED], [5, 6, 21, 1, RED_DARK], [10, 12, 11, 5, RED], [11, 12, 4, 4, BLUE], [16, 12, 4, 4, BLUE],
+      [10, 16, 11, 1, '#ff8a86'],
+    ])
     for (const [x, y, w] of [[1, 19, 7], [11, 21, 9], [23, 19, 6]] as const) box(g, x, y, w, 1, PAPER)
   },
   family: (g) => {
     // Dad, Mom, the kid, Grandma.
     const head = (x: number, y: number, hair: string, shirt: string): void =>
-      boxes(g, [[x, y, 6, 6, SKIN], [x, y - 1, 6, 2, hair], [x + 1, y + 3, 1, 1, INK], [x + 4, y + 3, 1, 1, INK], [x - 0.4, y + 6, 7, 23 - y - 6, shirt]])
+      boxes(g, [
+        [x, y, 6, 6, SKIN], [x, y - 1, 6, 2, hair], [x + 1, y + 3, 1, 1, INK], [x + 4, y + 3, 1, 1, INK],
+        [x - 0.4, y + 6, 7, 23 - y - 6, shirt],
+      ])
     head(1, 6, WOOD_DARK, BLUE)
     head(9, 7, '#d9863a', RED)
     head(16, 12, WOOD_DARK, YELLOW)
@@ -116,7 +125,10 @@ export const THINGS: Record<string, Draw> = {
     for (const [x, y, r] of [[8, 9, 6], [15, 6, 6.4], [22, 9, 6]] as const) disc(g, x, y, r, '#5d6b78')
     for (const [x, y, r] of [[8, 7, 4], [15, 4, 4.4], [22, 7, 4]] as const) disc(g, x, y, r, '#8595a3')
     box(g, 4, 11, 23, 3, '#5d6b78')
-    if (Math.floor(t * 7) % 5 !== 3) boxes(g, [[14, 13, 5, 3, YELLOW], [12, 15, 5, 3, YELLOW], [15, 17, 4, 2, YELLOW], [13, 19, 4, 2, YELLOW], [12, 21, 2, 3, YELLOW]])
+    if (Math.floor(t * 7) % 5 !== 3) boxes(g, [
+      [14, 13, 5, 3, YELLOW], [12, 15, 5, 3, YELLOW], [15, 17, 4, 2, YELLOW], [13, 19, 4, 2, YELLOW],
+      [12, 21, 2, 3, YELLOW],
+    ])
     for (const x of [6, 23]) box(g, x, 15 + (Math.floor(t * 12) % 4) * 2, 1, 3, BLUE)
   },
   wheel: (g) => {
@@ -168,7 +180,10 @@ export const THINGS: Record<string, Draw> = {
     ])
   },
   camera: (g, t) => {
-    boxes(g, [[3, 7, 24, 14, '#3a474f'], [3, 7, 24, 2, '#5d6b78'], [6, 3, 8, 4, '#3a474f'], [21, 4, 4, 3, STEEL], [23, 10, 2, 2, Math.floor(t * 3) % 2 ? RED : RED_DARK]])
+    boxes(g, [
+      [3, 7, 24, 14, '#3a474f'], [3, 7, 24, 2, '#5d6b78'], [6, 3, 8, 4, '#3a474f'], [21, 4, 4, 3, STEEL],
+      [23, 10, 2, 2, Math.floor(t * 3) % 2 ? RED : RED_DARK],
+    ])
     disc(g, 14, 14, 6, STEEL)
     disc(g, 14, 14, 4.8, INK)
     disc(g, 14, 14, 3.2, '#2b5f8a')
@@ -176,14 +191,20 @@ export const THINGS: Record<string, Draw> = {
   },
   sound: (g, t) => {
     const hop = Math.round(Math.abs(Math.sin(t * 6)) * 2)
-    boxes(g, [[8, 3 - hop, 16, 4, YELLOW], [8, 3 - hop, 2, 15, YELLOW], [22, 3 - hop, 2, 15, YELLOW], [8, 6 - hop, 16, 1, YELLOW_DARK]])
+    boxes(g, [
+      [8, 3 - hop, 16, 4, YELLOW], [8, 3 - hop, 2, 15, YELLOW], [22, 3 - hop, 2, 15, YELLOW],
+      [8, 6 - hop, 16, 1, YELLOW_DARK],
+    ])
     disc(g, 6.5, 19 - hop, 3.8, YELLOW)
     disc(g, 20.5, 19 - hop, 3.8, YELLOW)
     disc(g, 5.5, 18 - hop, 1.4, CHEESE_LIGHT)
     disc(g, 19.5, 18 - hop, 1.4, CHEESE_LIGHT)
   },
   menus: (g, t) => {
-    boxes(g, [[2, 2, 26, 14, BLUE], [2, 2, 26, 1, '#9fd2ff'], [2, 14, 26, 2, '#2c74c4'], [6, 16, 3, 8, WOOD], [21, 16, 3, 8, WOOD]])
+    boxes(g, [
+      [2, 2, 26, 14, BLUE], [2, 2, 26, 1, '#9fd2ff'], [2, 14, 26, 2, '#2c74c4'], [6, 16, 3, 8, WOOD],
+      [21, 16, 3, 8, WOOD],
+    ])
     // PLAY, as an arrow, since nobody reads.
     const on = Math.floor(t * 3) % 3 > 0 ? PAPER : YELLOW
     for (let i = 0; i < 8; i++) box(g, 12 + i, 5 + Math.round(i / 2), 1, 8 - Math.round(i / 2) * 2, on)
@@ -192,6 +213,9 @@ export const THINGS: Record<string, Draw> = {
 
 /** A feature with no picture of its own: 1 box, grey, as is tradition. */
 const crate: Draw = (g) =>
-  boxes(g, [[5, 6, 20, 18, STEEL], [5, 6, 20, 2, PAPER], [5, 21, 20, 3, STEEL_DARK], [22, 8, 3, 13, STEEL_DARK], [9, 11, 3, 5, INK], [16, 11, 3, 5, INK]])
+  boxes(g, [
+    [5, 6, 20, 18, STEEL], [5, 6, 20, 2, PAPER], [5, 21, 20, 3, STEEL_DARK], [22, 8, 3, 13, STEEL_DARK],
+    [9, 11, 3, 5, INK], [16, 11, 3, 5, INK],
+  ])
 
 export const thingOf = (feature: string): Draw => THINGS[feature] ?? crate

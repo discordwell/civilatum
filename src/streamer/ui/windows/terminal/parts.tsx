@@ -1,6 +1,7 @@
-// The parts a terminal is made of, on the stream and as a card: Claude at work on the bar of his prompt, what it builds with
-// its seconds, the line that is typed, and what the hands can do to it.
+// The parts a terminal is made of, on the stream and as a card: Claude at work on the bar of his prompt, what it
+// builds with its seconds, the line that is typed, and what the hands can do to it.
 import type { CSSProperties } from 'react'
+import { FEATURES } from '../../../builds'
 import { AGENTS, jobLeft, promptPower, showingTurn } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
@@ -11,11 +12,14 @@ import type { Finished } from './events'
 import { Guy, Made } from './scenes/Guy'
 import type { Typist } from './typist'
 import { markOn } from './typist'
-import { canSend, featureOf, justDone, keysToSend, nameOf, promptParts, termState } from './view'
+import { canSend, featureOf, justDone, keysToSend, promptParts, termState } from './view'
 import type { Room } from './view'
 
 /** What it builds, by name. */
-export const jobName = (s: GameState, t: Terminal): string => (featureOf(s, t) ? nameOf(featureOf(s, t)) : `claude ${t.id}`)
+export const jobName = (s: GameState, t: Terminal): string => {
+  const f = featureOf(s, t)
+  return f ? FEATURES[f].name : `claude ${t.id}`
+}
 
 /** Claude on the bar of his prompt. */
 export function Work({ s, t }: { s: GameState; t: Terminal }) {
@@ -27,9 +31,12 @@ export function Work({ s, t }: { s: GameState; t: Terminal }) {
   )
 }
 
-/** A finished feature: he holds it up, and its name stands beside it. `at`: the part of the box that your face leaves free. */
+/**
+ * A finished feature: he holds it up, and its name stands beside it. `at`: the part of the box that your face leaves
+ * free.
+ */
 export function Finish({ s, f, at }: { s: GameState; f: Finished; at?: Room }) {
-  const name = nameOf(f.feature)
+  const name = FEATURES[f.feature].name
   // A long word sets the size, so that it stands whole.
   const fit = Math.min(1, 9 / Math.max(...name.split(' ').map((w) => w.length)))
   return (
@@ -71,8 +78,8 @@ export function Left({ s, t }: { s: GameState; t: Terminal }) {
 const goldOf = (chars: number): number => Math.min(1, (promptPower(chars) - promptPower(0)) / (1 - promptPower(0)))
 
 /**
- * The line to type: what is typed, over what xQc would say. It turns to gold as the prompt gets stronger, and Enter's cap
- * lands on it when it can be sent.
+ * The line to type: what is typed, over what xQc would say. It turns to gold as the prompt gets stronger, and Enter's
+ * cap lands on it when it can be sent.
  */
 export function PromptLine({ t, typist, focused, keep }: { t: Terminal; typist: Typist; focused: boolean; keep: number }) {
   const p = t.prompt
@@ -106,8 +113,9 @@ export function PromptLine({ t, typist, focused, keep }: { t: Terminal; typist: 
 export function Length({ t }: { t: Terminal }) {
   if (t.prompt.at > 0 || t.prompt.kind === 'steer') return <span />
   const long = t.form === 'long'
+  const swap = (): void => act({ type: 'agents/form', term: t.id, form: long ? 'short' : 'long' })
   return (
-    <button className="tm-length" data-keeps-keys onClick={() => act({ type: 'agents/form', term: t.id, form: long ? 'short' : 'long' })}>
+    <button className="tm-length" data-keeps-keys onClick={swap}>
       {long ? 'shorter' : 'longer'} <kbd className="sm-key">\</kbd>
     </button>
   )

@@ -1,6 +1,6 @@
 // What the terminals say that is not a line of a log: a moment in one flashes big across it for a few seconds, so the
-// funny part reads from across the desk; a finished feature is held up for everybody to see; a refused key shows under its
-// prompt; notices go to the private toasts. One subscription, made when this module loads.
+// funny part reads from across the desk; a finished feature is held up for everybody to see; a refused key shows
+// under its prompt; notices go to the private toasts. One subscription, made when this module loads.
 import type { FeatureId } from '../../../builds'
 import { termOf } from '../../../sim/systems/agents'
 import type { LineKind, Terminal } from '../../../sim/systems/agents/types'

@@ -1,6 +1,6 @@
-// The little guy (pixelClaude.ts) blows the smoke off his gun, on a small canvas that is blown up hard-edged. Everything is
-// worked out from the second of the scene, so any moment of it can be drawn on its own and nothing moves while the game is
-// paused.
+// The little guy (pixelClaude.ts) blows the smoke off his gun, on a small canvas that is blown up hard-edged.
+// Everything is worked out from the second of the scene, so any moment of it can be drawn on its own and nothing
+// moves while the game is paused.
 import { BODY, INK, arm, figure, standing } from './pixelClaude'
 import type { Stance } from './pixelClaude'
 import { box, inOut, noise, outBack, outCubic, puff, span, turned } from './pixels'
@@ -179,7 +179,10 @@ function dusk(g: Ctx, W: number, H: number, ground: number, sunX: number, t: num
   }
 }
 
-/** The columns he and the word have to themselves; `over`: they are his alone, and the word stands about this row, wide. */
+/**
+ * The columns he and the word have to themselves; `over`: they are his alone, and the word stands about this row,
+ * wide.
+ */
 export interface Stage {
   from: number
   to: number
