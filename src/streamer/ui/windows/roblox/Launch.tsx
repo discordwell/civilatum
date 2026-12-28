@@ -1,7 +1,7 @@
 // He has published: for fifteen seconds the whole stream is the show (src/streamer/launch), with your face in it as it is, its
 // music, and the room in its light. It runs on the stream's clock, so a pause holds all of it still, and a stream a reload
 // brought back goes on from its second.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { LaunchShow, launch } from '../../../launch'
 import { launchScore } from '../../../launch/sound'
@@ -16,14 +16,14 @@ const AHEAD_SEC = 0.12
 
 /** Play the score as `at` goes by. What had gone by before the show was opened, or while it was muted, is not played. */
 function useScore(at: number): void {
-  const score = useRef(launchScore())
-  const played = useRef(at === 0 ? -1 : at)
+  const [score] = useState(launchScore)
+  const played = useRef(-1)
   useEffect(() => {
     const o = gameOut()
     if (!o) return
     const upto = at + AHEAD_SEC
     const since = Math.max(played.current, at - 0.05)
-    for (const s of score.current) if (s.t > since && s.t <= upto) s.play(o, o.ctx.currentTime + 0.01 + Math.max(0, s.t - at))
+    for (const s of score) if (s.t > since && s.t <= upto) s.play(o, o.ctx.currentTime + 0.01 + Math.max(0, s.t - at))
     if (played.current < at) duckBed(0, launch.end - at + 3) // it comes back once the page is up
     played.current = Math.max(played.current, upto)
   })

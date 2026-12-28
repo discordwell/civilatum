@@ -185,7 +185,7 @@ function look(least) {
   for (const el of document.querySelectorAll('[data-row]')) if (row && el.getBoundingClientRect().height < row.height * 0.26) out.push(`a strip in the row: ${el.dataset.row}`)
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
-  if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
+  if (row && state.clock.day > 1 && !state.build.launch) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
   // A letter is whole.
   for (const el of document.querySelectorAll('.sm-sheet .words')) if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) say(el, 'a letter cut')
   // A tile's words stand inside it.

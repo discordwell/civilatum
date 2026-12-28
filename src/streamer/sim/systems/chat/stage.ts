@@ -1,6 +1,6 @@
-// What owns chat: his game coming out before all, and while a big win, a match's end, a crash or ONESHOT plays or a guest drops in, for ten seconds after a win
-// or a fall, and from a playtest's goal until ten seconds after its end, nobody talks about anything else. The other systems own the moments;
-// this reads off them which one is on.
+// What owns chat: while his game comes out, a big win, a match's end, a crash or ONESHOT plays or a guest drops in, for ten
+// seconds after a win or a fall, and from a playtest's goal until ten seconds after its end, nobody talks about anything else.
+// The other systems own the moments; this reads off them which one is on.
 import {
   CRASH_CHAT,
   CRASH_SAYS,

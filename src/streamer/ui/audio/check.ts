@@ -53,7 +53,7 @@ export function measure(buf: AudioBuffer): Stats {
   let peak = 0
   let sum = 0
   let last = 0
-  const span3 = Math.round(buf.sampleRate / 3)
+  const third = Math.round(buf.sampleRate / 3)
   let part = 0
   let loud = 0
   for (let i = 0; i < l.length; i++) {
@@ -63,8 +63,8 @@ export function measure(buf: AudioBuffer): Stats {
     const here = (l[i]! * l[i]! + r[i]! * r[i]!) / 2
     sum += here
     part += here
-    if (i % span3 === span3 - 1) {
-      loud = Math.max(loud, part / span3)
+    if (i % third === third - 1) {
+      loud = Math.max(loud, part / third)
       part = 0
     }
   }
