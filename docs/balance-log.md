@@ -31,6 +31,32 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured**: `streamer-season.ts 3 best,expert,keys,person,brute,weak 60`, the day each run publishes, against the entry
   below: best 5 5 5 (5 5 5), expert 6 6 7 (6 7 6), keys 8 8 8 (7 8 8), person 8 8 8 (8 8 9), brute 10 11 11 (12 11 11), weak 9 9 9
   (10 11 11).
+
+## 2026-12-28: Streamer Mode, the mouse gets its three courses, and climbs take longer
+
+- **What**: the caps of the mouse's builds (`seconds` in `builds/ladder.ts`) are 60, 150 and 240 s (90 each). MOUSE GAME (1),
+  the beta and 1.0 are three courses now (`roll/course.ts`): the bot is up in 20, 55 and 81 s (45 s for all three before), a
+  person by hand in 65 to 99 s on the last. A fall weighs on stream what the climb says of it, 2 for a slip, 4 for the drop
+  and the short well, 5 for the long ones, and no more by its metres (`FALLS`: 3, 4.5, 6 is gone); being thrown up the well
+  by the canvas counts as a jump on the thunk of weight 4. The bots start a climb with half its cap left of the stream, not
+  the whole cap and 10 s: most climbs are over in a third of it.
+- **Why**: the plan of the whole game (`tasks/bigcheese.md`, 2026-12-28): nobody may be stopped short of the button.
+- **Expect**: the last playtests take longer, about a minute each at the end of a run. More falls that chat goes wild for.
+- **Measured** (`streamer-season.ts 3 best,expert,keys,person,brute,weak 40`, the day each run publishes, seeds 1 to 3, and the
+  live seconds from the last point to publishing), against the same script on 56cc30cb:
+
+  | Profile | Before | Now | Tail before | Tail now |
+  |---|---|---|---|---|
+  | best | 6, 5, 6 | 6, 5, 6 | 134, 59, 125 | 225, 74, 137 |
+  | expert | 6, 7, 6 | 6, 7, 6 | 54, 104, 59 | 86, 118, 107 |
+  | keys | 8, 8, 8 | 8, 8, 8 | 96, 54, 80 | 77, 132, 77 |
+  | person | 8, 8, 9 | 9, 8, 9 | 57, 88, 212 | 415, 122, 297 |
+  | brute | 11, 12, 12 | 11, 12, 11 | 54, 54, 128 | 116, 117, 74 |
+  | weak | 11, 11, 11 | 11, 11, 11 | 59, 54, 59 | 127, 96, 139 |
+
+  With the bots' old rule (the whole cap must fit into what is left of the stream) a person published a day or two later, 10, 9, 10:
+  with 240 s the first two minutes of a stream were the only ones to start in. A player has no such rule: the Roblox window
+  says that the stream ends before the cap, and starts the test all the same.
 - **What happened**:
 
 ## 2026-12-28: Streamer Mode, a guest's arrival has chat to itself

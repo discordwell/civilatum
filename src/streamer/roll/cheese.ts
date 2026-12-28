@@ -1,5 +1,5 @@
 import { box, hex, Sink, stamp, turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
-import { TAU } from './course'
+import { TAU } from './math'
 import { T } from './tuning'
 
 const red = hex(0xff293c)

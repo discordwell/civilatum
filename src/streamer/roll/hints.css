@@ -1,0 +1,30 @@
+.roll-keys {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.roll-keys li {
+  padding: 6px 12px 8px;
+  font: 600 15px/1.35 system-ui, sans-serif;
+  color: #fff1cf;
+  background: rgb(37 29 49 / 0.82);
+  border-radius: 10px;
+}
+.roll-keys kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 3px 7px;
+  font: 700 0.95em/1.2 system-ui, sans-serif;
+  text-align: center;
+  color: #291d30;
+  background: #fff0d2;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 2px #ae8a81;
+}
+.roll-keys kbd + kbd { margin-left: 4px }

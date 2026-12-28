@@ -1,4 +1,4 @@
-import type { State } from './engine'
+import type { Moment, State } from './types'
 
 // Short decaying impacts. A falling pitch and the little delayed knock are the heavy end of the cheese.
 export function sound() {
@@ -29,31 +29,45 @@ export function sound() {
     wake,
     tick(s: State) {
       const t = s.tick
-      if (s.thud === t || s.landed === t) {
-        hit(154, 55, 0.23, 0.28)
-        hit(328, 78, 0.091, 0.104, 0.004, 'triangle')
-        hit(97, 41, 0.135, 0.11, 0.086)
-      }
-      if (s.launch === t) {
+      for (let i = s.moments.length - 1; i >= 0 && s.moments[i].tick === t; i--) play(s, s.moments[i])
+      if (s.launch === t && !s.fall) {
         hit(181, s.boost ? 1262 : 634, s.boost ? 0.48 : 0.28, 0.14, 0, 'triangle')
         if (s.boost) hit(83, 44, 0.24, 0.3)
       }
-      if (s.save === t) hit(620, 1178, 0.15, 0.081)
-      if (s.fall) {
-        const age = t - s.falls[s.falls.length - 1].tick
-        if (age === 1) hit(652, 89, 0.77, 0.105)
-        if (age === 47) {
-          hit(100, 521, 0.48, 0.23, 0, 'triangle')
-          hit(1149, 692, 0.41, 0.108, 0.05)
-          hit(1441, 920, 0.31, 0.064, 0.053)
-        }
-      }
-      if (s.goalTick === t) {
-        hit(1122, 1118, 0.6, 0.089)
-        hit(1904, 1881, 0.43, 0.054)
-        hit(2236, 2222, 0.4, 0.06)
-      }
     },
+    /** Where the music goes in. */
+    out: () => ctx,
     dispose() { void ctx?.close() },
+  }
+
+  function play(s: State, { kind, weight, power }: Moment) {
+    const k = 0.4 + 0.6 * power
+    if (kind === 'thunk' && weight > 1) return
+    if (kind === 'thunk' || kind === 'land') {
+      hit(154, 55, 0.23, 0.28 * k)
+      hit(328, 78, 0.091, 0.104 * k, 0.004, 'triangle')
+      hit(97, 41, 0.135, 0.11 * k, 0.086)
+    }
+    if (kind === 'save') {
+      hit(620, 640, 0.1, 0.081)
+      hit(930, 960, 0.16, 0.081, 0.08)
+    }
+    if (kind === 'fall') hit(652, 89, s.fall ? Math.max(0.5, s.fall.hit) : 0.7, 0.105)
+    if (kind === 'boing' || kind === 'up') {
+      hit(100, 521, 0.48, 0.23, 0, 'triangle')
+      hit(140, 380, 0.7, 0.12, 0.1, 'triangle')
+    }
+    if (kind === 'honk') for (const hz of [349, 440]) hit(hz, hz * 0.97, 0.36, 0.09, 0, 'sawtooth')
+    if (kind === 'bonk') hit(420, 130, 0.13, 0.2 * k, 0, 'triangle')
+    if (kind === 'cone') hit(700, 240, 0.09, 0.1, 0, 'triangle')
+    if (kind === 'case') hit(190, 60, 0.2, 0.25)
+    if (kind === 'rail') hit(880, 1320, 0.25, 0.05)
+    if (kind === 'splash') hit(1800, 200, 0.4, 0.06, 0, 'sawtooth')
+    if (kind === 'gust') hit(240, 120, 1, 0.07, 0, 'sawtooth')
+    if (kind === 'goal') {
+      hit(1122, 1118, 0.6, 0.089)
+      hit(1904, 1881, 0.43, 0.054)
+      hit(2236, 2222, 0.4, 0.06)
+    }
   }
 }

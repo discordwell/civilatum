@@ -1,0 +1,300 @@
+import type { Frame, V3 } from '../deadwatch/ending/mesh'
+import type { Shape } from './shape'
+
+// Everything the parts of Big Cheese tell each other. Several people build on these at once, so a field changes only when
+// everybody who reads it agrees. Which files belong together:
+//   the rules           engine, state, things, fall, course, shape, tuning, bot, people, roll.check
+//   the Heap            heap/ (a file a section), toys, shaders, paint
+//   the mouse, the eye  mouse, rider, cheese, effects, catch, camera, ink
+//   round the game      view, hints, sound, music, the title, the pause, words over the picture, and builds/
+//   the page            part, feel
+//   everybody           types, math, model, and bugs: a line a bug, changed by whoever builds it
+// The rules write State and nobody else does. The others read it and draw or play what it says.
+// Lengths are metres (the cheese's radius), times seconds, a tick is 1/60 s, angles radians.
+//   x  along the way, from the foot     z  across it, + is outwards, towards us     y  up
+
+/** `test` is MOUSE GAME (1), `beta` the lower half of the Heap, `full` all of it. */
+export type CourseId = 'test' | 'beta' | 'full'
+export type SectionId = 'grey' | 'plate' | 'trail' | 'road' | 'ramps' | 'family' | 'storm' | 'tower'
+
+/** The bugs, by the names the project gives them (builds/bugs.ts). bugs.ts here says which can be switched on. */
+export type Bug =
+  | 'cubeWheel' | 'cheeseShrinks'
+  | 'mouseMissing' | 'mouseWalks' | 'mouseGiant'
+  | 'cannotFall' | 'tipsAlone'
+  | 'jumpGone' | 'moonJump'
+  | 'flamingos' | 'carLoose'
+  | 'controlsFlip' | 'cameraInside'
+  | 'squeakLoop'
+  | 'oldBuildOpens' | 'pauseSoftlock'
+
+/** One tick of hands: W/S and A/D as -1 to 1, Space held. */
+export interface Input { drive?: number; lean?: number; jump?: boolean }
+
+/** What the owner's hands decide: a number or a switch each, in the state so that a run plays the same again. */
+export interface Feel {
+  /** Top speed on the flat, m/s. */
+  speed: number
+  /** How heavy it starts and stops: twice takes twice as long. */
+  weight: number
+  /** Seconds a wobble warns, from the first orange tick to the fall. */
+  warn: number
+  /** How hard A and D pull. */
+  pull: number
+  /** Seconds to a full crouch. */
+  crouch: number
+  /** How high a full jump goes, in metres. */
+  jump: number
+  /** It rolls by itself and S brakes; off, W is held. */
+  rolls: boolean
+  /** Metres of picture from top to bottom while he rides. */
+  size: number
+  /** What a drop and the well cost, as a share of the plan's metres. */
+  cost: number
+  /** The wheel cranks the music; off, it plays at its own pace. */
+  crank: boolean
+}
+
+// ---- the course: data, the same for every run ----
+
+export type ThingKind =
+  // he can touch these
+  | 'bar' | 'canvas' | 'cone' | 'car' | 'rail' | 'suitcase' | 'wagon' | 'gust' | 'board' | 'button' | 'flag' | 'cube'
+  // these are only there, and some of them do something
+  | 'chalk' | 'ox' | 'ducks' | 'grandma' | 'dog' | 'cloud'
+
+/** Something standing at its place. The rules let it act, and the picture draws the same list. */
+export interface Thing {
+  kind: ThingKind
+  /** Where it begins, and how much of the way it takes. */
+  x: number
+  long: number
+  /** Its middle across the way, and half its width. */
+  z: number
+  wide: number
+  /**
+   * Its top, [metres from x, metres over the way] from one end to the other: a wheel lands on it and rolls over it, and
+   * what stands up in front of a wheel by more than T.climb stops it. Without a top there is nothing to stand on.
+   */
+  tops?: readonly (readonly [number, number])[]
+  /** It has a roof, [metres over the way, metres from x]: whoever jumps under it hits his helmet. */
+  roof?: readonly [high: number, long: number]
+  /** Which of several: 'door', 'ladder', 'sign' or 'surf' of the tower's boards. */
+  look?: string
+}
+
+/** One stretch of the way: `wide` is half of it. With a kerb nobody rolls off its edge. */
+export interface Section { id: SectionId; from: number; to: number; wide: number; kerb: boolean }
+/** Tilted boards. `by` 1 is steep; + tips him outwards. */
+export interface Tilt { from: number; to: number; by: number }
+export interface Gap {
+  from: number
+  to: number
+  /** This far under its edge he counts as lost. */
+  deep: number
+  fall: FallKind
+}
+export interface Course {
+  id: CourseId
+  shape: Shape
+  /** Reaching this is the goal, and here the way ends. */
+  goal: number
+  long: number
+  /** Beyond this the Heap stands in the grey of the test course, not built yet. */
+  built: number
+  sections: readonly Section[]
+  /** The height of the way, [x, y]: straight from point to point. Two at one x are a step. */
+  floor: readonly (readonly [number, number])[]
+  tilts: readonly Tilt[]
+  gaps: readonly Gap[]
+  things: readonly Thing[]
+}
+
+// ---- a fall ----
+
+/** `up` is no fall: the canvas throws him up the well. It uses the same arcs and is not counted. */
+export type FallKind = 'slip' | 'drop' | 'well' | 'up'
+/** What he comes down on, which throws him up again. */
+export type Catcher =
+  | 'floor' | 'ox' | 'tyres' | 'spring' | 'mattress' | 'umbrella' | 'grandma'
+  | 'junk' // over the inner edge, on every section
+  | 'void' // the test course: out of the world, and in again from above
+  | 'car' | 'canvas'
+
+/** A place in the Heap's own space: the angle round it (it goes on growing with the turns), metres from its axis, height. */
+export type Spot = readonly [turn: number, out: number, up: number]
+/** From one place to another; `rise` is how far its middle lies over the straight line. */
+export interface Arc { t0: number; t1: number; from: Spot; to: Spot; rise: number }
+
+/** Worked out whole as it begins (fall.ts). All its times are seconds from there. */
+export interface Fall {
+  kind: FallKind
+  by: Catcher
+  /** Where he went, and where he goes on: known at once, so the eye can be there. */
+  from: number
+  to: number
+  side: 1 | -1
+  time: number
+  last: number
+  /** He hangs in the air until `hang`, meets what catches him at `hit`, sits on the way at `seat`, and the cheese rolls in
+   * under him at `scoop`. */
+  hang: number
+  hit: number
+  seat: number
+  scoop: number
+  /** Metres from where he went to where he goes on, and to the lowest place on the way. */
+  drop: number
+  deep: number
+  mouse: Arc[]
+  wheel: Arc[]
+  /** The cheese lands on his helmet first: that is where the dents come from. */
+  onHead: boolean
+}
+
+// ---- a run ----
+
+/**
+ * What happened, for the ear, the words on the picture and the stream. `weight` 5 is a clip, 1 is only to be heard;
+ * `x` and `power` (0 to 1) say where and how hard.
+ */
+export interface Moment { tick: number; kind: MomentKind; weight: number; x: number; power: number }
+export type MomentKind =
+  | 'thunk' | 'fall' | 'save' | 'goal'
+  | 'land' | 'bonk' | 'boing' | 'honk' | 'splash' | 'cone' | 'case' | 'gust' | 'rail' | 'up'
+
+/** What this run has done to a thing of the course: it stands at the same place in State.things as in Course.things. */
+export interface Live {
+  /** Not there: the seed left the cone out, it flew away, the suitcase has not come yet. */
+  gone: boolean
+  /** The tick the wheel last touched it; -1000 is never. */
+  hit: number
+  /** Where it has got to from its place, how far it has turned, and how fast all that goes on. */
+  x: number
+  y: number
+  z: number
+  a: number
+  vx: number
+  vy: number
+  vz: number
+  va: number
+}
+
+export interface State {
+  course: CourseId
+  seed: number
+  dice: number
+  bugs: Bug[]
+  feel: Feel
+  tick: number
+  /** While a menu is up the run stands still (its ticks go on). */
+  menu: { kind: 'title' | 'pause' | 'oldBuild'; since: number; pick: number } | null
+
+  // the wheel
+  x: number
+  z: number
+  height: number
+  speed: number
+  vy: number
+  /** Axle angle; 0 has the missing wedge underneath. */
+  angle: number
+  /** 1, but while cheeseShrinks is on. */
+  radius: number
+  /** What carries him: a place in Course.things, or -1 for the way itself. In the air it is what he left. */
+  on: number
+
+  // the balance: lean -1 or 1 is a fall
+  lean: number
+  omega: number
+  peril: boolean
+
+  // the jump
+  charge: number
+  /** Seconds off the ground, 0 on it. */
+  air: number
+  jumping: boolean
+  boost: boolean
+  /** Space came up a little before the thunk: the jump waits for it. */
+  wait: { charge: number; left: number } | null
+  /** The tick Space last came up. */
+  letGo: number
+
+  // the mouse
+  /** 0 looks up the way, 1 has turned round to brake. */
+  turn: number
+  gait: number
+  dents: number
+  /** A cone on his helmet. */
+  hat: boolean
+  /** He is off his wheel and walks, 0 to 1; and then the wheel is here. */
+  walking: number
+  loose: { x: number; z: number; height: number; angle: number; speed: number } | null
+  /** Seconds with no key held: he rolls out within one or two, and stands. */
+  still: number
+
+  // what the course does
+  things: Live[]
+  gust: { tick: number; side: 1 | -1 } | null
+  jury: { tick: number; marks: [number, number, number] } | null
+  /** carLoose: the old car, driving about. */
+  car: Live | null
+
+  // falls
+  fall: Fall | null
+  falls: { tick: number; kind: FallKind; from: number; to: number; drop: number }[]
+  /** Misses at each gap of the course. */
+  misses: number[]
+
+  // what the stream wants to know
+  best: number
+  goal: boolean
+  goalTick: number | null
+  /** The tick the button went down under the cheese. */
+  pressed: number | null
+  saves: number
+  thunkJumps: number
+  moments: Moment[]
+
+  // the ticks things last happened, for the picture
+  landed: number
+  /** Something stopped him. */
+  stopped: number
+  thud: number
+  launch: number
+  save: number
+  reset: number
+}
+
+// ---- the picture ----
+
+/** What a surface is made of: the last number of a corner. Add PALE to any for what he cannot touch. */
+export const STUFF = { matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4 } as const
+export const PALE = 10
+
+/** What the page tells the picture. */
+export interface Look {
+  /** The button is lit: this climb can finish the game. */
+  lit?: boolean
+  /** Reduced motion: the eye cuts and does not ease. */
+  calm?: boolean
+  /** How high the picture stands on the page, in CSS pixels: a small one never opens far. */
+  px?: number
+}
+
+/** What the eye sees this frame (camera.ts), handed to both shaders as uniforms by paint.ts. */
+export interface Shot {
+  vp: Float32Array
+  sun: Float32Array
+  view: Frame
+  eye: V3
+  key: V3
+  /** The mouse's feet: where the shadow lies and the mist begins. */
+  aim: V3
+  /** Metres of picture from top to bottom, and from front to back. */
+  size: number
+  deep: number
+  /** -1 mirrors the picture (controlsFlip). */
+  flip: 1 | -1
+  /** 0 to 1: the eye is in the cheese (cameraInside); how dark the sky is (moonJump). */
+  inside: number
+  night: number
+}

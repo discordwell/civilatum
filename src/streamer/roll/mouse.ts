@@ -1,7 +1,8 @@
 import { along, atIn, ball, hex, mix3, rod, Sink, tube, turned, within,
   type Frame, type V3 } from '../deadwatch/ending/mesh'
-import { clamp, ease, mix } from './course'
-import type { State } from './engine'
+import { clamp, ease, mix } from './math'
+import { cone } from './toys'
+import type { State } from './types'
 
 const fur = hex(0xab522e)
 const umber = hex(0x6a2a29)
@@ -56,7 +57,7 @@ function helmet(m: Sink, f: Frame, dent: boolean) {
 
 function face(m: Sink, f: Frame, s: State, flying: number, float: number) {
   const t = s.tick
-  const blink = Math.abs(t % 217 - 154) < 5 || Math.abs((s.fall?.time ?? 0) - 0.43) < 0.055
+  const blink = Math.abs(t % 217 - 154) < 5 || (s.fall && Math.abs(s.fall.time - s.fall.hit) < 0.08)
   ball(m, f, [0.612, 0.521, 0.624], fur, 0, 24)
   for (const side of [-1, 1]) {
     const ear = local(f, [-0.324, 0.45, 0.667 * side], -0.73 * side, 0, -0.18 + Math.sin(t / 5) * 0.08)
@@ -78,13 +79,16 @@ function face(m: Sink, f: Frame, s: State, flying: number, float: number) {
   ball(m, local(f, [0.702, -0.075, 0]), [0.137, 0.108, 0.159], ink, 1, 18)
   ball(m, local(f, [0.8, -0.014, 0.029]), [0.032, 0.022, 0.046], pink, 3)
   ball(m, local(f, [0.584, -0.345, 0]), [0.079, 0.103, 0.084], milk)
-  helmet(m, local(f, [-0.039 - flying * 0.053, 0.251 + float, 0], 0, 0, 0.11 + flying * 0.1), s.dent)
+  const shell = local(f, [-0.039 - flying * 0.053, 0.251 + float, 0], 0, 0, 0.11 + flying * 0.1)
+  helmet(m, shell, s.dents > 0)
+  if (s.hat) cone(m, local(shell, [-0.08, 0.5, 0], 0.4, 0.1, 0.16), 0.8)
 }
 
 export function mouse(m: Sink, foot: Frame, s: State) {
   const t = s.tick
-  const fall = s.fall?.time ?? 0
-  const hurt = ease(1 - Math.abs(fall - 0.43) / 0.08)
+  // How far through the part of a fall in the air he is, 0 on the ground.
+  const fall = s.fall && s.fall.time < s.fall.seat ? s.fall.time / s.fall.seat : 0
+  const hurt = s.fall ? ease(1 - Math.abs(s.fall.time - s.fall.hit) / 0.14) + (fall ? 0 : 0.7) : 0
   const air = s.air > 0 ? 1 : 0
   const leap = ease((t - s.launch) / 6) * air
   const flying = Math.max(leap, ease(fall / 0.12))
@@ -96,7 +100,9 @@ export function mouse(m: Sink, foot: Frame, s: State) {
   const coil = ease(s.charge) + squish * 0.54 + hurt * 0.76
   const hop = Math.abs(Math.sin(s.gait)) * stride * 0.115
   const nod = Math.sin(t / 17) * 0.025 + hop - 0.1 * ease(1 - (t - s.thud) / 9)
-  const body = local(foot, [0, 0.54 - coil * 0.21 + nod, 0], -0.54 - 2.3 * ease(s.turn), 0, -stride * 0.16)
+  // At the top he turns to whoever watches.
+  const greet = s.goalTick === null ? 0 : ease((t - s.goalTick - 20) / 24)
+  const body = local(foot, [0, 0.54 - coil * 0.21 + nod, 0], -0.54 - 2.3 * ease(s.turn) - 0.5 * greet, 0, -stride * 0.16)
   ball(m, body, [0.495 + coil * 0.057, 0.52 - coil * 0.19, 0.48], fur, 0, 20)
   ball(m, local(body, [0.298, -0.036, 0]), [0.248, 0.391 - coil * 0.121, 0.371], vanilla, 0, 18)
   const bob = fall ? 0.57 * Math.sin(Math.PI * ease(fall / 0.42)) : 0
