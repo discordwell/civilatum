@@ -7,17 +7,20 @@ interface Place { x: number; y: number; size: number }
 const WIDE = 0.28
 /** He and his wheel, from his middle to either side, in metres. */
 const HALF = 1.5
+/** From the way to the top of his helmet. */
+const HIGH = 3.6
 /** Over a face he rolls further left and is seen from further off, this many metres from top to bottom. What a viewer asks
  * stands right over your head, this share of its height, and he is over that too. */
 const OVER = { x: -0.46, size: 14.6, note: 0.15 }
 
-/** He rolls over your face, because there is no room beside it. */
+/** He rolls over your face, or hangs over it, because there is no room beside it. */
 export const overFace = ({ face }: Look) => !!face && face.w > WIDE
 
 /**
  * Your face lies over a corner of the picture. On the whole stream he rolls beside it. On half of it he would lose the way
  * ahead to that, so there he rolls over it; and while he falls he swings out beside it, so that one sees what catches him.
  * From one to the other, and when your face comes or goes, he glides (`time` seconds since the last picture).
+ * A picture that hangs upside down is laid out as it is drawn, with your face in an upper corner (glitcheye.ts, `overhead`).
  */
 export function aside() {
   let dx = 0, dy = 0
@@ -26,7 +29,12 @@ export function aside() {
     const tight = overFace(look)
     const size = tight ? Math.max(p.size, OVER.size) : p.size
     let { x, y } = p
-    if (face && tight && !falls) [x, y] = [OVER.x, Math.max(y, 1 - 2 * (face.y - OVER.note * face.h))]
+    if (face && tight && !falls) {
+      const note = OVER.note * face.h
+      const below = face.y + face.h / 2 > 0.5
+      x = OVER.x
+      y = below ? Math.max(y, 1 - 2 * (face.y - note)) : Math.min(y, 1 - 2 * (face.h + note + HIGH / size))
+    }
     else if (face) {
       const room = HALF / (size * aspect)
       x = face.x < 0.1 ? Math.max(x, 2 * (face.x + face.w + room) - 1) : Math.min(x, 2 * (face.x - room) - 1)

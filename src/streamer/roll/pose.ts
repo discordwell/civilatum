@@ -51,7 +51,7 @@ export interface Pose {
 
 export const US = -Math.PI / 2
 /** From a chest turned to us, his head goes this much further to look into the eye. */
-const EYE = { turn: -0.42, nod: 0.24 }
+export const EYE = { turn: -0.42, nod: 0.24 }
 
 export const pair = (x: number, y: number, z: number): [V3, V3] => [[x, y, -z], [x, y, z]]
 export const standing = (): Pose => ({

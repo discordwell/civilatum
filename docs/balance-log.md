@@ -11,6 +11,25 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Big Cheese asks more of somebody attentive, and no bug hides behind another
+
+- **What**: the small gap of the road is 4.2 m (2.9), and its red rail begins 3.2 m up (2.55), where hardly anything but the thunk takes him
+  (`roll/course.ts`). The gusts of the storm push 2.3 and 3.3 (2.5 and 2.5: `T.gust.push`, `hard`) and come 2 m earlier. In return
+  the boards tilt less: trail 0.45 and 0.5 (0.5 and 0.56), tower 0.45 to 0.65 (0.7 to 0.95). The first jury of ducks sits 3 m further
+  on. `cannotFall` and `tipsAlone` no longer come together, nor `jumpGone` and `moonJump` (`RIVALS` in `builds/bugs.ts`), and the
+  pause of `pauseSoftlock` also opens for whoever jumps past its gap.
+- **Why**: somebody attentive fell 0.7 times on the full climb and 0.3 on the beta; the plan says one or two, and one. In a playtest
+  the one of a pair hid the other, and a jump to the moon hid the pause: they were found a day later, and the last stamps waited.
+- **Expect**: the first fall of most players at the gap of the road, or in the second gust. A run a day shorter for some.
+- **Measured** (`roll.check.ts`, 100 seeds, median and falls): beginner beta 49 s and 1.9, full 80 s and 4.3; average beta 43 s and
+  0.6, full 64 s and 1.1. The beta still asks less of somebody attentive than the plan does: what trips them there trips a
+  beginner three times as often. The autopilot on the full climb: a wobble saved every 12 s, a slip every 52 s, the well or a drop in 40 of 100
+  climbs, the long one in 9, the button within 90 s in 77. With each bug on, with any two, and at both ends of every slider all get up.
+  The day a run publishes (`streamer-season.ts`): person, seeds 1 to 8, 9 9 8 9 8 10 9 9; before this change 10 8 10 10 10 8 10 9,
+  and 8 each while the mouse had only three bugs. The one 10 is a fix that did not hold on the last day. Best 5 6 5, expert 6 7 7,
+  keys 8 8 8, brute 11 11 12, weak 10 10 9.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, three more bugs in Big Cheese 1.0, and time to look at the button
 
 - **What**: `squeakLoop`, `oldBuildOpens` and `pauseSoftlock` can be played (`roll/bugs.ts`), so 1.0 has bugs in Music and Squeaks and in Title
@@ -40,7 +59,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   10 10 10 (9 9 9). Over eight seeds the person needs 8.9 days for 8.0: the last playtests find three bugs instead of one, he tests
   once or twice a day, and every bug found wants a fix and another test. If that is too long, the risk of the last prompts is the
   number to turn, not the bugs.
-- **What happened**:
+- **What happened**: with half the risk the person still needed 8.8 days. What cost the days were bugs that hid one another: see
+  the entry "no bug hides behind another".
 
 ## 2026-12-28: Big Cheese, the rail's end, and a slower climb is an easier one
 

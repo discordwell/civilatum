@@ -3,7 +3,7 @@ import { along, missed, passes } from './arcs'
 import { aside } from './aside'
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { clamp, ease, mix, wrap } from './math'
-import { wished } from './glitcheye'
+import { overhead, wished } from './glitcheye'
 import { spotAt } from './model'
 import { apart } from './pose'
 import type { Course, Fall, Look, Shot, Spot, State } from './types'
@@ -171,7 +171,7 @@ export function camera() {
     const k = s.feel.size / SIZE.ride
     const most = small ? 16 / k : Infinity
     if (!s.fall) rode = fresh ? SIZE.ride : size / k
-    const want = clear(wished(s, wanted(s, { calm, aspect, small, most, rode })), !!s.fall, look, aspect, time)
+    const want = clear(wished(s, wanted(s, { calm, aspect, small, most, rode })), !!s.fall, overhead(s, look), aspect, time)
     const { at, turn, x, y } = want
 
     const goal = Math.max(Math.min(most, want.size) * k, 10.5 / aspect)

@@ -1,8 +1,8 @@
 import { courseOf, floor, nextGap, sectionAt } from './course'
 import { flockOf } from './flock'
-import { clamp } from './math'
+import { clamp, ease } from './math'
 import { above } from './shape'
-import { dice, dt, gravity, has, record, slow, still } from './state'
+import { dice, dt, gravity, has, NEVER, record, slow, still } from './state'
 import { PACE, T } from './tuning'
 import type { Course, State } from './types'
 
@@ -24,7 +24,10 @@ export function mischief(s: State) {
   if (has(s, 'flamingos')) flutter(s)
 }
 
-/** The two of the camera come and go by themselves, never just before an edge. With both on they take turns. */
+/**
+ * The two of the camera come and go by themselves, never just before an edge or the goal, and they are over when he is up:
+ * that is when he looks at you. With both on they take turns.
+ */
 function eye(s: State, bug: 'controlsFlip' | 'cameraInside') {
   if (!has(s, bug)) return
   const flips = bug === 'controlsFlip'
@@ -32,7 +35,8 @@ function eye(s: State, bug: 'controlsFlip' | 'cameraInside') {
   const age = seconds(s, o.tick)
   // Upside down one can still see where to jump. From inside the cheese hardly: it is over before he gets there.
   const room = flips ? 7 : k.on * s.feel.speed * 0.8
-  if (o.on ? age < k.on : age < (o.tick ? k.off : k.first) || other.on || s.fall || s.air || nearEdge(s, room)) return
+  const busy = other.on || s.fall || s.air || s.goal || nearEdge(s, room) || s.x > courseOf(s).goal - room
+  if (o.on ? age < k.on && !s.goal : age < (o.tick ? k.off : k.first) || busy) return
   Object.assign(o, { on: !o.on, tick: s.tick })
   record(s, flips ? 'whip' : 'swell', 1, 1)
 }
@@ -125,6 +129,20 @@ export function faint(s: State) {
 
 // ---- the jump
 
+/** The sign at a plank is in the picture. */
+export const signNear = (s: State) => courseOf(s).things.some((t) => t.kind === 'plank' && t.x > s.x - 3 && t.x < s.x + 10)
+/** jumpGone: no jump, and a sign instead. */
+export function refuse(s: State) {
+  s.odd.told = s.odd.nope !== NEVER
+  s.odd.nope = s.tick
+  record(s, 'nope', 1, s.charge)
+}
+/** How far his sign is up, 0 to 1: it is there at once, a little too big, and goes when it has been read. */
+export function holds(s: State) {
+  const age = seconds(s, s.odd.nope)
+  if (!has(s, 'jumpGone') || age > 2.5 || s.fall || s.goal) return 0
+  return ease(age / 0.14) * (1 + 0.24 * Math.exp(-age * 7) * Math.sin(age * 26)) * (1 - ease((age - 2.25) / 0.25))
+}
 /** moonJump: up, and up, and slowly down again. */
 export function lift(s: State) {
   if (!has(s, 'moonJump')) return

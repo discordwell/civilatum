@@ -2,7 +2,7 @@ import { atIn, ball, box, dice, hex, rod, Sink, turned, type Frame, type V3 } fr
 import { along, water, wet } from './arcs'
 import { catcher } from './catch'
 import { courseOf, ground } from './course'
-import { taller } from './glitches'
+import { grownTo, taller } from './glitches'
 import { clamp, ease, TAU } from './math'
 import { point, spotAt } from './model'
 import { headOf } from './mouse'
@@ -73,10 +73,11 @@ export function scenery(m: Sink, s: State) {
 /** Stars round his head while he sees them. */
 function stars(m: Sink, o: V3, s: State) {
   const turn = Math.atan2(o[0], o[2])
+  const big = has(s, 'mouseGiant') ? 2.2 : 1
   for (let i = 0; i < 5; i++) {
     const a = i * TAU / 5 + s.tick * 0.12
-    const p = at(turned(o, turn), [Math.cos(a) * 1.02, 1.02 + Math.sin(a) * 0.12, Math.sin(a) * 0.8])
-    sparkle(m, turned(p.o, turn - 0.4, -0.37), 0.24, i % 2 ? 0xffdb1a : milk)
+    const p = at(turned(o, turn), [Math.cos(a) * 1.02 * big, (1.02 + Math.sin(a) * 0.12) * big, Math.sin(a) * 0.8 * big])
+    sparkle(m, turned(p.o, turn - 0.4, -0.37), 0.24 * big, i % 2 ? 0xffdb1a : milk)
   }
 }
 
@@ -158,7 +159,7 @@ export function accents(m: Sink, s: State) {
     puff(m, f.mouse, f.seat, f.time, 1)
     puff(m, f.wheel, f.scoop - 0.03, f.time, 1.3)
     const { foot, pose } = tumbling(s, f)
-    if (pose.dizzy > 0.5 && !has(s, 'mouseMissing')) stars(m, headOf(foot, pose).o, s)
+    if (pose.dizzy > 0.5 && !has(s, 'mouseMissing')) stars(m, grownTo(s, foot, headOf(foot, pose).o), s)
     return
   }
   const frame = turned(point(c, s.x, s.height, s.z), c.shape.bearing(s.x) - 0.37, -0.33)
@@ -180,7 +181,8 @@ export function accents(m: Sink, s: State) {
       rod(m, atIn(arm, [0, r, 0]), atIn(arm, [0, r + 0.31, 0]), 0.052, hex(0xff7117), 3)
     }
   }
-  if (s.tick - s.reset < 32 && !has(s, 'mouseMissing')) stars(m, at(frame, [0.4, 3.3, 0]).o, s)
+  // A giant's go round the middle of his head: over it the picture ends.
+  if (s.tick - s.reset < 32 && !has(s, 'mouseMissing')) stars(m, at(frame, [0.4, 3.3 + taller(s) - (has(s, 'mouseGiant') ? 1.4 : 0), 0]).o, s)
   const since = s.tick - s.save
   if (since < 45) for (let i = 0; i < 6; i++) {
     const a = i * TAU / 6 + since / 23

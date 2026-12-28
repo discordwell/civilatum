@@ -22,7 +22,7 @@ export const SUMMARY_TEXT = {
   // The last point is in: what is left to do.
   built: 'All of it is built. Test the last {left}, then Publish.',
   builtOne: 'All of it is built. Test the last feature, then Publish.',
-  builtAll: 'All of it is built and tested. Publish on stream: P in the Roblox window.',
+  builtAll: 'All of it is built and tested. Publish it on your next stream.',
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'Nobody clipped anything.',

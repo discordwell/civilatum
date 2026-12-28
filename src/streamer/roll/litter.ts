@@ -7,13 +7,13 @@ import { place, point, stand } from './model'
 import { flamingo, missingMouse } from './props/bugs'
 import { boxCar } from './props/road'
 import { plank } from './props/trail'
-import { has, NEVER } from './state'
+import { has } from './state'
 import { write } from './strokes'
 import { bend } from './things'
 import { at } from './toys'
 import type { Course, Shot, State, Thing } from './types'
 
-// What the bugs leave lying about on the Heap: planks over the gaps and a sign that says why, the old car, the flamingos.
+// What the bugs leave lying about on the Heap: planks over the gaps and signs beside them, the old car, the flamingos.
 
 const made = (build: (m: Sink) => void) => {
   const part = new Sink()
@@ -23,10 +23,11 @@ const made = (build: (m: Sink) => void) => {
 const board = made((m) => plank(m))
 const bird = made((m) => flamingo(m))
 const HIGH = 1.42
-const sorry = made((m) => {
+const notice = made((m) => {
   const post = made((k) => missingMouse(k))
   stamp(m, post, turned([0, 0, 0], 0), [1.12, HIGH, 1.12])
-  write(m, turned([0, 1.975 * HIGH, 0.17 * 1.12 + 0.02], 0), ['removed the', 'jump, could', 'not make it.', 'claude'], 0.062, hex(0x302035), 0.42, 8.4)
+  const face = turned([0, 1.975 * HIGH, 0.17 * 1.12 + 0.02], 0)
+  write(m, face, ['no jump.', 'use plank.', 'claude'], 0.07, hex(0x302035), 0.45, 9)
 })
 
 /** Boards across, none of them quite straight, bending under him; and the sign beside where they begin. */
@@ -45,23 +46,17 @@ function plankOver(m: Sink, s: State, c: Course, t: Thing, n: number) {
 
 /** Clear of the junk, and of him. */
 const beside = (c: Course, x: number) => Math.min(-1.25, 1.2 - width(c, x))
-/** It jumps up out of the ground when he tries to jump; the one that stands there already hops. */
+/** One where the planks begin. It hops when he tries to jump. */
 function signs(m: Sink, s: State, c: Course, near: (p: V3) => boolean) {
   const age = (s.tick - s.odd.nope) / 60
-  let told = false
   c.things.forEach((t, n) => {
     if (t.kind !== 'plank') return
     const x = t.x - 0.6
-    const mine = s.odd.nopeAt > x - 9 && s.odd.nopeAt < x + 1
-    told ||= mine
-    const up = mine && age < 0.9 ? Math.abs(Math.sin(age * 9)) * 0.7 * Math.exp(-age * 3) : 0
-    const f = stand(c, x, up, beside(c, x), -0.24)
-    if (near(f.o)) stamp(m, sorry, at(f, [0, 0, 0], 0, 0, Math.sin(n * 5) * 0.06 + up * 0.1), 1.05)
+    const up = age < 0.9 && x > s.x - 1 && x < s.x + 9 ? Math.abs(Math.sin(age * 9)) * 0.7 * Math.exp(-age * 3) : 0
+    // Low enough to be read whole from far off, where the way has climbed.
+    const f = stand(c, x, up - 0.85, beside(c, x), -0.24)
+    if (near(f.o)) stamp(m, notice, at(f, [0, 0, 0], 0, 0, Math.sin(n * 5) * 0.06 + up * 0.1), 1.05)
   })
-  if (told || age > 2.6 || s.odd.nope === NEVER) return
-  const out = ease(age / 0.16) * (1 + 0.24 * Math.exp(-age * 7) * Math.sin(age * 26)) * (1 - ease((age - 2.2) / 0.3))
-  const x = Math.min(s.odd.nopeAt + 5, c.long - 1)
-  stamp(m, sorry, stand(c, x, -3.9 * (1 - out), beside(c, x), -0.24), 1.05)
 }
 
 const work = new Sink()
