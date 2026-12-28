@@ -18,9 +18,11 @@ export function Fit({ text, most, className = 'big' }: { text: string; most: num
     const key = [text, most, room.clientWidth, room.clientHeight].join()
     if (key === fitted.current) return
     fitted.current = key
+    const card = el.closest<HTMLElement>('.tm-card') // in a log it stands as high as its words, out of the top if need be
     for (let px = most; px >= t14; px--) {
       el.style.fontSize = `${px}px`
-      if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break
+      const inRoom = !card || card.offsetHeight <= room.clientHeight
+      if (inRoom && el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break
     }
   })
   return (
