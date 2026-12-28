@@ -108,15 +108,17 @@ that was running. Your microphone and camera stay off until you turn them on aga
 **Starting over.** **New run**, on the pause card, asks once, "Lose day N?": **Start over** (Enter) discards the run and
 opens the login, then day 1, and **Keep it** (Esc) closes the question.
 
-A run ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock does
-after it, and the stream stays live for fifteen seconds more, which nothing skips: the title slams over all of it with the
-mouse on the summit behind and your face in front, the wall goes gold, a counter, "playing now", climbs from your viewers,
-sticks one short and slams home, the mouse takes off its helmet, and the set switches off. Chat has nothing else to talk
-about, and the light wants THRILLED. Then Streamr.tv, where every channel of the first screen plays your game and yours is
-OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its title, your channel's name
-and your face on it, a line about something this run did, and the run's receipt (its longest fall, the bugs found, how often
-chat typed FASTER, the best score so far). Enter there starts a new run. A reload in the show comes back paused at its
-second, and after it to Streamr.tv, until a new run starts (`launch/`, `ui/screens/EndingScreen.tsx`).
+A run ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock
+does after it, and the stream stays live for fifteen seconds more, which nothing skips: the title slams over all of it
+with the mouse on the summit behind and your face in front, the wall goes gold, a counter, "playing now", climbs from
+your viewers, sticks one short and slams home, the mouse takes off its helmet, and the set switches off. Chat has
+nothing else to talk about, and the light wants THRILLED; on keys your face follows the counter by itself and gapes at
+the hit, which is no grin, and nobody's reads bored. Then Streamr.tv, where every channel of the first screen plays your
+game and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
+title, your channel's name and your face on it, a line about something this run did, and the run's receipt (its longest
+fall, the bugs found, how often chat typed FASTER, the best score so far). Both fill a window of any shape
+(`launch/unit.ts`). Enter there starts a new run. A reload in the show comes back paused at its second, and after it to
+Streamr.tv, until a new run starts (`launch/`, `ui/screens/EndingScreen.tsx`).
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
@@ -775,7 +777,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works. |
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`rider.ts`, `mouse.ts`, `camera.ts`), and what stands round the game (`view.tsx`, sound, music). It knows nothing of the stream. |
-| `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation. |
+| `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation; `unit.ts` is what both pages are measured in. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |

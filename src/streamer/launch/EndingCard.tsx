@@ -5,6 +5,7 @@ import { fmtInt, fmtMoney } from '../ui/format'
 import { YouFace } from '../ui/senses/YouFace'
 import '../ui/windows/facecam/facecam.css'
 import { Name } from './Name'
+import { useUnit } from './unit'
 import './ending.css'
 
 /** What the run did not do, or an old save cannot say, is 0 and has no line. */
@@ -83,25 +84,21 @@ function Receipt({ r }: { r: RunReceipt }) {
 }
 
 export function EndingCard({ game, name, ending, receipt, face, onNewRun }: EndingCardProps) {
-  return <div className="sm-screen ln-ending">
-    <main>
-      <div className="ln-capture">
-        <div className="ln-live-game">{game}</div>
-        <div className="ln-credit">
-          <b>MADE LIVE</b> by <Name name={name}/>
-        </div>
-        <div className="ln-author">
-          {face ?? <YouFace cut at={still} mood="happy" voice={{ talk: 1 }}/>}
-        </div>
+  return <div className="sm-screen ln-ending" {...useUnit(88)}>
+    <div className="ln-capture">
+      <div className="ln-live-game">{game}</div>
+      <div className="ln-credit">
+        <b>MADE LIVE</b> by <Name name={name}/>
       </div>
-      <footer>
-        <div>
-          <h1>{ending.title}</h1>
-          <p>{ending.text}</p>
-        </div>
-        <button onClick={onNewRun} aria-disabled={!onNewRun}>New run <kbd>Enter</kbd></button>
-      </footer>
-    </main>
+      <div className="ln-author">
+        {face ?? <YouFace cut at={still} mood="happy" voice={{ talk: 1 }}/>}
+      </div>
+    </div>
+    <div className="ln-words">
+      <h1>{ending.title}</h1>
+      <p>{ending.text}</p>
+    </div>
+    <button onClick={onNewRun} aria-disabled={!onNewRun}>New run <kbd>Enter</kbd></button>
     <Receipt r={receipt}/>
   </div>
 }
