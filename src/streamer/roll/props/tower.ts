@@ -25,7 +25,7 @@ function beam(s: Sink, f: Frame, w: number, h: number, d: number, tint: V3, n = 
 
 export function door(s: Sink, f = WORLD, bend = 0) {
   const start = s.n
-  beam(s, at(f, [0, 0.134, 0]), 2.7, 0.134, 1.2, oak)
+  beam(s, at(f, [0, 0.134, 0]), 2.7, 0.134, 1.2, oak, 20)
   for (const sign of sides) {
     for (const x of [-1.56, 0, 1.56]) {
       beam(s, at(f, [x, 0.28, 0.511 * sign]), 0.66, 0.033, 0.39, wheat, 4)
@@ -44,17 +44,17 @@ export function ladder(s: Sink, f = WORLD, bend = 0) {
     beam(s, at(f, [0, 0.173, 1.066 * k]), 2.7, 0.173, 0.133, gold)
     for (const x of sides) block(s, at(f, [2.566 * x, 0.176, 1.066 * k]), [0.139, 0.194, 0.15], ink)
   }
-  for (let i = -3; i <= 3; i++) {
-    const x = i * 0.712
+  for (let i = -4; i <= 4; i++) {
+    const x = i * 0.64
     line(s, f, [x, 0.18, -1.23], [x, 0.18, 1.23], 0.134, metal, 8)
-    box(s, at(f, [x, 0.305, 0]), [0.093, 0.018, 0.892], white)
+    box(s, at(f, [x, 0.305, 0]), [0.126, 0.018, 0.934], white)
   }
   flex(s, f, start, bend)
 }
 
 export function towerSign(s: Sink, f = WORLD, bend = 0) {
   const start = s.n
-  beam(s, at(f, [0, 0.124, 0]), 2.7, 0.124, 1.2, teal)
+  beam(s, at(f, [0, 0.124, 0]), 2.7, 0.124, 1.2, teal, 20)
   for (const k of sides) {
     beam(s, at(f, [0, 0.252, k * 1.045]), 2.56, 0.021, 0.055, white)
     box(s, at(f, [k * 2.51, 0.252, 0]), [0.052, 0.021, 1.04], white)
@@ -62,7 +62,12 @@ export function towerSign(s: Sink, f = WORLD, bend = 0) {
   }
   beam(s, at(f, [-0.505, 0.267, 0]), 1.46, 0.021, 0.155, white)
   const p = (x: number, z: number) => atIn(f, [x, 0.295, z])
-  tri(s, p(0.73, -0.788), p(0.73, 0.788), p(2.115, 0), f.y, white)
+  for (let i = 0; i < 6; i++) {
+    const a = 0.73 + i * 1.385 / 6, b = a + 1.385 / 6
+    const l = 0.788 * (1 - i / 6), r = 0.788 * (1 - (i + 1) / 6)
+    if (r) s.quad(p(a, -l), p(a, l), p(b, r), p(b, -r), f.y, white, 0)
+    else tri(s, p(a, -l), p(a, l), p(b, 0), f.y, white)
+  }
   flex(s, f, start, bend)
 }
 
@@ -71,7 +76,7 @@ export function surfboard(s: Sink, f = WORLD, bend = 0) {
   const edge = hex(0xff6831)
   const p = (i: number, z: number, y = 0.25) => {
     const x = i / 8
-    return atIn(f, [x * 2.7, y + 0.21 * x ** 4, 1.18 * z * Math.sqrt(1 - 0.991 * x * x) * (1 - 0.16 * x)])
+    return atIn(f, [x * 2.7, y + 0.21 * x ** 4, 1.18 * z * Math.sqrt(1 - 0.68 * x ** 4) * (1 - 0.1 * x)])
   }
   for (let i = -8; i < 8; i++) {
     for (const side of sides) {

@@ -71,13 +71,16 @@ function score(s: Sink, g: Frame, value: number) {
   draw(value % 10, value === 10 ? 0.151 : 0)
 }
 
-// The optimist, the referee in shades and the one who never gives a point.
-export function duck(s: Sink, f = WORLD, lift = 1, points = 10, model = 0) {
-  const yellow = hex(0xffcc19)
+const yellow = hex(0xffcc19)
+export function duckBody(s: Sink, f = WORLD, lift = 0) {
   const body = at(f, [0, 0, 0], -0.77)
   puff(s, at(body, [0, 0.51, 0]), [1.02, 0.56, 0.726], yellow, 12, 1)
   puff(s, at(body, [-0.77, 0.782, 0], 0, 0, -0.58), [0.47, 0.242, 0.38], yellow, 8, 1)
-  const head = at(body, [0.365, 1.26, 0], -0.24, 0.11 * (model - 1), -0.085 + lift * 0.14)
+  for (const side of sides)
+    puff(s, at(body, [-0.12, 0.58, 0.6 * side], 0, 0, side * lift * 0.51), [0.645, 0.269, 0.21], gold, 8)
+}
+
+export function duckHead(s: Sink, head = WORLD, model = 0) {
   puff(s, head, [0.633, 0.638, 0.62], yellow, 12, 1)
   puff(s, at(head, [0.648, -0.096, 0]), [0.425, 0.132, 0.438], orange, 10, 1)
   puff(s, at(head, [0.692, -0.178, 0]), [0.33, 0.084, 0.39], red, 8)
@@ -91,14 +94,23 @@ export function duck(s: Sink, f = WORLD, lift = 1, points = 10, model = 0) {
       puff(s, at(eye, [0.076, 0.046, 0.019]), [0.021, 0.041, 0.03], white, 5, 3)
       if (model === 2) box(s, at(eye, [0, 0.146, 0], 0, -side * 0.49), [0.057, 0.041, 0.16], ink)
     }
-    puff(s, at(body, [-0.12, 0.58, 0.6 * side], 0, 0, side * lift * 0.51), [0.645, 0.269, 0.21], gold, 8)
   }
   if (model === 1) box(s, at(head, [0.666, 0.16, 0]), [0.036, 0.042, 0.17], ink)
   if (!model) lathe(s, at(head, [0, 0.51, 0]), [[0, 0.292], [0.185, 0.17], [0.48, 0.027]], teal, 9)
-  const paddle = at(f, [-0.66, 0.644, 0.53], 0, 1.46 * (1 - lift), 0.14)
+}
+
+export function paddle(s: Sink, paddle = WORLD, points = 10) {
   line(s, paddle, [0, -0.22, 0], [0, 1.67, 0], 0.079, ink)
   puff(s, paddle, [0.24, 0.181, 0.16], yellow, 6)
-  score(s, at(paddle, [0, 2.31, 0], 0, -0.14 * (1 - lift), 0), points)
+  score(s, at(paddle, [0, 2.31, 0], 0, 0, 0), points)
+}
+
+// The optimist, the referee in shades and the one who never gives a point.
+export function duck(s: Sink, f = WORLD, lift = 1, points = 10, model = 0) {
+  duckBody(s, f, lift)
+  const body = at(f, [0, 0, 0], -0.77)
+  duckHead(s, at(body, [0.365, 1.26, 0], -0.24, 0.11 * (model - 1), -0.085 + lift * 0.14), model)
+  if (lift) paddle(s, at(f, [-0.66, 0.644, 0.53], 0, -1.46 * (1 - lift), 0.14), points)
 }
 
 export function jury(s: Sink, f = WORLD, left = 1, middle = 1, right = 1, a = 10, b = 9, c = 0) {

@@ -18,12 +18,11 @@ export function cloud(s: Sink, f = WORLD, flash = 0) {
     const brow = at(socket, [0, 0.315, 0.15], 0, 0, sign * (0.38 + flash * 0.34))
     box(s, brow, [0.678, 0.159, 0.128], ink)
     line(s, g, [0, -0.36, 1.45], [0.38 * sign, -0.581, 1.39], 0.088, ink)
-    if (flash > 0) {
-      const bolt = at(g, [1.66 * sign, -0.87, 0.31], 0, 0, sign * 0.38)
-      const p = (x: number, y: number) => atIn(bolt, [x * sign * flash, y * flash, 0])
-      s.quad(p(-0.24, 0), p(0.26, 0), p(0.47, -1.15), p(-0.22, -0.96), f.z, gold, 3)
-      tri(s, p(-0.51, -0.68), p(0.47, -1.15), p(0.54, -2.35), f.z, gold, 3)
-    }
+    // Fold the bolt into a point at rest so both poses have the same vertices.
+    const bolt = at(g, [1.66 * sign, -0.87, 0.31], 0, 0, sign * 0.38)
+    const p = (x: number, y: number) => atIn(bolt, [x * sign * flash, y * flash, 0])
+    s.quad(p(-0.24, 0), p(0.26, 0), p(0.47, -1.15), p(-0.22, -0.96), f.z, gold, 3)
+    tri(s, p(-0.51, -0.68), p(0.47, -1.15), p(0.54, -2.35), f.z, gold, 3)
   }
 }
 
