@@ -68,8 +68,9 @@ export const CHAT = {
   shipShare: 0.85,
   /** This share of the lines about the code is about what Claude builds just now, and about Fast while it is on. */
   workShare: 0.45,
-  /** While a guest is here, this share of lines is about them, and for this long nobody calls the stream dead. */
+  /** While a guest is here, this share of lines is about them: more at first, when nobody calls the stream dead either. */
   guestShare: 0.2,
+  guestHelloShare: 0.6,
   guestHelloSec: 20,
 
   // ---- the moments that own chat (stage.ts) ----
@@ -81,7 +82,12 @@ export const CHAT = {
    * can be read.
    */
   wall: { sec: 2, every: 5, size: 3 },
-  /** Chat stays on a fall and on a playtest's result this long, on a stumble for less. */
+  /** A guest who drops in has chat to himself this long: a wall, what everybody sees, and the wall again. */
+  arriveSec: 7,
+  /** Whoever wanted something of him during a loud one comes after it, one by one: seconds until an ask, and a name. */
+  askAfterSec: 3,
+  nameAfterSec: 8,
+  /** Chat stays on a big win once its show is over, on a fall and on a playtest's result this long, on a stumble for less. */
   holdSec: 10,
   stumbleSec: 5,
   /** Metres under which the mouse's fall is small and from which it is big, and how many in a playtest are often. */

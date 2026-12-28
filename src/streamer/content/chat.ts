@@ -163,7 +163,6 @@ export type BurstCue =
   | 'raid'
   | 'hypeTrain'
   | 'scam'
-  | 'guestsArrive'
   | 'guestsLeave'
   | 'streamEnd'
 
@@ -2176,14 +2175,13 @@ export const BURSTS: readonly Burst[] = [
 
   // Talking, viewers and money.
   { id: 'how', tokens: ['HOW'], repeat: [1, 2], cues: ['twoTrack'] },
-  { id: 'ww', tokens: ['WW', 'W'], repeat: [1, 2], cues: ['shoutout', 'giftBomb', 'guestsLeave', 'guestsArrive'] },
+  { id: 'ww', tokens: ['WW', 'W'], repeat: [1, 2], cues: ['shoutout', 'giftBomb', 'guestsLeave'] },
   { id: 'love', tokens: ['{chemote}L'], repeat: [1, 2], cues: ['giftBomb', 'shoutout'] },
   { id: 'band', tokens: ['BAND'], repeat: [1, 2], cues: ['hypeTrain', 'raid', 'jackpot'] },
   { id: 'raid', tokens: ['BAND', 'waga'], repeat: [1, 1], cues: ['raid'] },
   { id: 'ignored', tokens: ['NAHH', 'SAJ'], repeat: [1, 1], cues: ['rainbowIgnored'] },
   { id: 'scam', tokens: ['SCAM'], repeat: [1, 2], cues: ['scam'] },
   { id: 'sixSeven', tokens: ['67'], repeat: [1, 1], cues: ['streamStart', 'hypeTrain'] }, // a number meme (x1,396)
-  { id: 'overlords', tokens: ['PagMan', 'OOOO'], repeat: [1, 2], cues: ['guestsArrive'] },
   { id: 'o7', tokens: ['o7'], repeat: [1, 3], cues: ['guestsLeave'] },
   { id: 'paceMan', tokens: ['PaceMan', 'waga'], repeat: [1, 2], cues: ['streamStart'] },
 ]
@@ -3992,8 +3990,8 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
 }
 
 /**
- * Small talk between two viewers: what one says, and the answers that follow. {to} is the one who began it; an answer
- * that starts with < is the same one again.
+ * Small talk between two viewers, each once a day: what one says, and the answers that follow. {to} is the one who began
+ * it; an answer that starts with < is the same one again.
  */
 export const EXCHANGES: readonly (readonly string[])[] = [
   ['is this live', '@{to} no its a painting'],
@@ -4032,6 +4030,52 @@ export const EXCHANGES: readonly (readonly string[])[] = [
   ['guys be honest', '@{to} no', '@{to} its bad', '<i didnt ask yet'],
   ['can someone explain', '@{to} no one can'],
   ['dont look behind u', '@{to} theres a wall', '<thats what it wants'],
+  ['my cat is staring at the screen', '@{to} whats his name', '<dog', 'W dog'],
+  ['im on a train', '@{to} where to', '<i missed my stop'],
+  ['i have an exam tomorrow', '@{to} go study', '<this is history'],
+  ['who is his favorite viewer', 'me', '@{to} me', '<its me actually'],
+  ['my boss just walked by', '@{to} hi boss', 'HI BOSS', '<he sat down'],
+  ['i named my fish after this chat', '@{to} all of us?', '<its one fish'],
+  ['how do i turn off chat', '@{to} u cant', '<ok hi'],
+  ['whats the wifi password', '@{to} whose', '<anyones'],
+  ['im doing a handstand rn', '@{to} how are u typing', '<slowly'],
+  ['is anyone here a plumber', '@{to} yes why', '<how high should water be'],
+  ['i made him a sandwich', '@{to} he cant have that', '<then i made a sandwich'],
+  ['what day is it', '@{to} day {day}', '<of what'],
+  ['i have the same chair', '@{to} does it squeak', '<only when im in it'],
+  ['my dad asked what this guy does for a living', '@{to} what did u say', '<lawyer', 'W lawyer'],
+  ['brb doorbell', '@{to} who was it', '<nobody. there was a potato', 'free potato'],
+  ['i think im the only real person in here', '@{to} beep', 'beep', 'beep boop'],
+  ['whats the opposite of a mouse', '@{to} a cat', '<no its esuom'],
+  ['my horoscope said no streams today', '@{to} whats ur sign', '<a stop sign'],
+  ['can chat be quiet im studying', '@{to} studying what', '<chat'],
+  ['he keeps blinking', '@{to} people do that', '<not like this'],
+  ['im eating soup with a fork', '@{to} why', '<the spoons are in the other soups'],
+  ['did he just look at me', '@{to} he looked at me', 'no me', 'it was me'],
+  ['how tall is he', '@{to} chair', '<how tall is the chair'],
+  ['he will never say my name right', '@{to} nobody will', '<my mom does'],
+  ['somebody stole my bike', '@{to} what color', '<red', 'i have a red bike now'],
+  ['i learned to whistle today', '@{to} prove it', '<fweee', 'W whistle'],
+  ['is there a break soon', '@{to} u can just leave', '<we can WHAT'],
+  ['my pizza came without cheese', '@{to} thats bread', '<its wet bread'],
+  ['i used to live next to him', '@{to} was he loud', '<WHAT'],
+  ['my wifi is at one bar', '@{to} how are u watching', '<im guessing most of it'],
+  ['who is typing so loud', '@{to} him', '@{to} thats me sorry'],
+  ['i forgot what i was going to say', '@{to} something about soup', '<YES'],
+  ['does anyone want a kitten', '@{to} how many are there', '<nine. ten. ten'],
+  ['my phone is at 2 percent', '@{to} charge it', '<the charger is all the way over there'],
+  ['whats a group of streamers called', '@{to} a noise', '<ty'],
+  ['who else is at work', 'me', '@{to} me. im a pilot', '<sir'],
+  ['i just sat on my glasses', '@{to} can u see', '<who said that'],
+  ['im not here', '@{to} ok', '<good'],
+  ['how do u spell definitely', '@{to} with an a', '<defiantly'],
+  ['can u guys hear my neighbor', '@{to} no', '<lucky'],
+  ['my tooth is loose', '@{to} how old are u', '<34'],
+  ['say something nice about my dog', '@{to} good dog', 'good dog', '<he says thanks'],
+  ['ive never seen snow', '@{to} its cold', '<spoilers'],
+  ['what if we all log off at once', '@{to} u first', '<no u'],
+  ['im watching this on my fridge', '@{to} why does it have a screen', '<why doesnt yours'],
+  ['my wife says hi', '@{to} hi wife', 'hi wife', '<now she wants to know who u all are'],
 ]
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -4711,7 +4755,7 @@ export const STREAM_TITLES: readonly string[] = [
 ]
 
 /**
- * Chat's emote words, by what they say, (research/chat.md, "Chat's words and emotes"). The view draws each as a
+ * Chat's emote words, by what they say (research/chat.md, "Chat's words and emotes"). The view draws each as a
  * face of our own, never as the real image (ui/windows/chat/emotes.tsx).
  */
 export type EmoteMood = 'laugh' | 'hype' | 'love' | 'sad' | 'think' | 'alarm'

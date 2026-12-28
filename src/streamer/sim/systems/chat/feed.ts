@@ -304,8 +304,9 @@ export function draw(s: GameState, lines: readonly string[], vars: Vars = {}, re
 
 const sentences = (lines: readonly string[]): readonly string[] => lines.filter((x) => !isCry(x))
 const cries = (lines: readonly string[]): readonly string[] => lines.filter(isCry)
-/** What a whole crowd shouts at once: one emote. */
-const chant = (lines: readonly string[]): readonly string[] => cries(lines).filter((x) => !x.includes(' '))
+/** What a whole crowd shouts at once: one emote, or one word in capitals. */
+const chant = (lines: readonly string[]): readonly string[] =>
+  lines.filter((x) => !x.includes(' ') && (isCry(x) || /^[A-Z]{3,}$/.test(x)))
 
 /** What chat says about what is on stream: hyped, it says the fine lines too, and leaving, the bored ones. */
 function sceneLines(s: GameState, src: Source): readonly string[] {
@@ -319,7 +320,7 @@ function sceneLines(s: GameState, src: Source): readonly string[] {
 function smallTalk(s: GameState): string | null {
   const d = s.chat.dice
   if (!chance(d, CHAT.exchanges)) return draw(s, ANYTIME_CHAT)
-  const said = fresh(s, EXCHANGES.map((e) => e[0]!))
+  const said = fresh(s, EXCHANGES.map((e) => e[0]!), {}, 'day')
   if (said === null) return draw(s, ANYTIME_CHAT)
   noteSaid(s, said)
   const from = chatter(s)
@@ -349,7 +350,9 @@ function sentence(s: GameState): string | null {
   if (step >= 0 && !dayOne(s) && chance(d, CHAT.silence.share)) return draw(s, sentences(SILENCE_CHAT.steps[step]!))
   const wonders = s.clock.sec < CHAT.unheardSec ? CHAT.unheardShare : CHAT.silence.share
   if (unheard(s) && chance(d, wonders)) return draw(s, DAY_ONE.unheard)
-  if (s.audience.inputs.guests && chance(d, CHAT.guestShare)) return draw(s, sentences(GUEST_CHAT.visit))
+  const came = guestCame(s)
+  if (s.audience.inputs.guests && chance(d, came ? CHAT.guestHelloShare : CHAT.guestShare))
+    return draw(s, sentences(came ? [...GUEST_CHAT.visit, ...GUEST_CHAT.arrive] : GUEST_CHAT.visit))
   const talked = s.senses.today.talkSec > 0 && s.senses.silentSec <= CHAT.talkedSec
   if (talked && chance(d, CHAT.talkedShare)) return draw(s, sentences(TALKED_CHAT))
   if (chance(d, CHAT.anytime[moodOf(s)])) return smallTalk(s)

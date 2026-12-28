@@ -1,5 +1,5 @@
-// What owns chat: while a big win, a match's end, a crash or ONESHOT plays, for ten seconds after a fall, and from a
-// playtest's goal until ten seconds after its end, nobody talks about anything else. The other systems own the moments;
+// What owns chat: while a big win, a match's end, a crash or ONESHOT plays or a guest drops in, for ten seconds after a win
+// or a fall, and from a playtest's goal until ten seconds after its end, nobody talks about anything else. The other systems own the moments;
 // this reads off them which one is on.
 import {
   CRASH_CHAT,
@@ -7,6 +7,8 @@ import {
   DEADWATCH_LOST_CHAT,
   DEADWATCH_WON_CHAT,
   FALL_CHAT,
+  GUEST_CHAT,
+  GUEST_EVENT_CHAT,
   JACKPOT_CHAT,
   ONESHOT_CHAT,
   PLAYTEST_CHAT,
@@ -14,13 +16,16 @@ import {
   UNSEEN_CHAT,
   WIN_CHAT,
 } from '../../../content/chat'
+import { GUEST_PARTS } from '../../../content/mail'
 import { buildOfTier } from '../../../builds'
-import { SLAM, counted } from '../../../gacha/bigwin'
+import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
+import type { BigWin } from '../../../gacha/bigwin'
 import type { GameState } from '../../types'
 import { AGENTS } from '../agents/tuning'
 import type { TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
+import type { Visit } from '../guests/types'
 import { buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Vars } from './words'
@@ -76,27 +81,44 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   }
 }
 
+/** A guest drops in: what they look like is the first thing anybody says. */
+function arrival({ guest, startedAt }: Visit): Stage {
+  const { arrive } = GUEST_PARTS[guest]
+  return {
+    key: `guest:${startedAt}`,
+    lines: [...arrive, ...GUEST_CHAT.arrive, ...GUEST_EVENT_CHAT.arrive],
+    first: arrive.filter((x) => x.includes(' ')),
+    vars: { guest },
+    loud: startedAt,
+  }
+}
+
+/** `on`: its show still plays. After it chat stays on the sum. */
+function bigWin(win: BigWin, t: number, on: boolean): Stage {
+  const at = t < SLAM ? 'climbs' : 'stands'
+  const more = win.slot === 'jackpot' ? JACKPOT_CHAT[at] : []
+  const so = counted(win, t)
+  const minutes = Math.floor(win.amount / (AGENTS.costPerSec * 60))
+  return {
+    key: `win:${win.id}:${at}`,
+    lines: [...WIN_CHAT[at], ...more],
+    first: at === 'stands' ? ['${amount} FROM ONE BALL', '${amount}', ...more.slice(0, 2)] : more.slice(0, 5),
+    vars: {
+      amount: win.amount,
+      ...(minutes > 1 && { minutes }),
+      ...(so >= win.amount / 50 && { now: rounded(so) }),
+    },
+    loud: on ? win.at : null,
+  }
+}
+
 export function stageOf(s: GameState): Stage | null {
   const now = s.clock.sec
   const { share } = s.audience
+  const { visit } = s.guests
+  if (visit && now - visit.startedAt < CHAT.arriveSec) return arrival(visit)
   const win = bigWinOn(s)
-  if (win && share.gacha > 0) {
-    const t = now - win.at
-    const at = t < SLAM ? 'climbs' : 'stands'
-    const more = win.slot === 'jackpot' ? JACKPOT_CHAT[at] : []
-    const so = counted(win, t)
-    return {
-      key: `win:${win.id}:${at}`,
-      lines: [...WIN_CHAT[at], ...more],
-      first: at === 'stands' ? ['${amount} FROM ONE BALL', '${amount}', ...more.slice(0, 2)] : more.slice(0, 5),
-      vars: {
-        amount: win.amount,
-        minutes: Math.floor(win.amount / (AGENTS.costPerSec * 60)),
-        ...(so >= win.amount / 50 && { now: rounded(so) }),
-      },
-      loud: win.at,
-    }
-  }
+  if (win && share.gacha > 0) return bigWin(win, now - win.at, true)
   const l = s.lights.on
   // The light outlives a big win's show by a breath.
   if (l && l.cue !== 'lesson' && !(l.cue === 'bigWin' && share.gacha > 0)) {
@@ -117,7 +139,11 @@ export function stageOf(s: GameState): Stage | null {
     return show(UNSEEN_CHAT[l.feeling], 'WHAT HAPPENED', 'what is he looking at')
   }
   const h = s.chat.hold
-  if (!h || now >= h.until) return null
+  if (!h || now >= h.until) {
+    const won = s.gacha.bigWin
+    const after = won !== null && share.gacha > 0 && now - won.at < BIG_WIN_SEC + CHAT.holdSec
+    return after ? bigWin(won, now - won.at, false) : null
+  }
   if (h.what === 'fall') {
     const vars = { n: Math.round(h.metres), count: s.chat.falls }
     const first = vars.n === 69 ? RESULT_CHAT.nice : FALL_CHAT.first

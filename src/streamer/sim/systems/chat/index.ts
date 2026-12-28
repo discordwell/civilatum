@@ -156,12 +156,16 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    const busy = typeof stageOf(s)?.loud === 'number'
-    if (!dayOne(s) && !busy && now >= c.nextAsk && c.asks.length < CHAT.asksOpenMax) {
+    if (typeof stageOf(s)?.loud === 'number') {
+      c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
+      c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
+    }
+    // Nor does anybody ask him anything while a guest waits for his answer: the feed has to have room beside the two.
+    if (!dayOne(s) && !s.guests.visit?.open && now >= c.nextAsk && c.asks.length < CHAT.asksOpenMax) {
       c.nextAsk = now + randRange(s, CHAT.askEvery[0], CHAT.askEvery[1])
       newAsk(s)
     }
-    if (!lessons && !busy && now >= c.nextRainbow && !c.rainbow) {
+    if (!lessons && now >= c.nextRainbow && !c.rainbow) {
       c.nextRainbow = now + CHAT.rainbowSec + randRange(s, CHAT.rainbowEvery[0], CHAT.rainbowEvery[1])
       newRainbow(s)
     }
@@ -642,8 +646,16 @@ function watch(s: GameState): void {
   }
   if (i.guests !== c.guests) {
     c.guests = i.guests
-    echo(s, i.guests ? GUEST_CHAT.arrive : GUEST_CHAT.leave, 5)
-    startWave(s, i.guests ? 'guestsArrive' : 'guestsLeave', 1.5)
+    if (i.guests) {
+      // What everybody says of it is stage.ts's. Nobody waits any more for an answer to what he asked before.
+      const name = (id: number | null): number | null => (id === c.rainbow?.id ? id : null)
+      c.asks = []
+      c.selected = name(c.selected)
+      c.pointed = name(c.pointed)
+    } else {
+      echo(s, GUEST_CHAT.leave, 5)
+      startWave(s, 'guestsLeave', 1.5)
+    }
   }
   if (!c.closing && s.clock.sec >= 345) {
     c.closing = true
