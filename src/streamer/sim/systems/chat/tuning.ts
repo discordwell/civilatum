@@ -93,6 +93,9 @@ export const CHAT = {
   /** Viewers who answer a thing he talks about, and how soon. */
   answers: [2, 4] as const,
   answerDelay: [0.3, 1.5] as const,
+  /** What a guest says is answered within two seconds, and a word of it worth shouting by this many. */
+  hearDelay: [0.8, 1.9] as const,
+  hearShouts: 9,
   /** No word for this long, and the next one begins another line. */
   pauseSec: 4,
   /** Things chat answers in one line of his, and seconds between answers. */

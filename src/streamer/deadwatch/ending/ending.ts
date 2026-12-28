@@ -17,9 +17,15 @@ export interface EndingFrame {
   w: number
   h: number
   dpr: number
-  /** What lies over the picture and hides it (the desk's facecam, in one of its upper corners as a rule). */
+  /** Your face over the picture's right: everybody in the scene and every word of it plays in the STAGE beside it. */
   cover: Box | null
 }
+
+/** The part of the picture's width a face under a light leaves free, from the left. */
+const STAGE = 0.6
+
+/** How wide the part of the picture is that the scene plays in, from its left edge. */
+export const stageOf = (f: Pick<EndingFrame, 'w' | 'cover'>): number => (f.cover ? STAGE * f.w : f.w)
 
 export interface EndingPicture {
   draw(f: EndingFrame): void

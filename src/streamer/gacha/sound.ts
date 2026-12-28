@@ -98,6 +98,32 @@ function jackpot(o: Out, t: number): void {
   noise(o, { t: t + 0.5, a: 0.3, hold: 0.6, d: 1.4, peak: 0.05, hp: 7000, send: 0.6 })
 }
 
+/** Knuckles on the inside of the glass. */
+export function knock(o: Out, t: number): void {
+  tone(o, { t, f: 460, to: 330, glide: 0.03, d: 0.07, a: 0.001, peak: 0.16 })
+  tone(o, { t, f: 1240, to: 1100, glide: 0.02, d: 0.05, a: 0.001, peak: 0.05 })
+  noise(o, { t, d: 0.02, peak: 0.07, bp: 2100, q: 1.2 })
+}
+
+/** Claude Auto-Spin is bought (lever.ts has the seconds): the till, his feet on the way up, the lever, and his hat. */
+export function hired(o: Out, t: number): void {
+  noise(o, { t, d: 0.05, peak: 0.12, bp: 2600, q: 1 })
+  for (const [at, m] of [
+    [0.05, 88],
+    [0.13, 95],
+  ] as const) bell(o, { t: t + at, f: mtof(m), ratio: 3.5, index: 1.4, d: 0.5, peak: 0.1, send: 0.2 })
+  for (let i = 0; i < 6; i++) mallet(o, { t: t + 0.2 + i * 0.13, f: mtof(60 + i * 3), peak: 0.09, d: 0.08, pan: 0.3 })
+  tone(o, { t: t + 1.05, f: 170, to: 80, glide: 0.06, d: 0.12, a: 0.002, peak: 0.2, pan: 0.3 })
+  noise(o, { t: t + 1.32, d: 0.05, peak: 0.18, bp: 1400, q: 1.4, pan: 0.3 })
+  tone(o, { t: t + 1.32, f: 150, to: 58, glide: 0.08, d: 0.14, a: 0.002, peak: 0.26, pan: 0.3 })
+  for (const [at, m] of [
+    [1.36, 79],
+    [1.44, 84],
+    [1.52, 88],
+    [2.4, 100],
+  ] as const) bell(o, { t: t + at, f: mtof(m), ratio: 2, index: 1.2, d: 0.5, peak: 0.09, pan: 0.3, send: 0.3 })
+}
+
 /** Refused: no money, or the chute is full. */
 export function deny(o: Out, t: number): void {
   tone(o, { t, f: 140, type: 'square', d: 0.09, peak: 0.06, lp: 900 })

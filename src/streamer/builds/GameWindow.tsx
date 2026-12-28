@@ -13,13 +13,7 @@ export function GameWindow({ s, props, noGl, className = '', children }: {
   return (
     <div className={`bv bv-${s.build}${props.demo ? ' bv-demo' : ''} ${className}`} data-phase={s.phase}>
       {children}
-      {props.demo && (
-        <div className="bv-demo-tag">
-          <b>AUTOPILOT</b>
-          <small>Not a playtest</small>
-          {props.demoKey && <span className="bv-demo-key">{props.demoKey}</span>}
-        </div>
-      )}
+      {props.demo && <b className="bv-demo-tag">AUTOPILOT</b>}
       {noGl && <p className="bv-nogl">This browser cannot draw the game (no WebGL2). The playtest still runs.</p>}
     </div>
   )

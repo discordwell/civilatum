@@ -805,6 +805,19 @@ export function chatEcho(s: GameState, lines: readonly string[], n: number): voi
   if (s.clock.phase === 'live') echo(s, lines, n)
 }
 
+/**
+ * Chat hears what somebody on the stream says (content GUEST_PARTS) and answers a second later: a sentence once, and a
+ * single word from many at once.
+ */
+export function chatHears(s: GameState, answers: readonly string[]): void {
+  if (s.clock.phase !== 'live') return
+  for (const text of answers) {
+    const shouted = !text.includes(' ')
+    if (!shouted) echo(s, [text], 1, { delay: CHAT.hearDelay })
+    else echo(s, [text], CHAT.hearShouts, { delay: CHAT.hearDelay, rest: 0 })
+  }
+}
+
 /** Make chat burst: another system's big moment that is not a moment (the guests' email, a sponsor's scam). */
 export function chatBurst(s: GameState, cue: BurstCue, scale = 1): void {
   if (s.clock.phase === 'live') startWave(s, cue, scale)

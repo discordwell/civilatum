@@ -1,39 +1,18 @@
-// The little guy, drawn a pixel at a time on a small canvas that is blown up hard-edged. Everything is worked out from the
-// second of the scene, so any moment of it can be drawn on its own and nothing moves while the game is paused.
+// The little guy (pixelClaude.ts) blows the smoke off his gun, on a small canvas that is blown up hard-edged. Everything is
+// worked out from the second of the scene, so any moment of it can be drawn on its own and nothing moves while the game is
+// paused.
+import { BODY, INK, arm, figure, standing } from './pixelClaude'
+import type { Stance } from './pixelClaude'
+import { box, inOut, noise, outBack, outCubic, puff, span, turned } from './pixels'
+import type { Ctx, Inks } from './pixels'
 
-/** Colours of the picture. */
+/** Colours of the picture that are not his. */
 const C = {
-  body: '#d77d5c',
-  light: '#eda183',
-  shade: '#a9553b',
-  deep: '#7c3a29',
-  eye: '#1d1210',
-  hat: '#5b3322',
-  hatLight: '#7d4a31',
-  hatDark: '#3b2017',
-  band: '#f2c14e',
-  steel: '#c9d2dc',
-  steelDark: '#6d7886',
-  grip: '#4a2c1e',
-  cream: '#fff1d6',
   word: '#ffd35c',
   wordEdge: '#c2491d',
   wordDeep: '#5a1d14',
   smoke: ['#fff6e6', '#ead9c6', '#c3a894'],
 } as const
-
-type Ctx = CanvasRenderingContext2D
-const clamp01 = (x: number): number => Math.max(0, Math.min(1, x))
-/** 0..1 of the way through [a, b]. */
-const span = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a))
-const outCubic = (x: number): number => 1 - (1 - x) ** 3
-const outBack = (x: number): number => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2
-const inOut = (x: number): number => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2)
-/** Still the same number for the same n: every speck of dust has its own. */
-const noise = (n: number): number => {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
 
 /** The scene's beats, in seconds. */
 export const BEAT = {
@@ -101,158 +80,24 @@ const GUN = [
   '..ggg........',
 ]
 const GUN_AT = [5, 5] as const
-const GUN_INK: Record<string, string> = { s: C.steel, d: C.steelDark, g: C.grip, l: C.cream }
+const GUN_INK: Inks = { s: INK.steel, d: INK.steelDark, g: INK.grip, l: INK.cream }
 
-/** The gun turned by `a` radians about its trigger guard at (x, y); `flip` points it left. Returns where the muzzle is. */
-function gun(g: Ctx, x: number, y: number, a: number, k: number, flip = false): [number, number] {
-  const cos = Math.cos(a)
-  const sin = Math.sin(a)
-  const f = flip ? -1 : 1
-  const R = 14 * k
-  for (let py = -R; py <= R; py++) {
-    for (let px = -R; px <= R; px++) {
-      const u = (cos * px * f + sin * py) / k + GUN_AT[0] + 0.5
-      const v = (-sin * px * f + cos * py) / k + GUN_AT[1] + 0.5
-      const ink = GUN_INK[GUN[Math.floor(v)]?.[Math.floor(u)] ?? '.']
-      if (!ink) continue
-      g.fillStyle = ink
-      g.fillRect(Math.round(x + px), Math.round(y + py), 1, 1)
-    }
-  }
+/** The gun turned by `a` radians about its trigger guard at (x, y). Returns where the muzzle is. */
+function gun(g: Ctx, x: number, y: number, a: number, k: number): [number, number] {
+  turned(g, GUN, GUN_INK, GUN_AT, x, y, a, k)
   const mx = (11.5 - GUN_AT[0]) * k
   const my = (1.5 - GUN_AT[1]) * k
-  return [x + f * (cos * mx - sin * my), y + sin * mx + cos * my]
+  return [x + Math.cos(a) * mx - Math.sin(a) * my, y + Math.sin(a) * mx + Math.cos(a) * my]
 }
 
-// ---------- the guy ----------
-
-interface Pose {
-  x: number // the middle of him
-  ground: number
-  bob: number // up is positive
-  squash: number // pixels shorter and wider
-  lean: number // pixels the top is pushed right
-  step: number // 0..1 of a walk cycle; -1 standing
-  eyes: 'open' | 'narrow' | 'shut' | 'wink' | 'wide' | 'happy'
-  look: number // -1, 0, 1: where the eyes go
-  mouth: 'none' | 'smirk' | 'o' | 'grin'
-  cheeks: number // 0..1 puffed
-  hat: number // pixels it is lifted
-  hatTilt: number // pixels
-  left: [number, number] // his hands, from the middle of the body
-  right: [number, number]
-}
-
-const BW = 42
-const BH = 27
-const LEG = 8
-
-function box(g: Ctx, x: number, y: number, w: number, h: number, ink: string): void {
-  g.fillStyle = ink
-  g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
-}
-
-function arm(g: Ctx, sx: number, sy: number, hx: number, hy: number): void {
-  const n = Math.max(2, Math.ceil(Math.hypot(hx - sx, hy - sy) / 2))
-  for (let i = 0; i <= n; i++) {
-    const u = i / n
-    box(g, sx + (hx - sx) * u - 3, sy + (hy - sy) * u - 2, 6, 6, C.shade)
-  }
-  for (let i = 0; i <= n; i++) {
-    const u = i / n
-    box(g, sx + (hx - sx) * u - 3, sy + (hy - sy) * u - 3, 6, 5, C.body)
-  }
-  box(g, hx - 4, hy - 4, 8, 8, C.shade)
-  box(g, hx - 4, hy - 4, 8, 6, C.light)
-}
-
-/** Draws him; the hand in front is drawn by the caller after whatever it holds. */
-function guy(g: Ctx, p: Pose): { top: number; mid: number; bodyY: number } {
-  const w = BW + p.squash * 2
-  const h = BH - p.squash
-  const feet = p.ground
-  const bottom = feet - LEG - p.bob
-  const y = bottom - h
-  const x = p.x - w / 2
-  // His shadow, long, away from the low sun.
+/** His shadow, long, away from the low sun. */
+function shadow(g: Ctx, p: Stance): void {
+  const w = BODY.w + p.squash * 2
   g.fillStyle = 'rgba(40, 10, 20, 0.4)'
-  for (let i = 0; i < 30; i++) g.fillRect(Math.round(x + 2 + i * 1.6), feet + Math.floor(i / 6), Math.round(w - i * 0.6), 1)
-  // Four legs, two and two.
-  for (let i = 0; i < 4; i++) {
-    const lx = x + 4 + [0, 8, w - 21, w - 13][i]!
-    const ph = p.step < 0 ? 0 : Math.sin(2 * Math.PI * (p.step + (i % 2 ? 0.5 : 0)))
-    const up = Math.max(0, Math.round(ph * 3))
-    box(g, lx + Math.round(ph * 2), bottom - 1, 6, LEG + p.bob + 1 - up, C.shade)
-    box(g, lx + Math.round(ph * 2), bottom - 1, 4, LEG + p.bob + 1 - up, C.body)
-  }
-  // The body, leaning in steps.
-  for (let r = 0; r < h; r++) {
-    const off = Math.round(p.lean * (1 - r / h))
-    const in1 = r === 0 || r === h - 1 ? 1 : 0
-    box(g, x + off + in1, y + r, w - in1 * 2, 1, r < 3 ? C.light : r > h - 5 ? C.shade : C.body)
-    box(g, x + off + w - 4, y + r, 3, 1, C.shade)
-  }
-  const lean = (r: number): number => Math.round(p.lean * (1 - r / h))
-  // The holster, on a belt.
-  box(g, x + lean(h - 4) + 1, bottom - 5, w - 2, 3, C.hatDark)
-  box(g, x + lean(h - 4) + w / 2 - 3, bottom - 6, 6, 5, C.band)
-  // The face.
-  const fy = y + 5
-  const fx = p.x + lean(9) + p.look * 2
-  const eye = (ex: number, kind: Pose['eyes']): void => {
-    if (kind === 'open') box(g, ex, fy, 4, 7, C.eye), box(g, ex, fy, 2, 2, C.cream)
-    else if (kind === 'wide') box(g, ex - 1, fy - 2, 6, 10, C.eye), box(g, ex, fy - 1, 2, 3, C.cream)
-    else if (kind === 'narrow') box(g, ex - 1, fy + 3, 6, 3, C.eye), box(g, ex - 1, fy + 1, 6, 2, C.shade)
-    else if (kind === 'shut') box(g, ex - 1, fy + 4, 6, 1, C.eye), box(g, ex - 2, fy + 3, 1, 1, C.eye), box(g, ex + 5, fy + 3, 1, 1, C.eye)
-    else if (kind === 'happy') box(g, ex - 1, fy + 3, 1, 2, C.eye), box(g, ex, fy + 2, 4, 1, C.eye), box(g, ex + 4, fy + 3, 1, 2, C.eye)
-  }
-  eye(fx - 11, p.eyes === 'wink' ? 'happy' : p.eyes)
-  if (p.eyes === 'wink') {
-    for (let i = 0; i < 3; i++) box(g, fx + 7 + i, fy + 2 + i, 2, 1, C.eye), box(g, fx + 7 + i, fy + 6 - i, 2, 1, C.eye)
-  } else eye(fx + 7, p.eyes)
-  if (p.cheeks > 0) {
-    const c = Math.round(2 + p.cheeks * 4)
-    box(g, p.x + lean(16) - w / 2 - c + 3, fy + 6 - c / 2, c + 2, c + 3, C.light)
-    box(g, p.x + lean(16) + w / 2 - 5, fy + 6 - c / 2, c + 2, c + 3, C.light)
-    box(g, fx - 15, fy + 9, 5, 2, '#e8806a')
-    box(g, fx + 11, fy + 9, 5, 2, '#e8806a')
-  }
-  if (p.mouth === 'smirk') box(g, fx - 2, fy + 11, 8, 1, C.eye), box(g, fx + 6, fy + 10, 1, 1, C.eye), box(g, fx + 7, fy + 9, 1, 1, C.eye)
-  else if (p.mouth === 'o') box(g, fx - 1, fy + 9, 5, 5, C.eye), box(g, fx, fy + 10, 3, 3, '#6d2a22')
-  else if (p.mouth === 'grin') box(g, fx - 5, fy + 9, 13, 5, C.eye), box(g, fx - 4, fy + 9, 11, 2, C.cream)
-  // The hat.
-  const hx = p.x + lean(0)
-  const hy = y - Math.round(p.hat)
-  const t = p.hatTilt
-  for (let i = -26; i < 26; i++) {
-    const curl = Math.abs(i) > 20 ? 2 : Math.abs(i) > 14 ? 1 : 0
-    const ty = Math.round((i / 26) * -t)
-    box(g, hx + i, hy - curl + ty, 1, 3, C.hat)
-    box(g, hx + i, hy - curl + ty, 1, 1, C.hatLight)
-  }
-  for (let r = 0; r < 13; r++) {
-    const cw = r > 9 ? 26 : r > 3 ? 24 - (r === 4 ? 0 : 0) : 24 - (3 - r) * 2
-    const ty = Math.round(t * 0.25)
-    const dent = r < 2 ? 4 : 0
-    box(g, hx - cw / 2 + Math.round(t * 0.4 * (1 - r / 13)), hy - 13 + r + ty, cw, 1, r >= 9 && r < 12 ? C.band : C.hat)
-    if (dent) box(g, hx - 3 + Math.round(t * 0.4), hy - 13 + r + ty, 6, 1, r === 0 ? 'rgba(0,0,0,0)' : C.hatDark)
-    if (r < 9) box(g, hx - cw / 2 + Math.round(t * 0.4 * (1 - r / 13)), hy - 13 + r + ty, 3, 1, C.hatLight)
-  }
-  return { top: hy - 13, mid: y + h / 2, bodyY: y }
+  for (let i = 0; i < 30; i++) g.fillRect(Math.round(p.x - w / 2 + 2 + i * 1.6), p.ground + Math.floor(i / 6), Math.round(w - i * 0.6), 1)
 }
 
 // ---------- the smoke ----------
-
-function puff(g: Ctx, x: number, y: number, r: number, ink: string, alpha: number): void {
-  if (r < 0.8 || alpha <= 0.02) return
-  g.globalAlpha = Math.min(1, alpha)
-  g.fillStyle = ink
-  for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
-    const half = Math.sqrt(Math.max(0, r * r - dy * dy))
-    if (half > 0) g.fillRect(Math.round(x - half), Math.round(y + dy), Math.max(1, Math.round(half * 2)), 1)
-  }
-  g.globalAlpha = 1
-}
 
 /** A lazy curl off a hot barrel: from `from` for `age` seconds, rising. */
 function wisp(g: Ctx, x: number, y: number, t: number, strength: number): void {
@@ -352,7 +197,7 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   dusk(g, W, H, ground, Math.round(W * 0.24), t)
 
   // ---- how he stands at this second ----
-  const p: Pose = { x: home, ground: ground + 7, bob: 0, squash: 0, lean: 0, step: -1, eyes: 'open', look: 0, mouth: 'none', cheeks: 0, hat: 0, hatTilt: 0, left: [-25, 8], right: [25, 8] }
+  const p = standing(home, ground + 7, 'cowboy')
   const breath = Math.sin(t * 2.4)
   if (t < BEAT.stop) {
     const u = t / BEAT.stop
@@ -429,7 +274,7 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   const widest = Math.max(...lines.map(wide))
   const k = Math.max(1, Math.min(Math.floor((W - 8) / widest), Math.floor((ground - 50) / (lines.length * (LH + 1.5)))))
   const lh = LH * k + Math.round(k * 1.6)
-  const hatTop = ground + 7 - LEG - BH - 13
+  const hatTop = ground + 7 - BODY.leg - BODY.h - 13
   const wy = Math.max(3, Math.min(Math.round(H * 0.05) + 2, hatTop - lines.length * lh + k * 2))
   const wx = Math.max(4, Math.round(W * 0.03) + 2)
   if (t >= BEAT.word) {
@@ -459,7 +304,8 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   }
 
   // ---- him, and what he holds ----
-  const { bodyY } = guy(g, p)
+  shadow(g, p)
+  const { bodyY } = figure(g, p)
   const armY = bodyY + 14
   const L = [p.x + p.left[0], armY + p.left[1]] as const
   arm(g, p.x - 18, armY + 2, L[0], L[1])
@@ -475,20 +321,20 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
       // The spin leaves arcs.
       const fast = 1 - u
       g.globalAlpha = 0.5 * fast
-      for (let i = 0; i < 26; i++) box(g, RX + Math.cos(a + i * 0.12) * 17, RY + Math.sin(a + i * 0.12) * 17, 2, 2, C.cream)
+      for (let i = 0; i < 26; i++) box(g, RX + Math.cos(a + i * 0.12) * 17, RY + Math.sin(a + i * 0.12) * 17, 2, 2, INK.cream)
       g.globalAlpha = 1
     } else a = -Math.PI / 2 * outBack(span(t, BEAT.caught + 0.4, BEAT.raise + 0.2))
     arm(g, p.x + 18, armY + 2, RX, RY)
     muzzle = gun(g, RX, RY, a, 1.7)
-    box(g, RX - 4, RY - 1, 8, 6, C.light)
-    box(g, RX - 4, RY + 4, 8, 2, C.shade)
+    box(g, RX - 4, RY - 1, 8, 6, INK.light)
+    box(g, RX - 4, RY + 4, 8, 2, INK.shade)
   } else if (t >= BEAT.holster && t < BEAT.tip) {
     // Two turns down, and home.
     const u = span(t, BEAT.holster, BEAT.tip - 0.25)
     if (u < 1) gun(g, RX + 2, RY - 14 + 14 * u, -Math.PI / 2 - u * Math.PI * 4.5, 1.7)
     arm(g, p.x + 18, armY + 2, RX, RY - (1 - u) * 10)
   } else arm(g, p.x + 18, armY + 2, RX, RY)
-  if (t >= BEAT.holster + 0.55) box(g, p.x + BW / 2 - 6, bodyY + BH - 9, 6, 9, C.grip)
+  if (t >= BEAT.holster + 0.55) box(g, p.x + BODY.w / 2 - 6, bodyY + BODY.h - 9, 6, 9, INK.grip)
 
   // ---- the shot ----
   if (muzzle && since >= 0 && since < 0.12) {
@@ -507,8 +353,8 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
     const arc = u < land ? -70 * u + 125 * u * u : -Math.abs(Math.sin((u - land) * 7)) * 7 * Math.max(0, 1 - (u - land) / 1.1)
     const cy = u < land ? Math.min(ground + 9, armY - 8 + arc) : ground + 9 + arc
     const turn = Math.floor(u * (u < 1.8 ? 14 : 5)) % 2 && u < 5
-    box(g, cx, cy, turn ? 2 : 5, turn ? 5 : 2, C.band)
-    box(g, cx, cy, turn ? 2 : 1, turn ? 1 : 2, C.cream)
+    box(g, cx, cy, turn ? 2 : 5, turn ? 5 : 2, INK.band)
+    box(g, cx, cy, turn ? 2 : 1, turn ? 1 : 2, INK.cream)
   }
 
   // ---- the smoke, in front of everything: it is what he came for ----

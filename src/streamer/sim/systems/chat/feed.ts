@@ -192,10 +192,11 @@ const without = (lines: ByMood, untrue: RegExp): ByMood =>
 const DEADWATCH_PAUSED = without(SCENE_CHAT.deadwatchIdle, UNTRUE_ON_A_TRIP)
 /**
  * Deadwatch's autopilot lines that are true of hands that move the mouse: not shooting, a frozen aim or a spray, never
- * AFK or asleep. Regression (verify-back-w3p-r1): back from a trip, a hand that had not fired yet read "not shooting"
- * for a moment, and chat said "wake up" to a player who was aiming.
+ * AFK, asleep or a bot: a bad shot is a person (a tester, 2026-12-28: "I hit nothing but headshots and the game called me
+ * a bot, then chat walked out"). Regression (verify-back-w3p-r1): back from a trip, a hand that had not fired yet read
+ * "not shooting" for a moment, and chat said "wake up" to a player who was aiming.
  */
-const DEADWATCH_AWAKE = without(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege/i)
+const DEADWATCH_AWAKE = without(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege|autopilot|npc|even trying/i)
 
 /** Deadwatch played well enough for chat to praise the aim. */
 const playsWell = (s: GameState): boolean => s.audience.inputs.deadwatch.perf >= 0.5

@@ -337,7 +337,11 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'add a jump ramp. thats the whole dono', 'I own a pizza shop. this is from the shop. make the car deliver pizza.',
     'are we there yet', 'honk', 'fix the road. i pay taxes',
   ),
-  ...needing('game', 'still no game', 'is the game out', 'did claude work overnight'),
+  ...needing(
+    'game', 'still no game', 'is the game out', 'did claude work overnight',
+    'put me in the game. i can be a bush', 'this is a preorder. I do not know for what.',
+    'I bought a real game yesterday. it works. so boring.',
+  ),
   ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
   ...needing(
     'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',
@@ -4707,8 +4711,8 @@ export const STREAM_TITLES: readonly string[] = [
 ]
 
 /**
- * Chat's emote words, by what they say, so the view can tint them (research/chat.md, "Chat's words and emotes"). They
- * are plain words: the view draws them as text chips, never as the real images.
+ * Chat's emote words, by what they say, (research/chat.md, "Chat's words and emotes"). The view draws each as a
+ * face of our own, never as the real image (ui/windows/chat/emotes.tsx).
  */
 export type EmoteMood = 'laugh' | 'hype' | 'love' | 'sad' | 'think' | 'alarm'
 export const EMOTES: Readonly<Record<string, EmoteMood>> = {

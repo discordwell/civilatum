@@ -4,15 +4,22 @@
 import { FEATURES, FEATURE_IDS, PIVOT, TIERS } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import {
+  ALLOW_REPLIES,
+  BACK_UP,
   CRASHES,
-  EXPLOSIONS,
-  FEATURE_REPLIES,
+  DENY_REPLIES,
+  EVENT_REPLIES,
+  FIXED_AGAIN,
+  FIX_REPLIES,
   IDLE_QUESTIONS,
   MOMENTS,
+  MONEY_BACK,
+  OUT_OF_MONEY,
   PASS_LINE,
   PERMISSIONS,
   RECEIPT,
-  START_REPLIES,
+  RESTORED,
+  RUNG_REPLIES,
   WORK_LINES,
   WRONG_TURNS,
 } from '../../../content/coding'
@@ -32,8 +39,6 @@ import {
   landPoints,
   nextFeature,
   noteTrouble,
-  riskWord,
-  starsOf,
 } from '../build'
 import { onAir } from '../desk'
 import { canAfford, charge } from '../money'
@@ -42,20 +47,20 @@ import { light } from '../lights'
 import { AGENTS } from './tuning'
 import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
 import {
-  answerLine,
+  askAbout,
   askLine,
-  eventReply,
-  failure,
   featureVars,
   fill,
-  fixReply,
-  fresh,
-  holds,
+  finished,
+  heard,
+  mergeLine,
   money,
+  plainEdit,
   print,
-  rungReply,
   say,
   suggest,
+  turnAbout,
+  unsaid,
   workKind,
 } from './words'
 
@@ -109,7 +114,7 @@ function poisson(s: GameState, lambda: number): number {
 
 /**
  * A moment of Claude's: seen only while that terminal is on stream (it holds enough of it), or always for a
- * notification. Chat picks its lines from the `agents/moment` event. A script plays in the terminal.
+ * notification. Chat picks its lines from the `agents/moment` event. A script gives him something to type.
  */
 export function agentMoment(
   s: GameState,
@@ -117,7 +122,7 @@ export function agentMoment(
   kind: MomentKind,
   valence: 1 | -1,
   size: number,
-  script?: string,
+  script?: 'broke' | 'pause',
   about?: string,
 ): void {
   let seen = false
@@ -143,25 +148,18 @@ function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   return true
 }
 
-/** A moment script's beats, as their time comes: lines in the terminal, toasts, a suggestion. */
+/** What a moment gives him to type, as its time comes: once a run. */
 function playScript(s: GameState, t: Terminal, dt: number): void {
   const sc = t.script
   if (!sc) return
-  const m = MOMENTS.find((x) => x.id === sc.id)
+  const m = MOMENTS.find((x) => x.kind === sc.id)
   if (!m) return void (t.script = null)
   sc.t += dt
-  const vars = { rate: money(s.agents.burn.perSec * 60), tier: '' }
   while (sc.beat < m.beats.length && m.beats[sc.beat]!.t <= sc.t) {
-    const b = m.beats[sc.beat++]!
-    const text = fill(b.text, vars)
-    // A line the terminal still shows is not printed again (the 'broke' script plays at every stall for money).
-    if (b.where === 'terminal') {
-      if (!t.lines.slice(-T.shownLines).some((l) => l.text === text)) print(t, text, 'tool')
-    } else if (b.where === 'banner') print(t, text, 'banner')
-    else if (b.where === 'warning') print(t, text, 'warn')
-    else if (b.where === 'toast' || b.where === 'notification') emit(s, { type: 'agents/notice', text })
-    else if (b.where === 'suggest' && t.prompt.at === 0 && t.prompt.kind !== 'steer')
-      t.prompt = { text, kind: 'event', rung: 'calm', feature: t.prompt.feature, at: 0 }
+    const { text } = m.beats[sc.beat++]!
+    if (t.prompt.at > 0 || t.prompt.kind === 'steer' || !unsaid(s, text)) continue
+    heard(s, text)
+    t.prompt = { text, kind: 'event', rung: 'calm', feature: t.prompt.feature, at: 0 }
   }
   if (sc.beat >= m.beats.length) t.script = null
 }
@@ -169,25 +167,32 @@ function playScript(s: GameState, t: Terminal, dt: number): void {
 // ---------- tickets and prompts ----------
 
 /**
- * The car games were just deleted under the terminals (or an old save knows features this build has not): whoever was
- * on one goes on with what there is. A wrong turn or a suggestion about it goes with it.
+ * The car games were just deleted under the terminals, or a save knows a feature or a wrong turn this version has not:
+ * whoever was on one goes on with what there is. A wrong turn of it and its steer go with it, and so does a suggestion
+ * about it, but not one the player is typing: that is sent for the next ticket as it stands.
  */
 export function leaveGone(s: GameState): void {
   const off = (f: FeatureId | null): f is FeatureId => f !== null && (!FEATURES[f] || gone(s, f))
   for (const t of s.agents.terminals) {
+    const turn = t.job?.pass.turn
+    if (t.job && turn && (off(t.job.feature) || (turn.state !== 'coming' && !rowOf(turn)))) t.job.pass.turn = null
     if (t.job && off(t.job.feature)) {
-      const taken = s.agents.terminals.filter((o) => o !== t && o.job).map((o) => o.job!.feature)
-      const next = nextFeature(s, FEATURES[t.job.feature]?.department ?? null, taken)
-      t.job.pass.turn = null
+      const next = nextFor(s, t)
       if (next) t.job.feature = next
       else t.job = null
     }
     if (off(t.feature)) t.feature = t.job?.feature ?? null
-    if (off(t.prompt.feature)) {
-      t.saved = null
-      resuggest(s, t)
-    }
+    if (!showingTurn(t.job)) promptBack(s, t)
+    if (!off(t.prompt.feature)) continue
+    if (t.prompt.at > 0) t.prompt.feature = ticketFor(s, t)
+    else resuggest(s, t)
   }
+}
+
+/** What a terminal at work goes on with when its feature is over: its department's first, and nobody else's. */
+function nextFor(s: GameState, t: Terminal): FeatureId | null {
+  const others = s.agents.terminals.flatMap((o) => (o !== t && o.job ? [o.job.feature] : []))
+  return nextFeature(s, FEATURES[t.job!.feature]?.department ?? null, others)
 }
 
 const needsWork = (s: GameState, f: FeatureId): boolean =>
@@ -272,7 +277,7 @@ export function codeTyped(s: GameState): boolean {
   return a.terminals.some((t) => !t.job && t.prompt.at > 0 && startPaid(s, t))
 }
 
-/** What a refused start says when nothing on the terminal would start it: Deadwatch costs nothing. */
+/** What to do with no money: Deadwatch costs nothing. */
 const BROKE_WAY_BACK = 'Deadwatch is free: play it on stream while the money comes back.'
 
 /** Why the balance turns a start down, and what would start it; `short` is the prompt foot's version. */
@@ -281,7 +286,7 @@ function cannotStart(s: GameState, need: number): { line: string; short: string 
   const regular = burnRate(s, false) * T.startGuardSec
   const saves = regular < need && regular <= have // in a guest's rush Fast costs what Regular does
   const head = `${s.agents.fast ? 'Fast' : 'A prompt'} needs ${money(need)} to start; you have ${money(have)}.`
-  const then = saves ? `Regular starts it for ${money(regular)}.` : `The guys are staring at you. ${BROKE_WAY_BACK}`
+  const then = saves ? `Regular starts it for ${money(regular)}.` : BROKE_WAY_BACK
   const short = `Needs ${money(need)}, you have ${money(have)}${saves ? ` · Regular: ${money(regular)}` : ''}`
   return { line: `${head} ${then}`, short }
 }
@@ -295,7 +300,7 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     emit(s, { type: 'agents/refused', term: t.id, why: why.short, cost: need })
     return false
   }
-  const { pass, sec } = rollPass(s, t, o, 0, T.jobSec)
+  const { pass, sec } = rollPass(s, o, 0, T.jobSec)
   t.job = {
     id: s.nextId++,
     feature: o.feature,
@@ -315,13 +320,7 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
   t.feature = o.feature
   t.idleSec = 0
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
-  const vars = {
-    ...featureVars(o.feature),
-    secs: Math.round(sec / speedOf(s)),
-    left: bugsOf(s, o.feature, 'known').length,
-  }
-  print(t, say(s, START_REPLIES, vars, t), 'reply')
-  print(t, (o.kickoff && eventReply(s, 'kickoff')) || rungReply(s, o.rung, vars, t), 'reply')
+  print(t, say(s, o.kickoff ? EVENT_REPLIES.kickoff : RUNG_REPLIES[o.rung], featureVars(o.feature)), 'reply')
   return true
 }
 
@@ -332,7 +331,6 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
  */
 function rollPass(
   s: GameState,
-  t: Terminal,
   o: { feature: FeatureId; ramble: number },
   from: number,
   sec: number,
@@ -344,19 +342,11 @@ function rollPass(
   const to = Math.min(sec, from + T.passSec)
   const pass: Pass = { from, to, fixSec: Math.min(to, from + fixing), fixed: known === 0, turn: null, ask: null, exploded: false }
   if (fixOnly) return { pass, sec }
-  // What the pass will print is drawn against its terminal's screen: a wrong turn or a prompt it is not showing.
-  if (chance(s, T.turnChance * (1 - T.rambleTurn * o.ramble))) {
-    const row = fresh(s, t, WRONG_TURNS.filter((w) => w.feature === o.feature), (w) => w.turn)
-    pass.turn = { id: row.id, at: Math.min(pass.fixSec + T.turnAt, to - 0.5), state: 'coming', left: 0 }
-  }
+  if (chance(s, T.turnChance * (1 - T.rambleTurn * o.ramble)))
+    pass.turn = { id: '', at: Math.min(pass.fixSec + T.turnAt, to - 0.5), state: 'coming', left: 0 }
   if (pass.fixSec < to - 4 && chance(s, T.askChance)) {
     const risky = chance(s, T.riskyShare)
-    const fits = PERMISSIONS.filter((q) => q.risky === risky && (!q.feature || q.feature === o.feature))
-    const own = fits.filter((q) => q.feature === o.feature)
-    // The feature's own prompts half the time, while the terminal is not showing them all.
-    const mine = own.length > 0 && chance(s.agents.dice, 0.5) && own.some((x) => !holds(t, askLine(x.command)))
-    const { command } = fresh(s, t, mine ? own : fits, (x) => askLine(x.command))
-    pass.ask = { at: randRange(s, pass.fixSec + 2, to - 2), command, risky, state: 'coming', waited: 0 }
+    pass.ask = { at: randRange(s, pass.fixSec + 2, to - 2), command: '', risky, state: 'coming', waited: 0 }
   }
   return { pass, sec }
 }
@@ -369,6 +359,7 @@ export function showingTurn(job: Job | null): Turn | null {
   return turn?.state === 'showing' ? turn : null
 }
 
+/** A wrong turn's words. A save can hold one these words no longer have: leaveGone lets it go as the save is read. */
 const rowOf = (turn: Turn) => WRONG_TURNS.find((w) => w.id === turn.id)!
 
 /** A steer sent in time: the pass loses a tenth instead of half. */
@@ -383,7 +374,7 @@ export function steer(s: GameState, t: Terminal): void {
   promptBack(s, t)
 }
 
-/** After a wrong turn is steered or lands, the line gives back what the steer took over. */
+/** After a wrong turn is steered, lands or is gone, the line gives back what the steer took over. */
 function promptBack(s: GameState, t: Terminal): void {
   if (t.prompt.kind !== 'steer') return
   if (t.saved) t.prompt = t.saved
@@ -391,10 +382,11 @@ function promptBack(s: GameState, t: Terminal): void {
   t.saved = null
 }
 
-function showTurn(t: Terminal, job: Job, turn: Turn): void {
+function showTurn(s: GameState, t: Terminal, job: Job, turn: Turn): void {
   turn.state = 'showing'
   turn.left = T.steerSec
-  const row = rowOf(turn)
+  const row = turnAbout(s, job.feature)
+  turn.id = row.id
   print(t, row.turn, 'warn')
   for (const f of row.follow) print(t, f, workKind(f))
   t.saved = t.prompt
@@ -402,8 +394,8 @@ function showTurn(t: Terminal, job: Job, turn: Turn): void {
 }
 
 function landTurn(s: GameState, t: Terminal, job: Job): void {
-  const turn = job.pass.turn
-  if (!turn || turn.state === 'steered' || turn.state === 'landed') return
+  const turn = showingTurn(job)
+  if (!turn) return
   turn.state = 'landed'
   print(t, rowOf(turn).landed, 'warn')
   noteTrouble(s, job.feature)
@@ -417,21 +409,16 @@ export function answer(s: GameState, t: Terminal, allow: boolean): void {
   const job = t.job!
   const ask = job.pass.ask!
   ask.state = allow ? 'allowed' : 'denied'
-  print(t, answerLine(t, allow), 'reply')
+  print(t, say(s, allow ? ALLOW_REPLIES : DENY_REPLIES), 'reply')
   if (allow && ask.risky && chance(s, T.explodeChance)) explode(s, t, job)
   else if (!allow && !ask.risky && chance(s, T.denyBug)) addBug(s, job.feature, 'logic')
 }
 
 function explode(s: GameState, t: Terminal, job: Job): void {
-  const command = job.pass.ask!.command
-  const row =
-    EXPLOSIONS.find((x) => x.command === command) ??
-    EXPLOSIONS.find((x) => x.feature === job.feature) ??
-    pick(s.agents.dice, EXPLOSIONS)
+  const { command } = job.pass.ask!
   job.pass.exploded = true
-  print(t, `Ran: ${command}.`, 'tool')
-  print(t, row.aftermath, 'warn')
-  print(t, failure('exploded'), 'error')
+  print(t, PERMISSIONS.find((q) => q.command === command)?.boom ?? 'It is gone. All of it.', 'warn')
+  print(t, say(s, RESTORED), 'error')
   if (chance(s, T.explodeBug)) addBug(s, job.feature, 'feel')
   t.event = 'explosion'
   job.messy = true
@@ -449,7 +436,7 @@ export function slam(s: GameState, t: Terminal): void {
   t.job!.reread += secs
   t.job!.messy = true
   s.agents.today.slams++
-  print(t, eventReply(s, 'slam', { secs }) ?? failure('slam', { secs }), 'error')
+  print(t, say(s, EVENT_REPLIES.slam, { secs }), 'error')
   if (s.agents.fast) agentMoment(s, t, 'slam', -1, 1)
   resuggest(s, t)
 }
@@ -468,7 +455,7 @@ export function tickJobs(s: GameState, dt: number): void {
     }
     playScript(s, t, dt)
     if (t.scene && (t.scene.left -= dt) <= 0) {
-      if (t.scene.kind === 'crash') print(t, 'Back up. Nothing was saved. Nothing was worth saving.', 'reply')
+      if (t.scene.kind === 'crash') print(t, say(s, BACK_UP), 'reply')
       t.scene = null
     }
     if (t.scene?.kind === 'crash') continue // down: no work, no bill
@@ -505,7 +492,7 @@ export function tickJobs(s: GameState, dt: number): void {
   charge(s, spent, 'tokens')
   burned(s, spent, dt)
   for (const { t, job } of on) {
-    if (job.held) print(t, 'Balance is back. Picking up where we stopped.', 'reply')
+    if (job.held) print(t, say(s, MONEY_BACK), 'reply')
     job.held = false
     const cost = costOf(job)
     job.cost += cost
@@ -521,10 +508,13 @@ export function tickJobs(s: GameState, dt: number): void {
 function hold(s: GameState, t: Terminal, job: Job, resume: number): void {
   if (job.held) return
   job.held = true
-  // It says when it goes on, how to keep the money that comes in meanwhile, and the free way back.
-  const regular = burnRate(s) > burnRate(s, false) ? ' Regular costs less.' : ''
-  const till = `Back to work at ${money(resume)}; till then the money is yours.${regular} PAUSE IT keeps it all.`
-  print(t, `${failure('broke')} ${till} ${BROKE_WAY_BACK}`, 'error')
+  // It says when it goes on, and the run's first says how to keep the money that comes in meanwhile, and the free way back.
+  let line = `${say(s, OUT_OF_MONEY)} Back to work at ${money(resume)}.`
+  if (unsaid(s, BROKE_WAY_BACK)) {
+    if (burnRate(s) > burnRate(s, false)) line += ' Regular costs less.'
+    line += ` PAUSE IT keeps what comes in. ${say(s, [BROKE_WAY_BACK])}`
+  }
+  print(t, line, 'error')
   // The first terminal to stall says it on stream: the guys are staring at you.
   if (!s.agents.terminals.some((o) => o !== t && o.job?.held)) agentMoment(s, t, 'broke', -1, 2, 'broke')
 }
@@ -549,54 +539,66 @@ function idle(s: GameState, t: Terminal, dt: number): void {
   const was = t.idleSec
   t.idleSec += dt
   const asks = was < T.idleAskSec && t.idleSec >= T.idleAskSec && t.lines.length > 0
-  if (asks) print(t, say(s, IDLE_QUESTIONS, {}, t), 'ask')
+  if (asks) print(t, say(s, IDLE_QUESTIONS), 'ask')
   freshenPrompt(s, t)
 }
 
+/**
+ * Claude's next line as he works. The feature's own lines come in their order, spread over all of its building, so each
+ * is said once and the last as it is nearly done; between them stand plain edits. A wrong turn or a permission prompt on
+ * the screen has the last word.
+ */
 function workingLine(s: GameState, t: Terminal, job: Job): void {
-  t.lineLeft = randRange(s.agents.dice, T.lineGap[0], T.lineGap[1]) / (speedOf(s) > 1 ? T.fastLines : 1)
-  if (job.pass.ask?.state === 'asking') return
+  const { dice } = s.agents
+  const quick = speedOf(s) > 1 ? T.fastLines : 1
+  t.lineLeft = randRange(dice, T.lineGap[0], T.lineGap[1]) / quick
+  if (job.pass.ask?.state === 'asking' || showingTurn(job)) return
   const f = job.feature
-  const vars = {
-    ...featureVars(f),
-    pct: Math.round((100 * s.build.features[f].done) / FEATURES[f].points),
-    left: bugsOf(s, f, 'known').length,
-  }
-  // A progress reply the terminal is not holding among its kept lines, or a working line instead.
-  if (chance(s.agents.dice, 0.12)) {
-    const held = t.lines.map((l) => l.text)
-    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress' && !held.includes(r.text))
-    if (rows.length > 0) return print(t, pick(s.agents.dice, rows).text, 'reply')
-  }
-  // Nothing the screen still shows; once the feature's list is all on screen the beat says nothing. It takes the same
-  // draws from the terminals' dice whatever it prints: they also pick wrong turns and permission prompts.
-  const drawn = say(s, WORK_LINES[f], vars, t)
-  const shown = t.lines.slice(-T.shownLines).map((l) => l.text)
-  const others = WORK_LINES[f].map((x) => fill(x, vars)).filter((x) => !shown.includes(x))
-  const text = shown.includes(drawn) ? others[t.lines.length % Math.max(1, others.length)] : drawn
-  if (text) print(t, text, workKind(text))
+  const lines = WORK_LINES[f]
+  const left = lines.filter((x) => unsaid(s, x))
+  // What should be said by the end of this pass, and how many times he speaks till then.
+  const made = greenfield(s, T.pointsPerSec[s.build.tier]! * T.passSec)
+  const then = Math.min(1, (s.build.features[f].done + made) / FEATURES[f].points)
+  const due = left.length - lines.length * (1 - then)
+  const beats = ((job.pass.to - job.done) / speedOf(s) / (T.lineGap[0] + T.lineGap[1])) * 2 * quick
+  if (!chance(dice, due / Math.max(1, beats)) && plainEdit(s, t, f)) return
+  if (left.length > 0) print(t, say(s, left.slice(0, 1)), workKind(left[0]!))
+}
+
+/** A finished feature is left alone: with nothing in it to fix, the job goes on with the next one. */
+function moveOn(s: GameState, t: Terminal, job: Job): void {
+  if (!complete(s, job.feature) || bugsOf(s, job.feature, 'known').length > 0) return
+  const next = nextFor(s, t)
+  if (!next) return
+  finished(s, t, job.feature)
+  job.feature = next
+  t.feature = next
+  // What he was about to say of the finished one is stale, unless he has begun to type it.
+  if (t.prompt.at === 0 && t.prompt.kind !== 'steer' && t.prompt.kind !== 'event') resuggest(s, t)
 }
 
 /** Work seconds go into the job: fixes, the wrong turn and the permission prompt as their time comes, and its passes. */
 function work(s: GameState, t: Terminal, job: Job, sec: number): void {
+  moveOn(s, t, job)
   const pass = job.pass
   let to = job.done + sec
   if (pass.ask?.state === 'coming' && to >= pass.ask.at) {
     to = pass.ask.at
     pass.ask.state = 'asking'
+    pass.ask.command = askAbout(s, job.feature, pass.ask.risky).command
     print(t, askLine(pass.ask.command), 'ask')
     if (pass.ask.risky) agentMoment(s, t, 'permission', -1, 2)
   }
   if (!pass.fixed && to >= pass.fixSec) fixes(s, t, job)
-  if (pass.turn?.state === 'coming' && to >= pass.turn.at) showTurn(t, job, pass.turn)
+  if (pass.turn?.state === 'coming' && to >= pass.turn.at) showTurn(s, t, job, pass.turn)
   job.done = Math.min(to, job.sec)
   if (job.done < pass.to) return
   const landed = landPass(s, t, job)
   if (job.done < job.sec) {
-    const next = rollPass(s, t, job, pass.to, job.sec)
+    const next = rollPass(s, job, pass.to, job.sec)
     // With the last point in and nothing left to fix, there is no next pass.
     if (next.sec > pass.to) {
-      print(t, fill(PASS_LINE, { n: Math.round(pass.to / T.passSec), of: Math.round(T.jobSec / T.passSec), ...landed }), 'banner')
+      print(t, landed, 'banner')
       job.pass = next.pass
       job.sec = next.sec
       return
@@ -609,7 +611,10 @@ function fixes(s: GameState, t: Terminal, job: Job): void {
   job.pass.fixed = true
   const { fixed, back } = fixKnown(s, job.feature)
   // A fix that will not hold looks fixed now; it shows its true colours in a playtest.
-  for (const bug of [...fixed, ...back]) print(t, fixReply(s, bug, true) ?? `Fixed: ${bug}.`, 'reply')
+  for (const bug of [...fixed, ...back]) {
+    const line = FIX_REPLIES[bug].fixed
+    print(t, say(s, unsaid(s, line) ? [line] : FIXED_AGAIN), 'reply')
+  }
 }
 
 /**
@@ -624,11 +629,14 @@ function greenfield(s: GameState, points: number): number {
   return points <= under ? points * T.greenfield : line - before + (points - under)
 }
 
-const pctOf = (s: GameState, f: FeatureId): number =>
-  Math.min(100, Math.round((100 * s.build.features[f].done) / FEATURES[f].points))
+/** The words of a pass and of the receipt: 100% only once there is nothing left to build of it. */
+const progressOf = (s: GameState, f: FeatureId): { feature: string; pct: number } => ({
+  feature: FEATURES[f].name,
+  pct: complete(s, f) ? 100 : Math.floor((100 * s.build.features[f].done) / FEATURES[f].points),
+})
 
 /** A pass ends: its points, its wrong turn, an explosion and its bugs, all onto the build. Returns what to say of it. */
-function landPass(s: GameState, t: Terminal, job: Job): { feature: string; points: number; pct: number } {
+function landPass(s: GameState, t: Terminal, job: Job): string {
   const pass = job.pass
   landTurn(s, t, job)
   const shared = s.agents.terminals.some((o) => o !== t && o.job && o.job.feature === job.feature && o.job.id < job.id)
@@ -652,31 +660,19 @@ function landPass(s: GameState, t: Terminal, job: Job): { feature: string; point
   if (strayed && chance(s, T.turnBug)) addBug(s, where(), 'feel')
   // Said once a job, however many passes land on the same feature.
   if (shared && pass.from === 0) {
-    print(t, eventReply(s, 'mergeConflict') ?? 'Merge conflict.', 'warn')
+    print(t, mergeLine(s, job.feature), 'warn')
     agentMoment(s, t, 'mergeConflict', -1, 1)
   }
-  const said = { feature: FEATURES[job.feature].name, points: Math.round(sum), pct: pctOf(s, job.feature) }
+  const said = fill(PASS_LINE, progressOf(s, job.feature))
   if (was < PIVOT && s.build.tier >= PIVOT) leaveGone(s)
   return said
 }
 
 function finishJob(s: GameState, t: Terminal, job: Job): void {
   const f = job.feature
-  const vars = {
-    secs: Math.round(job.took),
-    feature: FEATURES[f].name,
-    points: Math.round(job.points),
-    pct: pctOf(s, f),
-    stars: '★'.repeat(starsOf(s, f)),
-    risk: riskWord(s, f),
-    cost: money(job.cost),
-  }
-  const text = fill(RECEIPT, vars)
+  const text = fill(RECEIPT, { ...progressOf(s, f), cost: money(job.cost) })
   print(t, text, 'receipt')
-  if (complete(s, f)) {
-    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'finish')
-    if (rows.length > 0) print(t, fresh(s, t, rows, (r) => r.text).text, 'reply')
-  }
+  if (complete(s, f)) finished(s, t, f)
   emit(s, { type: 'agents/receipt', term: t.id, feature: f, points: job.points, cost: job.cost, text })
   s.agents.today.jobs++
   s.agents.today.points += job.points

@@ -2,7 +2,6 @@ import { useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } f
 import { DT, setStampable } from './core'
 import { botWantsReport, playtestReport, quit, reportBug, wordsReport } from './playtest'
 import type { BugId, Cover, FeatureId, Moment, PlayState, PlaytestInput, PlaytestReport } from './types'
-import type { ReactNode } from 'react'
 
 // What the Roblox window's game does whichever of its two games is up: it runs the playtest at 60 ticks a second from the
 // held keys, takes bug reports, tells the stream what happens, and hands the report back when it ends.
@@ -45,8 +44,6 @@ export interface BuildViewProps {
    * for a minute believing it was the playtest.)
    */
   demo?: boolean
-  /** Under the AUTOPILOT tag: the key that starts a playtest, where a new player's eye is (the Roblox window's). */
-  demoKey?: ReactNode
   /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
   paused?: boolean
   /**

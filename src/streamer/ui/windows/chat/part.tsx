@@ -1,9 +1,13 @@
 // Chat alone, live, in its column: `?game=streamer&only=ui-windows-chat` (add `&fixture=midRun` or any
-// fixture). The panel on the right holds chat at a speed, brings a rainbow name or an ask now,
+// fixture). The control panel holds chat at a speed, brings a rainbow name or an ask now,
 // sends money, and measures the page's frames, so 20 lines a second can be watched and timed. The keys work as live:
 // 1 2 3 answer, Up and Down pick, Alt+S shouts out, letters go in the Say box, Enter says it.
+// Below the live feed are the emote sizes and a sample conversation.
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { fillChannel } from '../../../identity/channel'
+import { useChannel } from '../../../identity/record'
+import { CAST } from '../../../senses/vtuber/cast'
 import { chatBurst } from '../../../sim/systems/chat'
 import { lineRate } from '../../../sim/systems/chat/feed'
 import { openMoment } from '../../../sim/systems/audience'
@@ -13,6 +17,9 @@ import { installKeys } from '../../keys'
 import { Root } from '../../Root'
 import { act, getState, refresh, startTicker, useGame } from '../../store'
 import { ChatColumn } from '../../desk/ChatColumn'
+import { setYou, useYou } from '../../senses/you'
+import { HUES, Words } from './Line'
+import { EMOTE_PICTURES, Emote, isEmoteWord, type EmoteWord } from './emotes'
 import '../../desk/desk.css'
 
 function setUp(): void {
@@ -79,6 +86,21 @@ function useLineRate(): number {
   return first.at === now ? 0 : (lines * 1000) / Math.max(1, now - first.at)
 }
 
+/** Give Enter and Space to the focused button before the Say box gets them. */
+function Jump({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <button
+      className="sm-btn sm-emote-jump"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') e.stopPropagation()
+      }}
+      onClick={() => document.getElementById(to)?.scrollIntoView()}
+    >
+      {children}
+    </button>
+  )
+}
+
 function Panel() {
   const s = useGame()
   const [speed, setSpeed] = useState<Speed>('flood')
@@ -106,7 +128,7 @@ function Panel() {
     refresh()
   }
   const btn = (label: string, onClick: () => void): ReactNode => (
-    <button className="sm-btn" style={{ height: 32, fontSize: 13, padding: '0 12px' }} onClick={onClick}>
+    <button key={label} className="sm-btn" style={{ height: 32, fontSize: 13, padding: '0 12px' }} onClick={onClick}>
       {label}
     </button>
   )
@@ -140,7 +162,7 @@ function Panel() {
         if (!x.chat.rainbow) x.chat.nextRainbow = x.clock.sec
       }))}
       {btn('Ask now', now((x) => (x.chat.nextAsk = x.clock.sec)))}
-      {btn('Donation $250', now((x) => earn(x, 250, 'donations')))}
+      {[20, 200, 2000].map((sum) => btn(`Donation $${sum}`, now((x) => earn(x, sum, 'donations'))))}
       {btn('Jackpot', now((x) => openMoment(x, { kind: 'jackpot', valence: 1, size: 5 })))}
       {btn(s.clock.paused ? 'Resume' : 'Pause', () => act({ type: 'clock/pause', paused: !s.clock.paused }))}
       <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', marginTop: 8 }} data-meter>
@@ -159,18 +181,119 @@ function Panel() {
         <dt>Asks open</dt>
         <dd>{s.chat.asks.length}</dd>
       </dl>
+      <Jump to="emotes">
+        <span aria-hidden="true"><Emote word="LOL" /> <Emote word="SAJ" /> <Emote word="GAMBA" /></span>
+        Chat emotes ↓
+      </Jump>
     </aside>
   )
 }
 
+// Show the first word for each picture in bold, and all its aliases beside it.
+const words = Object.keys(EMOTE_PICTURES).filter(isEmoteWord)
+const groups = [...new Set(Object.values(EMOTE_PICTURES))].map((picture) =>
+  words.filter((word) => EMOTE_PICTURES[word] === picture),
+)
+const sizes = [22, 33, 66]
+
+function Samples({ rows }: { rows: EmoteWord[][] }) {
+  const channel = useChannel()
+  return (
+    <div>
+      <h3>
+        {sizes.map((size) => <span key={size}>{size} px</span>)}
+        <span>Words</span>
+      </h3>
+      {rows.map(([word, ...others]) => (
+        <figure key={word}>
+          {sizes.map((size) => <Emote key={size} word={word} size={size} />)}
+          <figcaption>
+            <b>{fillChannel(word, channel)}</b> {others.map((w) => fillChannel(w, channel)).join(' ')}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  )
+}
+
+const conversation = [
+  ['lurker9000', 'waga how was the first spin'],
+  ['brokeviewer', 'LOL LO LOL LOL'],
+  ['toast_3', 'he lost money in the tutorial LOL'],
+  ['fizzypop', 'LMAO OMEGALUL'],
+  ['rent_day', 'SAJ SAJ SAJ'],
+  ['waffle', 'that was my sub money sadE'],
+  ['tokenburner', 'o7'],
+  ['parkinglotpro', 'Clueless is he reading the odds'],
+  ['pixelchef', 'Bedge Bedge Bedge'],
+  ['still_here', 'wake me up when he spins'],
+  ['modem', 'ResidentSleeper Bedge'],
+  ['frenchfry', 'Wokege I HEARD A COIN'],
+  ['rent_day', 'GAMBA GAMBA GAMBA'],
+  ['doubleclick', 'MAX BET MONKA'],
+  ['crunchymage', 'OOOO MAXWIN OOOO MAXWIN'],
+  ['waffle', 'I CAN SUB AGAIN {chemote}L'],
+  ['juicebox_jim', 'BAND Clap W BAND'],
+]
+
+function MockChat() {
+  return (
+    <aside className="sm-chat-col sm-emote-chat">
+      <h3>In chat</h3>
+      {conversation.map(([name, text], i) => (
+        <div key={i} className="sm-chat-msg">
+          <b className="u" style={{ color: HUES[conversation.findIndex(([from]) => from === name) % HUES.length] }}>{name}</b>
+          <span className="colon">: </span>
+          <Words text={text!} />
+        </div>
+      ))}
+    </aside>
+  )
+}
+
+function EmoteSheet() {
+  const { vtuber } = useYou()
+  return (
+    <section className="sm-emote-sheet" id="emotes">
+      <header>
+        <h2>Chat emotes</h2>
+        <label>
+          <span aria-hidden="true"><Emote word="{chemote}L" size={33} /></span>
+          Channel heart
+          <select value={vtuber} onChange={(e) => setYou({ vtuber: e.target.value })}>
+            {CAST.map(({ name, id }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <Jump to="live-chat">Live chat ↑</Jump>
+      </header>
+      <div className="sm-emote-sizes">
+        <Samples rows={groups.slice(0, 8)} />
+        <Samples rows={groups.slice(8)} />
+      </div>
+      <MockChat />
+    </section>
+  )
+}
+
 export default function ChatPart() {
+  // This part has only one pane. Let Tab reach the controls instead of cycling through hidden desk windows.
+  useEffect(() => {
+    const tab = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') e.stopPropagation()
+    }
+    document.addEventListener('keydown', tab)
+    return () => document.removeEventListener('keydown', tab)
+  }, [])
   useEffect(() => installKeys(), [])
   useEffect(() => startTicker(), [])
   return (
     <Root>
-      <div className="sm-screen" style={{ padding: 16, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-        <Column tall="92%" />
-        <Panel />
+      <div className="sm-screen sm-chat-part">
+        <div id="live-chat">
+          <Column tall="92%" />
+          <Panel />
+        </div>
+        <EmoteSheet />
       </div>
     </Root>
   )

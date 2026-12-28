@@ -55,13 +55,16 @@ export function whyLine(r: TestResult): string {
 
 /**
  * When the playtest stamped nothing, what would: the goal to reach and the features it stamps (complete, unstamped, no
- * filed bug on them, as the sim stamps them), or why none can yet. Null when it stamped something.
+ * filed bug on them, as the sim stamps them), or why none can yet; with a newer build out, the next test is that one's.
+ * Null when it stamped something.
  */
 export function nextLine(r: TestResult, s: GameState): string | null {
   if (r.stamped.length > 0) return null
   const cfg = buildOfTier(r.tier)
   if (cfg.goal.kind === 'none') return null
-  if (gone(s, cfg.features[0]!)) return fill(T.gone, { build: buildOfTier(s.build.tier).title })
+  // A new build came out during the test: this one's goal is not there to reach any more.
+  const now = buildOfTier(s.build.tier)
+  if (now.tier !== cfg.tier) return fill(gone(s, cfg.features[0]!) ? T.gone : T.newer, { build: now.title })
   const open = cfg.features.filter((f) => !s.build.features[f].stamped)
   if (open.length === 0) return fill(T.allStamped, { build: cfg.title })
   // A bug that holds the car for good keeps every goal out of reach until it is fixed.

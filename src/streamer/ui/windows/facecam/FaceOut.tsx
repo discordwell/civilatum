@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react'
 import { LIGHTS } from '../../../sim/systems/lights'
 import type { GameState } from '../../../sim/types'
+import type { Box } from '../../desk/stream'
 import { YouFace } from '../../senses/YouFace'
 import { faceNow } from './you'
 import type { FaceNow } from './you'
@@ -29,14 +30,18 @@ export function FaceBubble({ now }: { now: FaceNow }) {
 
 const WANTS = { happy: { word: 'THRILLED', key: '=' }, angry: { word: 'FURIOUS', key: '-' } } as const
 
-/** The face a light wants, large, with what is left of it; lit when yours is the one. */
-export function Mood({ s }: { s: GameState }) {
+/**
+ * The face a light wants, large, with what is left of it; lit when yours is the one. Over your head at the stream's top,
+ * or worn on your chest where something else has the top. `over` is your face on the stream.
+ */
+export function Mood({ s, over, worn = false }: { s: GameState; over?: Box; worn?: boolean }) {
   const l = s.lights.on
   if (!l || l.cue === 'lesson') return null
   const w = WANTS[l.feeling]
+  const at = over && ({ left: over.x + over.w / 2, '--over': `${over.w}px` } as CSSProperties)
   const left = l.until === null ? 1 : Math.max(0, (l.until - s.clock.sec) / LIGHTS.sec)
   return (
-    <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}`} role="status" data-mood={l.feeling}>
+    <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}${over ? ' over' : ''}${worn ? ' worn' : ''}`} style={at} role="status" data-mood={l.feeling}>
       <i className="sm-ring" style={{ '--left': left.toFixed(3) } as CSSProperties} />
       {l.face === 'right' ? 'HOLD IT' : w.word}
       {l.face !== 'right' && !s.senses.config.camera && <kbd className="sm-cap">{w.key}</kbd>}

@@ -2,6 +2,8 @@
 export const DEADWATCH = {
   /** The hands (report perf) Deadwatch is weighed by while nobody plays it: an ordinary person's, a little above. */
   typicalPerf: 0.3,
+  /** What a match's ending is worth for the 15 seconds of its scene, as if it were play this good. */
+  endingPerf: { won: 1, lost: 0.5 },
   /**
    * The match reports about once a second. With no report for this long nobody is playing it (a window that stopped
    * drawing, a bot that left): on stream that reads as idle, never as the last good second held forever.

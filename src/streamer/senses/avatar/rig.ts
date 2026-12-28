@@ -109,6 +109,12 @@ export function rigTarget(input: PoseInput | null | undefined, asked: FaceMood, 
   }
 }
 
+/**
+ * How far a sticker's body slides against a tilt of `degrees`, so that a head `tall` over its pivot stays inside the
+ * cut-out: a bored one leaned an ear out of the stream's edge.
+ */
+export const counterLean = (degrees: number, tall: number): number => -0.6 * tall * Math.sin((degrees * Math.PI) / 180)
+
 /** How each channel moves: its spring's frequency (Hz) and damping ratio (1 settles without overshoot). */
 const SPRINGS: Record<Channel, { hz: number; damp: number }> = {
   present: { hz: 1.4, damp: 0.75 },

@@ -1121,13 +1121,14 @@ function drawHud(ctx: Ctx, f: Frame): void {
     ctx.fill()
     words(ctx, hud.ask, cx, cy, AMBER, 'center')
   }
-  drawKeys(ctx, hud, W, H, u, at.health.y)
+  drawKeys(ctx, hud, H, u, at.health)
   if (hud.note) {
     type(ctx, 11 * u, 600)
-    const room = at.gun.x - at.health.w
+    const from = at.health.x + at.health.w
+    const room = at.gun.x - from
     const w = ctx.measureText(hud.note).width
     // Between the two bottom corners where they leave room, else just over them.
-    words(ctx, hud.note, w < room - 12 ? at.health.w + room / 2 : cx, w < room - 12 ? H - 13 * u : at.gun.y - 9 * u, DIM, 'center')
+    words(ctx, hud.note, w < room - 12 ? from + room / 2 : cx, w < room - 12 ? H - 13 * u : at.gun.y - 9 * u, DIM, 'center')
   }
 }
 
@@ -1223,12 +1224,12 @@ function drawCard(ctx: Ctx, hud: Hud, W: number, H: number, u: number): void {
   words(ctx, hud.next, x + w / 2, y + h - 15 * u, AMBER, 'center')
 }
 
-function drawKeys(ctx: Ctx, hud: Hud, W: number, H: number, u: number, floor: number): void {
+function drawKeys(ctx: Ctx, hud: Hud, H: number, u: number, over: Box): void {
   if (hud.keys.length === 0 || hud.down !== null) return
   const size = 20 * u
-  let y = floor - 14 * u
+  let y = over.y - 14 * u
   for (const k of [...hud.keys].reverse()) {
-    let x = 14 * u
+    let x = over.x + 14 * u
     type(ctx, 11.5 * u, 800)
     for (const key of k.keys) {
       const w = Math.max(size, ctx.measureText(key).width + 11 * u)
@@ -1250,5 +1251,4 @@ function drawKeys(ctx: Ctx, hud: Hud, W: number, H: number, u: number, floor: nu
     y -= size + 6 * u
     if (y < H * 0.4) return
   }
-  void W
 }

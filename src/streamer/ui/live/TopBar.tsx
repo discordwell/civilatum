@@ -10,12 +10,15 @@ import type { LayoutSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
+import { useGrid } from '../desk/grid'
+import type { Grid } from '../desk/grid'
+import { faceBox, faceCut, slots } from '../desk/stream'
 import { GearPanel } from '../senses/GearPanel'
 import { isFailed, useSenses } from '../senses/bridge'
 import type { SenseKind } from '../senses/bridge'
 import { act } from '../store'
 import { SoundButton } from './SoundButton'
-import { ExcitementLine, NEAR_ZERO, WhyLine, excitementShown, useWhy } from './WhyLine'
+import { ExcitementLine, NEAR_ZERO, WhyLine, useExcitement, useWhy } from './WhyLine'
 
 /**
  * "Burned in" shows when the money would run out within this long at the current burn. It read "Broke in" until (user,
@@ -138,10 +141,23 @@ function Layouts({ s }: { s: GameState }) {
   )
 }
 
+/** The panel's width (gear.css), and the air beside it. */
+const GEAR = { w: 340, gap: 10 }
+
+/** Where the gear check stands, from the bar's left: over the stream beside your face, which it is about. */
+function gearAt(s: GameState, g: Grid): number {
+  const slot = slots(s, g).find((x) => x.pane === 'facecam')
+  const face = faceCut(s) ? faceBox(s, g) : slot ? { x: slot.x + slot.w / 2 - g.sh * 0.42, w: g.sh * 0.84 } : { x: g.sw, w: 0 }
+  const left = face.x - GEAR.gap - GEAR.w
+  const right = face.x + face.w + GEAR.gap
+  return Math.round(left >= 0 ? left : right + GEAR.w <= g.sw ? right : 0)
+}
+
 /**
  * The microphone and the camera: each icon opens the gear check under it, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
  */
 export function Senses({ s }: { s: GameState }) {
+  const g = useGrid()
   const c = s.senses.config
   const st = useSenses()
   const [open, setOpen] = useState<SenseKind | null>(null)
@@ -187,7 +203,7 @@ export function Senses({ s }: { s: GameState }) {
       </button>
       <SoundButton />
       {open && (
-        <div className="sm-gear-pop" role="dialog" aria-label="Gear check">
+        <div className="sm-gear-pop" style={{ left: gearAt(s, g) }} role="dialog" aria-label="Gear check">
           <div className="sm-gear-pop-head">
             <h2>Gear check</h2>
             <kbd className="sm-key">Esc</kbd>
@@ -211,14 +227,15 @@ export function Live({ s }: { s: GameState }) {
 
 export function TopBar({ s }: { s: GameState }) {
   const why = useWhy(s)
-  const excited = excitementShown(s)
+  const excited = useExcitement(s)
   return (
     <header className="sm-bar">
       <Live s={s} />
       <Interest s={s} />
       <Viewers s={s} />
       <Money s={s} />
-      <span className="sm-bar-say">{why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
+      {/* A light says what to do: nothing else does while it is on. */}
+      <span className="sm-bar-say">{s.lights.on ? null : why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
       <span className="sm-bar-gear">
         <Layouts s={s} />
         <hr />
