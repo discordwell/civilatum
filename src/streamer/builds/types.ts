@@ -496,7 +496,7 @@ export interface TestState {
   /**
    * The build's features a clean goal stamps now, by the simulation's rule (complete, unstamped, nothing filed on them):
    * the Roblox window keeps it up to date while the playtest runs (BuildView stampable). Every feature of the build when
-   * no project stands behind it (the builds page). The clock's words at the goal are true of it (core goalStamps).
+   * no project stands behind it (the builds page).
    */
   stampable: FeatureId[]
   /**

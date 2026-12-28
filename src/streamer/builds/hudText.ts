@@ -67,7 +67,7 @@ export const TOAST_SECONDS = 2.2
 export const POPUP_SECONDS = 1.6
 
 /**
- * The toasts the HUD shows now: the newest three still fresh, none while packing or once the end card is up. Where the
+ * The toasts the HUD shows now: the newest three still fresh, none while packing or once it is over. Where the
  * build has a trick popup, a trick's toast is left out: the popup says it bigger.
  */
 export function cornerToasts(s: TestState): Toast[] {

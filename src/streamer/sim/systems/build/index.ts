@@ -448,8 +448,7 @@ function itsBack(s: GameState, bug: BugId): void {
 
 /**
  * The features of a build a clean goal stamps now: complete, not stamped yet, nothing filed (known) on them. The rule
- * fileReport stamps by; the Roblox window hands it to the drive while it runs (playtestInput, BuildView stampable), so
- * the clock's words at the goal are true of what the report will stamp.
+ * fileReport stamps by; the Roblox window hands it to the drive while it runs (playtestInput, BuildView stampable).
  */
 export function stampable(s: GameState, tier: Tier): FeatureId[] {
   return buildOfTier(tier).features.filter(

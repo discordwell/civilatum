@@ -73,7 +73,7 @@ it('the mouse arriving in the middle of a car playtest ends it, and its title sa
   act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })
   act({ type: 'build/playtest' })
   expect(drawn()).toContain('Report a bug')
-  landPoints(getState(), 'packing', TIERS[PIVOT]!.points, 0.6)
+  landPoints(getState(), 'packing', TIERS[PIVOT]!.points - getState().build.points, 0.6)
   step(getState(), TICK_SEC)
   refresh()
   expect(drawn()).not.toContain('Report a bug')

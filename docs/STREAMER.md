@@ -236,8 +236,9 @@ The live screen is one desk at the size of the browser window, right from 1000x6
 - **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
   game a still picture, the mail a closed envelope. Your own game's says how far the next build is, and once it is all built
   what is left to test; a new build has a place of its own, with its title on it, until you open it. With more things the
-  games and the mail share a place, and with three terminals they fold into small squares. The mail opens there as a letter; a terminal that asks beside it is a whole
-  card. On day 1 the line that teaches has it, and after the lessons the games.
+  games and the mail share a place, and with three terminals they fold into small squares. The mail opens there as a
+  letter; a terminal that asks beside it is a whole card. On day 1 the line that teaches has it, and after the lessons the
+  games.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
   camera, the sound and the clock.
@@ -248,8 +249,7 @@ the seam between two. Your face can be dragged onto a half too. Nothing is refus
 A click on a game's picture puts it on the stream.
 
 **One thing at a time is loud**, solid amber with its key: a wrong turn, a guest at the door, a permission prompt, a new
-build. The rest
-wait as outlines, each with its time. At rest nothing else wears a key; hold Alt and everything does, with what else it
+build. The rest wait as outlines, each with its time. At rest nothing else wears a key; hold Alt and everything does, with what else it
 does to the thing in hand.
 
 **The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
@@ -316,8 +316,8 @@ its name, crooked, half a second apart, each with a thud that shakes the stream,
 reported gets a red one, IT'S BACK if its fix did not hold. Then one line for five seconds, "2 tested, 1 bug found", or how
 the playtest ended, and the autopilot is back; Enter plays again at any time. The first time you finish a build the green
 light comes on with them. So it does when nothing is left to test in all of VIBESLOP, and a gold one lands over the others:
-SHIP IT. From then on **Publish** (P) stands there, large and gold, before Play. Publishing ends the run, so P asks once, in a box just above the button, and a second P while it shows publishes.
-Before that P says how many features are missing.
+SHIP IT. From then on **Publish** (P) stands there, large and gold, before Play. Publishing ends the run, so P asks once, in
+a box just above the button, and a second P while it shows publishes. Before that P says how many features are missing.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"). The first five are prototypes. Then he has a new

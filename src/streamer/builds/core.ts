@@ -120,9 +120,7 @@ export function showedFeatures(s: TestState): Set<FeatureId> {
 /**
  * What the goal stamps, as the drive stands now: the features it kept (none of whose bugs had shown when it was
  * reached) that are stampable, less any whose bug the player filed after it (filed, a bug is known, and a feature with
- * a known bug carries no stamp). Empty before the goal. The simulation files the report by the same rule, so the
- * clock's "Stamps kept" is true of it (verify-playtest-w3k-r1: it said so over a build whose one open feature was 37%
- * built, and the test stamped nothing).
+ * a known bug carries no stamp). Empty before the goal. The simulation files the report by the same rule.
  */
 export function goalStamps(s: TestState): FeatureId[] {
   const filed = new Set(s.found.map((b) => BUGS[b].feature))

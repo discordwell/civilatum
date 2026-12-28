@@ -178,7 +178,7 @@ function pivotLine(s: GameState): string | null {
   return deleted === null ? null : deleted === 0 ? T.pivotNone : deleted === 1 ? T.pivotOne : fill(T.pivot, { n: deleted })
 }
 
-/** With every point in, what is left to do: the stamps, or only Publish. */
+/** With every point in, what is left to do: the tests, or only Publish. */
 function builtLine(s: GameState): string | null {
   if (s.build.points < TOTAL_POINTS) return null
   const left = unstamped(s).length

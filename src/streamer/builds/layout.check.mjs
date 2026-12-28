@@ -143,7 +143,7 @@ async function runCase(c) {
           if (a && a[3] < 1) problems.push(`see-through cover: ${e.className || e.tagName.toLowerCase()} (alpha ${a[3]})`)
         }
         const s = window.__builds.state()
-        // The end card is the playtest's summary, over a finished game.
+        // Over: the HUD is gone and the picture is the window's to write on.
         if (s.phase === 'over') return { problems: [], t: s.t, over: true }
         return { problems, t: s.t, over: false }
       },

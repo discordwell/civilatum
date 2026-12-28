@@ -379,7 +379,7 @@ export function checkCase(c: Case, secs: number, report: (d: Disagreement) => vo
   // Packing comes before the drive; bound the ticks generously.
   for (let i = 0; i < 60 * (secs + 130); i++) {
     step(s, { ...drive(s), screen })
-    // Once the end card is up nothing can be reported, and nothing is counted.
+    // Once the playtest is over nothing can be reported, and nothing is counted.
     if (s.phase === 'over' || (s.phase === 'drive' && driveTime(s) > secs)) break
     ticks++
     const sights = sightsOf(s, mem)
