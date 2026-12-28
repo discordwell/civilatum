@@ -21,8 +21,8 @@ const LAST_SEC = 60
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /**
- * From the largest type down; then the subject stands in line with the words; and last the address and the stamp make
- * room (inbox.css).
+ * From the largest type down; then the subject stands in line with the words; and last the address, the stamp and, on the
+ * stream, the letters behind it make room (inbox.css).
  */
 const STEPS = 7
 

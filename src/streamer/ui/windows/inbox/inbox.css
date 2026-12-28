@@ -125,7 +125,8 @@
   white-space: pre-wrap;
 }
 .sm-sheet:has(.words:is([data-step='5'], [data-step='6'])) .from small,
-.sm-sheet:has(.words[data-step='6']) > .sm-stamp {
+.sm-sheet:has(.words[data-step='6']) > .sm-stamp,
+.sm-inbox:has(.top > :first-child .words[data-step='6']) .edge {
   display: none;
 }
 .sm-sheet .words[data-step='6'] {
@@ -619,6 +620,15 @@
 .sm-inbox.narrow .sm-sheet .from b {
   font-stretch: 94%;
 }
+.sm-inbox.narrow .sm-sheet:has(.words[data-step='6']) {
+  padding-top: calc(var(--t14) * 0.8);
+}
+.sm-inbox.narrow .sm-sheet:has(.words[data-step='6']) .from b {
+  font-size: var(--t14);
+}
+.sm-inbox.narrow .sm-sheet .words[data-step='6'] {
+  margin-top: 4px;
+}
 .sm-inbox .sm-sheet .from small {
   height: auto;
   white-space: normal;
@@ -804,9 +814,6 @@
   font-size: var(--t20);
 }
 /* One of three on each other, in a low row: one line, as the games over it have, the sum and who sends it, or who writes. */
-.sm-stack .sm-tile.mail {
-  container-type: size;
-}
 @container (max-height: 62px) {
   .sm-stack .sm-tile.mail .in {
     top: 0;

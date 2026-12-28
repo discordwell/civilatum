@@ -140,17 +140,27 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.sm-tile b i {
-  font-style: normal;
-}
 .sm-stack .sm-tile b {
   -webkit-line-clamp: 1;
 }
-.sm-stack .sm-tile b i {
-  display: none;
-}
 .sm-stack .sm-tile .in {
   bottom: 9%;
+}
+/* A tile this low has one line: your game's name, and beside it how far the next one is. */
+.sm-stack .sm-tile {
+  container-type: size;
+}
+@container (max-height: 62px) {
+  .sm-tile .in:has(.far) {
+    flex-wrap: nowrap;
+  }
+  .sm-tile .far {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .sm-tile .far:has(.sm-made) > span {
+    display: none;
+  }
 }
 /* Two beside each other in one place have room for their names. */
 .sm-stack.two .sm-tile .in {
@@ -370,6 +380,10 @@
 /* The line in hand has two, and what he does makes way. */
 .sm-place.focus .tm-type {
   --lines: 2;
+}
+/* But a low row has the wrong turn itself to show. */
+[data-low] .sm-row-work .sm-place.ask .tm-type {
+  --lines: 1;
 }
 .sm-place.focus .now {
   display: none;
@@ -647,7 +661,14 @@
   font-weight: 800;
   white-space: nowrap;
 }
-@container (max-width: 13.5em) {
+/* Where the answers have little room they are small, and so is he. */
+@container place (max-width: 225px) {
+  .sm-yesno {
+    --him: 45px;
+  }
+  .tm-card .sm-yesno button {
+    min-height: calc(var(--t14) * 2.1);
+  }
   .sm-yesno button {
     gap: 5px;
     font-size: calc(var(--t14) * 1.1);

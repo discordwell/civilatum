@@ -534,7 +534,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         {show && (
           <>
             <BigWinShow key={show.id} win={show} now={sceneNow} cover={null} beyond={props.beyond} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
-            <p className="gg-said" role="status">
+            <p className="gg-said" role="status" data-nofit>
               {SLOT_LOOK[show.slot].name}: {money(show.amount)}
             </p>
           </>
