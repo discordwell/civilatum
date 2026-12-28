@@ -140,7 +140,9 @@ export function reachGoal(s: TestState): void {
   const showed = showedFeatures(s)
   s.kept = configOf(s).features.filter((f) => !showed.has(f))
   const goal = configOf(s).goal
-  toast(s, goal.kind === 'reach' ? 'YOU WIN (probably)' : goal.kind === 'lap' ? 'LAP COMPLETE' : 'Goal reached')
+  // The playtest's clock says that the goal is reached; these two builds have a word of their own for it.
+  if (goal.kind === 'reach') toast(s, 'YOU WIN (probably)')
+  if (goal.kind === 'lap') toast(s, 'LAP COMPLETE')
   moment(s, { kind: 'goal', t: s.t, weight: 5 })
   if (goal.kind === 'reach' || goal.kind === 'lap' || goal.kind === 'stops') end(s, 'goal')
 }
