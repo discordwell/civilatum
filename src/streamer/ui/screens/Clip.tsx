@@ -94,7 +94,7 @@ export function ClipPicture({ s }: { s: GameState }) {
     )
   if (clip?.kind === 'victory' || clip?.kind === 'defeat')
     return (
-      <div className="sm-clip">
+      <div className="sm-clip match">
         <Match won={clip.kind === 'victory'} streak={s.deadwatch.streak} now={now} cover={cover} />
       </div>
     )

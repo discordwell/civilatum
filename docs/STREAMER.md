@@ -407,7 +407,7 @@ idle, and a key held into a wall or a weight on the button changes nothing. A fr
 never firing at the dead in front of you read as autopilot. Shots are counted, not timed, so a click a second while the
 view spins or waves about reads as autopilot like a fast one: each shot at nobody while there is somebody to shoot counts
 one, a near miss takes off a quarter, a hit three and a hit in the head all of it, and at eight you are spraying until you
-hit somebody. Every day starts at nothing. Shots at the wall of an empty hall count for nothing. Turning, walking, shooting and calling out with T are all play, and neither the floor nor the
+hit somebody. Whoever hit in the last five seconds is playing, however he aims. Every day starts at nothing. Shots at the wall of an empty hall count for nothing. Turning, walking, shooting and calling out with T are all play, and neither the floor nor the
 breather between rounds counts as sitting still.
 
 Keys off the match for under a second are a glance: it reads as if you sat at it touching nothing. Left longer for a short

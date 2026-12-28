@@ -73,6 +73,10 @@
   top: 22px;
   bottom: auto;
 }
+/* A match's words are all at the left. */
+.sm-clip.match ~ .sm-cap-line {
+  inset: 22px 22px auto auto;
+}
 .sm-cap-line b {
   display: block;
   font-size: var(--t20);
