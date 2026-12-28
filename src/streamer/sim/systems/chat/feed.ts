@@ -311,7 +311,11 @@ function sentence(s: GameState): string | null {
   const bet = { amount: s.gacha.bet }
   const own = beside && chance(d, beside.odds) ? draw(s, sentences(beside.lines), bet, beside.rest) : null
   const job = src === 'terminal' ? jobOnAir(s) : null
-  return own ?? draw(s, sceneLines(s, src), job ? { work: FEATURES[job.feature].name } : {}) ?? smallTalk(s)
+  if (own !== null) return own
+  const vars: Vars = job ? { work: FEATURES[job.feature].name } : {}
+  const lines = sceneLines(s, src)
+  const again = (): string | null => (chance(d, CHAT.againShare) ? smallTalk(s) : draw(s, lines, vars))
+  return draw(s, lines, vars, 'day') ?? again() ?? smallTalk(s)
 }
 
 function feedLine(s: GameState, stage: Stage | null): void {

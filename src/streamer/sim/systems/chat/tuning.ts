@@ -20,10 +20,12 @@ export const CHAT = {
   /** In any second, however big the crowd: emotes carry the speed. */
   sentencesPerSec: 3,
   /** The feed's own: this share of its lines, and no more than this many a second. The rest is left to reactions. */
-  talkShare: 0.5,
-  talkPerSec: 1.6,
-  /** A line rests this long before anybody types it again; the ones about Deadwatch's return, sooner. */
-  restSec: 90,
+  talkShare: 0.55,
+  talkPerSec: 1.8,
+  /** A line rests a minute and a half before anybody types it again; the ones about Deadwatch's return, sooner. */
+  restSec: 93, // and it is on its way for up to three
+  /** Once everything about what is on has been said today, this share of what would come round again is small talk. */
+  againShare: 0.5,
   excitedRestSec: 45,
   /** This share of the sentences is about nothing on the stream: more of them the duller it is. */
   anytime: { hyped: 0.12, fine: 0.27, bored: 0.42, leaving: 0.25 },

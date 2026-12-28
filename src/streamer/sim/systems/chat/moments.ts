@@ -55,7 +55,11 @@ const MOMENT: Record<MomentKind, Answer> = {
   },
   filed: (s) => row(s.clock.sec - s.senses.heardAt <= 3 ? TEST.reportedAloud : TEST.reportedKey),
   falseReport: row(TEST.falseReport),
-  trick: (_, m) => ({ chat: TEST.trick, vars: { trick: m.about ?? 'flip', n: Math.abs(m.n ?? 0) } }),
+  // 'Big Air 1.3s' is a Big Air to anybody who shouts it.
+  trick: (_, m) => ({
+    chat: TEST.trick,
+    vars: { trick: (m.about ?? 'flip').replace(/ [\d.]+s$/, ''), n: Math.abs(m.n ?? 0) },
+  }),
   crash: (_, m) => (m.source === 'roblox' ? row(TEST.crash) : null),
   goal: (s) => row(PLAYTEST_CHAT[buildOf(s)].goal, 'firstLook'),
   nearMiss: row(TEST.nearMiss),

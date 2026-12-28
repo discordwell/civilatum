@@ -1385,7 +1385,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'where does it end', 'dont fall off the edge', 'there is an edge??', 'fall off the edge', 'put a guy on it',
       'put anything on it', 'it needs a chair', 'who mows this', 'how much did the floor cost',
       'do not ask what the floor cost', 'its a start', 'day one of rome', 'is the sky included', 'free sky',
-      'flat earth game', 'its giving parking lot', 'minimalist',
+      'flat earth game', 'its giving parking lot', 'minimalist', 'did he sand it',
     ],
     bored: [
       'FASTER', 'Wokege', 'zzz', 'its a floor', 'nothing to play', 'still a floor', 'what do we do with it',
@@ -2858,6 +2858,10 @@ export const ASK_OUTCOME_CHAT: Readonly<Record<AskOutcome, readonly string[]>> =
     'he read my comment holy', // verbatim: research/chat.md, log 12-10 08:05:43
     'he answered OOOO', 'chat he reads', 'ok good answer', 'thats not an answer but ok', 'he sees us', 'HE SAW IT',
     'type something fast hes reading', 'my question was better', 'answer mine', 'next question', 'HE READS CHAT',
+    'he picked mine before mine', 'that took him a second', 'he thought about that one', 'quick one',
+    'so he does have a mouse', 'screenshot that', 'i asked that yesterday', 'good question whoever that was',
+    'ok ask him something harder', 'he knows our names now', 'one down 40 thousand to go', 'now me', 'im next',
+    'wow customer service', 'he is so nice today', 'that guy is gonna tell his kids',
   ],
   misread: [
     'HUH', 'LOL', 'what', 'Classic',
@@ -2873,6 +2877,8 @@ export const ASK_OUTCOME_CHAT: Readonly<Record<AskOutcome, readonly string[]>> =
     '@{Ch} READ MY LOGS I BEG PLEASE', // verbatim: research/chat.md, log 12-10 02:37:35
     'he never reads chat', 'ok then', 'it was a good question', 'ask again louder', 'he scrolled past it',
     'nobody answers me at home either', 'chat is decoration',
+    'left on read', 'he looked right at it', 'i saw him see it', 'type slower next time', 'try caps',
+    'we would have answered you', 'rip that question', 'he will get to it (no)',
   ],
   demandMet: [
     'W', 'hesRight', 'OOOO', 'EZ', 'finally', 'he listened', 'chat runs this stream', 'we did that', 'that was me',
@@ -2881,6 +2887,8 @@ export const ASK_OUTCOME_CHAT: Readonly<Record<AskOutcome, readonly string[]>> =
   talkedOut: [
     'Copege', 'Clueless', 'excuses', 'fine', 'mhm sure', 'ok buddy', 'sez u', 'he said later', 'later is never',
     'write down that he said later', 'liar', 'next year then',
+    'smooth', 'he talked his way out', 'politician answer', 'that was not a yes', 'ok lawyer', 'sure sure sure',
+    'in a minute he says', 'whose minute',
   ],
 }
 
@@ -3490,10 +3498,14 @@ export const MONEY_CHAT: Readonly<Record<MoneyBeat, readonly string[]>> = {
   sub: [
     '{chemote}L', 'W', 'WW', '{chemote}LL', 'welcome to the jungle', 'new sub OOOO', 'welcome in', 'theres no refund',
     'one of us',
+    'another one falls', 'hi new guy', 'sit anywhere', 'snacks are on the left', 'he got one', 'the family grows',
+    'so where do i sign',
   ],
   resub: [
     '{chemote}L', 'OG', 'W', 'respect', '{months} months OOOO', 'veteran', '{months} months of this??',
     'someone check on them', 'they could have left at any time',
+    'same time next month', 'thats longer than my last job', 'longer than my marriage', 'he should get a chair',
+    'OLD GUARD', 'thats a whole baby', 'employee of the month',
   ],
   giftSmall: [
     'W gifter', '{chemote}L', 'W', 'thank you king', 'gifted OOOO', 'so generous', 'me next', 'i am {to}. thank you',
@@ -3509,18 +3521,27 @@ export const MONEY_CHAT: Readonly<Record<MoneyBeat, readonly string[]>> = {
     'do what tts said', // verbatim: research/chat.md, log 12-10 05:59:43
     'he paid for that', 'thats a whole pizza', 'read it slower', 'the voice makes it better',
     'who raised this person', 'i would have just typed it', 'money well spent', 'tts goes hard',
+    'he read it', 'thank you for your service', 'whoever that is needs a hug', 'read my last one',
+    'he paid to say that', 'thats lunch', 'i can hear the regret', 'tts guy is out of breath',
+    'again but in an accent', 'so true dono', 'i dont get it', 'explain the dono', 'that guy donates every day',
+    'what a sentence', 'poor guy', 'W parents', 'ok who gave him a card', 'i laughed at that one',
+    'that one was for me', '20 letters 20 dollars',
   ],
   // '${amount}' is a dollar sign before the {amount} placeholder, not a template literal.
   bigDonation: [
     'NAHH', 'OOOO', 'WW', 'BAND', '${amount} OOOO', 'BIG DONO', 'he is rich LOL', '${amount}??', 'thats a used car',
     'are u ok financially', 'mom can i have ${amount}', 'give it to ME', '${amount} for one sentence',
     'who has ${amount}',
+    'put it back in ur wallet', 'does he know hes rich already', 'give that man a badge', 'say thank you {ch}',
+    'SAY THANK YOU', 'i need to sit down', 'that was somebodys holiday', 'what do u DO for work',
+    'his wife is gonna see that', '${amount}. just like that', 'with what job', 'i donated a dollar once',
   ],
   tts: [
     'turn off tts Nerd', // verbatim: research/chat.md, log 12-12 00:52:40
     'READ MY DONO Sadeg', // verbatim: research/chat.md, log 12-10 04:26:58
     'WE NEED TTS FASTER', // verbatim: research/chat.md, log 12-12 04:21:05
     'i love this robot voice', 'tts guy is the best streamer here', 'my dog is scared of the tts',
+    'who does the voice', 'the robot sounds tired', 'he pronounced it wrong again', 'read the emoji out loud',
   ],
 }
 
@@ -3831,7 +3852,7 @@ export const EXCHANGES: readonly (readonly string[])[] = [
   ['is this live', '@{to} no its a painting'],
   ['is he winning', '@{to} winning what'],
   ['first time here', 'run', 'welcome @{to}'],
-  ['hi im new', 'hi new', '<my name is not new', 'hi new'],
+  ['hi im new', 'hi new', '<my name is not new', 'welcome new'],
   ['what game is this', '@{to} read the title', '<it says everything'],
   ['did u know octopus have 3 hearts', '@{to} source?', '<me. im the octopus'],
   ['soup is ready', '@{to} what kind', '<tomato', 'W soup'],
@@ -3846,7 +3867,7 @@ export const EXCHANGES: readonly (readonly string[])[] = [
   ['i bet 5 bucks he stands up', '@{to} he never stands up', '<easy money'],
   ['type 1 if ur bored', '1', '2', '@{to} no'],
   ['what does o7 mean', '@{to} its a little guy saluting', '<OH', 'o7'],
-  ['why is chat yelling', '@{to} WHAT', '<WHY IS CHAT YELLING'],
+  ['why is chat yelling', '@{to} WHAT', '<I SAID WHY IS EVERYBODY YELLING'],
   ['good stream today', '@{to} its been 5 minutes', '<good 5 minutes'],
   ['my name is also {ch}', '@{to} no its not', '<no its not'],
   ['whats that sound', '@{to} his chair', '@{to} your chair'],
