@@ -33,7 +33,7 @@ const folded: Partial<Pose> = { yaw: -0.5, hips: -0.4, coil: 0.9, wide: 0, shut:
   hands: pair(1.02, 0.4, 0.5), feet: pair(0.98, 0.5, 0.36), toes: [1.2, 1.2], curl: -0.2, lift: -3.3 }
 /** Hugging his knees, so that he goes round. */
 const ball: Partial<Pose> = { yaw: -0.5, hips: -0.5, coil: 0.55, wide: 0, shut: 1, mouth: 0, nod: -0.4, turn: -0.2, shell: 0.03, slip: 0, ears: -0.8,
-  hands: pair(0.66, -0.22, 0.34), feet: pair(0.5, 0.2, 0.25), toes: [0.4, 0.4], curl: 0.2, lift: 0.4, wag: 0.6 }
+  hands: pair(0.66, -0.22, 0.34), feet: pair(0.5, 0.2, 0.25), toes: [0.4, 0.4], wag: 0.6 }
 /** Arms and legs out: on the canvas, or flat against the junk. */
 const star: Partial<Pose> = { yaw: US, hips: US, coil: 0, turn: 0, nod: 0, cock: 0, wide: 1, shut: 0, mouth: 0.45, ears: 0.4, shell: 0, slip: 0.06,
   hands: pair(0.1, 0.72, 1.02), feet: pair(0.05, -0.05, 0.74), toes: [0, 0], curl: 0.5, lift: 1.7, wag: 0 }
@@ -42,7 +42,7 @@ const hanging: Partial<Pose> = { yaw: -0.7, hips: -0.5, coil: 0, wide: 0.6, shut
   hands: pair(-0.75, 0.7, 0.55), feet: pair(-0.62, 0.1, 0.3), toes: [-0.6, -0.6], curl: 0, lift: -0.2, wag: 0.4 }
 /** Sat down, and stars. */
 const dizzy = (t: number): Partial<Pose> => ({ yaw: -0.95, hips: -0.8, coil: 0.12, roll: 0.1, turn: 0.35 * Math.sin(t * 9), cock: 0.3 * Math.cos(t * 9), nod: 0,
-  dizzy: 1, wide: 0, shut: 0, mouth: 0.22, ears: -0.4, shell: 0, slip: 0.16, hands: pair(0.2, -0.3, 0.66), feet: pair(0.68, 0.2, 0.3),
+  dizzy: 1, wide: 0, shut: 0, mouth: 0.22, ears: -0.4, shell: 0, slip: 0.16, hands: pair(0.2, -0.2, 0.66), feet: pair(0.68, 0.2, 0.3),
   toes: [1.1, 1.1], curl: 1, lift: 1.5, wag: 0.1 })
 /** Something has come down behind him. */
 const startled: Partial<Pose> = { yaw: US, hips: -0.4, coil: 0, roll: 0, dizzy: 0, wide: 1, mouth: 0.8, turn: -0.3, nod: 0.3, cock: 0, ears: 1, shell: 0.3, slip: 0.1,
@@ -126,6 +126,7 @@ function held(s: State, f: Fall): Held {
     } else {
       toward(p, 1, wall ? star : folded)
       toward(p, ease(u / 0.15), ball)
+      toward(p, ease((u - 0.1) / 0.15), { curl: 0.2, lift: 0.4 })
       h.roll = wall ? mix(0.12, TAU, ease(u * 1.05)) : mix(rests, TAU * (f.by === 'ox' || f.by === 'grandma' ? 2 : 1), ease(u * 0.95 + 0.02))
       h.flat = wall ? 1 - ease(u / 0.14) : 0
     }
