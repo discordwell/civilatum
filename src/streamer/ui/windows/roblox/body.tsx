@@ -1,6 +1,6 @@
-// The Roblox window: VIBESLOP's current build (look.md 4 and 9). With no playtest it runs
+// The Roblox window: VIBESLOP's current build. With no playtest it runs
 // the build on autopilot, so the window is worth putting on stream, with a Play button bottom-left (the top-left is the
-// build's own HUD, the top-right the facecam's corner). Play starts a playtest: the current tier's build with exactly
+// build's own HUD, a bottom corner your face's). Play starts a playtest: the current tier's build with exactly
 // the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug; the
 // report comes back here as the sim filed it. Publish waits at the end.
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -27,7 +27,7 @@ import { keyCap } from '../../KeyCap'
 import { lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
 import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
-import { camCover } from '../camCover'
+import { camCover, faceRoom } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { NEWS_SEC, closeReport, installBuildEvents, lastReport, newBuild } from './events'
@@ -44,7 +44,7 @@ const BUG_SAY = 'BUG. {bug}'
  * the road (its packing panel sat under the report and the dock, text poking out: play-w3d), drawn as a demo with none
  * of a live run's HUD, so a playtest that ended reads as over (play-w3f defect 6).
  */
-function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: number }) {
+function Idle({ s, focused, nudge, cover }: { s: GameState; focused: boolean; nudge: number; cover: Cover | null }) {
   const [run, setRun] = useState(0)
   const tier = s.build.tier
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
@@ -57,6 +57,7 @@ function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: nu
         demoKey={<StartKey focused={focused} />}
         onTheRoad
         keys={false}
+        cover={cover}
         onReport={() => setRun((r) => r + 1)}
       />
       {nudge > 0 && (
@@ -169,7 +170,7 @@ function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: bo
         <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
           <kbd className="sm-key">B</kbd>Report a bug
         </button>
-        <button onClick={() => view.current?.quit()}>
+        <button className="rb-stop" onClick={() => view.current?.quit()}>
           <kbd className="sm-key">Esc</kbd>Stop
         </button>
         {!focused && <span className="rb-hint">Click to play</span>}
@@ -378,8 +379,9 @@ export default function RobloxBody({ form, focused }: BodyProps) {
   })
   const report = lastReport(s)
   const roomy = form === 'whole' || form === 'wide'
+  const cover = camCover(s, 'roblox')
   return (
-    <div className={`sm-roblox${pt ? ' playing' : ''}`}>
+    <div className={`sm-roblox${pt ? ' playing' : ''}`} style={faceRoom(cover)}>
       {pt ? (
         <Play
           key={pt.seed}
@@ -388,10 +390,10 @@ export default function RobloxBody({ form, focused }: BodyProps) {
           focused={focused}
           keys={playtestHasKeys(s, focused)}
           paused={s.clock.paused}
-          cover={camCover(s, 'roblox')}
+          cover={cover}
         />
       ) : (
-        <Idle s={s} focused={focused} nudge={nudge} />
+        <Idle s={s} focused={focused} nudge={nudge} cover={cover} />
       )}
       {!pt && <NewBuild s={s} />}
       {!pt && (

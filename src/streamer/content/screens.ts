@@ -206,7 +206,7 @@ export const WHY_TEXT = {
     grin: 'grins',
     bigFace: 'pull a big face',
     show: 'on stream',
-    drive: 'after the drive', // a playtest the hands drive: it ends by itself, then a key to another window
+    drive: 'after the test', // a playtest the hands drive: it ends by itself, then a key to another window
     answer: 'then 1 to 3',
   },
 } as const

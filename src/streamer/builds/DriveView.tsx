@@ -88,7 +88,8 @@ export const DriveView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Car
     // A demo draws no rear cam: its mirror is a live run's (and the second pass costs a frame's GPU time for nothing).
     const renderer = createGlRenderer(canvas, { mirror: !demo, antialias: !cfg.look.retro })
     setNoGl(renderer === null)
-    // Size the canvas to its box at one pixel per CSS pixel: the Roblox window is small, and the GPU stays cool.
+    // Size the canvas to its box at one pixel per CSS pixel: the Roblox window is small, and the GPU stays cool. Just before
+    // it is drawn: a size set later in the frame wipes it, black for as long as the window moves on the desk.
     const fit = () => {
       const big = cfg.look.retro ? canvas.clientHeight / cfg.look.retro : 1
       const w = Math.max(64, Math.round(canvas.clientWidth / big))
@@ -98,11 +99,9 @@ export const DriveView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Car
         canvas.height = h
       }
     }
-    const resize = new ResizeObserver(fit)
-    resize.observe(canvas)
-    fit()
     let raf = 0
     const frame = (now: number) => {
+      fit()
       const scene = buildScene(advance(now), now / 1000)
       cameraRef.current = scene.camera
       renderer?.draw(scene)
@@ -111,7 +110,6 @@ export const DriveView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Car
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf)
-      resize.disconnect()
       renderer?.dispose()
     }
   }, [cfg])

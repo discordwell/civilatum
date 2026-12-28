@@ -1,10 +1,12 @@
-// The mouse on its cheese in the Roblox window: the toy's own picture, driven by the playtest, under a small HUD.
+// The mouse on its cheese in the Roblox window: the toy's own picture, driven by the playtest, with the height and the
+// falls over it and nothing more.
 import { forwardRef, useEffect, useState } from 'react'
 import { RollView } from '../roll/view'
-import { TOP, botClimb, climbKeys, climbPlays, heightOf, stepClimb } from './mouse'
-import { COVER, OverCard, OverCardType, TestClock, Toasts } from './Overlays'
+import { configOf, driveTime } from './core'
+import { botClimb, climbKeys, climbPlays, heightOf, stepClimb } from './mouse'
+import { OverCard, OverCardType, TestClock, Toasts } from './Overlays'
 import { startClimb } from './playtest'
-import type { MouseConfig, MouseState } from './types'
+import type { Cover, MouseConfig, MouseState } from './types'
 import { usePlaytest, type BuildViewHandle, type BuildViewProps } from './usePlaytest'
 import { GameWindow } from './GameWindow'
 
@@ -12,8 +14,15 @@ import { GameWindow } from './GameWindow'
 const drawsGl = (): boolean =>
   typeof document === 'undefined' || document.createElement('canvas').getContext('webgl2') !== null
 
+/**
+ * How much wider than the window the picture is drawn, in pixels. The toy keeps its mouse a third of the way in from the
+ * left, just where a face in the left corner stands: a wider picture has it beside the face, half as wide as it is tall
+ * round the wheel.
+ */
+const widen = (face: Cover): string => `max(0px, calc((${face.w}px + 17cqh) / 0.33 - 100cqw))`
+
 export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: MouseConfig }>(function MouseView(props, ref) {
-  const { cfg, input, demo = false } = props
+  const { cfg, input, demo = false, cover = null } = props
   const [gl] = useState(drawsGl)
   const { state, advance, report } = usePlaytest<MouseState>(props, ref, {
     begin: () => startClimb(cfg, input),
@@ -36,7 +45,11 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
   const s = state()
   return (
     <GameWindow s={s} props={props} noGl={!gl}>
-      <div className="bv-canvas" onPointerDown={report}>
+      <div
+        className="bv-canvas"
+        style={cover?.x === 0 ? { right: 'auto', width: `calc(100% + ${widen(cover)})` } : undefined}
+        onPointerDown={report}
+      >
         {gl && <RollView frame={(now) => advance(now).roll} />}
       </div>
       {!demo && <MouseHud s={s} />}
@@ -44,17 +57,20 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
   )
 })
 
-/** How high it is and how high the green thing is, and what lies over every playtest. */
+/** The test's own clock shows for its last seconds only: nothing hurries you before. */
+const CLOCK_FROM = 15
+
+/** How high it is, how often it fell, and what lies over every playtest. */
 function MouseHud({ s }: { s: MouseState }) {
+  const falls = s.roll.falls.length
+  const late = configOf(s).seconds - driveTime(s) <= CLOCK_FROM
   return (
     <div className="bv-hud">
-      <div className="bv-climb" {...COVER}>
-        <b>{heightOf(s)}</b> of {TOP} m up
-        <div className="bv-climb-bar">
-          <i style={{ width: `${Math.min(100, (heightOf(s) / TOP) * 100)}%` }} />
-        </div>
+      <div className="bv-climb">
+        <b>{heightOf(s)} m</b>
+        {falls > 0 && <span>{falls === 1 ? '1 fall' : `${falls} falls`}</span>}
       </div>
-      {s.phase === 'drive' && <TestClock s={s} />}
+      {s.phase === 'drive' && (late || s.closing) && <TestClock s={s} />}
       <Toasts s={s} />
       {s.phase === 'over' ? <OverCard s={s} /> : <OverCardType />}
     </div>

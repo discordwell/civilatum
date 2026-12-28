@@ -1,8 +1,9 @@
 /* The Roblox window's game. Each build's HUD has its own look, in that build's state of finish. Everything scales
-   with the window through container units, from a 4x3-cell pane to the 7x5 late one. --u is the smallest type any
-   text is set in: 12 px at the on-stream size, about 590x400 (layout.check.mjs measures it), 3% of the window's
-   height above and below it. Small labels are told apart by weight, case and colour, not by size. The facecam may sit over the top-right
-   228x200 px (look.md, the cam corner), so what must be read is left of it or below it.
+   with the window through container units, from half a stream to a whole one. --u is the smallest type any
+   text is set in: 12 px at about 590x400 (layout.check.mjs measures it), 3% of the window's
+   height above and below it. Small labels are told apart by weight, case and colour, not by size. Your face stands in a
+   bottom corner of the window: --face-l or --face-r is how much of the bottom row it takes, --face-rh how high it is on
+   the right (ui/windows/camCover.ts), and what must be read is beside it or above it.
 
    Each thing to read has its own lane, so none covers another: the build's readout top left (and Last Exit's mirror
    top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, and gauges and
@@ -25,12 +26,9 @@
   font-family: 'Archivo Variable', system-ui, sans-serif;
   color: #fff;
   --u: clamp(10px, 3cqh, 18px);
-  --cam-w: 228px;
-  --cam-h: 200px;
-  /* The top centre between the build's readout and the cam corner: Last Exit's mirror (picture.ts mirrorRect has the
-     same sums) and the playtest's clock are centred in it. */
-  --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
-  --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));
+  /* Top centre, right of the build's readout: Last Exit's mirror (picture.ts mirrorRect has the same sums). */
+  --mx: max(36%, calc(2% + 15 * var(--u)));
+  --mw: min(28%, calc(100% - 8px - var(--mx)));
   /* Where the build's top-left readout ends: the playtest's clock keeps right of it. */
   --lane: calc(2% + 15 * var(--u));
 }
@@ -131,11 +129,11 @@
   left: 1.2%;
   top: 1.5%;
   margin: 0;
-  max-width: min(calc(100% - var(--cam-w) - 2.4%), calc((var(--lane) + 100% - var(--cam-w) - 8px) / 2 - 3.8em - 1.2%));
+  max-width: calc(max(50%, var(--lane) + 5em) - 3.8em - 1.2%);
   font: 600 var(--u) / 1.3 'Courier New', ui-monospace, monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
-  /* Full float precision is the joke; a long line wraps short of the playtest's clock (.bv-left) and the cam corner. */
+  /* Full float precision is the joke; a long line wraps short of the playtest's clock (.bv-left). */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -248,10 +246,10 @@
    the score stay above. */
 .bv-trick {
   position: absolute;
-  left: 50%;
+  left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
   bottom: calc(7% + var(--floor, 0px));
   width: max-content;
-  max-width: 92%;
+  max-width: calc(92% - var(--face-l, 0px) - var(--face-r, 0px));
   transform: translateX(-50%) rotate(-4deg);
   text-wrap: balance;
   text-align: center;
@@ -327,7 +325,7 @@
 }
 .bv-trail-supplies {
   position: absolute;
-  left: 2%;
+  left: calc(2% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px));
   width: 26%;
   min-width: 11em;
@@ -342,38 +340,34 @@
   background: #55ff55;
 }
 
-/* ---- The mouse: how high it is, and how high the green thing is */
+/* ---- The mouse: how high it is, and how often it fell */
 .bv-climb {
   position: absolute;
-  left: 2%;
-  top: 2.5%;
-  width: 11em;
-  box-sizing: border-box;
-  padding: 0.25em 0.8em 0.6em;
-  border-radius: 0.7em;
-  background: rgb(38, 25, 48);
-  color: #fff1cf;
-  font-weight: 650;
+  left: 2.5%;
+  top: 3%;
+  font-style: italic;
+  font-weight: 900;
+  font-stretch: 118%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  paint-order: stroke;
 }
 .bv-climb b {
-  font-size: 2.2em;
+  font-size: 4em;
   font-weight: 900;
-  font-stretch: 115%;
-  line-height: 1.1;
-  color: #ffcc49;
-  font-variant-numeric: tabular-nums;
+  color: #ffd23c;
+  -webkit-text-stroke: 0.14em #3a1430;
+  paint-order: stroke;
+  text-shadow: 0 0.07em 0 #b9362b;
 }
-.bv-climb-bar {
-  height: 0.4em;
-  margin-top: 0.15em;
-  border-radius: 1em;
-  background: rgba(255, 241, 207, 0.2);
-}
-.bv-climb-bar i {
+.bv-climb span {
   display: block;
-  height: 100%;
-  border-radius: 1em;
-  background: #46d86a;
+  margin-top: 0.3em;
+  font-size: 1.35em;
+  color: #fff6df;
+  -webkit-text-stroke: 0.28em #3a1430;
+  paint-order: stroke;
 }
 
 /* ---- Last Exit: the finished game's gauges */
@@ -422,7 +416,7 @@
   white-space: nowrap;
   opacity: 0.8;
 }
-/* Under the mirror, which picture.ts keeps left of the cam corner and right of the distance readout: its sums. */
+/* Under the mirror, which picture.ts keeps right of the distance readout: its sums. */
 .bv-rearcam {
   position: absolute;
   left: calc(var(--mx) + var(--mw) / 2);
@@ -436,15 +430,14 @@
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 0 0.2em #000, 0 0 0.45em rgba(0, 0, 0, 0.8), 0.06em 0.06em 0 #000;
 }
-/* The playtest's clock (Hud.tsx TestClock), on every build: centred over the sky between the build's readout (--lane)
-   and the cam corner, and on Last Exit under the mirror's label. It is the window's clock, not the build's, so it
-   wears the window's own plate, the same on every build. A window too small to have that lane (at 4x3 cells, 371 px,
-   the cam corner alone is 228) gives it 10em right of the readout, over the cam corner's sky: there the lane came to
-   nothing, and the clock and its goal and held words stood in a 30 px column over the picture (verify-playtest-w3k-r1). */
+/* The playtest's clock (Overlays.tsx TestClock), on every build: top centre over the sky, or right of the build's readout
+   (--lane) where the window is narrow, and on Last Exit under the mirror's label. It is the window's clock, not the
+   build's, so it wears the window's own plate, the same on every build. */
 .bv-left {
-  --room: max(calc(100% - var(--cam-w) - 8px - var(--lane)), min(10em, calc(100% - var(--lane) - 8px)));
+  --at: max(50%, calc(var(--lane) + 5em));
+  --room: calc(2 * min(100% - 8px - var(--at), var(--at) - var(--lane)));
   position: absolute;
-  left: calc(var(--lane) + var(--room) / 2);
+  left: var(--at);
   top: 2.5%;
   transform: translateX(-50%);
   box-sizing: border-box;
@@ -496,13 +489,13 @@
   color: #ffc861;
 }
 .bv-lastExit .bv-left {
-  --room: max(var(--mw), min(10em, calc(100% - var(--mx) - 8px)));
-  left: calc(var(--mx) + var(--room) / 2);
+  --room: max(var(--mw), 10em);
+  left: calc(var(--mx) + var(--mw) / 2);
   top: calc(16% + 1.8em);
 }
 /* Trail West's route card is wider than the other readouts. */
 .bv-trailWest {
-  --lane: calc(40% + 0.5 * var(--u));
+  --lane: max(calc(40% + 0.5 * var(--u)), calc(2% + 15.5 * var(--u)));
 }
 /* There the toasts' band starts under the clock. */
 .bv-lastExit[data-phase='drive'] .bv-toasts {
@@ -510,7 +503,7 @@
 }
 .bv-exit-gauges {
   position: absolute;
-  left: 2%;
+  left: calc(2% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px));
   width: 30%;
   min-width: 12em;
@@ -572,10 +565,11 @@
   color: #ff5a4f;
   text-transform: uppercase;
 }
+/* The family, over the gauges. */
 .bv-exit-family {
   position: absolute;
-  right: 2%;
-  bottom: calc(3% + var(--floor, 0px));
+  left: calc(2% + var(--face-l, 0px));
+  bottom: calc(3% + var(--floor, 0px) + 5.6em);
   display: flex;
   gap: 0.35em;
 }
@@ -598,13 +592,12 @@
   box-shadow: inset 0 0 0 0.14em #ffd15c;
 }
 /* ---- stop cards */
-/* Above the bottom row (Trail West's supplies, 4.6u; Last Exit's gauges, 6u), so the gauges stay readable under it,
-   below the toasts' lane, and left of the cam corner. */
+/* Above the bottom row (Last Exit's gauges and names, 7.6u), so the gauges stay readable under it, below the toasts'
+   lane, and beside your face. */
 .bv-card {
   position: absolute;
-  left: 2%;
-  bottom: calc(3% + var(--floor, 0px) + 4.6em);
-  width: min(30em, calc(96% - var(--cam-w)));
+  left: calc(2% + var(--face-l, 0px));
+  width: min(30em, calc(96% - var(--face-l, 0px) - var(--face-r, 0px)));
   box-sizing: border-box;
   padding: 0.8em 1em 0.9em;
   border-radius: 0.5em;
@@ -612,15 +605,15 @@
   animation: bv-rise 0.2s ease-out;
 }
 .bv-lastExit .bv-card {
-  bottom: calc(3% + var(--floor, 0px) + 6em);
+  bottom: calc(3% + var(--floor, 0px) + 7.6em);
   background: rgb(14, 10, 16);
   color: #f3e8e2;
   border: 1px solid rgba(255, 160, 110, 0.35);
 }
-/* Beside the wagon, under where the facecam ends, so what the card talks about shows. */
+/* Beside the wagon, over your face when it stands there, so what the card talks about shows. */
 .bv-trailWest .bv-card {
   left: 57%;
-  bottom: calc(3% + var(--floor, 0px));
+  bottom: calc(3% + max(var(--floor, 0px), var(--face-rh, 0px)));
   width: 41%;
   border-radius: 0;
 }
@@ -681,7 +674,7 @@
 /* ---- packing */
 .bv-pack {
   position: absolute;
-  left: 2.5%;
+  left: calc(2.5% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px));
   --cell: min(9cqh, 6.5cqw);
   /* As wide as the trunk (six cells and its border): the lines above and below it wrap to that. */
@@ -803,11 +796,11 @@
   background: #fff;
   border-radius: 0;
 }
-/* Under the build's readout (which ends above 25%, 8.4u on a short window) and left of the cam corner. */
+/* Under the build's readout (which ends above 25%, 8.4u on a short window). */
 .bv-toasts {
   position: absolute;
   left: 2%;
-  right: var(--cam-w);
+  right: 2%;
   top: max(25%, 8.4em);
   display: grid;
   justify-items: center;
@@ -830,6 +823,8 @@
 .bv-baseplate .bv-toasts {
   top: auto;
   bottom: calc(4% + var(--floor, 0px));
+  left: calc(2% + var(--face-l, 0px));
+  right: calc(2% + var(--face-r, 0px));
 }
 .bv-carGame .bv-toasts div,
 .bv-baseplate .bv-toasts div {
@@ -839,10 +834,10 @@
 }
 .bv-over {
   position: absolute;
-  left: 50%;
+  left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
   bottom: calc(4% + var(--floor, 0px));
   transform: translateX(-50%);
-  width: min(28em, 86%);
+  width: min(28em, calc(86% - var(--face-l, 0px) - var(--face-r, 0px)));
   padding: 0.9em 1.1em;
   border-radius: 0.6em;
   background: rgba(13, 22, 26, 0.92);

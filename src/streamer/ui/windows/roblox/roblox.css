@@ -1,5 +1,6 @@
-/* The Roblox window (look.md 4 and 10): the build fills it; the window's own controls sit bottom-left, in Roblox
-   Studio's bright blue, small enough to leave the game the screen. The top-right stays clear for the facecam. */
+/* The Roblox window: the build fills it; the window's own controls sit bottom-left, in Roblox Studio's bright blue, small
+   enough to leave the game the screen. Your face stands in a bottom corner: --face-l or --face-r is how much of the bottom
+   it has (camCover.ts), and everything down there keeps clear of it. */
 .sm-roblox {
   --rb-blue: #00a2ff;
   position: absolute;
@@ -32,9 +33,9 @@
 .rb-over {
   position: absolute;
   z-index: 1;
-  left: 10px;
+  left: calc(10px + var(--face-l, 0px));
   bottom: 10px;
-  right: 40%;
+  right: max(10px + var(--face-r, 0px), 25%);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -246,15 +247,15 @@
   color: var(--sm-text-2);
 }
 
-/* ---------- during a playtest: report and stop, small, bottom-left ---------- */
+/* ---------- during a playtest: report a bug, bottom-left; Stop comes with the pointer, Esc is always there ---------- */
 /* The build's HUD keeps its bottom row above them: the packing panel's last line and the gauges ran under them. */
 .sm-roblox.playing {
-  --floor: 38px;
+  --floor: calc(var(--t14) * 3.1 + 22px);
 }
 .rb-controls {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
+  left: calc(22px + var(--face-l, 0px));
+  bottom: 22px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -263,24 +264,30 @@
 .rb-controls button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 9px 0 4px;
-  border-radius: 6px;
-  font-weight: 700;
-  font-size: var(--t12);
+  gap: 10px;
+  height: calc(var(--t14) * 3.1);
+  padding: 0 16px 0 9px;
+  border-radius: 10px;
+  font-weight: 750;
+  font-size: var(--t14);
   color: #fff;
-  background: rgba(10, 18, 22, 0.7);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  background: rgba(10, 20, 28, 0.82);
   pointer-events: auto;
 }
-.rb-controls button:first-child {
-  background: rgba(196, 40, 52, 0.85);
-}
 .rb-controls button .sm-key {
-  color: #fff;
-  background: rgba(0, 0, 0, 0.25);
+  padding: 0.35em 0.6em;
+  font-size: var(--t12);
+  color: #12262d;
+  background: #fff;
+  box-shadow: none;
+}
+.rb-stop {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.sm-roblox:hover .rb-stop,
+.rb-stop:focus-visible {
+  opacity: 1;
 }
 .rb-hint {
   padding: 3px 8px;
