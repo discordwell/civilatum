@@ -85,7 +85,7 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  width: min(34.7cqh, 10cqw + 17cqh);
+  width: min(34.7cqh, 10cqw + 17cqh); /* the game is told of it: useFace in ui/screens/EndingScreen.tsx */
   aspect-ratio: 340 / 370;
   overflow: hidden;
 }
