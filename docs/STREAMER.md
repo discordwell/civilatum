@@ -258,8 +258,8 @@ does to the thing in hand.
 **The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
 warms; under 20 the colour drains out of everything; at 0 the seconds left stand on the stream a third of its height, with
 the one key that saves it. A light floods the wall, the top bar's line is quiet, and your face grows for it, over whatever
-nobody needs then: never over what has the keys, a question, a big win or a crash. With one of those on both halves, or a
-guest over your head, it stays small.
+nobody needs then: never over what has the keys, a question, a big win, a match's end or a crash. With one of those on both
+halves, or a guest over your head, it stays small.
 
 The four layouts:
 
@@ -392,8 +392,7 @@ match two rounds further on, so a streak ends where the rounds are too much for 
 easy ones. A match goes on from one day to the next, and the streak from a saved run. Nothing in the match moves while an
 ending plays, and chat watches it: a win is worth the best play there is and a loss half marks (`DEADWATCH.endingPerf`),
 and your face under the light comes on top. The scene plays in the left 60% of the stream, beside your face, and the
-laughing one points at it; where two things share the stream your face goes over the other one meanwhile. The scenes and
-their music are in `deadwatch/ending/`, drawn on a canvas of their own whichever look is on.
+laughing one points at it. The scenes and their music are in `deadwatch/ending/`, drawn on a canvas of their own whichever look is on.
 
 A click takes the mouse, and Esc gives it back:
 
