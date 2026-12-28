@@ -19,7 +19,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: the best lines about a guest ("WHY IS IT A HORSE") stood for less than half a second, in the six rows that the
   asks left chat.
 - **Expect**: a day with a guest has a few asks fewer. Nothing for the pace.
-- **Measured**: MEASURED
+- **Measured**: in one game with the four entries below and the letters (`streamer-season.ts 3 ... 40`, the day each run publishes,
+  seeds 1 to 3): best 5 5 5, expert 6 7 6, keys 7 8 8, person 8 8 9, brute 12 11 11, weak 10 11 11. Each within a day of theirs.
 
 ## 2026-12-28: Streamer Mode, your own game is the star
 
