@@ -18,6 +18,8 @@ export interface GachaState {
   handAt: number | null
   /** Today's last big win: it plays for BIG_WIN_SEC, and the next Legendary's waits until it has rested. */
   bigWin: BigWin | null
+  /** The day's most money from one ball that viewers saw: the night plays its show again. */
+  best: BigWin | null
   /** He spent himself broke at the machine and chat saw it; clears when the money comes back. */
   broke: boolean
 }

@@ -82,7 +82,7 @@ export function ClipPicture({ s }: { s: GameState }) {
   const [from] = useState(() => (typeof performance === 'undefined' ? 0 : performance.now()))
   const [now] = useState(() => (): number => ((performance.now() - from) / 1000) % CLIP_SEC)
   const clip = s.audience.today.clip
-  const win = s.gacha.bigWin
+  const win = s.gacha.best
   // Your face stands in the right corner all night.
   const wide = Math.round(g.face * FACE_HEAD)
   const cover = { x: g.sw - wide, y: g.sh - g.face, w: wide, h: g.face }

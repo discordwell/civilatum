@@ -68,6 +68,11 @@
   font-size: var(--t14);
   font-weight: 650;
 }
+/* A big win has its amount down there. */
+.sm-clip.win ~ .sm-cap-line {
+  top: 22px;
+  bottom: auto;
+}
 .sm-cap-line b {
   display: block;
   font-size: var(--t20);
