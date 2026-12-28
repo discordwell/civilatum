@@ -1,5 +1,6 @@
 // The audience: chat's interest, the viewers it brings and the fans who come back tomorrow (SPEC section 4, from
 // stream.md sections 1 to 6 and economy.md's viewers and fans).
+import type { BigWin } from '../../../gacha/bigwin'
 import type { Source } from '../desk/types'
 import type { Expr, Via } from '../senses/types'
 
@@ -68,6 +69,7 @@ export interface Moment {
   at: number // clock sec
   until: number
   reacted: boolean
+  win?: BigWin // a Legendary or a Jackpot landed: the ball, for the clip
 }
 
 /** Chat's mood, by interest: under 25, 25 to 50, 50 to 75, over 75. Chat's texture follows it. */
@@ -89,7 +91,7 @@ export interface AudienceDay {
   moments: number
   reacted: number
   missed: number // big moments (size 3 or more) nobody reacted to
-  clip: { kind: string; size: number; sec: number; expr: Expr } | null // the clip of the day: the biggest moment reacted to
+  clip: { kind: string; size: number; sec: number; expr: Expr; win?: BigWin } | null // the clip of the day: the biggest moment reacted to
   trace: { interest: number[]; viewers: number[] } // a sample every AUDIENCE.traceSec from the open, for the summary
   openProgress: number // build progress when the stream opened, for the summary's "from"
   bonusFans: number // fans the day's-end bonus brought (the guests' visit)

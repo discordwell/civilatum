@@ -16,6 +16,7 @@ import { DEADWATCH } from '../deadwatch/tuning'
 import { deadwatchStatus } from '../deadwatch'
 import { buildOfTier } from '../../../builds'
 import type { Tier } from '../../../builds'
+import type { BigWin } from '../../../gacha/bigwin'
 import type { AudienceDay, AudienceInputs, MoodBand } from './types'
 
 export { AUDIENCE }
@@ -753,7 +754,7 @@ function react(s: GameState, valence: 1 | -1 | 0, via: 'camera' | 'voice' | 'spe
   const shown = valence === 0 ? m.valence : valence
   const expr = shown > 0 ? 'happy' : 'frustrated'
   holdFace(s, expr, T.holdSec)
-  if (!a.today.clip || m.size > a.today.clip.size) a.today.clip = { kind: m.kind, size: m.size, sec: m.at, expr }
+  if (!a.today.clip || m.size > a.today.clip.size) a.today.clip = { kind: m.kind, size: m.size, sec: m.at, expr, ...(m.win && { win: m.win }) }
   emit(s, { type: 'audience/reacted', id: m.id, matched, via })
 }
 
@@ -805,12 +806,12 @@ export function bump(s: GameState, points: number): void {
  * moments: AUDIENCE.agentMinShare of terminals); without one, always (a donation, a rainbow name). Returns whether
  * viewers saw it.
  */
-export function openMoment(s: GameState, m: { kind: string; valence: 1 | -1; size: number; source?: Source; minShare?: number }): boolean {
+export function openMoment(s: GameState, m: { kind: string; valence: 1 | -1; size: number; source?: Source; minShare?: number; win?: BigWin }): boolean {
   if (s.clock.phase !== 'live') return false
   const a = s.audience
   if (m.source && a.share[m.source] < (m.minShare ?? Number.MIN_VALUE)) return false
   const id = s.nextId++
-  a.moments.push({ id, kind: m.kind, valence: m.valence, size: m.size, at: s.clock.sec, until: s.clock.sec + T.reactSec, reacted: false })
+  a.moments.push({ id, kind: m.kind, valence: m.valence, size: m.size, at: s.clock.sec, until: s.clock.sec + T.reactSec, reacted: false, ...(m.win && { win: m.win }) })
   a.today.moments++
   const { kind, valence, size, source } = m
   emit(s, { type: 'audience/moment', id, kind, valence, size, ...(source && { source }) })

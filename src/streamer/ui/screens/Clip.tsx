@@ -32,8 +32,8 @@ export function ClipPicture({ s }: { s: GameState }) {
   const g = useGrid()
   const [from] = useState(() => (typeof performance === 'undefined' ? 0 : performance.now()))
   const clip = s.audience.today.clip
-  const win = s.gacha.bigWin
-  if (clip && win && clip.kind === win.slot) {
+  if (clip?.win) {
+    const { win } = clip
     return (
       <div className="sm-clip win">
         <BigWinShow

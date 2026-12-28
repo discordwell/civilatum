@@ -64,6 +64,26 @@ it('every screen draws every state a run passes through with no blank, NaN or un
   expect(toasts.flatMap(wrong)).toEqual([])
 }, 120_000)
 
+// Regression (deskcheck2): the machine forgets its big win as the day ends, and the night showed a still in its place.
+it('the night plays the big win that is the clip of the day', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  loadState(fixtureState('bigWin'))
+  const s = getState()
+  const paid = s.gacha.machine.balls[0]!.payout
+  for (let i = 0; i < 200 && !s.lights.on; i++) step(s, TICK_SEC)
+  // A grin answers the oldest moment still open: they come until the ball's is.
+  for (let i = 0; i < 20; i++) {
+    act({ type: 'stream/emote', expr: 'happy' })
+    step(s, TICK_SEC)
+  }
+  act({ type: 'clock/endStream' })
+  step(s, TICK_SEC)
+  refresh()
+  expect(s.clock.phase).toBe('summary')
+  expect(s.audience.today.clip?.win?.amount).toBe(paid)
+  expect(drawn().includes('gg-bigwin')).toBe(true)
+})
+
 // Private windows and blocked site data throw on every read; older builds and other pages leave anything behind.
 it.each(['throws', '{not json', '[1,2]'])('the page opens when browser storage holds %s', async (held) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
