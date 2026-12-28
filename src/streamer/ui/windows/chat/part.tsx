@@ -3,7 +3,7 @@
 // sends money, and measures the page's frames, so 20 lines a second can be watched and timed. The keys work as live:
 // 1 2 3 answer, Up and Down pick, Alt+S shouts out, letters go in the Say box, Enter says it.
 // Below the live feed are the emote sizes and a sample conversation.
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { fillChannel } from '../../../identity/channel'
 import { useChannel } from '../../../identity/record'
@@ -18,7 +18,7 @@ import { Root } from '../../Root'
 import { act, getState, refresh, startTicker, useGame } from '../../store'
 import { ChatColumn } from '../../desk/ChatColumn'
 import { setYou, useYou } from '../../senses/you'
-import { HUES } from './Line'
+import { HUES, Words } from './Line'
 import { EMOTE_PICTURES, Emote, isEmoteWord, type EmoteWord } from './emotes'
 import '../../desk/desk.css'
 
@@ -128,7 +128,7 @@ function Panel() {
     refresh()
   }
   const btn = (label: string, onClick: () => void): ReactNode => (
-    <button className="sm-btn" style={{ height: 32, fontSize: 13, padding: '0 12px' }} onClick={onClick}>
+    <button key={label} className="sm-btn" style={{ height: 32, fontSize: 13, padding: '0 12px' }} onClick={onClick}>
       {label}
     </button>
   )
@@ -162,7 +162,7 @@ function Panel() {
         if (!x.chat.rainbow) x.chat.nextRainbow = x.clock.sec
       }))}
       {btn('Ask now', now((x) => (x.chat.nextAsk = x.clock.sec)))}
-      {btn('Donation $250', now((x) => earn(x, 250, 'donations')))}
+      {[20, 200, 2000].map((sum) => btn(`Donation $${sum}`, now((x) => earn(x, sum, 'donations'))))}
       {btn('Jackpot', now((x) => openMoment(x, { kind: 'jackpot', valence: 1, size: 5 })))}
       {btn(s.clock.paused ? 'Resume' : 'Pause', () => act({ type: 'clock/pause', paused: !s.clock.paused }))}
       <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', marginTop: 8 }} data-meter>
@@ -240,23 +240,13 @@ function MockChat() {
   return (
     <aside className="sm-chat-col sm-emote-chat">
       <h3>In chat</h3>
-      {conversation.map(([name, text], i) => {
-        const tokens = text.split(' ')
-        const size = tokens.every(isEmoteWord) ? '3em' : '1.5em'
-        const hue = conversation.findIndex(([from]) => from === name) % HUES.length
-        return (
-          <div key={i} className="sm-chat-msg">
-            <b className="u" style={{ color: HUES[hue] }}>{name}</b>
-            <span className="colon">: </span>
-            {tokens.map((token, j) => (
-              <Fragment key={j}>
-                {j > 0 && ' '}
-                {isEmoteWord(token) ? <Emote word={token} size={size} /> : token}
-              </Fragment>
-            ))}
-          </div>
-        )
-      })}
+      {conversation.map(([name, text], i) => (
+        <div key={i} className="sm-chat-msg">
+          <b className="u" style={{ color: HUES[conversation.findIndex(([from]) => from === name) % HUES.length] }}>{name}</b>
+          <span className="colon">: </span>
+          <Words text={text!} />
+        </div>
+      ))}
     </aside>
   )
 }

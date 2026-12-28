@@ -186,18 +186,18 @@ const cap = (
 )
 const beak = (
   <>
-    <path fill="#ff9620" d="M13 33Q22 25 31 33L22 41Z" />
-    <path fill="#ffd964" strokeWidth="1.6" d="M13 33Q22 25 31 33L22 36Z" />
+    <path fill="#ff9620" d="M14 34Q22 28 30 34L22 42Z" />
+    <path fill="#ffd964" strokeWidth="1.6" d="M14 34Q22 28 30 34L22 37Z" />
   </>
 )
 const sideEye = (
   <>
-    <path fill="#b9c4ef" d="M7 13H37L42 22L39 24L43 30L38 31L39 36L32 35Q22 45 12 36L5 38V32L1 30L5 25L1 20Z" />
+    <path fill="#c3cdfb" d="M7 13H37L42 22L39 24L43 30L38 31L39 36L32 35Q22 45 12 36L5 38V32L1 30L5 25L1 20Z" />
     {cap}
-    <path fill="#fff3a0" d="M3 20H20Q22 32 11 31Q3 31 3 20ZM24 21L41 17Q42 31 33 31Q24 31 24 21Z" />
-    <path strokeWidth="6" d="M9 22V27M30 22V27" />
-    <path stroke="white" strokeWidth="1.8" d="M9 24H9.3M30 24H30.3" />
-    <path strokeWidth="3" d="M3 20H20M24 21L41 17" />
+    <path fill="white" strokeWidth="2" d="M4 20H20.5Q21 32 12 32Q4 32 4 20ZM23.5 20H40Q40 32 32 32Q23 32 23.5 20Z" />
+    <path strokeWidth="3.5" d="M3 20H21M23 20H41" />
+    <circle cx="8.5" cy="25" r="3.6" stroke="none" />
+    <circle cx="28" cy="25" r="3.6" stroke="none" />
     {beak}
   </>
 )
@@ -274,17 +274,16 @@ const salute = (
 )
 const run = (
   <>
-    <path className="sm-emote-trail" stroke="#b7eeff" strokeWidth="3" d="M5 7H17M2 14H11M6 21H12" />
-    <g fill="none" stroke="#ffb943" strokeWidth="4">
-      <path d="M21 29L31 28L36 39L41 36M18 29L12 37L4 32L2 36" />
-    </g>
-    <path fill="#bbabff" d="M25 14Q40 12 37 24Q34 33 21 33Q9 31 10 25L3 23L21 18Z" />
-    <path fill="#eb3f5c" d="M34 26L20 21L10 30Q24 41 34 26Z" />
-    <path fill="#b5c7ff" d="M28 22Q16 27 6 17Q9 28 17 30Q22 31 28 22Z" />
-    <path fill="#ffaf38" d="M36 15L43 20L34 23Z" />
-    <g transform="translate(13 0) rotate(14 15 9) scale(.72)">{cap}</g>
-    <path fill="white" strokeWidth="1.8" d="M25 12L37 15Q32 26 25 12Z" />
-    <circle cx="33" cy="16" r="2" stroke="none" />
+    <path className="sm-emote-trail" stroke="#c4f1ff" strokeWidth="4" d="M4 9H13M2 18H9M4 27H11" />
+    <path fill="none" strokeWidth="9" d="M28 30L34 37L41 34M20 31L14 39L6 35" />
+    <path fill="none" stroke="#ffc04a" strokeWidth="5" d="M28 30L34 37L41 34M20 31L14 39L6 35" />
+    <path fill="#eb3f5c" d="M13 25Q14 36 26 35Q36 34 37 24Z" />
+    <path fill="#c3cdfb" d="M12 20Q12 5 26 5Q40 6 39 20Q37 30 25 30Q12 30 12 20Z" />
+    <path fill="#ffa02b" d="M36 17L44 22L35 27Z" />
+    <circle fill="white" cx="31" cy="19" r="5.5" strokeWidth="2" />
+    <circle cx="33" cy="19" r="2.2" stroke="none" />
+    <path fill="#cf9560" d="M11 14Q12 1 27 1Q38 2 39 11L43 14L40 17Q26 11 12 18Z" />
+    <path fill="none" stroke="#ffdd9c" strokeWidth="2" d="M17 9Q20 5 26 5" />
   </>
 )
 
@@ -342,19 +341,18 @@ const pictures = {
 }
 
 export const EMOTE_PICTURES = {
-  LOL: 'laugh', LO: 'laugh', OMEGALUL: 'laugh', LMAO: 'laugh', PepeLaugh: 'laugh', LUL: 'laugh',
+  LOL: 'laugh', LO: 'laugh', OMEGALUL: 'laugh', LMAO: 'laugh', PepeLaugh: 'laugh', LUL: 'laugh', NAHH: 'laugh',
   OOOO: 'scream', SOYSCREAM: 'scream', PagMan: 'scream', POGGERS: 'scream',
   SAJ: 'cry', sadE: 'cry', Sadeg: 'cry', Pointless: 'cry', Cooked: 'cry', Degloved: 'cry',
   Bedge: 'sleep', ResidentSleeper: 'sleep',
   Wokege: 'angry', HECKLER: 'angry', Alarm: 'angry',
   MONKA: 'sweat', Aware: 'sweat', Concerned: 'sweat', TWEAK: 'sweat', HACKED: 'sweat', SCHIZO: 'sweat',
   GAMBA: 'money', MAXWIN: 'money', WePaid: 'money',
-  W: 'thumbs', WW: 'thumbs', EZ: 'thumbs', AURA: 'thumbs', LETHIMCOOK: 'thumbs',
+  W: 'thumbs', WW: 'thumbs', EZ: 'thumbs', AURA: 'thumbs', LETHIMCOOK: 'thumbs', hesRight: 'thumbs', mhm: 'thumbs',
   Clap: 'clap', Cinema: 'clap', GOTY: 'clap', clauding: 'clap',
   dancin: 'dance', BAND: 'dance', Banger: 'dance', ADHD: 'dance',
-  HUH: 'sideEye', Sus: 'sideEye', modCheck: 'sideEye', CAUGHT: 'sideEye', NAHH: 'sideEye', Copege: 'sideEye',
-  Clueless: 'think', hesRight: 'think', mhm: 'think', Classic: 'think', grek: 'think', Nerd: 'think',
-  Delusional: 'think',
+  HUH: 'sideEye', Sus: 'sideEye', modCheck: 'sideEye', CAUGHT: 'sideEye', Copege: 'sideEye',
+  Clueless: 'think', Classic: 'think', grek: 'think', Nerd: 'think', Delusional: 'think',
   waga: 'wave', aga: 'wave', agahi: 'wave',
   o7: 'salute', JARVIS: 'salute',
   FASTER: 'run', PaceMan: 'run',
@@ -365,6 +363,14 @@ export const EMOTE_PICTURES = {
 export function isEmoteWord(word: string): word is EmoteWord {
   return Object.hasOwn(EMOTE_PICTURES, word)
 }
+
+// Chat shouts these to be read, and what is around them needs them: 'CAUGHT RED HANDED', or the ask GAMBA, whose reply is
+// "gamba? who is gamba".
+const SHOUTED: ReadonlySet<EmoteWord> = new Set<EmoteWord>([
+  'FASTER', 'GOTY', 'GAMBA', 'JARVIS', 'HECKLER', 'CAUGHT', 'NAHH', 'HACKED', 'LETHIMCOOK',
+])
+/** The word stays a word, bold, with its face beside it. */
+export const isShouted = (word: EmoteWord): boolean => SHOUTED.has(word)
 
 function ChannelHeart({ word }: { word: EmoteWord }) {
   const channel = useChannel()
@@ -381,17 +387,16 @@ function ChannelHeart({ word }: { word: EmoteWord }) {
   )
 }
 
-/** Inline by default. Use size="3em" for a line of nothing but emotes. */
-export function Emote({ word, size = '1.5em' }: { word: EmoteWord; size?: number | string }) {
+/** A line and a half high in a sentence; `alone`, in a line of nothing but emotes, twice that. */
+export function Emote({ word, alone, size }: { word: EmoteWord; alone?: boolean; size?: number }) {
   const picture = EMOTE_PICTURES[word]
   return (
     <svg
-      className="sm-emote"
+      className={alone ? 'sm-emote alone' : 'sm-emote'}
       role="img"
       aria-label={picture === 'heart' ? 'Channel heart' : pictures[picture].label}
       viewBox="0 0 44 44"
-      width={size}
-      height={size}
+      style={size ? { width: size, height: size } : undefined}
       fill={ink}
       stroke={ink}
       strokeWidth="2.5"

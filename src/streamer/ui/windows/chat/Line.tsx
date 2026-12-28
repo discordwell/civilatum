@@ -1,13 +1,13 @@
-// One line of chat as Twitch draws it: a badge, a coloured name, the message with its emote words as chips. Lines never
+// One line of chat as Twitch draws it: a badge, a coloured name, the message with its emote words as faces. Lines never
 // change once posted, so each is drawn once and memoized by identity: at 20 lines a second React touches only the new.
 import { memo } from 'react'
 import type { ReactNode } from 'react'
-import { EMOTES } from '../../../content/chat'
 import { fillChannel } from '../../../identity/channel'
 import type { LineKey } from '../../../identity/channel'
 import { useChannel } from '../../../identity/record'
 import type { Badge, ChatAlert, ChatLine } from '../../../sim/systems/chat/types'
 import { fmtMoney } from '../../format'
+import { Emote, isEmoteWord, isShouted } from './emotes'
 
 /**
  * Name colours, one per hue index (CHAT.hues): Twitch's fifteen defaults in spirit, lifted to read on graphite. The
@@ -73,30 +73,32 @@ function BadgeIcon({ badge, hue }: { badge: Badge; hue: string }) {
 }
 
 /**
- * The message's words, with each emote word drawn as a tinted chip. Emotes are words here, never the real images. The
- * channel's tokens are filled with the player's channel as they are drawn (identity/channel.ts): `at`, the run and the
- * line, lets a line call it by a nickname, the same line the same way every time. An emote is known by its word as
- * written, so the channel's own ({chemote}L) is one whatever the name.
+ * The message's words, with each emote word as its face: large in a line of nothing else, small in a sentence. A word
+ * that is shouted to be read stays, with its face beside the first of it: in front where it starts the line, behind it
+ * anywhere else. The channel's tokens are filled with the player's channel as they are drawn (identity/channel.ts):
+ * `at`, the run and the line, lets a line call it by a nickname, the same line the same way every time. An emote is
+ * known by its word as written, so the channel's own ({chemote}L) is one whatever the name.
  */
 export function Words({ text, at }: { text: string; at?: LineKey }) {
   const channel = useChannel()
   const parts = text.split(/(\s+)/)
+  const alone = parts.every((p) => !p.trim() || (isEmoteWord(p) && !isShouted(p)))
   const out: ReactNode[] = []
   let plain = ''
   parts.forEach((p, i) => {
-    const mood = EMOTES[p]
-    const shown = fillChannel(p, channel, at)
-    if (mood === undefined) {
-      plain += shown
+    if (!isEmoteWord(p)) {
+      plain += fillChannel(p, channel, at)
       return
     }
     if (plain) out.push(plain)
     plain = ''
-    out.push(
-      <i key={i} className="sm-em" data-m={mood}>
-        {shown}
-      </i>,
-    )
+    if (!isShouted(p)) {
+      out.push(<Emote key={i} word={p} alone={alone} />)
+      return
+    }
+    const word = <b key={i} className="sm-shouted">{p}</b>
+    const face = parts.indexOf(p) === i ? <Emote key={`${i}f`} word={p} /> : null
+    out.push(...(!face ? [word] : i === 0 ? [face, '\u00a0', word] : [word, '\u00a0', face]))
   })
   if (plain) out.push(plain)
   return <>{out}</>
@@ -116,16 +118,24 @@ const ALERT_GEM: Record<ChatAlert['alert'], string> = {
   hypeTrain: '⚡',
 }
 
+/** A donation grows with its sum: a line, from $200 a card, from $1,000 a card twice as high with the sum large. */
+const donationSize = (amount: number): 'line' | 'card' | 'big' => (amount < 200 ? 'line' : amount < 1000 ? 'card' : 'big')
+
 function Alert({ line, at }: { line: ChatAlert; at: LineKey }) {
   const channel = useChannel()
+  const donation = line.alert === 'donation'
   return (
-    <div className="sm-chat-alert" data-alert={line.alert}>
+    <div className="sm-chat-alert" data-alert={line.alert} data-size={donation ? donationSize(line.amount) : undefined}>
       <i className="gem">{ALERT_GEM[line.alert]}</i>
       <span className="what">
-        {fillChannel(line.text, channel, at)}
-        {line.amount > 0 && line.alert !== 'donation' && <b className="amt">+{fmtMoney(line.amount)}</b>}
+        {donation ? `${fillChannel(line.from, channel)} donated ` : fillChannel(line.text, channel, at)}
+        {line.amount > 0 && <b className="amt">{`${donation ? '' : '+'}${fmtMoney(line.amount)}`}</b>}
       </span>
-      {line.message && <q>{fillChannel(line.message, channel, at)}</q>}
+      {line.message && (
+        <q>
+          <Words text={line.message} at={at} />
+        </q>
+      )}
     </div>
   )
 }

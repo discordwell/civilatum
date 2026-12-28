@@ -1,7 +1,15 @@
-/* Chat and the part page. The caller can give the SVG a fixed size or let it follow the line's type. */
+/* Chat and the part page. A line and a half of chat high, 22 px at 1440x900, and twice that alone. The margins let a
+   face stand out of its line, so that lines with one keep the distance of the others. */
 .sm-emote {
   display: inline-block;
+  width: 1.6em;
+  height: 1.6em;
+  margin-block: -0.3em;
   vertical-align: middle;
+}
+.sm-emote.alone {
+  width: 3.2em;
+  height: 3.2em;
 }
 
 /* A brief movement when a message arrives. Even a full log eventually comes to rest. */
