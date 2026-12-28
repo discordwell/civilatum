@@ -124,7 +124,6 @@ function miss(s: State, gap: Gap) {
   const i = courseOf(s).gaps.indexOf(gap)
   s.misses[i]++
   s.x = Math.min(s.x, gap.to)
-  if (gap.deep > 1 && gap.fall === 'slip') record(s, 'splash', 1, 1)
   if (gap.fall !== 'slip') return begin(s, gap.fall)
   begin(s, 'slip', s.course === 'test' ? 'void' : gap.deep > 1 ? 'ox' : 'tyres')
 }

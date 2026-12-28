@@ -1,4 +1,4 @@
-import { along, BEHIND, plan } from './arcs'
+import { along, BEHIND, dips, plan, wet } from './arcs'
 import { courseOf, floor, sectionAt } from './course'
 import { perch } from './model'
 import { dice, dt, record } from './state'
@@ -63,18 +63,21 @@ export function begin(s: State, kind: FallKind, wanted?: Catcher) {
 /** One tick of it. */
 export function falling(s: State) {
   const f = s.fall!
+  const c = courseOf(s)
   const before = f.time
   f.time += dt
+  const now = (at: number) => before < at && f.time >= at
   // His height is that of the way under his wheel; until something catches him his feet are still the wheel higher.
   const wheel = f.kind === 'up' ? 0 : perch(0).up * s.radius
   s.height = along(f.mouse, f.time).up - (f.time < f.hit ? wheel * (1 - f.time / f.hit) : f.by === 'void' ? wheel : 0)
-  if (before < f.hit && f.time >= f.hit) {
-    record(s, f.by === 'canvas' ? 'boing' : f.by === 'car' ? 'honk' : f.by === 'junk' ? 'bonk' : 'land', 1, 1)
-    courseOf(s).things.forEach((t, i) => {
-      if (t.kind === f.by) s.things[i].hit = s.tick
-    })
-  }
-  if (before < f.seat && f.time >= f.seat) bowl(s, f.to - BEHIND - 1.5, f.to + 1.5)
+  // Out of the river the ox has him only when he comes up.
+  const river = wet(c, f) ? dips(c, f) : null
+  if (river && now(river.into)) record(s, 'splash', 1, 1)
+  if (now(river ? river.out : f.hit)) record(s, f.by === 'canvas' ? 'boing' : f.by === 'car' ? 'honk' : f.by === 'junk' ? 'bonk' : 'land', 1, 1)
+  if (now(f.hit)) c.things.forEach((t, i) => {
+    if (t.kind === f.by) s.things[i].hit = s.tick
+  })
+  if (now(f.seat)) bowl(s, f.to - BEHIND - 1.5, f.to + 1.5)
   if (s.radius < 1 && f.time >= f.scoop) {
     s.radius = 1
     record(s, 'pop', 1, 1)
@@ -84,7 +87,7 @@ export function falling(s: State) {
   s.fall = null
   s.x = f.to
   s.z = s.lean = s.omega = 0
-  s.height = floor(courseOf(s), f.to)
+  s.height = floor(c, f.to)
   s.on = -1
   s.speed = f.by === 'floor' ? 1.2 : 2.2
   s.landed = s.reset = s.tick

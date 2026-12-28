@@ -37,6 +37,15 @@ export const OX = -3.85
 const short = (c: Course, f: Fall) => c.gaps.find((g) => f.from > g.from && f.from <= g.to)
 /** That was the river: he goes under, and the ox that stands there has him out again on its horns. */
 export const wet = (c: Course, f: Fall) => f.by === 'ox' && !!short(c, f)
+/** When he goes into the river, and when he is out of it again. */
+export function dips(c: Course, f: Fall) {
+  const level = water(c, f.from)
+  let into = f.hang
+  while (into < f.hit && along(f.mouse, into).up + 0.5 > level) into += 1 / 60
+  let out = f.hit
+  while (out < f.leaves && along(f.mouse, out).up < level) out += 1 / 60
+  return { into, out }
+}
 
 const spot = (c: Course, x: number, z: number, y: number): Spot => [c.shape.bearing(x), c.shape.rad(x) + z, y]
 const lifted = (p: Spot, up: number): Spot => [p[0], p[1], p[2] + up]

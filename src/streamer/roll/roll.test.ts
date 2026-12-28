@@ -1,7 +1,7 @@
 // What nobody who plays or steps the climb can see coming.
 import { expect, it } from 'vitest'
 import { atIn } from '../deadwatch/ending/mesh'
-import { BEHIND } from './arcs'
+import { along, BEHIND, water } from './arcs'
 import { camera, onPicture } from './camera'
 import { courseOf, floor, gapAt } from './course'
 import { startAt, step } from './engine'
@@ -133,6 +133,18 @@ it('your face leaves him 10 m of the way ahead on half the stream', () => {
       expect({ x, ahead, seen, behind }).toEqual({ x, ahead, seen: true, behind: false })
     }
   }
+})
+
+// SPLASH stood over the planks, and was heard, half a second before he was in the river (2026-12-28).
+it('he splashes as he goes into the water, not as he misses the wagon', () => {
+  const s = Object.assign(startAt({ seed: 5 }, 56.2), { speed: 2.2 })
+  const splash = () => s.moments.some((m) => m.kind === 'splash')
+  for (let i = 0; i < 300 && !splash(); i++) step(s)
+  const f = s.fall!
+  expect(splash()).toBe(true)
+  const over = along(f.mouse, f.time).up - water(courseOf(s), f.from)
+  expect(over).toBeLessThan(0)
+  expect(over).toBeGreaterThan(-1.5)
 })
 
 // Every fall began with him inside his cheese, and it flew through him all the way (2026-12-28). Its arcs find their own way
