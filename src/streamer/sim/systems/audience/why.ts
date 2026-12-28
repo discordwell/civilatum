@@ -195,9 +195,12 @@ export function interestWhy(s: GameState, up = false): Why | null {
   })
 
   // A game worth less than nothing on stream, or a match nobody is at: the worst on air first. A game paused while the
-  // hands are on a short trip is neither (index.ts pausedGame): the line never calls it idle.
+  // hands are on a short trip is neither (index.ts pausedGame): the line never calls it idle. One he has not played yet holds
+  // nobody while he types.
+  const left = (g: 'gacha' | 'deadwatch'): boolean =>
+    pausedGame(s, g) ? sourceValue(s, g) <= 0 : sourceValue(s, g) < 0 || (g === 'deadwatch' && a.inputs.deadwatch.away)
   const idle = (['gacha', 'deadwatch'] as const)
-    .filter((g) => sh[g] > 0 && !pausedGame(s, g) && (sourceValue(s, g) < 0 || (g === 'deadwatch' && a.inputs.deadwatch.away)))
+    .filter((g) => sh[g] > 0 && left(g))
     .sort((x, y) => sh[y] * sourceValue(s, y) - sh[x] * sourceValue(s, x))[0]
   if (idle) return why('idle', idle, idle === 'gacha' && s.money.balance < s.gacha.bet)
   if (sh.empty >= 0.5) return why('empty', main)

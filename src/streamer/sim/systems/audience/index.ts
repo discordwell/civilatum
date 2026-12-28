@@ -145,9 +145,10 @@ export const audienceSystem: System = {
     // The stream's entertainment, and interest moving toward where it settles.
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
     const target = s.build.launch ? 100 : interestTarget(a.ent) // his game is out: chat has never been like this
+    const floor = floorOf(s) // before it moves: while Publish stands there it is where interest is
     a.interest += (target - a.interest) * Math.min(1, dt / lagOf(s, target))
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
-    a.interest = clamp(a.interest, floorOf(s), 100)
+    a.interest = clamp(a.interest, floor, 100)
 
     for (const m of a.moments) {
       if (now <= m.until) continue
