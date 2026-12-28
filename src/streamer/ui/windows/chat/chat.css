@@ -329,10 +329,11 @@
 .sm-rainbow .sm-ask-main {
   container-type: inline-size;
 }
-/* Whole, however long: it is what you say. */
+/* Whole, however long: it is what you say. Over 15 letters they stand closer instead of smaller. */
 .sm-rainbow b {
   display: block;
-  font-size: min(var(--t20), calc(152cqi / var(--n)));
+  font-size: min(var(--t20), calc(152cqi / min(var(--n), 15)));
+  font-stretch: calc(100% - 8% * max(0, var(--n) - 15));
   line-height: calc(var(--t20) * 1.25);
   white-space: nowrap;
 }
@@ -345,6 +346,10 @@
 }
 .sm-shout:hover {
   background: rgba(214, 236, 240, 0.16);
+}
+[data-low] .sm-shout {
+  padding: 5px 7px;
+  font-size: var(--t12);
 }
 .sm-ring {
   flex: none;

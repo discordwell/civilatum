@@ -78,6 +78,14 @@ const DESKS = [
   ['midRun', 'a guest on call', "s.guests.visit = { guest: 'Potoooooooo', startedAt: s.clock.sec - 30, endsAt: s.clock.sec + 150, hello: true, nextAt: s.clock.sec + 90, open: { id: 1, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }, answered: 0, misread: 0, missed: 0 }"],
   ['defeat', 'a light', "act({ type: 'desk/show', pane: 'deadwatch' }); s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }"],
   ['fresh', 'setting up', ''],
+  ['fresh', 'day 1, which game', "act({ type: 'clock/goLive' }); s.clock.sec = 3"],
+  ['fresh', 'day 1, what the faces are for', "show('gacha'); s.intro.learned = ['game']; s.intro.nextAt = 0"],
+  ['fresh', 'day 1, a green light', "act({ type: 'intro/read' })"],
+  ['fresh', 'day 1, a name', "s.lights.on = null; show('deadwatch'); s.intro.learned = ['game', 'face']; s.intro.nextAt = 0"],
+  ['fresh', 'day 1, the longest name', "s.chat.rainbow.name = 'sundaypizza_ghost'"],
+  ['fresh', 'day 1, the longest name for five years', "s.intro.learned = ['game', 'face', 'superchat']"],
+  ['fresh', 'day 1, learned', "s.intro.holds = false; s.intro.learned.push('subscriber'); s.intro.nextAt = s.clock.sec + 9"],
+  ['fresh', 'day 1, the game alone', "s.intro.nextAt = 0"],
   ['summary', 'the night', ''],
 ]
 
@@ -152,7 +160,9 @@ function look(least) {
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')
     }
   const s = document.querySelector('.sm-stream')?.getBoundingClientRect()
-  if (s && Math.abs(s.width / s.height - 16 / 9) > 0.01) out.push(`the stream is ${s.width}x${s.height}`)
+  // On day 1, once its lessons have gone, the stream has the row's room as well.
+  const under = document.querySelector('.sm-row-work, .d1-lesson, .su')
+  if (s && under && Math.abs(s.width / s.height - 16 / 9) > 0.01) out.push(`the stream is ${s.width}x${s.height}`)
   // Whole and never a hole: the parts on the stream meet, and end where it ends.
   const parts = [...document.querySelectorAll('.sm-part, .sm-guest')].map((x) => x.getBoundingClientRect()).sort((a, b) => a.left - b.left)
   if (s && parts.length > 0) {
