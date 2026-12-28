@@ -99,12 +99,15 @@ const coverOf = (w: number, cover: Cover | null | undefined): Cover | null =>
 /** How far down the logo reaches: a cover lower than this leaves it alone. */
 const LOGO_ROW = 70
 
+/** The least width with the bet, `buttons` buttons and their keys whole in one row; under it the bet has a row of its own. */
+const ROW_OF: Record<number, number> = { 2: 440, 3: 520 }
+
 /**
  * The layout for a view this size: compact under 4 desk rows, large from 5x6 cells (look.md 4). The logo sits left
  * and ends before whatever covers the top of the view (the facecam), going onto two lines when one would not read.
  */
-function layoutFor(w: number, h: number, cover: Cover | null | undefined): { size: Size; logo: number; stack: boolean } {
-  const size: Size = h < 360 || w < 400 ? 'compact' : w >= 560 && h >= 560 ? 'large' : 'normal'
+function layoutFor(w: number, h: number, buttons: number, cover: Cover | null | undefined): { size: Size; logo: number; stack: boolean } {
+  const size: Size = h < 360 || w < ROW_OF[buttons]! ? 'compact' : w >= 560 && h >= 560 ? 'large' : 'normal'
   const pad = size === 'large' ? 26 : 12
   const cv = coverOf(w, cover)
   const room = cv && cv.y < LOGO_ROW && cv.x > pad ? cv.x - pad - 8 : w - 2 * pad
@@ -188,7 +191,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     return { x: board.offsetLeft + r.x + r.w / 2, y: board.offsetTop + r.y + r.h / 2 }
   }, [])
   const [box, setBox] = useState({ w: 520, h: 620 })
-  const { size, logo, stack } = layoutFor(box.w, box.h, props.cover)
+  const { size, logo, stack } = layoutFor(box.w, box.h, auto !== undefined || props.sale ? 3 : 2, props.cover)
   const [idle, setIdle] = useState(false)
   const [banner, setBanner] = useState<{ id: number; amount: number } | null>(null)
   const [lastPull, setLastPull] = useState<{ slot: Slot; payout: number } | null>(null)

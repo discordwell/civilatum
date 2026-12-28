@@ -234,7 +234,8 @@ export function TopBar({ s }: { s: GameState }) {
       <Interest s={s} />
       <Viewers s={s} />
       <Money s={s} />
-      <span className="sm-bar-say">{why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
+      {/* A light says what to do: nothing else does while it is on. */}
+      <span className="sm-bar-say">{s.lights.on ? null : why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
       <span className="sm-bar-gear">
         <Layouts s={s} />
         <hr />

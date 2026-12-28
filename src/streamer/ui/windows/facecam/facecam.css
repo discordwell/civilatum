@@ -16,6 +16,18 @@ svg[data-cut] {
 .sm-you.left svg[data-cut] {
   clip-path: inset(-40% -40% 0 0);
 }
+/* A bored head hangs over its shoulder: it sinks toward the stream's edge, off what stands beside it. */
+.sm-you svg[data-cut] {
+  transition: translate 500ms var(--sm-ease), clip-path 500ms var(--sm-ease);
+}
+.sm-you:has([data-expr='bored']) svg[data-cut] {
+  translate: 6% 0;
+  clip-path: inset(-40% 6% 0 -40%);
+}
+.sm-you.left:has([data-expr='bored']) svg[data-cut] {
+  translate: -6% 0;
+  clip-path: inset(-40% -40% 0 6%);
+}
 [data-cut] [data-room],
 [data-cut] [data-part^='spark'],
 [data-cut] [data-part='shout'] {

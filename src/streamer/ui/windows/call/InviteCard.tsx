@@ -23,7 +23,7 @@ export function InviteCard({ s, loud }: { s: GameState; loud: boolean }) {
   return (
     <div className={`sm-place ask${loud ? ' loud' : ''}`} style={{ '--ring': g.color } as CSSProperties} data-pane="inbox" data-invite={m.def}>
       <div className="head">
-        {INBOX_TEXT.invite.title}
+        <span>{INBOX_TEXT.invite.title}</span>
         <em>{t === 'tomorrow' ? '' : fmtTimer(t)}</em>
       </div>
       <b className="big name" style={{ '--n': g.id.length } as CSSProperties}>

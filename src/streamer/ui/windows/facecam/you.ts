@@ -46,7 +46,8 @@ export function faceNow(s: GameState): FaceNow {
   const talking = live && (v.talking || saying !== null)
   const level = v.config.mic === 'off' ? 0 : v.voice.level
   const yell = said.yell || (live && v.voice.yell && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec)
-  const deadAir = live && v.silentSec >= SENSES.deadAirSec && saying === null
+  // Nobody in the chair is not silent there, and the face lesson has the place over his head.
+  const deadAir = live && v.expr !== 'away' && s.lights.on?.cue !== 'lesson' && v.silentSec >= SENSES.deadAirSec && saying === null
   const called = calloutLine(s)
   // Between the end of a line and the end of its air the mouth rests: it moves with the voice that reads.
   const aloud = talking && v.config.mic !== 'off' ? Math.max(level, 0.2) : called !== null ? SAY_TALK : 0
