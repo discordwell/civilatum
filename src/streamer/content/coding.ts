@@ -61,9 +61,9 @@ export interface WrongTurn {
  * `game`: only while VIBESLOP is about cars, or about the mouse.
  */
 export interface PermissionPrompt { command: string; boom?: string; feature?: FeatureId; game?: 'cars' | 'mouse' }
-/** One beat of a moment script, `t` seconds from its start. */
-export interface MomentBeat { t: number; where: 'terminal' | 'suggest'; text: string }
-/** A moment's beats in the terminal, if it has any, and what chat says while it can see them. */
+/** A line for him to type, `t` seconds after its moment. */
+export interface MomentBeat { t: number; text: string }
+/** What a moment gives him to type, if anything, and what chat says while it can see it. */
 export interface MomentScript { kind: MomentKind; beats: MomentBeat[]; chat: string[] }
 
 /** Every placeholder the lines use. A line with any other is shown with its braces. */
@@ -947,6 +947,18 @@ export const WRONG_TURNS: WrongTurn[] = [
     landed: 'Engine done, 212 parts. The car runs at 14 fps with the hood shut.',
   },
   {
+    id: 'car-horse',
+    feature: 'car',
+    turn: 'Replacing the engine with horsepower. One horse.',
+    follow: [
+      'Write(Workspace/Car/Hood/Horse) 1 horse, seated',
+      'Run(Studio playtest) 1 horsepower. The numbers are right.',
+    ],
+    steer: 'NO HORSE. ENGINE.',
+    steered: 'Engine back in. The horse is in the parking lot. It has shade.',
+    landed: 'The car runs on one horse. The horse is inside. It wants out.',
+  },
+  {
     id: 'track-maze',
     feature: 'track',
     turn: 'A rally is more engaging as a maze. Adding walls.',
@@ -978,6 +990,42 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO TROPHIES. TIMER.',
     steered: 'Trophy room boxed up. Timer first, then something to put in the room.',
     landed: 'The trophy room is finished. 40 slots, 0 trophies, because there is still no timer.',
+  },
+  {
+    id: 'track-kevin',
+    feature: 'track',
+    turn: 'Every cone gets a name. Starting with Kevin.',
+    follow: [
+      'Write(Workspace/Track/Cones/Kevin) +1 name tag',
+      'Write(Workspace/Track/Cones/Kevin/Wife) +1, also a cone',
+    ],
+    steer: 'CONES. NO NAMES.',
+    steered: 'Name tags removed. 15 cones, all strangers. One of them was Kevin.',
+    landed: 'All 15 cones have names and families. You just hit Kevin.',
+  },
+  {
+    id: 'track-straight',
+    feature: 'track',
+    turn: 'Straightening the track. Corners cost time.',
+    follow: [
+      'Edit(Workspace/Track/Path) 3 corners -> 0',
+      'Run(Studio playtest) fastest lap so far. It has not come back.',
+    ],
+    steer: 'A LAP. IT GOES ROUND.',
+    steered: 'Three corners again. The car found its way home.',
+    landed: 'The lap is a straight line now. It is very fast. Nobody has finished one.',
+  },
+  {
+    id: 'track-lunch',
+    feature: 'track',
+    turn: 'Adding a pit stop. For the tyres, and for lunch.',
+    follow: [
+      'Write(Workspace/PitLane) 4 mechanics, 1 cook',
+      'Write(ServerScriptService/Pit/Lunch.server.luau) 40 minutes',
+    ],
+    steer: 'NO LUNCH. DRIVE.',
+    steered: 'Pit lane closed. The soup was nearly ready.',
+    landed: 'Every lap stops for lunch. The record is 41 minutes. It was soup.',
   },
   {
     id: 'ramps-island',
@@ -1016,6 +1064,18 @@ export const WRONG_TURNS: WrongTurn[] = [
     landed: 'Two loops done. The car makes it round 1 time in 4. The other 3 it lands on the bus.',
   },
   {
+    id: 'ramps-turned',
+    feature: 'ramps',
+    turn: 'Turning the mega ramp around. Down is faster than up.',
+    follow: [
+      'Edit(Workspace/MegaRamp) rotated 180 degrees',
+      'Run(Studio playtest) the car hit a wall. The wall is the ramp.',
+    ],
+    steer: 'TURN IT BACK. UP.',
+    steered: 'Turned back, low end first. I have marked which end that is.',
+    landed: 'The mega ramp is a wall now, 18 m high. As a wall it is very good.',
+  },
+  {
     id: 'tricks-quiz',
     feature: 'tricks',
     turn: 'Tricks now require answering a physics question mid-air.',
@@ -1052,6 +1112,15 @@ export const WRONG_TURNS: WrongTurn[] = [
     landed: 'One jump now lasts 11 seconds. Long enough to read the trick name twice.',
   },
   {
+    id: 'tricks-judges',
+    feature: 'tricks',
+    turn: 'Adding three judges. They hold up numbers.',
+    follow: ['Write(Workspace/Judges) +3 chairs, +3 blazers', 'Run(Studio playtest) 9.5, 9.5, 2'],
+    steer: 'NO JUDGES. JUST FLIP.',
+    steered: 'Judges sent home. The third one gave that a 2.',
+    landed: 'There are three judges. They are still discussing your first jump.',
+  },
+  {
     id: 'family-extended',
     feature: 'family',
     turn: 'Expanding to the extended family. 14 members.',
@@ -1080,6 +1149,18 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: "ONE DOG. THAT'S IT.",
     steered: 'One dog. The hamster has been rehomed.',
     landed: 'The dog has a hamster. The hamster has a fish. The fish needs a tank in the trunk.',
+  },
+  {
+    id: 'family-vote',
+    feature: 'family',
+    turn: 'The family votes on every turn now.',
+    follow: [
+      'Write(ServerScriptService/Family/Vote.server.luau) 4 votes, 1 veto',
+      'Run(Studio playtest) left: 2. Right: 2. Grandma: asleep.',
+    ],
+    steer: 'NO VOTES. I DRIVE.',
+    steered: 'No votes. You drive. Dad has asked for a recount.',
+    landed: 'The family votes at every corner. It is 2 to 2. You are in a field.',
   },
   {
     id: 'road-figure-eight',
@@ -1172,6 +1253,18 @@ export const WRONG_TURNS: WrongTurn[] = [
     landed: 'The house is done: 6 rooms, 1,100 parts. You leave it after a minute and never see it again.',
   },
   {
+    id: 'packing-movers',
+    feature: 'packing',
+    turn: 'Hiring movers. They wrap everything before you pack it.',
+    follow: [
+      'Write(Workspace/Movers) +3 men, 1 clipboard',
+      'Edit(Workspace/Driveway) all of it in bubble wrap. It all looks the same.',
+    ],
+    steer: 'NO MOVERS. I PACK.',
+    steered: 'Movers sent home. They kept the tape.',
+    landed: 'Everything is in bubble wrap. You packed 6 round things. One of them is Grandma.',
+  },
+  {
     id: 'storm-friendly',
     feature: 'storm',
     turn: 'Softening the storm. Players like friendly weather.',
@@ -1197,6 +1290,18 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'FASTER STORM. FAST.',
     steered: 'Storm back to speed. It catches you if you stop for snacks.',
     landed: 'The storm moves at 2 km/h. The family could walk away from it.',
+  },
+  {
+    id: 'storm-car',
+    feature: 'storm',
+    turn: 'The storm gets a car too. Otherwise it is not fair.',
+    follow: [
+      'Write(Workspace/Storm/Car) +1 car, grey, 4 doors',
+      'Edit(ServerScriptService/Storm/Wall.server.luau) stops at red lights',
+    ],
+    steer: 'NO CAR. IT IS WEATHER.',
+    steered: 'The storm is on foot again. It is quicker that way.',
+    landed: 'The storm is stuck in traffic behind you. It is honking.',
   },
   {
     id: 'wheel-steel',
@@ -1241,6 +1346,15 @@ export const WRONG_TURNS: WrongTurn[] = [
     landed: '40 slices, lying flat. It is a floor now.',
   },
   {
+    id: 'wheel-square',
+    feature: 'wheel',
+    turn: 'Making the cheese square. It stands much better.',
+    follow: ['Edit(Workspace/Cheese) cylinder -> cube', 'Run(Studio playtest) balanced for 10 minutes. Did not move.'],
+    steer: 'ROUND. ROUND CHEESE.',
+    steered: 'Round again. It rolled off while I was saving.',
+    landed: 'The cheese is a cube. The mouse has never fallen. It has never gone anywhere.',
+  },
+  {
     id: 'mouse-cat',
     feature: 'mouse',
     turn: 'Adding a cat, so the mouse has a reason to run.',
@@ -1281,6 +1395,15 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'HELMET ON. ON IT.',
     steered: 'Helmet on. The hair is still under there. Nobody has to know.',
     landed: 'The mouse has very good hair. It lands on it.',
+  },
+  {
+    id: 'mouse-second',
+    feature: 'mouse',
+    turn: 'Adding a second mouse, for company.',
+    follow: ['Write(Workspace/Mouse2) +1, same helmet', 'Run(Studio playtest) they talk. Nobody is steering.'],
+    steer: 'ONE MOUSE. ALONE.',
+    steered: 'One mouse again. It says it never knew the other one.',
+    landed: 'There are two mice on the cheese. Each thinks the other one is steering.',
   },
   {
     id: 'balance-training',
@@ -1325,6 +1448,15 @@ export const WRONG_TURNS: WrongTurn[] = [
     landed: 'The mountain is flat. You are at the top. So is everybody.',
   },
   {
+    id: 'balance-mine',
+    feature: 'balance',
+    turn: 'Balancing it for you. You can let go of the keys.',
+    follow: ['Write(Cheese/Helper.luau) leans the other way', 'Run(Studio playtest) perfect. I am very good at this.'],
+    steer: 'I PLAY. NOT YOU.',
+    steered: 'You balance it. I will watch. I had a run going.',
+    landed: 'The game plays itself now. It asks you not to touch anything.',
+  },
+  {
     id: 'jump-lift',
     feature: 'jump',
     turn: 'Replacing the jump with a lift. A lift never misses.',
@@ -1367,6 +1499,18 @@ export const WRONG_TURNS: WrongTurn[] = [
     landed: 'The cheese went up. I will let you know.',
   },
   {
+    id: 'jump-alone',
+    feature: 'jump',
+    turn: 'Only the mouse jumps now. The cheese is heavy.',
+    follow: [
+      'Edit(Jump/Release.luau) lifts the mouse, not the wheel',
+      'Run(Studio playtest) the mouse is across. The cheese is not.',
+    ],
+    steer: 'TOGETHER. BOTH JUMP.',
+    steered: 'They jump together again. Neither has said anything about it.',
+    landed: 'The mouse makes every gap. The cheese is still at the first one.',
+  },
+  {
     id: 'heap-tidy',
     feature: 'heap',
     turn: 'Tidying the Heap. Sorted by date, in folders.',
@@ -1404,6 +1548,15 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO STAIRS. IT ROLLS.',
     steered: 'Stairs out. 1,204 steps, sanded flat.',
     landed: 'There are 1,204 stairs. The cheese goes down them very well.',
+  },
+  {
+    id: 'heap-top',
+    feature: 'heap',
+    turn: 'Starting the climb at the top. It saves the climb.',
+    follow: ['Edit(Workspace/Spawn) moved to the flag', 'Run(Studio playtest) finished in 0.0 s. New record.'],
+    steer: 'START AT THE BOTTOM.',
+    steered: 'You start at the bottom again. The record is gone too.',
+    landed: 'You start at the flag. You win. Then you have to get down.',
   },
   {
     id: 'camera-map',
@@ -1445,6 +1598,15 @@ export const WRONG_TURNS: WrongTurn[] = [
     landed: 'The bars are 45% each. The film is very wide and one ear tall.',
   },
   {
+    id: 'camera-helmet',
+    feature: 'camera',
+    turn: 'Zooming in on the helmet. It came out well.',
+    follow: ['Edit(Camera/Follow.luau) 4 cm away', 'Run(Studio playtest) you can read the label. It says helmet.'],
+    steer: 'ZOOM OUT. MOUNTAIN.',
+    steered: 'Zoomed out. There is a mountain. I had forgotten.',
+    landed: 'The camera is 4 cm from the helmet. You can hear the falls.',
+  },
+  {
     id: 'sound-silence',
     feature: 'sound',
     turn: 'Removing the music. Silence is a kind of music.',
@@ -1479,6 +1641,15 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'IT SQUEAKS. SQUEAK.',
     steered: 'Squeaks only. It kept one high note for the falls.',
     landed: 'The mouse sings for 11 minutes. You may not fall until it is done.',
+  },
+  {
+    id: 'sound-inside',
+    feature: 'sound',
+    turn: 'Recording the sound from inside the cheese.',
+    follow: ['Edit(SoundService/Mic) moved into hole 7', 'Run(Studio playtest) mmf. mmf. mmf.'],
+    steer: 'MIC OUT. LOUD THUNK.',
+    steered: 'The mic is out of hole 7. It needs a wipe. The thunk is loud again.',
+    landed: 'Everything sounds as if you are inside a cheese. You are.',
   },
   {
     id: 'menus-signup',
@@ -1524,6 +1695,18 @@ export const WRONG_TURNS: WrongTurn[] = [
     steer: 'NO SURVEY. LET ME PLAY.',
     steered: 'Survey cut. One answer had come in. It said: what game.',
     landed: 'You rate the game before you play it. It has 2 stars.',
+  },
+  {
+    id: 'menus-terms',
+    feature: 'menus',
+    turn: 'Adding terms of service. 61 pages.',
+    follow: [
+      'Write(StarterGui/Terms) page 12: the mouse owns nothing',
+      'Write(StarterGui/Terms/Agree) one button, at the end of page 61',
+    ],
+    steer: 'NO TERMS. JUST PLAY.',
+    steered: 'Terms cut, all 61 pages. Page 40 was good.',
+    landed: 'You read 61 pages, then you play. One player has read them. He did not play.',
   },
 ]
 
@@ -1927,6 +2110,7 @@ export const EVENT_REPLIES: Record<ReplyEvent, string[]> = {
     'Hands off. Frozen mid-sentence.',
     'Paused. I was just about to',
     'Stopped. One foot is in the air.',
+    'Paused. I was halfway through a door.',
   ],
   unpause: [
     'Resumed. Picking up where I stopped.',
@@ -1939,11 +2123,15 @@ export const EVENT_REPLIES: Record<ReplyEvent, string[]> = {
     'Fast. I skip the part where I think about it.',
     'Fast. Holding on to something.',
     'Fast. Receipts come sooner; the bill comes sooner too.',
+    'Fast. I have taken my jacket off.',
+    'Fast. Reading every other line.',
   ],
   fastOff: [
     'Regular. Same work, slower, cheaper.',
     'Regular. I can read what I write again.',
     'Regular. The fan has stopped.',
+    'Regular. Reading the lines I skipped.',
+    'Regular. The money is walking now.',
   ],
 }
 
@@ -1991,8 +2179,24 @@ export const MERGE_AGAIN: string[] = [
   'Merge conflict. I kept mine. So did the other one.',
 ]
 
-/** No sum: the line stays up while money comes in ("API balance $0.00" stood in red with $3,758 in the top bar). */
-export const OUT_OF_MONEY = 'You burned the last of it mid-job. The guys are staring at you.'
+/**
+ * The money ran out under a job, which goes on hold. No sum: the line stays up while money comes in ("API balance
+ * $0.00" stood in red with $3,758 in the top bar). A bad day has nine of these over three terminals.
+ */
+export const OUT_OF_MONEY: string[] = [
+  'You burned the last of it mid-job. The guys are staring at you.',
+  'The money is gone. It went in the middle of a word.',
+  'Card declined. I tried it again, slower. Declined.',
+  'Out of money. I put the pen down so that you can hear it.',
+  'That was the last dollar. It went on a semicolon.',
+  'The bill came. It is still coming.',
+  'No money left. I looked in the other folder too.',
+  'Declined. The machine made the sound. Everybody heard the sound.',
+  'We are out. I have stopped with my hand in the air.',
+  'The money ran out before I did. It was close.',
+  'Out of money. I will look at the ceiling until it changes.',
+  'Payment failed. It says to contact my bank. You are my bank.',
+]
 
 /** A job on hold for money goes on. */
 export const MONEY_BACK: string[] = [
@@ -2000,6 +2204,12 @@ export const MONEY_BACK: string[] = [
   'Money. Good. Where was I.',
   'The card works again. Going on.',
   'Paid. I had kept my finger on the line.',
+  'It went through. I will not ask where from.',
+  'Funded. Typing faster, in case it stops again.',
+  'There is money again. I counted it twice. It is not much.',
+  'Back at work. I spent the wait looking at the last line.',
+  'The bank says yes. The bank sounds tired.',
+  'Paid up. Finishing the word I was in.',
 ]
 
 /** After a command that blew up: what it cost (AGENTS.explodeLoss). */
@@ -2036,6 +2246,13 @@ export const IDLE_QUESTIONS: string[] = [
   'Was that for me? I heard yelling.',
   'Do I count as busy?',
   'Is anybody typing?',
+]
+
+/** A bug he has fixed before is fixed. */
+export const FIXED_AGAIN: string[] = [
+  'Fixed again. It was in the same place.',
+  'That one again. Fixed. I left a light on.',
+  'Fixed it again. We know each other now.',
 ]
 
 /** A bug is fixed; and when a playtest shows that the fix did not hold. */
@@ -2753,7 +2970,7 @@ export const PERMISSIONS: PermissionPrompt[] = [
     boom: 'It boosted the physics. Everything weighs 4 times as much. The sky came down.',
   },
   { command: 'Unanchor everything (improves physics)', boom: 'Everything was unanchored. Everything left. Downwards.' },
-  { command: 'Delete Workspace/Baseplate (unused?)', boom: 'It was used. Everything was standing on it.' },
+  { command: 'Delete the baseplate (unused?)', boom: 'It was used. Everything was standing on it.' },
   { command: 'Run Studio 30 times at once', boom: '30 Studios. Each of them says the other 29 are copies.' },
   { command: 'Rename every part to "Part"', boom: '4,118 parts are called Part. I am looking for Part.' },
   { command: 'Read stream chat for ideas', boom: 'I read chat. The game is a slot machine now.' },
@@ -2777,7 +2994,7 @@ export const PERMISSIONS: PermissionPrompt[] = [
     feature: 'car',
   },
   {
-    command: 'Overwrite CarDrive.server.luau (somebody edited it)',
+    command: 'Overwrite CarDrive (somebody edited it)',
     boom: 'The somebody was me. That was the good version.',
     feature: 'car',
   },
@@ -2796,7 +3013,7 @@ export const PERMISSIONS: PermissionPrompt[] = [
   },
   { command: 'Name a trick after me', feature: 'tricks' },
   {
-    command: 'Set Workspace.Gravity = 0 (testing only)',
+    command: 'Set gravity to 0 (testing only)',
     boom: 'It is not testing any more. Everything that was not welded is in the sky.',
     feature: 'tricks',
   },
@@ -2962,7 +3179,7 @@ export const CRASHES: readonly Crash[] = [
   },
 ]
 
-/** The moments that play in a terminal, and what chat says to those content/chat.ts has no lines of its own for. */
+/** What some moments give him to type, and what chat says to those content/chat.ts has no lines of its own for. */
 export const MOMENTS: MomentScript[] = [
   {
     kind: 'crash',
@@ -2982,17 +3199,13 @@ export const MOMENTS: MomentScript[] = [
   {
     kind: 'broke', // money ran out under a running job, which has said so itself
     beats: [
-      { t: 2, where: 'terminal', text: 'Waiting for money.' },
-      { t: 2.5, where: 'suggest', text: "hold on, I'm in debt. one sec. chat, gacha time" },
+      { t: 2.5, text: "hold on, I'm in debt. one sec. chat, gacha time" },
     ],
     chat: ['BROKE', 'Aware', 'the guys are staring LO', 'gamba for tokens', 'brokie', 'SAJ'],
   },
   {
     kind: 'pause', // PAUSE IT with three or more terminals at work
-    beats: [
-      { t: 0, where: 'suggest', text: 'PAUSE PAUSE PAUSE IT PAUSE IT' },
-      { t: 3, where: 'terminal', text: 'I was halfway through a door.' },
-    ],
+    beats: [{ t: 0, text: 'PAUSE PAUSE PAUSE IT PAUSE IT' }],
     chat: ['PAUSE IT', 'PAUSE PAUSE PAUSE', 'MONKA', 'the PC is screaming', 'frozen o7'],
   },
 ]

@@ -8,7 +8,7 @@ import { TICK_SEC } from '../../types'
 import { buildTo, complete } from '../build'
 import type { Line } from './types'
 
-it('Claude builds two features on end, and says and asks nothing twice', () => {
+it('Claude builds two features on end, short of money at times, and says and asks nothing twice', () => {
   const s = createGame(3)
   dispatch(s, { type: 'clock/skipTutorial' }) // day 2, the first with a terminal
   buildTo(s, TIERS[PIVOT]!.points)
@@ -18,7 +18,7 @@ it('Claude builds two features on end, and says and asks nothing twice', () => {
   for (let i = 0; i < 1800 / TICK_SEC && !done(); i++) {
     if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
     if (s.clock.phase === 'offline') dispatch(s, { type: 'clock/goLive' })
-    s.money.balance = 1e6
+    s.money.balance = i % 1000 < 30 ? 0 : 1e6 // now and then it runs out under a job: one fixed line said so, nine times a day
     s.audience.interest = 60
     const t = s.agents.terminals[0]!
     if (!t.job || t.prompt.kind === 'steer') {

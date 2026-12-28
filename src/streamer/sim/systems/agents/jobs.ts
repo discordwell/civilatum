@@ -9,6 +9,7 @@ import {
   CRASHES,
   DENY_REPLIES,
   EVENT_REPLIES,
+  FIXED_AGAIN,
   FIX_REPLIES,
   IDLE_QUESTIONS,
   MOMENTS,
@@ -51,6 +52,7 @@ import {
   featureVars,
   fill,
   finished,
+  heard,
   mergeLine,
   money,
   plainEdit,
@@ -112,7 +114,7 @@ function poisson(s: GameState, lambda: number): number {
 
 /**
  * A moment of Claude's: seen only while that terminal is on stream (it holds enough of it), or always for a
- * notification. Chat picks its lines from the `agents/moment` event. A script plays in the terminal.
+ * notification. Chat picks its lines from the `agents/moment` event. A script gives him something to type.
  */
 export function agentMoment(
   s: GameState,
@@ -146,7 +148,7 @@ function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   return true
 }
 
-/** A moment's beats, as their time comes: lines in the terminal, a suggestion. */
+/** What a moment gives him to type, as its time comes: once a run. */
 function playScript(s: GameState, t: Terminal, dt: number): void {
   const sc = t.script
   if (!sc) return
@@ -154,12 +156,10 @@ function playScript(s: GameState, t: Terminal, dt: number): void {
   if (!m) return void (t.script = null)
   sc.t += dt
   while (sc.beat < m.beats.length && m.beats[sc.beat]!.t <= sc.t) {
-    const { where, text } = m.beats[sc.beat++]!
-    // A line the terminal still shows is not printed again (the 'broke' script plays at every stall for money).
-    if (where === 'terminal') {
-      if (!t.lines.slice(-T.shownLines).some((l) => l.text === text)) print(t, text, 'tool')
-    } else if (t.prompt.at === 0 && t.prompt.kind !== 'steer')
-      t.prompt = { text, kind: 'event', rung: 'calm', feature: t.prompt.feature, at: 0 }
+    const { text } = m.beats[sc.beat++]!
+    if (t.prompt.at > 0 || t.prompt.kind === 'steer' || !unsaid(s, text)) continue
+    heard(s, text)
+    t.prompt = { text, kind: 'event', rung: 'calm', feature: t.prompt.feature, at: 0 }
   }
   if (sc.beat >= m.beats.length) t.script = null
 }
@@ -277,7 +277,7 @@ export function codeTyped(s: GameState): boolean {
   return a.terminals.some((t) => !t.job && t.prompt.at > 0 && startPaid(s, t))
 }
 
-/** What a refused start says when nothing on the terminal would start it: Deadwatch costs nothing. */
+/** What to do with no money: Deadwatch costs nothing. */
 const BROKE_WAY_BACK = 'Deadwatch is free: play it on stream while the money comes back.'
 
 /** Why the balance turns a start down, and what would start it; `short` is the prompt foot's version. */
@@ -286,7 +286,7 @@ function cannotStart(s: GameState, need: number): { line: string; short: string 
   const regular = burnRate(s, false) * T.startGuardSec
   const saves = regular < need && regular <= have // in a guest's rush Fast costs what Regular does
   const head = `${s.agents.fast ? 'Fast' : 'A prompt'} needs ${money(need)} to start; you have ${money(have)}.`
-  const then = saves ? `Regular starts it for ${money(regular)}.` : `The guys are staring at you. ${BROKE_WAY_BACK}`
+  const then = saves ? `Regular starts it for ${money(regular)}.` : BROKE_WAY_BACK
   const short = `Needs ${money(need)}, you have ${money(have)}${saves ? ` · Regular: ${money(regular)}` : ''}`
   return { line: `${head} ${then}`, short }
 }
@@ -508,10 +508,13 @@ export function tickJobs(s: GameState, dt: number): void {
 function hold(s: GameState, t: Terminal, job: Job, resume: number): void {
   if (job.held) return
   job.held = true
-  // It says when it goes on, how to keep the money that comes in meanwhile, and the free way back.
-  const regular = burnRate(s) > burnRate(s, false) ? ' Regular costs less.' : ''
-  const till = `Back to work at ${money(resume)}; till then the money is yours.${regular} PAUSE IT keeps it all.`
-  print(t, `${OUT_OF_MONEY} ${till} ${BROKE_WAY_BACK}`, 'error')
+  // It says when it goes on, and the run's first says how to keep the money that comes in meanwhile, and the free way back.
+  let line = `${say(s, OUT_OF_MONEY)} Back to work at ${money(resume)}.`
+  if (unsaid(s, BROKE_WAY_BACK)) {
+    if (burnRate(s) > burnRate(s, false)) line += ' Regular costs less.'
+    line += ` PAUSE IT keeps what comes in. ${say(s, [BROKE_WAY_BACK])}`
+  }
+  print(t, line, 'error')
   // The first terminal to stall says it on stream: the guys are staring at you.
   if (!s.agents.terminals.some((o) => o !== t && o.job?.held)) agentMoment(s, t, 'broke', -1, 2, 'broke')
 }
@@ -608,7 +611,10 @@ function fixes(s: GameState, t: Terminal, job: Job): void {
   job.pass.fixed = true
   const { fixed, back } = fixKnown(s, job.feature)
   // A fix that will not hold looks fixed now; it shows its true colours in a playtest.
-  for (const bug of [...fixed, ...back]) print(t, FIX_REPLIES[bug].fixed, 'reply')
+  for (const bug of [...fixed, ...back]) {
+    const line = FIX_REPLIES[bug].fixed
+    print(t, say(s, unsaid(s, line) ? [line] : FIXED_AGAIN), 'reply')
+  }
 }
 
 /**

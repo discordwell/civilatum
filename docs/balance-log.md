@@ -15,7 +15,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 - **What**: a line of the log every 2.6 to 5.4 s, was 1.4 to 2.8 (`AGENTS.lineGap`). A prompt whose feature is finished goes on
   with the next one; before, the points went there and the terminal kept the old name. With the risk word gone from the
-  receipt, `BUILD.riskLow` and `riskMedium` are too.
+  receipt, `BUILD.riskLow` and `riskMedium` are too. Fast and Regular switched again within 60 s (`AGENTS.switchSec`) say nothing.
 - **Why**: the same joke came round for the third time (testers, `units/voice.md`), and nobody can read a line in two seconds.
 - **Expect**: nothing for the pace.
 - **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 6 ->

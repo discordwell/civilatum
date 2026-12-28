@@ -28,7 +28,7 @@ import {
 } from './jobs'
 import { AGENTS } from './tuning'
 import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
-import { fill, heard, lettersToSend, print, promptPower, rambleOf, say } from './words'
+import { fill, heard, justSaid, lettersToSend, print, promptPower, rambleOf, say } from './words'
 
 export { AGENTS }
 export { burnRate, jobLeft, leaveGone, nextSlamSec, nextUp, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
@@ -205,12 +205,14 @@ function act(s: GameState, a: AgentsAction): void {
       if (t?.job?.pass.ask?.state === 'asking' && live && !down(t)) answer(s, t, a.allow)
       return
     }
-    case 'agents/fast':
+    case 'agents/fast': {
       if (st.fast === a.on) return
       st.fast = a.on
-      for (const t of st.terminals) if (t.job) print(t, say(s, EVENT_REPLIES[a.on ? 'fastOn' : 'fastOff']), 'reply')
       emit(s, { type: 'agents/notice', text: a.on ? fastOn() : 'Regular' })
+      if (justSaid(s, [...EVENT_REPLIES.fastOn, ...EVENT_REPLIES.fastOff], AGENTS.switchSec)) return
+      for (const t of st.terminals) if (t.job) print(t, say(s, EVENT_REPLIES[a.on ? 'fastOn' : 'fastOff']), 'reply')
       return
+    }
     case 'agents/pause': {
       if (st.paused === a.paused) return
       st.paused = a.paused

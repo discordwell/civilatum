@@ -30,10 +30,16 @@ const dice = (s: GameState) => s.agents.dice
 /** Whether nobody has said this line in the run. */
 export const unsaid = (s: GameState, text: string): boolean => s.agents.said[text] === undefined
 
+const now = (s: GameState): number => s.clock.day * 1e4 + s.clock.sec
+
 /** This line has been said, now. */
 export function heard(s: GameState, text: string): void {
-  s.agents.said[text] = s.clock.day * 1e4 + s.clock.sec
+  s.agents.said[text] = now(s)
 }
+
+/** Whether one of these was said in the last `sec` seconds. */
+export const justSaid = (s: GameState, lines: readonly string[], sec: number): boolean =>
+  lines.some((x) => now(s) - (s.agents.said[x] ?? -Infinity) < sec)
 
 /**
  * One of `items`: one nobody has said in this run, and once all have been said, the one said longest ago. So a line comes

@@ -132,8 +132,8 @@ export const AGENTS = {
   lineGap: [2.6, 5.4] as [number, number],
   fastLines: 1.6,
   keepLines: 30,
-  /** About the lines a terminal shows at the desk's default size: a working line is not printed while still there. */
-  shownLines: 16,
+  /** Fast and Regular switched again within this long: he has nothing to add. */
+  switchSec: 60,
   idleAskSec: 20,
   /** PAUSE IT with this many terminals at work is a moment. */
   pauseMoment: 3,

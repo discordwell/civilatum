@@ -294,7 +294,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       <Passes t={t} />
       <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} tight={tight} />
       <div className="tm-foot" style={foot}>
-        <PromptLine t={t} typist={typist} focused={focused} keep={tight ? 12 : KEEP} />
+        <PromptLine t={t} typist={typist} focused={focused} keep={tight ? 24 : KEEP} />
         <div className="tm-hands">
           <span className={hands.warn ? 'warn' : ''}>
             {t.prompt.at > 0 && `${Math.round(100 * promptPower(t.prompt.at))}% · `}
