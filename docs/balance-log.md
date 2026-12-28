@@ -28,6 +28,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3): best 5 5 6 -> 5 5 5, expert 6 6 7 ->
   6 7 7, keys 8 8 8 -> 8 8 8, person 8 8 9 -> 8 9 8, brute 11 11 11 -> 12 11 11, weak 11 11 11 -> 11 11 9. The weak one lives
   from guest to guest, so he gains most; over seeds 1 to 8 he is out on day 10.6 on the mean, from 11.0.
+  In one game with the four branches below (`3 ... 40`): best 5 6 5, expert 6 6 6, keys 8 8 8, person 8 9 8, brute 11 11 11, weak
+  11 11 11, each within a day of what they were there.
 - **What happened**:
 
 ## 2026-12-28: Streamer Mode, the four branches in one game

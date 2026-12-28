@@ -208,12 +208,16 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     return () => ro.disconnect()
   }, [])
 
-  // The canvas follows the board's box; the static layer and ball sprites are redrawn for each size.
+  // The canvas follows the board's box; the static layer and ball sprites are redrawn for each size. The frame that draws
+  // does it: a canvas loses its picture with its size, and an observer comes too late in a frame to draw it again.
+  const sizedRef = useRef(false)
+  const rebuildRef = useRef(() => {})
   useEffect(() => {
     const board = boardRef.current!
     const canvas = canvasRef.current!
     const scene = sceneRef.current
-    const rebuild = () => {
+    rebuildRef.current = () => {
+      sizedRef.current = true
       const { width: w, height: h } = board.getBoundingClientRect()
       if (w < 10 || h < 10) return
       const dpr = Math.min(3, window.devicePixelRatio || 1)
@@ -236,14 +240,15 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       setHead(g.face)
       scene.sprites = BALL_COLORS.map((col) => ballSprite(g, col))
     }
-    const ro = new ResizeObserver(rebuild)
+    const again = () => void (sizedRef.current = false)
+    const ro = new ResizeObserver(again)
     ro.observe(board)
     // The labels on the cups are drawn with the font, so draw again once it has loaded.
-    void document.fonts?.ready.then(rebuild)
-    document.fonts?.addEventListener('loadingdone', rebuild)
+    void document.fonts?.ready.then(again)
+    document.fonts?.addEventListener('loadingdone', again)
     return () => {
       ro.disconnect()
-      document.fonts?.removeEventListener('loadingdone', rebuild)
+      document.fonts?.removeEventListener('loadingdone', again)
     }
   }, [])
 
@@ -337,6 +342,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const frame = (perf: number) => {
       raf = requestAnimationFrame(frame)
       const p = propsRef.current
+      if (!sizedRef.current) rebuildRef.current()
       const g = scene.geo
       const real = perf / 1000
       const target = p.clock()

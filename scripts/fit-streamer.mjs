@@ -15,7 +15,8 @@ const LEAST = 12
 /** What a terminal shows, by hand: its longest question, its longest wrong turn, a crash; and the lights. */
 const HAND = `
   const T = s.agents.terminals
-  const job = T.find((t) => t.job)?.job
+  const job = T.find((t) => t.job)?.job ?? JSON.parse(sessionStorage.job ?? 'null') // a fixture with nobody at work borrows one
+  sessionStorage.job = JSON.stringify(job)
   const calm = () => { s.lights.on = null; for (const t of T) { t.scene = null; if (t.job) t.job.pass.ask = t.job.pass.turn = null } }
   const work = (t) => (t.job ??= structuredClone(job))
   const ask = (t, command = 'Overwrite CarDrive.server.luau (somebody edited it)') => { work(t).pass.turn = null; t.job.pass.ask = { at: 0, command, risky: false, state: 'asking', waited: 0 } }
