@@ -14,7 +14,8 @@ const vec3 EGA[16] = vec3[16](vec3(0,0,0), vec3(0,0,2), vec3(0,2,0), vec3(0,2,2)
 vec3 retro(vec3 c) {
   if (uRetro < 0.5) return c;
   ivec2 p = ivec2(gl_FragCoord.xy) & 1;
-  c = c * 3.0 + (float(p.x ^ p.y) * 2.0 - 1.0) * 0.35;
+  // Louder first, or everything in the shade comes out grey.
+  c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.5) * 4.6 + (float(p.x ^ p.y) * 2.0 - 1.0) * 0.3;
   vec3 best = EGA[0];
   for (int i = 1; i < 16; i++) if (distance(EGA[i], c) < distance(best, c)) best = EGA[i];
   return best / 3.0;

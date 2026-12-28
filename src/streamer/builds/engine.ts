@@ -385,6 +385,11 @@ type AirControls = Pick<DriveInput, 'pitch' | 'spin'>
 const AIR_SPIN = 0.25
 /** How fast a flip or a spin stops once its key is let go, per second. */
 const AIR_STOP = 6
+/** How hard a car with its flip key let go turns onto its wheels, and how that settles, per second. */
+const AIR_RIGHT = 50
+const AIR_SETTLE = 8
+/** Radians over from which it goes on round instead of back. */
+const MOST_OF_A_FLIP = 1.9
 
 function stepAir(s: DriveState, cfg: CarConfig, input: AirControls): void {
   const car = s.car
@@ -412,6 +417,14 @@ function stepAir(s: DriveState, cfg: CarConfig, input: AirControls): void {
     const turn = dot(car.spin, up) * free * (1 - Math.abs(input.spin))
     car.spin = sub(car.spin, add(scale(right, flip), scale(up, turn)))
     car.spin = scale(car.spin, 1 - 0.6 * DT)
+    // With its keys let go the car turns back onto its wheels, or on round once it is most of the way over, so a flip
+    // lands wherever in the jump it was pressed (look-builds: only a W pressed 0.1 s after the lip and held 0.9 s was
+    // not a wreck).
+    if (input.pitch === 0) {
+      const over = Math.atan2(-fwd[1], up[1])
+      const to = over * car.air.pitch > 0 && Math.abs(over) > MOST_OF_A_FLIP ? Math.sign(over) * TAU - over : -over
+      car.spin = add(car.spin, scale(right, (to * AIR_RIGHT - dot(car.spin, right) * AIR_SETTLE) * DT))
+    }
   } else car.spin = scale(car.spin, 1 - 2 * DT)
   car.rot = qIntegrate(car.rot, car.spin, DT)
   car.air.pitch += dot(car.spin, right) * DT
@@ -532,7 +545,7 @@ function scoreTrick(s: DriveState): void {
   s.score += points
   s.stats.tricks++
   toast(s, `${name}  ${points > 0 ? '+' : ''}${points}${s.combo > 1 ? `  x${s.combo}` : ''}`, { bugs, trick: { name, points } })
-  if (hint) toast(s, 'Tap W in the air to flip')
+  if (hint) toast(s, 'To flip: let go of W, then hold it in the air')
   moment(s, { kind: 'trick', t: s.t, name, points, weight: clamp(Math.round(Math.abs(points) / 600), 1, 4) })
   // A flip or a roll landed on one of Flip Lot's targets pays on top, a toast of its own.
   if (flips + rolls > 0 && onPad(s)) {

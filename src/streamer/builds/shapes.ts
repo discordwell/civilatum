@@ -234,7 +234,7 @@ export function carShapes(s: DriveState, look: Look, t: number, emit: Emit): voi
       p([0, 1.68, -0.3], [0.62, 0.14, 1.75], WHITE)
       for (const z of [1.46, -2.06]) p([0, 0.9, z], [0.6, 0.5, 0.02], DARK)
       p([0, -0.1, 2.4], [0.06, 0.06, 1.2], body)
-      for (const x of [0.6, -0.6]) {
+      for (const x of [1.15, -1.15]) {
         const step = Math.sin(s.stats.distance * 1.6 + x) * 0.12
         p([x, 0.12, 2.9], [0.36, 0.42, 0.85], [0.55, 0.3, 0.12])
         p([x, 0.42, 3.85], [0.24, 0.26, 0.28], [0.55, 0.3, 0.12])
@@ -242,7 +242,7 @@ export function carShapes(s: DriveState, look: Look, t: number, emit: Emit): voi
         for (const z of [2.3, 3.5]) p([x, -0.6, z + step * (z > 3 ? 1 : -1)], [0.26, 0.34, 0.1], DARK)
       }
       if (c.wheelsOn) for (const [x, z] of [[1.05, 0.85], [-1.05, 0.85], [1.05, -1.5], [-1.05, -1.5]] as const) {
-        p([x, -0.3, z], [0.1, 0.62, 0.62], body)
+        p([x, -0.3, z], [0.14, 0.62, 0.62], [0.75, 0.1, 0.05])
         p([x * 1.03, -0.3, z], [0.1, 0.18, 0.18], DARK)
       }
       break

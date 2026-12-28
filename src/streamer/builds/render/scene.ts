@@ -465,10 +465,12 @@ function toTheGate(s: DriveState): void {
   const g = s.gates[s.lap.next]
   if (!g) return
   const c = s.car.pos
-  const at: Vec3 = [c[0], c[1] + 3.1, c[2]]
-  const q = qYaw(Math.atan2(g.x - c[0], g.z - c[2]))
-  out.part(at, q, [0, 0, -0.35], [0.16, 0.08, 0.65], YELLOW, 0.5)
-  for (const side of [-1, 1]) out.part(at, q, [side * 0.3, 0, 0.42], [0.14, 0.08, 0.5], YELLOW, 0.5, qYaw(-side * 0.8))
+  const at: Vec3 = [c[0], c[1] + 2.9, c[2]]
+  // It lies on a plane tipped toward the camera behind the car, so it never shows its edge.
+  const turn = qYaw(Math.atan2(g.x - c[0], g.z - c[2]) - s.car.yaw)
+  const q = qMul(qYaw(s.car.yaw), qMul(qAxisAngle([1, 0, 0], -0.8), turn))
+  out.part(at, q, [0, 0, -0.5], [0.22, 0.06, 0.8], YELLOW, 0.5)
+  for (const side of [-1, 1]) out.part(at, q, [side * 0.42, 0, 0.5], [0.2, 0.06, 0.7], YELLOW, 0.5, qYaw(-side * 0.8))
 }
 
 function landmarks(s: DriveState, wall: number): void {
@@ -491,7 +493,7 @@ function landmarks(s: DriveState, wall: number): void {
       case 'yarn':
         out.box([x + side * 4, y + 0.5, z], [2.4, 0.5, 2.4], ID, [0.55, 0.52, 0.5])
         for (let k = 0; k < 5; k++) {
-          out.box([x + side * 4, y + 3.2, z], [1.9, 1.9, 1.9], qMul(qYaw(k * 0.6 + wall * 0.05), qAxisAngle([1, 0, 0], k * 0.5)), [0.78 - k * 0.03, 0.6, 0.36])
+          out.box([x + side * 4, y + 3.2, z], [1.9, 1.9, 1.9], qMul(qYaw(k * 0.6 + wall * 0.05), qAxisAngle([1, 0, 0], k * 0.5)), [0.95 - k * 0.03, 0.66, 0.2])
         }
         break
       case 'gasStation': {

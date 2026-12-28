@@ -88,19 +88,19 @@ const GRID_LOOK: Look = {
 
 /** Trail West looks like the computer game in the school library, 1985. */
 const RETRO_LOOK: Look = {
-  skyTop: [0.02, 0.02, 0.1],
-  skyHorizon: [0.33, 0.33, 1],
+  skyTop: [0, 0, 0.4],
+  skyHorizon: [0.2, 0.6, 0.72],
   fogNear: 120,
   fogFar: 420,
   sun: [0.6, 0.7, 0.3],
   edge: 1,
   detail: 0,
-  grass: [0.1, 0.62, 0.12],
-  road: [0.66, 0.34, 0.06],
+  grass: [0.05, 0.6, 0.05],
+  road: [0.62, 0.32, 0.04],
   car: 'covered',
   carColor: [0.66, 0.34, 0.06],
   biome: 'prairie',
-  retro: 100,
+  retro: 150,
 }
 
 /** Last Exit runs from the storm into a low red sun: dark behind, and light enough ahead to see the road by. */
