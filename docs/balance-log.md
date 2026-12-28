@@ -11,6 +11,17 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, Claude says nothing twice
+
+- **What**: a line of the log every 2.6 to 5.4 s, was 1.4 to 2.8 (`AGENTS.lineGap`). A prompt whose feature is finished goes on
+  with the next one; before, the points went there and the terminal kept the old name. With the risk word gone from the
+  receipt, `BUILD.riskLow` and `riskMedium` are too.
+- **Why**: the same joke came round for the third time (testers, `units/voice.md`), and nobody can read a line in two seconds.
+- **Expect**: nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 6 ->
+  6 6 6, expert 6 6 7 -> 6 6 6, keys 8 8 8 -> 8 8 8, person 8 8 9 -> 8 10 8, brute 11 11 11 -> 11 12 12, weak 11 11 11 -> 12 11 12.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, the new desk and the mouse in one game, and small things the testers asked for
 
 - **What**: the two entries below, merged. The milestone bonus has no clock of 60 seconds, it is due by midnight like other
