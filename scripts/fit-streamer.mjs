@@ -64,6 +64,8 @@ const DESKS = [
   ['playtest', 'a playtest fills', "act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })"],
   ['playtest', 'a playtest beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['lateRun', 'autopilot beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
+  ['midRun', 'a guest at the door', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' }); s.clock.sec = 60; s.guests.meter = 100"],
+  ['midRun', 'a guest on call', "s.guests.visit = { guest: 'Potoooooooo', startedAt: s.clock.sec - 30, endsAt: s.clock.sec + 150, hello: true, nextAt: s.clock.sec + 90, open: { id: 1, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }, answered: 0, misread: 0, missed: 0 }"],
   ['defeat', 'a light', "act({ type: 'desk/show', pane: 'deadwatch' }); s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }"],
   ['fresh', 'setting up', ''],
   ['summary', 'the night', ''],

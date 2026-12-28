@@ -336,6 +336,10 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   'show us driving': 'car',
   // At the Baseplate there are no wheels to fix (fix-busy-w3l-r2).
   'I work in QA. I see the wheels. I feel the wheels. fix the wheels.': 'car',
+  // No game, nothing to be a tree in.
+  'put me in the game. as a tree. a big one.': 'car',
+  'this is a preorder. I do not know for what.': 'car',
+  'I bought a real game yesterday. it works. so boring.': 'car',
   // Regression (verify-busy-w3l-r2): "turn off fast mode" was read aloud while fast mode was off, the default (41-1,336
   // times in four natural runs of a profile). Chat's real line on fast mode going on asks the same.
   'turn off fast mode. love, your accountant': 'fast',
@@ -3439,6 +3443,119 @@ export const DONATIONS: readonly Donation[] = [
     tts: 'I run a game studio. we are scared. please stop.',
     chat: ['LOL', 'NAHH'],
   },
+  { id: 'boat', size: 'huge', about: 'any', tts: 'this was going to be a boat.', chat: ['o7 boat', 'LOL'] },
+  {
+    id: 'meantFive',
+    size: 'huge',
+    about: 'any',
+    tts: 'I meant five dollars. how do I undo this',
+    chat: ['NAHH', 'LOL'],
+  },
+  {
+    id: 'hisDad',
+    size: 'huge',
+    about: 'any',
+    tts: 'this is his dad. he is grounded. I am staying.',
+    chat: ['W dad', 'LOL'],
+  },
+  {
+    id: 'goldBox',
+    size: 'huge',
+    about: 'any',
+    tts: 'I have nothing to say. I just like the gold box.',
+    chat: ['LOL', 'hesRight dono'],
+  },
+  {
+    id: 'dogPicked',
+    size: 'huge',
+    about: 'any',
+    tts: 'my dog watches this. he picked the amount.',
+    chat: ['W dog', 'LOL'],
+  },
+  {
+    id: 'beepBeep',
+    size: 'huge',
+    about: 'any',
+    tts: 'beep beep. I just wanted to hear it say beep beep.',
+    chat: ['beep beep', 'LOL'],
+  },
+  {
+    id: 'notForYou',
+    size: 'huge',
+    about: 'code',
+    tts: 'this is for Claude. not for you. I will know.',
+    chat: ['CAUGHT', 'LOL'],
+  },
+  {
+    id: 'chair',
+    size: 'huge',
+    about: 'code',
+    tts: 'buy Claude a chair. he has been standing all day.',
+    chat: ['W chair', 'LOL'],
+  },
+  {
+    id: 'bossBanned',
+    size: 'huge',
+    about: 'code',
+    tts: 'my boss banned Claude. this is from my boss.',
+    chat: ['CAUGHT', 'LOL'],
+  },
+  {
+    id: 'isHeOkay',
+    size: 'huge',
+    about: 'code',
+    tts: 'ask Claude if he is okay. do not say who sent it.',
+    chat: ['sadE', 'W Claude'],
+  },
+  {
+    id: 'tenYears',
+    size: 'huge',
+    about: 'code',
+    tts: 'for whoever has to read this code in ten years.',
+    chat: ['o7', 'Aware'],
+  },
+  {
+    id: 'bigTree',
+    size: 'huge',
+    about: 'game',
+    tts: 'put me in the game. as a tree. a big one.',
+    chat: ['W tree', 'DLC'],
+  },
+  {
+    id: 'preorder',
+    size: 'huge',
+    about: 'game',
+    tts: 'this is a preorder. I do not know for what.',
+    chat: ['LOL', 'he paid full price'],
+  },
+  {
+    id: 'gameWorks',
+    size: 'huge',
+    about: 'game',
+    tts: 'I bought a real game yesterday. it works. so boring.',
+    chat: ['hesRight dono', 'LOL'],
+  },
+  {
+    id: 'steve',
+    size: 'huge',
+    about: 'gacha',
+    tts: 'one of those balls is named Steve. bring him home.',
+    chat: ['STEVE', 'o7 Steve'],
+  },
+  {
+    id: 'aimLower',
+    size: 'huge',
+    about: 'deadwatch',
+    tts: 'zombie here. please aim lower. the hat is new.',
+    chat: ['LOL', 'NOT THE HAT'],
+  },
+  {
+    id: 'bingo',
+    size: 'huge',
+    about: 'deadwatch',
+    tts: 'from everyone at the retirement home. Dot, your bingo chair is still free.',
+    chat: ['DOT DOT DOT', 'W bingo'],
+  },
 ]
 
 /** Chat around money events. */
@@ -3698,8 +3815,8 @@ export const EMOTES: Readonly<Record<string, EmoteMood>> = {
   OOOO: 'hype', BAND: 'hype', SOYSCREAM: 'hype', MAXWIN: 'hype', GAMBA: 'hype', PagMan: 'hype', POGGERS: 'hype',
   AURA: 'hype', EZ: 'hype', Clap: 'hype', WW: 'hype', W: 'hype', Banger: 'hype', GOTY: 'hype', Cinema: 'hype',
   dancin: 'hype', LETHIMCOOK: 'hype', clauding: 'hype', JARVIS: 'hype',
-  // The channel's own love emote (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
-  '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
+  // The channel's own emotes (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
+  '{chemote}W': 'hype', '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
   SAJ: 'sad', sadE: 'sad', Sadeg: 'sad', o7: 'sad', Aware: 'sad', Bedge: 'sad', Wokege: 'sad', Pointless: 'sad',
   Cooked: 'sad', ResidentSleeper: 'sad',
   HUH: 'think', mhm: 'think', hesRight: 'think', Classic: 'think', Clueless: 'think', Copege: 'think',

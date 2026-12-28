@@ -66,8 +66,11 @@ const wanted = (s: GameState): PaneId[] => {
 /** Your face is cut out over the stream, unless it has the stream or a half of it to itself. */
 export const faceCut = (s: GameState): boolean => !shownOn(s.desk).includes('facecam')
 
-/** A light wants a face: it stands large, unless chat is walking out or it would cover something wanted on either side. */
-export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audience.deadSec === 0 && wanted(s).length < 2
+/**
+ * A light wants a face: it stands large, unless chat is walking out, a guest stands over it, or it would cover something
+ * wanted on either side.
+ */
+export const faceBig = (s: GameState): boolean => s.lights.on !== null && s.audience.deadSec === 0 && !peopleOn(s) && wanted(s).length < 2
 
 /**
  * The corner your face stands in every day: the right one, but where only the thing on the left can make room for it. A
@@ -121,10 +124,9 @@ const NO_ROOM: Room = { left: 0, right: 0, cover: null }
  * there. The rest keeps the room it always gives, so nothing jumps, least of all under a car being driven.
  */
 export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
-  if (!faceCut(s)) return NO_ROOM
+  // During a call your face has a column of its own.
+  if (!faceCut(s) || peopleOn(s)) return NO_ROOM
   const big = faceBig(s) && slot.pane !== 'roblox' && wanted(s).includes(slot.pane)
-  // During a call the everyday face has a column of its own.
-  if (!big && peopleOn(s)) return NO_ROOM
   const side = big ? faceSide(s) : homeSide(s)
   const head = headBox(g, side, big)
   const from = Math.max(head.x, slot.x)

@@ -435,13 +435,6 @@
   letter-spacing: -0.01em;
   overflow: hidden;
 }
-/* A guest's name, on one line. */
-.sm-place.ask .big.name {
-  display: grid;
-  align-content: center;
-  font-size: min(calc(var(--t32) * 1.15), calc(150cqi / var(--n)));
-  white-space: nowrap;
-}
 .sm-place.ask .tm-type {
   border-top-color: color-mix(in srgb, currentColor 30%, transparent);
 }
@@ -483,18 +476,6 @@
   font-size: var(--t20);
   font-weight: 800;
   white-space: nowrap;
-}
-/* Two words and their keys in a narrow card. */
-@container (max-width: 330px) {
-  .sm-yesno.keys button {
-    gap: 6px;
-    font-size: calc(var(--t14) * 1.1);
-  }
-  .sm-yesno.keys .sm-cap {
-    height: calc(var(--t14) * 1.55);
-    padding: 0 0.35em;
-    font-size: var(--t12);
-  }
 }
 .sm-yesno .yes {
   background: rgba(214, 236, 240, 0.16);

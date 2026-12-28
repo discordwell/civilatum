@@ -132,7 +132,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
         ))}
         {shownOn(s.desk).length === 0 && <Standby s={s} />}
         {parts.length === 2 && s.clock.day > 1 && <span className="sm-seam" style={{ left: parts[1]!.x }} onPointerDown={onSeam} />}
-        {peopleWide(s, g) > 0 && <CallColumn s={s} width={peopleWide(s, g)} />}
+        {peopleWide(s, g) > 0 && <CallColumn s={s} width={peopleWide(s, g)} alone={!faceCut(s)} />}
         {left !== null && <Last s={s} left={left} parts={parts} />}
       </div>
       <i className="mark tl" />

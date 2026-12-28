@@ -253,7 +253,7 @@ does to the thing in hand.
 **The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
 warms; under 20 the colour drains out of everything; at 0 the seconds left stand on the stream a third of its height, with
 the one key that saves it. A light floods the wall, and your face grows for it, over whatever nobody needs then: never over
-what has the keys, a question, a big win or a crash. With one of those on both halves it stays small.
+what has the keys, a question, a big win or a crash. With one of those on both halves, or a guest over your head, it stays small.
 
 The four layouts:
 
@@ -426,7 +426,9 @@ It is drawn twice from one art brief, and `?look=codex` (the one players get) or
 **Chat.** The stream title is at the top and the feed scrolls under it. Chat's emotes are sixteen little faces drawn from
 the VTubers (`ui/windows/chat/emotes.tsx`), small in a sentence and twice that alone, with the word as the tooltip. A word
 shouted to be read, such as FASTER or GOTY, stays, with its face beside it. A donation is a line, from $200 a card, and
-from $1,000 a card twice as high with the sum large. Below the feed is the tray of what waits on you:
+from $1,000 a card twice as high with the sum large, which stops at the top of the feed for six seconds while the lines
+run on behind it (`ui/windows/chat/donations.ts`). A donation's message comes back only after two thirds of the others of
+its size. Below the feed is the tray of what waits on you:
 
 - **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
   keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants
@@ -484,15 +486,20 @@ make your own game." The meter shows at the foot of chat once it is a quarter fu
 answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that fills later says the guest
 "writes next stream", and the email comes the moment the next stream starts.
 
-The email takes the mail's place in the work row, loud. Accept with Alt+Y and turn it down with Alt+N, from any
-window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the
-meter to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a
-day.") the guest is on a call: they have a column of the stream with your face, and the rest of it makes room. Code on
-stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
+The email takes the mail's place in the work row, loud, with the guest's face looking in. Accept with Alt+Y and turn it
+down with Alt+N, from any window, or answer it in the inbox. It has its own short clock, and turning it down or letting it
+run out drops the meter to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for
+like half a day.") the guest is on a call: they have a column of the stream with your face, and the rest of it makes room.
+Code on stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
 price, every prompt lands as a full ramble's brief, and interest jumps. Their lines want answers: say their name or a
 word of the line, send the Say box's reply to them, press T while a game has your keys, or click a reply on their card
 in chat's tray. The reply the keys send wears its key. A line left on read cuts the call short. Events never overlap,
 and the guests take turns, so nobody comes twice before everyone has come.
+
+On the stream each is a cut-out stand-in, never a likeness: a racehorse in a headset, a therapist's armchair, a rune stone, a
+toolbox. They fall into the column and land on a ledge over your head, and the wall takes their colour for two seconds. They
+talk, wait for you, say it again, fall asleep, and take a right answer, a wrong one and none each with a face. Chat types
+about what they said a second later. They wave and sink.
 
 | Guest | Who | The owner's words |
 |---|---|---|
