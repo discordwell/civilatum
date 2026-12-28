@@ -20,6 +20,26 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing for the pace.
 - **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
   5 5 5, expert 6 6 6 -> 6 7 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 9 8 8, brute 11 12 11 -> 11 12 11, weak 11 11 11 -> 11 11 11.
+
+## 2026-12-28: Streamer Mode, chat judges you fairly
+
+- **What**: in Deadwatch a hit takes three off the count of stray shots (`HIT_PAYS`, was 1) and a hit in the head all of it;
+  whoever hit in the last 5 seconds is playing (`HIT_SEC`, new); the count is empty each morning. A hit keeps the count to the
+  end of a dead stream from running for 5 seconds (`AUDIENCE.hitHoldSec`, new). A match's ending is worth the best play there
+  is when it is won and half marks when it is lost (`DEADWATCH.endingPerf`, 1 and 0.5), where it kept the reading of the
+  seconds before it, nothing after a death. Every stream holds its opening interest for 10 seconds (`AUDIENCE.openHoldSec`; day
+  2 has its 40). What a guest lifts, code at 2.6 and a fifth more viewers, goes down over 20 seconds after the goodbye
+  (`AUDIENCE.guestsGlideSec`, was at once), and interest follows it as slowly as on day 2 (`easeSlow`, `easeSec`).
+- **Why**: eight testers, 2026-12-28 (`units/fair.md`): headshots called autopilot, YOU LOSE took interest from 61 to 6 and
+  viewers from 58,000 to 35,000, day 3 opened at -2.9 a second, and a cliff when the guest goes.
+- **Expect**: poor aim is no longer punished as no aim. Whoever only waves the mouse and clicks still reads as autopilot two
+  thirds of the time (was nearly always: a lucky head buys him some seconds). A lost match with a furious face gains interest,
+  with no face it costs about ten points and no viewers. A day with a guest pays a little more.
+- **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3): best 5 5 6 -> 5 5 5, expert 6 6 7 ->
+  6 7 7, keys 8 8 8 -> 8 8 8, person 8 8 9 -> 8 9 8, brute 11 11 11 -> 12 11 11, weak 11 11 11 -> 11 11 9. The weak one lives
+  from guest to guest, so he gains most; over seeds 1 to 8 he is out on day 10.6 on the mean, from 11.0.
+  In one game with the four branches below (`3 ... 40`): best 5 6 5, expert 6 6 6, keys 8 8 8, person 8 9 8, brute 11 11 11, weak
+  11 11 11, each within a day of what they were there.
 - **What happened**:
 
 ## 2026-12-28: Streamer Mode, the four branches in one game

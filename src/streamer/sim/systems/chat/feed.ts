@@ -177,10 +177,11 @@ const withoutAfk = (lines: ByMood, untrue: RegExp): ByMood =>
 const DEADWATCH_PAUSED = withoutAfk(SCENE_CHAT.deadwatchIdle, UNTRUE_ON_A_TRIP)
 /**
  * Deadwatch's autopilot lines that are true of hands that move the mouse: not shooting, a frozen aim or a spray, never
- * AFK or asleep. Regression (verify-back-w3p-r1): back from a trip, a hand that had not fired yet read "not shooting"
+ * AFK, asleep or a bot: a bad shot is a person (a tester, 2026-12-28: "I hit nothing but headshots and the game called me
+ * a bot, then chat walked out"). Regression (verify-back-w3p-r1): back from a trip, a hand that had not fired yet read "not shooting"
  * for a moment, and chat said "wake up" and "@xqc wake up" to a player who was aiming.
  */
-const DEADWATCH_AWAKE = withoutAfk(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege/i)
+const DEADWATCH_AWAKE = withoutAfk(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege|autopilot|npc|even trying/i)
 
 /** While a big win's show is on, chat screams about it, and one wave of happy faces follows the other. */
 const bigWinOn = (s: GameState): boolean => s.lights.on?.cue === 'bigWin'

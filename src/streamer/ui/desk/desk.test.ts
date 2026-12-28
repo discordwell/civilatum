@@ -9,6 +9,7 @@ import { dispatch } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
 import { CUTS } from '../../sim/systems/desk'
 import { light } from '../../sim/systems/lights'
+import { loudOf } from '../live/loud'
 import { gridFor } from './grid'
 import { faceBig, faceSide, headBox, roomIn, slots } from './stream'
 
@@ -52,6 +53,13 @@ it('under a light your face stands off what has the keys, whatever else is on th
       expect(over, `${focus} in layout ${slot + 1}`).toBeLessThan(8)
     }
   expect(grown).toBeGreaterThan(3)
+  // Regression (gamblorcheck3): a question on the stream was covered while another terminal's was the loud one.
+  const [first, second] = s.agents.terminals
+  first!.job ??= structuredClone(second!.job)
+  for (const t of [first!, second!]) Object.assign(t.job!.pass, { turn: null, ask: { at: 0, command: 'Delete it', risky: false, state: 'asking', waited: 0 } })
+  Object.assign(s.desk, { air: [`term:${second!.id}`, 'gacha'], focus: 'gacha', faceFills: false })
+  expect(loudOf(s)).toBe(`term:${first!.id}`)
+  expect(faceBig(s)).toBe(false)
 })
 
 // Regression (deskcheck2): beside Gacha Gamblor or the mail at the right your face stands in the left corner, and there it

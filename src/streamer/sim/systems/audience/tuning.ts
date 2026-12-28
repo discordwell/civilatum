@@ -14,12 +14,14 @@ export const AUDIENCE = {
   firstDeskGraceSec: 40,
   /**
    * After the grace, that day's chat drifts off before it leaves: interest falls with a lag this many times the usual at
-   * first, easing back to the usual over firstDeskEaseSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
+   * first, easing back to the usual over easeSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
    * with Gacha Gamblor idle on stream, interest went from 54 at 30 s to 22 at 39 s, the moment the grace ended, faster
    * than a new player can read the top bar's arrow and act. Now about 44 at 39 s, and the floor at about 80 s.
    */
-  firstDeskEaseSlow: 4,
-  firstDeskEaseSec: 45,
+  easeSlow: 4,
+  easeSec: 45,
+  /** Every stream opens with this long in which interest cannot fall under where it opened. */
+  openHoldSec: 10,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
   day1Interest: 55,
   carry: 0.4,
@@ -27,6 +29,8 @@ export const AUDIENCE = {
   openMax: 70,
   /** Dead chat: this long at interest 0 ends the stream and loses the rest of the day (SPEC 3). */
   deadSec: 15,
+  /** A hit in Deadwatch holds chat at the door this long: the count neither starts nor runs. */
+  hitHoldSec: 5,
 
   // ---- content (stream.md 3): each source's value a second at full share ----
   chatValue: 0.3, // just chatting
@@ -50,6 +54,10 @@ export const AUDIENCE = {
   // call, code on stream is worth at least this and does not wear: more than a playtest of the last build (1.95), the
   // biggest balls as fast as they drop (2.5) and a perfect aim on Deadwatch's first day back (2.5).
   guestsCode: 2.6,
+  guestsLift: 0.2, // and a fifth more viewers watch
+  // The call over, all of that goes down to nothing over this long, and interest after it as slowly as on day 2 (easeSlow).
+  // Regression (a tester, 2026-12-28): it went at once, and interest fell five points a second behind it.
+  guestsGlideSec: 20,
   guestsLeaveCode: 0.3, // code novelty when they leave
   gameBase: 0.15,
   gameBuilt: 1.8, // game = (0.15 + 1.8 p^2 x (playtesting ? 1 : 0.7)) x (0.5 + 0.5 x novelty)
