@@ -7,7 +7,7 @@
 import type { DeadwatchStatus } from '../../../deadwatch/report'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
-import { dayOne, heldFor } from '../../dayOne'
+import { dayOne, heldFor, playsFrom } from '../../dayOne'
 import { feedAudience, openMoment } from '../audience'
 import { light } from '../lights'
 import { DEADWATCH } from './tuning'
@@ -55,7 +55,7 @@ export function deadwatchStarting(s: GameState): boolean {
   // The tick it goes on stream, chat speaks before this system has seen it there.
   if (airFrom === null) return s.audience.share.deadwatch > 0
   if (heldFor(s) > 0) return true
-  const from = Math.max(airFrom, dayOne(s) ? s.intro.playsAt : 0)
+  const from = Math.max(airFrom, dayOne(s) ? playsFrom(s) : 0)
   const since = s.clock.sec - from
   if (last === null || last.at < from) return since < DEADWATCH.staleSec
   return dayOne(s) && since < DEADWATCH.findKeysSec && last.idleSec > last.at - from - 1

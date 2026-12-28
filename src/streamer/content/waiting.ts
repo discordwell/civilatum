@@ -34,8 +34,8 @@ export const WAITING_CHAT: readonly Early[] = [
   ['juicebox_jim', 'what did you get'],
   ['okayholdon', 'pineapple'],
   ['juicebox_jim', 'Cooked'],
-  ['deadwatch_andy', 'I took a day off for this'],
-  ['pinchingpennies', 'I took a day off to be annoyed by this'],
+  ['deadwatch_andy', 'I told work my train is late'],
+  ['pinchingpennies', 'I drive that train. it was early'],
   ['velvetpancake', 'I can hear him breathing'],
   ['nottheTV', 'that is me sorry'],
   ['beanbag_ben', 'chat what if WE are the stream'],
@@ -89,6 +89,14 @@ const NAME_LINES = [
 ]
 /** The game stands still until he has said a name, and chat has only that on its mind. */
 export const NAME_CHAT: ByMood = { leaving: NAME_LINES, bored: NAME_LINES, fine: NAME_LINES, hyped: NAME_LINES }
+
+const EASE_LINES = [
+  'here we go', 'LETS GO', 'ok this is it', 'sitting down for this', 'ok phone away', 'volume up', 'nobody talk to me now',
+  'I have a good feeling', 'quiet everybody', 'deep breath', 'snacks are ready', 'this is the good part', 'lock in',
+  'my cat is watching too', '{chemote}L', 'W', 'Clap', 'waga', 'dancin', 'PagMan',
+]
+/** The game is about to be his, or has only just been: nobody hurries somebody who cannot play yet. */
+export const EASE_CHAT: ByMood = { leaving: EASE_LINES, bored: EASE_LINES, fine: EASE_LINES, hyped: EASE_LINES }
 
 /** What the Say box offers for the name of each lesson: at most 60 characters with the longest name in it. */
 export const LESSON_SAY = {
