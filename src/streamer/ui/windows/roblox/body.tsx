@@ -170,10 +170,10 @@ function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: bo
         <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
           <kbd className="sm-key">B</kbd>Report a bug
         </button>
+        {!focused && <span className="rb-hint">Click to play</span>}
         <button className="rb-stop" onClick={() => view.current?.quit()}>
           <kbd className="sm-key">Esc</kbd>Stop
         </button>
-        {!focused && <span className="rb-hint">Click to play</span>}
       </div>
     </div>
   )
