@@ -32,16 +32,19 @@ function awayNow(s: GameState, status: DeadwatchStatus): boolean {
 }
 
 /**
- * Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. Nor are they while
- * a lesson of day 1 holds the match or counts it in.
+ * Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. Nor are they on
+ * day 1 while a lesson holds the match, or in the seconds it takes a stranger to find the keys: chat called him AFK for
+ * doing what the lesson had told him.
  */
 export function deadwatchStarting(s: GameState): boolean {
   const { airFrom, last } = s.deadwatch
   // The tick it goes on stream, chat speaks before this system has seen it there.
   if (airFrom === null) return s.audience.share.deadwatch > 0
-  const held = heldFor(s)
+  if (heldFor(s) > 0) return true
   const from = Math.max(airFrom, dayOne(s) ? s.intro.playsAt : 0)
-  return held > 0 || (s.clock.sec - from < DEADWATCH.staleSec && (last === null || last.at < from))
+  const since = s.clock.sec - from
+  if (last === null || last.at < from) return since < DEADWATCH.staleSec
+  return dayOne(s) && since < DEADWATCH.findKeysSec && last.idleSec > last.at - from - 1
 }
 
 function feed(s: GameState): void {

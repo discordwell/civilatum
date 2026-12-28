@@ -364,6 +364,8 @@ export const downsLeft = (s: DeadwatchState): number => Math.max(0, MATCH.downs 
 
 const zeroTotals = (): Totals => ({ kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 })
 const emptyBucket = (at: number): Bucket => ({ at, shots: 0, hits: 0, kills: 0, travel: 0, up: 0, input: 0 })
+/** When the half second that holds engine second `t` began. */
+const bucketAt = (t: number): number => Math.floor(t / BUCKET_SEC + 1e-9) * BUCKET_SEC
 
 /** The player as a match begins: at the start, whole, with a full pistol. */
 const freshPlayer = (t: number): Player => ({
@@ -422,12 +424,13 @@ export function endMatch(s: DeadwatchState, won: boolean): void {
 
 /**
  * The round again from its start, for hands that were taken off it (day 1's lesson about your face): the player whole and
- * where a match begins, nobody else in the building, and the wave due at the next step. What was earned stays.
+ * where a match begins, nobody else in the building, and the wave due at the next step. What was earned stays. How he
+ * played before it is no evidence of how he plays now: the report called the first second back a frozen aim.
  */
 export function restartRound(s: DeadwatchState): void {
   Object.assign(s, {
     ...{ phase: 'intro', phaseAt: s.t - INTRO_SEC, player: { ...freshPlayer(s.t), triggerHeld: true } },
-    ...{ ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0 },
+    ...{ ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0, buckets: [emptyBucket(bucketAt(s.t))] },
   } satisfies Partial<DeadwatchState>)
 }
 
@@ -552,7 +555,7 @@ export function step(s: DeadwatchState, input: DeadwatchInput): DeadwatchEvent[]
 }
 
 function currentBucket(s: DeadwatchState): Bucket {
-  const at = Math.floor(s.t / BUCKET_SEC + 1e-9) * BUCKET_SEC
+  const at = bucketAt(s.t)
   let b = s.buckets[s.buckets.length - 1]!
   if (b.at < at - 1e-9) {
     b = emptyBucket(at)
