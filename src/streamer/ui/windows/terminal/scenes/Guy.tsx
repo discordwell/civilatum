@@ -44,7 +44,7 @@ function Pixels({ size, draw, className = '' }: { size: (w: number, h: number) =
 
 /** His height with a hat on, and a little air, in his own pixels: he is drawn as large as this fits. Asleep he is lower. */
 const TALL = 46
-const LOW = 31
+const LOW = 28
 /** Half of him with his hand out: he comes no nearer to the bar's left end. */
 const HALF = 28
 /** As he falls his picture goes on this many CSS pixels under the bar (scenes.css .falls). */

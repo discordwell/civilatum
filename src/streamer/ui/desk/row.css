@@ -635,6 +635,13 @@
   margin-top: 4px;
   padding-top: 4px;
 }
+/* Two lines to type and all of him: the name gives way. */
+[data-low] .sm-place.focus .job {
+  font-size: var(--t14);
+}
+[data-low] .sm-place.focus .job em {
+  font-size: var(--t20);
+}
 [data-low] .sm-place .two {
   margin-bottom: calc(var(--t14) * -0.8);
 }
