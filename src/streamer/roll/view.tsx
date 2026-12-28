@@ -34,12 +34,16 @@ export function RollView({ frame, lit = false, face = null, onShot }: {
     canvas.addEventListener('webglcontextrestored', restored)
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let id = 0
+    let over: { w: number; h: number; face: Look['face'] } | null = null
     const paint = (now: number) => {
       // Sized just before it is drawn: a size set later in the frame wipes it, black for as long as its window moves.
       resize()
       const { clientWidth: w, clientHeight: h } = canvas
       const { lit, face } = source.current
-      const look: Look = { lit, calm: calm.matches, px: h, face: face ? { x: face.x / w, y: face.y / h, w: face.w / w, h: face.h / h } : undefined }
+      // With nobody in the chair he stays where he was: they may be back in a second, and what viewers ask stands there still.
+      if (face) over = { w, h, face: { x: face.x / w, y: face.y / h, w: face.w / w, h: face.h / h } }
+      else if (over?.w !== w || over.h !== h) over = null
+      const look: Look = { lit, calm: calm.matches, px: h, face: over?.face }
       const s = source.current.frame(now)
       const shot = render.draw(s, look)
       if (shot) source.current.onShot?.(s, shot)
