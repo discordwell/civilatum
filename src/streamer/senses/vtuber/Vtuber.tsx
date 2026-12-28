@@ -5,7 +5,7 @@
 // one animation-frame loop writes the attributes that changed.
 import { useId, useLayoutEffect, useRef } from 'react'
 import { CutEdge, readPose, type XqcFaceProps } from '../avatar/XqcFace'
-import { restingMotion, rigTarget, stepRig, type Rig, type RigMotion } from '../avatar/rig'
+import { counterLean, restingMotion, rigTarget, stepRig, type Rig, type RigMotion } from '../avatar/rig'
 import type { FaceMood } from '../avatar/types'
 import type { Painted } from './kit'
 import { character } from './cast'
@@ -26,14 +26,16 @@ function burst(r: Rig, mood: FaceMood, since: number): Rig {
 const CUT = '30 -30 340 370'
 
 /** The part of the drawing a window shows: whole from its bottom edge up, closer in when small, as wide as it is. */
-function viewBox(w: number, h: number): string {
+function viewBox(w: number, h: number, preview: boolean): string {
   if (!(w > 0 && h > 0)) return '0 0 400 340'
-  const small = w < 260
+  const small = !preview && w < 260
   const s = Math.min(h / (small ? 334 : 376), w / (small ? 244 : 330))
   return `${200 - w / s / 2} ${340 - h / s} ${w / s} ${h / s}`
 }
 
-export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
+/** A directory preview starts partway through its idle and only needs twelve pictures a second. */
+export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number }) {
+  const { previewAt } = given
   const { who, pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false } = given
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const svg = useRef<SVGSVGElement>(null)
@@ -64,7 +66,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
     const fit = (): void => {
       if (cut) return root.setAttribute('viewBox', CUT)
       const box = root.getBoundingClientRect()
-      root.setAttribute('viewBox', viewBox(box.width, box.height))
+      root.setAttribute('viewBox', viewBox(box.width, box.height, previewAt !== undefined))
     }
     fit()
     const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
@@ -73,7 +75,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
     let motion: RigMotion | null = null
     let last = performance.now()
     let raf = 0
-    const start = last
+    const start = last - (previewAt ?? 0) * 1000
     let was = props.current.mood
     let moodAt = -BURST_SEC
     const draw = (now: number): void => {
@@ -93,11 +95,14 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
       if (p.at !== undefined || !motion) motion = restingMotion(target)
       else stepRig(motion, target, (now - last) / 1000)
       last = now
-      apply(paint(motion.at, motion.vel, t, reduce?.matches ? 0 : 1))
+      const next = paint(motion.at, motion.vel, t, reduce?.matches ? 0 : 1)
+      if (cut) next.who = { ...next.who, transform: `translate(${counterLean(motion.at.roll * 0.85 + motion.at.slump * 4, 220).toFixed(1)} 0) ${next.who?.transform ?? ''}` }
+      apply(next)
     }
     draw(last)
     const frame = (now: number): void => {
       raf = requestAnimationFrame(frame)
+      if (previewAt !== undefined && (document.hidden || reduce?.matches || now - last < 1000 / 12)) return
       draw(now)
     }
     raf = requestAnimationFrame(frame)
@@ -105,7 +110,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [paint, cut])
+  }, [paint, cut, previewAt])
   const id = (name: string): string => `${uid}-${name}`
   return (
     <svg

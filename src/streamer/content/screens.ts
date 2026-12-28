@@ -39,6 +39,15 @@ export const PIVOT_TEXT = {
   none: 'Deleted the car games. There was not even a bug left in them.',
 } as const
 
+/** A run whose VIBESLOP was another game when it was saved, and a run this version cannot open. */
+export const OLD_RUN_TEXT = {
+  title: 'The game got an update',
+  now: 'At {pct}% VIBESLOP is {build} now.',
+  stamps: 'At {pct}% VIBESLOP is {build} now, and its stamps start again.',
+  lost: 'Your saved run could not be opened',
+  lostDetail: 'A new one starts here.',
+} as const
+
 /** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
 export const PUBLISH_TEXT = {
   ask: 'Publish VIBESLOP now?',
@@ -127,7 +136,8 @@ export const PLAYTEST_TEXT = {
   fixFirst: 'Fix the filed bugs, then test again.',
   building: 'Nothing to stamp yet: {feature} is {pct}% built.',
   allStamped: 'Every feature of {build} is stamped.',
-  // A drive the car games were deleted under.
+  // A newer build is out by the time this one's report is read; the car games are deleted as the mouse arrives.
+  newer: 'The next test is {build}.',
   gone: 'You deleted this game. The next test is {build}.',
 } as const
 
@@ -170,6 +180,14 @@ export const WHY_TEXT = {
   quiet: 'Nobody is talking',
   bored: 'Your face reads bored',
   better: '{best} would hold chat better',
+  // Two things share the stream and one of them drags it down: 'Old code takes half the stream'.
+  half: '{what} takes {part}',
+  parts: { third: 'a third of the stream', half: 'half the stream', most: 'most of the stream' },
+  what: { oldCode: 'Old code', code: 'Code', idleCode: 'Idle code', gacha: 'Gacha', chat: 'Just your face', inbox: 'Mail' },
+  blank: 'Your face says nothing',
+  worn: 'Chat is tired of {what}',
+  guest: '{guest} is gone', // while what they lifted goes down
+  calm: 'Chat is calming down', // from something that went well, with nothing to put right
   // (user, 2026-12-21) "if you play cheap balls your audience is less interested."
   stake: 'Chat wants a bigger ball',
   // (user, 2026-12-21) "that's when the "Deadwatch excitement" buff wears off": the owner's name for it, under the
@@ -188,6 +206,8 @@ export const WHY_TEXT = {
   fix: {
     code: 'code on stream',
     fill: 'fills the stream',
+    fillIt: 'fills it', // after two keys, where the longer one has no room
+    off: 'takes it off',
     spin: 'drops a ball',
     shoot: 'move and shoot',
     aim: 'aim at them', // autopilot: shots mostly nowhere near anyone

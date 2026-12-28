@@ -27,7 +27,10 @@ export function PhaseScreen() {
     case 'live':
       return (
         <>
-          {s.clock.day === 1 ? <DayOne s={s} /> : <LiveScreen />}
+          {/* Behind the pause card nothing can be pressed, and Tab stays on the card. */}
+          <div style={{ display: 'contents' }} {...(s.clock.paused && { inert: '' })}>
+            {s.clock.day === 1 ? <DayOne s={s} /> : <LiveScreen />}
+          </div>
           {s.clock.paused && <Paused s={s} />}
         </>
       )

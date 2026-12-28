@@ -1,6 +1,6 @@
 // The two endings, put together: who stands where at each beat, what the camera does, and what flies about. Everything
 // is worked out from the second alone (ending.ts has the beats, dance.ts the bodies).
-import { BEAT, LOSS, WIN, WORDS } from './ending'
+import { BEAT, LOSS, WIN, WORDS, stageOf } from './ending'
 import type { EndingFrame, EndingPicture, MakeEnding } from './ending'
 import { bonesOf } from './body'
 import type { Pose } from './body'
@@ -18,7 +18,7 @@ import type { Frame, RGB, V3 } from './mesh'
 import { TRAM, cord, festoon, floor, yard } from './places'
 import { makeStage } from './render'
 import type { Light, Shot, Stage, Still } from './render'
-import { lossWords, roomFor, winWords } from './words'
+import { band, lossWords, winWords } from './words'
 import type { Room } from './words'
 
 /** Along a pixel of the picture to where it meets the upright plane at `z`. */
@@ -86,9 +86,10 @@ interface WinFrame {
 
 function winShot(f: EndingFrame, b: number): WinFrame {
   const { w, h } = f
-  const tall = w / h < 1.15
+  const wide = stageOf(f)
+  const tall = !f.cover && w / h < 1.15
   const feet = h * (tall ? 0.82 : 0.935)
-  const s = Math.min((feet - h * (tall ? 0.24 : 0.17)) / 1.98, (w * 0.95) / 1.72)
+  const s = Math.min((feet - h * (tall ? 0.24 : 0.17)) / 1.98, (wide * 0.95) / 1.72)
   // Round her a little, lower for the landing.
   const land = smooth((b - 29.6) / 0.5)
   const orbit = lerp(0.34 * Math.sin((b - 4) * (Math.PI / 12)), 0, land)
@@ -112,7 +113,8 @@ function winShot(f: EndingFrame, b: number): WinFrame {
     shot: {
       eye: [orbit, up, Math.sqrt(D * D - orbit * orbit)], pitch: 0, yaw: Math.asin(-orbit / D),
         roll: 0.012 * Math.sin(b * Math.PI) * (b < 28 ? 1 : 0),
-      focal, cx: w / 2, cy, w, h, time: b * BEAT, beat: b,
+      // Beside your face, her arms out to the edge of the stage and her name at her other side.
+      focal, cx: f.cover ? wide - s * 0.86 : w / 2, cy, w, h, time: b * BEAT, beat: b,
       key: unit([-0.5, 0.85, 0.75]), keyTint: [1.75, 1.5, 1.2], over: [0.34, 0.42, 0.68], under: [0.22, 0.2, 0.3],
         rim: [0.5, 0.75, 1.25],
       sky: [lin(NIGHT.sky[0]), lin(NIGHT.sky[1]), lin(NIGHT.sky[2])], fog: lin(hex(0x1c2c4c)), haze: 0.028,
@@ -124,18 +126,19 @@ function winShot(f: EndingFrame, b: number): WinFrame {
 const SIGN_LOOK: Slab = { front: hex(0xffc21f), side: hex(0xd1351c), edge: 0.055, edgeTint: hex(0x2a0c14), depth: 0.3,
   bulbs: true }
 
-/** Where YOU WIN fits over the roofs: on one line or two, clear of the corner that is covered. */
+/** Where YOU WIN fits over the roofs: on one line or two. */
 function signIn(f: EndingFrame, under: number): { k: number; lines: { text: string; x: number; y: number }[] } {
   const top = Math.max(5, f.h * 0.03)
   const one = WORDS.won
   const [first, second] = one.split(' ') as [string, string]
-  const a = roomFor(f, top, under, widthOf(one))
+  const a = band(f, top, under)
   const two = Math.max(widthOf(first), widthOf(second))
-  const c = roomFor(f, top, under + f.h * 0.06, two / 2.14)
+  const c = band(f, top, under + f.h * 0.06)
   const k1 = Math.min(a.h * 0.86, (a.w * 0.88) / widthOf(one))
   const k2 = Math.min((c.h * 0.96) / 2.14, (c.w * 0.92) / two)
   if (k2 > k1 * 1.12) {
-    const x = c.x + c.w / 2
+    // Beside your face she stands to the right of it, so that her hands go up past it.
+    const x = c.x + c.w * (f.cover ? 0.41 : 0.5)
     const y = c.y + c.h / 2
     return { k: k2, lines: [{ text: first, x, y: y - k2 * 0.57 }, { text: second, x, y: y + k2 * 0.57 }] }
   }
@@ -145,9 +148,10 @@ function signIn(f: EndingFrame, under: number): { k: number; lines: { text: stri
 /** Her two gloves as the player has always had them, before he knows whose they are. */
 function gloves(kit: Kit, f: EndingFrame, b: number): Shot {
   const { solid, sparks } = kit
-  const focal = Math.min(f.h * 1.12, f.w * 1.05)
+  const wide = stageOf(f)
+  const focal = Math.min(f.h * 1.12, wide * 1.05)
   const shot: Shot = {
-    eye: [0, 1.6, 0.86], pitch: 0, yaw: 0, roll: 0.02 * Math.sin(b * Math.PI), focal, cx: f.w / 2, cy: f.h * 0.46,
+    eye: [0, 1.6, 0.86], pitch: 0, yaw: 0, roll: 0.02 * Math.sin(b * Math.PI), focal, cx: wide / 2, cy: f.h * 0.46,
       w: f.w, h: f.h, time: b * BEAT, beat: b,
     key: unit([0.3, 0.9, 0.5]), keyTint: [1.5, 1.25, 0.95], over: [0.16, 0.2, 0.34], under: [0.1, 0.06, 0.06],
       rim: [0.35, 0.55, 1],
@@ -266,7 +270,7 @@ function win(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean 
   const roof = calm.cy - (calm.focal * (TRAM.top - 0.95)) / (D - TRAM.z)
   // Huge while it lands; then it makes room for the sky.
   const sign = signIn(f, Math.max(f.h * 0.2, roof - f.h * 0.005))
-  const less = lerp(1, sign.lines.length > 1 ? 0.8 : 0.66, smooth((b - 7) / 1))
+  const less = lerp(1, f.cover ? 0.94 : sign.lines.length > 1 ? 0.8 : 0.66, smooth((b - 7) / 1))
   const k = (sign.k * less * (shot.eye[2] - SIGN)) / shot.focal
   const topmost = sign.lines[0]!.y - sign.k / 2
   // It keeps its place in the picture while the camera goes round her.
@@ -391,15 +395,16 @@ interface Fallen {
 /** The eye is on the floor, looking up at them. */
 function lossShot(f: EndingFrame, b: number): Fallen {
   const { w, h } = f
+  const wide = stageOf(f)
   const pitch = 0.16
   // Close for the laugh, back for the chorus line.
   const line = smooth((b - 15.3) / 0.9)
-  let focal = Math.min(h * 1.38, w * 1.75) * lerp(1, 0.88, line)
-  const many = w / h > 1.25 ? 5 : 3
-  if (many === 3) focal = Math.min(focal, w * lerp(1.75, 1.32, line))
+  let focal = Math.min(h * 1.38, wide * 1.75) * lerp(1, 0.88, line)
+  const many = wide / h > 1.25 ? 5 : 3
+  if (many === 3) focal = Math.min(focal, wide * lerp(1.75, 1.32, line))
   const low = h * 0.975
   let cy = low - 0.235 * focal
-  let cx = w / 2
+  let cx = wide / 2
   const hits: readonly (readonly [number, number])[] = [[LOSS.you, 1], [LOSS.lose, 1.6], [LOSS.gone, 1.3],
     ...LOSS.stamps.map((x, i) => [x, 0.8 + 0.2 * i] as const), [LOSS.last + 1.75, 2]]
   for (const [at, k] of hits) {
@@ -425,10 +430,10 @@ function lossShot(f: EndingFrame, b: number): Fallen {
 function slabs(solid: Sink, f: EndingFrame, b: number): void {
   if (b > LOSS.count + 0.6) return
   const steady = lossShot(f, 11).shot
-  Object.assign(steady, { cx: f.w / 2, cy: f.h * 0.975 - 0.235 * steady.focal })
+  Object.assign(steady, { cx: stageOf(f) / 2, cy: f.h * 0.975 - 0.235 * steady.focal })
   const z = -2.5
-  const top = roomFor(f, f.h * 0.03, f.h * 0.47, widthOf('YOU'))
-  const lower = roomFor(f, Math.max(f.h * 0.48, top.y + top.h), f.h * 0.93, widthOf('LOSE'))
+  const top = band(f, f.h * 0.03, f.h * 0.47)
+  const lower = band(f, f.h * 0.48, f.h * 0.93)
   const quit = clamp((b - LOSS.count + 0.7) / 0.9)
   const put = (text: string, r: Room, at: number, from: number): void => {
     const tall = Math.min(r.h * 0.9, (r.w * 0.85) / widthOf(text))
@@ -474,6 +479,7 @@ function chips(solid: Sink, o: V3, s: number, seed: number, n: number, wide: num
 function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean } {
   const { solid } = kit
   const { shot, many } = lossShot(f, b)
+  const wide = stageOf(f)
   slabs(solid, f, b)
   chips(solid, [0, 0.6, -2.4], b - LOSS.you, 11, 26, 3)
   chips(solid, [0, 0.1, -2.2], b - LOSS.lose, 57, 40, 4)
@@ -490,16 +496,18 @@ function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean
       const p = who === 0 ? leaderAt(at) : deadAt(at, who)
       // He stands aside for the number, and puts his foot down on it.
       const beside = who === 0 ? smooth((at - 11.5) / 0.6) * (1 - smooth((at - 15.3) / 0.6)) * Math.min(0.86,
-        (f.w / f.h) * 0.62) : 0
+        (wide / f.h) * 0.62) : 0
       // For the laugh he comes right up, bends over the player, and puts a finger in the lens.
       const near = who === 0 ? smooth((at - 7.3) / 0.7) * (1 - smooth((at - 11.4) / 0.7)) : 0
       const q = { ...p, x: p.x + x + beside + from * (1 - come) * 3.2, z: p.z + z + 0.62 * near }
       if (near <= 0) return q
       const s = bonesOf(q, DEAD).armB.from
-      const aim = unit(sub(add(shot.eye, [0.1, -0.02, 0]), s))
+      // At you: your face where it stands beside him, else whoever looks through the lens.
+      const you = f.cover ? through(shot, f.w * 0.8, f.h * 0.45, 1) : add(shot.eye, [0.1, -0.02, 0])
+      const aim = unit(sub(you, s))
       const jab = 0.69 + 0.05 * laughAt(at, LOSS.laughs)
       const k = DEAD.size
-      return { ...q, bx: lerp(q.bx, (s[0] + aim[0] * jab) / k - q.x + 0.05, near),
+      return { ...q, nyaw: q.nyaw + (f.cover ? 0.4 * near : 0), bx: lerp(q.bx, (s[0] + aim[0] * jab) / k - q.x + 0.05, near),
         by: lerp(q.by, (s[1] + aim[1] * jab) / k - q.up, near), bz: lerp(q.bz, (s[2] + aim[2] * jab) / k - q.z, near) }
     }
     const p = flip ? wrongWay(pose(b), x) : pose(b)
@@ -528,7 +536,7 @@ function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean
   chips(solid, [-0.1, 0.05, 0.1], b - LOSS.gone, 91, 26, 1.6)
 
   // What the player can see of her from in there.
-  const near = Math.min(1, (f.w / f.h) * 0.9)
+  const near = Math.min(1, (wide / f.h) * 0.9)
   herFeet(solid, [0.03, 0.17, 1.62], lerp(0.72, 1, near) * 0.8, 0.05 * past(b, LOSS.gone, 3) * Math.sin(b * 25))
   const g: Frame = { o: [0.62 * near, 0.13, 1.72], x: unit([0.35, 0.05, 0.93]), y: unit([-0.75, 0.3, -0.5]),
     z: [0, 0, 1] }
@@ -545,17 +553,19 @@ function loss(kit: Kit, f: EndingFrame, b: number): { shot: Shot; still: boolean
     const u = clamp(s / land)
     const d = lerp(9, 0.52, u ** 0.55 * 0.35 + 0.65 * u ** 2.6) + 0.05 * past(s, land, 5) * Math.sin((s - land) * 26)
     const [cp, sp] = [Math.cos(shot.pitch), Math.sin(shot.pitch)]
-    const mid = [(f.w / 2 - shot.cx) / shot.focal, -(f.h * 0.5 - shot.cy) / shot.focal] as const
+    const mid = [(wide / 2 - shot.cx) / shot.focal, -(f.h * 0.5 - shot.cy) / shot.focal] as const
     const ray: V3 = [mid[0], mid[1] * cp + sp, mid[1] * sp - cp]
     const face = turned([0, 0, 0], 0, -shot.pitch, 0)
     const at = add(shot.eye, ray, d)
     // As wide as the picture is, so the hole of the O shows most of it.
-    const hole = Math.max(f.w / f.h / 0.72, 1)
-    const o: Frame = { o: at, x: mul(face.x, Math.min(1.7, hole)), y: face.y, z: face.z }
+    const hole = Math.max(wide / f.h / 0.72, 1)
+    // Beside your face the whole word stays on the stage for as long as it fits, and then the O comes on.
+    const on = f.cover ? smooth((u - 0.3) / 0.4) : 1
+    const o: Frame = { o: at, x: mul(face.x, lerp(1, Math.min(1.7, hole), on)), y: face.y, z: face.z }
     const roll = (1 - u) * -1.4
     const [cr, sr] = [Math.cos(roll), Math.sin(roll)]
     const spun: Frame = { ...o, x: add(mul(o.x, cr), o.y, sr), y: add(mul(o.y, cr), o.x, -sr) }
-    word(solid, 'LOSE', { ...spun, o: add(at, spun.x, 0.5) }, 1, { ...SLAB, depth: 0.22, edge: 0 })
+    word(solid, 'LOSE', { ...spun, o: add(at, spun.x, 0.5 * on) }, 1, { ...SLAB, depth: 0.22, edge: 0 })
     if (s > land - 0.35) {
       const ha = laughAt(b, [30, 30.5, 31, 31.5])
       const come = overshoot((s - land + 0.35) / 0.6)
@@ -608,15 +618,16 @@ export const makeEnding: MakeEnding = ({ scene, words }) => {
       c.clearRect(0, 0, f.w, f.h)
       if (!f.won) lossWords(c, f, b)
       else if (b >= WIN.reveal) {
-        const { s, feet } = winShot(f, 16)
+        const { s, feet, shot: { cx } } = winShot(f, 16)
         const pad = Math.max(8, 0.025 * Math.min(f.w, f.h))
-        const tall = f.w / f.h < 1.15
+        const tall = !f.cover && f.w / f.h < 1.15
         const low = feet + s * 0.09
-        const side = f.w / 2 - s * 0.74 - pad
+        // To either side of her; beside your face both on the one side she has left, one after the other.
+        const side = cx - s * (f.cover ? 0.5 : 0.74) - pad
         const card: Room = tall ? { x: pad, y: low, w: f.w * 0.62, h: f.h - low - pad } : { x: pad, y: f.h * 0.62,
           w: side, h: f.h * 0.38 - pad }
-        const row: Room = tall ? { x: pad, y: low, w: f.w - 2 * pad, h: f.h - low - pad } : { x: f.w - pad - side,
-          y: f.h * 0.7, w: side, h: f.h * 0.3 - pad }
+        const row: Room = tall ? { x: pad, y: low, w: f.w - 2 * pad, h: f.h - low - pad } :
+          { x: f.cover ? pad : f.w - pad - side, y: f.h * 0.7, w: side, h: f.h * 0.3 - pad }
         winWords(c, f, b, card, row)
       }
     },

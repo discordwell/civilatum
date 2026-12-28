@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'
 import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
-import { MAX_HP, endMatch, restartRound } from '../../../deadwatch/engine'
+import { MAX_HP, endMatch, newDay, restartRound } from '../../../deadwatch/engine'
 import type { DeadwatchState } from '../../../deadwatch/engine'
 import { dayOne, heldFor } from '../../../sim/dayOne'
 import { lessonsOver } from '../../../sim/systems/intro'
@@ -34,6 +34,7 @@ function sessionFor(s: GameState): DeadwatchSession {
   if (kept.day !== s.clock.day) {
     kept.day = s.clock.day
     kept.session.mouse = false // a day begins with the mouse on the desk
+    newDay(kept.session.match)
   }
   return kept.session
 }

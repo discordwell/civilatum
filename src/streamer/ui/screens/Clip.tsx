@@ -1,5 +1,6 @@
 // The clip of the day, where the stream was, playing over and over. The big scenes play again as they were: a big win, a
-// match won or lost, a crash, ONESHOT. Anything else is a slow move over the still picture of the game it came from.
+// match won or lost, a crash, ONESHOT. Anything else is a slow move over the still picture of the game it came from. With
+// no clip there is your face, which did nothing all day.
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CRASHES } from '../../content/coding'
@@ -8,9 +9,11 @@ import { BIG_WIN_SEC } from '../../gacha/bigwin'
 import { BigWinShow } from '../../gacha/BigWinShow'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { FACE_HEAD, useGrid } from '../desk/grid'
+import { useGrid } from '../desk/grid'
 import { stillOf } from '../desk/stills'
+import { headBox } from '../desk/stream'
 import type { Box } from '../desk/stream'
+import { YouFace } from '../senses/YouFace'
 import { Crash } from '../windows/terminal/scenes/Crash'
 import { OneShot } from '../windows/terminal/scenes/OneShot'
 
@@ -84,8 +87,7 @@ export function ClipPicture({ s }: { s: GameState }) {
   const clip = s.audience.today.clip
   const win = s.gacha.best
   // Your face stands in the right corner all night.
-  const wide = Math.round(g.face * FACE_HEAD)
-  const cover = { x: g.sw - wide, y: g.sh - g.face, w: wide, h: g.face }
+  const cover = headBox(g)
   if (clip && win && clip.kind === win.slot)
     return (
       <div className="sm-clip win">
@@ -94,18 +96,19 @@ export function ClipPicture({ s }: { s: GameState }) {
     )
   if (clip?.kind === 'victory' || clip?.kind === 'defeat')
     return (
-      <div className="sm-clip">
+      <div className="sm-clip match">
         <Match won={clip.kind === 'victory'} streak={s.deadwatch.streak} now={now} cover={cover} />
       </div>
     )
   if (clip?.source === 'terminal' && (clip.kind === 'crash' || clip.kind === 'oneshot')) {
     const words = CRASHES[Number(clip.about)] ?? CRASHES[0]!
     return (
-      <div className="sm-clip">
-        <Again now={now} draw={(sec) => (clip.kind === 'crash' ? <Crash words={words} sec={sec} /> : <OneShot sec={sec} />)} />
+      <div className="sm-clip term">
+        <Again now={now} draw={(sec) => (clip.kind === 'crash' ? <Crash words={words} sec={sec} cover={cover} /> : <OneShot sec={sec} />)} />
       </div>
     )
   }
-  const pic = stillOf(gameOf(s, clip?.kind ?? ''), s)
-  return <div className={`sm-clip${clip ? '' : ' none'}`}>{pic && <img src={pic} alt="" />}</div>
+  if (!clip) return <YouFace className="sm-clip" mood="bored" label="You, all day" />
+  const pic = stillOf(gameOf(s, clip.kind), s, 'big')
+  return <div className="sm-clip">{pic && <img src={pic} alt="" />}</div>
 }

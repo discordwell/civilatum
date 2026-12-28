@@ -1,17 +1,45 @@
 // What of a window's body your face lies over, in the body's own pixels, so that the window plays and writes round it.
+// Null where the body is drawn beside your face already.
 import type { CSSProperties } from 'react'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { slots, underFace } from '../desk/stream'
-import type { Box } from '../desk/stream'
+import { faceBig, faceOver, roomIn, slots } from '../desk/stream'
+import type { Box, Room } from '../desk/stream'
 
 export type Cover = Box
 
-export function camCover(s: GameState, pane: PaneId): Cover | null {
+/** All of what a thing on the stream gives up for your face. */
+export function roomOf(s: GameState, pane: PaneId): Room | null {
   const slot = slots(s).find((x) => x.pane === pane)
-  return slot ? underFace(s, slot) : null
+  return slot ? roomIn(s, slot) : null
 }
 
-/** The same for a style sheet: how far in from the left or the right the bottom of the body is free, and how high the face is. */
-export const faceRoom = (c: Cover | null): CSSProperties =>
-  (c === null ? {} : c.x === 0 ? { '--face-l': `${c.w}px` } : { '--face-r': `${c.w}px`, '--face-rh': `${c.h}px` }) as CSSProperties
+/**
+ * How far what stands at a body's foot keeps from its sides, and from its foot, to be clear of your face, a grown one too:
+ * beside it, or over it where that leaves less than `least` pixels. For its style sheet: --face-l, --face-r and --face-up,
+ * and how high it is on the right, --face-rh, for what stands over it there.
+ */
+export function clearFoot(s: GameState, pane: PaneId, least: number): CSSProperties {
+  const slot = slots(s).find((x) => x.pane === pane)
+  const cover = slot && (faceOver(s, slot) ?? camCover(s, pane))
+  if (!cover) return {}
+  const { x, w, h } = cover
+  const room: Record<string, string> =
+    slot.w - w < least
+      ? { '--face-up': `calc(${Math.round(h * 0.92)}px + 4.6 * var(--t14))` } // over it stands what you say, and the keys that help
+      : x > 8
+        ? { '--face-r': `${w}px`, '--face-rh': `${h}px` }
+        : { '--face-l': `${w}px` }
+  return room
+}
+
+/** Your face has grown over this for a light: nobody needs it now. */
+export function grownOver(s: GameState, pane: PaneId): boolean {
+  const slot = slots(s).find((x) => x.pane === pane)
+  return slot !== undefined && faceBig(s) && faceOver(s, slot) !== null
+}
+
+export function camCover(s: GameState, pane: PaneId): Cover | null {
+  const room = roomOf(s, pane)
+  return room && room.left + room.right === 0 ? room.cover : null
+}

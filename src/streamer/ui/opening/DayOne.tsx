@@ -6,6 +6,7 @@ import { LESSONS, allLearned, lessonOf, lessonsOver } from '../../sim/systems/in
 import type { GameState } from '../../sim/types'
 import { Desk } from '../desk/Desk'
 import { fillDesk } from '../desk/grid'
+import { useAlt } from '../desk/useAlt'
 import { fmtInt } from '../format'
 import { dress } from '../live/LiveScreen'
 import { Clock, Interest, Live, Money, Senses, Viewers } from '../live/TopBar'
@@ -20,6 +21,7 @@ export function DayOne({ s }: { s: GameState }) {
     if (learned) rememberPlayed()
   }, [learned])
   const live = s.clock.phase === 'live'
+  const alt = useAlt(live && !s.clock.paused)
   const lesson = lessonOf(s)
   // Once everything is said, the game takes the line's room.
   const over = live && lessonsOver(s)
@@ -34,6 +36,7 @@ export function DayOne({ s }: { s: GameState }) {
       <Desk
         s={s}
         bar={<Bar s={s} />}
+        alt={alt}
         under={live ? <Lesson s={s} /> : <span />}
         over={!live && <SetUp onReady={goLive} />}
       />

@@ -62,7 +62,7 @@ const GAME_TALK =
   /clanker|heckler|\bgit\b|merge conflict|programmer|\bai\b|no mistakes|fast mode|sweatshop|game you made|has a game|game exists|but the game|forget the game|game studio|\blabs\b|\bthe map\b|release date|goty|tank days|\bhorn\b|wheels|seatbelt|should drive|name a car|jump ramp|on the roof/i
 
 /** What anybody in chat can say any day, for a day-1 pool that was all about code. */
-const ANY_DAY = ['W', 'WW', 'LUL', 'KEKW', 'HUH', 'POGGERS', 'EZ', 'lets go', 'hi chat', 'first']
+const ANY_DAY = ['W', 'WW', 'LUL', 'LOL', 'HUH', 'POGGERS', 'EZ', 'lets go', 'hi chat', 'first']
 
 /** The lines of `pool` chat can say now (every pool has lines that need nothing: content.test.ts). */
 export function sayable(s: GameState, pool: readonly string[]): readonly string[] {

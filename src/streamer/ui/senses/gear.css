@@ -287,19 +287,28 @@
     center / 14px no-repeat;
 }
 
-/* The top bar's popover: the same panel under the microphone and camera icons. */
+/* The top bar's popover: the same panel over the stream (TopBar.tsx gearAt says where). */
 .sm-gear-pop {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  top: calc(var(--bar) + 8px);
+  max-height: calc(var(--rowTop) + var(--row) + var(--pad) - var(--bar) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 900;
   width: 340px;
   padding: 10px;
   border-radius: 12px;
-  background: rgba(14, 24, 28, 0.98);
+  background: #0e181c;
   box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px var(--sm-line-2);
   text-align: left;
   white-space: normal;
+}
+/* The one whose icon was pressed comes first, under the promise. */
+.sm-gear-pop .sm-gear-privacy {
+  order: -2;
+}
+.sm-gear-pop .sm-gear-row.focus {
+  order: -1;
 }
 .sm-gear-pop-head {
   display: flex;
@@ -313,10 +322,7 @@
   font-stretch: var(--sm-wide);
 }
 
-/* The top bar's microphone and camera: buttons that open the gear check under them. */
-.sm-senses {
-  position: relative;
-}
+/* The top bar's microphone and camera: buttons that open the gear check. */
 .sm-sense-btn {
   display: inline-grid;
   place-items: center;
