@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BUGS, FEATURES, TIERS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
-import type { FeatureId, Tier } from '../../../builds'
+import type { FeatureId } from '../../../builds'
 import {
   TOTAL_POINTS,
   bugsOf,
@@ -54,7 +54,6 @@ function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: nu
         input={input}
         bot
         demo
-        demoKey={<StartKey focused={focused} />}
         onTheRoad
         keys={false}
         onReport={() => setRun((r) => r + 1)}
@@ -68,11 +67,7 @@ function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: nu
   )
 }
 
-/**
- * The key that starts a playtest, as the autopilot's tag and a drive key's nudge say it, where the eye is: on the
- * picture, not under it (play3-first: W did nothing until Enter, and a new player held W for 28 s on "AUTOPILOT, Not a
- * playtest" before reading the line over the dock).
- */
+/** The key that starts a playtest, big on the picture where the eye is, for a player who pressed a drive key on autopilot. */
 function StartKey({ focused }: { focused: boolean }) {
   return (
     <>
@@ -167,10 +162,11 @@ function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: bo
       />
       <div className="rb-controls">
         <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
-          <kbd className="sm-key">B</kbd>Report a bug
+          <kbd className="sm-cap">B</kbd>Report a bug
         </button>
-        <button onClick={() => view.current?.quit()}>
-          <kbd className="sm-key">Esc</kbd>Stop
+        {/* There with the pointer, or while Alt is held. */}
+        <button className="stop" onClick={() => view.current?.quit()}>
+          <kbd className="sm-cap">Esc</kbd>Stop
         </button>
         {!focused && <span className="rb-hint">Click to drive</span>}
       </div>
@@ -296,7 +292,7 @@ function NewBuild({ s }: { s: GameState }) {
   )
 }
 
-function Dock({ s }: { s: GameState }) {
+function Dock({ s, focused }: { s: GameState; focused: boolean }) {
   const fs = buildOfTier(s.build.tier).features
   const stamped = fs.filter((f) => s.build.features[f].stamped).length
   const done = s.build.points >= TOTAL_POINTS
@@ -310,7 +306,7 @@ function Dock({ s }: { s: GameState }) {
         <i className="rb-tri" />
         Play
         {unseen && <em className="rb-unseen">NEW</em>}
-        <kbd className="sm-key">↵</kbd>
+        {focused && <kbd className="sm-key">↵</kbd>}
       </button>
       {done && (
         <button
@@ -342,23 +338,6 @@ export function autopilotKey(k: KeyPress, s: GameState): 'play' | 'how' | null {
   if (s.build.playtest) return null
   if (DRIVE_KEYS.test(k.code)) return 'how'
   return k.key === 'Enter' ? 'play' : null
-}
-
-/**
- * On autopilot, which key starts a playtest, said plainly over the dock (play-first10: a player held W, A and D for
- * 28 s while chat said "its just a menu"). A drive key pressed on autopilot flashes it (`nudge` counts them). The
- * Baseplate has no car yet (builds/ladder.ts: look car 'none'), so there it says so rather than "you drive"
- * (verify-hands-w3h-r1).
- */
-function HowToPlay({ tier, focused, nudge }: { tier: Tier; focused: boolean; nudge: number }) {
-  const car = buildOfTier(tier).look.car !== 'none'
-  return (
-    <p key={nudge} className={`rb-how${nudge > 0 ? ' nudge' : ''}`} data-how>
-      Autopilot. {!focused && <kbd className="sm-key">{keyCap('roblox')}</kbd>}
-      {!focused && ' then '}
-      <kbd className="sm-key">↵</kbd> starts a playtest{car ? ': you drive.' : '. An empty plate: no car yet.'}
-    </p>
-  )
 }
 
 export default function RobloxBody({ form, focused }: BodyProps) {
@@ -400,9 +379,7 @@ export default function RobloxBody({ form, focused }: BodyProps) {
           {report && <Report s={s} r={report} />}
           {roomy && !report && <Checklist s={s} />}
           <Before s={s} report={report !== null} />
-          {/* A small window has no room for it under a report: the AUTOPILOT tag and Play say the key. */}
-          {(roomy || !report) && <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />}
-          <Dock s={s} />
+          <Dock s={s} focused={focused} />
         </div>
       )}
     </div>

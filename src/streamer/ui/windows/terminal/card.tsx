@@ -8,12 +8,13 @@ import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import { Hand, Num } from '../../desk/AltKeys'
+import { Fit } from '../../desk/Fit'
 import type { Lift } from '../../desk/Row'
 import { keyCap } from '../../KeyCap'
 import { Answers } from './body'
 import { Crash } from './scenes/Crash'
 import { flashOf } from './events'
-import { Left, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './parts'
+import { Left, More, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './parts'
 import { useTypist } from './typist'
 import { termState, toolParts } from './view'
 
@@ -29,10 +30,16 @@ function nowOf(t: Terminal): string {
 
 const KEEP = 30
 
-/** What it asks, in the largest type that keeps it whole. */
-const bigOf = (text: string): string => `big${text.length > 34 ? ' long' : ''}`
+interface Props {
+  s: GameState
+  pane: TermId
+  loud: boolean
+  /** Beside the open mail: its name and its seconds, or in a square the seconds alone. */
+  size?: 'card' | 'small' | 'square'
+  onLift: Lift
+}
 
-export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameState; pane: TermId; loud: boolean; small?: boolean; onLift: Lift }) {
+export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const typist = useTypist(pane)
   const t = termOf(s, Number(pane.slice(5)))
   if (!t) return null
@@ -42,20 +49,20 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
   const name = jobName(s, t)
   const flash = flashOf(s, t.id)
   const done = !t.job && t.lines.length > 0
-  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${small ? ' small' : ''}`
+  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}`}`
   const press = {
     'data-pane': pane,
     'data-row': pane,
     onPointerDown: (e: React.PointerEvent) => onLift(e, pane),
   }
-  if (small)
+  if (size !== 'card')
     return (
-      <div className={cls} {...press}>
+      <div className={cls} title={name} {...press}>
         <div className="job">
-          <b>{name}</b>
+          {size === 'small' && <b>{name}</b>}
           <Left s={s} t={t} />
         </div>
-        <Num pane={pane} />
+        <Num pane={pane} small />
       </div>
     )
   if (state === 'ask')
@@ -65,7 +72,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
           Allow?
           {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
         </div>
-        <b className={bigOf(t.job!.pass.ask!.command)}>{t.job!.pass.ask!.command}</b>
+        <Fit text={t.job!.pass.ask!.command} />
         <Answers t={t} keys={focused} />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}
@@ -82,7 +89,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
           </span>
           {Math.ceil(turn.left)} s{!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
         </div>
-        <b className="big">{WRONG_TURNS.find((w) => w.id === turn.id)?.turn}</b>
+        <Fit text={WRONG_TURNS.find((w) => w.id === turn.id)?.turn ?? ''} />
         <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}
@@ -98,7 +105,10 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
       {t.job && <Passes t={t} />}
       <p className={`now${hands?.warn ? ' warn' : ''}`} data-nofit>{flash ? `${flash.head} ${flash.line ?? ''}` : hands && (hands.warn || t.prompt.at > 0) ? hands.text : nowOf(t)}</p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
-      <Tools s={s} t={t} typist={typist} />
+      <span className="tools">
+        <More s={s} />
+        <Tools s={s} t={t} typist={typist} />
+      </span>
       {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} />}
       {t.scene?.kind === 'oneshot' && <b className="oneshot">ONESHOT</b>}
       <Num pane={pane} />

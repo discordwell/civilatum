@@ -51,8 +51,10 @@ export function Letter({ s }: { s: GameState }) {
         {m.vars.pay > 0 && <strong>{fmtMoney(m.vars.pay)}</strong>}
       </header>
       <div className="words">
-        <h2>{fill(d.subject, m)}</h2>
-        <p>{fill(d.body, m).replace(/\n+/g, ' ')}</p>
+        <div>
+          <h2>{fill(d.subject, m)}</h2>
+          <p>{fill(d.body, m).replace(/\n+/g, ' ')}</p>
+        </div>
       </div>
       {open ? (
         <footer>

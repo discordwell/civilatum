@@ -1,5 +1,7 @@
 // The crash that has a terminal for fifteen seconds, and knows exactly whose fault it was.
+import type { CSSProperties } from 'react'
 import type { Crash as Words } from '../../../../content/coding'
+import type { Cover } from '../../camCover'
 import './scenes.css'
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, n))
@@ -12,11 +14,20 @@ function restartProgress(sec: number): number {
   return 1
 }
 
+/** What is written stands clear of your face: over it in a narrow terminal, else beside it. */
+function clearOf(cover: Cover | null, over: boolean): CSSProperties {
+  if (!cover) return {}
+  const at = over ? { '--foot': `${cover.h}px` } : cover.x > 8 ? { '--free': `${cover.x - FACE_AIR}px` } : { '--from': `${cover.w}px` }
+  return at as CSSProperties
+}
+/** Between the words' left margin and the face. */
+const FACE_AIR = 34
+
 /**
  * `sec`: seconds since it went down, 0..15, about twenty new values a second.
  * It stands still while the game is paused.
  */
-export function Crash({ words, sec }: { words: Words; sec: number }) {
+export function Crash({ words, sec, cover = null, over = false }: { words: Words; sec: number; cover?: Cover | null; over?: boolean }) {
   const t = Math.max(0, Math.min(15, sec))
   const glitch = t < 0.85 ? 1 - clamp01(t / 0.85) : 0
   const headlineSettle = easeOut(clamp01(t / 0.7))
@@ -25,7 +36,7 @@ export function Crash({ words, sec }: { words: Words; sec: number }) {
   const restart = restartProgress(t)
 
   return (
-    <div className="tmx-crash" role="alert" aria-label={`${words.head} ${words.code}`}>
+    <div className="tmx-crash" style={clearOf(cover, over)} role="alert" aria-label={`${words.head} ${words.code}`}>
       <div className="tmx-crash-tear" aria-hidden style={{ opacity: glitch }}>
         <span
           className="tmx-crash-tear-band tmx-crash-tear-band-one"

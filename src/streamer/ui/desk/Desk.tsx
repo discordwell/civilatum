@@ -86,10 +86,11 @@ interface Props {
   bar: ReactNode
   alt?: boolean
   under?: ReactNode // in the work row's place, on day 1
+  lead?: ReactNode // the row's first card, on day 1
   over?: ReactNode // over the stream, on day 1
 }
 
-export function Desk({ s, bar, alt = false, under, over }: Props) {
+export function Desk({ s, bar, alt = false, under, lead, over }: Props) {
   useGrid()
   const ref = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -178,7 +179,7 @@ export function Desk({ s, bar, alt = false, under, over }: Props) {
       {bar}
       <Stream s={s} alt={alt} onLift={lift} onSeam={seam} />
       {over}
-      {under ?? <Row s={s} onLift={lift} />}
+      {under ?? <Row s={s} onLift={lift} lead={lead} />}
       <ChatColumn s={s} />
       {carried && (
         <>

@@ -1,12 +1,19 @@
 // What of a window's body your face lies over, in the body's own pixels, so that the window plays and writes round it.
+// Null where the body is drawn beside your face already.
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { slots, underFace } from '../desk/stream'
-import type { Box } from '../desk/stream'
+import { roomIn, slots } from '../desk/stream'
+import type { Box, Room } from '../desk/stream'
 
 export type Cover = Box
 
-export function camCover(s: GameState, pane: PaneId): Cover | null {
+/** All of what a thing on the stream gives up for your face. */
+export function roomOf(s: GameState, pane: PaneId): Room | null {
   const slot = slots(s).find((x) => x.pane === pane)
-  return slot ? underFace(s, slot) : null
+  return slot ? roomIn(s, slot) : null
+}
+
+export function camCover(s: GameState, pane: PaneId): Cover | null {
+  const room = roomOf(s, pane)
+  return room && room.left + room.right === 0 ? room.cover : null
 }

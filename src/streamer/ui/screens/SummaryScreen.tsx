@@ -222,9 +222,11 @@ export function SummaryScreen() {
         <i className="mark tr" />
         <i className="mark bl" />
         <i className="mark br" />
-        <div className="sm-you right">
-          <YouFace className="sm-face" cut mood={!clip ? 'bored' : clip.expr === 'away' ? 'neutral' : clip.expr} label="You, in the clip of the day" />
-        </div>
+        {clip && (
+          <div className="sm-you">
+            <YouFace className="sm-face" cut mood={clip.expr === 'away' ? 'neutral' : clip.expr} label="You, in the clip of the day" />
+          </div>
+        )}
       </main>
       <section className="sm-night-row">
         <div className="said">

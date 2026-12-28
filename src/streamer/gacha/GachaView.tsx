@@ -65,6 +65,8 @@ export interface GachaViewProps {
    * left out, the desk's cam corner is assumed (look.md 3: the top-right 228x200 px).
    */
   cover?: Cover | null
+  /** How far a big win's light reaches past the view's sides, in its pixels: to the stream's edge behind your face. */
+  bleed?: { left: number; right: number }
   /** Where the sounds go. Silent without it. */
   audio?: Out | null
 }
@@ -477,6 +479,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       tabIndex={ownKeys ? 0 : undefined}
       onKeyDown={ownKeys ? onKey : undefined}
       data-idle={idle}
+      data-show={show !== null || undefined}
       aria-label="Gacha Gamblor"
     >
       <div className="gg-head">
@@ -510,7 +513,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         )}
         {show && (
           <>
-            <BigWinShow key={show.id} win={show} now={sceneNow} cover={cv} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
+            <BigWinShow key={show.id} win={show} now={sceneNow} cover={cv} bleed={props.bleed} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
             <p className="gg-said" role="status">
               {SLOT_LOOK[show.slot].name}: {money(show.amount)}
             </p>

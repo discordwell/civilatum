@@ -182,3 +182,9 @@ export function steerTail(
   if (p.kind !== 'steer' || k.key === 'Enter') return { tail: null, drop: false }
   return { tail: { text: p.text, left: p.text.length - p.at, ms }, drop: false }
 }
+
+/** Another terminal, for nothing, and the keys to it. None once the desk is full of them, or before the first. */
+export function anotherTerminal(s: GameState): Action[] {
+  const n = s.agents.terminals.length + 1
+  return n < 2 || n > AGENTS.maxTerminals ? [] : [{ type: 'agents/open' }, { type: 'desk/focus', pane: `term:${n as 2 | 3 | 4}` }]
+}

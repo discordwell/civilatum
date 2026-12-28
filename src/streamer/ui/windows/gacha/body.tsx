@@ -15,7 +15,7 @@ import { fmtInt } from '../../format'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
-import { camCover } from '../camCover'
+import { camCover, roomOf } from '../camCover'
 import { stakeSays } from './stake'
 import './toasts'
 
@@ -71,6 +71,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       ownKeys={false}
       keys={focused}
       cover={camCover(s, pane)}
+      bleed={roomOf(s, pane) ?? undefined}
       audio={audio}
     />
   )

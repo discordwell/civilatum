@@ -20,6 +20,8 @@ import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
 import { shoutOut } from './windows/chat/shout'
 import { openWaiting } from './windows/inbox/open'
+import { flipTypingMode } from './windows/terminal/typing'
+import { anotherTerminal } from './windows/terminal/view'
 import { cutTyped, sayKey, typedText } from './say'
 import { act, getState } from './store'
 import { TOAST_MS, toast } from './toasts'
@@ -145,6 +147,16 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) return answerInvite(s, k.code === 'KeyY')
   // A typed shout-out from any window. With no rainbow name in chat it says so (play-first10) and changes nothing.
   if (k.code === 'KeyS' && !k.shift) return shoutOut(s)
+  // The terminals' switches, from any window: each button wears its letter while Alt is held (terminal/parts.tsx).
+  if (s.agents.terminals.length > 0 && !k.shift) {
+    if (k.code === 'KeyF') return [{ type: 'agents/fast', on: !s.agents.fast }]
+    if (k.code === 'KeyP') return s.agents.paused || s.agents.terminals.some((t) => t.job) ? [{ type: 'agents/pause', paused: !s.agents.paused }] : []
+    if (k.code === 'KeyC') return anotherTerminal(s)
+    if (k.code === 'KeyT') {
+      flipTypingMode()
+      return []
+    }
+  }
   const inHand = d.focus !== 'chat' ? d.focus : null // chat has a place of its own and never goes on the stream
   // (play-w3d) Alt+Enter fills the stream with what has the keys and never empties it.
   if (k.code === 'Enter' || k.code === 'NumpadEnter') return inHand ? [{ type: 'desk/air', pane: inHand, zone: 'fill' }] : []

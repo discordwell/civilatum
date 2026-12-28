@@ -1,5 +1,5 @@
 // The clip of the day, where the stream was, playing over and over: a big win as the machine drew it, else a slow move
-// over the still picture of the game its moment came from.
+// over the still picture of the game its moment came from. With no clip there is your face, which did nothing all day.
 import { useState } from 'react'
 import { BIG_WIN_SEC } from '../../gacha/bigwin'
 import { BigWinShow } from '../../gacha/BigWinShow'
@@ -7,7 +7,8 @@ import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { useGrid } from '../desk/grid'
 import { stillOf } from '../desk/stills'
-import { underFace } from '../desk/stream'
+import { headBox } from '../desk/stream'
+import { YouFace } from '../senses/YouFace'
 
 /** One time round. */
 export const CLIP_SEC = BIG_WIN_SEC
@@ -33,13 +34,12 @@ export function ClipPicture({ s }: { s: GameState }) {
   const clip = s.audience.today.clip
   const win = s.gacha.bigWin
   if (clip && win && clip.kind === win.slot) {
-    const cover = underFace(s, { pane: 'gacha', form: 'whole', x: 0, y: 0, w: g.sw, h: g.sh }, g)
     return (
       <div className="sm-clip win">
         <BigWinShow
           win={{ ...win, at: 0 }}
           now={() => ((performance.now() - from) / 1000) % CLIP_SEC}
-          cover={cover}
+          cover={headBox(g)}
           from={() => ({ x: g.sw / 2, y: g.sh * 0.8 })}
           still={reduced()}
           onSlam={() => {}}
@@ -47,6 +47,7 @@ export function ClipPicture({ s }: { s: GameState }) {
       </div>
     )
   }
-  const pic = stillOf(gameOf(s, clip?.kind ?? ''), s)
-  return <div className={`sm-clip${clip ? '' : ' none'}`}>{pic && <img src={pic} alt="" />}</div>
+  if (!clip) return <YouFace className="sm-clip" mood="bored" label="You, all day" />
+  const pic = stillOf(gameOf(s, clip.kind), s, 'big')
+  return <div className="sm-clip">{pic && <img src={pic} alt="" />}</div>
 }

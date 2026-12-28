@@ -1,10 +1,10 @@
 // A terminal on the stream: one Claude Code session at work on VIBESLOP, set large. The job and its seconds, the log with
 // the player's own words big in it, and the line that is typed; what wants the player takes the log's foot in big type.
 // The log writes round your face. Off the stream it is a card (card.tsx). Everything done here is an action.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CRASHES, WRONG_TURNS } from '../../../content/coding'
-import { AGENTS, showingTurn, termOf } from '../../../sim/systems/agents'
+import { AGENTS, promptPower, showingTurn, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
@@ -16,7 +16,7 @@ import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents } from './events'
-import { Left, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './parts'
+import { Left, More, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './parts'
 import { Crash } from './scenes/Crash'
 import { OneShot } from './scenes/OneShot'
 import { useTypist } from './typist'
@@ -33,7 +33,17 @@ function LogLine({ l }: { l: Line }) {
       return (
         <div className="tm-l tool">
           <b>{p.verb}</b>
-          <span className="tm-arg">({p.arg})</span> <Rest text={p.rest} />
+          <span className="tm-arg">
+            (
+            {p.arg.split(/(?<=\/)/).map((x, i) => (
+              <Fragment key={i}>
+                <wbr />
+                {x}
+              </Fragment>
+            ))}
+            )
+          </span>{' '}
+          <Rest text={p.rest} />
         </div>
       )
   }
@@ -105,7 +115,7 @@ function AskCard({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
 export function Answers({ t, keys }: { t: Terminal; keys: boolean }) {
   const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
   return (
-    <span className="two" data-keeps-keys>
+    <span className="sm-yesno" data-keeps-keys>
       <button className="yes" onClick={answer(true)}>
         Yes{keys && <kbd className="sm-cap">1</kbd>}
       </button>
@@ -262,8 +272,10 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const hands = handsSay(s, t, typist)
   // The foot stands beside your face.
   const foot = cover && !over ? (cover.x > 8 ? { marginRight: cover.w } : { marginLeft: cover.w }) : undefined
+  // Over the face there is room for what asks and one line to type, no more.
+  const tight = over && (state === 'ask' || state === 'steer')
   return (
-    <div className="sm-term" ref={box} data-state={state} style={over ? { paddingBottom: cover.h } : undefined}>
+    <div className={`sm-term${tight ? ' tight' : ''}`} ref={box} data-state={state} style={over ? { paddingBottom: cover.h } : undefined}>
       <header className="tm-job" data-grip>
         <b>{jobName(s, t)}</b>
         <Left s={s} t={t} />
@@ -271,13 +283,17 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       <Passes t={t} />
       <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} />
       <div className="tm-foot" style={foot}>
-        <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
+        <PromptLine t={t} typist={typist} focused={focused} keep={tight ? 12 : KEEP} />
         <div className="tm-hands">
-          <span className={hands.warn ? 'warn' : ''}>{hands.text}</span>
+          <span className={hands.warn ? 'warn' : ''}>
+            {t.prompt.at > 0 && `${Math.round(100 * promptPower(t.prompt.at))}% · `}
+            {hands.text}
+          </span>
+          <More s={s} />
           <Tools s={s} t={t} typist={typist} />
         </div>
       </div>
-      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} />}
+      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} cover={cover} over={over} />}
     </div>
   )
 }
