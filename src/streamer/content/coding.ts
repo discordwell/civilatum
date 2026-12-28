@@ -3,9 +3,9 @@
 // - Prompts the game suggests for the player to type, in xQc's voice: per feature, stage and rung, per known bug, the
 //   steer for every wrong turn, any feature at a rung, and the loop's events. Short ones are typed shouts of 12 to 64
 //   characters; long ones are rambles. He is loud and short and misspells nothing on purpose.
-// - What Claude prints. Claude is earnest, literal, and precise about the wrong thing: "4 wheels. Counted twice.", "Flag
-//   reached. Flag unmoved." A line is dry and about a thing one can see. It is never wise and sums nothing up. In a
-//   card a tool line shows only what stands after the brackets, so that has to be funny alone.
+// - What Claude prints. Claude is earnest, literal, and precise about the wrong thing: "4 wheels. Counted twice.",
+//   "Flag reached. Flag unmoved." A line is dry and about a thing one can see. It is never wise and sums nothing up.
+//   In a card a tool line shows only what stands after the brackets, so that has to be funny alone.
 // - What chat says to the terminals' moments that content/chat.ts has no lines for.
 //
 // Nothing comes twice before the rest of its list has been said (sim/systems/agents/words.ts fresh): a list may grow.
@@ -906,8 +906,8 @@ export const FIX_PROMPTS: FixPrompt[] = [
 ]
 
 /**
- * Wrong turns. Claude takes a bad idea seriously, calmly, with a number: here the bad logic is the joke. `turn` fits a small
- * card in large type up to about 55 characters.
+ * Wrong turns. Claude takes a bad idea seriously, calmly, with a number: here the bad logic is the joke. A `turn` of up
+ * to about 55 characters fits a small card in large type.
  */
 export const WRONG_TURNS: WrongTurn[] = [
   {
@@ -1950,12 +1950,12 @@ export const EVENT_REPLIES: Record<ReplyEvent, string[]> = {
 /** A new build is there. */
 export const TIER_REPLIES: Record<Tier, string> = {
   0: 'Baseplate: an empty grey plate and a spawn pad. There is nothing to play yet.',
-  1: 'Trail West is playable: one wagon, two oxen, 16 colours. It goes west.',
+  1: 'Trail West is playable: one wagon, 16 colours, two oxen. The oxen are ready.',
   2: 'CAR GAME (1) is playable: a grey box, four wheels, a flag 90 m away.',
   3: 'Cone Rally is playable: one lap, three gates, 15 cones. I hit none of them. I was not driving.',
   4: 'Flip Lot is playable. The bus is parked at the end of the ramp. Sorry about the bus.',
   5: 'Last Exit is playable. Pack, then drive. The storm does not wait for Grandma.',
-  6: 'MOUSE GAME (1) is playable: one mouse, one cheese. The cars are in the trash, as asked.',
+  6: 'MOUSE GAME (1) is playable: one mouse, one cheese. The cars are in the trash. I kept the trash.',
   7: 'Big Cheese (beta) is playable: the bottom half of the Heap. The top half is still in the trash.',
   8: 'Big Cheese 1.0 is built. Publishing needs a clean playtest on every feature; {left} to go.',
 }
