@@ -30,7 +30,9 @@ function eye(s: State, bug: 'controlsFlip' | 'cameraInside') {
   const flips = bug === 'controlsFlip'
   const [o, k, other] = flips ? [s.odd.over, O.over, s.odd.inside] : [s.odd.inside, O.inside, s.odd.over]
   const age = seconds(s, o.tick)
-  if (o.on ? age < k.on : age < (o.tick ? k.off : k.first) || other.on || s.fall || s.air || nearEdge(s, 7)) return
+  // Upside down one can still see where to jump. From inside the cheese hardly: it is over before he gets there.
+  const room = flips ? 7 : k.on * s.feel.speed * 0.8
+  if (o.on ? age < k.on : age < (o.tick ? k.off : k.first) || other.on || s.fall || s.air || nearEdge(s, room)) return
   Object.assign(o, { on: !o.on, tick: s.tick })
   record(s, flips ? 'whip' : 'swell', 1, 1)
 }
