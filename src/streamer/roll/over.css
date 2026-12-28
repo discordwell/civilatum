@@ -1,0 +1,119 @@
+/* What lies over the picture of Big Cheese: the words, the title, the pause. */
+.roll-view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+}
+.roll-view > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.roll-words {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.roll-words > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.roll-title {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+.roll-title > div {
+  position: absolute;
+}
+.roll-logo {
+  position: absolute;
+  inset: 0;
+  /* Where BIG stands on CHEESE. */
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.roll-title p {
+  position: absolute;
+  left: 0;
+  width: 62%;
+  top: 117%;
+  margin: 0;
+  font-weight: 850;
+  font-stretch: 112%;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  color: #fff6df;
+  -webkit-text-stroke: 0.3em #50182a;
+  paint-order: stroke;
+}
+.roll-blink {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+.roll-old {
+  position: absolute;
+  inset: 0;
+}
+
+.roll-pause {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  background: linear-gradient(255deg, rgb(48 14 34 / 0.86) 12%, rgb(48 14 34 / 0.52) 42%, rgb(48 14 34 / 0) 64%);
+}
+/* Nothing in here is any good: the light is on what is not in here. */
+.roll-pause.stuck {
+  background: rgb(38 10 28 / 0.74);
+}
+.roll-pause ul {
+  position: absolute;
+  right: 5%;
+  top: 7%;
+  display: grid;
+  gap: 0.62em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(16px, min(6.6cqh, 4.4cqw), 46px);
+}
+.roll-pause li {
+  display: flex;
+  justify-content: flex-end;
+}
+.roll-pause button {
+  padding: 0.24em 0.62em 0.3em;
+  font: inherit;
+  font-weight: 900;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: #fff6df;
+  background: #50182a;
+  border: 0;
+  border-radius: 0.32em;
+  box-shadow: 0 0.13em 0 #2f0a1b;
+  cursor: pointer;
+}
+.roll-pause button[data-on] {
+  color: #50182a;
+  background: linear-gradient(#fff672, #ffd529 35%, #ffb313);
+  box-shadow: 0 0 0 0.09em #50182a, 0 0.2em 0 0.09em #c53617, 0 0 0 0.17em #fffbe3, 0 0.24em 0 0.17em #fffbe3;
+  transform: rotate(-2deg) translateX(-0.35em) scale(1.06);
+}
+.roll-pause em {
+  margin-left: 0.4em;
+  font-style: normal;
+  font-weight: 700;
+  opacity: 0.75;
+}

@@ -1,4 +1,5 @@
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { away } from '../catch'
 import { COURSES, gapAt, sectionAt } from '../course'
 import { stand } from '../model'
 import { Distant } from '../props/kit'
@@ -25,7 +26,7 @@ type Run = [from: number, to: number]
 interface Piece { near: Run; far: Run; center: V3; half: V3; wagon: boolean }
 
 // Once the wagon has left the picture, keep its tall roof out of the tower silhouette.
-const behindTower = (shot: Shot, x: number) => x > 224 && shot.size < 24
+const behindTower = (shot: Shot, x: number) => x > 224 && shot.size < 24 && shot.fit > 0.5
 
 /** Project the bounding box on the two screen axes. Keep a margin for shadows cast into the picture.
  * Never guess that the mountain covers something: from above, one sees far more of its back than one thinks. */
@@ -127,7 +128,8 @@ function* build(c: Course) {
       const half: V3 = [r, 3.4, r]
       moving.push((into, over, s, look, shot) => {
         const l = s.things[n]
-        if ((t.kind === 'grandma' || t.kind === 'dog') && behindTower(shot, s.x)) return
+        if (away(s, t.kind)) return
+        if ((t.kind === 'grandma' || t.kind === 'dog') && behindTower(shot, shot.where)) return
         if (t.kind !== 'suitcase' && t.kind !== 'cube' && !l.vy && !visible(shot, center, half)) return
         if (t.kind === 'suitcase' && (l.gone || Math.abs(t.x + l.x - s.x) > 33 && shot.size < 22)) return
         const first = into.n

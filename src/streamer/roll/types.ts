@@ -5,8 +5,9 @@ import type { Shape } from './shape'
 // everybody who reads it agrees. Which files belong together:
 //   the rules           engine, state, things, fall, course, shape, tuning, bot, people, roll.check
 //   the Heap            heap/ (a file a section), toys, shaders, paint
-//   the mouse, the eye  mouse, rider, cheese, effects, catch, camera, ink
-//   round the game      view, hints, sound, music, the title, the pause, words over the picture, and builds/
+//   the mouse, the eye  pose, mouse, head, rider, cheese, effects, camera, ink, and in a fall arcs, clear, tumble, catch
+//   the bugs            faults and flock in the rules; what they draw: glitches, litter, glitcheye, strokes, squeak
+//   round the game      menu, view, hints, title, pause, words, letters, sound, music, and builds/
 //   the page            part, feel
 //   everybody           types, math, model, and bugs: a line a bug, changed by whoever builds it
 // The rules write State and nobody else does. The others read it and draw or play what it says.
@@ -62,6 +63,8 @@ export type ThingKind =
   | 'bar' | 'canvas' | 'cone' | 'car' | 'rail' | 'suitcase' | 'wagon' | 'gust' | 'board' | 'button' | 'flag' | 'cube'
   // these are only there, and some of them do something
   | 'chalk' | 'ox' | 'ducks' | 'grandma' | 'dog' | 'cloud'
+  // jumpGone lays it over every gap and up everything one has to jump (planks.ts); glitches.ts draws it
+  | 'plank'
 
 /** Something standing at its place. The rules let it act, and the picture draws the same list. */
 export interface Thing {
@@ -125,8 +128,8 @@ export type Catcher =
 
 /** A place in the Heap's own space: the angle round it (it goes on growing with the turns), metres from its axis, height. */
 export type Spot = readonly [turn: number, out: number, up: number]
-/** From one place to another; `rise` is how far its middle lies over the straight line. */
-export interface Arc { t0: number; t1: number; from: Spot; to: Spot; rise: number }
+/** From one place to another; `rise` is how far its middle lies over the straight line, `bow` how far outside it (arcs.ts writes both). */
+export interface Arc { t0: number; t1: number; from: Spot; to: Spot; rise: number; bow?: number }
 
 /** Worked out whole as it begins (fall.ts). All its times are seconds from there. */
 export interface Fall {
@@ -142,6 +145,8 @@ export interface Fall {
    * under him at `scoop`. */
   hang: number
   hit: number
+  /** It has thrown him off again; from `hit` until then he is in it (arcs.ts writes this). */
+  leaves: number
   seat: number
   scoop: number
   /** Metres from where he went to where he goes on, and to the lowest place on the way. */
@@ -163,6 +168,17 @@ export interface Moment { tick: number; kind: MomentKind; weight: number; x: num
 export type MomentKind =
   | 'thunk' | 'fall' | 'save' | 'goal'
   | 'land' | 'bonk' | 'boing' | 'honk' | 'splash' | 'cone' | 'case' | 'gust' | 'rail' | 'up'
+  // the bugs', all of weight 1 (bugs of State.odd):
+  | 'pop' // cheeseShrinks: it has its size again
+  | 'quake' // mouseGiant comes down
+  | 'flop' // cannotFall: flat on its face, the one side or the other
+  | 'timber' // tipsAlone: it keels over; and `land` as it lies there
+  | 'nope' // jumpGone: Space came up, and the sign with it
+  | 'moon' // moonJump: off he goes
+  | 'squeak' // a flamingo is hit
+  | 'whip' // controlsFlip: the picture rolls over, or back
+  | 'swell' // cameraInside: the cheese swells over the picture, or shrinks back
+  | 'nudge' // mouseWalks: the cheese has caught up with him
 
 /** What this run has done to a thing of the course: it stands at the same place in State.things as in Course.things. */
 export interface Live {
@@ -181,6 +197,33 @@ export interface Live {
   va: number
 }
 
+/** What the bugs do to a run (faults.ts writes it, glitches.ts and hints read it). Without them all of it stays as it began. */
+export interface Odd {
+  /** cannotFall: which way the flat wheel lies, how fast it goes round, and for how many seconds it has lain. */
+  way: number
+  whirl: number
+  flat: number
+  /** tipsAlone: seconds it has stood; seconds since it began to keel over, null while it does not; to which side. */
+  stood: number
+  faint: number | null
+  side: 1 | -1
+  /** jumpGone: the tick Space last came up for nothing, and where. */
+  nope: number
+  nopeAt: number
+  /** moonJump: he is up there, until he lands; from what height; and how far the wheel is turned out of its place till then. */
+  moon: boolean
+  from: number
+  twist: number
+  /** controlsFlip, cameraInside: whether it is on, and since which tick. */
+  over: { on: boolean; tick: number }
+  inside: { on: boolean; tick: number }
+  /** carLoose: the tick it comes again. */
+  next: number
+  /** flamingos: what has become of each of the flock (flock.ts says where they stand), and how many sit on his helmet. */
+  flock: Live[]
+  birds: number
+}
+
 export interface State {
   course: CourseId
   seed: number
@@ -190,8 +233,11 @@ export interface State {
   tick: number
   /** Seconds for the suitcases, which run slower in a slower climb (things.ts). */
   clock: number
-  /** While a menu is up the run stands still, its ticks too; the menu has a clock of its own. */
-  menu: { kind: 'title' | 'pause' | 'oldBuild'; age: number; pick: number } | null
+  /** While a menu is up the run stands still, its ticks too; the menu has a clock of its own. `refused` is its age when a button
+   * last did nothing (menu.ts writes it). */
+  menu: { kind: 'title' | 'pause' | 'oldBuild'; age: number; pick: number; refused?: number } | null
+  /** The tick a key woke him at the title (menu.ts writes it). */
+  woke: number
 
   // the wheel
   x: number
@@ -241,8 +287,9 @@ export interface State {
   things: Live[]
   gust: { tick: number; side: 1 | -1 } | null
   jury: { tick: number; marks: [number, number, number] } | null
-  /** carLoose: the old car, driving about. */
+  /** carLoose: the old car, driving about. Its x is where on the way it is, y how high it jumps. */
   car: Live | null
+  odd: Odd
 
   // falls
   fall: Fall | null
@@ -300,9 +347,15 @@ export interface Shot {
   /** Metres of picture from top to bottom, and from front to back. */
   size: number
   deep: number
-  /** -1 mirrors the picture (controlsFlip). */
-  flip: 1 | -1
+  /** Where along the way it looks, in a fall not where he is; and how much heap/picture.ts may fit the sets there into it: 1, and
+   * 0 while a fall has its own view (camera.ts writes both). */
+  where: number
+  fit: number
+  /** How far the picture is rolled over, an angle (controlsFlip). It is in vp already; the sky has to follow. */
+  roll: number
   /** 0 to 1: the eye is in the cheese (cameraInside); how dark the sky is (moonJump). */
   inside: number
   night: number
+  /** Where the hub of the wheel is in the picture, 0 to 1 from its left and from its foot, and how far it has turned. */
+  hub: readonly [number, number, number]
 }
