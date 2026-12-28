@@ -8,7 +8,8 @@
    top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, the family's
    lines just over their names, and gauges and names along the bottom. A window that keeps a strip along its bottom
    for its own controls (the Roblox window's Report a bug and Stop) sets --floor to its height on an ancestor, and the
-   bottom row sits above it.
+   bottom row sits above it; one with your face over a bottom corner sets --face-l or --face-r to its width, and the
+   bottom row stands beside it.
 
    A panel marked data-cover (Hud.tsx) is one the bug check counts as hiding what is under it, so its background is
    opaque (verify-builds2-w3e-r2: a fallen cloud showed through the gauges' 90% panel as a grey box while the check
@@ -325,7 +326,7 @@
 }
 .bv-trail-supplies {
   position: absolute;
-  left: 2%;
+  left: calc(2% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px));
   width: 26%;
   min-width: 10em;
@@ -340,7 +341,7 @@
 }
 .bv-faces {
   position: absolute;
-  right: 2%;
+  right: calc(2% + var(--face-r, 0px));
   bottom: calc(3% + var(--floor, 0px));
   display: flex;
   gap: 0.35em;
@@ -513,7 +514,7 @@
 }
 .bv-exit-gauges {
   position: absolute;
-  left: 2%;
+  left: calc(2% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px));
   width: 30%;
   min-width: 12em;
@@ -594,7 +595,7 @@
 }
 .bv-exit-family {
   position: absolute;
-  right: 2%;
+  right: calc(2% + var(--face-r, 0px));
   bottom: calc(3% + var(--floor, 0px));
   display: flex;
   gap: 0.35em;
@@ -687,9 +688,9 @@
    said as the card opens stay readable under it, below the toasts' lane, and left of the cam corner. */
 .bv-card {
   position: absolute;
-  left: 2%;
+  left: calc(2% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px) + 4.6em);
-  width: min(30em, calc(96% - var(--cam-w)));
+  width: min(30em, calc(96% - max(var(--cam-w), var(--face-l, 0px) + var(--face-r, 0px))));
   box-sizing: border-box;
   padding: 0.8em 1em 0.9em;
   border-radius: 0.5em;
@@ -760,7 +761,7 @@
 /* ---- packing */
 .bv-pack {
   position: absolute;
-  left: 2.5%;
+  left: calc(2.5% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px));
   --cell: min(9cqh, 6.5cqw);
   /* As wide as the trunk (six cells and its border): the lines above and below it wrap to that. */
@@ -878,11 +879,11 @@
 /* The family's lines, just over their names and right of the gauges: the lane from 32% to 98%, centred in it. */
 .bv-subtitle {
   position: absolute;
-  left: 65%;
+  left: calc(65% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
   bottom: calc(3% + var(--floor, 0px) + 2.2em);
   transform: translateX(-50%);
   width: max-content;
-  max-width: calc(62% - 1em);
+  max-width: calc(62% - 1em - var(--face-l, 0px) - var(--face-r, 0px));
   margin: 0;
   padding: 0.2em 0.7em;
   border-radius: 0.3em;
@@ -1004,6 +1005,27 @@
 }
 .bv-card-again {
   color: #ff3d4a;
+}
+
+/* Half a stream with your face in a corner has no room for the family beside the gauges: they stand in a line over them,
+   and what they say and the stop card over that. */
+@container (max-width: 640px) {
+  .bv-exit-family,
+  .bv-faces {
+    left: calc(2% + var(--face-l, 0px));
+    right: auto;
+    bottom: calc(3% + var(--floor, 0px) + 5.2em);
+  }
+  .bv-subtitle {
+    left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
+    bottom: calc(3% + var(--floor, 0px) + 7.4em);
+    max-width: calc(96% - 1.4em - var(--face-l, 0px) - var(--face-r, 0px));
+  }
+  .bv-trailWest .bv-card,
+  .bv-lastExitBeta .bv-card,
+  .bv-lastExit .bv-card {
+    bottom: calc(3% + var(--floor, 0px) + 9.4em);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

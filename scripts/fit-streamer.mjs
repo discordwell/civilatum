@@ -23,6 +23,8 @@ const HAND = `
   const light = (feeling) => { s.lights.on = { feeling, cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 } }
   const show = (pane) => { act({ type: 'desk/show', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
+  const pair = (a, b) => { show(b); show(a); act({ type: 'desk/air', pane: a, zone: 'left' }); act({ type: 'desk/air', pane: b, zone: 'right' }); act({ type: 'desk/focus', pane: a }) }
+  const call = () => { const at = s.clock.sec; s.guests.visit = { guest: s.guests.next, startedAt: at, endsAt: at + 180, hello: false, nextAt: at + 2, open: null, answered: 0, misread: 0, missed: 0 } }
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -55,6 +57,13 @@ const DESKS = [
   ['agents', 'a crash', "calm(); layout(1, 'term:1'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
   ['agents', 'a crash in the row', "calm(); show('gacha'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
   ['agents', 'a guest at the door', "calm(); show('deadwatch'); s.guests.meter = 100"],
+  ['agents', 'a guest at the door, four terminals', "calm(); act({ type: 'agents/open' }); show('deadwatch'); s.guests.meter = 100"],
+  ['midRun', 'a guest on call', "layout(1, 'gacha'); call()"],
+  ['midRun', 'Flip Lot beside Gacha at the right', "s.guests.visit = null; pair('roblox', 'gacha')"],
+  ['midRun', 'Deadwatch beside Gacha at the right', "pair('deadwatch', 'gacha')"],
+  ['midRun', 'Flip Lot on a third beside Gacha', "pair('roblox', 'gacha'); act({ type: 'desk/cut', pane: 'roblox', by: -1 })"],
+  ['midRun', 'Auto-Spin on half the stream', "s.gacha.autoOwned = true; s.gacha.auto = false; layout(1, 'gacha')"],
+  ['midRun', 'a playtest beside Gacha at the right', "pair('roblox', 'gacha'); act({ type: 'build/playtest' })"],
   ['lateRun', 'a question over your face', "layout(2, 'term:1'); ask(T[0])"],
   ['lateRun', 'a wrong turn over your face', "layout(2, 'term:1'); turn(T[0])"],
   ['lateRun', 'a light over a narrow terminal', "layout(2, 'term:1'); ask(T[0]); light('happy')"],
@@ -115,6 +124,7 @@ function look(least) {
       if (r.bottom > card.getBoundingClientRect().bottom + 1) say(x, 'out of its card')
     })
   }
+  for (const el of document.querySelectorAll('.sm-yesno button, .gg-ctl button')) if (el.scrollWidth > el.clientWidth + 1) say(el, 'words out of their button')
   // Everything in the work row is there to be read and pressed.
   const row = document.querySelector('.sm-row-work')?.getBoundingClientRect()
   for (const el of document.querySelectorAll('[data-row]')) if (row && el.getBoundingClientRect().height < row.height * 0.26) out.push(`a strip in the row: ${el.dataset.row}`)
@@ -127,10 +137,10 @@ function look(least) {
     const over = el.closest('.tm-log').getBoundingClientRect().top - el.getBoundingClientRect().top
     if (over > 2) say(el, `a question cut by ${Math.round(over)} px`)
   }
-  // Your face, but for the air beside its shoulders, lies over nothing the hands are at.
+  // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you)
-    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-mood.worn')) {
+    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .rb-dock, .rb-controls button, .sm-mood.worn')) {
       const r = el.getBoundingClientRect()
       const air = you.width * 0.14
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')

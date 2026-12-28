@@ -1,6 +1,6 @@
 // The Roblox window: VIBESLOP's current build (builds.md 2; look.md 4 and 9). With no playtest it runs
-// the build on autopilot, so the window is worth putting on stream, with a Play button bottom-left (the top-left is the
-// build's own HUD, the top-right the facecam's corner). Play starts a playtest: the current tier's build with exactly
+// the build on autopilot, so the window is worth putting on stream, with a Play button bottom-left, clear of your face
+// (the top-left is the build's own HUD). Play starts a playtest: the current tier's build with exactly
 // the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug; the
 // report comes back here as the sim filed it. Publish waits at the end.
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -27,7 +27,7 @@ import { keyCap } from '../../KeyCap'
 import { lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
 import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
-import { camCover } from '../camCover'
+import { camCover, clearFoot, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { NEWS_SEC, closeReport, installBuildEvents, lastReport, newBuild } from './events'
@@ -292,7 +292,7 @@ function NewBuild({ s }: { s: GameState }) {
   )
 }
 
-function Dock({ s, focused }: { s: GameState; focused: boolean }) {
+function Dock({ s, focused, bare }: { s: GameState; focused: boolean; bare: boolean }) {
   const fs = buildOfTier(s.build.tier).features
   const stamped = fs.filter((f) => s.build.features[f].stamped).length
   const done = s.build.points >= TOTAL_POINTS
@@ -308,7 +308,7 @@ function Dock({ s, focused }: { s: GameState; focused: boolean }) {
         {unseen && <em className="rb-unseen">NEW</em>}
         {focused && <kbd className="sm-key">↵</kbd>}
       </button>
-      {done && (
+      {done && !bare && (
         <button
           className={`rb-publish${ready ? ' ready' : ''}`}
           onClick={() => act({ type: 'build/publish' })}
@@ -319,10 +319,12 @@ function Dock({ s, focused }: { s: GameState; focused: boolean }) {
           <kbd className="sm-key">P</kbd>
         </button>
       )}
-      <span className="rb-what">
-        <b>{TIERS[s.build.tier]!.title}</b>
-        {fs.length > 0 && <small>{`${stamped} of ${fs.length} stamped`}</small>}
-      </span>
+      {!bare && (
+        <span className="rb-what">
+          <b>{TIERS[s.build.tier]!.title}</b>
+          {fs.length > 0 && <small>{`${stamped} of ${fs.length} stamped`}</small>}
+        </span>
+      )}
     </div>
   )
 }
@@ -340,7 +342,12 @@ export function autopilotKey(k: KeyPress, s: GameState): 'play' | 'how' | null {
   return k.key === 'Enter' ? 'play' : null
 }
 
-export default function RobloxBody({ form, focused }: BodyProps) {
+/** Play and the build's name, or Report a bug and Stop, need this much beside your face; with less they stand over it. */
+const LEAST_BESIDE = 230
+/** Play alone, while your face has grown over the rest for a light. */
+const PLAY_BESIDE = 100
+
+export default function RobloxBody({ pane, form, focused }: BodyProps) {
   const s = useGame()
   const pt = s.build.playtest
   const [nudge, setNudge] = useState(0)
@@ -356,10 +363,11 @@ export default function RobloxBody({ form, focused }: BodyProps) {
     if (does === 'play' && !k.repeat) act({ type: 'build/playtest' })
     return does !== null
   })
-  const report = lastReport(s)
-  const roomy = form === 'whole' || form === 'wide'
+  const grown = grownOver(s, pane) && form !== 'whole'
+  const report = grown ? null : lastReport(s)
+  const roomy = !grown && (form === 'whole' || form === 'wide')
   return (
-    <div className={`sm-roblox${pt ? ' playing' : ''}`}>
+    <div className={`sm-roblox${pt ? ' playing' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : LEAST_BESIDE)}>
       {pt ? (
         <Play
           key={pt.seed}
@@ -368,7 +376,7 @@ export default function RobloxBody({ form, focused }: BodyProps) {
           focused={focused}
           keys={playtestHasKeys(s, focused)}
           paused={s.clock.paused}
-          cover={camCover(s, 'roblox')}
+          cover={camCover(s, pane)}
         />
       ) : (
         <Idle s={s} focused={focused} nudge={nudge} />
@@ -378,8 +386,8 @@ export default function RobloxBody({ form, focused }: BodyProps) {
         <div className="rb-over">
           {report && <Report s={s} r={report} />}
           {roomy && !report && <Checklist s={s} />}
-          <Before s={s} report={report !== null} />
-          <Dock s={s} focused={focused} />
+          {!grown && <Before s={s} report={report !== null} />}
+          <Dock s={s} focused={focused} bare={grown} />
         </div>
       )}
     </div>
