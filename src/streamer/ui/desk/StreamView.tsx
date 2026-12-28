@@ -4,12 +4,10 @@
 import { memo, useEffect, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { firstDesk } from '../../sim/dayOne'
-import { AUDIENCE } from '../../sim/systems/audience'
 import { kindOf, shownOn } from '../../sim/systems/desk'
 import type { PaneId } from '../../sim/systems/desk/types'
 import { handsOnGame } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
-import { fmtTimer } from '../format'
 import { keyCap } from '../KeyCap'
 import { leaving } from '../live/loud'
 import { paneTitle } from '../panes'
@@ -69,19 +67,12 @@ function Part({ s, slot, alt, onLift }: { s: GameState; slot: Slot; alt: boolean
   )
 }
 
-/** Nothing on the stream yet. On day 2, the first with a desk to fill, it says what goes here and how long chat waits. */
+/** Nothing on the stream yet. On day 2, the first with a desk to fill, it says what goes here. */
 function Standby({ s }: { s: GameState }) {
-  const first = firstDesk(s)
-  const wait = s.clock.phase === 'live' ? AUDIENCE.firstDeskGraceSec - s.clock.sec : 0
   return (
     <div className="sm-standby" data-frame-empty>
       <h1>This is streaming.</h1>
-      {first && <p>Viewers see what you put here. Drag something up.</p>}
-      {first && wait > 0 && (
-        <p className="wait" data-grace>
-          Chat waits <b>{fmtTimer(wait)}</b> for the show to start.
-        </p>
-      )}
+      {firstDesk(s) && <p>Viewers see what you put here. Drag something up.</p>}
     </div>
   )
 }

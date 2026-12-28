@@ -227,9 +227,6 @@
   font-size: var(--t20);
   line-height: 1.35;
 }
-.sm-standby p b {
-  color: var(--sm-text);
-}
 
 /* ---------- the state of the stream is in the stream ---------- */
 /* Hot: chat loves it, and the room warms. */
