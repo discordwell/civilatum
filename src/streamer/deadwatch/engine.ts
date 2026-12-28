@@ -210,6 +210,8 @@ export interface Loot {
 export interface DeadwatchState {
   seed: number
   rng: number
+  /** No blow takes the last of the player's health: while day 1's lessons talk over the match, nobody goes down. */
+  mercy: boolean
   /** Engine seconds since the state was made. Rounds and matches follow one another on this one clock. */
   t: number
   steps: number
@@ -377,6 +379,7 @@ export function createDeadwatch(opts: { seed: number; streak?: number }): Deadwa
   return {
     seed: opts.seed,
     rng: opts.seed | 0,
+    mercy: false,
     t: 0,
     steps: 0,
     round: 1,
@@ -415,6 +418,17 @@ export function endMatch(s: DeadwatchState, won: boolean): void {
   s.moments.push({ at: s.t, kind: won ? 'victory' : 'defeat', valence: won ? 1 : -1, size: 5 })
   // Nothing is between two steps while the clock stands still.
   for (const x of [s.player, ...s.ghouls]) Object.assign(x, { px: x.x, pz: x.z })
+}
+
+/**
+ * The round again from its start, for hands that were taken off it (day 1's lesson about your face): the player whole and
+ * where a match begins, nobody else in the building, and the wave due at the next step. What was earned stays.
+ */
+export function restartRound(s: DeadwatchState): void {
+  Object.assign(s, {
+    ...{ phase: 'intro', phaseAt: s.t - INTRO_SEC, player: { ...freshPlayer(s.t), triggerHeld: true } },
+    ...{ ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0 },
+  } satisfies Partial<DeadwatchState>)
 }
 
 /**
@@ -916,7 +930,7 @@ function blow(s: DeadwatchState, g: Ghoul, dist: number, events: DeadwatchEvent[
   const from = Math.atan2(g.x - pl.x, -(g.z - pl.z))
   const facing = Math.abs(wrap(from + Math.PI - g.yaw))
   if (s.phase === 'down' || s.t < pl.invulnUntil || dist > k.reach + 0.3 || facing > 1) return
-  const damage = Math.min(pl.hp, Math.round(k.damage * (part === 'head' ? HEAD_BLOW : 1)))
+  const damage = Math.min(s.mercy ? pl.hp - 1 : pl.hp, Math.round(k.damage * (part === 'head' ? HEAD_BLOW : 1)))
   pl.hp -= damage
   pl.lastHurtAt = s.t
   pl.hurtFrom = from

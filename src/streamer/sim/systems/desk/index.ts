@@ -37,6 +37,11 @@ export function fillFace(s: GameState, fill: boolean): void {
   if (s.desk.faceFills !== fill) applyDeskAction(s.desk, { type: 'desk/show', pane: 'facecam' })
 }
 
+/** The keys go to `pane`, whoever has them: day 1's lessons take them and give them back. */
+export function giveKeys(s: GameState, pane: PaneId): void {
+  if (s.desk.focus !== pane) applyDeskAction(s.desk, { type: 'desk/focus', pane })
+}
+
 /** A pane appears on the desk: the Roblox window with the first build, a terminal as it opens. The first terminal has the keys. */
 export function addPane(s: GameState, pane: PaneId): void {
   addTo(s.desk, pane)

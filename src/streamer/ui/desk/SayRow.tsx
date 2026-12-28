@@ -2,10 +2,11 @@
 // keyboard always works (SPEC section 6, item 1). While chat has focus, what the player types fills the line and
 // Enter has it said, word by word; a microphone's talking shows here too. A line worth saying is offered in grey, and
 // a shout-out's paints the name it goes to. The face keys (= and -) shout a word here for a moment, the way he would.
-// A call-out (T in a game) shows here as it is said.
+// A call-out (T in a game) shows here as it is said. While a lesson of day 1 waits for a name, it is the loud thing.
 import { useEffect, useState } from 'react'
 import { REACTION_WORDS } from '../../content/chat'
 import { SAY_TEXT } from '../../content/screens'
+import { heldFor } from '../../sim/dayOne'
 import { MicBars } from '../live/MicBars'
 import { calloutLine, shoutLapsed, useSayLine } from '../say'
 import { speaking } from '../senses/typed'
@@ -67,6 +68,19 @@ export function SayRow({ focused }: { focused: boolean }) {
   const gone = called === null ? shoutLapsed(s) : null
   // What is left of the offered line once its beginning is typed; any other words put it away.
   const rest = offer && offer.text.toLowerCase().startsWith(typed.toLowerCase()) ? offer.text.slice(typed.length) : ''
+  if (micOff && offer?.to !== undefined && heldFor(s) === Infinity)
+    return (
+      <div className="sm-say focus lesson" data-say data-unsaid={unsaid || undefined}>
+        <span className="sm-say-line">
+          <b className="sm-say-typed">
+            <Painted text={typed} name={offer.to} />
+          </b>
+          <i className="sm-caret" />
+          <span>{rest}</span>
+        </span>
+        <kbd className={`sm-cap${rest === '' ? ' ready' : ''}`}>{rest === '' ? SAY_TEXT.enter : SAY_TEXT.anyKey}</kbd>
+      </div>
+    )
   return (
     <div
       className={`sm-say${focused ? ' focus' : ''}${talking && !unsaid ? ' talking' : ''}`}

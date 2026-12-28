@@ -1,41 +1,64 @@
 // Streaming 101: the four things a streamer does, one at a time, live, on day 1. Each is learned by doing it, and chat
-// answers at once. The words are the screen's (ui/opening/Lesson.tsx).
+// answers at once. No lesson works against the game it interrupts: it holds it or takes it away whole, and hands it back
+// with the keys, counted in. The words are the screen's (ui/opening/Lesson.tsx).
 import { dayOne } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
-import { keyViewer } from '../chat'
+import { CHAT, keyViewer } from '../chat'
 import { CLOCK, jumpTo } from '../clock'
-import { fillFace } from '../desk'
+import { fillFace, giveKeys, isGamePane, shownOn } from '../desk'
 import { light, off } from '../lights'
-import { handsPlaying } from '../senses'
 import type { Lesson } from './types'
 
 export const LESSONS: readonly Lesson[] = ['game', 'face', 'superchat', 'subscriber']
 
-const INTRO = {
-  playSec: 10, // of play, for "play a game"
-  beatSec: 4, // between lessons
+export const INTRO = {
+  balls: 3, // the third ball at Gacha Gamblor, or the first kill in Deadwatch, is "play a game"
+  playSec: 30, // or this long with one on the stream
   tellSec: 11, // to read what the face lesson is about
   holdSec: 1.5, // of the right face under each light
   paid: 500,
   months: 61,
-  restSec: 90, // what is left of the day once everything is learned
+  countInSec: 2, // before a game a lesson hands back plays again
+  // From a lesson learned to the next one: a beat for chat, and once a game is handed back, time to play it. After the last
+  // it is how long "That's streaming." stands.
+  beatSec: { game: 3, face: 10, superchat: 7, subscriber: 5 } satisfies Record<Lesson, number>,
+  restSec: 30, // of the day, once that line has gone
 }
 
-/** What day 1 is teaching now; null between lessons, once all are learned, and on every other day. */
+/** What day 1 is teaching now; null between lessons, under a game's own light, once all are learned, and on every other day. */
 export function lessonOf(s: GameState): Lesson | null {
   if (!dayOne(s) || s.clock.phase !== 'live' || s.clock.sec < s.intro.nextAt) return null
+  if (s.lights.on && s.lights.on.cue !== 'lesson') return null
   return LESSONS[s.intro.learned.length] ?? null
 }
+
+export const allLearned = (s: GameState): boolean => s.intro.learned.length >= LESSONS.length
+
+/** Everything is learned and said: the rest of day 1 is a stream like any other. */
+export const lessonsOver = (s: GameState): boolean => allLearned(s) && s.clock.sec >= s.intro.nextAt
 
 function learn(s: GameState, lesson: Lesson): void {
   const i = s.intro
   i.learned.push(lesson)
-  i.nextAt = s.clock.sec + INTRO.beatSec
   emit(s, { type: 'intro/learned', lesson })
-  if (i.learned.length < LESSONS.length) return
-  emit(s, { type: 'intro/done' })
-  jumpTo(s, CLOCK.liveSec - INTRO.restSec)
+  if (allLearned(s)) {
+    emit(s, { type: 'intro/done' })
+    jumpTo(s, CLOCK.liveSec - INTRO.restSec - INTRO.beatSec[lesson])
+    // The next name comes once that line has gone, and not with the jump.
+    s.chat.nextRainbow = Math.max(s.chat.nextRainbow, s.clock.sec + 2 * INTRO.beatSec[lesson])
+  }
+  i.nextAt = s.clock.sec + INTRO.beatSec[lesson]
+  if (lesson !== 'game') handBack(s)
+}
+
+/** The game the lesson interrupted has the keys again, and plays once it is counted in. */
+function handBack(s: GameState): void {
+  const game = shownOn(s.desk).find(isGamePane)
+  s.intro.holds = false
+  if (!game) return
+  giveKeys(s, game)
+  s.intro.playsAt = s.clock.sec + INTRO.countInSec
 }
 
 /**
@@ -67,13 +90,27 @@ function faceLesson(s: GameState, dt: number): void {
   }
 }
 
+/**
+ * A viewer whose name is to be said. The game waits, and so do they; without a microphone the Say box has the keys, whatever
+ * is clicked meanwhile.
+ */
+function nameLesson(s: GameState, why: { paid: number } | { months: number }): void {
+  if (!s.intro.holds) keyViewer(s, why)
+  s.intro.holds = true
+  if (s.chat.rainbow) s.chat.rainbow.until = s.clock.sec + 2 * CHAT.rainbowSec
+  if (s.senses.config.mic === 'off') giveKeys(s, 'chat')
+}
+
 /** The player has read it: on to the green light. */
 export const skipTold = (s: GameState): void => void (s.intro.face.sec = Math.max(s.intro.face.sec, INTRO.tellSec))
 
 export const introSystem: System = {
   id: 'intro',
   init(s) {
-    s.intro = { learned: [], nextAt: 0, playedSec: 0, face: { step: 'told', sec: 0 }, paid: INTRO.paid, months: INTRO.months }
+    s.intro = {
+      ...{ learned: [], nextAt: 0, playedSec: 0, balls: 0, face: { step: 'told', sec: 0 } },
+      ...{ holds: false, playsAt: 0, paid: INTRO.paid, months: INTRO.months },
+    }
   },
   onGoLive(s) {
     if (dayOne(s)) s.intro.nextAt = 2
@@ -82,16 +119,17 @@ export const introSystem: System = {
     const i = s.intro
     switch (lessonOf(s)) {
       case 'game':
-        if (handsPlaying(s) && (i.playedSec += dt) >= INTRO.playSec) learn(s, 'game')
+        if (shownOn(s.desk).some(isGamePane)) i.playedSec += dt
+        if (s.deadwatch.today.kills > 0 || i.balls >= INTRO.balls || i.playedSec >= INTRO.playSec) learn(s, 'game')
         return
       case 'face':
         faceLesson(s, dt)
         return
       case 'superchat':
-        if (!s.chat.rainbow) keyViewer(s, { paid: i.paid })
+        nameLesson(s, { paid: i.paid })
         return
       case 'subscriber':
-        if (!s.chat.rainbow) keyViewer(s, { months: i.months })
+        nameLesson(s, { months: i.months })
     }
   },
   handle(s, a) {
@@ -102,5 +140,6 @@ export const introSystem: System = {
   onEvent(s, ev) {
     const lesson = lessonOf(s)
     if (ev.type === 'chat/shoutout' && (lesson === 'superchat' || lesson === 'subscriber')) learn(s, lesson)
+    if (ev.type === 'money/in' && ev.kind === 'gacha' && lesson === 'game') s.intro.balls++
   },
 }

@@ -7,6 +7,7 @@
 import type { DeadwatchStatus } from '../../../deadwatch/report'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
+import { dayOne, heldFor } from '../../dayOne'
 import { feedAudience, openMoment } from '../audience'
 import { light } from '../lights'
 import { DEADWATCH } from './tuning'
@@ -30,12 +31,17 @@ function awayNow(s: GameState, status: DeadwatchStatus): boolean {
   return status.kind === 'idle' && status.why === 'unfocused' && from !== null && s.clock.sec - from < DEADWATCH.awaySec
 }
 
-/** Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. */
+/**
+ * Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. Nor are they while
+ * a lesson of day 1 holds the match or counts it in.
+ */
 export function deadwatchStarting(s: GameState): boolean {
   const { airFrom, last } = s.deadwatch
   // The tick it goes on stream, chat speaks before this system has seen it there.
   if (airFrom === null) return s.audience.share.deadwatch > 0
-  return s.clock.sec - airFrom < DEADWATCH.staleSec && (last === null || last.at < airFrom)
+  const held = heldFor(s)
+  const from = Math.max(airFrom, dayOne(s) ? s.intro.playsAt : 0)
+  return held > 0 || (s.clock.sec - from < DEADWATCH.staleSec && (last === null || last.at < from))
 }
 
 function feed(s: GameState): void {

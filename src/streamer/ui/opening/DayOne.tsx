@@ -1,25 +1,32 @@
 // Day 1's screen. (user, 2026-12-22) "You log in and you see a window showing what you're streaming and your chat." The
 // desk of every other day, with nothing on it yet but those two; under the stream, the one thing to learn now.
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { playedBefore, rememberPlayed, useChannel } from '../../identity/record'
-import { LESSONS, lessonOf } from '../../sim/systems/intro'
+import { LESSONS, allLearned, lessonOf, lessonsOver } from '../../sim/systems/intro'
 import type { GameState } from '../../sim/types'
 import { Desk } from '../desk/Desk'
+import { fillDesk } from '../desk/grid'
+import { fmtInt } from '../format'
 import { dress } from '../live/LiveScreen'
-import { Interest, Live, Money, Senses, Viewers } from '../live/TopBar'
+import { Clock, Interest, Live, Money, Senses, Viewers } from '../live/TopBar'
 import { act } from '../store'
-import { FaceCheck } from './FaceCheck'
 import { Lesson } from './Lesson'
 import { SetUp } from './SetUp'
 import './opening.css'
 
 export function DayOne({ s }: { s: GameState }) {
-  const learned = s.intro.learned.length >= LESSONS.length
+  const learned = allLearned(s)
   useEffect(() => {
     if (learned) rememberPlayed()
   }, [learned])
   const live = s.clock.phase === 'live'
   const lesson = lessonOf(s)
+  // Once everything is said, the game takes the line's room.
+  const over = live && lessonsOver(s)
+  useLayoutEffect(() => {
+    fillDesk(over)
+    return () => fillDesk(false)
+  }, [over])
   const goLive = (): void => act({ type: 'clock/goLive' })
   const { className, style } = dress(s)
   return (
@@ -28,7 +35,7 @@ export function DayOne({ s }: { s: GameState }) {
         s={s}
         bar={<Bar s={s} />}
         under={live ? <Lesson s={s} /> : <span />}
-        over={live ? <FaceCheck s={s} /> : <SetUp onReady={goLive} />}
+        over={!live && <SetUp onReady={goLive} />}
       />
     </div>
   )
@@ -59,7 +66,7 @@ function Bar({ s }: { s: GameState }) {
       ) : (
         <>
           <b className="d1-name">{name}</b>
-          <span className="d1-off">Offline</span>
+          <span className="d1-off">Offline. {fmtInt(s.audience.viewers)} waiting.</span>
         </>
       )}
       <span className="sm-bar-say" />
@@ -68,10 +75,15 @@ function Bar({ s }: { s: GameState }) {
           <Senses s={s} />
         </span>
       )}
-      {live && n >= LESSONS.length && (
-        <button className="d1-link" onClick={() => act({ type: 'clock/endStream' })}>
-          End stream
-        </button>
+      {live && lessonsOver(s) && (
+        <>
+          <button className="d1-link" onClick={() => act({ type: 'clock/endStream' })}>
+            End stream
+          </button>
+          <span className="d1-in">
+            <Clock s={s} />
+          </span>
+        </>
       )}
       {!live && playedBefore() && (
         <button className="d1-link" onClick={() => act({ type: 'clock/skipTutorial' })}>

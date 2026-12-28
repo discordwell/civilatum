@@ -14,8 +14,9 @@ export const clockSystem: System = {
     s.clock = { day: 1, phase: 'offline', sec: 0, paused: false, ending: null, endedBy: null, deadStreak: 0, score: null }
   },
   tick(s, dt) {
-    s.clock.sec = Math.min(CLOCK.liveSec, s.clock.sec + dt)
-    if (s.clock.sec >= CLOCK.liveSec) endStreamSoon(s, 'time')
+    const c = s.clock
+    c.sec += dt
+    if (c.sec >= CLOCK.liveSec && (c.sec >= CLOCK.liveSec + CLOCK.overSec || !inTheMiddle(s))) endStreamSoon(s, 'time')
   },
   handle(s, a) {
     if (a.type !== 'clock/pause') return false
@@ -31,6 +32,7 @@ export const clockSystem: System = {
   // lost the channel and day 20 ended unpublished lost the season.
   onDayEnd(s) {
     const c = s.clock
+    c.sec = Math.min(c.sec, CLOCK.liveSec) // the stream that ran over its midnight ended at it
     if (c.endedBy === 'won') {
       c.phase = 'won'
       c.score = { day: c.day, sec: c.sec }
@@ -40,6 +42,13 @@ export const clockSystem: System = {
     c.deadStreak = c.endedBy === 'dead' ? c.deadStreak + 1 : 0
     c.phase = 'summary'
   },
+}
+
+/** A wave is being fought on the stream, or a light is on over a game's big scene: midnight waits for it. */
+function inTheMiddle(s: GameState): boolean {
+  if (s.lights.on) return true
+  const { last, airFrom } = s.deadwatch
+  return airFrom !== null && last !== null && s.clock.sec - last.at <= 2 && last.phase === 'play' && last.status.kind === 'active'
 }
 
 /**
@@ -61,9 +70,9 @@ export function publish(s: GameState): void {
   endStreamSoon(s, 'won')
 }
 
-/** The stream's wall clock: '12:00 PM' at 0 s, '6:28 PM' at 194 s, '12:00 AM' at 360 s. */
+/** The stream's wall clock: '12:00 PM' at 0 s, '6:28 PM' at 194 s, '12:00 AM' from 360 s on. */
 export function clockLabel(sec: number): string {
-  const min = Math.floor(CLOCK.startMin + sec * CLOCK.minPerSec)
+  const min = Math.floor(CLOCK.startMin + Math.min(sec, CLOCK.liveSec) * CLOCK.minPerSec)
   const h24 = Math.floor(min / 60) % 24
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12
   return `${h12}:${String(min % 60).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`

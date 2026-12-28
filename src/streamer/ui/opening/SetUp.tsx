@@ -17,6 +17,8 @@ import { CAMERA, MIC, PRIVACY } from '../senses/GearPanel'
 import { cameraPose, cameraSnapshot, isFailed, useSenses, voiceCalibration, voiceReading } from '../senses/bridge'
 import { hush, sample, speaking, typedVoice } from '../senses/typed'
 import { along, setYou, useYou } from '../senses/you'
+import { takeBack } from '../keys'
+import { sayKey, typedText, useSayLine } from '../say'
 import { act, getState, useGame } from '../store'
 import './setup.css'
 
@@ -43,6 +45,14 @@ function useHello(who: string, on: boolean): FaceMood {
     return () => timers.forEach((t) => window.clearTimeout(t))
   }, [who, on])
   return mood
+}
+
+/** What is being said, and for a moment after: a short line is over before it is read. */
+function useLastWords(now: ReturnType<typeof speaking>): ReturnType<typeof speaking> {
+  const last = useRef<{ said: NonNullable<ReturnType<typeof speaking>>; at: number } | null>(null)
+  if (now) last.current = { said: now, at: performance.now() }
+  else if (last.current && performance.now() - last.current.at > 900) last.current = null
+  return last.current?.said ?? null
 }
 
 /** Re-renders the caller every frame while `on`: for what follows a device or a voice. */
@@ -214,7 +224,7 @@ export function SetUp({ onReady }: { onReady: () => void }) {
   const said = typedVoice()
   const heard = { talk: mic?.talking ? Math.max(0.3, mic.level) : 0, yell: mic?.yelling ?? false }
   const voice = said.talk > 0 ? said : heard
-  const saying = speaking()
+  const saying = useLastWords(speaking())
 
   const flipFace = (by: -1 | 1): void => choose({ vtuber: along(CAST, me.vtuber, by).id })
   const flipVoice = (by: -1 | 1): void => {
@@ -226,13 +236,27 @@ export function SetUp({ onReady }: { onReady: () => void }) {
     follow()
     onReady()
   }
-  // Left and Right go through the VTubers, Enter goes live.
+  // Left and Right go through the VTubers, Up and Down through the voices. Anything else is typed into the Say box, and Enter
+  // has it said; with nothing typed it goes live.
+  const { typed } = useSayLine(s)
   const press = useRef<(e: KeyboardEvent) => void>(() => {})
   press.current = (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
-    if (e.key === 'Enter') goLive()
-    else if (!webcam && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) flipFace(e.key === 'ArrowLeft' ? -1 : 1)
-    else return
+    // A button reached with Tab keeps its own keys.
+    if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return
+    const { code, key, altKey: alt, ctrlKey: ctrl, metaKey: meta } = e
+    if (takeBack({ code, key, alt, ctrl, meta }, s)) return e.preventDefault()
+    if (alt || ctrl || meta) return
+    const by = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1
+    if (key === 'Enter') {
+      if (e.repeat) return
+      if (typedText().trim() === '') goLive()
+      else sayKey(key, s)
+    } else if (key.startsWith('Arrow')) {
+      const face = key === 'ArrowLeft' || key === 'ArrowRight'
+      if (e.repeat || (face ? webcam : !typing)) return
+      if (face) flipFace(by)
+      else flipVoice(by)
+    } else if (sayKey(key, s) === null) return
     e.preventDefault()
   }
   useEffect(() => {
@@ -335,7 +359,9 @@ export function SetUp({ onReady }: { onReady: () => void }) {
         </div>
         <button className="su-live" onClick={goLive} data-golive>
           Go live
-          <kbd className="sm-cap">↵</kbd>
+          <kbd className="sm-cap" style={{ visibility: typed === '' ? undefined : 'hidden' }}>
+            ↵
+          </kbd>
         </button>
         <p className="su-privacy">
           <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">

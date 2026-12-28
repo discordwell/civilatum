@@ -234,6 +234,7 @@ export const MAIL_TEXT = {
 export const SAY_TEXT = {
   empty: 'Type to talk. CAPITALS to shout.',
   enter: '↵ say it',
+  anyKey: 'any key', // day 1's names write themselves
 } as const
 
 /**

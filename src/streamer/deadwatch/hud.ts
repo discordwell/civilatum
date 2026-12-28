@@ -60,6 +60,8 @@ export interface Hands {
   locked: boolean
   /** A script is playing: nothing to say about keys. */
   scripted: boolean
+  /** The match stands still and the desk says when it goes on: no word here of what comes next. */
+  held?: boolean
   /** How fast the mouse turns the view (controls.ts MOUSE_SPEED). */
   mouseSpeed: number
   cover: Box | null
@@ -227,7 +229,7 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
     pops: (card ? [] : m.pops).map((x) => ({ text: x.text, big: x.big, age: now - x.born, at: x.at })),
     banner,
     down: s.phase === 'down' ? Math.max(0, s.phaseAt + DOWN_SEC - now) : null,
-    next: coming === null ? null : `Round ${s.phase === 'intro' ? s.round : s.round + 1} in ${Math.ceil(coming)}`,
+    next: coming === null || h.held ? null : `Round ${s.phase === 'intro' ? s.round : s.round + 1} in ${Math.ceil(coming)}`,
     card,
     behind: s.phase === 'play' ? behindOf(s) : null,
     keys: keysOf(s, m, h),

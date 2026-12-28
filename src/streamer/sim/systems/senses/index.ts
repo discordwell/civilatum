@@ -18,6 +18,12 @@ const LONG_AGO = -1e9
 
 const isSenses = (a: Action): a is SensesAction => a.type.startsWith('stream/')
 
+/** What reaches the game with nobody's hand in it: the devices' own reports. */
+const NO_HAND = new Set<Action['type']>(['stream/voice', 'stream/heard', 'stream/face', 'stream/senses', 'stream/calibrate'])
+
+/** A hand did something: a key, a press, or a match played by its report. */
+const byHand = (a: Action): boolean => (a.type === 'deadwatch/report' ? a.report.status.kind !== 'idle' : !NO_HAND.has(a.type))
+
 type Carried = Pick<SensesState, 'config' | 'camera' | 'bestTwoTrackSec' | 'gear'>
 
 function fresh({ config, camera, bestTwoTrackSec, gear }: Carried): SensesState {
@@ -90,13 +96,14 @@ export const sensesSystem: System = {
     // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored. A held
     // face is a face shown, so the drift starts again after it, as after a face the camera counted: a keys player's
     // grin is the same state from keys (SPEC 6). (user, 2026-12-14) "as the player you should look like you're having
-    // fun while you're talking to this game." (play-w3f defect 1: with no camera the drift never restarted, and a
-    // keys player was bored from ten seconds in, every grin snapping back to bored.)
+    // fun while you're talking to this game." On keys the face is awake for as long as the hands are (handle), and what
+    // it does by itself meanwhile (ui/windows/facecam/you.ts) is neutral here.
     settleCamera(s)
-    const base: Expr = v.config.camera && v.camera ? v.camera.shown : 'neutral'
+    const seen = onCamera(v)
+    const base: Expr = seen ? v.camera!.shown : 'neutral'
     const shown: Expr = now < v.hold.until ? v.hold.expr : base
     v.neutralSec = shown === 'neutral' ? v.neutralSec + dt : 0
-    v.expr = shown === 'neutral' && v.neutralSec > SENSES.boredAfterSec ? 'bored' : shown
+    v.expr = shown === 'neutral' && v.neutralSec > (seen ? SENSES.boredAfterSec : SENSES.asleepAfterSec) ? 'bored' : shown
     pushSpan(v.faceLog, v.expr, dt, SENSES.faceWindowSec)
 
     v.heard = v.heard.filter((h) => now - h.at <= SENSES.heardKeepSec)
@@ -113,8 +120,9 @@ export const sensesSystem: System = {
     } else if (!t.armed && t.combo < SENSES.twoTrackRearm) t.armed = true
   },
   handle(s, a) {
-    if (!isSenses(a)) return false
     const v = s.senses
+    if (!onCamera(v) && byHand(a)) v.neutralSec = 0
+    if (!isSenses(a)) return false
     const now = s.clock.sec
     // The camera's read and the gear check count in every phase: the gear check can be done before a stream.
     if (a.type === 'stream/senses') {
@@ -221,6 +229,9 @@ export function handsPlaying(s: GameState): boolean {
   if (game === 'gacha') return handPlaying(s) || autoPlaying(s)
   return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
 }
+
+/** A camera reads the face; without one it is the keys player's, which lives by itself. */
+const onCamera = (v: SensesState): boolean => v.config.camera && v.camera !== null
 
 const isPole = (e: Expr): e is 'happy' | 'frustrated' => e === 'happy' || e === 'frustrated'
 

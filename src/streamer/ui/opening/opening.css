@@ -23,30 +23,54 @@
 .d1-link:hover {
   color: var(--sm-text);
 }
+@keyframes d1-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 /* Before the first stream the window is yours to set up, and no marks stand round it. */
 .d1[data-live='false'] .sm-stream > .mark {
   display: none;
 }
+.sm-stream,
+.sm-wall i {
+  transition: height 420ms var(--sm-ease);
+}
+
+/* ---------- the lesson's line, in the work row's place ---------- */
 .d1-lesson {
   position: absolute;
+  z-index: 20;
   left: var(--x);
   top: var(--rowTop);
   width: var(--sw);
   height: var(--row);
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1fr;
-  column-gap: 24px;
-  padding: calc(var(--t14) * 1.2) calc(var(--t20) * 1.2);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--t20) * 1.2);
+  padding: 0 calc(var(--t20) * 1.4);
   border-radius: 12px;
   background: var(--sm-porcelain);
   color: var(--sm-ink);
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.7);
+  animation: d1-line 420ms var(--sm-ease);
 }
-.d1-lesson header {
-  grid-column: 1;
+@keyframes d1-line {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+.d1-say {
+  flex: 1;
+  min-width: 0;
+}
+.d1-say header {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: calc(var(--row) * 0.055);
   font-size: var(--t12);
   color: var(--sm-ink-2);
 }
@@ -66,34 +90,49 @@
 .d1-steps i.now {
   background: var(--sm-live);
 }
-.d1-say {
-  display: flex;
-  align-items: center;
-  align-content: center;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  min-width: 0;
-  animation: d1-in 350ms ease-out;
-}
 .d1-say h2 {
   margin: 0;
-  font-size: calc(var(--t32) * 1.15);
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: calc(var(--t32) * 1.5);
+  line-height: 1.08;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 .d1-say p {
-  margin: 0;
+  margin: calc(var(--row) * 0.04) 0 0;
   font-size: var(--t14);
+  line-height: 1.3;
   color: var(--sm-ink-2);
 }
 .d1-say mark {
   color: #7a2bd6;
   background: none;
 }
+.d1-lesson.name h2 {
+  font-size: calc(var(--t32) * 1.3);
+}
+.d1-lesson.long h2 {
+  font-size: calc(var(--t20) * 1.12);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+/* A low window's row: the same words, closer together. */
+[data-low] .d1-lesson.long h2 {
+  font-size: calc(var(--t20) * 0.96);
+  line-height: 1.15;
+}
+[data-low] .d1-lesson.long header {
+  margin-bottom: 4px;
+}
+[data-low] .d1-lesson.long p {
+  margin-top: 3px;
+  font-size: var(--t12);
+  line-height: 1.25;
+}
 .d1-do {
-  grid-column: 2;
-  grid-row: 1 / span 2;
+  flex: none;
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -101,105 +140,228 @@
 .d1-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 10px;
+  gap: 12px;
+  height: calc(var(--t20) * 2.7);
+  padding: 0 calc(var(--t20) * 1.05);
+  border-radius: 12px;
   background: var(--sm-ink);
   color: #fff;
-  font: inherit;
   font-size: var(--t20);
-  font-weight: 700;
-  cursor: pointer;
+  font-weight: 750;
+  white-space: nowrap;
 }
 .d1-btn:hover {
   background: #26393a;
 }
-.d1-btn.on {
-  background: #1f8f63;
+
+/* The games to pick are pictures of themselves. */
+.d1-game {
+  position: relative;
+  height: calc(100% - var(--t14) * 1.8);
+  aspect-ratio: 1.55;
+  border-radius: 10px;
+  overflow: hidden;
+  color: #fff;
+  box-shadow: 0 14px 26px -12px rgba(8, 22, 26, 0.75);
+  transition: transform var(--sm-snap-ms) var(--sm-ease);
 }
-.d1-btn:disabled {
-  cursor: default;
+.d1-game:hover {
+  transform: translateY(-3px);
 }
-@keyframes d1-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+.d1-game img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.d1-game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, rgba(4, 14, 18, 0.85));
+}
+.d1-game b {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  bottom: 10px;
+  font-size: var(--t20);
+  font-weight: 800;
+}
+.d1-game .sm-cap {
+  position: absolute;
+  z-index: 1;
+  right: 10px;
+  top: 10px;
 }
 
-.d1-say.long {
-  align-content: center;
-}
-.d1-say.long h2 {
-  font-size: var(--t20);
-  line-height: 1.2;
-  letter-spacing: 0;
-}
-.d1-say.long p {
-  margin-top: 2px;
-  font-size: var(--t14);
-  line-height: 1.25;
-}
-/* Over the stream: only what the face lesson shows. */
-.d1-face {
-  position: absolute;
-  z-index: 30;
-  left: calc(var(--x) + var(--sw) / 2);
-  bottom: calc(100% - var(--bar) - var(--sh) + 26px);
-  transform: translateX(-50%);
-  pointer-events: none;
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 18px 30px 20px;
-  border-radius: 18px;
-  background: rgba(5, 14, 16, 0.78);
-  color: #fff;
-}
-.d1-face b {
-  font-size: calc(var(--t32) * 1.25);
-  font-stretch: var(--sm-wide);
-  font-weight: 800;
-  line-height: 1;
-}
-.d1-face.right b {
-  color: var(--sm-good);
-}
-.d1-face-bar {
+/* The stream on somebody's phone. */
+.d1-phone {
   position: relative;
-  width: 420px;
-  height: 18px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.16);
+  flex: none;
+  height: calc(100% - var(--t14) * 2.2);
+  aspect-ratio: 1.86;
+  border: calc(var(--t12) * 0.55) solid #0b1214;
+  border-left-width: calc(var(--t12) * 1.5);
+  border-right-width: calc(var(--t12) * 1.1);
+  border-radius: calc(var(--t20) * 1.05);
+  overflow: hidden;
+  background: #0b1214;
+  box-shadow: 0 0 0 1px #39494d, 0 18px 30px -14px rgba(8, 22, 26, 0.8);
+  transform: rotate(-3deg);
+}
+.d1-phone img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: calc(var(--t20) * 0.4);
+}
+.d1-phone-face {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 46% !important;
+  height: 78% !important;
+}
+
+/* A light is on: the line has its colour, and what it wants is as big as it can be. */
+.d1-lesson:is(.happy, .angry) {
+  color: #fff;
+  background: #0b8f54;
+}
+.d1-lesson.angry {
+  background: #c9142a;
+}
+.d1-lesson:is(.happy, .angry) :is(header, p) {
+  color: rgba(255, 255, 255, 0.82);
+}
+.d1-lesson:is(.happy, .angry) .d1-steps i {
+  background: rgba(255, 255, 255, 0.3);
+}
+.d1-lesson:is(.happy, .angry) .d1-steps i:is(.done, .now) {
+  background: #fff;
+}
+.d1-hold {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--t20) * 0.9);
+  font-size: calc(var(--t32) * 1.1);
+  font-weight: 800;
+}
+.d1-hold .sm-cap {
+  width: calc(var(--row) * 0.5);
+  height: calc(var(--row) * 0.46);
+  border-radius: calc(var(--row) * 0.08);
+  font-size: calc(var(--row) * 0.34);
+  box-shadow: 0 calc(var(--row) * 0.045) 0 rgba(0, 0, 0, 0.38);
+  animation: d1-press 900ms ease-in-out infinite;
+}
+@keyframes d1-press {
+  50%,
+  62% {
+    transform: translateY(calc(var(--row) * 0.035));
+    box-shadow: 0 calc(var(--row) * 0.01) 0 rgba(0, 0, 0, 0.38);
+  }
+}
+.d1-bar {
+  position: relative;
+  width: calc(var(--sw) * 0.36);
+  height: calc(var(--t20) * 1.2);
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.24);
   overflow: hidden;
 }
-.d1-face-bar i {
+.d1-bar i {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 9px;
-  background: #46e08c;
-  transition: width 90ms linear;
+  border-radius: 99px;
+  background: #fff;
+  transition: width 100ms linear;
 }
-.d1-face.angry .d1-face-bar i {
-  background: #ff4b55;
-}
-.d1-face-bar u {
+.d1-bar u {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 3px;
-  background: #fff;
+  width: 4px;
+  background: var(--sm-hype-2);
 }
-.d1-face-key {
-  font-size: var(--t20);
+
+/* A name is asked for: the line points at the Say box, which is the one loud thing, and the game waits in the dark. */
+.d1-lesson.there::after {
+  content: '';
+  position: absolute;
+  right: -9px;
+  bottom: calc(10px + var(--t14) * 2);
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  background: inherit;
+  transform: rotate(45deg);
 }
-.d1-face-key .sm-key {
-  margin-left: 6px;
-  height: auto;
+.d1:is([data-lesson='superchat'], [data-lesson='subscriber']) .sm-shout {
+  display: none;
+}
+.sm-say.lesson {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-height: calc(var(--t20) * 5);
+  padding: 13px 15px 14px;
+  border-radius: 10px;
+  background: #0d181c;
+  color: #8ea3a8;
+  box-shadow: inset 0 0 0 3px var(--sm-wait), 0 0 44px -6px rgba(255, 201, 63, 0.55);
   font-size: var(--t20);
-  padding: 6px 16px;
-  background: #fff;
-  color: #10181a;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.sm-say.lesson .sm-say-line b {
+  font-weight: 750;
+}
+.sm-say.lesson .sm-caret {
+  animation: d1-blink 1s steps(1) infinite;
+}
+@keyframes d1-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.sm-say.lesson .sm-cap {
+  align-self: flex-end;
+}
+.sm-say.lesson .sm-cap.ready {
+  color: #1d1400;
+  background: var(--sm-wait);
+  box-shadow: 0 3px 0 #a07a12;
+}
+.d1-held {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 14, 18, 0.62);
+  pointer-events: none;
+}
+.d1-held.in {
+  background: rgba(5, 14, 18, 0.28);
+}
+.d1-held b {
+  font-size: calc(var(--sh) * 0.42);
+  font-weight: 900;
+  font-stretch: 105%;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 6px 40px rgba(0, 0, 0, 0.7);
+  animation: d1-count 1s ease-out;
+}
+@keyframes d1-count {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
