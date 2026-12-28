@@ -99,10 +99,11 @@ export function duckHead(s: Sink, head = WORLD, model = 0) {
   if (!model) lathe(s, at(head, [0, 0.51, 0]), [[0, 0.292], [0.185, 0.17], [0.48, 0.027]], teal, 9)
 }
 
-export function paddle(s: Sink, paddle = WORLD, points = 10) {
-  line(s, paddle, [0, -0.22, 0], [0, 1.67, 0], 0.079, ink)
+/** Held up over the duck, or `down` in front of it. */
+export function paddle(s: Sink, paddle = WORLD, points = 10, down = false) {
+  line(s, paddle, [0, down ? -0.6 : -0.22, 0], [0, down ? 0.22 : 1.67, 0], 0.079, ink)
   puff(s, paddle, [0.24, 0.181, 0.16], yellow, 6)
-  score(s, at(paddle, [0, 2.31, 0], 0, 0, 0), points)
+  score(s, at(paddle, [0, down ? -1.13 : 2.31, 0], 0, 0, 0), points)
 }
 
 // The optimist, the referee in shades and the one who never gives a point.

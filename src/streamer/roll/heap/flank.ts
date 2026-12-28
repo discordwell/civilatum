@@ -39,6 +39,8 @@ export function fill(m: Sink, sector: number) {
   const start = m.n
   for (let i = sector; i < sector + 2; i++) {
     const a = TAU * i / 16
+    // There the river has its bed.
+    if (i > 7 && i < 11) continue
     const f = turned(spotAt([a, 15.4, -6.65]), a + dice(i) - 0.5, 0, (dice(i + 13) - 0.5) * 0.41)
     junk(m, i % 4 ? carton : screen, f, 2.76)
     junk(m, i % 3 ? paperBall : folder, at(f, [1.7, 3.28, 0], 0.4, -0.23, dice(i + 88) - 0.5), 1.8)
@@ -53,15 +55,16 @@ export function fill(m: Sink, sector: number) {
 
 // The gaps between the toys look into the dark of the bin. A strip follows the inside edge on the way up.
 export function lining(m: Sink, c: Course, x: number) {
-  const p = (d: number, h: number, inset: number) => {
+  // Where the way gets narrower the wall comes out with it, metre by metre: a step would be a slit one sees through.
+  const inset = (k: number) => Math.max(5.8, (width(c, k - 1) + width(c, k) + width(c, k + 1)) / 3 + 3.7)
+  const p = (d: number, h: number, back: number) => {
     const u = x + d
-    return spotAt([c.shape.bearing(u), c.shape.rad(u) - inset, floor(c, u) + h])
+    return spotAt([c.shape.bearing(u), c.shape.rad(u) - inset(d ? x + 1 : x) + back, floor(c, u) + h])
   }
   const y = x < 101 ? -8 : -3.7
   const h = above(c.shape, x) < 236 ? 3.4 : 0.2
   const n = stand(c, x).z
-  const r = Math.max(5.8, width(c, x) + 3.7)
-  m.quad(p(0, y, r - 0.52), p(1.05, y, r - 0.52), p(1.05, h, r), p(0, h, r), n, hex(0x231f3d), PALE)
+  m.quad(p(0, y, 0.52), p(1.05, y, 0.52), p(1.05, h, 0), p(0, h, 0), n, hex(0x231f3d), PALE)
 }
 
 export function flank(m: Sink, c: Course, x: number, id: SectionId) {

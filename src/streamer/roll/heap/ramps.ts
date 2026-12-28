@@ -1,4 +1,4 @@
-import { atIn, box, dice, hex } from '../../deadwatch/ending/mesh'
+import { add, atIn, box, dice, dot, hex, turned, type V3 } from '../../deadwatch/ending/mesh'
 import { courseOf, floor, gapAt } from '../course'
 import { ease } from '../math'
 import { stand } from '../model'
@@ -7,7 +7,7 @@ import { at, pennant } from '../toys'
 import { lip, lying, slab, streak, type Part } from './draw'
 import { model, toy } from './fit'
 
-const heads: Float32Array[][] = [[], []], bodies: Float32Array[] = [], signs: Float32Array[] = []
+const heads: Float32Array[][] = [[], []], bodies: Float32Array[] = [], signs: Float32Array[][] = [[], []]
 export const ramps: Part = {
   id: 'ramps',
   way(m, c, a, b, i) {
@@ -27,14 +27,23 @@ export const ramps: Part = {
     }
   },
   things: {
-    ducks: { draw(m, _f, t, _l, s, _look, distant = false) {
+    ducks: { draw(m, _f, t, _l, s, _look, distant = false, eye) {
       const level = Number(distant)
       const x = t.x + t.long / 2
       const f = stand(courseOf(s), x, 0.56, t.z - 0.46, -0.28)
       box(m, at(f, [0, -0.19, 0]), [2.95, 0.19, 1], hex(0xffe3a3))
       const age = s.jury ? (s.tick - s.jury.tick) / 60 : 99
+      // He is going down: they hang the marks over the edge to him, one beside the other as we see them.
+      const fell = !!s.jury && s.falls[s.falls.length - 1]?.tick === s.jury.tick
+      const turn = eye ? Math.atan2(eye[0], eye[2]) : Math.atan2(f.z[0], f.z[2])
+      const right: V3 = [Math.cos(turn), 0, -Math.sin(turn)]
+      const apart = 1.87 * dot(f.x, right)
+      const towards: V3 = [Math.sin(turn), 0, Math.cos(turn)]
+      // From the end of their board they have to hold them further out to be past it.
+      const clear = 1.3 - 0.85 * Math.abs(dot(f.z, towards))
+      const fan = fell ? Math.max(0, 1.22 - Math.abs(apart)) * Math.sign(apart) : 0
       for (let i = 0; i < 3; i++) {
-        const up = ease((age - i * 0.044) / 0.17) * (1 - ease((age - 2) / 0.21))
+        const up = ease((age - i * 0.044) / 0.17) * (1 - ease((age - (fell ? 2.4 : 2)) / 0.21))
         const look = Math.atan2(3.1 + s.z, s.x - x - (i - 1) * 1.87)
         const d = at(f, [(i - 1) * 1.87, 0, 0])
         toy(m, bodies[level] ??= model(duckBody, distant), d, 0.74)
@@ -42,11 +51,18 @@ export const ramps: Part = {
         toy(m, heads[level][i] ??= model(q => duckHead(q, undefined, i), distant), head, 0.74)
         if (s.jury && up) {
           const points = s.jury.marks[i]
-          const sign = at(d, [-0.46, 0.48 + up * 0.13, 0.39], -0.21, -1.61 * (1 - up), 0.06)
-          toy(m, signs[points] ??= model(q => paddle(q, undefined, points)), sign, 0.81)
+          // Always with its face to us, wherever on the bend they sit.
+          const o = fell ? add(add(atIn(d, [0, 0.94, 0.85]), right, fan * (i - 1)), towards, clear)
+            : atIn(d, [-0.46, 0.48 + up * 0.13, 0.39])
+          const sign = turned(o, turn - 0.09, (fell ? 1.5 : -1.61) * (1 - up), 0.06)
+          toy(m, signs[+fell][points] ??= model(q => paddle(q, undefined, points, fell)), sign, 0.81)
         }
       }
     } },
-    flag: { draw(m, f, _t, _l, s) { pennant(m, f, true, s.tick / 9) } },
+    // He stops in front of it. So it shoots up over his head, and swings once too far.
+    flag: { draw(m, f, t, _l, s) {
+      const age = s.goal && courseOf(s).goal === t.x ? (s.tick - s.goalTick!) / 60 : 0
+      pennant(m, f, true, s.tick / 9, 1 - Math.exp(-age * 7) * Math.cos(age * 13))
+    } },
   },
 }

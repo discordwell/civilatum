@@ -6,6 +6,7 @@ import { lathe } from '../props/kit'
 import { coveredWagon, ox } from '../props/trail'
 import { lip, lying, slab, streak, type Part } from './draw'
 import { fit, model, put } from './fit'
+import { river } from './river'
 
 const boards = [0xffc675, 0xffae53, 0xf4a95d, 0xffce88, 0xf9b661]
 export const trail: Part = {
@@ -22,9 +23,7 @@ export const trail: Part = {
     }
     if (gapAt(c, b + 0.01)) lip(m, c, b, 1.5)
   },
-  set(m, c) {
-    for (let i = 52; i < 69; i++) slab(m, c, i, i + 1, -4, 6.4, -3.19, 0.91, 0x10c3de, 0x16769d, 4)
-  },
+  set: river,
   things: {
     canvas: { draw(m, _f, t, l, s) {
       const c = courseOf(s)
