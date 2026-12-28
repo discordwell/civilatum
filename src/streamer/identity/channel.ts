@@ -181,8 +181,5 @@ export function fillChannel(text: string, c: Channel, key?: LineKey): string {
   })
 }
 
-/** The letter on the channel's own avatar (the inbox's): its name's first, lowercased as the address is. */
-export const channelInitial = (name: string): string => graphemes(lower(name))[0] ?? '?'
-
 /** A channel with the nicknames guessed here. */
 export const localChannel = (name: string): Channel => ({ name, nicks: localNicks(name), from: 'local' })

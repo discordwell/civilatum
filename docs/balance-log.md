@@ -11,6 +11,20 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, every letter you answer does something
+
+- **What**: `INBOX.weights` notice 12 -> 5, bill 9 -> 4, spam 5 -> 2: together 13 letters of 100 where they were 26. Enter writes
+  a reply out, so a sponsor is accepted with two presses (a letter pressed for every three of the reply, 10 to 14, before).
+  A reply to a fan, a hater or a notice brings its writer into chat 7 to 16 seconds later (`INBOX.turnsUpSec`), and nothing else.
+  Claiming what the clips earned brings 8% more viewers over 25 seconds.
+- **Why**: testers, 2026-12-28 (`units/mail.md`): "Answering most mail and typing long prompts is work for nothing."
+- **Expect**: more of what comes is an offer, a fan or a trap, and mail brings somewhat more money: the other kinds come
+  15% more often. Nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
+  5 5 5, expert 6 6 6 -> 6 7 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 8 8 8, brute 11 12 11 -> 12 12 11, weak 11 11 11 -> 10 11 11.
+  Of 108 letters in 27 days of `person`, notices, bills and spam were 25 in 100 before and are 12.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, the four branches in one game
 
 - **What**: no number turned. The repairs of the mouse's ladder (a car playtest ends as the mouse arrives, terminals spread

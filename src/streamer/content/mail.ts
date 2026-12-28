@@ -1070,7 +1070,7 @@ export const MAILS: readonly MailDef[] = [
     ],
   },
   {
-    id: 'scam-roblox-verify', kind: 'scam', paper: 'print', minTier: 1,
+    id: 'scam-roblox-verify', kind: 'scam', paper: 'print', minTier: 1, maxTier: 5,
     from: { name: 'Roblox Account Team', address: 'verify@roblox-account-security.example' },
     subject: 'Your place will be deleted in 24 hours',
     body: 'Your game breaks our rules (too many cars). Pay the review fee at the link or lose VIBESLOP forever.',
@@ -1247,13 +1247,15 @@ const BORIS = 'bcherny'
  *   opinion about any real person, company or product. (user, 2026-12-15) "A guest may say a line the research shows
  *   that person said on the call, and otherwise only neutral talk about the player's game and prompts."
  * - Each part holds two events of 180 s without a repeat: a greeting, at most nine lines and a goodbye apiece.
+ * - A guest may come on any build: a wagon, a car, or the mouse. What the player and chat say holds on all of them, so it
+ *   is wheels and jumps, never cars.
  */
 export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   Potoooooooo: {
     arrive: ['WHY IS IT A HORSE', 'the horse has a HEADSET', 'eight Os. i counted', 'HORSE'],
     hello: [
       ask(POT, 'hi', 'Hi everyone.', 'hi hey hello welcome yo', 2, [
-        'yo Potoooooooo. welcome in', 'chat say hi to Potoooooooo', 'not now chat, the cars',
+        'yo Potoooooooo. welcome in', 'chat say hi to Potoooooooo', 'not now chat, the wheels',
       ], ['HI HORSE', 'the horse said hi to ME', 'hi']), // L1
       ask(POT, 'hi-again', 'hi', 'hi hey hello welcome yo back', 1, [
         'shes back. chat behave', 'who is this?', 'yo. we are cooking. sit down',
@@ -1263,12 +1265,12 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(POT, 'fun', 'what is the fun part of your game? Make that part first.', 'fun part first', 0, [
         'fast. always fast',
         'i didn\'t think about that, i don\'t think it\'s fun right now', // xQc, as quoted by @RezAIT00
-        'the cars. the cars are the fun part. right?',
+        'the wheels. the wheels are the fun part. right?',
       ], ['modCheck wheres the fun?', 'he has to think about it LOL', 'FUN']), // L12, P @RezAIT00
       ask(POT, 'graphics', 'Don\'t care about the graphics.', 'graphics gameplay later first', 1, [
         'gameplay first. graphics later. got it',
         'I want to do atmosphere first, gameplay second.', // xQc on the call (X17)
-        'ok the cars can stay ugly for now',
+        'ok it can stay ugly for now',
       ], ['good news, neither does he', 'we noticed LOL']), // L12
       ask(POT, 'refs', 'you got to provide it more references, reference images you like.',
         'references reference images image', 2, [
@@ -1329,7 +1331,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(POT, 'debug',
         'build a debug menu for you as well so you can tweak constants in the game while you\'re playing it.',
         'debug menu constants tweak', 0, [
-        'the menu is fine, the cars are broken', 'debug menu. adding it', 'so i tweak it while i play. W',
+        'the menu is fine, the wheels are broken', 'debug menu. adding it', 'so i tweak it while i play. W',
       ], ['set gravity to zero do it', 'dont give him a slider', 'TWEAK']), // L30
       ask(POT, 'f5', 'Tell it to build it inside of the game, like press F5 or whatever and open',
         'game press inside menu', 1, [
@@ -1358,22 +1360,22 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'welcome welcome. sit down',
       ], ['dont ask him that he will tell you', 'im good thanks chair', 'hi']), // T1
       ask(TRQ, 'hey-again', 'hey', 'hi hey hello welcome yo back', 2, [
-        'hes back. the therapist is back', 'welcome back. we are cooking', 'the cars are on the island',
+        'hes back. the therapist is back', 'welcome back. we are cooking', 'the island is fine',
       ], ['saved you a seat. you ARE the seat', 'the chair is back', 'hey']), // a neutral greeting
     ],
     lines: [
       ask(TRQ, 'therapist', 'I want to be your therapist. You know what I mean?', 'therapist therapy', 1, [
-        'chat i have a therapist now', 'the cars are on the island', 'i dont need therapy. i need tokens',
+        'chat i have a therapist now', 'the island is fine', 'i dont need therapy. i need tokens',
       ], ['FINALLY someone said it', 'he needs two of you', 'THERAPY']), // T3, P @dummerspast39
       ask(TRQ, 'make', 'I want to be like what do you want to make, you know?', 'make want game', 2, [
-        'a car game. grandma rides on the roof', 'a game thats actually fun', 'no the gacha is not rigged',
+        'something with wheels', 'a game thats actually fun', 'no the gacha is not rigged',
       ], ['money', 'good question actually', 'he wants to make it to dinner']), // T3
       ask(TRQ, 'spec', 'Do you have anything written down about what your game is? Like a document or a spec?',
         'spec document written', 0, [
         'i have a gacha machine', 'its in my head. all of it', 'claude. write a spec. now',
       ], ['written DOWN? LOL', 'he has a napkin']), // T9
-      ask(TRQ, 'mechanics', 'what are the mechanics like, you think?', 'mechanics drive', 1, [
-        'you drive. stuff explodes', 'mechanics fix cars right?', 'ramps, flips, grandma on the roof',
+      ask(TRQ, 'mechanics', 'what are the mechanics like, you think?', 'mechanics drive roll', 1, [
+        'it rolls. stuff explodes', 'mechanics fix cars right?', 'jumps, flips, falling off',
       ], ['he thinks thats a guy who fixes cars', 'press button. thing happens']), // T10
       ask(TRQ, 'simple', 'You could also try making like a simple version of the mini game to find like what\'s fun',
         'simple version fun', 2, [
@@ -1381,11 +1383,11 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ], ['he already asked for MEGA', 'find the fun {ch}', 'SIMPLE']), // T11
       ask(TRQ, 'loop', 'you can even brainstorm, being like, hey, help me think of a fun game loop',
         'brainstorm loop', 0, [
-        'loop? like a loop de loop ramp', 'claude. fun game loop. brainstorm', 'drive, crash, upgrade, again',
+        'loop? like a loop de loop ramp', 'claude. fun game loop. brainstorm', 'roll, crash, upgrade, again',
       ], ['yell, wait, yell. thats the loop', 'spin, lose, spin. he has one already', 'LOOP']), // T13
       ask(TRQ, 'physics', 'we have to figure out how to make physics part of the game loop, right?',
         'physics loop', 1, [
-        'physics is the game. the car flips', 'the island is fine', 'crash physics. thats the loop',
+        'physics is the game. it flips', 'the island is fine', 'crash physics. thats the loop',
       ], ['his physics is falling over', 'newton is crying', 'PHYSICS']), // T12
       ask(TRQ, 'fast', 'Oh, damn. It did it really fast, dude.', 'fast damn picture', 2, [
         'wait, I think it is just a picture', // xQc's answer, as quoted by @dummerspast39
@@ -1407,7 +1409,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'recording. this is what i like', 'record chat? chat is always recording', 'point, talk, send. got it',
       ], ['sir this is a livestream', 'hes recorded. by us. always']), // T25
       ask(TRQ, 'bible', 'this would be like the Bible for your game', 'bible game', 2, [
-        'a game bible. every session reads it', 'VIBESLOP bible. chapter one: cars', 'gacha first, then the bible',
+        'a game bible. every session reads it', 'VIBESLOP bible. chapter one: wheels', 'gacha first, then the bible',
       ], ['in the beginning there was slop', 'page one: make no mistakes', 'AMEN']), // T26
       ask(TRQ, 'session', 'every time you make a new session, each session can read the Bible and understand it',
         'session read understand', 0, [
@@ -1432,7 +1434,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'ok five sentences. rage', 'no average games here', 'one word prompts only',
       ], ['make no mistakes. there, two sentences', 'one sentence is all he has']), // T38
       ask(TRQ, 'faces', 'The model is way worse at faces.', 'faces face worse', 0, [
-        'the cars are the fun part', 'helmets. everyone wears helmets', 'grandma has no face. fine',
+        'the wheels are the fun part', 'helmets. everyone wears helmets', 'grandma has no face. fine',
       ], ['so thats why grandma looks like that', 'same. im bad with faces']), // T6
       ask(TRQ, 'minute', 'it might take a minute until you see this one.', 'minute wait', 1, [
         'we wait. chat, we wait', 'a minute? FASTER', 'gacha while it cooks',
@@ -1451,18 +1453,18 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
     arrive: ['ITS A ROCK', 'the rock is GLOWING', 'who is the bird', 'ROCK'],
     hello: [
       ask(ROON, 'hey', 'hey',
-        'hi hey hello welcome yo', 1, ['yo roon. welcome in', 'not now, the cars', 'chat say hi'],
+        'hi hey hello welcome yo', 1, ['yo roon. welcome in', 'not now, the wheels', 'chat say hi'],
           ['the rock speaks', 'hi rock', 'hey']),
-      ask(ROON, 'back', 'back. what did i miss', 'back miss missed cars', 0, [
-        'who is this?', 'the cars learned to fly', 'nothing. we were waiting for you',
+      ask(ROON, 'back', 'back. what did i miss', 'back miss missed fly', 0, [
+        'who is this?', 'it learned to fly', 'nothing. we were waiting for you',
       ], ['nothing. we watched a loading bar', 'sit down. wait you cant', 'ROCK']),
     ],
     lines: [
-      ask(ROON, 'building', 'what are we building', 'building car game', 2, [
-        'a car game. VIBESLOP', 'the best roblox game ever made', 'no the gacha is not rigged',
+      ask(ROON, 'building', 'what are we building', 'building game', 2, [
+        'VIBESLOP. it has wheels', 'the best roblox game ever made', 'no the gacha is not rigged',
       ], ['no idea. been here since monday', 'he said WE. hes in OOOO']),
       ask(ROON, 'prompt', 'whats the prompt right now', 'prompt', 0, [
-        'chat is fine', 'make the ramps bigger. thats it', 'reading it out. listen',
+        'chat is fine', 'make it bigger. thats it', 'reading it out. listen',
       ], ['its just screaming LOL', 'all caps. no commas']),
       ask(ROON, 'terminals', 'how many terminals are running', 'terminals running', 1, [
         'all of them', 'the island is fine', 'as many as the tokens allow',
@@ -1470,9 +1472,9 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(ROON, 'winning', 'which terminal is winning', 'terminal winning', 2, [
         'terminal two. always terminal two', 'the one on fast', 'i dont gamble on terminals. i gamble on gacha',
       ], ['500 on the left one', 'claude vs claude vs claude', 'GAMBA']),
-      ask(ROON, 'supposed', 'is the car supposed to do that', 'car supposed feature', 0, [
-        'fast mode. obviously', 'its a feature', 'no. claude, fix the car',
-      ], ['yes its a feature shh', 'define car', 'NO']),
+      ask(ROON, 'supposed', 'is it supposed to do that', 'supposed feature fix', 0, [
+        'fast mode. obviously', 'its a feature', 'no. claude, fix it',
+      ], ['yes its a feature shh', 'define supposed', 'NO']),
       ask(ROON, 'show', 'show me the build', 'build show', 1, [
         'putting it on stream', 'no builds, only gacha', 'here. dont look at the wheels',
       ], ['cover the wheels', 'he rolled all the way here show him', 'SHOW']),
@@ -1480,14 +1482,14 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'it runs. it also crashes', 'it runs better than me', 'running is not a feature yet',
       ], ['it limps', 'it runs from us', 'runs like me']),
       ask(ROON, 'next', 'whats the next feature', 'next feature', 0, [
-        'chat is not bored', 'ramps. bigger ramps', 'whatever chat yells loudest',
+        'chat is not bored', 'jumps. bigger jumps', 'whatever chat yells loudest',
       ], ['a mute button for {ch}', 'the one that works']),
       ask(ROON, 'playtest', 'what did the playtest find', 'playtest found bugs bug', 1, [
-        'bugs. many bugs', 'a sandwich', 'grandma falls through the map',
-      ], ['more playtests', 'a hole. then the car in the hole']),
-      ask(ROON, 'ramp', 'what happens on the big ramp', 'ramp big', 2, [
-        'you fly. then you land. sometimes', 'try it and see', 'no ramps. only gacha',
-      ], ['physics leaves the chat', 'regret', 'RAMP']),
+        'bugs. many bugs', 'a sandwich', 'you fall through the map',
+      ], ['more playtests', 'a hole. he was in it']),
+      ask(ROON, 'ramp', 'what happens at the big jump', 'jump big', 2, [
+        'you fly. then you land. sometimes', 'try it and see', 'no jumps. only gacha',
+      ], ['physics leaves the chat', 'regret', 'JUMP']),
       ask(ROON, 'grandma', 'is grandma in this build', 'grandma', 0, [
         'who is grandma?', 'grandma is always in the build', 'shes on the roof. where she belongs',
       ], ['she never left', 'grandma is the main character', 'GRANDMA']),
@@ -1498,7 +1500,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'dont ask', 'single digits. today', 'zero bugs. only features',
       ], ['my calculator said no', 'we stopped counting at 99']),
       ask(ROON, 'chat-wants', 'what does chat want next', 'chat want next', 0, [
-        'chat wants gacha. always', 'they want more cars', 'whatever is loudest. FASTER',
+        'chat wants gacha. always', 'they want more everything', 'whatever is loudest. FASTER',
       ], ['HE ASKED US OOOO', 'a raise', 'more rocks']),
       ask(ROON, 'who-wrote', 'who wrote that prompt, you or chat', 'wrote prompt chat', 1, [
         'me. all me', 'the island wrote it', 'chat yelled, i typed',
@@ -1531,11 +1533,11 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ], ['he forgot his hammer', 'the toolbox is open again', 'hi']),
     ],
     lines: [
-      ask(BORIS, 'working', 'what are you working on?', 'working car game', 1, [
-        'a car game. with ramps', 'the island is fine', 'VIBESLOP. a roblox game',
+      ask(BORIS, 'working', 'what are you working on?', 'working game', 1, [
+        'a game. with wheels', 'the island is fine', 'VIBESLOP. a roblox game',
       ], ['working is generous', 'his posture mostly']),
       ask(BORIS, 'prompt', 'what does the prompt say?', 'prompt says', 2, [
-        'reading it now', 'make the cars faster. thats the prompt', 'chat is not bored',
+        'reading it now', 'make it faster. thats the prompt', 'chat is not bored',
       ], ['it says pls', 'read it out loud i dare you']),
       ask(BORIS, 'error', 'can you read me the error?', 'error read', 0, [
         'what error. no errors here', 'its red. it says no', 'reading it. it is long',
@@ -1544,10 +1546,10 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'all of them', 'no terminals, just vibes', 'three. one is crying',
       ], ['more than braincells', 'one for every mood']),
       ask(BORIS, 'next', 'which feature is next?', 'feature next', 2, [
-        'ramps. then more ramps', 'whatever chat says', 'the gacha is next',
+        'jumps. then more jumps', 'whatever chat says', 'the gacha is next',
       ], ['brakes', 'spin a wheel for it', 'the one that works this time']),
       ask(BORIS, 'tests', 'did the tests pass?', 'tests passed pass', 0, [
-        'the cars pass the vibe check', 'some of them', 'running them now',
+        'they pass the vibe check', 'some of them', 'running them now',
       ], ['they passed away', 'what tests LOL', 'Clueless']),
       ask(BORIS, 'running', 'can we see it running?', 'running see', 1, [
         'putting it on stream now', 'no. the island is fine', 'yes. dont look at grandma',
@@ -1561,33 +1563,33 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(BORIS, 'bug-feature', 'is that a bug or a feature?', 'bug feature', 1, [
         'feature. definitely a feature', 'no the gacha is not rigged', 'its a bug. claude, fix it',
       ], ['its both. its art', 'BUG', 'FEATURE']),
-      ask(BORIS, 'ramp', 'try it on the ramp', 'ramp try', 2, [
-        'ramp test. here we go', 'full send on the ramp', 'no ramps today',
-      ], ['the toolbox wants blood', 'say bye to the car', 'RAMP']),
+      ask(BORIS, 'ramp', 'try the big jump', 'jump try', 2, [
+        'jump test. here we go', 'full send', 'no jumps today',
+      ], ['the toolbox wants blood', 'say your goodbyes', 'SEND']),
       ask(BORIS, 'fix', 'what are you asking it to fix?', 'fix asking', 0, [
-        'chat. just chat', 'the car falls through the map', 'everything chat hates',
+        'chat. just chat', 'it falls through the map', 'everything chat hates',
       ], ['his sleep schedule', 'everything since tuesday']),
       ask(BORIS, 'doing', 'how is claude doing?', 'claude doing', 1, [
         'cooking. three passes a prompt', 'who is claude?', 'fast. expensive. working',
       ], ['claude blink twice', 'he never asks claude that', 'SAJ']),
       ask(BORIS, 'plan', 'what\'s the plan for the next build?', 'plan next build', 2, [
-        'more cars, fewer bugs', 'playtest, then fix', 'no plan. only gacha',
+        'more wheels, fewer bugs', 'playtest, then fix', 'no plan. only gacha',
       ], ['the plan is vibes', 'step one: yell', 'PLAN?']),
       ask(BORIS, 'check', 'do you look at what it did before the next prompt?', 'look check before', 0, [
         'chat is fine', 'yes. sometimes', 'i look at it on stream. chat looks too',
       ], ['look at WHAT', 'he checks the bill', 'CAUGHT']),
       ask(BORIS, 'first', 'what would you change first?', 'change first', 1, [
-        'the wheels', 'the gacha odds', 'the ramps. always the ramps',
+        'the wheels', 'the gacha odds', 'the jumps. always the jumps',
       ], ['the streamer LOL', 'the font. its always the font']),
       ask(BORIS, 'chat-thinks', 'what does chat think of it?', 'chat think', 2, [
-        'chat says GOTY', 'chat says FASTER', 'the cars are on the island',
+        'chat says GOTY', 'chat says FASTER', 'the island is fine',
       ], ['HE ASKED CHAT OOOO', '10/10 would crash again', 'GOTY']),
       ask(BORIS, 'playtest', 'one more playtest?', 'playtest more one', 0, [
         'no the island is fine', 'one more. lets go', 'always one more',
       ], ['he said one more yesterday', 'popcorn is ready']),
       ask(BORIS, 'called', 'what\'s the game called?', 'called name vibeslop', 1, [
         'VIBESLOP', 'the gacha game', 'VIBESLOP. chat named it. kind of',
-      ], ['Untitled Car Game final FINAL 2', 'we voted. we lost', 'VIBESLOP']),
+      ], ['Untitled Game final FINAL 2', 'we voted. we lost', 'VIBESLOP']),
       ask(BORIS, 'how-long', 'how long has it been running?', 'long running', 2, [
         'since the stream started', 'too long. fast mode', 'not long, its a gacha',
       ], ['longer than my last job', 'since breakfast. which breakfast']),
