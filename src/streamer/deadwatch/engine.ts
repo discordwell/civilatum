@@ -9,7 +9,7 @@
 import { CORPSE_SEC, GHOULS, hitGhoul, poseOf, rayToRod } from './bodies'
 import type { Ghoul, GhoulKind, Part, Pose } from './bodies'
 import { OPENINGS, START, castRay, cellOf, distances, inTheClear, pushOut, straightWalk, wayOn } from './map'
-import type { Point3, Solid } from './map'
+import type { Opening, Point3, Solid } from './map'
 
 export type { Ghoul, GhoulKind, Part, Pose } from './bodies'
 export type { Point3 } from './map'
@@ -216,7 +216,7 @@ export interface Loot {
 export interface DeadwatchState {
   seed: number
   rng: number
-  /** No blow takes the last of the player's health: while day 1's lessons talk over the match, nobody goes down. */
+  /** Day 1's lessons talk over the match: no blow takes the last of the player's health, and somebody comes where he looks. */
   mercy: boolean
   /** Engine seconds since the state was made. Rounds and matches follow one another on this one clock. */
   t: number
@@ -808,12 +808,22 @@ function throwBack(s: DeadwatchState, g: Ghoul, dx: number, dz: number, push: nu
   g.kz = dz * push
 }
 
+/** The open hole nearest the middle of what the player sees; undefined when he sees none. */
+function holeInSight({ player: p }: DeadwatchState, odds: readonly number[]): Opening | undefined {
+  const off = ({ in: at }: Opening): number => Math.abs(wrap(Math.atan2(at.x - p.x, p.z - at.z) - p.yaw))
+  const seen = OPENINGS.filter((o, i) => odds[i]! > 0 && off(o) < 0.6 && inTheClear(eyeOf(p), { x: o.in.x, y: EYE, z: o.in.z }))
+  return seen.sort((a, b) => off(a) - off(b))[0]
+}
+
 function spawn(s: DeadwatchState, events: DeadwatchEvent[]): void {
   // In by a hole a walk of 6 m or more away, the nearer the likelier: they keep coming, and never at your back at once.
   const far = OPENINGS.map((o) => s.way[cellOf(o.in.x, o.in.z)]! / 10)
   const odds = far.map((d) => (d < 6 ? 0 : 1 / (d * d)))
   let pick = rand(s) * odds.reduce((a, b) => a + b, 0)
-  const opening = OPENINGS[Math.max(0, odds.findIndex((o) => (pick -= o) <= 0 && o > 0))]!
+  const drawn = OPENINGS[Math.max(0, odds.findIndex((o) => (pick -= o) <= 0 && o > 0))]!
+  // While day 1 teaches, whoever has nobody to shoot gets one where he looks: a stranger stood before an empty hall for ten
+  // seconds, and the first of them came from behind.
+  const opening = (s.mercy && s.ghouls.length === 0 && holeInSight(s, odds)) || drawn
   const brute = s.brutes > 0 && s.toCome <= Math.ceil(waveSize(hardness(s)) * 0.6)
   if (brute) s.brutes--
   const kind: GhoulKind = brute ? 'brute' : rand(s) < runnerShare(hardness(s)) ? 'runner' : 'walker'

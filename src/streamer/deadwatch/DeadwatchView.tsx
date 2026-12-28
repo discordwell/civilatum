@@ -191,6 +191,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       if (locked()) {
         lockedAt.current = performance.now()
         runRef.current.mouse = true
+        runRef.current.hud.moused = true
         // The desk took the keys, or paused, while the browser was still handing the mouse over.
         if (propsRef.current.focus === false || propsRef.current.paused) giveMouse()
       } else if (lockedAt.current !== null) {
