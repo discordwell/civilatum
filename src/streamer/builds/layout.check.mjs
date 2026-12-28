@@ -35,11 +35,10 @@ const BLOCKS = [
   '.bv-toasts > div',
   '.bv-card',
   '.bv-pack',
-  '.bv-over',
 ]
 
 /** The blocks drawn as a panel with its own backing, whose text must stay on the panel. */
-const PANELS = ['.bv-trail', '.bv-trail-supplies', '.bv-exit-gauges', '.bv-card', '.bv-pack', '.bv-over', '.bv-left']
+const PANELS = ['.bv-trail', '.bv-trail-supplies', '.bv-exit-gauges', '.bv-card', '.bv-pack', '.bv-left']
 
 /** Each case: a query, and how long to sample. */
 const CASES = [
@@ -95,7 +94,7 @@ async function runCase(c) {
         const walk = document.createTreeWalker(document.querySelector('.bv-hud'), NodeFilter.SHOW_TEXT)
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
           const el = n.parentElement
-          if (!n.textContent.trim() || el.closest('.bv-over-type') || !visible(el)) continue
+          if (!n.textContent.trim() || !visible(el)) continue
           const range = document.createRange()
           range.selectNodeContents(n)
           const b = range.getBoundingClientRect()
@@ -121,7 +120,7 @@ async function runCase(c) {
         const boxes = []
         for (const sel of BLOCKS) {
           for (const e of document.querySelectorAll(`.bv-hud ${sel}`)) {
-            if (e.closest('.bv-over-type') || !visible(e)) continue
+            if (!visible(e)) continue
             const b = e.getBoundingClientRect()
             if (b.width && b.height) boxes.push({ sel, e, text: e.textContent.trim().slice(0, 20), b })
           }
@@ -144,7 +143,7 @@ async function runCase(c) {
           if (a && a[3] < 1) problems.push(`see-through cover: ${e.className || e.tagName.toLowerCase()} (alpha ${a[3]})`)
         }
         const s = window.__builds.state()
-        // The end card is the playtest's summary, over a finished game.
+        // Over: the HUD is gone and the picture is the window's to write on.
         if (s.phase === 'over') return { problems: [], t: s.t, over: true }
         return { problems, t: s.t, over: false }
       },

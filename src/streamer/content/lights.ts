@@ -28,6 +28,11 @@ const FOR: Partial<Record<Cue, Partial<Lines>>> = {
   defeat: { wrong: ['he WANTED to lose', 'threw on purpose', 'he bet against himself'] },
   crash: { right: ['he is going to throw it', 'the laptop is next'], wrong: ['he LIKES it??', 'bro is happy it broke', 'he never wanted to code'] },
   oneshot: { wrong: ['it WORKED. why is he mad', 'claude did nothing wrong'], none: ['clap for the little guy', 'he is trying SO hard for you'] },
+  finish: {
+    right: ['he beat his OWN game', 'proud dad', 'look how proud he is'],
+    wrong: ['he finished his own game and hes MAD', 'you MADE it. why are you mad', 'worst review of the day and its his'],
+    none: ['you beat your own game. smile', 'hello?? you finished it'],
+  },
 }
 
 export const lightLines = (l: Light, face: Light['face']): readonly string[] => [...ANY[l.feeling][face], ...(FOR[l.cue]?.[face] ?? [])]

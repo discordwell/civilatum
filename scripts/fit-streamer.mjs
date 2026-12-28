@@ -26,6 +26,9 @@ const HAND = `
   const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const pair = (a, b) => { show(b); show(a); act({ type: 'desk/air', pane: a, zone: 'left' }); act({ type: 'desk/air', pane: b, zone: 'right' }); act({ type: 'desk/focus', pane: a }) }
   const call = () => { const at = s.clock.sec; s.guests.visit = { guest: s.guests.next, startedAt: at, endsAt: at + 180, hello: false, nextAt: at + 2, open: null, answered: 0, misread: 0, missed: 0 } }
+  const build = (points, tested) => { s.build.playtest = null; s.build.points = points; s.build.tier = s.build.opened = points >= 10000 ? 8 : 7; for (const f of Object.values(s.build.features)) f.stamped = false; for (const f of tested) s.build.features[f].stamped = true }
+  const title = (tier) => { calm(); s.build.tier = tier; s.build.arrival = { tier, from: tier - 1, closed: 30, at: s.clock.sec - 2 } }
+  const stamps = (stamped, found) => { s.build.playtest = null; for (const f of stamped) s.build.features[f].stamped = true; s.build.lastTest = { tier: 7, ended: 'goal', heldBy: null, goalReached: true, goalSec: 41, seconds: 44, progress: { have: 28, need: 28 }, distance: 28, falls: 1, longestFall: 4, missed: ['cubeWheel'], back: found.slice(0, 1), stamped, found, ships: found.length === 0, day: s.clock.day, at: s.clock.sec - 5.4 } }
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -78,11 +81,21 @@ const DESKS = [
   ['jackpot', 'the jackpot', ''],
   ['playtest', 'a playtest', ''],
   ['playtest', 'a playtest fills', "act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })"],
-  ['playtest', 'a playtest beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
+  ['playtest', 'its stamps', "s.lights.on = null; stamps(['balance', 'jump', 'heap', 'wheel'], ['mouseWalks', 'cubeWheel', 'mouseMissing'])"],
+  ['playtest', 'the last stamp', "stamps(['wheel', 'mouse', 'balance', 'jump', 'heap'], [])"],
+  ['playtest', 'a light over its stamps', "light('happy'); stamps(['balance', 'jump'], ['mouseWalks'])"],
+  ['playtest', 'a playtest beside Gacha', "s.lights.on = null; act({ type: 'build/playtest' }); act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['lateRun', 'autopilot beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['midRun', 'a guest at the door', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' }); s.clock.sec = 60; s.guests.meter = 100"],
   ['midRun', 'a guest on call', "s.guests.visit = { guest: 'Potoooooooo', startedAt: s.clock.sec - 30, endsAt: s.clock.sec + 150, hello: true, nextAt: s.clock.sec + 90, open: { id: 1, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }, answered: 0, misread: 0, missed: 0 }"],
   ['defeat', 'a light', "act({ type: 'desk/show', pane: 'deadwatch' }); s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }"],
+  ['lateRun', 'what is left to test', "calm(); build(10000, ['balance']); show('roblox')"],
+  ['lateRun', 'what is left to test, on half the stream', "layout(1, 'roblox'); pair('roblox', 'gacha')"],
+  ['lateRun', 'what is left to test, off the stream', "show('gacha')"],
+  ['lateRun', 'Publish', "build(10000, Object.keys(s.build.features)); show('roblox')"],
+  ['lateRun', 'Publish on half the stream', "pair('roblox', 'gacha')"],
+  ['agents', 'a new build off the stream', "calm(); show('gacha'); s.build.tier = 6; s.build.opened = 5"],
+  ['agents', "a new build's title", "show('gacha'); title(6)"],
   ['fresh', 'setting up', ''],
   ['summary', 'the night', ''],
 ]
@@ -156,7 +169,7 @@ function look(least) {
   // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build. An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you && state.senses.expr !== 'away')
-    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-dock, .rb-controls button, .sm-mood.worn')) {
+    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-foot > *, .rb-result, .rb-controls button, .sm-mood.worn')) {
       const r = el.getBoundingClientRect()
       const air = you.width * 0.14
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')

@@ -11,6 +11,20 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, your own game is the star
+
+- **What**: the first time a build's goal is reached, and when the last feature is tested, the green light comes on (cue
+  `finish`): 15 s, worth what the other lights are. A new build reaches the stream with its title, once nothing on it would
+  mind (`sim/systems/build/arrival.ts`), and not in the tick its points land: chat's interest in it, the mail that waits for
+  it and the moment `tier` (always 5; it was 4 with the game off the stream) start then. A title lasts 5 s; a playtest's
+  stamps take 0.6 s, 0.5 s each, and 5 s for their line, and a title waits for them.
+- **Why**: eight testers (`units/mygame.md`): "My game got a whole new version and I nearly missed it."
+- **Expect**: up to nine more lights a run, and with a face for them a little more interest around playtests.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
+  5 5 5, expert 6 6 6 -> 6 6 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 8 8 8, brute 11 12 11 -> 11 11 11, weak 11 11 11 ->
+  11 11 11. Before the light on the last feature, which comes after the last thing that takes time.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, Claude says nothing twice
 
 - **What**: a line of the log every 2.6 to 5.4 s, was 1.4 to 2.8 (`AGENTS.lineGap`). A prompt whose feature is finished goes on

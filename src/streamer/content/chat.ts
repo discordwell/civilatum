@@ -1620,7 +1620,7 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
     cold: ['close', 'MONKA'],
   },
   stamp: {
-    warm: ['PLAYTESTED', 'stamped mhm', 'W QA', 'next feature', 'OOOO', 'EZ'],
+    warm: ['PLAYTESTED', 'tested mhm', 'W QA', 'next feature', 'OOOO', 'EZ'],
     cold: ['ok', 'mhm', 'next'],
   },
   published: {

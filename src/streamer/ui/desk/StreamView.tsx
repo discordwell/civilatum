@@ -18,6 +18,7 @@ import { FaceOut, Mood } from '../windows/facecam/FaceOut'
 import { bodyFor } from '../windows/registry'
 import { Hand, Num } from './AltKeys'
 import { useGrid } from './grid'
+import { NewBuild } from './NewBuild'
 import type { Lift } from './Row'
 import { faceBox, faceCut, peopleWide, roomIn, signOnChest, slots } from './stream'
 import type { Form, Slot } from './stream'
@@ -135,6 +136,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
         {shownOn(s.desk).length === 0 && <Standby s={s} />}
         {parts.length === 2 && s.clock.day > 1 && <span className="sm-seam" style={{ left: parts[1]!.x }} onPointerDown={onSeam} />}
         {peopleWide(s, g) > 0 && <CallColumn s={s} width={peopleWide(s, g)} alone={!faceCut(s)} />}
+        <NewBuild s={s} width={g.sw - peopleWide(s, g)} />
         {left !== null && <Last s={s} left={left} parts={parts} />}
       </div>
       <i className="mark tl" />
