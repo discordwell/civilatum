@@ -76,11 +76,11 @@ function toss(t0: number, from: Spot, to: Spot, over: number, g: number, bow = 0
   return fit(t0, t0 + time, from, to, g, bow)
 }
 
-/** A wheel from one place on the way to another: it hops over what lies between them. */
+/** A wheel from one place on the way to another: it hops over what lies between them, but for what nobody sees. */
 function rolls(c: Course, t0: number, t1: number, [x0, z0, up0]: V3, [x1, z1, up1]: V3, least: number, below = false): Arc {
   let rise = least
   for (let u = 0.1; u < 0.95; u += 0.1)
-    rise = Math.max(rise, (stands(c, mix(x0, x1, u), mix(z0, z1, u), below) - mix(up0, up1, u)) / (4 * u * (1 - u)))
+    rise = Math.max(rise, (stands(c, mix(x0, x1, u), mix(z0, z1, u), below) - mix(up0, up1, u) - 0.06) / (4 * u * (1 - u)))
   return stay(t0, t1, spot(c, x0, z0, up0), spot(c, x1, z1, up1), rise)
 }
 
@@ -134,7 +134,8 @@ export function plan(c: Course, s: State, f: Fall) {
       Math.min(s.height + 0.9, above - 3.9))
     : f.by === 'car' ? near(spot(c, 89.4, -0.5, floor(c, 89.4) + 1.95))
     : f.by === 'canvas' ? near(spot(c, 61.8, 0, floor(c, 61.8) + CANVAS))
-    : wet(f) ? beside(1.7, 2.2, -2.9)
+    // Right under, whether he tipped off the boards or was short of the wagon.
+    : wet(f) ? spot(c, f.from + 1.7, wide + 2.2, floor(c, f.from) - 4.6)
     : caught()
   f.deep = Math.max(0, s.height - low[2])
   const { lasts, hang, sits: rests, rolls } = CLOCK[f.by === 'floor' || f.by === 'void' ? f.by : f.kind]
@@ -144,7 +145,7 @@ export function plan(c: Course, s: State, f: Fall) {
   const gone = f.by === 'void' ? 0.08 : give.time
   const [again, home] = f.by === 'void' ? [lifted(end, 14), lifted(end, perch(0).up)] : [lifted(low, give.up), sits]
   const out = f.by === 'junk' ? { over: 0.25, bow: 0 }
-    : first((o, b) => toss(0, hung, low, o, 1, b), [blocked(c, hung, low, f.by === 'void' ? 1.2 : 0.95, 1.9)], 0, [0, 1, 2], f.by === 'void' ? 12 : 6)
+    : first((o, b) => toss(0, hung, low, o, 1, b), [blocked(c, hung, low, 0.95, 1.9)], 0, [0, 1, 2], 6)
   const back = f.by === 'void' ? { over: 0, bow: 0 }
     // From the canvas he goes up by his belly, and his tail hangs down.
     : first((o, b) => toss(0, again, home, o, 1, b), [blocked(c, again, home, 0.95, 1.9, f.by === 'canvas' ? 1.2 : 0.3)], f.by === 'floor' ? 0.7 : 1.5)

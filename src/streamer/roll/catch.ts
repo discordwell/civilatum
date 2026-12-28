@@ -1,5 +1,5 @@
 import { along as rings, atIn, ball, dot, FLOATS, hex, mix3, sub, tube, turned, within, type Frame, type Sink } from '../deadwatch/ending/mesh'
-import { along, missed, OX, passes, wet } from './arcs'
+import { along, missed, OX, passes, water, wet } from './arcs'
 import { courseOf, floor } from './course'
 import { clamp, ease, mix, TAU } from './math'
 import { spotAt } from './model'
@@ -99,8 +99,11 @@ function wades(m: Sink, s: State, f: Fall, throws: number) {
   // Under him all the way up.
   const deep = river ? ease((t - f.hit + 0.1) / 0.14) * (1 - ease((t - f.leaves) / 0.1)) : 0
   const him = along(f.mouse, clamp(t, f.hit, f.leaves)).up - 2.75 - 0.74 * throws
-  ox(m, turned(spotAt([turn, out, mix(up, clamp(him, stands - 3.2, stands), deep)]), mix(c.shape.bearing(at) - 0.19, p.turn, comes * back)),
-    0.5 + 0.5 * Math.sin(t * 11), throws)
+  const foot = mix(up, clamp(him, stands - 3.2, stands), deep)
+  // The deeper it goes the further it keeps off the basket's side, and once it is gone it is not there: its feet would come
+  // out through the wires.
+  if (foot + 2.9 < water(c, f.from)) return
+  ox(m, turned(spotAt([turn, out - 1.3 * clamp((up - foot) / 2.2), foot]), mix(c.shape.bearing(at) - 0.19, p.turn, comes * back)), 0.5 + 0.5 * Math.sin(t * 11), throws)
 }
 /** From so near it comes on foot. */
 const NEAR = 46
@@ -113,12 +116,12 @@ export function catcher(m: Sink, s: State, f: Fall) {
     const q = 1 - ease(t / 0.3)
     if (t > f.leaves) return
     // Her arms are open; she claps them shut; she leans over to look after him; and she waves.
-    const late = t - met - 0.1
-    const clap = ease(late / 0.08) * (1 - ease((late - 0.2) / 0.08))
-    const looks = ease((late - 0.12) / 0.2)
-    const waves = ease((late - 0.2) / 0.12)
-    const chair = turned(spotAt([p.turn, p.out - 1.7 + 9 * q, p.up - 1 - 6 * q ** 3]), p.turn - 0.1, 0.22 * looks)
-    seated(m, chair, 0.1, 1 - waves, clap, waves * (0.5 + 0.3 * Math.sin(t * 17)))
+    const late = t - met - 0.06
+    const claps = ease(late / 0.07)
+    const looks = ease((late - 0.1) / 0.15)
+    const waves = ease((late - 0.16) / 0.1)
+    const chair = turned(spotAt([p.turn + 0.72 / p.out, p.out - 1.75 + 9 * q, p.up - 0.7 - 6 * q ** 3]), p.turn - 0.5, 0.22 * looks)
+    seated(m, chair, mix(0.8, 0.1, claps), claps * (1 - waves), 1, waves * (0.75 + 0.25 * Math.sin(t * 19)), 0)
     return
   }
   const make = draw[f.by]
