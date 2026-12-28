@@ -19,7 +19,7 @@ const HAND = `
   const calm = () => { s.lights.on = null; for (const t of T) { t.scene = null; if (t.job) t.job.pass.ask = t.job.pass.turn = null } }
   const work = (t) => (t.job ??= structuredClone(job))
   const ask = (t, command = 'Overwrite CarDrive.server.luau (somebody edited it)') => { work(t).pass.turn = null; t.job.pass.ask = { at: 0, command, risky: false, state: 'asking', waited: 0 } }
-  const turn = (t) => { work(t).pass.ask = null; t.job.pass.turn = { id: 'voices-opera', at: 0, state: 'showing', left: 9 }; t.prompt = { text: 'NO SINGING. TEN LINES. TALKING.', kind: 'steer', rung: 'caps', feature: t.feature, at: 0 } }
+  const turn = (t) => { work(t).pass.ask = null; t.job.pass.turn = { id: 'packing-inventory', at: 0, state: 'showing', left: 9 }; t.prompt = { text: 'NO SINGING. TEN LINES. TALKING.', kind: 'steer', rung: 'caps', feature: t.feature, at: 0 } }
   const light = (feeling) => { s.lights.on = { feeling, cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 } }
   const show = (pane) => { act({ type: 'desk/show', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }

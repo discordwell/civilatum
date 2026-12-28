@@ -444,6 +444,7 @@
   min-height: calc(var(--t20) * 1.3);
   font-size: var(--t14);
   font-weight: 800;
+  white-space: nowrap;
 }
 .sm-place.ask .head em {
   font-style: normal;

@@ -327,7 +327,7 @@
   flex: none;
   margin: 0;
   /* Two lines of it stand over what they bring and the answers, and the longest name beside the face. */
-  font-size: min(var(--t32), 8.2cqw, calc((var(--row) - 3.4 * var(--t14) - 2.3 * var(--t20) - 8px) / 2.12));
+  font-size: max(var(--t12), min(var(--t32), 8.2cqw, calc((var(--row) - 3.4 * var(--t14) - 2.3 * var(--t20) - 8px) / 2.12)));
 }
 .sm-place.door .brings {
   display: flex;
@@ -366,6 +366,38 @@
   aspect-ratio: 340 / 370;
   transform-origin: 50% 100%;
   animation: sm-peek 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+/* In a crowded row the answers stand one under the other, and what they bring on one line. */
+@container (max-width: 19.3em) {
+  .sm-place.door > * {
+    --answer: calc(var(--t20) * 1.7);
+  }
+  [data-low] .sm-place.door > * {
+    --answer: calc(var(--t20) * 1.3);
+  }
+  .sm-place.door .sm-yesno {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .sm-place.door .sm-yesno button {
+    height: var(--answer);
+    font-size: calc(var(--t14) * 1.1);
+  }
+  .sm-place.door .sm-cap {
+    height: calc(var(--t14) * 1.55);
+    padding: 0 0.35em;
+    font-size: var(--t12);
+  }
+  .sm-place.door .brings {
+    gap: 0.4em;
+    font-size: var(--t12);
+    font-stretch: 75%;
+    white-space: nowrap;
+  }
+  .sm-place.door .peek {
+    bottom: calc(2 * var(--answer) + 6px + var(--t14) * 0.8);
+    height: min(calc(var(--row) - 2 * var(--answer) - var(--t14) * 1.6), 62cqw);
+  }
 }
 .sm-place.door.loud {
   animation: sm-knock 5s 0.6s infinite;
