@@ -36,7 +36,7 @@ export function always({ w, h, face }: Room): Seen[] {
 /** Where he sits when the eye has him again, his feet, and how high the picture is in metres: over your face, if need be. */
 export function seat({ w, h, face }: Room): { x: number; y: number; size: number } {
   if (face && overFace({ face: { x: face.x / w, y: face.y / h, w: face.w / w, h: face.h / h } }))
-    return { x: ((1 + OVER.x) / 2) * w, y: face.y - ASKS * face.h, size: OVER.size }
+    return { x: ((1 + OVER.x) / 2) * w, y: face.y - OVER.note * face.h, size: OVER.size }
   return { x: ((1 + FEET.x) / 2) * w, y: ((1 - FEET.y) / 2) * h, size: SIZE.ride }
 }
 

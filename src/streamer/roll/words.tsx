@@ -94,7 +94,7 @@ function praise(s: State, m: Moment, last: number): string | null {
  */
 const DRIFT = { rides: 0.4, falls: 0.12 }
 
-/** In at once and too big, then as it is, then gone; and all of it stays in the picture meanwhile. */
+/** In at once and too big, then as it is, then gone; and all of it can be read meanwhile. */
 function pose(
   el: HTMLElement,
   at: { x: number; y: number },
@@ -107,14 +107,16 @@ function pose(
   const grow = calm ? 1 : age < 0.06 ? mix(0.35, 1.22, age / 0.06) : 1 + 0.22 * (1 - ease((age - 0.06) / 0.09))
   const out = clamp((age - (lasts - 0.13)) / 0.13)
   const jolt = calm ? 0 : 5 * Math.sin(age * 90) * clamp(1 - age / 0.16)
-  const size = grow * (1 - 0.25 * out)
   const a = Math.abs(((turn + jolt) * Math.PI) / 180)
-  const within = (v: number, long: number, across: number, all: number) => {
-    const half = Math.min(all, size * (long * Math.cos(a) + across * Math.sin(a))) / 2
-    return clamp(v, half, all - half)
-  }
-  const x = within(at.x, w, h, room.w)
-  const y = within(at.y + out * 10, h, w, room.h)
+  const [wide, high] = [w * Math.cos(a) + h * Math.sin(a), h * Math.cos(a) + w * Math.sin(a)]
+  // Beside your face it grows away from that too, and no further than there is room.
+  const { face } = room
+  const level = face && at.y + h * 0.4 > face.y
+  const from = level && at.x - w * 0.45 > face.x + face.w ? face.x + face.w : 0
+  const to = level && at.x + w * 0.45 < face.x ? face.x : room.w
+  const size = Math.min(grow * (1 - 0.25 * out), (to - from) / wide)
+  const x = clamp(at.x, from + (size * wide) / 2, to - (size * wide) / 2)
+  const y = clamp(at.y + out * 10, (size * high) / 2, room.h - (size * high) / 2)
   el.style.opacity = String(1 - out)
   el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${(turn + jolt).toFixed(1)}deg) scale(${size.toFixed(3)})`
 }
@@ -179,13 +181,12 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
         // Once something has him he goes his own way: a word stays behind, and is not in it, nor where he sits down.
         const drift = s.fall ? DRIFT.falls : DRIFT.rides
         let goes = { x: -0.06 * room.h, y: 0.08 * room.h }
-        if (s.fall && s.fall.time > s.fall.hit - 0.1 && !over) {
-          const { mouse, leaves, time, to, seat: sat } = s.fall
-          for (const t of [0.1, 0.2, 0.3, 0.42, 0.56, 0.75]) {
-            if (leaves + t < time) continue
-            const p = along(mouse, leaves + t)
+        if (s.fall && s.fall.time > s.fall.hit - 0.25 && !over) {
+          const { mouse, time, to, seat: sat } = s.fall
+          for (const t of [0.1, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8]) {
+            const p = along(mouse, time + t)
             const at = spot(spotAt([p.turn, p.out, p.up]))
-            seen.push([{ ...him, x: at.x - him.w / 2, y: at.y + him.y - feet.y }, 2])
+            seen.push([{ ...him, x: at.x - him.w / 2, y: at.y + him.y - feet.y }, 3])
           }
           const { x, y, size } = seat(room)
           const near = room.h / size
