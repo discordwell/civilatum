@@ -8,7 +8,7 @@ import { along } from './fall'
 import { spread, TALL, Word } from './letters'
 import { clamp, ease, mix } from './math'
 import { point, spotAt } from './model'
-import { always, best, seat, type Box, type Room, type Seen } from './places'
+import { always, best, everywhere, seat, type Box, type Room, type Seen } from './places'
 import type { Moment, Shot, State } from './types'
 import type { V3 } from '../deadwatch/ending/mesh'
 
@@ -165,6 +165,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
           w: 2.4 * metre,
           h: (s.fall ? 2.9 : 3.6) * metre,
         }
+        const middle = { x: him.x + him.w / 2, y: him.y + him.h / 2 }
         const seen: Seen[] = [...always(room), [him, 12]]
         // In a fall his cheese goes its own way.
         if (s.fall?.wheel.length) {
@@ -176,18 +177,20 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
         const drift = s.fall ? DRIFT.falls : DRIFT.rides
         let goes = { x: -0.06 * room.h, y: 0.08 * room.h }
         if (s.fall && s.fall.time > s.fall.hit - 0.1) {
-          const { mouse, leaves, time, to } = s.fall
+          const { mouse, leaves, time, to, seat: sat } = s.fall
           for (const t of [0.1, 0.2, 0.3, 0.42, 0.56, 0.75]) {
             if (leaves + t < time) continue
             const p = along(mouse, leaves + t)
             const at = spot(spotAt([p.turn, p.out, p.up]))
-            seen.push([{ x: at.x - him.w / 2, y: at.y - 2.4 * metre, w: him.w, h: 2.6 * metre }, 3])
+            seen.push([{ x: at.x - him.w / 2, y: at.y - 2.4 * metre, w: him.w, h: 2.6 * metre }, 2])
           }
           const { x, y, size } = seat(room)
           const near = room.h / size
-          seen.push([{ x: x - 1.3 * near, y: y - 3 * near, w: 2.6 * near, h: 3.2 * near }, 4])
+          // From the canvas he is up there for longer than any word.
+          const soon = clamp(0.9 / Math.max(0.1, sat - time))
+          if (soon === 1) seen.push([{ x: x - 1.3 * near, y: y - 3 * near, w: 2.6 * near, h: 3.2 * near }, 4])
           const sits = spot(point(c, to, floor(c, to)))
-          goes = { x: drift * (x - sits.x), y: drift * (y - sits.y) }
+          goes = { x: drift * soon * (x - sits.x), y: drift * soon * (y - sits.y) }
         }
         // Letters as high as the picture has room for: a narrow one has less.
         const tall = Math.min(room.h, room.w * 0.72)
@@ -243,7 +246,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
               // In a jump he comes up into whatever stands over him.
               const up = s.jumping && s.vy > 0 ? 1.4 * metre : 0
               said.off = best(
-                [
+                s.fall ? everywhere(room) : [
                   [at.x - w * 0.2, at.y + h * 0.75],
                   [left, at.y + h * 0.2],
                   [left, feet.y - metre],
@@ -251,8 +254,6 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
                   [feet.x, him.y + him.h + h * 0.6],
                   [left, him.y - h * 0.4],
                   [feet.x, him.y - h * 0.6],
-                  [feet.x + w * 0.3, him.y + him.h + h * 0.6],
-                  [him.x + him.w + w / 2, him.y + him.h * 0.5],
                 ],
                 wide,
                 room,
@@ -262,7 +263,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
                   [{ ...him, y: him.y - up, h: up }, 12],
                   [{ x: him.x + him.w * 1.15, y: 0, w: room.w, h: room.h }, 2],
                 ],
-                { goes },
+                { goes, near: s.fall ? middle : undefined },
               )
               said.from = at
             }
@@ -293,7 +294,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             setDeep(null)
           } else {
             const wide: [number, number] = [spread('−12') * m.px, TALL * m.px]
-            const [x, y] = [him.x + him.w / 2, him.y + him.h / 2]
+            const { x, y } = middle
             const [dx, dy] = [(him.w * 1.2 + wide[0]) / 2, (him.h * 1.1 + wide[1]) / 2]
             const beside = [
               [x + dx, y - him.h * 0.1],
@@ -305,10 +306,9 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
               [x - dx * 0.8, y + dy],
             ] as [number, number][]
             if (!m.stands && m.hit && f) {
-              const further = beside.map(([px, py]): [number, number] => [x + (px - x) * 1.9, y + (py - y) * 1.9])
               const word: Seen[] = m.word ? [[m.word, 10]] : []
               const at = heIs(s)
-              const off = best([...beside, ...further], wide, room, [...seen, ...word], { goes })
+              const off = best(everywhere(room), wide, room, [...seen, ...word], { goes, near: middle })
               m.stands = { at, drift, off, from: spot(at) }
             }
             const moves = m.stands ? null : best(beside, wide, room, seen, { now: m.side })

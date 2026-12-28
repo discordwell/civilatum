@@ -8,7 +8,7 @@ const WIDE = 0.28
 /** He and his wheel, from his middle to either side, in metres. */
 const HALF = 1.5
 /** What a viewer asks stands right over your head, up to this share of its height. */
-export const ASKS = 0.2
+export const ASKS = 0.23
 /** Over a face he rolls further left and is seen from further off, this many metres from top to bottom; and he is over what
  * is asked there too. */
 export const OVER = { x: -0.46, size: 14.6 }
@@ -38,9 +38,10 @@ export function aside() {
       const room = HALF / (size * aspect)
       x = face.x < 0.1 ? Math.max(x, 2 * (face.x + face.w + room) - 1) : Math.min(x, 2 * (face.x - room) - 1)
     }
-    const k = 1 - Math.exp(-time * 7)
-    dx += (x - p.x - dx) * k
-    dy += (y - p.y - dy) * k
+    // Round what is asked over your head, not through it: aside before he goes down, and up before he comes back over it.
+    const k = (rate: number) => 1 - Math.exp(-time * rate)
+    dx += (x - p.x - dx) * k(tight && !falls ? 4 : 9)
+    dy += (y - p.y - dy) * k(tight && !falls ? 14 : 7)
     return { ...p, size, x: p.x + dx, y: p.y + dy }
   }
 }
