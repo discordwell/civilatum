@@ -17,7 +17,10 @@ const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(
 const GAMES: Partial<Record<PaneId, readonly string[]>> = {
   gacha: ['epic', 'rare', 'common', 'near miss', 'broke', 'legendary', 'jackpot'],
   deadwatch: ['multikill', 'headshot', 'death'],
-  roblox: ['tier', 'tierUp', 'firstLook', 'fire', 'slop', 'itsBack', 'gag', 'filed', 'falseReport', 'trick', 'crash', 'goal', 'nearMiss', 'emptyBaseplate'],
+  roblox: [
+    'tier', 'tierUp', 'firstLook', 'fire', 'slop', 'itsBack', 'gag', 'filed', 'falseReport', 'trick', 'crash', 'goal', 'nearMiss', 'emptyBaseplate',
+    'fall', 'save', 'thunk',
+  ],
 }
 
 /** The game a moment came from, else the one that was on longest. */

@@ -1,6 +1,6 @@
-// The still picture of a game that is off the stream, by its name. A build's is cut from a picture of its part page
-// (node src/streamer/builds/shots.mjs <address> <folder> '' 760x480), clear of its readouts; a build with none yet is a
-// plain tile with its name.
+// The still picture of a game that is off the stream, by its name: its tile in the work row, and a clip of it at night. A
+// build's is cut from a picture of its part page (?game=streamer&only=builds&tier=<build>&bot=1&w=1120&h=630), clear of its
+// readouts and its mirror; a build with none yet is a plain tile with its name.
 import { TIERS } from '../../builds'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
