@@ -342,7 +342,7 @@ export interface Shot {
   view: Frame
   eye: V3
   key: V3
-  /** The mouse's feet: where the shadow lies and the mist begins. */
+  /** What it looks at, mostly the mouse's feet: there the mist begins. */
   aim: V3
   /** Metres of picture from top to bottom, and from front to back. */
   size: number

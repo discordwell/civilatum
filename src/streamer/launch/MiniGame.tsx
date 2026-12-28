@@ -41,15 +41,15 @@ const Backdrop = memo(function Backdrop({ feed, id }: { feed: Feed; id: string }
   const [top, bottom] = scenes[feed]
   return <>
     <Wash id={id} colors={[top, bottom]}/>
-    <path d="M-200 -50H700V350H-200Z" fill={`url(#${id})`}/>
+    <path d="M-200 -80H700V380H-200Z" fill={`url(#${id})`}/>
     {feed === 'code' ? <path stroke="#6affc4" opacity=".36" fill="none"
       d="M-200 153H600M-200 168H600M-200 198H600M-200 247H600M108 153L-112 345M148 153V350M188 153L408 345"/>
       : <>
         <circle cx={feed === 'bigTony' ? 165 : 238} cy="76" r="44" fill="#fff8c5"/>
-        <path d="M-99 118Q-18 32 47 106Q112 109 123 149Q168 97 214 137Q275 36 361 113L540 65V318H-99Z"
+        <path d="M-99 118Q-18 32 47 106Q112 109 123 149Q168 97 214 137Q275 36 361 113L540 65V380H-99Z"
           fill="#fffdda" opacity={feed === 'telly' ? .34 : .73}/>
-        <path d="M-99 150L2 115L51 158L109 130L234 179L347 66L563 120V330H-99Z" fill={top} opacity=".54"/>
-        <path d="M-80 135L52 201L90 165L150 208L270 127L415 160V340H-80Z" fill={top}/>
+        <path d="M-99 150L2 115L51 158L109 130L234 179L347 66L563 120V380H-99Z" fill={top} opacity=".54"/>
+        <path d="M-80 135L52 201L90 165L150 208L270 127L415 160V380H-80Z" fill={top}/>
       </>}
   </>
 })
@@ -71,7 +71,8 @@ export const MiniGame = memo(function MiniGame({ at, feed, turn }: Preview) {
   const y = floor - jump + (reset ? -31 * Math.sin(progress(turn, 1.23, .36) * Math.PI) : 173 * fall ** 2)
   const roll = (sir ? slide * 210 : at * 110 + 14 * bob) % 360
   const size = active && rise ? .234 : sir || feed === 'slots' ? .267 : .29
-  return <svg className="ln-game" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice">
+  // The mouse is whole in a picture of any shape: what is drawn round it runs on past the box.
+  return <svg className="ln-game" viewBox="20 27 345 223">
     <Backdrop feed={feed} id={id}/>
     <Paint id={id}/>
     {!reset && sir && <g transform={`translate(${-slide * 47} ${-(fall ** 3) * 120})`}>{flag}</g>}

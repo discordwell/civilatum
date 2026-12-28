@@ -254,10 +254,12 @@ svg[data-cut] {
   line-height: 1;
   white-space: nowrap;
 }
+/* Over the middle of your head, and all of it on the stream. */
 .sm-mood.over {
   right: auto;
-  transform: translateX(-50%);
-  transition: left 260ms var(--sm-ease);
+  left: 0;
+  transform: translateX(clamp(8px, var(--mid) - 50%, var(--sw) - 100% - 8px));
+  transition: transform 260ms var(--sm-ease);
 }
 /* A sign on your chest, no wider than your head: the prompt line ends there. */
 .sm-mood.worn {

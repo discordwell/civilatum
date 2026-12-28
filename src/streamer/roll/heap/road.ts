@@ -57,10 +57,10 @@ export const road: Part = {
           (x, y, z) => [x, y * 0.6, t.z + z * 1.09])
         return model(q => {
           put(q, shape)
-          profile(t, (a, b, h, end, i) => {
+          profile(t, (a, b, h, end, i, closed) => {
             const k = hit * 0.024
             const paint = i === 2 || i === 4 ? 0x37608b : 0xf22737
-            slab(q, c, a, b, t.z - t.wide, t.z + t.wide, h - k, 0.14, paint, 0xdd1a34, 1, end - k)
+            slab(q, c, a, b, t.z - t.wide, t.z + t.wide, h - k, 0.14, paint, 0xdd1a34, 1, end - k, closed)
             if (i > 1 && i < 5) for (const side of [-1, 1]) {
               const z = t.z + side * 1.62
               slab(q, c, a, b, z - 0.115, z + 0.115, h + 0.012 - k, 0.1, 0xff4851, 0xe61736, 1, end + 0.012 - k)
@@ -74,10 +74,10 @@ export const road: Part = {
     } },
     rail: { still: true, draw(m, _f, t, _l, s) {
       const c = courseOf(s)
-      profile(t, (a, b, h, end) => {
+      profile(t, (a, b, h, end, _i, closed) => {
         const z = t.z, w = t.wide
-        slab(m, c, a, b, z - w, z + w, h, 0.21, 0xff3944, 0xae1635, 1, end)
-        slab(m, c, a, b, z - 0.15, z + 0.15, h - 0.2, 0.29, 0xbf1737, 0xae1635, 0, end - 0.2)
+        slab(m, c, a, b, z - w, z + w, h, 0.21, 0xff3944, 0xae1635, 1, end, closed)
+        slab(m, c, a, b, z - 0.15, z + 0.15, h - 0.2, 0.29, 0xbf1737, 0xae1635, 0, end - 0.2, closed)
         slab(m, c, a, b, z + w - 0.1, z + w, h + 0.009, 0, 0xffb194, 0, 0, end + 0.009)
       })
       for (let i = 1; i < t.long - 2; i += 3) {
