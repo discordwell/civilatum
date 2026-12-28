@@ -7,9 +7,8 @@
 import { useEffect, useRef } from 'react'
 import { keyedChars } from '../../ui/typing/model'
 import { MAIL_BY_ID } from '../content/mail'
-import { PUBLISH_TEXT } from '../content/screens'
 import { termOf } from '../sim/systems/agents'
-import { TOTAL_POINTS, publishable } from '../sim/systems/build'
+import { TOTAL_POINTS } from '../sim/systems/build'
 import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
 import { INBOX, replyOf } from '../sim/systems/inbox'
 import type { LayoutSlot, PaneId, Zone } from '../sim/systems/desk/types'
@@ -21,11 +20,11 @@ import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
 import { shoutOut } from './windows/chat/shout'
 import { openWaiting } from './windows/inbox/open'
+import { pressPublish } from './windows/roblox/publishing'
 import { flipTypingMode } from './windows/terminal/typing'
 import { anotherTerminal } from './windows/terminal/view'
 import { cutTyped, sayKey, sayOffered, typedText, writeOffered } from './say'
 import { act, getState } from './store'
-import { TOAST_MS, toast } from './toasts'
 
 /** A key press, as the router reads it: a KeyboardEvent, or a test's or a script's stand-in. */
 export interface KeyPress {
@@ -208,31 +207,14 @@ export function lessonKey(k: KeyPress, s: GameState): Action[] | null {
 
 // ---------- Publish ----------
 
-/** When P last asked to publish, by the page's clock: a second P within the toast's time answers it. */
-let publishAskedAt = -Infinity
-
-/** The Roblox window's Publish button, which P's question is drawn by. */
-export const PUBLISH_BUTTON = '.rb-publish'
-
 /**
- * P publishes from the Roblox window once every point is in (play-w3f: Publish was mouse-only). It ends the run, so
- * with every feature stamped the first P asks in a toast and a second P while the toast shows sends it. With a stamp
- * missing P sends it at once and the sim refuses it in its own words. Null when it is not this key: P is no other
- * key in the Roblox window, and while a playtest runs every key is the build's.
+ * P is Publish in the Roblox window once every point is in (windows/roblox/publishing.ts asks first). Null when it is not
+ * this key: P is no other key there, and while a playtest runs every key is the build's.
  */
-export function publishKey(k: KeyPress, s: GameState, now = Date.now()): Action[] | null {
+export function publishKey(k: KeyPress, s: GameState): Action[] | null {
   if (k.code !== 'KeyP' || k.shift || k.alt || k.ctrl || k.meta) return null
   if (s.desk.focus !== 'roblox' || s.build.playtest || s.build.points < TOTAL_POINTS) return null
-  if (k.repeat) return []
-  if (!publishable(s)) return [{ type: 'build/publish' }]
-  if (now - publishAskedAt <= TOAST_MS) {
-    publishAskedAt = -Infinity
-    return [{ type: 'build/publish' }]
-  }
-  publishAskedAt = now
-  // Asked at the button the player is looking at (verify-teach-w3g-r2: in chat's column it was 700 px away).
-  const detail = PUBLISH_TEXT.detail.replace('{day}', String(s.clock.day))
-  toast({ title: PUBLISH_TEXT.ask, detail, tone: 'wait', near: PUBLISH_BUTTON })
+  if (!k.repeat) pressPublish()
   return []
 }
 
@@ -265,6 +247,8 @@ export function usePaneKeys(pane: PaneId, handler: PaneKeyHandler): void {
 export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (k.code === 'Escape') return k.repeat ? [] : [{ type: 'clock/pause', paused: !s.clock.paused }]
   if (s.clock.paused) return null
+  // His game comes out: he has his face, and nothing else does anything.
+  if (s.build.launch) return shellKey(k, s)?.filter((a) => a.type === 'stream/emote') ?? null
   const lesson = lessonKey(k, s)
   if (lesson) return lesson
   const shell = shellKey(k, s)

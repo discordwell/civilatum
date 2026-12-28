@@ -6,6 +6,7 @@ import { kindOf } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
 import { arriving } from '../windows/call/acting'
 import { useGrid } from './grid'
+import { LaunchLight } from '../windows/roblox/Launch'
 import { TitleLight } from './NewBuild'
 import { slots } from './stream'
 
@@ -22,6 +23,7 @@ export function Wall({ s }: { s: GameState }) {
       <TitleLight s={s} />
       <b className={`sm-flood happy${light === 'happy' ? ' on' : ''}`} />
       <b className={`sm-flood angry${light === 'angry' ? ' on' : ''}`} data-light={light} />
+      <LaunchLight s={s} />
     </div>
   )
 }

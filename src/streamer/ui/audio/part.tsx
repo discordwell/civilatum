@@ -11,7 +11,7 @@ import { runAudioCheck } from './check'
 import type { AudioReport } from './check'
 import { GAME_SAMPLES } from './check'
 import type { Cue } from './cues'
-import { audioLevels, audioStatus, gameOut, installAudio, onPlayed, playCue, setAudition, useMuted } from './engine'
+import { audioLevels, audioStatus, gameOut, hushMusic, installAudio, onPlayed, playCue, setAudition, useMuted } from './engine'
 import type { AudioStatus } from './engine'
 import { CUES } from './sounds'
 import type { CueId } from './sounds'
@@ -19,7 +19,7 @@ import './part.css'
 
 const GROUPS: { title: string; ids: CueId[] }[] = [
   { title: 'The desk', ids: ['snap', 'cut', 'toast', 'toastBad'] },
-  { title: 'The stream', ids: ['goLive', 'streamEnd', 'chatLeft', 'won'] },
+  { title: 'The stream', ids: ['goLive', 'streamEnd', 'chatLeft', 'publishAsk'] },
   { title: 'Alerts', ids: ['moneyIn', 'donation', 'sub', 'raid', 'title', 'stamp', 'shipIt', 'guestIn', 'guestOut'] },
   { title: 'Chat is leaving', ids: ['heartbeat', 'countdown', 'saved'] },
 ]
@@ -36,7 +36,7 @@ interface Bed {
 /** The game the bed and the warning are auditioned with. */
 function auditionOf(b: Bed, base: GameState): GameState {
   const s = base
-  s.clock.phase = b.on ? b.phase : 'won'
+  s.clock.phase = b.phase
   s.clock.paused = false
   s.clock.day = b.day1 ? 1 : 4
   s.clock.sec = b.sec
@@ -109,6 +109,10 @@ export default function AudioPart() {
   const base = useRef(fixtureState('midRun'))
   const bedRef = useRef(bed)
   bedRef.current = bed
+  useEffect(() => {
+    hushMusic(!bed.on)
+    return () => hushMusic(false)
+  }, [bed.on])
 
   useEffect(() => installKeys(), [])
   useEffect(() => {

@@ -3,7 +3,7 @@
 import { isGamePane, onAir, shownOn } from '../../sim/systems/desk'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
 import { termOf } from '../../sim/systems/agents'
-import { titleUp } from '../../sim/systems/build'
+import { readyShown, titleUp } from '../../sim/systems/build'
 import { endingNow } from '../../sim/systems/deadwatch'
 import { bigWinOn } from '../../sim/systems/gacha'
 import { farewell } from '../../sim/systems/guests'
@@ -159,5 +159,6 @@ export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
 /** Where a light's sign stands: over your head where one thing fills the stream, else on your chest, clear of the rest. */
 export const signOnChest = (s: GameState): boolean => shownOn(s.desk).length > 1 || peopleOn(s)
 
-/** A playtest fills the stream and the row goes dim: hands off the rest. */
-export const playing = (s: GameState): boolean => s.build.playtest !== null && isGamePane(s.desk.focus) && shownOn(s.desk).includes('roblox')
+/** A playtest fills the stream, or Publish does, or the game comes out: the row goes dim, hands off the rest. */
+export const playing = (s: GameState): boolean =>
+  readyShown(s) || s.build.launch !== null || (s.build.playtest !== null && isGamePane(s.desk.focus) && shownOn(s.desk).includes('roblox'))

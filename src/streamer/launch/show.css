@@ -33,7 +33,12 @@
   container-type: inline-size;
 }
 .ln-glass .ln-face > svg {
+  inset: auto 0 0;
   max-height: 36.275cqw;
+}
+/* Nobody waits for a word from him now. */
+.ln-face .sm-face-says.dots {
+  display: none;
 }
 .ln-phosphor {
   display: grid;

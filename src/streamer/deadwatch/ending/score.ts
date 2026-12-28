@@ -96,7 +96,7 @@ const CHORDS = [[12, 16, 19], [12, 17, 21], [11, 14, 19]] as const
 const F = 53
 const G = 55
 
-function win(): Note[] {
+export function win(): Note[] {
   const out: Note[] = []
   const on = (beat: number, play: Play): void => void out.push({ at: beat * BEAT, play })
   WIN.snaps.forEach((b) => on(b, snap))

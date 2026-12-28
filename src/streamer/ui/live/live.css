@@ -321,3 +321,22 @@
     transform: scaleY(1);
   }
 }
+
+/* ---------- his game comes out: the stream, the crowd and the number are all there is ---------- */
+.sm-live.launching :is(.sm-row-work, .sm-bar-gear) {
+  pointer-events: none;
+}
+.sm-live.launching .sm-row-work {
+  filter: brightness(0.34) saturate(0.7);
+  transition: filter 300ms;
+}
+.sm-live.launching .sm-bar-gear {
+  opacity: 0;
+}
+.sm-live.launching .sm-deals {
+  display: none;
+}
+.sm-live .sm-live-pill.off {
+  color: #cfd8da;
+  background: #2a3336;
+}

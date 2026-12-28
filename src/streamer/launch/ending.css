@@ -167,6 +167,11 @@
   margin-top: 1.4vh;
   font-weight: 600;
 }
+.ln-paper .ln-best {
+  margin-top: .5vh;
+  font-size: .86em;
+  color: #655e55;
+}
 .ln-paper dl {
   display: grid;
   gap: 3.2vh;

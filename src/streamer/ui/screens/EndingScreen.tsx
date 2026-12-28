@@ -1,105 +1,138 @@
-// The end of a run (economy.md, "Winning, losing and the endings"): published early, on time or late. Publishing is
-// the only way a run ends (user, 2026-12-19): "let's not have a time limit or fail state." The cartoon wears how it
-// went; the ending's words are picked the way Civilatum picks them (the first kind that fits, one of its lines by the
-// run's seed); the score and the run's numbers sit in one panel. Enter starts a new run.
-import { ENDING_SCREEN, RANKS, WON_ENDINGS } from '../../content/screens'
+// After the show the run is over (user, 2026-12-19: "let's not have a time limit or fail state": publishing is the only end).
+// First Streamr.tv, where everybody plays his game, until a key; then the picture he posts: the finished game, running, with his
+// name and his face on it, and the receipt of the run. A reload comes back to the page, for as long as he starts no new run.
+import { useEffect, useId, useMemo, useState } from 'react'
+import { BUILDS, PIVOT, TIERS, startPlaytest, stepAlone } from '../../builds'
+import type { PlayState } from '../../builds'
+import { BuildView } from '../../builds/BuildView'
+import { Logo } from '../../builds/titles/Logo'
+import { ENDINGS } from '../../content/screens'
 import type { EndingText, EndingWhen } from '../../content/screens'
-import { AUDIENCE } from '../../sim/systems/audience'
-import { clockLabel, paceOf, scoreLabel, scoreValue } from '../../sim/systems/clock'
+import { logInForNewRun, useChannel } from '../../identity/record'
+import { AllPlaying, EndingCard } from '../../launch'
+import type { RunReceipt } from '../../launch'
+import { clockLabel, paceOf, scoreValue } from '../../sim/systems/clock'
+import { isBroke } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { readBest, sensesClass } from '../save'
 import { newGame, useGame } from '../store'
-import { logInForNewRun, useChannel } from '../../identity/record'
-import { YouFace } from '../senses/YouFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
-import '../windows/facecam/facecam.css'
 import './ending.css'
 
-export type EndingKind = 'early' | 'onTime' | 'late'
-
-/** Published early, on time or late by the clock's lines (CLOCK.earlyBy, lateFrom). Late has no end. */
-export const endingKind = (s: GameState): EndingKind => paceOf(s.clock.score?.day ?? s.clock.day)
-
-/** What the run did that an ending can be about. */
-function feats(s: GameState): EndingWhen[] {
-  const out: EndingWhen[] = []
-  if (s.guests.visits > 0) out.push('collab')
-  if (s.money.balance >= 100_000) out.push('whale')
-  if (s.money.balance < 2_000) out.push('ramen')
-  if (s.audience.fans >= 100_000) out.push('mainCharacter')
-  return out
+/** What the run did, for the receipt and the ending's words. */
+export function runReceipt(s: GameState): RunReceipt {
+  const score = s.clock.score!
+  const best = readBest()[sensesClass(s)]
+  return {
+    day: score.day,
+    time: clockLabel(score.sec),
+    ...(best && { best: scoreValue(best) === scoreValue(score) ? 'THIS ONE' : `DAY ${best.day} · ${clockLabel(best.sec)}` }),
+    longestFall: Math.round(s.build.run.fall),
+    bugsFound: s.build.run.bugs,
+    gamesDeleted: PIVOT - 1, // every build before the mouse but the empty Baseplate
+    biggestWin: s.gacha.most,
+    faster: s.chat.faster,
+    tokens: s.money.tokens,
+    net: s.money.earned - s.money.spent,
+  }
 }
 
-/** The ending's title and words: the first kind that fits, one of its lines by the run's seed. */
-export function pickEnding(s: GameState): EndingText {
-  const kind = endingKind(s)
-  const pool =
-    kind !== 'onTime'
-      ? WON_ENDINGS.filter((e) => e.when === kind)
-      : (feats(s).map((f) => WON_ENDINGS.filter((e) => e.when === f)).find((x) => x.length > 0) ??
-        WON_ENDINGS.filter((e) => e.when === undefined))
-  return pool[Math.abs(s.seed) % pool.length]!
+const HOLDS: Record<EndingWhen, (s: GameState, r: RunReceipt) => boolean> = {
+  early: (_, r) => paceOf(r.day) === 'early',
+  late: (_, r) => paceOf(r.day) === 'late',
+  broke: isBroke,
+  rich: (s) => s.money.balance >= 150_000,
+  fell: (_, r) => r.longestFall >= 10,
+  ball: (_, r) => r.biggestWin >= 20_000,
+  bugs: (_, r) => r.bugsFound >= 14,
+  faster: (_, r) => r.faster >= 150,
+  autoSpin: (s) => s.gacha.autoOwned,
+  fans: (s) => s.audience.fans >= 100_000,
 }
 
-export const rankOf = (day: number): string => (RANKS.find((r) => day <= r.maxDay) ?? RANKS[RANKS.length - 1]!).rank
-
-function words(s: GameState, text: string): string {
+/** Published early is what the ending is about; else one of the things that hold, by the run's seed. */
+export function pickEnding(s: GameState, r: RunReceipt): EndingText {
+  const about = ENDINGS.filter((e) => e.when && HOLDS[e.when](s, r))
+  const early = about.filter((e) => e.when === 'early')
+  const pool = early.length > 0 ? early : about.length > 0 ? about : ENDINGS.filter((e) => !e.when)
+  const { title, text } = pool[Math.abs(s.seed) % pool.length]!
   const v: Record<string, string> = {
-    day: String(s.clock.score?.day ?? s.clock.day),
-    clock: clockLabel(s.clock.score?.sec ?? s.clock.sec),
+    day: String(r.day),
     money: fmtMoney(s.money.balance),
     fans: fmtInt(s.audience.fans),
-    spent: fmtMoney(s.money.tokens),
+    fall: fmtInt(r.longestFall),
+    win: fmtMoney(r.biggestWin),
+    bugs: fmtInt(r.bugsFound),
+    faster: fmtInt(r.faster),
+    playing: fmtInt(s.build.launch!.playing),
   }
-  return text.replace(/\{(\w+)\}/g, (a, k: string) => v[k] ?? a)
+  return { title, text: text.replace(/\{(\w+)\}/g, (a, k: string) => v[k] ?? a) }
 }
 
-function Stats({ s }: { s: GameState }) {
-  const score = s.clock.score
-  const t = ENDING_SCREEN
-  const cls = sensesClass(s)
-  const best = readBest()[cls]
-  const senses = t.senses[cls]
-  const fill = (x: string, v: Record<string, string>): string => x.replace(/\{(\w+)\}/g, (a, k: string) => v[k] ?? a)
-  const bestLine = !best
-    ? null
-    : score && scoreValue(best) === scoreValue(score)
-      ? fill(t.newBest, { senses })
-      : fill(t.best, { senses, day: String(best.day), clock: clockLabel(best.sec) })
-  const gained = s.audience.fans - AUDIENCE.startFans
-  const rows: [string, string][] = [
-    [t.stats.days, String(score?.day ?? s.clock.day)],
-    [t.stats.fans, `${gained >= 0 ? '+' : '−'}${fmtInt(Math.abs(gained))}`],
-    [t.stats.earned, fmtMoney(s.money.earned)],
-    [t.stats.tokens, fmtMoney(s.money.tokens)],
-    [t.stats.built, '100%'], // published: every point in, every feature stamped
-  ]
+/** Seconds since this was mounted, twelve times a second: as often as the page's little pictures move. */
+function useSeconds(): number {
+  const [at, setAt] = useState(0)
+  useEffect(() => {
+    const from = performance.now()
+    let raf = requestAnimationFrame(function frame(now) {
+      setAt(Math.max(0, Math.floor(((now - from) / 1000) * 12) / 12))
+      raf = requestAnimationFrame(frame)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return at
+}
+
+/** Of those who play it already, so many more join every second. */
+const JOIN_PER_SEC = 1 / 20_000
+
+function Playing({ s, onNext }: { s: GameState; onNext: () => void }) {
+  const { name } = useChannel()
+  const at = useSeconds()
+  const ready = useScreenKeys((e) => {
+    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return
+    onNext()
+    return true
+  }, GATES.playing)
+  const { playing } = s.build.launch!
   return (
-    <section className="sm-end-stats" data-panel>
-      {score && (
-        <p className="score">
-          <b>{scoreLabel(score)}</b>
-          <span>
-            {t.rank}: {rankOf(score.day)}
-          </span>
-        </p>
-      )}
-      <dl>
-        {rows.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {bestLine && <p className="best">{bestLine}</p>}
-    </section>
+    <div style={{ display: 'contents' }} onClick={ready ? onNext : undefined}>
+      <AllPlaying at={at} name={name} playing={playing + Math.floor(playing * JOIN_PER_SEC * at)} />
+    </div>
   )
 }
 
-export function EndingScreen() {
-  const s = useGame()
+/** The card's picture opens here, in seconds of the autopilot's climb. */
+const OPENS_AT = 30
+const FINISHED = TIERS.length - 1
+
+function climbed(seed: number): PlayState {
+  const s = startPlaytest({ tier: TIERS[FINISHED]!.tier, seed, bugs: [] })
+  for (let i = 0; i < OPENS_AT * 60; i++) stepAlone(s, true)
+  return s
+}
+
+/** The finished game on autopilot, from the middle of a climb, and its title. Drawn small and shown large: it is the only thing that costs here. */
+function Finished({ seed }: { seed: number }) {
+  const id = useId()
+  const [run, setRun] = useState(0)
+  const input = useMemo(() => ({ tier: TIERS[FINISHED]!.tier, seed: seed + run * 7919, bugs: [] }), [seed, run])
+  const from = useMemo(() => (run === 0 ? { drive: climbed(input.seed), sent: 0 } : null), [input, run])
+  return (
+    <>
+      <div className="sm-finished">
+        <BuildView key={run} input={input} from={from} bot demo keys={false} onReport={() => setRun((r) => r + 1)} />
+      </div>
+      <svg className="sm-finished-title" viewBox="-30 -30 660 480" role="img" aria-label={BUILDS.bigCheese.title}>
+        <Logo id={id} at={9} beta={false} narrow={false} />
+      </svg>
+    </>
+  )
+}
+
+function Card({ s }: { s: GameState }) {
+  const { name } = useChannel()
   const again = (): void => {
     newGame()
     logInForNewRun()
@@ -107,29 +140,21 @@ export function EndingScreen() {
   const ready = useScreenKeys((e) => {
     if (e.key === 'Enter') return again(), true
   }, GATES.ending)
-  const kind = endingKind(s)
-  const ending = pickEnding(s)
-  const { name } = useChannel()
+  const receipt = runReceipt(s)
   return (
-    <div className="sm-screen sm-end won" data-ending={kind}>
-      <div className="sm-end-light" aria-hidden="true" />
-      <figure className="sm-end-face">
-        <YouFace mood="happy" label={name} />
-        <figcaption className="sm-end-name">{name}</figcaption>
-      </figure>
-      <div className="sm-end-words">
-        <p className="sm-end-kicker">
-          {ENDING_SCREEN.kicker[kind]}
-          <span className={`pace ${kind}`}>{ENDING_SCREEN.pace[kind]}</span>
-        </p>
-        <h1 className="sm-end-title">{ending.title}</h1>
-        <p className="sm-end-text">{words(s, ending.text)}</p>
-        <Stats s={s} />
-        <button className="sm-btn sm-end-again" onClick={again} aria-disabled={!ready}>
-          {ENDING_SCREEN.again}
-          <kbd className="sm-key">{'↵'}</kbd>
-        </button>
-      </div>
-    </div>
+    <EndingCard
+      game={<Finished seed={1 + (Math.abs(s.seed) % 1000)} />}
+      name={name}
+      ending={pickEnding(s, receipt)}
+      receipt={receipt}
+      onNewRun={ready ? again : undefined}
+    />
   )
+}
+
+/** `opens`: which of the two it opens on. */
+export function EndingScreen({ opens = 'page' }: { opens?: 'page' | 'card' }) {
+  const s = useGame()
+  const [card, setCard] = useState(opens === 'card')
+  return card ? <Card s={s} /> : <Playing s={s} onNext={() => setCard(true)} />
 }

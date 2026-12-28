@@ -39,7 +39,7 @@ export function PhaseScreen() {
     case 'summary':
       return <SummaryScreen />
     case 'won':
-      return <Board><EndingScreen /></Board>
+      return <EndingScreen />
   }
 }
 

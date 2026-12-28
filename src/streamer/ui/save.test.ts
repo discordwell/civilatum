@@ -2,13 +2,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TIERS, startPlaytest, stepAlone } from '../builds'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
-import { dispatch, step } from '../sim/core'
+import { dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { soundKey } from '../sim/systems/senses'
 import { stateProblems } from '../sim/testkit'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
-import { SAVE_KEY, lendDrive, readSave, saveGame } from './save'
+import { SAVE_KEY, lendDrive, persist, readBest, readSave, saveGame, sensesClass } from './save'
 
 let kept: Map<string, string>
 beforeEach(() => {
@@ -138,6 +138,45 @@ it('a run saved over words this version no longer has goes on without them', () 
   if (!read.ok) throw new Error(`refused: ${read.reason}`)
   expect(read.state.agents.terminals.find((t) => t.id === b!.id)!.prompt).toEqual(b!.saved)
   playOn(read.state, 120)
+  expect(stateProblems(read.state)).toEqual([])
+}, 60_000)
+
+// The fifteen seconds after the second P are the one time a run is won and the stream still runs. Whatever a reload, a closed tab
+// or midnight does to them, the score is the second P's.
+it('a run saved in the show of its launch, and on the page after it, comes back there with the score it had', () => {
+  const s = fixtureState('ready')
+  s.clock.sec = 355 // midnight falls into the show
+  dispatch(s, { type: 'build/publish' })
+  persist(s, drainOutbox(s))
+  const score = { day: s.clock.day, sec: 355 }
+  expect(readBest()).toEqual({ [sensesClass(s)]: score })
+  for (let i = 0; i < 40; i++) step(s)
+  saveGame(s)
+  const inShow = readSave()
+  if (!inShow.ok) throw new Error(`refused: ${inShow.reason}`)
+  const back = inShow.state
+  expect(back.clock.phase).toBe('live')
+  while (back.clock.phase === 'live') step(back)
+  persist(back, drainOutbox(back))
+  const after = readSave()
+  if (!after.ok) throw new Error(`refused: ${after.reason}`)
+  expect(after.state.clock).toMatchObject({ phase: 'won', score })
+}, 60_000)
+
+// Runs saved before the receipt of the run was counted (to 2026-12-28).
+it('a run saved without the counts of its receipt opens, and counts from what it can still show', () => {
+  const s = fixtureState('playtest')
+  saveGame(s)
+  const file = JSON.parse(kept.get(SAVE_KEY)!)
+  delete file.state.build.run
+  delete file.state.build.launch
+  delete file.state.gacha.most
+  delete file.state.chat.faster
+  kept.set(SAVE_KEY, JSON.stringify({ ...file, shape: 'before', state: { ...file.state, build: { ...file.state.build, published: false } } }))
+  const read = readSave()
+  if (!read.ok) throw new Error(`refused: ${read.reason}`)
+  expect(read.state.build.run.bugs).toBeGreaterThan(0) // the one that is known
+  playOn(read.state, 60)
   expect(stateProblems(read.state)).toEqual([])
 }, 60_000)
 

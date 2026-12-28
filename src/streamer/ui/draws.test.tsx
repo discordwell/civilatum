@@ -10,6 +10,7 @@ import { landPoints } from '../sim/systems/build'
 import { PANE_KINDS } from '../sim/systems/desk'
 import { TICK_SEC } from '../sim/types'
 import { PhaseScreen } from './App'
+import { EndingScreen } from './screens/EndingScreen'
 import { act, getState, loadState, onEvents, refresh } from './store'
 import { onToast, toastFor } from './toasts'
 import { mailToast } from './windows/call/toasts'
@@ -38,6 +39,12 @@ it('every screen draws every state a run passes through with no blank, NaN or un
   for (const name of FIXTURES) {
     loadState(fixtureState(name))
     expect(wrong(drawn()), name).toEqual([])
+  }
+  // The card, whatever it finds to say of the run.
+  const won = fixtureState('won')
+  for (let seed = 0; seed < 12; seed++) {
+    loadState({ ...won, seed })
+    expect(wrong(renderToStaticMarkup(<EndingScreen opens="card" />)), `the card, seed ${seed}`).toEqual([])
   }
   const toasts: string[] = []
   onToast((t) => toasts.push(t.title, t.detail ?? ''))

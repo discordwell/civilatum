@@ -4,7 +4,6 @@
 // schedules its voices at time `t` into `o` and returns its length in seconds.
 import { bell, mallet, mtof, noise, rng, tone } from '../../../ui/audio/synth'
 import type { Out } from '../../../ui/audio/synth'
-import { SOUNDS as CIVILATUM } from '../../../ui/audio/sounds'
 
 /** The engine's buses: the desk's own sounds, the broadcast's alerts, and the warning that chat is leaving. */
 export type Bus = 'desk' | 'alert' | 'warn'
@@ -33,14 +32,6 @@ function pad(o: Out, t: number, notes: number[], hold: number, peak: number, sen
     for (const det of [-6, 6]) {
       tone(o, { t, f: mtof(m), type: 'triangle', detune: det, a: 0.08, hold, d: 0.8, peak, lp: 2400, lpTo: 900, send })
     }
-}
-
-/** `o` through a gain: Civilatum's fanfares were made for its own louder mix. */
-function softer(o: Out, level: number): Out {
-  const g = o.ctx.createGain()
-  g.gain.value = level
-  g.connect(o.dest)
-  return { ctx: o.ctx, dest: g }
 }
 
 /** A breath of air rising into a hit. */
@@ -260,13 +251,21 @@ const TABLE = {
       return 1.6
     },
   },
-  won: {
-    label: 'Published!',
-    when: 'clock/won: VIBESLOP ships',
+  publishAsk: {
+    label: 'Publish, half way down',
+    when: 'Publish is pressed once and asks',
     bus: 'alert',
-    prio: 9,
-    duck: 0,
-    play: (o, t) => CIVILATUM.won.play(softer(o, 0.72), t, {}),
+    gap: 0.3,
+    prio: 6,
+    duck: 0.2,
+    play: (o, t) => {
+      // A key that weighs something goes half way, and holds its breath there.
+      thump(o, t, 150, 0.16, 0.18)
+      noise(o, { t, d: 0.03, peak: 0.1, bp: 2100, q: 1.4 })
+      for (const [m, late] of [[55, 0.05], [62, 0.09], [67, 0.13], [74, 0.17]] as const) tone(o, { t: t + late, f: mtof(m), type: 'triangle', a: 0.12, hold: 0.7, d: 0.9, peak: 0.03, vib: [6, 14], send: 0.3 })
+      bell(o, { t: t + 0.12, f: mtof(86), ratio: 2, index: 0.8, d: 0.9, peak: 0.05, send: 0.35 })
+      return 1.9
+    },
   },
 
   // ---------- money and the broadcast's alerts ----------
