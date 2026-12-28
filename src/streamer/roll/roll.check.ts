@@ -6,6 +6,7 @@ import { bot } from './bot'
 import { WORKING } from './bugs'
 import { COURSES, floor, sectionAt } from './course'
 import { create, startAt, step } from './engine'
+import { free, locked } from './menu'
 import { person } from './people'
 import type { Begin } from './state'
 import { FEEL, PACE } from './tuning'
@@ -34,7 +35,11 @@ function climbs(who: string, o: Begin, n = seeds): State[] {
   return Array.from({ length: n }, (_, i) => {
     const s = create({ ...o, seed: i + 1 })
     const play = PLAYERS[who](i + 1)
-    while (!s.goal && s.tick < LIMIT * 60) step(s, play(s))
+    while (!s.goal && s.tick < LIMIT * 60) {
+      step(s, play(s))
+      // The pause that has no way out: they report it.
+      if (locked(s)) free(s)
+    }
     if (![s.x, s.height, s.lean, s.z, s.speed, s.radius].every(Number.isFinite)) console.log(`NOT A NUMBER: ${JSON.stringify(o)} ${who} seed ${i + 1}`)
     return s
   })

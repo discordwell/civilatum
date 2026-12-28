@@ -322,6 +322,14 @@
 .sm-desk.alt .rb-controls .stop {
   opacity: 1;
 }
+/* Under a light your face grows, and the face chat wants stands over it, where the keys of the climb are: they go down to B. */
+.rb-game.grown .bv .bv-keys {
+  top: auto;
+  right: auto;
+  bottom: calc(76px + var(--face-up, 0px));
+  left: calc(22px + var(--face-l, 0px));
+  align-items: flex-start;
+}
 /* The pause of Big Cheese has no way out (pauseSoftlock): this is it, and it says so. */
 .rb-game:has(.roll-pause.stuck) .rb-controls button:first-child {
   color: #2b1020;

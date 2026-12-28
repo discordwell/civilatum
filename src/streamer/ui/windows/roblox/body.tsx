@@ -130,7 +130,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
   const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
   return (
     <div
-      className="rb-game"
+      className={`rb-game${grownOver(s, 'roblox') ? ' grown' : ''}`}
       // A click that only focuses the window is not a bug report (SPEC 10 keeps the same rule for Gacha's board).
       onPointerDownCapture={(e) => {
         if (!focused) e.stopPropagation()
