@@ -238,6 +238,7 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - game: he makes a game and it is not out: not on the first two mornings.
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
  * - toTest: a playtest of the build as it is has something left to test.
+ * - unready: the game cannot be published yet: from then on nobody is bored, and it is neither broken nor late.
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  * - rides: the mouse is on his cheese, and has not got off to walk.
  */
@@ -255,6 +256,7 @@ export type LineNeed =
   | 'littleBall'
   | 'gachaDown'
   | 'toTest'
+  | 'unready'
   | 'bitten'
   | 'rides'
 
@@ -304,6 +306,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'toTest',
     'press play', 'press play buddy', 'PLAY IT', 'play it', '@{ch} play it', 'play it or close it',
     'the big blue button', 'i can see the play button from here', 'test it', 'now test it',
+    '{ch} please play the game you made, just once', 'any bugs left', 'one more test and its done',
   ),
   ...needing(
     'car', 'SHOW THE CARS', 'show us driving', 'who is driving', 'i know the road by now',
@@ -318,8 +321,8 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'game', 'still no game', 'is the game out', 'did claude work overnight',
     'put me in the game. i can be a bush', 'this is a preorder. I do not know for what.',
   ),
-  // Once all of it is tested, nobody has a word about boring games.
-  'I bought a real game yesterday. it works. so boring.': ['game', 'toTest'],
+  'I bought a real game yesterday. it works. so boring.': ['game', 'unready'],
+  'type 1 if ur bored': 'unready',
   ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
   ...needing(
     'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',
