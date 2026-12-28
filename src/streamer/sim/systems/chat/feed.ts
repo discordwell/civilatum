@@ -90,11 +90,14 @@ function push<L extends ChatLine>(s: GameState, line: L): L {
 /** Does a line mention the channel: its name's token after an @, in any case (content/chat.ts), whatever the name. */
 const mentions = (text: string): boolean => /@\{ch\}/i.test(text)
 
+/** It is there to be read, and no noise: a sentence, or a word said to him, as when somebody throws his own back ('PIGEON??'). */
+const toRead = (l: { text: string; paint: Paint }): boolean => l.paint === 'mention' || isSentence(l.text)
+
 /** A viewer types a line. */
 export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint, re?: string): ChatMessage {
   const p = paint ?? (mentions(text) ? 'mention' : 'plain')
   const id = s.nextId++
-  if (isSentence(text)) s.chat.lately = [...s.chat.lately, s.clock.sec].slice(-CHAT.sentencesPerSec)
+  if (toRead({ text, paint: p })) s.chat.lately = [...s.chat.lately, s.clock.sec].slice(-CHAT.sentencesPerSec)
   return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p, ...(re && { re }) })
 }
 
@@ -132,7 +135,7 @@ export function hasRoom(s: GameState, rows: number): boolean {
   let under = 0
   for (let i = log.length - 1; i >= 0 && s.clock.sec - log[i]!.at < CHAT.readSec; i--) {
     const l = log[i]!
-    if (l.kind === 'msg' ? l.re || isSentence(l.text) : l.kind === 'alert' && l.message !== '') under = came
+    if (l.kind === 'msg' ? l.re || toRead(l) : l.kind === 'alert' && l.message !== '') under = came
     came += rowsOf(l)
   }
   return under + rows <= freeRows(s)
@@ -504,9 +507,9 @@ export function tickFeed(s: GameState, dt: number): void {
     for (const e of due) {
       if (e.re) say(s, e.text, e.from ?? chatter(s), e.paint, e.re)
       if (e.re || !canSay(s, e.text)) continue
-      if (isSentence(e.text) && !canTalk(s, stage)) {
+      if (toRead(e) && !canTalk(s, stage)) {
         if (now - e.at < CHAT.staleSec) wait.push(e)
-      } else if (isSentence(e.text) || hasRoom(s, CHAT.emoteRows))
+      } else if (toRead(e) || hasRoom(s, CHAT.emoteRows))
         say(s, e.text, e.from ?? chatter(s), e.paint === 'plain' ? undefined : e.paint)
     }
     c.echoes = [...wait, ...c.echoes.filter((e) => e.at > now)]

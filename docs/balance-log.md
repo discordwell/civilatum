@@ -11,6 +11,17 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, one voice while a lesson waits for a name
+
+- **What**: while day 1 waits for a name, nobody's sub or donation comes but the one the lesson is about, and chat may ask for the name
+  in the same words again after 15 s (`CHAT.sayItRestSec`; two lines every 4 s before, `sayItEverySec`, beside a second list).
+  What a viewer sends because he named them comes at once, even in a moment that has chat to itself.
+- **Why**: a stranger's $1,000 stood over the $500 that the lesson is about.
+- **Expect**: nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3): best 5 5 6, expert 6 6 7, keys 8 8 8, person
+  8 8 8, brute 11 11 11, weak 9 9 9. Within a day of the two entries below.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, nobody leaves while Publish stands there
 
 - **What**: with everything tested and the Roblox window on the stream, interest can rise and not fall (`inputs.held`), so no
