@@ -18,13 +18,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   wave being fought in Deadwatch or a scene under a light (`CLOCK.overSec`, new). Day 1: "play a game" is learned at the first
   kill or the third ball, after 30 seconds at the latest (ten seconds of play); the next lesson comes 3, 13 and 9 seconds after
   the one before (4 each); after the last one's five seconds the day has 30 seconds left (90); the match cannot be lost while
-  the lessons last, and a silence costs no fans all day.
+  the lessons last, the first of the dead comes in where the player looks, and a silence costs no fans all day.
 - **Why**: eight testers, 2026-12-28 (`units/firstday.md`): eaten while the lesson talked, and a face asleep in the middle of a
   fight. The big grin and the big rage are still what a face is paid for.
 - **Expect**: a keys player who never presses `=` keeps a neutral face factor instead of the bored one. Day 1 a minute shorter
   for whoever does what it says. Deadwatch at midnight up to 2.7% more of a day.
-- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 6 ->
-  6 5 5, expert 6 6 7 -> 6 6 7, keys 8 8 8 -> 8 8 8, person 8 8 9 -> 9 8 8, brute 11 11 11 -> 11 11 12, weak 11 11 11 -> 10 11 11.
+- **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best
+  5 5 5 -> 5 5 5, expert 6 7 6 -> 6 6 7, keys 8 8 8 -> 9 8 8, person 9 8 8 -> 10 10 8, brute 11 12 11 -> 11 11 11, weak 11 11 11 ->
+  11 10 9. Over seeds 1 to 8 the person is out on day 8.6 on the mean, from 8.3, and keys on 8.1, from 8.0. Why, nobody has looked.
 - **What happened**:
 
 ## 2026-12-28: Streamer Mode, Claude says nothing twice
