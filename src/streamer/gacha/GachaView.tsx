@@ -4,7 +4,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import { BigWinShow } from './BigWinShow'
-import { isBig } from './bigwin'
+import { BIG_WIN_SEC, isBig } from './bigwin'
 import type { BigWin } from './bigwin'
 import { BINS, FALL_SEC, JACKPOT_HALF, Y_FLOOR, ballAt, ballPath } from './board'
 import type { BallPath } from './board'
@@ -15,7 +15,7 @@ import {
 import type { Coin, Geo, Hit, PegSpot, Pop, Props, Spark } from './draw'
 import { drawHost, knockBy, landed, newHost, spat, stepHost } from './host'
 import type { Host, Watched } from './host'
-import { SHELF, TRIED, hiring, paintLever, paintSpot } from './lever'
+import { HIRE_SEC, SHELF, TRIED, hiring, paintLever, paintSpot } from './lever'
 import type { Hand } from './lever'
 import * as sfx from './sound'
 import type { GachaDrop, Slot, SpinCount } from './types'
@@ -61,9 +61,9 @@ export interface GachaViewProps {
    */
   ownKeys?: boolean
   /**
-   * The keys reach the view now: Spin, ×10 and Auto wear the caps of the keys that press them (play-first10: Space and
-   * X appeared nowhere). Default: ownKeys. The desk passes its focus, as the inbox shows its keys only while it has
-   * them.
+   * The keys reach the view now: its buttons wear the caps of the keys that press them where there is room (play-first10:
+   * Space and X appeared nowhere). Default: ownKeys. The desk passes its focus, as the inbox shows its keys only while it
+   * has them.
    */
   keys?: boolean
   /** How far what is larger than the board may reach past the view's sides, in pixels: the desk lends it the strip behind the face. */
@@ -79,8 +79,11 @@ export interface GachaViewHandle {
 
 type Size = 'compact' | 'normal' | 'large'
 
+/** The least width that holds all the buttons in one row with their keys on them. Narrower, the bet has a row of its own. */
+const ONE_ROW = 520
+
 /** The layout for a view this size. */
-const sizeOf = (w: number, h: number): Size => (h < 360 || w < 400 ? 'compact' : w >= 640 && h >= 480 ? 'large' : 'normal')
+const sizeOf = (w: number, h: number): Size => (h < 360 || w < ONE_ROW ? 'compact' : w >= 640 && h >= 480 ? 'large' : 'normal')
 
 /** "Gamblor" is this wide for its size, in the logo's widest letters and its narrowest. */
 const NAME_WIDE = 5.5
@@ -92,6 +95,9 @@ function logoBy(w: number, face: Geo['face']): { px: number; narrow: boolean } {
   const wide = room / NAME_WIDE
   return wide >= 20 ? { px: Math.min(50, wide), narrow: false } : { px: Math.max(12, room / NAME_NARROW), narrow: true }
 }
+
+/** Buttons this wide have room for the price of ten, besides their keys. */
+const priced = (w: number, size: Size): boolean => size !== 'compact' && w >= (size === 'large' ? 760 : 560)
 
 /** Seconds the board must sit empty before its lights start to run. */
 const INVITE_AFTER = 2.5
@@ -124,8 +130,9 @@ interface Scene {
   coins: Coin[]
   pops: Pop[]
   host: Host | null
-  /** When Claude was bought, while this was open. */
+  /** When Claude, bought while this was open, comes up; and whether his tune is still to play. */
   hiredAt: number
+  tune: boolean
   /** The last of his knocks that was heard, in seconds without a ball. */
   knocked: number
   /** The view's clock: the parent's, smoothed between its ticks. */
@@ -136,7 +143,7 @@ interface Scene {
 }
 
 function newScene(): Scene {
-  return { geo: null, layer: null, sprites: [], props: null, pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], coins: [], pops: [], host: null, hiredAt: -Infinity, knocked: 0, t: NaN, perf: 0, busyAt: 0 }
+  return { geo: null, layer: null, sprites: [], props: null, pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], coins: [], pops: [], host: null, hiredAt: -Infinity, tune: false, knocked: 0, t: NaN, perf: 0, busyAt: 0 }
 }
 
 export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function GachaView(props, ref) {
@@ -164,11 +171,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const ownedRef = useRef(owned)
   useEffect(() => {
     const scene = sceneRef.current
-    if (owned && !ownedRef.current && !Number.isNaN(scene.t)) {
-      scene.hiredAt = scene.t
-      const o = propsRef.current.audio
-      if (o && o.ctx.state === 'running') sfx.hired(o, o.ctx.currentTime + 0.01)
-    }
+    if (owned && !ownedRef.current && !Number.isNaN(scene.t)) Object.assign(scene, { hiredAt: scene.t, tune: true })
     ownedRef.current = owned
   }, [owned])
   const shakeBoard = useCallback((px: number, ms: number) => {
@@ -344,9 +347,15 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       // A new day starts the clock again, and him with it.
       if (scene.host && now < scene.host.seen - 1) {
         scene.host = null
-        scene.hiredAt = -Infinity
+        Object.assign(scene, { hiredAt: -Infinity, tune: false })
       }
       const host = (scene.host ??= newHost(now))
+      // Claude's entrance waits for a big win, and starts again after one that cut it short.
+      if (p.show && now < scene.hiredAt + HIRE_SEC) Object.assign(scene, { hiredAt: p.show.at + BIG_WIN_SEC, tune: true })
+      if (scene.tune && now >= scene.hiredAt) {
+        scene.tune = false
+        sound((o, at) => sfx.hired(o, at))
+      }
 
       // New drops join the board. One already long gone (the window was closed) is not replayed.
       for (const d of p.drops) {
@@ -401,7 +410,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       if (!g || !scene.layer) return
       // He is up there in the big win while it plays.
       const away = p.show ? Math.min(1, (now - p.show.at) / 0.3) * (1 - Math.max(0, (now - p.show.at - 14.4) / 0.5)) : 0
-      draw(ctx, g, scene, host, now, real, { invite: nowIdle && !still, still, hand: handRef.current, away: Math.max(0, Math.min(1, away)) })
+      draw(ctx, g, scene, host, now, real, { invite: nowIdle && !still, still, hand: now < scene.hiredAt ? 'none' : handRef.current, away: Math.max(0, Math.min(1, away)) })
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
@@ -452,11 +461,12 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       if (e.detail === 0) fn()
     },
   })
-  /** Space spins, X spins ×10, A switches auto-spin, [ and ] step the bet. */
+  /** Space spins, X spins ×10, A buys auto-spin and then switches it, [ and ] step the bet. */
   const pressKey = (k: string): boolean => {
     if (k === ' ') ask(1)
     else if (k === 'x' || k === 'X') ask(10)
     else if ((k === 'a' || k === 'A') && auto !== undefined) props.onAuto?.(!auto)
+    else if ((k === 'a' || k === 'A') && props.sale) props.sale.onBuy()
     else if (k === '[' || k === ']') stepBet(k === ']' ? 1 : -1)
     else return false
     return true
@@ -476,6 +486,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const starved = auto === true && wallet !== undefined && wallet < autoNeeds
   handRef.current = auto === undefined ? 'none' : starved ? 'broke' : auto ? 'pulls' : 'rests'
   const logo = head && logoBy(box.w, head)
+  const cap = (key: string) => caps && <kbd className="gg-cap">{key}</kbd>
+  const refused = (count: SpinCount) => refusal?.count === count && <em>{refusal.text}</em>
 
   return (
     <div
@@ -489,7 +501,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       <div className="gg-board" ref={boardRef} {...press(() => armedRef.current && ask(1))}>
         {logo && (
           <div
-            className={`gg-logo${logo.narrow ? ' gg-logo-narrow' : ''}`}
+            className={`gg-logo${logo.narrow ? ' gg-logo-narrow' : ''}${show ? ' gg-logo-off' : ''}`}
             style={{ fontSize: logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32 }}
           >
             <b>Gacha</b>
@@ -517,7 +529,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           <div className={`gg-bet${stake ? ` gg-stake-${stake.size}` : ''}`} aria-label="Bet" title={stake?.title}>
             {stake && <i className="gg-show" style={{ width: `${Math.max(4, stake.show * 100)}%` }} />}
             <button className="gg-step" aria-label="Lower bet" disabled={betIndex <= 0} {...press(() => stepBet(-1))}>
-              ‹{caps && <kbd className="gg-cap">[</kbd>}
+              <b>‹</b>
+              {cap('[')}
             </button>
             <span>
               {money(bet)}
@@ -530,29 +543,43 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
               disabled={betIndex >= bets.length - 1}
               {...press(() => stepBet(1))}
             >
-              {caps && <kbd className="gg-cap">]</kbd>}›
+              <b>›</b>
+              {cap(']')}
             </button>
           </div>
         )}
-        <button ref={spinRef} className={`gg-spin${short(1) ? ' gg-short' : ''}`} {...press(() => ask(1))}>
-          Spin {refusal?.count === 1 && <small>{refusal.text}</small>}
-          {caps && <kbd className="gg-cap">Space</kbd>}
-        </button>
-        <button ref={tenRef} className={`gg-ten${short(10) ? ' gg-short' : ''}`} aria-label={`Spin ten times for ${money(bet * 10)}`} {...press(() => ask(10))}>
-          ×10 {size !== 'compact' && <small>{refusal?.count === 10 ? refusal.text : money(bet * 10)}</small>}
-          {caps && <kbd className="gg-cap">X</kbd>}
-        </button>
-        {props.sale && (
-          <button className="gg-auto gg-buy" title={props.sale.title} {...press(props.sale.onBuy)}>
-            {props.sale.label} <small>{money(props.sale.price)}</small>
+        <div className="gg-presses">
+          <button ref={spinRef} className={`gg-spin${short(1) ? ' gg-short' : ''}`} {...press(() => ask(1))}>
+            <b>Spin</b>
+            {cap('Space')}
+            {refused(1)}
           </button>
-        )}
-        {auto !== undefined && (
-          <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
-            Auto{starved && <small>Need {money(autoNeeds)}</small>}
-            {caps && !starved && <kbd className="gg-cap">A</kbd>}
+          <button ref={tenRef} className={`gg-ten${short(10) ? ' gg-short' : ''}`} aria-label={`Spin ten times for ${money(bet * 10)}`} {...press(() => ask(10))}>
+            <b>
+              ×10 {priced(box.w, size) && <small>{money(bet * 10)}</small>}
+            </b>
+            {cap('X')}
+            {refused(10)}
           </button>
-        )}
+          {props.sale && (
+            <button className="gg-auto" title={props.sale.title} {...press(props.sale.onBuy)}>
+              <b>
+                {props.sale.label}
+                <small>{money(props.sale.price)}</small>
+              </b>
+              {cap('A')}
+            </button>
+          )}
+          {auto !== undefined && (
+            <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
+              <b>
+                Auto
+                {starved && <small>Need {money(autoNeeds)}</small>}
+              </b>
+              {!starved && cap('A')}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

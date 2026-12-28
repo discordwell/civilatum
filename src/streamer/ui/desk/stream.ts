@@ -57,10 +57,10 @@ const stiff = (p: PaneId | undefined): boolean => p === 'gacha' || p === 'inbox'
 const onStage = (s: GameState, p: PaneId): boolean =>
   p === 'gacha' ? bigWinOn(s) !== null : p.startsWith('term:') && termOf(s, Number(p.slice(5)))?.scene != null
 
-/** What nobody may cover now, of the things on the stream: what has the keys, what asks, and a scene. */
+/** What nobody may cover now, of the things on the stream: what has it alone, what has the keys, what asks, and a scene. */
 const wanted = (s: GameState): PaneId[] => {
   const asks = loudOf(s)
-  return shownOn(s.desk).filter((p) => p === s.desk.focus || p === asks || onStage(s, p))
+  return shownOn(s.desk).filter((p, _, { length }) => length === 1 || p === s.desk.focus || p === asks || onStage(s, p))
 }
 
 /** Your face is cut out over the stream, unless it has the stream or a half of it to itself. */

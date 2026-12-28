@@ -43,7 +43,9 @@
   line-height: 1.1;
   white-space: nowrap;
   pointer-events: none;
+  transition: opacity 200ms;
 }
+.gg-logo-off { opacity: 0; }
 .gg-logo b {
   font-weight: inherit;
   padding: 0 0.12em;
@@ -131,47 +133,38 @@
 }
 
 /* ---------- the buttons ---------- */
-.gg-ctl { flex: none; display: flex; gap: 6px; align-items: stretch; padding: 8px 10px 10px; }
-.gg-ctl > * { height: 44px; }
-.gg-compact .gg-ctl { gap: 5px; padding: 6px 8px 8px; }
-.gg-compact .gg-ctl > * { height: 36px; }
-.gg-large .gg-ctl { gap: 8px; padding: 10px 14px 16px; }
-.gg-large .gg-ctl > * { height: 58px; }
+/* One row, the bet beside what presses; or two (.gg-compact), the bet over them. */
+.gg-ctl {
+  --high: 44px;
+  --bet: 44px;
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px 10px;
+}
+.gg-compact .gg-ctl { --high: 36px; --bet: 32px; flex-direction: column; gap: 5px; padding: 6px 8px 8px; }
+.gg-large .gg-ctl { --high: 58px; --bet: 58px; gap: 8px; padding: 10px 14px 16px; }
+.gg-presses { flex: 1 1 auto; min-width: min-content; display: flex; gap: inherit; }
 
-.gg-spin, .gg-ten, .gg-auto {
+/* A key's cap goes before a word does. A button is one line high and wraps: with no room beside its words the cap falls to
+   a second line, which nobody sees. */
+.gg-presses > button, .gg .gg-step {
   position: relative;
   overflow: hidden;
+  min-width: min-content;
+  height: var(--high);
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-content: flex-start;
   justify-content: center;
-  gap: 8px;
-  border-radius: 10px;
-  font-weight: 850;
-  font-stretch: 115%;
+  column-gap: 8px;
   white-space: nowrap;
-  transition: filter 120ms, box-shadow 80ms, translate 80ms;
 }
-.gg-spin small, .gg-ten small, .gg-auto small { font-size: var(--t12, 12px); font-weight: 700; font-stretch: 90%; opacity: 0.8; }
-.gg-spin {
-  flex: 1 0 auto;
-  padding: 0 10px;
-  font-size: 16px;
-  color: #2a1400;
-  background: linear-gradient(#ffe08a, #ffb347);
-  box-shadow: 0 4px 0 #b8611c, 0 8px 20px -6px rgba(255, 170, 60, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-.gg-ten {
-  flex: none;
-  padding: 0 13px;
-  font-size: 16px;
-  color: #fff;
-  background: linear-gradient(#ff6bc8, #d42f98);
-  box-shadow: 0 4px 0 #7d0f55, 0 8px 20px -8px rgba(255, 90, 200, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-.gg-ten small { color: #fff; }
-/* The key that presses a button, while the keys reach the view (GachaView keys). */
+.gg .gg-step { height: var(--bet); }
+.gg-presses b, .gg-step b { font-weight: inherit; line-height: var(--high); }
+.gg-step b { line-height: var(--bet); }
 .gg-cap {
-  flex: none;
+  align-self: center;
   padding: 1px 5px 2px;
   border-radius: 4px;
   font-size: var(--t12, 12px);
@@ -183,12 +176,35 @@
   background: rgba(255, 255, 255, 0.28);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(0, 0, 0, 0.18);
 }
-.gg-compact .gg-cap { padding: 0 4px 1px; font-size: var(--t12, 12px); }
-.gg-large .gg-cap { font-size: 12px; padding: 2px 7px 3px; }
-.gg-auto {
-  flex: none;
-  gap: 5px;
-  padding: 0 11px;
+.gg-compact .gg-cap { padding: 0 4px 1px; }
+.gg-large .gg-cap { padding: 2px 7px 3px; }
+
+.gg-presses > button {
+  border-radius: 10px;
+  font-weight: 850;
+  font-stretch: 115%;
+  transition: filter 120ms, box-shadow 80ms, translate 80ms;
+}
+.gg-presses small { font-size: var(--t12, 12px); font-weight: 700; font-stretch: 90%; opacity: 0.8; }
+.gg-presses > .gg-spin {
+  flex: 1 1 auto;
+  padding: 0 10px;
+  font-size: 16px;
+  color: #2a1400;
+  background: linear-gradient(#ffe08a, #ffb347);
+  box-shadow: 0 4px 0 #b8611c, 0 8px 20px -6px rgba(255, 170, 60, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.gg-ten {
+  padding: 0 13px;
+  font-size: 16px;
+  color: #fff;
+  background: linear-gradient(#ff6bc8, #d42f98);
+  box-shadow: 0 4px 0 #7d0f55, 0 8px 20px -8px rgba(255, 90, 200, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.gg-ten small { margin-left: 4px; }
+.gg-presses > .gg-auto {
+  column-gap: 6px;
+  padding: 0 10px;
   font-size: 12px;
   font-weight: 750;
   font-stretch: 100%;
@@ -196,9 +212,9 @@
   background: rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 4px 0 rgba(0, 0, 0, 0.35);
 }
-/* Auto-Spin for sale: its price under its name. Out of money: what it needs, the same way. */
-.gg-auto.gg-buy, .gg-auto.gg-short { flex-direction: column; gap: 1px; padding: 0 9px; font-size: 12px; line-height: 1.15; }
-.gg-auto.gg-on { color: #062a1c; background: #9df2c6; box-shadow: 0 4px 0 #2f9c6e, 0 0 18px rgba(157, 242, 198, 0.55); }
+/* For sale, its price under its name; out of money, what it needs. */
+.gg-auto b { height: var(--high); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; line-height: 1.15; }
+.gg-presses > .gg-on { color: #062a1c; background: #9df2c6; box-shadow: 0 4px 0 #2f9c6e, 0 0 18px rgba(157, 242, 198, 0.55); }
 .gg-spin:hover, .gg-ten:hover, .gg-auto:hover { filter: brightness(1.07); }
 .gg-spin:active, .gg-ten:active, .gg-auto:active { translate: 0 3px; }
 .gg-spin:active { box-shadow: 0 1px 0 #b8611c, 0 4px 12px -6px rgba(255, 170, 60, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
@@ -207,12 +223,27 @@
 .gg-short:hover { filter: saturate(0.45) brightness(0.8); }
 .gg-compact .gg-spin, .gg-compact .gg-ten { font-size: 14px; }
 .gg-compact .gg-ten { padding: 0 10px; }
-.gg-compact .gg-auto { padding: 0 8px; font-size: var(--t12, 12px); }
-.gg-large .gg-spin { font-size: 24px; border-radius: 12px; }
-.gg-large .gg-spin small { font-size: 13px; }
-.gg-large .gg-ten { font-size: 22px; padding: 0 20px; border-radius: 12px; }
-.gg-large .gg-ten small { font-size: 12px; }
-.gg-large .gg-auto { font-size: 14px; padding: 0 16px; border-radius: 12px; }
+.gg-compact .gg-auto { padding: 0 7px; font-size: var(--t12, 12px); }
+.gg-large .gg-presses > button { border-radius: 12px; }
+.gg-large .gg-spin { font-size: 24px; }
+.gg-large .gg-ten { font-size: 22px; padding: 0 20px; }
+.gg-large .gg-auto { font-size: 14px; padding: 0 16px; }
+
+/* Refused: why, in place of the button's words, so that no button changes its width. */
+.gg-presses em {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  white-space: normal;
+  font-size: 14px;
+  font-style: normal;
+  font-stretch: 90%;
+  line-height: 1.1;
+}
+.gg-presses > button:has(em) > :not(em) { visibility: hidden; }
+.gg-large .gg-presses em { font-size: 18px; }
 
 /* An idle machine invites a press: a glint runs across Spin. */
 .gg-spin::after {
@@ -226,34 +257,34 @@
 .gg[data-idle='true'] .gg-spin::after { animation: gg-glint 2.4s ease-in-out infinite; }
 @keyframes gg-glint { 0%, 35% { translate: -110% 0; } 75%, 100% { translate: 110% 0; } }
 
+/* It gives up its caps before Spin's row does, and never an arrow or a word. */
 .gg-bet {
   position: relative;
   overflow: hidden;
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 1000000 auto;
+  min-width: min-content;
+  height: var(--bet);
   display: flex;
-  align-items: center;
   justify-content: center;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 .gg-bet span {
+  flex: none;
+  min-width: 104px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 104px;
+  justify-content: center;
   font-size: 15px;
   font-weight: 800;
   font-stretch: 85%;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  white-space: nowrap;
 }
-.gg-bet small { font-size: 13px; font-weight: 700; font-stretch: 85%; white-space: nowrap; color: #d9caf0; }
-/* Between the two sizes there is room for the word over two lines, and beside Auto-Spin's price for no key on ×10. */
-.gg:not(.gg-large, .gg-compact) .gg-bet span { min-width: 84px; }
-.gg:not(.gg-large, .gg-compact) .gg-bet small { max-width: 7em; font-size: 12px; line-height: 1; white-space: normal; text-wrap: balance; text-align: center; }
-.gg:not(.gg-large, .gg-compact) .gg-ctl:has(.gg-buy) .gg-ten .gg-cap { display: none; }
+.gg-bet small { font-size: 13px; font-weight: 700; font-stretch: 85%; color: #d9caf0; }
 /* How much of a show the bet is: the control's floor lights up with it, from a dull violet to the machine's gold. */
 .gg-show {
   position: absolute;
@@ -271,37 +302,32 @@
 .gg-stake-big small { color: #ffd98a; }
 .gg-stake-wasted small { color: #ffab98; }
 .gg .gg-step {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 26px;
-  height: 100%;
+  flex: 0 1 auto;
+  column-gap: 5px;
   padding: 0 7px;
   font-size: 18px;
   font-weight: 800;
   color: #ffc6ef;
   background: none;
 }
+.gg .gg-step:last-child { flex-direction: row-reverse; }
 .gg-step .gg-cap { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
 .gg .gg-step:disabled { opacity: 0.25; cursor: default; }
-/* A narrow window gives the bet a row of its own, so that its words can be read beside a big Spin. */
-.gg-compact .gg-ctl { flex-wrap: wrap; }
-.gg-compact .gg-bet { flex: 1 0 100%; height: 32px; }
-.gg-compact .gg-bet span { flex: 1; flex-direction: row; align-items: baseline; justify-content: center; gap: 7px; font-size: 16px; }
+.gg-compact .gg-bet { justify-content: space-between; }
+.gg-compact .gg-bet span { flex-direction: row; align-items: baseline; gap: 7px; font-size: 16px; line-height: var(--bet); }
 .gg-compact .gg-bet small { font-size: 14px; }
+/* A guest's third of a small window: the bet says it in two lines, and the buttons close up. */
+@container gg (max-width: 245px) {
+  .gg-compact .gg-ctl { --bet: 36px; gap: 4px; padding-inline: 6px; }
+  .gg-compact .gg-bet span { min-width: 0; flex-direction: column; align-items: center; gap: 0; font-size: 13px; line-height: 1.1; }
+  .gg-compact .gg-bet small { font-size: 12px; }
+  .gg-compact .gg-step { padding: 0 5px; }
+  .gg-compact .gg-presses > button { padding: 0 3px; font-stretch: 85%; }
+}
 .gg-large .gg-bet { border-radius: 12px; }
 .gg-large .gg-bet span { min-width: 132px; font-size: 20px; }
 .gg-large .gg-bet small { font-size: 14.5px; }
 .gg-large .gg-step { font-size: 22px; }
-
-/* Half a stream has no room for the brackets' caps, a guest's third of one for any. */
-@container gg (max-width: 600px) {
-  .gg:not(.gg-compact) .gg-step .gg-cap { display: none; }
-}
-@container gg (max-width: 270px) {
-  .gg-spin .gg-cap, .gg-ten .gg-cap, .gg-auto .gg-cap { display: none; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .gg[data-idle='true'] .gg-spin::after { animation: none; }
