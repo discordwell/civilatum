@@ -526,7 +526,14 @@ drive it. Your video is never drawn.
 Claude mechanics". So this is all of it.
 
 You type a prompt, or mash it, and press Enter. Claude builds for about two minutes in three passes, and each pass moves
-the game on. Now and then it takes a wrong turn you steer back, or asks permission. It costs money by the second.
+the game on. Now and then it takes a wrong turn you steer back, or asks permission. It costs money by the second. A feature
+that is finished before the prompt is up hands the rest of it to the next one.
+
+**Claude says nothing twice.** Each feature has some thirty lines for the log, said in their order and once a run, spread
+over all of its building; between them stands a plain edit that counts up ("Edit(3 files) +118 -43"). What comes from a list
+(a wrong turn, an **Allow?**, an answer, that the money is gone, a prompt in xQc's voice) comes again only after all the
+others that fit. The words are in `content/coding.ts`: Claude is earnest, literal and precise about the wrong thing, and
+never wise.
 
 - **Fast** is one switch for every terminal, among each terminal's switches: about twice the speed for more than twice the money. (user,
   2026-12-14) "You can switch between fast mode and regular mode."

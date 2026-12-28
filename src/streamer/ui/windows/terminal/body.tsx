@@ -131,13 +131,12 @@ export function Answers({ t, keys }: { t: Terminal; keys: boolean }) {
 /**
  * Why a job is not working, in a bar at the log's foot, under the log's last line. It names the state while it lasts;
  * the log's own line said what happened when it began, in other words (verify-project-w2-r1: the same words twice).
+ * Without money the log's line is the last there is, and says at what sum he goes on.
  */
 function heldText(state: TermState): string | null {
   switch (state) {
     case 'paused':
       return 'Paused. Nothing burns.'
-    case 'money':
-      return 'Out of money: on hold till there is enough to go on'
     case 'reread':
       return 'Re-reading from the top'
     default:
@@ -294,7 +293,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
       <Passes t={t} />
       <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} tight={tight} />
       <div className="tm-foot" style={foot}>
-        <PromptLine t={t} typist={typist} focused={focused} keep={tight ? 12 : KEEP} />
+        <PromptLine t={t} typist={typist} focused={focused} keep={tight ? 24 : KEEP} />
         <div className="tm-hands">
           <span className={hands.warn ? 'warn' : ''}>
             {t.prompt.at > 0 && `${Math.round(100 * promptPower(t.prompt.at))}% · `}

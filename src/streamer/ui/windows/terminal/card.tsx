@@ -17,11 +17,14 @@ import { Crash } from './scenes/Crash'
 import { flashOf } from './events'
 import { Left, More, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './parts'
 import { useTypist } from './typist'
-import { termState, toolParts } from './view'
+import { builtLast, termState, toolParts } from './view'
+
+/** A plain edit, "Edit(Workspace/Cheese) +12 -3", says nothing. */
+const PLAIN = /\) \+\d+ -\d+$/
 
 /** What Claude is at, in its own words: the last line that says something. */
 function nowOf(t: Terminal): string {
-  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== ''
+  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== '' && !PLAIN.test(l.text)
   const last = [...t.lines].reverse().find(says)
   if (!last) return 'Tell me what to build.'
   const p = last.kind === 'tool' ? toolParts(last.text) : null
@@ -50,7 +53,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const asks = state === 'ask' || state === 'steer'
   const name = jobName(s, t)
   const flash = flashOf(s, t.id)
-  const done = !t.job && t.lines.length > 0
+  const done = builtLast(t) !== null
   const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}`}`
   const press = {
     'data-pane': pane,
