@@ -41,10 +41,11 @@ export const OLD_RUN_TEXT = {
   lostDetail: 'A new one starts here.',
 } as const
 
-/** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
+/** Publish asks once, since publishing ends the run. */
 export const PUBLISH_TEXT = {
-  ask: 'Publish VIBESLOP now?',
-  detail: 'It ends the run on day {day}. P again to publish.',
+  press: 'Publish',
+  ask: 'Publish Big Cheese?',
+  detail: 'It ends the run on day {day}. Press it again.',
 } as const
 
 // ---------- a playtest (ui/windows/roblox): its stamps, the one line after it, and what is left ----------
@@ -359,100 +360,33 @@ export const DAY_RECEIPT = {
   ],
 } as const
 
-// ---------- endings ----------
-// economy.md: pick the first ending whose `when` holds, else one with none (Civilatum's pickEnding). The ending
-// screen shows one of three kinds: published early, on time or late. Publishing is the only way a run ends
-// (user, 2026-12-19): "let's not have a time limit or fail state."
+// ---------- the ending: what is under the picture of the finished game (ui/screens/EndingScreen.tsx) ----------
+// Publishing is the only way a run ends (user, 2026-12-19): "let's not have a time limit or fail state."
 
-/** When a won ending fits: early (by CLOCK.earlyBy), late (from CLOCK.lateFrom), or a feat of the run. */
-export type EndingWhen = 'early' | 'late' | 'collab' | 'whale' | 'ramen' | 'mainCharacter'
+/** What an ending is about: something this run did (EndingScreen's HOLDS says when it holds). */
+export type EndingWhen = 'early' | 'late' | 'broke' | 'rich' | 'fell' | 'ball' | 'bugs' | 'faster' | 'autoSpin' | 'fans'
 
+/** Two short sentences at the most. */
 export interface EndingText {
   title: string
   text: string
   when?: EndingWhen
 }
 
-export const WON_ENDINGS: readonly EndingText[] = [
-  {
-    // "the main game has barely any content, the DLC has all the content" (timeline.md, Dec 13, THE LAST DRIVE).
-    title: 'Any% Prompt', when: 'early',
-    text: 'Published on day {day}. Chat asked for DLC within a minute. You have three planned. For once, the base game '
-      + 'has the content.',
-  },
-  {
-    // "now we're entering prompt godhood" (prompts.md 4.37).
-    title: 'Prompt Godhood', when: 'early',
-    // Its words as written (verify-screens-w3i-r1: build-screens-w3i reworded it only to clear "never" from a search
-    // for a run's verdict; this "never" is the joke, not a verdict).
-    text: 'Day {day}, {clock}. You never wrote a line of code. You never read one either. It is out anyway.',
-  },
-  {
-    title: 'It\'s Out', when: 'late',
-    text: 'Published on day {day}. Chat stopped asking "is it out yet" around day 9. It is out. Chat says GOTY anyway.',
-  },
-  {
-    title: 'Fashionably Late', when: 'late',
-    text: '{day} days and {spent} in tokens. The mouse gets to the top in under a minute.',
-  },
-  {
-    // From his Notepad during the call, screen (prompts.md 3.4).
-    title: 'The Avengers of AI', when: 'collab',
-    text: 'You shipped after the call. The Notepad is still open: ADMIN PANNEL, IS IT FUN with 21 question '
-      + 'marks. It was fun.',
-  },
-  {
-    // "Buddy, money is not my problem" (research/chat.md, Clip Arcade 3:44).
-    title: 'Money Is Not My Problem', when: 'whale',
-    text: 'Shipped with {money} still in the bank. You could have prompted harder. You will, next game.',
-  },
-  {
-    title: 'Ramen Launch', when: 'ramen',
-    text: 'Big Cheese is live and you have {money} left. Claude is on unpaid leave. He always was.',
-  },
-  {
-    title: 'Main Character', when: 'mainCharacter',
-    text: '{fans} fans watched you ship a game about a mouse on a cheese. Half of them make games now. Most are '
-      + 'hallways.',
-  },
-  {
-    title: 'Shipped It',
-    text: 'Big Cheese is live. A mouse rolls a cheese up everything you ever deleted, and falls off. One review says '
-      + '"absolute cinema". The review is yours.',
-  },
-  {
-    // "once i'm done with this game, everybody's fired", verbatim as quoted by @RezAIT00 (twitter.md section 4).
-    title: 'Everybody\'s Fired',
-    text: 'The game is out and, as promised, everybody is fired. Claude has not noticed. He is playing it.',
-  },
-]
-
-/** The ending screen's words (economy.md: Score). The kicker names how the run ended. */
-export const ENDING_SCREEN = {
-  kicker: { early: 'Published.', onTime: 'Published.', late: 'Published.' },
-  // Said only once it is out, or in the score's own line; no screen calls a run late while it is played (user,
-  // 2026-12-21: "a more relaxed experience").
-  pace: { early: 'Early', onTime: 'On time', late: 'Fashionably late' },
-  score: 'Published on day {day} at {clock}', // economy.md's own wording
-  rank: 'Rank',
-  best: 'Your best with {senses}: day {day} at {clock}',
-  newBest: 'A new best with {senses}',
-  senses: { keys: 'keys', mic: 'a microphone', micCamera: 'a microphone and camera' },
-  stats: { days: 'Days', fans: 'Fans gained', earned: 'Earned', tokens: 'Spent on tokens', built: 'Built' },
-  again: 'Go again',
-} as const
-
-/**
- * Rank by the day the game was published, best first: the latest day that still earns the title. The last has no
- * latest day: a run goes on until it publishes (user, 2026-12-19: "let's not have a time limit or fail state").
- */
-export const RANKS: readonly { maxDay: number; rank: string }[] = [
-  { maxDay: 4, rank: 'Prompt Godhood' }, // his phrase (prompts.md 4.37)
-  { maxDay: 6, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
-  { maxDay: 8, rank: 'Absolute Cinema' }, // his verdict (prompts.md section 10); the last of Early (CLOCK.earlyBy)
-  { maxDay: 10, rank: 'Mega Cook' },
-  { maxDay: 13, rank: 'Senior Vibe Coder' },
-  { maxDay: 17, rank: 'Rageprompter' }, // his word (prompts.md 3.2); the last of On time (CLOCK.lateFrom)
-  { maxDay: 25, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
-  { maxDay: Infinity, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
+export const ENDINGS: readonly EndingText[] = [
+  // "now we're entering prompt godhood" (prompts.md 4.37).
+  { when: 'early', title: 'Prompt Godhood', text: 'You never wrote a line of code. You never read one either.' },
+  { when: 'early', title: 'Any% Prompt', text: 'From an empty floor to this in {day} days. Chat is asking for the DLC.' },
+  { when: 'late', title: 'Fashionably Late', text: 'It took you {day} days to get up there. It takes the mouse two minutes.' },
+  { when: 'broke', title: 'Ramen Launch', text: 'Big Cheese is out and you have {money} left. Claude is on unpaid leave.' },
+  // "Buddy, money is not my problem" (research/chat.md, Clip Arcade 3:44).
+  { when: 'rich', title: 'Money Is Not My Problem', text: 'You shipped it with {money} in the bank. Only the cheese has holes.' },
+  { when: 'fell', title: 'Long Way Down', text: 'You fell {fall} meters in one go. You left that in.' },
+  { when: 'ball', title: 'One Good Ball', text: 'A single ball paid you {win}. The cheese is on the house.' },
+  { when: 'bugs', title: 'Quality Control', text: 'You found {bugs} bugs. {playing} people are looking for the rest.' },
+  { when: 'faster', title: 'FASTER', text: 'Chat typed FASTER {faster} times. You took {day} days.' },
+  { when: 'autoSpin', title: 'The Face of the Company', text: 'Claude wrote the game and worked your slot machine. You did the faces.' },
+  { when: 'fans', title: 'Main Character', text: '{fans} fans watched you make it. Half of them make games now.' },
+  // When none of that holds. This is what every run did.
+  { title: 'Shipped It', text: 'You deleted five games to make this one. The mouse rolls over all of them.' },
 ]

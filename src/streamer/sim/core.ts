@@ -1,6 +1,6 @@
 // The loop: owns the day's transitions (offline -> live -> summary -> the next day, or won) and event
 // delivery. Everything else lives in a system (systems/<name>/index.ts).
-import type { Action, GameEvent, GameState, System } from './types'
+import type { Action, GameEvent, GameState, System, SystemId } from './types'
 import { TICK_SEC } from './types'
 import { emit } from './util'
 import { clockSystem } from './systems/clock'
@@ -66,10 +66,13 @@ function flush(s: GameState): void {
   if (s.outbox.length > 300) s.outbox.splice(0, s.outbox.length - 300)
 }
 
+/** While his game comes out nobody works, nothing arrives and nothing is asked: these alone go on. */
+const IN_SHOW: ReadonlySet<SystemId> = new Set<SystemId>(['clock', 'desk', 'senses', 'chat', 'build', 'audience', 'money', 'lights'])
+
 /** One fixed tick of the live stream. Call with TICK_SEC; outside a live, unpaused stream it does nothing. */
 export function step(s: GameState, dt: number = TICK_SEC): void {
   if (s.clock.phase !== 'live' || s.clock.paused) return
-  for (const sys of SYSTEMS) sys.tick?.(s, dt)
+  for (const sys of SYSTEMS) if (!s.build.launch || IN_SHOW.has(sys.id)) sys.tick?.(s, dt)
   flush(s)
   // A system may have asked to end the stream during this tick (the clock ran out, chat left, the game shipped).
   if (s.clock.ending) endStream(s, s.clock.ending)
@@ -111,7 +114,7 @@ function handleCore(s: GameState, a: Action): boolean {
       if (s.clock.phase === 'offline') goLive(s)
       return true
     case 'clock/endStream':
-      if (s.clock.phase === 'live') endStream(s, 'quit')
+      if (s.clock.phase === 'live') endStream(s, s.build.launch ? 'won' : 'quit')
       return true
     case 'clock/skipTutorial':
       if (s.clock.phase === 'offline' && s.clock.day === 1) nextDay(s)
@@ -124,8 +127,12 @@ function handleCore(s: GameState, a: Action): boolean {
   }
 }
 
+/** What still counts while his game comes out: his face and his voice, and a pause. Nothing on the desk moves under the show. */
+const countsInShow = (a: Action): boolean => a.type.startsWith('stream/') || a.type.startsWith('clock/')
+
 /** Apply one player action. Unknown or currently illegal actions do nothing. */
 export function dispatch(s: GameState, a: Action): void {
+  if (s.build.launch && s.clock.phase === 'live' && !countsInShow(a)) return
   if (!handleCore(s, a)) for (const sys of SYSTEMS) if (sys.handle?.(s, a)) break
   flush(s)
 }

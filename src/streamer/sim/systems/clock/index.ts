@@ -16,7 +16,8 @@ export const clockSystem: System = {
   tick(s, dt) {
     const c = s.clock
     c.sec += dt
-    if (c.sec >= CLOCK.liveSec && (c.sec >= CLOCK.liveSec + CLOCK.overSec || !inTheMiddle(s))) endStreamSoon(s, 'time')
+    // Once the game is out the show ends the stream, over midnight too.
+    if (!s.build.launch && c.sec >= CLOCK.liveSec && (c.sec >= CLOCK.liveSec + CLOCK.overSec || !inTheMiddle(s))) endStreamSoon(s, 'time')
   },
   handle(s, a) {
     if (a.type !== 'clock/pause') return false
@@ -35,8 +36,7 @@ export const clockSystem: System = {
     c.sec = Math.min(c.sec, CLOCK.liveSec) // the stream that ran over its midnight ended at it
     if (c.endedBy === 'won') {
       c.phase = 'won'
-      c.score = { day: c.day, sec: c.sec }
-      emit(s, { type: 'clock/won', day: c.day, sec: c.sec })
+      emit(s, { type: 'clock/won', day: c.day })
       return
     }
     c.deadStreak = c.endedBy === 'dead' ? c.deadStreak + 1 : 0
@@ -65,9 +65,9 @@ export function jumpTo(s: GameState, sec: number): void {
   s.clock.sec = Math.max(s.clock.sec, sec)
 }
 
-/** The build calls this the moment the game is published: the stream turns into the launch and the run is won. */
-export function publish(s: GameState): void {
-  endStreamSoon(s, 'won')
+/** The game is published now: this is the score. */
+export function takeScore(s: GameState): void {
+  s.clock.score = { day: s.clock.day, sec: Math.min(s.clock.sec, CLOCK.liveSec) }
 }
 
 /** The stream's wall clock: '12:00 PM' at 0 s, '6:28 PM' at 194 s, '12:00 AM' from 360 s on. */
@@ -84,6 +84,3 @@ export const paceOf = (day: number): 'early' | 'onTime' | 'late' =>
 
 /** Real seconds of the run used before publishing: the number best scores compare. */
 export const scoreValue = (score: Score): number => (score.day - 1) * CLOCK.liveSec + score.sec
-
-/** 'Published on day 4 at 6:28 PM'. */
-export const scoreLabel = (score: Score): string => `Published on day ${score.day} at ${clockLabel(score.sec)}`

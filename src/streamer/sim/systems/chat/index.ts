@@ -80,6 +80,7 @@ function freshStream(s: GameState, c?: ChatState): ChatState {
     stage: null,
     hold: null,
     falls: 0,
+    faster: c?.faster ?? 0,
     donos: [],
     nextDono: 0,
     hearing: null,
@@ -156,7 +157,7 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (typeof stageOf(s)?.loud === 'number') {
+    if (s.audience.inputs.held || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }
@@ -659,7 +660,7 @@ function watch(s: GameState): void {
       startWave(s, 'guestsLeave', 1.5)
     }
   }
-  if (!c.closing && s.clock.sec >= 345) {
+  if (!c.closing && s.clock.sec >= 345 && !s.audience.inputs.held) {
     c.closing = true
     echo(s, SESSION_CHAT.closing, 4)
     startWave(s, 'streamEnd')
@@ -732,9 +733,9 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     remember(s, 'mouse', 0, BUILDS.mouseGame.title)
     remark(s, PIVOT_CHAT, 9, { vars: { n: ev.closed }, delay: CHAT.pivotDelay })
   },
+  // Nobody waits for an answer now: chat is the show's (stage.ts).
   'build/published': (s) => {
-    echo(s, PLAYTEST_MOMENT_CHAT.published.warm, 8)
-    startWave(s, 'published', 2)
+    Object.assign(s.chat, { asks: [], rainbow: null, selected: null, pointed: null, donos: [], hold: null } satisfies Partial<ChatState>)
   },
   'agents/receipt': (s, ev) => {
     if ((onAir(s.desk).panes[`term:${ev.term as TermNo}`] ?? 0) <= 0) return

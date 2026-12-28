@@ -26,6 +26,7 @@ export const DEFAULT_INPUTS: AudienceInputs = {
   progress: 0,
   tier: 0,
   playtesting: false,
+  held: false,
   gacha: { rate: 1, bet: 0, auto: false },
   deadwatch: { perf: 0.5, autopilot: false, idle: false, away: false },
   asksAnswered: null,
@@ -139,7 +140,7 @@ export const audienceSystem: System = {
 
     // The stream's entertainment, and interest moving toward where it settles.
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
-    const target = interestTarget(a.ent)
+    const target = s.build.launch ? 100 : interestTarget(a.ent) // his game is out: chat has never been like this
     a.interest += (target - a.interest) * Math.min(1, dt / lagOf(s, target))
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
     a.interest = clamp(a.interest, floorOf(s), 100)
@@ -156,7 +157,7 @@ export const audienceSystem: System = {
 
     // Dead chat: 15 s at 0 ends the stream, but not over his head while he hits something.
     const { hitAt } = s.deadwatch
-    const dead = a.interest < T.zeroBelow && (hitAt === null || now - hitAt >= T.hitHoldSec)
+    const dead = !a.inputs.held && a.interest < T.zeroBelow && (hitAt === null || now - hitAt >= T.hitHoldSec)
     if (dead && a.deadSec === 0) emit(s, { type: 'audience/zero' })
     a.deadSec = dead ? a.deadSec + dt : 0
     if (a.deadSec >= T.deadSec) endStreamSoon(s, 'dead')
@@ -232,6 +233,7 @@ function seeFrame(s: GameState): void {
  * reach 0 at all.
  */
 export function floorOf(s: GameState): number {
+  if (s.audience.inputs.held) return s.audience.interest
   if (dayOne(s)) return T.day1Interest
   if (opening(s)) return s.audience.today.openInterest
   return firstDesk(s) ? T.firstDeskFloor : 0

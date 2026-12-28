@@ -20,6 +20,8 @@ export interface GachaState {
   bigWin: BigWin | null
   /** The day's most money from one ball that viewers saw: the night plays its show again. */
   best: BigWin | null
+  /** The run's most money from one ball. */
+  most: number
   /** He spent himself broke at the machine and chat saw it; clears when the money comes back. */
   broke: boolean
 }

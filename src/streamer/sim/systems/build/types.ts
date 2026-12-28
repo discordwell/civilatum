@@ -85,6 +85,19 @@ export interface BuildDay {
   deleted: number | null // the day the car games went: the bugs that went with them
 }
 
+/** The second P: from here on the stream has the show, and then it goes dark (src/streamer/launch). */
+export interface Launch {
+  at: number // clock sec of the second P
+  viewers: number // who watched him press it
+  playing: number // who plays it by the end of the show
+}
+
+/** What the receipt of the run says about the game, counted as it happens. */
+export interface BuildRun {
+  fall: number // the longest, in metres
+  bugs: number // found in playtests, one that came back again too
+}
+
 export interface BuildState {
   points: number // the sum of the features' done, 0..10,000
   tier: Tier
@@ -98,7 +111,8 @@ export interface BuildState {
   finished: Tier[] // tiers whose goal has been reached: the first time gets the green light
   arrival: Arrival | null
   opened: Tier // the newest build he has had on the stream: a newer one's tile asks for him
-  published: boolean
+  launch: Launch | null // the game is out
+  run: BuildRun
   today: BuildDay
 }
 
@@ -118,7 +132,7 @@ export type BuildEvent =
   | { type: 'build/playtest'; tier: Tier; seed: number; bugs: BugId[] } // the view starts the engine with these
   // A playtest's result as filed (build.lastTest holds the rest). back: bugs whose fix did not hold, seen again.
   | { type: 'build/report'; found: BugId[]; stamped: FeatureId[]; back: BugId[]; ended: TestEnd }
-  | { type: 'build/published' }
+  | { type: 'build/published' } // the second P: the score is taken, the show begins
   | { type: 'build/refused'; why: string } // a playtest or a publish the rules turn down, said in words
 
 export interface BuildTypes {

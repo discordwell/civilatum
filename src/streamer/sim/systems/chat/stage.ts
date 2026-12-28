@@ -1,4 +1,4 @@
-// What owns chat: while a big win, a match's end, a crash or ONESHOT plays or a guest drops in, for ten seconds after a win
+// What owns chat: his game coming out before all, and while a big win, a match's end, a crash or ONESHOT plays or a guest drops in, for ten seconds after a win
 // or a fall, and from a playtest's goal until ten seconds after its end, nobody talks about anything else. The other systems own the moments;
 // this reads off them which one is on.
 import {
@@ -10,6 +10,7 @@ import {
   GUEST_CHAT,
   GUEST_EVENT_CHAT,
   JACKPOT_CHAT,
+  LAUNCH_CHAT,
   ONESHOT_CHAT,
   PLAYTEST_CHAT,
   RESULT_CHAT,
@@ -20,9 +21,10 @@ import { GUEST_PARTS } from '../../../content/mail'
 import { buildOfTier } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
+import { launch, playingNow } from '../../../launch/timing'
 import type { GameState } from '../../types'
 import { AGENTS } from '../agents/tuning'
-import type { TestResult } from '../build/types'
+import type { Launch, TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
@@ -37,7 +39,7 @@ export interface Stage {
   /** Said first of all, in the first second: what the moment is. */
   first: readonly string[]
   vars: Vars
-  /** The clock second it began, when it is loud: wall after wall of its own emotes, not one wave at its start. */
+  /** The clock second its first wall comes, when it is loud: wall after wall of its own emotes, not one wave at its start. */
   loud: number | null
 }
 
@@ -112,8 +114,30 @@ function bigWin(win: BigWin, t: number, on: boolean): Stage {
   }
 }
 
+/**
+ * His game is out, by the show's own times (launch/timing.ts): that he did it, the counter, that it sticks, the number, the
+ * helmet, and that he is gone. The wall comes with the counter, and again once three of them have said the number.
+ */
+function out({ at, viewers, playing }: Launch, t: number): Stage {
+  const [beat, wall] =
+    t < launch.count
+      ? (['press', null] as const)
+      : t < launch.stick
+        ? (['climb', launch.count] as const)
+        : t < launch.slam
+          ? (['stuck', null] as const)
+          : ([t < launch.toss ? 'stands' : t < launch.cut ? 'hat' : 'dark', launch.slam + 0.55] as const)
+  return {
+    key: `launch:${beat}`,
+    ...LAUNCH_CHAT[beat],
+    vars: { n: playing, now: rounded(playingNow(viewers, playing, t)) },
+    loud: wall === null ? null : at + wall,
+  }
+}
+
 export function stageOf(s: GameState): Stage | null {
   const now = s.clock.sec
+  if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
   const { share } = s.audience
   const { visit } = s.guests
   if (visit && now - visit.startedAt < CHAT.arriveSec) return arrival(visit)
