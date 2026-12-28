@@ -301,7 +301,7 @@ fix first, or what is still being built.
 over whatever is on it, with your face in front and the wall in its colours, and chat sees it for the first time. It waits
 for a breather: never in a Deadwatch wave you are fighting, a playtest, under a light or a wrong turn, nor while you type.
 Until then the desk shows the build before; Play pressed meanwhile brings the title at once. A title still waiting at
-midnight opens the next stream.
+midnight opens the next stream. A Deadwatch match stands still behind it.
 
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**

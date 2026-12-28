@@ -167,8 +167,11 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
 function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nudge: number; tight: boolean }) {
   const play = useRef<HTMLButtonElement>(null)
   // W, A, S or D pressed here: Play jumps. It is the way to drive.
+  const jumped = useRef(nudge)
   useEffect(() => {
-    if (nudge === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (nudge === jumped.current) return
+    jumped.current = nudge
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const at = (y: number, x = 1, z = 1): Keyframe => ({ transform: `translateY(${y}px) scale(${x}, ${z})` })
     play.current?.animate([at(0), at(4, 1.06, 0.88), at(-26, 0.96, 1.08), at(0, 1.05, 0.9), at(-8), at(0)], { duration: 460, easing: 'ease-in-out' })
   }, [nudge])

@@ -8,6 +8,7 @@ import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
 import { endMatch } from '../../../deadwatch/engine'
 import type { DeadwatchState } from '../../../deadwatch/engine'
+import { titleUp } from '../../../sim/systems/build'
 import type { GameState } from '../../../sim/types'
 import { gameOut } from '../../audio/engine'
 import { runShift } from '../../keys'
@@ -76,6 +77,8 @@ export default function DeadwatchBody({ pane, focused }: BodyProps) {
       seed={session.match.seed}
       session={session}
       paused={s.clock.phase !== 'live' || s.clock.paused}
+      // A new build's title is over it: the next wave waits, with the hands still on it.
+      until={titleUp(s) ? session.match.t : undefined}
       focus={focused}
       cover={camCover(s, pane)}
       sound={gameOut}

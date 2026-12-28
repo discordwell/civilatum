@@ -8,6 +8,7 @@ import type { DeadwatchStatus } from '../../../deadwatch/report'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { feedAudience, openMoment } from '../audience'
+import { titleUp } from '../build/arrival'
 import { light } from '../lights'
 import { DEADWATCH } from './tuning'
 
@@ -16,10 +17,10 @@ export { DEADWATCH }
 /** Nobody is playing: no report lately. */
 const IDLE: DeadwatchStatus = { kind: 'idle', why: 'no-input' }
 
-/** How the play reads now: the last report's status, or idle once it is stale. */
+/** How the play reads now: the last report's status, or idle once it is stale. Behind a new build's title the match stands still. */
 export function deadwatchStatus(s: GameState): DeadwatchStatus {
   const r = s.deadwatch.last
-  return r !== null && s.clock.sec - r.at <= DEADWATCH.staleSec ? r.status : IDLE
+  return r !== null && (s.clock.sec - r.at <= DEADWATCH.staleSec || titleUp(s) !== null) ? r.status : IDLE
 }
 
 /**
