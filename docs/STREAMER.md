@@ -338,8 +338,9 @@ midnight opens the next stream. A Deadwatch match stands still behind it.
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug: a red chip beside the button counts them, and nothing covers the game. On the cheese
-the height, the falls and the keys you have not used yet stand over the picture and nothing else does, till the test's last
-15 seconds. Words report one
+the height and the keys you have not used yet stand over the picture, and the clock for the test's last 15 seconds. What
+happens is written where it happens, in the logo's letters, and gone in half a second: THUNK, BOING, HONK, BONK, SPLASH; and
+how deep he falls counts beside him while he does. Words report one
 too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
 you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
 (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner.
@@ -377,6 +378,9 @@ Drive with W, A, S and D or the arrows. In the air, let go of up and press it ag
 car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card. On the packing screen,
 the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
 
+Big Cheese 1.0 opens on its title, the whole Heap, until you press anything. P is its pause: Resume, From the bottom, Sound,
+by the arrows and Enter or the pointer. Both stop the test's clock and nothing else on the desk; Esc still ends the test.
+
 On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
 jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it, and with no key
 held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
@@ -385,6 +389,11 @@ storm, and a tower of boards. A fall is no end: most cost a few metres, short at
 the well and up again off the canvas, and one off the end of the tower half the Heap. A or D still held from the fall
 cannot tip him again. Stand still and the picture draws back until you see all of it. Chat loves a fall, the more the
 longer, and it feels a save and a great jump too.
+
+You hear the mouse while you play it: the thunk once a turn, a creak that rises as he leans, from the side he leans to, two notes
+for a save. With Music and Squeaks, in 1.0, it has a tune, and the wheel cranks it: a turn is a bar. Each deleted game adds its
+instrument, a jump holds one note, a fall runs it down, and it ends on the button. The stream's own music waits meanwhile, and
+the game is quieter while you talk.
 
 **Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
 face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, has his tongue out at 10×, holds his breath over
@@ -668,7 +677,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest or a viewer waits for an answer, T gives it instead, playing or not. |
-| P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
+| P | In a playtest of Big Cheese 1.0: its pause. In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
@@ -773,7 +782,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works. |
-| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`rider.ts`, `mouse.ts`, `camera.ts`), and what stands round the game (`view.tsx`, sound, music). It knows nothing of the stream. |
+| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`rider.ts`, `mouse.ts`, `camera.ts`), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words, the tune (`music.ts`) and every sound (`sound.ts`), all in `view.tsx`. It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
@@ -954,6 +963,7 @@ judging to you, so its exit code says nothing.
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
+| `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
