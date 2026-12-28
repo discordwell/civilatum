@@ -206,18 +206,28 @@ export function ticketFor(s: GameState, t: Terminal): FeatureId | null {
   return free(ofDept(buggy))[0] ?? free(buggy)[0] ?? nextFeature(s, dept, taken) ?? buggy[0] ?? null
 }
 
+/** What Enter starts: what the prompt on the screen is about, while that needs work, else the ticket. */
+export const nextUp = (s: GameState, t: Terminal): FeatureId | null =>
+  t.prompt.feature && needsWork(s, t.prompt.feature) ? t.prompt.feature : ticketFor(s, t)
+
 /** A fresh suggestion for the terminal's next prompt. */
 export function resuggest(s: GameState, t: Terminal): void {
   t.prompt = suggest(s, t, ticketFor(s, t))
   t.event = null
 }
 
-/** While nothing is typed, the suggestion follows the ticket: a new feature, a bug filed, a tier reached. */
+/**
+ * While nothing is typed, the suggestion follows the ticket to a bug just filed, or on once its own feature needs no more
+ * work. Anything else leaves it be: it changed twice while a tester read it (2026-12-28).
+ */
 function freshenPrompt(s: GameState, t: Terminal): void {
-  if (t.prompt.at > 0 || t.prompt.kind === 'steer' || t.prompt.kind === 'event') return
+  const p = t.prompt
+  if (p.at > 0 || p.kind === 'steer' || p.kind === 'event') return
   const f = ticketFor(s, t)
   const fix = f !== null && bugsOf(s, f, 'known').length > 0
-  if (f !== t.prompt.feature || fix !== (t.prompt.kind === 'fix')) resuggest(s, t)
+  const about = p.feature
+  const stands = f === null || about === null ? f === about : p.kind === 'fix' ? bugsOf(s, about, 'known').length > 0 : !fix && needsWork(s, about)
+  if (!stands) resuggest(s, t)
 }
 
 // ---------- starting a job ----------

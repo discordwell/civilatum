@@ -16,6 +16,7 @@ import {
   codeAtWork,
   codeTyped,
   guestBrief,
+  nextUp,
   resuggest,
   showingTurn,
   slam,
@@ -23,7 +24,6 @@ import {
   steer,
   termOf,
   tickJobs,
-  ticketFor,
   working,
 } from './jobs'
 import { AGENTS } from './tuning'
@@ -31,7 +31,7 @@ import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
 import { eventReply, lettersToSend, print, promptPower, rambleOf } from './words'
 
 export { AGENTS }
-export { burnRate, jobLeft, leaveGone, nextSlamSec, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
+export { burnRate, jobLeft, leaveGone, nextSlamSec, nextUp, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
 export { lettersToSend, promptPower } from './words'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')
@@ -237,7 +237,7 @@ function send(s: GameState, t: Terminal): void {
     else slam(s, t)
     return
   }
-  const feature = ticketFor(s, t)
+  const feature = nextUp(s, t)
   // A fix typed for a bug fixed meanwhile says so.
   if (!feature) return refuse(s, t.id, `${p.kind === 'fix' ? 'That bug is fixed already. ' : ''}Nothing left to build.`)
   const chars = p.at
