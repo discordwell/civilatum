@@ -202,13 +202,15 @@ const keyOf = (w: WhySaid | null): string => (w ? `${w.words}|${w.keys.join()}|$
 /**
  * What the line shows at stream second `now`, given what it showed: a new reason, or none, shows only once it has
  * lasted WHY_SETTLE_SEC, a line after nothing too (verify-day1-w3h-r2: a line shown at once came back 0.1 s after it
- * went), and a line holds at least WHY_HOLD_SEC. Pure, for the test.
+ * went), and a line holds at least WHY_HOLD_SEC. With no line up, reasons that take turns are a reason all the same: the
+ * one that stands when the time is up is said. Pure, for the test.
  */
 export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): Held {
   const key = keyOf(said)
   const p: Held = !prev || now < prev.since ? { said: null, key: '', since: now, next: null } : prev
   if (key === p.key) return { ...p, said, next: null }
-  const next = p.next?.key === key ? p.next : { key, since: now }
+  const same = p.next !== null && (p.next.key === key || p.said === null)
+  const next = same ? { key, since: p.next!.since } : { key, since: now }
   const held = p.said === null || now - p.since >= WHY_HOLD_SEC
   if (held && now - next.since >= WHY_SETTLE_SEC) return { said, key, since: now, next: null }
   return { ...p, next }

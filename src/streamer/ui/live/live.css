@@ -166,8 +166,8 @@
 }
 .sm-why .w {
   min-width: 0;
+  max-width: 20ch; /* so that a long one breaks early and its key stands beside it */
   white-space: normal;
-  text-wrap: balance;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

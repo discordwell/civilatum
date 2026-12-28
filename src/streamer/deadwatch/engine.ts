@@ -148,6 +148,8 @@ export interface Player {
   /** Engine seconds a pull of the trigger waits for the gun until. */
   wantUntil: number
   firedAt: number
+  /** When a shot of theirs last hit. */
+  hitAt: number
   lastHurtAt: number
   /** Where the last blow came from, in the player's yaw, and what it hit. */
   hurtFrom: number
@@ -371,7 +373,7 @@ const emptyBucket = (at: number): Bucket => ({ at, shots: 0, hits: 0, kills: 0, 
 const freshPlayer = (t: number): Player => ({
   ...{ x: START.x, z: START.z, px: START.x, pz: START.z, vx: 0, vz: 0, yaw: START.yaw, pitch: 0, running: false, stride: 0 },
   ...{ hp: MAX_HP, gun: 'pistol', mag: { pistol: GUNS.pistol.mag, shotgun: 0 }, shells: 0, reloadUntil: null, readyAt: 0, drawnAt: t - 99 },
-  ...{ triggerHeld: false, wantUntil: t - 1, firedAt: t - 99 },
+  ...{ triggerHeld: false, wantUntil: t - 1, firedAt: t - 99, hitAt: t - 99 },
   ...{ lastHurtAt: t - 99, hurtFrom: 0, hurtPart: 'body', invulnUntil: 0, stillSec: 0, owedSec: 0, astray: 0 },
 })
 
@@ -695,6 +697,7 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
     else hurt.set(h.id, { damage, part: h.part, at: h.at })
   }
   if (hurt.size > 0) {
+    pl.hitAt = s.t
     s.roundTotals.hits++
     s.totals.hits++
     bucket.hits++

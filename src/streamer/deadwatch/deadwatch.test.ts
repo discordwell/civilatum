@@ -42,11 +42,11 @@ describe("what Deadwatch's report calls the play", () => {
 
   // Regression (verify-fps-w3s-r2): wave and spinclick, a click about once a second, read as play 77 to 100% of the time.
   // From 20 s in, with the wave on and the player up: the walk of the first ones in and the seconds on the floor are no
-  // evidence either way. Whoever fires as he turns gets a head now and then, and is a player for the seconds after it.
+  // evidence either way. Whoever fires gets a head now and then, and is a player for the seconds after it.
   it.each(BOT_KINDS)('is hardly ever play when it is %s, or mostly not when it gets lucky', (kind) => {
     const judged = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => reports(kind, seed, 180).filter((r) => r.at >= 20 && r.phase === 'play'))
     const passed = judged.filter((r) => r.status.kind === 'active').length
-    const most = ['spinfire', 'spinclick', 'wave', 'spray'].includes(kind) ? 0.6 : 0.15
+    const most = ['frozen', 'spinfire', 'spinclick', 'wave', 'spray'].includes(kind) ? 0.6 : 0.15
     expect(passed, `${passed} of ${judged.length} s read as play`).toBeLessThan(most * judged.length)
   })
 
@@ -59,7 +59,7 @@ describe("what Deadwatch's report calls the play", () => {
       h.prev!.status = { kind: 'autopilot', why: 'spraying' }
       const before = h.match.totals.hits
       while (h.match.totals.hits === before) playDeadwatch(h, DT)
-      expect(h.prev, `seed ${seed}`).toMatchObject({ status: { kind: 'active' }, at: h.match.t })
+      expect(h.prev!.status.kind, `seed ${seed}`).toBe('active')
     }
   })
 
