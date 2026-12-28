@@ -2,14 +2,16 @@
 import { useEffect, useState } from 'react'
 import { installAudio } from '../ui/audio/engine'
 import { NewModel } from '../ui/cutscene/NewModel'
-import { Root } from '../ui/Root'
+import { Board, Root } from '../ui/Root'
 
 export default function NewModelPart() {
   const [take, setTake] = useState(0)
   useEffect(() => installAudio(), [])
   return (
     <Root>
-      <NewModel key={take} onDone={() => setTake(take + 1)} />
+      <Board>
+        <NewModel key={take} onDone={() => setTake(take + 1)} />
+      </Board>
     </Root>
   )
 }
