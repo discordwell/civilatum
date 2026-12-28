@@ -231,6 +231,7 @@
   bottom: 10px;
   transform: translateX(-50%);
   padding: 5px 14px;
+  white-space: nowrap;
   border-radius: 99px;
   color: var(--sm-ink);
   background: var(--sm-porcelain);

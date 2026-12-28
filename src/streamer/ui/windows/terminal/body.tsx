@@ -178,7 +178,7 @@ function Welcome({ s }: { s: GameState }) {
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** Room kept between the facecam and the log's words, in px. */
-const CAM_GAP = 4
+const CAM_GAP = 10
 
 /**
  * The log flows around the facecam where the cam lies over it, so no line is hidden (play3: a full-frame terminal's
@@ -194,17 +194,21 @@ function useUnderCam(cover: Cover | null) {
   const cam = useRef<HTMLElement>(null)
   const under = useRef(cover)
   const [fit] = useState(() => () => {
-    const cover = under.current
+    const at = under.current
     const l = log.current
     const inner = lines.current
     const f = cam.current
     const root = l?.closest<HTMLElement>('.sm-term')
     if (!l || !inner || !f || !root) return
-    if (!cover) {
+    if (!at) {
       f.style.display = ''
       delete f.dataset.at
       return
     }
+    // The face stands still while the terminal glides to its new place under it (deskcheck4: for some frames the words ran
+    // under the face).
+    const part = root.closest<HTMLElement>('.sm-part')
+    const cover = { ...at, x: at.x + (part ? parseFloat(part.style.left) - part.offsetLeft : 0) }
     const R = root.getBoundingClientRect()
     const k = R.height / (root.offsetHeight || 1) || 1
     const L = l.getBoundingClientRect()

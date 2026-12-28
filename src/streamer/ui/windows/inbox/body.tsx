@@ -13,6 +13,7 @@ import { useChannel } from '../../../identity/record'
 import { replyOf, timeLeft, unreadCount } from '../../../sim/systems/inbox'
 import type { Deal, Mail } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
+import { useGrid } from '../../desk/grid'
 import { fmtTimer } from '../../format'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
@@ -398,9 +399,9 @@ export default function InboxBody({ form, onAir, focused }: BodyProps) {
   const address = fillChannel(INBOX_TEXT.address, channel)
   const [folder, setFolder] = useState<Folder>('inbox')
   const { s, open, list, held, showAll } = useInbox(focused, folder)
-  // In a half or less one pane shows at a time: the open mail, or the list once its back arrow is pressed (the view's
-  // own choice; opening a mail shows it again).
-  const tiny = form !== 'whole'
+  // In a half or less, and in the smallest windows, one pane shows at a time: the open mail, or the list once its back
+  // arrow is pressed (the view's own choice; opening a mail shows it again).
+  const tiny = form !== 'whole' || useGrid().sw < 760
   const [listShown, setListShown] = useState(false)
   useEffect(() => setListShown(false), [open?.id])
   const reading = open && !(tiny && listShown) ? open : null

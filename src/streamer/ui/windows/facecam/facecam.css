@@ -33,6 +33,10 @@ svg[data-cut] {
 [data-cut] [data-part='shout'] {
   display: none;
 }
+/* The outline is as white as they are. */
+[data-cut] [data-part^='zzz'] {
+  stroke: #2b1636;
+}
 /* What you say, over your head. */
 .sm-face-top {
   position: absolute;
