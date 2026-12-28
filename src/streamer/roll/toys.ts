@@ -23,9 +23,10 @@ export function cone(m: Sink, f: Frame, k = 1) {
   peg(m, at(f, [0, k * 1.147, 0]), k * 0.073, k * 0.006, 0x592437, 8)
 }
 
-export function pennant(m: Sink, f: Frame, green: boolean, time = 0) {
-  const h = green ? 2.02 : 2.65
-  const size = green ? 0.96 : 0.947
+/** `up` 1 has the pole shot up and the flag grown with it. */
+export function pennant(m: Sink, f: Frame, green: boolean, time = 0, up = 0) {
+  const h = green ? 2.02 + 3.1 * up : 2.65
+  const size = green ? 0.96 + 0.75 * up : 0.947
   peg(m, f, 0.065, h, 0x4a3140)
   ball(m, at(f, [0, h, 0]), [0.142, 0.142, 0.142], butter, 1, 10)
   peg(m, f, 0.284, 0.21, 0xd73e36)

@@ -7,20 +7,13 @@ import { configOf, driveTime, wouldStamp } from './core'
 import { botClimb, climbKeys, climbPlays, heightOf, stepClimb } from './mouse'
 import { TestClock, Toasts } from './Overlays'
 import { startClimb } from './playtest'
-import type { Cover, MouseConfig, MouseState } from './types'
+import type { MouseConfig, MouseState } from './types'
 import { usePlaytest, type BuildViewHandle, type BuildViewProps } from './usePlaytest'
 import { GameWindow } from './GameWindow'
 
 /** Asked before the toy draws, which counts on a yes. A page drawn as text (a test) has no canvas to ask. */
 const drawsGl = (): boolean =>
   typeof document === 'undefined' || document.createElement('canvas').getContext('webgl2') !== null
-
-/**
- * How much wider than the window the picture is drawn, in pixels. The toy keeps its mouse a third of the way in from the
- * left, just where a face in the left corner stands: a wider picture has it beside the face, half as wide as it is tall
- * round the wheel.
- */
-const widen = (face: Cover): string => `max(0px, calc((${face.w}px + 17cqh) / 0.33 - 100cqw))`
 
 export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: MouseConfig }>(function MouseView(props, ref) {
   const { cfg, input, demo = false, cover = null } = props
@@ -46,12 +39,8 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
   const s = state()
   return (
     <GameWindow s={s} props={props} noGl={!gl}>
-      <div
-        className="bv-canvas"
-        style={cover?.x === 0 ? { right: 'auto', width: `calc(100% + ${widen(cover)})` } : undefined}
-        onPointerDown={report}
-      >
-        {gl && <RollView frame={(now) => advance(now).roll} lit={props.ships?.(wouldStamp(s))} />}
+      <div className="bv-canvas" onPointerDown={report}>
+        {gl && <RollView frame={(now) => advance(now).roll} lit={props.ships?.(wouldStamp(s))} face={cover} />}
       </div>
       {!demo && <MouseHud s={s} keys={props.keys !== false && !props.bot} />}
     </GameWindow>

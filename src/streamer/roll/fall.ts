@@ -1,7 +1,7 @@
 import { CANVAS, courseOf, floor, sectionAt } from './course'
 import { along as line, mix, wrap } from './math'
 import { dice, dt, record } from './state'
-import { clear, judge } from './things'
+import { bowl, clear, judge } from './things'
 import { T } from './tuning'
 import type { Arc, Catcher, Course, Fall, FallKind, Section, Spot, State } from './types'
 
@@ -31,15 +31,20 @@ export function along(arcs: readonly Arc[], t: number) {
   return { turn: mix(from[0], to[0], u), out: mix(from[1], to[1], u), up: mix(from[2], to[2], u) + 4 * rise * u * (1 - u), i, u }
 }
 
-/** The nearest place at or before `to` where one can stand up in peace: not at an edge, nor on a car. Who has crossed a gap
- * has crossed it. */
+/** The cheese comes down this far behind him, on whatever is there. */
+const BEHIND = 2.4
+const lies = (c: Course, x: number) => c.things.reduce((y, t) =>
+  t.kind === 'car' && x > t.x && x < t.x + t.long ? floor(c, x) + line(t.tops!, x - t.x) : y, floor(c, Math.max(0, x)))
+/** The nearest place to `to` where one can stand up in peace: not at an edge, nor on a car. Who has crossed a gap has
+ * crossed it, and so has his cheese. */
 function rest(c: Course, from: number, to: number) {
+  const room = BEHIND + 1.1
   let x = Math.max(0, to)
-  for (const g of c.gaps) if (x > g.from - 6.5 && x < g.to + 1) x = from > g.to ? g.to + 1 : g.from - 8
+  for (const g of c.gaps) if (x > g.from - 6.5 && x < g.to + room) x = from > g.to ? g.to + room : g.from - 8
   for (const t of c.things) {
     if (t.kind !== 'car' && t.kind !== 'bar' && t.kind !== 'wagon') continue
     const end = t.x + t.long
-    if (x > t.x - 2.5 && x < end + 0.5) x = from > end + 0.5 && t.kind !== 'wagon' ? end + 0.6 : t.x - 3.2
+    if (x > t.x - 2.5 && x < end + 1.6) x = from > end + 0.5 && t.kind !== 'wagon' ? end + 1.6 : t.x - 3.2
   }
   return Math.max(0, x)
 }
@@ -148,7 +153,7 @@ function plan(c: Course, s: State, f: Fall) {
 
 /** The cheese comes after him: over the edge a little later, off the same thing, down behind him, and in under him. */
 function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Spot) => Spot, g: number): Arc[] {
-  const behind = near(spot(c, f.to - 2.4, 0, floor(c, Math.max(0, f.to - 2.4))))
+  const behind = near(spot(c, f.to - BEHIND, 0, lies(c, f.to - BEHIND)))
   if (f.by === 'floor') return [toss(0.05, at, behind, 0.4, g), stay(f.scoop, f.last, behind, end)]
   const aside: Spot = [low[0] - 0.09, low[1] + 0.5, low[2]]
   const first = f.by === 'junk' ? toss(0.1, at, aside, 0.3, g) : toss(0.05, at, aside, 0.2, g)
@@ -177,6 +182,7 @@ export function falling(s: State) {
       if (t.kind === f.by) s.things[i].hit = s.tick
     })
   }
+  if (before < f.seat && f.time >= f.seat) bowl(s, f.to - BEHIND - 1.5, f.to + 1.5)
   if (f.time < f.last) return
   if (f.onHead || f.deep > 10) s.dents++
   s.fall = null

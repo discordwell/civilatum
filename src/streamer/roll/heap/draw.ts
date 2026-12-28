@@ -8,7 +8,8 @@ import { STUFF, type Course, type Live, type Look, type SectionId, type State,
 
 export interface Draw {
   still?: boolean
-  draw(m: Sink, f: Frame, t: Thing, l: Live, s: State, look: Look, distant?: boolean): void
+  /** `eye` points to where it is seen from (Shot). */
+  draw(m: Sink, f: Frame, t: Thing, l: Live, s: State, look: Look, distant?: boolean, eye?: V3): void
   over?(m: Sink, f: Frame, t: Thing, l: Live, s: State): void
 }
 export interface Part {

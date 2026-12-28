@@ -27,8 +27,9 @@ export const plate: Part = {
       put(m, fit(courseOf(s), t.x + t.long / 2, model(chalkCar), (x, y, z) => [x * t.long / 6, y + 0.011, z]))
     } },
     bar: { still: true, draw(m, _f, t, _l, s) {
+      // It ends at the kerbs. Under them it would show red in their joints.
       put(m, fit(courseOf(s), t.x + t.long / 2, model(brickBar),
-        (x, y, z) => [x * t.long / 1.1, y * (t.tops![0][1] - 0.018) / 0.6 - Math.max(0, y - 0.6) * 0.14, z]))
+        (x, y, z) => [x * t.long / 1.1, y * (t.tops![0][1] - 0.018) / 0.6 - Math.max(0, y - 0.6) * 0.14, z * 0.885]))
     } },
   },
 }

@@ -1,11 +1,18 @@
 import { courseOf } from './course'
-import { T, FEEL } from './tuning'
+import { FEEL, PACE, T } from './tuning'
 import type { Bug, CourseId, Feel, Live, MomentKind, State } from './types'
 
 export const dt = 1 / 60
 export const has = (s: State, bug: Bug) => s.bugs.includes(bug)
 /** Long before the run began. */
 export const NEVER = -1000
+
+/**
+ * Below the planned speed the same climb goes by in slow motion, 1 is as planned: what pushes him lasts longer and pushes
+ * that much less, a jump floats and comes down where it always does, the suitcases take their time.
+ */
+export const slow = (s: State) => Math.min(1, s.feel.speed / PACE)
+export const gravity = (s: State) => T.gravity * slow(s) ** 2
 
 export function dice(s: State) {
   s.dice = (Math.imul(s.dice, 1664525) + 1013904223) >>> 0
@@ -21,7 +28,7 @@ export interface Begin { seed?: number; bugs?: readonly Bug[]; course?: CourseId
 export function create({ seed = 7, bugs = [], course = 'full', feel = FEEL }: Begin = {}): State {
   const c = courseOf({ course })
   const s: State = {
-    course, seed, dice: seed >>> 0, bugs: [...bugs], feel: { ...feel }, tick: 0, menu: null,
+    course, seed, dice: seed >>> 0, bugs: [...bugs], feel: { ...feel }, tick: 0, clock: 0, menu: null,
     x: 0, z: 0, height: 0, speed: 0, vy: 0, angle: T.phase, radius: 1, on: -1,
     lean: 0, omega: 0, peril: false, stale: 0,
     charge: 0, air: 0, jumping: false, boost: false, wait: null, letGo: NEVER,
@@ -33,6 +40,7 @@ export function create({ seed = 7, bugs = [], course = 'full', feel = FEEL }: Be
   }
   // Which cones stand is the seed's.
   for (let i = 0; i < 8; i++) dice(s)
-  s.things = c.things.map((t) => still(t.kind === 'cone' ? dice(s) < 0.4 : false))
+  s.things = c.things.map((t) => still(t.kind === 'cone' && dice(s) < 0.4))
+  c.things.forEach((t, i) => { if (t.kind === 'cube') s.things[i].x = T.cube.at[0] })
   return s
 }
