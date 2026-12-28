@@ -2,6 +2,7 @@ import { atIn, ball, box, FLOATS, hex, mix3, rod, Sink, stamp, turned, within, W
 import { clamp, mix } from './math'
 import type { Pose } from './pose'
 import { helmetCone } from './props'
+import { squeaking } from './squeak'
 import type { State } from './types'
 
 // His head: ears, a face, and a crash helmet a size too big, which remembers his falls.
@@ -104,7 +105,7 @@ export function head(m: Sink, f: Frame, p: Pose, s: State) {
   }
   ball(m, local(f, [0.702, -0.075, 0]), [0.137, 0.108, 0.159], ink, 1, 16)
   ball(m, local(f, [0.8, -0.014, 0.029]), [0.032, 0.022, 0.046], pink, 3, 10)
-  const gape = clamp(p.mouth)
+  const gape = clamp(Math.max(p.mouth, squeaking(s)))
   if (gape > 0.05) {
     const mouth = local(f, [0.5, -0.36 - 0.1 * gape, 0], 0, 0, -0.5)
     ball(m, mouth, [0.17, 0.06 + 0.2 * gape, 0.09 + 0.13 * gape], ink, 0, 16)

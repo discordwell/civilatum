@@ -315,7 +315,7 @@ export const BUGS: Record<BugId, BugDef> = {
     shows: 'the rain rises from the ground into the sky',
   },
 
-  // ---- the mouse (tiers 6 to 8). Which of them can be played today: MOUSE_SWITCH below.
+  // ---- the mouse (tiers 6 to 8). MOUSE_SWITCH below says which of them can be played.
   cubeWheel: {
     id: 'cubeWheel',
     name: 'The cheese is a cube',
@@ -454,7 +454,7 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.6,
     words: ['squeak', 'squeaking', 'loop', 'noise', 'make it stop'],
-    shows: "one squeak plays for ever, and the mouse's mouth goes with it",
+    shows: "one squeak, the same again and again; the mouse's mouth goes with it and small notes come out",
   },
   oldBuildOpens: {
     id: 'oldBuildOpens',
@@ -464,7 +464,7 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.8,
     words: ['car game', 'wrong game', 'old game', 'old build'],
-    shows: 'Play opens CAR GAME (1) for a few seconds',
+    shows: 'Play opens CAR GAME (1) for four seconds, then a blink, then the title',
   },
   pauseSoftlock: {
     id: 'pauseSoftlock',
@@ -473,8 +473,8 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'logic',
     severity: 'blocker',
     fun: 0.5,
-    words: ['pause', 'stuck', 'frozen', 'locked', "won't move", 'wont move', "can't move", 'cant move', 'softlock'],
-    shows: 'the pause menu opens and never closes',
+    words: ['pause', 'resume', 'stuck', 'frozen', 'locked', "won't move", 'wont move', "can't move", 'cant move', 'softlock'],
+    shows: 'the pause menu opens by itself over the second gap: three buttons, all Resume, and none of them does',
   },
 }
 

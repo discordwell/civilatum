@@ -6,6 +6,7 @@ import { taller } from './glitches'
 import { clamp, ease, TAU } from './math'
 import { point, spotAt } from './model'
 import { headOf } from './mouse'
+import { notes } from './squeak'
 import { has } from './state'
 import { at } from './toys'
 import { tumbling } from './tumble'
@@ -123,6 +124,7 @@ function puff(m: Sink, way: Fall['mouse'], when: number, now: number, big: numbe
 
 /** What belongs to him: the ticks of a wobble, the drops that fly off him, the blow. */
 export function accents(m: Sink, s: State) {
+  notes(m, s, taller(s))
   const c = courseOf(s)
   const f = s.fall
   if (f) {

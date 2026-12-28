@@ -1,5 +1,6 @@
 import { COURSES, courseOf, gapAt } from './course'
 import { inside, rolled } from './glitcheye'
+import { locked } from './menu'
 import type { Bug, State } from './types'
 
 /**
@@ -24,8 +25,8 @@ export const BUGS: Record<Bug, { works: boolean; seen(s: State): boolean }> = {
   carLoose: { works: true, seen: (s) => s.car !== null && s.car.x > s.x - 4 && s.car.x < s.x + 9 },
   controlsFlip: { works: true, seen: (s) => Math.cos(rolled(s)) < 0 },
   cameraInside: { works: true, seen: (s) => inside(s) > 0.6 },
-  squeakLoop: { works: false, seen: () => true },
-  oldBuildOpens: { works: false, seen: () => true },
-  pauseSoftlock: { works: false, seen: () => true },
+  squeakLoop: { works: true, seen: (s) => !s.menu },
+  oldBuildOpens: { works: true, seen: (s) => s.menu?.kind === 'oldBuild' },
+  pauseSoftlock: { works: true, seen: locked },
 }
 export const WORKING = (Object.keys(BUGS) as Bug[]).filter((b) => BUGS[b].works)

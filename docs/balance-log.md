@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, three more bugs in Big Cheese 1.0, and time to look at the button
+
+- **What**: `squeakLoop`, `oldBuildOpens` and `pauseSoftlock` can be played (`roll/bugs.ts`), so 1.0 has bugs in Music and Squeaks and in Title
+  and Menus, which had none. A playtest that reaches the button ends 4.6 s after it, not 3 (`BUTTON_LINGER`). The bot looks at the title for 3 s
+  (`IDLE`); that and the pause are not on the test's clock.
+- **Why**: the last two features of the game could not break. The stamps fell on him in the seconds in which he looks at you from the button.
+- **Expect**: one or two more bugs to find and fix on the last days, for everybody. A person who is stuck in the pause presses B.
+
 ## 2026-12-28: Big Cheese, thirteen bugs that all let you up, and an autopilot that has bad days
 
 - **What**: ten more bugs of the mouse's can come (`roll/bugs.ts`), so the last three builds draw from thirteen and no longer from

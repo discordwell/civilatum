@@ -2,6 +2,7 @@ import { courseOf, floor, gapAt, ground, sectionAt, slope, tilt } from './course
 import { begin, falling } from './fall'
 import { drift, faint, heel, lift, mischief, rammed, shrink, sprawl, squeak, weight } from './faults'
 import { clamp, ease, wrap } from './math'
+import { haunt, menuTick } from './menu'
 import { create, dice, dt, gravity, has, record, slow, still, type Begin } from './state'
 import { act, blocked, judge, room, runsDown, standing, touch, wind } from './things'
 import { PACE, T } from './tuning'
@@ -324,10 +325,7 @@ function finish(s: State) {
 
 /** Advances the supplied JSON state in place, one fixed tick. */
 export function step(s: State, input: Input = {}) {
-  if (s.menu) {
-    s.menu.age++
-    return s
-  }
+  if (s.menu) return menuTick(s)
   s.tick++
   // Switched on in the middle of a run, a bug may bring things of its own.
   while (s.things.length < courseOf(s).things.length) s.things.push(still())
@@ -341,5 +339,6 @@ export function step(s: State, input: Input = {}) {
     s.lean *= 0.9
     s.turn *= 0.9
   }
+  haunt(s)
   return s
 }
