@@ -39,11 +39,12 @@ export function onPicture({ vp }: Shot, [x, y, z]: V3): { left: number; top: num
 /** The picture it is for: without motion, how wide for its height, a small one, which never opens further than `most`, and
  * how high it was as he fell. */
 interface View { calm: boolean; aspect: number; small: boolean; most: number; rode: number }
-/** What it looks at, and where in the picture that is; in the Heap's own space, so that from one to the next it goes round it. */
-interface Aim { at: Spot; size: number; x: number; y: number; where: number; fit: number }
+/** What it looks at, and where in the picture that is; in the Heap's own space, so that from one to the next it goes round it.
+ * `feet` is how high the way is that he is on, when it looks elsewhere (Shot.aim). */
+interface Aim { at: Spot; feet?: number; size: number; x: number; y: number; where: number; fit: number }
 const blend = (a: Aim, b: Aim, u: number): Aim => u <= 0 ? a : u >= 1 ? b : {
   at: [mix(a.at[0], b.at[0], u), mix(a.at[1], b.at[1], u), mix(a.at[2], b.at[2], u)],
-  size: mix(a.size, b.size, u), x: mix(a.x, b.x, u), y: mix(a.y, b.y, u),
+  feet: mix(a.feet ?? a.at[2], b.feet ?? b.at[2], u), size: mix(a.size, b.size, u), x: mix(a.x, b.x, u), y: mix(a.y, b.y, u),
   where: mix(a.where, b.where, u), fit: mix(a.fit, b.fit, u),
 }
 /** As he rides at x, his wheel this high. */
@@ -54,7 +55,7 @@ const ride = (c: Course, x: number, z: number, height: number): Aim =>
 const HIM = { up: 2.3, down: 0.5 }, STANDS = 3.1
 /** Has the picture from the highest he goes, up to the moment it throws him back, down to the foot of what catches him. It
  * looks down on them, so what is further out stands lower in it. */
-function stage(f: Fall, turn: number, out: number, x: number): Aim {
+function stage(f: Fall, turn: number, out: number, x: number, feet: number): Aim {
   const { y } = turned([0, 0, 0], turn - 0.4, -0.37)
   const high = (t: number, up: number) => {
     const p = along(f.mouse, t)
@@ -66,7 +67,7 @@ function stage(f: Fall, turn: number, out: number, x: number): Aim {
   const size = Math.max(SIZE.slip, (top - foot) * 1.05)
   // The place on that line round the Heap that lies in the middle.
   const middle = (top + foot) / 2 - dot(spotAt([turn, out, 0]), y)
-  return { at: [turn, out, middle / y[1]], size, x, y: 0, where: f.from, fit: 0 }
+  return { at: [turn, out, middle / y[1]], feet, size, x, y: 0, where: f.from, fit: 0 }
 }
 
 /**
@@ -87,7 +88,7 @@ function falling(c: Course, s: State, f: Fall, { calm, aspect, small, most, rode
   if (f.by === 'floor') return end
   if (f.kind === 'slip') {
     const low = along(f.mouse, f.hit)
-    const all = stage(f, mix(from[0], low.turn, 0.7), mix(from[1], low.out, 0.5), x)
+    const all = stage(f, mix(from[0], low.turn, 0.7), mix(from[1], low.out, 0.5), x, start.at[2])
     if (calm) return t < f.leaves + back * 0.3 ? all : end
     return blend(blend(start, all, ease(t / 0.2)), end, ease((t - f.leaves) / (back + 0.05)))
   }
@@ -110,7 +111,7 @@ function falling(c: Course, s: State, f: Fall, { calm, aspect, small, most, rode
     // a small picture goes after him.
     const met = passes(f)
     const [her, low] = [along(f.mouse, met), along(f.mouse, f.hit)]
-    const by: Aim = { ...seen(met, 0), size: SIZE.slip, y: 0 }
+    const by: Aim = { ...seen(met, 0), size: SIZE.slip, y: 0.32 }
     const all: Aim = small ? seen(t + 0.2, 0.5) : { ...by, size: SIZE.well, y: 0.04,
       at: [mix(her.turn, low.turn, 0.5), mix(her.out, low.out, 0.5), mix(her.up, low.up, 0.5)] }
     if (calm && t < f.hit) return t < met + 0.45 ? by : seen(f.hit, 0.2)
@@ -133,7 +134,7 @@ function riding(c: Course, s: State): Aim {
 }
 
 /** What it wants to look at this moment. */
-interface Want { at: V3; turn: number; size: number; x: number; y: number; where: number; fit: number }
+interface Want { at: V3; feet?: number; turn: number; size: number; x: number; y: number; where: number; fit: number }
 function wanted(s: State, view: View): Want {
   const c = courseOf(s)
   const { at, ...rest } = s.fall ? falling(c, s, s.fall, view) : riding(c, s)
@@ -194,7 +195,8 @@ export function camera() {
     return {
       vp: ortho(view, high * aspect, high, DEEP, mix(x, -0.16, all), mix(y, 0, all) - (calm ? 0 : jolt(s))),
       sun: ortho(light, span, span, Math.max(62, span * 1.6)),
-      view, eye: view.z, key: light.z, aim: at, size: high, deep: DEEP, where: want.where, fit: want.fit,
+      view, eye: view.z, key: light.z, aim: want.feet === undefined ? at : [at[0], want.feet, at[2]],
+      size: high, deep: DEEP, where: want.where, fit: want.fit,
       roll: 0, inside: 0, night: 0, hub: [0, 0, 0],
     }
   }

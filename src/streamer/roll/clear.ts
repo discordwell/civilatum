@@ -2,7 +2,7 @@ import { dot, turned, type V3 } from '../deadwatch/ending/mesh'
 import { floor, ground, sectionAt } from './course'
 import { along as line, mix, TAU } from './math'
 import { spotAt } from './model'
-import type { Arc, Course, Spot } from './types'
+import type { Arc, Course, Spot, Thing } from './types'
 
 // What is in the way of somebody who flies through the Heap: its turns, what stands on them, the junk between them, and the
 // other one of the two. A fall tries many arcs in the tick it begins, so whatever is the same for all of them is worked out once.
@@ -13,16 +13,24 @@ export function onArc({ t0, t1, from, to, rise, bow = 0 }: Arc, t: number) {
   return { turn: mix(from[0], to[0], u), out: mix(from[1], to[1], u) + bow * k, up: mix(from[2], to[2], u) + rise * k, u }
 }
 
+/** The few things of a course that have a top: a fall asks for them ten thousand times. */
+const solid = new WeakMap<Course, readonly Thing[]>()
+function solidOf(c: Course) {
+  let list = solid.get(c)
+  if (!list) solid.set(c, list = c.things.filter((t) => t.tops))
+  return list
+}
 /** The top of what stands on the way at x, z, or up to `wide` beside it. Whoever rolls `below` the rail does not touch it. */
 export function topAt(c: Course, x: number, z: number, wide = 0, below = false) {
   let y = 0
-  for (const t of c.things) {
-    if (t.tops && !(below && t.kind === 'rail') && x >= t.x - wide && x <= t.x + t.long + wide && Math.abs(z - t.z) <= t.wide + wide) y = Math.max(y, line(t.tops, x - t.x))
+  for (const t of solidOf(c)) {
+    if (!(below && t.kind === 'rail') && x >= t.x - wide && x <= t.x + t.long + wide && Math.abs(z - t.z) <= t.wide + wide)
+      y = Math.max(y, line(t.tops!, x - t.x))
   }
   return ground(c, x, z) + y
 }
-/** The roof over the way at x, z or within `wide` of it. */
-function roofAt(c: Course, x: number, z: number, wide: number) {
+/** How high the roof over the way is at x, z or within `wide` of it. */
+export function roofAt(c: Course, x: number, z: number, wide: number) {
   const t = c.things.find((k) => k.roof && x > k.x - wide && x < k.x + k.roof[1] + wide && Math.abs(z + 0.45) < 1.5 + wide)
   return t ? floor(c, x) + t.roof![0] : Infinity
 }

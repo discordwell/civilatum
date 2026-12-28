@@ -1,4 +1,4 @@
-import { blocked, close, first, near as apart, onArc, topAt } from './clear'
+import { blocked, close, first, near as apart, onArc, roofAt, topAt } from './clear'
 import { CANVAS, floor, sectionAt } from './course'
 import { along as line, clamp, mix, TAU, wrap } from './math'
 import { perch } from './model'
@@ -63,8 +63,9 @@ function under(c: Course, turn: number, out: number) {
   return x > 0 && Math.abs(z) < sectionAt(c, x).wide + 1 ? topAt(c, x, z, 0.8) : -Infinity
 }
 /** What a wheel at x, z stands on: whatever is under any part of its rim. */
+const RIM = Array.from({ length: 13 }, (_, i) => (i - 6) * 0.15).map((d) => [d, Math.sqrt(1 - d * d) - 1] as const)
 const stands = (c: Course, x: number, z: number, below = false) =>
-  Math.max(...[-0.8, -0.5, 0, 0.5, 0.8].map((d) => topAt(c, x + d, z, 0, below) - 1 + Math.sqrt(1 - d * d)))
+  Math.max(...RIM.map(([d, up]) => topAt(c, x + d, z, 0, below) + up))
 const stay = (t0: number, t1: number, at: Spot, to = at, rise = 0): Arc => ({ t0, t1, from: at, to, rise })
 /** A throw that has to be there at t1. */
 const fit = (t0: number, t1: number, from: Spot, to: Spot, g: number, bow = 0): Arc =>
@@ -76,11 +77,13 @@ function toss(t0: number, from: Spot, to: Spot, over: number, g: number, bow = 0
   return fit(t0, t0 + time, from, to, g, bow)
 }
 
-/** A wheel from one place on the way to another: it hops over what lies between them, but for what nobody sees. */
+/** A wheel from one place on the way to another: it hops over what lies between them, but for what nobody sees; the seats of
+ * the wagon give. */
 function rolls(c: Course, t0: number, t1: number, [x0, z0, up0]: V3, [x1, z1, up1]: V3, least: number, below = false): Arc {
+  const gives = c.things.some((t) => t.roof && x0 > t.x - 3 && x0 < t.x + t.long) ? 0.5 : 0.06
   let rise = least
   for (let u = 0.1; u < 0.95; u += 0.1)
-    rise = Math.max(rise, (stands(c, mix(x0, x1, u), mix(z0, z1, u), below) - mix(up0, up1, u) - 0.06) / (4 * u * (1 - u)))
+    rise = Math.max(rise, (stands(c, mix(x0, x1, u), mix(z0, z1, u), below) - mix(up0, up1, u) - gives) / (4 * u * (1 - u)))
   return stay(t0, t1, spot(c, x0, z0, up0), spot(c, x1, z1, up1), rise)
 }
 
@@ -108,12 +111,13 @@ export function plan(c: Course, s: State, f: Fall) {
   const { x, z, up } = perch(s.lean)
   const p = { x: x * s.radius, up: up * s.radius }
   const top = spot(c, f.from + p.x, s.z + z * s.radius, s.height + p.up)
-  // How high the turn above him is.
+  // How high the turn above is, which he comes under on the inner side; and what is over his head as he goes.
   const above = floor(c, c.shape.xAt(c.shape.bearing(f.from) + TAU))
+  const room = Math.min(roofAt(c, f.from, s.z, 1.6), f.by === 'junk' ? above - 0.6 : Infinity)
   // Short of the far side, the wheel goes up over the edge without him.
   const gap = short(c, f)
   const hung: Spot = gap && f.by !== 'void' ? spot(c, Math.min(f.from + p.x, gap.to - 1.3), s.z + z * s.radius, s.height + p.up + 1.5)
-    : lifted(top, f.by === 'void' ? 0.4 : f.by === 'junk' ? clamp(above - 3.4 - top[2], 0, 0.85) : 0.85)
+    : lifted(top, f.by === 'void' ? 0.4 : clamp(room - 2.8 - top[2], 0, 0.85))
   // Everything but the junk catches him on the outside, wherever he tipped: inside there is no room for it.
   const beside = (x: number, out: number, y: number) => spot(c, f.from + x, wide + out, s.height + y)
   const caught = () => {
@@ -159,7 +163,8 @@ export function plan(c: Course, s: State, f: Fall) {
   f.seat = home2.t1
   f.scoop = f.seat + rests
   f.last = f.scoop + rolls
-  f.mouse = [stay(0, hang, top, hung, 0.35), off, stay(f.hit, f.leaves, f.by === 'void' ? again : low, again, -give.deep), home2,
+  f.mouse = [stay(0, hang, top, hung, Math.min(0.35, (hung[2] - top[2]) * 0.6)), off,
+    stay(f.hit, f.leaves, f.by === 'void' ? again : low, again, -give.deep), home2,
     stay(f.seat, f.scoop, home), stay(f.scoop, f.last, home, f.by === 'void' ? home : end)]
   f.wheel = wheels(c, f, at, low, end, near, g)
 }
@@ -190,7 +195,9 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
   const on = (x: number, z: number) => near(spot(c, x, z, stands(c, x, z, below)))
   const back = f.to - BEHIND
   const behind = on(back, 0)
-  const rollsIn = { ...rolls(c, f.scoop, f.last, [back, 0, behind[2]], [f.to, 0, end[2]], 0), from: behind, to: end }
+  // Down from the parked car it jumps: rolling off its boot it would seem to be stuck in it, from where we look.
+  const jumps = behind[2] > floor(c, back) + 0.5 ? 1.1 : 0
+  const rollsIn = { ...rolls(c, f.scoop, f.last, [back, 0, behind[2]], [f.to, 0, end[2]], jumps), from: behind, to: end }
   if (f.by === 'floor') {
     const slid = on(f.from - 0.9 * f.side, z)
     const topples = stay(0, 0.3, at, slid)
@@ -221,9 +228,11 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
   /** Before the gap it can go no further than the lip, but for the wagon in it. */
   const goesOn = (x: number) => !gap || x < gap.from || topAt(c, x, 0) > floor(c, x)
   // Past the gap it has to go up over the edge; a car or a kicker stops it.
-  const topples = forth ? roll(back, false) : gap && f.from > gap.from ? { ...roll(Math.min(gap.to + 1.2, f.from + 4)), rise: 0.9 }
-    : [3.2, 2.4, 1.6, 0.8, 0].filter((x) => goesOn(f.from + x)).flatMap((x) => [roll(f.from + x), roll(f.from + x, false)])
-      .find((a) => a.rise < 0.55 && a.to[2] < at[2] + 1) ?? roll(f.from - 0.5)
+  const topples = forth ? roll(back, false)
+    : gap && f.from > gap.from ? { ...roll(Math.min(gap.to + 1.2, f.from + 4)), rise: 0.9 }
+    : [3.2, 2.4, 1.6, 0.8, 0].map((x) => f.from + x).filter(goesOn)
+      .flatMap((x) => x < f.from + 2 ? [roll(x, false)] : [roll(x), roll(x, false)])
+      .find((a) => a.rise < 0.55 && a.to[2] < at[2] + 1.6) ?? roll(f.from - 0.5)
   const slid = topples.to
   const goes = (o: number, b: number) => fit(stays, late, slid, aside, (8 * o) / (late - stays) ** 2, b)
   const inTheWay = [close(him, stays, late), blocked(c, slid, aside, 0.6, 1.9)]

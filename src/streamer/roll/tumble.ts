@@ -188,7 +188,10 @@ export function tumbling(s: State, f: Fall): { foot: Frame; pose: Pose; wheel: F
   const boards = Math.atan(tilt(courseOf(s), f.to) * STEEP)
   // Turned about his middle on a slope he would sit in it, and not on it.
   const slopes = h.sits * middle * (1 / Math.cos(boards) / Math.cos(Math.atan(slope(courseOf(s), f.to))) - 1)
-  const up = slopes + (t > f.scoop - 0.05 ? hop(f) : 0)
+  // Up and onto the wheel, or as high as it is where it comes in under him.
+  const off = Math.max(0, Math.hypot((w.turn - a.turn) * a.out, w.out - a.out) - 0.35)
+  const rides = off < 1 ? w.up - a.up + 1.02 + 0.98 * Math.sqrt(1 - off * off) : 0
+  const up = slopes + (t > f.scoop - 0.05 ? Math.max(hop(f), t > f.scoop ? rides : 0) : 0)
   const at = mix3(from, [o[0], o[1] + up + middle, o[2]], ease(t / 0.24))
   const across = over * 0.15 * (1 - ease(t / f.hang)) + h.sits * boards
   const lying = within(turned(at, a.turn + h.yaw, across), turned([0, 0, 0], 0, 0, h.roll))

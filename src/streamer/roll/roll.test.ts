@@ -1,14 +1,15 @@
 // What nobody who plays or steps the climb can see coming.
 import { expect, it } from 'vitest'
-import { atIn } from '../deadwatch/ending/mesh'
-import { BEHIND } from './arcs'
+import { atIn, type V3 } from '../deadwatch/ending/mesh'
+import { along, BEHIND } from './arcs'
 import { camera, onPicture } from './camera'
 import { courseOf, floor, gapAt } from './course'
 import { startAt, step } from './engine'
 import { begin } from './fall'
 import { through } from './glitcheye'
 import { fitPicture } from './heap/picture'
-import { point } from './model'
+import { point, spotAt } from './model'
+import { headOf } from './mouse'
 import { tumbling } from './tumble'
 import { FEEL, PACE } from './tuning'
 
@@ -164,22 +165,68 @@ it('nobody jumps past the pause that opens by itself', () => {
   expect([s.menu?.kind, s.goal]).toEqual(['pause', false])
 })
 
+/** A fall of every kind: where he sets out, and the side he leans to, or 0 for one who jumps too late. */
+const FALLS = [[12, 1], [45, 1], [45, -1], [52, 1], [76, 1], [92, 1], [125, -1], [190, 1], [207, -1], [225, 1], [240, -1], [252.5, 1], [51, 0], [96.5, 0],
+  [146, 0], [165, 0], [211.6, 0]] as const
+function* falling(x: number, lean: number, seed: number) {
+  const s = Object.assign(startAt({ seed }, x), { speed: 3.8 })
+  while (s.falls.length < 1 || s.fall) {
+    step(s, { drive: 1, lean: s.fall ? 0 : lean || (Math.abs(s.lean) > 0.1 ? -Math.sign(s.lean) : 0) })
+    yield s
+  }
+}
+
 // Every fall began with him inside his cheese, and it flew through him all the way (2026-12-28). Its arcs find their own way
 // round whatever the course puts there.
 it('he and his cheese are never in each other in a fall', () => {
-  for (const [x, lean] of [[12, 1], [45, 1], [45, -1], [76, 1], [92, 1], [125, -1], [190, 1], [207, -1], [225, 1], [240, -1], [252.5, 1], [51, 0], [96.5, 0], [146, 0],
-    [165, 0], [211.6, 0]] as const) for (const seed of [1, 2, 3]) {
-    const s = Object.assign(startAt({ seed }, x), { speed: 3.8 })
-    while (!s.fall) step(s, { drive: 1, lean: lean || (Math.abs(s.lean) > 0.1 ? -Math.sign(s.lean) : 0) })
-    while (s.fall) {
+  for (const [x, lean] of FALLS) for (const seed of [1, 2, 3]) for (const s of falling(x, lean, seed)) {
+    const f = s.fall
+    // First and last he stands on it.
+    if (!f || f.time < f.hang + 0.1 || f.time > f.scoop - 0.1) continue
+    const { foot, wheel } = tumbling(s, f)
+    const [m, w] = [atIn(foot, [0, 0.9, 0]), wheel.o]
+    expect(Math.hypot(m[0] - w[0], m[1] - w[1], m[2] - w[2]), `${f.by} from ${x}, seed ${seed}, at ${f.time.toFixed(2)} s`).toBeGreaterThan(1.3)
+  }
+})
+
+// After the small gap of the road he got up with his cheese stuck in the boot of the parked car: it touched nothing, but it came
+// down close behind the boot's near corner, which lies before it as we see it (2026-12-28).
+it('the cheese jumps off the parked car, and is not seen stuck in it', () => {
+  for (const seed of [1, 2, 3]) for (const s of falling(96.5, 0, seed)) {
+    const f = s.fall
+    if (!f || f.time < f.scoop) continue
+    const c = courseOf(s)
+    const car = c.things.find((t) => t.kind === 'car')!
+    const end = car.x + car.long
+    const [corner, w] = [point(c, end, floor(c, end) + car.tops!.at(-1)![1]), tumbling(s, f).wheel.o]
+    if (Math.hypot(corner[0] - w[0], corner[2] - w[2]) > 1.2) continue
+    expect(w[1] - 1 - corner[1], `seed ${seed}, at ${f.time.toFixed(2)} s`).toBeGreaterThan(-0.25)
+  }
+})
+
+// The top of the picture cut his head off as he hung there and looked at you, in every slip that something catches; and in a tile
+// he was out of it before he came down on the canvas (2026-12-28).
+it('all of him is in the picture in a fall, and the place he comes down on a third of a second before', () => {
+  for (const [w, h, left] of [[1054, 593, null], [346, 221, null], [527, 593, 0], [527, 593, 303]] as const) for (const [x, lean] of FALLS) {
+    const look = { px: h, ...(left !== null && { face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }) }
+    const eye = camera()
+    for (const s of falling(x, lean, 3)) {
+      const shot = eye(s, w, h, look)
+      fitPicture(shot, s, w / h, look)
       const f = s.fall
-      // First and last he stands on it.
-      if (f.time > f.hang + 0.1 && f.time < f.scoop - 0.1) {
-        const { foot, wheel } = tumbling(s, f)
-        const [m, w] = [atIn(foot, [0, 0.9, 0]), wheel.o]
-        expect(Math.hypot(m[0] - w[0], m[1] - w[1], m[2] - w[2]), `${f.by} from ${x}, seed ${seed}, at ${f.time.toFixed(2)} s`).toBeGreaterThan(1.3)
+      if (!f) continue
+      const { foot, pose } = tumbling(s, f)
+      const when = `${f.by} from ${x}, at ${f.time.toFixed(2)} s, ${w} wide, face at ${left}`
+      const seen = (p: V3) => {
+        const { left: u, top: v } = onPicture(shot, p)
+        return u > 0 && u < 1 && v > 0 && v < 1
       }
-      step(s)
+      expect([atIn(headOf(foot, pose), [0, 0.8, 0]), foot.o].map(seen), when).toEqual([true, true])
+      if (f.time > f.hit || f.time < f.hit - 0.33) continue
+      const at = along(f.mouse, f.hit)
+      const place = onPicture(shot, spotAt([at.turn, at.out, at.up]))
+      const behind = left !== null && place.left * w > left && place.left * w < left + 224 && place.top * h > 316
+      expect([seen(spotAt([at.turn, at.out, at.up])), behind], when).toEqual([true, false])
     }
   }
 })

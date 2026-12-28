@@ -104,11 +104,11 @@ function wades(m: Sink, s: State, f: Fall, throws: number) {
   const stands = floor(c, f.from) + OX
   const at = home.x + home.long / 2
   /** Round the Heap from its place to his, `short` of him. */
-  const go = (u: number, short: number): Spot => [mix(c.shape.bearing(at), p.turn - (1.6 + short) / p.out, u), mix(c.shape.rad(at) + home.z, p.out - 0.3, u),
-    mix(floor(c, at) + OX, river ? stands : p.up - 2.7, u)]
+  const go = (u: number, short: number): Spot => [mix(c.shape.bearing(at), p.turn - (1.6 + short) / p.out, u),
+    mix(c.shape.rad(at) + home.z, p.out - 0.3, u), mix(floor(c, at) + OX, river ? stands : p.up - 2.7, u)]
   const back = 1 - ease((t - f.wheel[2].t1 - 0.06) / 0.5)
-  const comes = ease((t - 0.04) / (f.hit - 0.2))
-  const [turn, out, up] = go(comes * back, river ? 3.8 * (1 - ease((t - f.hit - 0.05) / 0.13)) : 0)
+  const comes = ease((t - 0.02) / (f.hit - 0.26))
+  const [turn, out, up] = go(comes * back, river ? 2.7 * (1 - ease((t - f.hit - 0.05) / 0.13)) : 0)
   // Under him all the way up.
   const deep = river ? ease((t - f.hit + 0.1) / 0.14) * (1 - ease((t - f.leaves) / 0.1)) : 0
   const him = along(f.mouse, clamp(t, f.hit, f.leaves)).up - 2.75 - 0.74 * throws
@@ -116,7 +116,8 @@ function wades(m: Sink, s: State, f: Fall, throws: number) {
   // The deeper it goes the further it keeps off the basket's side, and once it is gone it is not there: its feet would come
   // out through the wires.
   if (foot + 2.9 < water(c, f.from)) return
-  ox(m, turned(spotAt([turn, out - 1.3 * clamp((up - foot) / 2.2), foot]), mix(c.shape.bearing(at) - 0.19, p.turn, comes * back)), 0.5 + 0.5 * Math.sin(t * 11), throws)
+  const o = spotAt([turn, out - 1.3 * clamp((up - foot) / 2.2), foot])
+  ox(m, turned(o, mix(c.shape.bearing(at) - 0.19, p.turn, comes * back)), 0.5 + 0.5 * Math.sin(t * 11), throws)
 }
 /** From so near it comes on foot. */
 const NEAR = 46
@@ -155,7 +156,8 @@ export function catcher(m: Sink, s: State, f: Fall) {
   }
   // What throws him goes up with him.
   const [low, high] = [f.mouse[2].from[2], f.mouse[2].to[2]]
-  const lifts = t < f.hit ? 0 : clamp((along(f.mouse, Math.min(t, f.leaves)).up - low) / (high - low || 1)) * (1 - ease((t - f.leaves) / 0.16))
+  const lifts = t < f.hit ? 0
+    : clamp((along(f.mouse, Math.min(t, f.leaves)).up - low) / (high - low || 1)) * (1 - ease((t - f.leaves) / 0.16))
   const throws = Math.max(lifts, between(t, met, off + 0.02, 0.07))
   if (wading) return wades(m, s, f, throws)
   if (her) {
@@ -163,7 +165,8 @@ export function catcher(m: Sink, s: State, f: Fall) {
     const there = ease(t / 0.32) * (1 - ease((t - off - 0.1) / 0.4))
     // She holds up her arms to him, has him in them, and up he goes again.
     const has = ease((t - f.hit + 0.04) / 0.08) * (1 - ease((t - f.leaves) / 0.1))
-    return seated(m, leaps(courseOf(s), HERS(p), -0.5, there), there, mix(there * mix(0.8, 0.42, has), 1, throws), has * (1 - throws), 0.8)
+    const chair = leaps(courseOf(s), HERS(p), -0.5, there)
+    return seated(m, chair, there, mix(there * mix(0.8, 0.42, has), 1, throws), has * (1 - throws), 0.8)
   }
   const o = spotAt([p.turn, p.out + 9 * q, p.up - 6 * q ** 3])
   make?.(m, turned(o, p.turn, 0, 0.1 * q), { t, f, throws, hit: give(f.hit, f.leaves) + 0.8 * Math.max(0, t > met ? give(met, off) : 0) })

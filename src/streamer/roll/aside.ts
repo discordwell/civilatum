@@ -39,7 +39,8 @@ export function aside() {
       const room = HALF / (size * aspect)
       x = face.x < 0.1 ? Math.max(x, 2 * (face.x + face.w + room) - 1) : Math.min(x, 2 * (face.x - room) - 1)
     }
-    const k = 1 - Math.exp(-time * 7)
+    // In a fall the whole view changes within a fifth of a second.
+    const k = 1 - Math.exp(-time * (falls ? 14 : 7))
     dx += (x - p.x - dx) * k
     dy += (y - p.y - dy) * k
     return { ...p, size, x: p.x + dx, y: p.y + dy }
