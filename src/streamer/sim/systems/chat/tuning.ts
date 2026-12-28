@@ -44,7 +44,7 @@ export const CHAT = {
   demandOdds: 0.4,
   /** A demand names a source worth this much more than what is up. */
   demandEdge: 1.15,
-  /** A demand is met when what it wants holds this much of the frame: half of it, less the facecam's corner. */
+  /** A demand is met when what it wants holds this much of the stream: about half. */
   demandShare: 0.45,
   answerPoints: 1, // x (0.5 + 0.5 x the share of the clock left)
   missPoints: -1, // a miss or a misread

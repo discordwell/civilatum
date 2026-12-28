@@ -1,5 +1,5 @@
 // Streamer Mode's cues, synthesized on the store-free synth. The desk speaks softly and dry, like good gear: a tock
-// when a window lands, a shutter when the frame cuts, a low double knock when a drop is refused. The broadcast's
+// when a window lands, a shutter when the stream cuts. The broadcast's
 // alerts (a donation, a sub, a raid, a guest joining) are brighter and wider, as a streamer's alerts are. Each `play`
 // schedules its voices at time `t` into `o` and returns its length in seconds.
 import { bell, mallet, mtof, noise, rng, tone } from '../../../ui/audio/synth'
@@ -52,7 +52,7 @@ const TABLE = {
   // ---------- the desk ----------
   snap: {
     label: 'Window lands',
-    when: 'a window let go on whole cells (place, resize, tab, tear out, frame moved)',
+    when: 'a thing let go on the desk',
     bus: 'desk',
     gap: 0.06,
     prio: 1,
@@ -63,8 +63,8 @@ const TABLE = {
     },
   },
   cut: {
-    label: 'On air: the frame cuts',
-    when: 'desk/cut: what viewers see changed (a drop on the frame, Alt+2, Alt+Enter, a preset)',
+    label: 'On air: the stream cuts',
+    when: 'desk/cut: what viewers see changed (a drop on the stream, Alt+2, Alt+Enter, a layout)',
     bus: 'desk',
     gap: 0.1,
     prio: 3,
@@ -75,23 +75,6 @@ const TABLE = {
       noise(o, { t, a: 0.01, d: 0.06, peak: 0.02, hp: 6000 })
       tone(o, { t, f: 110, to: 70, glide: 0.05, a: 0.001, d: 0.06, peak: 0.06 })
       return 0.1
-    },
-  },
-  refuse: {
-    label: 'Refused drop',
-    when: 'desk/refused: that part of the frame is too small, or something has to stay up',
-    bus: 'desk',
-    gap: 0.25,
-    prio: 4,
-    play: (o, t) => {
-      for (const [at, f] of [
-        [0, 196],
-        [0.11, 165],
-      ] as const) {
-        tone(o, { t: t + at, f, type: 'triangle', a: 0.004, d: 0.1, peak: 0.09, lp: 900 })
-        tone(o, { t: t + at, f: f * 2, a: 0.002, d: 0.04, peak: 0.02 })
-      }
-      return 0.24
     },
   },
   toast: {

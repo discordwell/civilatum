@@ -1,5 +1,5 @@
-// Private toasts: notices for the player only (a refused drop, chat leaving, an email, a finished job). They draw
-// over the top of chat, never inside the frame (look.md section 9). At most two at a time, five seconds each.
+// Private toasts: notices for the player only (chat leaving, a mail that ran out, a guest who came). They sit at the top
+// of chat, in its flow. At most two at a time, five seconds each.
 import { useSyncExternalStore } from 'react'
 import { MAIL_BY_ID } from '../content/mail'
 import { MAIL_TEXT } from '../content/screens'
@@ -58,13 +58,6 @@ export function toast(t: ToastInput): number {
   return one.id
 }
 
-/** Change the words of a toast still showing (a mail's toast drops "Alt 9 opens it" once a newer mail has the key). */
-export function revise(id: number, words: Partial<Pick<ToastInput, 'title' | 'detail'>>): void {
-  if (!toasts.some((x) => x.id === id)) return
-  toasts = toasts.map((x) => (x.id === id ? { ...x, ...words } : x))
-  changed()
-}
-
 /** Called for each toast as it shows (the audio engine chimes). Returns the unsubscribe. */
 export function onToast(cb: (t: Toast) => void): () => void {
   shown.add(cb)
@@ -85,8 +78,6 @@ export function useToasts(): readonly Toast[] {
 /** The toast a sim event earns, if any: the shell's own events. Other parts call toast() for theirs. */
 export function toastFor(ev: GameEvent, s: GameState): ToastInput | null {
   switch (ev.type) {
-    case 'desk/refused':
-      return { title: ev.why, tone: 'bad' }
     case 'audience/zero':
       if (s.clock.phase !== 'live') return null
       return { title: 'Chat is leaving', detail: 'Win them back within 15 seconds.', tone: 'bad' }

@@ -10,7 +10,7 @@
 .sa-bench h2 {
   margin-bottom: 8px;
   color: var(--sm-text-3);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 650;
 }
 .sa-head {
@@ -20,7 +20,7 @@
   gap: 16px;
 }
 .sa-head h1 {
-  font-size: var(--t-48);
+  font-size: var(--t32);
   font-weight: 850;
   font-stretch: var(--sm-wide);
   letter-spacing: -0.03em;
@@ -32,7 +32,7 @@
   background: rgba(214, 236, 240, 0.06);
   box-shadow: inset 0 0 0 1px var(--sm-line-2);
   color: var(--sm-text-2);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 650;
 }
 .sa-state.on {
@@ -72,7 +72,7 @@
   background: rgba(214, 236, 240, 0.06);
   box-shadow: inset 0 0 0 1px var(--sm-line-2), var(--sm-highlight);
   color: var(--sm-text);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -116,7 +116,7 @@
 .sa-meter-row .ch {
   width: 10px;
   color: var(--sm-text-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 700;
 }
 .sa-meter-row .bar {
@@ -164,12 +164,12 @@
 .sa-meter-read {
   margin-top: 6px;
   color: var(--sm-text-2);
-  font-size: var(--t-12);
+  font-size: var(--t12);
 }
 .sa-meter-read b {
   color: var(--sm-text);
   font-stretch: var(--sm-narrow);
-  font-size: var(--t-14);
+  font-size: var(--t14);
 }
 .sa-meter-read b.hot {
   color: var(--sm-bad);
@@ -186,7 +186,7 @@
   gap: 10px;
   min-height: 26px;
   color: var(--sm-text-2);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 600;
 }
 .sa-row.seg {
@@ -209,7 +209,7 @@
 }
 .sa-read {
   color: var(--sm-text-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-stretch: 90%;
 }
 .sa-log ol {
@@ -218,7 +218,7 @@
   flex-direction: column;
   gap: 3px;
   color: var(--sm-text-2);
-  font-size: var(--t-12);
+  font-size: var(--t12);
 }
 .sa-log li:first-child {
   color: var(--sm-text);
@@ -239,7 +239,7 @@
   margin: 0;
 }
 .sa-verdict {
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 700;
 }
 .sa-verdict.ok {
@@ -260,7 +260,7 @@
   height: 19px;
   break-inside: avoid;
   color: var(--sm-text-2);
-  font-size: var(--t-11);
+  font-size: var(--t12);
 }
 .sa-tr .n {
   overflow: hidden;

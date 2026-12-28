@@ -19,13 +19,6 @@ export const SUMMARY_TEXT = {
   headline: { time: 'Stream over. 12 AM.', quit: 'You ended the stream at {clock}.', dead: 'Chat left at {clock}.' },
   next: 'Go live',
   viewers: 'Viewers',
-  fans: 'Fans',
-  guestFans: '{fans} of them came with {guest}', // the day's guests by name: one guest an event
-  guestFansOver: '{fans} came with {guest}, {rest} during the stream', // the guest's fans outnumber the day's gain
-  avg: 'avg {avg}',
-  peak: 'peak {peak}',
-  happened: 'What happened',
-  build: 'Build',
   // The last point is in: what is left to do.
   built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
   builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
@@ -33,24 +26,6 @@ export const SUMMARY_TEXT = {
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'No reactions, no clip.',
-  events: {
-    tier: '{build} came out',
-    guests: '{guest} on call, {answered} of {lines} answered',
-    deals: 'Sponsors: {done} paid, {missed} pulled',
-    scams: 'Scammed out of {amount}',
-    mail: '{n} new emails, {open} waiting',
-    mailOne: '1 new email, {open} waiting',
-    talk: '{talk}% talking, {deadAir} s dead air',
-    lights: 'The right face for {nailed} of {cues} lights', // sim/systems/lights: the green and the red
-    lightOne: 'The right face for {nailed} of 1 light',
-    lessons: 'Streaming 101: passed',
-  },
-} as const
-
-// (user, 2026-12-15) "All emails have to be responded to within a day." The summary counts the ones that lapsed.
-export const SUMMARY_MAIL_TEXT = {
-  lapsed: '{n} emails went unanswered',
-  lapsedOne: '1 email went unanswered',
 } as const
 
 /** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
@@ -219,30 +194,7 @@ export const WHY_TEXT = {
   },
 } as const
 
-/**
- * A terminal that waits on the player, on the top bar with its key while it waits (play-first10: an ALLOW? sat behind
- * another tab for minutes). The words follow the key: Alt and the terminal's number go to it, then what answers it.
- */
-export const WAIT_TEXT = {
-  ask: 'Allow? 1 or 2',
-  steer: 'Wrong turn {left}s',
-  question: 'asks what next',
-  // On a bar with room for a key and one word. A wrong turn keeps its seconds (play3: they went with the chip). A
-  // question is "Next?", not "Asks", beside chat's Ask (verify-desk-w3k-r1: "Alt 4 Asks" sat beside "Alt 1 Ask").
-  short: { ask: 'Allow?', steer: 'Steer {left}s', question: 'Next?' },
-  title: '{name} waits for you. {key} goes there.',
-  // Chat's tray under another window, or chat minimized (play3: an ask came and went under the open inbox): on the
-  // bar, an ask with chat's key, and a rainbow name with the shout-out's.
-  chatAsk: 'Chat asks',
-  chatAskShort: 'Ask',
-  chatAskTitle: 'An ask waits in chat. {key} goes there, then 1, 2 or 3 answers.',
-  rainbow: 'Shout out {name}',
-  rainbowShort: 'Shout',
-  // The key fills the Say box; Enter says it (verify-desk-w3k-r1: the title said the key shouted them out).
-  rainbowTitle: '{name} is new in chat. {key} puts a shout-out in the Say box, then ↵ says it.',
-} as const
-
-/** An ad read on the frame's edge while it is talked: whose, then how to talk it and its clock. */
+/** An ad read at the foot of chat while it is talked: whose, then how to talk it and its clock. */
 export const READ_TEXT = {
   reading: '{sponsor} ad:',
   aloud: 'say it or ',
@@ -380,6 +332,19 @@ export const DAY_RECEIPT = {
     scams: 'SCAMS',
     net: 'NET',
   },
+  // The day in figures, under NET. (user, 2026-12-15) "All emails have to be responded to within a day.": the slip counts
+  // the ones that lapsed.
+  facts: {
+    talk: 'TALKING',
+    deadAir: 'DEAD AIR',
+    silence: 'LEFT IN SILENCE',
+    face: 'RIGHT FACE',
+    mail: 'MAIL UNANSWERED',
+    deals: 'SPONSORS KEPT',
+    guest: 'GUEST ANSWERED',
+    bank: 'IN THE BANK',
+    of: '{n} OF {all}',
+  },
   // How many tips came, beside TIPS (play-first10: "TIPS ×20" read as twenty times the money).
   tipCount: '({n})',
   footers: [
@@ -488,11 +453,3 @@ export const RANKS: readonly { maxDay: number; rank: string }[] = [
   { maxDay: 25, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
   { maxDay: Infinity, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
 ]
-
-// ---------- silence (build-silence-w3c) ----------
-// (user, 2026-12-15) "You'll start losing followers and they'll say stuff in chat."
-
-/** The night summary's line for the fans a day's long silences cost, under the fans it won or lost. */
-export const SILENCE_TEXT = {
-  fans: '{fans} left while you said nothing',
-} as const

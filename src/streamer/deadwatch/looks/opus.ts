@@ -1006,7 +1006,7 @@ function drawHud(ctx: Ctx, f: Frame): void {
   ctx.setTransform(f.dpr, 0, 0, f.dpr, 0, 0)
   ctx.clearRect(0, 0, W, H)
   const u = hudUnit(W, H)
-  const at = hudBoxes(W, H)
+  const at = hudBoxes(W, H, hud.cover)
   const cx = W / 2
   const cy = H / 2
   if (hud.hurt) drawHurt(ctx, hud.hurt, W, H, u)

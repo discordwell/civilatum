@@ -1,6 +1,5 @@
-// Chat alone, live, at the sizes the desk gives it: `?game=streamer&only=ui-windows-chat` (add `&fixture=midRun` or any
-// fixture). Four windows share one stream: the default 3x8, the 2x8 strip of preset 3, preset 4's 4x4 and the
-// narrowest the desk allows, 2x3. The panel on the right holds chat at a speed, brings a rainbow name or an ask now,
+// Chat alone, live, in its column: `?game=streamer&only=ui-windows-chat` (add `&fixture=midRun` or any
+// fixture). The panel on the right holds chat at a speed, brings a rainbow name or an ask now,
 // sends money, and measures the page's frames, so 20 lines a second can be watched and timed. The keys work as live:
 // 1 2 3 answer, Up and Down pick, Alt+S shouts out, letters go in the Say box, Enter says it.
 import { useEffect, useRef, useState } from 'react'
@@ -10,13 +9,10 @@ import { lineRate } from '../../../sim/systems/chat/feed'
 import { openMoment } from '../../../sim/systems/audience'
 import { earn } from '../../../sim/systems/money'
 import type { Mic } from '../../../sim/systems/senses/types'
-import { SayRow } from '../../desk/SayRow'
-import { Icon } from '../../icons'
 import { installKeys } from '../../keys'
-import { KeyCap } from '../../KeyCap'
 import { Root } from '../../Root'
 import { act, getState, refresh, startTicker, useGame } from '../../store'
-import ChatBody from './body'
+import { ChatColumn } from '../../desk/ChatColumn'
 import '../../desk/desk.css'
 
 function setUp(): void {
@@ -27,27 +23,12 @@ function setUp(): void {
 }
 setUp()
 
-/** A chat window at a size in cells, drawn with the desk's own chrome classes. */
-function Window({ w, h, focused }: { w: number; h: number; focused: boolean }) {
+/** Chat's column, as wide as the desk has it here. */
+function Column({ tall }: { tall: string }) {
   return (
-    <section
-      className={`sm-win${focused ? ' focus' : ''}`}
-      style={{ position: 'relative', width: 118 * w - 8, height: 104 * h - 8, flex: 'none' }}
-      data-cells={`${w}x${h}`}
-    >
-      <header className="sm-win-bar">
-        <Icon className="sm-win-icon" name="chat" />
-        <span className="sm-win-title">
-          Chat <small>{`${w}x${h}`}</small>
-        </span>
-        <KeyCap pane="chat" />
-        <span className="sm-win-gap" />
-      </header>
-      <div className="sm-win-body">
-        <ChatBody pane="chat" cells={{ w, h }} onAir={false} focused={focused} />
-      </div>
-      <SayRow focused={focused} />
-    </section>
+    <div style={{ position: 'relative', flex: 'none', width: 'var(--chat)', height: tall }} className="sm-live">
+      <ChatColumn s={getState()} />
+    </div>
   )
 }
 
@@ -188,12 +169,7 @@ export default function ChatPart() {
   return (
     <Root>
       <div className="sm-screen" style={{ padding: 16, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-        <Window w={3} h={8} focused />
-        <Window w={2} h={8} focused={false} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <Window w={4} h={4} focused={false} />
-          <Window w={2} h={3} focused={false} />
-        </div>
+        <Column tall="92%" />
         <Panel />
       </div>
     </Root>

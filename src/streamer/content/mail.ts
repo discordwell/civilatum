@@ -1063,11 +1063,6 @@ export const INBOX_TEXT = {
   sendHint: 'Send',
   onAirWarning: 'Chat can read this',
   toasts: {
-    arrived: 'New email',
-    sponsorOffer: 'Sponsor offer: {amount}', // look.md section 14
-    payout: 'Payout: {amount}. Claim it.',
-    // (user, 2026-12-21) "Yes, Streamr should be paying you!": merch and tips are sold, not paid out.
-    sale: 'Sale: {amount}. Claim it.',
     lapsed: 'Missed: {subject}',
     scammed: 'Scammed: {amount}',
     dealDone: '{sponsor} paid {amount}',
@@ -1092,7 +1087,6 @@ export const AD_TEXT = {
   frowned: 'You stopped smiling. {sponsor} pays nothing.',
   // (play-w3f) The tracker showed a deal's gap ("45% (needs 50%)") and not how to close it.
   shortHalf: '{key} then {zone} takes half',
-  shortFill: '{key} then {zone} fills it',
 } as const
 
 // ---------- the guests' lines (SPEC section 12) ----------
@@ -1487,7 +1481,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   },
 }
 
-/** The event's alert in the frame, its toasts, and the guest meter's words. */
+/** The event's toasts, and the guest meter's words. */
 export const VISIT_TEXT = {
   alertArrive: '{name} joined the call',
   alertLeave: 'Call ended',
@@ -1512,5 +1506,4 @@ export const VISIT_TEXT = {
   // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.
   meterDue: '{name} writes next stream: too late today for a visit',
   meterSent: '{name}\'s email is in · {left}',
-  meterToast: 'Guest meter {step}',
 } as const

@@ -1,0 +1,153 @@
+// The work row under the stream: three places for what is not on it. A terminal is a card, a game a dimmed still picture,
+// the mail a closed envelope; with more things than places the games and the mail share one, and with three terminals they
+// fold into small squares. The mail opens here as a letter, one at a time.
+import type { CSSProperties, PointerEvent, ReactNode } from 'react'
+import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
+import { AUDIENCE } from '../../sim/systems/audience'
+import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
+import type { PaneId, TermId } from '../../sim/systems/desk/types'
+import type { GameState } from '../../sim/types'
+import { fmtMoney } from '../format'
+import { leaving, loudOf } from '../live/loud'
+import { paneTitle } from '../panes'
+import { waitingInvite } from '../windows/call/invite'
+import { InviteCard } from '../windows/call/InviteCard'
+import { Letter } from '../windows/inbox/Letter'
+import { defOf, fill } from '../windows/inbox/mailText'
+import { waitingList } from '../windows/inbox/open'
+import { TermCard } from '../windows/terminal/card'
+import { Num } from './AltKeys'
+import { stillOf } from './stills'
+
+export type Lift = (e: PointerEvent, pane: PaneId) => void
+
+interface TileProps {
+  s: GameState
+  pane: PaneId
+  onLift: Lift
+  square?: boolean
+}
+
+/** What a tile says at its foot, right: what the thing has for you. */
+function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
+  if (pane === 'deadwatch') return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 ? <small>Chat misses it</small> : null
+  if (pane === 'roblox') {
+    if (publishable(s)) return <small className="good">Ship it</small>
+    return <i className="sm-made" style={{ '--f': (s.build.points / TOTAL_POINTS).toFixed(3) } as CSSProperties} title={`${Math.floor((100 * s.build.points) / TOTAL_POINTS)}% built`} />
+  }
+  if (pane === 'inbox') {
+    const m = waitingList(s)[0]
+    return m && m.vars.pay > 0 ? <small>{fmtMoney(m.vars.pay)}</small> : null
+  }
+  return null
+}
+
+const nameOf = (s: GameState, pane: PaneId): string => {
+  const m = pane === 'inbox' ? waitingList(s)[0] : undefined
+  return m ? fill(defOf(m).subject, m) : paneTitle(pane, s).title
+}
+
+function Tile({ s, pane, onLift, square }: TileProps) {
+  const pic = stillOf(pane, s)
+  const saves = pane === 'deadwatch' && leaving(s) !== null
+  return (
+    <div
+      className={`sm-tile${pane === 'inbox' ? ' mail' : ''}${square ? ' square' : ''}${saves ? ' saves' : ''}`}
+      data-pane={pane}
+      data-row={pane}
+      title={square ? nameOf(s, pane) : undefined}
+      onPointerDown={(e) => onLift(e, pane)}
+    >
+      {pane === 'inbox' ? <i className="flap" /> : pic && <img className="pic" src={pic} alt="" draggable={false} />}
+      {!square && (
+        <span className="in">
+          <b>{nameOf(s, pane)}</b>
+          <Note s={s} pane={pane} />
+        </span>
+      )}
+      <Num pane={pane} small={square} />
+    </div>
+  )
+}
+
+function Item({ s, pane, loud, onLift }: { s: GameState; pane: PaneId; loud: PaneId | null; onLift: Lift }) {
+  if (pane.startsWith('term:')) return <TermCard s={s} pane={pane as TermId} loud={loud === pane} onLift={onLift} />
+  if (pane === 'inbox' && waitingInvite(s)) return <InviteCard s={s} loud={loud === 'inbox'} />
+  return <Tile s={s} pane={pane} onLift={onLift} />
+}
+
+/** `list` over `places` places, in order: the later places take more. */
+function spread(list: PaneId[], places: number): PaneId[][] {
+  const out: PaneId[][] = []
+  let at = 0
+  for (let i = 0; i < places && at < list.length; i++) {
+    const n = Math.floor((list.length - at) / (places - i))
+    out.push(list.slice(at, at + Math.max(1, n)))
+    at += Math.max(1, n)
+  }
+  return out
+}
+
+const PLACES = 3
+
+export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
+  const row = rowOf(s.desk)
+  const loud = loudOf(s)
+  const item = (p: PaneId) => <Item key={p} s={s} pane={p} loud={loud} onLift={onLift} />
+  if (letterOpen(s.desk)) {
+    const terms = row.filter((p) => p.startsWith('term:'))
+    const games = row.filter((p) => isGamePane(p))
+    const small = terms.map((p) => <TermCard key={p} s={s} pane={p as TermId} loud={loud === p} small onLift={onLift} />)
+    const many = terms.length + games.length > 4
+    return (
+      <section className="sm-row-work open" data-work-row>
+        {terms.length + games.length > 0 && (
+          <div className={`sm-stack${terms.length + games.length > 2 ? ' two' : ''}`}>
+            {small}
+            {many ? (
+              <div className="sm-strip">
+                {games.map((p) => (
+                  <Tile key={p} s={s} pane={p} square onLift={onLift} />
+                ))}
+              </div>
+            ) : (
+              games.map(item)
+            )}
+          </div>
+        )}
+        <Letter s={s} />
+      </section>
+    )
+  }
+  // A guest at the door has a place of their own, as a terminal has.
+  const card = (p: PaneId): boolean => p.startsWith('term:') || (p === 'inbox' && waitingInvite(s) !== null)
+  const cards = row.filter(card)
+  const rest = row.filter((p) => !card(p))
+  if (cards.length >= PLACES)
+    return (
+      <section className="sm-row-work" data-work-row>
+        {cards.map(item)}
+        {rest.length > 0 && (
+          <div className="sm-squares" style={{ '--n': Math.ceil(rest.length / 3) } as CSSProperties}>
+            {rest.map((p) => (
+              <Tile key={p} s={s} pane={p} square onLift={onLift} />
+            ))}
+          </div>
+        )}
+      </section>
+    )
+  return (
+    <section className="sm-row-work" data-work-row>
+      {cards.map(item)}
+      {spread(rest, PLACES - cards.length).map((group) =>
+        group.length === 1 ? (
+          item(group[0]!)
+        ) : (
+          <div key={group.join()} className={`sm-stack${group.length > 3 ? ' two' : ''}`}>
+            {group.map(item)}
+          </div>
+        ),
+      )}
+    </section>
+  )
+}

@@ -82,7 +82,7 @@ for (const [w, h] of [
   }
   expect(after !== before, `${at}: Tab skips what is in hand (${before} -> ${after})`)
   // The desk moves to the next window on Tab, and Tab while packing is the game's: the window keeps the focus.
-  expect(await page.locator('.sm-win.focus .rb-game:not(.idle)').count() === 1, `${at}: Tab leaves the focus on the Roblox window`)
+  expect(await page.locator('.sm-part.focus .rb-game:not(.idle)').count() === 1, `${at}: Tab leaves the focus on the Roblox window`)
 
   // Into every corner, turned and not, through the queue, packing as it goes.
   const keys = []

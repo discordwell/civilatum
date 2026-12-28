@@ -1,7 +1,7 @@
 // The terminals on their own: `?game=streamer&only=ui-windows-terminal&fixture=agents&scene=<work|turn|ask|flash|
 // broke|kickoff>`. Each scene plays the fixture's sim forward, with nobody at the keys, until what it names is on
-// screen, then holds still (`&run=1` keeps the clock going). The four terminals are drawn at the window sizes the desk
-// allows, the smallest (3x2) first; terminal 1 has focus, so the keys type into it as they would on the desk.
+// screen, then holds still (`&run=1` keeps the clock going). They are drawn as on the stream and as cards of the work row;
+// the first has focus, so the keys type into it as they would on the desk.
 import { useEffect } from 'react'
 import { botActions, makeBot, PROFILES } from '../../../sim/bot'
 import { dispatch, drainOutbox, step } from '../../../sim/core'
@@ -13,8 +13,9 @@ import { Root } from '../../Root'
 import { act, getState, refresh, startTicker } from '../../store'
 import { query } from '../../url'
 import { flashOf } from './events'
-import TerminalBody from './body'
-import '../../desk/desk.css'
+import { Place, Sample } from '../../desk/Sample'
+import type { TermId } from '../../../sim/systems/desk/types'
+import { TermCard } from './card'
 
 const SCENES = ['work', 'turn', 'ask', 'flash', 'broke', 'kickoff'] as const
 type Scene = (typeof SCENES)[number]
@@ -76,22 +77,6 @@ const scene: Scene = (SCENES as readonly string[]).includes(query().get('scene')
   : 'work'
 setUp(scene)
 
-/** One window's body at a size in cells, with a title strip as the desk draws it. */
-function Sample({ term, w, h, focused }: { term: number; w: number; h: number; focused: boolean }) {
-  const width = 110 * w + 8 * (w - 1)
-  const height = 96 * h + 8 * (h - 1)
-  return (
-    <figure className="tp-sample" style={{ width, height }}>
-      <figcaption>
-        claude {term} <small>{`${w}x${h}`}</small>
-      </figcaption>
-      <div className="sm-win-body" style={{ height: height - 32 }}>
-        <TerminalBody pane={`term:${term}` as 'term:1'} cells={{ w, h }} onAir={false} focused={focused} />
-      </div>
-    </figure>
-  )
-}
-
 export default function TerminalPart() {
   useEffect(() => installKeys(), [])
   useEffect(() => (query().get('run') === '1' ? startTicker() : undefined), [])
@@ -110,15 +95,16 @@ export default function TerminalPart() {
           ))}
         </nav>
         <div className="tp-row">
-          <Sample term={focus} w={4} h={4} focused />
-          <Sample term={focus} w={3} h={2} focused />
-          <Sample term={others[0]!} w={3} h={3} focused={false} />
-          <Sample term={others[1]!} w={3} h={4} focused={false} />
+          <Sample pane={`term:${focus}` as TermId} form="half" focused k={0.8} />
+          <Sample pane={`term:${others[0]!}` as TermId} form="half" k={0.8} />
+          <Sample pane={`term:${others[1]!}` as TermId} form="narrow" k={0.8} />
         </div>
         <div className="tp-row">
-          <Sample term={others[2]!} w={3} h={2} focused={false} />
-          <Sample term={others[0]!} w={6} h={3} focused={false} />
-          <Sample term={focus} w={3} h={3} focused />
+          {others.map((n) => (
+            <Place key={n}>
+              <TermCard s={s} pane={`term:${n}` as TermId} loud={n === others[0]} onLift={() => {}} />
+            </Place>
+          ))}
         </div>
       </div>
     </Root>
@@ -132,9 +118,4 @@ const CSS = `
   background: rgba(214,236,240,.06); }
 .tp-page nav a.on { color: var(--sm-text); background: rgba(214,236,240,.16); }
 .tp-row { display: flex; gap: 16px; align-items: flex-start; }
-.tp-sample { margin: 0; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden;
-  background: var(--sm-glass); box-shadow: var(--sm-shadow-window); }
-.tp-sample figcaption { height: 32px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 12px;
-  font-weight: 650; color: var(--sm-text-2); background: var(--sm-glass-bar); }
-.tp-sample figcaption small { color: var(--sm-text-3); font-weight: 500; }
 `

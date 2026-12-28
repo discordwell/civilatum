@@ -71,14 +71,12 @@ export const interestTarget = (ent: number): number => 100 * (1 - Math.exp(-ent 
 export const audienceSystem: System = {
   id: 'audience',
   init(s) {
-    const air = onAir(s.desk)
     s.audience = {
       interest: T.day1Interest,
       viewers: viewerTarget(T.startFans, T.day1Interest),
       fans: T.startFans,
       ent: 0,
-      share: air.share,
-      faceOnAir: air.faceOnAir,
+      share: onAir(s.desk).share,
       novelty: { code: 1, game: 1, look: 1, gacha: 1, deadwatch: 1 },
       excitement: { level: 1, offSec: T.exciteAwaySec, backSec: 0, left: false },
       codeOpen: 1,
@@ -223,9 +221,7 @@ export const audienceSystem: System = {
 
 /** What the frame shows now (the desk's onAir). */
 function seeFrame(s: GameState): void {
-  const air = onAir(s.desk)
-  s.audience.share = air.share
-  s.audience.faceOnAir = air.faceOnAir
+  s.audience.share = onAir(s.desk).share
 }
 
 /**
@@ -389,8 +385,6 @@ export function sourceValue(s: GameState, src: Source): number {
       return T.chatValue
     case 'inbox':
       return T.inboxValue
-    case 'other':
-      return T.otherValue
     case 'empty':
       return 0
   }
@@ -735,12 +729,11 @@ export function comeback(s: GameState): number {
   return Math.max(0, T.comebackRate * a.fans * (1 - a.fans / T.startFans) * liked * draw)
 }
 
-/** Face: mostly happy with swings is best, bored is worst; a face off stream earns no more than a neutral one. */
+/** Face: mostly happy with swings is best, bored is worst. */
 export function faceFactor(s: GameState): number {
   const f = faceStats(s)
   const raw = T.faceBase + T.faceHappy * f.happy + T.faceSwing * Math.min(f.swings, T.faceSwingCap) - T.faceBored * f.bored - T.faceFrustrated * Math.max(0, f.frustrated - 0.5)
-  const face = clamp(raw, T.faceMin, T.faceMax)
-  return s.audience.faceOnAir ? face : Math.min(face, T.faceHidden)
+  return clamp(raw, T.faceMin, T.faceMax)
 }
 
 /** Chat: how many of its recent asks you answered. */

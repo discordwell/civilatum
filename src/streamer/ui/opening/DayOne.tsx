@@ -2,20 +2,15 @@
 // desk of every other day, with nothing on it yet but those two; under the stream, the one thing to learn now.
 import { useEffect } from 'react'
 import { playedBefore, rememberPlayed, useChannel } from '../../identity/record'
-import { rectPx } from '../../sim/systems/desk'
-import { DAY_ONE } from '../../sim/systems/desk/tuning'
 import { LESSONS, lessonOf } from '../../sim/systems/intro'
 import type { GameState } from '../../sim/types'
 import { Desk } from '../desk/Desk'
-import { fmtInt, fmtMoney } from '../format'
-import { Icon } from '../icons'
-import { Senses } from '../live/TopBar'
+import { dress } from '../live/LiveScreen'
+import { Interest, Live, Money, Senses, Viewers } from '../live/TopBar'
 import { act } from '../store'
 import { FaceCheck } from './FaceCheck'
 import { Lesson } from './Lesson'
 import { SetUp } from './SetUp'
-import '../desk/desk.css'
-import '../live/live.css'
 import './opening.css'
 
 export function DayOne({ s }: { s: GameState }) {
@@ -24,24 +19,17 @@ export function DayOne({ s }: { s: GameState }) {
     if (learned) rememberPlayed()
   }, [learned])
   const live = s.clock.phase === 'live'
-  const b = rectPx(DAY_ONE.frame)
   const lesson = lessonOf(s)
+  const goLive = (): void => act({ type: 'clock/goLive' })
+  const { className, style } = dress(s)
   return (
-    <div className="sm-screen sm-live d1" data-live={live} data-lesson={lesson ?? undefined}>
-      <Bar s={s} />
-      <Desk />
-      {live ? (
-        <>
-          <Lesson s={s} />
-          <div className="d1-over" style={{ left: b.x, top: b.y, width: b.width, height: b.height }}>
-            <FaceCheck s={s} />
-          </div>
-        </>
-      ) : (
-        <div className="d1-setup" style={{ left: b.x, top: b.y, width: b.width, height: b.height }}>
-          <SetUp onReady={() => act({ type: 'clock/goLive' })} />
-        </div>
-      )}
+    <div className={`${className} d1`} style={style} data-live={live} data-lesson={lesson ?? undefined}>
+      <Desk
+        s={s}
+        bar={<Bar s={s} />}
+        under={live ? <Lesson s={s} /> : <span />}
+        over={live ? <FaceCheck s={s} /> : <SetUp onReady={goLive} />}
+      />
     </div>
   )
 }
@@ -52,33 +40,34 @@ function Bar({ s }: { s: GameState }) {
   const live = s.clock.phase === 'live'
   const n = s.intro.learned.length
   return (
-    <header className="d1-bar">
-      <b className="d1-name">{name}</b>
+    <header className="sm-bar">
       {live ? (
         <>
-          <span className="sm-live-pill">
-            <span className="dot" />
-            LIVE
-          </span>
-          <span className="d1-fact" title="Viewers">
-            <Icon name="eye" />
-            {fmtInt(s.audience.viewers)}
-          </span>
+          <Live s={s} />
           {n >= 1 && (
-            <span className="d1-fact d1-in">
-              Chat's interest
-              <span className="sm-interest-bar">
-                <i style={{ width: `${Math.max(0, Math.min(100, s.audience.interest))}%` }} />
-              </span>
+            <span className="d1-in">
+              <Interest s={s} />
             </span>
           )}
-          {n >= LESSONS.indexOf('superchat') && <span className="d1-fact d1-in">{fmtMoney(s.money.balance)}</span>}
+          <Viewers s={s} />
+          {n >= LESSONS.indexOf('superchat') && (
+            <span className="d1-in">
+              <Money s={s} />
+            </span>
+          )}
         </>
       ) : (
-        <span className="d1-off">Offline</span>
+        <>
+          <b className="d1-name">{name}</b>
+          <span className="d1-off">Offline</span>
+        </>
       )}
-      <span className="sm-bar-gap" />
-      {live && <Senses s={s} />}
+      <span className="sm-bar-say" />
+      {live && (
+        <span className="sm-bar-gear">
+          <Senses s={s} />
+        </span>
+      )}
       {live && n >= LESSONS.length && (
         <button className="d1-link" onClick={() => act({ type: 'clock/endStream' })}>
           End stream

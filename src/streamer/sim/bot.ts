@@ -5,7 +5,7 @@ import { dispatch, step } from './core'
 import { chance, randRange } from './rng'
 import type { Dice } from './rng'
 import { dayAverages, engagement, interestTarget, sourceValue, viewerTarget, worthOnAir } from './systems/audience'
-import { windowOf } from './systems/desk'
+import { hasPane } from './systems/desk'
 import { onCall } from './systems/guests'
 import { makeMailBot, mailActions } from './systems/inbox/bot'
 import type { GuestPolicy, MailBot } from './systems/inbox/bot'
@@ -262,7 +262,7 @@ const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', deadwatch: 'd
  */
 function putOnAir(s: GameState, src: Source): Action[] {
   const pane = PANE_OF[src]
-  if (!pane || !windowOf(s.desk, pane)) return []
+  if (!pane || !hasPane(s.desk, pane)) return []
   const game = GAMES.includes(src)
   if (s.audience.share[src] > 0.9 && s.clock.phase === 'live' && (!game || s.desk.focus === pane)) return []
   return game ? [{ type: 'desk/show', pane }] : [{ type: 'desk/air', pane, zone: 'fill' }]
@@ -290,7 +290,7 @@ function layout(s: GameState, bot: Bot): Action[] {
   // Its playtest goes on stream while it drives it: playtests are what chat watches near the end (SPEC 1, stage 3).
   if (p.content !== 'auto' && bot.coder.play) return putOnAir(s, 'roblox')
   if (p.content !== 'auto') return putOnAir(s, p.content)
-  const options = (['terminal', 'gacha', 'deadwatch', 'roblox'] as const).filter((x) => windowOf(s.desk, PANE_OF[x]!))
+  const options = (['terminal', 'gacha', 'deadwatch', 'roblox'] as const).filter((x) => hasPane(s.desk, PANE_OF[x]!))
   const value = (x: Source): number => worth(s, bot, x)
   const best = options.reduce<Source>((a, b) => (value(b) > value(a) ? b : a), options[0]!)
   const shown = mainSource(s)

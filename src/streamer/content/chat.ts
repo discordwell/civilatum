@@ -40,9 +40,9 @@ export type Mood = 'hyped' | 'fine' | 'bored' | 'leaving'
 export type ByMood = Readonly<Record<Mood, readonly string[]>>
 
 /**
- * What fills the stream box, at the grain chat reacts to. These refine look.md's `Source` (from `onAir(desk)`):
- * - 'empty': nothing but the facecam; the box says "This is streaming."
- * - 'justChatting': the facecam fills the box, or the chat window is on stream ('chat').
+ * What fills the stream, at the grain chat reacts to. These refine the desk's `Source` (from `onAir(desk)`):
+ * - 'empty': nothing put on it yet; it says "This is streaming."
+ * - 'justChatting': your face fills it, or a half of it ('chat').
  * - 'code': the terminals ('terminal').
  * - 'gacha', 'gachaIdle', 'gachaAuto': Gacha Gamblor dropping by hand, sitting with no drops for a few seconds, or
  *   spinning on the auto-spin upgrade.
@@ -50,8 +50,7 @@ export type ByMood = Readonly<Record<Mood, readonly string[]>>
  *   up), played badly, left idle on stream, or sprayed on autopilot (stream.md section 11).
  * - 'deadwatchUp': Deadwatch on stream and not a shot fired yet.
  * - 'gameIdle': the Roblox window on stream with no playtest running. A playtest uses PLAYTEST_CHAT instead.
- * - 'inbox': the inbox ('other').
- * - 'clutter': any other 'other': a window too small to watch.
+ * - 'inbox': the inbox.
  */
 export type Scene =
   | 'empty'
@@ -67,7 +66,6 @@ export type Scene =
   | 'deadwatchAutopilot'
   | 'gameIdle'
   | 'inbox'
-  | 'clutter'
 
 /** A one-off thing chat saw. `warm` is drawn while chat is hyped or fine, `cold` while it is bored or leaving. */
 export interface MomentChat {
@@ -939,30 +937,6 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     leaving: ['o7', 'he is reading emails on stream Aware', 'clicking off', 'im out', 'Aware'],
   },
 
-  clutter: {
-    hyped: ['what am i looking at', 'HUH', 'ADHD', 'so many windows LOL', 'SCHIZO', 'what the fuck is that'],
-    fine: [
-      'HUH',
-      'what is that',
-      'ADHD',
-      'zoom in',
-      'cant see anything',
-      'mobile viewers Aware',
-      'tiny window',
-      'Concerned',
-    ],
-    bored: [
-      'HUH',
-      'cant read it',
-      'FASTER',
-      'clean your screen',
-      'what is this window',
-      '???',
-      '@{ch} zoom in',
-      'Concerned',
-    ],
-    leaving: ['o7', 'unwatchable layout', 'cant see shit im out', 'clicking off'],
-  },
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

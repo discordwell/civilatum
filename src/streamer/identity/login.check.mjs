@@ -133,7 +133,7 @@ try {
   await page.getByRole('button', { name: 'End the stream' }).click()
   await page.waitForFunction(() => window.streamer.getState().clock.phase === 'summary', null, { timeout: 5000 })
   await page.waitForTimeout(1500)
-  const sum = await page.locator('.sm-sum-channel').innerText()
+  const sum = await page.locator('.sm-slip p').first().innerText()
   check(sum === NAME, 'the night names the channel', sum)
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => window.streamer.getState().clock.day === 2, null, { timeout: 5000 })

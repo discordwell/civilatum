@@ -1,0 +1,609 @@
+/* The work row (Row.tsx): cards, tiles, small squares and the open letter. */
+.sm-row-work {
+  position: absolute;
+  left: var(--x);
+  top: var(--rowTop);
+  width: var(--sw);
+  height: var(--row);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: 100%;
+  gap: var(--gap);
+}
+.sm-row-work:has(> .sm-squares) {
+  display: flex;
+}
+.sm-row-work:has(> .sm-squares) > .sm-place {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sm-stack {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+}
+.sm-stack.two {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.sm-squares {
+  flex: none;
+  --side: calc((var(--row) - 2 * var(--gap)) / 3);
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--side));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+/* Too many to name beside the open mail: the terminals keep their names, the rest are squares in a line under them. */
+.sm-strip {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+}
+
+/* ---------- a tile: a game off the stream, or the closed mail ---------- */
+.sm-tile,
+.sm-place {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--sm-tile);
+  box-shadow: inset 0 0 0 1px var(--sm-edge), 0 18px 34px -18px rgba(0, 0, 0, 0.7);
+  touch-action: none;
+}
+.sm-tile {
+  cursor: pointer;
+}
+.sm-tile .pic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.56) saturate(0.8);
+  transition: filter 200ms;
+}
+.sm-tile:hover .pic {
+  filter: brightness(0.85);
+}
+.sm-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(transparent 40%, rgba(4, 14, 18, 0.82));
+  box-shadow: inset 0 0 0 1px var(--sm-edge);
+  pointer-events: none;
+}
+.sm-tile .in {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 13px;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.25;
+}
+.sm-tile b {
+  min-width: 0;
+  font-size: var(--t20);
+  font-weight: 750;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sm-stack .sm-tile b {
+  -webkit-line-clamp: 1;
+}
+.sm-stack .sm-tile .in {
+  bottom: 9%;
+}
+.sm-tile small {
+  flex: none;
+  font-size: var(--t14);
+  color: var(--sm-text-2);
+  font-weight: 600;
+}
+.sm-tile small.good {
+  color: var(--sm-good);
+}
+.sm-tile.square {
+  border-radius: 10px;
+}
+.sm-tile.square::after {
+  background: none;
+  border-radius: 10px;
+}
+/* How much is built, or how far the next guest is. */
+.sm-made {
+  flex: none;
+  align-self: center;
+  width: calc(var(--t14) * 6);
+  height: 6px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--sm-good) calc(var(--f) * 100%), rgba(214, 236, 240, 0.22) 0);
+}
+.sm-made.guest {
+  background: linear-gradient(90deg, #a98bff calc(var(--f) * 100%), rgba(214, 236, 240, 0.16) 0);
+}
+/* A closed envelope, as dim as the games beside it. */
+.sm-tile.mail {
+  background: #1f3036;
+}
+.sm-tile.mail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#2c434b, #263a41);
+  clip-path: polygon(0 0, 100% 0, 50% 58%);
+}
+.sm-tile .flap {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+}
+.sm-tile .flap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#334d55, #2a4148);
+  clip-path: polygon(0 -2%, 100% -2%, 50% 57%);
+}
+.sm-tile.mail:hover .flap::before {
+  background: linear-gradient(#456670, #38545d);
+}
+/* The one that wins chat back. */
+.sm-tile.saves {
+  box-shadow: 0 0 0 3px var(--sm-wait), 0 0 60px -6px rgba(255, 200, 60, 0.6);
+}
+.sm-tile.saves .pic {
+  filter: none;
+}
+.sm-tile.saves small {
+  color: var(--sm-wait);
+}
+
+/* ---------- a terminal's card ---------- */
+.sm-place {
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--t14) * 1.1);
+}
+.sm-place .job {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1;
+  font-size: var(--t20);
+}
+.sm-place .job b {
+  min-width: 0;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sm-place .job em {
+  flex: none;
+  font-style: normal;
+  font-size: var(--t32);
+  font-weight: 850;
+  font-stretch: 88%;
+}
+.sm-place .job em.held {
+  font-size: var(--t20);
+  color: var(--sm-text-2);
+}
+.sm-place .job em.ok {
+  color: var(--sm-good);
+}
+.sm-place .tm-passes {
+  margin-top: 12px;
+}
+.sm-place .tm-passes i {
+  height: var(--t14);
+}
+.sm-place .now {
+  margin-top: 12px;
+  color: var(--sm-text-2);
+  font-size: var(--t14);
+  line-height: 1.35;
+  overflow: hidden;
+  /* Two lines, or as many whole ones as the row has room for between the bar and the line to type. */
+  --room: calc(var(--row) - 6.2 * var(--t14) - var(--t32) - 35px);
+  max-height: min(2.7em, round(down, max(0px, var(--room)), 1.35em));
+}
+.sm-place.done .now {
+  --room: calc(var(--row) - 5.2 * var(--t14) - var(--t32) - 23px);
+}
+.sm-place .now.warn {
+  color: var(--sm-wait);
+}
+.sm-place .tm-type {
+  flex: none;
+  min-height: 0;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--sm-edge);
+  color: #a9bbc0;
+  -webkit-line-clamp: 2;
+}
+.sm-place.done {
+  box-shadow: inset 0 0 0 1.5px rgba(238, 243, 243, 0.4);
+}
+.sm-place.done .tm-type {
+  color: #fff;
+}
+.sm-place.focus {
+  box-shadow: inset 0 0 0 2.5px #fff;
+}
+/* With the keys here the typed part is white over the rest. */
+.sm-place.focus .tm-type,
+.sm-place.done.focus .tm-type {
+  color: #93a7ac;
+}
+/* The switches come with the pointer, in the place of what Claude is at. */
+.sm-place .tm-tools {
+  position: absolute;
+  right: calc(var(--t14) * 1.1);
+  left: calc(var(--t14) * 1.1);
+  bottom: calc(var(--t14) * 4.6);
+  display: none;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  background: #101b1f;
+}
+.sm-place:hover .tm-tools {
+  display: flex;
+}
+.sm-place .oneshot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #2b1636;
+  color: var(--sm-hype-2);
+  font-size: calc(var(--t32) * 1.3);
+  font-weight: 900;
+  font-stretch: 125%;
+}
+.sm-place.small {
+  justify-content: center;
+  padding: 0 14px;
+}
+.sm-place.small .job em {
+  font-size: var(--t20);
+}
+
+/* What asks. The loud one is solid amber, the rest wait as outlines. */
+.sm-place.ask {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, 0.75);
+}
+.sm-place.ask.focus {
+  box-shadow: inset 0 0 0 2.5px #fff;
+}
+.sm-place.ask .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(var(--t20) * 1.3);
+  font-size: var(--t14);
+  font-weight: 800;
+}
+.sm-place.ask .head em {
+  font-style: normal;
+}
+.sm-place.ask .head .run {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+.sm-place.ask .head .run i {
+  display: block;
+  width: calc(var(--f) * 100%);
+  height: 100%;
+  background: currentColor;
+}
+.sm-place.ask .big {
+  flex: none;
+  margin-top: 8px;
+  /* As large as two lines of it stand over the answers. */
+  font-size: min(var(--t32), calc((var(--row) - 2.2 * var(--t14) - 3.6 * var(--t20) - 18px) / 2.12));
+  font-weight: 850;
+  font-stretch: 92%;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sm-place.ask .tm-type {
+  border-top-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+.sm-place.loud {
+  color: var(--sm-ink);
+  background: linear-gradient(#ffd45e, #ffbf2e);
+  box-shadow: 0 0 60px -6px rgba(255, 200, 60, 0.55), 0 3px 0 #b77f12;
+}
+.sm-place.loud.focus {
+  box-shadow: 0 0 60px -6px rgba(255, 200, 60, 0.55), 0 0 0 3px #fff;
+}
+.sm-place.loud .tm-type {
+  color: rgba(20, 32, 31, 0.66);
+}
+.sm-place.loud .tm-type b,
+.sm-place.loud .tm-caret,
+.sm-place.loud .tm-next.on {
+  color: var(--sm-ink);
+}
+.sm-place.loud .tm-next.on {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 -2px 0 var(--sm-ink);
+}
+.sm-place.ask .big.long,
+.sm-place.ask[data-state='steer'] .big {
+  font-size: calc(var(--t20) * 1.2);
+  line-height: 1.15;
+  -webkit-line-clamp: 3;
+}
+/* Yes and No. */
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+.two button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  height: calc(var(--t20) * 2.3);
+  border-radius: 9px;
+  font-size: var(--t20);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.two .yes {
+  background: rgba(214, 236, 240, 0.16);
+}
+.two .no {
+  box-shadow: inset 0 0 0 2px rgba(214, 236, 240, 0.35);
+}
+:is(.sm-place.loud, .tm-card) .yes {
+  color: #fff;
+  background: var(--sm-ink);
+}
+:is(.sm-place.loud, .tm-card) .no {
+  box-shadow: inset 0 0 0 2px var(--sm-ink);
+}
+
+/* ---------- the letter ---------- */
+.sm-row-work.open {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.sm-row-work.open > .sm-letter:first-child {
+  grid-column: 1 / -1;
+}
+.sm-letter {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--t14) * 1.2) calc(var(--t20)) calc(var(--t14) * 1.1);
+  border-radius: 12px;
+  overflow: hidden;
+  color: var(--sm-ink);
+  background: var(--sm-porcelain);
+  box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.8);
+  font-size: var(--t14);
+  line-height: 1.4;
+}
+.sm-letter header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sm-letter header > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--t20) * 1.6);
+  height: calc(var(--t20) * 1.6);
+  border-radius: 9px;
+  font-style: normal;
+  font-weight: 900;
+}
+.sm-letter header > b {
+  min-width: 0;
+  font-weight: 900;
+  font-stretch: 120%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sm-letter header em {
+  font-style: normal;
+  font-weight: 800;
+  color: #b3410c;
+}
+.sm-letter header small {
+  flex: none;
+  color: #5a6a69;
+  font-size: var(--t12);
+  font-weight: 650;
+}
+.sm-letter header strong {
+  margin-left: auto;
+  font-size: var(--t32);
+  font-weight: 850;
+  line-height: 1;
+}
+.sm-letter .words {
+  flex: 1;
+  min-height: 0;
+  margin-top: 6px;
+  overflow: hidden;
+}
+.sm-letter .words p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sm-letter h2 {
+  font-size: var(--t20);
+  line-height: 1.3;
+}
+.sm-letter .words p {
+  color: #3d4b4a;
+}
+.sm-letter footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.sm-letter footer p {
+  flex: 1;
+  min-width: 0;
+}
+.sm-letter .reply {
+  font: 500 var(--t14) / 1.35 var(--sm-mono);
+  font-stretch: 75%;
+  color: #6c7a79;
+}
+.sm-letter .reply u {
+  text-decoration: none;
+  color: var(--sm-ink);
+}
+.sm-letter .reply u::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1.2em;
+  margin: 0 1px;
+  vertical-align: -0.25em;
+  background: var(--sm-ink);
+}
+.sm-letter .say {
+  color: #8a4a00;
+  font-weight: 650;
+}
+.sm-letter footer button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: calc(var(--t14) * 3);
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: var(--t14);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1.5px #b9c4c4;
+}
+.sm-letter footer button.main {
+  color: #fff;
+  background: linear-gradient(90deg, var(--sm-ink) calc(var(--f) * 100%), #7d8b8a 0);
+  box-shadow: none;
+}
+.sm-letter footer .sm-key {
+  color: #41504f;
+  background: rgba(20, 32, 31, 0.08);
+}
+.sm-letter .none {
+  margin: auto;
+  color: #5a6a69;
+}
+
+/* A playtest has the hands: the row steps back. */
+.sm-live.playing .sm-row-work {
+  filter: brightness(0.62) saturate(0.8);
+}
+
+/* A low row (grid.ts LOW_ROW). */
+[data-low] .sm-place:not(.small) {
+  padding: calc(var(--t14) * 0.8) calc(var(--t14) * 1.1);
+}
+[data-low] .sm-place.small {
+  padding: 0 10px;
+}
+[data-low] .sm-place.small :is(.job, .job em) {
+  font-size: var(--t14);
+}
+[data-low] .sm-place .tm-passes {
+  margin-top: 8px;
+}
+[data-low] .sm-place .tm-type {
+  padding-top: 6px;
+}
+[data-low] .sm-place .now {
+  margin-top: 6px;
+  --room: calc(var(--row) - 5.6 * var(--t14) - var(--t32) - 21px);
+}
+[data-low] .sm-place.done .now {
+  --room: calc(var(--row) - 4.6 * var(--t14) - var(--t32) - 13px);
+}
+[data-low] .sm-place.ask .big {
+  margin-top: 4px;
+}
+[data-low] .sm-place.ask[data-state='ask'] .big:not(.long) {
+  font-size: min(var(--t32), calc((var(--row) - 1.6 * var(--t14) - 3.2 * var(--t20) - 10px) / 2.12));
+}
+[data-low] .sm-place.ask .big.long {
+  font-size: var(--t14);
+}
+[data-low] .sm-place.ask[data-state='steer'] .big {
+  font-size: var(--t20);
+  -webkit-line-clamp: 2;
+}
+[data-low] .two button {
+  height: calc(var(--t20) * 1.9);
+}
+[data-low] .sm-letter {
+  padding: calc(var(--t14) * 0.8) var(--t20);
+}
+[data-low] .sm-letter footer button {
+  height: calc(var(--t14) * 2.5);
+}
+/* The words run on from the subject, so that they all have room. */
+[data-low] .sm-letter .words {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  margin-top: 3px;
+  line-height: 1.3;
+}
+[data-low] .sm-letter .words :is(h2, p) {
+  display: inline;
+  font-size: var(--t14);
+}
+[data-low] .sm-letter h2::after {
+  content: '  ';
+  white-space: pre;
+}
+[data-low] .sm-letter footer {
+  margin-top: 4px;
+}

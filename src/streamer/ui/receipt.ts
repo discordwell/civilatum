@@ -65,7 +65,3 @@ export function dayReceipt(r: Receipts, day: number): DayReceipt {
   const footer = DAY_RECEIPT.footers[day % DAY_RECEIPT.footers.length]!
   return { lines, net, footer }
 }
-
-/** A receipt line's right side: its note alone when it moves no money (credit), else the note and the sum. */
-export const amountOf = (l: ReceiptLine): string =>
-  l.note && l.amount === 0 ? l.note : `${l.note ? `${l.note} ` : ''}${fmtMoney(l.amount)}`

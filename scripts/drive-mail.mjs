@@ -46,15 +46,15 @@ const talk = async (n = 10) => {
 }
 await talk()
 
-// A mail arrives during the stream, with a toast.
+// A mail arrives during the stream: the envelope in the work row says what it is.
 await S(() => {
   const s = window.streamer.getState()
   s.inbox.nextAt = s.clock.sec + 0.3
 })
 await run(0.8)
-const toast = await page.locator('.sm-toast').first().textContent().catch(() => '')
-check(Boolean(toast), `a mail arriving live raises a toast ("${toast}")`)
-await shot('01-mail-toast')
+const envelope = await page.locator('.sm-tile.mail .in').textContent().catch(() => '')
+check(Boolean(envelope), `a mail arriving live is on the envelope ("${envelope}")`)
+await shot('01-mail-arrived')
 
 // Alt+9 opens the inbox; Down opens the newest mail.
 await page.keyboard.press('Alt+Digit9')
@@ -99,12 +99,12 @@ for (let i = 0; i < 8; i++) await page.keyboard.press('KeyK')
 await page.keyboard.press('Enter')
 await run(0.2)
 check((await deals()).some((d) => d.kind === 'adRead'), 'the typed reply accepts the ad read')
-check((await page.locator('.sm-edge-tag.deal').count()) > 0, 'the deal shows on the frame edge')
+check((await page.locator('.sm-deals .sm-deal').count()) > 0, 'the deal has a line at the foot of chat')
 await shot('04-deal-tag')
 
-// Read the ad: click its tag's button, then talk it through.
+// Read the ad: click its button, then talk it through.
 const before = await S(() => window.streamer.getState().money.today.income.sponsors)
-await page.click('.sm-edge-tag .sm-deal-go')
+await page.click('.sm-deals .sm-deal-go')
 await run(0.2)
 check((await deals()).some((d) => d.kind === 'adRead' && d.reading), 'the button starts the read')
 await page.keyboard.press('Alt+Digit1') // the Say box shows its line while chat has focus
@@ -141,23 +141,23 @@ await page.keyboard.press('Alt+Digit4')
 await page.keyboard.press('Alt+Enter')
 await run(1)
 await shot('07-guests-arrive')
-await page.waitForSelector('.sm-call-line', { timeout: 8000 })
+await page.waitForSelector('.sm-ask.guest', { timeout: 8000 })
 await shot('08-guest-line')
 const replies = () => S(() => window.streamer.getState().guests.today).then((g) => g.answered + g.misread)
 const answered0 = await replies()
-await page.click('.sm-call-line .replies button >> nth=0')
+await page.click('.sm-ask.guest li >> nth=0')
 await run(0.3)
 const answered1 = await replies()
 check(answered1 === answered0 + 1, 'a click on a reply answers the line')
 // The next line: answer it from the Say box (Alt+1, mash, Enter), which holds a reply to the guest.
-await page.waitForSelector('.sm-call-line', { timeout: 25000 })
+await page.waitForSelector('.sm-ask.guest', { timeout: 25000 })
 await run(0.3)
 await page.keyboard.press('Alt+Digit1')
 for (let i = 0; i < 30; i++) await page.keyboard.press('KeyA')
 await page.keyboard.press('Enter')
 await run(0.3)
 const answered2 = await S(() => window.streamer.getState().guests.today.answered)
-const lineGone = (await page.locator('.sm-call-line').count()) === 0
+const lineGone = (await page.locator('.sm-ask.guest').count()) === 0
 check(answered2 >= 1 && lineGone, 'the Say line sent to the guest answers them')
 await shot('09-answered')
 
@@ -166,7 +166,7 @@ await page.keyboard.press('Escape')
 await page.click('text=End the stream')
 await run(0.6)
 check(await S(() => window.streamer.getState().clock.phase === 'summary'), 'ending the stream opens the summary')
-check(/on call, \d+ of \d+ answered/.test(await page.locator('.sm-sum').textContent()), 'the summary tells of the guest')
+check(/GUEST ANSWERED\d+ OF \d+/.test(await page.locator('.sm-night').textContent()), 'the receipt has the guest')
 await shot('10-summary')
 await run(1.8)
 await page.keyboard.press('Enter')

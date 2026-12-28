@@ -1325,7 +1325,7 @@ const black = '#08151bf0'
 function overlay(c: CanvasRenderingContext2D, f: Frame) {
   const { w, h, hud: H } = f
   const u = hudUnit(w, h)
-  const boxes = hudBoxes(w, h)
+  const boxes = hudBoxes(w, h, H.cover)
   const cx = w / 2
   const cy = h / 2
   const cover = H.cover
@@ -1541,5 +1541,6 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
     }
     text(line.words, x + 6 * u, y, 13, paper, 'left', 53 * u)
   })
-  if (H.note) strip(H.note, h - 21 * u, min(w - 421 * u, 311 * u), 12, paper)
+  // Between the health and the gun, or over them when the gun's box has come across.
+  if (H.note) strip(H.note, h - (boxes.gun.x < w / 2 ? 88 : 21) * u, min(w - 421 * u, 311 * u), 12, paper)
 }

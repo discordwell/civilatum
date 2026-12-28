@@ -1,140 +1,113 @@
-// The desk: the 12x8 grid of windows under the top bar, the stream frame over it, and every mouse gesture on them
-// (look.md sections 3 to 5). Drags are the screen's own state and never reach the sim: only where a window lands
-// does, as one desk action. Every drag shows where it will land before the button comes up, drawn from the real
-// reducer run on a copy of the game (geometry.preview), so the preview and the landing always agree.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { useStageScale } from '../../../ui/kit/Stage'
-import { KINDS, kindOf, onAir, rectPx, windowOf, zoneRect } from '../../sim/systems/desk'
-import type { DeskAction, DeskState, DeskWindow, PaneId, Rect, Zone } from '../../sim/systems/desk/types'
-import { FRAME_MIN } from '../../sim/systems/desk/tuning'
+// The desk: the wall, the stream, the work row under it and chat beside it, and every mouse gesture on them. A tile is
+// dragged into the stream (its left, its right, all of it), a thing on the stream to its other side, out of it, or onto a
+// tile, which takes its place. A drag is the screen's own and never reaches the sim: only where it lands does, as desk
+// actions, and what it would do is drawn from the same rules run on a copy. It never refuses.
+import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
+import { CUTS, isGamePane, shownOn } from '../../sim/systems/desk'
+import { applyDeskAction } from '../../sim/systems/desk/layout'
+import type { DeskAction, DeskState, PaneId, Zone } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { cue } from '../audio/engine'
-import { Icon } from '../icons'
-import { iconOf, paneTitle } from '../panes'
-import { act, useGame } from '../store'
-import { CallLayer, callInStrip, edgeTagsShown } from '../windows/call/CallLayer'
-import { Backlight } from './Backlight'
-import { FrameEmpty, FrameOutline } from './Frame'
-import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, liftOf, movedFrame, pressFocus, preview, resized, setEdgeLift, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
-import type { Edges } from './geometry'
-import { Toasts } from './Toasts'
-import { Win } from './Win'
-import type { WinHandlers } from './Win'
+import { paneTitle } from '../panes'
+import { act, getState } from '../store'
+import { openWaiting } from '../windows/inbox/open'
+import { ChatColumn } from './ChatColumn'
+import { grid, useGrid } from './grid'
+import { Row } from './Row'
+import type { Lift } from './Row'
+import { stillOf } from './stills'
+import { Stream } from './Stream'
+import { peopleWide, slotsOf } from './stream'
+import { Wall } from './Wall'
 
 interface Point {
   x: number
   y: number
 }
 
-type Drag =
-  // A window carried by its title bar, or one tab of it carried out (`tab`). `live` once it has moved past the
-  // threshold: until then letting go is a click.
-  // `tabsEnd`: where each title bar's tabs or title end, by window id, measured as the drag starts (tabTarget).
-  | {
-      kind: 'move'
-      win: number
-      pane: PaneId
-      tab: boolean
-      grab: Point
-      start: Point
-      at: Point
-      live: boolean
-      tabsEnd: Record<number, number>
-    }
-  | { kind: 'resize'; win: number; edges: Edges; start: Point; at: Point; rect0: Rect }
-  | { kind: 'frame'; mode: 'move' | 'size'; start: Point; at: Point; rect0: Rect }
-
-/** Pointer travel before a press on a title bar becomes a drag; a tab needs more before it tears off (look.md 8). */
-const MOVE_PX = 4
-const TAB_PX = 12
-/**
- * A carried window draws over every window and the frame's zones (z 400), but under the marks that say where it will
- * land (z 450 and up in desk.css): the words sit where the pointer is, so on top they would be hidden.
- */
-const CARRIED_Z = 420
-
-const same = (a: Rect, b: Rect): boolean => a.c === b.c && a.r === b.r && a.w === b.w && a.h === b.h
-const isFace = (w: DeskWindow): boolean => w.tabs[0] === 'facecam'
-
-/** The smallest a window of these tabs can be: the largest of their kinds' minimums. */
-function minOf(tabs: readonly PaneId[]): { w: number; h: number } {
-  const mins = tabs.map((p) => KINDS[kindOf(p)].min)
-  return { w: Math.max(1, ...mins.map((m) => m.w)), h: Math.max(1, ...mins.map((m) => m.h)) }
+interface Drag {
+  pane: PaneId
+  start: Point
+  at: Point
+  live: boolean // it has moved: until then letting go is a click
 }
 
-/**
- * The topmost window whose tab target (the tabs end of its title bar) is under the point, other than `except`; never
- * the facecam's.
- */
-function tabUnder(d: DeskState, x: number, y: number, except: number, ends: Record<number, number>): DeskWindow | null {
-  let best: DeskWindow | null = null
-  for (const w of d.windows) {
-    if (w.minimized || w.id === except || isFace(w)) continue
-    if (inBox(tabTarget(rectPx(w.rect), ends[w.id] ?? 0), x, y) && (!best || w.z > best.z)) best = w
+/** Pointer travel before a press becomes a drag. */
+const MOVE_PX = 5
+/** The outer parts of the stream that mean a side of it; the middle means all of it. */
+const SIDE = 0.34
+
+/** Give a pane the keys, as a click on it does. The mail opens on the newest that waits. */
+export function take(pane: PaneId): void {
+  act({ type: isGamePane(pane) ? 'desk/show' : 'desk/focus', pane })
+  if (pane === 'inbox') openWaiting(getState()).forEach(act)
+}
+
+/** The stream's part under a point of the desk. */
+function zoneAt(p: Point): Zone | null {
+  const g = grid()
+  const x = (p.x - g.x) / g.sw
+  const y = (p.y - g.bar) / g.sh
+  if (x < 0 || x > 1 || y < 0 || y > 1) return null
+  return x < SIDE ? 'left' : x > 1 - SIDE ? 'right' : 'fill'
+}
+
+/** The tile of the work row under the pointer, the one being carried aside. */
+function tileAt(e: PointerEvent, not: PaneId): PaneId | null {
+  for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+    const pane = el.closest<HTMLElement>('[data-row]')?.dataset.row as PaneId | undefined
+    if (pane && pane !== not) return pane
   }
-  return best
+  return null
 }
 
-/** Where each visible window's tabs or title end, from its left edge, in stage pixels. */
-function measureTabs(desk: HTMLElement | null, scale: number): Record<number, number> {
-  const out: Record<number, number> = {}
-  for (const slot of desk?.querySelectorAll<HTMLElement>('[data-window]') ?? []) {
-    const zone = slot.querySelector('[data-tab-zone]')
-    if (!zone) continue
-    out[Number(slot.dataset.window)] = (zone.getBoundingClientRect().right - slot.getBoundingClientRect().left) / scale
-  }
-  return out
+/** What letting go there does. */
+function landing(d: DeskState, pane: PaneId, zone: Zone | null, tile: PaneId | null): DeskAction | null {
+  const shown = shownOn(d)
+  const on = shown.includes(pane)
+  if (zone) return on && shown.length === 1 && zone === 'fill' ? null : { type: 'desk/air', pane, zone }
+  if (!on) return null
+  // Onto a tile: it takes the place of what was carried.
+  if (tile) return { type: 'desk/air', pane: tile, zone: shown.length === 1 ? 'fill' : shown[0] === pane ? 'left' : 'right' }
+  return { type: 'desk/air', pane, zone: 'off' }
 }
 
-/** The desk action letting go would send. */
-function actionOf(d: DeskState, g: Drag): DeskAction | null {
-  if (g.kind === 'resize') {
-    const w = d.windows.find((x) => x.id === g.win)
-    if (!w) return null
-    const rect = resized(g.rect0, g.edges, g.at.x - g.start.x, g.at.y - g.start.y, minOf(w.tabs))
-    return { type: 'desk/resize', window: g.win, rect }
-  }
-  if (g.kind === 'frame') return { type: 'desk/frame', rect: frameRectOf(g) }
-  if (!g.live) return null
-  const w = d.windows.find((x) => x.id === g.win)
-  if (!w) return null
-  const zone = zoneAt(d.frame, g.at.x, g.at.y)
-  if (zone) return { type: 'desk/air', pane: g.pane, zone }
-  const into = tabUnder(d, g.at.x, g.at.y, g.win, g.tabsEnd)
-  // A whole stack never joins another; one pane (a lone window, or a torn-off tab) can.
-  const one = g.tab || w.tabs.length === 1
-  if (into && one && g.pane !== 'facecam') return { type: 'desk/tab', pane: g.pane, into: into.id }
-  // A torn-off tab keeps the size of the stack it left; the sim grows it to its own minimum if it needs more.
-  const rect = snapAt(g.at.x - g.grab.x, g.at.y - g.grab.y, w.rect.w, w.rect.h)
-  return g.tab ? { type: 'desk/untab', pane: g.pane, rect } : { type: 'desk/place', window: g.win, rect }
+/** Where everything on the stream would be after `a`. */
+function after(s: GameState, a: DeskAction): ReturnType<typeof slotsOf> {
+  const g = grid()
+  const desk = structuredClone(s.desk)
+  applyDeskAction(desk, a)
+  return slotsOf(desk, g.sw - peopleWide(s, g), g.sh)
 }
 
-function frameRectOf(g: Extract<Drag, { kind: 'frame' }>): Rect {
-  const dx = g.at.x - g.start.x
-  const dy = g.at.y - g.start.y
-  return g.mode === 'move' ? movedFrame(g.rect0, dx, dy) : resized(g.rect0, { r: true, b: true }, dx, dy, FRAME_MIN)
+interface Props {
+  s: GameState
+  bar: ReactNode
+  alt?: boolean
+  under?: ReactNode // in the work row's place, on day 1
+  over?: ReactNode // over the stream, on day 1
 }
 
-/** The title of what a drag carries, for the words over the frame and the ghosts. */
-const titleOf = (pane: PaneId, s: GameState): string => paneTitle(pane, s).title
-
-export function Desk() {
-  const s = useGame()
-  const d = s.desk
-  const scale = useStageScale()
+export function Desk({ s, bar, alt = false, under, over }: Props) {
+  useGrid()
   const ref = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
-  const [menu, setMenu] = useState<{ win: number; at: Point } | null>(null)
-  // The guest's call in the strip along the frame's bottom edge, as tall as CallLayer last drew it (0: not drawn yet).
-  const [stripPx, setStripPx] = useState(0)
-  const [listPx, setListPx] = useState(0) // the bottom-edge tags' open list (CallLayer useListPx)
+  const [tile, setTile] = useState<PaneId | null>(null)
   const dragRef = useRef(drag)
   dragRef.current = drag
 
-  const toStage = (e: { clientX: number; clientY: number }): Point => {
+  const here = (e: { clientX: number; clientY: number }): Point => {
     const b = ref.current?.getBoundingClientRect()
-    return b ? { x: (e.clientX - b.left) / scale, y: (e.clientY - b.top) / scale } : { x: 0, y: 0 }
+    const k = grid().scale
+    return b ? { x: (e.clientX - b.left) / k, y: (e.clientY - b.top) / k } : { x: 0, y: 0 }
+  }
+
+  const lift: Lift = (e, pane) => {
+    if (e.button !== 0 || (e.target instanceof Element && e.target.closest('button'))) return
+    e.preventDefault()
+    const at = here(e)
+    setDrag({ pane, start: at, at, live: false })
   }
 
   // While a drag is on, the whole page follows the pointer; letting go sends the landing to the sim.
@@ -142,34 +115,27 @@ export function Desk() {
   useEffect(() => {
     if (!dragging) return
     const move = (e: PointerEvent): void => {
-      const at = toStage(e)
-      setDrag((g) => {
-        if (!g) return g
-        if (g.kind !== 'move' || g.live) return { ...g, at }
-        const far = Math.hypot(at.x - g.start.x, at.y - g.start.y) >= (g.tab ? TAB_PX : MOVE_PX)
-        return { ...g, at, live: far }
-      })
+      const at = here(e)
+      const g = dragRef.current
+      setTile(g ? tileAt(e, g.pane) : null)
+      setDrag((d) => d && { ...d, at, live: d.live || Math.hypot(at.x - d.start.x, at.y - d.start.y) >= MOVE_PX })
     }
     const up = (e: PointerEvent): void => {
       const g = dragRef.current
       setDrag(null)
-      if (!g) return
-      const done = { ...g, at: toStage(e) } as Drag
-      if (done.kind === 'move' && !done.live) {
-        if (done.tab) act({ type: 'desk/focus', pane: done.pane })
+      setTile(null)
+      if (!g || e.type === 'pointercancel') return
+      const s = getState()
+      if (!g.live) {
+        if (g.pane !== 'facecam' && s.desk.focus !== g.pane) take(g.pane)
         return
       }
-      const action = actionOf(s.desk, done)
-      if (!action) return
-      // A drop that changes nothing sends nothing.
-      if (action.type === 'desk/frame' && same(action.rect, s.desk.frame)) return
-      if (action.type === 'desk/place' || action.type === 'desk/resize') {
-        const w = s.desk.windows.find((x) => x.id === action.window)
-        if (w && same(w.rect, action.rect)) return
-      }
-      act(action)
-      // A window landing on its cells: the tock. A drop that cut the frame or was refused makes its own sound.
-      if (action.type !== 'desk/air') cue('snap')
+      const a = landing(s.desk, g.pane, zoneAt(here(e)), tileAt(e, g.pane))
+      if (!a) return
+      act(a)
+      // What was put on the stream by hand has the keys.
+      if (a.type === 'desk/air' && a.zone !== 'off' && a.pane !== 'facecam') act({ type: 'desk/focus', pane: a.pane })
+      cue('snap')
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
@@ -179,287 +145,66 @@ export function Desk() {
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
     }
-    // One set of listeners for the whole drag: they read the drag through dragRef, and the scale at its start.
   }, [dragging])
 
-  // The right-click menu closes on Escape or a press anywhere else.
-  useEffect(() => {
-    if (!menu) return
-    const key = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return
-      e.stopImmediatePropagation()
-      e.preventDefault()
-      setMenu(null)
-    }
-    window.addEventListener('keydown', key, true)
-    return () => window.removeEventListener('keydown', key, true)
-  }, [menu])
-
-  const handlers: WinHandlers = {
-    onDown(w) {
-      setMenu(null)
-      const focus = pressFocus(d, w)
-      if (focus) act(focus)
-    },
-    onBarDown(e, w, tab) {
-      if (e.button !== 0) return
-      e.preventDefault()
-      const at = toStage(e)
-      const b = rectPx(w.rect)
-      const pane = tab ?? w.active
-      // A tab of a stack carries only itself; the title bar of a stack carries the whole window.
-      const torn = tab !== null && w.tabs.length > 1
-      const grab = torn ? { x: 40, y: 16 } : { x: at.x - b.x, y: at.y - b.y }
-      const tabsEnd = measureTabs(ref.current, scale)
-      setDrag({ kind: 'move', win: w.id, pane, tab: torn, grab, start: at, at, live: false, tabsEnd })
-    },
-    onEdgeDown(e, w, edges) {
-      if (e.button !== 0) return
-      e.preventDefault()
-      e.stopPropagation()
-      const at = toStage(e)
-      setDrag({ kind: 'resize', win: w.id, edges, start: at, at, rect0: { ...w.rect } })
-    },
-    onBarDouble(w) {
-      act({ type: 'desk/air', pane: w.active, zone: same(w.rect, d.frame) ? 'off' : 'fill' })
-    },
-    onBarMenu(e: ReactMouseEvent, w) {
-      e.preventDefault()
-      setMenu({ win: w.id, at: toStage(e) })
-    },
-    onMinimize(w) {
-      act({ type: 'desk/minimize', window: w.id })
-    },
-  }
-
-  const frameDown = (mode: 'move' | 'size') => (e: ReactPointerEvent) => {
+  // The seam between two on the stream snaps to a third, a half and two thirds.
+  const seam = (e: ReactPointerEvent): void => {
     if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
-    const at = toStage(e)
-    setDrag({ kind: 'frame', mode, start: at, at, rect0: { ...d.frame } })
-  }
-
-  const action = drag ? actionOf(d, drag) : null
-  const actionKey = action ? JSON.stringify(action) : ''
-  const deskKey = JSON.stringify(d)
-  // The preview runs the reducer on a copy of the game: only again when the drop or the desk changes. A resize or a
-  // frame drag moves nothing but itself, so it needs none.
-  const moves = action !== null && action.type !== 'desk/frame' && action.type !== 'desk/resize'
-  const pv = useMemo(() => (moves ? preview(s, action) : null), [actionKey, deskKey])
-
-  const air = onAir(d)
-  const visible = d.windows.filter((w) => !w.minimized)
-  const order = [...visible].sort((a, b) => a.z - b.z)
-  const zOf = (w: DeskWindow): number => (isFace(w) ? 20 + order.length : 10 + order.indexOf(w))
-
-  // A preset moves several windows at once: they glide 220 ms instead of 140, so the player sees what went where.
-  const prev = useRef(new Map<number, string>())
-  const was = (w: DeskWindow): string | undefined => prev.current.get(w.id)
-  const moved = visible.filter((w) => was(w) !== undefined && was(w) !== JSON.stringify(w.rect)).length
-  useEffect(() => {
-    prev.current = new Map(visible.map((w) => [w.id, JSON.stringify(w.rect)]))
-  })
-
-  const carried = drag?.kind === 'move' && drag.live ? drag : null
-  const resizing = drag?.kind === 'resize' ? drag : null
-  const boxOf = (w: DeskWindow): { x: number; y: number; width: number; height: number } => {
-    if (carried && !carried.tab && carried.win === w.id) {
-      const b = rectPx(w.rect)
-      return { ...b, x: carried.at.x - carried.grab.x, y: carried.at.y - carried.grab.y }
+    const move = (ev: PointerEvent): void => {
+      const g = grid()
+      const s = getState()
+      const share = (here(ev).x - g.x) / (g.sw - peopleWide(s, g))
+      const want = CUTS.reduce((a, b) => (Math.abs(b - share) < Math.abs(a - share) ? b : a), CUTS[0] as number)
+      const [left] = s.desk.air
+      if (left && want !== s.desk.cut) act({ type: 'desk/cut', pane: left, by: want > s.desk.cut ? 1 : -1 })
     }
-    if (resizing && resizing.win === w.id && action?.type === 'desk/resize') return rectPx(action.rect)
-    return (isFace(w) && faceBox(d)) || rectPx(w.rect)
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
   }
 
-  // While tags sit on the frame's bottom edge, and the guest's call in a strip above them, the windows on air along
-  // that edge end above them both, so neither lies over a footer, a prompt or a terminal's log.
-  const live = s.clock.phase === 'live'
-  const tagsPx = live && edgeTagsShown(s) ? TAGS_PX + listPx : 0
-  const callPx = live && callInStrip(s) ? Math.max(stripPx, CALL_PX.strip) + 16 : 0
-  setEdgeLift(tagsPx + callPx) // before the windows draw: the facecam fits the play as they are drawn
-  const frameShown = drag?.kind === 'frame' ? frameRectOf(drag) : d.frame
-  const menuWin = menu ? d.windows.find((w) => w.id === menu.win) : undefined
-
+  const carried = drag?.live ? drag : null
+  const lands = carried ? landing(s.desk, carried.pane, zoneAt(carried.at), tile) : null
   return (
-    <div
-      ref={ref}
-      className={`sm-desk${carried ? ' dragging' : ''}${moved >= 3 ? ' layout' : ''}${drag ? ' busy' : ''}`}
-      onPointerDown={() => setMenu(null)}
-    >
-      {frameIsEmpty(air) && <FrameEmpty s={s} />}
-      {visible.map((w) => (
-        <Win
-          key={w.id}
-          s={s}
-          w={w}
-          box={boxOf(w)}
-          z={carried && !carried.tab && carried.win === w.id ? CARRIED_Z : zOf(w)}
-          focused={w.active === d.focus && !isFace(w)}
-          onAirCells={air.panes[w.active] ?? 0}
-          carried={carried !== null && !carried.tab && carried.win === w.id}
-          resizing={resizing?.win === w.id}
-          lift={liftOf(d, w, air)}
-          handlers={handlers}
-        />
-      ))}
-      {carried && action && <MoveOverlay s={s} d={d} drag={carried} action={action} pv={pv} />}
-      <Backlight s={s} />
-      <FrameOutline
-        s={s}
-        frame={frameShown}
-        dragging={drag?.kind === 'frame'}
-        onTagDown={frameDown('move')}
-        onGripDown={frameDown('size')}
-      />
-      <CallLayer s={s} onStrip={setStripPx} onList={setListPx} />
-      <Toasts s={s} />
-      {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}
-    </div>
-  )
-}
-
-/** Windows that a landing would move, outlined where they would go. */
-interface GhostsProps {
-  s: GameState
-  before: DeskState
-  after: DeskState
-  except: number | null
-}
-
-function Ghosts({ s, before, after, except }: GhostsProps) {
-  const out = []
-  for (const w of after.windows) {
-    if (w.minimized || w.id === except) continue
-    const was = before.windows.find((o) => o.id === w.id)
-    if (was && !was.minimized && same(was.rect, w.rect)) continue
-    const b = rectPx(w.rect)
-    out.push(
-      <div key={w.id} className="sm-ghost swap" style={{ left: b.x, top: b.y, width: b.width, height: b.height }}>
-        <span className="gl">{titleOf(w.active, s)}</span>
-      </div>,
-    )
-  }
-  return <>{out}</>
-}
-
-/** While a window is carried: the grid, the frame's zones and the landing, or the ghost where it will land. */
-interface MoveOverlayProps {
-  s: GameState
-  d: DeskState
-  drag: Extract<Drag, { kind: 'move' }>
-  action: DeskAction
-  pv: ReturnType<typeof preview> | null
-}
-
-function MoveOverlay({ s, d, drag, action, pv }: MoveOverlayProps) {
-  const name = titleOf(drag.pane, s)
-  const landed = pv ? windowOf(pv.desk, drag.pane) : undefined
-  const float = drag.tab ? (
-    <div className="sm-tab-float" style={{ left: drag.at.x - drag.grab.x, top: drag.at.y - drag.grab.y }}>
-      <Icon name={iconOf(drag.pane)} size={14} />
-      {name}
-    </div>
-  ) : null
-  if (action.type === 'desk/air') {
-    const f = rectPx(d.frame)
-    const min = KINDS[kindOf(drag.pane)].min
-    const tooSmall = (z: Zone): boolean => {
-      const r = zoneRect(d.frame, z)
-      return r.w < min.w || r.h < min.h
-    }
-    const land = landed && !pv?.refused ? rectPx(landed.rect) : null
-    return (
-      <>
-        <div className="sm-zones" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} />
-        {zoneBoxes(d.frame).map(({ zone, box }) => (
-          <div
-            key={zone}
-            className={`sm-zone${zone === action.zone ? ' hot' : ''}${tooSmall(zone) ? ' no' : ''}`}
-            style={{ left: box.x, top: box.y, width: box.width, height: box.height }}
-          />
-        ))}
-        {pv && <Ghosts s={s} before={d} after={pv.desk} except={landed?.id ?? null} />}
-        {land && (
-          <div className="sm-landing" style={{ left: land.x, top: land.y, width: land.width, height: land.height }} />
-        )}
-        <div className="sm-landing-say" style={{ left: f.x + f.width / 2, top: f.y + 22 }} data-landing-say>
-          {pv?.refused ? (
-            <>
-              <b>{name}</b> needs more room than that.
-            </>
-          ) : (
-            <>
-              Let go to put <b>{name}</b> on air, {ZONE_WORDS[action.zone as Zone]}.
-            </>
+    <div ref={ref} className={`sm-desk${alt ? ' alt' : ''}${carried ? ' dragging' : ''}`} data-carried={carried?.pane}>
+      <Wall s={s} />
+      {bar}
+      <Stream s={s} alt={alt} onLift={lift} onSeam={seam} />
+      {over}
+      {under ?? <Row s={s} onLift={lift} />}
+      <ChatColumn s={s} />
+      {carried && (
+        <>
+          {lands && (
+            <div className="sm-lands" aria-hidden="true">
+              {after(s, lands).map((x) => (
+                <i key={x.pane} className={x.pane === (tile ?? carried.pane) ? 'it' : ''} style={{ left: x.x, width: x.w }}>
+                  <b>{paneTitle(x.pane, s).title}</b>
+                </i>
+              ))}
+            </div>
           )}
-        </div>
-        {float}
-      </>
-    )
-  }
-  if (action.type === 'desk/tab') {
-    const into = d.windows.find((w) => w.id === action.into)
-    const b = into ? tabTarget(rectPx(into.rect), drag.tabsEnd[into.id] ?? 0) : null
-    return (
-      <>
-        {b && (
-          <div className="sm-tab-target" style={{ left: b.x, top: b.y, width: b.width, height: b.height }}>
-            <span>Add {name} as a tab</span>
-          </div>
-        )}
-        {float}
-      </>
-    )
-  }
-  const g = landed ? rectPx(landed.rect) : null
-  return (
-    <>
-      {pv && <Ghosts s={s} before={d} after={pv.desk} except={landed?.id ?? null} />}
-      {g && (
-        <div className="sm-ghost" style={{ left: g.x, top: g.y, width: g.width, height: g.height }}>
-          <span className="gl">{name}</span>
-        </div>
+          <Carried s={s} drag={carried} />
+        </>
       )}
-      {float}
-    </>
+    </div>
   )
 }
 
-/** Right-click on a title bar (look.md 5): on air in a part of the frame, off air, or minimized. */
-function WindowMenu({ at, w, onClose }: { at: Point; w: DeskWindow; onClose: () => void }) {
-  const pane = w.active
-  const pick = (a: DeskAction) => () => {
-    act(a)
-    onClose()
-  }
-  const zones: [Zone, string][] = [
-    ['fill', 'Fill'],
-    ['left', 'Left'],
-    ['right', 'Right'],
-    ['top', 'Top'],
-    ['bottom', 'Bottom'],
-  ]
+/** What the pointer carries: its still picture, or its name on a card. */
+function Carried({ s, drag }: { s: GameState; drag: Drag }) {
+  const pic = stillOf(drag.pane, s)
   return (
-    <div
-      className="sm-menu"
-      style={{ left: Math.min(at.x, 1440 - 190), top: Math.min(at.y, 900 - 250) }}
-      onPointerDown={(e) => e.stopPropagation()}
-      role="menu"
-    >
-      <span className="sm-menu-head">On air</span>
-      {zones.map(([z, label]) => (
-        <button key={z} role="menuitem" onClick={pick({ type: 'desk/air', pane, zone: z })}>
-          {label}
-        </button>
-      ))}
-      <hr />
-      <button role="menuitem" onClick={pick({ type: 'desk/air', pane, zone: 'off' })}>
-        Off air
-      </button>
-      <button role="menuitem" onClick={pick({ type: 'desk/minimize', window: w.id })}>
-        Minimize
-      </button>
+    <div className="sm-carried" style={{ left: drag.at.x, top: drag.at.y }}>
+      {pic && <img src={pic} alt="" />}
+      <b>{paneTitle(drag.pane, s).title}</b>
     </div>
   )
 }

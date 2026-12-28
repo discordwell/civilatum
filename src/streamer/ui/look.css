@@ -1,26 +1,31 @@
 /*
   Streamer Mode's look (design/look.md section 10): a successful streamer's studio. Smoked-glass graphite windows on a
   petrol backdrop, porcelain text, one family (Archivo, its width axis doing the work) and one mono (Martian Mono).
-  The only loud thing on the desk is the red broadcast frame, plus the games inside it.
+  The stream is the loudest thing on the desk, then the one thing that asks.
   Every token is scoped under .sm-root: Streamer Mode adds no fourth look to Civilatum's shared kit.
 */
 @import '@fontsource-variable/archivo/standard.css';
 @import '@fontsource-variable/martian-mono/standard.css';
 
-/* The letterbox around the 1440x900 board is the room around the monitor: the studio gradient, continued. The kit's
-   Stage reads its size from tokens Civilatum's theme sets; a Streamer page sets them here, for its own Stage only. */
-.k-stage-frame:has(> .k-stage > .sm-root) {
-  --stage-w: 1440px;
-  --stage-h: 900px;
-  background: radial-gradient(120% 120% at 30% 20%, #0b2a30 0%, #041014 60%, #02080a 100%);
-}
-.k-stage:has(> .sm-root) {
+.sm-window {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
   background: #051317;
+}
+/* A screen drawn on a 1440x900 board (Root.tsx). */
+.sm-board {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 1440px;
+  height: 900px;
+  transform-origin: 0 0;
 }
 
 .sm-root {
-  /* ---------- board and grid ---------- */
-  --sm-bar-h: 44px;
+  /* The four sizes of type, --t12 to --t32, and the desk's measures come from desk/grid.ts, by way of Root. */
 
   /* ---------- the studio: the backdrop behind the windows ---------- */
   --sm-petrol-0: #051317;
@@ -29,6 +34,8 @@
   --sm-key: rgba(150, 214, 212, 0.2);
 
   /* ---------- glass and graphite: window chrome ---------- */
+  --sm-tile: rgba(16, 26, 30, 0.82);
+  --sm-edge: rgba(214, 236, 240, 0.1);
   --sm-glass: rgba(13, 22, 26, 0.86);
   --sm-glass-bar: rgba(24, 36, 41, 0.92);
   --sm-graphite-1: #111a1e;
@@ -36,9 +43,9 @@
   --sm-graphite-3: #1f2e34;
   --sm-line: rgba(214, 236, 240, 0.08);
   --sm-line-2: rgba(214, 236, 240, 0.15);
-  --sm-text: #e9eff0;
-  --sm-text-2: #a2b4b9;
-  --sm-text-3: #6d8187;
+  --sm-text: #eef3f3;
+  --sm-text-2: #a5b7bb;
+  --sm-text-3: #6f858b;
 
   /* ---------- porcelain: light apps (the inbox) ---------- */
   --sm-porcelain: #f4f6f6;
@@ -50,12 +57,12 @@
   --sm-ink-accent: #0b6e6a;
 
   /* ---------- meaning: the only saturated colours outside the games ---------- */
-  --sm-live: #ff3d4a; /* on air, and nothing else */
+  --sm-live: #ff3d4a; /* LIVE, a light that wants anger, something about to be lost: nothing else is red */
   --sm-hype: #ff8f3f;
   --sm-hype-2: #ffd15c;
   --sm-cold: #7d97a8;
   --sm-good: #4fe0a4;
-  --sm-wait: #f2c14e;
+  --sm-wait: #ffc93f;
   --sm-bad: #ff6a6a;
   --sm-info: #8fc8ff;
   --sm-rainbow: linear-gradient(90deg, #ff5f6d, #ffb347, #fff275, #6ff7a8, #6fd3ff, #a98bff, #ff7ad9, #ff5f6d);
@@ -65,15 +72,6 @@
   --sm-mono: 'Martian Mono Variable', ui-monospace, Menlo, monospace;
   --sm-wide: 125%;
   --sm-narrow: 78%;
-  --t-11: 11px;
-  --t-12: 12px;
-  --t-14: 14px;
-  --t-16: 16px;
-  --t-18: 18px;
-  --t-24: 24px;
-  --t-36: 36px;
-  --t-48: 48px;
-  --t-72: 72px;
 
   /* ---------- shape ---------- */
   --sm-r-window: 12px;
@@ -99,20 +97,19 @@
   --sm-cut-ms: 90ms;
 
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
   overflow: hidden;
+  transform-origin: 0 0;
   font-family: var(--sm-font);
-  font-size: var(--t-12);
+  font-size: var(--t14);
   line-height: 1.35;
   color: var(--sm-text);
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
   font-synthesis: none;
   user-select: none;
-  background:
-    radial-gradient(48% 56% at 24% 18%, var(--sm-key), transparent 72%),
-    radial-gradient(70% 60% at 85% 105%, rgba(2, 10, 12, 0.85), transparent 65%),
-    linear-gradient(158deg, var(--sm-petrol-2) 0%, var(--sm-petrol-1) 38%, var(--sm-petrol-0) 100%);
+  background: linear-gradient(158deg, #0d3239 0%, #08222a 40%, #041014 100%);
 }
 /* Film grain, so the backdrop's gradient never bands. It lies on the backdrop, under every window. */
 .sm-root::before {
@@ -161,7 +158,7 @@
 
 /* The resets above are :where()s, so any component's own class beats them. */
 
-/* A key cap: games wear a red outline, because their key puts them on air. */
+/* A small key cap, in a row of words. The one key that asks for you now is a .sm-cap (desk.css). */
 .sm-key {
   display: inline-grid;
   place-items: center;
@@ -171,7 +168,7 @@
   padding: 0 5px;
   border-radius: var(--sm-r-key);
   font-family: var(--sm-font);
-  font-size: 10px;
+  font-size: var(--t12);
   font-weight: 700;
   font-stretch: 100%;
   line-height: 1;
@@ -179,10 +176,6 @@
   color: var(--sm-text-2);
   background: rgba(214, 236, 240, 0.06);
   box-shadow: inset 0 0 0 1px var(--sm-line-2), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
-}
-.sm-key.game {
-  box-shadow: inset 0 0 0 1px rgba(255, 61, 74, 0.75), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
-  color: #ffc2c6;
 }
 
 /* Buttons on the calm screens. */
@@ -194,7 +187,7 @@
   padding: 0 18px;
   border-radius: 10px;
   font-weight: 750;
-  font-size: var(--t-16);
+  font-size: var(--t14);
   color: var(--sm-text);
   background: rgba(214, 236, 240, 0.08);
   box-shadow: inset 0 0 0 1px var(--sm-line-2);

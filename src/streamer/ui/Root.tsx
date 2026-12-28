@@ -1,7 +1,7 @@
-// Streamer Mode's board: the shared 1440x900 Stage, scaled and letterboxed, with Streamer Mode's tokens scoped under
+// Everything Streamer Mode draws, in the browser window at its real size, with Streamer Mode's tokens scoped under
 // .sm-root. The App and every part page draw inside it.
-import type { MouseEvent, ReactNode } from 'react'
-import { Stage } from '../../ui/kit/Stage'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
+import { LOW_ROW, gridFor, gridVars, typeVars, useGrid } from './desk/grid'
 // The tokens and base rules load first, so each screen's own rules win over them.
 import './look.css'
 
@@ -14,11 +14,31 @@ function keepFocus(e: MouseEvent): void {
 }
 
 export function Root({ children }: { children: ReactNode }) {
+  const g = useGrid()
+  const style = { ...gridVars(g), width: g.w, height: g.h, transform: g.scale < 1 ? `scale(${g.scale})` : undefined }
   return (
-    <Stage>
-      <div className="sm-root" onMouseDown={keepFocus}>
+    <div className="sm-window">
+      <div className="sm-root" data-low={g.row < LOW_ROW || undefined} style={style as CSSProperties} onMouseDown={keepFocus}>
         {children}
       </div>
-    </Stage>
+    </div>
+  )
+}
+
+const BOARD = gridFor(1440, 900)
+
+/** A screen drawn on a 1440x900 board, scaled to the window and centred in it: the login, the cutscene and the ending. */
+export function Board({ children }: { children: ReactNode }) {
+  const g = useGrid()
+  const k = Math.min(g.w / BOARD.w, g.h / BOARD.h)
+  const style = {
+    ...typeVars(BOARD),
+    ['--stage-scale']: k * g.scale,
+    transform: `translate(${Math.round((g.w - BOARD.w * k) / 2)}px, ${Math.round((g.h - BOARD.h * k) / 2)}px) scale(${k})`,
+  }
+  return (
+    <div className="sm-board" style={style as CSSProperties}>
+      {children}
+    </div>
   )
 }

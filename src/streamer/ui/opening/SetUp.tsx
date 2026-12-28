@@ -222,18 +222,26 @@ export function SetUp({ onReady }: { onReady: () => void }) {
     choose({ voice: v.id })
     sample(v.line, v.id)
   }
-  const flip = useRef(flipFace)
-  flip.current = flipFace
+  const goLive = (): void => {
+    follow()
+    onReady()
+  }
+  // Left and Right go through the VTubers, Enter goes live.
+  const press = useRef<(e: KeyboardEvent) => void>(() => {})
+  press.current = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
+    if (e.key === 'Enter') goLive()
+    else if (!webcam && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) flipFace(e.key === 'ArrowLeft' ? -1 : 1)
+    else return
+    e.preventDefault()
+  }
   useEffect(() => {
-    if (webcam) return
-    const key = (e: KeyboardEvent): void => {
-      if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
-      e.preventDefault()
-      flip.current(e.key === 'ArrowLeft' ? -1 : 1)
-    }
+    // The login's own Enter, still on its way up as this screen comes, is not this one's.
+    const since = performance.now()
+    const key = (e: KeyboardEvent): void => void (e.timeStamp > since && press.current(e))
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [webcam])
+  }, [])
 
   return (
     <section className="su" data-setup>
@@ -325,15 +333,9 @@ export function SetUp({ onReady }: { onReady: () => void }) {
             </Toggle>
           </div>
         </div>
-        <button
-          className="su-live"
-          onClick={() => {
-            follow()
-            onReady()
-          }}
-          data-golive
-        >
+        <button className="su-live" onClick={goLive} data-golive>
           Go live
+          <kbd className="sm-cap">↵</kbd>
         </button>
         <p className="su-privacy">
           <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">

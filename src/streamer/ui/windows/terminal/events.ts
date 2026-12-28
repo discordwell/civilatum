@@ -1,9 +1,6 @@
 // What the terminals say that is not a line of a log: a moment in one flashes big across it for a few seconds, so the
 // funny part reads from across the desk; a refused key shows under its prompt; notices
-// and the receipts of a terminal nobody can see go to the private toasts. One subscription, made when this module
-// loads: no window is always open to hold it, since any of them can be minimized.
-import { windowOf } from '../../../sim/systems/desk'
-import type { PaneId } from '../../../sim/systems/desk/types'
+// go to the private toasts. One subscription, made when this module loads.
 import { termOf } from '../../../sim/systems/agents'
 import type { LineKind, Terminal } from '../../../sim/systems/agents/types'
 import type { MomentKind } from '../../../content/coding'
@@ -57,15 +54,6 @@ export function refusalOf(s: GameState, term: number): string | null {
 const lastOf = (t: Terminal, kind: LineKind): string | null =>
   [...t.lines].reverse().find((l) => l.kind === kind)?.text ?? null
 
-/** A terminal the player cannot see: its window is minimized (or it has none). */
-const hidden = (s: GameState, term: number): boolean => windowOf(s.desk, `term:${term}` as PaneId)?.minimized ?? true
-
-/** The receipt's own words, split for a toast: "Done in 122 s · The Family +141 (86%)" and the rest. */
-function receiptToast(text: string): { title: string; detail: string } {
-  const parts = text.split(' · ')
-  return { title: parts.slice(0, 2).join(' · '), detail: parts.slice(2).join(' · ') }
-}
-
 export function onAgentsEvent(ev: GameEvent, s: GameState): void {
   switch (ev.type) {
     case 'agents/moment': {
@@ -77,14 +65,11 @@ export function onAgentsEvent(ev: GameEvent, s: GameState): void {
       return
     }
     case 'agents/refused':
-      if (ev.term !== null && !hidden(s, ev.term)) refusals.set(ev.term, { why: ev.why, at: s.clock.sec })
+      if (ev.term !== null) refusals.set(ev.term, { why: ev.why, at: s.clock.sec })
       else toast({ title: ev.why, tone: 'wait' })
       return
     case 'agents/notice':
       if (ev.text) toast({ title: ev.text })
-      return
-    case 'agents/receipt':
-      if (hidden(s, ev.term)) toast({ ...receiptToast(ev.text), tone: 'good' })
       return
   }
 }

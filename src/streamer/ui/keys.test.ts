@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { Controls } from '../deadwatch/controls'
 import { createGame, dispatch, step } from '../sim/core'
 import { TOTAL_POINTS, buildTo } from '../sim/systems/build'
-import { KINDS, addPane, kindOf } from '../sim/systems/desk'
+import { PANE_KINDS, addPane, kindOf } from '../sim/systems/desk'
 import type { PaneId, PaneKind } from '../sim/systems/desk/types'
 import type { GameState } from '../sim/types'
 import { chordShift, publishKey, runShift, shellKey } from './keys'
@@ -66,7 +66,7 @@ const WINDOWS: { name: string; pane: PaneId; takes(k: KeyPress, s: GameState): b
 
 it('every kind of window is in the table above, but the facecam, which has no keys', () => {
   const here = new Set(WINDOWS.map((w) => kindOf(w.pane)))
-  expect(Object.keys(KINDS).filter((k) => !here.has(k as PaneKind))).toEqual(['facecam'])
+  expect(PANE_KINDS.filter((k) => !here.has(k))).toEqual(['facecam'])
 })
 
 it.each(WINDOWS)('no key means one thing to $name and another to the desk', ({ name, pane, takes, shared }) => {

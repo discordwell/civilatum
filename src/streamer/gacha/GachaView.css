@@ -47,7 +47,7 @@
 .gg-logo small {
   display: block;
   margin-top: 4px;
-  font-size: 10px;
+  font-size: var(--t12, 12px);
   font-style: normal;
   font-weight: 700;
   font-stretch: 110%;
@@ -57,8 +57,7 @@
 }
 .gg-compact .gg-head { padding-top: 6px; }
 .gg-compact .gg-logo small { display: none; }
-/* The logo sits left at every size, so the frame's top-right corner stays free for the facecam (look.md, the cam
-   corner); GachaView sets its size to end before that corner. */
+/* The logo sits left at every size; GachaView sets its size to end before whatever covers the top right. */
 .gg-large .gg-head { padding: 18px 26px 0; }
 .gg-large .gg-logo small { margin-top: 8px; font-size: 13px; }
 
@@ -123,7 +122,7 @@
   background: var(--slot);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 18px var(--slot);
 }
-.gg-last span { display: block; font-size: 10px; font-weight: 650; color: #d9c6ef; }
+.gg-last span { display: block; font-size: var(--t12, 12px); font-weight: 650; color: #d9c6ef; }
 .gg-last b { display: block; font-size: 14px; font-weight: 800; }
 .gg-last em { display: block; font-size: 12px; font-style: normal; font-weight: 750; color: var(--slot); }
 
@@ -208,7 +207,7 @@
   white-space: nowrap;
   transition: filter 120ms, box-shadow 80ms, translate 80ms;
 }
-.gg-spin small, .gg-ten small, .gg-auto small { font-size: 11px; font-weight: 700; font-stretch: 90%; opacity: 0.8; }
+.gg-spin small, .gg-ten small, .gg-auto small { font-size: var(--t12, 12px); font-weight: 700; font-stretch: 90%; opacity: 0.8; }
 .gg-spin {
   flex: 1;
   min-width: 0;
@@ -231,7 +230,7 @@
   flex: none;
   padding: 1px 5px 2px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: var(--t12, 12px);
   font-weight: 700;
   line-height: 1.2;
   font-stretch: 100%;
@@ -240,7 +239,7 @@
   background: rgba(255, 255, 255, 0.28);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(0, 0, 0, 0.18);
 }
-.gg-compact .gg-cap { padding: 0 4px 1px; font-size: 9.5px; }
+.gg-compact .gg-cap { padding: 0 4px 1px; font-size: var(--t12, 12px); }
 .gg-large .gg-cap { font-size: 12px; padding: 2px 7px 3px; }
 .gg-auto {
   flex: none;
@@ -266,7 +265,7 @@
 .gg-short:hover { filter: saturate(0.45) brightness(0.8); }
 .gg-compact .gg-spin, .gg-compact .gg-ten { font-size: 14px; }
 .gg-compact .gg-ten { padding: 0 10px; }
-.gg-compact .gg-auto { padding: 0 8px; font-size: 11px; }
+.gg-compact .gg-auto { padding: 0 8px; font-size: var(--t12, 12px); }
 .gg-large .gg-spin { font-size: 24px; border-radius: 12px; }
 .gg-large .gg-spin small { font-size: 13px; }
 .gg-large .gg-ten { font-size: 22px; padding: 0 20px; border-radius: 12px; }

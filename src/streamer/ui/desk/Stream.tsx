@@ -1,0 +1,162 @@
+// The stream: what viewers see. One thing fills it or two share it, your face is cut out over a corner, and the corner
+// marks stand round it. Nothing on it yet: (user, 2026-12-14) "there's a box that takes up the left-hand side of your
+// screen and that just says, 'This is streaming.'" The owner's words: keep them.
+import { memo, useEffect, useState } from 'react'
+import type { CSSProperties, PointerEvent } from 'react'
+import { firstDesk } from '../../sim/dayOne'
+import { AUDIENCE } from '../../sim/systems/audience'
+import { kindOf, shownOn } from '../../sim/systems/desk'
+import type { PaneId } from '../../sim/systems/desk/types'
+import { handsOnGame } from '../../sim/systems/senses'
+import type { GameState } from '../../sim/types'
+import { fmtTimer } from '../format'
+import { keyCap } from '../KeyCap'
+import { leaving } from '../live/loud'
+import { paneTitle } from '../panes'
+import { act, onEvents } from '../store'
+import { BodyBoundary } from '../windows/BodyBoundary'
+import { CallColumn } from '../windows/call/CallColumn'
+import { FaceOut, Mood } from '../windows/facecam/FaceOut'
+import { bodyFor } from '../windows/registry'
+import { Hand, Num } from './AltKeys'
+import { useGrid } from './grid'
+import type { Lift } from './Row'
+import { besideFace, faceBox, faceCut, faceSide, peopleWide, slots, underFace } from './stream'
+import type { Form, Slot } from './stream'
+
+const BodyHost = memo(function BodyHost({ pane, form, focused }: { pane: PaneId; form: Form; focused: boolean }) {
+  const Body = bodyFor(kindOf(pane))
+  return (
+    <BodyBoundary label={kindOf(pane)}>
+      <Body pane={pane} form={form} onAir focused={focused} />
+    </BodyBoundary>
+  )
+})
+
+/** A press inside an element marked data-keeps-keys acts where it is and takes no keys. */
+export const keepsKeys = (t: EventTarget): boolean => t instanceof Element && t.closest('[data-keeps-keys]') !== null
+
+function Part({ s, slot, alt, onLift }: { s: GameState; slot: Slot; alt: boolean; onLift: Lift }) {
+  const { pane } = slot
+  const focused = s.desk.focus === pane
+  const face = pane === 'facecam'
+  const beside = besideFace(s, slot)
+  const cover = underFace(s, slot)
+  // The number stands clear of your face.
+  const mid = cover ? (cover.x > slot.w / 2 - cover.w ? cover.x / 2 : (cover.x + cover.w + slot.w) / 2) : slot.w / 2
+  return (
+    <section
+      className={`sm-part ${kindOf(pane)}${focused ? ' focus' : ''}`}
+      style={{ left: slot.x, width: slot.w, '--mid': `${mid}px` } as CSSProperties}
+      data-pane={pane}
+      data-air={pane}
+      onPointerDownCapture={(e) => {
+        if (alt || (e.target instanceof Element && e.target.closest('[data-grip]'))) return onLift(e, pane)
+        if (!keepsKeys(e.target) && !focused && !face) act({ type: 'desk/focus', pane })
+      }}
+      onMouseDown={face ? (e) => e.preventDefault() : undefined}
+    >
+      <div className="sm-part-body" style={beside}>
+        <BodyHost pane={pane} form={slot.form} focused={focused} />
+      </div>
+      <span className="sm-grip" data-grip>
+        <i />
+        {paneTitle(pane, s).title}
+      </span>
+      <Num pane={pane} />
+      {focused && <Hand onAir />}
+    </section>
+  )
+}
+
+/** Nothing on the stream yet. On day 2, the first with a desk to fill, it says what goes here and how long chat waits. */
+function Standby({ s }: { s: GameState }) {
+  const first = firstDesk(s)
+  const wait = s.clock.phase === 'live' ? AUDIENCE.firstDeskGraceSec - s.clock.sec : 0
+  return (
+    <div className="sm-standby" data-frame-empty>
+      <h1>This is streaming.</h1>
+      {first && <p>Viewers see what you put here. Drag something up.</p>}
+      {first && wait > 0 && (
+        <p className="wait" data-grace>
+          Chat waits <b>{fmtTimer(wait)}</b> for the show to start.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Chat walks out: the seconds left, and the key that wins it back. */
+function Last({ s, left }: { s: GameState; left: number }) {
+  const on = handsOnGame(s) === 'deadwatch'
+  return (
+    <div className={`sm-last${on ? ' playing' : ''}`} role="alert" data-leaving>
+      <b>{Math.ceil(left)}</b>
+      <div>
+        <p>Chat is leaving</p>
+        <span>
+          <kbd className="sm-cap">{on ? 'T' : keyCap('deadwatch')}</kbd>
+          {on ? 'Shoot and talk' : 'Play Deadwatch'}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** The marks flash for 90 ms when what is on air changes: a broadcast cut. */
+function useCut(): boolean {
+  const [cut, setCut] = useState(false)
+  useEffect(() => {
+    let timer = 0
+    const stop = onEvents((ev) => {
+      if (ev.type !== 'desk/cut') return
+      setCut(true)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setCut(false), 90)
+    })
+    return () => {
+      stop()
+      window.clearTimeout(timer)
+    }
+  }, [])
+  return cut
+}
+
+export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean; onLift: Lift; onSeam: (e: PointerEvent) => void }) {
+  const g = useGrid()
+  const cut = useCut()
+  const parts = slots(s, g)
+  const left = leaving(s)
+  const face = faceBox(s, g)
+  return (
+    <main className={`sm-stream${cut ? ' cut' : ''}`} data-frame>
+      <div className="sm-air">
+        {parts.map((slot) => (
+          <Part key={slot.pane} s={s} slot={slot} alt={alt} onLift={onLift} />
+        ))}
+        {shownOn(s.desk).length === 0 && <Standby s={s} />}
+        {parts.length === 2 && s.clock.day > 1 && <span className="sm-seam" style={{ left: parts[1]!.x }} onPointerDown={onSeam} />}
+        {peopleWide(s, g) > 0 && <CallColumn s={s} width={peopleWide(s, g)} />}
+        {left !== null && <Last s={s} left={left} />}
+      </div>
+      <i className="mark tl" />
+      <i className="mark tr" />
+      <i className="mark bl" />
+      <i className="mark br" />
+      {faceCut(s) && (
+        <div
+          className={`sm-you ${faceSide(s)}`}
+          style={{ left: face.x, top: face.y, width: face.w, height: face.h }}
+          data-pane="facecam"
+          onPointerDown={(e) => onLift(e, 'facecam')}
+          // It takes no keys: a game under it keeps the keyboard.
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <FaceOut s={s} />
+          <Num pane="facecam" />
+        </div>
+      )}
+      {faceCut(s) && left === null && <Mood s={s} />}
+    </main>
+  )
+}

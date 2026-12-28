@@ -23,7 +23,7 @@ export const GUESTS_TUNING = {
   offPerSec: 0.02, // more, once code has been off the stream for T.offFullSec
   offFullSec: 180,
   stalledPerSec: 0.09, // more, while a job waits for money (agents stalledForMoney)
-  codeShare: 0.25, // code at this share of the frame or more is code on stream
+  codeShare: 0.25, // code at this share of the stream or more is code on stream
   quarters: [25, 50, 75, 100],
   /**
    * The email arrives only while the event and its 60 s answer still fit before midnight; else as the next stream

@@ -21,6 +21,8 @@ export type XqcFaceProps = {
   className?: string
   /** The accessible name. */
   label?: string
+  /** Cut out of the room behind, with a pale edge, for standing over the stream. */
+  cut?: boolean
 }
 
 /** A pose reader that throws or returns junk must never take the facecam down: it reads as "no pose". */
@@ -38,6 +40,28 @@ export function readPose(feed: PoseFeed | undefined): PoseInput | null {
 const WIDE = '10 -6 220 183'
 const TIGHT = '30 6 180 150'
 const TIGHT_BELOW_PX = 160
+/** Cut out: head and shoulders, the hair and what flies off a rage inside it, in the sticker's shape (desk/grid.ts FACE_WIDE). */
+const CUT = '24 -22 192 209'
+
+/** The pale edge of a face cut out of its room, `wide` units of its drawing. */
+export function CutEdge({ id, wide }: { id: string; wide: number }) {
+  return (
+    <filter id={id} x="-20%" y="-20%" width="140%" height="140%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius={wide} />
+      <feGaussianBlur stdDeviation={wide * 0.16} />
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="4" intercept="-1" />
+      </feComponentTransfer>
+      <feComposite in2="SourceAlpha" operator="over" result="a" />
+      <feFlood floodColor="#fff6df" />
+      <feComposite in2="a" operator="in" />
+      <feMerge>
+        <feMergeNode />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  )
+}
 
 const finite = (x: number | undefined) => (x !== undefined && Number.isFinite(x) ? x : undefined)
 
@@ -48,7 +72,7 @@ const jsx = (attrs: Record<string, string>) => {
   return out
 }
 
-export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 'This is you' }: XqcFaceProps) {
+export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false }: XqcFaceProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const svg = useRef<SVGSVGElement>(null)
   const props = useRef({ pose, mood, voice, at })
@@ -80,6 +104,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       }
     }
     const fit = () => {
+      if (cut) return root.setAttribute('viewBox', CUT)
       const { width: w, height: h } = root.getBoundingClientRect()
       // A window wider than the framing shows more room, never less of the face.
       const wide = h > 0 && w / h > 220 / 183 ? `${120 - (183 * w) / h / 2} -6 ${(183 * w) / h} 183` : WIDE
@@ -109,7 +134,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [first])
+  }, [first, cut])
 
   const a = (p: PartId) => ({ 'data-part': p, ...jsx(first[p]) })
   const u = (name: string) => `url(#${id}-${name})`
@@ -117,8 +142,8 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
     <svg
       ref={svg}
       className={className}
-      viewBox={WIDE}
-      preserveAspectRatio="xMidYMax slice"
+      viewBox={cut ? CUT : WIDE}
+      preserveAspectRatio={cut ? 'xMidYMax meet' : 'xMidYMax slice'}
       role="img"
       aria-label={label}
       style={{ display: 'block', width: '100%', height: '100%' }}
@@ -199,10 +224,16 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       </defs>
 
       {/* The room: a dark studio with the RGB setup glowing behind. */}
-      <rect x="-300" y="-20" width="840" height="240" fill={u('room')} />
-      <circle cx="4" cy="26" r="104" fill={u('glowA')} />
-      <circle cx="242" cy="20" r="110" fill={u('glowB')} />
+      {!cut && (
+        <>
+          <rect x="-300" y="-20" width="840" height="240" fill={u('room')} />
+          <circle cx="4" cy="26" r="104" fill={u('glowA')} />
+          <circle cx="242" cy="20" r="110" fill={u('glowB')} />
+        </>
+      )}
+      {cut && <CutEdge id={`${id}-edge`} wide={2.6} />}
 
+      <g filter={cut ? u('edge') : undefined}>
       {/* The gaming chair: what is left when nobody is in view. */}
       <g {...a('chair')}>
         <path d="M120 12C150 12 167 20 169 40C170 57 164 73 162 90C177 99 191 113 195 140L199 200H41L45 140C49 113 63 99 78 90C76 73 70 57 71 40C73 20 90 12 120 12Z" fill={u('chair')} stroke="#5d7b84" strokeOpacity=".45" strokeWidth="1.2" />
@@ -336,6 +367,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
             strokeLinecap="round"
           />
         </g>
+      </g>
       </g>
     </svg>
   )

@@ -148,10 +148,13 @@ export function Room({ id, url, wall, floor, glows, children }: Names & RoomProp
           </radialGradient>
         ))}
       </defs>
-      <rect x="-900" y="-900" width="2200" height="1300" fill={url('wall')} />
-      <circle cx="-70" cy="50" r="330" fill={url('glow0')} />
-      <circle cx="480" cy="30" r="340" fill={url('glow1')} />
-      {children}
+      {/* A face cut out over the stream leaves its room behind (Vtuber.tsx). */}
+      <g data-room>
+        <rect x="-900" y="-900" width="2200" height="1300" fill={url('wall')} />
+        <circle cx="-70" cy="50" r="330" fill={url('glow0')} />
+        <circle cx="480" cy="30" r="340" fill={url('glow1')} />
+        {children}
+      </g>
     </>
   )
 }

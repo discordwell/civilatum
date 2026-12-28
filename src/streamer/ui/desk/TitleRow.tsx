@@ -1,5 +1,4 @@
-// The stream title, pinned at the top of chat (look.md section 9), drawn by the shell under chat's title bar so any
-// chat body keeps it. His real titles run past 120 characters: a long one fades out at the row's end and scrolls
+// The stream title, at the top of chat's column. His real titles run past 120 characters: a long one fades out at the row's end and scrolls
 // through once when the stream starts, and again whenever the pointer rests on it. It never loops on its own, since
 // look.md keeps that for the rainbow names alone.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'

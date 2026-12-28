@@ -1,49 +1,14 @@
-/*
-  The chat window (look.md section 9): Twitch's shape in Streamer Mode's studio look. Names in colours on graphite,
-  emote words as tinted chips, the rainbow name animated and lit, alerts as warm rows, asks and the rainbow name in a
-  tray above the Say row. Lines only ever arrive at the bottom and leave at the top: nothing animates but the newest
-  line's fade, the rings and the rainbow, so 20 lines a second stays smooth.
-*/
+/* Chat: names in colours, emote words as tinted chips, the rainbow name lit, alerts as warm rows, and the tray of what
+   waits. Lines only ever arrive at the bottom and leave at the top: nothing animates but the newest line's fade, the
+   rings and the rainbow, so 20 lines a second stays smooth. */
 .sm-chat {
   --rb-speed: 2.4s;
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  background: var(--sm-graphite-1);
-  font-size: var(--t-12);
+  font-size: var(--t14);
 }
-
-/* ---------- the stream title, pinned ---------- */
-.sm-chat-pin {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 8px 0;
-  padding: 6px 9px;
-  border-radius: var(--sm-r-panel);
-  background: rgba(255, 209, 92, 0.07);
-  box-shadow: inset 0 0 0 1px rgba(255, 209, 92, 0.2);
-  color: var(--sm-text-2);
-  font-size: var(--t-11);
-  font-weight: 600;
-  min-width: 0;
-}
-.sm-chat-pin svg {
-  flex: none;
-  width: 11px;
-  height: 11px;
-  color: var(--sm-hype-2);
-}
-.sm-chat-pin span {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* ---------- the feed ---------- */
 .sm-chat-log {
   position: relative;
   flex: 1;
@@ -52,82 +17,64 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 4px 10px 6px;
-  -webkit-mask-image: linear-gradient(transparent, #000 36px);
-  mask-image: linear-gradient(transparent, #000 36px);
+  padding: 0 14px 8px;
+  line-height: 1.42;
+  -webkit-mask: linear-gradient(transparent, #000 60px);
+  mask: linear-gradient(transparent, #000 60px);
 }
-.sm-chat.narrow .sm-chat-log {
-  padding: 4px 8px 6px;
-}
-/* A short window's feed can be a line or two tall while the tray is full: a shorter fade keeps that line legible. */
-.sm-chat.short .sm-chat-log {
-  -webkit-mask-image: linear-gradient(transparent, #000 12px);
-  mask-image: linear-gradient(transparent, #000 12px);
-}
-
-/* Never fully hidden: at 20 lines a second two or three lines are always arriving. */
 @keyframes sm-line-in {
   from {
-    opacity: 0.35;
-    transform: translateY(4px);
+    opacity: 0.4;
   }
 }
 .sm-chat-msg,
 .sm-chat-alert,
 .sm-chat-notice {
   flex: none;
-  animation: sm-line-in 120ms var(--sm-ease, ease-out);
+  animation: sm-line-in 120ms var(--sm-ease);
 }
 .sm-chat-msg {
-  line-height: 1.42;
-  padding: 1.5px 0;
-  color: #d6e0e2;
+  padding: calc(var(--t14) * 0.13) 0;
+  color: #dbe4e6;
   overflow-wrap: anywhere;
 }
 .sm-chat-msg .u {
   font-weight: 700;
 }
-.sm-chat-msg .colon {
-  color: var(--sm-text-3);
-}
 .sm-chat-badge {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 4px;
-  vertical-align: -2px;
+  display: none; /* names in colour say who is who; a badge a line is a wall of badges */
 }
-
-/* @xqc: a warm edge, not red. Red means "viewers see this" and nothing else. */
+/* Said to the channel by name. */
 .sm-chat-msg[data-paint='mention'],
 .sm-chat-msg[data-paint='ask'] {
-  margin: 1px -6px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(255, 209, 92, 0.07);
-  box-shadow: inset 2px 0 0 rgba(255, 209, 92, 0.55);
+  margin: 1px -8px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(238, 243, 243, 0.07);
 }
 .sm-chat-msg[data-paint='guest'] {
-  margin: 2px -6px;
-  padding: 3px 6px;
+  margin: 2px -8px;
+  padding: 4px 8px;
   border-radius: 5px;
-  background: rgba(143, 200, 255, 0.08);
-  box-shadow: inset 2px 0 0 var(--sm-info);
+  background: rgba(143, 200, 255, 0.14);
 }
 .sm-chat-guest {
   display: inline-block;
-  margin-right: 5px;
-  padding: 0 5px;
+  margin-right: 6px;
+  padding: 0 6px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: var(--t12);
   font-weight: 800;
-  line-height: 15px;
+  line-height: 1.4;
   color: #08243a;
   background: var(--sm-info);
-  vertical-align: 1px;
+}
+.sm-chat-notice {
+  padding: 2px 0;
+  color: var(--sm-text-2);
 }
 
-/* The rainbow name: an animated gradient through the letters. Unmistakable at a glance, even at 20 lines a second. */
+/* The rainbow name: an animated gradient through the letters. */
 @keyframes sm-rb {
   to {
     background-position: 200% 0;
@@ -141,335 +88,195 @@
   background-clip: text;
   color: transparent;
   animation: sm-rb var(--rb-speed) linear infinite;
-  font-weight: 800;
+  font-weight: 850;
 }
 
 /* Emote words, as chips tinted by what they say. Words, never the real images. */
 .sm-em {
   display: inline-block;
-  padding: 0 4px;
+  padding: 0 5px;
   border-radius: 4px;
   font-style: normal;
+  font-size: var(--t12);
   font-weight: 800;
-  font-size: 10.5px;
   font-stretch: 112%;
-  letter-spacing: 0.02em;
-  line-height: 15px;
-  vertical-align: 1px;
-  color: #fff;
-  background: rgba(214, 236, 240, 0.1);
+  line-height: 1.45;
+  color: #dfe9ea;
+  background: rgba(214, 236, 240, 0.13);
 }
-.sm-em[data-m='laugh'] {
-  color: #ffe08a;
-  background: rgba(255, 209, 92, 0.14);
-}
-.sm-em[data-m='hype'] {
-  color: #ffc08a;
-  background: rgba(255, 143, 63, 0.16);
-}
-.sm-em[data-m='love'] {
-  color: #ffb3e6;
-  background: rgba(255, 122, 217, 0.15);
-}
-.sm-em[data-m='sad'] {
-  color: #a9c8ff;
-  background: rgba(125, 155, 255, 0.14);
-}
-.sm-em[data-m='think'] {
-  color: #d8e4e6;
-  background: rgba(214, 236, 240, 0.1);
-}
-.sm-em[data-m='alarm'] {
-  color: #ffb0a0;
-  background: rgba(255, 106, 106, 0.16);
-}
+.sm-em[data-m='laugh'] { color: #ffe08a; background: rgba(255, 209, 92, 0.16); }
+.sm-em[data-m='hype'] { color: #ffc08a; background: rgba(255, 143, 63, 0.18); }
+.sm-em[data-m='love'] { color: #ffb3e6; background: rgba(255, 122, 217, 0.17); }
+.sm-em[data-m='sad'] { color: #b4cfff; background: rgba(125, 155, 255, 0.17); }
+.sm-em[data-m='alarm'] { color: #ffc0b2; background: rgba(255, 130, 106, 0.16); }
 
-.sm-chat-notice {
-  padding: 3px 0;
-  color: var(--sm-text-3);
-  font-size: var(--t-11);
-  font-style: italic;
-}
-
-/* ---------- alerts: subs, gifts, donations, raids ---------- */
+/* Subs, gifts, money. */
 .sm-chat-alert {
-  --a: var(--sm-hype-2);
-  display: grid;
-  grid-template-columns: 18px 1fr;
-  column-gap: 7px;
-  align-items: center;
-  margin: 4px -4px;
-  padding: 6px 8px;
-  border-radius: var(--sm-r-panel);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--a) 16%, transparent), color-mix(in srgb, var(--a) 5%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a) 30%, transparent);
-  font-size: 11.5px;
-  line-height: 1.35;
-}
-.sm-chat-alert[data-alert='prime'],
-.sm-chat-alert[data-alert='primeRenew'],
-.sm-chat-alert[data-alert='sub'],
-.sm-chat-alert[data-alert='resub'] {
   --a: #b49bff;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  align-items: center;
+  margin: 5px -6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #eef3f3;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--a) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a) 30%, transparent);
 }
-.sm-chat-alert[data-alert='gift'],
-.sm-chat-alert[data-alert='giftBomb'],
-.sm-chat-alert[data-alert='giftSubs'] {
-  --a: #ff7ad9;
-}
-.sm-chat-alert[data-alert='watchStreak'] {
-  --a: #6fd3ff;
-}
-.sm-chat-alert[data-alert='raid'] {
-  --a: var(--sm-info);
-}
-.sm-chat-alert[data-alert='hypeTrain'] {
-  --a: var(--sm-hype);
-}
+.sm-chat-alert[data-alert='donation'] { --a: #ffc65c; }
+.sm-chat-alert:is([data-alert='gift'], [data-alert='giftBomb'], [data-alert='giftSubs']) { --a: #ff8fd0; }
+.sm-chat-alert[data-alert='raid'] { --a: #8fc8ff; }
+.sm-chat-alert[data-alert='hypeTrain'] { --a: #ff9a5c; }
 .sm-chat-alert .gem {
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
+  width: calc(var(--t14) * 1.6);
+  height: calc(var(--t14) * 1.6);
+  border-radius: 6px;
   background: var(--a);
   color: #1b1030;
+  font-size: var(--t12);
   font-style: normal;
   font-weight: 900;
-  font-size: 11px;
-}
-.sm-chat-alert .what {
-  min-width: 0;
-  color: var(--sm-text);
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
 .sm-chat-alert .amt {
-  margin-left: 6px;
-  color: var(--sm-good);
-  font-weight: 800;
-  font-stretch: var(--sm-narrow);
-  font-variant-numeric: tabular-nums;
+  margin-left: 8px;
+  color: var(--a);
 }
 .sm-chat-alert q {
   grid-column: 2;
-  margin-top: 2px;
-  color: var(--sm-text-2);
+  quotes: none;
   font-weight: 500;
   font-style: italic;
-  overflow-wrap: anywhere;
+  color: var(--sm-text-2);
 }
-.sm-chat-alert q::before,
-.sm-chat-alert q::after {
-  content: none;
-}
-
 .sm-chat-paused {
   position: absolute;
   left: 50%;
-  bottom: 8px;
+  bottom: 10px;
   transform: translateX(-50%);
-  height: 24px;
-  padding: 0 11px;
-  border-radius: var(--sm-r-pill);
-  background: rgba(10, 18, 22, 0.94);
-  box-shadow: 0 0 0 1px var(--sm-line-2), 0 6px 18px rgba(0, 0, 0, 0.5);
-  color: var(--sm-text);
-  font-size: var(--t-11);
-  font-weight: 700;
-  white-space: nowrap;
+  padding: 5px 14px;
+  border-radius: 99px;
+  color: var(--sm-ink);
+  background: var(--sm-porcelain);
+  font-size: var(--t12);
+  font-weight: 750;
 }
 
-/* ---------- the tray: what waits on the streamer ---------- */
+/* ---------- what waits: quiet outlines, each with a ring for its time ---------- */
 .sm-chat-tray {
   flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 8px 8px;
-  border-top: 1px solid var(--sm-line);
-  background: linear-gradient(rgba(255, 255, 255, 0.015), transparent);
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px 10px;
 }
 .sm-ask,
 .sm-rainbow {
   position: relative;
   display: grid;
-  grid-template-columns: 22px 1fr;
-  column-gap: 8px;
-  align-items: start;
-  padding: 7px 9px 7px 7px;
-  border-radius: var(--sm-r-panel);
-  background: rgba(214, 236, 240, 0.045);
-  box-shadow: inset 0 0 0 1px var(--sm-line-2);
-  cursor: pointer;
-  animation: sm-line-in 180ms var(--sm-ease, ease-out);
-}
-.sm-ask:hover {
-  background: rgba(214, 236, 240, 0.07);
-}
-.sm-ask.front {
-  background: rgba(255, 209, 92, 0.07);
-  box-shadow: inset 0 0 0 1px rgba(255, 209, 92, 0.32);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgba(214, 236, 240, 0.22);
 }
 .sm-ask.sel,
 .sm-rainbow.sel {
-  box-shadow: inset 0 0 0 1.5px rgba(233, 239, 240, 0.85);
+  background: rgba(214, 236, 240, 0.07);
+  box-shadow: inset 0 0 0 1.5px rgba(238, 243, 243, 0.7);
 }
-.sm-ask[data-kind='guest'] {
-  background: rgba(143, 200, 255, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(143, 200, 255, 0.4);
-}
-.sm-ask-main {
-  min-width: 0;
-}
-.sm-ask-head {
+.sm-ask small,
+.sm-rainbow small {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: var(--t-11);
-  line-height: 15px;
+  justify-content: space-between;
+  font-size: var(--t12);
+  color: var(--sm-text-2);
+  font-weight: 600;
+  line-height: 1.4;
 }
-.sm-ask-head b {
-  min-width: 0;
+.sm-rainbow small {
+  display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-weight: 750;
 }
-.sm-ask-kind {
-  flex: none;
-  padding: 0 5px;
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 750;
-  line-height: 15px;
-  color: var(--sm-text-2);
-  background: rgba(214, 236, 240, 0.08);
-}
-.sm-ask-kind.demand {
-  color: #ffc08a;
-  background: rgba(255, 143, 63, 0.14);
-}
-.sm-ask-kind.guest {
-  color: #08243a;
-  background: var(--sm-info);
-}
-.sm-ask-kind.rainbow {
-  color: #1b1030;
-  background: var(--sm-rainbow);
-  background-size: 200% 100%;
-  animation: sm-rb var(--rb-speed) linear infinite;
+.sm-ask small i {
+  font-style: normal;
 }
 .sm-ask-text {
-  margin-top: 2px;
-  color: var(--sm-text);
-  line-height: 1.38;
-  overflow-wrap: anywhere;
+  font-size: var(--t14);
+  font-weight: 750;
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.sm-ask.front .sm-ask-text {
+  font-size: var(--t20);
+}
 .sm-ask-want {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-  color: #ffc08a;
-  font-size: var(--t-11);
-  font-weight: 650;
+  margin-top: 5px;
+  color: var(--sm-text-2);
+  line-height: 1.4;
 }
 .sm-ask-replies {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 6px;
+  margin-top: 8px;
+  display: grid;
+  gap: 5px;
 }
 .sm-ask-replies li {
-  display: grid;
-  grid-template-columns: 20px 1fr;
-  gap: 6px;
-  align-items: center;
-  padding: 2px 4px 2px 2px;
-  border-radius: 5px;
-  color: var(--sm-text-2);
-  font-size: 11.5px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(var(--t14) * 0.32) calc(var(--t14) * 0.7);
+  border-radius: 7px;
+  color: #e3ebec;
+  background: rgba(214, 236, 240, 0.09);
   line-height: 1.3;
+  cursor: pointer;
 }
 .sm-ask-replies li:hover {
-  color: var(--sm-text);
-  background: rgba(214, 236, 240, 0.08);
+  color: #fff;
+  background: rgba(214, 236, 240, 0.2);
 }
-.sm-ask-replies .sm-key {
-  min-width: 18px;
-  height: 17px;
-  padding: 0;
-}
-.sm-ask-replies li {
-  align-items: start;
-}
-/* Chat does not have the keys: the digits wait for them, and the card's head names the key that gives them. */
-.sm-ask-replies.off .sm-key {
-  opacity: 0.45;
-}
-.sm-ask-keys {
-  flex: none;
-  display: inline-flex;
+.sm-rainbow {
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  color: var(--sm-text-2);
-  font-size: 10.5px;
-  font-weight: 650;
-  white-space: nowrap;
 }
-.sm-ask-keys .sm-key {
-  height: 15px;
-  font-size: 10px;
+.sm-rainbow b {
+  display: block;
+  font-size: var(--t20);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-/* Where the head has no room for the name, its kind and that key, the key goes to a line of its own and the name reads
-   whole (verify-hands-w3h-r1: in a 2-column chat the hint cut the asker's name to "tts_enj…"). */
-.sm-ask .sm-ask-head {
-  flex-wrap: wrap;
-  row-gap: 2px;
+.sm-shout {
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: var(--t14);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(214, 236, 240, 0.3);
 }
-.sm-ask .sm-ask-head b {
-  flex-shrink: 0;
-  max-width: 100%;
-}
-
-/* The clock: a ring that empties as time runs out. The sim moves it ten times a second; registered, it glides. */
-@property --left {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 1;
+.sm-shout:hover {
+  background: rgba(214, 236, 240, 0.16);
 }
 .sm-ring {
-  --c: var(--sm-hype-2);
-  position: relative;
-  width: 22px;
-  height: 22px;
+  flex: none;
+  display: block;
+  width: calc(var(--t20) * 1.2);
+  height: calc(var(--t20) * 1.2);
   border-radius: 50%;
-  background: conic-gradient(var(--c) calc(var(--left) * 360deg), rgba(214, 236, 240, 0.1) 0);
-  -webkit-mask: radial-gradient(circle, transparent 7.4px, #000 7.9px);
-  mask: radial-gradient(circle, transparent 7.4px, #000 7.9px);
-  transition: --left 100ms linear;
-}
-.sm-ring.low {
-  --c: var(--sm-bad);
+  background: conic-gradient(var(--sm-text-2) calc(var(--left) * 360deg), rgba(214, 236, 240, 0.16) 0);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
+  mask: radial-gradient(circle, transparent 58%, #000 60%);
 }
 .sm-ring.rb {
-  background: conic-gradient(from 0deg, #ff5f6d, #ffb347, #fff275, #6ff7a8, #6fd3ff, #a98bff, #ff7ad9, #ff5f6d);
-  -webkit-mask: radial-gradient(circle, transparent 7.4px, #000 7.9px),
-    conic-gradient(#000 calc(var(--left) * 360deg), rgba(0, 0, 0, 0.18) 0);
-  -webkit-mask-composite: source-in;
-  mask: radial-gradient(circle, transparent 7.4px, #000 7.9px) intersect,
-    conic-gradient(#000 calc(var(--left) * 360deg), rgba(0, 0, 0, 0.18) 0);
+  background: conic-gradient(#ff5f6d, #ffb347, #fff275, #6ff7a8, #6fd3ff, #a98bff calc(var(--left) * 360deg), rgba(214, 236, 240, 0.16) 0);
 }
-
-/* Talking at a card: a green bar fills along its foot. */
 .sm-talkbar {
   position: absolute;
   left: 8px;
@@ -480,267 +287,53 @@
   background: linear-gradient(90deg, var(--sm-good) calc(var(--done) * 100%), rgba(79, 224, 164, 0.16) 0);
   pointer-events: none;
 }
-
-/* ---------- the rainbow name's card: the brightest thing in chat ---------- */
-@keyframes sm-rb-glow {
-  50% {
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 22px -4px rgba(169, 139, 255, 0.55);
-  }
-}
-.sm-rainbow {
-  border: 2px solid transparent;
-  padding: 6px 8px 7px 6px;
-  background:
-    linear-gradient(rgba(23, 35, 40, 0.92), rgba(23, 35, 40, 0.92)) padding-box,
-    var(--sm-rainbow) border-box;
-  background-size: 100% 100%, 200% 100%;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 16px -6px rgba(255, 122, 217, 0.45);
-  animation:
-    sm-line-in 180ms var(--sm-ease, ease-out),
-    sm-rb-border var(--rb-speed) linear infinite,
-    sm-rb-glow 1.6s ease-in-out infinite;
-}
-@keyframes sm-rb-border {
-  to {
-    background-position: 0 0, 200% 0;
-  }
-}
-.sm-rainbow.sel {
-  box-shadow: 0 0 0 2px rgba(233, 239, 240, 0.85), 0 0 22px -4px rgba(169, 139, 255, 0.55);
-}
-/* The name is what the player says: it wraps rather than ever being cut. */
-.sm-rainbow .sm-ask-head b.sm-rb {
-  font-size: 13.5px;
-  letter-spacing: 0.01em;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.sm-chat.narrow .sm-rainbow .sm-ask-head {
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-.sm-chat.narrow .sm-rainbow .sm-ask-head b.sm-rb {
-  font-size: var(--t-12);
-}
-/* Slim, in a window four rows tall or less: the name and its button on one strip under the ask the keys answer. */
-.sm-rainbow.slim {
-  align-items: center;
-  padding-top: 5px;
-  padding-bottom: 5px;
-}
-.sm-rainbow.slim .sm-ask-head {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-.sm-rainbow.slim .sm-shout {
-  margin-left: auto;
-}
-/* Two columns: the button goes under the name, and the clock stays beside the name. */
-.sm-chat.narrow .sm-rainbow.slim {
-  align-items: start;
-}
-.sm-rainbow-act {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-top: 6px;
-}
-.sm-shout {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 4px 0 9px;
-  border-radius: var(--sm-r-pill);
-  background: #fff;
-  color: #0b1a1e;
-  font-weight: 800;
-  font-size: var(--t-11);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-}
-.sm-shout:hover {
-  background: #eaf6f6;
-}
-.sm-shout kbd {
-  display: inline-grid;
-  place-items: center;
-  height: 16px;
-  min-width: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: rgba(11, 26, 30, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(11, 26, 30, 0.2);
-  font-family: var(--sm-font);
-  font-size: 10px;
-  font-weight: 800;
-}
-.sm-rainbow-hint {
-  min-width: 0;
-  color: var(--sm-text-3);
-  font-size: var(--t-11);
-  font-weight: 600;
-}
-
 .sm-outcome {
-  padding: 4px 9px;
-  border-radius: var(--sm-r-panel);
-  font-size: var(--t-11);
-  font-weight: 750;
-  animation: sm-line-in 160ms var(--sm-ease, ease-out);
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  animation: sm-line-in 160ms ease-out;
 }
 .sm-outcome.good {
-  color: var(--sm-good);
-  background: rgba(79, 224, 164, 0.1);
+  color: #b8f7dc;
+  background: rgba(79, 224, 164, 0.12);
 }
 .sm-outcome.bad {
-  color: var(--sm-bad);
-  background: rgba(255, 106, 106, 0.1);
-}
-/* The asks waiting behind the front one: a count under its clock, and the edges of the cards stacked under it. */
-.sm-ask-side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-.sm-ask-more {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   color: var(--sm-text-2);
-  font-size: 10.5px;
-  font-weight: 750;
-  line-height: 12px;
-}
-.sm-ask-more i {
-  font-style: normal;
-  color: var(--sm-text-3);
-  letter-spacing: -0.05em;
-}
-.sm-ask.stacked {
-  margin-bottom: 4px;
-}
-.sm-ask.stacked::after {
-  content: '';
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: -4px;
-  height: 4px;
-  border-radius: 0 0 6px 6px;
-  background: rgba(214, 236, 240, 0.07);
-  box-shadow: inset 0 -1px 0 rgba(214, 236, 240, 0.16);
-  pointer-events: none;
+  background: rgba(214, 236, 240, 0.08);
 }
 
-/* Two columns: everything a notch tighter, so 38 characters still fit a line. */
-.sm-chat.narrow .sm-chat-tray {
-  padding: 6px 6px 6px;
-}
-.sm-chat.narrow .sm-ask,
-.sm-chat.narrow .sm-rainbow {
-  grid-template-columns: 20px 1fr;
-  column-gap: 6px;
-  padding-right: 6px;
-}
-.sm-chat.narrow .sm-ring {
-  width: 20px;
-  height: 20px;
-}
-.sm-chat.narrow .sm-rainbow-hint {
-  display: none;
-}
-/* Short: the tray packs a notch tighter, so the ask the keys answer and the rainbow name both leave the feed room. */
-.sm-chat.short .sm-chat-tray {
-  gap: 4px;
-  padding: 6px;
-}
-.sm-chat.short .sm-ask {
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
-.sm-chat.short .sm-ask-replies {
-  margin-top: 4px;
-  gap: 1px;
-}
-.sm-chat.short .sm-ask-replies li {
-  padding-top: 1px;
-  padding-bottom: 1px;
-}
-/* Short or narrow: a reply a notch smaller, and whole, wrapped under its key (play-first10: cut with "…", the reply
-   that misreads the ask could not be told apart). */
-.sm-chat.short .sm-ask-replies li,
-.sm-chat.narrow .sm-ask-replies li {
-  font-size: 11px;
-  line-height: 1.25;
-}
-.sm-chat.short .sm-ask-text {
-  -webkit-line-clamp: 1;
-}
-
-/* ---------- the Say row's extras (desk/SayRow.tsx): a shout-out's name, the face keys' shout ---------- */
-.sm-say-line b span {
-  color: inherit;
-}
+/* ---------- the Say box's own (desk/SayRow.tsx) ---------- */
 .sm-say-line .sm-rb {
   color: transparent;
-  font-weight: 800;
-}
-.sm-say-line > span .sm-rb {
-  opacity: 0.6;
-}
-/* In the row's flow at its end, in the Enter key's place (SayRow): the line wraps beside it, nothing under it (play3:
-   "WE ARE SO BACK" lay over the typed words). */
-.sm-say-shout {
-  position: relative;
-  flex: none;
-  padding: 2px 8px;
-  border-radius: var(--sm-r-pill);
-  font-weight: 900;
-  font-size: var(--t-12);
-  font-stretch: 112%;
-  letter-spacing: 0.02em;
-  animation: sm-say-shout 900ms var(--sm-ease, ease-out) both;
-  pointer-events: none;
-}
-.sm-say-shout.happy {
-  color: #2a1400;
-  background: linear-gradient(135deg, var(--sm-hype-2), var(--sm-hype));
-}
-.sm-say-shout.frustrated {
-  color: #fff;
-  background: #d9474f;
-}
-@keyframes sm-say-shout {
-  0% {
-    opacity: 0;
-    transform: scale(0.7);
-  }
-  15% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-  30% {
-    transform: scale(1);
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-/* A shout-out's line whose rainbow name left before Enter: the box says so for a moment (say.ts shoutLapsed). */
-.sm-say-line .sm-say-gone {
-  color: var(--sm-bad);
-  font-weight: 700;
-}
-/* The line being said: what the voice has got to is bright (desk/SayRow.tsx). */
-.sm-say-line .sm-say-saying b {
-  color: var(--sm-good);
 }
 .sm-say-line .sm-say-typed {
   white-space: pre-wrap;
+}
+.sm-say-line .sm-say-saying b {
+  color: var(--sm-good);
+}
+/* The face key's word, in the Enter key's place for a moment. */
+.sm-say-shout {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-weight: 900;
+  font-size: var(--t12);
+  font-stretch: 112%;
+  animation: sm-say-shout 900ms var(--sm-ease) both;
+}
+.sm-say-shout.happy {
+  color: #2a1400;
+  background: var(--sm-hype-2);
+}
+.sm-say-shout.frustrated {
+  color: #fff;
+  background: #b8501f;
+}
+@keyframes sm-say-shout {
+  0% { opacity: 0; transform: scale(0.7); }
+  15% { opacity: 1; transform: scale(1.08); }
+  30% { transform: scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
 }

@@ -1,4 +1,4 @@
-// The line under the interest needle: why interest is falling, or held at day 1's floor, and what to press
+// The line in the top bar's middle: why interest is falling, or held at day 1's floor, and what to press
 // (play-first10: a keys player typing a prompt with Gacha Gamblor idle on stream lost 10-40 interest each time, and
 // nothing said why). The reason is the audience system's (sim/systems/audience/why.ts); this only words it, with keys
 // the router takes. It holds a few seconds and waits for a new reason to last before it changes, so it never flickers.
@@ -15,7 +15,7 @@ import { deadwatchStatus } from '../../sim/systems/deadwatch'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
 import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
-import { airKeys } from '../desk/AirHint'
+import { shownOn } from '../../sim/systems/desk'
 import { altCap } from '../KeyCap'
 import { fmtMoney } from '../format'
 import { BUILDS, PANE_KEY } from '../panes'
@@ -96,8 +96,8 @@ function sayWhy(s: GameState, w: Why): WhySaid {
   const mic = s.senses.config.mic !== 'off'
   const camera = s.senses.config.camera
   // Alt+Enter puts the terminal that has the keys on stream, or fills the stream with it, when the router says so.
-  const enter = w.hands === 'terminal' && airKeys(s).some((k) => k.key === '↵')
-  // Alt+Enter fills the stream with the code when it is already in a half, else puts it on (AirHint airKeys).
+  const enter = w.hands === 'terminal' && (shownOn(s.desk).length > 1 || !shownOn(s.desk).includes(s.desk.focus))
+  // Alt+Enter fills the stream with the code when it is already in a half, else puts it on.
   const code = s.audience.share.terminal > 0 ? F.fill : F.code
   // A game that stops while the keys type: Gacha Gamblor spun by hand, Deadwatch played by hand. Claude Auto-Spin and
   // the autopilot play on (verify-day1-w3h-r1: "Gacha Gamblor idle while you type" over a ball a second).
@@ -251,7 +251,7 @@ export function ExcitementLine({ level }: { level: number }) {
   )
 }
 
-/** The line under the needle: why, then the keys and what they do. */
+/** Why, then the keys and what they do. */
 export function WhyLine({ said }: { said: WhySaid }) {
   return (
     <span className="sm-why" data-why role="status">

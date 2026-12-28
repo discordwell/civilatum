@@ -1,23 +1,24 @@
-// The facecam in every expression the sim can report, at its corner size and at 3x3, talking and quiet:
-// `?game=streamer&only=ui-windows-facecam`. Each face is drawn by the real body from a state set to that expression.
+// Your face in every expression the sim can report, cut out over the stream and with a half of it, talking and quiet:
+// `?game=streamer&only=ui-windows-facecam`. Each is drawn by the real parts from a state set to that expression.
 import { useState } from 'react'
 import type { Expr } from '../../../sim/systems/senses/types'
+import { Sample } from '../../desk/Sample'
 import { Root } from '../../Root'
 import { getState, refresh } from '../../store'
-import FacecamBody from './body'
-import '../../desk/desk.css'
+import { FaceOut } from './FaceOut'
 
 const EXPRS: Expr[] = ['happy', 'frustrated', 'neutral', 'bored', 'away']
 
 /** One frozen face: the store's state is set to the expression for the length of the render. */
-function Face({ expr, talking, cells }: { expr: Expr; talking: boolean; cells: { w: number; h: number } }) {
+function Face({ expr, talking, cut }: { expr: Expr; talking: boolean; cut: boolean }) {
   const s = getState()
   s.senses.expr = expr
   s.senses.talking = talking
   s.senses.silentSec = talking ? 0 : 6
+  if (!cut) return <Sample pane="facecam" form="half" k={0.48} />
   return (
-    <figure className="sm-face-sample" style={{ width: 118 * cells.w - 8, height: 104 * cells.h - 8 - 28 }}>
-      <FacecamBody pane="facecam" cells={cells} onAir focused={false} />
+    <figure style={{ position: 'relative', flex: 'none', margin: 0, height: 'var(--face)', aspectRatio: '340 / 370' }}>
+      <FaceOut s={{ ...s, senses: { ...s.senses } }} />
     </figure>
   )
 }
@@ -29,7 +30,7 @@ export default function FacecamPart() {
   s.senses.config = { mic: 'off', camera: false }
   return (
     <Root>
-      <div className="sm-screen" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="sm-screen" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 40 }}>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input
             type="checkbox"
@@ -41,10 +42,10 @@ export default function FacecamPart() {
           />
           Talking
         </label>
-        {[{ w: 2, h: 2 }, { w: 3, h: 3 }].map((cells) => (
-          <div key={cells.w} style={{ display: 'flex', gap: 16 }}>
+        {[true, false].map((cut) => (
+          <div key={String(cut)} style={{ display: 'flex', gap: 16 }}>
             {EXPRS.map((e) => (
-              <Face key={e} expr={e} talking={talking} cells={cells} />
+              <Face key={e} expr={e} talking={talking} cut={cut} />
             ))}
           </div>
         ))}

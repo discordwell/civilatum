@@ -43,7 +43,7 @@ drawn are dropped, and braces are refused, with the reason beside the field.
 A reload of a run in progress does not ask again, and **Log out of** the name on the pause card brings the login
 back to choose another, with the run waiting behind it. Chat calls the channel
 by its name, and on about a quarter of its lines by a nickname (the same line the same way every time). Mail greets it by
-name, the inbox is its address, and the top bar shows it under LIVE. Played as xQc, every line reads as it always did.
+name, and the inbox is its address. Played as xQc, every line reads as it always did.
 At login the game sends the name once to its own server, which asks a small model for likelier nicknames; until they
 come, and whenever the server cannot answer, the game uses nicknames it makes itself, and says nothing.
 
@@ -63,9 +63,9 @@ existed you can still brute-force it." Each day has three phases.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or log
    out.
-3. **The summary.** It says how the stream ended, with one line about the day. Its panels show the viewers and fans you
-   won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress
-   and the meter that brings the next guest. **Go live** (Enter) starts the next day.
+3. **The night**, on the same grid: the clip of the day where the stream was, one line about the day, how far the game and
+   the next guest have come, and the day's receipt where chat was, with what you talked, faced, answered and missed under
+   the money. **Go live** (Enter) starts the next day.
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
@@ -81,7 +81,7 @@ ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourse
 each time and you do have to play deadwatch to build up a critical audience again. but you can do that" Its night says
 when chat left, how many fans left that day, that nothing else was lost, and the way back: Deadwatch is free, and Alt+3
 puts it on stream. A night that closes with too few fans for a stream to pay for code says the same, and how far the climb
-has come (`ui/screens/wayBack.tsx`). Live, with the money gone or interest under 20, the line under the interest needle
+has come (`ui/screens/wayBack.tsx`). Live, with the money gone or interest under 20, the line in the top bar
 says so and names Deadwatch ("Chat is nearly gone [Alt 3] Deadwatch is free"; `ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
 under 20. With your hands already on Deadwatch and the money gone, the line sends you to nothing that costs money: "You
 burned it all [T] talks". It never sends them to code that is on hold for money either, whatever the interest: "Code
@@ -116,7 +116,7 @@ because it's novel but that novelty will wear off. You can switch fully to strea
 the end, when your game is nearly complete and a lot of the progress is dependent on playtesting." No script makes the
 stages. They come out of how each source is worth more or less to chat:
 
-1. **Early.** Code on stream is new to chat, so a terminal in the frame entertains. Code's freshness wears while it is
+1. **Early.** Code on stream is new to chat, so a terminal on it entertains. Code's freshness wears while it is
    on stream, and over the whole run. Off stream it comes back only to where that day began.
 2. **The long middle.** Code bores chat. You carry the stream with Gacha Gamblor, Deadwatch, your voice and your face,
    while Claude works in windows off stream.
@@ -135,25 +135,23 @@ A guest event is the exception: while a guest is on call, code on stream is the 
 ### Chat's interest
 
 Interest runs from 0 to 100 on the top bar. It follows the stream's entertainment, a few seconds behind. The
-entertainment is what the frame shows times how you engage, five factors multiplied together:
+entertainment is what the stream shows times how you engage, five factors multiplied together:
 
-- **Content.** Each source's share of the frame times what it is worth now. Gacha Gamblor is worth what a ball costs,
+- **Content.** Each source's share of the stream times what it is worth now. Gacha Gamblor is worth what a ball costs,
   for the channel that watches it: $20 is a show to two thousand fans and pocket change to a hundred thousand, and a
   show needs a crowd ("The two games" below). A still machine is worth less than nothing. Deadwatch is worth your skill
-  and chat's excitement to see it back, and idle or autopilot play is worse than an empty frame. Chat on stream is worth
-  a little, the inbox less, and an empty frame nothing. A window too small to watch counts as clutter. Every game wears
-  while it stays on stream and comes back off it.
+  and chat's excitement to see it back, and idle or autopilot play is worse than an empty stream. Just chatting, your face alone, is worth
+  a little, the inbox less, and an empty stream nothing. Every game wears while it stays on stream and comes back off it.
 - **Talk.** The share of the last few seconds you talked, up to a cap. Silence holds this factor at its floor and never
   takes it to zero.
 - **Face.** Looking happy most of the time scores best, and swings to frustrated and back add more. (user, 2026-12-14)
   "the most entertaining is if you cycle between happy and frustrated a lot. But being happy most of the time". A
-  neutral face held for a while reads bored, which costs, and so does long frustration. A face kept off stream earns no
-  more than a neutral one.
+  neutral face held for a while reads bored, which costs, and so does long frustration.
 - **Chat.** The share of chat's asks you answered lately.
 - **Two tracks.** Talking while you type prompts fills a combo. A full combo is a moment: chat spams "HOW". Reading your
   prompt aloud is one track, not two.
 
-While interest falls, sits on day 1's floor, or is stuck under 25, one line under the needle says what holds it back
+While interest falls, sits on day 1's floor, or is stuck under 25, one line in the top bar says what holds it back
 most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there; over
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
@@ -162,8 +160,7 @@ microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls tha
 bet is `]` away and the money can stand it), Deadwatch that chat misses, or another source that would hold chat better
 than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While you
 drive a playtest, a line whose key would take your hands to another window names no key and says "after the drive"; T
-and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing. On day 1's floor the rate
-reads "floor 10". A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
+and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing. A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
 reason that lasts; while it is up, falling stays a reason until interest rises. With no such reason, the same place says
 why the stream does well while you play Deadwatch to an excited chat: "Deadwatch excitement", a bar of what is left of
 it, and how many stream hours of play that is. `sim/systems/audience/why.ts` reads the reason off the factors above;
@@ -220,54 +217,58 @@ they'll say stuff in chat."
 - After a longer quiet, chat starts asking, harder each time: "are you ok?", "mic muted?", "is he afk", "hello??". When
   you talk again, chat sends one relieved wave ("HE LIVES").
 - After a longer silence still, fans start to leave, a few each second, and stop the moment you talk. The top bar shows
-  the loss as it happens, and the summary has a line for it. A pause for breath costs nothing, and minutes of silence
+  the loss as it happens, and the receipt has a line for it. A pause for breath costs nothing, and minutes of silence
   cost a share of your fans.
 
 ### The desk
 
-The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime over the channel's name, viewers, interest
-and where it is heading (with why, while it falls), money and its rate (or "Burned in 0:40" when the money would run out
-within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter, a terminal waiting on you (an Allow?, a wrong turn or an
-idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a fuller bar,
-its key and one word, Allow?, Steer or Asks, then nothing, never its key alone: it gives way before the build's name
-is cut; the terminal's window still says what it waits for),
-minimized windows, the four layouts, the microphone and camera icons, and the clock.
+The live screen is one desk at the size of the browser window, right from 1000x600 up. Nothing on it overlaps or floats.
 
-The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
-edge or a corner to resize it, and drop it on another window's title bar to make it a tab there.
+- **The stream**, 16:9, by far the biggest thing. One thing fills it, or two share it side by side, half and half or two
+  thirds and a third; it never has a hole. Your face is cut out over its bottom corner, and what is under it makes room:
+  a log writes round it, a slot machine stands beside it, Deadwatch moves its gun's readout. What chat gets from a source
+  goes by its share of the stream, your face aside. Before anything is on it, it says "This is streaming." (user,
+  2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
+- **Chat** beside it, always whole. What waits on you and private notices take their place in it.
+- **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
+  game a still picture, the mail a closed envelope. With more things the games and the mail share a place, and with three
+  terminals they fold into small squares. The mail opens there as a letter.
+- **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
+  minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
+  camera, the sound and the clock.
 
-The stream frame is a region of those cells with a red outline. Whatever is on top inside it is what viewers see,
-and the facecam lies over it as a streamer's camera does: a window under the face keeps the cells it covers, so a game
-in half the frame counts as half. It starts as the left half of the desk, and while nothing but the facecam is in it,
-it says "This is streaming." (user, 2026-12-14): "there's a box that takes up the left-hand side of your screen and
-that just says, 'This is streaming.'"
-Drag its tag to move it and its grip to resize it. A window dropped on the frame snaps to the whole frame, a half or a
-quarter. A window on air wears an **On air** pill, whose ring empties as chat tires of it. Putting a window on air
-flashes the frame with a shutter click.
+**Arranging.** Drag a tile onto the stream: its left, its right, or its middle to fill it. Drag what is on the stream to its
+other side, out of it, or onto a tile, which takes its place; a pill at its top carries it, a terminal's own name does. Drag
+the seam between two. Your face can be dragged onto a half too. Nothing is refused, and the outline shows what a drop does.
+A click on a game's picture puts it on the stream.
 
-The four layouts sit on the top bar:
+**One thing at a time is loud**, solid amber with its key: a wrong turn, a guest at the door, a permission prompt. The rest
+wait as outlines, each with its time. At rest nothing else wears a key; hold Alt and everything does, with what else it
+does to the thing in hand.
 
-1. The start: the frame on the left half and empty, with the terminal, Gacha Gamblor and chat beside it. On day 1 the
-   empty frame shows the two keys that put a game on stream and code beside it.
-2. Half code, half Gacha: a terminal in the frame's left half and Gacha Gamblor in its right half. (user, 2026-12-14)
-   "you could do half Vibe Code, half Gacha".
-3. Show and build: the Roblox window over most of a wider frame, with Gacha Gamblor and a terminal under it and the
-   other terminals beside it.
-4. Wide: a wide frame that one game fills.
+**The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
+warms; under 20 the colour drains out of everything; at 0 the seconds left stand on the stream a third of its height, with
+the one key that saves it. A light floods the wall, and your face grows for it.
 
-Hold or right-click a layout to save the desk into it. Alt+Shift+1 to 4 applies one.
+The four layouts:
 
-If the browser window is too small to read the desk in, the screen says **Too small** and a live stream pauses. Make the
-browser window bigger, or press **Play anyway**.
+1. One thing fills the stream: what has the keys, else what is on.
+2. Half code, half Gacha. (user, 2026-12-14) "you could do half Vibe Code, half Gacha".
+3. A game big, the code beside it.
+4. Your face fills it.
+
+In a smaller browser window the screen says **Too small** and a live stream pauses, until it is bigger or you press **Play
+anyway**.
 
 ### The windows
 
-**Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. It shows the feature it is
-on, the three passes of the prompt with the seconds left in this one, what the prompt has cost, and a log. The prompt line
-holds a suggested prompt in xQc's voice. In **Type** you type it letter by letter, in **Mash** any keys fill it, and the
-button at the terminal's foot swaps them. Enter sends it. A short prompt is a shout and a long one a ramble, and \ swaps
-between them. A longer prompt is a stronger brief, and a ramble also makes fewer wrong turns. Things that want you take
-the log's space in big type:
+**Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. On the stream it shows the
+feature it is on, a bar of the prompt's three passes with the seconds left, the log, and the line you type; as a card in the
+work row, the same without the log. The prompt line holds a suggested prompt in xQc's voice. In **Type** you type it letter
+by letter, in **Mash** any keys fill it. Enter sends it. A short prompt is a shout and a long one a ramble, and \ swaps
+between them. A longer prompt is a stronger brief, and a ramble also makes fewer wrong turns. The switches (Type, Shout,
+**Fast**, **PAUSE IT**, another terminal) stand under the line while it has the keys, and come with the pointer otherwise.
+Things that want you take the terminal in big type:
 
 - **A wrong turn.** Claude heads the wrong way. The prompt line becomes the steer. Send it in time, or the wrong turn
   lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
@@ -277,16 +278,12 @@ the log's space in big type:
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
 Sending into a busy terminal slams it: Claude re-reads for a while, billing and making nothing, and the prompt you
-typed is spent. The work already done stays. While you type into a busy terminal, a band on its own row over the prompt
-says so before you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for each
-slam in the last 20 seconds or so, up to six). Under the shortest prompt Enter sends, Enter is refused and slams
-nothing, so the band says how many keys are left before it would. The band never covers the log's foot, where a
-permission prompt's answers sit, and while the job waits for your answer or for PAUSE IT it says so: waiting alone does
-nothing then. In a two-row terminal that asks, the permission prompt says it in short under its answers instead. Wait for
-the job, then send. You start with one terminal, and the small + on a terminal's title bar opens another, up to four, for
-nothing. It takes free cells of the desk, or joins that window as a tab when there are none.
+typed is spent. The work already done stays. While you type into a busy terminal, the line under the prompt says what
+Enter would do and cost now (one second more for each slam in the last 20 seconds or so, up to six). Under the shortest
+prompt Enter sends, Enter is refused and slams nothing, so the line says how many keys are left. You start with one terminal
+and can open up to four, for nothing.
 
-**The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
+**The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
 HUD, so it never passes for a playtest; a line over the Play button says Enter starts a playtest (on the Baseplate,
 that the plate is empty and has no car yet), and flashes when W, A, S, D or an arrow is pressed there. A playtest that
@@ -406,14 +403,14 @@ drop balls at the rate it read, never worth less than the trip paid.
 
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
-**Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
-on you:
+**Chat.** The stream title is at the top and the feed scrolls under it. Below the feed is the tray of what waits on you:
 
 - **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
-  keys answers too), press 1, 2 or 3 while chat has the keys (the card shows Alt+1 while it does not), or select it and talk. Down selects the card below and Up the card above. A demand wants
-  something done, such as a game on half the frame, your face filling it, or a bigger bet. Each ask has a clock, and a
+  keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants
+  something done, such as a game on half the stream, your face filling it, or a bigger bet. Each ask has a clock, and a
   reply can misread it. A new ask or rainbow name joins the tray above the cards already there, so they do not move
   under the pointer.
+- **A guest's line,** while one is on call, with three ways to answer it.
 - **A rainbow name.** Now and then a viewer with a rainbow name arrives. Shout them out before they leave: say their
   name, type it, or point at it and talk. Alt+S starts a typed shout-out from any window; once the name has left, it
   says so instead, and a shout-out line still in the Say box says the name left. A shout-out draws viewers,
@@ -426,35 +423,32 @@ read your 'responses' live to you". Words in capitals are shouted. The game take
 a name called out, a question answered, "let's go". Where a line is worth saying the box offers it in grey: a shout-out's
 greeting, the reply to a guest, the sponsor's slogan during an ad read. Each character buys a moment of talk.
 
-**The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
-Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On
-a mail whose one answer is Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link
-worth clicking, such as the Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the
-mail turns down, such as a sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the
-reply first: 23 letters to go."). Once a reply is begun, Backspace edits it. With no mail open the list takes most of
-the window. The inbox opens off air over chat; once another window has the keys, it minimizes itself rather than hide
-chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Streamr
-payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying
-you!" (user,
+**The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). In the work row it is an envelope with the
+newest offer on it, and Alt+9 opens it as a letter there: who writes, what it pays, the reply to type and one main
+button. On the stream it is a light webmail, read as Gmail without Gmail's logo. Up and Down go through the mail,
+letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On a mail whose one answer is
+Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link worth clicking, such as the
+Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the mail turns down, such as a
+sponsor's before its reply is typed, says why in the mail ("Type the reply first: 23 letters to go."). Once a reply is
+begun, Backspace edits it. The letter closes when something else has the keys. Mail brings money (Streamr payouts,
+sales), token credit, sponsor deals, noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying you!" (user,
 2026-12-19) "also offers do scale based on stream size. nonlinearly, but they do scale." What a mail pays grows faster
 than the stream: the sum it names is its written sum times the stream's viewers over 95,000 to the power 1.5, counting
 those watching when it came, or yesterday's average for the morning's mail (`INBOX.payViewers`, `INBOX.payPower`). A
-stream of 12,000 viewers is paid a twenty-second of the written sum, one of 50,000 about two fifths, and one of 370,000
-nearly eight times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad read: a
-click anywhere on the deal line starts it, and you say the sponsor's line on stream once, smiling if the deal says so;
-the line names the key that talks it from where your keys are (Alt+1 and type, Enter in the Say box, or T in a game).
-Typed into the Say box as shown, the line is the read; spoken, it takes as long of talking as the line takes to show,
-never more than 5 s. Others want a game kept on the frame for a stretch, or kept off it until midnight. The deal's tag
-sits just inside the frame's bottom edge and shows the game's share, and while it is short, the keys that meet it. A
-missed deal makes that sponsor quiet for a few days.
+stream of 12,000 viewers is paid a twenty-second of the written sum, one of 50,000 about two fifths, and one of
+370,000 nearly eight times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad
+read: a click anywhere on the deal's line starts it, and you say the sponsor's line on stream once, smiling if the
+deal says so; the line names the key that talks it from where your keys are (Alt+1 and type, Enter in the Say box, or
+T in a game). Typed into the Say box as shown, the line is the read; spoken, it takes as long of talking as the line
+takes to show, never more than 5 s. Others want a game kept on the stream for a stretch, or kept off it until
+midnight. The deal has a line at the foot of chat, with the game's share of the stream, and while that is short, the
+keys that meet it. A missed deal makes that sponsor quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
 the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end
-of the next stream day. A mail with its own shorter clock keeps it. Any choice answers a mail, archive included. A mail
-not answered in time lapses as if you had turned it down. The toast of a mail arriving live names Alt+9, and for mail
-with money in it (a payout, a sale, a sponsor's offer, a refund) says when it is due. Only the newest mail's toast
-names the key, and none does once the inbox has the keys: the phrase goes the moment you press Alt+9. The list says
-"due today" and counts down the last minute, and the summary counts the mail that lapsed.
+of the next stream day. A mail with its own shorter clock keeps it. Any choice answers a mail, archive included. A
+mail not answered in time lapses as if you had turned it down. The letter counts down its last minute, and the night's
+receipt counts the mail that lapsed.
 
 **Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
 is very interested in vibe coding while that event is active." The guest meter fills while you are live, faster the
@@ -463,24 +457,19 @@ and faster while a job waits for money. Every player meets the first guest by da
 every third day after that. A player who is not coding meets them more often, about every second day. (user, 2026-12-15)
 "It's basically if you're playing the game and you're just dicking around and not finishing your game because you feel
 like you're being punished for it. It's sort of an incentive to take some time and just take advantage of it: go and
-make your own game." The meter shows on the frame's bottom edge once it is a quarter full, and chat talks about it as it
-fills. When it is full, the next guest emails you, but only early in a stream: by 4 PM on the clock, so that the email's
+make your own game." The meter shows at the foot of chat once it is a quarter full, and chat talks about it as it fills. When it is full, the next guest emails you, but only early in a stream: by 4 PM on the clock, so that the email's
 answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that fills later says the guest
 "writes next stream", and the email comes the moment the next stream starts.
 
-The email shows as a card over the window that has your keys. Accept with Alt+Y and turn it down with Alt+N, from any
-window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the meter
-to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a day.")
-the guest is on a call tile in the frame and in chat. The tile docks down the side of the frame away from the code.
-When code reaches both sides, it docks along the frame's bottom edge and the windows there end above it, so the call
-never covers a terminal. There the line folds to the guest's words and one row, and the pointer anywhere on it opens the
-replies above it, across its width. Code on stream beats anything else and stops wearing, token credit
-arrives, Claude works at Fast's speed for the Regular price, every prompt lands as a full ramble's brief, and interest
-jumps. Their
-lines want answers: say their name or a word of the line, send the Say box's reply to them, press T while a game has
-your keys, or click a reply on the call tile. The reply the keys send wears their key on the tile: T in a game, ↵ in
-chat. A line left on read cuts the call short. Events never overlap, and the guests take turns, so nobody comes twice
-before everyone has come.
+The email takes the mail's place in the work row, loud. Accept with Alt+Y and turn it down with Alt+N, from any
+window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the
+meter to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a
+day.") the guest is on a call: they have a column of the stream with your face, and the rest of it makes room. Code on
+stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
+price, every prompt lands as a full ramble's brief, and interest jumps. Their lines want answers: say their name or a
+word of the line, send the Say box's reply to them, press T while a game has your keys, or click a reply on their card
+in chat's tray. The reply the keys send wears its key. A line left on read cuts the call short. Events never overlap,
+and the guests take turns, so nobody comes twice before everyone has come.
 
 | Guest | Who | The owner's words |
 |---|---|---|
@@ -493,12 +482,11 @@ A guest says only a line the research shows that person said to xQc on his call,
 prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 
 **The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
-yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
-window but the title bars under it, and below a terminal's header row. It takes no keys: a click on it leaves them
-where they are, with the window under it (Deadwatch's top-right corner) or wherever they were. Gacha Gamblor's logo and its big-win banner
-keep clear of it: the banner moves beside it, a little smaller if it must, or under it. Alt+0 makes it fill the frame
-and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the
-camera off, the face keys and an idle motion drive it. Your video is never drawn.
+yourself because some of it is like funny XQC moments." It is cut out over the stream's bottom right corner (the left
+one where only the thing at the left can make room), 47% of the stream's height and 78% under a light. It takes no
+keys: a click on it leaves them where they are. Alt+0 makes it fill the stream and brings it back. With the camera on,
+your head's pose moves the cartoon and your mood sets its face. With the camera off, the face keys and an idle motion
+drive it. Your video is never drawn.
 
 ### Claude
 
@@ -508,7 +496,7 @@ Claude mechanics". So this is all of it.
 You type a prompt, or mash it, and press Enter. Claude builds for about two minutes in three passes, and each pass moves
 the game on. Now and then it takes a wrong turn you steer back, or asks permission. It costs money by the second.
 
-- **Fast** is one switch for every terminal, on the top bar: about twice the speed for more than twice the money. (user,
+- **Fast** is one switch for every terminal, among each terminal's switches: about twice the speed for more than twice the money. (user,
   2026-12-14) "You can switch between fast mode and regular mode."
 - **More terminals** cost nothing to open: more to type, more that gets built, more it burns. Two terminals on the same
   feature get in each other's way.
@@ -538,16 +526,17 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Key | What it does, live |
 |---|---|
 | Alt+1 | Focus chat, and with it the Say box. |
-| Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Deadwatch or the Roblox window on stream, in the free part of the frame or in place of the game there. |
+| Alt, held | A number on everything it reaches, and what else it does to the thing in hand. |
+| Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Deadwatch or the Roblox window on stream, in place of the game there or of your face's half, else filling it. |
 | Alt+4 to Alt+7 | Focus terminal 1 to 4. |
-| Alt+9 | Open the inbox on the first mail still waiting, the newest. Again: minimize it. |
-| Alt+0 | The facecam fills the frame. Again: back to its corner. |
-| Alt+Enter | The focused window fills the frame. |
-| Alt+Left, Right, Up, Down | The focused window takes that half of the frame. |
-| Alt+Backspace | The focused window goes off stream. |
-| Alt+M | Minimize the focused window. |
+| Alt+9 | Open the mail on the first one still waiting, the newest. Again: put it away. |
+| Alt+0 | Your face fills the stream. Again: back to its corner. |
+| Alt+Enter | What has the keys fills the stream. |
+| Alt+Left, Right | It takes that half of the stream; what filled it takes the other. |
+| Alt+Up, Down | It gets more or less of the stream it shares: a third, a half, two thirds. |
+| Alt+Backspace, Alt+M | It goes off the stream. Alt+M closes the letter too. |
 | Alt+Shift+1 to 4 | Apply a layout. |
-| Tab, Shift+Tab | The next or the previous window. |
+| Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
@@ -652,7 +641,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | Folder | What is there |
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
-| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
+| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
@@ -660,7 +649,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
 
-Streamer Mode shares a few store-free modules with Civilatum: the 1440x900 `Stage` (`src/ui/kit/Stage.tsx`), the typing
+Streamer Mode shares a few store-free modules with Civilatum: the typing
 rules (`src/ui/typing/model.ts`), the synth and music of `src/ui/audio/`, and the dice (`src/sim/rng.ts`). It never
 imports `src/ui/store.ts`, `src/ui/audio/index.ts`, `src/ui/shell/*` or `src/ui/screens/*`, because they start Civilatum
 when loaded. `ui/imports.test.ts` follows every import from `src/streamer` and fails with the chain that reaches one of
@@ -813,16 +802,13 @@ judging to you, so its exit code says nothing.
 | Script | What it checks |
 |---|---|
 | `identity/login.check.mjs` | The first visit by real keys: the login first, a refused name, a name and Enter, chat, the top bar and the inbox using it, a reload, Log out. |
-| `scripts/fit-streamer.mjs` | Everything on the live screen fits where it is drawn, at 1280x720, 1440x900 and 1920x1080: the layouts, every pane at every size, the top bar at its longest, the toasts, the hint, and drags. |
+| `scripts/fit-streamer.mjs` | On the desks a run passes through, at five window sizes: no text under 12 pixels or cut, nothing over chat or out of the window, no hole on the stream. |
 | `scripts/drive-events.mjs` | The guest events and the mail clocks, played by keys and clicks. |
 | `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |
 | `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the summary and the endings. |
 | `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Deadwatch on the real desk, with a real mouse and keyboard. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
-| `ui/windows/call/strip.check.mjs` | The call docked along the frame's bottom edge: a real mouse moving step by step from its folded row reaches each reply, and a click answers. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
-| `ui/desk/face.check.mjs` | A click on the facecam over Deadwatch's corner, and a press on its title bar, leave Deadwatch the keyboard; its title bar still carries it. |
-| `ui/live/waits.check.mjs` | The top bar's waiting chip on a bar of every width, a pixel at a time: it settles at each and the page never throws, at 1440x900 and 1280x720. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
@@ -863,7 +849,6 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
-| `KINDS`, `PRESETS`, `DEFAULT_FRAME` | `sim/systems/desk/tuning.ts` | Each pane's smallest size and the cells it needs on air, the four layouts, the start frame. |
 | `DEADWATCH` | `sim/systems/deadwatch/tuning.ts` | How long a match can go without a report before it reads idle, and how often Deadwatch can open a moment. How the match judges idle play, frozen aim and spraying is in `deadwatch/report.ts`. |
 
 ### The owner's decisions in the code
@@ -882,7 +867,7 @@ The decisions and where they are kept:
 | Decision | Where |
 |---|---|
 | Each game is its own thing (2026-12-20): Streamer Mode is its own page at its own address, with no front screen and no link to Civilatum. | `streamer.html`, `vite.config.ts` |
-| "This is streaming." in the empty frame, which starts as the left half. | `sim/systems/desk/tuning.ts`, `ui/desk/Frame.tsx` |
+| "This is streaming." on a stream with nothing on it. | `ui/desk/Stream.tsx` |
 | The project is VIBESLOP. | `ui/panes.ts` |
 | Silence never ends a stream: chat asks, fans leave. | `sim/systems/audience/tuning.ts`, `sim/systems/chat/silence.ts` |
 | Guest events, one guest at a time, as an incentive to build. | `content/mail.ts`, `sim/systems/guests/` |

@@ -31,23 +31,12 @@ for (const [width, height] of [
   const sim = (f, arg) => page.evaluate(f, arg)
   for (const slot of [0, 1, 2, 3]) {
     const where = `${at} layout ${slot + 1}`
-    const laid = await sim((slot) => {
-      const st = window.streamer
-      if (!st.getState().desk.presets[slot]) return false
-      st.act({ type: 'desk/preset', slot })
-      return true
-    }, slot)
-    if (!laid) {
-      console.log(`--   ${where}: no such layout`)
-      continue
-    }
+    await sim((slot) => window.streamer.act({ type: 'desk/layout', slot }), slot)
     // Another window has the keys, and an ask opens now (the chat part page's "Ask now").
     const away = await sim(() => {
       const st = window.streamer
       const s = st.getState()
-      const shown = s.desk.windows.filter((w) => !w.minimized).map((w) => w.active)
-      const pane = ['term:1', 'term:2', 'gacha', 'roblox'].find((p) => shown.includes(p)) ?? 'term:1'
-      st.act({ type: 'desk/focus', pane })
+      st.act({ type: 'desk/focus', pane: s.desk.air[0] ?? 'term:1' })
       const now = st.getState()
       now.chat.asks = []
       now.chat.nextAsk = now.clock.sec

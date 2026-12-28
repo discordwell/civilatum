@@ -63,7 +63,7 @@
   padding: 0 8px 0 12px;
   border-radius: 7px;
   font-weight: 800;
-  font-size: var(--t-14);
+  font-size: var(--t14);
   font-stretch: 112%;
   color: #fff;
   background: var(--rb-blue);
@@ -89,7 +89,7 @@
   padding: 0 12px;
   border-radius: 7px;
   font-weight: 800;
-  font-size: var(--t-14);
+  font-size: var(--t14);
   font-stretch: 112%;
   color: var(--sm-text-3);
   background: rgba(255, 255, 255, 0.07);
@@ -118,11 +118,11 @@
 .rb-what b {
   color: var(--sm-text);
   font-weight: 750;
-  font-size: var(--t-12);
+  font-size: var(--t12);
 }
 .rb-what small {
   color: var(--sm-text-2);
-  font-size: var(--t-11);
+  font-size: var(--t12);
 }
 
 /* The build's features, each with where it stands: the playtest stage's to-do list. */
@@ -136,7 +136,7 @@
   background: rgba(10, 18, 22, 0.72);
   backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-  font-size: var(--t-11);
+  font-size: var(--t12);
 }
 .rb-list li {
   display: flex;
@@ -168,7 +168,7 @@
   background: rgba(10, 18, 22, 0.86);
   backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 10px 24px -8px rgba(0, 0, 0, 0.7);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   line-height: 1.35;
   color: var(--sm-text);
 }
@@ -177,7 +177,7 @@
   justify-content: space-between;
   margin-bottom: 4px;
   color: var(--sm-text-2);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 700;
 }
 .rb-report header button {
@@ -194,7 +194,7 @@
 .rb-report h4 {
   margin: 4px 0 1px;
   font-weight: 800;
-  font-size: 10px;
+  font-size: var(--t12);
   font-stretch: 112%;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -268,7 +268,7 @@
   padding: 0 9px 0 4px;
   border-radius: 6px;
   font-weight: 700;
-  font-size: var(--t-11);
+  font-size: var(--t12);
   color: #fff;
   background: rgba(10, 18, 22, 0.7);
   backdrop-filter: blur(8px);
@@ -287,7 +287,7 @@
   border-radius: 6px;
   color: #fff;
   font-weight: 650;
-  font-size: var(--t-11);
+  font-size: var(--t12);
   background: rgba(10, 18, 22, 0.6);
 }
 
@@ -297,7 +297,7 @@
   border-radius: 4px;
   font-style: normal;
   font-weight: 850;
-  font-size: 9px;
+  font-size: var(--t12);
   letter-spacing: 0.06em;
   color: var(--rb-blue);
   background: #fff;
@@ -412,7 +412,7 @@
   backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: var(--sm-text-2);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 650;
   line-height: 1.5;
 }
@@ -424,7 +424,7 @@
   background: rgba(10, 18, 22, 0.82);
   backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   line-height: 1.4;
 }
 .rb-goal {

@@ -6,7 +6,7 @@ import type { GameState } from '../../types'
 import { firstDesk } from '../../dayOne'
 import { CHAT } from '../chat/tuning'
 import { GACHA } from '../gacha/tuning'
-import { windowOf } from '../desk/layout'
+import { hasPane } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { handsOnGame, talkShare } from '../senses'
 import {
@@ -29,7 +29,7 @@ import {
  * What holds the stream back most, as one thing the player can change:
  * - idle: a game sits on stream worth less than an empty frame (Gacha Gamblor with no ball dropping, Deadwatch idle or
  *   on autopilot). Nothing else counts until it goes: a stream's content under 0 takes its target to 0 whatever else.
- * - empty: half the frame or more shows nothing worth watching.
+ * - empty: half the stream or more shows nothing.
  * - quiet: the talk factor sits near its silent value, and nobody talks now.
  * - bored: the face reads bored now (a face left neutral drifts there), and its factor sits short of what a grin makes.
  * - stake: Gacha Gamblor drops balls that are small for the channel, and a bigger bet is open that the money can stand.
@@ -44,9 +44,9 @@ export type Hands = 'game' | 'terminal' | 'other'
 
 export interface Why {
   kind: WhyKind
-  /** idle: the idle game; better: the source worth more; else the source with most of the frame. */
+  /** idle: the idle game; better: the source worth more; else the source with most of the stream. */
   source: Source
-  /** The source with most of the frame. */
+  /** The source with most of the stream. */
   main: Source
   hands: Hands
   /** idle Gacha Gamblor: the balance is under one ball's bet, so a press cannot drop one. */
@@ -157,11 +157,11 @@ export function interestWhy(s: GameState, up = false): Why | null {
     .filter((g) => sh[g] > 0 && !pausedGame(s, g) && (sourceValue(s, g) < 0 || (g === 'deadwatch' && a.inputs.deadwatch.away)))
     .sort((x, y) => sh[y] * sourceValue(s, y) - sh[x] * sourceValue(s, x))[0]
   if (idle) return why('idle', idle, idle === 'gacha' && s.money.balance < s.gacha.bet)
-  if (sh.empty + sh.other >= 0.5) return why('empty', main)
+  if (sh.empty >= 0.5) return why('empty', main)
 
   // The factors a press changes, each against what pressing makes of it; the furthest short is the reason.
   const talkTop = T.talkSilent + T.talkGain * T.talkCap
-  const faceTop = a.faceOnAir ? T.faceBase + T.faceHappy : T.faceHidden
+  const faceTop = T.faceBase + T.faceHappy
   const options: [WhyKind, Source, number][] = []
   // Talk and the face are named only as the screen shows them: nobody talking while the senses hear no talk now (the
   // microphone, a Say line or a call-out on the air), the face bored while it reads bored (the facecam's label says
@@ -179,7 +179,7 @@ export function interestWhy(s: GameState, up = false): Why | null {
   // Nobody is sent off an excited chat's Deadwatch, which is free, to burn money at the machine.
   const thrilled = main === 'deadwatch' && a.excitement.level >= T.exciteMissed
   const sources = (Object.keys(PANE_OF) as Source[]).filter(
-    (x) => windowOf(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha'),
+    (x) => hasPane(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha'),
   )
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
   // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.

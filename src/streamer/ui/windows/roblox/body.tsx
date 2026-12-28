@@ -361,7 +361,7 @@ function HowToPlay({ tier, focused, nudge }: { tier: Tier; focused: boolean; nud
   )
 }
 
-export default function RobloxBody({ cells, focused }: BodyProps) {
+export default function RobloxBody({ form, focused }: BodyProps) {
   const s = useGame()
   const pt = s.build.playtest
   const [nudge, setNudge] = useState(0)
@@ -378,9 +378,9 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
     return does !== null
   })
   const report = lastReport(s)
-  const roomy = cells.w >= 5 && cells.h >= 4
+  const roomy = form === 'whole' || form === 'wide'
   return (
-    <div className={`sm-roblox${pt ? ' playing' : ''}`} data-cols={cells.w}>
+    <div className={`sm-roblox${pt ? ' playing' : ''}`}>
       {pt ? (
         <Play
           key={pt.seed}

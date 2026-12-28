@@ -2,14 +2,14 @@
 // window of that kind (chat, gacha, deadwatch, terminal, roblox, inbox, facecam), with no edit here: a new one adds
 // their folder and their app shows up in its windows. A kind with no body yet shows a labelled placeholder.
 import type { ComponentType } from 'react'
-import { KINDS } from '../../sim/systems/desk'
+import { PANE_KINDS } from '../../sim/systems/desk'
 import type { PaneKind } from '../../sim/systems/desk/types'
 import { Placeholder } from './Placeholder'
 import type { BodyProps } from './types'
 
 const FOUND = import.meta.glob<{ default: ComponentType<BodyProps> }>('./*/body.tsx', { eager: true })
 
-const isKind = (x: string): x is PaneKind => x in KINDS
+const isKind = (x: string): x is PaneKind => (PANE_KINDS as readonly string[]).includes(x)
 
 /** The folder a body file sits in: './facecam/body.tsx' is 'facecam'. */
 export const kindOfPath = (path: string): string => path.replace(/^\.\//, '').replace(/\/body\.tsx$/, '')

@@ -207,8 +207,6 @@ function scene(s: GameState, src: Source): ByMood {
       return SCENE_CHAT.justChatting
     case 'inbox':
       return SCENE_CHAT.inbox
-    case 'other':
-      return SCENE_CHAT.clutter
     case 'empty':
       return dayOne(s) ? SCENE_CHAT.justChatting : reading(s) ? NEW_MODEL_CHAT : SCENE_CHAT.empty // on day 1 he fills it himself
   }

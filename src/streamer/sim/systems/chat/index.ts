@@ -41,7 +41,7 @@ import { dayOne } from '../../dayOne'
 import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump, feedAudience, openMoment, sourceValue, viewerBurst, wantedOnAir } from '../audience'
-import { windowOf } from '../desk'
+import { hasPane } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { earn } from '../money'
 import { SENSES } from '../senses'
@@ -243,7 +243,7 @@ function demandWant(s: GameState): Want | null {
   let best: Want | null = null
   let bestValue = sourceValue(s, main) * CHAT.demandEdge
   for (const [want, w] of Object.entries(WANT_SOURCE) as [Want, { src: Source; pane: PaneId }][]) {
-    if (sh[w.src] >= CHAT.demandShare || !windowOf(s.desk, w.pane)) continue
+    if (sh[w.src] >= CHAT.demandShare || !hasPane(s.desk, w.pane)) continue
     const v = wantedOnAir(s, w.src)
     if (v > bestValue) {
       best = want

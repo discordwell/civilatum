@@ -248,12 +248,15 @@ export const hudUnit = (w: number, h: number): number => Math.max(0.62, Math.min
  * Where the HUD's three corners are, in the picture's pixels: the round, the score, the downs and the streak top left, the health bottom left,
  * the gun bottom right. A look draws each inside its box, and the desk keeps the facecam off them (ui/desk/camFit.ts).
  */
-export function hudBoxes(w: number, h: number): { round: Box; health: Box; gun: Box } {
+/** `cover`: your face over the picture. Standing on the gun's corner, it sends the gun's box to the health's side. */
+export function hudBoxes(w: number, h: number, cover: Box | null = null): { round: Box; health: Box; gun: Box } {
   const u = hudUnit(w, h)
+  const gun = { x: w - 180 * u, y: h - 70 * u, w: 180 * u, h: 70 * u }
+  const covered = cover !== null && cover.x < gun.x + gun.w && cover.x + cover.w > gun.x && cover.y + cover.h > gun.y
   return {
     round: { x: 0, y: 0, w: 190 * u, h: 112 * u },
     health: { x: 0, y: h - 58 * u, w: 210 * u, h: 58 * u },
-    gun: { x: w - 180 * u, y: h - 70 * u, w: 180 * u, h: 70 * u },
+    gun: covered ? { ...gun, x: 218 * u } : gun,
   }
 }
 

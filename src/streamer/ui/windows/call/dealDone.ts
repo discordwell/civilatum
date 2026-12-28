@@ -1,11 +1,11 @@
-// The deal that settled just now, for the frame's edge to say so for a moment where its tag was (play3: a read was
-// paid and the strip went back to how it was, nothing visible changed). The toast says it too, but over chat.
+// The deal that settled just now, for chat's foot to say so for a moment where its line was (play3: a read was
+// paid and the strip went back to how it was, nothing visible changed).
 import { AD_TEXT, INBOX_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { GameState } from '../../../sim/types'
 import { fmtMoney } from '../../format'
 import { onEvents } from '../../store'
 
-/** How long the edge says it, in stream seconds. */
+/** How long it says so, in stream seconds. */
 export const DONE_SEC = 5
 
 let done: { text: string; paid: boolean; day: number; sec: number } | null = null

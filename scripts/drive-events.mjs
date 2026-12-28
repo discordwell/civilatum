@@ -68,8 +68,8 @@ await S(() => {
   window.streamer.refresh()
 })
 await run(0.4)
-const tag = await page.locator('.sm-edge-tag.buzz').textContent().catch(() => '')
-check(/Guest.*Potoooooooo drops by when this fills/.test(tag ?? ''), `the meter's tag names the next guest ("${tag}")`)
+const tag = await page.locator('.sm-deal.meter').textContent().catch(() => '')
+check(/Potoooooooo drops by when this fills/.test(tag ?? ''), `the meter's line names the next guest ("${tag}")`)
 await shot('01-meter-on-the-frame')
 
 // ---------- the first guest's email ----------
@@ -84,8 +84,8 @@ const invite1 = await state(() => {
   return s.inbox.mail.find((m) => m.kind === 'invite' && m.state === 'unread')?.def ?? null
 })
 check(invite1 === 'invite-Potoooooooo', `the meter full brings Potoooooooo's email (${invite1})`)
-const sentTag = await page.locator('.sm-edge-tag.buzz').textContent().catch(() => '')
-check(/email is in/.test(sentTag ?? ''), `the tag counts down the email ("${sentTag}")`)
+const door = await page.locator('[data-invite]').textContent().catch(() => '')
+check(/Potoooooooo/.test(door ?? '') && /\d:\d\d/.test(door ?? ''), `the guest at the door counts down ("${door}")`)
 await page.keyboard.press('Alt+Digit9')
 await S(() => {
   const s = window.streamer.getState()
@@ -99,12 +99,12 @@ await run(0.3)
 check(await state(() => window.streamer.getState().guests.visit?.guest === 'Potoooooooo'), 'Enter accepts: Potoooooooo is on call')
 check(await state(() => window.streamer.getState().money.credit >= 14000), 'the token credit lands')
 
-// Code on stream: the terminal fills the frame; one call tile; the guest's line answered by a click.
+// Code on stream: the terminal fills the frame; one guest; the guest's line answered by a click.
 await page.keyboard.press('Alt+Digit4')
 await page.keyboard.press('Alt+Enter')
 await run(1)
-check((await page.locator('.sm-call-tile').count()) === 1, 'one guest, one call tile')
-await page.waitForSelector('.sm-call-line', { timeout: 8000 })
+check((await page.locator('.sm-guest').count()) === 1, 'one guest on the stream')
+await page.waitForSelector('.sm-ask.guest', { timeout: 8000 })
 await shot('03-potoooooooo-on-call')
 const answered = () => state(() => window.streamer.getState().guests.today.answered)
 const a0 = await answered()
@@ -112,10 +112,10 @@ const right = await state(() => {
   const s = window.streamer.getState()
   return s.guests.visit.open ? 0 : -1
 })
-await page.click(`.sm-call-line .replies button >> nth=${right === 0 ? 1 : 0}`)
+await page.click(`.sm-ask.guest li >> nth=${right === 0 ? 1 : 0}`)
 await run(0.3)
 check((await state(() => window.streamer.getState().guests.today.answered + window.streamer.getState().guests.today.misread)) > a0, 'a click on a reply answers the line')
-await page.waitForSelector('.sm-call-line', { timeout: 25000 })
+await page.waitForSelector('.sm-ask.guest', { timeout: 25000 })
 await run(0.3)
 await shot('04-potoooooooo-second-line')
 const terminalBest = await state(() => {
@@ -156,9 +156,9 @@ await page.keyboard.press('Enter')
 await S(() => window.streamer.act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })) // code stays on stream
 await run(1)
 check(await state(() => window.streamer.getState().guests.visit?.guest === 'trq212'), 'trq212 is on call')
-await page.waitForSelector('.sm-call-line', { timeout: 8000 })
+await page.waitForSelector('.sm-ask.guest', { timeout: 8000 })
 await shot('06-trq212-on-call')
-await page.click('.sm-call-line .replies button >> nth=0')
+await page.click('.sm-ask.guest li >> nth=0')
 await run(0.3)
 await S(() => {
   const s = window.streamer.getState()
@@ -167,7 +167,7 @@ await S(() => {
 await run(5)
 
 // ---------- every mail answered within a day ----------
-// Two mails arrive now: one waits "due today"; near the end of the stream the inbox counts down its last minute.
+// Two mails arrive now: one waits "due today"; near the end of the stream the letter counts down its last minute.
 await S(() => {
   const s = window.streamer.getState()
   s.inbox.nextAt = s.clock.sec + 0.2
@@ -184,17 +184,14 @@ await S(() => {
 })
 if ((await page.locator('[data-inbox]').count()) === 0) await page.keyboard.press('Alt+Digit9') // bring the inbox up
 await run(0.3)
-const dueToday = await page.locator('.sm-mail-dueby.today').count()
-check(dueToday > 0, `waiting mail says "due today" (${dueToday})`)
-await shot('07-inbox-due-today')
 await S(() => {
   const s = window.streamer.getState()
   s.clock.sec = 318
 })
 await talk()
 await run(0.6)
-const rings = await page.locator('.sm-mail-due').count()
-check(rings > 0, `in the stream's last minute the inbox counts down (${rings})`)
+const rings = await page.locator('.sm-letter header em').count()
+check(rings > 0, `in the stream's last minute the letter counts down (${rings})`)
 await shot('08-inbox-last-minute')
 // Let them lapse: the stream ends with mail unanswered.
 await S(() => {
@@ -211,9 +208,9 @@ const waiting = await state(() => {
 })
 check(waiting === 0, 'no mail outlives its day')
 await run(0.6)
-const summary = await page.locator('.sm-sum').textContent()
-check(/went unanswered/.test(summary ?? ''), 'the summary counts the mail that lapsed')
-check(/trq212 on call/.test(summary ?? ''), 'the summary names the day\'s guest')
+const summary = await page.locator('.sm-night').textContent()
+check(/MAIL UNANSWERED/.test(summary ?? ''), 'the receipt counts the mail that lapsed')
+check(/GUEST ANSWERED/.test(summary ?? ''), 'the receipt has the guest')
 await shot('09-summary')
 
 await browser.close()

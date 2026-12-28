@@ -1,207 +1,119 @@
-/* The facecam: a cartoon under a soft key light, its expression tag bottom-left, the mic level bottom-right. */
+/* Your face: cut out over the stream, or with it to itself. */
 .sm-facecam {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  container: cam / size;
-  background: radial-gradient(90% 80% at 50% 30%, #2d5157, #102429 70%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 .sm-face {
   position: absolute;
   inset: 0;
 }
-.sm-face-tag {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: var(--sm-r-pill);
-  background: rgba(6, 15, 18, 0.78);
-  backdrop-filter: blur(8px);
-  font-weight: 700;
-  font-size: var(--t-11);
-  white-space: nowrap;
+[data-cut] [data-room],
+[data-cut] [data-part^='spark'],
+[data-cut] [data-part='shout'] {
+  display: none;
 }
-.sm-face-tag::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--sm-text-3);
-}
-.sm-face-tag[data-expr='happy']::before {
-  background: var(--sm-hype-2);
-}
-.sm-face-tag[data-expr='frustrated']::before {
-  background: var(--sm-bad);
-}
-.sm-face-tag[data-expr='bored']::before {
-  background: var(--sm-cold);
-}
-.sm-face-meter {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: flex;
-  align-items: flex-end;
-  height: 22px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  background: rgba(6, 15, 18, 0.7);
-}
-/* The top band: the keys' hint at the left, the bubble at the right; a bubble with no room beside the hint wraps under
-   it, so neither lies over the other. */
+/* What you say, over your head. */
 .sm-face-top {
   position: absolute;
-  left: 8px;
-  right: 10px;
-  top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 92%;
+  display: grid;
+  justify-items: center;
   gap: 6px;
   pointer-events: none;
 }
-.sm-face-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px 0 4px;
-  border-radius: var(--sm-r-pill);
-  background: rgba(6, 15, 18, 0.78);
-  font-weight: 650;
-  font-size: var(--t-11);
-  color: var(--sm-text-2);
-  white-space: nowrap;
+.sm-facecam .sm-face-top {
+  bottom: auto;
+  top: 6%;
 }
-.sm-face-hint .sm-key {
-  min-width: 18px;
-  height: 16px;
-  padding: 0 4px;
-  color: var(--sm-text);
-}
-/* Dead air: the speech bubble with nothing in it. */
-.sm-face-dots {
-  margin: 4px 4px 0 auto;
-  padding: 2px 10px 6px;
-  border-radius: 12px 12px 12px 3px;
-  background: #fff;
-  color: #0b1a1e;
-  font-weight: 900;
-  font-size: var(--t-18);
-  line-height: 1;
-  letter-spacing: 0.08em;
-  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
-}
-/* A call-out: the bubble says the line (the broadcast hears it). */
 .sm-face-says {
-  margin: 2px 0 0 auto;
   max-width: 100%;
-  padding: 4px 9px 5px;
-  border-radius: 12px 12px 12px 3px;
+  padding: 6px 12px 7px;
+  border-radius: 14px 14px 14px 4px;
   background: #fff;
   color: #0b1a1e;
-  font-weight: 850;
-  font-size: var(--t-12);
-  line-height: 1.15;
-  text-transform: uppercase;
-  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  font-weight: 800;
+  font-size: var(--t14);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
   animation: sm-face-says 160ms ease-out both;
 }
-/* A typed line's words as they are said, in the player's own capitals. */
-.sm-face-says.typed {
-  text-transform: none;
+.sm-face-says.callout {
+  text-transform: uppercase;
 }
-.sm-face-says.typed.shout {
+.sm-face-says.shout {
   background: var(--sm-hype-2);
+}
+.sm-face-says.dots {
+  padding: 0 12px 8px;
+  font-weight: 900;
+  font-size: var(--t20);
+  line-height: 1;
+  letter-spacing: 0.08em;
 }
 @keyframes sm-face-says {
   from {
     opacity: 0;
-    transform: scale(0.8);
-    transform-origin: 0 100%;
+    transform: translateY(5px) scale(0.96);
   }
 }
-/* Filling the stream, the cam runs under the frame's own keys (desk/AirHint.tsx): the bubble starts below them. */
-.sm-facecam.big .sm-face-top {
-  top: 36px;
+.sm-face-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 99px;
+  background: rgba(6, 15, 18, 0.86);
+  font-weight: 700;
+  font-size: var(--t14);
+  color: #fff;
+  white-space: nowrap;
 }
-.sm-facecam.big .sm-face-says {
-  margin: 8px 8px 0 auto;
-  font-size: var(--t-18);
+
+/* The mood a light wants (user, 2026-12-22: "green when you're expected to be happy and red when you're expected to be
+   angry"). */
+.sm-mood {
+  position: absolute;
+  right: 7%;
+  top: 4%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: calc(var(--t32) * 1.9);
+  padding: 0 14px 0 12px;
+  border-radius: 13px;
+  --ink: #d3142a;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.6);
+  font-size: var(--t32);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  white-space: nowrap;
 }
-.sm-facecam.big .sm-face-tag {
-  height: 28px;
-  font-size: var(--t-14);
-  left: 14px;
-  bottom: 14px;
+.sm-mood.happy {
+  --ink: #0b7a49;
 }
-.sm-facecam.big .sm-face-dots {
-  margin: 12px 14px 0 auto;
-  font-size: var(--t-36);
+.sm-mood.right {
+  color: #fff;
+  background: var(--ink);
 }
-/* A cam drawn small (camFit narrows it beside a game's play, or keeps it short): the bubble keeps to two short lines
-   across the top of the picture, over the hair and never the eyes (verify-desk-w3k-r1: at 104x156 beside Gacha Gamblor's drop "ONE MORE
-   BALL. ONE MORE" took four lines and hid the face), and the keys' hint gives the band to the bubble while it speaks. */
-@container cam (max-width: 180px) or (max-height: 120px) {
-  .sm-face-top {
-    left: 4px;
-    right: 4px;
-    top: 4px;
-    flex-wrap: nowrap;
-  }
-  .sm-face-top:has(.sm-face-says, .sm-face-dots) .sm-face-hint {
-    display: none;
-  }
-  .sm-face-says {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    margin: 0 0 0 auto;
-    /* The bubble's padding as a white border: a third line would show in padding, which the clamp does not clip. */
-    padding: 0;
-    border: solid #fff;
-    border-width: 2px 6px 3px;
-    border-radius: 9px 9px 9px 3px;
-    font-size: 10px;
-    line-height: 1.1;
-  }
-  .sm-face-dots {
-    margin: 0 0 0 auto;
-    padding: 1px 6px 4px;
-    font-size: 12px;
-  }
+.sm-mood .sm-ring {
+  width: var(--t32);
+  height: var(--t32);
+  background: conic-gradient(currentColor calc(var(--left) * 360deg), color-mix(in srgb, currentColor 25%, transparent) 0);
+  -webkit-mask: radial-gradient(circle, transparent 46%, #000 49%);
+  mask: radial-gradient(circle, transparent 46%, #000 49%);
 }
-/* A cam shrunk short (over a playtest it keeps to the sky): one line. */
-@container cam (max-height: 90px) {
-  .sm-face-says {
-    -webkit-line-clamp: 1;
-  }
-}
-/* The facecam part page draws each face in a sample of its window body. */
-.sm-face-sample {
-  position: relative;
-  margin: 0;
-  overflow: hidden;
-  border-radius: var(--sm-r-window);
-}
-/* Drawn small over a game's play (desk/camFit.ts, Win's .small and .tiny): the mood's word goes before it would lie
-   under the mic's bars, and the face keeps the room. The face itself shows the mood. */
-.sm-win.cam.small .sm-face-tag {
-  left: 5px;
-  bottom: 5px;
-}
-.sm-win.cam.small .sm-face-meter {
-  right: 5px;
-  bottom: 5px;
-}
-.sm-win.cam.tiny .sm-face-tag {
-  display: none;
+.sm-mood .sm-cap {
+  color: #fff;
+  background: var(--ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  font-size: var(--t20);
 }

@@ -8,7 +8,7 @@
 import type { MusicInputs } from '../../../ui/audio/mix'
 import { CLOCK } from '../../sim/systems/clock'
 import type { GameState } from '../../sim/types'
-import { LEAVING_LINE } from '../live/TopBar'
+import { NEAR_ZERO } from '../live/WhyLine'
 import { CUES } from './sounds'
 import type { CueId } from './sounds'
 
@@ -61,12 +61,11 @@ function byName(ev: AnyEvent, s: GameState): Cue[] {
 /** The cues one sim event makes. */
 export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
   if (ev.type === 'agents/moment' && (ev.kind === 'crash' || ev.kind === 'oneshot')) return [{ id: ev.kind }]
+  if (ev.type === 'inbox/arrived') return [{ id: 'toast' }]
   if (!KNOWN.has(ev.type.split('/')[0]!)) return byName(ev, s)
   switch (ev.type) {
     case 'desk/cut':
       return [{ id: 'cut' }]
-    case 'desk/refused':
-      return [{ id: 'refuse' }]
     case 'clock/live':
       return [{ id: 'goLive' }]
     case 'clock/end':
@@ -94,15 +93,14 @@ const MAX_AT_ONCE = 3
 
 /**
  * The cues of one moment (one act, one tick) that play: each once, the most important first. A toast's chime is
- * dropped when the event behind it makes its own sound, and a window's tock when it also cut the frame or was refused.
+ * dropped when the event behind it makes its own sound, and a window's tock when it also cut the stream.
  */
 export function mergeBatch(cues: Cue[]): Cue[] {
   const seen = new Set<CueId>()
   const one = cues.filter((c) => !seen.has(c.id) && seen.add(c.id))
   const quiet = one.some((c) => c.id !== 'toast' && c.id !== 'toastBad')
-  const cutOrNo = seen.has('cut') || seen.has('refuse')
   return one
-    .filter((c) => !(quiet && (c.id === 'toast' || c.id === 'toastBad')) && !(cutOrNo && c.id === 'snap'))
+    .filter((c) => !(quiet && (c.id === 'toast' || c.id === 'toastBad')) && !(seen.has('cut') && c.id === 'snap'))
     .sort((a, b) => (CUES[b.id].prio ?? 1) - (CUES[a.id].prio ?? 1))
     .slice(0, MAX_AT_ONCE)
 }
@@ -129,8 +127,8 @@ export function warningOf(s: GameState): Warning {
   if (s.clock.phase !== 'live' || s.clock.paused || s.clock.day === 1) return QUIET
   const a = s.audience
   if (a.deadSec > 0) return { level: 1, period: 0.55, countdown: Math.floor(a.deadSec) }
-  if (a.interest >= LEAVING_LINE) return QUIET
-  const level = Math.min(1, Math.max(0, 1 - a.interest / LEAVING_LINE))
+  if (a.interest >= NEAR_ZERO) return QUIET
+  const level = Math.min(1, Math.max(0, 1 - a.interest / NEAR_ZERO))
   return { level, period: 1.35 - 0.65 * level, countdown: null }
 }
 

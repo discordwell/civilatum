@@ -1,5 +1,5 @@
 // One sponsor's string as a line of text with its progress: what it asks, how far along it is, and the time left. The
-// inbox shows it under the mail it came from; the call layer shows it on the frame's edge, where the stream is.
+// inbox shows it under the mail it came from, chat's column over the Say box.
 import { AD_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { DealSource } from '../../../content/mail'
 import { READ_TEXT } from '../../../content/screens'
@@ -8,7 +8,6 @@ import { handsOnGame } from '../../../sim/systems/senses'
 import type { Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
 import type { PaneId } from '../../../sim/systems/desk/types'
-import { zoneToMeet } from '../../desk/AirHint'
 import { fmtMoney, fmtTimer } from '../../format'
 import { altCap, keyCap } from '../../KeyCap'
 import { act, getState } from '../../store'
@@ -47,16 +46,9 @@ export function startAdRead(): void {
 /** The pane whose key puts a deal's source where the stream is: a game's own window, or the first terminal. */
 const PANE_OF: Record<DealSource, PaneId> = { gacha: 'gacha', deadwatch: 'deadwatch', terminal: 'term:1', roblox: 'roblox' }
 
-/**
- * What meets a deal that is short (play-w3f: the tracker read "45% (needs 50%)" and nothing more): the source's key,
- * then the half of the frame the frame's own hint offers it, or the whole frame when no half meets the share.
- */
-function meetBy(s: GameState, source: DealSource, share: number): string {
-  const zone = zoneToMeet(s, PANE_OF[source], source, share)
-  return (zone === '↵' ? AD_TEXT.shortFill : AD_TEXT.shortHalf)
-    .replace('{key}', keyCap(PANE_OF[source]))
-    .replace('{zone}', altCap(zone))
-}
+/** What meets a deal that is short: the source's key, then half of the stream. */
+const meetBy = (source: DealSource): string =>
+  AD_TEXT.shortHalf.replace('{key}', keyCap(PANE_OF[source])).replace('{zone}', altCap('←'))
 
 /** How far along a deal is, 0..1. */
 export function dealProgress(d: Deal): number {
@@ -69,7 +61,7 @@ export function dealProgress(d: Deal): number {
  * During a read, the key that talks it from where the keys are (play-first10: "Talk it on stream" named none): T
  * while a game has the keys (a call-out counts once the hands play it), the Say box's Enter while chat has them (the
  * slogan is in the box), else chat's key. With a microphone on, talking aloud does it too: "or" after the slogan, and
- * "say it or" after the sponsor's name on the frame's edge (verify-desk-w3k-r1: "JUICER Energy ad or type it").
+ * "say it or" after the sponsor's name at the foot of chat (verify-desk-w3k-r1: "JUICER Energy ad or type it").
  */
 function TalkKey({ s, compact }: { s: GameState; compact: boolean }) {
   const mic = s.senses.config.mic === 'off' ? '' : compact ? READ_TEXT.aloud : 'or '
@@ -106,7 +98,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
   const pays = fmtMoney(deal.pays)
   const bar = <i className="sm-deal-bar" style={{ ['--p' as string]: dealProgress(deal).toFixed(3) }} />
   if (deal.kind === 'adRead') {
-    // On the frame's edge, whose read it is (the slogan is in the Say box, which has come to the front: startAdRead);
+    // At the foot of chat, whose read it is (the slogan is in the Say box under it);
     // in the inbox, the slogan. Both with the read's clock (play3: the strip folded the read away, clock and all).
     if (deal.reading)
       return (
@@ -123,7 +115,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
         </span>
       )
     // The whole line starts the read, its button included (play-first10: three clicks on the strip's words did
-    // nothing; only the button, half under the frame's edge, did).
+    // nothing; only the button did).
     return (
       <span
         className={`sm-deal${live ? ' go' : ''}`}
@@ -151,7 +143,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
           {def.from.name} · {SOURCE_NAME[deal.source]} at {share}% (needs {need}%) · {Math.floor(deal.run)}/
           {deal.seconds} s · {pays}
         </span>
-        {short && <span className="warn">{meetBy(s, deal.source, deal.share)}</span>}
+        {short && <span className="warn">{meetBy(deal.source)}</span>}
         {waiting && <span className="left">start within {fmtTimer(dealLeft(s, deal)!)}</span>}
         {bar}
       </span>

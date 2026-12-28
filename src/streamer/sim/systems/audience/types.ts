@@ -85,7 +85,7 @@ export interface AudienceDay {
   liveSec: number
   interestSec: number // interest x seconds: the day's average is interestSec / liveSec
   viewerSec: number
-  shareSec: Record<Source, number> // seconds of the frame each source held, weighted by its share
+  shareSec: Record<Source, number> // seconds of the stream each source held, weighted by its share
   moments: number
   reacted: number
   missed: number // big moments (size 3 or more) nobody reacted to
@@ -101,8 +101,7 @@ export interface AudienceState {
   viewers: number
   fans: number // carry over between days
   ent: number // S, the stream's entertainment this tick
-  share: Record<Source, number> // what the frame showed this tick (onAir)
-  faceOnAir: boolean
+  share: Record<Source, number> // what the stream showed this tick (onAir)
   novelty: Novelty
   excitement: Excitement
   codeOpen: number // code novelty when today's stream opened

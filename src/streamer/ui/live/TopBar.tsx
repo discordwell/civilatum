@@ -1,40 +1,27 @@
-// The top bar (look.md section 9): 44 px of glass that nothing covers. Left to right: LIVE and the uptime, viewers,
-// interest with its 20 line and where it is heading, money and its rate, the build, the terminals waiting on you (and
-// chat's asks while its tray is out of sight), the minimized windows, the four layouts, the senses, and the clock.
+// The top bar. Left to right: LIVE, chat's interest (the biggest), viewers, money, the line that says what to do about it,
+// and at the right, small, the four layouts, the senses, the sound and the clock.
 import { useEffect, useRef, useState } from 'react'
-import { WHY_TEXT } from '../../content/screens'
+import type { CSSProperties, ReactNode } from 'react'
 import { useChannel } from '../../identity/record'
-import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import { clockLabel } from '../../sim/systems/clock'
-import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
-import { firstDesk } from '../../sim/dayOne'
+import { layoutOf } from '../../sim/systems/desk'
+import type { LayoutSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { presetActions } from '../desk/fill'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
-import { KeyCap } from '../KeyCap'
-import { iconOf, PANE_KEY, paneTitle } from '../panes'
 import { GearPanel } from '../senses/GearPanel'
 import { isFailed, useSenses } from '../senses/bridge'
 import type { SenseKind } from '../senses/bridge'
-import { act, getState } from '../store'
-import { toast } from '../toasts'
-import { MicBars } from './MicBars'
+import { act } from '../store'
 import { SoundButton } from './SoundButton'
-import { FastChip, ProjectMeter } from './ProjectMeter'
-import { WaitingChips, anyWaits, showsPresets, showsStrip, useRoom } from './Waiting'
 import { ExcitementLine, NEAR_ZERO, WhyLine, excitementShown, useWhy } from './WhyLine'
 
-/** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Deadwatch. */
-export const LEAVING_LINE = NEAR_ZERO
 /**
  * "Burned in" shows when the money would run out within this long at the current burn. It read "Broke in" until (user,
  * 2026-12-21) "You're role-playing as a millionaire, highly successful streamer": spent, not ruined.
  */
 const BROKE_WARN_SEC = 60
-/** Hold a layout this long to save the current one into it, as a right-click does. */
-const HOLD_MS = 600
 
 /**
  * Seconds until the money runs out at the current net rate, or null when it is not running out. Not while jobs are on
@@ -48,193 +35,105 @@ export function brokeIn(s: GameState): number | null {
   return net < -1e-6 ? m.balance / -net : null
 }
 
-function Interest({ s }: { s: GameState }) {
-  const a = s.audience
-  const live = s.clock.phase === 'live'
-  const leaving = live && a.deadSec > 0
-  // Day 2's opening grace holds the needle where it opened, so the bar prints no fall while it runs (verify-day1-w3h:
-  // "-0.4/s" under a needle that never moved, the frame saying "Chat waits").
-  const grace = live && firstDesk(s) && s.clock.sec < AUDIENCE.firstDeskGraceSec
-  const rate = grace ? Math.max(0, interestRate(s)) : interestRate(s)
-  const tone = a.interest >= 80 ? 'hot' : a.interest < LEAVING_LINE ? 'cold' : ''
-  const why = useWhy(s)
-  const excited = excitementShown(s)
-  // Day 1's floor holds the needle: the rate says so where it would read "+0.0/s" (play-first10: five minutes at 10).
-  const floor = floorOf(s)
-  const held = live && !grace && floor > 0 && rate === 0 && a.interest <= floor + 1e-6
+export function Interest({ s }: { s: GameState }) {
+  const at = Math.max(0, Math.min(100, s.audience.interest))
   return (
-    <span
-      className={`sm-bar-cell sm-interest${why || excited !== null ? ' why' : ''}${leaving ? ' leaving' : ''}`}
-      data-cell="interest"
-    >
-      {/* While chat leaves, the countdown takes the label's room: the bar says what it is. */}
-      {!leaving && <span className="sm-bar-label">Interest</span>}
-      <span className={`sm-interest-bar ${tone}`}>
-        <i style={{ width: `${Math.max(0, Math.min(100, a.interest))}%` }} />
-        <b style={{ left: `${LEAVING_LINE}%` }} />
+    <span className={`sm-interest${s.clock.phase === 'live' && s.audience.interest < NEAR_ZERO ? ' cold' : ''}`} data-cell="interest" style={{ '--at': at.toFixed(1) } as CSSProperties}>
+      <b>{Math.floor(at)}</b>
+      <span>
+        <small>Interest</small>
+        <i className="sm-meter">
+          <i />
+        </i>
       </span>
-      {leaving ? (
-        <span className="sm-bar-num down">Chat leaving {fmtTimer(AUDIENCE.deadSec - a.deadSec)}</span>
-      ) : (
-        <>
-          <span className="sm-bar-num">{Math.floor(a.interest)}</span>
-          <span className={`sm-bar-sub ${rate < -0.05 ? 'down' : rate > 0.05 ? 'up' : ''}`} data-floor={held || undefined}>
-            {held ? fillFloor(floor) : fmtRate(rate, false)}
-          </span>
-        </>
-      )}
-      {why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}
     </span>
   )
 }
-
-const fillFloor = (floor: number): string => WHY_TEXT.floor.replace('{floor}', String(floor))
 
 /**
  * Viewers, and while a long silence costs fans, how many have left in it so far (user, 2026-12-15: "You'll start
- * losing followers"). It reads like the bar's other warnings: a small red figure that goes the moment the player talks.
- * It hangs under the count rather than beside it, so the bar grows no wider while it shows (live.css, .sm-viewers).
+ * losing followers"): it goes the moment the player talks.
  */
-function Viewers({ s }: { s: GameState }) {
+export function Viewers({ s }: { s: GameState }) {
   const a = s.audience
   const lost = s.clock.phase === 'live' ? Math.round(a.silenceLoss) : 0
   return (
-    <span className={`sm-bar-cell sm-viewers${lost > 0 ? ' losing' : ''}`} data-cell="viewers" title="Viewers">
-      <Icon name="eye" className="dim" />
-      <span className="sm-bar-num">{fmtInt(a.viewers)}</span>
+    <span className="sm-num-cell" data-cell="viewers" title="Viewers">
+      <Icon name="eye" />
+      {fmtInt(a.viewers)}
       {lost > 0 && (
-        <span className="sm-bar-sub down" data-cell="fans-leaving" title="Fans leave while you say nothing. Talk.">
+        <small className="bad" data-cell="fans-leaving" title="Fans leave while you say nothing. Talk.">
           {MINUS}
           {fmtInt(lost)} fans
-        </span>
+        </small>
       )}
     </span>
   )
 }
 
-function Money({ s }: { s: GameState }) {
+export function Money({ s }: { s: GameState }) {
   const m = s.money
   const broke = brokeIn(s)
-  const warn = broke !== null && broke < BROKE_WARN_SEC
-  const net = m.rate.in - m.rate.out
   return (
-    <span className="sm-bar-cell" data-cell="money">
-      <span className="sm-bar-num">{fmtMoney(m.balance)}</span>
-      {warn ? (
-        <span className="sm-bar-sub down">Burned in {fmtTimer(broke)}</span>
-      ) : (
-        <span className={`sm-bar-sub ${net < -0.01 ? 'down' : net > 0.01 ? 'up' : ''}`}>{fmtRate(net, true)}</span>
-      )}
+    <span className="sm-num-cell" data-cell="money">
+      {fmtMoney(m.balance)}
+      {broke !== null && broke < BROKE_WARN_SEC ? <small className="bad">Burned in {fmtTimer(broke)}</small> : <small>{fmtRate(m.rate.in - m.rate.out, true)}</small>}
       {m.credit > 0 && (
-        <span className="sm-credit" title="Gifted tokens, spent before money">
-          <Icon name="bolt" size={10} />
+        <small className="credit" title="Gifted tokens, spent before money">
+          <Icon name="bolt" size={12} />
           {fmtCompact(m.credit)}
-        </span>
+        </small>
       )}
     </span>
   )
 }
 
-/** The strip shows this many chips; more minimized panes wait behind a "+N" chip, so the bar never overflows. */
-const STRIP_MAX = 2
+/** The four layouts, drawn: one thing, code and Gacha, a big one and a narrow one, your face. */
+const LAYOUTS: { name: string; draw: ReactNode }[] = [
+  { name: 'One thing fills the stream', draw: <rect x="3" y="3" width="16" height="10" rx="1" fill="currentColor" /> },
+  {
+    name: 'Half code, half Gacha',
+    draw: (
+      <>
+        <rect x="3" y="3" width="7.5" height="10" rx="1" fill="currentColor" />
+        <rect x="11.5" y="3" width="7.5" height="10" rx="1" fill="currentColor" opacity=".55" />
+      </>
+    ),
+  },
+  {
+    name: 'A game big, code beside it',
+    draw: (
+      <>
+        <rect x="3" y="3" width="10.5" height="10" rx="1" fill="currentColor" />
+        <rect x="14.5" y="3" width="4.5" height="10" rx="1" fill="currentColor" opacity=".55" />
+      </>
+    ),
+  },
+  {
+    name: 'Your face fills the stream',
+    draw: (
+      <>
+        <circle cx="11" cy="6.5" r="2.6" fill="currentColor" />
+        <path d="M5.5 13.5a5.5 4.5 0 0 1 11 0Z" fill="currentColor" />
+      </>
+    ),
+  },
+]
 
-/** Minimized panes, as chips with their key number: a click restores and focuses one (look.md 5). */
-function Strip({ s }: { s: GameState }) {
-  const [more, setMore] = useState(false)
-  const panes = s.desk.windows.filter((w) => w.minimized).flatMap((w) => w.tabs)
-  if (panes.length === 0) return null
-  const shown = panes.length > STRIP_MAX + 1 ? panes.slice(0, STRIP_MAX) : panes
-  const rest = panes.slice(shown.length)
-  const restore = (p: PaneId) => () => {
-    setMore(false)
-    act({ type: 'desk/restore', pane: p })
-  }
+function Layouts({ s }: { s: GameState }) {
+  const on = layoutOf(s.desk)
   return (
-    <nav className="sm-strip" aria-label="Minimized windows" data-cell="strip">
-      {shown.map((p) => (
-        <button key={p} className="sm-chip" title={`${paneTitle(p, s).title} (minimized)`} onClick={restore(p)}>
-          <span className="n">{PANE_KEY[p]}</span>
-          <Icon name={iconOf(p)} />
+    <nav className="sm-layouts" aria-label="Layouts" data-cell="layouts">
+      <kbd className="sm-cap shift">⇧</kbd>
+      {LAYOUTS.map(({ name, draw }, i) => (
+        <button key={i} className={on === i ? 'on' : ''} title={name} aria-label={name} onClick={() => act({ type: 'desk/layout', slot: i as LayoutSlot })}>
+          <svg viewBox="0 0 22 16" aria-hidden="true">
+            <rect x=".7" y=".7" width="20.6" height="14.6" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+            {draw}
+          </svg>
+          <span>{i + 1}</span>
         </button>
       ))}
-      {rest.length > 0 && (
-        <button
-          className="sm-chip more"
-          title="More minimized windows"
-          aria-expanded={more}
-          onClick={() => setMore(!more)}
-        >
-          +{rest.length}
-        </button>
-      )}
-      {more && rest.length > 0 && (
-        <span className="sm-menu sm-strip-menu" role="menu">
-          {rest.map((p) => (
-            <button key={p} role="menuitem" onClick={restore(p)}>
-              <Icon name={iconOf(p)} size={14} />
-              {paneTitle(p, s).title}
-              <KeyCap pane={p} />
-            </button>
-          ))}
-        </span>
-      )}
-    </nav>
-  )
-}
-
-/** A layout as a 12x8 thumbnail: windows grey, the frame outlined red. */
-export function Thumb({ layout }: { layout: DeskLayout }) {
-  const shown = layout.windows.filter((w) => !w.minimized && !w.tabs.includes('facecam'))
-  const f = layout.frame
-  return (
-    <span className="mini">
-      {shown.map((w, i) => (
-        <i key={i} style={{ gridArea: `${w.rect.r + 1} / ${w.rect.c + 1} / span ${w.rect.h} / span ${w.rect.w}` }} />
-      ))}
-      <i className="air" style={{ gridArea: `${f.r + 1} / ${f.c + 1} / span ${f.h} / span ${f.w}` }} />
-    </span>
-  )
-}
-
-function Presets({ s }: { s: GameState }) {
-  const held = useRef(0)
-  const save = (slot: PresetSlot): void => {
-    act({ type: 'desk/preset', slot, save: true })
-    toast({ title: `Layout saved to ${slot + 1}`, tone: 'good' })
-  }
-  return (
-    <nav className="sm-presets" aria-label="Layouts" data-cell="presets">
-      {s.desk.presets.map((layout, i) => {
-        const slot = i as PresetSlot
-        return (
-          <button
-            key={i}
-            className={`sm-preset${s.desk.lastPreset === slot ? ' on' : ''}`}
-            title={`${layout ? `Layout ${i + 1}` : 'Empty'}. Hold or right-click to save this layout here.`}
-            onPointerDown={() => {
-              window.clearTimeout(held.current)
-              held.current = window.setTimeout(() => {
-                held.current = -1
-                save(slot)
-              }, HOLD_MS)
-            }}
-            onPointerUp={() => {
-              if (held.current === -1) return
-              window.clearTimeout(held.current)
-              if (layout) presetActions(getState().desk, slot).forEach(act)
-            }}
-            onPointerLeave={() => window.clearTimeout(held.current)}
-            onContextMenu={(e) => {
-              e.preventDefault()
-              window.clearTimeout(held.current)
-              save(slot)
-            }}
-          >
-            {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
-            <span className="k">{i + 1}</span>
-          </button>
-        )
-      })}
     </nav>
   )
 }
@@ -244,7 +143,6 @@ function Presets({ s }: { s: GameState }) {
  */
 export function Senses({ s }: { s: GameState }) {
   const c = s.senses.config
-  const live = s.clock.phase === 'live'
   const st = useSenses()
   const [open, setOpen] = useState<SenseKind | null>(null)
   const box = useRef<HTMLSpanElement>(null)
@@ -270,22 +168,16 @@ export function Senses({ s }: { s: GameState }) {
   return (
     <span className="sm-senses" data-cell="senses" ref={box}>
       <button
-        className={`sm-sense-btn${open === 'voice' ? ' open' : ''}${problem('voice')}`}
+        className={`sm-sense-btn${c.mic === 'off' ? '' : ' on'}${open === 'voice' ? ' open' : ''}${problem('voice')}`}
         title={c.mic === 'off' ? 'Microphone off: type in chat to talk. Click to change it.' : 'Microphone'}
         aria-label="Microphone"
         aria-expanded={open === 'voice'}
         onClick={flip('voice')}
       >
-        <MicBars
-          level={s.senses.voice.level}
-          talking={live && s.senses.talking}
-          bars={5}
-          height={16}
-          off={c.mic === 'off'}
-        />
+        <Icon name="mic" />
       </button>
       <button
-        className={`sm-sense-btn sm-cam${c.camera ? '' : ' off'}${open === 'camera' ? ' open' : ''}${problem('camera')}`}
+        className={`sm-sense-btn${c.camera ? ' on' : ''}${open === 'camera' ? ' open' : ''}${problem('camera')}`}
         title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click to change it.'}
         aria-label="Camera"
         aria-expanded={open === 'camera'}
@@ -307,52 +199,34 @@ export function Senses({ s }: { s: GameState }) {
   )
 }
 
-/**
- * LIVE, the uptime, and under them the channel's name, as a streaming site heads its player (user, 2026-12-21: "I'd
- * like you to choose your channel name at the beginning"). The name takes the pill's width and no more, cut short
- * with an ellipsis, so a long one never moves the bar.
- */
-function Live({ s }: { s: GameState }) {
+/** LIVE; the uptime and the channel are its title. */
+export function Live({ s }: { s: GameState }) {
   const { name } = useChannel()
   return (
-    <span className="sm-live" data-cell="live">
-      <span className="sm-live-pill">
-        <span className="dot" />
-        LIVE <span className="t">{fmtUptime(s.clock.sec)}</span>
-      </span>
-      <span className="sm-live-name" title={name} data-channel data-nofit>
-        {name}
-      </span>
+    <span className="sm-live-pill" data-cell="live" title={`${name}, ${fmtUptime(s.clock.sec)}`}>
+      LIVE
     </span>
   )
 }
 
 export function TopBar({ s }: { s: GameState }) {
-  const nav = useRef<HTMLElement>(null)
-  const room = useRoom(nav)
-  // On a bar too full for the waiting chips, the minimized strip and then the layouts step aside for them: their keys
-  // still work (Waiting.tsx useRoom).
-  const waits = anyWaits(s)
+  const why = useWhy(s)
+  const excited = excitementShown(s)
   return (
     <header className="sm-bar">
       <Live s={s} />
-      <Viewers s={s} />
-      <span className="sm-bar-sep" />
       <Interest s={s} />
-      <span className="sm-bar-sep" />
+      <Viewers s={s} />
       <Money s={s} />
-      <FastChip s={s} />
-      <span className="sm-bar-sep" />
-      <ProjectMeter s={s} />
-      <span className="sm-bar-gap" />
-      <WaitingChips s={s} room={room} nav={nav} />
-      {(!waits || showsStrip(room)) && <Strip s={s} />}
-      {(!waits || showsPresets(room)) && <Presets s={s} />}
-      <span className="sm-bar-sep" />
-      <Senses s={s} />
-      <span className="sm-clock" data-cell="clock">
-        <span className="sm-bar-num">{clockLabel(s.clock.sec)}</span>
-        <span className="sm-bar-label">Day {s.clock.day}, ends 12 AM</span>
+      <span className="sm-bar-say">{why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
+      <span className="sm-bar-gear">
+        <Layouts s={s} />
+        <hr />
+        <Senses s={s} />
+      </span>
+      <span className="sm-clock" data-cell="clock" title="The stream ends at 12 AM">
+        <small>Day {s.clock.day}</small>
+        {clockLabel(s.clock.sec)}
       </span>
     </header>
   )
