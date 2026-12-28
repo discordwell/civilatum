@@ -1,7 +1,7 @@
 // The builds' HUD at the Roblox window's on-stream size, checked in headless Chrome: every run of text a player reads
 // is set at the HUD's smallest size or more (12 px at 590x400, 3% of the window's height, BuildView.css --u), no two
 // HUD blocks overlap, no text runs off the panel it is written on, nothing sits under your face in the bottom right corner, past
-// the window's edge or in the strip a window keeps for its own controls (floor=66, the Roblox window's Report a bug), and every
+// the window's edge or in the strip a window keeps for its own controls (floor=72, the Roblox window's Report a bug), and every
 // panel the bug check counts as cover (data-cover) is opaque.
 // Each case opens the part page, lets the bot play (but for the packing), and samples the HUD every 100 ms. Exits 1 on a failure.
 //
@@ -12,7 +12,7 @@ import { chromium } from 'playwright-core'
 const base = process.argv[2] ?? 'http://localhost:5446/'
 const [W, H] = (process.argv[3] ?? '1054x593').split('x').map(Number)
 const only = process.argv[4] ?? ''
-/** What your face has of the bottom right corner, in a window as tall as the stream (ui/desk/stream.ts underFace). */
+/** What your face has of the bottom right corner, in a window as tall as the stream (ui/desk/stream.ts roomIn). */
 const FACE = { w: Math.round(0.378 * H), h: Math.round(0.467 * H) }
 const MIN_PX = Math.min(18, Math.max(10, 0.03 * H))
 
@@ -48,7 +48,7 @@ const CASES = [
   // The bot files the stop card that keeps coming back, and the playtest's clock says the test is done.
   { name: 'trail west, a filed stop card holds the car', q: 'tier=trailWest&bugs=stopEverySecond&bot=1', secs: 40 },
   // The Roblox window during a playtest keeps 66 px along its bottom for its buttons (roblox.css).
-  { name: 'trail west, over the window buttons', q: 'tier=trailWest&bot=1&floor=66', secs: 20 },
+  { name: 'trail west, over the window buttons', q: 'tier=trailWest&bot=1&floor=72', secs: 20 },
   { name: 'car game, all bugs', q: 'tier=carGame&bugs=all&bot=1', secs: 20 },
   { name: 'cone rally, all bugs', q: 'tier=coneRally&bugs=all&bot=1', secs: 25 },
   { name: 'cone rally, clean', q: 'tier=coneRally&bot=1', secs: 25 },
@@ -56,13 +56,13 @@ const CASES = [
   { name: 'flip lot, score bugs', q: 'tier=flipLot&bugs=scoreNegative,everythingKickflip&bot=1', secs: 40 },
   { name: 'flip lot, clean', q: 'tier=flipLot&bot=1', secs: 30 },
   { name: 'last exit, packing', q: 'tier=lastExit', secs: 4 },
-  { name: 'last exit, packing over the window buttons', q: 'tier=lastExit&floor=66', secs: 4 },
-  { name: 'last exit, driving over the window buttons', q: 'tier=lastExit&bot=1&floor=66', secs: 20 },
+  { name: 'last exit, packing over the window buttons', q: 'tier=lastExit&floor=72', secs: 4 },
+  { name: 'last exit, driving over the window buttons', q: 'tier=lastExit&bot=1&floor=72', secs: 20 },
   { name: 'last exit, all bugs', q: 'tier=lastExit&bugs=all&bot=1', secs: 40 },
   { name: 'last exit, cards and dog', q: 'tier=lastExit&bugs=stopEverySecond,dogDriving,grandmaRoof&bot=1', secs: 40 },
   // On past the safe zone, where the playtest's clock says the stamps are kept and when the test ends.
   { name: 'last exit, clean', q: 'tier=lastExit&bot=1', secs: 100 },
-  { name: 'big cheese, all bugs', q: 'tier=bigCheeseBeta&bugs=all&bot=1&floor=66', secs: 40 },
+  { name: 'big cheese, all bugs', q: 'tier=bigCheeseBeta&bugs=all&bot=1&floor=72', secs: 40 },
   { name: 'big cheese, clean', q: 'tier=bigCheese&bot=1', secs: 100 },
 ]
 
