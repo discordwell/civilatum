@@ -110,8 +110,8 @@ export function rigTarget(input: PoseInput | null | undefined, asked: FaceMood, 
 }
 
 /**
- * How far a sticker's body slides against a tilt of `degrees`, so that a head `tall` over its pivot stays inside the
- * cut-out: a bored one leaned an ear out of the stream's edge.
+ * How far a body slides against a tilt of `degrees`, so that a head `tall` over its pivot stays inside the cut-out, or
+ * a room as narrow as half the stream: a bored one leaned an ear out of the stream's edge.
  */
 export const counterLean = (degrees: number, tall: number): number => -0.6 * tall * Math.sin((degrees * Math.PI) / 180)
 

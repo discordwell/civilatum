@@ -45,7 +45,8 @@
   left: var(--x);
   top: var(--rowTop);
   width: var(--sw);
-  height: var(--row);
+  --high: min(var(--row), calc(var(--t20) * 12)); /* no higher in a tall window */
+  height: var(--high);
   display: flex;
   align-items: center;
   gap: calc(var(--t20) * 1.2);
@@ -69,7 +70,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: calc(var(--row) * 0.055);
+  margin-bottom: calc(var(--high) * 0.055);
   font-size: var(--t12);
   color: var(--sm-ink-2);
 }
@@ -98,7 +99,7 @@
   text-wrap: balance;
 }
 .d1-say p {
-  margin: calc(var(--row) * 0.04) 0 0;
+  margin: calc(var(--high) * 0.04) 0 0;
   font-size: var(--t14);
   line-height: 1.3;
   color: var(--sm-ink-2);
@@ -156,7 +157,7 @@
 /* The games to pick are pictures of themselves. */
 .d1-game {
   position: relative;
-  height: calc(100% - var(--t14) * 1.8);
+  height: min(calc(100% - var(--t14) * 1.8), calc(var(--sw) * 0.19));
   aspect-ratio: 1.55;
   border-radius: 10px;
   overflow: hidden;
@@ -199,7 +200,7 @@
 .d1-phone {
   position: relative;
   flex: none;
-  height: calc(100% - var(--t14) * 2.2);
+  height: min(calc(100% - var(--t14) * 2.2), calc(var(--sw) * 0.2));
   aspect-ratio: 1.86;
   border: calc(var(--t12) * 0.55) solid #0b1214;
   border-left-width: calc(var(--t12) * 1.5);

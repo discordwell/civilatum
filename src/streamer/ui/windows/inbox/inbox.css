@@ -125,7 +125,8 @@
   white-space: pre-wrap;
 }
 .sm-sheet:has(.words:is([data-step='5'], [data-step='6'])) .from small,
-.sm-sheet:has(.words[data-step='6']) > .sm-stamp {
+.sm-sheet:has(.words[data-step='6']) > .sm-stamp,
+.sm-inbox:has(.top > :first-child .words[data-step='6']) .edge {
   display: none;
 }
 .sm-sheet .words[data-step='6'] {
@@ -455,6 +456,12 @@
 [data-low] .sm-letter .sm-sheet .words[data-step='6'] {
   margin: 0;
 }
+[data-low] .sm-letter .sm-sheet:has(.words[data-step='6']) footer {
+  gap: 6px;
+}
+[data-low] .sm-letter .sm-sheet:has(.words[data-step='6']) footer button {
+  padding: 0 9px;
+}
 [data-low] .sm-letter .sm-sheet header strong {
   font-size: calc(var(--t20) * 1.2);
 }
@@ -619,6 +626,15 @@
 .sm-inbox.narrow .sm-sheet .from b {
   font-stretch: 94%;
 }
+.sm-inbox.narrow .sm-sheet:has(.words[data-step='6']) {
+  padding-top: calc(var(--t14) * 0.8);
+}
+.sm-inbox.narrow .sm-sheet:has(.words[data-step='6']) .from b {
+  font-size: var(--t14);
+}
+.sm-inbox.narrow .sm-sheet .words[data-step='6'] {
+  margin-top: 4px;
+}
 .sm-inbox .sm-sheet .from small {
   height: auto;
   white-space: normal;
@@ -734,19 +750,19 @@
   --stamp: min(calc(var(--row) * 0.32), calc(var(--t20) * 4));
   background: #1f3036;
 }
-.sm-tile.mail::before {
+:is(.sm-tile, .sm-carried).mail::before {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(#2c434b, #263a41);
   clip-path: polygon(0 0, 100% 0, 50% 58%);
 }
-.sm-tile .flap {
+:is(.sm-tile, .sm-carried) .flap {
   position: absolute;
   inset: 0;
   filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
 }
-.sm-tile .flap::before {
+:is(.sm-tile, .sm-carried) .flap::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -756,7 +772,7 @@
 .sm-tile.mail:hover .flap::before {
   background: linear-gradient(#456670, #38545d);
 }
-.sm-tile.mail .sm-stamp {
+:is(.sm-tile, .sm-carried).mail .sm-stamp {
   position: absolute;
   z-index: 2;
   right: 14px;
@@ -804,9 +820,6 @@
   font-size: var(--t20);
 }
 /* One of three on each other, in a low row: one line, as the games over it have, the sum and who sends it, or who writes. */
-.sm-stack .sm-tile.mail {
-  container-type: size;
-}
 @container (max-height: 62px) {
   .sm-stack .sm-tile.mail .in {
     top: 0;
@@ -960,7 +973,7 @@
   }
 }
 /* A new one on top of the pile: its stamp lands. */
-.sm-tile.mail .sm-stamp {
+:is(.sm-tile, .sm-carried).mail .sm-stamp {
   animation: sm-stamp-lands 180ms ease-in;
 }
 @keyframes sm-stamp-lands {

@@ -14,6 +14,8 @@ export interface BuildViewProps {
    * meanwhile changes it (TestState stampable). Left out, the input's.
    */
   stampable?: readonly FeatureId[]
+  /** With these stamped too, can the game be published? The button at the top of Big Cheese is lit while it can. */
+  ships?: (stamps: readonly FeatureId[]) => boolean
   /** Called once, when the playtest ends: its goal, its cap, the storm, an empty tank or Esc. */
   onReport: (report: PlaytestReport) => void
   /** Moments for the stream as they happen, at most about once a second, and at once for a bug filed or the goal. */

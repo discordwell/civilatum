@@ -25,7 +25,7 @@ export const PICTURE: Screen = { w: 590, h: 400, covers: [] }
  * BuildView.css .bv-rearcam centres its label under it by the same sums.
  */
 export function mirrorRect(w: number, h: number): { x: number; y: number; w: number; h: number } {
-  const u = Math.min(18, Math.max(10, 0.03 * h))
+  const u = Math.min(18, Math.max(12, 0.03 * h))
   const mx = Math.round(Math.max(w * 0.36, w * 0.02 + 15 * u))
   const mw = Math.round(Math.min(w * 0.28, w - 8 - mx))
   return { x: mx, y: Math.round(h * 0.03), w: mw, h: Math.round(h * 0.13) }

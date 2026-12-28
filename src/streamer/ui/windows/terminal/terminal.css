@@ -213,12 +213,17 @@
   max-height: calc(100cqh - 16px);
   margin: 12px 0 4px;
   padding: calc(var(--t14) * 1.1);
+  container: place / inline-size;
   border-radius: 12px;
+  color: var(--sm-text);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, 0.75);
+  font-family: var(--sm-font);
+  font-stretch: 100%;
+}
+.tm-card.loud {
   color: var(--sm-ink);
   background: linear-gradient(#ffd45e, #ffbf2e);
   box-shadow: 0 0 60px -6px rgba(255, 200, 60, 0.55);
-  font-family: var(--sm-font);
-  font-stretch: 100%;
 }
 .tm-card-head {
   display: flex;
@@ -251,12 +256,12 @@
   height: 8px;
   border-radius: 4px;
   overflow: hidden;
-  background: rgba(20, 32, 31, 0.2);
+  background: color-mix(in srgb, currentColor 20%, transparent);
 }
 .tm-left i {
   display: block;
   height: 100%;
-  background: var(--sm-ink);
+  background: currentColor;
   transition: width 100ms linear;
 }
 /* No room for it beside your face: it takes the terminal, over your head. */
@@ -265,9 +270,14 @@
   z-index: 18;
   inset: 0 0 auto;
   border-radius: 0 0 12px 12px;
-  box-shadow: 0 0 60px -6px rgba(255, 200, 60, 0.55);
   font-family: var(--sm-font);
   font-stretch: 100%;
+}
+.sm-place.tm-whole:not(.loud) {
+  color: var(--sm-text);
+}
+.sm-place.tm-whole.loud {
+  box-shadow: 0 0 60px -6px rgba(255, 200, 60, 0.55);
 }
 .sm-term:has(> .tm-whole) > :is(.tm-top, .tm-foot),
 .sm-term.over:has(> .tm-whole) > .tm-log-box {

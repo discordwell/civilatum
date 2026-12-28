@@ -50,6 +50,7 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
     return !s.build.played.includes(s.build.tier) || features.some((f) => !s.build.features[f].stamped)
   },
   bitten: (s) => s.deadwatch.last?.hurt === true,
+  rides: (s) => !s.build.playtest?.showed.includes('mouseWalks'),
 }
 
 /** What `text` needs to be true: nothing for most lines. */

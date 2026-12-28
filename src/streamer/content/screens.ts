@@ -176,6 +176,7 @@ export const WHY_TEXT = {
     moveAim: 'move your aim', // autopilot: the view barely turned with someone to shoot
     fire: 'shoot at them', // autopilot: not one shot with someone to shoot
     free: 'Deadwatch is free',
+    freeBut: 'Deadwatch, and the deal is off', // broke, and a sponsor pays to keep it off
     play: 'play it',
     raise: 'raises the bet',
     gacha: 'Gacha Gamblor on',

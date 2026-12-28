@@ -25,8 +25,12 @@ export function asking(s: GameState): Asking[] {
   return out.sort((a, b) => RANK[a.why] - RANK[b.why] || (a.left ?? 0) - (b.left ?? 0))
 }
 
-/** The one that is loud: none while chat walks out (the number is) or a playtest has the hands. */
-export const loudOf = (s: GameState): PaneId | null => (leaving(s) !== null || s.build.playtest ? null : (asking(s)[0]?.pane ?? null))
+/** The one that is loud: none while chat walks out (the number is), under a light (its sign is) or while a playtest has the hands. */
+export const loudOf = (s: GameState): PaneId | null =>
+  leaving(s) !== null || s.lights.on || s.build.playtest ? null : (asking(s)[0]?.pane ?? null)
+
+/** Something is loud, so Spin is not gold. */
+export const hushed = (s: GameState): boolean => leaving(s) !== null || s.lights.on !== null || loudOf(s) !== null
 
 /** Seconds until the stream ends for want of a viewer, or null. */
 export function leaving(s: GameState): number | null {

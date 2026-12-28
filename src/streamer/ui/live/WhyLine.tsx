@@ -10,6 +10,7 @@ import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
 import { CLOCK } from '../../sim/systems/clock'
+import { breaksDeal } from '../../sim/systems/inbox'
 import { isBroke } from '../../sim/systems/money'
 import { deadwatchStatus } from '../../sim/systems/deadwatch'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
@@ -73,11 +74,14 @@ export function whySaid(s: GameState, w: Why): WhySaid {
  * the terminal said "On hold: out of money"), and then the line says that. It says it at any interest
  * (verify-screens-w3i-r3: "Code would hold chat better" on Deadwatch at interest 20 and over, while the code was on
  * hold for money): what the hands can do there does not wait for chat to be nearly gone.
+ * With a deal that Deadwatch would break, interest near 0 keeps the reason's own fix; with the money gone there is
+ * nothing else to show, and the line says what it costs (deskcheck3: the line sent a player to Deadwatch over a
+ * sponsor's "No Deadwatch on stream", and the deal was gone).
  */
 function wayBack(s: GameState, w: Why, said: WhySaid): WhySaid {
   const broke = isBroke(s)
   const hands = handsOnGame(s)
-  if (said.fix === WHY_TEXT.fix.free || hands === 'roblox') return said
+  if (said.fix === free(s) || hands === 'roblox') return said
   if (hands === 'deadwatch') {
     const costs = w.kind === 'empty' || (w.kind === 'better' && (w.source === 'terminal' || w.source === 'gacha'))
     const codeWaits = w.kind === 'better' && w.source === 'terminal' && stalledForMoney(s)
@@ -85,10 +89,12 @@ function wayBack(s: GameState, w: Why, said: WhySaid): WhySaid {
     const words = broke ? WHY_TEXT.noMoney : WHY_TEXT.codeWaits
     return handsPlaying(s) ? { words, keys: ['T'], fix: WHY_TEXT.fix.callout } : { words, keys: [], fix: WHY_TEXT.fix.shoot }
   }
-  const low = s.audience.interest < NEAR_ZERO && floorOf(s) === 0
+  const low = s.audience.interest < NEAR_ZERO && floorOf(s) === 0 && !breaksDeal(s, 'deadwatch')
   if (!(broke || low)) return said
-  return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.deadwatch)], fix: WHY_TEXT.fix.free }
+  return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.deadwatch)], fix: free(s) }
 }
+
+const free = (s: GameState): string => (breaksDeal(s, 'deadwatch') ? WHY_TEXT.fix.freeBut : WHY_TEXT.fix.free)
 
 function sayWhy(s: GameState, w: Why): WhySaid {
   const T = WHY_TEXT
@@ -108,11 +114,11 @@ function sayWhy(s: GameState, w: Why): WhySaid {
   // names first, unanswered questions or a face (= types in a terminal) included: the typing is what changed
   // (verify-day1-w3h-r2: "Questions go unanswered" for 6-7 s before the typist's line). A game paused while the keys
   // type is not idle (audience pausedGame): the audience's own reason is the true one then (build-busy-w3l).
-  if (enter && stops && !w.broke && !pausedGame(s, w.main))
+  if (enter && stops && !w.broke && !pausedGame(s, w.main) && !breaksDeal(s, 'terminal'))
     return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: code }
   switch (w.kind) {
     case 'idle':
-      if (w.broke) return { words: T.broke, keys: [altCap(PANE_KEY.deadwatch)], fix: F.free }
+      if (w.broke) return { words: T.broke, keys: [altCap(PANE_KEY.deadwatch)], fix: free(s) }
       if (w.hands === 'game' && w.source === 'gacha')
         return { words: fill(T.idle, { game: nameOf(s, 'gacha') }), keys: ['Space'], fix: F.spin }
       if (w.hands === 'game') {
@@ -219,8 +225,8 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
  * again (senses handsPlaying), and a line about typing once the keys are out of the terminal (verify-dip-w3o-r1:
  * "Deadwatch looks like autopilot" held 3-4 s over a report that read active play again; "Nobody talks while you type"
  * up to 3 s after the keys were back on the game), one that waits for the end of a playtest the hands have left
- * (look-games: "$100 a ball is small for 53k fans after the drive" with the hands on the machine), and one about a small
- * ball once the ball is big.
+ * (look-games: "$100 a ball is small for 53k fans after the drive" with the hands on the machine), one about a small
+ * ball once the ball is big, and one that sends him where a deal just taken forbids.
  */
 function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
@@ -235,6 +241,7 @@ function belied(s: GameState, said: WhySaid): boolean {
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
   if (said.fix === T.fix.drive && handsOnGame(s) !== 'roblox') return true
   if (said.words === T.stake && !['small', 'fair'].includes(stakeSize(s))) return true
+  if ((said.words === T.missed || said.words === T.nearZero) && breaksDeal(s, 'deadwatch')) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
 }

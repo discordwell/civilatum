@@ -128,7 +128,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       else stepRig(motion, target, (now - last) / 1000)
       last = now
       const next = paint(motion.at, t, { still: reduce?.matches ?? false })
-      if (cut) next.who.transform = `translate(${counterLean(motion.at.roll + motion.at.slump * 4, 120).toFixed(1)} 0) ${next.who.transform}`
+      next.who.transform = `translate(${counterLean(motion.at.roll + motion.at.slump * 4, 120).toFixed(1)} 0) ${next.who.transform}`
       apply(next)
     }
     raf = requestAnimationFrame(frame)
