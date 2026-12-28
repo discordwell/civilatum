@@ -40,6 +40,13 @@ export function off(s: GameState): void {
   emit(s, { type: 'lights/off', feeling: l.feeling, cue: l.cue, nailed })
 }
 
+/** What the face under the light gives or takes now, points of interest a second. */
+export function lightRate(s: GameState): number {
+  const l = s.lights.on
+  if (!l || l.cue === 'lesson' || s.clock.sec - l.at < LIGHTS.firstSec) return 0
+  return l.face === 'right' ? LIGHTS.rightPerSec : l.face === 'wrong' ? -LIGHTS.wrongPerSec : -LIGHTS.nonePerSec
+}
+
 function judge(s: GameState, l: Light, dt: number): void {
   const expr = s.senses.expr
   const face = expr === FACE[l.feeling] ? 'right' : expr === OPPOSITE[l.feeling] ? 'wrong' : 'none'
@@ -52,7 +59,7 @@ function judge(s: GameState, l: Light, dt: number): void {
   if (early || l.cue === 'lesson') return
   l.judgedSec += dt
   if (face === 'right') l.rightSec += dt
-  bump(s, dt * (face === 'right' ? LIGHTS.rightPerSec : face === 'wrong' ? -LIGHTS.wrongPerSec : -LIGHTS.nonePerSec))
+  bump(s, dt * lightRate(s))
   // Nobody home after a few seconds: chat says so, once.
   if (face === 'none' && l.rightSec === 0 && l.judgedSec >= 3 && l.judgedSec - dt < 3) echo(s, lightLines(l, 'none'), 3)
 }

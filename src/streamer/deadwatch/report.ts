@@ -360,14 +360,17 @@ function keptOf(s: DeadwatchState, prev: DeadwatchReport | null): Bucket[] {
  * leave the match or come back to it; the moment a glance becomes a trip; and during a return each change of the
  * match's phase and of whether it holds the player (a death, a respawn and the end of its grace, the end of a wave, the
  * next); and back, the hands' first input, the end of their REACT_SEC to find the mouse, their first move (a shot, a
- * reload, a swap, the crosshair onto someone) and the end of their UP_BACK_SEC to make one. A match's ending is told as
- * it begins, every second of it (the clock the reports are due by stands still), and as it ends.
+ * reload, a swap, the crosshair onto someone) and the end of their UP_BACK_SEC to make one. So is a hit by hands that read
+ * as no play. A match's ending is told as it begins, every second of it (the clock the reports are due by stands still),
+ * and as it ends.
  */
 export function reportNow(s: DeadwatchState, prev: DeadwatchReport | null, focused: boolean): boolean {
   if (prev === null) return s.ending !== null
   if (prev.focused !== focused) return true
   if (s.ending || prev.ending !== null) return !s.ending || prev.ending === null || Math.floor(s.ending.sec) !== Math.floor(prev.ending)
   if (!focused) return !prev.trip && prev.awayAt !== null && s.t - prev.awayAt >= GLANCE_SEC - 1e-9
+  // Whoever hits is told of at once: nobody is called a bot over his own headshot.
+  if (prev.status.kind !== 'active' && s.totals.hits > prev.totals.hits) return true
   const back = backOf(prev, s.t)
   // A change of phase or of hold matters to a return under way (its clocks run from the end of a hold). Elsewhere it
   // waits for the next report: one at every death and respawn moved the best scripted player's publishing a day later

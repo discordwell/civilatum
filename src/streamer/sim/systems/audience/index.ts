@@ -86,12 +86,12 @@ export const audienceSystem: System = {
       paid: { gacha: 0, deadwatch: 0 },
       tier: 0,
       guestsWere: false,
+      glow: 0,
       deadSec: 0,
       closing: null,
       mood: moodOf(T.day1Interest),
       moments: [],
       bursts: [],
-      lifts: {},
       fanBonus: 0,
       silenceLoss: 0,
       inputs: structuredClone(DEFAULT_INPUTS),
@@ -119,6 +119,7 @@ export const audienceSystem: System = {
     a.played = { gacha: 0, deadwatch: 0 }
     a.kept = { rate: 0, machine: 0, leftAt: null, offAt: null, backRate: 0 }
     a.paid = { gacha: 0, deadwatch: 0 }
+    a.glow = 0
     a.mood = moodOf(a.interest)
     seeFrame(s)
     a.today = freshDay(s)
@@ -128,6 +129,7 @@ export const audienceSystem: System = {
     const now = s.clock.sec
     seeFrame(s)
     a.codeIdleSec = a.inputs.codeCan ? 0 : a.codeIdleSec + dt
+    a.glow = a.inputs.guests ? 1 : Math.max(0, a.glow - dt / T.guestsGlideSec)
     wear(s, dt)
     excite(s, dt)
     keepRate(s, dt)
@@ -152,14 +154,15 @@ export const audienceSystem: System = {
     }
     a.moments = a.moments.filter((m) => now <= m.until)
 
-    // Dead chat: 15 s at 0 ends the stream.
-    const dead = a.interest < T.zeroBelow
+    // Dead chat: 15 s at 0 ends the stream, but not over his head while he hits something.
+    const { hitAt } = s.deadwatch
+    const dead = a.interest < T.zeroBelow && (hitAt === null || now - hitAt >= T.hitHoldSec)
     if (dead && a.deadSec === 0) emit(s, { type: 'audience/zero' })
     a.deadSec = dead ? a.deadSec + dt : 0
     if (a.deadSec >= T.deadSec) endStreamSoon(s, 'dead')
 
     // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly.
-    const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest) * liftOf(s)
+    const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest) * (1 + T.guestsLift * a.glow)
     const tau = dead ? T.deadViewTau : vTarget > a.viewers ? T.viewTauUp : T.viewTauDown
     a.viewers += (vTarget - a.viewers) * Math.min(1, dt / tau)
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
@@ -209,7 +212,6 @@ export const audienceSystem: System = {
     // penalty of a dead stream; it is taken before the close is recorded, so openFans - closeFans is the day's loss.
     if (s.clock.endedBy === 'dead') a.fans = Math.max(T.fanFloor, a.fans * (1 - T.deadStreamFans))
     a.fanBonus = 0
-    a.lifts = {}
     a.closing = s.clock.endedBy === 'dead' ? 0 : a.interest
     a.today.closeInterest = a.closing
     a.today.closeViewers = a.viewers
@@ -225,17 +227,21 @@ function seeFrame(s: GameState): void {
 }
 
 /**
- * Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. On day 2 it does not for as long
- * as it takes to read a desk seen for the first time, and it cannot reach 0 all day.
+ * Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. No stream falls under that in
+ * its first seconds, on day 2 for as long as it takes to read a desk seen for the first time, and that day it cannot
+ * reach 0 at all.
  */
 export function floorOf(s: GameState): number {
   if (dayOne(s)) return T.day1Interest
-  if (!firstDesk(s)) return 0
-  return reading(s) ? s.audience.today.openInterest : T.firstDeskFloor
+  if (opening(s)) return s.audience.today.openInterest
+  return firstDesk(s) ? T.firstDeskFloor : 0
 }
 
 /** The first seconds of the first desk of his own (AUDIENCE.firstDeskGraceSec). */
 export const reading = (s: GameState): boolean => firstDesk(s) && s.clock.sec < T.firstDeskGraceSec
+
+/** The first seconds of a stream, in which chat takes its seat and none of it leaves. */
+export const opening = (s: GameState): boolean => reading(s) || s.clock.sec < T.openHoldSec
 
 /**
  * The lag, in seconds, with which interest moves toward `target`: AUDIENCE.interestTau, except that on day 2 a fall
@@ -293,11 +299,11 @@ function wear(s: GameState, dt: number): void {
 /**
  * The hands play Deadwatch on stream now, as its report reads them: they shot in its window, and are not paused, waiting,
  * idle or on autopilot. The shot is asked for because a match just opened reads as active for the seconds before the
- * report can call still hands idle.
+ * report can call still hands idle. In a match's ending they watch.
  */
 export function playsDeadwatch(s: GameState): boolean {
   const o = s.audience.inputs.deadwatch
-  if (s.audience.share.deadwatch <= 0 || !s.deadwatch.last?.fired) return false
+  if (s.audience.share.deadwatch <= 0 || !s.deadwatch.last?.fired || s.deadwatch.last.phase === 'ended') return false
   return !o.idle && !o.away && !o.autopilot && !deadwatchWaiting(s)
 }
 
@@ -425,13 +431,13 @@ const codeOn = (s: GameState): boolean => s.audience.inputs.codeCan || s.audienc
 
 /**
  * Code on stream: fresh code (0.25 + 1.0 x novelty) while it shows, no more than just chatting while it does not (a
- * terminal where no job is at work and no prompt is being typed), and while a guest is on call at least
- * AUDIENCE.guestsCode whatever the terminals do (user, 2026-12-15).
+ * terminal where no job is at work and no prompt is being typed), and while a guest is on call AUDIENCE.guestsCode
+ * whatever the terminals do (user, 2026-12-15), which runs out slowly once they have gone (glow).
  */
 function codeValue(s: GameState, shows: boolean): number {
   const code = T.codeBase + T.codeFresh * s.audience.novelty.code
-  if (s.audience.inputs.guests) return Math.max(T.guestsCode, code)
-  return shows ? code : Math.min(code, T.chatValue)
+  const own = shows ? code : Math.min(code, T.chatValue)
+  return own + (T.guestsCode - own) * s.audience.glow
 }
 
 /**
@@ -772,21 +778,6 @@ export function viewerBurst(s: GameState, share: number, sec: number): void {
   if (s.clock.phase !== 'live' || !(share > 0) || !(sec > 0)) return
   const a = s.audience
   a.bursts.push({ perSec: (a.viewers * share) / sec, until: s.clock.sec + sec })
-}
-
-/** Viewers settle this much above where interest puts them while any lift is on: 1 + every lift. */
-const liftOf = (s: GameState): number => 1 + Object.values(s.audience.lifts).reduce((x, y) => x + y, 0)
-
-/**
- * More viewers come while `by` holds it: where viewers settle is raised by `share` (0.2 is a fifth more), and they
- * arrive with the usual 20 s lag. The guests' visit holds one; dropLift() ends it, and every lift ends at midnight.
- */
-export function liftViewers(s: GameState, by: string, share: number): void {
-  s.audience.lifts[by] = share
-}
-
-export function dropLift(s: GameState, by: string): void {
-  delete s.audience.lifts[by]
 }
 
 /** Fans grow by `share` when today's stream ends (the guests' +10%); the biggest bonus asked for today counts. */

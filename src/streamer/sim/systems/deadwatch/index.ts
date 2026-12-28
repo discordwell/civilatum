@@ -16,8 +16,22 @@ export { DEADWATCH }
 /** Nobody is playing: no report lately. */
 const IDLE: DeadwatchStatus = { kind: 'idle', why: 'no-input' }
 
-/** How the play reads now: the last report's status, or idle once it is stale. */
+const PLAYED: DeadwatchStatus = { kind: 'active' }
+
+/** The match is won or lost and the scene of it plays: how it went, or null. The streak ends with a loss. */
+function endingNow(s: GameState): 'won' | 'lost' | null {
+  const { last, streak } = s.deadwatch
+  if (last?.phase !== 'ended' || s.clock.sec - last.at > DEADWATCH.staleSec) return null
+  return streak > 0 ? 'won' : 'lost'
+}
+
+/**
+ * How the play reads now: the last report's status, or idle once it is stale. A match's ending is a show, whatever the
+ * hands did before it and do meanwhile. Regression (the testers of 2026-12-28): it kept the reading of the seconds before
+ * it, nothing after a death, and YOU LOSE took interest from 61 to 6 and viewers from 58,000 to 35,000.
+ */
 export function deadwatchStatus(s: GameState): DeadwatchStatus {
+  if (endingNow(s)) return PLAYED
   const r = s.deadwatch.last
   return r !== null && s.clock.sec - r.at <= DEADWATCH.staleSec ? r.status : IDLE
 }
@@ -40,7 +54,8 @@ export function deadwatchStarting(s: GameState): boolean {
 
 function feed(s: GameState): void {
   const status = deadwatchStatus(s)
-  const perf = status.kind === 'active' ? s.deadwatch.last!.perf : 0
+  const ending = endingNow(s)
+  const perf = ending ? DEADWATCH.endingPerf[ending] : status.kind === 'active' ? s.deadwatch.last!.perf : 0
   const away = awayNow(s, status) || deadwatchStarting(s)
   feedAudience(s, { deadwatch: { perf, autopilot: status.kind === 'autopilot', idle: status.kind === 'idle' && !away, away } })
 }
@@ -50,6 +65,7 @@ export const deadwatchSystem: System = {
   init(s) {
     s.deadwatch = {
       last: null,
+      hitAt: null,
       awayFrom: null,
       airFrom: null,
       momentUntil: 0,
@@ -65,6 +81,7 @@ export const deadwatchSystem: System = {
   },
   onGoLive(s) {
     s.deadwatch.last = null
+    s.deadwatch.hitAt = null
     s.deadwatch.awayFrom = null
     s.deadwatch.airFrom = null
     s.deadwatch.momentUntil = 0
@@ -92,6 +109,7 @@ export const deadwatchSystem: System = {
     const o = s.deadwatch
     const r = a.report
     o.last = { at: s.clock.sec, perf: r.perf, status: r.status, idleSec: r.idleSec, backSec: r.backSec, playedBack: r.playedBack, lent: r.lent, waiting: r.waiting, focused: r.focused, phase: r.phase, fired: r.window.shots > 0 }
+    if (r.hits > 0) o.hitAt = s.clock.sec
     o.awayFrom = r.status.kind === 'idle' && r.status.why === 'unfocused' ? (o.awayFrom ?? s.clock.sec) : null
     o.today.kills += r.kills
     o.today.headshots += r.headshots

@@ -93,8 +93,12 @@ export const BREAK_SEC = 4
  */
 export const MATCH = { rounds: 3, downs: 5, climb: 2, endingSec: 15 }
 export const MULTIKILL_SEC = 3
-/** The count of shots gone astray stops here, so whoever starts to aim is not long in paying it off. */
+/**
+ * The count of shots gone astray stops here, and a hit pays off this many of them: from the most there can be, one hit
+ * is enough to play again (report.ts SPRAY_ASTRAY).
+ */
 export const ASTRAY_MOST = 10
+const HIT_PAYS = 3
 /** The report's window is 8 s (stream.md 11), kept in half-second buckets. */
 export const BUCKET_SEC = 0.5
 export const BUCKETS = 16
@@ -159,9 +163,9 @@ export interface Player {
   owedSec: number
   /**
    * How far the shots fired while a wave was on have gone astray: one up for a shot at nobody with somebody there to
-   * shoot (owed), a quarter down for a miss near one of the dead (aimedWithin), one down for a hit; from 0 to
-   * ASTRAY_MOST. What shows a player who shoots at nobody, however slowly. A shot at the wall of an empty hall is a
-   * player trying the gun.
+   * shoot (owed), a quarter down for a miss near one of the dead (aimedWithin), HIT_PAYS down for a hit, and all of it
+   * gone with a hit in the head; from 0 to ASTRAY_MOST. What shows a player who shoots at nobody, however slowly. A shot
+   * at the wall of an empty hall is a player trying the gun.
    */
   astray: number
 }
@@ -430,6 +434,11 @@ function nextMatch(s: DeadwatchState): void {
   } satisfies Partial<DeadwatchState>)
 }
 
+/** A new stream, the same match: yesterday's stray shots and stillness are nobody's business today. */
+export function newDay(s: DeadwatchState): void {
+  Object.assign(s.player, { stillSec: 0, owedSec: 0, astray: 0 })
+}
+
 // ---- Aiming ----
 
 export const eyeOf = (p: Player): Point3 => ({ x: p.x, y: EYE, z: p.z })
@@ -693,7 +702,8 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
   // A shot at the wall between waves is nobody's autopilot: the evidence is of the waves.
   if (s.phase === 'play') {
     bucket.shots++
-    const went = hurt.size > 0 ? -1 : near ? -0.25 : somebody(s) ? 1 : 0
+    const head = [...hurt.values()].some((h) => h.part === 'head')
+    const went = head ? -ASTRAY_MOST : hurt.size > 0 ? -HIT_PAYS : near ? -0.25 : somebody(s) ? 1 : 0
     pl.astray = clamp(pl.astray + went, 0, ASTRAY_MOST)
   }
   for (const [id, h] of hurt) landHit(s, id, h, events, bucket)

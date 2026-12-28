@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'
 import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
-import { endMatch } from '../../../deadwatch/engine'
+import { endMatch, newDay } from '../../../deadwatch/engine'
 import type { DeadwatchState } from '../../../deadwatch/engine'
 import type { GameState } from '../../../sim/types'
 import { gameOut } from '../../audio/engine'
@@ -16,7 +16,7 @@ import { isDevSession, urlFixture } from '../../url'
 import { camCover } from '../camCover'
 import type { BodyProps } from '../types'
 
-let kept: { seed: number; session: DeadwatchSession } | null = null
+let kept: { seed: number; day: number; session: DeadwatchSession } | null = null
 
 /**
  * The run's match: a match is longer than a day's play of it, so it goes on from one day to the next. A page opened on
@@ -24,8 +24,12 @@ let kept: { seed: number; session: DeadwatchSession } | null = null
  */
 function sessionFor(s: GameState): DeadwatchSession {
   if (kept?.seed !== s.seed) {
-    kept = { seed: s.seed, session: createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak) }
+    kept = { seed: s.seed, day: s.clock.day, session: createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak) }
     endSoon(kept.session)
+  }
+  if (kept.day !== s.clock.day) {
+    kept.day = s.clock.day
+    newDay(kept.session.match)
   }
   return kept.session
 }

@@ -20,6 +20,8 @@ export const AUDIENCE = {
    */
   firstDeskEaseSlow: 4,
   firstDeskEaseSec: 45,
+  /** Every stream opens with this long in which interest cannot fall under where it opened. */
+  openHoldSec: 10,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
   day1Interest: 55,
   carry: 0.4,
@@ -27,6 +29,8 @@ export const AUDIENCE = {
   openMax: 70,
   /** Dead chat: this long at interest 0 ends the stream and loses the rest of the day (SPEC 3). */
   deadSec: 15,
+  /** A hit in Deadwatch holds chat at the door this long: the count neither starts nor runs. */
+  hitHoldSec: 5,
 
   // ---- content (stream.md 3): each source's value a second at full share ----
   chatValue: 0.3, // just chatting
@@ -50,6 +54,8 @@ export const AUDIENCE = {
   // call, code on stream is worth at least this and does not wear: more than a playtest of the last build (1.95), the
   // biggest balls as fast as they drop (2.5) and a perfect aim on Deadwatch's first day back (2.5).
   guestsCode: 2.6,
+  guestsLift: 0.2, // and a fifth more viewers watch
+  guestsGlideSec: 20, // the call over, all of that goes down to nothing over this long
   guestsLeaveCode: 0.3, // code novelty when they leave
   gameBase: 0.15,
   gameBuilt: 1.8, // game = (0.15 + 1.8 p^2 x (playtesting ? 1 : 0.7)) x (0.5 + 0.5 x novelty)
