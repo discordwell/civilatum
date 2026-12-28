@@ -85,6 +85,23 @@ it("a match's ending is a show, whatever the hands did before it", () => {
   expect(watch(0.5)).toMatchObject({ idle: false, autopilot: false, away: false })
 })
 
+// Regression (day 1 played as a stranger, 2026-12-28): three seconds into his first round chat called him AFK and a bot,
+// because the seconds before the round counted as his.
+it('on day 1 nobody who still looks for the keys is called away or a bot', () => {
+  const s = fixtureState('fresh')
+  dispatch(s, { type: 'clock/goLive' })
+  dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
+  const h = deadwatchHands('idle', 1)
+  const said = new Set<string>()
+  for (let t = 0; t < 15; t += TICK_SEC) {
+    for (const a of playDeadwatch(h, TICK_SEC)) dispatch(s, a)
+    step(s, TICK_SEC)
+    for (const l of s.chat.log) if (l.kind === 'msg') said.add(l.text)
+  }
+  expect(said.size).toBeGreaterThan(20)
+  expect([...said].filter((x) => /afk|wake up|autopilot|not even playing/i.test(x))).toEqual([])
+})
+
 it('a match replays exactly from its seed and inputs', () => {
   const play = (seed: number): string => {
     const h = deadwatchHands('practised', seed)

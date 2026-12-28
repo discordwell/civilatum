@@ -21,7 +21,8 @@ import { buildOfTier } from '../../../builds'
 import type { Tier } from '../../../builds'
 import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
-import { dayOne } from '../../dayOne'
+import { EASE_CHAT, NAME_CHAT } from '../../../content/waiting'
+import { dayOne, easingIn, heldFor } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
@@ -195,6 +196,8 @@ const playsWell = (s: GameState): boolean => s.audience.inputs.deadwatch.perf >=
 /** Chat's lines for a source as it is played now: an idle machine, Deadwatch on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
   const i = s.audience.inputs
+  if (heldFor(s) === Infinity) return NAME_CHAT // day 1: everybody waits for him to say it
+  if (easingIn(s)) return EASE_CHAT
   switch (src) {
     case 'terminal':
       return SCENE_CHAT.code

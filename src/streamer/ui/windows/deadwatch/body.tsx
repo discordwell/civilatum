@@ -2,13 +2,15 @@
 // reports into what chat sees. The match is kept outside the component, so taking it off the stream (which unmounts its
 // body) pauses it, and putting it back carries on. Unfocused it keeps running and reports idle (SPEC 10): leaving
 // Deadwatch on stream while you type elsewhere is the worst thing you can stream.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'
 import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
-import { endMatch, newDay } from '../../../deadwatch/engine'
+import { MAX_HP, endMatch, newDay, restartRound } from '../../../deadwatch/engine'
 import type { DeadwatchState } from '../../../deadwatch/engine'
+import { dayOne, heldFor } from '../../../sim/dayOne'
 import { titleUp } from '../../../sim/systems/build'
+import { lessonsOver } from '../../../sim/systems/intro'
 import type { GameState } from '../../../sim/types'
 import { gameOut } from '../../audio/engine'
 import { runShift } from '../../keys'
@@ -16,8 +18,9 @@ import { act, useGame } from '../../store'
 import { isDevSession, urlFixture } from '../../url'
 import { camCover } from '../camCover'
 import type { BodyProps } from '../types'
+import { setMatch } from './now'
 
-let kept: { seed: number; day: number; session: DeadwatchSession } | null = null
+let kept: { seed: number; day: number; session: DeadwatchSession; learned: number } | null = null
 
 /**
  * The run's match: a match is longer than a day's play of it, so it goes on from one day to the next. A page opened on
@@ -25,14 +28,33 @@ let kept: { seed: number; day: number; session: DeadwatchSession } | null = null
  */
 function sessionFor(s: GameState): DeadwatchSession {
   if (kept?.seed !== s.seed) {
-    kept = { seed: s.seed, day: s.clock.day, session: createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak) }
-    endSoon(kept.session)
+    const session = createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak)
+    kept = { seed: s.seed, day: s.clock.day, session, learned: s.intro.learned.length }
+    endSoon(session)
   }
   if (kept.day !== s.clock.day) {
     kept.day = s.clock.day
+    kept.session.mouse = false // a day begins with the mouse on the desk
     newDay(kept.session.match)
   }
   return kept.session
+}
+
+/**
+ * Day 1's lessons and the match under them: nobody goes down while they talk, and each hands it back with full health. The
+ * one about your face took the match off the stream, so it hands back the round from its start; a name only held it still.
+ */
+function teach(s: GameState): void {
+  const { match } = kept!.session
+  const mercy = dayOne(s) && !lessonsOver(s)
+  if (match.mercy && !mercy) match.player.hp = MAX_HP // from here on it counts, so it starts even
+  match.mercy = mercy
+  const n = s.intro.learned.length
+  if (n === kept!.learned) return
+  kept!.learned = n
+  if (n < 2 || match.phase === 'intro' || match.ending) return
+  if (n === 2) restartRound(match)
+  match.player.hp = MAX_HP
 }
 
 /** ?fixture=victory and ?fixture=defeat: the match is won, or lost, two seconds after the page opens on it. */
@@ -75,25 +97,46 @@ if (typeof window !== 'undefined' && isDevSession()) window.__deadwatchMatch = (
 export default function DeadwatchBody({ pane, focused }: BodyProps) {
   const s = useGame()
   const session = sessionFor(s)
+  teach(s)
+  const held = heldFor(s)
+  useEffect(() => {
+    setMatch(session.match)
+    return () => setMatch(null)
+  }, [session])
   const [speed, setSpeed] = useState(() => (mouseSpeed ??= savedSpeed()))
   return (
-    <DeadwatchView
-      seed={session.match.seed}
-      session={session}
-      paused={s.clock.phase !== 'live' || s.clock.paused}
-      // A new build's title is over it: the next wave waits, with the hands still on it.
-      until={titleUp(s) ? session.match.t : undefined}
-      focus={focused}
-      cover={camCover(s, pane)}
-      sound={gameOut}
-      mouseSpeed={speed}
-      onMouseSpeed={(v) => {
-        mouseSpeed = v
-        setSpeed(v)
-        saveSpeed(v)
-      }}
-      onRun={runShift}
-      onReport={(report) => act({ type: 'deadwatch/report', report })}
-    />
+    <>
+      <DeadwatchView
+        seed={session.match.seed}
+        session={session}
+        paused={s.clock.phase !== 'live' || s.clock.paused}
+        held={held > 0}
+        // A new build's title is over it: the next wave waits, with the hands still on it.
+        until={titleUp(s) ? session.match.t : undefined}
+        focus={focused}
+        cover={camCover(s, pane)}
+        sound={gameOut}
+        mouseSpeed={speed}
+        onMouseSpeed={(v) => {
+          mouseSpeed = v
+          setSpeed(v)
+          saveSpeed(v)
+        }}
+        onRun={runShift}
+        onReport={(report) => act({ type: 'deadwatch/report', report })}
+      />
+      <Held sec={held} />
+    </>
+  )
+}
+
+/** Over a match that a lesson holds: dark while the name is not said, then the count-in. */
+function Held({ sec }: { sec: number }) {
+  if (sec <= 0) return null
+  const counts = Number.isFinite(sec)
+  return (
+    <div className={`d1-held${counts ? ' in' : ''}`}>
+      {counts && <b key={Math.ceil(sec)}>{Math.ceil(sec)}</b>}
+    </div>
   )
 }

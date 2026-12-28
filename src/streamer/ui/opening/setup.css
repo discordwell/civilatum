@@ -121,6 +121,36 @@
   background: var(--sm-hype-2);
 }
 
+/* The early viewers (Waiting.tsx): over chat's own lines, which push them up and out once the stream is live. */
+.sm-chat-body:has(> .sm-chat-wait) {
+  display: flex;
+  flex-direction: column;
+  -webkit-mask: linear-gradient(transparent, #000 60px);
+  mask: linear-gradient(transparent, #000 60px);
+}
+.sm-chat-wait {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 14px 0;
+  font-size: var(--t14);
+  line-height: 1.42;
+}
+.sm-chat-wait ~ .sm-chat {
+  position: relative;
+  inset: auto;
+  flex: 0 1 auto;
+  min-height: 0; /* its newest lines and what waits on you stay over the Say box */
+}
+.sm-chat-wait ~ .sm-chat .sm-chat-log {
+  flex: 0 1 auto;
+  -webkit-mask: none;
+  mask: none;
+}
+
 /* The one thing asked of you now. */
 .su-ask {
   position: absolute;

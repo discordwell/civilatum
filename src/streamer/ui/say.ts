@@ -136,6 +136,28 @@ export function prefillSay(text: string, to: string): void {
   changed()
 }
 
+/** Day 1's lesson puts a line in the box, in place of whatever was begun there. */
+export function offerName(text: string, to: string): void {
+  typed = ''
+  prefillSay(text, to)
+}
+
+/** The offered line writes itself: its next letter, whichever key was pressed. */
+export function writeOffered(): void {
+  if (!prefilled || typed.length >= prefilled.text.length) return
+  const { text } = prefilled
+  let to = typed.length + 1
+  while (text[to - 1] === ' ') to++
+  typed = text.slice(0, to)
+  changed()
+}
+
+/** Say the offered line, all of it, however far it is written. */
+export function sayOffered(s: GameState): Action[] {
+  if (prefilled) typed = prefilled.text
+  return sayKey('Enter', s) ?? []
+}
+
 // ---------- call-outs ----------
 
 let calls = 0

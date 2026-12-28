@@ -37,8 +37,13 @@ export const SENSES = {
   playedSec: 3,
   /** Silence this long is dead air: the "..." bubble over the face. Chat waits longer to ask (CHAT.silence). */
   deadAirSec: 5,
-  /** Neutral held this long reads as bored, in every mode. */
+  /** A neutral face held this long before the camera reads as bored. */
   boredAfterSec: 10,
+  // On the desk your face is half as tall as the stream, so one asleep tells everybody the stream is dull: on keys it is
+  // awake as long as anything is touched. Until 2026-12-28 it fell asleep after ten seconds without = or -, in the middle
+  // of a fight in Deadwatch.
+  /** On keys the face falls asleep when nothing has been touched for this long. */
+  asleepAfterSec: 30,
   // (user, 2026-12-14) "It should force you to have visibly angry or visibly excited expressions. I'm fine with it
   // making you look a little bit ridiculous while you're playing the damn thing."
   // Measured on the camera's readings of 190 acted CREMA-D clips (ui/senses/bench/face-line.ts, notes/build-wire-w3.md):

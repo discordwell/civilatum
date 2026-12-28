@@ -711,7 +711,7 @@ export const talkFactor = (s: GameState): number => T.talkSilent + T.talkGain * 
  */
 function leaveInSilence(s: GameState, dt: number): void {
   const a = s.audience
-  const over = Math.min(dt, s.senses.silentSec - T.silenceFansSec)
+  const over = dayOne(s) ? 0 : Math.min(dt, s.senses.silentSec - T.silenceFansSec) // nobody has told him yet
   if (over <= 0) {
     a.silenceLoss = 0
     return

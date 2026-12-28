@@ -225,6 +225,15 @@ export function Live({ s }: { s: GameState }) {
   )
 }
 
+export function Clock({ s }: { s: GameState }) {
+  return (
+    <span className="sm-clock" data-cell="clock" title="The stream ends at 12 AM">
+      <small>Day {s.clock.day}</small>
+      {clockLabel(s.clock.sec)}
+    </span>
+  )
+}
+
 export function TopBar({ s }: { s: GameState }) {
   const why = useWhy(s)
   const excited = useExcitement(s)
@@ -241,10 +250,7 @@ export function TopBar({ s }: { s: GameState }) {
         <hr />
         <Senses s={s} />
       </span>
-      <span className="sm-clock" data-cell="clock" title="The stream ends at 12 AM">
-        <small>Day {s.clock.day}</small>
-        {clockLabel(s.clock.sec)}
-      </span>
+      <Clock s={s} />
     </header>
   )
 }

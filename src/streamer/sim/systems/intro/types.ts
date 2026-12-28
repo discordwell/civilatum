@@ -5,10 +5,13 @@ export type Lesson = 'game' | 'face' | 'superchat' | 'subscriber'
 
 export interface IntroState {
   learned: Lesson[] // in LESSONS order
-  nextAt: number // clock sec the next one starts: chat gets a beat to react to the last
-  playedSec: number // seconds the hands have played a game
+  nextAt: number // clock sec the next one starts: chat gets a beat to react to the last. After the last, when its line goes
+  playedSec: number // seconds a game has been on the stream
+  balls: number // Gacha Gamblor's, landed
   /** The face lesson: told what it is about, then the happy face held under the green light, then the angry one under the red. */
   face: { step: 'told' | 'happy' | 'angry'; sec: number }
+  holds: boolean // a name is to be said: the game on the stream stands still
+  playsAt: number // clock sec at which a game a lesson handed back plays again (dayOne.ts heldFor)
   paid: number // what the superchat pays
   months: number // how long the key subscriber has been one
 }
