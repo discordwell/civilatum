@@ -60,7 +60,7 @@ export interface Hands {
   locked: boolean
   /** A script is playing: nothing to say about keys. */
   scripted: boolean
-  /** The match stands still and the desk says when it goes on: no word here of what comes next. */
+  /** The match stands still and the desk says when it goes on: no word here of what comes next, or to click and play. */
   held?: boolean
   /** How fast the mouse turns the view (controls.ts MOUSE_SPEED). */
   mouseSpeed: number
@@ -233,7 +233,7 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
     card,
     behind: s.phase === 'play' ? behindOf(s) : null,
     keys: keysOf(s, m, h),
-    ask: h.scripted ? null : !h.focused ? 'Click to play' : null,
+    ask: h.scripted || h.focused || h.held ? null : 'Click to play',
     note: h.scripted || !h.focused ? null : h.locked ? `Esc frees the mouse   [ ] mouse speed ${h.mouseSpeed.toFixed(1)}` : 'Click to aim with the mouse',
     cover: h.cover,
   }

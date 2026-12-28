@@ -19,7 +19,7 @@ import { camCover } from '../camCover'
 import type { BodyProps } from '../types'
 import { setMatch } from './now'
 
-let kept: { seed: number; session: DeadwatchSession; learned: number } | null = null
+let kept: { seed: number; day: number; session: DeadwatchSession; learned: number } | null = null
 
 /**
  * The run's match: a match is longer than a day's play of it, so it goes on from one day to the next. A page opened on
@@ -27,8 +27,13 @@ let kept: { seed: number; session: DeadwatchSession; learned: number } | null = 
  */
 function sessionFor(s: GameState): DeadwatchSession {
   if (kept?.seed !== s.seed) {
-    kept = { seed: s.seed, session: createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak), learned: s.intro.learned.length }
-    endSoon(kept.session)
+    const session = createSession((s.seed ^ (s.clock.day * 0x9e3779b1)) | 0, s.deadwatch.streak)
+    kept = { seed: s.seed, day: s.clock.day, session, learned: s.intro.learned.length }
+    endSoon(session)
+  }
+  if (kept.day !== s.clock.day) {
+    kept.day = s.clock.day
+    kept.session.mouse = false // a day begins with the mouse on the desk
   }
   return kept.session
 }
