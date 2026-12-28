@@ -156,7 +156,8 @@ export function act(s: State): boolean {
 export function wind(s: State) {
   if (!s.gust) return 0
   const age = (s.tick - s.gust.tick) * dt - T.gust.warn
-  return age < 0 ? 0 : s.gust.side * T.gust.push * ease(age / 0.12) * ease((T.gust.blow - age) / 0.12)
+  const { hard = 1 } = courseOf(s).things.find((t, i) => t.kind === 'gust' && s.things[i].hit === s.gust!.tick) ?? {}
+  return age < 0 ? 0 : s.gust.side * hard * T.gust.push * ease(age / 0.12) * ease((T.gust.blow - age) / 0.12)
 }
 
 const counted = new Map<Course, { first: number; count: number }>()

@@ -80,7 +80,7 @@ export const road: Part = {
         slab(m, c, a, b, z - 0.15, z + 0.15, h - 0.2, 0.29, 0xbf1737, 0xae1635, 0, end - 0.2, closed)
         slab(m, c, a, b, z + w - 0.1, z + w, h + 0.009, 0, 0xffb194, 0, 0, end + 0.009)
       })
-      for (let i = 1; i < t.long - 2; i += 3) {
+      for (let i = 2; i < t.long - 2; i += 3) {
         const h = along(t.tops!, i)
         const f = lying(c, t.x + i, 0, t.z)
         box(m, at(f, [0, h / 2 - 0.16, 0]), [0.11, h / 2, 0.18], hex(0x392c4a))

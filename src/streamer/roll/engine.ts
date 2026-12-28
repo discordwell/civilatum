@@ -1,6 +1,6 @@
 import { courseOf, floor, gapAt, ground, sectionAt, slope, tilt } from './course'
 import { begin, falling } from './fall'
-import { drift, faint, heel, lift, mischief, rammed, shrink, sprawl, squeak, weight } from './faults'
+import { drift, faint, heel, lift, mischief, rammed, refuse, shrink, sprawl, squeak, weight } from './faults'
 import { clamp, ease, wrap } from './math'
 import { haunt, menuTick } from './menu'
 import { create, dice, dt, gravity, has, record, slow, still, type Begin } from './state'
@@ -98,11 +98,7 @@ function leave(s: State, thunk: boolean) {
 /** Space comes up: at once, on the thunk, or held back a blink because the thunk is about to come. */
 function letGo(s: State) {
   s.letGo = s.tick
-  if (has(s, 'jumpGone')) {
-    s.odd.nope = s.tick
-    s.odd.nopeAt = s.x
-    return record(s, 'nope', 1, s.charge)
-  }
+  if (has(s, 'jumpGone')) return refuse(s)
   const off = beat(s)
   const turns = s.speed / s.radius
   const round = !has(s, 'mouseWalks') && !s.odd.flat && s.speed > 1
@@ -159,7 +155,6 @@ function land(s: State, y: number, on: number) {
     if (s.tick - s.letGo <= T.touch * 60 && s.letGo > s.launch) return thrownUp(s)
     return boing(s)
   }
-  if (s.air > 0.5) judge(s, false)
   s.on = on
   s.jumping = s.boost = s.odd.moon = false
   s.air = s.vy = 0
@@ -167,6 +162,14 @@ function land(s: State, y: number, on: number) {
   s.omega *= 0.3
   s.lean *= 0.68
   record(s, 'land', 1, power)
+}
+
+/** The jury has seen enough when he comes down and is going to make it: he still sees their marks before he is beside them. */
+function judged(s: State, gap?: Gap) {
+  if (s.vy > 0 || s.air < 0.28 || (s.jury && s.jury.tick >= s.launch)) return
+  const down = Math.max(0, s.height - floor(courseOf(s), gap ? gap.to : s.x))
+  const left = (s.vy + Math.sqrt(s.vy * s.vy + 2 * weight(s) * down)) / weight(s)
+  if (left < 0.6 && (!gap || s.x + s.speed * left > gap.to)) judge(s, false)
 }
 
 function fly(s: State, old: number, line: number) {
@@ -182,6 +185,7 @@ function fly(s: State, old: number, line: number) {
   const rail = s.boost && c.things.find((t) => t.kind === 'rail' && s.x > t.x - 4 && s.x < t.x + 3)
   if (rail) s.z += (rail.z - s.z) * 2.6 * dt
   const gap = gapAt(c, s.x)
+  judged(s, gap)
   if (gap && s.vy <= 0) {
     // Just short: the far edge catches him, a little further out after two misses.
     const help = s.misses[c.gaps.indexOf(gap)] >= 2 ? T.mercy : 0
@@ -321,6 +325,8 @@ function finish(s: State) {
   if (s.course === 'full') s.pressed = s.tick
   s.speed = s.charge = 0
   record(s, 'goal', 5, 1)
+  // The green cube faints.
+  if (s.course === 'test') record(s, 'flop', 1, 1)
 }
 
 /** Advances the supplied JSON state in place, one fixed tick. */

@@ -124,7 +124,7 @@ export function flank(m: Sink, c: Course, x: number, id: SectionId) {
     if (x >= 216 && x % 4 === 1) junk(m, paperBall, f(-1.1, 1.13, a), 1.59, x % 3)
   }
   // Keep a recess for the grandstand behind each landing.
-  const recess = [131, 160, 180].some(mark => Math.abs(x - mark) <= 5 && x !== 129)
+  const recess = c.things.some(t => t.kind === 'ducks' && Math.abs(x - t.x - t.long / 2) <= 5.5)
   // Keep the whole silhouette behind the inside edge and below the deck on the next turn.
   fade(m, from)
   const turn = c.shape.bearing(x)
