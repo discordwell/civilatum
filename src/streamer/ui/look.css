@@ -1,7 +1,7 @@
 /*
   Streamer Mode's look (design/look.md section 10): a successful streamer's studio. Smoked-glass graphite windows on a
   petrol backdrop, porcelain text, one family (Archivo, its width axis doing the work) and one mono (Martian Mono).
-  The only loud thing on the desk is the red broadcast frame, plus the games inside it.
+  The stream is the loudest thing on the desk, then the one thing that asks.
   Every token is scoped under .sm-root: Streamer Mode adds no fourth look to Civilatum's shared kit.
 */
 @import '@fontsource-variable/archivo/standard.css';
@@ -57,7 +57,7 @@
   --sm-ink-accent: #0b6e6a;
 
   /* ---------- meaning: the only saturated colours outside the games ---------- */
-  --sm-live: #ff3d4a; /* on air, and nothing else */
+  --sm-live: #ff3d4a; /* LIVE, a light that wants anger, something about to be lost: nothing else is red */
   --sm-hype: #ff8f3f;
   --sm-hype-2: #ffd15c;
   --sm-cold: #7d97a8;

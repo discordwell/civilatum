@@ -77,7 +77,6 @@ const scene: Scene = (SCENES as readonly string[]).includes(query().get('scene')
   : 'work'
 setUp(scene)
 
-/** One window's body at a size in cells, with a title strip as the desk draws it. */
 export default function TerminalPart() {
   useEffect(() => installKeys(), [])
   useEffect(() => (query().get('run') === '1' ? startTicker() : undefined), [])

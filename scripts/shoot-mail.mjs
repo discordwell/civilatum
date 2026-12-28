@@ -20,8 +20,6 @@ const SHOTS = {
   'call-buzz': ['only=ui-windows-call&stage=buzz'],
   'call-read': ['only=ui-windows-call&stage=read'],
   'call-invite': ['only=ui-windows-call&stage=invite'],
-  'call-small': ['only=ui-windows-call&stage=call&frame=0,0,4,5'],
-  'call-wide': ['only=ui-windows-call&stage=call&frame=0,0,8,8'],
   'summary': ['only=ui-screens&show=summary'],
   'summary-dead': ['only=ui-screens&show=dead'],
   'end-early': ['only=ui-screens&show=early'],

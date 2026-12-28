@@ -29,7 +29,7 @@ import {
  * What holds the stream back most, as one thing the player can change:
  * - idle: a game sits on stream worth less than an empty frame (Gacha Gamblor with no ball dropping, Deadwatch idle or
  *   on autopilot). Nothing else counts until it goes: a stream's content under 0 takes its target to 0 whatever else.
- * - empty: half the frame or more shows nothing worth watching.
+ * - empty: half the stream or more shows nothing.
  * - quiet: the talk factor sits near its silent value, and nobody talks now.
  * - bored: the face reads bored now (a face left neutral drifts there), and its factor sits short of what a grin makes.
  * - stake: Gacha Gamblor drops balls that are small for the channel, and a bigger bet is open that the money can stand.
@@ -44,9 +44,9 @@ export type Hands = 'game' | 'terminal' | 'other'
 
 export interface Why {
   kind: WhyKind
-  /** idle: the idle game; better: the source worth more; else the source with most of the frame. */
+  /** idle: the idle game; better: the source worth more; else the source with most of the stream. */
   source: Source
-  /** The source with most of the frame. */
+  /** The source with most of the stream. */
   main: Source
   hands: Hands
   /** idle Gacha Gamblor: the balance is under one ball's bet, so a press cannot drop one. */

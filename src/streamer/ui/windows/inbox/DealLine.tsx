@@ -61,7 +61,7 @@ export function dealProgress(d: Deal): number {
  * During a read, the key that talks it from where the keys are (play-first10: "Talk it on stream" named none): T
  * while a game has the keys (a call-out counts once the hands play it), the Say box's Enter while chat has them (the
  * slogan is in the box), else chat's key. With a microphone on, talking aloud does it too: "or" after the slogan, and
- * "say it or" after the sponsor's name on the frame's edge (verify-desk-w3k-r1: "JUICER Energy ad or type it").
+ * "say it or" after the sponsor's name at the foot of chat (verify-desk-w3k-r1: "JUICER Energy ad or type it").
  */
 function TalkKey({ s, compact }: { s: GameState; compact: boolean }) {
   const mic = s.senses.config.mic === 'off' ? '' : compact ? READ_TEXT.aloud : 'or '
@@ -98,7 +98,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
   const pays = fmtMoney(deal.pays)
   const bar = <i className="sm-deal-bar" style={{ ['--p' as string]: dealProgress(deal).toFixed(3) }} />
   if (deal.kind === 'adRead') {
-    // On the frame's edge, whose read it is (the slogan is in the Say box, which has come to the front: startAdRead);
+    // At the foot of chat, whose read it is (the slogan is in the Say box under it);
     // in the inbox, the slogan. Both with the read's clock (play3: the strip folded the read away, clock and all).
     if (deal.reading)
       return (
@@ -115,7 +115,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
         </span>
       )
     // The whole line starts the read, its button included (play-first10: three clicks on the strip's words did
-    // nothing; only the button, half under the frame's edge, did).
+    // nothing; only the button did).
     return (
       <span
         className={`sm-deal${live ? ' go' : ''}`}

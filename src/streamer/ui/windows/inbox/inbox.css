@@ -166,7 +166,7 @@
   border-radius: 8px;
   background: var(--sm-ink-accent);
   color: #fff;
-  font-size: 10px;
+  font-size: var(--t12);
   line-height: 15px;
   text-align: center;
 }
@@ -307,7 +307,7 @@
   margin-right: 5px;
   padding: 0 6px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: var(--t12);
   font-weight: 700;
   vertical-align: 1px;
 }
@@ -626,7 +626,7 @@
   flex: 1;
 }
 
-/* ---------- a deal's line (also drawn on the frame's edge by the call layer) ---------- */
+/* ---------- a deal's line (at the foot of chat it is dressed by call.css) ---------- */
 .sm-deal {
   --p: 0;
   position: relative;

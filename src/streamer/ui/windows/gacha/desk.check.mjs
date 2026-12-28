@@ -20,7 +20,7 @@ const check = (name, ok, seen) => {
 }
 const sim = (f, arg) => page.evaluate(f, arg)
 const balls = () => sim(() => window.streamer.getState().gacha.machine.nextId)
-const body = (pane) => page.locator(`[data-pane="${pane}"] .sm-win-body`).boundingBox()
+const body = (pane) => page.locator(`[data-air="${pane}"] .sm-part-body`).boundingBox()
 
 // Gacha Gamblor: a click that brings the window forward never spends (SPEC 10); a click on the focused board does.
 const g = await body('gacha')
@@ -63,15 +63,14 @@ await page.waitForTimeout(3500)
 const away = await sim(() => ({ active: document.activeElement?.getAttribute('aria-label'), inputs: window.streamer.getState().audience.inputs.deadwatch }))
 check('Alt+4 takes the keyboard back and Deadwatch reads idle', away.active !== 'Deadwatch' && away.inputs.idle, away)
 
-// Minimised, the match pauses (no reports); restored, it carries on reporting.
-const id = await sim(() => window.streamer.getState().desk.windows.find((w) => w.tabs.includes('deadwatch')).id)
-await sim((w) => window.streamer.act({ type: 'desk/minimize', window: w }), id)
+// Off the stream, the match pauses (no reports); back on, it carries on reporting.
+await sim(() => window.streamer.act({ type: 'desk/air', pane: 'deadwatch', zone: 'off' }))
 const before = await sim(() => window.streamer.getState().deadwatch.last.at)
 await page.waitForTimeout(2000)
-check('a minimised Deadwatch sends no reports', (await sim(() => window.streamer.getState().deadwatch.last.at)) === before)
+check('off the stream Deadwatch sends no reports', (await sim(() => window.streamer.getState().deadwatch.last.at)) === before)
 await sim(() => window.streamer.act({ type: 'desk/focus', pane: 'deadwatch' }))
 await page.waitForTimeout(1600)
-check('restored, it reports again', (await sim(() => window.streamer.getState().deadwatch.last.at)) > before)
+check('back on, it reports again', (await sim(() => window.streamer.getState().deadwatch.last.at)) > before)
 
 check('no page errors', errors.length === 0, errors)
 await browser.close()

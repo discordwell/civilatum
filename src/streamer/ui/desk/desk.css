@@ -742,3 +742,9 @@
 .sm-part.gacha:not(.focus) :is(.gg-spin::after, .gg-invite) {
   display: none;
 }
+@container (max-width: 560px) {
+  .sm-part.gacha :is(.gg-spin, .gg-ten) small,
+  .sm-part.gacha .gg-logo small {
+    display: none;
+  }
+}

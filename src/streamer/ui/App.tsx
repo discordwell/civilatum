@@ -75,7 +75,7 @@ export function App() {
   useEffect(() => installChannelApi(), [])
   return (
     <Root>
-      {loggedIn ? <PhaseScreen /> : <Board><Login /></Board>}
+      {loggedIn ? <PhaseScreen /> : <Login />}
       <SmallWindow />
     </Root>
   )

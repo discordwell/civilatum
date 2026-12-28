@@ -135,6 +135,19 @@
   min-width: 0;
   container-type: inline-size;
 }
+@media (max-width: 1240px) {
+  .sm-bar {
+    gap: var(--t20);
+  }
+  .sm-meter {
+    width: calc(var(--t20) * 7);
+  }
+}
+@container (max-width: 90px) {
+  .sm-why {
+    display: none;
+  }
+}
 @container (max-width: 215px) {
   .sm-why .f,
   .sm-excited-bar {

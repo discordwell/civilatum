@@ -46,7 +46,7 @@ export type ChatLine = ChatMessage | ChatAlert | ChatNotice
 /** question: answered by talking or a reply key. demand: met by doing it. guest: a guest's line, like a question. */
 export type AskKind = 'question' | 'demand' | 'guest'
 
-/** What a demand wants: a source on half the frame, the facecam filling it, a bigger bet, or anything at all. */
+/** What a demand wants: a source on half the stream, your face filling it, a bigger bet, or anything at all. */
 export type Want = 'gacha' | 'deadwatch' | 'roblox' | 'terminal' | 'cam' | 'bet' | 'anything'
 
 /** A message aimed at xQc with a clock on it (stream.md section 7). Its id is its line's id. */

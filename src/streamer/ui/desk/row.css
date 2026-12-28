@@ -36,6 +36,16 @@
   gap: var(--gap);
 }
 
+/* Too many to name beside the open mail: the terminals keep their names, the rest are squares in a line under them. */
+.sm-strip {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+}
+
 /* ---------- a tile: a game off the stream, or the closed mail ---------- */
 .sm-tile,
 .sm-place {
@@ -454,6 +464,12 @@
   margin-top: 6px;
   overflow: hidden;
 }
+.sm-letter .words p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .sm-letter h2 {
   font-size: var(--t20);
   line-height: 1.3;
@@ -526,8 +542,14 @@
 }
 
 /* A low row (grid.ts LOW_ROW). */
-[data-low] .sm-place {
+[data-low] .sm-place:not(.small) {
   padding: calc(var(--t14) * 0.8) calc(var(--t14) * 1.1);
+}
+[data-low] .sm-place.small {
+  padding: 0 10px;
+}
+[data-low] .sm-place.small :is(.job, .job em) {
+  font-size: var(--t14);
 }
 [data-low] .sm-place .tm-passes {
   margin-top: 8px;
@@ -560,4 +582,23 @@
 }
 [data-low] .sm-letter footer button {
   height: calc(var(--t14) * 2.5);
+}
+/* The words run on from the subject, so that they all have room. */
+[data-low] .sm-letter .words {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  margin-top: 3px;
+  line-height: 1.3;
+}
+[data-low] .sm-letter .words :is(h2, p) {
+  display: inline;
+  font-size: var(--t14);
+}
+[data-low] .sm-letter h2::after {
+  content: '  ';
+  white-space: pre;
+}
+[data-low] .sm-letter footer {
+  margin-top: 4px;
 }

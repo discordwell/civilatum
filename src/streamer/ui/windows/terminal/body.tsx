@@ -151,7 +151,7 @@ const CAM_GAP = 4
  * across its whole width, and a full-frame terminal's top left stood empty): a float the cam's height on the cam's
  * side, from its edge to the log's, where the cam lies in the log as laid out. The log hangs from its foot, so where
  * its top lies turns on how its lines wrap beside the float: a few passes settle it, one read when nothing moved. It
- * runs on each draw and again as the log's box changes size, as it does while a window glides to its new cells.
+ * runs on each draw and again as the log's box changes size, as it does while it glides to its new place.
  */
 function useUnderCam(cover: Cover | null) {
   const log = useRef<HTMLDivElement>(null)

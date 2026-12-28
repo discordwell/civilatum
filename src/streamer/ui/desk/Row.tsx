@@ -4,7 +4,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
-import { letterOpen, rowOf } from '../../sim/systems/desk'
+import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
 import type { PaneId, TermId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { fmtMoney } from '../format'
@@ -95,10 +95,26 @@ export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
   const loud = loudOf(s)
   const item = (p: PaneId) => <Item key={p} s={s} pane={p} loud={loud} onLift={onLift} />
   if (letterOpen(s.desk)) {
-    const rest = row.filter((p) => p !== 'inbox')
+    const terms = row.filter((p) => p.startsWith('term:'))
+    const games = row.filter((p) => isGamePane(p))
+    const small = terms.map((p) => <TermCard key={p} s={s} pane={p as TermId} loud={loud === p} small onLift={onLift} />)
+    const many = terms.length + games.length > 4
     return (
       <section className="sm-row-work open" data-work-row>
-        {rest.length > 0 && <div className={`sm-stack${rest.length > 2 ? ' two' : ''}`}>{rest.map((p) => (p.startsWith('term:') ? <TermCard key={p} s={s} pane={p as TermId} loud={loud === p} small onLift={onLift} /> : item(p)))}</div>}
+        {terms.length + games.length > 0 && (
+          <div className={`sm-stack${terms.length + games.length > 2 ? ' two' : ''}`}>
+            {small}
+            {many ? (
+              <div className="sm-strip">
+                {games.map((p) => (
+                  <Tile key={p} s={s} pane={p} square onLift={onLift} />
+                ))}
+              </div>
+            ) : (
+              games.map(item)
+            )}
+          </div>
+        )}
         <Letter s={s} />
       </section>
     )

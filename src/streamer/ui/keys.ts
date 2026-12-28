@@ -143,8 +143,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   // (play-w3d defect 10) The guest's email, accepted or turned down from any window, a playtest's included: there
   // every bare key is the build's, and the email's 60 s ran out unseen. Null when none waits: the key is not ours.
   if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) return answerInvite(s, k.code === 'KeyY')
-  // A typed shout-out from any window, chat minimized or not (verify-docs-w3f-r3: its listener was chat's body, which
-  // a minimized window does not mount). With no rainbow name in chat it says so (play-first10) and changes nothing.
+  // A typed shout-out from any window. With no rainbow name in chat it says so (play-first10) and changes nothing.
   if (k.code === 'KeyS' && !k.shift) return shoutOut(s)
   const inHand = d.focus !== 'chat' ? d.focus : null // chat has a place of its own and never goes on the stream
   // (play-w3d) Alt+Enter fills the stream with what has the keys and never empties it.
@@ -240,7 +239,7 @@ const editable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
 /**
- * Alt+Shift+M mutes and unmutes every sound, on every screen. A bare M is a letter, and Alt+M minimizes. Its Shift
+ * Alt+Shift+M mutes and unmutes every sound, on every screen. A bare M is a letter, and Alt+M puts away. Its Shift
  * counts even while it is held to run in Deadwatch: silence by mistake is a press to undo, a game off the stream is not.
  */
 export const isMuteKey = (k: KeyPress): boolean => k.code === 'KeyM' && !!k.alt && !!k.shift && !k.ctrl && !k.meta

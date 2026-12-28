@@ -1,6 +1,6 @@
 // Deadwatch's window: the match runs here at frame rate and reports once a second as an action; the sim turns the
-// reports into what chat sees. The match is kept outside the component, so minimising the window (which unmounts its
-// body) pauses it, and restoring it carries on. Unfocused it keeps running and reports idle (SPEC 10): leaving
+// reports into what chat sees. The match is kept outside the component, so taking it off the stream (which unmounts its
+// body) pauses it, and putting it back carries on. Unfocused it keeps running and reports idle (SPEC 10): leaving
 // Deadwatch on stream while you type elsewhere is the worst thing you can stream.
 import { useState } from 'react'
 import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'

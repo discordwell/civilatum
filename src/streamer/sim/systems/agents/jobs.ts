@@ -107,7 +107,7 @@ function poisson(s: GameState, lambda: number): number {
 // ---------- moments ----------
 
 /**
- * A moment of Claude's: seen only while that terminal is on stream (it holds enough of the frame), or always for a
+ * A moment of Claude's: seen only while that terminal is on stream (it holds enough of it), or always for a
  * notification. Chat picks its lines from the `agents/moment` event. A script plays in the terminal.
  */
 export function agentMoment(

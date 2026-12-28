@@ -194,7 +194,7 @@ export const WHY_TEXT = {
   },
 } as const
 
-/** An ad read on the frame's edge while it is talked: whose, then how to talk it and its clock. */
+/** An ad read at the foot of chat while it is talked: whose, then how to talk it and its clock. */
 export const READ_TEXT = {
   reading: '{sponsor} ad:',
   aloud: 'say it or ',

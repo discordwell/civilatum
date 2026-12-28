@@ -72,7 +72,7 @@ function lateMorning(seed: number): GameState {
 }
 
 /**
- * Live on day 6 with Claude at work in three terminals, code in half the frame. The expert codes (and leaves the
+ * Live on day 6 with Claude at work in three terminals, code on half the stream. The expert codes (and leaves the
  * playtests for later) for a minute and a half, and on until at least two jobs run.
  */
 function agentsDay(seed: number): GameState {
@@ -102,7 +102,7 @@ function playtestStage(seed: number): GameState {
 }
 
 /**
- * Live with Deadwatch filling the frame and the keys on it, matches already won in a row. The window ends the match two
+ * Live with Deadwatch filling the stream and the keys on it, matches already won in a row. The window ends the match two
  * seconds after the page opens (ui/windows/deadwatch/body.tsx), so its ending and the light with it can be seen at once.
  */
 function deadwatchDay(seed: number, streak: number): GameState {

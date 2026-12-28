@@ -1,5 +1,5 @@
 /* The Streamr.tv login (Login.tsx): a made-up streaming site, dark with a violet accent, its nav dimmed behind one
-   card. Drawn on the 1440x900 Stage like every screen, so it reads at any window the desk reads at. */
+   card. At its real size in any window. */
 .lg-root {
   --lg-violet: #8f5bff;
   --lg-violet-2: #7a45f0;

@@ -1,4 +1,4 @@
-// The call layer on the live screen: `?game=streamer&only=ui-windows-call&stage=<call|bye|buzz|invite|read>`.
+// A guest's visit and the mail's deals on the live screen: `?game=streamer&only=ui-windows-call&stage=<call|bye|buzz|invite|read>`.
 // call: a guest on call with a line open and code on stream. bye: the call just ended, the goodbye on the tile. buzz:
 // the meter and a sponsor's deals at the foot of chat. invite: the guest's email just in. read: an ad
 // read under way. `&guest=<n>` brings the roster's nth guest instead of the first. Still unless `&run=1`.
@@ -34,6 +34,7 @@ function take(s: GameState, def: string): void {
 
 function setUp(stage: string): GameState {
   const s = createGame(21)
+  dispatch(s, { type: 'clock/skipTutorial' }) // day 2, with a terminal
   s.clock.day = 5
   s.audience.fans = 61_000
   dispatch(s, { type: 'stream/senses', mic: 'level', camera: false })
@@ -71,6 +72,9 @@ function setUp(stage: string): GameState {
 
 const q = query()
 const s = setUp(q.get('stage') ?? 'call')
+// Nobody has been at the keys: chat is still here all the same.
+s.audience.interest = 58
+s.audience.deadSec = 0
 loadState(s)
 
 export default function CallPart() {

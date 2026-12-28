@@ -1481,7 +1481,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   },
 }
 
-/** The event's alert in the frame, its toasts, and the guest meter's words. */
+/** The event's toasts, and the guest meter's words. */
 export const VISIT_TEXT = {
   alertArrive: '{name} joined the call',
   alertLeave: 'Call ended',

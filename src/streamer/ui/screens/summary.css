@@ -130,7 +130,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: calc(var(--t14) * 1.1);
+  gap: min(calc(var(--t14) * 1.1), calc(var(--row) * 0.07));
 }
 .sm-grow {
   display: grid;
@@ -153,8 +153,8 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  height: min(calc(var(--t32) * 2.6), calc(var(--row) * 0.52));
-  margin-top: 6px;
+  height: min(calc(var(--t32) * 2.6), calc(var(--row) * 0.46));
+  margin-top: min(6px, calc(var(--row) * 0.02));
   border-radius: 14px;
   color: #fff;
   background: var(--sm-live);

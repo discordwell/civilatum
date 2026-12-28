@@ -96,7 +96,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
         <Left s={s} t={t} />
       </div>
       {t.job && <Passes t={t} />}
-      <p className={`now${hands?.warn ? ' warn' : ''}`}>{flash ? `${flash.head} ${flash.line ?? ''}` : hands && (hands.warn || t.prompt.at > 0) ? hands.text : nowOf(t)}</p>
+      <p className={`now${hands?.warn ? ' warn' : ''}`} data-nofit>{flash ? `${flash.head} ${flash.line ?? ''}` : hands && (hands.warn || t.prompt.at > 0) ? hands.text : nowOf(t)}</p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
       <Tools s={s} t={t} typist={typist} />
       {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} />}
