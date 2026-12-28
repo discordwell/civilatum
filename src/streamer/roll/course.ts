@@ -27,7 +27,7 @@ const sections: Section[] = [
 const tilts: Tilt[] = [
   { from: 34, to: 43, by: -0.55 }, { from: 45.5, to: 54, by: 0.62 },
   { from: 71, to: 79, by: 0.3 }, { from: 107, to: 116, by: -0.34 },
-  { from: 122, to: 131, by: 0.4 }, { from: 157, to: 163, by: -0.36 },
+  { from: 132, to: 138, by: 0.45 }, { from: 157, to: 163, by: -0.36 },
   // The boards of the tower, each lying a little to its side.
   { from: 236.4, to: 241.3, by: -0.7 }, { from: 241.6, to: 246.6, by: 0.8 }, { from: 247.1, to: 250.8, by: -0.9 },
   { from: 251.3, to: 255.7, by: 0.95 },
@@ -42,7 +42,7 @@ const gaps: Gap[] = [
 /** On top of the spiral: the far side of a jump a little lower than its lip, and two runs down on which the wheel gets away, each with a kicker at its foot. */
 const bumps = [
   [lip(16), 0], [103.5, -0.35], [106.5, 0],
-  [121, 0], [136, 1.75], [138.5, 1.8], [146.4, -1.05], [147.6, -1.05], [lip(24), 0.05], [154.4, -0.3], [157, 0],
+  [121, 0], [lip(20), 1.15], [lip(20) + 0.01, 0.3], [130.8, -0.7], [131.6, -0.7], [137.6, 1.75], [138.5, 1.8], [146.4, -1.05], [147.6, -1.05], [lip(24), 0.05], [154.4, -0.3], [157, 0],
   [160, 1.2], [161.5, 1.2], [166.6, -0.75], [167.4, -0.75], [lip(27), 0.05], [173.2, -0.3], [176, 0],
 ] as const
 
@@ -61,6 +61,7 @@ const heap: Thing[] = [
   { ...plan, kind: 'rail', x: 103.2, long: 15.6, z: -1.43, wide: 0.66, tops: [[0, 2.55], [5, 2.45], [10, 1.35], [15.6, 0]] },
   cone(106.4, 0.9), cone(109.3, 1.6), cone(112.2, 0.1), cone(114.8, 1.2),
   // the ramps
+  { ...plan, kind: 'ducks', x: 130, long: 2.4, z: -2.75 },
   { ...plan, kind: 'ducks', x: 158.6, long: 2.4, z: -2.75 },
   { ...plan, kind: 'flag', x: 178, long: 0.4, z: -1.6 },
   { ...plan, kind: 'ducks', x: 179, long: 2.4, z: -2.75 },
@@ -91,7 +92,7 @@ function climb(long: number): [number, number][] {
 }
 
 const full: Course = { id: 'full', shape: HEAP, goal: 256.5, long: 258, built: 258, sections, tilts, gaps, things: heap,
-  floor: climb(258) }
+  floor: climb(258), steps: [] }
 
 export const COURSES: Record<CourseId, Course> = {
   full,
@@ -100,13 +101,16 @@ export const COURSES: Record<CourseId, Course> = {
     id: 'test', shape: RING, goal: 78.3, long: 82.5, built: 88,
     sections: [
       { id: 'grey', from: -2.5, to: 40, wide: 3, kerb: false },
-      { id: 'grey', from: 40, to: 52, wide: 1, kerb: false },
-      { id: 'grey', from: 52, to: 83, wide: 3, kerb: false },
+      { id: 'grey', from: 40, to: 53.4, wide: 1, kerb: false },
+      { id: 'grey', from: 53.4, to: 83, wide: 3, kerb: false },
     ],
-    tilts: [{ from: 41, to: 46, by: -0.5 }, { from: 46.5, to: 51.5, by: 0.55 }, { from: 62, to: 72, by: 0.5 }],
-    gaps: [{ from: lip(9), to: 59.4, deep: 0.6, fall: 'slip' }],
-    floor: [[-2.5, 0], [15, 0], [23, 1.2], [28, 1.2], [28, 1.45], [32, 1.45], [32, 1.7], [36, 1.7], [36, 1.95], [52, 1.95],
-      [lip(9), 2.3], [59.4, 2.3], [72, 3], [83, 3]],
+    // The beam tilts one way and then the other: hands off, he goes.
+    tilts: [{ from: 40.2, to: 47.2, by: -0.8 }, { from: 47.2, to: 53.3, by: 0.85 }, { from: 62, to: 72, by: 0.5 }],
+    gaps: [{ from: lip(9), to: 59.9, deep: 0.6, fall: 'slip' }],
+    // A ramp, three steps, a hop each, and the beam.
+    floor: [[-2.5, 0], [15, 0], [23, 1.2], [28, 1.2], [28, 1.7], [32, 1.7], [32, 2.2], [36, 2.2], [36, 2.7], [53.4, 2.7],
+      [lip(9), 3], [59.9, 3], [72, 3.8], [83, 3.8]],
+    steps: [[28, 1.7], [32, 2.2], [36, 2.7]],
     things: [{ ...plan, kind: 'cube', x: 79.6, long: 2, wide: 1 }],
   },
 }
@@ -132,11 +136,11 @@ export const ground = (c: Course, x: number, z = 0) => floor(c, x) - z * tilt(c,
 
 /** Where each section can be started from by hand, and what the page calls it. */
 export const STARTS: readonly { id: SectionId; name: string; x: number }[] = [
-  { id: 'plate', name: 'The plate', x: 0 },
-  { id: 'trail', name: 'The trail', x: 32 },
-  { id: 'road', name: 'The road', x: 69.5 },
-  { id: 'ramps', name: 'The ramps', x: 120 },
-  { id: 'family', name: 'The family', x: 180 },
-  { id: 'storm', name: 'The storm', x: 217 },
-  { id: 'tower', name: 'The tower', x: 236 },
+  { id: 'plate', name: 'Plate', x: 0 },
+  { id: 'trail', name: 'Trail', x: 32 },
+  { id: 'road', name: 'Road', x: 69.5 },
+  { id: 'ramps', name: 'Ramps', x: 120 },
+  { id: 'family', name: 'Family', x: 180 },
+  { id: 'storm', name: 'Storm', x: 217 },
+  { id: 'tower', name: 'Tower', x: 236 },
 ]

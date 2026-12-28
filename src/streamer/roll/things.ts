@@ -36,6 +36,7 @@ export function standing(s: State, x: number, z: number, foot: number): Stand | 
 export function blocked(s: State, x: number, z: number) {
   const c = courseOf(s)
   const front = x + Math.sign(s.speed) * T.front
+  if (c.steps.some(([at, y]) => at > x && at < front && y > s.height + T.climb)) return true
   return c.things.some((t, i) => {
     if (!t.tops || i === s.on || t.kind === 'rail' || !covers(t, front, z) || covers(t, x, z)) return false
     const end = s.speed > 0 ? t.tops[0] : t.tops[t.tops.length - 1]
@@ -174,7 +175,7 @@ export function clear(s: State) {
   const c = courseOf(s)
   c.things.forEach((t, i) => {
     const l = s.things[i]
-    if (t.kind === 'suitcase' && Math.abs(t.x + l.x - s.x - 3) < 5) l.gone = true
+    if (t.kind === 'suitcase' && Math.abs(t.x + l.x - s.x - 5) < 7) l.gone = true
     if (t.kind === 'cone' && Math.abs(t.x - s.x) < 1.6) l.gone = true
   })
 }

@@ -11,6 +11,8 @@ export interface Draw {
   /** It never moves: drawn once, with a state that has not begun. */
   still?: boolean
   draw(m: Sink, f: Frame, t: Thing, l: Live, s: State, look: Look): void
+  /** What lies thin over the finished picture, in front of everything and without the ink line: rain. */
+  over?(m: Sink, f: Frame, t: Thing, l: Live, s: State): void
 }
 export interface Part {
   id: SectionId
@@ -52,7 +54,7 @@ export function plainWay(top: [number, number], bed: number, edge: number, posts
       const [l, r] = k < 0 ? [-w, -w + 0.3] : [w - 0.3, w]
       slab(m, c, a, b, l, r, kerb ? 0.34 : 0.03, kerb ? 0.36 : 0.05, i % 2 ? edge : 0xfff2cb, i % 2 ? edge : 0xfff2cb)
     }
-    if (c.gaps.some((g) => Math.abs(g.from - b) < 0.01)) for (let j = 0; j < 8; j++)
+    if (c.gaps.some((g) => Math.abs(g.from - b) < 0.01) || floor(c, b) - floor(c, b + 0.02) > 0.4) for (let j = 0; j < 8; j++)
       slab(m, c, b - 0.6, b, -w + (j * w) / 4, -w + ((j + 1) * w) / 4, 0.045, 0.05, j % 2 ? 0x303858 : 0xffbf29)
     if (i % 4 === 0) for (const k of [-1, 1]) {
       const h = 2.3
