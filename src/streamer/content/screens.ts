@@ -172,8 +172,8 @@ export const WHY_TEXT = {
   better: '{best} would hold chat better',
   // Two things share the stream and one of them drags it down: 'Old code takes half the stream'.
   half: '{what} takes {part}',
-  parts: { third: 'a third of the stream', half: 'half the stream', most: 'two thirds of the stream' },
-  what: { oldCode: 'Old code', code: 'Code', idleCode: 'Idle code', chat: 'Just your face', inbox: 'Mail' },
+  parts: { third: 'a third of the stream', half: 'half the stream', most: 'most of the stream' },
+  what: { oldCode: 'Old code', code: 'Code', idleCode: 'Idle code', gacha: 'Gacha', chat: 'Just your face', inbox: 'Mail' },
   // Under a light, with another face than the one it asks for.
   thrilled: 'Chat wants you thrilled',
   furious: 'Chat wants you furious',
@@ -199,6 +199,7 @@ export const WHY_TEXT = {
   fix: {
     code: 'code on stream',
     fill: 'fills the stream',
+    fillIt: 'fills it', // after two keys, where the longer one has no room
     off: 'takes it off',
     spin: 'drops a ball',
     shoot: 'move and shoot',

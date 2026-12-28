@@ -163,7 +163,7 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       // The keys on the duller one put it away, on the other one fill the stream with it; from elsewhere, two presses.
       if (shownOn(s.desk).includes(f)) return isDull(f) ? { words, keys: [altCap('⌫')], fix: F.off } : { words, keys: [altCap('↵')], fix: F.fill }
       const other = shownOn(s.desk).find((p) => !isDull(p))!
-      return { words, keys: [altCap(PANE_KEY[other]), altCap('↵')], fix: F.fill }
+      return { words, keys: [altCap(PANE_KEY[other]), altCap('↵')], fix: F.fillIt }
     }
     case 'asks':
       return { words: T.asks, keys: [altCap(PANE_KEY.chat)], fix: F.answer }
@@ -179,7 +179,7 @@ function sayWhy(s: GameState, w: Why): WhySaid {
 /** What drags a shared stream down, by a name that says why. */
 function dullName(s: GameState, src: Source): string {
   const W = WHY_TEXT.what
-  if (src === 'chat' || src === 'inbox') return W[src]
+  if (src === 'chat' || src === 'inbox' || src === 'gacha') return W[src]
   if (src !== 'terminal') return nameOf(s, src)
   const a = s.audience
   if (!a.inputs.codeCan && !a.inputs.codeTyping) return W.idleCode
