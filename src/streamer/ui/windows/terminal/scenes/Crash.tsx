@@ -58,12 +58,12 @@ export function Crash({ words, sec, cover = null, over = false }: { words: Words
         </span>
       </div>
       <div className="tmx-crash-safe">
-        <h1
+        <div
           className="tmx-crash-head"
           style={{ transform: `translateY(${(1 - headlineSettle) * -2}cqh) scale(${0.88 + headlineSettle * 0.12})` }}
         >
           {words.head}
-        </h1>
+        </div>
         <div className="tmx-crash-taunts" aria-live="polite">
           {words.lines.map((line, index) => {
             const start = lineAt(index)

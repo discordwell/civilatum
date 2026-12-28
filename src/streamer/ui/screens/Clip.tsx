@@ -103,7 +103,7 @@ export function ClipPicture({ s }: { s: GameState }) {
   if (clip?.source === 'terminal' && (clip.kind === 'crash' || clip.kind === 'oneshot')) {
     const words = CRASHES[Number(clip.about)] ?? CRASHES[0]!
     return (
-      <div className="sm-clip">
+      <div className="sm-clip term">
         <Again now={now} draw={(sec) => (clip.kind === 'crash' ? <Crash words={words} sec={sec} cover={cover} /> : <OneShot sec={sec} />)} />
       </div>
     )

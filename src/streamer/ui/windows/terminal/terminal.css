@@ -329,8 +329,9 @@
 }
 .tm-type.mash .tm-next.on {
   color: inherit;
+  border-radius: 0;
   background: none;
-  box-shadow: inset 2px 0 0 var(--sm-wait);
+  box-shadow: -2px 0 0 var(--sm-wait);
 }
 .tm-next.wrong {
   color: #fff;

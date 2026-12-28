@@ -32,6 +32,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  isolation: isolate; /* the scenes stand high on the desk: here under the caption */
   background: radial-gradient(90% 100% at 70% 60%, #17343b, #0a1417 75%);
 }
 .sm-clip.win {
@@ -69,6 +70,13 @@
 .sm-clip.win ~ .sm-cap-line {
   top: 22px;
   bottom: auto;
+}
+/* A crash writes all down the left, and the gunslinger stands there. */
+.sm-clip.term ~ .sm-cap-line {
+  inset: 22px 22px auto auto;
+}
+.sm-clip.term .tmx-crash-head {
+  max-width: 78%;
 }
 .sm-cap-line b {
   display: block;
