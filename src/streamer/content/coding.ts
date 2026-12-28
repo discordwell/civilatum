@@ -1199,7 +1199,7 @@ export const WRONG_TURNS: WrongTurn[] = [
     id: 'wheel-steel',
     feature: 'wheel',
     turn: 'Replacing the cheese with steel. Steel rolls better.',
-    follow: ['Edit(Workspace/Cheese/Material) steel', 'Thinking... steel also does not go off'],
+    follow: ['Edit(Workspace/Cheese/Material) steel', 'Thinking... steel does not go off'],
     steer: 'CHEESE. IT IS CHEESE.',
     steered: 'Cheese again. It rolls a little worse and smells right.',
     landed: 'The wheel is steel. It rolls perfectly. The mouse will not look at it.',
@@ -1736,6 +1736,16 @@ export const RUNG_REPLIES: Record<Rung, string[]> = {
     'Yes. Doing that, and only that.',
     'Right. Closing the other windows. They were nice windows.',
     'Going. I will say when.',
+    'On it. Do not look yet.',
+    'Yes. I had that idea too, but quieter.',
+    'Copied your message into the plan. The plan was empty.',
+    'Clear. I drew a small picture of it first.',
+    'Okay. How hard can it be. I will write down how hard.',
+    'On my way. It is 3 folders down.',
+    'Got it. I will not ask what you meant by that.',
+    'Understood. All of it except one word. Going with the others.',
+    'Yes. I read it in your voice.',
+    'Sure. Saved first. Twice.',
   ],
   problem: [
     'Heard you twice. The thing you said twice goes in first.',
@@ -1746,6 +1756,8 @@ export const RUNG_REPLIES: Record<Rung, string[]> = {
     'It worked when I tried it. I tried it once.',
     'Found it. It was in the part I was proud of.',
     'That was me. Fixing it.',
+    'I see it. I saw it an hour ago and said nothing.',
+    'Right. It does that. It should not do that.',
   ],
   crisis: [
     'Alarm received. Only {feature} from here.',
@@ -1780,6 +1792,8 @@ export const RUNG_REPLIES: Record<Rung, string[]> = {
     'Good. Moving on before I break it.',
     'Thank you. I read that message twice.',
     'Saved as final. I mean it this time.',
+    'Thank you. It was the file I touched least.',
+    'Nobody touches it. I will stand next to it.',
   ],
 }
 
@@ -1797,6 +1811,13 @@ export const ALLOW_REPLIES: string[] = [
   'Allowed. Standing back.',
   'Allowed. I would have asked again.',
   'Running it. It is probably fine.',
+  'Yes. That is the yes I was hoping for.',
+  'Allowed. Ducking.',
+  'Allowed. Looking away while it runs.',
+  'Thank you for not asking why.',
+  'Yes. No further questions. For now.',
+  'Yes. I will tell it you said so.',
+  'Allowed. Crossing that off.',
 ]
 
 /** No to one. */
@@ -1810,6 +1831,10 @@ export const DENY_REPLIES: string[] = [
   'Fine. It was only an idea. Doing it the old way.',
   'Denied. Written down as a maybe.',
   'Denied. I had already told the others.',
+  'Denied. I will do it in my head.',
+  'Denied. That was the quick way.',
+  'No. Putting it back where it was.',
+  'Denied. I was only curious.',
 ]
 
 /** A feature is whole. */
@@ -1955,9 +1980,12 @@ export const MERGE_CONFLICTS: Record<FeatureId, string> = {
 /** And for the next times. */
 export const MERGE_AGAIN: string[] = [
   'Merge conflict. I kept half of each. They were the same half.',
-  'Two terminals, one file. Both of them renamed it back.',
+  'Two terminals, one file. It has two endings now.',
   'Merge conflict. The other terminal says it was there first. It was.',
   'Two terminals fixed the same line. It is broken again.',
+  'Merge conflict. We both said sorry and did it again.',
+  'Two terminals, one file. We took turns with every other letter.',
+  'Merge conflict. I kept mine. So did the other one.',
 ]
 
 /** No sum: the line stays up while money comes in ("API balance $0.00" stood in red with $3,758 in the top bar). */
@@ -1976,6 +2004,8 @@ export const RESTORED: string[] = [
   'Restoring from 40 s ago. A third of this pass is gone.',
   'Putting it back. A third of this pass did not make it.',
   'Rolled back 40 s. A third of this pass is in the void now.',
+  'Back to 40 s ago. A third of this pass did not come along.',
+  'I un-ran it. A third of this pass stayed run.',
 ]
 
 /** A crashed terminal is back. */
@@ -2547,7 +2577,7 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Edit(Balance/Fall.luau) back on the cheese in 2 s (was 9). It was looking for the helmet.',
     'Thinking... my longest fall is 21 m. Nobody saw it.',
     'Run(Studio playtest) 21 m again. Slower this time, so people can look.',
-    'Balance: nobody dies. You land lower down and it hands you the cheese.',
+    'Balance: nobody dies. You land lower down, and then so does the cheese.',
   ],
   jump: [
     'Write(Jump/Crouch.luau) hold Space. It goes flat.',

@@ -28,7 +28,7 @@ import {
 } from './jobs'
 import { AGENTS } from './tuning'
 import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
-import { fill, lettersToSend, print, promptPower, rambleOf, say } from './words'
+import { fill, heard, lettersToSend, print, promptPower, rambleOf, say } from './words'
 
 export { AGENTS }
 export { burnRate, jobLeft, leaveGone, nextSlamSec, nextUp, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
@@ -238,6 +238,7 @@ function send(s: GameState, t: Terminal): void {
   const said = p.text.slice(0, p.at)
   if (t.job) {
     print(t, said, 'you')
+    heard(s, p.row ?? p.text)
     if (p.kind === 'steer' && showingTurn(t.job)) steer(s, t)
     else slam(s, t)
     return
@@ -258,6 +259,7 @@ function send(s: GameState, t: Terminal): void {
     if (before?.kind === 'error' && now?.kind === 'error' && before.text === now.text) t.lines.pop()
     return
   }
+  heard(s, p.row ?? p.text)
   a.everSent = true
   a.today.prompts++
   a.today.chars += chars

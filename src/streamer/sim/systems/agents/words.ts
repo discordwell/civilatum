@@ -7,6 +7,7 @@ import {
   EVENT_PROMPTS,
   FEATURE_CALL,
   FEATURE_PROMPTS,
+  FINISH_REPLIES,
   FIX_PROMPTS,
   MERGE_AGAIN,
   MERGE_CONFLICTS,
@@ -26,19 +27,28 @@ const dice = (s: GameState) => s.agents.dice
 
 // ---------- nothing twice ----------
 
-/** Whether no terminal has said this line in the run. */
+/** Whether nobody has said this line in the run. */
 export const unsaid = (s: GameState, text: string): boolean => s.agents.said[text] === undefined
 
+/** This line has been said, now. */
+export function heard(s: GameState, text: string): void {
+  s.agents.said[text] = s.clock.day * 1e4 + s.clock.sec
+}
+
 /**
- * One of `items` for a terminal to show: one nobody has seen in this run, and once all have been seen, the one seen
- * longest ago. So a line comes again only after all the others of its list. One draw of the terminals' dice.
+ * One of `items`: one nobody has said in this run, and once all have been said, the one said longest ago. So a line comes
+ * again only after all the others of its list. One draw of the terminals' dice.
  */
-export function fresh<T>(s: GameState, items: readonly T[], textOf: (x: T) => string): T {
-  const { said } = s.agents
-  const at = (x: T): number => said[textOf(x)] ?? -1
+function nextOf<T>(s: GameState, items: readonly T[], textOf: (x: T) => string): T {
+  const at = (x: T): number => s.agents.said[textOf(x)] ?? -1
   const first = Math.min(...items.map(at))
-  const x = pick(dice(s), items.filter((i) => at(i) === first))
-  said[textOf(x)] = s.clock.day * 1e4 + s.clock.sec
+  return pick(dice(s), items.filter((x) => at(x) === first))
+}
+
+/** The next of `items` for Claude to say, which he does. */
+export function fresh<T>(s: GameState, items: readonly T[], textOf: (x: T) => string): T {
+  const x = nextOf(s, items, textOf)
+  heard(s, textOf(x))
   return x
 }
 
@@ -80,11 +90,16 @@ const line = (text: string, kind: PromptKind, rung: Rung, feature: FeatureId | n
   at: 0,
 })
 
-/** A pick among rows that match, preferring the asked form, then any form. */
+/**
+ * The next of the rows that match, in the asked form if there is one, and none that a terminal already shows. It counts as
+ * said once he sends it.
+ */
 function choose<T extends { form: Form; text: string }>(s: GameState, rows: readonly T[], form: Form): T | null {
   const ofForm = rows.filter((r) => r.form === form)
   const list = ofForm.length > 0 ? ofForm : rows
-  return list.length > 0 ? fresh(s, list, (r) => r.text) : null
+  const shown = s.agents.terminals.map((t) => t.prompt.row ?? t.prompt.text)
+  const free = list.filter((r) => !shown.includes(r.text))
+  return list.length > 0 ? nextOf(s, free.length > 0 ? free : list, (r) => r.text) : null
 }
 
 /**
@@ -129,7 +144,7 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null): P
   const ofRung = (r: Rung) => RUNG_PROMPTS.filter((x) => x.rung === r)
   const any = choose(s, ofRung(rung), form) ?? choose(s, ofRung('calm'), form)!
   const text = fill(any.text, vars)
-  return line(any.rung === 'caps' ? text.toUpperCase() : text, stage, any.rung, feature)
+  return { ...line(any.rung === 'caps' ? text.toUpperCase() : text, stage, any.rung, feature), row: any.text }
 }
 
 // ---------- what the terminal prints ----------
@@ -149,6 +164,12 @@ export function print(t: Terminal, text: string, kind: LineKind): void {
 /** A line from a list, filled. */
 export const say = (s: GameState, list: readonly string[], vars: Record<string, string | number> = {}): string =>
   fill(fresh(s, list, (x) => x), vars)
+
+/** A feature is whole. Every line for that has its one time: nobody says it of a feature again and again. */
+export function finished(s: GameState, t: Terminal, f: FeatureId): void {
+  const left = FINISH_REPLIES[f].filter((x) => unsaid(s, x))
+  if (left.length > 0) print(t, say(s, left), 'reply')
+}
 
 /** A permission prompt as the terminal prints it. */
 export const askLine = (command: string): string => `? Allow: ${command}  [Y] [N]`
@@ -182,7 +203,7 @@ const PLAIN = /^Edit\((?:(\d+) files|.+)\) \+(\d+) -(\d+)$/
  */
 export function plainEdit(s: GameState, t: Terminal, f: FeatureId): boolean {
   const d = dice(s)
-  const [more, less] = [randInt(d, 1, 60), randInt(d, 0, 25)]
+  const [more, less] = [randInt(d, 1, 99), randInt(d, 0, 49)]
   const last = t.lines[t.lines.length - 1]
   const row = last && PLAIN.exec(last.text)
   if (row) {

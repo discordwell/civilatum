@@ -9,7 +9,6 @@ import {
   CRASHES,
   DENY_REPLIES,
   EVENT_REPLIES,
-  FINISH_REPLIES,
   FIX_REPLIES,
   IDLE_QUESTIONS,
   MOMENTS,
@@ -51,6 +50,7 @@ import {
   askLine,
   featureVars,
   fill,
+  finished,
   mergeLine,
   money,
   plainEdit,
@@ -564,7 +564,7 @@ function moveOn(s: GameState, t: Terminal, job: Job): void {
   if (!complete(s, job.feature) || bugsOf(s, job.feature, 'known').length > 0) return
   const next = nextFor(s, t)
   if (!next) return
-  print(t, say(s, FINISH_REPLIES[job.feature]), 'reply')
+  finished(s, t, job.feature)
   job.feature = next
   t.feature = next
   // What he was about to say of the finished one is stale, unless he has begun to type it.
@@ -663,7 +663,7 @@ function finishJob(s: GameState, t: Terminal, job: Job): void {
   const f = job.feature
   const text = fill(RECEIPT, { ...progressOf(s, f), cost: money(job.cost) })
   print(t, text, 'receipt')
-  if (complete(s, f)) print(t, say(s, FINISH_REPLIES[f]), 'reply')
+  if (complete(s, f)) finished(s, t, f)
   emit(s, { type: 'agents/receipt', term: t.id, feature: f, points: job.points, cost: job.cost, text })
   s.agents.today.jobs++
   s.agents.today.points += job.points

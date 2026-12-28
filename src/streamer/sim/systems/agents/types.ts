@@ -68,6 +68,7 @@ export type PromptKind = 'first' | 'more' | 'finish' | 'fix' | 'steer' | 'event'
 /** The prompt line: a suggestion in xQc's voice that the player types, and how far they are. */
 export interface PromptLine {
   text: string
+  row?: string // its text as the content writes it, if that has blanks: what counts as said
   kind: PromptKind
   rung: Rung
   feature: FeatureId | null // what it is about, and what Enter works on while that needs work
