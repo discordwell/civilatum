@@ -404,7 +404,7 @@ function explode(s: GameState, t: Terminal, job: Job): void {
 }
 
 /** The seconds the next slam of this terminal re-reads: one more interrupt than it has, up to slamMax. */
-const nextSlamSec = (t: Terminal): number => Math.min(T.slamMax, t.interrupts + 1) * T.slamSec
+export const nextSlamSec = (t: Terminal): number => Math.min(T.slamMax, t.interrupts + 1) * T.slamSec
 
 /** A prompt on top of a running job that is not a steer: it re-reads from the top, burning, making nothing. */
 export function slam(s: GameState, t: Terminal): void {
