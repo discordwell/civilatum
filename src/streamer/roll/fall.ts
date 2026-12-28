@@ -31,10 +31,11 @@ export function along(arcs: readonly Arc[], t: number) {
   return { turn: mix(from[0], to[0], u), out: mix(from[1], to[1], u), up: mix(from[2], to[2], u) + 4 * rise * u * (1 - u), i, u }
 }
 
-/** The nearest place at or before `to` where one can stand up in peace: not at an edge, nor on a car. */
+/** The nearest place at or before `to` where one can stand up in peace: not at an edge, nor on a car. Who has crossed a gap
+ * has crossed it. */
 function rest(c: Course, from: number, to: number) {
   let x = Math.max(0, to)
-  for (const g of c.gaps) if (x > g.from - 6.5 && x < g.to + 1) x = from > g.to + 2 ? g.to + 1 : g.from - 8
+  for (const g of c.gaps) if (x > g.from - 6.5 && x < g.to + 1) x = from > g.to ? g.to + 1 : g.from - 8
   for (const t of c.things) {
     if (t.kind !== 'car' && t.kind !== 'bar' && t.kind !== 'wagon') continue
     const end = t.x + t.long

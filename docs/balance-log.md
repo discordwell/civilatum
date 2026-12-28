@@ -16,7 +16,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What**: a lean key still down after a fall cannot tip him for 1.5 s (`T.stale`, new). A slip lasts 1.7 s (2.0 to 2.2), out
   of the world 1.9 s (3.2), the drop 2.5 s, the well 2.6 s from the ramps, 3.4 s from the family, 4.8 s from the tower (3.3,
   3.7, 4.1; `CLOCK` in `roll/fall.ts`). The well throws him to x 142 (139). A suitcase shoves 2.7 (3.6), and after a fall none
-  comes for 12 m (8). MOUSE GAME (1) has three steps that need a hop each, a beam that tilts both ways for 13 m, and a gap of
+  comes for 12 m (8). Who has just crossed a gap and falls stays beyond it. MOUSE GAME (1) has three steps that need a hop each, a beam that tilts both ways for 13 m, and a gap of
   3.3 m (2.8). The ramps begin with a kicker, a short run down and a jury of ducks, and their hill is half as long. The
   sliders of the Feel panel begin at speed 3 (2.5), jump 1.6 m (1.4) and a warning of 0.7 s (0.5): below that some gaps
   cannot be jumped. A fall is told by how deep it went, not by the height lost at its end: the short well is 6 m and no
@@ -25,7 +25,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   the first hill of the ramps asked nothing.
 - **Expect**: a beginner falls about as often as the plan wants and gets on. The first mouse build is a game.
 - **Measured** (`roll.check.ts`, 100 seeds; the beginner answers 0.45 s late now, and fights on while he falls): median and falls,
-  test 29 s and 1.4, beta 52 s and 2.1, full 80 s and 4.4 (the plan: 35 s and 1, 75 s and 2 to 3, 120 s and 3 to 4). A slip costs
+  test 29 s and 1.3, beta 50 s and 2.1, full 79 s and 4.4 (the plan: 35 s and 1, 75 s and 2 to 3, 120 s and 3 to 4). A slip costs
   about 4 s, so four of them do not make 120 s out of 67. A run (`streamer-season.ts 3 ... 40`, the day each publishes, seeds 1
   to 3): best 5 5 5, expert 7 7 7, keys 8 8 8, person 8 9 8, brute 12 11 11, weak 11 11 10: within a day of the entry on a
   guest's arrival below.

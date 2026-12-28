@@ -104,8 +104,8 @@ export const COURSES: Record<CourseId, Course> = {
       { id: 'grey', from: 40, to: 53.4, wide: 1, kerb: false },
       { id: 'grey', from: 53.4, to: 83, wide: 3, kerb: false },
     ],
-    // The beam tilts one way and then the other: hands off, he goes.
-    tilts: [{ from: 40.2, to: 47.2, by: -0.8 }, { from: 47.2, to: 53.3, by: 0.85 }, { from: 62, to: 72, by: 0.5 }],
+    // The beam tilts one way and then a little the other: who only holds W mostly goes over.
+    tilts: [{ from: 40.2, to: 47.7, by: -0.75 }, { from: 47.7, to: 53.3, by: 0.6 }, { from: 62, to: 72, by: 0.5 }],
     gaps: [{ from: lip(9), to: 59.9, deep: 0.6, fall: 'slip' }],
     // A ramp, three steps, a hop each, and the beam.
     floor: [[-2.5, 0], [15, 0], [23, 1.2], [28, 1.2], [28, 1.7], [32, 1.7], [32, 2.2], [36, 2.2], [36, 2.7], [53.4, 2.7],
