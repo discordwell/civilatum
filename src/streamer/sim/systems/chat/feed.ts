@@ -272,8 +272,11 @@ function feedLine(s: GameState): void {
   else {
     const src = topic(s)
     const aside = src === 'deadwatch' ? excitedAside(s) : src === 'gacha' ? stakeAside(s) : null
-    const own = aside && chance(s, aside.odds) ? unsaid(s, aside.lines, { amount: s.gacha.bet }) : null
-    say(s, own ?? fill(s, pick(s, sayable(s, scene(s, src)[moodOf(s)]))))
+    const beside = aside && chance(s, aside.odds) ? sayable(s, aside.lines) : []
+    const own = beside.length > 0 ? unsaid(s, beside, { amount: s.gacha.bet }) : null
+    const lines = sayable(s, scene(s, src)[moodOf(s)])
+    const words = lines.filter((l) => !l.includes(' '))
+    say(s, own ?? unsaid(s, lines, {}) ?? fill(s, pick(s, words.length > 0 ? words : lines)))
   }
 }
 
