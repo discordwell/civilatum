@@ -129,7 +129,7 @@ export function accents(m: Sink, s: State) {
   const f = s.fall
   if (f) {
     if (f.kind === 'up' || f.by === 'void') return
-    const river = wet(c, f)
+    const river = wet(f)
     if (river) splash(m, s, f)
     // Behind him, so that one sees who it was.
     const p = along(f.mouse, f.hit)

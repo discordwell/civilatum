@@ -11,7 +11,7 @@ it('has the whole Heap in the picture that shows the whole Heap, from every side
   const { mesh, seen, live } = heap(COURSES.full)
   const drawn = [0, 30, 60, 85, 110, 140, 200].map((x) => {
     const s = startAt({}, x)
-    s.still = 10
+    s.still = 8
     const shot = camera()(s, 1054, 593)
     fitPicture(shot, s, 1054 / 593)
     const things = new Sink()

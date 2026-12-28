@@ -1,13 +1,12 @@
 import { along as rings, atIn, ball, dot, FLOATS, hex, mix3, sub, tube, turned, within, type Frame, type Sink } from '../deadwatch/ending/mesh'
-import { along, OX, wet } from './arcs'
+import { along, missed, OX, passes, wet } from './arcs'
 import { courseOf, floor } from './course'
 import { clamp, ease, mix, TAU } from './math'
-import { point, spotAt } from './model'
+import { spotAt } from './model'
 import { between } from './pose'
 import { deckChair, grandma, mattress, ox, tyreStack, umbrella } from './props'
 import { at, peg } from './toys'
-import { missed, passes } from './tumble'
-import type { Catcher, Fall, State, ThingKind } from './types'
+import type { Catcher, Fall, Spot, State, ThingKind } from './types'
 
 // The silly thing that throws him back in a slip. It comes up from outside and below while he still hangs there, so that one
 // sees it coming, takes him and then his cheese, and is gone again.
@@ -50,16 +49,19 @@ const draw: Partial<Record<Catcher, (m: Sink, f: Frame, n: Now) => void>> = {
       for (const k of [0, 1, 2]) d[i + k] += foot.y[k] * (3.41 - y) * 2.1 * out
     }
   },
-  grandma(m, f, { throws }) {
-    seated(m, at(f, [0, -1.15, -1.5]), mix(0.14, 1, throws))
+  grandma(m, f, { t, throws, f: fall }) {
+    // She holds up her arms to him, has him in them, and up he goes again. She sits behind him as one sees it, so that her face
+    // is over him all the time.
+    const has = ease((t - fall.hit + 0.04) / 0.08) * (1 - ease((t - fall.leaves) / 0.1))
+    seated(m, at(f, [0.72, -0.7, -1.75], -0.5), mix(mix(0.8, 0.42, has), 1, throws), has * (1 - throws), 0.8, 0, 0)
   },
 }
 
 /** Grandma in her deck chair. `reach` holds her arms out to both sides and `clap` 1 has them shut before her. */
-function seated(m: Sink, f: Frame, toss: number, reach = 0, clap = 0, wave = 0) {
+function seated(m: Sink, f: Frame, toss: number, reach = 0, clap = 0, wave = 0, lift = 0.25) {
   deckChair(m, at(f, [0, 0, -0.1], -Math.PI / 2), 1)
   const start = m.n
-  grandma(m, f, wave, 0.25, mix(toss, 0.42, reach))
+  grandma(m, f, wave, lift, mix(toss, 0.42, reach))
   if (reach <= 0) return
   // Sideways her arms lie between her lap and her hair: they swing round her shoulders.
   const swing = mix(0.35, 1.95, clap) * reach
@@ -78,21 +80,30 @@ function seated(m: Sink, f: Frame, toss: number, reach = 0, clap = 0, wave = 0) 
 export const away = ({ fall: f }: State, kind: ThingKind) => !!f
   && (kind === 'ox' ? f.by === 'ox' : kind === 'grandma' && (f.by === 'grandma' || missed(f)))
 
-/** The ox of the river: it wades over to where he fell in, ducks under him, and wades back. */
+/** The ox that stands in the river comes over to him, and goes back again. Where he fell in it stops short of him, ducks under
+ * the water and comes up again with him on its horns; further down it takes him out of the air. */
 function wades(m: Sink, s: State, f: Fall, throws: number) {
   const c = courseOf(s)
   const t = f.time
   const home = c.things.find((k) => k.kind === 'ox')!
-  const from = point(c, home.x + home.long / 2, floor(c, home.x + home.long / 2) + OX, home.z)
   const p = along(f.mouse, f.hit)
-  const under = within(turned(spotAt([p.turn, p.out, 0]), p.turn), turned([-1.6, 0, -0.3], 0)).o
-  const there = ease((t - f.hit) / 0.22) * (1 - ease((t - f.wheel[2].t1 - 0.06) / 0.5))
-  const him = along(f.mouse, Math.min(Math.max(t, f.hit), f.leaves)).up - 2.75 - 0.74 * throws
-  const deep = ease((t - f.hit + 0.16) / 0.16) * (1 - ease((t - f.leaves) / 0.1))
+  const river = wet(f)
   const stands = floor(c, f.from) + OX
-  const o = mix3(from, [under[0], mix(stands, clamp(him, stands - 0.9, stands), deep), under[2]], there)
-  ox(m, turned(o, mix(c.shape.bearing(home.x) - 0.19, p.turn, there)), 0.5 + 0.5 * Math.sin(t * 11), throws)
+  const at = home.x + home.long / 2
+  /** Round the Heap from its place to his, `short` of him. */
+  const go = (u: number, short: number): Spot => [mix(c.shape.bearing(at), p.turn - (1.6 + short) / p.out, u), mix(c.shape.rad(at) + home.z, p.out - 0.3, u),
+    mix(floor(c, at) + OX, river ? stands : p.up - 2.7, u)]
+  const back = 1 - ease((t - f.wheel[2].t1 - 0.06) / 0.5)
+  const comes = ease((t - 0.04) / (f.hit - 0.2))
+  const [turn, out, up] = go(comes * back, river ? 3.8 * (1 - ease((t - f.hit - 0.05) / 0.13)) : 0)
+  // Under him all the way up.
+  const deep = river ? ease((t - f.hit + 0.1) / 0.14) * (1 - ease((t - f.leaves) / 0.1)) : 0
+  const him = along(f.mouse, clamp(t, f.hit, f.leaves)).up - 2.75 - 0.74 * throws
+  ox(m, turned(spotAt([turn, out, mix(up, clamp(him, stands - 3.2, stands), deep)]), mix(c.shape.bearing(at) - 0.19, p.turn, comes * back)),
+    0.5 + 0.5 * Math.sin(t * 11), throws)
 }
+/** From so near it comes on foot. */
+const NEAR = 46
 
 export function catcher(m: Sink, s: State, f: Fall) {
   const t = f.time
@@ -116,8 +127,8 @@ export function catcher(m: Sink, s: State, f: Fall) {
   // It has done its work when the cheese has gone as well.
   const [met, off] = [f.wheel[2].t0, f.wheel[2].t1]
   const q = 1 - ease((t + 0.04) / 0.24) + ease((t - off - 0.1) / 0.4)
-  const river = wet(courseOf(s), f)
-  if (q >= 1 && !river) return
+  const wading = f.by === 'ox' && f.from > NEAR
+  if (q >= 1 && !wading) return
   /** How deep something is in it that comes at `a` and goes at `b`; and it swings on a little. */
   const give = (a: number, b: number) => {
     if (t < a) return 0
@@ -125,8 +136,11 @@ export function catcher(m: Sink, s: State, f: Fall) {
     const u = (t - a) / (b - a)
     return u < 0.5 ? Math.sin(Math.PI * u) : 1 - ease(2 * u - 1)
   }
-  const throws = Math.max(ease((t - f.hit - 0.03) / (f.leaves - f.hit)) * (1 - ease((t - f.leaves) / 0.16)), between(t, met, off + 0.02, 0.07))
-  if (river) return wades(m, s, f, throws)
+  // What throws him goes up with him.
+  const [low, high] = [f.mouse[2].from[2], f.mouse[2].to[2]]
+  const lifts = t < f.hit ? 0 : clamp((along(f.mouse, Math.min(t, f.leaves)).up - low) / (high - low || 1)) * (1 - ease((t - f.leaves) / 0.16))
+  const throws = Math.max(lifts, between(t, met, off + 0.02, 0.07))
+  if (wading) return wades(m, s, f, throws)
   const o = spotAt([p.turn, p.out + 9 * q, p.up - 6 * q ** 3])
   make(m, turned(o, p.turn, 0, 0.1 * q), { t, f, throws, hit: give(f.hit, f.leaves) + 0.8 * Math.max(0, t > met ? give(met, off) : 0) })
 }

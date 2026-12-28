@@ -1,5 +1,5 @@
 import { atIn, mix3, mul, turned, within, type Frame } from '../deadwatch/ending/mesh'
-import { along } from './arcs'
+import { along, missed, passes } from './arcs'
 import { courseOf, slope, STEEP, tilt } from './course'
 import { clamp, ease, mix, TAU } from './math'
 import { perch, spotAt } from './model'
@@ -10,17 +10,6 @@ import type { Fall, State } from './types'
 // The acting of a fall, in five beats: he hangs there and looks at you; he goes; something silly has him, and throws him back;
 // he sits and sees stars; the cheese comes in from behind, mouth open, and he is on it again before he knows. Down a long way
 // he lies back and waits. arcs.ts says where both are, this says how.
-
-/** He goes all the way down and Grandma is a moment too late. */
-export const missed = (f: Fall) => f.kind === 'well' && f.from > T.long
-
-/** When he goes by her, on his way all the way down. */
-export function passes(f: Fall) {
-  const top = f.mouse[0].from[2] - 1.9
-  let t = f.hang
-  while (t < f.hit && along(f.mouse, t).up > top - 2.9) t += 1 / 60
-  return t
-}
 
 /** Everything that can kick kicks. */
 const kicking = (t: number): Partial<Pose> => ({
@@ -196,9 +185,12 @@ export function tumbling(s: State, f: Fall): { foot: Frame; pose: Pose; wheel: F
   const leaning = turned(o, a.turn, over * 0.15)
   const middle = mix(0.9, 0.5, h.low)
   const from = atIn(leaning, [0.9 * Math.sin(tip), 0.9 * Math.cos(tip), 0])
-  const up = t > f.scoop - 0.05 ? hop(f) : 0
+  const boards = Math.atan(tilt(courseOf(s), f.to) * STEEP)
+  // Turned about his middle on a slope he would sit in it, and not on it.
+  const slopes = h.sits * middle * (1 / Math.cos(boards) / Math.cos(Math.atan(slope(courseOf(s), f.to))) - 1)
+  const up = slopes + (t > f.scoop - 0.05 ? hop(f) : 0)
   const at = mix3(from, [o[0], o[1] + up + middle, o[2]], ease(t / 0.24))
-  const across = over * 0.15 * (1 - ease(t / f.hang)) + h.sits * Math.atan(tilt(courseOf(s), f.to) * STEEP)
+  const across = over * 0.15 * (1 - ease(t / f.hang)) + h.sits * boards
   const lying = within(turned(at, a.turn + h.yaw, across), turned([0, 0, 0], 0, 0, h.roll))
   const foot = within(lying, turned([0, -middle, 0], 0))
   // Flat as a stamp: thin towards us, larger, and at first larger still.

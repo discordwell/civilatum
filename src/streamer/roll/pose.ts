@@ -161,27 +161,39 @@ function flying(p: Pose, s: State) {
   } else toward(p, u, { nod: 0.2, hands: [[0.3 - 0.4 * Math.cos(legs), 0.1, -0.62], [0.5, 0.8, 0.66]] })
 }
 
-/** The wheel stands and no key is down: by and by he finds something to do. `t` is how long already. */
+/** The wheel stands: when he looks about, knocks on the rind, eats of it, and begins again, in seconds. The eye goes off to
+ * show the whole Heap while he looks about, and is with him again when he knocks (camera.ts). */
+const IDLE = { looks: 2, knocks: 10, eats: 14, over: 19 }
+/** Where in that he is after standing for `t` seconds. */
+const idle = (t: number) => t < IDLE.over ? t : IDLE.looks + ((t - IDLE.looks) % (IDLE.over - IDLE.looks))
+/** How much of the whole Heap the eye has meanwhile, 0 to 1. */
+export function apart(t: number) {
+  const at = idle(t)
+  return ease((at - 3) / 4) * (1 - ease((at - IDLE.knocks + 1.3) / 1.3))
+}
+
+/** No key is down: by and by he finds something to do. `t` is how long already. */
 function waiting(p: Pose, t: number) {
-  if (t < 2) return
-  // Over and over, once he has done all of it.
-  const at = t < 15 ? t : 2 + ((t - 2) % 13)
+  if (t < IDLE.looks) return
+  const at = idle(t)
   // Back, up the way, and at you.
   p.turn += stops(at, [[2, -1.15], [3.2, 0.3], [4.4, -0.75], [5.6, 0]])
   p.nod += stops(at, [[2, -0.1], [3.2, 0.45], [4.4, 0.18], [5.6, 0]])
   p.yaw += stops(at, [[2, -0.75], [3.2, 0], [4.4, -0.45], [5.6, 0]])
   // He knocks on the rind and listens.
-  const knock = between(at, 6, 9.4, 0.3)
+  const since = at - IDLE.knocks
+  const knock = between(since, 0, 3.4, 0.3)
   if (knock > 0) {
-    const taps = [6.6, 6.85, 7.1, 8.3, 8.55].some((k) => at > k && at < k + 0.11) ? 0 : 1
+    const taps = [0.6, 0.85, 1.1, 2.3, 2.55].some((k) => since > k && since < k + 0.11) ? 0 : 1
     toward(p, knock, { yaw: -0.95, roll: -0.62, up: 0.5, fore: 0.1, turn: -0.1, nod: 0.1, cock: 0.42, ears: 0.7,
       hands: [[0.25, 0, -0.5], [0.74, -0.32 + 0.3 * taps, 0.34]] })
   }
   // He breaks off a crumb, and eats it.
-  const eats = between(at, 10, 15, 0.3)
+  const bite = at - IDLE.eats
+  const eats = between(at, IDLE.eats, IDLE.over, 0.3)
   if (eats > 0) {
-    const down = 1 - ease((at - 10.75) / 0.3)
-    toward(p, eats, { ...eating(at), yaw: -1.15, roll: -0.62 * down, crumb: at < 10.55 ? 0 : clamp((15.1 - at) / 4) })
+    const down = 1 - ease((bite - 0.75) / 0.3)
+    toward(p, eats, { ...eating(at), yaw: -1.15, roll: -0.62 * down, crumb: bite < 0.55 ? 0 : clamp((5.1 - bite) / 4) })
     toward(p, eats * down, { hands: pair(0.72, -0.34 + 0.05 * Math.sin(at * 40), 0.16), nod: -0.1, cheeks: 0, mouth: 0 })
   }
 }
