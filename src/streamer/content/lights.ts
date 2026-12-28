@@ -28,6 +28,11 @@ const FOR: Partial<Record<Cue, Partial<Lines>>> = {
   defeat: { wrong: ['he WANTED to lose', 'threw on purpose', 'he bet against himself'] },
   crash: { right: ['he is going to throw it', 'the laptop is next'], wrong: ['he LIKES it??', 'bro is happy it broke', 'he never wanted to code'] },
   oneshot: { wrong: ['it WORKED. why is he mad', 'claude did nothing wrong'], none: ['clap for the little guy', 'he is trying SO hard for you'] },
+  launch: {
+    right: ['first time i see him smile and mean it', 'he did THAT', 'he is going to cry', 'let him have this'],
+    wrong: ['he shipped it and hes MAD', 'its OUT. why are you mad', 'angriest launch in history'],
+    none: ['hello?? ITS OUT', 'he published a game and blinked', 'its ok you can smile now'],
+  },
   finish: {
     right: ['he beat his OWN game', 'proud dad', 'look how proud he is'],
     wrong: ['he finished his own game and hes MAD', 'you MADE it. why are you mad', 'worst review of the day and its his'],

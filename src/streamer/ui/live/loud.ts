@@ -1,7 +1,7 @@
 // One thing at a time is loud. What asks for the player now, the most urgent first: a wrong turn runs out, a guest's email
 // runs out, a permission prompt stops its job, a new build of his game waits to be opened. The first has the colour and its key, the rest wait as outlines.
 import { showingTurn } from '../../sim/systems/agents'
-import { unopened } from '../../sim/systems/build'
+import { readyShown, unopened } from '../../sim/systems/build'
 import type { PaneId } from '../../sim/systems/desk/types'
 import { AUDIENCE } from '../../sim/systems/audience'
 import type { GameState } from '../../sim/types'
@@ -25,9 +25,9 @@ export function asking(s: GameState): Asking[] {
   return out.sort((a, b) => RANK[a.why] - RANK[b.why] || (a.left ?? 0) - (b.left ?? 0))
 }
 
-/** The one that is loud: none while chat walks out (the number is), under a light (its sign is) or while a playtest has the hands. */
+/** The one that is loud: none while chat walks out (the number is), under a light (its sign is), while a playtest has the hands, or Publish stands on the stream. */
 export const loudOf = (s: GameState): PaneId | null =>
-  leaving(s) !== null || s.lights.on || s.build.playtest ? null : (asking(s)[0]?.pane ?? null)
+  leaving(s) !== null || s.lights.on || s.build.playtest || readyShown(s) ? null : (asking(s)[0]?.pane ?? null)
 
 /** Something is loud, so Spin is not gold. */
 export const hushed = (s: GameState): boolean => leaving(s) !== null || s.lights.on !== null || loudOf(s) !== null

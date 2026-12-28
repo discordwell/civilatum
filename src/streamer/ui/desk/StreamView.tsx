@@ -6,6 +6,7 @@ import type { CSSProperties, PointerEvent } from 'react'
 import { firstDesk } from '../../sim/dayOne'
 import { kindOf, shownOn } from '../../sim/systems/desk'
 import type { PaneId } from '../../sim/systems/desk/types'
+import type { Launch as LaunchOf } from '../../sim/systems/build/types'
 import { handsOnGame } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { keyCap } from '../KeyCap'
@@ -15,6 +16,7 @@ import { act, onEvents } from '../store'
 import { BodyBoundary } from '../windows/BodyBoundary'
 import { CallColumn } from '../windows/call/CallColumn'
 import { FaceOut, Mood } from '../windows/facecam/FaceOut'
+import { Launch, switchingOff } from '../windows/roblox/Launch'
 import { bodyFor } from '../windows/registry'
 import { Hand, Num } from './AltKeys'
 import { useGrid } from './grid'
@@ -119,9 +121,28 @@ function useCut(): boolean {
   return cut
 }
 
+/** His game comes out: the show has all of the stream, a guest's column too. Your face stands in it, under the light's sign. */
+function Show({ s, out }: { s: GameState; out: LaunchOf }) {
+  const g = useGrid()
+  const you = { x: (g.sw * 2) / 3, y: g.sh / 4, w: g.sw / 3, h: (g.sh * 3) / 4 }
+  return (
+    <main className="sm-stream" data-frame data-launch>
+      <div className="sm-air">
+        <Launch s={s} out={out} />
+      </div>
+      <i className="mark tl" />
+      <i className="mark tr" />
+      <i className="mark bl" />
+      <i className="mark br" />
+      {!switchingOff(s) && <Mood s={s} over={you} />}
+    </main>
+  )
+}
+
 export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean; onLift: Lift; onSeam: (e: PointerEvent) => void }) {
   const g = useGrid()
   const cut = useCut()
+  if (s.build.launch) return <Show s={s} out={s.build.launch} />
   const parts = slots(s, g)
   const left = leaving(s)
   const face = faceBox(s, g)

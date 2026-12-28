@@ -160,6 +160,7 @@ export interface ChatState {
   stage: string | null // the moment that owns chat now (stage.ts)
   hold: Hold | null
   falls: number // the mouse's, in this playtest
+  faster: number // how often FASTER has been typed in this run
   donos: Dono[] // money whose alert waits its turn
   nextDono: number
   hearing: Hearing | null

@@ -10,10 +10,10 @@ import { startPlaytest, stepAlone } from '../builds'
 import type { PlayState } from '../builds'
 import { SAVE_VERSION, createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
-import { OLD_LADDER, letGo, toNewLadder } from '../sim/oldSaves'
+import { OLD_LADDER, countBack, letGo, toNewLadder } from '../sim/oldSaves'
 import { scoreValue } from '../sim/systems/clock'
 import type { Playtest } from '../sim/systems/build/types'
-import type { Score } from '../sim/systems/clock/types'
+import type { Phase, Score } from '../sim/systems/clock/types'
 import { deskProblems } from '../sim/systems/desk'
 import { fromOldDesk, isOldDesk } from '../sim/systems/desk/old'
 import { TICK_SEC } from '../sim/types'
@@ -95,10 +95,10 @@ let reference: string | null = null
 /** This build's shape: a new run and a stream in the middle of a run, whose lists and records are filled in. */
 export const buildShape = (): string => (reference ??= stateShape([createGame(1), fixtureState('midRun')]))
 
-/** The phases a run is saved in: every one it goes on from. A published run is over and has no save. */
-export type SavedPhase = 'offline' | 'live' | 'summary'
+/** The phases a run is saved in: all of them. A published run keeps its page until a new one starts. */
+export type SavedPhase = Phase
 
-const savedPhase = (p: string): p is SavedPhase => p === 'offline' || p === 'live' || p === 'summary'
+const savedPhase = (p: string): p is SavedPhase => p === 'offline' || p === 'live' || p === 'summary' || p === 'won'
 
 /** How often the run is written at most while it changes: what a crash can lose. */
 export const SAVE_EVERY_MS = 2000
@@ -139,10 +139,9 @@ export type SaveRead =
   // Nothing saved, a save version this build cannot read, or a file that cannot be read or played.
   | { ok: false; reason: 'none' | 'old' | 'corrupt' }
 
-/** Save the run as it stands. True when saved; false when the run is over or storage refused. */
+/** Save the run as it stands. True when saved; false when storage refused. */
 export function saveGame(s: GameState, now = Date.now()): boolean {
-  const phase = s.clock.phase
-  if (!savedPhase(phase)) return false
+  const { phase } = s.clock
   lastSaveAt = now
   const file: SaveFile = {
     version: SAVE_VERSION,
@@ -165,9 +164,11 @@ function hasNaN(v: unknown): boolean {
 
 /**
  * Does a copy of the saved state stream 5 s without breaking a rule or a number? A calm screen's goes live first and
- * must still be live after; a stream's goes on from its second, and may end in those 5 s if its day was ending.
+ * must still be live after; a stream's goes on from its second, and may end in those 5 s if its day was ending. A published
+ * run has nothing left to play.
  */
 function runs(st: GameState): boolean {
+  if (st.clock.phase === 'won') return st.clock.score !== null && st.build.launch !== null && !hasNaN(st)
   try {
     const t = structuredClone(st)
     const live = t.clock.phase === 'live'
@@ -224,7 +225,9 @@ export function readSave(): SaveRead {
     if (beforeMouse) toNewLadder(state)
     // A run another build saved gets each field it lacks as a new run has it. (user, 2026-12-19) "you can pretty much
     // always recover your run, at least for now".
+    const counted = state.build.run !== undefined
     if (raw.shape !== buildShape()) fillLacking(raw.state, createGame(state.seed) as unknown as Record<string, unknown>)
+    if (!counted) countBack(state)
     letGo(state)
   } catch {
     return refused('corrupt')
@@ -266,17 +269,14 @@ export function recordBest(s: GameState): boolean {
 }
 
 /**
- * What the store calls after every publish: keep a win's score and forget the published run, the only way a run ends;
- * save at once when a day's phase changes (a new day, going live, the stream's end), and otherwise every SAVE_EVERY_MS.
+ * What the store calls after every publish: keep the score the moment the game is out, before its show; save at once then and
+ * when a day's phase changes (a new day, going live, the stream's end), and otherwise every SAVE_EVERY_MS.
  */
 export function persist(s: GameState, events: readonly GameEvent[], now = Date.now()): void {
   let due = now - lastSaveAt >= SAVE_EVERY_MS
   for (const ev of events) {
-    if (ev.type === 'clock/won') {
-      recordBest(s)
-      return clearSave()
-    }
-    if (ev.type === 'clock/offline' || ev.type === 'clock/live' || ev.type === 'clock/end') due = true
+    if (ev.type === 'build/published') recordBest(s)
+    if (ev.type === 'build/published' || ev.type === 'clock/offline' || ev.type === 'clock/live' || ev.type === 'clock/end') due = true
   }
   if (due) saveGame(s, now)
 }

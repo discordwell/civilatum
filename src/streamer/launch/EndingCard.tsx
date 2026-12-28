@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { still } from '../builds/titles'
 import type { EndingText } from '../content/screens'
 import { fmtInt, fmtMoney } from '../ui/format'
@@ -7,9 +7,12 @@ import '../ui/windows/facecam/facecam.css'
 import { Name } from './Name'
 import './ending.css'
 
+/** What the run did not do, or an old save cannot say, is 0 and has no line. */
 export interface RunReceipt {
   day: number
   time: string
+  /** The best score in this browser: this one, or its day and time. */
+  best?: string
   /** Metres. */
   longestFall: number
   bugsFound: number
@@ -53,20 +56,21 @@ function Stamp() {
 
 function Receipt({ r }: { r: RunReceipt }) {
   const rows = [
-    ['LONGEST FALL', `${fmtInt(r.longestFall)} m`],
-    ['BUGS FOUND', fmtInt(r.bugsFound)],
-    ['GAMES DELETED', fmtInt(r.gamesDeleted)],
-    ['BIGGEST WIN', fmtMoney(r.biggestWin)],
-    ['CHAT TYPED FASTER', `×${fmtInt(r.faster)}`],
-    ['TOKENS', fmtMoney(-r.tokens)],
-  ]
+    ['LONGEST FALL', r.longestFall, `${fmtInt(r.longestFall)} m`],
+    ['BUGS FOUND', r.bugsFound, fmtInt(r.bugsFound)],
+    ['GAMES DELETED', r.gamesDeleted, fmtInt(r.gamesDeleted)],
+    ['BIGGEST WIN', r.biggestWin, fmtMoney(r.biggestWin)],
+    ['CHAT TYPED FASTER', r.faster, `×${fmtInt(r.faster)}`],
+    ['TOKENS', r.tokens, fmtMoney(-r.tokens)],
+  ] as const
   const total = fmtMoney(r.net)
   return <aside className="ln-slip" aria-label="Receipt">
     <div className="ln-paper">
       <h2>RECEIPT</h2>
       <p>DAY {fmtInt(r.day)} · {r.time}</p>
+      {r.best && <p className="ln-best">BEST: {r.best}</p>}
       <dl>
-        {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {rows.filter(([, n]) => n > 0).map(([label, , value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <div className="ln-net" style={{ fontSize: `${Math.min(10.4, 135 / (total.length + 4))}cqw` }}>
         NET <span>{total}</span>
@@ -79,18 +83,6 @@ function Receipt({ r }: { r: RunReceipt }) {
 }
 
 export function EndingCard({ game, name, ending, receipt, face, onNewRun }: EndingCardProps) {
-  useEffect(() => {
-    if (!onNewRun) return
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing) return
-      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
-      if (e.target instanceof HTMLButtonElement && !e.target.closest('.ln-ending')) return
-      e.preventDefault()
-      if (!e.repeat) onNewRun()
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [onNewRun])
   return <div className="sm-screen ln-ending">
     <main>
       <div className="ln-capture">
@@ -107,7 +99,7 @@ export function EndingCard({ game, name, ending, receipt, face, onNewRun }: Endi
           <h1>{ending.title}</h1>
           <p>{ending.text}</p>
         </div>
-        <button onClick={onNewRun}>New run <kbd>Enter</kbd></button>
+        <button onClick={onNewRun} aria-disabled={!onNewRun}>New run <kbd>Enter</kbd></button>
       </footer>
     </main>
     <Receipt r={receipt}/>

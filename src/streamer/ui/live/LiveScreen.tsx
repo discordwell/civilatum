@@ -30,7 +30,7 @@ export function dress(s: GameState): { className: string; style: CSSProperties }
           : live && at < NEAR_ZERO && s.clock.day > 1
             ? 'cold'
             : ''
-  return { className: ['sm-screen sm-live', state, playing(s) && 'playing'].filter(Boolean).join(' '), style: { '--drain': Math.max(0, Math.min(1, 1 - at / NEAR_ZERO)).toFixed(2) } as CSSProperties }
+  return { className: ['sm-screen sm-live', state, playing(s) && 'playing', s.build.launch && 'launching'].filter(Boolean).join(' '), style: { '--drain': Math.max(0, Math.min(1, 1 - at / NEAR_ZERO)).toFixed(2) } as CSSProperties }
 }
 
 export function LiveScreen() {

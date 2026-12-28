@@ -71,8 +71,6 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
       return [{ id: 'goLive' }]
     case 'clock/end':
       return ev.by === 'dead' ? [{ id: 'chatLeft' }] : ev.by === 'won' ? [] : [{ id: 'streamEnd' }]
-    case 'clock/won':
-      return [{ id: 'won' }]
     case 'money/in':
       // Gacha Gamblor's wins sound in its own window, a donation with its card (chat/alert); the steady subs never come
       // as an event.
@@ -139,7 +137,7 @@ export function warningOf(s: GameState): Warning {
 // ---------- the stream-room bed ----------
 
 export interface Bed {
-  /** What the score (src/ui/audio/music.ts) plays: calm off stream, a groove live, none at the end. */
+  /** What the score (src/ui/audio/music.ts) plays: calm off stream, a groove live. */
   music: MusicInputs
   /** 0..1 how energetic the groove is: it follows interest, so a hyped chat gets a fuller beat. */
   energy: number
@@ -149,9 +147,9 @@ export interface Bed {
   room: boolean
 }
 
-/** The score's phase for the run's: the calm before a stream, its groove, the night, and the launch at the end. */
+/** The score's phase for the run's: the calm before a stream, its groove, and the night, the one after the launch too. */
 const musicPhase = (p: GameState['clock']['phase']): MusicInputs['phase'] =>
-  p === 'live' ? 'day' : p === 'summary' ? 'summary' : p === 'won' ? 'won' : 'brief'
+  p === 'live' ? 'day' : p === 'offline' ? 'brief' : 'summary'
 
 export function bedOf(s: GameState): Bed {
   const c = s.clock

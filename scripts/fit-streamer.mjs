@@ -34,6 +34,7 @@ const HAND = `
   const says = { honest: 'high enough to think on the way down', bluff: 'then I owe 126k people a spin, chat', misheard: "how long does cake take? forty minutes. don't open the oven" }
   const asked = () => { s.guests.visit = null; s.chat.rainbow = null; const at = s.clock.sec; s.chat.ask = { id: s.nextId++, from: 'sundaypizza_ghost', hue: 3, text: '@{ch} how many points for landing on the roof', keys: [], replies: Object.entries(says).map(([how, say]) => ({ how, say, back: 'SHOTGUN. the one with the bullets' })), quote: 'the oven', wants: null, betAt: 0, at, until: at + 15, stood: 0, talk: 0 } }
   const answered = () => { asked(); act({ type: 'chat/reply', option: 2 }) }
+  const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, code: key === 'p' ? 'KeyP' : key }))
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -116,8 +117,11 @@ const DESKS = [
   ['lateRun', 'what is left to test', "calm(); build(10000, ['balance']); show('roblox')"],
   ['lateRun', 'what is left to test, on half the stream', "layout(1, 'roblox'); pair('roblox', 'gacha')"],
   ['lateRun', 'what is left to test, off the stream', "show('gacha')"],
-  ['lateRun', 'Publish', "build(10000, Object.keys(s.build.features)); show('roblox')"],
-  ['lateRun', 'Publish on half the stream', "pair('roblox', 'gacha')"],
+  ['ready', 'Publish', "show('roblox')"],
+  ['ready', 'Publish asks', "press('p')"],
+  ['ready', 'Publish on half the stream', "s.guests.visit = null; pair('roblox', 'gacha')"], // the question stands for five seconds
+  ['ready', 'Publish beside a guest', "show('roblox'); call()"],
+  ['ready', 'his game comes out', "s.guests.visit = null; act({ type: 'build/publish' }); s.clock.sec += 11"],
   ['agents', 'a new build off the stream', "calm(); show('gacha'); s.build.tier = 6; s.build.opened = 5"],
   ['agents', "a new build's title", "show('gacha'); title(6)"],
   ['fresh', 'setting up', ''],
@@ -130,6 +134,8 @@ const DESKS = [
   ['fresh', 'day 1, learned', "s.intro.holds = false; s.intro.learned.push('subscriber'); s.intro.nextAt = s.clock.sec + 9"],
   ['fresh', 'day 1, the game alone', "s.intro.nextAt = 0"],
   ['summary', 'the night', ''],
+  ['won', 'everybody plays it', ''],
+  ['won', 'the picture he posts', "press('Enter')"],
 ]
 
 /** Run in the page: every visible text that is small or cut, and every part of the desk out of its place. */
@@ -198,7 +204,7 @@ function look(least) {
   }
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
-  if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
+  if (row && state.clock.day > 1 && !state.build.launch) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
   const loud = document.querySelectorAll('.sm-place.loud, .tm-card.loud, .sm-tile.loud, .sm-mood')
   if (loud.length > 1) out.push(`loud at once: ${[...loud].map((x) => x.className).join(' and ')}`)
   // A letter is whole.
@@ -288,11 +294,12 @@ for (const [width, height] of SIZES) {
   for (const [fixture, name, set] of DESKS) {
     if (open !== fixture) {
       await page.goto(`${base}?game=streamer&fixture=${fixture}&seed=7&voice=fake&speech=fake&camera=fake`)
-      await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
+      await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream, .ln-site'), null, { timeout: 90000 })
       await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important }' })
       await page.evaluate(() => document.fonts.ready)
       open = fixture
     }
+    if (name === 'the picture he posts') await page.waitForTimeout(1600) // the page takes no key at first
     await page.evaluate(`(() => { const { act, getState, refresh } = window.streamer; const s = getState(); ${HAND}; ${set}; refresh() })()`)
     await page.waitForTimeout(700)
     const found = await page.evaluate(look, LEAST)

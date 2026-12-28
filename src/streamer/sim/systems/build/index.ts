@@ -19,11 +19,12 @@ import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestInput
 import { chance, pick, randInt } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { bump, feedAudience, openMoment } from '../audience'
-import { publish } from '../clock'
+import { bump, feedAudience, openMoment, viewerBurst } from '../audience'
+import { endStreamSoon, takeScore } from '../clock'
 import { addPane, hasPane, onAir } from '../desk'
 import { light } from '../lights'
-import { reveal, shownTier, tickArrival, titleUp } from './arrival'
+import { launch, playersFor } from '../../../launch/timing'
+import { ceremony, reveal, shownTier, tickArrival, titleUp } from './arrival'
 import { BUILD } from './tuning'
 import type { BugStatus, BuildAction, BuildDay, FeatureState, Playtest, TestEnd } from './types'
 
@@ -68,7 +69,8 @@ export const buildSystem: System = {
       finished: [],
       arrival: null,
       opened: 0,
-      published: false,
+      launch: null,
+      run: { fall: 0, bugs: 0 },
       today: freshDay(0),
     }
   },
@@ -86,6 +88,10 @@ export const buildSystem: System = {
   },
   tick(s, dt) {
     const b = s.build
+    if (b.launch) {
+      if (s.clock.sec - b.launch.at >= launch.end) endStreamSoon(s, 'won')
+      return
+    }
     if (b.playtest) {
       b.playtest.sec += dt
     }
@@ -143,7 +149,9 @@ function feed(s: GameState): void {
   const progress = b.points / TOTAL_POINTS
   const tier = shownTier(s)
   const playtesting = b.playtest !== null
-  if (i.progress !== progress || i.tier !== tier || i.playtesting !== playtesting) feedAudience(s, { progress, tier, playtesting })
+  const held = b.launch !== null || readyShown(s)
+  if (i.progress !== progress || i.tier !== tier || i.playtesting !== playtesting || i.held !== held)
+    feedAudience(s, { progress, tier, playtesting, held })
 }
 
 // ---------- features ----------
@@ -286,6 +294,7 @@ function file(s: GameState, bugs: readonly BugId[]): void {
     const f = BUGS[bug].feature
     s.build.features[f].riskEst = Math.max(0, s.build.features[f].riskEst - 1)
     s.build.today.filed++
+    s.build.run.bugs++
     noteTrouble(s, f)
   }
 }
@@ -422,6 +431,7 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
   const size = clamp(m.weight, 1, 5)
   const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : undefined
   const n = m.kind === 'fall' ? m.metres : m.kind === 'trick' ? m.points : undefined
+  if (m.kind === 'fall') s.build.run.fall = Math.max(s.build.run.fall, m.metres)
   const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about, n })
   // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
   if (seen && m.kind === 'fall') bump(s, size)
@@ -536,19 +546,30 @@ export const unstamped = (s: GameState): FeatureId[] => MOUSE_FEATURES.filter((f
 export const stillNeed = (left: number): string =>
   left === 1 ? '1 feature still needs a clean playtest' : `${left} features still need a clean playtest`
 
-/** 10,000 points and a clean playtest stamp on every feature of the mouse game; or it would be so with `these` stamped too. */
+/** Not out yet, every build point, and a clean playtest stamp on every feature of the mouse game; or it would be so with `these` stamped too. */
 export const publishable = (s: GameState, these: readonly FeatureId[] = []): boolean =>
-  s.build.points >= TOTAL_POINTS && unstamped(s).every((f) => these.includes(f))
+  s.build.launch === null && s.build.points >= TOTAL_POINTS && unstamped(s).every((f) => these.includes(f))
 
+/** Publish stands on the stream, alone in its window: nothing asks for anything else now, and nobody leaves. */
+export const readyShown = (s: GameState): boolean =>
+  publishable(s) && s.build.playtest === null && s.build.arrival === null && ceremony(s) === null && robloxOnAir(s)
+
+/** The second P. The score is this moment, whatever the clock does during the show. */
 function tryPublish(s: GameState): void {
   const b = s.build
-  if (b.published) return
+  if (b.launch) return
   if (b.points < TOTAL_POINTS) return refuse(s, `VIBESLOP is ${Math.floor((100 * b.points) / TOTAL_POINTS)}% built.`)
   const left = unstamped(s).length
   if (left > 0) return refuse(s, `${stillNeed(left)}.`)
-  b.published = true
+  const viewers = Math.round(s.audience.viewers)
+  b.launch = { at: s.clock.sec, viewers, playing: playersFor(viewers) }
+  b.playtest = null
+  b.arrival = null
+  takeScore(s)
+  light(s, 'happy', 'launch')
+  feed(s)
+  viewerBurst(s, BUILD.launchViewers, launch.slam)
   emit(s, { type: 'build/published' })
-  publish(s)
 }
 
 // ---------- for fixtures ----------

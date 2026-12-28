@@ -11,6 +11,15 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, nobody leaves while Publish stands there
+
+- **What**: with everything tested and the Roblox window on the stream, interest can rise and not fall (`inputs.held`), so no
+  stream dies on it; midnight still comes. The second P is the score, and the stream then runs 15 s more in which interest
+  heads for 100 and 90% more viewers join (`BUILD.launchViewers`).
+- **Why**: the last button of the game is no place to be hurried, and the show after it is the best thing ever on this stream.
+- **Expect**: nothing in the day a run publishes. Fans and the balance on the last receipt are a little higher.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, one asks at a time, and nothing runs out while a game has both hands
 
 - **What**: one ask at a time (`CHAT.asksOpenMax` 3 -> gone), the next 4 to 8 s after the last closed (`askGap`; every 7 to 12 s

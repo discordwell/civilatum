@@ -1,12 +1,20 @@
-import { progress } from '../builds/titles/frame'
-
-// Seconds from the second P. Sound can use the same landmarks as the drawing.
+// He has pressed Publish: what happens when, in seconds from the second P. The drawing (LaunchShow.tsx), the sound (sound.ts)
+// and the simulation (the stream's last fifteen seconds, and what chat says in them) all read it here.
 export const launch = {
   press: .24, title: .85, badge: 1.22, count: 2.5, stick: 8.55, slam: 9.45,
   toss: 10.45, reveal: 10.85, cut: 13, line: 13.65, dot: 14.11, end: 15,
 } as const
+/** The fireworks before the hit and after it. */
+export const FIREWORKS = [4.14, 5.63, 6.8, 7.37, 9.6, 10, 11.5, 12.17] as const
 
-export const climb = (at: number) => progress(at, launch.count, launch.stick - launch.count)
+export const climb = (at: number) => Math.min(1, Math.max(0, (at - launch.count) / (launch.stick - launch.count)))
+
+/** How many play it once it is out: a round number that the counter can stick one short of, eight times his viewers or more. */
+export function playersFor(viewers: number): number {
+  const want = Math.max(1000, viewers * 8)
+  const ten = 10 ** Math.floor(Math.log10(want))
+  return ten * [1, 2, 5, 10].find((n) => n * ten >= want)!
+}
 
 /** Stop one player shy of the last round number we cross. Keep short runs monotone too. */
 export function playingNow(viewers: number, playing: number, at: number) {

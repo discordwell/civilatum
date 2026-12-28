@@ -127,7 +127,6 @@ export type PlaytestMoment =
   | 'nearMiss'
   | 'save' // it wobbled, and stayed on
   | 'thunk' // a jump on the missing wedge
-  | 'published'
 
 /** What sets off a burst: a wave of chatters posting the same token within seconds. */
 export type BurstCue =
@@ -154,7 +153,6 @@ export type BurstCue =
   | 'itsBack'
   | 'firstLook'
   | 'tierUp'
-  | 'published'
   | 'shipIt' // the game can be published and is not
   | 'twoTrack'
   | 'shoutout'
@@ -319,8 +317,9 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   ...needing(
     'game', 'still no game', 'is the game out', 'did claude work overnight',
     'put me in the game. i can be a bush', 'this is a preorder. I do not know for what.',
-    'I bought a real game yesterday. it works. so boring.',
   ),
+  // Once all of it is tested, nobody has a word about boring games.
+  'I bought a real game yesterday. it works. so boring.': ['game', 'toTest'],
   ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
   ...needing(
     'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',
@@ -1749,15 +1748,6 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
     ],
     cold: ['MONKA', 'close', 'almost'],
   },
-  published: {
-    warm: [
-      'GOTY', 'Cinema', 'OOOO', 'NAHH', 'BAND', '{chemote}L', 'HE SHIPPED IT', 'WE PLAYING TONIGHT',
-      'he actually did it', 'from zero lines of code', 'ITS OUT', 'ITS LIVE', 'IM IN', 'im downloading',
-      'who else is in', 'I SEE THE MOUSE', 'my mouse fell off', 'im stuck on the wagon', 'servers??',
-      'he pressed the button', 'day one player btw',
-    ],
-    cold: ['OOOO', 'wait he shipped it?', 'ok respect', 'ITS OUT??', 'ok im downloading it'],
-  },
 }
 
 /**
@@ -2156,8 +2146,8 @@ export const BURSTS: readonly Burst[] = [
   { id: 'nahh', tokens: ['NAHH'], repeat: [1, 2], cues: ['gag', 'explosion', 'fall'] },
   { id: 'fell', tokens: ['o7', 'LOL', 'NOOOO'], repeat: [1, 1], cues: ['fall'] },
   { id: 'itsBack', tokens: ['Classic', 'Clueless'], repeat: [1, 1], cues: ['itsBack'] },
-  { id: 'cinema', tokens: ['Cinema'], repeat: [1, 2], cues: ['firstLook', 'published'] },
-  { id: 'goty', tokens: ['GOTY'], repeat: [1, 2], cues: ['firstLook', 'tierUp', 'published', 'shipIt'] },
+  { id: 'cinema', tokens: ['Cinema'], repeat: [1, 2], cues: ['firstLook'] },
+  { id: 'goty', tokens: ['GOTY'], repeat: [1, 2], cues: ['firstLook', 'tierUp', 'shipIt'] },
   { id: 'publish', tokens: ['PUBLISH'], repeat: [1, 2], cues: ['shipIt'] },
 
   // Talking, viewers and money.
@@ -3820,8 +3810,61 @@ export const SHIP_IT_CHAT: readonly string[] = [
   'somebody hold his hand', 'close ur eyes and press it', 'on three', '1', '2', 'he didnt press it',
   'i took the day off for this', 'if he opens another game i swear', 'it wont get more finished',
   'my download bar is lonely', 'chat hold hands', 'let people roll cheese', 'the world needs the mouse',
-  'do it for greg', 'P. its P. press P',
+  'do it for greg', 'P. its P. press P', 'its gold. it wants to be pressed', 'its right there {ch}', 'the gold one',
+  'his finger is on it', 'he is looking at it', 'dont read it just press it', 'my hands are sweating', 'nobody breathe',
+  'i can hear the servers warming up', 'i told my mom its today', 'it has been tested by a professional. you',
+  'one letter. thats all we need', 'greg is already at the bottom of the heap waiting', 'close ur eyes chat its happening',
 ]
+
+/**
+ * His game comes out: fifteen seconds that are chat's as much as his (sim/systems/chat/stage.ts has the times). `first` is
+ * said at once, one viewer each. {n} is how many play it in the end and {now} how many the counter says so far.
+ */
+export const LAUNCH_CHAT: Readonly<
+  Record<'press' | 'climb' | 'stuck' | 'stands' | 'hat' | 'dark', { readonly first: readonly string[]; readonly lines: readonly string[] }>
+> = {
+  press: {
+    first: ['HE SHIPPED IT', 'HE PRESSED IT', 'ITS OUT'],
+    lines: [
+      'OOOO', 'NAHH', 'GOTY', 'Cinema', 'BAND', 'he actually did it', 'ITS LIVE', 'he pressed the button', 'from zero lines of code',
+      'no way', 'WAKE UP EVERYBODY', 'my mom owes me ten dollars', 'he didnt even close his eyes',
+    ],
+  },
+  climb: {
+    first: ['IM IN', 'im downloading', 'servers??'],
+    lines: [
+      'OOOO', 'W', 'WW', 'BAND', 'PaceMan', '{now} ALREADY', '{now} AND IT WONT STOP', 'who else is in', 'I SEE THE MOUSE',
+      'my mouse fell off', 'im stuck on the wagon', 'day one player btw', 'WE PLAYING TONIGHT', 'my whole class is in',
+      'the school computers are in', 'greg got to the ramps already', 'my wifi is sweating', 'KEEP GOING', 'my dad fell off and said a word',
+      'the line at the wagon is insane', 'it runs on my fridge', 'nobody at my job is working',
+    ],
+  },
+  stuck: {
+    first: ['ONE MORE', 'WHO LEFT', 'SOMEBODY'],
+    lines: ['MONKA', 'NAHH', 'ONE MORE PERSON', 'mom get on the computer', 'GREG GET IN', 'who closed it', 'i know a guy hold on'],
+  },
+  stands: {
+    first: ['{n} PEOPLE', 'THATS {n}', 'IT WAS MY MOM'],
+    lines: [
+      'OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', '{chemote}L', '{n} ON ONE CHEESE',
+      'everybody is a mouse now', 'I WAS HERE', 'he made this by YELLING',
+    ],
+  },
+  hat: {
+    first: ['HE TOOK IT OFF', 'THERE ARE TWO OF THEM', 'THE HELMET'],
+    lines: [
+      'OOOO', 'NAHH', 'HUH', 'GOTY', 'Cinema', 'SOYSCREAM', '{chemote}L', 'THE LITTLE ONE HAS A HELMET TOO', 'who was driving this whole time',
+      'there was a guy IN there', 'he has EARS', 'TWO MICE', '{n} people and nobody knew', 'im crying at a mouse', 'he waved at ME',
+    ],
+  },
+  dark: {
+    first: ['NOOOO', 'he turned it OFF', 'where did he go'],
+    lines: [
+      'o7', 'GG', '{chemote}L', 'NOOOO', 'see you in there', 'he went to play it', 'bye im at the wagon', 'GAME TWO WHEN',
+      'stream over game on', 'he didnt say goodbye', 'he earned it',
+    ],
+  },
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The Deadwatch excitement (audience excite()): what chat types while he is playing it again after a good while off it,

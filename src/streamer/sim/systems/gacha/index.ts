@@ -85,10 +85,15 @@ function bigWin(s: GameState, win: BigWin, seen: boolean): void {
   if (seen && s.lights.on?.cue !== 'lesson') light(s, 'happy', 'bigWin')
 }
 
+function pay(s: GameState, d: GachaDrop): void {
+  earn(s, d.payout, 'gacha')
+  s.gacha.most = Math.max(s.gacha.most, d.payout)
+}
+
 /** Bank what has landed and raise what chat saw. */
 function landBalls(s: GameState): void {
   for (const d of land(s.gacha.machine, s.clock.sec)) {
-    earn(s, d.payout, 'gacha')
+    pay(s, d)
     const heat = stakeHeat(s, d.bet)
     const moment = d.nearMiss ? NEAR_MISS.moment : SLOT_TABLE[d.slot].moment
     const big = heat >= GACHA.bigHeat
@@ -135,6 +140,7 @@ export const gachaSystem: System = {
       handAt: null,
       bigWin: null,
       best: null,
+      most: 0,
       broke: false,
     }
   },
@@ -186,7 +192,7 @@ export const gachaSystem: System = {
   },
   // Balls still falling were paid for: they land when the stream ends, and nobody sees them.
   onDayEnd(s) {
-    for (const d of land(s.gacha.machine, Infinity)) earn(s, d.payout, 'gacha')
+    for (const d of land(s.gacha.machine, Infinity)) pay(s, d)
     s.gacha.bigWin = null
     feed(s)
   },

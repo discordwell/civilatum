@@ -161,7 +161,7 @@ export function interestWhy(s: GameState, up = false): Why | null {
   if (s.clock.phase !== 'live' || s.clock.paused) return null
   // A stream's first seconds hold the needle where it opened whatever is on air: nothing falls yet (verify-day1-w3h-r1:
   // five reasons came and went while interest never moved).
-  if (opening(s)) return null
+  if (opening(s) || s.audience.inputs.held) return null
   const a = s.audience
   const e = engagement(s)
   const target = interestTarget(e.content * e.talk * e.face * e.chat * e.twoTrack)

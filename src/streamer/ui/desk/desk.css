@@ -80,6 +80,35 @@
     opacity: 0;
   }
 }
+/* His game comes out. The room warms with the counter, holds its breath while that sticks, and is gold at the hit. */
+.sm-flood.launch {
+  opacity: 1;
+  transition: none;
+  animation: sm-title-light 120ms ease-out;
+}
+.sm-flood.launch.climb {
+  background: radial-gradient(80% 95% at 26% 30%, #ffc62a, transparent 75%), radial-gradient(90% 100% at 96% 96%, #e2305e, transparent 78%),
+    linear-gradient(#ff8a16, #ff8a16);
+  filter: brightness(calc(0.55 + 0.55 * var(--up)));
+}
+.sm-flood.launch.stuck {
+  background: #150625;
+}
+.sm-flood.launch:is(.gold, .out) {
+  background: linear-gradient(rgba(92, 22, 0, 0.5), transparent calc(var(--bar) * 1.8)),
+    radial-gradient(95% 110% at 38% 45%, #fff3a0 0%, #ffd42e 34%, #ff8a12 78%, #f1481c 100%);
+  animation: sm-gold 900ms ease-out, sm-flood 420ms 900ms ease-in-out infinite alternate;
+}
+.sm-flood.launch.out {
+  filter: brightness(var(--up));
+  animation: none;
+  transition: filter 120ms linear;
+}
+@keyframes sm-gold {
+  from {
+    filter: brightness(2.4) saturate(0.4);
+  }
+}
 /* The room's grain, so no light bands. */
 .sm-wall::after {
   content: '';
@@ -529,18 +558,12 @@
   transition: width 120ms linear;
 }
 
-/* Private notices: at the top of chat, in its flow, or just over the thing they are about. */
+/* Private notices: at the top of chat, in its flow. */
 .sm-toasts {
   flex: none;
   display: grid;
   gap: 6px;
   margin: 0 10px 6px;
-}
-.sm-toasts.near {
-  position: fixed;
-  z-index: 700;
-  margin: 0;
-  transform: translateY(-100%);
 }
 .sm-toast {
   position: relative;

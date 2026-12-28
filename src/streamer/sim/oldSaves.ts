@@ -1,12 +1,12 @@
 // What a run saved by an earlier version needs before this one can play it. (user, 2026-12-19) "you can pretty much
 // always recover your run, at least for now".
-import { BUGS, BUILDS, CAR_FEATURES, PIVOT, PLAYABLE_BUGS } from '../builds'
+import { BUGS, BUG_IDS, BUILDS, CAR_FEATURES, PIVOT, PLAYABLE_BUGS } from '../builds'
 import type { BuildId } from '../builds'
 import { RAINBOW_VIEWERS } from '../content/chat'
 import { GUEST_PARTS, MAIL_BY_ID } from '../content/mail'
 import { createGame } from './core'
 import { leaveGone } from './systems/agents'
-import { bugsOf, buildTo, complete, unfixedBugs } from './systems/build'
+import { bugsOf, buildTo, complete, gone, unfixedBugs } from './systems/build'
 import type { BugStatus, FeatureState } from './systems/build/types'
 import type { GameState } from './types'
 
@@ -30,7 +30,6 @@ export function toNewLadder(s: GameState): void {
   s.build = createGame(s.seed).build
   buildTo(s, old.points, polish)
   const b = s.build
-  b.published = old.published
   b.today = { ...old.today, tierFrom: b.tier, tierTo: b.tier, deleted: null }
   b.played = [...new Set(old.played.map((t) => BUILDS[OLD_BUILDS[t]!].tier))].filter((t) => t <= b.tier)
   // Before the mouse, the car games keep what the player found and stamped in them. After it, they are deleted.
@@ -48,6 +47,17 @@ export function toNewLadder(s: GameState): void {
   s.inbox.tier = b.tier
   s.chat.tier = b.tier
   if (!b.played.includes(b.tier)) s.audience.tier = -1
+}
+
+/**
+ * A run saved before the receipt of the run was counted (to 2026-12-28), in place: it starts from what the save still shows, the
+ * bugs of today's game that were found, the last test's fall and the day's best ball. What it cannot know the receipt leaves out.
+ */
+export function countBack(s: GameState): void {
+  const { bugs, run, lastTest } = s.build
+  run.bugs = BUG_IDS.filter((b) => (bugs[b] === 'known' || bugs[b] === 'fixed') && !gone(s, BUGS[b].feature)).length
+  run.fall = lastTest?.longestFall ?? 0
+  s.gacha.most = s.gacha.best?.amount ?? 0
 }
 
 /**

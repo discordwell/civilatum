@@ -25,7 +25,7 @@ export interface ClockState {
   ending: EndReason | null // set during a tick by whatever ends the stream; the core ends it when the tick is done
   endedBy: EndReason | null // how the last stream ended, for the summary
   deadStreak: number // dead streams in a row; ends nothing
-  score: Score | null // set on publishing
+  score: Score | null // set at the second P, before the show
 }
 
 export type ClockAction =
@@ -40,7 +40,7 @@ export type ClockEvent =
   | { type: 'clock/live'; day: number }
   | { type: 'clock/paused'; paused: boolean } // the live stream paused or resumed
   | { type: 'clock/end'; day: number; by: EndReason }
-  | { type: 'clock/won'; day: number; sec: number }
+  | { type: 'clock/won'; day: number } // the show is over
 
 export interface ClockTypes {
   slice: ClockState

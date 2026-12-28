@@ -15,6 +15,8 @@ export interface AudienceInputs {
   tier: number
   /** The player is playtesting the game window now (it is worth more played than watched). Set by the build system. */
   playtesting: boolean
+  /** Publish stands on the stream, or he has pressed it: interest can only rise. Set by the build system. */
+  held: boolean
   /** Gacha Gamblor: drops a second averaged over 4 s, the bet level 0..3, auto-spin on. Set by the gacha system. */
   gacha: { rate: number; bet: number; auto: boolean }
   /**
