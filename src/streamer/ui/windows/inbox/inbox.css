@@ -548,8 +548,8 @@
   color: var(--sm-ink) !important;
 }
 .sm-mail-btn kbd {
-  font: 700 10px/1 var(--sm-font);
-  padding: 3px 5px;
+  font: 700 var(--t12) / 1 var(--sm-font);
+  padding: 2px 5px;
   border-radius: 4px;
   color: inherit;
   background: rgba(20, 32, 31, 0.06);

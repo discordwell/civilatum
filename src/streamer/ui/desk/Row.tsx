@@ -9,6 +9,7 @@ import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
 import type { PaneId, TermId } from '../../sim/systems/desk/types'
+import { breaksDeal } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { asking, leaving, loudOf } from '../live/loud'
 import { paneTitle } from '../panes'
@@ -34,7 +35,8 @@ interface TileProps {
 
 /** What a tile says at its foot, right: what the thing has for you. */
 function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
-  if (pane === 'deadwatch') return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 ? <small>Chat misses it</small> : null
+  if (pane === 'deadwatch')
+    return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 && !breaksDeal(s, pane) ? <small>Chat misses it</small> : null
   if (pane === 'roblox') {
     if (publishable(s)) return <small className="good">Ship it</small>
     return <i className="sm-made" style={{ '--f': (s.build.points / TOTAL_POINTS).toFixed(3) } as CSSProperties} title={`${Math.floor((100 * s.build.points) / TOTAL_POINTS)}% built`} />

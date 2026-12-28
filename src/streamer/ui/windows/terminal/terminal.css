@@ -271,6 +271,17 @@
 .sm-term.tight .tm-card .sm-yesno button {
   height: calc(var(--t20) * 2);
 }
+@container (max-height: 11em) {
+  .sm-term.tight .tm-card {
+    padding: calc(var(--t14) * 0.6) calc(var(--t14) * 0.9);
+  }
+  .sm-term.tight .tm-card > .tm-big {
+    margin: 2px 0 6px;
+  }
+  .sm-term.tight .tm-card .sm-yesno button {
+    height: calc(var(--t20) * 1.6);
+  }
+}
 .sm-term.tight .tm-type {
   min-height: 0;
   -webkit-line-clamp: 1;

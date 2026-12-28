@@ -29,7 +29,7 @@ export const CAM_CORNER = { w: 228, h: 200 }
  * centres its label under it by the same sums.
  */
 export function mirrorRect(w: number, h: number): { x: number; y: number; w: number; h: number } {
-  const u = Math.min(18, Math.max(10, 0.03 * h))
+  const u = Math.min(18, Math.max(12, 0.03 * h))
   const fit = w - CAM_CORNER.w - 8
   const mx = Math.round(Math.max(Math.min((w - w * 0.28) / 2, fit - w * 0.28), w * 0.02 + 15 * u))
   const mw = Math.round(Math.min(w * 0.28, fit - mx))

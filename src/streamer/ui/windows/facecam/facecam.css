@@ -140,7 +140,7 @@ svg[data-cut] {
 .sm-mood.worn .sm-cap {
   height: calc(var(--type) * 1.25);
   min-width: calc(var(--type) * 1.1);
-  font-size: calc(var(--type) * 0.75);
+  font-size: max(12px, var(--type) * 0.75);
 }
 .sm-mood.happy {
   --ink: #0b7a49;
