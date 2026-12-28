@@ -179,16 +179,6 @@ export function polishOf(s: GameState, f: FeatureId): number {
   return x.done > 0 ? x.polishSum / x.done : 0
 }
 
-/** Polish as 1 to 5 stars: round(polish x 5), at least one once anything is built. */
-export const starsOf = (s: GameState, f: FeatureId): number =>
-  s.build.features[f].done > 0 ? clamp(Math.round(polishOf(s, f) * 5), 1, 5) : 0
-
-/** What the backlog says of a feature's hidden bugs: never the real count. */
-export function riskWord(s: GameState, f: FeatureId): 'low' | 'medium' | 'high' {
-  const r = s.build.features[f].riskEst
-  return r < BUILD.riskLow ? 'low' : r < BUILD.riskMedium ? 'medium' : 'high'
-}
-
 export const bugsOf = (s: GameState, f: FeatureId, status: BugStatus): BugId[] =>
   BUGS_OF[f].filter((b) => s.build.bugs[b] === status)
 

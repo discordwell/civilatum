@@ -128,8 +128,8 @@ export const AGENTS = {
   secondOnDay: 3,
 
   // ---- the screen ----
-  /** A working line every 1.4 to 2.8 s; quicker in Fast. */
-  lineGap: [1.4, 2.8] as [number, number],
+  /** A working line every 2.6 to 5.4 s; quicker in Fast. Time to read one before the next. */
+  lineGap: [2.6, 5.4] as [number, number],
   fastLines: 1.6,
   keepLines: 30,
   /** About the lines a terminal shows at the desk's default size: a working line is not printed while still there. */

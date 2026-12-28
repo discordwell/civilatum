@@ -7,7 +7,7 @@ export type { Form, Rung }
 
 /** A wrong turn Claude takes in a pass. */
 export interface Turn {
-  id: string // WRONG_TURNS row
+  id: string // WRONG_TURNS row, picked as it shows
   at: number // work second of the job it shows at
   state: 'coming' | 'showing' | 'steered' | 'landed'
   left: number // real seconds left to steer it while it shows
@@ -16,7 +16,7 @@ export interface Turn {
 /** A permission prompt that stops the job until it is answered. */
 export interface Ask {
   at: number // work second of the job it asks at
-  command: string
+  command: string // PERMISSIONS row, picked as it asks
   risky: boolean
   state: 'coming' | 'asking' | 'allowed' | 'denied'
   waited: number // real seconds it has been asking
@@ -128,6 +128,8 @@ export interface AgentsState {
   clean: number // prompts done in a row with nothing gone wrong
   sceneFrom: number // clock sec the next scene may start
   dice: { rng: number } // the terminals' words have their own dice, so text never moves the game's
+  /** What the terminals have said, by its text as written, and when last: words.ts fresh() says nothing twice by it. */
+  said: Record<string, number>
   today: AgentsDay
 }
 

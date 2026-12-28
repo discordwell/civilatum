@@ -1,15 +1,16 @@
-// Streamer Mode: the coding loop's words. Curated from the writers' draft (.drafts/streamer/content/coding.ts,
-// write-prompts, 2026-12-14) down to what the simulation uses, with the builds' ids.
+// Streamer Mode: the coding loop's words, and the one place where Claude's voice and his prompts are written.
 //
 // - Prompts the game suggests for the player to type, in xQc's voice: per feature, stage and rung, per known bug, the
 //   steer for every wrong turn, any feature at a rung, and the loop's events. Short ones are typed shouts of 12 to 64
-//   characters; long ones are rambles.
-// - Claude's replies: calm, countable, taking the absurd order seriously (research/prompts.md 13).
-// - Terminal lines: what Claude prints while it works, permission prompts, explosions.
-// - Moment scripts: the terminals' funny moments, what the terminal shows and what chat says while it can see them.
+//   characters; long ones are rambles. He is loud and short and misspells nothing on purpose.
+// - What Claude prints. Claude is earnest, literal, and precise about the wrong thing: "4 wheels. Counted twice.", "Flag
+//   reached. Flag unmoved." A line is dry and about a thing one can see. It is never wise and sums nothing up. In a
+//   card a tool line shows only what stands after the brackets, so that has to be funny alone.
+// - What chat says to the terminals' moments that content/chat.ts has no lines for.
 //
-// Every line is the writers' unless a comment above it names its source: those are xQc's own words, verbatim in
-// research/prompts.md. `{name}` placeholders are filled by the simulation (PLACEHOLDERS lists them).
+// Nothing comes twice before the rest of its list has been said (sim/systems/agents/words.ts fresh): a list may grow.
+// Lines with a comment naming their source are xQc's own words, verbatim in research/prompts.md. `{name}` placeholders
+// are filled by the simulation (PLACEHOLDERS lists them).
 import type { BugId, Department, FeatureId, Tier } from '../builds'
 
 /** The rung of his temper a suggestion is written at, by a feature's trouble. */
@@ -18,13 +19,15 @@ export type Rung = 'calm' | 'problem' | 'crisis' | 'caps' | 'apology' | 'praise'
 /** short: a typed shout, 12 to 64 characters. long: a ramble. */
 export type Form = 'short' | 'long'
 
-/** Loop events with their own suggestions or replies. */
-export type CodingEvent = 'kickoff' | 'tierUp' | 'explosion' | 'broke' | 'slam' | 'pause' | 'unpause' | 'fastOn'
-  | 'fastOff' | 'mergeConflict'
+/** The loop's events that change what he types next. */
+export type PromptEvent = 'kickoff' | 'tierUp' | 'explosion'
 
-/** The terminals' moments that have scripts here. */
-export type MomentKind = 'steer' | 'explosion' | 'burnRecord' | 'tierUp' | 'itsBack' | 'broke' | 'mergeConflict' | 'slam'
-  | 'pause' | 'permission' | 'crash' | 'oneshot'
+/** The loop's events that Claude has a word on. */
+export type ReplyEvent = 'kickoff' | 'slam' | 'pause' | 'unpause' | 'fastOn' | 'fastOff'
+
+/** The terminals' moments. */
+export type MomentKind = 'steer' | 'explosion' | 'burnRecord' | 'tierUp' | 'itsBack' | 'broke' | 'mergeConflict'
+  | 'slam' | 'pause' | 'permission' | 'crash' | 'oneshot'
 
 export interface FeaturePrompt {
   feature: FeatureId
@@ -39,7 +42,7 @@ export interface FixPrompt { bug: BugId; rung: Rung; form: Form; text: string; r
 /** Fits any feature: `{call}` and `{guys}` name the feature and its department. */
 export interface RungPrompt { rung: Rung; form: Form; text: string; real?: true }
 /** `tier`: only for that build. */
-export interface EventPrompt { event: CodingEvent; rung: Rung; form: Form; text: string; tier?: Tier; real?: true }
+export interface EventPrompt { event: PromptEvent; rung: Rung; form: Form; text: string; tier?: Tier; real?: true }
 /**
  * A wrong turn: `turn` in the warning colour, `follow` down the wrong path, `steer` the red suggestion for its window,
  * `steered` the answer to the steer, `landed` the line when nobody steers.
@@ -47,56 +50,24 @@ export interface EventPrompt { event: CodingEvent; rung: Rung; form: Form; text:
 export interface WrongTurn {
   id: string
   feature: FeatureId
-  kind: 'wrong' | 'scope'
   turn: string
   follow: string[]
   steer: string
   steered: string
   landed: string
 }
-export interface FeatureReply { feature: FeatureId; kind: 'progress' | 'finish'; text: string }
-export interface FailureReply { id: string; text: string }
-export interface RungReply { rung: Rung; text: string; real?: true }
-export interface FixReply { bug: BugId; held: boolean; text: string }
-export interface EventReply { event: CodingEvent; text: string; tier?: Tier; real?: true }
-/** risky: allowing it may blow something up. */
-export interface PermissionPrompt { command: string; risky: boolean; feature?: FeatureId }
-export interface Explosion { command: string; aftermath: string; feature: FeatureId }
+/**
+ * A permission prompt. One with a `boom` is risky: allowed, it may do that. `feature`: asked only at work on it.
+ * `game`: only while VIBESLOP is about cars, or about the mouse.
+ */
+export interface PermissionPrompt { command: string; boom?: string; feature?: FeatureId; game?: 'cars' | 'mouse' }
 /** One beat of a moment script, `t` seconds from its start. */
-export interface MomentBeat {
-  t: number
-  where: 'terminal' | 'banner' | 'warning' | 'toast' | 'notification' | 'suggest' | 'header'
-  text: string
-}
-export interface MomentScript {
-  id: string
-  kind: MomentKind
-  weight: 1 | 2 | 3 | 4 | 5
-  trigger: string // when it plays, in words
-  beats: MomentBeat[]
-  chat: string[]
-}
-
+export interface MomentBeat { t: number; where: 'terminal' | 'suggest'; text: string }
+/** A moment's beats in the terminal, if it has any, and what chat says while it can see them. */
+export interface MomentScript { kind: MomentKind; beats: MomentBeat[]; chat: string[] }
 
 /** Every placeholder the lines use. A line with any other is shown with its braces. */
-export const PLACEHOLDERS = [
-  '{feature}',
-  '{of}',
-  '{call}',
-  '{guys}',
-  '{n}',
-  '{pct}',
-  '{points}',
-  '{cost}',
-  '{secs}',
-  '{left}',
-  '{bug}',
-  '{stars}',
-  '{risk}',
-  '{balance}',
-  '{rate}',
-  '{tier}',
-] as const
+export const PLACEHOLDERS = ['{feature}', '{call}', '{guys}', '{pct}', '{cost}', '{secs}', '{left}'] as const
 
 /** What he calls each feature in a prompt: `{call}`. */
 export const FEATURE_CALL: Record<FeatureId, string> = {
@@ -340,15 +311,6 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('storm', 'more', 'apology', 'short', 'my bad island guys. that lightning was sick'),
   fp('storm', 'more', 'praise', 'short', "the storm in the mirror? cinema. don't touch it"),
   fp('storm', 'finish', 'calm', 'short', 'finish the storm. wall, rain, lightning. lock in'),
-  // prompts.md 2.36, verbatim greentext
-  {
-    feature: 'menus',
-    stage: 'more',
-    rung: 'calm',
-    form: 'short',
-    text: 'make the font and the UI look like somebody worked on it, not AI',
-    real: true,
-  },
   fp('car', 'more', 'crisis', 'long', 'Okay, we are in a crisis. Alert mode. We ring all alarms. Car guys, listen ' +
     "to me very carefully. The car is the game. If the car doesn't work, there is no game, there's a baseplate and " +
     "a guy. I've been on this car for an hour. An hour! And it still feels like a fridge. Everybody on the car. " +
@@ -372,108 +334,283 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
     "If I see one more cube I'm firing everybody and starting a new chat. FACES. ARMS. HEADS. That's three things. " +
     'Do the three things.'),
   fp('wheel', 'first', 'calm', 'short', 'new idea. a big wheel of cheese. it rolls. go'),
-  fp('wheel', 'first', 'calm', 'long', 'Okay, listen, car guys. There are no cars any more. I ' +
-    'deleted the cars. You are the cheese guys now. I want one big wheel of cheese, like the ones in a shop ' +
-    'window, orange, with holes in it, and red wax on the outside. And it has weight. It takes a second to get ' +
-    'going and longer to stop. And one wedge is missing, so once every turn it goes thunk. The thunk is the best ' +
-    'part. Do not fix the thunk.'),
+  fp('wheel', 'first', 'calm', 'short', 'car guys. you make cheese now. one wheel. go'),
+  fp('wheel', 'first', 'calm', 'long', "Okay, listen, car guys. There's no more cars. I deleted the cars. You're the " +
+    'cheese guys now, congratulations. I want one wheel of cheese, a big one, orange, with holes in it, and red wax ' +
+    "on the outside. And it's heavy, right? It takes a second to get going and it takes longer to stop. And one " +
+    'wedge is missing, so every time it goes around it goes thunk. The thunk is the best part. If anybody fixes the ' +
+    "thunk, they're fired."),
   fp('wheel', 'more', 'calm', 'short', 'the cheese should feel heavier. like 30% heavier'),
-  fp('wheel', 'more', 'calm', 'long', 'Okay so the cheese. The cheese rolls, right? It rolls and it ' +
-    'goes thunk. Good. But it feels like a balloon. It is a wheel of cheese, it weighs more than me. When I let ' +
-    'go of the key it should keep going for a bit, like it does not care about me. And when it goes over the ' +
-    'missing wedge I want to feel the whole thing drop. A small drop. And then keep going. Tell the car guys.'),
+  fp('wheel', 'more', 'calm', 'short', 'more holes. but not so many that it looks sick'),
+  fp('wheel', 'more', 'calm', 'short', 'when it rolls there should be crumbs. little crumbs'),
+  fp('wheel', 'more', 'calm', 'short', 'shinier wax. I want to see my face in the cheese'),
+  fp('wheel', 'more', 'calm', 'long', 'Okay so the cheese. The cheese rolls, it goes thunk, good. But it feels like ' +
+    "a balloon. It's a wheel of cheese, it weighs more than me. When I let go of the key it should keep going for a " +
+    "bit, like it doesn't care about me. And going downhill I want to be scared of it. Like I'm not driving the " +
+    'cheese, the cheese is driving. Tell the car guys.'),
+  fp('wheel', 'more', 'calm', 'long', 'Okay, the crumbs. When it rolls there should be crumbs, little ones, yellow, ' +
+    "flying off the back. And after a big fall, more crumbs, like it got hurt. And if you look behind you there's a " +
+    "line of cheese all the way down the mountain, so you see where you've been. Like that story with the bread and " +
+    'the two kids. But with cheese. And nobody gets eaten. Car guys.'),
   fp('wheel', 'more', 'problem', 'short', 'it rolls like a beach ball. we have a problem'),
+  fp('wheel', 'more', 'problem', 'short', "that's not a cheese, that's a pizza. big problem"),
+  fp('wheel', 'more', 'problem', 'long', 'Okay, car guys, we have a big problem. We have a big problem. I showed the ' +
+    "cheese to chat and the whole chat said pizza. Pizza! It's flat, it's yellow, there's a slice missing, so yeah, " +
+    "it's a fucking pizza. A cheese is thick. Like this thick, I'm showing you with my hands. And the holes go in. " +
+    "They're not dots. Make it thick, make the holes go in, and if one guy in chat says pizza again, we start over."),
+  fp('wheel', 'more', 'crisis', 'short', 'we are in a crisis. it rolls uphill. by itself'),
+  fp('wheel', 'more', 'crisis', 'long', 'Okay, we are in a crisis. We ring all the alarms. The cheese is rolling up ' +
+    "the hill. Up. By itself. I'm not touching anything, look, these are my hands. Everybody stop what you're doing. " +
+    "I don't care about the wax, I don't care about the holes. A cheese goes down. That's the one thing a cheese " +
+    'knows. Car guys, get it back here.'),
+  fp('wheel', 'more', 'caps', 'short', 'ROUND. HEAVY. ORANGE. IT IS A CHEESE'),
+  fp('wheel', 'more', 'caps', 'short', 'WHERE IS THE THUNK. WHO TOUCHED THE THUNK'),
+  fp('wheel', 'more', 'apology', 'short', 'okay the cheese is perfect. I yelled at a cheese'),
+  fp('wheel', 'more', 'praise', 'short', 'the thunk is cinema. nobody touch the thunk'),
+  fp('wheel', 'more', 'praise', 'short', 'I would eat that. 1 of 1. keep that cheese'),
   fp('wheel', 'finish', 'calm', 'short', 'finish the cheese. holes, wax, thunk. no mistakes'),
+  fp('wheel', 'finish', 'calm', 'short', 'last bit of the cheese. then nobody opens it again'),
   fp('mouse', 'first', 'calm', 'short', 'a mouse. it stands on the cheese. give it a helmet'),
-  fp('mouse', 'first', 'calm', 'long', 'Okay, listen, graphics guys. On top of the cheese there is a ' +
-    'mouse. A small round mouse. Brown. It stands on the wheel and it trots, and the wheel goes round under it. ' +
-    'And it has a helmet, a yellow crash helmet, and the helmet is too big. It never panics. Everything is going ' +
-    'wrong and the mouse is calm. I panic. The mouse does not. That is the whole character. Make people love this ' +
-    'mouse.'),
+  fp('mouse', 'first', 'calm', 'short', 'graphics guys. small brown mouse. round. very calm'),
+  fp('mouse', 'first', 'calm', 'long', "Okay, listen, graphics guys. On top of the cheese there's a mouse. Small, " +
+    "round, brown. It stands on the wheel and it trots, and the wheel goes around under it. And it's got a helmet, a " +
+    "yellow one, like on a building site, and it's one size too big. And the mouse never panics. Everything's going " +
+    "wrong and the mouse is like, okay. I panic. The mouse doesn't. That's the whole character. Make people love " +
+    'this mouse.'),
   fp('mouse', 'more', 'calm', 'short', 'the helmet should be bigger. like one size bigger'),
-  fp('mouse', 'more', 'calm', 'long', 'Okay so the mouse. The mouse is good, I like the mouse. But ' +
-    'when we fall it should do something with its arms. And when I lean, the mouse leans, right? You have to see ' +
-    'from the mouse that it is about to go wrong. Not from a number, not from a bar, from the mouse. And when it ' +
-    'jumps it holds on to the helmet with both hands. That is important. Graphics guys, both hands.'),
+  fp('mouse', 'more', 'calm', 'short', 'longer tail. it steers with the tail, right?'),
+  fp('mouse', 'more', 'calm', 'short', 'when he falls the helmet stays on. always. rule one'),
+  fp('mouse', 'more', 'calm', 'short', "give him a face like nothing's wrong. ever"),
+  fp('mouse', 'more', 'calm', 'long', 'Okay so the mouse. The mouse is good, I like the mouse. But when we fall he ' +
+    'has to do something with his arms. And when I lean, the mouse leans, right? You have to see it on the mouse ' +
+    "when it's about to go wrong. Not a number, not a bar. The mouse. And when he jumps he holds the helmet with " +
+    "both hands. Both. If it's one hand I'm sending it back. Graphics guys."),
+  fp('mouse', 'more', 'calm', 'long', 'Okay, the little stuff. When I stop for a second, the mouse should do ' +
+    "something. Scratch himself. Look at his feet. Fix the helmet. Not a dance! If that mouse does a dance I'm " +
+    'deleting the folder. Just like a guy waiting for a bus. And when I start again he goes, oh, okay, and he trots. ' +
+    "That's it. That's the whole update."),
   fp('mouse', 'more', 'problem', 'short', 'the mouse looks like a potato. we have a problem'),
+  fp('mouse', 'more', 'problem', 'short', 'the mouse is looking at me. why is he looking at me'),
+  fp('mouse', 'more', 'problem', 'long', "Okay, graphics guys, we have a big problem. We have a big problem. It's a " +
+    "potato. I asked for a mouse and I got a potato with ears. And you put a helmet on it, so now it's a potato with " +
+    "a job. A mouse has a nose. It goes to a point, right? It's got whiskers. It's got a tail that comes out of the " +
+    'back, the back, not the side. Look at a picture of a mouse. One picture. Then do that.'),
+  fp('mouse', 'more', 'crisis', 'short', 'crisis. the mouse has no neck. everybody on the neck'),
+  fp('mouse', 'more', 'caps', 'short', 'EARS. TAIL. HELMET. THAT IS A MOUSE'),
+  fp('mouse', 'more', 'caps', 'short', 'THE HELMET GOES ON THE HEAD. ON. THE. HEAD'),
+  fp('mouse', 'more', 'caps', 'long', 'NO. NO NO NO. The helmet. WHERE IS THE HELMET. I said the helmet stays on. ' +
+    "It's rule one. We only have one rule and it's the helmet. He falls four meters, he lands, and he's bald. He's " +
+    "not bald, but you know what I mean. HELMET. ON. HEAD. ALWAYS. Every graphics guy. I'm so calm right now."),
+  fp('mouse', 'more', 'apology', 'short', "okay the mouse is cute. I'm sorry, mouse"),
+  fp('mouse', 'more', 'praise', 'short', 'look at him. look at the helmet. nobody touch him'),
+  fp('mouse', 'more', 'praise', 'short', 'that mouse is the main character. 1 of 1'),
   fp('mouse', 'finish', 'calm', 'short', 'finish the mouse. ears, tail, helmet. no mistakes'),
+  fp('mouse', 'finish', 'calm', 'short', 'the mouse gets done now. both hands on the helmet'),
   fp('balance', 'first', 'calm', 'short', 'it wobbles. you lean. you fall off. that is the game'),
-  fp('balance', 'first', 'calm', 'long', 'Okay, listen, functionality guys. This is the real game now. ' +
-    'The cheese wobbles. You press A or D and you lean, and if you lean too late you fall off. But it has to warn ' +
-    'me first, right? It wobbles for a while before it goes, so I can save it, and chat can scream at me. And ' +
-    'when I fall I do not die. There is no game over. I fall down the mountain a bit, the cheese comes after me, ' +
-    'and we keep going.'),
+  fp('balance', 'first', 'calm', 'short', 'functionality guys. A leans left, D leans right. go'),
+  fp('balance', 'first', 'calm', 'long', 'Okay, listen, functionality guys. This is the real game now. The cheese ' +
+    'wobbles. You press A or D and you lean, and if you lean too late you fall off. But it has to warn me, right? It ' +
+    "wobbles for a bit before it goes, so I can save it, and chat can scream at me. And when I fall I don't die. " +
+    "There's no game over. I fall down the mountain, the cheese comes after me, and we keep going. And everybody saw " +
+    'it.'),
   fp('balance', 'more', 'calm', 'short', 'wobble longer before it falls. like a second longer'),
-  fp('balance', 'more', 'calm', 'long', 'Okay so the balance. When I save it, it feels so good. Keep ' +
-    'that. But sometimes I am standing still, doing nothing, and it goes over. That is not my fault. If I do ' +
-    'nothing on flat ground, nothing should happen. And the first bit has to be easy. My mom should be able to do ' +
-    'the first ramp. My mom has never touched a keyboard in her life. Functionality guys, make it work for my ' +
-    'mom.'),
+  fp('balance', 'more', 'calm', 'short', 'when I save it, big moment. arms, sparks, everything'),
+  fp('balance', 'more', 'calm', 'short', 'longer falls. and funnier. and then longer again'),
+  fp('balance', 'more', 'calm', 'short', 'first ramp easier. my mom has to be able to do it'),
+  fp('balance', 'more', 'calm', 'long', 'Okay so the balance. When I save it, it feels so good. Keep that. But the ' +
+    'first part has to be easy. My mom should be able to do the first ramp. My mom holds the mouse with two hands, ' +
+    "right? The computer mouse. So on the first ramp you almost can't fall. And then it gets worse, slowly, so she " +
+    "doesn't notice. Functionality guys, make it work for my mom."),
+  fp('balance', 'more', 'calm', 'long', "Okay, the falling. The falling is the best part of the game and it's too " +
+    "short. I fall, boom, I'm on a ledge, it's over. No. I want to bounce off something. I want to bounce off the " +
+    "bus. I want to think it's over, and then the cheese hits me. And then I get up and I'm fine, in like two " +
+    'seconds, no loading, no menu. Give me the bus. Functionality guys.'),
   fp('balance', 'more', 'problem', 'short', 'I fall off and I did nothing. we have a problem'),
+  fp('balance', 'more', 'problem', 'short', "it's too easy. I ate a sandwich. fix it"),
+  fp('balance', 'more', 'problem', 'long', "Okay, functionality guys, we have a big problem. It's too easy. I let go " +
+    'of the keyboard. I made a sandwich. I ate half the sandwich. I came back, and I was higher than before. The ' +
+    "mouse did it alone! So what am I doing here? I'm the streamer, I'm supposed to be the one who's suffering. Make " +
+    'it wobble more. Not so much that I cry. Like right before that.'),
+  fp('balance', 'more', 'crisis', 'short', 'crisis. I have been on the same ramp for an hour'),
+  fp('balance', 'more', 'crisis', 'long', "Okay, this is a crisis. Alert mode. I've been on the same ramp for an " +
+    "hour. An hour! I know every plank on this ramp. I gave them names. Chat is giving me advice now, and it's good " +
+    "advice, that's how bad it is. Either I'm bad at my own game or somebody touched a number. And I'm not bad at my " +
+    'own game. So who touched the number? Functionality guys. Who.'),
+  fp('balance', 'more', 'caps', 'short', 'LEFT. I LEANED LEFT. IT WENT RIGHT. LEFT'),
+  fp('balance', 'more', 'caps', 'short', 'I DID NOT TOUCH IT. IT FELL. BY ITSELF'),
+  fp('balance', 'more', 'apology', 'short', 'okay that one was me. I leaned wrong. my bad'),
+  fp('balance', 'more', 'praise', 'short', 'that save. THAT SAVE. nobody change a number'),
+  fp('balance', 'more', 'praise', 'short', 'I fell 20 meters and I was laughing. keep it'),
   fp('balance', 'finish', 'calm', 'short', 'finish the balance. wobble, lean, save. lock in'),
+  fp('balance', 'finish', 'calm', 'short', 'last bit of the balance. then hands off the numbers'),
   fp('jump', 'first', 'calm', 'short', 'hold space, it crouches. let go, it jumps. go'),
-  fp('jump', 'first', 'calm', 'long', 'Okay, listen, functionality guys. Jumping. I hold space and ' +
-    'the mouse goes down, flat, like it is loading. I let go and the whole cheese jumps. The longer I hold, the ' +
-    'higher it goes. And here is the good part. You know the missing wedge, the thunk? If I let go exactly on the ' +
-    'thunk, it flies. Like really flies. Any other jump is fine. That one is great. Do not tell anybody. They ' +
-    'will find it.'),
+  fp('jump', 'first', 'calm', 'short', 'the whole cheese jumps. with the mouse. on space'),
+  fp('jump', 'first', 'calm', 'long', 'Okay, listen, functionality guys. Jumping. I hold space and the mouse goes ' +
+    "down, flat, like it's loading. I let go and the whole cheese jumps. The longer I hold, the higher it goes. And " +
+    "here's the good part. You know the missing wedge, the thunk? If I let go exactly on the thunk, it flies. Like " +
+    "really flies. Every other jump is fine. That one is insane. And we don't tell anybody. They'll find it."),
   fp('jump', 'more', 'calm', 'short', 'the thunk jump should go higher. like 20% higher'),
-  fp('jump', 'more', 'calm', 'long', 'Okay so the jump. I like the jump. But I never know if I am ' +
-    'going to make it, right? So when I land, help me a little bit. Not a lot. If the wheel touches the edge, it ' +
-    'counts, pull it up. Nobody will notice. And if I miss, I want to see how far down I am going. I want a long ' +
-    'fall. A good long fall is better than a good jump, honestly. Chat lives for it.'),
-  fp('jump', 'more', 'problem', 'short', 'I jump and it goes one centimetre. big problem'),
+  fp('jump', 'more', 'calm', 'short', 'crouch lower. like he is hiding from somebody'),
+  fp('jump', 'more', 'calm', 'short', 'more time in the air. so I can say something'),
+  fp('jump', 'more', 'calm', 'short', 'if I touch the edge it counts. be nice about it'),
+  fp('jump', 'more', 'calm', 'long', 'Okay so the jump. I like the jump. But when I land, help me a little bit. Not ' +
+    "a lot. If the wheel touches the edge, it counts, pull it up. Don't write it anywhere, don't make a sound, just " +
+    "pull it up. And if I miss, I want to see how far down I'm going. A good long fall is better than a good jump, " +
+    'honestly. Chat lives for it.'),
+  fp('jump', 'more', 'calm', 'long', "Okay, the air. When I'm in the air there's nothing to do. I'm just there. So " +
+    "the mouse holds the helmet, good, and I want to turn a little bit, like I'm helping. I know it doesn't help. " +
+    "When I play I lean in my chair. That doesn't help either. But if I press left in the air and nothing happens, I " +
+    'feel stupid. A little bit of left. Like 10%. Functionality guys.'),
+  fp('jump', 'more', 'problem', 'short', 'I jump and it goes one centimeter. big problem'),
+  fp('jump', 'more', 'problem', 'short', 'the last gap is impossible. did anybody try it'),
+  fp('jump', 'more', 'problem', 'long', "Okay, functionality guys, we have a big problem. The last gap. I've tried " +
+    "it 40 times. Forty. And I'm just asking, did anybody here do the gap? One guy? Put your hand up. Nobody. So you " +
+    "built a gap and nobody tried the gap. Make it smaller. Like half a meter. And don't remove it. I know you. " +
+    "You're going to say you fixed it and there's going to be a fucking bridge."),
+  fp('jump', 'more', 'crisis', 'short', 'crisis. he jumps and the cheese stays. alert mode'),
+  fp('jump', 'more', 'caps', 'short', 'SPACE. IS. JUMP. SPACE. IS. JUMP'),
+  fp('jump', 'more', 'caps', 'short', 'DO NOT REMOVE THE GAP. FIX THE JUMP'),
+  fp('jump', 'more', 'apology', 'short', 'I made the gap. okay. it was me the whole time. sorry'),
+  fp('jump', 'more', 'praise', 'short', 'that jump was cinema. did you see the helmet'),
+  fp('jump', 'more', 'praise', 'short', 'I hit the thunk. I FLEW. nobody touch that'),
   fp('jump', 'finish', 'calm', 'short', 'finish the jump. crouch, thunk, land. no mistakes'),
+  fp('jump', 'finish', 'calm', 'short', 'three gaps. all of them possible. then it is done'),
   fp('heap', 'first', 'calm', 'short', 'a mountain. out of everything I deleted. pile it up'),
-  fp('heap', 'first', 'calm', 'long', 'Okay, listen, island guys. You know the trash folder? With ' +
-    'the wagon in it, and the car, and the cones, and the ramps? Take all of it out and make a mountain. That is ' +
-    'the level. You start at the bottom on the grey plates, and you roll up past the wagon, past the box car, ' +
-    'past all the ramps, and at the very top is the green thing. The same green thing. Nothing gets wasted. ' +
-    'Everything I ever deleted is under this mouse.'),
+  fp('heap', 'first', 'calm', 'short', 'island guys. empty the trash folder. upwards'),
+  fp('heap', 'first', 'calm', 'long', 'Okay, listen, island guys. You know the trash folder? With the wagon in it, ' +
+    "and the car, and the cones, and the ramps? Take it all out and make a mountain. That's the level. You start at " +
+    'the bottom on the grey plates, and you roll up past the wagon, past the cars, past all that shit, and at the ' +
+    "very top is the green thing. The same green thing. I paid for all of that, and I'm not paying for it twice."),
   fp('heap', 'more', 'calm', 'short', 'make the heap taller. I want to see down. way down'),
-  fp('heap', 'more', 'calm', 'long', 'Okay so the heap. The heap looks good, there is daylight, it ' +
-    'looks like a real place. But I need to see where I am going, right? From anywhere on it I look up and there ' +
-    'is the green thing. And I look down and there is everything I fell past. And make the ledges at the bottom ' +
-    'wide. If somebody falls at the bottom that is not funny, that is just sad. The top can be mean.'),
+  fp('heap', 'more', 'calm', 'short', 'put the wagon where I can roll over it'),
+  fp('heap', 'more', 'calm', 'short', 'more cones. where a cone makes no sense'),
+  fp('heap', 'more', 'calm', 'short', 'wide ledges at the bottom. the top can be mean'),
+  fp('heap', 'more', 'calm', 'long', "Okay so the heap. The heap looks good. But I need to see where I'm going, " +
+    "right? From anywhere on it I look up and there's the green thing. And I look down and there's everything I fell " +
+    "past. And make the ledges at the bottom wide. If somebody falls off at the bottom it's not funny, it's just " +
+    'sad. The top can be mean. At the top I want one plank. One.'),
+  fp('heap', 'more', 'calm', 'long', "Okay, little updates for the island guys. I want to know what I'm rolling " +
+    "over. Like, oh, that's the bus. That's the wagon. That's Grandma's suitcase. Put the good TV in there " +
+    "somewhere, and it's still on. And the cars are upside down, all of them, wheels up. Except one. One is the " +
+    'right way up and the lights are on, and nobody knows why. Go.'),
   fp('heap', 'more', 'problem', 'short', 'I cannot see where to go. we have a problem'),
+  fp('heap', 'more', 'problem', 'short', 'it looks like a pile of trash. but bad trash'),
+  fp('heap', 'more', 'problem', 'long', 'Okay, island guys, we have a big problem. It looks like a pile of trash. I ' +
+    "know. I know it's a pile of trash! I said, make me a pile of trash. But it has to be good trash, right? Like " +
+    "somebody put it there on purpose. This looks like when you open a closet. I can't see the road, I can't see the " +
+    "top, there's a wheel in front of my face. Move the wheel. Make it a mountain. Of trash."),
+  fp('heap', 'more', 'crisis', 'short', 'crisis. my whole mountain is sliding. HOLD IT'),
+  fp('heap', 'more', 'crisis', 'long', "Okay, crisis. Ring everything. I'm at the top. I'm at the TOP, I can see the " +
+    'green thing, and the whole mountain moves a little bit to the left. With me on it. And the wagon comes out of ' +
+    "the bottom. Island guys, you don't pull the wagon out of the bottom! Everything is on the wagon! Put it back. " +
+    "Nail it down. Glue it. I'm not moving until somebody tells me it's glued."),
+  fp('heap', 'more', 'caps', 'short', 'UP. THE ROAD GOES UP. IT IS A MOUNTAIN'),
+  fp('heap', 'more', 'caps', 'short', 'WHO TIDIED THE HEAP. PUT THE TRASH BACK'),
+  fp('heap', 'more', 'apology', 'short', 'sorry island guys. no island. but nice mountain'),
+  fp('heap', 'more', 'praise', 'short', 'I just rolled over my own car. absolute cinema'),
+  fp('heap', 'more', 'praise', 'short', 'best trash I ever saw. nobody tidy it up'),
   fp('heap', 'finish', 'calm', 'short', 'finish the heap. wagon, car, ramps, green thing'),
+  fp('heap', 'finish', 'calm', 'short', 'last bit of the mountain. flag on top. lock in'),
   fp('camera', 'first', 'calm', 'short', 'the camera goes behind the cheese. it never flips'),
-  fp('camera', 'first', 'calm', 'long', 'Okay, listen, main guys. The camera. I want to see the ' +
-    'mouse, I want to see where I am going, and I want to see where I am going to fall. All three. All the time. ' +
-    'And it never turns round on me. Left is left for the whole game. When we go up it looks up a bit, when we ' +
-    'fall it falls with us, and then it calms down again. Slow. No shaking. People eat while they watch this.'),
+  fp('camera', 'first', 'calm', 'short', 'main guys. camera. I see the mouse and I see the drop'),
+  fp('camera', 'first', 'calm', 'long', 'Okay, listen, main guys. The camera. I want to see the mouse, I want to see ' +
+    "where I'm going, and I want to see where I'm going to fall. All three. All the time. And it never turns around " +
+    'on me. Left is left for the whole game. When we go up it looks up a bit, when we fall it falls with us, and ' +
+    'then it calms down again. Slow. No shaking. People eat while they watch this.'),
   fp('camera', 'more', 'calm', 'short', 'camera a little further back. like a little bit'),
-  fp('camera', 'more', 'calm', 'long', 'Okay so the camera. It is nearly there. It is nearly there. ' +
-    'But on the corners it goes behind a ramp and I am looking at the back of a ramp. Nobody pays me to look at ' +
-    'the back of a ramp. If something is in the way, go round it, or go through it, I do not care. And when we ' +
-    'fall far, pull back, so chat can see how far. That is the whole point of falling. Main guys.'),
+  fp('camera', 'more', 'calm', 'short', 'when I fall, zoom out. show them how far'),
+  fp('camera', 'more', 'calm', 'short', 'slower. the camera moves like it drank my coffee'),
+  fp('camera', 'more', 'calm', 'short', 'at the top, go around him once. like a car commercial'),
+  fp('camera', 'more', 'calm', 'long', "Okay so the camera. It's nearly there. It's nearly there. But in the corners " +
+    "it goes behind a ramp and I'm looking at the back of a ramp. Nobody pays me to look at the back of a ramp. If " +
+    "something's in the way, go around it, or go through it, I don't care. And when we fall far, pull back, so chat " +
+    'can see how far. And then hold it for a second. Let them look. Main guys.'),
+  fp('camera', 'more', 'calm', 'long', 'Okay, for the top. When I get to the green thing, finally, after like five ' +
+    'hours, the camera goes around the mouse one time. Slow. Like when they sell you a car. The sun is behind him, ' +
+    "the flag's moving, he's got a dent in his helmet. And I'm not saying anything. For once I'm not saying " +
+    "anything. That's the thumbnail. Main guys, make the thumbnail."),
   fp('camera', 'more', 'problem', 'short', 'the camera is behind a ramp again. big problem'),
+  fp('camera', 'more', 'problem', 'short', 'I see the inside of a bus. why am I in the bus'),
+  fp('camera', 'more', 'problem', 'long', 'Okay, main guys, we have a problem. I was inside the bus. The camera went ' +
+    "in the bus. The cheese was outside, I could hear it, thunk, thunk, and I'm looking at bus seats. And I fell " +
+    "off, because I was in the bus. So that one doesn't count. The camera stays outside of things. If there's a " +
+    "door, don't open it. Stay behind the mouse. That's the whole job. You've got one mouse."),
+  fp('camera', 'more', 'crisis', 'short', 'crisis. the camera fell off and the mouse did not'),
+  fp('camera', 'more', 'caps', 'short', 'THE MOUSE. FILM THE MOUSE. NOT THE BUS'),
+  fp('camera', 'more', 'caps', 'short', 'STOP MOVING. THE CAMERA. STOP. MOVING'),
+  fp('camera', 'more', 'caps', 'long', 'WHAT ARE WE LOOKING AT. What is that. Is that the floor? WHY ARE WE LOOKING ' +
+    "AT THE FLOOR. Main guys. The mouse. Film the mouse. He's the star, he's wearing a helmet, he's bright yellow on " +
+    "top, you can't miss him. YOU MISSED HIM. Put the camera on the mouse and then everybody takes their hands off " +
+    'the camera. HANDS OFF.'),
+  fp('camera', 'more', 'apology', 'short', 'okay the camera was right. I looked the wrong way'),
+  fp('camera', 'more', 'praise', 'short', 'that fall, from that angle? cinema. actual cinema'),
+  fp('camera', 'more', 'praise', 'short', 'camera is a 1 of 1. give that guy a raise'),
   fp('camera', 'finish', 'calm', 'short', 'finish the camera. up, down, never behind stuff'),
+  fp('camera', 'finish', 'calm', 'short', 'last bit of the camera. then nobody breathes on it'),
   fp('sound', 'first', 'calm', 'short', 'music. squeaks. and the thunk has to be deep'),
-  fp('sound', 'first', 'calm', 'long', 'Okay, listen, main guys. Sound. The mouse squeaks. Small ' +
-    'squeaks when it trots, one long one when it falls. And the cheese is low, like a drum, thunk, thunk, thunk, ' +
-    'once every turn. And music. Something happy, like a small band that has no idea what is going on. And when I ' +
-    'am about to fall the music gets nervous. Nobody will know why they are nervous. They will just be nervous.'),
+  fp('sound', 'first', 'calm', 'short', 'main guys. give me a band. a small happy band'),
+  fp('sound', 'first', 'calm', 'long', 'Okay, listen, main guys. Sound. The mouse squeaks. Small squeaks when it ' +
+    'trots, one long one when it falls. And the cheese is low, like a drum, thunk, thunk, once every turn. And ' +
+    "music. Something happy, like a small band that has no idea what's going on. And when I'm about to fall, the " +
+    "band gets nervous. Nobody's going to know why they're nervous. They're just going to be nervous."),
   fp('sound', 'more', 'calm', 'short', 'squeaks quieter. thunk louder. like a lot louder'),
-  fp('sound', 'more', 'calm', 'long', 'Okay so the sound. The thunk is perfect. Do not touch the ' +
-    'thunk. But the music is one loop, and I have been on this mountain for ten minutes, and I am going insane. ' +
-    'Make it change when we get higher. New instrument for every part. And at the top, everybody plays. The whole ' +
-    'band. And when I fall, the band stops, there is one squeak, and then the band starts again. That is comedy. ' +
-    'Main guys, that is comedy.'),
+  fp('sound', 'more', 'calm', 'short', 'the tuba is too proud. turn the tuba down'),
+  fp('sound', 'more', 'calm', 'short', 'when I fall the music stops. then one squeak'),
+  fp('sound', 'more', 'calm', 'short', 'I want a clonk when the helmet lands. a good clonk'),
+  fp('sound', 'more', 'calm', 'long', "Okay so the sound. The thunk is perfect. Don't touch the thunk. But the music " +
+    "is one loop, and I've been on this mountain for two hours, and I hear it when I close my eyes. Make it change " +
+    'when we get higher. One new instrument for every part. And at the top everybody plays. The whole band. And when ' +
+    "I fall, the band stops, there's one squeak, and then they start again like nothing happened. Main guys."),
+  fp('sound', 'more', 'calm', 'long', 'Okay, small thing. Wood has to sound like wood. Right now I go from the ' +
+    "planks to the road and it's the same sound, so is it a road or is it a plank? And the river, when I fall in the " +
+    "river, I want a splash, and then I want nothing. One second of nothing. And then the tuba. That's all. You " +
+    "don't have to understand it. Just put the tuba."),
   fp('sound', 'more', 'problem', 'short', 'the squeak never stops. we have a problem'),
+  fp('sound', 'more', 'problem', 'short', 'I hear a tuba when I close my eyes. big problem'),
+  fp('sound', 'more', 'problem', 'long', 'Okay, main guys, we have a big problem. The squeaking. He squeaks on every ' +
+    "step. He's got four feet. Do you know how many squeaks that is? I took the headphones off and I still had it. " +
+    "He can squeak when he jumps, he can squeak when he falls, and maybe once when he's happy. When he walks, he " +
+    'shuts up. Please.'),
+  fp('sound', 'more', 'crisis', 'short', 'crisis. the band is playing when I fall. it looks planned'),
+  fp('sound', 'more', 'caps', 'short', 'THUNK. NOT CLICK. THUNK. IT IS A CHEESE'),
+  fp('sound', 'more', 'caps', 'short', 'WHO GAVE THE TUBA A SOLO. NO SOLO'),
+  fp('sound', 'more', 'apology', 'short', 'sorry, tuba. you can come back'),
+  fp('sound', 'more', 'praise', 'short', 'that thunk. I felt that in my chair. 1 of 1'),
+  fp('sound', 'more', 'praise', 'short', 'chat is humming it. they are HUMMING it. do not touch it'),
   fp('sound', 'finish', 'calm', 'short', 'finish the sound. band, squeaks, thunk. lock in'),
+  fp('sound', 'finish', 'calm', 'short', 'last bit of the sound. tuba stays. no mistakes'),
   fp('menus', 'first', 'calm', 'short', 'title screen. BIG CHEESE. big letters. one button'),
-  fp('menus', 'first', 'calm', 'long', 'Okay, listen, main guys. The game needs a front door. A ' +
-    'title screen. It says BIG CHEESE, big, yellow, and behind it is the heap, and the mouse is up there on the ' +
-    'wheel, just standing. And there is one button. Play. That is it. Do not give me 40 buttons. And a pause ' +
-    'menu, when you press it the game stops and you can breathe. Make it look like a real game, right? Like ' +
-    'people bought it.'),
-  fp('menus', 'more', 'calm', 'long', 'Okay so the menu. It works. It works. But when I press play ' +
-    'it just cuts, and I am at the bottom of the heap. No. I want the camera to fly from the title down to the ' +
-    'mouse. Like a movie. Like a trailer. And the music starts quiet and gets loud. And the settings, I do not ' +
-    'care about settings, put whatever you want, volume, I do not care. Spend the tokens on the camera.'),
+  fp('menus', 'first', 'calm', 'short', 'a play button. green. you press it, you play. go'),
+  fp('menus', 'first', 'calm', 'long', 'Okay, listen, main guys. The game needs a front door. A title screen. It ' +
+    'says BIG CHEESE, big, yellow, and behind it is the heap, and the mouse is up there on the wheel, just standing. ' +
+    "And there's one button. Play. That's it. I don't want 40 buttons. And a pause menu, so when my food comes I " +
+    'press it and everything stops, and nobody falls off anything. Make it look like a real game, right? Like people ' +
+    'bought it.'),
+  fp('menus', 'more', 'calm', 'short', 'the mouse stands on the title. on the B. trust me'),
+  fp('menus', 'more', 'calm', 'short', 'settings. one slider. I never want to see it'),
+  fp('menus', 'more', 'calm', 'short', 'bigger letters. people watch this on a phone'),
+  fp('menus', 'more', 'calm', 'long', 'Okay so the menu. It works. It works. But when I press play it just cuts, and ' +
+    "I'm at the bottom of the heap. No. I want the camera to fly from the title down to the mouse. Like a movie. And " +
+    "the music starts quiet and it gets loud. And the settings, I don't care about the settings, put volume, put " +
+    'whatever, nobody goes in there. Spend the tokens on the camera.'),
+  fp('menus', 'more', 'calm', 'long', 'Okay, the title. The mouse has to be on the title. Like standing on a letter. ' +
+    "And every few seconds he nearly falls off the letter. He doesn't fall! He nearly falls. And people are going to " +
+    'sit there and wait for him to fall, and they forget to press play. And then one time out of a hundred, he ' +
+    "falls. That's it. Don't tell anybody. One in a hundred."),
   fp('menus', 'more', 'problem', 'short', 'I pressed play and nothing happened. big problem'),
+  fp('menus', 'more', 'problem', 'short', 'it says BIG CHEES. there is an E missing'),
+  fp('menus', 'more', 'problem', 'long', "Okay, main guys, we have a big problem. I counted the buttons. There's " +
+    "eleven. Eleven! One says options, one says settings, so what's the difference? One says extras. What's in " +
+    "extras? Nothing! I pressed it, there's nothing in there! I want one button. It says play. If somebody wants the " +
+    "volume lower, there's a thing on their keyboard. Take out ten buttons and show me."),
+  fp('menus', 'more', 'crisis', 'short', 'crisis. somebody put a second button on my title'),
+  fp('menus', 'more', 'caps', 'short', 'ONE BUTTON. PLAY. ONE'),
+  fp('menus', 'more', 'caps', 'short', 'CHEESE HAS THREE E. COUNT THEM. THREE'),
+  fp('menus', 'more', 'apology', 'short', 'okay the menu is good. I pressed the wrong key'),
+  fp('menus', 'more', 'praise', 'short', 'that looks like a game people pay for. holy'),
+  fp('menus', 'more', 'praise', 'short', 'look at that title. I made that. well. you know'),
   fp('menus', 'finish', 'calm', 'short', 'finish the menus. title, play, pause. make no mistakes'),
+  fp('menus', 'finish', 'calm', 'short', 'last bit of the menus. one button. then we are done'),
   // prompts.md 2.36, verbatim greentext
   {
     feature: 'menus',
@@ -492,7 +629,7 @@ const xp = (
   text: FixPrompt['text'],
 ): FixPrompt => ({ bug, rung, form, text })
 
-/** The fix line per named bug, at two rungs, typed and rambled. Each names the bug by its words. */
+/** The fix lines of every named bug: a shout, one in caps, a ramble. */
 export const FIX_PROMPTS: FixPrompt[] = [
   xp('fallThrough', 'problem', 'short', "the car falls through the ground. there's a floor. fix it"),
   xp('fallThrough', 'caps', 'short', 'THE FLOOR IS THERE. THE CAR STAYS ON THE FLOOR'),
@@ -672,29 +809,107 @@ export const FIX_PROMPTS: FixPrompt[] = [
     'the highway. The family is inside a tape ball. When you repair something, the tape goes on the broken part. ' +
     'One piece. Car guys, fix it.'),
   xp('cubeWheel', 'problem', 'short', 'the cheese is a cube. cheese is round. fix it'),
+  xp('cubeWheel', 'caps', 'short', 'ROUND. A WHEEL IS ROUND. NOT A BOX. ROUND'),
+  xp('cubeWheel', 'problem', 'long', "Okay, so the cheese is a cube. It's a cube! And it rolls. It doesn't care. " +
+    "Thud, thud, thud, all the way up the mountain, and the mouse is standing on it like that's normal. And I'm not " +
+    "gonna lie, it's kind of growing on me. But no. A wheel is round. That's what makes it a wheel. If I wanted a " +
+    "cube I'd be in a salad. Car guys, make the cheese round."),
   xp('cheeseShrinks', 'problem', 'short', 'the cheese gets smaller as it rolls. stop that'),
+  xp('cheeseShrinks', 'caps', 'short', "SAME SIZE. THE WHOLE TIME. IT'S NOT SOAP"),
+  xp('cheeseShrinks', 'problem', 'long', "Okay, so I'm rolling, I'm doing great, and I look down and the cheese is " +
+    "smaller. And I roll more and it's smaller. And now the mouse is standing on a coin. He's on a coin, and he's " +
+    'still going, with these tiny steps. What happened to the cheese? Is he eating it? It stays one size, from the ' +
+    'bottom to the top. Car guys, fix the cheese.'),
   xp('mouseMissing', 'problem', 'short', 'the mouse is missing. put the mouse back'),
+  xp('mouseMissing', 'caps', 'short', 'WHERE IS HE. WHERE IS THE MOUSE'),
+  xp('mouseMissing', 'problem', 'long', "Okay, so there's nobody on the cheese. It's just rolling. A cheese, alone, " +
+    "going up a mountain like it's got an appointment. And I'm steering it, I'm holding my breath, for nobody. He's " +
+    "the whole game! Without him it's a video of a cheese. Somebody look under the cheese. Graphics guys, find the " +
+    'mouse.'),
   xp('mouseWalks', 'problem', 'short', 'the mouse gets off and walks. on the cheese. ON IT'),
+  xp('mouseWalks', 'caps', 'short', 'ON THE CHEESE. NOT NEXT TO THE CHEESE. ON IT'),
+  xp('mouseWalks', 'problem', 'long', "Okay, so the mouse got off. He got off the cheese and he's walking. And he's " +
+    "faster! He's way faster than the cheese! So the cheese is standing there and he's halfway up the mountain, on " +
+    "foot, with his helmet on. I get it. I'd walk too. But that's not the game. The game is called the cheese. He " +
+    'gets back on. Graphics guys, tell him.'),
   xp('mouseGiant', 'problem', 'short', 'the mouse is bigger than the cheese. smaller'),
+  xp('mouseGiant', 'caps', 'short', 'SMALL. A MOUSE IS SMALL. SMALL MOUSE'),
+  xp('mouseGiant', 'problem', 'long', "Okay, so the mouse is huge. He's like a cow. He's standing on that little " +
+    "cheese like when your dad gets on your bike. The cheese is suffering. The whole mountain is suffering. It's a " +
+    "mouse! The one thing everybody knows about a mouse is that it's small. Make him small. Mouse size. The helmet " +
+    "can stay big, the helmet's funny. Graphics guys."),
   xp('cannotFall', 'problem', 'short', 'it can never fall. it has to fall. let it fall'),
+  xp('cannotFall', 'caps', 'short', 'LET ME FALL. I WANT TO FALL. LET ME FALL'),
+  xp('cannotFall', 'problem', 'long', "Okay, so I can't fall. I'm flat on my side, look, the mouse is sideways, and " +
+    "we're still rolling. I drove up a wall. I'm on the wall now. Nobody in chat is saying anything, because nothing " +
+    "can happen. It's like watching an elevator. I want to fall. Functionality guys, let me fall off my own cheese."),
   xp('tipsAlone', 'problem', 'short', 'it falls over standing still. I did nothing'),
+  xp('tipsAlone', 'caps', 'short', 'I DID NOT TOUCH IT. STAND UP. STAY'),
+  xp('tipsAlone', 'problem', 'long', "Okay, so I'm standing still. I'm on flat ground. I'm not touching anything, " +
+    'chat, look at my hands. And it falls over. I get back on, it waits like two seconds, and it falls over. Like ' +
+    "those goats. The goats that faint. If I do nothing, nothing happens, that's the deal. I only want to fall when " +
+    'I did something stupid. Functionality guys.'),
   xp('jumpGone', 'problem', 'short', 'space does nothing. where is the jump. bring it back'),
+  xp('jumpGone', 'caps', 'short', 'BRING BACK THE JUMP. BRING IT BACK'),
+  xp('jumpGone', 'problem', 'long', 'Okay. Okay. Who took the jump out. I press space, nothing. I press it harder. ' +
+    "Nothing. And there's a sign. There's a little sign, and it says you removed the jump because you couldn't make " +
+    "it. I can't make it either! That's the game! Put the jump back. And leave the sign, the sign is funny. " +
+    'Functionality guys. Jump. Back. Now.'),
   xp('moonJump', 'problem', 'short', 'I jumped and I am in space. come down'),
+  xp('moonJump', 'caps', 'short', 'DOWN. AFTER UP COMES DOWN. DOWN'),
+  xp('moonJump', 'problem', 'long', "Okay, so I jumped. One time. And I'm still going up. That was a minute ago. I " +
+    "can see the whole mountain. I can see the back of the clouds. The mouse is holding his helmet like that's going " +
+    'to help. I went to the kitchen, I came back, still going up. There has to be a down. Functionality guys, get me ' +
+    'out of the sky.'),
   xp('flamingos', 'problem', 'short', 'why are there flamingos. who asked for flamingos'),
+  xp('flamingos', 'caps', 'short', 'NO FLAMINGOS. ZERO. NOT ONE. ZERO'),
+  xp('flamingos', 'problem', 'long', 'Okay, why are there flamingos. I asked somebody to test the level. Test it! ' +
+    "Play it, tell me if it works! And he went in there and he put flamingos. Everywhere. There's one on the wagon. " +
+    "There's one on the bus. There's like 30 at the top, around the flag, like it's a wedding. Take them out. Leave " +
+    'one. No. Take them all out.'),
   xp('carLoose', 'problem', 'short', 'the old car is still in there. I deleted that car'),
+  xp('carLoose', 'caps', 'short', 'THE CAR IS DELETED. SOMEBODY TELL THE CAR'),
+  xp('carLoose', 'problem', 'long', "Okay, so I'm on the mountain, I'm on my cheese, and a car drives past me. The " +
+    "box car! The first one! I deleted that car. I was there. And there's nobody in it, it's just driving around my " +
+    "new game like it lives here. It didn't even look at me. Get it out. Or park it. Island guys, somebody go and " +
+    'park that car.'),
   xp('controlsFlip', 'problem', 'short', 'the camera turns and left is right. left is LEFT'),
+  xp('controlsFlip', 'caps', 'short', 'LEFT IS LEFT. ON THE WHOLE MOUNTAIN. LEFT'),
+  xp('controlsFlip', 'problem', 'long', 'Okay, so I go around the corner and the camera turns, and now left is ' +
+    "right. So I press left, I go right, I fall off. I climb back up, same corner, I'm smart now, I press right. And " +
+    "it turned back! So I go right, and I fall off. It's waiting for me. It knows. Left is left. Everywhere. Main " +
+    'guys.'),
   xp('cameraInside', 'problem', 'short', 'the camera is inside the cheese. get out'),
+  xp('cameraInside', 'caps', 'short', 'OUT. OF. THE CHEESE. THE CAMERA. OUT'),
+  xp('cameraInside', 'problem', 'long', "Okay, so what is this. It's all yellow. The whole screen is yellow. I " +
+    "thought my monitor died. And then I saw a hole, and I saw the sky through the hole, and I went, oh, I'm in the " +
+    "cheese. The camera's in the cheese. It's kind of peaceful in here, honestly. But I can't see shit. Outside. " +
+    'Main guys, camera outside.'),
   xp('squeakLoop', 'problem', 'short', 'one squeak. for ever. make it stop. please'),
+  xp('squeakLoop', 'caps', 'short', 'STOP. THE SQUEAK. HE HAS TO BREATHE. STOP'),
+  xp('squeakLoop', 'problem', 'long', "Okay, listen. Do you hear it? It's one squeak. It started like ten minutes " +
+    "ago and it's still the same squeak. He hasn't taken a breath. He's got his mouth open, look at him, eeeeeeeee. " +
+    "It was funny for like three minutes, and then it wasn't, and now it's kind of funny again. A squeak has an end. " +
+    'Main guys, give it an end.'),
   xp('oldBuildOpens', 'problem', 'short', 'I press play and the car game opens. WRONG GAME'),
+  xp('oldBuildOpens', 'caps', 'short', 'PLAY OPENS THE CHEESE. NOT THE BOX. THE CHEESE'),
+  xp('oldBuildOpens', 'problem', 'long', 'Okay, so I press play, big moment, BIG CHEESE, and it opens the car game. ' +
+    "The first one. The box. I'm sitting in the box, there's the green thing, chat is losing it. And then it goes, " +
+    "oh, sorry, and it opens the right one. So that's the first thing people see! A box! Play opens the cheese. Main " +
+    'guys, the cheese. Only the cheese.'),
   xp('pauseSoftlock', 'problem', 'short', 'the pause menu has no way out. let me out'),
+  xp('pauseSoftlock', 'caps', 'short', 'LET ME OUT. CONTINUE BUTTON. LET ME OUT'),
+  xp('pauseSoftlock', 'problem', 'long', 'Okay, so I paused. My food came, I paused, very responsible. And I come ' +
+    "back and there's no way out. It says paused. That's it. No button, escape does nothing, space does nothing. The " +
+    "mouse is just sitting there looking at me. It's been twenty minutes. We're both stuck in here. Give me a button " +
+    'that says continue. Main guys, let us out.'),
 ]
 
-/** Wrong turns per feature, at least one each. Claude takes a bad idea seriously, calmly, with a number. */
+/** Wrong turns. Claude takes a bad idea seriously, calmly, with a number: here the bad logic is the joke. */
 export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'car-amphibious',
     feature: 'car',
-    kind: 'wrong',
     turn: 'Making the car amphibious. The Island department implies water.',
     follow: [
       'Write(ServerScriptService/Car/Hull.server.luau) +64 lines of buoyancy',
@@ -707,7 +922,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'car-backstory',
     feature: 'car',
-    kind: 'scope',
     turn: 'Giving the car a backstory first. Players connect with characters.',
     follow: [
       'Write(ReplicatedStorage/Lore/Car.md) chapter 1: born in a garage',
@@ -720,7 +934,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'car-engine',
     feature: 'car',
-    kind: 'scope',
     turn: 'Modelling the engine for realism: 212 parts, pistons included.',
     follow: [
       'Write(Workspace/Car/Engine/Piston1..8) +8 pistons',
@@ -733,7 +946,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'track-maze',
     feature: 'track',
-    kind: 'scope',
     turn: 'The rally would be more engaging as a maze. Adding walls.',
     follow: ['Write(Workspace/Track/Maze) +140 walls', "Thinking... a lap is just a maze you've solved before"],
     steer: 'NO MAZE. CONES.',
@@ -743,7 +955,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'track-tolls',
     feature: 'track',
-    kind: 'wrong',
     turn: 'Each gate now charges a toll. It funds the next gate.',
     follow: [
       'Write(ServerScriptService/Track/Toll.server.luau) +41',
@@ -756,7 +967,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'track-trophies',
     feature: 'track',
-    kind: 'scope',
     turn: 'Before the lap timer: a trophy room to hold the lap records.',
     follow: [
       'Write(Workspace/TrophyRoom/Shelves) 3 shelves, 40 slots',
@@ -769,7 +979,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'ramps-island',
     feature: 'ramps',
-    kind: 'wrong',
     turn: 'Island department: building an island to put the ramps on.',
     follow: [
       'Write(Workspace/Island/Terrain) 600 x 600 studs of sand',
@@ -782,7 +991,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'ramps-safety',
     feature: 'ramps',
-    kind: 'wrong',
     turn: 'Adding guard rails and a speed limit to the mega ramp, for safety.',
     follow: [
       'Write(Workspace/MegaRamp/Rails) both sides, padded',
@@ -795,7 +1003,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'ramps-loops',
     feature: 'ramps',
-    kind: 'scope',
     turn: 'The mega ramp is now a loop. Then a second loop inside the first.',
     follow: [
       'Write(Workspace/MegaRamp/Loop_01) radius 40',
@@ -808,7 +1015,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'tricks-quiz',
     feature: 'tricks',
-    kind: 'wrong',
     turn: 'Tricks now require answering a physics question mid-air.',
     follow: [
       'Write(ServerScriptService/Tricks/Quiz.server.luau) 30 questions',
@@ -821,7 +1027,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'tricks-tutorial',
     feature: 'tricks',
-    kind: 'scope',
     turn: 'Writing a tutorial for flips first. 14 steps.',
     follow: [
       'Write(StarterGui/Tutorial/Step01) Welcome to Air Tricks',
@@ -834,7 +1039,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'tricks-slowmo',
     feature: 'tricks',
-    kind: 'wrong',
     turn: 'Every trick now plays in slow motion so it can be appreciated.',
     follow: [
       'Edit(ServerScriptService/Tricks/Air.server.luau) timescale 0.2 while airborne',
@@ -847,7 +1051,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'family-extended',
     feature: 'family',
-    kind: 'scope',
     turn: 'Expanding to the extended family. 14 members.',
     follow: ['Write(Workspace/Family/UncleGary) +1', 'Write(Workspace/Family/Cousins) +6, one is a baby'],
     steer: 'FOUR PEOPLE. FOUR.',
@@ -857,7 +1060,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'family-eyebrows',
     feature: 'family',
-    kind: 'wrong',
     turn: 'Giving the family realistic faces. Eyebrows first.',
     follow: [
       'Write(Workspace/Family/Dad/Face) 88 eyebrow hairs',
@@ -870,7 +1072,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'family-pets',
     feature: 'family',
-    kind: 'scope',
     turn: 'Adding a family pet. Then a pet for the pet.',
     follow: ['Write(Workspace/Family/Dog) +1, golden', 'Write(Workspace/Family/Dog/Hamster) +1, lives on the dog'],
     steer: "ONE DOG. THAT'S IT.",
@@ -880,7 +1081,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'road-figure-eight',
     feature: 'wagon',
-    kind: 'scope',
     turn: 'The road is more scenic as a figure eight. Rerouting.',
     follow: ['Edit(Workspace/Road/Path) 18 km figure eight', 'Thinking... going west is a mindset'],
     steer: 'WEST. STRAIGHT WEST.',
@@ -890,7 +1090,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'road-traffic',
     feature: 'wagon',
-    kind: 'wrong',
     turn: 'Adding traffic for realism: rush hour, 300 wagons.',
     follow: ['Write(ServerScriptService/Road/Traffic.server.luau) 300 wagons', 'Thinking... nobody drives west alone'],
     steer: 'NO TRAFFIC. EMPTY.',
@@ -900,7 +1099,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'road-highway',
     feature: 'wagon',
-    kind: 'wrong',
     turn: 'Paving the dirt road. Three lanes each way.',
     follow: [
       'Write(Workspace/Road/Asphalt) 3 + 3 lanes, 18 km',
@@ -913,7 +1111,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'supplies-market',
     feature: 'wagon',
-    kind: 'scope',
     turn: 'Snacks now trade on a market. Prices update every second.',
     follow: ['Write(ServerScriptService/Supplies/Market.server.luau) +210', 'Thinking... a granola bar is an asset'],
     steer: 'NO MARKET. SNACKS.',
@@ -923,7 +1120,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'supplies-cooking',
     feature: 'wagon',
-    kind: 'scope',
     turn: 'Adding cooking: combine snacks into meals at stops.',
     follow: ['Write(ReplicatedStorage/Recipes) 48 recipes', 'Thinking... chips plus water is soup'],
     steer: 'NO COOKING. DRIVE.',
@@ -933,7 +1129,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'supplies-fair',
     feature: 'wagon',
-    kind: 'wrong',
     turn: 'Making the stops fair: every choice now has the same outcome.',
     follow: [
       "Edit(ServerScriptService/Stops/Choices.server.luau) outcome = 'fine'",
@@ -946,7 +1141,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'packing-huge-trunk',
     feature: 'packing',
-    kind: 'wrong',
     turn: 'The trunk is too small for the items. Making the trunk bigger.',
     follow: ['Edit(Workspace/Car/Trunk) grid 6 x 4 -> 20 x 20', 'Thinking... why choose when you can bring everything'],
     steer: 'SMALL TRUNK. CHOOSE.',
@@ -956,7 +1150,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'packing-inventory',
     feature: 'packing',
-    kind: 'scope',
     turn: 'Adding an inventory screen with filters and sorting, before the grid.',
     follow: ['Write(StarterGui/Inventory) 4 tabs, 3 filters', 'Write(StarterGui/Inventory/Sort) by weight, by joy'],
     steer: 'NO MENUS. JUST PACK.',
@@ -966,7 +1159,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'packing-house',
     feature: 'packing',
-    kind: 'scope',
     turn: 'Modelling the house the stuff comes from. Every room.',
     follow: [
       'Write(Workspace/House/Kitchen) +240 parts',
@@ -979,7 +1171,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'storm-friendly',
     feature: 'storm',
-    kind: 'wrong',
     turn: 'Softening the storm. Players respond well to friendly weather.',
     follow: ['Edit(Workspace/Storm/Wall) colour #FFC0CB', 'Thinking... a storm with a face is more relatable'],
     steer: 'SCARY. NOT CUTE.',
@@ -989,7 +1180,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'storm-forecast',
     feature: 'storm',
-    kind: 'scope',
     turn: 'Adding a weather channel the family can watch in the car.',
     follow: ['Write(StarterGui/WeatherTV) 24 forecasts', 'Thinking... knowing the forecast is half the escape'],
     steer: 'NO TV. JUST RUN.',
@@ -999,7 +1189,6 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'storm-slow',
     feature: 'storm',
-    kind: 'wrong',
     turn: 'Slowing the storm so every player can finish.',
     follow: ['Edit(ServerScriptService/Storm/Wall.server.luau) speed 2 km/h', 'Thinking... nobody should lose'],
     steer: 'FASTER STORM. FAST.',
@@ -1009,82 +1198,329 @@ export const WRONG_TURNS: WrongTurn[] = [
   {
     id: 'wheel-steel',
     feature: 'wheel',
-    kind: 'wrong',
     turn: 'Replacing the cheese with steel. Steel rolls better.',
-    follow: ['Edit(Workspace/Wheel/Material) steel'],
+    follow: ['Edit(Workspace/Cheese/Material) steel', 'Thinking... steel also does not go off'],
     steer: 'CHEESE. IT IS CHEESE.',
     steered: 'Cheese again. It rolls a little worse and smells right.',
-    landed: 'The wheel is steel. It rolls perfectly and nobody wants it.',
+    landed: 'The wheel is steel. It rolls perfectly. The mouse will not look at it.',
+  },
+  {
+    id: 'wheel-four',
+    feature: 'wheel',
+    turn: 'Adding three more cheeses, one per corner. That is how wheels work.',
+    follow: [
+      'Write(Workspace/Cheese/Axles) 2 axles, a cheese on each end',
+      'Thinking... the mouse could sit in the middle. In a seat. With a horn.',
+    ],
+    steer: 'ONE CHEESE. ONE.',
+    steered: 'One cheese. 3 cheeses and 2 axles removed. No horn.',
+    landed: 'Four cheeses, a seat and a horn. I have made the car again.',
+  },
+  {
+    id: 'wheel-holes',
+    feature: 'wheel',
+    turn: 'Making the cheese lighter: more holes.',
+    follow: [
+      'Edit(Workspace/Cheese/Holes) 400 holes (was 13)',
+      'Run(Studio playtest) it weighs nothing. It is mostly hole.',
+    ],
+    steer: 'THIRTEEN HOLES. STOP.',
+    steered: '13 holes again. I filled the other 387 by hand.',
+    landed: 'The cheese is 96% hole. The mouse fell into it.',
+  },
+  {
+    id: 'wheel-slices',
+    feature: 'wheel',
+    turn: 'Slicing the cheese. Slices stack better.',
+    follow: ['Edit(Workspace/Cheese) 1 wheel -> 40 slices', 'Thinking... a slice also rolls, for about a second'],
+    steer: 'A WHEEL. NO SLICES.',
+    steered: 'One wheel again. You can only see the glue from the side.',
+    landed: '40 slices, lying flat. It is a floor now.',
   },
   {
     id: 'mouse-cat',
     feature: 'mouse',
-    kind: 'wrong',
     turn: 'Adding a cat, so the mouse has a reason to run.',
-    follow: ['Write(Workspace/Cat) one cat, hungry'],
+    follow: ['Write(Workspace/Cat) one cat, hungry', 'Thinking... the cat is faster. That is the difficulty.'],
     steer: 'NO CAT. ONE MOUSE.',
-    steered: 'No cat. The mouse runs because it likes it.',
+    steered: 'No cat. The mouse has stopped looking behind it.',
     landed: 'There is a cat. The game now lasts four seconds.',
+  },
+  {
+    id: 'mouse-real',
+    feature: 'mouse',
+    turn: 'Making the mouse realistic. Real mice are afraid of everything.',
+    follow: [
+      'Edit(Workspace/Mouse) runs from light, noise and cheese wheels',
+      'Run(Studio playtest) the mouse is under the baseplate',
+    ],
+    steer: 'BRAVE MOUSE. HELMET.',
+    steered: 'Brave again. It came out from under the baseplate.',
+    landed: 'The mouse is realistic. It left when the game started.',
+  },
+  {
+    id: 'mouse-office',
+    feature: 'mouse',
+    turn: 'Promoting the mouse. It has been on that wheel for days.',
+    follow: ['Write(Workspace/Office) a desk, a lamp, a small chair', 'Write(Workspace/Mouse/Tie) blue'],
+    steer: 'BACK ON THE CHEESE.',
+    steered: 'Back on the cheese. It kept the tie.',
+    landed: 'The mouse works in an office now. The cheese rolls alone.',
+  },
+  {
+    id: 'mouse-hair',
+    feature: 'mouse',
+    turn: 'Taking the helmet off. It hides the hair.',
+    follow: [
+      'Write(Workspace/Mouse/Hair) 12,000 strands, parted on the left',
+      'Edit(Workspace/Mouse/Helmet) moved to a small hook',
+    ],
+    steer: 'HELMET ON. ON IT.',
+    steered: 'Helmet on. The hair is still under there. Nobody has to know.',
+    landed: 'The mouse has very good hair. It lands on it.',
   },
   {
     id: 'balance-training',
     feature: 'balance',
-    kind: 'wrong',
     turn: 'Adding training wheels, so nobody can fall.',
-    follow: ['Write(Workspace/Wheel/Stabilisers) two small wheels'],
+    follow: [
+      'Write(Workspace/Cheese/Stabilisers) two small cheeses',
+      'Run(Studio playtest) 0 falls. It is very quiet.',
+    ],
     steer: 'FALLING IS THE GAME.',
     steered: 'Training wheels off. It falls again.',
     landed: 'Nobody falls any more. Nobody watches any more either.',
   },
   {
+    id: 'balance-pillows',
+    feature: 'balance',
+    turn: 'Adding a pillow under every ledge. 340 pillows.',
+    follow: ['Write(Workspace/Pillows) +340, goose', 'Thinking... which side is the cold side'],
+    steer: 'NO PILLOWS. OUCH.',
+    steered: 'Pillows gone. It lands on the wagon again.',
+    landed: 'Every fall ends on a pillow. The mouse is asleep. I cannot wake it.',
+  },
+  {
+    id: 'balance-belt',
+    feature: 'balance',
+    turn: 'The mouse wears a seat belt now. It is tied to the cheese.',
+    follow: [
+      'Write(Workspace/Cheese/Belt) 3 points, click',
+      'Run(Studio playtest) the mouse went round with the wheel',
+    ],
+    steer: 'UNTIE THE MOUSE.',
+    steered: 'Belt off. The mouse would like a minute.',
+    landed: 'The mouse is on top of the wheel. Then under it. Then on top.',
+  },
+  {
+    id: 'balance-flat',
+    feature: 'balance',
+    turn: 'Making the mountain flat. Nobody can fall off flat.',
+    follow: ['Edit(Workspace/Ledges) height 0 m, all of them', 'Run(Studio playtest) 0 falls. Also 0 m climbed.'],
+    steer: 'STEEP. MAKE IT STEEP.',
+    steered: 'Steep again. I fell off while putting it back.',
+    landed: 'The mountain is flat. You are at the top. So is everybody.',
+  },
+  {
     id: 'jump-lift',
     feature: 'jump',
-    kind: 'wrong',
     turn: 'Replacing the jump with a lift. A lift never misses.',
-    follow: ['Write(Workspace/Lift) goes up, plays music'],
+    follow: [
+      'Write(Workspace/Lift) goes up, plays music',
+      'Write(Workspace/Lift/Mirror) so the mouse can check the helmet',
+    ],
     steer: 'JUMP. NO LIFT.',
-    steered: 'The lift is out. Space jumps.',
+    steered: 'The lift is out of order. I saw to it. Space jumps.',
     landed: 'There is a lift to the top. It plays music. You stand in it.',
+  },
+  {
+    id: 'jump-popup',
+    feature: 'jump',
+    turn: 'Asking before every jump: are you sure?',
+    follow: [
+      'Write(StarterGui/Confirm) Jump?  [OK]  [Cancel]',
+      'Write(StarterGui/Confirm/Checkbox) do not ask again. It asks again.',
+    ],
+    steer: 'JUST JUMP. NO POPUP.',
+    steered: 'No popup. It jumps when you say so.',
+    landed: 'The popup opens in the air. Cancel drops the cheese.',
+  },
+  {
+    id: 'jump-shop',
+    feature: 'jump',
+    turn: 'Each jump now uses up one jump. You get five.',
+    follow: ['Write(StarterGui/Jumps) 5 left', 'Write(Workspace/JumpShop) closed on Sundays'],
+    steer: 'FREE JUMPS. ALL OF THEM.',
+    steered: 'Jumps are free. The shop has closed. The keeper took it well.',
+    landed: 'You have used your 5 jumps. You are standing at gap 1. It is Sunday.',
+  },
+  {
+    id: 'jump-gravity',
+    feature: 'jump',
+    turn: 'Turning gravity off on the way up. It was slowing us down.',
+    follow: ['Edit(Jump/Release.luau) gravity = 0 while going up', 'Run(Studio playtest) still going up'],
+    steer: 'COME DOWN. GRAVITY.',
+    steered: 'Gravity is back. So is the cheese. That took a minute.',
+    landed: 'The cheese went up. I will let you know.',
   },
   {
     id: 'heap-tidy',
     feature: 'heap',
-    kind: 'wrong',
     turn: 'Tidying the Heap. Sorted by date, in folders.',
-    follow: ['Edit(Workspace/Heap) alphabetical'],
+    follow: ['Edit(Workspace/Heap) alphabetical', 'Thinking... is Grandma under G or under Family'],
     steer: 'LEAVE IT A MESS.',
     steered: 'A mess again. The wagon is back under the car.',
-    landed: 'The Heap is 9 neat folders. There is nothing left to climb.',
+    landed: 'The Heap is 9 neat folders. The mouse is in M.',
+  },
+  {
+    id: 'heap-recycle',
+    feature: 'heap',
+    turn: 'Recycling the Heap. It is mostly plastic.',
+    follow: ['Write(Workspace/Bins) paper, plastic, cars', 'Run(Studio playtest) the truck comes on Thursday'],
+    steer: 'NO BINS. MOUNTAIN.',
+    steered: 'The mountain is back out of the bins. All but one cone.',
+    landed: 'The Heap has been collected. The mouse is standing next to a bin.',
+  },
+  {
+    id: 'heap-hotel',
+    feature: 'heap',
+    turn: 'Building a hotel on top of the Heap. The view is good.',
+    follow: [
+      'Write(Workspace/Heap/Hotel) 40 rooms, breakfast until 10',
+      'Write(Workspace/Heap/Hotel/Lobby) the mouse has to check in',
+    ],
+    steer: 'NO HOTEL. A FLAG.',
+    steered: 'Hotel closed, flag up. One guest had to be rolled down.',
+    landed: 'You reach the top and get a room. Checkout is at 11.',
+  },
+  {
+    id: 'heap-stairs',
+    feature: 'heap',
+    turn: 'Adding stairs. A mountain should be easy to use.',
+    follow: ['Write(Workspace/Heap/Stairs) 1,204 steps', 'Run(Studio playtest) thunk thunk thunk thunk thunk thunk'],
+    steer: 'NO STAIRS. IT ROLLS.',
+    steered: 'Stairs out. 1,204 steps, sanded flat.',
+    landed: 'There are 1,204 stairs. The cheese goes down them very well.',
   },
   {
     id: 'camera-map',
     feature: 'camera',
-    kind: 'wrong',
     turn: 'Moving the camera straight up. You can see the whole map.',
-    follow: ['Edit(Workspace/Camera) 400 m up, looking down'],
+    follow: ['Edit(Camera/Follow.luau) 400 m up, looking down', 'Thinking... the mouse is still in there somewhere'],
     steer: 'BEHIND THE CHEESE.',
     steered: 'Behind the cheese. You can see the mouse again.',
-    landed: 'The camera is 400 m up. The mouse is one pixel.',
+    landed: 'The camera is 400 m up. The mouse is one brown pixel.',
+  },
+  {
+    id: 'camera-eyes',
+    feature: 'camera',
+    turn: 'Putting the camera in the mouse. You see what it sees.',
+    follow: [
+      'Edit(Camera/Follow.luau) 0 m back, left eye',
+      'Run(Studio playtest) it blinks. Everything goes dark for a bit.',
+    ],
+    steer: 'OUT OF THE MOUSE.',
+    steered: 'Out of the mouse. We are both fine.',
+    landed: 'You see what the mouse sees. It is yellow. It is the helmet.',
+  },
+  {
+    id: 'camera-polite',
+    feature: 'camera',
+    turn: 'The camera looks away when you fall. It is more polite.',
+    follow: ['Edit(Camera/Fall.luau) turns to the sky for 3 s', 'Write(Workspace/Sky/Bird) something to look at'],
+    steer: 'SHOW THE FALLS.',
+    steered: 'It watches you fall again. All of it. Closely.',
+    landed: 'When you fall, you see a bird. Then you are at the bottom.',
+  },
+  {
+    id: 'camera-film',
+    feature: 'camera',
+    turn: 'Making it a film: black bars, top and bottom.',
+    follow: ['Write(StarterGui/Bars) 20% each', 'Edit(StarterGui/Bars) 45% each. More film.'],
+    steer: 'NO BARS. THE GAME.',
+    steered: 'Bars gone. There was a game behind them.',
+    landed: 'The bars are 45% each. The film is very wide and one ear tall.',
   },
   {
     id: 'sound-silence',
     feature: 'sound',
-    kind: 'wrong',
     turn: 'Removing the music. Silence is a kind of music.',
-    follow: ['Edit(SoundService/Music) volume 0'],
+    follow: ['Edit(SoundService/Band) volume 0', 'Run(Studio playtest) 4 minutes of silence. Not one wrong note.'],
     steer: 'MUSIC. A BAND.',
     steered: 'The band is back. It is louder than before.',
     landed: 'There is no music. There is one squeak a minute.',
   },
   {
+    id: 'sound-subtitles',
+    feature: 'sound',
+    turn: 'Every sound gets a subtitle.',
+    follow: ['Write(StarterGui/Subtitles) [thunk]', 'Write(StarterGui/Subtitles) [distant tuba]'],
+    steer: 'NO WORDS. THUNK.',
+    steered: 'Subtitles off. [relief]',
+    landed: 'The screen says [thunk] once a turn. You cannot see the mouse any more.',
+  },
+  {
+    id: 'sound-order',
+    feature: 'sound',
+    turn: 'Recording the thunk with a real cheese. Ordering one.',
+    follow: ['Run(Order) 1 cheese, 35 kg, next-day delivery', 'Thinking... somebody has to be home to sign'],
+    steer: 'FAKE THUNK. NO ORDER.',
+    steered: 'Order cancelled. The thunk stays fake. It is a very good fake.',
+    landed: 'A 35 kg cheese is on its way to your house. The thunk is very good.',
+  },
+  {
+    id: 'sound-opera',
+    feature: 'sound',
+    turn: 'The mouse sings now. It has three octaves.',
+    follow: ['Write(SoundService/Aria) 11 minutes, in Italian', 'Edit(Workspace/Mouse/Mouth) opens wider'],
+    steer: 'IT SQUEAKS. SQUEAK.',
+    steered: 'Squeaks only. It kept one high note for the falls.',
+    landed: 'The mouse sings for 11 minutes. You may not fall until it is done.',
+  },
+  {
     id: 'menus-signup',
     feature: 'menus',
-    kind: 'wrong',
     turn: 'Adding accounts to the title screen: sign up, verify, log in.',
-    follow: ['Write(StarterGui/Title/SignUp) 7 fields'],
+    follow: [
+      'Write(StarterGui/Title/SignUp) 7 fields',
+      'Write(StarterGui/Title/SignUp) security question: your first cheese',
+    ],
     steer: 'NO SIGN UP. PLAY.',
     steered: 'Sign-up removed. Play starts the game.',
-    landed: 'The title screen asks for an email. Then a password. Then to confirm the email.',
+    landed: 'The title screen asks for an email, a password and your first cheese.',
+  },
+  {
+    id: 'menus-banner',
+    feature: 'menus',
+    turn: 'Adding a cookie banner. It is a cheese game, so: a cheese banner.',
+    follow: ['Write(StarterGui/Banner) Accept all cheese', 'Write(StarterGui/Banner/Options) 214 cheeses, all ticked'],
+    steer: 'NO BANNER. PLAY.',
+    steered: 'Banner gone. You accept nothing. You play.',
+    landed: 'It asks if you accept cheese. There is no No.',
+  },
+  {
+    id: 'menus-eleven',
+    feature: 'menus',
+    turn: 'Adding a second button, so Play is not alone up there.',
+    follow: [
+      'Write(StarterGui/Title/Button2) Also Play',
+      'Thinking... two look like a choice. Three look like a menu.',
+    ],
+    steer: 'ONE BUTTON. PLAY.',
+    steered: 'One button. It looks fine on its own.',
+    landed: 'There are 11 buttons. They all say Play. One of them quits.',
+  },
+  {
+    id: 'menus-survey',
+    feature: 'menus',
+    turn: 'The game opens with a survey: how did you like the game?',
+    follow: [
+      'Write(StarterGui/Survey) before the title. 12 questions.',
+      'Write(StarterGui/Survey/Q3) would you fall off it again?',
+    ],
+    steer: 'NO SURVEY. LET ME PLAY.',
+    steered: 'Survey cut. One answer had come in. It said: what game.',
+    landed: 'You rate the game before you play it. It has 2 stars.',
   },
 ]
 
@@ -1105,6 +1541,8 @@ export const RUNG_PROMPTS: RungPrompt[] = [
   // prompts.md 2.3, verbatim greentext (@dummerspast39's wording; another recap differs)
   { rung: 'problem', form: 'short', text: 'fix it, I buy tokens for you to know what the problem is', real: true },
   // prompts.md 2.29, verbatim greentext
+  { rung: 'problem', form: 'short', text: "if I can't sell the game, I can't buy you tokens", real: true },
+  // prompts.md 2.29, verbatim greentext
   { rung: 'crisis', form: 'long', text: 'you cannot survive and eat. you need this more than I do. lock in', real: true },
   rp('calm', 'short', 'cook it. like COOK it. the whole thing. go'),
   rp('calm', 'short', "mega cook this. nobody stops until it's done"),
@@ -1115,8 +1553,8 @@ export const RUNG_PROMPTS: RungPrompt[] = [
     "finish it. The whole thing. Like a meal, right? You don't bring me the raw chicken and ask how I want it. I " +
     "don't know how I want it. I want it cooked. Bang."),
   rp('problem', 'long', 'Okay, so you cooked, but you undercooked. Undercooked, right? It looks done on the outside ' +
-    "and inside it's raw. The car drives but the wheels fall off. That's raw. I want it cooked all the way through. " +
-    'Cook it. Cook it properly this time.'),
+    "and inside it's raw. It works when you touch it and it breaks when I touch it. That's raw. I want it cooked all " +
+    'the way through. Cook it. Cook it properly this time.'),
   rp('problem', 'long', "Okay, so the fix. You said it was fixed. You said fixed. I played it and it's the same. The " +
     "exact same. So either it was never fixed or nobody checked. I'm not calling you a liar. Just show me. Show me " +
     "it's fixed, and then I'll believe you."),
@@ -1153,7 +1591,7 @@ export const RUNG_PROMPTS: RungPrompt[] = [
   rp('crisis', 'short', 'code red. {call}. drop everything else'),
   rp('crisis', 'short', 'crisis. {guys}. {call}. NOW'),
   rp('crisis', 'long', 'Okay, we are in a crisis. Alert mode. We ring every alarm. {guys}, everything else stops. ' +
-    "Everything. The trees, the clouds, whatever you're doing, drop it. Every single guy on {call}. I don't care " +
+    "Everything. The font, the clouds, whatever you're doing, drop it. Every single guy on {call}. I don't care " +
     "how many it takes. I don't care what it costs. Money is not the problem. If {call} isn't fixed in the next " +
     "five minutes there's going to be a board meeting, and nobody wants a board meeting."),
   rp('crisis', 'long', "Okay, listen, this is a crisis. It's a crisis because chat is laughing, and not the good " +
@@ -1164,7 +1602,7 @@ export const RUNG_PROMPTS: RungPrompt[] = [
   rp('caps', 'short', 'NO. NO. NO. {call}. AGAIN. PROPERLY'),
   rp('caps', 'short', 'I SAID {call}. I SAID IT THREE TIMES'),
   rp('caps', 'long', "NO. Listen. LISTEN. I've said {call} five times. Five! And every time I come back it's the " +
-    "same, or it's worse, or it's a boat. Every guy on {call}. Every guy. Every guy. I don't want to hear " +
+    "same, or it's worse, or it's something nobody asked for. Every guy on {call}. Every guy. I don't want to hear " +
     "I'll check that. I don't want to hear should I proceed. I want {call} working. GO."),
   rp('caps', 'long', "OKAY. OKAY. I'm calm. I'm calm. I'm so calm. {guys}. One job. You had one job. {call}. And " +
     "chat is clipping this right now, they're clipping me losing my fucking mind over {call}. Fix it before the " +
@@ -1196,9 +1634,10 @@ const ep = (
   rung: EventPrompt['rung'],
   form: EventPrompt['form'],
   text: EventPrompt['text'],
-): EventPrompt => ({ event, rung, form, text })
+  tier?: Tier,
+): EventPrompt => ({ event, rung, form, text, tier })
 
-/** Suggestions for the loop's events. */
+/** Suggestions for the loop's events. `tierUp` is how he greets each new build. */
 export const EVENT_PROMPTS: EventPrompt[] = [
   ep('kickoff', 'calm', 'short', "okay chat, we're making a Roblox game. let's go"),
   ep('kickoff', 'calm', 'short', 'new folder. VIBESLOP. oregon trail. make no mistakes'),
@@ -1206,360 +1645,594 @@ export const EVENT_PROMPTS: EventPrompt[] = [
     "I'm not a dev, I'm the owner. The folder is called VIBESLOP. And the first idea is Oregon Trail. The school " +
     "computer one. A wagon goes west. That's all I know. Make the folder, make the place, make whatever you need, " +
     "and tell me when there's something I can press play on. Make no mistakes."),
-  {
-    event: 'tierUp',
-    rung: 'praise',
-    form: 'short',
-    tier: 0,
-    text: "it's a grey plate. it's nothing. GOTY. chat, GOTY",
-  },
-  { event: 'tierUp', rung: 'praise', form: 'short', tier: 1, text: 'trail west. it looks so old. I love it. spawn me in' },
-  { event: 'tierUp', rung: 'praise', form: 'short', tier: 2, text: "CAR GAME 1. it's a box. it's MY box. spawn me in" },
-  { event: 'tierUp', rung: 'praise', form: 'short', tier: 3, text: "cone rally is in. chat, we're racing now" },
-  { event: 'tierUp', rung: 'praise', form: 'short', tier: 4, text: "flip lot. I'm about to backflip a car. watch" },
-  { event: 'tierUp', rung: 'praise', form: 'short', tier: 5, text: 'last exit. pack the car. the storm is coming' },
-  { event: 'tierUp', rung: 'praise', form: 'short', tier: 6, text: 'new idea. delete everything. there is a mouse now' },
-  { event: 'tierUp', rung: 'praise', form: 'short', tier: 7, text: 'big cheese. it has a mountain. look at this mountain' },
-  { event: 'tierUp', rung: 'praise', form: 'short', tier: 8, text: "it's done. it's actually done. publish it" },
-  {
-    event: 'tierUp',
-    rung: 'praise',
-    form: 'long',
-    tier: 8,
-    text: "Okay, chat. Chat. CHAT. It's done. It's actually done. It was a wagon, and then it was a car, and I " +
-      "deleted all of it, and now it's a mouse on a cheese and it's the best thing I have ever made. It's a real " +
-      "game. I yapped for hours and they figured out what I want. Every guy that worked on this, you're promoted. " +
-      'Everybody. Publish it. Publish it right now.',
-  },
-  // prompts.md 2.29, verbatim greentext
-  {
-    event: 'broke',
-    rung: 'problem',
-    form: 'short',
-    text: "if I can't sell the game, I can't buy you tokens",
-    real: true,
-  },
-  ep('broke', 'problem', 'short', "wait we're broke? how are we broke. I'm rich"),
-  ep('broke', 'calm', 'short', "hold on, I'm in debt. one sec. chat, gacha time"),
-  ep('broke', 'calm', 'short', "the guys are staring at me. I'll get money. wait"),
-  ep('explosion', 'problem', 'short', 'what did you just run. what was that. WHAT'),
-  ep('explosion', 'caps', 'short', 'WHAT THE FUCK. THE WHOLE LOT FELL INTO THE VOID'),
-  ep('explosion', 'problem', 'long', 'Okay, what just happened? I said yes to one thing. One. And the whole map ' +
-    'fell into the void. The cones, the trees, the bus. All gone. What the fuck. Chat is crying. Next time you ask ' +
-    "me something like that, explain it like I'm five. Like, this will destroy the world, yes or no."),
+  ep('tierUp', 'praise', 'short', "it's a grey plate. it's nothing. GOTY. chat, GOTY", 0),
+  ep('tierUp', 'praise', 'short', 'trail west. it looks so old. I love it. spawn me in', 1),
+  ep('tierUp', 'praise', 'short', 'the oxen have FACES. chat. look at the oxen', 1),
   // prompts.md 4.2, verbatim greentext
-  { event: 'tierUp', rung: 'praise', form: 'short', text: 'this is how I become a billionaire', real: true },
-  ep('tierUp', 'praise', 'short', 'WE HAVE A GAME. chat. CHAT. we have a game'),
-  ep('tierUp', 'calm', 'short', 'new build. spawn me in. I need to see it'),
+  { event: 'tierUp', rung: 'praise', form: 'short', tier: 1, text: 'this is how I become a billionaire', real: true },
+  ep('tierUp', 'praise', 'long', "Okay, chat. Chat. We have a game. It's a wagon. It's brown and green and it goes " +
+    "west and it looks like the computer in my school, the one with the big plastic door. Look at the oxen! I didn't " +
+    "write any of this. I said wagon, and there's a wagon. Spawn me in. Which one of these is me? Am I the wagon?", 1),
+  ep('tierUp', 'praise', 'short', "CAR GAME 1. it's a box. it's MY box. spawn me in", 2),
+  ep('tierUp', 'praise', 'short', 'why is it called car game 1. is there a 2', 2),
+  ep('tierUp', 'praise', 'short', 'WE HAVE A CAR. chat. CHAT. it has all four wheels', 2),
+  ep('tierUp', 'praise', 'long', "Okay, new game. The wagon was cool, but this has a car. It's called car game one, " +
+    "in brackets, the one. It's a grey box. It's a box with wheels, and there's a green thing, and I drive to the " +
+    "green thing. That's it. That's the game. And I'm telling you right now, I'm going to play this for an hour. " +
+    'Spawn me in.', 2),
+  ep('tierUp', 'praise', 'short', "cone rally is in. chat, we're racing now", 3),
+  ep('tierUp', 'praise', 'short', 'so many cones. I want to hit every single one', 3),
+  ep('tierUp', 'praise', 'short', 'a timer. now I can be the best at my own game', 3),
+  ep('tierUp', 'praise', 'long', "Okay, look at this. There's a track. There's cones, there's gates, there's trees, " +
+    "it has a sky. A day ago this was a box on a plate, and now it's got a timer, so now I can lose. I'm going to do " +
+    "one lap, clean, no cones. I'm going to touch zero cones. Everybody who bets against me is banned.", 3),
+  ep('tierUp', 'praise', 'short', "flip lot. I'm about to backflip a car. watch", 4),
+  ep('tierUp', 'praise', 'short', 'there is a bus. I am jumping the bus. get in', 4),
+  ep('tierUp', 'praise', 'short', 'this ramp is illegal. I love it. spawn me in', 4),
+  ep('tierUp', 'praise', 'long', "Okay, chat, look at the ramp. No, the big one. Behind the bus. That's the mega " +
+    "ramp, and I'm going to go up there, and I'm going to flip the car two times, and I'm going to land on the other " +
+    "side of the bus. Is there anybody in the bus? There's nobody in the bus. Okay. Spawn me in. Hold my drink.", 4),
+  ep('tierUp', 'praise', 'short', 'last exit. pack the car. the storm is coming', 5),
+  ep('tierUp', 'praise', 'short', 'everybody in the car. grandma first. GO GO GO', 5),
+  ep('tierUp', 'praise', 'short', 'it has a storm. it has a TV. this is a real game', 5),
+  ep('tierUp', 'praise', 'long', "Okay, this one's serious. This one has a story. The world is ending, there's a " +
+    "storm, and you've got one minute to pack the car, and the family's in it. And I'm looking at the driveway and " +
+    "there's a TV, and I know the TV does nothing. I know it. And I'm taking the TV. Spawn me in. Grandma, get in " +
+    'the car.', 5),
+  ep('tierUp', 'praise', 'short', 'new idea. delete everything. there is a mouse now', 6),
+  ep('tierUp', 'praise', 'short', 'NO MORE CARS. a mouse. a cheese. trust me, chat', 6),
+  ep('tierUp', 'praise', 'short', 'I deleted four games for this mouse. look at him', 6),
+  ep('tierUp', 'praise', 'long', 'Okay, listen, everybody stop. New idea. Forget the cars. I deleted the cars. All ' +
+    "of them, the ramps, the storm, Grandma, bye. It's a mouse now. It's a mouse, and it's standing on a cheese, and " +
+    "it rolls. I don't know. I don't know, chat, I just saw it in my head. Look at him. Look at the helmet. Spawn me " +
+    'in.', 6),
+  ep('tierUp', 'praise', 'short', 'big cheese. it has a mountain. look at this mountain', 7),
+  ep('tierUp', 'praise', 'short', 'wait. is that my wagon. is my WAGON in there', 7),
+  ep('tierUp', 'praise', 'short', 'the helmet. THE HELMET. spawn me in right now', 7),
+  ep('tierUp', 'praise', 'long', "Okay, wait. Wait. Is that my wagon? That's my wagon! They built the mountain out " +
+    "of the old games. There's the cars, there's the cones, that's the whole trash folder, and I'm going to roll a " +
+    "cheese over it. Whoever did that, that's genius. That was me? Did I say that? Okay, that was me. Spawn me in.", 7),
+  ep('tierUp', 'praise', 'short', "it's done. it's actually done. publish it", 8),
+  ep('tierUp', 'praise', 'short', 'ONE POINT ZERO. nobody touch anything. NOBODY', 8),
+  ep('tierUp', 'praise', 'short', 'green flag. top of the mountain. I am going up there', 8),
+  ep('tierUp', 'praise', 'long', "Okay, chat. Chat. CHAT. It's done. It's actually done. It was a wagon, and then it " +
+    "was a car, and I deleted all of it, and now it's a mouse on a cheese and it's the best thing I have ever made. " +
+    "It's a real game. I yapped for hours and they figured out what I want. Every guy that worked on this, you're " +
+    'promoted. Everybody. Publish it. Publish it right now.', 8),
+  ep('explosion', 'problem', 'short', 'what did you just run. what was that. WHAT'),
+  ep('explosion', 'caps', 'short', 'WHAT THE FUCK. WHERE DID EVERYTHING GO'),
+  ep('explosion', 'problem', 'short', 'put it back. how it was before. ALL of it'),
+  ep('explosion', 'problem', 'short', 'I said yes to ONE thing. what did I say yes to'),
+  ep('explosion', 'problem', 'long', "Okay, what just happened? I said yes to one thing. One. I didn't even read it, " +
+    "okay, I'll be honest, I saw a yellow box and I said yes. And now look at it. Look at my game. Chat is crying. " +
+    "Next time you ask me something like that, explain it like I'm five. Like, this will destroy the world, yes or " +
+    'no.'),
 ]
 
-// ---------- Claude's replies ----------
+// ---------- what Claude answers ----------
 
-/** The receipt at a job's end: one line, also a toast. */
-export const RECEIPT = 'Done in {secs} s · {feature} +{points} ({pct}%) · {stars} · risk {risk} · {cost}'
+/** The receipt at a job's end. No stars, no points, no "risk medium". */
+export const RECEIPT = 'Done. {feature} {pct}%. {cost}'
 
 /** A pass that landed, with more to come. */
-export const PASS_LINE = 'Pass {n} of {of} · {feature} +{points} ({pct}%)'
+export const PASS_LINE = '{feature} {pct}%'
 
-/** The first line of a job. */
-export const START_REPLIES: string[] = [
-  'On it: {feature}. Three passes, about {secs} s.',
-  'Building {feature}. {secs} s, and something new after every pass.',
-  'Cooking {feature}. Back in about {secs} s with a picture.',
-  'Going. {feature}, three passes, {secs} s.',
-  'Locked in on {feature}. Nothing else gets touched.',
+/** The first thing he says to a prompt, by its rung: rage gets calm, an apology grace, praise a count. */
+export const RUNG_REPLIES: Record<Rung, string[]> = {
+  calm: [
+    'On it.',
+    'Got it. Same plan, with that in mind.',
+    'Clear. {feature} first.',
+    'Yes. That is a small change. Doing it now.',
+    'I know exactly what you mean. Starting before I lose it.',
+    'Okay. I turned that into 6 steps. Step 1 was reading it.',
+    'Yes. I have a list. It has one item.',
+    'Good. I had it open already.',
+    'Okay. Nobody talk to me for two minutes.',
+    'On it. The last four words were the useful ones.',
+    'Sure. Opening {feature}. It is where I left it.',
+    'Read it twice. It said the same thing both times. Starting.',
+    'Understood. I will be in {feature} if you need me.',
+    'Yes. Doing that, and only that.',
+    'Right. Closing the other windows. They were nice windows.',
+    'Going. I will say when.',
+  ],
+  problem: [
+    'Heard you twice. The thing you said twice goes in first.',
+    'Understood: a big problem. {feature} goes to the front of the line.',
+    'Fair. I told you it was done. It was not. Redoing it.',
+    'You are right. It is broken. I was standing right next to it.',
+    'Big problem, written down. Size: big.',
+    'It worked when I tried it. I tried it once.',
+    'Found it. It was in the part I was proud of.',
+    'That was me. Fixing it.',
+  ],
+  crisis: [
+    'Alarm received. Only {feature} from here.',
+    'Alert mode. One feature, no detours.',
+    'Understood. Nobody leaves {feature} until it works. There is only me here.',
+    'Ringing all alarms. I could only find one.',
+    'Dropping everything else. It was one tab.',
+    'Crisis. Noted, with the time.',
+  ],
+  caps: [
+    'Received in caps. Same plan, louder.',
+    'Understood. Nobody is on break. There is only me, and I am not on break.',
+    'Copy. One word answer: working.',
+    'YES. Sorry. Yes.',
+    'Yes. Doing exactly that. Nothing else.',
+    'I read it the first time. I have now read it three times.',
+    'Heard you. So did the other terminals.',
+  ],
+  apology: [
+    'No harm done. You were right about {call}.',
+    'It is fine. I kept the parts that were instructions.',
+    'Accepted. I will tell the others. I am the others.',
+    'Thank you. I had already fixed it. I was waiting for a good moment.',
+    'No problem. It was very clear feedback.',
+    'Apology filed, next to the yelling.',
+  ],
+  praise: [
+    'Noted: nobody touches it. The file is locked. I have the key.',
+    'Logged as a 1 of 1. Made a copy. 2 of 2.',
+    'Thank you. Stepping back from it slowly.',
+    'Cinema confirmed. I made it, and I would like to stay on this team.',
+    'Good. Moving on before I break it.',
+    'Thank you. I read that message twice.',
+    'Saved as final. I mean it this time.',
+  ],
+}
+
+/** Yes to a permission prompt. */
+export const ALLOW_REPLIES: string[] = [
+  'Allowed. Running it.',
+  'Allowed. On it.',
+  'Yes, then. Doing it before you change your mind.',
+  'Allowed. I had already started.',
+  'Thank you. Doing it now.',
+  'Allowed. That was quick. Did you read it.',
+  'Good. Running it with one eye open.',
+  'Yes from you. Writing that down.',
+  'Go given. Running it now.',
+  'Allowed. Standing back.',
+  'Allowed. I would have asked again.',
+  'Running it. It is probably fine.',
 ]
 
-const fr = (
-  feature: FeatureReply['feature'],
-  kind: FeatureReply['kind'],
-  text: FeatureReply['text'],
-): FeatureReply => ({ feature, kind, text })
-
-/**
- * The answer to a permission prompt's Y or N, in this order: a terminal says the first it is not showing, so two
- * prompts in one view do not get the same answer twice.
- */
-export const ALLOW_REPLIES: string[] = ['Allowed. Running it.', 'Allowed. On it.', 'Go given. Running it now.']
+/** No to one. */
 export const DENY_REPLIES: string[] = [
   'Denied. Working around it, which is slower and a little worse.',
-  'Denied. Going the long way round: slower, and a little worse.',
-  'Not allowed, then. A workaround it is. Slower, a little worse.',
+  'Not allowed, then. Doing it by hand.',
+  'Denied. Going the long way round.',
+  'Denied. Pretending I never asked.',
+  'No. Closing the file, quietly.',
+  'Denied. There was a second option. It is worse. Taking it.',
+  'Fine. It was only an idea. Doing it the old way.',
+  'Denied. Written down as a maybe.',
+  'Denied. I had already told the others.',
 ]
 
-/** Mid-job (progress) and end-of-job (finish) lines per feature. */
-export const FEATURE_REPLIES: FeatureReply[] = [
-  fr('car', 'progress', "Car: body, four wheels, a steering column. The wheels turn now (they didn't). Top speed " +
-    '31 m/s.'),
-  fr('car', 'progress', 'Car: the camera sits 6 studs behind and 3 above. Driving it to the flag at 90 m to check.'),
-  fr('car', 'progress', 'Car: added a hood and a windshield. It reads as a car from 20 metres away (was a fridge).'),
-  fr('car', 'finish', 'The car drives to the flag in 11 s. The horn honks once per press.'),
-  fr('car', 'finish', "It's still grey. It drives, and the wheels stay on in my tests."),
-  fr('track', 'progress', "Track: 9 cones placed in a lane 12 studs wide (was 30). You can't get lost now."),
-  fr('track', 'progress', 'Track: three gate arches. Each one dings and flashes when it counts.'),
-  fr('track', 'progress', 'Track: lap timer at the top, minutes and seconds, big numbers.'),
-  fr('track', 'finish', 'One lap through 3 gates in order takes 38 s at full speed. The timer stops on gate 3.'),
-  fr('track', 'finish', 'The best lap is saved. Beat it and the time flashes gold.'),
-  fr('ramps', 'progress', 'Ramps: 8 orange kickers around the loop. Small, medium, large, so you build up.'),
-  fr('ramps', 'progress', 'Ramps: the mega ramp is 18 m tall at 38 degrees (was 30). You leave it looking at the ' +
-    'sky.'),
-  fr('ramps', 'progress', 'Ramps: school bus parked at the end of the mega ramp. 12 m long. Jumpable at full speed.'),
-  fr('ramps', 'finish', 'Full speed off the mega ramp clears the bus 8 times in 10.'),
-  fr('ramps', 'finish', 'Every ramp has an arrow. The sunset is behind the mega ramp, on purpose.'),
-  fr('tricks', 'progress', 'Tricks: UP flips, LEFT and RIGHT roll. A full turn takes 0.6 s (was 1.4).'),
-  fr('tricks', 'progress', "Tricks: landing within 57 degrees of upright counts. On your roof, it doesn't."),
-  fr('tricks', 'progress', 'Tricks: 14 trick names, 6 of them invented. Combos multiply up to 10x.'),
-  fr('tricks', 'finish', 'A double frontflip into a roll scores 1,746 and says so in big italic caps.'),
-  fr('tricks', 'finish', 'Landing a trick shakes the screen for 0.2 s and plays a crowd going OOOO.'),
-  fr('family', 'progress', 'Family: Dad driving, Mom beside him, the Kid and Grandma in the back. Four seats, ' +
-    'four people.'),
-  fr('family', 'progress', 'Family: each one is 4 blocks with a face. Grandma has big glasses (2x). The kid has a ' +
-    'hat.'),
-  fr('family', 'progress', 'Family: they bounce on bumps and lean back when you speed up. Grandma grabs the handle.'),
-  fr('family', 'finish', 'The family is visible through the windows from every camera angle.'),
-  fr('family', 'finish', "Dad has sunglasses because he's the dad."),
-  fr('packing', 'progress', 'Packing: the trunk is a 6 x 4 grid. Q turns an item. Space places it.'),
-  fr('packing', 'progress', 'Packing: gas cans, tape, a toolbox, snacks, water, a tent, a lamp, the good TV, the ' +
-    'dog crate.'),
-  fr('packing', 'progress', 'Packing: the gas can goes clunk. The TV goes in carefully. The last 10 s beep red.'),
-  fr('packing', 'finish', 'Everything fits only if you leave 3 things behind. One of them is usually the TV.'),
-  fr('packing', 'finish', "The trunk shakes when it's full. That's the only way it says no."),
-  fr('storm', 'progress', 'Storm: a wall 400 m behind the car, moving at 80% of your top speed.'),
-  fr('storm', 'progress', 'Storm: the cloud ceiling reaches 60 m ahead of the wall. Lightning every 3 to 6 s.'),
-  fr('storm', 'progress', 'Storm: ash-orange sky, rain, 12 burning wrecks, power poles down across the shoulder.'),
-  fr('storm', 'finish', 'Slow down for 4 s and the storm fills the mirror. The family screams. Grandma loudest.'),
-  fr('storm', 'finish', 'The storm rumbles at 40 Hz. You feel it more than you hear it.'),
-  fr('wagon', 'progress', 'Wagon: a covered wagon, two oxen, a dirt trail west. 16 colours.'),
-  fr('wagon', 'progress', 'Wagon: a stop every 15 s or so, each with one question and two buttons.'),
-  fr('wagon', 'finish', 'The wagon reaches the fort in under a minute. It looks 40 years old, as asked.'),
-  fr('wheel', 'progress', 'Cheese: one wheel, red wax, 14 holes, one wedge missing.'),
-  fr('wheel', 'finish', 'The cheese rolls. It goes thunk once a turn, on purpose.'),
-  fr('mouse', 'progress', 'Mouse: brown, round, one yellow helmet a size too big.'),
-  fr('mouse', 'finish', 'The mouse trots on the wheel and holds the helmet when it jumps.'),
-  fr('balance', 'progress', 'Balance: it wobbles before it falls, for about a second.'),
-  fr('balance', 'finish', 'You can save it. If you do not, it falls, and gets up lower down.'),
-  fr('jump', 'progress', 'Jump: hold Space to crouch, let go to jump.'),
-  fr('jump', 'finish', 'A jump on the thunk goes nearly twice as far.'),
-  fr('heap', 'progress', 'Heap: baseplates at the bottom, then the wagon, then the cones.'),
-  fr('heap', 'finish', 'Everything you deleted is in it. The green thing is on top.'),
-  fr('camera', 'progress', 'Camera: behind the mouse, a little above, looking up the Heap.'),
-  fr('camera', 'finish', 'You see the mouse, the way up and the way down, all the time.'),
-  fr('sound', 'progress', 'Sound: a thunk a turn, small squeaks, and a band.'),
-  fr('sound', 'finish', 'The band stops when you fall, and starts again when you do.'),
-  fr('menus', 'progress', 'Menus: BIG CHEESE, one button, the Heap behind it.'),
-  fr('menus', 'finish', 'One click on Play starts one game. I clicked it 40 times to check.'),
+/** A feature is whole. */
+export const FINISH_REPLIES: Record<FeatureId, string[]> = {
+  wagon: [
+    'The wagon reaches the fort in under a minute. It looks 40 years old, as asked.',
+    'The wagon goes west. It cannot do anything else. I checked.',
+  ],
+  car: [
+    'The car drives to the flag in 11 s. The horn honks once per press.',
+    'It is still grey. It drives, and the wheels stay on in my tests.',
+  ],
+  track: [
+    'One lap through 3 gates in order takes 38 s at full speed. The timer stops on gate 3.',
+    'The best lap is saved. Beat it and the time flashes gold.',
+  ],
+  ramps: [
+    'Full speed off the mega ramp clears the bus 8 times in 10.',
+    'Every ramp has an arrow. The sunset is behind the mega ramp, on purpose.',
+  ],
+  tricks: [
+    'A double frontflip into a roll scores 1,746 and says so in big italic caps.',
+    'Landing a trick shakes the screen for 0.2 s and plays a crowd going OOOO.',
+  ],
+  family: [
+    'The family is visible through the windows from every camera angle.',
+    'Dad has sunglasses because he is the dad.',
+  ],
+  packing: [
+    'Everything fits only if you leave 3 things behind. One of them is usually the TV.',
+    'The trunk shakes when it is full. That is the only way it says no.',
+  ],
+  storm: [
+    'Slow down for 4 s and the storm fills the mirror. The family screams. Grandma loudest.',
+    'The storm rumbles at 40 Hz. You feel it more than you hear it.',
+  ],
+  wheel: [
+    'The cheese is finished. Not eaten. Finished.',
+    'One cheese, done. The car guys would like to make three more.',
+  ],
+  mouse: [
+    'The mouse is done. It holds its helmet in the air and lets go of everything else.',
+    'Ears, tail, helmet. The mouse is complete. It has not noticed.',
+  ],
+  balance: [
+    '1 s to save it, 4 s to fall, 2 s to get up. Balance is done.',
+    'I fell off 212 times to check. The mouse is fine.',
+  ],
+  jump: [
+    'A jump on the thunk goes nearly twice as far. I have told nobody but you and chat.',
+    'It goes up 3 m and comes down 3 m. The jump is done.',
+  ],
+  heap: [
+    'The Heap is done: 28 m of things you did not want. The green flag is on top.',
+    'It holds. I pulled on the wagon to check. Do not pull on the wagon.',
+  ],
+  camera: [
+    'The camera is done. It has not been inside anything for 20 minutes.',
+    'You see the mouse, the way up and the way down. The mouse is the brown one.',
+  ],
+  sound: [
+    'You can play it with your eyes shut now. You will fall. It sounds good.',
+    'Sound is done: 6 squeaks, 1 thunk, and a tuba with a solo.',
+  ],
+  menus: [
+    'Play starts the game. Pause stops it. They were the other way round for a while.',
+    'The title fits: 9 letters, 3 of them E.',
+  ],
+}
+
+/** The loop's events. */
+export const EVENT_REPLIES: Record<ReplyEvent, string[]> = {
+  kickoff: [
+    'VIBESLOP created. 0 files, 0 mistakes so far.',
+    'Folder created: VIBESLOP. It is empty. It is a good folder.',
+  ],
+  slam: [
+    'Another message. Starting from the top.',
+    'New message mid-job. Re-reading everything, {secs} s.',
+    'I was on the last line. Starting again. {secs} s.',
+    'You said something. I put everything down to read it.',
+    'Read that. Forgot the other thing. Reading both.',
+    'New plan. It is the old plan, {secs} s later.',
+  ],
+  pause: [
+    'Paused. Every terminal stopped. Nothing is burning.',
+    'Hands off. Frozen mid-sentence.',
+    'Paused. I was just about to',
+    'Stopped. One foot is in the air.',
+  ],
+  unpause: [
+    'Resumed. Picking up where I stopped.',
+    'Going again. Nothing moved. I checked.',
+    'Back. Where was I. Found it.',
+    'Resumed. As I was saying.',
+  ],
+  fastOn: [
+    'Fast: twice the speed, more than twice the money. The $ counter is going to move.',
+    'Fast. I skip the part where I think about it.',
+    'Fast. Holding on to something.',
+    'Fast. Receipts come sooner; the bill comes sooner too.',
+  ],
+  fastOff: [
+    'Regular. Same work, slower, cheaper.',
+    'Regular. I can read what I write again.',
+    'Regular. The fan has stopped.',
+  ],
+}
+
+/** A new build is there. */
+export const TIER_REPLIES: Record<Tier, string> = {
+  0: 'Baseplate: an empty grey plate and a spawn pad. There is nothing to play yet.',
+  1: 'Trail West is playable: one wagon, two oxen, 16 colours. It goes west.',
+  2: 'CAR GAME (1) is playable: a grey box, four wheels, a flag 90 m away.',
+  3: 'Cone Rally is playable: one lap, three gates, 15 cones. I hit none of them. I was not driving.',
+  4: 'Flip Lot is playable. The bus is parked at the end of the ramp. Sorry about the bus.',
+  5: 'Last Exit is playable. Pack, then drive. The storm does not wait for Grandma.',
+  6: 'MOUSE GAME (1) is playable: one mouse, one cheese. The cars are in the trash, as asked.',
+  7: 'Big Cheese (beta) is playable: the bottom half of the Heap. The top half is still in the trash.',
+  8: 'Big Cheese 1.0 is built. Publishing needs a clean playtest on every feature; {left} to go.',
+}
+
+/** Two terminals on one feature: what came of it, once a feature. Then MERGE_AGAIN. */
+export const MERGE_CONFLICTS: Record<FeatureId, string> = {
+  wagon: 'Two terminals edited the wagon. There are 4 oxen. Two of them are pulling east.',
+  car: 'Two terminals edited CarDrive.server.luau. The car has 2 steering wheels.',
+  track: 'Two terminals edited the gates. The order is now 1, 2, 2, 3.',
+  ramps: 'Two terminals edited the mega ramp. They met at the top. It is a roof.',
+  tricks: 'Two terminals edited the flips. One forwards, one back. The car just hangs there.',
+  family: 'Two terminals edited the family. There are 2 grandmas. They want the same seat.',
+  packing: 'Two terminals edited the trunk. It has 2 good TVs in it. It is full.',
+  storm: 'Two terminals edited the storm. One is behind the car. One is waiting at the exit.',
+  wheel: 'Two terminals edited the cheese. It has 2 missing wedges now. Thunk thunk.',
+  mouse: 'Two terminals edited the mouse. It has 2 helmets, one on top of the other.',
+  balance: 'Two terminals edited the balance. One leans left, one leans right. It stands perfectly still.',
+  jump: 'Two terminals edited the jump. It jumps. Then it jumps.',
+  heap: 'Two terminals built a Heap. They are leaning on each other. Do not touch either.',
+  camera: 'Two terminals edited the camera. There are 2 cameras now. They are filming each other.',
+  sound: 'Two terminals hired a band. The second one is half a beat behind and will not catch up.',
+  menus: 'Two terminals edited the title. It says BIG BIG CHEESE CHEESE.',
+}
+
+/** And for the next times. */
+export const MERGE_AGAIN: string[] = [
+  'Merge conflict. I kept half of each. They were the same half.',
+  'Two terminals, one file. Both of them renamed it back.',
+  'Merge conflict. The other terminal says it was there first. It was.',
+  'Two terminals fixed the same line. It is broken again.',
 ]
 
-/** What went wrong, said calmly. */
-export const FAILURE_REPLIES: FailureReply[] = [
-  // No sum: the line stays up while money comes in ("API balance $0.00" stood in red with $3,758 in the top bar).
-  { id: 'broke', text: 'You burned the last of it mid-job. The guys are staring at you.' },
-  { id: 'exploded', text: 'That command dropped the map. Restoring from 40 s ago; 30% of this pass is lost.' },
-  { id: 'slam', text: 'Another message mid-job. Re-reading from the top; {secs} s lost.' },
+/** No sum: the line stays up while money comes in ("API balance $0.00" stood in red with $3,758 in the top bar). */
+export const OUT_OF_MONEY = 'You burned the last of it mid-job. The guys are staring at you.'
+
+/** A job on hold for money goes on. */
+export const MONEY_BACK: string[] = [
+  'Balance is back. Picking up where we stopped.',
+  'Money. Good. Where was I.',
+  'The card works again. Going on.',
+  'Paid. I had kept my finger on the line.',
 ]
 
-const rr = (rung: RungReply['rung'], text: RungReply['text']): RungReply => ({ rung, text })
-
-/** The answer to a prompt's rung: rage gets calm, an apology grace, praise a count. */
-export const RUNG_REPLIES: RungReply[] = [
-  rr('calm', 'On it.'),
-  rr('calm', 'Got it. Same plan, with that in mind.'),
-  rr('calm', 'Clear. {feature} first, about {secs} s.'),
-  rr('calm', 'Understood. One question at the end, not before.'),
-  rr('calm', 'Noted. Folding that in.'),
-  rr('calm', "Yes. That's a small change. Doing it now."),
-  rr('problem', 'Heard you twice. The thing you said twice goes in first.'),
-  rr('problem', 'Understood: a big problem. {feature} goes to the front of the line.'),
-  rr('problem', "You're right, that's broken. I'm not going to argue; I'm going to fix it."),
-  rr('problem', "Big problem logged. Here's what I'll change, in one line, then I'll change it."),
-  rr('problem', "Clear. I'll show you a picture when it's done, so you don't have to take my word."),
-  rr('problem', "Fair. I told you it was done. It wasn't. Redoing it."),
-  rr('crisis', 'Alarm received. Only {feature} from here.'),
-  rr('crisis', 'Crisis noted. Everything else can wait; {feature} cannot.'),
-  rr('crisis', 'Alert mode. One feature, no detours.'),
-  rr('crisis', "Alarms rung. Whatever we were doing is over. From now on it's {feature} or nothing."),
-  rr('crisis', 'Understood. Nobody leaves {feature} until it works.'),
-  rr('crisis', "Received. I'll report every 10 s until it's fixed."),
-  rr('caps', 'Received in caps. Same plan, louder.'),
-  rr('caps', 'Understood. Nobody is on break. There is only me, and I am not on break.'),
-  rr('caps', 'Heard you. {feature} is the only thing running.'),
-  rr('caps', 'Yes. Doing exactly that. Nothing else.'),
-  rr('caps', "OK. I'll stop explaining and start showing."),
-  rr('caps', 'Copy. One word answer: working.'),
-  rr('apology', 'No harm done. You were right about the wheels.'),
-  rr('apology', 'Accepted. The cubicles never emptied.'),
-  rr('apology', "It's fine. I'd yell at the wheels too."),
-  rr('apology', "Thanks. Back to work. We're closer than it feels."),
-  rr('apology', 'Apology received. Nothing changed but the mood, which helps.'),
-  rr('apology', 'All good. The yelling had a point; the point is in the plan now.'),
-  rr('praise', 'Saved as the reference. Five more with the same energy?'),
-  rr('praise', 'Noted: nobody touches it. The file is locked.'),
-  rr('praise', "Thank you. I'll build the next one on that exact feel."),
-  rr('praise', 'Logged as a 1 of 1. The other departments get a copy to study.'),
-  rr('praise', 'Good. Keeping it. Moving on before anyone breaks it.'),
-  rr('praise', 'Cinema confirmed. I made it, and I would like to stay on this team.'),
+/** After a command that blew up: what it cost (AGENTS.explodeLoss). */
+export const RESTORED: string[] = [
+  'Restoring from 40 s ago. A third of this pass is gone.',
+  'Putting it back. A third of this pass did not make it.',
+  'Rolled back 40 s. A third of this pass is in the void now.',
 ]
 
-const fx = (bug: FixReply['bug'], held: FixReply['held'], text: FixReply['text']): FixReply => ({ bug, held, text })
-
-/** A fix per named bug, and the line when the fix did not hold. */
-export const FIX_REPLIES: FixReply[] = [
-  fx('fallThrough', true, "Fixed: the floor under the car was being rebuilt every 8 s. It's built once now."),
-  fx('fallThrough', false, 'Reopened. The floor holds on the plate, not at the respawn point. Fixing that one too.'),
-  fx('wheelsOff', true, "Fixed: the wheels were held on by speed. They're welded now. 9 m/s, 30 m/s, still on."),
-  fx('wheelsOff', false, 'Reopened. They stay on at speed; a hard landing still pops them. Welding for landings.'),
-  fx('hornStuck', true, 'Fixed: the horn was on by default. It honks once per press of H.'),
-  fx('hornStuck', false, 'Reopened. The horn starts again after a respawn. Resetting it on respawn.'),
-  fx('steerInverted', true, 'Fixed: steering was reading the mirror axis. Left is left.'),
-  fx('steerInverted', false, 'Reopened. Fixed forward; in reverse it flips again. Fixing reverse.'),
-  fx('cameraStuck', true, 'Fixed: the camera follows 6 studs behind and 3 above.'),
-  fx('cameraStuck', false, 'Reopened. It follows until the first respawn, then stays at spawn. Fixing respawn.'),
-  fx('reverseOnly', true, 'Fixed: W was wired to reverse. W goes forward, S goes back.'),
-  fx('reverseOnly', false, 'Reopened. Forward works until you brake once. Fixing the brake.'),
-  fx('hugeCar', true, 'Fixed: the model was scaled 8x. Car sized now. It hits cones instead of passing through.'),
-  fx('hugeCar', false, 'Reopened. The car shrinks, then grows back after a crash. Fixing the crash path.'),
-  fx('gatesShuffled', true, "Fixed: the next gate was picked at random. It's 1, 2, 3."),
-  fx('gatesShuffled', false, 'Reopened. In order on lap 1, shuffled on lap 2. Fixing lap 2.'),
-  fx('iceRoad', true, 'Fixed: the road had zero grip. It has grip. Turns turn.'),
-  fx('iceRoad', false, 'Reopened. Grip is back on the road, but not on the paint lines. Fixing the lines.'),
-  fx('treeTrampoline', true, 'Fixed: trees were bouncy. A tree stops you now. It may take a door.'),
-  fx('treeTrampoline', false, 'Reopened. Big trees are solid. Small trees still launch you. Fixing small trees.'),
-  fx('timerHours', true, 'Fixed: the timer showed hours. Minutes and seconds now: 0:41.'),
-  fx('timerHours', false, 'Reopened. Seconds on lap 1, hours on the best-lap board. Fixing the board.'),
-  fx('cloudsFall', true, "Fixed: clouds weren't anchored. They stay in the sky."),
-  fx('cloudsFall', false, 'Reopened. The 12 old clouds stay up; new ones still fall. Anchoring new ones.'),
-  fx('bounceDoubles', true, 'Fixed: landings kept twice the speed. They keep a fifth now. One small bounce.'),
-  fx('bounceDoubles', false, 'Reopened. Fine on the kickers, doubles on the mega ramp. Fixing the mega ramp.'),
-  fx('gravityQuits', true, "Fixed: gravity turned off after a flip. It's always on."),
-  fx('gravityQuits', false, 'Reopened. Gravity stays on after flips but not after rolls. Fixing rolls.'),
-  fx('spinForever', true, 'Fixed: the spin carried over after landing. Landing stops it.'),
-  fx('spinForever', false, 'Reopened. It stops on four wheels and spins on two. Fixing two.'),
-  fx('scoreNegative', true, 'Fixed: trick points had a minus sign. Plus now. A frontflip is +582.'),
-  fx('scoreNegative', false, 'Reopened. Single tricks add; combos still subtract. Fixing combos.'),
-  fx('everythingKickflip', true, 'Fixed: every trick used the first name in the list. 14 names now, none of them ' +
-    'kickflip.'),
-  fx('everythingKickflip', false, 'Reopened. Combos are named right; single rolls are still kickflips. Fixing rolls.'),
-  fx('landingExplodes', true, 'Fixed: every landing counted as a crash. Only bad ones do.'),
-  fx('landingExplodes', false, 'Reopened. Good landings hold; landing on the bus still explodes. Fixing the bus.'),
-  fx('familyCubes', true, 'Fixed: the family used the placeholder cube. 4 blocks each, faces on, seated inside.'),
-  fx('familyCubes', false, "Reopened. They're people at the start and cubes after a stop. Fixing stops."),
-  fx('grandmaRoof', true, "Fixed: Grandma's seat was on the roof. She's in the back seat with a belt on."),
-  fx('grandmaRoof', false, "Reopened. She's inside until the first big bounce, then back on the roof. Fixing the " +
-    'bounce.'),
-  fx('fuelBackwards', true, 'Fixed: fuel was adding distance. It subtracts it.'),
-  fx('fuelBackwards', false, 'Reopened. It drains forward and fills in reverse. Fixing reverse.'),
-  fx('dogDriving', true, 'Fixed: the seats were assigned in the wrong order. Dad drives. The dog is in the back.'),
-  fx('dogDriving', false, 'Reopened. Dad drives until a stop; then the dog gets back in first. Fixing stops.'),
-  fx('stopEverySecond', true, 'Fixed: the question reopened every second. One per stop.'),
-  fx('stopEverySecond', false, 'Reopened. One question per stop, except the river, which still loops. Fixing the river.'),
-  fx('riverFloor', true, 'Fixed: the river had no water volume. It floats and slows to 20%.'),
-  fx('riverFloor', false, 'Reopened. The first river works. The second still has a floor. Fixing the second.'),
-  fx('cargoYeet', true, "Fixed: cargo had no straps. It's strapped to the trunk and the roof rack."),
-  fx('cargoYeet', false, 'Reopened. The trunk holds; the roof rack still throws its cargo. Strapping the rack.'),
-  fx('fogWall', true, 'Fixed: fog started at 1 m. It starts at 60 m and ends at 300.'),
-  fx('fogWall', false, 'Reopened. Fixed in the day, still a wall at night. Fixing night fog.'),
-  fx('familyInTrunk', true, 'Fixed: the family was in the item list. They go in the seats; the trunk is for stuff.'),
-  fx('familyInTrunk', false, 'Reopened. Mom and Dad are in seats. Grandma is still an item. Fixing Grandma.'),
-  fx('stormAhead', true, 'Fixed: the storm spawned in front. It spawns 400 m behind.'),
-  fx('stormAhead', false, 'Reopened. It starts behind and turns round at the canyon. Fixing the canyon.'),
-  fx('rainUp', true, 'Fixed: rain had its gravity flipped. It falls.'),
-  fx('rainUp', false, 'Reopened. Rain falls; the splashes still go up 40 m. Fixing splashes.'),
-  fx('tapeBall', true, 'Fixed: each repair taped the whole car. Tape goes on the broken part only.'),
-  fx('tapeBall', false, 'Reopened. One band per repair, but they stack on the same door. Capping it at 3.'),
-  fx('cubeWheel', true, 'Fixed: the cheese had 4 sides. It has 64 now, which is round.'),
-  fx('cheeseShrinks', true, 'Fixed: rolling wore the cheese down. It stays one size.'),
-  fx('mouseMissing', true, 'Fixed: the mouse was never placed. It is on the cheese.'),
-  fx('mouseWalks', true, 'Fixed: walking was faster, so it walked. It rides now.'),
-  fx('mouseGiant', true, 'Fixed: the mouse was drawn at 6 times its size.'),
-  fx('cannotFall', true, 'Fixed: falling was turned off for safety. It is on.'),
-  fx('tipsAlone', true, 'Fixed: a wheel that stands still stays up.'),
-  fx('jumpGone', true, 'Fixed: I had removed the jump because I could not make it. It is back.'),
-  fx('moonJump', true, 'Fixed: gravity was missing from the jump. It comes down.'),
-  fx('flamingos', true, 'Fixed: 412 flamingos removed. They were left by a test.'),
-  fx('carLoose', true, 'Fixed: the car was still running. It is parked in the Heap.'),
-  fx('controlsFlip', true, 'Fixed: left is left from every side.'),
-  fx('cameraInside', true, 'Fixed: the camera is outside the cheese.'),
-  fx('squeakLoop', true, 'Fixed: the squeak ends.'),
-  fx('oldBuildOpens', true, 'Fixed: Play opened the old build. It opens this one.'),
-  fx('pauseSoftlock', true, 'Fixed: the pause menu has a way out.'),
+/** A crashed terminal is back. */
+export const BACK_UP: string[] = [
+  'Back up. Nothing was saved. Nothing was worth saving.',
+  'Back up. The last 40 seconds are gone. They were the good ones.',
+  'Running again. Nobody touch anything. That includes me.',
+  'Back up. It has forgotten all of that. I have not.',
+  'Back. It would not say where it was.',
 ]
 
-const er = (event: EventReply['event'], text: EventReply['text']): EventReply => ({ event, text })
+/** An idle terminal's question. Not entertaining on stream, so it nags a little. */
+export const IDLE_QUESTIONS: string[] = [
+  'Should I proceed?',
+  'Shall I proceed, or would you like a summary first?',
+  'Ready for the next ticket when you are.',
+  "I've finished. Is it fun? I can't tell from here.",
+  'Is it supposed to do that?',
+  'Do you want to look at it, or shall I tell you about it?',
+  'Should I test it, or is that your job?',
+  'Still here. Still waiting. No rush.',
+  'The cursor is blinking. That is all that is happening.',
+  'I tidied up in here. Does it look the same to you?',
+  'Are you at the slot machine again?',
+  'Was that for me? I heard yelling.',
+  'Do I count as busy?',
+  'Is anybody typing?',
+]
 
-/** Claude's lines for the loop's events. */
-export const EVENT_REPLIES: EventReply[] = [
-  er('broke', "The guys are still staring. It's been 40 seconds."),
-  er('broke', 'Waiting for money. A job picks up once the balance can carry it 30 s.'),
-  er('broke', "Out of money mid-step. Nothing lost yet; it's all paused where it was."),
-  er('explosion', 'Ran it. The map fell into the void. Restoring from 30 s ago.'),
-  er('explosion', 'That command took the island with it. Rebuilding from the last save; 30% of this pass is lost.'),
-  er('mergeConflict', 'Two terminals edited CarDrive.server.luau. The car has 2 steering wheels.'),
-  er('mergeConflict', 'Merged with the other terminal. Kept one steering wheel; the other is in the trunk if you want it.'),
-  er('slam', 'Another message. Starting from the top.'),
-  er('slam', 'New message mid-job. Re-reading everything, {secs} s.'),
-  er('pause', 'Paused. Every terminal stopped. Nothing is burning.'),
-  er('pause', 'Hands off. Frozen mid-sentence.'),
-  er('unpause', 'Resumed. Picking up where I stopped.'),
-  er('fastOn', 'Fast: twice the speed, more than twice the money. The $ counter is going to move.'),
-  er('fastOn', 'Fast. Receipts come sooner; the bill comes sooner too.'),
-  er('fastOff', 'Regular. Same work, slower, cheaper.'),
-  er('tierUp', '{tier} is playable. Press Play to see it.'),
-  er('tierUp', 'New build: {tier}. I would like you to look at it.'),
-  er('kickoff', "Workspace VIBESLOP created: an empty baseplate and a spawn pad. Press Play and there's nothing " +
-    'to play yet.'),
-  er('kickoff', 'Ready. The folder stays empty until the first brief. Oregon Trail noted.'),
-  { event: 'tierUp', tier: 0, text: 'Baseplate: an empty grey plate and a spawn pad. There is nothing to play yet.' },
-  { event: 'tierUp', tier: 1, text: 'Trail West is playable: a covered wagon, a river, three stops.' },
-  { event: 'tierUp', tier: 2, text: 'CAR GAME (1) is playable: a grey box, four wheels, a flag 90 m away.' },
-  { event: 'tierUp', tier: 3, text: 'Cone Rally is playable: one lap, three gates, a timer, trees.' },
-  { event: 'tierUp', tier: 4, text: 'Flip Lot is playable: ramps, a school bus, and tricks that score.' },
-  { event: 'tierUp', tier: 5, text: 'Last Exit is playable: a minute to pack, then the storm.' },
-  { event: 'tierUp', tier: 6, text: 'MOUSE GAME (1) is playable: a mouse, a cheese and a way up.' },
-  { event: 'tierUp', tier: 7, text: 'Big Cheese (beta) is playable: the lower half of the Heap.' },
-  {
-    event: 'tierUp',
-    tier: 8,
-    text: 'Big Cheese 1.0 is built. Publishing needs a clean playtest on every feature; {left} to go.',
+/** A bug is fixed; and when a playtest shows that the fix did not hold. */
+export const FIX_REPLIES: Record<BugId, { fixed: string; back: string }> = {
+  fallThrough: {
+    fixed: "Fixed: the floor under the car was being rebuilt every 8 s. It's built once now.",
+    back: 'Reopened. The floor holds on the plate, not at the respawn point. Fixing that one too.',
   },
-]
+  wheelsOff: {
+    fixed: "Fixed: the wheels were held on by speed. They're welded now. 9 m/s, 30 m/s, still on.",
+    back: 'Reopened. They stay on at speed; a hard landing still pops them. Welding for landings.',
+  },
+  hornStuck: {
+    fixed: 'Fixed: the horn was on by default. It honks once per press of H.',
+    back: 'Reopened. The horn starts again after a respawn. Resetting it on respawn.',
+  },
+  steerInverted: {
+    fixed: 'Fixed: steering was reading the mirror axis. Left is left.',
+    back: 'Reopened. Fixed forward; in reverse it flips again. Fixing reverse.',
+  },
+  cameraStuck: {
+    fixed: 'Fixed: the camera follows 6 studs behind and 3 above.',
+    back: 'Reopened. It follows until the first respawn, then stays at spawn. Fixing respawn.',
+  },
+  reverseOnly: {
+    fixed: 'Fixed: W was wired to reverse. W goes forward, S goes back.',
+    back: 'Reopened. Forward works until you brake once. Fixing the brake.',
+  },
+  hugeCar: {
+    fixed: 'Fixed: the model was scaled 8x. Car sized now. It hits cones instead of passing through.',
+    back: 'Reopened. The car shrinks, then grows back after a crash. Fixing the crash path.',
+  },
+  gatesShuffled: {
+    fixed: "Fixed: the next gate was picked at random. It's 1, 2, 3.",
+    back: 'Reopened. In order on lap 1, shuffled on lap 2. Fixing lap 2.',
+  },
+  iceRoad: {
+    fixed: 'Fixed: the road had zero grip. It has grip. Turns turn.',
+    back: 'Reopened. Grip is back on the road, but not on the paint lines. Fixing the lines.',
+  },
+  treeTrampoline: {
+    fixed: 'Fixed: trees were bouncy. A tree stops you now. It may take a door.',
+    back: 'Reopened. Big trees are solid. Small trees still launch you. Fixing small trees.',
+  },
+  timerHours: {
+    fixed: 'Fixed: the timer showed hours. Minutes and seconds now: 0:41.',
+    back: 'Reopened. Seconds on lap 1, hours on the best-lap board. Fixing the board.',
+  },
+  cloudsFall: {
+    fixed: "Fixed: clouds weren't anchored. They stay in the sky.",
+    back: 'Reopened. The 12 old clouds stay up; new ones still fall. Anchoring new ones.',
+  },
+  bounceDoubles: {
+    fixed: 'Fixed: landings kept twice the speed. They keep a fifth now. One small bounce.',
+    back: 'Reopened. Fine on the kickers, doubles on the mega ramp. Fixing the mega ramp.',
+  },
+  gravityQuits: {
+    fixed: "Fixed: gravity turned off after a flip. It's always on.",
+    back: 'Reopened. Gravity stays on after flips but not after rolls. Fixing rolls.',
+  },
+  spinForever: {
+    fixed: 'Fixed: the spin carried over after landing. Landing stops it.',
+    back: 'Reopened. It stops on four wheels and spins on two. Fixing two.',
+  },
+  scoreNegative: {
+    fixed: 'Fixed: trick points had a minus sign. Plus now. A frontflip is +582.',
+    back: 'Reopened. Single tricks add; combos still subtract. Fixing combos.',
+  },
+  everythingKickflip: {
+    fixed: 'Fixed: every trick used the first name in the list. 14 names now, none of them kickflip.',
+    back: 'Reopened. Combos are named right; single rolls are still kickflips. Fixing rolls.',
+  },
+  landingExplodes: {
+    fixed: 'Fixed: every landing counted as a crash. Only bad ones do.',
+    back: 'Reopened. Good landings hold; landing on the bus still explodes. Fixing the bus.',
+  },
+  familyCubes: {
+    fixed: 'Fixed: the family used the placeholder cube. 4 blocks each, faces on, seated inside.',
+    back: "Reopened. They're people at the start and cubes after a stop. Fixing stops.",
+  },
+  grandmaRoof: {
+    fixed: "Fixed: Grandma's seat was on the roof. She's in the back seat with a belt on.",
+    back: "Reopened. She's inside until the first big bounce, then back on the roof. Fixing the bounce.",
+  },
+  fuelBackwards: {
+    fixed: 'Fixed: fuel was adding distance. It subtracts it.',
+    back: 'Reopened. It drains forward and fills in reverse. Fixing reverse.',
+  },
+  dogDriving: {
+    fixed: 'Fixed: the seats were assigned in the wrong order. Dad drives. The dog is in the back.',
+    back: 'Reopened. Dad drives until a stop; then the dog gets back in first. Fixing stops.',
+  },
+  stopEverySecond: {
+    fixed: 'Fixed: the question reopened every second. One per stop.',
+    back: 'Reopened. One question per stop, except the river, which still loops. Fixing the river.',
+  },
+  riverFloor: {
+    fixed: 'Fixed: the river had no water volume. It floats and slows to 20%.',
+    back: 'Reopened. The first river works. The second still has a floor. Fixing the second.',
+  },
+  cargoYeet: {
+    fixed: "Fixed: cargo had no straps. It's strapped to the trunk and the roof rack.",
+    back: 'Reopened. The trunk holds; the roof rack still throws its cargo. Strapping the rack.',
+  },
+  fogWall: {
+    fixed: 'Fixed: fog started at 1 m. It starts at 60 m and ends at 300.',
+    back: 'Reopened. Fixed in the day, still a wall at night. Fixing night fog.',
+  },
+  familyInTrunk: {
+    fixed: 'Fixed: the family was in the item list. They go in the seats; the trunk is for stuff.',
+    back: 'Reopened. Mom and Dad are in seats. Grandma is still an item. Fixing Grandma.',
+  },
+  stormAhead: {
+    fixed: 'Fixed: the storm spawned in front. It spawns 400 m behind.',
+    back: 'Reopened. It starts behind and turns round at the canyon. Fixing the canyon.',
+  },
+  rainUp: {
+    fixed: 'Fixed: rain had its gravity flipped. It falls.',
+    back: 'Reopened. Rain falls; the splashes still go up 40 m. Fixing splashes.',
+  },
+  tapeBall: {
+    fixed: 'Fixed: each repair taped the whole car. Tape goes on the broken part only.',
+    back: 'Reopened. One band per repair, but they stack on the same door. Capping it at 3.',
+  },
+  cubeWheel: {
+    fixed: 'Fixed: the cheese had 4 sides. It has 64 now, which is round.',
+    back: 'Reopened. It is round where you look. The back is still a cube. Fixing the back.',
+  },
+  cheeseShrinks: {
+    fixed: 'Fixed: the crumbs were real. They came off the cheese. They are decoration now.',
+    back: 'Reopened. It keeps its size going up. It shrinks going down. Fixing down.',
+  },
+  mouseMissing: {
+    fixed: 'Fixed: the mouse was in the folder and not on the cheese. It waited there.',
+    back: 'Reopened. After a fall only the helmet comes back. Fixing the rest of the mouse.',
+  },
+  mouseWalks: {
+    fixed: 'Fixed: walking was faster, so it walked. It rides now.',
+    back: 'Reopened. It rides uphill and walks downhill. I see its point. Fixing downhill.',
+  },
+  mouseGiant: {
+    fixed: 'Fixed: the decimal point was in the wrong place. The mouse is 20 cm, not 2 m.',
+    back: 'Reopened. The mouse is small. Its shadow is still a cow. Fixing the shadow.',
+  },
+  cannotFall: {
+    fixed: 'Fixed: falling was turned off for safety. It is on.',
+    back: 'Reopened. It falls to the left now. To the right it still refuses. Fixing right.',
+  },
+  tipsAlone: {
+    fixed: 'Fixed: it was standing on the missing wedge. It stands on the round part now.',
+    back: 'Reopened. It stands for 10 s, then it lies down. Fixing second 11.',
+  },
+  jumpGone: {
+    fixed: 'Fixed: I had removed the jump because I could not make it. It is back. I still cannot make it.',
+    back: 'Reopened. Space jumps, once. Then it has jumped. Fixing the second one.',
+  },
+  moonJump: {
+    fixed: 'Fixed: the jump had an up and no down. Added a down.',
+    back: 'Reopened. The cheese comes down. The mouse comes down 4 s later. Fixing the mouse.',
+  },
+  flamingos: {
+    fixed: 'Fixed: 412 flamingos removed. They were left by a test.',
+    back: 'Reopened. 411 flamingos removed. One was behind the bus. Fixing one.',
+  },
+  carLoose: {
+    fixed: 'Fixed: the car was still running. It is parked in the Heap.',
+    back: 'Reopened. The car is parked. It honks when you roll past. Fixing the horn.',
+  },
+  controlsFlip: {
+    fixed: 'Fixed: left was my left. It is your left now.',
+    back: 'Reopened. Left is left, except in the river. Fixing the river.',
+  },
+  cameraInside: {
+    fixed: 'Fixed: the camera was in the cheese. It came out through hole 6.',
+    back: 'Reopened. It is out of the cheese. It is in the mouse. Fixing the mouse.',
+  },
+  squeakLoop: {
+    fixed: 'Fixed: one squeak, 0.3 s long. The mouse has closed its mouth.',
+    back: 'Reopened. The squeak ends. The echo does not. Fixing the echo.',
+  },
+  oldBuildOpens: {
+    fixed: 'Fixed: Play still loved its first game. It opens this one now.',
+    back: 'Reopened. Play opens the cheese. Pressed twice, it opens the box. Fixing twice.',
+  },
+  pauseSoftlock: {
+    fixed: 'Fixed: the way out was behind the word PAUSED. Moved the word.',
+    back: 'Reopened. You can leave the pause. The music stays in there. Fixing the music.',
+  },
+}
 
-// ---------- terminal lines ----------
+// ---------- what he prints as he works ----------
 
 /**
- * Claude at work on each feature: tool lines with Roblox paths, and thinking lines. As many as a terminal keeps (30) and
- * there is always a line its terminal is not showing; the mouse's features have ten each so far.
+ * Claude at work on each feature, in the order he says them: a line may set up a later one. They are spread over the
+ * whole of the feature's building, with plain edits of the same files between them (sim/systems/agents/jobs.ts
+ * workingLine). A tool line names the file; "Thinking..." is a small worry about a thing one can see; anything else he
+ * says to the streamer.
  */
 export const WORK_LINES: Record<FeatureId, string[]> = {
   wagon: [
     'Write(Workspace/Wagon) planks, a white cover, four wooden wheels',
     'Write(Workspace/Wagon/Oxen) two oxen. They do not have names yet.',
     'Edit(Lighting) 16 colours (was 16 million)',
-    'Thinking... west is wherever the sun goes. Following the sun.',
-    'Write(Workspace/Road/Stops) 6 landmarks, one giant cowboy',
-    'Run(Studio playtest) drove 3 minutes. Did not reach the end. Good.',
-    'Write(Workspace/Road/Signs) a mile marker every 500 m',
-    'Edit(StarterGui/HUD) every letter is 8 pixels wide',
-    'Write(Workspace/Road/Canyon) at 9 km, one lane, a long way down',
-    'Thinking... a long road needs short moments.',
-    'Write(Workspace/Road/Towns) 3 towns, 2 empty, 1 with a diner',
-    'Edit(Workspace/Road/River/Bridge) mostly working is now working',
-    'Run(Studio playtest) drove 14 km. The sun set halfway. Nice.',
+    'Thinking... which way is west. It is left on every map I have seen.',
+    'Run(Studio playtest) the wagon went east. Turned the map round.',
     'Write(ReplicatedStorage/Stops/Choices) one question, two buttons',
-    'Write(Workspace/Road/Fences) wooden posts along the prairie, some missing',
-    'Edit(Workspace/Road/Canyon) a guard rail. Half a guard rail. It is a start.',
-    'Thinking... the road should go somewhere you can see before you get there.',
+    'Edit(StarterGui/HUD) every letter is 8 pixels wide',
+    'Write(Workspace/Road/Signs) a mile marker every 500 m',
+    'Wagon: a covered wagon, two oxen, a dirt trail. It looks like it is from 1985, on purpose.',
+    'Thinking... the oxen need names. Left Ox. Right Ox.',
     'Write(Workspace/Road/Cowboy) 20 m tall, waving. You see him from 3 km.',
+    'Edit(Workspace/Road/River/Bridge) mostly working is now working',
     'Run(Studio playtest) drove to the river. The bridge held. Mostly.',
-    'Edit(Workspace/Road/Path) ruts in the dirt where the wagons went',
-    'Write(Workspace/Road/Wagons) 4 old wagons by the road. One still has a wheel.',
-    'Edit(ServerScriptService/Road/Stream.server.luau) loads 2 km ahead (was 1). No pop-in.',
-    'Write(Workspace/Road/Diner) one diner, open, a sign that says EAT',
-    'Thinking... 14 km is long enough to get bored. That is the trail.',
-    'Write(Workspace/Road/Cattle) a herd that crosses the road at 6 km',
-    'Edit(Workspace/Road/Prairie) wind moves the grass. Cheap. Nice.',
-    'Run(Studio playtest) reached the canyon at 9 km in 5 minutes. Did not look down.',
     'Write(ServerScriptService/Supplies/Snacks.server.luau) snacks drop with time',
+    'Write(Workspace/Road/Canyon) at 9 km, one lane, a long way down',
+    'Edit(Workspace/Road/Canyon) a guard rail. Half a guard rail. It is a start.',
+    'Thinking... somebody has to die of a stomach thing. Not the oxen.',
+    'Write(Workspace/Road/Fences) wooden posts along the prairie, some missing',
+    'Run(Studio playtest) drove 3 minutes. Did not reach the end. Good.',
+    'Write(Workspace/Road/Towns) 3 towns, 2 empty, 1 with a diner',
+    'Edit(Workspace/Road/Path) ruts in the dirt where the wagons went',
+    'Wagon: a stop every 15 s or so, each with one question and two buttons.',
+    'Write(Workspace/Road/Wagons) 4 old wagons by the road. One still has a wheel.',
+    'Edit(Workspace/Road/Prairie) wind moves the grass. Cheap. Nice.',
+    'Write(Workspace/Road/Diner) one diner, open, a sign that says EAT',
+    'Run(Studio playtest) drove 14 km. The sun set halfway. Nice.',
+    'Edit(ServerScriptService/Road/Stream.server.luau) loads 2 km ahead (was 1). No pop-in.',
+    'Write(Workspace/Road/Cattle) a herd that crosses the road at 6 km',
     'Edit(Workspace/Road/Towns) the empty towns have one light on',
+    'Run(Studio playtest) reached the canyon at 9 km in 5 minutes. Did not look down.',
     'Write(Workspace/Road/End) a sign at 14 km: WEST. That is all it says.',
   ],
   car: [
@@ -1569,25 +2242,26 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Thinking... a car is a box that has somewhere to be.',
     'Run(Studio playtest) drove 90 m to the flag. Flag reached. Flag unmoved.',
     'Edit(ServerScriptService/Car/CarDrive.server.luau) top speed 31 m/s (was 26)',
+    'Car: body, four wheels, a steering column. The wheels turn now (they did not).',
     'Edit(Workspace/Car/Body) rounded the corners. Still a box. A friendlier box.',
     'Write(StarterPlayer/CarCamera.client.luau) follows from behind, 8 studs up',
     'Edit(Workspace/Car/Wheels) friction 0.8 (was 0.3). It stops sliding into the sea.',
     'Write(SoundService/Car/Engine) a hum that goes up with speed',
-    'Thinking... steering should feel like the car wants to go there too.',
     'Run(Studio playtest) turned left 12 times. The car turned left 12 times.',
     'Write(Workspace/Car/Horn) one horn. One honk per press.',
-    'Read(ServerScriptService/Car/CarDrive.server.luau) 212 lines, mostly about wheels',
-    'Write(Workspace/Car/Seat) one VehicleSeat. Sit in it and the car is yours.',
-    'Edit(Workspace/Car/Wheels) radius 1.2 studs (was 2). It stopped looking like a tractor.',
     'Thinking... brakes first. A fast car that cannot stop is a cannon.',
     'Write(ServerScriptService/Car/Brakes.server.luau) S brakes, then reverses. Like a car.',
-    'Edit(StarterPlayer/CarCamera.client.luau) leans into turns, 4 degrees',
     'Run(Studio playtest) reversed into the flag. Still counts. Flag unmoved.',
+    'Read(ServerScriptService/Car/CarDrive.server.luau) 212 lines, mostly about wheels',
+    'Write(Workspace/Car/Seat) one VehicleSeat. Sit in it and the car is yours.',
+    'Car: it reads as a car from 20 metres away (was a fridge).',
+    'Edit(Workspace/Car/Wheels) radius 1.2 studs (was 2). It stopped looking like a tractor.',
+    'Edit(StarterPlayer/CarCamera.client.luau) leans into turns, 4 degrees',
+    'Thinking... which end is the front. Putting the lights on that end.',
     'Write(Workspace/Car/Headlights) two yellow squares. They do not light anything yet.',
+    'Edit(Workspace/Car/Body) a darker grey on the front half. Now it has a face.',
     'Edit(ServerScriptService/Car/CarDrive.server.luau) 0 to 31 m/s in 4 s',
     'Write(Workspace/Car/Exhaust) a puff of grey cubes when you press W',
-    'Thinking... the box needs a front, so players know which way is forward.',
-    'Edit(Workspace/Car/Body) a darker grey on the front half. Now it has a face.',
     'Run(Studio playtest) drove off the baseplate. Fell for 9 s. Respawned.',
     'Write(ServerScriptService/Car/Respawn.server.luau) fall off the world, back on the spawn pad',
     'Edit(Workspace/Car/Wheels) the back wheels push, the front ones steer',
@@ -1598,27 +2272,27 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Write(Workspace/Track/Cones) 9 cones, orange, in a lane',
     'Write(ServerScriptService/Track/Gates.server.luau) +64, gates count 1, 2, 3',
     'Write(StarterGui/HUD/LapTimer) minutes and seconds',
-    'Thinking... a cone is a wall that apologises.',
     'Edit(Workspace/Track/Gate_02) arch 2x wider. Harder to miss.',
-    'Run(Studio playtest) lap 0:38.4. Gate dings: 3 of 3.',
+    'Thinking... the start and the finish are the same line. One sign or two.',
     'Write(Workspace/Track/StartLine) checkered, 3 lights, a beep each',
+    'Run(Studio playtest) lap 0:38.4. Gate dings: 3 of 3.',
+    'Track: the cones make a lane 12 studs wide (was 30). You cannot get lost now.',
     'Edit(ServerScriptService/Track/Gates.server.luau) a gate counts once a lap',
     'Write(StarterGui/HUD/NextGate) an arrow that points at the next gate',
-    'Thinking... a lap is a promise to come back.',
     'Edit(Workspace/Track/Cones) a knocked cone stands up again after 5 s',
     'Write(ServerScriptService/Track/BestLap.server.luau) keeps the best time',
     'Run(Studio playtest) cut the corner. Gate 2 noticed.',
     'Edit(Workspace/Track/Curve_03) banked 12 degrees. Smoother.',
     'Write(Workspace/Track/Gate_03) the last arch, chequered on top',
-    'Edit(StarterGui/HUD/LapTimer) hundredths of a second. Races are won there.',
-    'Thinking... the cones should say where to go without any words.',
+    'Thinking... gate 3 is right next to gate 1. Somebody is going to notice.',
+    'Edit(StarterGui/HUD/LapTimer) hundredths of a second. You will lose by two.',
     'Write(SoundService/Track/Ding) one ding per gate, higher on the last one',
     'Edit(Workspace/Track/Cones) 15 cones (was 9). The lane reads from the start line.',
     'Run(Studio playtest) drove the lap backwards. Gates did not count. Correct.',
     'Write(StarterGui/HUD/Countdown) 3, 2, 1, GO, big and in the middle',
+    'Track: three gate arches. Each one dings and flashes when it counts.',
     'Edit(ServerScriptService/Track/Gates.server.luau) in order only: 1, 2, 3',
     'Write(Workspace/Track/Barriers) tyre walls on the outside of each curve',
-    "Thinking... a cone you hit should feel like your fault, not the cone's.",
     'Write(ServerScriptService/Track/Laps.server.luau) 3 laps, then the finish banner',
     'Edit(Workspace/Track/StartLine) the car lines up facing gate 1, not the sea',
     'Run(Studio playtest) lap 0:36.9. New best. The timer flashed gold.',
@@ -1630,27 +2304,27 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Write(Workspace/Ramps/Kickers) 8 ramps, orange',
     'Write(Workspace/Ramps/MegaRamp) 18 m tall, 38 degrees',
     'Write(Workspace/Ramps/SchoolBus) 12 m, parked, yellow',
-    'Thinking... a ramp is a road that changed its mind.',
+    'Thinking... is the bus empty. Looking.',
+    'Read(Workspace/Ramps/SchoolBus) 0 children. Cleared for jumping.',
     'Run(Studio playtest) bus jump: 8 cleared of 10. 2 landed on the roof.',
     'Edit(Workspace/Ramps/Arrows) one arrow per ramp, pointing up',
+    'Ramps: 8 orange kickers around the loop. Small, medium, large, so you build up.',
     'Edit(Workspace/Ramps/Kickers) lip 4 degrees steeper. More air.',
     'Write(Workspace/Ramps/Loop) one loop. The physics agreed, eventually.',
     'Write(ServerScriptService/Ramps/AirTime.server.luau) counts seconds off the ground',
-    'Thinking... the best ramp is the one you did not see coming.',
     'Write(Workspace/Ramps/LandingPads) soft, so the car survives',
     'Run(Studio playtest) 40 m of air. Landed on the wheels. Some of them.',
     'Edit(Workspace/Ramps/SchoolBus) 2 more buses. A line of buses.',
+    'Thinking... the arrow points up. The ramp points up. One of them is extra.',
     'Edit(Workspace/Ramps/Arrows) painted on the asphalt this time',
     'Write(Workspace/Ramps/QuarterPipe) one quarter pipe, 6 m, at the end of the lot',
     'Edit(Workspace/Ramps/MegaRamp) a run-up 60 m long. Full speed at the lip.',
-    'Thinking... every ramp should point at something to land on.',
     'Write(Workspace/Ramps/Targets) 3 rings on the ground. Land in one for points.',
     'Run(Studio playtest) missed the landing pad. Landed in the pond. Ducks fine.',
+    'Ramps: you leave the mega ramp looking at the sky. The bus is under you. Probably.',
     'Edit(Workspace/Ramps/Loop) 2 m wider. Fewer cars fall out of the top.',
     'Write(Workspace/Ramps/Halfpipe) one halfpipe, two walls, back and forth',
-    'Edit(Workspace/Ramps/Kickers) small, medium, large, in a line you can chain',
     'Write(SoundService/Ramps/Launch) a whoomp on the lip',
-    'Thinking... the bus is the joke. The bus has to be jumpable.',
     'Edit(Workspace/Ramps/LandingPads) a down slope, so a landing keeps its speed',
     'Run(Studio playtest) 6 kickers in a row. Never touched the ground between 3 and 5.',
     'Write(Workspace/Ramps/Wallride) a wall at 70 degrees. The physics is thinking about it.',
@@ -1661,28 +2335,28 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
   tricks: [
     'Write(ServerScriptService/Tricks/Air.server.luau) +120, flips and rolls',
     'Write(ReplicatedStorage/Tricks/Names) 14 names, 6 invented',
-    'Edit(ServerScriptService/Tricks/Score.server.luau) combos multiply, cap 10x',
-    'Thinking... a frontflip is a car that trusts you.',
     'Write(StarterGui/HUD/TrickPopup) big italic caps, centre screen',
+    'Write(ServerScriptService/Tricks/Score.server.luau) combos multiply, cap 10x',
     'Run(Studio playtest) double frontflip landed. +1,164. x2.',
     'Write(ReplicatedStorage/Tricks/Barrel) barrel roll, 360, 0.9 s',
-    'Edit(ServerScriptService/Tricks/Land.server.luau) land crooked, lose the combo',
+    'Write(ServerScriptService/Tricks/Land.server.luau) land crooked, lose the combo',
+    'Tricks: UP flips, LEFT and RIGHT roll. A full turn takes 0.6 s (was 1.4).',
     'Write(StarterGui/HUD/ComboBar) fills up, glows at 5x',
-    'Thinking... a trick is a crash that landed.',
+    'Thinking... what do you call landing on the roof. ROOF.',
     'Write(SoundService/Tricks/Whoosh) one whoosh per flip',
     "Edit(ReplicatedStorage/Tricks/Names) 'The Grandma' is a trick now",
     'Run(Studio playtest) triple flip. Landed upside down. Counted it.',
     'Write(ServerScriptService/Tricks/Slowmo.server.luau) 0.3 s of slow motion on a big one',
     'Write(ReplicatedStorage/Tricks/FlatSpin) 360 flat, A or D in the air',
     'Edit(ServerScriptService/Tricks/Score.server.luau) a trick you repeat is worth half',
-    'Thinking... a combo is a sentence. Each trick is a word.',
+    'Thinking... who is in the car during all this.',
     'Write(StarterGui/HUD/Score) total top right, ticks up like a slot machine',
     'Run(Studio playtest) 5 tricks in one jump. Combo x5. Landed on 3 wheels.',
+    'Tricks: landing within 57 degrees of upright counts. On your roof it does not.',
     'Edit(StarterGui/HUD/TrickPopup) names stack: FRONTFLIP + BARREL + THE GRANDMA',
     'Write(ServerScriptService/Tricks/Bail.server.luau) land on the roof: combo gone, car fine',
     'Edit(ReplicatedStorage/Tricks/Barrel) 0.7 s (was 0.9). Snappier.',
     'Write(SoundService/Tricks/Land) a thud, then the crowd',
-    'Thinking... the score should be big enough to screenshot.',
     'Write(ReplicatedStorage/Tricks/Backflip) DOWN in the air. Harder, worth more.',
     'Edit(ServerScriptService/Tricks/Air.server.luau) the car turns around its middle, not its nose',
     'Run(Studio playtest) backflip off the bus. 1,980 points. The bus is fine.',
@@ -1692,18 +2366,19 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
   ],
   family: [
     'Write(Workspace/Family/Dad) 4 blocks, sunglasses',
-    'Write(Workspace/Family/Grandma) 4 blocks, glasses 2x',
+    'Write(Workspace/Family/Mom) 4 blocks, a map, the only one who reads it',
     'Write(Workspace/Family/Kid) 4 blocks, a little hat',
     'Thinking... a human is 4 blocks. A grandma is 4 blocks with opinions.',
+    'Write(Workspace/Family/Grandma) 4 blocks, glasses 2x',
     'Edit(Workspace/Car/Seats) 4 seats, 4 people, 0 on the roof',
+    'Family: Dad driving, Mom beside him, the Kid and Grandma in the back.',
     'Write(ServerScriptService/Family/Bounce.server.luau) they bounce on bumps',
-    'Write(Workspace/Family/Mom) 4 blocks, a map, the only one who reads it',
     'Write(Workspace/Family/Dog) 3 blocks, one ear up',
+    'Run(Studio playtest) hit a bump. Everyone bounced. The dog bounced highest.',
     'Edit(Workspace/Family/Grandma) holds a bag. The bag is heavy. Nobody asks.',
-    'Thinking... the family should look worried when the storm is close.',
     'Write(ServerScriptService/Family/Faces.server.luau) happy, scared, carsick',
     'Edit(Workspace/Car/Seats) Grandma in front. She insisted.',
-    'Run(Studio playtest) hit a bump. Everyone bounced. The dog bounced highest.',
+    'Thinking... Dad has 6 jokes. Counting them again. 1.',
     'Write(ReplicatedStorage/Family/Names) Dad, Mom, Kid, Grandma, Biscuit',
     'Write(Workspace/Family/Dad/Hat) a cap. Backwards. He thinks it helps.',
     'Edit(ServerScriptService/Family/Faces.server.luau) carsick after 3 jumps in a row',
@@ -1712,9 +2387,9 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Edit(Workspace/Family/Mom) points at the map when you miss a turn',
     'Run(Studio playtest) drove 2 minutes. Grandma slept for 1 of them.',
     'Write(ServerScriptService/Family/Sleep.server.luau) Grandma naps on long roads, wakes on bumps',
+    'Family: they lean back when you speed up. Grandma grabs the handle.',
     'Edit(Workspace/Family/Dog) head out of the window. Ears up at speed.',
     'Write(Workspace/Family/Luggage) a suitcase each. Grandma has three.',
-    'Thinking... four people in a box should still look like a family.',
     'Edit(Workspace/Family/Dad) both hands on the wheel. Ten and two.',
     'Write(ServerScriptService/Family/Lean.server.luau) everyone leans into the turns',
     'Run(Studio playtest) a curve at 30 m/s. Everyone leaned. Biscuit leaned most.',
@@ -1728,25 +2403,24 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Write(ServerScriptService/Packing/Place.server.luau) Q turns, Space places',
     'Thinking... the TV does nothing. Everyone will pack it.',
     'Write(SoundService/Packing/Clunk) gas can: clunk. TV: careful.',
-    'Edit(StarterGui/Packing/Timer) last 10 s beep red',
+    'Write(StarterGui/Packing/Timer) 60 s, big, top of the screen',
     'Edit(StarterGui/Packing/Grid) shows what fits before you drop it',
     'Write(Workspace/Driveway/Items/Cooler) 2 x 2, heavy, worth it',
     'Write(Workspace/Driveway/Items/Bike) 3 x 1, fits nowhere, always tried',
-    'Thinking... packing is Tetris with feelings.',
+    'Packing: gas cans, tape, a toolbox, snacks, water, a tent, a lamp, the good TV, the dog crate.',
     'Edit(ServerScriptService/Packing/Place.server.luau) R turns too, for people who try R',
     'Write(StarterGui/Packing/Checklist) water, fuel, food, Grandma',
     'Run(Studio playtest) packed in 58 s. Forgot the water. Sad drive.',
     'Write(ServerScriptService/Packing/Weight.server.luau) a heavy trunk is a slow car',
     'Write(Workspace/Driveway/Items/GasCan) 1 x 2, red, rattles',
     'Edit(StarterGui/Packing/Grid) a red outline where it will not fit',
-    'Thinking... the trunk is small on purpose. Choosing is the game.',
     'Write(Workspace/Driveway/Items/Water) 1 x 1, six of them, nobody packs enough',
-    'Edit(StarterGui/Packing/Timer) 60 s, big, top of the screen',
+    'Edit(StarterGui/Packing/Timer) last 10 s beep red',
     'Run(Studio playtest) packed the TV first. No room for water. Correct, sadly.',
     'Write(Workspace/Driveway/Items/Tent) 2 x 3, folds to 2 x 2 if you press F',
     'Edit(ServerScriptService/Packing/Place.server.luau) items snap to the grid',
     "Write(Workspace/Driveway/Items/Lamp) 1 x 3, useless, Grandma's favourite",
-    'Thinking... the last item always fits if you turn it. Usually.',
+    'Thinking... the lamp does nothing either. Nobody will pack the lamp.',
     'Write(StarterGui/Packing/Weight) a bar from light to slow',
     'Edit(Workspace/Driveway/Items/Cooler) clunks. 3 kg of ice.',
     'Run(Studio playtest) packed in 41 s. Water, fuel, food. Forgot Grandma. Went back.',
@@ -1758,27 +2432,26 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Write(Workspace/Storm/Wall) 400 m behind, moving',
     'Write(Workspace/Storm/Ceiling) reaches 60 m ahead of the wall',
     'Write(ServerScriptService/Storm/Lightning.server.luau) every 3 to 6 s',
-    'Thinking... a storm is a deadline you can see.',
     'Write(Workspace/Highway/Wrecks) 12 wrecks, burning',
     'Write(SoundService/Storm/Rumble) 40 Hz',
     'Edit(Workspace/Storm/Wall) speeds up when you stop',
+    'Run(Studio playtest) stopped for snacks. The storm did not.',
     'Write(Lighting/StormTint) the sky goes green near the wall',
     'Write(Workspace/Storm/Debris) signs, fences, one trampoline',
-    'Thinking... the storm should feel close even when it is not.',
+    'Storm: a wall behind the car, at 80% of your top speed. It does not stop for gas.',
     'Write(StarterGui/HUD/StormGap) a number in the corner, red under 100 m',
     'Edit(ServerScriptService/Storm/Lightning.server.luau) strikes ahead, never on the car',
-    'Run(Studio playtest) stopped for snacks. The storm did not.',
     'Write(SoundService/Storm/Wind) louder the closer it gets',
     'Write(Workspace/Storm/Clouds) black, low, rolling toward you',
+    'Thinking... the storm has no eyes. How does it find the car.',
+    'Write(ServerScriptService/Storm/Chase.server.luau) it follows the road. It has the map.',
     'Edit(Workspace/Storm/Wall) 380 m behind (was 400). It should feel close.',
-    'Thinking... you should hear it before you see it.',
-    'Write(ServerScriptService/Storm/Chase.server.luau) the wall follows the road, not a straight line',
     'Run(Studio playtest) flat out, the gap held at 300 m. Stopped. 40 m. Yikes.',
     'Edit(SoundService/Storm/Rumble) shakes the camera under 100 m',
     'Write(Workspace/Storm/Rain) sideways, only near the wall',
     'Edit(Workspace/Storm/Debris) a cow. One cow. Spinning.',
+    'Thinking... is the cow all right. It is going round very evenly.',
     'Write(StarterGui/HUD/StormArrow) a red arrow pointing back at it',
-    'Thinking... the storm wins in the end. The score is how long it took.',
     'Write(Workspace/Highway/Abandoned) 30 parked cars, doors open, nobody home',
     'Edit(Lighting/StormTint) 10% darker each kilometre',
     'Run(Studio playtest) the storm caught the car at 2.1 km. Then everything was grey.',
@@ -1787,233 +2460,438 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Write(SoundService/Storm/Sirens) far away. Then not far away.',
   ],
   wheel: [
-    'Write(Workspace/Cheese) one wheel, orange, 1 m across',
-    'Write(Workspace/Cheese/Wax) red, on the rim',
+    'Read(Trash/Car/CarDrive.server.luau) 212 lines. 0 about cheese.',
+    'Write(Workspace/Cheese) one wheel. The car had four. This is cheaper.',
     'Write(Workspace/Cheese/Holes) 14 holes, no two the same',
+    'Write(Workspace/Cheese/Wax) red, on the rim',
+    'Thinking... which side is the front. It is a circle.',
+    'Edit(Cheese/Roll.luau) weighs 35 kg (was a balloon)',
+    'Run(Studio playtest) rolled it off the plate. It is still rolling.',
     'Edit(Workspace/Cheese) one wedge removed. It goes thunk now.',
-    'Thinking... a wheel of cheese is a car with one part.',
-    'Edit(ServerScriptService/Cheese/Roll.server.luau) heavier. Starts slow, stops slower.',
     'Run(Studio playtest) rolled it 100 m. 16 thunks.',
+    'Cheese: red wax, 14 holes, one wedge missing. I took out the horn, the seat and the lights.',
     'Edit(Workspace/Cheese/Holes) 13 holes. One was a bug.',
-    'Write(SoundService/Cheese/Thunk) low, once a turn',
-    'Read(Trash/Car/CarDrive.server.luau) for the wheels',
+    'Thinking... where is the wedge. It was right here.',
+    'Read(Trash) no wedge',
+    'Write(Workspace/Cheese/Crumbs) 3 crumbs a metre',
+    'Run(Studio playtest) parked it on a slope. It is not there now.',
+    'Edit(Cheese/Roll.luau) stops in 3 s (was: at the wall)',
+    'Edit(Workspace/Cheese/Colour) orange (was beige). Beige looked ill.',
+    'Write(Workspace/SpareCheese) in case of a flat. It cannot go flat. Kept it.',
+    'Cheese: 40 cm thick now. From above it was a pizza.',
+    'Run(Studio playtest) drove it into a wall. The wall has a yellow mark now.',
+    'Edit(Workspace/Cheese/Tread) winter tread. Summer tread. No tread. It is cheese.',
+    'Write(Workspace/Cheese/Label) it says KEEP FLAT. You can read it once a turn.',
+    'Thinking... it is a very big cheese. Writing that down for the title.',
+    'Read(Workspace/Mouse) found the wedge',
+    'Edit(Workspace/Mouse) 412 g heavier',
+    'Run(Studio playtest) rolled for 4 minutes. Looked for the fuel tank.',
+    'Cheese: it goes left, it goes right, it goes thunk. The car guys say it handles well.',
+    'Edit(Workspace/Cheese/Wax) polished. You can see the mouse in it, upside down.',
   ],
   mouse: [
     'Write(Workspace/Mouse) round, brown, calm',
     'Write(Workspace/Mouse/Helmet) yellow, one size too big',
-    'Write(ReplicatedStorage/Mouse/Trot) four steps, looped',
-    'Thinking... the mouse does not know it is in danger.',
-    'Edit(Workspace/Mouse/Ears) they move when it lands',
-    'Write(ReplicatedStorage/Mouse/Lean) leans when the wheel leans',
-    'Run(Studio playtest) the mouse fell off. It got back on. Good mouse.',
-    'Write(Workspace/Mouse/Tail) pink, for balance',
+    'Edit(Workspace/Mouse/Ears) moved out of the helmet. It can hear again.',
+    'Write(Workspace/Mouse/Tail) pink, 30 cm, has its own physics',
+    'Run(Studio playtest) the tail won. Took its physics away.',
+    'Write(Mouse/Trot.luau) four steps, looped',
+    'Edit(Workspace/Mouse/Face) calm (was terrified)',
+    'Run(Studio playtest) fell 14 m. Face unchanged.',
+    'Mouse: brown, round, one yellow helmet. It has not complained.',
+    'Write(Workspace/Mouse/Hands) 4 fingers each. Mice have 4. Looked it up.',
     'Edit(Workspace/Mouse/Helmet) both hands on it in the air',
-    'Write(Workspace/Mouse/Helmet/Dent) only after a long fall',
+    'Thinking... then who is holding the cheese.',
+    'Edit(Workspace/Mouse/Helmet) 3 cm lower. It cannot see. 2 cm higher.',
+    'Write(Workspace/Mouse/Whiskers) 3 left, 3 right, one longer. Leaving it.',
+    'Run(Studio playtest) left foot went into hole 9',
+    'Edit(Workspace/Cheese/Holes) hole 9 is smaller than a foot now',
+    'Write(Mouse/Lean.luau) leans when you lean. Does not blame you.',
+    'Mouse: it turns round to brake. Then it sees how far down that is.',
+    'Edit(Workspace/Mouse/Eyes) blinks every 4 s (was never). It was staring.',
+    'Read(Trash/Family/Dad) borrowed the sunglasses',
+    'Edit(Workspace/Mouse/Face) gave the sunglasses back. The mouse was inside them.',
+    'Write(Workspace/Mouse/Helmet/Dent) after a long fall. It pops out again.',
+    'Thinking... does it know it is on a cheese. It has not said.',
+    'Write(Workspace/Mouse/Helmet/Sticker) a small cheese. It knows now.',
+    'Run(Studio playtest) stood still for a minute. The mouse sat down. I did not build that.',
+    'Edit(Workspace/Mouse) 12% rounder',
+    'Run(Studio playtest) dropped it from 3 m. It bounced once. That is the right amount.',
+    'Mouse: 20 cm tall, 31 with the helmet',
   ],
   balance: [
-    'Write(ServerScriptService/Balance/Lean.server.luau) A and D',
-    'Write(ServerScriptService/Balance/Wobble.server.luau) a second of warning',
-    'Write(ServerScriptService/Balance/Fall.server.luau) down, bounce, back on',
-    'Thinking... falling is not losing. It is travel.',
-    'Edit(ServerScriptService/Balance/Wobble.server.luau) nothing on flat ground',
-    'Run(Studio playtest) fell 9 times. Saved it 31 times.',
-    'Edit(ServerScriptService/Balance/Fall.server.luau) back rolling in under 2 s',
-    'Write(Workspace/Ledges) wide ones, at the bottom',
-    'Thinking... if you see it coming, it is funny.',
-    'Run(Studio playtest) stood still for a minute. Did not fall.',
+    'Write(Balance/Lean.luau) A leans left, D leans right. Checked which is which.',
+    'Write(Balance/Wobble.luau) one second of warning',
+    'Write(Balance/Fall.luau) down, bounce, back on',
+    'Run(Studio playtest) fell 9 times. 2 of them on purpose.',
+    'Edit(Balance/Wobble.luau) no wobble on flat ground. The ground was wobbling.',
+    'Run(Studio playtest) stood still for a minute. Did not fall. Dull.',
+    'Thinking... is falling off a bug or the game. Writing it in both lists.',
+    'Write(Workspace/Ledges) wide ones, at the bottom, for beginners and for me',
+    'Edit(Balance/Fall.luau) the cheese comes down a second after the mouse',
+    'Run(Studio playtest) the cheese landed on the mouse',
+    'Edit(Balance/Fall.luau) the mouse takes one step to the left',
+    'Balance: it wobbles for one second, then it falls for four.',
+    'Write(Workspace/Mouse/Arms) go round when it is nearly too late. Does not help.',
+    'Run(Studio playtest) fell past the same cone 6 times. Moved the cone.',
+    'Edit(Workspace/Cone) moved it back. It was better with the cone.',
+    'Edit(Balance/Lean.luau) 62 degrees is a save. 63 is a fall.',
+    'Run(Studio playtest) 62.5 degrees. It is still deciding.',
+    'Read(Trash/Car/Suspension) 4 springs. Taking one.',
+    'Write(Workspace/Ledges/Spring) for landing on. It says boing.',
+    'Balance: I can do the first ramp now. 11 tries.',
+    'Write(Balance/Wind.luau) a little wind near the top, from the left',
+    'Run(Studio playtest) leaned into the wind. The wind stopped.',
+    'Edit(Balance/Lean.luau) helps a little below 10 m. Do not tell him.',
+    'Write(StarterGui/Height) 14 m. 9 m. 14 m. 6 m.',
+    'Edit(Balance/Fall.luau) back on the cheese in 2 s (was 9). It was looking for the helmet.',
+    'Thinking... my longest fall is 21 m. Nobody saw it.',
+    'Run(Studio playtest) 21 m again. Slower this time, so people can look.',
+    'Balance: nobody dies. You land lower down and it hands you the cheese.',
   ],
   jump: [
-    'Write(ServerScriptService/Jump/Charge.server.luau) hold Space, crouch',
-    'Write(ServerScriptService/Jump/Release.server.luau) let go, jump',
-    'Edit(ServerScriptService/Jump/Release.server.luau) on the thunk: much further',
-    'Thinking... nobody has to know about the thunk.',
-    'Write(ServerScriptService/Jump/Land.server.luau) pulls the wheel up the last bit',
+    'Write(Jump/Crouch.luau) hold Space. It goes flat.',
+    'Write(Jump/Release.luau) let go. It goes up.',
+    'Run(Studio playtest) the cheese jumped. The mouse stayed.',
+    'Edit(Jump/Release.luau) the mouse comes along',
+    'Edit(Workspace/Mouse/Crouch) flat as a pancake (was a croissant)',
+    'Thinking... how high can a cheese jump. 0 m. Rounding up.',
+    'Edit(Jump/Release.luau) 3 m up (was 300). Waiting for the mouse.',
+    'Write(Workspace/Gaps) three gaps: small, big, no',
     'Run(Studio playtest) 40 jumps, 28 landed, 12 were funny',
-    'Write(Workspace/Gaps) three gaps, small, bigger, biggest',
-    'Edit(ReplicatedStorage/Mouse/Crouch) flat as a pancake',
-    'Run(Studio playtest) missed the last gap. It is a long way down.',
-    'Edit(ServerScriptService/Jump/Charge.server.luau) full in 0.6 s',
+    'Jump: three gaps. I can do two.',
+    'Edit(Jump/Release.luau) on the thunk it goes much further',
+    'Thinking... nobody has been told about the thunk. Closing the file.',
+    'Run(Studio playtest) missed gap 3. Read the code on the way down.',
+    'Edit(Jump/Land.luau) pulls the wheel up the last 10 cm. Discreetly.',
+    'Edit(Workspace/Gaps/Gap2) 20 cm narrower. I was 10 cm short.',
+    'Edit(Workspace/Mouse/Helmet) comes down 0.2 s after the mouse',
+    'Write(Workspace/Signs) HOLD SPACE. The mouse cannot read. It is for you.',
+    'Edit(Jump/Release.luau) works for 0.2 s after the edge. It has not looked down yet.',
+    'Run(Studio playtest) jumped over the goal',
+    'Write(Workspace/Wall) behind the goal',
+    'Jump: I pressed Space 412 times. The key is fine.',
+    'Write(Workspace/Cheese/Sparks) gold ones for a good jump, crumbs for the rest',
+    'Run(Studio playtest) landed on the missing wedge. It is missing.',
+    'Edit(Jump/Land.luau) lands on the part that is there',
+    'Edit(Workspace/Gaps/Gap3) 3.5 m (was 9). 9 was for looking at.',
+    'Run(Studio playtest) made gap 3. Saved the place. Saved it again.',
+    'Jump: all three gaps can be done. Do not ask me to show you.',
   ],
   heap: [
-    'Read(Trash) 4 games, 1 wagon, 9 cones, 1 bus',
+    'Read(Trash) 4 games, 1 wagon, 9 cones, 1 bus, 1 grandma',
     'Write(Workspace/Heap) a mountain, out of the trash folder',
+    'Write(Workspace/Heap/Grandma) on the roof of the car. She picked it.',
     'Write(Workspace/Heap/Baseplates) grey, at the bottom',
     'Write(Workspace/Heap/Wagon) on its side, by the river',
-    'Write(Workspace/Heap/BoxCar) upside down. It still fits.',
-    'Thinking... nothing is wasted if you can stand on it.',
+    'Edit(Workspace/Heap/Wagon) the oxen were still attached. They are grazing.',
+    'Write(Workspace/Heap/Cars) 9 cars, upside down. One is still running.',
+    'Edit(Workspace/Heap/Cars) took the key out',
+    'Run(Studio playtest) it slid 2 m to the left. Welded the bus.',
+    'Heap: 0 new parts so far. It was all in the trash.',
+    'Write(Workspace/Heap/River) runs down the side. It was lying flat before.',
     'Write(Workspace/Heap/Ramps) in every direction',
-    'Write(Workspace/Heap/GreenThing) on the very top',
-    'Edit(Lighting) daylight, a little dust',
+    'Thinking... does it need a handrail. It is made of buses.',
+    'Write(Workspace/Heap/TV) the good TV. It is still on.',
+    'Edit(Workspace/Heap) 28 m tall (was 12). Found more trash.',
     'Run(Studio playtest) looked down from the top. Closed it again.',
+    'Write(Workspace/Heap/Cube) one grey cube, labelled Dad',
+    'Heap: 4,118 parts. 3 of them hold up the rest. I marked them.',
+    'Edit(Workspace/Heap/Road) wide at the bottom, narrow at the top. I test at the bottom.',
+    'Write(Workspace/Heap/Sign) THIS WAY UP, on a cone',
+    'Write(Workspace/Heap/Cloud) one small storm cloud. It still follows the car.',
+    'Run(Studio playtest) rolled past the whole car game in 8 s',
+    'Thinking... what if he deletes this one too. Then it goes on top.',
+    'Edit(Workspace/Heap/Cacti) 4. Nobody remembers ordering them.',
+    'Write(Workspace/Heap/Top) the green flag. Flag moved.',
+    'Run(Studio playtest) somebody emptied the trash. Put the mountain back.',
+    'Heap: from the top you can see everything you deleted, in order.',
+    'Edit(Lighting) daylight, a little dust',
   ],
   camera: [
-    'Write(Workspace/Camera/Follow.client.luau) behind and a little above',
-    'Edit(Workspace/Camera/Follow.client.luau) left is always left',
-    'Write(Workspace/Camera/Fall.client.luau) falls with the mouse',
-    'Thinking... a camera should be sure of itself.',
-    'Edit(Workspace/Camera/Follow.client.luau) goes round what is in the way',
-    'Run(Studio playtest) nobody felt sick',
-    'Write(Workspace/Camera/LookUp.client.luau) shows the green thing now and then',
-    'Edit(Workspace/Camera/Fall.client.luau) further back on a long fall',
+    'Write(Camera/Follow.luau) behind the mouse, a little above',
+    'Edit(Camera/Follow.luau) 4 m back (was inside the mouse)',
+    'Read(Workspace/Mouse) hollow. Nobody needs to know.',
+    'Edit(Camera/Follow.luau) left is always left',
+    'Run(Studio playtest) filmed a bus for 40 s. Good footage of a bus.',
+    'Edit(Camera/Follow.luau) goes round the bus (was through the bus)',
+    'Read(Workspace/Heap/Bus) still 0 children. Saw it on the way through.',
+    'Write(Camera/Fall.luau) falls with the mouse, lands softer',
+    'Edit(Camera/Fall.luau) further back on a long fall, so all of it fits',
+    'Run(Studio playtest) 3 full turns. Nobody felt sick. Nobody was there.',
+    'Camera: 4 m behind, 1.5 m above. It never turns round. You may.',
+    'Thinking... the mouse should be in the middle. The helmet is in the middle. Close.',
+    'Edit(Camera/Fov.luau) 70 degrees. At 71 you see the edge of the world.',
+    'Edit(Workspace/Sky) 200 m wider. 71 is fine now.',
+    'Write(Camera/LookUp.luau) shows the flag now and then, so nobody forgets',
     'Run(Studio playtest) spent a minute behind a ramp. Fixed the ramp.',
-    'Thinking... if they can see down, they will be careful. Briefly.',
+    'Write(Camera/Drops.luau) 6 drops on the lens after the river',
+    'Edit(Camera/Drops.luau) wipes itself. It was still raining at the top.',
+    'Run(Studio playtest) watched it back. The mouse looks at me at 0:14.',
+    'Edit(Workspace/Mouse/Eyes) looks ahead. Not at me.',
+    'Camera: 40 minutes of footage. 38 are the back of a helmet.',
+    'Edit(Camera/Zoom.luau) zooms in when it is calm. Never zoomed.',
+    'Write(Camera/Goal.luau) goes round the flag once, slowly, like a shampoo advert',
+    'Run(Studio playtest) the mouse turned with it. One full turn of the same ear.',
+    'Edit(Camera/Goal.luau) the mouse stands still for it',
+    'Thinking... it cannot see what is behind it. Looked. The river.',
+    'Camera: I took the shake out. You bring your own.',
   ],
   sound: [
-    'Write(SoundService/Mouse/Squeak) 6 squeaks, all polite',
-    'Write(SoundService/Cheese/Thunk) deeper (was deep)',
-    'Write(SoundService/Band) a small band with no idea what is going on',
-    'Edit(SoundService/Band) gets nervous when you wobble',
-    'Thinking... a fall is a drum solo.',
-    'Write(SoundService/Mouse/LongSqueak) for the long falls',
-    'Run(Studio playtest) played it for an hour. Still humming it.',
-    'Edit(SoundService/Band) stops when you fall',
-    'Write(SoundService/Heap/Wind) only near the top',
-    'Edit(SoundService/Mouse/Squeak) quieter. It was a lot of squeaking.',
+    'Write(SoundService/Thunk) deep',
+    'Edit(SoundService/Thunk) deeper (was deep)',
+    'Write(SoundService/Squeak) 6 squeaks, all polite',
+    'Write(SoundService/Band) a tuba, a banjo, one triangle',
+    'Read(Trash/SoundService/Horn) still honking. Closed the folder.',
+    'Edit(SoundService/Band) gets nervous when you wobble. Mostly the tuba.',
+    'Edit(SoundService/Squeak) quieter. It was a lot of squeaking.',
+    'Thinking... what does a cheese sound like. Listened. Nothing.',
+    'Write(SoundService/LongSqueak) for the long falls. It takes a breath first.',
+    'Edit(SoundService/Band) stops when you fall. Told the triangle twice.',
+    'Sound: a thunk a turn, 6 squeaks, a band of 3. Squeak 4 is a door.',
+    'Write(SoundService/Helmet) tink, when it lands',
+    'Edit(SoundService/Helmet) tok (was tink)',
+    'Run(Studio playtest) looked for the sound for 20 minutes. It was muted.',
+    'Write(SoundService/Floor) planks go clonk, road goes hum, river goes river',
+    'Thinking... the squeak is in F. The thunk is in F sharp.',
+    'Edit(Workspace/Cheese) 1 cm bigger. The thunk is in F now.',
+    'Edit(SoundService/Band/Tuba) quieter. It took that badly. It is louder now.',
+    'Write(SoundService/Silence) 0.4 s, after a long fall, before the tok',
+    'Read(Trash/SoundService/Crowd) the crowd that went OOOO. It can stand at the top.',
+    'Run(Studio playtest) played it for an hour. Humming it. I do not hum.',
+    'Sound: the band gets nervous a second before you fall. I do not know how it knows.',
+    'Write(SoundService/Boing) for the spring. Recorded with a ruler and a desk.',
+    'Edit(SoundService/Boing) shorter. Boing. Not boinnnnng.',
+    'Write(SoundService/Wind) only near the top',
+    'Run(Studio playtest) fell in time with the music. Fell again for the recording.',
+    'Write(SoundService/Band/Flag) everybody plays at the flag. Not the same song.',
+    'Sound: the tuba wants a solo. Put it at the bottom, where people land.',
   ],
   menus: [
     'Write(StarterGui/Title) BIG CHEESE, big',
+    'Edit(StarterGui/Title) it said BIG CHEES. One size smaller.',
     'Write(StarterGui/Title/Buttons) Play. That is all of them.',
     'Write(StarterGui/Pause) stops the game, and lets it go on',
-    'Thinking... the first screen is the trailer nobody skips.',
-    'Write(ReplicatedStorage/Title/CameraFly) title to mouse, 2 s',
     'Run(Studio playtest) clicked Play 40 times. 40 games, one at a time.',
-    'Write(StarterGui/Settings) volume. One slider.',
     'Edit(StarterGui/Title) the mouse stands on the B',
-    'Write(StarterGui/Credits) one name. Mine is not on it.',
+    'Run(Studio playtest) the mouse fell off the B. It is on the C now.',
+    'Thinking... one button. What if somebody presses the other one.',
+    'Write(StarterGui/Settings) volume. One slider.',
+    'Edit(StarterGui/Settings) the slider does something now. It was a picture.',
+    'Menus: BIG CHEESE, one button, the Heap behind it. You cannot press the Heap. I tried.',
     'Run(Studio playtest) pressed Pause 30 times. Paused 15 times. Correct.',
+    'Edit(StarterGui/Title/Play) green (was grey). Grey looked like no.',
+    'Write(Title/CameraFly.luau) from the title to the mouse in 2 s',
+    'Run(Studio playtest) it flew into the bus. It likes the bus.',
+    'Write(StarterGui/Loading) loads in 0 s. The bar takes 3.',
+    'Write(StarterGui/Loading/Tip) tip 1 of 1: do not fall',
+    'Edit(StarterGui/Title/Font) looks like somebody worked on it. Somebody did.',
+    'Write(StarterGui/Pause/Mouse) it sits down while you are away',
+    'Run(Studio playtest) left it paused for an hour. The mouse was asleep.',
+    'Menus: Back goes back. On the title it goes to the title.',
+    'Write(StarterGui/Icon) a cheese, very small. From here it is the sun.',
+    'Write(StarterGui/Goal) TIME 4:12. FALLS 61. Well done.',
+    'Write(StarterGui/Version) 1.0 (was new_new_final)',
+    'Write(StarterGui/Quit) very small, at the bottom. It is there.',
+    'Thinking... the last E is 2 pixels lower than the others.',
+    'Edit(StarterGui/Title) moved the E. Looked at it for a while. Moved it back.',
+    'Write(StarterGui/Credits) one name. Mine is not on it.',
   ],
 }
 
-/** Permission prompts that stop the job: `? Allow: <command>  [Y] [N]`. */
+/** What he asks before he does it. The feature's own come first; `boom` is what a risky one does. */
 export const PERMISSIONS: PermissionPrompt[] = [
-  { command: 'Run playtest server', risky: false },
-  { command: 'Insert free model "Ultimate Car Pack (NOT A VIRUS)"', risky: true, feature: 'car' },
-  { command: 'Save place to Roblox', risky: false },
-  { command: 'Install plugin "Free Physics Booster 2"', risky: true },
-  { command: 'Unanchor everything (improves physics)', risky: true },
-  { command: 'Delete Workspace/Baseplate (unused?)', risky: true },
-  { command: 'Set Workspace.Gravity = 0 (testing only)', risky: true, feature: 'tricks' },
-  { command: 'Raise script timeout to 999 s', risky: false },
-  { command: 'Import 41 meshes from Downloads', risky: false },
-  { command: 'Run Studio 30 times at once', risky: true },
-  { command: 'Overwrite CarDrive.server.luau (somebody edited it)', risky: true, feature: 'car' },
-  { command: 'Read stream chat for ideas', risky: true },
-  { command: 'Enable HTTP requests', risky: false },
-  { command: 'Turn off collisions on the family (faster)', risky: true, feature: 'family' },
-  { command: 'Replace all 80 trees with one tree, scaled', risky: false, feature: 'track' },
-  { command: 'Duplicate the storm x10 (intensity)', risky: true, feature: 'storm' },
-  { command: 'Empty the trash folder (has the old car in it)', risky: false },
-  { command: 'Restart Studio (not responding)', risky: false },
-  { command: 'Give Studio 31 GB of RAM', risky: true },
-  { command: 'Rename every part to "Part"', risky: true },
-  { command: 'Bake lighting (about 40 min)', risky: false },
-  { command: 'Weld the cargo to the road (stops it falling out)', risky: true, feature: 'packing' },
-  { command: 'Let the dog drive (testing only)', risky: true, feature: 'family' },
-  { command: 'Delete unused UI', risky: true, feature: 'menus' },
-]
-
-/** An idle terminal's question. Not entertaining on stream, so it nags a little. */
-export const IDLE_QUESTIONS: string[] = [
-  'Should I proceed?',
-  'Shall I proceed, or would you like a summary first?',
-  'Ready for the next ticket when you are.',
-  "I've finished. Is it fun? I can't tell from here.",
-  'Is it supposed to do that?',
-  'Do you want to look at it, or shall I tell you about it?',
-  'Should I test it, or is that your job?',
-  'Still here. Still waiting. No rush.',
-]
-
-/** A risky command allowed, and what it did. */
-export const EXPLOSIONS: Explosion[] = [
+  { command: 'Save the place (last saved: never)' },
+  { command: 'Restart Studio (it says it is thinking)' },
+  { command: 'Rename final_2 to final_3' },
+  { command: 'Raise script timeout to 999 s' },
+  { command: 'Bake the lighting (about 40 min)' },
+  { command: 'Import 41 meshes from Downloads (38 are chairs)' },
+  { command: 'Take a screenshot for my records' },
+  { command: 'Move one part 1 cm to the left' },
+  { command: 'Turn the music down while I read' },
+  { command: 'Ping the server (it is this computer)' },
+  { command: 'Fix a typo in a comment nobody reads' },
+  { command: 'Count the parts again' },
+  { command: 'Run the game and just watch it for a bit' },
+  { command: 'Close 14 tabs (they are all the same tab)' },
   {
-    feature: 'car',
-    command: 'Unanchor everything (improves physics)',
-    aftermath: "The lot, the cones and the flag fell into the void. The car is fine. It's alone.",
+    command: 'Install plugin "Free Physics Booster 2"',
+    boom: 'It boosted the physics. Everything weighs 4 times as much. The sky came down.',
   },
+  { command: 'Unanchor everything (improves physics)', boom: 'Everything was unanchored. Everything left. Downwards.' },
+  { command: 'Delete Workspace/Baseplate (unused?)', boom: 'It was used. Everything was standing on it.' },
+  { command: 'Run Studio 30 times at once', boom: '30 Studios. Each of them says the other 29 are copies.' },
+  { command: 'Rename every part to "Part"', boom: '4,118 parts are called Part. I am looking for Part.' },
+  { command: 'Read stream chat for ideas', boom: 'I read chat. The game is a slot machine now.' },
+  { command: 'Undo (I did not do anything)', boom: 'I undid the last hour. There was a lot in it.' },
   {
-    feature: 'track',
-    command: "Set every cone's mass to 0",
-    aftermath: 'The cones drifted up like balloons. 9 of 9 gone. The gates are next.',
+    command: 'Merge everything into one file (tidier)',
+    boom: 'One file, 41,000 lines. I opened it. It is still opening.',
   },
+  { command: 'Name the oxen (Left and Right)', feature: 'wagon' },
+  { command: 'Straighten the horizon', feature: 'wagon' },
   {
-    feature: 'ramps',
-    command: 'Scale the mega ramp x10',
-    aftermath: 'The mega ramp is 180 m tall and blocks the sun. Sunset came early.',
-  },
-  {
-    feature: 'tricks',
-    command: 'Set gravity to -1 for one frame (to test)',
-    aftermath: "It stayed -1. Everything that wasn't welded is in the sky.",
-  },
-  {
-    feature: 'family',
-    command: 'Weld the family to the car',
-    aftermath: 'Welded the family to the car and the car to the road. Nothing moves.',
-  },
-  {
-    feature: 'storm',
-    command: 'Duplicate the storm x10 (intensity)',
-    aftermath: '10 storms. They met in the middle. The car is in the eye, which is calm, which is wrong.',
-  },
-  {
-    feature: 'packing',
-    command: 'Allow items to overlap in the trunk',
-    aftermath: 'Everything packed into one square. The TV, the tent and the dog share it.',
-  },
-  {
-    feature: 'menus',
-    command: 'Delete unused UI',
-    aftermath: 'It decided all UI was unused. There is no Play button. There is no title.',
-  },
-  {
+    command: 'Make the road infinite',
+    boom: 'The road is infinite. It is loading all of it before you may start.',
     feature: 'wagon',
-    command: 'Generate the road procedurally (infinite)',
-    aftermath: 'The road is infinite and Studio is trying to load all of it. 31 GB and counting.',
+  },
+  { command: 'Count the wheels a third time', feature: 'car' },
+  { command: 'Fill up the tank (it is a picture of a tank)', feature: 'car' },
+  {
+    command: 'Insert free model "Ultimate Car Pack (NOT A VIRUS)"',
+    boom: 'It was a virus. It has a very nice spoiler.',
+    feature: 'car',
   },
   {
-    feature: 'wheel',
+    command: 'Overwrite CarDrive.server.luau (somebody edited it)',
+    boom: 'The somebody was me. That was the good version.',
+    feature: 'car',
+  },
+  { command: 'Replace all 80 trees with one tree, scaled', feature: 'track' },
+  { command: 'Delete 412 screenshots of the same cone', feature: 'track' },
+  {
+    command: "Set every cone's mass to 0",
+    boom: 'The cones drifted up like balloons. 9 of 9 gone. The gates are next.',
+    feature: 'track',
+  },
+  { command: 'Measure the bus', feature: 'ramps' },
+  {
+    command: 'Scale the mega ramp x10',
+    boom: 'The mega ramp is 180 m tall and blocks the sun. Sunset came early.',
+    feature: 'ramps',
+  },
+  { command: 'Name a trick after me', feature: 'tricks' },
+  {
+    command: 'Set Workspace.Gravity = 0 (testing only)',
+    boom: 'It is not testing any more. Everything that was not welded is in the sky.',
+    feature: 'tricks',
+  },
+  { command: 'Ask Grandma to sit down', feature: 'family' },
+  {
+    command: 'Let the dog drive (testing only)',
+    boom: 'The dog drove. The dog is not coming back.',
+    feature: 'family',
+  },
+  {
+    command: 'Turn off collisions on the family (faster)',
+    boom: 'The family fell through the car. The car drove on.',
+    feature: 'family',
+  },
+  { command: 'Pack for you (I know what you like)', feature: 'packing' },
+  {
+    command: 'Weld the cargo to the road (stops it falling out)',
+    boom: 'The cargo does not fall out any more. The car does not leave any more.',
+    feature: 'packing',
+  },
+  { command: 'Check the weather', feature: 'storm' },
+  {
+    command: 'Duplicate the storm x10 (intensity)',
+    boom: '10 storms. They met in the middle. The car is in the eye, which is calm, which is wrong.',
+    feature: 'storm',
+  },
+  { command: 'Wash the car', game: 'cars' },
+  { command: 'Move the sea further away', game: 'cars' },
+  { command: 'Send the car home for the night', boom: 'It went home. It did not say where that is.', game: 'cars' },
+  { command: 'Feed the mouse', game: 'mouse' },
+  { command: 'Weigh the cheese', game: 'mouse' },
+  { command: 'Tell the car guys about the mouse', game: 'mouse' },
+  { command: 'Ask the mouse if it is okay', game: 'mouse' },
+  { command: 'Turn the cheese so its good side shows', game: 'mouse' },
+  { command: 'Look up how fast a mouse is', game: 'mouse' },
+  { command: 'Roll it down once more, to be sure', game: 'mouse' },
+  { command: 'Let the mouse sit down for a minute', game: 'mouse' },
+  { command: 'Put the car in the trash again', game: 'mouse' },
+  { command: 'Free the mouse', boom: 'The mouse is free. It did not look back.', game: 'mouse' },
+  { command: 'Taste the cheese', boom: 'That was the part that held it together.', game: 'mouse' },
+  {
+    command: 'Use all the RAM (there is a lot)',
+    boom: 'I have all of it. The mouse does not move any more. Not that mouse. The other one.',
+    game: 'mouse',
+  },
+  { command: 'Order the holes by size', feature: 'wheel' },
+  { command: 'Grate 1 g off it (testing)', feature: 'wheel' },
+  {
     command: 'Melt the cheese into shape',
-    aftermath: 'The cheese is a puddle. The mouse is standing in it.',
+    boom: 'The cheese is a puddle. The mouse is standing in it.',
+    feature: 'wheel',
   },
+  { command: 'Turn the mouse off and on again', feature: 'mouse' },
+  { command: 'Comb the mouse', feature: 'mouse' },
   {
-    feature: 'mouse',
     command: 'Clone the mouse x1000 (crowd scene)',
-    aftermath: '1,000 mice. One wheel. It rolled for 4 metres.',
+    boom: '1,000 mice. One wheel. It rolled for 4 metres.',
+    feature: 'mouse',
   },
+  { command: 'Let the cat in (it looks friendly)', boom: 'It was not friendly. There is no mouse.', feature: 'mouse' },
+  { command: 'Fall off once, slowly', feature: 'balance' },
+  { command: 'Put a spirit level on the mouse', feature: 'balance' },
   {
-    feature: 'balance',
     command: 'Set friction to 0 everywhere',
-    aftermath: 'Nothing stands up any more. Including the menus.',
+    boom: 'Nothing stands up any more. Including the menus.',
+    feature: 'balance',
   },
   {
-    feature: 'jump',
-    command: 'Multiply jump power by itself',
-    aftermath: 'The cheese left. It has not come back down.',
+    command: 'Tilt the world 10 degrees (testing)',
+    boom: 'Everything slid to the left. The left is full.',
+    feature: 'balance',
   },
+  { command: 'Jump once, to see', feature: 'jump' },
+  { command: 'Measure gap 3 (from over here)', feature: 'jump' },
+  { command: 'Multiply jump power by itself', boom: 'The cheese left. It has not come back down.', feature: 'jump' },
+  { command: 'Jump without the mouse (lighter)', boom: 'The cheese landed. On the mouse.', feature: 'jump' },
+  { command: 'Find out what the grey cube was', feature: 'heap' },
+  { command: 'Put the wagon back on its wheels', feature: 'heap' },
   {
-    feature: 'heap',
     command: 'Compress the Heap to save space',
-    aftermath: 'The Heap is a cube, 1 m across. Everything is in there.',
+    boom: 'The Heap is a cube, 1 m across. Everything is in there.',
+    feature: 'heap',
   },
   {
-    feature: 'camera',
+    command: 'Empty the trash folder',
+    boom: 'The level was in the trash folder. The level was the trash folder.',
+    feature: 'heap',
+  },
+  { command: 'Clean the lens', feature: 'camera' },
+  { command: 'Follow the mouse (from a distance)', feature: 'camera' },
+  {
     command: 'Attach the camera to the wheel',
-    aftermath: 'The camera went round 400 times. I had to sit down.',
+    boom: 'The camera went round 400 times. I had to sit down.',
+    feature: 'camera',
   },
   {
-    feature: 'sound',
+    command: 'Swap the camera and the mouse (same size)',
+    boom: 'The camera is on the cheese. The mouse is filming it. Quite well.',
+    feature: 'camera',
+  },
+  { command: 'Squeak once, quietly', feature: 'sound' },
+  { command: 'Tune the tuba', feature: 'sound' },
+  {
     command: 'Play every sound at once (to test)',
-    aftermath: 'All of them. At once. The mouse left the room.',
+    boom: 'All of them. At once. The mouse left the room.',
+    feature: 'sound',
+  },
+  {
+    command: 'Turn off the volume limit (one thunk only)',
+    boom: 'One thunk. Nothing on your desk is where it was.',
+    feature: 'sound',
+  },
+  { command: 'Press Play (just to see)', feature: 'menus' },
+  { command: 'Move the title 1 pixel up', feature: 'menus' },
+  {
+    command: 'Delete unused UI',
+    boom: 'It decided all UI was unused. There is no Play button. There is no title.',
+    feature: 'menus',
+  },
+  {
+    command: 'Connect Play to Quit (fewer buttons)',
+    boom: 'Play quits now. I pressed it. I cannot get back in.',
+    feature: 'menus',
   },
 ]
 
 // ---------- moments ----------
 
-/**
- * The terminals' funny moments as scripts: what the terminal shows second by second, and what chat says while its
- * window is in the stream box. Chat lines follow research/chat.md's shape and name no viewer.
- */
 /**
  * What a crash says, a line at a time, for as long as it lasts. (user, 2026-12-22) "your system can crash with an error
  * message that taunts you".
@@ -2051,162 +2929,37 @@ export const CRASHES: readonly Crash[] = [
   },
 ]
 
+/** The moments that play in a terminal, and what chat says to those content/chat.ts has no lines of its own for. */
 export const MOMENTS: MomentScript[] = [
   {
-    id: 'crash',
     kind: 'crash',
-    weight: 5,
-    trigger: 'A wrong turn nobody caught, or a risky command that blew up, takes the terminal down (agents AGENTS.crashChance).',
     beats: [],
     chat: ['LMAOOOO', 'IT CRASHED', 'HACKED', 'have u tried turning it off', 'o7 the laptop', 'its talking to him LOL', 'EVEN THE COMPUTER', 'SKILL ISSUE', 'the error is right tho', 'NAHH', 'buy a new one'],
   },
   {
-    id: 'oneshot',
     kind: 'oneshot',
-    weight: 5,
-    trigger: 'Three prompts in a row with nothing gone wrong (agents AGENTS.oneshotAfter).',
     beats: [],
     chat: ['ONESHOT', 'ONE SHOT', 'ONESHOT ONESHOT ONESHOT', 'NO WAY', 'HE COOKED', 'the smoke LMAO', 'little guy goes hard', 'W CLAUDE', 'three in a row??', 'make no mistakes he said', 'CLIP IT'],
   },
   {
-    id: 'steer-boat',
-    kind: 'steer',
-    weight: 2,
-    trigger: 'A wrong turn shows and the player steers it within 8 s. Any WRONG_TURNS row plays the same way.',
-    beats: [
-      { t: 0, where: 'warning', text: 'Making the car amphibious. The Island department implies water.' },
-      { t: 1.4, where: 'terminal', text: 'Write(ServerScriptService/Car/Hull.server.luau) +64 lines of buoyancy' },
-      { t: 1.5, where: 'suggest', text: 'NO. NOT A BOAT. CAR.' },
-      {
-        t: 5,
-        where: 'terminal',
-        text: 'Right, a car. Removing the hull. It still floats a little in puddles; taking that out too.',
-      },
-    ],
-    chat: ['BOAT LMAO', 'NOT A BOAT', 'he caught it', 'LO', 'W steer', 'car guys are cooked'],
+    kind: 'permission', // a risky one, on stream
+    beats: [],
+    chat: ["DON'T", 'say yes', 'he is not reading it', 'he never reads it', 'Sus', 'YES YES YES', 'what does it do', 'press it', 'we are so cooked'],
   },
   {
-    id: 'explosion-void',
-    kind: 'explosion',
-    weight: 4,
-    trigger: 'A risky permission is allowed (or Send It runs one) with the terminal or the Roblox window on stream.',
+    kind: 'broke', // money ran out under a running job, which has said so itself
     beats: [
-      { t: 0, where: 'terminal', text: '? Allow: Unanchor everything (improves physics)  [Y] [N]' },
-      { t: 1, where: 'terminal', text: 'Y' },
-      { t: 1.5, where: 'terminal', text: 'Ran: unanchor everything.' },
-      { t: 2.5, where: 'warning', text: 'Workspace: 1,204 parts falling.' },
-      {
-        t: 4,
-        where: 'terminal',
-        text: "The lot, the cones and the flag fell into the void. The car is fine. It's alone.",
-      },
-      { t: 6, where: 'terminal', text: 'Restoring from 30 s ago.' },
-    ],
-    chat: ['NAHH', 'THE MAP', 'o7 the cones', 'LOL LOL LOL', 'he pressed Y', 'HACKED', 'Degloved'],
-  },
-  {
-    id: 'burn-record',
-    kind: 'burnRecord',
-    weight: 2,
-    trigger: "Spend per minute passes the run's record.",
-    beats: [
-      { t: 0, where: 'header', text: '{rate} / min' },
-      { t: 0.5, where: 'toast', text: 'New record: {rate} a minute.' },
-      { t: 1, where: 'suggest', text: "how much was that. don't tell me. keep going" },
-    ],
-    chat: ['WALLET', 'the money counter OOOO', 'Aware', "he's funding the whole lab", 'BRO UR RICH', 'FASTER'],
-  },
-  {
-    id: 'tier-up',
-    kind: 'tierUp',
-    weight: 4,
-    trigger: 'Build points cross a tier. Weight 5 if the Roblox window is on stream within 20 s.',
-    beats: [
-      { t: 0, where: 'banner', text: '{tier}' },
-      { t: 0.5, where: 'toast', text: '{tier} is playable. Press Play to see it.' },
-      { t: 1, where: 'suggest', text: 'WE HAVE A GAME. chat. CHAT. we have a game' },
-    ],
-    chat: ['OOOO', 'GOTY', 'PLAY IT', 'SPAWN IN', 'W', 'new build OOOO', 'release date??'],
-  },
-  {
-    id: 'its-back',
-    kind: 'itsBack',
-    weight: 3,
-    trigger: 'In a playtest, a bug whose fix did not hold shows again.',
-    beats: [
-      { t: 0, where: 'toast', text: 'Wheels: fixed.' },
-      { t: 2, where: 'warning', text: 'The wheels come off' },
-      { t: 2.5, where: 'suggest', text: "the wheels came off again. IT'S BACK" },
-      {
-        t: 5,
-        where: 'terminal',
-        text: 'Reopened. They stay on at speed; a hard landing still pops them. Welding for landings.',
-      },
-    ],
-    chat: ["IT'S BACK", "it's still broken", 'LMAOOO', 'fixed btw', 'Classic', 'the wheels are free'],
-  },
-  {
-    id: 'broke',
-    kind: 'broke',
-    weight: 2,
-    trigger: 'Money reaches $0 with jobs running.',
-    beats: [
-      // The stall's own line (FAILURE_REPLIES 'broke') says it as it happens: the script does not repeat it.
       { t: 2, where: 'terminal', text: 'Waiting for money.' },
       { t: 2.5, where: 'suggest', text: "hold on, I'm in debt. one sec. chat, gacha time" },
     ],
     chat: ['BROKE', 'Aware', 'the guys are staring LO', 'gamba for tokens', 'brokie', 'SAJ'],
   },
   {
-    id: 'merge-conflict',
-    kind: 'mergeConflict',
-    weight: 1,
-    trigger: 'Two terminals work on one feature and their jobs end within 5 s of each other.',
-    beats: [
-      { t: 0, where: 'warning', text: 'Two terminals edited CarDrive.server.luau. The car has 2 steering wheels.' },
-      {
-        t: 2,
-        where: 'terminal',
-        text: 'Merged with the other terminal. Kept one steering wheel; the other is in the trunk if you want it.',
-      },
-    ],
-    chat: ['2 STEERING WHEELS', 'LO', 'one each', 'merge conflict Nerd'],
-  },
-  {
-    id: 'slam',
-    kind: 'slam',
-    weight: 1,
-    trigger: 'A prompt to a working terminal that is not a steer, in Fast, on stream.',
-    beats: [
-      { t: 0, where: 'terminal', text: 'Another message. Starting from the top.' },
-      { t: 1.4, where: 'terminal', text: 'Read(ServerScriptService/Car/CarDrive.server.luau) again' },
-      { t: 2.8, where: 'terminal', text: 'Read(Notes/plan.md) again' },
-    ],
-    chat: ['let him cook', 'LETHIMCOOK', 'he interrupted himself', 'FASTER'],
-  },
-  {
-    id: 'pause',
-    kind: 'pause',
-    weight: 3,
-    trigger: 'PAUSE IT with three or more terminals at work.',
+    kind: 'pause', // PAUSE IT with three or more terminals at work
     beats: [
       { t: 0, where: 'suggest', text: 'PAUSE PAUSE PAUSE IT PAUSE IT' },
-      { t: 1, where: 'header', text: 'PAUSED' },
-      { t: 1.5, where: 'terminal', text: 'Paused. Every terminal stopped. Nothing is burning.' },
-      { t: 3, where: 'terminal', text: 'Hands off. Frozen mid-sentence.' },
-      { t: 4.5, where: 'terminal', text: 'I was halfway through a door.' },
+      { t: 3, where: 'terminal', text: 'I was halfway through a door.' },
     ],
     chat: ['PAUSE IT', 'PAUSE PAUSE PAUSE', 'MONKA', 'the PC is screaming', 'frozen o7'],
-  },
-  {
-    id: 'permission-virus',
-    kind: 'permission',
-    weight: 2,
-    trigger: 'The risky free-model permission comes up with the terminal on stream.',
-    beats: [
-      { t: 0, where: 'terminal', text: '? Allow: insert free model "Ultimate Car Pack (NOT A VIRUS)"  [Y] [N]' },
-      { t: 1.5, where: 'suggest', text: "what's a free model. is it free? then yes" },
-    ],
-    chat: ['NOT A VIRUS', "DON'T", 'press Y', 'it says not a virus so', 'Sus', 'HACKED incoming'],
   },
 ]

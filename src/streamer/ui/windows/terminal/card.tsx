@@ -17,9 +17,12 @@ import { Left, Passes, PromptLine, Tools, handsSay, jobName, turnLeft } from './
 import { useTypist } from './typist'
 import { termState, toolParts } from './view'
 
+/** A plain edit, "Edit(Workspace/Cheese) +12 -3", says nothing. */
+const PLAIN = /\) \+\d+ -\d+$/
+
 /** What Claude is at, in its own words: the last line that says something. */
 function nowOf(t: Terminal): string {
-  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== ''
+  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== '' && !PLAIN.test(l.text)
   const last = [...t.lines].reverse().find(says)
   if (!last) return 'Tell me what to build.'
   const p = last.kind === 'tool' ? toolParts(last.text) : null
