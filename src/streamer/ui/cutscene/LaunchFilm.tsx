@@ -1,12 +1,13 @@
-// The launch film, on his monitor in the dark. It is calm and tasteful until somebody in it asks for a car game.
+// The launch film, on his monitor in the dark. It is calm and tasteful until somebody in it asks for what he
+// is about to make himself: his first game is a wagon.
 // What it says about the real company is true and neutral (a new Claude, and it writes code). No logo, no claim.
 import { cue } from '../audio/engine'
-import { CarGame } from './CarGame'
 import { isStill, useSteps } from './steps'
+import { WagonGame } from './WagonGame'
 
 const LINES = ["There's a new Claude.", 'It writes code.']
-const ASK = 'make me a car game'
-const WAITS = [0, 0.09, 0.07, 0.09, 0.13, 0.07, 0.08, 0.14, 0.07, 0.15, 0.08, 0.06, 0.09, 0.16, 0.07, 0.08, 0.06, 0.08]
+const ASK = 'make me oregon trail'
+const WAITS = [0, 0.09, 0.07, 0.09, 0.12, 0.07, 0.08, 0.13, 0.07, 0.08, 0.06, 0.08, 0.06, 0.07, 0.13, 0.07, 0.08, 0.06, 0.08, 0.07]
 const TYPE_FROM = 4.1
 const KEYS = WAITS.map((_, i) => TYPE_FROM + WAITS.slice(0, i + 1).reduce((a, b) => a + b, 0))
 const ENTER = KEYS[KEYS.length - 1]! + 0.45
@@ -92,7 +93,7 @@ export function LaunchFilm() {
                 </b>
               </div>
             )}
-            {on('world') && <CarGame driving={on('drive')} dropped={on('drop')} won={on('win')} />}
+            {on('world') && <WagonGame driving={on('drive')} dropped={on('drop')} won={on('win')} />}
           </div>
         </div>
       </div>
