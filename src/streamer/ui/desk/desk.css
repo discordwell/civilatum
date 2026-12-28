@@ -132,6 +132,9 @@
 .sm-part.inbox {
   background: var(--sm-porcelain);
 }
+.sm-part.terminal {
+  background: linear-gradient(#0e1a1f, #091216);
+}
 .sm-part-body {
   position: absolute;
   inset: 0;
@@ -172,9 +175,6 @@
 .sm-part.terminal .sm-grip {
   display: none; /* its job line carries it */
 }
-.d1 .sm-grip {
-  display: none;
-}
 .sm-seam {
   position: absolute;
   z-index: 20;
@@ -197,6 +197,11 @@
   filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
   transition: left 260ms var(--sm-ease), top 260ms var(--sm-ease), width 260ms var(--sm-ease), height 260ms var(--sm-ease);
   touch-action: none;
+  /* A press on the air round the face is for what is under it. */
+  pointer-events: none;
+}
+.sm-you svg * {
+  pointer-events: visiblePainted;
 }
 .sm-stream > .sm-mood {
   z-index: 26;
@@ -309,19 +314,30 @@
   padding: 0 14px;
   font-size: var(--t20);
 }
-/* The hands are on it already: the game stays playable, the number stands at its side. */
-.sm-live.dying:has(.sm-last.playing) .sm-part {
+/* The hands are on it already: the game stays playable, and the number stands beside it, or clear of its readouts. */
+.sm-live.dying:has(.sm-last.playing) .sm-part.focus {
   filter: grayscale(0.85);
 }
 .sm-last.playing {
+  flex-direction: column;
   align-items: flex-start;
-  padding: 5% 0 0 3%;
+  gap: calc(var(--sh) * 0.05);
+  padding: calc(var(--sh) * 0.07) 0 0 calc(var(--sw) * 0.03);
 }
 .sm-last.playing > b {
-  font-size: calc(var(--sh) * 0.3);
+  font-size: calc(var(--sh) * 0.36);
+}
+.sm-last.playing.alone {
+  left: 24%;
+  flex-direction: row;
+  gap: calc(var(--sw) * 0.02);
+  padding: calc(var(--sh) * 0.05) 0 0;
+}
+.sm-last.playing.alone > b {
+  font-size: calc(var(--sh) * 0.26);
   text-shadow: 0 4px 30px #000;
 }
-.sm-last.playing > div {
+.sm-last.playing.alone > div {
   text-shadow: 0 2px 12px #000;
 }
 
@@ -625,6 +641,7 @@
 .sm-desk.alt .sm-tile > :not(.sm-num),
 .sm-desk.alt .sm-tile.mail::before,
 .sm-desk.alt .sm-standby,
+.sm-desk.alt .d1-lesson,
 .sm-desk.alt .sm-guest,
 .sm-desk.alt .sm-bar > :not(.sm-bar-gear) {
   filter: brightness(0.4) saturate(0.8);

@@ -84,7 +84,7 @@
   position: absolute;
   left: 50%;
   top: 57%;
-  /* Its own width, not the half board right of left: 50%, so -50% centres it and banner.ts measures it whole. */
+  /* Its own width, not the half board right of left: 50%, so -50% centres it. */
   width: max-content;
   translate: -50% -50%;
   text-align: center;
@@ -97,7 +97,7 @@
   font-weight: 900;
   font-style: italic;
   font-stretch: 125%;
-  font-size: calc(clamp(28px, 10cqw, 68px) * var(--gg-fit, 1));
+  font-size: clamp(28px, 10cqw, 68px);
   line-height: 0.9;
   letter-spacing: -0.02em;
   -webkit-background-clip: text;
@@ -111,7 +111,7 @@
   margin-top: 6px;
   padding: 3px 14px 5px;
   border-radius: 999px;
-  font-size: calc(clamp(16px, 4.6cqw, 32px) * var(--gg-fit, 1));
+  font-size: clamp(16px, 4.6cqw, 32px);
   font-weight: 850;
   font-stretch: 110%;
   color: #fff;

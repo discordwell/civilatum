@@ -197,7 +197,7 @@
     word-spacing: 2px;
   }
 }
-.sm-emote-chat.sm-chat-col {
+aside.sm-emote-chat {
   position: static;
   padding: 0 14px 12px;
 }

@@ -12,6 +12,20 @@ const base = process.argv[2] ?? 'http://localhost:5421/'
 const SIZES = (process.argv[3] ?? '1100x650,1280x720,1440x900,1920x1080,2560x1080').split(',').map((s) => s.split('x').map(Number))
 const LEAST = 12
 
+/** What a terminal shows, by hand: its longest question, its longest wrong turn, a crash; and the lights. */
+const HAND = `
+  const T = s.agents.terminals
+  const job = T.find((t) => t.job)?.job
+  const calm = () => { s.lights.on = null; for (const t of T) { t.scene = null; if (t.job) t.job.pass.ask = t.job.pass.turn = null } }
+  const work = (t) => (t.job ??= structuredClone(job))
+  const ask = (t, command = 'Overwrite CarDrive.server.luau (somebody edited it)') => { work(t).pass.turn = null; t.job.pass.ask = { at: 0, command, risky: false, state: 'asking', waited: 0 } }
+  const turn = (t) => { work(t).pass.ask = null; t.job.pass.turn = { id: 'voices-opera', at: 0, state: 'showing', left: 9 }; t.prompt = { text: 'NO SINGING. TEN LINES. TALKING.', kind: 'steer', rung: 'caps', feature: t.feature, at: 0 } }
+  const light = (feeling) => { s.lights.on = { feeling, cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 } }
+  const show = (pane) => { act({ type: 'desk/show', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
+  const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
+  const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
+`
+
 /** Each desk: a fixture, and what is done to its state before a look. */
 const DESKS = [
   ['midRun', 'half and half', "act({ type: 'desk/layout', slot: 1 })"],
@@ -29,6 +43,23 @@ const DESKS = [
   ['agents', 'four terminals and mail', "act({ type: 'agents/open' }); act({ type: 'desk/layout', slot: 3 }); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a terminal typed into', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/focus', pane: 'term:2' }); for (let i = 0; i < 9; i++) act({ type: 'agents/mash', term: 2, keys: 1 })"],
   ['agents', 'a permission prompt', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/air', pane: 'gacha', zone: 'fill' }); const j = s.agents.terminals.find((t) => t.job); for (const t of s.agents.terminals) { t.job = structuredClone(j.job); t.job.pass.turn = null; t.job.pass.ask = { at: 0, command: ['Restart Studio (not responding)', 'Import 41 meshes from Downloads', 'Delete the old road and everything on it'][t.id % 3], risky: false, state: 'asking', waited: 0 } }"],
+  ['agents', 'one of three terminals fills it', "calm(); term('term:1')"],
+  ['agents', 'three terminals and mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' })"],
+  ['agents', 'a question beside the mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' }); ask(T[1])"],
+  ['agents', 'a wrong turn beside the mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' }); turn(T[1])"],
+  ['agents', 'questions and turns in the row', "calm(); show('gacha'); ask(T[0]); turn(T[1]); ask(T[2])"],
+  ['agents', 'a question on half the stream', "calm(); layout(1, 'term:1'); ask(T[0])"],
+  ['agents', 'a wrong turn on half the stream', "calm(); layout(1, 'term:1'); turn(T[0])"],
+  ['agents', 'a light over a question', "calm(); layout(1, 'term:1'); ask(T[0]); light('angry')"],
+  ['agents', 'a light over a prompt', "calm(); term('term:1'); light('happy')"],
+  ['agents', 'a crash', "calm(); layout(1, 'term:1'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
+  ['agents', 'a crash in the row', "calm(); show('gacha'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
+  ['agents', 'a guest at the door', "calm(); show('deadwatch'); s.guests.meter = 100"],
+  ['lateRun', 'a question over your face', "layout(2, 'term:1'); ask(T[0])"],
+  ['lateRun', 'a wrong turn over your face', "layout(2, 'term:1'); turn(T[0])"],
+  ['lateRun', 'a light over a narrow terminal', "layout(2, 'term:1'); ask(T[0]); light('happy')"],
+  ['lateRun', 'a light with both sides wanted', "layout(2, 'roblox'); ask(T[0]); light('angry')"],
+  ['jackpot', 'the jackpot', ''],
   ['playtest', 'a playtest', ''],
   ['playtest', 'a playtest fills', "act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })"],
   ['playtest', 'a playtest beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
@@ -87,6 +118,26 @@ function look(least) {
       if (r.bottom > card.getBoundingClientRect().bottom + 1) say(x, 'out of its card')
     })
   }
+  // Everything in the work row is there to be read and pressed.
+  const row = document.querySelector('.sm-row-work')?.getBoundingClientRect()
+  for (const el of document.querySelectorAll('[data-row]')) if (row && el.getBoundingClientRect().height < row.height * 0.26) out.push(`a strip in the row: ${el.dataset.row}`)
+  const state = window.streamer.getState()
+  const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
+  if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
+  // What a terminal asks is whole.
+  for (const el of document.querySelectorAll('.sm-place.ask .big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
+  for (const el of document.querySelectorAll('.tm-card')) {
+    const over = el.closest('.tm-log').getBoundingClientRect().top - el.getBoundingClientRect().top
+    if (over > 2) say(el, `a question cut by ${Math.round(over)} px`)
+  }
+  // Your face, but for the air beside its shoulders, lies over nothing the hands are at.
+  const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
+  if (you)
+    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-mood.worn')) {
+      const r = el.getBoundingClientRect()
+      const air = you.width * 0.14
+      if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')
+    }
   const s = document.querySelector('.sm-stream')?.getBoundingClientRect()
   if (s && Math.abs(s.width / s.height - 16 / 9) > 0.01) out.push(`the stream is ${s.width}x${s.height}`)
   // Whole and never a hole: the parts on the stream meet, and end where it ends.
@@ -116,7 +167,7 @@ for (const [width, height] of SIZES) {
       await page.evaluate(() => document.fonts.ready)
       open = fixture
     }
-    await page.evaluate(`(() => { const { act, getState, refresh } = window.streamer; const s = getState(); ${set}; refresh() })()`)
+    await page.evaluate(`(() => { const { act, getState, refresh } = window.streamer; const s = getState(); ${HAND}; ${set}; refresh() })()`)
     await page.waitForTimeout(700)
     const found = await page.evaluate(look, LEAST)
     bad += found.length

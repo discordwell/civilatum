@@ -8,10 +8,13 @@
   position: absolute;
   inset: 0;
 }
-/* Leaves and plumes stand higher than the face's box. Below, the stream's edge cuts the shoulders. */
+/* Leaves and plumes stand higher than the face's box. Below and at the outer side the stream's edge cuts it. */
 svg[data-cut] {
   overflow: visible;
-  clip-path: inset(-40% 0 0 0);
+  clip-path: inset(-40% 0 0 -40%);
+}
+.sm-you.left svg[data-cut] {
+  clip-path: inset(-40% -40% 0 0);
 }
 [data-cut] [data-room],
 [data-cut] [data-part^='spark'],
@@ -101,6 +104,31 @@ svg[data-cut] {
   font-stretch: 125%;
   line-height: 1;
   white-space: nowrap;
+}
+.sm-mood.over {
+  right: auto;
+  transform: translateX(-50%);
+  transition: left 260ms var(--sm-ease);
+}
+/* A sign on your chest, as wide as your shoulders at the most. */
+.sm-mood.worn {
+  --type: min(var(--t32), calc(var(--over) * 0.092));
+  top: auto;
+  bottom: 2%;
+  gap: calc(var(--type) * 0.4);
+  height: calc(var(--type) * 1.7);
+  padding: 0 calc(var(--type) * 0.42);
+  border-radius: calc(var(--type) * 0.4);
+  font-size: var(--type);
+}
+.sm-mood.worn .sm-ring {
+  width: var(--type);
+  height: var(--type);
+}
+.sm-mood.worn .sm-cap {
+  height: calc(var(--type) * 1.25);
+  min-width: calc(var(--type) * 1.1);
+  font-size: calc(var(--type) * 0.75);
 }
 .sm-mood.happy {
   --ink: #0b7a49;

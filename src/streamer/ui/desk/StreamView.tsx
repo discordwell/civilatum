@@ -19,7 +19,7 @@ import { bodyFor } from '../windows/registry'
 import { Hand, Num } from './AltKeys'
 import { useGrid } from './grid'
 import type { Lift } from './Row'
-import { besideFace, faceBox, faceCut, faceSide, peopleWide, slots, underFace } from './stream'
+import { faceBox, faceCut, peopleWide, roomIn, signOnChest, slots } from './stream'
 import type { Form, Slot } from './stream'
 
 const BodyHost = memo(function BodyHost({ pane, form, focused }: { pane: PaneId; form: Form; focused: boolean }) {
@@ -38,8 +38,7 @@ function Part({ s, slot, alt, onLift }: { s: GameState; slot: Slot; alt: boolean
   const { pane } = slot
   const focused = s.desk.focus === pane
   const face = pane === 'facecam'
-  const beside = besideFace(s, slot)
-  const cover = underFace(s, slot)
+  const { left, right, cover } = roomIn(s, slot)
   // The number stands clear of your face.
   const mid = cover ? (cover.x > slot.w / 2 - cover.w ? cover.x / 2 : (cover.x + cover.w + slot.w) / 2) : slot.w / 2
   return (
@@ -54,7 +53,7 @@ function Part({ s, slot, alt, onLift }: { s: GameState; slot: Slot; alt: boolean
       }}
       onMouseDown={face ? (e) => e.preventDefault() : undefined}
     >
-      <div className="sm-part-body" style={beside}>
+      <div className="sm-part-body" style={{ left, right }}>
         <BodyHost pane={pane} form={slot.form} focused={focused} />
       </div>
       <span className="sm-grip" data-grip>
@@ -77,11 +76,17 @@ function Standby({ s }: { s: GameState }) {
   )
 }
 
-/** Chat walks out: the seconds left, and the key that wins it back. */
-function Last({ s, left }: { s: GameState; left: number }) {
+/** Chat walks out: the seconds left, and the key that wins it back. Once that is played, over the other thing on the stream. */
+function Last({ s, left, parts }: { s: GameState; left: number; parts: Slot[] }) {
   const on = handsOnGame(s) === 'deadwatch'
+  const other = on ? parts.find((p) => p.pane !== 'deadwatch') : undefined
   return (
-    <div className={`sm-last${on ? ' playing' : ''}`} role="alert" data-leaving>
+    <div
+      className={`sm-last${on ? ' playing' : ''}${on && !other ? ' alone' : ''}`}
+      style={other && { left: other.x, right: 'auto', width: other.w }}
+      role="alert"
+      data-leaving
+    >
       <b>{Math.ceil(left)}</b>
       <div>
         <p>Chat is leaving</p>
@@ -128,7 +133,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
         {shownOn(s.desk).length === 0 && <Standby s={s} />}
         {parts.length === 2 && s.clock.day > 1 && <span className="sm-seam" style={{ left: parts[1]!.x }} onPointerDown={onSeam} />}
         {peopleWide(s, g) > 0 && <CallColumn s={s} width={peopleWide(s, g)} />}
-        {left !== null && <Last s={s} left={left} />}
+        {left !== null && <Last s={s} left={left} parts={parts} />}
       </div>
       <i className="mark tl" />
       <i className="mark tr" />
@@ -136,7 +141,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
       <i className="mark br" />
       {faceCut(s) && (
         <div
-          className={`sm-you ${faceSide(s)}`}
+          className={`sm-you${face.x === 0 ? ' left' : ''}`}
           style={{ left: face.x, top: face.y, width: face.w, height: face.h }}
           data-pane="facecam"
           onPointerDown={(e) => onLift(e, 'facecam')}
@@ -147,7 +152,7 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
           <Num pane="facecam" />
         </div>
       )}
-      {faceCut(s) && left === null && <Mood s={s} />}
+      {faceCut(s) && left === null && <Mood s={s} over={face} worn={signOnChest(s)} />}
     </main>
   )
 }

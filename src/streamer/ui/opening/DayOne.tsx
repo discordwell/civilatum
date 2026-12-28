@@ -5,11 +5,12 @@ import { playedBefore, rememberPlayed, useChannel } from '../../identity/record'
 import { LESSONS, lessonOf } from '../../sim/systems/intro'
 import type { GameState } from '../../sim/types'
 import { Desk } from '../desk/Desk'
+import { useAlt } from '../desk/useAlt'
 import { dress } from '../live/LiveScreen'
 import { Interest, Live, Money, Senses, Viewers } from '../live/TopBar'
 import { act } from '../store'
 import { FaceCheck } from './FaceCheck'
-import { Lesson } from './Lesson'
+import { Learned, Lesson } from './Lesson'
 import { SetUp } from './SetUp'
 import './opening.css'
 
@@ -19,6 +20,7 @@ export function DayOne({ s }: { s: GameState }) {
     if (learned) rememberPlayed()
   }, [learned])
   const live = s.clock.phase === 'live'
+  const alt = useAlt(live && !s.clock.paused)
   const lesson = lessonOf(s)
   const goLive = (): void => act({ type: 'clock/goLive' })
   const { className, style } = dress(s)
@@ -27,7 +29,9 @@ export function DayOne({ s }: { s: GameState }) {
       <Desk
         s={s}
         bar={<Bar s={s} />}
-        under={live ? <Lesson s={s} /> : <span />}
+        alt={alt}
+        under={!live ? <span /> : learned ? undefined : <Lesson s={s} />}
+        lead={<Learned />}
         over={live ? <FaceCheck s={s} /> : <SetUp onReady={goLive} />}
       />
     </div>

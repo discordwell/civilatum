@@ -63,7 +63,7 @@ existed you can still brute-force it." Each day has three phases.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or log
    out.
-3. **The night**, on the same grid: the clip of the day where the stream was, one line about the day, how far the game and
+3. **The night**, on the same grid: the clip of the day where the stream was (your bored face on a day with none), one line about the day, how far the game and
    the next guest have come, and the day's receipt where chat was, with what you talked, faced, answered and missed under
    the money (day 1's has the money only). The clip is the biggest moment viewers saw, with the face you had: a big win, a
    match's end, a crash and ONESHOT play again. **Go live** (Enter) starts the next day.
@@ -235,7 +235,8 @@ The live screen is one desk at the size of the browser window, right from 1000x6
 - **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
   game a still picture, the mail a closed envelope. Your own game's says when it is new, how much of it is built, and near
   the end how many of its features are stamped. With more things the games and the mail share a place, and with three
-  terminals they fold into small squares. The mail opens there as a letter.
+  terminals they fold into small squares. The mail opens there as a letter; a terminal that asks beside it is a whole
+  card. On day 1 the line that teaches is there, and after the lessons the games.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
   camera, the sound and the clock.
@@ -251,7 +252,8 @@ does to the thing in hand.
 
 **The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
 warms; under 20 the colour drains out of everything; at 0 the seconds left stand on the stream a third of its height, with
-the one key that saves it. A light floods the wall, and your face grows for it.
+the one key that saves it. A light floods the wall, and your face grows for it, over whatever nobody needs then: never over
+what has the keys, a question, a big win or a crash. With one of those on both halves it stays small.
 
 The four layouts:
 
@@ -288,16 +290,17 @@ and can open up to four, for nothing.
 
 **The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
-HUD, so it never passes for a playtest; a line over the Play button says Enter starts a playtest (on the Baseplate,
-that there is nothing on the plate yet), and flashes when W, A, S, D or an arrow is pressed there. A playtest that
-ends leaves its report there, headed "Playtest over". A build that comes out while you play an older one waits for the
-end of the playtest: until then the window, its title and chat are the old one's, and a toast says the new one is there.
+HUD, so it never passes for a playtest. W, A, S, D or an arrow pressed there says big on the picture that Enter starts
+one. A playtest that ends leaves its report there, headed "Playtest over". A build that comes out while you play an older
+one waits for the end of the playtest: until then the window, its title and chat are the old one's, and a toast says the
+new one is there.
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug. On the cheese the height and the falls stand over the picture and nothing else does,
 till the test's last 15 seconds. Words report one too: say what broke, or "bug", and while chat has your keys the
 Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
-recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops. When VIBESLOP is fully built,
+recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes
+with the pointer at that corner. When VIBESLOP is fully built,
 **Publish** (P) waits beside **Play**. Publishing ends the run, so with every feature stamped P asks once, in a box just
 above the Publish button, and a second P while it shows publishes. With a feature still to stamp, P says how many are
 missing.
@@ -562,6 +565,8 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+Up, Down | It gets more or less of the stream it shares: a third, a half, two thirds. |
 | Alt+Backspace, Alt+M | It goes off the stream. Alt+M closes the letter too. |
 | Alt+Shift+1 to 4 | Apply a layout. |
+| Alt+F, Alt+P | Fast, and PAUSE IT, for every terminal. |
+| Alt+T, Alt+C | Type or mash the prompts; another terminal. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest's line is open there, T answers it instead, playing or not. |
