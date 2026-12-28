@@ -65,7 +65,8 @@ existed you can still brute-force it." Each day has three phases.
    out.
 3. **The night**, on the same grid: the clip of the day where the stream was, one line about the day, how far the game and
    the next guest have come, and the day's receipt where chat was, with what you talked, faced, answered and missed under
-   the money. **Go live** (Enter) starts the next day.
+   the money (day 1's has the money only). The clip is the biggest moment viewers saw, with the face you had: a big win, a
+   match's end, a crash and ONESHOT play again. **Go live** (Enter) starts the next day.
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
@@ -156,10 +157,10 @@ most and what to press: a game idle on stream ("Gacha Gamblor idle while you typ
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
-microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel (the next
+microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel ("Chat wants a bigger ball": the next
 bet is `]` away and the money can stand it), Deadwatch that chat misses, or another source that would hold chat better
 than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While you
-drive a playtest, a line whose key would take your hands to another window names no key and says "after the drive"; T
+drive a playtest, a line whose key would take your hands to another window names no key and says "after the test"; T
 and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing. A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
 reason that lasts; while it is up, falling stays a reason until interest rises. With no such reason, the same place says
 why the stream does well while you play Deadwatch to an excited chat: "Deadwatch excitement", a bar of what is left of
@@ -226,12 +227,14 @@ The live screen is one desk at the size of the browser window, right from 1000x6
 
 - **The stream**, 16:9, by far the biggest thing. One thing fills it, or two share it side by side, half and half or two
   thirds and a third; it never has a hole. Your face is cut out over its bottom corner, and what is under it makes room:
-  a log writes round it, a slot machine stands beside it, Deadwatch moves its gun's readout. What chat gets from a source
+  a log writes round it, a slot machine stands beside it, Deadwatch moves its gun's readout, the mouse rolls beside it. A
+  game with a third of the stream has no room to give, so the face is on the other side then. What chat gets from a source
   goes by its share of the stream, your face aside. Before anything is on it, it says "This is streaming." (user,
   2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
 - **Chat** beside it, always whole. What waits on you and private notices take their place in it.
 - **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
-  game a still picture, the mail a closed envelope. With more things the games and the mail share a place, and with three
+  game a still picture, the mail a closed envelope. Your own game's says when it is new, how much of it is built, and near
+  the end how many of its features are stamped. With more things the games and the mail share a place, and with three
   terminals they fold into small squares. The mail opens there as a letter.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
@@ -265,7 +268,7 @@ anyway**.
 **Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. On the stream it shows the
 feature it is on, a bar of the prompt's three passes with the seconds left, the log, and the line you type; as a card in the
 work row, the same without the log. The prompt line holds a suggested prompt in xQc's voice. In **Type** you type it letter
-by letter, in **Mash** any keys fill it. Enter sends it. A short prompt is a shout and a long one a ramble, and \ swaps
+by letter, in **Mash** any keys fill it; the run's first prompt takes any key either way. A suggestion stays while its feature needs work. Enter sends it. A short prompt is a shout and a long one a ramble, and \ swaps
 between them. A longer prompt is a stronger brief, and a ramble also makes fewer wrong turns. The switches (Type, Shout,
 **Fast**, **PAUSE IT**, another terminal) stand under the line while it has the keys, and come with the pointer otherwise.
 Things that want you take the terminal in big type:
@@ -290,7 +293,8 @@ that there is nothing on the plate yet), and flashes when W, A, S, D or an arrow
 ends leaves its report there, headed "Playtest over".
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
-within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
+within a few seconds of seeing a bug. On the cheese the height and the falls stand over the picture and nothing else does,
+till the test's last 15 seconds. Words report one too: say what broke, or "bug", and while chat has your keys the
 Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
 recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops. When VIBESLOP is fully built,
 **Publish** (P) waits beside **Play**. Publishing ends the run, so with every feature stamped P asks once, in a box just
@@ -328,7 +332,7 @@ ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto s
 spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes,
 on average. Its odds are dealt from a shuffled deck of tickets, so each deck's worth of drops holds every bin's exact
 share. Bigger bets open as your fans grow and stay open; a new channel can already bet $500 a ball, and its machine
-starts at $100. The bet says what it is to this chat ("bores chat", "chat wants more", "chat loves it"), and the edge
+starts at $100. The bet says what it is to this chat ("too small for this crowd", "fine", "BIG", "overkill"), and the edge
 under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
 so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There
 actually is an upgrade that makes Claude auto-spin for you.") is a button on the machine once you can afford it. Claude
@@ -552,7 +556,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+Shift+1 to 4 | Apply a layout. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
-| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
+| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest's line is open there, T answers it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |

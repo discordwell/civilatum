@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, the new desk and the mouse in one game, and small things the testers asked for
+
+- **What**: the two entries below, merged. The milestone bonus has no clock of 60 seconds, it is due by midnight like other
+  mail. A call-out (T) counts while Claude Auto-Spin drops the balls. An idle terminal keeps its suggestion while the feature
+  still needs work, Enter works on what it says, and two idle terminals suggest different features. The clip of the day needs
+  no reaction. The rate beside the money leaves out what is bought once.
+- **Why**: eight testers, 2026-12-28 (`units/README.md`, "Small things").
+- **Expect**: nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the mouse's entry): best 5 6 5 ->
+  5 5 6, expert 6 6 6 -> 6 6 7, keys 8 8 8 -> 8 8 8, person 8 9 9 -> 8 8 9, brute 12 11 11 -> 11 11 11, weak 12 11 10 -> 11 11 11.
+- **What happened**:
+
 ## 2026-12-27: Streamer Mode, the mouse: nine tiers, and the car games deleted on the way
 
 - **What**: `TIERS` is nine, at 0, 300, 700, 1,200, 2,000, 3,000, 4,700, 7,200 and 10,000 points (seven, at 0, 300, 1,000, 2,500,
