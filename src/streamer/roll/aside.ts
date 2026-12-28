@@ -11,6 +11,9 @@ const HALF = 1.5
  * stands right over your head, this share of its height, and he is over that too. */
 const OVER = { x: -0.46, size: 14.6, note: 0.15 }
 
+/** He rolls over your face, because there is no room beside it. */
+export const overFace = ({ face }: Look) => !!face && face.w > WIDE
+
 /**
  * Your face lies over a corner of the picture. On the whole stream he rolls beside it. On half of it he would lose the way
  * ahead to that, so there he rolls over it; and while he falls he swings out beside it, so that one sees what catches him.
@@ -18,8 +21,9 @@ const OVER = { x: -0.46, size: 14.6, note: 0.15 }
  */
 export function aside() {
   let dx = 0, dy = 0
-  return <P extends Place>(p: P, falls: boolean, { face }: Look, aspect: number, time: number): P => {
-    const tight = !!face && face.w > WIDE
+  return <P extends Place>(p: P, falls: boolean, look: Look, aspect: number, time: number): P => {
+    const { face } = look
+    const tight = overFace(look)
     const size = tight ? Math.max(p.size, OVER.size) : p.size
     let { x, y } = p
     if (face && tight && !falls) [x, y] = [OVER.x, Math.max(y, 1 - 2 * (face.y - OVER.note * face.h))]

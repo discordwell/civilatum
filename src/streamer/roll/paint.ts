@@ -115,7 +115,7 @@ export function painter(canvas: HTMLCanvasElement) {
       }
       const { width, height } = canvas
       const shot = eye(s, width, height, look)
-      fitPicture(shot, s, width / height, look.px)
+      fitPicture(shot, s, width / height, look)
       const test = s.course === 'test'
       m.clear()
       rain.clear()

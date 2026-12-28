@@ -4,6 +4,7 @@ import { camera, onPicture } from './camera'
 import { courseOf, floor, gapAt } from './course'
 import { startAt, step } from './engine'
 import { begin } from './fall'
+import { fitPicture } from './heap/picture'
 import { point } from './model'
 import { FEEL, PACE } from './tuning'
 
@@ -107,10 +108,12 @@ it('after a fall there is a place for him and for the cheese behind him', () => 
 // On half the stream, with your face in the corner, he saw 4 m of the way ahead and a suitcase half a second before it hit (2026-12-28).
 it('your face leaves him 10 m of the way ahead on half the stream', () => {
   const [w, h] = [527, 593]
-  for (const left of [0, w - 224]) for (const x of [5, 75, 128, 160, 195, 220, 235]) {
+  for (const left of [0, w - 224]) for (const x of [5, 60, 75, 128, 160, 195, 201, 206, 212, 220, 236, 241]) {
     const s = startAt({ seed: 7 }, x)
     const c = courseOf(s)
-    const shot = camera()(s, w, h, { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } })
+    const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
+    const shot = camera()(s, w, h, look)
+    fitPicture(shot, s, w / h, look)
     for (let ahead = 0; ahead <= 10; ahead += 0.5) {
       const p = onPicture(shot, point(c, x + ahead, floor(c, x + ahead) + 0.5))
       const seen = p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
