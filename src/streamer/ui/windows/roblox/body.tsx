@@ -10,7 +10,7 @@ import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
-import { ceremony, playtestInput, publishable, shownTier, stampable, stampTimes } from '../../../sim/systems/build'
+import { ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
@@ -112,8 +112,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [keys])
-  // He rolled onto the button at the top and all of it is tested: once the last stamp is down it asks as the first P does.
-  const asks = over !== null && over.goalReached && publishable(s) && s.clock.sec - over.at >= (stampTimes(over).at(-1) ?? 0)
+  // He rolled onto the button at the top and all of it is tested: it asks as the first P does, once SHIP IT has had its second.
+  const asks = over !== null && over.goalReached && publishable(s) && s.clock.sec - over.at >= lineAt(over) + 1
   useEffect(() => {
     if (asks) askPublish()
   }, [asks])
@@ -244,7 +244,10 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
   const grown = grownOver(s, pane) && form !== 'whole'
   const cover = camCover(s, pane)
   const asked = useAsked()
-  const ready = publishable(s) && !pt && (!over || asked)
+  // Once it has asked over the stamps of a playtest, Publish stays there.
+  const askedOver = useRef<number | null>(null)
+  if (over && asked) askedOver.current = over.at
+  const ready = publishable(s) && !pt && (!over || askedOver.current === over.at)
   return (
     <div className={`sm-roblox${pt ? ' playing' : ''}${ready ? ' ready' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : LEAST_BESIDE)}>
       {on ? (
