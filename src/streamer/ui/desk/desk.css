@@ -775,17 +775,17 @@
   color: #ff9d57;
 }
 
-/* Spin is gold only while the machine has the keys. */
-.sm-part.gacha:not(.focus) .gg-spin {
+/* Spin is gold only while the machine has the keys and nothing else is loud. */
+.sm-part.gacha:is(:not(.focus), .hushed) .gg-spin {
   color: #ffd98a;
   background: rgba(255, 200, 90, 0.14);
   box-shadow: inset 0 0 0 1px rgba(255, 210, 120, 0.35);
 }
-.sm-part.gacha:not(.focus) .gg-ten {
+.sm-part.gacha:is(:not(.focus), .hushed) .gg-ten {
   color: #ffb0df;
   background: rgba(255, 100, 190, 0.14);
   box-shadow: inset 0 0 0 1px rgba(255, 140, 210, 0.3);
 }
-.sm-part.gacha:not(.focus) .gg-spin::after {
+.sm-part.gacha:is(:not(.focus), .hushed) .gg-spin::after {
   display: none;
 }

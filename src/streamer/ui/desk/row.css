@@ -562,11 +562,11 @@
 .sm-yesno .no {
   box-shadow: inset 0 0 0 2px rgba(214, 236, 240, 0.35);
 }
-:is(.sm-place.loud, .tm-card) .yes {
+:is(.sm-place, .tm-card).loud .yes {
   color: #fff;
   background: var(--sm-ink);
 }
-:is(.sm-place.loud, .tm-card) .no {
+:is(.sm-place, .tm-card).loud .no {
   box-shadow: inset 0 0 0 2px var(--sm-ink);
 }
 

@@ -88,10 +88,13 @@ interface CardProps {
   most: number
 }
 
+const paneOf = (t: Terminal): TermId => `term:${t.id as 1 | 2 | 3 | 4}`
+/** Of all that asks, on the stream and off it, one is loud (live/loud.ts); the others are outlines. */
+const loudCard = ({ s, t }: CardProps): string => (loudOf(s) === paneOf(t) ? ' loud' : '')
+
 /** The key that brings the keys here, on the one request that is loud. */
-function KeyHere({ s, t, keys }: CardProps) {
-  const pane: TermId = `term:${t.id as 1 | 2 | 3 | 4}`
-  return !keys && loudOf(s) === pane ? <kbd className="sm-cap">{keyCap(pane)}</kbd> : null
+function KeyHere(p: CardProps) {
+  return !p.keys && loudCard(p) ? <kbd className="sm-cap">{keyCap(paneOf(p.t))}</kbd> : null
 }
 
 /** The wrong turn on screen: what the agent is doing, big, and the seconds left to shout it down. */
@@ -100,7 +103,7 @@ function TurnCard(p: CardProps) {
   const turn = showingTurn(t.job)!
   const row = WRONG_TURNS.find((w) => w.id === turn.id)
   return (
-    <div className="tm-card turn" role="alert">
+    <div className={`tm-card turn${loudCard(p)}`} role="alert">
       <span className="tm-card-head">
         Wrong turn <em>{Math.ceil(turn.left)} s</em>
         <KeyHere {...p} />
@@ -117,7 +120,7 @@ function TurnCard(p: CardProps) {
 function AskCard(p: CardProps) {
   const { t, keys, most } = p
   return (
-    <div className="tm-card ask" role="alert">
+    <div className={`tm-card ask${loudCard(p)}`} role="alert">
       <span className="tm-card-head">
         Allow?
         <KeyHere {...p} />

@@ -1,7 +1,7 @@
 // Does everything on Streamer Mode's live screen fit where it is drawn, at the window sizes players have? In a real
 // browser, at eight sizes, over the desks a run passes through and every pair the stream can show, it says which text is
-// under 12 pixels or cut, what leaves the window, and what lies over chat; then whether a game goes blank while it
-// changes size. It exits 1 if it finds any.
+// under 12 pixels or cut, what leaves the window, what lies over chat and what is loud at once; then whether a game goes
+// blank while it changes size, and whether a key gets past the card of a window too small. It exits 1 if it finds any.
 //
 //   npx vite --port 5421 &
 //   node scripts/fit-streamer.mjs http://localhost:5421/ [1440x900,1280x720]
@@ -145,6 +145,8 @@ function look(least) {
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
   if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
+  const loud = document.querySelectorAll('.sm-place.loud, .tm-card.loud, .sm-mood')
+  if (loud.length > 1) out.push(`loud at once: ${[...loud].map((x) => x.className).join(' and ')}`)
   // What a terminal asks is whole.
   for (const el of document.querySelectorAll('.sm-place.ask .big, .tm-big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
   for (const el of document.querySelectorAll('.tm-card')) {
@@ -234,6 +236,20 @@ for (const game of ['gacha', 'roblox', 'deadwatch']) {
   if (blank > 0) (bad++, console.log(`${game}: ${blank} of ${seen} pictures blank while it changed size`))
   else if (seen < 3) console.log(`${game}: too slow here to see it change size`)
 }
+// Regression (deskcheck4): behind the card of a window too small, Esc started the stream again, and Tab and Enter ended the day.
+await page.goto(`${base}?game=streamer&fixture=midRun&seed=7&voice=fake&speech=fake&camera=fake`)
+await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
+await page.setViewportSize({ width: 900, height: 560 })
+await page.waitForSelector('text=Too small')
+const clock = () => page.evaluate(() => { const { phase, paused, sec } = window.streamer.getState().clock; return `${phase} ${paused} ${sec}` })
+const waits = await clock()
+for (const key of ['Escape', 'Alt+KeyG', 'Alt+Digit1', 'a', 'Tab', 'Tab', 'Tab']) await page.keyboard.press(key)
+await page.waitForTimeout(400)
+if ((await clock()) !== waits) (bad++, console.log(`behind the card of a window too small the stream went from ${waits} to ${await clock()}`))
+await page.focus('text=Play anyway')
+await page.keyboard.press('Enter')
+await page.waitForTimeout(400)
+if (!(await clock()).startsWith('live false')) (bad++, console.log(`Play anyway left the stream ${await clock()}`))
 await browser.close()
 console.log(bad ? `${bad} found` : 'everything fits')
 process.exit(bad ? 1 : 0)
