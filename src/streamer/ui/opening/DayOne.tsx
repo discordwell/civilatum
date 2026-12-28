@@ -12,7 +12,7 @@ import { fmtInt } from '../format'
 import { dress } from '../live/LiveScreen'
 import { Clock, Interest, Live, Money, Senses, Viewers } from '../live/TopBar'
 import { act } from '../store'
-import { Lesson } from './Lesson'
+import { Lesson, teaching } from './Lesson'
 import { SetUp } from './SetUp'
 import './opening.css'
 
@@ -24,13 +24,14 @@ export function DayOne({ s }: { s: GameState }) {
   const live = s.clock.phase === 'live'
   const alt = useAlt(live && !s.clock.paused)
   const lesson = lessonOf(s)
-  // Once everything is said, the game takes the line's room. Off the stream, it waits there.
+  // While there is nothing to say, the game has the line's room. Off the stream, once everything is said, it waits there.
   const over = live && lessonsOver(s)
   const playing = shownOn(s.desk).some(isGamePane)
+  const fills = live && playing && !teaching(s)
   useLayoutEffect(() => {
-    fillDesk(over && playing)
+    fillDesk(fills)
     return () => fillDesk(false)
-  }, [over && playing])
+  }, [fills])
   const goLive = (): void => act({ type: 'clock/goLive' })
   const { className, style } = dress(s)
   return (

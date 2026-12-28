@@ -73,6 +73,9 @@ function saysNow(s: GameState, lesson: LessonId | null): Says | null {
   }
 }
 
+/** There is a line to read. */
+export const teaching = (s: GameState): boolean => saysNow(s, lessonOf(s)) !== null
+
 export function Lesson({ s }: { s: GameState }) {
   const lesson = lessonOf(s)
   // The Say box offers the name's line as it is asked for.
