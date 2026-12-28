@@ -68,7 +68,9 @@ export function paintSpot(c: CanvasRenderingContext2D, g: Geo, o: LeverNow): voi
   const t = o.now - o.hiredAt
   const on = span(t, 0, 0.25) * (1 - span(t, HIRE_SEC - 0.5, HIRE_SEC))
   c.fillStyle = `rgba(13, 2, 30, ${DIM * on})`
-  c.fillRect(-g.beyond.left, 0, g.beyond.left + g.w + g.beyond.right, g.h)
+  // Past both ends of the canvas, wherever the board stands on it.
+  const wide = g.beyond.left + g.w + g.beyond.right
+  c.fillRect(-wide, 0, 3 * wide, g.h)
   const at = placed(g, o)
   const cx = at.x - (SHELF.w - SHELF.him) * at.k
   c.save()

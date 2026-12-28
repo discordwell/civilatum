@@ -101,6 +101,22 @@ function shelfAt(w: number, ux: number, vy: number, top: number, face: Geo['face
   throw new Error('unreachable')
 }
 
+/** The board keeps this clear of what stands before it, and of the view's edge. */
+const CLEAR = 6
+
+/**
+ * How far the board steps aside for what stands before it (GachaView's cover), so that its last cup can be seen: as far
+ * as it has room.
+ */
+export function sidestep(g: Geo, cover: { x: number; w: number } | null): number {
+  if (!cover) return 0
+  const right = cover.x + cover.w / 2 > g.cx
+  const cups = (BINS.length / 2) * g.ux
+  const over = cups + CLEAR - (right ? cover.x - g.cx : g.cx - cover.x - cover.w)
+  const room = g.w / 2 - cups - railOut(g) - CLEAR
+  return (right ? -1 : 1) * Math.max(0, Math.min(over, room))
+}
+
 export const px = (g: Geo, x: number): number => g.cx + x * g.ux
 
 /** Rows above the rims scale by `vy`; below them the fall squeezes into the bins' fixed height. */
@@ -159,6 +175,9 @@ export function tileRect(g: Geo, i: number): { x: number; y: number; w: number; 
   return { x, y: g.tile, w: px(g, b.right) - inset - x, h: g.tileH }
 }
 
+/** How far outside the cups the rails stand. */
+const railOut = (g: Geo): number => g.pegR * 2.6 + 3
+
 /** The board's outline, from under his chin out to the bins and down their outer sides. */
 function outline(g: Geo, off: number): [number, number][] {
   const side = (s: number): [number, number][] => [
@@ -172,8 +191,7 @@ function outline(g: Geo, off: number): [number, number][] {
 /** The glass, the rails and every peg but the last row (paintCups): what only changes with the size. */
 export function paintStatic(c: CanvasRenderingContext2D, g: Geo): void {
   c.clearRect(0, 0, g.w, g.h)
-  const off = g.pegR * 2.6 + 3
-  const line = outline(g, off)
+  const line = outline(g, railOut(g))
   // His light on the wall behind him.
   const aura = c.createRadialGradient(g.face.x, g.face.y, g.face.r * 0.8, g.face.x, g.face.y, g.face.r * 2.6)
   aura.addColorStop(0, 'rgba(255, 150, 70, 0.5)')

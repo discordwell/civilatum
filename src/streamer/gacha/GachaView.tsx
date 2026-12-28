@@ -11,7 +11,7 @@ import { BINS, FALL_SEC, JACKPOT_HALF, Y_FLOOR, ballAt, ballPath } from './board
 import type { BallPath } from './board'
 import {
   BALL_COLORS, SLOT_LOOK, ballSprite, ballY, falling, geometry, glowColumn, makeProps, paintCoins, paintCups, paintLastPegs, paintPops, paintSign,
-  paintSparks, paintStatic, pegSpots, popLife, px, py, signBox, spit, tileRect,
+  paintSparks, paintStatic, pegSpots, popLife, px, py, sidestep, signBox, spit, tileRect,
 } from './draw'
 import type { Coin, Geo, Hit, PegSpot, Pop, Props, Spark } from './draw'
 import { drawHost, knockBy, landed, newHost, spat, stepHost } from './host'
@@ -68,8 +68,8 @@ export interface GachaViewProps {
    */
   keys?: boolean
   /**
-   * What stands before the view (the desk's face, as large as it is now), in its pixels: the buttons and the big win's words
-   * keep clear.
+   * What stands before the view (the desk's face, as large as it is now), in its pixels: the buttons, the big win's words and,
+   * where it has the room, the board keep clear.
    */
   cover?: Cover | null
   /** The desk hangs a sign over the view's top (a light's): the machine's name makes way for it. */
@@ -129,6 +129,8 @@ const priced = (w: number, size: Size): boolean => size !== 'compact' && w >= (s
 /** Seconds the board must sit empty before its lights start to run. */
 const INVITE_AFTER = 2.5
 const SINK_SEC = 0.28
+/** How quickly the board steps aside for the cover, by the second: about as your face grows (desk.css .sm-you). */
+const STEP = 14
 
 const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -157,6 +159,8 @@ interface Scene {
   coins: Coin[]
   pops: Pop[]
   host: Host | null
+  /** How far the board stands from its place, making way for the cover. */
+  aside: number
   /** When Claude, bought while this was open, comes up; and whether his tune is still to play. */
   hiredAt: number
   tune: boolean
@@ -170,7 +174,7 @@ interface Scene {
 }
 
 function newScene(): Scene {
-  return { geo: null, layer: null, sprites: [], props: null, pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], coins: [], pops: [], host: null, hiredAt: -Infinity, tune: false, knocked: 0, t: NaN, perf: 0, busyAt: 0 }
+  return { geo: null, layer: null, sprites: [], props: null, pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], coins: [], pops: [], host: null, aside: 0, hiredAt: -Infinity, tune: false, knocked: 0, t: NaN, perf: 0, busyAt: 0 }
 }
 
 export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function GachaView(props, ref) {
@@ -215,11 +219,11 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const board = boardRef.current
     if (!g || !w || !board) return null
     const r = tileRect(g, ballPath({ pathId: w.pathId, slot: w.slot, nearMiss: false }).bin)
-    return { x: board.offsetLeft + r.x + r.w / 2, y: board.offsetTop + r.y + r.h / 2 }
+    return { x: board.offsetLeft + sceneRef.current.aside + r.x + r.w / 2, y: board.offsetTop + r.y + r.h / 2 }
   }, [])
   const [box, setBox] = useState({ w: 520, h: 620 })
   const size = sizeOf(box.w, box.h)
-  const [head, setHead] = useState<Geo['face'] | null>(null)
+  const [geo, setGeo] = useState<Geo | null>(null)
   const [idle, setIdle] = useState(false)
   const [banner, setBanner] = useState<{ id: number; amount: number } | null>(null)
   const [refusal, setRefusal] = useState<{ id: number; count: SpinCount; text: string } | null>(null)
@@ -260,7 +264,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       scene.layer = layer
       scene.pegs = pegSpots(g)
       scene.props = makeProps(g)
-      setHead(g.face)
+      setGeo(g)
       scene.sprites = BALL_COLORS.map((col) => ballSprite(g, col))
     }
     const ro = new ResizeObserver(rebuild)
@@ -435,6 +439,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       scene.knocked = knock
 
       if (!g || !scene.layer) return
+      const aside = sidestep(g, p.cover ?? null)
+      scene.aside = still || Math.abs(aside - scene.aside) < 0.5 ? aside : scene.aside + (aside - scene.aside) * (1 - Math.exp(-dt * STEP))
       // He is up there in the big win while it plays.
       const away = p.show ? Math.min(1, (now - p.show.at) / 0.3) * (1 - Math.max(0, (now - p.show.at - 14.4) / 0.5)) : 0
       draw(ctx, g, scene, host, now, real, { invite: nowIdle && !still, still, hand: now < scene.hiredAt ? 'none' : handRef.current, away: Math.max(0, Math.min(1, away)) })
@@ -533,6 +539,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const autoNeeds = props.autoNeeds ?? bet
   const starved = auto === true && wallet !== undefined && wallet < autoNeeds
   handRef.current = auto === undefined ? 'none' : starved ? 'broke' : auto ? 'pulls' : 'rests'
+  const head = geo?.face
   const logo = head && logoBy(box.w, head)
   const beside = besideCover(box.w, cv)
   const cap = (key: string) => caps && <kbd className="gg-cap">{key}</kbd>
@@ -551,7 +558,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         {logo && (
           <div
             className={`gg-logo${logo.narrow ? ' gg-logo-narrow' : ''}${show || props.signOver ? ' gg-logo-off' : ''}`}
-            style={{ fontSize: logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32 }}
+            style={{ fontSize: logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32, translate: `${sidestep(geo, cv)}px -50%` }}
           >
             <b>Gacha</b>
             <b>Gamblor</b>
@@ -672,7 +679,7 @@ function draw(
 ): void {
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.clearRect(0, 0, c.canvas.width, c.canvas.height)
-  const left = Math.round(g.beyond.left * g.dpr)
+  const left = Math.round((g.beyond.left + s.aside) * g.dpr)
   c.drawImage(s.layer!, left, 0)
   c.setTransform(g.dpr, 0, 0, g.dpr, left, 0)
   const watch = watched(g, s, now)

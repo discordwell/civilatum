@@ -28,14 +28,13 @@
 .gg button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ---------- the logo ---------- */
-/* One word either side of his head: GachaView sets its height, its size and the gap for him. */
+/* One word either side of his head: GachaView sets its height, its size, the gap for him and how far they step aside. */
 .gg-logo {
   position: absolute;
   left: 0;
   right: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  translate: 0 -50%;
   font-weight: 900;
   font-stretch: 125%;
   font-style: italic;
@@ -43,7 +42,7 @@
   line-height: 1.1;
   white-space: nowrap;
   pointer-events: none;
-  transition: opacity 200ms;
+  transition: opacity 200ms, translate 260ms var(--sm-ease, ease-out);
 }
 .gg-logo-off { opacity: 0; }
 .gg-logo b {
