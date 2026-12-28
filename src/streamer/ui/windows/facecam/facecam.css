@@ -126,9 +126,9 @@ svg[data-cut] {
   transform: translateX(-50%);
   transition: left 260ms var(--sm-ease);
 }
-/* A sign on your chest, as wide as your shoulders at the most. */
+/* A sign on your chest, no wider than your head: the prompt line ends there. */
 .sm-mood.worn {
-  --type: min(var(--t32), calc(var(--over) * 0.092));
+  --type: min(var(--t32), calc(var(--over) * 0.085));
   top: auto;
   bottom: 2%;
   gap: calc(var(--type) * 0.4);

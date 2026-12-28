@@ -272,6 +272,9 @@
   font-family: var(--sm-font);
   font-stretch: 100%;
 }
+.sm-place.tm-whole:not(.loud) {
+  color: var(--sm-text);
+}
 .sm-place.tm-whole.loud {
   box-shadow: 0 0 60px -6px rgba(255, 200, 60, 0.55);
 }
