@@ -75,8 +75,7 @@ export function keyDriver(opts: KeyDriverOptions): (s: DriveState) => DriveInput
   /** The up key was held when the car left the ground: it must come up before it flips anything. */
   let heldOff = false
   let nextPress = 0
-  /** When the person will press Enter on the title, or 1 on the open card. */
-  let startAt: number | null = null
+  /** When the person will press 1 on the open card. */
   let answerAt: number | null = null
   /** How late this person sees the game just now, in ticks; it wanders a little every half second. */
   let delay = Math.round(react * 60)
@@ -133,10 +132,6 @@ export function keyDriver(opts: KeyDriverOptions): (s: DriveState) => DriveInput
     const before = wishes[Math.max(0, wishes.length - 1 - delay - 6)]!
     const out = (extra: Partial<DriveInput> = {}): DriveInput => ({ ...keysInput(keys), ...extra })
 
-    if (s.phase === 'title') {
-      startAt ??= tick + Math.round(between(0.8, 1.5) * 60)
-      return out({ start: tick >= startAt })
-    }
     if (s.phase === 'pack') {
       // One packing key per press, as fast as a person reads the grid and hits the next arrow.
       if (tick < nextPress) return out()

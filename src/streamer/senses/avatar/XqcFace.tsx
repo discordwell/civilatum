@@ -6,7 +6,7 @@
 // writes the changed attributes straight onto the elements, so a camera's 30 readings a second never re-render React.
 import { useEffect, useId, useMemo, useRef } from 'react'
 import { PARTS, paint, type Paint, type PartId } from './paint'
-import { restingMotion, rigTarget, stepRig, type RigMotion } from './rig'
+import { counterLean, restingMotion, rigTarget, stepRig, type RigMotion } from './rig'
 import type { FaceMood, FaceVoice, PoseFeed, PoseInput } from './types'
 
 export type XqcFaceProps = {
@@ -127,7 +127,9 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       if (frozen !== undefined || !motion) motion = restingMotion(target)
       else stepRig(motion, target, (now - last) / 1000)
       last = now
-      apply(paint(motion.at, t, { still: reduce?.matches ?? false }))
+      const next = paint(motion.at, t, { still: reduce?.matches ?? false })
+      if (cut) next.who.transform = `translate(${counterLean(motion.at.roll + motion.at.slump * 4, 120).toFixed(1)} 0) ${next.who.transform}`
+      apply(next)
     }
     raf = requestAnimationFrame(frame)
     return () => {

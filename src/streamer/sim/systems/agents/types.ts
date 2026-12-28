@@ -70,7 +70,7 @@ export interface PromptLine {
   text: string
   kind: PromptKind
   rung: Rung
-  feature: FeatureId | null // what it is about; a different ticket picks a new line while nothing is typed
+  feature: FeatureId | null // what it is about, and what Enter works on while that needs work
   at: number // characters typed: the cursor in text
 }
 

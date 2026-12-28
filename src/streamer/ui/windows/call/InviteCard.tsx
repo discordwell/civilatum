@@ -34,7 +34,7 @@ export function InviteCard({ s, loud }: { s: GameState; loud: boolean }) {
         {INBOX_TEXT.invite.title}
         <em>{t === 'tomorrow' ? '' : fmtTimer(t)}</em>
       </span>
-      <div className="two">
+      <div className="sm-yesno">
         <button className="yes" onClick={answer(true)}>
           {label('accept')}
           <kbd className="sm-cap">{altCap('Y')}</kbd>

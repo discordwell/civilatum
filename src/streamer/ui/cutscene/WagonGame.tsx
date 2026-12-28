@@ -1,23 +1,23 @@
-// The car game Claude makes in the launch film: a small block world that is slightly wrong (a tree on its head, one
-// wheel too big, a finish line somebody spelled in a hurry), and a road that ends where the world does.
+// The Oregon Trail Claude makes in the launch film: a small block world that is slightly wrong (a tree on its head, one
+// wheel too big, a finish line somebody spelled in a hurry), and a trail that ends where the world does.
 import type { ReactNode } from 'react'
 
 /** Pixels per block, and where the world's far corner sits in the film's 1120 x 630. */
 const K = 62
-const OX = 478
-const OY = 180
+const LEFT = 478
+const TOP = 180
 const C = K * 0.866
 const S = K * 0.5
 type P3 = [x: number, y: number, z: number]
-const at = ([x, y, z]: P3): [number, number] => [OX + (x - y) * C, OY + (x + y) * S - z * K]
+const at = ([x, y, z]: P3): [number, number] => [LEFT + (x - y) * C, TOP + (x + y) * S - z * K]
 const poly = (...ps: P3[]): string => ps.map((p) => at(p).map((v) => v.toFixed(1)).join(',')).join(' ')
 
 type Shades = [top: string, left: string, right: string]
 const GRASS: Shades = ['#74cf5b', '#8a5f3c', '#6f4a2e']
 const LEAF: Shades = ['#4fb04a', '#37913a', '#2b7a31']
 const WOOD: Shades = ['#a4703f', '#8a5b31', '#6f4825']
-const RED: Shades = ['#ff6257', '#e8372f', '#bd2320']
-const GLASS: Shades = ['#ff7d73', '#bfeaff', '#93d3f2']
+const OX: Shades = ['#b5623a', '#97492a', '#7a381f']
+const HORN: Shades = ['#fffaf0', '#f0e4cc', '#d8c8a8']
 const POST: Shades = ['#ffffff', '#e9eef0', '#c7d0d4']
 
 /** A box from its low corner. Only its top and the two sides that face the viewer are drawn. */
@@ -58,26 +58,48 @@ function Wheel({ x, z, r }: { x: number; z: number; r: number }) {
   )
 }
 
-/** The car, its rear corner on the ground at (x, y) of whatever it is drawn in. */
-export function Car({ x, y }: { x: number; y: number }) {
+/** The canvas over the wagon, end on: across the bed, and up. */
+const HOOP: [y: number, z: number][] = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+  const a = (Math.PI * i) / 6
+  return [0.5 - 0.5 * Math.cos(a), 0.72 + 0.62 * Math.sin(a)]
+})
+const CANVAS = ['#d9ceb4', '#efe6cf', '#fffaf0', '#fffdf6', '#f3ead4', '#e4d9bf']
+
+/** The wagon and its one ox, its rear corner on the ground at (x, y) of whatever it is drawn in. */
+export function Wagon({ x, y }: { x: number; y: number }) {
+  const end = HOOP.map(([a, z]): P3 => [1.3, a, z])
   return (
-    <g transform={`translate(${x} ${y}) scale(1.25) translate(${-OX} ${-OY})`}>
-      <Box from={[0, 0, 0.26]} size={[1.75, 1, 0.42]} c={RED} />
-      {[0.12, 0.64].map((y0) => (
-        <polygon
-          key={y0}
-          points={poly([1.75, y0, 0.42], [1.75, y0 + 0.24, 0.42], [1.75, y0 + 0.24, 0.6], [1.75, y0, 0.6])}
-          fill="#fff3a8"
-        />
+    <g transform={`translate(${x} ${y}) scale(1.25) translate(${-LEFT} ${-TOP})`}>
+      <Box from={[0, 0, 0.36]} size={[1.3, 1, 0.36]} c={WOOD} />
+      <g strokeWidth="1" strokeLinejoin="round">
+        {CANVAS.map((c, i) => {
+          const [a, b] = [HOOP[i]!, HOOP[i + 1]!]
+          return <polygon key={c} points={poly([0, a[0], a[1]], [1.3, a[0], a[1]], [1.3, b[0], b[1]], [0, b[0], b[1]])} fill={c} stroke={c} />
+        })}
+        <polygon points={poly(...end)} fill="#c9b894" />
+        <polygon points={poly(...HOOP.map(([a, z]): P3 => [1.3, 0.5 + (a - 0.5) * 0.74, 0.72 + (z - 0.72) * 0.74]))} fill="#4b3a2a" />
+      </g>
+      <Box from={[1.3, 0.46, 0.42]} size={[0.5, 0.08, 0.08]} c={WOOD} />
+      {[1.78, 2.2].map((x0) => (
+        <g key={x0}>
+          <Box from={[x0, 0.28, 0]} size={[0.14, 0.14, 0.3]} c={OX} />
+          <Box from={[x0, 0.6, 0]} size={[0.14, 0.14, 0.3]} c={OX} />
+        </g>
       ))}
-      <Box from={[0.3, 0.1, 0.68]} size={[0.85, 0.8, 0.42]} c={GLASS} />
-      <Wheel x={0.4} z={0.4} r={0.42} />
-      <Wheel x={1.4} z={0.2} r={0.2} />
+      <Box from={[1.72, 0.24, 0.28]} size={[0.68, 0.54, 0.46]} c={OX} />
+      <Box from={[2.36, 0.2, 0.86]} size={[0.1, 0.1, 0.2]} c={HORN} />
+      <Box from={[2.36, 0.3, 0.46]} size={[0.32, 0.42, 0.4]} c={OX} />
+      <Box from={[2.36, 0.72, 0.86]} size={[0.1, 0.1, 0.2]} c={HORN} />
+      {[0.38, 0.58].map((y0) => (
+        <polygon key={y0} points={poly([2.68, y0, 0.66], [2.68, y0 + 0.07, 0.66], [2.68, y0 + 0.07, 0.75], [2.68, y0, 0.75])} fill="#1b2023" />
+      ))}
+      <Wheel x={0.4} z={0.42} r={0.42} />
+      <Wheel x={1.1} z={0.2} r={0.2} />
     </g>
   )
 }
 
-export function CarGame({ driving, dropped, won }: { driving: boolean; dropped: boolean; won: boolean }) {
+export function WagonGame({ driving, dropped, won }: { driving: boolean; dropped: boolean; won: boolean }) {
   const [cx, cy] = at([0.3, 2.1, 0])
   const [bx, by] = at([7.25, 3.72, 2.02])
   return (
@@ -87,13 +109,9 @@ export function CarGame({ driving, dropped, won }: { driving: boolean; dropped: 
         <Box from={[0, 0, -0.6]} size={[8, 4.9, 0.6]} c={GRASS} />
       </Pop>
       <Pop i={1}>
-        <polygon points={poly([0, 1.9, 0], [8, 1.9, 0], [8, 3.6, 0], [0, 3.6, 0])} fill="#59626b" />
-        {[0.4, 1.9, 3.4, 4.9].map((x) => (
-          <polygon
-            key={x}
-            points={poly([x, 2.68, 0], [x + 0.8, 2.68, 0], [x + 0.8, 2.82, 0], [x, 2.82, 0])}
-            fill="#fff"
-          />
+        <polygon points={poly([0, 1.9, 0], [8, 1.9, 0], [8, 3.6, 0], [0, 3.6, 0])} fill="#b98a4e" />
+        {[2.25, 3.05].map((y) => (
+          <polygon key={y} points={poly([0, y, 0], [8, y, 0], [8, y + 0.16, 0], [0, y + 0.16, 0])} fill="#9a6e39" />
         ))}
       </Pop>
       <Pop i={2}><Tree x={0.7} y={0.75} /></Pop>
@@ -105,7 +123,7 @@ export function CarGame({ driving, dropped, won }: { driving: boolean; dropped: 
       <Pop i={5}>
         <g className={driving ? 'nm-drive' : ''}>
           <g className={dropped ? 'nm-drop' : ''}>
-            <Car x={cx} y={cy} />
+            <Wagon x={cx} y={cy} />
           </g>
         </g>
       </Pop>

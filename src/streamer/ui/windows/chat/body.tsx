@@ -215,7 +215,7 @@ function RainbowCard({ r, now, s }: { r: Rainbow; now: number; s: GameState }) {
       <Ring rainbow left={(r.until - now) / (r.until - r.at)} />
       <TalkBar done={r.talk / CHAT.shoutTalkSec} />
       <div className="sm-ask-main">
-        <b className="sm-rb">{r.name}</b>
+        <b className="sm-rb" style={{ ['--n' as string]: r.name.length }}>{r.name}</b>
         <small data-nofit>
           <Words text={r.text} at={{ seed: s.seed, id: r.id }} />
         </small>

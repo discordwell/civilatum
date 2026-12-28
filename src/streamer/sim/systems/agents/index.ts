@@ -8,7 +8,7 @@ import { emit } from '../../util'
 import { feedAudience } from '../audience'
 import { addPane } from '../desk'
 import { TIERS } from '../../../builds'
-import { bugsOf, unstamped } from '../build'
+import { bugsOf, publishable, unstamped } from '../build'
 import { notePromptKey } from '../senses'
 import {
   agentMoment,
@@ -16,6 +16,7 @@ import {
   codeAtWork,
   codeTyped,
   guestBrief,
+  nextUp,
   resuggest,
   showingTurn,
   slam,
@@ -23,7 +24,6 @@ import {
   steer,
   termOf,
   tickJobs,
-  ticketFor,
   working,
 } from './jobs'
 import { AGENTS } from './tuning'
@@ -31,7 +31,7 @@ import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
 import { eventReply, lettersToSend, print, promptPower, rambleOf } from './words'
 
 export { AGENTS }
-export { burnRate, jobLeft, nextSlamSec, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
+export { burnRate, jobLeft, leaveGone, nextSlamSec, nextUp, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
 export { lettersToSend, promptPower } from './words'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')
@@ -125,7 +125,7 @@ export const agentsSystem: System = {
   onEvent(s, ev) {
     if (ev.type === 'build/tier') {
       // A new build: one idle terminal's next suggestion cheers it, and Claude says it is playable.
-      const t = s.agents.terminals.find((x) => !x.job && x.prompt.at === 0) ?? s.agents.terminals[0]
+      const t = speaker(s)
       if (!t) return
       const line = eventReply(s, 'tierUp', { tier: TIERS[ev.tier]!.title, left: unstamped(s).length }, ev.tier)
       if (line) print(t, line, 'reply')
@@ -140,9 +140,15 @@ export const agentsSystem: System = {
         const t = onIt ?? s.agents.terminals[0]
         if (t) print(t, `IT'S BACK. Reopened: the fix covered one case, not the one you drove.`, 'error')
       }
+      const t = speaker(s)
+      if (t && ev.stamped.length > 0 && publishable(s)) print(t, 'Every feature is clean. It is ready.', 'reply')
     }
   },
 }
+
+/** The Claude that has a word on the whole project: one with nothing to do. */
+const speaker = (s: GameState): Terminal | undefined =>
+  s.agents.terminals.find((x) => !x.job && x.prompt.at === 0) ?? s.agents.terminals[0]
 
 /** What chat sees of the code now: at work (with the audience's grace after), or a prompt being typed (none after). */
 const feedCode = (s: GameState): void => feedAudience(s, { codeCan: codeAtWork(s), codeTyping: codeTyped(s) })
@@ -237,7 +243,7 @@ function send(s: GameState, t: Terminal): void {
     else slam(s, t)
     return
   }
-  const feature = ticketFor(s, t)
+  const feature = nextUp(s, t)
   // A fix typed for a bug fixed meanwhile says so.
   if (!feature) return refuse(s, t.id, `${p.kind === 'fix' ? 'That bug is fixed already. ' : ''}Nothing left to build.`)
   const chars = p.at

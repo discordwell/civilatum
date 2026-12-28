@@ -46,7 +46,8 @@ export function faceNow(s: GameState): FaceNow {
   const talking = live && (v.talking || saying !== null)
   const level = v.config.mic === 'off' ? 0 : v.voice.level
   const yell = said.yell || (live && v.voice.yell && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec)
-  const deadAir = live && v.silentSec >= SENSES.deadAirSec && saying === null
+  // Nobody in the chair is not silent there, and the face lesson has the place over his head.
+  const deadAir = live && v.expr !== 'away' && s.lights.on?.cue !== 'lesson' && v.silentSec >= SENSES.deadAirSec && saying === null
   const called = calloutLine(s)
   // Between the end of a line and the end of its air the mouth rests: it moves with the voice that reads.
   const aloud = talking && v.config.mic !== 'off' ? Math.max(level, 0.2) : called !== null ? SAY_TALK : 0
@@ -64,7 +65,7 @@ export function faceNow(s: GameState): FaceNow {
     voice: { talk: saying ? said.talk : aloud, yell },
     label: `This is you: ${LABEL[v.expr]}`,
     bubble,
-    // A keyboard player's face drifts to bored unless they tap; gone quiet while playing, T talks.
-    hint: live && !v.config.camera && v.expr === 'bored' ? 'faces' : deadAir && v.config.mic === 'off' && handsPlaying(s) ? 'talk' : null,
+    // A keyboard player's face drifts to bored unless they tap; gone quiet while playing, T talks. A light's sign has its key.
+    hint: live && !v.config.camera && v.expr === 'bored' && !s.lights.on ? 'faces' : deadAir && v.config.mic === 'off' && handsPlaying(s) ? 'talk' : null,
   }
 }

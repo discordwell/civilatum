@@ -77,11 +77,11 @@ export const bigWinOn = (s: GameState): BigWin | null => (showOn(s.gacha.bigWin,
  * viewers who saw the ball (`seen`). A Legendary's show needs them too, and gives way to a light that is already on;
  * the Jackpot plays whatever else is going on, but leaves the face lesson its lights.
  */
-function bigWin(s: GameState, d: GachaDrop, seen: boolean): void {
+function bigWin(s: GameState, win: BigWin, seen: boolean): void {
   const g = s.gacha
-  if (!isBig(d.slot) || !earnsShow(g.bigWin, d.slot, s.clock.sec)) return
-  if (d.slot === 'legendary' && (!seen || s.lights.on)) return
-  g.bigWin = bigWinOf(d, d.slot, s.clock.sec)
+  if (!earnsShow(g.bigWin, win.slot, s.clock.sec)) return
+  if (win.slot === 'legendary' && (!seen || s.lights.on)) return
+  g.bigWin = win
   if (seen && s.lights.on?.cue !== 'lesson') light(s, 'happy', 'bigWin')
 }
 
@@ -94,8 +94,10 @@ function landBalls(s: GameState): void {
     const big = heat >= GACHA.bigHeat
     const size = moment === 0 ? 0 : Math.abs(moment) + (big ? 1 : heat < GACHA.smallHeat ? -1 : 0)
     const kind = d.nearMiss ? 'near miss' : d.slot
+    const win = isBig(d.slot) ? bigWinOf(d, d.slot, s.clock.sec) : null
     const seen = size > 0 && openMoment(s, { kind, valence: moment > 0 ? 1 : -1, size, source: 'gacha' })
-    bigWin(s, d, seen)
+    if (win && seen && win.amount > (s.gacha.best?.amount ?? 0)) s.gacha.best = win
+    if (win) bigWin(s, win, seen)
     if (big && s.audience.share.gacha > 0) emit(s, { type: 'gacha/bigBall', lost: Math.max(0, d.bet - d.payout) })
   }
 }
@@ -132,6 +134,7 @@ export const gachaSystem: System = {
       auto: true,
       handAt: null,
       bigWin: null,
+      best: null,
       broke: false,
     }
   },
@@ -147,6 +150,7 @@ export const gachaSystem: System = {
     m.rate = { v: 0, at: null }
     s.gacha.handAt = null
     s.gacha.bigWin = null
+    s.gacha.best = null
     openBets(s)
   },
   tick(s) {

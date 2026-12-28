@@ -326,12 +326,15 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
 }
+.sm-rainbow .sm-ask-main {
+  container-type: inline-size;
+}
+/* Whole, however long: it is what you say. */
 .sm-rainbow b {
   display: block;
-  font-size: var(--t20);
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: min(var(--t20), calc(152cqi / var(--n)));
+  line-height: calc(var(--t20) * 1.25);
+  white-space: nowrap;
 }
 .sm-shout {
   padding: 6px 11px;

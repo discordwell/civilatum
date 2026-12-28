@@ -3,7 +3,6 @@
 import {
   ALERT_TEXT,
   BURSTS,
-  BUILD_BY_TIER,
   DEADWATCH_BACK_CHAT,
   DEADWATCH_LOST_CHAT,
   DEADWATCH_WON_CHAT,
@@ -18,6 +17,8 @@ import {
   STREAM_MOMENT_CHAT,
 } from '../../../content/chat'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
+import { buildOfTier } from '../../../builds'
+import type { Tier } from '../../../builds'
 import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import { dayOne } from '../../dayOne'
@@ -251,7 +252,7 @@ function stakeAside(s: GameState): Aside | null {
   return gasps ? { odds, lines: STAKE_CHAT.big } : null
 }
 
-export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.tier, 0, BUILD_BY_TIER.length - 1)]!
+export const buildOf = (s: GameState) => buildOfTier(s.audience.inputs.tier as Tier).id
 
 /** The step of SILENCE_CHAT chat is on in the silence under way: -1 while the quiet is still free (silence.ts). */
 export const wonderStep = (c: ChatState): number => Math.min(c.asked, SILENCE_CHAT.steps.length) - 1
@@ -279,8 +280,11 @@ function feedLine(s: GameState): void {
   else {
     const src = topic(s)
     const aside = src === 'deadwatch' ? excitedAside(s) : src === 'gacha' ? stakeAside(s) : null
-    const own = aside && chance(s, aside.odds) ? unsaid(s, aside.lines, { amount: s.gacha.bet }) : null
-    say(s, own ?? fill(s, pick(s, sayable(s, scene(s, src)[moodOf(s)]))))
+    const beside = aside && chance(s, aside.odds) ? sayable(s, aside.lines) : []
+    const own = beside.length > 0 ? unsaid(s, beside, { amount: s.gacha.bet }) : null
+    const lines = sayable(s, scene(s, src)[moodOf(s)])
+    const words = lines.filter((l) => !l.includes(' '))
+    say(s, own ?? unsaid(s, lines, {}) ?? fill(s, pick(s, words.length > 0 ? words : lines)))
   }
 }
 

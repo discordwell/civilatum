@@ -1,13 +1,13 @@
-// The Roblox window: VIBESLOP's current build (builds.md 2; look.md 4 and 9). With no playtest it runs
-// the build on autopilot, so the window is worth putting on stream, with a Play button bottom-left (the top-left is the
-// build's own HUD, the top-right the facecam's corner). Play starts a playtest: the current tier's build with exactly
+// The Roblox window: VIBESLOP's current build. With no playtest it runs
+// the build on autopilot, so the window is worth putting on stream, with a Play button bottom-left, clear of your face
+// (the top-left is the build's own HUD). Play starts a playtest: the current tier's build with exactly
 // the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug; the
 // report comes back here as the sim filed it. Publish waits at the end.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BUGS, FEATURES, TIERS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
-import type { FeatureId, Tier } from '../../../builds'
+import type { FeatureId } from '../../../builds'
 import {
   TOTAL_POINTS,
   bugsOf,
@@ -27,7 +27,7 @@ import { keyCap } from '../../KeyCap'
 import { lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
 import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
-import { camCover } from '../camCover'
+import { camCover, clearFoot, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { NEWS_SEC, closeReport, installBuildEvents, lastReport, newBuild } from './events'
@@ -44,7 +44,7 @@ const BUG_SAY = 'BUG. {bug}'
  * the road (its packing panel sat under the report and the dock, text poking out: play-w3d), drawn as a demo with none
  * of a live run's HUD, so a playtest that ended reads as over (play-w3f defect 6).
  */
-function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: number }) {
+function Idle({ s, focused, nudge, cover }: { s: GameState; focused: boolean; nudge: number; cover: Cover | null }) {
   const [run, setRun] = useState(0)
   const tier = s.build.tier
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
@@ -54,9 +54,9 @@ function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: nu
         input={input}
         bot
         demo
-        demoKey={<StartKey focused={focused} />}
         onTheRoad
         keys={false}
+        cover={cover}
         onReport={() => setRun((r) => r + 1)}
       />
       {nudge > 0 && (
@@ -68,11 +68,7 @@ function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: nu
   )
 }
 
-/**
- * The key that starts a playtest, as the autopilot's tag and a drive key's nudge say it, where the eye is: on the
- * picture, not under it (play3-first: W did nothing until Enter, and a new player held W for 28 s on "AUTOPILOT, Not a
- * playtest" before reading the line over the dock).
- */
+/** The key that starts a playtest, big on the picture where the eye is, for a player who pressed a drive key on autopilot. */
 function StartKey({ focused }: { focused: boolean }) {
   return (
     <>
@@ -95,7 +91,7 @@ export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focu
  * game instead of moving to the next window. While the stream is paused the drive stands still. After a reload it goes
  * on from the tick the page left, which the save kept.
  */
-function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
+function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null; tight: boolean }) {
   const { pt, focused, keys, paused, cover } = p
   const view = useRef<BuildViewHandle>(null)
   const input = useMemo(() => playtestInput(getState(), pt), [pt.tier, pt.seed, pt.bugs, pt.known])
@@ -167,12 +163,13 @@ function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: bo
       />
       <div className="rb-controls">
         <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
-          <kbd className="sm-key">B</kbd>Report a bug
+          <kbd className="sm-cap">B</kbd>Report a bug
         </button>
-        <button onClick={() => view.current?.quit()}>
-          <kbd className="sm-key">Esc</kbd>Stop
+        {!focused && !p.tight && <span className="rb-hint">Click to play</span>}
+        {/* There with the pointer, or while Alt is held. */}
+        <button className="stop" onClick={() => view.current?.quit()}>
+          <kbd className="sm-cap">Esc</kbd>Stop
         </button>
-        {!focused && <span className="rb-hint">Click to drive</span>}
       </div>
     </div>
   )
@@ -292,11 +289,12 @@ function NewBuild({ s }: { s: GameState }) {
     <div key={`${fresh.tier}-${fresh.at}`} className="rb-new" style={{ animationDuration: `${NEWS_SEC}s` }}>
       <small>New build</small>
       <b>{TIERS[fresh.tier]!.title}</b>
+      {fresh.word && <em>{fresh.word}</em>}
     </div>
   )
 }
 
-function Dock({ s }: { s: GameState }) {
+function Dock({ s, focused, bare }: { s: GameState; focused: boolean; bare: boolean }) {
   const fs = buildOfTier(s.build.tier).features
   const stamped = fs.filter((f) => s.build.features[f].stamped).length
   const done = s.build.points >= TOTAL_POINTS
@@ -310,9 +308,9 @@ function Dock({ s }: { s: GameState }) {
         <i className="rb-tri" />
         Play
         {unseen && <em className="rb-unseen">NEW</em>}
-        <kbd className="sm-key">↵</kbd>
+        {focused && <kbd className="sm-key">↵</kbd>}
       </button>
-      {done && (
+      {done && !bare && (
         <button
           className={`rb-publish${ready ? ' ready' : ''}`}
           onClick={() => act({ type: 'build/publish' })}
@@ -323,10 +321,12 @@ function Dock({ s }: { s: GameState }) {
           <kbd className="sm-key">P</kbd>
         </button>
       )}
-      <span className="rb-what">
-        <b>{TIERS[s.build.tier]!.title}</b>
-        {fs.length > 0 && <small>{`${stamped} of ${fs.length} stamped`}</small>}
-      </span>
+      {!bare && (
+        <span className="rb-what">
+          <b>{TIERS[s.build.tier]!.title}</b>
+          {fs.length > 0 && <small>{`${stamped} of ${fs.length} stamped`}</small>}
+        </span>
+      )}
     </div>
   )
 }
@@ -344,24 +344,12 @@ export function autopilotKey(k: KeyPress, s: GameState): 'play' | 'how' | null {
   return k.key === 'Enter' ? 'play' : null
 }
 
-/**
- * On autopilot, which key starts a playtest, said plainly over the dock (play-first10: a player held W, A and D for
- * 28 s while chat said "its just a menu"). A drive key pressed on autopilot flashes it (`nudge` counts them). The
- * Baseplate has no car yet (builds/ladder.ts: look car 'none'), so there it says so rather than "you drive"
- * (verify-hands-w3h-r1).
- */
-function HowToPlay({ tier, focused, nudge }: { tier: Tier; focused: boolean; nudge: number }) {
-  const car = buildOfTier(tier).look.car !== 'none'
-  return (
-    <p key={nudge} className={`rb-how${nudge > 0 ? ' nudge' : ''}`} data-how>
-      Autopilot. {!focused && <kbd className="sm-key">{keyCap('roblox')}</kbd>}
-      {!focused && ' then '}
-      <kbd className="sm-key">↵</kbd> starts a playtest{car ? ': you drive.' : '. An empty plate: no car yet.'}
-    </p>
-  )
-}
+/** Play and the build's name, or Report a bug and Stop, need this much beside your face; with less they stand over it. */
+const LEAST_BESIDE = 230
+/** Play alone, while your face has grown over the rest for a light. */
+const PLAY_BESIDE = 100
 
-export default function RobloxBody({ form, focused }: BodyProps) {
+export default function RobloxBody({ pane, form, focused }: BodyProps) {
   const s = useGame()
   const pt = s.build.playtest
   const [nudge, setNudge] = useState(0)
@@ -377,10 +365,12 @@ export default function RobloxBody({ form, focused }: BodyProps) {
     if (does === 'play' && !k.repeat) act({ type: 'build/playtest' })
     return does !== null
   })
-  const report = lastReport(s)
-  const roomy = form === 'whole' || form === 'wide'
+  const grown = grownOver(s, pane) && form !== 'whole'
+  const report = grown ? null : lastReport(s)
+  const roomy = !grown && (form === 'whole' || form === 'wide')
+  const cover = camCover(s, pane)
   return (
-    <div className={`sm-roblox${pt ? ' playing' : ''}`}>
+    <div className={`sm-roblox${pt ? ' playing' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : LEAST_BESIDE)}>
       {pt ? (
         <Play
           key={pt.seed}
@@ -389,20 +379,19 @@ export default function RobloxBody({ form, focused }: BodyProps) {
           focused={focused}
           keys={playtestHasKeys(s, focused)}
           paused={s.clock.paused}
-          cover={camCover(s, 'roblox')}
+          cover={cover}
+          tight={grown}
         />
       ) : (
-        <Idle s={s} focused={focused} nudge={nudge} />
+        <Idle s={s} focused={focused} nudge={nudge} cover={cover} />
       )}
       {!pt && <NewBuild s={s} />}
       {!pt && (
         <div className="rb-over">
           {report && <Report s={s} r={report} />}
           {roomy && !report && <Checklist s={s} />}
-          <Before s={s} report={report !== null} />
-          {/* A small window has no room for it under a report: the AUTOPILOT tag and Play say the key. */}
-          {(roomy || !report) && <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />}
-          <Dock s={s} />
+          {!grown && <Before s={s} report={report !== null} />}
+          <Dock s={s} focused={focused} bare={grown} />
         </div>
       )}
     </div>

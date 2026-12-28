@@ -18,36 +18,35 @@ const size = (process.argv[5] ?? '').match(/^(\d+)x(\d+)$/)
 mkdirSync(dir, { recursive: true })
 
 const SHOTS = [
-  { name: '0-baseplate', tier: 0, bugs: '', until: 's.phase === "over"' },
-  { name: '1-carGame', tier: 1, bugs: 'wheelsOff,hornStuck', until: '!s.car.wheelsOn && s.t > 2.2' },
-  { name: '1b-carGame-huge', tier: 1, bugs: 'hugeCar', until: 's.t > 2.5' },
-  { name: '1c-carGame-fall', tier: 1, bugs: 'fallThrough', until: 's.car.pos[1] < -4' },
-  { name: '2-coneRally', tier: 2, bugs: '', until: 's.lap.passed >= 1 && s.t > 6' },
-  { name: '2b-coneRally-clouds', tier: 2, bugs: 'cloudsFall,timerHours', until: 's.clouds.filter((c) => c.state !== "sky").length >= 2' },
-  { name: '3-flipLot', tier: 3, bugs: '', until: '!s.car.grounded && Math.abs(s.car.air.pitch) > 2.5' },
-  { name: '3b-flipLot-trick', tier: 3, bugs: '', until: 's.moments.some((m) => m.kind === "trick" && s.t - m.t < 0.4)' },
-  { name: '3c-flipLot-burst', tier: 3, bugs: 'landingExplodes', until: 's.car.burst > 0.4 && s.car.burst < 0.6' },
-  { name: '4-trailWest', tier: 4, bugs: '', until: 's.t > 6' },
-  { name: '4b-trailWest-card', tier: 4, bugs: '', until: 's.card !== null' },
-  { name: '4c-trailWest-river', tier: 4, bugs: 'riverFloor', until: 's.car.pos[1] < -4.5 && Math.abs(s.car.pos[2] - 560) < 3' },
-  { name: '4d-trailWest-grandma', tier: 4, bugs: 'grandmaRoof,dogDriving', until: 's.t > 4' },
-  { name: '5-lastExitBeta-pack', tier: 5, bugs: '', bot: false, until: 's.t > 1', keys: ['ArrowRight', 'Space', 'ArrowDown', 'Space', 'Space'] },
-  { name: '5b-lastExitBeta-drive', tier: 5, bugs: '', until: 's.phase === "drive" && s.t - s.driveStart > 9' },
-  { name: '5c-lastExitBeta-cubes', tier: 5, bugs: 'familyCubes,tapeBall', until: 's.phase === "drive" && s.t - s.driveStart > 5' },
-  { name: '6-lastExit-title', tier: 6, bugs: '', bot: false, until: 's.t > 1.5' },
-  { name: '6b-lastExit-night', tier: 6, bugs: '', until: 's.phase === "drive" && s.night >= 1 && s.t - s.driveStart > 45' },
-  { name: '6c-lastExit-dark', tier: 6, bugs: 'headlightsOff', until: 's.phase === "drive" && s.night >= 1 && s.t - s.driveStart > 45' },
-  { name: '6d-lastExit-card', tier: 6, bugs: '', until: 's.card !== null' },
+  { name: '0-baseplate', tier: 'baseplate', bugs: '', until: 's.phase === "over"' },
+  { name: '1-trailWest', tier: 'trailWest', bugs: '', until: 's.t > 6' },
+  { name: '1b-trailWest-card', tier: 'trailWest', bugs: '', until: 's.card !== null' },
+  { name: '1c-trailWest-river', tier: 'trailWest', bugs: 'riverFloor', until: 's.car.pos[1] < -4.5 && Math.abs(s.car.pos[2] - 560) < 3' },
+  { name: '2-carGame', tier: 'carGame', bugs: 'wheelsOff,hornStuck', until: '!s.car.wheelsOn && s.t > 2.2' },
+  { name: '2b-carGame-huge', tier: 'carGame', bugs: 'hugeCar', until: 's.t > 2.5' },
+  { name: '2c-carGame-fall', tier: 'carGame', bugs: 'fallThrough', until: 's.car.pos[1] < -4' },
+  { name: '3-coneRally', tier: 'coneRally', bugs: '', until: 's.lap.passed >= 1 && s.t > 6' },
+  { name: '3b-coneRally-finish', tier: 'coneRally', bugs: '', until: 's.lap.passed >= 3' },
+  { name: '4-flipLot', tier: 'flipLot', bugs: '', until: '!s.car.grounded && Math.abs(s.car.air.pitch) > 2.5' },
+  { name: '4b-flipLot-trick', tier: 'flipLot', bugs: '', until: 's.moments.some((m) => m.kind === "trick" && s.t - m.t < 0.4)' },
+  { name: '4c-flipLot-burst', tier: 'flipLot', bugs: 'landingExplodes', until: 's.car.burst > 0.4 && s.car.burst < 0.6' },
+  { name: '5-lastExit-pack', tier: 'lastExit', bugs: '', bot: false, until: 's.t > 1', keys: ['Space', 'Space', 'Space', 'Tab'] },
+  { name: '5b-lastExit-drive', tier: 'lastExit', bugs: '', until: 's.phase === "drive" && s.t - s.driveStart > 9' },
+  { name: '5c-lastExit-grandma', tier: 'lastExit', bugs: 'grandmaRoof,dogDriving', until: 's.phase === "drive" && s.t - s.driveStart > 4' },
+  { name: '5d-lastExit-card', tier: 'lastExit', bugs: '', until: 's.card !== null' },
+  { name: '6-mouseGame', tier: 'mouseGame', bugs: '', until: 's.t > 9' },
+  { name: '7-bigCheeseBeta', tier: 'bigCheeseBeta', bugs: '', until: 's.t > 20' },
+  { name: '8-bigCheese-top', tier: 'bigCheese', bugs: '', until: 's.goalReached' },
 ]
 
 /** Each bug in the tier where it first appears. Two need a setup the bot never drives into: a tree, and a repair. */
 const BUG_TIERS = {
-  1: 'fallThrough wheelsOff hornStuck steerInverted cameraStuck reverseOnly hugeCar',
-  2: 'gatesShuffled iceRoad timerHours treeTrampoline cloudsFall',
-  3: 'bounceDoubles gravityQuits spinForever scoreNegative everythingKickflip landingExplodes',
-  4: 'familyCubes grandmaRoof fuelBackwards dogDriving stopEverySecond riverFloor',
-  5: 'cargoYeet fogWall familyInTrunk stormAhead rainUp tapeBall',
-  6: 'headlightsOff voiceLoop pauseSoftlock nightNeverEnds',
+  trailWest: 'fuelBackwards stopEverySecond riverFloor',
+  carGame: 'fallThrough wheelsOff hornStuck steerInverted cameraStuck reverseOnly hugeCar',
+  coneRally: 'gatesShuffled iceRoad timerHours treeTrampoline cloudsFall',
+  flipLot: 'bounceDoubles gravityQuits spinForever scoreNegative everythingKickflip landingExplodes',
+  lastExit: 'familyCubes grandmaRoof dogDriving cargoYeet fogWall familyInTrunk stormAhead rainUp tapeBall',
+  mouseGame: 'cubeWheel mouseMissing mouseWalks',
 }
 const SETUPS = {
   treeTrampoline: {
@@ -63,7 +62,7 @@ for (const [tier, ids] of Object.entries(BUG_TIERS)) {
   for (const bug of ids.split(' ')) {
     SHOTS.push({
       name: `bug-${tier}-${bug}`,
-      tier: Number(tier),
+      tier,
       bugs: bug,
       until: `window.__builds.onScreen().includes('${bug}') && s.t - s.seen.${bug}.first > 0.5`,
       ...SETUPS[bug],
@@ -95,7 +94,7 @@ const shoot = async (shot) => {
     errors.push(`${shot.name}: never reached ${shot.until}`)
   }
   await page.locator('.bp-window').screenshot({ path: `${dir}/${shot.name}.png` })
-  if (shot.name === '2-coneRally') await page.screenshot({ path: `${dir}/page.png` })
+  if (shot.name === '3-coneRally') await page.screenshot({ path: `${dir}/page.png` })
   await page.close()
   console.log('shot', shot.name)
 }

@@ -9,10 +9,10 @@ import {
   jobLeft,
   lettersToSend,
   nextSlamSec,
+  nextUp,
   showingTurn,
   speedOf,
   termOf,
-  ticketFor,
 } from '../../../sim/systems/agents'
 import type { PromptLine, Terminal } from '../../../sim/systems/agents/types'
 import type { Action, GameState } from '../../../sim/types'
@@ -39,7 +39,7 @@ export function termState(s: GameState, t: Terminal): TermState {
 }
 
 /** The feature the terminal is on: its job's, else the ticket its next prompt would take. */
-export const featureOf = (s: GameState, t: Terminal): FeatureId | null => t.job?.feature ?? ticketFor(s, t)
+export const featureOf = (s: GameState, t: Terminal): FeatureId | null => t.job?.feature ?? nextUp(s, t)
 
 /** One pass of the job in the header: the lit one carries its seconds left. */
 export interface Pip {
@@ -181,4 +181,10 @@ export function steerTail(
   if (late) return { tail: k.key === 'Enter' ? null : { ...tail, left: tail.left - 1, ms }, drop: true }
   if (p.kind !== 'steer' || k.key === 'Enter') return { tail: null, drop: false }
   return { tail: { text: p.text, left: p.text.length - p.at, ms }, drop: false }
+}
+
+/** Another terminal, for nothing, and the keys to it. None once the desk is full of them, or before the first. */
+export function anotherTerminal(s: GameState): Action[] {
+  const n = s.agents.terminals.length + 1
+  return n < 2 || n > AGENTS.maxTerminals ? [] : [{ type: 'agents/open' }, { type: 'desk/focus', pane: `term:${n as 2 | 3 | 4}` }]
 }

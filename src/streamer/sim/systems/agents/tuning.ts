@@ -11,11 +11,12 @@ export const AGENTS = {
   /**
    * Build points a work second at prompt power 1, by the build VIBESLOP has reached: Claude gets quicker with every
    * playable build, and that is all that speeds a run up besides more terminals and Fast. One entry a tier
-   * (builds/ladder.ts TIERS); the last has only fixes left to do.
+   * (builds/ladder.ts TIERS); the last has only fixes left to do. Nine tiers since 2026-12-27, at the speeds the seven
+   * had at the same points.
    */
-  pointsPerSec: [1.25, 1.25, 1.5, 2, 2.25, 2.5, 2.5],
+  pointsPerSec: [1.25, 1.25, 1.25, 1.5, 1.5, 2, 2.25, 2.5, 2.5],
   /**
-   * A new project goes fast: nothing to read yet. Until the first playable build (CAR GAME (1), 300 points) points
+   * A new project goes fast: nothing to read yet. Until the first playable build (Trail West, 300 points) points
    * count this many times (jobs.ts greenfield). (user, 2026-12-14) "you are going to have to make the partial games
    * because one of the steps is to playtest them. The very first ones: the game is going to be like a driving game."
    * Without it a careful first day of coding ended before there was anything to play.

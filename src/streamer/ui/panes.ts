@@ -1,7 +1,10 @@
 // What each pane is called on screen, its icon and its key.
+import { PIVOT, TIERS } from '../builds'
 import { INBOX_TEXT } from '../content/mail'
+import { OLD_RUN_TEXT } from '../content/screens'
 import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
+import { TOTAL_POINTS } from '../sim/systems/build'
 import { isGamePane, kindOf } from '../sim/systems/desk'
 import type { PaneId, PaneKind } from '../sim/systems/desk/types'
 import type { GameState } from '../sim/types'
@@ -10,16 +13,8 @@ import type { IconName } from './icons'
 /** The game the player builds, by its real workspace folder's name (owner, 2026-12-14: "VIBESLOP is a good name"). */
 export const PROJECT = 'VIBESLOP'
 
-/** The build the Roblox window runs, by tier: its window title says it (builds.md section 2.1). */
-export const BUILDS = [
-  'Baseplate',
-  'CAR GAME (1)',
-  'Cone Rally',
-  'Flip Lot',
-  'Trail West',
-  'Last Exit (beta)',
-  'Last Exit 1.0',
-] as const
+/** The builds by tier. */
+export const BUILDS = TIERS.map((t) => t.title)
 
 const ICON: Record<PaneKind, IconName> = {
   chat: 'chat',
@@ -53,8 +48,18 @@ export const iconOf = (pane: PaneId): IconName => ICON[kindOf(pane)]
 /** Games go on the stream with their key, and your face fills it with its own. */
 export const isGame = (pane: PaneId): boolean => isGamePane(pane) || pane === 'facecam'
 
+/** The build in the Roblox window: while a playtest runs, the one being played. */
 export const buildName = (s: GameState): string =>
   BUILDS[Math.max(0, Math.min(BUILDS.length - 1, s.audience.inputs.tier))]!
+
+/** What a run from before the mouse is told of its game as it opens (sim/oldSaves.ts): what its points make now. */
+export function updatedLine(s: GameState): string {
+  const { tier, points } = s.build
+  const pct = Math.floor((100 * points) / TOTAL_POINTS)
+  return (tier < PIVOT ? OLD_RUN_TEXT.now : OLD_RUN_TEXT.stamps)
+    .replace('{pct}', String(pct))
+    .replace('{build}', BUILDS[tier]!)
+}
 
 /** A pane's title and the dim subtitle after it. */
 export function paneTitle(pane: PaneId, s: GameState): { title: string; sub?: string } {

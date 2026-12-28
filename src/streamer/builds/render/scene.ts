@@ -1,6 +1,6 @@
 import type { Camera } from '../camera'
 import { RIVER_Z, cargoDef } from '../content'
-import { configOf, driveTime, has, on } from '../core'
+import { configOf, driveTime, has, hasCar, on } from '../core'
 import { add, hash2, lerp, lerp3, qAxisAngle, qMul, qYaw, rotate, scale, type Quat, type Vec3 } from '../math'
 import { blockTop, fallHole, groundGrid, mirrorCamera, pictureCamera, pictureFog, rainDrops, type GroundGrid, type Hole } from '../picture'
 import { stormNear } from '../run'
@@ -23,10 +23,8 @@ export interface SceneLook {
   /** Box edge darkness: 1 none, 0.5 strong grid lines. */
   edge: number
   flash: number
-  /** 0 day .. 1 night: dims the sun and the ambient light. */
-  night: number
-  /** The car's headlights as a cone of light, or null when they are off. */
-  headlights: { pos: Vec3; dir: Vec3 } | null
+  /** Drawn in the sixteen colours of a computer of 1985. */
+  retro: boolean
 }
 /** The boxes from `from` up to `to` (box indices) show `tag`. */
 export interface Mark {
@@ -148,8 +146,9 @@ export function buildScene(s: DriveState, wallTime: number, opts: SceneOptions =
     if (c.state === 'sky') cloudShapes(c, draw)
     else out.mark('cloudsFall', () => cloudShapes(c, draw))
   }
-  if (has(s, 'longRoad')) landmarks(s, wallTime)
-  if (has(s, 'car')) {
+  if (has(s, 'wagon')) landmarks(s, wallTime)
+  if (configOf(s).goal.kind === 'lap' && s.phase === 'drive') toTheGate(s)
+  if (hasCar(s)) {
     car(s, look, wallTime)
     leftBehind(s, wallTime)
   }
@@ -166,8 +165,8 @@ export function buildScene(s: DriveState, wallTime: number, opts: SceneOptions =
 function sceneLook(s: DriveState): SceneLook {
   const look = configOf(s).look
   const near = stormNear(s)
-  let skyTop = lerp3(look.skyTop, [0.05, 0.03, 0.08], near * 0.8)
-  let skyHorizon = lerp3(look.skyHorizon, [0.25, 0.15, 0.22], near * 0.7)
+  let skyTop = lerp3(look.skyTop, [0.12, 0.09, 0.2], near * 0.6)
+  let skyHorizon = lerp3(look.skyHorizon, [0.5, 0.32, 0.36], near * 0.5)
   // How far the picture sees is the engine's, which counts what shows through it.
   const fog = pictureFog(s)
   let sun = look.sun
@@ -178,18 +177,11 @@ function sceneLook(s: DriveState): SceneLook {
     sun = [Math.cos(a) * 0.7, 0.35 + Math.sin(a) * 0.6, -0.3]
     skyHorizon = lerp3(skyHorizon, [1, 0.72, 0.5], Math.max(0, k - 0.6) * 1.5)
   }
-  if (s.night > 0) {
-    skyTop = lerp3(skyTop, [0.01, 0.015, 0.04], s.night)
-    skyHorizon = lerp3(skyHorizon, [0.05, 0.05, 0.09], s.night)
-  }
-  if (s.rain > 0) skyHorizon = lerp3(skyHorizon, [0.42, 0.42, 0.46], s.rain * 0.35)
   if (fog.wall) skyHorizon = [0.78, 0.78, 0.8]
   if (fog.under) {
     skyTop = [0.05, 0.25, 0.32]
     skyHorizon = [0.1, 0.38, 0.42]
   }
-  const car = s.car
-  const fwd = rotate(car.rot, [0, -0.08, 1])
   return {
     skyTop,
     skyHorizon,
@@ -198,8 +190,7 @@ function sceneLook(s: DriveState): SceneLook {
     sun,
     edge: look.edge,
     flash: s.flash,
-    night: s.night,
-    headlights: s.lights ? { pos: add(car.pos, rotate(car.rot, [0, 0.2, 2.3])), dir: fwd } : null,
+    retro: look.retro !== undefined,
   }
 }
 
@@ -245,7 +236,7 @@ function ground(s: DriveState, g: GroundGrid): void {
           const green = 0.5 + 0.5 * Math.sin(cz / 55 + cx / 33)
           col = lerp3([look.grass[0] + j * 0.06, look.grass[1] + j * 0.05, look.grass[2]], [0.45, 0.62, 0.26], green * 0.45)
         }
-        if (near > 0.6) col = lerp3(col, [0.15, 0.13, 0.16], (near - 0.6) * 1.5)
+        if (near > 0.6) col = lerp3(col, [0.2, 0.17, 0.22], near - 0.6)
       }
       out.box([cx, top - g.depth / 2, cz], [t / 2, g.depth / 2, t / 2], ID, col)
     }
@@ -363,7 +354,7 @@ function highway(s: DriveState, eye: Vec3, wall: number, hole: Hole | null): voi
   }
   if (has(s, 'packing') && eye[2] - s.startZ < 240) {
     home(s)
-    if (s.phase === 'pack' || s.phase === 'title') driveway(s)
+    if (s.phase === 'pack') driveway(s)
   }
   if (has(s, 'storm') && s.phase === 'drive') stormWall(s)
   if (s.rain > 0 && on(s, 'rainUp')) out.mark('rainUp', () => rain(s, eye, wall))
@@ -381,7 +372,7 @@ function home(s: DriveState): void {
   out.box([x - 2.4, y + 6.1, z], [2.9, 0.25, 4.5], qAxisAngle([0, 0, 1], -0.62), roof)
   out.box([x + 2.4, y + 6.1, z], [2.9, 0.25, 4.5], qAxisAngle([0, 0, 1], 0.62), roof)
   out.box([x - 5.05, y + 1.4, z - 1.5], [0.05, 1.4, 1.6], ID, [0.55, 0.32, 0.2])
-  for (const dz of [-2.6, 2.4]) out.box([x - 5.05, y + 3, z + dz], [0.06, 0.6, 0.7], ID, [0.95, 0.85, 0.55], s.night > 0.3 ? 1 : 0.15)
+  for (const dz of [-2.6, 2.4]) out.box([x - 5.05, y + 3, z + dz], [0.06, 0.6, 0.7], ID, [0.95, 0.85, 0.55], 0.15)
   out.box([x - 8, y + 0.04, z - 1.5], [3, 0.04, 2], ID, [0.45, 0.44, 0.42])
   out.box([x, y + 7.2, z + 2.4], [0.4, 1, 0.4], ID, [0.5, 0.3, 0.25])
 }
@@ -461,15 +452,32 @@ function gate(s: DriveState, g: DriveState['gates'][number], i: number): void {
   const banner: Vec3 = finish ? [0.95, 0.95, 0.95] : lot ? [0.15, 0.5, 0.95] : prairie ? [0.62, 0.44, 0.26] : [0.1, 0.45, 0.25]
   out.part([g.x, g.y, g.z], q, [0, h, 0], [g.width / 2 + 0.3, 0.6, 0.25], banner, next ? 0.6 : 0)
   if (finish) {
-    // The chequered strip on the finish banner.
-    for (let k = 0; k < 8; k++) out.part([g.x, g.y, g.z], q, [(k - 3.5) * (g.width / 8), h + 0.3, -0.27], [g.width / 16, 0.3, 0.01], k % 2 ? DARK : WHITE)
+    // The banner is chequered, on both its faces: it is the finish from wherever you come.
+    for (let k = 0; k < 16; k++) {
+      const at: Vec3 = [((k % 8) - 3.5) * (g.width / 8), h + (k < 8 ? 0.3 : -0.3), 0]
+      out.part([g.x, g.y, g.z], q, at, [g.width / 16, 0.3, 0.27], (k + (k >> 3)) % 2 ? DARK : WHITE, next ? 0.4 : 0)
+    }
   }
+}
+
+/** Cone Rally: a big arrow over the car, pointing at the gate wanted next. */
+function toTheGate(s: DriveState): void {
+  const g = s.gates[s.lap.next]
+  if (!g) return
+  const c = s.car.pos
+  const at: Vec3 = [c[0], c[1] + 2.9, c[2]]
+  // It lies on a plane tipped toward the camera behind the car, so it never shows its edge.
+  const turn = qYaw(Math.atan2(g.x - c[0], g.z - c[2]) - s.car.yaw)
+  const q = qMul(qYaw(s.car.yaw), qMul(qAxisAngle([1, 0, 0], -0.8), turn))
+  out.part(at, q, [0, 0, -0.5], [0.22, 0.06, 0.8], YELLOW, 0.5)
+  for (const side of [-1, 1]) out.part(at, q, [side * 0.42, 0, 0.5], [0.2, 0.06, 0.7], YELLOW, 0.5, qYaw(-side * 0.8))
 }
 
 function landmarks(s: DriveState, wall: number): void {
   const st = s.stops
   st.at.forEach((dist, i) => {
-    const z = s.startZ + dist
+    // Ahead of where you stop, so the thing the card talks about is in front of you while you read it.
+    const z = s.startZ + dist + 13
     const side = i % 2 === 0 ? 1 : -1
     const x = roadX(z) + side * (ROAD_HALF + 6)
     const y = terrainHeight('highway', x, z)
@@ -485,7 +493,7 @@ function landmarks(s: DriveState, wall: number): void {
       case 'yarn':
         out.box([x + side * 4, y + 0.5, z], [2.4, 0.5, 2.4], ID, [0.55, 0.52, 0.5])
         for (let k = 0; k < 5; k++) {
-          out.box([x + side * 4, y + 3.2, z], [1.9, 1.9, 1.9], qMul(qYaw(k * 0.6 + wall * 0.05), qAxisAngle([1, 0, 0], k * 0.5)), [0.78 - k * 0.03, 0.6, 0.36])
+          out.box([x + side * 4, y + 3.2, z], [1.9, 1.9, 1.9], qMul(qYaw(k * 0.6 + wall * 0.05), qAxisAngle([1, 0, 0], k * 0.5)), [0.95 - k * 0.03, 0.66, 0.2])
         }
         break
       case 'gasStation': {
@@ -497,10 +505,6 @@ function landmarks(s: DriveState, wall: number): void {
         out.box([gx + side * 9, y + 2, z], [3, 2, 4], ID, [0.7, 0.66, 0.6])
         break
       }
-      case 'hitchhiker':
-        personShapes([roadX(z) + side * (ROAD_HALF + 2.5), y, z + 4], qYaw(-side * Math.PI / 2), [0.35, 0.5, 0.3], false, wall, draw)
-        out.box([roadX(z) + side * (ROAD_HALF + 2.1), y + 0.3, z + 4.4], [0.18, 0.3, 0.12], ID, [0.85, 0.15, 0.12])
-        break
       case 'strayDog':
         dog([roadX(z) + side * (ROAD_HALF + 2), y + 0.35, z + 6], qYaw(0), [0.65, 0.45, 0.25])
         break

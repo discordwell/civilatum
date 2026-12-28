@@ -1,7 +1,7 @@
 // Claude at work: one prompt is a job of three passes, each landing its points on the build as it ends, with wrong
 // turns the player can steer, permission prompts that stop it, and money billed by the second. index.ts turns the
 // player's actions into these calls.
-import { FEATURES, FEATURE_IDS, TIERS } from '../../../builds'
+import { FEATURES, FEATURE_IDS, PIVOT, TIERS } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import {
   CRASHES,
@@ -28,6 +28,7 @@ import {
   complete,
   featureOpen,
   fixKnown,
+  gone,
   landPoints,
   nextFeature,
   noteTrouble,
@@ -117,12 +118,13 @@ export function agentMoment(
   valence: 1 | -1,
   size: number,
   script?: string,
+  about?: string,
 ): void {
   let seen = false
   if (t) {
     const shown = (onAir(s.desk).panes[`term:${t.id}`] ?? 0) > 0
     const minShare = AUDIENCE.agentMinShare
-    seen = shown && openMoment(s, { kind, valence, size, source: 'terminal', minShare })
+    seen = shown && openMoment(s, { kind, valence, size, source: 'terminal', minShare, about })
   } else seen = openMoment(s, { kind, valence, size })
   emit(s, { type: 'agents/moment', kind, term: t?.id ?? null, seen })
   if (script && t) t.script = { id: script, t: 0, beat: 0 }
@@ -133,9 +135,10 @@ function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   const a = s.agents
   if (s.clock.phase !== 'live' || s.clock.sec < a.sceneFrom) return false
   a.sceneFrom = s.clock.sec + T.sceneGapSec
-  t.scene = { kind, pick: Math.floor(rand(a.dice) * CRASHES.length), left: T.sceneSec }
+  const pick = Math.floor(rand(a.dice) * CRASHES.length)
+  t.scene = { kind, pick, left: T.sceneSec }
   const crash = kind === 'crash'
-  agentMoment(s, t, kind, crash ? -1 : 1, 4)
+  agentMoment(s, t, kind, crash ? -1 : 1, 4, undefined, String(pick))
   light(s, crash ? 'angry' : 'happy', kind) // on stream or not: they always see his face
   return true
 }
@@ -165,17 +168,41 @@ function playScript(s: GameState, t: Terminal, dt: number): void {
 
 // ---------- tickets and prompts ----------
 
+/**
+ * The car games were just deleted under the terminals, or a save knows a feature or a wrong turn this version has not:
+ * whoever was on one goes on with what there is. A wrong turn of it and its steer go with it, and so does a suggestion
+ * about it, but not one the player is typing: that is sent for the next ticket as it stands.
+ */
+export function leaveGone(s: GameState): void {
+  const off = (f: FeatureId | null): f is FeatureId => f !== null && (!FEATURES[f] || gone(s, f))
+  for (const t of s.agents.terminals) {
+    const turn = t.job?.pass.turn
+    if (t.job && turn && (off(t.job.feature) || !rowOf(turn))) t.job.pass.turn = null
+    if (t.job && off(t.job.feature)) {
+      const taken = s.agents.terminals.filter((o) => o !== t && o.job).map((o) => o.job!.feature)
+      const next = nextFeature(s, FEATURES[t.job.feature]?.department ?? null, taken)
+      if (next) t.job.feature = next
+      else t.job = null
+    }
+    if (off(t.feature)) t.feature = t.job?.feature ?? null
+    if (!showingTurn(t.job)) promptBack(s, t)
+    if (!off(t.prompt.feature)) continue
+    if (t.prompt.at > 0) t.prompt.feature = ticketFor(s, t)
+    else resuggest(s, t)
+  }
+}
+
 const needsWork = (s: GameState, f: FeatureId): boolean =>
   (featureOpen(s, f) && !complete(s, f)) || bugsOf(s, f, 'known').length > 0
 
 /**
  * What the terminal's next job works on: what it was on while that needs work, else known bugs (its department's first:
  * they stand between a feature and its stamp), else open work of its department, then anywhere; features other
- * terminals are on come last.
+ * terminals are on, or whose prompts are about, come last.
  */
 export function ticketFor(s: GameState, t: Terminal): FeatureId | null {
   if (t.feature && needsWork(s, t.feature)) return t.feature
-  const taken = s.agents.terminals.filter((o) => o !== t && o.job).map((o) => o.job!.feature)
+  const taken = s.agents.terminals.flatMap((o) => (o === t ? [] : (o.job?.feature ?? o.prompt.feature ?? [])))
   const dept = t.feature ? FEATURES[t.feature].department : null
   const buggy = FEATURE_IDS.filter((f) => bugsOf(s, f, 'known').length > 0)
   const free = (list: FeatureId[]) => list.filter((f) => !taken.includes(f))
@@ -183,18 +210,28 @@ export function ticketFor(s: GameState, t: Terminal): FeatureId | null {
   return free(ofDept(buggy))[0] ?? free(buggy)[0] ?? nextFeature(s, dept, taken) ?? buggy[0] ?? null
 }
 
+/** What Enter starts: what the prompt on the screen is about, while that needs work, else the ticket. */
+export const nextUp = (s: GameState, t: Terminal): FeatureId | null =>
+  t.prompt.feature && needsWork(s, t.prompt.feature) ? t.prompt.feature : ticketFor(s, t)
+
 /** A fresh suggestion for the terminal's next prompt. */
 export function resuggest(s: GameState, t: Terminal): void {
   t.prompt = suggest(s, t, ticketFor(s, t))
   t.event = null
 }
 
-/** While nothing is typed, the suggestion follows the ticket: a new feature, a bug filed, a tier reached. */
+/**
+ * While nothing is typed, the suggestion follows the ticket to a bug just filed, or on once its own feature needs no more
+ * work. Anything else leaves it be: it changed twice while a tester read it (2026-12-28).
+ */
 function freshenPrompt(s: GameState, t: Terminal): void {
-  if (t.prompt.at > 0 || t.prompt.kind === 'steer' || t.prompt.kind === 'event') return
+  const p = t.prompt
+  if (p.at > 0 || p.kind === 'steer' || p.kind === 'event') return
   const f = ticketFor(s, t)
   const fix = f !== null && bugsOf(s, f, 'known').length > 0
-  if (f !== t.prompt.feature || fix !== (t.prompt.kind === 'fix')) resuggest(s, t)
+  const about = p.feature
+  const stands = f === null || about === null ? f === about : p.kind === 'fix' ? bugsOf(s, about, 'known').length > 0 : !fix && needsWork(s, about)
+  if (!stands) resuggest(s, t)
 }
 
 // ---------- starting a job ----------
@@ -334,6 +371,7 @@ export function showingTurn(job: Job | null): Turn | null {
   return turn?.state === 'showing' ? turn : null
 }
 
+/** A wrong turn's words. A save can hold one these words no longer have: leaveGone lets it go as the save is read. */
 const rowOf = (turn: Turn) => WRONG_TURNS.find((w) => w.id === turn.id)!
 
 /** A steer sent in time: the pass loses a tenth instead of half. */
@@ -348,7 +386,7 @@ export function steer(s: GameState, t: Terminal): void {
   promptBack(s, t)
 }
 
-/** After a wrong turn is steered or lands, the line gives back what the steer took over. */
+/** After a wrong turn is steered, lands or is gone, the line gives back what the steer took over. */
 function promptBack(s: GameState, t: Terminal): void {
   if (t.prompt.kind !== 'steer') return
   if (t.saved) t.prompt = t.saved
@@ -578,7 +616,7 @@ function fixes(s: GameState, t: Terminal, job: Job): void {
 }
 
 /**
- * A new project builds fast: under the first playable build (TIERS[1], CAR GAME (1) at 300 points) points count
+ * A new project builds fast: under the first playable build (TIERS[1], Trail West at 300 points) points count
  * AGENTS.greenfield times, and the part of them that crosses the line counts as it is.
  */
 function greenfield(s: GameState, points: number): number {
@@ -603,6 +641,7 @@ function landPass(s: GameState, t: Terminal, job: Job): { feature: string; point
   const made = greenfield(s, rate * (pass.to - pass.fixSec) * job.power * kept)
   const bugRate = T.bugsPerPoint * (shared ? T.sharedBugs : 1)
   const polish = Math.min(1, T.polishBase + T.polishPower * job.power)
+  const was = s.build.tier
   const landed = landPoints(s, job.feature, made, polish, made * bugRate + (strayed ? T.turnBug : 0))
   const sum = landed.reduce((x, l) => x + l.points, 0)
   job.points += sum
@@ -619,7 +658,9 @@ function landPass(s: GameState, t: Terminal, job: Job): { feature: string; point
     print(t, eventReply(s, 'mergeConflict') ?? 'Merge conflict.', 'warn')
     agentMoment(s, t, 'mergeConflict', -1, 1)
   }
-  return { feature: FEATURES[job.feature].name, points: Math.round(sum), pct: pctOf(s, job.feature) }
+  const said = { feature: FEATURES[job.feature].name, points: Math.round(sum), pct: pctOf(s, job.feature) }
+  if (was < PIVOT && s.build.tier >= PIVOT) leaveGone(s)
+  return said
 }
 
 function finishJob(s: GameState, t: Terminal, job: Job): void {

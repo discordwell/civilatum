@@ -48,48 +48,50 @@
   border: max(2px, 0.55cqw) solid #db1738;
   box-shadow: inset 0 0 0 max(2px, 0.35cqw) rgba(255, 34, 62, 0.24), inset 0 0 8cqw rgba(176, 8, 28, 0.18);
 }
+/* What is written on it: over your face, or as wide as your face leaves it (Crash.tsx --foot, --free, --from). */
 .tmx-crash-safe {
   position: absolute;
   z-index: 3;
-  inset: 0 auto 0 0;
-  width: 64%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 8% 2% 4.5% 5%;
+  inset: 0 0 var(--foot, 0px);
+  padding: max(12px, 5cqmin);
   display: flex;
   flex-direction: column;
+  gap: 2cqmin;
+  container-type: size;
 }
 .tmx-crash-head {
   flex: none;
-  max-width: 100%;
   margin: 0;
   color: #ff3954;
   font-family: var(--sm-font);
   font-stretch: var(--sm-wide);
-  font-size: clamp(24px, 7.6cqw, 94px);
+  font-size: clamp(20px, min(9.4cqw, 13cqh), 104px);
   font-weight: 800;
   letter-spacing: -0.055em;
-  line-height: 0.92;
+  line-height: 0.96;
   text-wrap: balance;
+  transform-origin: 0 0;
   text-shadow: 0.11cqw 0.11cqw 0 #690d20, 0 0 2cqw rgba(255, 31, 68, 0.36);
 }
+/* The newest line stands at the foot, and the ones before it go up under the headline. */
 .tmx-crash-taunts {
   flex: 1;
   min-height: 0;
+  max-width: var(--free, none);
+  margin-left: var(--from, 0px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: clamp(4px, 1.1cqh, 13px);
-  padding: 4% 0 2%;
+  justify-content: flex-end;
+  gap: clamp(4px, 1.4cqh, 13px);
+  overflow: hidden;
 }
 .tmx-crash-taunt {
   flex: none;
-  max-width: 100%;
   margin: 0;
   padding-left: 0.48em;
   border-left: max(3px, 0.45cqw) solid #ff3954;
   color: #ffe7e4;
-  font-size: clamp(14px, 4cqw, 38px);
+  font-size: clamp(14px, 4.2cqw, 40px);
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.025em;
@@ -98,13 +100,15 @@
 }
 .tmx-crash-footer {
   flex: none;
+  max-width: var(--free, none);
+  margin-left: var(--from, 0px);
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 1.2cqw;
-  min-width: 0;
+  gap: 6px 10px;
   color: #ff9aa2;
-  font-size: clamp(11px, 2.1cqw, 22px);
+  font-size: var(--t12);
+  line-height: 1.2;
   letter-spacing: 0.05em;
 }
 .tmx-crash-footer code {
@@ -114,7 +118,9 @@
 }
 .tmx-crash-restart {
   position: relative;
-  height: clamp(12px, 2.4cqh, 22px);
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 12px;
   overflow: hidden;
   border: 1px solid #8f1028;
   background: #210713;
@@ -129,6 +135,18 @@
   white-space: nowrap;
   color: #ff4058;
   font-weight: 800;
+}
+/* A card in the work row: what happened, and the restart. */
+@container (max-height: 240px) {
+  .tmx-crash-head {
+    margin-bottom: auto;
+    font-size: min(10.4cqw, 20cqh);
+  }
+  .tmx-crash-taunts,
+  .tmx-crash-footer code,
+  .tmx-crash-restart-label {
+    display: none;
+  }
 }
 .tmx-crash-tear {
   position: absolute;
@@ -172,51 +190,6 @@
   font-size: 0.28em;
   letter-spacing: 0.15em;
   clip-path: inset(10% 0 30% 0);
-}
-
-/* The webcam lies over the top right of a terminal that fills the stream: the headline keeps left of it, the rest does not. */
-@container (min-width: 520px) {
-  .tmx-crash-safe {
-    width: 100%;
-    padding-right: 6%;
-  }
-  .tmx-crash-head {
-    width: 62%;
-    font-size: clamp(40px, 9.4cqw, 104px);
-  }
-  .tmx-crash-taunt {
-    font-size: clamp(20px, 4.3cqw, 42px);
-  }
-}
-/* Off stream, or half of it: no webcam, so all of it is the headline's. */
-@container (max-width: 519px) {
-  .tmx-crash-safe {
-    width: 100%;
-    padding: 9% 5% 5%;
-  }
-  .tmx-crash-head {
-    font-size: 13.5cqw;
-  }
-  .tmx-crash-taunt {
-    font-size: 6.4cqw;
-  }
-  .tmx-crash-footer {
-    grid-template-columns: 1fr auto;
-    font-size: 11px;
-  }
-  .tmx-crash-restart {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    height: 12px;
-  }
-}
-@container (max-width: 519px) and (max-height: 480px) {
-  .tmx-crash-head {
-    font-size: 11cqw;
-  }
-  .tmx-crash-taunt:not(.tmx-crash-taunt-newest) {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

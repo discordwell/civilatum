@@ -16,12 +16,11 @@ import { chaseAim } from './camera'
 import { REPORT_WINDOW, bugsOnScreen, driveTime, reportable } from './core'
 import { step } from './engine'
 import { Hud } from './Hud'
-import { buildOfTier } from './ladder'
-import { reportBug, startPlaytest } from './playtest'
+import { buildOfTier, isMouse } from './ladder'
+import { reportBug, startDrive } from './playtest'
 import { BoxList, holeShapes, pictureOf, shownPx, type Boxes, type Picture } from './picture'
 import { STRIDE, buildScene, type Scene } from './render/scene'
 import type { MarkTag } from './shapes'
-import { nightAt } from './run'
 import type { BugId, Cover, DriveInput, DriveState, Tier } from './types'
 
 /** The window a case is drawn in, and the engine reckons in (DriveInput.screen): by default the verifiers' 590x400. */
@@ -225,15 +224,6 @@ function sightOf(s: DriveState, f: Frame, bug: BugId, mem: Memory): { sight: Sig
       const drops = f.scene.marks.filter((m) => m.tag === 'rainUp').reduce((n, m) => n + m.to - m.from, 0)
       return { sight: drops >= 24 ? 'clear' : drops === 0 ? 'none' : 'faint', why: `${drops} drops rising` }
     }
-    case 'nightNeverEnds': {
-      const d = s.phase === 'drive' ? look.night - nightAt(driveTime(s)) : 0
-      return { sight: d >= 0.4 ? 'clear' : d <= 0.1 ? 'none' : 'faint', why: `sky ${d.toFixed(2)} darker than the clock says` }
-    }
-    case 'headlightsOff': {
-      const off = s.phase === 'drive' && look.headlights === null
-      const sight = !off || look.night <= 0.3 ? 'none' : look.night >= 0.5 ? 'clear' : 'faint'
-      return { sight, why: `night ${look.night.toFixed(2)}, lights ${off ? 'off' : 'on'}` }
-    }
     case 'fuelBackwards': {
       // The gauge reads over 100%, or it climbed while driving in the last second (packing fills the tank before the
       // drive, and a card that adds fuel is no proof).
@@ -241,8 +231,7 @@ function sightOf(s: DriveState, f: Frame, bug: BugId, mem: Memory): { sight: Sig
       if (mem.fuel !== null && pct > mem.fuel && !mem.cardOpen && !s.card) mem.fuelRoseAt = s.t
       mem.fuel = s.phase === 'drive' ? pct : null
       mem.cardOpen = s.card !== null
-      // A frozen frame does not show a gauge climbing.
-      const rose = s.phase === 'drive' && !s.paused && s.t - mem.fuelRoseAt <= 1
+      const rose = s.phase === 'drive' && s.t - mem.fuelRoseAt <= 1
       return fromHud(rose ? 'clear' : 'none', rose ? 'fuel gauge climbing' : `fuel gauge ${pct}%`)
     }
     case 'hornStuck': {
@@ -262,7 +251,7 @@ function sightOf(s: DriveState, f: Frame, bug: BugId, mem: Memory): { sight: Sig
         const car = markSight(f, 'car')
         return { ...fromHud(car, `car ${car}`), oneWay: true }
       }
-      // Proof that is a line of the HUD: a readout, a toast, a card, the stuck sign, a subtitle, the horn's bubble.
+      // Proof that is a line of the HUD: a readout, a toast, a card, the horn's bubble.
       return { sight: hud ? 'clear' : 'none', why: hud ?? 'no line of the HUD' }
     }
   }
@@ -271,7 +260,7 @@ function sightOf(s: DriveState, f: Frame, bug: BugId, mem: Memory): { sight: Sig
 // ---------------------------------------------------------------------------------------------------------------
 // Runs
 
-/** The builds with a car, by tier, and the bugs each can show. */
+/** The bugs a car prototype can show, by its tier. */
 export function bugsOfTier(tier: Tier): BugId[] {
   const features = buildOfTier(tier).features
   return (Object.keys(BUGS) as BugId[]).filter((b) => features.includes(BUGS[b].feature))
@@ -302,8 +291,7 @@ export function casesFor(tiers: readonly Tier[], seeds: readonly number[], sets:
 
 /**
  * A player who does not drive like the bot. Every second or so, for a moment: a hard turn, the brakes into reverse,
- * full throttle with the wheel turned, the horn, a pause (on the release), or B. Seeded by the playtest's seed, so a
- * run repeats, and kept in ticks, since a pause stops the game's clock.
+ * full throttle with the wheel turned, the horn, or B. Seeded by the playtest's seed, so a run repeats.
  */
 function wild(seed: number): (s: DriveState) => DriveInput {
   let n = (seed * 2654435761) >>> 0
@@ -313,20 +301,13 @@ function wild(seed: number): (s: DriveState) => DriveInput {
   }
   let until = 0
   let move: Partial<DriveInput> = {}
-  let unpause = -1
   return (s) => {
     const base = botInput(s)
     if (s.phase !== 'drive' || s.card) return base
-    if (s.tick === unpause) return { ...base, pause: true }
     if (s.tick >= until) {
       until = s.tick + Math.round(20 + roll() * 70)
       const k = Math.floor(roll() * 8)
       move = [{}, {}, { steer: 1 }, { steer: -1 }, { throttle: -1 }, { throttle: 1, steer: roll() * 2 - 1 }, { horn: true }, {}][k]!
-      if (k === 7 && roll() < 0.5) {
-        // A pause held a moment, then let go; or B.
-        unpause = s.tick + Math.round(20 + roll() * 40)
-        return { ...base, pause: true }
-      }
       if (k === 7) reportBug(s)
     }
     return { ...base, ...move }
@@ -377,7 +358,9 @@ export interface CheckOptions {
  */
 export function checkCase(c: Case, secs: number, report: (d: Disagreement) => void, opts: CheckOptions = {}): number {
   const { size = VERIFIER_SIZE, excused = () => {} } = opts
-  const s = startPlaytest(c)
+  const cfg = buildOfTier(c.tier)
+  if (isMouse(cfg)) throw new Error('the mouse game has its own picture (mouse.ts showing)')
+  const s = startDrive(cfg, c)
   const drive = c.driver === 'wild' ? wild(c.seed) : botInput
   const mem = newMemory()
   const screen = { w: size.w, h: size.h, covers: c.cover ? [c.cover] : [] }
@@ -393,7 +376,7 @@ export function checkCase(c: Case, secs: number, report: (d: Disagreement) => vo
       else report(w.d)
     }
   }
-  // Title and packing come before the drive; bound the ticks generously.
+  // Packing comes before the drive; bound the ticks generously.
   for (let i = 0; i < 60 * (secs + 130); i++) {
     step(s, { ...drive(s), screen })
     // Once the end card is up nothing can be reported, and nothing is counted.
