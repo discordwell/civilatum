@@ -52,19 +52,19 @@
 }
 /* A guest: their booth again, at the size of the stream. */
 .sm-clip.guest {
-  background: radial-gradient(70% 90% at 36% 60%, color-mix(in oklab, var(--ring) 82%, #fff), oklch(from var(--ring) 0.62 0.15 h) 56%, oklch(from var(--ring) 0.4 0.11 h));
+  background: radial-gradient(70% 90% at 38% 60%, color-mix(in oklab, var(--ring) 82%, #fff), oklch(from var(--ring) 0.62 0.15 h) 56%, oklch(from var(--ring) 0.4 0.11 h));
 }
 .sm-clip.guest i {
   position: absolute;
   inset: -40%;
-  background: repeating-conic-gradient(from 0deg at 42% 55%, rgba(255, 255, 255, 0.5) 0 9deg, transparent 9deg 20deg);
+  background: repeating-conic-gradient(from 0deg at 43% 55%, rgba(255, 255, 255, 0.5) 0 9deg, transparent 9deg 20deg);
   opacity: 0.14;
 }
 .sm-clip.guest svg {
   position: absolute;
-  left: 14%;
+  left: 0;
   bottom: 0;
-  width: auto;
+  width: 76%; /* your face has the rest */
   height: 92%;
 }
 .sm-clip.guest b {

@@ -92,6 +92,8 @@ export const WHY_STUCK_TARGET = 35
 
 /** A factor this far under what a press makes it is a reason; nearer than this it is not worth a line in a slow fall. */
 const SHORT = 0.85
+/** Chat is tired of a thing once this little of its first worth is left; a minute of it is nothing to be tired of. */
+const WORN = 0.9
 /** A thing worth less than this has no business on half a stream, however well it goes otherwise. */
 const DULL = 0.7
 /** He has said nothing for this long: a pause for breath is no reason. */
@@ -249,7 +251,7 @@ export function interestWhy(s: GameState, up = false): Why | null {
     options.push(['guest', main, e.content / (e.content + lifted)])
   }
   // Nobody is tired of a game he has missed: his return to Deadwatch wears off by its own bar.
-  if (fast && !thrilled) options.push(['worn', main, freshness(s, main)])
+  if (fast && !thrilled && freshness(s, main) < WORN) options.push(['worn', main, freshness(s, main)])
   const pick = options.filter((o) => o[2] < (fast ? 1 : SHORT)).sort((x, y) => x[2] - y[2])[0]
   return pick ? why(pick[0], pick[1]) : fast ? why('calm', main) : null
 }

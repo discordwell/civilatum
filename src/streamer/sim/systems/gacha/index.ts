@@ -60,13 +60,15 @@ function openBets(s: GameState): void {
 
 /**
  * Claude has the lever, so he watches the money: too little of it for the player's bet, and he takes a smaller ball till
- * there is enough again (GACHA.autoLow).
+ * there is enough again (GACHA.autoLow). A sponsor's bet he plays to the end of the deal.
  */
 function thrift(s: GameState): void {
   const g = s.gacha
   const own = g.own ?? g.bet
   const least = (bet: number): number => (bet > g.bet ? GACHA.showBalls : g.insists ? GACHA.autoLast : GACHA.autoLow)
-  const bet = betsOpen(s).filter((b) => b <= own && s.money.balance >= b * least(b)).at(-1) ?? GACHA.bets[0]!
+  const asked = Math.max(0, ...s.inbox.deals.map((d) => (d.kind === 'onAir' && d.source === 'gacha' ? GACHA.bets[d.betLevel]! : 0)))
+  const pays = (b: number): boolean => s.money.balance >= b * least(b) || (b === g.bet && b <= asked)
+  const bet = betsOpen(s).filter((b) => b <= own && pays(b)).at(-1) ?? GACHA.bets[0]!
   if (s.money.balance >= own * GACHA.autoLow) g.insists = false
   if (bet < g.bet) emit(s, { type: 'gacha/saves', bet })
   g.bet = bet

@@ -4,6 +4,7 @@ import { AD_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { DealSource } from '../../../content/mail'
 import { READ_TEXT } from '../../../content/screens'
 import { CLOCK } from '../../../sim/systems/clock'
+import { GACHA } from '../../../sim/systems/gacha'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
@@ -136,6 +137,7 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
     const share = Math.round(s.audience.share[deal.source] * 100)
     const need = Math.round(deal.share * 100)
     const short = live && s.audience.share[deal.source] < deal.share
+    const small = deal.source === 'gacha' && s.gacha.bet < GACHA.bets[deal.betLevel]!
     return (
       <span className="sm-deal" data-deal="onAir">
         <span className="what">
@@ -143,6 +145,7 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
           {deal.seconds} s · {pays}
         </span>
         {short && <span className="warn">{meetBy(deal.source)}</span>}
+        {live && !short && small && <span className="warn">{AD_TEXT.shortBet.replace('{bet}', fmtMoney(GACHA.bets[deal.betLevel]!))}</span>}
         {waiting && <span className="left">start within {fmtTimer(dealLeft(s, deal)!)}</span>}
         {bar}
       </span>
