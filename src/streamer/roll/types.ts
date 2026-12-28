@@ -5,7 +5,7 @@ import type { Shape } from './shape'
 // everybody who reads it agrees. Which files belong together:
 //   the rules           engine, state, things, fall, course, shape, tuning, bot, people, roll.check
 //   the Heap            heap/ (a file a section), toys, shaders, paint
-//   the mouse, the eye  mouse, rider, cheese, effects, catch, camera, ink
+//   the mouse, the eye  pose, mouse, head, rider, cheese, effects, camera, and in a fall arcs, clear, tumble, catch
 //   round the game      view, hints, sound, music, the title, the pause, words over the picture, and builds/
 //   the page            part, feel
 //   everybody           types, math, model, and bugs: a line a bug, changed by whoever builds it
@@ -125,8 +125,8 @@ export type Catcher =
 
 /** A place in the Heap's own space: the angle round it (it goes on growing with the turns), metres from its axis, height. */
 export type Spot = readonly [turn: number, out: number, up: number]
-/** From one place to another; `rise` is how far its middle lies over the straight line. */
-export interface Arc { t0: number; t1: number; from: Spot; to: Spot; rise: number }
+/** From one place to another; `rise` is how far its middle lies over the straight line, `bow` how far outside it (arcs.ts writes both). */
+export interface Arc { t0: number; t1: number; from: Spot; to: Spot; rise: number; bow?: number }
 
 /** Worked out whole as it begins (fall.ts). All its times are seconds from there. */
 export interface Fall {
@@ -142,6 +142,8 @@ export interface Fall {
    * under him at `scoop`. */
   hang: number
   hit: number
+  /** It has thrown him off again; from `hit` until then he is in it (arcs.ts writes this). */
+  leaves: number
   seat: number
   scoop: number
   /** Metres from where he went to where he goes on, and to the lowest place on the way. */
@@ -192,6 +194,8 @@ export interface State {
   clock: number
   /** While a menu is up the run stands still, its ticks too; the menu has a clock of its own. */
   menu: { kind: 'title' | 'pause' | 'oldBuild'; age: number; pick: number } | null
+  /** The tick a key woke him at the title (menu.ts writes it). */
+  woke: number
 
   // the wheel
   x: number
@@ -300,6 +304,10 @@ export interface Shot {
   /** Metres of picture from top to bottom, and from front to back. */
   size: number
   deep: number
+  /** Where along the way it looks, in a fall not where he is; and how much heap/picture.ts may fit the sets there into it: 1, and
+   * 0 while a fall has its own view (camera.ts writes both). */
+  where: number
+  fit: number
   /** -1 mirrors the picture (controlsFlip). */
   flip: 1 | -1
   /** 0 to 1: the eye is in the cheese (cameraInside); how dark the sky is (moonJump). */

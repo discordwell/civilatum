@@ -3,8 +3,8 @@ import { overFace } from '../aside'
 import type { Look, Shot, State } from '../types'
 
 /** Fit the tall sets in the camera's orthographic picture. Keep the axle where it was when adding headroom.
- * At rest, allow for the basket below zero, including the wires nearest the eye. Over your face he stays where he is (aside.ts):
- * the wagon gets its headroom from further off alone. */
+ * At rest, allow for the basket below zero, including the wires nearest the eye. In a fall the eye has its own places
+ * (Shot.fit). Over your face he stays where he is (aside.ts): the wagon gets its headroom from further off alone. */
 export function fitPicture(shot: Shot, s: State, aspect: number, look: Look = {}) {
   if (s.course === 'test') return
   const { vp, size, aim } = shot
@@ -12,14 +12,14 @@ export function fitPicture(shot: Shot, s: State, aspect: number, look: Look = {}
   const over = overFace(look)
   const wide = ease((size - 28) / (Math.max(40, 48 / aspect) - 28))
   const envelope = (from: number, to: number, fade: number) =>
-    ease((s.x - from) / fade) * ease((to - s.x) / fade)
+    shot.fit * ease((shot.where - from) / fade) * ease((to - shot.where) / fade)
   const full = s.course === 'full'
   const river = envelope(44, 68, 7)
   const wagon = full ? envelope(194, 218, 7) : 0
-  const roof = wagon * (1 - ease((s.x - 201) / 6))
+  const roof = wagon * (1 - ease((shot.where - 201) / 6))
   const storm = full ? envelope(209, 239, 5) : 0
   const tower = full ? envelope(230, 251, 6) : 0
-  const climb = Math.max(14.5, 17.3 - (s.x - 236) * 0.55)
+  const climb = Math.max(14.5, 17.3 - (shot.where - 236) * 0.55)
   const ride = Math.max(size, 13 * river, (over ? 18.2 : 13.2) * wagon, 12.1 * storm,
     tower * (px < 300 ? Math.min(16, climb) : climb))
   const height = mix(ride, Math.max(49.5, 56 / aspect), wide)
