@@ -36,7 +36,7 @@ export function Paused({ s }: { s: GameState }) {
             {devices && ` Your ${devices} ${both ? 'stay' : 'stays'} off until you turn ${both ? 'them' : 'it'} on.`}
           </p>
         ) : (
-          <p className="sm-lede">The stream and its clock wait for you. Day {s.clock.day}.</p>
+          <p className="sm-lede">Day {s.clock.day}</p>
         )}
         {back && devices && (
           <button className="sm-btn" onClick={() => act({ type: 'stream/senses', ...back.senses })}>
