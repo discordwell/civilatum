@@ -96,6 +96,7 @@
 }
 .sm-tile b {
   min-width: 0;
+  margin-right: auto;
   font-size: var(--t20);
   font-weight: 750;
   display: -webkit-box;
@@ -117,6 +118,17 @@
 }
 .sm-tile small.good {
   color: var(--sm-good);
+}
+.sm-tile em {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-style: normal;
+  font-weight: 850;
+  font-size: var(--t12);
+  letter-spacing: 0.06em;
+  color: #0a1c22;
+  background: var(--sm-text);
 }
 .sm-tile.square {
   border-radius: 10px;
