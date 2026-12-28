@@ -1,5 +1,5 @@
-// The HUD over each build, drawn in that build's own state of finish: raw debug text on the first car, a real rally
-// HUD on the lot, a stunt HUD, a road-trip card, then the finished game's gauges. It reads the state and nothing else.
+// The HUD over each car prototype, drawn in that build's own state of finish: a green screen on the wagon, raw debug text
+// on the first car, a real rally HUD on the lot, a stunt HUD, then Last Exit's gauges. It reads the state and nothing else.
 import type { CSSProperties } from 'react'
 import type { Camera } from './camera'
 import { CARDS, DESTINATION, cargoDef } from './content'

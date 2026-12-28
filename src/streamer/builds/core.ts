@@ -26,7 +26,12 @@ export const floorGone = (s: DriveState): boolean =>
   on(s, 'fallThrough') && s.t >= s.glitch.floorGoneAt && (s.t - s.glitch.floorGoneAt) % 8 < 1.5
 
 /** A playtest of this build as it starts, before its game adds its own state. */
-export function newTest<B extends BuildId>(build: B, seed: number, bugs: readonly BugId[], known: readonly BugId[]): TestState & { build: B } {
+export function newTest<B extends BuildId>(
+  build: B,
+  seed: number,
+  bugs: readonly BugId[],
+  known: readonly BugId[],
+): TestState & { build: B } {
   const { features } = BUILDS[build]
   // In table order, without repeats, and only bugs whose feature this build has: nothing else can show.
   const own = BUG_IDS.filter((b) => bugs.includes(b) && features.includes(BUGS[b].feature))

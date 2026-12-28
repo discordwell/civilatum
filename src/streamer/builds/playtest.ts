@@ -1,12 +1,36 @@
 import { botInput } from './bot'
 import { BUGS, namesBug } from './bugs'
-import { DT, REPORT_WINDOW, bugsOnScreen, configOf, driveTime, end, goalStamps, moment, reportable, setStampable, toast } from './core'
+import {
+  DT,
+  REPORT_WINDOW,
+  bugsOnScreen,
+  configOf,
+  driveTime,
+  end,
+  goalStamps,
+  moment,
+  reportable,
+  setStampable,
+  toast,
+} from './core'
 import { createDrive, step as stepDrive } from './engine'
 import { distanceFromHome, goalProgress } from './hudText'
 import { BUILDS, buildOfTier, isMouse } from './ladder'
 import { botClimb, climbProgress, createClimb, longestFall, stepClimb } from './mouse'
 import { PACK_SECONDS } from './packing'
-import { NO_INPUT, type BugId, type CarConfig, type DriveState, type MouseConfig, type MouseState, type PlayState, type PlaytestInput, type PlaytestReport, type TestState, type Tier } from './types'
+import { NO_INPUT } from './types'
+import type {
+  BugId,
+  CarConfig,
+  DriveState,
+  MouseConfig,
+  MouseState,
+  PlayState,
+  PlaytestInput,
+  PlaytestReport,
+  TestState,
+  Tier,
+} from './types'
 
 // A playtest as a thing the player does: the current tier's build, with exactly the unfixed bugs switched on, played
 // until its goal, its cap or Esc. A bug counts as found only when the player reports it within 3 seconds of it being on
@@ -140,7 +164,13 @@ const lower = (w: string): string => w.toLowerCase().replace(/[^a-z0-9'/]/g, '')
 /** What the playtest hands the simulation. Call it once it is over (or at any time, for a live readout). */
 export function playtestReport(s: PlayState): PlaytestReport {
   const how = isClimb(s)
-    ? { distance: climbProgress(s).have, progress: climbProgress(s), score: 0, falls: s.roll.falls.length, longestFall: longestFall(s) }
+    ? {
+        distance: climbProgress(s).have,
+        progress: climbProgress(s),
+        score: 0,
+        falls: s.roll.falls.length,
+        longestFall: longestFall(s),
+      }
     : {
         distance: configOf(s).world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
         progress: goalProgress(s),
