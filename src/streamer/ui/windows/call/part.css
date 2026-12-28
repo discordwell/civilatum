@@ -1,0 +1,70 @@
+/* Keep the original call a full viewport. Only this part page scrolls on to the drawings. */
+.call-part > .sm-window {
+  position: relative;
+  height: 100vh;
+}
+.call-gallery {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 5vh 24px 16px;
+  background: linear-gradient(158deg, #0d3239, #041014);
+  color: #eef3f3;
+  font: 700 16px 'Archivo Variable', sans-serif;
+  overflow-x: auto;
+}
+.call-lineup {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: auto auto 2.2vh;
+  min-width: 720px;
+  max-width: 1376px;
+}
+.call-lineup figure {
+  margin: 0;
+  will-change: transform;
+  text-align: center;
+  font-size: clamp(16px, 2.25vh, 22px);
+  font-weight: 800;
+}
+.call-lineup figure > div {
+  margin: auto auto 2.5vh;
+  width: 88%;
+  max-width: min(302px, 29vh);
+  aspect-ratio: 340 / 370;
+}
+.call-gallery table {
+  width: 100%;
+  min-width: 720px;
+  max-width: 1140px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: auto;
+}
+.call-gallery th:first-child {
+  text-align: left;
+}
+.call-gallery button {
+  border: 0;
+  background: #ffffff12;
+  color: inherit;
+  font: inherit;
+  border-radius: 8px;
+  padding: 1vh 8px;
+  width: 95%;
+  cursor: pointer;
+}
+.call-gallery button:hover {
+  background: #ffffff29;
+}
+.call-gallery button[aria-pressed='true'] {
+  background: #c4f9ec;
+  color: #0b2025;
+}
+.call-gallery tbody tr + tr {
+  border-top: 1px solid #ffffff1a;
+}
+.call-gallery td > div {
+  margin: 1.3vh auto;
+  width: clamp(56px, 8.25vh, 92px);
+  aspect-ratio: 340 / 370;
+}
