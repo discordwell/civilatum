@@ -3,7 +3,7 @@
 // over 120 characters, so the pinned row scrolls a long one. A real title of his carries its source in a comment;
 // the rest are ours, in his style.
 
-/** The owner's three stages, by the build's tier (economy.md: tiers 0-1 novelty, 2-4 the long middle, 5-6 playtest). */
+/** The owner's three stages, by the build's tier: up to the first car the novelty, then the long middle, then Big Cheese. */
 export type TitleStage = 'novelty' | 'middle' | 'playtest'
 export type TitleEvent = 'afterDeadStream' | 'broke'
 
@@ -82,7 +82,7 @@ const EVENT_TITLES: Title[] = [
   { event: 'broke', text: '🪙LIVE🪙ALERT🪙NO MONEY🪙DEADWATCH ARC🪙FREE CONTENT🪙PULL UP🪙' },
 ]
 
-export const stageOfTier = (tier: number): TitleStage => (tier <= 1 ? 'novelty' : tier <= 4 ? 'middle' : 'playtest')
+export const stageOfTier = (tier: number): TitleStage => (tier <= 2 ? 'novelty' : tier <= 6 ? 'middle' : 'playtest')
 
 /**
  * Today's title, picked as the stream goes live: an event's title if one applies (the day after a dead stream, a day

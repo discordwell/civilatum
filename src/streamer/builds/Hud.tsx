@@ -1,32 +1,23 @@
-// The HUD over each build, drawn in that build's own state of finish: raw debug text on the first car, a real rally
-// HUD on the lot, a stunt HUD, a road-trip card, then the finished game's gauges. It reads the state and nothing else.
+// The HUD over each car prototype, drawn in that build's own state of finish: a green screen on the wagon, raw debug text
+// on the first car, a real rally HUD on the lot, a stunt HUD, then Last Exit's gauges. It reads the state and nothing else.
 import type { CSSProperties } from 'react'
-import { BUGS } from './bugs'
 import type { Camera } from './camera'
 import { CARDS, DESTINATION, cargoDef } from './content'
-import { configOf, has, on } from './core'
+import { configOf, on } from './core'
 import {
   TOAST_SECONDS,
   bubbleWord,
   clockText,
-  cornerToasts,
   distanceFromHome,
   fuelPercent,
   gateText,
-  loopShows,
-  moodFace,
   readoutBugs,
-  shows,
-  stuckSign,
-  subtitle,
-  testClock,
   thousands,
   toNextStop,
   trickPopup,
 } from './hudText'
-import { FEATURES } from './ladder'
+import { COVER, OverCard, OverCardType, TestClock, Toasts, gives } from './Overlays'
 import { canPlace, currentItem } from './packing'
-import { playtestReport } from './playtest'
 import { CAM_CORNER, project } from './picture'
 import { stormNear } from './run'
 import type { BugId, DriveState, Passenger } from './types'
@@ -39,45 +30,24 @@ interface HudProps {
 }
 
 export function Hud({ s, camera, canvas, onChoice }: HudProps) {
-  const driving = s.phase === 'drive' || s.phase === 'over'
   return (
     <div className="bv-hud">
-      {s.phase === 'title' && <TitleScreen />}
-      {s.phase === 'pack' && <PackingGrid s={s} />}
-      {driving && <BuildHud s={s} />}
-      {s.phase === 'drive' && <TestClock s={s} />}
-      {s.phase === 'drive' && <Bubble s={s} camera={camera} canvas={canvas} />}
-      {s.card && <StopCard s={s} onChoice={onChoice} />}
-      {s.paused && !s.card && <PauseMenu />}
-      {stuckSign(s) && <StuckPause />}
-      <Subtitle s={s} />
+      {s.phase === 'pack' ? <PackingGrid s={s} /> : <BuildHud s={s} />}
+      {s.phase === 'drive' && (
+        <>
+          <TestClock s={s} />
+          <Bubble s={s} camera={camera} canvas={canvas} />
+          {s.card && <StopCard s={s} onChoice={onChoice} />}
+        </>
+      )}
       <Toasts s={s} />
       {s.phase === 'over' ? <OverCard s={s} /> : <OverCardType />}
     </div>
   )
 }
 
-function Subtitle({ s }: { s: DriveState }) {
-  const line = subtitle(s)
-  if (!line) return null
-  return (
-    <p className="bv-subtitle" {...COVER} {...gives(loopShows(s) ? ['voiceLoop'] : [])}>
-      <b>{line.who}</b> {line.line}
-    </p>
-  )
-}
-
 /** dogDriving: the family row names the dog as the driver. */
 const dogAtWheel = (p: Passenger): boolean => p.name === 'Dog' && p.seat === 0 && !p.out
-
-/** Marks an element with the bugs it gives away, for the check that the picture and the count agree (agree.ts). */
-const gives = (bugs: readonly BugId[]) => (bugs.length > 0 ? { 'data-bug': bugs.join(' ') } : {})
-
-/**
- * Marks a panel drawn over the picture with a backing dark or solid enough to hide what is under it: the view passes
- * each as a cover (BuildView screenOf), so a bug that shows only under one does not count.
- */
-const COVER = { 'data-cover': '' }
 
 function BuildHud({ s }: { s: DriveState }) {
   switch (s.build) {
@@ -91,33 +61,9 @@ function BuildHud({ s }: { s: DriveState }) {
       return <StuntHud s={s} />
     case 'trailWest':
       return <TrailHud s={s} />
-    case 'lastExitBeta':
     case 'lastExit':
       return <ExitHud s={s} />
   }
-}
-
-/**
- * The playtest's own clock, on every build and apart from the build's HUD: the seconds its cap leaves, top centre over
- * the sky (under the mirror on Last Exit), red for the last ten; once the goal is reached, that the stamps are kept and
- * what Esc does. play3-first: a new player's first test ended on a 30 s cap he could not see, having driven past the
- * green pad; play3-season: nothing said a reached goal was safe.
- */
-function TestClock({ s }: { s: DriveState }) {
-  const c = testClock(s)
-  if (s.goalReached || s.closing) {
-    return (
-      <div className={`bv-left bv-left-done${s.closing?.why === 'held' ? ' bv-left-held' : ''}`} {...COVER}>
-        <b>{c.big}</b>
-        <span>{c.small}</span>
-      </div>
-    )
-  }
-  return (
-    <div className={`bv-left${c.low ? ' bv-left-low' : ''}`} {...COVER}>
-      <b>{c.big}</b> {c.small}
-    </div>
-  )
 }
 
 /** CAR GAME (1): whatever the agent printed first, at full float precision. */
@@ -155,7 +101,6 @@ function RallyHud({ s }: { s: DriveState }) {
 
 function StuntHud({ s }: { s: DriveState }) {
   const trick = trickPopup(s)
-  const clock = clockText(s)
   const goal = configOf(s).goal
   const target = goal.kind === 'score' ? goal.target : 1
   return (
@@ -165,18 +110,9 @@ function StuntHud({ s }: { s: DriveState }) {
         <div className="bv-stunt-score" key={s.score} {...gives(readoutBugs(s, 'score'))}>
           {thousands(s.score)}
         </div>
-        <div className="bv-stunt-row">
-          <div className={`bv-stunt-goal ${s.goalReached ? 'bv-done' : ''}`}>
-            <i style={{ width: `${Math.max(0, Math.min(1, s.score / target)) * 100}%` }} />
-            <span>{s.goalReached ? 'cleared' : `${thousands(target)} to clear`}</span>
-          </div>
-          {/* A score attack: a gate only pays points, and its toast says so. */}
-          <div className="bv-stunt-time">
-            <span className="bv-clock" {...gives(readoutBugs(s, 'clock'))}>
-              {clock}
-            </span>
-            {/^\d+$/.test(clock) ? 's' : ''}
-          </div>
+        <div className={`bv-stunt-goal ${s.goalReached ? 'bv-done' : ''}`}>
+          <i style={{ width: `${Math.max(0, Math.min(1, s.score / target)) * 100}%` }} />
+          <span>{s.goalReached ? 'cleared' : `${thousands(target)} to clear`}</span>
         </div>
         {s.combo > 1 && <div className="bv-stunt-combo">combo x{s.combo}</div>}
       </div>
@@ -190,27 +126,6 @@ function StuntHud({ s }: { s: DriveState }) {
         </div>
       )}
     </>
-  )
-}
-
-function Faces({ family, morale, bugs }: { family: Passenger[]; morale: number; bugs: readonly BugId[] }) {
-  const mood = moodFace(morale)
-  const mouth = { happy: '‿', okay: '–', sad: '⌢' }[mood]
-  return (
-    <div className="bv-faces" {...gives(bugs)}>
-      {family.map((p) => (
-        <span
-          key={p.name}
-          className={`bv-face ${p.out ? 'bv-out' : ''} ${p.seat === 0 && !p.out ? 'bv-driver' : ''}`}
-          title={p.name}
-          style={{ '--c': rgb(p.color) } as CSSProperties}
-          {...gives(dogAtWheel(p) ? ['dogDriving'] : [])}
-        >
-          <i>{p.name === 'Dog' ? 'w' : mouth}</i>
-          <small>{p.name}</small>
-        </span>
-      ))}
-    </div>
   )
 }
 
@@ -232,24 +147,16 @@ function TrailHud({ s }: { s: DriveState }) {
           ))}
           <i className="bv-trail-car" style={{ left: `${along * 100}%` }} />
         </div>
-        <div className="bv-trail-time">
-          on the road{' '}
-          <span className="bv-clock" {...gives(readoutBugs(s, 'clock'))}>
-            {clockText(s)}
-          </span>
-        </div>
       </div>
       <div className="bv-trail-supplies" {...COVER}>
         <FuelMeter fuel={s.fuel} bugs={readoutBugs(s, 'fuel')} />
         <Meter label="Snacks" value={s.snacks} />
       </div>
-      <Faces family={s.family} morale={s.morale} bugs={readoutBugs(s, 'family')} />
     </>
   )
 }
 
 function ExitHud({ s }: { s: DriveState }) {
-  const release = has(s, 'menus')
   const goal = configOf(s).goal
   const target = goal.kind === 'distance' ? goal.target : 0
   const gap = Math.max(0, Math.round(Math.abs(s.car.pos[2] - s.storm.z)))
@@ -258,20 +165,10 @@ function ExitHud({ s }: { s: DriveState }) {
       <div className="bv-exit-dist" {...COVER}>
         <b>{thousands(distanceFromHome(s))}</b>
         <small>m from home</small>
-        {release && (
-          <div className="bv-exit-goal">
-            <i style={{ width: `${Math.min(100, (distanceFromHome(s) / target) * 100)}%` }} />
-          </div>
-        )}
-        {/* Under the distance, out of the crowded bottom row. */}
-        <div className="bv-exit-sub">
-          {release && <span>safe zone {thousands(target)} m</span>}
-          {shows(s, 'clock') && (
-            <span className="bv-exit-time bv-clock" {...gives(readoutBugs(s, 'clock'))}>
-              {clockText(s)}
-            </span>
-          )}
+        <div className="bv-exit-goal">
+          <i style={{ width: `${Math.min(100, (distanceFromHome(s) / target) * 100)}%` }} />
         </div>
+        <div className="bv-exit-sub">safe zone {thousands(target)} m</div>
       </div>
       {s.phase === 'drive' && <div className="bv-rearcam">rear cam</div>}
       <div className="bv-exit-gauges" {...COVER}>
@@ -281,13 +178,6 @@ function ExitHud({ s }: { s: DriveState }) {
           <span>{s.storm.dir > 0 ? 'Behind' : 'Ahead'}</span>
           <b>{gap} m</b>
         </div>
-        {release && (
-          <div className="bv-meter-row">
-            <span>Repairs</span>
-            <b>{s.repairs}</b>
-            <span className={`bv-lamp ${s.lights ? 'bv-lamp-on' : ''}`}>lights</span>
-          </div>
-        )}
       </div>
       <div className="bv-exit-family" {...gives(readoutBugs(s, 'family'))}>
         {s.family.map((p) => (
@@ -376,38 +266,32 @@ function StopCard({ s, onChoice }: { s: DriveState; onChoice: (c: 0 | 1) => void
   )
 }
 
-function TitleScreen() {
-  return (
-    <div className="bv-title">
-      <h1>Last Exit</h1>
-      <p>pack the car. outrun the storm.</p>
-      <span className="bv-title-go">
-        Press <kbd>Enter</kbd>
-      </span>
-    </div>
-  )
+/** What each thing to pack looks like: a line drawing in a 24 x 24 box. */
+const PICTURES: Record<string, string> = {
+  gas: 'M6 8h12v13H6zM8 8V4h6l2 4M9 12l6 6M15 12l-6 6',
+  gas2: 'M6 8h12v13H6zM8 8V4h6l2 4M9 12l6 6M15 12l-6 6',
+  tape: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M20 16l3 5h-9',
+  tools: 'M2 10h20v10H2zM8 10V6h8v4M2 14h20M12 13v3',
+  snacks: 'M4 7h16v14H4zM4 7l3-4h10l3 4M9 12h6M9 16h6',
+  water: 'M3 9h7v12H3zM5 9V5h3v4M14 9h7v12h-7zM16 9V5h3v4M3 14h7M14 14h7',
+  tent: 'M12 4L2 21h20zM12 4v17M9 21l3-7 3 7',
+  lamp: 'M8 3h8l3 8H5zM12 11v9M8 21h8',
+  tv: 'M2 5h20v13H2zM8 22h8M12 18v4M5 8h14v7H5z',
+  dog: 'M3 7h18v13H3zM7 7v13M12 7v13M17 7v13M9 7V4h6v3',
 }
 
-/** pauseSoftlock: the game never noticed it was resumed. */
-function StuckPause() {
+/** A thing in the trunk: its picture, and its name where there is room for it (the panel says what is in hand). */
+function Thing({ id, w, h }: { id: string; w: number; h: number }) {
+  const picture = PICTURES[id]
   return (
-    <div className="bv-stuck" data-bug="pauseSoftlock">
-      <b>Paused</b>
-      <span>
-        <kbd>P</kbd> to resume
-      </span>
-    </div>
-  )
-}
-
-function PauseMenu() {
-  return (
-    <div className="bv-pause">
-      <h2>Paused</h2>
-      <p>
-        <kbd>P</kbd> to resume
-      </p>
-    </div>
+    <>
+      {picture && (
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d={picture} />
+        </svg>
+      )}
+      {(!picture || (w > 1 && h > 1)) && <span>{cargoDef(id)!.name}</span>}
+    </>
   )
 }
 
@@ -444,17 +328,27 @@ function PackingGrid({ s }: { s: DriveState }) {
           return (
             <div
               key={i}
-              className={`bv-pack-item ${d.gives === 'person' ? 'bv-person' : ''} ${it.w === 1 && it.h > 1 ? 'bv-tall' : ''}`}
+              className={`bv-pack-item ${d.gives === 'person' ? 'bv-person' : ''}`}
               style={{ ...cell(it.x, it.y, it.w, it.h), background: rgb(d.color) }}
               {...gives(d.gives === 'person' ? ['familyInTrunk'] : [])}
             >
-              {d.name}
+              <Thing id={it.id} w={it.w} h={it.h} />
             </div>
           )
         })}
-        {item && <div className={`bv-pack-item bv-ghost ${ok ? '' : 'bv-bad'}`} style={cell(p.cursor.x, p.cursor.y, item.w, item.h)} />}
+        {item && (
+          <div
+            className={`bv-pack-item bv-ghost ${ok ? '' : 'bv-bad'}`}
+            style={{ ...cell(p.cursor.x, p.cursor.y, item.w, item.h), background: rgb(cargoDef(item.id)!.color) }}
+          >
+            <Thing id={item.id} w={item.w} h={item.h} />
+          </div>
+        )}
       </div>
       <div className="bv-pack-keys">
+        <span>
+          <kbd>←→↑↓</kbd>move
+        </span>
         <span>
           <kbd>Space</kbd>pack
         </span>
@@ -470,92 +364,6 @@ function PackingGrid({ s }: { s: DriveState }) {
       </div>
       <div className="bv-pack-queue">Next: {next}</div>
       {said && <div className="bv-pack-said">{said.text}</div>}
-    </div>
-  )
-}
-
-function Toasts({ s }: { s: DriveState }) {
-  const fresh = cornerToasts(s)
-  if (fresh.length === 0) return null
-  return (
-    <div className="bv-toasts">
-      {fresh.map((x, i) => (
-        <div key={`${x.t}-${i}`} className={x.text.startsWith('Bug noted') ? 'bv-toast-bug' : ''} {...COVER} {...gives(x.bugs ?? [])}>
-          {x.text}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/**
- * The end card's type, set out of sight while the build runs. The first text a page sets in a font pays to find that
- * font (Baseplate's Courier New: 1.3 to 8.3 ms), and Baseplate draws no other text, so without this its end card paid
- * for it in the frame the playtest ended.
- */
-function OverCardType() {
-  return (
-    <div className="bv-over bv-over-type" aria-hidden="true">
-      <h3>A</h3>
-      <p>
-        <b>A</b> A
-      </p>
-    </div>
-  )
-}
-
-function OverCard({ s }: { s: DriveState }) {
-  const r = playtestReport(s)
-  if (s.build === 'baseplate') {
-    return (
-      <div className="bv-over">
-        <h3>There is nothing to play yet</h3>
-        <p className="bv-dim">An empty baseplate. Build something first.</p>
-      </div>
-    )
-  }
-  // A score or a distance does not end the drive, so a playtest that reached its goal may still end by the tank or the
-  // storm: the card leads with the goal, and says how the drive ended after it (verify-builds2-w3e-r1: Last Exit 1.0
-  // reached its safe zone at 1,500 m and the card said only "Out of gas").
-  const ended = {
-    goal: 'Goal reached',
-    time: 'Out of time',
-    fuel: 'Out of gas',
-    storm: 'The storm caught you',
-    quit: 'Playtest stopped',
-    held: 'Test done: a filed bug holds the car',
-  }[r.endReason]
-  const after = {
-    goal: '',
-    time: '',
-    fuel: ', then out of gas',
-    storm: ', then the storm caught you',
-    quit: '',
-    held: ', then a filed bug held the car',
-  }[r.endReason]
-  const found = r.bugs.filter((b) => b.found)
-  const missed = r.bugs.filter((b) => !b.found && b.sightings > 0)
-  return (
-    <div className="bv-over">
-      <h3>{r.goalReached ? 'Goal reached' : ended}</h3>
-      <p className="bv-dim">
-        {r.seconds}s of play, {thousands(r.distance)} m {configOf(s).world === 'highway' ? 'from home' : 'driven'}
-        {r.score !== 0 ? `, score ${thousands(r.score)}` : ''}
-        {r.goalReached ? after : ''}
-      </p>
-      <p>
-        <b>Stamped</b> {r.stamped.length > 0 ? r.stamped.map((f) => FEATURES[f].name).join(', ') : 'nothing yet'}
-      </p>
-      {found.length > 0 && (
-        <p>
-          <b>Found</b> {found.map((b) => BUGS[b.id].name).join('; ')}
-        </p>
-      )}
-      {missed.length > 0 && (
-        <p className="bv-missed">
-          <b>Seen, not reported</b> {missed.map((b) => BUGS[b.id].name).join('; ')}
-        </p>
-      )}
     </div>
   )
 }

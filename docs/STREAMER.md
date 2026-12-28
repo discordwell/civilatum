@@ -286,7 +286,7 @@ and can open up to four, for nothing.
 **The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
 HUD, so it never passes for a playtest; a line over the Play button says Enter starts a playtest (on the Baseplate,
-that the plate is empty and has no car yet), and flashes when W, A, S, D or an arrow is pressed there. A playtest that
+that there is nothing on the plate yet), and flashes when W, A, S, D or an arrow is pressed there. A playtest that
 ends leaves its report there, headed "Playtest over".
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
@@ -294,25 +294,34 @@ within a few seconds of seeing a bug. Words report one too: say what broke, or "
 Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
 recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops. When VIBESLOP is fully built,
 **Publish** (P) waits beside **Play**. Publishing ends the run, so with every feature stamped P asks once, in a box just
-above the Publish button, and a second P while it shows publishes. With a feature still to stamp, P says which are
+above the Publish button, and a second P while it shows publishes. With a feature still to stamp, P says how many are
 missing.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
-make the partial games because one of the steps is to playtest them"):
+make the partial games because one of the steps is to playtest them"). The first five are prototypes. Then he has a new
+idea, deletes them, and the rest of the run is one game: (user, 2026-12-27) "let's make the final game like that; we can
+keep the car games as a prototype just like how the oregon trail-esque version is the first prototype".
 
 | Build | What it is |
 |---|---|
 | Baseplate | An empty place. |
+| Trail West | Take the wagon west, three stops. It looks like 1985. |
 | CAR GAME (1) | Drive to the green thing. |
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |
-| Trail West | Drive the family west, three stops. |
-| Last Exit (beta) | Pack the car, then get your family as far as you can. |
-| Last Exit 1.0 | Pack the car, then outrun the storm. |
+| Last Exit | Pack the car, then outrun the storm. |
+| MOUSE GAME (1) | A mouse on a wheel of cheese. |
+| Big Cheese (beta) | Roll the cheese up the Heap: everything he ever deleted. |
+| Big Cheese 1.0 | The same, to the green thing on top. |
 
-Drive with W, A, S and D or the arrows. In the air, up flips and left and right spin. H is the horn. 1 and 2 answer a
-stop's card. On the packing screen, the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips
-it, and Enter is done.
+Drive with W, A, S and D or the arrows. In the air, let go of up and press it again to flip, and left and right spin; a
+car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card. On the packing screen,
+the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
+
+On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
+jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it. A fall is no end:
+you land lower down and roll on. Chat loves a fall, the more the longer, and it feels a save and a great jump too. All
+three mouse builds are the same climb today (`roll/`).
 
 **Gacha Gamblor.** Balls drop through pegs into prize bins, and each ball costs the bet. Space spins one ball, X spins
 ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
@@ -505,15 +514,20 @@ the game on. Now and then it takes a wrong turn you steer back, or asks permissi
 
 ### Bugs, playtests and publishing
 
-VIBESLOP is fifteen features in five departments, built across seven builds. Build points fill the features a few at a
-time. A new project builds fast: until the first playable build, CAR GAME (1), the work counts several times
+VIBESLOP is sixteen features in five departments, built across nine builds. Build points fill the features a few at a
+time. A new project builds fast: until the first playable build, Trail West, the work counts several times
 over. The work brings bugs, each a named way the build breaks, and a playtest finds them. A found bug waits for a fix, and
 the next prompt on that feature fixes it first. Now and then a fix does not
 hold, and the bug comes back in a later playtest ("IT'S BACK").
 
 A playtest stamps a feature clean when you reach the build's goal with nothing of that feature showing, the feature
-fully built, and no known bug on it. A bug found on it later takes the stamp away. To publish, VIBESLOP must be fully
-built and every feature stamped. The Roblox window says how many still need a clean playtest.
+fully built, and no known bug on it. A bug found on it later takes the stamp away.
+
+**The car games are deleted when the mouse arrives** (MOUSE GAME (1), 4,700 points), and every open bug in them with
+them: the cleanest code is deleted code. The Roblox window says so once ("Deleted the car games. 7 bugs fixed."), and the
+night does. What was still to build of them counts as built, a terminal still on them goes on with the mouse, and their
+stamps no longer count. From then on a build has only the mouse's features, of its tier and below. To publish, VIBESLOP
+must be fully built and all eight of those stamped. The Roblox window says how many still need a clean playtest.
 
 ### Playing with keys alone
 
@@ -642,7 +656,8 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
-| `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
+| `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once `MOUSE_SWITCH` has the engine's switch for it. |
+| `roll/` | Big Cheese, the mouse on its wheel: a pure engine and its bot, its picture, and its own page (`only=roll`). It knows nothing of the stream. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
@@ -722,8 +737,10 @@ under `civilatum/`.
 
 (user, 2026-12-19) "you can pretty much always recover your run, at least for now". A save another build wrote goes
 on: `ui/save.ts` fingerprints the state's shape, and a save of another shape has each field it lacks filled in as a new
-run of its seed has it. A save of a `SAVE_VERSION` this build does not know (a change of meaning bumps it; 2 since the
-harness went, 2026-12-22), or one that cannot be read or played, is refused and a new run starts. A dev page reads the save and never writes or clears it.
+run of its seed has it. A save from before the mouse (`SAVE_VERSION` 2) goes on in the new order at the same points
+(`sim/oldSaves.ts`), and a playtest that was running starts over on the build those points give. A save of any other
+`SAVE_VERSION` this build does not know (a change of meaning bumps it), or one that cannot be read or played, is refused
+and a new run starts. A dev page reads the save and never writes or clears it.
 
 ### Dev pages
 
@@ -750,7 +767,7 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
 unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `newmodel` (the cutscene that opens
 day 2), `senses-avatar`, `senses-camera`,
-`senses-speech`, `senses-voice`, `ui-audio`, `ui-live`,
+`senses-speech`, `senses-voice`, `roll` (Big Cheese), `ui-audio`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
 `ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
 of its `part.tsx`. List them again with `find src/streamer -name part.tsx`. One part shows your video: `senses-camera`
@@ -813,8 +830,9 @@ judging to you, so its exit code says nothing.
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
-the bug the count counts. `builds/keyboard.check.ts` plays every build with a person-like driver on keys and fails when
-a clean build misses its goal. The voice meter's bench (`senses/voice/bench/`), the camera's check
+the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on
+keys and fails when a clean build misses its goal. `roll/roll.check.ts` plays the mouse as a beginner, an average player
+and the bot, and prints how they fared. The voice meter's bench (`senses/voice/bench/`), the camera's check
 (`senses/camera/check/`) and the face line's reel (`ui/senses/bench/face-reel.mjs`) measure the senses against recorded
 clips. Their measurements are in the comments of the tuning they set.
 
@@ -873,6 +891,7 @@ The decisions and where they are kept:
 | Guest events, one guest at a time, as an incentive to build. | `content/mail.ts`, `sim/systems/guests/` |
 | Every mail is due within a day. | `sim/systems/inbox/index.ts` |
 | Streamr pays. | `content/mail.ts` |
+| The final game is a mouse on a wheel of cheese, and the car games are its prototypes (2026-12-27). | `builds/ladder.ts` |
 | Only a big expression counts. | `sim/systems/senses/tuning.ts`, `senses/camera/expression.ts` |
 | Shout-outs are generous. | `sim/systems/chat/match.ts`, `sim/systems/chat/tuning.ts` |
 | Rainbow names are sayable. | `content/chat.ts`, `content/rainbowHeard.ts`, `ui/senses/bench/names.ts` |

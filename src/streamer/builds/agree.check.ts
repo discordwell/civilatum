@@ -1,8 +1,8 @@
-// The check that the picture and the count agree, at a size for a verifier: every bug on every build it can occur
-// in, over many seeds, every tick. Prints every tick where they disagree, then a summary. The test suite runs a small
+// The check that the picture and the count agree, at a size for a verifier: every bug on every car prototype it can
+// occur in, over many seeds, every tick. Prints every tick where they disagree, then a summary. The test suite runs a small
 // slice of it (builds.test.ts).
 //
-//   npx tsx src/streamer/builds/agree.check.ts [--tiers 1-6] [--seeds 1-8] [--secs 40] [--sets single,all,half,wild]
+//   npx tsx src/streamer/builds/agree.check.ts [--tiers 1-5] [--seeds 1-8] [--secs 40] [--sets single,all,half,wild]
 //                                              [--bugs cloudsFall,...] [--size 590x400] [--cover x,y,w,h] [--quiet]
 //
 // --size is the window the playtests are drawn in, which the engine reckons in too. --cover puts the facecam over the
@@ -26,7 +26,7 @@ const range = (spec: string): number[] =>
     return b === undefined ? [a!] : Array.from({ length: b - a! + 1 }, (_, i) => a! + i)
   })
 
-const tiers = range(arg('tiers', '1-6')) as Tier[]
+const tiers = range(arg('tiers', '1-5')) as Tier[]
 const seeds = range(arg('seeds', '1-8'))
 const secs = Number(arg('secs', '40'))
 const only = arg('bugs', '')

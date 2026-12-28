@@ -170,6 +170,13 @@ function Grow({ name, was, now, guest }: { name: string; was: number; now: numbe
   )
 }
 
+/** The day the mouse arrived: what went with the car games. */
+function pivotLine(s: GameState): string | null {
+  const { deleted } = s.build.today
+  const T = SUMMARY_TEXT
+  return deleted === null ? null : deleted === 0 ? T.pivotNone : deleted === 1 ? T.pivotOne : fill(T.pivot, { n: deleted })
+}
+
 /** With every point in, what is left to do: the stamps, or only Publish. */
 function builtLine(s: GameState): string | null {
   if (s.build.points < TOTAL_POINTS) return null
@@ -188,7 +195,7 @@ export function SummaryScreen() {
     if (e.key === 'Enter') return next(), true
   }, GATES.summary)
   const fans = Math.round(a.closeFans - a.openFans)
-  const more = [nightLine(s), builtLine(s)].filter((x) => x)
+  const more = [pivotLine(s), nightLine(s), builtLine(s)].filter((x) => x)
   const change = (n: number) => <small className={n >= 0 ? 'up' : ''}>{signed(n)}</small>
   return (
     <div className="sm-screen sm-night" data-ended={s.clock.endedBy ?? undefined}>

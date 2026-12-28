@@ -1,10 +1,11 @@
 // The run's save stands on every slice of the state: any system may add a field, and players' saves outlive the code.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { botInput, startPlaytest, step as stepDrive } from '../builds'
+import { TIERS, startPlaytest, stepAlone } from '../builds'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
 import { dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { soundKey } from '../sim/systems/senses'
+import { stateProblems } from '../sim/testkit'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
 import { SAVE_KEY, lendDrive, readSave, saveGame } from './save'
@@ -33,6 +34,20 @@ function playOn(s: GameState, sec: number): void {
   }
 }
 
+// Players' runs were saved on the desk of windows on a grid (to 2026-12-27).
+const at = (c: number, r: number, w: number, h: number) => ({ c, r, w, h })
+const win = (id: number, pane: string, rect: object, minimized = false) => ({ id, rect, tabs: [pane], active: pane, z: id, minimized, home: null })
+const windows = [
+  win(1, 'term:1', at(0, 0, 3, 8)),
+  win(2, 'gacha', at(3, 0, 3, 8)),
+  win(3, 'facecam', at(4, 0, 2, 2)),
+  win(4, 'chat', at(9, 0, 3, 8)),
+  win(5, 'roblox', at(6, 2, 4, 3)),
+  win(6, 'deadwatch', at(6, 2, 5, 4), true),
+  win(7, 'inbox', at(6, 1, 6, 7), true),
+]
+const OLD_DESK = { frame: at(0, 0, 6, 8), windows, focus: 'roblox', presets: [null, null, null, null], lastPreset: 1, nextZ: 9, nextId: 9 }
+
 // The save is JSON: a Map, an Infinity or a value kept outside the state comes back as something else.
 it('a run saved mid-stream goes on as it would have without the reload, whatever a system keeps in its state', () => {
   const s = fixtureState('agents')
@@ -47,11 +62,12 @@ it('a run saved mid-stream goes on as it would have without the reload, whatever
   expect(bare(back)).toEqual(bare(s))
 }, 60_000)
 
-it('a playtest saved mid-drive goes on from the same tick after a reload, whatever the engine keeps', async () => {
-  const s = fixtureState('playtest')
+it.each(['midRun', 'playtest'] as const)('a playtest of either game (%s) saved in its middle goes on from the same tick', async (at) => {
+  const s = fixtureState(at)
+  if (!s.build.playtest) dispatch(s, { type: 'build/playtest' })
   const drive = startPlaytest(s.build.playtest!)
-  while (drive.phase !== 'drive') stepDrive(drive, botInput(drive))
-  for (let i = 0; i < 60 * 5; i++) stepDrive(drive, botInput(drive))
+  while (drive.phase !== 'drive') stepAlone(drive, true)
+  for (let i = 0; i < 60 * 5; i++) stepAlone(drive, true)
   const unlend = lendDrive(() => drive)
   saveGame(s)
   unlend()
@@ -60,10 +76,43 @@ it('a playtest saved mid-drive goes on from the same tick after a reload, whatev
   expect(getState().clock).toMatchObject({ day: s.clock.day, sec: s.clock.sec, paused: true })
   const back = resumedFrom()!.drive!
   for (let i = 0; i < 60 * 20; i++) {
-    stepDrive(drive, botInput(drive))
-    stepDrive(back, botInput(back))
+    stepAlone(drive, true)
+    stepAlone(back, true)
   }
   expect(back).toEqual(drive)
+}, 60_000)
+
+// Runs saved before the mouse, with seven tiers and fifteen features (sim/oldSaves.ts): 'longRoad' and 'supplies' are gone,
+// Trail West was the fourth build, and a job, a bug, a stamp and a playtest may hang on any of them. Each has the old desk too.
+it.each([3_500, 8_500])('a run saved on the old ladder with %i points goes on at the same points', (points) => {
+  const s = fixtureState('agents')
+  const { build } = s
+  const old = ['car', 'track', 'blockyWorld', 'ramps', 'tricks', 'family', 'longRoad', 'supplies', 'packing', 'storm', 'damage']
+  const each = { ...build.features.wagon, done: points / old.length, polishSum: (points / old.length) * 0.6, stamped: true }
+  const was = {
+    ...build,
+    points,
+    tier: points < 4_500 ? 3 : 5,
+    features: Object.fromEntries(old.map((f) => [f, each])),
+    bugs: { wheelsOff: 'known', fuelBackwards: 'hidden', voiceLoop: 'known', headlightsOff: 'hidden' },
+    back: ['headlightsOff'],
+    played: [1, 4],
+    playtest: { tier: 4, seed: 9, bugs: ['voiceLoop'], known: ['voiceLoop'], sec: 20, showed: [], filed: [], kept: null, moments: 3, returned: [] },
+  }
+  s.agents.terminals[0]!.feature = 'longRoad' as never
+  s.agents.terminals[0]!.job!.feature = 'longRoad' as never
+  s.agents.terminals[1]!.prompt.feature = 'supplies' as never
+  saveGame(Object.assign(s, { build: was }))
+  const file = JSON.parse(kept.get(SAVE_KEY)!)
+  kept.set(SAVE_KEY, JSON.stringify({ ...file, version: 2, shape: 'before the mouse', state: { ...file.state, desk: OLD_DESK } }))
+  const read = readSave()
+  if (!read.ok) throw new Error(`refused: ${read.reason}`)
+  const b = read.state.build
+  expect([Math.round(b.points), TIERS[b.tier]!.title]).toEqual(points === 3_500 ? [3_500, 'Last Exit'] : [8_500, 'Big Cheese (beta)'])
+  expect(b.bugs.wheelsOff).toBe(points === 3_500 ? 'known' : 'absent')
+  expect([b.playtest!.tier, startPlaytest(b.playtest!).build]).toEqual([b.tier, TIERS[b.tier]!.build])
+  playOn(read.state, 60)
+  expect(stateProblems(read.state)).toEqual([])
 }, 60_000)
 
 it('no word the microphone heard is in the save, wherever a system keeps it', () => {
@@ -77,24 +126,11 @@ it('no word the microphone heard is in the save, wherever a system keeps it', ()
   expect(saved).not.toContain(soundKey('zyzzyva'))
 }, 60_000)
 
-// Players' runs were saved on the desk of windows on a grid (to 2026-12-27).
 it('a run saved on the old desk opens on this one, with what viewers saw on the stream', () => {
   const s = fixtureState('midRun')
-  const at = (c: number, r: number, w: number, h: number) => ({ c, r, w, h })
-  const win = (id: number, pane: string, rect: object, minimized = false) => ({ id, rect, tabs: [pane], active: pane, z: id, minimized, home: null })
-  const windows = [
-    win(1, 'term:1', at(0, 0, 3, 8)),
-    win(2, 'gacha', at(3, 0, 3, 8)),
-    win(3, 'facecam', at(4, 0, 2, 2)),
-    win(4, 'chat', at(9, 0, 3, 8)),
-    win(5, 'roblox', at(6, 2, 4, 3)),
-    win(6, 'deadwatch', at(6, 2, 5, 4), true),
-    win(7, 'inbox', at(6, 1, 6, 7), true),
-  ]
-  const desk = { frame: at(0, 0, 6, 8), windows, focus: 'roblox', presets: [null, null, null, null], lastPreset: 1, nextZ: 9, nextId: 9 }
   saveGame(s)
   const file = JSON.parse(kept.get(SAVE_KEY)!)
-  kept.set(SAVE_KEY, JSON.stringify({ ...file, shape: 'before', state: { ...file.state, desk } }))
+  kept.set(SAVE_KEY, JSON.stringify({ ...file, shape: 'before', state: { ...file.state, desk: OLD_DESK } }))
   const read = readSave()
   if (!read.ok) throw new Error(`refused: ${read.reason}`)
   expect(read.state.desk).toEqual({

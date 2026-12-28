@@ -2,7 +2,7 @@
 // GameState in place; React re-renders on a version counter. Components read with useGame() and change things only
 // through act(). Nothing here imports Civilatum's store, so loading Streamer Mode never boots Civilatum.
 import { useSyncExternalStore } from 'react'
-import type { DriveState } from '../builds/types'
+import type { PlayState } from '../builds'
 import { createGame, dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { TICK_SEC } from '../sim/types'
@@ -25,7 +25,7 @@ export interface Resumed {
   day: number
   sec: number
   senses: SensesConfig
-  drive: DriveState | null
+  drive: PlayState | null
 }
 let resumed: Resumed | null = null
 

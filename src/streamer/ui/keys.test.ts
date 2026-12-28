@@ -29,8 +29,8 @@ const KEYBOARD: KeyPress[] = [
 ]
 
 /** The keys a game's view reads for itself, by the names its source compares a key with. */
-function readBy(file: string, ...calls: RegExp[]): (k: KeyPress) => boolean {
-  const text = readFileSync(new URL(file, import.meta.url), 'utf8')
+function readBy(files: string[], ...calls: RegExp[]): (k: KeyPress) => boolean {
+  const text = files.map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
   const keys = new Set(calls.flatMap((re) => [...text.matchAll(re)].map((m) => m[1]!)))
   return (k) => keys.has(k.key) || keys.has(k.code)
 }
@@ -48,13 +48,13 @@ const WINDOWS: { name: string; pane: PaneId; takes(k: KeyPress, s: GameState): b
     pane: 'roblox',
     shared: 'Tab',
     takes: readBy(
-      '../builds/BuildView.tsx',
+      ['../builds/usePlaytest.ts', '../builds/DriveView.tsx', '../builds/mouse.ts'],
       /\bk === '([^']+)'/g,
       /held\.has\('([^']+)'\)/g,
       /^ {2}'?([\w ]+)'?: '\w+',$/gm, // the packing keys, a table
     ),
   },
-  { name: 'Gacha Gamblor', pane: 'gacha', takes: readBy('../gacha/GachaView.tsx', /\bk === '([^']+)'/g) },
+  { name: 'Gacha Gamblor', pane: 'gacha', takes: readBy(['../gacha/GachaView.tsx'], /\bk === '([^']+)'/g) },
   // T is the desk's call-out in a game: Deadwatch only notes that its player is there, and lets it through.
   {
     name: 'Deadwatch',

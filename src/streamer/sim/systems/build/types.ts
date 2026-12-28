@@ -1,6 +1,6 @@
-// The build: VIBESLOP itself (builds.md 3 and 4). Build points fill fifteen features in
-// tier bands, each feature carries polish and named bugs, playtests of the current tier's build find the bugs
-// and stamp features clean, and publishing needs a stamp on every feature at the last tier.
+// The build: VIBESLOP itself. Build points fill sixteen features in tier bands, each feature carries polish and named
+// bugs, playtests of the current tier's build find the bugs and stamp features clean. When the mouse arrives the car
+// games are deleted, and publishing needs a stamp on every feature of the mouse's at the last tier.
 import type { BugId, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
 
 /**
@@ -52,7 +52,8 @@ export interface TestResult {
   seconds: number // of driving
   progress: GoalProgress
   distance: number // metres: from home on the highway, driven elsewhere
-  falls: number // times the car fell off the map
+  falls: number // times the car fell off the map, or the mouse off its cheese
+  longestFall: number // metres, of the mouse's
   found: BugId[] // filed now: hidden until this playtest
   missed: BugId[] // showed in it and not filed (B was not pressed in time): what kept a feature from its stamp
   stamped: FeatureId[]
@@ -69,6 +70,7 @@ export interface BuildDay {
   playtests: number
   tierFrom: Tier
   tierTo: Tier
+  deleted: number | null // the day the car games went: the bugs that went with them
 }
 
 export interface BuildState {
@@ -95,6 +97,7 @@ export type BuildEvent =
   | { type: 'build/landed'; feature: FeatureId; points: number } // build points reached a feature
   | { type: 'build/window' } // the first work landed: the Roblox window joins the desk with the Baseplate
   | { type: 'build/tier'; tier: Tier } // a new build: the Roblox window's title changes
+  | { type: 'build/pivot'; closed: number } // the mouse arrived: the car games are deleted, with this many open bugs
   | { type: 'build/bug'; bug: BugId; status: BugStatus; was: BugStatus } // a bug changed status
   | { type: 'build/playtest'; tier: Tier; seed: number; bugs: BugId[] } // the view starts the engine with these
   // A playtest's result as filed (build.lastTest holds the rest). back: bugs whose fix did not hold, seen again.

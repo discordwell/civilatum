@@ -1,7 +1,7 @@
 import { RIVER_Z, STOPS } from './content'
 import { hasFeature } from './ladder'
 import { hash2, nextRand, norm, type Vec3 } from './math'
-import type { BuildConfig, Cloud, Gate, Prop, PropKind, Ramp, WorldKind } from './types'
+import type { CarConfig, Cloud, Gate, Prop, PropKind, Ramp, WorldKind } from './types'
 
 // The ground of each world. The engine collides with groundHeight and the scene draws the same numbers, so what you
 // see is what you drive on.
@@ -160,15 +160,8 @@ export const LOT_PADS: readonly { x: number; z: number }[] = [
 /** A landing target's radius, metres: the car's middle inside it. */
 export const PAD_RADIUS = 4.5
 
-/**
- * Trail West opens with a jump 6 s in, not 10 s of road, and has another between the first stop and the river, so the
- * trip never goes quiet for long.
- */
-const HIGHWAY_RAMPS: Partial<Record<string, number[]>> = {
-  trailWest: [110, 430, 880],
-  lastExitBeta: [300, 760, 1300, 1650],
-  lastExit: [300, 760, 1300, 1650],
-}
+/** Last Exit's broken slabs of road, metres from home. */
+const HIGHWAY_RAMPS = [300, 760, 1300, 1650]
 
 /**
  * Metres past a highway ramp with no wreck: a jump at top speed comes down 35 to 45 m on, and nobody can steer in the
@@ -182,7 +175,7 @@ function highwayRamp(z: number): Ramp {
 }
 
 /** The fixed and seeded parts of a world. It draws from the run's dice, so call it once, at creation. */
-export function layout(cfg: BuildConfig, dice: { rng: number }): WorldLayout {
+export function layout(cfg: CarConfig, dice: { rng: number }): WorldLayout {
   const has = (f: Parameters<typeof hasFeature>[1]) => hasFeature(cfg, f)
   const clouds: Cloud[] = []
   const cloud = (x: number, y: number, z: number) =>
@@ -230,7 +223,7 @@ export function layout(cfg: BuildConfig, dice: { rng: number }): WorldLayout {
       return { ramps, props, gates: LOT_GATES.map((g) => ({ ...g })), clouds, route: LOT_ROUTE, spawn: { pos: [-40, 0.95, -40], yaw: 0 } }
     }
     case 'highway': {
-      const ramps = has('ramps') ? (HIGHWAY_RAMPS[cfg.id] ?? []).map(highwayRamp) : []
+      const ramps = has('ramps') ? HIGHWAY_RAMPS.map(highwayRamp) : []
       const stops = STOPS[cfg.id]?.at ?? []
       const clear = (z: number) =>
         Math.abs(z - RIVER_Z) > 18 && ramps.every((r) => z < r.z - 12 || z > r.z + LANDING_CLEAR) && stops.every((s) => Math.abs(z - s) > 20)

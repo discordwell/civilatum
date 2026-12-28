@@ -1,5 +1,5 @@
 import { cargoDef } from './content'
-import { GRAVITY, configOf, has, reportable } from './core'
+import { GRAVITY, configOf, has } from './core'
 import { clamp, rotate, type Vec3 } from './math'
 import { canPlace, currentItem } from './packing'
 import { NO_INPUT, type DriveInput, type DriveState, type PackCommand } from './types'
@@ -13,10 +13,9 @@ import { PROP_RADIUS, PROP_SPINE, ROAD_HALF, groundHeight, roadX } from './world
 const FLIP_FLIGHT = 1.3
 
 export function botInput(s: DriveState): DriveInput {
-  if (s.phase === 'title') return { ...NO_INPUT, start: true }
   if (s.phase === 'pack') return { ...NO_INPUT, pack: packMove(s) }
   // Read a card for a moment, then take the first choice.
-  if (s.card) return { ...NO_INPUT, choice: s.tick - s.card.openedTick > 48 ? 0 : null }
+  if (s.card) return { ...NO_INPUT, choice: s.t - s.card.openedAt > 0.8 ? 0 : null }
   const car = s.car
   const target = targetPoint(s)
   const want = Math.atan2(target[0] - car.pos[0], target[2] - car.pos[2])
@@ -47,14 +46,6 @@ export function botInput(s: DriveState): DriveInput {
     input.pitch = goal > 0 && ahead < goal ? 1 : clamp((goal - ahead) * 2, -1, 1)
   }
   return input
-}
-
-/** A player who notices things: report a bug once it has been on screen for a second. */
-export function botWantsReport(s: DriveState): boolean {
-  return reportable(s).some((b) => {
-    const g = s.seen[b]!
-    return s.t - g.first >= 1 || s.t > g.until
-  })
 }
 
 /**

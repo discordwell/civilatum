@@ -5,8 +5,8 @@
    228x200 px (look.md, the cam corner), so what must be read is left of it or below it.
 
    Each thing to read has its own lane, so none covers another: the build's readout top left (and Last Exit's mirror
-   top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, the family's
-   lines just over their names, and gauges and names along the bottom. A window that keeps a strip along its bottom
+   top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, and gauges and
+   names along the bottom. A window that keeps a strip along its bottom
    for its own controls (the Roblox window's Report a bug and Stop) sets --floor to its height on an ancestor, and the
    bottom row sits above it.
 
@@ -47,6 +47,21 @@
   inset: 0;
   pointer-events: none;
   font-size: var(--u);
+}
+
+/* Trail West, 1985: a picture of a few big pixels, and the letters of the machine it came on. */
+.bv-retro .bv-canvas {
+  image-rendering: pixelated;
+}
+.bv-retro :is(.bv-trail, .bv-trail-supplies, .bv-card, .bv-toasts div, .bv-left) {
+  border: 2px solid #55ff55;
+  border-radius: 0;
+  background: #000;
+  color: #55ff55;
+  box-shadow: none;
+  font-family: 'Courier New', ui-monospace, monospace;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 /* A demo, not a playtest: the picture drained of colour under one tag where the build's readout would be, and no HUD,
@@ -192,21 +207,12 @@
     text-shadow: 0 0 0.25em #ffd15c, 0.08em 0.08em 0 #ff5a1f;
   }
 }
-/* The bar toward the target, and the time left beside it. */
-.bv-stunt-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  margin-top: 0.35em;
-}
-.bv-stunt-row .bv-stunt-time {
-  margin-top: 0;
-}
 /* How far the score is toward clearing the build, under it. */
 .bv-stunt-goal {
   position: relative;
   width: max-content;
   min-width: 8em;
+  margin-top: 0.35em;
   padding: 0.1em 0.6em;
   border: 0.12em solid #3a1407;
   background: rgba(58, 20, 7, 0.55);
@@ -228,12 +234,6 @@
 }
 .bv-stunt-goal.bv-done i {
   background: linear-gradient(#7dffa8, #22c97a);
-}
-.bv-stunt-time {
-  margin-top: 0.3em;
-  font-size: 1.15em;
-  color: #fff;
-  text-shadow: 0.07em 0.07em 0 #3a1407;
 }
 .bv-stunt-combo {
   display: inline-block;
@@ -286,7 +286,7 @@
   }
 }
 
-/* ---- Trail West: a road-trip card in cream and brown ink */
+/* ---- Trail West: where the next stop is, and what is left in the wagon */
 .bv-trail {
   position: absolute;
   left: 2%;
@@ -294,110 +294,95 @@
   width: 38%;
   min-width: 15em;
   box-sizing: border-box;
-  padding: 0.55em 0.8em 0.65em;
-  background: #f6ecd2;
-  color: #4a2c16;
-  border-radius: 0.3em;
-  box-shadow: 0 0.15em 0 #b98a52, 0 0.4em 1em rgba(60, 30, 10, 0.35);
-  font-family: Georgia, 'Times New Roman', serif;
+  padding: 0.4em 0.7em 0.5em;
 }
 .bv-trail-next {
-  font-weight: 700;
-  font-style: italic;
-  font-size: 1.15em;
+  font-size: 1.05em;
 }
 .bv-trail-route {
   position: relative;
-  height: 0.9em;
-  margin: 0.55em 0.4em 0.35em;
-  border-top: 0.16em dashed #a8743f;
+  height: 0.7em;
+  margin: 0.55em 0.4em 0.1em;
+  border-top: 2px dashed #55ff55;
 }
 .bv-trail-route i {
   position: absolute;
-  top: -0.48em;
-  width: 0.8em;
-  height: 0.8em;
-  margin-left: -0.4em;
-  border-radius: 50%;
+  top: -0.45em;
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: -0.35em;
+  background: #000;
+  border: 2px solid #55ff55;
+  box-sizing: border-box;
 }
 .bv-trail-home {
   left: 0;
-  background: #4a2c16;
 }
-.bv-trail-stop {
-  background: #f6ecd2;
-  border: 0.16em solid #4a2c16;
-  box-sizing: border-box;
+.bv-trail-route .bv-trail-stop.bv-done {
+  background: #55ff55;
 }
-.bv-trail-stop.bv-done {
-  background: #c0582a;
-}
-.bv-trail-car {
-  background: #c0582a;
-  border-radius: 0.15em !important;
-  box-shadow: 0 0 0 0.12em #f6ecd2;
-}
-.bv-trail-time {
-  font-size: 1em;
-  opacity: 0.8;
+.bv-trail-route .bv-trail-car {
+  background: #ffff55;
+  border-color: #ffff55;
 }
 .bv-trail-supplies {
   position: absolute;
   left: 2%;
   bottom: calc(3% + var(--floor, 0px));
   width: 26%;
-  min-width: 10em;
-  padding: 0.5em 0.7em;
-  background: #f6ecd2;
-  color: #4a2c16;
-  border-radius: 0.3em;
-  font-family: Georgia, serif;
+  min-width: 11em;
+  padding: 0.35em 0.6em;
+}
+.bv-trail-supplies .bv-meter,
+.bv-trail-supplies .bv-meter i {
+  border-radius: 0;
+  background: #005500;
 }
 .bv-trail-supplies .bv-meter i {
-  background: #c0582a;
+  background: #55ff55;
 }
-.bv-faces {
+
+/* ---- The mouse: how high it is, and how high the green thing is */
+.bv-climb {
   position: absolute;
-  right: 2%;
-  bottom: calc(3% + var(--floor, 0px));
-  display: flex;
-  gap: 0.35em;
+  left: 2%;
+  top: 2.5%;
+  width: 11em;
+  box-sizing: border-box;
+  padding: 0.25em 0.8em 0.6em;
+  border-radius: 0.7em;
+  background: rgb(38, 25, 48);
+  color: #fff1cf;
+  font-weight: 650;
 }
-.bv-face {
-  display: grid;
-  justify-items: center;
-  gap: 0.1em;
-  font-family: Georgia, serif;
-  color: #4a2c16;
-}
-.bv-face i {
-  display: grid;
-  place-items: center;
-  width: 2em;
-  height: 2em;
-  border-radius: 0.35em;
-  background: var(--c);
-  border: 0.14em solid #f6ecd2;
-  color: #1d0f06;
-  font-style: normal;
+.bv-climb b {
+  font-size: 2.2em;
   font-weight: 900;
-  font-size: 1em;
-  line-height: 1;
+  font-stretch: 115%;
+  line-height: 1.1;
+  color: #ffcc49;
+  font-variant-numeric: tabular-nums;
 }
-.bv-face small {
-  font-size: 1em;
-  padding: 0 0.3em;
-  border-radius: 0.3em;
-  background: rgba(246, 236, 210, 0.9);
+.bv-climb-bar {
+  height: 0.4em;
+  margin-top: 0.15em;
+  border-radius: 1em;
+  background: rgba(255, 241, 207, 0.2);
+}
+.bv-climb-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 1em;
+  background: #46d86a;
 }
 
 /* ---- Last Exit: the finished game's gauges */
 /* A dark plate under the readout, so it reads over a white cloud or the storm's flash: verify-builds-w2-r3 found
    a falling cloud behind the white type made "m from home" unreadable. The plate's padding sits outside the 2% margin,
    so the type stays where the mirror's sums (picture.ts mirrorRect) expect it.
-   Every panel the engine counts as cover (Hud.tsx COVER: this plate, the gauges, the family's names, the subtitle,
-   the toasts) is 0.9 dark, so what it covers is hidden: at 0.55 a fallen cloud under the gauges showed through as a
-   white smudge that B was told was not there (verify-builds2-w3e-r1). */
+   Every panel the engine counts as cover (Overlays.tsx COVER: this plate, the gauges, the family's names, the toasts)
+   is dark, so what it covers is hidden: at 0.55 a fallen cloud under the gauges showed through as a white smudge that B
+   was told was not there (verify-builds2-w3e-r1). */
 .bv-exit-dist {
   position: absolute;
   left: calc(2% - 0.2em);
@@ -432,16 +417,9 @@
   border-radius: 1em;
   background: #ffd15c;
 }
-/* 14.5u wide at most, so the mirror (picture.ts) can sit right of it; a long clock (timerHours) takes a line of its own. */
 .bv-exit-sub {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1em;
-  max-width: 14.5em;
   margin-top: 0.35em;
   white-space: nowrap;
-}
-.bv-exit-sub span {
   opacity: 0.8;
 }
 /* Under the mirror, which picture.ts keeps left of the cam corner and right of the distance readout: its sums. */
@@ -490,6 +468,9 @@
 .bv-left-low b {
   color: #ff6b5e;
 }
+.bv-left-hours b {
+  font-size: 1em;
+}
 /* The goal reached, or a filed bug holding the car: what is kept and what Esc does, within the clock's lane. */
 .bv-left-done {
   flex-direction: column;
@@ -514,7 +495,6 @@
 .bv-left-held b {
   color: #ffc861;
 }
-.bv-lastExitBeta .bv-left,
 .bv-lastExit .bv-left {
   --room: max(var(--mw), min(10em, calc(100% - var(--mx) - 8px)));
   left: calc(var(--mx) + var(--room) / 2);
@@ -525,7 +505,6 @@
   --lane: calc(40% + 0.5 * var(--u));
 }
 /* There the toasts' band starts under the clock. */
-.bv-lastExitBeta[data-phase='drive'] .bv-toasts,
 .bv-lastExit[data-phase='drive'] .bv-toasts {
   top: max(25%, 8.4em, calc(16% + 4.6em));
 }
@@ -539,9 +518,6 @@
   padding: 0.35em 0.7em;
   border-radius: 0.5em;
   background: rgb(10, 8, 14);
-}
-.bv-exit-sub .bv-exit-time {
-  font: 600 1em 'Martian Mono Variable', ui-monospace, monospace;
 }
 .bv-meter-row {
   display: flex;
@@ -596,20 +572,6 @@
   color: #ff5a4f;
   text-transform: uppercase;
 }
-.bv-lamp {
-  margin-left: auto;
-  padding: 0 0.4em;
-  border-radius: 0.3em;
-  font-size: 1em;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  opacity: 0.5;
-}
-.bv-lamp-on {
-  opacity: 1;
-  background: #ffe9a3;
-  color: #2b2208;
-  border-color: #ffe9a3;
-}
 .bv-exit-family {
   position: absolute;
   right: 2%;
@@ -635,74 +597,9 @@
 .bv-exit-family .bv-driver {
   box-shadow: inset 0 0 0 0.14em #ffd15c;
 }
-.bv-face.bv-driver i {
-  border-color: #ffd15c;
-  box-shadow: 0 0 0 0.12em #4a2c16;
-}
-.bv-out {
-  opacity: 0.45;
-}
-
-/* ---- the release's title screen and pause menu */
-.bv-title {
-  position: absolute;
-  inset: 0;
-  padding-right: var(--cam-w);
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 0.4em;
-  background: radial-gradient(ellipse at 50% 60%, rgba(20, 8, 6, 0.1), rgba(20, 8, 6, 0.7));
-  text-align: center;
-}
-.bv-title h1 {
-  margin: 0;
-  font-size: 4.6em;
-  font-weight: 900;
-  font-stretch: 125%;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #ffe2c4;
-  text-shadow: 0 0.04em 0 #a8321f, 0 0 0.5em rgba(255, 110, 60, 0.6);
-}
-.bv-title p {
-  margin: 0;
-  font-size: 1.2em;
-  font-style: italic;
-  opacity: 0.85;
-}
-.bv-title-go {
-  margin-top: 1.2em;
-  font-weight: 700;
-  animation: bv-blink 1.2s steps(2) infinite;
-}
-@keyframes bv-blink {
-  50% {
-    opacity: 0.35;
-  }
-}
-.bv-pause {
-  position: absolute;
-  inset: 0;
-  /* Under the toasts' lane, so a toast up when P was pressed stays readable through the pause. */
-  padding: 47cqh var(--cam-w) 0 0;
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  background: rgba(6, 6, 10, 0.55);
-}
-.bv-pause h2 {
-  margin: 0;
-  line-height: 1.1;
-  font-size: 2.6em;
-  font-weight: 900;
-  font-stretch: 120%;
-  text-transform: uppercase;
-}
-
 /* ---- stop cards */
-/* Above the bottom row (Trail West's supplies and faces, 4.6u; Last Exit's gauges, 7.2u), so the gauges and a line
-   said as the card opens stay readable under it, below the toasts' lane, and left of the cam corner. */
+/* Above the bottom row (Trail West's supplies, 4.6u; Last Exit's gauges, 6u), so the gauges stay readable under it,
+   below the toasts' lane, and left of the cam corner. */
 .bv-card {
   position: absolute;
   left: 2%;
@@ -711,28 +608,35 @@
   box-sizing: border-box;
   padding: 0.8em 1em 0.9em;
   border-radius: 0.5em;
-  background: #fbf3dd;
-  color: #3b2412;
   box-shadow: 0 0.6em 1.6em rgba(0, 0, 0, 0.45);
-  font-family: Georgia, serif;
   animation: bv-rise 0.2s ease-out;
 }
-.bv-lastExitBeta .bv-card,
 .bv-lastExit .bv-card {
-  bottom: calc(3% + var(--floor, 0px) + 7.2em);
+  bottom: calc(3% + var(--floor, 0px) + 6em);
   background: rgb(14, 10, 16);
   color: #f3e8e2;
-  font-family: 'Archivo Variable', system-ui, sans-serif;
   border: 1px solid rgba(255, 160, 110, 0.35);
+}
+/* Beside the wagon, under where the facecam ends, so what the card talks about shows. */
+.bv-trailWest .bv-card {
+  left: 57%;
+  bottom: calc(3% + var(--floor, 0px));
+  width: 41%;
+  border-radius: 0;
+}
+.bv-trailWest .bv-card-choices {
+  flex-direction: column;
+}
+.bv-trailWest .bv-card-choices button {
+  border-radius: 0;
+  text-transform: uppercase;
 }
 .bv-card-place {
   font-size: 1em;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #c0582a;
 }
-.bv-lastExitBeta .bv-card-place,
 .bv-lastExit .bv-card-place {
   color: #ff9a6a;
 }
@@ -750,15 +654,14 @@
   padding: 0.45em 0.7em;
   border: 0;
   border-radius: 0.35em;
-  background: #4a2c16;
-  color: #fbf3dd;
+  background: #55ff55;
+  color: #000;
   font: inherit;
   font-size: 1em;
   font-weight: 700;
   cursor: pointer;
   text-align: left;
 }
-.bv-lastExitBeta .bv-card-choices button,
 .bv-lastExit .bv-card-choices button {
   background: #ff7a45;
   color: #1a0d07;
@@ -838,7 +741,8 @@
 .bv-pack-item {
   position: absolute;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
   border-radius: 0.25em;
   color: #fff;
   font-size: 1em;
@@ -854,25 +758,31 @@
 .bv-pack-item.bv-person {
   outline: 2px dashed #ffd15c;
 }
-/* A thing one cell wide and longer than that is labelled along its length: a turned Toolbox, one cell across, broke
-   its name as "Toolbo/x" (verify-builds2-w3e-r1). */
-.bv-pack-item.bv-tall {
-  writing-mode: vertical-rl;
-}
+
 .bv-pack-said {
   margin-top: 0.2em;
   font-size: 1em;
   font-weight: 700;
   color: #ffd15c;
 }
+.bv-pack-item svg {
+  width: calc(var(--cell) * 0.72);
+  height: calc(var(--cell) * 0.72);
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
+}
+/* The thing in hand floats over the trunk, and goes red where it does not fit. */
 .bv-ghost {
-  background: rgba(120, 255, 160, 0.22);
-  border: 2px solid #7dffa8;
-  box-shadow: none;
+  outline: 3px solid #7dffa8;
+  box-shadow: 0 0.35em 0.8em rgba(0, 0, 0, 0.6);
+  opacity: 0.9;
 }
 .bv-ghost.bv-bad {
-  background: rgba(255, 90, 90, 0.22);
-  border-color: #ff6a6a;
+  outline-color: #ff4a4a;
+  opacity: 0.55;
 }
 
 /* ---- shared overlays */
@@ -892,27 +802,6 @@
   font-family: 'Courier New', monospace;
   background: #fff;
   border-radius: 0;
-}
-/* The family's lines, just over their names and right of the gauges: the lane from 32% to 98%, centred in it. */
-.bv-subtitle {
-  position: absolute;
-  left: 65%;
-  bottom: calc(3% + var(--floor, 0px) + 2.2em);
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(62% - 1em);
-  margin: 0;
-  padding: 0.2em 0.7em;
-  border-radius: 0.3em;
-  background: #000;
-  font-size: 1em;
-  line-height: 1.25;
-  text-align: center;
-  text-wrap: balance;
-}
-.bv-subtitle b {
-  color: #ffd15c;
-  margin-right: 0.3em;
 }
 /* Under the build's readout (which ends above 25%, 8.4u on a short window) and left of the cam corner. */
 .bv-toasts {
@@ -936,11 +825,9 @@
 .bv-toasts .bv-toast-bug {
   background: #ff3d4a;
 }
-/* CAR GAME's debug text fills the top left, and the title fills the middle: their toasts stack up from the bottom,
-   where neither has anything. */
+/* CAR GAME's debug text fills the top left: its toasts stack up from the bottom, where there is nothing. */
 .bv-carGame .bv-toasts,
-.bv-baseplate .bv-toasts,
-.bv[data-phase='title'] .bv-toasts {
+.bv-baseplate .bv-toasts {
   top: auto;
   bottom: calc(4% + var(--floor, 0px));
 }
@@ -991,7 +878,7 @@
 }
 /* The end card has the bottom row to itself: the gauges and names of a drive that is over poked out round its left and
    right edges (verify-builds2-w3e-r1). */
-.bv[data-phase='over'] :is(.bv-exit-gauges, .bv-exit-family, .bv-trail-supplies, .bv-faces, .bv-subtitle) {
+.bv[data-phase='over'] :is(.bv-exit-gauges, .bv-exit-family, .bv-trail-supplies) {
   visibility: hidden;
 }
 .bv-baseplate .bv-over {
@@ -1000,26 +887,6 @@
   border-radius: 0;
 }
 
-/* pauseSoftlock: the game still thinks it is paused, while the storm and the rain carry on. */
-.bv-stuck {
-  position: absolute;
-  left: 2%;
-  right: var(--cam-w);
-  top: 45%;
-  display: grid;
-  justify-items: center;
-  gap: 0.2em;
-  text-align: center;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
-}
-.bv-stuck b {
-  font-size: 2.2em;
-  font-weight: 900;
-  font-stretch: 120%;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  opacity: 0.85;
-}
 .bv-card-again {
   color: #ff3d4a;
 }
@@ -1029,9 +896,6 @@
   .bv-trick,
   .bv-card,
   .bv-over {
-    animation: none;
-  }
-  .bv-title-go {
     animation: none;
   }
 }

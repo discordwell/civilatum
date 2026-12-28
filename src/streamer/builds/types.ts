@@ -1,46 +1,57 @@
-// The data shapes of the Roblox game's builds. A build is a configuration of one driving engine, a bug is a named
-// switch, the drive state is plain JSON, and a playtest ends in one report: the only thing the stream simulation reads.
+// The data shapes of VIBESLOP's builds. A build is one of two games: the car prototypes, a configuration of the driving
+// engine each, and the mouse on its cheese (src/streamer/roll/). A bug is a named switch, a playtest's state is plain
+// JSON, and a playtest ends in one report: the only thing the stream simulation reads.
+import type { State as Roll } from '../roll/engine'
 import type { Quat, Vec3 } from './math'
 import type { ChaseView } from './picture'
 
-/** The project's tier, 0 (an empty baseplate) to 6 (the release). The economy's build points pick it. */
-export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6
+/** The project's tier, 0 (an empty baseplate) to 8 (the release). The economy's build points pick it. */
+export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 
-/** One build per tier. */
-export type BuildId = 'baseplate' | 'carGame' | 'coneRally' | 'flipLot' | 'trailWest' | 'lastExitBeta' | 'lastExit'
+/** One build per tier: the car prototypes, then the mouse. */
+export type CarBuild = 'baseplate' | 'trailWest' | 'carGame' | 'coneRally' | 'flipLot' | 'lastExit'
+export type MouseBuild = 'mouseGame' | 'bigCheeseBeta' | 'bigCheese'
+export type BuildId = CarBuild | MouseBuild
 
 /** A feature: what a terminal builds, what holds bugs, what a playtest stamps. */
 export type FeatureId =
+  // the car prototypes, deleted when the mouse arrives
+  | 'wagon'
   | 'car'
   | 'track'
-  | 'blockyWorld'
   | 'ramps'
   | 'tricks'
   | 'family'
-  | 'longRoad'
-  | 'supplies'
   | 'packing'
   | 'storm'
-  | 'damage'
-  | 'weather'
-  | 'dashboard'
-  | 'voices'
+  // the mouse
+  | 'wheel'
+  | 'mouse'
+  | 'balance'
+  | 'jump'
+  | 'heap'
+  | 'camera'
+  | 'sound'
   | 'menus'
 
-/** His screen's departments (research/timeline.md). "Island" builds the highway, which is its own small joke. */
+/** His screen's departments (research/timeline.md). "Island" builds the highway and the Heap, which is its own small joke. */
 export type Department = 'Cars' | 'Main' | 'Graphics' | 'Island' | 'Functionality'
 
 export interface FeatureDef {
   id: FeatureId
   name: string
   department: Department
-  /** Build points it is worth; the 15 add up to 10,000. */
+  /** Build points it is worth; the 16 add up to 10,000. */
   points: number
-  /** The tier whose build first has it. Every later build keeps it. */
+  /** The tier whose build first has it. */
   tier: Tier
 }
 
 export type BugId =
+  // wagon
+  | 'fuelBackwards'
+  | 'stopEverySecond'
+  | 'riverFloor'
   // car
   | 'fallThrough'
   | 'wheelsOff'
@@ -49,7 +60,7 @@ export type BugId =
   | 'cameraStuck'
   | 'reverseOnly'
   | 'hugeCar'
-  // track and blockyWorld
+  // track
   | 'gatesShuffled'
   | 'iceRoad'
   | 'treeTrampoline'
@@ -62,25 +73,33 @@ export type BugId =
   | 'scoreNegative'
   | 'everythingKickflip'
   | 'landingExplodes'
-  // family, longRoad, supplies
+  // family, packing, storm
   | 'familyCubes'
   | 'grandmaRoof'
-  | 'fuelBackwards'
   | 'dogDriving'
-  | 'stopEverySecond'
-  | 'riverFloor'
-  // packing, storm, damage
   | 'cargoYeet'
-  | 'fogWall'
   | 'familyInTrunk'
+  | 'tapeBall'
+  | 'fogWall'
   | 'stormAhead'
   | 'rainUp'
-  | 'tapeBall'
-  // dashboard, voices, menus, weather
-  | 'headlightsOff'
-  | 'voiceLoop'
+  // the mouse's
+  | 'cubeWheel'
+  | 'cheeseShrinks'
+  | 'mouseMissing'
+  | 'mouseWalks'
+  | 'mouseGiant'
+  | 'cannotFall'
+  | 'tipsAlone'
+  | 'jumpGone'
+  | 'moonJump'
+  | 'flamingos'
+  | 'carLoose'
+  | 'controlsFlip'
+  | 'cameraInside'
+  | 'squeakLoop'
+  | 'oldBuildOpens'
   | 'pauseSoftlock'
-  | 'nightNeverEnds'
 
 export type Severity =
   /** Stops the build's goal, so the playtest cannot stamp anything while it shows. */
@@ -102,15 +121,13 @@ export interface BugDef {
   fun: number
   /** Lower-case stems that name the bug when said aloud or typed ("horn", "honk"). */
   words: readonly string[]
-  /** What chat posts when it shows; the stream picks one with its own dice. */
-  chat: readonly string[]
   /** What the engine does when the switch is on, in one line. */
   shows: string
 }
 
 export type WorldKind = 'baseplate' | 'lot' | 'highway'
 
-export type Goal =
+export type CarGoal =
   /** Nothing to do (the empty baseplate): the playtest runs out its time. */
   | { kind: 'none' }
   /** Drive into the flag. */
@@ -121,8 +138,11 @@ export type Goal =
   /** Arrive at the nth stop. */
   | { kind: 'stops'; count: number }
   | { kind: 'distance'; target: number }
+/** Roll the cheese to the top. */
+export type ClimbGoal = { kind: 'climb' }
+export type Goal = CarGoal | ClimbGoal
 
-export type CarModel = 'none' | 'box' | 'coupe' | 'stunt' | 'wagon'
+export type CarModel = 'none' | 'covered' | 'box' | 'coupe' | 'stunt' | 'wagon'
 
 /** How a build looks: pure data, read only by the scene builder and the HUD. Colours are 0..1 RGB. */
 export interface Look {
@@ -142,6 +162,8 @@ export interface Look {
   carColor: Vec3
   /** 'prairie' and 'ash' pick the highway's palette and props. */
   biome: 'grid' | 'lot' | 'prairie' | 'ash'
+  /** Drawn as a computer of 1985 would: this many big pixels high, in its sixteen colours. */
+  retro?: number
 }
 
 export interface CarTuning {
@@ -160,22 +182,31 @@ export interface CarTuning {
   bounce: number
 }
 
-export interface BuildConfig {
-  id: BuildId
+interface BuildBase {
   tier: Tier
   /** The Roblox window's title while it runs. */
   title: string
   /** One line under the title: what you do. */
   tagline: string
+  /** Everything this build has. */
+  features: readonly FeatureId[]
+  /** The playtest's cap in seconds of play (packing does not count). */
+  seconds: number
+}
+/** A car prototype: a configuration of the driving engine. */
+export interface CarConfig extends BuildBase {
+  id: CarBuild
+  goal: CarGoal
   world: WorldKind
   look: Look
-  /** Everything this build has: the features of its own tier and of every tier below. */
-  features: readonly FeatureId[]
-  goal: Goal
-  /** The playtest's cap in seconds of driving (packing and the title screen do not count). */
-  seconds: number
   car: CarTuning
 }
+/** A build of the mouse on its cheese. */
+export interface MouseConfig extends BuildBase {
+  id: MouseBuild
+  goal: ClimbGoal
+}
+export type BuildConfig = CarConfig | MouseConfig
 
 /** One 1/60 s tick of player input. Keys, a replay or the bot all make this. */
 export interface DriveInput {
@@ -192,10 +223,6 @@ export interface DriveInput {
   pack: PackCommand | null
   /** A stop card's answer: the first or the second choice. */
   choice: 0 | 1 | null
-  /** Toggles the pause menu (Last Exit 1.0's menus). */
-  pause: boolean
-  /** "Press Enter" on the title screen. */
-  start: boolean
   /**
    * The window the picture is drawn in, and what lies over it there, in its CSS pixels; null for the verifiers' 590x400
    * with nothing over it (picture.ts PICTURE). Left out, the last one stands.
@@ -226,8 +253,6 @@ export const NO_INPUT: DriveInput = {
   horn: false,
   pack: null,
   choice: null,
-  pause: false,
-  start: false,
 }
 
 export interface Car {
@@ -371,7 +396,6 @@ export interface CardChoice {
   /** Changes to supplies, 0..1 scales, and seconds lost waiting. */
   fuel?: number
   snacks?: number
-  morale?: number
   wait?: number
   /**
    * Metres the storm comes on while you stop for this. A stop that froze the car for seconds while the storm came on
@@ -386,19 +410,12 @@ export interface CardChoice {
 }
 export interface OpenCard {
   card: string
-  /** The tick it opened: a card that pauses the game stops t, so its patience counts ticks. */
-  openedTick: number
+  /** When it opened. */
+  openedAt: number
   /** The stop index it belongs to. */
   stop: number
   /** stopEverySecond: how many times it has come back. */
   reopened: number
-}
-
-/** A family member's line, shown as a subtitle. */
-export interface VoiceLine {
-  who: PassengerName
-  line: string
-  t: number
 }
 
 /** A stream moment, weighted 1..5 1 a shrug, 5 a clip. */
@@ -411,6 +428,12 @@ export type Moment =
   | { kind: 'goal'; t: number; weight: number }
   | { kind: 'nearMiss'; t: number; weight: number }
   | { kind: 'emptyBaseplate'; t: number; weight: number }
+  /** The mouse fell this far. */
+  | { kind: 'fall'; t: number; metres: number; weight: number }
+  /** It wobbled, and did not fall. */
+  | { kind: 'save'; t: number; weight: number }
+  /** A jump on the thunk of the missing wedge: it flies. */
+  | { kind: 'thunk'; t: number; weight: number }
 
 /** A line the HUD shows for a moment. */
 export interface Toast {
@@ -428,44 +451,74 @@ export interface Seen {
   first: number
   /** On screen while t <= until; an event that stays readable (a toast, a fall) sets it ahead. */
   until: number
-  /** The tick it was last on screen. While the game is paused its clock stands still, and this says what still shows. */
-  tick: number
   /** Separate times it showed: a stuck horn is one, a car that falls through the floor three times is three. */
   episodes: number
-  /** Where it showed last, for "right there". */
-  at: Vec3
 }
 
-export type Phase = 'title' | 'pack' | 'drive' | 'over'
+export type Phase = 'pack' | 'drive' | 'over'
 /**
- * Why a drive ended: its cap, its goal, an empty tank, the storm, Esc, or a bug already filed that holds the car for
- * good (stopEverySecond's card back again, pauseSoftlock's lock: engine closeWhenDone).
+ * Why a playtest ended: its cap, its goal, an empty tank, the storm, Esc, or a bug already filed that holds the car for
+ * good (stopEverySecond's card back again: engine closeWhenDone).
  */
 export type EndReason = 'time' | 'goal' | 'fuel' | 'storm' | 'quit' | 'held'
 
-/** How far a drive got toward its goal, in the goal's own unit: metres, gates, points or stops. */
+/** How far a playtest got toward its goal, in the goal's own unit: metres, gates, points or stops. */
 export interface GoalProgress {
   have: number
   need: number
 }
 
-export interface DriveState {
+/** What a playtest keeps whichever game it runs: what broke, what the player filed, and what the goal stamps. */
+export interface TestState {
   build: BuildId
   /** Bugs switched on for this playtest: only ones whose feature this build has. */
   bugs: BugId[]
   seed: number
-  rng: number
   tick: number
-  /** Seconds since the playtest started, pauses excluded. */
+  /** Seconds since the playtest started. */
   t: number
   phase: Phase
-  /** t when driving began, after the title screen and packing. */
+  /** t when play began, after the packing. */
   driveStart: number
-  /** The tick driving began: pauses stop t but not ticks, and the cap counts both so a playtest always ends. */
-  driveStartTick: number
-  paused: boolean
-  /** pauseSoftlock: the car will not move again. */
-  softlocked: boolean
+  seen: Partial<Record<BugId, Seen>>
+  /** Bugs the player reported in time, in the order reported. */
+  found: BugId[]
+  /** Bugs filed before this playtest began (PlaytestInput known): nothing to find there. */
+  known: BugId[]
+  moments: Moment[]
+  /** HUD toasts, newest last. */
+  toasts: Toast[]
+  goalReached: boolean
+  /** Seconds of play when the goal was reached. */
+  goalAt: number | null
+  /** The features the goal stamped, fixed when it was reached: a bug that shows after it takes no stamp away. */
+  kept: FeatureId[] | null
+  /**
+   * The build's features a clean goal stamps now, by the simulation's rule (complete, unstamped, nothing filed on them):
+   * the Roblox window keeps it up to date while the playtest runs (BuildView stampable). Every feature of the build when
+   * no project stands behind it (the builds page). The clock's words at the goal are true of it (core goalStamps).
+   */
+  stampable: FeatureId[]
+  /**
+   * The playtest will end itself on this tick: 'goal', the goal reached with nothing left to find; 'held', a bug already
+   * filed holds the car for good (`bug`). Null while it runs on.
+   */
+  closing: { tick: number; why: 'goal' | 'held'; bug: BugId | null } | null
+  endReason: EndReason | null
+}
+
+/** A playtest of the mouse: the toy's own state, and what the stream keeps beside it (mouse.ts). */
+export interface MouseState extends TestState {
+  build: MouseBuild
+  roll: Roll
+  /** How many of the toy's moments the stream has been told. */
+  told: number
+}
+
+/** A drive in one of the car prototypes. */
+export interface DriveState extends TestState {
+  build: CarBuild
+  rng: number
   car: Car
   /** The chase camera as the picture draws it (picture.ts): engine state, so the count sees what the picture shows. */
   view: ChaseView
@@ -487,10 +540,9 @@ export interface DriveState {
   route: Vec3[]
   packing: Packing | null
   family: Passenger[]
-  /** 0..1 each. Fuel only matters with supplies; morale is the family's mood. */
+  /** 0..1 each. */
   fuel: number
   snacks: number
-  morale: number
   /** The storm front's z, and which way it moves. */
   storm: { z: number; dir: 1 | -1 }
   /**
@@ -506,14 +558,8 @@ export interface DriveState {
   /** Repairs packed (tape and tools) and when the next one lands. */
   repairs: number
   repairAt: number | null
-  /** 0 day .. 1 night. */
-  night: number
-  /** The headlights are on (the dashboard feature turns them on at dusk). */
-  lights: boolean
   /** 0 clear .. 1 pouring. */
   rain: number
-  voice: VoiceLine | null
-  nextVoice: number
   score: number
   combo: number
   /** Where the car started; the camera stays here when cameraStuck is on. */
@@ -554,33 +600,9 @@ export interface DriveState {
   wet: boolean
   /** falls: respawns after the car fell off the edge of the map (respawns counts every respawn). */
   stats: { distance: number; topSpeed: number; airtime: number; tricks: number; crashes: number; respawns: number; falls: number }
-  seen: Partial<Record<BugId, Seen>>
-  /** Bugs the player reported in time, in the order reported. */
-  found: BugId[]
-  /** Bugs filed before this playtest began (PlaytestInput known): nothing to find there. */
-  known: BugId[]
-  moments: Moment[]
-  /** HUD toasts, newest last. */
-  toasts: Toast[]
-  goalReached: boolean
-  /** Seconds of driving when the goal was reached. */
-  goalAt: number | null
-  /** The features the goal stamped, fixed when it was reached: a bug that shows after it takes no stamp away. */
-  kept: FeatureId[] | null
-  /**
-   * The build's features a clean goal stamps now, by the simulation's rule (complete, unstamped, nothing filed on them):
-   * the Roblox window keeps it up to date while the drive runs (BuildView stampable). Every feature of the build when
-   * no project stands behind the drive (the builds page). The clock's words at the goal are true of it (core
-   * goalStamps).
-   */
-  stampable: FeatureId[]
-  /**
-   * The drive will end itself on this tick: 'goal', the goal reached with nothing left to find; 'held', a bug already
-   * filed holds the car for good (`bug`). Null while it runs on.
-   */
-  closing: { tick: number; why: 'goal' | 'held'; bug: BugId | null } | null
-  endReason: EndReason | null
 }
+
+export type PlayState = DriveState | MouseState
 
 /** What the simulation hands a playtest: which build, with which bugs switched on. */
 export interface PlaytestInput {
@@ -612,12 +634,14 @@ export interface PlaytestReport {
    * was filed after it, and the feature was stampable.
    */
   stamped: FeatureId[]
-  /** How far it got: metres from home on the highway, as its HUD counts them, and metres driven elsewhere. */
+  /** How far it got: metres from home on the highway, metres driven elsewhere, and the mouse's best height. */
   distance: number
   /** How far toward the goal, in the goal's unit (hudText.ts goalProgress). */
   progress: GoalProgress
   score: number
-  stats: DriveState['stats']
+  /** Times the car fell off the map, or the mouse off its cheese, and the mouse's longest fall in metres. */
+  falls: number
+  longestFall: number
   /** Every bug that was switched on: how often it showed, and whether the player reported it in time. */
   bugs: { id: BugId; sightings: number; found: boolean }[]
   moments: Moment[]

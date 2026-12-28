@@ -20,7 +20,7 @@ import { lightsSystem } from './systems/lights'
 import type { EndReason } from './systems/clock/types'
 
 /** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3 // 3: the ladder with the mouse on it (sim/oldSaves.ts brings a 2 along)
 
 // Order matters. The clock first: it keeps time and decides how a stream's end leaves the run. The desk before the
 // audience, which reads what is on air; the senses before the audience, which reads the mouth and face; the audience

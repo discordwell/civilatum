@@ -31,7 +31,7 @@ import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
 import { eventReply, lettersToSend, print, promptPower, rambleOf } from './words'
 
 export { AGENTS }
-export { burnRate, jobLeft, nextSlamSec, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
+export { burnRate, jobLeft, leaveGone, nextSlamSec, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
 export { lettersToSend, promptPower } from './words'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')

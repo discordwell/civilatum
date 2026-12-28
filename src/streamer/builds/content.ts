@@ -1,6 +1,6 @@
-import type { BugId, BuildId, CardDef, CargoDef, PassengerName } from './types'
+import type { CarBuild, CardDef, CargoDef } from './types'
 
-// The words and things inside the builds: what goes in the trunk, the stop cards, the family's lines. All original.
+// The words and things inside the car prototypes: what goes in the trunk and the stop cards. All original.
 
 /** What can go in the trunk in Last Exit. Sizes are trunk cells; "a human is 4 blocks". */
 export const CARGO: readonly CargoDef[] = [
@@ -32,7 +32,7 @@ export const CARDS: Record<string, CardDef> = {
     place: 'Dry Fork',
     text: 'The bridge is out. Drive through the shallows, or detour 400 m?',
     choices: [
-      { label: 'The shallows', morale: -0.05, result: 'Into the river we go' },
+      { label: 'The shallows', result: 'Into the river we go' },
       { label: 'Detour', wait: 4, fuel: -0.08, result: 'The detour had a river too' },
     ],
   },
@@ -41,17 +41,8 @@ export const CARDS: Record<string, CardDef> = {
     place: 'Big Twine',
     text: "Grandma wants to see the world's second largest ball of twine. Stop, or keep driving?",
     choices: [
-      { label: 'Stop and look', wait: 3, morale: 0.3, snacks: -0.1, result: 'It was the third largest' },
-      { label: 'Keep driving', morale: -0.25, result: 'Grandma will remember this' },
-    ],
-  },
-  hitchhiker: {
-    id: 'hitchhiker',
-    place: 'Mile 40',
-    text: 'A man with a gas can waves you down. Give him a ride, or drive on?',
-    choices: [
-      { label: 'Give him a ride', fuel: 0.25, snacks: -0.2, result: 'He paid in gas and ate all the chips' },
-      { label: 'Drive on', morale: -0.1, result: 'He waves. Kind of angrily' },
+      { label: 'Stop and look', wait: 3, snacks: -0.1, result: 'It was the third largest' },
+      { label: 'Keep driving', result: 'Grandma will remember this' },
     ],
   },
   gasStation: {
@@ -68,17 +59,17 @@ export const CARDS: Record<string, CardDef> = {
     place: 'Exit 12',
     text: 'A dog is running beside the car. Open the door, or keep driving?',
     choices: [
-      { label: 'Open the door', wait: 1, morale: 0.35, dog: true, result: 'New family member' },
-      { label: 'Keep driving', morale: -0.3, result: 'The kid is not speaking to you' },
+      { label: 'Open the door', wait: 1, dog: true, result: 'New family member' },
+      { label: 'Keep driving', result: 'The kid is not speaking to you' },
     ],
   },
 }
 
 /** Where each highway build's stops are (metres from home) and which card each one opens. A stop with no card is
  * the destination. */
-export const STOPS: Partial<Record<BuildId, { at: number[]; cards: string[] }>> = {
-  trailWest: { at: [300, 760, 1140], cards: ['bridge', 'yarn'] },
-  lastExitBeta: { at: [430, 1000], cards: ['gasStation', 'hitchhiker'] },
+export const STOPS: Partial<Record<CarBuild, { at: number[]; cards: string[] }>> = {
+  // The second is at the water's edge, so the shallows are the next thing you see.
+  trailWest: { at: [230, 532, 800], cards: ['yarn', 'bridge'] },
   lastExit: { at: [430, 1000], cards: ['strayDog', 'gasStation'] },
 }
 
@@ -87,20 +78,3 @@ export const DESTINATION = 'Fort Sundown'
 
 /** z of the river crossing on the highway. */
 export const RIVER_Z = 560
-
-export const VOICE_LINES: readonly { who: PassengerName; line: string }[] = [
-  { who: 'Kid', line: 'are we there yet' },
-  { who: 'Grandma', line: 'in my day the apocalypse was shorter' },
-  { who: 'Mom', line: 'eyes on the road' },
-  { who: 'Dad', line: 'nobody touch the radio' },
-  { who: 'Kid', line: 'i can see it in the mirror' },
-  { who: 'Grandma', line: 'did anyone pack my good chair' },
-  { who: 'Mom', line: 'that was a red light' },
-  { who: 'Dog', line: 'woof' },
-]
-
-/** What the family says the moment a quiet bug of the release shows, so a stream can catch what a player might not. */
-export const HINT_LINES: Partial<Record<BugId, { who: PassengerName; line: string }>> = {
-  nightNeverEnds: { who: 'Mom', line: "shouldn't the sun be up by now" },
-  headlightsOff: { who: 'Grandma', line: 'why are the headlights off' },
-}
