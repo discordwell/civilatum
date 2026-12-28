@@ -285,6 +285,12 @@
 .sm-sheet.print h2 {
   font-size: calc(var(--h) * 0.9);
 }
+/* The narrower type, before a word is lost. */
+.sm-sheet.print .words[data-step='6'] {
+  font-family: var(--sm-font);
+  font-stretch: 100%;
+  line-height: var(--line);
+}
 .sm-sheet.print .words:is([data-step='0'], [data-step='1']) p {
   font-size: calc(var(--t20) * 0.8);
 }
@@ -630,6 +636,7 @@
 }
 .sm-inbox .sm-sheet.page .words[data-step='0'] h2 {
   line-height: calc(2 * var(--line));
+  background: linear-gradient(#fffdf0, #fffdf0) 0 0 / 100% calc(100% - 1px) no-repeat; /* none runs through it */
 }
 /* Where your face stands over the letter its words go round it, as a log does. */
 .sm-sheet .words > .face {

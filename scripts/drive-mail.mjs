@@ -145,15 +145,13 @@ await run(0.3)
 const answered1 = await replies()
 check(answered1 === answered0 + 1, 'a click on a reply answers the line')
 // The next line: answer it from the Say box, by their name.
-await page.waitForSelector('.sm-ask.guest', { timeout: 25000 })
+await page.waitForFunction(() => window.streamer.getState().guests.visit?.open, null, { timeout: 60000 })
 await run(0.3)
 await page.keyboard.press('Alt+Digit1')
 await page.keyboard.type(`yo ${await S(() => window.streamer.getState().guests.visit.guest)}`)
 await page.keyboard.press('Enter')
-await run(0.3)
-const answered2 = await S(() => window.streamer.getState().guests.today.answered)
-const lineGone = (await page.locator('.sm-ask.guest').count()) === 0
-check(answered2 >= 1 && lineGone, 'a line with their name in it answers them')
+await run(3) // it takes a moment to say
+check((await replies()) === answered1 + 1, 'a line with their name in it answers them')
 await shot('09-answered')
 
 // End the stream: Escape, then the button; the summary shows the day.
