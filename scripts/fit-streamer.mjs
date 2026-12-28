@@ -4,13 +4,14 @@
 // blank while it changes size, and whether a key gets past the card of a window too small. It exits 1 if it finds any.
 //
 //   npx vite --port 5421 &
-//   node scripts/fit-streamer.mjs http://localhost:5421/ [1440x900,1280x720]
+//   node scripts/fit-streamer.mjs http://localhost:5421/ [1440x900,1280x720] [words of a look's name]
 //
 // States are set by hand through window.streamer. What is cut on purpose (chat's feed, the title) is marked data-nofit.
 import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5421/'
 const SIZES = (process.argv[3] ?? '1000x600,1100x650,1280x720,1440x900,1920x1080,2560x1080,1180x980,1000x1300').split(',').map((s) => s.split('x').map(Number))
+const ONLY = process.argv[4] ?? ''
 const LEAST = 12
 
 /** What a terminal shows, by hand: its longest question, its longest wrong turn, a crash; and the lights. */
@@ -32,8 +33,9 @@ const HAND = `
   const stamps = (stamped, found) => { s.build.playtest = null; for (const f of stamped) s.build.features[f].stamped = true; s.build.lastTest = { tier: 7, ended: 'goal', heldBy: null, goalReached: true, goalSec: 41, seconds: 44, progress: { have: 28, need: 28 }, distance: 28, falls: 1, longestFall: 4, missed: ['cubeWheel'], back: found.slice(0, 1), stamped, found, ships: found.length === 0, day: s.clock.day, at: s.clock.sec - 5.4 } }
   const letter = (def) => { const m = { ...s.inbox.mail.at(-1), id: s.nextId++, def, kind: 'sponsor', state: 'read', due: { day: s.clock.day, sec: 360 }, chose: null, typed: 0 }; s.inbox.mail.push(m); act({ type: 'inbox/open', id: m.id }) }
   const says = { honest: 'high enough to think on the way down', bluff: 'then I owe 126k people a spin, chat', misheard: "how long does cake take? forty minutes. don't open the oven" }
-  const asked = () => { s.guests.visit = null; s.chat.rainbow = null; const at = s.clock.sec; s.chat.ask = { id: s.nextId++, from: 'sundaypizza_ghost', hue: 3, text: '@{ch} how many points for landing on the roof', keys: [], replies: Object.entries(says).map(([how, say]) => ({ how, say, back: 'SHOTGUN. the one with the bullets' })), quote: 'the oven', wants: null, betAt: 0, at, until: at + 15, stood: 0, talk: 0 } }
-  const answered = () => { asked(); act({ type: 'chat/reply', option: 2 }) }
+  const asked = (from = 'sundaypizza_ghost') => { s.guests.visit = null; s.chat.rainbow = null; const at = s.clock.sec; s.chat.ask = { id: s.nextId++, from, hue: 3, text: '@{ch} how many prompts deep are we', keys: [], replies: Object.entries(says).map(([how, say]) => ({ how, say, back: 'SHOTGUN. the one with the bullets' })), quote: 'the oven', wants: null, betAt: 0, at, until: at + 15, stood: 0, talk: 0 } }
+  const answered = (from) => { asked(from); act({ type: 'chat/reply', option: 2 }) }
+  const leave = (n = 8) => { s.audience.interest = -9; s.audience.deadSec = 1; if (n > 0) setTimeout(leave, 100, n - 1) } // an answer would hold them
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -96,11 +98,18 @@ const DESKS = [
   ['lateRun', 'a light with both sides wanted', "layout(2, 'roblox'); ask(T[0]); light('angry')"],
   ['midRun', 'somebody asks in a fight', "show('deadwatch'); asked()"],
   ['midRun', 'an answer in a fight', "answered()"],
-  ['midRun', 'an answer beside the code', "layout(1, 'chat'); answered()"],
+  ['midRun', 'an answer beside the code', "layout(1, 'chat'); answered('claudeus_maximuswatcher_2019')"],
   ['midRun', 'an answer beside Gacha at the right', "pair('roblox', 'gacha'); answered()"],
   ['midRun', 'an answer over a narrow terminal', "layout(2, 'term:1'); answered()"],
   ['midRun', 'an answer from your whole face', "act({ type: 'desk/layout', slot: 3 }); answered()"],
   ['midRun', 'an answer under a light', "show('deadwatch'); light('angry'); answered()"],
+  ['midRun', 'an answer to the side of a fight', "s.lights.on = null; layout(2, 'term:1'); act({ type: 'desk/show', pane: 'deadwatch' }); answered()"],
+  ['midRun', 'chat leaves in the middle of an answer', "show('gacha'); answered(); leave()"],
+  ['midRun', 'chat leaves in the middle of an answer, your face at the left', "pair('roblox', 'gacha'); answered(); leave()"],
+  ['midRun', 'chat leaves in the middle of an answer over a narrow terminal', "layout(2, 'term:1'); answered(); leave()"],
+  ['midRun', 'chat leaves in the middle of an answer in a fight', "show('deadwatch'); answered(); leave()"],
+  ['midRun', 'chat leaves in the middle of an answer in a fight on half the stream', "pair('deadwatch', 'term:1'); answered(); leave()"],
+  ['midRun', 'chat leaves in the middle of an answer from your whole face', "act({ type: 'desk/layout', slot: 3 }); answered(); leave()"],
   ['midRun', 'an answer to a guest', "s.lights.on = null; layout(1, 'chat'); call(); s.guests.visit.open = { id: 9, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }; act({ type: 'guests/answer', id: 9, option: 1 })"],
   ['jackpot', 'the jackpot', ''],
   ['playtest', 'a playtest', ''],
@@ -163,7 +172,7 @@ function look(least) {
       if (r.top < place.top - 1 || r.bottom > place.bottom + 1) say(el, 'cut away')
       const face = window.streamer.getState().senses.expr !== 'away' && document.querySelector('.sm-you')?.getBoundingClientRect()
       if (face && r.right > face.left + 0.2 * face.width && r.left < face.right - 0.2 * face.width && r.bottom > face.top + 0.1 * face.height) say(el, 'under your face')
-    } else if (el.closest('[data-nofit]')) continue
+    } else if (el.closest('[data-nofit], .tmx-crash-tear')) continue
     if (r.left < -1 || r.right > W + 1 || r.bottom > H + 1) say(el, 'out of the window')
     const clips = getComputedStyle(el)
     if (clips.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && clips.textOverflow !== 'ellipsis') say(el, 'cut across')
@@ -234,6 +243,18 @@ function look(least) {
       const o = x.getBoundingClientRect()
       if (o.height > 0 && r.top < o.bottom - 1 && r.bottom > o.top && r.left < o.right && r.right > o.left) say(el, 'over what is said')
     }
+    // And off all words that are to be read there: the terminal's, and while chat leaves what the number says.
+    const under = state.audience.deadSec > 0 ? '.sm-last p, .sm-last span' : '.tm-job, .tm-l, .tm-says, .tm-flash, .tm-card, .tm-foot, .gg-ctl'
+    for (const x of document.querySelectorAll(under)) {
+      const log = x.closest('.tm-log')?.getBoundingClientRect()
+      const words = document.createRange()
+      words.selectNodeContents(x)
+      for (const w of words.getClientRects())
+        if (shown(x) && w.width > 0 && !(log && w.top < log.top) && Math.min(r.right, w.right) - Math.max(r.left, w.left) > 2 && Math.min(r.bottom, w.bottom) - Math.max(r.top, w.top) > 4) {
+          say(x, 'under what you say')
+          break
+        }
+    }
   }
   // On day 1, once its lessons have gone, the stream has the row's room as well.
   const under = document.querySelector('.sm-row-work, .d1-lesson, .su')
@@ -285,7 +306,7 @@ for (const [width, height] of SIZES) {
   const page = await browser.newPage({ viewport: { width, height } })
   page.on('pageerror', (e) => (bad++, console.log(`${width}x${height}: ${e}`)))
   let open = ''
-  for (const [fixture, name, set] of DESKS) {
+  for (const [fixture, name, set] of DESKS.filter((d) => d[1].includes(ONLY))) {
     if (open !== fixture) {
       await page.goto(`${base}?game=streamer&fixture=${fixture}&seed=7&voice=fake&speech=fake&camera=fake`)
       await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
@@ -296,6 +317,7 @@ for (const [width, height] of SIZES) {
     await page.evaluate(`(() => { const { act, getState, refresh } = window.streamer; const s = getState(); ${HAND}; ${set}; refresh() })()`)
     await page.waitForTimeout(700)
     const found = await page.evaluate(look, LEAST)
+    if (name.startsWith('chat leaves') && !(await page.$('.sm-last'))) found.push('chat did not leave')
     bad += found.length
     for (const f of found) console.log(`${width}x${height} ${name}: ${f}`)
   }

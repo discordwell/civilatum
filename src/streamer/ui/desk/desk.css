@@ -301,6 +301,9 @@
 .sm-live.dying .sm-you {
   filter: grayscale(1) brightness(0.62);
 }
+.sm-live.dying .sm-part.facecam {
+  filter: grayscale(1) brightness(0.45);
+}
 .sm-live.dying .sm-chat-col {
   filter: grayscale(1) brightness(0.75);
 }
@@ -314,11 +317,14 @@
   display: flex;
   align-items: center;
   gap: calc(var(--sw) * 0.032);
-  padding-left: calc(var(--sw) * 0.066);
+  padding-left: calc(var(--sw) * 0.066 / var(--n));
+  container-type: inline-size;
+  white-space: nowrap;
   pointer-events: none;
 }
+/* As large as leaves its words their room: two figures are smaller than one. */
 .sm-last > b {
-  font-size: calc(var(--sh) * 0.71);
+  font-size: min(var(--sh) * 0.71, (100cqw - var(--sw) * 0.032 - var(--t32) * 12.2) / (var(--n) * 0.62));
   line-height: 0.72;
   font-weight: 900;
   font-stretch: 105%;
@@ -344,28 +350,43 @@
   padding: 0 14px;
   font-size: var(--t20);
 }
-/* The hands are on it already: the game stays playable, and the number stands beside it, or clear of its readouts. */
+/* The hands are on it already: the game stays playable, and the number stands beside it, or over its messages. */
 .sm-live.dying:has(.sm-last.playing) .sm-part.focus {
   filter: grayscale(0.85);
 }
+/* The words have the top to themselves, and the number stands under them, beside what you say over your head. */
 .sm-last.playing {
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: flex-start;
-  gap: calc(var(--sh) * 0.05);
+  justify-content: flex-end;
+  gap: calc(var(--sh) * 0.035);
   padding: calc(var(--sh) * 0.07) 0 0 calc(var(--sw) * 0.03);
 }
 .sm-last.playing > b {
-  font-size: calc(var(--sh) * 0.36);
+  font-size: min(var(--sh) * 0.36, 100cqw / (var(--n) * 0.7));
+}
+/* Under what you say with your face filling the place. */
+.sm-last.low {
+  align-items: flex-end;
+  padding-bottom: calc(var(--sh) * 0.06);
+}
+.sm-last.playing.low {
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 .sm-last.playing.alone {
   left: 24%;
   flex-direction: row;
+  justify-content: flex-start;
   gap: calc(var(--sw) * 0.02);
-  padding: calc(var(--sh) * 0.05) 0 0;
+  padding: calc(var(--sh) * 0.022) 0 0;
 }
 .sm-last.playing.alone > b {
-  font-size: calc(var(--sh) * 0.26);
+  font-size: calc(var(--sh) * 0.22);
   text-shadow: 0 4px 30px #000;
+}
+.sm-last.playing.alone span {
+  margin-top: 8px;
 }
 .sm-last.playing.alone > div {
   text-shadow: 0 2px 12px #000;
