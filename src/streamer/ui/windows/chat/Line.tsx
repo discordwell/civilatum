@@ -8,6 +8,7 @@ import type { LineKey } from '../../../identity/channel'
 import { useChannel } from '../../../identity/record'
 import type { Badge, ChatAlert, ChatLine } from '../../../sim/systems/chat/types'
 import { fmtMoney } from '../../format'
+import { fillHeard } from './heard'
 
 /**
  * Name colours, one per hue index (CHAT.hues): Twitch's fifteen defaults in spirit, lifted to read on graphite. The
@@ -145,7 +146,7 @@ export const Line = memo(function Line({ line, seed }: { line: ChatLine; seed: n
         {fillChannel(line.from, channel) /* a handle made of the channel's, {chtag}watcher_2019 */}
       </b>
       <span className="colon">: </span>
-      <Words text={line.text} at={at} />
+      <Words text={fillHeard(line.text)} at={at} />
     </div>
   )
 })

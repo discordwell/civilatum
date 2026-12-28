@@ -1,7 +1,7 @@
 // Chat: the stream's simulated chat (stream.md sections 6, 7 and 14; SPEC sections 6 and 7). Lines about what is on
 // stream in chat's mood, bursts of one token, asks aimed at the streamer, rainbow names to shout out, and the alerts
 // for the money that comes in. Everything the chat window shows is here, so a bot reads chat the way a player does.
-import type { AlertKind, AskOutcome, ShoutOutcome } from '../../../content/chat'
+import type { AlertKind, AskOutcome, NewsKind, ShoutOutcome } from '../../../content/chat'
 
 /** How a viewer's message is painted: an @ mention, a rainbow name, a guest of the stream, an ask aimed at xQc. */
 export type Paint = 'plain' | 'mention' | 'rainbow' | 'guest' | 'ask'
@@ -100,6 +100,31 @@ export interface Echo {
   paint: Paint
 }
 
+/** What owns chat for a while after it is over: the mouse's fall, or a playtest's result (stage.ts). */
+export interface Hold {
+  what: 'fall' | 'test'
+  at: number
+  until: number
+  metres: number // of the fall
+}
+
+/** Something today that chat will talk about tomorrow morning. */
+export interface News {
+  kind: NewsKind
+  n: number // dollars won, metres fallen
+  name: string // the guest, the new build
+}
+
+/**
+ * The line he is saying, as far as chat has answered it (heard.ts). None of his words is kept: things he talked about
+ * are numbers in content's HEARD.
+ */
+export interface Hearing {
+  topics: number[]
+  quoted: boolean
+  taken: boolean // it named a viewer or answered an ask: the line was theirs
+}
+
 /** One stream's chat, for the summary. */
 export interface ChatDay {
   lines: number
@@ -113,6 +138,19 @@ export interface ChatDay {
 }
 
 export interface ChatState {
+  dice: { rng: number } // chat's words have their own dice, so text never moves the game's
+  said: Record<string, number> // the second of the run each line was last said, by a hash of it (words.ts)
+  lately: number[] // clock sec of the last few sentences
+  stage: string | null // the moment that owns chat now (stage.ts)
+  hold: Hold | null
+  falls: number // the mouse's, in this playtest
+  donos: { amount: number; from: string | null }[] // money whose alert waits for a big moment to pass
+  nextDono: number
+  hearing: Hearing | null
+  answeredAt: number // clock sec chat last answered something he said, and threw a word of his back
+  quotedAt: number
+  news: News[] // today's, for tomorrow
+  morning: News[] // yesterday's
   log: ChatLine[] // the newest last, at most CHAT.logMax
   title: string // pinned at the top of chat
   asks: Ask[]
@@ -154,6 +192,8 @@ export type ChatEvent =
   | { type: 'chat/shoutout'; id: number; name: string; outcome: ShoutOutcome; via: ShoutVia }
   | { type: 'chat/rainbowLeft'; id: number; name: string }
   | { type: 'chat/alert'; alert: AlertKind; from: string; amount: number }
+  // A viewer throws a word of his back at him: the line holds {said<id>}, and only the page knows the word (never saved).
+  | { type: 'chat/quote'; id: number; word: string }
 
 export interface ChatTypes {
   slice: ChatState

@@ -412,8 +412,9 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }
   const size = clamp(m.weight, 1, 5)
-  const about = m.kind === 'gag' ? m.bug : undefined
-  const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about })
+  const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : undefined
+  const n = m.kind === 'fall' ? m.metres : m.kind === 'trick' ? m.points : undefined
+  const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about, n })
   // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
   if (seen && m.kind === 'fall') bump(s, size)
   if (m.kind === 'gag') itsBack(s, m.bug)

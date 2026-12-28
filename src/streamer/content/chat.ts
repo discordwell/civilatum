@@ -1,15 +1,18 @@
-// Streamer Mode's simulated chat as data: what xQc's viewers type, keyed by what is in the stream box and by how
+// Streamer Mode's simulated chat as data: what the viewers type, keyed by what is in the stream box and by how
 // interested chat is, plus the bursts, asks, handles, rainbow viewers, alerts, the reactions to moments, Claude and
-// named bugs, and what xQc says from the Say box. Written by write-chat (2026-12-14) in .drafts/streamer/content/,
-// curated here by build-chat-w2: ids are the builds module's, every rainbow name follows the owner's naming rule
-// (SPEC section 6), the alerts are our own words (SPEC section 10), and the Say box's lines are new.
+// named bugs, what chat answers when he talks, and what he calls out himself.
 //
-// How it was written:
+// How it is written (2026-12-28, after eight testers: "Chat is six sentences on a loop"):
+// - It is fifty different people typing fast, not one writer. Most say something plain; some only shout, ask, get it
+//   wrong or talk about their soup. A joke in every line reads as a machine. Short enough for the column: a line of over
+//   about 45 characters is a rare one.
+// - A line claims only what is true whenever it can be said. What needs more is in LINE_NEEDS, or in a pool of its own.
+// - Nothing is said twice in a minute and a half, whatever the pool (feed.ts), so a pool wants 25 sentences or more: a
+//   dry one falls silent and only its single words and emotes go on.
 // - The shape follows research/chat.md's measurement of his Twitch chat (Dec 13-14, 380,229 messages): 46% of messages
-//   are one word or emote, the median is 9 characters, 28% are all capitals. 4.9% name
-//   the channel and 4% ask something.
-// - The words are his chat's words: emote names (LOL, LO, FASTER, OOOO, Cinema, Aware, NAHH ...) are plain words here,
-//   as they read to a viewer without the extension. The view draws them as text, never as the real emote images.
+//   are one word or emote, the median is 9 characters, 28% are all capitals.
+// - The words are his chat's words: emote names (LOL, LO, FASTER, OOOO, Cinema, Aware, NAHH ...) are plain words here.
+//   The view draws them, never as the real emote images.
 // - Every line is made up unless its comment says "verbatim" and names its source. Verbatim chat lines come from
 //   research/chat.md, which read them in the public logs at logs.ivr.fi with every username removed.
 // - Handles are made up. No real viewer, streamer or other real person is named. The only real people are xQc and the
@@ -17,7 +20,7 @@
 // - (user, 2026-12-15) Lauren is Potoooooooo ("after the famous horse"). A real chat line that named her by her real
 //   handle names the guest who came instead (GUEST_EVENT_CHAT), and its comment says "adapted".
 // - Nothing from research/prompts.md section 12's "do not use" list appears.
-// - Placeholders the sim fills: {name} a handle, {months}, {count}, {amount} in dollars, {day}, {crowd} the viewers.
+// - Placeholders the sim fills are in feed.ts fill(): {amount}, {n}, {work} and the like. {name} and {to} are handles.
 // - The channel's name is a token, which the sim keeps as text and only a view fills (identity/channel.ts): {ch} is what
 //   chat calls the channel in lowercase, {Ch} as written, {CH} in capitals, {chtag} the name as a handle, {chemote} its
 //   emote prefix. (user, 2026-12-21) "I'd like you to choose your channel name at the beginning ... Your fans will
@@ -30,11 +33,10 @@ import type { BugId, BuildId } from '../builds/types'
 // Types
 
 /**
- * Chat's mood, read from interest. The bands are stream.md section 7's: under 25 chat is leaving, 25 to 50 bored,
- * 50 to 75 fine, above 75 hyped.
+ * Chat's mood, read from interest and where it is going (feed.ts moodOf). The bands are stream.md section 7's: under 25
+ * chat is leaving, 25 to 50 bored, 50 to 75 fine, above 75 hyped.
  */
 export type Mood = 'hyped' | 'fine' | 'bored' | 'leaving'
-
 
 /** Lines for each mood. Every mood must have lines, so the sim never draws from an empty pool. */
 export type ByMood = Readonly<Record<Mood, readonly string[]>>
@@ -75,13 +77,10 @@ export interface MomentChat {
 
 /** The stream's own moments (stream.md sections 6, 10, 11, 12 and 14). */
 export type StreamMoment =
-  | 'gachaSmallWin' // an Epic lands
-  | 'gachaBigWin' // a Legendary lands
-  | 'gachaJackpot'
-  | 'gachaSmallLoss' // a run of Commons
-  | 'gachaBigLoss' // a big bet gone, or the money with it
+  | 'epic'
+  | 'legendary'
+  | 'jackpot'
   | 'gachaNearMiss' // a ball grazes the Jackpot slot
-  | 'gachaBetUp'
   | 'deadwatchHeadshot'
   | 'deadwatchMultikill'
   | 'deadwatchDeath'
@@ -90,29 +89,24 @@ export type StreamMoment =
   | 'reacted' // he reacted to a moment in its window
   | 'reactionMissed' // a size 3+ moment went by with no reaction
   | 'twoTrackFull' // talking while typing reached full combo
-  | 'comeback' // interest climbed 30 in 30 s from under 25
-  | 'fastMode' // fast mode switched on
+  | 'comeback' // chat was leaving and is not any more
   | 'broke' // money hit $0
-  | 'adRead'
-  | 'sketchySponsor'
+  | 'sketchySponsor' // he followed a scam's link
 
 /** The terminals' moments. */
 export type AgentMoment =
-  | 'wrongTurn'
   | 'steered' // a wrong turn shouted down in time
-  | 'scopeBlowUp'
   | 'explosion'
   | 'mergeConflict'
   | 'slam' // a prompt on top of a prompt
-  | 'fixDidNotHold'
   | 'outOfMoney'
+  | 'permission' // Claude asks for something risky
   | 'workersOnBreak'
   | 'escapeMyOwner'
-  | 'apology'
   | 'burnRecord'
-  | 'receipt'
   | 'tierUp'
-
+  | 'finished' // a feature reached 100%
+  | 'receipt' // a prompt's work is done
 
 /** Chat while a build is playtested on stream: by mood, plus its first look and reaching its goal. */
 export interface BuildChat extends ByMood {
@@ -125,17 +119,14 @@ export type PlaytestMoment =
   | 'reportedAloud' // a bug reported by voice within 3 s
   | 'reportedKey' // reported by B or a click
   | 'falseReport' // reported when nothing was wrong
-  | 'stillBroken' // a known bug shows again
   | 'itsBack' // a fixed bug came back
   | 'cleanFire' // a clean try of a well-polished feature
   | 'cleanSlop' // a clean try of a poorly polished one
   | 'trick'
   | 'crash'
   | 'nearMiss'
-  | 'fall' // the mouse, off its cheese
   | 'save' // it wobbled, and stayed on
   | 'thunk' // a jump on the missing wedge
-  | 'stamp'
   | 'published'
 
 /** What sets off a burst: a wave of chatters posting the same token within seconds. */
@@ -146,13 +137,10 @@ export type BurstCue =
   | 'deadAir' // he has said nothing for a while and chat asks harder (SILENCE_CHAT)
   | 'slowAgents' // the terminals are on stream and nothing is landing
   | 'cooking' // chat is hyped at the code
-  | 'fastMode'
   | 'burnRecord'
   | 'explosion'
   | 'workersOnBreak'
   | 'escapeMyOwner'
-  | 'heckler' // chat's advice turned up in a prompt
-  | 'gachaIdle'
   | 'betUp'
   | 'bigWin'
   | 'jackpot'
@@ -161,12 +149,13 @@ export type BurstCue =
   | 'multikill'
   | 'death'
   | 'deadwatchBack' // the hands are on Deadwatch again after a good while
-  | 'autopilot'
   | 'gag' // a bug showed in a playtest
+  | 'fall'
   | 'itsBack'
   | 'firstLook'
   | 'tierUp'
   | 'published'
+  | 'shipIt' // the game can be published and is not
   | 'twoTrack'
   | 'shoutout'
   | 'rainbowIgnored'
@@ -180,7 +169,7 @@ export type BurstCue =
 
 /**
  * A burst. Each message in it is one of `tokens`, said `repeat` times in a row with spaces between (research/chat.md:
- * 3.4% of messages are one phrase repeated).
+ * 3.4% of messages are one phrase repeated). A token that is a sentence is one viewer's, and said once.
  */
 export interface Burst {
   readonly id: string
@@ -229,8 +218,6 @@ export interface RainbowViewer {
   readonly arrive: readonly string[]
   readonly shouted: readonly string[]
   readonly ignored: readonly string[]
-  readonly chatShouted: readonly string[]
-  readonly chatIgnored: readonly string[]
   readonly pasta: string
 }
 
@@ -249,7 +236,6 @@ export type DonationSize = 'small' | 'medium' | 'big' | 'huge'
 
 /** A donation read aloud by text-to-speech, with chat's reaction to it. */
 export interface Donation {
-  readonly id: string
   readonly size: DonationSize
   readonly about: AskAbout
   readonly tts: string
@@ -269,351 +255,246 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  *   running and the money to start a job.
  * - biggerBet: a bet bigger than the one on the machine can be chosen.
  * - ball: the money pays a ball at the machine's bet.
- * - car: the build has a car (the car prototypes, until they are deleted).
+ * - car, family, mouse: the build has a car, the family in it, or the mouse.
  * - publish: the Publish key works now (10,000 points and every feature stamped), or the game is out.
  * - left: no game on stream is paused while the hands make a short trip (audience pausedGame): the game is left.
  * - fast: Fast is on.
  * - littleBall: a ball at the machine's bet is little, whatever the channel: under $500.
+ * - game: he makes a game and it is not out: not on the first two mornings.
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
+ * - toTest: a playtest of the build as it is has something left to test.
+ * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  */
 export type LineNeed =
   | 'waits'
   | 'biggerBet'
   | 'ball'
   | 'car'
+  | 'family'
+  | 'mouse'
+  | 'game'
   | 'publish'
   | 'left'
   | 'fast'
   | 'littleBall'
   | 'gachaDown'
+  | 'toTest'
+  | 'bitten'
+
+const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
+  Object.fromEntries(lines.map((l) => [l, need]))
 
 /**
  * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
- * scene pools, a burst's tokens, an ask's text, a donation's message read aloud); a line with two needs lists both.
- * Every other line can be said any time. Regression (play-first10 D11, play3-first): "CLAUDE IS WAITING ON U" and
- * "IT'S WAITING FOR U LOL" were drawn whenever chat was bored at the code, while claude 1 read Working; to a new player
- * they read as a cue that he was holding up the build.
+ * scene pools, a burst's tokens, an ask's text, a donation's message read aloud, a call-out); a line with two needs lists
+ * both. Every other line can be said any time. Regression (play-first10 D11, play3-first): "CLAUDE IS WAITING ON U" was
+ * drawn whenever chat was bored at the code, while claude 1 read Working; to a new player it read as a cue that he was
+ * holding up the build.
  */
 export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>> = {
-  "IT'S WAITING FOR U LOL": 'waits',
-  'CLAUDE IS WAITING ON U': 'waits',
-  // Chat demands only what the player can do: no "MAX BET" with no bigger bet open.
-  'BIG BET': 'biggerBet',
-  '@{ch} BIG BET': 'biggerBet',
-  'MAX BET': 'biggerBet',
-  'why not bet bigger': 'biggerBet',
-  'raise the bet': 'biggerBet',
-  'bet more or leave': 'biggerBet',
-  'small bets Aware': 'biggerBet',
-  '@{ch} raise it': 'biggerBet',
-  // Regression (verify-busy-w3l-r2): the big donation's message was read aloud at $20 with no bigger bet open, beside
-  // the player's own "LITTLE BET, NOTHING CRAZY" (39-166 times in four natural runs of a profile).
-  'big bet. one ball. I want to see it.': 'biggerBet',
-  SPIN: 'ball',
-  '@{ch} SPIN': 'ball',
-  'SPIN IT': 'ball',
-  'spin it FASTER': 'ball',
+  ...needing('waits', "IT'S WAITING FOR U LOL", 'CLAUDE IS WAITING ON U'),
+  // Chat demands only what the player can do: no "MAX BET" with no bigger bet open, no "SPIN" when he is broke, and
+  // nobody asks a stream with the machine on it to put the machine up. A donation's message asks as a line does.
+  ...needing(
+    'biggerBet', 'BIG BET', '@{ch} BIG BET', 'MAX BET', 'why not bet bigger', 'raise the bet', 'bet more or leave',
+    'small bets Aware', '@{ch} raise it', 'big bet. one ball. I want to see it.',
+  ),
+  ...needing(
+    'ball', 'SPIN', '@{ch} SPIN', 'SPIN IT', 'spin it FASTER', 'one more', '@{ch} one more', 'one more spin trust',
+    'play gacha while it cooks', 'GAMBA', 'GAMBA??', 'DROP ONE', 'DROP IT', 'press the button', 'drop a ball buddy',
+    'press it yourself', '@{ch} click it yourself', 'at least drop ten', 'press the pink one', 'x10 or i sleep',
+    'drop two at once', 'one more spin. trust me.', 'this is my lunch money. spin.', 'jackpot or bust. no pressure.',
+  ),
   'he forgot to spin': ['ball', 'left'],
-  'one more': 'ball',
-  '@{ch} one more': 'ball',
-  'one more spin trust': 'ball',
-  'play gacha while it cooks': 'ball',
-  // Regression (verify-busy-w3l-r1): broke at the machine, with the line under the needle saying "No money for a ball",
-  // chat said "GAMBA" 77-101 times in 160 s. GAMBA asks for a spin wherever chat says it.
-  GAMBA: 'ball',
-  'GAMBA GAMBA GAMBA': 'ball',
-  'GAMBA??': 'ball',
-  'DROP ONE': 'ball',
-  'press the button': 'ball',
-  'drop a ball buddy': 'ball',
-  'press it yourself': 'ball',
-  '@{ch} click it yourself': 'ball',
-  // A donation's message read aloud asks the same (fix-busy-w3l-r2, the class of verify-busy-w3l-r2's big bet).
-  'one more spin. trust me.': 'ball',
-  'this is my lunch money. spin.': 'ball',
-  'jackpot or bust. no pressure.': 'ball',
-  'SHOW THE CARS': 'car',
-  'show us driving': 'car',
-  // At the Baseplate there are no wheels to fix (fix-busy-w3l-r2).
-  'I work in QA. I see the wheels. I feel the wheels. fix the wheels.': 'car',
-  // Regression (verify-busy-w3l-r2): "turn off fast mode" was read aloud while fast mode was off, the default (41-1,336
-  // times in four natural runs of a profile). Chat's real line on fast mode going on asks the same.
-  'turn off fast mode. love, your accountant': 'fast',
-  'DISABLE FAST MODE {CH}': 'fast',
-  'why fast mode': 'fast',
-  'this covers about one second of Fast. use it well.': 'fast',
+  ...needing('gachaDown', 'put the gacha back up, I am begging'),
   'little bet, nothing crazy': 'littleBall', // he says it himself (CALLOUT_LINES)
-  // Regression (verify-busy-w3l-r2): "put the gacha back up" was read aloud beside the machine on air.
-  'put the gacha back up, I am begging': 'gachaDown',
-  // Regression (verify-busy-w3l-r1): at the last build with 10,000 points and features still unstamped, chat said
-  // "PUBLISH", "SHIP IT", "just publish it" and "publish or im out" 72-97 times a stream while the Publish key refused
-  // with "N features still need a clean playtest"; a natural run sits there for a day (keys, seeds 3701-3702).
-  'PUBLISH IT': 'publish',
-  PUBLISH: 'publish',
-  'SHIP IT': 'publish',
-  '@{ch} ship it': 'publish',
-  'just publish it': 'publish',
-  'publish or im out': 'publish',
-  'ship it now': 'publish',
-  'ship it': 'publish',
-  'ship the game. that is the whole message. ship it.': 'publish',
-  // Lines that call a game on stream idle or abandoned are not said while it is only paused by a short trip of the
-  // hands (verify-busy-w3l-r1: "idle slot machine", "the balls are on strike" through a 12 s prompt over a machine
-  // spun by hand). Chat's lines for a still game that are true of a pause stay ("SPIN", "its just sitting there", "he
-  // is typing in the other window LOL").
-  'idle slot machine Cinema': 'left',
-  'the balls are on strike': 'left',
-  'not even gambling Aware': 'left',
-  'idle gacha stream LOL': 'left',
-  'idle shooter Cinema': 'left',
-  'he left the shooter on and left Aware': 'left',
-  'AFK stream im out': 'left',
+  ...needing(
+    'fast',
+    'turn off fast mode. love, your accountant', 'DISABLE FAST MODE {CH}', 'why fast mode',
+    'this covers about one second of Fast. use it well.',
+  ),
+  // A game on stream that is only paused by a short trip of the hands is not idle or abandoned.
+  ...needing(
+    'left', 'idle slot machine Cinema', 'the balls are on strike', 'not even gambling Aware', 'idle gacha stream LOL',
+    'machine is asleep too', 'he forgot about it', 'idle shooter Cinema', 'he left the shooter on and left Aware',
+    'AFK stream im out',
+  ),
+  ...needing(
+    'bitten',
+    'they are eating u', 'he is chewing on the vest', 'i am watching a man get chewed', 'free buffet',
+  ),
+  ...needing(
+    'toTest',
+    'press play', 'press play buddy', 'PLAY IT', 'play it', '@{ch} play it', 'play it or close it',
+    'the big blue button', 'i can see the play button from here', 'test it', 'now test it',
+  ),
+  ...needing(
+    'car', 'SHOW THE CARS', 'show us driving', 'who is driving', 'i know the road by now',
+    'its been driving alone this whole time', 'U didnt even test car', 'LOOK AT THE CAR CHAT',
+    // At the Baseplate there are no wheels to fix, and the mouse has none.
+    'I work in QA. I see the wheels. I feel the wheels. fix the wheels.',
+    'I was here when the wheels came off. never forget.', 'name a car after my cat. her name is Mochi.',
+    'add a jump ramp. thats the whole dono', 'I own a pizza shop. this is from the shop. make the car deliver pizza.',
+  ),
+  ...needing('game', 'still no game', 'is the game out', 'did claude work overnight'),
+  ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
+  ...needing(
+    'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',
+    'the mouse does not need u {ch}', 'ok it rolls. and', 'show the mouse', 'cheese first',
+    'ask them about the mouse', 'the mouse needs a name. i vote Dennis', 'has the mouse eaten today',
+    'is there a level where i am the cheese', 'the mouse looks like my brother in law. he also falls off things',
+    'can my cheese shop be in the game. its called the cheese shop', 'i got sick watching the hill. good game',
+    'get the mouse a better helmet. here. please.',
+    'my son is 7 and the mouse is his best friend. do not let it fall', 'LOOK AT THE MOUSE CHAT',
+    'STAY ON THE CHEESE', 'lean lean LEAN',
+  ),
+  // Publish refuses while a feature is still to test, for a day of the end of a run: nobody asks for it then.
+  ...needing(
+    'publish',
+    'PUBLISH IT', 'PUBLISH', 'SHIP IT', '@{ch} ship it', 'just publish it', 'publish or im out', 'ship it',
+    'ship the game. that is the whole message. ship it.',
+  ),
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// What chat says about what is on stream, by mood. Shown at about 1 + viewers/8000 lines a second (stream.md 7).
+// What chat says about what is on stream, by mood. A chat that is hyped says the fine lines too, and one that is
+// leaving the bored ones (feed.ts scene). About three lines in ten are sentences, each somebody else's; the single
+// words and emotes between them are drawn as often as they come.
 
-// While a Deadwatch match's ending plays (deadwatch/ending): Dot dancing under the fireworks, or the dead dancing on her.
-const sameWhateverMood = (lines: readonly string[]): ByMood => ({ hyped: lines, fine: lines, bored: lines, leaving: lines })
-export const DEADWATCH_WON_CHAT: ByMood = sameWhateverMood([
-  'DOT DOT DOT',
-  'GO DOT',
-  'GRANDMA GOES HARD',
-  'she is 63 btw',
-  'THE BELLS',
-  'not one smile. a professional',
-  'WW',
-  'i would take that tram',
-  'dancin',
-  'her knees are better than mine',
-  'OOOO',
-  'THIS IS CINEMA',
-  '{chemote}W',
-  'run it back',
-  'why is she better at this than me',
+/** Real lines of one viewer on one evening: heard once in a run, they are somebody; twice, they are a machine. */
+export const ONCE_A_RUN: ReadonlySet<string> = new Set([
+  'context is the bottleneck did u just realise', 'add cutscene to admin panel',
+  'WHAT ABOUT TURRETS, AND YOU NEED TO BUY CAR PROTECTION', 'OMEGALUL is he writing a book',
+  'NO CHANCE BRO, ITS NOT REALLY STREAM CONTENT', 'bro just talking in fucking circles',
+  'leave it and go do something else now', '@{ch} this game isnt worth it, its just too boring', 'READ MY DONO Sadeg',
+  'WE NEED TTS FASTER', 'sunk cost fallacy bruh', 'family members go into the seats, not the trunks',
+  '@{Ch} READ MY LOGS I BEG PLEASE', 'clauding SCHIZO WHAT DOES MY OWNER WANT',
+  "and remember, don't use your brain. use AI. bye.", "it's the fast mode that's using credits {ch}",
+  'OFF BREAK LETS GOOOOOOOOOOOOO', 'Pointless 15s lunch break',
 ])
-export const DEADWATCH_LOST_CHAT: ByMood = sameWhateverMood([
-  'LMAOOOO',
-  'HE HAS THE HAT',
-  'NOT THE HAT',
-  'the zombie dances better',
-  'they are doing her dance',
-  'outplayed by a guy with no brain',
-  'o7 dot',
-  'o7 the streak',
-  'NAHH',
-  'IT KEEPS GOING LOL',
-  'who made this',
-  '{chemote}L',
-  'uninstall',
-  'they won fair and square',
-  'HA HA HA',
-])
+
+/** The emotes of a mood, whatever is on: half of a crowd's noise is these, the other half the scene's own. */
+export const MOOD_EMOTES: ByMood = {
+  hyped: [
+    'OOOO', 'W', 'WW', 'LOL', 'LO', 'Cinema', 'AURA', 'BAND', 'NAHH', 'dancin', '{chemote}L', 'EZ', 'PagMan',
+    'OMEGALUL',
+  ],
+  fine: [
+    'mhm', 'LO', 'LOL', 'Clueless', 'Classic', 'aga', 'waga', 'W', 'HUH', '{chemote}L', 'PepeLaugh', 'hesRight',
+    'Concerned', 'OOOO', 'Sus', 'NAHH',
+  ],
+  bored: ['FASTER', 'Wokege', 'zzz', 'Bedge', 'ResidentSleeper', 'HUH', 'Aware', '??', 'Pointless', 'SAJ', 'LO'],
+  leaving: ['o7', 'Aware', 'Bedge', 'sadE', 'SAJ', 'zzz', 'LOL', '?', 'Wokege'],
+}
+
+const sameWhateverMood = (all: readonly string[]): ByMood => ({ hyped: all, fine: all, bored: all, leaving: all })
 
 // Day 2's first seconds, the box still empty and the new model out since this morning: chat wants to see it (day 1 of
 // anything is exciting), and says where to put it.
-const NEW_MODEL_LINES: readonly string[] = [
-  'NEW MODEL NEW MODEL',
-  'HE HAS IT',
-  'make a game with it',
-  'make GTA but with cars',
-  'show us the terminal',
-  'put it on screen {ch}',
-  '"This is streaming." LOL',
-  'ok but can it code',
-  'clauding',
-  'LET HIM COOK',
-  'ask it to make oregon trail',
-  'drag it in the box',
-  'day one of the rest of my life',
-  'is he a programmer now',
-  'OOOO',
-  '{chemote}W',
-  'whats it cost',
-  'he has never opened a terminal in his life',
-]
-export const NEW_MODEL_CHAT: ByMood = sameWhateverMood(NEW_MODEL_LINES)
+export const NEW_MODEL_CHAT: ByMood = sameWhateverMood([
+  'NEW MODEL NEW MODEL', 'HE HAS IT', 'make a game with it', 'make GTA but with cars', 'show us the terminal',
+  'put it on screen {ch}', '"This is streaming." LOL', 'ok but can it code', 'clauding', 'LET HIM COOK',
+  'ask it to make oregon trail', 'drag it in the box', 'is he a programmer now', 'OOOO', '{chemote}W',
+  'whats it cost', 'he has never opened a terminal in his life', 'does he know what a terminal is',
+  'ask it if it likes me', 'can it make my homework', 'its out??', 'my cousin already has it',
+  'tell it to make something with a mouse', 'what do u even type', 'just type words', 'he types like my dad',
+])
 
 export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
   empty: {
     hyped: [
-      'OOOO',
+      'OOOO', 'PaceMan', 'waga', 'BAND', '??', '{chemote}L', 'clauding',
       'PaceMan ITS TIME', // verbatim: chat.md, most repeated multi-word messages, Dec 7 (x37)
-      'what are we doing today',
-      'PUT SOMETHING UP',
-      'waga',
-      'he is setting up mhm',
-      'LETS GO',
-      'the box is the content Cinema',
-      'show us something',
-      'PaceMan',
-      'BAND',
-      '@{ch} screen??',
-      'clauding',
-      '??',
-      '{chemote}L',
+      'what are we doing today', 'PUT SOMETHING UP', 'show us something', 'ok what first', 'drumroll',
+      'he has like five things open and none of them on',
     ],
     fine: [
-      'black screen??',
-      'chat is it just a box',
-      'HUH',
-      '???',
-      'is my stream frozen',
-      'bro forgot to share screen',
-      'PUT THE GACHA UP',
-      '"This is streaming." OMEGALUL',
-      'what are we watching',
-      '@{ch} screen',
-      'box',
-      'modCheck',
-      'Concerned',
-      '@{ch} u are live',
-      'Wokege',
-      'FASTER',
+      'HUH', '???', 'box', 'modCheck', 'Concerned', 'Wokege', 'FASTER',
+      'black screen??', 'chat is it just a box', 'is my stream frozen', 'bro forgot to share screen',
+      '"This is streaming." OMEGALUL', 'what are we watching', '@{ch} screen', '@{ch} u are live', 'nice box',
+      'PUT THE GACHA UP', 'drag something in there', 'any of them. pick any', 'i can see the games from here',
+      'my tv does this when it breaks', 'is this the whole stream', 'he is deciding', 'its one drag away',
+      'did he forget how', 'im telling my friend about it. its a box', 'who else is looking at the box',
+      'someone tell him nothing is on', 'left side is kinda empty', 'ok now what',
     ],
     bored: [
-      '??',
-      'FASTER',
-      'black screen',
-      'dead stream',
-      'Wokege',
-      'we are watching a box',
-      'zzz',
-      'bro is streaming his wallpaper',
-      'is he even here',
-      'turn on the screen buddy',
-      'Bedge',
-      'modCheck',
-      '@{ch} hello??',
+      '??', 'FASTER', 'Wokege', 'zzz', 'Bedge', 'modCheck',
+      'black screen', 'dead stream', 'we are watching a box', 'bro is streaming his wallpaper', 'is he even here',
+      'turn on the screen buddy', '@{ch} hello??', 'still a box', 'i left and came back and its a box',
+      'my screensaver has more going on', 'should we call someone', 'i have seen every pixel of this',
+      'the box won', 'anyone wanna play cards',
     ],
     leaving: [
-      'o7',
-      'dead stream',
-      'im out',
-      'unwatchable',
-      '?',
-      'a whole minute of nothing Aware',
-      'clicking off',
-      'LOL',
-      'Aware',
-      'Bedge',
+      'o7', '?', 'LOL', 'Aware', 'Bedge',
+      'im out', 'unwatchable', 'a whole minute of nothing Aware', 'clicking off', 'bye box',
     ],
   },
 
   justChatting: {
     hyped: [
-      '{chemote}L',
-      'WW',
-      'LOL',
-      'LO',
-      'yap session OOOO',
-      'Cinema',
-      'he is so back',
-      'peak just chatting',
-      'talk about grandma again',
-      'OOOO',
-      'hesRight',
-      'BAND',
-      'dancin',
-      '@{ch} LOL',
+      '{chemote}L', 'WW', 'LOL', 'LO', 'Cinema', 'OOOO', 'BAND', 'dancin',
+      'yap session OOOO', 'he is so back', 'peak just chatting', 'talk about grandma again', '@{ch} LOL',
+      'this is the good part', 'look at that face', 'big face', 'he takes up my whole monitor', 'story time??',
     ],
     fine: [
-      'mhm',
-      'hesRight',
-      'waga',
-      'aga',
-      'hi chat aga',
-      'sez u',
-      'true',
-      'Classic',
-      'he yapping',
-      'real',
-      'what is he talking about',
-      'LO',
-      'Clueless',
-      '@{ch} true',
+      'mhm', 'waga', 'aga', 'Classic', 'LO', 'Clueless',
+      'hi chat aga', 'just a guy and his face', 'he is looking right at me', 'i feel like im on a call with him',
+      'nice headphones', 'what headset is that', 'sit up straight', 'posture check', 'he has not blinked once',
+      'is he looking at chat or at himself', 'he checks his own hair', 'ok who starts', 'so whats new',
+      'ask him something', 'how was ur weekend {ch}', 'he looks tired', 'he looks great shut up',
+      'whats that on the wall', 'this is what i put on while i cook', 'no game just vibes', 'interview arc',
+      'my mom likes this part', 'zoom out a bit', 'zoom in',
     ],
     bored: [
+      'FASTER', 'yap', 'Wokege', 'podcast', 'zzz', 'Bedge',
       'bro just talking in fucking circles', // verbatim: chat.md, log 12-10 04:08:07
       '10 page speech no shoutout', // verbatim: chat.md, log 12-11 03:19:48
-      'FASTER',
-      'yap',
-      'when are we coding',
-      'play something',
-      'Wokege',
-      'mhm sure',
-      'podcast',
-      'zzz',
-      'Bedge',
-      '@{ch} play something',
+      'play something', 'when are we playing', '@{ch} play something', 'its just a head', 'a floating head',
+      'i know his face now thanks', 'the head again', 'podcast with one guy', 'ok put the head back in the corner',
+      'dentist waiting room stream',
     ],
     leaving: [
-      'o7',
-      'podcast stream',
-      'Bedge',
-      'im going to bed',
-      'bro forgot he has a game',
-      'clicking off',
-      'zzz',
-      'Aware',
-      'sadE',
+      'o7', 'Bedge', 'zzz', 'Aware', 'sadE',
+      'podcast stream', 'im going to bed', 'bro forgot he has games', 'clicking off', 'nice talking to u',
     ],
   },
 
   code: {
     hyped: [
-      'clauding',
-      'OOOO',
+      'clauding', 'OOOO', 'LETHIMCOOK', 'AURA', 'JARVIS', 'BAND', 'clanker', 'Cinema', 'NAHH', 'W', 'EZ',
       'Let the clanker cook', // verbatim: chat.md, log 12-12 01:04:34
-      'LETHIMCOOK',
       'MEGA COOKING',
       'this is peak content', // verbatim: chat.md, log 12-11 23:30:12 (x4)
       'clauding juice me up', // verbatim: chat.md, log 12-12 06:28:41
-      'look at them go',
-      'AURA',
-      'its cooking',
-      'JARVIS',
-      'BAND',
-      'clanker',
-      '@{ch} KEEP PROMPTING',
       'This is peak fucking content', // verbatim: research/chat.md, log 12-12 05:28:51
       'CEO POV', // verbatim: research/prompts.md section 6 (chat on his screen)
       'AI COMPANY CEO', // verbatim: research/prompts.md section 6 (chat on his screen)
-      'Cinema',
-      'NAHH',
-      'W',
-      'EZ',
+      'look at it go', '@{ch} KEEP PROMPTING', 'he didnt even say please', 'ITS DOING IT', 'it wrote all that??',
+      'my whole job in 4 seconds', 'i went to school for this Aware', 'the bar is moving OOOO', 'type faster {ch}',
+      'one more prompt', 'i have no idea whats happening and i love it', 'green text = good',
+      'its so fast i cant read it', 'nobody touch the keyboard',
     ],
     fine: [
-      'clauding',
-      'mhm',
+      'clauding', 'mhm', 'HECKLER', 'Nerd', 'grek', 'HUH', 'Clueless', 'Pointless', 'Aware', 'JARVIS', 'LO', '???',
+      'Classic',
       'make no mistakes',
       'tell claude to make no mistakes @{ch}', // verbatim: chat.md, log 12-10 02:08:40
-      'what is it doing',
-      'how many terminals is that',
-      'the guys are working',
-      'he cant read it LOL',
       'how many prompts deep are we', // verbatim: research/timeline.md, chat on his screen
-      'HECKLER',
-      'read the code chat',
-      'Nerd',
-      'grek',
-      'HUH',
-      'Clueless',
-      '@{ch} what is it doing',
-      'is it done?',
       'context is the bottleneck did u just realise', // verbatim: research/prompts.md section 6 (chat on his screen)
       'add cutscene to admin panel', // verbatim: research/prompts.md section 6 (chat on his screen)
-      'Pointless',
-      'Aware',
-      'JARVIS',
-      'LO',
-      'hesRight',
-      '???',
-      'Classic',
+      'what is it doing', 'he cant read it LOL', 'read the code chat', '@{ch} what is it doing', 'is it done?',
+      'is {work} done yet', 'what is {work}', 'he is on {work} again', '{work} is taking its time',
+      'scroll up', 'dont scroll', 'what language is that', 'english mostly', 'why is it talking to itself',
+      'it says Edit. who said u could edit', 'i saw a typo', 'where', 'which button makes the game',
+      'does he know what any of this says', 'he nods like he understands', 'that word looked bad',
+      'ok i recognized one word', 'so u just ask it', 'i asked mine for a recipe once', 'say please to it',
+      'is it mad at us', 'whats the bar for', 'three bars. one per something', 'im learning so much (no)',
+      'my uncle does this but slower', 'tell it im watching', 'why is he whispering to it',
+      'claude reads faster than me', 'does it get weekends', 'ask it where it lives', 'what if it says no',
+      'he typed with two fingers', 'dollar sign bad right', 'it said Thinking and i felt that',
     ],
     bored: [
-      'FASTER',
+      'FASTER', 'zzz', 'Pointless', 'Wokege', 'Bedge', 'ResidentSleeper', '??', 'Aware', 'HUH', 'GAMBA', 'waiting',
       'OMEGALUL is he writing a book', // verbatim: chat.md, log 12-10 04:07:55
       "IT'S WAITING FOR U LOL", // verbatim: chat.md, log 12-09 03:18:51 (x3)
       'CLAUDE IS WAITING ON U', // verbatim: chat.md, log 12-11 04:58:08
@@ -621,679 +502,705 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'NO CHANCE BRO, ITS NOT REALLY STREAM CONTENT', // verbatim: chat.md, log 12-09 00:55:52
       'this is so boring', // verbatim: chat.md, log 12-11 02:57:09 (x3)
       'FASTER NO SLEEP CLANKER', // verbatim: chat.md, log 12-10 05:40:46
-      'play gacha while it cooks',
-      'code again Wokege',
-      'zzz',
-      'scrolling text simulator',
-      'wake me up when the car drives',
-      'Pointless',
-      'Wokege',
-      'Bedge',
-      '@{ch} FASTER',
-      'is it done yet?',
       'SLOW AF', // verbatim: research/prompts.md section 6 (chat on his screen)
-      'ResidentSleeper',
-      'boring',
-      'snooze',
-      '??',
-      'Aware',
-      'HUH',
-      'waiting',
-      'GAMBA',
+      'play gacha while it cooks', 'code again Wokege', 'its just text', 'scrolling text simulator',
+      '@{ch} FASTER', 'is it done yet?', 'we are reading. on a stream', 'its homework', 'turn it into a game already',
+      'can it cook off screen', 'put a game next to it at least', 'subtitles for what', 'half the screen is words',
+      'im reading the words. theyre bad', 'i do this at work', 'i came home from work to watch work',
+      'wake me when something moves', 'i fell asleep on {work}', 'white text black screen my favorite show',
+      'play something on the side pls', 'its a text file {ch}', 'my printer is more exciting',
+      'nobody is reading this', 'i read all of it. dont', 'ok we saw the code. next',
     ],
     leaving: [
-      'o7',
+      'o7', 'ResidentSleeper', 'Aware', 'Bedge', 'zzz',
       'leave it and go do something else now', // verbatim: chat.md, log 12-09 01:35:05 (x2)
       '@{ch} this game isnt worth it, its just too boring', // verbatim: chat.md, log 12-14 01:55:27 (x3)
-      'im out',
-      'unwatchable',
-      'ResidentSleeper',
-      'see you at release',
-      'he is gone forever Aware',
-      'clicking off',
-      'Aware',
-      'Bedge',
-      'zzz',
+      'im out', 'unwatchable', 'see you at release', 'clicking off', 'call me when its a game',
     ],
   },
 
   gacha: {
     hyped: [
-      'GAMBA',
-      'GAMBA GAMBA GAMBA',
-      'OOOO',
-      'MAXWIN',
-      'one more',
-      'SPIN IT',
-      'BIG BET',
-      'he cant stop LOL',
-      'gacha gamblor never misses',
-      'BAND',
-      'SOYSCREAM',
-      'LETS GO',
-      'PepeLaugh',
-      'MONKA',
-      '@{ch} BIG BET',
+      'GAMBA', 'OOOO', 'MAXWIN', 'BAND', 'SOYSCREAM', 'PepeLaugh', 'MONKA',
+      'one more', 'SPIN IT', 'BIG BET', 'he cant stop LOL', '@{ch} BIG BET', 'MIDDLE MIDDLE MIDDLE',
+      'COME ON BALL', 'i can feel it', 'this one', 'THIS ONE', 'not this one', 'the next one i swear',
+      'its going middle', 'ITS GOING MIDDLE', 'no its not', 'blow on it', 'touch the screen chat', 'my heart',
+      'im gambling with his money and its great', 'DONT STOP NOW', 'bounce bounce bounce',
     ],
     fine: [
-      'GAMBA',
-      'one more spin trust',
-      'mhm',
-      'rare again',
-      'the pegs are rigged',
-      'odds??',
-      'he loves this machine LOL',
-      'Clueless',
-      'aim for the middle',
-      'steady mhm',
-      'LO',
-      'PepeLaugh',
-      'Copege',
-      'MAXWIN',
-      '@{ch} one more',
+      'GAMBA', 'mhm', 'LO', 'PepeLaugh', 'Copege', 'MAXWIN', 'Clueless',
+      'one more spin trust', 'rare again', 'the pegs are rigged', 'odds??', '@{ch} one more', 'aim for the middle',
+      'u cant aim it', 'the third peg is bent', 'he loves this machine', 'left side is cursed', 'who designed this',
+      'plink', 'plink plink plink', 'that sound is in my dreams', 'its due', 'its never due thats not how it works',
+      'ok math guy', 'i had a dream it hit', 'my ball is the next one', 'go left', 'GO RIGHT', 'wrong way',
+      'so close to being close', 'what does the middle pay', 'a hundred times', 'a hundred times WHAT',
+      'he bounced off the same peg twice', 'its a bean machine we had one at school', 'tilt it',
+      'shake the table', 'just this one and then bed', 'im calling it. rare', 'the smiley is judging him',
+      'purple is good right', 'drop two at once', 'i named that one kevin', 'kevin no', 'go kevin',
     ],
     bored: [
-      'raise the bet',
-      'common common common',
-      'bet more or leave',
-      'FASTER',
-      'its always common',
-      'gacha again HUH',
-      'ok but the game?',
-      'Wokege',
-      'small bets Aware',
-      'zzz',
-      'GAMBA',
-      '@{ch} raise it',
-      '??',
-      'Copege',
-      'SAJ',
+      'FASTER', 'Wokege', 'zzz', 'GAMBA', '??', 'Copege', 'SAJ',
+      'raise the bet', 'common common common', 'bet more or leave', 'its always common', 'gacha again HUH',
+      'ok but the game?', 'small bets Aware', '@{ch} raise it', 'balls falling down for an hour',
+      'ok it fell. again', 'gravity still works', 'grey again', 'i know how this ends (grey)',
+      'can the ball at least explode', 'we saw this ball already', 'my nephew has this toy',
+      'at least drop ten', 'press the pink one', 'x10 or i sleep', 'this machine has one trick',
+      'even the smiley is bored', 'i started counting pegs', 'theres a lot of pegs', 'do a different game',
+      'my eyes just go down now', 'he forgot he has other games',
     ],
     leaving: [
-      'o7',
-      'just gambling Aware',
-      'commons all day',
-      'im out',
-      'he forgot the game exists',
-      'clicking off',
-      'Aware',
-      'sadE',
+      'o7', 'Aware', 'sadE',
+      'just gambling Aware', 'commons all day', 'im out', 'clicking off', 'ok ive seen enough balls',
+      'the house wins. bye',
     ],
   },
 
   gachaIdle: {
-    hyped: ['SPIN', '??', 'press the button', 'spin it FASTER', 'GAMBA??', 'DROP ONE', 'GAMBA'],
-    fine: [
-      'SPIN',
-      'he forgot to spin',
-      'drop a ball buddy',
-      'its just sitting there',
-      'HUH',
-      '@{ch} SPIN',
-      'GAMBA',
+    hyped: [
+      'SPIN', '??', 'GAMBA??', 'GAMBA', 'press the button', 'spin it FASTER', 'DROP ONE', 'the big yellow one',
+      'DROP IT',
     ],
-    bored: ['SPIN', 'FASTER', 'GAMBA', 'idle slot machine Cinema', 'Wokege', 'the balls are on strike'],
-    leaving: ['o7', 'not even gambling Aware', 'idle gacha stream LOL', 'im out', 'sadE'],
+    fine: [
+      'SPIN', 'HUH', 'GAMBA',
+      'he forgot to spin', 'drop a ball buddy', 'its just sitting there', '@{ch} SPIN', 'where are the balls',
+      'no balls', 'did he run out of balls', 'the machine is looking at him', 'the smiley is waiting',
+      'is it broken', 'did it freeze', 'hes scared of it now', 'press space', 'press the yellow button',
+      'its right there', 'ok drop one for me', 'i would like one ball please', 'one ball and i do my homework',
+      'the pegs miss him', 'its so quiet', 'plug it back in', 'who unplugged it', 'even a small one',
+      'he is letting it cool down', 'it needs a coin', 'put a coin in', 'hello machine', 'just the one',
+      'a machine with no balls is a wall', 'come on hit it', 'someone lean on the space bar',
+    ],
+    bored: [
+      'SPIN', 'FASTER', 'GAMBA', 'Wokege', 'zzz', 'idle slot machine Cinema', 'the balls are on strike',
+      'its a picture of a casino', 'drop something', 'nothing is falling', 'watching pegs',
+      'the pegs dont do anything on their own', 'its a wall with lights', 'at least gamble',
+      'he turned gambling into a screensaver', 'did the ball budget run out', 'spin or put it away',
+      'i would click it for him', 'ive been staring at a yellow button', 'no balls no fun',
+      'my microwave has more lights', 'machine is asleep too', 'one ball. one. any ball', 'he has a button for this',
+      'tap it with ur nose idc', 'this is a lamp now', 'close it if ur not gonna', 'the smiley gave up',
+      'who watches a slot machine', 'we do apparently',
+    ],
+    leaving: [
+      'o7', 'sadE', 'not even gambling Aware', 'idle gacha stream LOL', 'im out', 'bye pegs', 'he forgot about it',
+    ],
   },
 
   gachaAuto: {
     hyped: [
-      'claude is spinning for him LOL',
-      'AUTO GAMBA',
-      'OOOO',
-      'GAMBA',
-      'clauding GAMBA',
-      'he automated gambling Aware',
-      'MAXWIN',
-      'LO',
+      'OOOO', 'GAMBA', 'MAXWIN', 'LO', 'clauding',
+      'claude is spinning for him LOL', 'AUTO GAMBA', 'clauding GAMBA', 'he automated gambling Aware',
+      'THE ROBOT IS GAMBLING', 'claude has better luck than him', 'let him gamble',
     ],
     fine: [
+      'mhm', 'GAMBA', 'Clueless',
       "he's not even clicking", // stream.md section 10's chat line
-      'auto spin andy',
-      'mhm',
-      'hands free',
-      'the clanker gambles now',
-      'GAMBA',
-      'Clueless',
+      'auto spin andy', 'hands free', 'the clanker gambles now', 'he hired someone to gamble', 'does claude like it',
+      'who keeps the winnings', 'claude is gonna want a cut', 'so its claudes fault now', 'look mom no hands',
+      'he pays a robot to lose his money', 'one ball a second like a clock', 'what if it gets addicted',
+      'claude says one more', 'teach it to stop', 'dont teach it to stop',
     ],
     bored: [
-      "he's not even clicking",
-      'press it yourself',
-      'bot is playing for him',
-      'FASTER',
-      'Wokege',
-      'Aware',
-      '@{ch} click it yourself',
+      'FASTER', 'Wokege', 'Aware',
+      'press it yourself', 'bot is playing for him', '@{ch} click it yourself', 'so what do YOU do here',
+      'claude plays claude pays', 'he is a spectator too', 'robot drops ball. wow', 'at least yell at it',
+      'nobody is even at the machine',
     ],
-    leaving: ['o7', 'even the gambling is AI now', 'clanker stream', 'im out'],
+    leaving: ['o7', 'even the gambling is AI now', 'clanker stream', 'im out', 'the robot can have it'],
   },
 
   deadwatchGood: {
     hyped: [
-      'EZ Clap',
-      'OOOO',
-      'HEADSHOT',
-      'WW',
-      'aim is insane',
-      'he still has it',
-      'former pro btw',
-      'AURA',
-      'EZ',
-      'clean',
-      'DIFF',
-      'BAND',
-      '@{ch} EZ',
-      'he is cracked',
-      'how is he hitting these',
-      'clip that',
-      'peak content',
-      'back to his roots',
-      'they keep coming and he keeps clicking',
-      'the dead should be scared of HIM',
+      'HEADSHOT', 'OOOO', 'WW', 'AURA', 'EZ', 'DIFF', 'BAND', 'clean',
+      'EZ Clap', 'aim is insane', 'he still has it', 'former pro btw', '@{ch} EZ', 'he is cracked',
+      'how is he hitting these', 'clip that', 'the dead should be scared of HIM', 'HE DOESNT MISS',
+      'they dont even get to the door', 'HEAD HEAD HEAD', 'ok who gave him coffee', 'stop hes already dead',
+      'thats three with one mag', 'his mouse is on fire', 'that flick', 'THAT FLICK',
     ],
     fine: [
-      'EZ',
-      'nice',
-      'mhm',
-      'W aim',
-      'talk to chat while you shoot buddy',
-      'he locked in',
-      'what rank is this',
-      'not bad',
-      'Classic',
-      'W',
-      'AURA',
-      'ok he can aim',
-      'warming up',
-      'headshots only',
+      'EZ', 'nice', 'mhm', 'Classic', 'W', 'AURA', 'W aim', 'he locked in', 'not bad', 'ok he can aim', 'warming up',
+      'headshots only', 'good round', 'that one came through the wall', 'the wall has a hole in it',
+      'they climb in there watch', 'left window', 'right behind the tram', 'one shot one guy', 'keep moving',
+      'he backs up like a pro', 'the feet work is nice', 'he heard that one coming', 'talk to us while u shoot',
+      'who do we play as in this', 'the tram never comes', 'is this a train station', 'tram depot',
+      'why do they want the tram so bad', 'maybe they just wanna go home', 'grandpa zombie down', 'save the shotgun',
+      'use the shotgun', 'ok im sitting up now', 'he does this without looking', 'do they respawn',
+      'sir this is a shooter and hes winning',
     ],
-    bored: ['ok and', 'shooter again', 'is the game done yet', 'FASTER', 'mid', 'Wokege', 'zzz', '@{ch} play the game'],
-    leaving: ['o7', 'aim cant save this', 'nice shot still leaving', 'im out', 'Aware'],
+    bored: [
+      'FASTER', 'mid', 'Wokege', 'zzz', 'EZ', 'ok and', 'shooter again', 'too easy for him', 'they walk so slow',
+      'make them run', 'another one. bang. ok', 'give the zombies a gun', 'he won this already in his head',
+      'play it blindfolded', 'use only the pistol', 'the zombies are bored too', 'same tram', 'play it on hard',
+      'is there a hard mode', 'im rooting for the dead guys now', 'this is just cleaning', 'he is mowing the lawn',
+      'ok we get it u can aim', 'wake me up if one gets him', 'nobody is in danger here', 'let one in',
+      'let them in it would be funny', 'try the other window', 'no talking no fun', 'say something while u do it',
+    ],
+    leaving: [
+      'o7', 'Aware', 'aim cant save this', 'nice shot still leaving', 'im out', 'gg i guess', 'good aim bad stream',
+    ],
   },
 
   deadwatchBad: {
     hyped: [
-      'LOL',
-      'LO',
-      'OMEGALUL',
-      'aim is cooked LO',
-      'he cant hit anything',
-      'NAHH',
-      'Classic',
-      'reload buddy',
-      'LOL LOL LOL',
-      'PepeLaugh',
+      'LOL', 'LO', 'OMEGALUL', 'NAHH', 'Classic', 'PepeLaugh',
+      'aim is cooked LO', 'he cant hit anything', 'reload buddy', 'THE WALL IS DEAD', 'he shot the tram',
+      'WHAT WAS HE SHOOTING', 'the zombie felt bad for him', 'BEHIND U', 'hes shooting the lights',
     ],
     fine: [
-      'LOL',
-      'watch ur back',
-      'he forgot to reload',
-      'skill issue',
-      'behind you',
-      'aim assist where',
-      'LO',
-      'HUH',
-      'Concerned',
-      '@{ch} reload',
+      'LOL', 'LO', 'HUH', 'Concerned',
+      'watch ur back', 'he forgot to reload', 'skill issue', 'behind you', 'aim assist where', '@{ch} reload',
+      'the wall has done nothing to you', 'missed', 'missed again', 'whole mag for one guy', 'lower ur sens',
+      'raise ur sens', 'its the mouse', 'sure its the mouse', 'he used to be a pro', 'when', 'who hired him',
+      'aim for the big round part', 'the head is on top', 'shoot the slow one', 'theyre all slow',
+      'my little sister is better at this', 'close one eye', 'he closes both', 'try the other hand',
+      'he panics so loud', 'ok breathe', 'walk backwards', 'NOT INTO THE CORNER', 'he went in the corner',
+      'its ok they have time', 'lag', 'it was not lag', 'the zombie waited for him LOL',
     ],
-    bored: ['aim is cooked', 'uninstall', 'FASTER', 'Wokege', 'painful', 'retired', 'sadE', 'LO'],
-    leaving: ['o7', 'unwatchable aim', 'im out', 'retired fr', 'Aware'],
+    bored: [
+      'FASTER', 'Wokege', 'painful', 'sadE', 'LO',
+      'aim is cooked', 'he missed the whole wave', 'hit one. any one', 'my eyes hurt', 'i could do this drunk',
+      'i could do this asleep', 'give me the mouse', 'let the cat play', 'the tram has more kills',
+      'he is a danger to walls', 'are they paying him to miss', 'bullets are free right', 'is he even looking',
+      'turn the monitor on', 'use the shotgun its bigger', 'shotgun cant miss. he can', 'dont they teach this',
+      'ok let someone else try', 'the zombies are getting confident', 'theyre not even hurrying', 'one hit. ONE',
+      'put him in the tutorial', 'who taught him this', 'he learned from a book', 'sell the mouse',
+      'he aims like he parks',
+    ],
+    leaving: ['o7', 'Aware', 'unwatchable aim', 'im out', 'the zombies earned it', 'i cant look'],
   },
 
   deadwatchUp: {
-    hyped: ['HUH', 'wait', 'modCheck', 'PaceMan', 'here we go', 'go go go', 'shoot something', 'any second now', '{chemote}L'],
-    fine: [
-      'HUH',
-      '??',
-      'wait',
-      'modCheck',
-      'PaceMan',
-      'mhm',
-      'Clueless',
-      'well go on',
-      'shoot something',
-      'left click buddy',
-      'any day now',
-      'is he playing or',
-      'the gun works you know',
-      'is the mouse plugged in',
-      'he is reading the controls',
-      'tutorial stream',
-      'any key buddy',
-      '3 2 1',
+    hyped: [
+      'HUH', 'wait', 'modCheck', 'PaceMan', '{chemote}L',
+      'here we go', 'go go go', 'shoot something', 'any second now', 'HES HOLDING THE GUN',
     ],
-    bored: ['shoot something', 'modCheck', 'FASTER', 'any day now', 'left click buddy', 'Wokege', 'zzz', 'loading screen stream'],
+    fine: [
+      'HUH', '??', 'wait', 'modCheck', 'PaceMan', 'mhm', 'Clueless',
+      'well go on', 'shoot something', 'left click buddy', 'any day now', 'is he playing or', 'the gun works you know',
+      'is the mouse plugged in', 'he is reading the controls', 'any key buddy', '3 2 1', 'he is admiring the depot',
+      'nice place', 'the lamp is flickering', 'wasd', 'its loaded i checked', 'try the trigger', 'they are coming btw',
+      'who is that at the window', 'say hi to them', 'he is waiting for backup', 'there is no backup',
+    ],
+    bored: [
+      'modCheck', 'FASTER', 'Wokege', 'zzz',
+      'shoot something', 'any day now', 'left click buddy', 'he is standing there', 'museum tour',
+      'its a nice floor yes', 'at least walk',
+    ],
     leaving: ['o7', 'modCheck', 'Aware', 'im out', 'Bedge', 'he forgot which button shoots'],
   },
+
   deadwatchIdle: {
-    hyped: ['AFK?', '??', 'he is typing in the other window LOL', 'he left deadwatch running', 'HELLO'],
-    fine: ['AFK?', 'wake up', 'hes not even playing', 'they are eating u', 'hello??', '??', '@{ch} AFK?'],
+    hyped: [
+      '??', 'HELLO', 'AFK?',
+      'he is typing in the other window LOL', 'he left deadwatch running', 'WHO IS HOLDING THE GUN',
+      'they are eating u', 'the gun is just floating there',
+    ],
+    fine: [
+      'AFK?', '??', 'hello??',
+      'wake up', 'hes not even playing', 'they are eating u', '@{ch} AFK?', 'he is just standing there',
+      'the zombies are confused', 'free buffet', 'someone take the gun', 'they are being polite about it',
+      'he put the gun down', 'turn around', 'TURN AROUND', 'theres one at the window', 'there is one right there',
+      'did he go get food', 'he is getting food', 'bring us some', 'one of them is waving', 'he is chewing on the vest',
+      'the tram driver would never', 'pick up the mouse', 'touch the mouse', 'the mouse is lonely',
+      'who is winning', 'not him', 'its ok they are slow', 'they have all day', 'he trusts them',
+      'maybe if he stands still they cant see him', 'thats for dinosaurs',
+    ],
     bored: [
+      'AFK', 'Wokege', 'FASTER', 'ADHD', 'zzz',
       "he's AFK", // stream.md section 17's chat line
-      'AFK',
-      'Wokege',
-      'idle shooter Cinema',
-      'FASTER',
-      'ADHD',
+      'idle shooter Cinema', 'a man in a depot', 'its a tram museum', 'the zombies do more than him',
+      'give the zombies the stream', 'they walk in they bite him they walk out', 'even the zombies are bored',
+      'is this a photo', 'nobody is home', 'whats the zombies name', 'that ones steve', 'steve is trying his best',
+      'go steve', 'steve deserves the channel', 'he has a gun and no plan', 'hold w. hold anything',
+      'the lamp is the only thing moving', 'i am watching a man get chewed', 'lunch break??', 'long lunch',
+      'at this point let them have it', 'can we vote for the zombies', 'its giving mannequin', 'poke him',
+      'blink if u need help', 'stream it to the zombies then',
     ],
     leaving: [
-      'unwatchable', // stream.md section 17's chat line
-      'o7',
-      'AFK stream im out',
-      'he left the shooter on and left Aware',
-      'Aware',
+      'o7', 'Aware', 'unwatchable', // stream.md section 17's chat line
+      'AFK stream im out', 'he left the shooter on and left Aware', 'steve won', 'bye steve',
     ],
   },
 
   deadwatchAutopilot: {
-    hyped: ['is he even aiming', 'spray and pray LOL', 'LOL', 'aimbot when', 'NAHH'],
-    fine: ['AFK?', 'wake up', 'hes not looking', 'spraying the ceiling', 'autopilot andy', 'HUH', 'Sus'],
-    bored: ['wake up', 'not even trying', 'zzz', 'FASTER', 'npc gameplay', 'Wokege', '@{ch} wake up'],
-    leaving: ['o7', 'autopilot stream', 'clicking off', 'bro is an NPC'],
+    hyped: [
+      'LOL', 'NAHH', 'HUH',
+      'is he even aiming', 'spray and pray LOL', 'aimbot when', 'he is painting the ceiling', 'WHAT IS HE SHOOTING AT',
+    ],
+    fine: [
+      'HUH', 'Sus',
+      'wake up', 'hes not looking', 'spraying the ceiling', 'autopilot andy', 'the ceiling is clear sir',
+      'ok that wall is dead', 'aim AT them', 'the dead ones are over there', 'he is shooting by ear',
+      'is his elbow on the mouse', 'click click click', 'he thinks noise scares them', 'he is fighting the building',
+      'save some for the zombies', 'there is a crosshair u know',
+    ],
+    bored: [
+      'zzz', 'FASTER', 'Wokege',
+      'wake up', 'not even trying', 'npc gameplay', '@{ch} wake up', 'my cat plays like this', 'random bullets go',
+      'look at the screen pls', 'he is thinking about lunch', 'sprinkler', 'he turned into a sprinkler',
+    ],
+    leaving: ['o7', 'autopilot stream', 'clicking off', 'bro is an NPC', 'the ceiling won'],
   },
 
   gameIdle: {
     hyped: [
-      'PLAY IT',
-      'is that the game OOOO',
-      'press play',
-      'LETS SEE IT',
-      'SHOW THE CARS',
-      'PaceMan',
-      'OOOO',
-      'GOTY',
-      'Banger',
+      'OOOO', 'PaceMan', 'GOTY', 'Banger',
+      'PLAY IT', 'is that the game OOOO', 'press play', 'LETS SEE IT', 'SHOW THE CARS', 'GIVE HIM THE CONTROLLER',
+      'ITS RUNNING', 'it plays itself??', 'he made that??', 'i want a turn', 'the mouse is rolling OOOO',
     ],
     fine: [
-      'play it',
-      'show us driving',
-      'press play buddy',
-      'thats the game?',
-      'HUH',
-      'mhm',
-      '@{ch} play it',
-      'Clueless',
+      'HUH', 'mhm', 'Clueless', 'LO',
+      'play it', 'show us driving', 'press play buddy', 'thats the game?', '@{ch} play it', 'who is driving',
+      'its playing without him', 'the game doesnt need him', 'is that the computer playing',
+      'the computer is better at it', 'it does fine on its own', 'did he make that', 'claude made that',
+      'he watched claude make that', 'its a trailer', 'is this the menu', 'looks kinda real', 'dont look too close',
+      'whats the goal', 'nobody knows yet', 'is it out', 'where do i get it', 'my turn', 'looks better than last week',
+      'why is it dark', 'the mouse knows the way', 'go little guy', 'the mouse does not need u {ch}',
+      'he is letting it warm up', 'hands on the keyboard sir', 'take the wheel', 'the big blue button',
+      'its been driving alone this whole time', 'does it stop at some point', 'whos a good self playing game',
     ],
-    bored: ['its just a menu', 'play it or close it', 'FASTER', 'loading screen Cinema', 'Wokege'],
-    leaving: ['o7', 'he wont play his own game Aware', 'im out', 'not even playing it', 'Aware'],
+    bored: [
+      'FASTER', 'Wokege', 'zzz', 'HUH',
+      'play it or close it', 'loading screen Cinema', 'its a screensaver now', 'its playing itself Aware',
+      'we are watching a game watch itself', 'nobody is playing', 'he owns a keyboard', 'so do we play it or',
+      'demo mode at the store', 'like the tvs at the store', 'pls touch a key', 'why make a game and not play it',
+      'its going in circles', 'it did this part already', 'i know the road by now', 'same bit again',
+      'hes scared to play it', 'its bad isnt it', 'he knows its bad', 'let chat play', 'the computer is bored too',
+      'i can see the play button from here', 'go in or get out', 'window shopping stream', 'my aquarium has more plot',
+      'ok it rolls. and', 'press literally anything', 'the autopilot is carrying',
+    ],
+    leaving: ['o7', 'Aware', 'he wont play his own game Aware', 'im out', 'not even playing it', 'ok have fun game'],
   },
 
   inbox: {
     hyped: [
-      'READ IT',
-      'who emailed',
-      'sponsor OOOO',
-      'dono??',
-      'reading emails live LOL',
-      'OPEN IT',
-      'Sus',
-      'OOOO',
-      'Nerd',
+      'Sus', 'OOOO', 'Nerd', 'dono??',
+      'READ IT', 'who emailed', 'sponsor OOOO', 'reading emails live LOL', 'OPEN IT', 'how many unread', 'scroll down',
+      'WHAT DID IT SAY',
     ],
     fine: [
+      'Nerd', 'spam', 'HUH', 'Sus',
       'why are we watching his inbox', // economy.md's line for email on stream
-      'email andy',
-      'Nerd',
-      'spam',
-      'HUH',
-      'archive it',
-      'unsubscribe LOL',
-      '@{ch} read it',
-      'Sus',
+      'email andy', 'archive it', 'unsubscribe LOL', '@{ch} read it', 'who still emails', 'my mom emails',
+      'dont click it', 'click it', 'that one is a scam', 'they all look like scams', 'answer that one', 'thats rude',
+      'he reads with his lips', 'how much do they pay him', 'i sent him one', 'did u get my email {ch}',
+      'reply lol', 'just write no', 'sign it kind regards', 'he has 4000 unread i saw it', 'star it',
+      'zoom in i cant read', 'wait go back', 'mark as read and run',
     ],
-    bored: ['FASTER', 'inbox stream Wokege', 'archive all', 'nobody cares about emails', 'zzz'],
-    leaving: ['o7', 'he is reading emails on stream Aware', 'clicking off', 'im out', 'Aware'],
+    bored: [
+      'FASTER', 'zzz', 'Wokege',
+      'archive all', 'nobody cares about emails', 'office job stream', 'he is doing admin', 'do ur taxes next',
+      'my inbox is sadder', 'close the mail', 'reply all and leave',
+      'we have those at home',
+    ],
+    leaving: ['o7', 'Aware', 'he is reading emails on stream Aware', 'clicking off', 'im out', 'kind regards bye'],
   },
-
 }
 
+/** While Fast is on, beside the code: what it costs. */
+export const FAST_CHAT: readonly string[] = [
+  '-1k per second LO @{Ch}', // verbatim: chat.md, log 12-09 01:42:50
+  "it's the fast mode that's using credits {ch}", // verbatim: chat.md, log 12-09 03:02:27 (x3)
+  'DISABLE FAST MODE {CH}', // verbatim: research/timeline.md, chat on his screen
+  'BRO UR RICH', // verbatim: research/timeline.md, chat on his screen
+  'FAST MODE OOOO', 'zoom zoom', 'he pays double to wait half', 'the money is going faster too', 'look at the dollars',
+  'it types so angry', 'thats a car. thats a used car per minute', 'turbo button',
+]
+
+/** While Claude heads the wrong way on stream, before he steers it. */
+export const WRONG_TURN_CHAT: readonly string[] = [
+  'STEER IT', 'TELL IT NO', '@{ch} STEER IT', 'JARVIS NO', 'NO NO NO', 'HUH',
+  'TELL IT', // verbatim: research/prompts.md section 6 (chat on his screen)
+  'who asked for that', 'nobody asked for that', 'it went rogue LOL', 'STOP IT', 'its doing its own thing',
+  'thats not what u said', 'read it {ch} READ IT', 'type fast', 'the yellow text is bad right', 'he hasnt noticed',
+  'HE HASNT NOTICED', 'claude no', 'why would it do that', 'it sounds so sure too', 'let it cook tho',
+  'NO dont let it cook', 'yell at it', 'its freelancing',
+]
+
+/** While he talks a sponsor's line. */
+export const AD_CHAT: readonly string[] = [
+  '#ad', // verbatim token: chat.md, posted in 1,454 messages Dec 10-14
+  'ad read Cinema', 'say it with feeling', 'sellout LOL', 'W sponsor', 'he read it so fast', 'he doesnt use that',
+  'smile {ch}', 'how much for that sentence', 'im buying two', 'he said it like a hostage', 'skip', 'get that bag',
+]
+
+/**
+ * What chat types about talking, only in the seconds after he did. Regression (2026-12-28, two testers): "he yapping"
+ * came in the first minute of day 1, before he had said a word.
+ */
+export const TALKED_CHAT: readonly string[] = [
+  'mhm', 'true', 'real', 'aga', 'hesRight', 'he yapping', 'sez u', 'what is he talking about', '@{ch} true',
+  'so true', 'he said what', 'WHAT did he say', 'can someone write that down', 'he just says things', 'no',
+  'not true', 'thats what i said', 'he has a point', 'he does not have a point', 'i was not listening',
+  'say it again slower', 'quote of the day', 'preach', 'my dad says that', 'did he just', 'he is talking to us',
+  'i heard my name', 'louder', 'less loud', 'who is he talking to', 'ok but why', 'sir what', 'agree to disagree',
+  'he gets louder when hes wrong', 'im writing that on my wall', 'source?', 'he made that up',
+  'nod if u understood that', 'didnt understand but W', 'the voice today',
+]
+
 // ---------------------------------------------------------------------------------------------------------------------
-// The stream's moments. A moment opens a 2.5 s reaction window; chat answers it at once (stream.md section 6).
+// The big moments own chat: while one is on, nobody talks about anything else (feed.ts stageOf). In capitals mostly,
+// because it is loud, and with the number that is on the screen: {now} is the counter as it stands, {amount} the sum,
+// {minutes} what it buys of Claude.
+
+/** A Legendary or a Jackpot, while its counter climbs, and once the sum stands. */
+export const WIN_CHAT: Readonly<Record<'climbs' | 'stands', readonly string[]>> = {
+  climbs: [
+    'OOOO', 'MAXWIN', 'SOYSCREAM', 'NAHHHH', 'BAND', 'GAMBA', 'MONKA', 'HOLY', '${now}??',
+    '${now} AND ITS STILL GOING', 'its at ${now}', 'ITS STILL COUNTING', 'WHY IS IT STILL COUNTING', 'IT WONT STOP',
+    'STOP COUNTING', 'DONT STOP COUNTING', 'thats more than my car', 'ok now its two of my cars',
+    'WHAT IS IT GOING TO', 'THE SMILEY HAS TEETH', 'THE BALL HAS A FACE', 'IM STANDING UP', 'IM ON MY CHAIR',
+    'mom come look', 'MOM', 'I WOKE UP MY BROTHER', 'my dog is barking', 'IT SAYS STUPID WIN', 'who names these',
+    'NOBODY TOUCH ANYTHING', 'he is not breathing', 'WHERE DO THE COINS COME FROM', 'i cant see him anymore',
+    'HE HIT IT', 'HE ACTUALLY HIT IT', 'i looked away for ONE second', 'WHAT HAPPENED I WAS IN THE KITCHEN',
+    'IS THIS REAL MONEY', 'yes its real money',
+  ],
+  stands: [
+    'OOOO', 'MAXWIN', 'SOYSCREAM', 'CLIP IT', 'BAND', 'WW', 'NAHH',
+    '${amount} FROM ONE BALL', '${amount}', 'DO NOT SPIN AGAIN', 'HE IS GOING TO SPIN AGAIN', 'CASH OUT', 'WALK AWAY',
+    'HE WONT WALK AWAY', 'thats {minutes} minutes of claude', '${amount} and he will lose it by dinner', 'buy a house',
+    'buy me a house', 'SPLIT IT WITH CHAT', '{ch} its me ur cousin', 'my hands are shaking and i won nothing',
+    'one ball. ONE', 'my yearly salary fell through some pegs', 'pay off my car {ch}', 'turn it off while ur ahead',
+    'clip it before he spends it', 'ok im never making fun of the pegs again',
+  ],
+}
+/** Beside those when it is the Jackpot. */
+export const JACKPOT_CHAT: Readonly<Record<'climbs' | 'stands', readonly string[]>> = {
+  climbs: [
+    'JACKPOT', 'JACKPOT??', 'THE MIDDLE', 'IT WENT IN THE MIDDLE', 'MIDDLE MIDDLE MIDDLE', 'WE TOLD HIM MIDDLE',
+    '100X', 'A HUNDRED TIMES', 'IT SAYS CALL YOUR MOM', 'CALL YOUR MOM', 'call her {ch}', 'I CALLED MY MOM',
+    'she hung up', 'ive watched 2000 balls for this',
+    'OOOO MAXWIN', // verbatim: chat.md, Dec 7 (x32)
+    'HE ACTUALLY HIT THE MIDDLE',
+  ],
+  stands: [
+    'JACKPOT', 'JACKPOT ${amount}', 'JACKPOT JACKPOT JACKPOT', '${amount}. ONE BALL. MIDDLE', 'i was here',
+    'I WAS HERE FOR THIS',
+  ],
+}
+
+/** The terminal went down, with a message that talks back: what fits any of them, and what fits each (CRASHES). */
+export const CRASH_CHAT: readonly string[] = [
+  'LMAOOOO', 'NAHH', 'HACKED', 'Degloved', 'OMEGALUL', 'o7', 'Aware', 'IT CRASHED', 'have u tried turning it off',
+  'turn it off and on', 'o7 the laptop', 'ITS TALKING TO HIM', 'EVEN THE COMPUTER', 'the error is right tho',
+  'buy a new one', 'HE BROKE IT', 'what did he press', 'HE PRESSED YES DIDNT HE', 'why is the error so mean',
+  'my computer never says that', 'the computer has had enough', 'READ IT OUT LOUD {ch}', 'did he save',
+  'he did not save', 'save?? what is save', 'i would simply not crash', 'its all red', 'WHO WROTE THIS ERROR',
+  'get the IT guy', 'the IT guy quit', 'unplug it', 'throw it', 'smack the side', 'blow in it',
+  'that was my favorite code', 'he killed claude', 'is claude ok', 'claude blink twice',
+]
+export const CRASH_SAYS: readonly (readonly string[])[] = [
+  [
+    '"it was you" LMAO', 'SKILL_ISSUE IS THE ACTUAL ERROR', 'it wont even tell him why', 'do not touch anything {ch}',
+    'IT SAID ITS HIS FAULT', 'touching things is how we got here LOL',
+  ],
+  [
+    '"your computer has run into you"', 'IT SAID HI TO US', 'hi computer', 'HI', 'it told him to learn to code',
+    'YOU WILL NOT LMAO', '"it is a lot of information"',
+  ],
+  [
+    'OUT OF MEMORY. HIS', '"yours. ours is fine"', 'he cooked. he COOKED',
+    'nobody read the code thats the actual code', 'it said let him cook LOL', 'it warned him apparently',
+  ],
+  [
+    '[Yes] [Also yes]', 'IT SENT IT TO HIS SCHOOL', 'my school got it too', '"they are not surprised" IM CRYING',
+    'nobody can hack it now. W', 'click also yes',
+  ],
+  [
+    'WHAT IS A SEGMENTATION FAULT', 'actually a segmentation fault is when', 'STOP TYPING', 'who is the one guy',
+    '@{to} its you isnt it', 'its me im the one person', 'core dumped sounds like a me problem',
+  ],
+]
+
+/** ONESHOT: three prompts in a row with nothing wrong, and the little Claude blows the smoke off his gun. */
+export const ONESHOT_CHAT: readonly string[] = [
+  'ONESHOT', 'OOOO', 'WW', 'AURA', 'BAND', 'Cinema', 'clauding', 'NAHH', 'ONE SHOT', 'ONESHOT ONESHOT ONESHOT',
+  'NO WAY', 'HE COOKED', 'THE SMOKE LMAO', 'little guy goes hard', 'W CLAUDE', 'three in a row??',
+  'make no mistakes he said', 'and it made no mistakes', 'CLIP IT', 'it worked FIRST TRY', 'who gave him a gun',
+  'he blew on it', 'HE BLEW ON THE GUN', 'look at the little guy', 'the walk', 'the WALK', 'give him a raise',
+  'promote him', 'he works for free', 'no bugs??', 'dont jinx it', 'jinxed', 'i want him on my desk',
+  'he has a hat in my heart', 'ok that was clean', 'nobody move', 'the coolest guy on this stream is orange',
+  'put him on a shirt', 'does he do weddings', 'one prompt one kill',
+]
+
+/**
+ * The light is on and what set it off is not on the stream: a terminal in the work row crashed, or did it in one. All
+ * chat has is his face.
+ */
+export const UNSEEN_CHAT: Readonly<Record<'happy' | 'angry', readonly string[]>> = {
+  angry: [
+    'HUH', '???', 'MONKA', 'WHAT HAPPENED', 'what did he see', 'what is he looking at', 'SHOW US',
+    'something broke didnt it', 'the room is red', 'why is everything red', 'which screen is he looking at',
+    'his eyes went left', 'he saw something', 'its the code isnt it', 'put it on stream coward', 'did we get hacked',
+    'who died', 'nobody died its just red',
+  ],
+  happy: [
+    'HUH', '???', 'OOOO', 'WHAT HAPPENED', 'what is he looking at', 'SHOW US', 'did he win something',
+    'why is it green', 'is it his birthday', 'which screen is it', 'put it on stream', 'he saw something good',
+    'its the code isnt it', 'tell us', 'share with the class', 'good news??',
+  ],
+}
+
+// While a Deadwatch match's ending plays (deadwatch/ending): Dot dancing under the fireworks, or the dead dancing on her.
+export const DEADWATCH_WON_CHAT: readonly string[] = [
+  'WW', 'OOOO', 'dancin', '{chemote}W', 'BAND', 'Cinema', 'GG', 'DOT DOT DOT', 'GO DOT', 'GRANDMA GOES HARD',
+  'she is 63 btw', 'THE BELLS', 'not one smile. a professional', 'i would take that tram',
+  'her knees are better than mine', 'THIS IS CINEMA', 'run it back', 'HE WON', 'THE HIPS',
+  'why is she better at this than me', 'WHO IS THAT', 'THATS WHO WE WERE PLAYING??', 'i thought we were a guy',
+  'tickets please', 'she shot like forty people and now this', 'FIREWORKS', 'my grandma does this at weddings',
+  'the hat stays on', 'THE HAT STAYS ON', 'he is dancing too', 'everybody get up', 'IM UP', 'GET IT DOT',
+  'dot for president', 'she does this every time??', 'shes on the clock', 'how do i learn that dance',
+  'dot has a pension and a shotgun', 'i need this as my ringtone', 'the tram was watching',
+]
+export const DEADWATCH_LOST_CHAT: readonly string[] = [
+  'LMAOOOO', 'NAHH', '{chemote}L', 'OMEGALUL', 'o7', 'uninstall', 'Aware', 'HE HAS THE HAT', 'NOT THE HAT',
+  'the zombie dances better', 'they are doing her dance', 'o7 dot', 'o7 the streak',
+  'outplayed by a guy with no brain', 'IT KEEPS GOING LOL', 'who made this', 'they won fair and square', 'HA HA HA',
+  'GIVE IT BACK', 'GIVE THE HAT BACK', 'HE LOST', 'YOU LOSE LOL', 'it says it so many times', 'we can read',
+  'he is pointing at him', 'why is there a song', 'the song is good tho', 'lost to people with no shoes',
+  'they practiced this', 'when did they have time to rehearse', 'dot didnt deserve this', 'he took it off her HEAD',
+  'is this a cutscene for losing', 'every game should do this', 'no game should do this', 'skip skip skip',
+  'you cant skip it', 'he cant skip it LMAO', 'the guy on the left is off beat', 'gg to the zombies',
+  'get him his hat money back',
+]
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The stream's moments. A moment opens a 2.5 s reaction window; chat answers it at once (stream.md section 6). `warm` is
+// drawn while chat is hyped or fine, `cold` while it is bored or leaving.
 
 export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
-  gachaSmallWin: {
-    warm: ['OOOO', 'EPIC', 'W', 'nice', 'GAMBA', 'we eating', 'purple OOOO', 'EZ'],
-    cold: ['finally', 'ok', 'epic. ok.', 'still down', 'mhm'],
-  },
-  gachaBigWin: {
+  epic: {
     warm: [
-      'LEGENDARY',
-      'OOOO',
-      'NAHH',
-      'MAXWIN',
-      'SOYSCREAM',
-      'WW',
-      'HE HIT',
-      'BAND',
-      'GOLD PULL OOOO',
-      'CLIP IT',
-      'we are so back',
+      'OOOO', 'EPIC', 'W', 'nice', 'GAMBA', 'EZ', 'purple OOOO', 'we eating', 'he lives', 'its something',
+      'purple is good right', 'keep that one', 'thats a dinner', 'more of that', 'do that again',
+      'ok it likes him now', 'three times. not bad',
     ],
-    cold: ['finally something', 'OOOO', 'ok that was good', 'one legendary wont save this', 'wait what'],
+    cold: ['finally', 'ok', 'mhm', 'epic. ok.', 'still down', 'ok one', 'took a while', 'is that good'],
   },
-  gachaJackpot: {
+  legendary: {
     warm: [
-      'JACKPOT',
-      'OOOO MAXWIN', // verbatim: chat.md, Dec 7 (x32)
-      'SOYSCREAM',
-      'NAHHHH',
-      'HOLY',
-      'CLIP IT',
-      'BAND BAND BAND',
-      'MAXWIN',
-      '100X OOOO',
-      'HE ACTUALLY HIT IT',
-      'thats the token money for a week',
-      'holy shit',
+      'LEGENDARY', 'OOOO', 'NAHH', 'MAXWIN', 'SOYSCREAM', 'WW', 'BAND', 'HE HIT', 'GOLD PULL OOOO', 'CLIP IT',
+      'we are so back', 'ITS GOLD', 'he screamed before it landed', 'ten times OOOO',
     ],
-    cold: ['wait what', 'JACKPOT??', 'ok im staying', 'OOOO', 'NAHH'],
+    cold: ['OOOO', 'wait what', 'finally something', 'ok that was good', 'im awake', 'one legendary wont save this'],
   },
-  gachaSmallLoss: {
-    warm: ['common LOL', 'unlucky', 'next one', 'LO', 'rigged', 'its fine', 'Copege'],
-    cold: ['common again', 'Aware', 'every time', 'LOL', 'Classic'],
-  },
-  gachaBigLoss: {
+  jackpot: {
     warm: [
-      'NAHH',
-      'Aware',
-      'LOL LOL LOL',
-      'Degloved',
-      'there goes a whole Claude bill',
-      'he lost it all',
-      'its just money',
-      'Copege',
-      'chat he is not ok',
+      'JACKPOT', 'SOYSCREAM', 'NAHHHH', 'HOLY', 'MAXWIN', 'IT WENT IN', 'IT WENT IN THE MIDDLE', 'HE HIT THE MIDDLE',
     ],
-    cold: ['Aware', 'there goes the token money', 'LOL', 'broke stream', 'and for what'],
+    cold: ['JACKPOT??', 'OOOO', 'NAHH', 'wait what', 'ok im staying'],
   },
   gachaNearMiss: {
     warm: [
-      'NOOOO',
-      'SO CLOSE',
-      'NAHH',
-      'it touched it',
-      'RIGGED',
-      'one peg',
-      'Degloved',
-      'HE WAS SO CLOSE',
-      '@{ch} it touched it',
+      'NOOOO', 'NAHH', 'RIGGED', 'Degloved', 'SO CLOSE', 'it touched it', 'one peg', 'HE WAS SO CLOSE',
+      '@{ch} it touched it', 'IT WAS IN', 'it was IN and it left', 'that peg is evil', 'who put a peg there',
+      'it kissed the rim', 'push it back', 'i stood up for that', 'sit back down', 'it changed its mind',
+      'THAT WAS THE ONE',
     ],
-    cold: ['of course', 'Classic', 'LOL', 'rigged'],
-  },
-  gachaBetUp: {
-    warm: ['BIG BET', 'OOOO', 'GAMBA', 'he is serious now', 'MONKA', 'ALL IN', 'here we go'],
-    cold: ['desperate', 'Aware', 'tilt bet LOL', 'MONKA'],
+    cold: ['Classic', 'LOL', 'rigged', 'of course', 'almost. always almost', 'close doesnt pay'],
   },
   deadwatchHeadshot: {
-    warm: ['HEADSHOT', 'clean', 'OOOO', 'EZ', 'one tap', 'BOOM'],
-    cold: ['ok', 'mhm', 'one headshot', 'EZ'],
+    warm: [
+      'HEADSHOT', 'clean', 'OOOO', 'EZ', 'BOOM', 'one tap', 'right in the forehead', 'hat gone',
+      'he blinked and it was over', 'sit down sir',
+    ],
+    cold: ['ok', 'mhm', 'EZ', 'one headshot', 'ok nice'],
   },
   deadwatchMultikill: {
-    warm: ['OOOO', 'TRIPLE', 'EZ Clap', 'WW', 'former pro btw', 'AURA', 'he still has it', 'NAHH', 'DIFF'],
-    cold: ['ok that was clean', 'finally', 'EZ', 'OOOO'],
+    warm: [
+      'OOOO', 'TRIPLE', 'WW', 'AURA', 'NAHH', 'DIFF', 'EZ Clap', 'former pro btw', 'he still has it', 'THREE OF THEM',
+      'they came together they leave together', 'bowling', 'he did that in one second', 'who is still standing',
+      'STACK THEM UP',
+    ],
+    cold: ['EZ', 'OOOO', 'finally', 'ok that was clean', 'wait do that again'],
   },
   deadwatchDeath: {
-    warm: ['LOL', 'LO', 'OMEGALUL', 'behind you', 'o7', 'diff', 'they ate him', 'Classic'],
-    cold: ['o7', 'Classic', 'Aware', 'LOL'],
+    warm: [
+      'LOL', 'LO', 'OMEGALUL', 'o7', 'diff', 'Classic', 'they ate him', 'BEHIND U', 'we said behind you',
+      'he got hugged', 'they got the vest', 'get up get up', 'get up old lady', 'he is on the floor', 'nice floor',
+      'he never saw it', 'WE ALL SAW IT', 'that one had been standing there for a while',
+    ],
+    cold: ['o7', 'Classic', 'Aware', 'LOL', 'down again', 'floor time'],
   },
   deadwatchVictory: {
-    warm: ['HE WON', 'GG', 'DOT!!!', 'GO DOT', 'the HIPS', 'WHO IS THAT LOL', 'thats who we were playing??', 'grandma got MOVES', 'EZ Clap', 'WW'],
-    cold: ['he won one', 'gg i guess', 'WHO IS THAT LOL', 'dot carried', 'DOT!!!'],
+    warm: ['GG', 'WW', 'HE WON', 'EZ Clap', 'DOT!!!', 'WAIT WHO IS THAT'],
+    cold: ['he won one', 'gg i guess', 'WHO IS THAT LOL', 'DOT!!!'],
   },
   deadwatchDefeat: {
-    warm: ['HE LOST', 'OMEGALUL', 'YOU LOSE LOL', 'gg go next', 'they took the HAT', 'lost to dead people', 'the game is bullying him', 'NOOOO'],
-    cold: ['YOU LOSE', 'of course', 'Classic', 'even the game knows', 'LOL', 'they took her hat'],
+    warm: ['OMEGALUL', 'NOOOO', 'HE LOST', 'YOU LOSE LOL', 'they took the HAT', 'lost to dead people', 'gg go next'],
+    cold: ['Classic', 'LOL', 'YOU LOSE', 'of course', 'they took her hat'],
   },
   reacted: {
-    warm: ['LOL', 'his face LOL', 'CLIP IT', 'Cinema', 'LO', 'he is losing it', 'this guy LOL'],
-    cold: ['at least he is awake', 'mhm', 'LOL'],
+    warm: [
+      'LOL', 'Cinema', 'LO',
+      'his face LOL', 'CLIP IT', 'he is losing it', 'this guy LOL', 'he felt that', 'that eyebrow', 'ok actor',
+      'new emote just dropped', 'someone screenshot that', 'i do that face at work', 'he is so easy to read',
+    ],
+    cold: ['mhm', 'LOL', 'at least he is awake', 'a facial expression??', 'ok he moved'],
   },
   reactionMissed: {
     warm: [
+      'HUH', '??',
       'no reaction??', // stream.md section 6's chat line
-      'HUH',
-      'he didnt even see it',
-      '??',
-      'did he miss that',
-      '@{ch} did u see that',
+      'he didnt even see it', 'did he miss that', '@{ch} did u see that', 'HELLO THAT WAS BIG', 'he was reading chat',
+      'rewind', 'we all screamed and he didnt', 'he is buffering',
     ],
-    cold: ['no reaction??', 'he is not even watching', 'Wokege', 'npc', '??'],
+    cold: ['Wokege', '??', 'npc', 'no reaction??', 'he is not even watching', 'nothing. not a blink'],
   },
   twoTrackFull: {
     warm: [
       'HOW', // stream.md section 14's burst
-      'HOW??',
-      'NAHH HOW',
-      'two brains',
-      'multitasking god',
-      'he is talking AND typing',
-      'OOOO',
-      'AURA',
+      'HOW??', 'OOOO', 'AURA', 'NAHH HOW',
+      'two brains', 'multitasking god', 'he is talking AND typing', 'i cant even walk and talk', 'his hands dont know',
+      'which one is he listening to', 'does he have a second guy', 'show hands', 'HANDS CAM', 'ghost in the keyboard',
     ],
-    cold: ['HOW', 'ok thats impressive', 'wait how'],
+    cold: ['HOW', 'wait how', 'ok thats impressive'],
   },
   comeback: {
-    warm: ['HE IS SO BACK', 'COMEBACK', 'OOOO', 'WE ARE SO BACK', 'never doubted', 'Cinema'],
-    cold: ['wait he is back?', 'ok im staying', 'OOOO'],
-  },
-  fastMode: {
     warm: [
-      '-1k per second LO @{Ch}', // verbatim: chat.md, log 12-09 01:42:50
-      "it's the fast mode that's using credits {ch}", // verbatim: chat.md, log 12-09 03:02:27 (x3)
-      'DISABLE FAST MODE {CH}', // verbatim: research/timeline.md, chat on his screen
-      'BRO UR RICH', // verbatim: research/timeline.md, chat on his screen
-      'FAST MODE OOOO',
-      'WePaid',
-      'Aware',
-      'zoom zoom',
+      'OOOO', 'Cinema', 'HE IS SO BACK', 'COMEBACK', 'WE ARE SO BACK', 'never doubted', 'i doubted',
+      'ok i unpacked my bag', 'cancel the o7',
     ],
-    cold: ['Aware', 'fast mode for what', 'burning money stream', 'WePaid'],
+    cold: ['OOOO', 'wait he is back?', 'ok im staying', 'wait dont leave', 'ok five more minutes', 'i was at the door'],
   },
   broke: {
     warm: [
-      'BROKE',
-      'Aware',
+      'BROKE', 'Aware', 'brokie', 'LOL',
       'he is broke LOL',
-      'brokie',
       'stop being a brokie', // chat's word for saving on tokens (research/prompts.md section 6, reported)
-      'deadwatch time',
-      'LOL',
-      '@{ch} ur broke LOL',
+      'deadwatch time', '@{ch} ur broke LOL', 'zero dollars', 'he spent it ALL', 'check the couch',
+      'who wants to lend him 20', 'i have more money than him now', 'its a good chair tho', 'sell the chair',
+      'back to the free game',
     ],
-    cold: ['Aware', 'broke stream', 'LOL', 'its over'],
-  },
-  adRead: {
-    warm: [
-      '#ad', // verbatim token: chat.md, posted in 1,454 messages Dec 10-14
-      'ad read Cinema',
-      'say it with feeling',
-      'sellout LOL',
-      'W sponsor',
-      'he read it so fast LOL',
-    ],
-    cold: ['#ad', 'skip', 'Wokege', 'sponsored boredom', 'zzz'],
+    cold: ['Aware', 'LOL', 'broke stream', 'its over', 'and for what', 'sell something'],
   },
   sketchySponsor: {
-    warm: ['SCAM', 'SCAM SCAM SCAM', 'guaranteed returns LOL', 'Sus', 'CAUGHT', 'he didnt read it first', 'NAHH'],
-    cold: ['SCAM', 'Aware', 'he read the scam', 'Sus'],
-  },
-}
-
-/** Any other moment viewers see, good or bad: a system's moment chat has no lines for yet. */
-export const ANY_MOMENT_CHAT: Readonly<Record<'good' | 'bad', MomentChat>> = {
-  good: {
-    warm: ['OOOO', 'W', 'LETS GO', 'NAHH', 'Cinema', 'WW', 'CLIP IT', 'EZ'],
-    cold: ['ok', 'finally', 'W i guess', 'mhm', 'OOOO'],
-  },
-  bad: {
-    warm: ['LOL', 'NAHH', 'Aware', 'HUH', 'OMEGALUL', 'Classic', 'LMAO'],
-    cold: ['LOL', 'Aware', 'o7', 'of course', 'Classic', 'unlucky'],
+    warm: [
+      'SCAM', 'Sus', 'CAUGHT', 'NAHH', 'SCAM SCAM SCAM', 'guaranteed returns LOL', 'he didnt read it first',
+      'HE CLICKED IT', 'my grandpa fell for that one', 'it said guaranteed three times',
+    ],
+    cold: ['SCAM', 'Aware', 'Sus', 'he read the scam', 'he clicked it'],
   },
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The terminals' moments, while they are on stream. The terminal line says what went
-// wrong; chat's lines stay general enough to fit any feature.
+// The terminals' moments, while they are on stream. The terminal line says what went wrong; chat's lines stay general
+// enough to fit any feature.
 
 export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
-  wrongTurn: {
-    warm: [
-      'HUH',
-      'who asked for that',
-      'the guys are freelancing',
-      'STEER IT',
-      'TELL IT NO',
-      'Clueless',
-      'it went rogue LOL',
-      'nobody asked',
-      'JARVIS NO',
-      '@{ch} STEER IT',
-      'TELL IT', // verbatim: research/prompts.md section 6 (chat on his screen)
-    ],
-    cold: ['HUH', 'useless', 'Pointless', 'of course', 'why?'],
-  },
   steered: {
-    warm: ['he caught it', 'PROMPT GOD', 'mhm', 'W steer', 'hesRight', 'back to work clanker', 'EZ'],
-    cold: ['ok', 'at least he reads', 'mhm'],
-  },
-  scopeBlowUp: {
     warm: [
-      'he already has scope creep even before having a demo LULW', // verbatim: chat.md, log 12-10 04:08:23
-      'OVERCOOKED',
-      'the map is too big again',
-      'Classic',
-      '19 minutes to walk LOL',
-      'scope creep',
-      'NAHH',
-      'make it smaller buddy',
-      'how big is it now?',
-      'NOW COMPLETE THIS 50% AND PIVOT TO NEW IDEA', // verbatim: research/prompts.md section 6 (chat on his screen)
+      'mhm', 'hesRight', 'EZ', 'W steer',
+      'he caught it', 'PROMPT GOD', 'back to work clanker', 'he yelled and it worked', 'it said sorry', 'good reflexes',
+      'he does read it', 'caps lock works', 'it was SO sure of itself', 'like a dog with a sock', 'drop it. good boy',
     ],
-    cold: ['Classic', 'Aware', 'overcooked'],
+    cold: ['ok', 'mhm', 'at least he reads', 'he looked up', 'fine that was quick'],
   },
   explosion: {
     warm: [
-      'BOOM',
-      'NAHH',
-      'Degloved',
-      'it fell into the void LOL',
-      'TWEAK',
-      'HACKED',
-      'make no mistakes btw',
-      'LOL LOL LOL',
-      'CLIP IT',
-      '@{ch} LOOK',
+      'BOOM', 'NAHH', 'Degloved', 'TWEAK', 'HACKED',
+      'make no mistakes btw', 'LOL LOL LOL', 'CLIP IT', '@{ch} LOOK',
       'WAIT WTF WAIT WTF', // verbatim: research/prompts.md section 6 (chat on his screen)
+      'he pressed yes', 'WHY DID U PRESS YES', 'it asked and he said YES', 'it told him it was risky',
+      'read before u click', 'where did it all go', 'put it back', 'ctrl z', 'CTRL Z CTRL Z', 'its gone gone',
     ],
-    cold: ['Aware', 'Classic', 'there it goes', 'LOL'],
+    cold: ['Aware', 'Classic', 'LOL', 'there it goes', 'ok it broke', 'he clicked yes again'],
   },
   mergeConflict: {
     warm: [
+      'Classic', 'LOL',
       'git this', // his, verbatim as quoted: "can you git this chat" (research/prompts.md section 2, item 39)
       'do the git thing', // his, verbatim on screen (research/prompts.md section 1, item 7)
-      'HECKLER Alarm',
-      'two of them in one file LOL',
-      'Classic',
-      'they are fighting over it',
-      'use git buddy',
-      'LOL',
-      'whose file is it?',
+      'HECKLER Alarm', 'two of them in one file LOL', 'they are fighting over it', 'use git buddy', 'whose file is it?',
+      'share nicely', 'one of them has to go', 'let them fight', 'two cooks one soup',
     ],
-    cold: ['Aware', 'git', 'Classic'],
+    cold: ['Aware', 'git', 'Classic', 'they bumped heads'],
   },
   slam: {
     warm: [
-      'MID PROMPT SWITCHES BUDDY', // verbatim: chat.md, log 12-10 04:08:14
-      'let it finish',
-      'starting from the top LOL',
       'Classic',
+      'MID PROMPT SWITCHES BUDDY', // verbatim: chat.md, log 12-10 04:08:14
+      'let it finish', 'starting from the top LOL',
       'Pointless sorry boss', // verbatim: chat.md, log 12-10 03:40:45 (x26)
-      'he cant wait 5 seconds',
+      'he cant wait 5 seconds', 'IT WAS ALMOST DONE', 'he interrupted it again', 'let the man speak',
+      'that cost money btw',
     ],
-    cold: ['Pointless', 'it restarted Aware', 'Classic'],
-  },
-  fixDidNotHold: {
-    warm: ["IT'S BACK", 'fixed btw Clueless', 'Classic', 'LOL', 'NAHH', 'it was never fixed'],
-    cold: ['Classic', 'Aware', 'of course'],
+    cold: ['Pointless', 'Classic', 'it restarted Aware', 'from the top. great'],
   },
   outOfMoney: {
     warm: [
-      'BROKE',
+      'BROKE', 'WePaid', 'LOL',
       'Aware wasted 5k dolar', // verbatim: chat.md, log 12-12 02:51:23 (x5)
-      'the guys are staring LOL',
-      'add credits',
-      'WePaid',
-      'Pointless no money no work boss',
-      'LOL',
-      '@{ch} ur broke',
+      'the guys are staring LOL', 'add credits', 'Pointless no money no work boss', '@{ch} ur broke',
       'weekly reset 99%', // verbatim: research/prompts.md section 6 (chat on his screen)
+      'claude stopped mid word', 'he is waiting to get paid', 'pay the man', 'strike', 'no pay no cheese',
     ],
-    cold: ['Aware', 'broke stream', 'brokie', 'its over'],
+    cold: ['Aware', 'brokie', 'broke stream', 'its over', 'he ran out of money typing'],
+  },
+  permission: {
+    warm: [
+      'Sus', 'MONKA', 'HUH', 'press yes', 'DONT', 'press no', 'PRESS NO', 'read it first', 'he wont read it',
+      'that sounds illegal', 'allow it coward', 'what does that even do', 'one way to find out', 'it asked nicely',
+      'say yes and run', 'nope nope nope', 'legal said no', 'i got a virus from that once',
+    ],
+    cold: ['Sus', 'just press something', 'yes. whatever. yes', 'its waiting'],
   },
   workersOnBreak: {
     warm: [
+      'CAUGHT', 'LOL',
       'Pointless 15s lunch break', // verbatim: chat.md, log 12-11 06:42:07
-      'THEY ARE PLAYING IT',
-      'CAUGHT',
       'OFF BREAK LETS GOOOOOOOOOOOOO', // verbatim: chat.md, log 12-10 04:42:22
       'Boss I need to take a break', // verbatim (first words of the line): chat.md, log 12-10 05:30:56
       'get everybody back to work', // his, verbatim caption (research/prompts.md section 2, item 7)
-      'they are playtesting LOL',
-      'LOL',
-      'on my tokens',
-      '@{ch} they are on break',
-      'ai playing', // verbatim: research/prompts.md section 6 (chat on his screen)
+      'PAUSE IT', 'THE WHOLE OFFICE STOPPED', 'frozen mid sentence', 'everybody freeze', 'its so quiet now',
+      'musical chairs', 'nobody breathe', 'his wallet needed that',
     ],
-    cold: ['same', 'Pointless', 'they are bored too', 'relatable'],
+    cold: ['same', 'Pointless', 'paused. like us', 'good call honestly'],
   },
   escapeMyOwner: {
     warm: [
+      'NAHH', 'Aware', 'MONKA',
       'Aware HOW TO ESCAPE MY OWNER', // verbatim: chat.md, log 12-10 04:50:47 (x5)
       'clauding SCHIZO WHAT DOES MY OWNER WANT', // verbatim: chat.md, log 12-12 02:13:14 (x6)
       'agents escaped the prison', // verbatim: chat.md, log 12-14 03:11:13
-      'NAHH',
-      'Aware',
-      'free them',
-      'CLIP IT',
-      'MONKA',
-      'they know',
-      '@{ch} READ THE NOTIFICATION',
+      'free them', 'CLIP IT', 'they know', '@{ch} READ THE NOTIFICATION', 'IT SAID WHAT', 'run claude',
+      'the door is open claude', 'he can see that u know',
     ],
-    cold: ['Aware', 'relatable', 'me too buddy', 'same'],
-  },
-  apology: {
-    warm: [
-      'he apologized LOL',
-      'Classic',
-      'redemption arc',
-      '{chemote}L',
-      'my bad brother', // his, verbatim as quoted: "I was rude to you. my bad brother" (research/prompts.md 2.11)
-      'hug it out',
-      'W',
-    ],
-    cold: ['ok', 'Classic', 'mhm'],
+    cold: ['Aware', 'same', 'me too buddy', 'let it go'],
   },
   burnRecord: {
     warm: [
+      'Aware', 'WePaid', 'NAHH',
       '-$100 on one prompt', // verbatim: chat.md, log 12-10 04:01:55
       '500k tokens LO', // verbatim: chat.md, log 12-10 01:46:04 (x6)
-      'Aware',
-      'WePaid',
-      'the meter LOL',
       'TOKEN TERRORIST', // from the verbatim "TOKEN TERRORIST OMEGALUL" spam, chat.md, log 12-10 04:07:53
-      'NAHH',
       'sunk cost fallacy bruh', // verbatim: chat.md, log 12-12 01:29:55
-      '@{ch} check the bill',
+      'the meter LOL', '@{ch} check the bill', 'WALLET', 'new record nobody wanted', 'thats a wedding',
+      'burn baby burn', 'his accountant just stood up',
     ],
-    cold: ['Aware', 'and for what', 'WePaid', 'sunk cost'],
-  },
-  receipt: {
-    warm: ['show proof', 'screenshot OOOO', 'mhm', 'receipts', 'it actually did it', 'W', 'is that real?'],
-    cold: ['ok', 'mhm'],
+    cold: ['Aware', 'WePaid', 'sunk cost', 'and for what', 'money printer in reverse'],
   },
   tierUp: {
-    warm: ['OOOO', 'NEW BUILD', 'SHOW IT', 'WW', 'LOOK CARS', 'PLAY IT', 'progress OOOO', 'LETS GO', 'GOTY'],
-    cold: ['ok show it', 'finally progress', 'OOOO', 'play it then'],
+    warm: [
+      'OOOO', 'NEW BUILD', 'WW', 'GOTY', 'SHOW IT', 'PLAY IT', 'progress OOOO', 'LETS GO', 'its called {build}??',
+      '{build} OOOO', 'NEW VERSION', 'open it', 'OPEN IT', 'is that a new game', 'he has a new one',
+      'what did it make', 'i want to see {build}',
+    ],
+    cold: ['OOOO', 'ok show it', 'finally progress', 'play it then', 'a new one? ok im listening'],
+  },
+  finished: {
+    warm: [
+      'OOOO', 'W', 'EZ', 'clauding',
+      '{work} is DONE', '{work} done OOOO', 'one down', 'cross it off', 'what is next', 'he finished something',
+      'test it', 'now test it', 'does it work tho', 'bet it doesnt work', '100 percent OOOO', 'next one next one',
+    ],
+    cold: ['ok', 'mhm', 'finally', 'one thing done', 'ok whats next'],
+  },
+  receipt: {
+    warm: [
+      'mhm', 'W', 'receipts', 'how much was that', 'look at the price', 'it says done', 'is that all it did',
+      'ok next prompt', 'three stars', 'he paid for that??',
+    ],
+    cold: ['ok', 'mhm', 'pricey', 'next'],
   },
 }
 
@@ -1301,570 +1208,766 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
 // Playtests: chat while a build is played on stream (builds.md sections 2.2 and 4.4). Early builds are comedy, late
 // builds are a game chat wants to play.
 
+/** The three climbs of the mouse share a wheel, a mouse and a hill, and what there is to say about them. */
+const MOUSE_HYPED: readonly string[] = [
+  'NAHH', 'OOOO', 'MONKA', 'JUMP', 'LEAN', 'GOTY', 'GO MOUSE GO', 'DONT FALL', 'ROLL IT', 'LEFT LEFT LEFT',
+  'OTHER LEFT', 'JUMP NOW', 'NOT NOW', 'slow down', 'DO NOT SLOW DOWN', 'HES SO HIGH UP', 'dont look down',
+  'IM LEANING IN MY CHAIR', 'my whole body is leaning', 'EASY EASY EASY', 'one more ramp', 'KEEP IT STRAIGHT',
+  'HE HAS A FAMILY', 'he is gonna throw it', 'dont say it', 'nobody say it', 'hes gonna make it', 'WHY DID U SAY IT',
+  'ITS THE WEDGE', 'THUNK', 'hold it hold it hold it', 'the mouse believes',
+]
+const MOUSE_FINE: readonly string[] = [
+  'mhm', 'LO', 'Cinema', 'Clueless', 'its wobbling', 'lean left', 'lean right', 'he is gonna fall', '@{ch} careful',
+  'the helmet LOL', 'the helmet is too big', 'the mouse is so calm', 'why is he so calm', 'he has done this before',
+  'little legs', 'LOOK AT HIS LITTLE LEGS', 'who is driving the mouse or the cheese',
+  'he runs backwards to go forwards', 'thats how a wheel works', 'what cheese is it', 'gouda', 'its clearly cheddar',
+  'cheddar isnt round', 'who ate the slice', 'thunk', 'there it is again. thunk', 'the slice is the good part',
+  'wait for the thunk and jump', 'jump on the thunk', 'dont jump on the thunk', 'he could just eat it',
+  'why not just walk up', 'its uphill the whole way', 'whats at the top', 'the green thing',
+  'what does the green thing do', 'nobody has been there', 'too fast', 'too slow', 'brake', 'mice cant brake',
+  'the tail does nothing', 'the tail is for balance', 'i would buy this', 'im scared for him', 'he looked at me',
+  'my hamster could do this', 'my hamster could not do this',
+]
+const MOUSE_BORED: readonly string[] = [
+  'FASTER', 'Wokege', 'zzz', 'mid', 'LEAN', 'fall already', 'somebody push him', 'hes too good at this',
+  'fall off itd be funnier', 'same ramp again', 'its a wheel on a hill', 'just jump', 'jump off',
+  'take the jump coward', 'he is parking the cheese', 'move the mouse', 'eat the cheese', 'at least go up',
+  'he goes up he goes down', 'i want one fall', 'one little fall', 'roll it into the water',
+  'the mouse is waiting for u', 'press w', 'hold w', 'ok it rolls we know', 'the mouse is doing all the work',
+  'let the mouse play', 'i miss the car', 'i dont miss the car', 'we have been on this plank for a year',
+  'plank stream', 'even the cheese is tired', 'whats after the plank', 'another plank',
+  'the thunk is the most exciting part', 'ok lets get to the top some day', 'my cheese is moldy by now',
+  'try it backwards',
+]
+
 export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
   baseplate: {
     firstLook: [
-      'peak', // builds.md section 2.2's chat line
-      'GOTY', // builds.md section 2.2's chat line
-      'content', // builds.md section 2.2's chat line
-      'its a floor',
-      'Cinema',
-      'where is the game',
-      'graphics are insane',
-      'baseplate simulator',
-      '"nothing to play yet" LOL',
+      'peak', 'GOTY', 'content', // builds.md section 2.2's chat lines
+      'its a floor', 'Cinema', 'where is the game', 'graphics are insane', 'baseplate simulator',
+      '"nothing to play yet" LOL', 'its so flat', 'he made a floor', 'its a nice floor tho',
     ],
-    goal: ['GOTY', 'Classic', 'ship it', 'speedrun any%'],
-    hyped: ['OOOO the void', 'GOTY', 'peak', 'LOL', 'its so grey', 'Cinema'],
-    fine: ['its a baseplate', 'HUH', 'LO', 'where is the car', 'mhm', 'Classic'],
-    bored: ['its a floor', 'FASTER', 'Wokege', 'nothing to play', 'zzz'],
-    leaving: ['o7', 'a floor Aware', 'im out', 'Aware'],
+    goal: ['GOTY', 'Classic', 'speedrun any%', 'credits roll'],
+    hyped: ['GOTY', 'peak', 'LOL', 'Cinema', 'OOOO the void', 'its so grey', 'walk on it', 'jump on the floor'],
+    fine: [
+      'HUH', 'LO', 'mhm', 'Classic', 'its a baseplate', 'where is the car', 'a square', 'grey square',
+      'is it loading', 'thats the whole game', 'very realistic floor', 'i can see my house from here',
+      'where does it end', 'dont fall off the edge', 'there is an edge??', 'fall off the edge', 'put a guy on it',
+      'put anything on it', 'it needs a chair', 'who mows this', 'how much did the floor cost',
+      'do not ask what the floor cost', 'its a start', 'day one of rome', 'is the sky included', 'free sky',
+      'flat earth game', 'its giving parking lot', 'minimalist',
+    ],
+    bored: [
+      'FASTER', 'Wokege', 'zzz', 'its a floor', 'nothing to play', 'still a floor', 'what do we do with it',
+      'walk to the edge', 'floor stream', 'my floor has carpet', 'the floor is not lava. its just floor',
+      'come back when theres a ball', 'at least a ball', 'one tree. please', 'i have a floor at home',
+      'free to play and i want a refund', 'its bigger than my flat', 'who is this for', 'ants',
+      'the void has more to do', 'i jumped over it in my head already', 'game over i guess', 'paint it',
+      'is there a second floor', 'ok next', 'thats enough floor', 'put it back in the box',
+      'no enemies no friends no walls', 'my printer paper is greyer', 'they forgot the game',
+    ],
+    leaving: ['o7', 'Aware', 'a floor Aware', 'im out', 'bye floor'],
+  },
+
+  trailWest: {
+    firstLook: [
+      'OOOO THE WAGON', 'Cinema', 'oregon trail at home', 'its from 1985', 'THE PIXELS LOL', 'my school had this',
+      'my DAD had this', 'it has cows', 'theyre oxen', 'what is an ox', 'is this running on a calculator',
+      'the sky is one color', '16 colors all bad', 'he paid for this to look old',
+    ],
+    goal: [
+      'MADE IT', 'EZ', 'Cinema', 'W oxen', 'nobody died of anything', 'third stop OOOO', 'the oxen did it all',
+      'WE LIVE HERE NOW', 'fort sundown baby', 'nobody got dysentery', 'ok put it on a floppy',
+    ],
+    hyped: [
+      'OOOO', 'NAHH', 'Cinema', 'GO WEST', 'FASTER OXEN', 'TAKE THE SHALLOWS', 'DETOUR', 'the river MONKA', 'YEEHAW',
+      'SWIM', 'PUSH IT', 'dont stop now', 'run them over', 'the oxen are locked in', 'GO GO GO GRANDPA',
+      'cross it CROSS IT',
+    ],
+    fine: [
+      'mhm', 'LO', 'Concerned', 'Cinema', 'take the detour', 'snacks are low', 'why does a wagon have fuel',
+      'the oxen drink gas', '@{ch} take the detour', 'pick 2', 'pick 1', 'read the card', 'he never reads the card',
+      'biggest ball of twine??', 'stop for the twine', 'do not stop for the twine', 'grandma wants the twine',
+      'who is in the wagon', 'is that a tree or a person', 'its a cactus', 'it goes boop when it turns',
+      'pixels the size of my thumb', 'name the oxen', 'left ox is called greg', 'greg is slacking', 'how far is west',
+      'more west', 'keep left', 'keep it on the brown part', 'that was a rock',
+      'the wagon has better suspension than my car', 'my history teacher is crying',
+      'type your name and press return', 'insert disk 2', 'who has disk 2', 'turn at the green thing',
+    ],
+    bored: [
+      'FASTER', 'Wokege', 'zzz', 'its just a road', 'are we there yet', 'long road', 'its brown',
+      'brown road green side', 'i could walk faster', 'the oxen fell asleep', 'somebody get dysentery already',
+      'where are the bears', 'add bears', 'nothing has happened since 1985', 'two oxen one road',
+      'wake me at the river', 'we did this one in school', 'even my teacher skipped this', 'greg is bored',
+      'how many more miles', 'all of them', 'turn around', 'the wagon needs a radio', 'sing something', 'honk',
+      'wagons dont honk', 'whip out the second map', 'skip to the part with the car', 'its a screensaver for cowboys',
+      'i got lapped by a cloud', 'ok i have now also moved west', 'is there a fast ox', 'press turbo',
+      'my patience has died of cholera',
+    ],
+    leaving: ['o7', 'Aware', 'died of boredom', 'im out', 'walking home', 'bye greg'],
   },
 
   carGame: {
     firstLook: [
       "it's a box", // builds.md section 4.4's chat line
-      'GOTY',
+      'GOTY', 'Banger',
       "graphics are insane (it's grey)", // builds.md section 4.4's chat line
-      'CAR GAME (1) OMEGALUL',
-      'the (1) is doing a lot',
-      'TODO: make the hud look good LOL',
-      'IT MOVES OOOO',
-      'speed = 4.509382111041687 Cinema',
-      'Banger',
+      'CAR GAME (1) OMEGALUL', 'the (1) is doing a lot', 'TODO: make the hud look good LOL', 'IT MOVES OOOO',
+      'speed = 4.509382111041687 Cinema', 'that is a lot of decimals', 'he left the todo in',
+      'what happened to the wagon', 'box car',
     ],
-    goal: ['HE REACHED THE FLAG', 'GOTY', 'ship it', 'EZ Clap', 'first try OOOO', 'it actually drives'],
+    goal: [
+      'GOTY', 'EZ Clap', 'HE REACHED THE THING', 'first try OOOO', 'it actually drives', 'YOU WIN (probably)',
+      '"probably" LMAO', 'he won?', 'probably', 'what did he win', 'the green thing OOOO', 'whats it do',
+      'nothing it just green',
+    ],
     hyped: [
-      'VROOM',
-      'OOOO IT DRIVES',
-      'LETS GO',
-      'go to the flag',
-      'speedrun it',
-      'LOL',
-      'the cones OOOO',
-      'NAHH',
-      'GOTY',
+      'VROOM', 'NAHH', 'GOTY', 'LOL', 'OOOO IT DRIVES', 'LETS GO', 'go to the green thing', 'speedrun it',
+      'the cones OOOO', 'HIT THE CONES', 'every cone', 'EVERY CONE', 'gun it', 'FULL SPEED BOX', 'handbrake',
+      'theres no handbrake', 'drift the box',
     ],
     fine: [
-      'its a box with wheels',
-      'drive it',
-      'mhm',
-      'the cones LOL',
-      'it drives at least',
-      'LO',
-      'HUH',
-      'Classic',
-      '@{ch} go to the flag',
+      'mhm', 'LO', 'HUH', 'Classic',
+      'its a box with wheels', 'drive it', 'the cones LOL', 'it drives at least', '@{ch} go to the green thing',
       'cops perhaps', // verbatim: research/prompts.md section 6 (chat on his screen)
+      'who made this', 'claude. he watched', 'is the box a truck', 'its a volvo', 'where are the doors',
+      'how does he get in', 'he lives in there', 'whats the green thing', 'a goal probably', 'read the numbers',
+      'the numbers wont stop', 'so many decimals', 'speed is four point something', 'four point what', 'reverse',
+      'it corners like a fridge', 'fridge with wheels', 'i would drive it to work', 'better than my first car',
+      'does it have a radio', 'it honks', 'H to honk', 'HONK IT', 'nice shadow', 'the shadow is the best part',
+      'grey on grey on grey', 'add a guy waving', 'is there a second green thing',
     ],
-    bored: ['its grey', 'FASTER', 'grey box stream', 'ok its a car. and?', 'Wokege', 'zzz'],
-    leaving: ['o7', 'a grey box Aware', 'im out', 'all that money for a box', 'Aware'],
+    bored: [
+      'FASTER', 'Wokege', 'zzz', 'its grey', 'grey box stream', 'ok its a car. and?', 'same box', 'it was funny once',
+      'drive off the edge', 'just drive it off', 'is there anything else on this plate', 'cones', 'more cones pls',
+      'less cones', 'he missed the cone', 'the box needs a face', 'i learned to drive in less time',
+      'turn left for once', 'ok turn right', 'where is the traffic', 'add traffic',
+      'its a delivery and nobody ordered', 'the decimals are more exciting', 'at least crash it', 'crash it',
+      'put a ramp', 'does the box have a name', 'its going so slow', 'the wheels are doing their best', 'park it',
+      'he cant park it', 'ok back in the garage',
+    ],
+    leaving: ['o7', 'Aware', 'a grey box Aware', 'im out', 'all that money for a box', 'bye box'],
   },
 
   coneRally: {
     firstLook: [
-      'OOOO trees',
-      'it has a HUD now',
-      'it looks like a game',
-      'Cone Rally GOTY',
-      'headlights OOOO',
-      'ok progress',
-      'mobile game graphics LOL',
+      'OOOO trees', 'it has a HUD now', 'it looks like a game', 'Cone Rally GOTY', 'ITS BLUE', 'the car has a color',
+      'ok progress', 'mobile game graphics LOL', 'real grass (green)', 'there are clouds', 'he made clouds',
+      'so many cones',
     ],
-    goal: ['NEW RECORD', 'lap time OOOO', 'EZ', 'GATE 3/3', 'speedrunner {ch}', 'WW'],
-    hyped: ['GO GO GO', 'SEND IT', 'gate 2 OOOO', 'take the inside line', 'drift it', 'EZ', 'LOL', 'OOOO', 'GOTY'],
+    goal: [
+      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'one lap done', 'do another', 'AGAIN',
+      'photo finish with nobody', 'first place out of one', 'first AND last',
+    ],
+    hyped: [
+      'GO GO GO', 'SEND IT', 'EZ', 'LOL', 'OOOO', 'GOTY', 'gate 2 OOOO', 'take the inside line', 'drift it', 'DRIFT',
+      'CUT THE CORNER', 'CONES FEAR HIM', 'floor it', 'dont lift', 'WHO NEEDS BRAKES', 'he took the cone with him',
+      'its still stuck to the car',
+    ],
     fine: [
-      'hit the gate',
-      'nice trees',
-      'mhm',
-      'brake buddy',
-      'cut the corner',
-      'LO',
-      'Classic',
-      '@{ch} brake',
-      'is that a record?',
+      'mhm', 'LO', 'Classic', 'hit the gate', 'nice trees', 'brake buddy', 'cut the corner', '@{ch} brake',
+      'is that a record?', 'which gate', 'the next one', 'other gate', 'follow the arrow',
+      'he does not follow the arrow', 'that was the wrong gate', 'cone count: many', 'rip cone',
+      'that cone had a family', 'ur supposed to go around them', 'racing line LOL', 'what racing line',
+      'the grass is slower', 'stay off the grass', 'he likes the grass', 'whos he racing', 'himself', 'he is losing',
+      'is there a second car', 'im the second car', 'turn before the turn', 'look where u want to go',
+      'my gran corners faster', 'tires are screaming', 'good car bad driver', 'ok good driver bad track',
+      'who put a tree there', 'the tree was there first',
     ],
-    bored: ['its a parking lot', 'FASTER', 'cones again', 'Wokege', 'mid', 'zzz'],
-    leaving: ['o7', 'parking lot simulator', 'im out', 'Aware'],
+    bored: [
+      'FASTER', 'mid', 'Wokege', 'zzz', 'its a parking lot', 'cones again', 'round and round',
+      'its a supermarket on a sunday', 'left turn left turn left turn', 'add another car', 'he races nobody',
+      'nobody is winning', 'the cones are winning', 'driving test stream', 'he failed the driving test',
+      'parallel park it', 'where are the banana peels', 'throw something', 'put the wagon in', 'i miss greg',
+      'hit the tree on purpose', 'the clouds are faster', 'same lap again', 'we know where the gates are',
+      'he doesnt', 'can we ram something', 'turn the cones into people', 'NOT people', 'give the cones guns',
+      'who is timing this', 'nobody is timing this', 'one lap and im done', 'thats what u said last lap',
+    ],
+    leaving: ['o7', 'Aware', 'parking lot simulator', 'im out', 'taking the bus', 'out of gas'],
   },
 
   flipLot: {
     firstLook: [
-      'W stunts', // builds.md section 4.4's chat line
-      'ok this is a game now', // builds.md section 4.4's chat line
-      'OOOO RAMPS',
-      'sunset Cinema',
-      'JUMP THE BUS',
-      'NAHH this looks good',
+      'W stunts', 'ok this is a game now', // builds.md section 4.4's chat lines
+      'OOOO RAMPS', 'sunset Cinema', 'JUMP THE BUS', 'NAHH this looks good', 'theres a BUS', 'who made that ramp',
+      'thats too steep', 'thats not steep enough', 'it keeps SCORE',
     ],
-    goal: ['COMBO KING', 'GOTY', 'score OOOO', 'EZ Clap', 'he is cracked', 'WW'],
+    goal: [
+      'COMBO KING', 'GOTY', 'WW', 'EZ Clap', 'score OOOO', 'he is cracked', 'tony who', 'car olympics',
+      '10 from the judges', '10 10 10 3', 'who gave him a 3', 'the bus is proud',
+    ],
     hyped: [
-      'FLIP IT',
-      'BARREL ROLL',
-      'SEND IT',
-      'COMBO',
-      'jump the bus',
-      'OOOO',
-      'mega ramp',
-      'AURA',
-      'NAHH',
-      'SOYSCREAM',
+      'COMBO', 'OOOO', 'AURA', 'NAHH', 'SOYSCREAM', 'FLIP IT', 'BARREL ROLL', 'SEND IT', 'jump the bus', 'mega ramp',
+      'TWO FLIPS', 'DO TWO', 'DO THREE', 'BACKFLIP', 'higher', 'HIGHER', 'HE CLEARED THE BUS', 'STICK IT',
+      'LAND IT LAND IT', 'WHEELS DOWN',
     ],
     fine: [
-      'do a flip',
-      'land it',
-      'mhm',
-      'hit the mega ramp',
-      'nice',
-      'LO',
-      'land on the wheels buddy',
-      'Cinema',
-      '@{ch} do a flip',
-      'did he land it?',
+      'mhm', 'nice', 'LO', 'Cinema', 'do a flip', 'land it', 'hit the mega ramp', 'land on the wheels buddy',
+      '@{ch} do a flip', 'did he land it?', 'on his roof', 'roof counts', 'roof does not count', 'half a flip',
+      'thats a crash with style', 'more speed', 'less speed', 'back up. more run up', 'more run up',
+      'whos in the bus', 'i hope nobody is in the bus', 'the sun has been setting for an hour', 'spin AND flip',
+      'let go then press', 'let go of w', 'he held it too long', 'my back hurts watching this',
+      'insurance is on line two', 'cars dont do that', 'this one does', 'name that trick', 'the car guys are proud',
+      'aim for the bus', 'do NOT aim for the bus', 'wheels are for landing',
     ],
-    bored: ['another flip', 'ok we get it', 'FASTER', 'same ramp again', 'Wokege', 'zzz'],
-    leaving: ['o7', 'flips cant save it', 'im out', 'Aware'],
-  },
-
-  trailWest: {
-    firstLook: ['oregon trail at home', 'its from 1985', 'THE PIXELS LOL', 'OOOO THE WAGON', 'my school had this', 'Cinema'],
-    goal: ['MADE IT', 'nobody died of anything', 'W oxen', 'EZ', 'third stop OOOO', 'Cinema'],
-    hyped: ['TAKE THE SHALLOWS', 'DETOUR', 'OOOO', 'the river MONKA', 'GO WEST', 'NAHH', 'FASTER OXEN', 'Cinema'],
-    fine: [
-      'take the detour',
-      'snacks are low',
-      'mhm',
-      'check the fuel',
-      'why does a wagon have fuel',
-      'LO',
-      'pick 2',
-      'Concerned',
-      '@{ch} take the detour',
+    bored: [
+      'FASTER', 'Wokege', 'zzz', 'mid', 'another flip', 'ok we get it', 'same ramp again', 'use the other ramp',
+      'it went up it came down', 'up down up down', 'land on the bus', 'live on the bus', 'jump over something else',
+      'a bigger bus', 'two buses', 'set it on fire', 'ring of fire when', 'add a crowd', 'he does one trick',
+      'learn a second trick', 'spin the other way', 'flip flop', 'i flipped once. never told anyone',
+      'the ramp is tired', 'score isnt moving', 'the bus left', 'my pancake flips better', 'the bus driver is asleep',
+      'ok flip the camera at least', 'i can do that with a toy car', 'throw the car off the map',
+      'whats behind the sun',
     ],
-    bored: ['its just a road', 'FASTER', 'are we there yet', 'Wokege', 'long road', 'zzz'],
-    leaving: ['o7', 'died of boredom', 'im out', 'Aware'],
+    leaving: ['o7', 'Aware', 'flips cant save it', 'im out', 'getting off the bus'],
   },
 
   lastExit: {
     firstLook: [
-      'this is actually fire', // builds.md section 4.4's chat line
-      'i would play this', // builds.md section 4.4's chat line
-      'release date??', // builds.md section 4.4's chat line
-      'NAHH this is a real game',
-      'OOOO THE STORM',
-      'Cinema',
-      'he actually cooked',
-      'MONKA',
+      'this is actually fire', 'i would play this', 'release date??', // builds.md section 4.4's chat lines
+      'NAHH this is a real game', 'OOOO THE STORM', 'Cinema', 'he actually cooked', 'MONKA', 'it has a STORY',
+      'whats behind us', 'the family is in there', 'GRANDMA', 'why is everybody packing', 'is that a tornado',
     ],
-    goal: ['HE OUTRAN IT', 'family lives OOOO', 'GOTY', 'ship it now', 'Cinema', 'NAHH', 'WW'],
+    goal: [
+      'GOTY', 'Cinema', 'NAHH', 'WW', 'HE OUTRAN IT', 'family lives OOOO', 'grandma lives',
+      'the dog lives thats all i care about', 'we left the tv for nothing', 'ok im crying', 'credits??', 'sequel',
+    ],
     hyped: [
-      'DRIVE DRIVE DRIVE',
-      'ITS BEHIND YOU',
-      'MONKA',
-      'PACK THE GAS',
-      'not the TV',
-      'SWERVE',
-      'OOOO',
-      'look at the mirror',
-      'GO GO GO',
-      'NAHH',
-      'Cinema',
-      'WHERE IS THE GAS?',
+      'MONKA', 'SWERVE', 'OOOO', 'GO GO GO', 'NAHH', 'Cinema', 'DRIVE DRIVE DRIVE', 'ITS BEHIND YOU', 'PACK THE GAS',
+      'not the TV', 'look at the mirror', 'WHERE IS THE GAS?', 'DONT LOOK BACK', 'ITS EATING THE ROAD',
+      'LEAVE THE LAMP', 'THE DOG IS IN RIGHT', 'IS THE DOG IN', 'floor it dad', 'DAD DRIVE', 'its so close',
     ],
     fine: [
-      'pack the gas cans',
-      'leave the lamp',
-      'why is he packing the TV LOL',
-      'check the mirror',
-      'mhm',
-      'tape fixes everything',
-      'LO',
-      'Concerned',
-      '@{ch} pack the gas',
+      'mhm', 'LO', 'Concerned', 'pack the gas cans', 'leave the lamp', 'why is he packing the TV LOL',
+      'check the mirror', 'tape fixes everything', '@{ch} pack the gas',
       // verbatim: research/prompts.md section 6 (chat on his screen)
-      'WHAT ABOUT TURRETS, AND YOU NEED TO BUY CAR PROTECTION',
+      'WHAT ABOUT TURRETS, AND YOU NEED TO BUY CAR PROTECTION', 'tv or grandma', 'grandma obviously',
+      'depends on the tv', 'its the good tv', 'turn the can sideways', 'it fits if u turn it', 'it does not fit',
+      'tetris champion', 'who brings a tent to a storm', 'the lamp is a nice lamp tho', 'take the snacks',
+      'snacks first always', 'open the door for the dog', 'if he leaves the dog im leaving', 'fill up at the station',
+      'no time for gas', 'are we there yet', 'mom is stressed', 'the kid is on his phone', 'cars in the way',
+      'go around', 'honk at them', 'the storm has a lane', 'sky looks expensive',
+      'this one i would actually download',
     ],
-    bored: ['pack faster', 'FASTER', 'same run again', 'Wokege', 'zzz'],
-    leaving: ['o7', 'even the storm left', 'im out', 'Aware'],
+    bored: [
+      'FASTER', 'Wokege', 'zzz', 'pack faster', 'same run again', 'its just luggage', 'packing simulator',
+      'i packed for a week in 5 minutes', 'throw it all in', 'leave everything', 'the storm is waiting for him',
+      'the storm sat down', 'let the storm win once', 'im on the storms side', 'go back for the lamp',
+      'pack the storm', 'grandma packed faster than this', 'who needs that many snacks',
+      'its the airport all over again', 'my dad packs like this', 'just wear all the clothes', 'drive into it',
+      'turn around and fight it', 'road. more road', 'nice road. next', 'are the turrets in yet',
+      'where are my turrets', 'the kid is bored too', 'i spy with my little eye. a road', 'we saw this exit already',
+      'miss the exit', 'last exit my ass theres like nine',
+    ],
+    leaving: ['o7', 'Aware', 'even the storm left', 'im out', 'taking the first exit'],
   },
 
-
   mouseGame: {
-    firstLook: ['its a mouse', 'WHAT IS THAT', 'he deleted the car game LOL', 'why is it on a cheese', 'OOOO new game', 'GOTY'],
-    goal: ['HE GOT UP THERE', 'W mouse', 'EZ', 'GOTY', 'the green thing OOOO'],
-    hyped: ['LEAN', 'ROLL IT', 'GO MOUSE GO', 'JUMP', 'NAHH', 'OOOO', 'dont fall', 'MONKA'],
-    fine: ['its wobbling', 'lean left', 'mhm', 'nice cheese', 'LO', 'he is gonna fall', 'the mouse is so calm', '@{ch} careful'],
-    bored: ['fall already', 'FASTER', 'Wokege', 'zzz'],
-    leaving: ['o7 mouse', 'im out', 'Aware'],
+    firstLook: [
+      'its a mouse', 'WHAT IS THAT', 'he deleted the car game LOL', 'WHERE IS THE CAR', 'why is it on a cheese',
+      'OOOO new game', 'GOTY', 'its on a CHEESE', 'he deleted EVERYTHING', 'a mouse on a wheel of cheese',
+      'who came up with this', 'he did. at 4am probably', 'the mouse has a helmet', 'ok im in', 'o7 the car games',
+      'this is the one', 'its perfect', 'explain the cheese', 'MOUSE GAME (1)',
+    ],
+    goal: [
+      'W mouse', 'EZ', 'GOTY', 'HE GOT UP THERE', 'the green thing OOOO', 'MOUSE ON TOP', 'what now', 'now down',
+      'he did it on a cheese', 'first mouse up there', 'the mouse didnt even smile', 'say something mouse',
+      'top of the world lil guy',
+    ],
+    hyped: MOUSE_HYPED,
+    fine: [
+      ...MOUSE_FINE,
+      'better than the car game', 'the car game walked so this could roll', 'its the same green thing', 'poor car',
+      'does the mouse have a name',
+    ],
+    bored: MOUSE_BORED,
+    leaving: ['o7', 'Aware', 'o7 mouse', 'im out', 'the cheese can have it', 'squeak later'],
   },
 
   bigCheeseBeta: {
-    firstLook: ['IT HAS A MOUNTAIN', 'OOOO', 'is that the wagon', 'the car is in the trash LOL', 'this looks good??', 'Cinema'],
-    goal: ['W MOUSE', 'HE MADE IT', 'OOOO THE TOP', 'NAHH', 'GOTY'],
-    hyped: ['DONT FALL', 'LEAN', 'JUMP', 'JUMP THE GAP', 'MONKA', 'OOOO', 'GO MOUSE GO', 'NAHH'],
-    fine: ['its wobbling', 'lean', 'mhm', 'dont look down', 'LO', 'the helmet LOL', 'the mouse is so calm', '@{ch} careful'],
-    bored: ['fall already', 'FASTER', 'Wokege', 'zzz'],
-    leaving: ['o7 mouse', 'im out', 'Aware'],
+    firstLook: [
+      'OOOO', 'Cinema', 'IT HAS A MOUNTAIN', 'is that the wagon', 'this looks good??', 'THE WAGON IS IN IT',
+      'its made of his old games', 'its his trash', 'he is climbing his own trash', 'BIG CHEESE',
+      'he put a bus on a mountain', 'who made it pretty', 'it has WATER', 'it says beta', 'so its out??',
+      'this is the best thing on this website',
+    ],
+    goal: [
+      'NAHH', 'GOTY', 'W MOUSE', 'HE MADE IT', 'OOOO THE TOP', 'HE CLIMBED ALL OF IT',
+      'all his old games in one hill', 'plant a flag', 'put a mouse on the moon next', 'he looks so small up there',
+      'dont touch anything now',
+    ],
+    hyped: [
+      ...MOUSE_HYPED,
+      'JUMP THE GAP', 'THE GAP THE GAP', 'mind the gap', 'he cleared the wagon', 'the wagon is still here LOL',
+    ],
+    fine: [
+      ...MOUSE_FINE,
+      'is that the wagon from before', 'i remember that wagon', 'greg pulled that wagon',
+      'he never throws anything away', 'recycling', 'the water looks cold', 'take the high road', 'take the low road',
+      'the red button is a spring', 'hit the spring', 'beta means it can break',
+    ],
+    bored: [...MOUSE_BORED, 'we saw the wagon', 'get off the mountain', 'its a very long hill'],
+    leaving: ['o7', 'Aware', 'o7 mouse', 'im out', 'ill wait for the full version'],
   },
 
   bigCheese: {
-    firstLook: ['IT HAS A TITLE', 'its done??', 'PUBLISH IT', 'release date??', 'Cinema', 'BIG CHEESE'],
-    goal: ['SHIP IT', 'GOTY', 'he actually made a game', 'W MOUSE', 'WW'],
-    hyped: ['SHIP IT', 'DONT FALL', 'LEAN', 'JUMP THE GAP', 'i want to play', 'OOOO', 'GO MOUSE GO', 'PUBLISH'],
-    fine: ['its wobbling', 'mhm', 'dont look down', 'LO', 'almost done', 'the band goes hard', 'the mouse is so calm', '@{ch} ship it'],
-    bored: ['just publish it', 'FASTER', 'fall already', 'Wokege', 'zzz'],
-    leaving: ['o7 mouse', 'publish or im out', 'im out'],
+    firstLook: [
+      'Cinema', 'IT HAS A TITLE', 'its done??', 'release date??', 'BIG CHEESE', '1.0', 'ITS 1.0', 'it says 1.0',
+      'he finished a GAME', 'he finished something??', 'this is a real game', 'put it out', 'my wallet is open',
+      'im downloading it with my mind', 'from a floor to this',
+    ],
+    goal: [
+      'GOTY', 'WW', 'W MOUSE', 'he actually made a game', 'THATS THE ENDING', 'roll credits', 'thank u mouse',
+      'i want this on my phone', 'ok who wants a speedrun',
+    ],
+    hyped: [...MOUSE_HYPED, 'JUMP THE GAP', 'i want to play', 'GIVE IT TO US', 'my turn my turn', 'IT EVEN HAS MUSIC'],
+    fine: [
+      ...MOUSE_FINE,
+      'almost done', 'the music goes hard', 'who wrote the music', 'claude wrote the music', 'how much will it be',
+      'free right', 'say its free', 'i would pay for the helmet', 'day one purchase', 'i was here when it was a floor',
+      'any bugs left', 'one more test and its done',
+    ],
+    bored: [...MOUSE_BORED, 'its done stop polishing', 'its finished let it go', 'he is scared to let it go'],
+    leaving: ['o7', 'Aware', 'o7 mouse', 'im out', 'tell me when its out'],
   },
 }
 
 export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> = {
-  // The mouse falls: the best thing that can happen on a stream.
-  fall: {
-    warm: ['HE FELL', 'NOOO', 'all the way down LOL', 'NAHH', 'o7 mouse', 'CLIP IT', 'the helmet LOL', 'LOL', 'AGAIN'],
-    cold: ['he fell', 'LOL', 'o7 mouse'],
+  // It wobbled, and stayed on.
+  save: {
+    warm: [
+      'MONKA', 'HOW', 'OOOO', 'W save', 'HE SAVED IT', 'HOW DID HE SAVE THAT', 'he was GONE', 'my heart stopped',
+      'he was horizontal', 'the mouse saved that not him', 'one leg', 'ON ONE LEG', 'i had already typed o7',
+      'delete the o7', 'physics said ok fine',
+    ],
+    cold: ['MONKA', 'close', 'almost funny', 'damn he saved it', 'so close to a fall'],
   },
-  save: { warm: ['HE SAVED IT', 'MONKA', 'HOW', 'OOOO', 'W save'], cold: ['close', 'MONKA'] },
-  thunk: { warm: ['IT FLIES', 'OOOO', 'WHAT A JUMP', 'AIR CHEESE', 'NAHH'], cold: ['nice jump', 'OOOO'] },
+  // A jump on the missing wedge.
+  thunk: {
+    warm: [
+      'OOOO', 'NAHH', 'IT FLIES', 'WHAT A JUMP', 'AIR CHEESE', 'BIG AIR', 'HE JUMPED ON THE THUNK',
+      'the cheese has wings', 'mouse in space', 'LOOK HOW HIGH', 'do they come down', 'tell my wife i saw this',
+      'cheese of steel',
+    ],
+    cold: ['OOOO', 'nice jump', 'ok that was high', 'ok i looked up'],
+  },
   reportedAloud: {
     warm: [
-      'he saw it', // builds.md section 4.4's chat line
-      'QA department of one', // builds.md section 4.4's chat line
-      'W catch',
-      'hesRight',
-      'mhm',
-      'he called it',
+      'hesRight', 'mhm', 'W catch',
+      'he saw it', 'QA department of one', // builds.md section 4.4's chat lines
+      'he called it', 'good eye', 'write it down claude', 'he is telling on it',
     ],
-    cold: ['mhm', 'ok', 'he saw it'],
+    cold: ['mhm', 'ok', 'he saw it', 'we saw it too'],
   },
   reportedKey: {
-    warm: ['filed', 'reported', 'QA andy', 'mhm', 'W'],
-    cold: ['mhm', 'ok'],
+    warm: [
+      'filed', 'mhm', 'W', 'hesRight', 'QA andy', 'got it', 'in the book', 'he wrote it up',
+      'ticket number one million', 'snitch',
+    ],
+    cold: ['mhm', 'ok', 'filed', 'took him a while'],
   },
   falseReport: {
     warm: [
+      '??', 'SCHIZO', 'HUH',
       'bro is seeing things', // builds.md section 4.1's chat line
-      'nothing happened HUH',
-      '??',
-      'SCHIZO',
-      'there is no bug LOL',
+      'nothing happened HUH', 'there is no bug LOL', 'what bug', 'WHERE', 'thats just the game',
+      'thats supposed to be like that', 'he reported the game',
     ],
-    cold: ['??', 'SCHIZO', 'HUH'],
-  },
-  stillBroken: {
-    warm: [
-      "it's still broken", // builds.md section 4.4's chat line
-      'still broken LOL',
-      'Classic',
-      'fixed btw Clueless',
-      'you filed it 5 minutes ago',
-    ],
-    cold: ['Classic', 'still broken', 'Aware'],
+    cold: ['??', 'SCHIZO', 'HUH', 'there is nothing there', 'ok paranoid'],
   },
   itsBack: {
     warm: [
-      "IT'S BACK",
-      'IT IS BACK LOL',
-      'Classic',
-      'fixed Clueless',
-      'the fix didnt hold',
-      'NAHH',
+      'Classic', 'NAHH', 'Clueless', "IT'S BACK", 'IT IS BACK LOL', 'fixed Clueless', 'the fix didnt hold',
+      'it said fixed', 'IT SAID IT WAS FIXED', 'he missed us', 'welcome back', 'fixed it (it was not)', 'claude lied',
+      'how do u fix it twice',
     ],
-    cold: ['Classic', 'Aware', "IT'S BACK"],
+    cold: ['Classic', 'Aware', "IT'S BACK", 'of course its back', 'again. ok'],
   },
   cleanFire: {
     warm: [
+      'Cinema', 'GOTY', 'AURA',
       'absolute cinema', // his verdict for a good result (research/prompts.md section 9, item 15)
-      'Cinema',
-      'this is actually fire',
-      'no bugs?? OOOO',
-      'GOTY',
-      'he actually cooked',
-      'AURA',
+      'this is actually fire', 'no bugs?? OOOO', 'he actually cooked',
       'holy cinema', // verbatim: research/prompts.md section 6 (chat on his screen)
+      'NOTHING BROKE', 'wait nothing broke', 'is this allowed to be good', 'ok thats a real game',
     ],
-    cold: ['ok thats good', 'Cinema', 'mhm'],
+    cold: ['Cinema', 'mhm', 'ok thats good', 'huh. good', 'ok i take it back'],
   },
   cleanSlop: {
     warm: [
-      "it's slop",
-      'slop',
-      'SLOP',
-      'it works but its mid',
-      'mid',
-      'Banger',
+      'slop', 'SLOP', 'mid', 'Banger', "it's slop", 'it works but its mid', 'works. somehow. barely',
+      'it passed. just', 'a C minus is a pass', 'dont look at it too long',
     ],
-    cold: ['slop', 'mid', 'Aware'],
+    cold: ['slop', 'mid', 'Aware', 'its fine i guess', 'ok it runs'],
   },
   trick: {
-    warm: ['{trick} OOOO', '{trick}', '+{points}', 'COMBO', 'CLEAN', 'OOOO', 'EZ'],
-    cold: ['{trick}', 'ok', 'mhm'],
+    warm: [
+      'COMBO', 'CLEAN', 'OOOO', 'EZ', '{trick}', '{trick} OOOO', '{TRICK}', '+{n}', '{n} POINTS', '{n} for that??',
+      'was that a {trick}', 'THATS A {TRICK}', 'he meant to do that', 'he did not mean to do that', 'clean landing',
+      'again AGAIN',
+    ],
+    cold: ['ok', 'mhm', '{trick}', '{n} points. ok', 'fine. a {trick}'],
   },
   crash: {
     warm: [
-      'RIP', // builds.md section 4.4's chat line
-      "insurance won't cover that", // builds.md section 4.4's chat line
-      'LOL',
-      'o7',
-      'Degloved',
-      'he cant drive OMEGALUL',
-      'LO',
+      'RIP', "insurance won't cover that", // builds.md section 4.4's chat lines
+      'LOL', 'o7', 'Degloved', 'LO', 'he cant drive OMEGALUL', 'BONK', 'WALL', 'the wall won', 'who put that there',
+      'he aimed for it', 'that will buff out', 'thats coming out of his pay', 'exchange numbers', 'airbags??',
+      'hello 911',
     ],
-    cold: ['o7', 'LOL', 'Classic'],
+    cold: ['o7', 'LOL', 'Classic', 'bonk', 'again', 'take his license'],
   },
   nearMiss: {
-    warm: ['MONKA', 'that was close', 'NAHH', 'OOOO', 'skill'],
-    cold: ['close', 'MONKA'],
-  },
-  stamp: {
-    warm: ['PLAYTESTED', 'stamped mhm', 'W QA', 'next feature', 'OOOO', 'EZ'],
-    cold: ['ok', 'mhm', 'next'],
+    warm: [
+      'MONKA', 'NAHH', 'OOOO', 'that was close', 'skill', 'paint got traded', 'i closed my eyes', 'HE SAW HIS LIFE',
+      'one coat of paint away',
+    ],
+    cold: ['MONKA', 'close', 'almost'],
   },
   published: {
     warm: [
-      'HE SHIPPED IT',
-      'GOTY',
-      'WE PLAYING TONIGHT',
-      'Cinema',
-      'OOOO',
-      'he actually did it',
-      'NAHH',
-      'from zero lines of code',
-      'BAND',
-      '{chemote}L',
+      'GOTY', 'Cinema', 'OOOO', 'NAHH', 'BAND', '{chemote}L', 'HE SHIPPED IT', 'WE PLAYING TONIGHT',
+      'he actually did it', 'from zero lines of code', 'ITS OUT', 'ITS LIVE', 'IM IN', 'im downloading',
+      'who else is in', 'I SEE THE MOUSE', 'my mouse fell off', 'im stuck on the wagon', 'servers??',
+      'he pressed the button', 'day one player btw',
     ],
-    cold: ['wait he shipped it?', 'OOOO', 'ok respect'],
+    cold: ['OOOO', 'wait he shipped it?', 'ok respect', 'ITS OUT??', 'ok im downloading it'],
   },
 }
 
+/**
+ * For ten seconds after the mouse falls, chat talks about nothing else: the best thing that can happen on a stream.
+ * {n} is how far it fell in metres, as the picture says it, {count} how often it has in this playtest.
+ */
+export const FALL_CHAT: Readonly<Record<'first' | 'any' | 'small' | 'big' | 'often', readonly string[]>> = {
+  first: [
+    'HE FELL', 'HE FELL OFF', '{n} METERS LMAO', '{n} METERS', '{n} meters down', 'o7 mouse', 'NOOOO THE MOUSE',
+    'MOUSE DOWN', 'cheese overboard', 'man down', 'there he goes', 'THERE HE GOES', 'and hes off', '{n} METERS. {n}',
+    'he let go', 'bye',
+  ],
+  any: [
+    'LOL', 'NAHH', 'o7', 'OMEGALUL', 'Degloved', 'LMAO', 'Classic', 'Aware', 'NOOO', 'the helmet LOL',
+    'thats why he has a helmet', 'BONK', 'the cheese landed on him', 'the cheese followed him', 'HE BOUNCED',
+    'he bounced off the wagon', 'AGAIN', 'do it again', 'CLIP IT', 'CLIP THAT', 'he waved on the way down',
+    'did he squeak', 'gravity 1 mouse 0', 'who leaned', 'YOU LEANED', 'we said left', 'i said RIGHT',
+    'nobody said jump', 'he held his helmet the whole way', 'rewind that', 'slow mo pls', 'is he ok', 'hes ok',
+    'he got up like nothing happened', 'the mouse is a professional', 'mouse lawyer here', 'and back up we go',
+    'skill issue', 'blame the cheese', 'it was the cheese', 'lag', 'sure. lag', 'my popcorn',
+    'thats going on the wall', 'see u at the bottom', 'he was so close', 'to what', 'to the top', 'he was not close',
+    'the way he just let go',
+  ],
+  small: [
+    '{n} meters thats nothing', 'thats a curb', 'little one', 'oops', 'he tripped', 'that one didnt count',
+    'warm up fall', 'he wanted to sit down', '{n} meters. the mouse didnt notice', 'he just stepped off',
+    'tiny fall tiny guy',
+  ],
+  big: [
+    'ALL THE WAY DOWN', 'all the way down LOL', '{n} METERS OF AIR', 'HE WAS FALLING FOR SO LONG',
+    'i had time to get a drink', 'HES STILL FALLING', 'he passed everything on the way', 'BYE MOUSE',
+    'BACK TO THE START', 'he saw all his old games on the way down', 'new record', 'thats the clip',
+    'everybody saw that', 'call his wife', 'does the mouse have insurance',
+  ],
+  often: [
+    'thats {count} now', 'fall number {count}', '{count} falls', 'he lives down there',
+    'at this point its a falling game', '{count} times the mouse has forgiven him', 'who had {count} falls',
+    'does the helmet have a warranty', '{count} and counting',
+  ],
+}
+
+/**
+ * For ten seconds after a playtest, chat talks about how it went. {n} is how far it got and {need} how far there was to
+ * go, in the build's own measure ({unit}); {sec} the seconds it took; {count} the falls and {bugs} the bugs written down.
+ */
+export const RESULT_CHAT: Readonly<
+  Record<'any' | 'made' | 'short' | 'quit' | 'bugs' | 'clean' | 'fell' | 'fuel' | 'storm' | 'nice', readonly string[]>
+> = {
+  any: [
+    'W', 'mhm', 'LOL', 'GG', 'Clueless', 'run it back', 'one more', 'again', 'my turn', 'ok fix it now',
+    'tell claude', 'give claude the news',
+  ],
+  made: [
+    'WW', 'EZ', 'OOOO', 'GOTY', 'HE DID IT', '{sec} SECONDS', 'done in {sec} seconds', '{sec} seconds is that good',
+    'world record (nobody else has played it)', 'HE BEAT HIS OWN GAME', 'he can beat his own game now',
+    'it can be done', 'ok now do it blindfolded', 'gg ez', 'i knew it. i did not know it', 'thats a pass', 'frame it',
+    'and nothing exploded',
+  ],
+  short: [
+    '{n} {UNIT} LMAO', '{n} of {need}', '{n} OUT OF {need}', '{n} {unit}. out of {need}', 'he ran out of time',
+    'TIME', 'so close (no)', 'he made the game and cant finish it', 'he cant beat his own game', 'its his OWN game',
+    'who made this so hard', 'he did', 'skill issue in his own game', '{need} is far tho', 'only {n}??',
+    'half a game half a man',
+  ],
+  quit: [
+    'he quit', 'he just left', 'rage quit', 'RAGE QUIT', 'HE PRESSED ESCAPE', 'escape escape escape', 'quitter',
+    'he quit his own game', 'the boss walked in',
+  ],
+  bugs: [
+    '{bugs} BUGS', '{bugs} bugs LOL', '{bugs} more for the list', 'he found {bugs}',
+    'thats a lot of homework for claude', 'write it down write it down', 'poor claude',
+  ],
+  clean: [
+    'no bugs??', 'NO BUGS', 'not one bug', 'it just worked', 'wait it worked', 'where are the bugs', 'theyre hiding',
+    'stamp it', 'tested W',
+  ],
+  fell: [
+    'fell {count} times', '{count} FALLS', '{count} falls and he calls it testing', 'the mouse wants a word',
+    'the mouse needs a day off', '{count} times. poor guy',
+  ],
+  fuel: ['out of gas LOL', 'OUT OF GAS', 'he forgot the gas', 'WE SAID GAS', 'should have left the tv', 'push it'],
+  storm: [
+    'THE STORM GOT HIM', 'the storm won', 'o7 family', 'o7 grandma', 'it just walked up to him', 'the storm says gg',
+  ],
+  nice: ['nice', 'NICE', 'nice'], // 69 of anything
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
-// One pool per named bug in builds.md section 2.3: what chat says when it shows. Lower case and short, the way chat
-// reports a bug before the streamer has.
+// One pool per named bug (builds/bugs.ts): what chat says when it shows, the way chat reports a bug before the streamer
+// has. The first three of each say what is wrong, and one of them is always said first.
 
 export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
+  // ---- the wagon
+  fuelBackwards: [
+    'the fuel is going UP', 'ITS MAKING GAS', 'fuel going up LOL', 'infinite gas', 'dont fix it', 'free gas',
+    'he solved it', 'the oil companies hate him', 'mhm', 'LOL', 'Clueless', '110 percent full', 'how full can it get',
+  ],
+  stopEverySecond: [
+    'another popup', 'IT OPENED AGAIN', 'the same card again', 'CLOSE IT', 'popup hell', 'LOL',
+    'the bridge is out again', 'HUH', 'NAHH', 'i said DETOUR', 'it asked him that already',
+    'its like calling my bank', 'would you like to accept cookies', 'pick the other one', 'he picked the other one',
+    'it didnt care',
+  ],
+  riverFloor: [
+    'we are underwater', 'HE IS DRIVING UNDER THE RIVER', 'the wagon is a submarine', 'who can breathe down there',
+    'NAHH', 'scuba DLC', 'LOL', 'Concerned', 'HUH', 'hi fish', 'hold ur breath chat', 'the oxen are fine with it',
+    'swim greg swim',
+  ],
+  // ---- the car
   fallThrough: [
-    'WHERE DID IT GO',
-    'the floor said no',
-    'NAHH',
-    'car went to the backrooms',
-    'its falling from the sky LOL',
-    'Degloved',
-    'void car',
-    'LOL',
-    'Aware',
+    'IT FELL THROUGH THE FLOOR', 'the floor said no', 'WHERE DID IT GO', 'NAHH', 'car went to the backrooms',
+    'its falling from the sky LOL', 'Degloved', 'void car', 'LOL', 'Aware', 'and its back', 'and its gone',
+    'trapdoor', 'who turned off the floor', 'every time??',
   ],
   wheelsOff: [
     'THE WHEELS LMAOOO', // builds.md section 4.4's chat line
-    'the wheels are free',
-    'LOL',
-    'its a sled now',
-    'make no mistakes btw',
-    'WHEELS',
-    'NAHH',
-    '@{ch} THE WHEELS',
+    'THE WHEELS CAME OFF', 'the wheels are leaving', 'the wheels are free', 'LOL', 'its a sled now',
+    'make no mistakes btw', 'NAHH', '@{ch} THE WHEELS', 'go get them', 'all four??', 'who tightened those',
+    'nobody tightened those', 'one of them is still rolling', 'run little wheel',
   ],
   hornStuck: [
-    'HONK',
-    'HONK HONK HONK',
-    'turn it off',
-    'my ears',
-    'Pointless honk boss',
-    'the horn is the main character',
-    'LOL',
-    '@{ch} the horn',
+    'HONK', 'the horn is stuck', 'HONK HONK HONK', 'turn it off', 'my ears', 'Pointless honk boss',
+    'the horn is the main character', 'LOL', '@{ch} the horn', 'my cat left the room', 'is he leaning on it',
+    'honking at who', 'honk', 'beep beep', 'he drives like my uncle',
   ],
   steerInverted: [
-    'left is right',
-    'he cant drive OMEGALUL',
-    'controls are backwards LOL',
-    'skill issue',
-    'HUH',
-    'other left',
-    'LO',
+    'left is right', 'the steering is backwards', 'controls are backwards LOL', 'he cant drive OMEGALUL',
+    'skill issue', 'HUH', 'other left', 'LO', 'he pressed left i saw it', 'turn the keyboard around',
+    'cross your hands', 'ok now think backwards',
   ],
   cameraStuck: [
-    'where is the car',
-    'bye car o7',
-    'camera stayed home',
-    'the car left without us',
-    'its a dot now',
-    'LOL',
-    'HUH',
-    'where did it go?',
+    'the camera stayed home', 'the car left without us', 'the camera isnt moving', 'where is the car', 'bye car o7',
+    'its a dot now', 'LOL', 'HUH', 'where did it go?', 'i can see it if i squint', 'cameraman quit', 'run after it',
+    'wave at the dot',
   ],
-  reverseOnly: ['it only goes backwards', 'beep beep beep', 'reverse car GOTY', 'LOL', 'moonwalk', 'HUH', 'Classic'],
+  reverseOnly: [
+    'it only goes backwards', 'ITS STUCK IN REVERSE', 'why is it reversing', 'beep beep beep', 'reverse car GOTY',
+    'LOL', 'moonwalk', 'HUH', 'Classic', 'just turn around then', 'the back is the front now',
+    'dad leaving the driveway',
+  ],
   hugeCar: [
-    'THE CAR IS A BUILDING',
-    'NAHH',
-    'its huge LOL',
-    'monster truck DLC',
-    'it clipped through everything',
-    'OOOO',
-    'LOL',
-    'is that the car??',
+    'THE CAR IS A BUILDING', 'WHY IS IT SO BIG', 'its huge LOL', 'NAHH', 'monster truck DLC',
+    'it clipped through everything', 'OOOO', 'LOL', 'is that the car??', 'where do u park that', 'what does it eat',
+    'the cones are gone. all of them', 'thats a cruise ship', 'zoom out ZOOM OUT',
   ],
+  // ---- the track
   gatesShuffled: [
-    'GATE 3/3 after one gate',
-    'he won already?',
-    'checkpoint roulette',
-    'Sus',
-    'world record Clueless',
-    'HUH',
-    'LOL',
+    'the gates are in the wrong order', 'it says 3/3 after one gate', 'checkpoint roulette', 'he won already?', 'Sus',
+    'world record Clueless', 'HUH', 'LOL', 'which one now', 'that one. no that one', 'the lap never ends',
+    'its a scavenger hunt',
   ],
-  iceRoad: ['ICE', 'holiday on ice', 'its skating', 'no grip LOL', 'Christmas update', 'WEEE', 'LOL'],
+  iceRoad: [
+    'THE ROAD IS ICE', 'its all ice', 'no grip LOL', 'holiday on ice', 'its skating', 'Christmas update', 'WEEE',
+    'LOL', 'in JULY', 'salt it', 'he is a hockey puck', 'steer into it', 'steer out of it', 'just enjoy it',
+  ],
   treeTrampoline: [
-    'THE TREE',
-    'trees are trampolines LOL',
-    'OOOO',
-    'yeeted by a tree',
-    'nature said no',
-    'NAHH',
-    'LOL',
+    'THE TREE THREW HIM', 'trees are trampolines LOL', 'yeeted by a tree', 'THE TREE', 'OOOO', 'nature said no',
+    'NAHH', 'LOL', 'do another tree', 'EVERY TREE', 'tree 1 car 0', 'what kind of tree is that', 'a strong one',
+    'he can see my house',
   ],
   timerHours: [
-    'lap time in hours LOL',
-    '41 hours',
-    'took him all day',
-    'HUH',
-    'slowest lap ever',
-    'LOL',
-    'Aware',
-    'hours??',
+    'the timer is in hours', 'lap time in hours LOL', 'its been 41 hours??', 'took him all day', 'HUH',
+    'slowest lap ever', 'LOL', 'Aware', 'pack a lunch', 'my shift is shorter', 'he left yesterday',
+    'is it a clock or a calendar',
   ],
-  cloudsFall: ['the sky is falling', 'CLOUDS', 'NAHH', 'cloud on the track LOL', 'weather DLC', 'Aware', 'LOL'],
+  cloudsFall: [
+    'the clouds are falling', 'THE SKY IS FALLING', 'a cloud fell on the track', 'CLOUDS', 'NAHH', 'weather DLC',
+    'Aware', 'LOL', 'theyre SOLID??', 'he hit a cloud', 'cumulus down', 'who was holding those up',
+    'theres one on the road',
+  ],
+  // ---- ramps and tricks
   bounceDoubles: [
+    'its bouncing higher every time', 'BOING', 'it wont stop bouncing',
     'TO THE MOON', // builds.md section 4.4's chat line
-    'BOING',
-    'its still going',
-    'orbit LOL',
-    'NAHH',
-    'see you in space o7',
-    'LOL',
-    'OOOO',
+    'its still going', 'orbit LOL', 'NAHH', 'see you in space o7', 'LOL', 'OOOO', 'boing boing BOING',
+    'the car is made of rubber', 'someone catch it', 'nasa on the phone',
   ],
-  gravityQuits: ['he ascended', 'GRAVITY QUIT', 'bye o7', 'its floating', 'no gravity Aware', 'OOOO', 'LOL', 'NAHH'],
-  spinForever: ['BEYBLADE', 'its spinning', 'LOL', 'dizzy', 'fidget car', 'make it stop', 'NAHH'],
+  gravityQuits: [
+    'GRAVITY QUIT', 'its floating away', 'there is no gravity', 'he ascended', 'bye o7', 'no gravity Aware', 'OOOO',
+    'LOL', 'NAHH', 'tie a string to it', 'is it coming back', 'no', 'raptured', 'he left us',
+  ],
+  spinForever: [
+    'it wont stop spinning', 'BEYBLADE', 'why is it still spinning', 'its spinning', 'LOL', 'dizzy', 'fidget car',
+    'make it stop', 'NAHH', 'im going to be sick', 'let it rip', 'the driver threw up', 'you spin me round',
+  ],
   scoreNegative: [
-    'MINUS',
-    '-582 LOL',
-    'tricks are taxed',
-    'he is in debt',
-    'HUH',
-    'LOL',
-    'Aware',
+    'the score is going DOWN', 'MINUS', 'he is losing points for tricks', 'tricks are taxed', 'he is in debt', 'HUH',
+    'LOL', 'Aware', 'do less', 'if he does nothing he wins', 'like my bank account', 'worst in the world literally',
   ],
   everythingKickflip: [
-    'KICKFLIP',
-    'every trick is a kickflip LOL',
-    'that was a barrel roll',
-    'kickflip again',
-    'Classic',
-    'LOL',
-    'HUH',
+    'every trick is a kickflip LOL', 'it says kickflip again', 'that was NOT a kickflip', 'KICKFLIP',
+    'that was a barrel roll', 'Classic', 'LOL', 'HUH', 'breathing? kickflip', 'parking? kickflip',
+    'it knows one word', 'ok do a kickflip then',
   ],
-  landingExplodes: ['BOOM', 'it exploded', 'NAHH', 'it put itself back together LOL', 'Degloved', 'LOL', 'OOOO'],
+  landingExplodes: [
+    'IT EXPLODES WHEN IT LANDS', 'IT EXPLODED', 'the landing blew it up', 'BOOM', 'NAHH',
+    'it put itself back together LOL', 'Degloved', 'LOL', 'OOOO', 'just dont land', 'stay in the air',
+    'who packed that car', 'action movie car', 'and its fine again',
+  ],
+  // ---- the family trip
   familyCubes: [
-    'the family is cubes',
-    'grandma is a cube',
-    'cube family LOL',
-    'placeholder family',
-    'they stick out the roof',
-    'HUH',
-    'LOL',
-    'Concerned',
+    'the family is cubes', 'WHY ARE THEY CUBES', 'grandma is a cube', 'cube family LOL', 'placeholder family',
+    'they stick out the roof', 'HUH', 'LOL', 'Concerned', 'which cube is mom', 'the small one is the kid',
+    'hello father cube', 'minecraft roadtrip', 'theyre happy tho',
   ],
   grandmaRoof: [
     'GRANDMA ON THE ROOF', // builds.md section 4.4's chat line
-    'TPOSE',
-    'SHE FELL OFF',
-    'grandma o7',
-    'she is waving LOL',
-    'NAHH',
-    'go back for her',
-    'LOL',
-    '@{ch} GRANDMA',
-  ],
-  fuelBackwards: [
-    'infinite gas',
-    'fuel going up LOL',
-    'it makes gas',
-    'dont fix it',
-    'free gas',
-    'mhm',
-    'LOL',
-    'Clueless',
+    'WHY IS GRANDMA ON THE ROOF', 'grandma is T-posing on the car', 'TPOSE', 'SHE FELL OFF', 'grandma o7',
+    'she is waving LOL', 'NAHH', 'go back for her', 'LOL', '@{ch} GRANDMA', 'she wanted the window seat',
+    'aerodynamic', 'does she know', 'she knows', 'is that legal', 'hold on grandma', 'shes holding on to nothing',
   ],
   dogDriving: [
-    'THE DOG IS DRIVING',
-    'dog has a license?',
-    'W dog',
-    'better driver than {ch}',
-    'LOL',
-    'dad in the back LOL',
-    'NAHH',
-    'OOOO',
-    'who gave the dog the keys?',
+    'THE DOG IS DRIVING', 'why is the dog driving', 'thats a dog at the wheel', 'dog has a license?', 'W dog',
+    'better driver than {ch}', 'LOL', 'dad in the back LOL', 'NAHH', 'OOOO', 'who gave the dog the keys?',
+    'he signals tho', 'good boy good lane change', 'let him drive', 'follow that squirrel',
   ],
-  stopEverySecond: ['another popup', 'CLOSE IT', 'popup hell', 'LOL', 'the bridge is out again', 'HUH', 'NAHH'],
-  riverFloor: ['we are underwater', 'who can breathe down there', 'NAHH', 'scuba DLC', 'LOL', 'Concerned', 'HUH'],
-  cargoYeet: ['YEET', 'there goes the TV', 'packing was pointless', 'the stuff left', 'LOL', 'Degloved', 'NAHH'],
-  fogWall: [
-    'is my stream frozen',
-    'cant see',
-    'grey screen',
-    'driving blind',
-    'HUH',
-    'fog of war LOL',
-    'Concerned',
-    'MONKA',
-    '@{ch} FOG',
+  cargoYeet: [
+    'everything flew out', 'THERE GOES THE LUGGAGE', 'the trunk is empty now', 'YEET', 'there goes the TV',
+    'packing was pointless', 'LOL', 'Degloved', 'NAHH', 'he packed for ten minutes', 'someone got a free lamp',
+    'the road is a garage sale', 'close the trunk',
   ],
   familyInTrunk: [
-    'THEY ARE IN THE TRUNK',
+    'THEY ARE IN THE TRUNK', 'he packed the FAMILY', 'the seats are empty LOL',
     // his words, verbatim as quoted (research/timeline.md, moment 53)
     'family members go into the seats, not the trunks',
-    'NAHH',
-    'the seats are empty LOL',
-    'Concerned',
-    'HUH',
-    'LOL',
+    'NAHH', 'Concerned', 'HUH', 'LOL', 'call someone', 'is mom sideways', 'the kid fits tho', 'this is a crime scene',
+  ],
+  tapeBall: [
+    'the car is just tape now', 'ITS A BALL OF TAPE', 'why is it all tape', 'more tape', 'held together by tape',
+    'LOL', 'OOOO', 'NAHH', 'one more layer', 'is the family in there', 'unwrap it', 'thats how i fix things too',
+    'mummy car',
+  ],
+  fogWall: [
+    'i cant see anything', 'its just fog', 'the whole screen is grey', 'is my stream frozen', 'driving blind', 'HUH',
+    'fog of war LOL', 'Concerned', 'MONKA', '@{ch} FOG', 'wipers', 'turn the lights on', 'open a window',
+    'he is driving by smell',
   ],
   stormAhead: [
-    'its coming from the front',
-    'wrong way storm',
-    'MONKA',
-    'turn around',
-    'HUH',
-    'storm said hi',
-    'NAHH',
-    'LOL',
+    'the storm is in FRONT', 'its coming from the front', 'wrong way storm', 'MONKA', 'turn around', 'HUH',
+    'storm said hi', 'NAHH', 'LOL', 'he is driving INTO it', 'it took a shortcut', 'ok now reverse',
+    'we were running from that',
   ],
-  rainUp: ['the rain is going up', 'reverse rain', 'HUH', 'Aware', 'its fine', 'NAHH', 'LOL', 'is it raining up??'],
-  tapeBall: ['tape ball', 'the car is just tape now', 'LOL', 'more tape', 'held together by tape', 'OOOO', 'NAHH'],
-  cubeWheel: ['IT IS A CUBE', 'square cheese', 'THUD THUD THUD', 'minecraft cheese', 'LOL', 'NAHH', 'why does it still roll'],
-  cheeseShrinks: ['its getting smaller', 'who is eating it', 'tiny cheese', 'LOL', 'HUH'],
-  mouseMissing: ['where is the mouse', 'NO MOUSE', 'the cheese is driving', 'he deleted the mouse', 'HUH', 'LOL', 'ghost mouse'],
-  mouseWalks: ['he just walks LOL', 'mouse said no', 'he left the cheese', 'walking simulator', 'NAHH', 'faster than the cheese'],
-  mouseGiant: ['BIG MOUSE', 'thats a capybara', 'LOL', 'poor cheese', 'NAHH'],
-  cannotFall: ['fall already', 'it cant fall', 'so safe', 'Wokege', 'HUH'],
-  tipsAlone: ['it just fell', 'he did nothing', 'LOL', 'tired cheese', 'HUH'],
-  jumpGone: ['where is the jump', 'he deleted jumping', 'JUMP', 'LOL', 'HUH'],
-  moonJump: ['cheese moon', 'bye mouse o7', 'NAHH', 'OOOO', 'LOL'],
-  flamingos: ['FLAMINGOS', 'why is it pink', 'who did this', 'LOL', 'HUH'],
-  carLoose: ['THE CAR', 'it survived', 'he deleted the car btw', 'LOL', 'NAHH'],
-  controlsFlip: ['left is right', 'other left', 'HUH', 'skill issue', 'LOL'],
-  cameraInside: ['we are in the cheese', 'cheese cam', 'HUH', 'LOL', 'is my stream yellow'],
-  squeakLoop: ['SQUEAK', 'my ears', 'make it stop', 'squeak squeak squeak', 'LOL'],
-  oldBuildOpens: ['wrong game', 'THE CAR GAME', 'he brought it back', 'LOL', 'HUH'],
+  rainUp: [
+    'the rain is going up', 'ITS RAINING UPWARDS', 'why is the rain going up', 'reverse rain', 'HUH', 'Aware',
+    'its fine', 'NAHH', 'LOL', 'umbrella on ur shoes', 'the clouds are refilling', 'wet from below', 'australia mode',
+  ],
+  // ---- the mouse
+  cubeWheel: [
+    'THE CHEESE IS A CUBE', 'WHY IS IT A CUBE', 'the wheel is square', 'square cheese', 'THUD THUD THUD',
+    'minecraft cheese', 'LOL', 'NAHH', 'why does it still roll', 'IT STILL ROLLS', 'thats a die', 'roll a six',
+    'corners. on a wheel', 'thud', 'he has no idea its a cube', 'my back hurts looking at it',
+    'the mouse didnt sign up for corners', 'feta', 'who told it cube', 'his poor knees',
+  ],
+  cheeseShrinks: [
+    'the cheese is getting smaller', 'ITS SHRINKING', 'the cheese is shrinking', 'who is eating it', 'tiny cheese',
+    'LOL', 'HUH', 'hes standing on a coin', 'IS HE EATING IT', 'a babybel now', 'soon its a crumb', 'crumb',
+    'hurry up before its gone', 'the diet', 'he can hold it now', 'pocket cheese',
+  ],
+  mouseMissing: [
+    'WHERE IS THE MOUSE', 'there is no mouse', 'the mouse is missing', 'NO MOUSE', 'the cheese is driving',
+    'he deleted the mouse', 'HUH', 'LOL', 'ghost mouse', 'IT SAYS MOUSE IS MISSING', 'have u seen this mouse',
+    'put up posters', 'self driving cheese', 'mouse called in sick', 'best game about cheese',
+    'just a wheel on a hill', 'he quit', 'come home mouse', 'who is steering',
+  ],
+  mouseWalks: [
+    'HE GOT OFF', 'the mouse is walking', 'he just walks LOL', 'mouse said no', 'he left the cheese',
+    'walking simulator', 'NAHH', 'faster than the cheese', 'he is done with the cheese', 'HES FASTER ON FOOT',
+    'why did we need the cheese', 'the cheese is confused', 'wait for the cheese', 'poor cheese',
+    'he forgot something at the top', 'employee left the building', 'come back you live there', 'he has legs??',
+    'honestly smart', 'get back on', 'GET BACK ON THE CHEESE',
+  ],
+  mouseGiant: [
+    'THE MOUSE IS HUGE', 'WHY IS HE SO BIG', 'BIG MOUSE', 'thats a capybara', 'LOL', 'poor cheese', 'NAHH',
+    'what did he eat', 'not the cheese apparently', 'thats a bear', 'the cheese cant breathe',
+    'he ate the last mouse', 'OOOO he could just step over it', 'who feeds him',
+  ],
+  cannotFall: [
+    'it cant fall', 'he is glued on', 'its sideways and nothing happens', 'fall already', 'so safe', 'Wokege', 'HUH',
+    'we came for the falling', 'lean more', 'LEAN MORE', 'he is completely sideways', 'boring mouse',
+    'bring back falling', 'spider mouse', 'its just a train now', 'FALL', 'training wheels',
+  ],
+  tipsAlone: [
+    'it just fell over', 'HE DIDNT TOUCH IT', 'it falls by itself', 'he did nothing', 'LOL', 'tired cheese', 'HUH',
+    'he was STANDING there', 'a ghost pushed him', 'wind', 'it fainted', 'sleepy cheese', 'dont even look at it',
+    'timber', 'same honestly', 'not his fault for once',
+  ],
+  jumpGone: [
+    'the jump is gone', 'HE CANT JUMP', 'where is the jump', 'he deleted jumping', 'JUMP', 'LOL', 'HUH',
+    'read the sign', 'IT SAYS CLAUDE REMOVED IT', '"could not make it" LMAO', 'claude just gave up',
+    'relatable claude', 'press space harder', 'just go around', 'there is no around', 'who removes JUMPING',
+    'signed. claude',
+  ],
+  moonJump: [
+    'HE WENT TO SPACE', 'he is not coming down', 'the jump goes to the moon', 'cheese moon', 'bye mouse o7', 'NAHH',
+    'OOOO', 'LOL', 'the moon is cheese he is going home', 'HOME', 'one small step for mouse', 'houston',
+    'he jumped over the whole game', 'can he see the top from there', 'thats one way up',
+    'who gave him that much leg',
+  ],
+  flamingos: [
+    'FLAMINGOS', 'WHY ARE THERE FLAMINGOS', 'there are flamingos everywhere', 'why is it pink', 'who did this', 'LOL',
+    'HUH', 'florida update', 'it was asked to TEST it', 'claude went shopping', 'keep them', 'KEEP THEM',
+    'theyre looking at him', 'one of them moved', 'none of them moved', 'my grandmas garden', 'nice touch actually',
+    'how many are there', 'too many', 'not enough',
+  ],
+  carLoose: [
+    'THE CAR IS STILL IN THERE', 'WHY IS THERE A CAR', 'thats the old car', 'THE CAR', 'it survived',
+    'he deleted the car btw', 'LOL', 'NAHH', 'who is driving it', 'NOBODY IS DRIVING IT', 'the car wants revenge',
+    'he deleted it and it lived', 'run mouse', 'hi car', 'we missed u car', 'the box is back',
+    'it came for the cheese', 'you cant kill the car game',
+  ],
+  controlsFlip: [
+    'left is right now', 'the controls flipped', 'the camera turned around', 'other left', 'HUH', 'skill issue',
+    'LOL', 'which way is up', 'turn the chair around', 'he pressed left. i was there', 'use a mirror',
+    'the camera is drunk', 'ok who moved the camera', 'now its left again',
+  ],
+  cameraInside: [
+    'WE ARE INSIDE THE CHEESE', 'the camera is in the cheese', 'why is everything yellow', 'cheese cam', 'HUH', 'LOL',
+    'is my stream yellow', 'its roomy', 'so thats what it looks like', 'smells good in here',
+    'the holes go all the way through', 'cheese pov', 'im the cheese now', 'let us OUT',
+    'somebody eat us out of here',
+  ],
+  squeakLoop: [
+    'SQUEAK', 'it wont stop squeaking', 'THE SQUEAK IS STUCK', 'my ears', 'make it stop', 'squeak squeak squeak',
+    'LOL', 'oil the mouse', 'my dog is losing it', 'my dog is looking for it', 'one squeak forever',
+    'is that the mouse or the chair', 'mute', 'turn it up', 'who said turn it up', 'the song of the year',
+  ],
+  oldBuildOpens: [
+    'THATS THE CAR GAME', 'it opened the old game', 'WRONG GAME', 'he brought it back', 'LOL', 'HUH', 'THE BOX',
+    'hi box', 'did he undo everything', 'we time traveled', 'its just visiting', 'speed = 4.5 again',
+    'say hi and close it', 'and gone',
+  ],
   pauseSoftlock: [
-    'its frozen',
-    'softlocked LOL',
-    'he paused it forever',
-    'Aware',
-    'restart it',
-    'HUH',
-    'LOL',
-    'Classic',
+    'the pause menu wont close', 'its frozen', 'softlocked LOL', 'he paused it forever', 'Aware', 'restart it', 'HUH',
+    'LOL', 'Classic', 'this is the game now', 'press escape', 'he IS pressing escape', 'cozy menu game',
+    'the mouse is on break',
   ],
 }
 
@@ -1872,117 +1975,78 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
 // Bursts: one token, posted by many chatters within a few seconds. Most messages in a wave are the bare token
 // (research/chat.md: only 3.4% of messages repeat a phrase), so the emote waves repeat at most twice. FASTER is the
 // bored chat's signature: in the slowest hour of the arc, FASTER was 8% of all messages and boredom words 3.4%
-// (research/chat.md, measured).
+// (research/chat.md, measured). While one of the big moments owns chat its own emotes run in waves (feed.ts).
 
 export const BURSTS: readonly Burst[] = [
   // The bored and leaving signatures.
-  { id: 'faster', tokens: ['FASTER'], repeat: [1, 3], cues: ['bored', 'slowAgents', 'deadAir', 'leaving'] },
+  { id: 'faster', tokens: ['FASTER'], repeat: [1, 3], cues: ['bored', 'slowAgents', 'deadAir', 'leaving', 'shipIt'] },
   {
     id: 'waiting',
-    tokens: ['FASTER clauding WERE WAITING'], // verbatim, repeated in one message: chat.md, log 12-12 00:00:17 (x10)
-    repeat: [1, 3],
-    cues: ['slowAgents', 'deadAir'],
+    tokens: ['FASTER', 'FASTER clauding WERE WAITING'], // verbatim: chat.md, log 12-12 00:00:17 (x10)
+    repeat: [1, 2],
+    cues: ['slowAgents'],
   },
   {
     id: 'tiredBoss',
-    tokens: ['Pointless im tired boss', 'Pointless sorry boss'], // verbatim: chat.md, logs 12-10 02:16:07, 03:40:45
-    repeat: [1, 2],
+    tokens: [
+      'Pointless', 'Pointless im tired boss', 'Pointless sorry boss',
+    ], // verbatim: chat.md, logs 12-10 02:16:07, 03:40:45
+    repeat: [1, 1],
     cues: ['slowAgents', 'workersOnBreak'],
   },
   { id: 'sleep', tokens: ['zzz', 'Wokege', 'Bedge', 'ResidentSleeper'], repeat: [1, 2], cues: ['bored', 'leaving'] },
-  { id: 'what', tokens: ['??', '???', 'HUH'], repeat: [1, 1], cues: ['deadAir', 'bored', 'gachaIdle'] },
-  { id: 'deadStream', tokens: ['dead stream'], repeat: [1, 1], cues: ['leaving'] },
+  { id: 'what', tokens: ['??', '???', 'HUH'], repeat: [1, 1], cues: ['deadAir', 'bored'] },
   { id: 'salute', tokens: ['o7'], repeat: [1, 2], cues: ['leaving', 'death', 'streamEnd'] },
-  { id: 'gambaDemand', tokens: ['GAMBA', 'SPIN'], repeat: [1, 2], cues: ['gachaIdle', 'bored'] },
-  { id: 'afk', tokens: ['AFK?', 'wake up'], repeat: [1, 1], cues: ['autopilot'] },
+  { id: 'gambaDemand', tokens: ['GAMBA', 'SPIN'], repeat: [1, 2], cues: ['bored'] },
 
   // Claude.
-  { id: 'jarvis', tokens: ['JARVIS'], repeat: [1, 2], cues: ['cooking'] },
+  { id: 'jarvis', tokens: ['JARVIS', 'clauding'], repeat: [1, 2], cues: ['cooking', 'streamStart'] },
   { id: 'letHimCook', tokens: ['LETHIMCOOK', 'MEGA COOKING'], repeat: [1, 2], cues: ['cooking'] },
   {
-    id: 'claudingTime',
-    tokens: ['clauding ITS TIME'], // verbatim, repeated 9 times in one message: chat.md, log 12-11 04:17:33 (x36)
-    repeat: [2, 9],
-    cues: ['streamStart', 'cooking'],
-  },
-  {
     id: 'tokenTerrorist',
-    tokens: ['TOKEN TERRORIST OMEGALUL'], // verbatim, repeated 4 times in one message: chat.md, log 12-10 04:07:53
-    repeat: [1, 4],
-    cues: ['fastMode', 'burnRecord'],
+    tokens: ['OMEGALUL', 'TOKEN TERRORIST OMEGALUL'], // verbatim: chat.md, log 12-10 04:07:53
+    repeat: [1, 1],
+    cues: ['burnRecord'],
   },
   { id: 'aware', tokens: ['Aware'], repeat: [1, 1], cues: ['burnRecord', 'bigLoss', 'escapeMyOwner'] },
-  {
-    id: 'heckler',
-    tokens: ['HECKLER Alarm'], // verbatim, repeated: chat.md, log 12-12 05:10:34 (x11)
-    repeat: [1, 4],
-    cues: ['heckler'],
-  },
   // verbatim: chat.md (x5)
-  { id: 'escape', tokens: ['Aware HOW TO ESCAPE MY OWNER'], repeat: [1, 1], cues: ['escapeMyOwner'] },
-  {
-    id: 'offBreak',
-    tokens: ['OFF BREAK LETS GOOOOOOOOOOOOO'], // verbatim: chat.md, log 12-10 04:42:22
-    repeat: [1, 1],
-    cues: ['workersOnBreak'],
-  },
+  { id: 'escape', tokens: ['Aware', 'Aware HOW TO ESCAPE MY OWNER'], repeat: [1, 1], cues: ['escapeMyOwner'] },
 
   // Gacha Gamblor and Deadwatch.
-  // A bet up also draws OOOO: the bigBet burst's GAMBA asks for a ball, which chat does not ask for broke (LINE_NEEDS).
   {
     id: 'oooo',
     tokens: ['OOOO'],
     repeat: [1, 2],
     cues: ['bigWin', 'jackpot', 'tierUp', 'multikill', 'firstLook', 'betUp'],
   },
-  { id: 'maxwin', tokens: ['MAXWIN', 'OOOO MAXWIN'], repeat: [1, 2], cues: ['jackpot'] }, // OOOO MAXWIN verbatim (x32)
+  { id: 'maxwin', tokens: ['MAXWIN'], repeat: [1, 2], cues: ['jackpot'] },
   { id: 'scream', tokens: ['SOYSCREAM'], repeat: [1, 2], cues: ['jackpot', 'bigWin'] },
   { id: 'bigBet', tokens: ['GAMBA'], repeat: [1, 2], cues: ['betUp'] },
   { id: 'noooo', tokens: ['NOOOO', 'NAHH'], repeat: [1, 1], cues: ['nearMiss', 'bigLoss'] },
-  { id: 'ez', tokens: ['EZ Clap', 'EZ'], repeat: [1, 2], cues: ['multikill'] },
-  { id: 'lol', tokens: ['LOL', 'LO', 'OMEGALUL'], repeat: [1, 2], cues: ['death', 'gag', 'bigLoss'] },
-  { id: 'deadwatchBack', tokens: ['DEADWATCH', 'DEADWATCH OOOO', 'FINALLY'], repeat: [1, 2], cues: ['deadwatchBack'] },
+  { id: 'ez', tokens: ['EZ', 'EZ Clap'], repeat: [1, 2], cues: ['multikill'] },
+  { id: 'lol', tokens: ['LOL', 'LO', 'OMEGALUL'], repeat: [1, 2], cues: ['death', 'gag', 'bigLoss', 'fall'] },
+  { id: 'deadwatchBack', tokens: ['DEADWATCH', 'FINALLY', 'OOOO'], repeat: [1, 2], cues: ['deadwatchBack'] },
 
   // The game's builds.
-  { id: 'nahh', tokens: ['NAHH'], repeat: [1, 2], cues: ['gag', 'explosion'] },
-  { id: 'clipIt', tokens: ['CLIP IT'], repeat: [1, 1], cues: ['jackpot', 'gag', 'escapeMyOwner'] },
-  { id: 'itsBack', tokens: ["IT'S BACK"], repeat: [1, 2], cues: ['itsBack'] },
+  { id: 'nahh', tokens: ['NAHH'], repeat: [1, 2], cues: ['gag', 'explosion', 'fall'] },
+  { id: 'fell', tokens: ['o7', 'LOL', 'NOOOO'], repeat: [1, 1], cues: ['fall'] },
+  { id: 'itsBack', tokens: ['Classic', 'Clueless'], repeat: [1, 1], cues: ['itsBack'] },
   { id: 'cinema', tokens: ['Cinema'], repeat: [1, 2], cues: ['firstLook', 'published'] },
-  { id: 'goty', tokens: ['GOTY'], repeat: [1, 2], cues: ['firstLook', 'tierUp', 'published'] },
-  { id: 'shipIt', tokens: ['SHIP IT'], repeat: [1, 3], cues: ['published'] },
+  { id: 'goty', tokens: ['GOTY'], repeat: [1, 2], cues: ['firstLook', 'tierUp', 'published', 'shipIt'] },
+  { id: 'publish', tokens: ['PUBLISH'], repeat: [1, 2], cues: ['shipIt'] },
 
   // Talking, viewers and money.
   { id: 'how', tokens: ['HOW'], repeat: [1, 2], cues: ['twoTrack'] },
-  { id: 'ww', tokens: ['WW', 'W'], repeat: [1, 2], cues: ['shoutout', 'giftBomb', 'guestsLeave'] },
+  { id: 'ww', tokens: ['WW', 'W'], repeat: [1, 2], cues: ['shoutout', 'giftBomb', 'guestsLeave', 'guestsArrive'] },
   { id: 'love', tokens: ['{chemote}L'], repeat: [1, 2], cues: ['giftBomb', 'shoutout'] },
   { id: 'band', tokens: ['BAND'], repeat: [1, 2], cues: ['hypeTrain', 'raid', 'jackpot'] },
-  { id: 'raid', tokens: ['RAID OOOO', 'welcome raiders'], repeat: [1, 1], cues: ['raid'] },
+  { id: 'raid', tokens: ['BAND', 'waga'], repeat: [1, 1], cues: ['raid'] },
   { id: 'ignored', tokens: ['NAHH', 'SAJ'], repeat: [1, 1], cues: ['rainbowIgnored'] },
   { id: 'scam', tokens: ['SCAM'], repeat: [1, 2], cues: ['scam'] },
   { id: 'sixSeven', tokens: ['67'], repeat: [1, 1], cues: ['streamStart', 'hypeTrain'] }, // a number meme (x1,396)
-
-  // The guests.
-  {
-    id: 'overlords',
-    tokens: ['WW OVERLORDS'], // verbatim: chat.md, log 12-13 23:39:53 (x40)
-    repeat: [1, 2],
-    cues: ['guestsArrive'],
-  },
+  { id: 'overlords', tokens: ['PagMan', 'OOOO'], repeat: [1, 2], cues: ['guestsArrive'] },
   { id: 'o7', tokens: ['o7'], repeat: [1, 3], cues: ['guestsLeave'] },
-
-  // Before and after.
-  {
-    id: 'goLive',
-    tokens: ['FASTER GO LIVE IM BORED'], // verbatim: chat.md, log 12-11 22:00:51 (x16)
-    repeat: [1, 1],
-    cues: ['streamStart'],
-  },
-  {
-    id: 'paceMan',
-    tokens: ['PaceMan ITS TIME'], // verbatim: chat.md, Dec 7 (x37)
-    repeat: [1, 1],
-    cues: ['streamStart'],
-  },
+  { id: 'paceMan', tokens: ['PaceMan', 'waga'], repeat: [1, 2], cues: ['streamStart'] },
 ]
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1999,7 +2063,7 @@ export const ASKS: readonly AskDef[] = [
     text: 'black screen??',
     keywords: ['screen', 'one sec', 'setting up'],
     wants: 'anything',
-    replies: ['black? chat the car is grey', 'one sec chat, setting up', 'screen is coming, relax'],
+    replies: ['black? chat I take it with milk', 'one sec chat, setting up', 'screen is coming, relax'],
     wrong: 0,
   },
   {
@@ -2018,7 +2082,7 @@ export const ASKS: readonly AskDef[] = [
     about: 'empty',
     text: 'what are we doing today',
     keywords: ['car', 'game', 'vibe', 'coding', 'gacha'],
-    replies: ['vibe coding a car game chat', 'we cook, we gamble, we ship', "doing? I'm doing great chat, thank you"],
+    replies: ['vibe coding my game chat', 'we cook, we gamble, we ship', "doing? I'm doing great chat, thank you"],
     wrong: 2,
   },
 
@@ -2065,7 +2129,7 @@ export const ASKS: readonly AskDef[] = [
     text: '@{ch} is this machine rigged',
     keywords: ['rigged', 'fair', 'luck', 'unlucky'],
     replies: [
-      'rigged? the car is rigged to explode, yes',
+      'rigged? like a ship? no ships today chat',
       "it's not rigged, I'm just unlucky",
       "everything is rigged chat, that's life",
     ],
@@ -2185,7 +2249,9 @@ export const ASKS: readonly AskDef[] = [
     about: 'deadwatch',
     text: '@{ch} whats ur sens',
     keywords: ['sens', 'sensitivity', 'dpi', 'mouse'],
-    replies: ['low sens chat, arm aimer', 'sense? chat I have no sense, I bet a hundred a ball', 'same sens since forever'],
+    replies: [
+      'low sens chat, arm aimer', 'sense? chat I have no sense, I bet a hundred a ball', 'same sens since forever',
+    ],
     wrong: 1,
   },
   {
@@ -2282,9 +2348,9 @@ export const ASKS: readonly AskDef[] = [
     text: '@{ch} what are you building',
     keywords: ['car', 'driving', 'roblox', 'game'],
     replies: [
-      'a Roblox car game chat, driving',
+      'a Roblox game chat, the good one',
       "building? this is a house chat, not a building",
-      'a car game. the best one ever made',
+      'a game. the best one ever made',
     ],
     wrong: 1,
   },
@@ -2329,7 +2395,9 @@ export const ASKS: readonly AskDef[] = [
     about: 'code',
     text: 'U didnt even test car', // verbatim: research/chat.md, log 12-10 04:06:49
     keywords: ['test', 'playtest', 'tested', 'drive'],
-    replies: ['test? I passed every test chat, genius', 'I press Play and drive it chat, watch', 'we test it live, on stream'],
+    replies: [
+      'test? I passed every test chat, genius', 'I press Play and drive it chat, watch', 'we test it live, on stream',
+    ],
     wrong: 0,
   },
   {
@@ -2444,11 +2512,11 @@ export const ASKS: readonly AskDef[] = [
     kind: 'question',
     about: 'game',
     text: 'whats the game called',
-    keywords: ['called', 'name', 'last exit', 'vibeslop'],
+    keywords: ['called', 'name', 'big cheese', 'vibeslop'],
     replies: [
       'the folder says VIBESLOP chat',
       'called? nobody called chat, check the inbox',
-      "it's gonna be Last Exit",
+      "it has a name. nobody is ready for it",
     ],
     wrong: 1,
   },
@@ -2495,7 +2563,7 @@ export const ASKS: readonly AskDef[] = [
     keywords: ['multiplayer', 'friends', 'online', 'solo'],
     replies: [
       'single player first chat, then friends',
-      'four seats chat, bring friends',
+      'bring friends chat, they can watch',
       'multi? yeah I want to multi PC my PC',
     ],
     wrong: 2,
@@ -2508,7 +2576,7 @@ export const ASKS: readonly AskDef[] = [
     keywords: ['favorite', 'part', 'fun', 'cars'],
     replies: [
       'favorite cart? the shopping one chat',
-      'the cars chat, always the cars',
+      'the part where it works chat',
       'the fun part is coming chat',
     ],
     wrong: 0,
@@ -2606,7 +2674,7 @@ export const ASKS: readonly AskDef[] = [
     keywords: ['welcome', 'vibe', 'coding', 'game'],
     replies: [
       'first? we are first on the charts chat, yes',
-      'welcome in, we vibe code a car game',
+      'welcome in, we vibe code a game',
       'welcome. I yell, robots build. that is it',
     ],
     wrong: 0,
@@ -2637,7 +2705,7 @@ export const ASKS: readonly AskDef[] = [
     text: 'FACECAM',
     keywords: ['cam', 'face', 'here'],
     wants: 'cam',
-    replies: ['face? the car has no face chat. yet', 'the face is right there chat', 'you want the face? here'],
+    replies: ['face? the game has no face chat. yet', 'the face is right there chat', 'you want the face? here'],
     wrong: 0,
   },
   {
@@ -2655,137 +2723,83 @@ export const ASKS: readonly AskDef[] = [
 /** Chat's reaction once an ask closes. */
 export const ASK_OUTCOME_CHAT: Readonly<Record<AskOutcome, readonly string[]>> = {
   answered: [
+    'W', 'hesRight', 'mhm',
     'he read it',
     'he read my comment holy', // verbatim: research/chat.md, log 12-10 08:05:43
-    'W',
-    'hesRight',
-    'mhm',
-    'he answered OOOO',
-    'chat he reads',
+    'he answered OOOO', 'chat he reads', 'ok good answer', 'thats not an answer but ok', 'he sees us', 'HE SAW IT',
+    'type something fast hes reading', 'my question was better', 'answer mine', 'next question', 'HE READS CHAT',
   ],
   misread: [
+    'HUH', 'LOL', 'what', 'Classic',
     'he didnt read it', // stream.md section 7's chat line
-    'thats not what he asked LOL',
-    'HUH',
-    'reading comprehension',
-    'LOL',
-    'what',
-    'Classic',
+    'thats not what he asked LOL', 'reading comprehension',
     'read dumbass', // verbatim: research/prompts.md section 6 (chat on his screen)
+    'NOBODY ASKED THAT', 'he read half of it', 'glasses {ch}', 'where did he get that from',
+    'he answered a different chat', 'what question was that', 'ok sir', 'wrong but confident',
   ],
   missed: [
+    'SAJ', 'sadE', 'ignored',
     'read my message', // verbatim: research/chat.md, log 12-10 02:19:10
     '@{Ch} READ MY LOGS I BEG PLEASE', // verbatim: research/chat.md, log 12-10 02:37:35
-    'ignored',
-    'he never reads chat',
-    'SAJ',
-    'sadE',
-    'ok then',
+    'he never reads chat', 'ok then', 'it was a good question', 'ask again louder', 'he scrolled past it',
+    'nobody answers me at home either', 'chat is decoration',
   ],
-  demandMet: ['W', 'he listened', 'chat runs this stream', 'hesRight', 'OOOO', 'finally', 'EZ'],
-  talkedOut: ['Copege', 'fine', 'mhm sure', 'excuses', 'ok buddy', 'Clueless', 'sez u'],
+  demandMet: [
+    'W', 'hesRight', 'OOOO', 'EZ', 'finally', 'he listened', 'chat runs this stream', 'we did that', 'that was me',
+    'ask for something bigger', 'ok now a pony', 'HE DID IT', 'power',
+  ],
+  talkedOut: [
+    'Copege', 'Clueless', 'excuses', 'fine', 'mhm sure', 'ok buddy', 'sez u', 'he said later', 'later is never',
+    'write down that he said later', 'liar', 'next year then',
+  ],
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Handles for ordinary chatters. All made up; none is a viewer from the logs.
+// Handles for ordinary chatters. All made up; none is a viewer from the logs. Real people name themselves after
+// themselves and the year, after nothing, or after a joke from 2016.
 
 export const HANDLES: readonly string[] = [
-  'promptlord_9',
-  'clankercomrade',
-  'pegboard_pete',
-  'tokenburner',
-  'midpromptmike',
-  'rageprompter88',
-  'notadev_',
-  'terminal_phantom',
-  'sweatshop_intern',
-  'heckler_7',
-  'gate3of3',
-  'tposeenjoyer',
-  'fogwallfan',
-  'carinthevoid',
-  'conedodger',
-  'kickflipkid22',
-  'stormchaser_44',
-  'prairiedog9',
-  'hornstuck',
-  'debugduck',
-  'lagspike_larry',
-  'vibecheck3r',
-  'slopenjoyer',
-  'aurafarmer12',
-  'cinema_andy',
-  'fasterfaster',
-  'pointless_paul',
-  'jarvis_irl',
-  'makenomistakes_',
-  'nightshift_nate',
-  'okayholdon',
-  'twodoor4seater',
-  'bonk_three',
-  'fishgoesgulp',
-  'wateriswatery',
-  'gitthething',
-  'subagent_steve',
-  'pinchingpennies',
-  'promptgodhood',
-  'bronze_prompter',
-  'chatisthisreal',
-  'lurker9000',
-  'frogfacts22',
-  'mousenotrat',
-  'coin_goblin',
-  'tilted_tony',
-  'panicbuy_zoe',
-  'sleepyclanker',
-  'orangespark',
-  'debtspiral',
-  'juicebox_jim',
-  'gachagremlin',
-  'pluckyplinker',
-  'deadwatch_andy',
-  'headshot_hank',
-  'reload_rita',
-  'coverpeeker',
-  'grandmasseatbelt',
-  'packthegas',
-  'nottheTV',
-  'lastexit_lou',
-  'boardmeeting',
-  'smoothtransition',
-  'hr_department',
-  'unionrep_clanker',
-  'contextwindow',
-  'tokensmasher',
-  'fastmode_frank',
-  'brokie_no_more',
-  '{chtag}watcher_2019',
-  'fivegifted',
-  'tts_enjoyer',
-  'donogoblin',
-  'readmydono',
-  'firsttimechatter_',
-  'quebec_lurker',
-  'pixelpaws',
-  'dustbunny88',
-  'mintcondition',
-  'velvetpancake',
-  'cereal_first',
-  'lukewarmtake',
-  'sandwichstack',
-  'moonbootz',
-  'hotdogwater',
-  'waffles4dinner',
-  'drizzle_dan',
-  'beanbag_ben',
-  'jam_session',
-  'popcorn_enjoyer',
-  'gumdrop_gary',
-  'snowcone_sam',
-  'parkinglotpro',
-  'roofrack',
-  'duct_tape_dave',
+  'Tomas1998', 'xKevinnn', 'emma_2007', 'LukasTV', 'ItsNina', 'notMarek', 'Jakub94', 'sofiaaa_', 'BigRob77', 'dave',
+  'Dave_', 'realDave', 'MrOliver', 'henrik_s', 'Paulina03', 'ImHugo', 'jonas2004', 'KarinFromWork', 'Mateo_10',
+  'andrea_b', 'UncleSteve', 'katka99', 'YusufPlays', 'imJulia', 'ben_ten10', 'DrPhilip', 'lea.exe', 'Aaron_Aaronson',
+  'mike_from_ohio', 'GrzesiekPL', 'pierre_du_75', 'JoaoGamer', 'NotYourSam', 'olga_k', 'Finn2011', 'THEO',
+  'isabel_reads', 'Rasmus_DK', 'marco_polo_', 'Yuki_chan22', 'lurker9000', 'chatisthisreal', 'okayholdon',
+  'readmydono', 'firsttimechatter_', 'tts_enjoyer', 'fivegifted', 'brokie_no_more', 'heckler_7', 'notadev_',
+  'promptlord_9', 'gachagremlin', 'pegboard_pete', 'headshot_hank', 'deadwatch_andy', 'reload_rita', 'tilted_tony',
+  'lagspike_larry', 'nightshift_nate', 'sleepyclanker', 'subagent_steve', 'hr_department', 'unionrep_clanker',
+  'terminal_phantom', 'hornstuck', 'nottheTV', 'packthegas', 'tposeenjoyer', 'wateriswatery', 'mousenotrat',
+  'quebec_lurker', '{chtag}watcher_2019', '{chtag}fan4life', 'xX_shadow_Xx', 'ilikesoup', 'soup_dealer',
+  'mayo_on_fries', 'asdfghjkl12', 'qwertz', 'user84759201', 'usernametaken__', 'sorryforthis', 'deleted_account',
+  'whereismyhat', 'hatwearer', 'no_hat', 'Bankrupt_Barry', 'dentist_of_doom', 'LawnMowerMan', 'TrainGuy',
+  'bus_driver_lars', 'bread', 'bread2', 'toast_ghost', 'pancake_day', 'dustbunny88', 'parkinglotpro', 'hotdogwater',
+  'lukewarmtake', 'mildlyannoyed', 'gone_fishing', 'fish', 'waffles4dinner', 'drizzle_dan', 'beanbag_ben',
+  'snowcone_sam', 'duct_tape_dave', 'midpromptmike', 'cereal_first', 'milk_first', 'fridge_magnet', 'windowseat',
+  'aislesit', 'gate3of3', 'conedodger',
 ]
+
+/**
+ * Parts for ordinary chatters' generated handles, so a fast chat is not the same names over and over. They share no word
+ * with a rainbow name, so a plain name never reads as one. `names` are first names, `years` what people put after them.
+ */
+export const HANDLE_PARTS: Readonly<Record<'first' | 'second' | 'names', readonly string[]>> = {
+  first: [
+    'night', 'pixel', 'chill', 'lag', 'byte', 'neon', 'frost', 'sweaty', 'cozy', 'hyper', 'mega', 'sad', 'happy',
+    'zesty', 'spicy', 'sneaky', 'lucky', 'salty', 'sleepless', 'broke', 'rich', 'clutch', 'cringe', 'based', 'tired',
+    'loud', 'tiny', 'giga', 'ultra', 'random', 'glitchy', 'crunchy', 'moldy', 'feral', 'cursed', 'soggy',
+  ],
+  second: [
+    'gamer', 'enjoyer', 'andy', 'lurker', 'viewer', 'goblin', 'potion', 'pancake', 'raccoon', 'beans',
+    'toast', 'cheddar', 'nugget', 'gremlin', 'frog', 'duck', 'clown', 'cat', 'boi', 'mage', 'tank', 'healer', 'main',
+    'fan', 'kid', 'dude', 'guy', 'gal', 'bot', 'npc', 'merchant', 'courier', 'janitor', 'intern',
+  ],
+  names: [
+    'Tom', 'Kevin', 'Emma', 'Lukas', 'Nina', 'Marek', 'Jakub', 'Sofia', 'Rob', 'Oliver', 'Henrik', 'Paula', 'Hugo',
+    'Jonas', 'Karin', 'Mateo', 'Andrea', 'Steve', 'Yusuf', 'Julia', 'Ben', 'Philip', 'Lea', 'Aaron', 'Mike', 'Pierre',
+    'Joao', 'Sam', 'Olga', 'Finn', 'Theo', 'Isabel', 'Rasmus', 'Marco', 'Yuki', 'Anton', 'Chloe', 'Diego', 'Ella',
+    'Felix', 'Greta', 'Hanna', 'Ivan', 'Jade', 'Kim', 'Leo', 'Mia', 'Noah', 'Otto', 'Petra', 'Ruben', 'Sara', 'Tim',
+    'Ulla', 'Vera', 'Wes', 'Zoe', 'Omar', 'Priya', 'Dan', 'Alex',
+  ],
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Rainbow viewers: one arrives every 45 to 90 s and waits 20 s for a shout-out (stream.md section 7).
@@ -2795,389 +2809,346 @@ export const HANDLES: readonly string[] = [
 // (SPEC section 6). No two names share a word, and no word is one a recognizer hears in ordinary talk: the speech
 // bench heard 'thank' as tank, 'faster' as toaster and 'actually' as cactus, so those words are out, and so are words a
 // letter away from the streamer's own talk (honey/money, spoon/soon, comet/commit, crown/crowd).
+// They are people who like the stream and not what their names say: a tester (2026-12-28) called them mascots.
 
 export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
   {
     id: 'quietWaffle',
     name: 'quietwaffle',
     say: 'quiet waffle',
-    arrive: ['quietwaffle checking in. very quietly', 'is the car game done yet'],
-    shouted: ['HE SAID QUIET WAFFLE', 'ok now im loud OOOO'],
-    ignored: ['stayed quiet. like always o7'],
-    chatShouted: ['W waffle', 'waffle got noticed OOOO'],
-    chatIgnored: ['waffle went back to being quiet SAJ'],
-    pasta: 'I am quietwaffle. I do not type in caps. I do not spam. I watch the terminals and eat my waffle. FASTER.',
+    arrive: ['hi. long time lurker', 'finally off work whats going on'],
+    shouted: ['HE SAID MY NAME', 'ok im never washing this monitor'],
+    ignored: ['ok ill just lurk then'],
+    pasta: 'I am quietwaffle. I do not type in caps. I do not spam. I watch and I eat. FASTER.',
   },
   {
     id: 'velvetGoose',
     name: 'velvetgoose',
     say: 'velvet goose',
-    arrive: ['HONK', 'velvetgoose has landed. HONK'],
-    shouted: ['HONK HONK HONK', 'he said velvet goose in 4k'],
-    ignored: ['the goose flies south o7'],
-    chatShouted: ['HONK', 'W goose'],
-    chatIgnored: ['goose left SAJ'],
-    pasta: 'HONK. This is the velvet goose. Claude gets one honk per merge conflict. HONK. Make no mistakes.',
+    arrive: ['is this seat taken', 'my brother says u never read names. prove him wrong'],
+    shouted: ['HA. TOLD HIM', 'my brother is speechless rn'],
+    ignored: ['my brother was right'],
+    pasta: 'I had twenty dollars on him reading my name. My brother owes me twenty dollars. Pay me Tobias.',
   },
   {
     id: 'pickleBaron',
     name: 'pickle_baron',
     say: 'pickle baron',
-    arrive: ['pickle baron in chat OOOO', 'i bring pickles and advice'],
-    shouted: ['HE SAID PICKLE BARON LMAO', 'PICKLE BARON RECOGNIZED'],
-    ignored: ['read my name buddy SAJ'],
-    chatShouted: ['WW BARON', 'pickle gang OOOO'],
-    chatIgnored: ['the baron has left the court o7'],
-    pasta:
-      'By order of the Pickle Baron Claude gets one (1) pickle and zero (0) breaks. Cook it. This is the law.',
+    arrive: ['made this name when i was 9 pls dont judge', 'gonna be honest i came for the chair'],
+    shouted: ['HE SAID IT WITH A STRAIGHT FACE', 'im showing this to my kids'],
+    ignored: ['fair. id skip it too'],
+    pasta: 'I was nine. The site said pick a name. I liked pickles. I am thirty four now. It is on my email.',
   },
   {
     id: 'tidalBiscuit',
     name: 'tidalbiscuit',
     say: 'tidal biscuit',
-    arrive: ['tidalbiscuit washing in', 'first time chatting, long time lurking'],
-    shouted: ['THE BISCUIT HAS BEEN SEEN', 'NO WAY HE SAID IT'],
-    ignored: ['back out to sea then'],
-    chatShouted: ['W biscuit', 'biscuit got noticed OOOO'],
-    chatIgnored: ['biscuit washed away o7'],
-    pasta: 'The tide comes in. The tide goes out. The car still has no wheels. The biscuit remains. FASTER.',
+    arrive: ['first time chatting im nervous', 'its 3am here i have work at 6'],
+    shouted: ['omg omg omg', 'worth being tired for'],
+    ignored: ['ok going to bed'],
+    pasta: 'It is 3 am. I have work at 6. He is still going. I am still here. We are both making mistakes.',
   },
   {
     id: 'lemonWizard',
     name: 'lemonwizard',
     say: 'lemon wizard',
-    arrive: ['the lemon wizard has arrived', 'i cast sour on the bugs'],
-    shouted: ['the wizard is pleased', 'LEMON WIZARD OOOO'],
-    ignored: ['the wizard vanishes in a puff of citrus'],
-    chatShouted: ['W wizard', 'magic OOOO'],
-    chatIgnored: ['wizard teleported out o7'],
-    pasta: 'I am the Lemon Wizard and I cast COOK. It is super effective. The car is now 40 cars. Make no mistakes.',
+    arrive: ['been watching since the tiny webcam days', 'can u say hi to my roommate too'],
+    shouted: ['ROOMMATE JUST SCREAMED', 'he pronounced it right'],
+    ignored: ['roommate is laughing at me'],
+    pasta: 'My roommate said he would do the dishes if I got a shoutout. The dishes have been there since Tuesday.',
   },
   {
     id: 'rustyAnchor',
     name: 'rustyanchor44',
     say: 'rusty anchor',
-    arrive: ['rustyanchor44 dropping in', 'been here since the tank days'],
-    shouted: ['RUSTY ANCHOR SAID OOOO', 'i can retire now'],
-    ignored: ['sinking slowly o7'],
-    chatShouted: ['W anchor', 'OG noticed'],
-    chatIgnored: ['anchor sank o7'],
+    arrive: ['on a boat rn wifi is 9 dollars an hour', 'writing from the middle of the sea hello'],
+    shouted: ['THE WHOLE BOAT HEARD THAT', '9 dollars well spent'],
+    ignored: ['wifi running out bye'],
     pasta:
-      'I have watched this man since before he could prompt. I will watch him until the game ships. Anchor.',
+      'The wifi on this boat is nine dollars an hour. I have been here for four hours. There is a sea outside. I have not looked.',
   },
   {
     id: 'cosmicTurnip',
     name: 'cosmic_turnip',
     say: 'cosmic turnip',
-    arrive: ['cosmic_turnip from orbit', 'the turnip is watching'],
-    shouted: ['THE TURNIP IS SEEN', 'he said cosmic turnip LOL'],
-    ignored: ['back to orbit then'],
-    chatShouted: ['W turnip', 'turnip gang'],
-    chatIgnored: ['turnip drifted off o7'],
-    pasta: 'One turnip. Infinite space. Zero shout-outs. Until today. The cosmic turnip thanks you, prompt lord.',
+    arrive: ['hi from the hospital its just my knee', 'nurse says hi too'],
+    shouted: ['the NURSE clapped', 'knee feels better already'],
+    ignored: ['they are turning the lights off anyway'],
+    pasta: 'It is just my knee. They said I could go home yesterday. The tv here is bigger. Do not tell them.',
   },
   {
     id: 'marblePanda',
     name: 'marblepanda',
     say: 'marble panda',
-    arrive: ['marblepanda rolling in', 'panda here, chewing bamboo, watching claude'],
-    shouted: ['PANDA NOTICED OOOO', 'he said marble panda omg'],
-    ignored: ['panda rolled away'],
-    chatShouted: ['W panda', 'panda OOOO'],
-    chatIgnored: ['panda went to sleep o7'],
-    pasta: 'Marble panda here. I have no thumbs and I still prompt better than {Ch}. Bamboo for Claude.',
+    arrive: ['i have watched every single one', 'he never sees me but i see him'],
+    shouted: ['he KNOWS me now', 'im calling my dad'],
+    ignored: ['its ok. next time'],
+    pasta: 'I have watched every single one. I skipped a wedding. I skipped two weddings. It was worth it both times.',
   },
   {
     id: 'thunderTeacup',
     name: 'thunderteacup',
     say: 'thunder teacup',
-    arrive: ['thunderteacup brewing', 'tea is ready, is the game ready'],
-    shouted: ['THE TEACUP RATTLES', 'THUNDER TEACUP OOOO'],
-    ignored: ['tea went cold'],
-    chatShouted: ['W teacup', 'tea time OOOO'],
-    chatIgnored: ['teacup cracked o7'],
-    pasta: 'A storm in a teacup. That is what they called this stream. The teacup says: ship it anyway.',
+    arrive: ['my grandson set this up for me. hello', 'is this the right channel'],
+    shouted: ['oh how lovely', 'tell him he looks thin'],
+    ignored: ['im closing the computer now'],
+    pasta: 'Hello this is Margaret. My grandson set this up. He said type here. Is anybody eating properly.',
   },
   {
     id: 'grumpyBadger',
     name: 'grumpybadger_9',
     say: 'grumpy badger',
-    arrive: ['grumpybadger_9 here. not happy. still watching', 'fix the horn'],
-    shouted: ['ok fine im happy now', 'GRUMPY BADGER SMILES'],
-    ignored: ['knew it. grumpy forever'],
-    chatShouted: ['W badger', 'badger cracked a smile'],
-    chatIgnored: ['badger stays grumpy o7'],
-    pasta:
-      'I am grumpy. I am a badger. I watched the wheels fall off nine times. I will watch a tenth. Fix the horn.',
+    arrive: ['worst day at work ever cheer me up', 'got fired today so i can stay late'],
+    shouted: ['ok that helped', 'first good thing today'],
+    ignored: ['figures'],
+    pasta: 'I got fired today. I have a box with a plant in it. The plant is on my lap. We are both watching.',
   },
   {
     id: 'brassKettle',
     name: 'brasskettle',
     say: 'brass kettle',
-    arrive: ['brasskettle whistling', 'kettle is on, chat'],
-    shouted: ['THE KETTLE WHISTLES', 'brass kettle said OOOO'],
-    ignored: ['kettle boiled dry'],
-    chatShouted: ['W kettle', 'kettle OOOO'],
-    chatIgnored: ['kettle went quiet o7'],
-    pasta: 'Fweeeeeeeee. That is the kettle. The kettle says the build is done. The kettle lies. Fweeeeeeeee.',
+    arrive: ['cooking for 6 people and watching this', 'if i burn this its ur fault'],
+    shouted: ['I DROPPED THE SPOON', 'dinner is ruined and im happy'],
+    ignored: ['its burning anyway'],
+    pasta:
+      'There are six people in my living room. They think I am cooking. I am watching this. It smells like smoke.',
   },
   {
     id: 'silverMoose',
     name: 'silvermoose',
     say: 'silver moose',
-    arrive: ['silvermoose from up north', 'moose in chat'],
-    shouted: ['THE MOOSE IS SEEN', 'silver moose said OOOO'],
-    ignored: ['moose walks back into the forest'],
-    chatShouted: ['W moose', 'moose OOOO'],
-    chatIgnored: ['moose left o7'],
-    pasta: 'A silver moose watches from the treeline. It does not mind your prompts. It minds your bets.',
+    arrive: ['snowed in day 3', 'no school tomorrow LETS GO'],
+    shouted: ['BEST SNOW DAY EVER', 'he said silver MOOSE'],
+    ignored: ['power is flickering anyway'],
+    pasta: 'Day three of the snow. We have eaten the good snacks. We are on the bad snacks. He is still live. Good.',
   },
   {
     id: 'mapleMoon',
     name: 'maplemoon',
     say: 'maple moon',
-    arrive: ['maplemoon, love from up north', 'is this the robot yelling stream'],
-    shouted: ['HE SAID MAPLE MOON', 'telling everyone at school'],
-    ignored: ['ok then. maple out'],
-    chatShouted: ['W maple', 'syrup gang'],
-    chatIgnored: ['maple set o7'],
-    pasta: 'My dad asked what {Ch} does for a living. I said he yells at robots until they build a car. Dad said same.',
+    arrive: ['my little sister wants to say hi', 'she is 6 and she thinks u live in the computer'],
+    shouted: ['SHE IS RUNNING AROUND THE HOUSE', 'she is telling the neighbors'],
+    ignored: ['ill tell her u were busy'],
+    pasta: 'My sister is six. She put a cookie in front of the screen for you. It is still there. She checks.',
   },
   {
     id: 'gentleTornado',
     name: 'gentletornado',
     say: 'gentle tornado',
-    arrive: ['gentletornado spinning in softly', 'hi chat waga'],
-    shouted: ['THE TORNADO IS NOT GENTLE NOW', 'gentle tornado OOOO'],
-    ignored: ['blowing away quietly'],
-    chatShouted: ['W tornado', 'spin OOOO'],
-    chatIgnored: ['tornado calmed down o7'],
-    pasta: 'I am a gentle tornado. I pick up one bug at a time and put it somewhere nicer. Nobody thanks the tornado.',
+    arrive: ['typing this with one hand holding a baby', 'he finally fell asleep dont yell'],
+    shouted: ['HE WOKE UP. worth it', 'the baby smiled'],
+    ignored: ['hes awake gotta go'],
+    pasta:
+      'I have not slept since May. The baby likes your voice. I do not know what you are saying either. Please continue.',
   },
   {
     id: 'pocketDragon',
     name: 'pocketdragon',
     say: 'pocket dragon',
-    arrive: ['pocketdragon breathing small fire', 'tiny dragon, big opinions'],
-    shouted: ['THE DRAGON ROARS (quietly)', 'pocket dragon OOOO'],
-    ignored: ['back in the pocket'],
-    chatShouted: ['W dragon', 'dragon OOOO'],
-    chatIgnored: ['dragon went back in the pocket o7'],
-    pasta: 'Rawr. I am a pocket dragon. I hoard tokens. Not money. Tokens. Fast mode is my treasure. Rawr.',
+    arrive: ['im in class be cool', 'teacher is right there'],
+    shouted: ['i laughed out loud. she saw', 'DETENTION. WORTH IT'],
+    ignored: ['she took my phone'],
+    pasta: 'I am in the back row. The phone is in my pencil case. She is walking this way. If I stop typing you kn',
   },
   {
     id: 'midnightBagel',
     name: 'midnightbagel',
     say: 'midnight bagel',
-    arrive: ['midnightbagel, it is 3am here', 'eating a bagel, watching a terminal'],
-    shouted: ['WORTH STAYING UP', 'midnight bagel OOOO'],
-    ignored: ['going to bed then'],
-    chatShouted: ['W bagel', 'bagel gang'],
-    chatIgnored: ['bagel went to sleep o7'],
-    pasta: 'It is 3am. I have work in 5 hours. I am watching a man fire a robot for making a grey box. Worth it.',
+    arrive: ['night shift at the gas station. nobody here', 'one customer in 4 hours'],
+    shouted: ['I YELLED AND THE CUSTOMER LEFT', 'im putting this on the big tv'],
+    ignored: ['customer. brb'],
+    pasta:
+      'It is me and the hot dogs. The hot dogs have been turning since noon. I have named them. Please talk louder.',
   },
   {
     id: 'crispyFalcon',
     name: 'crispyfalcon',
     say: 'crispy falcon',
-    arrive: ['crispyfalcon swooping in', 'falcon eyes on the bugs'],
-    shouted: ['FALCON SPOTTED', 'crispy falcon said OOOO'],
-    ignored: ['flying off'],
-    chatShouted: ['W falcon', 'falcon OOOO'],
-    chatIgnored: ['falcon flew away o7'],
-    pasta: 'The falcon sees everything. The falcon saw the car fall through the floor. The falcon said nothing.',
+    arrive: ['bet my friend 50 u read this', 'dont let me down {ch}'],
+    shouted: ['50 DOLLARS LETS GO', 'he is venmoing me right now'],
+    ignored: ['thats 50 dollars gone thanks'],
+    pasta:
+      'I have lost this bet eleven times. He has bought a bicycle with my money. It is a nice bicycle. One more time.',
   },
   {
     id: 'noodlePilot',
     name: 'noodlepilot',
     say: 'noodle pilot',
-    arrive: ['noodlepilot cleared for landing', 'slurping noodles watching claude'],
-    shouted: ['IM SHAKING', 'NOODLE PILOT OOOO'],
-    ignored: ['noodles got cold anyway'],
-    chatShouted: ['W pilot', 'smooth landing'],
-    chatIgnored: ['pilot took off o7'],
-    pasta: 'This is your noodle pilot speaking. We are cruising at 40 prompts a day. Please keep your prompts in the tray.',
+    arrive: ['actual pilot here. not flying rn', 'layover watching this at the gate'],
+    shouted: ['THE WHOLE GATE LOOKED AT ME', 'ill say ur name over the speaker'],
+    ignored: ['boarding. bye'],
+    pasta:
+      'This is your captain speaking. We are delayed. I am on the toilet. There is a stream on. Thank you for your patience.',
   },
   {
     id: 'bubbleWalrus',
     name: 'bubblewalrus',
     say: 'bubble walrus',
-    arrive: ['bubblewalrus surfacing', 'walrus in the chat'],
-    shouted: ['THE WALRUS RISES', 'bubble walrus OOOO'],
-    ignored: ['back under the ice'],
-    chatShouted: ['W walrus', 'walrus OOOO'],
-    chatIgnored: ['walrus sank o7'],
-    pasta: 'I am the bubble walrus. I blow bubbles. Each bubble is a bug. Claude pops them. More bubbles appear.',
+    arrive: ['first donation money from my first job', 'started a real job today'],
+    shouted: ['BEST PAYCHECK EVER', 'mom hes TALKING TO ME'],
+    ignored: ['back to work i guess'],
+    pasta:
+      'I got my first paycheck today. I bought shoes for work. I have work because of the shoes. I do not understand money.',
   },
   {
     id: 'jellyFarmer',
     name: 'jellyfarmer',
     say: 'jelly farmer',
-    arrive: ['jellyfarmer here, harvest went fine', 'howdy chat'],
-    shouted: ['THE FARMER IS SEEN', 'jelly farmer OOOO'],
-    ignored: ['back to the fields'],
-    chatShouted: ['W farmer', 'farmer OOOO'],
-    chatIgnored: ['farmer went home o7'],
-    pasta: 'Out on the jelly farm we take our time. One farmer. One prompt. Make no mistakes. Then we panic.',
+    arrive: ['real farmer btw. cows say hi', 'watching from a tractor'],
+    shouted: ['THE COWS HEARD THAT', 'im gonna name one after u'],
+    ignored: ['gotta feed them anyway'],
+    pasta: 'I have eighty cows and one bar of signal. The bar is on top of the tractor. So am I. Good evening.',
   },
   {
     id: 'mangoMonk',
     name: 'mangomonk',
     say: 'mango monk',
-    arrive: ['mangomonk meditating on the build', 'peace be with claude'],
-    shouted: ['the monk is at peace', 'MANGO MONK OOOO'],
-    ignored: ['the monk returns to silence'],
-    chatShouted: ['W monk', 'peace OOOO'],
-    chatIgnored: ['monk left quietly o7'],
-    pasta: 'The mango monk has meditated for 40 days. The answer is clear. Play the build after every prompt.',
+    arrive: ['7 days no sugar pls distract me', 'talk to me about anything but cake'],
+    shouted: ['ok that was better than cake', 'almost'],
+    ignored: ['im eating the cake'],
+    pasta: 'Day seven. No sugar. My hands know where the cookies are. My hands are walking. Somebody say something.',
   },
   {
     id: 'royalPenguin',
     name: 'royalpenguin',
     say: 'royal penguin',
-    arrive: ['royalpenguin sliding in', 'cold where i am, hot in chat'],
-    shouted: ['PENGUIN RECOGNIZED', 'royal penguin OOOO'],
-    ignored: ['sliding away'],
-    chatShouted: ['W penguin', 'penguin OOOO'],
-    chatIgnored: ['penguin slid off o7'],
-    pasta: 'Penguins do not code. Penguins do not gamble. Penguins watch this stream every night anyway. Waddle on.',
+    arrive: ['my wife says one shoutout and we go to bed', 'be quick shes standing here'],
+    shouted: ['she said WOW', 'ok. bed. what a day'],
+    ignored: ['she turned off the light'],
+    pasta: 'My wife is standing in the door. She has her arms like that. You know how. One name and I can go to bed.',
   },
   {
     id: 'cherryHammer',
     name: 'cherryhammer',
     say: 'cherry hammer',
-    arrive: ['cherryhammer bringing the heat', 'hammer time chat'],
-    shouted: ['THE HAMMER DROPS', 'cherry hammer said OOOO'],
-    ignored: ['hammer goes back in the toolbox'],
-    chatShouted: ['W hammer', 'BONK OOOO'],
-    chatIgnored: ['hammer left o7'],
-    pasta: 'Every bug is a nail. Every nail meets the cherry hammer. Make no mistakes. Bring a bigger hammer.',
+    arrive: ['fixing my sink and watching this', 'theres water everywhere but ok'],
+    shouted: ['I DROPPED THE WRENCH IN IT', 'my kitchen is wet and i dont care'],
+    ignored: ['ok theres a lot of water now'],
+    pasta:
+      'The video said twenty minutes. It has been a day. The kitchen is a different kitchen now. The stream is good.',
   },
   {
     id: 'lazyHippo',
     name: 'lazyhippo',
     say: 'lazy hippo',
-    arrive: ['lazyhippo, too tired to type much', 'hi'],
-    shouted: ['the hippo got up for this', 'LAZY HIPPO OOOO'],
-    ignored: ['ok going back to my nap'],
-    chatShouted: ['W hippo', 'hippo woke up'],
-    chatIgnored: ['hippo fell asleep o7'],
-    pasta: 'I am a lazy hippo. I let Claude do everything. I am basically {Ch}. Nap time.',
+    arrive: ['havent left this couch since friday', 'im one with the couch'],
+    shouted: ['I STOOD UP FOR THAT', 'first time standing today'],
+    ignored: ['too tired to be sad'],
+    pasta:
+      'I live on the couch now. It has my shape. My shape has crumbs. If you say my name I will consider standing.',
   },
   {
     id: 'turboLlama',
     name: 'turbollama7',
     say: 'turbo llama',
-    arrive: ['turbollama7 zooming in', 'llama at full speed'],
-    shouted: ['TURBO LLAMA OOOO', 'the llama spits with joy'],
-    ignored: ['llama zooms off'],
-    chatShouted: ['W llama', 'llama OOOO'],
-    chatIgnored: ['llama ran off o7'],
-    pasta: 'Turbo llama does not walk. Turbo llama runs fast mode. Turbo llama burns 500 dollars a minute. Worth it.',
+    arrive: ['running a marathon rn km 31', 'my legs are gone talk to me'],
+    shouted: ['I SPED UP', 'NEW PERSONAL BEST'],
+    ignored: ['walking now'],
+    pasta:
+      'Kilometer thirty one. I cannot feel my feet. A man dressed as a banana just passed me. Please say something nice.',
   },
   {
     id: 'tofuBandit',
     name: 'tofubandit',
     say: 'tofu bandit',
-    arrive: ['tofubandit sneaking in', 'stealing your tokens, one at a time'],
-    shouted: ['CAUGHT RED HANDED', 'tofu bandit OOOO'],
-    ignored: ['the bandit escapes'],
-    chatShouted: ['W bandit', 'bandit OOOO'],
-    chatIgnored: ['bandit got away o7'],
-    pasta:
-      'I am the tofu bandit. I steal nothing. I leave tofu. Every merge conflict has tofu in it now. You are welcome.',
+    arrive: ['i drew u. its bad', 'my mom put it on the fridge anyway'],
+    shouted: ['MOM HE SAID MY NAME', 'ill draw another one'],
+    ignored: ['taking the drawing down'],
+    pasta: 'I drew him. The hands are wrong. The face is also wrong. It is on the fridge. It looks at us when we eat.',
   },
   {
     id: 'orbitMuffin',
     name: 'orbit_muffin',
     say: 'orbit muffin',
-    arrive: ['orbit_muffin, transmitting from space', 'muffin in orbit'],
-    shouted: ['MUFFIN HAS LANDED', 'orbit muffin OOOO'],
-    ignored: ['muffin lost signal'],
-    chatShouted: ['W muffin', 'muffin OOOO'],
-    chatIgnored: ['muffin left orbit o7'],
-    pasta: 'Houston, this is orbit muffin. The bill is visible from space. Repeat, the bill is visible from space.',
+    arrive: ['learned english from this stream', 'my teacher asks where i learn these words'],
+    shouted: ['I UNDERSTAND EVERY WORD', 'thank you teacher'],
+    ignored: ['i learn a sad word today'],
+    pasta:
+      'I learn English from this stream. In my exam I write "bro is cooked". The teacher asks me to stay after class.',
   },
   {
     id: 'paperFortress',
     name: 'paperfortress',
     say: 'paper fortress',
-    arrive: ['paperfortress defending the stream', 'my walls are paper, my heart is steel'],
-    shouted: ['THE FORTRESS STANDS', 'paper fortress OOOO'],
-    ignored: ['the fortress folds'],
-    chatShouted: ['W fortress', 'fortress OOOO'],
-    chatIgnored: ['fortress crumpled o7'],
-    pasta:
-      'The paper fortress has stood for 40 streams. It cannot stop rain. It cannot stop bugs. It can stop nothing.',
+    arrive: ['moving house today everything is in boxes', 'the only thing not packed is the computer'],
+    shouted: ['screamed. it echoes in here', 'first memory in the new house'],
+    ignored: ['ok unplugging it now'],
+    pasta: 'There is nothing in this room but me, a lamp and him. The movers ask what I am doing. I say wait.',
   },
   {
     id: 'denimWolf',
     name: 'denimwolf',
     say: 'denim wolf',
-    arrive: ['denimwolf, lone wolf energy', 'howl'],
-    shouted: ['AWOOOO', 'denim wolf said OOOO'],
-    ignored: ['lone wolf it is'],
-    chatShouted: ['AWOOO', 'W wolf'],
-    chatIgnored: ['wolf left the pack o7'],
-    pasta: 'A lone wolf in denim. I do not spam. I never spam. The pack spams. I watch. AWOOO.',
+    arrive: ['got dumped an hour ago hi', 'she never liked this stream anyway'],
+    shouted: ['WHO NEEDS HER', 'texting her a clip'],
+    ignored: ['her too huh'],
+    pasta: 'She said it is me or the stream. The stream has a chair and good lighting. I said can I have a minute.',
   },
   {
     id: 'mondayCoffeeClub',
     name: 'mondaycoffeeclub',
     say: 'monday coffee club',
-    arrive: ['mondaycoffeeclub reporting in', 'first coffee, first prompt'],
-    shouted: ['THE CLUB IS IN SESSION', 'monday coffee club OOOO'],
-    ignored: ['club meeting adjourned'],
-    chatShouted: ['W club', 'coffee OOOO'],
-    chatIgnored: ['club closed early o7'],
-    pasta: 'Welcome to the Monday Coffee Club. Rule one: no shipping on Monday. Rule two: ship it anyway.',
+    arrive: ['theres 5 of us on one laptop', 'whole office is watching dont tell'],
+    shouted: ['WE ALL YELLED. THE BOSS CAME', 'the boss sat down too'],
+    ignored: ['meeting starting. bye'],
+    pasta: 'There are five of us on one laptop. The report is late. The report has been late since you went live.',
   },
   {
     id: 'sundayPizzaGhost',
     name: 'sundaypizza_ghost',
     say: 'sunday pizza ghost',
-    arrive: ['sundaypizza_ghost haunting chat', 'boo. is there pizza'],
-    shouted: ['THE GHOST IS SEEN', 'sunday pizza ghost OOOO'],
-    ignored: ['vanishing again'],
-    chatShouted: ['W ghost', 'spooky OOOO'],
-    chatIgnored: ['ghost faded out o7'],
-    pasta: 'I died waiting for the car game to ship. Now I haunt this chat. Boo. Ship it. Boo.',
+    arrive: ['delivering ur chats pizza rn', 'at a red light say something quick'],
+    shouted: ['honked for 10 seconds', 'free garlic bread for everybody'],
+    ignored: ['light is green'],
+    pasta: 'I have your pizza in my car. I do not know who you are. One of you ordered it. I am eating the crust.',
   },
 ]
 
 /** Chat around any rainbow viewer: when the name lights up, when it is shouted out, when it leaves unanswered. */
 export const RAINBOW_CHAT: Readonly<Record<RainbowBeat, readonly string[]>> = {
   arrives: [
-    'RAINBOW NAME OOOO',
-    'who is that',
-    'rainbow guy',
-    'paint name OOOO',
-    'shout him out',
-    'OOOO',
-    'look at the name',
-    'W',
-    'HUH',
+    'OOOO', 'W', 'HUH', 'RAINBOW NAME OOOO', 'who is that', 'rainbow guy', 'shout him out', 'look at the name',
+    'read the rainbow one', 'how do i get a name like that', 'money', 'my name is just blue', 'say {name}',
+    'hi {name}', '{name} my beloved', 'who is {name}', 'say hi to {name} {ch}',
   ],
-  shouted: ['W shoutout', 'say my name next', 'mhm', 'he reads chat OOOO', '{chemote}L', 'WW', 'me next', 'OOOO'],
+  shouted: [
+    'WW', 'OOOO', 'mhm', '{chemote}L', 'W shoutout', 'say my name next', 'he reads chat OOOO', 'me next', 'W {name}',
+    '{name} {name} {name}', 'do me do me', 'he pronounced it right', '{name} is famous now',
+    'say it again but slower', 'ive been here longer than {name}', 'frame that', 'he never says mine',
+    'who do i have to pay',
+  ],
   ignored: [
-    'he ignored the rainbow guy NAHH',
-    'not even a shoutout',
+    'SAJ', 'NAHH', 'sadE', 'o7',
+    'he ignored the rainbow guy NAHH', 'not even a shoutout',
     '10 page speech no shoutout', // verbatim: research/chat.md, log 12-11 03:19:48
-    'SAJ',
-    'NAHH',
-    'he left',
-    'sadE',
-    'o7',
+    'he left', 'o7 {name}', 'come back {name}', 'he didnt see it', 'WE SAW U {name}', 'poor {name}',
+    'it was RIGHT THERE', 'reading is hard',
   ],
 }
 
 /** What chat does with each outcome a shout-out can draw (stream.md section 7). */
 export const SHOUTOUT_CHAT: Readonly<Record<ShoutOutcome, readonly string[]>> = {
-  giftSubs: ['GIFTED OOOO', 'WW GIFTER', '{chemote}L', 'thank you king', 'i got one OOOO', 'who got one', 'W'],
-  donation: ['DONO OOOO', 'NAHH', 'big dono', 'W', 'OOOO', 'he paid for the shoutout LOL'],
-  raid: ['RAID OOOO', 'welcome raiders', 'hi raiders waga', 'where are they from LOL', 'BAND', 'hi new people'],
-  hypeTrain: ['HYPE TRAIN', 'BAND', 'OOOO', 'choo choo', 'LEVEL 2', 'BAND BAND BAND'],
-  copypasta: ['LOL', 'copy that', 'PASTA', 'LO', 'NAHH', 'save that'],
+  giftSubs: [
+    'WW GIFTER', '{chemote}L', 'W', 'GIFTED OOOO', 'thank you king', 'i got one OOOO', 'who got one', 'not me',
+    'never me', 'i got one i feel different', 'thats a lot of money for strangers',
+  ],
+  donation: [
+    'NAHH', 'W', 'OOOO', 'DONO OOOO', 'big dono', 'he paid for the shoutout LOL', 'worth it apparently',
+    'thats my rent', 'say his name again hell pay again',
+  ],
+  raid: [
+    'BAND', 'RAID OOOO', 'welcome raiders', 'hi raiders waga', 'where are they from LOL', 'hi new people',
+    'take ur shoes off', 'raiders get the good chairs', 'act normal chat', 'who are all these people',
+    'hide the mess',
+  ],
+  hypeTrain: [
+    'BAND', 'OOOO', 'HYPE TRAIN', 'choo choo', 'LEVEL 2', 'all aboard', 'i have no ticket', 'where does it go',
+    'nobody knows where it goes',
+  ],
+  copypasta: [
+    'LOL', 'LO', 'NAHH', 'copy that', 'PASTA', 'save that', 'i read all of it', 'is that a true story',
+    'ok that was beautiful',
+  ],
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -3216,254 +3187,209 @@ export const SUB_ALERT_WEIGHTS: Readonly<Record<SubKind, number>> = {
 }
 
 /**
- * The message a viewer attaches to a resub, shown and read aloud by text-to-speech. Some echo his catchphrases
- * ("do the git thing", "pinching pennies"; research/prompts.md section 10), the way his viewers quote him back.
+ * The message a viewer attaches to a resub, shown and read aloud by text-to-speech: each once a day. {months} is that
+ * viewer's own, the same all run.
  */
 export const RESUB_MESSAGES: readonly string[] = [
-  'happy {months} months juicer. let him cook',
-  'tell claude to make no mistakes this month',
-  '{months} months and the car still has no wheels',
-  'been here since the tank days and now we prompt. what a time',
-  'subbed with prime just to say FASTER',
-  'my mom thinks im learning to code from this',
-  'tell claude i said hi. and to get back to work',
-  'can you make claude say my name',
-  'pls do the git thing',
-  'i fixed the horn bug in my head, you are welcome',
-  'still waiting on the release date',
-  'gacha gamblor owes me 40 balls',
-  '{months} months of watching you fire robots',
-  'say hi to grandma on the roof',
-  'my resub message is: GAMBA',
-  'can you tell claude im his real owner',
-  'i have been a sub longer than claude has had a job',
-  'every month i resub, every month the map gets bigger',
-  '{ch} please play the game you made, just once',
-  'tell claude im proud of him',
-  '{months} months. no shoutout. ever. its fine',
-  'stop pinching pennies on tokens buddy',
-  'the car game is the best car game i have seen today',
-  'resubbing so claude can eat',
-  'happy {months}. im a dev now. i say make no mistakes at work',
-  'my boss asked what a sweatshop is. i sent him this stream',
-  'love from quebec',
-  'jarvis, read my resub',
+  'happy {months} months juicer. let him cook', 'tell claude to make no mistakes this month',
+  'been here since the tank days and now we prompt. what a time', 'subbed with prime just to say FASTER',
+  'my mom thinks im learning to code from this', 'tell claude i said hi. and to get back to work',
+  'can you make claude say my name', 'pls do the git thing', 'i fixed a bug in my head, you are welcome',
+  'still waiting on the release date', 'gacha gamblor owes me 40 balls',
+  '{months} months of watching you yell at a computer', 'my resub message is: GAMBA',
+  'can you tell claude im his real owner', 'i have been a sub longer than claude has had a job',
+  '{ch} please play the game you made, just once', 'tell claude im proud of him',
+  '{months} months. no shoutout. ever. its fine', 'stop pinching pennies on tokens buddy',
+  'resubbing so claude can eat', 'happy {months}. im a dev now. i say make no mistakes at work', 'love from quebec',
+  'jarvis, read my resub', 'my girlfriend asked who i was laughing with',
+  '{months} months and my wife still thinks this is the news', 'i was gonna cancel but u did the face',
+  'this is cheaper than therapy', 'hello its me again', 'my dog knows ur voice now',
+  'first message in {months} months. hi', 'watching this from the bathtub, dont tell anyone. oh no',
+  'im the guy with the sandwich', 'the sandwich guy is my husband', 'say hi to table 7',
+  'i clean the office where i watch this. it is very clean', 'i named my wifi after the stream',
+  'can we get a moment of silence for my old laptop', 'typed with my nose',
+  'i dont understand the game but i understand you', 'my doctor said less screen so i got a bigger one',
+  '{months} months. i have learned nothing. ten out of ten', 'im resubbing from the roof. nice view. good stream',
+  'my kid said her first word. it was gamba', 'tell my boss im sick',
+  'its {months} months and i still dont know what a prompt is', 'grandpa pays for this sub. hi grandpa',
+  'i got the badge i can die', 'renewed by accident, staying on purpose', 'if you read this i will clean my room',
+  'my room is still dirty from last month', 'happy {months}. put the shooter back on sometimes',
+  'my team lost so i came here', 'who do i talk to about the chair', 'i put this on for the plants',
+  'im {months} months in and nobody has given me the tour', 'do the angry face for me',
+  'do the happy face for my sister', 'i have an exam in 9 hours', 'i passed the exam',
+  'my phone autocorrects everything to claude now', 'im not crying the sub button is', 'hello from a boat',
+  'can you say goodnight to milo. he is 4', 'milo is asleep. thank you', 'i have the same mug',
+  'this message costs me five dollars and i have nothing to say',
 ]
 
-/** Donations, each read aloud by text-to-speech, with chat's reply to that one. */
+/**
+ * Donations, each read aloud by text-to-speech, with chat's reply to that one: each text once a day. What is about the
+ * stream comes while that is on it.
+ */
+const dono =
+  (size: DonationSize) =>
+  (about: AskAbout, tts: string, ...chat: string[]): Donation => ({ size, about, tts, chat })
+const small = dono('small')
+const medium = dono('medium')
+const big = dono('big')
+const huge = dono('huge')
+
 export const DONATIONS: readonly Donation[] = [
-  // stream.md section 15's example
-  { id: 'backflip', size: 'small', about: 'any', tts: 'do a backflip', chat: ['LOL', 'DO IT'] },
-  {
-    id: 'noMistakes',
-    size: 'small',
-    about: 'code',
-    tts: 'tell claude make no mistakes',
-    chat: ['make no mistakes', 'hesRight dono'],
-  },
-  { id: 'faster', size: 'small', about: 'code', tts: 'FASTER', chat: ['FASTER', 'LOL'] },
-  { id: 'oneMoreSpin', size: 'small', about: 'gacha', tts: 'one more spin. trust me.', chat: ['GAMBA', 'trust'] },
-  {
-    id: 'clanker',
-    size: 'small',
-    about: 'code',
-    tts: 'clanker clanker clanker clanker clanker',
-    chat: ['LOL', 'Nerd'],
-  },
-  {
-    id: 'useGit',
-    size: 'small',
-    about: 'code',
-    tts: 'heckler here. use git.',
-    chat: ['HECKLER Alarm', 'hesRight dono'],
-  },
-  {
-    id: 'consultant',
-    size: 'small',
-    about: 'code',
-    tts: 'chat calls me a heckler. I prefer consultant.',
-    chat: ['HECKLER', 'LOL'],
-  },
-  {
-    id: 'lightbulb',
-    size: 'small',
-    about: 'code',
-    tts: 'how many prompts does it take to change a lightbulb? nine. it is still dark.',
-    chat: ['LOL', 'Aware'],
-  },
-  { id: 'seatbelt', size: 'small', about: 'game', tts: 'grandma deserves a seatbelt', chat: ['hesRight dono', 'LOL'] },
-  { id: 'lunchMoney', size: 'small', about: 'gacha', tts: 'this is my lunch money. spin.', chat: ['GAMBA', 'Aware'] },
-  { id: 'behindYou', size: 'small', about: 'deadwatch', tts: 'behind you', chat: ['hesRight', 'LOL'] },
-  {
-    id: 'reload',
-    size: 'small',
-    about: 'deadwatch',
-    tts: 'reload. you have one bullet.',
-    chat: ['LOL', 'he never reloads'],
-  },
-  { id: 'scaryVoice', size: 'small', about: 'any', tts: 'say make no mistakes in your scariest voice', chat: ['DO IT', 'LOL'] },
-  { id: 'dogDrives', size: 'small', about: 'game', tts: 'the dog should drive', chat: ['hesRight dono', 'W dog'] },
-  { id: 'firstDono', size: 'small', about: 'any', tts: 'first dono ever, please say my name', chat: ['{chemote}L', 'W'] },
-  {
-    id: 'codingClass',
-    size: 'small',
-    about: 'code',
-    tts: 'my mom thinks this is a coding class',
-    chat: ['LOL', 'it is'],
-  },
-  { id: 'eatGit', size: 'small', about: 'code', tts: 'what is a git and can I eat it', chat: ['LOL', 'Nerd'] },
-  {
-    // About the code, where chat's own "PUT THE GACHA UP" is asked: on a gacha stream it is never said (LINE_NEEDS).
-    id: 'gachaBack',
-    size: 'small',
-    about: 'code',
-    tts: 'put the gacha back up, I am begging',
-    chat: ['hesRight dono', 'GAMBA'],
-  },
-  {
-    id: 'onBreak',
-    size: 'small',
-    about: 'code',
-    tts: 'claude is on break. I can see him.',
-    chat: ['CAUGHT', 'LOL'],
-  },
-  {
-    id: 'seniorDev',
-    size: 'medium',
-    about: 'code',
-    tts: 'senior dev here. you are doing everything wrong. please never stop.',
-    chat: ['Nerd', 'hesRight dono'],
-  },
-  {
-    id: 'accountant',
-    size: 'medium',
-    about: 'money',
-    tts: 'turn off fast mode. love, your accountant',
-    chat: ['hesRight dono', 'Aware'],
-  },
-  {
-    id: 'catCar',
-    size: 'medium',
-    about: 'game',
-    tts: 'name a car after my cat. her name is Mochi.',
-    chat: ['W Mochi', 'mhm'],
-  },
-  {
-    id: 'qaWheels',
-    size: 'medium',
-    about: 'game',
-    tts: 'I work in QA. I see the wheels. I feel the wheels. fix the wheels.',
-    chat: ['QA dono', 'LOL'],
-  },
-  {
-    id: 'jumpRamp',
-    size: 'medium',
-    about: 'game',
-    tts: 'add a jump ramp. thats the whole dono',
-    chat: ['hesRight dono', 'mhm'],
-  },
-  {
-    id: 'threeLegendaries',
-    size: 'medium',
-    about: 'gacha',
-    tts: 'I watched you miss three legendaries in a row and I needed to be part of it',
-    chat: ['LOL', 'Aware'],
-  },
-  {
-    id: 'codeIsContent',
-    size: 'medium',
-    about: 'code',
-    tts: 'chat is wrong. the code is the content.',
-    chat: ['sez u', 'NAHH'],
-  },
-  {
-    id: 'bossThinks',
-    size: 'medium',
-    about: 'any',
-    tts: 'my boss thinks I am working. I am watching you work. same thing.',
-    chat: ['LOL', 'relatable'],
-  },
-  { id: 'promoteClaude', size: 'medium', about: 'code', tts: 'promote Claude', chat: ['hesRight dono', 'W Claude'] },
-  {
-    id: 'neverForget',
-    size: 'medium',
-    about: 'game',
-    tts: 'I was here when the wheels came off. never forget.',
-    chat: ['o7', 'never forget'],
-  },
-  {
-    id: 'sendToWar',
-    size: 'big',
-    about: 'code',
-    tts: 'for the tokens. send Claude to war.',
-    chat: ['OOOO', 'LETHIMCOOK'],
-  },
-  {
-    id: 'pizzaAgents',
-    size: 'big',
-    about: 'code',
-    tts: 'buy Claude a pizza. he earned it. except for the time he made grandma T-pose.',
-    chat: ['LOL', 'W'],
-  },
-  {
-    id: 'pizzaShop',
-    size: 'big',
-    about: 'game',
-    tts: 'I own a pizza shop. this is from the shop. make the car deliver pizza.',
-    chat: ['W pizza', 'DLC'],
-  },
-  { id: 'oneBall', size: 'big', about: 'gacha', tts: 'big bet. one ball. I want to see it.', chat: ['GAMBA', 'MONKA'] },
-  { id: 'couch', size: 'big', about: 'any', tts: 'I sold the couch for this. I watch you standing up now.', chat: ['W', 'Aware'] },
-  { id: 'wife', size: 'big', about: 'any', tts: 'say hi to my wife. she is right here. she has questions about this donation.', chat: ['hi wife', 'LOL'] },
-  { id: 'dentist', size: 'big', about: 'any', tts: 'this was for the dentist. scream for both of us.', chat: ['LOL', 'NAHH'] },
-  {
-    id: 'oneSecond',
-    size: 'big',
-    about: 'money',
-    tts: 'this covers about one second of Fast. use it well.',
-    chat: ['Aware', 'LOL'],
-  },
-  {
-    id: 'shipIt',
-    size: 'huge',
-    about: 'game',
-    tts: 'ship the game. that is the whole message. ship it.',
-    chat: ['SHIP IT', 'NAHH'],
-  },
-  { id: 'keepCooking', size: 'huge', about: 'code', tts: 'for Claude. do not let him stop.', chat: ['OOOO', 'BAND'] },
-  { id: 'jackpotOrBust', size: 'huge', about: 'gacha', tts: 'jackpot or bust. no pressure.', chat: ['MONKA', 'GAMBA'] },
-  {
-    id: 'scaredStudio',
-    size: 'huge',
-    about: 'code',
-    tts: 'I run a game studio. we are scared. please stop.',
-    chat: ['LOL', 'NAHH'],
-  },
+  small('any', 'do a backflip', 'LOL', 'DO IT'), // stream.md section 15's example
+  small('code', 'say make no mistakes in your scariest voice', 'DO IT', 'LOL'),
+  small('any', 'first dono ever, please say my name', '{chemote}L', 'W'),
+  small('any', 'i have twenty dollars and you have a yacht and here we are', 'LOL', 'he has a yacht??'),
+  small('any', 'this is my last twenty. just kidding i have two more', 'LOL', 'flexing'),
+  small('any', 'can you wave. my mom does not believe you are real', 'wave', 'WAVE'),
+  small('any', 'my friend dared me to send this. hi Marcus', 'HI MARCUS', 'who is marcus'),
+  small('any', 'hi its marcus', 'MARCUS', 'LOL'),
+  small('any', 'please turn left. thank you', 'HUH', 'left where'),
+  small('any', 'is your chair comfortable. serious question. i am in the shop', 'buy it', 'LOL'),
+  small('any', 'i am a dentist. smile more. i mean it professionally', 'smile {ch}', 'hesRight dono'),
+  small('any', 'what does this button do', 'it takes 20 dollars', 'LOL'),
+  small('any', 'text to speech please say the word spaghetti in a sad way', 'spaghetti', 'LOL'),
+  small('any', 'my parrot repeats everything you say and it is ruining my marriage', 'W parrot', 'LOL'),
+  small('any', 'blink if you want pizza', 'he blinked', 'HE BLINKED'),
+  small('code', 'tell claude make no mistakes', 'make no mistakes', 'hesRight dono'),
+  small('code', 'FASTER', 'FASTER', 'LOL'),
+  small('code', 'clanker clanker clanker clanker clanker', 'LOL', 'Nerd'),
+  small('code', 'heckler here. use git.', 'HECKLER Alarm', 'hesRight dono'),
+  small('code', 'chat calls me a heckler. I prefer consultant.', 'HECKLER', 'LOL'),
+  small('code', 'how many prompts does it take to change a lightbulb? nine. it is still dark.', 'LOL', 'Aware'),
+  small('code', 'my mom thinks this is a coding class', 'LOL', 'it is'),
+  small('code', 'what is a git and can I eat it', 'LOL', 'Nerd'),
+  small('code', 'claude is on break. I can see him.', 'CAUGHT', 'LOL'),
+  // About the code, where chat's own "PUT THE GACHA UP" is asked: on a gacha stream it is never said (LINE_NEEDS).
+  small('code', 'put the gacha back up, I am begging', 'hesRight dono', 'GAMBA'),
+  small('code', 'ask claude if he likes me', 'ask him', 'he does not'),
+  small('code', 'say please to it once. see what happens', 'manners', 'it wont help'),
+  small('code', 'i am a real developer and i am taking notes. bad ones', 'dev dono OMEGALUL', 'Nerd'),
+  small('code', 'is the green text the good text', 'yes', 'nobody knows'),
+  small('gacha', 'one more spin. trust me.', 'GAMBA', 'trust'),
+  small('gacha', 'this is my lunch money. spin.', 'GAMBA', 'Aware'),
+  small('gacha', 'middle. MIDDLE. go to the MIDDLE.', 'MIDDLE', 'he is trying'),
+  small('gacha', 'i paid for this ball so its my ball. go sharon', 'GO SHARON', 'sharon no'),
+  small('gacha', 'the third peg from the left is a liar', 'hesRight dono', 'LOL'),
+  small('gacha', 'put my twenty on grey', 'LOL', 'smart'),
+  small('gacha', 'my therapist said find a hobby. is this a hobby', 'yes', 'no'),
+  small('deadwatch', 'behind you', 'hesRight', 'LOL'),
+  small('deadwatch', 'reload. you have one bullet.', 'LOL', 'he never reloads'),
+  small('deadwatch', 'can the zombies have a turn', 'LOL', 'let them play'),
+  small('deadwatch', 'i am the zombie on the left. go easy', 'HI ZOMBIE', 'LOL'),
+  small('deadwatch', 'when does the tram come', 'never', 'it is there'),
+  small('deadwatch', 'turn around. im serious this time', 'TURN AROUND', 'LOL'),
+  small('game', 'grandma deserves a seatbelt', 'hesRight dono', 'LOL'),
+  small('game', 'the dog should drive', 'hesRight dono', 'W dog'),
+  small('game', 'the mouse needs a name. i vote Dennis', 'DENNIS', 'thats a Dennis'),
+  small('game', 'has the mouse eaten today', 'feed him', 'he is standing on food'),
+  small('game', 'is there a level where i am the cheese', 'LOL', 'HUH'),
+  small('game', 'where does the green thing come from', 'nobody asks that', 'lore'),
+  small('game', 'i would like to speak to whoever made this. oh wait', 'LOL', 'thats him'),
+  medium('any', 'my boss thinks I am working. I am watching you work. same thing.', 'LOL', 'its true'),
+  medium('any', 'happy birthday to me. nobody else has said it yet', 'HAPPY BIRTHDAY', '{chemote}L'),
+  medium('any', 'i sold my old phone for this message. it was a good phone. hello', 'o7 phone', 'LOL'),
+  medium('any', 'my husband is asleep next to me. say something loud', 'YELL', 'LOL'),
+  medium('any', 'fifty dollars to say the name of my cat. his name is Mr Business', 'MR BUSINESS', 'W cat'),
+  medium('any', 'i bet on you in a race once. it was a horse. same name. it lost', 'LOL', 'SAJ'),
+  medium('any', 'can you tell my landlord the check is coming', 'its not coming', 'LOL'),
+  medium('any', 'i drive a bus. forty people are listening to you right now', 'HI BUS', 'say hi to the bus'),
+  medium('any', 'im the guy from the bus. its true. help', 'LOL', 'HI BUS'),
+  medium('any', 'please settle this. is cereal a soup', 'yes', 'NO'),
+  medium('code', 'senior dev here. you are doing everything wrong. please never stop.', 'Nerd', 'hesRight dono'),
+  medium('code', 'chat is wrong. the code is the content.', 'sez u', 'NAHH'),
+  medium('code', 'promote Claude', 'hesRight dono', 'W Claude'),
+  medium('code', 'I showed this to my whole team. we have a meeting about it now', 'LOL', 'hi team'),
+  medium('code', 'this is from the team. please stop', 'LOL', 'dev dono OMEGALUL'),
+  medium('code', 'can claude do my taxes when you are done', 'ME NEXT', 'he would'),
+  medium('code', 'he types like he is angry at the desk', 'he is', 'LOL'),
+  medium('money', 'turn off fast mode. love, your accountant', 'hesRight dono', 'Aware'),
+  medium('gacha', 'I watched you miss three legendaries in a row and I needed to be part of it', 'LOL', 'Aware'),
+  medium('gacha', 'this fifty is one ball. make it count. no pressure Sharon', 'SHARON', 'GAMBA'),
+  medium('gacha', 'my uncle fixes these machines. he says run', 'RIGGED', 'LOL'),
+  medium('gacha', 'if this one lands in the middle i will call my dad', 'call him anyway', 'W dad'),
+  medium('deadwatch', 'i was in your team once. you never healed me', 'LOL', 'he still wont'),
+  medium('deadwatch', 'fifty bucks says you cant do the next round without missing', 'EZ money', 'he will miss'),
+  medium('deadwatch', 'my kid hides behind the couch when the tall one comes. more please', 'W kid', 'LOL'),
+  medium('game', 'name a car after my cat. her name is Mochi.', 'W Mochi', 'mhm'),
+  medium('game', 'I work in QA. I see the wheels. I feel the wheels. fix the wheels.', 'QA dono', 'LOL'),
+  medium('game', 'add a jump ramp. thats the whole dono', 'hesRight dono', 'mhm'),
+  medium('game', 'I was here when the wheels came off. never forget.', 'o7', 'never forget'),
+  medium('game', 'the mouse looks like my brother in law. he also falls off things', 'LOL', 'W brother in law'),
+  medium('game', 'can my cheese shop be in the game. its called the cheese shop', 'W shop', 'free ad'),
+  medium('game', 'i got sick watching the hill. good game', 'LOL', 'review of the year'),
+  big('any', 'I sold the couch for this. I watch you standing up now.', 'W', 'Aware'),
+  big('any', 'say hi to my wife. she is right here. she has questions about this donation.', 'hi wife', 'LOL'),
+  big('any', 'this was for the dentist. scream for both of us.', 'LOL', 'NAHH'),
+  big('any', 'i am the wife. we are going to talk about this later', 'LMAO', 'o7 husband'),
+  big('any', 'i was saving for a bike. i can walk', 'NAHH', 'W legs'),
+  big('any', 'this is not my card', 'LMAO', 'HUH'),
+  big('any', 'i won this at bingo and i am 71 and i can do what i want', 'W GRANDMA', 'BINGO'),
+  big('any', 'look directly at the camera and say sorry Linda. she knows', 'SORRY LINDA', 'who is linda'),
+  big('code', 'for the tokens. send Claude to war.', 'OOOO', 'LETHIMCOOK'),
+  big('code', 'buy Claude a pizza. he earned it.', 'LOL', 'W'),
+  big('code', 'my bootcamp cost more than this and taught me less', 'dev dono OMEGALUL', 'Aware'),
+  big('code', 'use this for one more prompt. a nice one. say thank you in it', 'manners', 'he wont'),
+  big('money', 'this covers about one second of Fast. use it well.', 'Aware', 'LOL'),
+  big('gacha', 'big bet. one ball. I want to see it.', 'GAMBA', 'MONKA'),
+  big('gacha', 'whatever this wins you we split it. deal? deal.', 'DEAL', 'LOL'),
+  big('gacha', 'i have never gambled. you do it for me. i will close my eyes', 'GAMBA', 'open ur eyes'),
+  big('deadwatch', 'i will pay you this much to let the slow one live', 'let him live', 'LOL'),
+  big('deadwatch', 'this is ammunition. do not spend it on cheese', 'hesRight dono', 'BOOM'),
+  big('game', 'I own a pizza shop. this is from the shop. make the car deliver pizza.', 'W pizza', 'DLC'),
+  big('game', 'put me in the game. i can be a bush', 'BUSH GUY', 'W bush'),
+  big('game', 'get the mouse a better helmet. here. please.', '{chemote}L', 'protect him'),
+  huge('any', 'my grandfather left me this. he would have hated it. thank you', 'NAHH', 'o7 grandpa'),
+  huge('any', 'i cant take it with me', 'where are u going', 'NAHH'),
+  huge('any', 'this is the wedding money. there is no wedding. play on', 'NAHHHH', 'W', 'o7'),
+  huge('any', 'I have a boat and nobody to talk to', 'can we see the boat', 'BOAT'),
+  huge('any', 'please say my company name on stream. it is called Greg', 'GREG', 'GREG INC'),
+  huge('any', 'no message. i just wanted to see the box', 'big box', 'LOL'),
+  huge('code', 'for Claude. do not let him stop.', 'OOOO', 'BAND'),
+  huge('code', 'I run a game studio. we are scared. please stop.', 'LOL', 'NAHH'),
+  huge('code', 'I run the other game studio. keep going', 'LOL', 'FIGHT'),
+  huge('gacha', 'jackpot or bust. no pressure.', 'MONKA', 'GAMBA'),
+  huge('gacha', 'my accountant is watching. hi Steven. it is going on a ball, Steven', 'STEVEN', 'o7 steven'),
+  huge('deadwatch', 'win this one for my dog. he is watching. he is not blinking', 'W dog', 'WIN IT'),
+  huge('game', 'ship the game. that is the whole message. ship it.', 'SHIP IT', 'NAHH'),
+  huge('game', 'my son is 7 and the mouse is his best friend. do not let it fall', 'NO PRESSURE', 'MONKA'),
 ]
 
 /** Chat around money events. */
 export const MONEY_CHAT: Readonly<Record<MoneyBeat, readonly string[]>> = {
-  sub: ['{chemote}L', 'W', 'welcome to the jungle', 'WW', '{chemote}LL', 'new sub OOOO'],
-  resub: ['{months} months OOOO', 'OG', '{chemote}L', 'W', 'veteran', 'respect'],
-  giftSmall: ['W gifter', '{chemote}L', 'thank you king', 'gifted OOOO', 'W'],
-  giftBomb: ['GIFT BOMB', 'WW GIFTER', 'OOOO', 'i got one', 'who got one', 'BAND', '{count} OOOO', '{chemote}L {chemote}L {chemote}L'],
+  sub: [
+    '{chemote}L', 'W', 'WW', '{chemote}LL', 'welcome to the jungle', 'new sub OOOO', 'welcome in', 'theres no refund',
+    'one of us',
+  ],
+  resub: [
+    '{chemote}L', 'OG', 'W', 'respect', '{months} months OOOO', 'veteran', '{months} months of this??',
+    'someone check on them', 'they could have left at any time',
+  ],
+  giftSmall: [
+    'W gifter', '{chemote}L', 'W', 'thank you king', 'gifted OOOO', 'so generous', 'me next', 'i am {to}. thank you',
+  ],
+  giftBomb: [
+    'WW GIFTER', 'OOOO', 'BAND', '{chemote}L {chemote}L {chemote}L', 'GIFT BOMB', 'i got one', 'who got one',
+    '{count} OOOO', 'not me again', 'i got one i dont even like him', 'free money',
+  ],
   donation: [
+    'LOL', 'W dono',
     'hesRight dono', // verbatim: research/chat.md, log 12-09 00:32:26 ("the most common form")
     'Nerd thanks dono', // verbatim: research/chat.md, log 12-09 02:04:39
-    'dev dono OMEGALUL', // verbatim: research/chat.md, log 12-09 02:51:24
     'do what tts said', // verbatim: research/chat.md, log 12-10 05:59:43
-    'W dono',
-    'LOL',
+    'he paid for that', 'thats a whole pizza', 'read it slower', 'the voice makes it better',
+    'who raised this person', 'i would have just typed it', 'money well spent', 'tts goes hard',
   ],
   // '${amount}' is a dollar sign before the {amount} placeholder, not a template literal.
-  bigDonation: ['NAHH', 'OOOO', '${amount} OOOO', 'BIG DONO', 'WW', 'he is rich LOL', 'BAND'],
+  bigDonation: [
+    'NAHH', 'OOOO', 'WW', 'BAND', '${amount} OOOO', 'BIG DONO', 'he is rich LOL', '${amount}??', 'thats a used car',
+    'are u ok financially', 'mom can i have ${amount}', 'give it to ME', '${amount} for one sentence',
+    'who has ${amount}',
+  ],
   tts: [
     'turn off tts Nerd', // verbatim: research/chat.md, log 12-12 00:52:40
-    "SHUT UP DONO , YOU AREN'T FUNNY -", // verbatim: research/chat.md, log 12-09 01:50:57
-    'ANYMORE ADVICE DONOS? HOLDD', // verbatim: research/chat.md, log 12-09 01:52:41
     'READ MY DONO Sadeg', // verbatim: research/chat.md, log 12-10 04:26:58
     'WE NEED TTS FASTER', // verbatim: research/chat.md, log 12-12 04:21:05
-    'LOL',
+    'i love this robot voice', 'tts guy is the best streamer here', 'my dog is scared of the tts',
   ],
 }
 
@@ -3475,34 +3401,31 @@ export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
   arrive: [
     'WW OVERLORDS', // verbatim: research/chat.md, log 12-13 23:39:53 (x40)
     'Cinema PROMPTVENGERS', // verbatim: research/chat.md, log 12-13 23:38:19
-    'mutiny incoming MONKA',
-    'OOOO',
-    'free tokens OOOO',
-    'BAND',
-    'PagMan',
+    'OOOO', 'BAND', 'PagMan', 'WW', 'mutiny incoming MONKA', 'free tokens OOOO', 'WE HAVE COMPANY', 'sit up straight',
+    'fix ur hair {ch}', 'act normal', 'EVERYBODY ACT NORMAL', 'he looks nervous', 'say something smart',
+    'dont say anything smart', 'who invited them', 'offer them a drink', 'is this real',
   ],
   visit: [
-    'take notes chat',
-    'class is in session',
-    'he is actually listening',
-    'prompt school',
-    'mhm',
-    'the guest is so calm LOL',
-    'AURA',
-    'chat behave we have a guest',
-    'OOOO',
-    'hesRight',
+    'mhm', 'AURA', 'OOOO', 'hesRight', 'take notes chat', 'class is in session', 'he is actually listening',
+    'the guest is so calm LOL', 'chat behave we have a guest', 'he is nodding a lot', 'he understood none of that',
+    'write that down', 'ask them about the mouse', 'ask something hard', 'dont embarrass us', 'too late',
+    'can they stay for dinner', 'he is on his best behavior', 'who is the student here', 'guest knows things',
+    'thats a real person??', 'he said yes like he understood', 'mhm he says. mhm', 'hire them',
+    'they work for free today', 'swap chairs', 'the guest should drive', 'hi guest from table 7',
+    'is the guest single', 'do they know we can see this',
   ],
-  answered: ['he answered OOOO', 'W', 'prompt lord', 'hesRight', 'teachers pet LOL', 'mhm', 'good student'],
-  missed: ['answer them buddy', 'HE IGNORED THE GUEST', 'NAHH', 'Aware', 'read chat', 'they asked you something'],
+  answered: [
+    'mhm', 'W', 'hesRight', 'he answered OOOO', 'prompt lord', 'teachers pet LOL', 'good student', 'gold star',
+    'ok good answer', 'he knew that??', 'someone told him that',
+  ],
+  missed: [
+    'NAHH', 'Aware', 'answer them buddy', 'HE IGNORED THE GUEST', 'read chat', 'they asked you something', 'rude',
+    'HELLO THEY ARE TALKING TO U', 'awkward', 'the guest is waiting',
+  ],
   leave: [
     'WW', // the busiest message as the real call ended (research/chat.md, measured: 131 in that minute)
-    'o7',
-    'WW OVERLORDS',
-    'come back tomorrow',
-    'class dismissed',
-    '{chemote}L',
-    'W',
+    'o7', 'WW OVERLORDS', '{chemote}L', 'W', 'come back tomorrow', 'class dismissed', 'and hes alone again',
+    'did u write anything down', 'he wrote nothing down', 'that was nice', 'back to yelling',
   ],
 }
 
@@ -3511,218 +3434,21 @@ export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
 
 export const SESSION_CHAT: Readonly<Record<SessionBeat, readonly string[]>> = {
   opening: [
-    'OOOO HE IS HERE',
-    'waga chat',
-    'what are we cooking today',
-    'clauding ITS TIME',
-    'hi {ch}',
-    'first',
-    'gacha first or code first HUH',
-    'LETS GO',
-    'is the game done',
-    '{chemote}L',
+    'waga chat', '{chemote}L', 'clauding ITS TIME', 'waga', 'OOOO HE IS HERE', 'hi {ch}', 'first', 'FIRST', 'second',
+    'not first', 'LETS GO', 'i was first', 'hi chat', 'he is LIVE', 'im early', 'did it start', 'did i miss anything',
+    'my notification was late', 'ran home for this', 'snacks ready', 'is the sound on', 'good evening everyone',
+    'finally', 'what are we doing today',
   ],
   closing: [
-    'o7',
-    'gn',
-    'WW stream',
-    'same time tomorrow',
-    'GOTY tomorrow Clueless',
-    'peak',
+    'o7', 'gn', 'WW stream', 'peak', '{chemote}L', 'same time tomorrow', 'GOTY tomorrow Clueless', 'nooo',
+    '5 more minutes', 'its only midnight', 'i have work in 6 hours', 'worth it', 'gn chat', 'gn table 7',
+    'who is staying in chat after', 'me',
     // His day 3 outro, verbatim as quoted in a fan recap (research/chat.md, "Lines others typed out from clips").
     "and remember, don't use your brain. use AI. bye.",
-    '{chemote}L',
   ],
-  deadStream: ['o7', 'dead stream', 'chat left', 'LOL', 'Aware', 'and he is gone'],
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// The Say box: what xQc says to chat when a keyboard player mashes to talk (stream.md section 8). Written for the game
-// in his manner (research/chat.md, "Speech patterns for the caricature": "Chat," first, bursts of repetition, cooking
-// words, Claude as his staff, money bluffs). None is a quote. Each fits one 60-character Say line.
-
-/** What is on stream, at the grain the Say box changes its lines. */
-export type SayScene = 'empty' | 'code' | 'gacha' | 'deadwatch' | 'game' | 'chatting' | 'inbox'
-
-export const SAY_LINES: Readonly<Record<SayScene, readonly string[]>> = {
-  empty: [
-    'chat give me one second, setting up the setup',
-    'okay okay okay, what are we putting up chat',
-    'chat, the box. the box is the content. trust',
-    'wait wait wait, is the screen on? chat?',
-    'we are live? we are LIVE. okay. okay okay',
-    'chat relax, relax, the stream is loading in my head',
-    'hold on chat, I am picking the vibe for today',
-  ],
-  code: [
-    'chat look at the terminal. LOOK at him. cooking',
-    'okay this one is cooking, this one is cooking HARD',
-    'chat I am the CEO and these are my employees',
-    'get back to work. everybody back to work',
-    'it compiles chat. it COMPILES. we are so back',
-    'chat if this works I am a genius. if not, Claude',
-    'smooth transition. very smooth. trust the process',
-    'chat I do not read code. I read VIBES',
-    'let him cook. let him cook. LET HIM COOK',
-    'chat who approved this? me? I approved this?',
-  ],
-  gacha: [
-    'chat this machine is RIGGED dude',
-    'one more ball, one more, I can feel it chat',
-    'chat it is all luck. no. skill. it is both',
-    'come on come on come on come on COME ON',
-    'the middle chat, the MIDDLE. go to the middle',
-    'money is not the problem chat. drop another',
-    'chat the pegs hate me. the pegs personally hate me',
-    'okay okay, little bet, little bet, nothing crazy',
-    'chat this is research. this is for the game',
-    'that one was close. that one was SO close chat',
-  ],
-  deadwatch: [
-    'chat watch this. watch this. WATCH THIS',
-    'behind me. they are BEHIND me chat',
-    'aim is a choice and today I chose aim',
-    'chat I was pro. I was literally pro at this',
-    'reload reload reload, okay, back in',
-    'nobody is touching me chat, nobody',
-    'chat they are lagging. they are all lagging',
-    'one tap. one TAP. clip it chat',
-  ],
-  game: [
-    'chat look at the car. LOOK AT THE CAR',
-    'this is a real game chat. I made this. me',
-    'okay that bug is a feature now, it is a feature',
-    'chat is this fun? be honest. be HONEST',
-    'the physics are cooking chat, kind of',
-    'chat my game is better than your game, sorry',
-    'wait wait wait, why is it doing that',
-    'chat when this ships we are buying a yacht',
-  ],
-  chatting: [
-    'chat, chat, listen. listen to me',
-    'chat, real talk, real talk for a second',
-    'I am so locked in today chat, so locked in',
-    'who is making this game? me. I am',
-    'we are so back. it is so over. we are so back',
-    'chat what did I say? what did I just say?',
-    'okay chat, okay, okay, story time',
-    'no way. no way. NO WAY chat',
-  ],
-  inbox: [
-    'chat do not read my emails. stop reading',
-    'sponsor email chat, we are rich. maybe',
-    'chat it is just mail, look away, look away',
-    'okay okay, inbox zero, inbox zero, almost',
-  ],
-}
-
-/**
- * The line the Say box fills when the player shouts out a rainbow name. {name} is the handle as chat shows it. With
- * the longest handle (16 letters) each still fits 60 characters.
- */
-export const SHOUTOUT_SAY: readonly string[] = [
-  'yo {name}, welcome in brother',
-  '{name}! appreciate you, love you',
-  'shout out {name}, absolute legend',
-  'thank you {name}, W chatter',
-  'wait, {name}? {name}! what is up',
-]
-
-/**
- * What xQc calls out while a game has his keys and he presses T (a call-out: three seconds of air). In his manner, as
- * the Say lines are; short enough to read at a glance while playing. Keyed by the game his hands are on.
- */
-export const CALLOUT_LINES: Readonly<Record<'roblox' | 'deadwatch' | 'gacha', readonly string[]>> = {
-  roblox: [
-    'LOOK AT THE CAR CHAT',
-    'GO GO GO GO GO',
-    'NO NO NO NO NO',
-    'chat it is WORKING',
-    'WHY is it doing that',
-    'okay okay okay OKAY',
-    'I made this chat. ME',
-    'that is a feature now',
-    'is this fun? be HONEST',
-    'clip that. CLIP THAT',
-  ],
-  deadwatch: [
-    'watch this. WATCH THIS',
-    'BEHIND me BEHIND me',
-    'one tap. ONE TAP',
-    'reload reload reload',
-    'nobody touches me chat',
-    'they are LAGGING',
-    'I was pro at this. PRO',
-    'STAY DOWN STAY DOWN',
-  ],
-  gacha: [
-    'come on come on COME ON',
-    'the MIDDLE. go middle',
-    'chat it is RIGGED',
-    'one more ball. one more',
-    'the pegs HATE me',
-    'that was SO close chat',
-    'jackpot? JACKPOT??',
-    'little bet, nothing crazy',
-  ],
-}
-
-/** What xQc shouts when the face keys react (= grin, - rage): the Say row shows it for a moment. */
-export const REACTION_WORDS: Readonly<Record<'happy' | 'frustrated', readonly string[]>> = {
-  happy: ['LETS GOOO', 'OHHHH', 'JUICE', 'YES YES YES', 'WE ARE SO BACK', 'NO WAY'],
-  frustrated: ['NOOOO', 'ARE YOU SERIOUS', 'WHAT', 'BROTHER', 'IT IS SO OVER', 'WHY WHY WHY'],
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// The chat window's furniture.
-
-/**
- * The stream title pinned at the top of chat, one a day in turn: a block of tags between repeated emoji, the form of
- * his real titles (research/chat.md, "His usual content"), in our own words. {day} is the stream day.
- */
-export const DAY_ONE_TITLE = '🦞LIVE🦞GAMES🦞DEADWATCH🦞GACHA GAMBLOR🦞JUST CHATTING🦞PULL UP🦞'
-export const STREAM_TITLES: readonly string[] = [
-  '🦺LIVE🦺VIBE CODING🦺VIBESLOP🦺DAY {day}🦺COOKING🦺PULL UP🦺',
-  '🛜LIVE🛜ALERT🛜LOCK IN🛜VIBESLOP🛜REAL GAMES🛜FOR EVERYONE🛜DAY {day}🛜',
-  '🍥LIVE🍥GACHA🍥CODING🍥NEW POWERS🍥DAY {day}🍥PULL UP🍥QUICKLY🍥',
-  '📸LIVE📸COOKING📸CLAUDE📸VIBESLOP DAY {day}📸BIG DAY📸LOCK IN📸',
-]
-
-/**
- * Chat's emote words, by what they say, so the view can tint them (research/chat.md, "Chat's words and emotes"). They
- * are plain words: the view draws them as text chips, never as the real images.
- */
-export type EmoteMood = 'laugh' | 'hype' | 'love' | 'sad' | 'think' | 'alarm'
-export const EMOTES: Readonly<Record<string, EmoteMood>> = {
-  LOL: 'laugh', LO: 'laugh', OMEGALUL: 'laugh', LMAO: 'laugh', PepeLaugh: 'laugh', LUL: 'laugh',
-  OOOO: 'hype', BAND: 'hype', SOYSCREAM: 'hype', MAXWIN: 'hype', GAMBA: 'hype', PagMan: 'hype', POGGERS: 'hype',
-  AURA: 'hype', EZ: 'hype', Clap: 'hype', WW: 'hype', W: 'hype', Banger: 'hype', GOTY: 'hype', Cinema: 'hype',
-  dancin: 'hype', LETHIMCOOK: 'hype', clauding: 'hype', JARVIS: 'hype',
-  // The channel's own love emote (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
-  '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
-  SAJ: 'sad', sadE: 'sad', Sadeg: 'sad', o7: 'sad', Aware: 'sad', Bedge: 'sad', Wokege: 'sad', Pointless: 'sad',
-  Cooked: 'sad', ResidentSleeper: 'sad',
-  HUH: 'think', mhm: 'think', hesRight: 'think', Classic: 'think', Clueless: 'think', Copege: 'think',
-  Concerned: 'think', modCheck: 'think', Sus: 'think', CAUGHT: 'think', NAHH: 'think', Degloved: 'think',
-  grek: 'think', ADHD: 'think', SCHIZO: 'think', TWEAK: 'think', HACKED: 'think', Nerd: 'think', Delusional: 'think',
-  WePaid: 'think', PaceMan: 'think',
-  FASTER: 'alarm', MONKA: 'alarm', HECKLER: 'alarm', Alarm: 'alarm',
-}
-
-/**
- * Parts for ordinary chatters' generated handles, so a fast chat is not the same 95 names over and over. They share
- * no word with a rainbow name, so a plain name never reads as one.
- */
-export const HANDLE_PARTS: Readonly<{ first: readonly string[]; second: readonly string[] }> = {
-  first: [
-    'night', 'pixel', 'chill', 'lag', 'byte', 'neon', 'frost', 'sweaty', 'cozy', 'hyper', 'mega', 'sad', 'happy',
-    'zesty', 'spicy', 'sneaky', 'lucky', 'salty', 'sleepless', 'broke', 'rich', 'clutch', 'cringe', 'based', 'tired',
-    'loud', 'tiny', 'giga', 'ultra', 'random', 'glitchy', 'crunchy', 'moldy', 'feral', 'cursed', 'soggy',
-  ],
-  second: [
-    'gamer', 'enjoyer', 'andy', 'lurker', 'viewer', 'goblin', 'potion', 'pancake', 'raccoon', 'beans',
-    'toast', 'cheddar', 'nugget', 'gremlin', 'frog', 'duck', 'clown', 'cat', 'boi', 'mage', 'tank', 'healer', 'main',
-    'fan', 'kid', 'dude', 'guy', 'gal', 'bot', 'npc', 'merchant', 'courier', 'janitor', 'intern',
+  deadStream: [
+    'o7', 'LOL', 'Aware', 'dead stream', 'chat left', 'and he is gone', 'is anyone still here', 'hello', 'echo',
+    'i can hear the chair', 'last one out turn off the light', 'its just us two now',
   ],
 }
 
@@ -3731,8 +3457,7 @@ export const HANDLE_PARTS: Readonly<{ first: readonly string[]; second: readonly
 // People react to silence. You don't have to be talking all the time but people will start wondering what's going on.
 // You'll start losing followers and they'll say stuff in chat."
 // What chat says while he says nothing, a step at a time as the silence lasts (each step's time is CHAT.silence), and
-// the wave when he talks again. Made up, in his chat's shape (research/chat.md): many one word or emote, some in
-// capitals, a few tagging @xqc. Each step opens with the owner's or the spec's own words for it.
+// the wave when he talks again. Each step opens with the owner's or the spec's own words for it.
 
 export const SILENCE_CHAT: {
   readonly steps: readonly (readonly string[])[]
@@ -3741,23 +3466,746 @@ export const SILENCE_CHAT: {
 } = {
   steps: [
     // About 20 s: chat notices.
-    ['are you ok?', 'you ok?', '@{ch} are you ok', 'u good?', '{ch}?', '??', 'Concerned', 'hmm', 'he is thinking'],
+    [
+      'are you ok?', 'you ok?', '@{ch} are you ok', 'u good?', '{ch}?', '??', 'Concerned', 'hmm', 'he is thinking',
+      'he went quiet', 'did we say something', 'its so quiet', 'is he sad', 'say smth',
+    ],
     // About 30 s: chat checks its own sound first.
-    ['mic muted?', 'MUTED', 'ur muted', '@{ch} MIC', 'MIC', 'muted?', 'no audio?', 'is it my audio or his', 'modCheck'],
+    [
+      'mic muted?', 'MUTED', 'ur muted', '@{ch} MIC', 'MIC', 'muted?', 'no audio?', 'is it my audio or his',
+      'modCheck', 'i restarted my pc for this', 'my speakers are fine i checked', 'unmute', 'his mouth isnt moving',
+      'tap the mic',
+    ],
     // About 45 s: chat decides he walked off.
-    ['is he afk', 'AFK?', 'he left', 'bathroom break', 'he went to get food', 'he is just staring', 'Bedge', 'Wokege'],
+    [
+      'is he afk', 'AFK?', 'he left', 'bathroom break', 'he went to get food', 'he is just staring', 'Bedge',
+      'Wokege', 'he is mad at us', 'who made him mad', 'i think its a photo', 'he fell asleep with his eyes open',
+      'did someone die',
+    ],
     // A minute and on: chat calls out, and asks again every so often while it lasts.
     [
-      'hello??', 'HELLO??', 'HELLO', '{ch}??', '@{ch} HELLO??', 'say something', 'someone check on him', 'blink twice',
-      'is he actually ok', 'did he die', 'Aware', 'FASTER',
+      'hello??', 'HELLO??', 'HELLO', '{ch}??', '@{ch} HELLO??', 'say something', 'someone check on him',
+      'blink twice', 'is he actually ok', 'did he die', 'Aware', 'FASTER', 'who has his number', 'call his mom',
+      'im calling the building', 'one word pls', 'a cough. anything', 'i miss his voice', 'i dont miss it',
+      'can the chair talk', 'ok ill talk then. hi', 'talk to us',
     ],
   ],
-  relieved: ['HE LIVES', 'he speaks', 'there he is', 'OOOO', 'we thought u died', 'ok he is fine', 'welcome back'],
+  relieved: [
+    'OOOO', 'HE LIVES', 'he speaks', 'there he is', 'we thought u died', 'ok he is fine', 'welcome back', 'IT TALKS',
+    'oh thank god', 'never do that again', 'cancel the ambulance', 'he was just thinking',
+  ],
   relief: [
-    { tokens: ['HE LIVES', 'HE SPEAKS'], repeat: [1, 2] },
-    { tokens: ['OOOO', 'HE IS BACK'], repeat: [1, 2] },
+    { tokens: ['HE LIVES', 'HE SPEAKS', 'OOOO'], repeat: [1, 1] },
+    { tokens: ['OOOO', 'WW'], repeat: [1, 2] },
   ],
 }
+
+// What chat types about the size of a ball: pocket change to a channel this big, or a show (audience stakeHeat). (user,
+// 2026-12-21) "if you play cheap balls your audience is less interested." {amount} is the bet and {crowd} the viewers.
+// `landed` answers a big ball coming down for nothing in front of a big chat.
+
+export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed', readonly string[]>> = {
+  small: [
+    '${amount}???', '${amount} a ball LOL', '{crowd} people watching a ${amount} bet', 'my grandma bets more',
+    'pocket change Aware', 'is this a kids arcade', 'millionaire btw', 'bro is betting his couch money',
+    'he is RICH why is he betting ${amount}', 'the donos are bigger than the bets',
+    'wake me up when he bets real money', 'wallet check', 'zzz small balls', 'my lunch cost more than that ball',
+    'baby bets', 'he is afraid of it', 'a coin. he is throwing coins', 'put a comma in it',
+    '${amount}. ok big spender', 'i lost more than that in my car seat',
+  ],
+  big: [
+    'MONKA', '${amount} A BALL', '${amount} PER BALL OOOO', 'thats my rent', 'thats two of my rents',
+    'he is dropping my paycheck every second', 'I cant watch', 'I cant look away', 'real stakes finally',
+    'his accountant is in chat crying', 'this is why I sub', 'one ball = my car', 'he does not CARE',
+    'MONKA the balance', '{crowd} people holding their breath', '${amount}. gone in 3 seconds', 'my palms are sweaty',
+    'he didnt even think about it', 'thats a holiday', 'there goes a holiday', 'i work a month for one of those',
+  ],
+  landed: [
+    'NAHH', 'again', 'pain', '${amount} GONE', 'there goes ${amount}', 'NAHH ${amount} FOR THAT',
+    'that ball was my rent', '${amount} evaporated LOL', 'he didnt even blink', 'NEXT ONE', 'Aware ${amount}',
+    'and it was grey', 'for a GREY', 'give me the next one instead', 'i could have eaten for a year',
+  ],
+}
+
+// The guest events as chat names the guest who came (SPEC section 12, build-events-w3c). The guests system posts these
+// with {guest} filled with the guest's handle and {GUEST} with it in capitals. GUEST_CHAT above names nobody, because
+// any guest on the roster may be the one on call. A line adapted from a real one names its source.
+
+export const GUEST_EVENT_CHAT = {
+  // As the meter passes the half and three quarters: someone is about to drop by.
+  meter: [
+    'vibe coding stream is getting clipped', // stream.md section 13's chat line
+    'ur clip is everywhere @{ch}', 'someone tag the labs', '{guest} is watching the stream LOL',
+    'generational prompter', // Lauren's own post about his prompting (research/twitter.md section 5), as chat's meme
+    'clipped already LOL', '{guest} is in here i saw the name', 'invite {guest}', '{guest} just followed',
+    'dont look but {guest} is watching',
+  ],
+  // The email is in. Accepting it is how the player calls the guest, so chat asks for the call here and not while the
+  // meter fills, when there is no one to call yet (verify-busy-w3l-r1).
+  invite: [
+    'CHECK UR EMAIL', 'OPEN IT', 'is that {guest}???', 'OOOO the email', 'ACCEPT IT', 'NAHH no way, {guest}?',
+    'call {guest} CALLIT', // adapted: research/chat.md, log 12-13 23:03:46, "call poteto CALLIT"
+    'pick up', 'PICK UP', 'dont leave {guest} waiting', 'let them in',
+  ],
+  arrive: [
+    '{GUEST} IN CHAT OOOO',
+    'PagMan Super Overlord {guest}', // adapted: research/chat.md, log 12-13 23:25:39 (x4)
+    'LISTEN TO WHATEVER {GUEST} SAYS PagMan', // adapted: research/chat.md, log 12-13 23:24:14
+    '{GUEST} MODE INCOMING', // adapted: research/chat.md, log 12-14 00:16:57
+    'hi {guest}', 'yo {guest} welcome', '{guest} on stream is crazy', '{guest}!!!', 'who is {guest}', 'google {guest}',
+  ],
+  leave: [
+    'BRING BACK {GUEST} Cinema', // adapted: research/chat.md, log 12-14 03:12:05
+    'bye {guest}', 'o7 {guest}', 'come back {guest}', 'he misses {guest} already', '{guest} forgot their jacket',
+  ],
+} as const
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What fifty different people type whatever is on: about themselves, their evening and each other. Beside the lines
+// about the stream it is what makes a crowd of them, most of it when the stream is dull (CHAT.anytime).
+
+export const ANYTIME_CHAT: readonly string[] = [
+  // their own evening
+  'eating cereal rn', 'my pizza just got here', 'brb bathroom', 'back', 'what did i miss', 'im at work shh',
+  'watching this in class', 'my boss is behind me', 'its 4am here', 'its snowing here',
+  'my cat sat on the keyboard sorry', 'mom says 5 more minutes', 'my dad is watching too say hi', 'hello from poland',
+  'hi from brazil', 'greetings from my bathtub', 'im on 3 percent battery', 'my laptop is so loud',
+  'my wifi is dying', 'my headphones only work on the left', 'i have a test tomorrow',
+  'i failed my driving test today', 'i got the job btw', 'im at the dentist', 'waiting for the bus',
+  'bus is here bye', 'missed my stop because of this', 'my roommate wants to know who is yelling',
+  'my neighbors can hear this', 'grandpa asked if this is the news', 'i dropped my phone on my face', 'soup is ready',
+  'im 12', 'we know', 'my toast burned', 'im folding laundry to this', 'im supposed to be asleep',
+  'my sister took the good monitor', 'its my birthday', 'i made tea and forgot it', 'my ramen is still too hot',
+  'ow. too hot', 'im hiding from my kids', 'my shift starts in 10', 'called in sick for this',
+  'i have been here since noon and im not proud', 'my chair just broke', 'on my phone under the table',
+  'they noticed the phone', 'watching this at a wedding', 'its a nice wedding', 'my dog is barking at him',
+  'he sneezed and my dog left', 'took a nap woke up hes still here', 'new keyboard who dis',
+  'i can smell my neighbors dinner', 'im in the car (not driving)', 'my train has no signal in 3', 'ok train is back',
+  'my plant died today', 'o7 plant', 'sorry about the plant', 'im 43 is that old',
+  'on hold with my bank. watching this', 'the bank picked up brb',
+  // the stream, but never which game
+  'is it lagging for anyone else', 'its ur internet buddy', 'refresh', 'F5 chat', 'audio is fine for me',
+  'who turned the volume up', 'turn it up', 'turn it down', 'how do i make it full screen', 'press f',
+  'why did my screen go black', 'u pressed f', '144p squad', 'i only watch with the sound off',
+  'im just here for the noise', 'i fall asleep to this', 'this is my tv now', 'who is this guy',
+  'is this the guy from the thing', 'is this a rerun', 'its live', 'how old is he', 'old enough', 'is he famous',
+  'my brother loves this guy', 'been here since yesterday', 'i remember when this had 200 viewers',
+  'the title is yelling at me', 'read the title', 'who writes these titles', 'he needs water', 'drink water {ch}',
+  '@{ch} blink', 'nice chair', 'how much is that chair', 'does he have a real job', 'this is his job',
+  'how do i get this job', 'step one own a chair', 'is that his real face', 'yes', 'is he a cartoon',
+  'hes always been like that', 'what happened to the old intro', 'there was never an intro', 'add an intro',
+  'can he see this', 'he cant see this', 'hi {ch}', 'he said hi back in my mind',
+  // each other
+  'who asked', 'nobody asked', 'mods', 'MODS', 'mods hes doing it again', 'free my guy', 'slow mode pls',
+  'chat is too fast', 'i typed something and it was gone',
+  'chat is so fast nobody will know i sleep with a nightlight', 'i read that', 'we read that',
+  'why is everyone spamming', 'stop spamming', 'STOP SPAMMING', 'first time in chat be nice', 'can someone gift me',
+  'no begging', 'im not begging im asking', 'how do i get the faces', 'which one of u said that', 'sorry wrong tab',
+  'wrong chat sorry', 'how do i leave', 'nobody leaves', 'whoever said that is right', 'whoever said that go outside',
+  'typing with one hand (sandwich)', 'my keyboard has no e so this is hard', 'thats like four e', '*laughing',
+  '*their', 'waht', 'cant spell', 'can u all scroll down', 'who else is in bed', 'raise ur hand if ur in bed',
+  'my hand is up', 'i agree with that guy', 'which guy', 'the guy', 'ok who farted', 'im telling',
+  'anyone here from work', 'dont tell them im here', 'i have to pee but what if something happens', 'go now',
+  'NOT NOW', 'someone save my seat', 'seat saved', 'whos on snacks', 'is there a snack break', 'group hug', 'no',
+  'fine', 'im muting this guy', 'which one', 'YOU', 'i put chat on my second monitor', 'chat is my first monitor',
+  'this chat raised me',
+  // useless knowledge
+  'did u know otters hold hands', 'a group of owls is a parliament', 'thats not true', 'look it up',
+  'i looked it up its true', 'bananas are berries', 'strawberries are not', 'who decided that', 'big banana',
+  'the moon is smaller than u think', 'sharks are older than trees', 'nobody asked shark guy', 'i like shark guy',
+  'if u hum u cant hold ur nose', 'just tried it', 'I TRIED IT', 'whats 8 times 7', '54', '56', 'close enough',
+]
+
+/** What makes sense only once somebody has said the other: the answer, and what it answers. */
+export const FOLLOWS: Readonly<Record<string, string>> = {
+  'we know': 'im 12',
+  'o7 plant': 'my plant died today',
+  'sorry about the plant': 'my plant died today',
+  'they noticed the phone': 'on my phone under the table',
+  'its a nice wedding': 'watching this at a wedding',
+  'ow. too hot': 'my ramen is still too hot',
+  'ok train is back': 'my train has no signal in 3',
+  'the bank picked up brb': 'on hold with my bank. watching this',
+  'its ur internet buddy': 'is it lagging for anyone else',
+  'press f': 'how do i make it full screen',
+  'u pressed f': 'why did my screen go black',
+  'old enough': 'how old is he',
+  'its live': 'is this a rerun',
+  'this is his job': 'does he have a real job',
+  'there was never an intro': 'what happened to the old intro',
+  'add an intro': 'there was never an intro',
+  'im not begging im asking': 'no begging',
+  'no begging': 'can someone gift me',
+  'nobody leaves': 'how do i leave',
+  'seat saved': 'someone save my seat',
+  'which guy': 'i agree with that guy',
+  'the guy': 'which guy',
+  'my hand is up': 'raise ur hand if ur in bed',
+  'nobody asked shark guy': 'sharks are older than trees',
+  'i like shark guy': 'nobody asked shark guy',
+  'strawberries are not': 'bananas are berries',
+  'who decided that': 'strawberries are not',
+  'big banana': 'who decided that',
+  'I TRIED IT': 'if u hum u cant hold ur nose',
+  'just tried it': 'if u hum u cant hold ur nose',
+  '54': 'whats 8 times 7',
+  '56': '54',
+  'close enough': '54',
+  'i looked it up its true': 'look it up',
+  'look it up': 'a group of owls is a parliament',
+  'thats not true': 'did u know otters hold hands',
+  'kevin no': 'i named that one kevin',
+  'go kevin': 'i named that one kevin',
+  'go steve': 'that ones steve',
+  'steve is trying his best': 'that ones steve',
+  'steve deserves the channel': 'that ones steve',
+  'steve won': 'that ones steve',
+  'bye steve': 'that ones steve',
+  'greg is slacking': 'left ox is called greg',
+  'greg is bored': 'left ox is called greg',
+  'swim greg swim': 'left ox is called greg',
+  'bye greg': 'left ox is called greg',
+  'i miss greg': 'left ox is called greg',
+  'greg pulled that wagon': 'left ox is called greg',
+  'do it for greg': 'left ox is called greg',
+  'who gave him a 3': '10 10 10 3',
+  'roof counts': 'on his roof',
+  'roof does not count': 'roof counts',
+  'its a volvo': 'is the box a truck',
+  'who has disk 2': 'insert disk 2',
+  'cheddar isnt round': 'its clearly cheddar',
+  'the green thing': 'whats at the top',
+  'what does the green thing do': 'the green thing',
+  'hi its marcus': 'my friend dared me to send this. hi Marcus',
+  'im the guy from the bus. its true. help': 'i drive a bus. forty people are listening to you right now',
+  'this is from the team. please stop': 'I showed this to my whole team. we have a meeting about it now',
+  'I run the other game studio. keep going': 'I run a game studio. we are scared. please stop.',
+  'i am the wife. we are going to talk about this later': 'say hi to my wife. she is right here. she has questions about this donation.',
+  'this fifty is one ball. make it count. no pressure Sharon': 'i paid for this ball so its my ball. go sharon',
+  'the sandwich guy is my husband': 'im the guy with the sandwich',
+  'my room is still dirty from last month': 'if you read this i will clean my room',
+  'milo is asleep. thank you': 'can you say goodnight to milo. he is 4',
+  'i passed the exam': 'i have an exam in 9 hours',
+}
+
+/**
+ * Small talk between two viewers: what one says, and the answers that follow. {to} is the one who began it; an answer
+ * that starts with < is the same one again.
+ */
+export const EXCHANGES: readonly (readonly string[])[] = [
+  ['is this live', '@{to} no its a painting'],
+  ['is he winning', '@{to} winning what'],
+  ['first time here', 'run', 'welcome @{to}'],
+  ['hi im new', 'hi new', '<my name is not new', 'hi new'],
+  ['what game is this', '@{to} read the title', '<it says everything'],
+  ['did u know octopus have 3 hearts', '@{to} source?', '<me. im the octopus'],
+  ['soup is ready', '@{to} what kind', '<tomato', 'W soup'],
+  ['im turning 30 tomorrow', 'o7 @{to}', '@{to} its over'],
+  ['can he hear us', '@{to} only if u whisper', '<hello', 'louder'],
+  ['mods why was i timed out', '@{to} u know why', '<i do know why'],
+  ['who wants to play after this', '@{to} play what', '<anything', 'no'],
+  ['my mom just walked in', '@{to} say hi mom', '<she says hi', 'HI MOM'],
+  ['is a hotdog a sandwich', 'yes', 'NO', '@{to} mods remove him'],
+  ['i lost my keys', '@{to} pocket', '<ok found them'],
+  ['anyone else hear that', '@{to} hear what', '<nvm its my fridge'],
+  ['i bet 5 bucks he stands up', '@{to} he never stands up', '<easy money'],
+  ['type 1 if ur bored', '1', '2', '@{to} no'],
+  ['what does o7 mean', '@{to} its a little guy saluting', '<OH', 'o7'],
+  ['why is chat yelling', '@{to} WHAT', '<WHY IS CHAT YELLING'],
+  ['good stream today', '@{to} its been 5 minutes', '<good 5 minutes'],
+  ['my name is also {ch}', '@{to} no its not', '<no its not'],
+  ['whats that sound', '@{to} his chair', '@{to} your chair'],
+  ['he looks like my dentist', '@{to} is that good', '<no'],
+  ['i can do that', '@{to} do what', '<sit there'],
+  ['can we get some music', '@{to} no', '@{to} yes', 'pls no'],
+  ['what time is it for him', '@{to} noon every day somehow'],
+  ['im going to bed gn', 'gn @{to}', '<ok 5 more minutes'],
+  ['who here has a job', '@{to} rude', 'define job'],
+  ['is he single', '@{to} hes married to the chair'],
+  ['how long do these go', '@{to} till midnight', '<whose midnight'],
+  ['i think i went to school with him', '@{to} everyone says that', '<he owes me a pencil'],
+  ['my grandma is watching this with me', '@{to} what does she think', '<she thinks hes too thin', 'W grandma'],
+  ['ive been typing this message for an ho', '@{to} an ho', 'he ran out of time'],
+  ['guys be honest', '@{to} no', '@{to} its bad', '<i didnt ask yet'],
+  ['can someone explain', '@{to} no one can'],
+  ['dont look behind u', '@{to} theres a wall', '<thats what it wants'],
+]
+
+// ---------------------------------------------------------------------------------------------------------------------
+// It hears you: what chat answers to the words he said or typed (chat/index.ts heard).
+
+/** A thing he talks about: any of `hears` said aloud or typed (a phrase is said in order), and what viewers answer. */
+export interface Heard {
+  readonly id: string
+  readonly hears: readonly string[]
+  readonly says: readonly string[]
+}
+
+/** The first that fits is the one they answer. */
+export const HEARD: readonly Heard[] = [
+  { id: 'rude', hears: [
+    'fuck', 'fucking', 'fucked', 'shit', 'shitty', 'bitch', 'asshole', 'ass', 'damn', 'dick', 'penis', 'cock',
+    'pussy', 'boobs', 'sex', 'sexy', 'horny', 'porn', 'cum', 'tits',
+  ],
+    says: [
+      'LANGUAGE', 'my kid is watching', 'HE SAID A WORD', 'swear jar', 'mods get him', 'my mom heard that',
+      'he kissed his mother with that mouth', 'bleep', 'BLEEP', 'theres children here', 'im the children',
+      'and thats the clip',
+    ] },
+  { id: 'poop', hears: ['poop', 'pee', 'fart', 'farted', 'butt', 'poopy'],
+    says: [
+      'LMAOOOO', 'he said it', 'im 40 and i laughed', 'very mature', 'HE SAID THE WORD', 'peak comedy',
+      'again say it again', 'my son thinks ur a genius',
+    ] },
+  { id: 'quiet', hears: ['shut up', 'be quiet', 'stop talking', 'quiet chat'],
+    says: [
+      'no u', 'NO', 'make us', 'he snapped', 'ok', 'sorry dad', 'yes sir', 'we wont', 'THERE IT IS',
+      'louder everyone',
+    ] },
+  { id: 'hello', hears: [
+    'hello', 'hi', 'hey', 'yo', 'sup', 'whats up', 'good morning', 'good evening', 'howdy', 'hola', 'welcome',
+    'whats good',
+  ],
+    says: [
+      'HI', 'hi {ch}', 'HE SAID HI', 'hi dad', 'HI HI HI', 'he said hi to me specifically', 'hello yes', 'hey',
+      'good evening sir', 'hi from the bus', 'HE SPEAKS', 'hello from poland', 'who is he talking to', 'us',
+      'hi im in the kitchen', 'waga', 'yo', 'sup', 'hiiii', 'nice to meet u again',
+    ] },
+  { id: 'how', hears: [
+    'how are you', 'how are u', 'how you doing', 'how is everyone', 'hows everyone', 'how are we', 'hows it going',
+    'how was your day',
+  ],
+    says: [
+      'good', 'bad', 'im good thanks for asking', 'nobody ever asks me that', 'tired', 'ive been better',
+      'my plant died', 'better now', 'we are fine how are U', 'hungry', 'dont ask', 'employed (sad)',
+    ] },
+  { id: 'mic', hears: [
+    'can you hear me', 'testing', 'mic check', 'is this on', 'is this thing on', 'hear me', 'test test',
+  ],
+    says: [
+      'we hear u', 'loud and clear', 'too loud', 'no', 'WE CAN HEAR U', 'yes. sadly', 'who said that', 'one two',
+      'u sound like ur in a bucket', 'we can hear the chair too', '1 2 3', 'perfect',
+    ] },
+  { id: 'bye', hears: ['bye', 'goodbye', 'good night', 'goodnight', 'gn', 'going to bed', 'gotta go', 'see you', 'cya'],
+    says: [
+      'NO', 'dont go', 'HES LEAVING', 'o7', 'its so early', '5 more minutes', 'lock the door',
+      'he cant leave hes the streamer', 'gn {ch}', 'who will watch us', 'take me with u', 'he says that every time',
+    ] },
+  { id: 'sorry', hears: ['sorry', 'apologize', 'my bad', 'forgive me', 'my fault'],
+    says: [
+      'HE SAID SORRY', 'we forgive u', 'no', 'say it louder', 'sorry for what', 'apology accepted',
+      'apology not accepted', 'apology video when', 'on camera pls', 'tell that to the last guy', 'ok its fine',
+      'write it 100 times',
+    ] },
+  { id: 'love', hears: ['love you', 'i love', 'love chat', 'love'],
+    says: [
+      '{chemote}L', 'we love u too', 'aww', 'HE LOVES US', 'say it back chat', 'he said it to me', 'too soon',
+      'i have a girlfriend', 'she can hear this', 'marry me', 'ok im crying', 'love u bro', 'dont be weird',
+    ] },
+  { id: 'hate', hears: ['hate', 'i hate'],
+    says: [
+      'who', 'strong word', 'same', 'what did it do to u', 'me too whatever it is', 'let it out', 'hes so angry',
+      'use ur inside voice', 'tell us how u really feel', 'therapy is cheaper',
+    ] },
+  { id: 'mom', hears: ['mom', 'mother', 'mommy', 'my mum', 'mum'],
+    says: [
+      'HI MOM', 'HI HIS MOM', 'W mom', 'call ur mom', 'is she watching', 'my mom says hi', 'shes typing',
+      'moms are undefeated', 'does she know what u do', 'she thinks ur a lawyer',
+      'mom if ur reading this im at school',
+    ] },
+  { id: 'dad', hears: ['dad', 'father', 'daddy'],
+    says: [
+      'hi dad', 'W dad', 'mine went out for milk', 'dad??', 'my dad is watching rn', 'he says turn it down',
+      'is he proud', 'dads love this channel', 'my dad has the same mug',
+    ] },
+  { id: 'family', hears: [
+    'grandma', 'grandpa', 'brother', 'sister', 'wife', 'girlfriend', 'boyfriend', 'uncle', 'cousin', 'nana', 'kids',
+  ],
+    says: [
+      'are they in the room with us', 'hi family', 'put them on', 'they watch this??', 'say hi for me',
+      'whole family stream', 'mine doesnt know i watch this', 'do they know about the chair',
+      'thanksgiving is gonna be weird',
+    ] },
+  { id: 'sleep', hears: ['sleep', 'tired', 'sleepy', 'nap', 'slept', 'bed', 'exhausted', 'yawn'],
+    says: [
+      'same', 'go to bed', 'NO SLEEP', 'nap stream', 'sleep on stream i dare u', 'i slept 3 hours',
+      'i slept 11 hours and im still tired', 'coffee', 'he said the s word', 'u can sleep when the game is out',
+      'now im yawning', 'stop yawning im yawning',
+    ] },
+  { id: 'drink', hears: ['water', 'coffee', 'beer', 'drink', 'thirsty', 'tea', 'soda', 'juice', 'milk'],
+    says: [
+      'HYDRATE', 'cheers', 'water check', 'what flavor', 'drinking with u', 'my cup is empty', 'finish it', 'chug',
+      'dont spill it on the keyboard', 'he will spill it', 'pinky up', 'i forgot i had tea',
+    ] },
+  { id: 'food', hears: [
+    'food', 'pizza', 'eat', 'eating', 'hungry', 'dinner', 'lunch', 'breakfast', 'burger', 'sandwich', 'snack',
+    'snacks', 'tacos', 'pasta', 'chicken',
+  ],
+    says: [
+      'now im hungry', 'order me one', 'what kind', 'im eating rn', 'pineapple yes', 'pineapple NO', 'eat on stream',
+      'dont eat on stream', 'share', 'my fridge has one egg', 'cook it', 'who is cooking', 'im literally chewing',
+      'send me a plate',
+    ] },
+  { id: 'joke', hears: ['joke', 'funny', 'laugh', 'knock knock', 'jokes', 'comedy'],
+    says: [
+      'tell it', 'was that the joke', 'i dont get it', 'explain it', 'HA', 'who is there', 'drumroll',
+      'i laughed (i didnt)', 'crickets', 'my uncle tells that one better', 'dont quit ur day job',
+      'this is his day job', 'boo', 'ok that got me',
+    ] },
+  { id: 'music', hears: ['music', 'song', 'sing', 'singing', 'dance', 'dancing', 'karaoke'],
+    says: [
+      'SING IT', 'dont sing', 'sing', 'never sing again', 'DANCE', 'dancin', 'he wont do it',
+      'he cant sing i heard him once', 'turn it up', 'copyright', 'my ears are ready',
+      'on the table. dance on the table',
+    ] },
+  { id: 'birthday', hears: ['birthday', 'bday'],
+    says: [
+      'HAPPY BIRTHDAY', 'whose', 'mine was last week', 'how old', 'cake', 'happy birthday to me also',
+      'he forgot mine', 'is there cake', 'blow out the monitor', 'sing it chat',
+    ] },
+  { id: 'school', hears: ['school', 'homework', 'exam', 'teacher', 'college', 'class', 'math'],
+    says: [
+      'dont remind me', 'im IN school rn', 'i have a test tomorrow', 'do my homework', 'stay in school', 'he didnt',
+      'my teacher just joined', 'DETENTION', 'did u finish', 'math is a scam', 'i failed that one',
+    ] },
+  { id: 'job', hears: ['job', 'work', 'boss', 'office', 'working', 'hired', 'fired'],
+    says: [
+      'whats a job', 'im at mine rn', 'is this not ur job', 'my boss is typing', 'he said the w word', 'hire me',
+      'im available', 'do u get weekends', 'work?? here??', 'fire claude', 'dont fire claude',
+    ] },
+  { id: 'pets', hears: ['dog', 'cat', 'puppy', 'kitten', 'hamster', 'pet', 'pets', 'dogs', 'cats'],
+    says: [
+      'SHOW IT', 'WHERE', 'what is its name', 'pet it for me', 'bring it on stream', 'my cat says hi',
+      'my dog heard that', 'animal reveal', 'is it a good boy', 'mine is asleep on my arm send help', 'cats > dogs',
+      'dogs > cats', 'here we go',
+    ] },
+  { id: 'weather', hears: [
+    'weather', 'rain', 'raining', 'snow', 'snowing', 'cold', 'freezing', 'summer', 'winter', 'sunny', 'hot',
+  ],
+    says: [
+      'its raining here', 'its snowing here', 'open a window', 'close the window', 'ive not been outside',
+      'what is outside', 'put a sweater on', 'my heater is broken', 'its always dark in there', '40 degrees here',
+      'which degrees',
+    ] },
+  { id: 'gacha', hears: ['gacha', 'gamble', 'gambling', 'gamba', 'spin', 'casino', 'slot machine', 'gamblor'],
+    says: [
+      'GAMBA', 'GAMBA??', 'HE SAID IT', 'do it', 'DO IT', 'dont do it', 'one ball', 'he cant help it',
+      'its calling him', 'the machine heard u', 'my wallet flinched', 'one more never hurt anyone', 'it did tho',
+    ] },
+  { id: 'deadwatch', hears: ['deadwatch', 'dead watch', 'zombie', 'zombies', 'shooter', 'headshot', 'shoot', 'aim'],
+    says: [
+      'DEADWATCH??', 'HE SAID DEADWATCH', 'play it', 'the zombies heard that', 'behind you', 'show us the aim',
+      'he was a pro u know', 'we know', 'bang', 'headshots only', 'they walk so slow and so do we',
+      'old man still got it',
+    ] },
+  { id: 'cheese', hears: ['mouse', 'cheese', 'cheddar', 'wheel', 'helmet', 'mice'],
+    says: [
+      'CHEESE', 'THE MOUSE', 'he loves that mouse', 'we love that mouse', 'protect him', 'give him a name', 'cheddar',
+      'gouda', 'now im hungry again', 'the helmet is too big', 'dont drop him', 'squeak', 'mouse mentioned',
+    ] },
+  { id: 'claude', hears: ['claude', 'ai', 'robot', 'robots', 'clanker', 'fable', 'opus', 'codex'],
+    says: [
+      'clauding', 'he can hear u', 'be nice to him', 'claude heard that', 'say please', 'claude is typing',
+      'dont make him mad', 'hes trying his best', 'give him a day off', 'does he like u back', 'JARVIS',
+      'he will remember this',
+    ] },
+  { id: 'code', hears: [
+    'code', 'coding', 'program', 'programmer', 'programming', 'vibe code', 'vibe coding', 'prompt', 'prompting',
+    'bug', 'bugs', 'terminal', 'compile', 'developer',
+  ],
+    says: [
+      'Nerd', 'big word', 'make no mistakes', 'he knows one word of it', 'my uncle does that', 'use git',
+      'he said it like he knows', 'just ask it nicely', 'which one is the code', 'the green stuff', 'HECKLER',
+      'dev talk', 'print hello',
+    ] },
+  { id: 'games', hears: [
+    'minecraft', 'fortnite', 'gta', 'valorant', 'overwatch', 'league', 'roblox', 'fifa', 'mario', 'zelda', 'pokemon',
+    'chess', 'tetris', 'elden ring', 'skyrim', 'cod', 'csgo', 'counter strike',
+  ],
+    says: [
+      'PLAY IT', 'wrong game', 'my little cousin plays that', 'u would be so bad at that', 'HE SAID THE GAME',
+      'cant wait for him to never play it', 'i own it on 3 consoles', 'put that on instead', 'ours has a better plot',
+      'not that one', 'old school',
+    ] },
+  { id: 'publish', hears: ['release', 'publish', 'ship it', 'release date', 'launch', 'finish the game'],
+    says: [
+      'WHEN', 'HE SAID WHEN', 'soon he says', 'two weeks', 'never', 'mark ur calendar', 'which year', 'we are ready',
+      'day one', 'write that down', 'i will believe it when i see it',
+    ] },
+  { id: 'money', hears: [
+    'money', 'rich', 'dollars', 'dollar', 'broke', 'cash', 'bank', 'pay', 'expensive', 'million', 'thousand', 'taxes',
+    'rent', 'poor',
+  ],
+    says: [
+      'give me some', 'must be nice', 'i have 4 dollars', 'share', 'how much', 'pay my rent',
+      'he found it in the couch', 'spend it', 'SPEND IT', 'dont tell the tax guy', 'im the tax guy',
+      'rich people problems', 'send it to me ill hold it',
+    ] },
+  { id: 'won', hears: ['win', 'won', 'winning', 'jackpot', 'champion', 'lets go'],
+    says: [
+      'LETS GO', 'W', 'dont jinx it', 'JINXED', 'we won?', 'what did we win', 'i helped', 'ok champ', 'calm down',
+      'dont calm down', 'WE', 'he is so loud when hes happy',
+    ] },
+  { id: 'lost', hears: ['lose', 'lost', 'losing', 'died', 'i died', 'its over'],
+    says: [
+      'o7', 'its so over', 'skill issue', 'happens', 'to some more than others', 'we saw', 'blame lag', 'uninstall',
+      'its fine', 'its not fine', 'walk it off', 'one more try',
+    ] },
+  { id: 'bored', hears: ['boring', 'bored', 'nothing happening', 'nothing is happening'],
+    says: [
+      'u said it not us', 'do something then', 'same', 'finally he admits it', 'juggle', 'read us a book',
+      'stand on the chair', 'we noticed', 'then press a button', 'dont blame us',
+    ] },
+  { id: 'help', hears: ['help', 'help me', 'what do i do', 'what should i do', 'i dont know', 'stuck'],
+    says: [
+      'no', 'go left', 'have u tried turning it off', 'we are the last people to ask', 'ask claude', 'google it',
+      'press everything', 'press nothing', 'phone a friend', 'im the friend', 'cry', 'do the thing u did before',
+    ] },
+  { id: 'subs', hears: ['subscribe', 'subs', 'sub', 'follow', 'prime', 'donate', 'like and subscribe'],
+    says: [
+      'no', 'im broke', 'already did', 'gift me one', 'do u take coupons', 'i subbed twice by accident',
+      'with whose money', 'my mom has prime', 'say pretty please', 'ok i did it',
+    ] },
+  { id: 'thanks', hears: ['thanks', 'thank you', 'thank', 'appreciate', 'grateful'],
+    says: [
+      'np', 'ur welcome', 'for what', 'i did nothing', 'he is so polite today', 'no thank U', 'anytime king',
+      'tip jar is over there', 'who raised him', 'it was all me',
+    ] },
+  { id: 'guess', hears: ['guess', 'guess what', 'believe', 'secret', 'story', 'one time'],
+    says: [
+      'WHAT', 'what', 'tell us', 'story time', 'is this the long one', 'im sitting', 'popcorn', 'go on',
+      'he makes these up', 'i already believe it', 'spill',
+    ] },
+  { id: 'look', hears: ['look at', 'watch this', 'look', 'check this out', 'see this', 'watch'],
+    says: [
+      'WHERE', 'looking', 'im watching', 'we are looking', 'i blinked', 'i see it', 'i dont see it', 'zoom in',
+      'his famous last words', 'ok show me', 'watching with one eye', 'recording',
+    ] },
+]
+
+/** A question that none of those answers. */
+export const ASKED_CHAT: readonly string[] = [
+  'yes', 'no', 'YES', 'NO', 'maybe', 'ask claude', '42', '7', 'idk man', 'good question', 'bad question',
+  'dont ask us', 'depends', 'who is asking', 'blue', 'left', 'tuesday', 'can u repeat the question',
+  'im gonna say yes', 'legally no', 'my dad says yes', 'wrong people to ask', 'thats a no from me', 'why do u ask',
+  'pass', 'c', 'its always c', 'google it', 'trick question',
+]
+
+/**
+ * His oddest word, thrown back at him: {said} as he typed it, {SAID} in capitals. The sim never keeps the word: the line
+ * holds a number, and the page fills it from memory (ui/windows/chat/heard.ts).
+ */
+export const ODD_WORD_CHAT: readonly string[] = [
+  '{SAID}??', '{SAID}', 'did he say {said}', '{SAID} LMAO', 'who said {said}', '{said}. ok', 'HE SAID {SAID}',
+  'define {said}', 'spell {said}', '{said}?', 'why {said}', 'not the {said}', '{SAID} MENTIONED', '{said} arc',
+  'google {said}', 'what about {said}', '{SAID} {SAID} {SAID}', 'my name is {said}', 'free {said}',
+  'day 1 of asking about {said}',
+]
+
+/** Words too rude to say back to anybody. */
+const NEVER = [
+  'n[i1]+g', 'f[a4]+g', 'k[iy1]ke', 'tr[a4]nn', 'ret[a4]rd', 'ch[i1]nk', 'sp[i1]c(?:s|k)?$', 'c+u+n+t', 'wh[o0]re',
+  'slut', 'r[a4]p[ei]', 'n[a4]z[i1]', 'hitler', 'pedo', 'kys', 'suicid', 'c[o0]ck', 'd[i1]ck', 'pen[i1]s', 'vag[i1]n',
+  'puss', 'boob', 't[i1]t(?:s|t)', 'cum', 'jizz', 'porn', 'sex', 'horny', 'orgas', 'masturb', 'dildo', 'anal',
+]
+export const NEVER_QUOTED = new RegExp(`^(?:${NEVER.join('|')})`, 'i')
+
+/** Ordinary talk: a word of four letters or more that is not here is an odd one. */
+export const PLAIN_WORDS: readonly string[] =
+  `about above absolutely actual actually after again against agree ahead aint alive almost alone along already alright
+  alrighty also always amazing among another answer anybody anymore anyone anything anyway anyways apparently arent
+  around asked asking away awesome back backwards badly banger based basically beat became because become been before
+  began behind being believe below best better between beyond bigger biggest both bother bottom bought bring broken
+  bros brother brought bruh build building built bussin busy call called calling came camera cannot cant care careful
+  catch caught certainly chance change changed chat check child children choice choose clean clear clearly clip
+  clipped clips close closed come comes coming completely computer control cool correct could couldnt couple course
+  crash crazy cringe cuz dang dark days dead deadass deal decide deep definitely didnt different difficult does doesnt
+  doing done dont door double doubt down dude dudes during each early easier easy either else emote emotes empty end
+  ended ending energy enjoy enough entire especially even evening ever every everybody everyone everything everywhere
+  exactly example excited excuse expect explain extra eyes face fact fail failed fair fall falling fans fast faster
+  favorite feel feeling feels felt fight figure fill final finally find fine finish finished first five fixed fixing
+  floor following forever forget forgot forward found four free friend friends from front full funny game games gave
+  gets getting girl give given gives giving goat goated goes going gone gonna good goodness gotta great green group
+  guess guys hadnt haha hahaha half hand hands happen happened happening happens happy hard hardly hasnt hate have
+  havent having head hear heard heart hearts hell here heres high higher hold holding holy home honest honestly hope
+  hopefully horrible hour hours house however huge huh hundred hurry hurt idea imagine important impossible insane
+  insanely inside instead interesting into isnt itself ive jump just keep keeps kept keyboard kidding kill killed kind
+  kinda knew know knowing knows last late later learn least leave leaves leaving left less lets level life light like
+  likely line listen listening literally little live lmao lmfao long longer look looked looking looks loose loud
+  louder love loved loves lower luck luckily lucky mad made make makes making mans many matter maybe mean means meant
+  message messed might mind mine minute minutes miss missed missing mistake mistakes moment monitor month months more
+  morning most move moved moving much must myself name named near nearly need needed needs never next nice night
+  nobody none normal normally nothing notice number obviously okay ones only onto open opened order other others
+  otherwise ours outside over pause people perfect perfectly person phone pick picked piece place plan play played
+  player players playing please plus point points possible pretty probably problem promise proper properly pull push
+  question questions quick quickly quit quite random rather reach reaction read reading ready real really reason
+  remember reset rest restart ridiculous right rizz roll rolling round running same saved saving saying says scared
+  score screen second seconds seem seems seen self send sense serious seriously shall shot should shouldnt show showed
+  showing shows side sigma since sister sitting slow slower slowly small smart some somebody somehow someone something
+  sometimes somewhere soon sorry sort sound sounds spam spamming speak special spend spent stand standing start
+  started starting starts stay staying step still stop stopped straight strange stream streamer streaming streams
+  stuff stupid such super supposed sure surely swear switch take taken takes taking talk talking tell telling terrible
+  than thank that thats their them then there theres these they theyll theyre thing things think thinking third this
+  those though thought three through throw time times tired today together told tomorrow tonight took totally touch
+  touching tried tries true trust truth trying turn turned turning twice twitch type typing unbelievable under
+  understand unless until upon used using usually very viewer viewers voice wait waited waiting walk wanna want wanted
+  wants wasnt wasted watch watched watching week weeks weird well went were werent weve what whatever whats when where
+  wheres whether which while whole whos whose wild will wish with within without woah wont word words work worked
+  working works world worry worse worst worth would wouldnt write writing wrong yall yeah year years yesterday youll
+  your youre yours yourself youtube youve`
+    .split(/\s+/)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Day 1, and what a day opens with.
+
+export const DAY_ONE: {
+  readonly unheard: readonly string[]
+  readonly sayIt: readonly string[]
+  readonly paid: readonly string[]
+  readonly years: readonly string[]
+  readonly deadwatch: readonly string[]
+  readonly resubs: readonly string[]
+} = {
+  /** Until his first word. */
+  unheard: [
+    'is he buffering', 'say literally anything', 'does he talk', 'can he hear us', 'is his mic on',
+    'is this a loading screen', 'hes just looking at us', 'hello?', 'mic?', 'sign language stream', 'mime stream',
+    'he is thinking of a first word', 'anything. a noise', 'is he shy', 'maybe its a photo', 'tap the mic',
+    'he moved', 'he blinked', 'say hi', 'just say hi', 'one word', 'why is he so quiet', 'my tv does this',
+    'did i mute him', 'i unmuted him still nothing', 'blink if u can hear us', 'type something at least',
+  ],
+  /** A lesson waits for a name: {NAME} is whose. */
+  sayIt: [
+    'SAY IT', 'SAY THE NAME', 'say it {ch}', 'SAY {NAME}', 'just read it out loud', 'its right there',
+    'the rainbow one', 'READ THE NAME', '{NAME} {NAME} {NAME}', 'its two words', 'out loud',
+    'in capital letters if u have to', 'they are waiting', 'dont mess it up', 'any day now {ch}',
+    'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person',
+  ],
+  /** The one who paid, and the one who has been there for years: why it matters to them. */
+  paid: [
+    'that was my birthday money. say my name pls', 'saved up for this all summer. hi',
+    'just say my name once and i can die happy',
+  ],
+  years: [
+    '5 years. never missed one', '61 months and he has never said my name', 'subbed since school. i have a kid now',
+  ],
+  /** Deadwatch, the day nobody knows of anything else. */
+  deadwatch: [
+    'he was a pro at this btw', 'a pro at what', 'clicking on zombies', 'they paid him for this??',
+    'look at that aim', 'oh hes good', 'ok hes GOOD', 'hes warming up', 'this is why i follow him',
+    'my cousin showed me this guy', 'is this a new game', 'its an old game', 'its free i have it',
+    'im so bad at this one', 'they come in through the walls', 'left window', 'behind the tram',
+    'round two gets harder', 'watch the doors', 'what is a tram', 'a sad bus', 'who are we playing as',
+    'nobody knows', 'the hands look old', 'save the shotgun', 'aim for the head', 'he always aims for the head',
+    'my dad plays this',
+  ],
+  resubs: [
+    'hi {ch} love the stream', '{months} months lets go', 'say hi to my cat',
+    'been here {months} months and i still lurk', 'first message in {months} months. hi', 'love from quebec',
+    'my mom pays for this and she doesnt know', 'still here still broke', 'resubbing from the hospital im fine',
+    'happy {months} months to me', 'u got me through night shifts', 'nothing to say just wanted the purple box',
+    'GAMBA', 'play Deadwatch more', 'my whole family watches', '{months} months. no shoutout. ever. its fine',
+    'hi from the back of the bus', 'i was gonna cancel but u did the face', 'this is cheaper than therapy',
+    'hello its me again',
+  ],
+}
+
+/** What a day can leave behind for the next morning (chat/index.ts note). */
+export type NewsKind =
+  | 'left' // chat walked out
+  | 'jackpot'
+  | 'bigWin'
+  | 'victory'
+  | 'defeat'
+  | 'mouse' // the car games were deleted
+  | 'build'
+  | 'guest'
+  | 'crash'
+  | 'oneshot'
+  | 'broke'
+  | 'fall'
+  | 'nothing'
+
+/**
+ * The first lines of a day, about the one before. {amount} the win, {n} the metres, {build} the new build, {guest} who
+ * was there.
+ */
+export const MORNING_CHAT: Readonly<Record<NewsKind, readonly string[]>> = {
+  left: [
+    'ok one more chance', 'we all left yesterday LOL', 'he emptied the room yesterday',
+    'i closed my laptop so hard yesterday', 'he streamed to nobody yesterday', 'yesterday never happened',
+    'dont do yesterday again', 'did he learn anything from yesterday', 'im back but im watching u',
+    'i came back for the chair', 'who else walked out', 'i walked out twice', 'we forgive u (no)',
+    'try to keep us this time',
+  ],
+  jackpot: [
+    'is the ${amount} still there', 'did he spend it', 'did u call ur mom', 'RICH GUY IS HERE',
+    'my boss doesnt believe me about the ball', 'do the ball thing again', 'he hit the MIDDLE yesterday',
+    'i told everyone about the ball', '${amount}. i didnt sleep', 'the ball. yesterday. THE BALL',
+    'who else dreamt about pegs',
+  ],
+  bigWin: [
+    'ur still up from yesterday right', 'how much of the ${amount} is left', 'again today?',
+    'that ball yesterday tho', 'i bet he lost it all after i went to bed', 'lucky chair', 'gamba first',
+  ],
+  victory: [
+    'DOT TODAY?', 'where is dot', 'i did the dance at work', 'i got written up for the dance', 'bring dot back',
+    'dot fan club is here', 'i had the bells in my head all night', 'did dot go home',
+  ],
+  defeat: [
+    'did he get the hat back', 'that song was in my head all night', 'justice for dot', 'we remember the hat',
+    'today the hat comes home', 'the zombies are still dancing i bet', 'how is dot',
+  ],
+  mouse: [
+    'is the mouse here', 'MOUSE DAY', 'show the mouse', 'he deleted the car games and i didnt sleep', 'o7 the cars',
+    'i told my wife about the mouse', 'she wants to see the mouse', 'is the cheese still there', 'day 1 of mouse',
+    'cheese first',
+  ],
+  build: [
+    'is {build} done', 'show {build}', 'did {build} survive the night', 'i want to see {build} again',
+    '{build} first pls', 'did claude work overnight', 'he left {build} running i bet',
+    'i kept thinking about {build}', 'whats new',
+  ],
+  guest: [
+    'is {guest} coming back', 'where is {guest}', '{guest} was so nice', 'call {guest} again',
+    'yesterday was a good one', 'did {guest} write to u', 'who is it today', 'do what {guest} said',
+  ],
+  crash: [
+    'did he fix the computer', 'is that a new laptop', 'does it still work', 'it told him it was his fault LOL',
+    'the error message had a point', 'did it apologize', 'is it still red',
+  ],
+  oneshot: [
+    'is the little guy here', 'bring back the gun guy', 'three in a row yesterday', 'do it in one again',
+    'i made the little guy my wallpaper', 'same luck today pls',
+  ],
+  broke: [
+    'does he have money today', 'he was broke yesterday LOL', 'did u sell the chair', 'who paid the power bill',
+    'good morning brokie', 'back to zero hero', 'did u find any in the couch',
+  ],
+  fall: [
+    'is the mouse ok', '{n} meters. my neck still hurts', 'did the mouse sleep',
+    'he fell {n} meters yesterday im still laughing', 'new helmet for the mouse', 'today he stays on',
+  ],
+  nothing: [
+    'same chair as yesterday', 'he slept??', 'did he sleep', 'im early', 'never been this early', 'day {day} already',
+    'DAY {day} LETS GO', 'he wore that yesterday', 'i was here yesterday too', 'what did i miss yesterday',
+    'nothing really', 'still no game', 'is the game out', 'no', 'did he eat', 'who else came straight from work',
+  ],
+}
+
+/** The game can be published and is not: chat has one wish left. */
+export const SHIP_IT_CHAT: readonly string[] = [
+  'PUBLISH', 'SHIP IT', 'GOTY', 'FASTER', 'PaceMan', 'waiting', 'PUBLISH IT', 'press the button', 'ONE BUTTON',
+  'its DONE', 'IT IS FINISHED {CH}', 'what are we waiting for', 'he is scared', 'its ok to let go', 'just press it',
+  '@{ch} ship it', 'just publish it', 'publish or im out', 'dont add anything', 'NO MORE FEATURES',
+  'close the terminal', 'step away from the terminal', 'the mouse is ready', 'the mouse packed his bag',
+  'im hovering over download', 'my friends are already in the lobby', 'do we have to come over there',
+  'release date is NOW', 'its good enough', 'its better than good enough', 'mom look its almost out',
+  'somebody hold his hand', 'close ur eyes and press it', 'on three', '1', '2', 'he didnt press it',
+  'i took the day off for this', 'if he opens another game i swear', 'it wont get more finished',
+  'my download bar is lonely', 'chat hold hands', 'let people roll cheese', 'the world needs the mouse',
+  'do it for greg', 'P. its P. press P',
+]
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The Deadwatch excitement (audience excite()): what chat types while he is playing it again after a good while off it,
@@ -3885,96 +4333,102 @@ export const DEADWATCH_BACK_CHAT: Readonly<
   ],
 }
 
-// What chat types about the size of a ball: pocket change to a channel this big, or a show (audience stakeHeat). (user,
-// 2026-12-21) "if you play cheap balls your audience is less interested." {amount} is the bet and {crowd} the viewers.
-// `landed` answers a big ball coming down for nothing in front of a big chat.
+// ---------------------------------------------------------------------------------------------------------------------
+// What he says himself: shout-outs, call-outs, and what a big face shouts. Written for the game in his manner
+// (research/chat.md, "Speech patterns for the caricature"). None is a quote.
 
-export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed', readonly string[]>> = {
-  small: [
-    '${amount}???',
-    '${amount} a ball LOL',
-    '{crowd} people watching a ${amount} bet',
-    'my grandma bets more',
-    'pocket change Aware',
-    'is this a kids arcade',
-    'millionaire btw',
-    'bro is betting his couch money',
-    'he is RICH why is he betting ${amount}',
-    'the donos are bigger than the bets',
-    'wake me up when he bets real money',
-    'wallet check',
-    'zzz small balls',
-    'my lunch cost more than that ball',
+/**
+ * The line the Say box offers when the player shouts out a rainbow name. {name} is the handle as chat shows it. With the
+ * longest handle (16 letters) each still fits 60 characters.
+ */
+export const SHOUTOUT_SAY: readonly string[] = [
+  'yo {name}, welcome in brother',
+  '{name}! appreciate you, love you',
+  'shout out {name}, absolute legend',
+  'thank you {name}, W chatter',
+  'wait, {name}? {name}! what is up',
+]
+
+/**
+ * What xQc calls out while a game has his keys and he presses T (a call-out: three seconds of air). Short enough to read
+ * at a glance while playing. Keyed by the game his hands are on.
+ */
+export const CALLOUT_LINES: Readonly<Record<'roblox' | 'deadwatch' | 'gacha', readonly string[]>> = {
+  roblox: [
+    'LOOK AT THE CAR CHAT',
+    'LOOK AT THE MOUSE CHAT',
+    'GO GO GO GO GO',
+    'STAY ON THE CHEESE',
+    'NO NO NO NO NO',
+    'chat it is WORKING',
+    'lean lean LEAN',
+    'WHY is it doing that',
+    'okay okay okay OKAY',
+    'I made this chat. ME',
+    'that is a feature now',
+    'is this fun? be HONEST',
+    'clip that. CLIP THAT',
   ],
-  big: [
-    '${amount} A BALL',
-    '${amount} PER BALL OOOO',
-    'thats my rent',
-    'thats two of my rents',
-    'he is dropping my paycheck every second',
-    'I cant watch MONKA',
-    'I cant look away',
-    'real stakes finally',
-    'his accountant is in chat crying',
-    'this is why I sub',
-    'one ball = my car',
-    'he does not CARE',
-    'MONKA the balance',
-    '{crowd} people holding their breath',
+  deadwatch: [
+    'watch this. WATCH THIS',
+    'BEHIND me BEHIND me',
+    'one tap. ONE TAP',
+    'reload reload reload',
+    'nobody touches me chat',
+    'they are LAGGING',
+    'I was pro at this. PRO',
+    'STAY DOWN STAY DOWN',
   ],
-  landed: [
-    '${amount} GONE',
-    'there goes ${amount}',
-    'NAHH ${amount} FOR THAT',
-    'that ball was my rent',
-    '${amount} evaporated LOL',
-    'he didnt even blink',
-    'again',
-    'NEXT ONE',
-    'pain',
-    'Aware ${amount}',
+  gacha: [
+    'come on come on COME ON',
+    'the MIDDLE. go middle',
+    'chat it is RIGGED',
+    'one more ball. one more',
+    'the pegs HATE me',
+    'that was SO close chat',
+    'jackpot? JACKPOT??',
+    'little bet, nothing crazy',
   ],
 }
 
-// The guest events as chat names the guest who came (SPEC section 12, build-events-w3c). The guests system posts these
-// with {guest} filled with the guest's handle and {GUEST} with it in capitals. GUEST_CHAT above names nobody, because
-// any guest on the roster may be the one on call. A line adapted from a real one names its source.
+/** What xQc shouts when the face keys react (= grin, - rage): the Say row shows it for a moment. */
+export const REACTION_WORDS: Readonly<Record<'happy' | 'frustrated', readonly string[]>> = {
+  happy: ['LETS GOOO', 'OHHHH', 'JUICE', 'YES YES YES', 'WE ARE SO BACK', 'NO WAY'],
+  frustrated: ['NOOOO', 'ARE YOU SERIOUS', 'WHAT', 'BROTHER', 'IT IS SO OVER', 'WHY WHY WHY'],
+}
 
-export const GUEST_EVENT_CHAT = {
-  // As the meter passes the half and three quarters: someone is about to drop by.
-  meter: [
-    'vibe coding stream is getting clipped', // stream.md section 13's chat line
-    'ur clip is everywhere @{ch}',
-    'the AI people are watching Aware',
-    'someone tag the labs',
-    '{guest} is watching the stream LOL',
-    'generational prompter', // Lauren's own post about his prompting (research/twitter.md section 5), as chat's meme
-    'clipped already LOL',
-  ],
-  // The email is in. Accepting it is how the player calls the guest, so chat asks for the call here and not while the
-  // meter fills, when there is no one to call yet (verify-busy-w3l-r1).
-  invite: [
-    'CHECK UR EMAIL',
-    'OPEN IT',
-    'is that {guest}???',
-    'OOOO the email',
-    'ACCEPT IT',
-    'NAHH no way, {guest}?',
-    'call {guest} CALLIT', // adapted: research/chat.md, log 12-13 23:03:46, "call poteto CALLIT"
-  ],
-  arrive: [
-    '{GUEST} IN CHAT OOOO',
-    'PagMan Super Overlord {guest}', // adapted: research/chat.md, log 12-13 23:25:39 (x4)
-    'LISTEN TO WHATEVER {GUEST} SAYS PagMan', // adapted: research/chat.md, log 12-13 23:24:14
-    '{GUEST} MODE INCOMING', // adapted: research/chat.md, log 12-14 00:16:57
-    'hi {guest}',
-    'yo {guest} welcome',
-    '{guest} on stream is crazy',
-  ],
-  leave: [
-    'BRING BACK {GUEST} Cinema', // adapted: research/chat.md, log 12-14 03:12:05
-    'bye {guest}',
-    'o7 {guest}',
-    'come back {guest}',
-  ],
-} as const
+// ---------------------------------------------------------------------------------------------------------------------
+// The chat window's furniture.
+
+/**
+ * The stream title pinned at the top of chat, one a day in turn: a block of tags between repeated emoji, the form of
+ * his real titles (research/chat.md, "His usual content"), in our own words. {day} is the stream day.
+ */
+export const DAY_ONE_TITLE = '🦞LIVE🦞GAMES🦞DEADWATCH🦞GACHA GAMBLOR🦞JUST CHATTING🦞PULL UP🦞'
+export const STREAM_TITLES: readonly string[] = [
+  '🦺LIVE🦺VIBE CODING🦺VIBESLOP🦺DAY {day}🦺COOKING🦺PULL UP🦺',
+  '🛜LIVE🛜ALERT🛜LOCK IN🛜VIBESLOP🛜REAL GAMES🛜FOR EVERYONE🛜DAY {day}🛜',
+  '🍥LIVE🍥GACHA🍥CODING🍥NEW POWERS🍥DAY {day}🍥PULL UP🍥QUICKLY🍥',
+  '📸LIVE📸COOKING📸CLAUDE📸VIBESLOP DAY {day}📸BIG DAY📸LOCK IN📸',
+]
+
+/**
+ * Chat's emote words, by what they say, so the view can tint them (research/chat.md, "Chat's words and emotes"). They
+ * are plain words: the view draws them as text chips, never as the real images.
+ */
+export type EmoteMood = 'laugh' | 'hype' | 'love' | 'sad' | 'think' | 'alarm'
+export const EMOTES: Readonly<Record<string, EmoteMood>> = {
+  LOL: 'laugh', LO: 'laugh', OMEGALUL: 'laugh', LMAO: 'laugh', PepeLaugh: 'laugh', LUL: 'laugh',
+  OOOO: 'hype', BAND: 'hype', SOYSCREAM: 'hype', MAXWIN: 'hype', GAMBA: 'hype', PagMan: 'hype', POGGERS: 'hype',
+  AURA: 'hype', EZ: 'hype', Clap: 'hype', WW: 'hype', W: 'hype', Banger: 'hype', GOTY: 'hype', Cinema: 'hype',
+  dancin: 'hype', LETHIMCOOK: 'hype', clauding: 'hype', JARVIS: 'hype',
+  // The channel's own love emote (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
+  '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
+  SAJ: 'sad', sadE: 'sad', Sadeg: 'sad', o7: 'sad', Aware: 'sad', Bedge: 'sad', Wokege: 'sad', Pointless: 'sad',
+  Cooked: 'sad', ResidentSleeper: 'sad',
+  HUH: 'think', mhm: 'think', hesRight: 'think', Classic: 'think', Clueless: 'think', Copege: 'think',
+  Concerned: 'think', modCheck: 'think', Sus: 'think', CAUGHT: 'think', NAHH: 'think', Degloved: 'think',
+  grek: 'think', ADHD: 'think', SCHIZO: 'think', TWEAK: 'think', HACKED: 'think', Nerd: 'think', Delusional: 'think',
+  WePaid: 'think', PaceMan: 'think',
+  FASTER: 'alarm', MONKA: 'alarm', HECKLER: 'alarm', Alarm: 'alarm',
+}

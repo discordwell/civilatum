@@ -1,112 +1,76 @@
-// What chat types: lines about what is on stream in chat's mood, bursts of one token, the reactions that follow a
-// moment, and the log they all go into. The words are content/chat.ts; this picks them.
+// What chat types: about three lines in ten are sentences, each somebody else's and none said twice in a minute and a
+// half, and the rest are emotes, which carry the speed. A line is about what is on stream in chat's mood, about what he
+// just said, or about nothing at all; a big moment owns all of them while it lasts (stage.ts). The words are
+// content/chat.ts; this picks them.
 import {
+  AD_CHAT,
   ALERT_TEXT,
+  ANYTIME_CHAT,
   BURSTS,
+  DAY_ONE,
   DEADWATCH_BACK_CHAT,
-  DEADWATCH_LOST_CHAT,
-  DEADWATCH_WON_CHAT,
+  EXCHANGES,
+  FAST_CHAT,
   GUEST_CHAT,
-  HANDLES,
-  HANDLE_PARTS,
+  MOOD_EMOTES,
   NEW_MODEL_CHAT,
   PLAYTEST_CHAT,
   SCENE_CHAT,
+  SHIP_IT_CHAT,
   SILENCE_CHAT,
   STAKE_CHAT,
+  TALKED_CHAT,
+  WRONG_TURN_CHAT,
 } from '../../../content/chat'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
-import { buildOfTier } from '../../../builds'
+import { FEATURES, buildOfTier } from '../../../builds'
 import type { Tier } from '../../../builds'
-import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
-import { pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
+import { interestRate, pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
 import { PLAYING_SEC } from '../../../deadwatch/report'
+import { showingTurn } from '../agents/jobs'
+import { publishable } from '../build'
 import { deadwatchStarting } from '../deadwatch'
-import { SOURCES } from '../desk'
+import { SOURCES, onAir } from '../desk'
 import { GACHA } from '../gacha/tuning'
 import type { Source } from '../desk/types'
+import { badgeOf, chatter, hueOf } from './names'
 import { canSay, sayable } from './needs'
+import { stageOf } from './stage'
+import type { Stage } from './stage'
 import { CHAT } from './tuning'
-import type { Badge, ChatAlert, ChatLine, ChatMessage, ChatState, Paint } from './types'
+import type { ChatAlert, ChatLine, ChatMessage, ChatState, Paint } from './types'
+import { fill, fresh, isCry, isSentence, noteSaid } from './words'
+import type { Rest, Vars } from './words'
+
+export { fill } from './words'
 
 /** Chat's mood by the audience's band: under 25 leaving, to 50 bored, to 75 fine, over 75 hyped. */
-export const MOODS: readonly Mood[] = ['leaving', 'bored', 'fine', 'hyped']
-export const moodOf = (s: GameState): Mood => MOODS[s.audience.mood]!
+const MOODS: readonly Mood[] = ['leaving', 'bored', 'fine', 'hyped']
 
-function hash(text: string, salt: number): number {
-  let h = salt
-  for (let i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) >>> 0
-  return h
-}
-
-/** A name's colour: one handle always has the same one, as on Twitch. */
-export const hueOf = (name: string): number => hash(name, 7) % CHAT.hues
-
-/** A name's badge, the same every time: about a third of chat is subscribed, a few gift, a handful are VIPs or mods. */
-export function badgeOf(name: string): Badge | null {
-  const r = hash(name, 101) % 1000
-  return r < 5 ? 'mod' : r < 15 ? 'vip' : r < 35 ? 'gifter' : r < 80 ? 'og' : r < 335 ? 'sub' : null
-}
-
-/** Someone in chat: a written handle, or one made of two parts the way people make them. */
-export function chatter(s: GameState): string {
-  if (chance(s, CHAT.writtenHandles)) return pick(s, HANDLES)
-  const a = pick(s, HANDLE_PARTS.first)
-  const b = pick(s, HANDLE_PARTS.second)
-  const r = rand(s)
-  if (r < 0.35) return a + b
-  if (r < 0.55) return `${a}_${b}`
-  if (r < 0.85) return `${a}${b}${randInt(s, 1, 99)}`
-  return `${a}${b}_${randInt(s, 1, 9)}`
-}
-
-/** 612, 48k: a crowd as chat types it. */
-const inK = (n: number): string => (n < 1000 ? String(Math.round(n)) : `${Math.round(n / 1000)}k`)
-
-export interface Vars {
-  name?: string
-  to?: string
-  count?: number
-  amount?: number
-  months?: number
-  day?: number
+/** A guest has just walked in: nobody calls the stream dead. */
+const guestCame = (s: GameState): boolean => {
+  const v = s.guests.visit
+  return v !== null && s.clock.sec - v.startedAt < CHAT.guestHelloSec
 }
 
 /**
- * Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}, {crowd}; others get a plausible value.
- * The channel's tokens ({ch} and the rest) stay as they are: the sim never knows the name, and the view fills them.
+ * Chat's mood. It follows the show and not the needle: interest that climbs is no bored or leaving chat, however low it
+ * still stands (six headshots at interest 49 and rising were called mid).
  */
-export function fill(s: GameState, text: string, vars: Vars = {}): string {
-  if (!text.includes('{')) return text
-  return text.replace(/\{(\w+)\}/g, (_, k: string) => {
-    switch (k) {
-      case 'name':
-        return vars.name ?? chatter(s)
-      case 'to':
-        return vars.to ?? chatter(s)
-      case 'count':
-        return String(vars.count ?? randInt(s, 2, 20))
-      case 'amount':
-        return (vars.amount ?? 50).toLocaleString('en-US')
-      case 'months':
-        return String(vars.months ?? randInt(s, 2, 80))
-      case 'day':
-        return String(vars.day ?? s.clock.day)
-      case 'crowd':
-        return inK(s.audience.viewers)
-      case 'points':
-        return String(randInt(s, 100, 9000))
-      case 'trick':
-        return pick(s, ['kickflip', 'barrel roll', 'double flip', 'wheelie'])
-      default:
-        return CHANNEL_TOKENS.has(k) ? `{${k}}` : k
-    }
-  })
+export function moodOf(s: GameState): Mood {
+  const band = s.audience.mood
+  if (band < 2 && (s.clock.sec < CHAT.helloSec || guestCame(s) || interestRate(s) > CHAT.climbing)) return 'fine'
+  return MOODS[band]!
 }
+
+/** Which half of a moment's lines chat has for it. */
+export const warmth = (s: GameState): 'warm' | 'cold' => (['hyped', 'fine'].includes(moodOf(s)) ? 'warm' : 'cold')
+
+// ---------- the log ----------
 
 /** Put a line in the log, which keeps the newest CHAT.logMax. */
 function push<L extends ChatLine>(s: GameState, line: L): L {
@@ -124,8 +88,13 @@ const mentions = (text: string): boolean => /@\{ch\}/i.test(text)
 export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint): ChatMessage {
   const p = paint ?? (mentions(text) ? 'mention' : 'plain')
   const id = s.nextId++
+  if (isSentence(text)) s.chat.lately = [...s.chat.lately, s.clock.sec].slice(-CHAT.sentencesPerSec)
   return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p })
 }
+
+/** Fewer than CHAT.sentencesPerSec sentences came in the last second: there is room to read one more. */
+const canTalk = ({ clock, chat }: GameState): boolean =>
+  chat.lately.length < CHAT.sentencesPerSec || clock.sec - chat.lately[0]! >= 1 - 1e-9
 
 /** An alert row in our words (ALERT_TEXT): a sub, a gift, a donation, a raid, with what they wrote, if anything. */
 export function alertLine(
@@ -147,16 +116,16 @@ export function notice(s: GameState, text: string): void {
 
 // ---------- the steady feed ----------
 
-/** Lines a second: about 1 + viewers / 8000, at most 12, fewer in a bored chat. */
+/** Lines a second: more with more viewers, fewer in a bored chat, and never so many that no line can be read. */
 export function lineRate(s: GameState): number {
   const base = Math.min(CHAT.linesMax, CHAT.linesBase + s.audience.viewers / CHAT.viewersPerLine)
-  return Math.max(CHAT.linesMin, base * CHAT.linesByMood[s.audience.mood]!)
+  return Math.max(CHAT.linesMin, base * CHAT.linesByMood[MOODS.indexOf(moodOf(s))]!)
 }
 
 /** What a line is about: a source on stream, in proportion to its share of the frame. */
 function topic(s: GameState): Source {
   const sh = s.audience.share
-  let left = rand(s)
+  let left = rand(s.chat.dice)
   for (const src of SOURCES) {
     left -= sh[src]
     if (left < 0) return src
@@ -166,23 +135,25 @@ function topic(s: GameState): Source {
 
 /**
  * Deadwatch's idle lines that are true of a match a short trip of the hands has paused (audience pausedGame): the keys
- * are typing a prompt, answering chat or a mail, so none may call him AFK, idle or asleep (verify-busy-w3l-r3, seen on
- * the page during the trip and in the column 2 s after the return: "he's AFK"). "he is typing in the other window LOL"
- * stays, as does what the match does meanwhile ("they are shooting u").
+ * are typing a prompt, answering chat or a mail, so none may call him AFK, idle or asleep. "he is typing in the other
+ * window LOL" stays, as does what the match does meanwhile ("they are eating u").
  */
-const UNTRUE_ON_A_TRIP = /afk|wake|not even playing|idle|left the shooter|wokege/i
-const withoutAfk = (lines: ByMood, untrue: RegExp): ByMood =>
+const UNTRUE_ON_A_TRIP = /afk|wake|not even playing|idle|left the shooter|wokege|lunch|mannequin|no plan|nobody is home/i
+const without = (lines: ByMood, untrue: RegExp): ByMood =>
   Object.fromEntries(Object.entries(lines).map(([mood, ls]) => [mood, ls.filter((l) => !untrue.test(l))])) as unknown as ByMood
-const DEADWATCH_PAUSED = withoutAfk(SCENE_CHAT.deadwatchIdle, UNTRUE_ON_A_TRIP)
+const DEADWATCH_PAUSED = without(SCENE_CHAT.deadwatchIdle, UNTRUE_ON_A_TRIP)
 /**
  * Deadwatch's autopilot lines that are true of hands that move the mouse: not shooting, a frozen aim or a spray, never
  * AFK or asleep. Regression (verify-back-w3p-r1): back from a trip, a hand that had not fired yet read "not shooting"
- * for a moment, and chat said "wake up" and "@xqc wake up" to a player who was aiming.
+ * for a moment, and chat said "wake up" to a player who was aiming.
  */
-const DEADWATCH_AWAKE = withoutAfk(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege/i)
+const DEADWATCH_AWAKE = without(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege/i)
 
 /** Deadwatch played well enough for chat to praise the aim. */
 const playsWell = (s: GameState): boolean => s.audience.inputs.deadwatch.perf >= 0.5
+
+/** The game can be published and is not. */
+const waitsToShip = (s: GameState): boolean => !s.build.published && publishable(s)
 
 /** Chat's lines for a source as it is played now: an idle machine, Deadwatch on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
@@ -193,9 +164,6 @@ function scene(s: GameState, src: Source): ByMood {
     case 'gacha':
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
     case 'deadwatch':
-      // The match has ended and its scene is on: there is nothing to shoot.
-      if (s.lights.on?.cue === 'victory') return DEADWATCH_WON_CHAT
-      if (s.lights.on?.cue === 'defeat') return DEADWATCH_LOST_CHAT
       if (pausedGame(s, 'deadwatch') && s.desk.focus !== 'deadwatch') return DEADWATCH_PAUSED
       if (deadwatchStarting(s)) return SCENE_CHAT.deadwatchUp
       if (i.deadwatch.idle || i.deadwatch.away) return SCENE_CHAT.deadwatchIdle
@@ -213,25 +181,39 @@ function scene(s: GameState, src: Source): ByMood {
   }
 }
 
+export const buildOf = (s: GameState) => buildOfTier(s.audience.inputs.tier as Tier).id
+
+/** What Claude works on in a terminal on stream: {work}. */
+function workOnAir(s: GameState): Vars {
+  const on = onAir(s.desk).panes
+  const job = s.agents.terminals.find((t) => t.job && (on[`term:${t.id}`] ?? 0) > 0)?.job
+  return job ? { work: FEATURES[job.feature].name } : {}
+}
+
 /** What chat says now about a source beside the play on it: the lines, and the share they are of the source's. */
 interface Aside {
   odds: number
   lines: readonly string[]
+  rest?: Rest
 }
 
 /**
  * The Deadwatch excitement as chat says it, only while he really plays and once his return has been announced (offSec
  * is 0 from there): relief in his first minute back, until his keys first leave the match (a typed prompt is no
- * comeback), then asking for more, and content once little of it is left. The aim is praised only while it is good.
+ * comeback), then asking for more, and content once little of it is left. The aim is praised only while it is good. On
+ * day 1 nobody can have waited for anything.
  */
 function excitedAside(s: GameState): Aside | null {
   const { level, offSec, backSec, left } = s.audience.excitement
   if (level <= 0 || offSec > 0 || !playsDeadwatch(s)) return null
+  if (dayOne(s)) return { odds: 0.6, lines: DAY_ONE.deadwatch }
   const { relief, pro, aim, old, more, fed } = DEADWATCH_BACK_CHAT
-  const odds = CHAT.excitedShare * level
+  // (user, 2026-12-21) "when they stop saying them after about a day that's when the "Deadwatch excitement" buff wears
+  // off": the player tells how much is left by how often they come, so they may come again sooner than other lines.
+  const it = { odds: CHAT.excitedShare * level, rest: CHAT.excitedRestSec }
   const first = backSec < CHAT.reliefSec
-  if (!first && level < CHAT.fedUnder) return { odds, lines: [...more, ...fed] }
-  return { odds, lines: [...pro, ...old, ...(playsWell(s) ? aim : []), ...(!first ? more : left ? [] : relief)] }
+  if (!first && level < CHAT.fedUnder) return { ...it, lines: [...more, ...fed] }
+  return { ...it, lines: [...pro, ...old, ...(playsWell(s) ? aim : []), ...(!first ? more : left ? [] : relief)] }
 }
 
 /** The size of the balls dropping, when it is worth a word: small for the channel, or big before a crowd having fun. */
@@ -240,44 +222,100 @@ function stakeAside(s: GameState): Aside | null {
   const odds = CHAT.stakeShare
   const heat = stakeHeat(s)
   if (heat < GACHA.smallHeat) return { odds, lines: STAKE_CHAT.small }
-  const gasps = heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd && s.audience.mood >= 2
+  const gasps = heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd && warmth(s) === 'warm'
   return gasps ? { odds, lines: STAKE_CHAT.big } : null
 }
 
-export const buildOf = (s: GameState) => buildOfTier(s.audience.inputs.tier as Tier).id
+/** Claude heads the wrong way before everybody's eyes, or Fast is on. */
+function codeAside(s: GameState): Aside | null {
+  const on = onAir(s.desk).panes
+  const wrong = s.agents.terminals.some((t) => t.job && showingTurn(t.job) && (on[`term:${t.id}`] ?? 0) > 0)
+  if (wrong) return { odds: 0.8, lines: WRONG_TURN_CHAT }
+  return s.agents.fast ? { odds: CHAT.fastShare, lines: FAST_CHAT } : null
+}
+
+function aside(s: GameState, src: Source): Aside | null {
+  if (s.audience.inputs.adRead) return { odds: 0.8, lines: AD_CHAT }
+  return src === 'deadwatch' ? excitedAside(s) : src === 'gacha' ? stakeAside(s) : src === 'terminal' ? codeAside(s) : null
+}
 
 /** The step of SILENCE_CHAT chat is on in the silence under way: -1 while the quiet is still free (silence.ts). */
 export const wonderStep = (c: ChatState): number => Math.min(c.asked, SILENCE_CHAT.steps.length) - 1
 
-/**
- * One of `lines` that nobody has typed lately or is about to: a sentence is one viewer's, and the same one twice on the
- * screen reads as a machine. A single word is everybody's. Null when chat has said nearly all of them.
- */
-function unsaid(s: GameState, lines: readonly string[], vars: Vars): string | null {
-  const { log, echoes } = s.chat
-  for (let i = 0; i < 6; i++) {
-    const text = fill(s, pick(s, lines), vars)
-    if (!text.includes(' ')) return text
-    if (!log.some((l) => l.text === text) && !echoes.some((e) => e.text === text)) return text
-  }
-  return null
+/** Day 1 before his first word. */
+const unheard = (s: GameState): boolean => dayOne(s) && s.senses.today.talkSec === 0
+
+/** One of `lines` that nobody has typed lately or is about to, ready to type. Null when chat has said them all. */
+export function draw(s: GameState, lines: readonly string[], vars: Vars = {}, rest?: Rest): string | null {
+  const line = fresh(s, lines, vars, rest)
+  if (line === null) return null
+  noteSaid(s, line)
+  return fill(s, line, vars)
 }
 
-/** One ordinary line: where the streamer went if chat wonders, the guests if they are here, else what is on stream. */
-function feedLine(s: GameState): void {
-  const step = wonderStep(s.chat)
-  if (step >= 0 && chance(s, CHAT.silence.share)) {
-    say(s, pick(s, SILENCE_CHAT.steps[step]!))
-  } else if (s.audience.inputs.guests && chance(s, CHAT.guestShare)) say(s, fill(s, pick(s, GUEST_CHAT.visit)))
-  else {
-    const src = topic(s)
-    const aside = src === 'deadwatch' ? excitedAside(s) : src === 'gacha' ? stakeAside(s) : null
-    const beside = aside && chance(s, aside.odds) ? sayable(s, aside.lines) : []
-    const own = beside.length > 0 ? unsaid(s, beside, { amount: s.gacha.bet }) : null
-    const lines = sayable(s, scene(s, src)[moodOf(s)])
-    const words = lines.filter((l) => !l.includes(' '))
-    say(s, own ?? unsaid(s, lines, {}) ?? fill(s, pick(s, words.length > 0 ? words : lines)))
+const sentences = (lines: readonly string[]): readonly string[] => lines.filter((x) => !isCry(x))
+const cries = (lines: readonly string[]): readonly string[] => lines.filter(isCry)
+
+/** What chat says about what is on stream: a chat that is hyped says the fine lines too, one that leaves the bored ones. */
+function sceneLines(s: GameState, src: Source): readonly string[] {
+  const lines = scene(s, src)
+  const mood = moodOf(s)
+  const also = mood === 'hyped' ? 'fine' : mood === 'leaving' ? 'bored' : null
+  return sentences(also && lines[also] !== lines[mood] ? [...lines[mood], ...lines[also]] : lines[mood])
+}
+
+/** Two or three viewers talk among themselves: one says something, and the answers follow. */
+function smallTalk(s: GameState): string | null {
+  const d = s.chat.dice
+  if (!chance(d, CHAT.exchanges)) return draw(s, ANYTIME_CHAT)
+  const said = fresh(s, EXCHANGES.map((e) => e[0]!))
+  if (said === null) return draw(s, ANYTIME_CHAT)
+  noteSaid(s, said)
+  const from = chatter(s)
+  let at = s.clock.sec
+  for (const reply of EXCHANGES.find((e) => e[0] === said)!.slice(1)) {
+    at += randRange(d, CHAT.replyDelay[0], CHAT.replyDelay[1])
+    const own = reply.startsWith('<')
+    if (canSay(s, reply)) s.chat.echoes.push({ at, text: fill(s, own ? reply.slice(1) : reply, { to: from }), from: own ? from : null, paint: 'plain' })
   }
+  say(s, fill(s, said), from)
+  return ''
+}
+
+/**
+ * One ordinary sentence: where he went if chat wonders, the guests if they are here, what he just said, what is on
+ * stream, or something of their own. '' when it has been said, null when chat has nothing new to say.
+ */
+function sentence(s: GameState): string | null {
+  const d = s.chat.dice
+  const step = wonderStep(s.chat)
+  if (waitsToShip(s) && chance(d, CHAT.shipShare)) {
+    const wish = draw(s, sentences(SHIP_IT_CHAT))
+    if (wish !== null) return wish
+  }
+  if (step >= 0 && chance(d, CHAT.silence.share)) return draw(s, sentences(SILENCE_CHAT.steps[step]!))
+  if (unheard(s) && chance(d, s.clock.sec < CHAT.unheardSec ? CHAT.unheardShare : CHAT.silence.share)) return draw(s, DAY_ONE.unheard)
+  if (s.audience.inputs.guests && chance(d, CHAT.guestShare)) return draw(s, sentences(GUEST_CHAT.visit))
+  const talked = s.senses.today.talkSec > 0 && s.senses.silentSec <= CHAT.talkedSec
+  if (talked && chance(d, CHAT.talkedShare)) return draw(s, sentences(TALKED_CHAT))
+  if (chance(d, CHAT.anytime[moodOf(s)])) return smallTalk(s)
+  const src = topic(s)
+  const beside = aside(s, src)
+  const own = beside && chance(d, beside.odds) ? draw(s, sentences(beside.lines), { amount: s.gacha.bet }, beside.rest) : null
+  return own ?? draw(s, sceneLines(s, src), src === 'terminal' ? workOnAir(s) : {}) ?? smallTalk(s)
+}
+
+function feedLine(s: GameState, stage: Stage | null): void {
+  const d = s.chat.dice
+  const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
+  if (canTalk(s) && chance(d, stage ? CHAT.stageShare : share)) {
+    const line = stage ? draw(s, sentences(stage.lines), stage.vars) : sentence(s)
+    if (line === '') return
+    if (line !== null) return void say(s, line)
+  }
+  const mood = moodOf(s)
+  const own = sayable(s, cries(stage ? stage.lines : scene(s, topic(s))[mood]))
+  say(s, pick(d, own.length > 0 && (stage || chance(d, 0.5)) ? own : sayable(s, MOOD_EMOTES[mood])))
 }
 
 // ---------- bursts and reactions ----------
@@ -289,86 +327,123 @@ function feedLine(s: GameState): void {
 export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
   const options = BURSTS.filter((b) => b.cues.includes(cue) && b.tokens.some((x) => canSay(s, x)))
   if (options.length === 0) return
-  const b = pick(s, options)
+  const b = pick(s.chat.dice, options)
   wave(s, { tokens: sayable(s, b.tokens), repeat: b.repeat }, scale)
 }
 
 /** Many chatters post one of a burst's tokens within a few seconds; a bigger chat makes a bigger wave. */
 export function wave(s: GameState, b: Pick<Burst, 'tokens' | 'repeat'>, scale = 1): void {
   const crowd = clamp(Math.sqrt(s.audience.viewers / CHAT.waveViewersRef), 0.5, 2)
-  const n = Math.round(randRange(s, CHAT.waveLines[0], CHAT.waveLines[1]) * crowd * scale)
+  const n = Math.round(randRange(s.chat.dice, CHAT.waveLines[0], CHAT.waveLines[1]) * crowd * scale)
   const c = s.chat
   c.waves.push({ tokens: b.tokens, repeat: b.repeat, left: n, perSec: n / CHAT.waveSec, owed: 0 })
   if (c.waves.length > 4) c.waves.shift()
 }
 
-/**
- * Chat answers something: `n` lines from `lines` (those it can say now), each after a moment. It repeats a sentence only
- * when it has nearly run out of them.
- */
-export function echo(
-  s: GameState,
-  lines: readonly string[],
-  n: number,
-  from: string | null = null,
-  paint: Paint = 'plain',
-  vars: Vars = {},
-): void {
+interface EchoOptions {
+  from?: string | null // null: any chatter
+  paint?: Paint
+  vars?: Vars
+  rest?: Rest
+  /** Clock seconds until it is said, between these; a moment's while otherwise. */
+  delay?: readonly [number, number]
+}
+
+/** Chat answers something: `n` lines from `lines` (those it can say now), each after a moment, no sentence twice. */
+export function echo(s: GameState, lines: readonly string[], n: number, o: EchoOptions = {}): void {
   const c = s.chat
-  const pool = sayable(s, lines)
-  for (let i = 0; i < n && pool.length > 0; i++) {
-    const at = s.clock.sec + randRange(s, CHAT.echoDelay[0], CHAT.echoDelay[1])
-    c.echoes.push({ at, text: unsaid(s, pool, vars) ?? fill(s, pick(s, pool), vars), from, paint })
+  const d = c.dice
+  const noise = sayable(s, cries(lines))
+  const [soon, late] = o.delay ?? CHAT.echoDelay
+  for (let i = 0; i < n; i++) {
+    // A pool that holds both is drawn from as it is written; one whose sentences are used up answers in emotes.
+    const talks = noise.length === 0 || !chance(d, noise.length / lines.length)
+    const text = (talks ? draw(s, sentences(lines), o.vars, o.rest) : null) ?? (noise.length > 0 ? pick(d, noise) : null)
+    if (text === null) return
+    c.echoes.push({ at: s.clock.sec + randRange(d, soon, late), text, from: o.from ?? null, paint: o.paint ?? 'plain' })
   }
   if (c.echoes.length > 60) c.echoes.splice(0, c.echoes.length - 60)
+}
+
+/** What chat adds to a small thing: nothing, while a big moment owns it. */
+export function remark(s: GameState, lines: readonly string[], n: number, o: EchoOptions = {}): void {
+  if (!stageOf(s)) echo(s, lines, n, o)
 }
 
 /** Chat bursts on its own in its mood: FASTER when bored, emote walls when hyped, GAMBA at the machine. */
 function spontaneous(s: GameState): BurstCue | null {
   const sh = s.audience.share
-  switch (s.audience.mood) {
-    case 0:
+  if (waitsToShip(s)) return 'shipIt'
+  switch (moodOf(s)) {
+    case 'leaving':
       return 'leaving'
-    case 1:
+    case 'bored':
       return sh.terminal >= 0.5 ? 'slowAgents' : 'bored'
-    case 2:
+    case 'fine':
       return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 ? 'cooking' : null
-    default:
-      return chance(s, 0.5) ? 'hypeTrain' : 'bigWin'
+    case 'hyped':
+      return chance(s.chat.dice, 0.5) ? 'hypeTrain' : 'bigWin'
   }
 }
 
-/** Post what is due: the steady feed, the bursts, the reactions, and a burst of chat's own now and then. */
+/** A big moment takes chat over: what it was about to say is forgotten, and what the moment is comes first. */
+function enter(s: GameState, stage: Stage | null): void {
+  const c = s.chat
+  c.stage = stage?.key ?? null
+  if (!stage) return
+  c.echoes = stage.loud ? [] : c.echoes.filter((e) => e.at <= s.clock.sec + CHAT.firstDelay[1])
+  c.waves = []
+  echo(s, stage.first, CHAT.stageFirst, { vars: stage.vars, delay: [0.1, 1] })
+  // 69 meters: chat has one word for it.
+  const word = stage.first.length > 0 && stage.first.every(isCry)
+  wave(s, { tokens: cries(word ? stage.first : stage.lines), repeat: [1, 2] })
+}
+
+/** Post what is due: the reactions, the bursts, the steady feed, and a burst of chat's own now and then. */
 export function tickFeed(s: GameState, dt: number): void {
   const c = s.chat
+  const d = c.dice
   const now = s.clock.sec
-  c.owed += lineRate(s) * dt
-  for (; c.owed >= 1; c.owed -= 1) feedLine(s)
-  // A wave's tokens and a reaction's line hold when they show, not only when they were drawn (needs.ts): a wave started
-  // while the money paid a ball stops its GAMBA the moment it does not, and an echo that no longer holds is not said.
-  // A line left out draws the dice it would have said (its token, its repeats, its chatter): needs.ts, the dice.
+  const stage = stageOf(s)
+  if ((stage?.key ?? null) !== c.stage) enter(s, stage)
+
+  // Reactions first, so that they get what room there is for sentences; one that waited too long for it is old news.
+  const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => a.at - b.at)
+  if (due.length > 0) {
+    const wait: typeof due = []
+    for (const e of due) {
+      if (!canSay(s, e.text)) continue
+      if (isSentence(e.text) && !canTalk(s)) {
+        if (now - e.at < CHAT.staleSec) wait.push(e)
+      } else say(s, e.text, e.from ?? chatter(s), e.paint === 'plain' ? undefined : e.paint)
+    }
+    c.echoes = [...wait, ...c.echoes.filter((e) => e.at > now)]
+  }
+
+  // A wave's tokens hold when they show, not only when it started (needs.ts): one started while the money paid a ball
+  // stops its GAMBA the moment it does not.
   for (const w of c.waves) {
     w.owed += w.perSec * dt
-    const tokens = sayable(s, w.tokens)
+    const noise = sayable(s, w.tokens.filter((x) => !isSentence(x)))
     for (; w.owed >= 1 && w.left > 0; w.owed -= 1, w.left--) {
-      const token = pick(s, tokens.length > 0 ? tokens : w.tokens)
-      const line = Array.from({ length: randInt(s, w.repeat[0], w.repeat[1]) }, () => token).join(' ')
-      const from = chatter(s)
-      if (tokens.length > 0) say(s, line, from)
+      const token = pick(d, w.tokens)
+      const own = isSentence(token) && canTalk(s) ? draw(s, [token]) : null
+      if (own !== null) say(s, own)
+      else if (noise.length > 0) {
+        const t = isSentence(token) || !noise.includes(token) ? pick(d, noise) : token
+        say(s, Array.from({ length: randInt(d, w.repeat[0], w.repeat[1]) }, () => t).join(' '))
+      }
     }
   }
   c.waves = c.waves.filter((w) => w.left > 0)
-  if (c.echoes.some((e) => e.at <= now)) {
-    const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => a.at - b.at)
-    c.echoes = c.echoes.filter((e) => e.at > now)
-    for (const e of due) {
-      const from = e.from ?? chatter(s)
-      if (canSay(s, e.text)) say(s, e.text, from, e.paint === 'plain' ? undefined : e.paint)
-    }
-  }
+  if (stage?.loud && c.waves.length === 0) wave(s, { tokens: cries(stage.lines), repeat: [1, 2] }, CHAT.loudWaves)
+
+  c.owed += lineRate(s) * dt
+  for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage)
+
   if (now >= c.nextWave) {
-    c.nextWave = now + randRange(s, CHAT.waveEvery[0], CHAT.waveEvery[1])
-    const cue = spontaneous(s)
+    c.nextWave = now + randRange(d, CHAT.waveEvery[0], CHAT.waveEvery[1])
+    const cue = stage ? null : spontaneous(s)
     if (cue) startWave(s, cue)
   }
 }

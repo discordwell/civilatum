@@ -9,7 +9,8 @@ import { SILENCE_CHAT } from '../../../content/chat'
 import { pick } from '../../rng'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
-import { echo, startWave, wave, wonderStep } from './feed'
+import { echo, remark, startWave, wave, wonderStep } from './feed'
+import { stageOf } from './stage'
 import { CHAT } from './tuning'
 
 const { steps, againSec } = CHAT.silence
@@ -29,12 +30,13 @@ export function tickSilence(s: GameState): void {
   if (asked > c.asked) {
     c.asked = asked
     const step = wonderStep(c)
-    echo(s, SILENCE_CHAT.steps[step]!, 2 + step)
-    if (step > 0) startWave(s, 'deadAir', 0.4 + 0.2 * step)
+    remark(s, SILENCE_CHAT.steps[step]!, 2 + step)
+    if (step > 0 && !stageOf(s)) startWave(s, 'deadAir', 0.4 + 0.2 * step)
   } else if (asked < c.asked) {
     // He talked: the silence is over.
     c.asked = 0
-    wave(s, pick(s, SILENCE_CHAT.relief), 1.2)
+    if (stageOf(s)) return
+    wave(s, pick(c.dice, SILENCE_CHAT.relief), 1.2)
     echo(s, SILENCE_CHAT.relieved, 2)
   }
 }

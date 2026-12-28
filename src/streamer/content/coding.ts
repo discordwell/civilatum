@@ -74,7 +74,6 @@ export interface MomentScript {
   weight: 1 | 2 | 3 | 4 | 5
   trigger: string // when it plays, in words
   beats: MomentBeat[]
-  chat: string[]
 }
 
 
@@ -2058,7 +2057,6 @@ export const MOMENTS: MomentScript[] = [
     weight: 5,
     trigger: 'A wrong turn nobody caught, or a risky command that blew up, takes the terminal down (agents AGENTS.crashChance).',
     beats: [],
-    chat: ['LMAOOOO', 'IT CRASHED', 'HACKED', 'have u tried turning it off', 'o7 the laptop', 'its talking to him LOL', 'EVEN THE COMPUTER', 'SKILL ISSUE', 'the error is right tho', 'NAHH', 'buy a new one'],
   },
   {
     id: 'oneshot',
@@ -2066,7 +2064,6 @@ export const MOMENTS: MomentScript[] = [
     weight: 5,
     trigger: 'Three prompts in a row with nothing gone wrong (agents AGENTS.oneshotAfter).',
     beats: [],
-    chat: ['ONESHOT', 'ONE SHOT', 'ONESHOT ONESHOT ONESHOT', 'NO WAY', 'HE COOKED', 'the smoke LMAO', 'little guy goes hard', 'W CLAUDE', 'three in a row??', 'make no mistakes he said', 'CLIP IT'],
   },
   {
     id: 'steer-boat',
@@ -2083,7 +2080,6 @@ export const MOMENTS: MomentScript[] = [
         text: 'Right, a car. Removing the hull. It still floats a little in puddles; taking that out too.',
       },
     ],
-    chat: ['BOAT LMAO', 'NOT A BOAT', 'he caught it', 'LO', 'W steer', 'car guys are cooked'],
   },
   {
     id: 'explosion-void',
@@ -2102,7 +2098,6 @@ export const MOMENTS: MomentScript[] = [
       },
       { t: 6, where: 'terminal', text: 'Restoring from 30 s ago.' },
     ],
-    chat: ['NAHH', 'THE MAP', 'o7 the cones', 'LOL LOL LOL', 'he pressed Y', 'HACKED', 'Degloved'],
   },
   {
     id: 'burn-record',
@@ -2114,7 +2109,6 @@ export const MOMENTS: MomentScript[] = [
       { t: 0.5, where: 'toast', text: 'New record: {rate} a minute.' },
       { t: 1, where: 'suggest', text: "how much was that. don't tell me. keep going" },
     ],
-    chat: ['WALLET', 'the money counter OOOO', 'Aware', "he's funding the whole lab", 'BRO UR RICH', 'FASTER'],
   },
   {
     id: 'tier-up',
@@ -2126,7 +2120,6 @@ export const MOMENTS: MomentScript[] = [
       { t: 0.5, where: 'toast', text: '{tier} is playable. Press Play to see it.' },
       { t: 1, where: 'suggest', text: 'WE HAVE A GAME. chat. CHAT. we have a game' },
     ],
-    chat: ['OOOO', 'GOTY', 'PLAY IT', 'SPAWN IN', 'W', 'new build OOOO', 'release date??'],
   },
   {
     id: 'its-back',
@@ -2143,7 +2136,6 @@ export const MOMENTS: MomentScript[] = [
         text: 'Reopened. They stay on at speed; a hard landing still pops them. Welding for landings.',
       },
     ],
-    chat: ["IT'S BACK", "it's still broken", 'LMAOOO', 'fixed btw', 'Classic', 'the wheels are free'],
   },
   {
     id: 'broke',
@@ -2155,7 +2147,6 @@ export const MOMENTS: MomentScript[] = [
       { t: 2, where: 'terminal', text: 'Waiting for money.' },
       { t: 2.5, where: 'suggest', text: "hold on, I'm in debt. one sec. chat, gacha time" },
     ],
-    chat: ['BROKE', 'Aware', 'the guys are staring LO', 'gamba for tokens', 'brokie', 'SAJ'],
   },
   {
     id: 'merge-conflict',
@@ -2170,7 +2161,6 @@ export const MOMENTS: MomentScript[] = [
         text: 'Merged with the other terminal. Kept one steering wheel; the other is in the trunk if you want it.',
       },
     ],
-    chat: ['2 STEERING WHEELS', 'LO', 'one each', 'merge conflict Nerd'],
   },
   {
     id: 'slam',
@@ -2182,7 +2172,6 @@ export const MOMENTS: MomentScript[] = [
       { t: 1.4, where: 'terminal', text: 'Read(ServerScriptService/Car/CarDrive.server.luau) again' },
       { t: 2.8, where: 'terminal', text: 'Read(Notes/plan.md) again' },
     ],
-    chat: ['let him cook', 'LETHIMCOOK', 'he interrupted himself', 'FASTER'],
   },
   {
     id: 'pause',
@@ -2196,7 +2185,6 @@ export const MOMENTS: MomentScript[] = [
       { t: 3, where: 'terminal', text: 'Hands off. Frozen mid-sentence.' },
       { t: 4.5, where: 'terminal', text: 'I was halfway through a door.' },
     ],
-    chat: ['PAUSE IT', 'PAUSE PAUSE PAUSE', 'MONKA', 'the PC is screaming', 'frozen o7'],
   },
   {
     id: 'permission-virus',
@@ -2207,6 +2195,5 @@ export const MOMENTS: MomentScript[] = [
       { t: 0, where: 'terminal', text: '? Allow: insert free model "Ultimate Car Pack (NOT A VIRUS)"  [Y] [N]' },
       { t: 1.5, where: 'suggest', text: "what's a free model. is it free? then yes" },
     ],
-    chat: ['NOT A VIRUS', "DON'T", 'press Y', 'it says not a virus so', 'Sus', 'HACKED incoming'],
   },
 ]

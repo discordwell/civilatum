@@ -142,7 +142,7 @@ export const sensesSystem: System = {
         if (words.length === 0) break
         v.heardAt = now
         v.heard.push({ words, at: now })
-        emit(s, { type: 'stream/words', words, final: a.final, late: SENSES.heardLateSec })
+        emit(s, { type: 'stream/words', words, raw: a.words, final: a.final, late: SENSES.heardLateSec })
         const shout = words.find((w) => w in SENSES.exclaim)
         if (shout && now - v.speechGestureAt >= SENSES.speechGestureGapSec) {
           v.speechGestureAt = now

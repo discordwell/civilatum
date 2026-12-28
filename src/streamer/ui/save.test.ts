@@ -100,7 +100,7 @@ it.each([3_500, 8_500])('a run saved on the old ladder with %i points goes on at
     playtest: { tier: 4, seed: 9, bugs: ['voiceLoop'], known: ['voiceLoop'], sec: 20, showed: [], filed: [], kept: null, moments: 3, returned: [] },
   }
   s.agents.terminals[0]!.feature = 'longRoad' as never
-  s.agents.terminals[0]!.job!.feature = 'longRoad' as never
+  s.agents.terminals.find((t) => t.job)!.job!.feature = 'longRoad' as never
   s.agents.terminals[1]!.prompt.feature = 'supplies' as never
   saveGame(Object.assign(s, { build: was }))
   const file = JSON.parse(kept.get(SAVE_KEY)!)

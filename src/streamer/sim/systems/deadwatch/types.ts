@@ -24,6 +24,7 @@ export interface DeadwatchSimState {
     focused: boolean
     phase: Phase
     fired: boolean
+    hurt: boolean // one of the dead got to him since the report before
   } | null
   /** Clock sec the reports began to say the keys are elsewhere ("unfocused"); null while they do not. */
   awayFrom: number | null

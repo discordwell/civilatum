@@ -2,17 +2,43 @@ import type { ShoutOutcome } from '../../../content/chat'
 
 /** Every number chat runs on (stream.md sections 6 and 7, economy.md's events). Starting values for the balance bot. */
 export const CHAT = {
-  // ---- the feed (stream.md 7): about 1 + viewers / 8000 lines a second, at most 12, plus bursts ----
+  // ---- the feed: 1 + viewers / 30,000 lines a second, at most 4, plus bursts and reactions. A dozen to two dozen lines
+  // fit the column, and one has to stay long enough to be read. ----
   logMax: 150,
   linesBase: 1,
-  viewersPerLine: 8000,
-  linesMax: 12,
+  viewersPerLine: 30_000,
+  linesMax: 4,
   linesMin: 0.6, // a dying chat still mutters
-  linesByMood: [0.6, 0.85, 1, 1.2], // a bored chat types less, a hyped one more
+  linesByMood: [0.7, 0.85, 1, 1.2], // a bored chat types less, a hyped one more
   /** Names have this many colours (the view's palette). */
   hues: 14,
-  /** Share of chatters drawn from the written handles; the rest are made from HANDLE_PARTS. */
-  writtenHandles: 0.55,
+  /** Share of chatters drawn from the written handles, and of the rest the share named after themselves. */
+  writtenHandles: 0.35,
+  firstNames: 0.4,
+
+  // ---- sentences: what is not an emote. They are what a player reads, so there are never more than he can. ----
+  /** In any second, however big the crowd: emotes carry the speed. */
+  sentencesPerSec: 3,
+  /** The feed's own: this share of its lines, and no more than this many a second. The rest is left to reactions. */
+  talkShare: 0.5,
+  talkPerSec: 1.6,
+  /** A line rests this long before anybody types it again; the ones about Deadwatch's return, sooner. */
+  restSec: 90,
+  excitedRestSec: 45,
+  /** This share of the sentences is about nothing on the stream: more of them the duller it is. */
+  anytime: { hyped: 0.12, fine: 0.27, bored: 0.42, leaving: 0.25 },
+  /** Of those, the ones somebody answers, and how long the answer takes. */
+  exchanges: 0.35,
+  replyDelay: [1.2, 2.8] as const,
+  /** After he talked, for this long, this share is about what he said. */
+  talkedSec: 5,
+  talkedShare: 0.18,
+  /** On day 1, until his first word, this share wonders whether he has a voice, for this long; then a third of it. */
+  unheardSec: 40,
+  unheardShare: 0.7,
+  /** Interest that climbs this many points a second makes a bored chat a fine one, and so does a stream's first moment. */
+  climbing: 0.15,
+  helloSec: 12,
   /** With a whole Deadwatch excitement, this share of the lines about it is about its return; less as it wears. */
   excitedShare: 0.75,
   helloLines: 10, // chatters who answer the first one to see him back at a whole one
@@ -23,17 +49,52 @@ export const CHAT = {
   /** Viewers a chat needs to gasp at a big ball, and how often it does when one lands for less than it cost. */
   stakeCrowd: 25_000,
   stakeLanded: 0.3,
-  /** While the guests are here, this share of lines is about them. */
+  /** Once the game can be published, this share is one wish, whatever is on. */
+  shipShare: 0.85,
+  /** This share of the lines about the code is about Fast, while it is on. */
+  fastShare: 0.25,
+  /** While a guest is here, this share of lines is about them, and for this long nobody calls the stream dead. */
   guestShare: 0.2,
+  guestHelloSec: 20,
+
+  // ---- the moments that own chat (stage.ts) ----
+  stageShare: 0.6, // of its lines are sentences
+  stageFirst: 3, // lines that say what it is, in its first second
+  loudWaves: 0.7, // the size of the waves that run through a loud one
+  /** Chat stays on a fall and on a playtest's result this long, on a stumble for less. */
+  holdSec: 10,
+  stumbleSec: 5,
+  /** Metres under which the mouse's fall is small and from which it is big, and how many in a playtest are often. */
+  fall: { small: 3, big: 6, often: 3 },
+  /** Donations that waited for a big moment to pass come this far apart. */
+  donoGapSec: 1.5,
+
+  // ---- it hears him (heard.ts) ----
+  /** Viewers who answer a thing he talks about, and how soon. */
+  answers: [2, 4] as const,
+  answerDelay: [0.3, 1.5] as const,
+  /** Things chat answers in one line of his, and seconds between answers. */
+  topicsALine: 2,
+  topicGapSec: 2,
+  /** Seconds between two of his words thrown back at him. */
+  quoteGapSec: 5,
 
   // ---- bursts: one token from many chatters within a few seconds ----
   waveSec: 2.5,
-  waveLines: [5, 12] as const, // at 40,000 viewers; more with more viewers, fewer with fewer
+  waveLines: [4, 9] as const, // at 40,000 viewers; more with more viewers, fewer with fewer
   waveViewersRef: 40_000,
   /** Chat starts a burst on its own this often, in its mood: FASTER when bored, emote walls when hyped. */
   waveEvery: [10, 22] as const,
-  /** A reaction's lines come after this delay: people take a moment. */
+  /** A reaction's lines come after this delay: people take a moment. One held up for longer than staleSec is dropped. */
   echoDelay: [0.3, 2.4] as const,
+  staleSec: 4,
+  /** The one who says what it is, and the first lines of a day about the one before. */
+  firstDelay: [0.2, 0.8] as const,
+  morningDelay: [0.2, 2.2] as const,
+  openingDelay: [2.4, 6] as const, // chat's hellos come after those
+  /** A lesson that waits for a name: chat asks for it from here on, this often. */
+  sayItAfterSec: 3,
+  sayItEverySec: 4,
 
   // ---- asks (stream.md 7) ----
   askFirst: [3, 6] as const,
@@ -89,8 +150,10 @@ export const CHAT = {
    * One sub alert stands for this much of the day's subs money. In step with money's subs rate: [35, 60] when it was
    * $0.35 a second per 1,000 viewers, now $0.90 (build-economy-w3e, 2026-12-16).
    */
-  subsPerAlert: [90, 155] as const,
+  subsPerAlert: [200, 340] as const,
   subAlertGapSec: 1.2,
+  /** This share of the resubs come with words, while there are words nobody has sent today. */
+  resubWords: 0.35,
 
   // ---- silence (user, 2026-12-15) "people do ask, 'Are you okay?' People react to silence. You don't have to be
   // talking all the time but people will start wondering what's going on." Short quiet is free. ----
