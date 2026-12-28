@@ -15,12 +15,26 @@ import { openAsk } from '.'
 const report = (phase: DeadwatchReport['phase']): DeadwatchReport =>
   ({ status: { kind: 'active' }, perf: 0.5, phase, focused: true, moments: [], window: { shots: 1 }, kills: 0, hits: 1, damageTaken: 0, headshots: 0, deaths: 0, streak: 0, idleSec: 0, backSec: 9 }) as unknown as DeadwatchReport
 
-function fight(s: GameState, phase: DeadwatchReport['phase'], sec: number): void {
+/** What wants other keys than the game's now. */
+const wants = (s: GameState): string[] => [
+  ...(s.chat.rainbow ? [`name ${s.chat.rainbow.id}`] : []),
+  ...s.agents.terminals.flatMap(({ id, job }) => [
+    ...(showingTurn(job) ? [`turn ${id}`] : []),
+    ...(job?.pass.ask?.state === 'asking' ? [`allow ${id}`] : []),
+  ]),
+]
+
+/** So many seconds of the match; returns when each new thing came that wants other keys. */
+function fight(s: GameState, phase: DeadwatchReport['phase'], sec: number): Map<string, number> {
+  const were = wants(s)
+  const came = new Map<string, number>()
   for (let i = 0; i < sec / TICK_SEC; i++) {
     if (i % 10 === 0) dispatch(s, { type: 'deadwatch/report', report: report(phase) })
     s.audience.interest = 60
     step(s, TICK_SEC)
+    for (const x of wants(s)) if (!were.includes(x) && !came.has(x)) came.set(x, s.clock.sec)
   }
+  return came
 }
 
 it('nothing runs out while a wave has both hands, and what waited comes one at a time after it', () => {
@@ -34,21 +48,22 @@ it('nothing runs out while a wave has both hands, and what waited comes one at a
   ask.until = now + 5
   const [turned, other] = s.agents.terminals.filter((t) => t.job)
   turned!.job!.pass.turn = { id: 'packing-inventory', at: 0, state: 'showing', left: 4 }
-  other!.job!.pass.turn = { id: '', at: 0, state: 'coming', left: 0 }
+  other!.job!.pass = { ...other!.job!.pass, to: 1e3, turn: { id: '', at: 0, state: 'coming', left: 0 }, ask: null }
+  other!.job!.sec = 1e3
 
-  fight(s, 'play', 30)
+  expect([...fight(s, 'play', 30).keys()]).toEqual([])
   expect(s.chat.ask).toBe(ask)
   expect(s.chat.rainbow?.name).toBe(name)
   expect(showingTurn(turned!.job)?.left).toBeGreaterThan(3)
-  expect(showingTurn(other!.job)).toBeNull()
 
   dispatch(s, { type: 'stream/callout' })
   expect(s.chat.ask).toBeNull()
   expect(s.senses.say.airUntil).toBeGreaterThan(s.clock.sec)
 
-  fight(s, 'over', 1)
-  expect(showingTurn(other!.job)).not.toBeNull()
-  fight(s, 'over', 12)
+  const came = fight(s, 'over', 14)
   expect(s.chat.rainbow?.name).not.toBe(name)
   expect(showingTurn(turned!.job)).toBeNull()
+  expect([...came.keys()]).toContain(`turn ${other!.id}`)
+  const at = [...came.values()]
+  for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(2.9)
 })
