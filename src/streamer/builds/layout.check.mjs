@@ -107,7 +107,7 @@ async function runCase(c) {
   const t0 = Date.now()
   while (Date.now() - t0 < c.secs * 1000) {
     const r = await page.evaluate(
-      ({ BLOCKS, PANELS, CAM, MIN_PX }) => {
+      ({ BLOCKS, PANELS, MIN_PX }) => {
         const win = document.querySelector('.bv').getBoundingClientRect()
         const floor = parseFloat(getComputedStyle(document.querySelector('.bv')).getPropertyValue('--floor')) || 0
         const problems = []
@@ -174,7 +174,7 @@ async function runCase(c) {
         if (s.phase === 'over') return { problems: [], t: s.t, over: true }
         return { problems, t: s.t, over: false }
       },
-      { BLOCKS, PANELS, CAM, MIN_PX },
+      { BLOCKS, PANELS, MIN_PX },
     )
     for (const p of r.problems) if (!seen.has(p)) seen.set(p, r.t.toFixed(1))
     if (r.over) break
