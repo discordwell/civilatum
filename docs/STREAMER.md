@@ -407,7 +407,8 @@ It is drawn twice from one art brief, and `?look=codex` (the one players get) or
 the VTubers (`ui/windows/chat/emotes.tsx`), small in a sentence and twice that alone, with the word as the tooltip. A word
 shouted to be read, such as FASTER or GOTY, stays, with its face beside it. A donation is a line, from $200 a card, and
 from $1,000 a card twice as high with the sum large, which stops at the top of the feed for six seconds while the lines
-run on behind it (`ui/windows/chat/donations.ts`). Below the feed is the tray of what waits on you:
+run on behind it (`ui/windows/chat/donations.ts`). A donation's message comes back only after two thirds of the others of
+its size. Below the feed is the tray of what waits on you:
 
 - **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
   keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants
