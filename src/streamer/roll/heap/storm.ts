@@ -30,8 +30,11 @@ function cloud(s: State, t: Thing) {
   const gust = ease(age / 0.3) * ease((T.gust.warn + T.gust.blow - age) / 0.2)
   const slant = s.gust ? s.gust.side * gust * (0.5 + ease((age - T.gust.warn) / 0.16) * 0.65) : 0
   const way = floor(c, x)
-  const up = way + over * Math.max(-3, s.height - way)
-  const z = s.fall ? s.z * (1 - ease(s.fall.time / 0.3)) : s.z
+  // As his cheese comes in under him he hops, and the cloud with him: his helmet would be in it.
+  const f = s.fall
+  const hop = f ? 0.9 * Math.sin(Math.PI * clamp((f.time - f.scoop + 0.15) / (f.last - f.scoop + 0.15))) : 0
+  const up = way + over * (Math.max(-3, s.height - way) + hop)
+  const z = f ? s.z * (1 - ease(f.time / 0.3)) : s.z
   const o = point(c, x, up + 5.74 - Math.min(0, slant) * 0.87, z * 0.4 * over - slant * 1.74)
   return { slant, over, size, f: { ...stand(c, x), o } }
 }
