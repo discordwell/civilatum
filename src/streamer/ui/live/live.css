@@ -169,6 +169,9 @@
   height: 100%;
   margin-right: -7px;
 }
+.sm-why .w {
+  white-space: normal; /* the bar's own is nowrap */
+}
 /* The longest reason has no room on two lines either. */
 @container (max-width: 125px) {
   .sm-why {
