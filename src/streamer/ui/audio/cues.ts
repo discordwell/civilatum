@@ -62,6 +62,7 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
   if (ev.type === 'build/landed') return complete(s, ev.feature as FeatureId) ? [{ id: 'built' }] : []
   if (ev.type === 'inbox/arrived') return [{ id: 'toast' }]
   if (ev.type === 'build/title') return [{ id: 'title', n: Number(ev.tier) }]
+  if (ev.type === 'chat/alert') return ev.alert === 'donation' ? [{ id: 'donation' }] : []
   if (!KNOWN.has(ev.type.split('/')[0]!)) return byName(ev)
   switch (ev.type) {
     case 'desk/cut':
@@ -73,8 +74,8 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
     case 'clock/won':
       return [{ id: 'won' }]
     case 'money/in':
-      // Gacha Gamblor's wins sound in its own window; the steady subs never come as an event.
-      if (ev.kind === 'donations') return [{ id: 'donation' }]
+      // Gacha Gamblor's wins sound in its own window, a donation with its card (chat/alert); the steady subs never come
+      // as an event.
       if (ev.kind === 'gifts') return [{ id: 'sub' }]
       if (ev.kind === 'payouts' || ev.kind === 'sponsors') return [{ id: 'moneyIn' }]
       return []

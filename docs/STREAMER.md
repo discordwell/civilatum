@@ -464,12 +464,22 @@ drop balls at the rate it read, never worth less than the trip paid.
 
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
-**Chat.** The stream title is at the top and the feed scrolls under it. Chat's emotes are sixteen little faces drawn from
-the VTubers (`ui/windows/chat/emotes.tsx`), small in a sentence and twice that alone, with the word as the tooltip. A word
-shouted to be read, such as FASTER or GOTY, stays, with its face beside it. A donation is a line, from $200 a card, and
-from $1,000 a card twice as high with the sum large, which stops at the top of the feed for six seconds while the lines
-run on behind it (`ui/windows/chat/donations.ts`). A donation's message comes back only after two thirds of the others of
-its size. Below the feed is the tray of what waits on you:
+**Chat.** The stream title is at the top and the feed scrolls under it. Chat names what it sees: the bug on the screen, the
+meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash and ONESHOT have chat to themselves
+while they last, and a win after its show, a fall, and a playtest from its goal on, for ten seconds (`sim/systems/chat/stage.ts`);
+whoever wants something of you waits, and nobody asks you anything while a guest does. Talk, or type, and two to four
+viewers answer, one with your oddest word ("PIGEON??"). Nobody says a sentence somebody said in the last minute and a half. Its
+mood follows the show: while interest climbs, nobody is bored. A day opens with what happened the day before.
+
+Chat's emotes are sixteen little faces drawn from the VTubers (`ui/windows/chat/emotes.tsx`), small in a sentence and twice
+that alone, with the word as the tooltip. A word shouted to be read, such as FASTER or GOTY, stays, with its face beside it.
+However big the crowd, a sentence stays on the screen for two seconds or more: faces that would push it out do not come
+(`feed.ts` `hasRoom`). A loud moment breathes, a wall of faces, then what people say about it, then the wall again.
+
+A donation is told every seven to eleven seconds, the biggest of those that came, with a message nobody has sent that day; the
+small ones between are money and no card. It is a line, from $200 a card, and from $1,000 a card twice as high with the sum
+large, which stops at the top of the feed for six seconds while the lines run on behind it (`ui/windows/chat/donations.ts`).
+Below the feed is the tray of what waits on you:
 
 - **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
   keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants
@@ -759,8 +769,12 @@ them.
 - A system writes only its own slice and reaches the others through the functions their `index.ts` exports, such as
   `charge()` and `giftCredit()` in money, `feedAudience()`, `openMoment()` and `bump()` in the audience.
 - No `Math.random`, `Date`, timers or browser objects. All dice come from the run's seed, and the inbox, the terminals'
-  words and the Gacha machine keep dice of their own, so text and mail never move the game's dice. `sim/purity.test.ts`
+  words, chat's and the Gacha machine keep dice of their own, so text and mail never move the game's dice. `sim/purity.test.ts`
   checks every sim file, and the side-game engines and content the sim imports, for these rules.
+- Chat's words are `content/chat.ts`, and `sim/systems/chat/` picks them: `feed.ts` the lines, `words.ts` what was said
+  lately, `stage.ts` which moment owns chat, `moments.ts` the answer to each thing viewers see, `heard.ts` the answer to
+  what you say. A kind of moment nobody wrote lines for does not compile. A word of yours that chat throws back is a number
+  in its line, and the page fills it from memory (`ui/windows/chat/heard.ts`), so it is in no save.
 - The fast games run at frame rate in their views and report to the sim through actions. Deadwatch sends
   `deadwatch/report` about once a second. A playtest's drive runs in the Roblox window and sends `build/moment`,
   `build/report` and `stream/played`. Gacha Gamblor is the other way round: `gacha/spin` charges the bet and the pure
@@ -938,7 +952,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, how long midnight waits, and the early and late days that read the score. No day is the last. |
 | `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, a dead stream's cost and the fans' floor, the comeback under the starting fans, the day 1 floor, grace and slow first fall, silence's fan loss. |
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
-| `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
+| `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, how many sentences are in it and how long each rests, bursts, what owns chat and for how long, answers to what you say, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
 | `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks, how late recognized words come. |
 | `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Claude Auto-Spin and its price. |
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |

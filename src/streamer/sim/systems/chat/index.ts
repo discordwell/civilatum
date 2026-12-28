@@ -4,14 +4,17 @@
 // talking while pointing at a message (point and talk), a name heard by speech, or a name typed into a Say line.
 import {
   AGENT_MOMENT_CHAT,
-  ANY_MOMENT_CHAT,
   ASKS,
   ASK_OUTCOME_CHAT,
-  BUG_CHAT,
+  DAY_ONE,
+  DAY_ONE_TITLE,
   DEADWATCH_BACK_CHAT,
   DONATIONS,
+  FEATURE_CHAT,
+  FOLLOWS,
   GUEST_CHAT,
   MONEY_CHAT,
+  PIVOT_CHAT,
   PLAYTEST_CHAT,
   PLAYTEST_MOMENT_CHAT,
   RAINBOW_CHAT,
@@ -22,35 +25,35 @@ import {
   STAKE_CHAT,
   STREAM_MOMENT_CHAT,
   STREAM_TITLES,
-  DAY_ONE_TITLE,
   SUB_ALERT_WEIGHTS,
 } from '../../../content/chat'
-import type {
-  AskDef,
-  AskOutcome,
-  AskWants,
-  BurstCue,
-  DonationSize,
-  MomentChat,
-  ShoutOutcome,
-  SubKind,
-} from '../../../content/chat'
-import { MOMENTS } from '../../../content/coding'
+import type { AskDef, AskOutcome, AskWants, BurstCue, Donation, ShoutOutcome, SubKind } from '../../../content/chat'
+import { BUILDS, FEATURES } from '../../../builds'
 import { chance, pick, pickWeighted, randInt, randRange } from '../../rng'
 import { dayOne } from '../../dayOne'
+import { TICK_SEC } from '../../types'
 import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump, feedAudience, openMoment, sourceValue, viewerBurst, wantedOnAir } from '../audience'
-import { hasPane } from '../desk'
+import { complete, gone } from '../build'
+import { hasPane, onAir } from '../desk'
+import type { TermNo } from '../agents/types'
 import type { PaneId, Source } from '../desk/types'
 import { earn } from '../money'
 import { SENSES } from '../senses'
-import { biggerBet, canSay, sayable } from './needs'
-import { alertLine, buildOf, chatter, echo, fill, hueOf, notice, say, startWave, tickFeed } from './feed'
+import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, startWave, tickFeed } from './feed'
+import { heard } from './heard'
 import { answersAsk, matchWords, namesViewer } from './match'
+import { onMoment, reacts } from './moments'
+import { goodMorning, remember } from './morning'
+import { chatter, chatterWho, hueOf, monthsOf } from './names'
+import { biggerBet, buildOf, canSay } from './needs'
 import { tickSilence } from './silence'
+import { stageOf } from './stage'
+import { fresh, noteSaid, saidToday } from './words'
 import { CHAT } from './tuning'
-import type { Ask, AskKind, ChatAction, ChatDay, ChatState, Rainbow, ShoutVia, Want } from './types'
+import type { Rest } from './words'
+import type { Ask, AskKind, ChatAction, ChatDay, ChatState, Dono, Rainbow, ShoutVia, Want } from './types'
 
 export { CHAT }
 export { echo } from './feed'
@@ -68,9 +71,22 @@ const freshDay = (): ChatDay => ({
   rainbowsMissed: 0,
 })
 
-/** Clear the stream's chat: today starts clean, and what chat has met this run stays met. */
-function freshStream(c: ChatState | undefined): ChatState {
+/** Clear the stream's chat: today starts clean, and what chat has said and met this run stays said and met. */
+function freshStream(s: GameState, c?: ChatState): ChatState {
   return {
+    dice: c?.dice ?? { rng: (s.seed ^ 0x63686174) | 0 }, // 'chat'
+    said: c?.said ?? {},
+    lately: [],
+    stage: null,
+    hold: null,
+    falls: 0,
+    donos: [],
+    nextDono: 0,
+    hearing: null,
+    answeredAt: -1e9,
+    quotedAt: -1e9,
+    news: c?.news ?? [],
+    morning: c?.morning ?? [],
     log: [],
     title: '',
     asks: [],
@@ -95,7 +111,6 @@ function freshStream(c: ChatState | undefined): ChatState {
     asked: 0,
     rainbowsSeen: c?.rainbowsSeen ?? [],
     asksSeen: c?.asksSeen ?? [],
-    donosSeen: c?.donosSeen ?? [],
     today: c?.today ?? freshDay(),
     yesterday: c?.yesterday ?? null,
   }
@@ -104,15 +119,17 @@ function freshStream(c: ChatState | undefined): ChatState {
 export const chatSystem: System = {
   id: 'chat',
   init(s) {
-    s.chat = freshStream(undefined)
+    s.chat = freshStream(s)
   },
   onDayStart(s) {
     const c = s.chat
     if (s.clock.day > 1) c.yesterday = c.today
     c.today = freshDay()
+    c.morning = c.news
+    c.news = []
   },
   onGoLive(s) {
-    const c = (s.chat = freshStream(s.chat))
+    const c = (s.chat = freshStream(s, s.chat))
     const day = s.clock.day
     c.title = dayOne(s) ? DAY_ONE_TITLE : fill(s, STREAM_TITLES[(day - 2) % STREAM_TITLES.length]!, { day })
     c.nextAsk = randRange(s, CHAT.askFirst[0], CHAT.askFirst[1])
@@ -123,7 +140,12 @@ export const chatSystem: System = {
     c.tier = s.audience.inputs.tier
     c.guests = s.audience.inputs.guests
     notice(s, 'The stream is live. Chat is open.')
-    echo(s, SESSION_CHAT.opening, 4)
+    // On a later day nobody says anything of today before somebody has spoken of yesterday.
+    if (day > 1) {
+      goodMorning(s)
+      c.owed = -lineRate(s) * CHAT.openingDelay[0]
+    }
+    echo(s, SESSION_CHAT.opening, 4, day > 1 ? { delay: CHAT.openingDelay } : {})
     startWave(s, 'streamStart', 0.7)
   },
   tick(s, dt) {
@@ -132,8 +154,14 @@ export const chatSystem: System = {
     tickAsks(s, dt)
     tickRainbow(s, dt)
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
+    // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (!dayOne(s) && now >= c.nextAsk && c.asks.length < CHAT.asksOpenMax) {
+    if (typeof stageOf(s)?.loud === 'number') {
+      c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
+      c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
+    }
+    // Nor does anybody ask him anything while a guest waits for his answer: the feed has to have room beside the two.
+    if (!dayOne(s) && !s.guests.visit?.open && now >= c.nextAsk && c.asks.length < CHAT.asksOpenMax) {
       c.nextAsk = now + randRange(s, CHAT.askEvery[0], CHAT.askEvery[1])
       newAsk(s)
     }
@@ -141,7 +169,11 @@ export const chatSystem: System = {
       c.nextRainbow = now + CHAT.rainbowSec + randRange(s, CHAT.rainbowEvery[0], CHAT.rainbowEvery[1])
       newRainbow(s)
     }
-    subAlerts(s)
+    if (!stageOf(s)) {
+      subAlerts(s)
+      donations(s)
+    }
+    if (lessons) sayIt(s)
     watch(s)
     tickSilence(s)
     tickFeed(s, dt)
@@ -180,6 +212,7 @@ export const chatSystem: System = {
   },
   onDayEnd(s) {
     const c = s.chat
+    if (s.clock.endedBy === 'dead') remember(s, 'left')
     // What was still open goes unanswered without a cost: the stream ended under it.
     c.asks = []
     c.rainbow = null
@@ -187,6 +220,8 @@ export const chatSystem: System = {
     c.pointed = null
     c.waves = []
     c.echoes = []
+    c.donos = []
+    c.hearing = null
   },
 }
 
@@ -268,7 +303,11 @@ function newAsk(s: GameState): void {
       ? d.kind === 'demand' && WANT_OF[d.wants ?? 'anything'] === want
       : d.kind === 'question' && (d.about === about || d.about === 'any' || (spending && d.about === 'money')))
   let options = ASKS.filter((d) => fits(d) && !c.asksSeen.includes(d.id))
-  if (options.length === 0) options = ASKS.filter(fits)
+  // All that fit have been asked: the one asked longest ago comes round again, and never the one of a moment ago.
+  if (options.length === 0) {
+    const last = (d: AskDef): number => c.asksSeen.lastIndexOf(d.id)
+    options = ASKS.filter(fits).sort((a, b) => last(a) - last(b)).slice(0, 1)
+  }
   if (options.length === 0) return
   const d = pick(s, options)
   c.asksSeen.push(d.id)
@@ -345,18 +384,18 @@ function close(s: GameState, ask: Ask, end: AskOutcome): void {
   else c.today.missed++
   bump(s, points)
   emit(s, { type: 'chat/askClosed', id: ask.id, kind: ask.kind, end, points })
-  if (ask.kind === 'guest') echo(s, ok ? GUEST_CHAT.answered : GUEST_CHAT.missed, 2)
+  if (ask.kind === 'guest') remark(s, ok ? GUEST_CHAT.answered : GUEST_CHAT.missed, 2)
   else {
     // The asker answers first: "he read my comment holy".
-    if (end !== 'missed' && chance(s, 0.6)) echo(s, ASK_OUTCOME_CHAT[end], 1, ask.from)
-    echo(s, ASK_OUTCOME_CHAT[end], end === 'missed' ? 1 : 2)
+    if (end !== 'missed' && chance(c.dice, 0.6)) remark(s, ASK_OUTCOME_CHAT[end], 1, { from: ask.from })
+    remark(s, ASK_OUTCOME_CHAT[end], end === 'missed' ? 1 : 2)
   }
 }
 
 // ---------- rainbow viewers ----------
 
 /** A viewer no one has met lately, painted in a rainbow, with 20 s to be shouted out. */
-function newRainbow(s: GameState): void {
+function newRainbow(s: GameState, arrive?: readonly string[]): void {
   const c = s.chat
   let options = RAINBOW_VIEWERS.filter((v) => !c.rainbowsSeen.includes(v.id))
   if (options.length === 0) {
@@ -365,18 +404,21 @@ function newRainbow(s: GameState): void {
   }
   const v = pick(s, options)
   c.rainbowsSeen.push(v.id)
-  const line = say(s, pick(s, sayable(s, v.arrive)), v.name, 'rainbow')
+  const line = say(s, pick(c.dice, arrive ?? v.arrive), v.name, 'rainbow')
   const now = s.clock.sec
   const until = now + CHAT.rainbowSec
   c.rainbow = { id: line.id, viewer: v.id, name: v.name, say: v.say, text: line.text, at: now, until, talk: 0 }
   c.today.rainbows++
-  echo(s, RAINBOW_CHAT.arrives, 2)
+  remark(s, RAINBOW_CHAT.arrives, 2, { vars: { name: v.name } })
   emit(s, { type: 'chat/rainbow', id: line.id, name: v.name })
 }
 
-/** Day 1's key viewers: one who has just paid, one who has subscribed for years. They wait longer than the rest. */
+/**
+ * Day 1's key viewers: one who has just paid, one who has subscribed for years, and each says why his name matters to
+ * them. They wait longer than the rest.
+ */
 export function keyViewer(s: GameState, why: { paid: number } | { months: number }): void {
-  newRainbow(s)
+  newRainbow(s, 'paid' in why ? DAY_ONE.paid : DAY_ONE.years)
   const c = s.chat
   const r = c.rainbow!
   r.until = s.clock.sec + CHAT.rainbowSec * 2
@@ -388,6 +430,16 @@ export function keyViewer(s: GameState, why: { paid: number } | { months: number
     alertLine(s, 'resub', r.name, { months: why.months }, 0, '')
     emit(s, { type: 'chat/alert', alert: 'resub', from: r.name, amount: 0 })
   }
+}
+
+/** Day 1's lessons wait for a name, and chat wants to hear it as much as they do. */
+function sayIt(s: GameState): void {
+  const c = s.chat
+  const r = c.rainbow
+  if (!r || c.stage !== null) return
+  const waited = Math.round((s.clock.sec - r.at) / TICK_SEC)
+  if (waited === 0 || waited % Math.round(CHAT.sayItEverySec / TICK_SEC) !== 0) return
+  echo(s, DAY_ONE.sayIt, 2, { vars: { name: r.name }, rest: CHAT.sayItEverySec * 3 })
 }
 
 function tickRainbow(s: GameState, dt: number): void {
@@ -411,9 +463,8 @@ function rainbowLeaves(s: GameState): void {
   if (c.pointed === r.id) c.pointed = null
   c.today.rainbowsMissed++
   bump(s, CHAT.rainbowMissPoints)
-  say(s, pick(s, v.ignored), v.name, 'rainbow')
-  echo(s, v.chatIgnored, 1)
-  echo(s, RAINBOW_CHAT.ignored, 2)
+  say(s, pick(c.dice, v.ignored), v.name, 'rainbow')
+  remark(s, RAINBOW_CHAT.ignored, 3, { vars: { name: v.name } })
   startWave(s, 'rainbowIgnored', 0.5)
   emit(s, { type: 'chat/rainbowLeft', id: r.id, name: r.name })
 }
@@ -442,7 +493,7 @@ function shoutOut(s: GameState, via: ShoutVia): void {
   bump(s, CHAT.shoutPoints + o.points)
   viewerBurst(s, o.viewers, CHAT.burstSec)
   const gift = Math.round((viewers / 1000) * o.giftPer1k)
-  say(s, pick(s, v.shouted), v.name, 'rainbow')
+  say(s, pick(c.dice, v.shouted), v.name, 'rainbow')
   switch (outcome) {
     case 'giftSubs': {
       const count = Math.max(5, Math.min(100, Math.round(viewers / 2000)))
@@ -469,13 +520,12 @@ function shoutOut(s: GameState, via: ShoutVia): void {
     case 'copypasta':
       // The viewer posts it, and chat copies it.
       say(s, v.pasta, v.name, 'rainbow')
-      echo(s, [v.pasta], 4)
+      echo(s, [v.pasta], 3, { rest: 0 })
       break
   }
   if (gift > 0) earn(s, gift, 'gifts')
   openMoment(s, { kind: 'shoutout', valence: 1, size: 2 })
-  echo(s, v.chatShouted, 2)
-  echo(s, RAINBOW_CHAT.shouted, 2)
+  echo(s, RAINBOW_CHAT.shouted, 4, { vars: { name: v.name } })
   echo(s, SHOUTOUT_CHAT[outcome], 3)
   startWave(s, 'shoutout')
   emit(s, { type: 'chat/shoutout', id: r.id, name: r.name, outcome, via })
@@ -483,55 +533,103 @@ function shoutOut(s: GameState, via: ShoutVia): void {
 
 // ---------- alerts: the subs money as it comes in ----------
 
+/** An alert with a message under it. */
+const ALERT_ROWS = 3
+
 const SUB_KINDS = Object.keys(SUB_ALERT_WEIGHTS) as SubKind[]
 const SUB_WEIGHTS = SUB_KINDS.map((k) => SUB_ALERT_WEIGHTS[k])
 
-/** Each sub alert stands for some of the subs money already paid: a hyped, crowded chat shows more of them. */
+/** Each sub alert stands for some of the subs money already paid, on a big stream for more of it. */
 function subAlerts(s: GameState): void {
   const c = s.chat
   const now = s.clock.sec
-  if (s.money.today.income.subs < c.subsNext || now - c.subAlertAt < CHAT.subAlertGapSec) return
-  c.subsNext = s.money.today.income.subs + randRange(s, CHAT.subsPerAlert[0], CHAT.subsPerAlert[1])
-  c.subAlertAt = now
-  const kind = pickWeighted(s, SUB_KINDS, SUB_WEIGHTS)
-  const name = chatter(s)
-  const months = randInt(s, 2, 80)
-  const count = kind === 'giftBomb' ? pick(s, [1, 2, 3, 5, 5, 10, 20]) : kind === 'watchStreak' ? randInt(s, 3, 30) : 1
-  const resub = kind === 'resub' || kind === 'primeRenew'
-  // Read aloud as a donation's message is: one that does not hold is not drawn (needs.ts), with the same one die.
-  const message = resub && chance(s, 0.4) ? fill(s, pick(s, sayable(s, RESUB_MESSAGES)), { months }) : ''
-  alertLine(s, kind, name, { months, count }, 0, message)
-  const beat = kind === 'giftBomb' ? 'giftBomb' : kind === 'gift' ? 'giftSmall' : resub ? 'resub' : 'sub'
-  if (chance(s, 0.6)) echo(s, MONEY_CHAT[beat], 1, null, 'plain', { months, count })
+  if (s.money.today.income.subs < c.subsNext || now < c.subAlertAt || !hasRoom(s, ALERT_ROWS)) return
+  const d = c.dice
+  c.subsNext = s.money.today.income.subs + randRange(d, CHAT.subsPerAlert[0], CHAT.subsPerAlert[1])
+  c.subAlertAt = now + randRange(d, CHAT.subAlertGapSec[0], CHAT.subAlertGapSec[1])
+  const kind = pickWeighted(d, SUB_KINDS, SUB_WEIGHTS)
+  const again = kind === 'resub' || kind === 'primeRenew'
+  const first = kind === 'sub' || kind === 'prime'
+  const name = chatterWho(s, (b) => (again ? b === 'sub' || b === 'og' : !first || b === null))
+  const months = monthsOf(s, name)
+  const count = kind === 'giftBomb' ? pick(d, [2, 3, 5, 5, 10, 20]) : kind === 'watchStreak' ? randInt(d, 3, 30) : 1
+  // Read aloud as a donation's message is: each once a day, and a resub may come without a word.
+  const words = dayOne(s) ? DAY_ONE.resubs : RESUB_MESSAGES
+  const message = again && chance(d, CHAT.resubWords) ? (draw(s, words, { months }, 'day') ?? '') : ''
+  const to = chatter(s)
+  alertLine(s, kind, name, { months, count, to }, 0, message)
+  const beat = kind === 'giftBomb' ? 'giftBomb' : kind === 'gift' ? 'giftSmall' : again ? 'resub' : 'sub'
+  if (chance(d, 0.5)) echo(s, MONEY_CHAT[beat], 1, { vars: { months, count, to } })
   emit(s, { type: 'chat/alert', alert: kind, from: name, amount: 0 })
 }
 
-const sizeOf = (amount: number): DonationSize =>
-  amount < 25 ? 'small' : amount < 100 ? 'medium' : amount < 500 ? 'big' : 'huge'
+/** From small to large (content's DonationSize). */
+const SIZES = ['small', 'medium', 'big', 'huge'] as const
+const sizeOf = (amount: number): number => (amount < 25 ? 0 : amount < 100 ? 1 : amount < 500 ? 2 : 3)
+const HUGE = 3
 
-/** A donation arrived (money rolls them, or a shout-out drew one): its alert, its message read aloud, chat's take. */
+/** Money has come in (money rolls donations, or a shout-out drew one). */
 function donated(s: GameState, amount: number): void {
   const c = s.chat
-  const own = c.pendingDono && c.pendingDono.amount === amount ? c.pendingDono : null
+  const own = c.pendingDono?.amount === amount ? c.pendingDono : null
   if (own) c.pendingDono = null
-  const from = own?.from ?? chatter(s)
+  c.donos.push({ amount, from: own?.from ?? null })
+}
+
+/** The donation told next: what a shout-out drew first, then the biggest. */
+const dueDono = (c: ChatState): Dono | undefined =>
+  c.donos.find((x) => x.from !== null) ?? [...c.donos].sort((a, b) => b.amount - a.amount)[0]
+
+/**
+ * What somebody wrote with this much money: about what is on stream as often as not, one nobody has sent all run while
+ * there is one, and none that has been read out today. Written for a sum this large, or for a smaller one. One that
+ * answers another comes on the day of that one, and soon: the rice, and then the rice burned.
+ */
+function message(s: GameState, amount: number): Donation | null {
   const size = sizeOf(amount)
-  // A message that asks for what the player cannot do now is not sent (needs.ts: "ship the game" only once it can be
-  // published), nor is one sent lately: two thirds of each size wait. About what is on stream when one is left for it:
-  // chat's money follows the show. Always two dice, whatever is left out.
-  const about = ABOUT[mainSource(s)] ?? 'any'
-  const sized = DONATIONS.filter((x) => x.size === size && canSay(s, x.tts))
-  const lately = c.donosSeen.filter((id) => sized.some((x) => x.id === id)).slice(0, Math.floor((sized.length * 2) / 3))
-  const fresh = sized.filter((x) => !lately.includes(x.id))
-  const topical = fresh.filter((x) => x.about === about)
-  const onTopic = chance(s, 0.6) && topical.length > 0
-  const d = fresh.length > 0 ? pick(s, onTopic ? topical : fresh) : null // money may come without a word
-  if (d) c.donosSeen = [d.id, ...c.donosSeen].slice(0, DONATIONS.length)
-  alertLine(s, 'donation', from, { amount }, amount, d?.tts)
-  if (d) echo(s, d.chat, 1)
-  const big = size === 'big' || size === 'huge'
-  echo(s, big ? MONEY_CHAT.bigDonation : MONEY_CHAT.donation, 2, null, 'plain', { amount })
-  if (chance(s, 0.3)) echo(s, MONEY_CHAT.tts, 1)
+  const d = s.chat.dice
+  const one = (rest: Rest, of: (x: Donation) => boolean): Donation | null => {
+    const those = DONATIONS.filter(of)
+    const tts = fresh(s, those.map((x) => x.tts), { amount }, rest)
+    return those.find((x) => x.tts === tts) ?? null
+  }
+  if (chance(d, CHAT.sequels)) {
+    const next = one('day', (x) => x.tts in FOLLOWS && saidToday(s, FOLLOWS[x.tts]!) && SIZES.indexOf(x.size) <= size)
+    if (next) return next
+  }
+  const main = [ABOUT[mainSource(s)] ?? 'any']
+  const others = ['any', 'money']
+  const abouts = chance(d, 0.6) ? [main, others] : [others, main]
+  for (const rest of [Infinity, 'day'] as const)
+    for (const about of abouts)
+      for (const fits of [(x: number) => x === size, (x: number) => x < size]) {
+        const next = one(rest, (x) => !(x.tts in FOLLOWS) && about.includes(x.about) && fits(SIZES.indexOf(x.size)))
+        if (next) return next
+      }
+  return null
+}
+
+/**
+ * One donation at a time is told: its alert, its message read aloud, and chat's take. A big stream gets one every two
+ * or three seconds, and told one by one they were a bank statement without a word on it: now the small ones that come
+ * while another is told are money and no card.
+ */
+function donations(s: GameState): void {
+  const c = s.chat
+  const now = s.clock.sec
+  const it = dueDono(c)
+  if (!it || (it.from === null && (now < c.nextDono || !hasRoom(s, ALERT_ROWS)))) return
+  const d = c.dice
+  c.nextDono = now + randRange(d, CHAT.donoGapSec[0], CHAT.donoGapSec[1])
+  c.donos = c.donos.filter((x) => x !== it && (x.from !== null || sizeOf(x.amount) === HUGE))
+  const { amount } = it
+  const from = it.from ?? chatter(s)
+  const wrote = message(s, amount)
+  if (wrote) noteSaid(s, wrote.tts)
+  alertLine(s, 'donation', from, { amount }, amount, wrote ? fill(s, wrote.tts, { amount }) : '')
+  if (wrote) echo(s, wrote.chat, 1, { vars: { amount } })
+  const words = wrote !== null && chance(d, CHAT.onTheWords)
+  echo(s, words ? MONEY_CHAT.tts : MONEY_CHAT[amount < 100 ? 'donation' : 'bigDonation'], 1, { vars: { amount } })
   emit(s, { type: 'chat/alert', alert: 'donation', from, amount })
 }
 
@@ -550,8 +648,16 @@ function watch(s: GameState): void {
   }
   if (i.guests !== c.guests) {
     c.guests = i.guests
-    echo(s, i.guests ? GUEST_CHAT.arrive : GUEST_CHAT.leave, 5)
-    startWave(s, i.guests ? 'guestsArrive' : 'guestsLeave', 1.5)
+    if (i.guests) {
+      // What everybody says of it is stage.ts's. Nobody waits any more for an answer to what he asked before.
+      const name = (id: number | null): number | null => (id === c.rainbow?.id ? id : null)
+      c.asks = []
+      c.selected = name(c.selected)
+      c.pointed = name(c.pointed)
+    } else {
+      echo(s, GUEST_CHAT.leave, 5)
+      startWave(s, 'guestsLeave', 1.5)
+    }
   }
   if (!c.closing && s.clock.sec >= 345) {
     c.closing = true
@@ -560,99 +666,44 @@ function watch(s: GameState): void {
   }
 }
 
-/** A moment's kind as chat knows it: 'near-miss', 'Near miss' and 'nearMiss' are one. */
-const kindKey = (kind: string): string => kind.toLowerCase().replace(/[^a-z0-9]/g, '')
-
-/**
- * What chat says to a moment, by its kind (audience/moment). Kinds come from whichever system opens the moment, so
- * this is keyed by name and open to new ones: each terminal moment's own script lines (content/coding.ts), the
- * content's own pools by their keys (terminal moments, playtest moments, every named bug), plus the names the systems open them by
- * where those differ from the pools' keys. A later row wins. Unknown kinds fall back on good or bad.
- */
-interface MomentLines {
-  chat: MomentChat | readonly string[]
-  cue?: BurstCue
-}
-const MOMENT_TABLE = new Map<string, MomentLines>([
-  ...MOMENTS.map((m) => [kindKey(m.kind), { chat: m.chat }] as const),
-  ...Object.entries(AGENT_MOMENT_CHAT).map(([k, chat]) => [kindKey(k), { chat }] as const),
-  ...Object.entries(PLAYTEST_MOMENT_CHAT).map(([k, chat]) => [kindKey(k), { chat }] as const),
-  ...Object.entries(BUG_CHAT).map(([k, chat]) => [kindKey(k), { chat, cue: 'gag' as BurstCue }] as const),
-  ...Object.entries(STREAM_MOMENT_CHAT).map(([k, chat]) => [kindKey(k), { chat }] as const),
-  ...(
-    [
-      ['epic', STREAM_MOMENT_CHAT.gachaSmallWin],
-      ['legendary', STREAM_MOMENT_CHAT.gachaBigWin, 'bigWin'],
-      ['jackpot', STREAM_MOMENT_CHAT.gachaJackpot, 'jackpot'],
-      ['nearmiss', STREAM_MOMENT_CHAT.gachaNearMiss, 'nearMiss'],
-      ['bigloss', STREAM_MOMENT_CHAT.gachaBigLoss, 'bigLoss'],
-      ['betup', STREAM_MOMENT_CHAT.gachaBetUp, 'betUp'],
-      ['headshot', STREAM_MOMENT_CHAT.deadwatchHeadshot],
-      ['multikill', STREAM_MOMENT_CHAT.deadwatchMultikill, 'multikill'],
-      ['death', STREAM_MOMENT_CHAT.deadwatchDeath, 'death'],
-      ['victory', STREAM_MOMENT_CHAT.deadwatchVictory],
-      ['defeat', STREAM_MOMENT_CHAT.deadwatchDefeat, 'death'],
-      ['twotrack', STREAM_MOMENT_CHAT.twoTrackFull, 'twoTrack'],
-      ['tier', AGENT_MOMENT_CHAT.tierUp, 'tierUp'],
-      ['tierup', AGENT_MOMENT_CHAT.tierUp, 'tierUp'],
-      ['explosion', AGENT_MOMENT_CHAT.explosion, 'explosion'],
-      ['pause', AGENT_MOMENT_CHAT.workersOnBreak, 'workersOnBreak'],
-      ['escapeowner', AGENT_MOMENT_CHAT.escapeMyOwner, 'escapeMyOwner'],
-      ['steer', AGENT_MOMENT_CHAT.steered],
-      ['broke', AGENT_MOMENT_CHAT.outOfMoney],
-      ['burnrecord', AGENT_MOMENT_CHAT.burnRecord, 'burnRecord'],
-      ['published', PLAYTEST_MOMENT_CHAT.published, 'published'],
-      ['itsback', PLAYTEST_MOMENT_CHAT.itsBack, 'itsBack'],
-    ] as [string, MomentChat, BurstCue?][]
-  ).map(([k, chat, cue]) => [k, cue ? { chat, cue } : { chat }] as const),
-])
-// Moments chat answers elsewhere: a donation by its alert, a shout-out by its flood.
-const ANSWERED_ELSEWHERE = new Set(['donation', 'shoutout'])
-
-function onMoment(s: GameState, kind: string, valence: 1 | -1, size: number): void {
-  const key = kindKey(kind)
-  if (ANSWERED_ELSEWHERE.has(key)) return
-  const hit = MOMENT_TABLE.get(key)
-  const chat = hit?.chat ?? (valence > 0 ? ANY_MOMENT_CHAT.good : ANY_MOMENT_CHAT.bad)
-  const pool = chat as MomentChat
-  const lines = Array.isArray(chat) ? (chat as readonly string[]) : s.audience.mood >= 2 ? pool.warm : pool.cold
-  echo(s, lines, 1 + Math.min(4, size))
-  const cue = hit?.cue ?? (size >= 3 ? (valence > 0 ? 'bigWin' : 'bigLoss') : undefined)
-  if (cue) startWave(s, cue, Math.min(2, 0.6 + size / 4))
-}
-
 /**
  * Chat's answers to the other systems' events, by type: the one place to add a reaction when a system lands. Moments
  * go through MOMENT_TABLE by kind, so most systems need no row here.
  */
 const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEvent, { type: T }>) => void } = {
-  'audience/moment': (s, ev) => onMoment(s, MOMENT_TABLE.has(kindKey(ev.about ?? '')) ? ev.about! : ev.kind, ev.valence, ev.size),
+  'audience/moment': onMoment,
   'audience/reacted': (s) => {
-    if (chance(s, 0.5)) echo(s, STREAM_MOMENT_CHAT.reacted[s.audience.mood >= 2 ? 'warm' : 'cold'], 1)
+    if (chance(s.chat.dice, 0.5)) reacts(s, STREAM_MOMENT_CHAT.reacted, 1)
   },
-  'audience/missed': (s) => echo(s, STREAM_MOMENT_CHAT.reactionMissed.cold, 2),
+  'audience/missed': (s) => reacts(s, STREAM_MOMENT_CHAT.reactionMissed, 2),
   'audience/mood': (s, ev) => {
     const c = s.chat
     const was = c.mood
     c.mood = ev.band
+    if (stageOf(s)) return
     // Chat turns on a stream as it sinks: FASTER as it gets bored, o7 as it leaves; an emote wall when it is hyped.
-    if (ev.band < was && ev.band <= 1) startWave(s, ev.band === 0 ? 'leaving' : 'bored', ev.band === 0 ? 1.3 : 1)
+    const mood = moodOf(s)
+    if (ev.band < was && (mood === 'leaving' || mood === 'bored')) startWave(s, mood, mood === 'leaving' ? 1.3 : 1)
     else if (ev.band === 3) startWave(s, 'hypeTrain')
+    else if (was === 0) reacts(s, STREAM_MOMENT_CHAT.comeback, 3)
   },
   // A good while off Deadwatch and he is on it again: somebody says the owner's line that moment, before anybody else has
   // a word on it, and as many answer as there is excitement.
   'audience/deadwatchBack': (s) => {
     const { level } = s.audience.excitement
-    say(s, DEADWATCH_BACK_CHAT.relief[0]!)
-    echo(s, DEADWATCH_BACK_CHAT.relief, Math.round(CHAT.helloLines * level))
+    const { relief } = DEADWATCH_BACK_CHAT
+    say(s, relief[0]!)
+    noteSaid(s, relief[0]!)
+    if (dayOne(s)) return echo(s, DAY_ONE.deadwatch, 4)
+    echo(s, relief, Math.round(CHAT.helloLines * level), { rest: CHAT.excitedRestSec })
     startWave(s, 'deadwatchBack', level)
   },
   'gacha/bigBall': (s, ev) => {
-    if (s.audience.viewers >= CHAT.stakeCrowd && ev.lost > 0 && chance(s, CHAT.stakeLanded))
-      echo(s, STAKE_CHAT.landed, 2, null, 'plain', { amount: ev.lost })
+    if (s.audience.viewers >= CHAT.stakeCrowd && ev.lost > 0 && chance(s.chat.dice, CHAT.stakeLanded))
+      remark(s, STAKE_CHAT.landed, 2, { vars: { amount: ev.lost } })
   },
-  'audience/zero': (s) => echo(s, SESSION_CHAT.deadStream, 4),
-  'stream/words': (s, ev) => heard(s, ev.words),
+  'audience/zero': (s) => remark(s, SESSION_CHAT.deadStream, 4),
+  'stream/words': (s, ev) => heard(s, ev, named(s, ev.words)),
   'stream/said': (s, ev) => {
     // A Say line addressed to a name: the name typed, matched like a name heard (SPEC 6: typed or heard).
     const r = s.chat.rainbow
@@ -667,25 +718,52 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   'money/in': (s, ev) => {
     if (ev.kind === 'donations') donated(s, ev.amount)
   },
+  'inbox/scammed': (s) => {
+    reacts(s, STREAM_MOMENT_CHAT.sketchySponsor, 4)
+    startWave(s, 'scam')
+  },
+  'build/playtest': (s) => void (s.chat.falls = 0),
+  'build/report': (s, ev) => {
+    if (s.audience.share.roblox <= 0 || ev.ended === 'stream') return
+    const at = s.clock.sec
+    if (s.build.lastTest!.tier > 0) s.chat.hold = { what: 'test', at, until: at + CHAT.holdSec, metres: 0 }
+  },
+  'build/pivot': (s, ev) => {
+    remember(s, 'mouse', 0, BUILDS.mouseGame.title)
+    remark(s, PIVOT_CHAT, 9, { vars: { n: ev.closed }, delay: CHAT.pivotDelay })
+  },
+  'build/published': (s) => {
+    echo(s, PLAYTEST_MOMENT_CHAT.published.warm, 8)
+    startWave(s, 'published', 2)
+  },
+  'agents/receipt': (s, ev) => {
+    if ((onAir(s.desk).panes[`term:${ev.term as TermNo}`] ?? 0) <= 0) return
+    const done = ev.points > 0 && complete(s, ev.feature) && !gone(s, ev.feature)
+    if (done) remark(s, FEATURE_CHAT[ev.feature].done, 2)
+    reacts(s, AGENT_MOMENT_CHAT[done ? 'finished' : 'receipt'], done ? 3 : 1, { work: FEATURES[ev.feature].name })
+  },
+  'guests/arrive': (s, ev) => remember(s, 'guest', 0, ev.guest),
   'money/refused': (s) => {
     const c = s.chat
     if (s.clock.sec - c.brokeAt < 20) return
     c.brokeAt = s.clock.sec
-    echo(s, STREAM_MOMENT_CHAT.broke[s.audience.mood >= 2 ? 'warm' : 'cold'], 2)
+    reacts(s, STREAM_MOMENT_CHAT.broke, 2)
   },
 }
 
 function guestClosed(s: GameState, ok: boolean): void {
   s.chat.closed.push({ at: s.clock.sec, ok })
-  echo(s, ok ? GUEST_CHAT.answered : GUEST_CHAT.missed, 2)
+  remark(s, ok ? GUEST_CHAT.answered : GUEST_CHAT.missed, 2)
 }
 
-/** Words the player said: a rainbow name shouts it out, an ask's keyword or asker answers it. */
-function heard(s: GameState, words: readonly string[]): void {
+/** Words the player said: a rainbow name shouts it out, an ask's keyword or asker answers it. Returns whether any did. */
+function named(s: GameState, words: readonly string[]): boolean {
   const c = s.chat
-  if (c.rainbow && namesViewer(words, c.rainbow.say)) shoutOut(s, 'speech')
-  for (const ask of [...c.asks])
-    if (answersAsk(words, ask.keywords, ask.from)) close(s, ask, ask.kind === 'demand' ? 'talkedOut' : 'answered')
+  const out = c.rainbow !== null && namesViewer(words, c.rainbow.say)
+  if (out) shoutOut(s, 'speech')
+  const answered = c.asks.filter((ask) => answersAsk(words, ask.keywords, ask.from))
+  for (const ask of answered) close(s, ask, ask.kind === 'demand' ? 'talkedOut' : 'answered')
+  return out || answered.length > 0
 }
 
 // ---------- for other systems ----------
@@ -749,11 +827,8 @@ export function chatHears(s: GameState, answers: readonly string[]): void {
   if (s.clock.phase !== 'live') return
   for (const text of answers) {
     const shouted = !text.includes(' ')
-    for (let i = shouted ? CHAT.hearShouts : 1; i > 0; i--) {
-      const at = s.clock.sec + randRange(s, CHAT.hearDelay[0], CHAT.hearDelay[1])
-      const said = shouted ? Array.from({ length: randInt(s, 1, 3) }, () => text).join(' ') : text
-      s.chat.echoes.push({ at, text: said, from: null, paint: 'plain' })
-    }
+    if (!shouted) echo(s, [text], 1, { delay: CHAT.hearDelay })
+    else echo(s, [text], CHAT.hearShouts, { delay: CHAT.hearDelay, rest: 0 })
   }
 }
 

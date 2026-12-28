@@ -83,9 +83,9 @@ export const WAITING_SEES: Readonly<Record<string, readonly Early[]>> = {
 }
 
 const NAME_LINES = [
-  'say it', 'SAY IT', 'say the name', 'SAY THE NAME', 'read it', 'READ IT', 'one word. you can do this', 'use the mouth',
+  'say it', 'say the name', 'read it', 'READ IT', 'one word. you can do this', 'use the mouth',
   'he forgot how to read', 'do me next', 'imagine paying for this', 'the whole game stopped for this', 'HUH', 'modCheck',
-  'modCheck', 'PaceMan', 'ResidentSleeper', 'it is right there', 'sound it out', 'Concerned',
+  'modCheck', 'PaceMan', 'ResidentSleeper', 'sound it out', 'Concerned',
 ]
 /** The game stands still until he has said a name, and chat has only that on its mind. */
 export const NAME_CHAT: ByMood = { leaving: NAME_LINES, bored: NAME_LINES, fine: NAME_LINES, hyped: NAME_LINES }

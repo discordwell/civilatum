@@ -127,6 +127,28 @@
 .sm-chat-alert:is([data-alert='gift'], [data-alert='giftBomb'], [data-alert='giftSubs']) { --a: #ff8fd0; }
 .sm-chat-alert[data-alert='raid'] { --a: #8fc8ff; }
 .sm-chat-alert[data-alert='hypeTrain'] { --a: #ff9a5c; }
+/* A sub without a word and a small donation are lines like any other, in their colour: card after card pushed the jokes out. */
+.sm-chat-alert:is(
+    [data-size='line'],
+    :not(:has(q)):is(
+        [data-alert='prime'],
+        [data-alert='primeRenew'],
+        [data-alert='sub'],
+        [data-alert='resub'],
+        [data-alert='gift'],
+        [data-alert='watchStreak']
+      )
+  ) {
+  display: block;
+  margin: 0;
+  padding: calc(var(--t14) * 0.13) 0;
+  color: var(--a);
+  background: none;
+  box-shadow: none;
+  .gem {
+    display: none;
+  }
+}
 .sm-chat-alert .gem {
   display: grid;
   place-items: center;
@@ -152,18 +174,6 @@
 }
 .sm-chat-alert[data-size] .amt {
   margin: 0;
-}
-/* A small donation is a line like any other, in gold. */
-.sm-chat-alert[data-size='line'] {
-  display: block;
-  margin: 0;
-  padding: calc(var(--t14) * 0.13) 0;
-  background: none;
-  box-shadow: none;
-  color: var(--a);
-}
-.sm-chat-alert[data-size='line'] .gem {
-  display: none;
 }
 .sm-chat-alert[data-size='line'] q {
   margin-left: 0.4em;

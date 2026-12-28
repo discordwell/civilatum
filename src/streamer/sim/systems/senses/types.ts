@@ -118,7 +118,8 @@ export type SensesEvent =
   | { type: 'stream/calledOut'; game: HandsGame; until: number; to?: string; line?: string }
   // Recognized words, for chat to match names and keywords once. They may have been said up to `late` s before they
   // came (SENSES.heardLateSec): a rule timed from when they were said allows for it.
-  | { type: 'stream/words'; words: string[]; final: boolean; late: number }
+  // `raw` is them as written, for chat to throw one back; an event is in no save.
+  | { type: 'stream/words'; words: string[]; raw: string[]; final: boolean; late: number }
   | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"
   | { type: 'stream/configured'; mic: Mic; camera: boolean } // the senses were switched: the browser side follows
   | { type: 'stream/calibrating'; sense: Calibrated } // asked for: the browser side runs it on the device

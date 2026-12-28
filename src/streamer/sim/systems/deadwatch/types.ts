@@ -24,6 +24,7 @@ export interface DeadwatchSimState {
     focused: boolean
     phase: Phase
     fired: boolean
+    hurt: boolean // one of the dead got to him since the report before
   } | null
   /** Clock sec of the last hit reported this stream; null before the first. */
   hitAt: number | null

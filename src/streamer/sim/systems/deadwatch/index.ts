@@ -119,7 +119,7 @@ export const deadwatchSystem: System = {
     if (s.clock.phase !== 'live' || s.clock.paused) return true
     const o = s.deadwatch
     const r = a.report
-    o.last = { at: s.clock.sec, perf: r.perf, status: r.status, idleSec: r.idleSec, backSec: r.backSec, playedBack: r.playedBack, lent: r.lent, waiting: r.waiting, focused: r.focused, phase: r.phase, fired: r.window.shots > 0 }
+    o.last = { at: s.clock.sec, perf: r.perf, status: r.status, idleSec: r.idleSec, backSec: r.backSec, playedBack: r.playedBack, lent: r.lent, waiting: r.waiting, focused: r.focused, phase: r.phase, fired: r.window.shots > 0, hurt: r.damageTaken > 0 }
     if (r.hits > 0) o.hitAt = s.clock.sec
     o.awayFrom = r.status.kind === 'idle' && r.status.why === 'unfocused' ? (o.awayFrom ?? s.clock.sec) : null
     o.today.kills += r.kills

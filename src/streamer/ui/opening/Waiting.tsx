@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { WAITING_CHAT, WAITING_HEARD, WAITING_SEES, WAITING_YELLED } from '../../content/waiting'
 import type { Early } from '../../content/waiting'
-import { badgeOf, hueOf } from '../../sim/systems/chat/feed'
+import { badgeOf, hueOf } from '../../sim/systems/chat/names'
 import type { ChatMessage } from '../../sim/systems/chat/types'
 import { speaking } from '../senses/typed'
 import { useYou } from '../senses/you'

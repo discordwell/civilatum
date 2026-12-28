@@ -1,5 +1,9 @@
 // The audience: chat's interest, the viewers it brings and the fans who come back tomorrow (SPEC section 4, from
 // stream.md sections 1 to 6 and economy.md's viewers and fans).
+import type { Moment as DriveMoment } from '../../../builds'
+import type { MomentKind as AgentMoment } from '../../../content/coding'
+import type { MomentKind as DeadwatchMoment } from '../../../deadwatch/report'
+import type { Slot } from '../../../gacha/types'
 import type { Source } from '../desk/types'
 import type { Expr, Via } from '../senses/types'
 
@@ -58,6 +62,24 @@ export interface Excitement {
   backSec: number // seconds the hands have played it since it was last off for AUDIENCE.exciteAwaySec
   left: boolean // his return is no news: too little had built up, or the keys have been elsewhere since (a prompt typed)
 }
+
+/** Every kind of thing a system opens as a moment. Chat has a row for each (chat/moments.ts): a new one needs its lines there. */
+export type MomentKind =
+  | DriveMoment['kind']
+  | DeadwatchMoment
+  | AgentMoment
+  | Slot
+  | 'near miss' // a ball at the Jackpot's rim; a car's is 'nearMiss'
+  | 'tier'
+  | 'firstLook'
+  | 'itsBack'
+  | 'fire'
+  | 'slop'
+  | 'escapeOwner'
+  | 'two-track'
+  | 'donation'
+  | 'shoutout'
+  | 'guests'
 
 /** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */
 export interface Moment {
@@ -150,7 +172,8 @@ export interface AudienceState {
 
 export type AudienceEvent =
   // source: the window it happened in, when only that window on stream shows it (an agent moment: 'terminal')
-  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number; source?: Source; about?: string }
+  // about: which one of its kind (a bug, a trick, a crash). n: its number, as metres fallen or a trick's points
+  | { type: 'audience/moment'; id: number; kind: MomentKind; valence: 1 | -1; size: number; source?: Source; about?: string; n?: number }
   | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
   | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
   | { type: 'audience/mood'; band: MoodBand }

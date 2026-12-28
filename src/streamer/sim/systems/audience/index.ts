@@ -16,7 +16,7 @@ import { DEADWATCH } from '../deadwatch/tuning'
 import { deadwatchStatus } from '../deadwatch'
 import { buildOfTier } from '../../../builds'
 import type { Tier } from '../../../builds'
-import type { AudienceDay, AudienceInputs, MoodBand } from './types'
+import type { AudienceDay, AudienceInputs, MomentKind, MoodBand } from './types'
 
 export { AUDIENCE }
 
@@ -200,7 +200,7 @@ export const audienceSystem: System = {
     else if (ev.type === 'stream/twoTrackFull') {
       bump(s, T.twoTrackFullBump)
       openMoment(s, { kind: 'two-track', valence: 1, size: 2 })
-    } else if (ev.type === 'money/in' && ev.kind === 'donations') openMoment(s, { kind: 'donation', valence: 1, size: 1 })
+    } else if (ev.type === 'chat/alert' && ev.alert === 'donation') openMoment(s, { kind: 'donation', valence: 1, size: 1 })
   },
   onDayEnd(s) {
     const a = s.audience
@@ -796,11 +796,12 @@ export function bump(s: GameState, points: number): void {
 /**
  * Something viewers see happen. With a `source`, only if that source holds at least `minShare` of the frame (agent
  * moments: AUDIENCE.agentMinShare of terminals); without one, always (a donation, a rainbow name). `about` names which
- * one of its kind it was, for chat and the night: the bug a playtest showed, the crash a terminal had. Returns whether viewers saw it.
+ * one of its kind it was, for chat and the night: the bug a playtest showed, the crash a terminal had; `n` its number, for
+ * chat to shout. Returns whether viewers saw it.
  */
 export function openMoment(
   s: GameState,
-  m: { kind: string; valence: 1 | -1; size: number; source?: Source; minShare?: number; about?: string },
+  m: { kind: MomentKind; valence: 1 | -1; size: number; source?: Source; minShare?: number; about?: string; n?: number },
 ): boolean {
   if (s.clock.phase !== 'live') return false
   const a = s.audience
@@ -811,7 +812,7 @@ export function openMoment(
   const { kind, valence, size, source, about } = m
   const more = { ...(source && { source }), ...(about && { about }) }
   if (!a.today.clip || size > a.today.clip.size) a.today.clip = { kind, size, sec: s.clock.sec, expr: s.senses.expr, ...more }
-  emit(s, { type: 'audience/moment', id, kind, valence, size, ...more })
+  emit(s, { type: 'audience/moment', id, kind, valence, size, ...more, ...(m.n !== undefined && { n: m.n }) })
   return true
 }
 

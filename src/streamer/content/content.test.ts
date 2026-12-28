@@ -39,11 +39,12 @@ it('every blank a chat line, a mail or an agent line carries is one the code tha
   expect(fillChannel('{ch}{Ch}{CH}{chtag}{chemote}', localChannel('!'))).not.toMatch(/[{}]/)
 })
 
-// LINE_NEEDS finds a line by its exact text: a line reworded in its pool would be said whether it holds or not.
+// A condition finds its line by the exact text: a line reworded in its pool would be said whether it holds or not.
 it('every condition on a chat line names a line chat still has, and no pool is all conditions', () => {
-  const { LINE_NEEDS, ...rest } = chat
+  const { LINE_NEEDS, FOLLOWS, ONCE_A_RUN, ...rest } = chat
   const said = new Set(strings(rest))
-  expect(Object.keys(LINE_NEEDS).filter((t) => !said.has(t))).toEqual([])
+  const named = [...Object.keys(LINE_NEEDS), ...Object.entries(FOLLOWS).flat(), ...ONCE_A_RUN]
+  expect(named.filter((t) => !said.has(t))).toEqual([])
   const dry: string[][] = []
   const walk = (v: unknown): void => {
     if (!v || typeof v !== 'object') return
