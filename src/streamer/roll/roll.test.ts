@@ -23,6 +23,15 @@ it('nobody falls through the way beside the parked car', () => {
   }
 })
 
+// Coming down fast right in front of a step he bumped into it for ever, and sank through the way meanwhile (2026-12-28).
+it('nobody falls through the way in front of a step', () => {
+  for (let x = 35.9; x < 36; x += 0.013) for (let vy = -13; vy < -5; vy += 1) for (let up = 0; up < 0.3; up += 0.07) {
+    const s = Object.assign(startAt({ seed: 3, course: 'test' }, x), { x, height: 2.2 + up, vy, speed: 3.9, air: 0.8, jumping: true })
+    for (let i = 0; i < 60 && !s.fall; i++) step(s, { drive: 1 })
+    expect(s.height).toBeGreaterThan(2.1)
+  }
+})
+
 // Suitcases and gusts ran on behind a menu, and stood on top of him when it closed (2026-12-28).
 it('a menu stops the whole climb', () => {
   const s = startAt({ seed: 1 }, 188)

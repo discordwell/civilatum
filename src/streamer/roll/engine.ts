@@ -1,6 +1,6 @@
 import { courseOf, floor, gapAt, ground, sectionAt, slope, tilt } from './course'
 import { begin, falling } from './fall'
-import { drift, faint, haunt, heel, lift, rammed, shrink, sprawl, squeak, weight } from './faults'
+import { drift, faint, heel, lift, mischief, rammed, shrink, sprawl, squeak, weight } from './faults'
 import { clamp, ease, wrap } from './math'
 import { create, dice, dt, has, record, still, type Begin } from './state'
 import { act, blocked, judge, room, runsDown, standing, touch, wind } from './things'
@@ -200,7 +200,10 @@ function fly(s: State, old: number, line: number) {
   }
   if (at === 'wall') {
     s.x = old
-    return bonk(s)
+    bonk(s)
+    // It stops him, and what is under him there still catches him.
+    at = standing(s, old, s.z, s.height)
+    if (at === 'wall') return
   }
   if (at && s.vy <= 0 && s.height <= at.y) return land(s, at.y, at.on)
   if (gap && s.height < floor(c, gap.from) - gap.deep) return miss(s, gap)
@@ -327,7 +330,7 @@ export function step(s: State, input: Input = {}) {
   s.tick++
   // Switched on in the middle of a run, a bug may bring things of its own.
   while (s.things.length < courseOf(s).things.length) s.things.push(still())
-  if (s.bugs.length) haunt(s)
+  if (s.bugs.length) mischief(s)
   if (s.fall) {
     falling(s)
     act(s)
