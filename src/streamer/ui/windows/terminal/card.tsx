@@ -14,7 +14,7 @@ import { Whole } from './asks'
 import { Crash } from './scenes/Crash'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf } from './events'
-import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName } from './parts'
+import { Finish, Left, PromptLine, Tools, Work, handsSay, jobName } from './parts'
 import { useTypist } from './typist'
 import { lastSaid, questionOf, termState, toolParts } from './view'
 
@@ -105,7 +105,6 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
         {flash?.line ?? nowOf(t)}
       </p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
-      {focused && !hands && <Length t={t} />}
       <Tools s={s} />
       {scene && <Crash words={CRASHES[scene.pick % CRASHES.length]!} sec={scene.sec} card />}
       <Num pane={pane} />

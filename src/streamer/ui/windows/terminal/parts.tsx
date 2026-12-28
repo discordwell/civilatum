@@ -2,10 +2,11 @@
 // builds with its seconds, the line that is typed, and what the hands can do to it.
 import type { CSSProperties } from 'react'
 import { FEATURES } from '../../../builds'
-import { AGENTS, jobLeft, promptPower } from '../../../sim/systems/agents'
+import { AGENTS, burnRate, jobLeft, promptPower } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
 import { Icon } from '../../icons'
+import { fmtMoney } from '../../format'
 import { altCap } from '../../KeyCap'
 import { act, getState } from '../../store'
 import { refusalOf } from './events'
@@ -110,18 +111,6 @@ export function PromptLine({ t, typist, focused, keep }: { t: Terminal; typist: 
   )
 }
 
-/** The other length of prompt, offered while the line is empty. */
-export function Length({ t }: { t: Terminal }) {
-  if (t.prompt.at > 0 || t.prompt.kind === 'steer') return <span />
-  const long = t.form === 'long'
-  const swap = (): void => act({ type: 'agents/form', term: t.id, form: long ? 'short' : 'long' })
-  return (
-    <button className="tm-length" data-keeps-keys onClick={swap}>
-      {long ? 'shorter' : 'longer'} <kbd className="sm-key">\</kbd>
-    </button>
-  )
-}
-
 /** One line for the hands: why a key did nothing, or what Enter does here besides send. */
 export function handsSay(s: GameState, t: Terminal, typist: Typist): string | null {
   if (typist.late) return 'Too late: the wrong turn landed'
@@ -166,11 +155,12 @@ export function Tools({ s }: { s: GameState }) {
       {a.terminals.length < AGENTS.maxTerminals && (
         <button
           aria-label="Another terminal"
-          title={`Another terminal: ${altCap('C')}`}
+          title={`Another terminal: ${altCap('C')}. Each one at work costs this.`}
           onClick={() => anotherTerminal(getState()).forEach(act)}
         >
           <Key k="C" />
           <Icon name="plus" size={12} />
+          {fmtMoney(burnRate(s))} a second
         </button>
       )}
     </span>

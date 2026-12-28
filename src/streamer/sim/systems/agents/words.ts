@@ -16,7 +16,7 @@ import {
   WORK_LINES,
   WRONG_TURNS,
 } from '../../../content/coding'
-import type { FeaturePrompt, Form, PermissionPrompt, Rung, WrongTurn } from '../../../content/coding'
+import type { FeaturePrompt, PermissionPrompt, Rung, WrongTurn } from '../../../content/coding'
 import { chance, pick, randInt } from '../../rng'
 import type { GameState } from '../../types'
 import { bugsOf, complete, register } from '../build'
@@ -69,13 +69,12 @@ export function featureVars(f: FeatureId): Record<string, string> {
 }
 
 /**
- * Prompt power from the characters typed: Civilatum's curve with a 60-character full prompt, then a ramble's bonus up
- * to +25% at 300. A shout is worth most of a careful prompt; a ramble is cheaper per point and costs the hands.
+ * Prompt power from the characters typed: Civilatum's curve with a 60-character full prompt. A shout is worth most of a
+ * careful one.
  */
 export function promptPower(chars: number): number {
   const x = Math.min(chars / AGENTS.fullChars, 1)
-  const base = 0.4 + 0.6 * ((1 - Math.exp(-3 * x)) / (1 - Math.exp(-3)))
-  return base + AGENTS.rambleBonus * rambleOf(chars)
+  return 0.4 + 0.6 * ((1 - Math.exp(-3 * x)) / (1 - Math.exp(-3)))
 }
 
 /**
@@ -83,10 +82,6 @@ export function promptPower(chars: number): number {
  * prompt shorter than that. Enter refuses while any are left (index.ts send), and the terminal says how many.
  */
 export const lettersToSend = (p: PromptLine): number => Math.max(0, Math.min(AGENTS.minChars, p.text.length) - p.at)
-
-/** How far past a full prompt a ramble ran, 0..1. */
-export const rambleOf = (chars: number): number =>
-  Math.min(Math.max(chars - AGENTS.fullChars, 0) / (AGENTS.rambleChars - AGENTS.fullChars), 1)
 
 const line = (text: string, kind: PromptKind, rung: Rung, feature: FeatureId | null): PromptLine => ({
   text,
@@ -97,12 +92,9 @@ const line = (text: string, kind: PromptKind, rung: Rung, feature: FeatureId | n
 })
 
 /**
- * The next of the rows that match, in the asked form if there is one, and none that a terminal already shows. It counts as
- * said once he sends it.
+ * The next of the rows that match, and none that a terminal already shows. It counts as said once he sends it.
  */
-function choose<T extends { form: Form; text: string }>(s: GameState, rows: readonly T[], form: Form): T | null {
-  const ofForm = rows.filter((r) => r.form === form)
-  const list = ofForm.length > 0 ? ofForm : rows
+function choose<T extends { text: string }>(s: GameState, list: readonly T[]): T | null {
   const shown = s.agents.terminals.map((t) => t.prompt.row ?? t.prompt.text)
   const free = list.filter((r) => !shown.includes(r.text))
   return list.length > 0 ? nextOf(s, free.length > 0 ? free : list, (r) => r.text) : null
@@ -113,14 +105,13 @@ function choose<T extends { form: Form; text: string }>(s: GameState, rows: read
  * feature's first, more or finish line at its register.
  */
 export function suggest(s: GameState, t: Terminal, feature: FeatureId | null): PromptLine {
-  const form = t.form
   if (!s.agents.everSent) {
-    const row = choose(s, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'), form)!
+    const row = choose(s, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'))!
     return line(row.text, 'event', row.rung, feature)
   }
   if (t.event && t.event !== 'apology') {
     const rows = EVENT_PROMPTS.filter((r) => r.event === t.event && (r.tier ?? s.build.tier) === s.build.tier)
-    const row = choose(s, rows, form)
+    const row = choose(s, rows)
     if (row) return line(row.text, 'event', row.rung, feature)
   }
   if (!feature) return line("okay. what's next. anything. surprise me", 'more', 'calm', null)
@@ -132,7 +123,7 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null): P
     const rows = FIX_PROMPTS.filter((r) => r.bug === bug)
     // A bug is trouble whatever the mood: a calm feature's fix line is at least "we have a problem".
     const at = rung === 'calm' || rung === 'praise' ? 'problem' : rung
-    const row = choose(s, rows.filter((r) => r.rung === at), form) ?? choose(s, rows, form)
+    const row = choose(s, rows.filter((r) => r.rung === at)) ?? choose(s, rows)
     if (row) return line(row.text, 'fix', row.rung, feature)
   }
   const x = s.build.features[feature]
@@ -145,10 +136,10 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null): P
   const row =
     stage === 'more' && chance(dice(s), 0.25)
       ? null
-      : (choose(s, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, own, form) : null))
+      : (choose(s, own.filter((r) => r.rung === rung)) ?? (stage !== 'more' ? choose(s, own) : null))
   if (row) return line(row.text, stage, row.rung, feature)
   const ofRung = (r: Rung) => RUNG_PROMPTS.filter((x) => x.rung === r)
-  const any = choose(s, ofRung(rung), form) ?? choose(s, ofRung('calm'), form)!
+  const any = choose(s, ofRung(rung)) ?? choose(s, ofRung('calm'))!
   const text = fill(any.text, vars)
   return { ...line(any.rung === 'caps' ? text.toUpperCase() : text, stage, any.rung, feature), row: any.text }
 }

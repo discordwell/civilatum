@@ -489,16 +489,6 @@
 @keyframes tm-land {
   from { transform: translateY(-1.1em) scale(1.7); opacity: 0; }
 }
-.tm-length {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--sm-text-2);
-  font: 650 var(--t12) / 1.2 var(--sm-font);
-}
-.tm-length:hover {
-  color: #fff;
-}
 .tm-caret {
   margin-right: 0.6em;
   color: var(--sm-wait);
