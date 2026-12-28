@@ -206,6 +206,13 @@
 .sm-stream > .sm-mood {
   z-index: 26;
 }
+.sm-stream.low > .sm-mood {
+  top: auto;
+  right: auto;
+  bottom: 3%;
+  left: var(--you);
+  transform: translateX(-50%);
+}
 
 /* Nothing on it yet (StreamView.tsx Standby). */
 .sm-standby {

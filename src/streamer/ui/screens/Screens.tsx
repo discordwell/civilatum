@@ -7,6 +7,7 @@ import type { GameState } from '../../sim/types'
 import { OLD_RUN_TEXT } from '../../content/screens'
 import { updatedLine } from '../panes'
 import { act, resumedFrom } from '../store'
+import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
 import { LogOutButton, NewRunButton } from './RunMenu'
 import './screens.css'
 
@@ -14,6 +15,22 @@ import './screens.css'
 export function devicesOn(c: SensesConfig): string | null {
   const on = [c.mic !== 'off' && 'microphone', c.camera && 'camera'].filter((x): x is string => !!x)
   return on.length > 0 ? on.join(' and ') : null
+}
+
+/** How the prompts are typed: each letter, or any keys. It is the player's hand and not the day's, so it is set here. */
+function Typing() {
+  const mode = useTypingMode()
+  return (
+    <div className="sm-typing" role="group" aria-label="Prompts">
+      <span>Prompts</span>
+      <button className="sm-btn" aria-pressed={mode === 'type'} onClick={() => setTypingMode('type')}>
+        Type every letter
+      </button>
+      <button className="sm-btn" aria-pressed={mode === 'mash'} onClick={() => setTypingMode('mash')}>
+        Mash any keys
+      </button>
+    </div>
+  )
 }
 
 /**
@@ -55,6 +72,7 @@ export function Paused({ s }: { s: GameState }) {
             End the stream
           </button>
         </div>
+        {s.agents.terminals.length > 0 && <Typing />}
         <div className="sm-row sm-run-row">
           <NewRunButton day={s.clock.day} onAsking={setAsking} />
           {!asking && <LogOutButton />}

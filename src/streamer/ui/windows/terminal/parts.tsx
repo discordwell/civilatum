@@ -1,29 +1,62 @@
-// The parts a terminal is made of, on the stream and as a card: the job with its seconds, the line that is typed, and what
-// the hands can do to it.
+// The parts a terminal is made of, on the stream and as a card: Claude at work on the bar of his prompt, what it
+// builds with its seconds, the line that is typed, and what the hands can do to it.
 import type { CSSProperties } from 'react'
-import { AGENTS, jobLeft, showingTurn } from '../../../sim/systems/agents'
+import { FEATURES } from '../../../builds'
+import { AGENTS, jobLeft, promptPower } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
 import { Icon } from '../../icons'
 import { altCap } from '../../KeyCap'
 import { act, getState } from '../../store'
 import { refusalOf } from './events'
-import { flipTypingMode } from './typing'
+import type { Finished } from './events'
+import { Guy, Made } from './scenes/Guy'
 import type { Typist } from './typist'
 import { markOn } from './typist'
-import { anotherTerminal, builtLast, busyNote, featureOf, keysToSend, promptParts, termState, ticketLabel } from './view'
+import { anotherTerminal, canSend, featureOf, justDone, keysToSend, promptParts, termState } from './view'
+import type { Room } from './view'
 
 /** What it builds, by name. */
 export const jobName = (s: GameState, t: Terminal): string => {
   const f = featureOf(s, t)
-  return f ? ticketLabel(f).name : `claude ${t.id}`
+  return f ? FEATURES[f].name : `claude ${t.id}`
+}
+
+/** Claude on the bar of his prompt. */
+export function Work({ s, t }: { s: GameState; t: Terminal }) {
+  return (
+    <div className="tm-work">
+      <Guy s={s} t={t} />
+      {(t.job || justDone(t)) && <Passes t={t} />}
+    </div>
+  )
+}
+
+/**
+ * A finished feature: he holds it up, and its name stands beside it. `at`: the part of the box that your face leaves
+ * free.
+ */
+export function Finish({ s, f, at }: { s: GameState; f: Finished; at?: Room }) {
+  const name = FEATURES[f.feature].name
+  // A long word sets the size, so that it stands whole.
+  const fit = Math.min(1, 9 / Math.max(...name.split(' ').map((w) => w.length)))
+  return (
+    <div className="tm-made" role="status" key={f.at}>
+      <div className="tm-made-at" style={at && { left: at.x, top: at.y, width: at.w, height: at.h }}>
+        <div>
+          <Made feature={f.feature} sec={s.clock.sec - f.at} />
+          <b style={{ '--fit': fit.toFixed(2) } as CSSProperties}>{name}</b>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 /** The passes of the prompt as one bar in as many parts, filled as far as the work is. */
 export function Passes({ t }: { t: Terminal }) {
   const job = t.job
   const n = Math.ceil((job?.sec ?? AGENTS.jobSec) / AGENTS.passSec)
-  const done = job ? job.done / AGENTS.passSec : builtLast(t) ? n : 0
+  const done = job ? job.done / AGENTS.passSec : n
   return (
     <div className="tm-passes" style={{ '--n': n } as CSSProperties} aria-label="The passes of this prompt">
       {Array.from({ length: n }, (_, i) => (
@@ -36,53 +69,66 @@ export function Passes({ t }: { t: Terminal }) {
 /** The seconds left to work, or what holds it. */
 export function Left({ s, t }: { s: GameState; t: Terminal }) {
   const state = termState(s, t)
-  if (!t.job) return builtLast(t) ? <em className="ok">✓</em> : <em />
+  if (!t.job) return justDone(t) ? <em className="ok">✓</em> : null
   if (state === 'paused') return <em className="held">Paused</em>
   if (state === 'money') return <em className="held">No money</em>
   return <em>{Math.max(1, Math.ceil(jobLeft(s, t.job)))} s</em>
 }
 
-/** The line to type: what is typed, white, over what xQc would say. */
+/** How far from white to gold the typed words are: all the way at a full prompt. */
+const goldOf = (chars: number): number => Math.min(1, (promptPower(chars) - promptPower(0)) / (1 - promptPower(0)))
+
+/**
+ * The line to type: what is typed, over what xQc would say. It turns to gold as the prompt gets stronger, and Enter's
+ * cap lands on it when it can be sent.
+ */
 export function PromptLine({ t, typist, focused, keep }: { t: Terminal; typist: Typist; focused: boolean; keep: number }) {
   const p = t.prompt
   const parts = promptParts(p, keep)
   const marked = markOn(typist.mark, p)
+  const sends = focused && canSend(t)
+  const cls = `tm-type${p.kind === 'steer' ? ' steer' : ''}${focused ? ' focus' : ''}${typist.mode === 'mash' ? ' mash' : ''}`
   return (
-    <p className={`tm-type${p.kind === 'steer' ? ' steer' : ''}${focused ? ' focus' : ''}${typist.mode === 'mash' ? ' mash' : ''}`} data-nofit>
-      <span className="tm-caret">›</span>
-      {parts.cut && '…'}
-      <b>
-        {parts.typed}
-        {parts.filled}
-      </b>
-      {marked && <s>{marked.key === ' ' ? '␣' : marked.key}</s>}
-      {parts.next && (
-        <span key={marked ? `m${marked.n}` : 'n'} className={`tm-next${focused ? ' on' : ''}${marked ? ' wrong' : ''}`}>
-          {parts.next}
-        </span>
-      )}
-      {parts.rest}
-    </p>
+    <div className={cls} style={{ '--gold': `${Math.round(100 * goldOf(p.at))}%` } as CSSProperties}>
+      <p data-nofit>
+        <span className="tm-caret">›</span>
+        {parts.cut && '…'}
+        <b>
+          {parts.typed}
+          {parts.filled}
+        </b>
+        {marked && <s>{marked.key === ' ' ? '␣' : marked.key}</s>}
+        {parts.next && (
+          <span key={marked ? `m${marked.n}` : 'n'} className={`tm-next${focused ? ' on' : ''}${marked ? ' wrong' : ''}`}>
+            {parts.next}
+          </span>
+        )}
+        {parts.rest}
+      </p>
+      {sends && <kbd className="sm-cap tm-enter">↵</kbd>}
+    </div>
   )
 }
 
-const moreKeys = (n: number) => `${n} more key${n === 1 ? '' : 's'}`
+/** The other length of prompt, offered while the line is empty. */
+export function Length({ t }: { t: Terminal }) {
+  if (t.prompt.at > 0 || t.prompt.kind === 'steer') return <span />
+  const long = t.form === 'long'
+  const swap = (): void => act({ type: 'agents/form', term: t.id, form: long ? 'short' : 'long' })
+  return (
+    <button className="tm-length" data-keeps-keys onClick={swap}>
+      {long ? 'shorter' : 'longer'} <kbd className="sm-key">\</kbd>
+    </button>
+  )
+}
 
-/** One line for the hands: why a key did nothing, what Enter does now, and what it costs in a terminal at work. */
-export function handsSay(s: GameState, t: Terminal, typist: Typist): { text: string; warn?: boolean } {
-  if (typist.late) return { text: 'Too late: the wrong turn landed', warn: true }
+/** One line for the hands: why a key did nothing, or what Enter does here besides send. */
+export function handsSay(s: GameState, t: Terminal, typist: Typist): string | null {
+  if (typist.late) return 'Too late: the wrong turn landed'
   const refused = refusalOf(s, t.id)
-  if (refused) return { text: refused, warn: true }
-  const p = t.prompt
-  if (p.kind === 'steer') return { text: '↵ before it lands', warn: true }
-  const short = keysToSend(p)
-  const note = busyNote(s, t)
-  if (note) {
-    // Sent into a job, the prompt is spent and Claude reads it all again.
-    const cost = `↵ interrupts it: ${note.reread} s re-read, billed`
-    return p.at === 0 ? { text: 'Working' } : { text: short > 0 ? `${moreKeys(short)}, then ${cost}` : cost, warn: true }
-  }
-  return { text: short > 0 ? `${moreKeys(short)} to send` : '↵ sends' }
+  if (refused) return refused
+  if (t.prompt.kind === 'steer') return '↵ before it lands'
+  return t.job && t.prompt.at > 0 && keysToSend(t.prompt) === 0 ? '↵ interrupts Claude' : null
 }
 
 /** A switch's key, with Alt: on it while Alt is held. */
@@ -92,34 +138,11 @@ const Key = ({ k }: { k: string }) => (
   </kbd>
 )
 
-/** Another terminal, while there is room for one. */
-export function More({ s }: { s: GameState }) {
-  if (s.agents.terminals.length >= AGENTS.maxTerminals) return null
-  return (
-    <span className="tm-tools" data-keeps-keys>
-      <button aria-label="Another terminal" title={`Another terminal: ${altCap('C')}`} onClick={() => anotherTerminal(getState()).forEach(act)}>
-        <Key k="C" />
-        <Icon name="plus" size={12} />
-      </button>
-    </span>
-  )
-}
-
-/** The switches: how the prompt is typed and how long it is, and Fast and PAUSE IT for every terminal. */
-export function Tools({ s, t, typist }: { s: GameState; t: Terminal; typist: Typist }) {
-  const { mode } = typist
+/** The switches: Fast and PAUSE IT for every terminal, and another one while there is room for it. */
+export function Tools({ s }: { s: GameState }) {
   const a = s.agents
   return (
     <span className="tm-tools" data-keeps-keys>
-      {a.everSent && (
-        <button onClick={flipTypingMode} title={`${mode === 'type' ? 'Type the prompt letter by letter, or mash any keys instead' : 'Any key types the next letter, or type it yourself'}: ${altCap('T')}`}>
-          <Key k="T" />
-          {mode === 'type' ? 'Type' : 'Mash'}
-        </button>
-      )}
-      <button onClick={() => act({ type: 'agents/form', term: t.id, form: t.form === 'short' ? 'long' : 'short' })} title="Shout or ramble: \">
-        {t.form === 'short' ? 'Shout' : 'Ramble'}
-      </button>
       <button
         className={a.fast ? 'on' : ''}
         aria-pressed={a.fast}
@@ -131,17 +154,25 @@ export function Tools({ s, t, typist }: { s: GameState; t: Terminal; typist: Typ
         Fast
       </button>
       {(a.paused || a.terminals.some((x) => x.job)) && (
-        <button className={a.paused ? 'on' : ''} title={`Every terminal: ${altCap('P')}`} onClick={() => act({ type: 'agents/pause', paused: !a.paused })}>
+        <button
+          className={a.paused ? 'on' : ''}
+          title={`Every terminal: ${altCap('P')}`}
+          onClick={() => act({ type: 'agents/pause', paused: !a.paused })}
+        >
           <Key k="P" />
           {a.paused ? 'Resume' : 'PAUSE IT'}
         </button>
       )}
+      {a.terminals.length < AGENTS.maxTerminals && (
+        <button
+          aria-label="Another terminal"
+          title={`Another terminal: ${altCap('C')}`}
+          onClick={() => anotherTerminal(getState()).forEach(act)}
+        >
+          <Key k="C" />
+          <Icon name="plus" size={12} />
+        </button>
+      )}
     </span>
   )
-}
-
-/** The seconds left to shout a wrong turn down, as a share. */
-export const turnLeft = (t: Terminal): number => {
-  const turn = showingTurn(t.job)
-  return turn ? turn.left / AGENTS.steerSec : 0
 }

@@ -1,6 +1,6 @@
-// The little guy (pixelClaude.ts) blows the smoke off his gun, on a small canvas that is blown up hard-edged. Everything is
-// worked out from the second of the scene, so any moment of it can be drawn on its own and nothing moves while the game is
-// paused.
+// The little guy (pixelClaude.ts) blows the smoke off his gun, on a small canvas that is blown up hard-edged.
+// Everything is worked out from the second of the scene, so any moment of it can be drawn on its own and nothing
+// moves while the game is paused.
 import { BODY, INK, arm, figure, standing } from './pixelClaude'
 import type { Stance } from './pixelClaude'
 import { box, inOut, noise, outBack, outCubic, puff, span, turned } from './pixels'
@@ -179,13 +179,27 @@ function dusk(g: Ctx, W: number, H: number, ground: number, sunX: number, t: num
   }
 }
 
+/**
+ * The columns he and the word have to themselves; `over`: they are his alone, and the word stands about this row,
+ * wide.
+ */
+export interface Stage {
+  from: number
+  to: number
+  over: number | null
+  ground: number // the row the street begins at
+}
+/** Where the street begins in a picture `H` high with nothing in the way. */
+export const groundOf = (H: number): number => H - Math.max(14, Math.round(H * 0.1))
+
 /** Draws second `t` of it on a canvas of W x H pixels. `calm`: no shaking and no flash (prefers-reduced-motion). */
-export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boolean): void {
+export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boolean, room: Stage): void {
   g.imageSmoothingEnabled = false
   g.setTransform(1, 0, 0, 1, 0, 0)
   g.globalAlpha = 1
-  const ground = H - Math.max(14, Math.round(H * 0.1))
-  const home = Math.round(W * 0.47)
+  const { ground, over } = room
+  const wideRoom = room.to - room.from
+  const home = room.from + Math.round(wideRoom * (room.over === null ? 0.47 : 0.5))
 
   const since = t - BEAT.fire
   const slam = t - BEAT.word - 0.16
@@ -194,7 +208,7 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   const sy = Math.round(Math.cos(t * 81) * jolt)
   g.save()
   g.translate(sx, sy)
-  dusk(g, W, H, ground, Math.round(W * 0.24), t)
+  dusk(g, W, H, ground, room.from + Math.round(wideRoom * 0.24), t)
 
   // ---- how he stands at this second ----
   const p = standing(home, ground + 7, 'cowboy')
@@ -270,13 +284,15 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   if (p.step < 0 && t > BEAT.word + 0.6 && breath > 0.6) p.bob += 1
 
   // ---- the word, behind him ----
-  const lines = W >= H * 1.7 ? ['ONESHOT'] : ['ONE', 'SHOT']
-  const widest = Math.max(...lines.map(wide))
-  const k = Math.max(1, Math.min(Math.floor((W - 8) / widest), Math.floor((ground - 50) / (lines.length * (LH + 1.5)))))
+  const sizeOf = (lines: string[]): number =>
+    Math.floor(Math.min(((over === null ? wideRoom : W) - 8) / Math.max(...lines.map(wide)), (over === null ? ground - 43 : over * 0.68) / (lines.length * (LH + 1.5))))
+  // On one line, unless two make it larger.
+  const lines = over !== null || sizeOf(['ONESHOT']) >= sizeOf(['ONE', 'SHOT']) ? ['ONESHOT'] : ['ONE', 'SHOT']
+  const k = Math.max(1, sizeOf(lines))
   const lh = LH * k + Math.round(k * 1.6)
   const hatTop = ground + 7 - BODY.leg - BODY.h - 13
-  const wy = Math.max(3, Math.min(Math.round(H * 0.05) + 2, hatTop - lines.length * lh + k * 2))
-  const wx = Math.max(4, Math.round(W * 0.03) + 2)
+  const wy = over === null ? Math.max(3, Math.min(Math.round(H * 0.05) + 2, hatTop - lines.length * lh + k * 2)) : Math.round(over * 0.66)
+  const wx = over === null ? room.from + Math.max(4, Math.round(wideRoom * 0.03) + 2) : 4
   if (t >= BEAT.word) {
     let n = 0
     for (const [li, line] of lines.entries()) {

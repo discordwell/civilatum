@@ -36,6 +36,26 @@
   gap: 12px;
 }
 
+/* How prompts are typed. */
+.sm-typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t14);
+}
+.sm-typing > span {
+  margin-right: 12px;
+  color: var(--sm-text-2);
+}
+.sm-typing .sm-btn {
+  color: var(--sm-text-2);
+  background: none;
+}
+.sm-typing .sm-btn[aria-pressed='true'] {
+  color: var(--sm-text);
+  background: rgba(214, 236, 240, 0.16);
+}
+
 /* Starting over (play-w3f): on the pause card under its buttons. New run asks once before it loses the run. */
 .sm-run-row {
   flex-wrap: wrap;

@@ -15,8 +15,31 @@
   display: grid;
   place-items: center;
 }
-.tm-job {
+.tm-top {
   flex: none;
+  cursor: grab;
+}
+/* Claude on the bar of his prompt: the picture fills what is over the bar. With no bar he is on the ground. */
+.tm-work {
+  --bar: calc(var(--t12) * 0.85);
+  /* His height, hat and all: twice his own pixels, or three times on a large stream (scenes/Guy.tsx TALL). */
+  --him: clamp(92px, calc((var(--sh) - 700px) * 99), 138px);
+  position: relative;
+  height: calc(var(--him) + var(--bar) + 1px);
+  padding-top: 1px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.sm-term:is(.over, .under) .tm-work {
+  --him: 92px;
+}
+/* He has climbed down to hold the question up: the bar needs no room over it. */
+.sm-term[data-state='ask'] > .tm-top .tm-work {
+  height: var(--bar);
+  padding: 0;
+}
+.tm-job {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -27,7 +50,9 @@
   font-stretch: 100%;
   line-height: 1.4;
   color: var(--sm-text);
-  cursor: grab;
+}
+.tm-work + .tm-job {
+  margin-top: 6px;
 }
 .tm-job b {
   min-width: 0;
@@ -50,10 +75,9 @@
   display: grid;
   grid-template-columns: repeat(var(--n), 1fr);
   gap: 4px;
-  margin-top: 8px;
 }
 .tm-passes i {
-  height: calc(var(--t12) * 0.85);
+  height: var(--bar);
   border-radius: 3px;
   background: linear-gradient(90deg, var(--sm-good) calc(var(--f, 0) * 100%), rgba(214, 236, 240, 0.12) 0);
 }
@@ -63,6 +87,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
+  container-type: size;
 }
 .tm-log {
   position: absolute;
@@ -71,8 +96,13 @@
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
-  -webkit-mask: linear-gradient(transparent 0, #000 90px);
-  mask: linear-gradient(transparent 0, #000 90px);
+  -webkit-mask: linear-gradient(transparent, #000 min(60px, 24%));
+  mask: linear-gradient(transparent, #000 min(60px, 24%));
+}
+/* A card that asks may reach up there, and stays clear of it. */
+.tm-log:has(.tm-card) {
+  -webkit-mask: linear-gradient(transparent, #000 14px);
+  mask: linear-gradient(transparent, #000 14px);
 }
 /* The log's lines in block flow, hung from the log's foot, so they can wrap around your face's float
    (body.tsx useUnderCam); a card is a box of its own that keeps beside it. */
@@ -82,7 +112,6 @@
 .tm-log-cam {
   display: none;
 }
-.tm-lines > .tm-card,
 .tm-lines > .tm-flash {
   display: flow-root;
 }
@@ -172,13 +201,6 @@
 .tm-l.you::before {
   content: none;
 }
-.tm-welcome b {
-  color: #f3e3b5;
-}
-.tm-welcome p {
-  margin-top: 6px;
-  color: #dfe8e9;
-}
 .tm-held {
   margin-top: 6px;
   color: var(--sm-wait);
@@ -186,6 +208,9 @@
 
 /* ---------- what wants the player now, at the log's foot ---------- */
 .tm-card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100cqh - 16px);
   margin: 12px 0 4px;
   padding: calc(var(--t14) * 1.1);
   border-radius: 12px;
@@ -197,6 +222,7 @@
 }
 .tm-card-head {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   font-size: var(--t14);
@@ -205,16 +231,23 @@
 .tm-card-head em {
   font-style: normal;
 }
+/* As large as it stands whole (desk/Fit.tsx). */
 .tm-big {
   display: block;
-  margin: 6px 0 12px;
+  min-height: 0;
+  margin: 6px 0 0;
+  padding-bottom: 0.1em;
+  overflow: hidden;
   font-stretch: 92%;
   font-weight: 850;
   line-height: 1.06;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 .tm-left {
   display: block;
+  flex: none;
+  margin-top: 10px;
   height: 8px;
   border-radius: 4px;
   overflow: hidden;
@@ -226,41 +259,23 @@
   background: var(--sm-ink);
   transition: width 100ms linear;
 }
-/* A narrow terminal ends over your face: what asks has all of it but one line to type. */
-.sm-term.tight :is(.tm-l, .tm-welcome, .tm-flash),
-.sm-part .sm-term.tight .tm-hands {
-  display: none;
+/* No room for it beside your face: it takes the terminal, over your head. */
+.sm-place.tm-whole {
+  position: absolute;
+  z-index: 18;
+  inset: 0 0 auto;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 0 60px -6px rgba(255, 200, 60, 0.55);
+  font-family: var(--sm-font);
+  font-stretch: 100%;
 }
-.sm-term.tight .tm-log {
-  -webkit-mask: none;
-  mask: none;
+.sm-term:has(> .tm-whole) > :is(.tm-top, .tm-foot),
+.sm-term.over:has(> .tm-whole) > .tm-log-box {
+  visibility: hidden;
 }
-.sm-term.tight :is(.tm-lines, .tm-card) {
-  flex: 0 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.sm-term.tight .tm-card {
-  margin: 0;
-  padding: calc(var(--t14) * 0.9) calc(var(--t14) * 1.1);
-  box-shadow: none;
-}
-.sm-term.tight .tm-card > * {
-  flex: none;
-}
-.sm-term.tight .tm-card > .tm-big {
-  flex: 0 1 auto;
-  min-height: 0;
-  margin: 4px 0 9px;
-  overflow: hidden;
-}
-.sm-term.tight .tm-card .sm-yesno button {
-  height: calc(var(--t20) * 2);
-}
-.sm-term.tight .tm-type {
-  min-height: 0;
-  -webkit-line-clamp: 1;
+/* Your face has grown over it: him on his bar, over your head. */
+.sm-term.under > :is(.tm-log-box, .tm-foot) {
+  visibility: hidden;
 }
 /* A moment, big at the log's foot for a few seconds: the log moves up over it, nothing under it. */
 .tm-flash {
@@ -287,14 +302,143 @@
   font-weight: 650;
   color: #fff;
 }
-.tm-flash.good { --flash: var(--sm-good); }
-.tm-flash.bad { --flash: #ff9d57; }
-.tm-flash.wait { --flash: var(--sm-hype-2); }
+:is(.tm-flash, .flash).good { --flash: var(--sm-good); }
+:is(.tm-flash, .flash).bad { --flash: #ff9d57; }
+:is(.tm-flash, .flash).wait { --flash: var(--sm-hype-2); }
 @keyframes tm-flash {
   0% { opacity: 0; transform: scale(1.12); }
   7% { opacity: 1; transform: scale(1); }
   82% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+/* ---------- nothing to do: he sleeps, large, and what he said last hangs over him ---------- */
+.tm-rest-box {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px calc(var(--t14) * 1.4) 0;
+}
+.tm-rest-box .tm-l {
+  align-self: stretch;
+  opacity: 0.75;
+}
+.tm-rest-box.low .tm-says {
+  font-size: var(--t14);
+}
+.tm-bed {
+  position: relative;
+  align-self: stretch;
+  margin-bottom: auto;
+}
+.tm-says {
+  position: relative;
+  z-index: 1; /* what he snores goes up behind it */
+  max-width: 24em;
+  margin-top: auto;
+  padding: 0.6em 0.95em;
+  border-radius: 16px;
+  color: var(--sm-ink);
+  background: var(--sm-porcelain);
+  font: 700 var(--t20) / 1.25 var(--sm-font);
+  font-stretch: 100%;
+  text-align: center;
+  text-wrap: balance;
+}
+.tm-says::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 24px;
+  height: 14px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 30% 100%);
+}
+.tm-says:is(.error, .warn) {
+  background: #ffc59a;
+  font-size: var(--t14);
+}
+/* ---------- a finished feature ---------- */
+.tm-made {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  color: #06281b;
+  background: linear-gradient(#8ff5c8, var(--sm-good) 46%, #1fa870);
+}
+.tm-made-box {
+  position: absolute;
+  z-index: 19;
+  left: 0;
+  right: 0;
+}
+.tm-made-at {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+.tm-made-at > div {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+/* What he holds, and the rays from behind it. */
+.tmx-made {
+  position: relative;
+  inset: auto;
+  flex: none;
+  width: 48%;
+  height: 100%;
+  overflow: visible;
+}
+.tmx-made::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 2400px;
+  height: 2400px;
+  margin: -1200px;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.4) 0 12deg, transparent 0 24deg);
+  -webkit-mask: radial-gradient(circle, #000, transparent 34%);
+  mask: radial-gradient(circle, #000, transparent 34%);
+  animation: tm-rays 16s linear infinite;
+}
+@keyframes tm-rays {
+  to { transform: rotate(1turn); }
+}
+.tm-made b {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding-right: 0.4em;
+  font: 900 calc(var(--fit) * max(var(--t32), 7.4cqw)) / 0.98 var(--sm-font);
+  font-stretch: 94%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  animation: tm-name 260ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes tm-name {
+  from { transform: scale(0.3); opacity: 0; }
+}
+/* Higher than wide, the name stands under him. */
+@container (max-aspect-ratio: 5 / 4) {
+  .tm-made-at > div {
+    flex-direction: column;
+  }
+  .tmx-made {
+    flex: 1;
+    width: 100%;
+  }
+  .tm-made b {
+    flex: none;
+    padding: 10px 14px 16px;
+    font-size: calc(var(--fit) * max(var(--t32), 12cqmin));
+    text-align: center;
+  }
 }
 
 /* ---------- the line that is typed ---------- */
@@ -304,18 +448,45 @@
   margin-top: 10px;
 }
 .tm-type {
+  position: relative;
   min-height: 3em;
   font: 500 var(--t14) / 1.5 var(--sm-mono);
   font-stretch: 75%;
   color: #8fa3a8;
+}
+.tm-type p {
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--lines, 3);
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* What is typed: white, and gold as the prompt gets stronger. */
 .tm-type b {
   font-weight: 500;
+  color: color-mix(in srgb, #ffc62e var(--gold), #fff);
+}
+/* In its corner Enter lands, the moment it sends. */
+.tm-type.focus p {
+  padding-right: 2.6em;
+}
+.tm-enter {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  animation: tm-land 220ms cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+@keyframes tm-land {
+  from { transform: translateY(-1.1em) scale(1.7); opacity: 0; }
+}
+.tm-length {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sm-text-2);
+  font: 650 var(--t12) / 1.2 var(--sm-font);
+}
+.tm-length:hover {
   color: #fff;
 }
 .tm-caret {
@@ -358,16 +529,12 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px 4px;
+  gap: 6px 12px;
   margin-top: 8px;
   font-family: var(--sm-font);
   font-stretch: 100%;
   font-size: var(--t12);
   color: var(--sm-text-2);
-}
-.tm-hands > span:first-child {
-  flex: 1 1 auto;
-  margin-right: 8px;
 }
 .sm-part.focus .tm-hands,
 .sm-part:hover .tm-hands {
@@ -375,6 +542,20 @@
 }
 .tm-hands .warn {
   color: var(--sm-wait);
+}
+/* The terminal ends over your face: they stand beside it. */
+.sm-term.over .tm-hands {
+  position: absolute;
+  left: var(--from);
+  top: calc(100% + var(--t14) * 1.1);
+  width: calc(var(--side) - var(--t14) * 1.7);
+  gap: 10px;
+  margin: 0;
+}
+.sm-term.over :is(.tm-hands, .tm-tools) {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
 }
 .tm-tools {
   display: inline-flex;
@@ -387,7 +568,7 @@
   align-items: center;
   gap: 4px;
   height: calc(var(--t12) * 1.9);
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: 6px;
   font: 700 var(--t12) / 1 var(--sm-font);
   color: var(--sm-text-2);
@@ -402,9 +583,8 @@
   color: var(--sm-ink);
   background: var(--sm-hype-2);
 }
-/* Alt is held: the switches wear their letters, and the one without a letter steps aside. */
-.tm-key,
-.sm-desk.alt .tm-tools button:not(:has(.tm-key)) {
+/* Alt is held: the switches wear their letters. */
+.tm-key {
   display: none;
 }
 .sm-desk.alt .tm-key {
@@ -420,6 +600,7 @@
   box-shadow: 0 2px 0 #a9b6b7;
 }
 @media (prefers-reduced-motion: reduce) {
+  .tmx-made::before,
   .tm-flash {
     animation-name: none;
   }

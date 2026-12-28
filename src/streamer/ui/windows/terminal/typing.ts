@@ -25,7 +25,7 @@ const subs = new Set<() => void>()
 
 export const typingMode = (): TypingMode => (mode ??= read())
 
-function setTypingMode(m: TypingMode): void {
+export function setTypingMode(m: TypingMode): void {
   mode = m
   if (!isDevSession())
     try {

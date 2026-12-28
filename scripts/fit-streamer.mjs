@@ -55,7 +55,13 @@ const DESKS = [
   ['agents', 'a wrong turn on half the stream', "calm(); layout(1, 'term:1'); turn(T[0])"],
   ['agents', 'a light over a question', "calm(); layout(1, 'term:1'); ask(T[0]); light('angry')"],
   ['agents', 'a light over a prompt', "calm(); term('term:1'); light('happy')"],
+  // (claudecheck2) The line being typed lay behind your grown face.
+  ['agents', 'typing under a light on half the stream', "calm(); layout(1, 'term:1'); act({ type: 'agents/mash', term: 1, keys: 20 }); light('happy')"],
+  ['agents', 'typing under a light on a third', "calm(); layout(2, 'term:1'); light('happy')"],
+  ['agents', 'typing beside ONESHOT', "calm(); layout(2, 'term:1'); T[0].scene = { kind: 'oneshot', pick: 0, left: 8 }; light('happy')"],
+  ['agents', 'a light over a terminal nobody types in', "calm(); layout(1, 'gacha'); light('happy')"],
   ['agents', 'a crash', "calm(); layout(1, 'term:1'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
+  ['agents', 'a crash on a third', "calm(); layout(2, 'gacha'); T[0].scene = { kind: 'crash', pick: 3, left: 6 }"],
   ['agents', 'a crash in the row', "calm(); show('gacha'); T[0].scene = { kind: 'crash', pick: 1, left: 1 }"],
   ['agents', 'a guest at the door', "calm(); show('deadwatch'); s.guests.meter = 100"],
   ['agents', 'a guest at the door, four terminals', "calm(); act({ type: 'agents/open' }); show('deadwatch'); s.guests.meter = 100"],
@@ -105,7 +111,14 @@ function look(least) {
     // Transforms count: a pixel is a pixel.
     const px = parseFloat(getComputedStyle(el).fontSize) * (el.offsetWidth > 20 ? r.width / el.offsetWidth : 1)
     if (px < least - 0.3 && !el.closest('.sm-slip')) say(el, `${px.toFixed(1)} px`)
-    if (el.closest('[data-nofit]')) continue
+    // What asks on the stream is whole in its place, and clear of your face (a check found the question cut away).
+    const asks = el.closest('.tm-card, .tm-whole')
+    if (asks) {
+      const place = (asks.closest('.tm-log') ?? asks.closest('.sm-part')).getBoundingClientRect()
+      if (r.top < place.top - 1 || r.bottom > place.bottom + 1) say(el, 'cut away')
+      const face = document.querySelector('.sm-you')?.getBoundingClientRect()
+      if (face && r.right > face.left + 0.2 * face.width && r.left < face.right - 0.2 * face.width && r.bottom > face.top + 0.1 * face.height) say(el, 'under your face')
+    } else if (el.closest('[data-nofit]')) continue
     if (r.left < -1 || r.right > W + 1 || r.bottom > H + 1) say(el, 'out of the window')
     const clips = getComputedStyle(el)
     if (clips.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && clips.textOverflow !== 'ellipsis') say(el, 'cut across')
@@ -122,12 +135,13 @@ function look(least) {
     if (chat && r.right > chat.left + 1 && r.bottom > chat.top) out.push(`over chat: ${el.className}`)
   }
   // In a card each part ends before the next begins.
-  for (const card of document.querySelectorAll('.sm-place, .sm-letter')) {
+  for (const card of document.querySelectorAll('.sm-place, .sm-letter, .tmx-crash-safe')) {
     const boxes = [...card.children].filter((x) => getComputedStyle(x).position === 'static').map((x) => [x, x.getBoundingClientRect()])
     boxes.forEach(([x, r], i) => {
       const next = boxes[i + 1]
       if (next && r.height > 0 && next[1].height > 0 && next[1].top < r.bottom - 2) say(x, 'under what follows it')
-      if (r.bottom > card.getBoundingClientRect().bottom + 1) say(x, 'out of its card')
+      const c = card.getBoundingClientRect()
+      if (r.bottom > c.bottom + 1 || r.right > c.right + 1) say(x, 'out of its card')
     })
   }
   for (const el of document.querySelectorAll('.sm-yesno button, .gg-ctl button')) if (el.scrollWidth > el.clientWidth + 1) say(el, 'words out of their button')
@@ -137,16 +151,12 @@ function look(least) {
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
   if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
-  // What a terminal asks is whole.
+  // What a guest asks is whole.
   for (const el of document.querySelectorAll('.sm-place.ask .big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
-  for (const el of document.querySelectorAll('.tm-card')) {
-    const over = el.closest('.tm-log').getBoundingClientRect().top - el.getBoundingClientRect().top
-    if (over > 2) say(el, `a question cut by ${Math.round(over)} px`)
-  }
   // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build. An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you && state.senses.expr !== 'away')
-    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .rb-dock, .rb-controls button, .sm-mood.worn')) {
+    for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .sm-part .tmx-crash-safe > *, .rb-dock, .rb-controls button, .sm-mood.worn')) {
       const r = el.getBoundingClientRect()
       const air = you.width * 0.14
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')

@@ -1,0 +1,107 @@
+// What wants the player: a permission prompt, and a wrong turn while it can be shouted down. In the log of a terminal
+// on the stream each is a block in big type at the log's foot; where it has no room beside your face it takes the
+// terminal whole, over your head, as it takes a card in the work row.
+import type { CSSProperties, ReactNode } from 'react'
+import { WRONG_TURNS } from '../../../content/coding'
+import { AGENTS, showingTurn } from '../../../sim/systems/agents'
+import type { Terminal } from '../../../sim/systems/agents/types'
+import type { GameState } from '../../../sim/types'
+import { Guy, Holds } from './scenes/Guy'
+import { Fit } from '../../desk/Fit'
+import { useGrid } from '../../desk/grid'
+import { act } from '../../store'
+
+const commandOf = (t: Terminal): string => t.job!.pass.ask!.command
+/** What the agent is doing instead. */
+const turnOf = (t: Terminal): string => WRONG_TURNS.find((w) => w.id === showingTurn(t.job)!.id)?.turn ?? 'Going somewhere you did not ask for.'
+const secondsOf = (t: Terminal): number => Math.ceil(showingTurn(t.job)!.left)
+/** The seconds left to shout it down, as a share. */
+const leftOf = (t: Terminal): number => showingTurn(t.job)!.left / AGENTS.steerSec
+
+/**
+ * Yes and No to a permission prompt, and Claude between them, holding the question up; with the keys here they are on
+ * 1 and 2 (Y and N would be letters of the prompt).
+ */
+function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
+  const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
+  return (
+    <span className="sm-yesno" data-keeps-keys>
+      <button className="yes" onClick={answer(true)}>
+        Yes{keys && <kbd className="sm-cap">1</kbd>}
+      </button>
+      <Holds s={s} t={t} />
+      <button className="no" onClick={answer(false)}>
+        No{keys && <kbd className="sm-cap">2</kbd>}
+      </button>
+    </span>
+  )
+}
+
+/** `cap`: the key that reaches it, on the one that is loud while the keys are elsewhere. */
+interface Asks {
+  s: GameState
+  t: Terminal
+  keys: boolean
+  cap: ReactNode
+}
+
+/** A permission prompt at the log's foot: the command in big type and the two answers, by key or by click. */
+export function AskCard({ s, t, keys, cap }: Asks) {
+  const { t32 } = useGrid()
+  return (
+    <div className="tm-card ask" role="alert">
+      <span className="tm-card-head">
+        Allow?
+        {cap}
+      </span>
+      <Fit className="tm-big" text={commandOf(t)} most={t32} />
+      <Answers s={s} t={t} keys={keys} />
+    </div>
+  )
+}
+
+/** A wrong turn at the log's foot: what he does, big, and the seconds left to shout it down. */
+export function TurnCard({ t }: { t: Terminal }) {
+  const { t32 } = useGrid()
+  return (
+    <div className="tm-card turn" role="alert">
+      <span className="tm-card-head">
+        Wrong turn <em>{secondsOf(t)} s</em>
+      </span>
+      <Fit className="tm-big" text={turnOf(t)} most={t32} />
+      <span className="tm-left">
+        <i style={{ width: `${100 * leftOf(t)}%` }} />
+      </span>
+    </div>
+  )
+}
+
+/** The insides of a card that asks (`sm-place ask`): in a wrong turn `line` is where it is shouted down. `most`: its largest type. */
+export function Whole({ s, t, keys, cap, line, most }: Asks & { line: ReactNode; most: number }) {
+  if (t.job!.pass.ask?.state === 'asking')
+    return (
+      <>
+        <div className="head" data-grip>
+          Allow?
+          {cap}
+        </div>
+        <Fit className="tm-big" text={commandOf(t)} most={most} />
+        <Answers s={s} t={t} keys={keys} />
+      </>
+    )
+  return (
+    <>
+      <div className="head turn" data-grip>
+        <span>Wrong turn</span>
+        <div className="tm-work">
+          <Guy s={s} t={t} clock />
+          <span className="run" style={{ '--f': leftOf(t).toFixed(3) } as CSSProperties} />
+        </div>
+        <em>{secondsOf(t)} s</em>
+        {cap}
+      </div>
+      <Fit className="tm-big" text={turnOf(t)} most={most} />
+      {line}
+    </>
+  )
+}

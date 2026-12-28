@@ -33,6 +33,14 @@ export function clearFoot(s: GameState, pane: PaneId, least: number): CSSPropert
   return room
 }
 
+/** What your face covers of a body as it stands now, grown under a light or not. Null where the body stands beside it. */
+export function faceNow(s: GameState, pane: PaneId): Cover | null {
+  const slot = slots(s).find((x) => x.pane === pane)
+  if (!slot) return null
+  const { left, right } = roomIn(s, slot)
+  return left + right === 0 ? faceOver(s, slot) : null
+}
+
 /** Your face has grown over this for a light: nobody needs it now. */
 export function grownOver(s: GameState, pane: PaneId): boolean {
   const slot = slots(s).find((x) => x.pane === pane)
