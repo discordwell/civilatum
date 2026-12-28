@@ -32,7 +32,7 @@ export const claudeWaits = (s: GameState): boolean =>
 export const biggerBet = (s: GameState): boolean =>
   stakeHeat(s) < GACHA.bigHeat && betsOpen(s).some((b) => b > s.gacha.bet)
 
-export const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
+const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,
   biggerBet,
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
@@ -49,16 +49,19 @@ export const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
     const { features } = buildOfTier(s.build.tier)
     return !s.build.played.includes(s.build.tier) || features.some((f) => !s.build.features[f].stamped)
   },
+  unready: (s) => !HOLDS.publish(s),
   bitten: (s) => s.deadwatch.last?.hurt === true,
   rides: (s) => !s.build.playtest?.showed.includes('mouseWalks'),
   fell: ({ chat, clock }) => chat.falls > 1 && chat.hold?.what === 'fall' && clock.sec < chat.hold.until,
 }
 
+type Needs = LineNeed | readonly LineNeed[]
+const listed = (need: Needs): readonly LineNeed[] => (typeof need === 'string' ? [need] : need)
+
 /** What `text` needs to be true: nothing for most lines. */
-export function needsOf(text: string): readonly LineNeed[] {
-  const need = Object.hasOwn(LINE_NEEDS, text) ? LINE_NEEDS[text]! : []
-  return typeof need === 'string' ? [need] : need
-}
+export const needsOf = (text: string): readonly LineNeed[] => listed(Object.hasOwn(LINE_NEEDS, text) ? LINE_NEEDS[text]! : [])
+
+export const allHold = (s: GameState, need: Needs): boolean => listed(need).every((n) => HOLDS[n](s))
 
 /** Talk of code, Claude or the game he will make: none of it exists on day 1. The channel may be called Claudeus. */
 const CODE_TALK =
@@ -66,7 +69,7 @@ const CODE_TALK =
 
 /** Whether chat can say `text` now. */
 export const canSay = (s: GameState, text: string): boolean =>
-  !(dayOne(s) && (CODE_TALK.test(text) || GAME_TALK.test(text))) && needsOf(text).every((n) => HOLDS[n](s))
+  !(dayOne(s) && (CODE_TALK.test(text) || GAME_TALK.test(text))) && allHold(s, needsOf(text))
 
 /** And what only somebody who knows that game understands: what is in it, and how he makes it. */
 const GAME_TALK =

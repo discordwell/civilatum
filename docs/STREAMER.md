@@ -350,9 +350,9 @@ reported gets a red one, IT'S BACK if its fix did not hold. Then one line for fi
 the playtest ended, and the autopilot is back; Enter plays again at any time. The first time you finish a build the green
 light comes on with them. So it does when nothing is left to test in all of VIBESLOP, and a gold one lands over the others:
 SHIP IT. From then on the window is one thing, **Publish** (P), gold and as wide as your face lets it be, with the mouse on
-top of it. While it stands on the stream nothing on the desk is loud, interest holds, and chat has one wish. Play is there
-with the pointer or Alt. Publishing ends the run, so the first press only asks, and a second while the question stands does
-it. Before all is tested P says how many features are missing.
+top of it. While it stands on the stream nothing on the desk is loud, interest holds, nobody leaves, and chat has one wish.
+Play is there with the pointer or Alt. Publishing ends the run, so the first press only asks, and a second while the question
+stands does it. Before all is tested P says how many features are missing.
 The button on top of the Heap is lit green while this climb can finish the game. Rolling onto it asks by itself after SHIP IT,
 so that one P publishes.
 
