@@ -108,12 +108,13 @@ export interface Room {
 const NO_ROOM: Room = { left: 0, right: 0, cover: null }
 
 /**
- * What a slot gives up for your face. A light makes the face grow for a while: only a wanted thing that is written or
- * bet on makes room for that, and stands beside it; the rest keeps the room it always gives, so nothing jumps.
+ * What a slot gives up for your face. A light makes the face grow for a while, and what is wanted makes room for that and
+ * for the sign over it: a terminal, the machine and the mail stand beside it, and the dead of Deadwatch write their words
+ * there. The rest keeps the room it always gives, so nothing jumps, least of all under a car being driven.
  */
 export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
   if (!faceCut(s)) return NO_ROOM
-  const big = faceBig(s) && (stiff(slot.pane) || slot.pane.startsWith('term:')) && wanted(s).includes(slot.pane)
+  const big = faceBig(s) && slot.pane !== 'roblox' && wanted(s).includes(slot.pane)
   // During a call the everyday face has a column of its own.
   if (!big && peopleOn(s)) return NO_ROOM
   const side = big ? faceSide(s) : homeSide(s)
@@ -121,8 +122,8 @@ export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
   const from = Math.max(head.x, slot.x)
   const w = Math.min(head.x + head.w, slot.x + slot.w) - from
   if (w < 8) return NO_ROOM
-  const cover = { ...head, x: from - slot.x, w }
-  if (!big && !stiff(slot.pane)) return { left: 0, right: 0, cover }
+  const cover = { x: from - slot.x, y: big ? 0 : head.y, w, h: big ? g.sh : head.h }
+  if (slot.pane === 'deadwatch' || (!big && !stiff(slot.pane))) return { left: 0, right: 0, cover }
   return side === 'left' ? { left: w, right: 0, cover } : { left: 0, right: w, cover }
 }
 

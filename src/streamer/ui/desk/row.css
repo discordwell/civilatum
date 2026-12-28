@@ -231,7 +231,7 @@
   font-weight: 850;
   font-stretch: 88%;
 }
-@container (max-width: 300px) {
+@container (max-width: 270px) {
   .sm-place .job em {
     font-size: calc(var(--t20) * 1.25);
   }

@@ -64,7 +64,7 @@ export function faceNow(s: GameState): FaceNow {
     voice: { talk: saying ? said.talk : aloud, yell },
     label: `This is you: ${LABEL[v.expr]}`,
     bubble,
-    // A keyboard player's face drifts to bored unless they tap; gone quiet while playing, T talks.
-    hint: live && !v.config.camera && v.expr === 'bored' ? 'faces' : deadAir && v.config.mic === 'off' && handsPlaying(s) ? 'talk' : null,
+    // A keyboard player's face drifts to bored unless they tap; gone quiet while playing, T talks. A light's sign has its key.
+    hint: live && !v.config.camera && v.expr === 'bored' && !s.lights.on ? 'faces' : deadAir && v.config.mic === 'off' && handsPlaying(s) ? 'talk' : null,
   }
 }
