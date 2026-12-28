@@ -79,7 +79,7 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
       if (ev.kind === 'payouts' || ev.kind === 'sponsors') return [{ id: 'moneyIn' }]
       return []
     case 'audience/moment':
-      return ev.kind === 'tier' ? [{ id: 'tierUp', n: s.audience.inputs.tier }] : []
+      return ev.kind === 'tier' ? [{ id: 'tierUp', n: s.build.tier }] : []
     case 'audience/zero':
       // The countdown's first tick, on the event itself, so "Chat is leaving" does not chime over it.
       return s.clock.day === 1 ? [] : [{ id: 'countdown', n: 0 }]

@@ -17,7 +17,7 @@ import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { shownOn } from '../../sim/systems/desk'
 import { altCap } from '../KeyCap'
-import { BUILDS, PANE_KEY } from '../panes'
+import { PANE_KEY, buildName } from '../panes'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -41,7 +41,7 @@ const AIM: Record<AutopilotWhy, string> = {
 }
 
 const nameOf = (s: GameState, src: Source): string =>
-  src === 'gacha' ? 'Gacha Gamblor' : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? BUILDS[s.build.tier]! : 'Code'
+  src === 'gacha' ? 'Gacha Gamblor' : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? buildName(s) : 'Code'
 
 /**
  * The reason in words, with the keys that act on it. A playtest the hands drive is the game's own ask (it stamps

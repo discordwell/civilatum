@@ -11,6 +11,6 @@ const FOUND = import.meta.glob<string>('./stills/*.jpg', { eager: true, query: '
 const fileOf = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 export function stillOf(pane: PaneId, s: GameState): string | undefined {
-  const name = pane === 'roblox' ? fileOf(TIERS[s.build.tier]!.title) : pane
+  const name = pane === 'roblox' ? fileOf(TIERS[s.build.playtest?.tier ?? s.build.tier]!.title) : pane
   return FOUND[`./stills/${name}.jpg`]
 }

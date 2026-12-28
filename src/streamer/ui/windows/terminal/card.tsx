@@ -99,7 +99,7 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
       <p className={`now${hands?.warn ? ' warn' : ''}`} data-nofit>{flash ? `${flash.head} ${flash.line ?? ''}` : hands && (hands.warn || t.prompt.at > 0) ? hands.text : nowOf(t)}</p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
       <Tools s={s} t={t} typist={typist} />
-      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick]!} sec={AGENTS.sceneSec - t.scene.left} />}
+      {t.scene?.kind === 'crash' && <Crash words={CRASHES[t.scene.pick % CRASHES.length]!} sec={AGENTS.sceneSec - t.scene.left} />}
       {t.scene?.kind === 'oneshot' && <b className="oneshot">ONESHOT</b>}
       <Num pane={pane} />
       {focused && <Hand onAir={false} />}

@@ -290,7 +290,8 @@ and can open up to four, for nothing.
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
 HUD, so it never passes for a playtest; a line over the Play button says Enter starts a playtest (on the Baseplate,
 that there is nothing on the plate yet), and flashes when W, A, S, D or an arrow is pressed there. A playtest that
-ends leaves its report there, headed "Playtest over".
+ends leaves its report there, headed "Playtest over". A build that comes out while you play an older one waits for the
+end of the playtest: until then the window, its title and chat are the old one's, and a toast says the new one is there.
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug. On the cheese the height and the falls stand over the picture and nothing else does,
@@ -529,7 +530,8 @@ fully built, and no known bug on it. A bug found on it later takes the stamp awa
 
 **The car games are deleted when the mouse arrives** (MOUSE GAME (1), 4,700 points), and every open bug in them with
 them: the cleanest code is deleted code. The Roblox window says so once ("Deleted the car games. 7 bugs fixed."), and the
-night does. What was still to build of them counts as built, a terminal still on them goes on with the mouse, and their
+night does. If you are driving one of them at that moment the playtest is over, and the mouse stands where the car was.
+What was still to build of them counts as built, a terminal still on them goes on with the mouse, and their
 stamps no longer count. From then on a build has only the mouse's features, of its tier and below. To publish, VIBESLOP
 must be fully built and all eight of those stamped. The Roblox window says how many still need a clean playtest.
 
@@ -742,9 +744,11 @@ under `civilatum/`.
 (user, 2026-12-19) "you can pretty much always recover your run, at least for now". A save another build wrote goes
 on: `ui/save.ts` fingerprints the state's shape, and a save of another shape has each field it lacks filled in as a new
 run of its seed has it. A save from before the mouse (`SAVE_VERSION` 2) goes on in the new order at the same points
-(`sim/oldSaves.ts`), and a playtest that was running starts over on the build those points give. A save of any other
-`SAVE_VERSION` this build does not know (a change of meaning bumps it), or one that cannot be read or played, is refused
-and a new run starts. A dev page reads the save and never writes or clears it.
+(`sim/oldSaves.ts`), a playtest that was running starts over on the build those points give, and the pause card or a toast
+says which game that is now. A save holds some of `content/` by id (a wrong turn, a mail, a guest's line, a rainbow
+name); what the words of this version no longer have is let go as the save is read, so words can be deleted freely. A
+save of any other `SAVE_VERSION` this build does not know (a change of meaning bumps it), or one that cannot be read or
+played, is refused: a new run starts, and a toast says so. A dev page reads the save and never writes or clears it.
 
 ### Dev pages
 
