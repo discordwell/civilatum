@@ -93,6 +93,38 @@ it('the night plays the big win that is the clip of the day', () => {
   expect(drawn()).toContain('gg-bigwin')
 })
 
+// Regression (deskcheck3): Claude Auto-Spin was for sale by mouse alone, on a button with no key.
+it('every button of the machine wears its key while the machine has the keys', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  loadState(fixtureState('midRun'))
+  getState().money.balance = 200_000
+  act({ type: 'desk/show', pane: 'gacha' })
+  const buttons = [...drawn().split('class="gg-ctl"')[1]!.split('</section>')[0]!.matchAll(/<button.*?<\/button>/g)].map((m) => m[0])
+  expect(buttons.some((b) => b.includes('Auto-Spin'))).toBe(true)
+  expect(buttons.filter((b) => !b.includes('gg-cap'))).toEqual([])
+})
+
+// Regression (deskcheck4): a question on the stream was solid amber beside a wrong turn in the row that was, and under a light.
+it('one request at a time is loud, on the stream and off it, and none under a light', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  loadState(fixtureState('agents'))
+  const s = getState()
+  const [asks, turns] = s.agents.terminals
+  asks!.job ??= structuredClone(turns!.job)
+  turns!.job ??= structuredClone(asks!.job)
+  Object.assign(asks!.job!.pass, { turn: null, ask: { at: 0, command: 'Delete it', risky: false, state: 'asking', waited: 0 } })
+  Object.assign(turns!.job!.pass, { ask: null, turn: { id: 'packing-inventory', at: 0, state: 'showing', left: 9 } })
+  Object.assign(s.desk, { air: ['gacha', `term:${asks!.id}`], focus: 'gacha', faceFills: false })
+  s.lights.on = null
+  const loud = (): string[] => drawn().match(/(?<=class=")[^"]*\bloud\b[^"]*/g) ?? []
+  refresh()
+  expect(drawn()).toContain('tm-card ask')
+  expect(loud()).toHaveLength(1)
+  s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }
+  refresh()
+  expect(loud()).toEqual([])
+})
+
 // Private windows and blocked site data throw on every read; older builds and other pages leave anything behind.
 it.each(['throws', '{not json', '[1,2]'])('the page opens when browser storage holds %s', async (held) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})

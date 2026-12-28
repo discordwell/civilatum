@@ -30,6 +30,12 @@ export function startAt(o: Begin, x: number): State {
 /** How much faster than the plan he is past the point where a wobble is a fall: the Feel panel's `warn`. */
 const haste = (s: State) => (1.2 / s.feel.warn) ** 1.35
 
+/** A key he fought the fall with is still down when he is up again. It may pull him upright, but not over once more. */
+function awake(s: State, lean: number) {
+  if (Math.sign(lean) !== s.stale || s.tick - s.reset > T.stale * 60) s.stale = 0
+  return s.stale && s.lean * lean >= 0 ? 0 : lean
+}
+
 function balance(s: State, steer: number) {
   const c = courseOf(s)
   const v = Math.abs(s.speed) / s.feel.speed
@@ -104,6 +110,7 @@ function bonk(s: State) {
 function miss(s: State, gap: Gap) {
   const i = courseOf(s).gaps.indexOf(gap)
   s.misses[i]++
+  s.x = Math.min(s.x, gap.to)
   if (gap.deep > 1 && gap.fall === 'slip') record(s, 'splash', 1, 1)
   if (gap.fall !== 'slip') return begin(s, gap.fall)
   begin(s, 'slip', s.course === 'test' ? 'void' : gap.deep > 1 ? 'ox' : 'tyres')
@@ -147,7 +154,7 @@ function land(s: State, y: number, on: number) {
   record(s, 'land', 1, power)
 }
 
-function fly(s: State) {
+function fly(s: State, old: number, line: number) {
   const c = courseOf(s)
   s.air += dt
   s.vy -= T.gravity * dt
@@ -169,11 +176,16 @@ function fly(s: State) {
       return land(s, ground(c, s.x, s.z), -1)
     }
   }
-  const at = standing(s, s.x, s.z, s.height)
+  let at = standing(s, s.x, s.z, s.height)
   if (at === 'wall') {
     const before = c.gaps.find((g) => s.x > g.to && s.x < g.to + 0.6)
     if (before && s.height < floor(c, before.to)) return miss(s, before)
-    s.x -= s.speed * dt
+    // Beside a car he can lean on it, not into it.
+    s.z = line
+    at = standing(s, s.x, line, s.height)
+  }
+  if (at === 'wall') {
+    s.x = old
     return bonk(s)
   }
   if (at && s.vy <= 0 && s.height <= at.y) return land(s, at.y, at.on)
@@ -211,7 +223,7 @@ function roll(s: State, i: Input) {
   if (was * wrap(s.angle) <= 0 && Math.abs(was) < 0.2 && old !== s.x && !s.air && !walking) thunk(s)
   walk(s, walking)
   if (walking) s.lean = s.z = s.omega = 0
-  else balance(s, i.lean ?? 0)
+  else balance(s, awake(s, i.lean ?? 0))
   if (s.fall) return
 
   // Space crouches; letting go jumps, on the ground or a blink after it. In the air it is only held.
@@ -228,7 +240,7 @@ function roll(s: State, i: Input) {
       leave(s, true)
     }
   }
-  if (s.air || s.jumping) fly(s)
+  if (s.air || s.jumping) fly(s, old, line)
   else follow(s, old, line)
   if (s.fall) return
   // Late, but still in time: he has touched the canvas and lets go now.
@@ -302,11 +314,15 @@ function finish(s: State) {
 
 /** Advances the supplied JSON state in place, one fixed tick. */
 export function step(s: State, input: Input = {}) {
+  if (s.menu) {
+    s.menu.age++
+    return s
+  }
   s.tick++
-  if (s.menu) return s
   if (s.fall) {
     falling(s)
     act(s)
+    if (!s.fall) s.stale = Math.sign(input.lean ?? 0) as State['stale']
   } else if (!s.goal) roll(s, input)
   else {
     s.lean *= 0.9

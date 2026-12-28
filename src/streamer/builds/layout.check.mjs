@@ -14,7 +14,7 @@ const [W, H] = (process.argv[3] ?? '1054x593').split('x').map(Number)
 const only = process.argv[4] ?? ''
 /** What your face has of the bottom right corner, in a window as tall as the stream (ui/desk/stream.ts roomIn). */
 const FACE = { w: Math.round(0.378 * H), h: Math.round(0.467 * H) }
-const MIN_PX = Math.min(18, Math.max(10, 0.03 * H))
+const MIN_PX = Math.min(18, Math.max(12, 0.03 * H))
 
 // The HUD's blocks: each is one thing to read, and no two may overlap. The HONK and WOOF bubble is not one: it rides on the car, which goes wherever it is driven,
 // under the HUD and your face; it is checked for size and the window's edge like all text.

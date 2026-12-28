@@ -5,7 +5,8 @@ import type { Input, State } from './types'
 
 /**
  * People at the keys, for the check: what they see waits in a queue until they have reacted, they guess how long to crouch,
- * and a correction is held until the lean looks safe. A busy one looks away 1 to 2.5 s every 4 to 10 s, keys as they were.
+ * and a correction is held until the lean looks safe, for a while at least. A busy one looks away 1 to 2.5 s every 4 to 10 s,
+ * keys as they were.
  */
 export function person(who: keyof typeof PEOPLE, seed: number, busy = false) {
   let dice = seed * 62071
@@ -22,7 +23,7 @@ export function person(who: keyof typeof PEOPLE, seed: number, busy = false) {
   let dodge = 0
   let hold = 0
   let steer = 0
-  let next = 0
+  let since = 0
   let away = busy ? 240 + rand() * 360 : Infinity
   let back = 0
   let last: Input = {}
@@ -33,17 +34,20 @@ export function person(who: keyof typeof PEOPLE, seed: number, busy = false) {
       away = back + 240 + rand() * 360
     }
     if (s.fall) {
-      hold = steer = 0
+      hold = 0
       target = -1
-      queue.length = 0
-      return {}
+      if (!p.fights) {
+        steer = queue.length = 0
+        return {}
+      }
+      // The key stays down until he has seen that he is up again.
+      queue.push({ drive: 1, lean: steer })
+      return (last = queue.length > delay ? queue.shift()! : last)
     }
     if (s.tick < back) return { ...last, jump: false }
-    if (s.tick >= next) {
-      const lean = s.lean + s.z * 0.16
-      steer = Math.abs(lean) > p.threshold ? -Math.sign(lean) : 0
-      next = s.tick + p.cadence
-    }
+    const lean = s.lean + s.z * 0.1
+    if (steer === 0 && Math.abs(lean) > p.threshold) [steer, since] = [-Math.sign(lean), s.tick]
+    else if (steer * lean > -0.05 && s.tick - since >= p.keep * 60) steer = 0
     const leaps = leapsOf(courseOf(s))
     const n = leaps.findIndex((l) => s.x < l.edge)
     const leap = leaps[n]
@@ -61,7 +65,8 @@ export function person(who: keyof typeof PEOPLE, seed: number, busy = false) {
       dodge = s.x + ((off - 2 + (rand() - 0.5) * p.spread * 0.5) * s.speed) / (s.speed + 2.7)
     }
     const aim = dodge || (leap ? jumpAt(leap, s.speed) + slip : Infinity)
-    const jump = hold > 0 && s.x + Math.max(0, s.speed) * ((hold + delay) / 60) >= aim
+    // Once down, Space stays down for as long as they mean to crouch.
+    const jump = hold > 0 && (queue.at(-1)?.jump || s.x + Math.max(0, s.speed) * ((hold + delay) / 60) >= aim)
     if (jump) hold--
     queue.push({ drive: 1, lean: steer, jump })
     last = queue.length > delay ? queue.shift()! : {}

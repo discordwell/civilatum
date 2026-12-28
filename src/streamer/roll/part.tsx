@@ -1,5 +1,5 @@
 // ?game=streamer&only=roll: Big Cheese alone, the whole climb, nothing in front of it. The corner has the rest.
-//   &course=test|beta|full  &seed=7  &bot=1  &bugs=cubeWheel,mouseWalks  &at=ramps  &feel=speed:4.2,rolls:1  &w=480&h=320  &open=1
+//   &course=test|beta|full  &seed=7  &bot=1  &bugs=cubeWheel,mouseWalks  &at=ramps  &feel=speed:4.2,rolls:1  &w=480&h=320  &open=feel|game
 import { useEffect, useRef, useState } from 'react'
 import { bot } from './bot'
 import { WORKING } from './bugs'
@@ -18,6 +18,8 @@ const COURSES: Record<CourseId, string> = { test: 'MOUSE GAME (1)', beta: 'Beta'
 const asked = query.get('course')
 const px = (key: string) => (query.get(key) ? Number(query.get(key)) : undefined)
 const words = (id: string) => id.replace(/([A-Z])/g, ' $1').toLowerCase()
+const PANELS = { feel: 'Feel', game: 'Game' } as const
+type Panel = keyof typeof PANELS
 
 /** What a new climb begins with. */
 const first = {
@@ -28,6 +30,7 @@ const first = {
   at: query.get('at') as SectionId | null,
 }
 type Setup = typeof first
+const TICK = 1000 / 60
 const begin = ({ at, ...o }: Setup) => {
   const from = o.course === 'test' ? 0 : STARTS.find((k) => k.id === at)?.x ?? 0
   return from ? startAt(o, from) : create(o)
@@ -38,7 +41,7 @@ export default function RollPart() {
   const [s, setRun] = useState(() => begin(first))
   const [auto, setAuto] = useState(query.get('bot') === '1')
   const [loud, setLoud] = useState(true)
-  const [open, setOpen] = useState(query.get('open') === '1')
+  const [open, setOpen] = useState(() => (Object.keys(PANELS) as Panel[]).find((p) => p === query.get('open')) ?? null)
   const [top, setTop] = useState(false)
   const [ear] = useState(sound)
   const [tune] = useState(music)
@@ -54,16 +57,20 @@ export default function RollPart() {
   }
 
   useEffect(() => () => ear.dispose(), [ear])
+  // The address says it all, for a reload. Once he has let go of a slider: some browsers refuse a hundred changes in a row.
   useEffect(() => {
-    const url = new URL(location.href)
-    const put = (key: string, v: string | false) => (v ? url.searchParams.set(key, v) : url.searchParams.delete(key))
-    put('seed', String(setup.seed))
-    put('course', setup.course !== 'full' && setup.course)
-    put('bot', auto && '1')
-    put('bugs', setup.bugs.join(','))
-    put('at', setup.at ?? false)
-    put('feel', written(setup.feel))
-    history.replaceState(null, '', url)
+    const later = window.setTimeout(() => {
+      const url = new URL(location.href)
+      const put = (key: string, v: string | false) => (v ? url.searchParams.set(key, v) : url.searchParams.delete(key))
+      put('seed', String(setup.seed))
+      put('course', setup.course !== 'full' && setup.course)
+      put('bot', auto && '1')
+      put('bugs', setup.bugs.join(','))
+      put('at', setup.at ?? false)
+      put('feel', written(setup.feel))
+      history.replaceState(null, '', url)
+    }, 300)
+    return () => window.clearTimeout(later)
   }, [setup, auto])
 
   useEffect(() => {
@@ -94,11 +101,11 @@ export default function RollPart() {
   const frame = (now: number) => {
     const k = keys.current
     const has = (a: string, b: string) => Number(k.has(`Key${a}`) || k.has(`Arrow${b}`))
-    // Catch up after a slow frame without playing through a tab being put to sleep.
-    if (!time.current) time.current = now
-    time.current = Math.max(time.current, now - 200)
-    while (time.current + 1000 / 60 <= now) {
-      time.current += 1000 / 60
+    // Half a tick ahead, so that on a screen of 60 frames a second each frame has its one tick, a little early or late. After a
+    // slow frame it catches up, without playing through a tab being put to sleep.
+    if (!time.current || time.current < now - 200) time.current = now - TICK / 2
+    while (time.current + TICK <= now) {
+      time.current += TICK
       step(s, auto ? bot(s) : { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') })
       if (loud) {
         ear.tick(s)
@@ -112,49 +119,60 @@ export default function RollPart() {
 
   return <main className="roll">
     <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit /></div>
-    <KeyHints on={!auto} />
+    <KeyHints s={s} on={!auto} />
     {top && !auto && <p className="roll-top">
       {Math.floor(s.goalTick! / 3600)}:{String(Math.floor(s.goalTick! / 60) % 60).padStart(2, '0')}
       {' '}and {s.falls.length === 1 ? '1 fall' : `${s.falls.length} falls`}. <kbd>R</kbd> again
     </p>}
-    <aside className={open ? 'roll-open' : ''}>
-      <button className="roll-gear" aria-expanded={open} onClick={(e) => { setOpen(!open); e.currentTarget.blur() }}>
-        {open ? 'Close' : 'Feel'}
-      </button>
-      {open && <div className="roll-corner">
+    <aside>
+      <div className="roll-row">
+        {(Object.keys(PANELS) as Panel[]).map((p) => (
+          <button key={p} className="roll-gear" aria-expanded={open === p} onClick={(e) => { setOpen(open === p ? null : p); e.currentTarget.blur() }}>
+            {PANELS[p]}</button>
+        ))}
+      </div>
+      {open === 'feel' && <div className="roll-corner">
         <FeelPanel feel={setup.feel} set={(feel) => { Object.assign(s, { feel: { ...feel }, still: 0 }); setSetup({ ...setup, feel }) }} />
-        <section>
-          <h2>Start here</h2>
-          <div className="roll-row">
-            {STARTS.map((k) => (
-              <button key={k.id} className={setup.at === k.id ? 'roll-main' : ''} disabled={setup.course === 'test' || (setup.course === 'beta' && k.x > 178)}
-                onClick={(e) => { climb({ at: k.id }); e.currentTarget.blur() }}>{k.name}</button>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h2>Game</h2>
-          <div className="roll-row">
-            {(Object.keys(COURSES) as CourseId[]).map((c) => (
-              <button key={c} className={setup.course === c ? 'roll-main' : ''} onClick={(e) => { climb({ course: c, at: null }); e.currentTarget.blur() }}>
-                {COURSES[c]}</button>
-            ))}
-          </div>
-          <label className="roll-seed">Seed <input type="number" value={setup.seed} onChange={(e) => climb({ seed: +e.target.value })}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></label>
-          <label className="roll-switch"><input type="checkbox" checked={auto} onChange={(e) => { setAuto(!auto); e.target.blur() }} />
-            <span>The bot plays</span></label>
-          <label className="roll-switch"><input type="checkbox" checked={loud} onChange={(e) => { setLoud(!loud); e.target.blur() }} />
-            <span>Sound</span></label>
-        </section>
-        <section>
-          <h2>Bugs</h2>
+      </div>}
+      {open === 'game' && <div className="roll-corner">
+        <h2>Course</h2>
+        <div className="roll-row">
+          {(Object.keys(COURSES) as CourseId[]).map((c) => (
+            <button key={c} className={setup.course === c ? 'roll-main' : ''} onClick={(e) => { climb({ course: c, at: null }); e.currentTarget.blur() }}>
+              {COURSES[c]}</button>
+          ))}
+        </div>
+        <h2>Start here</h2>
+        <div className="roll-row">
+          {STARTS.map((k) => (
+            // One that this course has not got starts in 1.0, which has them all.
+            <button key={k.id} className={setup.at === k.id ? 'roll-main' : ''}
+              onClick={(e) => { climb({ at: k.id, course: setup.course === 'beta' && k.x < 178 ? 'beta' : 'full' }); e.currentTarget.blur() }}>
+              {k.name}</button>
+          ))}
+        </div>
+        <h2>Seed</h2>
+        <div className="roll-row">
+          <input className="roll-seed" type="number" aria-label="Seed" value={setup.seed} onChange={(e) => climb({ seed: +e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+          <button onClick={(e) => { climb({ seed: setup.seed + 1 }); e.currentTarget.blur() }}>Next</button>
+          <button onClick={(e) => { climb(); e.currentTarget.blur() }}>Again <kbd>R</kbd></button>
+        </div>
+        <h2>Bugs</h2>
+        <div className="roll-pairs">
           {WORKING.map((b) => <label key={b} className="roll-switch"><input type="checkbox" checked={setup.bugs.includes(b)} onChange={(e) => {
             s.bugs = setup.bugs.includes(b) ? setup.bugs.filter((k) => k !== b) : [...setup.bugs, b]
             setSetup({ ...setup, bugs: s.bugs })
             e.target.blur()
           }} /><span>{words(b)}</span></label>)}
-        </section>
+        </div>
+        <h2>Hands and ears</h2>
+        <div className="roll-pairs">
+          <label className="roll-switch"><input type="checkbox" checked={auto} onChange={(e) => { setAuto(!auto); e.target.blur() }} />
+            <span>The bot plays</span></label>
+          <label className="roll-switch"><input type="checkbox" checked={loud} onChange={(e) => { setLoud(!loud); e.target.blur() }} />
+            <span>Sound</span></label>
+        </div>
       </div>}
     </aside>
   </main>

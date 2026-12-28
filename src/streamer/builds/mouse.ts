@@ -45,8 +45,9 @@ export function stepClimb(s: MouseState, input: MouseInput): void {
 /** Tell the stream what the toy says happened. What is only to be heard (weight 1) is the toy's own. */
 function tell(s: MouseState, m: Moment): void {
   if (m.kind === 'fall') {
-    const metres = Math.round(s.roll.falls.at(-1)!.drop * 10) / 10
-    toast(s, `Fell ${Math.max(1, Math.round(metres))} m`)
+    const f = s.roll.falls.at(-1)!
+    const metres = Math.round(fellBy(f) * 10) / 10
+    toast(s, f.by === 'void' ? 'Fell out of the world' : `Fell ${Math.max(1, Math.round(metres))} m`)
     moment(s, { kind: 'fall', t: s.t, metres, weight: m.weight })
   } else if (m.kind === 'save') moment(s, { kind: 'save', t: s.t, weight: 2 })
   else if ((m.kind === 'thunk' || m.kind === 'up') && m.weight > 1) {
@@ -78,4 +79,6 @@ export const climbProgress = (s: MouseState): GoalProgress => {
   return { have: s.goalReached ? need : Math.min(need, Math.round(s.roll.best)), need }
 }
 
-export const longestFall = (s: MouseState): number => Math.round(Math.max(0, ...s.roll.falls.map((f) => f.drop)))
+/** Metres he went down, however far the canvas threw him up again. */
+const fellBy = (f: MouseState['roll']['falls'][number]): number => Math.max(f.drop, f.deep)
+export const longestFall = (s: MouseState): number => Math.round(Math.max(0, ...s.roll.falls.map(fellBy)))

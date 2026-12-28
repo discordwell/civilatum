@@ -241,6 +241,7 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
  * - toTest: a playtest of the build as it is has something left to test.
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
+ * - rides: the mouse is on his cheese, and has not got off to walk.
  */
 export type LineNeed =
   | 'waits'
@@ -257,6 +258,7 @@ export type LineNeed =
   | 'gachaDown'
   | 'toTest'
   | 'bitten'
+  | 'rides'
 
 const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
   Object.fromEntries(lines.map((l) => [l, need]))
@@ -332,8 +334,15 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'bring back the wagon. i am not over the wagon', 'i will buy ten if there is a hat for the cheese',
     'i will name my next child after whoever gets to the top',
     'my son is 7 and the mouse is his best friend. do not let it fall', 'LOOK AT THE MOUSE CHAT',
-    'STAY ON THE CHEESE', 'lean lean LEAN',
+    'STAY ON THE CHEESE',
   ),
+  // With mouseWalks on he is beside the cheese, and there is nothing to balance.
+  ...needing(
+    'rides',
+    'LEAN', 'LEFT LEFT LEFT', 'OTHER LEFT', 'KEEP IT STRAIGHT', 'IM LEANING IN MY CHAIR', 'my whole body is leaning', 'its wobbling',
+    'lean left', 'lean right',
+  ),
+  'lean lean LEAN': ['mouse', 'rides'],
   // Publish refuses while a feature is still to test, for a day of the end of a run: nobody asks for it then.
   ...needing(
     'publish',

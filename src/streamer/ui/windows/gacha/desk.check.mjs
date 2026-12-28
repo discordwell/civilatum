@@ -86,6 +86,8 @@ check('back on, it reports again', (await sim(() => window.streamer.getState().d
 // The machine's buttons, whatever share of the stream it has, with a guest on the call or without: no word is cut, and both
 // arrows of the bet can be pressed. Regression (gamblorcheck1): at 1440x900, half the stream and a guest on, the bet shrank
 // to 83 px and its arrows lay outside it.
+// Things at their places, not on their way there: a slow machine is still gliding when it is measured.
+await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important }' })
 const cut = []
 for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
   await page.setViewportSize({ width, height })
@@ -174,9 +176,9 @@ const type = async (keys) => {
   await page.waitForTimeout(150)
 }
 await type('aha')
-check('typing buys nothing, and the last A arms the button', !(await owned()) && (await page.locator('.gg-armed').count()) === 1)
-await page.waitForTimeout(2100)
-check('two seconds later it is no longer armed', (await page.locator('.gg-armed').count()) === 0)
+check('typing buys nothing, and the last A asks', !(await owned()) && (await page.locator('.gg-auto.gg-on').count()) === 1)
+await type('h')
+check('any other key takes the question back', (await page.locator('.gg-auto.gg-on').count()) === 0)
 await type('aa')
 check('A twice buys Claude Auto-Spin', await owned())
 

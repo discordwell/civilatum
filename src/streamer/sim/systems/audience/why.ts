@@ -5,6 +5,7 @@
 import type { GameState } from '../../types'
 import { CHAT } from '../chat/tuning'
 import { GACHA } from '../gacha/tuning'
+import { breaksDeal } from '../inbox'
 import { hasPane } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { handsOnGame, talkShare } from '../senses'
@@ -212,8 +213,9 @@ export function interestWhy(s: GameState, up = false): Why | null {
   if (small < SHORT) options.push(['stake', 'gacha', small])
   // Nobody is sent off an excited chat's Deadwatch, which is free, to burn money at the machine.
   const thrilled = main === 'deadwatch' && a.excitement.level >= T.exciteMissed
+  // Nor to what breaks a sponsor's deal.
   const sources = (Object.keys(PANE_OF) as Source[]).filter(
-    (x) => hasPane(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha'),
+    (x) => hasPane(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha') && !breaksDeal(s, x),
   )
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
   // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.
@@ -228,7 +230,7 @@ export function interestWhy(s: GameState, up = false): Why | null {
   const full = (x: Source): number => (x === 'gacha' ? Math.max(sourceValue(s, x), worth(s, x)) : sourceValue(s, x))
   const pair = (Object.keys(sh) as Source[]).filter((x) => sh[x] > 0 && x !== 'empty').sort((x, y) => full(x) - full(y))
   const [dull, bright] = pair
-  if (pair.length === 2 && full(bright!) > 0 && (fast || full(dull!) < DULL))
+  if (pair.length === 2 && full(bright!) > 0 && (fast || full(dull!) < DULL) && !breaksDeal(s, bright!))
     options.push(['half', dull!, (sh[dull!] * full(dull!) + sh[bright!] * full(bright!)) / full(bright!)])
   if (a.glow > 0 && a.glow < 1) {
     const lifted = sh.terminal * (T.guestsCode - sourceValue(s, 'terminal'))

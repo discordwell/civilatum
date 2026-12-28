@@ -15,6 +15,7 @@ export interface Grid {
   sh: number
   rowTop: number // the work row
   row: number
+  lines: number // how many lines of places the row has room for: one, but in a tall window
   chat: number // chat's width
   face: number // your face's height on the stream; FACE_BIG of the stream under a light
   t12: number
@@ -61,6 +62,8 @@ export function gridFor(winW: number, winH: number, full = false): Grid {
   const sh = full ? h - bar - pad : wideSh
   const chat = Math.min(wide - sw, Math.max(Math.round(CHAT_MOST * w), Math.round(sw * 0.4)))
   const rowTop = bar + sh + gap + MARKS
+  const row = h - rowTop - pad
+  const t14 = type([13, 14, 17], 12.5)
   return {
     w,
     h,
@@ -72,18 +75,20 @@ export function gridFor(winW: number, winH: number, full = false): Grid {
     sw,
     sh,
     rowTop,
-    row: h - rowTop - pad,
+    row,
+    lines: Math.max(1, Math.floor((row + gap) / (LOW * t14 + gap))),
     chat,
     face: Math.round(wideSh * FACE),
     t12: type([12, 12, 14], 12),
-    t14: type([13, 14, 17], 12.5),
+    t14,
     t20: type([18, 20, 25], 17),
     t32: type([28, 32, 40], 26),
   }
 }
 
-/** A row this low for its type has no room for two lines under a card's bar: its margins close up (row.css). */
-export const lowRow = (g: Grid): boolean => g.row < 12.6 * g.t14
+/** A row lower than this for its type has no room for two lines under a card's bar: its margins close up (row.css). */
+const LOW = 12.6
+export const lowRow = (g: Grid): boolean => g.row < LOW * g.t14
 
 /** The measures as custom properties, for the style sheets. */
 export const gridVars = (g: Grid): Record<string, string> => ({

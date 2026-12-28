@@ -5,7 +5,9 @@ import { clockLabel } from '../../sim/systems/clock'
 import type { SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
 import { OLD_RUN_TEXT } from '../../content/screens'
+import { altCap } from '../KeyCap'
 import { updatedLine } from '../panes'
+import { openGear } from '../senses/gearOpen'
 import { act, resumedFrom } from '../store'
 import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
 import { LogOutButton, NewRunButton } from './RunMenu'
@@ -67,6 +69,9 @@ export function Paused({ s }: { s: GameState }) {
           <button className="sm-btn" onClick={() => act({ type: 'clock/pause', paused: false })}>
             {/* While New run asks, Esc answers it ("Keep it"), so only that button shows the key. */}
             Resume {!asking && <kbd className="sm-key">Esc</kbd>}
+          </button>
+          <button className="sm-btn" onClick={() => openGear(s).forEach(act)}>
+            Mic and camera <kbd className="sm-key">{altCap('G')}</kbd>
           </button>
           <button className="sm-btn" onClick={() => act({ type: 'clock/endStream' })}>
             End the stream

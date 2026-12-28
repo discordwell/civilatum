@@ -9,11 +9,11 @@ import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
-import { ceremony, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
+import { ceremony, playtestInput, publishable, shownTier, stampable, stampTimes } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
-import { usePaneKeys } from '../../keys'
+import { askPublish, usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
@@ -109,6 +109,11 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [keys])
+  // He rolled onto the button at the top and all of it is tested: once the last stamp is down it asks as the first P does.
+  const asks = over !== null && over.goalReached && publishable(s) && s.clock.sec - over.at >= (stampTimes(over).at(-1) ?? 0)
+  useEffect(() => {
+    if (asks) askPublish(getState())
+  }, [asks])
   const d = view.current?.state()
   const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
   return (
@@ -123,6 +128,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
         ref={view}
         input={input}
         stampable={stamps}
+        ships={(these) => publishable(getState(), these)}
         keys={keys}
         paused={s.clock.paused}
         from={from}
@@ -135,7 +141,13 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
         onPlayed={() => act({ type: 'stream/played' })}
       />
       {over ? (
-        <Stamps s={s} r={over} />
+        <Stamps s={s} r={over}>
+          {asks && (
+            <div className="rb-foot">
+              <PublishButton />
+            </div>
+          )}
+        </Stamps>
       ) : (
         <div className="rb-controls">
           <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
@@ -160,6 +172,13 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
   )
 }
 
+const PublishButton = () => (
+  <button className="rb-publish" onClick={() => act({ type: 'build/publish' })}>
+    Publish
+    <kbd className="sm-cap">P</kbd>
+  </button>
+)
+
 /**
  * The window's foot between playtests: Play, large, with how far the next build is; small and grey, with why, when a
  * playtest would test nothing; and Publish in its place when that is what is left.
@@ -175,18 +194,12 @@ function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nu
     const at = (y: number, x = 1, z = 1): Keyframe => ({ transform: `translateY(${y}px) scale(${x}, ${z})` })
     play.current?.animate([at(0), at(4, 1.06, 0.88), at(-26, 0.96, 1.08), at(0, 1.05, 0.9), at(-8), at(0)], { duration: 460, easing: 'ease-in-out' })
   }, [nudge])
-  const ready = publishable(s)
   const spent = nothingToTest(s)
   const far = ahead(s)
   const fresh = shownTier(s) > 0 && !s.build.played.includes(shownTier(s))
   return (
     <div className="rb-foot">
-      {ready && (
-        <button className="rb-publish" onClick={() => act({ type: 'build/publish' })}>
-          Publish
-          <kbd className="sm-cap">P</kbd>
-        </button>
-      )}
+      {publishable(s) && <PublishButton />}
       <button ref={play} className={`rb-play${spent ? ' spent' : ''}`} onClick={() => act({ type: 'build/playtest' })}>
         <i className="tri" />
         Play

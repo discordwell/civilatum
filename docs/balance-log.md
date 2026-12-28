@@ -33,6 +33,53 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   (9 8 9), brute 10 11 11 (11 12 11), weak 10 10 9 (11 11 11).
 - **What happened**:
 
+## 2026-12-28: Big Cheese, the check of the climb put right
+
+- **What**: a lean key still down after a fall cannot tip him for 1.5 s (`T.stale`, new). A slip lasts 1.7 s (2.0 to 2.2), out
+  of the world 1.9 s (3.2), the drop 2.5 s, the well 2.6 s from the ramps, 3.4 s from the family, 4.8 s from the tower (3.3,
+  3.7, 4.1; `CLOCK` in `roll/fall.ts`). The well throws him to x 142 (139). A suitcase shoves 2.7 (3.6), and after a fall none
+  comes for 12 m (8). Who has just crossed a gap and falls stays beyond it. MOUSE GAME (1) has three steps that need a hop each, a beam that tilts both ways for 13 m, and a gap of
+  3.3 m (2.8). The ramps begin with a kicker, a short run down and a jury of ducks, and their hill is half as long. The
+  sliders of the Feel panel begin at speed 3 (2.5), jump 1.6 m (1.4) and a warning of 0.7 s (0.5): below that some gaps
+  cannot be jumped. A fall is told by how deep it went, not by the height lost at its end: the short well is 6 m and no
+  longer 1.
+- **Why**: a check of the plain climb: who fought on through a fall fell again at once, 13 times in 48 s; the first course and
+  the first hill of the ramps asked nothing.
+- **Expect**: a beginner falls about as often as the plan wants and gets on. The first mouse build is a game.
+- **Measured** (`roll.check.ts`, 100 seeds; the beginner answers 0.45 s late now, and fights on while he falls): median and falls,
+  test 29 s and 1.3, beta 50 s and 2.1, full 79 s and 4.4 (the plan: 35 s and 1, 75 s and 2 to 3, 120 s and 3 to 4). A slip costs
+  about 4 s, so four of them do not make 120 s out of 67. A run (`streamer-season.ts 3 ... 40`, the day each publishes, seeds 1
+  to 3): best 5 5 5, expert 7 7 7, keys 8 8 8, person 8 9 8, brute 12 11 11, weak 11 11 10: within a day of the entry on a
+  guest's arrival below.
+- **What happened**:
+
+## 2026-12-28: Streamer Mode, the mouse gets its three courses, and climbs take longer
+
+- **What**: the caps of the mouse's builds (`seconds` in `builds/ladder.ts`) are 60, 150 and 240 s (90 each). MOUSE GAME (1),
+  the beta and 1.0 are three courses now (`roll/course.ts`): the bot is up in 20, 55 and 81 s (45 s for all three before), a
+  person by hand in 65 to 99 s on the last. A fall weighs on stream what the climb says of it, 2 for a slip, 4 for the drop
+  and the short well, 5 for the long ones, and no more by its metres (`FALLS`: 3, 4.5, 6 is gone); being thrown up the well
+  by the canvas counts as a jump on the thunk of weight 4. The bots start a climb with half its cap left of the stream, not
+  the whole cap and 10 s: most climbs are over in a third of it.
+- **Why**: the plan of the whole game (`tasks/bigcheese.md`, 2026-12-28): nobody may be stopped short of the button.
+- **Expect**: the last playtests take longer, about a minute each at the end of a run. More falls that chat goes wild for.
+- **Measured** (`streamer-season.ts 3 best,expert,keys,person,brute,weak 40`, the day each run publishes, seeds 1 to 3, and the
+  live seconds from the last point to publishing), against the same script on 56cc30cb:
+
+  | Profile | Before | Now | Tail before | Tail now |
+  |---|---|---|---|---|
+  | best | 6, 5, 6 | 6, 5, 6 | 134, 59, 125 | 225, 74, 137 |
+  | expert | 6, 7, 6 | 6, 7, 6 | 54, 104, 59 | 86, 118, 107 |
+  | keys | 8, 8, 8 | 8, 8, 8 | 96, 54, 80 | 77, 132, 77 |
+  | person | 8, 8, 9 | 9, 8, 9 | 57, 88, 212 | 415, 122, 297 |
+  | brute | 11, 12, 12 | 11, 12, 11 | 54, 54, 128 | 116, 117, 74 |
+  | weak | 11, 11, 11 | 11, 11, 11 | 59, 54, 59 | 127, 96, 139 |
+
+  With the bots' old rule (the whole cap must fit into what is left of the stream) a person published a day or two later, 10, 9, 10:
+  with 240 s the first two minutes of a stream were the only ones to start in. A player has no such rule: the Roblox window
+  says that the stream ends before the cap, and starts the test all the same.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, a guest's arrival has chat to itself
 
 - **What**: for 7 s after a guest drops in (`CHAT.arriveSec`) no ask, name, sub or donation comes, the asks that were open go without

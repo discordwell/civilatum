@@ -11,10 +11,30 @@
   grid-template-rows: 100%;
   gap: var(--gap);
 }
-.sm-row-work:has(> .sm-squares) {
+/* A tall window: the places in lines, the last one as wide as what is left of its line, and the open mail under them. */
+.sm-row-work.tall {
+  grid-auto-flow: row;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template: none / repeat(var(--cols), minmax(0, 1fr));
+}
+/* What is in a line goes by the line's height. */
+.sm-row-work.tall > * {
+  --row: var(--line);
+}
+.sm-row-work.tall > :is(:last-child, :has(+ .sm-letter)) {
+  grid-column: span var(--last);
+}
+.sm-row-work.tall > :is(.sm-letter, .sm-line) {
+  grid-column: 1 / -1;
+}
+.sm-line {
+  gap: var(--gap);
+  min-height: 0;
+}
+:is(.sm-row-work, .sm-line):has(> .sm-squares) {
   display: flex;
 }
-.sm-row-work:has(> .sm-squares) > :is(.sm-place, .sm-tile) {
+:is(.sm-row-work, .sm-line):has(> .sm-squares) > :is(.sm-place, .sm-tile) {
   flex: 1 1 0;
   min-width: 0;
 }
@@ -34,7 +54,7 @@
 }
 .sm-squares {
   flex: none;
-  --side: calc((var(--row) - 2 * var(--gap)) / 3);
+  --side: min(calc((var(--row) - 2 * var(--gap)) / 3), calc(var(--t20) * 4));
   display: grid;
   grid-template-columns: repeat(var(--n), var(--side));
   grid-auto-rows: minmax(0, 1fr);
@@ -125,6 +145,22 @@
 }
 .sm-stack .sm-tile .in {
   bottom: 9%;
+}
+/* A tile this low has one line: your game's name, and beside it how far the next one is. */
+.sm-stack .sm-tile {
+  container-type: size;
+}
+@container (max-height: 62px) {
+  .sm-tile .in:has(.far) {
+    flex-wrap: nowrap;
+  }
+  .sm-tile .far {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .sm-tile .far:has(.sm-made) > span {
+    display: none;
+  }
 }
 /* Two beside each other in one place have room for their names. */
 .sm-stack.two .sm-tile .in {
@@ -345,6 +381,10 @@
 .sm-place.focus .tm-type {
   --lines: 2;
 }
+/* But a low row has the wrong turn itself to show. */
+[data-low] .sm-row-work .sm-place.ask .tm-type {
+  --lines: 1;
+}
 .sm-place.focus .now {
   display: none;
 }
@@ -420,7 +460,7 @@
   background: none;
 }
 /* In a narrow card the number stands over what can be done, a line of it and two of switches, all in the middle. */
-.sm-desk.alt {
+.sm-desk.alt .sm-place.focus {
   --cap: calc(var(--row) * 0.26);
   --cap-top: calc((var(--row) - var(--cap) - 1.3 * var(--t20) - 3.8 * var(--t12) - 16px) / 2);
 }
@@ -621,17 +661,48 @@
   font-weight: 800;
   white-space: nowrap;
 }
+/* No room for him between the words: the seconds say it. */
+@container place (max-width: 165px) {
+  .sm-place.ask .turn .tm-work {
+    visibility: hidden;
+  }
+}
+/* Where the answers have little room they are small, and so is he. */
+@container place (max-width: 225px) {
+  .sm-place.ask .head {
+    gap: 6px;
+  }
+  .sm-place.ask .head .sm-cap {
+    min-width: max-content;
+  }
+  .sm-yesno {
+    --him: 45px;
+  }
+  .tm-card .sm-yesno button {
+    min-height: calc(var(--t14) * 2.1);
+  }
+  .sm-yesno button {
+    gap: 5px;
+    font-size: calc(var(--t14) * 1.1);
+  }
+  .sm-yesno .sm-cap {
+    min-width: 0;
+    height: calc(var(--t14) * 1.4);
+    padding: 0 0.4em;
+    font-size: var(--t12);
+  }
+}
 .sm-yesno .yes {
   background: rgba(214, 236, 240, 0.16);
 }
 .sm-yesno .no {
   box-shadow: inset 0 0 0 2px rgba(214, 236, 240, 0.35);
 }
-:is(.sm-place.loud, .tm-card) .yes {
+:is(.sm-place, .tm-card).loud .yes {
   color: #fff;
   background: var(--sm-ink);
 }
-:is(.sm-place.loud, .tm-card) .no {
+:is(.sm-place, .tm-card).loud .no {
   box-shadow: inset 0 0 0 2px var(--sm-ink);
 }
 

@@ -15,6 +15,12 @@ void main(){
   light=(sun*vec4(pos,1.)).xyz*.5+.5;
 }`
 
+/** What lies over the finished picture: its own colour, thin. */
+export const veil = `
+in vec3 C;
+out vec4 color;
+void main(){ color=vec4(C,.72); }`
+
 export const surface = `
 in vec3 P,N,C,light;
 flat in float S;

@@ -231,6 +231,10 @@
   left: var(--you);
   transform: translateX(-50%);
 }
+/* The number on your face comes first. */
+.sm-desk.alt .sm-stream > .sm-mood {
+  z-index: 24;
+}
 
 /* Nothing on it yet (StreamView.tsx Standby). */
 .sm-standby {
@@ -300,7 +304,7 @@
 .sm-live.dying .sm-chat-col {
   filter: grayscale(1) brightness(0.75);
 }
-.sm-live.dying :is(.sm-tile:not(.saves), .sm-place) {
+.sm-live.dying :is(.sm-tile:not(.saves), .sm-place, .sm-letter) {
   filter: grayscale(1) brightness(0.4);
 }
 .sm-last {
@@ -722,6 +726,7 @@
   place-items: center;
   box-shadow: inset 0 0 0 2px rgba(238, 243, 243, 0.45);
   color: var(--sm-text-2);
+  font-style: normal;
   transition: left 120ms var(--sm-ease), width 120ms var(--sm-ease);
 }
 .sm-lands i.it {
@@ -759,6 +764,18 @@
   font-size: var(--t20);
   text-shadow: 0 1px 10px #000;
 }
+.sm-carried .tm-passes {
+  margin: 14px 14px 0;
+}
+.sm-carried-you {
+  position: absolute;
+  z-index: 60;
+  height: var(--face);
+  aspect-ratio: 340 / 370;
+  transform: translate(-50%, -50%) rotate(-3deg) scale(0.8);
+  filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
 /* The one it would trade places with. */
 .sm-desk.dragging .sm-tile:hover,
 .sm-desk.dragging .sm-place:hover {
@@ -783,17 +800,17 @@
   color: #ff9d57;
 }
 
-/* Spin is gold only while the machine has the keys. */
-.sm-part.gacha:not(.focus) .gg-spin {
+/* Spin is gold only while the machine has the keys and nothing else is loud. */
+.sm-part.gacha:is(:not(.focus), .hushed) .gg-spin {
   color: #ffd98a;
   background: rgba(255, 200, 90, 0.14);
   box-shadow: inset 0 0 0 1px rgba(255, 210, 120, 0.35);
 }
-.sm-part.gacha:not(.focus) .gg-ten {
+.sm-part.gacha:is(:not(.focus), .hushed) .gg-ten {
   color: #ffb0df;
   background: rgba(255, 100, 190, 0.14);
   box-shadow: inset 0 0 0 1px rgba(255, 140, 210, 0.3);
 }
-.sm-part.gacha:not(.focus) .gg-spin::after {
+.sm-part.gacha:is(:not(.focus), .hushed) .gg-spin::after {
   display: none;
 }
