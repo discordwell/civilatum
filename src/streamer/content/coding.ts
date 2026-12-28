@@ -615,9 +615,9 @@ export const FIX_PROMPTS: FixPrompt[] = [
   xp('fuelBackwards', 'problem', 'short', 'the fuel goes up when I drive. DOWN. fix it'),
   xp('fuelBackwards', 'caps', 'short', 'GAS GOES DOWN WHEN YOU DRIVE. DOWN'),
   xp('fuelBackwards', 'problem', 'long', 'Okay, so I drove for two minutes, I never stopped, I never bought gas, ' +
-    'and the gas went up. Up. My tank is fuller than when I left. So the car makes gas now? If the car makes gas, ' +
-    "why am I stopping at gas stations, right? Gas goes down when you drive. That's the one rule of gas. " +
-    'Functionality guys, fix the gauge.'),
+    'and the gas went up. Up. My tank is fuller than when I left. So it makes gas now? If it makes gas, ' +
+    "why do I have a gauge, right? Gas goes down when you drive. That's the one rule of gas. " +
+    'Graphics guys, fix the gauge.'),
   xp('dogDriving', 'problem', 'short', "the dog is driving and dad's in the back. swap them"),
   xp('dogDriving', 'caps', 'short', 'DAD DRIVES. NOT THE DOG. DAD'),
   xp('dogDriving', 'problem', 'long', 'Okay, so I look in the car and the dog is driving. The dog is in the ' +
@@ -629,13 +629,13 @@ export const FIX_PROMPTS: FixPrompt[] = [
   xp('stopEverySecond', 'problem', 'long', 'Okay, so I answer the question. The bridge is out, I pick the river. It ' +
     "closes. One second later, the same question. I pick it again. One second later. Again. I can't drive, I'm just " +
     "answering the same question forever, like a captcha. One question per stop. You answer it, it's gone, you drive. " +
-    'Island guys, fix it.'),
-  xp('riverFloor', 'problem', 'short', 'the car drives on the river bed. water is water'),
+    'Graphics guys, fix it.'),
+  xp('riverFloor', 'problem', 'short', 'I drive on the river bed. water is water'),
   xp('riverFloor', 'caps', 'short', 'THE RIVER IS NOT A ROAD. WATER. IS. WATER'),
-  xp('riverFloor', 'problem', 'long', 'Okay, so I go into the river and the car just drives along the bottom. ' +
-    "Under the water. You can see the whole family through the water, chilling, like it's an aquarium. And then I " +
-    'come out on the other side like nothing happened. Water is water. The car should float, or get stuck, or ' +
-    'something. Not scuba. Island guys.'),
+  xp('riverFloor', 'problem', 'long', 'Okay, so I go into the river and it just drives along the bottom. ' +
+    "Under the water. You can see everything through the water, chilling, like it's an aquarium. And then I " +
+    'come out on the other side like nothing happened. Water is water. It should float, or get stuck, or ' +
+    'something. Not scuba. Graphics guys.'),
   xp('cargoYeet', 'problem', 'short', 'the cargo flies out at the first bump. strap it'),
   xp('cargoYeet', 'caps', 'short', 'STRAP. THE. CARGO. STRAP IT DOWN'),
   xp('cargoYeet', 'problem', 'long', 'Okay, so I packed for a full minute. A full minute. Gas, tape, snacks, the ' +
@@ -1452,7 +1452,7 @@ export const FIX_REPLIES: FixReply[] = [
   fx('dogDriving', false, 'Reopened. Dad drives until a stop; then the dog gets back in first. Fixing stops.'),
   fx('stopEverySecond', true, 'Fixed: the question reopened every second. One per stop.'),
   fx('stopEverySecond', false, 'Reopened. One question per stop, except the river, which still loops. Fixing the river.'),
-  fx('riverFloor', true, 'Fixed: the river had no water volume. The car floats and slows to 20%.'),
+  fx('riverFloor', true, 'Fixed: the river had no water volume. It floats and slows to 20%.'),
   fx('riverFloor', false, 'Reopened. The first river works. The second still has a floor. Fixing the second.'),
   fx('cargoYeet', true, "Fixed: cargo had no straps. It's strapped to the trunk and the roof rack."),
   fx('cargoYeet', false, 'Reopened. The trunk holds; the roof rack still throws its cargo. Strapping the rack.'),
@@ -1916,15 +1916,11 @@ export const PERMISSIONS: PermissionPrompt[] = [
 export const IDLE_QUESTIONS: string[] = [
   'Should I proceed?',
   'Shall I proceed, or would you like a summary first?',
-  "Want the road's sections shorter, so the landscape changes more often?",
-  'Two lanes or one?',
-  'Should I start on the storm, or keep polishing the car?',
-  "Which of the 4 horns should I keep? I haven't listened to them.",
-  'Should the dog have a seatbelt?',
   'Ready for the next ticket when you are.',
   "I've finished. Is it fun? I can't tell from here.",
-  'Before I continue: is Grandma allowed on the roof, ever?',
-  'Do you want the TV to do something, or is that the joke?',
+  'Is it supposed to do that?',
+  'Do you want to look at it, or shall I tell you about it?',
+  'Should I test it, or is that your job?',
   'Still here. Still waiting. No rush.',
 ]
 

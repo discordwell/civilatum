@@ -1448,40 +1448,22 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
   },
 
   trailWest: {
-    firstLook: [
-      'OOOO THE FAMILY',
-      'oregon trail at home',
-      'grandma is here LOL',
-      'the prairie Cinema',
-      'they have faces OOOO',
-      'road trip OOOO',
-    ],
-    goal: ['MADE IT', 'family survived OOOO', 'W dad', 'EZ', 'third stop OOOO', 'Cinema'],
-    hyped: [
-      'TAKE THE SHALLOWS',
-      'DETOUR',
-      'feed the kid',
-      'save grandma',
-      'OOOO',
-      'the river MONKA',
-      'GO WEST',
-      'NAHH',
-      'Cinema',
-    ],
+    firstLook: ['oregon trail at home', 'its from 1985', 'THE PIXELS LOL', 'OOOO THE WAGON', 'my school had this', 'Cinema'],
+    goal: ['MADE IT', 'nobody died of anything', 'W oxen', 'EZ', 'third stop OOOO', 'Cinema'],
+    hyped: ['TAKE THE SHALLOWS', 'DETOUR', 'OOOO', 'the river MONKA', 'GO WEST', 'NAHH', 'FASTER OXEN', 'Cinema'],
     fine: [
       'take the detour',
       'snacks are low',
       'mhm',
-      'dad is driving LOL',
       'check the fuel',
+      'why does a wagon have fuel',
       'LO',
       'pick 2',
       'Concerned',
       '@{ch} take the detour',
-      'where is the dog?',
     ],
     bored: ['its just a road', 'FASTER', 'are we there yet', 'Wokege', 'long road', 'zzz'],
-    leaving: ['o7', 'the family is bored too', 'im out', 'Aware'],
+    leaving: ['o7', 'died of boredom', 'im out', 'Aware'],
   },
 
   lastExit: {
@@ -1826,7 +1808,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   fuelBackwards: [
     'infinite gas',
     'fuel going up LOL',
-    'the car makes gas',
+    'it makes gas',
     'dont fix it',
     'free gas',
     'mhm',
@@ -1845,7 +1827,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'who gave the dog the keys?',
   ],
   stopEverySecond: ['another popup', 'CLOSE IT', 'popup hell', 'LOL', 'the bridge is out again', 'HUH', 'NAHH'],
-  riverFloor: ['underwater car', 'they can breathe??', 'NAHH', 'scuba family', 'LOL', 'Concerned', 'HUH'],
+  riverFloor: ['we are underwater', 'who can breathe down there', 'NAHH', 'scuba DLC', 'LOL', 'Concerned', 'HUH'],
   cargoYeet: ['YEET', 'there goes the TV', 'packing was pointless', 'the stuff left', 'LOL', 'Degloved', 'NAHH'],
   fogWall: [
     'is my stream frozen',

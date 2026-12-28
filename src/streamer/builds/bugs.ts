@@ -14,7 +14,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.4,
     words: ['fuel', 'gas', 'tank', 'petrol', 'infinite'],
-    chat: ['infinite gas glitch', 'the car makes gas now', 'dont tell anyone, its a feature'],
     shows: 'the fuel gauge fills up as you drive, on past 100%',
   },
   stopEverySecond: {
@@ -25,7 +24,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.6,
     words: ['card', 'popup', 'pop up', 'stop', 'again', 'keeps opening'],
-    chat: ['the question is back', 'are we there yet (we are not)', 'popup simulator', 'close it CLOSE IT'],
     shows: 'after you answer a stop card it opens again every second, so the car never leaves the stop',
   },
   riverFloor: {
@@ -36,7 +34,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['river', 'water', 'underwater', 'submarine', 'bed', 'swim'],
-    chat: ['submarine dlc', 'the family is breathing water', 'finding nemo speedrun', 'its a boat now'],
     shows: 'the river is not solid; the wagon drives along the bottom, under water',
   },
 
@@ -49,7 +46,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.9,
     words: ['fall', 'through', 'ground', 'floor', 'void', 'clip', 'sink', 'under the map'],
-    chat: ['CAR IN THE SHADOW REALM', 'bro found the backrooms', 'floor is optional', 'gravity dlc not installed'],
     shows: 'every 8 s the floor stops existing under the car for 1.5 s; it drops into the void and respawns falling from the sky',
   },
   wheelsOff: {
@@ -60,7 +56,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 1,
     words: ['wheel', 'tire', 'tyre', 'fell off', 'came off', 'detach'],
-    chat: ['THE WHEELS LMAOOO', 'wheels said im out', 'free range wheels', 'its a sled now'],
     shows: 'the first time the car passes 9 m/s or lands hard, all four wheels fly off and roll away; the body scrapes at 4 m/s',
   },
   hornStuck: {
@@ -71,7 +66,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.6,
     words: ['horn', 'honk', 'beep'],
-    chat: ['HONK HONK HONK', 'my ears', 'the horn is the main character', 'turn it off turn it off'],
     shows: 'the horn sounds the whole playtest, with a HONK bubble over the car',
   },
   steerInverted: {
@@ -82,7 +76,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.5,
     words: ['steer', 'backward', 'invert', 'wrong way', 'left is right', 'turning wrong'],
-    chat: ['left is right now', 'australian controls', 'he cant drive', 'skill issue or bug?'],
     shows: 'left steers right and right steers left',
   },
   cameraStuck: {
@@ -93,7 +86,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.6,
     words: ['camera', 'follow', 'tiny', 'far away', 'where is the car', 'cant see the car', "can't see the car"],
-    chat: ['bro is driving into the horizon', 'camera took a coffee break', 'where did the car go', 'drive safe little guy o7'],
     shows: 'the camera stays at the spawn while the car drives off into the distance',
   },
   reverseOnly: {
@@ -104,7 +96,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.7,
     words: ['reverse', 'backwards', 'back up', 'goes back', 'wrong direction'],
-    chat: ['moonwalk mode', 'car is shy', 'beep beep beep (reversing)', 'it only knows retreat'],
     shows: 'the throttle drives the car backwards',
   },
   hugeCar: {
@@ -115,7 +106,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['huge', 'giant', 'big', 'massive', 'size', 'scale'],
-    chat: ['THE CAR IS A BUILDING', 'kaiju car', 'cones are ants now', 'he scaled it by 8 lmao'],
     shows: 'the car is drawn eight times too big while it collides like a normal car, so it clips through everything',
   },
 
@@ -128,7 +118,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.5,
     words: ['gate', 'checkpoint', 'order', 'counter', '3/3', 'lap'],
-    chat: ['GATE 3/3 after one gate', 'speedrun strats', 'the lap is a lie', 'math is hard'],
     shows: 'after the first gate the counter says 3/3 and the next gate is picked at random, so the lap never finishes',
   },
   iceRoad: {
@@ -139,7 +128,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.7,
     words: ['ice', 'slippery', 'slide', 'sliding', 'drift', 'grip', 'skate'],
-    chat: ['holiday on ice', 'tokyo drift', 'no grip no problem', 'he is skating'],
     shows: 'paved ground has no grip, so the car slides sideways forever',
   },
   treeTrampoline: {
@@ -150,7 +138,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.9,
     words: ['tree', 'trampoline', 'launch', 'yeet', 'bounce off'],
-    chat: ['TREE YEET', 'nature said no', 'the trees are springs', 'certified bounce house'],
     shows: 'touching a tree launches the car 30 m into the air',
   },
   timerHours: {
@@ -161,7 +148,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.4,
     words: ['timer', 'clock', 'hours', 'time is wrong'],
-    chat: ['0:00:00:41 h', 'lap time in geological units', 'who wrote this timer', 'h???'],
     shows: 'the timer reads like "0:00:00:41 h"',
   },
   cloudsFall: {
@@ -172,7 +158,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['cloud', 'sky', 'falling', 'fell from the sky'],
-    chat: ['the sky is falling', 'cloud on the road', 'weather update: heavy clouds', 'chicken little was right'],
     shows: 'cloud blocks drop out of the sky onto the course one by one and stay there',
   },
 
@@ -185,7 +170,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 1,
     words: ['bounce', 'boing', 'higher', 'moon', 'orbit'],
-    chat: ['TO THE MOON', 'nasa hire this car', 'bounce 5 is going to orbit', 'flubber physics'],
     shows: 'a landing keeps twice its impact speed, so bounces double until the car leaves the atmosphere',
   },
   gravityQuits: {
@@ -196,7 +180,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.8,
     words: ['gravity', 'float', 'floating', 'flying', 'fly away', 'hover'],
-    chat: ['he ascended', 'car got raptured', 'bye car o7', 'gravity rage quit'],
     shows: 'after the first landed flip, the next jump floats away upward',
   },
   spinForever: {
@@ -207,7 +190,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.7,
     words: ['spin', 'spinning', 'beyblade', 'dizzy', 'circles'],
-    chat: ['BEYBLADE', 'let it rip', 'car is a fidget spinner', 'im dizzy watching'],
     shows: 'after a trick the car spins on the ground like a top and drives in circles',
   },
   scoreNegative: {
@@ -218,7 +200,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.5,
     words: ['score', 'points', 'negative', 'minus'],
-    chat: ['-500', 'he is in debt', 'tricks are taxed', 'score went down lol'],
     shows: 'trick points are subtracted',
   },
   everythingKickflip: {
@@ -229,7 +210,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.6,
     words: ['kickflip', 'trick name', 'name is wrong', 'every trick'],
-    chat: ['KICKFLIP', 'that was not a kickflip', 'the car skateboards now', 'kickflip any%'],
     shows: 'every trick is announced as "Kickflip"',
   },
   landingExplodes: {
@@ -240,7 +220,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.9,
     words: ['explode', 'explodes', 'boom', 'pieces', 'fell apart', 'blew up'],
-    chat: ['KABOOM', 'lego car moment', 'it reassembled??', 'michael bay physics'],
     shows: 'on landing the car bursts into its parts, which fly back together a second later',
   },
 
@@ -253,7 +232,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['cube', 'block', 'grey', 'gray', 'placeholder'],
-    chat: ['grandma is a cube', 'family is placeholder art', 'a human is 4 blocks', 'cube family'],
     shows: 'each family member is one grey placeholder cube that sticks out through the roof',
   },
   grandmaRoof: {
@@ -264,7 +242,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 1,
     words: ['grandma', 'roof', 't-pose', 'tpose', 't pose', 'on top'],
-    chat: ['GRANDMA ON THE ROOF', 'she is asserting dominance', 'grandma tpose speedrun', 'most stable family member'],
     shows: 'Grandma T-poses on the roof; the first big bounce throws her off and she is left behind, waving',
   },
   dogDriving: {
@@ -275,7 +252,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.9,
     words: ['dog', 'driving', 'driver', 'who is driving', 'puppy'],
-    chat: ['THE DOG IS DRIVING', 'good boy behind the wheel', 'dad got demoted', 'licensed and bonded'],
     shows: "the dog drives, paws on the wheel and head out of the window, and Dad rides in the back",
   },
   cargoYeet: {
@@ -286,7 +262,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.9,
     words: ['cargo', 'stuff', 'luggage', 'bags', 'trunk', 'flew out', 'items'],
-    chat: ['YEET', 'there goes the tent', 'packing was pointless', 'the suitcase has places to be'],
     shows: 'after 2.5 s of driving or the first hard landing, everything packed flies out the back',
   },
   familyInTrunk: {
@@ -297,7 +272,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.9,
     words: ['family', 'trunk', 'seats', 'packed', 'luggage'],
-    chat: ['family members go in the seats', 'grandma is cargo now', 'call cps', 'efficient packing tbh'],
     shows: 'the family appears as cargo in the trunk grid and rides on the roof rack; the seats are empty',
   },
   tapeBall: {
@@ -308,7 +282,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['tape', 'duct', 'repair', 'ball', 'wrapped'],
-    chat: ['flex tape car', 'its held together by hope', 'mummy car', 'that is a lot of tape'],
     shows: 'each repair wraps three bands of grey tape round the car, so two repairs make it a ball of tape',
   },
   fogWall: {
@@ -319,7 +292,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.4,
     words: ['fog', 'cant see', "can't see", 'grey screen', 'mist', 'white'],
-    chat: ['silent hill at home', 'is my stream frozen', 'driving by vibes only'],
     shows: 'fog closes in from 1 to 11 m, so the screen is nearly all grey',
   },
   stormAhead: {
@@ -330,7 +302,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.6,
     words: ['storm', 'ahead', 'in front', 'wrong side', 'coming at'],
-    chat: ['the storm took a shortcut', 'its coming from the front??', 'reverse uno storm', 'u turn u turn'],
     shows: 'the storm starts ahead of the car and drives toward it',
   },
   rainUp: {
@@ -341,7 +312,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.5,
     words: ['rain', 'upward', 'rising', 'going up', 'drops'],
-    chat: ['rain is going home', 'reverse rain', 'the sky is drinking', 'tenet weather'],
     shows: 'the rain rises from the ground into the sky',
   },
 
@@ -354,7 +324,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 1,
     words: ['cube', 'square', 'block', 'minecraft', 'corners', 'not round'],
-    chat: ['IT IS A CUBE', 'square cheese', 'thud thud thud'],
     shows: 'the cheese is a cube, and rolls anyway',
   },
   cheeseShrinks: {
@@ -365,7 +334,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.9,
     words: ['shrink', 'smaller', 'tiny', 'too small', 'coin'],
-    chat: ['its getting smaller', 'who is eating it'],
     shows: 'the cheese gets smaller as it rolls, until the mouse stands on a coin',
   },
   mouseMissing: {
@@ -376,7 +344,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.9,
     words: ['missing', 'nobody', 'no mouse', 'where is the mouse', "where's the mouse", 'invisible', 'empty', 'gone'],
-    chat: ['where is the mouse', 'the cheese drives itself', 'MOUSE IS MISSING'],
     shows: 'a wheel with nobody on it',
   },
   mouseWalks: {
@@ -387,7 +354,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.9,
     words: ['walk', 'walking', 'on foot', 'got off', 'gets off', 'left the cheese', 'left the wheel'],
-    chat: ['he just walks', 'mouse said no', 'walking simulator'],
     shows: 'the mouse gets off, leaves the wheel where it is, and walks',
   },
   mouseGiant: {
@@ -398,7 +364,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['giant', 'huge', 'too big', 'massive', 'big mouse'],
-    chat: ['BIG MOUSE', 'thats a capybara'],
     shows: 'the mouse is far too big for the cheese',
   },
   cannotFall: {
@@ -409,7 +374,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.4,
     words: ['cannot fall', "can't fall", 'cant fall', 'never falls', 'sideways', 'glued'],
-    chat: ['fall already', 'this is so safe'],
     shows: 'the wheel leans flat on its side and never falls',
   },
   tipsAlone: {
@@ -420,7 +384,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.7,
     words: ['tips', 'tipped', 'falls over', 'fell over', 'standing still', 'by itself'],
-    chat: ['it just fell', 'he did nothing'],
     shows: 'the wheel falls over while it stands still',
   },
   jumpGone: {
@@ -431,7 +394,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.6,
     words: ['no jump', "can't jump", 'cant jump', 'jump is gone', "doesn't jump", 'removed the jump'],
-    chat: ['where is the jump', 'he deleted jumping'],
     shows: 'Space does nothing, and a sign says the jump was removed',
   },
   moonJump: {
@@ -442,7 +404,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.9,
     words: ['moon', 'space', 'orbit', 'too high', 'flying', 'floats'],
-    chat: ['cheese moon', 'bye mouse'],
     shows: 'a jump goes up, and up',
   },
   flamingos: {
@@ -453,7 +414,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.9,
     words: ['flamingo', 'pink', 'birds', 'decorated'],
-    chat: ['FLAMINGOS', 'why is it pink'],
     shows: 'plastic flamingos stand on everything',
   },
   carLoose: {
@@ -464,7 +424,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.8,
     words: ['car', 'old game', 'driving about', 'who is driving'],
-    chat: ['THE CAR', 'he deleted the car btw'],
     shows: "the old car game's car drives about on the Heap",
   },
   controlsFlip: {
@@ -475,7 +434,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.6,
     words: ['left is right', 'flipped', 'reversed', 'backwards', 'controls', 'inverted'],
-    chat: ['left is right', 'skill issue or bug'],
     shows: 'the camera swings round, and left is right',
   },
   cameraInside: {
@@ -486,7 +444,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.7,
     words: ['inside', 'in the cheese', 'camera', "can't see", 'cant see', 'yellow'],
-    chat: ['we live in the cheese', 'cheese cam'],
     shows: 'the camera is inside the cheese',
   },
   squeakLoop: {
@@ -497,7 +454,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'cosmetic',
     fun: 0.6,
     words: ['squeak', 'squeaking', 'loop', 'noise', 'make it stop'],
-    chat: ['squeak squeak squeak', 'my ears'],
     shows: "one squeak plays for ever, and the mouse's mouth goes with it",
   },
   oldBuildOpens: {
@@ -508,7 +464,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'major',
     fun: 0.8,
     words: ['car game', 'wrong game', 'old game', 'old build'],
-    chat: ['wrong game', 'the car game is back'],
     shows: 'Play opens CAR GAME (1) for a few seconds',
   },
   pauseSoftlock: {
@@ -519,7 +474,6 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.5,
     words: ['pause', 'stuck', 'frozen', 'locked', "won't move", 'wont move', "can't move", 'cant move', 'softlock'],
-    chat: ['softlocked', 'unplayable (affectionate)'],
     shows: 'the pause menu opens and never closes',
   },
 }

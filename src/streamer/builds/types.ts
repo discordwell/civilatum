@@ -121,8 +121,6 @@ export interface BugDef {
   fun: number
   /** Lower-case stems that name the bug when said aloud or typed ("horn", "honk"). */
   words: readonly string[]
-  /** What chat posts when it shows; the stream picks one with its own dice. */
-  chat: readonly string[]
   /** What the engine does when the switch is on, in one line. */
   shows: string
 }
