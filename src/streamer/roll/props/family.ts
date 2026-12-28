@@ -177,7 +177,8 @@ export function stationWagon(s: Sink, f = WORLD, rolling = 0) {
   }
   const roof = at(f, [0, 0, -extra / 2])
   block(s, at(roof, [-1, 5.816, -0.45]), [3.006, 0.166, 1.458 + extra / 2], white, 0.116)
-  box(s, at(roof, [-1, 5.7, -0.463]), [2.97, 0.068, 1.473 + extra / 2], teal)
+  // A block, too: bent round the mountain, a box would split along the other diagonal and come up through the white.
+  block(s, at(roof, [-1, 5.7, -0.463]), [2.97, 0.068, 1.473 + extra / 2], teal, 0)
   // The remnants of the roof rack.
   for (const z of [-1.64, -0.126]) {
     for (const x of [-3.31, 1.32]) line(s, f, [x, 5.93, z], [x, 6.23, z], 0.074, ink)

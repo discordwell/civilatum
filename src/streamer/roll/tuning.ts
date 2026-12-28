@@ -13,8 +13,9 @@ export const T = {
   // Rolling: `run` is the top speed where the way runs down, `fade` how slowly what it gathered there goes, and `settle`
   // what the rail gave.
   reverse: 2.7, push: 3.45, brake: 6.9, coast: 2.75, railSpeed: 8.8, run: 5.2, fade: 0.35, settle: 2.2, steep: -0.12, slide: 0.35,
-  // Jumping. `early` before a thunk Space waits for it, `window` after it the jump still flies.
-  gravity: 15.8, hop: 4.25, full: 8.35, thunk: 3.55, window: 0.16, early: 0.17, grace: 0.16, lip: 0.29, mercy: 0.9,
+  // Jumping. `early` before a thunk Space waits for it, `window` after it the jump still flies. A gap he has missed twice helps a
+  // jump that begins at most `again` metres before it, and its far side catches him `mercy` further out.
+  gravity: 15.8, hop: 4.25, full: 8.35, thunk: 3.55, window: 0.16, early: 0.17, grace: 0.16, lip: 0.29, mercy: 0.9, again: 3,
   carry: { from: 2, push: 8, to: 3.4 },
   // A wheel rolls up `climb`; what is higher stops it, `front` before its middle is there, and it bounces back this fast.
   climb: 0.32, front: 0.6, bump: 0.12, bonk: 3.1,

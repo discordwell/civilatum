@@ -78,11 +78,19 @@ function slip(s: State) {
   begin(s, long ? 'well' : 'slip')
 }
 
+/** How often he has fallen into the gap he is over, or comes to within `near` metres, and that gap. */
+function missed(s: State, near = 0) {
+  const c = courseOf(s)
+  const gap = c.gaps.find((g) => s.x > g.from - near && s.x < g.to)
+  return { gap, times: gap ? s.misses[c.gaps.indexOf(gap)] : 0 }
+}
+
 function leave(s: State, thunk: boolean) {
+  const c = courseOf(s)
   const feel = Math.sqrt(s.feel.jump / 2.2) * slow(s)
   s.boost = thunk
   s.vy = (T.hop + (T.full - T.hop) * s.charge + (thunk ? T.thunk : 0)) * feel
-    + Math.max(0, slope(courseOf(s), s.x) * s.speed * 0.5)
+    + Math.max(0, slope(c, s.x) * s.speed * 0.5)
   lift(s)
   s.launch = s.tick
   s.jumping = true
@@ -90,6 +98,12 @@ function leave(s: State, thunk: boolean) {
   s.charge = 0
   // Thrown back by something and still pushing: the jump goes at it, whenever it comes.
   if (s.tick - s.stopped < 120 && s.still === 0) s.speed = Math.max(s.speed, T.carry.from)
+  // The third time at a gap he jumps as high as it takes, however short he crouched.
+  const { gap, times } = missed(s, T.again)
+  if (gap && times >= 2) {
+    const time = (gap.to + 0.4 - s.x) / Math.max(s.speed, T.carry.from)
+    s.vy = Math.max(s.vy, Math.min((floor(c, gap.to) - s.height) / time + (weight(s) * time) / 2, (T.full + T.thunk) * slow(s)))
+  }
   if (!thunk) return
   s.thunkJumps++
   record(s, 'thunk', 4, 1)
@@ -254,8 +268,10 @@ function roll(s: State, i: Input) {
   if (walking) s.z = 0
   if (s.fall) return
 
-  // Space crouches; letting go jumps, on the ground or a blink after it. In the air it is only held.
-  if (i.jump) s.charge = clamp(s.charge + dt / feel.crouch)
+  // Space crouches; letting go jumps, on the ground or a blink after it. In the air it is only held. Over a gap he has fallen
+  // into before, it lets go by itself while there is still time.
+  const last = s.charge > 0 && !s.jumping && s.air > T.grace - dt && s.air <= T.grace && missed(s).times > 0
+  if (i.jump && !last) s.charge = clamp(s.charge + dt / feel.crouch)
   else if (s.charge > 0) {
     if (!s.jumping && s.air <= T.grace) letGo(s)
     else s.letGo = s.tick
