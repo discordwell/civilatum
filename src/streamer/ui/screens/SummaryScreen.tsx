@@ -88,7 +88,7 @@ export function turnLine(s: GameState): string {
   })
 }
 
-/** The day in figures, under the money on the slip: what was talked, faced, answered and missed. */
+/** The day in figures, under the money on the slip: what was talked, faced, answered and missed. A first day is no school report. */
 export function facts(s: GameState): [label: string, value: string][] {
   const F = DAY_RECEIPT.facts
   const g = s.guests.today
@@ -96,13 +96,14 @@ export function facts(s: GameState): [label: string, value: string][] {
   const v = s.senses.today
   const { cues, nailed } = s.lights.today
   const silent = Math.round(s.audience.today.silenceFans)
+  const first = dayOne(s)
   const of = (n: number, all: number): string => fill(F.of, { n, all })
   const out: [string, string | false][] = [
-    [F.talk, `${v.liveSec > 0 ? Math.round((v.talkSec / v.liveSec) * 100) : 0}%`],
-    [F.deadAir, `${Math.round(v.deadAirSec)} S`],
+    [F.talk, !first && `${v.liveSec > 0 ? Math.round((v.talkSec / v.liveSec) * 100) : 0}%`],
+    [F.deadAir, !first && `${Math.round(v.deadAirSec)} S`],
     // (user, 2026-12-15: "You'll start losing followers")
-    [F.silence, silent > 0 && signed(-silent)],
-    [F.face, cues > 0 && of(nailed, cues)],
+    [F.silence, !first && silent > 0 && signed(-silent)],
+    [F.face, !first && cues > 0 && of(nailed, cues)],
     [F.mail, box.lapsed > 0 && String(box.lapsed)],
     [F.deals, box.dealsDone + box.dealsMissed > 0 && of(box.dealsDone, box.dealsDone + box.dealsMissed)],
     [F.guest, g.visitSec > 0 && of(g.answered, g.lines)],
