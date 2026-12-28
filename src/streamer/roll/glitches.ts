@@ -1,11 +1,12 @@
-import { add, atIn, box, FLOATS, hex, mix3, Sink, stamp, turned, within, WORLD, type Frame, type V3 } from '../deadwatch/ending/mesh'
+import { add, atIn, box, FLOATS, hex, mix3, Sink, stamp, sub, turned, within, WORLD, type Frame, type V3 } from '../deadwatch/ending/mesh'
 import { cheese, spin } from './cheese'
 import { courseOf, slope, STEEP, tilt } from './course'
 import { dip } from './engine'
+import { holds } from './faults'
 import { clamp, ease, mix, TAU } from './math'
 import { point } from './model'
-import { figure, headOf } from './mouse'
-import { riding, toward, type Pose } from './pose'
+import { bodyOf, figure, headOf } from './mouse'
+import { EYE, riding, toward, type Pose } from './pose'
 import { flamingo, missingMouse, missingText } from './props/bugs'
 import { trembles } from './rider'
 import { has } from './state'
@@ -18,7 +19,8 @@ import { STUFF, type Bug, type State } from './types'
 // lie, how big they are, and what is drawn in their places. litter.ts has what the bugs leave lying about, glitcheye.ts what
 // they do to the eye.
 
-const HIS: readonly Bug[] = ['cubeWheel', 'cheeseShrinks', 'mouseMissing', 'mouseWalks', 'mouseGiant', 'cannotFall', 'tipsAlone', 'flamingos']
+const HIS: readonly Bug[] = ['cubeWheel', 'cheeseShrinks', 'mouseMissing', 'mouseWalks', 'mouseGiant', 'cannotFall', 'tipsAlone', 'flamingos',
+  'jumpGone']
 const GIANT = 2.6
 const ink = hex(0x302035)
 
@@ -34,6 +36,15 @@ const board = (...text: string[]) => made((m) => {
 })
 const missing = board('MOUSE IS', 'MISSING')
 const still = board('STILL', 'MISSING')
+/** What he holds up when he cannot jump, his paw at its foot; and what he holds up every time after that. */
+const WIDE: V3 = [1.26, 0.92, 1]
+const placard = (size: number, ...text: string[]) => made((m) => {
+  stamp(m, made((k) => missingMouse(k)), WORLD, WIDE)
+  box(m, at(WORLD, [0, -0.2, -0.056]), [0.13, 0.24, 0.089], hex(0x8a5433))
+  write(m, at(WORLD, [0, missingText[1] * WIDE[1], missingText[2] + 0.02]), text, size, ink, 0.45, 8.2)
+})
+const sorry = placard(0.051, 'removed the jump,', 'could not make it.', 'claude')
+const again = placard(0.074, 'still removed.', 'claude')
 /** A cube of cheese: wax on the four sides it rolls on, and a face like the wheel's on the other two. */
 const cube = made((m) => {
   const R = 0.84
@@ -69,6 +80,9 @@ function tumbled(s: State, angle: number) {
 
 /** How much higher his head is than it should be (effects.ts). */
 export const taller = (s: State) => (has(s, 'mouseGiant') ? 1.95 * (GIANT - 1) - 0.95 : 0) - 2 * (1 - s.radius)
+
+/** A place on him, on a giant where it has got to. */
+export const grownTo = (s: State, foot: Frame, p: V3): V3 => has(s, 'mouseGiant') ? add(foot.o, sub(p, foot.o), GIANT) : p
 
 /** Where the two of them are: he stands in `foot`. */
 interface Both { wheel: Frame; angle: number; foot: Frame }
@@ -152,6 +166,18 @@ function him(m: Sink, s: State, foot: Frame, pose: Pose) {
       Math.sin(s.tick * 0.3 - i) * 0.09 + s.lean * 0.3), 0.4 - i * 0.03)
   }
   if (has(s, 'mouseGiant')) grown(m, from, foot.o, GIANT)
+  placards(m, s, foot, pose)
+}
+
+/** There is no jump. He holds up a sign and looks at you, and holds it upright when he lies. Whoever is only a sign himself has
+ * it on top. */
+function placards(m: Sink, s: State, foot: Frame, pose: Pose) {
+  const up = holds(s)
+  if (up <= 0.01) return
+  const paw = has(s, 'mouseMissing') ? atIn(foot, [0, 2.3, -0.1]) : atIn(bodyOf(foot, pose), pose.hands[0])
+  const o = grownTo(s, foot, paw)
+  const stick = laid(s) > 0.2 ? turned(o, courseOf(s).shape.bearing(s.x)) : { ...foot, o }
+  stamp(m, s.odd.told ? again : sorry, at(stick, [0, 0, 0], -0.34, 0, 0.05 * Math.sin(s.tick * 0.21)), up)
 }
 
 /** Asleep on his side: three Zs go up from him, one after the other. */
@@ -185,6 +211,8 @@ export function glitched(m: Sink, s: State): boolean {
   const asleep = fainted ? flat > 0.5 : lies && s.odd.flat > 0.8
   const pose = fell ? fell.pose : riding(lies ? { ...s, lean: 0, speed: 0, still: 0 } : s.loose ? { ...s, lean: 0, still: Math.min(s.still, 5.9) } : s)
   if (asleep) toward(pose, 1, { shut: 1, wide: 0, mouth: 0 })
+  const up = clamp(holds(s))
+  if (up) toward(pose, up, { hands: [[0.3, 0.62, -0.95], pose.hands[1]], ...(lies || s.peril ? {} : { yaw: -1.2, roll: 0, ...EYE, shut: 0.35 }) })
   him(m, s, foot, pose)
   if (lies && s.odd.flat > 1.2 && !s.fall) snores(m, s, foot)
   return true

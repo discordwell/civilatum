@@ -30,8 +30,8 @@ export const ramps: Part = {
     ducks: { draw(m, _f, t, _l, s, _look, distant = false, eye) {
       const level = Number(distant)
       const x = t.x + t.long / 2
-      const f = stand(courseOf(s), x, 0.56, t.z - 0.46, -0.28)
-      box(m, at(f, [0, -0.19, 0]), [2.95, 0.19, 1], hex(0xffe3a3))
+      const seat = (i: number) => stand(courseOf(s), x + (i - 1) * 1.87, 0.56, t.z - 0.46, -0.28)
+      const f = seat(1)
       const age = s.jury ? (s.tick - s.jury.tick) / 60 : 99
       // He is going down: they hang the marks over the edge to him, one beside the other as we see them.
       const fell = !!s.jury && s.falls[s.falls.length - 1]?.tick === s.jury.tick
@@ -43,9 +43,10 @@ export const ramps: Part = {
       const clear = 1.3 - 0.85 * Math.abs(dot(f.z, towards))
       const fan = fell ? Math.max(0, 1.22 - Math.abs(apart)) * Math.sign(apart) : 0
       for (let i = 0; i < 3; i++) {
-        const up = ease((age - i * 0.044) / 0.17) * (1 - ease((age - (fell ? 2.4 : 2)) / 0.21))
+        const up = ease((age - i * 0.044) / 0.17) * (1 - ease((age - 2.4) / 0.21))
         const look = Math.atan2(3.1 + s.z, s.x - x - (i - 1) * 1.87)
-        const d = at(f, [(i - 1) * 1.87, 0, 0])
+        const d = seat(i)
+        box(m, at(d, [0, -0.19, 0]), [0.98, 0.19, 1], hex(0xffe3a3))
         toy(m, bodies[level] ??= model(duckBody, distant), d, 0.74)
         const head = at(d, [0.195, 0.94, 0.19], 0.28 - look, (i - 1) * 0.11, 0.085 + up * 0.14)
         toy(m, heads[level][i] ??= model(q => duckHead(q, undefined, i), distant), head, 0.74)

@@ -394,7 +394,7 @@ export const BUGS: Record<BugId, BugDef> = {
     severity: 'blocker',
     fun: 0.6,
     words: ['no jump', "can't jump", 'cant jump', 'jump is gone', "doesn't jump", 'removed the jump', 'plank', 'sign'],
-    shows: 'planks lie over every gap, Space does nothing, and a sign says that Claude removed the jump',
+    shows: 'Space does nothing: the mouse holds up a sign that Claude removed the jump, and planks lie over every gap',
   },
   moonJump: {
     id: 'moonJump',

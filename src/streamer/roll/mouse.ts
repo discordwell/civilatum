@@ -36,7 +36,7 @@ function tail(m: Sink, body: Frame, p: Pose, tick: number) {
   tube(m, along(points, u => 0.067 - u * 0.039, [0, 0, 1]), { c: pink, segs: 7 })
 }
 
-const bodyOf = (foot: Frame, p: Pose) => local(foot, [p.fore, p.up - p.coil * 0.21, 0], p.yaw, p.side, p.roll)
+export const bodyOf = (foot: Frame, p: Pose) => local(foot, [p.fore, p.up - p.coil * 0.21, 0], p.yaw, p.side, p.roll)
 /** Where his head is, and which way it looks. */
 export const headOf = (foot: Frame, p: Pose) => local(bodyOf(foot, p), [0.142, 0.582 - 0.334 * p.coil, 0], p.turn, p.cock, p.nod)
 

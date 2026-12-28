@@ -82,6 +82,8 @@ export interface Thing {
   tops?: readonly (readonly [number, number])[]
   /** It has a roof, [metres over the way, metres from x]: whoever jumps under it hits his helmet. */
   roof?: readonly [high: number, long: number]
+  /** A gust: how hard it pushes, 1 when left out (T.gust.push). */
+  hard?: number
   /** Which of several: 'door', 'ladder', 'sign' or 'surf' of the tower's boards. */
   look?: string
 }
@@ -171,9 +173,9 @@ export type MomentKind =
   // the bugs', all of weight 1 (bugs of State.odd):
   | 'pop' // cheeseShrinks: it has its size again
   | 'quake' // mouseGiant comes down
-  | 'flop' // cannotFall: flat on its face, the one side or the other
+  | 'flop' // cannotFall: flat on its face, the one side or the other; and the green cube when he touches it
   | 'timber' // tipsAlone: it keels over; and `land` as it lies there
-  | 'nope' // jumpGone: Space came up, and the sign with it
+  | 'nope' // jumpGone: Space came up, and he holds up the sign
   | 'moon' // moonJump: off he goes
   | 'squeak' // a flamingo is hit
   | 'whip' // controlsFlip: the picture rolls over, or back
@@ -207,9 +209,9 @@ export interface Odd {
   stood: number
   faint: number | null
   side: 1 | -1
-  /** jumpGone: the tick Space last came up for nothing, and where. */
+  /** jumpGone: the tick Space last came up for nothing, and whether that was not the first time. */
   nope: number
-  nopeAt: number
+  told: boolean
   /** moonJump: he is up there, until he lands; from what height; and how far the wheel is turned out of its place till then. */
   moon: boolean
   from: number

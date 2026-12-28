@@ -62,7 +62,8 @@ const heap: Thing[] = [
   { ...plan, kind: 'rail', x: 103.2, long: 15.6, z: -1.2, wide: 0.66, tops: [[0, 2.55], [5, 2.45], [10, 1.35], [15.6, 0]] },
   cone(106.4, 0.9), cone(109.3, 1.6), cone(112.2, 0.1), cone(114.8, 1.2),
   // the ramps
-  { ...plan, kind: 'ducks', x: 130, long: 2.4, z: -2.75 },
+  // The jury sits so far past the place where he comes down that he is not in front of its marks. Up the slope it sits in steps.
+  { ...plan, kind: 'ducks', x: 133.2, long: 2.4, z: -2.75 },
   { ...plan, kind: 'ducks', x: 158.6, long: 2.4, z: -2.75 },
   { ...plan, kind: 'flag', x: 178, long: 0.4, z: -1.6 },
   { ...plan, kind: 'ducks', x: 179, long: 2.4, z: -2.75 },
