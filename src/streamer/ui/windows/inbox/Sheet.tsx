@@ -20,17 +20,26 @@ const LAST_SEC = 60
 /** Before paint in the page; a server render (the tests) has no layout, and no warning. */
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-/** From the largest type down; then the subject stands in line with the words; and last the address and the stamp make room (inbox.css). */
+/**
+ * From the largest type down; then the subject stands in line with the words; and last the address and the stamp make
+ * room (inbox.css).
+ */
 const STEPS = 7
 
-/** How far your face, `cover` in the pixels of the inbox on the stream, stands into the words. */
+/**
+ * How far your face, `cover` in the pixels of the inbox on the stream, stands into the words: where the letter will lie,
+ * while it is still coming up.
+ */
 function faceIn(el: HTMLElement, cover: Cover): { w: number; h: number } {
-  const box = el.closest('[data-inbox]')!.getBoundingClientRect()
-  const at = el.getBoundingClientRect()
-  const k = at.width / el.offsetWidth || 1
-  const h = (at.bottom - box.top) / k - cover.y
-  const w = cover.x > 0 ? (at.right - box.left) / k - cover.x : cover.w - (at.left - box.left) / k
-  return h > 0 && w > 0 ? { w: Math.round(w), h: Math.round(h) } : { w: 0, h: 0 }
+  let x = 0
+  let y = 0
+  for (let n: HTMLElement | null = el; n && !n.matches('[data-inbox]'); n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft
+    y += n.offsetTop
+  }
+  const h = y + el.offsetHeight - cover.y
+  const w = cover.x > 0 ? x + el.offsetWidth - cover.x : cover.w - x
+  return h > 0 && w > 0 ? { w, h } : { w: 0, h: 0 }
 }
 
 function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
