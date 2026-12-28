@@ -433,7 +433,9 @@ function shoutOut(s: GameState, via: ShoutVia): void {
   if (c.selected === r.id) c.selected = null
   if (c.pointed === r.id) c.pointed = null
   c.today.shoutouts++
-  const outcome = pickWeighted(s, OUTCOMES, OUTCOME_WEIGHTS)
+  const drawn = pickWeighted(s, OUTCOMES, OUTCOME_WEIGHTS)
+  // On day 1 no copypasta about Claude: they gift subs instead.
+  const outcome = drawn === 'copypasta' && !canSay(s, v.pasta) ? 'giftSubs' : drawn
   const o = CHAT.outcomes[outcome]
   const viewers = s.audience.viewers
   bump(s, CHAT.shoutPoints + o.points)

@@ -55,7 +55,11 @@ const CODE_TALK =
 
 /** Whether chat can say `text` now. */
 export const canSay = (s: GameState, text: string): boolean =>
-  !(dayOne(s) && CODE_TALK.test(text)) && needsOf(text).every((n) => HOLDS[n](s))
+  !(dayOne(s) && (CODE_TALK.test(text) || GAME_TALK.test(text))) && needsOf(text).every((n) => HOLDS[n](s))
+
+/** And what only somebody who knows that game understands: what is in it, and how he makes it. */
+const GAME_TALK =
+  /clanker|heckler|\bgit\b|merge conflict|programmer|\bai\b|no mistakes|fast mode|sweatshop|game you made|has a game|game exists|but the game|forget the game|game studio|\blabs\b|\bthe map\b|release date|goty|tank days|\bhorn\b|wheels|seatbelt|should drive|name a car|jump ramp|on the roof/i
 
 /** What anybody in chat can say any day, for a day-1 pool that was all about code. */
 const ANY_DAY = ['W', 'WW', 'LUL', 'KEKW', 'HUH', 'POGGERS', 'EZ', 'lets go', 'hi chat', 'first']
