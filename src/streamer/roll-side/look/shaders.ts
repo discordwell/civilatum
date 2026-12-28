@@ -73,7 +73,7 @@ void main(){
   int id=int(S+.5);
   vec3 V=normalize(eye-P),n=normalize(N);
   if(dot(n,V)<0.&&(id==5||id==12)) n=-n;
-  vec3 c=pow(C,vec3(2.2));
+  vec3 c=pow(max(C,0.),vec3(2.2)); // a tint a hair below zero is no number at all, and the blur makes a black block of it
   float wrap=.0,gloss=.12,power=24.,fuzz=0.,mirror=0.;
   if(id==0){ gloss=.3; power=42.; mirror=.04; }
   if(id==1){ wrap=.35; gloss=0.; fuzz=.55; }
