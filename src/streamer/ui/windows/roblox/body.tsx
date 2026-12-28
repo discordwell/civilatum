@@ -91,7 +91,7 @@ export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focu
  * game instead of moving to the next window. While the stream is paused the drive stands still. After a reload it goes
  * on from the tick the page left, which the save kept.
  */
-function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
+function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null; tight: boolean }) {
   const { pt, focused, keys, paused, cover } = p
   const view = useRef<BuildViewHandle>(null)
   const input = useMemo(() => playtestInput(getState(), pt), [pt.tier, pt.seed, pt.bugs, pt.known])
@@ -165,7 +165,7 @@ function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: bo
         <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
           <kbd className="sm-cap">B</kbd>Report a bug
         </button>
-        {!focused && <span className="rb-hint">Click to play</span>}
+        {!focused && !p.tight && <span className="rb-hint">Click to play</span>}
         {/* There with the pointer, or while Alt is held. */}
         <button className="stop" onClick={() => view.current?.quit()}>
           <kbd className="sm-cap">Esc</kbd>Stop
@@ -380,6 +380,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
           keys={playtestHasKeys(s, focused)}
           paused={s.clock.paused}
           cover={cover}
+          tight={grown}
         />
       ) : (
         <Idle s={s} focused={focused} nudge={nudge} cover={cover} />

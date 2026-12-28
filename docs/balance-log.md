@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, the four branches in one game
+
+- **What**: no number turned. The repairs of the mouse's ladder (a car playtest ends as the mouse arrives, terminals spread
+  over what is open, chat meets a new build after the playtest) now run on the new desk with the small things below. A
+  donation's message waits until two thirds of the others of its size have come.
+- **Why**: one game to play.
+- **Expect**: nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below; before the
+  guests and the held donations came in): best 5 5 6 -> 5 5 5, expert 6 6 7 -> 6 6 6, keys 8 8 8 -> 8 8 8, person 8 8 9 -> 9 9 8,
+  brute 11 11 11 -> 11 12 11, weak 11 11 11 -> 11 11 11.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, the new desk and the mouse in one game, and small things the testers asked for
 
 - **What**: the two entries below, merged. The milestone bonus has no clock of 60 seconds, it is due by midnight like other
