@@ -306,6 +306,10 @@
   line-height: 1.1;
 }
 .gg-bet small { font-size: 13.5px; font-weight: 700; font-stretch: 85%; white-space: nowrap; color: #d9caf0; }
+/* Between the two sizes there is room for the word over two lines, and beside Auto-Spin's price for no key on ×10. */
+.gg:not(.gg-large, .gg-compact) .gg-bet span { min-width: 84px; }
+.gg:not(.gg-large, .gg-compact) .gg-bet small { max-width: 7em; font-size: 12px; line-height: 1; white-space: normal; text-wrap: balance; text-align: center; }
+.gg:not(.gg-large, .gg-compact) .gg-ctl:has(.gg-buy) .gg-ten .gg-cap { display: none; }
 /* How much of a show the bet is: the control's floor lights up with it, from a dull violet to the machine's gold. */
 .gg-show {
   position: absolute;

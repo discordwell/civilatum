@@ -371,7 +371,7 @@
 }
 .sm-place.ask .big.long,
 .sm-place.ask[data-state='steer'] .big {
-  font-size: calc(var(--t20) * 1.2);
+  font-size: min(calc(var(--t20) * 1.2), calc((var(--row) - 2.2 * var(--t14) - 3.6 * var(--t20) - 18px) / 2.4));
   line-height: 1.15;
   -webkit-line-clamp: 3;
 }
