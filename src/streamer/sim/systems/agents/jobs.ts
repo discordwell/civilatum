@@ -196,11 +196,11 @@ const needsWork = (s: GameState, f: FeatureId): boolean =>
 /**
  * What the terminal's next job works on: what it was on while that needs work, else known bugs (its department's first:
  * they stand between a feature and its stamp), else open work of its department, then anywhere; features other
- * terminals are on come last.
+ * terminals are on, or whose prompts are about, come last.
  */
 export function ticketFor(s: GameState, t: Terminal): FeatureId | null {
   if (t.feature && needsWork(s, t.feature)) return t.feature
-  const taken = s.agents.terminals.filter((o) => o !== t && o.job).map((o) => o.job!.feature)
+  const taken = s.agents.terminals.flatMap((o) => (o === t ? [] : (o.job?.feature ?? o.prompt.feature ?? [])))
   const dept = t.feature ? FEATURES[t.feature].department : null
   const buggy = FEATURE_IDS.filter((f) => bugsOf(s, f, 'known').length > 0)
   const free = (list: FeatureId[]) => list.filter((f) => !taken.includes(f))
