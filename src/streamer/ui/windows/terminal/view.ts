@@ -33,13 +33,14 @@ export function termState(s: GameState, t: Terminal): TermState {
   return 'work'
 }
 
-/** The feature the terminal is on: its job's, else the ticket its next prompt would take. */
-export const featureOf = (s: GameState, t: Terminal): FeatureId | null => t.job?.feature ?? ticketFor(s, t)
-
-/** A prompt has just ended: the bar stands a moment longer, whole, for its last flag. */
-const LAST_FLAG_SEC = 1.8
+/** A prompt has just ended: its bar and its name stand this much longer, for the last flag and for what he lifts. */
+export const DONE_SEC = 2.6
 export const justDone = (t: Terminal): boolean =>
-  !t.job && t.idleSec < LAST_FLAG_SEC && t.lines.some((l) => l.kind === 'receipt')
+  !t.job && t.idleSec < DONE_SEC && t.lines.some((l) => l.kind === 'receipt')
+
+/** The feature the terminal is on: its job's, also just after it, else the ticket its next prompt would take. */
+export const featureOf = (s: GameState, t: Terminal): FeatureId | null =>
+  t.job?.feature ?? (justDone(t) ? t.feature : null) ?? ticketFor(s, t)
 
 /**
  * Keys still to press before Enter sends a prompt: of the characters the sim still wants typed (lettersToSend), the
@@ -113,6 +114,9 @@ export interface Room {
   w: number
   h: number
 }
+
+/** Where your head begins, in the box of your face: the top of that is air. */
+export const headTop = (face: Room): number => Math.round(face.y + face.h * 0.05)
 
 /**
  * The part of `all` your face leaves free: beside it or above it, whichever has more room for a picture `w` by `h` with

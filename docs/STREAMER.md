@@ -275,7 +275,8 @@ The prompt line holds a suggested prompt in xQc's voice. You type it letter by l
 fill it. It goes from white to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. \ swaps a
 short prompt for a longer one while the line is empty; a long one also makes fewer wrong turns. The switches (**Fast**,
 **PAUSE IT**, another terminal) stand under the line while it has the keys, and come with the pointer otherwise.
-Things that want you take the terminal in big type:
+Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face they take the
+terminal whole, over your head:
 
 - **A wrong turn.** Claude marches off the other way. The prompt line becomes the steer. Send it in time, or the wrong turn
   lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
@@ -495,10 +496,11 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 
 **The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
 yourself because some of it is like funny XQC moments." It is cut out over the stream's bottom right corner (the left
-one where only the thing at the left can make room), 47% of the stream's height and 78% under a light. It takes no
-keys: a click on it leaves them where they are. Alt+0 makes it fill the stream and brings it back. With the camera on,
-your head's pose moves the cartoon and your mood sets its face. With the camera off, the face keys and an idle motion
-drive it. Your video is never drawn.
+one where only the thing at the left can make room), 47% of the stream's height and 78% under a light, whose word
+hangs at the top of the stream, or lies on your chest where a terminal is under you. It takes no keys: a click on it
+leaves them where they are. Alt+0 makes it fill the stream and brings it back. With the camera on, your head's pose
+moves the cartoon and your mood sets its face. With the camera off, the face keys and an idle motion drive it. Your
+video is never drawn.
 
 ### Claude
 

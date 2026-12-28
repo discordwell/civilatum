@@ -218,12 +218,14 @@ export function drawFlag(g: Ctx, x: number, ground: number, t: number): void {
 
 const Z: Rows = ['zzzzz', '...zz', '..zz.', '.zz..', 'zzzzz']
 
+/** They go up and out, and where there is little over him more out than up. */
 function snores(g: Ctx, x: number, y: number, t: number): void {
+  const up = Math.max(6, Math.min(26, y - 5))
   for (let i = 0; i < 3; i++) {
     const u = (t * 0.32 + i / 3) % 1
     const k = u < 0.4 ? 1 : 2
     g.globalAlpha = Math.min(1, u * 8) * (1 - u) ** 0.6
-    turned(g, Z, { z: '#cfe3e6' }, [2, 2], x + u * 8 + Math.round(Math.sin(u * 9) * 2), y - u * 26, 0, k)
+    turned(g, Z, { z: '#cfe3e6' }, [2, 2], x + u * (34 - up) + Math.round(Math.sin(u * 9) * 2), y - u * up, 0, k)
     g.globalAlpha = 1
   }
 }

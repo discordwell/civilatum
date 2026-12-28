@@ -12,6 +12,12 @@ const base = process.argv[2] ?? 'http://localhost:5421/'
 const SIZES = (process.argv[3] ?? '1100x650,1280x720,1440x900,1920x1080,2560x1080').split(',').map((s) => s.split('x').map(Number))
 const LEAST = 12
 
+/** `t`: a terminal at work on the stream, `slot` 1 for a half of it and 2 for a third, and your face large with a `light`. */
+const CODE = (slot, light) =>
+  `act({ type: 'desk/layout', slot: ${slot} }); const t = s.agents.terminals[0]; act({ type: 'desk/focus', pane: 'term:1' }); t.scene = null; t.job = structuredClone(s.agents.terminals.find((x) => x.job).job); Object.assign(t.job.pass, { ask: null, turn: null }); s.lights.on = ${light ? "{ feeling: 'happy', cue: 'oneshot', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }" : 'null'};`
+const ASK = `t.job.pass.ask = { at: 0, command: 'Overwrite CarDrive.server.luau (somebody edited it)', risky: false, state: 'asking', waited: 0 }`
+const TURN = `t.job.pass.turn = { id: 'car-amphibious', at: 0, state: 'showing', left: 9 }; t.prompt = { ...t.prompt, text: 'NIGHT ONLY. NO SEASONS', kind: 'steer', at: 3 }`
+
 /** Each desk: a fixture, and what is done to its state before a look. */
 const DESKS = [
   ['midRun', 'half and half', "act({ type: 'desk/layout', slot: 1 })"],
@@ -29,6 +35,12 @@ const DESKS = [
   ['agents', 'four terminals and mail', "act({ type: 'agents/open' }); act({ type: 'desk/layout', slot: 3 }); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a terminal typed into', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/focus', pane: 'term:2' }); for (let i = 0; i < 9; i++) act({ type: 'agents/mash', term: 2, keys: 1 })"],
   ['agents', 'a permission prompt', "act({ type: 'desk/show', pane: 'gacha' }); act({ type: 'desk/air', pane: 'gacha', zone: 'fill' }); const j = s.agents.terminals.find((t) => t.job); for (const t of s.agents.terminals) { t.job = structuredClone(j.job); t.job.pass.turn = null; t.job.pass.ask = { at: 0, command: ['Restart Studio (not responding)', 'Import 41 meshes from Downloads', 'Delete the old road and everything on it'][t.id % 3], risky: false, state: 'asking', waited: 0 } }"],
+  ...[[1, 'half'], [2, 'third']].flatMap(([slot, name]) =>
+    ['', ' under a light'].flatMap((light) => [
+      ['agents', `a permission prompt on a ${name}${light}`, `${CODE(slot, light)} ${ASK}`],
+      ['agents', `a wrong turn on a ${name}${light}`, `${CODE(slot, light)} ${TURN}`],
+    ]),
+  ),
   // The crash with the longest headline, late enough that most of its taunts are said (a tester read them through each other).
   ['crash', 'a crash on the stream', "s.agents.terminals[0].scene = { kind: 'crash', pick: 3, left: 6 }"],
   ['crash', 'a crash on a card', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' }); s.agents.terminals[0].scene = { kind: 'crash', pick: 3, left: 6 }"],
@@ -62,7 +74,14 @@ function look(least) {
     // Transforms count: a pixel is a pixel.
     const px = parseFloat(getComputedStyle(el).fontSize) * (el.offsetWidth > 20 ? r.width / el.offsetWidth : 1)
     if (px < least - 0.3 && !el.closest('.sm-slip')) say(el, `${px.toFixed(1)} px`)
-    if (el.closest('[data-nofit]')) continue
+    // What asks on the stream is whole in its place, and clear of your face (a check found the question cut away).
+    const asks = el.closest('.tm-card, .tm-whole')
+    if (asks) {
+      const place = (asks.closest('.tm-log') ?? asks.closest('.sm-part')).getBoundingClientRect()
+      if (r.top < place.top - 1 || r.bottom > place.bottom + 1) say(el, 'cut away')
+      const face = document.querySelector('.sm-you')?.getBoundingClientRect()
+      if (face && r.right > face.left + 0.2 * face.width && r.left < face.right - 0.2 * face.width && r.bottom > face.top + 0.1 * face.height) say(el, 'under your face')
+    } else if (el.closest('[data-nofit]')) continue
     if (r.left < -1 || r.right > W + 1 || r.bottom > H + 1) say(el, 'out of the window')
     const clips = getComputedStyle(el)
     if (clips.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && clips.textOverflow !== 'ellipsis') say(el, 'cut across')

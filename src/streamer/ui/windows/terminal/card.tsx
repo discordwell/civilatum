@@ -1,21 +1,19 @@
 // A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds
 // left, what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one
 // (live/loud.ts) is solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
-import type { CSSProperties } from 'react'
-import { CRASHES, WRONG_TURNS } from '../../../content/coding'
-import { AGENTS, showingTurn, termOf } from '../../../sim/systems/agents'
+import { CRASHES } from '../../../content/coding'
+import { AGENTS, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import { Hand, Num } from '../../desk/AltKeys'
 import type { Lift } from '../../desk/Row'
 import { keyCap } from '../../KeyCap'
-import { Answers } from './body'
+import { Whole } from './asks'
 import { Crash } from './scenes/Crash'
-import { Guy } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf } from './events'
-import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName, turnLeft } from './parts'
+import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName } from './parts'
 import { useTypist } from './typist'
 import { lastSaid, questionOf, termState, toolParts } from './view'
 
@@ -29,9 +27,6 @@ function nowOf(t: Terminal): string {
 }
 
 const KEEP = 30
-
-/** What it asks, in the larger type while that keeps it whole. */
-const bigOf = (text: string, most = 34): string => `big${text.length > most ? ' long' : ''}`
 
 export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameState; pane: TermId; loud: boolean; small?: boolean; onLift: Lift }) {
   const typist = useTypist(pane)
@@ -67,35 +62,16 @@ export function TermCard({ s, pane, loud, small = false, onLift }: { s: GameStat
         <Num pane={pane} />
       </div>
     )
-  if (state === 'ask' && !scene)
+  if (asks && !scene)
     return (
       <div className={cls} data-state={state} {...press}>
-        <div className="head">
-          Allow?
-          {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
-        </div>
-        <b className={bigOf(t.job!.pass.ask!.command)}>{t.job!.pass.ask!.command}</b>
-        <Answers s={s} t={t} keys={focused} />
-        <Num pane={pane} />
-        {focused && <Hand onAir={false} />}
-      </div>
-    )
-  const turn = state === 'steer' ? showingTurn(t.job)! : null
-  const wrong = WRONG_TURNS.find((w) => w.id === turn?.id)?.turn ?? ''
-  if (turn && !scene)
-    return (
-      <div className={cls} data-state={state} {...press}>
-        <div className="head turn">
-          <span>Wrong turn</span>
-          <div className="tm-work">
-            <Guy s={s} t={t} />
-            <span className="run" style={{ '--f': turnLeft(t).toFixed(3) } as CSSProperties} />
-          </div>
-          <em>{Math.ceil(turn.left)} s</em>
-          {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
-        </div>
-        <b className={bigOf(wrong, 56)}>{wrong}</b>
-        <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
+        <Whole
+          s={s}
+          t={t}
+          keys={focused}
+          cap={!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
+          line={<PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />}
+        />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}
       </div>

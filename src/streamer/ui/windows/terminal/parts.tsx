@@ -2,7 +2,7 @@
 // builds with its seconds, the line that is typed, and what the hands can do to it.
 import type { CSSProperties } from 'react'
 import { FEATURES } from '../../../builds'
-import { AGENTS, jobLeft, promptPower, showingTurn } from '../../../sim/systems/agents'
+import { AGENTS, jobLeft, promptPower } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
 import { Icon } from '../../icons'
@@ -164,10 +164,4 @@ export function Tools({ s }: { s: GameState }) {
       )}
     </span>
   )
-}
-
-/** The seconds left to shout a wrong turn down, as a share. */
-export const turnLeft = (t: Terminal): number => {
-  const turn = showingTurn(t.job)
-  return turn ? turn.left / AGENTS.steerSec : 0
 }

@@ -77,7 +77,7 @@ interface Doing {
  */
 const placeAt = (W: number, f: number): number => HALF + Math.max(0, W - HALF - FLAG_REACH) * f
 
-function doing(s: GameState, t: Terminal, W: number): Doing | null {
+function doing(s: GameState, t: Terminal, W: number, clock: boolean): Doing | null {
   const now = s.clock.sec + t.id * 1.7 // no two swing together
   const job = t.job
   if (!job) {
@@ -93,7 +93,7 @@ function doing(s: GameState, t: Terminal, W: number): Doing | null {
       return null // he holds it up beside its answers (Holds)
     case 'steer':
       // Off he goes, the other way, and he is out of the picture when it lands.
-      return { pose: 'march', t: now, dir: -1, x: -HALF + (x + HALF) * (showingTurn(job)!.left / AGENTS.steerSec) }
+      return { pose: 'march', t: now, dir: -1, x: -HALF + (clock ? W : x + HALF) * (showingTurn(job)!.left / AGENTS.steerSec) }
     case 'paused':
       return { pose: 'coffee', t: now, x }
     case 'money':
@@ -115,8 +115,11 @@ const flags = (t: Terminal): number =>
   t.job ? Math.round(t.job.pass.from / AGENTS.passSec) : justDone(t) ? passes(t) : 0
 const endOf = (W: number, t: Terminal, pass: number): number => Math.round(((pass + 1) * W) / passes(t)) - 2
 
-/** He is the progress bar: on its top edge, where the work is, with a flag at the end of each pass done. */
-export function Guy({ s, t }: { s: GameState; t: Terminal }) {
+/**
+ * He is the progress bar: on its top edge, where the work is, with a flag at the end of each pass done. `clock`: the bar
+ * is a wrong turn's seconds, and it runs out with him.
+ */
+export function Guy({ s, t, clock = false }: { s: GameState; t: Terminal; clock?: boolean }) {
   const was = useRef<{ x: number; sec: number } | null>(null) // x in CSS pixels: he is not always drawn the same size
   const crash = t.scene?.kind === 'crash' ? AGENTS.sceneSec - t.scene.left : null
   const draw = (g: Ctx, W: number, H: number, k: number): void => {
@@ -126,11 +129,11 @@ export function Guy({ s, t }: { s: GameState; t: Terminal }) {
       return void drawClaude(g, 'fall', crash, { x: Math.round(x), ground: H - Math.round(FALL / k) })
     }
     const planted = t.job ? (t.job.done - t.job.pass.from) / speedOf(s) : t.idleSec
-    for (let i = 0; i < flags(t); i++) {
+    for (let i = 0; i < (clock ? 0 : flags(t)); i++) {
       const last = i === flags(t) - 1
       if (!last || planted >= PLANT_SEC) drawFlag(g, endOf(W, t, i), H, last ? planted - 0.3 : sec + i)
     }
-    const d = doing(s, t, W)
+    const d = doing(s, t, W, clock)
     if (!d) return void (was.current = null)
     // He walks to where he should be. A picture that was not looked at for a while finds him there, and asleep he is
     // there.

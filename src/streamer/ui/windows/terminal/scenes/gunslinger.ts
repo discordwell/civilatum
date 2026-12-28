@@ -187,14 +187,17 @@ export interface Stage {
   from: number
   to: number
   over: number | null
+  ground: number // the row the street begins at
 }
+/** Where the street begins in a picture `H` high with nothing in the way. */
+export const groundOf = (H: number): number => H - Math.max(14, Math.round(H * 0.1))
 
 /** Draws second `t` of it on a canvas of W x H pixels. `calm`: no shaking and no flash (prefers-reduced-motion). */
-export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boolean, room: Stage = { from: 0, to: W, over: null }): void {
+export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boolean, room: Stage): void {
   g.imageSmoothingEnabled = false
   g.setTransform(1, 0, 0, 1, 0, 0)
   g.globalAlpha = 1
-  const ground = H - Math.max(14, Math.round(H * 0.1))
+  const { ground, over } = room
   const wideRoom = room.to - room.from
   const home = room.from + Math.round(wideRoom * (room.over === null ? 0.47 : 0.5))
 
@@ -281,10 +284,11 @@ export function drawOneShot(g: Ctx, W: number, H: number, t: number, calm: boole
   if (p.step < 0 && t > BEAT.word + 0.6 && breath > 0.6) p.bob += 1
 
   // ---- the word, behind him ----
-  const { over } = room
-  const lines = over !== null || wideRoom >= H * 1.5 ? ['ONESHOT'] : ['ONE', 'SHOT']
-  const widest = Math.max(...lines.map(wide))
-  const k = Math.max(1, Math.min(Math.floor(((over === null ? wideRoom : W) - 8) / widest), Math.floor((over === null ? ground - 50 : over * 0.68) / (lines.length * (LH + 1.5)))))
+  const sizeOf = (lines: string[]): number =>
+    Math.floor(Math.min(((over === null ? wideRoom : W) - 8) / Math.max(...lines.map(wide)), (over === null ? ground - 43 : over * 0.68) / (lines.length * (LH + 1.5))))
+  // On one line, unless two make it larger.
+  const lines = over !== null || sizeOf(['ONESHOT']) >= sizeOf(['ONE', 'SHOT']) ? ['ONESHOT'] : ['ONE', 'SHOT']
+  const k = Math.max(1, sizeOf(lines))
   const lh = LH * k + Math.round(k * 1.6)
   const hatTop = ground + 7 - BODY.leg - BODY.h - 13
   const wy = over === null ? Math.max(3, Math.min(Math.round(H * 0.05) + 2, hatTop - lines.length * lh + k * 2)) : Math.round(over * 0.66)

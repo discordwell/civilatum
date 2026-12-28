@@ -9,6 +9,7 @@ import { complete } from '../../../sim/systems/build'
 import type { GameEvent, GameState } from '../../../sim/types'
 import { onEvents } from '../../store'
 import { toast } from '../../toasts'
+import { DONE_SEC } from './view'
 
 export type Tone = 'good' | 'bad' | 'wait'
 
@@ -41,7 +42,6 @@ export interface Finished {
   feature: FeatureId
   at: number // clock sec
 }
-export const FINISHED_SEC = 2.6
 
 const flashes = new Map<number, Flash>()
 const finished = new Map<number, Finished>()
@@ -57,7 +57,7 @@ export function flashOf(s: GameState, term: number): Flash | null {
 
 export function finishedIn(s: GameState, term: number): Finished | null {
   const f = finished.get(term)
-  return f && fresh(s, f.at, FINISHED_SEC) ? f : null
+  return f && fresh(s, f.at, DONE_SEC) ? f : null
 }
 
 export function refusalOf(s: GameState, term: number): string | null {
