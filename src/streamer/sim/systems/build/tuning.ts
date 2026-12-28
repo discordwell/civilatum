@@ -27,4 +27,6 @@ export const BUILD = {
   stampSec: 0.5,
   shipsSec: 0.6,
   resultSec: 5,
+  /** Publishing: this share of the viewers more while the counter climbs. */
+  launchViewers: 0.9,
 }

@@ -108,9 +108,15 @@ that was running. Your microphone and camera stay off until you turn them on aga
 **Starting over.** **New run**, on the pause card, asks once, "Lose day N?": **Start over** (Enter) discards the run and
 opens the login, then day 1, and **Keep it** (Esc) closes the question.
 
-A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
-time or Fashionably late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
-score and the run's numbers, and Enter starts a new run.
+A run ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock does
+after it, and the stream stays live for fifteen seconds more, which nothing skips: the title slams over all of it with the
+mouse on the summit behind and your face in front, the wall goes gold, a counter, "playing now", climbs from your viewers,
+sticks one short and slams home, the mouse takes off its helmet, and the set switches off. Chat has nothing else to talk
+about, and the light wants THRILLED. Then Streamr.tv, where every channel of the first screen plays your game and yours is
+OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its title, your channel's name
+and your face on it, a line about something this run did, and the run's receipt (its longest fall, the bugs found, how often
+chat typed FASTER, the best score so far). Enter there starts a new run. A reload in the show comes back paused at its
+second, and after it to Streamr.tv, until a new run starts (`launch/`, `ui/screens/EndingScreen.tsx`).
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
@@ -163,7 +169,7 @@ entertainment is what the stream shows times how you engage, five factors multip
   "the most entertaining is if you cycle between happy and frustrated a lot. But being happy most of the time". A
   neutral face held for a while before the camera reads bored, which costs, and so does long frustration. On keys the face
   reads bored once nothing has been touched for 30 seconds.
-- **Chat.** The share of chat's asks you answered lately.
+- **Chat.** Whether you have answered anybody in the last minute. A question you leave costs nothing.
 - **Two tracks.** Talking while you type prompts fills a combo. A full combo is a moment: chat spams "HOW". Reading your
   prompt aloud is one track, not two.
 
@@ -172,7 +178,7 @@ most and what to press: a game idle on stream ("Gacha Gamblor idle while you typ
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
-microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel ("Chat wants a bigger ball": the next
+microphone, Alt+1 and a Say line), a bored face, somebody who waits for an answer, balls that are small for the channel ("Chat wants a bigger ball": the next
 bet is `]` away and the money can stand it), Deadwatch that chat misses, another source that would hold chat better
 than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out), the duller
 of two things that share the stream ("Old code takes half the stream", Alt+Backspace takes it off), or a guest who has
@@ -343,8 +349,10 @@ its name, crooked, half a second apart, each with a thud that shakes the stream,
 reported gets a red one, IT'S BACK if its fix did not hold. Then one line for five seconds, "2 tested, 1 bug found", or how
 the playtest ended, and the autopilot is back; Enter plays again at any time. The first time you finish a build the green
 light comes on with them. So it does when nothing is left to test in all of VIBESLOP, and a gold one lands over the others:
-SHIP IT. From then on **Publish** (P) stands there, large and gold, before Play. Publishing ends the run, so P asks once, in
-a box just above the button, and a second P while it shows publishes. Before that P says how many features are missing.
+SHIP IT. From then on the window is one thing, **Publish** (P), gold and as wide as your face lets it be, with the mouse on
+top of it. While it stands on the stream nothing on the desk is loud, interest holds, and chat has one wish. Play is there
+with the pointer or Alt. Publishing ends the run, so the first press only asks, and a second while the question stands does
+it. Before all is tested P says how many features are missing.
 The button on top of the Heap is lit green while this climb can finish the game. Rolling onto it asks by itself after SHIP IT,
 so that one P publishes.
 
@@ -472,7 +480,7 @@ drop balls at the rate it read, never worth less than the trip paid.
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
 **Chat.** The stream title is at the top and the feed scrolls under it. Chat names what it sees: the bug on the screen, the
-meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash and ONESHOT have chat to themselves
+meters of a fall, the sum of a win. A guest's arrival, a big win, a match's end, a crash, ONESHOT and your game coming out have chat to themselves
 while they last, and a win after its show, a fall, and a playtest from its goal on, for ten seconds (`sim/systems/chat/stage.ts`);
 whoever wants something of you waits, and nobody asks you anything while a guest does. Talk, or type, and two to four
 viewers answer, one with your oddest word ("PIGEON??"). Nobody says a sentence somebody said in the last minute and a half. Its
@@ -488,17 +496,28 @@ small ones between are money and no card. It is a line, from $200 a card, and fr
 large, which stops at the top of the feed for six seconds while the lines run on behind it (`ui/windows/chat/donations.ts`).
 Below the feed is the tray of what waits on you:
 
-- **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
-  keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants
-  something done, such as a game on half the stream, your face filling it, or a bigger bet. Each ask has a clock, and a
-  reply can misread it. A new ask or rainbow name joins the tray above the cards already there, so they do not move
-  under the pointer.
-- **A guest's line,** while one is on call, with three ways to answer it.
+- **Somebody asks**, one viewer at a time: a question, or a demand for something else on the stream, your face filling it or a
+  bigger bet, which is also met by doing it. The card has three answers, in any order: an honest one, a bluff, and one to
+  something you misheard ("when? 1945, history was my best subject"). All three pay the same. Click one (the press answers),
+  press 1, 2 or 3 while chat has the keys, press T while a game has them, which gives the misheard one, or select the card and
+  talk; typing or saying a word of it answers too. The next comes four to eight seconds later, and none comes back while there
+  is another that fits. An unanswered one pales and is gone, for nothing. For 30 seconds after the stream shows something new,
+  nobody demands something else. The words are in `content/asks.ts`, and know which build is up.
+- **A guest's line,** while one is on call, with three answers of the same three kinds.
 - **A rainbow name.** Now and then a viewer with a rainbow name arrives. Shout them out before they leave: say their
   name, type it, or point at it and talk. Alt+S starts a typed shout-out from any window; once the name has left, it
   says so instead, and a shout-out line still in the Say box says the name left. A shout-out draws viewers,
   money and a burst of chat. (user, 2026-12-14) "if you shout out to that audience member, generally good things
   happen."
+
+**Your answer is heard.** You say it over your head, in the voice you picked, under the question it answers, and it counts as
+talk; with a microphone on it is only written there. Then the asker has the last word, there and in chat, and what you misheard goes round chat for a while.
+
+**Nothing runs out while a game has both your hands**: a wave of Deadwatch or a playtest (`handsFull()` in
+`sim/systems/senses`). The clock of an ask, a name, a wrong turn, a guest's line and a letter stands still, Claude waits where
+he took the wrong turn, and what needs other keys (a name, a wrong turn, an **Allow?**) comes only once your hands are free:
+between two rounds, while you are down, after the match or the drive, one at a time and three seconds apart. A question still
+comes, over your head with a T beside it; one that has waited through a wave does not stay for the next. At the slot machine and in a terminal everything goes on at once.
 
 The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus you type your own words in
 it, and Enter has them said out loud by the voice you picked while setting up. (user, 2026-12-22) "you can type and it'll
@@ -553,8 +572,9 @@ run out drops the meter to half. Accepting starts the event at once. For half a 
 like half a day.") the guest is on a call: they have a column of the stream with your face, and the rest of it makes room.
 Code on stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
 price, every prompt lands as a full ramble's brief, and interest jumps. Their lines want answers: say their name or a
-word of the line, send the Say box's reply to them, press T while a game has your keys, or click a reply on their card
-in chat's tray. The reply the keys send wears its key. A line left on read cuts the call short. When they go, what they
+word of the line, send the Say box's reply to them, press T while a game has your keys or 1, 2 or 3 while chat has them, or
+click a reply on their card in chat's tray; a viewer's question stands back meanwhile. The reply the keys send wears its key. A misheard one pays as the others do, and gets a look from them. A line
+left on read cuts the call short. When they go, what they
 lifted goes down over 20 seconds (`AUDIENCE.guestsGlideSec`). Events never overlap,
 and the guests take turns, so nobody comes twice before everyone has come.
 
@@ -647,7 +667,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+T, Alt+C | Type or mash the prompts; another terminal. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
-| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest's line is open there, T answers it instead, playing or not. |
+| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest or a viewer waits for an answer, T gives it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
@@ -659,8 +679,8 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
 short line about the game, about as long as a shout, and it never banks. It counts only while your hands play: a ball
 dropped by hand lately, active play in Deadwatch, or input to the playtest. (user, 2026-12-14) "if you're playing and
-you're engaging and you're responding, you still have to talk and respond to people in the chat". With a guest's line
-open, T is your reply to them: it answers the line and goes on the air whether or not your hands play.
+you're engaging and you're responding, you still have to talk and respond to people in the chat". With a guest or a
+viewer waiting, T is your answer to them, and goes on the air whether or not your hands play.
 
 The hard way to play is two streams at once. (user, 2026-12-14) "if you're really an expert, the challenge is in talking
 to the audience about [Gacha Gamblor] while typing prompts suggested in the same style into Claude. This is really
@@ -731,7 +751,7 @@ What the microphone and camera capture is processed in your browser, and nothing
 
   The rest of the save keeps only results made from those readings, such as the face you wore in the day's clip, the
   seconds you talked at an ask or a rainbow name, which moments you reacted to, and the fans that left in a silence.
-  The camera's latest mood stays until it reads another. The save is cleared when the run ends. Your preferences
+  The camera's latest mood stays until it reads another. The save is cleared when a new run starts. Your preferences
   live there too.
 
 ## Inside the code
@@ -754,6 +774,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works. |
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`rider.ts`, `mouse.ts`, `camera.ts`), and what stands round the game (`view.tsx`, sound, music). It knows nothing of the stream. |
+| `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
@@ -781,7 +802,7 @@ them.
   checks every sim file, and the side-game engines and content the sim imports, for these rules.
 - Chat's words are `content/chat.ts`, and `sim/systems/chat/` picks them: `feed.ts` the lines, `words.ts` what was said
   lately, `stage.ts` which moment owns chat, `moments.ts` the answer to each thing viewers see, `heard.ts` the answer to
-  what you say. A kind of moment nobody wrote lines for does not compile. A word of yours that chat throws back is a number
+  what you say, `asks.ts` who wants something of you and what comes of your answer (`content/asks.ts`). A kind of moment nobody wrote lines for does not compile. A word of yours that chat throws back is a number
   in its line, and the page fills it from memory (`ui/windows/chat/heard.ts`), so it is in no save.
 - The fast games run at frame rate in their views and report to the sim through actions. Deadwatch sends
   `deadwatch/report` about once a second. A playtest's drive runs in the Roblox window and sends `build/moment`,
@@ -802,7 +823,7 @@ In the browser, `window.streamer` drives the running game:
 | `streamer.getState()` | The live `GameState`. It is mutated in place. |
 | `streamer.act(action)` | Dispatch one action, then save, play the events' sounds and re-render. |
 | `streamer.refresh()` | Re-render after a script changed the state by hand. |
-| `streamer.toast({ title, tone, detail, near })` | Show a private toast; `near`, a selector, draws it just above that element while it is drawn. |
+| `streamer.toast({ title, tone, detail })` | Show a private toast. |
 | `streamer.senses.say(text)` | With `?speech=fake`, the fake recognizer hears `text`. |
 | `streamer.senses.status()` | Each sense's phase and the sentence it shows. |
 | `streamer.channel.get()` | The channel: its name, its nicknames, where they came from, and whether one is chosen. |
@@ -817,7 +838,10 @@ These let a new part arrive without edits to the shell:
 
 - A window's body is `ui/windows/<kind>/body.tsx`, default-exporting a component. `ui/windows/registry.tsx` finds it.
 - A part page is any `part.tsx` under `src/streamer/`, default-exporting a component (see "Dev pages").
-- A new system is one line in `sim/types.ts` and one in `SYSTEMS` in `sim/core.ts`.
+- A new system is one line in `sim/types.ts` and one in `SYSTEMS` in `sim/core.ts`. It stands still while the game comes out,
+  unless it is in `IN_SHOW` there too.
+- Publishing has one way in, `pressPublish()` in `ui/windows/roblox/publishing.ts`: the first call asks, a second while the
+  question stands publishes. P and a click call it, and anything else that can be pressed may.
 
 ### Saves and storage
 
@@ -826,8 +850,8 @@ under `civilatum/`.
 
 | Key | What is there |
 |---|---|
-| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
-| `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
+| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a new run starts. |
+| `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`), kept the moment Publish is pressed. |
 | `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
 | `streamer/you` | How viewers see and hear you: webcam or VTuber and which one, microphone or typing and which voice. |
 | `streamer/typing` | Prompts typed letter by letter, or mashed. |
@@ -852,7 +876,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 |---|---|
 | `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=deadwatch`. |
 | `&seed=<n>` | Pins the run's dice. |
-| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`, `crash`, `oneshot`, `bigWin`, `jackpot`, `victory`, `defeat`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `ready`, `won`, `floored`, `agents`, `playtest`, `crash`, `oneshot`, `bigWin`, `jackpot`, `victory`, `defeat`. The bot plays each from a new game, so the rules can reach it. `ready` has everything tested and Publish on the stream: P and P again start the show. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as Claudeus Maximus without it. |
@@ -867,7 +891,7 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 `&fixture=morning&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
 
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
-unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `newmodel` (the cutscene that opens
+unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `launch`, `newmodel` (the cutscene that opens
 day 2), `senses-avatar`, `senses-camera`,
 `senses-speech`, `senses-voice`, `roll` (Big Cheese), `ui-audio`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,

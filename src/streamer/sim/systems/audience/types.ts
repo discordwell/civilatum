@@ -15,6 +15,8 @@ export interface AudienceInputs {
   tier: number
   /** The player is playtesting the game window now (it is worth more played than watched). Set by the build system. */
   playtesting: boolean
+  /** Publish stands on the stream, or he has pressed it: interest can only rise. Set by the build system. */
+  held: boolean
   /** Gacha Gamblor: drops a second averaged over 4 s, the bet level 0..3, auto-spin on. Set by the gacha system. */
   gacha: { rate: number; bet: number; auto: boolean }
   /**
@@ -22,8 +24,8 @@ export interface AudienceInputs {
    * DEADWATCH.awaySec (a paused game, not an idle one). Set by the Deadwatch system.
    */
   deadwatch: { perf: number; autopilot: boolean; idle: boolean; away: boolean }
-  /** Share of the chat asks closed in the last 60 s that the player answered; null when none closed. Set by chat. */
-  asksAnswered: number | null
+  /** He has answered a viewer or a guest in the last CHAT.answeredWindowSec. Set by chat. */
+  answered: boolean
   /**
    * Code is at work: a job working (agents codeAtWork). While it is not
    * (and AUDIENCE.codeGraceSec after), and no prompt is being typed, a terminal on stream is worth no more than just

@@ -1,6 +1,6 @@
 // A visit and the mail's deals: `?game=streamer&only=ui-windows-call&stage=<name>`. The visit: invite, the guest's email
 // just in; come, they drop in; call, their line is on and they say it; wait, doze, no answer yet; glad, lost, cross, how
-// they take a right answer, a wrong one and none; bye, the wave; sink, they go. buzz: the meter and a sponsor's deals at
+// they take an answer, one that misheard them and none; bye, the wave; sink, they go. buzz: the meter and a sponsor's deals at
 // the foot of chat. read: an ad read under way. `&guest=<n>` brings the roster's nth guest instead of the first,
 // `&line=<n>` their nth line. Still unless `&run=1`.
 // Scroll below the desk to see the four guests. Choose an expression to enlarge it.
@@ -75,7 +75,7 @@ function setUp(stage: string): GameState {
   tick(s, SECONDS[stage] ?? SECONDS.call!) // since the greeting; their first line opens at 15
   const open = openLine(s)
   if (open && (stage === 'glad' || stage === 'lost'))
-    dispatch(s, { type: 'guests/answer', id: open.id, option: (stage === 'lost' ? open.def.ask.wrong : (open.def.ask.wrong + 1) % 3) as 0 | 1 | 2 })
+    dispatch(s, { type: 'guests/answer', id: open.id, option: (stage === 'lost' ? open.def.ask.misheard : (open.def.ask.misheard + 1) % 3) as 0 | 1 | 2 })
   if (stage === 'glad' || stage === 'lost') tick(s, 1)
   if (stage === 'bye' || stage === 'sink') {
     s.guests.visit!.endsAt = s.clock.sec

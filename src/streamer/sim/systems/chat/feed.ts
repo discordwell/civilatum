@@ -34,7 +34,7 @@ import { interestRate, pausedGame, playsDeadwatch, reading, stakeHeat } from '..
 import { PLAYING_SEC } from '../../../deadwatch/report'
 import { showingTurn } from '../agents/jobs'
 import type { Job } from '../agents/types'
-import { publishable } from '../build'
+import { publishable, readyShown } from '../build'
 import { deadwatchStarting } from '../deadwatch'
 import { SOURCES, onAir } from '../desk'
 import { GACHA } from '../gacha/tuning'
@@ -65,7 +65,7 @@ const guestCame = (s: GameState): boolean => {
  */
 export function moodOf(s: GameState): Mood {
   const band = s.audience.mood
-  if (band < 2 && (s.clock.sec < CHAT.helloSec || guestCame(s) || interestRate(s) > CHAT.climbing)) return 'fine'
+  if (band < 2 && (waitsToShip(s) || s.clock.sec < CHAT.helloSec || guestCame(s) || interestRate(s) > CHAT.climbing)) return 'fine'
   return MOODS[band]!
 }
 
@@ -74,12 +74,16 @@ export const warmth = (s: GameState): 'warm' | 'cold' => (['hyped', 'fine'].incl
 
 // ---------- the log ----------
 
+/** How often it says FASTER. */
+const shouts = (l: ChatLine): number => (l.kind === 'notice' ? 0 : (l.kind === 'msg' ? l.text : l.message).split(/\bFASTER\b/).length - 1)
+
 /** Put a line in the log, which keeps the newest CHAT.logMax. */
 function push<L extends ChatLine>(s: GameState, line: L): L {
   const c = s.chat
   c.log.push(line)
   if (c.log.length > CHAT.logMax) c.log.splice(0, c.log.length - CHAT.logMax)
   c.today.lines++
+  c.faster += shouts(line)
   return line
 }
 
@@ -87,11 +91,11 @@ function push<L extends ChatLine>(s: GameState, line: L): L {
 const mentions = (text: string): boolean => /@\{ch\}/i.test(text)
 
 /** A viewer types a line. */
-export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint): ChatMessage {
+export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint, re?: string): ChatMessage {
   const p = paint ?? (mentions(text) ? 'mention' : 'plain')
   const id = s.nextId++
   if (isSentence(text)) s.chat.lately = [...s.chat.lately, s.clock.sec].slice(-CHAT.sentencesPerSec)
-  return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p })
+  return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p, ...(re && { re }) })
 }
 
 /** Rows no card takes from the column: an ask with its replies, a guest's line, a name to shout out, a big donation. */
@@ -100,7 +104,7 @@ function freeRows({ chat, guests, clock }: GameState): number {
   const stands = (l: ChatLine): boolean =>
     l.kind === 'alert' && l.alert === 'donation' && l.amount >= from && clock.sec - l.at < sec
   const taken =
-    (chat.asks.length > 0 ? CHAT.askRows : 0) +
+    (chat.ask ? CHAT.askRows : 0) +
     (guests.visit?.open ? CHAT.askRows : 0) +
     (chat.rainbow ? CHAT.nameRows : 0) +
     (chat.log.some(stands) ? rows : 0)
@@ -112,6 +116,7 @@ const wrapped = (letters: number): number => Math.ceil(letters / CHAT.rowLetters
 function rowsOf(l: ChatLine): number {
   if (l.kind === 'alert') return 1.5 + wrapped(l.message.length)
   if (l.kind === 'notice') return 1
+  if (l.re) return 1.6 + wrapped(l.re.length)
   return isCry(l.text) ? CHAT.emoteRows : wrapped(l.text.length + l.from.length)
 }
 
@@ -127,15 +132,18 @@ export function hasRoom(s: GameState, rows: number): boolean {
   let under = 0
   for (let i = log.length - 1; i >= 0 && s.clock.sec - log[i]!.at < CHAT.readSec; i--) {
     const l = log[i]!
-    if (l.kind === 'msg' ? isSentence(l.text) : l.kind === 'alert' && l.message !== '') under = came
+    if (l.kind === 'msg' ? l.re || isSentence(l.text) : l.kind === 'alert' && l.message !== '') under = came
     came += rowsOf(l)
   }
   return under + rows <= freeRows(s)
 }
 
 /** A loud moment's wall of emotes is up: nobody says anything until it thins out. */
-const walled = (s: GameState, stage: Stage | null): boolean =>
-  typeof stage?.loud === 'number' && (s.clock.sec - stage.loud) % CHAT.wall.every < CHAT.wall.sec
+function walled(s: GameState, stage: Stage | null): boolean {
+  if (typeof stage?.loud !== 'number') return false
+  const t = s.clock.sec - stage.loud
+  return t >= 0 && t % CHAT.wall.every < CHAT.wall.sec
+}
 
 /** One more sentence can be read: not too many came in the last second, half the column's rows are the noise's. */
 function canTalk(s: GameState, stage: Stage | null): boolean {
@@ -202,8 +210,11 @@ const DEADWATCH_AWAKE = without(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wok
 /** Deadwatch played well enough for chat to praise the aim. */
 const playsWell = (s: GameState): boolean => s.audience.inputs.deadwatch.perf >= 0.5
 
-/** The game can be published and is not. */
-const waitsToShip = (s: GameState): boolean => !s.build.published && publishable(s)
+/** The game can be published and is not: nobody is bored, whatever is on. */
+const waitsToShip = (s: GameState): boolean => publishable(s)
+
+/** The same wish in every mood. */
+const SHIP_IT: ByMood = { hyped: SHIP_IT_CHAT, fine: SHIP_IT_CHAT, bored: SHIP_IT_CHAT, leaving: SHIP_IT_CHAT }
 
 /** Chat's lines for a source as it is played now: an idle machine, Deadwatch on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
@@ -223,7 +234,7 @@ function scene(s: GameState, src: Source): ByMood {
       if (!s.deadwatch.last?.fired) return SCENE_CHAT.deadwatchUp
       return playsWell(s) ? SCENE_CHAT.deadwatchGood : SCENE_CHAT.deadwatchBad
     case 'roblox':
-      return i.playtesting ? PLAYTEST_CHAT[buildOf(s)] : SCENE_CHAT.gameIdle
+      return i.playtesting ? PLAYTEST_CHAT[buildOf(s)] : waitsToShip(s) ? SHIP_IT : SCENE_CHAT.gameIdle
     case 'chat':
       return SCENE_CHAT.justChatting
     case 'inbox':
@@ -350,6 +361,7 @@ function sentence(s: GameState): string | null {
     const wish = draw(s, sentences(SHIP_IT_CHAT))
     if (wish !== null) return wish
   }
+  if (readyShown(s)) return smallTalk(s)
   if (step >= 0 && !dayOne(s) && chance(d, CHAT.silence.share)) return draw(s, sentences(SILENCE_CHAT.steps[step]!))
   const wonders = s.clock.sec < CHAT.unheardSec ? CHAT.unheardShare : CHAT.silence.share
   if (unheard(s) && chance(d, wonders)) {
@@ -374,6 +386,9 @@ function sentence(s: GameState): string | null {
   return draw(s, lines, vars, 'day') ?? again() ?? smallTalk(s)
 }
 
+/** What it types at a misheard answer. */
+export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
+
 function feedLine(s: GameState, stage: Stage | null): void {
   const d = s.chat.dice
   const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
@@ -384,6 +399,7 @@ function feedLine(s: GameState, stage: Stage | null): void {
   }
   if (!hasRoom(s, CHAT.emoteRows)) return
   const mood = moodOf(s)
+  if (!stage && s.clock.sec < s.chat.laughs) return void say(s, pick(d, LAUGHS))
   const own = sayable(s, cries(stage ? stage.lines : scene(s, topic(s))[mood]))
   say(s, pick(d, own.length > 0 && (stage || chance(d, 0.5)) ? own : sayable(s, MOOD_EMOTES[mood])))
 }
@@ -487,7 +503,8 @@ export function tickFeed(s: GameState, dt: number): void {
   if (due.length > 0) {
     const wait: typeof due = []
     for (const e of due) {
-      if (!canSay(s, e.text)) continue
+      if (e.re) say(s, e.text, e.from ?? chatter(s), e.paint, e.re)
+      if (e.re || !canSay(s, e.text)) continue
       if (isSentence(e.text) && !canTalk(s, stage)) {
         if (now - e.at < CHAT.staleSec) wait.push(e)
       } else if (isSentence(e.text) || hasRoom(s, CHAT.emoteRows))

@@ -26,11 +26,15 @@ const HAND = `
   const show = (pane) => { act({ type: 'desk/show', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const pair = (a, b) => { show(b); show(a); act({ type: 'desk/air', pane: a, zone: 'left' }); act({ type: 'desk/air', pane: b, zone: 'right' }); act({ type: 'desk/focus', pane: a }) }
-  const call = () => { const at = s.clock.sec; s.guests.visit = { guest: s.guests.next, startedAt: at, endsAt: at + 180, hello: false, nextAt: at + 2, open: null, answered: 0, misread: 0, missed: 0 } }
+  const call = () => { const at = s.clock.sec; s.guests.visit = { guest: s.guests.next, startedAt: at, endsAt: at + 180, hello: false, nextAt: at + 2, open: null, answered: 0, missed: 0 } }
   const build = (points, tested) => { s.build.playtest = null; s.build.points = points; s.build.tier = s.build.opened = points >= 10000 ? 8 : 7; for (const f of Object.values(s.build.features)) f.stamped = false; for (const f of tested) s.build.features[f].stamped = true }
   const title = (tier) => { calm(); s.build.tier = tier; s.build.arrival = { tier, from: tier - 1, closed: 30, at: s.clock.sec - 2 } }
   const stamps = (stamped, found) => { s.build.playtest = null; for (const f of stamped) s.build.features[f].stamped = true; s.build.lastTest = { tier: 7, ended: 'goal', heldBy: null, goalReached: true, goalSec: 41, seconds: 44, progress: { have: 28, need: 28 }, distance: 28, falls: 1, longestFall: 4, missed: ['cubeWheel'], back: found.slice(0, 1), stamped, found, ships: found.length === 0, day: s.clock.day, at: s.clock.sec - 5.4 } }
   const letter = (def) => { const m = { ...s.inbox.mail.at(-1), id: s.nextId++, def, kind: 'sponsor', state: 'read', due: { day: s.clock.day, sec: 360 }, chose: null, typed: 0 }; s.inbox.mail.push(m); act({ type: 'inbox/open', id: m.id }) }
+  const says = { honest: 'high enough to think on the way down', bluff: 'then I owe 126k people a spin, chat', misheard: "how long does cake take? forty minutes. don't open the oven" }
+  const asked = () => { s.guests.visit = null; s.chat.rainbow = null; const at = s.clock.sec; s.chat.ask = { id: s.nextId++, from: 'sundaypizza_ghost', hue: 3, text: '@{ch} how many points for landing on the roof', keys: [], replies: Object.entries(says).map(([how, say]) => ({ how, say, back: 'SHOTGUN. the one with the bullets' })), quote: 'the oven', wants: null, betAt: 0, at, until: at + 15, stood: 0, talk: 0 } }
+  const answered = () => { asked(); act({ type: 'chat/reply', option: 2 }) }
+  const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, code: key === 'p' ? 'KeyP' : key }))
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -91,6 +95,14 @@ const DESKS = [
   ['lateRun', 'a wrong turn over your face', "layout(2, 'term:1'); turn(T[0])"],
   ['lateRun', 'a light over a narrow terminal', "layout(2, 'term:1'); ask(T[0]); light('happy')"],
   ['lateRun', 'a light with both sides wanted', "layout(2, 'roblox'); ask(T[0]); light('angry')"],
+  ['midRun', 'somebody asks in a fight', "show('deadwatch'); asked()"],
+  ['midRun', 'an answer in a fight', "answered()"],
+  ['midRun', 'an answer beside the code', "layout(1, 'chat'); answered()"],
+  ['midRun', 'an answer beside Gacha at the right', "pair('roblox', 'gacha'); answered()"],
+  ['midRun', 'an answer over a narrow terminal', "layout(2, 'term:1'); answered()"],
+  ['midRun', 'an answer from your whole face', "act({ type: 'desk/layout', slot: 3 }); answered()"],
+  ['midRun', 'an answer under a light', "show('deadwatch'); light('angry'); answered()"],
+  ['midRun', 'an answer to a guest', "s.lights.on = null; layout(1, 'chat'); call(); s.guests.visit.open = { id: 9, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }; act({ type: 'guests/answer', id: 9, option: 1 })"],
   ['jackpot', 'the jackpot', ''],
   ['playtest', 'a playtest', ''],
   ['playtest', 'a playtest fills', "act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })"],
@@ -100,13 +112,16 @@ const DESKS = [
   ['playtest', 'a playtest beside Gacha', "s.lights.on = null; act({ type: 'build/playtest' }); act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['lateRun', 'autopilot beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['midRun', 'a guest at the door', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' }); s.clock.sec = 60; s.guests.meter = 100"],
-  ['midRun', 'a guest on call', "s.guests.visit = { guest: 'Potoooooooo', startedAt: s.clock.sec - 30, endsAt: s.clock.sec + 150, hello: true, nextAt: s.clock.sec + 90, open: { id: 1, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }, answered: 0, misread: 0, missed: 0 }"],
+  ['midRun', 'a guest on call', "s.guests.visit = { guest: 'Potoooooooo', startedAt: s.clock.sec - 30, endsAt: s.clock.sec + 150, hello: true, nextAt: s.clock.sec + 90, open: { id: 1, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }, answered: 0, missed: 0 }"],
   ['defeat', 'a light', "act({ type: 'desk/show', pane: 'deadwatch' }); s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }"],
   ['lateRun', 'what is left to test', "calm(); build(10000, ['balance']); show('roblox')"],
   ['lateRun', 'what is left to test, on half the stream', "layout(1, 'roblox'); pair('roblox', 'gacha')"],
   ['lateRun', 'what is left to test, off the stream', "show('gacha')"],
-  ['lateRun', 'Publish', "build(10000, Object.keys(s.build.features)); show('roblox')"],
-  ['lateRun', 'Publish on half the stream', "pair('roblox', 'gacha')"],
+  ['ready', 'Publish', "show('roblox')"],
+  ['ready', 'Publish asks', "press('p')"],
+  ['ready', 'Publish on half the stream', "s.guests.visit = null; pair('roblox', 'gacha')"], // the question stands for five seconds
+  ['ready', 'Publish beside a guest', "show('roblox'); call()"],
+  ['ready', 'his game comes out', "s.guests.visit = null; act({ type: 'build/publish' }); s.clock.sec += 11"],
   ['agents', 'a new build off the stream', "calm(); show('gacha'); s.build.tier = 6; s.build.opened = 5"],
   ['agents', "a new build's title", "show('gacha'); title(6)"],
   ['fresh', 'setting up', ''],
@@ -119,6 +134,8 @@ const DESKS = [
   ['fresh', 'day 1, learned', "s.intro.holds = false; s.intro.learned.push('subscriber'); s.intro.nextAt = s.clock.sec + 9"],
   ['fresh', 'day 1, the game alone', "s.intro.nextAt = 0"],
   ['summary', 'the night', ''],
+  ['won', 'everybody plays it', ''],
+  ['won', 'the picture he posts', "press('Enter')"],
 ]
 
 /** Run in the page: every visible text that is small or cut, and every part of the desk out of its place. */
@@ -187,7 +204,7 @@ function look(least) {
   }
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
-  if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
+  if (row && state.clock.day > 1 && !state.build.launch) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
   const loud = document.querySelectorAll('.sm-place.loud, .tm-card.loud, .sm-tile.loud, .sm-mood')
   if (loud.length > 1) out.push(`loud at once: ${[...loud].map((x) => x.className).join(' and ')}`)
   // A letter is whole.
@@ -215,6 +232,15 @@ function look(least) {
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')
     }
   const s = document.querySelector('.sm-stream')?.getBoundingClientRect()
+  // What somebody asks you and what you say stand whole on the stream, under a light's word and off what a guest says.
+  for (const el of document.querySelectorAll('.sm-qa > *')) {
+    const r = el.getBoundingClientRect()
+    if (r.top < s.top || r.left < s.left || r.right > s.right) say(el, 'off the stream')
+    for (const x of document.querySelectorAll('.sm-mood:not(.worn), .sm-guest p')) {
+      const o = x.getBoundingClientRect()
+      if (o.height > 0 && r.top < o.bottom - 1 && r.bottom > o.top && r.left < o.right && r.right > o.left) say(el, 'over what is said')
+    }
+  }
   // On day 1, once its lessons have gone, the stream has the row's room as well.
   const under = document.querySelector('.sm-row-work, .d1-lesson, .su')
   if (s && under && Math.abs(s.width / s.height - 16 / 9) > 0.01) out.push(`the stream is ${s.width}x${s.height}`)
@@ -268,11 +294,12 @@ for (const [width, height] of SIZES) {
   for (const [fixture, name, set] of DESKS) {
     if (open !== fixture) {
       await page.goto(`${base}?game=streamer&fixture=${fixture}&seed=7&voice=fake&speech=fake&camera=fake`)
-      await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
+      await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream, .ln-site'), null, { timeout: 90000 })
       await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important }' })
       await page.evaluate(() => document.fonts.ready)
       open = fixture
     }
+    if (name === 'the picture he posts') await page.waitForTimeout(1600) // the page takes no key at first
     await page.evaluate(`(() => { const { act, getState, refresh } = window.streamer; const s = getState(); ${HAND}; ${set}; refresh() })()`)
     await page.waitForTimeout(700)
     const found = await page.evaluate(look, LEAST)

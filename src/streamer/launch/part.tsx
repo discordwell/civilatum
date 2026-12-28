@@ -69,6 +69,7 @@ export default function LaunchPart() {
       if (e.key.toLowerCase() === 'h') hide(x => !x)
       else if (e.key === 'Tab' || e.target instanceof HTMLButtonElement) return
       else if (scene === 'site') change('card', play)
+      else if (scene === 'card' && e.key === 'Enter') change('show')
       else if (e.key === ' ' && !reduced) toggle()
       else return
       e.preventDefault()

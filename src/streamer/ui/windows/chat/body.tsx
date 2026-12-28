@@ -1,17 +1,18 @@
 // The chat window: the feed scrolling up
-// from the bottom at whatever speed chat types, and under it the tray of what waits on the streamer: asks with their
-// clocks and the rainbow name to shout out. The Say row under it all is the shell's (desk/SayRow.tsx). Everything here
+// from the bottom at whatever speed chat types, and under it the tray of what waits on the streamer: somebody who asks, with
+// his three answers, and the rainbow name to shout out. The Say row under it all is the shell's (desk/SayRow.tsx). Everything here
 // is drawn from the sim's chat slice; every control is an action, so a script can do what a player does.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { AskOutcome, ShoutOutcome } from '../../../content/chat'
+import type { Want } from '../../../content/asks'
+import type { ShoutOutcome } from '../../../content/chat'
 import { CHAT } from '../../../sim/systems/chat'
-import type { Ask, ChatLine, Rainbow, Want } from '../../../sim/systems/chat/types'
+import type { Ask, ChatLine, Rainbow } from '../../../sim/systems/chat/types'
 import type { GameEvent, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
 import { usePaneKeys } from '../../keys'
 import { act, getState, onEvents, useGame } from '../../store'
 import { openLine } from '../../../sim/systems/guests'
-import { useGrid } from '../../desk/grid'
+import { handsOnGame } from '../../../sim/systems/senses'
 import { GuestAsk } from '../call/GuestAsk'
 import type { BodyProps } from '../types'
 import { holdBig, holdFrom, onTop } from './donations'
@@ -34,39 +35,34 @@ function startShoutOut(): void {
   for (const a of shoutOut(getState()) ?? []) act(a)
 }
 
-/** Chat's own keys while it has focus: 1, 2, 3 say a reply to the ask in front; Up and Down walk the tray. */
+/** Chat's own keys while it has focus: 1, 2, 3 say a reply, to a guest first; Up and Down walk the tray. */
 export function chatKey(k: KeyPress): boolean {
   if (k.repeat) return false
   const digit = /^(?:Digit|Numpad)([1-3])$/.exec(k.code)?.[1]
   if (digit) {
     // Once a line is begun a digit is part of it.
-    if (getState().chat.asks.length === 0 || typedText() !== '') return false
-    act({ type: 'chat/reply', option: Number(digit) - 1 })
+    if (typedText() !== '') return false
+    const option = Number(digit) - 1
+    const line = openLine(getState())
+    if (!line && !getState().chat.ask) return false
+    act(line ? { type: 'guests/answer', id: line.id, option: option as 0 | 1 | 2 } : { type: 'chat/reply', option })
     return true
   }
   if (k.code === 'ArrowUp' || k.code === 'ArrowDown') {
-    const step = trayStep(getState().chat, k.code === 'ArrowUp' ? -1 : 1)
+    const step = trayStep(getState(), k.code === 'ArrowUp' ? -1 : 1)
     if (step) act(step)
     return true
   }
   return false
 }
 
-/** How an ask or a shout-out closed, shown for a moment where its card was. */
+/** How a shout-out ended, shown for a moment where its card was. */
 interface Outcome {
   id: number
   text: string
   good: boolean
 }
 
-const ASK_END: Record<AskOutcome, string> = {
-  answered: 'Answered',
-  demandMet: 'Done',
-  talkedOut: 'Talked out of it',
-  // (play-first10) A bare "Misread" was read as a mystery: the reply picked misread what was asked (content/chat.ts).
-  misread: 'Misread: the reply missed the ask',
-  missed: 'Missed',
-}
 const SHOUT_DREW: Record<ShoutOutcome, string> = {
   giftSubs: 'gift subs',
   donation: 'a donation',
@@ -77,11 +73,6 @@ const SHOUT_DREW: Record<ShoutOutcome, string> = {
 
 function outcomeOf(ev: GameEvent): Outcome | null {
   switch (ev.type) {
-    case 'chat/askClosed': {
-      const pts = `${ev.points >= 0 ? '+' : '−'}${Math.abs(ev.points).toFixed(1)}`
-      const what = ASK_END[ev.end]
-      return { id: ev.id, text: `${what} ${pts}`, good: ev.points >= 0 }
-    }
     case 'chat/shoutout': {
       return { id: ev.id, text: `Shouted out ${ev.name}: ${SHOUT_DREW[ev.outcome]}`, good: true }
     }
@@ -107,7 +98,7 @@ function useOutcomes(): Outcome[] {
   return list
 }
 
-/** A clock that empties as an ask or a name runs out of time. */
+/** A clock that empties as an ask or a name runs out of time. It stands while a game has both your hands. */
 function Ring({ left, rainbow }: { left: number; rainbow?: boolean }) {
   return (
     <span
@@ -133,74 +124,85 @@ const WANTS: Record<Want, string> = {
   anything: 'anything on stream',
 }
 
-/** An ask's card. `more` counts the asks waiting behind it, off screen; `keys`: chat has the keys, so 1, 2 and 3 answer. */
-export function AskCard({
-  ask,
-  now,
-  front,
-  selected,
-  more,
-  keys,
-  seed = 0,
-}: {
+/** The card pales this long before it goes. */
+const FADE_SEC = 3
+/** How long the answer picked stays lit on it. */
+const PICKED_MS = 700
+
+/** An ask's card. `keys`: chat has the keys, so 1, 2 and 3 answer; `inPlay`: a game has them, and T gives the misheard one. */
+export function AskCard({ ask, now, selected, keys, inPlay, picked, seed = 0 }: {
   ask: Ask
   now: number
-  front: boolean
   selected: boolean
-  more: number
   keys: boolean
+  inPlay: boolean
+  /** The reply he gave, once he has. */
+  picked: number | null
   /** The run's seed: with the ask's id (its line's) it calls the channel as its line in the feed does. */
   seed?: number
 }) {
   const want = ask.wants ? WANTS[ask.wants] : null
+  const capOf = (i: number): string | null => (keys ? String(i + 1) : inPlay && ask.replies[i]!.how === 'misheard' ? 'T' : null)
+  const left = ask.until - now
   return (
     <div
-      className={`sm-ask${front ? ' front' : ''}${selected ? ' sel' : ''}`}
-      data-kind={ask.kind}
+      className={`sm-ask${selected ? ' sel' : ''}${picked !== null ? ' picked' : ''}`}
       data-ask={ask.id}
+      style={{ opacity: picked === null && left < FADE_SEC ? Math.max(0.15, left / FADE_SEC) : undefined }}
       onPointerEnter={() => act({ type: 'chat/point', id: ask.id })}
       onPointerLeave={() => act({ type: 'chat/point', id: null })}
       onClick={() => act({ type: 'chat/select', id: selected ? null : ask.id })}
     >
-      <Ring left={(ask.until - now) / (ask.until - ask.at)} />
+      <Ring left={left / (ask.until - ask.at)} />
       <TalkBar done={ask.talk / CHAT.answerTalkSec} />
       <div className="sm-ask-main">
-        <small>
-          {fillChannel(ask.from, channel())}
-          {more > 0 && <i title={`${more} more waiting: Up and Down bring one to the front`}>+{more} ↑↓</i>}
-        </small>
+        <small>{fillChannel(ask.from, channel())}</small>
         <div className="sm-ask-text" data-nofit>
           <Words text={ask.text} at={{ seed, id: ask.id }} />
         </div>
-        {want && (
-          <div className="sm-ask-want">
-            Wants {want}
-          </div>
-        )}
-        {front && (
-          // A press on a reply answers it and leaves the keys with the game being played (data-keeps-keys, ChatColumn).
-          <ol className="sm-ask-replies" data-keeps-keys>
-            {ask.replies.map((r, i) => (
-              // The press answers, not the release (verify-day1-w3h). The click after it only stays off the card.
-              <li
-                key={i}
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return
-                  e.preventDefault()
-                  e.stopPropagation()
-                  act({ type: 'chat/reply', id: ask.id, option: i })
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <span>{r}</span>
-                {keys && <kbd className="sm-key">{i + 1}</kbd>}
-              </li>
-            ))}
-          </ol>
-        )}
+        {want && <div className="sm-ask-want">Wants {want}</div>}
+        {/* A press on a reply answers it and leaves the keys with the game being played (data-keeps-keys, ChatColumn). */}
+        <ol className="sm-ask-replies" data-keeps-keys>
+          {ask.replies.map(({ say }, i) => (
+            // The press answers, not the release (verify-day1-w3h). The click after it only stays off the card.
+            <li
+              key={i}
+              className={picked === i ? 'said' : undefined}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return
+                e.preventDefault()
+                e.stopPropagation()
+                act({ type: 'chat/reply', id: ask.id, option: i })
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span>{fillChannel(say, channel())}</span>
+              {capOf(i) && <kbd className="sm-key">{capOf(i)}</kbd>}
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   )
+}
+
+/** The card of the ask he has just answered stays a moment, with what he said lit. */
+function usePicked(): { ask: Ask; option: number } | null {
+  const [picked, setPicked] = useState<{ ask: Ask; option: number } | null>(null)
+  useEffect(() => {
+    let timer = 0
+    const stop = onEvents((ev) => {
+      if (ev.type !== 'chat/askClosed' || !ev.reply) return
+      setPicked({ ask: ev.ask, option: ev.ask.replies.indexOf(ev.reply) })
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setPicked(null), PICKED_MS)
+    })
+    return () => {
+      stop()
+      window.clearTimeout(timer)
+    }
+  }, [])
+  return picked
 }
 
 /** The rainbow name's card: who, what they wrote, and the button. */
@@ -239,9 +241,6 @@ function useFreeze(log: readonly ChatLine[]) {
   }
 }
 
-/** In a window under this tall, chat's tray shows only the ask in front, so the feed keeps its room. */
-const TALL = 800
-
 export default function ChatBody({ focused }: BodyProps) {
   const s = useGame()
   const c = s.chat
@@ -250,19 +249,12 @@ export default function ChatBody({ focused }: BodyProps) {
   const outcomes = useOutcomes()
   const { frozen, hold, letGo } = useFreeze(c.log)
 
-  // The ask a reply key answers: the selected one, else the oldest. It is always on screen with its replies, so the
-  // keys never answer what the player cannot read. The others wait behind it, one line each, or in a low window as a
-  // count (Up and Down bring another to the front).
-  const front = c.asks.find((a) => a.id === c.selected) ?? c.asks[0]
-  const low = useGrid().h < TALL
-  const asks = low ? c.asks.filter((a) => a === front) : c.asks
-  const hidden = c.asks.length - asks.length
+  const picked = usePicked()
   // Newest on top, the order Up and Down walk (tray.ts).
-  const cards = trayCards(c).filter((x) => x === c.rainbow || asks.includes(x as Ask))
+  const cards = trayCards(s)
 
   // What waits in the tray is not also in the feed.
-  const open = new Set<number>(c.asks.map((a) => a.id))
-  if (c.rainbow) open.add(c.rainbow.id)
+  const open = new Set(cards.map((x) => x.id))
   const feed = frozen ?? c.log.slice(-SHOWN)
   // A big donation stays when chat has run past it, above the lines that are left, and so do the answers to a letter.
   const held = useRef(holdFrom(c.log, now)).current
@@ -305,7 +297,7 @@ export default function ChatBody({ focused }: BodyProps) {
           </button>
         )}
       </div>
-      {(cards.length > 0 || outcomes.length > 0 || openLine(s)) && (
+      {(cards.length > 0 || picked || outcomes.length > 0 || openLine(s)) && (
         <div className="sm-chat-tray">
           {outcomes.map((o) => (
             <div key={`o${o.id}`} className={`sm-outcome${o.good ? ' good' : ' bad'}`}>
@@ -314,20 +306,23 @@ export default function ChatBody({ focused }: BodyProps) {
           ))}
           <GuestAsk s={s} />
           {cards.map((x) =>
-            x === c.rainbow ? (
-              <RainbowCard key={x.id} r={x} now={now} s={s} />
-            ) : (
+            x === c.ask ? (
               <AskCard
                 key={x.id}
-                ask={x as Ask}
+                ask={x}
                 now={now}
-                front={x === front}
                 selected={x.id === c.selected}
-                more={x === front ? hidden : 0}
                 keys={focused}
+                inPlay={handsOnGame(s) !== null}
+                picked={null}
                 seed={s.seed}
               />
+            ) : (
+              <RainbowCard key={x.id} r={x as Rainbow} now={now} s={s} />
             ),
+          )}
+          {picked && !c.ask && (
+            <AskCard key={picked.ask.id} ask={picked.ask} now={now} selected={false} keys={false} inPlay={false} picked={picked.option} seed={s.seed} />
           )}
         </div>
       )}

@@ -28,7 +28,7 @@ export function titleBuild(s: GameState): TitleBuild | null {
 }
 
 /** Seconds since `from` on the stream's clock, which ticks ten times a second, on every frame between its ticks too. */
-function useSince(s: GameState, from: number): number {
+export function useSince(s: GameState, from: number): number {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const seen = useRef({ sec: s.clock.sec, at: 0 })
   const now = typeof performance === 'undefined' ? 0 : performance.now()

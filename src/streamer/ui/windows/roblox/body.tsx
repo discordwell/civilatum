@@ -1,7 +1,8 @@
 // The Roblox window: VIBESLOP's current build. With no playtest it runs the build on autopilot in full colour, worth putting
 // on the stream, with one big Play and how far the next build is. Play starts a playtest: the current tier's build with
 // exactly the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug. When
-// it ends its last picture stays for the stamps (Stamps.tsx). Publish waits at the end.
+// it ends its last picture stays for the stamps (Stamps.tsx). With all of it tested the window is one thing, Publish
+// (Publish.tsx), and after that the stream is the show (Launch.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { BUGS, reportable } from '../../../builds'
@@ -9,11 +10,11 @@ import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
-import { ceremony, playtestInput, publishable, shownTier, stampable, stampTimes } from '../../../sim/systems/build'
+import { ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
-import { askPublish, usePaneKeys } from '../../keys'
+import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
@@ -22,6 +23,8 @@ import { camCover, clearFoot, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
+import { Publish } from './Publish'
+import { askPublish, useAsked } from './publishing'
 import { ahead, bugCount, nothingToTest } from './result'
 import { Stamps } from './Stamps'
 import './roblox.css'
@@ -109,10 +112,10 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [keys])
-  // He rolled onto the button at the top and all of it is tested: once the last stamp is down it asks as the first P does.
-  const asks = over !== null && over.goalReached && publishable(s) && s.clock.sec - over.at >= (stampTimes(over).at(-1) ?? 0)
+  // He rolled onto the button at the top and all of it is tested: it asks as the first P does, once SHIP IT has had its second.
+  const asks = over !== null && over.goalReached && publishable(s) && s.clock.sec - over.at >= lineAt(over) + 1
   useEffect(() => {
-    if (asks) askPublish(getState())
+    if (asks) askPublish()
   }, [asks])
   const d = view.current?.state()
   const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
@@ -141,13 +144,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
         onPlayed={() => act({ type: 'stream/played' })}
       />
       {over ? (
-        <Stamps s={s} r={over}>
-          {asks && (
-            <div className="rb-foot">
-              <PublishButton />
-            </div>
-          )}
-        </Stamps>
+        <Stamps s={s} r={over} />
       ) : (
         <div className="rb-controls">
           <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
@@ -172,16 +169,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
   )
 }
 
-const PublishButton = () => (
-  <button className="rb-publish" onClick={() => act({ type: 'build/publish' })}>
-    Publish
-    <kbd className="sm-cap">P</kbd>
-  </button>
-)
-
 /**
  * The window's foot between playtests: Play, large, with how far the next build is; small and grey, with why, when a
- * playtest would test nothing; and Publish in its place when that is what is left.
+ * playtest would test nothing. Beside Publish it comes with the pointer or Alt, as Stop does.
  */
 function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nudge: number; tight: boolean }) {
   const play = useRef<HTMLButtonElement>(null)
@@ -194,19 +184,19 @@ function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nu
     const at = (y: number, x = 1, z = 1): Keyframe => ({ transform: `translateY(${y}px) scale(${x}, ${z})` })
     play.current?.animate([at(0), at(4, 1.06, 0.88), at(-26, 0.96, 1.08), at(0, 1.05, 0.9), at(-8), at(0)], { duration: 460, easing: 'ease-in-out' })
   }, [nudge])
+  const ready = publishable(s)
   const spent = nothingToTest(s)
-  const far = ahead(s)
+  const far = ready ? null : ahead(s)
   const fresh = shownTier(s) > 0 && !s.build.played.includes(shownTier(s))
   return (
-    <div className="rb-foot">
-      {publishable(s) && <PublishButton />}
-      <button ref={play} className={`rb-play${spent ? ' spent' : ''}`} onClick={() => act({ type: 'build/playtest' })}>
+    <div className={`rb-foot${ready ? ' again' : ''}`}>
+      <button ref={play} className={`rb-play${spent || ready ? ' spent' : ''}`} onClick={() => act({ type: 'build/playtest' })}>
         <i className="tri" />
         Play
         {fresh && <em>NEW</em>}
         {focused && <kbd className="sm-cap">↵</kbd>}
       </button>
-      {!tight && (spent || far) && (
+      {!tight && !ready && (spent || far) && (
         <div className="rb-ahead">
           {spent && <b>{spent}</b>}
           {far && <span>{far.text}</span>}
@@ -253,8 +243,13 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
   })
   const grown = grownOver(s, pane) && form !== 'whole'
   const cover = camCover(s, pane)
+  const asked = useAsked()
+  // Once it has asked over the stamps of a playtest, Publish stays there.
+  const askedOver = useRef<number | null>(null)
+  if (over && asked) askedOver.current = over.at
+  const ready = publishable(s) && !pt && (!over || askedOver.current === over.at)
   return (
-    <div className={`sm-roblox${pt ? ' playing' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : LEAST_BESIDE)}>
+    <div className={`sm-roblox${pt ? ' playing' : ''}${ready ? ' ready' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : LEAST_BESIDE)}>
       {on ? (
         <Play
           key={on.seed}
@@ -273,6 +268,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
           <Foot s={s} focused={focused} nudge={nudge} tight={grown} />
         </>
       )}
+      {ready && <Publish s={s} pane={pane} asked={asked} />}
     </div>
   )
 }

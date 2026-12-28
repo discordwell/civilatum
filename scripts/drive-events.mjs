@@ -114,7 +114,7 @@ const right = await state(() => {
 })
 await page.click(`.sm-ask.guest li >> nth=${right === 0 ? 1 : 0}`)
 await run(0.3)
-check((await state(() => window.streamer.getState().guests.today.answered + window.streamer.getState().guests.today.misread)) > a0, 'a click on a reply answers the line')
+check((await state(() => window.streamer.getState().guests.today.answered)) > a0, 'a click on a reply answers the line')
 await page.waitForSelector('.sm-ask.guest', { timeout: 25000 })
 await run(0.3)
 await shot('04-potoooooooo-second-line')

@@ -7,6 +7,9 @@ import type { Out } from '../../../ui/audio/synth'
 import { TIERS } from '../../builds'
 import { BIG_WIN_SEC } from '../../gacha/bigwin'
 import { bigWinScore } from '../../gacha/bigwinSound'
+import { launchScore } from '../../launch/sound'
+import { launch } from '../../launch/timing'
+import { win as winScore } from '../../deadwatch/ending/score'
 import * as gacha from '../../gacha/sound'
 import { fixtureState } from '../../sim/fixtures'
 import { bedOf } from './cues'
@@ -29,6 +32,8 @@ export interface Stats {
   peak: number
   peakDb: number
   rmsDb: number
+  /** The loudest third of a second in it. */
+  loudDb: number
   /** Seconds until the last sample above -60 dB. */
   length: number
   clipped: boolean
@@ -48,15 +53,24 @@ export function measure(buf: AudioBuffer): Stats {
   let peak = 0
   let sum = 0
   let last = 0
+  const third = Math.round(buf.sampleRate / 3)
+  let part = 0
+  let loud = 0
   for (let i = 0; i < l.length; i++) {
     const m = Math.max(Math.abs(l[i]!), Math.abs(r[i]!))
     if (m > peak) peak = m
     if (m > 0.001) last = i
-    sum += (l[i]! * l[i]! + r[i]! * r[i]!) / 2
+    const here = (l[i]! * l[i]! + r[i]! * r[i]!) / 2
+    sum += here
+    part += here
+    if (i % third === third - 1) {
+      loud = Math.max(loud, part / third)
+      part = 0
+    }
   }
   const span = Math.max(1, last)
   const rmsDb = db(Math.sqrt(sum / span))
-  return { peak, peakDb: db(peak), rmsDb, length: last / buf.sampleRate, clipped: peak >= 0.999 }
+  return { peak, peakDb: db(peak), rmsDb, loudDb: db(Math.sqrt(loud)), length: last / buf.sampleRate, clipped: peak >= 0.999 }
 }
 
 async function render(sec: number, draw: (g: Graph) => void): Promise<Stats> {
@@ -163,12 +177,25 @@ export async function runAudioCheck(): Promise<AudioReport> {
     const problems = st.clipped ? ['clips'] : []
     rows.push({ name: 'Stack: jackpot, donation, sub, title, toast, bed', group: 'stack', ...st, problems })
   }
-  // Fifteen seconds of a whole band.
+  // Fifteen seconds of a whole band. Publishing is the loudest of them, all through and at its loudest.
+  const match = await render(17, (g) => {
+    for (const n of winScore()) n.play(gameOut(g), 0.05 + n.at)
+  })
+  rows.push({ name: 'Stack: a match of Deadwatch won', group: 'stack', ...match, problems: match.clipped ? ['clips'] : [] })
   for (const slot of ['legendary', 'jackpot'] as const) {
     const st = await render(BIG_WIN_SEC + 1, (g) => {
       for (const b of bigWinScore({ slot, id: 1 })) b.play(gameOut(g), 0.05 + b.t)
     })
     rows.push({ name: `Stack: Gacha's big win, ${slot}`, group: 'stack', ...st, problems: st.clipped ? ['clips'] : [] })
   }
+  const show = await render(launch.end + 1, (g) => {
+    for (const b of launchScore()) b.play(gameOut(g), 0.05 + b.t)
+  })
+  const others = rows.filter((r) => r.name.startsWith('Stack'))
+  const problems = [
+    show.clipped && 'clips',
+    ...others.map((r) => (show.loudDb <= r.loudDb || show.rmsDb <= r.rmsDb) && `is no louder than ${r.name}`),
+  ].filter((x): x is string => !!x)
+  rows.push({ name: 'Stack: he publishes', group: 'stack', ...show, problems })
   return { ok: rows.every((r) => r.problems.length === 0), rows, ms: Math.round(performance.now() - t0) }
 }

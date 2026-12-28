@@ -1200,11 +1200,12 @@ export interface GuestSaid {
 
 /**
  * A line that wants an answer within 20 s (stream.md section 13): say their name or a keyword, send a Say line to
- * them, or pick one of three replies, of which `wrong` misreads the line. `setup` is xQc's line just before it.
+ * them, or pick one of three replies, written as a viewer's are (asks.ts): the honest one, a bluff, and the misheard one,
+ * whose `quote` goes round chat. `setup` is xQc's line just before it.
  */
 export interface GuestLine extends GuestSaid {
   setup?: string
-  ask: { keywords: readonly string[]; replies: readonly [string, string, string]; wrong: 0 | 1 | 2 }
+  ask: { keywords: readonly string[]; replies: readonly string[]; misheard: 0 | 1 | 2; quote: string }
 }
 
 /** One guest's part: a greeting to open each event, their lines in order, a goodbye to close each event. */
@@ -1220,14 +1221,17 @@ const ask = (
   id: string,
   text: string,
   keywords: string,
-  wrong: 0 | 1 | 2,
-  replies: readonly [string, string, string],
+  [honest, bluff, heard]: readonly [honest: string, bluff: string, misheard: string],
+  quote: string,
   chat: readonly string[],
   setup?: string,
-): GuestLine => ({
-  id: `${guest}-${id}`, guest, text, chat, ask: { keywords: keywords.split(' '), replies, wrong },
-  ...(setup ? { setup } : {}),
-})
+): GuestLine => {
+  // On the card the misheard one stands now here, now there.
+  const misheard = (text.length % 3) as 0 | 1 | 2
+  const replies = [honest, bluff]
+  replies.splice(misheard, 0, heard)
+  return { id: `${guest}-${id}`, guest, text, chat, ask: { keywords: keywords.split(' '), replies, misheard, quote }, ...(setup && { setup }) }
+}
 const said = (guest: GuestId, id: string, text: string, chat: readonly string[]): GuestSaid => ({
   id: `${guest}-${id}`, guest, text, chat,
 })
@@ -1254,96 +1258,124 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   Potoooooooo: {
     arrive: ['WHY IS IT A HORSE', 'the horse has a HEADSET', 'eight Os. i counted', 'HORSE'],
     hello: [
-      ask(POT, 'hi', 'Hi everyone.', 'hi hey hello welcome yo', 2, [
-        'yo Potoooooooo. welcome in', 'chat say hi to Potoooooooo', 'not now chat, the wheels',
-      ], ['HI HORSE', 'the horse said hi to ME', 'hi']), // L1
-      ask(POT, 'hi-again', 'hi', 'hi hey hello welcome yo back', 1, [
-        'shes back. chat behave', 'who is this?', 'yo. we are cooking. sit down',
-      ], ['THE HORSE IS BACK', 'she galloped here', 'hi']), // a neutral greeting
+      ask(POT, 'hi', 'Hi everyone.', 'hi hey hello welcome yo', [
+        'yo Potoooooooo. welcome in',
+        'chat, act normal',
+        'high everyone? no, this is the ground floor',
+      ], 'this is the ground floor', ['HI HORSE', 'the horse said hi to ME', 'hi']), // L1
+      ask(POT, 'hi-again', 'hi', 'hi hey hello welcome yo back', [
+        'shes back. sit anywhere',
+        'we cleaned up for you',
+        'bye? you just GOT here',
+      ], 'you just got here', ['THE HORSE IS BACK', 'she galloped here', 'hi']), // a neutral greeting
     ],
     lines: [
-      ask(POT, 'fun', 'what is the fun part of your game? Make that part first.', 'fun part first', 0, [
-        'fast. always fast',
-        'i didn\'t think about that, i don\'t think it\'s fun right now', // xQc, as quoted by @RezAIT00
+      ask(POT, 'fun', 'what is the fun part of your game? Make that part first.', 'fun part first', [
+        "i didn't think about that, i don't think it's fun right now", // xQc, as quoted by @RezAIT00
         'the wheels. the wheels are the fun part. right?',
-      ], ['modCheck wheres the fun?', 'he has to think about it LOL', 'FUN']), // L12, P @RezAIT00
-      ask(POT, 'graphics', 'Don\'t care about the graphics.', 'graphics gameplay later first', 1, [
-        'gameplay first. graphics later. got it',
+        'the sun part? top left corner, like when I was six',
+      ], 'top left corner, like when i was six', ['modCheck wheres the fun?', 'he has to think about it LOL', 'FUN']), // L12, P @RezAIT00
+      ask(POT, 'graphics', 'Don\'t care about the graphics.', 'graphics gameplay later first', [
         'I want to do atmosphere first, gameplay second.', // xQc on the call (X17)
-        'ok it can stay ugly for now',
-      ], ['good news, neither does he', 'we noticed LOL']), // L12
-      ask(POT, 'refs', 'you got to provide it more references, reference images you like.',
-        'references reference images image', 2, [
-        'chat send me reference images', 'screenshot it. paste it. replicate it exactly', 'references are for nerds',
-      ], ['he has one image and its his own face', 'draw it in paint {ch}']), // L6
-      ask(POT, 'terms', 'you can tell it like, hey, I don\'t know the terminology for graphics, tell me',
-        'terminology words tell graphics', 0, [
-        'the island is fine', 'claude. what are the graphics words. tell me', 'ok. i ask it what i dont know',
-      ], ['shiny. the word is shiny', 'he calls it the lookings', 'TERMINOLOGY']), // L4
-      ask(POT, 'dont-know', 'You don\'t know what you don\'t know, right?', 'know right', 1, [
-        'i know nothing. perfect. ask claude', 'no the gacha is not rigged', 'so it tells me what i dont know',
-      ], ['my brain just blue screened', 'i dont know what i dont know either', 'HUH']), // L5
-      ask(POT, 'op-spell', 'Wait, wait, I got a OP spell for you.', 'spell op wait send', 2, [
-        'OP SPELL. chat. CHAT', 'send it. i will cast it', 'no spells, only gacha',
-      ], ['SPELL BOOK OOOO', 'WIZARD HORSE', 'SPELL']), // L18
-      ask(POT, 'rage', 'just rage prompt and then it will fill in the blanks for you.', 'rage prompt blanks', 0, [
-        'no the island is fine', 'RAGE PROMPT. i was born for this', 'lock in and prompt all that',
-      ], ['he trained his whole life for this', 'caps lock is already on', 'RAGE']), // L20
-      ask(POT, 'skill', 'a skill is just like someone\'s workflow basically. It\'s just words.',
-        'skill workflow words', 1, [
-        'so a skill is a spell', 'i need to download it? where', 'words. i have so many words',
-      ], ['mom i have skills', 'skill issue solved', 'Nerd']), // L21
-      ask(POT, 'yap', 'just paste that and then you just yap for five minutes and say here\'s what I want to build.',
-        'yap paste build five', 2, [
-        'yapping is my job. easy', 'chat time me. five minutes of yap', 'five minutes of silence. got it',
-      ], ['FIVE minutes? he can do five hours', 'yapping is a real job now', 'YAP']), // L22
-      ask(POT, 'words', 'learn more words.', 'words learn word', 2, [
-        'writing it down. MORE WORDS', 'okay. new word. ATMOSPHERE', 'chat is fine, chat is not bored',
-      ], ['he knows like nine', 'new word: horse', 'WORDS']), // L34, P @RezAIT00 and @dummerspast39
-      ask(POT, 'dictionary', 'read a dictionary.', 'dictionary read', 1, [
+        'good. then it was all on purpose',
+        "the traffic? I don't either. I never go anywhere",
+      ], 'i never go anywhere', ['good news, neither does he', 'we noticed LOL']), // L12
+      ask(POT, 'refs', 'you got to provide it more references, reference images you like.', 'references reference images image', [
+        'screenshot it. paste it. like this, but mine',
+        'I have a whole folder. one picture',
+        'referees? we had one. he quit',
+      ], 'we had one. he quit', ['he has one image and its his own face', 'draw it in paint {ch}']), // L6
+      ask(POT, 'terms', 'you can tell it like, hey, I don\'t know the terminology for graphics, tell me', 'terminology words tell graphics', [
+        'claude. what are the graphics words. tell me',
+        'I know both of them. shiny, and less shiny',
+        "germs? they're not mine. the desk came with germs",
+      ], 'the desk came with germs', ['shiny. the word is shiny', 'he calls it the lookings', 'TERMINOLOGY']), // L4
+      ask(POT, 'dont-know', 'You don\'t know what you don\'t know, right?', 'know right', [
+        "I counted it once. it's a lot",
+        "I know what I don't know. ask me one",
+        "no nose? I have a nose. it's in the middle",
+      ], 'its in the middle', ['my brain just blue screened', 'i dont know what i dont know either', 'HUH']), // L5
+      ask(POT, 'op-spell', 'Wait, wait, I got a OP spell for you.', 'spell op wait send', [
+        'OP SPELL. send it. I will cast it',
+        'I know spells. they are mostly loud',
+        "a smell? no, that's been here all week",
+      ], 'thats been here all week', ['SPELL BOOK OOOO', 'WIZARD HORSE', 'SPELL']), // L18
+      ask(POT, 'rage', 'just rage prompt and then it will fill in the blanks for you.', 'rage prompt blanks', [
+        'RAGE PROMPT. I was born for this',
+        'I never rage. ask the last keyboard',
+        'it fills in the tanks? we have TANKS?',
+      ], 'we have tanks??', ['he trained his whole life for this', 'caps lock is already on', 'RAGE']), // L20
+      ask(POT, 'skill', 'a skill is just like someone\'s workflow basically. It\'s just words.', 'skill workflow words', [
+        'just words? I have so many words',
+        'I have nine skills. two are the same one',
+        'just birds? what do they eat',
+      ], 'what do they eat', ['mom i have skills', 'skill issue solved', 'Nerd']), // L21
+      ask(POT, 'yap', 'just paste that and then you just yap for five minutes and say here\'s what I want to build.', 'yap paste build five', [
+        'yapping is my job. easy',
+        'five minutes? I can do it in four hours',
+        'a nap for five minutes? ok. wake me up',
+      ], 'ok. wake me up', ['FIVE minutes? he can do five hours', 'yapping is a real job now', 'YAP']), // L22
+      ask(POT, 'words', 'learn more words.', 'words learn word', [
+        'writing it down. MORE WORDS',
+        'okay. new word. ATMOSPHERE',
+        'more worms? in THIS weather',
+      ], 'in this weather', ['he knows like nine', 'new word: horse', 'WORDS']), // L34, P @RezAIT00 and @dummerspast39
+      ask(POT, 'dictionary', 'read a dictionary.', 'dictionary read', [
         'a dictionary?!', // xQc on the call, as quoted by @RezAIT00
-        'gacha first, then code',
-        'claude. read a dictionary. all of it',
-      ], ['READ?? in this economy', 'he is going to start at A', 'DICTIONARY']), // L34, P @RezAIT00 and @dummerspast39
-      ask(POT, 'literally', 'No, I mean not literally.', 'literally words developers', 0, [
-        'too late. the dictionary is open', 'oh. the words game devs use', 'ok. game dev words. not all the words',
-      ], ['too late he is on aardvark', 'he already ordered it LOL'], 'The dictionary?'), // L34
-      ask(POT, 'spells', 'Your own spells.', 'spells spell own save', 2, [
-        'SPELLBOOK. i have a spellbook now', 'save it as a skill. then i cast it again', 'no spells, only gacha',
-      ], ['he has one and its FASTER', 'dropping out to be a wizard brb', 'WIZARD']), // L36, P @RezAIT00
-      ask(POT, 'keep-pc', 'keep it on your computer cuz it\'s like more fun for the stream cuz they can see it.',
-        'computer stream see', 2, [
-        'chat sees everything. good', 'it stays on this pc', 'cloud it. chat doesnt need to see',
-      ], ['SHE REMEMBERED US', 'hi yes we are the they']), // L24
-      ask(POT, 'clankers', 'there\'s like overhead, right? Cuz now all the clankers got to talk to each other.',
-        'overhead clankers talk', 0, [
-        'the clankers can talk to chat',
-        'its one claude a terminal. nobody to talk to',
-        'the clankers are in a meeting. ok',
-      ], ['the clankers have meetings now', 'this could have been an email', 'CLANKERS']), // L25
-      ask(POT, 'swarm-slow', 'if you swarm everything, that can actually slow you down.', 'swarm slow everything', 1, [
-        'four terminals is the most i do. ok', 'so slower is faster? no', 'one good prompt, not four bad ones',
-      ], ['four interns one keyboard', 'too many cooks', 'mhm']), // L33
-      ask(POT, 'prototypes', 'build me five different prototypes, try out different ideas',
-        'prototypes five ideas', 2, [
-        'five prototypes. claude, cook', 'then i pick the fun one', 'one prototype. perfect. done',
-      ], ['five ideas? he has one and its gacha', 'dibs on number three', 'FIVE']), // L32
+        'I read one. it ends with zebras',
+        'pictionary? I drew a horse once. nobody got it',
+      ], 'i drew a horse. nobody got it', ['READ?? in this economy', 'he is going to start at A', 'DICTIONARY']), // L34, P @RezAIT00 and @dummerspast39
+      ask(POT, 'literally', 'No, I mean not literally.', 'literally words developers', [
+        'oh. the words game devs use',
+        "too late. I'm on aardvark",
+        'not Italy? ok. cancel the flights',
+      ], 'cancel the flights', ['too late he is on aardvark', 'he already ordered it LOL'], 'The dictionary?'), // L34
+      ask(POT, 'spells', 'Your own spells.', 'spells spell own save', [
+        'save it as a skill. then I cast it again',
+        'I have a spellbook. it just says FASTER',
+        'my own shells? just the one. I found it',
+      ], 'just the one. i found it', ['he has one and its FASTER', 'dropping out to be a wizard brb', 'WIZARD']), // L36, P @RezAIT00
+      ask(POT, 'keep-pc', 'keep it on your computer cuz it\'s like more fun for the stream cuz they can see it.', 'computer stream see', [
+        'it stays on this pc. chat sees everything',
+        'it was always on this pc. which one is this',
+        "keep it on the commuter? let him go, he's late",
+      ], 'let him go hes late', ['SHE REMEMBERED US', 'hi yes we are the they']), // L24
+      ask(POT, 'clankers', 'there\'s like overhead, right? Cuz now all the clankers got to talk to each other.', 'overhead clankers talk', [
+        "it's one claude a terminal. nobody to talk to",
+        'they talk behind my back. I pay for that',
+        "overhead? WHAT is overhead. I'm not looking up",
+      ], 'im not looking up', ['the clankers have meetings now', 'this could have been an email', 'CLANKERS']), // L25
+      ask(POT, 'swarm-slow', 'if you swarm everything, that can actually slow you down.', 'swarm slow everything', [
+        'one good prompt, not four bad ones. ok',
+        "I'm never slow. I'm early for tomorrow",
+        'warm everything? even the salad',
+      ], 'even the salad', ['four interns one keyboard', 'too many cooks', 'mhm']), // L33
+      ask(POT, 'prototypes', 'build me five different prototypes, try out different ideas', 'prototypes five ideas', [
+        'five. then I keep the fun one',
+        'I made five. they are resting',
+        'five different potatoes? ok. this one is the king',
+      ], 'this one is the king', ['five ideas? he has one and its gacha', 'dibs on number three', 'FIVE']), // L32
       ask(POT, 'debug',
-        'build a debug menu for you as well so you can tweak constants in the game while you\'re playing it.',
-        'debug menu constants tweak', 0, [
-        'the menu is fine, the wheels are broken', 'debug menu. adding it', 'so i tweak it while i play. W',
-      ], ['set gravity to zero do it', 'dont give him a slider', 'TWEAK']), // L30
-      ask(POT, 'f5', 'Tell it to build it inside of the game, like press F5 or whatever and open',
-        'game press inside menu', 1, [
-        'F5. inside the game. got it', 'press F5 on the stream?', 'claude. menu on F5. go',
-      ], ['i pressed F5 and the stream reloaded', 'who else pressed it LOL', 'F5']), // L31
-      ask(POT, 'zerg', 'if it\'s good, you tell it to zerg it.', 'zerg good', 0, [
-        'no the gacha is not rigged', 'its good. every terminal on it', 'check it first, then go go go',
-      ], ['ZERG RUSH OOOO', 'the horse knows starcraft??', 'ZERG']), // L28
-      ask(POT, 'explain', 'Why don\'t you tell the agent to explain it to you? You can learn.',
-        'explain learn agent', 2, [
-        'claude. explain it like im five', 'ok im learning. chat im learning', 'i dont need to learn, i have chat',
-      ], ['HIM? LEARN?', 'explain it like hes a golden retriever']), // L47
+        'build a debug menu for you as well so you can tweak constants in the game while you\'re playing it.', 'debug menu constants tweak', [
+        'debug menu. so I tweak it while I play',
+        'I only need one slider. MORE',
+        "the bug menu? I'll have the beetle",
+      ], 'ill have the beetle', ['set gravity to zero do it', 'dont give him a slider', 'TWEAK']), // L30
+      ask(POT, 'f5', 'Tell it to build it inside of the game, like press F5 or whatever and open', 'game press inside menu', [
+        'claude. menu on F5. go',
+        "I know F5. I press it when I'm sad",
+        'a high five? with what. you have hooves',
+      ], 'with what. you have hooves', ['i pressed F5 and the stream reloaded', 'who else pressed it LOL', 'F5']), // L31
+      ask(POT, 'zerg', 'if it\'s good, you tell it to zerg it.', 'zerg good', [
+        "it's good. every terminal on it",
+        'I was about to say that',
+        "Serge? he's good. he moved to Lyon",
+      ], 'he moved to lyon', ['ZERG RUSH OOOO', 'the horse knows starcraft??', 'ZERG']), // L28
+      ask(POT, 'explain', 'Why don\'t you tell the agent to explain it to you? You can learn.', 'explain learn agent', [
+        "claude. explain it like I'm five",
+        'I learned something yesterday. it went fine',
+        "a plane? for me? I can't park a plane",
+      ], 'i cant park a plane', ['HIM? LEARN?', 'explain it like hes a golden retriever']), // L47
     ],
     bye: [
       said(POT, 'bye', 'Is it fun? Always ask yourself that question.',
@@ -1354,94 +1386,125 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   trq212: {
     arrive: ['THE CHAIR IS TALKING', 'why does the chair have glasses', 'lie down {ch}', 'CHAIR'],
     hello: [
-      ask(TRQ, 'hey', 'Hey, how\'s it going?', 'hi hey hello welcome yo good', 1, [
+      ask(TRQ, 'hey', 'Hey, how\'s it going?', 'hi hey hello welcome yo good', [
         'chat. we have the avengers of AI', // adapted from xQc's "we can have the avengers of AI" (X9)
-        'who is this?',
-        'welcome welcome. sit down',
-      ], ['dont ask him that he will tell you', 'im good thanks chair', 'hi']), // T1
-      ask(TRQ, 'hey-again', 'hey', 'hi hey hello welcome yo back', 2, [
-        'hes back. the therapist is back', 'welcome back. we are cooking', 'the island is fine',
-      ], ['saved you a seat. you ARE the seat', 'the chair is back', 'hey']), // a neutral greeting
+        "great. don't look behind me",
+        "how's it growing? slowly. it needs more sun",
+      ], 'it needs more sun', ['dont ask him that he will tell you', 'im good thanks chair', 'hi']), // T1
+      ask(TRQ, 'hey-again', 'hey', 'hi hey hello welcome yo back', [
+        "he's back. take a seat. be a seat",
+        'you missed nothing. it was amazing',
+        'hay? ask the horse',
+      ], 'ask the horse', ['saved you a seat. you ARE the seat', 'the chair is back', 'hey']), // a neutral greeting
     ],
     lines: [
-      ask(TRQ, 'therapist', 'I want to be your therapist. You know what I mean?', 'therapist therapy', 1, [
-        'chat i have a therapist now', 'the island is fine', 'i dont need therapy. i need tokens',
-      ], ['FINALLY someone said it', 'he needs two of you', 'THERAPY']), // T3, P @dummerspast39
-      ask(TRQ, 'make', 'I want to be like what do you want to make, you know?', 'make want game', 2, [
-        'something with wheels', 'a game thats actually fun', 'no the gacha is not rigged',
-      ], ['money', 'good question actually', 'he wants to make it to dinner']), // T3
-      ask(TRQ, 'spec', 'Do you have anything written down about what your game is? Like a document or a spec?',
-        'spec document written', 0, [
-        'i have a gacha machine', 'its in my head. all of it', 'claude. write a spec. now',
-      ], ['written DOWN? LOL', 'he has a napkin']), // T9
-      ask(TRQ, 'mechanics', 'what are the mechanics like, you think?', 'mechanics drive roll', 1, [
-        'it rolls. stuff explodes', 'mechanics fix cars right?', 'jumps, flips, falling off',
-      ], ['he thinks thats a guy who fixes cars', 'press button. thing happens']), // T10
-      ask(TRQ, 'simple', 'You could also try making like a simple version of the mini game to find like what\'s fun',
-        'simple version fun', 2, [
-        'simple version first. ok', 'find the fun. chat, find the fun', 'no simple. only MEGA',
-      ], ['he already asked for MEGA', 'find the fun {ch}', 'SIMPLE']), // T11
-      ask(TRQ, 'loop', 'you can even brainstorm, being like, hey, help me think of a fun game loop',
-        'brainstorm loop', 0, [
-        'loop? like a loop de loop ramp', 'claude. fun game loop. brainstorm', 'roll, crash, upgrade, again',
-      ], ['yell, wait, yell. thats the loop', 'spin, lose, spin. he has one already', 'LOOP']), // T13
-      ask(TRQ, 'physics', 'we have to figure out how to make physics part of the game loop, right?',
-        'physics loop', 1, [
-        'physics is the game. it flips', 'the island is fine', 'crash physics. thats the loop',
-      ], ['his physics is falling over', 'newton is crying', 'PHYSICS']), // T12
-      ask(TRQ, 'fast', 'Oh, damn. It did it really fast, dude.', 'fast damn picture', 2, [
+      ask(TRQ, 'therapist', 'I want to be your therapist. You know what I mean?', 'therapist therapy', [
+        'ok. it started with a slot machine',
+        "I'm fine. ask any terminal",
+        'a tourist? sure. on your left, the terminals',
+      ], 'on your left the terminals', ['FINALLY someone said it', 'he needs two of you', 'THERAPY']), // T3, P @dummerspast39
+      ask(TRQ, 'make', 'I want to be like what do you want to make, you know?', 'make want game', [
+        'something with wheels that is actually fun',
+        'history',
+        'what do I want to bake? bread. FINALLY',
+      ], 'bread. finally', ['money', 'good question actually', 'he wants to make it to dinner']), // T3
+      ask(TRQ, 'spec', 'Do you have anything written down about what your game is? Like a document or a spec?', 'spec document written', [
+        "it's in my head. all of it",
+        'I have a napkin with an arrow on it',
+        'a speck? where. on the lens? did I get it',
+      ], 'did i get it', ['written DOWN? LOL', 'he has a napkin']), // T9
+      ask(TRQ, 'mechanics', 'what are the mechanics like, you think?', 'mechanics drive roll', [
+        'it rolls. sometimes stuff explodes',
+        'very deep. you press forward',
+        'the mechanics? nice guys. they kept my car',
+      ], 'they kept my car', ['he thinks thats a guy who fixes cars', 'press button. thing happens']), // T10
+      ask(TRQ, 'simple', 'You could also try making like a simple version of the mini game to find like what\'s fun', 'simple version fun', [
+        'simple version first. find the fun. ok',
+        'this IS the simple version',
+        'a pimple version? no thanks. I had that at fifteen',
+      ], 'i had that at fifteen', ['he already asked for MEGA', 'find the fun {ch}', 'SIMPLE']), // T11
+      ask(TRQ, 'loop', 'you can even brainstorm, being like, hey, help me think of a fun game loop', 'brainstorm loop', [
+        'roll, crash, yell, again',
+        "I have a loop. it's one hill",
+        'a brain storm? should we go inside',
+      ], 'should we go inside', ['yell, wait, yell. thats the loop', 'spin, lose, spin. he has one already', 'LOOP']), // T13
+      ask(TRQ, 'physics', 'we have to figure out how to make physics part of the game loop, right?', 'physics loop', [
+        "crash physics. that's the loop",
+        'I never took physics. it took me',
+        'psychics? then why are they asking ME',
+      ], 'then why are they asking me', ['his physics is falling over', 'newton is crying', 'PHYSICS']), // T12
+      ask(TRQ, 'fast', 'Oh, damn. It did it really fast, dude.', 'fast damn picture', [
         'wait, I think it is just a picture', // xQc's answer, as quoted by @dummerspast39
-        'FAST MODE. we are not brokies',
-        'learn more words. yes. writing it down',
-      ], [
+        'that was the slow one',
+        "he's in a cast? which arm",
+      ], 'which arm', [
         'dont tell him that he will want it faster', 'even the chair is impressed', 'FASTER',
       ]), // T14, P @dummerspast39
-      ask(TRQ, 'swarm', 'Yeah, you can swarm it.', 'swarm', 0, [
-        'no bees in the game', 'every terminal on it. chat. he said it', 'four terminals. we dont have much time',
-      ], ['his wallet heard that', 'release the agents', 'SWARM']), // T7
-      ask(TRQ, 'testing', 'We should get you in a testing program so you can test out new models.',
-        'testing program models', 0, [
-        'no the island is fine',
+      ask(TRQ, 'swarm', 'Yeah, you can swarm it.', 'swarm', [
+        'every terminal on it. chat. he said it',
+        'I was going to. with style',
+        'a swan? let him through',
+      ], 'let him through', ['his wallet heard that', 'release the agents', 'SWARM']), // T7
+      ask(TRQ, 'testing', 'We should get you in a testing program so you can test out new models.', 'testing program models', [
         'I would want that', // xQc's answer, as quoted by @drahirt
-        'I\'m respectable with my NDAs, of course', // xQc on the call (X20)
-      ], ['DONT LET HIM NEAR IT', 'can i test it too i have a laptop']), // T17, P @drahirt
-      ask(TRQ, 'record', 'record yourself playing the game and point at things', 'record point playing', 1, [
-        'recording. this is what i like', 'record chat? chat is always recording', 'point, talk, send. got it',
-      ], ['sir this is a livestream', 'hes recorded. by us. always']), // T25
-      ask(TRQ, 'bible', 'this would be like the Bible for your game', 'bible game', 2, [
-        'a game bible. every session reads it', 'VIBESLOP bible. chapter one: wheels', 'gacha first, then the bible',
-      ], ['in the beginning there was slop', 'page one: make no mistakes', 'AMEN']), // T26
-      ask(TRQ, 'session', 'every time you make a new session, each session can read the Bible and understand it',
-        'session read understand', 0, [
-        'new session, new friend', 'so they all read it first', 'claude, read the bible before you cook',
-      ], ['claude has to read. we dont', 'a book club for clankers', 'mhm']), // T26
-      ask(TRQ, 'own', 'I think it\'s kind of fun to make your own, right?', 'own fun make', 1, [
-        'my own workspace. VIBESLOP HQ', 'fun is overrated', 'building it right now',
-      ], ['he makes his own problems', 'homemade like grandma does it', 'hesRight']), // T27
-      ask(TRQ, 'workspace', 'Yeah, what\'s your workspace?', 'workspace terminals', 2, [
-        'four terminals and a gacha machine', 'one folder. VIBESLOP', 'the island. the island is my space',
-      ], ['DONT SHOW THE DESK', 'three cans and a keyboard']), // T28
-      ask(TRQ, 'inspired', 'it doesn\'t have to be like a full game, but you just want to get inspired. Is that right?',
-        'inspired full right', 0, [
-        'inspired? i need tokens', 'I forgot I\'m making a game. it has to be good', // xQc on the call (X18)
-        'i want chat to see cool stuff',
-      ], ['half a game is our specialty', 'he came for the tokens LOL']), // T20
-      ask(TRQ, 'entropy', 'when you\'re like rage prompting, you\'re giving a lot of entropy', 'entropy rage', 1, [
-        'ENTROPY. that is my brand', 'entropy is the horse name?', 'more words, more entropy',
-      ], ['nicest way anyone ever called him loud', 'he IS entropy', 'ENTROPY']), // T38, reported by @RezAIT00
-      ask(TRQ, 'average', 'if you write like one sentence, like it\'s going to create a pretty average game.',
-        'sentence average', 2, [
-        'ok five sentences. rage', 'no average games here', 'one word prompts only',
-      ], ['make no mistakes. there, two sentences', 'one sentence is all he has']), // T38
-      ask(TRQ, 'faces', 'The model is way worse at faces.', 'faces face worse', 0, [
-        'the wheels are the fun part', 'helmets. everyone wears helmets', 'grandma has no face. fine',
-      ], ['so thats why grandma looks like that', 'same. im bad with faces']), // T6
-      ask(TRQ, 'minute', 'it might take a minute until you see this one.', 'minute wait', 1, [
-        'we wait. chat, we wait', 'a minute? FASTER', 'gacha while it cooks',
-      ], ['a MINUTE? i have a dentist appointment', 'bathroom break go go go', 'FASTER']), // T8
-      ask(TRQ, 'learn', 'what I was learning is how to learn.', 'learn learning', 2, [
-        'learning how to learn. deep', 'i learn by rage prompting', 'no the gacha is not rigged',
-      ], ['wait that was deep', 'the chair is too wise', 'took notes. lost the notes']), // T37
+        "I'm respectable with my NDAs, of course", // xQc on the call (X20)
+        'a new model? I only have the one pose',
+      ], 'i only have the one pose', ['DONT LET HIM NEAR IT', 'can i test it too i have a laptop']), // T17, P @drahirt
+      ask(TRQ, 'record', 'record yourself playing the game and point at things', 'record point playing', [
+        'recording. this is good. this is on fire',
+        'my whole job is pointing',
+        "there's a record for pointing? who holds it",
+      ], 'who holds it', ['sir this is a livestream', 'hes recorded. by us. always']), // T25
+      ask(TRQ, 'bible', 'this would be like the Bible for your game', 'bible game', [
+        'one big file. every session reads it',
+        "it's three pages. two are wheels",
+        'a bubble for my game? what if it pops',
+      ], 'what if it pops', ['in the beginning there was slop', 'page one: make no mistakes', 'AMEN']), // T26
+      ask(TRQ, 'session', 'every time you make a new session, each session can read the Bible and understand it', 'session read understand', [
+        'so they all read it first. then they cook',
+        'I read it too. I liked the pictures',
+        'read the label? it says do not wash',
+      ], 'it says do not wash', ['claude has to read. we dont', 'a book club for clankers', 'mhm']), // T26
+      ask(TRQ, 'own', 'I think it\'s kind of fun to make your own, right?', 'own fun make', [
+        'my own workspace. I put a lamp in it',
+        'I make everything myself. by yelling',
+        'my own phone? made one. two cans and a string',
+      ], 'two cans and a string', ['he makes his own problems', 'homemade like grandma does it', 'hesRight']), // T27
+      ask(TRQ, 'workspace', 'Yeah, what\'s your workspace?', 'workspace terminals', [
+        'one folder, and this chair',
+        'very clean. nobody turn the camera',
+        'my work face? this one. this is the happy one',
+      ], 'this is the happy one', ['DONT SHOW THE DESK', 'three cans and a keyboard']), // T28
+      ask(TRQ, 'inspired', 'it doesn\'t have to be like a full game, but you just want to get inspired. Is that right?', 'inspired full right', [
+        "I forgot I'm making a game. it has to be good", // xQc on the call (X18)
+        "I'm inspired all day. it's exhausting",
+        'I expired? what does it say on the bottom',
+      ], 'what does it say on the bottom', ['half a game is our specialty', 'he came for the tokens LOL']), // T20
+      ask(TRQ, 'entropy', 'when you\'re like rage prompting, you\'re giving a lot of entropy', 'entropy rage', [
+        'is that good. it sounds loud',
+        'entropy is my middle name',
+        'a trophy? for ME? where do I stand',
+      ], 'for me? where do i stand', ['nicest way anyone ever called him loud', 'he IS entropy', 'ENTROPY']), // T38, reported by @RezAIT00
+      ask(TRQ, 'average', 'if you write like one sentence, like it\'s going to create a pretty average game.', 'sentence average', [
+        'ok. two sentences. the second one is louder',
+        'I was never average. ask my teachers',
+        'a pretty orange game? we can do orange',
+      ], 'we can do orange', ['make no mistakes. there, two sentences', 'one sentence is all he has']), // T38
+      ask(TRQ, 'faces', 'The model is way worse at faces.', 'faces face worse', [
+        'helmets. then everybody wears a helmet',
+        'same. I call everyone chief',
+        "worse at vases? we don't own a vase. anymore",
+      ], 'we dont own a vase. anymore', ['so thats why grandma looks like that', 'same. im bad with faces']), // T6
+      ask(TRQ, 'minute', 'it might take a minute until you see this one.', 'minute wait', [
+        'we wait. nobody touch anything',
+        "I'm very patient. is it done",
+        'a mint? yes. why. is it my breath',
+      ], 'is it my breath', ['a MINUTE? i have a dentist appointment', 'bathroom break go go go', 'FASTER']), // T8
+      ask(TRQ, 'learn', 'what I was learning is how to learn.', 'learn learning', [
+        "I'll learn that tomorrow",
+        'I skipped that and went straight to teaching',
+        'how to burn? toast, mostly',
+      ], 'toast, mostly', ['wait that was deep', 'the chair is too wise', 'took notes. lost the notes']), // T37
     ],
     bye: [
       said(TRQ, 'bye', 'Godspeed. You got this.',
@@ -1452,69 +1515,114 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   roon: {
     arrive: ['ITS A ROCK', 'the rock is GLOWING', 'who is the bird', 'ROCK'],
     hello: [
-      ask(ROON, 'hey', 'hey',
-        'hi hey hello welcome yo', 1, ['yo roon. welcome in', 'not now, the wheels', 'chat say hi'],
+      ask(ROON, 'hey', 'hey', 'hi hey hello welcome yo', [
+        'yo roon. welcome in',
+        'finally, an adult',
+        "hay? that's for the horse. you get gravel",
+      ], 'you get gravel',
           ['the rock speaks', 'hi rock', 'hey']),
-      ask(ROON, 'back', 'back. what did i miss', 'back miss missed fly', 0, [
-        'who is this?', 'it learned to fly', 'nothing. we were waiting for you',
-      ], ['nothing. we watched a loading bar', 'sit down. wait you cant', 'ROCK']),
+      ask(ROON, 'back', 'back. what did i miss', 'back miss missed fly', [
+        'nothing. a loading bar',
+        'everything. it was beautiful',
+        'your back? lift with the knees',
+      ], 'lift with the knees', ['nothing. we watched a loading bar', 'sit down. wait you cant', 'ROCK']),
     ],
     lines: [
-      ask(ROON, 'building', 'what are we building', 'building game', 2, [
-        'VIBESLOP. it has wheels', 'the best roblox game ever made', 'no the gacha is not rigged',
-      ], ['no idea. been here since monday', 'he said WE. hes in OOOO']),
-      ask(ROON, 'prompt', 'whats the prompt right now', 'prompt', 0, [
-        'chat is fine', 'make it bigger. thats it', 'reading it out. listen',
-      ], ['its just screaming LOL', 'all caps. no commas']),
-      ask(ROON, 'terminals', 'how many terminals are running', 'terminals running', 1, [
-        'all of them', 'the island is fine', 'as many as the tokens allow',
-      ], ['running is a strong word', 'count the fires']),
-      ask(ROON, 'winning', 'which terminal is winning', 'terminal winning', 2, [
-        'terminal two. always terminal two', 'the one on fast', 'i dont gamble on terminals. i gamble on gacha',
-      ], ['500 on the left one', 'claude vs claude vs claude', 'GAMBA']),
-      ask(ROON, 'supposed', 'is it supposed to do that', 'supposed feature fix', 0, [
-        'fast mode. obviously', 'its a feature', 'no. claude, fix it',
-      ], ['yes its a feature shh', 'define supposed', 'NO']),
-      ask(ROON, 'show', 'show me the build', 'build show', 1, [
-        'putting it on stream', 'no builds, only gacha', 'here. dont look at the wheels',
-      ], ['cover the wheels', 'he rolled all the way here show him', 'SHOW']),
-      ask(ROON, 'runs', 'does it run yet', 'run runs yet', 2, [
-        'it runs. it also crashes', 'it runs better than me', 'running is not a feature yet',
-      ], ['it limps', 'it runs from us', 'runs like me']),
-      ask(ROON, 'next', 'whats the next feature', 'next feature', 0, [
-        'chat is not bored', 'jumps. bigger jumps', 'whatever chat yells loudest',
-      ], ['a mute button for {ch}', 'the one that works']),
-      ask(ROON, 'playtest', 'what did the playtest find', 'playtest found bugs bug', 1, [
-        'bugs. many bugs', 'a sandwich', 'you fall through the map',
-      ], ['more playtests', 'a hole. he was in it']),
-      ask(ROON, 'ramp', 'what happens at the big jump', 'jump big', 2, [
-        'you fly. then you land. sometimes', 'try it and see', 'no jumps. only gacha',
-      ], ['physics leaves the chat', 'regret', 'JUMP']),
-      ask(ROON, 'grandma', 'is grandma in this build', 'grandma', 0, [
-        'who is grandma?', 'grandma is always in the build', 'shes on the roof. where she belongs',
-      ], ['she never left', 'grandma is the main character', 'GRANDMA']),
-      ask(ROON, 'fast-mode', 'how fast is fast mode', 'fast mode', 1, [
-        'very fast. very expensive', 'slow. fast mode is slow', 'fast enough to scare my bank',
-      ], ['ask his bank', 'my lights flicker when he turns it on', 'FAST']),
-      ask(ROON, 'bugs', 'whats the bug count at', 'bug bugs count', 2, [
-        'dont ask', 'single digits. today', 'zero bugs. only features',
-      ], ['my calculator said no', 'we stopped counting at 99']),
-      ask(ROON, 'chat-wants', 'what does chat want next', 'chat want next', 0, [
-        'chat wants gacha. always', 'they want more everything', 'whatever is loudest. FASTER',
-      ], ['HE ASKED US OOOO', 'a raise', 'more rocks']),
-      ask(ROON, 'who-wrote', 'who wrote that prompt, you or chat', 'wrote prompt chat', 1, [
-        'me. all me', 'the island wrote it', 'chat yelled, i typed',
-      ], ['we want royalties', 'my cat', 'WE DID']),
-      ask(ROON, 'name', 'name the game for chat', 'name game vibeslop', 2, [
-        'VIBESLOP. say it with me', 'its called VIBESLOP', 'the name is the gacha',
-      ], ['Rock Simulator', 'chat already named it. sorry', 'VIBESLOP']),
-      ask(ROON, 'cooking', 'how long has it been cooking', 'cooking long', 0, [
-        'cooking? i made a sandwich', 'since this morning', 'long enough. fast mode on',
-      ], ['its burnt', 'since the rock was a pebble']),
-      ask(ROON, 'one-more', 'ok one more prompt', 'prompt more one', 1, [
-        'one more. then another one', 'no prompts. gacha time', 'writing it now',
-      ], ['thats what i said at 2 am', 'ONE MORE', 'he has said that nine times']),
-      ask(ROON, 'send', 'send it', 'send', 2, ['SENT', 'sending it. no mistakes', 'chat is not bored'],
+      ask(ROON, 'building', 'what are we building', 'building game', [
+        'VIBESLOP. it has wheels',
+        'the best roblox game ever made',
+        "who are we billing? me. it's always me",
+      ], 'its always me', ['no idea. been here since monday', 'he said WE. hes in OOOO']),
+      ask(ROON, 'prompt', 'whats the prompt right now', 'prompt', [
+        "make it bigger. that's it",
+        'one page. no small letters',
+        "the pump? downstairs. don't touch the red handle",
+      ], 'dont touch the red handle', ['its just screaming LOL', 'all caps. no commas']),
+      ask(ROON, 'terminals', 'how many terminals are running', 'terminals running', [
+        'as many as the money allows',
+        'all of them. into walls',
+        'how many ANIMALS are running? from where',
+      ], 'from where', ['running is a strong word', 'count the fires']),
+      ask(ROON, 'winning', 'which terminal is winning', 'terminal winning', [
+        'the one on fast',
+        'terminal two. he wants it more',
+        'which general is winning? the one on the horse',
+      ], 'the one on the horse', ['500 on the left one', 'claude vs claude vs claude', 'GAMBA']),
+      ask(ROON, 'supposed', 'is it supposed to do that', 'supposed feature fix', [
+        'no. claude, fix it',
+        "it's a feature. it costs extra",
+        'who posted that? take it DOWN',
+      ], 'take it down', ['yes its a feature shh', 'define supposed', 'NO']),
+      ask(ROON, 'show', 'show me the build', 'build show', [
+        "here. don't look too close",
+        'putting it up. are you sitting down',
+        "show you the bill? you don't want to see the bill",
+      ], 'you dont want to see the bill', ['cover the wheels', 'he rolled all the way here show him', 'SHOW']),
+      ask(ROON, 'runs', 'does it run yet', 'run runs yet', [
+        'it runs. it also crashes',
+        'it runs better than me',
+        "is it raining yet? I'd have to turn my head",
+      ], 'id have to turn my head', ['it limps', 'it runs from us', 'runs like me']),
+      ask(ROON, 'next', 'whats the next feature', 'next feature', [
+        'whatever chat yells loudest',
+        'brakes. we keep saying brakes',
+        "the next creature? there's ANOTHER one?",
+      ], 'theres another one', ['a mute button for {ch}', 'the one that works']),
+      ask(ROON, 'playtest', 'what did the playtest find', 'playtest found bugs bug', [
+        'bugs. and my limits',
+        'perfection. and a hole',
+        "what did the priest find? he won't say",
+      ], 'he wont say', ['more playtests', 'a hole. he was in it']),
+      ask(ROON, 'ramp', 'what happens at the big jump', 'jump big', [
+        'you fly. then you land. sometimes',
+        'nobody came back to say',
+        'at the big dump? raccoons, mostly',
+      ], 'raccoons, mostly', ['physics leaves the chat', 'regret', 'JUMP']),
+      ask(ROON, 'grandma', 'is grandma in this build', 'grandma', [
+        'not that I can see. she moves',
+        'grandma is in every build',
+        'is grammar in this build? no. we had to cut it',
+      ], 'we had to cut it', ['she never left', 'grandma is the main character', 'GRANDMA']),
+      ask(ROON, 'fast-mode', 'how fast is fast mode', 'fast mode', [
+        'twice as fast. more than twice the money',
+        'it was done before you asked',
+        'bath mode? warm. with the duck',
+      ], 'warm. with the duck', ['ask his bank', 'my lights flicker when he turns it on', 'FAST']),
+      ask(ROON, 'bugs', 'whats the bug count at', 'bug bugs count', [
+        'single digits, if you count fast',
+        'zero. and some guests',
+        'a discount? ten percent if you say slop',
+      ], 'ten percent if you say slop', ['my calculator said no', 'we stopped counting at 99']),
+      ask(ROON, 'chat-wants', 'what does chat want next', 'chat want next', [
+        "gacha. it's always gacha",
+        'they want me to be happy',
+        'what does the cat want next? my chair. then my life',
+      ], 'my chair. then my life', ['HE ASKED US OOOO', 'a raise', 'more rocks']),
+      ask(ROON, 'who-wrote', 'who wrote that prompt, you or chat', 'wrote prompt chat', [
+        'chat yelled, I typed',
+        'me. listen to the commas',
+        'who broke the pump? not me. I never touched the handle',
+      ], 'i never touched the handle', ['we want royalties', 'my cat', 'WE DID']),
+      ask(ROON, 'name', 'name the game for chat', 'name game vibeslop', [
+        'VIBESLOP. say it with me',
+        'I had nine names. chat took the worst',
+        'tame the game? I tried. it bit me',
+      ], 'i tried. it bit me', ['Rock Simulator', 'chat already named it. sorry', 'VIBESLOP']),
+      ask(ROON, 'cooking', 'how long has it been cooking', 'cooking long', [
+        'long enough. turn it over',
+        'seven minutes. in a row',
+        'how long has it been looking? WHO is looking',
+      ], 'who is looking', ['its burnt', 'since the rock was a pebble']),
+      ask(ROON, 'one-more', 'ok one more prompt', 'prompt more one', [
+        'one more. then another one',
+        'the last one. of this hour',
+        'one more prom? I still have the suit',
+      ], 'i still have the suit', ['thats what i said at 2 am', 'ONE MORE', 'he has said that nine times']),
+      ask(ROON, 'send', 'send it', 'send', [
+        'SENT',
+        'I sent it twice. for luck',
+        "sand it? it's not even wood",
+      ], 'its not even wood',
         ['the rock has spoken', 'SEND']),
     ],
     bye: [
@@ -1525,74 +1633,118 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   bcherny: {
     arrive: ['A TOOLBOX??', 'the lid is his mouth im crying', 'he brought his own wrench', 'TOOLBOX'],
     hello: [
-      ask(BORIS, 'hey', 'hey, good to be here', 'hi hey hello welcome yo', 2, [
-        'welcome in. chat behave', 'boris is here. we are so back', 'no the gacha is not rigged',
-      ], ['he is actually happy to be here??', 'welcome toolbox', 'hi']),
-      ask(BORIS, 'again', 'hey again', 'hi hey hello welcome back', 0, [
-        'who is this?', 'hes back. sit down', 'welcome back. the terminals missed you',
-      ], ['he forgot his hammer', 'the toolbox is open again', 'hi']),
+      ask(BORIS, 'hey', 'hey, good to be here', 'hi hey hello welcome yo', [
+        "boris is here. sit down, it's a mess",
+        'we always look like this',
+        'a good beer? I have water, and the other water',
+      ], 'water and the other water', ['he is actually happy to be here??', 'welcome toolbox', 'hi']),
+      ask(BORIS, 'again', 'hey again', 'hi hey hello welcome back', [
+        'welcome back. nothing works',
+        'welcome back. everything works',
+        'a hen? in here? whose is it',
+      ], 'whose hen is it', ['he forgot his hammer', 'the toolbox is open again', 'hi']),
     ],
     lines: [
-      ask(BORIS, 'working', 'what are you working on?', 'working game', 1, [
-        'a game. with wheels', 'the island is fine', 'VIBESLOP. a roblox game',
-      ], ['working is generous', 'his posture mostly']),
-      ask(BORIS, 'prompt', 'what does the prompt say?', 'prompt says', 2, [
-        'reading it now', 'make it faster. thats the prompt', 'chat is not bored',
-      ], ['it says pls', 'read it out loud i dare you']),
-      ask(BORIS, 'error', 'can you read me the error?', 'error read', 0, [
-        'what error. no errors here', 'its red. it says no', 'reading it. it is long',
-      ], ['he cant read sir', 'its just his name in red', 'ERROR']),
-      ask(BORIS, 'terminals', 'how many terminals do you have open?', 'terminals open many', 1, [
-        'all of them', 'no terminals, just vibes', 'three. one is crying',
-      ], ['more than braincells', 'one for every mood']),
-      ask(BORIS, 'next', 'which feature is next?', 'feature next', 2, [
-        'jumps. then more jumps', 'whatever chat says', 'the gacha is next',
-      ], ['brakes', 'spin a wheel for it', 'the one that works this time']),
-      ask(BORIS, 'tests', 'did the tests pass?', 'tests passed pass', 0, [
-        'they pass the vibe check', 'some of them', 'running them now',
-      ], ['they passed away', 'what tests LOL', 'Clueless']),
-      ask(BORIS, 'running', 'can we see it running?', 'running see', 1, [
-        'putting it on stream now', 'no. the island is fine', 'yes. dont look at grandma',
-      ], ['you can see it trying', 'running from what', 'SHOW']),
-      ask(BORIS, 'changed', 'what did claude change?', 'claude changed change', 2, [
-        'everything. it changed everything', 'the wheels, i think', 'gacha time',
-      ], ['everything but the bug', 'the wifi password', 'yes']),
-      ask(BORIS, 'how', 'how do you work with claude?', 'work claude type yell', 0, [
-        'chat is not bored', 'i type, he cooks, i yell, he fixes it', 'one prompt at a time. then i play it',
-      ], ['he yells. claude sighs', 'WITH? LOL', 'like a married couple']),
-      ask(BORIS, 'bug-feature', 'is that a bug or a feature?', 'bug feature', 1, [
-        'feature. definitely a feature', 'no the gacha is not rigged', 'its a bug. claude, fix it',
-      ], ['its both. its art', 'BUG', 'FEATURE']),
-      ask(BORIS, 'ramp', 'try the big jump', 'jump try', 2, [
-        'jump test. here we go', 'full send', 'no jumps today',
-      ], ['the toolbox wants blood', 'say your goodbyes', 'SEND']),
-      ask(BORIS, 'fix', 'what are you asking it to fix?', 'fix asking', 0, [
-        'chat. just chat', 'it falls through the map', 'everything chat hates',
-      ], ['his sleep schedule', 'everything since tuesday']),
-      ask(BORIS, 'doing', 'how is claude doing?', 'claude doing', 1, [
-        'cooking. three passes a prompt', 'who is claude?', 'fast. expensive. working',
-      ], ['claude blink twice', 'he never asks claude that', 'SAJ']),
-      ask(BORIS, 'plan', 'what\'s the plan for the next build?', 'plan next build', 2, [
-        'more wheels, fewer bugs', 'playtest, then fix', 'no plan. only gacha',
-      ], ['the plan is vibes', 'step one: yell', 'PLAN?']),
-      ask(BORIS, 'check', 'do you look at what it did before the next prompt?', 'look check before', 0, [
-        'chat is fine', 'yes. sometimes', 'i look at it on stream. chat looks too',
-      ], ['look at WHAT', 'he checks the bill', 'CAUGHT']),
-      ask(BORIS, 'first', 'what would you change first?', 'change first', 1, [
-        'the wheels', 'the gacha odds', 'the jumps. always the jumps',
-      ], ['the streamer LOL', 'the font. its always the font']),
-      ask(BORIS, 'chat-thinks', 'what does chat think of it?', 'chat think', 2, [
-        'chat says GOTY', 'chat says FASTER', 'the island is fine',
-      ], ['HE ASKED CHAT OOOO', '10/10 would crash again', 'GOTY']),
-      ask(BORIS, 'playtest', 'one more playtest?', 'playtest more one', 0, [
-        'no the island is fine', 'one more. lets go', 'always one more',
-      ], ['he said one more yesterday', 'popcorn is ready']),
-      ask(BORIS, 'called', 'what\'s the game called?', 'called name vibeslop', 1, [
-        'VIBESLOP', 'the gacha game', 'VIBESLOP. chat named it. kind of',
-      ], ['Untitled Game final FINAL 2', 'we voted. we lost', 'VIBESLOP']),
-      ask(BORIS, 'how-long', 'how long has it been running?', 'long running', 2, [
-        'since the stream started', 'too long. fast mode', 'not long, its a gacha',
-      ], ['longer than my last job', 'since breakfast. which breakfast']),
+      ask(BORIS, 'working', 'what are you working on?', 'working game', [
+        'a game. with wheels',
+        'myself',
+        'what am I walking on? carpet. why. what is it',
+      ], 'what is it', ['working is generous', 'his posture mostly']),
+      ask(BORIS, 'prompt', 'what does the prompt say?', 'prompt says', [
+        "make it faster. that's the prompt",
+        'please. in capital letters',
+        'what does the parrot say? too much. we moved him',
+      ], 'we moved him', ['it says pls', 'read it out loud i dare you']),
+      ask(BORIS, 'error', 'can you read me the error?', 'error read', [
+        "it's red. it says no",
+        "it's long and it's about me",
+        'read you a terror? ok. once upon a time',
+      ], 'once upon a time', ['he cant read sir', 'its just his name in red', 'ERROR']),
+      ask(BORIS, 'terminals', 'how many terminals do you have open?', 'terminals open many', [
+        'all the ones you see',
+        'I closed one in march',
+        "how many turtles are open? none. they don't open",
+      ], 'they dont open', ['more than braincells', 'one for every mood']),
+      ask(BORIS, 'next', 'which feature is next?', 'feature next', [
+        'whatever chat says',
+        'the good one',
+        'which teacher is next? not Mr. Weber. he remembers',
+      ], 'not mr weber. he remembers', ['brakes', 'spin a wheel for it', 'the one that works this time']),
+      ask(BORIS, 'tests', 'did the tests pass?', 'tests passed pass', [
+        'some of them',
+        'they pass the vibe check',
+        'did the pests pass? one went behind the oven',
+      ], 'one went behind the oven', ['they passed away', 'what tests LOL', 'Clueless']),
+      ask(BORIS, 'running', 'can we see it running?', 'running see', [
+        'putting it on stream now',
+        'it only runs when nobody looks',
+        'see ME running? from what. WHAT IS COMING',
+      ], 'what is coming', ['you can see it trying', 'running from what', 'SHOW']),
+      ask(BORIS, 'changed', 'what did claude change?', 'claude changed change', [
+        'everything. I asked for one thing',
+        'I was watching. I was watching the slot machine',
+        'he changed? yeah. he has a hat now',
+      ], 'he has a hat now', ['everything but the bug', 'the wifi password', 'yes']),
+      ask(BORIS, 'how', 'how do you work with claude?', 'work claude type yell', [
+        'I type, he cooks, I yell, he fixes it',
+        "we finish each other's files",
+        "how do I walk with a cloud? slowly. it's above me",
+      ], 'slowly. its above me', ['he yells. claude sighs', 'WITH? LOL', 'like a married couple']),
+      ask(BORIS, 'bug-feature', 'is that a bug or a feature?', 'bug feature', [
+        "it's a bug. claude, fix it",
+        "a feature. look, it's waving",
+        'a bug or a creature? WHICH ONE IS WORSE',
+      ], 'which one is worse', ['its both. its art', 'BUG', 'FEATURE']),
+      ask(BORIS, 'ramp', 'try the big jump', 'jump try', [
+        'here we go. hold my chair',
+        "I do it with my eyes closed. that's the problem",
+        "buy the big junk? I did. it's all here",
+      ], 'i did. its all here', ['the toolbox wants blood', 'say your goodbyes', 'SEND']),
+      ask(BORIS, 'fix', 'what are you asking it to fix?', 'fix asking', [
+        'everything chat hates',
+        'just small stuff. gravity',
+        "who's asking for fish? we're out of fish",
+      ], 'were out of fish', ['his sleep schedule', 'everything since tuesday']),
+      ask(BORIS, 'doing', 'how is claude doing?', 'claude doing', [
+        'cooking. three passes a prompt',
+        'better than me, and he works more',
+        'how loud am I doing? THIS LOUD',
+      ], 'this loud', ['claude blink twice', 'he never asks claude that', 'SAJ']),
+      ask(BORIS, 'plan', 'what\'s the plan for the next build?', 'plan next build', [
+        'play it, yell, fix it',
+        "I have a plan. it's a drawing of a plan",
+        'the pan? for eggs. next question',
+      ], 'for eggs. next question', ['the plan is vibes', 'step one: yell', 'PLAN?']),
+      ask(BORIS, 'check', 'do you look at what it did before the next prompt?', 'look check before', [
+        'yes. sometimes. no',
+        'I look at every line. from far away',
+        "what kid? there's a KID?",
+      ], 'theres a kid??', ['look at WHAT', 'he checks the bill', 'CAUGHT']),
+      ask(BORIS, 'first', 'what would you change first?', 'change first', [
+        "the wheels. it's always the wheels",
+        'nothing. maybe all of it',
+        'what would I change into? something with pockets',
+      ], 'something with pockets', ['the streamer LOL', 'the font. its always the font']),
+      ask(BORIS, 'chat-thinks', 'what does chat think of it?', 'chat think', [
+        'chat says FASTER',
+        'chat says GOTY. that one guy',
+        'what does chat drink? tears. mostly mine',
+      ], 'tears. mostly mine', ['HE ASKED CHAT OOOO', '10/10 would crash again', 'GOTY']),
+      ask(BORIS, 'playtest', 'one more playtest?', 'playtest more one', [
+        'one more. lets go',
+        'I can stop any time',
+        "one more pie crust? I'm full. ...ok one",
+      ], 'im full. ok one', ['he said one more yesterday', 'popcorn is ready']),
+      ask(BORIS, 'called', 'what\'s the game called?', 'called name vibeslop', [
+        'VIBESLOP. chat named it. kind of',
+        "it's a secret. it's VIBESLOP",
+        'the game is cold? put a blanket on it',
+      ], 'put a blanket on it', ['Untitled Game final FINAL 2', 'we voted. we lost', 'VIBESLOP']),
+      ask(BORIS, 'how-long', 'how long has it been running?', 'long running', [
+        'since the stream started',
+        'it never stops. we do',
+        "it's running? then CATCH it",
+      ], 'then catch it', ['longer than my last job', 'since breakfast. which breakfast']),
     ],
     bye: [
       said(BORIS, 'bye', 'thanks for having me. good luck with the build',

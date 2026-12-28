@@ -1,7 +1,7 @@
 // Named states to build and check screens against, through `?game=streamer&fixture=<name>` once the shell reads it.
 // Each is played by the bot from a new game, so it is a state the rules can reach, and then set where earlier days
 // would have taken it (build progress through the build's buildTo, money spent on tokens).
-import { MOUSE_FEATURES } from '../builds'
+import { MOUSE_FEATURES, TIERS } from '../builds'
 import type { BigSlot } from '../gacha/bigwin'
 import { land, rig } from '../gacha/engine'
 import { CODE_STYLES, PROFILES, botActions, makeBot, playDay } from './bot'
@@ -17,7 +17,7 @@ import { light } from './systems/lights'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'morning', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest', 'crash', 'oneshot', 'bigWin', 'jackpot', 'victory', 'defeat'] as const
+export const FIXTURES = ['fresh', 'morning', 'midRun', 'lateRun', 'summary', 'ready', 'won', 'floored', 'agents', 'playtest', 'crash', 'oneshot', 'bigWin', 'jackpot', 'victory', 'defeat'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
@@ -118,6 +118,29 @@ function deadwatchDay(seed: number, streak: number): GameState {
   return s
 }
 
+/** Day 11 with everything built and tested: Publish stands on the stream, and P has it. */
+function tested(seed: number): GameState {
+  const s = lateMorning(seed)
+  const talking: BotProfile = { ...expertKeeping, code: undefined }
+  playFor(s, talking, 30, seed)
+  buildTo(s, TOTAL_POINTS)
+  playFor(s, talking, 150, seed) // the last prompts run out
+  stamp(s, MOUSE_FEATURES)
+  for (const t of s.agents.terminals) resuggest(s, t)
+  s.build.played = TIERS.map((t) => t.tier)
+  // What ten days leave behind.
+  s.build.run = { fall: 14.5, bugs: 17 }
+  s.chat.faster += 312
+  s.gacha.most = Math.max(s.gacha.most, 25_000)
+  s.money.tokens += 428_000
+  s.money.earned += 455_000
+  s.money.spent += 428_000
+  dispatch(s, { type: 'desk/show', pane: 'roblox' })
+  dispatch(s, { type: 'desk/air', pane: 'roblox', zone: 'fill' })
+  for (let i = 0; i < 6 / TICK_SEC; i++) step(s, TICK_SEC)
+  return s
+}
+
 /**
  * The worst floor a run can reach, on the morning the way back starts from: dead stream after dead stream has taken
  * the channel down to AUDIENCE.fanFloor, and the money is gone on tokens. (user, 2026-12-19) "If you really run dead
@@ -181,14 +204,12 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       playDay(s, makeBot(expertKeeping, seed))
       return s
     }
+    case 'ready':
+      return tested(seed)
     case 'won': {
-      const s = lateMorning(seed)
-      playFor(s, expertKeeping, 194, seed)
-      // The last playtests, done: every feature stamped at 10,000 points, and the player publishes.
-      buildTo(s, TOTAL_POINTS)
-      stamp(s, MOUSE_FEATURES)
+      const s = tested(seed)
       dispatch(s, { type: 'build/publish' })
-      step(s, TICK_SEC)
+      while (s.clock.phase === 'live') step(s, TICK_SEC)
       return s
     }
     case 'floored':

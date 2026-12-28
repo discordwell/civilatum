@@ -96,16 +96,167 @@
 .rb-play.spent .tri {
   border-left-color: #dbe5e8;
 }
-/* Publish's key, P, asks once (ui/keys.ts publishKey). */
-.rb-publish {
-  height: calc(var(--t32) * 2.1);
-  padding: 0 0.8em;
-  border-radius: 14px;
-  font-size: var(--t32);
-  color: #2a1c00;
-  background: linear-gradient(#ffe38a, var(--sm-hype-2) 55%, #f7b23c);
-  box-shadow: 0 0 0 3px #fff8e4, 0 6px 0 3px #8a5a08, 0 18px 40px -6px rgba(255, 190, 60, 0.75);
+/* With Publish there it is no question of today: small, at the top, with the pointer or Alt, as Stop comes. */
+.rb-foot.again {
+  bottom: auto;
+  top: 20px;
 }
+.rb-foot.again .rb-play {
+  opacity: 0;
+  transition: opacity 140ms;
+}
+.sm-roblox:hover .rb-foot.again .rb-play,
+.sm-desk.alt .rb-foot.again .rb-play {
+  opacity: 1;
+}
+
+/* ---------- everything is tested: Publish, and nothing else ---------- */
+/* What the last playtest said is behind it now. */
+.sm-roblox.ready :is(.bv-demo-tag, .rb-result) {
+  display: none;
+}
+.rb-ready {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(90% 85% at 34% 45%, transparent 45%, rgba(8, 10, 40, 0.62));
+  animation: rb-in 500ms ease-out;
+}
+.rb-ready > div {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font-size: var(--big);
+  transition: left 260ms var(--sm-ease), bottom 260ms var(--sm-ease), width 260ms var(--sm-ease);
+}
+/* A key as big as a hand: a gold cap on a dark base. */
+.rb-publish {
+  position: relative;
+  pointer-events: auto;
+  font-size: 1em;
+  padding: 0 0 0.3em;
+  border-radius: 0.34em;
+  background: linear-gradient(#a5620a, #6b3904);
+  box-shadow: 0 0 0 0.06em #fff8e4, 0 0.16em 0 0.06em #38190a, 0 0.5em 0.9em rgba(4, 2, 24, 0.6), 0 0 1.6em rgba(255, 190, 60, 0.55);
+  animation: rb-lands 520ms cubic-bezier(0.2, 1.5, 0.4, 1), rb-glows 1.6s 600ms ease-in-out infinite alternate;
+}
+.rb-publish span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  height: 1.86em;
+  padding: 0 0.5em 0.05em 0.62em;
+  border-radius: 0.34em;
+  overflow: hidden;
+  color: #40180b;
+  font-weight: 950;
+  font-stretch: 116%;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0.03em 0 #fff3b0;
+  background: linear-gradient(#fff2a8, #ffd34a 42%, #ffb01f);
+  box-shadow: inset 0 0.06em 0 #fffbe0, inset 0 -0.05em 0.1em #ee8a0c;
+  transition: translate 90ms;
+}
+/* The shine goes over it now and then. */
+.rb-publish span::after {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 0.8em;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  transform: translateX(-2em) skewX(-20deg);
+  animation: rb-shine 3.4s 900ms ease-in-out infinite;
+}
+.rb-publish kbd {
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 0.3em;
+  color: #40180b;
+  background: #fffdf2;
+  box-shadow: 0 0.13em 0 #b77416;
+  font: 900 0.62em/1 var(--sm-font);
+  letter-spacing: 0;
+}
+.rb-publish:hover span {
+  background: linear-gradient(#fff8c8, #ffdc62 42%, #ffbb35);
+}
+.rb-publish:active span,
+[data-asked] .rb-publish span {
+  translate: 0 0.17em;
+}
+[data-asked] .rb-publish {
+  box-shadow: 0 0 0 0.06em #fff8e4, 0 0.16em 0 0.06em #38190a, 0 0.5em 0.9em rgba(4, 2, 24, 0.6), 0 0 2.6em 0.3em rgba(255, 210, 90, 0.9);
+}
+[data-asked] .rb-publish kbd {
+  animation: rb-key 460ms ease-in-out infinite alternate;
+}
+/* The mouse asks: it stands a third of the way in from the left. */
+.rb-ready p {
+  position: absolute;
+  left: 49%;
+  bottom: calc(100% + 0.42 * var(--big));
+  padding: 0.34em 0.6em 0.4em;
+  border-radius: 0.34em;
+  color: #fff;
+  background: rgba(10, 14, 26, 0.93);
+  box-shadow: 0 0.1em 0.7em rgba(0, 0, 0, 0.5);
+  width: max-content;
+  max-width: calc(51% - 14px);
+  text-wrap: balance;
+  font-size: max(var(--t14), 0.21em);
+  font-weight: 620;
+  line-height: 1.3;
+  animation: rb-line 200ms var(--sm-ease);
+}
+.rb-ready p::after {
+  content: '';
+  position: absolute;
+  left: -0.6em;
+  bottom: 0.8em;
+  border: 0.55em solid transparent;
+  border-width: 0.5em 0.8em 0.5em 0;
+  border-right-color: rgba(10, 14, 26, 0.93);
+}
+.rb-ready p b {
+  display: block;
+  font-size: 1.5em;
+  font-weight: 880;
+  letter-spacing: -0.01em;
+  line-height: 1.16;
+}
+@keyframes rb-lands {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes rb-glows {
+  to {
+    transform: scale(1.022);
+    filter: brightness(1.05);
+  }
+}
+@keyframes rb-shine {
+  0%,
+  62% {
+    transform: translateX(-2em) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(9em) skewX(-20deg);
+  }
+}
+@keyframes rb-key {
+  to {
+    transform: scale(1.16);
+    background: #fff;
+  }
+}
+
 /* On the picture itself, in letters that read on any sky. */
 .rb-ahead {
   min-width: 0;
@@ -366,6 +517,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .rb-publish,
+  .rb-publish *,
+  .rb-publish span::after,
   .rb-stamp,
   .rb-stamp::after,
   .rb-count b,

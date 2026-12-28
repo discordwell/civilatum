@@ -2,15 +2,20 @@
 // (user, 2026-12-14) "This is you": the cartoon wearing the player's expression. The player's video is never drawn.
 import type { CSSProperties } from 'react'
 import { LIGHTS } from '../../../sim/systems/lights'
+import { fillChannel } from '../../../identity/channel'
+import { channel } from '../../../identity/record'
+import { onCall } from '../../../sim/systems/guests'
 import type { GameState } from '../../../sim/types'
+import { faceBox, faceCut, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
 import { YouFace } from '../../senses/YouFace'
+import { HUES, Words } from '../chat/Line'
 import { faceNow } from './you'
 import type { FaceNow } from './you'
 import './facecam.css'
 
 /** The keys that help, at the foot of the bubble's place. */
-export function FaceHint({ hint }: { hint: FaceNow['hint'] }) {
+function FaceHint({ hint }: { hint: FaceNow['hint'] }) {
   if (!hint) return null
   return hint === 'faces' ? (
     <span className="sm-face-hint">
@@ -23,9 +28,59 @@ export function FaceHint({ hint }: { hint: FaceNow['hint'] }) {
   )
 }
 
-export function FaceBubble({ now }: { now: FaceNow }) {
+function FaceBubble({ now }: { now: FaceNow }) {
   const b = now.bubble
   return b && <span className={`sm-face-says ${b.kind}${b.shout ? ' shout' : ''}`} data-caption={b.kind === 'typed' || undefined} data-callout={b.kind === 'callout' || undefined}>{b.text}</span>
+}
+
+/** What a viewer types, as it stands over your head. */
+function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: boolean }) {
+  return (
+    <span className={`sm-qa-q${back ? ' back' : ''}`}>
+      <span>
+        <b style={{ color: HUES[who.hue % HUES.length] }}>{fillChannel(who.from, channel())}</b>{' '}
+        <Words text={text} at={{ seed: s.seed, id }} />
+      </span>
+      {t && <kbd className="sm-cap">T</kbd>}
+    </span>
+  )
+}
+
+/** Under your head is a terminal as wide as you: what you type into it stands right over you, so you talk to the side. */
+function toTheSide(s: GameState): boolean {
+  const f = faceBox(s)
+  return faceCut(s) && slots(s).some((x) => x.pane.startsWith('term:') && x.form === 'narrow' && x.x < f.x + f.w && f.x < x.x + x.w)
+}
+
+/**
+ * Who asks, your answer as you say it, and what they make of that: over your head, where somebody who only sees the stream
+ * has all of the joke. Under a light its word has that place, and a guest says his own line himself.
+ */
+function Answering({ s, now }: { s: GameState; now: FaceNow }) {
+  const { answer: e, asked } = now
+  if (asked && !s.lights.on) return <span className="sm-qa"><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
+  if (!e) return null
+  const who = s.lights.on ? null : e.asker
+  return (
+    <span className={`sm-qa${onCall(s) || s.lights.on ? ' low' : ''}${toTheSide(s) ? ' side' : ''}`} data-answer>
+      {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
+      <span className="sm-qa-a">
+        {e.says.slice(0, e.upto)}
+        <i>{e.says.slice(e.upto)}</i>
+      </span>
+    </span>
+  )
+}
+
+/** Over your head: what you say, or what helps. */
+export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
+  return (
+    <span className="sm-face-top" data-expr={s.senses.expr}>
+      <Answering s={s} now={now} />
+      <FaceBubble now={now} />
+      <FaceHint hint={now.hint} />
+    </span>
+  )
 }
 
 const WANTS = { happy: { word: 'THRILLED', key: '=' }, angry: { word: 'FURIOUS', key: '–' } } as const
@@ -54,10 +109,7 @@ export function FaceOut({ s }: { s: GameState }) {
   return (
     <>
       <YouFace className="sm-face" cut pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
-      <span className="sm-face-top" data-expr={s.senses.expr}>
-        <FaceBubble now={now} />
-        <FaceHint hint={now.hint} />
-      </span>
+      <FaceTop s={s} now={now} />
     </>
   )
 }

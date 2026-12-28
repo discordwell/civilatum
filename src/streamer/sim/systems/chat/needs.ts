@@ -32,15 +32,15 @@ export const claudeWaits = (s: GameState): boolean =>
 export const biggerBet = (s: GameState): boolean =>
   stakeHeat(s) < GACHA.bigHeat && betsOpen(s).some((b) => b > s.gacha.bet)
 
-const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
+export const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,
   biggerBet,
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
   car: (s) => s.build.tier >= BUILDS.carGame.tier && s.build.tier < PIVOT,
   family: (s) => s.build.tier === BUILDS.lastExit.tier,
   mouse: (s) => s.build.tier >= PIVOT,
-  game: (s) => s.build.points > 0 && !s.build.published,
-  publish: (s) => s.build.published || publishable(s),
+  game: (s) => s.build.points > 0 && !s.build.launch,
+  publish: (s) => s.build.launch !== null || publishable(s),
   left: (s) => !(['gacha', 'deadwatch'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
   fast: (s) => s.agents.fast,
   littleBall: (s) => s.gacha.bet < 500,

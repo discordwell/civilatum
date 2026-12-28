@@ -14,6 +14,7 @@ import { isFailed, useSenses } from '../senses/bridge'
 import type { SenseKind } from '../senses/bridge'
 import { openGear } from '../senses/gearOpen'
 import { act } from '../store'
+import { signedOff } from '../windows/roblox/Launch'
 import { leaving } from './loud'
 import { SoundButton } from './SoundButton'
 import { ExcitementLine, NEAR_ZERO, WhyLine, useExcitement, useWhy } from './WhyLine'
@@ -174,9 +175,10 @@ export function Senses({ s }: { s: GameState }) {
 /** LIVE; the uptime and the channel are its title. */
 export function Live({ s }: { s: GameState }) {
   const { name } = useChannel()
+  const off = signedOff(s)
   return (
-    <span className="sm-live-pill" data-cell="live" title={`${name}, ${fmtUptime(s.clock.sec)}`}>
-      LIVE
+    <span className={`sm-live-pill${off ? ' off' : ''}`} data-cell="live" title={`${name}, ${fmtUptime(s.clock.sec)}`}>
+      {off ? 'OFFLINE' : 'LIVE'}
     </span>
   )
 }

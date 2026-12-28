@@ -56,6 +56,8 @@ export interface SensesState {
   // out.
   say: { chars: number; airUntil: number }
   playedAt: number // clock sec the playtest last took the player's input (stream/played): a call-out needs play
+  fullAt: number // clock sec a game last had both his hands (handsFull)
+  cameAt: number // clock sec something that needs other keys last came
   talking: boolean // this tick: the microphone hears speech, or a Say line is still playing (what the meter hears now)
   // This tick chat hears the player talk (hearTalk in index.ts states the rule): a Say line, words just recognized, or
   // the microphone's talk once its stretch has held. Silence, talk share, two-track and the ad read go by this.
@@ -99,8 +101,8 @@ export type SensesAction =
   | { type: 'stream/say'; keys: number } // keys mashed into the Say box
   | { type: 'stream/sayBack'; to: number } // Backspace, Option+Backspace: the Say line filled only up to `to` chars
   | { type: 'stream/sayEnter'; to?: string } // send the Say line; `to` is a chat message it shouts out (chat matches it)
-  // T while a game has the keys: one short line about that game (handsOnGame), or, while a guest's line is open, the
-  // reply to it
+  // T while a game has the keys: one short line about that game (handsOnGame), or, while a guest or a viewer waits for an
+  // answer, the answer
   | { type: 'stream/callout' }
   // The playtest took the player's input just now (a drive key while driving, a pack move, a stop card's answer, Enter on
   // the title): the Roblox window sends it about twice a second while they play. Deadwatch and Gacha Gamblor need none:
@@ -113,9 +115,8 @@ export type SensesEvent =
   | { type: 'stream/gesture'; valence: Valence; via: Via } // something that reads as a reaction: a face change, a yell, an exclamation, an emote key
   | { type: 'stream/deadAir' } // 5 s of silence: the "..." bubble (chat waits longer: CHAT.silence)
   | { type: 'stream/said'; chars: number; to?: string } // a Say line went out
-  // A call-out went out; its air runs to clock sec `until`. `to` (guest:<line id>) and `line` (its GuestLine id): it is
-  // the reply to a guest's open line, which it answers.
-  | { type: 'stream/calledOut'; game: HandsGame; until: number; to?: string; line?: string }
+  // A call-out went out; its air runs to clock sec `until`. `to` (guest:<line id>, ask:<id>): it is the answer to that.
+  | { type: 'stream/calledOut'; game: HandsGame; until: number; to?: string }
   // Recognized words, for chat to match names and keywords once. They may have been said up to `late` s before they
   // came (SENSES.heardLateSec): a rule timed from when they were said allows for it.
   // `raw` is them as written, for chat to throw one back; an event is in no save.
