@@ -11,6 +11,7 @@ import { Stamp } from '../inbox/signs'
 import { letterOf } from '../inbox/mailText'
 import { donationSize } from './donations'
 import { Emote, isEmoteWord, isShouted } from './emotes'
+import { fillHeard } from './heard'
 
 /**
  * Name colours, one per hue index (CHAT.hues): Twitch's fifteen defaults in spirit, lifted to read on graphite. The
@@ -165,7 +166,7 @@ export const Line = memo(function Line({ line, seed, held = false }: { line: Cha
         {fillChannel(line.from, channel) /* a handle made of the channel's, {chtag}watcher_2019 */}
       </b>
       <span className="colon">: </span>
-      <Words text={line.text} at={at} />
+      <Words text={fillHeard(line.text)} at={at} />
     </div>
   )
 })

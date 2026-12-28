@@ -164,7 +164,7 @@ function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: P
   )
 }
 
-export function Row({ s, onLift, lead }: { s: GameState; onLift: Lift; lead?: ReactNode }) {
+export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
   // No mail comes on day 1.
   const row = rowOf(s.desk).filter((p) => p !== 'inbox' || !dayOne(s))
   const loud = loudOf(s)
@@ -189,9 +189,8 @@ export function Row({ s, onLift, lead }: { s: GameState; onLift: Lift; lead?: Re
     )
   return (
     <section className="sm-row-work" data-work-row>
-      {lead}
       {cards.map(item)}
-      {spread(rest, PLACES - cards.length - (lead ? 1 : 0)).map((group) =>
+      {spread(rest, PLACES - cards.length).map((group) =>
         group.length === 1 ? (
           item(group[0]!)
         ) : (

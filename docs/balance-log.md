@@ -11,6 +11,17 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, a guest's arrival has chat to itself
+
+- **What**: for 7 s after a guest drops in (`CHAT.arriveSec`) no ask, name, sub or donation comes, the asks that were open go without
+  a cost, and while a guest waits for an answer no viewer asks for one. After a loud moment the next ask comes 3 s later and a
+  rainbow name 8 s (`askAfterSec`, `nameAfterSec`; both at once). Donations and subs wait 10 s more after a big win's show.
+- **Why**: the best lines about a guest ("WHY IS IT A HORSE") stood for less than half a second, in the six rows that the
+  asks left chat.
+- **Expect**: a day with a guest has a few asks fewer. Nothing for the pace.
+- **Measured**: in one game with the four entries below and the letters (`streamer-season.ts 3 ... 40`, the day each run publishes,
+  seeds 1 to 3): best 5 5 5, expert 6 7 6, keys 7 8 8, person 8 8 9, brute 12 11 11, weak 10 11 11. Each within a day of theirs.
+
 ## 2026-12-28: Streamer Mode, your own game is the star
 
 - **What**: the first time a build's goal is reached, and when the last feature is tested, the green light comes on (cue
@@ -25,6 +36,53 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   11 11 11. Before the light on the last feature, which comes after the last thing that takes time.
 - **What happened**:
 
+## 2026-12-28: Streamer Mode, day 1 never works against you, and a face on keys that stays awake
+
+- **What**: on keys the face reads bored after 30 seconds in which nothing was touched (`SENSES.asleepAfterSec`; it was ten
+  seconds without `=` or `-`, whatever the hands did; before a camera it is still ten). Midnight waits up to ten seconds for a
+  wave being fought in Deadwatch or a scene under a light (`CLOCK.overSec`, new). Day 1: "play a game" is learned at the first
+  kill or the third ball, after 30 seconds at the latest (ten seconds of play); the next lesson comes 3, 13 and 9 seconds after
+  the one before (4 each); after the last one's five seconds the day has 30 seconds left (90); the match cannot be lost while
+  the lessons last, the first of the dead comes in where the player looks, and a silence costs no fans all day.
+- **Why**: eight testers, 2026-12-28 (`units/firstday.md`): eaten while the lesson talked, and a face asleep in the middle of a
+  fight. The big grin and the big rage are still what a face is paid for.
+- **Expect**: a keys player who never presses `=` keeps a neutral face factor instead of the bored one. Day 1 a minute shorter
+  for whoever does what it says. Deadwatch at midnight up to 2.7% more of a day.
+- **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best
+  5 5 5 -> 5 5 5, expert 6 7 6 -> 6 6 7, keys 8 8 8 -> 9 8 8, person 9 8 8 -> 10 10 8, brute 11 12 11 -> 11 11 11, weak 11 11 11 ->
+  11 10 9. Over seeds 1 to 8 the person is out on day 8.6 on the mean, from 8.3, and keys on 8.1, from 8.0. Why, nobody has looked.
+- **What happened**:
+
+## 2026-12-28: Streamer Mode, fewer cards in chat, and sentences that stay
+
+- **What**: a donation's card every 7 to 11 s (`CHAT.donoGapSec`, 1.5): the biggest of those that came, from $500 all of them; the
+  others are paid and not told. It opens the moment to react to and rings, both of which the money did. A sub alert every 6 to
+  10 s at most (`subAlertGapSec`, 1.2). Emotes wait when they would push out a sentence that came
+  less than 2.3 s ago (`readSec`, `rows`). A loud moment is 2 s of wall in every 5 (`wall`). A playtest's goal has chat to
+  itself for up to 6 s (`goalSec`).
+- **Why**: a check, 2026-12-28: at 100,000 viewers 28 cards came in 25 s, most of them without a word, and the best lines about
+  the cube of cheese were gone in 1.3 s.
+- **Expect**: nothing for the pace. The same money.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 6 6
+  5 -> 5 6 6, expert 7 6 6 -> 6 6 6, keys 7 8 8 -> 8 8 8, person 9 9 8 -> 9 9 8, brute 11 11 12 -> 11 11 11, weak 11 11 11
+  -> 11 11 11.
+- **What happened**:
+
+## 2026-12-28: Streamer Mode, a chat that can be read
+
+- **What**: `CHAT.linesMax` 12 -> 3.5 lines a second, `viewersPerLine` 8,000 -> 36,000, a burst 5 to 12 lines -> 4 to 9, and at
+  most two bursts at a time (four). New: three sentences a second at most (`sentencesPerSec`), each resting 90 s, 45 for
+  Deadwatch's return. A sub alert stands for $200 to $340 of subs ($90 to $155): the same money, half the rows. While a big win,
+  a match's end, a crash or ONESHOT plays, no new ask or rainbow name comes, and donations are told once it is over. An ask
+  that comes round again is the one asked longest ago. Chat's words have dice of their own.
+- **Why**: eight testers, 2026-12-28 (`units/crowd.md`): "Chat is six sentences on a loop". At 98,000 viewers a line was on the
+  screen for a second.
+- **Expect**: nothing for the pace. A few asks fewer in a day with big moments. Every seed plays out anew, because chat no
+  longer draws from the game's dice.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 6 ->
+  6 6 5, expert 6 6 7 -> 7 6 6, keys 8 8 8 -> 7 8 8, person 8 8 9 -> 9 9 8, brute 11 11 11 -> 11 11 12, weak 11 11 11 -> the same.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, Claude says nothing twice
 
 - **What**: a line of the log every 2.6 to 5.4 s, was 1.4 to 2.8 (`AGENTS.lineGap`). A prompt whose feature is finished goes on
@@ -34,6 +92,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing for the pace.
 - **Measured** (`streamer-season.ts 3 ... 60`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 5 ->
   5 5 5, expert 6 6 6 -> 6 7 6, keys 8 8 8 -> 8 8 8, person 9 9 8 -> 9 8 8, brute 11 12 11 -> 11 12 11, weak 11 11 11 -> 11 11 11.
+- **What happened**:
 
 ## 2026-12-28: Streamer Mode, chat judges you fairly
 

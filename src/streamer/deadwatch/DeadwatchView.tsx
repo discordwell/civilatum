@@ -3,8 +3,8 @@
 //
 // Controls: W A S D walk, Shift runs, the mouse turns the view, the left button fires, R reloads, Q swaps guns, [ and ]
 // set the mouse's speed. With no mouse: the arrow keys turn and look, and Space fires. A click takes the mouse (pointer
-// lock; that click does not fire), Esc gives it back, and so does the desk taking the focus away. T (the desk's
-// call-out) counts as play and goes on to the desk, as every key does that is not the shooter's.
+// lock; that click does not fire), Esc gives it back, and so does the desk taking the focus away, which has it back with
+// the focus. T (the desk's call-out) counts as play and goes on to the desk, as every key does that is not the shooter's.
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
@@ -35,10 +35,15 @@ export interface DeadwatchSession {
   prev: DeadwatchReport | null
   nextReportAt: number
   hud: HudMemory
+  /**
+   * The player aims with the mouse: a click took it and he has not given it back. It is taken again whenever the keys come
+   * back to the match, in this view or in the next one. Known from the taking on: a view that is going has lost it already.
+   */
+  mouse: boolean
 }
 
 export function createSession(seed: number, streak = 0): DeadwatchSession {
-  return { match: createDeadwatch({ seed, streak }), prev: null, nextReportAt: 1, hud: createHudMemory() }
+  return { match: createDeadwatch({ seed, streak }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false }
 }
 
 /** A scripted player: it answers a match with an input, as a person's hands do. */
@@ -54,6 +59,8 @@ export interface DeadwatchViewProps {
   onReport?: (r: DeadwatchReport) => void
   /** Stops the clock, for a paused stream. Nothing is reported while paused, and the mouse is given back. */
   paused?: boolean
+  /** Stops the clock as `paused` does, for a moment the player is not to blame for: the HUD asks for no click. */
+  held?: boolean
   /** A scripted player in place of the person at the mouse. */
   bot?: Scripted | null
   /** Where its sounds go: the desk's games bus (ui/audio gameOut), false for none; its own audio when left out. */
@@ -65,8 +72,8 @@ export interface DeadwatchViewProps {
   /** Focus the game when it mounts. */
   autoFocus?: boolean
   /**
-   * The desk's focus: the game takes the keyboard each time this turns true, with the mouse if it had it when it left,
-   * and gives both back when it turns false.
+   * The desk's focus: the game takes the keyboard each time this turns true, with the mouse if the player aims with it
+   * (DeadwatchSession.mouse), and gives both back when it turns false.
    */
   focus?: boolean
   /** What covers the game (the desk's facecam), in the view's layout pixels, so its words keep clear. */
@@ -129,8 +136,6 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   const unlockedAt = useRef(-1e9)
   /** The browser would not give the mouse: it turns the view by moving over the window, and each click asks again. */
   const loose = useRef(false)
-  /** The desk took the focus while the mouse was taken: it comes back with the focus. */
-  const lockAgain = useRef(false)
   /** Counts the times the GPU took the picture away: each makes new canvases and a new look. */
   const [canvasNo, setCanvasNo] = useState(0)
   const [noPicture, setNoPicture] = useState(false)
@@ -145,6 +150,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   if (props.mouseSpeed !== undefined) controls.current.speed = props.mouseSpeed
 
   const locked = (): boolean => wrapRef.current !== null && document.pointerLockElement === wrapRef.current
+  /** The page's keys reach the view. */
+  const hasKeys = (): boolean => wrapRef.current !== null && document.activeElement === wrapRef.current && document.hasFocus()
   const takeMouse = (): void => {
     const asked = wrapRef.current?.requestPointerLock?.() as Promise<void> | undefined
     if (asked === undefined) return
@@ -168,10 +175,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
     if (!el || props.focus === undefined) return
     if (props.focus) {
       el.focus({ preventScroll: true })
-      if (lockAgain.current) takeMouse()
-      lockAgain.current = false
+      if (session.mouse) takeMouse()
     } else {
-      if (locked()) lockAgain.current = true
       giveMouse()
       if (document.activeElement === el) el.blur()
     }
@@ -183,11 +188,18 @@ export function DeadwatchView(props: DeadwatchViewProps) {
 
   useEffect(() => {
     const onLock = (): void => {
-      if (locked()) lockedAt.current = performance.now()
-      else if (lockedAt.current !== null) {
+      if (locked()) {
+        lockedAt.current = performance.now()
+        runRef.current.mouse = true
+        runRef.current.hud.moused = true
+        // The desk took the keys, or paused, while the browser was still handing the mouse over.
+        if (propsRef.current.focus === false || propsRef.current.paused) giveMouse()
+      } else if (lockedAt.current !== null) {
         lockedAt.current = null
         unlockedAt.current = performance.now()
         controls.current.letGo()
+        // With the keys still here it was the player who gave it back, or a pause.
+        if (hasKeys()) runRef.current.mouse = false
       }
     }
     document.addEventListener('pointerlockchange', onLock)
@@ -224,10 +236,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
     let still = ''
     let events: DeadwatchEvent[] = []
 
-    const focused = (): boolean => {
-      if (propsRef.current.bot) return true
-      return document.activeElement === wrapRef.current && document.hasFocus()
-    }
+    const focused = (): boolean => !!propsRef.current.bot || hasKeys()
 
     const stepOnce = (): void => {
       const p = propsRef.current
@@ -296,7 +305,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         ending?.draw({ won, streak, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
         return
       }
-      const hands = { focused: focused(), locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
+      const hands = { focused: focused(), held: !!p.held, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
       look.draw({
         ...{ s, events, alpha, now, dt: drawnAt < 0 ? 0 : Math.max(0, s.t - drawnAt), eye },
         ...{ w: rect.width, h: rect.height, dpr, hud: hudOf(s, hud, hands, now) },
@@ -312,7 +321,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       const speed = p.speed ?? 1
-      if (!p.paused) acc += dt * speed
+      if (!p.paused && !p.held) acc += dt * speed
       const cap = Math.ceil(8 * speed)
       const until = p.until ?? Infinity
       let n = 0
@@ -352,11 +361,10 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         wrapRef.current?.focus({ preventScroll: true })
         soundRef.current.unlock()
         if (e.button !== 0) return
-        if (locked()) controls.current.buttonDown()
-        else if (!propsRef.current.paused) {
-          if (loose.current) controls.current.buttonDown()
-          takeMouse()
-        }
+        // While the match stands still a click takes the mouse and saves up no shot.
+        const { held, paused } = propsRef.current
+        if (!held && (locked() || (loose.current && !paused))) controls.current.buttonDown()
+        if (!locked() && !paused) takeMouse()
       }}
       onPointerUp={(e) => {
         if (e.button === 0) controls.current.buttonUp()
@@ -371,7 +379,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         } else if (e.code === 'KeyT') {
           controls.current.calledOut()
           return
-        } else {
+        } else if (!(propsRef.current.held && e.code === 'Space')) {
+          // No shot is saved up while the match stands still.
           const speed = controls.current.speed
           if (!controls.current.keyDown(e.code, e.repeat)) return
           if (controls.current.running) propsRef.current.onRun?.()
@@ -382,10 +391,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         e.stopPropagation()
       }}
       onKeyUp={(e) => controls.current.keyUp(e.code)}
-      onBlur={() => {
-        if (locked()) lockAgain.current = true
-        giveMouse()
-      }}
+      onBlur={giveMouse}
     >
       <canvas key={`${lookId}${canvasNo}s`} ref={sceneRef} style={CANVAS_STYLE} />
       <canvas key={`${lookId}${canvasNo}h`} ref={hudRef} style={CANVAS_STYLE} />

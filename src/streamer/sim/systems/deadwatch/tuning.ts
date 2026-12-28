@@ -9,6 +9,8 @@ export const DEADWATCH = {
    * drawing, a bot that left): on stream that reads as idle, never as the last good second held forever.
    */
   staleSec: 2.5,
+  /** Day 1: hands that have not moved yet are finding the keys for this long after the match came on or was handed back. */
+  findKeysSec: 12,
   /**
    * Deadwatch raises at most one moment this often. A good player lands a headshot every second or two (the scripted
    * skilled player: 0.9 moments a second); chat cheers the play, not each shot, and one Gacha Gamblor ball a second

@@ -301,8 +301,6 @@ export function startVisit(
   fanBonusTonight(s, T.fanBonus)
   openMoment(s, { kind: 'guests', valence: 1, size: T.arriveSize })
   emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds, credit })
-  chatHears(s, GUEST_PARTS[o.guest].arrive)
-  chatEcho(s, named(GUEST_EVENT_CHAT.arrive, o.guest), 4)
 }
 
 /** The email was turned down or let lapse: the meter falls, and the next guest in turn writes when it refills. */

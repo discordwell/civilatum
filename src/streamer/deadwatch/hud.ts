@@ -46,7 +46,10 @@ export interface Hud {
   keys: { keys: string[]; words: string }[]
   /** The one line in the middle of the picture when the player's hands are not on the game. */
   ask: string | null
-  /** One small line, always there while the mouse is taken: how to give it back, and how fast it turns the view. */
+  /**
+   * One small line. While the mouse is taken: how to give it back, and how fast it turns the view. While it is not: how to
+   * take it, until a magazine is shot on the keys.
+   */
   note: string | null
   /** What lies over the picture and hides it (the desk's facecam): no word goes under it. */
   cover: Box | null
@@ -60,6 +63,8 @@ export interface Hands {
   locked: boolean
   /** A script is playing: nothing to say about keys. */
   scripted: boolean
+  /** The match stands still and the desk says when it goes on: no word here of what comes next, or to click and play. */
+  held?: boolean
   /** How fast the mouse turns the view (controls.ts MOUSE_SPEED). */
   mouseSpeed: number
   cover: Box | null
@@ -75,9 +80,11 @@ export interface HudMemory {
   shots: number
   reloads: number
   swaps: number
+  /** The mouse was taken in this match: once given back, the note tells how to take it again. */
+  moused: boolean
 }
 
-export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, turned: 0, shots: 0, reloads: 0, swaps: 0 })
+export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, turned: 0, shots: 0, reloads: 0, swaps: 0, moused: false })
 
 const MARK_SEC = 0.22
 const POP_SEC = 0.9
@@ -199,6 +206,11 @@ function keysOf(s: DeadwatchState, m: HudMemory, h: Hands): Hud['keys'] {
   return out
 }
 
+function noteOf(m: HudMemory, h: Hands): string | null {
+  if (h.locked) return `Esc frees the mouse   [ ] mouse speed ${h.mouseSpeed.toFixed(1)}`
+  return m.moused || m.shots < GUNS.pistol.mag ? 'Click to aim with the mouse' : null
+}
+
 export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud {
   const p = s.player
   const g = GUNS[p.gun]
@@ -227,12 +239,12 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
     pops: (card ? [] : m.pops).map((x) => ({ text: x.text, big: x.big, age: now - x.born, at: x.at })),
     banner,
     down: s.phase === 'down' ? Math.max(0, s.phaseAt + DOWN_SEC - now) : null,
-    next: coming === null ? null : `Round ${s.phase === 'intro' ? s.round : s.round + 1} in ${Math.ceil(coming)}`,
+    next: coming === null || h.held ? null : `Round ${s.phase === 'intro' ? s.round : s.round + 1} in ${Math.ceil(coming)}`,
     card,
     behind: s.phase === 'play' ? behindOf(s) : null,
     keys: keysOf(s, m, h),
-    ask: h.scripted ? null : !h.focused ? 'Click to play' : null,
-    note: h.scripted || !h.focused ? null : h.locked ? `Esc frees the mouse   [ ] mouse speed ${h.mouseSpeed.toFixed(1)}` : 'Click to aim with the mouse',
+    ask: h.scripted || h.focused || h.held ? null : 'Click to play',
+    note: h.scripted || !h.focused ? null : noteOf(m, h),
     cover: h.cover,
   }
 }

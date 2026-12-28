@@ -167,9 +167,18 @@ await sim(() => {
   s.money.balance = 100_000
   window.streamer.refresh()
 })
-await page.keyboard.press('a')
-await page.waitForTimeout(150)
-check('A buys Claude Auto-Spin', await sim(() => window.streamer.getState().gacha.autoOwned))
+// Regression (the coordinator, 2026-12-28): one A, typed into a window that did not have the keys, spent $40,000.
+const owned = () => sim(() => window.streamer.getState().gacha.autoOwned)
+const type = async (keys) => {
+  for (const k of keys) await page.keyboard.press(k)
+  await page.waitForTimeout(150)
+}
+await type('aha')
+check('typing buys nothing, and the last A arms the button', !(await owned()) && (await page.locator('.gg-armed').count()) === 1)
+await page.waitForTimeout(2100)
+check('two seconds later it is no longer armed', (await page.locator('.gg-armed').count()) === 0)
+await type('aa')
+check('A twice buys Claude Auto-Spin', await owned())
 
 check('no page errors', errors.length === 0, errors)
 await browser.close()

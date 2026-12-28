@@ -21,9 +21,11 @@ import { pauseStream, startTicker, useGame } from './store'
  */
 export function PhaseScreen() {
   const s = useGame()
-  switch (s.clock.phase) {
+  // Day 1 goes live on the screen it was set up on: chat, the face and what was typed go on.
+  const phase = s.clock.phase === 'offline' && s.clock.day === 1 ? 'live' : s.clock.phase
+  switch (phase) {
     case 'offline':
-      return s.clock.day === 1 ? <DayOne s={s} /> : <Board><Offline /></Board>
+      return <Board><Offline /></Board>
     case 'live':
       return (
         <>
