@@ -31,7 +31,6 @@ export const AUDIENCE = {
   // ---- content (stream.md 3): each source's value a second at full share ----
   chatValue: 0.3, // just chatting
   inboxValue: 0.2, // mail is dull
-  otherValue: 0, // clutter: panes too small to watch
   codeBase: 0.25,
   codeFresh: 1, // code = 0.25 + 1.0 x novelty
   codeWearSec: 300, // novelty x e^(-share dt / 300) while on stream
@@ -145,8 +144,6 @@ export const AUDIENCE = {
   faceFrustrated: 0.4,
   faceMin: 0.4,
   faceMax: 1.2,
-  /** A face off stream earns no more than a neutral one: hiding the camera never pays. */
-  faceHidden: 0.75,
   chatBase: 0.8, // chat = 0.8 + 0.3 a
   chatGain: 0.3,
   chatNoAsks: 0.5,

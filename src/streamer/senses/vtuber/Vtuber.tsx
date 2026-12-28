@@ -4,7 +4,7 @@
 // It takes what the cartoon face takes (senses/avatar/XqcFace.tsx) and moves on the same rig. React draws the SVG once;
 // one animation-frame loop writes the attributes that changed.
 import { useId, useLayoutEffect, useRef } from 'react'
-import { readPose, type XqcFaceProps } from '../avatar/XqcFace'
+import { CutEdge, readPose, type XqcFaceProps } from '../avatar/XqcFace'
 import { restingMotion, rigTarget, stepRig, type Rig, type RigMotion } from '../avatar/rig'
 import type { FaceMood } from '../avatar/types'
 import type { Painted } from './kit'
@@ -22,6 +22,9 @@ function burst(r: Rig, mood: FaceMood, since: number): Rig {
   return { ...r, open: 0.95, drop: 0.9, furrow: 1, rage: 1, shake: 1, lean: 0.9, frown: 0, smile: 0, eyeL: 1, eyeR: 1 }
 }
 
+/** Cut out of the room: head and shoulders, with air for what flies off (desk/grid.ts FACE_WIDE is its shape). */
+const CUT = '30 -30 340 370'
+
 /** The part of the drawing a window shows: whole from its bottom edge up, closer in when small, as wide as it is. */
 function viewBox(w: number, h: number): string {
   if (!(w > 0 && h > 0)) return '0 0 400 340'
@@ -31,7 +34,7 @@ function viewBox(w: number, h: number): string {
 }
 
 export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
-  const { who, pose, mood = 'neutral', voice, at, className, label = 'This is you' } = given
+  const { who, pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false } = given
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const svg = useRef<SVGSVGElement>(null)
   const props = useRef({ pose, mood, voice, at })
@@ -59,6 +62,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
       }
     }
     const fit = (): void => {
+      if (cut) return root.setAttribute('viewBox', CUT)
       const box = root.getBoundingClientRect()
       root.setAttribute('viewBox', viewBox(box.width, box.height))
     }
@@ -101,20 +105,30 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId }) {
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [paint])
+  }, [paint, cut])
   const id = (name: string): string => `${uid}-${name}`
   return (
     <svg
-      key={who}
+      key={`${who} ${cut}`}
       ref={svg}
       className={className}
-      viewBox="0 0 400 340"
+      viewBox={cut ? CUT : '0 0 400 340'}
+      data-cut={cut || undefined}
       role="img"
       aria-label={label}
       data-vtuber={who}
       style={{ display: 'block', width: '100%', height: '100%' }}
     >
-      <Drawing id={id} url={(name) => `url(#${id(name)})`} />
+      {cut ? (
+        <>
+          <CutEdge id={id('edge')} wide={5} />
+          <g filter={`url(#${id('edge')})`}>
+            <Drawing id={id} url={(name) => `url(#${id(name)})`} />
+          </g>
+        </>
+      ) : (
+        <Drawing id={id} url={(name) => `url(#${id(name)})`} />
+      )}
     </svg>
   )
 }

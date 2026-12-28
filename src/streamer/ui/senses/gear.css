@@ -16,7 +16,7 @@
   background: rgba(79, 224, 164, 0.07);
   box-shadow: inset 0 0 0 1px rgba(79, 224, 164, 0.18);
   color: #bfeedb;
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 550;
   line-height: 1.4;
 }
@@ -45,7 +45,7 @@
 }
 .sm-gear-row h3 {
   flex: 1;
-  font-size: var(--t-14);
+  font-size: var(--t14);
   font-weight: 750;
   letter-spacing: -0.005em;
 }
@@ -71,7 +71,7 @@
 .sm-gear-fake {
   padding: 1px 6px;
   border-radius: var(--sm-r-pill);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 650;
   color: var(--sm-info);
   background: rgba(143, 200, 255, 0.12);
@@ -114,7 +114,7 @@
   display: flex;
   gap: 7px;
   align-items: baseline;
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 550;
   color: var(--sm-text-2);
 }
@@ -150,7 +150,7 @@
   padding-top: 6px;
   border-top: 1px solid var(--sm-line);
   color: var(--sm-text-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 550;
   line-height: 1.4;
 }
@@ -171,7 +171,7 @@
   height: 26px;
   padding: 0 10px;
   border-radius: var(--sm-r-control);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 700;
   color: var(--sm-text);
   background: rgba(214, 236, 240, 0.09);
@@ -186,7 +186,7 @@
 }
 .sm-gear-note {
   color: var(--sm-text-2);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 550;
   line-height: 1.4;
 }
@@ -264,7 +264,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 700;
 }
 .sm-gear-face .tick {
@@ -308,7 +308,7 @@
   padding: 0 2px 8px;
 }
 .sm-gear-pop-head h2 {
-  font-size: var(--t-14);
+  font-size: var(--t14);
   font-weight: 800;
   font-stretch: var(--sm-wide);
 }

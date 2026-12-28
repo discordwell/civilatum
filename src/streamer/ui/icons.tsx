@@ -49,7 +49,12 @@ const PATHS = {
       <path {...S} d="m10.5 7 4-2.2v6.4l-4-2.2" />
     </>
   ),
-  min: <path {...S} strokeWidth={1.5} d="M4 8h8" />,
+  mic: (
+    <>
+      <rect {...S} x="6" y="1.8" width="4" height="7.4" rx="2" />
+      <path {...S} d="M3.6 7.6a4.4 4.4 0 0 0 8.8 0M8 12v2.2" />
+    </>
+  ),
   plus: <path {...S} strokeWidth={1.5} d="M4 8h8M8 4v8" />,
   eye: (
     <>

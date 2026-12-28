@@ -1,508 +1,292 @@
-/* The top bar: 44 px of glass over the studio that nothing covers (look.md section 9). */
+/* The top bar. */
 .sm-bar {
+  position: absolute;
+  z-index: 100;
+  left: var(--x);
+  width: calc(var(--sw) + var(--gap) + var(--chat));
+  top: 0;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--t20) * 1.4);
+  padding-bottom: 6px;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.sm-live-pill {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: calc(var(--t20) * 1.4);
+  padding: 0 11px 0 9px;
+  border-radius: 6px;
+  background: var(--sm-live);
+  color: #fff;
+  font-size: var(--t14);
+  font-weight: 850;
+  font-stretch: 112%;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 22px -4px rgba(255, 61, 74, 0.7);
+}
+.sm-live-pill::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+}
+.sm-interest {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sm-interest > b {
+  min-width: 1.18em;
+  font-size: var(--t32);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.sm-interest > span {
+  display: grid;
+  gap: 5px;
+}
+.sm-interest small {
+  line-height: 1;
+}
+.sm-interest small,
+.sm-num-cell small,
+.sm-clock small {
+  font-size: var(--t12);
+  color: var(--sm-text-2);
+  font-weight: 600;
+  font-stretch: 100%;
+}
+.sm-meter {
+  position: relative;
+  width: calc(var(--t20) * 12);
+  height: calc(var(--t14) * 0.9);
+  border-radius: 99px;
+  background: rgba(214, 236, 240, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.sm-meter i {
   position: absolute;
   left: 0;
   top: 0;
-  right: 0;
-  height: var(--sm-bar-h);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 16px;
-  background: linear-gradient(rgba(6, 15, 18, 0.78), rgba(6, 15, 18, 0.62));
-  backdrop-filter: blur(20px) saturate(140%);
-  border-bottom: 1px solid var(--sm-line);
-  z-index: 2000;
-  white-space: nowrap;
-}
-.sm-bar-sep {
-  flex: none;
-  width: 1px;
-  height: 22px;
-  background: var(--sm-line-2);
-}
-.sm-bar-gap {
-  flex: 1;
-  min-width: 0;
-}
-.sm-bar-cell {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  /* The bar's full height: a number set at line-height 1 keeps its glyphs' box inside its cell at every scale. */
-  align-self: stretch;
-}
-.sm-bar-cell .dim {
-  color: var(--sm-text-2);
-}
-.sm-bar-label {
-  color: var(--sm-text-3);
-  font-size: var(--t-11);
-  font-weight: 500;
-}
-.sm-bar-num {
-  font-size: var(--t-18);
-  font-weight: 650;
-  font-stretch: var(--sm-narrow);
-  letter-spacing: -0.01em;
-  line-height: 1;
-}
-.sm-bar-sub {
-  font-size: var(--t-11);
-  font-weight: 600;
-  font-stretch: 90%;
-  color: var(--sm-text-2);
-}
-.sm-bar .up {
-  color: var(--sm-good);
-}
-.sm-bar .down {
-  color: var(--sm-bad);
-}
-
-/* The fans a long silence costs: a second line under the eye and the viewer count, inside the width those two already
-   take. Beside the count it would widen the bar by 70 px, and a full bar (late run, gifted credit) takes that room from
-   the project meter, which cuts its stamp count to "✓…" (verify-silence-w3c-r1). */
-.sm-bar-cell.sm-viewers.losing {
-  display: grid;
-  grid-template-columns: auto 1fr; /* a figure wider than the count widens the count's column, not the eye's */
-  align-content: center;
-  align-items: center;
-  column-gap: 7px;
-  row-gap: 1px;
-}
-.sm-viewers.losing .sm-bar-sub {
-  grid-column: 1 / -1;
-  line-height: 1.25; /* at 1 the glyphs stand a pixel out of their box once the stage scales */
-}
-
-/* LIVE over the channel's name. The name adds no width: it takes the pill's and an ellipsis. */
-.sm-live {
-  flex: none;
-  display: grid;
-  justify-items: stretch;
-  align-content: center;
-  row-gap: 2px;
-}
-.sm-live-name {
-  contain: inline-size;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--sm-text-2);
-  font-size: var(--t-11);
-  font-weight: 650;
-  font-stretch: 72%; /* so the default, Claudeus Maximus, fits whole */
-  line-height: 1.1;
-  text-align: center;
-}
-.sm-live-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  height: 22px;
-  padding: 0 10px 0 9px;
-  border-radius: var(--sm-r-control);
-  background: var(--sm-live);
-  color: #fff;
-  font-weight: 800;
-  font-stretch: 112%;
-  font-size: var(--t-12);
-  letter-spacing: 0.04em;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset, 0 6px 18px -6px rgba(255, 61, 74, 0.8);
-}
-.sm-live-pill .t {
-  font-weight: 600;
-  font-stretch: var(--sm-narrow);
-  letter-spacing: 0;
-  opacity: 0.92;
-  font-size: var(--t-14);
-}
-.sm-live-pill .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
-}
-
-/* Interest: the only gradient in the chrome. Gold at 80 and up; slate and pulsing red under the 20 line. */
-.sm-interest {
-  gap: 8px;
-}
-.sm-interest-bar {
-  position: relative;
-  width: 120px;
-  height: 10px;
-  flex: none;
-  border-radius: var(--sm-r-pill);
-  background: rgba(214, 236, 240, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(214, 236, 240, 0.06);
-}
-.sm-interest-bar > i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
+  bottom: 0;
+  width: calc(var(--at) * 1%);
+  border-radius: 99px;
   background: linear-gradient(90deg, var(--sm-hype), var(--sm-hype-2));
+  box-shadow: 0 0 18px -2px rgba(255, 160, 70, 0.6);
   transition: width 300ms var(--sm-ease);
 }
-.sm-interest-bar.hot > i {
-  box-shadow: 0 0 14px rgba(255, 160, 70, 0.55);
-}
-.sm-interest-bar.cold > i {
-  background: linear-gradient(90deg, #4d6676, var(--sm-cold));
-}
-.sm-interest-bar.cold {
-  animation: sm-bleed 1.2s ease-in-out infinite;
-}
-@keyframes sm-bleed {
-  50% {
-    box-shadow: inset 0 0 0 1px rgba(255, 61, 74, 0.7), 0 0 12px rgba(255, 61, 74, 0.45);
-  }
-}
-.sm-interest-bar > b {
+/* Under the mark chat leaves. */
+.sm-meter::after {
+  content: '';
   position: absolute;
+  left: 20%;
   top: -3px;
   bottom: -3px;
   width: 2px;
-  margin-left: -1px;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(238, 243, 243, 0.75);
   border-radius: 1px;
 }
-.sm-interest .sm-bar-num {
-  min-width: 22px;
+.sm-live.hot .sm-interest > b {
+  color: var(--sm-hype-2);
 }
-/* Why it falls, under the needle (WhyLine.tsx): a second row, as the pace hangs under the build meter. The cell keeps
-   the row's width: one column per figure above (label, needle, number, rate; needle and countdown while chat leaves),
-   no spare one and its gap, and the line adds no width (contain: inline-size), so a line longer than the row runs on
-   into the gap after the cell and the bar never moves when it shows (verify-day1-w3h-r2: it shifted 6-7 px). */
-.sm-bar-cell.sm-interest.why {
-  display: grid;
-  grid-template-columns: repeat(4, max-content);
-  align-content: center;
+.sm-live.hot .sm-meter i {
+  box-shadow: 0 0 26px 2px rgba(255, 170, 70, 0.85);
+}
+.sm-live.dying .sm-interest > b {
+  color: var(--sm-live);
+}
+.sm-interest.cold .sm-meter {
+  box-shadow: inset 0 0 0 1px rgba(255, 61, 74, 0.6);
+}
+.sm-num-cell {
+  flex: none;
+  display: flex;
   align-items: center;
-  column-gap: 8px;
-  row-gap: 2px;
+  gap: 7px;
+  font-size: var(--t20);
+  font-weight: 750;
+  font-stretch: 88%;
 }
-.sm-bar-cell.sm-interest.why.leaving {
-  grid-template-columns: repeat(2, max-content);
+.sm-num-cell > svg {
+  width: var(--t20);
+  height: var(--t20);
+  color: var(--sm-text-2);
 }
-.sm-interest.why > :not(.sm-why) {
-  grid-row: 1;
+.sm-num-cell small.bad {
+  color: #ff8d94;
 }
-.sm-why {
-  grid-row: 2;
-  grid-column: 1 / -1;
-  justify-self: stretch;
-  contain: inline-size;
+.sm-num-cell small.credit {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
+  gap: 2px;
+  color: #cdbfff;
+}
+/* Why interest falls and the key that mends it: in the bar's free middle, so nothing moves when it comes. */
+.sm-bar-say {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.sm-why {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--t14);
   font-weight: 650;
-  font-stretch: var(--sm-narrow);
-  line-height: 1.25;
-  white-space: nowrap;
+  font-stretch: 88%;
+  line-height: 1.2;
   color: var(--sm-wait);
 }
-.sm-why .sm-key {
-  height: 15px;
-  min-width: 15px;
-  padding: 0 4px;
-  font-size: 9.5px;
-  color: var(--sm-text);
+.sm-why .w {
+  min-width: 0;
+  white-space: normal;
+  text-wrap: balance;
 }
 .sm-why .f {
   color: var(--sm-text-2);
 }
-
-/* The same line when it is good news: the needle's own hot colours, and what is left of them. */
+.sm-why .sm-key {
+  color: var(--sm-text);
+}
 .sm-excited {
   color: var(--sm-hype-2);
 }
 .sm-excited-bar {
-  position: relative;
   flex: none;
   width: 52px;
-  height: 4px;
-  border-radius: var(--sm-r-pill);
-  background: rgba(214, 236, 240, 0.12);
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(214, 236, 240, 0.14);
   overflow: hidden;
 }
 .sm-excited-bar > b {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
+  display: block;
+  height: 100%;
   background: linear-gradient(90deg, var(--sm-hype), var(--sm-hype-2));
 }
 
-.sm-credit {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--sm-r-pill);
-  background: rgba(169, 139, 255, 0.14);
-  color: #cdbfff;
-  font-weight: 700;
-  font-size: var(--t-11);
-  font-stretch: var(--sm-narrow);
-  box-shadow: inset 0 0 0 1px rgba(169, 139, 255, 0.35);
-}
-
-.sm-build .sm-bar-stage {
-  font-weight: 700;
-  font-size: var(--t-12);
-}
-.sm-build-bar {
-  width: 60px;
-  height: 6px;
+.sm-bar-gear {
   flex: none;
-  border-radius: 3px;
-  background: rgba(214, 236, 240, 0.09);
-  overflow: hidden;
-}
-.sm-build-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--sm-good), #b8f5d8);
-}
-.sm-build .sm-bar-num {
-  font-size: var(--t-16);
-}
-
-/* Terminals waiting on you, each with its key and words. Amber, the wait color, not red. */
-/* On a full bar the words go to one word, one Alt leads the keys, then the strip and the layouts step aside
-   (Waiting.tsx useRoom). */
-.sm-waits {
-  display: flex;
-  gap: 3px;
-  flex: none;
-  margin-right: 6px;
-}
-.sm-waits[hidden] {
-  display: none;
-}
-.sm-wait {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 8px 0 6px;
-  border-radius: var(--sm-r-control);
-  color: var(--sm-wait);
-  font-size: var(--t-11);
-  font-weight: 700;
-  white-space: nowrap;
-  background: rgba(242, 193, 78, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.45);
-}
-/* One Alt leads the keys, and the chips sit closer. */
-.sm-waits[data-look='keys'] {
-  align-items: center;
-}
-.sm-waits[data-look='keys'] .sm-wait {
-  gap: 4px;
-  padding: 0 6px 0 4px;
-}
-.sm-wait-alt {
-  margin-right: 1px;
-}
-/* Terminals waiting the same way share a chip: a button for each key, the word once. */
-.sm-wait-key {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.sm-wait:hover {
-  background: rgba(242, 193, 78, 0.18);
-}
-
-/* Minimized panes only: a chip each, with its key's number. */
-.sm-strip {
-  display: flex;
-  gap: 3px;
-  flex: none;
-}
-.sm-chip {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 31px;
-  height: 30px;
-  border-radius: var(--sm-r-control);
-  color: var(--sm-text-2);
-  background: rgba(214, 236, 240, 0.04);
-  box-shadow: inset 0 0 0 1px var(--sm-line);
-}
-.sm-chip.more {
-  width: auto;
-  padding: 0 7px;
-  font-weight: 700;
-  font-size: var(--t-11);
-}
-.sm-strip {
-  position: relative;
-}
-.sm-strip-menu {
-  top: 36px;
-  right: 0;
-}
-.sm-strip-menu button {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-.sm-strip-menu .sm-key {
-  margin-left: auto;
-}
-.sm-chip:hover {
-  color: var(--sm-text);
-  background: rgba(214, 236, 240, 0.12);
-}
-.sm-chip .n {
-  position: absolute;
-  left: 3px;
-  top: 2px;
-  font-size: 10px;
-  line-height: 1;
-  font-weight: 700;
+  gap: 12px;
   color: var(--sm-text-3);
 }
-
-.sm-presets {
-  display: flex;
-  gap: 5px;
-  flex: none;
-  padding: 4px 3px 4px 0; /* room for each layout's hanging number */
+.sm-bar-gear hr {
+  width: 1px;
+  height: 16px;
+  border: 0;
+  background: var(--sm-edge);
+  margin: 0 3px;
 }
-.sm-preset {
-  position: relative;
-  width: 38px;
-  height: 30px;
-  padding: 4px;
-  border-radius: var(--sm-r-control);
-  background: rgba(214, 236, 240, 0.04);
-  box-shadow: inset 0 0 0 1px var(--sm-line);
-}
-.sm-preset:hover {
-  background: rgba(214, 236, 240, 0.1);
-}
-.sm-preset.on {
-  box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.45);
-  background: rgba(214, 236, 240, 0.12);
-}
-.sm-preset .k {
-  position: absolute;
-  right: -3px;
-  bottom: -4px;
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 700;
-  color: var(--sm-text-2);
-  background: #0b1a1e;
-  border-radius: 3px;
-  padding: 0 3px;
-  box-shadow: inset 0 0 0 1px var(--sm-line-2);
-}
-/* A layout's thumbnail: the 12x8 desk in miniature. */
-.sm-root .mini {
-  position: relative;
-  display: grid;
-  width: 100%;
-  height: 100%;
-  grid-template-columns: repeat(12, 1fr);
-  grid-template-rows: repeat(8, 1fr);
-  gap: 1px;
-}
-.sm-root .mini i {
-  border-radius: 1px;
-  background: rgba(214, 236, 240, 0.22);
-}
-.sm-root .mini i.air {
-  background: rgba(255, 61, 74, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(255, 92, 102, 0.9);
-}
-.sm-root .mini.empty {
-  border-radius: 2px;
-  outline: 1px dashed var(--sm-line-2);
-  outline-offset: -1px;
-}
-
+.sm-layouts,
 .sm-senses {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex: none;
+  gap: 12px;
 }
-.sm-cam {
-  display: inline-flex;
-  color: var(--sm-good);
+.sm-bar-gear button {
+  display: flex;
+  align-items: center;
+  color: inherit;
 }
-.sm-cam.off {
-  color: var(--sm-text-3);
-}
-.sm-sound {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin: 0 -4px;
-  border-radius: 6px;
-  color: var(--sm-text-2);
-}
-.sm-sound:hover {
+.sm-bar-gear button:hover,
+.sm-bar-gear button.on,
+.sm-bar-gear button.open {
   color: var(--sm-text);
-  background: rgba(214, 236, 240, 0.1);
 }
-.sm-sound.off {
-  color: var(--sm-text-3);
+.sm-bar-gear button.off,
+.sm-bar-gear button.problem {
+  color: #ff9d57;
+}
+.sm-bar-gear svg {
+  width: var(--t20);
+  height: var(--t20);
+}
+.sm-layouts svg {
+  width: calc(var(--t20) * 1.15);
+}
+.sm-layouts button > span,
+.sm-layouts .shift {
+  display: none;
+}
+/* Alt is held: the layouts wear their keys. */
+.sm-desk.alt .sm-bar-gear hr,
+.sm-desk.alt .sm-senses {
+  display: none;
+}
+.sm-desk.alt .sm-layouts .shift {
+  display: inline-grid;
+}
+.sm-desk.alt .sm-layouts button {
+  gap: 6px;
+  height: calc(var(--t20) * 1.7);
+  padding: 0 9px 0 8px;
+  border-radius: 6px;
+  color: var(--sm-ink);
+  background: var(--sm-porcelain);
+  box-shadow: 0 3px 0 #a9b6b7;
+  font: 800 var(--t14) / 1 var(--sm-font);
+}
+.sm-desk.alt .sm-layouts button > span {
+  display: inline;
 }
 .sm-clock {
   flex: none;
-  align-self: stretch;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-end;
-  line-height: 1.05;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--t20);
+  font-weight: 750;
+  font-stretch: 88%;
 }
-.sm-clock .sm-bar-num {
-  display: block;
-  font-size: var(--t-16);
+/* On a light the bar goes white. */
+.sm-live.lit .sm-live-pill {
+  background: #fff;
+  color: #14201f;
+  box-shadow: none;
 }
-.sm-clock .sm-bar-label {
-  display: block;
+.sm-live.lit.angry .sm-live-pill {
+  color: #d3142a;
+}
+.sm-live.lit .sm-live-pill::before {
+  background: currentColor;
+}
+.sm-live.lit :is(.sm-bar-gear, .sm-bar small, .sm-num-cell > svg, .sm-why) {
+  color: rgba(255, 255, 255, 0.85);
+}
+.sm-live.lit .sm-meter {
+  background: rgba(20, 0, 8, 0.4);
+}
+.sm-live.lit .sm-meter i {
+  background: #fff;
+  box-shadow: none;
 }
 
 /* The mic meter, wherever it is drawn. */
 .sm-mic {
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: 3px;
   flex: none;
 }
 .sm-mic i {
-  width: 3px;
+  width: 4px;
   border-radius: 1px;
-  background: var(--sm-good);
-  opacity: 0.45;
+  background: var(--sm-text-3);
   transform-origin: bottom;
 }
 .sm-mic.talking i {
-  opacity: 1;
+  background: var(--sm-good);
   animation: sm-bob 0.42s ease-in-out infinite alternate;
-}
-.sm-mic.off i {
-  background: rgba(214, 236, 240, 0.16);
-  opacity: 1;
 }
 @keyframes sm-bob {
   from {

@@ -102,7 +102,6 @@ export interface AudienceState {
   fans: number // carry over between days
   ent: number // S, the stream's entertainment this tick
   share: Record<Source, number> // what the frame showed this tick (onAir)
-  faceOnAir: boolean
   novelty: Novelty
   excitement: Excitement
   codeOpen: number // code novelty when today's stream opened

@@ -1,16 +1,9 @@
 /*
-  The cutscene that opens day 2. It fills the window rather than the board: the letterbox would be seen around a film.
+  The cutscene that opens day 2. It fills the window rather than its board.
   Shots are drawn 1280 x 720 (--u is one pixel of that, whatever the window). Everything rests in its last picture and
   the animations only lead up to it, so with less motion asked for (look.css cuts every animation to nothing) each
   step is still a finished picture.
 */
-.k-stage:has(.nm) {
-  overflow: visible;
-  contain: none;
-}
-.sm-root:has(> .nm) {
-  overflow: visible;
-}
 .nm {
   --u: calc(min(100vw / 1280, 100vh / 720) / var(--stage-scale));
   position: absolute;

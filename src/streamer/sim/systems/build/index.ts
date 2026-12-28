@@ -8,7 +8,7 @@ import type { Action, GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
 import { feedAudience, openMoment } from '../audience'
 import { publish } from '../clock'
-import { addPane, onAir, windowOf } from '../desk'
+import { addPane, hasPane, onAir } from '../desk'
 import { BUILD } from './tuning'
 import type { BugStatus, BuildAction, BuildDay, FeatureState, Playtest, TestEnd } from './types'
 
@@ -307,7 +307,7 @@ const robloxOnAir = (s: GameState): boolean => (onAir(s.desk).panes.roblox ?? 0)
 
 /** The project exists once any work has landed: the Roblox window shows its Baseplate from then on. */
 export function ensureProject(s: GameState): void {
-  if (windowOf(s.desk, 'roblox')) return
+  if (hasPane(s.desk, 'roblox')) return
   addPane(s, 'roblox')
   emit(s, { type: 'build/window' })
 }
@@ -503,7 +503,7 @@ export function buildTo(s: GameState, points: number, polish = 0.65): void {
   b.points = FEATURE_IDS.reduce((a, f) => a + b.features[f].done, 0)
   b.tier = tierAt(b.points)
   b.today.tierTo = b.tier
-  if (b.points > 0 && !windowOf(s.desk, 'roblox')) addPane(s, 'roblox') // as if it had been there for days: no news
+  if (b.points > 0 && !hasPane(s.desk, 'roblox')) addPane(s, 'roblox') // as if it had been there for days: no news
   feed(s)
 }
 

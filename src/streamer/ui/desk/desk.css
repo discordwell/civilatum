@@ -1,329 +1,375 @@
-/* The desk: windows on a 12 x 8 grid of 110 x 96 cells, 8 px apart, from (16, 60) on the stage (look.md 2). Every
-   box here is placed in stage pixels by the components, from the sim's cell rects. */
+/* The desk, at the browser window's real size. The measures (--bar, --x, --sw, --sh, --rowTop, --row, --chat, --face) and
+   the four sizes of type come from desk/grid.ts. The work row is in row.css, the top bar in live/live.css. */
 .sm-desk {
   position: absolute;
   inset: 0;
 }
-/* While a window is carried the cells show faintly, so the player sees what it will snap to. */
-.sm-desk.dragging::before {
-  content: '';
-  position: absolute;
-  left: 16px;
-  top: 60px;
-  width: 1408px;
-  height: 824px;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='118' height='104'%3E%3Crect x='.5' y='.5' width='109' height='95' rx='8' fill='rgba(233,239,240,0.03)' stroke='rgba(233,239,240,0.10)'/%3E%3C/svg%3E");
-  background-size: 118px 104px;
-}
-.sm-desk.busy {
-  cursor: grabbing;
-}
 
-/* ---------- windows ---------- */
-.sm-win-slot {
-  position: absolute;
-  transition:
-    left var(--sm-snap-ms) var(--sm-ease),
-    top var(--sm-snap-ms) var(--sm-ease),
-    width var(--sm-snap-ms) var(--sm-ease),
-    height var(--sm-snap-ms) var(--sm-ease);
-}
-.sm-desk.layout .sm-win-slot {
-  transition-duration: var(--sm-layout-ms);
-}
-.sm-win-slot.carried,
-.sm-win-slot.resizing {
-  transition: none;
-}
-.sm-win {
+/* ---------- the wall: the light the stream throws on the room behind it ---------- */
+.sm-wall {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--sm-r-window);
-  background: var(--sm-glass);
-  backdrop-filter: blur(24px) saturate(140%);
-  box-shadow: var(--sm-shadow-window), var(--sm-highlight);
   overflow: hidden;
+  transition: opacity 600ms ease-out;
 }
-.sm-win.focus {
-  box-shadow: var(--sm-shadow-focus), var(--sm-highlight);
+.sm-wall i {
+  position: absolute;
+  left: var(--x);
+  top: var(--bar);
+  width: var(--sw);
+  height: var(--sh);
+  filter: blur(70px) saturate(1.7) brightness(1.25);
+  transform: scale(1.16, 1.24);
+  opacity: 0.85;
+  animation: sm-wall-in 700ms ease-out;
 }
-/* On air along the frame's bottom edge while its tags sit there (call.css .sm-edge-tags, 8 px into the cells), and the
-   guest's call in a strip above them: the window ends above them (Win's lift, geometry TAGS_PX), so neither lies over
-   its footer or its log. */
-.sm-win-slot > .sm-win {
-  transition: bottom var(--sm-snap-ms) var(--sm-ease);
+@keyframes sm-wall-in {
+  from {
+    opacity: 0;
+  }
 }
-.sm-win-slot.carried .sm-win {
-  opacity: 0.94;
-  transform: scale(1.02);
-  box-shadow: 0 0 0 1px rgba(233, 239, 240, 0.55), 0 30px 60px -12px rgba(0, 0, 0, 0.75), 0 60px 120px -30px rgba(0, 0, 0, 0.7);
+.sm-wall .w-gacha {
+  background: radial-gradient(60% 60% at var(--at) 30%, #c23cff, transparent 75%), radial-gradient(50% 60% at calc(var(--at) - 6%) 90%, #3a4bff, transparent 75%);
 }
-.sm-win-bar {
-  flex: none;
+.sm-wall .w-terminal {
+  background: radial-gradient(45% 80% at calc(var(--at) + 10%) 60%, #14a08c, transparent 75%);
+}
+.sm-wall .w-deadwatch {
+  background: radial-gradient(70% 70% at calc(var(--at) - 20%) 50%, #2f7fa8, transparent 80%), radial-gradient(40% 60% at calc(var(--at) + 35%) 40%, #3ca0a0, transparent 80%);
+}
+.sm-wall .w-roblox {
+  background: radial-gradient(55% 70% at calc(var(--at) - 38%) 70%, #ff9a2e, transparent 75%), radial-gradient(60% 70% at calc(var(--at) + 12%) 8%, #1f9fe0, transparent 78%), radial-gradient(50% 60% at calc(var(--at) + 35%) 95%, #d8542e, transparent 80%);
+}
+.sm-wall .w-facecam {
+  background: radial-gradient(60% 70% at calc(var(--at) - 25%) 40%, #a0338c, transparent 78%), radial-gradient(60% 70% at calc(var(--at) + 25%) 50%, #1f8fa8, transparent 78%);
+}
+.sm-wall .w-inbox {
+  background: radial-gradient(60% 70% at var(--at) 50%, #6d8f96, transparent 78%);
+}
+/* A light: the whole room, to the real edge of the window. */
+.sm-flood {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+.sm-flood.on {
+  opacity: 1;
+  animation: sm-flood 1.3s ease-in-out infinite alternate;
+}
+.sm-flood.angry {
+  background: radial-gradient(90% 90% at 40% 40%, #ff2b3d 0%, #d3142a 45%, #6d0716 100%);
+}
+.sm-flood.happy {
+  background: radial-gradient(90% 90% at 40% 40%, #35e58e 0%, #0fa862 45%, #04492d 100%);
+}
+@keyframes sm-flood {
+  from {
+    filter: brightness(0.9);
+  }
+}
+/* The room's grain, so no light bands. */
+.sm-wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.1;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- the stream ---------- */
+.sm-stream {
+  position: absolute;
+  left: var(--x);
+  top: var(--bar);
+  width: var(--sw);
+  height: var(--sh);
+}
+.sm-air {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #0a1417;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 30px 60px -20px rgba(0, 0, 0, 0.75);
+}
+.sm-stream > .mark {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #fff;
+  pointer-events: none;
+}
+.sm-stream > .mark.tl { left: -6px; top: -6px; border-right: 0; border-bottom: 0; }
+.sm-stream > .mark.tr { right: -6px; top: -6px; border-left: 0; border-bottom: 0; }
+.sm-stream > .mark.bl { left: -6px; bottom: -6px; border-right: 0; border-top: 0; }
+.sm-stream > .mark.br { right: -6px; bottom: -6px; border-left: 0; border-top: 0; }
+/* A broadcast cut: what is on air changed. Colour, not movement, so it stays under reduced motion. */
+.sm-stream.cut .sm-air {
+  box-shadow: 0 0 0 3px #fff, 0 0 50px rgba(255, 255, 255, 0.35);
+}
+.sm-part {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  transition: left 200ms var(--sm-ease), width 200ms var(--sm-ease);
+}
+.sm-part.gacha {
+  background: linear-gradient(#481650, #240a4a 45%, #0b0528);
+}
+.sm-part.inbox {
+  background: var(--sm-porcelain);
+}
+.sm-part-body {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+/* What is on the stream is carried by the pill at its top, there while the pointer is up there. */
+.sm-grip {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 6px 0 10px;
-  background: var(--sm-glass-bar);
-  border-bottom: 1px solid var(--sm-line);
-  color: var(--sm-text-2);
-  font-weight: 600;
-  font-size: var(--t-12);
+  padding: 6px 14px 6px 10px;
+  border-radius: 99px;
+  background: rgba(6, 15, 18, 0.88);
+  color: #fff;
+  font-size: var(--t14);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
   cursor: grab;
   touch-action: none;
+  transition: opacity 140ms;
 }
-.sm-win.cam .sm-win-bar {
-  height: 28px;
+.sm-grip i {
+  width: 10px;
+  height: 12px;
+  background: radial-gradient(circle, #fff 1px, transparent 1.4px) 0 0 / 5px 4px;
 }
-/* Drawn small over a game's play (camFit): its name and key stay, the On-air pill and icon go, then the minimize. */
-.sm-win.cam.small .sm-win-bar {
-  gap: 6px;
-  padding: 0 4px 0 8px;
+.sm-grip:hover,
+.sm-part:hover:not(.focus) .sm-grip {
+  opacity: 1;
 }
-.sm-win.cam.small .sm-air,
-.sm-win.cam.small .sm-win-icon,
-.sm-win.cam.tiny .sm-win-btn {
+.sm-part.terminal .sm-grip {
+  display: none; /* its job line carries it */
+}
+.d1 .sm-grip {
   display: none;
 }
-.sm-win.focus .sm-win-bar {
-  color: var(--sm-text);
-}
-.sm-win-icon {
-  flex: none;
-  opacity: 0.9;
-}
-.sm-win-title {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.sm-win-title small {
-  color: var(--sm-text-3);
-  font-weight: 500;
-  font-size: var(--t-11);
-  margin-left: 6px;
-}
-.sm-win-gap {
-  flex: 1;
-  min-width: 0;
-}
-.sm-win-btn {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 5px;
-  color: var(--sm-text-3);
-}
-.sm-win-btn:hover {
-  color: var(--sm-text);
-  background: rgba(214, 236, 240, 0.1);
-}
-.sm-win-body {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  container-type: size;
-}
-
-/* A stack of panes: the active one names itself, the others show their icon. */
-.sm-tabs {
-  display: flex;
-  gap: 2px;
-  align-self: stretch;
-  align-items: flex-end;
-  min-width: 0;
-  overflow: hidden;
-}
-.sm-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 7px 7px 0 0;
-  color: var(--sm-text-3);
-  font-weight: 600;
-  font-size: var(--t-11);
-  white-space: nowrap;
-}
-.sm-tab:hover {
-  color: var(--sm-text-2);
-}
-.sm-tab.on {
-  color: var(--sm-text);
-  background: var(--sm-graphite-1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-/* In the frame: viewers see this. The dot is a ring that empties as chat tires of the source (look.md 3). */
-.sm-air {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  height: 18px;
-  padding: 0 7px;
-  border-radius: var(--sm-r-pill);
-  background: rgba(255, 61, 74, 0.16);
-  color: #ff9aa1;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-.sm-air::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--sm-live);
-}
-.sm-air.ring::before {
-  width: 9px;
-  height: 9px;
-  background: conic-gradient(var(--sm-live) calc(var(--f) * 360deg), rgba(255, 61, 74, 0.22) 0);
-  -webkit-mask: radial-gradient(circle, transparent 1.6px, #000 2px);
-  mask: radial-gradient(circle, transparent 1.6px, #000 2px);
-}
-
-/* Resize handles: an 8 px band straddling each border, 16 px squares at the corners. Nothing reaches more than 4 px
-   out, the middle of the 8 px gutter, so a press beside a window's corner never takes its neighbour's (verify-core-r2:
-   corners centred on the corner reached 8 px out, and the higher neighbour across the gutter won). */
-.sm-edge {
+.sm-seam {
   position: absolute;
-  z-index: 1;
+  z-index: 20;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+  cursor: col-resize;
   touch-action: none;
 }
-.sm-edge.n,
-.sm-edge.s {
-  left: 8px;
-  right: 8px;
-  height: 8px;
-  cursor: ns-resize;
-}
-.sm-edge.n {
-  top: -4px;
-}
-.sm-edge.s {
-  bottom: -4px;
-}
-.sm-edge.w,
-.sm-edge.e {
-  top: 8px;
-  bottom: 8px;
-  width: 8px;
-  cursor: ew-resize;
-}
-.sm-edge.w {
-  left: -4px;
-}
-.sm-edge.e {
-  right: -4px;
-}
-.sm-edge.nw,
-.sm-edge.ne,
-.sm-edge.sw,
-.sm-edge.se {
-  width: 16px;
-  height: 16px;
-}
-.sm-edge.nw {
-  left: -4px;
-  top: -4px;
-  cursor: nwse-resize;
-}
-.sm-edge.se {
-  right: -4px;
-  bottom: -4px;
-  cursor: nwse-resize;
-}
-.sm-edge.ne {
-  right: -4px;
-  top: -4px;
-  cursor: nesw-resize;
-}
-.sm-edge.sw {
-  left: -4px;
-  bottom: -4px;
-  cursor: nesw-resize;
-}
-/* The title bar's corners belong to the bar: a press there moves the window. */
-.sm-edge.n,
-.sm-edge.nw,
-.sm-edge.ne {
-  height: 6px;
-}
-.sm-win-slot.carried .sm-edge {
-  display: none;
+.sm-seam:hover,
+.sm-seam:active {
+  background: linear-gradient(90deg, transparent 5px, #fff 5px 7px, transparent 7px);
 }
 
-/* A body with no app yet. */
-.sm-placeholder {
+/* Your face, its foot on the stream's. */
+.sm-you {
+  position: absolute;
+  z-index: 25;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
+  transition: left 260ms var(--sm-ease), top 260ms var(--sm-ease), width 260ms var(--sm-ease), height 260ms var(--sm-ease);
+  touch-action: none;
+}
+.sm-stream > .sm-mood {
+  z-index: 26;
+}
+
+/* Nothing on it yet (Stream.tsx Standby). */
+.sm-standby {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 12px;
-  text-align: center;
-  color: var(--sm-text-3);
-  background:
-    repeating-linear-gradient(135deg, rgba(214, 236, 240, 0.025) 0 10px, transparent 10px 20px),
-    var(--sm-graphite-1);
+  padding: 0 46% 0 6%;
+  background: radial-gradient(90% 100% at 80% 60%, #1d6b74, #0c2b32 60%, #071b21);
 }
-.sm-placeholder b {
+.sm-standby h1 {
+  font-size: calc(var(--sw) * 0.074);
+  line-height: 0.9;
+  font-weight: 850;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.sm-standby p {
+  margin-top: calc(var(--t20) * 1.1);
+  max-width: 30ch;
   color: var(--sm-text-2);
-  font-weight: 700;
-  font-size: var(--t-14);
+  font-size: var(--t20);
+  line-height: 1.35;
 }
-.sm-placeholder span {
-  font-size: var(--t-11);
-}
-.sm-placeholder.broken b {
-  color: var(--sm-bad);
-}
-.sm-placeholder.broken span {
-  max-width: 100%;
-  overflow-wrap: anywhere;
+.sm-standby p b {
+  color: var(--sm-text);
 }
 
-/* ---------- the stream title: chat's top row ---------- */
-.sm-title-row {
-  flex: none;
+/* ---------- the state of the stream is in the stream ---------- */
+/* Hot: chat loves it, and the room warms. */
+.sm-live.hot:not(.lit) .sm-wall {
+  filter: brightness(1.15) saturate(1.1);
+}
+.sm-live.hot:not(.lit) .sm-wall::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(158deg, rgba(255, 170, 70, 0.22), transparent 60%);
+}
+/* Cold: the colour goes with chat. */
+.sm-live.cold :is(.sm-part-body, .sm-you, .sm-chat-col, .sm-wall i, .sm-tile .pic, .sm-tile.mail) {
+  filter: saturate(calc(1 - 0.8 * var(--drain))) brightness(calc(1 - 0.18 * var(--drain)));
+}
+.sm-live.cold .sm-wall {
+  opacity: calc(1 - 0.75 * var(--drain));
+}
+/* Dying: the number, the key, and the tile that saves you. */
+.sm-live.dying .sm-wall {
+  opacity: 0;
+}
+.sm-live.dying {
+  background: #080f12;
+}
+.sm-live.dying .sm-part-body {
+  filter: grayscale(1) brightness(0.26) blur(2px);
+}
+.sm-live.dying .sm-you {
+  filter: grayscale(1) brightness(0.62);
+}
+.sm-live.dying .sm-chat-col {
+  filter: grayscale(1) brightness(0.75);
+}
+.sm-live.dying :is(.sm-tile:not(.saves), .sm-place) {
+  filter: grayscale(1) brightness(0.4);
+}
+.sm-last {
+  position: absolute;
+  z-index: 28;
+  inset: 0;
   display: flex;
   align-items: center;
-  height: 28px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--sm-line);
-  background: rgba(5, 19, 23, 0.55);
+  gap: calc(var(--sw) * 0.032);
+  padding-left: calc(var(--sw) * 0.066);
+  pointer-events: none;
+}
+.sm-last > b {
+  font-size: calc(var(--sh) * 0.71);
+  line-height: 0.72;
+  font-weight: 900;
+  font-stretch: 105%;
+  letter-spacing: -0.04em;
+  color: var(--sm-live);
+}
+.sm-last p {
+  font-size: var(--t32);
+  font-weight: 850;
+  line-height: 1;
+}
+.sm-last span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: var(--t32);
+  font-weight: 850;
+  line-height: 1;
+}
+.sm-last .sm-cap {
+  height: calc(var(--t32) * 1.5);
+  padding: 0 14px;
+  font-size: var(--t20);
+}
+/* The hands are on it already: the game stays playable, the number stands at its side. */
+.sm-live.dying:has(.sm-last.playing) .sm-part-body {
+  filter: grayscale(0.85);
+}
+.sm-last.playing {
+  align-items: flex-start;
+  padding: 5% 0 0 3%;
+}
+.sm-last.playing > b {
+  font-size: calc(var(--sh) * 0.3);
+  text-shadow: 0 4px 30px #000;
+}
+.sm-last.playing > div {
+  text-shadow: 0 2px 12px #000;
+}
+
+/* The lights: the wall floods, and what lies on it goes dark to stand out. */
+.sm-live.lit :is(.sm-chat-col, .sm-place, .sm-tile):not(.loud) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lit) 45%, transparent), 0 24px 50px -20px rgba(0, 0, 0, 0.8);
+}
+.sm-live.lit :is(.sm-chat-col, .sm-place):not(.loud) {
+  background: color-mix(in srgb, var(--lit) 5%, rgba(14, 12, 15, 0.92));
+}
+.sm-live.angry {
+  --lit: #ff7882;
+}
+.sm-live.happy {
+  --lit: #7dffbf;
+}
+
+/* ---------- chat's column ---------- */
+.sm-chat-col {
+  position: absolute;
+  left: calc(var(--x) + var(--sw) + var(--gap));
+  top: var(--bar);
+  bottom: var(--pad);
+  width: var(--chat);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(11, 20, 24, 0.74);
+  box-shadow: inset 0 0 0 1px var(--sm-edge), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+}
+.sm-chat-col .sm-num {
+  top: 47%;
+}
+.sm-chat-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The stream title. */
+.sm-title-row {
+  flex: none;
+  height: calc(var(--t14) * 2.7);
+  line-height: calc(var(--t14) * 2.7);
+  padding-left: 14px;
+  color: var(--sm-text-2);
+  font-size: var(--t12);
+  font-weight: 700;
+  font-stretch: 108%;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(90deg, #000 80%, transparent);
+  mask: linear-gradient(90deg, #000 80%, transparent);
 }
 .sm-title-clip {
-  flex: 1;
-  min-width: 0;
+  display: block;
   overflow: hidden;
   white-space: nowrap;
 }
-/* A title longer than the row fades out at its end, so it reads as more to come, not as cut. */
-.sm-title-row.long .sm-title-clip {
-  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
-  mask: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
-}
 .sm-title-text {
   display: inline-block;
-  color: var(--sm-text-2);
-  font-size: var(--t-11);
-  font-weight: 700;
-  letter-spacing: 0.02em;
 }
 .sm-title-text.run {
   animation: sm-title-scroll var(--dur) linear 1;
@@ -357,59 +403,57 @@
   }
 }
 
-/* ---------- the Say box: chat's bottom row ---------- */
+/* The Say box. */
 .sm-say {
   position: relative;
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  margin: 0 8px 8px;
-  padding: 6px 8px 6px 10px;
-  border-radius: var(--sm-r-panel);
-  background: var(--sm-graphite-2);
-  box-shadow: inset 0 0 0 1px var(--sm-line);
-  color: var(--sm-text-3);
-  font-size: var(--t-12);
+  gap: 10px;
+  min-height: calc(var(--t14) * 3.3);
+  margin: 0 10px 10px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(214, 236, 240, 0.07);
+  color: var(--sm-text-2);
+  font-size: var(--t14);
+  font-weight: 600;
+  line-height: 1.3;
   overflow: hidden;
 }
 .sm-say.focus {
-  box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.4), 0 0 0 3px rgba(233, 239, 240, 0.06);
+  box-shadow: inset 0 0 0 1.5px rgba(238, 243, 243, 0.6);
 }
 .sm-say-mouth {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   flex: none;
-  font-weight: 650;
-  color: var(--sm-text-3);
-}
-.sm-say.talking .sm-say-mouth {
-  color: var(--sm-good);
 }
 .sm-say-line {
   flex: 1;
   min-width: 0;
-  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .sm-say-line b {
   color: var(--sm-text);
-  font-weight: 600;
+  font-weight: 650;
 }
-.sm-say-line span {
-  color: var(--sm-text-3);
+.sm-say-line .sm-say-called {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.sm-say-line .sm-say-hint {
-  font-weight: 600;
+.sm-say-called b {
+  color: var(--sm-good);
 }
 .sm-caret {
   display: inline-block;
   width: 2px;
-  height: 13px;
+  height: 1.1em;
   margin: 0 1px;
-  vertical-align: -2px;
+  vertical-align: -0.2em;
   background: var(--sm-text);
 }
 .sm-say .sm-key.ready {
@@ -421,445 +465,59 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 2px;
+  height: 3px;
   background: var(--sm-good);
   transition: width 120ms linear;
 }
-/* A call-out on the air (T while a game has the keys): said whole at once, on one line. */
-.sm-say-line .sm-say-called {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sm-say-called b {
-  color: var(--sm-good);
-  font-weight: 800;
-}
-.sm-say-hint .sm-key {
-  margin: 0 2px;
-  vertical-align: 1px;
-}
 
-/* ---------- the frame: what viewers see ---------- */
-.sm-frame-empty {
-  position: absolute;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  border-radius: var(--sm-r-frame);
-  background: radial-gradient(120% 90% at 30% 40%, transparent 40%, rgba(2, 9, 11, 0.45));
-  overflow: hidden;
-  container-type: size;
-  pointer-events: none;
-}
-.sm-frame-empty .inner {
-  padding: 0 clamp(20px, 8cqi, 56px);
-}
-/* A short frame: the words sit low, under the facecam in its corner, not behind it. */
-@container (max-height: 520px) {
-  .sm-frame-empty .inner {
-    margin-top: auto;
-    padding-bottom: 24px;
-  }
-}
-.sm-frame-empty h1 {
-  font-size: min(84px, 12.5cqi);
-  line-height: 0.88;
-  font-weight: 850;
-  font-stretch: var(--sm-wide);
-  letter-spacing: -0.035em;
-  color: var(--sm-text);
-  text-wrap: balance;
-}
-.sm-frame-empty p {
-  margin-top: 22px;
-  color: var(--sm-text-2);
-  font-size: var(--t-16);
-  font-weight: 500;
-  max-width: 30ch;
-}
-/* Day 1: how long chat waits for the show, under the keys lesson. */
-.sm-frame-empty p.wait {
-  margin-top: 16px;
-  color: var(--sm-text-3);
-  font-size: var(--t-14);
-}
-.sm-frame-empty p.wait b {
-  color: var(--sm-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.sm-frame {
-  position: absolute;
-  z-index: 500;
-  pointer-events: none;
-  border-radius: var(--sm-r-frame);
-  /* White, not red: red round the stream means one thing, be angry (Backlight.tsx). */
-  box-shadow: 0 0 0 2px rgba(233, 239, 240, 0.72), 0 0 0 6px rgba(233, 239, 240, 0.08);
-}
-/* A broadcast cut: what is on air changed. Colour, not movement, so it stays under reduced motion. */
-.sm-frame.cut {
-  box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgba(255, 255, 255, 0.25), 0 0 50px rgba(255, 255, 255, 0.35);
-}
-.sm-frame.moving {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 7px rgba(255, 255, 255, 0.2);
-}
-.sm-frame .br {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border: 3px solid #fff;
-}
-.sm-frame .br.tl {
-  left: -5px;
-  top: -5px;
-  border-right: 0;
-  border-bottom: 0;
-  border-top-left-radius: 4px;
-}
-.sm-frame .br.tr {
-  right: -5px;
-  top: -5px;
-  border-left: 0;
-  border-bottom: 0;
-  border-top-right-radius: 4px;
-}
-.sm-frame .br.bl {
-  left: -5px;
-  bottom: -5px;
-  border-right: 0;
-  border-top: 0;
-  border-bottom-left-radius: 4px;
-}
-.sm-frame .br.brr {
-  right: -5px;
-  bottom: -5px;
-  border-left: 0;
-  border-top: 0;
-  border-bottom-right-radius: 4px;
-}
-.sm-frame-tag {
-  position: absolute;
-  left: 18px;
-  top: -13px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 24px;
-  padding: 0 10px 0 8px;
-  border-radius: 5px;
-  background: var(--sm-live);
-  color: #fff;
-  font-weight: 800;
-  font-stretch: 115%;
-  font-size: var(--t-11);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  box-shadow: 0 6px 16px -4px rgba(255, 61, 74, 0.7);
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: none;
-}
-.sm-frame-tag.leaving {
-  letter-spacing: 0.02em;
-  background: #b3121e;
-  animation: sm-tag 0.8s ease-in-out infinite alternate;
-}
-@keyframes sm-tag {
-  to {
-    background: var(--sm-live);
-  }
-}
-.sm-frame-tag .v {
-  font-weight: 600;
-  font-stretch: var(--sm-narrow);
-  letter-spacing: 0;
-  font-size: var(--t-12);
-  opacity: 0.95;
-}
-.sm-frame-tag .grip {
-  width: 10px;
-  height: 12px;
-  opacity: 0.85;
-  background: radial-gradient(circle, #fff 1px, transparent 1.4px) 0 0 / 5px 4px;
-}
-.sm-frame-size {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 18px;
-  height: 18px;
-  pointer-events: auto;
-  cursor: nwse-resize;
-  touch-action: none;
-  background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, 0.6) 50% 58%, transparent 58% 70%, rgba(255, 255, 255, 0.6) 70% 78%, transparent 78%);
-}
-
-/* Stream alerts are part of the broadcast: inside the frame, top centre. */
-.sm-alerts {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.sm-alert {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px 10px 10px;
-  border-radius: 10px;
-  background: rgba(10, 20, 24, 0.92);
-  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 209, 92, 0.35);
-  white-space: nowrap;
-  animation: sm-alert-in 240ms var(--sm-ease);
-}
-.sm-alert .gem {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, var(--sm-hype-2), var(--sm-hype));
-  color: #2a1400;
-  font-weight: 900;
-  font-size: var(--t-14);
-}
-.sm-alert b {
-  font-size: var(--t-14);
-  font-weight: 750;
-}
-@keyframes sm-alert-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
-
-/* ---------- carrying a window: zones, the landing, ghosts ----------
-   The layers, bottom to top: windows (10 and up), the frame's scrim and zones (400), what is carried (420), the
-   landing, ghosts and tab target (450), the frame's outline (500), the landing's words (520). Everything that says
-   where a drop lands sits above what is carried, because it sits where the pointer is. */
-.sm-zones {
-  position: absolute;
-  z-index: 400;
-  pointer-events: none;
-  border-radius: var(--sm-r-frame);
-  background: rgba(3, 11, 13, 0.62);
-  backdrop-filter: blur(3px) saturate(80%);
-}
-.sm-zone {
-  position: absolute;
-  z-index: 401;
-  pointer-events: none;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.14);
-  background: rgba(233, 239, 240, 0.025);
-}
-.sm-zone.hot {
-  box-shadow: inset 0 0 0 1.5px rgba(233, 239, 240, 0.5);
-  background: rgba(233, 239, 240, 0.08);
-}
-/* Too small for what is carried: struck through, and letting go there is refused. */
-.sm-zone.no {
-  background: repeating-linear-gradient(135deg, rgba(255, 106, 106, 0.08) 0 6px, transparent 6px 14px);
-  box-shadow: inset 0 0 0 1px rgba(255, 106, 106, 0.25);
-}
-.sm-zone.no.hot {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 106, 106, 0.8);
-}
-.sm-landing {
-  position: absolute;
-  z-index: 450;
-  pointer-events: none;
-  border-radius: var(--sm-r-window);
-  box-shadow: inset 0 0 0 2px #fff, inset 0 0 60px rgba(255, 255, 255, 0.08);
-}
-.sm-landing-say {
-  position: absolute;
-  z-index: 520;
-  transform: translateX(-50%);
-  pointer-events: none;
-  white-space: nowrap;
-  padding: 7px 14px;
-  border-radius: var(--sm-r-pill);
-  background: #fff;
-  color: #0b1a1e;
-  font-weight: 600;
-  font-size: var(--t-12);
-  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.6);
-}
-.sm-landing-say b {
-  font-weight: 800;
-}
-.sm-ghost {
-  position: absolute;
-  z-index: 450;
-  pointer-events: none;
-  border-radius: var(--sm-r-window);
-  background: rgba(233, 239, 240, 0.08);
-  box-shadow: inset 0 0 0 2px rgba(233, 239, 240, 0.85);
-}
-.sm-ghost.swap {
-  background: rgba(233, 239, 240, 0.04);
-  box-shadow: inset 0 0 0 2px rgba(233, 239, 240, 0.4);
-}
-.sm-ghost .gl {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  font-weight: 700;
-  color: var(--sm-text);
-  font-size: var(--t-14);
-}
-.sm-ghost.swap .gl {
-  color: var(--sm-text-2);
-  font-size: var(--t-12);
-}
-.sm-tab-float {
-  position: absolute;
-  z-index: 420; /* like a carried window (Desk.tsx CARRIED_Z): under the marks that say where it will land */
-  pointer-events: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--sm-graphite-3);
-  color: var(--sm-text);
-  font-weight: 650;
-  font-size: var(--t-12);
-  white-space: nowrap;
-  box-shadow: 0 0 0 1px rgba(233, 239, 240, 0.4), 0 16px 30px -10px rgba(0, 0, 0, 0.7);
-}
-/* The outline is exactly the part of the title bar that takes the tab; the words hang under it, at its left. */
-.sm-tab-target {
-  position: absolute;
-  z-index: 450;
-  pointer-events: none;
-  border-radius: var(--sm-r-window) 6px 6px 0;
-  box-shadow: inset 0 0 0 2px #fff;
-  background: rgba(255, 255, 255, 0.08);
-}
-.sm-tab-target span {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
-  padding: 5px 12px;
-  border-radius: var(--sm-r-pill);
-  background: #fff;
-  color: #0b1a1e;
-  font-weight: 700;
-  font-size: var(--t-12);
-  white-space: nowrap;
-  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.6);
-}
-
-
-/* ---------- private toasts: over the top of chat, never in the frame ---------- */
+/* Private notices: at the top of chat, in its flow, or just over the thing they are about. */
 .sm-toasts {
-  position: absolute;
-  z-index: 700;
-  display: flex;
-  flex-direction: column;
+  flex: none;
+  display: grid;
   gap: 6px;
-  pointer-events: none;
+  margin: 0 10px 6px;
+}
+.sm-toasts.near {
+  position: fixed;
+  z-index: 700;
+  margin: 0;
+  transform: translateY(-100%);
 }
 .sm-toast {
-  display: grid;
-  grid-template-columns: 8px 1fr;
-  gap: 2px 10px;
-  align-items: center;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(16, 26, 30, 0.96);
-  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px var(--sm-line-2);
+  position: relative;
+  padding: 9px 12px 10px 18px;
+  border-radius: 9px;
+  background: rgb(26, 40, 46);
+  box-shadow: inset 0 0 0 1px rgba(214, 236, 240, 0.2);
+  font-size: var(--t14);
+  line-height: 1.3;
   animation: sm-toast-in 200ms var(--sm-ease);
 }
-.sm-toast .ic {
-  grid-row: span 2;
-  align-self: stretch;
+.sm-toast::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  bottom: 10px;
   width: 3px;
   border-radius: 2px;
   background: var(--sm-info);
 }
-.sm-toast.good .ic {
+.sm-toast.good::before {
   background: var(--sm-good);
 }
-.sm-toast.wait .ic {
+.sm-toast.wait::before {
   background: var(--sm-wait);
 }
-.sm-toast.bad .ic {
-  background: var(--sm-bad);
+.sm-toast.bad::before {
+  background: #ff9d57;
 }
 .sm-toast b {
-  font-weight: 700;
-  font-size: var(--t-12);
-  overflow-wrap: anywhere;
+  display: block;
+  font-weight: 750;
 }
 .sm-toast span {
   color: var(--sm-text-2);
-  font-size: var(--t-11);
-  overflow-wrap: anywhere;
-}
-/* By the element it is about (the publish question at the Publish button): its foot just above it, a notch pointing
-   down at it (verify-teach-w3g-r2). */
-.sm-toasts.near {
-  transform: translateY(-100%);
-}
-.sm-toasts.near .sm-toast {
-  position: relative;
-}
-.sm-toasts.near .sm-toast::after {
-  content: '';
-  position: absolute;
-  left: 22px;
-  bottom: -6px;
-  border: 6px solid transparent;
-  border-bottom: 0;
-  border-top-color: rgba(16, 26, 30, 0.96);
-}
-/* At the top of chat or the inbox, in its flow: what is below gives up room while these show. */
-.sm-toasts.in-pane {
-  position: relative;
-  z-index: auto;
-  flex: none;
-  margin: 6px 8px 0;
-}
-/* Over the top bar, when the frame leaves no room on the desk: the newest toast, as wide as its words and two lines at
-   most, above the bar's glass (z 2000). */
-.sm-toasts.bar {
-  z-index: 2100;
-  flex-direction: row;
-  height: 36px;
-}
-.sm-toasts.bar .sm-toast {
-  flex: 0 1 auto;
-  min-width: 0;
-  background: rgb(16, 26, 30); /* opaque: the bar's meters must not show through the words */
-  display: block;
-  position: relative;
-  height: 36px;
-  padding: 3px 12px 3px 21px;
-  border-radius: 8px;
-  line-height: 15px;
-  overflow: hidden;
-}
-.sm-toasts.bar .sm-toast .ic {
-  position: absolute;
-  left: 9px;
-  top: 7px;
-  bottom: 7px;
-}
-.sm-toasts.bar .sm-toast b {
-  margin-right: 6px;
 }
 @keyframes sm-toast-in {
   from {
@@ -868,93 +526,208 @@
   }
 }
 
-/* ---------- the title bar's menu ---------- */
-.sm-menu {
-  position: absolute;
-  z-index: 800;
-  display: flex;
-  flex-direction: column;
-  min-width: 170px;
-  padding: 6px;
-  border-radius: 10px;
-  background: rgba(18, 29, 33, 0.98);
-  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px var(--sm-line-2);
-}
-.sm-menu-head {
-  padding: 4px 8px 2px;
-  color: var(--sm-text-3);
-  font-size: var(--t-11);
-  font-weight: 600;
-}
-.sm-menu button {
-  text-align: left;
-  padding: 6px 10px;
+/* ---------- keys ---------- */
+.sm-cap {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: calc(var(--t20) * 1.3);
+  height: calc(var(--t20) * 1.3);
+  padding: 0 0.45em;
   border-radius: 6px;
-  font-weight: 600;
-  color: var(--sm-text);
+  font: 800 var(--t14) / 1 var(--sm-font);
+  color: var(--sm-ink);
+  background: var(--sm-porcelain);
+  box-shadow: 0 3px 0 #a9b6b7;
+  white-space: nowrap;
 }
-.sm-menu button:hover {
-  background: rgba(214, 236, 240, 0.1);
+/* Alt is held: a number on everything it reaches, and the desk goes dark but for the one in hand. */
+.sm-num,
+.sm-hand {
+  display: none;
 }
-.sm-menu hr {
-  width: 100%;
-  margin: 5px 0;
-  border: 0;
-  border-top: 1px solid var(--sm-line);
+.sm-desk.alt .sm-num {
+  position: absolute;
+  z-index: 40;
+  left: var(--mid, 50%);
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--t32) * 2.875);
+  height: calc(var(--t32) * 2.875);
+  border-radius: 18px;
+  transform: translate(-50%, -50%);
+  font: 900 calc(var(--t32) * 1.875) / 1 var(--sm-font);
+  font-stretch: 110%;
+  color: var(--sm-ink);
+  background: var(--sm-porcelain);
+  box-shadow: 0 8px 0 #9fadae, 0 24px 40px -8px rgba(0, 0, 0, 0.6);
+}
+.sm-desk.alt .sm-part .sm-num {
+  top: 48%;
+}
+.sm-desk.alt .sm-you .sm-num {
+  top: 80%;
+}
+.sm-desk.alt .sm-num.small {
+  width: calc(var(--t20) * 1.7);
+  height: calc(var(--t20) * 1.7);
+  border-radius: 9px;
+  font-size: var(--t20);
+  box-shadow: 0 3px 0 #9fadae;
+}
+.sm-desk.alt .sm-hand {
+  position: absolute;
+  z-index: 40;
+  left: var(--mid, 50%);
+  top: calc(48% + var(--t32) * 2);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 24px;
+  padding: 12px 13px 14px;
+  border-radius: 12px;
+  background: rgba(5, 19, 23, 0.9);
+  color: #fff;
+  font: 750 var(--t14) / 1 var(--sm-font);
+  font-stretch: 100%;
+  white-space: nowrap;
+}
+.sm-hand span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sm-desk.alt :is(.sm-part, .sm-place, .sm-letter, .sm-chat-col):not(.focus) > :not(.sm-num),
+.sm-desk.alt .sm-you .sm-face,
+.sm-desk.alt .sm-tile > :not(.sm-num),
+.sm-desk.alt .sm-tile.mail::before,
+.sm-desk.alt .sm-standby,
+.sm-desk.alt .sm-guest,
+.sm-desk.alt .sm-bar > :not(.sm-bar-gear) {
+  filter: brightness(0.4) saturate(0.8);
+}
+.sm-desk.alt .sm-place.loud:not(.focus) {
+  background: #8a6a22;
+}
+.sm-desk.alt .sm-wall {
+  opacity: 0.55;
+}
+.sm-desk.alt .sm-part.focus::after,
+.sm-desk.alt .sm-chat-col.focus::after {
+  content: '';
+  position: absolute;
+  z-index: 39;
+  inset: 0;
+  box-shadow: inset 0 0 0 3px #fff;
+  pointer-events: none;
+}
+.sm-desk.alt .sm-chat-col.focus::after {
+  border-radius: 12px;
 }
 
-/* ---------- the light behind the game (Backlight.tsx) ---------- */
-/* Shadows of a see-through box fall outside it only: the light lands on what stands around the stream, never in it. */
-.sm-backlight {
-  --g: 56 255 140;
-  position: absolute;
-  z-index: 440;
-  pointer-events: none;
-  border-radius: 10px;
+/* ---------- carrying a thing ---------- */
+.sm-desk.dragging {
+  cursor: grabbing;
+}
+.sm-desk.dragging .sm-part-body,
+.sm-desk.dragging .sm-standby {
+  filter: brightness(0.5);
+}
+.sm-desk.dragging .sm-you {
+  opacity: 0.35;
+}
+.sm-desk.dragging .sm-grip {
   opacity: 0;
-  transition: opacity 500ms ease-out;
-  mix-blend-mode: screen;
 }
-.sm-backlight.on {
-  opacity: 1;
+.sm-lands {
+  position: absolute;
+  z-index: 50;
+  left: var(--x);
+  top: var(--bar);
+  width: var(--sw);
+  height: var(--sh);
+  pointer-events: none;
 }
-.sm-backlight.angry {
-  --g: 255 34 44;
+.sm-lands i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 2px rgba(238, 243, 243, 0.45);
+  color: var(--sm-text-2);
+  transition: left 120ms var(--sm-ease), width 120ms var(--sm-ease);
 }
-.sm-backlight i {
+.sm-lands i.it {
+  color: #fff;
+  background: rgba(238, 243, 243, 0.14);
+  box-shadow: inset 0 0 0 4px #fff;
+}
+.sm-lands b {
+  font-size: var(--t32);
+  font-weight: 850;
+  text-shadow: 0 2px 18px #000;
+}
+.sm-carried {
+  position: absolute;
+  z-index: 60;
+  width: calc((var(--sw) - 2 * var(--gap)) / 4);
+  aspect-ratio: 1.6;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1f3036;
+  box-shadow: 0 0 0 2px #fff, 0 30px 60px -10px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.sm-carried img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sm-carried b {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 11px;
+  font-size: var(--t20);
+  text-shadow: 0 1px 10px #000;
+}
+/* The one it would trade places with. */
+.sm-desk.dragging .sm-tile:hover,
+.sm-desk.dragging .sm-place:hover {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+/* A body with no app. */
+.sm-placeholder {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  color: var(--sm-text-3);
+  background: var(--sm-graphite-1);
 }
-.sm-backlight i:first-child {
-  /* No tight inner shadow: that is what would read as a ring. */
-  box-shadow: 0 0 80px 22px rgb(var(--g) / 0.4), 0 0 170px 70px rgb(var(--g) / 0.32), 0 0 340px 150px rgb(var(--g) / 0.24);
-  animation: sm-light-breathe 2.6s ease-in-out infinite alternate;
+.sm-placeholder b {
+  font-size: var(--t20);
 }
-/* A television's light is never still: a second, looser spill drifts under the first. */
-.sm-backlight i:last-child {
-  box-shadow: -40px -14px 120px 30px rgb(var(--g) / 0.26), 46px 22px 150px 40px rgb(var(--g) / 0.24);
-  animation: sm-light-drift 1.7s ease-in-out infinite alternate;
+.sm-placeholder.broken b {
+  color: #ff9d57;
 }
-.sm-backlight.angry i:first-child {
-  animation-duration: 0.9s;
+
+/* Spin is gold only while the machine has the keys. */
+.sm-part.gacha:not(.focus) .gg-spin {
+  color: #ffd98a;
+  background: rgba(255, 200, 90, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 120, 0.35);
 }
-@keyframes sm-light-breathe {
-  from {
-    opacity: 0.78;
-  }
+.sm-part.gacha:not(.focus) .gg-ten {
+  color: #ffb0df;
+  background: rgba(255, 100, 190, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 140, 210, 0.3);
 }
-@keyframes sm-light-drift {
-  from {
-    transform: translate(-10px, 6px);
-    opacity: 0.55;
-  }
-  to {
-    transform: translate(12px, -8px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sm-backlight i {
-    animation: none !important;
-  }
+.sm-part.gacha:not(.focus) :is(.gg-spin::after, .gg-invite) {
+  display: none;
 }

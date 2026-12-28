@@ -1,8 +1,8 @@
-// What each pane is called on screen, its icon and its key (look.md section 4), and how fresh it still is to chat.
+// What each pane is called on screen, its icon and its key.
 import { INBOX_TEXT } from '../content/mail'
 import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
-import { KINDS, kindOf } from '../sim/systems/desk'
+import { isGamePane, kindOf } from '../sim/systems/desk'
 import type { PaneId, PaneKind } from '../sim/systems/desk/types'
 import type { GameState } from '../sim/types'
 import type { IconName } from './icons'
@@ -50,8 +50,8 @@ export const paneOfKey = (digit: number): PaneId =>
 
 export const iconOf = (pane: PaneId): IconName => ICON[kindOf(pane)]
 
-/** Games go on air with their key; their key caps wear a red outline to say so. The facecam's key fills the frame. */
-export const isGame = (pane: PaneId): boolean => KINDS[kindOf(pane)].game || pane === 'facecam'
+/** Games go on the stream with their key, and your face fills it with its own. */
+export const isGame = (pane: PaneId): boolean => isGamePane(pane) || pane === 'facecam'
 
 export const buildName = (s: GameState): string =>
   BUILDS[Math.max(0, Math.min(BUILDS.length - 1, s.audience.inputs.tier))]!
@@ -73,25 +73,5 @@ export function paneTitle(pane: PaneId, s: GameState): { title: string; sub?: st
       return { title: INBOX_TEXT.windowTitle, sub: fillChannel(INBOX_TEXT.address, channel()) }
     case 'facecam':
       return { title: 'You' }
-  }
-}
-
-/**
- * How fresh a pane still is to chat, 0..1, for the ring on its On-air pill, or null when chat does not tire of it.
- * The ring empties as the source's novelty wears (look.md section 3).
- */
-export function freshness(pane: PaneId, s: GameState): number | null {
-  const n = s.audience.novelty
-  switch (kindOf(pane)) {
-    case 'gacha':
-      return n.gacha
-    case 'deadwatch':
-      return n.deadwatch
-    case 'terminal':
-      return n.code
-    case 'roblox':
-      return n.game
-    default:
-      return null
   }
 }

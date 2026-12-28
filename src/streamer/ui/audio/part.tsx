@@ -18,7 +18,7 @@ import type { CueId } from './sounds'
 import './part.css'
 
 const GROUPS: { title: string; ids: CueId[] }[] = [
-  { title: 'The desk', ids: ['snap', 'cut', 'refuse', 'toast', 'toastBad'] },
+  { title: 'The desk', ids: ['snap', 'cut', 'toast', 'toastBad'] },
   { title: 'The stream', ids: ['goLive', 'streamEnd', 'chatLeft', 'won'] },
   { title: 'Alerts', ids: ['moneyIn', 'donation', 'sub', 'raid', 'tierUp', 'guestIn', 'guestOut'] },
   { title: 'Chat is leaving', ids: ['heartbeat', 'countdown', 'saved'] },

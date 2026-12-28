@@ -1,6 +1,6 @@
 // The call layer on the live screen: `?game=streamer&only=ui-windows-call&stage=<call|bye|buzz|invite|read>`.
 // call: a guest on call with a line open and code on stream. bye: the call just ended, the goodbye on the tile. buzz:
-// the meter and a sponsor's deals on the frame's edge. invite: the guest's email just in, the inbox open. read: an ad
+// the meter and a sponsor's deals at the foot of chat. invite: the guest's email just in. read: an ad
 // read under way. `&guest=<n>` brings the roster's nth guest instead of the first. Still unless `&run=1`.
 import { useEffect } from 'react'
 import { MAIL_BY_ID, ROSTER } from '../../../content/mail'
@@ -38,7 +38,7 @@ function setUp(stage: string): GameState {
   s.audience.fans = 61_000
   dispatch(s, { type: 'stream/senses', mic: 'level', camera: false })
   feedAudience(s, { tier: 3, progress: 0.3 })
-  dispatch(s, { type: 'desk/preset', slot: 1 }) // Split: code left, Gacha right
+  dispatch(s, { type: 'desk/layout', slot: 1 }) // half Gacha, half code
   dispatch(s, { type: 'clock/goLive' })
   tick(s, 40)
   if (stage === 'buzz' || stage === 'read') {
@@ -58,10 +58,7 @@ function setUp(stage: string): GameState {
   tick(s, 6)
   const invite = s.inbox.mail.find((m) => m.kind === 'invite')!
   dispatch(s, { type: 'inbox/open', id: invite.id })
-  if (stage === 'invite') {
-    dispatch(s, { type: 'desk/focus', pane: 'inbox' })
-    return s
-  }
+  if (stage === 'invite') return s
   dispatch(s, { type: 'inbox/choose', id: invite.id, choice: 0 })
   dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
   tick(s, 30) // the first line goes by unanswered; the second is open now
@@ -74,9 +71,6 @@ function setUp(stage: string): GameState {
 
 const q = query()
 const s = setUp(q.get('stage') ?? 'call')
-// `&frame=c,r,w,h` moves the frame, to see the layer in a small one.
-const f = q.get('frame')?.split(',').map(Number)
-if (f?.length === 4) dispatch(s, { type: 'desk/frame', rect: { c: f[0]!, r: f[1]!, w: f[2]!, h: f[3]! } })
 loadState(s)
 
 export default function CallPart() {

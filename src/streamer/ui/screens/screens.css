@@ -19,7 +19,7 @@
   box-shadow: var(--sm-shadow-window), var(--sm-highlight);
 }
 .sm-card h1 {
-  font-size: var(--t-48);
+  font-size: var(--t32);
   line-height: 1;
   font-weight: 850;
   font-stretch: var(--sm-wide);
@@ -27,7 +27,7 @@
 }
 .sm-lede {
   color: var(--sm-text-2);
-  font-size: var(--t-16);
+  font-size: var(--t14);
   line-height: 1.45;
   max-width: 46ch;
 }

@@ -1,8 +1,12 @@
 /* Setting up (SetUp.tsx): you, large, over one dock with the two choices and the button. It fills its window. */
 .su {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  left: var(--x);
+  top: var(--bar);
+  width: var(--sw);
+  height: calc(var(--rowTop) + var(--row) - var(--bar));
+  z-index: 30;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -103,7 +107,7 @@
   border-radius: 20px 20px 20px 4px;
   background: #fff;
   color: #0b1a1e;
-  font-size: 22px;
+  font-size: var(--t20);
   font-weight: 800;
   line-height: 1.18;
   letter-spacing: -0.01em;
@@ -134,7 +138,7 @@
   backdrop-filter: blur(14px);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 20px 50px -18px rgba(0, 0, 0, 0.8);
   color: #fff;
-  font-size: 34px;
+  font-size: var(--t32);
   font-weight: 850;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -185,7 +189,7 @@
   justify-content: space-between;
   height: 28px;
   margin-bottom: 9px;
-  font-size: 17px;
+  font-size: var(--t14);
   font-weight: 750;
   color: var(--sm-text-2);
 }
@@ -206,7 +210,7 @@
   height: 56px;
   border-radius: 12px;
   color: var(--sm-text-2);
-  font-size: 19px;
+  font-size: var(--t20);
   font-weight: 780;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -234,18 +238,21 @@
 .su-voice-name {
   min-width: 158px;
   text-align: center;
-  font-size: 17px;
+  font-size: var(--t14);
   font-weight: 800;
   color: #fff;
 }
 .su-live {
   align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 14px;
   height: 64px;
   padding: 0 44px;
   border-radius: 16px;
   color: #fff;
   background: var(--sm-live);
-  font-size: 26px;
+  font-size: var(--t32);
   font-weight: 900;
   font-stretch: 110%;
   letter-spacing: -0.02em;
@@ -265,7 +272,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--t-14);
+  font-size: var(--t14);
   font-weight: 550;
   color: var(--sm-text-2);
 }

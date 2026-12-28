@@ -49,13 +49,13 @@ function midMorning(seed: number): GameState {
   s.money.balance = 40_000
   s.money.today.openBalance = 40_000
   buildTo(s, 3_500)
-  dispatch(s, { type: 'desk/preset', slot: 1 })
+  dispatch(s, { type: 'desk/layout', slot: 1 })
   return s
 }
 
 /**
  * The start of day 11, near the end (8,500 points, tier 5 Last Exit (beta), the playtest stage): the early features
- * stamped, the game window up in Show and build.
+ * stamped, the build big on stream with the code beside it.
  */
 function lateMorning(seed: number): GameState {
   const s = midMorning(seed)
@@ -67,7 +67,7 @@ function lateMorning(seed: number): GameState {
   s.money.today.openBalance = 80_000
   buildTo(s, 8_500)
   stamp(s, ['car', 'track', 'blockyWorld', 'ramps', 'tricks'])
-  dispatch(s, { type: 'desk/preset', slot: 2 })
+  dispatch(s, { type: 'desk/layout', slot: 2 })
   return s
 }
 
@@ -94,6 +94,8 @@ function playtestStage(seed: number): GameState {
   setBugs(s, ['grandmaRoof', 'cargoYeet', 'stormAhead'], 'hidden')
   setBugs(s, ['fogWall'], 'known')
   playFor(s, { ...expertKeeping, code: undefined }, 20, seed)
+  dispatch(s, { type: 'desk/show', pane: 'roblox' })
+  dispatch(s, { type: 'desk/air', pane: 'roblox', zone: 'fill' })
   dispatch(s, { type: 'build/playtest' })
   step(s, TICK_SEC)
   return s
@@ -130,14 +132,14 @@ function flooredMorning(seed: number): GameState {
 }
 
 /**
- * Live on day 6 with Gacha Gamblor filling most of the stream and a ball in the air that is about to win big: the show
+ * Live on day 6 with Gacha Gamblor filling the stream and a ball in the air that is about to win big: the show
  * and its light start a second or two after loading.
  */
 function winning(seed: number, slot: BigSlot): GameState {
   const s = midMorning(seed)
-  dispatch(s, { type: 'desk/preset', slot: 0 })
   playFor(s, { ...expertKeeping, code: undefined }, 4, seed)
   dispatch(s, { type: 'desk/show', pane: 'gacha' })
+  dispatch(s, { type: 'desk/air', pane: 'gacha', zone: 'fill' })
   s.gacha.bet = GACHA.bets[2]!
   land(s.gacha.machine, Infinity)
   rig(s.gacha.machine, slot, s.gacha.bet, s.clock.sec + 0.3)

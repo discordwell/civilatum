@@ -2,8 +2,6 @@
 // superchats / key subscribers." One sentence at a time, big, and the button or the key that does it.
 import type { ReactNode } from 'react'
 import { LESSONS, lessonOf } from '../../sim/systems/intro'
-import { DAY_ONE } from '../../sim/systems/desk/tuning'
-import { rectPx } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
 import { fmtMoney } from '../format'
 import { Icon } from '../icons'
@@ -16,7 +14,6 @@ export function Lesson({ s }: { s: GameState }) {
   const i = s.intro
   const lesson = lessonOf(s)
   const r = s.chat.rainbow
-  const box = rectPx({ c: 0, r: DAY_ONE.frame.h, w: DAY_ONE.frame.w, h: 1 })
   const done = i.learned.length >= LESSONS.length
   const name = r ? <mark>{r.name}</mark> : null
   const typed = s.senses.config.mic === 'off'
@@ -61,7 +58,7 @@ export function Lesson({ s }: { s: GameState }) {
     act1 = typed ? <TypeIt /> : null
   }
   return (
-    <section className="d1-lesson" style={{ left: box.x, top: box.y, width: box.width, height: box.height }} aria-label="Streaming 101">
+    <section className="d1-lesson" aria-label="Streaming 101">
       <header>
         <b>Streaming 101</b>
         <span className="d1-steps">

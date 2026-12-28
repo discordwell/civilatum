@@ -33,7 +33,7 @@
   grid-template-columns: 148px 236px minmax(0, 1fr);
   background: var(--sm-porcelain);
   color: var(--sm-ink);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   user-select: none;
 }
 .sm-mail.narrow {
@@ -106,7 +106,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 650;
   color: var(--sm-ink-2);
 }
@@ -115,7 +115,7 @@
   color: #fff;
   width: 24px;
   height: 24px;
-  font-size: var(--t-12);
+  font-size: var(--t12);
 }
 .sm-mail-folder {
   display: flex;
@@ -189,12 +189,12 @@
   border-bottom: 1px solid #e6ecec;
 }
 .sm-mail-list > header b {
-  font-size: var(--t-14);
+  font-size: var(--t14);
   font-weight: 750;
 }
 .sm-mail-list > header span {
   color: var(--sm-ink-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 600;
 }
 /* New mail waiting above the list while the arrows move through it (body.tsx steadyList): in the header, so no row moves. */
@@ -207,7 +207,7 @@
   background: #1a73e8;
   color: #fff;
   font: inherit;
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 700;
   cursor: pointer;
 }
@@ -248,7 +248,7 @@
   flex: none;
   border-radius: 50%;
   font-weight: 800;
-  font-size: var(--t-12);
+  font-size: var(--t12);
 }
 .sm-mail-row-main {
   min-width: 0;
@@ -273,7 +273,7 @@
 .sm-mail-from .when {
   flex: none;
   color: var(--sm-ink-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 500;
 }
 .sm-mail-subj,
@@ -332,7 +332,7 @@
   align-items: center;
   gap: 5px;
   color: #8a5200;
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 750;
 }
 .sm-mail-due::before {
@@ -349,7 +349,7 @@
 .sm-mail-dueby {
   flex: none;
   color: var(--sm-ink-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 600;
 }
 .sm-mail-dueby.today {
@@ -375,7 +375,7 @@
   text-align: center;
 }
 .sm-mail-read h2 {
-  font-size: var(--t-18);
+  font-size: var(--t20);
   line-height: 1.25;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -405,13 +405,13 @@
 .sm-mail-who .addr,
 .sm-mail-who span {
   color: var(--sm-ink-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
 }
 .sm-mail-text p {
   max-width: 60ch;
   margin-bottom: 10px;
   color: #2b3837;
-  font-size: var(--t-14);
+  font-size: var(--t14);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -420,14 +420,14 @@
   padding: 2px 0 2px 12px;
   border-left: 3px solid #d6dede;
   color: var(--sm-ink-2);
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-style: italic;
 }
 .sm-mail-text blockquote span {
   display: block;
   color: var(--sm-ink-3);
   font-style: normal;
-  font-size: var(--t-11);
+  font-size: var(--t12);
 }
 .sm-mail-reply {
   margin: 6px 0 12px;
@@ -476,18 +476,18 @@
 .sm-mail-refused {
   margin-top: 8px;
   color: #8a5200;
-  font-size: var(--t-12);
+  font-size: var(--t12);
   font-weight: 650;
   line-height: 1.4;
 }
 .sm-mail-reply .to {
   color: var(--sm-ink-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   font-weight: 650;
 }
 .sm-mail-reply p {
   margin-top: 4px;
-  font-size: var(--t-14);
+  font-size: var(--t14);
   line-height: 1.4;
   color: #b7c1c0;
 }
@@ -499,7 +499,7 @@
   display: block;
   margin-top: 6px;
   color: var(--sm-ink-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
 }
 .sm-mail-caret {
   display: inline-block;
@@ -563,7 +563,7 @@
   max-width: 60ch;
   margin-top: 12px;
   color: var(--sm-ink-3);
-  font-size: var(--t-11);
+  font-size: var(--t12);
   line-height: 1.45;
 }
 .sm-mail-outcome {
@@ -601,7 +601,7 @@
 }
 .sm-mail-grant b {
   display: block;
-  font-size: var(--t-14);
+  font-size: var(--t14);
   font-weight: 750;
 }
 .sm-mail-grant .top > div > span {

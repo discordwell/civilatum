@@ -18,7 +18,6 @@ import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
-import { stepAside } from './aside'
 import { DealLine } from './DealLine'
 import { MailIcon } from './MailIcon'
 import type { MailIconName } from './MailIcon'
@@ -41,7 +40,7 @@ const FOLDERS: { id: Folder; icon: MailIconName }[] = [
   { id: 'archive', icon: 'archive' },
 ]
 
-const pending = (m: Mail): boolean => m.state === 'unread' || m.state === 'read'
+export const pending = (m: Mail): boolean => m.state === 'unread' || m.state === 'read'
 const newestFirst = (a: Mail, b: Mail): number => b.id - a.id
 
 /** The mail a folder lists, newest first. */
@@ -123,7 +122,7 @@ function Row({ s, m, open }: { s: GameState; m: Mail; open: boolean }) {
 }
 
 /** What a finished mail's choice came to, in a few words. */
-function outcome(m: Mail, d: MailDef): string {
+export function outcome(m: Mail, d: MailDef): string {
   if (m.state === 'lapsed') return 'Its clock ran out. It went unanswered.'
   const c = m.chose === null ? undefined : d.choices[m.chose]
   if (!c) return ''
@@ -186,7 +185,7 @@ function ChoiceButton(p: { s: GameState; m: Mail; d: MailDef; c: MailChoice; i: 
  * Why Enter did nothing, in the mail's words: the letters still to type, that it waits for the stream, or that Enter
  * takes no answer here and what does.
  */
-function refusalLine(r: Refusal, m: Mail): string | null {
+export function refusalLine(r: Refusal, m: Mail): string | null {
   if (r.why === 'notLive') return 'This one is answered on stream: go live, then Enter.'
   if (r.why === 'noEnter') {
     const d = defOf(m)
@@ -352,12 +351,10 @@ export function inboxKey(
   return false
 }
 
-export default function InboxBody({ cells, onAir, focused }: BodyProps) {
+/** The inbox as a hand works it: the folder's list, the open mail, and the keys. Its two forms share it (body, Letter). */
+export function useInbox(focused: boolean, folder: Folder = 'inbox') {
   const s = useGame()
-  const channel = useChannel()
-  const address = fillChannel(INBOX_TEXT.address, channel)
   useDeclineAsk()
-  const [folder, setFolder] = useState<Folder>('inbox')
   const open = s.inbox.mail.find((m) => m.id === s.inbox.open) ?? null
   // New mail waits above the list while the arrows move through it (open.ts steadyList).
   const seen = useRef<{ folder: Folder; ids: Set<number> } | null>(null)
@@ -369,20 +366,6 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
     seen.current = null
     reveal((n) => n + 1)
   }
-  // Under five columns one pane shows at a time: the open mail, or the list once its back arrow is pressed (the view's
-  // own choice; opening a mail shows it again).
-  const tiny = cells.w < 5
-  const [listShown, setListShown] = useState(false)
-  useEffect(() => setListShown(false), [open?.id])
-  const reading = open && !(tiny && listShown) ? open : null
-  // Tiny: one pane at a time. Else, with no mail open, the list takes the room (play-first10).
-  const shows = tiny ? ` tiny ${reading ? 'reads' : 'lists'}` : reading ? '' : ' picking'
-  // Without the keys, over chat, it minimizes itself (aside.ts).
-  const aside = stepAside(s).length > 0
-  useEffect(() => {
-    if (aside) for (const a of stepAside(getState())) act(a)
-  }, [aside])
-
   const openAt = (i: number): void => {
     const m = list[Math.max(0, Math.min(list.length - 1, i))]
     if (m) act({ type: 'inbox/open', id: m.id })
@@ -397,7 +380,6 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
     const m = next[Math.min(Math.max(at, 0), next.length - 1)]
     if (m) act({ type: 'inbox/open', id: m.id })
   }
-
   usePaneKeys('inbox', (k: KeyPress) => {
     // Up from the top row shows the mail waiting above it, and opens the newest.
     if (k.key === 'ArrowUp' && held > 0 && list[0]?.id === open?.id) {
@@ -408,10 +390,26 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
     }
     return inboxKey(k, getState(), list, { openAt, take })
   })
+  return { s, open, list, held, showAll, take }
+}
+
+export default function InboxBody({ form, onAir, focused }: BodyProps) {
+  const channel = useChannel()
+  const address = fillChannel(INBOX_TEXT.address, channel)
+  const [folder, setFolder] = useState<Folder>('inbox')
+  const { s, open, list, held, showAll } = useInbox(focused, folder)
+  // In a half or less one pane shows at a time: the open mail, or the list once its back arrow is pressed (the view's
+  // own choice; opening a mail shows it again).
+  const tiny = form !== 'whole'
+  const [listShown, setListShown] = useState(false)
+  useEffect(() => setListShown(false), [open?.id])
+  const reading = open && !(tiny && listShown) ? open : null
+  // Tiny: one pane at a time. Else, with no mail open, the list takes the room (play-first10).
+  const shows = tiny ? ` tiny ${reading ? 'reads' : 'lists'}` : reading ? '' : ' picking'
 
   return (
     <div
-      className={`sm-mail${cells.w < 7 ? ' narrow' : ''}${cells.w < 6 ? ' slim' : ''}${shows}`}
+      className={`sm-mail${tiny ? ' narrow slim' : ''}${shows}`}
       data-inbox
     >
       <nav className="sm-mail-nav" aria-label="Folders">

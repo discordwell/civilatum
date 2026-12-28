@@ -29,6 +29,7 @@ import type { Mail } from './systems/inbox/types'
 import { deadwatchHands, playDeadwatch } from './systems/deadwatch/play'
 import { handsOnGame, handsPlaying } from './systems/senses'
 import type { Expr } from './systems/senses/types'
+import { isGamePane } from './systems/desk'
 import type { PaneId } from './systems/desk/types'
 import type { Action, GameState } from './types'
 import { TICK_SEC } from './types'
@@ -386,7 +387,6 @@ export function terminalsOn(plan: PersonPlan, day: number): number {
   return plan.terminals.reduce((n, [d, k]) => (day >= d ? k : n), 1)
 }
 
-const isGamePane = (p: PaneId): boolean => p === 'gacha' || p === 'deadwatch' || p === 'roblox'
 const termPane = (id: number): PaneId => `term:${id}` as PaneId
 
 /** The key that moves the keys to `pane`: a game's key shows it too (Alt+2, 3, 8), the others only focus. */

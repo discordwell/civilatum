@@ -6,7 +6,7 @@ import type { GameState } from '../../types'
 import { firstDesk } from '../../dayOne'
 import { CHAT } from '../chat/tuning'
 import { GACHA } from '../gacha/tuning'
-import { windowOf } from '../desk/layout'
+import { hasPane } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { handsOnGame, talkShare } from '../senses'
 import {
@@ -157,11 +157,11 @@ export function interestWhy(s: GameState, up = false): Why | null {
     .filter((g) => sh[g] > 0 && !pausedGame(s, g) && (sourceValue(s, g) < 0 || (g === 'deadwatch' && a.inputs.deadwatch.away)))
     .sort((x, y) => sh[y] * sourceValue(s, y) - sh[x] * sourceValue(s, x))[0]
   if (idle) return why('idle', idle, idle === 'gacha' && s.money.balance < s.gacha.bet)
-  if (sh.empty + sh.other >= 0.5) return why('empty', main)
+  if (sh.empty >= 0.5) return why('empty', main)
 
   // The factors a press changes, each against what pressing makes of it; the furthest short is the reason.
   const talkTop = T.talkSilent + T.talkGain * T.talkCap
-  const faceTop = a.faceOnAir ? T.faceBase + T.faceHappy : T.faceHidden
+  const faceTop = T.faceBase + T.faceHappy
   const options: [WhyKind, Source, number][] = []
   // Talk and the face are named only as the screen shows them: nobody talking while the senses hear no talk now (the
   // microphone, a Say line or a call-out on the air), the face bored while it reads bored (the facecam's label says
@@ -179,7 +179,7 @@ export function interestWhy(s: GameState, up = false): Why | null {
   // Nobody is sent off an excited chat's Deadwatch, which is free, to burn money at the machine.
   const thrilled = main === 'deadwatch' && a.excitement.level >= T.exciteMissed
   const sources = (Object.keys(PANE_OF) as Source[]).filter(
-    (x) => windowOf(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha'),
+    (x) => hasPane(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha'),
   )
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
   // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.

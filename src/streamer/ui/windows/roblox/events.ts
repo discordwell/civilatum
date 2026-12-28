@@ -5,7 +5,7 @@
 import { TIERS } from '../../../builds'
 import type { Tier } from '../../../builds'
 import type { TestResult } from '../../../sim/systems/build/types'
-import { onAir, windowOf } from '../../../sim/systems/desk'
+import { onAir } from '../../../sim/systems/desk'
 import type { GameEvent, GameState } from '../../../sim/types'
 import { PROJECT } from '../../panes'
 import { onEvents } from '../../store'
@@ -44,7 +44,6 @@ export function newBuild(s: GameState): { tier: Tier; at: number } | null {
   return age >= 0 && age < NEWS_SEC ? news : null
 }
 
-const hidden = (s: GameState): boolean => windowOf(s.desk, 'roblox')?.minimized ?? true
 const streamed = (s: GameState): boolean => (onAir(s.desk).panes.roblox ?? 0) > 0
 
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`
@@ -62,7 +61,7 @@ function newBuildToast(s: GameState, tier: Tier): { title: string; detail: strin
 export function onBuildEvent(ev: GameEvent, s: GameState): void {
   switch (ev.type) {
     case 'build/window':
-      if (s.clock.phase === 'live' && hidden(s))
+      if (s.clock.phase === 'live' && !streamed(s))
         toast({ title: 'The Roblox window is here', detail: `${PROJECT}'s Baseplate. Alt+8 puts it on stream.` })
       return
     case 'build/tier':
@@ -71,7 +70,7 @@ export function onBuildEvent(ev: GameEvent, s: GameState): void {
       toast({ ...newBuildToast(s, ev.tier), tone: 'good' })
       return
     case 'build/report':
-      if (hidden(s))
+      if (!streamed(s))
         toast({
           title: 'Playtest report',
           detail: `${plural(ev.found.length, 'bug')} filed, ${plural(ev.stamped.length, 'feature')} stamped`,

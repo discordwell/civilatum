@@ -15,6 +15,7 @@ import { scoreValue } from '../sim/systems/clock'
 import type { Playtest } from '../sim/systems/build/types'
 import type { Score } from '../sim/systems/clock/types'
 import { deskProblems } from '../sim/systems/desk'
+import { fromOldDesk, isOldDesk } from '../sim/systems/desk/old'
 import { TICK_SEC } from '../sim/types'
 import type { GameEvent, GameState } from '../sim/types'
 import { isDevSession } from './url'
@@ -226,8 +227,10 @@ export function readSave(): SaveRead {
   try {
     // A run another build saved gets each field it lacks as a new run has it. (user, 2026-12-19) "you can pretty much
     // always recover your run, at least for now".
-    if (raw.shape !== buildShape())
+    if (raw.shape !== buildShape()) {
+      if (isOldDesk(raw.state.desk)) raw.state.desk = fromOldDesk(raw.state.desk)
       fillLacking(raw.state, createGame(state.seed) as unknown as Record<string, unknown>)
+    }
   } catch {
     return refused('corrupt')
   }

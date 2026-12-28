@@ -10,13 +10,12 @@ import { MAIL_BY_ID } from '../content/mail'
 import { PUBLISH_TEXT } from '../content/screens'
 import { termOf } from '../sim/systems/agents'
 import { TOTAL_POINTS, publishable } from '../sim/systems/build'
-import { windowOf } from '../sim/systems/desk'
+import { beforeMail, hasPane, letterOpen, shownOn } from '../sim/systems/desk'
 import { INBOX, replyOf } from '../sim/systems/inbox'
-import type { PaneId, PresetSlot, Zone } from '../sim/systems/desk/types'
+import type { LayoutSlot, PaneId, Zone } from '../sim/systems/desk/types'
 import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
-import { presetActions } from './desk/fill'
 import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
 import { shoutOut } from './windows/chat/shout'
@@ -52,12 +51,8 @@ export function chordShift(e: { code: string; shiftKey: boolean; repeat?: boolea
   return e.shiftKey && !shiftRuns
 }
 
-const ARROW_ZONE: Partial<Record<string, Zone>> = {
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  ArrowUp: 'top',
-  ArrowDown: 'bottom',
-}
+const ARROW_ZONE: Partial<Record<string, Zone>> = { ArrowLeft: 'left', ArrowRight: 'right' }
+const ARROW_CUT: Partial<Record<string, 1 | -1>> = { ArrowUp: 1, ArrowDown: -1 }
 
 /**
  * Text is being typed in the pane that has the keys: a terminal's prompt with letters in it, the Say box with a line
@@ -138,12 +133,11 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]
   if (digit !== undefined) {
     const n = Number(digit)
-    if (k.shift) return n >= 1 && n <= 4 ? presetActions(d, (n - 1) as PresetSlot) : []
+    if (k.shift) return n >= 1 && n <= 4 ? [{ type: 'desk/layout', slot: (n - 1) as LayoutSlot }] : []
     const pane = paneOfKey(n)
-    const w = windowOf(d, pane)
-    if (!w) return [] // not on this desk yet: the Roblox window before the first build, a terminal not opened
+    if (!hasPane(d, pane)) return [] // not on this desk yet: the Roblox window before the first build, a terminal not opened
     if (isGame(pane)) return [{ type: 'desk/show', pane }]
-    if (pane === 'inbox' && d.focus === 'inbox' && !w.minimized) return [{ type: 'desk/minimize', window: w.id }]
+    if (pane === 'inbox' && letterOpen(d)) return [{ type: 'desk/focus', pane: beforeMail(d) }]
     return [{ type: 'desk/focus', pane }, ...(pane === 'inbox' ? openWaiting(s) : [])]
   }
   // (play-w3d defect 10) The guest's email, accepted or turned down from any window, a playtest's included: there
@@ -152,18 +146,19 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   // A typed shout-out from any window, chat minimized or not (verify-docs-w3f-r3: its listener was chat's body, which
   // a minimized window does not mount). With no rainbow name in chat it says so (play-first10) and changes nothing.
   if (k.code === 'KeyS' && !k.shift) return shoutOut(s)
-  const focused = windowOf(d, d.focus)
-  // (play-w3d) Alt+Enter fills the frame with the focused window and never empties it: after Alt+8 had filled the
-  // frame with the build, Alt+Enter, pressed to fill it, took the build off air and left the frame empty. On a window
-  // that fills the frame already it does nothing; under the face (Alt+0) it brings the window out (air() does).
-  if (k.code === 'Enter' || k.code === 'NumpadEnter') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'fill' }] : []
-  // (verify-keysplay-w3e-r2) Off air is Alt+Backspace, in one press from the whole frame, a half or a corner, unless it
-  // edits text being typed there (editsText).
+  const inHand = d.focus !== 'chat' ? d.focus : null // chat has a place of its own and never goes on the stream
+  // (play-w3d) Alt+Enter fills the stream with what has the keys and never empties it.
+  if (k.code === 'Enter' || k.code === 'NumpadEnter') return inHand ? [{ type: 'desk/air', pane: inHand, zone: 'fill' }] : []
+  // (verify-keysplay-w3e-r2) Off the stream is Alt+Backspace, in one press from all of it or a half, unless it edits text
+  // being typed there (editsText). Alt+M puts away too, the letter included.
   if (editsText(k, s)) return null
-  if (k.code === 'Backspace') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'off' }] : []
+  if (k.code === 'KeyM' && !k.shift && letterOpen(d)) return [{ type: 'desk/focus', pane: beforeMail(d) }]
+  if (k.code === 'Backspace' || (k.code === 'KeyM' && !k.shift))
+    return inHand && shownOn(d).includes(inHand) ? [{ type: 'desk/air', pane: inHand, zone: 'off' }] : []
   const zone = ARROW_ZONE[k.code]
-  if (zone) return [{ type: 'desk/air', pane: d.focus, zone }]
-  if (k.code === 'KeyM' && !k.shift) return focused ? [{ type: 'desk/minimize', window: focused.id }] : []
+  if (zone) return inHand ? [{ type: 'desk/air', pane: inHand, zone }] : []
+  const by = ARROW_CUT[k.code]
+  if (by) return inHand ? [{ type: 'desk/cut', pane: inHand, by }] : []
   return null
 }
 
