@@ -90,7 +90,7 @@ function falling(c: Course, s: State, f: Fall, { calm, aspect, small }: View): A
     const by: Aim = { ...seen(met, 0), size: SIZE.slip, y: 0 }
     const all: Aim = small ? seen(t + 0.2, 0.5) : { ...by, at: [mix(her.turn, low.turn, 0.5), mix(her.out, low.out, 0.5), mix(her.up, low.up, 0.5)], size: SIZE.well, y: 0.04 }
     if (calm && t < f.hit) return t < met + 0.42 ? by : seen(f.hit, 0.2)
-    if (!calm && t < f.leaves + 0.1) return blend(blend(blend(start, seen(Math.min(met, t + 0.1), 0), ease(t / 0.4)), by, ease((t - met + 0.4) / 0.4)), all, ease((t - met - 0.36) / 0.4))
+    if (!calm && t < f.leaves + 0.1) return blend(blend(blend(start, seen(Math.min(met, t + 0.1), 0), ease(t / 0.4)), by, ease((t - met + 0.4) / 0.4)), all, ease((t - met - 0.31) / 0.4))
     if (!calm) return blend(blend(all, seen(t + 0.1, closer), ease((t - f.leaves - 0.1) / 0.6)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
   }
   const opens = Math.min(ease((t - f.hit + 0.62) / 0.5), closer)
