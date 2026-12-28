@@ -70,23 +70,24 @@ export function carWheels(s: Sink, f: Frame, x: number, z: number, wheels = 0) {
 }
 
 const pane = hex(0x244769)
-export function boxCar(s: Sink, f = WORLD, sag = 0, honk = 0, wheels = 0) {
+export function boxCar(s: Sink, f = WORLD, sag = 0, honk = 0, wheels = 0, rolling = 0) {
   carWheels(s, f, 1.83, 1.4, wheels)
   const g = at(f, [0, -sag * 0.19, 0])
   block(s, at(g, [0, 1.06, 0]), [2.89, 0.6, 1.49], red, 0.16, 1)
   const drop = 0.56 * sag
-  const roof = 2.78 - drop
-  const back = -1.96, front = 1.52
+  const roof = rolling ? 3.13 : 2.78 - drop
+  const back = rolling ? -1.8 : -1.96, front = rolling ? 1.9 : 1.52
   for (const sign of sides) {
     const z = sign * 1.34
     const side = (x: number, y: number) => atIn(g, [x, y, z])
-    s.quad(side(back, 1.6), side(front, 1.6), side(0.96, roof), side(-1.69, roof), mul(f.z, sign), pane, 1)
-    for (const [x, tilt] of [[-1.83, -0.27], [-0.52, 0], [1.24, 0.56]])
+    s.quad(side(back, 1.6), side(front, 1.6), side(rolling ? 1.2 : 0.96, roof), side(rolling ? -1.1 : -1.69, roof),
+      mul(f.z, sign), pane, 1)
+    for (const [x, tilt] of rolling ? [[-1.45, -0.7], [0, 0], [1.55, 0.7]] : [[-1.83, -0.27], [-0.52, 0], [1.24, 0.56]])
       box(s, at(g, [x, (1.6 + roof) / 2, z], 0, 0, Math.atan(tilt / (roof - 1.6))),
         [0.099, Math.hypot(roof - 1.6, tilt) / 2, 0.05], red)
     const edge = (t: number, d: number) => atIn(g,
       [sign < 0 ? back + t * 0.27 : front - t * 0.56, 1.6 + t * (roof - 1.6), d])
-    s.quad(edge(0, -1.34), edge(0, 1.34), edge(1, 1.34), edge(1, -1.34),
+    if (!rolling) s.quad(edge(0, -1.34), edge(0, 1.34), edge(1, 1.34), edge(1, -1.34),
       mix3(mul(f.x, sign), f.y, 0.3), pane, 1)
     for (const x of [0.06, 0.4])
       box(s, at(g, [x, (1.65 + roof) / 2, sign * 1.347], 0, 0, -0.47),
@@ -98,7 +99,7 @@ export function boxCar(s: Sink, f = WORLD, sag = 0, honk = 0, wheels = 0) {
     lathe(s, at(g, [2.85, 1.205, sign * 0.995], 0, 0, -Math.PI / 2),
       [[0, 0.324], [0.11 + honk * 0.22, 0.324, gold], [0.15 + honk * 0.24, 0.257, white]], ink, 12, 1)
   }
-  block(s, at(g, [-0.34, roof, 0]), [1.51, 0.112, 1.47], red, 0.088, 1)
+  if (!rolling) block(s, at(g, [-0.34, roof, 0]), [1.51, 0.112, 1.47], red, 0.088, 1)
   puff(s, at(g, [2.9, 1.13, 0]), [0.057, 0.08 + 0.24 * honk, 0.53], ink, 12)
   puff(s, at(g, [2.944, 1.11 - 0.14 * honk, 0]), [0.026, 0.013 + 0.089 * honk, 0.26], orange, 8)
   // Squeeze the rubber bulb. The trumpet telescopes and the headlights pop out.

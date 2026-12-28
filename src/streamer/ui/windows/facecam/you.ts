@@ -133,8 +133,7 @@ export function faceNow(s: GameState): FaceNow {
   const live = s.clock.phase === 'live'
   const saying = speaking()
   const said = typedVoice()
-  const talking = live && (v.talking || saying !== null)
-  const level = v.config.mic === 'off' ? 0 : v.voice.level
+  const heard = live && v.config.mic !== 'off' && v.voice.speaking && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec
   const yell = said.yell || (live && v.voice.yell && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec)
   const answer = exchangeNow(s)
   const asked = live && answer === null && handsOnGame(s) && !openLine(s) ? s.chat.ask : null
@@ -142,9 +141,9 @@ export function faceNow(s: GameState): FaceNow {
   const taught = !dayOne(s) || allLearned(s)
   const deadAir = live && taught && !asked && v.expr !== 'away' && v.silentSec >= SENSES.deadAirSec && saying === null
   const called = calloutLine(s)
-  // Between the end of a line and the end of its air the mouth rests: it moves with the voice that reads.
+  // Between the end of a line and the end of its air the mouth rests: it moves with the voice that reads, or his own.
   const unread = called !== null || (answer !== null && answer.done === null)
-  const aloud = talking && v.config.mic !== 'off' ? Math.max(level, 0.2) : unread ? SAY_TALK : 0
+  const aloud = heard ? Math.max(v.voice.level, 0.2) : unread ? SAY_TALK : 0
   const bubble: Bubble | null = answer
     ? null
     : saying !== null && called === null

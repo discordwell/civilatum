@@ -62,6 +62,8 @@ export const PLAYTEST_TEXT = {
     found: '{n} bugs found',
     foundOne: '1 bug found',
     away: '{n} got away',
+    awayOne: '1 bug got away', // with none found in the line before it
+    awayMore: '{n} bugs got away',
     // The only thing there is to say: which bug it was, and the key for the next one.
     missed: '\u201c{bug}\u201d got away. B reports a bug.',
     missedMore: '{n} bugs got away. B reports a bug.',
@@ -262,7 +264,7 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   diedIdle: 'Nobody was watching. Claude was not working either.', // a dead day with no job run
   guests: '{guest} dropped by. Chat watched code on purpose.',
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
-  tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
+  tierUp: 'You made {build}. Chat said GOTY. Chat says that a lot.',
   silent: 'Chat asked if you were okay. {fans} fans left without an answer.', // (user, 2026-12-15) silence costs fans
   bigSpend: '{spent} on tokens. The guys were very busy. Some of them were working.',
   bestDay: 'Best day yet: {peak} at the peak.', // the channel at its biggest: no close ever had more fans

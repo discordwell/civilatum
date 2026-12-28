@@ -229,15 +229,29 @@ function RainbowCard({ r, now, s }: { r: Rainbow; now: number; s: GameState }) {
   )
 }
 
-/** The feed holds still while the pointer is over it, as Twitch's does, so a line can be read at 20 a second. */
+/**
+ * The feed holds still while the pointer is over it, as Twitch's does, so a line can be read at 20 a second: once the pointer
+ * moves there, and not when the feed slides under one that rests, as it does after a click on an answer.
+ */
 function useFreeze(log: readonly ChatLine[]) {
   const [frozen, setFrozen] = useState<readonly ChatLine[] | null>(null)
   const logRef = useRef(log)
   logRef.current = log
+  // Let go by hand, it runs until the pointer has been away.
+  const freed = useRef(false)
   return {
     frozen,
-    hold: () => setFrozen(logRef.current.slice(-SHOWN)),
-    letGo: () => setFrozen(null),
+    over: (e: { movementX: number; movementY: number }) => {
+      if (!freed.current && (e.movementX !== 0 || e.movementY !== 0)) setFrozen((f) => f ?? logRef.current.slice(-SHOWN))
+    },
+    out: () => {
+      freed.current = false
+      setFrozen(null)
+    },
+    letGo: () => {
+      freed.current = true
+      setFrozen(null)
+    },
   }
 }
 
@@ -247,7 +261,7 @@ export default function ChatBody({ focused }: BodyProps) {
   const now = s.clock.sec
   usePaneKeys('chat', chatKey)
   const outcomes = useOutcomes()
-  const { frozen, hold, letGo } = useFreeze(c.log)
+  const { frozen, over, out, letGo } = useFreeze(c.log)
 
   const picked = usePicked()
   // Newest on top, the order Up and Down walk (tray.ts).
@@ -285,8 +299,8 @@ export default function ChatBody({ focused }: BodyProps) {
         className="sm-chat-log"
         data-nofit
         data-holds={top.length > 0 || undefined}
-        onPointerEnter={hold}
-        onPointerLeave={letGo}
+        onPointerMove={over}
+        onPointerLeave={out}
       >
         {shown.map((l) => (
           <Line key={l.id} line={l} seed={s.seed} held={top.includes(l)} />

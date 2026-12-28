@@ -1,8 +1,9 @@
 // The offline level check. Nobody building this can hear it, so every cue, a sample of Gacha Gamblor's sounds, all of Big
-// Cheese's and a whole climb of it, the bed and the warning are rendered with an OfflineAudioContext through the engine's own graph and measured: peak,
-// loudness, length, and whether anything clips when the loudest moments land at once. The sound bench
-// (?game=streamer&only=ui-audio) runs it, and scripts call window.streamerAudioCheck().
+// Cheese's and a whole climb of it, the bed and the warning are rendered with an OfflineAudioContext through the engine's
+// own graph and measured: peak, loudness, length, and whether anything clips when the loudest moments land at once. The
+// sound bench (?game=streamer&only=ui-audio) runs it, and scripts call window.streamerAudioCheck().
 import { musicParams, playNote, stepNotes, stepSec } from '../../../ui/audio/music'
+import { leveled } from '../../../ui/audio/synth'
 import type { Out } from '../../../ui/audio/synth'
 import { TIERS } from '../../builds'
 import { BIG_WIN_SEC } from '../../gacha/bigwin'
@@ -10,6 +11,7 @@ import { bigWinScore } from '../../gacha/bigwinSound'
 import { launchScore } from '../../launch/sound'
 import { launch } from '../../launch/timing'
 import { win as winScore } from '../../deadwatch/ending/score'
+import { DEADWATCH_LEVEL } from '../../deadwatch/sound'
 import * as gacha from '../../gacha/sound'
 import * as cheese from '../../roll/listen'
 import { fixtureState } from '../../sim/fixtures'
@@ -35,7 +37,8 @@ export interface Stats {
   peak: number
   peakDb: number
   rmsDb: number
-  /** The loudest third of a second in it. */
+  /** How loud it is to an ear, all of it and its loudest third of a second (`weighed`). */
+  heardDb: number
   loudDb: number
   /** Seconds until the last sample above -60 dB. */
   length: number
@@ -50,11 +53,36 @@ export interface Row extends Stats {
 
 const db = (x: number): number => (x <= 1e-9 ? -180 : 20 * Math.log10(x))
 
+type Biquad = readonly [b0: number, b1: number, b2: number, a1: number, a2: number]
+function filtered(x: Float32Array, [b0, b1, b2, a1, a2]: Biquad): Float32Array {
+  const y = new Float32Array(x.length)
+  let [x1, x2, y1, y2] = [0, 0, 0, 0]
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i]!
+    const out = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+    ;[x2, x1, y2, y1] = [x1, v, y1, out]
+    y[i] = out
+  }
+  return y
+}
+
+/** As an ear weighs it (ITU-R BS.1770): deep bass hardly counts, and what lies over 1.5 kHz counts for more. */
+function weighed(x: Float32Array, rate: number): Float32Array {
+  const [k, q, v] = [Math.tan((Math.PI * 1681.97) / rate), 0.70718, 10 ** (4 / 20)]
+  const [m, a0] = [v ** 0.49967, 1 + k / q + k * k]
+  const shelf: Biquad = [(v + (m * k) / q + k * k) / a0, (2 * (k * k - v)) / a0, (v - (m * k) / q + k * k) / a0, (2 * (k * k - 1)) / a0, (1 - k / q + k * k) / a0]
+  const [h, p] = [Math.tan((Math.PI * 38.135) / rate), 0.50033]
+  const c0 = 1 + h / p + h * h
+  return filtered(filtered(x, shelf), [1, -2, 1, (2 * (h * h - 1)) / c0, (1 - h / p + h * h) / c0])
+}
+
 export function measure(buf: AudioBuffer): Stats {
   const l = buf.getChannelData(0)
   const r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l
+  const [wl, wr] = [weighed(l, buf.sampleRate), weighed(r, buf.sampleRate)]
   let peak = 0
   let sum = 0
+  let heard = 0
   let last = 0
   const third = Math.round(buf.sampleRate / 3)
   let part = 0
@@ -63,8 +91,9 @@ export function measure(buf: AudioBuffer): Stats {
     const m = Math.max(Math.abs(l[i]!), Math.abs(r[i]!))
     if (m > peak) peak = m
     if (m > 0.001) last = i
-    const here = (l[i]! * l[i]! + r[i]! * r[i]!) / 2
-    sum += here
+    sum += (l[i]! * l[i]! + r[i]! * r[i]!) / 2
+    const here = (wl[i]! * wl[i]! + wr[i]! * wr[i]!) / 2
+    heard += here
     part += here
     if (i % third === third - 1) {
       loud = Math.max(loud, part / third)
@@ -72,8 +101,8 @@ export function measure(buf: AudioBuffer): Stats {
     }
   }
   const span = Math.max(1, last)
-  const rmsDb = db(Math.sqrt(sum / span))
-  return { peak, peakDb: db(peak), rmsDb, loudDb: db(Math.sqrt(loud)), length: last / buf.sampleRate, clipped: peak >= 0.999 }
+  const rms = (of: number): number => db(Math.sqrt(of / span))
+  return { peak, peakDb: db(peak), rmsDb: rms(sum), heardDb: rms(heard), loudDb: db(Math.sqrt(loud)), length: last / buf.sampleRate, clipped: peak >= 0.999 }
 }
 
 async function render(sec: number, draw: (g: Graph) => void): Promise<Stats> {
@@ -144,7 +173,10 @@ export async function runAudioCheck(): Promise<AudioReport> {
   )
   for (const c of cues) {
     const st = await render(4.5, (g) => playOn(g, c, 0.05))
-    rows.push({ name: c.id === 'title' ? `Title: ${TIERS[c.n!]!.title}` : CUES[c.id].label, group: 'cue', ...st, problems: soloProblems(st) })
+    // ONESHOT is a show of its own, as loud as the others.
+    const show = c.id === 'oneshot'
+    const problems = !show ? soloProblems(st) : st.clipped ? ['clips'] : []
+    rows.push({ name: c.id === 'title' ? `Title: ${TIERS[c.n!]!.title}` : CUES[c.id].label, group: show ? 'stack' : 'cue', ...st, problems })
   }
   for (const smp of GAME_SAMPLES) {
     const st = await render(smp.sec + 0.6, (g) => smp.play(gameOut(g), 0.05))
@@ -190,7 +222,7 @@ export async function runAudioCheck(): Promise<AudioReport> {
   rows.push({ name: 'Stack: a climb of Big Cheese', group: 'stack', ...climb, problems: climb.clipped ? ['clips'] : [] })
   // Fifteen seconds of a whole band. Publishing is the loudest of them, all through and at its loudest.
   const match = await render(17, (g) => {
-    for (const n of winScore()) n.play(gameOut(g), 0.05 + n.at)
+    for (const n of winScore()) n.play(leveled(gameOut(g), DEADWATCH_LEVEL), 0.05 + n.at)
   })
   rows.push({ name: 'Stack: a match of Deadwatch won', group: 'stack', ...match, problems: match.clipped ? ['clips'] : [] })
   for (const slot of ['legendary', 'jackpot'] as const) {
@@ -202,10 +234,10 @@ export async function runAudioCheck(): Promise<AudioReport> {
   const show = await render(launch.end + 1, (g) => {
     for (const b of launchScore()) b.play(gameOut(g), 0.05 + b.t)
   })
-  const others = rows.filter((r) => r.name.startsWith('Stack'))
+  const others = rows.filter((r) => r.group === 'stack')
   const problems = [
     show.clipped && 'clips',
-    ...others.map((r) => (show.loudDb <= r.loudDb || show.rmsDb <= r.rmsDb) && `is no louder than ${r.name}`),
+    ...others.map((r) => (show.loudDb <= r.loudDb || show.heardDb <= r.heardDb) && `is no louder than ${r.name}`),
   ].filter((x): x is string => !!x)
   rows.push({ name: 'Stack: he publishes', group: 'stack', ...show, problems })
   return { ok: rows.every((r) => r.problems.length === 0), rows, ms: Math.round(performance.now() - t0) }

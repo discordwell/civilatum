@@ -238,8 +238,10 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - game: he makes a game and it is not out: not on the first two mornings.
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
  * - toTest: a playtest of the build as it is has something left to test.
+ * - unready: the game cannot be published yet: from then on nobody is bored, and it is neither broken nor late.
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  * - rides: the mouse is on his cheese, and has not got off to walk.
+ * - fell: he has just fallen off it, and not for the first time in this playtest.
  */
 export type LineNeed =
   | 'waits'
@@ -255,8 +257,10 @@ export type LineNeed =
   | 'littleBall'
   | 'gachaDown'
   | 'toTest'
+  | 'unready'
   | 'bitten'
   | 'rides'
+  | 'fell'
 
 const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
   Object.fromEntries(lines.map((l) => [l, need]))
@@ -304,6 +308,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'toTest',
     'press play', 'press play buddy', 'PLAY IT', 'play it', '@{ch} play it', 'play it or close it',
     'the big blue button', 'i can see the play button from here', 'test it', 'now test it',
+    '{ch} please play the game you made, just once', 'any bugs left', 'one more test and its done',
   ),
   ...needing(
     'car', 'SHOW THE CARS', 'show us driving', 'who is driving', 'i know the road by now',
@@ -318,8 +323,8 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'game', 'still no game', 'is the game out', 'did claude work overnight',
     'put me in the game. i can be a bush', 'this is a preorder. I do not know for what.',
   ),
-  // Once all of it is tested, nobody has a word about boring games.
-  'I bought a real game yesterday. it works. so boring.': ['game', 'toTest'],
+  'I bought a real game yesterday. it works. so boring.': ['game', 'unready'],
+  'type 1 if ur bored': 'unready',
   ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
   ...needing(
     'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',
@@ -3224,6 +3229,7 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
   'greg pulled that wagon': 'left ox is called greg',
   'do it for greg': 'left ox is called greg',
   'who gave him a 3': '10 10 10 3',
+  'then we live here now': 'what if he never presses it',
   'roof counts': 'on his roof',
   'roof does not count': 'roof counts',
   'its a volvo': 'is the box a truck',
@@ -3689,12 +3695,14 @@ export const DAY_ONE: {
     'he moved', 'he blinked', 'say hi', 'just say hi', 'one word', 'why is he so quiet', 'my tv does this',
     'did i mute him', 'i unmuted him still nothing', 'blink if u can hear us', 'type something at least',
   ],
-  /** A lesson waits for a name: {NAME} is whose. */
+  /** The game stands still until he has said a name, and chat has only that on its mind: {NAME} is whose. */
   sayIt: [
+    'HUH', 'modCheck', 'PaceMan', 'ResidentSleeper', 'Concerned',
     'SAY IT', 'SAY THE NAME', 'say it {ch}', 'SAY {NAME}', 'just read it out loud', 'its right there',
     'the rainbow one', 'READ THE NAME', '{NAME} {NAME} {NAME}', 'its two words', 'out loud',
     'in capital letters if u have to', 'they are waiting', 'dont mess it up', 'any day now {ch}',
-    'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person',
+    'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person', 'he forgot how to read', 'use the mouth',
+    'one word. you can do this', 'sound it out', 'the whole game stopped for this', 'do me next',
   ],
   /** The one who paid, and the one who has been there for years: why it matters to them. */
   paid: ['saved all summer for this', 'my birthday money. say it', 'say my name once pls'],
@@ -3818,6 +3826,13 @@ export const SHIP_IT_CHAT: readonly string[] = [
   'his finger is on it', 'he is looking at it', 'dont read it just press it', 'my hands are sweating', 'nobody breathe',
   'i can hear the servers warming up', 'i told my mom its today', 'it has been tested by a professional. you',
   'one letter. thats all we need', 'greg is already at the bottom of the heap waiting', 'close ur eyes chat its happening',
+  'u made this. now give it', 'my thumb is already on download', 'let the mouse go', 'he put the helmet on for this',
+  'its one key. u press keys all day', 'my son asked if its out. i said any second', 'who is holding the cake',
+  'he is saying goodbye to it', 'they grow up so fast', 'this is the longest button press in history', 'i aged a year',
+  'we believe in u. mostly', 'claude would have pressed it', 'should we count for u', 'the drumroll guy is tired',
+  'i cleared 4 gigs for this mouse', 'its pointing at the button', 'mice everywhere are watching', 'he blinked first',
+  'the button is bigger than his face', 'the first review is already written. five cheeses', 'i told everyone at work',
+  'he is polishing the button now', 'what if he never presses it', 'then we live here now', 'press it for the wagon',
 ]
 
 /**

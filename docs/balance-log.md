@@ -18,6 +18,16 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   (`IDLE`); that and the pause are not on the test's clock.
 - **Why**: the last two features of the game could not break. The stamps fell on him in the seconds in which he looks at you from the button.
 - **Expect**: one or two more bugs to find and fix on the last days, for everybody. A person who is stuck in the pause presses B.
+
+## 2026-12-28: Streamer Mode, one voice while a lesson waits for a name
+
+- **What**: while day 1 waits for a name, nobody's sub or donation comes but the one the lesson is about, and chat may ask for the name
+  in the same words again after 15 s (`CHAT.sayItRestSec`; two lines every 4 s before, `sayItEverySec`, beside a second list).
+  What a viewer sends because he named them comes at once, even in a moment that has chat to itself.
+- **Why**: a stranger's $1,000 stood over the $500 that the lesson is about.
+- **Expect**: nothing for the pace.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3): best 5 5 6, expert 6 6 7, keys 8 8 8, person
+  8 8 8, brute 11 11 11, weak 9 9 9. Within a day of the two entries below.
 - **What happened**:
 
 ## 2026-12-28: Streamer Mode, nobody leaves while Publish stands there
@@ -27,7 +37,10 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   heads for 100 and 90% more viewers join (`BUILD.launchViewers`).
 - **Why**: the last button of the game is no place to be hurried, and the show after it is the best thing ever on this stream.
 - **Expect**: nothing in the day a run publishes. Fans and the balance on the last receipt are a little higher.
-- **What happened**:
+- **What happened**: it did not hold. The floor was read after the fall, so interest went from 66 to 34 in 160 s and a third of
+  the viewers left. Mended the same day, and a silence costs no fans there either: in silence till midnight interest stays at 65
+  and viewers go from 98,000 to 106,000 (the fixture `ready`). And chat had used up its wish after 40 s and talked of other things
+  for the next minute: `CHAT.shipShare` 0.85 -> 0.65 with 26 more lines, and about four sentences in ten want it out, all along.
 
 ## 2026-12-28: Streamer Mode, one asks at a time, and nothing runs out while a game has both hands
 

@@ -5,9 +5,11 @@ import { LIGHTS } from '../../../sim/systems/lights'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
+import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { faceBox, faceCut, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
+import { leaving } from '../../live/loud'
 import { YouFace } from '../../senses/YouFace'
 import { HUES, Words } from '../chat/Line'
 import { faceNow } from './you'
@@ -33,12 +35,19 @@ function FaceBubble({ now }: { now: FaceNow }) {
   return b && <span className={`sm-face-says ${b.kind}${b.shout ? ' shout' : ''}`} data-caption={b.kind === 'typed' || undefined} data-callout={b.kind === 'callout' || undefined}>{b.text}</span>
 }
 
+/** A name of more letters than this is set narrow, to stand on one row, and an answer smaller, to stand on three. */
+const LONG_NAME = 18
+const LONG_ANSWER = 40
+
 /** What a viewer types, as it stands over your head. */
 function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: boolean }) {
+  const name = fillChannel(who.from, channel())
   return (
     <span className={`sm-qa-q${back ? ' back' : ''}`}>
       <span>
-        <b style={{ color: HUES[who.hue % HUES.length] }}>{fillChannel(who.from, channel())}</b>{' '}
+        <b className={name.length > LONG_NAME ? 'long' : undefined} style={{ color: HUES[who.hue % HUES.length] }}>
+          {name}
+        </b>{' '}
         <Words text={text} at={{ seed: s.seed, id }} />
       </span>
       {t && <kbd className="sm-cap">T</kbd>}
@@ -46,10 +55,14 @@ function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: stri
   )
 }
 
-/** Under your head is a terminal as wide as you: what you type into it stands right over you, so you talk to the side. */
+/**
+ * Under your head is a terminal as wide as you: what you type into it stands right over you, so you talk to the side.
+ * While chat leaves nobody types there, and the side has the seconds left (desk/StreamView.tsx Last).
+ */
 function toTheSide(s: GameState): boolean {
+  if (!faceCut(s) || (leaving(s) !== null && handsOnGame(s) !== 'deadwatch')) return false
   const f = faceBox(s)
-  return faceCut(s) && slots(s).some((x) => x.pane.startsWith('term:') && x.form === 'narrow' && x.x < f.x + f.w && f.x < x.x + x.w)
+  return slots(s).some((x) => x.pane.startsWith('term:') && x.form === 'narrow' && x.x < f.x + f.w && f.x < x.x + x.w)
 }
 
 /**
@@ -58,13 +71,14 @@ function toTheSide(s: GameState): boolean {
  */
 function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   const { answer: e, asked } = now
-  if (asked && !s.lights.on) return <span className="sm-qa"><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
+  const at = `sm-qa${toTheSide(s) ? ' side' : ''}`
+  if (asked && !s.lights.on) return <span className={at}><Viewer s={s} who={asked} text={asked.text} id={asked.id} t /></span>
   if (!e) return null
   const who = s.lights.on ? null : e.asker
   return (
-    <span className={`sm-qa${onCall(s) || s.lights.on ? ' low' : ''}${toTheSide(s) ? ' side' : ''}`} data-answer>
+    <span className={`${at}${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer>
       {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
-      <span className="sm-qa-a">
+      <span className={`sm-qa-a${e.says.length > LONG_ANSWER ? ' long' : ''}`}>
         {e.says.slice(0, e.upto)}
         <i>{e.says.slice(e.upto)}</i>
       </span>
