@@ -69,7 +69,8 @@ for (let i = 0; i < 30; i++) {
 const played = await sim(() => window.streamer.getState().deadwatch.last)
 check('the match reports to the sim, read as someone playing', played?.status.kind !== 'idle', played)
 await page.keyboard.press('Alt+4')
-await page.waitForTimeout(3500)
+// A match still in its opening reads as played until that is over.
+await page.waitForFunction(() => Object.values(window.streamer.getState().audience.inputs.deadwatch).includes(true), null, { timeout: 20_000 }).catch(() => {})
 const away = await sim(() => ({ active: document.activeElement?.getAttribute('aria-label'), inputs: window.streamer.getState().audience.inputs.deadwatch }))
 check('Alt+4 takes the keyboard back and Deadwatch reads as left alone', away.active !== 'Deadwatch' && (away.inputs.idle || away.inputs.away), away)
 
@@ -126,6 +127,39 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
       }
 }
 check('every word on the machine is whole, and both arrows can be pressed', cut.length === 0, cut)
+
+// A light's sign stays on the stream, and with a guest on, in the column they share with you. Regression (gamblorcheck2): it
+// hung over the stream's edge onto chat for as long as the light was on.
+const out = []
+for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+  await page.setViewportSize({ width, height })
+  for (const guest of [false, true])
+    for (const feeling of ['happy', 'angry'])
+      for (const air of [['gacha'], ['term:1', 'gacha']]) {
+        await sim(
+          ({ guest, feeling, air }) => {
+            const s = window.streamer.getState()
+            const at = s.clock.sec
+            s.guests.visit = guest ? { guest: 'roon', startedAt: at, endsAt: at + 400, hello: true, nextAt: at + 300, open: null, answered: 0, misread: 0, missed: 0 } : null
+            s.guests.bye = s.gacha.bigWin = null
+            Object.assign(s.audience, { interest: 70, deadSec: 0 }) // no sign while chat walks out
+            s.lights.on = { feeling, cue: 'deadwatch', at, until: at + 15, face: 'none', rightSec: 0, judgedSec: 0 }
+            Object.assign(s.desk, { air, cut: 0.5, focus: 'gacha' })
+            window.streamer.refresh()
+          },
+          { guest, feeling, air },
+        )
+        await page.waitForTimeout(400)
+        const at = await sim((guest) => {
+          const box = (q) => document.querySelector(q)?.getBoundingClientRect()
+          const sign = box('.sm-stream > .sm-mood')
+          const room = box(guest ? '.sm-guest' : '.sm-stream')
+          return !sign || !room || sign.left < room.left || sign.right > room.right ? [sign?.left, sign?.right, room?.left, room?.right] : null
+        }, guest)
+        if (at) out.push([`${width}x${height}${guest ? ' guest' : ''} ${feeling} ${air}`, ...at])
+      }
+}
+check("a light's sign stays on the stream, over you", out.length === 0, out)
 
 await sim(() => {
   const s = window.streamer.getState()

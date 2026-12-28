@@ -83,6 +83,7 @@ svg[data-cut] {
    angry"). */
 .sm-mood {
   position: absolute;
+  right: 7%;
   top: 4%;
   z-index: 3;
   display: flex;
@@ -100,6 +101,10 @@ svg[data-cut] {
   font-stretch: 125%;
   line-height: 1;
   white-space: nowrap;
+}
+.sm-mood.at-left {
+  right: auto;
+  left: 7%;
 }
 .sm-mood.happy {
   --ink: #0b7a49;

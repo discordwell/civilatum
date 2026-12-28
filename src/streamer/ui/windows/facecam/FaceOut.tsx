@@ -40,7 +40,7 @@ export function Mood({ s, side = 'right' }: { s: GameState; side?: 'left' | 'rig
   const w = WANTS[l.feeling]
   const left = l.until === null ? 1 : Math.max(0, (l.until - s.clock.sec) / LIGHTS.sec)
   return (
-    <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}`} style={{ [side]: '7%' }} role="status" data-mood={l.feeling}>
+    <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}${side === 'left' ? ' at-left' : ''}`} role="status" data-mood={l.feeling}>
       <i className="sm-ring" style={{ '--left': left.toFixed(3) } as CSSProperties} />
       {l.face === 'right' ? 'HOLD IT' : w.word}
       {l.face !== 'right' && !s.senses.config.camera && <kbd className="sm-cap">{w.key}</kbd>}
