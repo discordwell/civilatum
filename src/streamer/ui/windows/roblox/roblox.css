@@ -29,10 +29,14 @@
   right: calc(14px + var(--face-r, 0px));
   bottom: calc(22px + var(--face-up, 0px));
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 12px 18px;
   pointer-events: none;
+}
+@container (max-width: 640px) {
+  .rb-foot {
+    flex-wrap: wrap-reverse;
+  }
 }
 .rb-foot button {
   flex: none;
@@ -118,7 +122,9 @@
 }
 .rb-ahead b {
   font-weight: 850;
-  color: var(--sm-hype-2);
+}
+.rb-ahead b + span {
+  color: var(--sm-text-2);
 }
 .rb-ahead i {
   width: calc(var(--t14) * 14);

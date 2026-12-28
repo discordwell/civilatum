@@ -85,6 +85,7 @@ export const PLAYTEST_TEXT = {
   // Under Play: how far it is.
   next: 'Next: {build}',
   left: 'Left to test: {features}',
+  leftMore: '{features} and {n} more',
   // Play tests nothing now, and why.
   allTested: 'Everything here is tested',
   fixOne: '1 bug to fix first',

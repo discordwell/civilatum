@@ -3,7 +3,7 @@
 import { BUGS, FEATURES, TIERS, buildOfTier } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
-import { TOTAL_POINTS, bugsOf, shownTier, stampable, unstamped } from '../../../sim/systems/build'
+import { bugsOf, shownTier, stampable, unstamped } from '../../../sim/systems/build'
 import type { TestResult } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 
@@ -39,19 +39,21 @@ export function resultLine(r: TestResult, s: GameState): string {
     .join(', ')
 }
 
-/** How far it is: the next build, and once every point is in, what is still to test. */
-export type Ahead = { text: string; share: number | null }
-
-export function ahead(s: GameState): Ahead | null {
-  const { points } = s.build
+/**
+ * How far it is: the next build and the share of the way there, and once there is none, what is still to test, `most` of it
+ * by name.
+ */
+export function ahead(s: GameState, most = Infinity): { text: string; share: number | null } | null {
   const tier = shownTier(s)
   const next = TIERS[tier + 1]
-  if (points < TOTAL_POINTS || next) {
+  if (next) {
     const from = TIERS[tier]!.points
-    return next ? { text: fill(T.next, { build: next.title }), share: Math.min(1, (points - from) / (next.points - from)) } : null
+    return { text: fill(T.next, { build: next.title }), share: Math.min(1, (s.build.points - from) / (next.points - from)) }
   }
-  const left = unstamped(s)
-  return left.length > 0 ? { text: fill(T.left, { features: left.map((f) => FEATURES[f].name).join(', ') }), share: null } : null
+  const left = unstamped(s).map((f) => FEATURES[f].name)
+  if (left.length === 0) return null
+  const features = left.length <= most ? left.join(', ') : fill(T.leftMore, { features: left.slice(0, most - 1).join(', '), n: left.length - most + 1 })
+  return { text: fill(T.left, { features }), share: null }
 }
 
 /**

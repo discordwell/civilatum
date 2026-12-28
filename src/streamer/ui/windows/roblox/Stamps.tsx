@@ -24,8 +24,8 @@ const stampsFor = (r: TestResult): Stamp[] => [
 
 /** Nobody stamps straight: degrees, and how far off its place, in parts of the place. */
 const CROOKED = [
-  [-10, -0.04, 0.02],
-  [7, 0.03, 0.06],
+  [-10, 0.03, 0.02],
+  [7, 0.03, 0.05],
   [5, 0.05, -0.02],
   [-7, -0.02, -0.04],
   [11, 0.02, 0.03],
@@ -49,7 +49,7 @@ function roomFor(s: GameState): Room {
   if (!slot) return { x: 0, y: 0, w: 800, h: 500 }
   const face = faceOver(s, slot)
   const top = slot.h * 0.2
-  const foot = slot.h * 0.86
+  const foot = slot.h * 0.84
   if (!face) return { x: EDGE, y: top, w: slot.w - 2 * EDGE, h: foot - top }
   const beside = slot.w - face.w
   if (beside < slot.w * 0.55) return { x: EDGE, y: top, w: slot.w - 2 * EDGE, h: Math.min(foot, face.y) - top }
@@ -65,13 +65,13 @@ function placeOf(i: number, n: number, room: Room): CSSProperties {
   const cw = room.w / cols
   const ch = room.h / rows
   const [turn, dx, dy] = CROOKED[i % CROOKED.length]!
-  // They lap over each other a little.
-  const size = Math.min(cw / 5.6, ch / 2.6, room.h * 0.2)
+  // A few lap over each other a little; many keep to their places, so that every name can be read.
+  const [size, off] = n <= 4 ? [Math.min(cw / 5.6, ch / 2.6, room.h * 0.2), 1] : [Math.min(cw / 6, ch / 3), 0.5]
   return {
-    left: room.x + (room.w - here * cw) / 2 + (i - row * cols + 0.5 + dx) * cw,
-    top: room.y + (row + 0.5 + dy) * ch,
+    left: room.x + (room.w - here * cw) / 2 + (i - row * cols + 0.5 + dx * off) * cw,
+    top: room.y + (row + 0.5 + dy * off) * ch,
     '--size': `${size.toFixed(1)}px`,
-    '--turn': `${turn}deg`,
+    '--turn': `${turn * (n <= 4 ? 1 : 0.6)}deg`,
   } as CSSProperties
 }
 

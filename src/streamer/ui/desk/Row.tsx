@@ -37,7 +37,7 @@ interface TileProps {
 /** What a tile says at its foot, right: what the thing has for you. */
 function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
   if (pane === 'deadwatch') return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 ? <small>Chat misses it</small> : null
-  if (pane === 'roblox' && publishable(s)) return <small className="good">Ship it</small>
+  if (pane === 'roblox') return unopened(s) ? <em>NEW</em> : publishable(s) ? <small className="good">Ship it</small> : null
   if (pane === 'inbox') {
     const m = waitingList(s)[0]
     return m && m.vars.pay > 0 ? <small>{fmtMoney(m.vars.pay)}</small> : null
@@ -47,11 +47,11 @@ function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
 
 /** Under your game's name: how far the next build is, or what is left to test. */
 function Ahead({ s }: { s: GameState }) {
-  const far = ahead(s)
+  const far = ahead(s, 2)
   return (
     far && (
       <span className="far">
-        {far.text}
+        <span>{far.text}</span>
         {far.share !== null && <i className="sm-made" style={{ '--f': far.share.toFixed(3) } as CSSProperties} />}
       </span>
     )
@@ -66,9 +66,10 @@ const nameOf = (s: GameState, pane: PaneId): string => {
 function Tile({ s, pane, onLift, square }: TileProps) {
   const pic = stillOf(pane, s)
   const saves = pane === 'deadwatch' && leaving(s) !== null
+  const fresh = pane === 'roblox' && unopened(s)
   return (
     <div
-      className={`sm-tile${pane === 'inbox' ? ' mail' : ''}${square ? ' square' : ''}${saves ? ' saves' : ''}`}
+      className={`sm-tile${pane === 'inbox' ? ' mail' : ''}${square ? ' square' : ''}${saves ? ' saves' : ''}${fresh ? ' fresh' : ''}`}
       data-pane={pane}
       data-row={pane}
       title={square ? nameOf(s, pane) : undefined}

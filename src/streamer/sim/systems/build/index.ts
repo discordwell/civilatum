@@ -348,6 +348,7 @@ export function deleteCarGames(s: GameState): number {
 function tierUp(s: GameState, tier: Tier): void {
   const b = s.build
   const pivot = b.tier < PIVOT && tier >= PIVOT
+  const playing = b.playtest !== null
   const from = shownTier(s)
   b.arrival = { tier, from, closed: b.arrival?.closed ?? 0, at: null }
   b.tier = tier
@@ -358,6 +359,8 @@ function tierUp(s: GameState, tier: Tier): void {
     b.arrival.closed = closed
     b.today.fixed += closed
     b.today.deleted = closed
+    // The game went from under his hands: he sees at once what became of it.
+    if (playing) reveal(s, b.arrival)
   }
 }
 

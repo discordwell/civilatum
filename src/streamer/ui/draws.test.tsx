@@ -66,9 +66,8 @@ it('every screen draws every state a run passes through with no blank, NaN or un
   expect(toasts.flatMap(wrong)).toEqual([])
 }, 120_000)
 
-// The car game went on under the mouse's title, and the banner about it is drawn only between playtests: whoever was
-// driving never heard that the car games are deleted.
-it('the mouse arriving in the middle of a car playtest ends it, and the Roblox window says what happened', () => {
+// The car game went on under the mouse's name, and whoever was driving never heard that the car games are deleted.
+it('the mouse arriving in the middle of a car playtest ends it, and its title says what happened', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   loadState(fixtureState('midRun'))
   act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })
