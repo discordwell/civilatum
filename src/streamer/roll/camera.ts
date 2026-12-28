@@ -2,7 +2,7 @@ import { add, dot, sub, turned, type Frame, type V3 } from '../deadwatch/ending/
 import { courseOf, floor, gapAt, nextGap } from './course'
 import { along } from './fall'
 import { clamp, ease, mix, wrap } from './math'
-import { through, wished } from './glitcheye'
+import { wished } from './glitcheye'
 import { spotAt } from './model'
 import type { Look, Shot, State } from './types'
 
@@ -110,11 +110,11 @@ export function camera() {
     const view = turned(o, turn - 0.4, -0.37)
     const light = turned(o, turn - 0.88, -0.96)
     const span = high * 2.3
-    return through(s, {
+    return {
       vp: ortho(view, high * aspect, high, DEEP, mix(x, -0.16, all), mix(y, 0, all) - jolt),
       sun: ortho(light, span, span, Math.max(62, span * 1.6)),
       view, eye: view.z, key: light.z, aim: at, size: high, deep: DEEP,
       roll: 0, inside: 0, night: 0, hub: [0, 0, 0],
-    }, aspect, look)
+    }
   }
 }

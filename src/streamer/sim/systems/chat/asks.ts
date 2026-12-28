@@ -25,7 +25,7 @@ import { SENSES, handsFull, sayAloud } from '../senses'
 import { LAUGHS, fill, remark, say } from './feed'
 import { answersAsk } from './match'
 import { chatter, hueOf } from './names'
-import { HOLDS, biggerBet, buildOf } from './needs'
+import { allHold, biggerBet, buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Ask, AskEnd, Reply } from './types'
 
@@ -80,8 +80,9 @@ function demandWant(s: GameState): Want | null {
   return best
 }
 
-const fits = (s: GameState, d: AskDef): boolean =>
-  (!d.on || d.on.includes(buildOf(s))) && (!d.needs || HOLDS[d.needs](s))
+/** What it speaks of is on the screen, and what it says holds. */
+export const fits = (s: GameState, d: AskDef): boolean =>
+  (!d.on || d.on.includes(buildOf(s))) && allHold(s, d.needs ?? [])
 
 /** One that fits and that nobody has asked all run. */
 function unasked(s: GameState, defs: readonly AskDef[]): AskDef | null {
@@ -104,7 +105,9 @@ export function newAsk(s: GameState): void {
   const own = QUESTIONS[subject(s)]
   const others = [...QUESTIONS.any, ...(spending ? QUESTIONS.money : [])]
   const [first, then] = chance(s, CHAT.aboutOdds) ? [own, others] : [others, own]
-  const question = unasked(s, first) ?? unasked(s, then) ?? oldest(s, [...own, ...others])
+  // What he has only just done is asked about now or never.
+  const now = own.filter((d) => d.needs === 'fell')
+  const question = unasked(s, now) ?? unasked(s, first) ?? unasked(s, then) ?? oldest(s, [...own, ...others])
   if (question) openAsk(s, question)
 }
 

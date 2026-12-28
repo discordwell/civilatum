@@ -1,7 +1,7 @@
 // Gacha Gamblor's big win, heard: a score of beats at seconds of the show (bigwin.ts), made with the store-free
 // synth. The tune speeds up and climbs a key with every name, as the counter does; it stops dead while the counter
 // sticks, and the slam brings the machine's own fanfare and a rain of coins.
-import { bell, mtof, noise, rng, tone } from '../../ui/audio/synth'
+import { bell, leveled, mtof, noise, rng, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
 import { BIG_WIN_SEC, COUNT_FROM, COUNT_TO, LEAVE, SLAM, TIERS, climb, tierAt, whenBeat } from './bigwin'
 import type { BigWin } from './bigwin'
@@ -34,6 +34,9 @@ const coinDrop = (o: Out, t: number, m: number, peak: number, pan: number) => {
 
 /** The n-th note over a chord, going on into the next octave. */
 const over = (chord: readonly number[], n: number): number => chord[n % chord.length]! + 12 * Math.floor(n / chord.length)
+
+/** Against the other games, by the running game's own loudness (2026-12-28): a jackpot is as loud as a match won. */
+const LEVEL = 1.35
 
 export function bigWinScore(w: Pick<BigWin, 'slot' | 'id'>): Beat[] {
   const out: Beat[] = []
@@ -128,5 +131,5 @@ export function bigWinScore(w: Pick<BigWin, 'slot' | 'id'>): Beat[] {
   for (let i = 0; i < 9; i++) add(LEAVE + i * 0.06, (o, at) => coinDrop(o, at, 96 - i * 3, 0.03 - i * 0.002, i * 0.16 - 0.6))
   add(BIG_WIN_SEC - 0.25, (o, at) => coinDrop(o, at, 91, 0.06, 0))
 
-  return out.sort((a, b) => a.t - b.t)
+  return out.sort((a, b) => a.t - b.t).map(({ t, play }) => ({ t, play: (o, at) => play(leveled(o, LEVEL), at) }))
 }

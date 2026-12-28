@@ -2,11 +2,12 @@ import type { V3 } from '../deadwatch/ending/mesh'
 import { COURSES, courseOf, floor, gapAt, nextGap } from './course'
 import { clamp, ease, mix } from './math'
 import { point, spotAt } from './model'
+import { below } from './shape'
 import { has } from './state'
 import type { Look, Shot, State } from './types'
 
-// What the bugs do to the eye: camera.ts asks `wished` where to look and `through` what becomes of the finished shot, and the
-// last pass over the picture (ink.ts) has `glitched` in it.
+// What the bugs do to the eye: camera.ts asks `wished` where to look, paint.ts asks `through` what becomes of the finished shot,
+// and the last pass over the picture (ink.ts) has GLITCH in it.
 
 const since = (s: State, tick: number) => (s.tick - tick) / 60
 
@@ -47,6 +48,13 @@ export function wished<W extends { at: V3; turn: number; size: number }>(s: Stat
     if (gapAt(plain, s.x) || (g && (g.from - s.x) / Math.max(1.5, s.speed) < 1.5)) size = Math.max(size, 12)
   }
   return { ...want, at, size }
+}
+
+/** Come up a turn by a jump to the moon he is a hundred metres on at once: where he was, and how much of it the eye still has. */
+export function cameFrom(s: State): [x: number, much: number] {
+  if (!s.odd.twist) return [s.x, 0]
+  const x = below(courseOf(s).shape, s.x)
+  return [x, clamp(s.odd.twist / (x - s.x || 1))]
 }
 
 /** The shot as the bugs have it. */

@@ -118,8 +118,11 @@ export function usePlaytest<S extends PlayState>(
     let played = false
     let lastPlayedAt = 0
     let stamps: readonly FeatureId[] | undefined
-    let acc = 0
-    let last = performance.now()
+    // The clock starts with the first frame, a quarter of a tick ahead: on a screen of 60 or of 120 pictures a second each tick
+    // then comes in its turn, and never two in one frame and none in the next.
+    const AHEAD = DT / 4
+    let acc = AHEAD
+    let last: number | null = null
     let frames = 0
     run.current.reported = false
 
@@ -148,7 +151,7 @@ export function usePlaytest<S extends PlayState>(
     run.current.advance = (now: number) => {
       const { props: p, game: g } = live.current
       // A paused stream: the drive stands where it was, and goes on from that tick (verify-shell-w3e-r2).
-      if (!p.paused) acc += Math.min(0.1, (now - last) / 1000)
+      if (!p.paused) acc += Math.min(0.1, (now - (last ?? now)) / 1000)
       last = now
       if (p.stampable && p.stampable !== stamps) {
         stamps = p.stampable
@@ -163,7 +166,7 @@ export function usePlaytest<S extends PlayState>(
         acc -= DT
         ticks++
       }
-      if (ticks === 5) acc = 0
+      if (ticks === 5) acc = AHEAD
       const sending = !p.paused
       // A bug filed or the goal reached goes at once: the sim files from them what the stream keeps if it ends now.
       const urgent = s.moments.slice(momentsSent).some((m) => m.kind === 'filed' || m.kind === 'goal')

@@ -1,5 +1,5 @@
-// The lit surface of everything, by the numbers of STUFF (types.ts). Chips that take no invalid number: max(x,0.) before
-// every pow, sqrt and log, and never normalize what can be zero.
+// Surface materials follow STUFF (types.ts). Guard every pow, sqrt and log with max(x,0.)
+// and never normalize what can be zero.
 export const vertex = `
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 norm;
@@ -25,7 +25,7 @@ export const surface = `
 in vec3 P,N,C,light;
 flat in float S;
 uniform vec3 eye,key,aim;
-uniform float hero,time,size;
+uniform float hero,time,size,test,scroll;
 uniform highp sampler2DShadow shade;
 out vec4 color;
 
@@ -63,11 +63,19 @@ float sunbeam(vec3 n) {
 }
 void main(){
   // Ten more is what he cannot touch: paler, and towards the sky.
-  float pale=step(9.5,S), K=S-10.*pale;
-  vec3 n=normalize(N);
+  float stage=floor(S/20.);
+  float material=S-20.*stage;
+  float pale=step(9.5,material), K=material-10.*pale;
+  vec3 n=N/max(length(N),.00001);
+  if(test>.5){
+    vec3 paint=K==2.|| (hero>.5 && C.r>.9 && C.g<.45 && C.b<.3)?vec3(1.,.76,.09):C;
+    color=vec4(paint*(.86+.14*n.y),hero);
+    return;
+  }
+  if(K==5. && fract(time*.9)>.56) discard;
   float l=dot(n,key);
   float sh=sunbeam(n);
-  float h=max(dot(n,normalize(key+eye)),0.);
+  float h=max(dot(n,(key+eye)/max(length(key+eye),.00001)),0.);
   float e=abs(dot(n,eye));
   vec3 c=K==2.?cheddar(C.xy):C;
   if(K==4.) {
@@ -89,12 +97,21 @@ void main(){
     lit*=1.-(.26*exp(-1.6*d*d)+.32*exp(-9.*d*d))*under;
   }
   if(K==1.) {
-    lit+=vec3(1.,.86,.63)*(.14*pow(h,15.)+.77*smoothstep(.958,.982,h))*sh;
+    lit+=vec3(1.,.86,.63)*(.14*pow(max(h,0.),15.)+.77*smoothstep(.958,.982,h))*sh;
     lit+=vec3(.8,.78,1.)*.26*smoothstep(.95,.99,n.y);
   }
-  if(K==3.) lit=c;
-  if(pale>.5){ lit=mix(vec3(dot(lit,vec3(.3,.59,.11))),lit,.6); lit=mix(lit,vec3(.76,.875,.95),.36); }
-  float mist=smoothstep(.5*size,2.4*size,dot(aim-P,eye));
-  if(hero<.5) lit=mix(lit,vec3(.76,.912,.987),mist*.92);
+  if(K==3.||K==5.) lit=c;
+  vec3 air=mix(vec3(1.,.82,.63),vec3(.63,.82,1.),smoothstep(0.,23.,aim.y));
+  float wide=smoothstep(19.,41.,size);
+  if(pale>.5){ lit=mix(vec3(dot(lit,vec3(.3,.59,.11))),lit,.6); lit=mix(lit,mix(air,vec3(.76,.875,.95),.68),.36); }
+  float mist=smoothstep(.63*size,1.93*size,dot(aim-P,eye));
+  float below=smoothstep(3.,13.,aim.y-P.y);
+  if(hero<.5){
+    float haze=max(mist*.91,below*.7)*(1.-wide);
+    if(stage==1.) haze=max(haze,.83*smoothstep(218.,234.,scroll)*(1.-wide));
+    if(stage==2.) haze=(1.-smoothstep(220.,233.,scroll))*.78*(1.-wide);
+    lit=mix(lit,mix(air,vec3(.58,.8,1.),smoothstep(19.,23.,aim.y)),haze);
+    lit=mix(lit,vec3(1.,.74,.52),.14*(1.-smoothstep(-6.,2.,P.y)));
+  }
   color=vec4(lit,hero);
 }`

@@ -128,7 +128,9 @@ const CAM_GAP = 10
  * across its whole width, and a full-frame terminal's top left stood empty): a float the cam's height on the cam's
  * side, from its edge to the log's, where the cam lies in the log as laid out. The log hangs from its foot, so where
  * its top lies turns on how its lines wrap beside the float: a few passes settle it. It runs on each draw and again as
- * the log's box changes size, as it does while it glides to its new place.
+ * the log's box changes size, as it does while it glides to its new place. A question over your head and your answer to it
+ * are part of the shape: only their words know how high they stand, so they are measured. The job over the log steps
+ * aside for them too.
  */
 function useUnderCam(cover: Cover | null) {
   const log = useRef<HTMLDivElement>(null)
@@ -142,6 +144,8 @@ function useUnderCam(cover: Cover | null) {
     const f = cam.current
     const root = l?.closest<HTMLElement>('.sm-term')
     if (!l || !inner || !f || !root) return
+    const job = root.querySelector<HTMLElement>('.tm-job')
+    if (job) job.style.padding = ''
     if (!at) {
       f.style.display = ''
       delete f.dataset.at
@@ -163,24 +167,33 @@ function useUnderCam(cover: Cover | null) {
     const onRight = cover.x + cover.w / 2 > (left + right) / 2
     // On the left it also keeps clear what hangs out of a line's edge, its bullet, and the tip of an ear.
     const hangs = onRight ? 0 : 2.4 * parseFloat(pad.fontSize)
-    const width = Math.ceil((onRight ? right - cover.x : cover.x + cover.w - left) + CAM_GAP + hangs)
+    /** How far something reaches into the log from its side. */
+    const reach = (x: number, w: number): number => Math.ceil((onRight ? right - x : x + w - left) + CAM_GAP + hangs)
+    const said = document.querySelector('.sm-you .sm-qa:not(.side)')?.getBoundingClientRect()
+    const face = reach(cover.x, cover.w)
+    const over = said ? reach((said.left - R.left) / k, said.width / k) : face
+    const saidTop = said ? (said.top - R.top) / k - CAM_GAP : camTop
+    const saidFoot = said && over > face ? (said.bottom - R.top) / k + CAM_GAP : camTop
+    const width = Math.max(face, over)
+    if (said && job && job.offsetTop + job.offsetHeight > saidTop) job.style[onRight ? 'paddingRight' : 'paddingLeft'] = `${over}px`
     // How far down the words reach, not the float: measured with it, a float left too long by longer lines stayed so, and
     // the words hung in the air over the log's foot.
     const last = inner.lastElementChild as HTMLElement
     const below = last === f ? 0 : parseFloat(getComputedStyle(last).marginBottom) || 0
-    let least = Infinity
+    let most = -Infinity
     for (let pass = 0; pass < 8; pass++) {
       const top = foot - (last === f ? 0 : last.offsetTop + last.offsetHeight + below - inner.offsetTop)
-      let y0 = Math.max(0, camTop - top)
       // Words that wrap one way move the face's top so that they wrap the other, and back: from here it only goes up.
-      if (pass > 2) y0 = least = Math.min(least, y0)
-      const y1 = camFoot - top
-      const want = width > 0 && y1 > y0 ? `${onRight ? 'right' : 'left'} ${width} ${Math.floor(y0)} ${Math.ceil(y1)}` : ''
+      if (pass > 2) most = Math.max(most, top)
+      const down = (y: number): number => Math.floor(Math.max(0, y - Math.max(most, top)))
+      const [y0, y1, h] = [down(saidTop), down(saidFoot), Math.ceil(camFoot - top)]
+      // It reaches from the first line; only the part of it your face covers, and what stands over that, turns the words.
+      const shape = [[over, y0], [0, y0], [0, h], [face, h], [face, y1], [over, y1]] as const
+      const shapeOutside = `polygon(${shape.map(([x, y]) => `${onRight ? width - x : x}px ${y}px`).join(', ')})`
+      const want = width > 0 && h > y0 ? `${width} ${h} ${shapeOutside}` : ''
       if (want === (f.dataset.at ?? '')) break
       f.dataset.at = want
-      const [side, w, from, h] = want.split(' ')
-      // It reaches from the first line; only the part of it your face covers turns the words.
-      Object.assign(f.style, want ? { display: 'block', cssFloat: side, width: `${w}px`, height: `${h}px`, shapeOutside: `inset(${from}px 0 0 0)` } : { display: '' })
+      Object.assign(f.style, want ? { display: 'block', cssFloat: onRight ? 'right' : 'left', width: `${width}px`, height: `${h}px`, shapeOutside } : { display: '' })
     }
   })
   useBeforePaint(() => {
