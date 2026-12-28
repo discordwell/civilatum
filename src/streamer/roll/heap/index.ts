@@ -1,4 +1,5 @@
 import { dot, FLOATS, hex, rod, Sink, sub, type V3 } from '../../deadwatch/ending/mesh'
+import { away } from '../catch'
 import { gapAt, sectionAt } from '../course'
 import { TAU } from '../math'
 import { spotAt } from '../model'
@@ -95,7 +96,7 @@ export function heap(c: Course) {
     live(into: Sink, over: Sink, s: State, look: Look, shot: Shot) {
       c.things.forEach((t, n) => {
         const d = DRAWS[t.kind]
-        if (!d || d.still || t.x > c.built) return
+        if (!d || d.still || t.x > c.built || away(s, t.kind)) return
         const f = lying(c, t.x + t.long / 2, 0, t.z)
         const far = shot.size * 1.3 + 6
         if (Math.abs(f.o[1] - shot.aim[1]) >= far) return

@@ -125,8 +125,8 @@ export type Catcher =
 
 /** A place in the Heap's own space: the angle round it (it goes on growing with the turns), metres from its axis, height. */
 export type Spot = readonly [turn: number, out: number, up: number]
-/** From one place to another; `rise` is how far its middle lies over the straight line. */
-export interface Arc { t0: number; t1: number; from: Spot; to: Spot; rise: number }
+/** From one place to another; `rise` is how far its middle lies over the straight line, `bow` how far outside it (arcs.ts writes both). */
+export interface Arc { t0: number; t1: number; from: Spot; to: Spot; rise: number; bow?: number }
 
 /** Worked out whole as it begins (fall.ts). All its times are seconds from there. */
 export interface Fall {
@@ -142,6 +142,8 @@ export interface Fall {
    * under him at `scoop`. */
   hang: number
   hit: number
+  /** It has thrown him off again; from `hit` until then he is in it (arcs.ts writes this). */
+  leaves: number
   seat: number
   scoop: number
   /** Metres from where he went to where he goes on, and to the lowest place on the way. */
@@ -190,6 +192,8 @@ export interface State {
   tick: number
   /** While a menu is up the run stands still, its ticks too; the menu has a clock of its own. */
   menu: { kind: 'title' | 'pause' | 'oldBuild'; age: number; pick: number } | null
+  /** The tick a key woke him at the title (menu.ts writes it). */
+  woke: number
 
   // the wheel
   x: number

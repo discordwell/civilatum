@@ -1,17 +1,17 @@
 import { box, hex, Sink, stamp, turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
 import { TAU } from './math'
 import { T } from './tuning'
+import { STUFF } from './types'
 
 const red = hex(0xff293c)
-const amber = hex(0xffad1c)
-const wax = new Sink()
 const { wedge } = T
 const slices = 54
 const half = 0.485
 
 // A revolved profile, cut through to the axle. On the two cut faces tint carries the local coordinates
 // of the cheese so the pits can turn with it. The lip rolls over the cut like sealing wax.
-function cut() {
+function cut({ rind, lip, flesh, face }: { rind: V3; lip: V3; flesh: V3; face: number }) {
+  const wax = new Sink()
   const arc = (i: number) => wedge + (TAU - 2 * wedge) * i / slices
   const pt = (a: number, r: number, z: number): V3 => [r * Math.sin(a), -r * Math.cos(a), z]
   for (const side of [-1, 1]) {
@@ -27,21 +27,25 @@ function cut() {
         const [r, z, tilt] = rings[j + Number(k >= 2)]
         const [x, y] = pt(a, r, 0)
         const [nx, ny] = pt(a, Math.cos(tilt), 0)
-        const c: V3 = j === 0 ? [x, y, side] : j >= 7 ? hex(0xff6640) : red
-        wax.corner(x, y, z * side, nx, ny, Math.sin(tilt) * side, c, j === 0 ? 2 : 1)
+        const c: V3 = j >= 7 ? lip : j > 0 ? rind : face === STUFF.cheese ? [x, y, side] : flesh
+        wax.corner(x, y, z * side, nx, ny, Math.sin(tilt) * side, c, j === 0 ? face : STUFF.gloss)
       }
     }
     const a = side * wedge
     const n: V3 = [-Math.cos(a) * side, -Math.sin(a) * side, 0]
     for (const [lo, hi] of [[0, 0.92], [0.92, 1]]) {
-      wax.quad(pt(a, lo, half), pt(a, hi, half), pt(a, hi, -half), pt(a, lo, -half), n, lo ? red : amber, 0)
+      wax.quad(pt(a, lo, half), pt(a, hi, half), pt(a, hi, -half), pt(a, lo, -half), n, lo ? rind : flesh, 0)
     }
   }
+  return wax
 }
-cut()
+const wheel = cut({ rind: red, lip: hex(0xff6640), flesh: hex(0xffad1c), face: STUFF.cheese })
+/** Of the test course: a yellow cylinder, somebody has cut the wedge out, and nobody has drawn the holes yet. */
+const yellow = hex(0xffcf33)
+const cylinder = cut({ rind: yellow, lip: yellow, flesh: hex(0xf0b41e), face: STUFF.matt })
 
-export function cheese(m: Sink, at: Frame, cube: boolean) {
-  if (!cube) stamp(m, wax, at)
+export function cheese(m: Sink, at: Frame, cube: boolean, plain = false) {
+  if (!cube) stamp(m, plain ? cylinder : wheel, at)
   else {
     box(m, at, [0.84, 0.84, 0.81], red, 1)
     box(m, at, [0.76, 0.76, 0.82], hex(0xffc12a))
