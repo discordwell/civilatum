@@ -3,6 +3,8 @@
 // over 120 characters, so the pinned row scrolls a long one. A real title of his carries its source in a comment;
 // the rest are ours, in his style.
 
+import { DAY_ONE_TITLE } from './chat'
+
 /** The owner's three stages, by the build's tier: up to the first car the novelty, then the long middle, then Big Cheese. */
 export type TitleStage = 'novelty' | 'middle' | 'playtest'
 export type TitleEvent = 'afterDeadStream' | 'broke'
@@ -15,14 +17,8 @@ interface Title {
 }
 
 const DAY_TITLES: Title[] = [
-  // His Dec 9 title, verbatim (research/prompts.md 3.7): "MAYBE VIBECODE" on the first day he does.
-  {
-    day: 1,
-    stage: 'novelty',
-    text:
-      '🍥LIVE🍥ALERT🍥DRAMA🍥NEWS🍥VIDEOS🍥REACTS🍥LOCK IN🍥GAMES🍥MAYBE VIBECODE🍥NEW IDEAS🍥PULL UP🍥QUICKLY🍥' +
-      'BEFORE TOO LATE🍥',
-  },
+  // Nobody mentions code on day 1 (user, 2026-12-22).
+  { day: 1, text: DAY_ONE_TITLE },
   { day: 2, stage: 'novelty', text: '🧃LIVE🧃ALERT🧃VIBE CODING🧃DAY 2🧃NEW MODEL🧃MAKE NO MISTAKES🧃PULL UP🧃' },
   // His Dec 11 title, verbatim (research/prompts.md 3.7).
   {
@@ -67,6 +63,13 @@ const STAGE_TITLES: Title[] = [
   // "Zero knowledge, Zero lines of code" (his post, research/prompts.md 3.2).
   { stage: 'novelty', text: '💡LIVE💡ALERT💡NEW PROJECT💡VIBE CODE💡ROBLOX GAME💡ZERO LINES OF CODE💡PULL UP💡' },
   { stage: 'novelty', text: '🧠LIVE🧠ALERT🧠DONT USE YOUR BRAIN🧠USE AI🧠ROBLOX🧠COOKING🧠' },
+  // His Dec 9 title, verbatim (research/prompts.md 3.7): "MAYBE VIBECODE" in the first days he does.
+  {
+    stage: 'novelty',
+    text:
+      '🍥LIVE🍥ALERT🍥DRAMA🍥NEWS🍥VIDEOS🍥REACTS🍥LOCK IN🍥GAMES🍥MAYBE VIBECODE🍥NEW IDEAS🍥PULL UP🍥QUICKLY🍥' +
+      'BEFORE TOO LATE🍥',
+  },
   { stage: 'novelty', text: '📦LIVE📦IT IS A BOX📦GOTY📦MAKE NO MISTAKES📦LOOK AT THE BOX📦' },
   { stage: 'middle', text: '🎰LIVE🎰GAMBA🎰WHILE THEY COOK🎰DONT WATCH THE CODE🎰PULL UP🎰' },
   // "I want to know who's failing and who needs to be fired" (research/prompts.md 2.25).
