@@ -47,7 +47,8 @@ export function blocked(c: Course, from: Spot, to: Spot, r: number, tall: number
       const wide = sectionAt(c, x).wide
       turns.push({ x, wide, rad: c.shape.rad(x), y: floor(c, x), gap: c.gaps.some((g) => x > g.from + r && x < g.to - r),
         // The junk leans from the inner edge of this turn to under the next one.
-        junk: next <= c.long && c.id !== 'test' ? { from: c.shape.rad(x) - wide - 0.4, to: c.shape.rad(next) + sectionAt(c, next).wide - 1, y: floor(c, next) } : null })
+        junk: next > c.long || c.id === 'test' ? null
+          : { from: c.shape.rad(x) - wide - 0.4, to: c.shape.rad(next) + sectionAt(c, next).wide - 1, y: floor(c, next) } })
     }
     return turns
   })

@@ -11,7 +11,7 @@ const vanilla = hex(0xffdfa2), milk = hex(0xfff6d8), ink = hex(0x321a29), gold =
 export const local = (f: Frame, pos: V3, yaw = 0, pitch = 0, roll = 0) => within(f, turned(pos, yaw, pitch, roll))
 
 /** Where the shell was hit, on it, how wide and how deep: one more with each of the first three. */
-const DENTS = [[-0.16, 0.3, 20, 0.3], [0.3, 0.34, 26, 0.26], [-0.02, -0.06, 9, 0.24]] as const
+const DENTS = [[0.3, 0.36, 16, 0.34], [-0.12, 0.3, 13, 0.36], [0.02, -0.06, 8, 0.26]] as const
 
 function shell(dents: number) {
   const m = new Sink()
@@ -47,8 +47,8 @@ function shell(dents: number) {
   const plaster = (x: number, y: number, z: number, yaw: number) => {
     for (const a of [-0.75, 0.75]) box(m, turned([x, y, z], yaw, -0.52, a), [0.19, 0.05, 0.035], vanilla)
   }
-  if (dents > 0) plaster(-0.2, 0.32, 0.62, -0.25)
-  if (dents > 1) plaster(0.4, 0.3, 0.5, 0.62)
+  if (dents > 0) plaster(0.4, 0.3, 0.5, 0.62)
+  if (dents > 1) plaster(0.02, 0.42, 0.52, -0.05)
   if (dents > 2) for (let i = 0; i < 26; i++) {
     const at = (k: number, y: number): V3 => {
       const a = (k / 26) * 2 * Math.PI

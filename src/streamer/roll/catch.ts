@@ -69,12 +69,14 @@ function seated(m: Sink, f: Frame, toss: number, reach = 0, clap = 0, wave = 0) 
     const [x, y] = [dot(p, f.x), dot(p, f.y)]
     const far = Math.abs(x) - 0.42
     if (far < 0 || y < 1.3 || y > 2.1) continue
-    for (const k of [0, 1, 2]) d[i + k] += f.x[k] * Math.sign(x) * far * (Math.cos(swing) - 1) + f.z[k] * far * Math.sin(swing)
+    const [side, out] = [Math.sign(x) * far * (Math.cos(swing) - 1), far * Math.sin(swing)]
+    for (const k of [0, 1, 2]) d[i + k] += f.x[k] * side + f.z[k] * out
   }
 }
 
 /** She is wherever he falls: then she is not on her roof. The same for the ox and the river. */
-export const away = (s: State, kind: ThingKind) => !!s.fall && (kind === 'ox' ? s.fall.by === 'ox' : kind === 'grandma' && (s.fall.by === 'grandma' || missed(s.fall)))
+export const away = ({ fall: f }: State, kind: ThingKind) => !!f
+  && (kind === 'ox' ? f.by === 'ox' : kind === 'grandma' && (f.by === 'grandma' || missed(f)))
 
 /** The ox of the river: it wades over to where he fell in, ducks under him, and wades back. */
 function wades(m: Sink, s: State, f: Fall, throws: number) {
@@ -101,11 +103,11 @@ export function catcher(m: Sink, s: State, f: Fall) {
     if (t > f.leaves) return
     // Her arms are open; she claps them shut; she leans over to look after him; and she waves.
     const late = t - met - 0.1
-    const clap = ease(late / 0.08) * (1 - ease((late - 0.26) / 0.1))
+    const clap = ease(late / 0.08) * (1 - ease((late - 0.2) / 0.08))
     const looks = ease((late - 0.12) / 0.2)
-    const waves = ease((late - 0.3) / 0.16)
+    const waves = ease((late - 0.2) / 0.12)
     const chair = turned(spotAt([p.turn, p.out - 1.7 + 9 * q, p.up - 1 - 6 * q ** 3]), p.turn - 0.1, 0.22 * looks)
-    seated(m, chair, 0.1, 1 - waves, clap, waves * (0.8 + 0.3 * Math.sin(t * 15)))
+    seated(m, chair, 0.1, 1 - waves, clap, waves * (0.5 + 0.3 * Math.sin(t * 17)))
     return
   }
   const make = draw[f.by]
@@ -116,9 +118,13 @@ export function catcher(m: Sink, s: State, f: Fall) {
   const q = 1 - ease((t + 0.04) / 0.24) + ease((t - off - 0.1) / 0.4)
   const river = wet(courseOf(s), f)
   if (q >= 1 && !river) return
-  const give = (a: number, b: number) => t < a ? 0 : t < b ? Math.sin((Math.PI / 2) * clamp((t - a) / ((b - a) * 0.5))) * (1 - ease((t - a - (b - a) * 0.5) / ((b - a) * 0.5)))
-    // It swings on a little.
-    : -0.3 * Math.sin((t - b) * 38) * Math.exp(-(t - b) * 11)
+  /** How deep something is in it that comes at `a` and goes at `b`; and it swings on a little. */
+  const give = (a: number, b: number) => {
+    if (t < a) return 0
+    if (t > b) return -0.3 * Math.sin((t - b) * 38) * Math.exp(-(t - b) * 11)
+    const u = (t - a) / (b - a)
+    return u < 0.5 ? Math.sin(Math.PI * u) : 1 - ease(2 * u - 1)
+  }
   const throws = Math.max(ease((t - f.hit - 0.03) / (f.leaves - f.hit)) * (1 - ease((t - f.leaves) / 0.16)), between(t, met, off + 0.02, 0.07))
   if (river) return wades(m, s, f, throws)
   const o = spotAt([p.turn, p.out + 9 * q, p.up - 6 * q ** 3])

@@ -35,13 +35,14 @@ const folded: Partial<Pose> = { yaw: -0.5, hips: -0.4, coil: 0.9, wide: 0, shut:
 const ball: Partial<Pose> = { yaw: -0.5, hips: -0.5, coil: 0.55, wide: 0, shut: 1, mouth: 0, nod: -0.4, turn: -0.2, shell: 0.03, slip: 0, ears: -0.8,
   hands: pair(0.66, -0.22, 0.34), feet: pair(0.5, 0.2, 0.25), toes: [0.4, 0.4], wag: 0.6 }
 /** Arms and legs out: on the canvas, or flat against the junk. */
-const star: Partial<Pose> = { yaw: US, hips: US, coil: 0, turn: 0, nod: 0, cock: 0, wide: 1, shut: 0, mouth: 0.45, ears: 0.4, shell: 0, slip: 0.06,
-  hands: pair(0.1, 0.72, 1.02), feet: pair(0.05, -0.05, 0.74), toes: [0, 0], curl: 0.5, lift: 1.7, wag: 0 }
+const star: Partial<Pose> = { yaw: US, hips: US, coil: 0, turn: 0, nod: 0, cock: 0,
+  wide: 1, shut: 0, mouth: 0.45, ears: 0.4, shell: 0, slip: 0.06, hands: pair(0.1, 0.72, 1.02), feet: pair(0.05, -0.05, 0.74), toes: [0, 0], curl: 0.5, lift: 1.7, wag: 0 }
 /** Thrown up by his belly, everything else comes after. */
 const hanging: Partial<Pose> = { yaw: -0.7, hips: -0.5, coil: 0, wide: 0.6, shut: 0, mouth: 0.3, nod: 0.5, turn: 0, ears: -1, shell: 0.12, slip: 0.3,
   hands: pair(-0.75, 0.7, 0.55), feet: pair(-0.62, 0.1, 0.3), toes: [-0.6, -0.6], curl: 0, lift: -0.2, wag: 0.4 }
 /** Sat down, and stars. */
-const dizzy = (t: number): Partial<Pose> => ({ yaw: -0.95, hips: -0.8, coil: 0.12, roll: 0.1, turn: 0.35 * Math.sin(t * 9), cock: 0.3 * Math.cos(t * 9), nod: 0,
+const dizzy = (t: number): Partial<Pose> => ({ yaw: -0.95, hips: -0.8, coil: 0.12, roll: 0.1,
+  turn: 0.35 * Math.sin(t * 9), cock: 0.3 * Math.cos(t * 9), nod: 0,
   dizzy: 1, wide: 0, shut: 0, mouth: 0.22, ears: -0.4, shell: 0, slip: 0.16, hands: pair(0.2, -0.2, 0.66), feet: pair(0.68, 0.2, 0.3),
   toes: [1.1, 1.1], curl: 1, lift: 1.5, wag: 0.1 })
 /** Something has come down behind him. */
@@ -52,103 +53,114 @@ const startled: Partial<Pose> = { yaw: US, hips: -0.4, coil: 0, roll: 0, dizzy: 
 function lounging(t: number, yawn: number): Pose {
   // The foot that is up keeps time.
   const beats = Math.sin(t * 10)
-  const p: Pose = { ...standing(), yaw: -0.8, hips: -0.7, turn: -0.4, nod: 0.12, hands: pair(-0.24, 0.86, 0.5), arms: 1.5, shut: 0.6, mouth: 0.1,
-    feet: [[0.16, -0.36, -0.14], [0.6, -0.12, 0.02 + 0.05 * beats]], toes: [1.2, 0.7 + 0.45 * beats], ears: -0.2, curl: 0.9, lift: 0.3, wag: 0.4,
-    shell: 0.06, slip: 0.1 }
+  const p: Pose = { ...standing(), yaw: -0.8, hips: -0.7, turn: -0.4, nod: 0.12, hands: pair(-0.24, 0.86, 0.5), arms: 1.5,
+    feet: [[0.16, -0.36, -0.14], [0.6, -0.12, 0.02 + 0.05 * beats]], toes: [1.2, 0.7 + 0.45 * beats],
+    shut: 0.6, mouth: 0.1, ears: -0.2, curl: 0.9, lift: 0.3, wag: 0.4, shell: 0.06, slip: 0.1 }
   toward(p, yawn, { mouth: 1.2, shut: 1, nod: 0.45, cock: 0.2 })
   p.hands[1] = mix3(p.hands[1], [0.95, 0.42, 0.3], yawn)
   return p
 }
 
+/** How he holds himself: the pose, how far he has turned over (+ backwards), turned aside, how much he lies, how flat he is, and
+ * how much he sits on the way, tilted with it. */
 interface Held { p: Pose; roll: number; yaw: number; low: number; flat: number; sits: number }
-/** How he holds himself `f.time` into it: the pose, how far he has turned over (+ backwards), turned aside, how much he lies. */
-function held(s: State, f: Fall): Held {
-  const { time: t, hang, hit, leaves, seat } = f
-  const grade = Math.atan(slope(courseOf(s), f.to))
-  const tip = perch(s.lean).tip
-  const long = f.kind !== 'slip'
-  const wall = f.by === 'junk'
-  // Grandma has him on her lap; everything else on his back.
-  const rests = f.by === 'grandma' ? 0.55 : 1.05
-  const h: Held = { p: standing(), roll: -tip, yaw: 0, low: 0, flat: 0, sits: 0 }
+/** Grandma has him on her lap; everything else on his back, and the canvas flat out. */
+const rests = (f: Fall) => f.by === 'grandma' ? 0.55 : f.by === 'canvas' ? 1.2 : 1.05
+
+/** Over the edge, `t` seconds after he hung there. */
+function goes(h: Held, f: Fall, t: number) {
   const { p } = h
-  // He hangs there, and looks at you.
-  toward(p, 1, helpless())
-  p.feet = pair(0.02, 0.02 - 0.1 * ease(t / 0.1), 0.2)
-  h.roll = mix(-tip, -0.3 * tip, ease(t / hang))
-  if (t < hang) return h
-  if (t < hit) {
-    const u = (t - hang) / (hit - hang)
-    if (long) {
-      // He yawns just as he goes through her arms.
-      const yawn = missed(f) ? between(t, hang + 0.35, passes(f) + 0.35, 0.18) : 0
-      Object.assign(p, mixed(p, lounging(t, yawn), ease((t - hang) / 0.3)))
-      const lies = ease((t - hang) / 0.32) * (1 - ease((u - 0.9) / 0.1))
-      // Onto the car he sits down, onto the canvas he lets himself fall.
-      h.roll = mix(h.roll, f.by === 'canvas' ? 1.2 : mix(0.5, 1.2, lies), ease((t - hang) / 0.32)) + 0.1 * Math.sin(t * 3)
-      h.yaw = -0.35 * ease(u * 4)
-      if (f.by === 'canvas') toward(p, ease((u - 0.86) / 0.12), star)
-      else toward(p, ease((u - 0.86) / 0.12), folded)
-      return h
-    }
-    toward(p, ease(u / 0.25), kicking(t))
-    // Over the edge head first and round onto his back; backwards that is no distance.
-    const lands = wall ? 0 : f.side > 0 ? rests - TAU : rests
-    h.roll = mix(h.roll, lands, ease(u * 1.08))
-    toward(p, ease((u - 0.8) / 0.2), wall ? star : f.by === 'umbrella' || f.by === 'grandma' ? { hands: pair(0.8, 0.3, 0.5), coil: 0.4 } : folded)
-    h.low = ease((u - 0.6) / 0.4)
-    if (wall) h.low = 0
-    return h
+  const wall = f.by === 'junk'
+  const u = (t - f.hang) / (f.hit - f.hang)
+  if (f.kind !== 'slip') {
+    // Down a long way he lies back; he yawns just as he goes through Grandma's arms.
+    const lies = ease((t - f.hang) / 0.32)
+    const yawn = missed(f) ? between(t, f.hang + 0.35, passes(f) + 0.35, 0.18) : 0
+    Object.assign(p, mixed(p, lounging(t, yawn), ease((t - f.hang) / 0.3)))
+    // Onto the car he sits down, onto the canvas he lets himself fall.
+    h.roll = mix(h.roll, f.by === 'canvas' ? 1.2 : mix(1.2, 0.5, ease((u - 0.9) / 0.1)), lies) + 0.1 * Math.sin(t * 3)
+    h.yaw = -0.35 * ease(u * 4)
+    toward(p, ease((u - 0.86) / 0.12), f.by === 'canvas' ? star : folded)
+    return
   }
-  if (t < leaves) {
-    const u = (t - hit) / (leaves - hit)
-    if (wall) {
-      toward(p, 1, star)
-      // It hurts for a moment; then he looks at you.
-      toward(p, 1 - ease((t - hit - 0.08) / 0.05), { shut: 1, wide: 0, mouth: 0.9 })
-      Object.assign(h, { roll: 0.12 * ease((u - 0.4) / 0.6), flat: 1, low: 0 })
-      return h
-    }
-    toward(p, 1, f.by === 'canvas' ? star : folded)
-    if (f.by === 'grandma') toward(p, 1, { shut: 0, wide: 0.6, mouth: 0.2 })
-    h.roll = f.by === 'canvas' ? 1.2 : rests
-    h.yaw = long ? -0.35 : 0
-    h.low = 1
-    return h
+  toward(p, ease(u / 0.25), kicking(t))
+  // Head first and round onto his back; whoever tips backwards is nearly there.
+  h.roll = mix(h.roll, wall ? 0 : f.side > 0 ? rests(f) - TAU : rests(f), ease(u * 1.08))
+  toward(p, ease((u - 0.8) / 0.2), wall ? star : f.by === 'umbrella' || f.by === 'grandma' ? { hands: pair(0.8, 0.3, 0.5), coil: 0.4 } : folded)
+  h.low = wall ? 0 : ease((u - 0.6) / 0.4)
+}
+
+/** It has him. */
+function caught(h: Held, f: Fall, t: number) {
+  if (f.by === 'junk') {
+    toward(h.p, 1, star)
+    // It hurts for a moment; then he looks at you, and slides down it.
+    toward(h.p, 1 - ease((t - f.hit - 0.08) / 0.05), { shut: 1, wide: 0, mouth: 0.9 })
+    h.roll = 0.12 * ease(((t - f.hit) / (f.leaves - f.hit) - 0.4) / 0.6)
+    h.flat = 1
+    return
   }
-  if (t < seat) {
-    const u = (t - leaves) / (seat - leaves)
-    h.low = 1 - ease(u / 0.2)
-    if (f.by === 'canvas') {
-      // Up like a wet towel, slowly over, and down with everything kicking.
-      toward(p, 1, star)
-      toward(p, ease(u / 0.12), hanging)
-      toward(p, ease((u - 0.5) / 0.12), kicking(t))
-      h.roll = mix(1.2, 1.35, ease(u / 0.3)) + (TAU - 1.35) * ease((u - 0.38) / 0.5)
-    } else {
-      toward(p, 1, wall ? star : folded)
-      toward(p, ease(u / 0.15), ball)
-      toward(p, ease((u - 0.1) / 0.15), { curl: 0.2, lift: 0.4 })
-      h.roll = wall ? mix(0.12, TAU, ease(u * 1.05)) : mix(rests, TAU * (f.by === 'ox' || f.by === 'grandma' ? 2 : 1), ease(u * 0.95 + 0.02))
-      h.flat = wall ? 1 - ease(u / 0.14) : 0
-    }
-    toward(p, ease((u - 0.8) / 0.18), dizzy(t))
-    h.sits = ease((u - 0.8) / 0.2)
-    h.roll += grade * h.sits
-    return h
+  toward(h.p, 1, f.by === 'canvas' ? star : folded)
+  if (f.by === 'grandma') toward(h.p, 1, { shut: 0, wide: 0.6, mouth: 0.2 })
+  h.roll = rests(f)
+  h.yaw = f.kind === 'slip' ? 0 : -0.35
+  h.low = 1
+}
+
+/** And throws him back. */
+function flung(h: Held, f: Fall, t: number, grade: number) {
+  const { p } = h
+  const wall = f.by === 'junk'
+  const u = (t - f.leaves) / (f.seat - f.leaves)
+  h.low = 1 - ease(u / 0.2)
+  if (f.by === 'canvas') {
+    // Up like a wet towel, slowly over, and down with everything kicking.
+    toward(p, 1, star)
+    toward(p, ease(u / 0.12), hanging)
+    toward(p, ease((u - 0.5) / 0.12), kicking(t))
+    h.roll = mix(1.2, 1.35, ease(u / 0.3)) + (TAU - 1.35) * ease((u - 0.38) / 0.5)
+  } else {
+    toward(p, 1, wall ? star : folded)
+    toward(p, ease(u / 0.15), ball)
+    toward(p, ease((u - 0.1) / 0.15), { curl: 0.2, lift: 0.4 })
+    const turns = f.by === 'ox' || f.by === 'grandma' ? 2 : 1
+    h.roll = wall ? mix(0.12, TAU, ease(u * 1.05)) : mix(rests(f), TAU * turns, ease(u * 0.95 + 0.02))
+    h.flat = wall ? 1 - ease(u / 0.14) : 0
   }
-  // He sits. Then there is a cheese behind him.
+  toward(p, ease((u - 0.8) / 0.18), dizzy(t))
+  h.sits = ease((u - 0.8) / 0.2)
+  h.roll += grade * h.sits
+}
+
+/** He sits. Then there is a cheese behind him. */
+function sat(h: Held, f: Fall, t: number, grade: number) {
+  const { p } = h
   h.roll = grade
   h.sits = 1
   toward(p, 1, dizzy(t))
-  p.coil += 0.7 * Math.sin(Math.PI * clamp((t - seat) / 0.16))
-  if (f.onHead) p.coil += 0.9 * between(t, seat + 0.07, f.scoop, 0.05)
+  p.coil += 0.7 * Math.sin(Math.PI * clamp((t - f.seat) / 0.16))
+  // It comes down on his helmet; or it goes over his head, and he ducks.
+  if (f.onHead) p.coil += 0.9 * between(t, f.seat + 0.07, f.scoop, 0.05)
+  else toward(p, between(t, f.scoop - 0.17, f.scoop - 0.02, 0.05),
+    { roll: -0.3, coil: 0.7, nod: -0.3, lift: 0.3, hands: pair(0.3, 0.02, 0.6) })
   p.coil = clamp(p.coil)
-  // It goes over his head, and he ducks.
-  if (!f.onHead) toward(p, between(t, f.scoop - 0.17, f.scoop - 0.02, 0.05), { roll: -0.3, coil: 0.7, nod: -0.3, lift: 0.3, hands: pair(0.3, 0.02, 0.6) })
   toward(p, ease((t - f.scoop + 0.05) / 0.06), startled)
-  const lands = ease((t - f.last + 0.08) / 0.08)
-  toward(p, lands, { ...standing(), dizzy: 1, coil: 0.5, wide: 0, slip: 0.2 })
+  toward(p, ease((t - f.last + 0.08) / 0.08), { ...standing(), dizzy: 1, coil: 0.5, wide: 0, slip: 0.2 })
+}
+
+function held(s: State, f: Fall): Held {
+  const t = f.time
+  const { tip } = perch(s.lean)
+  const grade = Math.atan(slope(courseOf(s), f.to))
+  const h: Held = { p: standing(), roll: mix(-tip, -0.3 * tip, ease(t / f.hang)), yaw: 0, low: 0, flat: 0, sits: 0 }
+  // He hangs there, and looks at you.
+  toward(h.p, 1, helpless())
+  h.p.feet = pair(0.02, 0.02 - 0.1 * ease(t / 0.1), 0.2)
+  if (t < f.hang) return h
+  if (t < f.hit) goes(h, f, t)
+  else if (t < f.leaves) caught(h, f, t)
+  else if (t < f.seat) flung(h, f, t, grade)
+  else sat(h, f, t, grade)
   return h
 }
 const mixed = (a: Pose, b: Pose, u: number): Pose => {
@@ -186,11 +198,13 @@ export function tumbling(s: State, f: Fall): { foot: Frame; pose: Pose; wheel: F
   const from = atIn(leaning, [0.9 * Math.sin(tip), 0.9 * Math.cos(tip), 0])
   const up = t > f.scoop - 0.05 ? hop(f) : 0
   const at = mix3(from, [o[0], o[1] + up + middle, o[2]], ease(t / 0.24))
-  const lying = within(turned(at, a.turn + h.yaw, over * 0.15 * (1 - ease(t / f.hang)) + h.sits * Math.atan(tilt(courseOf(s), f.to) * STEEP)), turned([0, 0, 0], 0, 0, h.roll))
+  const across = over * 0.15 * (1 - ease(t / f.hang)) + h.sits * Math.atan(tilt(courseOf(s), f.to) * STEEP)
+  const lying = within(turned(at, a.turn + h.yaw, across), turned([0, 0, 0], 0, 0, h.roll))
   const foot = within(lying, turned([0, -middle, 0], 0))
   // Flat as a stamp: thin towards us, larger, and at first larger still.
   const k = 1 + (0.2 + 0.4 * Math.exp(-(t - f.hit) * 16) * Math.cos((t - f.hit) * 40)) * h.flat
-  return { foot: h.flat ? { o: foot.o, x: mul(foot.x, k), y: mul(foot.y, k), z: mul(foot.z, 1 - 0.85 * h.flat) } : foot, pose: h.p, wheel: hub, angle: wheel.angle }
+  const flat = h.flat ? { o: foot.o, x: mul(foot.x, k), y: mul(foot.y, k), z: mul(foot.z, 1 - 0.85 * h.flat) } : foot
+  return { foot: flat, pose: h.p, wheel: hub, angle: wheel.angle }
 }
 /** The canvas has thrown him up the well: the best thing that has happened to him today. */
 function thrown(t: number): Pose {

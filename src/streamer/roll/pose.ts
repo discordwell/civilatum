@@ -87,20 +87,20 @@ function trot(p: Pose, s: State) {
   const swing = Math.cos(s.gait) * stride
   const fast = clamp((v - 3) / 2.2)
   const steep = s.speed > 0.4 ? ease((slope(courseOf(s), s.x) - 0.09) / 0.2) : 0
-  const reach = 0.44 + 0.08 * fast + 0.1 * steep
+  const reach = 0.44 + 0.08 * fast + 0.16 * steep
   for (const i of [0, 1] as const) {
     const side = i * 2 - 1
     const step = swing * side
     const high = Math.max(0, -Math.sin(s.gait) * side) * stride
     p.feet[i] = [step * reach + 0.079 - 0.16 * steep, 0.078 + (0.22 + 0.1 * fast) * high - step * step * 0.092, side * 0.238]
     p.toes[i] = step * 0.47
-    p.hands[i] = [0.43 - step * (0.36 + 0.14 * fast), 0.045 + step * (0.1 + 0.16 * fast) - 0.1 * steep, side * 0.43]
+    p.hands[i] = [0.43 - step * (0.36 + 0.14 * fast), 0.045 + step * (0.1 + 0.16 * fast + 0.3 * steep) - 0.05 * steep, side * 0.43]
   }
   const hop = Math.abs(Math.sin(s.gait)) * stride * (0.115 + 0.03 * fast)
   p.up += Math.sin(s.tick / 17) * 0.025 + hop - 0.05 * steep
-  p.fore = 0.05 * fast + 0.12 * steep
-  p.roll = -stride * 0.16 - 0.1 * fast - 0.26 * steep
-  p.nod += 0.1 * fast + 0.12 * steep
+  p.fore = 0.05 * fast + 0.2 * steep
+  p.roll = -stride * 0.16 - 0.1 * fast - 0.48 * steep
+  p.nod += 0.1 * fast + 0.2 * steep
   p.ears = -0.9 * fast
   p.curl = 1 - 0.62 * fast
   p.lift = -0.25 * fast
@@ -207,7 +207,8 @@ function dancing(p: Pose, age: number) {
   const flip = ([x, y, z]: V3): V3 => [x, y, -z]
   toward(p, ease((age - 0.95) / 0.15), {
     hands: left > 0 ? [flip(low), high] : [flip(high), low], yaw: US - 0.3 * left * hop - spin, hips: US - spin,
-    side: 0.2 * left * hop, up: 0.52 + 0.16 * hop, cock: -0.24 * left * hop, mouth: 0.75, shut: n % 4 > 1 ? 0.85 : 0, wide: n % 4 > 1 ? 0 : 0.4, shell: 0.1 * hop, wag: 1,
+    side: 0.2 * left * hop, up: 0.52 + 0.16 * hop, cock: -0.24 * left * hop, shell: 0.1 * hop, wag: 1,
+    mouth: 0.75, shut: n % 4 > 1 ? 0.85 : 0, wide: n % 4 > 1 ? 0 : 0.4,
     feet: left > 0 ? [[0.1, 0.078, -0.24], [0.16, 0.078 + 0.36 * hop, 0.42]] : [[0.16, 0.078 + 0.36 * hop, -0.42], [0.1, 0.078, 0.24]],
   })
 }
@@ -215,9 +216,9 @@ function dancing(p: Pose, age: number) {
 /** Curled up on top of the cheese; his back goes up and down. `t` is how long already. */
 function asleep(t: number): Pose {
   const breath = 0.5 - 0.5 * Math.cos(t * 1.9)
-  return { ...standing(), up: 0.54 + 0.03 * breath, coil: 0.75 - 0.32 * breath, yaw: -1.15, hips: -1.15, roll: -0.35, turn: -0.35, nod: -0.02, cock: 0.3,
-    slip: -0.16, shell: -0.04, hands: pair(0.62, -0.2, 0.2), feet: pair(0.26, 0.08, 0.36), shut: 1, ears: -0.6, lift: -0.6, curl: 1.15, wag: 0.05,
-    bubble: Math.max(0, breath * (1 - 0.3 * Math.sin(t * 1.9))) }
+  return { ...standing(), up: 0.54 + 0.03 * breath, coil: 0.75 - 0.32 * breath, yaw: -1.15, hips: -1.15, roll: -0.35,
+    turn: -0.35, nod: -0.02, cock: 0.3, slip: -0.16, shell: -0.04, hands: pair(0.62, -0.2, 0.2), feet: pair(0.26, 0.08, 0.36),
+    shut: 1, ears: -0.6, lift: -0.6, curl: 1.15, wag: 0.05, bubble: Math.max(0, breath * (1 - 0.3 * Math.sin(t * 1.9))) }
 }
 /** In the pause he sits down, and there is a crumb. */
 const resting = (t: number): Pose => {
@@ -254,10 +255,9 @@ export function riding(s: State): Pose {
   // Woken at the title: up with a start, and a stretch of nothing.
   const up = (s.tick - s.woke) / 60
   if (up < 0.6) {
-    const late = asleep(0)
-    toward(p, 1 - ease(up / 0.12), { ...late, bubble: 0 })
-    toward(p, between(up, 0.04, 0.5, 0.1), { yaw: -1.35, turn: -0.3, nod: 0.2, wide: 1, ears: 1, mouth: 0.4, up: 0.54 + 0.4 * Math.sin(Math.PI * clamp(up / 0.4)), shell: 0.25,
-      hands: pair(0.25, 0.7, 0.8), curl: 0, lift: 1.4 })
+    toward(p, 1 - ease(up / 0.12), { ...asleep(0), bubble: 0 })
+    toward(p, between(up, 0.04, 0.5, 0.1), { up: 0.54 + 0.4 * Math.sin(Math.PI * clamp(up / 0.4)), yaw: -1.35, turn: -0.3, nod: 0.2,
+      wide: 1, ears: 1, mouth: 0.4, shell: 0.25, hands: pair(0.25, 0.7, 0.8), curl: 0, lift: 1.4 })
   }
   // Just back on it, he still sees stars.
   toward(p, 1 - ease((s.tick - s.reset - 8) / 22), { dizzy: 1, cock: 0.3 * Math.sin((s.tick - s.reset) / 5), slip: 0.2 })

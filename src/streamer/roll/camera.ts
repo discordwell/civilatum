@@ -88,9 +88,11 @@ function falling(c: Course, s: State, f: Fall, { calm, aspect, small }: View): A
     const met = passes(f)
     const [her, low] = [along(f.mouse, met), along(f.mouse, f.hit)]
     const by: Aim = { ...seen(met, 0), size: SIZE.slip, y: 0 }
-    const all: Aim = small ? seen(t + 0.2, 0.5) : { ...by, at: [mix(her.turn, low.turn, 0.5), mix(her.out, low.out, 0.5), mix(her.up, low.up, 0.5)], size: SIZE.well, y: 0.04 }
+    const all: Aim = small ? seen(t + 0.2, 0.5) : { ...by, size: SIZE.well, y: 0.04,
+      at: [mix(her.turn, low.turn, 0.5), mix(her.out, low.out, 0.5), mix(her.up, low.up, 0.5)] }
     if (calm && t < f.hit) return t < met + 0.42 ? by : seen(f.hit, 0.2)
-    if (!calm && t < f.leaves + 0.1) return blend(blend(blend(start, seen(Math.min(met, t + 0.1), 0), ease(t / 0.4)), by, ease((t - met + 0.4) / 0.4)), all, ease((t - met - 0.31) / 0.4))
+    const goes = blend(start, seen(Math.min(met, t + 0.1), 0), ease(t / 0.4))
+    if (!calm && t < f.leaves + 0.1) return blend(blend(goes, by, ease((t - met + 0.4) / 0.4)), all, ease((t - met - 0.31) / 0.4))
     if (!calm) return blend(blend(all, seen(t + 0.1, closer), ease((t - f.leaves - 0.1) / 0.6)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
   }
   const opens = Math.min(ease((t - f.hit + 0.62) / 0.5), closer)
@@ -119,7 +121,10 @@ function wanted(s: State, view: View): Want {
 const blow = (age: number, hard: number) => age < 0 || age > 0.5 ? 0 : hard * Math.exp(-age * 13) * Math.cos(age * 46)
 function jolt(s: State) {
   const f = s.fall
-  if (f) return blow(f.time - f.hit, f.by === 'canvas' ? 0.085 : f.by === 'car' ? 0.075 : f.by === 'void' ? 0 : 0.05) + blow(f.time - f.seat, 0.022) + blow(f.time - f.scoop + 0.03, 0.03)
+  if (f) {
+    const hard = f.by === 'canvas' ? 0.085 : f.by === 'car' ? 0.075 : f.by === 'void' ? 0 : 0.05
+    return blow(f.time - f.hit, hard) + blow(f.time - f.seat, 0.022) + blow(f.time - f.scoop + 0.03, 0.03)
+  }
   const landed = s.landed === s.reset ? 0 : 0.045
   return blow((s.tick - s.landed) / 60, landed) + blow((s.tick - s.thud) / 60, 0.009) + blow((s.tick - s.stopped) / 60, 0.03)
 }

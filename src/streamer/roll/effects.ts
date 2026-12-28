@@ -133,7 +133,8 @@ export function accents(m: Sink, s: State) {
     const u = clamp((f.time - f.hit) / 0.24)
     const w = Math.sin(u * Math.PI)
     if (w > 0.001 && !river && f.by !== 'grandma') {
-      const hit = turned(spotAt([p.turn, p.out - (f.by === 'junk' ? 0.5 : 0.95), p.up + (f.by === 'junk' ? 1.1 : 0.5)]), p.turn - (f.by === 'junk' ? 0 : 0.39), f.by === 'junk' ? 0 : -0.32)
+      const wall = f.by === 'junk'
+      const hit = turned(spotAt([p.turn, p.out - (wall ? 0.5 : 0.95), p.up + (wall ? 1.1 : 0.5)]), p.turn - (wall ? 0 : 0.39), wall ? 0 : -0.32)
       const big = f.kind === 'slip' ? 1 : 1.5
       sparkle(m, at(hit, [0, 0, 0.14]), 1.96 * w * big, 0xff9f1a, 13)
       sparkle(m, at(hit, [0, 0, 0.19]), 1.67 * w * big, milk, 13)

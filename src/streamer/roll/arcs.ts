@@ -109,8 +109,8 @@ export function plan(c: Course, s: State, f: Fall) {
   f.seat = home2.t1
   f.scoop = f.seat + rests
   f.last = f.scoop + rolls
-  f.mouse = [stay(0, hang, top, hung, f.by === 'void' ? 0 : 0.2), off, ...(gone ? [stay(f.hit, f.leaves, low, again, -give.deep)] : []), home2, stay(f.seat, f.scoop, home),
-    stay(f.scoop, f.last, home, f.by === 'void' ? home : end)]
+  f.mouse = [stay(0, hang, top, hung, f.by === 'void' ? 0 : 0.2), off, stay(f.hit, f.leaves, low, again, -give.deep), home2,
+    stay(f.seat, f.scoop, home), stay(f.scoop, f.last, home, f.by === 'void' ? home : end)]
   f.wheel = wheels(c, f, at, low, end, near, g)
 }
 
