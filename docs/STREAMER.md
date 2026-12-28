@@ -255,7 +255,8 @@ The live screen is one desk at the size of the browser window, right from 1000x6
   game a still picture, the mail a closed envelope. Your own game's says when it is new, how much of it is built, and near
   the end how many of its features are stamped. With more things the games and the mail share a place, and with three
   terminals they fold into small squares. The mail opens there as a letter; a terminal that asks beside it is a whole
-  card. On day 1 the line that teaches has it, and after the lessons the stream.
+  card. On day 1 the line that teaches has it, and after the lessons the stream, or the games
+  while none is on it.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
   camera, the sound and the clock.

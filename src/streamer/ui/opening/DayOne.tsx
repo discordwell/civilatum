@@ -2,6 +2,7 @@
 // desk of every other day, with nothing on it yet but those two; under the stream, the one thing to learn now.
 import { useEffect, useLayoutEffect } from 'react'
 import { playedBefore, rememberPlayed, useChannel } from '../../identity/record'
+import { isGamePane, shownOn } from '../../sim/systems/desk'
 import { LESSONS, allLearned, lessonOf, lessonsOver } from '../../sim/systems/intro'
 import type { GameState } from '../../sim/types'
 import { Desk } from '../desk/Desk'
@@ -23,12 +24,13 @@ export function DayOne({ s }: { s: GameState }) {
   const live = s.clock.phase === 'live'
   const alt = useAlt(live && !s.clock.paused)
   const lesson = lessonOf(s)
-  // Once everything is said, the game takes the line's room.
+  // Once everything is said, the game takes the line's room. Off the stream, it waits there.
   const over = live && lessonsOver(s)
+  const playing = shownOn(s.desk).some(isGamePane)
   useLayoutEffect(() => {
-    fillDesk(over)
+    fillDesk(over && playing)
     return () => fillDesk(false)
-  }, [over])
+  }, [over && playing])
   const goLive = (): void => act({ type: 'clock/goLive' })
   const { className, style } = dress(s)
   return (
@@ -37,7 +39,7 @@ export function DayOne({ s }: { s: GameState }) {
         s={s}
         bar={<Bar s={s} />}
         alt={alt}
-        under={live ? <Lesson s={s} /> : <span />}
+        under={!live ? <span /> : over && !playing ? undefined : <Lesson s={s} />}
         over={!live && <SetUp onReady={goLive} />}
       />
     </div>

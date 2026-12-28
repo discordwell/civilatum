@@ -3,6 +3,7 @@
 // fold into small squares. The mail opens here as a letter, one at a time.
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { MOUSE_FEATURES, TIERS } from '../../builds'
+import { dayOne } from '../../sim/dayOne'
 import { TOTAL_POINTS, publishable, unstamped } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
@@ -158,7 +159,8 @@ function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: P
 }
 
 export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
-  const row = rowOf(s.desk)
+  // No mail comes on day 1.
+  const row = rowOf(s.desk).filter((p) => p !== 'inbox' || !dayOne(s))
   const loud = loudOf(s)
   const item = (p: PaneId) => <Item key={p} s={s} pane={p} loud={loud} onLift={onLift} />
   if (letterOpen(s.desk))
