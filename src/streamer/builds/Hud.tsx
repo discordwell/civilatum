@@ -280,8 +280,8 @@ const PICTURES: Record<string, string> = {
   dog: 'M3 7h18v13H3zM7 7v13M12 7v13M17 7v13M9 7V4h6v3',
 }
 
-function Thing({ id }: { id: string }) {
-  const d = cargoDef(id)!
+/** A thing in the trunk: its picture, and its name where there is room for it (the panel says what is in hand). */
+function Thing({ id, w, h }: { id: string; w: number; h: number }) {
   const picture = PICTURES[id]
   return (
     <>
@@ -290,7 +290,7 @@ function Thing({ id }: { id: string }) {
           <path d={picture} />
         </svg>
       )}
-      {d.w * d.h > 1 && <span>{d.name}</span>}
+      {(!picture || (w > 1 && h > 1)) && <span>{cargoDef(id)!.name}</span>}
     </>
   )
 }
@@ -332,7 +332,7 @@ function PackingGrid({ s }: { s: DriveState }) {
               style={{ ...cell(it.x, it.y, it.w, it.h), background: rgb(d.color) }}
               {...gives(d.gives === 'person' ? ['familyInTrunk'] : [])}
             >
-              <Thing id={it.id} />
+              <Thing id={it.id} w={it.w} h={it.h} />
             </div>
           )
         })}
@@ -341,7 +341,7 @@ function PackingGrid({ s }: { s: DriveState }) {
             className={`bv-pack-item bv-ghost ${ok ? '' : 'bv-bad'}`}
             style={{ ...cell(p.cursor.x, p.cursor.y, item.w, item.h), background: rgb(cargoDef(item.id)!.color) }}
           >
-            <Thing id={item.id} />
+            <Thing id={item.id} w={item.w} h={item.h} />
           </div>
         )}
       </div>

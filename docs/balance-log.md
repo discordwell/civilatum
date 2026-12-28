@@ -11,6 +11,35 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-27: Streamer Mode, the mouse: nine tiers, and the car games deleted on the way
+
+- **What**: `TIERS` is nine, at 0, 300, 700, 1,200, 2,000, 3,000, 4,700, 7,200 and 10,000 points (seven, at 0, 300, 1,000, 2,500,
+  4,500, 7,000 and 10,000), and `FEATURES` sixteen. `AGENTS.pointsPerSec` has an entry for each at the speeds the old tiers had
+  at the same points: 1.25, 1.25, 1.25, 1.5, 1.5, 2, 2.25, 2.5, 2.5. At 4,700 points what was left to build of the car games
+  counts as built, their bugs close, and publishing needs the eight stamps of the mouse's features, not fifteen. A mail that
+  waited for a tier waits for the one at the same points; the milestone bonus pays from tier 4 (`minTier`), five times a run as
+  before. New moments in a playtest: a fall weighs 2 to 5 by its metres (`FALLS` in `builds/mouse.ts`: 3, 4.5, 6) and lifts
+  interest by that at once, a save 2, a jump on the thunk 3.
+- **Why**: (user, 2026-12-27) "let's make the final game like that; we can keep the car games as a prototype".
+- **Expect**: a new build to show nearly every day. The same day to publish, once the mouse has its bugs: today its engine
+  shows three of the sixteen, so the last playtests find nothing and a run ends up to a day sooner (one weak seed, two).
+- **Measured** (`streamer-season.ts`, seeds 1 to 3, the day published; the tail is live seconds from the last point to
+  publishing):
+
+  | Profile | Before | Now | With all sixteen bugs on |
+  |---|---|---|---|
+  | best | 6, 6, 6 | 5, 6, 5 | 6, 6, 6 |
+  | expert | 6, 7, 7 | 6, 6, 6 | 7, 7, 6 |
+  | keys | 8, 8, 8 | 8, 8, 8 | 8, 8, 9 |
+  | person | 9, 9, 9 | 8, 9, 9 | 9, 9, 9 |
+  | brute | 11, 11, 11 | 12, 11, 11 | 12, 12, 12 |
+  | weak | 12, 11, 12 | 12, 11, 10 | 11, 11, 11 |
+  | tail | 259-773 s | 51-319 s | 128-410 s |
+
+  The third column is the proof that the missing bugs are the whole of it (every bug declared, counted as on screen while it
+  is on), so no number was turned to make up for them.
+- **What happened**:
+
 ## 2026-12-27: Civilatum, a Patreon
 
 - **What**: two researches at Closed Beta. Patreon Page ($60, 45 units) pays $12 a night. Boost My Patreon ($160, 90 units) lets

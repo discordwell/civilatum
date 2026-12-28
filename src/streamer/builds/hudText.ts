@@ -175,7 +175,8 @@ export function testClock(s: TestState): { big: string; small: string; low: bool
     return { big: 'Goal reached', small: `${kept}. ${c ? ends : 'Esc ends the test'}`, low: false }
   }
   const left = Math.max(0, Math.ceil(configOf(s).seconds - driveTime(s) - 1e-6))
-  return { big: on(s, 'timerHours') ? inHours(left) : String(left), small: 's left', low: left <= 10 }
+  const hours = on(s, 'timerHours')
+  return { big: hours ? inHours(left) : String(left), small: hours ? 'left' : 's left', low: left <= 10 }
 }
 
 /** Metres to the next stop, or null past the last one. */

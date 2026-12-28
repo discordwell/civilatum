@@ -17,8 +17,8 @@ export const COVER = { 'data-cover': '' }
 
 /**
  * The playtest's own clock, on every build and apart from the build's HUD: the seconds its cap leaves, top centre over
- * the sky (under the mirror on Last Exit), red for the last ten and in hours while timerHours is on; once the goal is reached, that the stamps are kept and
- * what Esc does. play3-first: a new player's first test ended on a 30 s cap he could not see, having driven past the
+ * the sky (under the mirror on Last Exit), red for the last ten and in hours while timerHours is on; once the goal is
+ * reached, that the stamps are kept and what Esc does. play3-first: a new player's first test ended on a 30 s cap he could not see, having driven past the
  * green pad; play3-season: nothing said a reached goal was safe.
  */
 export function TestClock({ s }: { s: TestState }) {
@@ -32,7 +32,11 @@ export function TestClock({ s }: { s: TestState }) {
     )
   }
   return (
-    <div className={`bv-left${c.low ? ' bv-left-low' : ''}`} {...COVER} {...gives(on(s, 'timerHours') ? ['timerHours'] : [])}>
+    <div
+      className={`bv-left${c.low ? ' bv-left-low' : ''}${on(s, 'timerHours') ? ' bv-left-hours' : ''}`}
+      {...COVER}
+      {...gives(on(s, 'timerHours') ? ['timerHours'] : [])}
+    >
       <b>{c.big}</b> {c.small}
     </div>
   )

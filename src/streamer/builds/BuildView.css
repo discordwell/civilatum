@@ -380,8 +380,9 @@
 /* A dark plate under the readout, so it reads over a white cloud or the storm's flash: verify-builds-w2-r3 found
    a falling cloud behind the white type made "m from home" unreadable. The plate's padding sits outside the 2% margin,
    so the type stays where the mirror's sums (picture.ts mirrorRect) expect it.
-   Every panel the engine counts as cover (Hud.tsx COVER: this plate, the gauges, the family's names, the toasts) is 0.9 dark, so what it covers is hidden: at 0.55 a fallen cloud under the gauges showed through as a
-   white smudge that B was told was not there (verify-builds2-w3e-r1). */
+   Every panel the engine counts as cover (Overlays.tsx COVER: this plate, the gauges, the family's names, the toasts)
+   is dark, so what it covers is hidden: at 0.55 a fallen cloud under the gauges showed through as a white smudge that B
+   was told was not there (verify-builds2-w3e-r1). */
 .bv-exit-dist {
   position: absolute;
   left: calc(2% - 0.2em);
@@ -466,6 +467,9 @@
 }
 .bv-left-low b {
   color: #ff6b5e;
+}
+.bv-left-hours b {
+  font-size: 1em;
 }
 /* The goal reached, or a filed bug holding the car: what is kept and what Esc does, within the clock's lane. */
 .bv-left-done {
