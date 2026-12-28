@@ -1,6 +1,6 @@
 // The builds' HUD at the Roblox window's on-stream size, checked in headless Chrome: every run of text a player reads
 // is set at the HUD's smallest size or more (12 px at 590x400, 3% of the window's height, BuildView.css --u), no two
-// HUD blocks overlap, no text runs off the panel it is written on, nothing sits in the facecam's corner, past the window's edge or
+// HUD blocks overlap, no text runs off the panel it is written on, nothing sits past the window's edge or
 // in the strip a window keeps for its own controls (floor=38, the Roblox window's Report a bug and Stop), and every panel
 // the bug check counts as cover (data-cover) is opaque.
 // Each case opens the part page, lets the bot play (or scripts a moment: packing, a pause just after a toast), and
@@ -13,13 +13,11 @@ import { chromium } from 'playwright-core'
 const base = process.argv[2] ?? 'http://localhost:5446/'
 const [W, H] = (process.argv[3] ?? '590x400').split('x').map(Number)
 const only = process.argv[4] ?? ''
-/** The facecam may sit over the window's top-right corner (look.md, the cam corner). */
-const CAM = { w: 228, h: 200 }
-const MIN_PX = Math.min(18, Math.max(10, 0.03 * H))
+const MIN_PX = Math.min(18, Math.max(12, 0.03 * H))
 
 // The HUD's blocks: each is one thing to read, and no two may overlap. A block may hold another (Last Exit's clock sits
 // in its distance block). The HONK and WOOF bubble is not one: it rides on the car, which goes wherever it is driven,
-// under the HUD; it is checked for size, the cam corner and the window's edge like all text.
+// under the HUD; it is checked for size and the window's edge like all text.
 const BLOCKS = [
   '.bv-debug',
   '.bv-rally',
@@ -134,7 +132,6 @@ async function runCase(c) {
           if (px < MIN_PX - 0.05) problems.push(`small: "${text}" ${px.toFixed(1)} px`)
           const x = b.left - win.left
           const y = b.top - win.top
-          if (x + b.width > win.width - CAM.w && y < CAM.h) problems.push(`cam corner: "${text}"`)
           if (x < -1 || y < -1 || x + b.width > win.width + 1 || y + b.height > win.height + 1) problems.push(`clipped: "${text}"`)
           if (floor > 0 && y + b.height > win.height - floor + 1) problems.push(`in the floor: "${text}"`)
           // Across, inside the panel it is written on: the packing panel's key hints ran past its right edge

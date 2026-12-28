@@ -6,7 +6,7 @@
 //                                              [--bugs cloudsFall,...] [--size 590x400] [--cover x,y,w,h] [--quiet]
 //
 // --size is the window the playtests are drawn in, which the engine reckons in too. --cover puts the facecam over the
-// picture, in that window's pixels (the desk's cam corner at 590x400 is 362,0,228,200).
+// picture, in that window's pixels (your face at the right of 590x400 is 439,213,151,187).
 // Sets: each bug alone, every bug of the build at once, two halves, and every bug under a wild driver. --bugs keeps the
 // playtests with one of those bugs and reports only those. --quiet prints the summary only. Exit code 1 when any tick
 // disagrees, but for the one-tick rule (agree.ts): a disagreement on one tick alone, on which B gives the answer the

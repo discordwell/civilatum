@@ -27,7 +27,7 @@ import {
 import { FEATURES } from './ladder'
 import { canPlace, currentItem } from './packing'
 import { playtestReport } from './playtest'
-import { CAM_CORNER, project } from './picture'
+import { project } from './picture'
 import { stormNear } from './run'
 import type { BugId, DriveState, Passenger } from './types'
 
@@ -338,13 +338,12 @@ function Bubble({ s, camera, canvas }: { s: DriveState; camera: Camera | null; c
   if (!word || !camera || !canvas) return null
   const c = s.car.pos
   // A car at the edge of the picture (or past it, or behind the camera: the horn is heard there too) honks from just
-  // inside the edge, above the bottom row of gauges and names, and left of the cam corner. The engine counts hornStuck
+  // inside the edge, above the bottom row of gauges and names. The engine counts hornStuck
   // whenever the bubble says HONK (hudText.ts bubbleWord), so it is always drawn then.
   const at = project(camera, canvas.width, canvas.height, [c[0], c[1] + 1.8, c[2]]) ?? [canvas.width / 2, canvas.height]
   const w = canvas.width
   const top = Math.min(Math.max(at[1], canvas.height * 0.1), canvas.height * 0.74)
-  const right = top < CAM_CORNER.h + 30 ? w - CAM_CORNER.w - 30 : w * 0.93
-  const left = Math.min(Math.max(at[0], w * 0.07), right)
+  const left = Math.min(Math.max(at[0], w * 0.07), w * 0.93)
   return (
     <div className="bv-honk" style={{ left, top }} {...gives(word === 'HONK' ? (on(s, 'hornStuck') ? ['hornStuck'] : []) : ['dogDriving'])}>
       {word}

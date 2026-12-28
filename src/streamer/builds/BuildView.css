@@ -1,8 +1,7 @@
 /* The Roblox window's game. Each build's HUD has its own look, in that build's state of finish. Everything scales
    with the window through container units, from a 4x3-cell pane to the 7x5 late one. --u is the smallest type any
    text is set in: 12 px at the on-stream size, about 590x400 (layout.check.mjs measures it), 3% of the window's
-   height above and below it. Small labels are told apart by weight, case and colour, not by size. The facecam may sit over the top-right
-   228x200 px (look.md, the cam corner), so what must be read is left of it or below it.
+   height above and below it. Small labels are told apart by weight, case and colour, not by size.
 
    Each thing to read has its own lane, so none covers another: the build's readout top left (and Last Exit's mirror
    top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, the family's
@@ -26,12 +25,10 @@
   font-family: 'Archivo Variable', system-ui, sans-serif;
   color: #fff;
   --u: clamp(12px, 3cqh, 18px);
-  --cam-w: 228px;
-  --cam-h: 200px;
-  /* The top centre between the build's readout and the cam corner: Last Exit's mirror (picture.ts mirrorRect has the
-     same sums) and the playtest's clock are centred in it. */
-  --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
-  --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));
+  /* The top centre, right of the build's readout: Last Exit's mirror (picture.ts mirrorRect has the same sums), with the
+     playtest's clock under it. */
+  --mx: max(36%, calc(2% + 15 * var(--u)));
+  --mw: min(28%, calc(100% - 8px - var(--mx)));
   /* Where the build's top-left readout ends: the playtest's clock keeps right of it. */
   --lane: calc(2% + 15 * var(--u));
 }
@@ -99,11 +96,11 @@
   left: 1.2%;
   top: 1.5%;
   margin: 0;
-  max-width: min(calc(100% - var(--cam-w) - 2.4%), calc((var(--lane) + 100% - var(--cam-w) - 8px) / 2 - 3.8em - 1.2%));
+  max-width: calc((var(--lane) + 100% - 8px) / 2 - 3.8em - 1.2%);
   font: 600 var(--u) / 1.3 'Courier New', ui-monospace, monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
-  /* Full float precision is the joke; a long line wraps short of the playtest's clock (.bv-left) and the cam corner. */
+  /* Full float precision is the joke; a long line wraps short of the playtest's clock (.bv-left). */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -430,7 +427,7 @@
 .bv-exit-sub span {
   opacity: 0.8;
 }
-/* Under the mirror, which picture.ts keeps left of the cam corner and right of the distance readout: its sums. */
+/* Under the mirror, which picture.ts keeps right of the distance readout: its sums. */
 .bv-rearcam {
   position: absolute;
   left: calc(var(--mx) + var(--mw) / 2);
@@ -444,13 +441,11 @@
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 0 0.2em #000, 0 0 0.45em rgba(0, 0, 0, 0.8), 0.06em 0.06em 0 #000;
 }
-/* The playtest's clock (Hud.tsx TestClock): centred over the sky between the build's readout (--lane)
-   and the cam corner, and on Last Exit under the mirror's label. It is the window's clock, not the build's, so it
-   wears the window's own plate, the same on every build. A window too small to have that lane (at 4x3 cells, 371 px,
-   the cam corner alone is 228) gives it 10em right of the readout, over the cam corner's sky: there the lane came to
-   nothing, and the clock and its goal and held words stood in a 30 px column over the picture (verify-playtest-w3k-r1). */
+/* The playtest's clock (Hud.tsx TestClock): centred over the sky right of the build's readout (--lane), and on Last Exit
+   under the mirror's label. It is the window's clock, not the build's, so it wears the window's own plate, the same on
+   every build. A window too narrow for that lane has it under the readout. */
 .bv-left {
-  --room: max(calc(100% - var(--cam-w) - 8px - var(--lane)), min(10em, calc(100% - var(--lane) - 8px)));
+  --room: calc(100% - var(--lane) - 8px);
   position: absolute;
   left: calc(var(--lane) + var(--room) / 2);
   top: 2.5%;
@@ -502,8 +497,8 @@
 }
 .bv-lastExitBeta .bv-left,
 .bv-lastExit .bv-left {
-  --room: max(var(--mw), min(10em, calc(100% - var(--mx) - 8px)));
-  left: calc(var(--mx) + var(--room) / 2);
+  --room: calc(100% - var(--mx) - 8px);
+  left: calc(var(--mx) + var(--mw) / 2);
   top: calc(16% + 1.8em);
 }
 /* Trail West's route card is wider than the other readouts. */
@@ -514,6 +509,20 @@
 .bv-lastExitBeta[data-phase='drive'] .bv-toasts,
 .bv-lastExit[data-phase='drive'] .bv-toasts {
   top: max(25%, 8.4em, calc(16% + 4.6em));
+}
+@container (max-width: 30em) {
+  .bv .bv-left {
+    --room: 96%;
+    left: 2%;
+    top: 7.8em;
+    transform: none;
+  }
+  .bv[data-phase='drive'] .bv-toasts {
+    top: max(25%, 10.4em);
+  }
+  .bv-rearcam {
+    display: none;
+  }
 }
 .bv-exit-gauges {
   position: absolute;
@@ -633,7 +642,6 @@
 .bv-title {
   position: absolute;
   inset: 0;
-  padding-right: var(--cam-w);
   display: grid;
   place-content: center;
   justify-items: center;
@@ -671,7 +679,7 @@
   position: absolute;
   inset: 0;
   /* Under the toasts' lane, so a toast up when P was pressed stays readable through the pause. */
-  padding: 47cqh var(--cam-w) 0 0;
+  padding-top: 47cqh;
   display: grid;
   align-content: start;
   justify-items: center;
@@ -688,12 +696,12 @@
 
 /* ---- stop cards */
 /* Above the bottom row (Trail West's supplies and faces, 4.6u; Last Exit's gauges, 7.2u), so the gauges and a line
-   said as the card opens stay readable under it, below the toasts' lane, and left of the cam corner. */
+   said as the card opens stay readable under it, and below the toasts' lane. */
 .bv-card {
   position: absolute;
   left: calc(2% + var(--face-l, 0px));
   bottom: calc(3% + var(--floor, 0px) + 4.6em);
-  width: min(30em, calc(96% - max(var(--cam-w), var(--face-l, 0px) + var(--face-r, 0px))));
+  width: min(30em, calc(96% - var(--face-l, 0px) - var(--face-r, 0px)));
   box-sizing: border-box;
   padding: 0.8em 1em 0.9em;
   border-radius: 0.5em;
@@ -900,11 +908,11 @@
   color: #ffd15c;
   margin-right: 0.3em;
 }
-/* Under the build's readout (which ends above 25%, 8.4u on a short window) and left of the cam corner. */
+/* Under the build's readout (which ends above 25%, 8.4u on a short window). */
 .bv-toasts {
   position: absolute;
   left: 2%;
-  right: var(--cam-w);
+  right: 2%;
   top: max(25%, 8.4em);
   display: grid;
   justify-items: center;
@@ -990,7 +998,7 @@
 .bv-stuck {
   position: absolute;
   left: 2%;
-  right: var(--cam-w);
+  right: 2%;
   top: 45%;
   display: grid;
   justify-items: center;
@@ -1011,23 +1019,29 @@
 }
 
 /* Half a stream with your face in a corner has no room for the family beside the gauges: they stand in a line over them,
-   and what they say and the stop card over that. */
+   and what they say and the stop card over that. The release's gauges have a row more. */
+.bv {
+  --gauges: 5.2em;
+}
+.bv-lastExit {
+  --gauges: 6.7em;
+}
 @container (max-width: 640px) {
   .bv-exit-family,
   .bv-faces {
     left: calc(2% + var(--face-l, 0px));
     right: auto;
-    bottom: calc(3% + var(--floor, 0px) + 5.2em);
+    bottom: calc(3% + var(--floor, 0px) + var(--gauges));
   }
   .bv-subtitle {
     left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
-    bottom: calc(3% + var(--floor, 0px) + 7.4em);
+    bottom: calc(3% + var(--floor, 0px) + var(--gauges) + 2.2em);
     max-width: calc(96% - 1.4em - var(--face-l, 0px) - var(--face-r, 0px));
   }
   .bv-trailWest .bv-card,
   .bv-lastExitBeta .bv-card,
   .bv-lastExit .bv-card {
-    bottom: calc(3% + var(--floor, 0px) + 9.4em);
+    bottom: calc(3% + var(--floor, 0px) + var(--gauges) + 4.2em);
   }
 }
 

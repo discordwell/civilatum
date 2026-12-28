@@ -19,21 +19,15 @@ import { LOT, PLATE, WATER_Y, riverDepth, roadX, terrainHeight } from './world'
  */
 export const PICTURE: Screen = { w: 590, h: 400, covers: [] }
 
-/** The cam corner the facecam may cover, top right (look.md); BuildView.css has it as --cam-w and --cam-h. */
-export const CAM_CORNER = { w: 228, h: 200 }
-
 /**
- * Where the rear-view mirror sits in a w x h picture, in CSS pixels from the top left: top centre, kept left of the cam
- * corner (228 px wide) that the facecam may cover. On a small window it moves left, but not over the distance readout
- * top left (15u wide, u the HUD's type size, BuildView.css --u), and narrows instead. BuildView.css .bv-rearcam
- * centres its label under it by the same sums.
+ * Where the rear-view mirror sits in a w x h picture, in CSS pixels from the top left: top centre. On a small window it
+ * moves right of the distance readout top left (15u wide, u the HUD's type size, BuildView.css --u), and narrows.
+ * BuildView.css .bv-rearcam centres its label under it by the same sums.
  */
 export function mirrorRect(w: number, h: number): { x: number; y: number; w: number; h: number } {
   const u = Math.min(18, Math.max(12, 0.03 * h))
-  const fit = w - CAM_CORNER.w - 8
-  const mx = Math.round(Math.max(Math.min((w - w * 0.28) / 2, fit - w * 0.28), w * 0.02 + 15 * u))
-  const mw = Math.round(Math.min(w * 0.28, fit - mx))
-  return { x: mx, y: Math.round(h * 0.03), w: mw, h: Math.round(h * 0.13) }
+  const mx = Math.round(Math.max(w * 0.36, w * 0.02 + 15 * u))
+  return { x: mx, y: Math.round(h * 0.03), w: Math.round(Math.min(w * 0.28, w - 8 - mx)), h: Math.round(h * 0.13) }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
