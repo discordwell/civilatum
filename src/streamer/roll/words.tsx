@@ -248,6 +248,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
               const behind = over ? him.x + him.w + w / 2 : him.x - w / 2
               // In a jump he comes up into whatever stands over him.
               const up = s.jumping && s.vy > 0 && !over ? 1.4 * metre : 0
+              const ahead = over ? him.x - him.w * 0.15 - room.w : him.x + him.w * 1.15
               said.off = best(
                 s.fall ? everywhere(room) : [
                   [at.x - w * 0.2, at.y + h * 0.75],
@@ -264,7 +265,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
                   ...seen,
                   ...(m.stands && m.number ? [[m.number, 10] as const] : []),
                   [{ ...him, y: him.y - up, h: up }, 12],
-                  [{ x: over ? him.x - him.w * 0.15 - room.w : him.x + him.w * 1.15, y: 0, w: room.w, h: room.h }, 2],
+                  [{ x: ahead, y: 0, w: room.w, h: room.h }, s.fall ? 0 : 2],
                 ],
                 { goes, near: s.fall ? middle : undefined },
               )

@@ -42,7 +42,7 @@ export function seat({ w, h, face }: Room): { x: number; y: number; size: number
 
 /** All over the picture. */
 export const everywhere = ({ w, h }: Room) =>
-  Array.from({ length: 77 }, (_, i): [number, number] => [((i % 7) / 6) * w, (Math.floor(i / 7) / 10) * h])
+  Array.from({ length: 143 }, (_, i): [number, number] => [((i % 13) / 12) * w, (Math.floor(i / 13) / 10) * h])
 
 /**
  * The first of these places for the middle of a word where the least is hidden, all of it in the picture. `goes`: how far
