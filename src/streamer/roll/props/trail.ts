@@ -1,0 +1,135 @@
+import { along, atIn, box, cross, hex, mul, sub, tube, unit, WORLD, type Sink, type V3,
+  type Frame } from '../../deadwatch/ending/mesh'
+import { at, block, gold, honey, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, tri,
+  wheat, white } from './kit'
+
+export function plank(s: Sink, f = WORLD) {
+  block(s, at(f, [0, 0.12, 0]), [1.5, 0.12, 0.45], honey, 0.04)
+  for (const sign of sides) {
+    lathe(s, at(f, [1.24 * sign, 0.24, 0]), [[0, 0.074], [0.03, 0.074]], ink, 6, 0, 'top')
+    for (const i of [0, 1]) {
+      const p = (x: number, z: number) => atIn(f, [sign * x, 0.242, sign * (0.22 + z - i * 0.32)])
+      tri(s, p(-0.56 + i * 0.72, 0.09), p(1.46, -0.04), p(1.46, 0.035), f.y, i ? oak : wheat)
+    }
+  }
+}
+
+export function barrel(s: Sink, f = WORLD) {
+  lathe(s, f, [[0, 0.71], [0.17, 0.78, ink], [0.36, 0.85], [0.96, 0.93], [1.56, 0.85, ink],
+    [1.75, 0.78], [1.92, 0.71, oak]], honey, 10)
+  lathe(s, at(f, [0.33, 1.92, 0]), [[0, 0.125], [0.08, 0.13]], wheat, 5, 0, 'top')
+}
+
+export function wagonWheel(s: Sink, f = WORLD) {
+  const hub = at(f, [0, 1.2, 0])
+  const ax = at(hub, [0, 0, 0], 0, tau / 4)
+  lathe(s, ax, [[-0.12, 1.2], [0.12, 1.2, honey], [0.12, 0.98], [-0.12, 0.98, honey]], oak, 12, 0, 'loop')
+  for (let i = 0; i < 3; i++)
+    box(s, at(hub, [0, 0, 0], 0, 0, Math.PI * i / 3), [1.05, 0.075, 0.07], wheat)
+  lathe(s, ax, [[-0.18, 0.26], [0.18, 0.26, gold]], red, 5)
+}
+
+// Four stretched bays, with the target painted on the fabric. Apex 5.05 - 1.35 * sag.
+export function coveredWagon(s: Sink, f = WORLD, sag = 0) {
+  block(s, at(f, [0, 1.9, 0]), [4.27, 0.76, 1.83], oak, 0.13)
+  for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.19, oak)
+  for (const side of sides) {
+    for (const x of [-2.88, 2.88]) wagonWheel(s, at(f, [x, 0, side * 2.12]))
+    for (const i of [0, 1, 2])
+      box(s, at(f, [0, 1.62 + i * 0.46, side * 1.84]), [4.35, 0.208, 0.061], i === 1 ? honey : wheat)
+    for (const x of [-4.14, -2.05, 0, 2.05, 4.14]) {
+      box(s, at(f, [x, 2.05, side * 1.91]), [0.126, 0.824, 0.115], oak)
+      for (const y of [1.58, 2.58]) box(s, at(f, [x, y, side * 2.03]), [0.063, 0.064, 0.02], gold)
+    }
+  }
+  // The covered ends have a dark opening with the blind rolled up.
+  const cloth = hex(0xffebb7)
+  const point = (u: number, a: number) => {
+    const dip = Math.exp(-u * u * 6) * sag
+    const hoop = 1 - 0.05 * Math.abs(Math.sin(u * tau))
+    const y = Math.cos(a)
+    return atIn(f, [4.39 * u, 2.66 + 2.39 * y * hoop - 1.35 * dip * y * y,
+      Math.sin(a) * (2.01 + 0.18 * dip) * hoop])
+  }
+  for (const sign of sides) {
+    const center = atIn(f, [4.39 * sign, 2.66, 0])
+    const edge = (j: number, r: number) => {
+      const a = (j / 14 - 0.5) * Math.PI
+      return atIn(f, [4.4 * sign, 2.66 + 2.38 * r * Math.cos(a), 2.01 * r * Math.sin(a)])
+    }
+    for (let j = 0; j < 14; j++) {
+      s.quad(edge(j, 1), edge(j + 1, 1), edge(j + 1, 0.66), edge(j, 0.66), mul(f.x, sign), cloth, 0)
+      tri(s, edge(j, 0.66), edge(j + 1, 0.66), center, mul(f.x, sign), ink)
+    }
+    line(s, f, [4.4 * sign, 4, -1.12], [4.4 * sign, 4, 1.12], 0.17, wheat, 9)
+  }
+  const xs = [-1, -0.96, -0.75, -0.54, -0.5, -0.25, -0.1, 0, 0.1, 0.25, 0.5, 0.54, 0.75, 0.96, 1]
+  for (let i = 1; i < xs.length; i++) for (let j = 0; j < 14; j++) {
+    const u = xs[i - 1], v = xs[i]
+    const a = (j / 14 - 0.5) * Math.PI, b = a + Math.PI / 14
+    const p = point(u, a), q = point(v, a), r = point(v, b), h = point(u, b)
+    const n = unit(cross(sub(h, p), sub(q, p)))
+    const c = v - u < 0.05 ? honey : j === 0 || j === 13 ? teal : cloth
+    s.quad(p, q, r, h, n, c, 0)
+  }
+  const target = (i: number, r: number): V3 => {
+    const p = point(Math.cos(i * tau / 24) * r / 4.39, Math.sin(i * tau / 24) * r / 2.1)
+    return [p[0] + f.y[0] * 0.055, p[1] + f.y[1] * 0.055, p[2] + f.y[2] * 0.055]
+  }
+  for (let i = 0; i < 24; i++) {
+    tri(s, target(i, 0.4), target(i + 1, 0.4), target(0, 0), f.y, red)
+    s.quad(target(i, 0.73), target(i, 1.04), target(i + 1, 1.04), target(i + 1, 0.73), f.y, red, 0)
+  }
+}
+
+const hide = hex(0xa64827), cream = hex(0xffda99), nose = hex(0xff9982), coffee = hex(0x552035)
+
+function oxHead(s: Sink, head: Frame, chew: number) {
+  puff(s, head, [0.85, 0.92, 0.94], hide, 14)
+  puff(s, at(head, [0.64, 0.28, 0]), [0.24, 0.56, 0.29], cream)
+  for (const side of sides) {
+    const ear = at(head, [-0.13, 0.24, side * 0.98], side * 0.23, side * 0.36)
+    puff(s, ear, [0.23, 0.235, 0.52], coffee)
+    puff(s, at(ear, [0.125, 0, 0]), [0.124, 0.136, 0.38], pink, 6)
+    const horn = [[0, 0.52, 0.48], [0, 0.59, 1.03], [0.17, 0.72, 1.44], [0.43, 1.01, 1.66],
+      [0.62, 1.48, 1.75]].map(([x, y, z]) => atIn(head, [x, y, z * side]))
+    tube(s, along(horn, u => 0.28 - u ** 1.6 * 0.266, head.x), { c: white, segs: 9 })
+    const eye = at(head, [0.64, 0.16, side * 0.52], -0.73 * side)
+    puff(s, eye, [0.135, 0.236, 0.19], white, 8)
+    puff(s, at(eye, [0.109, -0.016, side * 0.024]), [0.069, 0.132, 0.101], ink, 8)
+    puff(s, at(eye, [0.159, 0.04, 0.046]), [0.024, 0.04, 0.03], white, 5, 3)
+    puff(s, at(eye, [0.013, 0.205, 0], 0, -side * 0.22), [0.153, 0.068, 0.24], coffee, 6)
+  }
+  const jaw = at(head, [0.85, -0.68 - chew * 0.13, chew * 0.14])
+  puff(s, jaw, [0.5, 0.235, 0.67], cream, 10)
+  puff(s, at(jaw, [0.024, 0.103, 0]), [0.51, 0.146, 0.66], coffee)
+  puff(s, at(head, [0.91, -0.32, 0]), [0.57, 0.44, 0.84], nose, 14)
+  for (const side of sides)
+    puff(s, at(head, [1.416, -0.27, side * 0.32], -side * 0.32, side * 0.32), [0.048, 0.142, 0.089], coffee)
+  lathe(s, at(head, [1.464, -0.558, 0], 0, 0, -Math.PI / 2),
+    [[-0.045, 0.224], [0.045, 0.224], [0.045, 0.139], [-0.045, 0.139]], gold, 12, 1, 'loop')
+  // He never drops his daisy.
+  const stem = at(jaw, [0.24, 0.14, 0.4], -0.72, 0, 0.26 - 0.49 * chew)
+  line(s, stem, [0, 0, 0], [0.94, 0, 0], 0.033, teal)
+  const flower = at(stem, [0.94, 0, 0], 1.22)
+  for (let i = 0; i < 3; i++)
+    puff(s, at(flower, [0, 0, 0], 0, 0, i * tau / 6), [0.26, 0.09, 0.042], white, 6)
+  puff(s, at(flower, [0, 0, 0.05]), [0.092, 0.092, 0.071], gold, 6)
+}
+
+export function ox(s: Sink, f = WORLD, chew = 0, toss = 0) {
+  puff(s, at(f, [-0.39, 1.51, 0]), [1.81, 1.18, 1.08], hide, 14)
+  puff(s, at(f, [-0.58, 1.06, 0]), [1.38, 0.83, 0.97], cream, 10)
+  for (const side of sides) for (const x of [-1.51, 0.68]) {
+    const leg = at(f, [x, 0, side * 0.6])
+    lathe(s, leg, [[0, 0.295, coffee], [0.29, 0.25, cream], [0.49, 0.24], [1.36, 0.38]], hide, 8)
+  }
+  tube(s, along([[-1.96, 1.85, 0], [-2.35, 1.54, 0.13], [-2.4, 0.86, 0.18],
+    [-2.65, 0.74, 0.27]].map(([x, y, z]) => atIn(f, [x, y, z])), () => 0.072, f.z), { c: hide, segs: 6 })
+  puff(s, at(f, [-2.68, 0.69, 0.27], 0, 0, -0.7), [0.13, 0.23, 0.13], coffee)
+  const neck = at(f, [0.78, 1.89, 0], -0.44, 0, -0.27 + 0.97 * toss)
+  lathe(s, at(neck, [0, 0, 0], 0, 0, -Math.PI / 2), [[-0.14, 0.98], [0.22, 0.96]], teal, 14)
+  lathe(s, at(neck, [0.08, -1.36, 0.4]), [[0, 0.28], [0.085, 0.28], [0.38, 0.16]], gold, 8, 1)
+  puff(s, at(neck, [0.08, -1.37, 0.4]), [0.092, 0.12, 0.092], coffee, 6)
+  oxHead(s, at(neck, [0.86, 0.23, 0], -0.34), chew)
+}
