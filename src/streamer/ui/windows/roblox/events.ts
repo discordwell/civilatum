@@ -45,7 +45,11 @@ export function newBuild(s: GameState): { tier: Tier; at: number; word?: string 
   return age >= 0 && age < NEWS_SEC ? news : null
 }
 
-const hidden = (s: GameState): boolean => windowOf(s.desk, 'roblox')?.minimized ?? true
+/** Nobody can see the Roblox window's game: it is minimized, or another tab is in front of it. */
+const hidden = (s: GameState): boolean => {
+  const w = windowOf(s.desk, 'roblox')
+  return !w || w.minimized || w.active !== 'roblox'
+}
 const streamed = (s: GameState): boolean => (onAir(s.desk).panes.roblox ?? 0) > 0
 
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`

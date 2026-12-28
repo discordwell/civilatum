@@ -257,9 +257,16 @@ export function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
   return fs.some((f) => complete(s, f) && !b.features[f].stamped)
 }
 
-/** The bot starts its playtest the tick after it asks: the engine runs headless now, its moments go out over time. */
+/**
+ * The bot starts its playtest the tick after it asks: the engine runs headless now, its moments go out over time. It
+ * stops when the playtest is gone from under it: the mouse arrived, and the car game was deleted mid-drive.
+ */
 export function startedPlaytest(s: GameState, c: Coder): void {
   const pt = s.build.playtest
+  if (!pt && c.play) {
+    c.play = null
+    c.lastPlay = s.clock.sec
+  }
   if (!pt || c.play) return
   const report = botPlaytest({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs })
   const last = report.moments.reduce((x, m) => Math.max(x, m.t), 0)

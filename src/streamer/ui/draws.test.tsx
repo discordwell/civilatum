@@ -2,9 +2,11 @@
 // ({name}) nobody fills, a NaN or an undefined in a text is seen by the player alone.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
+import { PIVOT, TIERS } from '../builds'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
 import { createGame, step } from '../sim/core'
 import { FIXTURES, fixtureState } from '../sim/fixtures'
+import { landPoints } from '../sim/systems/build'
 import { KINDS } from '../sim/systems/desk'
 import type { PaneKind } from '../sim/systems/desk/types'
 import { TICK_SEC } from '../sim/types'
@@ -64,6 +66,21 @@ it('every screen draws every state a run passes through with no blank, NaN or un
   expect(toasts.length).toBeGreaterThan(20)
   expect(toasts.flatMap(wrong)).toEqual([])
 }, 120_000)
+
+// The car game went on under the mouse's title, and the banner about it is drawn only between playtests: whoever was
+// driving never heard that the car games are deleted.
+it('the mouse arriving in the middle of a car playtest ends it, and the Roblox window says what happened', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  loadState(fixtureState('midRun'))
+  act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })
+  act({ type: 'build/playtest' })
+  expect(drawn()).toContain('Report a bug')
+  landPoints(getState(), 'packing', TIERS[PIVOT]!.points, 0.6)
+  step(getState(), TICK_SEC)
+  refresh()
+  expect(drawn()).not.toContain('Report a bug')
+  expect(drawn()).toContain('Deleted the car games.')
+})
 
 // Private windows and blocked site data throw on every read; older builds and other pages leave anything behind.
 it.each(['throws', '{not json', '[1,2]'])('the page opens when browser storage holds %s', async (held) => {
