@@ -6,6 +6,7 @@ import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
 import type { GameState } from '../../../sim/types'
+import { faceBox, faceCut, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
 import { YouFace } from '../../senses/YouFace'
 import { HUES, Words } from '../chat/Line'
@@ -45,6 +46,12 @@ function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: stri
   )
 }
 
+/** Under your head is a terminal as wide as you: what you type into it stands right over you, so you talk to the side. */
+function toTheSide(s: GameState): boolean {
+  const f = faceBox(s)
+  return faceCut(s) && slots(s).some((x) => x.pane.startsWith('term:') && x.form === 'narrow' && x.x < f.x + f.w && f.x < x.x + x.w)
+}
+
 /**
  * Who asks, your answer as you say it, and what they make of that: over your head, where somebody who only sees the stream
  * has all of the joke. Under a light its word has that place, and a guest says his own line himself.
@@ -55,7 +62,7 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   if (!e) return null
   const who = s.lights.on ? null : e.asker
   return (
-    <span className={`sm-qa${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer>
+    <span className={`sm-qa${onCall(s) || s.lights.on ? ' low' : ''}${toTheSide(s) ? ' side' : ''}`} data-answer>
       {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
       <span className="sm-qa-a">
         {e.says.slice(0, e.upto)}

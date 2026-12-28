@@ -496,7 +496,7 @@ Below the feed is the tray of what waits on you:
   happen."
 
 **Your answer is heard.** You say it over your head, in the voice you picked, under the question it answers, and it counts as
-talk. Then the asker has the last word, there and in chat, and what you misheard goes round chat for a while.
+talk; with a microphone on it is only written there. Then the asker has the last word, there and in chat, and what you misheard goes round chat for a while.
 
 **Nothing runs out while a game has both your hands**: a wave of Deadwatch or a playtest (`handsFull()` in
 `sim/systems/senses`). The clock of an ask, a name, a wrong turn, a guest's line and a letter stands still, Claude waits where

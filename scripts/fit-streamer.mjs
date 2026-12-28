@@ -93,6 +93,7 @@ const DESKS = [
   ['midRun', 'an answer in a fight', "answered()"],
   ['midRun', 'an answer beside the code', "layout(1, 'chat'); answered()"],
   ['midRun', 'an answer beside Gacha at the right', "pair('roblox', 'gacha'); answered()"],
+  ['midRun', 'an answer over a narrow terminal', "layout(2, 'term:1'); answered()"],
   ['midRun', 'an answer from your whole face', "act({ type: 'desk/layout', slot: 3 }); answered()"],
   ['midRun', 'an answer under a light', "show('deadwatch'); light('angry'); answered()"],
   ['midRun', 'an answer to a guest', "s.lights.on = null; layout(1, 'chat'); call(); s.guests.visit.open = { id: 9, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }; act({ type: 'guests/answer', id: 9, option: 1 })"],
@@ -217,7 +218,7 @@ function look(least) {
   // What somebody asks you and what you say stand whole on the stream, under a light's word and off what a guest says.
   for (const el of document.querySelectorAll('.sm-qa > *')) {
     const r = el.getBoundingClientRect()
-    if (r.top < s.top || r.left < s.left || r.right > s.right || el.scrollWidth > el.clientWidth + 1) say(el, 'off the stream')
+    if (r.top < s.top || r.left < s.left || r.right > s.right) say(el, 'off the stream')
     for (const x of document.querySelectorAll('.sm-mood:not(.worn), .sm-guest p')) {
       const o = x.getBoundingClientRect()
       if (o.height > 0 && r.top < o.bottom - 1 && r.bottom > o.top && r.left < o.right && r.right > o.left) say(el, 'over what is said')

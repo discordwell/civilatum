@@ -143,7 +143,35 @@ svg[data-cut] {
 }
 /* With a guest or a light's word over your head there is no room for more. */
 .sm-qa.low .sm-qa-a {
+  padding: 6px 12px 7px;
   font-size: var(--t14);
+}
+.sm-qa.side {
+  position: absolute;
+  top: 0;
+  right: 96%;
+  justify-items: end;
+  width: 100%;
+}
+.sm-you.left .sm-qa.side {
+  right: auto;
+  left: 96%;
+  justify-items: start;
+}
+.sm-qa.side .sm-qa-a::after {
+  top: 40%;
+  right: auto;
+  left: calc(100% - 1px);
+  border-width: 2px 0 14px 14px;
+  border-top-color: transparent;
+  border-left-color: #fff;
+}
+.sm-you.left .sm-qa.side .sm-qa-a::after {
+  left: auto;
+  right: calc(100% - 1px);
+  border-width: 2px 14px 14px 0;
+  border-left-color: transparent;
+  border-right-color: #fff;
 }
 @keyframes sm-qa-a {
   from {
