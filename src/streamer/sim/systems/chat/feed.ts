@@ -24,8 +24,7 @@ import {
   WRONG_TURN_CHAT,
 } from '../../../content/chat'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
-import { FEATURES, buildOfTier } from '../../../builds'
-import type { Tier } from '../../../builds'
+import { FEATURES } from '../../../builds'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
@@ -40,7 +39,7 @@ import { SOURCES, onAir } from '../desk'
 import { GACHA } from '../gacha/tuning'
 import type { Source } from '../desk/types'
 import { badgeOf, chatter, hueOf } from './names'
-import { canSay, sayable } from './needs'
+import { buildOf, canSay, sayable } from './needs'
 import { stageOf } from './stage'
 import type { Stage } from './stage'
 import { CHAT } from './tuning'
@@ -94,9 +93,56 @@ export function say(s: GameState, text: string, from: string = chatter(s), paint
   return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p })
 }
 
-/** Fewer than CHAT.sentencesPerSec sentences came in the last second: there is room to read one more. */
-const canTalk = ({ clock, chat }: GameState): boolean =>
-  chat.lately.length < CHAT.sentencesPerSec || clock.sec - chat.lately[0]! >= 1 - 1e-9
+/** Rows no card takes from the column: an ask with its replies, a guest's line, a name to shout out, a big donation. */
+function freeRows({ chat, guests, clock }: GameState): number {
+  const { from, sec, rows } = CHAT.bigDono
+  const stands = (l: ChatLine): boolean =>
+    l.kind === 'alert' && l.alert === 'donation' && l.amount >= from && clock.sec - l.at < sec
+  const taken =
+    (chat.asks.length > 0 ? CHAT.askRows : 0) +
+    (guests.visit?.open ? CHAT.askRows : 0) +
+    (chat.rainbow ? CHAT.nameRows : 0) +
+    (chat.log.some(stands) ? rows : 0)
+  return Math.max(CHAT.rowsLeast, CHAT.rows - taken)
+}
+
+const wrapped = (letters: number): number => Math.ceil(letters / CHAT.rowLetters)
+/** Rows a line fills, an alert with the air around it. */
+function rowsOf(l: ChatLine): number {
+  if (l.kind === 'alert') return 1.5 + wrapped(l.message.length)
+  if (l.kind === 'notice') return 1
+  return isCry(l.text) ? CHAT.emoteRows : wrapped(l.text.length + l.from.length)
+}
+
+/**
+ * Whether so many rows more may come now. What somebody wrote stays on the screen until it has been read (CHAT.readSec),
+ * so under the oldest line still being read no more may come than the column holds. Noise that finds no room is left
+ * out, and while there is nothing to read it is a wall as fast as the crowd is big. Until 2026-12-28 the best lines about
+ * a bug on the screen were gone in a second.
+ */
+export function hasRoom(s: GameState, rows: number): boolean {
+  const { log } = s.chat
+  let came = 0
+  let under = 0
+  for (let i = log.length - 1; i >= 0 && s.clock.sec - log[i]!.at < CHAT.readSec; i--) {
+    const l = log[i]!
+    if (l.kind === 'msg' ? isSentence(l.text) : l.kind === 'alert' && l.message !== '') under = came
+    came += rowsOf(l)
+  }
+  return under + rows <= freeRows(s)
+}
+
+/** A loud moment's wall of emotes is up: nobody says anything until it thins out. */
+const walled = (s: GameState, stage: Stage | null): boolean =>
+  typeof stage?.loud === 'number' && (s.clock.sec - stage.loud) % CHAT.wall.every < CHAT.wall.sec
+
+/** One more sentence can be read: not too many came in the last second, half the column's rows are the noise's. */
+function canTalk(s: GameState, stage: Stage | null): boolean {
+  if (walled(s, stage)) return false
+  const { lately } = s.chat
+  const perSec = clamp(Math.round(freeRows(s) / 2 / CHAT.readSec), 1, CHAT.sentencesPerSec)
+  return (lately.length < perSec || s.clock.sec - lately.at(-perSec)! >= 1 - 1e-9) && hasRoom(s, 1)
+}
 
 /** An alert row in our words (ALERT_TEXT): a sub, a gift, a donation, a raid, with what they wrote, if anything. */
 export function alertLine(
@@ -182,8 +228,6 @@ function scene(s: GameState, src: Source): ByMood {
       return dayOne(s) ? SCENE_CHAT.justChatting : reading(s) ? NEW_MODEL_CHAT : SCENE_CHAT.empty // on day 1 he fills it himself
   }
 }
-
-export const buildOf = (s: GameState) => buildOfTier(s.audience.inputs.tier as Tier).id
 
 /** What Claude works on in a terminal on stream; the one that goes the wrong way first. */
 function jobOnAir(s: GameState): Job | null {
@@ -323,11 +367,12 @@ function sentence(s: GameState): string | null {
 function feedLine(s: GameState, stage: Stage | null): void {
   const d = s.chat.dice
   const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
-  if (canTalk(s) && chance(d, stage ? CHAT.stageShare : share)) {
+  if (canTalk(s, stage) && chance(d, stage ? CHAT.stageShare : share)) {
     const line = stage ? draw(s, sentences(stage.lines), stage.vars) : sentence(s)
     if (line === '') return
     if (line !== null) return void say(s, line)
   }
+  if (!hasRoom(s, CHAT.emoteRows)) return
   const mood = moodOf(s)
   const own = sayable(s, cries(stage ? stage.lines : scene(s, topic(s))[mood]))
   say(s, pick(d, own.length > 0 && (stage || chance(d, 0.5)) ? own : sayable(s, MOOD_EMOTES[mood])))
@@ -411,12 +456,12 @@ function enter(s: GameState, stage: Stage | null): void {
   const c = s.chat
   c.stage = stage?.key ?? null
   if (!stage) return
-  c.echoes = stage.loud ? [] : c.echoes.filter((e) => e.at <= s.clock.sec + CHAT.firstDelay[1])
+  c.echoes = []
   c.waves = []
   echo(s, stage.first, CHAT.stageFirst, { vars: stage.vars, delay: [0.1, 1] })
   // 69 meters: chat has one word for it.
   const word = stage.first.length > 0 && stage.first.every(isCry)
-  wave(s, { tokens: chant(word ? stage.first : stage.lines), repeat: [1, 2] }, stage.loud ? 1 : CHAT.loudWaves)
+  if (stage.loud === null) wave(s, { tokens: chant(word ? stage.first : stage.lines), repeat: [1, 2] }, CHAT.quietWave)
 }
 
 /** Post what is due: the reactions, the bursts, the steady feed, and a burst of chat's own now and then. */
@@ -433,9 +478,10 @@ export function tickFeed(s: GameState, dt: number): void {
     const wait: typeof due = []
     for (const e of due) {
       if (!canSay(s, e.text)) continue
-      if (isSentence(e.text) && !canTalk(s)) {
+      if (isSentence(e.text) && !canTalk(s, stage)) {
         if (now - e.at < CHAT.staleSec) wait.push(e)
-      } else say(s, e.text, e.from ?? chatter(s), e.paint === 'plain' ? undefined : e.paint)
+      } else if (isSentence(e.text) || hasRoom(s, CHAT.emoteRows))
+        say(s, e.text, e.from ?? chatter(s), e.paint === 'plain' ? undefined : e.paint)
     }
     c.echoes = [...wait, ...c.echoes.filter((e) => e.at > now)]
   }
@@ -447,16 +493,17 @@ export function tickFeed(s: GameState, dt: number): void {
     const noise = sayable(s, w.tokens.filter((x) => !isSentence(x)))
     for (; w.owed >= 1 && w.left > 0; w.owed -= 1, w.left--) {
       const token = pick(d, w.tokens)
-      const own = isSentence(token) && canTalk(s) ? draw(s, [token]) : null
+      const own = isSentence(token) && canTalk(s, stage) ? draw(s, [token]) : null
       if (own !== null) say(s, own)
-      else if (noise.length > 0) {
+      else if (noise.length > 0 && hasRoom(s, CHAT.emoteRows)) {
         const t = isSentence(token) || !noise.includes(token) ? pick(d, noise) : token
         say(s, Array.from({ length: randInt(d, w.repeat[0], w.repeat[1]) }, () => t).join(' '))
       }
     }
   }
   c.waves = c.waves.filter((w) => w.left > 0)
-  if (stage?.loud && c.waves.length === 0) wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.loudWaves)
+  if (stage && walled(s, stage) && c.waves.length === 0)
+    wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.wall.size)
 
   c.owed += lineRate(s) * dt
   for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage)

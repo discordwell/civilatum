@@ -1,5 +1,6 @@
-// What owns chat: while a big win, a match's end, a crash or ONESHOT plays, and for ten seconds after a fall or a
-// playtest, nobody talks about anything else. The other systems own the moments; this reads off them which one is on.
+// What owns chat: while a big win, a match's end, a crash or ONESHOT plays, for ten seconds after a fall, and from a
+// playtest's goal until ten seconds after its end, nobody talks about anything else. The other systems own the moments;
+// this reads off them which one is on.
 import {
   CRASH_CHAT,
   CRASH_SAYS,
@@ -8,6 +9,7 @@ import {
   FALL_CHAT,
   JACKPOT_CHAT,
   ONESHOT_CHAT,
+  PLAYTEST_CHAT,
   RESULT_CHAT,
   UNSEEN_CHAT,
   WIN_CHAT,
@@ -19,6 +21,7 @@ import { AGENTS } from '../agents/tuning'
 import type { TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
+import { buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Vars } from './words'
 
@@ -29,8 +32,8 @@ export interface Stage {
   /** Said first of all, in the first second: what the moment is. */
   first: readonly string[]
   vars: Vars
-  /** Wave after wave of its own emotes for as long as it lasts, not one at its start. */
-  loud: boolean
+  /** The clock second it began, when it is loud: wall after wall of its own emotes, not one wave at its start. */
+  loud: number | null
 }
 
 /** A sum chat can shout while it still rolls: $12,000 and not $12,413. */
@@ -91,14 +94,14 @@ export function stageOf(s: GameState): Stage | null {
         minutes: Math.floor(win.amount / (AGENTS.costPerSec * 60)),
         ...(so >= win.amount / 50 && { now: rounded(so) }),
       },
-      loud: true,
+      loud: win.at,
     }
   }
   const l = s.lights.on
   // The light outlives a big win's show by a breath.
   if (l && l.cue !== 'lesson' && !(l.cue === 'bigWin' && share.gacha > 0)) {
     const key = `${l.cue}:${Math.round(l.at * 10)}`
-    const show = (lines: readonly string[], ...first: string[]): Stage => ({ key, lines, first, vars: {}, loud: true })
+    const show = (lines: readonly string[], ...first: string[]): Stage => ({ key, lines, first, vars: {}, loud: l.at })
     if (l.cue === 'victory' && share.deadwatch > 0) return show(DEADWATCH_WON_CHAT)
     if (l.cue === 'defeat' && share.deadwatch > 0) return show(DEADWATCH_LOST_CHAT)
     if (l.cue === 'crash' || l.cue === 'oneshot') {
@@ -118,8 +121,12 @@ export function stageOf(s: GameState): Stage | null {
   if (h.what === 'fall') {
     const vars = { n: Math.round(h.metres), count: s.chat.falls }
     const first = vars.n === 69 ? RESULT_CHAT.nice : FALL_CHAT.first
-    return { key: `fall:${h.at}`, lines: fall(h.metres, s.chat.falls), first, vars, loud: false }
+    return { key: `fall:${h.at}`, lines: fall(h.metres, s.chat.falls), first, vars, loud: null }
+  }
+  if (h.what === 'goal') {
+    const { goal } = PLAYTEST_CHAT[buildOf(s)]
+    return { key: `goal:${h.at}`, lines: goal, first: goal, vars: {}, loud: null }
   }
   const t = s.build.lastTest
-  return t && { key: `test:${h.at}`, ...result(t), loud: false }
+  return t && { key: `test:${h.at}`, ...result(t), loud: null }
 }

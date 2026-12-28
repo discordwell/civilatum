@@ -100,12 +100,18 @@ export interface Echo {
   paint: Paint
 }
 
-/** What owns chat for a while after it is over: the mouse's fall, or a playtest's result (stage.ts). */
+/** What owns chat for a while after it is over: the mouse's fall, a playtest's goal, or its result (stage.ts). */
 export interface Hold {
-  what: 'fall' | 'test'
+  what: 'fall' | 'goal' | 'test'
   at: number
   until: number
   metres: number // of the fall
+}
+
+/** A donation nobody has been told of yet. */
+export interface Dono {
+  amount: number
+  from: string | null // the viewer whose shout-out drew it; null: any chatter
 }
 
 /** Something today that chat will talk about tomorrow morning. */
@@ -145,7 +151,7 @@ export interface ChatState {
   stage: string | null // the moment that owns chat now (stage.ts)
   hold: Hold | null
   falls: number // the mouse's, in this playtest
-  donos: { amount: number; from: string | null }[] // money whose alert waits for a big moment to pass
+  donos: Dono[] // money whose alert waits its turn
   nextDono: number
   hearing: Hearing | null
   answeredAt: number // clock sec chat last answered something he said, and threw a word of his back
@@ -167,7 +173,7 @@ export interface ChatState {
   nextWave: number // the next burst chat starts on its own
   closing: boolean // chat has said goodnight
   subsNext: number // the day's subs money the next sub alert waits for
-  subAlertAt: number
+  subAlertAt: number // clock sec before which no other comes
   brokeAt: number
   mood: number // chat's mood band when last seen
   tier: number // the build tier chat last saw

@@ -129,6 +129,25 @@
 .sm-chat-alert:is([data-alert='gift'], [data-alert='giftBomb'], [data-alert='giftSubs']) { --a: #ff8fd0; }
 .sm-chat-alert[data-alert='raid'] { --a: #8fc8ff; }
 .sm-chat-alert[data-alert='hypeTrain'] { --a: #ff9a5c; }
+/* One sub without a word is a line like any other, in its colour: card after card pushed the jokes out. */
+.sm-chat-alert:not(:has(q)):is(
+    [data-alert='prime'],
+    [data-alert='primeRenew'],
+    [data-alert='sub'],
+    [data-alert='resub'],
+    [data-alert='gift'],
+    [data-alert='watchStreak']
+  ) {
+  display: block;
+  margin: 0;
+  padding: calc(var(--t14) * 0.13) 0;
+  color: var(--a);
+  background: none;
+  box-shadow: none;
+  .gem {
+    display: none;
+  }
+}
 .sm-chat-alert .gem {
   display: grid;
   place-items: center;

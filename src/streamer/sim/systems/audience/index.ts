@@ -197,7 +197,7 @@ export const audienceSystem: System = {
     else if (ev.type === 'stream/twoTrackFull') {
       bump(s, T.twoTrackFullBump)
       openMoment(s, { kind: 'two-track', valence: 1, size: 2 })
-    } else if (ev.type === 'money/in' && ev.kind === 'donations') openMoment(s, { kind: 'donation', valence: 1, size: 1 })
+    } else if (ev.type === 'chat/alert' && ev.alert === 'donation') openMoment(s, { kind: 'donation', valence: 1, size: 1 })
   },
   onDayEnd(s) {
     const a = s.audience

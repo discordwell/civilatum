@@ -3,6 +3,7 @@
 import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import { BUILDS, PIVOT, buildOfTier } from '../../../builds'
+import type { Tier } from '../../../builds'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { showingTurn, startCost, ticketFor } from '../agents/jobs'
@@ -12,6 +13,9 @@ import { betsOpen } from '../gacha'
 import { GACHA } from '../gacha/tuning'
 import { canAfford } from '../money'
 import { CHAT } from './tuning'
+
+/** The build viewers see. */
+export const buildOf = (s: GameState) => buildOfTier(s.audience.inputs.tier as Tier).id
 
 /**
  * Claude waits on the player: a job stopped at a permission prompt or at a wrong turn to steer, or a terminal with nothing

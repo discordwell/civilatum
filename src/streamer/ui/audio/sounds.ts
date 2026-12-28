@@ -173,7 +173,7 @@ const TABLE = {
   },
   donation: {
     label: 'Donation alert',
-    when: 'money/in from donations, or an event named for a donation',
+    when: 'chat/alert, a donation as its card comes, or an event named for a donation',
     bus: 'alert',
     gap: 0.3,
     prio: 4,

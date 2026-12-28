@@ -418,10 +418,14 @@ It is drawn twice from one art brief, and `?look=codex` (the one players get) or
 
 **Chat.** The stream title is at the top and the feed scrolls under it. Chat names what it sees: the bug on the screen, the
 meters of a fall, the sum of a win. A big win, a match's end, a crash and ONESHOT have chat to themselves while they last, and
-a fall or a playtest's result for ten seconds; whoever wants something of you waits. Talk, or type, and two to four viewers
-answer, one with your oddest word ("PIGEON??"). Nobody says a sentence somebody said in the last minute and a half. Its mood
-follows the show: while interest climbs, nobody is bored. A day opens with what happened the day before. Below the feed is
-the tray of what waits on you:
+a fall, or a playtest from its goal on, for ten seconds; whoever wants something of you waits. Talk, or type, and two to four
+viewers answer, one with your oddest word ("PIGEON??"). Nobody says a sentence somebody said in the last minute and a half. Its
+mood follows the show: while interest climbs, nobody is bored. A day opens with what happened the day before.
+
+However big the crowd, a sentence stays on the screen for two seconds or more: emotes that would push it out do not come
+(`feed.ts` `hasRoom`). A loud moment breathes, a wall of emotes, then what people say about it, then the wall again. A donation
+is told every seven to eleven seconds, the biggest of those that came, with a message nobody has sent that day; the small ones
+between are money and no card. Below the feed is the tray of what waits on you:
 
 - **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
   keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants

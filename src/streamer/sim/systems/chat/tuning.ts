@@ -17,8 +17,21 @@ export const CHAT = {
   firstNames: 0.4,
 
   // ---- sentences: what is not an emote. They are what a player reads, so there are never more than he can. ----
-  /** In any second, however big the crowd: emotes carry the speed. */
+  /** In any second, however big the crowd: emotes carry the speed. Fewer while cards leave the column little room. */
   sentencesPerSec: 3,
+  /**
+   * One stays this long at least, whatever comes after it: until then no more rows come than the column has, which is
+   * this many (at 1280x720, its smallest) less the ones that an ask takes, a rainbow name to shout out, and a donation
+   * large enough to stand at the top for a while (ui/windows/chat/donations.ts).
+   */
+  readSec: 2.3,
+  rows: 20,
+  rowsLeast: 5,
+  askRows: 8,
+  nameRows: 3,
+  bigDono: { from: 1000, sec: 6, rows: 5 },
+  rowLetters: 40, // in a row
+  emoteRows: 1.6, // emotes alone in a line are drawn large
   /** The feed's own: this share of its lines, and no more than this many a second. The rest is left to reactions. */
   talkShare: 0.6,
   talkPerSec: 1.8,
@@ -62,14 +75,19 @@ export const CHAT = {
   // ---- the moments that own chat (stage.ts) ----
   stageShare: 0.6, // of its lines are sentences
   stageFirst: 3, // lines that say what it is, in its first second
-  loudWaves: 0.7, // the size of the waves that run through a loud one, and of the one that opens a quiet one
+  quietWave: 0.7, // the size of the wave that opens a quiet one
+  /**
+   * A loud one breathes: so many seconds of a wall, and then it thins out until the next, so that what people say about it
+   * can be read.
+   */
+  wall: { sec: 2, every: 5, size: 3 },
   /** Chat stays on a fall and on a playtest's result this long, on a stumble for less. */
   holdSec: 10,
   stumbleSec: 5,
   /** Metres under which the mouse's fall is small and from which it is big, and how many in a playtest are often. */
   fall: { small: 3, big: 6, often: 3 },
-  /** Donations that waited for a big moment to pass come this far apart. */
-  donoGapSec: 1.5,
+  /** The mouse on top has chat to itself until the playtest's result, at most this long. */
+  goalSec: 6,
 
   // ---- it hears him (heard.ts) ----
   /** Viewers who answer a thing he talks about, and how soon. */
@@ -157,9 +175,15 @@ export const CHAT = {
    * $0.35 a second per 1,000 viewers, now $0.90 (build-economy-w3e, 2026-12-16).
    */
   subsPerAlert: [200, 340] as const,
-  subAlertGapSec: 1.2,
+  subAlertGapSec: [6, 10] as const,
   /** This share of the resubs come with words, while there are words nobody has sent today. */
-  resubWords: 0.35,
+  resubWords: 0.5,
+  /** Seconds from one donation's card to the next: the biggest of those that came meanwhile, from $500 all of them. */
+  donoGapSec: [7, 11] as const,
+  /** One that answers another of today's is the next this often. */
+  sequels: 0.35,
+  /** Chat's word on a donation is about what it says this often, else about the money. */
+  onTheWords: 0.6,
 
   // ---- silence (user, 2026-12-15) "people do ask, 'Are you okay?' People react to silence. You don't have to be
   // talking all the time but people will start wondering what's going on." Short quiet is free. ----

@@ -11,6 +11,7 @@ import {
   DEADWATCH_BACK_CHAT,
   DONATIONS,
   FEATURE_CHAT,
+  FOLLOWS,
   GUEST_CHAT,
   MONEY_CHAT,
   PIVOT_CHAT,
@@ -26,7 +27,7 @@ import {
   STREAM_TITLES,
   SUB_ALERT_WEIGHTS,
 } from '../../../content/chat'
-import type { AskDef, AskOutcome, AskWants, BurstCue, DonationSize, ShoutOutcome, SubKind } from '../../../content/chat'
+import type { AskDef, AskOutcome, AskWants, BurstCue, Donation, ShoutOutcome, SubKind } from '../../../content/chat'
 import { BUILDS, FEATURES } from '../../../builds'
 import { chance, pick, pickWeighted, randInt, randRange } from '../../rng'
 import { dayOne } from '../../dayOne'
@@ -40,18 +41,19 @@ import type { TermNo } from '../agents/types'
 import type { PaneId, Source } from '../desk/types'
 import { earn } from '../money'
 import { SENSES } from '../senses'
-import { alertLine, buildOf, draw, echo, fill, lineRate, moodOf, notice, remark, say, startWave, tickFeed } from './feed'
+import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, startWave, tickFeed } from './feed'
 import { heard } from './heard'
 import { answersAsk, matchWords, namesViewer } from './match'
 import { onMoment, reacts } from './moments'
 import { goodMorning, remember } from './morning'
 import { chatter, chatterWho, hueOf, monthsOf } from './names'
-import { biggerBet, canSay } from './needs'
+import { biggerBet, buildOf, canSay } from './needs'
 import { tickSilence } from './silence'
 import { stageOf } from './stage'
-import { noteSaid } from './words'
+import { fresh, noteSaid, saidToday } from './words'
 import { CHAT } from './tuning'
-import type { Ask, AskKind, ChatAction, ChatDay, ChatState, Rainbow, ShoutVia, Want } from './types'
+import type { Rest } from './words'
+import type { Ask, AskKind, ChatAction, ChatDay, ChatState, Dono, Rainbow, ShoutVia, Want } from './types'
 
 export { CHAT }
 export { echo } from './feed'
@@ -154,7 +156,7 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    const busy = stageOf(s)?.loud === true
+    const busy = typeof stageOf(s)?.loud === 'number'
     if (!dayOne(s) && !busy && now >= c.nextAsk && c.asks.length < CHAT.asksOpenMax) {
       c.nextAsk = now + randRange(s, CHAT.askEvery[0], CHAT.askEvery[1])
       newAsk(s)
@@ -525,17 +527,20 @@ function shoutOut(s: GameState, via: ShoutVia): void {
 
 // ---------- alerts: the subs money as it comes in ----------
 
+/** An alert with a message under it. */
+const ALERT_ROWS = 3
+
 const SUB_KINDS = Object.keys(SUB_ALERT_WEIGHTS) as SubKind[]
 const SUB_WEIGHTS = SUB_KINDS.map((k) => SUB_ALERT_WEIGHTS[k])
 
-/** Each sub alert stands for some of the subs money already paid: a hyped, crowded chat shows more of them. */
+/** Each sub alert stands for some of the subs money already paid, on a big stream for more of it. */
 function subAlerts(s: GameState): void {
   const c = s.chat
   const now = s.clock.sec
-  if (s.money.today.income.subs < c.subsNext || now - c.subAlertAt < CHAT.subAlertGapSec) return
-  c.subsNext = s.money.today.income.subs + randRange(s, CHAT.subsPerAlert[0], CHAT.subsPerAlert[1])
-  c.subAlertAt = now
+  if (s.money.today.income.subs < c.subsNext || now < c.subAlertAt || !hasRoom(s, ALERT_ROWS)) return
   const d = c.dice
+  c.subsNext = s.money.today.income.subs + randRange(d, CHAT.subsPerAlert[0], CHAT.subsPerAlert[1])
+  c.subAlertAt = now + randRange(d, CHAT.subAlertGapSec[0], CHAT.subAlertGapSec[1])
   const kind = pickWeighted(d, SUB_KINDS, SUB_WEIGHTS)
   const again = kind === 'resub' || kind === 'primeRenew'
   const first = kind === 'sub' || kind === 'prime'
@@ -552,10 +557,12 @@ function subAlerts(s: GameState): void {
   emit(s, { type: 'chat/alert', alert: kind, from: name, amount: 0 })
 }
 
-const sizeOf = (amount: number): DonationSize =>
-  amount < 25 ? 'small' : amount < 100 ? 'medium' : amount < 500 ? 'big' : 'huge'
+/** From small to large (content's DonationSize). */
+const SIZES = ['small', 'medium', 'big', 'huge'] as const
+const sizeOf = (amount: number): number => (amount < 25 ? 0 : amount < 100 ? 1 : amount < 500 ? 2 : 3)
+const HUGE = 3
 
-/** Money has come in (money rolls donations, or a shout-out drew one): its alert waits while a big moment owns chat. */
+/** Money has come in (money rolls donations, or a shout-out drew one). */
 function donated(s: GameState, amount: number): void {
   const c = s.chat
   const own = c.pendingDono?.amount === amount ? c.pendingDono : null
@@ -563,26 +570,60 @@ function donated(s: GameState, amount: number): void {
   c.donos.push({ amount, from: own?.from ?? null })
 }
 
-/** The next donation's alert, its message read aloud, and chat's take. A message about the stream fits what is on it. */
+/** The donation told next: what a shout-out drew first, then the biggest. */
+const dueDono = (c: ChatState): Dono | undefined =>
+  c.donos.find((x) => x.from !== null) ?? [...c.donos].sort((a, b) => b.amount - a.amount)[0]
+
+/**
+ * What somebody wrote with this much money: about what is on stream as often as not, one nobody has sent all run while
+ * there is one, and none that has been read out today. Written for a sum this large, or for a smaller one. One that
+ * answers another comes on the day of that one, and soon: the rice, and then the rice burned.
+ */
+function message(s: GameState, amount: number): Donation | null {
+  const size = sizeOf(amount)
+  const d = s.chat.dice
+  const one = (rest: Rest, of: (x: Donation) => boolean): Donation | null => {
+    const those = DONATIONS.filter(of)
+    const tts = fresh(s, those.map((x) => x.tts), { amount }, rest)
+    return those.find((x) => x.tts === tts) ?? null
+  }
+  if (chance(d, CHAT.sequels)) {
+    const next = one('day', (x) => x.tts in FOLLOWS && saidToday(s, FOLLOWS[x.tts]!) && SIZES.indexOf(x.size) <= size)
+    if (next) return next
+  }
+  const main = [ABOUT[mainSource(s)] ?? 'any']
+  const others = ['any', 'money']
+  const abouts = chance(d, 0.6) ? [main, others] : [others, main]
+  for (const rest of [Infinity, 'day'] as const)
+    for (const about of abouts)
+      for (const fits of [(x: number) => x === size, (x: number) => x < size]) {
+        const next = one(rest, (x) => !(x.tts in FOLLOWS) && about.includes(x.about) && fits(SIZES.indexOf(x.size)))
+        if (next) return next
+      }
+  return null
+}
+
+/**
+ * One donation at a time is told: its alert, its message read aloud, and chat's take. A big stream gets one every two
+ * or three seconds, and told one by one they were a bank statement without a word on it: now the small ones that come
+ * while another is told are money and no card.
+ */
 function donations(s: GameState): void {
   const c = s.chat
-  if (c.donos.length === 0 || s.clock.sec < c.nextDono) return
-  c.nextDono = s.clock.sec + CHAT.donoGapSec
+  const now = s.clock.sec
+  const it = dueDono(c)
+  if (!it || (it.from === null && (now < c.nextDono || !hasRoom(s, ALERT_ROWS)))) return
   const d = c.dice
-  const { amount, from: own } = c.donos.shift()!
-  const from = own ?? chatter(s)
-  const size = sizeOf(amount)
-  const main = ABOUT[mainSource(s)] ?? 'any'
-  /** A message of this size about one of these that nobody has sent today, or null: money may come without a word. */
-  const message = (...about: AskDef['about'][]): string | null =>
-    draw(s, DONATIONS.filter((x) => x.size === size && about.includes(x.about)).map((x) => x.tts), {}, 'day')
-  const tts = (chance(d, 0.6) ? message(main) : null) ?? (dayOne(s) ? message('any', main) : message('any', 'money', main))
-  const told = DONATIONS.find((x) => x.tts === tts)
-  alertLine(s, 'donation', from, { amount }, amount, tts ?? '')
-  if (told) echo(s, told.chat, 1)
-  const take = size === 'big' || size === 'huge' ? MONEY_CHAT.bigDonation : MONEY_CHAT.donation
-  echo(s, take, told ? 1 : 2, { vars: { amount } })
-  if (told && chance(d, 0.25)) echo(s, MONEY_CHAT.tts, 1)
+  c.nextDono = now + randRange(d, CHAT.donoGapSec[0], CHAT.donoGapSec[1])
+  c.donos = c.donos.filter((x) => x !== it && (x.from !== null || sizeOf(x.amount) === HUGE))
+  const { amount } = it
+  const from = it.from ?? chatter(s)
+  const wrote = message(s, amount)
+  if (wrote) noteSaid(s, wrote.tts)
+  alertLine(s, 'donation', from, { amount }, amount, wrote ? fill(s, wrote.tts, { amount }) : '')
+  if (wrote) echo(s, wrote.chat, 1, { vars: { amount } })
+  const words = wrote !== null && chance(d, CHAT.onTheWords)
+  echo(s, words ? MONEY_CHAT.tts : MONEY_CHAT[amount < 100 ? 'donation' : 'bigDonation'], 1, { vars: { amount } })
   emit(s, { type: 'chat/alert', alert: 'donation', from, amount })
 }
 

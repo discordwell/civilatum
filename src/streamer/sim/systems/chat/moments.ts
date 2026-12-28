@@ -13,8 +13,9 @@ import type { BugId } from '../../../builds'
 import { BUILDS, buildOfTier } from '../../../builds'
 import type { GameState } from '../../types'
 import type { AudienceEvent, MomentKind } from '../audience/types'
-import { buildOf, remark, startWave, warmth } from './feed'
+import { remark, startWave, warmth } from './feed'
 import { note } from './morning'
+import { buildOf } from './needs'
 import { stageOf } from './stage'
 import { CHAT } from './tuning'
 import type { Vars } from './words'
@@ -61,7 +62,11 @@ const MOMENT: Record<MomentKind, Answer> = {
     vars: { trick: (m.about ?? 'flip').replace(/ [\d.]+s$/, ''), n: Math.abs(m.n ?? 0) },
   }),
   crash: (_, m) => (m.source === 'roblox' ? row(TEST.crash) : null),
-  goal: (s) => row(PLAYTEST_CHAT[buildOf(s)].goal, 'firstLook'),
+  goal: (s) => {
+    const at = s.clock.sec
+    s.chat.hold = { what: 'goal', at, until: at + CHAT.goalSec, metres: 0 }
+    return null
+  },
   nearMiss: row(TEST.nearMiss),
   emptyBaseplate: row(PLAYTEST_CHAT.baseplate.goal),
   fall: (s, m) => {

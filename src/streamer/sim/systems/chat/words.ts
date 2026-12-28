@@ -108,8 +108,12 @@ function rested(s: GameState, text: string, rest: Rest): boolean {
   const last = s.chat.said[keyOf(text)]
   if (last === undefined) return true
   if (ONCE_A_RUN.has(text)) return false
-  return rest === 'day' ? last < (s.clock.day - 1) * CLOCK.liveSec : runSec(s) - last >= rest
+  return rest === 'day' ? !saidToday(s, text) : runSec(s) - last >= rest
 }
+
+/** Somebody has said this today. */
+export const saidToday = (s: GameState, text: string): boolean =>
+  (s.chat.said[keyOf(text)] ?? -1) >= (s.clock.day - 1) * CLOCK.liveSec
 
 /** Somebody has said this, or is about to. */
 export const noteSaid = (s: GameState, text: string): void => {

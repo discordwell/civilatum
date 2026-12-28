@@ -66,7 +66,7 @@ export function heard(s: GameState, ev: Words, taken: boolean): void {
   h.at = now
   h.taken ||= taken
   if (ev.final) c.hearing = null
-  if (h.taken || stageOf(s)?.loud) return
+  if (h.taken || typeof stageOf(s)?.loud === 'number') return
   HEARS.forEach((phrases, i) => {
     if (h.topics.length >= CHAT.topicsALine || h.topics.includes(i) || !phrases.some((p) => says(ev.words, p))) return
     if (h.topics.length === 0 && now - c.answeredAt < CHAT.topicGapSec) return
