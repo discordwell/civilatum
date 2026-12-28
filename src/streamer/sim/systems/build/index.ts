@@ -28,7 +28,7 @@ import { BUILD } from './tuning'
 import type { BugStatus, BuildAction, BuildDay, FeatureState, Playtest, TestEnd } from './types'
 
 export { BUILD }
-export { ceremony, shownTier, stampAt, stampsOf, titleUp, unopened } from './arrival'
+export { ceremony, lineAt, shownTier, stampTimes, titleUp, unopened } from './arrival'
 
 /** Every build point there is: the last tier's threshold. */
 export const TOTAL_POINTS = TIERS[TIERS.length - 1]!.points
@@ -526,14 +526,14 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     missed: showed.filter((x) => !x.found).map((x) => x.id),
     stamped,
     back,
+    ships: stamped.length > 0 && publishable(s),
     day: s.clock.day,
     at: s.clock.sec,
   }
   emit(s, { type: 'build/report', found, stamped, back, ended })
-  if (r.goalReached && !b.finished.includes(pt.tier)) {
-    b.finished.push(pt.tier)
-    if (robloxOnAir(s)) light(s, 'happy', 'finish')
-  }
+  const first = r.goalReached && !b.finished.includes(pt.tier)
+  if (first) b.finished.push(pt.tier)
+  if ((first || b.lastTest.ships) && robloxOnAir(s)) light(s, 'happy', 'finish')
   feed(s)
 }
 

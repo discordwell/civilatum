@@ -58,6 +58,7 @@ export interface TestResult {
   missed: BugId[] // showed in it and not filed (B was not pressed in time): what kept a feature from its stamp
   stamped: FeatureId[]
   back: BugId[] // fixes that did not hold, seen again
+  ships: boolean // it tested the last there was to test: the game can be published
   day: number
   at: number // clock sec it was filed
 }

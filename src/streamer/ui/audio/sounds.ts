@@ -90,7 +90,7 @@ const TITLES: Record<number, (o: Out, t: number) => void> = {
   },
   // CAR GAME (1): a box lands, a wheel leaves. No music.
   2: (o, t) => {
-    thump(o, t + 0.23, 140, 0.24, 0.3)
+    thump(o, t + 0.23, 140, 0.18, 0.3)
     noise(o, { t: t + 0.24, d: 0.12, peak: 0.06, bp: 420, q: 0.8 })
     rollsOff(o, t + 0.45, 14, 700, 0.07)
     bell(o, { t: t + 1.1, f: mtof(76), ratio: 1, index: 0.2, d: 0.7, peak: 0.05 })
@@ -126,11 +126,11 @@ const TITLES: Record<number, (o: Out, t: number) => void> = {
   // MOUSE GAME (1): five games in the bin, the lid, a cheese, a mouse, and the bugs that went with them.
   6: (o, t) => {
     seq([0.69, 0.8, 0.91, 1.02, 1.13], 0, 0, (at, _, i) => {
-      noise(o, { t: t + at, d: 0.07, peak: 0.1, bp: 700 + i * 90, q: 1.2 })
+      noise(o, { t: t + at, d: 0.07, peak: 0.09, bp: 700 + i * 90, q: 1.2 })
       bell(o, { t: t + at, f: 330 - i * 18, ratio: 2.7, index: 2, d: 0.16, peak: 0.04 })
     })
-    bell(o, { t: t + 1.23, f: 250, ratio: 1.47, index: 3.4, d: 0.5, peak: 0.1, send: 0.25 })
-    thump(o, t + 1.23, 120, 0.14)
+    bell(o, { t: t + 1.23, f: 250, ratio: 1.47, index: 3.4, d: 0.5, peak: 0.09, send: 0.25 })
+    thump(o, t + 1.23, 120, 0.12)
     for (let i = 0; i < 6; i++) tone(o, { t: t + 1.3 + i * 0.09, f: 74, to: 52, glide: 0.06, a: 0.004, d: 0.07, peak: 0.1 - i * 0.012 })
     squeak(o, t + 1.72)
     seq([79, 84], t + 1.9, 0.08, (m, at) => bell(o, { t: at, f: mtof(m), ratio: 2, index: 0.7, d: 0.6, peak: 0.06, send: 0.2 }))
@@ -368,11 +368,26 @@ const TABLE = {
       const hit = t + 0.1
       const up = v ? 1 : 2 ** (Math.min(n, 9) / 24)
       noise(o, { t, a: 0.09, d: 0.02, peak: 0.03, bp: 900, bpTo: 2400, q: 1 })
-      tone(o, { t: hit, f: 165 * up, to: 46 * up, glide: 0.09, a: 0.001, d: 0.3, peak: 0.3 })
-      noise(o, { t: hit, a: 0.001, d: 0.07, peak: 0.2, lp: 1900, send: 0.25 })
-      tone(o, { t: hit, f: 410 * up, to: 260 * up, glide: 0.03, a: 0.001, d: 0.06, peak: 0.1 })
-      if (v) for (const f of [104, 110]) tone(o, { t: hit + 0.03, f, type: 'square', a: 0.004, hold: 0.09, d: 0.07, peak: 0.045, lp: 1300 })
+      tone(o, { t: hit, f: 165 * up, to: 46 * up, glide: 0.09, a: 0.001, d: 0.3, peak: 0.18 })
+      noise(o, { t: hit, a: 0.001, d: 0.07, peak: 0.12, lp: 1900, send: 0.25 })
+      tone(o, { t: hit, f: 410 * up, to: 260 * up, glide: 0.03, a: 0.001, d: 0.06, peak: 0.06 })
+      if (v) for (const f of [104, 110]) tone(o, { t: hit + 0.03, f, type: 'square', a: 0.004, hold: 0.09, d: 0.07, peak: 0.03, lp: 1300 })
       return 0.45
+    },
+  },
+  shipIt: {
+    label: 'The gold stamp',
+    when: 'a playtest tested the last there was to test in the whole game',
+    bus: 'alert',
+    prio: 8,
+    duck: 0.15,
+    play: (o, t) => {
+      const hit = t + 0.1
+      noise(o, { t, a: 0.09, d: 0.02, peak: 0.04, bp: 700, bpTo: 2600, q: 1 })
+      tone(o, { t: hit, f: 128, to: 34, glide: 0.16, a: 0.001, d: 0.6, peak: 0.16 })
+      noise(o, { t: hit, a: 0.001, d: 0.12, peak: 0.1, lp: 1700, send: 0.4 })
+      fanfare(o, hit + 0.12, 5)
+      return 2
     },
   },
   guestIn: {

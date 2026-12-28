@@ -1,10 +1,11 @@
 // A playtest is over: its last picture stays, and what came through it is stamped on that, one slam after the other, while
-// the count goes up; the bugs he caught get red ones; then one line says it (sim/systems/build/arrival.ts has the times).
+// the count goes up; the bugs he caught get red ones, and the last there was to test in the whole game a gold one over them
+// all; then one line says it (sim/systems/build/arrival.ts has the times).
 import { useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { BUGS, FEATURES, buildOfTier } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
-import { stampAt, stampsOf } from '../../../sim/systems/build'
+import { lineAt, stampTimes } from '../../../sim/systems/build'
 import type { TestResult } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 import { cue } from '../../audio/engine'
@@ -14,12 +15,13 @@ import { resultLine } from './result'
 interface Stamp {
   word: string
   name: string
-  bug: boolean
+  ink: 'good' | 'bug' | 'gold'
 }
 
 const stampsFor = (r: TestResult): Stamp[] => [
-  ...r.stamped.map((f) => ({ word: T.tested, name: FEATURES[f].name, bug: false })),
-  ...r.found.map((b) => ({ word: r.back.includes(b) ? T.back : T.bug, name: BUGS[b].name, bug: true })),
+  ...r.stamped.map((f) => ({ word: T.tested, name: FEATURES[f].name, ink: 'good' as const })),
+  ...r.found.map((b) => ({ word: r.back.includes(b) ? T.back : T.bug, name: BUGS[b].name, ink: 'bug' as const })),
+  ...(r.ships ? [{ word: T.ships, name: buildOfTier(r.tier).title, ink: 'gold' as const }] : []),
 ]
 
 /** Nobody stamps straight: degrees, and how far off its place, in parts of the place. */
@@ -66,7 +68,7 @@ function placeOf(i: number, n: number, room: Room): CSSProperties {
   const ch = room.h / rows
   const [turn, dx, dy] = CROOKED[i % CROOKED.length]!
   // A few lap over each other a little; many keep to their places, so that every name can be read.
-  const [size, off] = n <= 4 ? [Math.min(cw / 5.6, ch / 2.6, room.h * 0.2), 1] : [Math.min(cw / 6, ch / 3), 0.5]
+  const [size, off] = n <= 4 ? [Math.min(cw / 5.8, ch / 2.6, room.h * 0.2), 1] : [Math.min(cw / 6, ch / 3), 0.5]
   return {
     left: room.x + (room.w - here * cw) / 2 + (i - row * cols + 0.5 + dx * off) * cw,
     top: room.y + (row + 0.5 + dy * off) * ch,
@@ -75,33 +77,45 @@ function placeOf(i: number, n: number, room: Room): CSSProperties {
   } as CSSProperties
 }
 
+/** The gold one, across all of it. */
+const goldPlace = (room: Room): CSSProperties =>
+  ({
+    left: room.x + room.w / 2,
+    top: room.y + room.h / 2,
+    '--size': `${Math.min(room.w / 5.8, room.h * 0.36).toFixed(1)}px`,
+    '--turn': '-8deg',
+  }) as CSSProperties
+
 /** The slam's own time, from high over the picture to down on it (roblox.css rb-slam; ui/audio/sounds.ts stamp). */
 const FALL_MS = 100
 
 /** The whole stream jumps: the picture, its marks and your face. */
-function shake(el: Element | null | undefined, i: number): void {
+function shake(el: Element | null | undefined, i: number, hard = 1): void {
   if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const side = i % 2 ? 1 : -1
-  const at = (x: number, y: number, turn: number): Keyframe => ({ transform: `translate(${x * side}px, ${y}px) rotate(${turn * side}deg)` })
-  el.animate([at(0, 0, 0), at(5, 9, 0.35), at(-4, -5, -0.25), at(3, 3, 0.12), at(-1, -1, 0), at(0, 0, 0)], { delay: FALL_MS, duration: 260, easing: 'ease-out' })
+  const at = (x: number, y: number, turn: number): Keyframe => ({ transform: `translate(${x * side * hard}px, ${y * hard}px) rotate(${turn * side * hard}deg)` })
+  el.animate([at(0, 0, 0), at(5, 9, 0.35), at(-4, -5, -0.25), at(3, 3, 0.12), at(-1, -1, 0), at(0, 0, 0)], { delay: FALL_MS, duration: 260 * hard, easing: 'ease-out' })
 }
 
 export function Stamps({ s, r }: { s: GameState; r: TestResult }) {
   const ref = useRef<HTMLDivElement>(null)
   const age = s.clock.sec - r.at
   const all = stampsFor(r)
-  const down = all.filter((_, i) => age >= stampAt(i))
+  const times = stampTimes(r)
+  const down = all.filter((_, i) => age >= times[i]!)
   const heard = useRef(down.length)
   useEffect(() => {
     for (; heard.current < down.length; heard.current++) {
-      cue('stamp', { n: heard.current, v: down[heard.current]!.bug ? 1 : 0 })
-      shake(ref.current?.closest('.sm-stream'), heard.current)
+      const { ink } = down[heard.current]!
+      cue(ink === 'gold' ? 'shipIt' : 'stamp', { n: heard.current, v: ink === 'bug' ? 1 : 0 })
+      shake(ref.current?.closest('.sm-stream'), heard.current, ink === 'gold' ? 1.8 : 1)
     }
   })
   const { features } = buildOfTier(r.tier)
-  const falling = all.length - down.length - r.found.length // of the features: the bugs come last
-  const tested = features.filter((f) => s.build.features[f].stamped).length - Math.max(0, falling)
+  const falling = r.stamped.length - down.filter((x) => x.ink === 'good').length
+  const tested = features.filter((f) => s.build.features[f].stamped).length - falling
   const room = roomFor(s)
+  const places = r.stamped.length + r.found.length
   return (
     <div className="rb-stamps" ref={ref} role="status">
       {features.length > 0 && (
@@ -110,14 +124,14 @@ export function Stamps({ s, r }: { s: GameState; r: TestResult }) {
         </p>
       )}
       {down.map((x, i) => (
-        <div key={i} className={`rb-stamp${x.bug ? ' bug' : ''}${x.name.length > 24 ? ' long' : ''}`} style={placeOf(i, all.length, room)}>
+        <div key={i} className={`rb-stamp ${x.ink}${x.name.length > 24 ? ' long' : ''}`} style={x.ink === 'gold' ? goldPlace(room) : placeOf(i, places, room)}>
           <div className="ink">
             <b>{x.word}</b>
             <span>{x.name}</span>
           </div>
         </div>
       ))}
-      {age >= stampAt(stampsOf(r)) && <p className="rb-result">{resultLine(r, s)}</p>}
+      {age >= lineAt(r) && <p className="rb-result">{resultLine(r, s)}</p>}
     </div>
   )
 }

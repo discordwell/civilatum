@@ -30,6 +30,8 @@ export function resultLine(r: TestResult, s: GameState): string {
     if (n.away === 0) return endLine(r)
     return n.away === 1 ? fill(R.missed, { bug: BUGS[away[0]!].name }) : fill(R.missedMore, { n: n.away })
   }
+  const { title, features } = buildOfTier(r.tier)
+  if (n.found + n.away === 0 && features.every((f) => s.build.features[f].stamped)) return fill(R.all, { build: title })
   return [
     n.tested > 0 && fill(R.tested, { n: n.tested }),
     n.found > 0 && (n.found === 1 ? R.foundOne : fill(R.found, { n: n.found })),

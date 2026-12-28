@@ -27,7 +27,7 @@ const HAND = `
   const call = () => { const at = s.clock.sec; s.guests.visit = { guest: s.guests.next, startedAt: at, endsAt: at + 180, hello: false, nextAt: at + 2, open: null, answered: 0, misread: 0, missed: 0 } }
   const build = (points, tested) => { s.build.playtest = null; s.build.points = points; s.build.tier = s.build.opened = points >= 10000 ? 8 : 7; for (const f of Object.values(s.build.features)) f.stamped = false; for (const f of tested) s.build.features[f].stamped = true }
   const title = (tier) => { calm(); s.build.tier = tier; s.build.arrival = { tier, from: tier - 1, closed: 30, at: s.clock.sec - 2 } }
-  const stamps = (stamped, found) => { s.build.playtest = null; for (const f of stamped) s.build.features[f].stamped = true; s.build.lastTest = { tier: 7, ended: 'goal', heldBy: null, goalReached: true, goalSec: 41, seconds: 44, progress: { have: 28, need: 28 }, distance: 28, falls: 1, longestFall: 4, missed: ['cubeWheel'], back: found.slice(0, 1), stamped, found, day: s.clock.day, at: s.clock.sec - 5.4 } }
+  const stamps = (stamped, found) => { s.build.playtest = null; for (const f of stamped) s.build.features[f].stamped = true; s.build.lastTest = { tier: 7, ended: 'goal', heldBy: null, goalReached: true, goalSec: 41, seconds: 44, progress: { have: 28, need: 28 }, distance: 28, falls: 1, longestFall: 4, missed: ['cubeWheel'], back: found.slice(0, 1), stamped, found, ships: found.length === 0, day: s.clock.day, at: s.clock.sec - 5.4 } }
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -75,6 +75,7 @@ const DESKS = [
   ['playtest', 'a playtest', ''],
   ['playtest', 'a playtest fills', "act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })"],
   ['playtest', 'its stamps', "s.lights.on = null; stamps(['balance', 'jump', 'heap', 'wheel'], ['mouseWalks', 'cubeWheel', 'mouseMissing'])"],
+  ['playtest', 'the last stamp', "stamps(['wheel', 'mouse', 'balance', 'jump', 'heap'], [])"],
   ['playtest', 'a light over its stamps', "light('happy'); stamps(['balance', 'jump'], ['mouseWalks'])"],
   ['playtest', 'a playtest beside Gacha', "s.lights.on = null; act({ type: 'build/playtest' }); act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
   ['lateRun', 'autopilot beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],

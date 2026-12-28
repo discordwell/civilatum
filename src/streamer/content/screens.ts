@@ -53,9 +53,11 @@ export const PLAYTEST_TEXT = {
   tested: 'Tested',
   bug: 'Bug',
   back: "It's back", // a fix that did not hold, reported again
+  ships: 'Ship it', // over them all, when nothing is left to test in the whole game
   // The line, after the last stamp: '2 tested, 1 bug found, 1 got away'.
   result: {
     tested: '{n} tested',
+    all: 'All of {build} is tested',
     found: '{n} bugs found',
     foundOne: '1 bug found',
     away: '{n} got away',

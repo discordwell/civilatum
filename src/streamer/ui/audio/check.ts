@@ -4,6 +4,7 @@
 // (?game=streamer&only=ui-audio) runs it, and scripts call window.streamerAudioCheck().
 import { musicParams, playNote, stepNotes, stepSec } from '../../../ui/audio/music'
 import type { Out } from '../../../ui/audio/synth'
+import { TIERS } from '../../builds'
 import { BIG_WIN_SEC } from '../../gacha/bigwin'
 import { bigWinScore } from '../../gacha/bigwinSound'
 import * as gacha from '../../gacha/sound'
@@ -121,10 +122,12 @@ export interface AudioReport {
 export async function runAudioCheck(): Promise<AudioReport> {
   const t0 = performance.now()
   const rows: Row[] = []
-  for (const id of CUE_IDS) {
-    const c: Cue = { id, n: id === 'countdown' ? 14 : 3, v: 1 }
+  const cues = CUE_IDS.flatMap((id): Cue[] =>
+    id === 'title' ? TIERS.slice(1).map((t) => ({ id, n: t.tier })) : [{ id, n: id === 'countdown' ? 14 : 3, v: 1 }],
+  )
+  for (const c of cues) {
     const st = await render(4.5, (g) => playOn(g, c, 0.05))
-    rows.push({ name: CUES[id].label, group: 'cue', ...st, problems: soloProblems(st) })
+    rows.push({ name: c.id === 'title' ? `Title: ${TIERS[c.n!]!.title}` : CUES[c.id].label, group: 'cue', ...st, problems: soloProblems(st) })
   }
   for (const smp of GAME_SAMPLES) {
     const st = await render(smp.sec + 0.6, (g) => smp.play(gameOut(g), 0.05))
@@ -151,14 +154,14 @@ export async function runAudioCheck(): Promise<AudioReport> {
     rows.push({ name: "Bed: the studio's air", group: 'bed', ...st, problems })
   }
   {
-    // The loudest moment the game can make: a jackpot lands as a donation, a sub and a tier up arrive, over the bed.
+    // The loudest moment the game can make: a jackpot lands as a donation, a sub and a new build's title arrive, over the bed.
     const st = await render(5, (g) => {
       gacha.landing(gameOut(g), 0.05, 'jackpot', 0)
       for (const id of ['donation', 'sub', 'title', 'toast'] as const) playOn(g, { id, n: 3 }, 0.05)
       drawMusic(g, 95, 300, 'live', 2)
     })
     const problems = st.clipped ? ['clips'] : []
-    rows.push({ name: 'Stack: jackpot, donation, sub, tier up, toast, bed', group: 'stack', ...st, problems })
+    rows.push({ name: 'Stack: jackpot, donation, sub, title, toast, bed', group: 'stack', ...st, problems })
   }
   // Fifteen seconds of a whole band.
   for (const slot of ['legendary', 'jackpot'] as const) {

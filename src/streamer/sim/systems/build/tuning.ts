@@ -24,8 +24,12 @@ export const BUILD = {
   /** A new build's title has the stream this long. It waits until nobody has typed for typedSec. */
   titleSec: 5,
   typedSec: 1,
-  /** A playtest's stamps: the first lands after stampFrom, one more every stampSec, then its line stands for resultSec. */
+  /**
+   * A playtest's stamps: the first lands after stampFrom, one more every stampSec, the one for the whole game shipsSec later
+   * than its turn; then the line stands for resultSec.
+   */
   stampFrom: 0.6,
   stampSec: 0.5,
+  shipsSec: 0.6,
   resultSec: 5,
 }

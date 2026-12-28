@@ -69,15 +69,22 @@ export function tickArrival(s: GameState): void {
 
 // ---------- the stamps ----------
 
-/** Seconds after the report the i-th stamp lands: the features first, then the bugs. */
-export const stampAt = (i: number): number => BUILD.stampFrom + i * BUILD.stampSec
+/**
+ * When each stamp lands, in seconds after the report: the features that came through, the bugs he reported, and, when that
+ * was the last thing to test in the whole game, one more over them all.
+ */
+export function stampTimes(r: TestResult): number[] {
+  const times = [...r.stamped, ...r.found].map((_, i) => BUILD.stampFrom + i * BUILD.stampSec)
+  return r.ships ? [...times, BUILD.stampFrom + times.length * BUILD.stampSec + BUILD.shipsSec] : times
+}
 
-export const stampsOf = (r: TestResult): number => r.stamped.length + r.found.length
+/** When the one line after them comes, in seconds after the report. */
+export const lineAt = (r: TestResult): number => (stampTimes(r).at(-1) ?? 0) + BUILD.stampFrom
 
 /** The playtest whose stamps are falling, or whose one line stands, now. */
 export function ceremony(s: GameState): TestResult | null {
   const r = s.build.lastTest
   if (!r || s.build.playtest || r.ended === 'stream' || r.day !== s.clock.day) return null
   const age = s.clock.sec - r.at
-  return age >= 0 && age < stampAt(stampsOf(r)) + BUILD.resultSec ? r : null
+  return age >= 0 && age < lineAt(r) + BUILD.resultSec ? r : null
 }

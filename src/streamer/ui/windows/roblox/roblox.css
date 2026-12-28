@@ -256,6 +256,7 @@
 .rb-stamp {
   position: absolute;
   color: #0a9254;
+  width: max-content;
   translate: -50% -50%;
   rotate: var(--turn);
   text-align: center;
@@ -268,6 +269,12 @@
 }
 .rb-stamp.bug {
   color: #e0213a;
+}
+/* The whole game: gold, over all of them. */
+.rb-stamp.gold {
+  color: #3a1430;
+  background: linear-gradient(#ffe894, #ffc52e 60%, #f7a92c);
+  box-shadow: 0 0 0 calc(var(--size) * 0.05) #fff8e4, 0 0 calc(var(--size) * 1.2) rgba(255, 205, 80, 0.75), 0 calc(var(--size) * 0.2) calc(var(--size) * 0.5) rgba(0, 0, 0, 0.55);
 }
 .rb-stamp .ink {
   padding: calc(var(--size) * 0.5) calc(var(--size) * 0.42) calc(var(--size) * 0.46);

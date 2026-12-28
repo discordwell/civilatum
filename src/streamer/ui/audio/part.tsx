@@ -20,7 +20,7 @@ import './part.css'
 const GROUPS: { title: string; ids: CueId[] }[] = [
   { title: 'The desk', ids: ['snap', 'cut', 'toast', 'toastBad'] },
   { title: 'The stream', ids: ['goLive', 'streamEnd', 'chatLeft', 'won'] },
-  { title: 'Alerts', ids: ['moneyIn', 'donation', 'sub', 'raid', 'title', 'stamp', 'guestIn', 'guestOut'] },
+  { title: 'Alerts', ids: ['moneyIn', 'donation', 'sub', 'raid', 'title', 'stamp', 'shipIt', 'guestIn', 'guestOut'] },
   { title: 'Chat is leaving', ids: ['heartbeat', 'countdown', 'saved'] },
 ]
 
