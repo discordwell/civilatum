@@ -226,12 +226,15 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
  * "Deadwatch looks like autopilot" held 3-4 s over a report that read active play again; "Nobody talks while you type"
  * up to 3 s after the keys were back on the game), one that waits for the end of a playtest the hands have left
  * (look-games: "$100 a ball is small for 53k fans after the drive" with the hands on the machine), one about a small
- * ball once the ball is big, and one that sends him where a deal just taken forbids.
+ * ball once the ball is big, one that sends him where a deal just taken forbids, "Nothing on stream" once something is, and
+ * any line once interest holds (launchcheck2: "Nothing on stream" beside the gold Publish).
  */
 function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
   const w = said.why
+  if (s.audience.inputs.held) return true
   if (w?.kind === 'half') return s.audience.share[w.source] !== w.share
+  if (w?.kind === 'empty') return shownOn(s.desk).length > 0
   if (w?.kind === 'blank') return s.senses.expr !== 'neutral'
   const idleWords = (g: 'gacha' | 'deadwatch'): string[] =>
     [T.idle, T.idleAway, T.autopilot, T.typing].map((t) => fill(t, { game: nameOf(s, g) }))

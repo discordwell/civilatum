@@ -13,6 +13,7 @@ import { Box, Dave } from './Cameos'
 import { MiniGame, type Feed } from './MiniGame'
 import { Name } from './Name'
 import { useStill } from './still'
+import { useUnit } from './unit'
 import './directory.css'
 
 const titles = {
@@ -88,13 +89,15 @@ const Channel = memo(function Channel({ feed, at, turn }: { feed: Feed; at: numb
       <span className="lg-count"><Icon name="eye"/>{fmtInt(viewers[feed])}</span>
       {(on || feed === 'telly') && <Punchline feed={feed} at={at} turn={turn}/>}
     </div>
-    <strong>{titles[feed]}</strong>
-    <div className="ln-handle">{name}
-      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden>
-        <path fill="#b589ff" d="M8 0l2 1.7 2.7-.2.7 2.6 2.2 1.5-.9 2.5.9 2.4-2.2 1.5-.7 2.6-2.7-.2L8 16
-          l-2-1.6-2.7.2-.7-2.6-2.2-1.5.9-2.4-.9-2.5 2.2-1.5.7-2.6 2.7.2Z"/>
-        <path d="M4.5 8L7 10.5l4.7-5" fill="none" stroke="#211439" strokeWidth="2"/>
-      </svg>
+    <div className="ln-about">
+      <strong>{titles[feed]}</strong>
+      <div className="ln-handle">{name}
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden>
+          <path fill="#b589ff" d="M8 0l2 1.7 2.7-.2.7 2.6 2.2 1.5-.9 2.5.9 2.4-2.2 1.5-.7 2.6-2.7-.2L8 16
+            l-2-1.6-2.7.2-.7-2.6-2.2-1.5.9-2.4-.9-2.5 2.2-1.5.7-2.6 2.7.2Z"/>
+          <path d="M4.5 8L7 10.5l4.7-5" fill="none" stroke="#211439" strokeWidth="2"/>
+        </svg>
+      </div>
     </div>
   </article>
 })
@@ -107,8 +110,10 @@ function Mine({ name, turn }: { name: string; turn: number }) {
       <span className="lg-status">{YOURS.offline}</span>
       <Lines start={2} lines={['he shipped it', 'so what now', 'GAME TWO WHEN'].slice(0, turn < .8 ? 2 : 3)}/>
     </div>
-    <strong><Name name={name}/><b>YOU</b></strong>
-    <div className="ln-handle"><Icon name="eye"/>40,000 waiting for you</div>
+    <div className="ln-about">
+      <strong><Name name={name}/><b>YOU</b></strong>
+      <div className="ln-handle"><Icon name="eye"/>40,000 waiting for you</div>
+    </div>
   </article>
 }
 
@@ -130,7 +135,7 @@ export function AllPlaying({ at, name, playing, still: hold }: {
   still?: boolean
 }) {
   const still = useStill() || !!hold
-  return <div className="sm-screen ln-site">
+  return <div className="sm-screen ln-site" {...useUnit(80)}>
     <nav className="lg-nav" aria-label="Streamr.tv">
       <Mark size={32}/><Wordmark/>
       <span className="lg-nav-link">Following</span>
