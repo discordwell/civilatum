@@ -5,8 +5,9 @@ interface Place { x: number; y: number; size: number }
 
 /** A face wider than this share of the picture leaves no room to roll beside it. */
 const WIDE = 0.28
-/** He and his wheel, from his middle to either side, in metres. */
-const HALF = 1.5
+/** He and his wheel, from his middle to either side, in metres; and in a fall what catches him, and the question that stands
+ * over your head and is wider than your face. */
+const HALF = 1.5, FALLS = 2.3
 /** From the way to the top of his helmet. */
 const HIGH = 3.6
 /** Over a face he rolls further left and is seen from further off, this many metres from top to bottom. What a viewer asks
@@ -36,7 +37,7 @@ export function aside() {
       y = below ? Math.max(y, 1 - 2 * (face.y - note)) : Math.min(y, 1 - 2 * (face.h + note + HIGH / size))
     }
     else if (face) {
-      const room = HALF / (size * aspect)
+      const room = (falls && tight ? FALLS : HALF) / (size * aspect)
       x = face.x < 0.1 ? Math.max(x, 2 * (face.x + face.w + room) - 1) : Math.min(x, 2 * (face.x - room) - 1)
     }
     // In a fall the whole view changes within a fifth of a second.
