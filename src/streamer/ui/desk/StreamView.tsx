@@ -128,8 +128,10 @@ export function Stream({ s, alt, onLift, onSeam }: { s: GameState; alt: boolean;
   const parts = slots(s, g)
   const left = leaving(s)
   const face = faceBox(s, g)
+  // A light's word hangs at the top; over a terminal, whose top is where Claude is, it lies on your chest.
+  const low = parts.some((x) => kindOf(x.pane) === 'terminal' && x.x < face.x + face.w && face.x < x.x + x.w)
   return (
-    <main className={`sm-stream${cut ? ' cut' : ''}`} data-frame>
+    <main className={`sm-stream${cut ? ' cut' : ''}${low ? ' low' : ''}`} style={{ '--you': `${face.x + face.w / 2}px` } as CSSProperties} data-frame>
       <div className="sm-air">
         {parts.map((slot) => (
           <Part key={slot.pane} s={s} slot={slot} alt={alt} onLift={onLift} />
