@@ -1,14 +1,17 @@
 // ?game=streamer&only=roll: Big Cheese alone, the whole climb, nothing in front of it. The corner has the rest.
 //   &course=test|beta|full  &seed=7  &bot=1  &bugs=cubeWheel,mouseWalks  &at=ramps  &feel=speed:4.2,rolls:1  &w=480&h=320  &open=feel|game
+//   &title=1 begins at the title. P is the pause, B reports the one bug that B is the way out of.
 import { useEffect, useRef, useState } from 'react'
+import { OldBuild } from '../builds/OldBuild'
 import { bot } from './bot'
 import { WORKING } from './bugs'
 import { STARTS } from './course'
 import { create, startAt, step } from './engine'
 import { FeelPanel, read, written } from './feel'
 import { KeyHints, PLAYS } from './hints'
-import { music } from './music'
-import { sound } from './sound'
+import { free, IDLE, menuKey, openTitle, wake } from './menu'
+import { live, switchSound } from './sound'
+import { titled } from './title'
 import type { Bug, CourseId, SectionId } from './types'
 import { RollView } from './view'
 import './part.css'
@@ -31,32 +34,34 @@ const first = {
 }
 type Setup = typeof first
 const TICK = 1000 / 60
-const begin = ({ at, ...o }: Setup) => {
+const begin = ({ at, ...o }: Setup, title = false) => {
   const from = o.course === 'test' ? 0 : STARTS.find((k) => k.id === at)?.x ?? 0
-  return from ? startAt(o, from) : create(o)
+  const s = from ? startAt(o, from) : create(o)
+  if (title) openTitle(s)
+  return s
 }
 
 export default function RollPart() {
   const [setup, setSetup] = useState(first)
-  const [s, setRun] = useState(() => begin(first))
+  const [s, setRun] = useState(() => begin(first, query.get('title') === '1'))
   const [auto, setAuto] = useState(query.get('bot') === '1')
   const [loud, setLoud] = useState(true)
   const [open, setOpen] = useState(() => (Object.keys(PANELS) as Panel[]).find((p) => p === query.get('open')) ?? null)
   const [top, setTop] = useState(false)
-  const [ear] = useState(sound)
-  const [tune] = useState(music)
+  const [menu, setMenu] = useState('')
+  const [ear] = useState(() => live())
   const keys = useRef(new Set<string>())
   const time = useRef(0)
 
-  const climb = (change: Partial<Setup> = {}) => {
+  const climb = (change: Partial<Setup> = {}, title = false) => {
     const next = { ...setup, ...change }
     setSetup(next)
-    setRun(begin(next))
+    setRun(begin(next, title))
     setTop(false)
     time.current = 0
   }
 
-  useEffect(() => () => ear.dispose(), [ear])
+  useEffect(() => () => ear.close(), [ear])
   // The address says it all, for a reload. Once he has let go of a slider: some browsers refuse a hundred changes in a row.
   useEffect(() => {
     const later = window.setTimeout(() => {
@@ -73,15 +78,21 @@ export default function RollPart() {
     return () => window.clearTimeout(later)
   }, [setup, auto])
 
+  const press = (key: string) => {
+    ear.wake()
+    if (menuKey(s, key) === 'sound') switchSound()
+  }
+
   useEffect(() => {
     const held = keys.current
     const down = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLInputElement && e.target.type !== 'checkbox' && e.target.type !== 'range'
       if (typing || e.metaKey || e.ctrlKey) return
+      if (!e.repeat) press(e.key)
+      if (e.code === 'KeyB') free(s)
       if (e.code === 'KeyR' && !e.repeat) climb()
       if (!PLAYS.has(e.code)) return
       e.preventDefault()
-      ear.wake()
       held.add(e.code)
     }
     const up = (e: KeyboardEvent) => { held.delete(e.code) }
@@ -106,20 +117,20 @@ export default function RollPart() {
     if (!time.current || time.current < now - 200) time.current = now - TICK / 4
     while (time.current + TICK <= now) {
       time.current += TICK
+      if (auto && s.menu && s.menu.age >= IDLE) wake(s)
       step(s, auto ? bot(s) : { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') })
-      if (loud) {
-        ear.tick(s)
-        tune.tick(s, ear.out())
-      }
+      if (loud) ear.tick(s)
     }
+    if (!loud) ear.hush()
+    setMenu(s.menu?.kind ?? (titled(s) ? 'title' : ''))
     if (s.goal && !top && s.tick - s.goalTick! > 90) setTop(true)
     if (auto && s.goal && s.tick - s.goalTick! > 480) climb({ seed: setup.seed + 1 })
     return s
   }
 
   return <main className="roll">
-    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit /></div>
-    <KeyHints s={s} on={!auto} />
+    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit press={auto ? undefined : press} old={<OldBuild seed={setup.seed} keys />} /></div>
+    <KeyHints s={s} on={!auto && !menu} />
     {top && !auto && <p className="roll-top">
       {Math.floor(s.goalTick! / 3600)}:{String(Math.floor(s.goalTick! / 60) % 60).padStart(2, '0')}
       {' '}and {s.falls.length === 1 ? '1 fall' : `${s.falls.length} falls`}. <kbd>R</kbd> again
@@ -151,6 +162,7 @@ export default function RollPart() {
               {k.name}</button>
           ))}
         </div>
+        <div className="roll-row"><button onClick={(e) => { climb({ at: null, course: 'full' }, true); e.currentTarget.blur() }}>The title</button></div>
         <h2>Seed</h2>
         <div className="roll-row">
           <input className="roll-seed" type="number" aria-label="Seed" value={setup.seed} onChange={(e) => climb({ seed: +e.target.value })}

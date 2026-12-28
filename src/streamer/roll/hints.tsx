@@ -28,8 +28,8 @@ export function KeyHints({ s, on = true, className = '' }: { s: State; on?: bool
     return () => window.removeEventListener('keydown', down, true)
   }, [on])
   const rest = HINTS.filter((h) => !h.codes.some((c) => used.has(c)) && !h.idle?.(s))
-  // When only the brake is left, nobody needs it any more.
-  if (!on || rest.every((h) => h.say === 'brake')) return null
+  // At the top there is nothing left to press, and when only the brake is left, nobody needs it any more.
+  if (!on || s.goal || rest.every((h) => h.say === 'brake')) return null
   return <ul className={`roll-keys ${className}`}>
     {rest.map((h) => <li key={h.say}>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
   </ul>

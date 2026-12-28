@@ -1,7 +1,8 @@
 import { box, hex } from '../../deadwatch/ending/mesh'
-import { width } from '../course'
+import { courseOf, width } from '../course'
+import { clamp, ease } from '../math'
 import { at } from '../toys'
-import { slab, type Part } from './draw'
+import { lying, slab, type Part } from './draw'
 
 export const grey: Part = {
   id: 'grey',
@@ -13,8 +14,15 @@ export const grey: Part = {
     if (Number.isInteger(a)) slab(m, c, a, a + 0.04, -w, w, 0.01, 0, 0x919ba8)
   },
   things: {
-    cube: { still: true, draw(m, f) {
-      box(m, at(f, [0, 1, 0]), [1, 1, 1], hex(0x38f45a))
+    // It hops off as he comes near (things.ts) and lands like something soft. At the end it can only tremble, and when he
+    // is there it lets its corners hang.
+    cube: { draw(m, _f, t, l, s) {
+      const age = (s.tick - l.hit) / 60
+      const squash = l.vy ? -0.12 * clamp(1 - age * 3) : 0.34 * Math.exp(-age * 9) * Math.cos(age * 26)
+      const high = 1 - squash - 0.16 * (s.goal ? ease((s.tick - s.goalTick!) / 40) : 0)
+      const fear = l.x === 0 && !s.goal ? clamp((s.x - t.x + 7) / 5) : 0
+      const f = lying(courseOf(s), t.x + t.long / 2 + l.x + 0.045 * fear * Math.sin(s.tick * 1.25), l.y, t.z)
+      box(m, at(f, [0, high, 0], 0, 0, l.a), [1 / Math.sqrt(high), high, 1 / Math.sqrt(high)], hex(0x38f45a))
     } },
   },
 }

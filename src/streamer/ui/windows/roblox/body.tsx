@@ -5,15 +5,17 @@
 // (Publish.tsx), and after that the stream is the show (Launch.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { BUGS, reportable } from '../../../builds'
+import { BUGS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
+import { hasFeature } from '../../../builds/ladder'
 import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { ceremony, lineAt, playtestInput, publishable, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
+import { gameOut, hushMusic } from '../../audio/engine'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { lendDrive } from '../../save'
@@ -112,6 +114,13 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [keys])
+  // A game with music of its own plays it alone: the stream's waits until it is over.
+  const tune = !over && hasFeature(buildOfTier(pt.tier), 'sound')
+  useEffect(() => {
+    if (!tune) return
+    hushMusic(true)
+    return () => hushMusic(false)
+  }, [tune])
   // He rolled onto the button at the top and all of it is tested: it asks as the first P does, once SHIP IT has had its second.
   const asks = over !== null && over.goalReached && publishable(s) && s.clock.sec - over.at >= lineAt(over) + 1
   useEffect(() => {
@@ -121,7 +130,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
   const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
   return (
     <div
-      className="rb-game"
+      className={`rb-game${grownOver(s, 'roblox') ? ' grown' : ''}`}
       // A click that only focuses the window is not a bug report (SPEC 10 keeps the same rule for Gacha's board).
       onPointerDownCapture={(e) => {
         if (!focused) e.stopPropagation()
@@ -134,6 +143,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; stamps: 
         ships={(these) => publishable(getState(), these)}
         keys={keys}
         paused={s.clock.paused}
+        sound={gameOut}
+        talking={s.senses.talking}
         from={from}
         cover={cover}
         onReport={(report) => act({ type: 'build/report', report })}

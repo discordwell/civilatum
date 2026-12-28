@@ -1,8 +1,9 @@
-import { box, dice, hex } from '../../deadwatch/ending/mesh'
+import { box, dice, FLOATS, hex } from '../../deadwatch/ending/mesh'
 import { courseOf, gapAt } from '../course'
 import { along, clamp } from '../math'
 import { boxCar, cone } from '../props/road'
 import { at } from '../toys'
+import { PALE } from '../types'
 import { lip, lying, profile, slab, streak, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
@@ -15,8 +16,17 @@ export const road: Part = {
     slab(m, c, a, b, -2.45, 2.45, 0, 0.55, 0x677493, 0x363a58)
     for (const k of [-1, 1]) {
       const z = k * 2.22
-      slab(m, c, a, b, z - 0.086, z + 0.086, 0.012, 0, 0xffdfa2)
-      streak(m, c, a, z, (b - a) * dice(i), 0.07, 0x727e99, 0.019)
+      const line = (from: number, to: number) => {
+        if (to - from > 0.02) slab(m, c, from, to, z - 0.086, z + 0.086, 0.012, 0, 0xffdfa2)
+      }
+      // Worn: here and there a hole in it, and a chip out of one side.
+      const u = dice(i * 3 + k), len = b - a
+      if (u > 0.24) line(a, b)
+      else {
+        line(a, a + len * u * 2)
+        line(a + len * (u * 2 + 0.2 + dice(i + 51) * 0.3), b)
+      }
+      if (u > 0.8) streak(m, c, a + len * (u - 0.8) * 3, z + 0.08 * Math.sign(dice(i + 8) - 0.5), len * 0.38, 0.045, 0x677493, 0.019)
       streak(m, c, a, k * (0.43 + dice(i) * 1.33), 0.43, 0.034, 0x4d5b76)
     }
     if (i % 3 && b - a > 0.02) slab(m, c, a, b - 0.02, -0.088, 0.088, 0.013, 0, 0xfff7df)
@@ -31,10 +41,14 @@ export const road: Part = {
       const c = courseOf(s)
       const down = l.gone && l.hit < 0
       if (l.gone && !down) return
-      // The seed's missing cones have already fallen over the verge.
-      const f = lying(c, t.x + l.x, l.y + (down ? -0.34 : 0), down ? -2.95 : t.z + l.z)
-      toy(m, orange ??= model(q => cone(q)), at(f, [0, 0, 0], 0, down ? -0.36 : 0, down ? -1.74 : -l.a),
-        down ? 0.76 : 0.89)
+      orange ??= model(q => cone(q))
+      if (!down) return toy(m, orange, at(lying(c, t.x + l.x, l.y, t.z + l.z), [0, 0, 0], 0, 0, -l.a), 0.89)
+      // The seed's missing cones have rolled off the inner side and lie there on their sides, stripes to us: out of his way,
+      // so as pale as the rest of the junk.
+      const first = m.n
+      const turn = dice(Math.round(t.x * 10)) - 0.5
+      toy(m, orange, at(lying(c, t.x, 0.1, -2.98), [0.5, 0, 0], turn, 0, 1.5 + turn * 0.3), 0.89)
+      for (let i = first + 9; i < m.n; i += FLOATS) m.data[i] += PALE
     } },
     car: { draw(m, _f, t, l, s) {
       const c = courseOf(s)

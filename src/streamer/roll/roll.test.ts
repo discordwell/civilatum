@@ -1,6 +1,15 @@
 // What nobody who plays or steps the climb can see coming.
 import { expect, it } from 'vitest'
+import { atIn } from '../deadwatch/ending/mesh'
+import { BEHIND } from './arcs'
+import { camera, onPicture } from './camera'
+import { courseOf, floor, gapAt } from './course'
 import { startAt, step } from './engine'
+import { begin } from './fall'
+import { fitPicture } from './heap/picture'
+import { point } from './model'
+import { tumbling } from './tumble'
+import { FEEL, PACE } from './tuning'
 
 // A key held on through a fall threw him over again within a second of landing, and he got nowhere (2026-12-28).
 it('a lean key still down after a fall does not throw him over again', () => {
@@ -23,6 +32,15 @@ it('nobody falls through the way beside the parked car', () => {
   }
 })
 
+// Coming down fast right in front of a step he bumped into it for ever, and sank through the way meanwhile (2026-12-28).
+it('nobody falls through the way in front of a step', () => {
+  for (let x = 35.9; x < 36; x += 0.013) for (let vy = -13; vy < -5; vy += 1) for (let up = 0; up < 0.3; up += 0.07) {
+    const s = Object.assign(startAt({ seed: 3, course: 'test' }, x), { x, height: 2.2 + up, vy, speed: 3.9, air: 0.8, jumping: true })
+    for (let i = 0; i < 60 && !s.fall; i++) step(s, { drive: 1 })
+    expect(s.height).toBeGreaterThan(2.1)
+  }
+})
+
 // Suitcases and gusts ran on behind a menu, and stood on top of him when it closed (2026-12-28).
 it('a menu stops the whole climb', () => {
   const s = startAt({ seed: 1 }, 188)
@@ -33,4 +51,106 @@ it('a menu stops the whole climb', () => {
   const { menu, ...after } = s
   expect(menu?.age).toBe(90)
   expect(after).toEqual(before)
+})
+
+// The red rail let him go right at the edge of a narrower way, and he was over it with not one orange tick (2026-12-28).
+it('nobody who rides the rail goes over the edge without a warning', () => {
+  let rides = 0
+  for (let seed = 1; seed <= 8; seed++) for (const z of [-0.6, 0, 0.3]) for (const lean of [-0.3, 0, 0.3]) {
+    const s = Object.assign(startAt({ seed }, 92.8), { speed: PACE, z, lean })
+    let warned = 0
+    let on = false
+    while (s.x < 125 && !s.fall && s.tick < 1200) {
+      warned = s.peril ? warned + 1 : 0
+      step(s, { drive: 1, jump: s.x > 96.7 && s.x < 99.3 })
+      on ||= s.on >= 0 && s.x > 104
+    }
+    if (!on) continue
+    rides++
+    if (s.fall) expect({ x: s.x, warned: warned > 24 }).toEqual({ x: s.x, warned: true })
+  }
+  expect(rides).toBeGreaterThan(40)
+})
+
+// At the slow end of the speed slider a beginner fell twice as often: a tilt pushed as hard and lasted longer, and a jump came
+// down short (2026-12-28).
+it('a slower climb asks for no more than the planned one', () => {
+  const at = (speed: number, x: number) => Object.assign(startAt({ seed: 3, feel: { ...FEEL, speed } }, x), { speed })
+  const lands = (speed: number) => {
+    const s = at(speed, 148.9)
+    while (!s.jumping) step(s, { drive: 1, jump: s.x < 150 })
+    while (s.air || s.jumping) step(s, { drive: 1 })
+    return s.x
+  }
+  const leans = (speed: number) => {
+    const s = at(speed, 33.5)
+    let most = 0
+    while (s.x < 44 && !s.fall) {
+      step(s, { drive: 1 })
+      most = Math.max(most, Math.abs(s.lean))
+    }
+    return most
+  }
+  for (const speed of [3, 3.4]) {
+    expect(Math.abs(lands(speed) - lands(PACE))).toBeLessThan(0.5)
+    expect(leans(speed)).toBeLessThan(leans(PACE) + 0.02)
+  }
+})
+
+// He sat down in a traffic cone, and the cheese waited behind him over a gap (2026-12-28).
+it('after a fall there is a place for him and for the cheese behind him', () => {
+  for (const course of ['test', 'full'] as const) for (let x = 1; x < courseOf({ course }).goal; x += 0.7) {
+    const s = startAt({ course, seed: 5 }, x)
+    const c = courseOf(s)
+    if (gapAt(c, x)) continue
+    begin(s, 'slip')
+    const { to, seat, by } = s.fall!
+    if (by === 'floor') continue
+    while (s.fall!.time < seat + 0.15) step(s)
+    for (const at of [to, to - BEHIND]) {
+      expect(gapAt(c, at)).toBeUndefined()
+      // The cheese may come down on the car's boot, and rolls off it.
+      const under = c.things.filter((t, i) => (at === to && t.kind === 'car' || t.kind === 'wagon') && at > t.x - 1 && at < t.x + t.long + 1
+        || t.kind === 'cone' && !s.things[i].gone && !s.things[i].vy && Math.abs(t.x - at) < 1.2)
+      expect(under).toEqual([])
+    }
+  }
+})
+
+// On half the stream, with your face in the corner, he saw 4 m of the way ahead and a suitcase half a second before it hit (2026-12-28).
+it('your face leaves him 10 m of the way ahead on half the stream', () => {
+  const [w, h] = [527, 593]
+  for (const left of [0, w - 224]) for (const x of [5, 60, 75, 128, 160, 195, 201, 206, 212, 220, 236, 241]) {
+    const s = startAt({ seed: 7 }, x)
+    const c = courseOf(s)
+    const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
+    const shot = camera()(s, w, h, look)
+    fitPicture(shot, s, w / h, look)
+    for (let ahead = 0; ahead <= 10; ahead += 0.5) {
+      const p = onPicture(shot, point(c, x + ahead, floor(c, x + ahead) + 0.5))
+      const seen = p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
+      const behind = p.left * w > left && p.left * w < left + 224 && p.top * h > 316
+      expect({ x, ahead, seen, behind }).toEqual({ x, ahead, seen: true, behind: false })
+    }
+  }
+})
+
+// Every fall began with him inside his cheese, and it flew through him all the way (2026-12-28). Its arcs find their own way
+// round whatever the course puts there.
+it('he and his cheese are never in each other in a fall', () => {
+  for (const [x, lean] of [[12, 1], [45, 1], [45, -1], [76, 1], [92, 1], [125, -1], [190, 1], [207, -1], [225, 1], [240, -1], [252.5, 1], [51, 0], [96.5, 0], [146, 0],
+    [165, 0], [211.6, 0]] as const) for (const seed of [1, 2, 3]) {
+    const s = Object.assign(startAt({ seed }, x), { speed: 3.8 })
+    while (!s.fall) step(s, { drive: 1, lean: lean || (Math.abs(s.lean) > 0.1 ? -Math.sign(s.lean) : 0) })
+    while (s.fall) {
+      const f = s.fall
+      // First and last he stands on it.
+      if (f.time > f.hang + 0.1 && f.time < f.scoop - 0.1) {
+        const { foot, wheel } = tumbling(s, f)
+        const [m, w] = [atIn(foot, [0, 0.9, 0]), wheel.o]
+        expect(Math.hypot(m[0] - w[0], m[1] - w[1], m[2] - w[2]), `${f.by} from ${x}, seed ${seed}, at ${f.time.toFixed(2)} s`).toBeGreaterThan(1.3)
+      }
+      step(s)
+    }
+  }
 })

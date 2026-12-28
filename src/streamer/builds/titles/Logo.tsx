@@ -5,11 +5,12 @@ const crust = '#50182a'
 const milk = '#fffbe3'
 
 // 600 wide. Rounded, irregular punches cut into the same soft shapes as the wheel.
-const big = `M7 9Q77 -12 94 12C110 34 94 55 82 61C120 74 113 138 43 133L10 131Q4 131 4 120L-1 21Q-2 11 7 9Z
-  M42 33L43 52Q63 54 62 40Q61 29 42 33Z M45 80L46 102Q70 108 69 90Q68 77 45 80Z
-  M120 5L158 1Q166 0 165 10L161 117Q161 130 150 130L125 130Q117 130 117 122L112 15Q111 6 120 5Z
-  M286 26L269 44Q266 48 258 42C233 25 215 45 216 69Q217 100 245 96L246 81L237 81Q231 81 231 75
+const B = `M7 9Q77 -12 94 12C110 34 94 55 82 61C120 74 113 138 43 133L10 131Q4 131 4 120L-1 21Q-2 11 7 9Z
+  M42 33L43 52Q63 54 62 40Q61 29 42 33Z M45 80L46 102Q70 108 69 90Q68 77 45 80Z`
+const I = `M120 5L158 1Q166 0 165 10L161 117Q161 130 150 130L125 130Q117 130 117 122L112 15Q111 6 120 5Z`
+const G = `M286 26L269 44Q266 48 258 42C233 25 215 45 216 69Q217 100 245 96L246 81L237 81Q231 81 231 75
   L231 61Q231 55 237 55L279 52Q289 51 288 61L286 113C268 143 173 150 173 69C173 -8 250 -14 284 15Q290 20 286 26Z`
+const big = B + I + G
 
 const e = `M7 2L77 -1Q85 -1 85 6L83 29Q83 35 75 35H40L41 47L68 46Q77 46 76 55L75 72Q75 79 66 79H40V94
   L77 92Q84 92 84 99L84 123Q84 131 76 130L10 128Q4 128 4 121L-1 10Q-1 3 7 2Z`
@@ -22,6 +23,11 @@ const cheese = [
     + 'C50 104 73 96 38 83C-29 60 6 -26 90 10Q99 14 95 20Z',
   e,
 ]
+/** One by one, for a word on the picture (roll/letters.tsx): how wide each is, and where it starts in its own drawing. */
+export const LETTERS = {
+  B: { w: 106, d: B, from: 0 }, I: { w: 54, d: I, from: 112 }, G: { w: 116, d: G, from: 173 },
+  C: { w: 98, d: cheese[0], from: 0 }, H: { w: 101, d: cheese[1], from: 0 }, E: { w: 85, d: e, from: 0 }, S: { w: 98, d: cheese[4], from: 0 },
+}
 const positions = [[0, 0, -4], [112, -4, 0], [225, -4, 2], [319, -2, 1], [411, 2, -3], [517, -3, 4]]
 
 function Pits() {
@@ -36,45 +42,71 @@ function Pits() {
   </g>
 }
 
+const Big = () => <path d={big} transform="translate(107 -4) scale(1.36 1.16)"/>
+const Cheese = () => <g transform="translate(0 158)">
+  {cheese.map((d, i) => {
+    const [x, y, r] = positions[i]
+    return <path key={i} d={d} transform={`translate(${x} ${y}) rotate(${r})`}/>
+  })}
+</g>
+const Washes = ({ id }: { id: string }) => <>
+  <Wash id={id + 'top'} colors={['#ffffff', '#fffdee', '#ffe5ab']}/>
+  <Wash id={id + 'bottom'} colors={['#fff672', '#ffd529', '#ffb313', '#ff8a14']}/>
+</>
+/** The milk edge and the deep side under the letters of `href`. */
+const Under = ({ href }: { href: string }) => <>
+  <use href={href} stroke="#176d9a" strokeWidth="42" transform="translate(-4 32)"/>
+  <use href={href} stroke={milk} strokeWidth="44" transform="translate(-4 25)"/>
+  <use href={href} stroke={milk} strokeWidth="44"/>
+  <use href={href} stroke={crust} strokeWidth="31" transform="translate(-4 24)"/>
+  <use href={href} stroke="#c53617" strokeWidth="14" transform="translate(-4 24)"/>
+  <use href={href} stroke="#fa6217" strokeWidth="16" transform="translate(-2 15)"/>
+</>
+const Holes = () => <g transform="translate(0 158)">
+  <Pits/>
+  <path fill="none" stroke={milk} strokeLinecap="round" strokeWidth="6"
+    d="M48 9Q61 3 79 9M121 31V11L139 10M236 26V9H261M329 26V8H341M456 10Q466 7 484 14M526 20V7L541 9"/>
+  <path fill={milk} d="M42 15l4 4 -4 4 -4 -4ZM142 8h7v5h-7ZM368 6h16v5h-16ZM526 30l4 4 -4 4 -4 -4Z"/>
+</g>
+
+/** Its two lines apart, for a title on which BIG stands on CHEESE (roll/title.tsx). Between `under` and `face` lies the other line. */
+export const Line = memo(function Line({ id, line, part }: { id: string; line: 'big' | 'cheese'; part?: 'under' | 'face' }) {
+  const href = `#${id}line`
+  return <g strokeLinejoin="round" fillRule="evenodd">
+    <defs>
+      <Washes id={id}/>
+      <g id={id + 'line'}>{line === 'big' ? <Big/> : <Cheese/>}</g>
+    </defs>
+    {part !== 'face' && <Under href={href}/>}
+    {part !== 'under' && <>
+      <use href={href} stroke={crust} strokeWidth="26"/>
+      <use href={href} fill={`url(#${id}${line === 'big' ? 'top' : 'bottom'})`}/>
+      {line === 'cheese' && <Holes/>}
+    </>}
+  </g>
+})
+
 const Words = memo(function Words({ id, beta }: { id: string; beta: boolean }) {
   return <g strokeLinejoin="round" fillRule="evenodd">
     <defs>
-      <Wash id={id + 'top'} colors={['#ffffff', '#fffdee', '#ffe5ab']}/>
-      <Wash id={id + 'bottom'} colors={['#fff672', '#ffd529', '#ffb313', '#ff8a14']}/>
-      <path id={id + 'big'} d={big} transform="translate(107 -4) scale(1.36 1.16)"/>
-      <g id={id + 'cheese'} transform="translate(0 158)">
-        {cheese.map((d, i) => {
-          const [x, y, r] = positions[i]
-          return <path key={i} d={d} transform={`translate(${x} ${y}) rotate(${r})`}/>
-        })}
-      </g>
+      <Washes id={id}/>
+      <g id={id + 'big'}><Big/></g>
+      <g id={id + 'cheese'}><Cheese/></g>
       <g id={id + 'both'}>
         <use href={`#${id}big`}/><use href={`#${id}cheese`}/>
       </g>
     </defs>
     {beta ? <use href={`#${id}both`} stroke="#193858" strokeWidth="24" transform="translate(0 8)"/> :
-      <>
-        <use href={`#${id}both`} stroke="#176d9a" strokeWidth="42" transform="translate(-4 32)"/>
-        <use href={`#${id}both`} stroke={milk} strokeWidth="44" transform="translate(-4 25)"/>
-        <use href={`#${id}both`} stroke={milk} strokeWidth="44"/>
-        <use href={`#${id}both`} stroke={crust} strokeWidth="31" transform="translate(-4 24)"/>
-        <use href={`#${id}both`} stroke="#c53617" strokeWidth="14" transform="translate(-4 24)"/>
-        <use href={`#${id}both`} stroke="#fa6217" strokeWidth="16" transform="translate(-2 15)"/>
-      </>}
+      <Under href={`#${id}both`}/>}
     <use href={`#${id}both`} stroke={beta ? '#193858' : crust} strokeWidth={beta ? 16 : 26}/>
     <use href={`#${id}big`} fill={beta ? milk : `url(#${id}top)`}/>
     <use href={`#${id}cheese`} stroke={beta ? '#193858' : crust} strokeWidth={beta ? 14 : 20}/>
     <use href={`#${id}cheese`} fill={beta ? '#ffd634' : `url(#${id}bottom)`}/>
-    {!beta && <g transform="translate(0 158)">
-      <Pits/>
-      <path fill="none" stroke={milk} strokeLinecap="round" strokeWidth="6"
-        d="M48 9Q61 3 79 9M121 31V11L139 10M236 26V9H261M329 26V8H341M456 10Q466 7 484 14M526 20V7L541 9"/>
-      <path fill={milk} d="M42 15l4 4 -4 4 -4 -4ZM142 8h7v5h-7ZM368 6h16v5h-16ZM526 30l4 4 -4 4 -4 -4Z"/>
-    </g>}
+    {!beta && <Holes/>}
   </g>
 })
 
-function Badge({ beta }: { beta: boolean }) {
+export function Badge({ beta }: { beta: boolean }) {
   return beta ?
     <g transform="rotate(13)">
       <rect x="-102" y="-37" width="204" height="80" rx="8" fill="#1d4265"/>
