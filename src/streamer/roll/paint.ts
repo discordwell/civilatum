@@ -6,7 +6,7 @@ import { accents, scenery } from './effects'
 import { heap } from './heap'
 import { fullscreen, ink } from './ink'
 import { rider } from './rider'
-import { surface, vertex } from './shaders'
+import { surface, veil, vertex } from './shaders'
 import type { CourseId, Look, Shot, State } from './types'
 
 // Puts a state on a canvas: a shadow map, the picture, and one pass that inks it.
@@ -86,10 +86,13 @@ export function painter(canvas: HTMLCanvasElement) {
   const p = program(gl, vertex, surface)
   const shadow = program(gl, vertex, 'void main(){}')
   const post = program(gl, fullscreen, ink)
+  const thin = program(gl, vertex, veil)
   const scene = batch(gl)
   let world: { id: CourseId; heap: ReturnType<typeof heap> } | null = null
   const live = batch(gl)
+  const over = batch(gl)
   const m = new Sink()
+  const rain = new Sink()
   const shade = target(gl, true)
   const screen = target(gl, false)
   const eye = camera()
@@ -108,7 +111,8 @@ export function painter(canvas: HTMLCanvasElement) {
       const { width, height } = canvas
       const shot = eye(s, width, height, look)
       m.clear()
-      world.heap.live(m, s, look, shot)
+      rain.clear()
+      world.heap.live(m, rain, s, look, shot)
       scenery(m, s)
       const hero = m.n / FLOATS
       rider(m, s)
@@ -156,11 +160,20 @@ export function painter(canvas: HTMLCanvasElement) {
       gl.uniform1f(post.at('scroll'), s.x)
       gl.uniform1f(post.at('time'), s.tick / 60)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
+      if (rain.n) {
+        over.fill(rain)
+        gl.enable(gl.BLEND)
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+        thin.use()
+        gl.uniformMatrix4fv(thin.at('vp'), false, shot.vp)
+        over.draw()
+        gl.disable(gl.BLEND)
+      }
       return shot
     },
     dispose() {
-      for (const pass of [p, shadow, post]) gl.deleteProgram(pass.id)
-      for (const buffer of [scene, live, shade, screen]) buffer.dispose()
+      for (const pass of [p, shadow, post, thin]) gl.deleteProgram(pass.id)
+      for (const buffer of [scene, live, over, shade, screen]) buffer.dispose()
     },
   }
 }

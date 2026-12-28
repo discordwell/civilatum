@@ -47,32 +47,40 @@
   cursor: pointer;
 }
 .roll button:hover { background: #5f4f6f }
-.roll button:disabled { opacity: 0.35; cursor: default }
-.roll .roll-main { color: #2b2033; background: #ffca32 }
-.roll .roll-main:hover { background: #ffd65f }
-.roll .roll-gear { padding: 6px 14px; font-size: 14px; background: rgb(37 29 49 / 0.72) }
+.roll button:disabled { opacity: 0.4; cursor: default }
+.roll button kbd { min-width: 1.3em; margin-left: 3px; padding: 1px 4px; box-shadow: none }
+.roll .roll-main, .roll [aria-expanded=true] { color: #2b2033; background: #ffca32 }
+.roll .roll-main:hover, .roll [aria-expanded=true]:hover { background: #ffd65f }
+.roll .roll-gear { padding: 6px 14px; font-size: 14px }
+.roll .roll-gear[aria-expanded=false] { background: rgb(37 29 49 / 0.72) }
 .roll-corner {
-  width: 288px;
+  box-sizing: border-box;
+  width: 344px;
   margin-top: 8px;
-  padding: 4px 14px 14px;
+  padding: 10px 14px 14px;
   overflow-y: auto;
   background: rgb(37 29 49 / 0.94);
   border-radius: 12px;
   font-size: 13px;
 }
-.roll h2 { margin: 14px 0 7px; font: 800 14px/1.2 system-ui, sans-serif; color: #ffcc49 }
+.roll h2, .roll legend { margin: 12px 0 6px; padding: 0; font: 800 13px/1.2 system-ui, sans-serif; color: #ffcc49 }
+.roll h2:first-child { margin-top: 2px }
+.roll legend { margin: 0 0 2px }
+.roll legend b { color: #c9b8cf }
 .roll-row { display: flex; flex-wrap: wrap; gap: 6px }
-.roll fieldset { margin: 0 0 9px; padding: 0; border: 0 }
-.roll legend { padding: 0; color: #c9b8cf; font-size: 12px }
-.roll-feel label:not(.roll-switch) { display: grid; grid-template-columns: 1fr auto; gap: 0 8px }
-.roll-feel output { font-variant-numeric: tabular-nums }
-.roll-feel .roll-set, .roll-feel .roll-set output { color: #ffca32 }
-.roll-feel input[type=range] { grid-column: 1 / -1; width: 100%; margin: 1px 0 5px }
+.roll-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px }
+.roll fieldset { margin: 0 0 8px; padding: 0; border: 0 }
+.roll-slide { display: grid; grid-template-columns: 136px 1fr 60px; gap: 8px; align-items: center; height: 24px }
+.roll-slide span { white-space: nowrap }
+.roll-slide output { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+.roll-slide input { width: 100%; margin: 0 }
+.roll-set { color: #ffca32 }
+.roll-feel .roll-row { margin-top: 12px }
 .roll input { accent-color: #ffc32b }
-.roll-switch { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer }
-.roll-seed { display: block; padding: 8px 0 3px }
-.roll-seed input, .roll-line { font: inherit; color: inherit; background: #46384e; border: 0; border-radius: 5px; padding: 4px 7px }
-.roll-seed input { width: 6em }
+.roll-switch { display: flex; align-items: center; gap: 8px; height: 24px; cursor: pointer; white-space: nowrap }
+.roll-switch input { margin: 0 }
+.roll .roll-seed, .roll-line { font: inherit; color: inherit; background: #46384e; border: 0; border-radius: 5px; padding: 4px 7px }
+.roll .roll-seed { width: 5em }
 .roll-line { width: 100%; box-sizing: border-box; margin-top: 8px }
 @media (max-width: 620px), (max-height: 420px) {
   .roll .roll-keys { left: 12px; bottom: 12px; gap: 6px }
