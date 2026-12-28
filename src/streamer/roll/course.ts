@@ -1,51 +1,142 @@
-import { T } from './tuning'
+import { along, clamp, ease, TAU } from './math'
+import { HEAP, RING } from './shape'
+import type { Course, CourseId, Gap, SectionId, Section, Thing, Tilt } from './types'
 
-export const TAU = 2 * Math.PI
-export const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x))
-export const mix = (a: number, b: number, t: number) => a + (b - a) * t
-export function ease(t: number) {
-  const u = clamp(t)
-  return u * u * (3 - 2 * u)
-}
+// The three courses as data, and what the rules and the picture ask of them. tasks/bigcheese.md says why each thing stands
+// where it stands.
 
-// Breaks in grade are also the seams in the model. Each pair is distance travelled and altitude.
-export const profile = [
-  [-6, 0], [5, 0], [16, 2.4], [22, 2.4], [32, 4.8], [37.8, 5.2],
-  [39.9, 5.2], [45, 5.2], [56, 8.9], [65, 9.4], [76, 12.4], [87, 13], [94.35, 14.3],
-  [97.25, 14.3], [106, 14.3], [115, 16.9], [122, 17.4], [134, 21.1], [141, 21.1],
-  [150.9, 24.5], [154.45, 24.8], [160, 24.8], [170, 27.7], [180, 27.7],
+/** Lips stand where the wedge comes round 1.3 m before the edge, so that every one can be jumped on the thunk. */
+const lip = (k: number) => TAU * k + 0.1
+
+/** The canvas stands a little over the way: any hop lands on it, and who only rolls on does not. */
+export const CANVAS = 0.35
+const plan = { z: 0, wide: 1 }
+const cone = (x: number, z: number): Thing => ({ kind: 'cone', x, z, long: 0.6, wide: 0.5 })
+/** A wheel can stand on the whole of it, this high. */
+const flat = (long: number, h: number) => [[0, h], [long, h]] as const
+
+const sections: Section[] = [
+  { id: 'plate', from: -6, to: 31, wide: 3.3, kerb: true },
+  { id: 'trail', from: 31, to: 69, wide: 1.5, kerb: false },
+  { id: 'road', from: 69, to: 119, wide: 2.45, kerb: false },
+  { id: 'ramps', from: 119, to: 182, wide: 1.9, kerb: false },
+  { id: 'family', from: 182, to: 216, wide: 2.2, kerb: false },
+  { id: 'storm', from: 216, to: 236, wide: 1.3, kerb: false },
+  { id: 'tower', from: 236, to: 258, wide: 1.2, kerb: false },
+]
+const tilts: Tilt[] = [
+  { from: 34, to: 43, by: -0.55 }, { from: 45.5, to: 54, by: 0.62 },
+  { from: 71, to: 79, by: 0.3 }, { from: 107, to: 116, by: -0.34 },
+  { from: 122, to: 131, by: 0.4 }, { from: 157, to: 163, by: -0.36 },
+  // The boards of the tower, each lying a little to its side.
+  { from: 236.4, to: 241.3, by: -0.7 }, { from: 241.6, to: 246.6, by: 0.8 }, { from: 247.1, to: 250.8, by: -0.9 },
+  { from: 251.3, to: 255.7, by: 0.95 },
+]
+const gaps: Gap[] = [
+  { from: lip(9), to: 66.4, deep: 1.7, fall: 'slip' },
+  { from: lip(16), to: 103.5, deep: 0.6, fall: 'slip' },
+  { from: lip(24), to: 154.4, deep: 0.6, fall: 'well' },
+  { from: lip(27), to: 173.2, deep: 0.6, fall: 'drop' },
+  { from: lip(34), to: 216.5, deep: 0.6, fall: 'well' },
+]
+/** On top of the spiral: the far side of a jump a little lower than its lip, and two runs down on which the wheel gets away, each with a kicker at its foot. */
+const bumps = [
+  [lip(16), 0], [103.5, -0.35], [106.5, 0],
+  [121, 0], [136, 1.75], [138.5, 1.8], [146.4, -1.05], [147.6, -1.05], [lip(24), 0.05], [154.4, -0.3], [157, 0],
+  [160, 1.2], [161.5, 1.2], [166.6, -0.75], [167.4, -0.75], [lip(27), 0.05], [173.2, -0.3], [176, 0],
+] as const
+
+const heap: Thing[] = [
+  // the plate
+  { ...plan, kind: 'chalk', x: 8, long: 5.4, wide: 1.4 },
+  { ...plan, kind: 'bar', x: lip(3) - 0.25, long: 0.5, wide: 3.3, tops: flat(0.5, 0.36) },
+  // the trail: the wagon's canvas is all there is over the river
+  { ...plan, kind: 'ox', x: 54.4, long: 2.6, z: 3.4 },
+  { ...plan, kind: 'canvas', x: 57.3, long: 7.8, wide: 1.9, tops: flat(7.8, CANVAS) },
+  // the road
+  cone(72.5, 0.6), cone(75.2, -0.7), cone(77.6, 1.5), cone(79.4, 0.3), cone(83.6, 0.2),
+  { ...plan, kind: 'car', x: 86, long: 6, z: -0.7, wide: 1.75,
+    tops: [[0, 1.05], [1.2, 1.1], [1.9, 1.95], [4.2, 1.95], [4.9, 1.1], [6, 1]] },
+  cone(94.6, 0.7), cone(97.2, -0.6),
+  { ...plan, kind: 'rail', x: 103.2, long: 15.6, z: -1.43, wide: 0.66, tops: [[0, 2.55], [5, 2.45], [10, 1.35], [15.6, 0]] },
+  cone(106.4, 0.9), cone(109.3, 1.6), cone(112.2, 0.1), cone(114.8, 1.2),
+  // the ramps
+  { ...plan, kind: 'ducks', x: 158.6, long: 2.4, z: -2.75 },
+  { ...plan, kind: 'flag', x: 178, long: 0.4, z: -1.6 },
+  { ...plan, kind: 'ducks', x: 179, long: 2.4, z: -2.75 },
+  // the family. The cases go round and round: each waits its turn in the wagon.
+  ...[0, 1, 2, 3, 4, 5].map((): Thing => ({ kind: 'suitcase', x: 204.6, z: 0, long: 0.9, wide: 0.8 })),
+  { ...plan, kind: 'wagon', x: 205, long: 8.7, wide: 2.2, roof: [5.7, 6],
+    tops: [[0, 0.1], [0.5, 0.3], [2, 0.3], [2.4, 0.72], [2.9, 0.72], [3.3, 0.3], [4.6, 0.3], [5, 0.72], [5.5, 0.72], [6, 0.5],
+      [6.5, 0.85], [8.7, 0.7]] },
+  { ...plan, kind: 'grandma', x: 209.4, long: 1.2 },
+  { ...plan, kind: 'dog', x: 210.6, long: 0.9, z: -1.1, wide: 0.5 },
+  // the storm
+  { ...plan, kind: 'cloud', x: 217, long: 18, wide: 2 },
+  { ...plan, kind: 'gust', x: 219.4, long: 4 },
+  { ...plan, kind: 'gust', x: 227.4, long: 4 },
+  // the tower
+  { ...plan, kind: 'board', x: 236.4, long: 4.7, wide: 1.2, look: 'door' },
+  { ...plan, kind: 'board', x: 241.6, long: 5, wide: 1.2, look: 'ladder' },
+  { ...plan, kind: 'board', x: 247.1, long: 3.7, wide: 1.2, look: 'sign' },
+  { ...plan, kind: 'board', x: 251.3, long: 4.4, wide: 1.2, look: 'surf' },
+  { ...plan, kind: 'button', x: 256.2, long: 1.8, wide: 1.2 },
 ]
 
-export function floor(x: number) {
-  for (let i = 1; i < profile.length; i++) {
-    const [b, hi] = profile[i]
-    const [a, lo] = profile[i - 1]
-    if (x <= b) return mix(lo, hi, (x - a) / (b - a))
-  }
-  return profile[profile.length - 1][1]
+/** Points close enough for a smooth climb, with a seam at every edge there is. */
+function climb(long: number): [number, number][] {
+  const seams = [-6, 6, HEAP.tower, long, ...bumps.map(([x]) => x), ...gaps.flatMap((g) => [g.from, g.to]),
+    ...sections.map((s) => s.to), ...Array.from({ length: Math.ceil(long / 4) }, (_, i) => i * 4)]
+  return [...new Set(seams)].filter((x) => x <= long).sort((a, b) => a - b).map((x) => [x, HEAP.rise(x) + along(bumps, x)])
 }
 
-export const gapAt = (x: number) => T.gaps.find(([a, b]) => x > a && x < b)
-export const rail = (x: number) => x >= 97.25 && x < 115 ? (1 - ease((x - 103) / 12)) * 2.55 : 0
-export const deck = (x: number, high: boolean) => floor(x) + (high ? rail(x) : 0)
-export const slope = (x: number, high = false) => (deck(x + 0.4, high) - deck(x - 0.4, high)) / 0.8
-export function width(x: number) {
-  if (x < 22) return 3.35
-  if (x < 45) return 2.45
-  if (x < 56) return 1.48
-  if (x < 76) return 2.18
-  if (x < 122) return 2.45
-  if (x < 141) return 1.52
-  return x < 154 ? 1.95 : 2.9
+const full: Course = { id: 'full', shape: HEAP, goal: 256.5, long: 258, built: 258, sections, tilts, gaps, things: heap,
+  floor: climb(258) }
+
+export const COURSES: Record<CourseId, Course> = {
+  full,
+  beta: { ...full, id: 'beta', goal: 178, long: 181.5, built: 182 },
+  test: {
+    id: 'test', shape: RING, goal: 78.3, long: 82.5, built: 88,
+    sections: [
+      { id: 'grey', from: -2.5, to: 40, wide: 3, kerb: false },
+      { id: 'grey', from: 40, to: 52, wide: 1, kerb: false },
+      { id: 'grey', from: 52, to: 83, wide: 3, kerb: false },
+    ],
+    tilts: [{ from: 41, to: 46, by: -0.5 }, { from: 46.5, to: 51.5, by: 0.55 }, { from: 62, to: 72, by: 0.5 }],
+    gaps: [{ from: lip(9), to: 59.4, deep: 0.6, fall: 'slip' }],
+    floor: [[-2.5, 0], [15, 0], [23, 1.2], [28, 1.2], [28, 1.45], [32, 1.45], [32, 1.7], [36, 1.7], [36, 1.95], [52, 1.95],
+      [lip(9), 2.3], [59.4, 2.3], [72, 3], [83, 3]],
+    things: [{ ...plan, kind: 'cube', x: 79.6, long: 2, wide: 1 }],
+  },
 }
 
-// A few off-camber stretches. A stopped wheel doesn't slide down them.
-export function bank(x: number) {
-  let k = 0
-  for (const [at, sign] of cambers) k += sign * Math.max(0, 1 - Math.abs(x - at) / 4)
-  return k
-}
-const cambers = [[17, 0.6], [27, -1], [51, 1], [63, -0.8], [82, 1], [105, -1], [129, 1], [140, -0.8], [165, -1]]
+export const courseOf = (s: { course: CourseId }): Course => COURSES[s.course]
+export const floor = (c: Course, x: number) => along(c.floor, x)
+export const slope = (c: Course, x: number) => (floor(c, x + 0.4) - floor(c, x - 0.4)) / 0.8
+export const sectionAt = (c: Course, x: number): Section =>
+  c.sections.find((s) => x < s.to) ?? c.sections[c.sections.length - 1]
+export const width = (c: Course, x: number) => sectionAt(c, x).wide
+export const gapAt = (c: Course, x: number) => c.gaps.find((g) => x > g.from && x < g.to)
+export const nextGap = (c: Course, x: number) => c.gaps.find((g) => x < g.to)
 
-// The fast lane bends in toward the axle of the Heap, leaving clearance for the low route.
-export const inside = (x: number) => -1.43 * (1 - ease((x - 102) / 13))
+/** How far the boards tilt at x, -1 to 1: it comes and goes over 2 m. */
+export function tilt(c: Course, x: number) {
+  const t = c.tilts.find((k) => x > k.from && x < k.to)
+  return t ? t.by * ease(clamp(Math.min(x - t.from, t.to - x) / 2)) : 0
+}
+/** Metres the way drops for each metre outwards where it tilts. */
+export const STEEP = 0.45
+/** The height of the way at x, z, its tilt with it. */
+export const ground = (c: Course, x: number, z = 0) => floor(c, x) - z * tilt(c, x) * STEEP
+
+/** Where each section can be started from by hand, and what the page calls it. */
+export const STARTS: readonly { id: SectionId; name: string; x: number }[] = [
+  { id: 'plate', name: 'The plate', x: 0 },
+  { id: 'trail', name: 'The trail', x: 32 },
+  { id: 'road', name: 'The road', x: 69.5 },
+  { id: 'ramps', name: 'The ramps', x: 120 },
+  { id: 'family', name: 'The family', x: 180 },
+  { id: 'storm', name: 'The storm', x: 217 },
+  { id: 'tower', name: 'The tower', x: 236 },
+]

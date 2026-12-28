@@ -2,7 +2,7 @@
 // The rider stays screen-left at real scale while the eye orbits the sample.
 import { atIn, dot, FLOATS, hex, Sink, stamp, sub, turned, type Frame, type V3 } from '../../deadwatch/ending/mesh'
 import { program } from '../../deadwatch/looks/gl'
-import { fullscreen, ink, surface, vertex } from '../shaders'
+import { fullscreen, ink, surface, vertex } from './light'
 import { mouse } from '../mouse'
 import { cheese } from '../cheese'
 import { create } from '../engine'
