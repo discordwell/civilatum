@@ -48,8 +48,12 @@ function showing(s: MouseState): BugId[] {
   })
 }
 
-/** How big a fall is on stream: a stumble, a fall, and from five metres a clip. */
-const fallWeight = (metres: number): number => (metres < 3 ? 3 : metres < 5 ? 4 : 5)
+/**
+ * How big a fall is on stream, by its metres: from a stumble to a clip. On the toy's 28 m most falls are 3 to 6 m, and
+ * about one in five is longer: a taller Heap wants longer ones here.
+ */
+const FALLS = [3, 4.5, 6]
+const fallWeight = (metres: number): number => 2 + FALLS.filter((m) => metres >= m).length
 
 /** Tell the stream what the toy says happened. The thunk of every turn of the wheel is the toy's own. */
 function tell(s: MouseState, m: State['moments'][number]): void {

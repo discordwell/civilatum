@@ -19,7 +19,7 @@ import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestInput
 import { chance, pick, randInt } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { feedAudience, openMoment } from '../audience'
+import { bump, feedAudience, openMoment } from '../audience'
 import { publish } from '../clock'
 import { addPane, onAir, windowOf } from '../desk'
 import { BUILD } from './tuning'
@@ -411,7 +411,10 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
     const showed = new Set(pt.showed.map((x) => BUGS[x].feature))
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }
-  openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size: clamp(m.weight, 1, 5), source: 'roblox' })
+  const size = clamp(m.weight, 1, 5)
+  const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox' })
+  // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
+  if (seen && m.kind === 'fall') bump(s, size)
   if (m.kind === 'gag') itsBack(s, m.bug)
 }
 

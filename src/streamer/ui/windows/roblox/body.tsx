@@ -292,6 +292,7 @@ function NewBuild({ s }: { s: GameState }) {
     <div key={`${fresh.tier}-${fresh.at}`} className="rb-new" style={{ animationDuration: `${NEWS_SEC}s` }}>
       <small>New build</small>
       <b>{TIERS[fresh.tier]!.title}</b>
+      {fresh.word && <em>{fresh.word}</em>}
     </div>
   )
 }

@@ -341,6 +341,12 @@
   text-overflow: ellipsis;
   max-width: 100%;
 }
+.rb-new em {
+  margin-top: 5px;
+  font-style: normal;
+  font-weight: 750;
+  font-size: clamp(12px, 3cqi, 18px);
+}
 @keyframes rb-new {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-4deg); }
   6% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); }

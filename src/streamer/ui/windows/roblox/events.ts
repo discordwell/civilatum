@@ -36,10 +36,10 @@ export function closeReport(s: GameState): void {
 /** A new build stays news this long (clock seconds): the window's banner and the meter's glow. */
 export const NEWS_SEC = 6
 
-let news: { tier: Tier; at: number; day: number } | null = null
+let news: { tier: Tier; at: number; day: number; word?: string } | null = null
 
 /** The build that just arrived, while it is news. */
-export function newBuild(s: GameState): { tier: Tier; at: number } | null {
+export function newBuild(s: GameState): { tier: Tier; at: number; word?: string } | null {
   if (!news || news.day !== s.clock.day || news.tier !== s.build.tier) return null
   const age = s.clock.sec - news.at
   return age >= 0 && age < NEWS_SEC ? news : null
@@ -55,7 +55,7 @@ const firstLook = (s: GameState): string =>
   streamed(s) ? "It's on stream. Play it for chat's first look." : "Alt+8 puts it on stream. Play it for chat's first look."
 
 /** The day the mouse arrives, the one word on where the car games went. */
-export const pivotLine = (closed: number): string =>
+const pivotLine = (closed: number): string =>
   closed === 0 ? PIVOT_TEXT.none : closed === 1 ? PIVOT_TEXT.one : PIVOT_TEXT.more.replace('{n}', String(closed))
 
 export function onBuildEvent(ev: GameEvent, s: GameState): void {
@@ -67,11 +67,13 @@ export function onBuildEvent(ev: GameEvent, s: GameState): void {
     case 'build/tier':
       news = { tier: ev.tier, at: s.clock.sec, day: s.clock.day }
       chime(ev.tier)
-      // The mouse's arrival has a toast of its own, below.
+      // What went with the mouse's arrival is said once, below.
       if (ev.tier !== PIVOT) toast({ title: `New build: ${TIERS[ev.tier]!.title}`, detail: firstLook(s), tone: 'good' })
       return
     case 'build/pivot':
-      toast({ title: pivotLine(ev.closed), detail: `New build: ${TIERS[PIVOT]!.title}. ${firstLook(s)}`, tone: 'good' })
+      // On the window's own banner, big, where the car game was a moment ago; as a toast when nobody can see it there.
+      if (news && !hidden(s)) news = { ...news, word: pivotLine(ev.closed) }
+      else toast({ title: pivotLine(ev.closed), detail: `New build: ${TIERS[PIVOT]!.title}. ${firstLook(s)}`, tone: 'good' })
       return
     case 'build/report':
       if (hidden(s))
