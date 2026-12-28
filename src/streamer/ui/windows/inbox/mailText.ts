@@ -1,6 +1,6 @@
 // How a mail reads on screen: its placeholders filled from the numbers it arrived with, its time, and which choice Enter
 // and Backspace take. Shared by the letter, its envelope, its toasts and the call layer's deal tags.
-import { MAIL_BY_ID } from '../../../content/mail'
+import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
 import type { MailDef, MailVerb } from '../../../content/mail'
@@ -12,6 +12,10 @@ import { fmtInt, fmtMoney, fmtTimer } from '../../format'
 import { BUILDS } from '../../panes'
 
 export const defOf = (m: Mail): MailDef => MAIL_BY_ID[m.def]!
+
+/** The letter that brings `who` into chat once it is answered. */
+export const letterOf = (who: string): MailDef | undefined =>
+  MAILS.find((d) => d.choices.some((c) => c.chat?.some(([name]) => name === who)))
 
 /**
  * A mail's subject or body with its placeholders filled, and the channel's name where it is greeted ("Hey {Ch}!"): mail

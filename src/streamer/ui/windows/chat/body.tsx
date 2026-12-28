@@ -264,14 +264,21 @@ export default function ChatBody({ focused }: BodyProps) {
   const open = new Set<number>(c.asks.map((a) => a.id))
   if (c.rainbow) open.add(c.rainbow.id)
   const feed = frozen ?? c.log.slice(-SHOWN)
-  // A big donation stays when chat has run past it, above the lines that are left.
+  // A big donation stays when chat has run past it, above the lines that are left, and so do the answers to a letter.
   const held = useRef(holdFrom(c.log, now)).current
   holdBig(held, c.log, now, frozen !== null)
   const top = onTop(held)
-  // The lines fade out under the title, and the held card does not: the fade is no taller than what is above the card.
+  // Each held line stops under the one before it. The lines fade out under the title, and the held ones do not: the fade
+  // is no taller than what is above them.
   const feedRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    const over = feedRef.current!.querySelector<HTMLElement>('[data-held]')?.offsetTop
+    const lines = [...feedRef.current!.querySelectorAll<HTMLElement>('[data-held]')]
+    let at = 0
+    for (const el of lines) {
+      el.style.setProperty('--at', `${at}px`)
+      at += el.offsetHeight + 2
+    }
+    const over = lines[0]?.offsetTop
     feedRef.current!.style.setProperty('--over', over === undefined ? null : `${Math.max(0, over)}px`)
   })
   const past = held.cards.map((x) => x.line).filter((l) => !feed.includes(l)).sort((a, b) => a.id - b.id)
@@ -285,12 +292,12 @@ export default function ChatBody({ focused }: BodyProps) {
         ref={feedRef}
         className="sm-chat-log"
         data-nofit
-        data-holds={top !== undefined || undefined}
+        data-holds={top.length > 0 || undefined}
         onPointerEnter={hold}
         onPointerLeave={letGo}
       >
         {shown.map((l) => (
-          <Line key={l.id} line={l} seed={s.seed} held={l === top} />
+          <Line key={l.id} line={l} seed={s.seed} held={top.includes(l)} />
         ))}
         {frozen && (
           <button className="sm-chat-paused" onClick={letGo}>

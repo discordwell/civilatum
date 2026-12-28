@@ -391,11 +391,14 @@ function answered(s: GameState, lines: readonly InChat[]): void {
   }
 }
 
-/** Those due say it, to him. A light has chat to itself: they wait until it is out. */
+/**
+ * Those due say it, and chat keeps it in sight (ui/windows/chat/donations.ts). A light has chat to itself: they wait
+ * until it is out.
+ */
 function turnUp(s: GameState, dt: number): void {
   const box = s.inbox
   if (s.lights.on) for (const w of box.answered) w.at += dt
-  for (const w of box.answered) if (w.at <= s.clock.sec) say(s, w.text, w.from, 'mention')
+  for (const w of box.answered) if (w.at <= s.clock.sec) say(s, w.text, w.from, 'letter')
   box.answered = box.answered.filter((w) => w.at > s.clock.sec)
 }
 

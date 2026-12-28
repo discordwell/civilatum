@@ -459,8 +459,8 @@ the stream the inbox is an open envelope: chat reads the letter that stands in i
 envelope. Up and Down go through the letters and Backspace archives. Enter does what the dark button says and is never
 turned down: on a letter that wants a reply it writes the reply out, and again, it sends it. Letters write the reply too, and
 once it is begun Backspace takes letters of it back. A trap's link is a click and no key; the address may be all that gives
-it away. Whoever you answer turns up in chat by name within half a minute and has something to say about it, and some bring
-viewers. The letter closes when something else has the keys. Mail brings money (Streamr payouts,
+it away. Whoever you answer turns up in chat by name within half a minute and has something to say about it, beside their
+stamp, and that holds the top of the feed for six seconds as a big donation does. Some bring viewers. The letter closes when something else has the keys. Mail brings money (Streamr payouts,
 sales), token credit, sponsor deals, a little noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying you!" (user,
 2026-12-19) "also offers do scale based on stream size. nonlinearly, but they do scale." What a mail pays grows faster
 than the stream: the sum it names is its written sum times the stream's viewers over 60,000 to the power 1.5, counting
