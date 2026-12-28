@@ -134,8 +134,8 @@ export const faceOver = (s: GameState, slot: Slot, g: Grid = grid()): Box | null
 
 /**
  * What a slot gives up for your face. A light makes the face grow for a while, and what is wanted makes room for that and
- * for the sign over it: a terminal, the machine and the mail stand beside it, and the dead of Deadwatch write their words
- * there. The rest keeps the room it always gives, so nothing jumps, least of all under a car being driven.
+ * for the sign over it: a terminal and the machine stand beside it, the dead of Deadwatch write their words there, and the
+ * mail finds a place for its letter itself. The rest keeps the room it always gives, so nothing jumps, least of all under a car being driven.
  */
 export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
   // During a call your face has a column of its own.
@@ -146,7 +146,7 @@ export function roomIn(s: GameState, slot: Slot, g: Grid = grid()): Room {
   if (!head) return NO_ROOM
   const { w } = head
   const cover = big ? { ...head, y: 0, h: g.sh } : head
-  if (slot.pane === 'deadwatch' || (!big && !stiff(slot.pane))) return { left: 0, right: 0, cover }
+  if (slot.pane === 'deadwatch' || slot.pane === 'inbox' || (!big && !stiff(slot.pane))) return { left: 0, right: 0, cover }
   return side === 'left' ? { left: w, right: 0, cover } : { left: 0, right: w, cover }
 }
 

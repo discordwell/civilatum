@@ -129,9 +129,6 @@
 .sm-part.gacha .gg {
   background: none;
 }
-.sm-part.inbox {
-  background: var(--sm-porcelain);
-}
 .sm-part.terminal {
   background: linear-gradient(#0e1a1f, #091216);
 }

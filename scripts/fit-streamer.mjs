@@ -25,6 +25,7 @@ const HAND = `
   const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const pair = (a, b) => { show(b); show(a); act({ type: 'desk/air', pane: a, zone: 'left' }); act({ type: 'desk/air', pane: b, zone: 'right' }); act({ type: 'desk/focus', pane: a }) }
   const call = () => { const at = s.clock.sec; s.guests.visit = { guest: s.guests.next, startedAt: at, endsAt: at + 180, hello: false, nextAt: at + 2, open: null, answered: 0, misread: 0, missed: 0 } }
+  const letter = (def) => { const m = { ...s.inbox.mail.at(-1), id: s.nextId++, def, kind: 'sponsor', state: 'read', due: { day: s.clock.day, sec: 360 }, chose: null, typed: 0 }; s.inbox.mail.push(m); act({ type: 'inbox/open', id: m.id }) }
   const layout = (slot, focus) => { act({ type: 'desk/layout', slot }); act({ type: 'desk/focus', pane: focus }) }
 `
 
@@ -39,7 +40,10 @@ const DESKS = [
   ['midRun', 'your face', "act({ type: 'desk/layout', slot: 3 })"],
   ['midRun', 'nothing on', "act({ type: 'desk/layout', slot: 0 }); s.desk.air = []; s.desk.faceFills = false"],
   ['midRun', 'mail open', "act({ type: 'desk/layout', slot: 1 }); act({ type: 'desk/focus', pane: 'inbox' })"],
+  ['midRun', 'the longest letter', "letter('washed-shoot')"],
   ['midRun', 'mail on the stream', "act({ type: 'desk/air', pane: 'inbox', zone: 'fill' })"],
+  ['midRun', 'mail beside Gacha', "layout(1, 'gacha'); act({ type: 'desk/air', pane: 'inbox', zone: 'right' })"],
+  ['midRun', 'mail on a third', "act({ type: 'desk/cut', pane: 'inbox', by: -1 })"],
   ['midRun', 'chat leaves', "s.audience.interest = 0; s.audience.deadSec = 8"],
   ['agents', 'three terminals', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' })"],
   ['agents', 'four terminals and mail', "act({ type: 'agents/open' }); act({ type: 'desk/layout', slot: 3 }); act({ type: 'desk/focus', pane: 'inbox' })"],
@@ -48,6 +52,7 @@ const DESKS = [
   ['agents', 'one of three terminals fills it', "calm(); term('term:1')"],
   ['agents', 'three terminals and mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' })"],
   ['agents', 'a question beside the mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' }); ask(T[1])"],
+  ['agents', 'a question beside the longest letter', "letter('washed-shoot')"],
   ['agents', 'a wrong turn beside the mail', "calm(); show('deadwatch'); act({ type: 'desk/focus', pane: 'inbox' }); turn(T[1])"],
   ['agents', 'questions and turns in the row', "calm(); show('gacha'); ask(T[0]); turn(T[1]); ask(T[2])"],
   ['agents', 'a question on half the stream', "calm(); layout(1, 'term:1'); ask(T[0])"],
@@ -103,7 +108,7 @@ function look(least) {
     if (r.width < 1 || r.height < 1) continue
     // Transforms count: a pixel is a pixel.
     const px = parseFloat(getComputedStyle(el).fontSize) * (el.offsetWidth > 20 ? r.width / el.offsetWidth : 1)
-    if (px < least - 0.3 && !el.closest('.sm-slip')) say(el, `${px.toFixed(1)} px`)
+    if (px < least - 0.3 && !el.closest('.sm-slip, .sm-stamp')) say(el, `${px.toFixed(1)} px`)
     if (el.closest('[data-nofit]')) continue
     if (r.left < -1 || r.right > W + 1 || r.bottom > H + 1) say(el, 'out of the window')
     const clips = getComputedStyle(el)
@@ -136,7 +141,8 @@ function look(least) {
   const state = window.streamer.getState()
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
   if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
-  // What a terminal asks is whole.
+  // What a terminal asks is whole, and so is a letter.
+  for (const el of document.querySelectorAll('.sm-sheet .words')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a letter cut')
   for (const el of document.querySelectorAll('.sm-place.ask .big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
   for (const el of document.querySelectorAll('.tm-card')) {
     const over = el.closest('.tm-log').getBoundingClientRect().top - el.getBoundingClientRect().top
@@ -175,7 +181,7 @@ for (const [width, height] of SIZES) {
     if (open !== fixture) {
       await page.goto(`${base}?game=streamer&fixture=${fixture}&seed=7&voice=fake&speech=fake&camera=fake`)
       await page.waitForFunction(() => window.streamer && document.querySelector('.sm-stream'), null, { timeout: 90000 })
-      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important }' })
+      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important }' })
       await page.evaluate(() => document.fonts.ready)
       open = fixture
     }

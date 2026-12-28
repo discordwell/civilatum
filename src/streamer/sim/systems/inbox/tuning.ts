@@ -8,14 +8,19 @@ export const INBOX = {
   /** Waiting each morning. */
   dawn: [2, 4] as const,
   /**
-   * Shares of the random pool by kind. Noise (notices, bills, fans, hate, spam) is the cost of checking mail. Payout,
-   * sale and bill keep each money mail's share from when all eight were payouts (16): 2 a mail.
+   * Shares of the random pool by kind: an envelope on the desk is mostly an offer, a fan or a trap. Notices, bills and
+   * spam are 13 letters in 100 (26 until 2026-12-28).
    */
   weights: {
-    sponsor: 22, payout: 10, sale: 4, tokens: 8, notice: 12, bill: 9, fan: 15, hate: 4, spam: 5, scam: 11,
+    sponsor: 22, payout: 10, sale: 4, tokens: 8, notice: 5, bill: 4, fan: 15, hate: 4, spam: 2, scam: 11,
   } as Partial<Record<MailKind, number>>,
   /** The list keeps at most this many; the oldest finished go first. */
   maxMail: 40,
+  /** Whoever was answered says something about it in chat this long after, and their next line comes this long after that. */
+  turnsUpSec: [7, 16] as const,
+  turnsUpNextSec: [3, 5] as const,
+  /** The viewers a letter brings come over this long. */
+  viewersSec: 25,
   /** Characters one mashed key types into a reply (the Say box's rate). */
   mashChars: 3,
   /** An ad read takes its slogan said once on stream, and never more than this long of talking (index.ts readSec). */

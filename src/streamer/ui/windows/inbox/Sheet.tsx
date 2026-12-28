@@ -1,0 +1,185 @@
+// A letter: whose it is, what it says, the reply being written under it, and its buttons. The work row and the stream
+// draw the same one at their own size. It is whole at any: its words step down until they are.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { INBOX_TEXT } from '../../../content/mail'
+import { MAIL_TEXT } from '../../../content/screens'
+import { INBOX, replyOf, timeLeft } from '../../../sim/systems/inbox'
+import type { Mail } from '../../../sim/systems/inbox/types'
+import type { GameState } from '../../../sim/types'
+import { fmtMoney, fmtTimer } from '../../format'
+import type { Cover } from '../camCover'
+import { declineAsked } from './decline'
+import { archiveChoice, dayShort, defOf, dueWithin, enterChoice, fill, whenLabel } from './mailText'
+import { Stamp, groundOf } from './signs'
+import type { Gone } from './useInbox'
+
+/** Its last seconds are counted down on it. */
+const LAST_SEC = 60
+
+/** Before paint in the page; a server render (the tests) has no layout, and no warning. */
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/** From the largest type down; then the subject stands in line with the words; and last the address and the stamp make room (inbox.css). */
+const STEPS = 7
+
+/** How far your face, `cover` in the pixels of the inbox on the stream, stands into the words. */
+function faceIn(el: HTMLElement, cover: Cover): { w: number; h: number } {
+  const box = el.closest('[data-inbox]')!.getBoundingClientRect()
+  const at = el.getBoundingClientRect()
+  const k = at.width / el.offsetWidth || 1
+  const h = (at.bottom - box.top) / k - cover.y
+  const w = cover.x > 0 ? (at.right - box.left) / k - cover.x : cover.w - (at.left - box.left) / k
+  return h > 0 && w > 0 ? { w: Math.round(w), h: Math.round(h) } : { w: 0, h: 0 }
+}
+
+function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
+  const d = defOf(m)
+  const ref = useRef<HTMLDivElement>(null)
+  const fitted = useRef('')
+  useBeforePaint(() => {
+    const el = ref.current
+    if (!el) return
+    const face = cover ? faceIn(el, cover) : { w: 0, h: 0 }
+    const key = [m.id, el.clientWidth, el.clientHeight, face.w, face.h].join()
+    if (key === fitted.current) return
+    fitted.current = key
+    el.style.setProperty('--in-w', `${face.w}px`)
+    el.style.setProperty('--in-h', `${face.h}px`)
+    for (let i = 0; i < STEPS; i++) {
+      el.dataset.step = String(i)
+      if (el.scrollHeight <= el.clientHeight + 1) break
+    }
+  })
+  const subject = fill(d.subject, m)
+  return (
+    <div className="words" ref={ref} data-step={0}>
+      {cover && <i className={`face${cover.x > 0 ? '' : ' left'}`} />}
+      <h2>{d.paper === 'cutout' ? <CutOut text={subject} /> : subject}</h2>
+      {fill(d.body, m)
+        .split('\n\n')
+        .map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+      {d.quote && (
+        <blockquote>
+          {INBOX_TEXT.quoteBy} {d.quote}
+        </blockquote>
+      )}
+    </div>
+  )
+}
+
+/** Letter by letter out of other people's papers. */
+const CutOut = ({ text }: { text: string }) => (
+  <>
+    {text.split(' ').flatMap((word, w) => [
+      <span key={w}>
+        {[...word].map((x, i) => (
+          <i key={i}>{x}</i>
+        ))}
+      </span>,
+      ' ',
+    ])}
+  </>
+)
+
+/** `typed`, but what Enter wrote out at one press is written before your eyes. */
+function useWritten(m: Mail): number {
+  const [at, setAt] = useState(m.typed)
+  const from = useRef(m.id)
+  const jump = m.typed - at > INBOX.mashChars && from.current === m.id
+  useEffect(() => {
+    from.current = m.id
+    if (!jump) return setAt(m.typed)
+    const raf = requestAnimationFrame(() => setAt((n) => Math.min(m.typed, n + 3)))
+    return () => cancelAnimationFrame(raf)
+  }, [jump, at, m.id, m.typed])
+  return jump ? at : m.typed
+}
+
+/** The reply and the buttons: the dark one is Enter's, and what is written of the reply fills it. */
+export function Foot({ s, m, take }: { s: GameState; m: Mail; take(choice: number): void }) {
+  const d = defOf(m)
+  const reply = replyOf(d)
+  const written = useWritten(m)
+  const main = enterChoice(d)
+  const away = archiveChoice(d)
+  const asked = d.kind === 'invite' && declineAsked(s, m.id)
+  // What the day cannot hold any more, or what a second Backspace does.
+  const say = asked ? MAIL_TEXT.declineAsk.replace('{name}', d.from.name) : dayShort(s, d)
+  const title = (i: number): string | undefined => dueWithin(fill(d.choices[i]!.does, m), s) || undefined
+  return (
+    <footer className={d.paper}>
+      <div>
+        {say && (
+          <p className="say" role="status">
+            {say}
+          </p>
+        )}
+        {reply !== undefined && (
+          <p className="reply">
+            <u>{reply.slice(0, written)}</u>
+            {reply.slice(written)}
+          </p>
+        )}
+      </div>
+      {d.choices.map((c, i) =>
+        i === main ? null : (
+          <button key={i} className={c.decoy ? 'trap' : undefined} onClick={() => take(i)} title={title(i)}>
+            {c.label}
+            {i === away && m.typed === 0 && <kbd className="sm-key">⌫</kbd>}
+          </button>
+        ),
+      )}
+      <button
+        className="main"
+        style={{ '--f': (reply ? written / reply.length : 1).toFixed(3) } as CSSProperties}
+        title={title(main)}
+        onClick={() => take(main)}
+      >
+        {d.choices[main]!.label}
+        <kbd className="sm-cap">↵</kbd>
+      </button>
+    </footer>
+  )
+}
+
+interface SheetProps {
+  s: GameState
+  m: Mail
+  /** It has been dealt with, and is on its way off the desk. */
+  gone?: Gone['how']
+  onGone?(): void
+  /** Your face, where it stands over the letter: the words go round it. */
+  cover?: Cover | null
+  children?: ReactNode
+}
+
+export function Sheet({ s, m, gone, onGone, cover = null, children }: SheetProps) {
+  const d = defOf(m)
+  const left = timeLeft(s, m)
+  const last = typeof left === 'number' && s.clock.phase === 'live' && left <= LAST_SEC
+  return (
+    <article
+      className={`sm-sheet ${d.paper}${gone ? ` gone ${gone}` : ''}`}
+      style={{ '--tint': groundOf(d) } as CSSProperties}
+      data-open={gone ? undefined : m.def}
+      onAnimationEnd={(e) => e.target === e.currentTarget && onGone?.()}
+    >
+      <Stamp d={d} live />
+      <header>
+        <div className="from">
+          <b>{d.from.name}</b>
+          <small>
+            <span>{d.from.address}</span>
+            {last ? <em>{fmtTimer(left)}</em> : <span>{whenLabel(m, s.clock.day)}</span>}
+          </small>
+        </div>
+        {m.vars.pay > 0 && <strong>{fmtMoney(m.vars.pay)}</strong>}
+      </header>
+      <Words m={m} cover={cover} />
+      {children}
+    </article>
+  )
+}

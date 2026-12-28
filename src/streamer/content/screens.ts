@@ -236,8 +236,6 @@ export const MAIL_TEXT = {
   declined: 'You said Not now to {name}',
   short: 'Needs {need} on stream; {left} left today.',
   byEnd: 'within {left} s, when the stream ends',
-  held: '{n} new ↑', // mail that came while the arrows moved through the list, waiting above it
-  heldTitle: 'New mail waits above the list so no row moves under the arrows. Click, or ↑ from the top, shows it.',
 } as const
 
 /** The Say box: what it says before a word is typed, and the key that has a typed line said. */

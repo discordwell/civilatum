@@ -1,6 +1,6 @@
 // Plays the mail unit's part of a Streamer Mode day in the real game, by keys and clicks, and checks what the sim
-// did after each step: mail arrives with a toast, Alt+9 opens the inbox, Up and Down and Enter answer mail, mashing
-// types a sponsor's reply, a deal's tag sits on the frame's edge, a guest's email starts their event, a line is
+// did after each step: mail arrives with a toast, Alt+9 opens the inbox, Up and Down and Enter answer mail, a letter
+// typed or Enter writes a sponsor's reply, a deal's tag sits on the frame's edge, a guest's email starts their event, a line is
 // answered by a click and by the Say box, the day ends into the summary, and Enter goes to the next day.
 // Screenshots go to the out dir. Exits 1 on a failed check or a page error.
 //
@@ -90,15 +90,14 @@ if (sponsorId === null) {
     window.streamer.act({ type: 'inbox/open', id })
   })
 } else await S((id) => window.streamer.act({ type: 'inbox/open', id }), sponsorId)
-await page.keyboard.press('Enter') // refused: the reply is not typed yet
 const deals = () => S(() => window.streamer.getState().inbox.deals)
-check((await deals()).length === 0, 'Enter before the reply is typed takes nothing')
-for (let i = 0; i < 6; i++) await page.keyboard.press('KeyK')
+for (let i = 0; i < 4; i++) await page.keyboard.press('KeyK')
 await shot('03-inbox-reply-typing')
-for (let i = 0; i < 8; i++) await page.keyboard.press('KeyK')
+await page.keyboard.press('Enter')
+check((await deals()).length === 0, 'Enter writes the rest of the reply')
 await page.keyboard.press('Enter')
 await run(0.2)
-check((await deals()).some((d) => d.kind === 'adRead'), 'the typed reply accepts the ad read')
+check((await deals()).some((d) => d.kind === 'adRead'), 'and again, it sends it: the ad read is accepted')
 check((await page.locator('.sm-deals .sm-deal').count()) > 0, 'the deal has a line at the foot of chat')
 await shot('04-deal-tag')
 
