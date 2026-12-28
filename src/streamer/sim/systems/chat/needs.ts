@@ -32,7 +32,7 @@ export const claudeWaits = (s: GameState): boolean =>
 export const biggerBet = (s: GameState): boolean =>
   stakeHeat(s) < GACHA.bigHeat && betsOpen(s).some((b) => b > s.gacha.bet)
 
-export const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
+const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,
   biggerBet,
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
