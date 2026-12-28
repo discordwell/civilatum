@@ -1,6 +1,6 @@
 // The still picture of a game that is off the stream, by its name. A build's is cut from a picture of its part page
 // (node src/streamer/builds/shots.mjs <address> <folder> '' 760x480), clear of its readouts; a build with none yet is a
-// plain tile with its name. stills/big has the same at the size of the stream, for the night's clip.
+// plain tile with its name. stills/big has each at 1600x900, a moment without its readouts, for the night's clip.
 import { TIERS } from '../../builds'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'

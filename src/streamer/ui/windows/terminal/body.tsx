@@ -8,6 +8,8 @@ import { AGENTS, promptPower, showingTurn, termOf } from '../../../sim/systems/a
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
+import { Fit } from '../../desk/Fit'
+import { useGrid } from '../../desk/grid'
 import { keyCap } from '../../KeyCap'
 import { loudOf } from '../../live/loud'
 import { PROJECT } from '../../panes'
@@ -80,7 +82,7 @@ function Rest({ text }: { text: string }) {
 }
 
 /** The wrong turn on screen: what the agent is doing, big, and the seconds left to shout it down. */
-function TurnCard({ t }: { t: Terminal }) {
+function TurnCard({ t, most }: { t: Terminal; most: number }) {
   const turn = showingTurn(t.job)!
   const row = WRONG_TURNS.find((w) => w.id === turn.id)
   return (
@@ -88,7 +90,7 @@ function TurnCard({ t }: { t: Terminal }) {
       <span className="tm-card-head">
         Wrong turn <em>{Math.ceil(turn.left)} s</em>
       </span>
-      <p className="tm-big">{row?.turn ?? 'Going somewhere you did not ask for.'}</p>
+      <Fit className="tm-big" text={row?.turn ?? 'Going somewhere you did not ask for.'} most={most} />
       <span className="tm-left">
         <i style={{ width: `${100 * turnLeft(t)}%` }} />
       </span>
@@ -97,7 +99,7 @@ function TurnCard({ t }: { t: Terminal }) {
 }
 
 /** A permission prompt: the command in big type and the two answers, by key or by click. */
-function AskCard({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
+function AskCard({ s, t, keys, most }: { s: GameState; t: Terminal; keys: boolean; most: number }) {
   const pane: TermId = `term:${t.id as 1 | 2 | 3 | 4}`
   return (
     <div className="tm-card ask" role="alert">
@@ -105,7 +107,7 @@ function AskCard({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
         Allow?
         {!keys && loudOf(s) === pane && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
       </span>
-      <p className="tm-big">{t.job!.pass.ask!.command}</p>
+      <Fit className="tm-big" text={t.job!.pass.ask!.command} most={most} />
       <Answers t={t} keys={keys} />
     </div>
   )
@@ -197,9 +199,16 @@ function useUnderCam(cover: Cover | null) {
     const camFoot = Math.min(foot, cover.y + cover.h + CAM_GAP)
     const onRight = cover.x + cover.w / 2 > (left + right) / 2
     const width = Math.ceil(onRight ? right - cover.x + CAM_GAP : cover.x + cover.w + CAM_GAP - left)
-    for (let pass = 0; pass < 4; pass++) {
-      const top = foot - inner.offsetHeight
-      const y0 = Math.max(0, camTop - top)
+    // How far down the words reach, not the float: measured with it, a float left too long by longer lines stayed so, and
+    // the words hung in the air over the log's foot.
+    const last = inner.lastElementChild as HTMLElement
+    const below = last === f ? 0 : parseFloat(getComputedStyle(last).marginBottom) || 0
+    let least = Infinity
+    for (let pass = 0; pass < 8; pass++) {
+      const top = foot - (last === f ? 0 : last.offsetTop + last.offsetHeight + below - inner.offsetTop)
+      let y0 = Math.max(0, camTop - top)
+      // Words that wrap one way move the face's top so that they wrap the other, and back: from here it only goes up.
+      if (pass > 2) y0 = least = Math.min(least, y0)
       const y1 = camFoot - top
       const want = width > 0 && y1 > y0 ? `${onRight ? 'right' : 'left'} ${width} ${Math.floor(y0)} ${Math.ceil(y1)}` : ''
       if (want === (f.dataset.at ?? '')) break
@@ -222,10 +231,12 @@ function useUnderCam(cover: Cover | null) {
   return { log, lines, cam }
 }
 
-function Log(p: { s: GameState; t: Terminal; state: TermState; focused: boolean; cover: Cover | null }) {
+function Log(p: { s: GameState; t: Terminal; state: TermState; focused: boolean; cover: Cover | null; tight: boolean }) {
   const { s, t, state, focused } = p
   const flash = flashOf(s, t.id)
   const held = heldText(state)
+  const g = useGrid()
+  const most = p.tight ? g.t20 * 1.2 : g.t32
   const refs = useUnderCam(p.cover)
   return (
     <div className="tm-log-box">
@@ -244,8 +255,8 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; focused: boolean;
             </div>
           )}
           {held && <p className={`tm-held ${state}`}>{held}</p>}
-          {state === 'steer' && <TurnCard t={t} />}
-          {state === 'ask' && <AskCard s={s} t={t} keys={focused} />}
+          {state === 'steer' && <TurnCard t={t} most={most} />}
+          {state === 'ask' && <AskCard s={s} t={t} keys={focused} most={most} />}
         </div>
       </div>
       {/* Over the log and not the prompt: the next one can be typed while he blows the smoke off. */}
@@ -281,7 +292,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
         <Left s={s} t={t} />
       </header>
       <Passes t={t} />
-      <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} />
+      <Log s={s} t={t} state={state} focused={focused} cover={over ? null : cover} tight={tight} />
       <div className="tm-foot" style={foot}>
         <PromptLine t={t} typist={typist} focused={focused} keep={tight ? 12 : KEEP} />
         <div className="tm-hands">

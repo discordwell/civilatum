@@ -253,7 +253,7 @@
 /* Whole, however long: it is what you say. */
 .sm-rainbow b {
   display: block;
-  font-size: min(var(--t20), calc(165cqi / var(--n)));
+  font-size: min(var(--t20), calc(152cqi / var(--n)));
   line-height: calc(var(--t20) * 1.25);
   white-space: nowrap;
 }

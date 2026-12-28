@@ -231,6 +231,11 @@
   font-weight: 850;
   font-stretch: 88%;
 }
+@container (max-width: 300px) {
+  .sm-place .job em {
+    font-size: calc(var(--t20) * 1.25);
+  }
+}
 .sm-place .job em.held {
   font-size: var(--t20);
   color: var(--sm-text-2);
@@ -342,7 +347,7 @@
   place-items: center;
   background: #2b1636;
   color: var(--sm-hype-2);
-  font-size: calc(var(--t32) * 1.3);
+  font-size: min(calc(var(--t32) * 1.3), 16cqi);
   font-weight: 900;
   font-stretch: 125%;
 }
@@ -666,6 +671,9 @@
 }
 [data-low] .sm-place.done .now {
   --room: calc(var(--row) - 4.6 * var(--t14) - var(--t32) - 13px);
+}
+[data-low] .sm-place.ask .tm-type {
+  -webkit-line-clamp: 1;
 }
 [data-low] .sm-place.ask .big {
   margin: 4px 0 7px;

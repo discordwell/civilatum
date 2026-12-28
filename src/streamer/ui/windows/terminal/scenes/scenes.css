@@ -53,7 +53,7 @@
   position: absolute;
   z-index: 3;
   inset: 0 0 var(--foot, 0px);
-  padding: 5cqmin;
+  padding: max(12px, 5cqmin);
   display: flex;
   flex-direction: column;
   gap: 2cqmin;

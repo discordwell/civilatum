@@ -9,6 +9,7 @@ import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import { Hand, Num } from '../../desk/AltKeys'
 import { Fit } from '../../desk/Fit'
+import { lowRow, useGrid } from '../../desk/grid'
 import type { Lift } from '../../desk/Row'
 import { keyCap } from '../../KeyCap'
 import { Answers } from './body'
@@ -41,6 +42,7 @@ interface Props {
 
 export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const typist = useTypist(pane)
+  const g = useGrid()
   const t = termOf(s, Number(pane.slice(5)))
   if (!t) return null
   const state = termState(s, t)
@@ -72,7 +74,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
           Allow?
           {!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
         </div>
-        <Fit text={t.job!.pass.ask!.command} />
+        <Fit text={t.job!.pass.ask!.command} most={g.t32} />
         <Answers t={t} keys={focused} />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}
@@ -89,8 +91,9 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
           </span>
           {Math.ceil(turn.left)} s{!focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
         </div>
-        <Fit text={WRONG_TURNS.find((w) => w.id === turn.id)?.turn ?? ''} />
-        <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
+        <Fit text={WRONG_TURNS.find((w) => w.id === turn.id)?.turn ?? ''} most={g.t32} />
+        {/* A low row has one line of it. */}
+        <PromptLine t={t} typist={typist} focused={focused} keep={lowRow(g) ? KEEP / 3 : KEEP} />
         <Num pane={pane} />
         {focused && <Hand onAir={false} />}
       </div>
