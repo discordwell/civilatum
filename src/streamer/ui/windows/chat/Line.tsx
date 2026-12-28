@@ -7,6 +7,7 @@ import type { LineKey } from '../../../identity/channel'
 import { useChannel } from '../../../identity/record'
 import type { Badge, ChatAlert, ChatLine } from '../../../sim/systems/chat/types'
 import { fmtMoney } from '../../format'
+import { donationSize } from './donations'
 import { Emote, isEmoteWord, isShouted } from './emotes'
 
 /**
@@ -77,7 +78,7 @@ function BadgeIcon({ badge, hue }: { badge: Badge; hue: string }) {
  * that is shouted to be read stays, with its face beside the first of it: in front where it starts the line, behind it
  * anywhere else. The channel's tokens are filled with the player's channel as they are drawn (identity/channel.ts):
  * `at`, the run and the line, lets a line call it by a nickname, the same line the same way every time. An emote is
- * known by its word as written, so the channel's own ({chemote}L) is one whatever the name.
+ * known by its word as written, so the channel's own ({chemote}W, {chemote}L) is one whatever the name.
  */
 export function Words({ text, at }: { text: string; at?: LineKey }) {
   const channel = useChannel()
@@ -118,14 +119,16 @@ const ALERT_GEM: Record<ChatAlert['alert'], string> = {
   hypeTrain: '⚡',
 }
 
-/** A donation grows with its sum: a line, from $200 a card, from $1,000 a card twice as high with the sum large. */
-const donationSize = (amount: number): 'line' | 'card' | 'big' => (amount < 200 ? 'line' : amount < 1000 ? 'card' : 'big')
-
-function Alert({ line, at }: { line: ChatAlert; at: LineKey }) {
+function Alert({ line, at, held }: { line: ChatAlert; at: LineKey; held: boolean }) {
   const channel = useChannel()
   const donation = line.alert === 'donation'
   return (
-    <div className="sm-chat-alert" data-alert={line.alert} data-size={donation ? donationSize(line.amount) : undefined}>
+    <div
+      className="sm-chat-alert"
+      data-alert={line.alert}
+      data-size={donation ? donationSize(line.amount) : undefined}
+      data-held={held || undefined}
+    >
       <i className="gem">{ALERT_GEM[line.alert]}</i>
       <span className="what">
         {donation ? `${fillChannel(line.from, channel)} donated ` : fillChannel(line.text, channel, at)}
@@ -140,12 +143,15 @@ function Alert({ line, at }: { line: ChatAlert; at: LineKey }) {
   )
 }
 
-/** One line of chat; `seed` is the run's, which with the line's id picks how the line calls the channel. */
-export const Line = memo(function Line({ line, seed }: { line: ChatLine; seed: number }) {
+/**
+ * One line of chat; `seed` is the run's, which with the line's id picks how the line calls the channel. `held`: it stops
+ * at the top of the feed (donations.ts).
+ */
+export const Line = memo(function Line({ line, seed, held = false }: { line: ChatLine; seed: number; held?: boolean }) {
   const channel = useChannel()
   const at = { seed, id: line.id }
   if (line.kind === 'notice') return <div className="sm-chat-notice">{line.text}</div>
-  if (line.kind === 'alert') return <Alert line={line} at={at} />
+  if (line.kind === 'alert') return <Alert line={line} at={at} held={held} />
   const hue = HUES[line.hue % HUES.length]!
   return (
     <div className="sm-chat-msg" data-paint={line.paint}>

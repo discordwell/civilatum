@@ -56,7 +56,7 @@ export const canSay = (s: GameState, text: string): boolean =>
   !(dayOne(s) && CODE_TALK.test(text)) && needsOf(text).every((n) => HOLDS[n](s))
 
 /** What anybody in chat can say any day, for a day-1 pool that was all about code. */
-const ANY_DAY = ['W', 'WW', 'LUL', 'KEKW', 'HUH', 'POGGERS', 'EZ', 'lets go', 'hi chat', 'first']
+const ANY_DAY = ['W', 'WW', 'LUL', 'LOL', 'HUH', 'POGGERS', 'EZ', 'lets go', 'hi chat', 'first']
 
 /** The lines of `pool` chat can say now (every pool has lines that need nothing: content.test.ts). */
 export function sayable(s: GameState, pool: readonly string[]): readonly string[] {
