@@ -241,6 +241,10 @@ function look(least) {
       if (el.matches('.sm-mood') ? r.left < you.left - 2 || r.right > you.right + 2 : r.right > you.left + air && r.left < you.right - air && r.bottom > you.top + 8 && r.top < you.bottom) say(el, 'your face over')
     }
   const s = document.querySelector('.sm-stream')?.getBoundingClientRect()
+  for (const el of document.querySelectorAll('.sm-stream > .sm-mood')) {
+    const r = el.getBoundingClientRect()
+    if (r.left < s.left || r.right > s.right) say(el, 'off the stream')
+  }
   // What somebody asks you and what you say stand whole on the stream, under a light's word and off what a guest says.
   for (const el of document.querySelectorAll('.sm-qa > *')) {
     const r = el.getBoundingClientRect()

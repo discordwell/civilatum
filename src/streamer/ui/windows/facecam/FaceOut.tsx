@@ -107,7 +107,7 @@ export function Mood({ s, over, worn = false }: { s: GameState; over?: Box; worn
   const l = s.lights.on
   if (!l || l.cue === 'lesson') return null
   const w = WANTS[l.feeling]
-  const at = over && ({ left: over.x + over.w / 2, '--over': `${over.w}px` } as CSSProperties)
+  const at = over && ({ '--mid': `${over.x + over.w / 2}px`, '--over': `${over.w}px` } as CSSProperties)
   const left = l.until === null ? 1 : Math.max(0, (l.until - s.clock.sec) / LIGHTS.sec)
   return (
     <div className={`sm-mood ${l.feeling}${l.face === 'right' ? ' right' : ''}${over ? ' over' : ''}${worn ? ' worn' : ''}`} style={at} role="status" data-mood={l.feeling}>
