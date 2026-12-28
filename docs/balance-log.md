@@ -11,6 +11,22 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Streamer Mode, day 1 never works against you, and a face on keys that stays awake
+
+- **What**: on keys the face reads bored after 30 seconds in which nothing was touched (`SENSES.asleepAfterSec`; it was ten
+  seconds without `=` or `-`, whatever the hands did; before a camera it is still ten). Midnight waits up to ten seconds for a
+  wave being fought in Deadwatch or a scene under a light (`CLOCK.overSec`, new). Day 1: "play a game" is learned at the first
+  kill or the third ball, after 30 seconds at the latest (ten seconds of play); the next lesson comes 3, 13 and 9 seconds after
+  the one before (4 each); after the last one's five seconds the day has 30 seconds left (90); the match cannot be lost while
+  the lessons last, and a silence costs no fans all day.
+- **Why**: eight testers, 2026-12-28 (`units/firstday.md`): eaten while the lesson talked, and a face asleep in the middle of a
+  fight. The big grin and the big rage are still what a face is paid for.
+- **Expect**: a keys player who never presses `=` keeps a neutral face factor instead of the bored one. Day 1 a minute shorter
+  for whoever does what it says. Deadwatch at midnight up to 2.7% more of a day.
+- **Measured** (`streamer-season.ts 3 ... 40`, the day each run publishes, seeds 1 to 3, against the entry below): best 5 5 6 ->
+  6 5 5, expert 6 6 7 -> 6 6 7, keys 8 8 8 -> 8 8 8, person 8 8 9 -> 9 8 8, brute 11 11 11 -> 11 11 12, weak 11 11 11 -> 10 11 11.
+- **What happened**:
+
 ## 2026-12-28: Streamer Mode, the new desk and the mouse in one game, and small things the testers asked for
 
 - **What**: the two entries below, merged. The milestone bonus has no clock of 60 seconds, it is due by midnight like other

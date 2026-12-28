@@ -66,7 +66,7 @@ function Bar({ s }: { s: GameState }) {
       ) : (
         <>
           <b className="d1-name">{name}</b>
-          <span className="d1-off">Offline. {fmtInt(s.audience.viewers)} waiting.</span>
+          <span className="d1-off">Offline. {fmtInt(s.audience.fans)} waiting.</span>
         </>
       )}
       <span className="sm-bar-say" />

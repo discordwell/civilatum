@@ -60,6 +60,7 @@ existed you can still brute-force it." Each day has three phases.
    2026-12-22: "for the first day you aren't vibecoding at all"). Day 2 opens with the cutscene about the new model, and
    from then on there is a terminal. From day 3 the night's **Go live** goes straight into the next stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
+   Midnight waits up to ten seconds for a wave being fought in Deadwatch or a big scene under a light.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or log
    out.
@@ -67,6 +68,16 @@ existed you can still brute-force it." Each day has three phases.
    the next guest have come, and the day's receipt where chat was, with what you talked, faced, answered and missed under
    the money (day 1's has the money only). The clip is the biggest moment viewers saw, with the face you had: a big win, a
    match's end, a crash and ONESHOT play again. **Go live** (Enter) starts the next day.
+
+**Day 1** is Streaming 101 (user, 2026-12-22: "play a game, make exaggerated facial expressions, call out superchats / key
+subscribers"), and it never works against you. While you set up, early viewers already talk in chat, and what you type into
+the Say box is said by your VTuber in the voice you picked. Live, a white line under the stream teaches one thing at a time:
+play a game (learned at the first kill in Deadwatch or the third ball at Gacha Gamblor, after 30 seconds at the latest), be
+thrilled and be furious, and say two names. For the faces, yours fills the stream. For the names the game stands still, and
+with no microphone any key writes the line the Say box offers and Enter says it. Then the game comes back with its keys, full
+health and a count-in of two seconds, after the faces with the round from its start. Until all is learned nobody goes down in
+Deadwatch, and all day no fan leaves for a silence. Five seconds after "That's streaming." the game takes the line's room, the
+clock comes, and the day has 30 seconds left (`sim/systems/intro`).
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
@@ -147,7 +158,8 @@ entertainment is what the stream shows times how you engage, five factors multip
   takes it to zero.
 - **Face.** Looking happy most of the time scores best, and swings to frustrated and back add more. (user, 2026-12-14)
   "the most entertaining is if you cycle between happy and frustrated a lot. But being happy most of the time". A
-  neutral face held for a while reads bored, which costs, and so does long frustration.
+  neutral face held for a while before the camera reads bored, which costs, and so does long frustration. On keys the face
+  reads bored once nothing has been touched for 30 seconds.
 - **Chat.** The share of chat's asks you answered lately.
 - **Two tracks.** Talking while you type prompts fills a combo. A full combo is a moment: chat spams "HOW". Reading your
   prompt aloud is one track, not two.
@@ -498,8 +510,9 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 yourself because some of it is like funny XQC moments." It is cut out over the stream's bottom right corner (the left
 one where only the thing at the left can make room), 47% of the stream's height and 78% under a light. It takes no
 keys: a click on it leaves them where they are. Alt+0 makes it fill the stream and brings it back. With the camera on,
-your head's pose moves the cartoon and your mood sets its face. With the camera off, the face keys and an idle motion
-drive it. Your video is never drawn.
+your head's pose moves the cartoon and your mood sets its face. With the camera off, the face keys drive it, and between them
+it lives by itself: eyes on what has your keys, a flinch at a hit, a small smile at a kill, all of which chat takes for a
+neutral face. Your video is never drawn.
 
 ### Claude
 
@@ -555,7 +568,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+Backspace, Alt+M | It goes off the stream. Alt+M closes the letter too. |
 | Alt+Shift+1 to 4 | Apply a layout. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
-| `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
+| `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest's line is open there, T answers it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
@@ -858,7 +871,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 
 | Table | File | What it holds |
 |---|---|---|
-| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, and the early and late days that read the score. No day is the last. |
+| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, how long midnight waits, and the early and late days that read the score. No day is the last. |
 | `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, a dead stream's cost and the fans' floor, the comeback under the starting fans, the day 1 floor, grace and slow first fall, silence's fan loss. |
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |

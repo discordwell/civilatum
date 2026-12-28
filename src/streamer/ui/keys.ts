@@ -180,7 +180,7 @@ export function lessonKey(k: KeyPress, s: GameState): Action[] | null {
       return pane ? [{ type: 'desk/show', pane }] : null
     }
     case 'face':
-      return enter && s.intro.face.step === 'told' ? [{ type: 'intro/read' }] : null
+      return enter && s.intro.face.step === 'told' && typedText() === '' ? [{ type: 'intro/read' }] : null
     case 'superchat':
     case 'subscriber':
       if (s.senses.config.mic !== 'off' || k.key === '=' || k.key === '-') return null

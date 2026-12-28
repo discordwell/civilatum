@@ -79,7 +79,7 @@ export const WAITING_SEES: Readonly<Record<string, readonly Early[]>> = {
   chum: [['coverpeeker', 'SHARK'], ['duct_tape_dave', 'who gave the shark a headset']],
   bigTony: [['notadev_', 'the PIGEON'], ['sandwichstack', 'he owes that pigeon money']],
   telly: [['nottheTV', 'not me'], ['popcorn_enjoyer', 'put on channel 4']],
-  webcam: [['readmydono', 'he has a FACE'], ['donogoblin', 'I liked the pigeon']],
+  webcam: [['readmydono', 'he has a FACE'], ['donogoblin', 'I was told there would be a cat']],
 }
 
 const NAME_LINES = [

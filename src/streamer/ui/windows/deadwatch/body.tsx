@@ -39,7 +39,9 @@ function sessionFor(s: GameState): DeadwatchSession {
  */
 function teach(s: GameState): void {
   const { match } = kept!.session
-  match.mercy = dayOne(s) && !lessonsOver(s)
+  const mercy = dayOne(s) && !lessonsOver(s)
+  if (match.mercy && !mercy) match.player.hp = MAX_HP // from here on it counts, so it starts even
+  match.mercy = mercy
   const n = s.intro.learned.length
   if (n === kept!.learned) return
   kept!.learned = n

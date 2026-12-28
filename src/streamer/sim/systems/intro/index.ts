@@ -17,12 +17,13 @@ export const INTRO = {
   playSec: 30, // or this long with one on the stream
   tellSec: 11, // to read what the face lesson is about
   holdSec: 1.5, // of the right face under each light
+  readSec: 2, // of a name lesson's line, before talk in general counts as the name
   paid: 500,
   months: 61,
   countInSec: 2, // before a game a lesson hands back plays again
   // From a lesson learned to the next one: a beat for chat, and once a game is handed back, time to play it. After the last
   // it is how long "That's streaming." stands.
-  beatSec: { game: 3, face: 10, superchat: 7, subscriber: 5 } satisfies Record<Lesson, number>,
+  beatSec: { game: 3, face: 13, superchat: 9, subscriber: 5 } satisfies Record<Lesson, number>,
   restSec: 30, // of the day, once that line has gone
 }
 
@@ -97,7 +98,12 @@ function faceLesson(s: GameState, dt: number): void {
 function nameLesson(s: GameState, why: { paid: number } | { months: number }): void {
   if (!s.intro.holds) keyViewer(s, why)
   s.intro.holds = true
-  if (s.chat.rainbow) s.chat.rainbow.until = s.clock.sec + 2 * CHAT.rainbowSec
+  const r = s.chat.rainbow
+  if (r) {
+    r.until = s.clock.sec + 2 * CHAT.rainbowSec
+    // Whatever he says is meant for them (chat keyViewer), once he has had the time to read who it is.
+    s.chat.selected = s.clock.sec - r.at < INTRO.readSec ? null : r.id
+  }
   if (s.senses.config.mic === 'off') giveKeys(s, 'chat')
 }
 
