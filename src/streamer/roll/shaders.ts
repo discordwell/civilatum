@@ -71,7 +71,7 @@ void main(){
   vec3 lit=c*mix(ambient,sunny,sh*ramp);
   lit+=.07*vec3(1.,.46,.14)*max(0.,-n.y);
   if(hero>.5){
-    lit+=.06*c + vec3(1.,.72,.3)*pow(1.-e,3.)*.26*sky;
+    lit+=.06*c + vec3(1.,.72,.3)*pow(max(1.-e,0.),3.)*.26*sky;
     lit+=.075*vec3(1.,.48,.15)*smoothstep(.56,.93,n.y);
   }else{
     float d=length(P.xz-aim.xz);
