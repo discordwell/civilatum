@@ -240,6 +240,7 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - toTest: a playtest of the build as it is has something left to test.
  * - bitten: one of the dead is at him: he was hurt within Deadwatch's last report.
  * - rides: the mouse is on his cheese, and has not got off to walk.
+ * - fell: he has just fallen off it, and not for the first time in this playtest.
  */
 export type LineNeed =
   | 'waits'
@@ -257,6 +258,7 @@ export type LineNeed =
   | 'toTest'
   | 'bitten'
   | 'rides'
+  | 'fell'
 
 const needing = (need: LineNeed, ...lines: string[]): Record<string, LineNeed> =>
   Object.fromEntries(lines.map((l) => [l, need]))

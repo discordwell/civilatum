@@ -252,7 +252,7 @@ The live screen is one desk at the size of the browser window, right from 1000x6
 
 - **The stream**, 16:9, by far the biggest thing. One thing fills it, or two share it side by side, half and half or two
   thirds and a third; it never has a hole. Your face is cut out over its bottom corner, and what is under it makes room:
-  a log writes round it, a slot machine stands beside it, Deadwatch moves its health and its gun's readout, a build its
+  a log writes round it and round what you say over it, a slot machine stands beside it, Deadwatch moves its health and its gun's readout, a build its
   buttons, and the mouse rolls beside it. A game with a third of the stream has no room to give, so the face is on the other
   side then. With nobody in front of the camera, words and readouts take the corner back. What chat gets from a source
   goes by its share of the stream, your face aside. Before anything is on it, it says "This is streaming." (user,
@@ -512,7 +512,7 @@ Below the feed is the tray of what waits on you:
   happen."
 
 **Your answer is heard.** You say it over your head, in the voice you picked, under the question it answers, and it counts as
-talk; with a microphone on it is only written there. Then the asker has the last word, there and in chat, and what you misheard goes round chat for a while.
+talk; a microphone that is on does not take that voice for yours. Then the asker has the last word, there and in chat, and what you misheard goes round chat for a while.
 
 **Nothing runs out while a game has both your hands**: a wave of Deadwatch or a playtest (`handsFull()` in
 `sim/systems/senses`). The clock of an ask, a name, a wrong turn, a guest's line and a letter stands still, Claude waits where
@@ -946,7 +946,7 @@ judging to you, so its exit code says nothing.
 | Script | What it checks |
 |---|---|
 | `identity/login.check.mjs` | The first visit by real keys: the login first, a refused name, a name and Enter, chat, the top bar and the inbox using it, a reload, Log out. |
-| `scripts/fit-streamer.mjs` | On the desks a run passes through, at eight window sizes: no text under 12 pixels or cut, nothing over chat or out of the window, no hole on the stream, no strip in the work row; and no game goes blank while it changes size. |
+| `scripts/fit-streamer.mjs` | On the desks a run passes through, at eight window sizes: no text under 12 pixels or cut, nothing over chat or out of the window, your answer over no other words, no hole on the stream, no strip in the work row; and no game goes blank while it changes size. |
 | `scripts/drive-events.mjs` | The guest events and the mail clocks, played by keys and clicks. |
 | `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |
 | `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the summary and the endings. |
