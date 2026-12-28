@@ -381,9 +381,11 @@ On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and
 jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it, and with no key
 held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
 whose canvas throws you over, a road with a parked car, stunt ramps, the family's luggage and their station wagon, a
-storm, and a tower of boards. A fall is no end: most cost a few metres, short at the ramps a whole turn or a trip down
-the well and up again off the canvas, and one off the end of the tower half the Heap. A or D still held from the fall
-cannot tip him again. Stand still and the picture draws back until you see all of it. Chat loves a fall, the more the
+storm, and a tower of boards. A fall is no end: he looks at you, goes, and something silly throws him back up (the ox, a
+stack of tyres, a spring, a mattress, an umbrella, Grandma in her deck chair; inwards it is the junk), and his cheese
+rolls in and takes him along. Most falls cost a few metres, short at the ramps a whole turn or a trip down the well and
+up again off the canvas, and one off the end of the tower, where Grandma misses, half the Heap. A or D still held from
+the fall cannot tip him again. Stand still and the picture draws back until you see all of it. Chat loves a fall, the more the
 longer, and it feels a save and a great jump too.
 
 **Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
@@ -774,7 +776,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works. |
-| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`rider.ts`, `mouse.ts`, `camera.ts`), and what stands round the game (`view.tsx`, sound, music). It knows nothing of the stream. |
+| `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts`), and what stands round the game (`view.tsx`, sound, music). It knows nothing of the stream. |
 | `launch/` | He publishes: the show on the stream (`LaunchShow.tsx`), Streamr.tv after it (`AllPlaying.tsx`) and the picture he posts (`EndingCard.tsx`), drawn from their props and the second it is; `timing.ts` says what happens when, for the picture, the music (`sound.ts`) and the simulation. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |

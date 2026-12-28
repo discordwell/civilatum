@@ -51,7 +51,7 @@ const draw: Partial<Record<Catcher, (m: Sink, f: Frame, n: Now) => void>> = {
     }
   },
   grandma(m, f, { throws }) {
-    seated(m, at(f, [0, -1.15, -1.42]), mix(0.14, 1, throws))
+    seated(m, at(f, [0, -1.15, -1.5]), mix(0.14, 1, throws))
   },
 }
 
@@ -84,7 +84,7 @@ function wades(m: Sink, s: State, f: Fall, throws: number) {
   const from = point(c, home.x + home.long / 2, floor(c, home.x + home.long / 2) + OX, home.z)
   const p = along(f.mouse, f.hit)
   const under = within(turned(spotAt([p.turn, p.out, 0]), p.turn), turned([-1.6, 0, -0.3], 0)).o
-  const there = ease((t - 0.1) / f.hit) * (1 - ease((t - f.wheel[2].t1 - 0.06) / 0.5))
+  const there = ease((t - f.hit + 0.23) / 0.45) * (1 - ease((t - f.wheel[2].t1 - 0.06) / 0.5))
   const him = along(f.mouse, Math.min(Math.max(t, f.hit), f.leaves)).up - 2.75 - 0.74 * throws
   const deep = ease((t - f.hit + 0.16) / 0.16) * (1 - ease((t - f.leaves) / 0.1))
   const stands = floor(c, f.from) + OX

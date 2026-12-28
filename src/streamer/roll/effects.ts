@@ -133,7 +133,7 @@ export function accents(m: Sink, s: State) {
     const u = clamp((f.time - f.hit) / 0.24)
     const w = Math.sin(u * Math.PI)
     if (w > 0.001 && !river && f.by !== 'grandma') {
-      const hit = turned(spotAt([p.turn, p.out - (f.by === 'junk' ? 0.1 : 0.95), p.up + (f.by === 'junk' ? 1.1 : 0.5)]), p.turn - (f.by === 'junk' ? 0 : 0.39), f.by === 'junk' ? 0 : -0.32)
+      const hit = turned(spotAt([p.turn, p.out - (f.by === 'junk' ? 0.5 : 0.95), p.up + (f.by === 'junk' ? 1.1 : 0.5)]), p.turn - (f.by === 'junk' ? 0 : 0.39), f.by === 'junk' ? 0 : -0.32)
       const big = f.kind === 'slip' ? 1 : 1.5
       sparkle(m, at(hit, [0, 0, 0.14]), 1.96 * w * big, 0xff9f1a, 13)
       sparkle(m, at(hit, [0, 0, 0.19]), 1.67 * w * big, milk, 13)
@@ -147,7 +147,9 @@ export function accents(m: Sink, s: State) {
     const late = (f.time - f.seat - 0.1) / 0.2
     if (f.onHead && late > 0 && late < 1) {
       const q = along(f.mouse, f.seat)
-      sparkle(m, turned(spotAt([q.turn, q.out - 0.7, q.up + 1.75]), q.turn - 0.4, -0.37, late), 1.5 * Math.sin(late * Math.PI), 0xff9f1a, 9)
+      const hit = turned(spotAt([q.turn, q.out - 0.7, q.up + 1.75]), q.turn - 0.4, -0.37, late)
+      sparkle(m, hit, 1.6 * Math.sin(late * Math.PI), 0xff9f1a, 9)
+      sparkle(m, at(hit, [0, 0, 0.05]), 1.25 * Math.sin(late * Math.PI), milk, 9)
     }
     puff(m, f.mouse, f.seat, f.time, 1)
     puff(m, f.wheel, f.scoop - 0.03, f.time, 1.3)

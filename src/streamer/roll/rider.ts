@@ -1,4 +1,4 @@
-import { turned, within, type Frame, type Sink } from '../deadwatch/ending/mesh'
+import { turned, within, type Sink } from '../deadwatch/ending/mesh'
 import { cheese, spin } from './cheese'
 import { courseOf, slope } from './course'
 import { dip } from './engine'
@@ -17,19 +17,19 @@ export function rider(m: Sink, s: State) {
   const plain = s.course === 'test'
   if (s.fall) {
     const { foot, pose, wheel, angle } = tumbling(s, s.fall)
-    cheese(m, sized(within(wheel, spin(angle)), s.radius), cube, plain)
+    cheese(m, within(wheel, spin(angle)), cube, plain)
     if (has(s, 'mouseMissing')) return
     return figure(m, foot, pose, s)
   }
   const c = courseOf(s)
   const g = s.air ? 0 : Math.atan(slope(c, s.x))
   const p = perch(s.lean, cube ? 0 : dip(s.angle) * 0.162)
-  const hub = (cube ? 0.84 * (Math.abs(Math.cos(s.angle)) + Math.abs(Math.sin(s.angle))) : p.hub) * s.radius
+  const hub = cube ? 0.84 * (Math.abs(Math.cos(s.angle)) + Math.abs(Math.sin(s.angle))) : p.hub
   const wheel = turned(point(c, s.x, s.height + hub, s.z), c.shape.bearing(s.x), p.tilt)
   if (s.loose) {
     const w = s.loose
-    cheese(m, sized(within(turned(point(c, w.x, w.height + s.radius, w.z), c.shape.bearing(w.x)), spin(w.angle)), s.radius), cube, plain)
-  } else cheese(m, sized(within(wheel, spin(s.angle - g)), s.radius), cube, plain)
+    cheese(m, within(turned(point(c, w.x, w.height + 1, w.z), c.shape.bearing(w.x)), spin(w.angle)), cube, plain)
+  } else cheese(m, within(wheel, spin(s.angle - g)), cube, plain)
   if (has(s, 'mouseMissing')) return
 
   if (s.walking) {
@@ -41,9 +41,5 @@ export function rider(m: Sink, s: State) {
   // He trembles as it gets serious, and stands still when there is nothing more to be done.
   const far = Math.abs(p.tip)
   const bob = plain ? 0 : Math.sin(s.tick * 0.36) * 0.15 * ease((far - 0.27) / 0.3) * (1 - ease((far - 0.62) / 0.06))
-  const top = cube ? hub : p.top * s.radius + (1 - s.radius) * 0.02
-  mouse(m, within(wheel, turned([p.x * s.radius, top, 0], 0, -p.tilt * 0.85, -p.tip + bob)), s)
+  mouse(m, within(wheel, turned([p.x, cube ? hub : p.top, 0], 0, -p.tilt * 0.85, -p.tip + bob)), s)
 }
-
-const sized = (f: Frame, k: number): Frame => k === 1 ? f
-  : { o: f.o, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] }

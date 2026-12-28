@@ -55,6 +55,8 @@ export function plan(c: Course, s: State, f: Fall) {
   // The Heap's turns lie over each other: the same bearing, some whole turns on.
   const near = (p: Spot): Spot => [at[0] + wrap(p[0] - at[0]), p[1], p[2]]
   const end = near(spot(c, f.to, 0, down))
+  // Close behind him stands a car: then he sits a little further from it.
+  const sits = topAt(c, f.to - 0.9, 0) > floor(c, f.to - 0.9) + 0.5 ? near(spot(c, f.to + 0.45, 0, floor(c, f.to + 0.45))) : end
   f.drop = Math.max(0, s.height - down)
   if (f.kind === 'up') {
     // One throw, the mouse on his wheel.
@@ -69,31 +71,31 @@ export function plan(c: Course, s: State, f: Fall) {
   const top = spot(c, f.from + p.x, s.z + p.z, s.height + p.up)
   // Short of the far side, the wheel goes up over the edge without him.
   const gap = gapAt(c, f.from)
-  const hung: Spot = gap && f.by !== 'void' ? spot(c, Math.min(f.from + p.x, gap.to - 1.3), s.z + p.z, s.height + p.up + 1)
+  const hung: Spot = gap && f.by !== 'void' ? spot(c, Math.min(f.from + p.x, gap.to - 1.3), s.z + p.z, s.height + p.up + 1.5)
     : lifted(top, f.by === 'void' ? 0 : 0.7)
   // Everything but the junk catches him on the outside, wherever he tipped: inside there is no room for it.
   const beside = (x: number, out: number, y: number) => spot(c, f.from + x, wide + out, s.height + y)
   const low = f.by === 'floor' ? spot(c, f.from + 1.25 * f.side, s.z * 0.6, s.height)
     : f.by === 'void' ? beside(0, 1.6, -9)
     // Inside the station wagon it is the far wall.
-    : f.by === 'junk' ? spot(c, f.from - 0.5, c.things.some((t) => t.roof && f.from > t.x && f.from < t.x + t.long) ? -1.3 : -wide - 0.22, s.height + 0.9)
+    : f.by === 'junk' ? spot(c, f.from - 0.5, c.things.some((t) => t.roof && f.from > t.x && f.from < t.x + t.long) ? -1.3 : -wide - 0.1, s.height + 0.9)
     : f.by === 'car' ? near(spot(c, 89.4, -0.5, floor(c, 89.4) + 1.95))
     : f.by === 'canvas' ? near(spot(c, 61.8, 0, floor(c, 61.8) + CANVAS))
     // Under the tower stands the station wagon, and an umbrella is wide.
-    : beside(0.8, id === 'tower' ? 3.6 : id === 'storm' ? 2.4 : wet(c, f) ? 2.2 : 1.7, -2.9)
+    : beside(wet(c, f) ? 1.7 : 0.8, id === 'tower' ? 3.6 : id === 'storm' ? 2.4 : wet(c, f) ? 2.2 : 1.7, -2.9)
   f.deep = Math.max(0, s.height - low[2])
-  const { lasts, hang, sits, rolls } = CLOCK[f.by === 'floor' || f.by === 'void' ? f.by : f.kind]
+  const { lasts, hang, sits: rests, rolls } = CLOCK[f.by === 'floor' || f.by === 'void' ? f.by : f.kind]
   // Under water he is gone for a moment; then he comes up as high as an ox can throw.
-  const give = wet(c, f) ? { time: 0.3, deep: 1, up: floor(c, f.from + 0.8) - 0.4 - low[2] } : GIVES[f.by]
+  const give = wet(c, f) ? { time: 0.3, deep: 1, up: floor(c, f.from + 1.7) - 0.4 - low[2] } : GIVES[f.by]
   // Out of the world he is gone for a blink, and falls in from above, onto his wheel.
   const gone = f.by === 'void' ? 0.08 : give.time
-  const [again, home] = f.by === 'void' ? [lifted(end, 10), lifted(end, perch(0).up)] : [lifted(low, give.up), end]
+  const [again, home] = f.by === 'void' ? [lifted(end, 14), lifted(end, perch(0).up)] : [lifted(low, give.up), sits]
   const out = f.by === 'junk' ? { over: 0.25, bow: 0 } : f.by === 'void' ? { over: 0.4, bow: 0 }
     : first((o, b) => toss(0, hung, low, o, 1, b), [blocked(c, hung, low, 0.95, 1.9)], 0)
   const back = f.by === 'void' ? { over: 0, bow: 0 }
     // From the canvas he goes up by his belly, and his tail hangs down.
     : first((o, b) => toss(0, again, home, o, 1, b), [blocked(c, again, home, 0.95, 1.9, f.by === 'canvas' ? 1.2 : 0.3)], f.by === 'floor' ? 0.7 : 1.5)
-  const flies = (typeof lasts === 'number' ? lasts : line(lasts, f.deep)) - hang - gone - sits - rolls
+  const flies = (typeof lasts === 'number' ? lasts : line(lasts, f.deep)) - hang - gone - rests - rolls
   const g = ((toss(0, hung, low, out.over, 1).t1 + toss(0, again, home, back.over, 1).t1) / flies) ** 2
   const off = toss(hang, hung, low, out.over, g, out.bow)
   f.hang = hang
@@ -101,9 +103,10 @@ export function plan(c: Course, s: State, f: Fall) {
   f.leaves = f.hit + gone
   const home2 = toss(f.leaves, again, home, back.over, g, back.bow)
   f.seat = home2.t1
-  f.scoop = f.seat + sits
+  f.scoop = f.seat + rests
   f.last = f.scoop + rolls
-  f.mouse = [stay(0, hang, top, hung, f.by === 'void' ? 0 : 0.2), off, ...(gone ? [stay(f.hit, f.leaves, low, again, -give.deep)] : []), home2, stay(f.seat, f.last, home)]
+  f.mouse = [stay(0, hang, top, hung, f.by === 'void' ? 0 : 0.2), off, ...(gone ? [stay(f.hit, f.leaves, low, again, -give.deep)] : []), home2, stay(f.seat, f.scoop, home),
+    stay(f.scoop, f.last, home, f.by === 'void' ? home : end)]
   f.wheel = wheels(c, f, at, low, end, near, g)
 }
 
@@ -120,9 +123,10 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
   const rollsIn = stay(f.scoop, f.last, behind, end, Math.max(0, (behind[2] - end[2]) * 0.3))
   if (f.by === 'void') {
     // The same way out of the world a little later, and in again before him, so that he comes down on it.
-    const rolled = stay(0, 0.3, at, [at[0] + 2.3 / at[1], at[1], at[2]])
-    const fell = fit(0.3, f.hit + 0.15, rolled.to, [low[0] + 2 / low[1], low[1], low[2]], g * 0.9)
-    return [rolled, fell, fit(fell.t1, f.seat - 0.16, lifted(end, 9), end, g), stay(f.seat - 0.16, f.last, end)]
+    const gap = gapAt(c, f.from)
+    const rolled = stay(0, 0.3, at, gap ? [c.shape.bearing(clamp(f.from, gap.from + 1.05, gap.to - 1.05)), at[1], at[2]] : [at[0] + 2.3 / at[1], at[1], at[2]])
+    const fell = fit(0.3, f.hit + 0.15, rolled.to, [rolled.to[0], gap ? at[1] : low[1], low[2]], g * 0.9)
+    return [rolled, fell, fit(fell.t1, f.seat - 0.16, lifted(end, 8), end, g * 0.5), stay(f.seat - 0.16, f.last, end)]
   }
   if (f.by === 'floor') {
     const slid = on(f.from - 0.9 * f.side, at[1] - c.shape.rad(f.from))
@@ -145,7 +149,7 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
   const ahead = !gap ? f.from + 2.5 : f.from < gap.from ? gap.from - 0.3 : Math.min(gap.to + 0.9, f.from + 4)
   const room = sectionAt(c, ahead).wide - 0.6
   const slid = on(ahead, clamp(at[1] - c.shape.rad(f.from), -room, room))
-  const topples = stay(0, stays, at, slid, gap && f.from > gap.from ? 0.4 : 0.05)
+  const topples = stay(0, stays, at, slid, gap && f.from > gap.from ? 0.9 : 0.05)
   const goes = (o: number, b: number) => fit(stays, late, slid, aside, (8 * o) / (late - stays) ** 2, b)
   const k = first(goes, [close(him, stays, late), blocked(c, slid, aside, 0.6, 1.9)], 0.3)
   const off = late + 0.07

@@ -104,6 +104,8 @@ function held(s: State, f: Fall): Held {
     const u = (t - hit) / (leaves - hit)
     if (wall) {
       toward(p, 1, star)
+      // It hurts for a moment; then he looks at you.
+      toward(p, 1 - ease((t - hit - 0.08) / 0.05), { shut: 1, wide: 0, mouth: 0.9 })
       Object.assign(h, { roll: 0.12 * ease((u - 0.4) / 0.6), flat: 1, low: 0 })
       return h
     }
@@ -142,6 +144,8 @@ function held(s: State, f: Fall): Held {
   p.coil += 0.7 * Math.sin(Math.PI * clamp((t - seat) / 0.16))
   if (f.onHead) p.coil += 0.9 * between(t, seat + 0.07, f.scoop, 0.05)
   p.coil = clamp(p.coil)
+  // It goes over his head, and he ducks.
+  if (!f.onHead) toward(p, between(t, f.scoop - 0.17, f.scoop - 0.02, 0.05), { roll: -0.3, coil: 0.7, nod: -0.3, lift: 0.3, hands: pair(0.3, 0.02, 0.6) })
   toward(p, ease((t - f.scoop + 0.05) / 0.06), startled)
   const lands = ease((t - f.last + 0.08) / 0.08)
   toward(p, lands, { ...standing(), dizzy: 1, coil: 0.5, wide: 0, slip: 0.2 })
@@ -184,8 +188,8 @@ export function tumbling(s: State, f: Fall): { foot: Frame; pose: Pose; wheel: F
   const at = mix3(from, [o[0], o[1] + up + middle, o[2]], ease(t / 0.24))
   const lying = within(turned(at, a.turn + h.yaw, over * 0.15 * (1 - ease(t / f.hang)) + h.sits * Math.atan(tilt(courseOf(s), f.to) * STEEP)), turned([0, 0, 0], 0, 0, h.roll))
   const foot = within(lying, turned([0, -middle, 0], 0))
-  // Flat as a stamp: thin towards us, and larger.
-  const k = 1 + 0.22 * h.flat
+  // Flat as a stamp: thin towards us, larger, and at first larger still.
+  const k = 1 + (0.2 + 0.4 * Math.exp(-(t - f.hit) * 16) * Math.cos((t - f.hit) * 40)) * h.flat
   return { foot: h.flat ? { o: foot.o, x: mul(foot.x, k), y: mul(foot.y, k), z: mul(foot.z, 1 - 0.85 * h.flat) } : foot, pose: h.p, wheel: hub, angle: wheel.angle }
 }
 /** The canvas has thrown him up the well: the best thing that has happened to him today. */
