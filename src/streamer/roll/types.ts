@@ -105,6 +105,8 @@ export interface Course {
   sections: readonly Section[]
   /** The height of the way, [x, y]: straight from point to point. Two at one x are a step. */
   floor: readonly (readonly [number, number])[]
+  /** Steps in it that a wheel cannot roll up, [x, top]. */
+  steps: readonly (readonly [number, number])[]
   tilts: readonly Tilt[]
   gaps: readonly Gap[]
   things: readonly Thing[]
@@ -186,8 +188,8 @@ export interface State {
   bugs: Bug[]
   feel: Feel
   tick: number
-  /** While a menu is up the run stands still (its ticks go on). */
-  menu: { kind: 'title' | 'pause' | 'oldBuild'; since: number; pick: number } | null
+  /** While a menu is up the run stands still, its ticks too; the menu has a clock of its own. */
+  menu: { kind: 'title' | 'pause' | 'oldBuild'; age: number; pick: number } | null
 
   // the wheel
   x: number
@@ -206,6 +208,8 @@ export interface State {
   lean: number
   omega: number
   peril: boolean
+  /** The lean key still down as he got up from a fall: until it comes up, or for T.stale seconds, it cannot tip him. */
+  stale: -1 | 0 | 1
 
   // the jump
   charge: number
@@ -240,7 +244,7 @@ export interface State {
 
   // falls
   fall: Fall | null
-  falls: { tick: number; kind: FallKind; from: number; to: number; drop: number }[]
+  falls: { tick: number; kind: FallKind; by: Catcher; from: number; to: number; drop: number; deep: number }[]
   /** Misses at each gap of the course. */
   misses: number[]
 

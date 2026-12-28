@@ -345,6 +345,8 @@ the playtest ended, and the autopilot is back; Enter plays again at any time. Th
 light comes on with them. So it does when nothing is left to test in all of VIBESLOP, and a gold one lands over the others:
 SHIP IT. From then on **Publish** (P) stands there, large and gold, before Play. Publishing ends the run, so P asks once, in
 a box just above the button, and a second P while it shows publishes. Before that P says how many features are missing.
+The button on top of the Heap is lit green while this climb can finish the game. Rolling onto it asks by itself after SHIP IT,
+so that one P publishes.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"). The first five are prototypes. Then he has a new
@@ -372,8 +374,9 @@ jumps, much further as the missing wedge comes round. It wobbles before it falls
 held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
 whose canvas throws you over, a road with a parked car, stunt ramps, the family's luggage and their station wagon, a
 storm, and a tower of boards. A fall is no end: most cost a few metres, short at the ramps a whole turn or a trip down
-the well and up again off the canvas, and one off the end of the tower half the Heap. Stand still and the picture draws
-back until you see all of it. Chat loves a fall, the more the longer, and it feels a save and a great jump too.
+the well and up again off the canvas, and one off the end of the tower half the Heap. A or D still held from the fall
+cannot tip him again. Stand still and the picture draws back until you see all of it. Chat loves a fall, the more the
+longer, and it feels a save and a great jump too.
 
 **Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
 face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, has his tongue out at 10×, holds his breath over
@@ -932,8 +935,8 @@ judging to you, so its exit code says nothing.
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on
 keys and fails when a clean build misses its goal. `roll/roll.check.ts` plays the mouse's three courses as a beginner
-and an average player, each also looking away, and as the bot, and prints how they fared; and it lets go of the keys at
-every place, where nobody may fall. The voice meter's bench (`senses/voice/bench/`), the camera's check
+who answers late and fights on while he falls, and as an average player, each also looking away, and as the bot, and prints
+how they fared; and it lets go of the keys at every place, where nobody may fall. The voice meter's bench (`senses/voice/bench/`), the camera's check
 (`senses/camera/check/`) and the face line's reel (`ui/senses/bench/face-reel.mjs`) measure the senses against recorded
 clips. Their measurements are in the comments of the tuning they set.
 

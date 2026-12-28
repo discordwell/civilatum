@@ -57,7 +57,9 @@ export function heap(c: Course) {
   if (c.id !== 'test') cut(() => basket(m, c))
   let i = 0
   for (let j = 1; j < c.floor.length; j++) {
-    const [a, b] = [c.floor[j - 1][0], c.floor[j][0]]
+    // Beyond a step the way begins on top of it.
+    const a = c.floor[j - 1][0] + (c.steps.some(([x]) => x === c.floor[j - 1][0]) ? 1e-3 : 0)
+    const b = c.floor[j][0]
     const n = Math.ceil(b - a)
     if (n > 0) cut(() => {
       for (let k = 0; k < n; k++) {
@@ -89,14 +91,16 @@ export function heap(c: Course) {
       }
       return runs
     },
-    /** What moves, where it can be seen. */
-    live(into: Sink, s: State, look: Look, shot: Shot) {
+    /** What moves, where it can be seen, and what lies over it all. */
+    live(into: Sink, over: Sink, s: State, look: Look, shot: Shot) {
       c.things.forEach((t, n) => {
         const d = DRAWS[t.kind]
         if (!d || d.still || t.x > c.built) return
         const f = lying(c, t.x + t.long / 2, 0, t.z)
         const far = shot.size * 1.3 + 6
-        if (Math.abs(f.o[1] - shot.aim[1]) < far) d.draw(into, f, t, s.things[n], s, look)
+        if (Math.abs(f.o[1] - shot.aim[1]) >= far) return
+        d.draw(into, f, t, s.things[n], s, look)
+        d.over?.(over, f, t, s.things[n], s)
       })
     },
   }

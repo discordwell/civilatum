@@ -37,6 +37,7 @@ export function leapsOf(c: Course): readonly Leap[] {
       return { from: t.x - reach - 0.6, to: t.x - reach, edge: t.x - T.front - 0.15,
         need: clamp((vy - T.hop) / (T.full - T.hop) + 0.2, 0.05), gap: false }
     }),
+    ...c.steps.map(([x]) => ({ from: x - 1.9, to: x - 1.3, edge: x - T.front - 0.15, need: 0.12, gap: false })),
   ].sort((a, b) => a.to - b.to)
   known.set(c, list)
   return list

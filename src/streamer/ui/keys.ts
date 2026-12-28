@@ -230,11 +230,16 @@ export function publishKey(k: KeyPress, s: GameState, now = Date.now()): Action[
     publishAskedAt = -Infinity
     return [{ type: 'build/publish' }]
   }
+  askPublish(s, now)
+  return []
+}
+
+/** The first P. Rolling onto the button at the top of Big Cheese asks the same, once the stamps are down (body.tsx). */
+export function askPublish(s: GameState, now = Date.now()): void {
   publishAskedAt = now
   // Asked at the button the player is looking at (verify-teach-w3g-r2: in chat's column it was 700 px away).
   const detail = PUBLISH_TEXT.detail.replace('{day}', String(s.clock.day))
   toast({ title: PUBLISH_TEXT.ask, detail, tone: 'wait', near: PUBLISH_BUTTON })
-  return []
 }
 
 // ---------- letters for the focused pane ----------

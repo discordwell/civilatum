@@ -23,7 +23,7 @@ export function create({ seed = 7, bugs = [], course = 'full', feel = FEEL }: Be
   const s: State = {
     course, seed, dice: seed >>> 0, bugs: [...bugs], feel: { ...feel }, tick: 0, menu: null,
     x: 0, z: 0, height: 0, speed: 0, vy: 0, angle: T.phase, radius: 1, on: -1,
-    lean: 0, omega: 0, peril: false,
+    lean: 0, omega: 0, peril: false, stale: 0,
     charge: 0, air: 0, jumping: false, boost: false, wait: null, letGo: NEVER,
     turn: 0, gait: 0, dents: 0, hat: false, walking: 0, loose: null, still: 0,
     things: [], gust: null, jury: null, car: null,

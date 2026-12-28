@@ -2,7 +2,7 @@
 // the count goes up; the bugs he caught get red ones, and the last there was to test in the whole game a gold one over them
 // all; then one line says it (sim/systems/build/arrival.ts has the times).
 import { useEffect, useRef } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { BUGS, FEATURES, buildOfTier } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
 import { lineAt, stampTimes } from '../../../sim/systems/build'
@@ -97,7 +97,8 @@ function shake(el: Element | null | undefined, i: number, hard = 1): void {
   el.animate([at(0, 0, 0), at(5, 9, 0.35), at(-4, -5, -0.25), at(3, 3, 0.12), at(-1, -1, 0), at(0, 0, 0)], { delay: FALL_MS, duration: 260 * hard, easing: 'ease-out' })
 }
 
-export function Stamps({ s, r }: { s: GameState; r: TestResult }) {
+/** `children` stand in place of the one line: Publish, after the climb that finished the game. */
+export function Stamps({ s, r, children }: { s: GameState; r: TestResult; children?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const age = s.clock.sec - r.at
   const all = stampsFor(r)
@@ -131,7 +132,7 @@ export function Stamps({ s, r }: { s: GameState; r: TestResult }) {
           </div>
         </div>
       ))}
-      {age >= lineAt(r) && <p className="rb-result">{resultLine(r, s)}</p>}
+      {children || (age >= lineAt(r) && <p className="rb-result">{resultLine(r, s)}</p>)}
     </div>
   )
 }
