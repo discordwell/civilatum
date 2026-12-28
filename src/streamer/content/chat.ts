@@ -3706,8 +3706,8 @@ export const EMOTES: Readonly<Record<string, EmoteMood>> = {
   OOOO: 'hype', BAND: 'hype', SOYSCREAM: 'hype', MAXWIN: 'hype', GAMBA: 'hype', PagMan: 'hype', POGGERS: 'hype',
   AURA: 'hype', EZ: 'hype', Clap: 'hype', WW: 'hype', W: 'hype', Banger: 'hype', GOTY: 'hype', Cinema: 'hype',
   dancin: 'hype', LETHIMCOOK: 'hype', clauding: 'hype', JARVIS: 'hype',
-  // The channel's own love emote (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
-  '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
+  // The channel's own emotes (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
+  '{chemote}W': 'hype', '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
   SAJ: 'sad', sadE: 'sad', Sadeg: 'sad', o7: 'sad', Aware: 'sad', Bedge: 'sad', Wokege: 'sad', Pointless: 'sad',
   Cooked: 'sad', ResidentSleeper: 'sad',
   HUH: 'think', mhm: 'think', hesRight: 'think', Classic: 'think', Clueless: 'think', Copege: 'think',

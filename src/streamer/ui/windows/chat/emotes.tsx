@@ -315,7 +315,7 @@ export type EmoteWord =
   | 'OOOO' | 'BAND' | 'SOYSCREAM' | 'MAXWIN' | 'GAMBA' | 'PagMan' | 'POGGERS'
   | 'AURA' | 'EZ' | 'Clap' | 'WW' | 'W' | 'Banger' | 'GOTY' | 'Cinema'
   | 'dancin' | 'LETHIMCOOK' | 'clauding' | 'JARVIS'
-  | '{chemote}L' | '{chemote}LL' | 'waga' | 'aga' | 'agahi'
+  | '{chemote}W' | '{chemote}L' | '{chemote}LL' | 'waga' | 'aga' | 'agahi'
   | 'SAJ' | 'sadE' | 'Sadeg' | 'o7' | 'Aware' | 'Bedge' | 'Wokege' | 'Pointless' | 'Cooked' | 'ResidentSleeper'
   | 'HUH' | 'mhm' | 'hesRight' | 'Classic' | 'Clueless' | 'Copege' | 'Concerned' | 'modCheck' | 'Sus' | 'CAUGHT'
   | 'NAHH' | 'Degloved' | 'grek' | 'ADHD' | 'SCHIZO' | 'TWEAK' | 'HACKED' | 'Nerd' | 'Delusional' | 'WePaid'
@@ -348,7 +348,8 @@ export const EMOTE_PICTURES = {
   Wokege: 'angry', HECKLER: 'angry', Alarm: 'angry',
   MONKA: 'sweat', Aware: 'sweat', Concerned: 'sweat', TWEAK: 'sweat', HACKED: 'sweat', SCHIZO: 'sweat',
   GAMBA: 'money', MAXWIN: 'money', WePaid: 'money',
-  W: 'thumbs', WW: 'thumbs', EZ: 'thumbs', AURA: 'thumbs', LETHIMCOOK: 'thumbs', hesRight: 'thumbs', mhm: 'thumbs',
+  W: 'thumbs', WW: 'thumbs', '{chemote}W': 'thumbs', EZ: 'thumbs', AURA: 'thumbs', LETHIMCOOK: 'thumbs',
+  hesRight: 'thumbs', mhm: 'thumbs',
   Clap: 'clap', Cinema: 'clap', GOTY: 'clap', clauding: 'clap',
   dancin: 'dance', BAND: 'dance', Banger: 'dance', ADHD: 'dance',
   HUH: 'sideEye', Sus: 'sideEye', modCheck: 'sideEye', CAUGHT: 'sideEye', Copege: 'sideEye',
@@ -372,12 +373,10 @@ const SHOUTED: ReadonlySet<EmoteWord> = new Set<EmoteWord>([
 /** The word stays a word, bold, with its face beside it. */
 export const isShouted = (word: EmoteWord): boolean => SHOUTED.has(word)
 
-function ChannelHeart({ word }: { word: EmoteWord }) {
-  const channel = useChannel()
+function ChannelHeart() {
   const { vtuber } = useYou()
   return (
     <>
-      <title>{fillChannel(word, channel)}</title>
       <path fill="#f32460" stroke="#ff8eaa" strokeWidth="2" d="M22 42C-18 17 8 -9 22 9C36 -9 62 17 22 42Z" />
       <path fill="none" stroke="#ffecdd" strokeWidth="3" d="M6 14Q7 9 12 8" />
       <g transform="translate(9 8) scale(.59)" strokeWidth="3">
@@ -390,6 +389,7 @@ function ChannelHeart({ word }: { word: EmoteWord }) {
 /** A line and a half high in a sentence; `alone`, in a line of nothing but emotes, twice that. */
 export function Emote({ word, alone, size }: { word: EmoteWord; alone?: boolean; size?: number }) {
   const picture = EMOTE_PICTURES[word]
+  const channel = useChannel()
   return (
     <svg
       className={alone ? 'sm-emote alone' : 'sm-emote'}
@@ -403,14 +403,8 @@ export function Emote({ word, alone, size }: { word: EmoteWord; alone?: boolean;
       strokeLinejoin="round"
       strokeLinecap="round"
     >
-      {picture === 'heart' ? (
-        <ChannelHeart word={word} />
-      ) : (
-        <>
-          <title>{word}</title>
-          {pictures[picture].art}
-        </>
-      )}
+      <title>{fillChannel(word, channel)}</title>
+      {picture === 'heart' ? <ChannelHeart /> : pictures[picture].art}
     </svg>
   )
 }

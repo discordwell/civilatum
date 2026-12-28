@@ -78,7 +78,7 @@ function BadgeIcon({ badge, hue }: { badge: Badge; hue: string }) {
  * that is shouted to be read stays, with its face beside the first of it: in front where it starts the line, behind it
  * anywhere else. The channel's tokens are filled with the player's channel as they are drawn (identity/channel.ts):
  * `at`, the run and the line, lets a line call it by a nickname, the same line the same way every time. An emote is
- * known by its word as written, so the channel's own ({chemote}L) is one whatever the name.
+ * known by its word as written, so the channel's own ({chemote}W, {chemote}L) is one whatever the name.
  */
 export function Words({ text, at }: { text: string; at?: LineKey }) {
   const channel = useChannel()
