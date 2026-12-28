@@ -10,7 +10,7 @@ import type { GuestId, GuestLine, GuestSaid } from '../../../content/mail'
 import { TIERS } from '../../../builds/ladder'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { AUDIENCE, bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
+import { AUDIENCE, bump, fanBonusTonight, feedAudience, openMoment } from '../audience'
 import { chatEcho, chatHears } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
@@ -261,7 +261,6 @@ function endVisit(s: GameState): void {
   g.visit = null
   g.bye = { at: s.clock.sec, guest: v.guest }
   feedAudience(s, { guests: false })
-  dropLift(s, 'guests')
   const bye = byeOf(s, v.guest)
   emit(s, { type: 'guests/bye', guest: v.guest, line: bye.id, text: bye.text })
   chatHears(s, bye.chat)
@@ -298,7 +297,6 @@ export function startVisit(
   giftCredit(s, credit)
   bump(s, o.interest)
   feedAudience(s, { guests: true })
-  liftViewers(s, 'guests', T.viewerLift)
   fanBonusTonight(s, T.fanBonus)
   openMoment(s, { kind: 'guests', valence: 1, size: T.arriveSize })
   emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds, credit })

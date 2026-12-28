@@ -3,6 +3,7 @@
 import { isGamePane, onAir, shownOn } from '../../sim/systems/desk'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
 import { termOf } from '../../sim/systems/agents'
+import { endingNow } from '../../sim/systems/deadwatch'
 import { bigWinOn } from '../../sim/systems/gacha'
 import { farewell } from '../../sim/systems/guests'
 import type { GameState } from '../../sim/types'
@@ -53,9 +54,12 @@ export const slots = (s: GameState, g: Grid = grid()): Slot[] => slotsOf(s.desk,
 /** What cannot write or play round a face: it is drawn beside it instead. */
 const stiff = (p: PaneId | undefined): boolean => p === 'gacha' || p === 'inbox'
 
-/** A big win, a crash, a clean shot: it has its place on the stream to itself for a while. */
-const onStage = (s: GameState, p: PaneId): boolean =>
-  p === 'gacha' ? bigWinOn(s) !== null : p.startsWith('term:') && termOf(s, Number(p.slice(5)))?.scene != null
+/** A big win, a match won or lost, a crash, a clean shot: it has its place on the stream to itself for a while. */
+function onStage(s: GameState, p: PaneId): boolean {
+  if (p === 'gacha') return bigWinOn(s) !== null
+  if (p === 'deadwatch') return endingNow(s) !== null
+  return p.startsWith('term:') && termOf(s, Number(p.slice(5)))?.scene != null
+}
 
 /** What nobody may cover now, of the things on the stream: what has it alone, what has the keys, what asks, and a scene. */
 const wanted = (s: GameState): PaneId[] => {

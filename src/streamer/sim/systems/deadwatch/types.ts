@@ -25,6 +25,8 @@ export interface DeadwatchSimState {
     phase: Phase
     fired: boolean
   } | null
+  /** Clock sec of the last hit reported this stream; null before the first. */
+  hitAt: number | null
   /** Clock sec the reports began to say the keys are elsewhere ("unfocused"); null while they do not. */
   awayFrom: number | null
   /** Clock sec Deadwatch came on stream; null while it is off. */

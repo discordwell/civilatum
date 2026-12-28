@@ -2,11 +2,15 @@
 // scripts replay it, and its map is walked by the player, the scripted hands and the dead alike.
 import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
+import { ASTRAY_MOST, DT, endMatch } from './engine'
 import { OPENINGS, START, WALKABLE, cellOf, distances, NO_WAY } from './map'
 import type { DeadwatchReport } from './report'
+import { dispatch, step } from '../sim/core'
+import { fixtureState } from '../sim/fixtures'
 import { HAND_KINDS } from '../sim/systems/deadwatch/hand'
 import { deadwatchHands, playDeadwatch } from '../sim/systems/deadwatch/play'
 import type { DeadwatchPlayer, HandsAt } from '../sim/systems/deadwatch/play'
+import { TICK_SEC } from '../sim/types'
 
 const reports = (player: DeadwatchPlayer, seed: number, sec: number, at: HandsAt = 'play'): DeadwatchReport[] =>
   playDeadwatch(deadwatchHands(player, seed), sec, at).flatMap((a) => (a.type === 'deadwatch/report' ? [a.report] : []))
@@ -38,18 +42,47 @@ describe("what Deadwatch's report calls the play", () => {
 
   // Regression (verify-fps-w3s-r2): wave and spinclick, a click about once a second, read as play 77 to 100% of the time.
   // From 20 s in, with the wave on and the player up: the walk of the first ones in and the seconds on the floor are no
-  // evidence either way.
-  it.each(BOT_KINDS)('is hardly ever play when it is %s', (kind) => {
+  // evidence either way. Whoever fires gets a head now and then, and is a player for the seconds after it.
+  it.each(BOT_KINDS)('is hardly ever play when it is %s, or mostly not when it gets lucky', (kind) => {
+    const judged = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => reports(kind, seed, 180).filter((r) => r.at >= 20 && r.phase === 'play'))
+    const passed = judged.filter((r) => r.status.kind === 'active').length
+    const most = ['frozen', 'spinfire', 'spinclick', 'wave', 'spray'].includes(kind) ? 0.6 : 0.15
+    expect(passed, `${passed} of ${judged.length} s read as play`).toBeLessThan(most * judged.length)
+  })
+
+  // Regression (the testers of 2026-12-28): "I hit nothing but headshots and the game called me a bot, then chat walked out."
+  it('is play again with the first hit, and is told of it at once', () => {
     for (const seed of [1, 2, 3, 4]) {
-      const judged = reports(kind, seed, 180).filter((r) => r.at >= 20 && r.phase === 'play')
-      const passed = judged.filter((r) => r.status.kind === 'active').length
-      expect(passed, `seed ${seed}: ${passed} of ${judged.length} s read as play`).toBeLessThan(0.15 * judged.length)
+      const h = deadwatchHands('good', seed)
+      playDeadwatch(h, 15)
+      h.match.player.astray = ASTRAY_MOST
+      h.prev!.status = { kind: 'autopilot', why: 'spraying' }
+      const before = h.match.totals.hits
+      while (h.match.totals.hits === before) playDeadwatch(h, DT)
+      expect(h.prev!.status.kind, `seed ${seed}`).toBe('active')
     }
   })
 
   it('is not play once the hands are still or the keys elsewhere', () => {
     for (const at of ['still', 'away'] as const) expect(reports('ordinary', 4, 120, at).filter((r) => r.status.kind === 'active').length, at).toBeLessThan(40)
   })
+})
+
+// Regression (the testers of 2026-12-28): the audience kept the reading of the seconds before it, and YOU LOSE took a third
+// of the viewers.
+it("a match's ending is a show, whatever the hands did before it", () => {
+  const s = fixtureState('defeat')
+  const h = deadwatchHands('idle', 1)
+  const watch = (sec: number) => {
+    for (let t = 0; t < sec; t += TICK_SEC) {
+      for (const a of playDeadwatch(h, TICK_SEC)) dispatch(s, a)
+      step(s, TICK_SEC)
+    }
+    return s.audience.inputs.deadwatch
+  }
+  expect(watch(20)).toMatchObject({ idle: true })
+  endMatch(h.match, false)
+  expect(watch(0.5)).toMatchObject({ idle: false, autopilot: false, away: false })
 })
 
 it('a match replays exactly from its seed and inputs', () => {
