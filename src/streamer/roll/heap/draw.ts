@@ -1,96 +1,74 @@
-import { box, dice, hex, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { floor, ground, slope, width } from '../course'
-import { place, point, stand } from '../model'
-import { above } from '../shape'
-import { PALE, STUFF, type Course, type Live, type Look, type SectionId, type State, type Thing, type ThingKind } from '../types'
+import { hex, mul, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { ground, slope, tilt } from '../course'
+import { along } from '../math'
+import { place, point } from '../model'
+import { Distant } from '../props/kit'
+import { STUFF, type Course, type Live, type Look, type SectionId, type State,
+  type Thing, type ThingKind } from '../types'
 
-// What every section's file is made of, and the tools they share.
-
-/** A thing of the course drawn at its place: `f` stands on the way under its middle, turned and tilted with it. */
 export interface Draw {
-  /** It never moves: drawn once, with a state that has not begun. */
   still?: boolean
-  draw(m: Sink, f: Frame, t: Thing, l: Live, s: State, look: Look): void
-  /** What lies thin over the finished picture, in front of everything and without the ink line: rain. */
+  draw(m: Sink, f: Frame, t: Thing, l: Live, s: State, look: Look, distant?: boolean): void
   over?(m: Sink, f: Frame, t: Thing, l: Live, s: State): void
 }
 export interface Part {
   id: SectionId
-  /** The way itself from a to b, about a metre: the i-th piece. */
   way(m: Sink, c: Course, a: number, b: number, i: number): void
-  /** What fills the Heap between this turn and the one above, at a whole x. */
-  flank(m: Sink, c: Course, x: number): void
-  /** What stands about in this section; once. */
   set?(m: Sink, c: Course): void
   things: Partial<Record<ThingKind, Draw>>
 }
 
-/** A piece of the way across from l to r, `up` over it and this thick, tilted with the boards. */
-export function slab(m: Sink, c: Course, a: number, b: number, l: number, r: number, up: number, thick: number, color: number,
-  side = color, stuff: number = STUFF.matt) {
-  const P = (x: number, z: number, y = 0) => point(c, x, ground(c, x, z) + up - y, z)
+export const lying = (c: Course, x: number, h = 0, z = 0) => place(c, x, h, z, slope(c, x))
+
+/** A piece of the way, from l to r across it. Drop the ends a little for bevels, kerbs and painted trim. */
+export function slab(m: Sink, c: Course, a: number, b: number, l: number, r: number, up: number, thick: number,
+  color: number, side = color, stuff: number = STUFF.matt, end = up) {
+  const P = (x: number, z: number, y = 0) => point(c, x, ground(c, x, z) + (x === a ? up : end) - y, z)
   const A = P(a, l), B = P(a, r), C = P(b, r), D = P(b, l)
-  const f = place(c, (a + b) / 2, 0, 0, slope(c, (a + b) / 2))
-  const inv = (p: V3): V3 => [-p[0], -p[1], -p[2]]
-  const s = hex(side)
-  m.quad(A, B, C, D, f.y, hex(color), stuff)
+  const x = (a + b) / 2
+  const f = place(c, x, 0, 0, slope(c, x) + (end - up) / (b - a))
+  // A bank coming in or out is twisted. Split its top across the lane to follow the tilt under both wheels.
+  const twist = Math.abs(tilt(c, b) - tilt(c, a))
+  const groups = Math.max(1, Math.ceil((r - l) * Math.max(twist * 3.6, Math.abs(end - up) * 1.25)))
+  const tint = hex(color)
+  if (groups === 1) m.quad(A, B, C, D, f.y, tint, stuff)
+  else for (let j = 0; j < groups; j++) {
+    const z = l + (r - l) * j / groups, next = l + (r - l) * (j + 1) / groups
+    m.quad(P(a, z), P(a, next), P(b, next), P(b, z), f.y, tint, stuff)
+  }
   if (thick <= 0) return
   const E = P(a, l, thick), F = P(a, r, thick), G = P(b, r, thick), H = P(b, l, thick)
-  m.quad(E, F, G, H, inv(f.y), s, stuff)
-  m.quad(A, E, F, B, inv(f.x), s, stuff)
+  const s = hex(side)
+  if (!(m instanceof Distant)) m.quad(E, F, G, H, mul(f.y, -1), s, stuff)
+  m.quad(A, E, F, B, mul(f.x, -1), s, stuff)
   m.quad(C, D, H, G, f.x, s, stuff)
   m.quad(B, C, G, F, f.z, s, stuff)
-  m.quad(A, D, H, E, inv(f.z), s, stuff)
+  m.quad(A, D, H, E, mul(f.z, -1), s, stuff)
 }
 
-/** The plain way: boards on a darker bed, an edge on both sides, and yellow before a lip. */
-export function plainWay(top: [number, number], bed: number, edge: number, posts = 0x303858) {
-  return (m: Sink, c: Course, a: number, b: number, i: number) => {
-    const w = width(c, (a + b) / 2)
-    slab(m, c, a, b - 0.012, -w, w, 0, 0.2, top[i % 2], top[1])
-    slab(m, c, a, b, -w + 0.05, w - 0.05, -0.2, 0.62, bed)
-    const kerb = c.sections.find((s) => a >= s.from && b <= s.to)?.kerb
-    for (const k of [-1, 1]) {
-      const [l, r] = k < 0 ? [-w, -w + 0.3] : [w - 0.3, w]
-      slab(m, c, a, b, l, r, kerb ? 0.34 : 0.03, kerb ? 0.36 : 0.05, i % 2 ? edge : 0xfff2cb, i % 2 ? edge : 0xfff2cb)
-    }
-    if (c.gaps.some((g) => Math.abs(g.from - b) < 0.01) || floor(c, b) - floor(c, b + 0.02) > 0.4) for (let j = 0; j < 8; j++)
-      slab(m, c, b - 0.6, b, -w + (j * w) / 4, -w + ((j + 1) * w) / 4, 0.045, 0.05, j % 2 ? 0x303858 : 0xffbf29)
-    if (i % 4 === 0) for (const k of [-1, 1]) {
-      const h = 2.3
-      box(m, stand(c, a + 0.2, -0.8 - h / 2, k * (w - 0.45)), [0.12, h / 2, 0.12], hex(posts))
+/** Follow every break in a thing's collision line and subdivide the longer chords around the bend. */
+export function profile(t: Thing, draw: (a: number, b: number, start: number, end: number, i: number) => void) {
+  const tops = t.tops!
+  for (let i = 1; i < tops.length; i++) {
+    const left = tops[i - 1][0], right = tops[i][0]
+    const n = Math.ceil((right - left) / (t.kind === 'wagon' ? 0.34 : 0.45))
+    for (let j = 0; j < n; j++) {
+      const a = left + (right - left) * j / n, b = left + (right - left) * (j + 1) / n
+      draw(a + t.x, b + t.x, along(tops, a), along(tops, b), i)
     }
   }
 }
 
-/** The plain filling: blocks of the section's paints from this way's edge up to the way above, and a wall behind them. */
-export function plainFlank(paints: number[]) {
-  return (m: Sink, c: Course, x: number) => {
-    const up = above(c.shape, x)
-    const on = c.shape.tower < Infinity && up < c.shape.tower + 14
-    const [w, r] = [width(c, x), c.shape.rad(x)]
-    if (x > c.shape.tower) return
-    const top = on ? floor(c, Math.min(up, c.long)) - 1.6 : floor(c, x) + 2.2
-    const inner = on ? c.shape.rad(up) + width(c, up) - r - 1.2 : -Math.min(5, r - 2)
-    const outer = -w - 0.9
-    const rows = Math.ceil((top - floor(c, x) + 1) / 1.25)
-    for (let j = 0; j < rows; j++) {
-      const u = (j + 0.4) / rows
-      const n = Math.round(x * 13) + j * 131
-      const y = -0.8 + (top - floor(c, x) + 0.8) * u
-      if (y > top - floor(c, x)) continue
-      const f = stand(c, x + (dice(n) - 0.5) * 0.5, y, outer + (inner - outer) * u - 0.5, (dice(n + 1) - 0.5) * 0.5)
-      const [a, b] = [0.7 + dice(n + 3) * 0.35, 0.55 + dice(n + 4) * 0.2]
-      box(m, f, [a, b, 0.9], hex(paints[Math.floor(dice(n + 2) * paints.length)]), PALE)
-    }
-    // Behind them, so that nobody sees through the Heap.
-    const deep = Math.max(1.5, r + Math.min(inner, outer) - 1.4)
-    const [p, q] = [c.shape.bearing(x), c.shape.bearing(x + 1.02)]
-    const [lo, hi] = [floor(c, x) - 1.6, top + 0.6]
-    const P = (a: number, y: number): V3 => [Math.sin(a) * deep, y, Math.cos(a) * deep]
-    m.quad(P(p, lo), P(q, lo), P(q, hi), P(p, hi), [Math.sin(p), 0, Math.cos(p)], hex(0x59627a), PALE)
-  }
+/** A streak painted flat on the way. */
+export function streak(m: Sink, c: Course, x: number, z: number, len: number, w: number, color: number, up = 0.017) {
+  const pt = (u: number, d: number): V3 => point(c, u, ground(c, u, d) + up, d)
+  m.quad(pt(x, z - w), pt(x, z + w), pt(x + len, z + w * 0.25), pt(x + len * 0.84, z),
+    lying(c, x).y, hex(color), 0)
 }
 
-/** The boards' tilt and the climb at a thing's place, for what lies on the way. */
-export const lying = (c: Course, x: number, h = 0, z = 0) => place(c, x, h, z, slope(c, x))
+export function lip(m: Sink, c: Course, b: number, w: number) {
+  for (let j = 0; j < 8; j++) {
+    const z = w * (j / 4 - 1)
+    slab(m, c, b - 0.42, b, z, z + w / 4, 0.033, 0.05, j % 2 ? 0x312942 : 0xffbf29)
+  }
+}

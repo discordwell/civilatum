@@ -1,68 +1,80 @@
-import { box, hex, type Frame, type Sink } from '../../deadwatch/ending/mesh'
+import { dice } from '../../deadwatch/ending/mesh'
+import { courseOf } from '../course'
 import { ease } from '../math'
 import { stand } from '../model'
-import { courseOf } from '../course'
-import { at, peg } from '../toys'
-import { plainFlank, plainWay, type Part } from './draw'
+import { dogHead, driver, grandma, stationWagon, suitcase } from '../props/family'
+import { Distant } from '../props/kit'
+import { at } from '../toys'
+import { lying, profile, slab, streak, type Part } from './draw'
+import { fit, model, put, toy } from './fit'
 
-const paints = [0xb5532f, 0x3f8f8b, 0xc99a2e, 0x7a5aa6]
-const green = 0x7fae6a
+const bags: Float32Array[] = []
+let paws: Float32Array, face: Float32Array
+const poses: Float32Array[][] = [[], []]
 
-function wagon(m: Sink, f: Frame, long: number) {
-  const L = long / 2
-  // The far side whole, the near one cut away: a sill, two posts, wheels.
-  box(m, at(f, [0, 1.1, -2.3]), [L, 1.2, 0.12], hex(green))
-  for (const x of [-L + 0.2, -1.2, 1.4]) box(m, at(f, [x, 3.7, -2.3]), [0.12, 1.7, 0.08], hex(green))
-  box(m, at(f, [0, -0.1, 2.35]), [L, 0.22, 0.1], hex(0x9a4828))
-  box(m, at(f, [-1.4, 5.5, -0.75]), [L - 1.3, 0.12, 1.65], hex(green))
-  for (const x of [-L + 1.7, L - 1.5]) for (const z of [-1, 1]) {
-    const w = at(f, [x, -0.5, z * 2.3], 0, (z * Math.PI) / 2)
-    peg(m, w, 0.95, 0.4, 0x20243a, 18)
-    peg(m, at(w, [0, 0.4, 0]), 0.5, 0.05, 0xefe1c9, 14)
-  }
-  // Two rows of seats, the dash, the bonnet: as high as the rules have them.
-  for (const x of [-1.7, 0.9]) box(m, at(f, [x, 0.33, 0]), [0.45, 0.36, 2], hex(0xc9574f))
-  box(m, at(f, [-0.8, 0.12, 0]), [L - 0.9, 0.13, 2.1], hex(0x59627a))
-  box(m, at(f, [3.25, 0.36, 0]), [1.1, 0.42, 2.1], hex(green))
-}
-
-/** Luggage everywhere, and the station wagon it comes from, its nose out over the well. */
 export const family: Part = {
   id: 'family',
-  way: plainWay([0xd9c7a3, 0xd2bf99], 0x7a4a34, 0x7fae6a),
-  flank: plainFlank([...paints, 0xe9d5a8]),
+  way(m, c, a, b, i) {
+    if (a >= 205) return
+    slab(m, c, a, b, -2.2, 2.2, 0, 0.52, 0xf2c88b, 0xb46a44)
+    for (const side of [-1, 1]) {
+      const z = side * 2.04
+      const k = 0.18 + dice(i + side) * 0.16
+      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x90c84f : 0xa8d45d, 0x548451)
+      streak(m, c, a, side * (0.35 + dice(i + 31)), 0.61, 0.084, 0xd79b66)
+      if (i % 3) streak(m, c, a, z, 0.7, 0.08, 0xd8eb76, 0.03)
+    }
+  },
   things: {
-    suitcase: { draw(m, f, t, l, s) {
+    suitcase: { draw(m, _f, t, l, s) {
       if (l.gone) return
+      const n = s.things.indexOf(l) % 3
+      const mesh = bags[n] ??= model(q => suitcase(q, undefined, n))
+      const h = [0.548, 0.744, 0.39][n] * 0.79
+      const f = lying(courseOf(s), t.x + l.x, h + l.y, l.z)
+      const yaw = l.vy ? l.a : l.va ? (s.tick - l.hit) * l.va / 60 : 0
+      const b = at(f, [0, 0, 0], yaw - 0.84, 0, l.vy ? l.a : 0)
+      toy(m, mesh, at(b, [0, -h, 0]), 0.79)
+    } },
+    wagon: { still: true, draw(m, _f, t, _l, s) {
       const c = courseOf(s)
-      const x = t.x + l.x
-      const b = at(stand(c, x, 0.42 + l.y, l.z), [0, 0, 0], l.vy ? l.a : l.va ? (s.tick - l.hit) * l.va / 60 : 0, 0, l.vy ? l.a : 0)
-      box(m, b, [0.48, 0.34, 0.72], hex(paints[s.things.indexOf(l) % 4]))
-      for (const z of [-0.4, 0.4]) box(m, at(b, [0, 0, z]), [0.5, 0.36, 0.07], hex(0xf3e2bd))
-      box(m, at(b, [0, 0.42, 0]), [0.08, 0.07, 0.24], hex(0x4a3140))
+      const body = model(q => stationWagon(q, undefined, 1), m instanceof Distant)
+      put(m, fit(c, t.x + t.long / 2, body,
+        (x, y, z) => [x * t.long / 7.72, y - 1.48 + 1.55 * ease((y - 1.55) / 4.08), z * 1.22]))
+      profile(t, (a, b, h, end, i) => {
+        const bonnet = i >= 10
+        const seat = i === 4 || i === 8
+        slab(m, c, a, b, -2.2, 2.2, -0.01, 0.97, 0x098285, 0x099292)
+        slab(m, c, a, b, 2.2, 2.22, -0.17, 0.45, 0xe8a045, 0x8d422d)
+        if (!(m instanceof Distant)) slab(m, c, a, b, 2.22, 2.24, -0.19, 0.043, 0xffd490)
+        if (!(m instanceof Distant)) slab(m, c, a, b, 2.22, 2.24, -0.56, 0.043, 0xffd490)
+        slab(m, c, a, b, -2.2, 2.2, h, Math.max(h, end) + 0.04,
+          bonnet ? 0x21b7ad : seat ? 0xffbd43 : 0xf27331,
+          bonnet ? 0x097f87 : 0xc2382f, 0, end)
+      })
     } },
-    wagon: { still: true, draw(m, f, t) {
-      wagon(m, f, t.long)
-    } },
-    // She waves, and lifts her feet while he goes under.
-    grandma: { draw(m, f, _t, _l, s) {
+    grandma: { draw(m, _f, _t, _l, s) {
       const under = ease(1 - Math.abs(s.x - 209) / 3.4)
-      const b = at(f, [0, 5.7, 0.2], -0.3)
-      box(m, at(b, [0, 0.55, 0]), [0.42, 0.55, 0.4], hex(0x8f6cc7))
-      box(m, at(b, [0, 1.42, 0]), [0.3, 0.32, 0.3], hex(0xffd2ab))
-      box(m, at(b, [-0.04, 1.8, 0]), [0.36, 0.15, 0.36], hex(0xe6e6ee))
-      box(m, at(b, [0, 1.35, 0.7], 0, 0.5 + Math.sin(s.tick / 7) * 0.5), [0.09, 0.5, 0.09], hex(0x8f6cc7))
-      for (const x of [-0.2, 0.2]) box(m, at(b, [x, 0.12 + under * 0.5, 0.65 + under * 0.2], 0, 0.2 - under * 1.3), [0.11, 0.42, 0.12], hex(0x4a3140))
+      const f = stand(courseOf(s), 208.15, 5.15, 0.91, -0.69)
+      // Only the arm and feet change. Blend neighbouring poses in place, including the striped socks.
+      const wave = Math.sin(s.tick / 7)
+      const a = 1 + Math.min(0, Math.sign(wave))
+      const pose = (k: number, i: number) => poses[k][i] ??= model(q => grandma(q, f, 0.29 + 0.35 * i, k))
+      const first = m.n
+      put(m, pose(0, a), pose(0, a + 1), Math.abs(wave))
+      if (under) {
+        const lo = pose(1, a), hi = pose(1, a + 1)
+        for (let i = 0; i < lo.length; i++) {
+          const up = lo[i] + Math.abs(wave) * (hi[i] - lo[i])
+          m.data[first + i] += under * (up - m.data[first + i])
+        }
+      }
     } },
-    dog: { draw(m, f, _t, _l, s) {
-      const look = s.x < 214 ? Math.sin(s.tick / 50) * 0.15 - 0.9 : 0.6
-      const b = at(f, [0, 0.95, 0])
-      box(m, at(b, [0, 0.3, 0]), [0.35, 0.5, 0.35], hex(0xc98a4b))
-      const h = at(b, [0.1, 1.05, 0], look)
-      box(m, h, [0.36, 0.3, 0.32], hex(0xd79a58))
-      box(m, at(h, [0.42, -0.08, 0]), [0.2, 0.14, 0.18], hex(0xf0d3a4))
-      box(m, at(h, [0.62, -0.02, 0]), [0.05, 0.06, 0.07], hex(0x291d30))
-      for (const z of [-1, 1]) box(m, at(h, [-0.1, -0.05, z * 0.38]), [0.14, 0.28, 0.06], hex(0x8a5a3c))
+    dog: { draw(m, _f, t, _l, s) {
+      const f = stand(courseOf(s), 210.32, 0.76, t.z)
+      const look = 1 - ease((s.x - 207) / 6)
+      toy(m, paws ??= model(driver), f)
+      toy(m, face ??= model(dogHead), at(f, [0.1, 1.4, 0], -0.47 - 2.03 * look, 0.32 * look))
     } },
   },
 }
