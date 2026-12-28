@@ -1,6 +1,7 @@
 // The desk's keys (keys.ts) and the keys of each window are written in eight files, and none of them sees the others.
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { MAILS } from '../content/mail'
 import { Controls } from '../deadwatch/controls'
 import { createGame, dispatch, step } from '../sim/core'
 import { TOTAL_POINTS, buildTo } from '../sim/systems/build'
@@ -103,6 +104,25 @@ it.each(['gacha', 'deadwatch', 'roblox', 'term:1', 'chat', 'inbox'] as const)('t
     press()
     expect([gearOpen(), s.clock.paused]).toEqual([null, paused])
   }
+})
+
+// Regression (money.md, 2026-12-28): only a click started a sponsor's read, so on keys alone every paid read was missed.
+it.each(['gacha', 'chat'] as const)("a sponsor's read is begun and said on keys alone from %s", (pane) => {
+  const s = createGame(3)
+  dispatch(s, { type: 'clock/skipTutorial' })
+  dispatch(s, { type: 'clock/goLive' })
+  dispatch(s, { type: 'desk/focus', pane })
+  dispatch(s, { type: 'gacha/spin', count: 1 })
+  const def = MAILS.find((m) => m.slogan && m.choices.some((c) => c.effects.some((e) => e.do === 'adRead' && !e.mustLookHappy)))!
+  s.inbox.deals = [{ mail: 0, def: def.id, kind: 'adRead', pays: 100, due: 90, reading: false, progress: 0, interestOnRead: 0, mustLookHappy: false }]
+  const keys = pane === 'chat' ? [...def.slogan!, 'Enter'] : ['t', 't', 't']
+  for (const key of keys) {
+    const k = { code: key === 't' ? 'KeyT' : key, key }
+    for (const a of (pane === 'chat' ? sayKey(key, s) : shellKey(k, s)) ?? []) dispatch(s, a)
+    if (pane === 'gacha') for (let i = 0; i < 30; i++) step(s)
+  }
+  for (let i = 0; i < 60; i++) step(s)
+  expect(s.money.today.income.sponsors).toBe(100)
 })
 
 // Shift runs in Deadwatch (deadwatch/controls.ts) and is part of the desk's chords (Shift+Tab, Alt+Shift+1). Regression

@@ -19,7 +19,7 @@ import { holdBig, holdFrom, onTop } from './donations'
 import { Line, Words } from './Line'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
-import { typedText } from '../../say'
+import { cutTyped, typedText } from '../../say'
 import { shoutOut } from './shout'
 import { trayCards, trayStep } from './tray'
 import './chat.css'
@@ -40,11 +40,12 @@ export function chatKey(k: KeyPress): boolean {
   if (k.repeat) return false
   const digit = /^(?:Digit|Numpad)([1-3])$/.exec(k.code)?.[1]
   if (digit) {
-    // Once a line is begun a digit is part of it.
-    if (typedText() !== '') return false
+    // Once a line is begun a digit is part of it. Digits alone are answers that came too late: they give way to this one.
+    if (!/^[1-3]*$/.test(typedText())) return false
     const option = Number(digit) - 1
     const line = openLine(getState())
     if (!line && !getState().chat.ask) return false
+    cutTyped(0)
     act(line ? { type: 'guests/answer', id: line.id, option: option as 0 | 1 | 2 } : { type: 'chat/reply', option })
     return true
   }

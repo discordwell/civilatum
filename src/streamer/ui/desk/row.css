@@ -407,12 +407,17 @@
   position: absolute;
   right: calc(var(--t14) * 1.1);
   left: calc(var(--t14) * 1.1);
-  bottom: calc(var(--t14) * 4.6);
+  bottom: calc(var(--t14) * 3.2);
   display: none;
   flex-wrap: wrap;
   gap: 4px;
-  padding-top: 4px;
+  padding: 0 0 5px;
   background: #101b1f;
+}
+/* With the keys the card has two lines to type and none of what Claude is at: they take the name's. */
+.sm-place.focus .tm-tools {
+  bottom: calc(var(--t14) * 4.7);
+  padding: 7px 0;
 }
 .sm-desk[data-pointer] .sm-place:hover .tm-tools {
   display: flex;
@@ -718,6 +723,14 @@
   }
   .sm-place .job {
     margin-bottom: -2px;
+  }
+  .sm-place:not(.focus) .tm-tools {
+    bottom: calc(var(--t14) * 2.73);
+    padding-bottom: 3px;
+  }
+  .sm-place.focus .tm-tools {
+    bottom: calc(var(--t14) * 4.15);
+    padding: 0 0 1px;
   }
   .sm-place.ask .turn {
     flex-basis: 54px;
