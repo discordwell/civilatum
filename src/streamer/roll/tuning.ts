@@ -25,7 +25,7 @@ export const T = {
   canvas: 4.4, touch: 0.12,
   cone: 1.5, hat: 0.12,
   cases: { every: 4.1, speed: 2.7, from: 182.5, shove: 2.3, graze: 1.5 },
-  gust: { warn: 0.6, blow: 1.05, push: 2.5 },
+  gust: { warn: 0.6, blow: 1.05, push: 3.3 },
   slip: { back: 8, more: 2 },
   // The green cube of the test course: where it waits, from its place at the end, how near it lets him come, seconds a hop.
   cube: { at: [-13.4, -6.4, 0], near: 4.9, hop: 0.8 },

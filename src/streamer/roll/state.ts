@@ -25,7 +25,7 @@ export function record(s: State, kind: MomentKind, weight: number, power = 0) {
 export const still = (gone = false): Live => ({ gone, hit: NEVER, x: 0, y: 0, z: 0, a: 0, vx: 0, vy: 0, vz: 0, va: 0 })
 
 const none = (): Odd => ({
-  way: 0, whirl: 0, flat: 0, stood: 0, faint: null, side: 1, nope: NEVER, nopeAt: 0, moon: false, from: 0, twist: 0,
+  way: 0, whirl: 0, flat: 0, stood: 0, faint: null, side: 1, nope: NEVER, told: false, moon: false, from: 0, twist: 0,
   over: { on: false, tick: 0 }, inside: { on: false, tick: 0 }, next: 0, flock: [], birds: 1,
 })
 

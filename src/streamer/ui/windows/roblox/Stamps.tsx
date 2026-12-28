@@ -97,7 +97,8 @@ function shake(el: Element | null | undefined, i: number, hard = 1): void {
   el.animate([at(0, 0, 0), at(5, 9, 0.35), at(-4, -5, -0.25), at(3, 3, 0.12), at(-1, -1, 0), at(0, 0, 0)], { delay: FALL_MS, duration: 260 * hard, easing: 'ease-out' })
 }
 
-export function Stamps({ s, r }: { s: GameState; r: TestResult }) {
+/** `off`: Publish has come up over the picture, and they fly off it. */
+export function Stamps({ s, r, off }: { s: GameState; r: TestResult; off: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const age = s.clock.sec - r.at
   const all = stampsFor(r)
@@ -117,7 +118,7 @@ export function Stamps({ s, r }: { s: GameState; r: TestResult }) {
   const room = roomFor(s)
   const places = r.stamped.length + r.found.length
   return (
-    <div className="rb-stamps" ref={ref} role="status">
+    <div className={`rb-stamps${off ? ' off' : ''}`} ref={ref} role="status">
       {features.length > 0 && (
         <p className="rb-count">
           <b key={tested}>{tested}</b> of {features.length} <small>tested</small>
@@ -131,7 +132,7 @@ export function Stamps({ s, r }: { s: GameState; r: TestResult }) {
           </div>
         </div>
       ))}
-      {age >= lineAt(r) && <p className="rb-result">{resultLine(r, s)}</p>}
+      {age >= lineAt(r) && !off && <p className="rb-result">{resultLine(r, s)}</p>}
     </div>
   )
 }
