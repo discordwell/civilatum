@@ -83,11 +83,10 @@ function demandWant(s: GameState): Want | null {
 const fits = (s: GameState, d: AskDef): boolean =>
   (!d.on || d.on.includes(buildOf(s))) && (!d.needs || HOLDS[d.needs](s))
 
-/** One that fits and that nobody has asked all run: about what he has just done, if there is one. */
+/** One that fits and that nobody has asked all run. */
 function unasked(s: GameState, defs: readonly AskDef[]): AskDef | null {
   const free = defs.filter((d) => !s.chat.asksSeen.includes(d.text) && fits(s, d))
-  const now = free.filter((d) => d.needs === 'fell')
-  return free.length > 0 ? pick(s, now.length > 0 ? now : free) : null
+  return free.length > 0 ? pick(s, free) : null
 }
 
 /** All that fit have been asked: the one asked longest ago comes round again. */
@@ -105,7 +104,9 @@ export function newAsk(s: GameState): void {
   const own = QUESTIONS[subject(s)]
   const others = [...QUESTIONS.any, ...(spending ? QUESTIONS.money : [])]
   const [first, then] = chance(s, CHAT.aboutOdds) ? [own, others] : [others, own]
-  const question = unasked(s, first) ?? unasked(s, then) ?? oldest(s, [...own, ...others])
+  // What he has only just done is asked about now or never.
+  const now = own.filter((d) => d.needs === 'fell')
+  const question = unasked(s, now) ?? unasked(s, first) ?? unasked(s, then) ?? oldest(s, [...own, ...others])
   if (question) openAsk(s, question)
 }
 
