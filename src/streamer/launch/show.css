@@ -1,0 +1,53 @@
+.ln-show {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  background: #030209;
+  font-family: var(--sm-font);
+}
+.ln-glass, .ln-picture, .ln-phosphor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ln-picture {
+  overflow: visible;
+}
+.ln-picture .sm-emote * {
+  animation: none;
+}
+.ln-face {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 33.3333%;
+  height: 75%;
+  display: flex;
+  align-items: flex-end;
+}
+.ln-glass {
+  overflow: hidden;
+  container-type: inline-size;
+}
+.ln-glass .ln-face > svg {
+  max-height: 36.275cqw;
+}
+.ln-phosphor {
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+}
+.ln-phosphor i, .ln-phosphor b {
+  position: absolute;
+  height: .32cqw;
+  border-radius: 100%;
+  background: white;
+  box-shadow: 0 0 .3cqw #fff, 0 0 1.2cqw #5cffff, 0 0 3cqw #6496ff;
+}
+.ln-phosphor b {
+  width: 1cqw;
+  height: 1cqw;
+}
