@@ -5,7 +5,7 @@ import type { Shape } from './shape'
 // everybody who reads it agrees. Which files belong together:
 //   the rules           engine, state, things, fall, course, shape, tuning, bot, people, roll.check
 //   the Heap            heap/ (a file a section), toys, shaders, paint
-//   the mouse, the eye  mouse, rider, cheese, effects, catch, camera, ink
+//   the mouse, the eye  pose, mouse, head, rider, cheese, effects, camera, and in a fall arcs, clear, tumble, catch
 //   round the game      view, hints, sound, music, the title, the pause, words over the picture, and builds/
 //   the page            part, feel
 //   everybody           types, math, model, and bugs: a line a bug, changed by whoever builds it
