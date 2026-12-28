@@ -21,14 +21,16 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   anything but a bigger bet (`peaceSec`). An answer picked, or given with T, is on the air for its letters over 8 a second, 3 s
   at least. While a wave of Deadwatch or a playtest has the keys, the clocks of an ask, a rainbow name, a wrong turn (its job
   waits and costs nothing), a guest's line and a letter with one of its own stand still, and a name, a wrong turn or an Allow?
-  comes only after it, 3 s apart for 15 s (`SENSES.apartSec`, `breatherSec`); a turn or an Allow? still waiting when its pass ends
+  comes only after it, 3 s apart for 15 s (`SENSES.apartSec`, `breatherSec`); an ask that has stood 20 s of it goes within 5 s after
+  (`stoodSec`, `lastCallSec`); a turn or an Allow? still waiting when its pass ends
   is gone, and the pass lands whole.
 - **Why**: the testers: "When I am shooting, five things want me at once and each is three keys away"; "The funniest answer
   to a question is the wrong one, and it costs me"; "Chat asked me 'did u sleep' five times in two days."
 - **Expect**: whoever plays Deadwatch or tests much loses less to wrong turns he could not steer, and nobody who leaves chat
   alone sinks for it. Whoever answered nearly everything is a twentieth worse off.
 - **Measured**: `streamer-season.ts 3 best,expert,keys,person,brute,weak 60`, the day each run publishes, against the entry
-  below: @@SEASON@@
+  below: best 5 5 5 (5 5 5), expert 6 6 7 (6 7 6), keys 8 8 8 (7 8 8), person 8 8 8 (8 8 9), brute 10 11 11 (12 11 11), weak 9 9 9
+  (10 11 11).
 - **What happened**:
 
 ## 2026-12-28: Streamer Mode, a guest's arrival has chat to itself

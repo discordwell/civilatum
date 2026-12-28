@@ -502,7 +502,7 @@ talk. Then the asker has the last word, there and in chat, and what you misheard
 `sim/systems/senses`). The clock of an ask, a name, a wrong turn, a guest's line and a letter stands still, Claude waits where
 he took the wrong turn, and what needs other keys (a name, a wrong turn, an **Allow?**) comes only once your hands are free:
 between two rounds, while you are down, after the match or the drive, one at a time and three seconds apart. A question still
-comes, over your head with a T beside it. At the slot machine and in a terminal everything goes on at once.
+comes, over your head with a T beside it; one that has waited through a wave does not stay for the next. At the slot machine and in a terminal everything goes on at once.
 
 The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus you type your own words in
 it, and Enter has them said out loud by the voice you picked while setting up. (user, 2026-12-22) "you can type and it'll

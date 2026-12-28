@@ -97,7 +97,7 @@ export function SayRow({ focused }: { focused: boolean }) {
       </span>
       <span className="sm-say-line">
         {called !== null ? (
-          <span className="sm-say-called" data-callout>
+          <span className="sm-say-called" data-callout data-nofit>
             <b>{called}</b>
           </span>
         ) : gone !== null ? (

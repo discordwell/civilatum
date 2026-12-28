@@ -55,7 +55,7 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   if (!e) return null
   const who = s.lights.on ? null : e.asker
   return (
-    <span className={`sm-qa${onCall(s) ? ' beside' : ''}`} data-answer>
+    <span className={`sm-qa${onCall(s) || s.lights.on ? ' low' : ''}`} data-answer>
       {who && <Viewer key={String(e.back)} s={s} who={who} text={e.back ? who.back : who.asked} id={0} back={e.back} />}
       <span className="sm-qa-a">
         {e.says.slice(0, e.upto)}

@@ -154,7 +154,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
     },
     {
       text: 'can a ball get stuck in there', keys: 'stuck ball yes once',
-      honest: ['one did. we just looked at each other', 'beautiful'],
+      honest: ['one did. we just looked at each other', 'im crying'],
       bluff: ['never. gravity works for me', 'it works for everybody sir'],
       misheard: ["am I stuck in here? a little. it's the chair", 'do we call somebody', 'its the chair'],
     },
@@ -435,7 +435,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
     },
     {
       text: 'where does all the money go', keys: 'money tokens claude gacha',
-      honest: ["down there, then it's gone", 'beautiful'],
+      honest: ["down there, then it's gone", 'o7 money'],
       bluff: ["it's resting", 'in peace'],
       misheard: ["the honey? top shelf. don't tell the bear", 'WHAT BEAR', 'dont tell the bear'],
     },
@@ -679,7 +679,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
     },
     {
       text: 'did u pack snacks', keys: 'snacks pack yes under', on: ['lastExit'],
-      honest: ['under everything else', 'so no'],
+      honest: ['under everything else', 'how far under'],
       bluff: ['we eat when we get there', 'we do not get there'],
       misheard: ['did I pack socks? yes. one', 'snacks. also WHAT', 'yes. one'],
     },
@@ -777,7 +777,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
     },
     {
       text: 'why did u delete the car game', keys: 'delete car idea cheese', on: ['mouseGame'],
-      honest: ['I had an idea. it was cheese', 'valid'],
+      honest: ['I had an idea. it was cheese', 'cant argue with cheese'],
       bluff: ['I know exactly what I am doing', 'its a yellow tube'],
       misheard: ['I deleted the car keys? that would explain it', 'the GAME', 'that would explain it'],
     },
@@ -924,7 +924,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
     },
     {
       text: 'can u sing something', keys: 'sing no song la',
-      honest: ['no. I like having viewers', 'fair'],
+      honest: ['no. I like having viewers', 'one song. we will be brave'],
       bluff: ['I only sing sold out shows', 'we are sold out'],
       misheard: ['can you bring something? chips. come at eight', 'I WAS INVITED??', 'come at eight. bring chips'],
     },
@@ -1020,7 +1020,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
     },
     {
       text: 'is it a mobile game', keys: 'mobile phone no pc', needs: 'game',
-      honest: ['it can barely stand on a desk', 'so no'],
+      honest: ['it can barely stand on a desk', 'ill take that as a soon'],
       bluff: ['it runs on a toaster', 'it runs LIKE a toaster'],
       misheard: ['a noble game? yes. it has manners', 'MOBILE', 'it has manners'],
     },

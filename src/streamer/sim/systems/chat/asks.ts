@@ -123,8 +123,19 @@ export function openAsk(s: GameState, d: AskDef, wants: Want | null = null): Ask
   }
   const now = s.clock.sec
   const ask: Ask = {
-    ...{ id: line.id, from, hue: hueOf(from), text: d.text, keys: d.keys.split(' '), replies, quote: d.misheard[2] },
-    ...{ wants, betAt: s.audience.inputs.gacha.bet, at: now, until: now + CHAT.askSec, stood: 0, talk: 0 },
+    id: line.id,
+    from,
+    hue: hueOf(from),
+    text: d.text,
+    keys: d.keys.split(' '),
+    replies,
+    quote: d.misheard[2],
+    wants,
+    betAt: s.audience.inputs.gacha.bet,
+    at: now,
+    until: now + CHAT.askSec,
+    stood: 0,
+    talk: 0,
   }
   c.ask = ask
   c.asksSeen.push(d.text)

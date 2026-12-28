@@ -141,8 +141,8 @@ svg[data-cut] {
   font-style: normal;
   opacity: 0;
 }
-/* With a guest over your head there is no room for more. */
-.sm-qa.beside .sm-qa-a {
+/* With a guest or a light's word over your head there is no room for more. */
+.sm-qa.low .sm-qa-a {
   font-size: var(--t14);
 }
 @keyframes sm-qa-a {
