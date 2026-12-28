@@ -218,6 +218,18 @@
     display: none;
   }
 }
+/* A card in the work row. */
+@container (max-width: 519px) and (max-height: 280px) {
+  .tmx-crash-safe {
+    padding: 6% 5% 4%;
+  }
+  .tmx-crash-head {
+    font-size: 8.4cqw;
+  }
+  .tmx-crash-taunt {
+    font-size: 5.4cqw;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .tmx-crash-tear {
