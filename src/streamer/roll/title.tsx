@@ -3,16 +3,39 @@
 import { forwardRef, useId, useImperativeHandle, useRef } from 'react'
 import { Badge, Line } from '../builds/titles/Logo'
 import { pop, progress } from '../builds/titles/frame'
+import { onPicture } from './camera'
+import { courseOf, floor, width } from './course'
 import { clamp } from './math'
 import { sway, TITLE } from './menu'
-import { TILE, type Overlay } from './words'
-import type { State } from './types'
+import { point } from './model'
+import { TILE, type Overlay, type Room } from './words'
+import type { Shot, State } from './types'
 
 /** Seconds after the key until the last of it is out of the picture. */
 export const GOES = 0.75
 /** The logo's own measures: how wide its drawing is, and how high with the badge under it. */
 const WIDE = 600
 const HIGH = 400
+
+/** The sky on both sides of the Heap above this height of the picture, as shares of its width. */
+function skies(s: State, shot: Shot, room: Room, above: number) {
+  const c = courseOf(s)
+  let [left, right] = [room.w, 0]
+  for (let x = 120; x < c.long; x += 3) {
+    for (const z of [-width(c, x), width(c, x)]) {
+      const at = onPicture(shot, point(c, x, floor(c, x), z))
+      if (at.top * room.h > above) continue
+      left = Math.min(left, at.left * room.w)
+      right = Math.max(right, at.left * room.w)
+    }
+  }
+  return { left: left / room.seen, right: 1 - right / room.seen }
+}
+/**
+ * With less than this beside the Heap the name stands over its top. Best on the right: when it falls he stands on the
+ * left.
+ */
+const BESIDE = 0.28
 
 /** The title is up, or on its way out. */
 export const titled = (s: State) => s.menu?.kind === 'title' || (s.tick - s.woke) / 60 < GOES
@@ -38,23 +61,28 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
     badge: useRef<HTMLDivElement>(null),
     say: useRef<HTMLParagraphElement>(null),
   }
+  const sky = useRef({ left: 0, right: 0 })
   useImperativeHandle(
     ref,
     () => ({
-      draw(s, _, room) {
+      draw(s, shot, room) {
         if (!box.current) return
         const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
         const tile = room.h < TILE
-        const narrow = room.seen < room.h * 1.32
-        // Beside the Heap, in the sky; or over its top, where there is no beside.
-        const right = room.face && room.face.x > 0 && !narrow ? room.face.y : room.h
+        if (s.menu) sky.current = skies(s, shot, room, room.h * 0.42)
+        const side = sky.current.right > BESIDE ? 'right' : 'left'
+        const beside = !tile && sky.current[side] > BESIDE
+        // Not into the face either, when it is on that side.
+        const { face } = room
+        const foot = face && (face.x > 0 ? 'right' : 'left') === side ? face.y : room.h
         const wide = Math.min(
-          room.seen * (tile ? 0.66 : narrow ? 0.72 : 0.43),
-          room.h * (tile ? 1.2 : narrow ? 0.62 : 0.85),
-          ((right - room.h * 0.05) * WIDE) / HIGH,
+          room.seen * (tile ? 0.66 : beside ? clamp(sky.current[side], 0.385, 0.45) : 0.62),
+          room.h * (tile ? 1.2 : beside ? 0.85 : 0.6),
+          ((foot - room.h * 0.05) * WIDE) / HIGH,
         )
         const k = wide / WIDE
-        const left = tile || narrow ? (room.seen - wide) / 2 : room.seen * 0.735 - wide / 2
+        const gap = room.seen * (beside ? 0.015 : 0.5)
+        const left = !beside ? gap - wide / 2 : side === 'right' ? room.seen - gap - wide : gap + room.seen * 0.03
         const top = tile ? (room.h - 330 * k) / 2 : room.h * 0.05
         Object.assign(box.current.style, {
           left: `${left}px`,
@@ -91,10 +119,11 @@ export const Title = forwardRef<Overlay, { press?: () => void }>(function Title(
         put(parts.face.current, ...under)
         const fall = clamp((at - TITLE.drop) / (TITLE.lands - TITLE.drop))
         const lean = calm ? 0 : sway(at - TITLE.lands)
-        const tip = gone ? 24 * Math.min(1, gone / 0.16) + 300 * Math.max(0, gone - 0.1) : 0
+        const away = beside && side === 'left' ? -1 : 1
+        const tip = gone ? away * (24 * Math.min(1, gone / 0.16) + 300 * Math.max(0, gone - 0.1)) : 0
         put(
           parts.big.current,
-          (lean + tip) * 1.5 + gone * 240,
+          (lean + tip) * 1.5 + away * gone * 240,
           -560 * (1 - fall * fall) +
             110 * Math.max(0, give) +
             Math.max(0, gone - 0.12) ** 2 * 2900 -

@@ -102,7 +102,7 @@ export function ear({ tune = true, sounds = true, heard }: Sounding = {}) {
       v.band.setTargetAtTime(430 + 1150 * k, t, 0.03)
       v.pan.setTargetAtTime(clamp(lean, -1, 1) * 0.65, t, 0.05)
     }
-    level(v, k > 0 ? 0.05 + 0.5 * k ** 1.3 : 0, t)
+    level(v, k > 0 ? 0.1 + 1.05 * k ** 1.3 : 0, t)
   }
 
   return {
