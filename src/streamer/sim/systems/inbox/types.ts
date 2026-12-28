@@ -102,6 +102,7 @@ export interface InboxState {
   // The channel's story, kept from the audience's fans and the clock's ends: the washed streamer's mail and the
   // sponsors who want Deadwatch off stream read it (index.ts deliverWashed, deadwatchIsTheWayBack).
   peakFans: number // the most fans the channel had at a stream's close (its start before the first)
+  advancedOn: number // the day Streamr last filled him up (INBOX.advance), 0 for never
   deadRun: number // streams in a row that chat left (clock/end by 'dead'), since the last washed mail
   lastSilentSec: number // the longest silence of the last stream that ended: the counter's letter names it
   answered: { at: number; from: string; text: string }[] // who will say something in chat over an answer, and when

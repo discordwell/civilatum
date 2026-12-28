@@ -62,6 +62,11 @@ export const INBOX = {
    * stream: there Deadwatch is the way back.
    */
   advance: 15_000,
+  /**
+   * And at most this often, in days: a rescue and no wage. Every broke morning, it paid $14,000 a day to whoever burned it all
+   * each night, and somebody with only Deadwatch on stream published 0.7 of a day sooner for it, before everybody who mixes.
+   */
+  advanceDays: 3,
   /** A channel under this share of its peak is far down: Deadwatch is the way back (index.ts deadwatchIsTheWayBack). */
   farDown: 0.5,
   /** Tokens worth this much within one minute send the spend alert, and this much in the run the limit notice. */

@@ -87,6 +87,7 @@ export const inboxSystem: System = {
       yesterday: null,
       peakFans: s.audience.fans,
       deadRun: 0,
+      advancedOn: 0,
       lastSilentSec: 0,
       answered: [],
     }
@@ -279,7 +280,9 @@ function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?
  */
 function deliverAdvance(s: GameState): void {
   const missing = INBOX.advance - s.money.balance
-  if (s.clock.day < 3 || missing < 500 || s.inbox.deadRun > 0 || s.audience.fans < criticalFans()) return
+  const lately = s.clock.day - s.inbox.advancedOn < INBOX.advanceDays
+  if (s.clock.day < 3 || lately || missing < 500 || s.inbox.deadRun > 0 || s.audience.fans < criticalFans()) return
+  s.inbox.advancedOn = s.clock.day
   const all = MAILS.filter((d) => d.trigger === 'advance')
   const next = all.reduce((a, d) => ((s.inbox.sent[d.id] ?? 0) < (s.inbox.sent[a.id] ?? 0) ? d : a))
   deliver(s, next.id, -1, Math.round(missing / 10) * 10)

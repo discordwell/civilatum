@@ -160,7 +160,7 @@ export const CHAT = {
   backDelay: [0.5, 0.9] as const,
   crowdDelay: [1.1, 3.6] as const,
   /** Viewers who quote a misheard answer at once, faces that laugh and for how long, and when somebody comes back to it. */
-  quotes: 4,
+  quotes: 2,
   laughs: 5,
   laughSec: 5,
   stillDelay: [22, 50] as const,

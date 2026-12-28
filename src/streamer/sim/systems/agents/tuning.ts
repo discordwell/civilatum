@@ -100,7 +100,7 @@ export const AGENTS = {
   /**
    * Dollars a second one working terminal costs, in Regular. (user, 2026-12-14) "money is your primary limit". (user,
    * 2026-12-21) "Yeah I think that seems fine", to money becoming the limit by a bigger job per prompt and dearer agent
-   * time together. It also sets the critical audience (money criticalFans(): 35,969 of the 40,000 a run starts with, so
+   * time together. It also sets the critical audience (money criticalFans(): 34,539 of the 40,000 a run starts with, so
    * nobody is poor for playing) and how long the way back from the floor takes; over $80 a new channel is under it.
    * Turn it, and see everybody move: npx tsx scripts/balance/streamer-money.ts 4201-4208 AGENTS.costPerSec=64
    */

@@ -336,7 +336,7 @@ const xp = (
   text: FixPrompt['text'],
 ): FixPrompt => ({ bug, rung, text })
 
-/** The fix lines of every named bug: a shout, one in caps, a ramble. */
+/** The fix lines of every named bug: a shout, and one in caps. */
 export const FIX_PROMPTS: FixPrompt[] = [
   xp('fallThrough', 'problem', "the car falls through the ground. there's a floor. fix it"),
   xp('fallThrough', 'caps', 'THE FLOOR IS THERE. THE CAR STAYS ON THE FLOOR'),
