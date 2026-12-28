@@ -143,6 +143,7 @@
   position: relative;
   inset: auto;
   flex: 0 1 auto;
+  min-height: 0; /* its newest lines and what waits on you stay over the Say box */
 }
 .sm-chat-wait ~ .sm-chat .sm-chat-log {
   flex: 0 1 auto;
