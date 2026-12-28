@@ -55,8 +55,11 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
     fitted.current = key
     el.style.setProperty('--in-w', `${face.w}px`)
     el.style.setProperty('--in-h', `${face.h}px`)
+    const head = el.querySelector('h2')!
     for (let i = 0; i < STEPS; i++) {
       el.dataset.step = String(i)
+      el.style.removeProperty('--fit')
+      if (head.scrollWidth > head.clientWidth) el.style.setProperty('--fit', String(head.clientWidth / (head.scrollWidth + 2)))
       if (el.scrollHeight <= el.clientHeight + 1) break
     }
   })
@@ -167,6 +170,7 @@ interface SheetProps {
 
 export function Sheet({ s, m, gone, onGone, cover = null, children }: SheetProps) {
   const d = defOf(m)
+  const [box, host] = d.from.address.split('@')
   const left = timeLeft(s, m)
   const last = typeof left === 'number' && s.clock.phase === 'live' && left <= LAST_SEC
   return (
@@ -181,7 +185,10 @@ export function Sheet({ s, m, gone, onGone, cover = null, children }: SheetProps
         <div className="from">
           <b>{d.from.name}</b>
           <small>
-            <span>{d.from.address}</span>
+            <span>
+              {box}
+              <wbr />@{host}
+            </span>
             {last ? <em>{fmtTimer(left)}</em> : <span>{whenLabel(m, s.clock.day)}</span>}
           </small>
         </div>

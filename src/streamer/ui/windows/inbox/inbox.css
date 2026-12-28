@@ -109,7 +109,7 @@
   --w: var(--t12);
 }
 .sm-sheet h2 {
-  font-size: var(--h);
+  font-size: calc(var(--h) * var(--fit, 1)); /* --fit: its longest word is no wider than the page (Sheet.tsx) */
   font-weight: 750;
   line-height: 1.25;
 }
@@ -120,9 +120,9 @@
   display: inline;
   font-size: var(--w);
 }
-.sm-sheet .words:is([data-step='3'], [data-step='4'], [data-step='5'], [data-step='6']) h2::after {
+.sm-sheet .words:is([data-step='3'], [data-step='4'], [data-step='5'], [data-step='6']) > :not(:last-child)::after {
   content: '  ';
-  white-space: pre;
+  white-space: pre-wrap;
 }
 .sm-sheet:has(.words:is([data-step='5'], [data-step='6'])) .from small,
 .sm-sheet:has(.words[data-step='6']) > .sm-stamp {
@@ -283,7 +283,7 @@
   font-size: max(12px, calc(var(--w) * 0.93));
 }
 .sm-sheet.print h2 {
-  font-size: calc(var(--h) * 0.9);
+  font-size: calc(var(--h) * var(--fit, 1) * 0.9);
 }
 /* The narrower type, before a word is lost. */
 .sm-sheet.print .words[data-step='6'] {
@@ -320,6 +320,9 @@
 }
 .sm-sheet.cutout .from small {
   color: #5c4c2c;
+}
+.sm-sheet.cutout h2 {
+  word-spacing: 0.35em;
 }
 .sm-sheet.cutout h2 span {
   display: inline-block;
@@ -613,6 +616,9 @@
   font-size: var(--t20);
   white-space: normal;
 }
+.sm-inbox.narrow .sm-sheet .from b {
+  font-stretch: 94%;
+}
 .sm-inbox .sm-sheet .from small {
   height: auto;
   white-space: normal;
@@ -786,6 +792,46 @@
 }
 .sm-stack .sm-tile.mail strong {
   font-size: calc(var(--t20) * 1.2);
+}
+/* One of three on each other, in a low row: one line, as the games over it have, the sum and who sends it, or who writes. */
+.sm-stack .sm-tile.mail {
+  container-type: size;
+}
+@container (max-height: 62px) {
+  .sm-stack .sm-tile.mail .in {
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+  }
+  .sm-stack .sm-tile.mail strong {
+    font-size: var(--t20);
+  }
+}
+@container (max-height: 46px) {
+  .sm-stack .sm-tile.mail .in {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sm-stack .sm-tile.mail strong {
+    order: -1;
+  }
+  .sm-stack .sm-tile.mail small {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sm-stack .sm-tile.mail small:has(+ b) {
+    margin-right: auto;
+    font-size: var(--t20);
+    font-weight: 750;
+  }
+  .sm-stack .sm-tile.mail small + b {
+    display: none;
+  }
 }
 .sm-tile.mail.square {
   --stamp: 74%;

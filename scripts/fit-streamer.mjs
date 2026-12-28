@@ -44,6 +44,7 @@ const DESKS = [
   ['midRun', 'mail on the stream', "act({ type: 'desk/air', pane: 'inbox', zone: 'fill' })"],
   ['midRun', 'mail beside Gacha', "layout(1, 'gacha'); act({ type: 'desk/air', pane: 'inbox', zone: 'right' })"],
   ['midRun', 'mail on a third', "act({ type: 'desk/cut', pane: 'inbox', by: -1 })"],
+  ['midRun', 'the longest word on a third', "letter('hate-real-dev')"],
   ['midRun', 'chat leaves', "s.audience.interest = 0; s.audience.deadSec = 8"],
   ['agents', 'three terminals', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' })"],
   ['agents', 'four terminals and mail', "act({ type: 'agents/open' }); act({ type: 'desk/layout', slot: 3 }); act({ type: 'desk/focus', pane: 'inbox' })"],
@@ -142,7 +143,13 @@ function look(least) {
   const drawn = new Set([...document.querySelectorAll('[data-row], .sm-part, .sm-place, .sm-letter')].map((x) => x.dataset.pane))
   if (row && state.clock.day > 1) for (const p of state.desk.panes) if (!['chat', 'facecam'].includes(p) && !drawn.has(p)) out.push(`nowhere on the desk: ${p}`)
   // What a terminal asks is whole, and so is a letter.
-  for (const el of document.querySelectorAll('.sm-sheet .words')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a letter cut')
+  for (const el of document.querySelectorAll('.sm-sheet .words')) if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) say(el, 'a letter cut')
+  // A tile's words stand inside it.
+  for (const el of document.querySelectorAll('.sm-tile .in > *')) {
+    const r = el.getBoundingClientRect()
+    const tile = el.closest('.sm-tile').getBoundingClientRect()
+    if (r.height > 0 && (r.top < tile.top || r.bottom > tile.bottom)) say(el, 'cut by its tile')
+  }
   for (const el of document.querySelectorAll('.sm-place.ask .big')) if (el.scrollHeight > el.clientHeight + 2) say(el, 'a question cut')
   for (const el of document.querySelectorAll('.tm-card')) {
     const over = el.closest('.tm-log').getBoundingClientRect().top - el.getBoundingClientRect().top
