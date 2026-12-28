@@ -19,6 +19,12 @@ export function rolled(s: State, calm = false) {
   const k = 1 + 2.5 * (u - 1) ** 3 + 1.5 * (u - 1) ** 2
   return Math.PI * (over.on ? k : 1 + k)
 }
+/** Upside down, your face lies over the opposite corner of what is drawn: the look as the eye has to lay it out. */
+export function overhead(s: State, look: Look): Look {
+  const { face } = look
+  if (!face || !has(s, 'controlsFlip') || !s.odd.over.on) return look
+  return { ...look, face: { ...face, x: 1 - face.x - face.w, y: 1 - face.y - face.h } }
+}
 /** How far the cheese has swollen over the picture, 0 to 1. */
 export function inside(s: State, calm = false) {
   const o = s.odd.inside

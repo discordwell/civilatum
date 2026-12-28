@@ -100,10 +100,10 @@ const DRIFT = 0.4
 /**
  * The first of these places where the least is hidden, there and where it will have got to when it goes: back and down.
  */
-function best(places: [x: number, y: number][], w: number, h: number, room: Room, him: Box): { x: number; y: number } {
+function best(places: [x: number, y: number][], w: number, h: number, room: Room, him: Box, over: boolean): { x: number; y: number } {
   const height = { x: 0, y: 0, w: room.h * 0.36, h: room.h * 0.17 }
   const report = { x: 0, y: room.h - 74, w: 176, h: 74 }
-  const ahead = { x: him.x + him.w * 1.15, y: 0, w: room.w, h: room.h }
+  const ahead = { x: over ? him.x - him.w * 0.15 - room.w : him.x + him.w * 1.15, y: 0, w: room.w, h: room.h }
   let least = Infinity
   let found = { x: 0, y: 0 }
   places.forEach(([px, py], i) => {
@@ -150,14 +150,17 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
         const c = courseOf(s)
         const metre = room.h / shot.size
         const feet = spot(heIs(s))
+        // Upside down (controlsFlip) he hangs from his feet, and the way ahead goes to the left.
+        const over = Math.cos(shot.roll) < 0
+        const [tall, high] = s.fall ? [2.9, 2.4] : [3.6, 3.5]
         const him: Box = {
           x: feet.x - 1.2 * metre,
-          y: feet.y - (s.fall ? 2.4 : 3.5) * metre,
+          y: feet.y - (over ? tall - high : high) * metre,
           w: 2.4 * metre,
-          h: (s.fall ? 2.9 : 3.6) * metre,
+          h: tall * metre,
         }
         // Letters as high as the picture has room for: a narrow one has less.
-        const tall = Math.min(room.h, room.w * 0.72)
+        const letters = Math.min(room.h, room.w * 0.72)
 
         // A page that has just come up says nothing of what was before.
         if (m.told < 0 || m.told > s.moments.length) m.told = s.moments.length
@@ -180,7 +183,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             off: null,
             from: { x: 0, y: 0 },
           }
-          setWord({ text, px: Math.round(size * tall) })
+          setWord({ text, px: Math.round(size * letters) })
         }
         const said = m.said
         if (said) {
@@ -191,26 +194,27 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             setWord(null)
           } else if (wordAt.current) {
             const at = spot(said.at)
-            const px = said.size * tall
+            const px = said.size * letters
             const [w, h] = [spread(said.text) * px, TALL * px]
             if (!said.off) {
-              const left = him.x - w / 2
+              const behind = over ? him.x + him.w + w / 2 : him.x - w / 2
               // In a jump he comes up into whatever stands over him.
-              const up = s.jumping && s.vy > 0 ? 1.4 * metre : 0
+              const up = s.jumping && s.vy > 0 && !over ? 1.4 * metre : 0
               const p = best(
                 [
                   [at.x - w * 0.2, at.y + h * 0.75],
-                  [left, at.y + h * 0.2],
-                  [left, feet.y - metre],
-                  [left, him.y + h * 0.5],
+                  [behind, at.y + h * 0.2],
+                  [behind, feet.y - metre],
+                  [behind, him.y + h * 0.5],
                   [feet.x, him.y + him.h + h * 0.6],
-                  [left, him.y - h * 0.4],
+                  [behind, him.y - h * 0.4],
                   [feet.x, him.y - h * 0.6],
                 ],
                 w,
                 h,
                 room,
                 { ...him, y: him.y - up, h: him.h + up },
+                over,
               )
               said.off = p
               said.from = at
@@ -236,7 +240,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
           if (m.fell !== fell) Object.assign(m, { fell, count: 0, side: 0, hit: 0 })
           if (n > m.count) {
             m.count = n
-            setDeep({ text: `−${n}`, px: Math.round((0.1 + 0.09 * clamp(f.deep / 14)) * tall) })
+            setDeep({ text: `−${n}`, px: Math.round((0.1 + 0.09 * clamp(f.deep / 14)) * letters) })
           }
           if (!m.hit && f.time >= f.hit) m.hit = s.tick
         }
@@ -247,7 +251,7 @@ export const Words = forwardRef<Overlay>(function Words(_, ref) {
             m.count = 0
             setDeep(null)
           } else {
-            const px = (0.1 + 0.09 * clamp((f?.deep ?? 0) / 14)) * tall
+            const px = (0.1 + 0.09 * clamp((f?.deep ?? 0) / 14)) * letters
             const w = spread('−12') * px
             m.side ||=
               him.x + him.w + w > room.w - 8 ||
