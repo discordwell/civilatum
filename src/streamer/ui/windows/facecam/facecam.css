@@ -94,6 +94,7 @@ svg[data-cut] {
 .sm-qa-q {
   display: flex;
   align-items: center;
+  max-width: 100%;
   gap: 9px;
   padding: 6px 12px 7px;
   border-radius: 12px;
@@ -106,8 +107,21 @@ svg[data-cut] {
   overflow-wrap: anywhere;
   animation: sm-face-says 160ms ease-out both;
 }
+.sm-qa-q > span {
+  min-width: 0;
+}
+/* A name is whole, on a row of its own if it is long. */
 .sm-qa-q b {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: bottom;
   font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sm-qa-q b.long {
+  font-stretch: 70%;
 }
 .sm-qa-q .sm-cap {
   flex: none;
@@ -131,6 +145,9 @@ svg[data-cut] {
   overflow-wrap: anywhere;
   animation: sm-qa-a 240ms 60ms cubic-bezier(0.3, 1.7, 0.5, 1) both;
 }
+.sm-you .sm-qa-a.long {
+  font-size: max(12px, min(var(--t20), var(--sw) * 0.0165));
+}
 .sm-qa-a::after {
   content: '';
   position: absolute;
@@ -150,12 +167,18 @@ svg[data-cut] {
   padding: 6px 12px 7px;
   font-size: var(--t14);
 }
+/* Beside your face: over the ammunition of a match there and the pockets of the machine, and under the switches of a
+   terminal you type into. */
 .sm-qa.side {
   position: absolute;
-  top: 0;
+  bottom: calc(var(--face) * -0.5);
   right: 96%;
   justify-items: end;
-  width: 100%;
+  width: 135%;
+  max-width: none;
+}
+.sm-stream:has(.sm-part.focus .sm-term.over) .sm-qa.side {
+  bottom: calc(var(--face) * -0.89);
 }
 .sm-you.left .sm-qa.side {
   right: auto;

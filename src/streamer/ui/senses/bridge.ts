@@ -19,6 +19,7 @@ import { toast } from '../toasts'
 import { isDevSession } from '../url'
 import { cameraScript, fakeChoice, speechFakeOptions, voiceOutcome, type FakeChoice, type SenseKind } from './fakes'
 import { avatarPose, faceAction, heardAction, namesOnScreen, voiceAction, voiceDue, type VoiceSent } from './map'
+import { overheard } from './typed'
 
 export type { SenseKind }
 
@@ -124,6 +125,7 @@ function onVoice(e: VoiceEvent): void {
   if (e.type !== 'reading') return
   const r: VoiceReading = e.reading
   if (voice?.calibration().phase === 'listening') calibrationLoudest = Math.max(calibrationLoudest, r.level)
+  if (overheard()) return
   const now = performance.now()
   if (!voiceDue(lastVoice, r, now)) return
   lastVoice = { at: now, talking: r.talking, yell: r.yelling }
@@ -189,7 +191,7 @@ export const lastCaption = (): string => caption
 function onSpeech(e: SpeechEvent): void {
   if (e.type === 'caption') {
     if (e.text.trim()) caption = e.text.trim()
-    const a = heardAction(e.text, e.final)
+    const a = overheard() ? null : heardAction(e.text, e.final)
     if (a) act(a)
   } else if (e.type === 'support') speechSupport(e.support)
   else if (e.type === 'listening') {

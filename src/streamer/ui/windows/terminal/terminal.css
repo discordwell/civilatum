@@ -345,7 +345,7 @@
 .tm-says {
   position: relative;
   z-index: 1; /* what he snores goes up behind it */
-  max-width: 24em;
+  max-width: min(24em, 100% - 1.6 * var(--t14)); /* clear of what you say over your head beside him */
   margin-top: auto;
   padding: 0.6em 0.95em;
   border-radius: 16px;

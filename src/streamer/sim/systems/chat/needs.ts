@@ -51,6 +51,7 @@ export const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   },
   bitten: (s) => s.deadwatch.last?.hurt === true,
   rides: (s) => !s.build.playtest?.showed.includes('mouseWalks'),
+  fell: ({ chat, clock }) => chat.falls > 1 && chat.hold?.what === 'fall' && clock.sec < chat.hold.until,
 }
 
 /** What `text` needs to be true: nothing for most lines. */
