@@ -663,6 +663,12 @@
 }
 /* Where the answers have little room they are small, and so is he. */
 @container place (max-width: 225px) {
+  .sm-place.ask .head {
+    gap: 6px;
+  }
+  .sm-place.ask .head .sm-cap {
+    min-width: max-content;
+  }
   .sm-yesno {
     --him: 45px;
   }

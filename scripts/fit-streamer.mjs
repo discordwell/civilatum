@@ -150,7 +150,7 @@ function look(least) {
     if (asks) {
       const place = (asks.closest('.tm-log') ?? asks.closest('.sm-part')).getBoundingClientRect()
       if (r.top < place.top - 1 || r.bottom > place.bottom + 1) say(el, 'cut away')
-      const face = document.querySelector('.sm-you')?.getBoundingClientRect()
+      const face = window.streamer.getState().senses.expr !== 'away' && document.querySelector('.sm-you')?.getBoundingClientRect()
       if (face && r.right > face.left + 0.2 * face.width && r.left < face.right - 0.2 * face.width && r.bottom > face.top + 0.1 * face.height) say(el, 'under your face')
     } else if (el.closest('[data-nofit]')) continue
     if (r.left < -1 || r.right > W + 1 || r.bottom > H + 1) say(el, 'out of the window')
