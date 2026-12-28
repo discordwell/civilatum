@@ -1,6 +1,6 @@
 // His face, lit by the monitor: bored, then the slow, terrible grin, held a beat too long. Then chat sees it.
-import { XqcFace } from '../../senses/avatar/XqcFace'
 import type { PoseInput } from '../../senses/avatar/types'
+import { YouFace } from '../senses/YouFace'
 import { isStill, useSteps } from './steps'
 
 /** The chat over the picture. The first four are read; the rest is the same four again, and stops when he speaks. */
@@ -97,7 +97,7 @@ export function Face() {
   return (
     <div className="nm-shot nm-face">
       <div className="nm-face-push">
-        <XqcFace
+        <YouFace
           pose={() => poseAt(clock.current, still)}
           mood={step === 0 ? 'bored' : 'neutral'}
           at={still ? 0 : undefined}

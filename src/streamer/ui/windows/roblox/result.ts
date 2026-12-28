@@ -35,7 +35,7 @@ export function resultLine(r: TestResult, s: GameState): string {
   return [
     n.tested > 0 && fill(R.tested, { n: n.tested }),
     n.found > 0 && (n.found === 1 ? R.foundOne : fill(R.found, { n: n.found })),
-    n.away > 0 && fill(R.away, { n: n.away }),
+    n.away > 0 && (n.found > 0 ? fill(R.away, { n: n.away }) : n.away === 1 ? R.awayOne : fill(R.awayMore, { n: n.away })),
   ]
     .filter(Boolean)
     .join(', ')
