@@ -227,8 +227,11 @@ export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: Mouse
     title: 'MOUSE GAME (1)',
     tagline: 'new idea. delete everything',
     features: mouseUpTo(6),
+    course: 'test',
     goal: { kind: 'climb' },
-    seconds: 90,
+    // The mouse's caps are only there so that a playtest ends: nobody is to be stopped short of the button. Of the
+    // beginners of roll/roll.check.ts who keep looking away, 19 in 20 are up within each.
+    seconds: 60,
   },
   bigCheeseBeta: {
     id: 'bigCheeseBeta',
@@ -236,17 +239,19 @@ export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: Mouse
     title: 'Big Cheese (beta)',
     tagline: 'roll the cheese up the Heap',
     features: mouseUpTo(7),
+    course: 'beta',
     goal: { kind: 'climb' },
-    seconds: 90,
+    seconds: 150,
   },
   bigCheese: {
     id: 'bigCheese',
     tier: 8,
     title: 'Big Cheese 1.0',
-    tagline: 'roll the cheese to the green thing',
+    tagline: 'roll the cheese onto the button on top',
     features: mouseUpTo(8),
+    course: 'full',
     goal: { kind: 'climb' },
-    seconds: 90,
+    seconds: 240,
   },
 }
 

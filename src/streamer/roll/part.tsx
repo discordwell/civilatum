@@ -1,58 +1,84 @@
-// ?game=streamer&only=roll&seed=7&bot=1&bugs=cube,missing,walk&w=480&h=320
-// Without dimensions, use all available space. The switches take effect in the current run.
+// ?game=streamer&only=roll: Big Cheese alone, the whole climb, nothing in front of it. The corner has the rest.
+//   &course=test|beta|full  &seed=7  &bot=1  &bugs=cubeWheel,mouseWalks  &at=ramps  &feel=speed:4.2,rolls:1  &w=480&h=320  &open=1
 import { useEffect, useRef, useState } from 'react'
-import { create, step, type Bug } from './engine'
 import { bot } from './bot'
+import { WORKING } from './bugs'
+import { STARTS } from './course'
+import { create, startAt, step } from './engine'
+import { FeelPanel, read, written } from './feel'
+import { KeyHints, PLAYS } from './hints'
+import { music } from './music'
 import { sound } from './sound'
+import type { Bug, CourseId, SectionId } from './types'
 import { RollView } from './view'
 import './part.css'
 
 const query = new URLSearchParams(location.search)
-const tricks: Record<Bug, string> = { missing: 'No mouse', cube: 'Cube', walk: 'Just walk' }
-const switches = Object.keys(tricks) as Bug[]
-const init = () => create({
-  seed: Number(query.get('seed') ?? 7) || 0,
-  bugs: switches.filter(k => query.get('bugs')?.split(',').includes(k)),
-})
+const COURSES: Record<CourseId, string> = { test: 'MOUSE GAME (1)', beta: 'Beta', full: '1.0' }
+const asked = query.get('course')
+const px = (key: string) => (query.get(key) ? Number(query.get(key)) : undefined)
+const words = (id: string) => id.replace(/([A-Z])/g, ' $1').toLowerCase()
+
+/** What a new climb begins with. */
+const first = {
+  course: (asked && asked in COURSES ? asked : 'full') as CourseId,
+  seed: Number(query.get('seed') ?? Math.floor(Math.random() * 1000)) || 0,
+  bugs: WORKING.filter((b) => query.get('bugs')?.split(',').includes(b)) as Bug[],
+  feel: read(query.get('feel')),
+  at: query.get('at') as SectionId | null,
+}
+type Setup = typeof first
+const begin = ({ at, ...o }: Setup) => {
+  const from = o.course === 'test' ? 0 : STARTS.find((k) => k.id === at)?.x ?? 0
+  return from ? startAt(o, from) : create(o)
+}
 
 export default function RollPart() {
-  const [s, setRun] = useState(init)
-  const [auto, setBot] = useState(query.get('bot') === '1')
-  const [bugs, setBugs] = useState(s.bugs)
-  const [audio] = useState(sound)
-  useEffect(() => {
-    window.addEventListener('pointerdown', audio.wake)
-    return () => {
-      window.removeEventListener('pointerdown', audio.wake)
-      audio.dispose()
-    }
-  }, [audio])
+  const [setup, setSetup] = useState(first)
+  const [s, setRun] = useState(() => begin(first))
+  const [auto, setAuto] = useState(query.get('bot') === '1')
+  const [loud, setLoud] = useState(true)
+  const [open, setOpen] = useState(query.get('open') === '1')
+  const [top, setTop] = useState(false)
+  const [ear] = useState(sound)
+  const [tune] = useState(music)
   const keys = useRef(new Set<string>())
   const time = useRef(0)
-  const restart = (seed = s.seed) => {
-    setRun(create({ seed, bugs }))
+
+  const climb = (change: Partial<Setup> = {}) => {
+    const next = { ...setup, ...change }
+    setSetup(next)
+    setRun(begin(next))
+    setTop(false)
     time.current = 0
   }
+
+  useEffect(() => () => ear.dispose(), [ear])
   useEffect(() => {
     const url = new URL(location.href)
-    url.searchParams.set('seed', String(s.seed))
-    if (auto) url.searchParams.set('bot', '1')
-    else url.searchParams.delete('bot')
-    if (bugs.length) url.searchParams.set('bugs', bugs.join(','))
-    else url.searchParams.delete('bugs')
+    const put = (key: string, v: string | false) => (v ? url.searchParams.set(key, v) : url.searchParams.delete(key))
+    put('seed', String(setup.seed))
+    put('course', setup.course !== 'full' && setup.course)
+    put('bot', auto && '1')
+    put('bugs', setup.bugs.join(','))
+    put('at', setup.at ?? false)
+    put('feel', written(setup.feel))
     history.replaceState(null, '', url)
-    const clear = () => keys.current.clear()
+  }, [setup, auto])
+
+  useEffect(() => {
+    const held = keys.current
     const down = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement && e.target.type === 'number') return
-      if (e.code === 'KeyR' && !e.repeat) restart()
-      if (!['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-        'Space'].includes(e.code)) return
-      if (e.code === 'Space' && (e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement)) return
+      const typing = e.target instanceof HTMLInputElement && e.target.type !== 'checkbox' && e.target.type !== 'range'
+      if (typing || e.metaKey || e.ctrlKey) return
+      if (e.code === 'KeyR' && !e.repeat) climb()
+      if (!PLAYS.has(e.code)) return
       e.preventDefault()
-      audio.wake()
-      keys.current.add(e.code)
+      ear.wake()
+      held.add(e.code)
     }
-    const up = (e: KeyboardEvent) => { keys.current.delete(e.code) }
+    const up = (e: KeyboardEvent) => { held.delete(e.code) }
+    const clear = () => held.clear()
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', clear)
@@ -63,46 +89,73 @@ export default function RollPart() {
       window.removeEventListener('blur', clear)
       Reflect.deleteProperty(window, '__roll')
     }
-  }, [s, auto, bugs])
+  }, [s, setup])
 
   const frame = (now: number) => {
     const k = keys.current
-    const has = (a: string, b: string) => Number(k.has('Key' + a) || k.has('Arrow' + b))
+    const has = (a: string, b: string) => Number(k.has(`Key${a}`) || k.has(`Arrow${b}`))
     // Catch up after a slow frame without playing through a tab being put to sleep.
     if (!time.current) time.current = now
     time.current = Math.max(time.current, now - 200)
     while (time.current + 1000 / 60 <= now) {
       time.current += 1000 / 60
-      step(s, auto ? bot(s) : {
-        drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space'),
-      })
-      audio.tick(s)
+      step(s, auto ? bot(s) : { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') })
+      if (loud) {
+        ear.tick(s)
+        tune.tick(s, ear.out())
+      }
     }
+    if (s.goal && !top && s.tick - s.goalTick! > 90) setTop(true)
+    if (auto && s.goal && s.tick - s.goalTick! > 480) climb({ seed: setup.seed + 1 })
     return s
   }
 
   return <main className="roll">
-    <header>
-      <strong>Big Cheese</strong>
-      <label>Seed <input type="number" value={s.seed} onChange={e => restart(+e.target.value)}
-        onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} /></label>
-      <label><input type="checkbox" checked={auto}
-        onChange={e => { setBot(!auto); e.target.blur() }} />Bot</label>
-      {switches.map(b => <label key={b}><input type="checkbox" checked={bugs.includes(b)} onChange={e => {
-        s.bugs = bugs.includes(b) ? bugs.filter(k => k !== b) : [...bugs, b]
-        setBugs(s.bugs)
-        e.target.blur()
-      }} />{tricks[b]}</label>)}
-    </header>
-    <section style={{ width: query.get('w') ? Number(query.get('w')) : undefined,
-      height: query.get('h') ? Number(query.get('h')) : undefined }}>
-      <RollView frame={frame} />
-    </section>
-    <footer>
-      <span><kbd>W</kbd> roll <kbd>S</kbd> brake</span>
-      <span><kbd>A</kbd><kbd>D</kbd> balance</span>
-      <span><kbd>Space</kbd> hold, release to jump</span>
-      <button onClick={e => { restart(); e.currentTarget.blur() }}><kbd>R</kbd> restart</button>
-    </footer>
+    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit /></div>
+    <KeyHints on={!auto} />
+    {top && !auto && <p className="roll-top">
+      {Math.floor(s.goalTick! / 3600)}:{String(Math.floor(s.goalTick! / 60) % 60).padStart(2, '0')}
+      {' '}and {s.falls.length === 1 ? '1 fall' : `${s.falls.length} falls`}. <kbd>R</kbd> again
+    </p>}
+    <aside className={open ? 'roll-open' : ''}>
+      <button className="roll-gear" aria-expanded={open} onClick={(e) => { setOpen(!open); e.currentTarget.blur() }}>
+        {open ? 'Close' : 'Feel'}
+      </button>
+      {open && <div className="roll-corner">
+        <FeelPanel feel={setup.feel} set={(feel) => { Object.assign(s, { feel: { ...feel }, still: 0 }); setSetup({ ...setup, feel }) }} />
+        <section>
+          <h2>Start here</h2>
+          <div className="roll-row">
+            {STARTS.map((k) => (
+              <button key={k.id} className={setup.at === k.id ? 'roll-main' : ''} disabled={setup.course === 'test' || (setup.course === 'beta' && k.x > 178)}
+                onClick={(e) => { climb({ at: k.id }); e.currentTarget.blur() }}>{k.name}</button>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h2>Game</h2>
+          <div className="roll-row">
+            {(Object.keys(COURSES) as CourseId[]).map((c) => (
+              <button key={c} className={setup.course === c ? 'roll-main' : ''} onClick={(e) => { climb({ course: c, at: null }); e.currentTarget.blur() }}>
+                {COURSES[c]}</button>
+            ))}
+          </div>
+          <label className="roll-seed">Seed <input type="number" value={setup.seed} onChange={(e) => climb({ seed: +e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></label>
+          <label className="roll-switch"><input type="checkbox" checked={auto} onChange={(e) => { setAuto(!auto); e.target.blur() }} />
+            <span>The bot plays</span></label>
+          <label className="roll-switch"><input type="checkbox" checked={loud} onChange={(e) => { setLoud(!loud); e.target.blur() }} />
+            <span>Sound</span></label>
+        </section>
+        <section>
+          <h2>Bugs</h2>
+          {WORKING.map((b) => <label key={b} className="roll-switch"><input type="checkbox" checked={setup.bugs.includes(b)} onChange={(e) => {
+            s.bugs = setup.bugs.includes(b) ? setup.bugs.filter((k) => k !== b) : [...setup.bugs, b]
+            setSetup({ ...setup, bugs: s.bugs })
+            e.target.blur()
+          }} /><span>{words(b)}</span></label>)}
+        </section>
+      </div>}
+    </aside>
   </main>
 }

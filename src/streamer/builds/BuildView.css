@@ -352,6 +352,19 @@
   paint-order: stroke;
 }
 
+/* The keys until they were used, in the sky on the right: he rolls on the left, and your face is below them. */
+.bv .bv-keys {
+  right: 2.5%;
+  top: 4%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.2cqh;
+}
+.bv .bv-keys li {
+  padding: 3px 9px 5px;
+  font-size: clamp(12px, 2.5cqh, 15px);
+}
+
 /* ---- Last Exit: the finished game's gauges */
 /* A dark plate under the readout, so it reads over a white cloud or the storm's flash: verify-builds-w2-r3 found
    a falling cloud behind the white type made "m from home" unreadable. The plate's padding sits outside the 2% margin,

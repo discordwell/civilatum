@@ -1,4 +1,4 @@
-import type { Bug as RollBug } from '../roll/engine'
+import { WORKING } from '../roll/bugs'
 import { FEATURES, PIVOT } from './ladder'
 import type { BugDef, BugId } from './types'
 
@@ -481,17 +481,13 @@ export const BUGS: Record<BugId, BugDef> = {
 export const BUG_IDS = Object.keys(BUGS) as BugId[]
 
 /**
- * The mouse's bugs that its engine can show, by the engine's name for each. The others are named above, so that words,
- * prompts and chat can be written, and are never switched on: add one here the day the engine has it.
+ * The mouse's bugs that its game can show (roll/bugs.ts, a line each). The others are named above, so that words, prompts
+ * and chat can be written, and are never switched on: each starts the day its line there says it works.
  */
-export const MOUSE_SWITCH: Partial<Record<BugId, RollBug>> = {
-  mouseMissing: 'missing',
-  cubeWheel: 'cube',
-  mouseWalks: 'walk',
-}
+export const MOUSE_SWITCH: ReadonlySet<BugId> = new Set<BugId>(WORKING)
 
 /** The bugs a playtest can show, and so the only ones the project ever gets. */
-export const PLAYABLE_BUGS = BUG_IDS.filter((b) => FEATURES[BUGS[b].feature].tier < PIVOT || b in MOUSE_SWITCH)
+export const PLAYABLE_BUGS = BUG_IDS.filter((b) => FEATURES[BUGS[b].feature].tier < PIVOT || MOUSE_SWITCH.has(b))
 
 /** Does a phrase the player said or typed name this bug? */
 export function namesBug(phrase: string, id: BugId): boolean {

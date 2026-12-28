@@ -1,6 +1,7 @@
 // The mouse on its cheese in the Roblox window: the toy's own picture, driven by the playtest, with the height and the
 // falls over it and nothing more.
 import { forwardRef, useEffect, useState } from 'react'
+import { KeyHints } from '../roll/hints'
 import { RollView } from '../roll/view'
 import { configOf, driveTime } from './core'
 import { botClimb, climbKeys, climbPlays, heightOf, stepClimb } from './mouse'
@@ -52,7 +53,7 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
       >
         {gl && <RollView frame={(now) => advance(now).roll} />}
       </div>
-      {!demo && <MouseHud s={s} />}
+      {!demo && <MouseHud s={s} keys={props.keys !== false && !props.bot} />}
     </GameWindow>
   )
 })
@@ -60,8 +61,8 @@ export const MouseView = forwardRef<BuildViewHandle, BuildViewProps & { cfg: Mou
 /** The test's own clock shows for its last seconds only: nothing hurries you before. */
 const CLOCK_FROM = 15
 
-/** How high it is, how often it fell, and what lies over every playtest. */
-function MouseHud({ s }: { s: MouseState }) {
+/** How high it is, how often it fell, the keys until they were used, and what lies over every playtest. */
+function MouseHud({ s, keys }: { s: MouseState; keys: boolean }) {
   const falls = s.roll.falls.length
   const late = configOf(s).seconds - driveTime(s) <= CLOCK_FROM
   return (
@@ -70,6 +71,7 @@ function MouseHud({ s }: { s: MouseState }) {
         <b>{heightOf(s)} m</b>
         {falls > 0 && <span>{falls === 1 ? '1 fall' : `${falls} falls`}</span>}
       </div>
+      <KeyHints on={keys && s.phase === 'drive'} className="bv-keys" />
       {s.phase === 'drive' && (late || s.closing) && <TestClock s={s} />}
       <Toasts s={s} />
       {s.phase === 'over' ? <OverCard s={s} /> : <OverCardType />}

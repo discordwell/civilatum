@@ -1,19 +1,14 @@
-import { turned, type V3 } from '../deadwatch/ending/mesh'
-import type { State } from './engine'
-import { ease, floor, inside } from './course'
+import { turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
+import { floor, ground, STEEP, tilt } from './course'
+import type { Course, Spot } from './types'
 
-export const radius = 12
+// From the way to the world: local +x runs up the way round the axis, +z points out of the Heap, y is up.
 
-// Local +x rolls clockwise round the pile, +z points out of it. The whole set is solid in world space.
-export function point(x: number, y: number, z = 0): V3 {
-  const a = x / radius
-  return [Math.sin(a) * (radius + z), y, Math.cos(a) * (radius + z)]
-}
-export const place = (x: number, h = 0, z = 0, grade = 0) =>
-  turned(point(x, floor(x) + h, z), x / radius, 0, Math.atan(grade))
-
-// Both paths have their own centreline. Blend across during the high arc above the cars.
-export function lane(s: State) {
-  const over = s.high ? 1 : s.air ? ease((s.height - floor(s.x) - 2) / 0.55) : 0
-  return s.z + inside(s.x) * over * ease((s.x - 94.35) / 2.9)
-}
+export const spotAt = ([turn, out, up]: Spot): V3 => [Math.sin(turn) * out, up, Math.cos(turn) * out]
+export const point = (c: Course, x: number, y: number, z = 0): V3 => spotAt([c.shape.bearing(x), c.shape.rad(x) + z, y])
+/** Stands on the way at x, z, `h` over it, along a slope of `grade` and tilted with the boards. */
+export const place = (c: Course, x: number, h = 0, z = 0, grade = 0): Frame =>
+  turned(point(c, x, ground(c, x, z) + h, z), c.shape.bearing(x), Math.atan(tilt(c, x) * STEEP), Math.atan(grade))
+/** The same without the tilt, for what stands beside the way. */
+export const stand = (c: Course, x: number, h = 0, z = 0, yaw = 0): Frame =>
+  turned(point(c, x, floor(c, x) + h, z), c.shape.bearing(x) + yaw)
