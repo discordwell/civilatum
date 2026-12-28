@@ -16,8 +16,11 @@ export interface LaunchShowProps {
   face: ReactNode
 }
 
-function Counter({ id, at, viewers, playing }: Omit<LaunchShowProps, 'face'> & { id: string }) {
-  const total = fmtInt(playingNow(viewers, playing, at))
+/** What is drawn: the second it looks like, and how many the counter says. */
+interface Drawn { at: number; count: number }
+
+function Counter({ id, at, count }: Drawn & { id: string }) {
+  const total = fmtInt(count)
   const hit = at - launch.slam
   const stuck = at >= launch.stick && hit < 0
   const pulse = hit < 0 ? 0 : 1 - out(progress(hit, 0, .42))
@@ -48,7 +51,7 @@ function Counter({ id, at, viewers, playing }: Omit<LaunchShowProps, 'face'> & {
   </g>
 }
 
-function Picture({ at, ...props }: Omit<LaunchShowProps, 'face'>) {
+function Picture({ at, count, playing }: Drawn & { playing: number }) {
   const id = useId()
   const hit = at - launch.slam
   const stamp = progress(at, .61, launch.title - .61)
@@ -58,7 +61,7 @@ function Picture({ at, ...props }: Omit<LaunchShowProps, 'face'>) {
   const flash = hit < 0 ? 0 : 1 - out(progress(hit, .03, .31))
   const zoom = 1 - out(progress(hit, 0, .31))
   return <svg className="ln-picture" viewBox="0 0 1066 600" preserveAspectRatio="xMinYMid meet" role="img"
-    aria-label={`Big Cheese 1.0. ${fmtInt(props.playing)} playing now.`}>
+    aria-label={`Big Cheese 1.0. ${fmtInt(playing)} playing now.`}>
     <Sky id={id} at={at}/>
     <Shower at={at}/>
     <g transform={hit < 0 ? undefined : `translate(440 290) scale(${1 + zoom * .12}) translate(-440 -290)`}>
@@ -69,7 +72,7 @@ function Picture({ at, ...props }: Omit<LaunchShowProps, 'face'>) {
       </g>}
     </g>
     {dark > 0 && <rect x="-1000" y="-1000" width="4000" height="2600" fill="#0d0324" opacity={dark * .87}/>}
-    {at > 2.13 && <Counter id={id} at={at} {...props}/>}
+    {at > 2.13 && <Counter id={id} at={at} count={count}/>}
     {flash > 0 && <rect x="-1000" y="-1000" width="4000" height="2600" fill="#fffaba" opacity={flash * .91}/>}
   </svg>
 }
@@ -84,9 +87,14 @@ function SwitchOff({ at }: { at: number }) {
   </div>
 }
 
+/** For who wants less motion: from each of these seconds on, the show stands as it looks at the other, and only the counter counts. */
+const STILLS = [
+  [launch.line, launch.end], [launch.slam, 11.62], [launch.stick, launch.stick + .2], [launch.count, launch.count + .1], [0, 1.54],
+] as const
+const stillAt = (at: number) => STILLS.find(([from]) => at >= from)![1]
+
 export function LaunchShow(props: LaunchShowProps) {
-  const still = useStill()
-  const at = still ? 11.62 : props.at
+  const at = useStill() ? stillAt(props.at) : props.at
   const cut = progress(at, launch.cut, launch.line - launch.cut)
   const shock = (start: number, span: number) => at < start ? 0 : 1 - out(progress(at, start, span))
   const jolt = 17 * shock(launch.press, .4) + 11 * shock(launch.title, .3) + 22 * shock(launch.slam, .58)
@@ -96,7 +104,7 @@ export function LaunchShow(props: LaunchShowProps) {
       transform: `${move} scale(${1 + jolt * .004}, ${1 + jolt * .004 - .996 * cut ** 3})`,
       filter: cut > 0 ? `brightness(${1 + cut ** 4 * 2}) saturate(${1 - cut})` : undefined,
     }}>
-      <Picture viewers={props.viewers} playing={props.playing} at={at}/>
+      <Picture at={at} playing={props.playing} count={playingNow(props.viewers, props.playing, props.at)}/>
       <div className="ln-face">{props.face}</div>
     </div>}
     {at >= launch.cut && <SwitchOff at={at}/>}

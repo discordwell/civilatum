@@ -29,7 +29,10 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   heads for 100 and 90% more viewers join (`BUILD.launchViewers`).
 - **Why**: the last button of the game is no place to be hurried, and the show after it is the best thing ever on this stream.
 - **Expect**: nothing in the day a run publishes. Fans and the balance on the last receipt are a little higher.
-- **What happened**:
+- **What happened**: it did not hold. The floor was read after the fall, so interest went from 66 to 34 in 160 s and a third of
+  the viewers left. Mended the same day, and a silence costs no fans there either: in silence till midnight interest stays at 65
+  and viewers go from 98,000 to 106,000 (the fixture `ready`). And chat had used up its wish after 40 s and talked of other things
+  for the next minute: `CHAT.shipShare` 0.85 -> 0.65 with 26 more lines, and about four sentences in ten want it out, all along.
 
 ## 2026-12-28: Streamer Mode, one asks at a time, and nothing runs out while a game has both hands
 
