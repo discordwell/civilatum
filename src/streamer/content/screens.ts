@@ -62,6 +62,8 @@ export const PLAYTEST_TEXT = {
     found: '{n} bugs found',
     foundOne: '1 bug found',
     away: '{n} got away',
+    awayOne: '1 bug got away', // with none found in the line before it
+    awayMore: '{n} bugs got away',
     // The only thing there is to say: which bug it was, and the key for the next one.
     missed: '\u201c{bug}\u201d got away. B reports a bug.',
     missedMore: '{n} bugs got away. B reports a bug.',

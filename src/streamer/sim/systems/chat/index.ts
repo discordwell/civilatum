@@ -29,7 +29,6 @@ import type { BurstCue, Donation, ShoutOutcome, SubKind } from '../../../content
 import { BUILDS, FEATURES } from '../../../builds'
 import { chance, pick, pickWeighted, randInt, randRange } from '../../rng'
 import { dayOne } from '../../dayOne'
-import { TICK_SEC } from '../../types'
 import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump, feedAudience, openMoment, viewerBurst } from '../audience'
@@ -168,11 +167,8 @@ export const chatSystem: System = {
       newRainbow(s)
       came(s)
     }
-    if (!stageOf(s)) {
-      subAlerts(s)
-      donations(s)
-    }
-    if (lessons) sayIt(s)
+    if (!stageOf(s)) subAlerts(s)
+    donations(s)
     watch(s)
     tickSilence(s)
     tickFeed(s, dt)
@@ -256,16 +252,6 @@ export function keyViewer(s: GameState, why: { paid: number } | { months: number
     alertLine(s, 'resub', r.name, { months: why.months }, 0, '')
     emit(s, { type: 'chat/alert', alert: 'resub', from: r.name, amount: 0 })
   }
-}
-
-/** Day 1's lessons wait for a name, and chat wants to hear it as much as they do. */
-function sayIt(s: GameState): void {
-  const c = s.chat
-  const r = c.rainbow
-  if (!r || c.stage !== null) return
-  const waited = Math.round((s.clock.sec - r.at) / TICK_SEC)
-  if (waited === 0 || waited % Math.round(CHAT.sayItEverySec / TICK_SEC) !== 0) return
-  echo(s, DAY_ONE.sayIt, 2, { vars: { name: r.name }, rest: CHAT.sayItEverySec * 3 })
 }
 
 function tickRainbow(s: GameState, dt: number): void {
@@ -448,7 +434,8 @@ function donations(s: GameState): void {
   const c = s.chat
   const now = s.clock.sec
   const it = dueDono(c)
-  if (!it || (it.from === null && (now < c.nextDono || !hasRoom(s, ALERT_ROWS)))) return
+  // What somebody he named sends comes at once, and the others wait for a moment that has chat to itself.
+  if (!it || (it.from === null && (stageOf(s) || now < c.nextDono || !hasRoom(s, ALERT_ROWS)))) return
   const d = c.dice
   c.nextDono = now + randRange(d, CHAT.donoGapSec[0], CHAT.donoGapSec[1])
   c.donos = c.donos.filter((x) => x !== it && (x.from !== null || sizeOf(x.amount) === HUGE))

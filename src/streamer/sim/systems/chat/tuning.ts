@@ -126,8 +126,8 @@ export const CHAT = {
   morningDelay: [0.2, 2.2] as const,
   openingDelay: [2.4, 6] as const, // chat's hellos come after those
   pivotDelay: [0.3, 6] as const, // the car games get a long goodbye
-  /** A lesson waits for a name: chat asks for it this often. */
-  sayItEverySec: 4,
+  /** While a lesson waits for a name chat may ask for it in the same words again after this long. */
+  sayItRestSec: 15,
 
   // ---- asks (content/asks.ts): one at a time ----
   askFirst: [3, 6] as const,

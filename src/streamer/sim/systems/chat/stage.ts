@@ -1,9 +1,11 @@
 // What owns chat: while his game comes out, a big win, a match's end, a crash or ONESHOT plays or a guest drops in, for ten
-// seconds after a win or a fall, and from a playtest's goal until ten seconds after its end, nobody talks about anything else.
+// seconds after a win or a fall, from a playtest's goal until ten seconds after its end, and while a lesson of day 1 waits
+// for a name, nobody talks about anything else.
 // The other systems own the moments; this reads off them which one is on.
 import {
   CRASH_CHAT,
   CRASH_SAYS,
+  DAY_ONE,
   DEADWATCH_LOST_CHAT,
   DEADWATCH_WON_CHAT,
   FALL_CHAT,
@@ -22,6 +24,7 @@ import { buildOfTier } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
 import { launch, playingNow } from '../../../launch/timing'
+import { heldFor } from '../../dayOne'
 import type { GameState } from '../../types'
 import { AGENTS } from '../agents/tuning'
 import type { Launch, TestResult } from '../build/types'
@@ -30,7 +33,7 @@ import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
 import { buildOf } from './needs'
 import { CHAT } from './tuning'
-import type { Vars } from './words'
+import type { Rest, Vars } from './words'
 
 export interface Stage {
   /** Which moment it is: chat drops what it was about to say when this changes. */
@@ -41,6 +44,8 @@ export interface Stage {
   vars: Vars
   /** The clock second its first wall comes, when it is loud: wall after wall of its own emotes, not one wave at its start. */
   loud: number | null
+  /** How long each of its sentences rests, when not as long as any other. */
+  rest?: Rest
 }
 
 /** A sum chat can shout while it still rolls: $12,000 and not $12,413. */
@@ -139,6 +144,11 @@ export function stageOf(s: GameState): Stage | null {
   const now = s.clock.sec
   if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
   const { share } = s.audience
+  const { rainbow } = s.chat
+  if (rainbow && heldFor(s) === Infinity) {
+    const vars = { name: rainbow.name }
+    return { key: `name:${rainbow.id}`, lines: DAY_ONE.sayIt, first: [], vars, loud: null, rest: CHAT.sayItRestSec }
+  }
   const { visit } = s.guests
   if (visit && now - visit.startedAt < CHAT.arriveSec) return arrival(visit)
   const win = bigWinOn(s)
