@@ -63,9 +63,10 @@ existed you can still brute-force it." Each day has three phases.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or log
    out.
-3. **The night**, on the same grid: the clip of the day where the stream was (a big win plays again, whole; on a day with
-   none it is your bored face), one line about the day, how far the game and the next guest have come, and the day's
-   receipt where chat was, with what you talked, faced, answered and missed under the money. **Go live** (Enter) starts the next day.
+3. **The night**, on the same grid: the clip of the day where the stream was (your bored face on a day with none), one line about the day, how far the game and
+   the next guest have come, and the day's receipt where chat was, with what you talked, faced, answered and missed under
+   the money (day 1's has the money only). The clip is the biggest moment viewers saw, with the face you had: a big win, a
+   match's end, a crash and ONESHOT play again. **Go live** (Enter) starts the next day.
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
@@ -74,9 +75,10 @@ fundamentally, it's sort of a more relaxed experience. You're role-playing as a 
 It's going to be kind of fun. It's going to be kind of chill."
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
-with it. That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first
-seconds while a new player reads the screen. After that it falls slowly at first. A later day opens near the middle,
-pulled part of the way toward where yesterday closed. A dead stream costs fans and nothing else, and no number of them
+with it, though never within five seconds of a hit in Deadwatch (`AUDIENCE.hitHoldSec`). That is a dead stream. Day 1
+cannot die: its interest never falls under where it opened. Day 2 holds its opening value while a new player reads the
+desk, and after that it falls slowly at first; every other stream holds it for ten seconds (`AUDIENCE.openHoldSec`). A
+later day opens near the middle, pulled part of the way toward where yesterday closed. A dead stream costs fans and nothing else, and no number of them
 ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience
 each time and you do have to play deadwatch to build up a critical audience again. but you can do that" Its night says
 when chat left, how many fans left that day, that nothing else was lost, and the way back: Deadwatch is free, and Alt+3
@@ -156,15 +158,18 @@ most and what to press: a game idle on stream ("Gacha Gamblor idle while you typ
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
-microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel (the next
-bet is `]` away and the money can stand it), Deadwatch that chat misses, or another source that would hold chat better
-than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). It
-sends nobody to what breaks a sponsor's deal, unless the money is gone, and then it says the deal goes. While you
-drive a playtest, a line whose key would take your hands to another window names no key and says "after the drive"; T
-and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing. A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
+microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel ("Chat wants a bigger ball": the next
+bet is `]` away and the money can stand it), Deadwatch that chat misses, another source that would hold chat better
+than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out), the duller
+of two things that share the stream ("Old code takes half the stream", Alt+Backspace takes it off), or a guest who has
+gone. It sends nobody to what breaks a sponsor's deal, unless the money is gone, and then it says the deal goes.
+Falling faster than half a point a second it always has a reason, the largest there is however small: a face that says
+nothing, something chat has seen enough of, or only that chat calms down. Under a light the sign says it instead. While you
+drive a playtest, a line whose key would take your hands to another window names no key and says "after the test"; T
+and the face keys stay. In a stream's first seconds, while interest is held, it says nothing. A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
 reason that lasts; while it is up, falling stays a reason until interest rises. With no such reason, the same place says
 why the stream does well while you play Deadwatch to an excited chat: "Deadwatch excitement", a bar of what is left of
-it, and how many stream hours of play that is. `sim/systems/audience/why.ts` reads the reason off the factors above;
+it, and how many stream hours of play that is; never while interest falls. `sim/systems/audience/why.ts` reads the reason off the factors above;
 `ui/live/WhyLine.tsx` words it.
 
 Moments are things viewers see happen: a Jackpot, a death in Deadwatch, a donation, a crash in a playtest, the first
@@ -227,15 +232,18 @@ The live screen is one desk at the size of the browser window, right from 1000x6
 
 - **The stream**, 16:9, by far the biggest thing. One thing fills it, or two share it side by side, half and half or two
   thirds and a third; it never has a hole. Your face is cut out over its bottom corner, and what is under it makes room:
-  a log writes round it, a slot machine stands beside it, Deadwatch moves its health and its gun's readout and a build
-  its buttons. With nobody in front of the camera, words and readouts take the corner back. What chat gets from a source
+  a log writes round it, a slot machine stands beside it, Deadwatch moves its health and its gun's readout, a build its
+  buttons, and the mouse rolls beside it. A game with a third of the stream has no room to give, so the face is on the other
+  side then. With nobody in front of the camera, words and readouts take the corner back. What chat gets from a source
   goes by its share of the stream, your face aside. Before anything is on it, it says "This is streaming." (user,
   2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
 - **Chat** beside it, always whole. What waits on you and private notices take their place in it.
 - **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
-  game a still picture, the mail a closed envelope. With more things the games and the mail share a place, and with three
+  game a still picture, the mail a closed envelope. Your own game's says when it is new, how much of it is built, and near
+  the end how many of its features are stamped. With more things the games and the mail share a place, and with three
   terminals they fold into small squares. The mail opens there as a letter, with nothing in it the envelope says so; a
-  terminal that asks beside it is a whole card. A tall window has room for more lines of places. On day 1 the line that teaches has it, and after the lessons the games.
+  terminal that asks beside it is a whole card. A tall window has room for more lines of places. On day 1 the line that
+  teaches has it, and after the lessons the games.
 - **The top bar:** LIVE, chat's interest, viewers, money and its rate (or "Burned in 0:40" when it would run out within a
   minute), then one line with what to do about interest, and small at the right the four layouts, the microphone, the
   camera, the sound and the clock.
@@ -251,8 +259,9 @@ does to the thing in hand.
 
 **The state of the stream is in the stream.** The wall behind it all glows in the colours of what is on. Over 80 interest it
 warms; under 20 the colour drains out of everything; at 0 the seconds left stand on the stream a third of its height, with
-the one key that saves it. A light floods the wall, the top bar's line is quiet, and your face grows for it, over whatever nobody needs then: never over
-what has the keys, a question, a big win or a crash. With one of those on both halves it stays small.
+the one key that saves it. A light floods the wall, the top bar's line is quiet, and your face grows for it, over whatever
+nobody needs then: never over what has the keys, a question, a big win, a match's end or a crash. With one of those on both
+halves, or a guest over your head, it stays small.
 
 The four layouts:
 
@@ -269,7 +278,7 @@ anyway**.
 **Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. On the stream it shows the
 feature it is on, a bar of the prompt's three passes with the seconds left, the log, and the line you type; as a card in the
 work row, the same without the log. The prompt line holds a suggested prompt in xQc's voice. In **Type** you type it letter
-by letter, in **Mash** any keys fill it. Enter sends it. A short prompt is a shout and a long one a ramble, and \ swaps
+by letter, in **Mash** any keys fill it; the run's first prompt takes any key either way. A suggestion stays while its feature needs work. Enter sends it. A short prompt is a shout and a long one a ramble, and \ swaps
 between them. A longer prompt is a stronger brief, and a ramble also makes fewer wrong turns. The switches (Type, Shout,
 **Fast**, **PAUSE IT**, another terminal) stand under the line while it has the keys, and come with the pointer otherwise.
 Things that want you take the terminal in big type:
@@ -290,44 +299,59 @@ and can open up to four, for nothing.
 **The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
 HUD, so it never passes for a playtest. W, A, S, D or an arrow pressed there says big on the picture that Enter starts
-one. A playtest that ends leaves its report there, headed "Playtest over".
+one. A playtest that ends leaves its report there, headed "Playtest over". A build that comes out while you play an older
+one waits for the end of the playtest: until then the window, its title and chat are the old one's, and a toast says the
+new one is there.
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
-within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
+within a few seconds of seeing a bug. On the cheese the height and the falls stand over the picture and nothing else does,
+till the test's last 15 seconds. Words report one too: say what broke, or "bug", and while chat has your keys the
 Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
 recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes
 with the pointer at that corner. When VIBESLOP is fully built,
 **Publish** (P) waits beside **Play**. Publishing ends the run, so with every feature stamped P asks once, in a box just
-above the Publish button, and a second P while it shows publishes. With a feature still to stamp, P says which are
+above the Publish button, and a second P while it shows publishes. With a feature still to stamp, P says how many are
 missing.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
-make the partial games because one of the steps is to playtest them"):
+make the partial games because one of the steps is to playtest them"). The first five are prototypes. Then he has a new
+idea, deletes them, and the rest of the run is one game: (user, 2026-12-27) "let's make the final game like that; we can
+keep the car games as a prototype just like how the oregon trail-esque version is the first prototype".
 
 | Build | What it is |
 |---|---|
 | Baseplate | An empty place. |
+| Trail West | Take the wagon west, three stops. It looks like 1985. |
 | CAR GAME (1) | Drive to the green thing. |
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |
-| Trail West | Drive the family west, three stops. |
-| Last Exit (beta) | Pack the car, then get your family as far as you can. |
-| Last Exit 1.0 | Pack the car, then outrun the storm. |
+| Last Exit | Pack the car, then outrun the storm. |
+| MOUSE GAME (1) | A mouse on a wheel of cheese. |
+| Big Cheese (beta) | Roll the cheese up the Heap: everything he ever deleted. |
+| Big Cheese 1.0 | The same, to the green thing on top. |
 
-Drive with W, A, S and D or the arrows. In the air, up flips and left and right spin. H is the horn. 1 and 2 answer a
-stop's card. On the packing screen, the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips
-it, and Enter is done.
+Drive with W, A, S and D or the arrows. In the air, let go of up and press it again to flip, and left and right spin; a
+car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card. On the packing screen,
+the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
 
-**Gacha Gamblor.** Balls drop through pegs into prize bins, and each ball costs the bet. Space spins one ball, X spins
-ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
-spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes,
-on average. Its odds are dealt from a shuffled deck of tickets, so each deck's worth of drops holds every bin's exact
-share. Bigger bets open as your fans grow and stay open; a new channel can already bet $500 a ball, and its machine
-starts at $100. The bet says what it is to this chat ("bores chat", "chat wants more", "chat loves it"), and the edge
-under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
-so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There
-actually is an upgrade that makes Claude auto-spin for you.") is a button on the machine once you can
-afford it: a click buys it, or A pressed twice. Claude then drops balls for you, worth less to chat than your own hand, and stops when money runs low. A toggles it.
+On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
+jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it. A fall is no end:
+you land lower down and roll on. Chat loves a fall, the more the longer, and it feels a save and a great jump too. All
+three mouse builds are the same climb today (`roll/`).
+
+**Gacha Gamblor.** Balls drop out of Gamblor's mouth, through pegs into prize cups, and each ball costs the bet. His
+face says how it goes (`gacha/host.ts`): he winces at 0.2×, beams at 3×, has his tongue out at 10×, holds his breath over
+the Jackpot, looks at you after ten poor balls in a row, and with nothing to do he yawns, knocks on the glass and
+sleeps. Space spins one ball, X spins ten, and [ and ] step the bet; while the window has focus, its buttons show their
+keys where there is room. A click on the board spins only when the window already has focus, so a click to focus never
+spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so each
+deck's worth of drops holds every bin's exact share. Bigger bets open as your fans grow and stay open; a new channel can
+already bet $500 a ball, and its machine starts at $100. The bet says what it is to this chat ("too small for this
+crowd", "fine", "BIG", "overkill"), and the edge under it lights up with it. (user, 2026-12-14) "everyone just kind of
+loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** (user, 2026-12-14: "There actually is an upgrade
+that makes Claude auto-spin for you.") is a button on the machine once you can afford it: a click buys it, or A pressed
+twice, and then A switches it on and off. Claude climbs up out of it, takes the lever and tips his hat (`gacha/lever.ts`;
+a big win goes first), and drops balls for you, worth less to chat than your own hand, and stops when money runs low.
 
 **The big win.** (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation, you can look up how
 casino games do it." A Legendary or a Jackpot stops the machine for 15 seconds, and the green light comes on with it. It
@@ -368,8 +392,9 @@ dancing, and the light behind the game is green; lost, the dead rub it in, and i
 itself. The HUD keeps the lives left in the round and the **streak**, the matches won in a row: each win starts the next
 match two rounds further on, so a streak ends where the rounds are too much for your hands, and a loss puts you back in the
 easy ones. A match goes on from one day to the next, and the streak from a saved run. Nothing in the match moves while an
-ending plays, and what chat was told of your play stays as it was. The scenes and their music are in `deadwatch/ending/`,
-drawn on a canvas of their own whichever look is on.
+ending plays, and chat watches it: a win is worth the best play there is and a loss half marks (`DEADWATCH.endingPerf`),
+and your face under the light comes on top. The scene plays in the left 60% of the stream, beside your face, and the
+laughing one points at it. The scenes and their music are in `deadwatch/ending/`, drawn on a canvas of their own whichever look is on.
 
 A click takes the mouse, and Esc gives it back:
 
@@ -391,8 +416,8 @@ just playing on autopilot, people are just going to be so annoyed." Six seconds 
 idle, and a key held into a wall or a weight on the button changes nothing. A frozen aim, shot after shot at nobody, and
 never firing at the dead in front of you read as autopilot. Shots are counted, not timed, so a click a second while the
 view spins or waves about reads as autopilot like a fast one: each shot at nobody while there is somebody to shoot counts
-one, a near miss takes off a quarter and a hit one, and at eight you are spraying until you aim. Shots at the wall of an empty
-hall count for nothing. Turning, walking, shooting and calling out with T are all play, and neither the floor nor the
+one, a near miss takes off a quarter, a hit three and a hit in the head all of it, and at eight you are spraying until you
+hit somebody. Whoever hit in the last five seconds is playing, however he aims. Every day starts at nothing. Shots at the wall of an empty hall count for nothing. Turning, walking, shooting and calling out with T are all play, and neither the floor nor the
 breather between rounds counts as sitting still.
 
 Keys off the match for under a second are a glance: it reads as if you sat at it touching nothing. Left longer for a short
@@ -407,7 +432,12 @@ drop balls at the rate it read, never worth less than the trip paid.
 
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
-**Chat.** The stream title is at the top and the feed scrolls under it. Below the feed is the tray of what waits on you:
+**Chat.** The stream title is at the top and the feed scrolls under it. Chat's emotes are sixteen little faces drawn from
+the VTubers (`ui/windows/chat/emotes.tsx`), small in a sentence and twice that alone, with the word as the tooltip. A word
+shouted to be read, such as FASTER or GOTY, stays, with its face beside it. A donation is a line, from $200 a card, and
+from $1,000 a card twice as high with the sum large, which stops at the top of the feed for six seconds while the lines
+run on behind it (`ui/windows/chat/donations.ts`). A donation's message comes back only after two thirds of the others of
+its size. Below the feed is the tray of what waits on you:
 
 - **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
   keys answers too), press 1, 2 or 3 while chat has the keys, or select it and talk. Down selects the card below and Up the card above. A demand wants
@@ -465,15 +495,21 @@ make your own game." The meter shows at the foot of chat once it is a quarter fu
 answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that fills later says the guest
 "writes next stream", and the email comes the moment the next stream starts.
 
-The email takes the mail's place in the work row, loud. Accept with Alt+Y and turn it down with Alt+N, from any
-window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the
-meter to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a
-day.") the guest is on a call: they have a column of the stream with your face, and the rest of it makes room. Code on
-stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
+The email takes the mail's place in the work row, loud, with the guest's face looking in. Accept with Alt+Y and turn it
+down with Alt+N, from any window, or answer it in the inbox. It has its own short clock, and turning it down or letting it
+run out drops the meter to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for
+like half a day.") the guest is on a call: they have a column of the stream with your face, and the rest of it makes room.
+Code on stream beats anything else and stops wearing, token credit arrives, Claude works at Fast's speed for the Regular
 price, every prompt lands as a full ramble's brief, and interest jumps. Their lines want answers: say their name or a
 word of the line, send the Say box's reply to them, press T while a game has your keys, or click a reply on their card
-in chat's tray. The reply the keys send wears its key. A line left on read cuts the call short. Events never overlap,
+in chat's tray. The reply the keys send wears its key. A line left on read cuts the call short. When they go, what they
+lifted goes down over 20 seconds (`AUDIENCE.guestsGlideSec`). Events never overlap,
 and the guests take turns, so nobody comes twice before everyone has come.
+
+On the stream each is a cut-out stand-in, never a likeness: a racehorse in a headset, a therapist's armchair, a rune stone, a
+toolbox. They fall into the column and land on a ledge over your head, and the wall takes their colour for two seconds. They
+talk, wait for you, say it again, fall asleep, and take a right answer, a wrong one and none each with a face. Chat types
+about what they said a second later. They wave and sink.
 
 | Guest | Who | The owner's words |
 |---|---|---|
@@ -498,7 +534,14 @@ drive it. Your video is never drawn.
 Claude mechanics". So this is all of it.
 
 You type a prompt, or mash it, and press Enter. Claude builds for about two minutes in three passes, and each pass moves
-the game on. Now and then it takes a wrong turn you steer back, or asks permission. It costs money by the second.
+the game on. Now and then it takes a wrong turn you steer back, or asks permission. It costs money by the second. A feature
+that is finished before the prompt is up hands the rest of it to the next one.
+
+**Claude says nothing twice.** Each feature has some thirty lines for the log, said in their order and once a run, spread
+over all of its building; between them stands a plain edit that counts up ("Edit(3 files) +118 -43"). What comes from a list
+(a wrong turn, an **Allow?**, an answer, that the money is gone, a prompt in xQc's voice) comes again only after all the
+others that fit. The words are in `content/coding.ts`: Claude is earnest, literal and precise about the wrong thing, and
+never wise.
 
 - **Fast** is one switch for every terminal, among each terminal's switches: about twice the speed for more than twice the money. (user,
   2026-12-14) "You can switch between fast mode and regular mode."
@@ -509,15 +552,21 @@ the game on. Now and then it takes a wrong turn you steer back, or asks permissi
 
 ### Bugs, playtests and publishing
 
-VIBESLOP is fifteen features in five departments, built across seven builds. Build points fill the features a few at a
-time. A new project builds fast: until the first playable build, CAR GAME (1), the work counts several times
+VIBESLOP is sixteen features in five departments, built across nine builds. Build points fill the features a few at a
+time. A new project builds fast: until the first playable build, Trail West, the work counts several times
 over. The work brings bugs, each a named way the build breaks, and a playtest finds them. A found bug waits for a fix, and
 the next prompt on that feature fixes it first. Now and then a fix does not
 hold, and the bug comes back in a later playtest ("IT'S BACK").
 
 A playtest stamps a feature clean when you reach the build's goal with nothing of that feature showing, the feature
-fully built, and no known bug on it. A bug found on it later takes the stamp away. To publish, VIBESLOP must be fully
-built and every feature stamped. The Roblox window says how many still need a clean playtest.
+fully built, and no known bug on it. A bug found on it later takes the stamp away.
+
+**The car games are deleted when the mouse arrives** (MOUSE GAME (1), 4,700 points), and every open bug in them with
+them: the cleanest code is deleted code. The Roblox window says so once ("Deleted the car games. 7 bugs fixed."), and the
+night does. If you are driving one of them at that moment the playtest is over, and the mouse stands where the car was.
+What was still to build of them counts as built, a terminal still on them goes on with the mouse, and their
+stamps no longer count. From then on a build has only the mouse's features, of its tier and below. To publish, VIBESLOP
+must be fully built and all eight of those stamped. The Roblox window says how many still need a clean playtest.
 
 ### Playing with keys alone
 
@@ -544,7 +593,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+T, Alt+C | Type or mash the prompts; another terminal. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
-| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
+| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest's line is open there, T answers it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
@@ -649,7 +698,8 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 |---|---|
 | `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
-| `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
+| `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its two games (`playtest.ts`, and `BuildView.tsx` on screen). The car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once `MOUSE_SWITCH` has the engine's switch for it. |
+| `roll/` | Big Cheese, the mouse on its wheel: a pure engine and its bot, its picture, and its own page (`only=roll`). It knows nothing of the stream. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
@@ -729,8 +779,12 @@ under `civilatum/`.
 
 (user, 2026-12-19) "you can pretty much always recover your run, at least for now". A save another build wrote goes
 on: `ui/save.ts` fingerprints the state's shape, and a save of another shape has each field it lacks filled in as a new
-run of its seed has it. A save of a `SAVE_VERSION` this build does not know (a change of meaning bumps it; 2 since the
-harness went, 2026-12-22), or one that cannot be read or played, is refused and a new run starts. A dev page reads the save and never writes or clears it.
+run of its seed has it. A save from before the mouse (`SAVE_VERSION` 2) goes on in the new order at the same points
+(`sim/oldSaves.ts`), a playtest that was running starts over on the build those points give, and the pause card or a toast
+says which game that is now. A save holds some of `content/` by id (a wrong turn, a mail, a guest's line, a rainbow
+name); what the words of this version no longer have is let go as the save is read, so words can be deleted freely. A
+save of any other `SAVE_VERSION` this build does not know (a change of meaning bumps it), or one that cannot be read or
+played, is refused: a new run starts, and a toast says so. A dev page reads the save and never writes or clears it.
 
 ### Dev pages
 
@@ -757,7 +811,7 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
 unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `newmodel` (the cutscene that opens
 day 2), `senses-avatar`, `senses-camera`,
-`senses-speech`, `senses-voice`, `ui-audio`, `ui-live`,
+`senses-speech`, `senses-voice`, `roll` (Big Cheese), `ui-audio`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
 `ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
 of its `part.tsx`. List them again with `find src/streamer -name part.tsx`. One part shows your video: `senses-camera`
@@ -820,8 +874,9 @@ judging to you, so its exit code says nothing.
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
-the bug the count counts. `builds/keyboard.check.ts` plays every build with a person-like driver on keys and fails when
-a clean build misses its goal. The voice meter's bench (`senses/voice/bench/`), the camera's check
+the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on
+keys and fails when a clean build misses its goal. `roll/roll.check.ts` plays the mouse as a beginner, an average player
+and the bot, and prints how they fared. The voice meter's bench (`senses/voice/bench/`), the camera's check
 (`senses/camera/check/`) and the face line's reel (`ui/senses/bench/face-reel.mjs`) measure the senses against recorded
 clips. Their measurements are in the comments of the tuning they set.
 
@@ -854,7 +909,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
-| `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
+| `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter and the lines. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
 | `DEADWATCH` | `sim/systems/deadwatch/tuning.ts` | How long a match can go without a report before it reads idle, and how often Deadwatch can open a moment. How the match judges idle play, frozen aim and spraying is in `deadwatch/report.ts`. |
 
@@ -880,6 +935,7 @@ The decisions and where they are kept:
 | Guest events, one guest at a time, as an incentive to build. | `content/mail.ts`, `sim/systems/guests/` |
 | Every mail is due within a day. | `sim/systems/inbox/index.ts` |
 | Streamr pays. | `content/mail.ts` |
+| The final game is a mouse on a wheel of cheese, and the car games are its prototypes (2026-12-27). | `builds/ladder.ts` |
 | Only a big expression counts. | `sim/systems/senses/tuning.ts`, `senses/camera/expression.ts` |
 | Shout-outs are generous. | `sim/systems/chat/match.ts`, `sim/systems/chat/tuning.ts` |
 | Rainbow names are sayable. | `content/chat.ts`, `content/rainbowHeard.ts`, `ui/senses/bench/names.ts` |

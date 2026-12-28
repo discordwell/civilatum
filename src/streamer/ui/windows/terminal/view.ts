@@ -9,10 +9,10 @@ import {
   jobLeft,
   lettersToSend,
   nextSlamSec,
+  nextUp,
   showingTurn,
   speedOf,
   termOf,
-  ticketFor,
 } from '../../../sim/systems/agents'
 import type { PromptLine, Terminal } from '../../../sim/systems/agents/types'
 import type { Action, GameState } from '../../../sim/types'
@@ -38,8 +38,14 @@ export function termState(s: GameState, t: Terminal): TermState {
   return 'work'
 }
 
-/** The feature the terminal is on: its job's, else the ticket its next prompt would take. */
-export const featureOf = (s: GameState, t: Terminal): FeatureId | null => t.job?.feature ?? ticketFor(s, t)
+/**
+ * What its last prompt built, until the next one is begun: the tick and the full bar are of that, so the name is too (the
+ * next feature's name stood beside the tick of the one just finished).
+ */
+export const builtLast = (t: Terminal): FeatureId | null => (t.job || t.prompt.at > 0 ? null : t.feature)
+
+/** The feature the terminal is on: its job's, or what it built last, else the ticket its next prompt would take. */
+export const featureOf = (s: GameState, t: Terminal): FeatureId | null => t.job?.feature ?? builtLast(t) ?? nextUp(s, t)
 
 /** One pass of the job in the header: the lit one carries its seconds left. */
 export interface Pip {

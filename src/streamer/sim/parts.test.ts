@@ -38,7 +38,9 @@ it("the guests keep coming, each in turn, however the inbox ends each one's emai
 // the sum of all, and the top bar, the guests' meter and chat went on calling the run out of money.
 it('jobs that ran out of money go back to work one at a time, as the money for each comes in', () => {
   const s = fixtureState('agents')
+  step(s) // one of them may be done this very moment
   const jobs = s.agents.terminals.filter((t) => t.job)
+  expect(jobs.length).toBeGreaterThan(1)
   s.agents.terminals = jobs
   const held = (): number => jobs.filter((t) => t.job?.held).length
   // Nothing in hand until each is on hold (one that waits for an answer goes on hold once it has it).

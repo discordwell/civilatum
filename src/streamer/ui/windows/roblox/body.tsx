@@ -1,4 +1,4 @@
-// The Roblox window: VIBESLOP's current build (builds.md 2; look.md 4 and 9). With no playtest it runs
+// The Roblox window: VIBESLOP's current build. With no playtest it runs
 // the build on autopilot, so the window is worth putting on stream, with a Play button bottom-left, clear of your face
 // (the top-left is the build's own HUD). Play starts a playtest: the current tier's build with exactly
 // the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug; the
@@ -44,7 +44,7 @@ const BUG_SAY = 'BUG. {bug}'
  * the road (its packing panel sat under the report and the dock, text poking out: play-w3d), drawn as a demo with none
  * of a live run's HUD, so a playtest that ended reads as over (play-w3f defect 6).
  */
-function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: number }) {
+function Idle({ s, focused, nudge, cover }: { s: GameState; focused: boolean; nudge: number; cover: Cover | null }) {
   const [run, setRun] = useState(0)
   const tier = s.build.tier
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
@@ -56,6 +56,7 @@ function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: nu
         demo
         onTheRoad
         keys={false}
+        cover={cover}
         onReport={() => setRun((r) => r + 1)}
       />
       {nudge > 0 && (
@@ -90,7 +91,7 @@ export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focu
  * game instead of moving to the next window. While the stream is paused the drive stands still. After a reload it goes
  * on from the tick the page left, which the save kept.
  */
-function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
+function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null; tight: boolean }) {
   const { pt, focused, keys, paused, cover } = p
   const view = useRef<BuildViewHandle>(null)
   const input = useMemo(() => playtestInput(getState(), pt), [pt.tier, pt.seed, pt.bugs, pt.known])
@@ -164,11 +165,11 @@ function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: bo
         <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
           <kbd className="sm-cap">B</kbd>Report a bug
         </button>
+        {!focused && !p.tight && <span className="rb-hint">Click to play</span>}
         {/* There with the pointer, or while Alt is held. */}
         <button className="stop" onClick={() => view.current?.quit()}>
           <kbd className="sm-cap">Esc</kbd>Stop
         </button>
-        {!focused && <span className="rb-hint">Click to drive</span>}
       </div>
     </div>
   )
@@ -288,6 +289,7 @@ function NewBuild({ s }: { s: GameState }) {
     <div key={`${fresh.tier}-${fresh.at}`} className="rb-new" style={{ animationDuration: `${NEWS_SEC}s` }}>
       <small>New build</small>
       <b>{TIERS[fresh.tier]!.title}</b>
+      {fresh.word && <em>{fresh.word}</em>}
     </div>
   )
 }
@@ -366,6 +368,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
   const grown = grownOver(s, pane) && form !== 'whole'
   const report = grown ? null : lastReport(s)
   const roomy = !grown && (form === 'whole' || form === 'wide')
+  const cover = camCover(s, pane)
   return (
     <div className={`sm-roblox${pt ? ' playing' : ''}`} style={clearFoot(s, pane, grown ? PLAY_BESIDE : LEAST_BESIDE)}>
       {pt ? (
@@ -376,10 +379,11 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
           focused={focused}
           keys={playtestHasKeys(s, focused)}
           paused={s.clock.paused}
-          cover={camCover(s, pane)}
+          cover={cover}
+          tight={grown}
         />
       ) : (
-        <Idle s={s} focused={focused} nudge={nudge} />
+        <Idle s={s} focused={focused} nudge={nudge} cover={cover} />
       )}
       {!pt && <NewBuild s={s} />}
       {!pt && (

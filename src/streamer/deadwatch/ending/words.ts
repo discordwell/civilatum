@@ -1,13 +1,12 @@
 // The words that lie over an ending, on their own canvas: her name card, the streak, the taunts, and YOU LOSE stamped
 // on everything. The first YOU WIN and YOU LOSE are not here: they stand in the scene.
-import { LOSS, WIN, WORDS } from './ending'
+import { LOSS, WIN, WORDS, stageOf } from './ending'
 import type { EndingFrame } from './ending'
-import type { Box } from '../hud'
 import { clamp, lerp, smooth } from './mesh'
 
 type C = CanvasRenderingContext2D
 
-/** A part of the picture, clear of what lies over it. */
+/** A part of the picture. */
 export interface Room {
   x: number
   y: number
@@ -15,19 +14,11 @@ export interface Room {
   h: number
 }
 
-/** The biggest part of a band of the picture that the cover leaves: beside it, or under it. */
-export function roomFor(f: Pick<EndingFrame, 'w' | 'h' | 'cover'>, y0: number, y1: number, want: number): Room {
-  const pad = Math.max(6, 0.02 * Math.min(f.w, f.h))
-  const all: Room = { x: pad, y: y0, w: f.w - 2 * pad, h: y1 - y0 }
-  const c = f.cover
-  if (!c || c.y > y1 || c.y + c.h < y0 || c.w < 8) return all
-  const left = c.x + c.w / 2 > f.w / 2
-  const beside: Room = left ? { ...all, w: c.x - 2 * pad } : { ...all, x: c.x + c.w + pad,
-    w: f.w - c.x - c.w - 2 * pad }
-  const under: Room = { ...all, y: c.y + c.h + pad / 2, h: y1 - c.y - c.h - pad / 2 }
-  // Whichever lets a line this many times as wide as it is tall be the taller.
-  const tall = (r: Room): number => Math.min(r.h, r.w / want)
-  return tall(under) > tall(beside) ? under : beside
+/** The scene's stage from one height to another, a little in from its sides. */
+export function band(f: Pick<EndingFrame, 'w' | 'h' | 'cover'>, y0: number, y1: number): Room {
+  const wide = stageOf(f)
+  const pad = Math.max(6, 0.02 * Math.min(wide, f.h))
+  return { x: pad, y: y0, w: wide - 2 * pad, h: y1 - y0 }
 }
 
 function font(c: C, px: number, stretch: 'condensed' | 'normal' | 'expanded' = 'normal', weight = 900): void {
@@ -128,13 +119,15 @@ const slam = (s: number): { k: number; a: number } => ({ k: s < 0 ? 0 : 1 + 1.1 
   0.07 * Math.exp(-6 * s) * Math.sin(20 * s), a: smooth(s / 0.08) })
 
 export function lossWords(c: C, f: EndingFrame, b: number): void {
-  const { w, h } = f
+  const { h } = f
+  const w = stageOf(f)
   // The picture closes in from its edges.
-  const dark = c.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.3, w / 2, h * 0.5, Math.hypot(w, h) * 0.56)
+  const dark = c.createRadialGradient(f.w / 2, h * 0.46, Math.min(f.w, h) * 0.3, f.w / 2, h * 0.5,
+    Math.hypot(f.w, h) * 0.56)
   dark.addColorStop(0, 'rgba(14,0,2,0)')
   dark.addColorStop(1, `rgba(14,0,2,${(0.5 + 0.1 * Math.exp(-4 * (b % 1))).toFixed(3)})`)
   c.fillStyle = dark
-  c.fillRect(0, 0, w, h)
+  c.fillRect(0, 0, f.w, h)
   const m = Math.min(w, h)
   // HA, HA, HA: off him to either side, clear of his face.
   LOSS.laughs.forEach((at, i) => {
@@ -143,10 +136,10 @@ export function lossWords(c: C, f: EndingFrame, b: number): void {
     const side = i % 2 ? 1 : -1
     const u = 1 - Math.exp(-2.2 * s)
     const px = m * (0.13 + 0.014 * i)
-    const x = clamp(w * (0.5 + side * lerp(0.24, 0.33 + 0.04 * (i % 3), u)), px * 0.95, w - px * 0.95)
-    // Under the corner that is covered, on that side.
-    const cover = f.cover && x + px > f.cover.x && x - px < f.cover.x + f.cover.w ? f.cover.y + f.cover.h : 0
-    const y = Math.max(cover + px * 0.7, h * (0.44 - 0.06 * (i % 3)) - u * h * 0.16)
+    const x = clamp(w * (0.5 + side * lerp(0.24, 0.33 + 0.04 * (i % 3), u)), px * 1.1, w - px * 1.1)
+    // Over the arm he holds out at your face.
+    const from = f.cover && side > 0 ? 0.28 : 0.44
+    const y = Math.max(px * 0.7, h * (from - 0.06 * (i % 3)) - u * h * 0.16)
     c.globalAlpha = 1 - smooth((s - 1.1) / 0.6)
     placed(c, x, y, back(s / 0.3), side * (0.12 + 0.1 * (i % 3)), () => {
       font(c, px, 'expanded')
@@ -159,7 +152,7 @@ export function lossWords(c: C, f: EndingFrame, b: number): void {
   if (b >= LOSS.count && b < LOSS.danceFrom + 0.2) {
     const s = b - LOSS.count
     const go = 1 - smooth((b - LOSS.danceFrom + 0.3) / 0.5)
-    const r = roomFor(f, h * 0.06, h * 0.72, 1.5)
+    const r = band(f, h * 0.06, h * 0.72)
     const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2]
     c.globalAlpha = go
     if (f.streak > 0) {
@@ -217,7 +210,7 @@ export function lossWords(c: C, f: EndingFrame, b: number): void {
     const next = LOSS.taunts[i + 1] ?? LOSS.stamps[0]
     if (b < at || b >= next) return
     const s = b - at
-    const r = roomFor(f, h * 0.04, h * 0.27, 6)
+    const r = band(f, h * 0.04, h * 0.27)
     const t = WORDS.taunts[i]!
     const beat = 1 + 0.045 * Math.exp(-5 * (b % 1))
     placed(c, r.x + r.w / 2, r.y + r.h / 2, slam(s).k * beat, [-0.045, 0.035, -0.06][i]!, () => {
@@ -234,12 +227,8 @@ export function lossWords(c: C, f: EndingFrame, b: number): void {
     if (s < 0 || b > LOSS.last + 0.9) return
     const [x, y, turn, k] = spots[i]!
     const wide = w * k
-    const cover: Box | null = f.cover
-    // Off the face in the corner.
-    const sink = cover && y * h < cover.y + cover.h + h * 0.08 && x * w + wide / 2 > cover.x ? Math.max(0,
-      cover.y + cover.h + h * 0.09 - y * h) : 0
     c.globalAlpha = slam(s).a * (1 - smooth((b - LOSS.last) / 0.3))
-    placed(c, clamp(x * w, wide / 2 + 4, w - wide / 2 - 4), y * h + sink, slam(s).k, turn, () => {
+    placed(c, clamp(x * w, wide / 2 + 4, w - wide / 2 - 4), y * h, slam(s).k, turn, () => {
       const q = fitted(c, WORDS.again, wide * 0.94, h * 0.3, 'expanded')
       cut(c, WORDS.again, q.px, i % 2 ? '#ffffff' : '#ff4a36', i % 2 ? '#c22a1c' : '#6a0d0a')
     })

@@ -137,6 +137,7 @@ export interface ChatState {
   asked: number // how many times chat has asked where he went in the silence under way (silence.ts); 0 while he talks
   rainbowsSeen: string[] // viewers met this run, oldest first, so a name does not come back soon
   asksSeen: string[] // asks used lately
+  donosSeen: string[] // donations' messages sent lately, the newest first
   today: ChatDay
   yesterday: ChatDay | null
 }

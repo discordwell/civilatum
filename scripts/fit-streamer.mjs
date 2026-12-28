@@ -16,11 +16,12 @@ const LEAST = 12
 /** What a terminal shows, by hand: its longest question, its longest wrong turn, a crash; and the lights. */
 const HAND = `
   const T = s.agents.terminals
-  const job = T.find((t) => t.job)?.job
+  const job = T.find((t) => t.job)?.job ?? JSON.parse(sessionStorage.job ?? 'null') // a fixture with nobody at work borrows one
+  sessionStorage.job = JSON.stringify(job)
   const calm = () => { s.lights.on = null; for (const t of T) { t.scene = null; if (t.job) t.job.pass.ask = t.job.pass.turn = null } }
   const work = (t) => (t.job ??= structuredClone(job))
   const ask = (t, command = 'Overwrite CarDrive.server.luau (somebody edited it)') => { work(t).pass.turn = null; t.job.pass.ask = { at: 0, command, risky: false, state: 'asking', waited: 0 } }
-  const turn = (t) => { work(t).pass.ask = null; t.job.pass.turn = { id: 'voices-opera', at: 0, state: 'showing', left: 9 }; t.prompt = { text: 'NO SINGING. TEN LINES. TALKING.', kind: 'steer', rung: 'caps', feature: t.feature, at: 0 } }
+  const turn = (t) => { work(t).pass.ask = null; t.job.pass.turn = { id: 'packing-inventory', at: 0, state: 'showing', left: 9 }; t.prompt = { text: 'NO SINGING. TEN LINES. TALKING.', kind: 'steer', rung: 'caps', feature: t.feature, at: 0 } }
   const light = (feeling) => { s.lights.on = { feeling, cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 } }
   const show = (pane) => { act({ type: 'desk/show', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
   const term = (pane) => { act({ type: 'desk/focus', pane }); act({ type: 'desk/air', pane, zone: 'fill' }) }
@@ -75,6 +76,11 @@ const DESKS = [
   ['lateRun', 'a light with both sides wanted', "layout(2, 'roblox'); ask(T[0]); light('angry')"],
   ['jackpot', 'the jackpot', ''],
   ['playtest', 'a playtest', ''],
+  ['playtest', 'a playtest fills', "act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })"],
+  ['playtest', 'a playtest beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
+  ['lateRun', 'autopilot beside Gacha', "act({ type: 'desk/air', pane: 'roblox', zone: 'left' }); act({ type: 'desk/air', pane: 'gacha', zone: 'right' })"],
+  ['midRun', 'a guest at the door', "act({ type: 'desk/show', pane: 'deadwatch' }); act({ type: 'desk/air', pane: 'deadwatch', zone: 'fill' }); s.clock.sec = 60; s.guests.meter = 100"],
+  ['midRun', 'a guest on call', "s.guests.visit = { guest: 'Potoooooooo', startedAt: s.clock.sec - 30, endsAt: s.clock.sec + 150, hello: true, nextAt: s.clock.sec + 90, open: { id: 1, line: 'Potoooooooo-debug', guest: 'Potoooooooo', at: s.clock.sec, until: s.clock.sec + 20 }, answered: 0, misread: 0, missed: 0 }"],
   ['defeat', 'a light', "act({ type: 'desk/show', pane: 'deadwatch' }); s.lights.on = { feeling: 'angry', cue: 'defeat', at: s.clock.sec, until: s.clock.sec + 15, face: 'none', rightSec: 0, judgedSec: 0 }"],
   ['fresh', 'setting up', ''],
   ['summary', 'the night', ''],
@@ -146,7 +152,7 @@ function look(least) {
     if (over > 2) say(el, `a question cut by ${Math.round(over)} px`)
   }
   // Your face, but for the air beside its shoulders, lies over nothing the hands are at, and over no button of a build.
-  // With nobody in the chair the corner is free.
+  // An empty chair covers nothing.
   const you = document.querySelector('.sm-stream > .sm-you')?.getBoundingClientRect()
   if (you && state.senses.expr !== 'away')
     for (const el of document.querySelectorAll('.sm-part.focus :is(.tm-card, .tm-foot, .tm-job, .gg-ctl), .rb-dock, .rb-controls button, .sm-mood.worn')) {

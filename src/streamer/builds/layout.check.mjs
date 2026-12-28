@@ -1,47 +1,39 @@
 // The builds' HUD at the Roblox window's on-stream size, checked in headless Chrome: every run of text a player reads
 // is set at the HUD's smallest size or more (12 px at 590x400, 3% of the window's height, BuildView.css --u), no two
-// HUD blocks overlap, no text runs off the panel it is written on, nothing sits past the window's edge or
-// in the strip a window keeps for its own controls (floor=38, the Roblox window's Report a bug and Stop), and every panel
-// the bug check counts as cover (data-cover) is opaque.
-// Each case opens the part page, lets the bot play (or scripts a moment: packing, a pause just after a toast), and
-// samples the HUD every 100 ms. Exits 1 on a failure.
+// HUD blocks overlap, no text runs off the panel it is written on, nothing sits under your face in the bottom right corner, past
+// the window's edge or in the strip a window keeps for its own controls (floor=72, the Roblox window's Report a bug), and every
+// panel the bug check counts as cover (data-cover) is opaque.
+// Each case opens the part page, lets the bot play (but for the packing), and samples the HUD every 100 ms. Exits 1 on a failure.
 //
 //   npx vite --port 5446 &
-//   node src/streamer/builds/layout.check.mjs http://localhost:5446/ [590x400] [case-filter]
+//   node src/streamer/builds/layout.check.mjs http://localhost:5446/ [1054x593] [case-filter]
 import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5446/'
-const [W, H] = (process.argv[3] ?? '590x400').split('x').map(Number)
+const [W, H] = (process.argv[3] ?? '1054x593').split('x').map(Number)
 const only = process.argv[4] ?? ''
+/** What your face has of the bottom right corner, in a window as tall as the stream (ui/desk/stream.ts roomIn). */
+const FACE = { w: Math.round(0.378 * H), h: Math.round(0.467 * H) }
 const MIN_PX = Math.min(18, Math.max(12, 0.03 * H))
 
-// The HUD's blocks: each is one thing to read, and no two may overlap. A block may hold another (Last Exit's clock sits
-// in its distance block). The HONK and WOOF bubble is not one: it rides on the car, which goes wherever it is driven,
-// under the HUD; it is checked for size and the window's edge like all text.
+// The HUD's blocks: each is one thing to read, and no two may overlap. The HONK and WOOF bubble is not one: it rides on the car, which goes wherever it is driven,
+// under the HUD and your face; it is checked for size and the window's edge like all text.
 const BLOCKS = [
   '.bv-debug',
   '.bv-rally',
   '.bv-stunt-score',
-  '.bv-stunt-time',
   '.bv-stunt-combo',
   '.bv-trick',
   '.bv-trail',
   '.bv-trail-supplies',
-  '.bv-faces',
+  '.bv-climb',
   '.bv-exit-dist',
   '.bv-rearcam',
   '.bv-exit-gauges',
   '.bv-exit-family',
   '.bv-left',
   '.bv-toasts > div',
-  '.bv-subtitle',
   '.bv-card',
-  '.bv-pause h2',
-  '.bv-pause p',
-  '.bv-stuck',
-  '.bv-title h1',
-  '.bv-title p',
-  '.bv-title-go',
   '.bv-pack',
   '.bv-over',
 ]
@@ -49,32 +41,29 @@ const BLOCKS = [
 /** The blocks drawn as a panel with its own backing, whose text must stay on the panel. */
 const PANELS = ['.bv-trail', '.bv-trail-supplies', '.bv-exit-gauges', '.bv-card', '.bv-pack', '.bv-over', '.bv-left']
 
-/** Each case: a query, how long to sample, and what to do first. */
+/** Each case: a query, and how long to sample. */
 const CASES = [
-  { name: 'car game, all bugs', q: 'tier=1&bugs=all&bot=1', secs: 20 },
-  { name: 'cone rally, all bugs', q: 'tier=2&bugs=all&bot=1', secs: 25 },
-  { name: 'cone rally, clean', q: 'tier=2&bot=1', secs: 25 },
-  { name: 'flip lot, all bugs', q: 'tier=3&bugs=all&bot=1', secs: 40 },
-  { name: 'flip lot, score bugs', q: 'tier=3&bugs=scoreNegative,everythingKickflip&bot=1', secs: 40 },
-  { name: 'flip lot, clean', q: 'tier=3&bot=1', secs: 30 },
-  { name: 'trail west, all bugs', q: 'tier=4&bugs=all&bot=1', secs: 40 },
-  { name: 'trail west, cards and dog', q: 'tier=4&bugs=stopEverySecond,dogDriving,grandmaRoof&bot=1', secs: 40 },
-  { name: 'trail west, clean', q: 'tier=4&bot=1', secs: 40 },
+  { name: 'trail west, all bugs', q: 'tier=trailWest&bugs=all&bot=1', secs: 40 },
+  { name: 'trail west, clean', q: 'tier=trailWest&bot=1', secs: 40 },
   // The bot files the stop card that keeps coming back, and the playtest's clock says the test is done.
-  { name: 'trail west, a filed stop card holds the car', q: 'tier=4&bugs=stopEverySecond&bot=1', secs: 40 },
-  { name: 'last exit beta, packing', q: 'tier=5', secs: 4 },
-  // The Roblox window during a playtest keeps 38 px along its bottom for its buttons (roblox.css).
-  { name: 'last exit beta, packing over the window buttons', q: 'tier=5&floor=38', secs: 4 },
-  { name: 'last exit beta, driving over the window buttons', q: 'tier=5&bot=1&floor=38', secs: 20 },
-  { name: 'trail west, over the window buttons', q: 'tier=4&bot=1&floor=38', secs: 20 },
-  { name: 'last exit beta, all bugs', q: 'tier=5&bugs=all&bot=1', secs: 40 },
-  { name: 'last exit, title', q: 'tier=6', secs: 3 },
-  { name: 'last exit, all bugs', q: 'tier=6&bugs=all&bot=1', secs: 40 },
+  { name: 'trail west, a filed stop card holds the car', q: 'tier=trailWest&bugs=stopEverySecond&bot=1', secs: 40 },
+  // The Roblox window during a playtest keeps 66 px along its bottom for its buttons (roblox.css).
+  { name: 'trail west, over the window buttons', q: 'tier=trailWest&bot=1&floor=72', secs: 20 },
+  { name: 'car game, all bugs', q: 'tier=carGame&bugs=all&bot=1', secs: 20 },
+  { name: 'cone rally, all bugs', q: 'tier=coneRally&bugs=all&bot=1', secs: 25 },
+  { name: 'cone rally, clean', q: 'tier=coneRally&bot=1', secs: 25 },
+  { name: 'flip lot, all bugs', q: 'tier=flipLot&bugs=all&bot=1', secs: 40 },
+  { name: 'flip lot, score bugs', q: 'tier=flipLot&bugs=scoreNegative,everythingKickflip&bot=1', secs: 40 },
+  { name: 'flip lot, clean', q: 'tier=flipLot&bot=1', secs: 30 },
+  { name: 'last exit, packing', q: 'tier=lastExit', secs: 4 },
+  { name: 'last exit, packing over the window buttons', q: 'tier=lastExit&floor=72', secs: 4 },
+  { name: 'last exit, driving over the window buttons', q: 'tier=lastExit&bot=1&floor=72', secs: 20 },
+  { name: 'last exit, all bugs', q: 'tier=lastExit&bugs=all&bot=1', secs: 40 },
+  { name: 'last exit, cards and dog', q: 'tier=lastExit&bugs=stopEverySecond,dogDriving,grandmaRoof&bot=1', secs: 40 },
   // On past the safe zone, where the playtest's clock says the stamps are kept and when the test ends.
-  { name: 'last exit, clean', q: 'tier=6&bot=1', secs: 100 },
-  { name: 'last exit, cards and voices', q: 'tier=6&bugs=voiceLoop,stopEverySecond,grandmaRoof&bot=1', secs: 50 },
-  { name: 'last exit, paused after a toast', q: 'tier=6', secs: 3, pause: true },
-  { name: 'last exit, softlocked', q: 'tier=6&bugs=pauseSoftlock', secs: 3, pause: 'twice' },
+  { name: 'last exit, clean', q: 'tier=lastExit&bot=1', secs: 100 },
+  { name: 'big cheese, all bugs', q: 'tier=bigCheeseBeta&bugs=all&bot=1&floor=72', secs: 40 },
+  { name: 'big cheese, clean', q: 'tier=bigCheese&bot=1', secs: 100 },
 ]
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -85,29 +74,13 @@ async function runCase(c) {
   const page = await browser.newPage({ viewport: { width: Math.max(1100, W + 400), height: Math.max(700, H + 200) } })
   page.on('pageerror', (e) => errors.push(`${c.name}: ${e}`))
   await page.goto(`${base}?game=streamer&only=builds&seed=7&w=${W}&h=${H}&${c.q}`)
+  await page.addStyleTag({ content: `.bv { --face-r: ${FACE.w}px; --face-rh: ${FACE.h}px }` })
   await page.waitForFunction(() => window.__builds?.state())
-  if (c.pause) {
-    // By keys: past the title, pack nothing, and pause while the drive's first toast ("No gas cans packed. Bold.") is
-    // up.
-    await page.evaluate(() => document.activeElement?.blur())
-    await page.keyboard.press('Enter')
-    await page.waitForFunction(() => window.__builds.state().phase === 'pack')
-    await page.keyboard.press('Enter')
-    await page.waitForFunction(() => {
-      const s = window.__builds.state()
-      return s.phase === 'drive' && s.t - s.driveStart > 0.3
-    })
-    await page.keyboard.press('p')
-    if (c.pause === 'twice') {
-      await page.waitForTimeout(500)
-      await page.keyboard.press('p')
-    }
-  }
   const seen = new Map()
   const t0 = Date.now()
   while (Date.now() - t0 < c.secs * 1000) {
     const r = await page.evaluate(
-      ({ BLOCKS, PANELS, MIN_PX }) => {
+      ({ BLOCKS, PANELS, FACE, MIN_PX }) => {
         const win = document.querySelector('.bv').getBoundingClientRect()
         const floor = parseFloat(getComputedStyle(document.querySelector('.bv')).getPropertyValue('--floor')) || 0
         const problems = []
@@ -132,6 +105,7 @@ async function runCase(c) {
           if (px < MIN_PX - 0.05) problems.push(`small: "${text}" ${px.toFixed(1)} px`)
           const x = b.left - win.left
           const y = b.top - win.top
+          if (x + b.width > win.width - FACE.w && y + b.height > win.height - FACE.h && !el.closest('.bv-honk')) problems.push(`under your face: "${text}"`)
           if (x < -1 || y < -1 || x + b.width > win.width + 1 || y + b.height > win.height + 1) problems.push(`clipped: "${text}"`)
           if (floor > 0 && y + b.height > win.height - floor + 1) problems.push(`in the floor: "${text}"`)
           // Across, inside the panel it is written on: the packing panel's key hints ran past its right edge
@@ -174,7 +148,7 @@ async function runCase(c) {
         if (s.phase === 'over') return { problems: [], t: s.t, over: true }
         return { problems, t: s.t, over: false }
       },
-      { BLOCKS, PANELS, MIN_PX },
+      { BLOCKS, PANELS, FACE, MIN_PX },
     )
     for (const p of r.problems) if (!seen.has(p)) seen.set(p, r.t.toFixed(1))
     if (r.over) break

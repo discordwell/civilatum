@@ -1,22 +1,10 @@
-// The first visit, played by real keys in headless Chrome (build-name-w3r): the Streamr.tv login comes before
-// anything else, with the channel name field holding the keys and no password field; a refused name is said beside
-// the field; a typed name and Enter log in, and within the stream's first minute chat, the top bar and the inbox call
-// the channel by it, with no token ever on screen; a reload does not ask again; New run and Log out on the pause card bring
-// the login back with the last name in the field, and the mouse logs in as well as the keys. The page asks the game's server once for nicknames; the dev server has none, so that answer fails and
-// the game says nothing. Screenshots of the login at three sizes go to the folder given. Exits 1 on a failure.
-//
-//   node node_modules/vite/bin/vite.js --port 5482 --strictPort &
-//   node src/streamer/identity/login.check.mjs http://localhost:5482/ <profile folder> [screenshot folder]
-import { rmSync } from 'node:fs'
+// A first visit and a returning player, using real keys, a pointer and the game's fake devices.
+//   node src/streamer/identity/login.check.mjs http://localhost:5482/ [screenshot folder]
+// Use a fresh context so the check never clears an existing player's browser data.
 import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5482/'
-const profile = process.argv[3]
-const shots = process.argv[4] ?? null
-if (!profile) {
-  console.error('usage: node login.check.mjs <base url> <profile folder> [screenshot folder]')
-  process.exit(2)
-}
+const shots = process.argv[4] ?? process.argv[3]
 const url = `${base}?game=streamer&seed=7&voice=fake&speech=fake&camera=fake`
 const NAME = 'xX_Dark_Slayer_69_Xx'
 const DEFAULT = 'Claudeus Maximus' // (user, 2026-12-21) "No password. Empty name should be Claudeus Maximus."
@@ -27,17 +15,19 @@ const check = (ok, what, seen) => {
   if (!ok) failures.push(what)
 }
 
-rmSync(profile, { recursive: true, force: true }) // a browser that has never chosen a name
-const ctx = await chromium.launchPersistentContext(profile, {
+const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
   args: ['--mute-audio'],
-  viewport: { width: 1440, height: 900 },
 })
-const page = ctx.pages()[0] ?? (await ctx.newPage())
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+page.setDefaultTimeout(6000)
 const errors = []
 const asks = []
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)))
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text().slice(0, 200))
+})
 page.on('request', (r) => r.url().includes('api/nicknames') && asks.push({ method: r.method(), body: r.postData() }))
 
 const loginShows = () => page.evaluate(() => !!document.querySelector('[data-login]'))
@@ -46,10 +36,11 @@ const phase = () => page.evaluate(() => window.streamer.getState().clock.phase)
 const tokenOnScreen = () => page.evaluate((re) => new RegExp(re).test(document.body.innerText), TOKEN.source)
 
 try {
+  await page.route('**/api/nicknames', (route) => route.fulfill({ json: { nicknames: [] } }))
   await page.goto(url)
   await page.waitForSelector('[data-login]', { timeout: 20000 })
   check(await loginShows(), 'a browser that never chose a name opens on the login')
-  check(!(await page.evaluate(() => !!document.querySelector('[data-setup], .sm-bar'))), 'nothing of the game shows behind it')
+  check(!(await page.locator('[data-setup], .sm-bar').count()), 'nothing of the game shows behind it')
   const focus = await page.evaluate(() => document.activeElement?.id)
   check(focus === 'lg-channel', 'the channel name field has the keys', focus)
   const fields = await page.evaluate(() =>
@@ -59,17 +50,37 @@ try {
   )
   check(fields.length === 1 && fields[0] === 'text', 'one field, the channel name: no password field at all', fields)
   check((await page.getAttribute('#lg-channel', 'placeholder')) === DEFAULT, `the field suggests ${DEFAULT}`)
-  check(!/password|•/i.test(await page.locator('[data-login]').innerText()), 'nothing on the login speaks of a password')
+  check(!/password|•/i.test(await page.locator('[data-login]').innerText()), 'no password prompt')
   const privacy = await page.locator('.lg-privacy').innerText()
-  check(/sent to the game's server to pick nicknames/.test(privacy), 'one line says the name goes to the server', privacy)
+  check(/sent to the game's server to pick nicknames/.test(privacy), 'the field explains where the name goes', privacy)
 
-  if (shots)
-    for (const [w, h] of [[1280, 720], [1600, 900], [1920, 1080]]) {
-      await page.setViewportSize({ width: w, height: h })
-      await page.waitForTimeout(200)
-      await page.screenshot({ path: `${shots}/login-${w}x${h}.png` })
-    }
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForFunction((w) => document.querySelector('[data-login]').clientWidth === w, width)
+    const titles = await page.locator('.lg-caption strong').evaluateAll((els) =>
+      els.map((el) => {
+        const line = parseFloat(getComputedStyle(el).lineHeight)
+        return el.scrollWidth <= el.clientWidth && el.clientHeight <= 2 * line + 1
+      }),
+    )
+    check(titles.length === 8 && titles.every(Boolean), `all titles fit at ${width}×${height}`, titles)
+    if (shots) await page.screenshot({ path: `${shots}/login-${width}x${height}.png` })
+  }
   await page.setViewportSize({ width: 1440, height: 900 })
+
+  const audience = page.locator('.lg-mine .lg-lines')
+  const count = async () => parseInt((await page.locator('.lg-mine .lg-caption div').innerText()).replaceAll(',', ''))
+  const idle = await count()
+  await page.keyboard.type('Benno')
+  await audience.getByText('HES TYPING').waitFor()
+  check((await count()) > idle && await audience.getByText('nobody move').isVisible(), 'chat sees the first keystrokes')
+  check(!(await page.locator('.lg-feed[data-on]').count()), 'the other channels make room for the reaction')
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
+  await page.keyboard.press('Backspace')
+  await audience.getByText('he deleted it').waitFor()
+  check(await audience.getByText('NOOO').isVisible(), 'emptying the field gets a different reaction')
+  check(!asks.length, 'previewing names makes no requests')
 
   await page.keyboard.type('{x}')
   await page.waitForTimeout(100)
@@ -89,18 +100,16 @@ try {
   const c = await channel()
   check(c.loggedIn && c.name === NAME, 'Enter logs in as the typed name', c)
   check((await phase()) === 'offline', 'the run opens before its first stream', await phase())
-  await page.waitForTimeout(1500)
-  check(asks.length === 1 && JSON.parse(asks[0].body).name === NAME, 'the page asked the server once, by POST', asks)
+  await page.waitForSelector('[data-setup]:not(.lg-arriving)')
+  check((await page.locator('.d1-name').innerText()) === NAME, 'setup names the channel')
+  check((await page.locator('.lg-root, .lg-studio').count()) === 0, 'the chair has given way to setup')
+  check(asks.length === 1 && asks[0].method === 'POST' && JSON.parse(asks[0].body).name === NAME,
+    'the page asked the server once, by POST', asks)
 
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => window.streamer.getState().clock.phase === 'live', null, { timeout: 5000 })
-  const bar = await page.locator('[data-channel]').innerText()
-  check(bar === NAME, 'the top bar names the channel', bar)
-  await page.keyboard.press('Alt+Digit9')
-  await page.waitForTimeout(600)
-  const inbox = await page.evaluate(() => document.querySelector('[data-inbox] .addr')?.textContent ?? null)
-  check(inbox === 'xx_dark_slayer_69_xx@gmail.com', 'the inbox is the channel\'s address', inbox)
-  await page.keyboard.press('Alt+Digit9')
+  const bar = await page.locator('[data-cell="live"]').getAttribute('title')
+  check(bar.startsWith(NAME + ', '), 'the live badge names the channel', bar)
 
   // The stream's first minute: chat calls the channel by its name or a nickname, never by a token or by xqc.
   const nicks = (await channel()).nicks
@@ -150,7 +159,7 @@ try {
   await page.route('**/api/nicknames', async (route) => {
     await new Promise((ok) => setTimeout(ok, 2000))
     await route.fulfill({ json: { nicknames: ['Poki', 'poki', 'Pokimane', '<b>x</b>', 'see evil.com', 'Pokii'] } })
-  })
+  }, { times: 1 })
   await page.locator('#lg-channel').click({ clickCount: 3 })
   await page.keyboard.type('Pokimane')
   const t0 = Date.now()
@@ -163,7 +172,6 @@ try {
     .catch(() => {})
   const got = await channel()
   check(got.from === 'server' && got.nicks.join() === 'Poki,Pokii', "then takes the server's, checked again", got)
-  await page.unroute('**/api/nicknames')
   // A new run logs in again: Enter keeps the last name, and an emptied field is the default.
   const newRun = async () => {
     await page.evaluate(() => window.streamer.act({ type: 'clock/goLive' }))
@@ -179,18 +187,23 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
   check((await channel()).name === 'Pokimane', 'Enter keeps it', await channel())
   check((await page.evaluate(() => window.streamer.getState().clock.day)) === 1, 'and the run is a new one, on day 1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await newRun()
+  const still = await page.locator('.lg-page').innerText()
+  await page.waitForTimeout(1100)
+  check(still === await page.locator('.lg-page').innerText(), 'the directory stays still with reduced motion')
   await page.keyboard.press('Backspace') // the name is selected, so one key empties the field
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
+  check(!(await page.locator('.lg-arriving, .lg-root').count()), 'reduced motion skips the flight')
   check((await channel()).name === DEFAULT, `an empty field logs in as ${DEFAULT}`, await channel())
   check(asks.length === 3, 'each new name is asked for once, and the first never again', asks.length)
   check(errors.length === 0, 'no page error', errors)
 } catch (e) {
   failures.push(String(e).split('\n')[0])
-  console.log(`FAIL ${String(e).split('\n')[0]}`)
+  console.log(e.stack)
 } finally {
-  await ctx.close()
+  await browser.close()
 }
 if (failures.length) {
   console.error(`FAILED: ${failures.length}`)

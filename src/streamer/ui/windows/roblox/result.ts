@@ -1,10 +1,10 @@
 // What the Roblox window says of a playtest: before it, the goal and what it stamps, and whether the stream has time
 // for it; after it, why its drive ended, in the engine's own end reason and numbers, and, when it stamped nothing, what
 // would stamp or why nothing can yet. Pure, so each line is a test.
-import { BUGS, FEATURES, buildOfTier, carHolders, mostTest } from '../../../builds'
+import { BUGS, FEATURES, buildOfTier, carHolders, isMouse, longestTest } from '../../../builds'
 import type { BugId, BuildConfig, FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
-import { bugsOf, complete } from '../../../sim/systems/build'
+import { bugsOf, complete, gone } from '../../../sim/systems/build'
 import type { TestResult } from '../../../sim/systems/build/types'
 import { CLOCK } from '../../../sim/systems/clock'
 import type { GameState } from '../../../sim/types'
@@ -30,34 +30,41 @@ function names(fs: readonly FeatureId[]): string {
 
 /** Why the playtest ended, in one line. */
 export function whyLine(r: TestResult): string {
-  const goal = buildOfTier(r.tier).goal
+  const cfg = buildOfTier(r.tier)
+  const goal = cfg.goal
   const v = {
     sec: secs(r.seconds),
     have: num(r.progress.have),
     need: num(r.progress.need),
     distance: num(r.distance),
+    n: r.falls,
+    m: r.longestFall,
     // Curly quotes, as the line before Play has them (verify-playtest-w3k-r2: "Pausing locks the game held the car").
     bug: r.heldBy ? `“${BUGS[r.heldBy].name}”` : 'A filed bug',
   }
   if (goal.kind === 'none') return T.empty
   if (r.ended === 'stream') return fill(T.stream, v)
+  const off = isMouse(cfg) ? T.tumbles : T.falls
+  const falls = r.falls <= 0 ? '' : ` ${fill(r.falls === 1 ? off.one : off.more, v)}`
   if (r.goalReached) {
     const at = { ...v, sec: secs(r.goalSec ?? r.seconds) }
-    return fill(T.goal[goal.kind], at) + fill(T.then[r.ended], v)
+    return fill(T.goal[goal.kind], at) + fill(T.then[r.ended], v) + (isMouse(cfg) ? falls : '')
   }
-  const line = fill(T[r.ended === 'goal' ? 'time' : r.ended], { ...v, progress: fill(T.progress[goal.kind], v) })
-  if (r.falls <= 0) return line
-  return `${line} ${r.falls === 1 ? T.falls.one : fill(T.falls.more, { n: r.falls })}`
+  return fill(T[r.ended === 'goal' ? 'time' : r.ended], { ...v, progress: fill(T.progress[goal.kind], v) }) + falls
 }
 
 /**
  * When the playtest stamped nothing, what would: the goal to reach and the features it stamps (complete, unstamped, no
- * filed bug on them, as the sim stamps them), or why none can yet. Null when it stamped something.
+ * filed bug on them, as the sim stamps them), or why none can yet; with a newer build out, the next test is that one's.
+ * Null when it stamped something.
  */
 export function nextLine(r: TestResult, s: GameState): string | null {
   if (r.stamped.length > 0) return null
   const cfg = buildOfTier(r.tier)
   if (cfg.goal.kind === 'none') return null
+  // A new build came out during the test: this one's goal is not there to reach any more.
+  const now = buildOfTier(s.build.tier)
+  if (now.tier !== cfg.tier) return fill(gone(s, cfg.features[0]!) ? T.gone : T.newer, { build: now.title })
   const open = cfg.features.filter((f) => !s.build.features[f].stamped)
   if (open.length === 0) return fill(T.allStamped, { build: cfg.title })
   // A bug that holds the car for good keeps every goal out of reach until it is fixed.
@@ -103,12 +110,12 @@ export function goalLine(s: GameState): string | null {
 }
 
 /**
- * When the stream has less left than this build's longest playtest, pauses included: the one line that says so. Play
+ * When the stream has less left than this build's longest playtest: the one line that says so. Play
  * still starts the test, and what it has earned when the stream ends is kept.
  */
 export function lateLine(s: GameState): string | null {
   const left = Math.ceil(CLOCK.liveSec - s.clock.sec)
-  const needs = mostTest(s.build.tier)
+  const needs = longestTest(s.build.tier)
   return left < needs ? fill(T.late, { left, needs }) : null
 }
 

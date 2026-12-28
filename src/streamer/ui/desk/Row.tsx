@@ -3,9 +3,10 @@
 // fold into small squares. The mail opens here as a letter, one at a time. A tall window has room for more lines of places.
 import { useEffect } from 'react'
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
+import { MOUSE_FEATURES, TIERS } from '../../builds'
 import { INBOX_TEXT } from '../../content/mail'
 import { dayOne } from '../../sim/dayOne'
-import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
+import { TOTAL_POINTS, publishable, unstamped } from '../../sim/systems/build'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { isGamePane, letterOpen, rowOf } from '../../sim/systems/desk'
 import type { PaneId, TermId } from '../../sim/systems/desk/types'
@@ -39,7 +40,25 @@ function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
     return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 && !breaksDeal(s, pane) ? <small>Chat misses it</small> : null
   if (pane === 'roblox') {
     if (publishable(s)) return <small className="good">Ship it</small>
-    return <i className="sm-made" style={{ '--f': (s.build.points / TOTAL_POINTS).toFixed(3) } as CSSProperties} title={`${Math.floor((100 * s.build.points) / TOTAL_POINTS)}% built`} />
+    const b = s.build
+    const next = TIERS[b.tier + 1]
+    // What is left of the published game: its points first, and from its last builds on the stamps.
+    const all = MOUSE_FEATURES.length
+    const stamped = all - unstamped(s).length
+    const unseen = b.tier > 0 && !b.played.includes(b.tier)
+    return (
+      <>
+        {unseen && <em>NEW</em>}
+        {(stamped > 0 || b.tier >= TIERS.length - 2) && <small title={`${stamped} of ${all} features have a clean playtest`}>{`✓ ${stamped}/${all}`}</small>}
+        {next && !unseen && (
+          <i
+            className="sm-made"
+            style={{ '--f': (b.points / TOTAL_POINTS).toFixed(3) } as CSSProperties}
+            title={`${Math.floor((100 * b.points) / TOTAL_POINTS)}% built. Next: ${next.title}`}
+          />
+        )}
+      </>
+    )
   }
   if (pane === 'inbox') {
     const m = waitingList(s)[0]

@@ -1,0 +1,181 @@
+import { atIn, box, hex, WORLD, type Frame, type Sink } from '../../deadwatch/ending/mesh'
+import { at, block, blue, face, gold, ink, lathe, line, metal, oak, orange, pink, puff, red, sides,
+  tau, teal, tri, violet, wheat, white } from './kit'
+import { carWheels } from './road'
+
+export function suitcase(s: Sink, f = WORLD, model = 0) {
+  const [w, h, d] = [[0.89, 0.548, 0.366], [0.61, 0.744, 0.32], [0.99, 0.39, 0.41]][model]
+  block(s, at(f, [0, h, 0]), [w, h, d], [red, teal, violet][model], 0.146)
+  for (const side of sides) {
+    const x = side * w * 0.605
+    box(s, at(f, [x, h, 0]), [0.072, h + 0.013, d + 0.013], ink)
+    box(s, at(f, [x, h * 1.36, d + 0.026]), [0.093, 0.08, 0.026], gold)
+    box(s, at(f, [0.196 * side, h * 2 + 0.096, 0]), [0.046, 0.106, 0.06], ink)
+  }
+  box(s, at(f, [0, h * 2 + 0.21, 0]), [0.242, 0.056, 0.066], ink)
+  box(s, at(f, [0, h * 1.16, d], 0, 0, -0.25), [0.19, 0.127, 0.016], white)
+  const label = at(f, [0, h * 1.16, d + 0.02], 0, 0, -0.25)
+  const point = (x: number, y: number) => atIn(label, [x, y, 0])
+  s.quad(point(-0.135, -0.047), point(0.135, -0.047), point(0.135, 0.047), point(-0.135, 0.047), f.z, blue, 0)
+}
+
+export function tent(s: Sink, f = WORLD) {
+  const point = (x: number, y: number, z: number) => atIn(f, [x, y, z])
+  for (const k of sides) {
+    const z = 1.63 * k
+    const peak = point(0, 2.31, z)
+    tri(s, point(-1.87, 0, z), peak, point(1.87, 0, z), f.z, gold)
+    face(s, point(0, 2.31, -z), point(0, 2.31, z), point(1.87 * k, 0, z), point(1.87 * k, 0, -z), orange)
+    for (const sign of sides)
+      line(s, f, [-1.846 * sign, 0, z + k * 0.015], [0.236 * sign, 2.61, z + k * 0.015], 0.058, white, 4)
+    tri(s, point(0, 1.74, 1.65), point(k * 1.04, 0, 1.65), point(k * 1.48, 0.22, 1.92), f.z, teal)
+  }
+  tri(s, point(-1.06, 0, 1.642), point(0, 1.74, 1.642), point(1.06, 0, 1.642), f.z, ink)
+  box(s, at(f, [0, 0.057, 0]), [1.9, 0.057, 1.66], teal)
+}
+
+export function deckChair(s: Sink, f = WORLD, model = 0) {
+  for (const side of sides) {
+    const z = side * 0.667
+    line(s, f, [-0.96, 2.19, z], [0.83, 0.022, z], 0.066, oak, 5)
+    line(s, f, [-0.91, 0.03, z], [0.936, 1.06, z], 0.067, wheat, 5)
+    line(s, f, [0.12, 0.897, z], [0.51, 0.296, z], 0.042, ink, 4)
+  }
+  for (let j = 0; j < 7; j++) {
+    const stripe = j % 2 ? white : [red, blue][model]
+    const a = (j - 3.5) * 0.19, b = a + 0.19
+    const p = (x: number, y: number, z: number) => atIn(f, [x, y, z])
+    face(s, p(-0.91, 2.14, b), p(-0.21, 0.79, b), p(-0.21, 0.79, a), p(-0.91, 2.14, a), stripe)
+    face(s, p(-0.21, 0.79, b), p(0.93, 1.06, b), p(0.93, 1.06, a), p(-0.21, 0.79, a), stripe)
+  }
+}
+
+export function mattress(s: Sink, f = WORLD, squash = 0) {
+  const h = 0.54 - 0.336 * squash, w = 2.11 + 0.21 * squash, d = 1.41 + 0.14 * squash
+  const g = at(f, [0, h, 0])
+  block(s, g, [w, h, d], hex(0xffe0c4), h * 0.61)
+  for (const sign of sides) {
+    block(s, at(g, [0, sign * h * 0.67, 0]), [w, 0.05, d], pink)
+    for (const x of [-1.42, -0.48, 0.48, 1.42])
+      lathe(s, at(g, [x, h, sign * 0.56]), [[0, 0.128], [0.03, 0.087]], pink, 8, 0, 'top')
+    box(s, at(g, [0, 0, d * sign]), [0.355, 0.09, 0.052], pink)
+  }
+  block(s, at(g, [w, 0, 0.68], 0, 0, -0.23), [0.31, 0.02, 0.2], white)
+  for (let i = 0; i < 3; i++) box(s, at(g, [w + 0.12 + i * 0.05, -0.004 - i * 0.012, 0.68]),
+    [0.014, 0.011, 0.12], ink)
+}
+
+// The steering wheel goes with the dog. Both live in the far half of the cabin.
+export function dog(s: Sink, f = WORLD, look = 0) {
+  const fur = hex(0xcb682a)
+  puff(s, at(f, [0, 0.56, 0]), [0.52, 0.657, 0.46], fur, 10)
+  lathe(s, at(f, [0, 0.793, 0]), [[0, 0.484], [0.171, 0.45]], red, 10)
+  const head = at(f, [0.1, 1.4, 0], -0.47 - 2.03 * look, 0.32 * look)
+  puff(s, head, [0.642, 0.619, 0.67], fur, 14)
+  for (const side of sides) {
+    puff(s, at(head, [-0.25, -0.08, side * 0.59], 0, -side * 0.28, -0.29),
+      [0.263, 0.566, 0.195], oak, 10)
+    const eye = at(head, [0.53, 0.115, side * 0.304], -0.61 * side)
+    puff(s, eye, [0.068, 0.128, 0.084], ink)
+    puff(s, at(eye, [0.057, 0.051, 0.01]), [0.02, 0.03, 0.028], white, 5, 3)
+    puff(s, at(head, [0.565, -0.171, side * 0.145]), [0.324, 0.224, 0.234], white)
+    line(s, f, [0.21, 0.64, side * 0.36], [1.072, 0.694, side * 0.423], 0.13, fur)
+    puff(s, at(f, [1.072, 0.694, side * 0.423]), [0.173, 0.142, 0.145], white)
+  }
+  puff(s, at(head, [0.731, -0.355, 0]), [0.135, 0.212, 0.14], pink)
+  puff(s, at(head, [0.858, -0.04, 0]), [0.139, 0.13, 0.21], ink, 10, 1)
+  const steering = at(f, [1.023, 0.55, 0], 0, 0, -2.29)
+  lathe(s, steering, [[-0.056, 0.52], [0.056, 0.52], [0.056, 0.416], [-0.056, 0.416]], ink, 14, 0, 'loop')
+  box(s, steering, [0.061, 0.06, 0.46], ink)
+  box(s, at(steering, [-0.26, 0, 0]), [0.238, 0.06, 0.056], ink)
+  lathe(s, steering, [[-0.11, 0.155], [0.15, 0.155], [0.8, 0.085]], ink, 8)
+}
+
+// Seat 0.9 above f.o. Knees hang over the roof edge. To throw, both hands go from a low scoop to over her head.
+export function grandma(s: Sink, f = WORLD, wave = 0.65, lift = 0, toss = 0) {
+  const skin = hex(0xffb483), silver = hex(0xcfd5f1)
+  const g = at(f, [0, 0.9, 0], 0.25)
+  const body = at(g, [0, 0.25, 0], 0, 0.16 - 0.47 * toss - 0.18 * lift)
+  lathe(s, body, [[-0.23, 0.56, pink], [-0.12, 0.62], [0.72, 0.453], [0.91, 0.265]], violet)
+  const head = at(body, [0, 1.55, 0.03], 0, -0.08, 0.094)
+  puff(s, at(head, [0, 0.16, -0.13]), [0.774, 0.719, 0.692], silver, 12)
+  puff(s, at(head, [0, 0.886, -0.32]), [0.388, 0.37, 0.39], silver, 10)
+  lathe(s, at(head, [0, 0.745, -0.32]), [[0, 0.39], [0.105, 0.39]], pink, 10)
+  puff(s, head, [0.686, 0.672, 0.666], skin, 14)
+  for (const side of sides) {
+    puff(s, at(head, [0.36 * side, 0.54, 0.318], 0, 0, -side * 0.47), [0.424, 0.215, 0.29], silver, 10)
+    puff(s, at(head, [0.64 * side, -0.18, 0.01]), [0.123, 0.161, 0.106], skin)
+    puff(s, at(head, [0.684 * side, -0.32, 0.068]), [0.083, 0.125, 0.085], gold, 6, 1)
+    const eye = at(head, [0.302 * side, 0, 0.605], 0.36 * side)
+    lathe(s, at(eye, [0, 0, 0.041], 0, tau / 4),
+      [[-0.05, 0.277], [0.056, 0.277], [0.056, 0.213], [-0.05, 0.213]], ink, 14, 0, 'loop')
+    puff(s, eye, [0.076, 0.112, 0.072], ink)
+    puff(s, at(eye, [side * 0.092, -0.238, -0.084]), [0.154, 0.093, 0.058], pink)
+    const arm = at(body, [side * 0.36, 0.655, 0], 0, 0.37 + 0.81 * Math.sin(toss * Math.PI),
+      -side * ((side < 0 ? 2.34 - 1.87 * wave : 2.48) * (1 - toss) + 0.31 * toss))
+    puff(s, at(arm, [0, 0.252, 0]), [0.205, 0.41, 0.198], violet)
+    const reach = 1.06 + 0.57 * toss
+    line(s, arm, [0, 0.38, 0], [0, reach - 0.08, 0.29], 0.125, skin)
+    puff(s, at(arm, [0, reach, 0.32]), [0.188, 0.26, 0.138], skin)
+    puff(s, at(arm, [-0.156 * side, reach - 0.03, 0.38]), [0.079, 0.114, 0.095], skin, 6)
+    const knee = at(g, [side * 0.271, 0.137, 0.5], side * 0.14, -lift * 2)
+    line(s, knee, [0, 0, 0], [0, -0.804, 0], 0.125, white)
+    for (const y of [-0.28, -0.47]) lathe(s, knee, [[y, 0.13], [y + 0.1, 0.13]], pink, 8, 0, 'none')
+    puff(s, at(knee, [0, -0.85, 0.1]), [0.198, 0.159, 0.346], red, 8, 1)
+  }
+  puff(s, at(head, [0, -0.107, 0.659]), [0.145, 0.124, 0.138], skin)
+  puff(s, at(head, [0, -0.331, 0.561]), [0.181, 0.114, 0.064], ink)
+  puff(s, at(head, [0, -0.291, 0.59]), [0.15, 0.055, 0.047], white)
+  for (let j = -3; j <= 3; j++)
+    puff(s, at(body, [j * 0.117, 0.635 + j * j * 0.022, 0.468 - j * j * 0.029]), [0.085, 0.085, 0.085], white, 6)
+}
+
+// The bonnet and cushions meet at 1.85. Open on the camera side. The raised roof clears a standing rider.
+export function stationWagon(s: Sink, f = WORLD) {
+  carWheels(s, f, 2.64, 1.655)
+  block(s, at(f, [0, 0.98, 0]), [3.86, 0.57, 1.766], teal, 0.178, 1)
+  block(s, at(f, [2.905, 1.55, 0]), [0.94, 0.3, 1.755], teal, 0.12, 1)
+  for (const k of sides) {
+    block(s, at(f, [3.83 * k, 0.722, 0]), [0.17, 0.148, 1.82], white)
+    box(s, at(f, [0, 1.162, 1.777 * k]), [3.704, 0.22, 0.025], oak)
+    for (const y of [0.956, 1.325]) box(s, at(f, [0, y, 1.8 * k]), [3.71, 0.036, 0.02], wheat)
+    box(s, at(f, [-3.842, 1.163, k * 1.437]), [0.06, 0.242, 0.15], red)
+    lathe(s, at(f, [3.81, 1.346, k * 1.33], 0, 0, -tau / 4), [[0, 0.276], [0.09, 0.276, white]], gold, 12)
+  }
+  box(s, at(f, [3.843, 1.3, 0]), [0.026, 0.21, 0.84], ink)
+  for (const y of [1.212, 1.392]) box(s, at(f, [3.892, y, 0]), [0.038, 0.031, 0.78], metal)
+  box(s, at(f, [-0.891, 2.28, -1.681]), [2.91, 0.86, 0.09], teal)
+  box(s, at(f, [-0.995, 4.396, -1.717]), [2.7, 1.26, 0.042], hex(0x86cce7))
+  for (const x of [-3.72, -1.6, 0.3, 1.78]) box(s, at(f, [x, 3.622, -1.654]), [0.112, 2.11, 0.111], teal)
+  // Leave the near side of the windscreen out, too. The far pillar runs down into the long bonnet.
+  line(s, f, [1.79, 5.71, -1.64], [3.09, 1.79, -1.64], 0.118, teal, 8)
+  tri(s, atIn(f, [1.78, 5.65, -1.68]), atIn(f, [1.78, 1.8, -1.68]),
+    atIn(f, [3.08, 1.8, -1.68]), f.z, hex(0x86cce7))
+  for (const x of [-2.89, -0.985, 0.866]) {
+    for (const d of [0, 0.326])
+      box(s, at(f, [x + d, 4.396, -1.665], 0, 0, -0.371),
+        [d ? 0.052 : 0.151, 1.291, 0.009], hex(0xbbf1ff))
+  }
+  for (const x of [-2.85, -0.94, 0.988]) {
+    block(s, at(f, [x, 1.684, 0]), [0.864, 0.166, 1.54], orange, 0.117)
+    block(s, at(f, [x - 0.794, 2.348, -1.02], 0, 0, 0.162), [0.211, 0.756, 0.603], red)
+    block(s, at(f, [x - 0.9, 3.208, -1.02]), [0.198, 0.234, 0.465], orange)
+  }
+  block(s, at(f, [-1, 5.816, -0.45]), [3.006, 0.166, 1.458], white, 0.116)
+  box(s, at(f, [-1, 5.7, -0.463]), [2.97, 0.068, 1.473], teal)
+  // The remnants of the roof rack.
+  for (const z of [-1.64, -0.126]) {
+    for (const x of [-3.31, 1.32]) line(s, f, [x, 5.93, z], [x, 6.23, z], 0.074, ink)
+    line(s, f, [-3.42, 6.23, z], [1.46, 6.23, z], 0.065, metal)
+  }
+  // Rear hatch propped open, with the little wiper still on it.
+  const hatch = at(f, [-3.94, 5.691, -0.38], 0, 0, -0.264)
+  block(s, at(hatch, [-1.227, 0, 0]), [1.29, 0.103, 1.39], teal)
+  box(s, at(hatch, [-1.171, 0.1, 0]), [0.874, 0.022, 1.216], hex(0x5889b3))
+  box(s, at(hatch, [-1.697, 0.144, 0], 0.3), [0.057, 0.024, 0.863], ink)
+  line(s, f, [-3.747, 4.1, -1.64], [-5.83, 6.17, -1.64], 0.067, metal)
+}
+
+// Mount the two actors separately so a wave doesn't rebuild the car.
+export const driverSeat = (f: Frame) => at(f, [1.089, 1.85, -0.9])
+export const roofSeat = (f: Frame) => at(f, [-1.345, 5.082, 0.94])

@@ -154,7 +154,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     if (k.code === 'KeyP') return s.agents.paused || s.agents.terminals.some((t) => t.job) ? [{ type: 'agents/pause', paused: !s.agents.paused }] : []
     if (k.code === 'KeyC') return anotherTerminal(s)
     if (k.code === 'KeyT') {
-      flipTypingMode()
+      if (s.agents.everSent) flipTypingMode() // the run's first prompt takes any key
       return []
     }
   }

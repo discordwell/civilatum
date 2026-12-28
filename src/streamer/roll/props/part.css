@@ -1,0 +1,69 @@
+.prop-room {
+  position: fixed;
+  inset: 0;
+  background: #281c32;
+  color: #fff1cf;
+  font: 700 clamp(12px, 1.12vw, 16px)/1.3 system-ui, sans-serif;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.prop-room canvas { width: 100%; height: 100%; min-width: 0; cursor: grab; touch-action: none }
+.prop-room canvas:active { cursor: grabbing }
+.prop-room header, .prop-room footer, .prop-room nav, .prop-room div, .prop-room label {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.prop-room header, .prop-room footer {
+  padding: 0.8em 2vw;
+  gap: 0.6em 1.1em;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.prop-room footer { justify-content: center }
+.prop-room strong {
+  text-shadow: 0 0.085em #b9362b;
+  transform: rotate(-3deg);
+  color: #ffcc49;
+  letter-spacing: -0.05em;
+  font: italic 1000 1.75em/1 system-ui;
+  text-transform: uppercase;
+}
+.prop-room button, .prop-room select {
+  background: #48344e;
+  font: inherit;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  padding: 0 0.85em;
+  height: 2.35em;
+  border-radius: 0.55em;
+}
+.prop-room select { background: #fff2d4; color: #301e36; max-width: 60vw }
+.prop-room nav button { font-size: 1.65em; height: 1.43em; width: 1.43em; padding: 0; border-radius: 50% }
+.prop-room button[aria-pressed=true], .prop-room button:hover { background: #ffca32; color: #352435 }
+.prop-room output, .prop-room span { color: #f5d3aa; font-variant-numeric: tabular-nums }
+.prop-room output { min-width: 2ch }
+.prop-room input { width: clamp(68px, 8vw, 135px); margin: 0; accent-color: #ffbd25; cursor: pointer }
+.prop-room footer:has(label:nth-of-type(5)) input { width: clamp(50px, 5.7vw, 96px) }
+@media (max-width: 700px) {
+  .prop-room strong { display: none }
+  .prop-room footer, .prop-room header { padding: 6px; gap: 6px; justify-content: center }
+}
+.prop-room .inscription {
+  display: grid;
+  position: absolute;
+  inset: -74px auto auto -138px;
+  width: 276px;
+  height: 148px;
+  color: #311b33;
+  text-align: center;
+  align-content: center;
+  white-space: pre;
+  font: 1000 49px/1 system-ui;
+  letter-spacing: -0.035em;
+  pointer-events: none;
+}
+.prop-room .inscription small { font: 800 29px/1.1 system-ui }
+.prop-room .inscription[hidden] { display: none }
+.prop-room nav .all { font-size: 1em; width: auto; height: 2.35em; padding: 0 0.85em; border-radius: 0.55em }

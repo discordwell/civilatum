@@ -1,6 +1,6 @@
-/* The Roblox window (look.md 4 and 10): the build fills it; the window's own controls sit bottom-left, in Roblox
-   Studio's bright blue, small enough to leave the game the screen. Where your face is in that corner they stand beside
-   it, or over it (--face-l, --face-r, --face-up: camCover.ts clearFoot). */
+/* The Roblox window: the build fills it; the window's own controls sit bottom-left, in Roblox Studio's bright blue, small
+   enough to leave the game the screen. Your face stands in a bottom corner: they and all else down there stand beside it, or
+   over it (--face-l, --face-r, --face-up: camCover.ts clearFoot). */
 .sm-roblox {
   --rb-blue: #00a2ff;
   position: absolute;
@@ -344,12 +344,25 @@
   text-overflow: ellipsis;
   max-width: 100%;
 }
+.rb-new em {
+  margin-top: 5px;
+  font-style: normal;
+  font-weight: 750;
+  font-size: clamp(12px, 3cqi, 18px);
+}
 @keyframes rb-new {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-4deg); }
   6% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); }
   11% { transform: translate(-50%, -50%) scale(1) rotate(0); }
   85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+}
+/* Clear of your face. */
+@container (min-width: 640px) {
+  .rb-new {
+    left: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
+    max-width: calc(96% - var(--face-l, 0px) - var(--face-r, 0px));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rb-new {

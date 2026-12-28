@@ -16,7 +16,7 @@ import { openGear } from '../senses/gearOpen'
 import { act } from '../store'
 import { leaving } from './loud'
 import { SoundButton } from './SoundButton'
-import { ExcitementLine, NEAR_ZERO, WhyLine, excitementShown, useWhy } from './WhyLine'
+import { ExcitementLine, NEAR_ZERO, WhyLine, useExcitement, useWhy } from './WhyLine'
 
 /**
  * "Burned in" shows when the money would run out within this long at the current burn. It read "Broke in" until (user,
@@ -183,7 +183,7 @@ export function Live({ s }: { s: GameState }) {
 
 export function TopBar({ s }: { s: GameState }) {
   const why = useWhy(s)
-  const excited = excitementShown(s)
+  const excited = useExcitement(s)
   return (
     <header className="sm-bar">
       <Live s={s} />

@@ -16,15 +16,21 @@ export function roomOf(s: GameState, pane: PaneId): Room | null {
 
 /**
  * How far what stands at a body's foot keeps from its sides, and from its foot, to be clear of your face, a grown one too:
- * beside it, or over it where that leaves less than `least` pixels. For its style sheet: --face-l, --face-r and --face-up.
+ * beside it, or over it where that leaves less than `least` pixels. For its style sheet: --face-l, --face-r and --face-up,
+ * and how high it is on the right, --face-rh, for what stands over it there.
  */
 export function clearFoot(s: GameState, pane: PaneId, least: number): CSSProperties {
   const slot = slots(s).find((x) => x.pane === pane)
   const cover = slot && (faceOver(s, slot) ?? camCover(s, pane))
   if (!cover) return {}
   const { x, w, h } = cover
-  // Over it stands what you say, and the keys that help (facecam.css .sm-face-top).
-  return (slot.w - w < least ? { '--face-up': `calc(${Math.round(h * 0.92)}px + 4.6 * var(--t14))` } : { [x > 8 ? '--face-r' : '--face-l']: `${w}px` }) as CSSProperties
+  const room: Record<string, string> =
+    slot.w - w < least
+      ? { '--face-up': `calc(${Math.round(h * 0.92)}px + 4.6 * var(--t14))` } // over it stands what you say, and the keys that help
+      : x > 8
+        ? { '--face-r': `${w}px`, '--face-rh': `${h}px` }
+        : { '--face-l': `${w}px` }
+  return room
 }
 
 /** Your face has grown over this for a light: nobody needs it now. */

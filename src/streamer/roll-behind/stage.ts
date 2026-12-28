@@ -74,7 +74,7 @@ float lit(){
 void main(){
   int id=int(S+.5);
   vec3 toEye=eye-P; float far=length(toEye); vec3 V=toEye/far;
-  vec3 c=pow(C,vec3(2.2)), n=normalize(N);
+  vec3 c=pow(max(C,0.),vec3(2.2)), n=normalize(N);
   if(dot(n,V)<-.25&&id!=6) n=-n;
   float gloss=0.,power=20.,wrapL=.18,back=0.;
   if(id==1){ gloss=.42; power=52.; }

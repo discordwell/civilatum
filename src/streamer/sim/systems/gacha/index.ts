@@ -94,8 +94,9 @@ function landBalls(s: GameState): void {
     const big = heat >= GACHA.bigHeat
     const size = moment === 0 ? 0 : Math.abs(moment) + (big ? 1 : heat < GACHA.smallHeat ? -1 : 0)
     const kind = d.nearMiss ? 'near miss' : d.slot
-    const win = isBig(d.slot) ? bigWinOf(d, d.slot, s.clock.sec) : undefined
-    const seen = size > 0 && openMoment(s, { kind, valence: moment > 0 ? 1 : -1, size, source: 'gacha', win })
+    const win = isBig(d.slot) ? bigWinOf(d, d.slot, s.clock.sec) : null
+    const seen = size > 0 && openMoment(s, { kind, valence: moment > 0 ? 1 : -1, size, source: 'gacha' })
+    if (win && seen && win.amount > (s.gacha.best?.amount ?? 0)) s.gacha.best = win
     if (win) bigWin(s, win, seen)
     if (big && s.audience.share.gacha > 0) emit(s, { type: 'gacha/bigBall', lost: Math.max(0, d.bet - d.payout) })
   }
@@ -133,6 +134,7 @@ export const gachaSystem: System = {
       auto: true,
       handAt: null,
       bigWin: null,
+      best: null,
       broke: false,
     }
   },
@@ -148,6 +150,7 @@ export const gachaSystem: System = {
     m.rate = { v: 0, at: null }
     s.gacha.handAt = null
     s.gacha.bigWin = null
+    s.gacha.best = null
     openBets(s)
   },
   tick(s) {

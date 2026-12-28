@@ -219,7 +219,7 @@ export function carShapes(s: DriveState, look: Look, t: number, emit: Emit): voi
     if (look.detail >= 1) p([x * 1.02, -0.5, z], [0.23, 0.18, 0.18], [0.6, 0.6, 0.62])
   }
   const tail = (x: number, z: number, glow: number) => p([x, 0.05, z], [0.2, 0.07, 0.03], [1, 0.1, 0.1], glow)
-  const head = (x: number, z: number) => p([x, 0.05, z], [0.22, 0.08, 0.03], [1, 0.95, 0.7], s.lights ? 2.5 : 1)
+  const head = (x: number, z: number) => p([x, 0.05, z], [0.22, 0.08, 0.03], [1, 0.95, 0.7], 1)
   switch (look.car) {
     case 'none':
       return
@@ -227,6 +227,26 @@ export function carShapes(s: DriveState, look: Look, t: number, emit: Emit): voi
       p([0, 0, 0], [1, 0.45, 2], body)
       for (const [x, z] of [[1.05, 1.35], [-1.05, 1.35], [1.05, -1.35], [-1.05, -1.35]] as const) wheel(x, z)
       break
+    case 'covered': {
+      // A plank bed, a white cover on its hoops, and two oxen in front.
+      p([0, 0, -0.3], [0.95, 0.35, 1.7], body)
+      p([0, 0.95, -0.3], [0.92, 0.65, 1.75], WHITE)
+      p([0, 1.68, -0.3], [0.62, 0.14, 1.75], WHITE)
+      for (const z of [1.46, -2.06]) p([0, 0.9, z], [0.6, 0.5, 0.02], DARK)
+      p([0, -0.1, 2.4], [0.06, 0.06, 1.2], body)
+      for (const x of [1.15, -1.15]) {
+        const step = Math.sin(s.stats.distance * 1.6 + x) * 0.12
+        p([x, 0.12, 2.9], [0.36, 0.42, 0.85], [0.55, 0.3, 0.12])
+        p([x, 0.42, 3.85], [0.24, 0.26, 0.28], [0.55, 0.3, 0.12])
+        p([x, 0.68, 3.85], [0.46, 0.05, 0.05], WHITE)
+        for (const z of [2.3, 3.5]) p([x, -0.6, z + step * (z > 3 ? 1 : -1)], [0.26, 0.34, 0.1], DARK)
+      }
+      if (c.wheelsOn) for (const [x, z] of [[1.05, 0.85], [-1.05, 0.85], [1.05, -1.5], [-1.05, -1.5]] as const) {
+        p([x, -0.3, z], [0.14, 0.62, 0.62], [0.75, 0.1, 0.05])
+        p([x * 1.03, -0.3, z], [0.1, 0.18, 0.18], DARK)
+      }
+      break
+    }
     case 'coupe':
     case 'stunt': {
       p([0, -0.05, 0], [1, 0.33, 2.15], body)
@@ -253,8 +273,8 @@ export function carShapes(s: DriveState, look: Look, t: number, emit: Emit): voi
     }
     case 'wagon': {
       p([0, -0.05, 0], [1.05, 0.38, 2.45], body)
-      // Wood panels along the sides on the prairie, doors that damage knocks off.
-      const panel: Vec3 = look.biome === 'prairie' ? [0.86, 0.74, 0.52] : [body[0] * 0.85, body[1] * 0.85, body[2] * 0.85]
+      // The doors, which a crash knocks off.
+      const panel: Vec3 = [body[0] * 0.85, body[1] * 0.85, body[2] * 0.85]
       const doors: Vec3[] = [[1.08, 0.05, 0.55], [-1.08, 0.05, 0.55], [1.08, 0.05, -0.75], [-1.08, 0.05, -0.75]]
       doors.forEach((d, i) => {
         if (i >= c.partsLost) p(d, [0.04, 0.3, 0.62], panel)
@@ -273,7 +293,7 @@ export function carShapes(s: DriveState, look: Look, t: number, emit: Emit): voi
       for (const [x, z] of [[1.07, 1.55], [-1.07, 1.55], [1.07, -1.55], [-1.07, -1.55]] as const) wheel(x, z)
       family(s, p, t)
       roofCargo(s, p)
-      if (s.phase === 'pack' || s.phase === 'title') p([0, 1.1, -2.7], [0.95, 0.6, 0.04], body)
+      if (s.phase === 'pack') p([0, 1.1, -2.7], [0.95, 0.6, 0.04], body)
       break
     }
   }

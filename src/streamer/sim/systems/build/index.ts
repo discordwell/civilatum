@@ -1,12 +1,25 @@
 // The build system: VIBESLOP's points, tiers, features, polish and named bugs, the playtests that find the
 // bugs, and publishing. The terminals reach it only through the functions exported below; the Roblox window's view starts
 // the driving engine from `build.playtest` and reports back through actions, so a bot can play every part of it.
-import { BUGS, BUG_IDS, FEATURES, FEATURE_IDS, TIERS, bugsThatCanShow, buildOfTier, tierAt } from '../../../builds'
+import {
+  BUGS,
+  BUG_IDS,
+  CAR_FEATURES,
+  FEATURES,
+  FEATURE_IDS,
+  MOUSE_FEATURES,
+  PIVOT,
+  PLAYABLE_BUGS,
+  TIERS,
+  bugsThatCanShow,
+  buildOfTier,
+  tierAt,
+} from '../../../builds'
 import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestInput, PlaytestReport, Tier } from '../../../builds'
 import { chance, pick, randInt } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { feedAudience, openMoment } from '../audience'
+import { bump, feedAudience, openMoment } from '../audience'
 import { publish } from '../clock'
 import { addPane, hasPane, onAir } from '../desk'
 import { BUILD } from './tuning'
@@ -17,9 +30,9 @@ export { BUILD }
 /** Every build point there is: the last tier's threshold. */
 export const TOTAL_POINTS = TIERS[TIERS.length - 1]!.points
 
-/** Each feature's named bugs (builds.md 2.3): what its dice can switch on. */
+/** Each feature's named bugs that a playtest can show: what its dice can switch on. */
 export const BUGS_OF: Record<FeatureId, BugId[]> = Object.fromEntries(
-  FEATURE_IDS.map((f) => [f, BUG_IDS.filter((b) => BUGS[b].feature === f)]),
+  FEATURE_IDS.map((f) => [f, PLAYABLE_BUGS.filter((b) => BUGS[b].feature === f)]),
 ) as Record<FeatureId, BugId[]>
 
 const isBuild = (a: Action): a is BuildAction => a.type.startsWith('build/')
@@ -34,7 +47,7 @@ const freshFeature = (): FeatureState => ({
 })
 
 function freshDay(tier: Tier): BuildDay {
-  return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: tier, tierTo: tier }
+  return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: tier, tierTo: tier, deleted: null }
 }
 
 export const buildSystem: System = {
@@ -115,14 +128,17 @@ function refuse(s: GameState, why: string): void {
   emit(s, { type: 'build/refused', why })
 }
 
-/** The audience reads the build's progress, tier and whether it is being played (stream.md 3). */
+/**
+ * The audience reads the build's progress, the build it sees and whether it is being played (stream.md 3). A build that
+ * arrives during a playtest is seen once the playtest ends: till then the window has the old one, title and chat with it.
+ */
 function feed(s: GameState): void {
   const b = s.build
   const i = s.audience.inputs
   const progress = b.points / TOTAL_POINTS
+  const tier = b.playtest?.tier ?? b.tier
   const playtesting = b.playtest !== null
-  if (i.progress !== progress || i.tier !== b.tier || i.playtesting !== playtesting)
-    feedAudience(s, { progress, tier: b.tier, playtesting })
+  if (i.progress !== progress || i.tier !== tier || i.playtesting !== playtesting) feedAudience(s, { progress, tier, playtesting })
 }
 
 // ---------- features ----------
@@ -139,6 +155,9 @@ export function featureOpen(s: GameState, f: FeatureId): boolean {
   return band <= 1 || bandDone(s, band - 1) >= BUILD.openAt * bandNeed(band - 1)
 }
 
+/** A car game's feature, once the car games are deleted: nothing about it counts any more. */
+export const gone = (s: GameState, f: FeatureId): boolean => s.build.tier >= PIVOT && FEATURES[f].tier < PIVOT
+
 export const complete = (s: GameState, f: FeatureId): boolean => s.build.features[f].done >= FEATURES[f].points
 
 /** Open features still being built, in band order: what a terminal can take a ticket on. */
@@ -147,30 +166,21 @@ export function openFeatures(s: GameState): FeatureId[] {
 }
 
 /**
- * The feature a terminal takes next: one of the department's open ones, else any open one, preferring features no
- * other terminal is on (`taken`). Null when every feature is built.
+ * The feature a terminal takes next: of the open ones the fewest other terminals are on (`taken`, one entry for each of
+ * them), one of the department's if it can. Null when every feature is built.
  */
 export function nextFeature(s: GameState, dept: Department | null, taken: readonly FeatureId[] = []): FeatureId | null {
   const open = openFeatures(s)
-  const free = open.filter((f) => !taken.includes(f))
-  const ofDept = (list: FeatureId[]) => (dept ? list.filter((f) => FEATURES[f].department === dept) : [])
-  return ofDept(free)[0] ?? free[0] ?? ofDept(open)[0] ?? open[0] ?? null
+  const on = (f: FeatureId): number => taken.filter((x) => x === f).length
+  const least = Math.min(...open.map(on))
+  const free = open.filter((f) => on(f) === least)
+  return free.find((f) => FEATURES[f].department === dept) ?? free[0] ?? null
 }
 
 /** Polish 0..1: the points-weighted mean of the work that built it. */
 export function polishOf(s: GameState, f: FeatureId): number {
   const x = s.build.features[f]
   return x.done > 0 ? x.polishSum / x.done : 0
-}
-
-/** Polish as 1 to 5 stars: round(polish x 5), at least one once anything is built. */
-export const starsOf = (s: GameState, f: FeatureId): number =>
-  s.build.features[f].done > 0 ? clamp(Math.round(polishOf(s, f) * 5), 1, 5) : 0
-
-/** What the backlog says of a feature's hidden bugs: never the real count. */
-export function riskWord(s: GameState, f: FeatureId): 'low' | 'medium' | 'high' {
-  const r = s.build.features[f].riskEst
-  return r < BUILD.riskLow ? 'low' : r < BUILD.riskMedium ? 'medium' : 'high'
 }
 
 export const bugsOf = (s: GameState, f: FeatureId, status: BugStatus): BugId[] =>
@@ -221,7 +231,7 @@ export function landPoints(
     left -= take
     at = target
   }
-  b.points = FEATURE_IDS.reduce((a, f) => a + b.features[f].done, 0)
+  b.points = madeSoFar(s)
   b.today.points += points - left
   if (b.points > 0) ensureProject(s)
   const tier = tierAt(b.points)
@@ -229,6 +239,8 @@ export function landPoints(
   feed(s)
   return out
 }
+
+const madeSoFar = (s: GameState): number => FEATURE_IDS.reduce((a, f) => a + s.build.features[f].done, 0)
 
 function setBug(s: GameState, bug: BugId, status: BugStatus): void {
   const was = s.build.bugs[bug]
@@ -244,6 +256,7 @@ function setBug(s: GameState, bug: BugId, status: BugStatus): void {
  * that is not, else one that was fixed comes back. A feature with every bug on gets no worse. Returns the bug, if any.
  */
 export function addBug(s: GameState, f: FeatureId, kind: 'logic' | 'feel'): BugId | null {
+  if (gone(s, f)) return null
   const absent = bugsOf(s, f, 'absent')
   const ofKind = absent.filter((b) => BUGS[b].kind === kind)
   const fresh = ofKind.length > 0 ? ofKind : absent
@@ -295,10 +308,39 @@ export function fixKnown(s: GameState, f: FeatureId): { fixed: BugId[]; back: Bu
 
 // ---------- tiers ----------
 
+/**
+ * "new idea. delete everything." The mouse has arrived and the car games go, with every open bug in them: the cleanest
+ * code is deleted code. A playtest of one ends there, mid-drive: there is no game under it any more, nothing in it to
+ * file. What was still to build of them counts as built, so the project's points still add up to all of them. Returns
+ * how many bugs went.
+ */
+export function deleteCarGames(s: GameState): number {
+  const b = s.build
+  let closed = 0
+  for (const f of CAR_FEATURES) {
+    b.features[f] = { ...freshFeature(), done: FEATURES[f].points }
+    for (const bug of BUGS_OF[f]) {
+      if (b.bugs[bug] === 'hidden' || b.bugs[bug] === 'known') closed++
+      if (b.bugs[bug] !== 'absent') b.bugs[bug] = 'fixed'
+    }
+  }
+  b.back = b.back.filter((x) => !gone(s, BUGS[x].feature))
+  b.playtest = null
+  b.points = madeSoFar(s)
+  return closed
+}
+
 function tierUp(s: GameState, tier: Tier): void {
+  const pivot = s.build.tier < PIVOT && tier >= PIVOT
   s.build.tier = tier
   s.build.today.tierTo = tier
   emit(s, { type: 'build/tier', tier })
+  if (pivot) {
+    const closed = deleteCarGames(s)
+    s.build.today.fixed += closed
+    s.build.today.deleted = closed
+    emit(s, { type: 'build/pivot', closed })
+  }
   // A new build is news wherever you look; with the game window on stream it is the reveal.
   openMoment(s, { kind: 'tier', valence: 1, size: robloxOnAir(s) ? 5 : 4 })
 }
@@ -351,6 +393,9 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
   goal: 1,
   nearMiss: 1,
   emptyBaseplate: 1,
+  fall: -1,
+  save: 1,
+  thunk: 1,
 }
 
 function playtestMoment(s: GameState, m: DriveMoment): void {
@@ -362,7 +407,11 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
     const showed = new Set(pt.showed.map((x) => BUGS[x].feature))
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }
-  openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size: clamp(m.weight, 1, 5), source: 'roblox' })
+  const size = clamp(m.weight, 1, 5)
+  const about = m.kind === 'gag' ? m.bug : undefined
+  const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about })
+  // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
+  if (seen && m.kind === 'fall') bump(s, size)
   if (m.kind === 'gag') itsBack(s, m.bug)
 }
 
@@ -407,7 +456,8 @@ function cutShort(pt: Playtest): PlaytestReport {
     distance: 0,
     progress: { have: 0, need: 0 },
     score: 0,
-    stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0, falls: 0 },
+    falls: 0,
+    longestFall: 0,
     bugs: pt.bugs.map((id) => ({ id, sightings: pt.showed.includes(id) ? 1 : 0, found: pt.filed.includes(id) })),
     moments: [],
   }
@@ -448,7 +498,8 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     seconds: r.seconds,
     progress: { ...r.progress },
     distance: r.distance,
-    falls: r.stats.falls,
+    falls: r.falls,
+    longestFall: r.longestFall,
     found,
     missed: showed.filter((x) => !x.found).map((x) => x.id),
     stamped,
@@ -462,14 +513,14 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
 
 // ---------- publishing ----------
 
-/** Features without a clean stamp: what stands between the project and publishing, besides points. */
-export const unstamped = (s: GameState): FeatureId[] => FEATURE_IDS.filter((f) => !s.build.features[f].stamped)
+/** The published game's features without a clean stamp: what stands between the project and publishing, besides points. */
+export const unstamped = (s: GameState): FeatureId[] => MOUSE_FEATURES.filter((f) => !s.build.features[f].stamped)
 
 /** What stands between the build and publishing, in words: "1 feature still needs a clean playtest". */
 export const stillNeed = (left: number): string =>
   left === 1 ? '1 feature still needs a clean playtest' : `${left} features still need a clean playtest`
 
-/** 10,000 points and a clean playtest stamp on every feature (SPEC 5). */
+/** 10,000 points and a clean playtest stamp on every feature of the mouse game. */
 export const publishable = (s: GameState): boolean => s.build.points >= TOTAL_POINTS && unstamped(s).length === 0
 
 function tryPublish(s: GameState): void {
@@ -500,8 +551,9 @@ export function buildTo(s: GameState, points: number, polish = 0.65): void {
     x.polishSum += take * polish
     left -= take
   }
-  b.points = FEATURE_IDS.reduce((a, f) => a + b.features[f].done, 0)
+  b.points = madeSoFar(s)
   b.tier = tierAt(b.points)
+  if (b.tier >= PIVOT) deleteCarGames(s)
   b.today.tierTo = b.tier
   if (b.points > 0 && !hasPane(s.desk, 'roblox')) addPane(s, 'roblox') // as if it had been there for days: no news
   feed(s)

@@ -196,6 +196,7 @@ export const inboxSystem: System = {
 const eligible = (s: GameState, d: MailDef): boolean =>
   (d.minDay ?? 0) <= s.clock.day
   && (d.minTier ?? 0) <= s.audience.inputs.tier
+  && (d.maxTier ?? Infinity) >= s.audience.inputs.tier
   && (d.minFans ?? 0) <= s.audience.fans
   && (s.inbox.pulled[d.id] ?? 0) <= s.clock.day
   && !(keepsDeadwatchOff(d) && deadwatchIsTheWayBack(s))

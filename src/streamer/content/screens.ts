@@ -25,7 +25,27 @@ export const SUMMARY_TEXT = {
   builtAll: 'Every point is in and every feature is stamped. Publish on stream: P in the Roblox window.',
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
-  noClip: 'No reactions, no clip.',
+  noClip: 'Nobody clipped anything.',
+  // The day the mouse arrived.
+  pivot: 'The car games are deleted, with {n} bugs in them.',
+  pivotOne: 'The car games are deleted, with 1 bug in them.',
+  pivotNone: 'The car games are deleted.',
+} as const
+
+/** The toast as the mouse arrives and the car prototypes go: the cleanest code is deleted code. */
+export const PIVOT_TEXT = {
+  more: 'Deleted the car games. {n} bugs fixed.',
+  one: 'Deleted the car games. 1 bug fixed.',
+  none: 'Deleted the car games. There was not even a bug left in them.',
+} as const
+
+/** A run whose VIBESLOP was another game when it was saved, and a run this version cannot open. */
+export const OLD_RUN_TEXT = {
+  title: 'The game got an update',
+  now: 'At {pct}% VIBESLOP is {build} now.',
+  stamps: 'At {pct}% VIBESLOP is {build} now, and its stamps start again.',
+  lost: 'Your saved run could not be opened',
+  lostDetail: 'A new one starts here.',
 } as const
 
 /** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
@@ -50,6 +70,7 @@ export const PLAYTEST_TEXT = {
     score: '{have} of {need} points',
     stops: '{have} of {need} stops, {distance} m from home',
     distance: '{have} of {need} m',
+    climb: '{have} of {need} m up',
   },
   // The drive ended before its goal.
   time: 'Out of time at {sec} s: {progress}.',
@@ -63,6 +84,7 @@ export const PLAYTEST_TEXT = {
   stream: 'The stream ended {sec} s into the test: it keeps what it had, as Esc would.',
   empty: 'There is nothing to play yet: an empty plate.', // the Baseplate, which has no car and no goal
   falls: { one: 'You fell off the map once.', more: 'You fell off the map {n} times.' },
+  tumbles: { one: 'You fell once, {m} m.', more: 'You fell {n} times, {m} m at the most.' }, // off the cheese
   // The goal, by its kind; then, when the drive went on past it, how it ended.
   goal: {
     reach: 'You reached the green pad at {sec} s',
@@ -70,6 +92,7 @@ export const PLAYTEST_TEXT = {
     score: '{need} points at {sec} s',
     stops: 'All {need} stops made at {sec} s',
     distance: 'The safe zone, {need} m, at {sec} s',
+    climb: 'You reached the green thing at {sec} s',
   },
   then: {
     goal: '.',
@@ -86,6 +109,7 @@ export const PLAYTEST_TEXT = {
     score: 'Score {need} points',
     stops: 'Make all {need} stops',
     distance: 'Reach the safe zone, {need} m,',
+    climb: 'Roll the cheese to the green thing',
   },
   toStamp: '{how} to stamp {features}.',
   // Before the drive, over the Play button: the goal, its cap, and what it stamps (play3-first: the first build's goal
@@ -112,18 +136,20 @@ export const PLAYTEST_TEXT = {
   fixFirst: 'Fix the filed bugs, then test again.',
   building: 'Nothing to stamp yet: {feature} is {pct}% built.',
   allStamped: 'Every feature of {build} is stamped.',
+  // A newer build is out by the time this one's report is read; the car games are deleted as the mouse arrives.
+  newer: 'The next test is {build}.',
+  gone: 'You deleted this game. The next test is {build}.',
 } as const
 
 /**
- * On Gacha Gamblor's bet, and under the needle after "$20 a ball is": what the ball is to the channel (audience
- * stakeSize). A fact about the money and never chat's mood, which the stream's silence or a bored face can sink under any
- * ball.
+ * On Gacha Gamblor's bet: what the ball is to the channel (audience stakeSize). A fact about the money and never chat's
+ * mood, which the stream's silence or a bored face can sink under any ball.
  */
 export const STAKE_TEXT = {
-  small: 'small for {fans} fans',
-  fair: 'so-so for {fans} fans',
-  big: 'big for {fans} fans',
-  wasted: 'wasted on {fans} fans',
+  small: 'too small for this crowd',
+  fair: 'fine',
+  big: 'BIG',
+  wasted: 'overkill',
 } as const
 export const STAKE_TITLE = {
   small: 'The bigger the channel, the bigger the ball it wants.',
@@ -154,8 +180,16 @@ export const WHY_TEXT = {
   quiet: 'Nobody is talking',
   bored: 'Your face reads bored',
   better: '{best} would hold chat better',
+  // Two things share the stream and one of them drags it down: 'Old code takes half the stream'.
+  half: '{what} takes {part}',
+  parts: { third: 'a third of the stream', half: 'half the stream', most: 'most of the stream' },
+  what: { oldCode: 'Old code', code: 'Code', idleCode: 'Idle code', gacha: 'Gacha', chat: 'Just your face', inbox: 'Mail' },
+  blank: 'Your face says nothing',
+  worn: 'Chat is tired of {what}',
+  guest: '{guest} is gone', // while what they lifted goes down
+  calm: 'Chat is calming down', // from something that went well, with nothing to put right
   // (user, 2026-12-21) "if you play cheap balls your audience is less interested."
-  stake: '{bet} a ball is {stake}', // STAKE_TEXT, the words on the machine
+  stake: 'Chat wants a bigger ball',
   // (user, 2026-12-21) "that's when the "Deadwatch excitement" buff wears off": the owner's name for it, under the
   // needle while he plays and it lasts, and what chat feels before he does.
   excitement: 'Deadwatch excitement',
@@ -172,6 +206,8 @@ export const WHY_TEXT = {
   fix: {
     code: 'code on stream',
     fill: 'fills the stream',
+    fillIt: 'fills it', // after two keys, where the longer one has no room
+    off: 'takes it off',
     spin: 'drops a ball',
     shoot: 'move and shoot',
     aim: 'aim at them', // autopilot: shots mostly nowhere near anyone
@@ -190,7 +226,7 @@ export const WHY_TEXT = {
     grin: 'grins',
     bigFace: 'pull a big face',
     show: 'on stream',
-    drive: 'after the drive', // a playtest the hands drive: it ends by itself, then a key to another window
+    drive: 'after the test', // a playtest the hands drive: it ends by itself, then a key to another window
     answer: 'then 1 to 3',
   },
 } as const
@@ -289,6 +325,9 @@ export const CLIP_NAMES: Record<string, string> = {
   multikill: 'Multikill',
   headshot: 'Headshot',
   death: 'Died in Deadwatch',
+  victory: 'Match won',
+  defeat: 'Match lost',
+  oneshot: 'ONESHOT',
   donation: 'Big tip',
   rainbow: 'Shout-out',
   shoutout: 'Shout-out',
@@ -302,6 +341,9 @@ export const CLIP_NAMES: Record<string, string> = {
   falseReport: 'False report',
   trick: 'Trick',
   crash: 'Crash',
+  fall: 'The fall',
+  save: 'Saved it',
+  thunk: 'The jump',
   goal: 'Goal',
   emptyBaseplate: 'Empty baseplate',
   steer: 'Steered',
@@ -391,7 +433,7 @@ export const WON_ENDINGS: readonly EndingText[] = [
   },
   {
     title: 'Fashionably Late', when: 'late',
-    text: '{day} days and {spent} in tokens. The storm in Last Exit moves faster than development did.',
+    text: '{day} days and {spent} in tokens. The mouse gets to the top in under a minute.',
   },
   {
     // From his Notepad during the call, screen (prompts.md 3.4).
@@ -406,16 +448,16 @@ export const WON_ENDINGS: readonly EndingText[] = [
   },
   {
     title: 'Ramen Launch', when: 'ramen',
-    text: 'Last Exit 1.0 is live and you have {money} left. Claude is on unpaid leave. He always was.',
+    text: 'Big Cheese is live and you have {money} left. Claude is on unpaid leave. He always was.',
   },
   {
     title: 'Main Character', when: 'mainCharacter',
-    text: '{fans} fans watched you ship a game where Grandma rides on the roof. Half of them make games now. Most are '
+    text: '{fans} fans watched you ship a game about a mouse on a cheese. Half of them make games now. Most are '
       + 'hallways.',
   },
   {
     title: 'Shipped It',
-    text: 'Last Exit 1.0 is live. You pack the car, the storm comes, Grandma screams loudest. One review says '
+    text: 'Big Cheese is live. A mouse rolls a cheese up everything you ever deleted, and falls off. One review says '
       + '"absolute cinema". The review is yours.',
   },
   {

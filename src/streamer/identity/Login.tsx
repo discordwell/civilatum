@@ -17,7 +17,7 @@ import './login.css'
 const site = (t: string): string => t.replace('{site}', SITE_NAME)
 
 /** The site's name as its wordmark draws it: the name, then its domain in the site's colour. */
-function Wordmark() {
+export function Wordmark() {
   const dot = SITE_NAME.lastIndexOf('.')
   return (
     <span className="lg-wordmark">
@@ -28,7 +28,7 @@ function Wordmark() {
 }
 
 /** The site's own mark: a chat bubble on air, two signal arcs round a dot. Drawn for this game. */
-function Mark({ size }: { size: number }) {
+export function Mark({ size }: { size: number }) {
   return (
     <svg className="lg-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden>
       <path d="M5 4h22a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H15l-6 5v-5H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"
@@ -192,7 +192,7 @@ export function Login() {
   return (
     <div className="sm-screen lg-root" data-login>
       <Navigation signUp={signUp} />
-      <Channels name={'name' in checked ? checked.name : ''} />
+      <Channels typed={value} name={'name' in checked ? checked.name : ''} />
       <div className="lg-center">
         <GameTitle />
         <form ref={form} className="lg-card" onSubmit={submit} aria-labelledby="lg-heading"

@@ -29,7 +29,9 @@ export const markOn = (m: Mark | null, p: PromptLine): Mark | null => (m && m.te
 
 export function useTypist(pane: TermId): Typist {
   const id = Number(pane.slice(5))
-  const mode = useTypingMode()
+  const chosen = useTypingMode()
+  // The run's first prompt takes any key: whoever types a wish of his own sees the sentence appear, and nothing in red.
+  const mode = getState().agents.everSent ? chosen : 'mash'
   const [mark, setMark] = useState<Mark | null>(null)
   const tail = useRef<SteerTail | null>(null)
   const [late, setLate] = useState(false)

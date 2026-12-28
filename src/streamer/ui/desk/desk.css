@@ -236,9 +236,6 @@
   font-size: var(--t20);
   line-height: 1.35;
 }
-.sm-standby p b {
-  color: var(--sm-text);
-}
 
 /* ---------- the state of the stream is in the stream ---------- */
 /* Hot: chat loves it, and the room warms. */
@@ -789,13 +786,6 @@
   background: rgba(255, 100, 190, 0.14);
   box-shadow: inset 0 0 0 1px rgba(255, 140, 210, 0.3);
 }
-.sm-part.gacha:not(.focus) :is(.gg-spin::after, .gg-invite) {
+.sm-part.gacha:not(.focus) .gg-spin::after {
   display: none;
-}
-/* Beside a short bet the prices give way to the keys. */
-@container (max-width: 700px) {
-  .sm-part.gacha :is(.gg-spin, .gg-ten) small,
-  .sm-part.gacha .gg-logo small {
-    display: none;
-  }
 }

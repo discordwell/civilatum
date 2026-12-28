@@ -1,6 +1,5 @@
 // The audience: chat's interest, the viewers it brings and the fans who come back tomorrow (SPEC section 4, from
 // stream.md sections 1 to 6 and economy.md's viewers and fans).
-import type { BigWin } from '../../../gacha/bigwin'
 import type { Source } from '../desk/types'
 import type { Expr, Via } from '../senses/types'
 
@@ -8,7 +7,7 @@ import type { Expr, Via } from '../senses/types'
 export interface AudienceInputs {
   /** Build progress p, 0..1: build points over the final tier's. Set by the build system. */
   progress: number
-  /** The build's tier, 0..6. A new tier makes the game window fresh again. Set by the build system. */
+  /** The build's tier, 0..8. A new tier makes the game window fresh again. Set by the build system. */
   tier: number
   /** The player is playtesting the game window now (it is worth more played than watched). Set by the build system. */
   playtesting: boolean
@@ -69,13 +68,22 @@ export interface Moment {
   at: number // clock sec
   until: number
   reacted: boolean
-  win?: BigWin // a Legendary or a Jackpot landed: the ball, for the clip
 }
 
 /** Chat's mood, by interest: under 25, 25 to 50, 50 to 75, over 75. Chat's texture follows it. */
 export type MoodBand = 0 | 1 | 2 | 3
 
 /** One stream's record, for the summary and the next day. */
+/** The clip of the day: the biggest moment viewers saw, and the face he had in it. */
+export interface Clip {
+  kind: string
+  size: number
+  sec: number
+  expr: Expr
+  source?: Source
+  about?: string
+}
+
 export interface AudienceDay {
   openInterest: number
   openViewers: number
@@ -91,7 +99,7 @@ export interface AudienceDay {
   moments: number
   reacted: number
   missed: number // big moments (size 3 or more) nobody reacted to
-  clip: { kind: string; size: number; sec: number; expr: Expr; win?: BigWin } | null // the clip of the day: the biggest moment reacted to
+  clip: Clip | null
   trace: { interest: number[]; viewers: number[] } // a sample every AUDIENCE.traceSec from the open, for the summary
   openProgress: number // build progress when the stream opened, for the summary's "from"
   bonusFans: number // fans the day's-end bonus brought (the guests' visit)
@@ -127,12 +135,12 @@ export interface AudienceState {
   paid: { gacha: number; deadwatch: number }
   tier: number // the tier the game window's novelty last reset at
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
+  glow: number // 1 while a guest is on call, and down to 0 over AUDIENCE.guestsGlideSec after: what they lift, code and viewers
   deadSec: number // seconds at interest 0; 15 end the stream
   closing: number | null // the last stream's closing interest: 0 for a dead stream
   mood: MoodBand
   moments: Moment[] // open reaction windows
   bursts: { perSec: number; until: number }[] // viewers arriving at once: a raid, gift subs (viewerBurst)
-  lifts: Record<string, number> // extra viewers on top of where interest puts them, by who brought them (liftViewers)
   fanBonus: number // fans grow by this share at the day's end (fanBonusTonight)
   silenceLoss: number // fans who have left during the silence under way; 0 while there is none
   inputs: AudienceInputs
@@ -142,7 +150,7 @@ export interface AudienceState {
 
 export type AudienceEvent =
   // source: the window it happened in, when only that window on stream shows it (an agent moment: 'terminal')
-  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number; source?: Source }
+  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number; source?: Source; about?: string }
   | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
   | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
   | { type: 'audience/mood'; band: MoodBand }

@@ -4,7 +4,7 @@
 // the router takes. It holds a few seconds and waits for a new reason to last before it changes, so it never flickers.
 import { useRef } from 'react'
 import { WHY_TEXT } from '../../content/screens'
-import { AUDIENCE, floorOf, pausedGame } from '../../sim/systems/audience'
+import { AUDIENCE, floorOf, pausedGame, stakeSize } from '../../sim/systems/audience'
 import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
@@ -16,11 +16,9 @@ import { deadwatchStatus } from '../../sim/systems/deadwatch'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
 import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
-import { shownOn } from '../../sim/systems/desk'
+import { onAir, shownOn } from '../../sim/systems/desk'
 import { altCap } from '../KeyCap'
-import { fmtMoney } from '../format'
-import { BUILDS, PANE_KEY } from '../panes'
-import { stakeWords } from '../windows/gacha/stake'
+import { PANE_KEY, buildName } from '../panes'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -29,6 +27,8 @@ export interface WhySaid {
   words: string
   keys: string[]
   fix: string
+  /** What it says, as the audience system had it: while that is not so, the line goes (belied). */
+  why?: Why
 }
 
 /** The needle's cold mark: interest under it is near 0, and the line names Deadwatch (TopBar LEAVING_LINE). */
@@ -44,7 +44,7 @@ const AIM: Record<AutopilotWhy, string> = {
 }
 
 const nameOf = (s: GameState, src: Source): string =>
-  src === 'gacha' ? 'Gacha Gamblor' : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? BUILDS[s.build.tier]! : 'Code'
+  src === 'gacha' ? 'Gacha Gamblor' : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? buildName(s) : 'Code'
 
 /**
  * The reason in words, with the keys that act on it. A playtest the hands drive is the game's own ask (it stamps
@@ -54,7 +54,7 @@ const nameOf = (s: GameState, src: Source): string =>
  * on the first drive, and "Questions go unanswered [Alt 1]" came instead). Keys the game takes, T and =, stay.
  */
 export function whySaid(s: GameState, w: Why): WhySaid {
-  const said = sayWhy(s, w)
+  const said = { ...sayWhy(s, w), why: w }
   const hands = handsOnGame(s)
   const away = said.keys.some((k) => k.startsWith(altCap('')))
   if (away && hands === 'roblox') return { ...said, keys: [], fix: WHY_TEXT.fix.drive }
@@ -140,9 +140,12 @@ function sayWhy(s: GameState, w: Why): WhySaid {
         return handsPlaying(s) ? { words: T.quiet, keys: ['T'], fix: F.callout } : { words: T.quiet, keys: [], fix: F.playFirst }
       return { words: T.quiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
     case 'bored':
-      return camera ? { words: T.bored, keys: [], fix: F.bigFace } : { words: T.bored, keys: ['='], fix: F.grin }
+    case 'blank': {
+      const words = w.kind === 'bored' ? T.bored : T.blank
+      return camera ? { words, keys: [], fix: F.bigFace } : { words, keys: ['='], fix: F.grin }
+    }
     case 'stake':
-      return { words: stakeWords(s), keys: w.hands === 'game' ? [']'] : [altCap(PANE_KEY.gacha), ']'], fix: F.raise }
+      return { words: T.stake, keys: w.hands === 'game' ? [']'] : [altCap(PANE_KEY.gacha), ']'], fix: F.raise }
     case 'better': {
       // Deadwatch wins by the excitement chat has saved up for it: say that, not that it is the better source.
       if (w.source === 'deadwatch' && s.audience.excitement.level >= AUDIENCE.exciteMissed)
@@ -153,9 +156,34 @@ function sayWhy(s: GameState, w: Why): WhySaid {
         w.source === 'terminal' ? [altCap(PANE_KEY['term:1']), altCap('↵')] : [altCap(PANE_KEY[PANE[w.source] ?? 'gacha'])]
       return { words: fill(T.better, { best: nameOf(s, w.source) }), keys, fix: F.show }
     }
+    case 'half': {
+      const words = fill(T.half, { what: dullName(s, w.source), part: w.share > 0.6 ? T.parts.most : w.share < 0.4 ? T.parts.third : T.parts.half })
+      const f = s.desk.focus
+      const isDull = (p: PaneId): boolean => onAir({ ...s.desk, faceFills: false, air: [p] }).share[w.source] === 1
+      // The keys on the duller one put it away, on the other one fill the stream with it; from elsewhere, two presses.
+      if (shownOn(s.desk).includes(f)) return isDull(f) ? { words, keys: [altCap('⌫')], fix: F.off } : { words, keys: [altCap('↵')], fix: F.fill }
+      const other = shownOn(s.desk).find((p) => !isDull(p))!
+      return { words, keys: [altCap(PANE_KEY[other]), altCap('↵')], fix: F.fillIt }
+    }
     case 'asks':
       return { words: T.asks, keys: [altCap(PANE_KEY.chat)], fix: F.answer }
+    case 'guest':
+      return { words: fill(T.guest, { guest: s.guests.bye?.guest ?? 'The guest' }), keys: [], fix: '' }
+    case 'worn':
+      return { words: fill(T.worn, { what: w.source === 'terminal' ? 'code' : nameOf(s, w.source) }), keys: [], fix: '' }
+    case 'calm':
+      return { words: T.calm, keys: [], fix: '' }
   }
+}
+
+/** What drags a shared stream down, by a name that says why. */
+function dullName(s: GameState, src: Source): string {
+  const W = WHY_TEXT.what
+  if (src === 'chat' || src === 'inbox' || src === 'gacha') return W[src]
+  if (src !== 'terminal') return nameOf(s, src)
+  const a = s.audience
+  if (!a.inputs.codeCan && !a.inputs.codeTyping) return W.idleCode
+  return a.novelty.code < 0.6 ? W.oldCode : W.code
 }
 
 /** A line holds at least this long, and a new reason (or none) must last this long before it replaces it. */
@@ -174,13 +202,15 @@ const keyOf = (w: WhySaid | null): string => (w ? `${w.words}|${w.keys.join()}|$
 /**
  * What the line shows at stream second `now`, given what it showed: a new reason, or none, shows only once it has
  * lasted WHY_SETTLE_SEC, a line after nothing too (verify-day1-w3h-r2: a line shown at once came back 0.1 s after it
- * went), and a line holds at least WHY_HOLD_SEC. Pure, for the test.
+ * went), and a line holds at least WHY_HOLD_SEC. With no line up, reasons that take turns are a reason all the same: the
+ * one that stands when the time is up is said. Pure, for the test.
  */
 export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): Held {
   const key = keyOf(said)
   const p: Held = !prev || now < prev.since ? { said: null, key: '', since: now, next: null } : prev
   if (key === p.key) return { ...p, said, next: null }
-  const next = p.next?.key === key ? p.next : { key, since: now }
+  const same = p.next !== null && (p.next.key === key || p.said === null)
+  const next = same ? { key, since: p.next!.since } : { key, since: now }
   const held = p.said === null || now - p.since >= WHY_HOLD_SEC
   if (held && now - next.since >= WHY_SETTLE_SEC) return { said, key, since: now, next: null }
   return { ...p, next }
@@ -195,11 +225,14 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
  * again (senses handsPlaying), and a line about typing once the keys are out of the terminal (verify-dip-w3o-r1:
  * "Deadwatch looks like autopilot" held 3-4 s over a report that read active play again; "Nobody talks while you type"
  * up to 3 s after the keys were back on the game), one that waits for the end of a playtest the hands have left
- * (look-games: "$100 a ball is small for 53k fans after the drive" with the hands on the machine), one about a bet
- * the player has changed since, and one that sends him where a deal just taken forbids.
+ * (look-games: "$100 a ball is small for 53k fans after the drive" with the hands on the machine), one about a small
+ * ball once the ball is big, and one that sends him where a deal just taken forbids.
  */
 function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
+  const w = said.why
+  if (w?.kind === 'half') return s.audience.share[w.source] !== w.share
+  if (w?.kind === 'blank') return s.senses.expr !== 'neutral'
   const idleWords = (g: 'gacha' | 'deadwatch'): string[] =>
     [T.idle, T.idleAway, T.autopilot, T.typing].map((t) => fill(t, { game: nameOf(s, g) }))
   const played = (g: 'gacha' | 'deadwatch'): boolean => pausedGame(s, g) || (handsOnGame(s) === g && handsPlaying(s))
@@ -207,7 +240,7 @@ function belied(s: GameState, said: WhySaid): boolean {
   const typing = [T.typingQuiet, ...(['gacha', 'deadwatch'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
   if (said.fix === T.fix.drive && handsOnGame(s) !== 'roblox') return true
-  if (said.fix === T.fix.raise && !said.words.startsWith(`${fmtMoney(s.gacha.bet)} `)) return true
+  if (said.words === T.stake && !['small', 'fair'].includes(stakeSize(s))) return true
   if ((said.words === T.missed || said.words === T.nearZero) && breaksDeal(s, 'deadwatch')) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
@@ -235,10 +268,22 @@ export function useWhy(s: GameState): WhySaid | null {
   return s.clock.phase === 'live' ? held.current.said : null
 }
 
-/** What is left of the Deadwatch excitement, to show under the needle once Deadwatch is played on stream; else null. */
-export function excitementShown(s: GameState): number | null {
-  const e = s.audience.excitement
-  return s.clock.phase === 'live' && s.audience.share.deadwatch > 0 && e.offSec === 0 && e.level > 0 ? e.level : null
+/** After interest fell, the excitement has nothing to say for this long: it is there while things go well. */
+const FELL_SEC = 2
+
+/**
+ * What is left of the Deadwatch excitement, to show under the needle once Deadwatch is played on stream; else null. Never
+ * while interest falls, whatever takes it down.
+ */
+export function useExcitement(s: GameState): number | null {
+  const seen = useRef({ interest: 0, sec: 0, fell: -Infinity })
+  const { interest, share, excitement: e } = s.audience
+  const now = s.clock.sec
+  const was = seen.current
+  const fell = now < was.sec ? -Infinity : interest < was.interest - 0.002 ? now : was.fell
+  if (now !== was.sec) seen.current = { interest, sec: now, fell }
+  const shown = s.clock.phase === 'live' && share.deadwatch > 0 && e.offSec === 0 && e.level > 0
+  return shown && now - fell >= FELL_SEC ? e.level : null
 }
 
 /**
@@ -268,7 +313,7 @@ export function WhyLine({ said }: { said: WhySaid }) {
           {k}
         </kbd>
       ))}
-      <span className="f">{said.fix}</span>
+      {said.fix && <span className="f">{said.fix}</span>}
     </span>
   )
 }

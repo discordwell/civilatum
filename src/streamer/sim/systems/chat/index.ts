@@ -95,6 +95,7 @@ function freshStream(c: ChatState | undefined): ChatState {
     asked: 0,
     rainbowsSeen: c?.rainbowsSeen ?? [],
     asksSeen: c?.asksSeen ?? [],
+    donosSeen: c?.donosSeen ?? [],
     today: c?.today ?? freshDay(),
     yesterday: c?.yesterday ?? null,
   }
@@ -513,17 +514,19 @@ function donated(s: GameState, amount: number): void {
   if (own) c.pendingDono = null
   const from = own?.from ?? chatter(s)
   const size = sizeOf(amount)
-  // About what is on stream when one is written for it: chat's money follows the show. A message that asks for what
-  // the player cannot do now is not sent (needs.ts: "ship the game" only once it can be published), and leaving it out
-  // costs no die: the chance and the pick fall as with every message, the pick among those that hold.
+  // A message that asks for what the player cannot do now is not sent (needs.ts: "ship the game" only once it can be
+  // published), nor is one sent lately: two thirds of each size wait. About what is on stream when one is left for it:
+  // chat's money follows the show. Always two dice, whatever is left out.
   const about = ABOUT[mainSource(s)] ?? 'any'
-  const sized = DONATIONS.filter((x) => x.size === size)
-  const topical = sized.filter((x) => x.about === about)
-  const drawn = topical.length > 0 && chance(s, 0.6) ? topical : sized
-  const holds = (list: typeof DONATIONS): typeof DONATIONS => list.filter((x) => canSay(s, x.tts))
-  const d = pick(s, holds(drawn).length > 0 ? holds(drawn) : holds(sized))
-  alertLine(s, 'donation', from, { amount }, amount, d.tts)
-  echo(s, d.chat, 1)
+  const sized = DONATIONS.filter((x) => x.size === size && canSay(s, x.tts))
+  const lately = c.donosSeen.filter((id) => sized.some((x) => x.id === id)).slice(0, Math.floor((sized.length * 2) / 3))
+  const fresh = sized.filter((x) => !lately.includes(x.id))
+  const topical = fresh.filter((x) => x.about === about)
+  const onTopic = chance(s, 0.6) && topical.length > 0
+  const d = fresh.length > 0 ? pick(s, onTopic ? topical : fresh) : null // money may come without a word
+  if (d) c.donosSeen = [d.id, ...c.donosSeen].slice(0, DONATIONS.length)
+  alertLine(s, 'donation', from, { amount }, amount, d?.tts)
+  if (d) echo(s, d.chat, 1)
   const big = size === 'big' || size === 'huge'
   echo(s, big ? MONEY_CHAT.bigDonation : MONEY_CHAT.donation, 2, null, 'plain', { amount })
   if (chance(s, 0.3)) echo(s, MONEY_CHAT.tts, 1)
@@ -621,7 +624,7 @@ function onMoment(s: GameState, kind: string, valence: 1 | -1, size: number): vo
  * go through MOMENT_TABLE by kind, so most systems need no row here.
  */
 const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEvent, { type: T }>) => void } = {
-  'audience/moment': (s, ev) => onMoment(s, ev.kind, ev.valence, ev.size),
+  'audience/moment': (s, ev) => onMoment(s, MOMENT_TABLE.has(kindKey(ev.about ?? '')) ? ev.about! : ev.kind, ev.valence, ev.size),
   'audience/reacted': (s) => {
     if (chance(s, 0.5)) echo(s, STREAM_MOMENT_CHAT.reacted[s.audience.mood >= 2 ? 'warm' : 'cold'], 1)
   },
@@ -734,6 +737,22 @@ export function openAsk(
 /** Chat answers something another system did, in `n` lines from `lines` (the guests system's GUEST_EVENT_CHAT). */
 export function chatEcho(s: GameState, lines: readonly string[], n: number): void {
   if (s.clock.phase === 'live') echo(s, lines, n)
+}
+
+/**
+ * Chat hears what somebody on the stream says (content GUEST_PARTS) and answers a second later: a sentence once, and a
+ * single word from many at once.
+ */
+export function chatHears(s: GameState, answers: readonly string[]): void {
+  if (s.clock.phase !== 'live') return
+  for (const text of answers) {
+    const shouted = !text.includes(' ')
+    for (let i = shouted ? CHAT.hearShouts : 1; i > 0; i--) {
+      const at = s.clock.sec + randRange(s, CHAT.hearDelay[0], CHAT.hearDelay[1])
+      const said = shouted ? Array.from({ length: randInt(s, 1, 3) }, () => text).join(' ') : text
+      s.chat.echoes.push({ at, text: said, from: null, paint: 'plain' })
+    }
+  }
 }
 
 /** Make chat burst: another system's big moment that is not a moment (the guests' email, a sponsor's scam). */

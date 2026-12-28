@@ -22,18 +22,16 @@ export function RollView({ frame }: { frame: (now: number) => State }) {
     const lost = (e: Event) => e.preventDefault()
     canvas.addEventListener('webglcontextlost', lost)
     canvas.addEventListener('webglcontextrestored', restored)
-    const observer = new ResizeObserver(resize)
-    observer.observe(canvas)
-    resize()
     let id = 0
     const paint = (now: number) => {
+      // Sized just before it is drawn: a size set later in the frame wipes it, black for as long as its window moves.
+      resize()
       render.draw(source.current(now))
       id = requestAnimationFrame(paint)
     }
     id = requestAnimationFrame(paint)
     return () => {
       cancelAnimationFrame(id)
-      observer.disconnect()
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', restored)
       render.dispose()

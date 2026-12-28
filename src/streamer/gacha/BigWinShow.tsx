@@ -14,11 +14,11 @@ export interface BigWinProps {
   win: BigWin
   /** The parent's clock, smoothed. */
   now: () => number
-  /** What covers the window (the facecam), and the bin that won, both in the window's pixels. */
+  /** What stands before the window (your face), and the bin that won, both in the window's pixels. */
   cover: Box | null
+  /** How far the picture reaches past the window's sides, behind what stands there. The words keep to the window. */
+  beyond?: { left: number; right: number }
   from: () => { x: number; y: number } | null
-  /** How far its light reaches past the window's sides, in pixels: what stands beside the machine stands in it. */
-  bleed?: { left: number; right: number }
   audio?: Out | null
   still: boolean
   onSlam: (px: number, ms: number) => void
@@ -44,7 +44,7 @@ export function BigWinShow(props: BigWinProps) {
       const t = p.now() - win.at
       // The stage reaches from the window's top left corner to the bottom of the board.
       const root = board.parentElement!
-      const { left, right } = p.bleed ?? { left: 0, right: 0 }
+      const { left, right } = p.beyond ?? { left: 0, right: 0 }
       const inner = root.clientWidth
       const w = left + inner + right
       const h = board.offsetTop + board.offsetHeight

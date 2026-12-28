@@ -3,7 +3,7 @@
 // over 120 characters, so the pinned row scrolls a long one. A real title of his carries its source in a comment;
 // the rest are ours, in his style.
 
-/** The owner's three stages, by the build's tier (economy.md: tiers 0-1 novelty, 2-4 the long middle, 5-6 playtest). */
+/** The owner's three stages, by the build's tier: up to the first car the novelty, then the long middle, then Big Cheese. */
 export type TitleStage = 'novelty' | 'middle' | 'playtest'
 export type TitleEvent = 'afterDeadStream' | 'broke'
 
@@ -45,11 +45,11 @@ const DAY_TITLES: Title[] = [
   { day: 8, text: '🔥LIVE🔥ALERT🔥CRISIS MODE🔥RING ALL ALARMS🔥AURA CHECK🔥MEGA COOKING🔥LOCK IN🔥' },
   { day: 9, text: '🧾LIVE🧾ALERT🧾ITS A WRITE-OFF🧾TOKENS🧾COOKING🧾SHIPPING SOON🧾TRUST🧾' },
   { day: 10, text: '🐌LIVE🐌DAY 10🐌STILL COOKING🐌OVERCOOKING🐌UNDERCOOKING🐌JUST COOKING🐌' },
-  { day: 11, stage: 'playtest', text: '📦LIVE📦ALERT📦PACK THE CAR📦FAMILY IN THE SEATS📦NOT THE TRUNK📦PULL UP📦' },
+  { day: 11, stage: 'playtest', text: '🧀LIVE🧀PLAYTEST🧀MOUSE GAME🧀IS IT FUN??🧀YES🧀PULL UP🧀' },
   // "one of these 3 games will be a nominee for some form of award next year" (research/prompts.md 4.51).
   { day: 12, text: '🏆LIVE🏆ALERT🏆FUTURE AWARD NOMINEE🏆STILL BUILDING🏆PULL UP🏆' },
-  // "hardcore lock in on the police cars... One car only" (xqcstack, research/prompts.md 9.43).
-  { day: 13, text: '🪦LIVE🪦LOCK IN🪦FOR REAL🪦THIS TIME🪦NO MORE IDEAS🪦ONE CAR ONLY🪦' },
+  // After "hardcore lock in on the police cars... One car only" (xqcstack, research/prompts.md 9.43).
+  { day: 13, text: '🪦LIVE🪦LOCK IN🪦FOR REAL🪦THIS TIME🪦NO MORE IDEAS🪦ONE MOUSE ONLY🪦' },
   // "now I'm getting prompt insecurity" and "prompt godhood" (research/prompts.md 4.36, 4.37).
   { day: 14, text: '📉LIVE📉PROMPT INSECURITY📉BUT ALSO PROMPT GODHOOD📉COOKING📉PULL UP📉' },
   { day: 15, text: '⏳LIVE⏳ALERT⏳SHIPPING THIS WEEK⏳TRUST⏳DONT ASK⏳PULL UP⏳' },
@@ -72,7 +72,7 @@ const STAGE_TITLES: Title[] = [
   // "I want to know who's failing and who needs to be fired" (research/prompts.md 2.25).
   { stage: 'middle', text: '🏢LIVE🏢ALERT🏢BOARD MEETING🏢WHO IS FAILING🏢WHO IS FIRED🏢' },
   { stage: 'middle', text: '🔫LIVE🔫DEADWATCH🔫GACHA🔫CODE OFF STREAM🔫CHAT IS HERE🔫FOR NOW🔫' },
-  { stage: 'playtest', text: '🏎️LIVE🏎️PLAYTEST🏎️THE GAME IS A GAME NOW🏎️COME DRIVE🏎️BUGS ARE CONTENT🏎️' },
+  { stage: 'playtest', text: '🐭LIVE🐭PLAYTEST🐭THE GAME IS A GAME NOW🐭DONT LOOK DOWN🐭BUGS ARE CONTENT🐭' },
   { stage: 'playtest', text: '🐞LIVE🐞BUG HUNT🐞IF IT FLIES WE FIX IT🐞PULL UP🐞' },
   { stage: 'playtest', text: '🎬LIVE🎬ABSOLUTE CINEMA🎬PLAYTEST🎬NOBODY TOUCH ANYTHING🎬' },
 ]
@@ -82,7 +82,7 @@ const EVENT_TITLES: Title[] = [
   { event: 'broke', text: '🪙LIVE🪙ALERT🪙NO MONEY🪙DEADWATCH ARC🪙FREE CONTENT🪙PULL UP🪙' },
 ]
 
-export const stageOfTier = (tier: number): TitleStage => (tier <= 1 ? 'novelty' : tier <= 4 ? 'middle' : 'playtest')
+export const stageOfTier = (tier: number): TitleStage => (tier <= 2 ? 'novelty' : tier <= 6 ? 'middle' : 'playtest')
 
 /**
  * Today's title, picked as the stream goes live: an event's title if one applies (the day after a dead stream, a day

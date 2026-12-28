@@ -132,6 +132,7 @@
 }
 .sm-tile b {
   min-width: 0;
+  margin-right: auto;
   font-size: var(--t20);
   font-weight: 750;
   display: -webkit-box;
@@ -170,6 +171,17 @@
 }
 .sm-tile small.good {
   color: var(--sm-good);
+}
+.sm-tile em {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-style: normal;
+  font-weight: 850;
+  font-size: var(--t12);
+  letter-spacing: 0.06em;
+  color: #0a1c22;
+  background: var(--sm-text);
 }
 .sm-tile.square {
   border-radius: 10px;
@@ -461,6 +473,7 @@
   min-height: calc(var(--t20) * 1.3);
   font-size: var(--t14);
   font-weight: 800;
+  white-space: nowrap;
 }
 .sm-place.ask .head em {
   font-style: normal;
@@ -488,13 +501,6 @@
   line-height: 1.08;
   letter-spacing: -0.01em;
   overflow: hidden;
-}
-/* A guest's name, on one line. */
-.sm-place.ask .big.name {
-  display: grid;
-  align-content: center;
-  font-size: min(calc(var(--t32) * 1.15), calc(150cqi / var(--n)));
-  white-space: nowrap;
 }
 .sm-place.ask .tm-type {
   border-top-color: color-mix(in srgb, currentColor 30%, transparent);
@@ -548,53 +554,6 @@
     height: calc(var(--t14) * 1.4);
     padding: 0 0.4em;
     font-size: var(--t12);
-  }
-}
-/* Two words and their keys in a narrow card. */
-@container (max-width: 23.6em) {
-  .sm-yesno.keys button {
-    gap: 6px;
-    font-size: calc(var(--t14) * 1.1);
-  }
-  .sm-yesno.keys .sm-cap {
-    height: calc(var(--t14) * 1.55);
-    padding: 0 0.35em;
-    font-size: var(--t12);
-  }
-}
-/* In a crowded row, one under the other. */
-@container (max-width: 19.3em) {
-  .sm-yesno.keys {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  .sm-yesno.keys button {
-    height: calc(var(--t20) * 1.7);
-  }
-  [data-low] .sm-yesno.keys button {
-    height: calc(var(--t20) * 1.3);
-  }
-  [data-low] .sm-yesno.keys .sm-cap {
-    height: calc(var(--t12) * 1.35);
-    box-shadow: none;
-  }
-  [data-low] .sm-place.ask .head span:not(.run) {
-    font-stretch: 85%;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-  }
-  [data-low] .sm-place.ask .big.name {
-    margin: 1px 0 4px;
-  }
-}
-@container (max-width: 9em) {
-  .sm-yesno.keys button {
-    gap: 3px;
-    font-size: var(--t12);
-  }
-  .sm-yesno.keys .sm-cap {
-    padding: 0 0.25em;
   }
 }
 .sm-yesno .yes {

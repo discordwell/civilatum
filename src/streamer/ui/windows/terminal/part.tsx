@@ -37,7 +37,7 @@ function setUp(scene: Scene): void {
   const s = getState()
   drainOutbox(s) // what the fixture's earlier days raised is old news: no flashes or toasts for it
   if (s.clock.phase === 'offline') act({ type: 'clock/goLive' })
-  while (s.agents.terminals.length < 4) act({ type: 'agents/open' })
+  for (let i = 0; i < 4 && s.agents.terminals.length < 4; i++) act({ type: 'agents/open' }) // day 1 has no Claude to open
   const terms = s.agents.terminals
   switch (scene) {
     case 'turn':

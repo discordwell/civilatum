@@ -1,215 +1,232 @@
 // The directory belongs to the login. None of its streams touches the sim, the camera or the microphone.
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CHANNELS } from '../content/login'
+import { graphemes } from '../../../nickname-server/rules.mjs'
+import { CHANNELS, CHANNEL_TEXT, YOURS } from '../content/login'
+import type { PoseInput } from '../senses/avatar/types'
 import { character } from '../senses/vtuber/cast'
 import { Vtuber } from '../senses/vtuber/Vtuber'
-import { fmtInt } from '../ui/format'
+import { useGrid } from '../ui/desk/grid'
+import { fmtInt, fmtMoney } from '../ui/format'
 import { Icon } from '../ui/icons'
-import { DEFAULT_CHANNEL } from './channel'
+import { DEFAULT_CHANNEL, fillChannel, localChannel } from './channel'
+import { Slots, Studio, Terminal } from './ChannelArt'
+import './channels.css'
 
-/** A cabinet playing to an empty room. Only the last reel ever spins. */
-function Slots() {
-  return (
-    <svg className="lg-art" viewBox="-13 -8 260 282" preserveAspectRatio="xMidYMax meet">
-      <defs>
-        <linearGradient id="lg-gold" x2="0" y2="1">
-          <stop stopColor="#fffdab" />
-          <stop offset=".25" stopColor="#ffaf26" />
-          <stop offset=".55" stopColor="#ffdc51" />
-          <stop offset=".9" stopColor="#e86a19" />
-          <stop offset="1" stopColor="#ffca4e" />
-        </linearGradient>
-        <linearGradient id="lg-reel" x2="0" y2="1">
-          <stop stopColor="#9b7699" />
-          <stop offset=".32" stopColor="#fffad4" />
-          <stop offset=".66" stopColor="#fff" />
-          <stop offset="1" stopColor="#ac779a" />
-        </linearGradient>
-        <path id="lg-seven" d="M-19-19H19V-10Q3 5 4 23H-12Q-10 4 6-8H-10V-3H-19Z"
-          fill="#ff2348" stroke="#911438" strokeWidth="3" strokeLinejoin="round" />
-        <clipPath id="lg-window"><rect x="149" y="105" width="52" height="70" rx="6" /></clipPath>
-      </defs>
-      <g stroke="#ff6bac" strokeWidth="2" fill="#ff2c8f">
-        <path d="M112 120L-20 7L72 121L-44 83L25 160L-60 219L105 190
-          L205 266L177 195L290 211L219 135L280 54L158 121L207 0Z"
-          opacity=".35" />
-        <path d="M32 90Q36 24 112 24Q188 24 192 90Z" fill="#b10660" stroke="url(#lg-gold)" strokeWidth="9" />
-        <rect x="203" y="131" width="28" height="21" rx="5" fill="url(#lg-gold)" />
-        <path d="M224 142L230 76" stroke="#ffce53" strokeWidth="7" />
-        <circle cx="229" cy="73" r="13" />
-        <circle cx="225" cy="68" r="4" fill="white" />
-      </g>
-      <path d="M31 29l4 10 10 4-10 4-4 10-4-10-10-4 10-4ZM188 8l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"
-        fill="#fff5a4" />
-      <text x="112" y="71" fontSize="29" fill="#fff1a8" stroke="#68134d" strokeWidth="5" paintOrder="stroke"
-        textAnchor="middle" fontWeight="950" letterSpacing="-1" transform="rotate(-5 112 65)">JACKPOT</text>
-      <rect x="11" y="80" width="203" height="133" rx="19" fill="#b60858" stroke="url(#lg-gold)" strokeWidth="7" />
-      {[0, 1].map((n) => (
-        <g key={n} className="lg-bulbs">
-          {Array.from({ length: 15 }, (_, i) => (
-            <circle key={i} cx={28 + 12 * i} cy={92 + ((i + n) % 2) * 96} r="3.4" />
-          ))}
-        </g>
-      ))}
-      <rect x="18" y="99" width="189" height="82" rx="9" fill="#450f34" />
-      {[25, 87, 149].map((x) => <rect key={x} x={x} y="105" width="52" height="70" rx="6" fill="url(#lg-reel)" />)}
-      <use href="#lg-seven" x="51" y="139" />
-      <use href="#lg-seven" x="113" y="139" />
-      <g clipPath="url(#lg-window)">
-        <g className="lg-spin">
-          <use href="#lg-seven" x="175" y="70" />
-          {[0, 140].map((dy) => (
-            <g key={dy} transform={`translate(175 ${140 + dy})`}>
-              <path d="M-11 7L7-19L12 8" stroke="#188853" strokeWidth="4" fill="none" />
-              <path d="M7-19Q21-23 21-9Q10-8 7-19" fill="#32ac46" />
-              {[-10, 10].map((x) => (
-                <g key={x}>
-                  <circle cx={x} cy="9" r="11" fill="#fa1444" stroke="#ac0a2c" strokeWidth="2" />
-                  <circle cx={x - 3} cy="5" r="3" fill="#fff" />
-                </g>
-              ))}
-            </g>
-          ))}
-          <use href="#lg-seven" x="175" y="209" />
-        </g>
-      </g>
-      <path d="M12 200H213L225 226V274H0V226Z" fill="#830c52" stroke="#ef9634" strokeWidth="6" />
-      <path d="M4 225H222" stroke="#ffd05c" strokeWidth="4" />
-      <ellipse cx="174" cy="213" rx="25" ry="7" fill="#ff3071" stroke="#fff58d" strokeWidth="3" />
-    </svg>
-  )
+const Preview = memo(Vtuber)
+const TALK = { talk: 0.85 }
+const YELL = { talk: 1, yell: true }
+const FROZEN: PoseInput = {
+  eyes: { openScreenLeft: 0.12, openScreenRight: 0.6, lookX: 0.4, lookY: 0.8 },
+  mouth: { open: 0.75, smile: 0, frown: 0.2, shiftX: 0.8 },
+  brows: { raiseScreenLeft: 0, raiseScreenRight: 0.8, furrow: 0 },
+  head: { yaw: -14, pitch: 6, roll: -9 },
 }
 
-/** Just enough of the build to see how the AI interpreted the prompt. */
-function Terminal() {
-  return (
-    <div className="lg-terminal">
-      <span><b>❯</b> add a horse</span>
-      <span className="lg-line">1 box, grey,</span>
-      <span className="lg-line">as is tradition</span>
-      <svg viewBox="0 0 240 109">
-        <path d="M0 45H240M0 51H240M0 60H240M0 73H240M0 91H240M120 45V110M90 45L22 110M150 45L218 110
-          M60 45L0 74M180 45L240 74"
-          stroke="currentColor" opacity=".35" />
-        <g className="lg-box" stroke="#e3ebf0" strokeWidth="1.3" strokeLinejoin="round">
-          <path d="M78 25L114 9L162 22L126 40Z" fill="#d4d4d4" />
-          <path d="M78 25L126 40V88L78 69Z" fill="#acacac" />
-          <path d="M162 22L126 40V88L162 66Z" fill="#676767" />
-        </g>
-      </svg>
-    </div>
-  )
-}
+// One turn at a time, in fifths of a second. Leave the last turn a little longer for the getaway.
+const START = { gary: 0, bigTony: 10, lagsalot: 19, chum: 28, slots: 38, code: 46 }
+const LOOP = 60
 
-/** Nobody in front of the mic yet. The chair and boom are lit by the same two lights as Miso's room. */
-const Studio = memo(function Studio() {
-  return (
-    <svg className="lg-art lg-studio" viewBox="-150 0 580 290" preserveAspectRatio="xMidYMax slice">
-      <defs>
-        <linearGradient id="lg-trim">
-          <stop stopColor="#ff8bfa" />
-          <stop offset=".47" stopColor="#bc7bff" />
-          <stop offset="1" stopColor="#5bfff5" />
-        </linearGradient>
-        <linearGradient id="lg-leather" x2=".2" y2="1">
-          <stop stopColor="#45406c" />
-          <stop offset="1" stopColor="#131029" />
-        </linearGradient>
-        <g id="lg-wing" strokeLinejoin="round">
-          <path d="M112 107L88 126L47 172L63 299H104L89 202Z" fill="#120e28" />
-          <path d="M95 134L61 177L71 254L69 181L93 158Z" fill="url(#lg-trim)" />
-          <path d="M53 171L65 262" stroke="#b897ff" opacity=".44" strokeWidth="3" />
-        </g>
-      </defs>
-      <g fill="none" strokeWidth="5" strokeLinecap="round">
-        <path d="M-150 0H23V199M-150 104H23M-150 165H23" stroke="#361f59" strokeWidth="12" />
-        <path d="M27 0V207M-150 100H23M-150 161H23" stroke="#ff98ff" />
-        <path d="M208 44L241 25L274 44V82L241 101L208 82ZM241 101V139L274 158L307 139V101L274 82"
-          stroke="#5af7ff" opacity=".7" />
-        <path d="M-150 208H430" stroke="#161630" strokeWidth="26" />
-        <path d="M-150 197H430" stroke="#56d5f9" />
-      </g>
-      <path d="M55 299L45 183Q43 170 56 155L80 127L90 77Q94 59 114 56Q140 52 166 56Q186 59 190 77
-        L200 127L224 155Q237 170 235 183L225 299Z"
-        fill="url(#lg-leather)" stroke="url(#lg-trim)" strokeWidth="5" />
-      <path d="M79 130L97 76Q102 68 113 67H167Q178 68 183 76L201 130L186 220H94Z" fill="url(#lg-leather)" />
-      <use href="#lg-wing" />
-      <use href="#lg-wing" transform="translate(280) scale(-1 1)" />
-      <g fill="#100e27" stroke="#685997" strokeWidth="3">
-        <path d="M99 127L128 131L123 147L96 144Z M181 127L152 131L157 147L184 144Z" />
-        <rect x="94" y="81" width="92" height="36" rx="12" />
-        <rect x="90" y="208" width="100" height="54" rx="17" />
-      </g>
-      <path d="M125 93L140 103L155 93M132 92L140 97L148 92" fill="none" stroke="url(#lg-trim)" strokeWidth="3" />
-      <path d="M5 301L43 254L28 231M274 301L237 254L251 231" stroke="#100c25" strokeWidth="26" fill="none" />
-      {/* Boom and shock mount */}
-      <path d="M440 48L214 177M440 63L216 191" stroke="#100b24" strokeWidth="9" />
-      <circle cx="212" cy="185" r="12" fill="#342647" stroke="#100b24" strokeWidth="6" />
-      <g transform="translate(211 185) rotate(27)">
-        <rect x="-21" y="-14" width="42" height="70" rx="19" fill="#171129" stroke="#6ee4ff" strokeWidth="2" />
-        <path d="M-18 23H18M-18 32H18" stroke="#604682" strokeWidth="4" />
-        <path d="M-21 15H21" stroke="#65ffef" strokeWidth="5" />
-      </g>
-    </svg>
-  )
-})
+type Feed = keyof typeof CHANNELS
 
-type Feed = Exclude<keyof typeof CHANNELS, 'you'>
-
-function Caption({ title, name, you = false }: { title: string; name: string; you?: boolean }) {
+function Live({ id, on, viewers, children }: {
+  id: Feed
+  on?: boolean
+  viewers?: number
+  children: ReactNode
+}) {
+  const info = CHANNELS[id]
   return (
-    <div className="lg-caption">
-      <strong>{title}</strong>
-      <div>
-        <bdi>{name}</bdi>
-        {you ? <b>YOU</b> : (
+    <div className="lg-feed" data-on={on || undefined}>
+      <div className={`lg-video lg-${id}`}>
+        {children}
+        <span className="lg-status">LIVE</span>
+        <span className="lg-count"><Icon name="eye" /> {fmtInt(viewers ?? info.viewers)}</span>
+      </div>
+      <div className="lg-caption">
+        <strong>{info.title}</strong>
+        <div>
+          {'name' in info ? info.name : character(id).name}
           <svg width="15" height="15" viewBox="0 0 16 16">
             <path fill="#b589ff" d="M8 0l2 1.7 2.7-.2.7 2.6 2.2 1.5-.9 2.5.9 2.4-2.2 1.5-.7 2.6-2.7-.2L8 16
               l-2-1.6-2.7.2-.7-2.6-2.2-1.5.9-2.4-.9-2.5 2.2-1.5.7-2.6 2.7.2Z" />
             <path d="M4.5 8L7 10.5l4.7-5" fill="none" stroke="#211439" strokeWidth="2" />
           </svg>
-        )}
+        </div>
       </div>
     </div>
   )
 }
 
-function Live({ id, children }: { id: Feed; children: ReactNode }) {
-  const info = CHANNELS[id]
-  const [viewers, setViewers] = useState<number>(info.viewers)
-  useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const timer = window.setInterval(() => {
-      if (document.hidden || reduced.matches) return
-      const delta = Math.max(1, Math.round(info.viewers / 3200))
-      setViewers(info.viewers + Math.round((Math.random() * 2 - 1) * delta))
-    }, id === 'gary' || id === 'slots' ? 6200 : 1300 + info.viewers % 1700)
-    return () => window.clearInterval(timer)
-  }, [id, info])
+// Each speaker has a little face so even a two-word chat reads as a conversation.
+const HUES = ['#68ebff', '#fb9dde', '#ffe37f', '#b398ff', '#80ffc6']
+export function Lines({ lines, start }: { lines: readonly string[]; start: number }) {
   return (
-    <div className="lg-feed">
-      <div className={`lg-video lg-${id}`}>
-        {children}
-        <span className="lg-status">LIVE</span>
-        <span className="lg-count"><Icon name="eye" /> {fmtInt(viewers)}</span>
-      </div>
-      <Caption title={info.title} name={'name' in info ? info.name : character(id).name} />
+    <div className="lg-lines">
+      {lines.map((text, i) => {
+        const id = start + i
+        return (
+          <div key={id}>
+            <svg viewBox="0 0 16 16" fill={HUES[id % HUES.length]}>
+              <path d={id % 2 ? 'M1 1L6 4H10L15 1V11L12 14H4L1 11Z' : 'M3 2H13V4H15V12H13V14H3V12H1V4H3Z'} />
+              <path fill="#190e31" d="M4 6H6V9H4ZM10 6H12V9H10ZM6 10H10V11.5H6Z" />
+            </svg>
+            <span>{text}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }
 
-// Keep the live SVGs out of the typing path. Give the two happy streams different times to laugh.
-const Broadcasts = memo(function Broadcasts() {
+/** A fixed frame right down to the tips of his leaves. Just the pupils dart to the message and back. */
+function Gary({ beat }: { beat: number }) {
+  const boss = beat >= START.gary && beat < START.bigTony
+  const caught = boss && beat < 7
+  const left = beat >= 7 && beat < 34
+  const look = beat < 1 ? 0 : beat < 4 ? -1 : beat < 5 ? 0.85 : -0.6
+  const pose: PoseInput = {
+    eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: look, lookY: -0.65 },
+    brows: { raiseScreenLeft: 0.7, raiseScreenRight: 0.7 },
+    mouth: { open: 0.05, smile: 0.1, frown: 0.5 },
+    head: { yaw: 6, pitch: 4, roll: 0 },
+  }
+  return (
+    <Live id="gary" on={boss} viewers={left ? 2 : undefined}>
+      <Preview who="gary" previewAt={0} at={caught ? 1.5 : undefined} pose={caught ? pose : undefined}
+        mood={caught ? 'neutral' : left && beat < 12 ? 'happy' : 'bored'} />
+      {caught && <div className="lg-mail"><b>{CHANNEL_TEXT.boss.from}</b> {CHANNEL_TEXT.boss.text}</div>}
+    </Live>
+  )
+}
+
+function Tony({ beat }: { beat: number }) {
+  const teaching = beat >= START.bigTony && beat < START.lagsalot
+  return (
+    <Live id="bigTony" on={teaching}>
+      <Preview who="bigTony" previewAt={3} mood="happy" voice={teaching ? TALK : undefined} />
+      {teaching && (
+        <div className="lg-board">
+          <div><b>Step 1</b> {CHANNEL_TEXT.taxes[0]}</div>
+          {beat >= START.bigTony + 3 && <div><b>Step 2</b> {CHANNEL_TEXT.taxes[1]}</div>}
+        </div>
+      )}
+    </Live>
+  )
+}
+
+function Lagsalot({ beat }: { beat: number }) {
+  const froze = beat >= START.lagsalot && beat < START.chum
+  const yell = beat >= START.lagsalot - 5 && beat < START.lagsalot
+  return (
+    <Live id="lagsalot" on={froze}>
+      <Preview who="lagsalot" previewAt={1} mood={froze ? 'neutral' : 'frustrated'} voice={yell ? YELL : undefined}
+        at={froze ? 3 : undefined} pose={froze ? FROZEN : undefined} />
+      {froze && (
+        <div className="lg-install">
+          <i /> {CHANNEL_TEXT.install.what} <b>{CHANNEL_TEXT.install.left}</b>
+        </div>
+      )}
+    </Live>
+  )
+}
+
+function Chum({ beat, lap }: { beat: number; lap: number }) {
+  const on = beat >= START.chum && beat < START.slots
+  const n = Math.floor((beat - START.chum) / 2)
+  const lines = CHANNEL_TEXT.shark
+  const end = Math.min(n + 1, 4) + (lap % 2) * 2
+  const start = Math.max(0, end - 4)
+  return (
+    <Live id="chum" on={on}>
+      <Preview who="chum" previewAt={5} mood={on && n >= 3 ? 'frustrated' : 'neutral'} voice={TALK} />
+      {on && <Lines lines={lines.slice(start, end)} start={start} />}
+    </Live>
+  )
+}
+
+function Jackpot({ tick, quiet }: { tick: number; quiet: boolean }) {
+  const lap = Math.max(0, Math.floor(tick / LOOP))
+  const at = tick % LOOP - START.slots
+  const won = !quiet && at >= 0 && tick % LOOP < START.code
+  const total = 41208 + lap * 220 + Math.min(220, Math.max(0, at) * 40)
+  const { asleep } = CHANNEL_TEXT
+  const first = (lap * 2) % asleep.length
+  return (
+    <Live id="slots" on={won}>
+      <Slots pull={at >= -4 && at < 0} />
+      <b className="lg-total">+{fmtMoney(total)}</b>
+      {won && <Lines lines={asleep.slice(first, first + (at < 3 ? 1 : 2))} start={first} />}
+    </Live>
+  )
+}
+
+function Build({ beat }: { beat: number }) {
+  const at = beat - START.code
+  const step = at < -7 ? 0 : at < 6 ? 1 : 2
+  const done = step === 0 || (step === 1 ? at >= 0 : at >= 8)
+  return (
+    <Live id="code" on={at >= 0}>
+      <Terminal step={step} done={done} />
+    </Live>
+  )
+}
+
+const Telly = memo(function Telly() {
+  const [sec, setSeconds] = useState(0)
+  useEffect(() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    const timer = window.setInterval(() => {
+      if (!document.hidden && !reduced.matches) setSeconds((n) => n + 1)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const elapsed = (22364 + sec) % 36000
+  const clock = [elapsed / 3600, (elapsed / 60) % 60, elapsed % 60]
+    .map((x) => String(Math.floor(x)).padStart(2, '0')).join(':')
+  return (
+    <Live id="telly">
+      <Preview who="telly" mood={sec % 12 < 5 ? 'happy' : sec % 12 < 9 ? 'neutral' : 'bored'} previewAt={0} />
+      <div className="lg-play">
+        {clock} / 10:00:00
+        <i style={{ width: `${elapsed / 360}%` }} />
+      </div>
+    </Live>
+  )
+})
+
+/** Typing interrupts the show. Come back on a full turn, even if they stopped halfway through a joke. */
+const Broadcasts = memo(function Broadcasts({ quiet }: { quiet: boolean }) {
+  const [tick, setTick] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 2 : -5,
+  )
+  useEffect(() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    if (quiet) {
+      if (reduced.matches) return
+      setTick((n) => {
+        const beat = n % LOOP
+        const next = Object.values(START).find((at) => at > beat) ?? LOOP
+        return n - beat + next
+      })
+      return
+    }
+    const timer = window.setInterval(() => {
+      if (!document.hidden && !reduced.matches) setTick((n) => n + 1)
+    }, 200)
+    return () => window.clearInterval(timer)
+  }, [quiet])
+  const beat = quiet ? -1 : tick % LOOP
+  const lap = Math.max(0, Math.floor(tick / LOOP))
   return (
     <>
-      <Live id="gary"><Vtuber who="gary" mood="bored" previewAt={0} /></Live>
-      <Live id="lagsalot"><Vtuber who="lagsalot" mood="frustrated" previewAt={1} /></Live>
-      <Live id="chum"><Vtuber who="chum" mood="neutral" voice={{ talk: 0.7 }} previewAt={5} /></Live>
-      <Live id="slots"><Slots /></Live>
-      <Live id="bigTony"><Vtuber who="bigTony" mood="happy" previewAt={3} /></Live>
-      <Live id="code"><Terminal /></Live>
-      <Live id="telly"><Vtuber who="telly" mood="happy" previewAt={0} /></Live>
+      <Gary beat={beat} />
+      <Lagsalot beat={beat} />
+      <Chum beat={beat} lap={lap} />
+      <Jackpot tick={tick} quiet={quiet} />
+      <Tony beat={beat} />
+      <Build beat={beat} />
+      <Telly />
     </>
   )
 })
@@ -244,7 +261,78 @@ function Reactions({ name }: { name: string }) {
   )
 }
 
-export function Channels({ name }: { name: string }) {
+type Reply = 'typing' | 'cleared'
+
+/** A saved name is already in the field when the page opens. Only an edit gets a reaction. */
+function useReply(typed: string) {
+  const [reply, setReply] = useState<Reply | null>(null)
+  const before = useRef(typed)
+  useEffect(() => {
+    if (typed === before.current) return
+    before.current = typed
+    setReply(typed ? 'typing' : 'cleared')
+    const timer = window.setTimeout(() => setReply(null), 2800)
+    return () => window.clearTimeout(timer)
+  }, [typed])
+  return reply
+}
+
+function Audience({ reply, name }: { reply: Reply | null; name: string | null }) {
+  const [idle, setIdle] = useState(0)
+  const [next, setNext] = useState(0)
+  useEffect(() => {
+    setNext(0)
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    const timer = window.setInterval(() => {
+      if (document.hidden || reduced.matches) return
+      if (reply) setNext((n) => n + 1)
+      else setIdle((n) => n + 1)
+    }, reply ? 1700 : 2600)
+    return () => window.clearInterval(timer)
+  }, [reply])
+  const pool = YOURS[reply ?? 'idle']
+  const chat = name ? pool : pool.filter((line) => !line.includes('{ch}'))
+  const start = !reply ? idle : reply === 'cleared' ? Math.min(1, next) : next * 2
+  const channel = name && localChannel(name)
+  const lines = [start, start + 1].map((i) => {
+    const line = chat[i % chat.length]!
+    return channel ? fillChannel(line, channel) : line
+  })
+  return <Lines key={reply} lines={lines} start={start} />
+}
+
+/** Leave two lines for the whole name, even for 25 emoji. Chat only repeats it if it fits on one. */
+function useHandle(name: string) {
+  const label = useRef<HTMLElement>(null)
+  const grid = useGrid()
+  const [wraps, setWraps] = useState(false)
+  useLayoutEffect(() => {
+    const el = label.current!
+    const fit = () => {
+      el.classList.remove('long')
+      el.style.fontSize = ''
+      const lines = () => Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight))
+      const rows = lines()
+      setWraps(rows > 1)
+      if (rows <= 2) return
+      el.classList.add('long')
+      for (const size of ['5.3cqw', '4.5cqw']) {
+        if (lines() <= 2) break
+        el.style.fontSize = size
+      }
+    }
+    fit()
+    document.fonts.addEventListener('loadingdone', fit)
+    return () => document.fonts.removeEventListener('loadingdone', fit)
+  }, [grid, name])
+  return { label, wraps }
+}
+
+export function Channels({ name, typed }: { name: string; typed: string }) {
+  const reply = useReply(typed)
+  const handle = name || DEFAULT_CHANNEL
+  const { label, wraps } = useHandle(handle)
+  const waiting = 40000 + 31 * graphemes(typed).length
   return (
     <div className="lg-directory" aria-hidden>
       <div className="lg-browse">
@@ -252,15 +340,22 @@ export function Channels({ name }: { name: string }) {
         <span>Sort by <b>Recommended ⌄</b></span>
       </div>
       <div className="lg-page">
-        <Broadcasts />
-        <div className={`lg-feed lg-mine${name ? ' named' : ''}`}>
+        <Broadcasts quiet={!!reply} />
+        <div className={`lg-feed lg-mine${name ? ' named' : ''}`} data-reply={reply}>
           <div className="lg-video">
             <Studio />
+            <span className="lg-note">{YOURS.note}</span>
             <Reactions name={name} />
-            <span className="lg-status">OFFLINE</span>
-            <span className="lg-count"><Icon name="eye" /> {CHANNELS.you.waiting}</span>
+            <span className="lg-status">{YOURS.offline}</span>
+            <Audience name={wraps ? null : handle} reply={reply} />
           </div>
-          <Caption title={CHANNELS.you.title} name={name || DEFAULT_CHANNEL} you />
+          <div className="lg-caption">
+            <strong>
+              <bdi ref={label}>{handle}</bdi>
+              <b>YOU</b>
+            </strong>
+            <div><Icon name="eye" /> {YOURS.waiting.replace('{n}', fmtInt(waiting))}</div>
+          </div>
         </div>
       </div>
     </div>

@@ -133,6 +133,7 @@
 .sm-bar-say {
   flex: 1;
   min-width: 0;
+  container-type: inline-size;
 }
 @media (max-width: 1240px) {
   .sm-bar {
@@ -142,29 +143,37 @@
     width: calc(var(--t20) * 7);
   }
 }
-/* One line: what does not fit whole goes, from its end. */
+/* One line: what does not fit whole goes, from its end. Only the reason itself always stays: with no room for it on one line,
+   on two. */
 .sm-why {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 7px;
-  height: calc(var(--t14) * 1.7);
+  height: calc(var(--t14) * 2.4);
   overflow: hidden;
   font-size: var(--t14);
   font-weight: 650;
   font-stretch: 84%;
-  line-height: calc(var(--t14) * 1.7);
+  line-height: 1.15;
   color: var(--sm-wait);
 }
 .sm-why::before,
 .sm-why > * {
   content: '';
   flex: none;
+  max-width: 100%;
   max-height: 100%;
 }
 .sm-why::before {
   height: 100%;
   margin-right: -7px;
+}
+/* The longest reason has no room on two lines either. */
+@container (max-width: 125px) {
+  .sm-why {
+    display: none;
+  }
 }
 .sm-why .f {
   color: var(--sm-text-2);

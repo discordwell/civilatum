@@ -11,7 +11,7 @@ import { refusalOf } from './events'
 import { flipTypingMode } from './typing'
 import type { Typist } from './typist'
 import { markOn } from './typist'
-import { anotherTerminal, busyNote, featureOf, keysToSend, promptParts, termState, ticketLabel } from './view'
+import { anotherTerminal, builtLast, busyNote, featureOf, keysToSend, promptParts, termState, ticketLabel } from './view'
 
 /** What it builds, by name. */
 export const jobName = (s: GameState, t: Terminal): string => {
@@ -23,7 +23,7 @@ export const jobName = (s: GameState, t: Terminal): string => {
 export function Passes({ t }: { t: Terminal }) {
   const job = t.job
   const n = Math.ceil((job?.sec ?? AGENTS.jobSec) / AGENTS.passSec)
-  const done = job ? job.done / AGENTS.passSec : t.lines.length > 0 ? n : 0
+  const done = job ? job.done / AGENTS.passSec : builtLast(t) ? n : 0
   return (
     <div className="tm-passes" style={{ '--n': n } as CSSProperties} aria-label="The passes of this prompt">
       {Array.from({ length: n }, (_, i) => (
@@ -36,7 +36,7 @@ export function Passes({ t }: { t: Terminal }) {
 /** The seconds left to work, or what holds it. */
 export function Left({ s, t }: { s: GameState; t: Terminal }) {
   const state = termState(s, t)
-  if (!t.job) return t.lines.length > 0 ? <em className="ok">✓</em> : <em />
+  if (!t.job) return builtLast(t) ? <em className="ok">✓</em> : <em />
   if (state === 'paused') return <em className="held">Paused</em>
   if (state === 'money') return <em className="held">No money</em>
   return <em>{Math.max(1, Math.ceil(jobLeft(s, t.job)))} s</em>
@@ -111,10 +111,12 @@ export function Tools({ s, t, typist }: { s: GameState; t: Terminal; typist: Typ
   const a = s.agents
   return (
     <span className="tm-tools" data-keeps-keys>
-      <button onClick={flipTypingMode} title={`${mode === 'type' ? 'Type the prompt letter by letter, or mash any keys instead' : 'Any key types the next letter, or type it yourself'}: ${altCap('T')}`}>
-        <Key k="T" />
-        {mode === 'type' ? 'Type' : 'Mash'}
-      </button>
+      {a.everSent && (
+        <button onClick={flipTypingMode} title={`${mode === 'type' ? 'Type the prompt letter by letter, or mash any keys instead' : 'Any key types the next letter, or type it yourself'}: ${altCap('T')}`}>
+          <Key k="T" />
+          {mode === 'type' ? 'Type' : 'Mash'}
+        </button>
+      )}
       <button onClick={() => act({ type: 'agents/form', term: t.id, form: t.form === 'short' ? 'long' : 'short' })} title="Shout or ramble: \">
         {t.form === 'short' ? 'Shout' : 'Ramble'}
       </button>
