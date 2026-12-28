@@ -7,6 +7,7 @@ const LINES: Record<string, [wide: number, lines: string]> = {
   M: [5, '00 06 2.5,2.4 56 50'], O: [4.4, '1.3,0 0,1.4 0,4.6 1.3,6 3.1,6 4.4,4.6 4.4,1.4 3.1,0 1.3,0'],
   U: [4.2, '06 0,1.3 1.2,0 3,0 4.2,1.3 4.2,6'], S: [4, '0,.9 1.1,0 2.9,0 4,1.2 3.7,2.6 .4,3.5 0,4.8 1.1,6 2.9,6 3.9,5.2'],
   E: [3.6, '3.6,0 00 06 3.6,6|0,3.1 3.1,3.1'], I: [0, '00 06'], N: [4.4, '00 06 4.4,0 4.4,6'],
+  T: [4, '06 46|2,6 20'], L: [3.4, '06 00 3.4,0'],
   G: [4.4, '4.2,5 3.1,6 1.3,6 0,4.6 0,1.4 1.3,0 3.1,0 4.4,1.2 4.4,2.8 2.6,2.8'], Z: [4, '06 46 00 40'],
   a: [2.8, '0,3.6 .8,4 2,4 2.8,3.2 2.8,0|2.8,2.3 .8,2.3 0,1.5 0,.7 .7,0 1.7,0 2.8,1'], c: [2.6, '2.6,3.4 1.9,4 .9,4 0,3 0,1 .9,0 1.9,0 2.6,.6'],
   d: [2.8, '2.8,6 2.8,0|2.8,3 1.9,4 .9,4 0,3 0,1 .9,0 1.9,0 2.8,1'], e: [2.8, '0,2.1 2.8,2.1 2.8,3 1.9,4 .9,4 0,3 0,1 .9,0 2,0 2.7,.6'],
@@ -23,7 +24,8 @@ const GAP = 1.55
 /** Lines of text round a frame's middle, on its face: `size` a unit of the grid in metres, `fat` half a stroke. */
 export function write(m: Sink, f: Frame, text: readonly string[], size: number, color: RGB, fat = 0.42, leading = 8.6) {
   text.forEach((line, n) => {
-    const known = [...line].map((k) => glyphs.get(k)!)
+    // One that nobody has drawn yet leaves a gap.
+    const known = [...line].map((k) => glyphs.get(k) ?? glyphs.get(' ')!)
     let x = -(known.reduce((w, g) => w + g.wide + GAP, 0) - GAP) / 2
     const foot = ((text.length - 1) / 2 - n) * leading - 2.6
     for (const g of known) {
