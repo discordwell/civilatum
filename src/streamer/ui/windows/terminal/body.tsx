@@ -8,6 +8,8 @@ import { AGENTS, showingTurn, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
+import { keyCap } from '../../KeyCap'
+import { loudOf } from '../../live/loud'
 import { PROJECT } from '../../panes'
 import { act, useGame } from '../../store'
 import { camCover } from '../camCover'
@@ -85,10 +87,14 @@ function TurnCard({ t }: { t: Terminal }) {
 }
 
 /** A permission prompt: the command in big type and the two answers, by key or by click. */
-function AskCard({ t, keys }: { t: Terminal; keys: boolean }) {
+function AskCard({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
+  const pane: TermId = `term:${t.id as 1 | 2 | 3 | 4}`
   return (
     <div className="tm-card ask" role="alert">
-      <span className="tm-card-head">Allow?</span>
+      <span className="tm-card-head">
+        Allow?
+        {!keys && loudOf(s) === pane && <kbd className="sm-cap">{keyCap(pane)}</kbd>}
+      </span>
       <p className="tm-big">{t.job!.pass.ask!.command}</p>
       <Answers t={t} keys={keys} />
     </div>
@@ -219,9 +225,8 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; focused: boolean;
         <div className="tm-lines" ref={refs.lines}>
           <i className="tm-log-cam" ref={refs.cam} aria-hidden />
           {t.lines.length === 0 && <Welcome s={s} />}
-          {t.lines.map((l, i) => (
-            <LogLine key={i} l={l} />
-          ))}
+          {/* The card says what it asks. */}
+          {t.lines.map((l, i) => (state === 'ask' && l.kind === 'ask' && i === t.lines.length - 1 ? null : <LogLine key={i} l={l} />))}
           {flash && (
             <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
               <b>{flash.head}</b>
@@ -230,7 +235,7 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; focused: boolean;
           )}
           {held && <p className={`tm-held ${state}`}>{held}</p>}
           {state === 'steer' && <TurnCard t={t} />}
-          {state === 'ask' && <AskCard t={t} keys={focused} />}
+          {state === 'ask' && <AskCard s={s} t={t} keys={focused} />}
         </div>
       </div>
       {/* Over the log and not the prompt: the next one can be typed while he blows the smoke off. */}

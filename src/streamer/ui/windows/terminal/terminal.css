@@ -191,6 +191,7 @@
 }
 .tm-card-head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   font-size: var(--t14);
   font-weight: 800;
