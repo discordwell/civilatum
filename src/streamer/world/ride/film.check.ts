@@ -3,6 +3,7 @@
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
 //   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
+//   WAY=ring  KEYS beginner:600 or average:600: somebody rolls along that way (left out, the map's first loop)
 //   DO='shoot(s, [0, 2, 0], [60, 0, 0], 40)'  one of the calls of ride/index.ts before it begins
 //   EYE=x,y,z,x,y,z  from the first point at the second; a height that begins with + is above the land    SIZE=960x540    AT=x,z,yaw  instead of the spot
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -19,6 +20,9 @@ import type { CarModel, Eye, Input, Prop, RGB, State, V3, World } from '../types
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
+import { PEOPLE, person } from './people'
+import type { Who } from './people'
+import { LEAPS } from './park'
 import * as ride_ from './index'
 import { fallIn } from '../isle/sky'
 import { skinAt } from './water'
@@ -214,8 +218,12 @@ for (const job of jobs) {
   const [live, water] = [new Sink(), new Sink()]
   const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
   const me = newDriver(1, 1)
+  const walk = w.ways[process.env.WAY ?? ''] ?? way
+  const points = walk.points.filter((_, i) => i % Math.max(1, Math.round(walk.points.length / 60)) === 0).map((p): readonly [number, number] => [p[0], p[2]])
+  let who: ReturnType<typeof person> | null = null
+  const somebody = (name: Who): ReturnType<typeof person> => (who ??= person(name, Number(process.env.SEED ?? 1), { points, leaps: map === 'park' ? LEAPS : [], loop: !!walk.loop }))
   plan.forEach((k, i) => {
-    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : k[0] === '~' ? follows(w, s, k.slice(1)) : keysOf(k)
+    const input = k in PEOPLE ? somebody(k as Who)(s) : k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : k[0] === '~' ? follows(w, s, k.slice(1)) : keysOf(k)
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)

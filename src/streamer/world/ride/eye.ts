@@ -1,3 +1,4 @@
+import { heightAt } from '../solid'
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
 import { heart } from './fall'
@@ -28,6 +29,8 @@ const VIEW = {
   swing: 3.4,
   /** It keeps this far from everything. */
   room: 0.6,
+  /** And never comes nearer than this: the painter lets one see him through what is in between. */
+  nearest: 5,
 }
 /** The sides it may look from, the best first. */
 const SIDES = [VIEW.aside, 0.12, -0.42, 0.95, -0.95] as const
@@ -156,7 +159,7 @@ function look(c: Cam, w: World, s: State): void {
   const facing = s.fall ? s.fall.from.yaw : s.ride.yaw
   const open = (side: number): number => {
     const a = facing + SIDES[side]!
-    return free(w, c.at, [c.at[0] - Math.cos(a) * c.back, c.at[1] + c.up, c.at[2] + Math.sin(a) * c.back])
+    return free(w, headOf(c), [c.at[0] - Math.cos(a) * c.back, c.at[1] + c.up, c.at[2] + Math.sin(a) * c.back])
   }
   const now = open(c.side)
   if (c.side === 0 ? now > 0.75 : now > 0.75 && open(0) < 0.95) return
@@ -167,6 +170,9 @@ function look(c: Cam, w: World, s: State): void {
   })
   c.side = best
 }
+
+/** From where it has to see him: over his head, so that a low wall beside him is no wall. */
+const headOf = (c: Cam): V3 => [c.at[0], c.at[1] + 1.3, c.at[2]]
 
 /** How much of the way from what it looks at to the eye is free, 0 to 1. */
 function free(w: World, from: V3, to: V3): number {
@@ -188,16 +194,20 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   const wide = 2 * Math.atan(Math.tan(c.wide / 2) * clamp(1.5 / shape, 1, 1.6))
   const want = (back: number, up: number): V3 => [c.at[0] - f[0] * back, c.at[1] + up, c.at[2] - f[2] * back]
   // Nearer when something is in between, and then higher, to look over his head.
-  const room = free(w, c.at, want(c.back, c.up))
-  const back = room < 1 ? Math.max(1.6, c.back * room - VIEW.room) : c.back
+  const room = free(w, headOf(c), want(c.back, c.up))
+  const back = room < 1 ? Math.max(VIEW.nearest, c.back * room - VIEW.room) : c.back
   // Pulled in it comes fast, but it does not leap: the painter lets one see him through whatever is in between.
   c.free = back < c.free ? Math.max(mix(Math.min(c.free, c.back), back, 0.3), Math.min(c.free, c.back) - 0.8) : Math.min(c.back, mix(c.free, back, 0.05))
   const near = Math.min(c.back, c.free)
   let at = want(near, c.up + (1 - near / c.back) * 1.6)
   const ground = w.solid.under(at[0], c.at[1] + c.up + 3, at[2])
-  const need = ground ? Math.max(0, ground.y + 1.1 - at[1]) : 0
+  // A hill behind him may be higher than that; only below the land itself there is no hill.
+  const hill = heightAt(w.land, at[0], at[2])
+  const above = !(c.at[1] < heightAt(w.land, c.at[0], c.at[2]) - 2) && hill === hill ? hill : -Infinity
+  const floor = Math.max(ground?.y ?? -Infinity, above)
+  const need = Math.max(0, floor + 1.1 - at[1])
   c.lift = need > c.lift ? mix(c.lift, need, 0.5) : mix(c.lift, need, 0.08)
-  at = [at[0], Math.max(at[1] + c.lift, ground ? ground.y + 0.7 : -Infinity), at[2]]
+  at = [at[0], Math.max(at[1] + c.lift, floor + 0.7), at[2]]
   for (const hit of w.solid.touch(at, 0.45).slice(0, 2)) at = [at[0] + hit.n[0] * hit.deep, at[1] + hit.n[1] * hit.deep, at[2] + hit.n[2] * hit.deep]
   const t = s.tick * DT
   const shake = calm ? 0 : c.shake

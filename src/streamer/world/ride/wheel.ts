@@ -48,14 +48,16 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   travel(w, s, r, key, floats ? AFLOAT : here)
   const blocked = against(w, s, r, near)
   if (s.fall) return
-  if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked || r.stuck > 20)
+  if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked || r.stuck > 50)
   if (r.air) fly(w, s, r, near, before[1])
   else follow(w, s, r, near, floats ? null : here)
   if (s.fall) return
   mount(w, s, r)
-  // He pushes and pushes and nothing moves: safe.ts takes him out of there.
-  const moved = Math.hypot(r.at[0] - before[0], r.at[1] - before[1], r.at[2] - before[2])
-  r.stuck = key.drive !== 0 && moved < 0.004 ? r.stuck + 1 : Math.max(0, r.stuck - 4)
+  // He pushes and pushes and gets nowhere: safe.ts takes him out of there.
+  if (!r.rub || key.drive === 0 || Math.hypot(r.at[0] - r.rub[0], r.at[2] - r.rub[1]) > 1.3) {
+    r.rub = [r.at[0], r.at[2]]
+    r.stuck = 0
+  } else r.stuck++
 }
 
 /** Over water too deep to stand in there is nothing to rest on. */

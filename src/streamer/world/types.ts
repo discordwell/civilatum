@@ -377,8 +377,9 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not moved. */
+  /** Ticks he has pushed and not come away from `rub`. */
   stuck: number
+  rub?: readonly [x: number, z: number]
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
