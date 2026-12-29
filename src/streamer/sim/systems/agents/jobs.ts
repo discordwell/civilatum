@@ -148,7 +148,8 @@ function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   t.scene = { kind, pick, left: T.sceneSec }
   const crash = kind === 'crash'
   agentMoment(s, t, kind, crash ? -1 : 1, 4, undefined, String(pick))
-  light(s, crash ? 'angry' : 'happy', kind) // on stream or not: they always see his face
+  // On stream or not: they always see his face. But what they see on the stream comes first: the machine shouted LEGENDARY, and he was to be furious (2026-12-29).
+  if (!s.lights.on || (onAir(s.desk).panes[`term:${t.id}`] ?? 0) > 0) light(s, crash ? 'angry' : 'happy', kind)
   return true
 }
 

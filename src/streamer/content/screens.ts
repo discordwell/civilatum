@@ -152,7 +152,7 @@ export const WHY_TEXT = {
   drive: '{game} plays itself',
   quiet: 'Nobody is talking',
   bored: 'Your face reads bored',
-  better: '{best} would hold chat better',
+  better: 'Chat would rather watch {best}', // "Code would hold chat better": two newcomers did not know what it wanted (2026-12-29)
   // Two things share the stream and one of them drags it down: 'Old code takes half the stream'.
   half: '{what} takes {part}',
   parts: { third: 'a third of the stream', half: 'half the stream', most: 'most of the stream' },
@@ -174,7 +174,7 @@ export const WHY_TEXT = {
   // to build up a critical audience again").
   noMoney: 'You burned it all',
   nearZero: 'Chat is nearly gone',
-  codeWaits: 'Code waits for money', // hands on Deadwatch, the code on hold for money above the broke line
+  codeWaits: 'Claude waits for money', // hands on Deadwatch, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
   fix: {
     code: 'code on stream',
