@@ -25,8 +25,8 @@ export function bulgeAt(at: V3, wide: number): Bulge | null {
   return { along, big: wide }
 }
 
-/** `others`: who else goes through it besides him. */
-export const tip = (others: (s: State) => readonly { at: V3; wide: number }[]): Actor<Tip> => ({
+/** `others`: who else goes through it besides him. `loaded`: the platform of the way up lies on its back (ridge.ts). */
+export const tip = (others: (s: State) => readonly { at: V3; wide: number }[], loaded: boolean): Actor<Tip> => ({
   id: TIP, at: trackAt(TUNNEL.tip).at, wakes: 800, seen: 800,
   begin: () => ({ out: -1e6, bulges: [] }),
   step(me, s) {
@@ -38,12 +38,12 @@ export const tip = (others: (s: State) => readonly { at: V3; wide: number }[]): 
   },
   draw(me, sink, s, shot) {
     const far = Math.hypot(shot.at[0] - GIANT.o[0], shot.at[2] - GIANT.o[2])
-    rubber(sink, me, (s.tick - me.out) / 60, far > 90 ? 22 : 44, far > 90 ? 1.6 : 0.8)
+    rubber(sink, me, (s.tick - me.out) / 60, far > 90 ? 22 : 44, far > 90 ? 1.6 : 0.8, loaded)
   },
 })
 
 const STRIPES = [[27, 33]] as const
-function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: number): void {
+function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: number, loaded: boolean): void {
   // After the plop it swings, wide and narrow, for a second.
   const swing = since < 1.6 ? Math.sin(since * 27) * Math.exp(-since * 3.4) : 0
   const pull = bulges.reduce((m, b) => Math.max(m, b.big * Math.exp(-(((b.along - LONG) / 2.2) ** 2))), 0)
@@ -66,10 +66,10 @@ function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: n
     const a = (i / around) * Math.PI * 2
     return add(mul(GIANT.y, Math.cos(a)), GIANT.z, Math.sin(a))
   })
-  // On its back lies the platform of the way up (ridge.ts): under that it keeps still, or the boards would come through.
+  // Under the platform it keeps still, or the boards would come through.
   const at = (u: number, d: V3, more: number): V3 => {
     const up = d[0] * GIANT.y[0] + d[1] * GIANT.y[1] + d[2] * GIANT.y[2]
-    return add(add(GIANT.o, GIANT.x, stretch(u)), d, radiusAt(u) + swells(u) * (1 - rise(0.45, 0.93, up)) + more)
+    return add(add(GIANT.o, GIANT.x, stretch(u)), d, radiusAt(u) + swells(u) * (loaded ? 1 - rise(0.45, 0.93, up) : 1) + more)
   }
   for (const [more, way] of [[RUBBER, 1], [0, -1]] as const) for (let i = 1; i < cuts.length; i++) {
     const [a, b] = [cuts[i - 1], cuts[i]], mid = (a + b) / 2
