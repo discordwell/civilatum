@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { box, turned } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
-import type { State, V3, Wheel } from '../types'
+import { heightAt } from '../solid'
+import type { MapDef, State, V3, Wheel } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { COURSE, LEAPS, park } from './park'
@@ -11,6 +13,17 @@ import { person } from './people'
 
 const w = buildNow(park)
 const route = { points: COURSE, leaps: LEAPS, loop: true }
+
+/** A shore that turns into a steep bank, and a board from the top of it down over the shore: it closes in on whoever rolls in under it. */
+const shore: MapDef = {
+  ...park, id: 'shore', half: 30, sea: null, waters: [], roads: [], build: undefined,
+  land: (_x, z) => Math.max(0, Math.min(1, z * 0.45), Math.min(5, 1 + (z - 2.2) * 1.8)),
+  paint: () => ({ floor: 'sand' }),
+  places: [{
+    id: 'board', file: 'board', x: 0, z: 0, rx: 30, rz: 30,
+    build: (site) => site.draw((s) => box(s, turned([0, 2.3, 0], Math.PI / 2 + 0.3, 0, -0.14), [6, 0.1, 1.2], [1, 1, 1]), { solid: true, floor: 'wood' }),
+  }],
+}
 
 describe('the ride', () => {
   it('goes on the same after it was saved: in a fall, in the air, on a rail, in the water', () => {
@@ -52,6 +65,20 @@ describe('the ride', () => {
       }
       expect(down, `from ${x}, ${z}, holding ${lean ? 'W and D' : 'W'}`).toBeGreaterThan(0)
       expect(down).toBeLessThan(60 * 10)
+    }
+  })
+  it('pushes nobody through a bank, whatever is over his head', () => {
+    const w = buildNow(shore)
+    for (let k = 0; k < 20; k++) {
+      // From both sides along the water, and then up the shore.
+      const side = k % 2 ? 1 : -1
+      const [x, z] = [side * 6, (k % 10) * 0.5 - 3]
+      const s = create(w, { seed: k, ride: 'wheel', at: { at: [x, heightAt(w.land, x, z), z], yaw: k % 2 ? Math.PI : 0 } })
+      for (let i = 0; i < 400; i++) {
+        step(w, s, { drive: 1, lean: s.ride.at[2] < 3 ? -side * (k % 3) * 0.5 : 0 })
+        const { at } = s.ride
+        expect(heightAt(w.land, at[0], at[2]) - at[1], `rider ${k}, tick ${i}: so far under the land`).toBeLessThan(0.7)
+      }
     }
   })
   // One long run of somebody who falls a lot, for three things that must never be seen in it.

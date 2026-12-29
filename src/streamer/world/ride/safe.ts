@@ -48,8 +48,11 @@ function lowest(w: World): number {
 
 /** He comes down there, and the cheese after him. */
 export function putBack(w: World, s: State): void {
-  // Twice in a row, and that spot is no good either: back to where everything begins.
-  if (s.lost !== undefined && s.tick - s.lost < 900) s.safe = w.map.start
+  // Twice in a row, and that spot is no good either: to the gate of the place he is in, and if he was there, to where everything begins.
+  if (s.lost !== undefined && s.tick - s.lost < 900) {
+    const gate = w.spots[`${s.place}.gate`]
+    s.safe = gate && s.safe !== gate ? gate : w.map.start
+  }
   s.lost = s.tick
   const { at, yaw } = s.safe
   say(s, 'lost', 2, at)

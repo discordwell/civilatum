@@ -63,7 +63,7 @@ export const HAY = { x: -200, z: 142 } as const
 /** The footbridge: its south end, and how it runs, north. Its underside is 1.9 m over the water in the middle. */
 export const BRIDGE = { x: -236, z: 75.4, y: 3.05, long: 31.6, sag: 0.6 } as const
 /** The plank from the bank to the wagon, and the landing stage at its end, on which one can turn round. */
-export const PLANK = { from: [-215.5, 2.95, 80.6] as V3, to: [-211.9, 1.36, 69] as V3 } as const
+export const PLANK = { from: [-215.9, 2.56, 82.2] as V3, to: [-211.9, 1.36, 69] as V3 } as const
 export const LOG = { from: [-159.4, 7.75, 71.4] as V3, to: [-172.6, -0.1, 59.6] as V3 } as const
 export const STAGE = { at: [-211.2, 1.3, 67.6] as V3, long: 3.1, wide: 1.75 } as const
 
