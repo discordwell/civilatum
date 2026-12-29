@@ -41,7 +41,7 @@ export interface Hearing extends Look, Sounds {
 
 const BANDS: Record<Style, BandId> = { trash: 'organ', '1985': 'beeps', card: 'mouth', toy: 'march', sunset: 'surf', storm: 'radio', grey: 'thunk' }
 /** The bands against each other: a guitar with a spring in it fills everything. */
-const BANDS_AT: Partial<Record<BandId, number>> = { surf: 0.72 }
+const BANDS_AT: Partial<Record<BandId, number>> = { surf: 0.6 }
 /** How loud the music is, when he talks, and how loud everything else is then. */
 const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
 /** Seconds a sound is worked out ahead of the moment it is heard. */
@@ -215,6 +215,7 @@ export function ears() {
         if (ride.kind === 'wheel') wheel(it, s, ride, t, dt, card)
         else car(it, s, ride, t, dt, card, look, at)
         others(it, look, here, t, dt)
+        it.always.below(under, t)
         if (w.map.sea !== null && w.map.id === 'island' && s.place !== 'under') it.always.shore(shoreAt(ride.at, w.map.sea), t)
       }
       play(it, id, s, mood, t, dt, look)

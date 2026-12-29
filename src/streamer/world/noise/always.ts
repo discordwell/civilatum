@@ -6,7 +6,7 @@ import { kept } from './shelf'
 
 /** What goes on as long as something lasts, and belongs to nobody in particular. */
 export function always(mx: Mixer) {
-  let [air, creak, spin, water, drop, sea]: (Held | null)[] = [null, null, null, null, null, null]
+  let [air, creak, spin, water, drop, sea, deep]: (Held | null)[] = [null, null, null, null, null, null, null]
   const { ctx } = mx
   return {
     /** The air in his ears: from 9 m/s on, and whenever he flies. */
@@ -69,9 +69,16 @@ export function always(mx: Mixer) {
       sea.gain(k, t, 0.6)
       if (k < 0.02 && sea.level < 0.02) sea.end(t), (sea = null)
     },
+    /** Under the map: one low note, that has always been there. */
+    below(on: boolean, t: number) {
+      if (!on && !deep) return
+      deep ??= mx.hold(humming(), t, 'ground', undefined, 0.6)
+      deep.gain(on ? 1 : 0, t, 0.8)
+      if (!on && deep.level === 0) deep.end(t), (deep = null)
+    },
     hush(t: number) {
-      for (const v of [air, creak, spin, water, drop, sea]) v?.end(t)
-      air = creak = spin = water = drop = sea = null
+      for (const v of [air, creak, spin, water, drop, sea, deep]) v?.end(t)
+      air = creak = spin = water = drop = sea = deep = null
     },
   }
 }
@@ -114,5 +121,11 @@ const surge = () => kept('always.sea', () => {
 })
 const watery = () => kept('always.water', () => level(round(pass(hiss(3.2, dicey(7)), 'band', (t) => 620 + 280 * Math.sin((2 * Math.PI * t) / 1.56), 0.8)), -36))
 
+const humming = () => kept('always.hum', () => {
+  // Two of them, one beat in four seconds; whole swings, so that it has no end.
+  const w: Wave = new Float32Array(4 * RATE)
+  for (let i = 0; i < w.length; i++) for (const [hz, g] of [[82, 1], [82.25, 0.8], [164, 0.25], [246.5, 0.12]]) w[i] += g * Math.sin((2 * Math.PI * hz * i) / RATE)
+  return level(w, -38)
+})
 /** For whoever makes them beforehand. */
 export const ALWAYS = [windy, creaky, rattly, surge, watery]

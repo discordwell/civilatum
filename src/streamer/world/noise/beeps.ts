@@ -76,7 +76,7 @@ export function beeper({ ctx, dest }: Out) {
       const from = Math.max(t, ctx.currentTime)
       gain.gain.cancelScheduledValues(from)
       osc.frequency.cancelScheduledValues(from)
-      for (const [i, m] of list.entries()) if (m) at(m + shift, from + i / 60, id === 'type' ? 0.004 : 1 / 60, id === 'type' ? 0.6 : 1)
+      for (const [i, m] of list.entries()) if (m) at(m + shift, from + i / 60, id === 'type' ? 0.004 : 1 / 60, id === 'type' ? 0.3 : 1)
       busy = from + list.length / 60
     },
     note(m: number, t: number, sec: number, k = 1) {
