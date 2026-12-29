@@ -11,6 +11,17 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Trail West: Greg walks into no post, and flat oxen are flat
+
+- **What** (`src/streamer/world/games/trailWest/`): within 40 m of a shed or the gate up to all of the steering is Greg's when he would hit it (`road.ts` `narrow`), and pressed against something they pull the wagon round
+  after 0.2 s; the jump back to the trail still comes after 2.2 s (`knowsTheWay`). After the river two flowers instead of three, the last one 68 m before the gate (30), and with every ox that came along the team runs 0.7 s longer up the beach
+  (`game.ts` `beach`). At the bank the herd is left with a W that is pressed there, or after 7 s with the one from the road, 2 s after the last call (`WAITS`; at once). With Space down an ox is 0.44 lower (`tower.ts` `FLAT`; 0),
+  and the footbridge hangs at 4.95 m and 0.82 more for each ox (`BRIDGE`; 4 and 1.3).
+- **Why**: a careless driver was rescued in 21 of 40 trips, whoever only holds W in up to 9 of 40, right before the end. Whoever still held W never met the herd. Flat oxen went through the bridge.
+- **Expect**: nobody stands at a wall. Whoever only holds W brings the same oxen as before, and everybody else sees that there are more.
+- **Measured** (40 trips a round, rounds one to three): nobody is rescued any more, not even whoever steers at random; careless driving takes 87 to 96 s (97), W alone 74 to 83 s (76 to 83).
+- **What happened**:
+
 ## 2026-12-29: cars get out of the water, and off a trampoline
 
 - **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a
