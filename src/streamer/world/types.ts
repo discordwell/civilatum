@@ -464,6 +464,8 @@ export interface State {
   found: string[]
   /** Who sits on top of it all. */
   rider: string | null
+  /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
+  load?: { tall: number; weight: number } | null
   /** What he is acting, set by a place or a game and drawn by hero/: holding his breath, holding up a sign (`what` is its text). */
   act?: { kind: string; tick: number; what?: string } | null
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
