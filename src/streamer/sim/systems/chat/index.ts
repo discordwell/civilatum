@@ -37,6 +37,7 @@ import { complete, gone } from '../build'
 import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
+import { computerOff } from '../happening/off'
 import { came, handsFull, roomFor } from '../senses'
 import { aim, heardByAsker, newAsk, quoted, reply, replyInPlay, subject, tickAsk } from './asks'
 import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, startWave, tickFeed } from './feed'
@@ -47,7 +48,7 @@ import { goodMorning, remember } from './morning'
 import { badgeOf, chatter, chatterWho, monthsOf } from './names'
 import { buildOf, canSay } from './needs'
 import { tickSilence } from './silence'
-import { stageOf } from './stage'
+import { loudest, stageOf } from './stage'
 import { fresh, noteSaid, saidToday } from './words'
 import { CHAT } from './tuning'
 import type { Rest } from './words'
@@ -618,10 +619,9 @@ export function chatHears(s: GameState, answers: readonly string[]): void {
 }
 
 /** Nothing bigger has chat than what the day has of its own. */
-export function chatIsFree(s: GameState): boolean {
-  const stage = stageOf(s)
-  return stage === null || stage.written === true
-}
+export const chatIsFree = (s: GameState): boolean => computerOff(s) || loudest(s) === null
+/** And nobody still talks about the last thing. */
+export const chatIsCalm = (s: GameState): boolean => stageOf(s) === null
 
 /** The day opens with something somebody has to say: what chat would say of its own from `from` on comes `sec` later. */
 export function chatWaits(s: GameState, from: number, sec: number): void {

@@ -6,7 +6,7 @@ export const HAPPENING = {
    * (GUESTS_TUNING.inviteFits), so by then it is known whether the day has a guest.
    */
   due: [125, 185] as const,
-  /** From here on a wave or a playtest is no reason to wait any longer: nothing in it takes the keys. */
+  /** From here on a wave, a playtest or a name in chat is no reason to wait any longer: nothing in it takes the keys. */
   hurrySec: 235,
   /** And from here on it is too late for all of it. */
   lastSec: 290,

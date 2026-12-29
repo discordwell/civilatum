@@ -7,6 +7,7 @@ import type { Dice } from './rng'
 import { dayAverages, engagement, interestTarget, sourceValue, viewerTarget, worthOnAir } from './systems/audience'
 import { hasPane } from './systems/desk'
 import { onCall } from './systems/guests'
+import { askedNow, readyOf } from './systems/happening'
 import { makeMailBot, mailActions } from './systems/inbox/bot'
 import type { GuestPolicy, MailBot } from './systems/inbox/bot'
 import { deadwatchHands, playDeadwatch } from './systems/deadwatch/play'
@@ -475,7 +476,8 @@ function chat(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
   const c = s.chat
   const now = s.clock.sec
-  const open = [...(c.ask ? [{ id: c.ask.id, rainbow: false }] : []), ...(c.rainbow ? [{ id: c.rainbow.id, rainbow: true }] : [])]
+  const here = askedNow(s)
+  const open = [...(here ? [{ id: here.id, rainbow: false }] : []), ...(c.ask ? [{ id: c.ask.id, rainbow: false }] : []), ...(c.rainbow ? [{ id: c.rainbow.id, rainbow: true }] : [])]
   for (const x of open) {
     if (bot.chatSeen.includes(x.id)) continue
     bot.chatSeen.push(x.id)
@@ -487,7 +489,8 @@ function chat(s: GameState, bot: Bot): Action[] {
   const busy = p.mic !== 'off' && c.ask !== null && c.ask.id === c.selected
   for (const d of bot.chatDue.filter((x) => x.at <= now)) {
     const ask = c.ask?.id === d.id ? c.ask : null
-    if (ask && p.mic === 'off') out.push({ type: 'chat/reply', id: ask.id, option: 0 })
+    if (here?.id === d.id) out.push({ type: 'happening/answer', id: here.id, option: readyOf(here) })
+    else if (ask && p.mic === 'off') out.push({ type: 'chat/reply', id: ask.id, option: 0 })
     else if (ask && busy) continue
     else if (ask) out.push({ type: 'chat/select', id: ask.id })
     else if (c.rainbow?.id === d.id && p.mic === 'off') bot.shoutTo = c.rainbow.name

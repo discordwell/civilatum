@@ -1,5 +1,4 @@
 // The door rings while his hands are full. What he shouts at it decides who it was.
-import { BEAT } from './script'
 import type { Item, Show } from './script'
 
 /** She lives behind the wall, and the wall has no delay. */
@@ -37,12 +36,10 @@ export const door: Show = {
     ['c', 'mine too'],
     ['c', 'mine is barking at the speaker'],
     ['c1', 'there is nobody there. he looks so sad'],
-    BEAT,
     { look: 'ring again' },
     ['c', 'AGAIN'],
     ['c', 'is it pizza'],
     ['c', 'its never pizza'],
-    BEAT,
     { look: 'ring and ring' },
     ['c', 'they are leaning on it'],
     ['c', 'SAY SOMETHING'],

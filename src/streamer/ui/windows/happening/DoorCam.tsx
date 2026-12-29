@@ -117,7 +117,7 @@ const post = (
     <path fill="#d9a45a" d="M124 104H244V190H124Z" />
     <path stroke="#b07f3c" strokeWidth="5" d="M184 106V188" />
     <path fill="#fff" strokeWidth="4" d="M136 124H232V160H136Z" />
-    <text x="184" y="151" textAnchor="middle" fontSize="23" fontWeight="900" stroke="none">NOBODY</text>
+    <text x="184" y="149" textAnchor="middle" fontSize="19" fontWeight="900" stroke="none">NOBODY</text>
   </g>
 )
 /** Looked into from above. */
@@ -138,12 +138,12 @@ const card = (
   <g transform="rotate(-3 130 95)">
     <path fill="#fffdf4" d="M16 14H244V178H16Z" />
     <g stroke="none" fontWeight="800">
-      <text x="30" y="46" fontSize="23" fontWeight="900">SORRY WE MISSED YOU</text>
+      <text x="30" y="46" fontSize="17" fontWeight="900">SORRY WE MISSED YOU</text>
       <text x="30" y="72" fontSize="16">You were</text>
       <text x="58" y="98" fontSize="18">out</text>
       <text x="58" y="124" fontSize="18">asleep</text>
       <text x="58" y="150" fontSize="18">live</text>
-      <text x="98" y="150" fontSize="15" fill="#31508f">(we could hear you)</text>
+      <text x="96" y="150" fontSize="13.5" fill="#31508f">(we could hear you)</text>
     </g>
     <path fill="none" strokeWidth="3" d="M32 84H48V100H32ZM32 110H48V126H32ZM32 136H48V152H32Z" />
     <path fill="none" stroke="#d8433a" strokeWidth="6" d="M30 134L51 154M51 134L30 154" />

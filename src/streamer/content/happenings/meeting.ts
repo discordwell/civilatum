@@ -25,7 +25,7 @@ export const meeting: Show = {
     { look: 'join' },
     { on: 'birgit', says: 'Good morning, everybody.' },
     ['c', 'who'],
-    ['c', 'its evening'],
+    ['c', 'its not morning'],
     { on: 'dennis', says: 'Can you hear me?' },
     { on: 'birgit', says: 'Yes, Dennis.' },
     { on: 'dennis', says: 'Can you hear me now?' },

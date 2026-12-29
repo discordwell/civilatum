@@ -11,7 +11,7 @@ import { emit } from '../../util'
 import { showingTurn } from '../agents/jobs'
 import { bump, gainFans, viewerBurst } from '../audience'
 import { ceremony } from '../build'
-import { alertLine, chatIsFree, chatWaits, oddWord } from '../chat'
+import { alertLine, chatIsCalm, chatIsFree, chatWaits, oddWord } from '../chat'
 import { CLOCK } from '../clock'
 import { bigWinOn } from '../gacha'
 import { SENSES, handsFull, holdFace, midLine, sayAloud, soundKey } from '../senses'
@@ -118,9 +118,13 @@ export const happeningSystem: System = {
 /** A guest came today, is here, or has written and waits for an answer. */
 const guestToday = ({ guests }: GameState): boolean => guests.today.guests.length > 0 || guests.visit !== null || guests.invite === 'sent'
 
-/** Nothing minds: no light, no show, no title, nobody typing, no name that waits, chat not walking out, and his hands free, or it is getting late. */
+/** A good moment: his hands are free, no name waits, Claude goes the right way, and chat has done with the last thing. */
+const calm = (s: GameState): boolean =>
+  !handsFull(s) && s.chat.rainbow === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
+
+/** Nothing minds: no light, no show, no title, nobody typing, chat not walking out; and it is a good moment, or getting late. */
 function breath(s: GameState): boolean {
-  const { audience, build, chat, clock, lights } = s
+  const { audience, build, clock, lights } = s
   if (clock.sec > T.lastSec || guestToday(s)) {
     s.happening.due = null
     return false
@@ -131,13 +135,12 @@ function breath(s: GameState): boolean {
     ceremony(s) === null &&
     lights.on === null &&
     bigWinOn(s) === null &&
-    chat.rainbow === null &&
     chatIsFree(s) &&
     audience.deadSec === 0 &&
     !audience.inputs.held &&
     !midLine(s) &&
-    !s.agents.terminals.some((t) => t.scene !== null || showingTurn(t.job)) &&
-    (clock.sec >= T.hurrySec || !handsFull(s))
+    !s.agents.terminals.some((t) => t.scene !== null) &&
+    (clock.sec >= T.hurrySec || calm(s))
   )
 }
 
@@ -177,7 +180,8 @@ function play(s: GameState, scene: Scene, dt: number): void {
   scene.wait -= dt
   while (scene.wait <= 0 && scene.queue.length > 0) {
     const item = scene.queue[0]!
-    if ('ask' in item && item.ask === 'closes' && scene.ask && scene.ask.until !== null) return void (scene.wait = 0) // it runs down first
+    // Its seconds run down first, and whoever is in the middle of a line has the time to finish it.
+    if ('ask' in item && item.ask === 'closes' && scene.ask && (scene.ask.until !== null || midLine(s))) return void (scene.wait = 0)
     scene.wait += next(s, scene)
     if ('ask' in item) turn(s, scene, item)
   }

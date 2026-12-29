@@ -1,4 +1,5 @@
 // What the day has of its own, as viewers see it: over whatever is on the stream, under your face.
+import { isRaider } from '../../../content/happenings'
 import { happeningOn } from '../../../sim/systems/happening'
 import type { GameState } from '../../../sim/types'
 import { ClipPhone } from './ClipPhone'
@@ -10,6 +11,8 @@ import './happening.css'
 
 export function OnStream({ s }: { s: GameState }) {
   const scene = happeningOn(s)
+  // Under a light his face has the room over it, and the show waits.
+  if (scene && !isRaider(scene.kind) && scene.kind !== 'restart' && s.lights.on) return null
   switch (scene?.kind) {
     case undefined:
       return null

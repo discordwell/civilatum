@@ -21,6 +21,7 @@ import { AGENTS } from './systems/agents/tuning'
 import type { Terminal } from './systems/agents/types'
 import { publishable } from './systems/build'
 import { onCall, openLine } from './systems/guests'
+import { askedNow, readyOf } from './systems/happening'
 import { pick } from './systems/inbox/bot'
 import { GACHA, betsOpen } from './systems/gacha'
 import { criticalFans, incomeRate } from './systems/money'
@@ -254,6 +255,7 @@ type Guard =
   | { k: 'turn'; term: number; key: string }
   | { k: 'perm'; term: number; key: string }
   | { k: 'ask'; id: number }
+  | { k: 'here'; id: number }
   | { k: 'rainbow'; id: number }
   | { k: 'line'; id: number }
   | { k: 'invite'; id: number }
@@ -429,6 +431,8 @@ function holds(s: GameState, g: Guard): boolean {
     }
     case 'ask':
       return s.chat.ask?.id === g.id
+    case 'here':
+      return askedNow(s)?.id === g.id
     case 'rainbow':
       return s.chat.rainbow?.id === g.id
     case 'line':
@@ -455,6 +459,8 @@ function onScreen(s: GameState, bot: Bot): string[] {
   for (const m of s.audience.moments) if (m.until > s.clock.sec) out.push(`m:${m.id}`)
   if (s.chat.ask) out.push(`a:${s.chat.ask.id}`)
   if (s.chat.rainbow) out.push(`r:${s.chat.rainbow.id}`)
+  const here = askedNow(s)
+  if (here) out.push(`h:${here.id}`)
   if (bot.profile.code) {
     for (const t of s.agents.terminals) {
       const turn = turnKey(t)
@@ -487,7 +493,7 @@ function look(s: GameState, bot: Bot, p: PersonState): void {
 
 /** How long it reads a thing once seen, before it acts on it (its hands go on meanwhile). */
 function readSec(bot: Bot, p: PersonState, key: string): number {
-  if (key.startsWith('a:')) return randRange(bot.dice, p.speed.askReadSec[0], p.speed.askReadSec[1])
+  if (key.startsWith('a:') || key.startsWith('h:')) return randRange(bot.dice, p.speed.askReadSec[0], p.speed.askReadSec[1])
   if (key.startsWith('l:') || key.startsWith('i:')) return p.speed.lineReadSec
   if (key.startsWith('r:')) return p.speed.nameReadSec
   return 0
@@ -513,6 +519,8 @@ function guardKey(g: Guard): string {
       return g.key
     case 'ask':
       return `a:${g.id}`
+    case 'here':
+      return `h:${g.id}`
     case 'rainbow':
       return `r:${g.id}`
     case 'line':
@@ -628,6 +636,14 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     steps.push({ sec: p.speed.pressSec, acts: [{ type: 'stream/sayEnter', to: r.name }], pane: 'chat', guard: g })
     p.nextSay = Math.max(p.nextSay, now + p.speed.sayAfterShoutSec) // a shout-out is a line on air
     return { kind: 'shout', steps, thought: false, eyes: false }
+  }
+  // What the day has of its own: one of the things there are to say to it, by T in a game or a click.
+  for (const d of ready(p, now, 'h:')) {
+    drop(p, d.key)
+    const here = askedNow(s)
+    if (!here || `h:${here.id}` !== d.key) continue
+    const step: Step = { sec: p.speed.clickSec, acts: [{ type: 'happening/answer', id: here.id, option: readyOf(here) }], guard: { k: 'here', id: here.id } }
+    return { kind: 'ask', steps: [step], thought: false, eyes: false }
   }
   // An ask: read it, then T while a game has the keys, a reply clicked, or (microphone) selected and talked to.
   for (const d of ready(p, now, 'a:')) {
