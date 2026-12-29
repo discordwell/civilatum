@@ -24,7 +24,7 @@ export function wordCone(id: string, word: string, size: number, back = 120): Lo
 /** Written round it on a strip of tape. */
 function band(s: Sink, word: string, size: number, low: number, a: number): void {
   const [y, r, lean] = [low + 0.64 * size, 0.325 * size, 0.27]
-  const n = word.length, one = Math.min(0.42, 2.2 / Math.max(3, n))
+  const n = word.length, one = Math.min(0.42, 1.95 / Math.max(3, n))
   for (const [i, c] of [...word].entries()) {
     const b = a + (i - (n - 1) / 2) * one
     const [x, z] = [Math.cos(b), -Math.sin(b)]

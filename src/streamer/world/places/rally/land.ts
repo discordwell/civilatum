@@ -18,7 +18,7 @@ for (let s = 0; s < LAP; s += 4) {
   SPOTS.push([x, z, y])
 }
 /** A shoulder west of the giant cone, from which one gets up on it; and the low bank between the pond and the lower road. */
-SPOTS.push([228, 78, 10], [227, 84, 9.8], [223, 74, 9.4], [262, 112, 4.4], [256, 122, 5])
+SPOTS.push([228, 78, 10], [227, 84, 9.8], [223, 74, 9.4], [262, 112, 4.4], [257, 121, 4.8], [256.5, 115, 4.4], [254.5, 111, 4.1])
 
 /** The lower road where it goes through under the upper one: from the bend E straight to I1. */
 const [E, I] = [trackAt(UNDER.from).at, trackAt(UNDER.to).at]

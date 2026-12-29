@@ -9,8 +9,8 @@ export const RALLY_CONE: LooseKind = { ...CONE, id: 'rally.cone', back: 90 }
 export const ROWS: readonly (readonly [s: number, side: number])[] = [
   ...row(24, 62, 10, 8.2), ...row(24, 62, 10, -8.2), ...row(66, 82, 4, -8.8), ...row(110, 140, 6, 8.6),
   ...row(226, 262, 9, -8), ...row(226, 262, 9, 8), ...row(268, 306, 7, -7.6), ...row(312, 350, 7, -7.6),
-  ...row(364, 398, 8, 7.4), ...row(372, 398, 8, -7.4), ...row(402, 440, 5, 6.9), ...row(478, 497, 6, -6.6), ...row(500, 528, 4, 6.6),
-  ...row(533, 555, 4, -7.2), ...row(566, 598, 4, -8.6), ...row(610, 652, 4, -8.6), ...row(664, 700, 9, -8.2),
+  ...row(364, 392, 8, 7.4), ...row(376, 392, 8, -7.4), ...row(396, 440, 5, 6.9), ...row(473, 492, 6, -6.6), ...row(495, 523, 4, 6.6),
+  ...row(528, 550, 4, -7.2), ...row(561, 593, 4, -8.6), ...row(605, 647, 4, -8.6), ...row(659, 695, 9, -8.2),
 ]
 function row(s0: number, s1: number, step: number, side: number): [number, number][] {
   const n = Math.floor((s1 - s0) / step)

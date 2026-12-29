@@ -24,7 +24,7 @@ function tree(s: Sink): void {
 export const TREE: LooseKind = { id: 'rally.tree', shape: 'post', half: [1.6, HIGH / 2, 1.6], mass: 0.7, bounce: 0.35, noise: 'cone', back: 60, draw: tree }
 
 export function buildTrees(site: Site): void {
-  for (const [s, side, yaw] of [[48, 13, 0.3], [66, 15, 2], [84, 13.5, 1], [120, 14, 0], [545, -14, 2.4], [574, 15, 0.8], [612, 14, 1.7], [640, -15, 0.2], [506, -13, 1.1], [390, 11, 2.8]]) {
+  for (const [s, side, yaw] of [[48, 13, 0.3], [66, 15, 2], [84, 13.5, 1], [120, 14, 0], [540, -14, 2.4], [569, 15, 0.8], [607, 14, 1.7], [635, -15, 0.2], [501, -13, 1.1], [390, 11, 2.8]]) {
     const [x, , z] = trackAt(s, side).at
     site.loose(TREE, x, z, { yaw })
   }

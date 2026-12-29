@@ -109,8 +109,9 @@ export function buildTrack(site: Site, back: boolean): void {
   tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 3.6 * u)
   // By the sea.
   tyreWall(site, 266, 352, () => 11)
+  tyreWall(site, 560, 604, () => -12)
   // Before the hill of the cone, as far as the crates.
-  tyreWall(site, 394, 450, (u) => 11 - 3.1 * u)
+  tyreWall(site, 387, 447, (u) => 11 - 3.1 * u)
 
   // The walls of the gap stand along the road below, and what is missing of the bridge lies on top of them.
   const over = trackAt((GAP.from + GAP.to) / 2).at
@@ -118,12 +119,12 @@ export function buildTrack(site: Site, back: boolean): void {
   for (const side of [-1, 1]) {
     const deck = highAt(side < 0 ? GAP.from : GAP.to) - 1.1
     // On the side of the pond the jetty comes ashore: there the wall is shorter.
-    for (let i = side > 0 ? -3 : -6; i <= 6; i++) {
+    for (let i = side > 0 ? -2 : -6; i <= 6; i++) {
       const mid = byLower(...middle).along + i * 2.02 + side * 3
       const off = side * (CUT + 1.05)
       const [x, z] = [LOWER.x + LOWER.dx * mid + LOWER.dz * off, LOWER.z + LOWER.dz * mid - LOWER.dx * off]
       const foot = highAt(UNDER.from + mid) - 0.3
-      const rows = Math.floor((deck - foot) / 2 + 0.4) - Math.max(0, Math.abs(i) - 4, side > 0 ? -1 - i : 0)
+      const rows = Math.floor((deck - foot) / 2 + 0.4) - Math.max(0, Math.abs(i) - 4)
       for (let k = 0; k < rows; k++) {
         const size = (deck - foot) / Math.floor((deck - foot) / 2 + 0.4) / 2
         site.put(crate, x + (site.dice() - 0.5) * 0.12, z + (site.dice() - 0.5) * 0.12, { y: foot + k * size * 2, abs: true, size: size * 0.995,
