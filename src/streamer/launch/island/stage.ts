@@ -26,7 +26,7 @@ const DOWN = 0.57
 const THROWN = 0.95
 
 /** He at this second: how high over where the button ends, how tall, ticks in the air, and how far he has turned. */
-function him(t: number, tower: number): { high: number; tall: number; air: number; turn: number } {
+export function him(t: number, tower: number): { high: number; tall: number; air: number; turn: number } {
   if (t < launch.press) return { high: DOWN + 1.7 * (1 - (t / launch.press) ** 2), tall: 1.05, air: 12, turn: 0 }
   const lands = t < launch.slam ? t - launch.press : t - launch.slam - THROWN
   const tall = lands < 0 ? 1 : 1 - 0.32 * shaken(lands, 21, 7)
@@ -135,7 +135,7 @@ const FRAMES: Record<'wide' | 'tall', { first: Framed; then: Framed }> = {
 }
 
 /** Round the top, low and near while he comes down, then up and back; in at the end, to see who sits on his head. */
-function eyeAt(t: number, shape: number, tower: number): Eye {
+export function eyeAt(t: number, shape: number, tower: number): Eye {
   const wide = shape >= WIDE
   const a = round(t), per = 2 * Math.tan(FOV / 2)
   const { first, then } = FRAMES[wide ? 'wide' : 'tall']
