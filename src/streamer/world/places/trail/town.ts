@@ -15,7 +15,8 @@ const WOOD = STUFF.wood
 export const faceOf = (f: Frame, o: V3): Frame => at(f, o, Math.PI / 2)
 /** A beam from one point of the frame to another. */
 const beam = (s: Sink, f: Frame, a: V3, b: V3, r: number, c: RGB): void => line(s, f, a, b, r, c, 4)
-const slab = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = WOOD): void => box(s, at(f, o), r, c, stuff)
+/** Painted, unless it says otherwise: the painter's own planks lie level, and would make bricks of a wall that stands. */
+const slab = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = STUFF.matt): void => box(s, at(f, o), r, c, c === raw || c === oak ? WOOD : stuff)
 
 /** Boards one over the other from y0 to y1, z0 to z1, every other one a little darker, none quite straight. */
 function boards(s: Sink, f: Frame, x: number, thick: number, y0: number, y1: number, z0: number, z1: number, c: RGB): void {
