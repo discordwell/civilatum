@@ -511,6 +511,8 @@ export interface State {
   held?: string | null
   /** Ticks for which everything but him stands still. */
   frozen?: number
+  /** Nobody plays: the autopilot rolls. It finds no hats and reaches no goal. isle/tour.ts */
+  auto?: boolean
   /** Viewers of the stream, at most 8 names. Written by builds/. */
   names?: string[]
   /** 0 is day, 1 night, for the whole map. */
