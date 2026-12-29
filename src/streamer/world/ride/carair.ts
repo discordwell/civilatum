@@ -2,7 +2,7 @@ import { add, dot, unit } from '../../deadwatch/ending/mesh'
 import { clamp, TAU } from '../../roll/math'
 import type { Car, V3 } from '../types'
 import { DT, type Felt, type Going, type Road } from './carbody'
-import type { CarSpec } from './cars'
+import { G, type CarSpec } from './cars'
 
 /** Seconds it rocks on its roof. */
 const ROCKS = 0.62
@@ -28,7 +28,10 @@ export function fly({ f, mid, vel, w }: Going, c: Car, k: CarSpec, road: Road, d
   let left = 9, floor: V3 | null = null
   const below = road.under(mid[0], mid[1], mid[2])
   if (below) {
-    left = Math.max(0, (vel[1] + Math.sqrt(Math.max(0, vel[1] ** 2 + 2 * g * (mid[1] - k.heavy - below.y)))) / g)
+    const high = mid[1] - k.heavy - below.y
+    // Without gravity it comes down only if it is on its way down.
+    if (g > 0) left = Math.max(0, (vel[1] + Math.sqrt(Math.max(0, vel[1] ** 2 + 2 * g * high))) / g)
+    else if (vel[1] < 0) left = Math.min(left, Math.max(0, high) / -vel[1])
     const there = left < 1.2 ? road.under(mid[0] + vel[0] * left, mid[1] + Math.max(1, vel[1] * left + 1), mid[2] + vel[2] * left) : null
     floor = (there ?? below).n
   }
@@ -74,7 +77,7 @@ export function flop(b: Going, c: Car, g: number, drive: number, lean: number, f
   }
   const up = 6.2
   b.vel = add(b.vel, [0, up - Math.min(0, b.vel[1]), 0])
-  w[0] = (side * Math.acos(clamp(f.y[1], -1, 1))) / (((2 * up) / g) * 0.82)
+  w[0] = (side * Math.acos(clamp(f.y[1], -1, 1))) / (((2 * up) / Math.max(g, G * 0.4)) * 0.82)
   c.over = 0
   c.air = 7
   c.held = [Math.sign(drive) * 99, Math.sign(lean) * 99]
