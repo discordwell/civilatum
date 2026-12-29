@@ -17,7 +17,6 @@ export const WEST = { x: -312, y: 6.8, z: 20, yaw: -2.68 }
 export const STREET = { x: -190, z: 98, yaw: (-151 * Math.PI) / 180 }
 
 export const roads: readonly Road[] = [
-  { id: 'trail.street', wide: 15, dish: 0.05, paint: dirt, points: [[-164, 83.7], [-172, 88], [-193, 99.6]] },
   { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 95], [-232, 87]] },
   { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
@@ -56,6 +55,7 @@ export const prairie = (x: number, z: number): boolean => patch(RECT, x, z) > 0 
 
 export const paint: NonNullable<Place['paint']> = (x, z, y, steep) => {
   if (y < 2.2 || steep > 0.9 || !prairie(x, z)) return null
+  if (Math.abs((x + 176) * 0.485 + (z - 90) * 0.875) < 7.6 + hills(x / 5, z / 5, 53) && Math.abs((x + 178) * 0.875 - (z - 91) * 0.485) < 18) return dirt
   // Long strokes of light along the crests.
   const crest = Math.sin((0.8 * x + z) / 9) + hills(x / 12, z / 12, 52) * 0.5
   return { floor: 'grass', tint: crest > 0.55 ? pale : crest < -0.7 ? tan : gold }
