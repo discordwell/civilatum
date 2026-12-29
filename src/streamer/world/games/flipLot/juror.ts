@@ -18,6 +18,11 @@ const platformOf = (me: Jury): Frame => {
   return { ...foot, o: add(foot.o, foot.y, me.at[1] - low) }
 }
 
+/** The middle of the paddle that number `i` of them holds up. */
+export const paddleAt = (me: Jury, i: number): V3 => atIn(platformOf(me), [(i - 1) * 2.62 - 0.66, 3.23, 0.63])
+/** How high a paddle is without its stick, metres. */
+export const PADDLE = 1.35
+
 // Everything that keeps its shape is made once and set down as a whole.
 type Part = (s: Sink, f: Frame) => void
 const made = new Map<string, Part>()

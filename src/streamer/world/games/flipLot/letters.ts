@@ -1,17 +1,18 @@
 import { box, dice, FLOATS, Sink, stamp, turned, type Frame, type RGB } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, wrap } from '../../../roll/math'
 import { gold, white } from '../../../roll/props/kit'
-import { F, LETTERS, RAMP } from '../../places/flips/plan'
+import { CANVAS, F, LETTERS, RAMP } from '../../places/flips/plan'
+import { room } from '../../ride/careye'
 import { say } from '../../ride/moments'
 import { letter, measure, write } from '../../signs'
 import { STUFF, type Car, type LooseKind, type State, type V3 } from '../../types'
 
-// The title. Seven letters hop across the evening sky, one after the other. At the first key they squash flat and shoot up
-// out of the picture. A quarter of a minute later they come down in the lot, and lie about there for the rest of the evening.
+// The title. Seven letters hop across the evening sky, one after the other. At the first key they come down behind the ramp and hop on there, and on
+// his first jump he goes straight through them. They fly all over the lot, and lie about there for the rest of the evening.
 
 export interface Letter {
-  /** up: it hops at its place; flat: it gets ready; off: gone; down: it has come down. */
-  mode: 'up' | 'flat' | 'off' | 'down'
+  /** up: it hops at its place; flat: it gets ready; row: it hops behind the ramp, and waits for him; down: it flies, or lies about. */
+  mode: 'up' | 'flat' | 'row' | 'down'
   /** Its foot, how it moves, and its turn: which way it faces, and how far it has gone over. */
   at: V3
   v: V3
@@ -45,16 +46,27 @@ export const TITLE = { ...SKY, high: HIGH, wide: Math.abs(homes[0]![2] - homes[6
 
 export const letters = (): Letter[] => homes.map((at) => ({ mode: 'up', at, v: [0, 0, 0], yaw: Math.PI, over: 0, overV: 0, squash: 0, squashV: 0 }))
 
+/** Ticks of their way down there, and how fast they hop up again, m/s: so that they are up when he comes. */
+const DROP = 56, HOPS = 8
 /** The first key. */
 export function shoot(list: Letter[]): void {
   for (const l of list) l.mode = 'flat'
 }
 
-/** Ticks after the first key at which they come down, and from one to the next. */
-const FALLS = 13 * 60, NEXT = 18
+/** The row behind the ramp: how far along; and ticks after which they do not wait for him any more. */
+const ROW = CANVAS.x - CANVAS.half[0] - 4.2, WAITS = 7 * 60
+/** Off to where it will lie, high and far: what the air takes of it and its hops after that come out about even. */
+function off(s: State, l: Letter, i: number, fast: number): void {
+  const [, x, z] = LETTERS[i]!, [dx, dz] = [x - l.at[0], z - l.at[2]], long = 1.5 + Math.hypot(dx, dz) / 48, k = (1 + Math.hypot(dx, dz) / 330) / long
+  Object.assign(l, { mode: 'down', v: [dx * k, (G / 2) * long, dz * k], overV: (dx < 0 ? 1 : -1) * (4 + fast * 0.3), squashV: -0.34 })
+  say(s, 'letter', 2, l.at, 1, String(i))
+}
 export function stepLetters(list: Letter[], s: State, age: number, t: number, playing: boolean): void {
   const r = s.ride as Car
   const fast = Math.hypot(r.v, r.side)
+  // Whichever he runs into, all of them go, the nearest first.
+  const meets = playing && !s.fall && r.at[0] > ROW - 2.6 && r.at[0] < ROW + 14 && Math.abs(r.at[2] - SKY.z) < TITLE.wide / 2 && r.at[1] < F + 14
+  if (meets && list.every((l) => l.mode === 'row')) r.dent = 1
   list.forEach((l, i) => {
     l.squashV += (-l.squash * 0.09 - l.squashV * 0.1)
     l.squash = clamp(l.squash + l.squashV, -0.8, 1)
@@ -64,16 +76,29 @@ export function stepLetters(list: Letter[], s: State, age: number, t: number, pl
       else l.at = [l.at[0], homes[i]![1], l.at[2]]
       if (k === 42) l.squashV = 0.3
       else if (k === 0) l.squashV = -0.24
-    } else if (l.mode === 'flat') {
-      const k = t - i * 2
-      l.at = [l.at[0], l.at[1] + (homes[i]![1] - l.at[1]) * 0.4, l.at[2]]
-      l.squash = k < 12 ? ease(k / 9) : -0.7
-      if (k >= 12) l.at = [l.at[0], l.at[1] + 1.4 + (k - 12) * 0.12, l.at[2]]
-      if (k > 60) l.mode = 'off'
-    } else if (l.mode === 'off') {
-      if (!playing || t < FALLS + i * NEXT) return
-      const [, x, z] = LETTERS[i]!
-      Object.assign(l, { mode: 'down', at: [x, F + 62, z], v: [0, -26, 0], yaw: Math.PI + (dice(i * 7.3) - 0.5) * 1.9, over: 0, overV: 0 })
+      return
+    }
+    if (l.mode === 'flat' || l.mode === 'row') {
+      if ((meets && Math.hypot(r.at[0] - l.at[0], (r.at[2] - l.at[2]) * 0.45) < 4 + (r.at[0] - ROW + 2.6)) || (playing && t > WAITS + i * 9)) return off(s, l, i, fast)
+    }
+    if (l.mode === 'flat') {
+      const k = t - i * 3
+      if (k < 12) {
+        l.at = [l.at[0], l.at[1] + (homes[i]![1] - l.at[1]) * 0.4, l.at[2]]
+        l.squash = ease(k / 9)
+        return
+      }
+      if (k === 12) l.v = [(ROW - l.at[0]) / (DROP / 60), (DROP / 120) * G - SKY.y / (DROP / 60) + F / (DROP / 60), 0]
+      l.v = [l.v[0], l.v[1] - G / 60, 0]
+      l.at = [l.at[0] + l.v[0] / 60, l.at[1] + l.v[1] / 60, l.at[2]]
+      if (l.at[1] > F) return
+      Object.assign(l, { mode: 'row', at: [ROW, F, l.at[2]], v: [0, HOPS, 0], squashV: 0.34 })
+      say(s, 'letterBoing', 1, l.at, 0.5, 'FLIPLOT'[i])
+    } else if (l.mode === 'row') {
+      l.v = [0, l.v[1] - G / 60, 0]
+      l.at = [l.at[0], Math.max(F, l.at[1] + l.v[1] / 60), l.at[2]]
+      if (l.at[1] > F) return
+      Object.assign(l, { v: [0, HOPS, 0], squashV: 0.28 })
     } else {
       const still = l.at[1] <= F + 0.01 && Math.abs(l.v[1]) < 0.3
       const size = kindOf(i).half[2] + 1.6
@@ -117,10 +142,11 @@ const news = (level: number): string => `UPDATE ${level + 1}: ${NEWS[level] ?? '
 /** Stuck on the letters, and it goes where they go. */
 function stickers(list: Letter[], sink: Sink, level: number): void {
   const [p, o] = [list[3]!, list[5]!]
-  if (!level || o.mode === 'off' || o.mode === 'down') return
+  if (!level || o.mode === 'down') return
   const strip = (l: Letter, off: V3, text: string, high: number, roll: number, c: RGB) => {
     const { w } = measure(text, high)
-    const f = turned([l.at[0] - 1.35, l.at[1] + off[1] * Math.max(0.3, 1 - 0.62 * l.squash), l.at[2] + off[2]], -Math.PI / 2, 0, roll)
+    // So far before its own letter that none of the others hops in front of it, however flat and wide that one is just then.
+    const f = turned([l.at[0] - 3.1, l.at[1] + off[1] * Math.max(0.3, 1 - 0.62 * l.squash), l.at[2] + off[2]], -Math.PI / 2, 0, roll)
     box(sink, f, [w / 2 + high * 0.55, high * 0.92, 0.05], c, STUFF.flat)
     write(sink, { ...f, o: [f.o[0] - 0.07, f.o[1], f.o[2]] }, text, { high, middle: true, seed: level })
   }
@@ -129,10 +155,9 @@ function stickers(list: Letter[], sink: Sink, level: number): void {
 }
 
 const parts: Sink[] = []
-export function drawLetters(list: Letter[], sink: Sink, level: number): void {
+export function drawLetters(list: Letter[], sink: Sink, level: number, s: State, eye: V3): void {
   stickers(list, sink, level)
   list.forEach((l, i) => {
-    if (l.mode === 'off') return
     const kind = kindOf(i)
     const part = (parts[i] ??= new Sink())
     if (!part.n) {
@@ -143,6 +168,8 @@ export function drawLetters(list: Letter[], sink: Sink, level: number): void {
     const k = Math.max(0.16, 1 - 0.62 * l.squash), wide = Math.min(1.7, 1 / Math.sqrt(k))
     const up = kind.half[1]
     const f: Frame = turned([l.at[0], l.at[1] + up * k, l.at[2]], l.yaw, 0, l.over)
-    stamp(sink, part, f, [wide, k, wide])
+    // One that flies past right before the eye makes itself small.
+    const size = l.mode === 'down' ? room(eye, s, f.o, kind.half) : 1
+    if (size > 0.02) stamp(sink, part, f, [wide * size, k * size, wide * size])
   })
 }

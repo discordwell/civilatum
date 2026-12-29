@@ -107,6 +107,15 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   his bonnet, and the lift comes right at him. A dive is at most 44 m/s (no limit).
 - **Why**: somebody who aims like the bot, a little late, and never presses Space played up to 12 evenings (25 min) for the bucket and 7 for the flight, with points enough each time.
 - **Expect**: nobody sees a fourth evening but by bad luck; who wins on the first evening plays as before. Measured with 6 seeds a level: beginner 1.5 to 6.5 min on every level.
+## 2026-12-29: Flip Lot: nothing counts after the sun is down, and the first verdict takes its time
+
+- **What** (`src/streamer/world/games/flipLot/`): once the sun is on the sea and the go is over, no new go begins and the car stops by itself (any hop was a new go that counted, so an evening could run half a minute longer). The third holds his paddle up
+  0.7 s longer and turns it round (`state.ts` `SHOW`); the first time in a playtest no key brings the car until 1.2 s after that (`out.ts` `first`), so the first verdict takes about 4 s with W held (1.5). The pins sink where he sits and
+  are back as soon as he is 17 m away (after 7 s, one by one). After 14 s without a key the canvas throws one into the pins (`evening.ts` `IDLE`), but not on the way to the moon.
+- **Why**: a tester saw neither the marks nor what the third wants, and whoever only watched bounced for two minutes without a point.
+- **Expect**: the same evenings to win. Measured with 3 seeds a level: nobody plays a fourth, beginner 1.4 to 6 min on every level.
+- **What happened**:
+
 ## 2026-12-29: Trail West: Greg walks into no post, and flat oxen are flat
 
 - **What** (`src/streamer/world/games/trailWest/`): within 40 m of a shed or the gate up to all of the steering is Greg's when he would hit it (`road.ts` `narrow`), and pressed against something they pull the wagon round

@@ -1,10 +1,12 @@
-import type { FC } from 'react'
-import { clamp } from '../../../roll/math'
+import type { CSSProperties, FC } from 'react'
+import { clamp, ease, mix } from '../../../roll/math'
 import type { Shot, State, World } from '../../types'
 import { has } from './bugs'
 import { EVENING, NAMED, SHOW, type Evening } from './state'
 import * as go from './go'
 import { Hints } from './hints'
+import { PADDLE, paddleAt } from './juror'
+import { juryOf } from './jury'
 import { BACK, HOPS, seaAt, threw } from './sun'
 import { DRAWN, type Wish } from './wish'
 import './over.css'
@@ -30,6 +32,20 @@ function Drawing({ wish }: { wish: Wish }) {
   </svg>
 }
 const WANTS: Record<Wish, string> = { fly: 'Fly without the car', bucket: 'The bucket', pins: 'Knock over ten pins in one go', moon: 'The moon', jury: 'Hit the third duck' }
+
+/** The first time the third turns his paddle round, it is there in his wing for so many ticks, and then comes out of the picture's middle into its corner, in so many. */
+const FLIES = { after: 42, takes: 32 }
+/** Where it is on its way, measured from its place in the corner (over.css). Null: he has not shown it yet. */
+function onItsWay(r: Evening, s: State, shot: Shot): CSSProperties | null {
+  const u = r.told ? (s.tick - r.told - FLIES.after) / FLIES.takes : r.seen ? 1 : 0, me = juryOf(s)
+  if (u <= 0) return null
+  const from = u < 1 && me && shot.see(paddleAt(me, 2))
+  if (!from) return {}
+  const em = Math.max(8.5, shot.h * 0.0275), k = ease(u)
+  const x = Math.max(6, shot.w * 0.016) + 7.25 * em, y = Math.max(6, shot.h * 0.018) + 2.2 * em
+  const size = (PADDLE * shot.h) / (2 * Math.tan(shot.wide / 2) * from.far) / (4.4 * em)
+  return { transform: `translate(${(from.x - x) * (1 - k)}px, ${(from.y - y) * (1 - k)}px) scale(${mix(size, 1, k) + 0.7 * Math.sin(Math.PI * k)}) rotate(${mix(-6, 2.4, k)}deg)` }
+}
 
 /** The third writes instead. */
 const PEN = 99
@@ -66,7 +82,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
   const minus = has(s, 'scoreNegative') ? -1 : 1, kick = has(s, 'everythingKickflip')
   if (r.phase === 'title') {
     return <div className="flip-press" onPointerDown={() => press('Enter')}>
-      {r.age > 40 && <span style={{ opacity: r.age % 70 < 46 ? 1 : 0.25 }}>press anything</span>}
+      {r.age > 40 && <kbd>W</kbd>}
     </div>
   }
   const g = r.go && go.counts(r.go) ? r.go : null
@@ -74,7 +90,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
   const since = last ? s.tick - last.tick - SHOW.first : 0
   const share = r.left / (EVENING.long * 60)
   const sec = Math.ceil(r.left / 60)
-  const play = r.phase === 'play'
+  const play = r.phase === 'play', way = onItsWay(r, s, shot)
   return <div className="flip-over">
     {play && <div className="flip-sun" data-late={sec <= 10 || undefined}>
       <span style={{ transform: `translateY(${(1 - share) * 1.62}em)` }} />
@@ -89,12 +105,12 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
       <div className="flip-paddle" data-got={r.total >= r.target || undefined}>
         <div><b>{near(r.total * minus)}</b><small>of {near(r.target * minus)}</small><u style={{ width: `${clamp(r.total / r.target) * 100}%` }} /></div>
       </div>
-      <div className="flip-paddle" data-got={r.seen || undefined} aria-label={WANTS[r.wish]} role="img">
+      {way && <div className="flip-paddle" style={way} data-got={r.seen || undefined} aria-label={WANTS[r.wish]} role="img">
         <div><Drawing wish={r.wish} />{r.seen && <svg className="flip-tick" viewBox="0 0 10 10" aria-hidden><polyline points="1.5,5.5 4,8.4 8.8,1.4" /></svg>}</div>
-      </div>
+      </div>}
     </div>}
     {play && g && <Name words={g.words.map((w) => (kick ? 'KICKFLIP' : w.text))} times={go.times(g)} points={go.points(g) * minus} said={g.said} age={s.tick - g.said} done={false} room={roomIn(shot)} />}
     {play && !g && last && <Name words={last.name.split(', ')} times={last.times} points={last.points * minus} said={last.tick} age={s.tick - last.tick} done room={roomIn(shot)}
-      marks={r.near > 0.2 ? undefined : [0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) * minus : last.got ? (r.wish === 'jury' ? 10 : PEN) : 0) : null))} />}
+      marks={s.fall || r.near > 0.2 ? undefined : [0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) * minus : last.got ? (r.wish === 'jury' ? 10 : PEN) : 0) : null))} />}
   </div>
 }

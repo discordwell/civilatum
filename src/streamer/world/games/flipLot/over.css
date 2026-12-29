@@ -1,9 +1,13 @@
 /* Flip Lot: what lies over the picture. Sizes go with the picture: 1em is a thirtieth of its height, and never too small to read. */
 .flip-over, .flip-press { position: absolute; inset: 0; container-type: size; pointer-events: none; font: 900 17px/1 'Archivo Variable', system-ui, sans-serif; font-stretch: 118% }
 .flip-press { cursor: pointer; pointer-events: auto }
-.flip-press span { position: absolute; left: var(--mid, 39%); bottom: max(6.7%, var(--floor, 0px)); font-size: max(13px, 4.6cqh); transform: translateX(-50%); white-space: nowrap; color: #fff5d7; -webkit-text-stroke: 0.26em #3a1a4e; paint-order: stroke }
+/* All it says: a key that is pressed now and then. */
+.flip-press kbd { position: absolute; left: var(--mid, 39%); bottom: max(6%, var(--floor, 0px)); min-width: 1.2em; margin-left: -0.85em; padding: 0.26em 0.24em 0.34em; font: inherit; font-size: max(15px, 7cqh); text-align: center; color: #302035;
+  background: #fff5d7; border-radius: 0.24em; box-shadow: 0 0.16em 0 #a894b8, 0 0.16em 0 0.1em #2b1238, 0 0 0 0.1em #2b1238; animation: flip-tap 1.3s infinite }
+@keyframes flip-tap { 0%, 58%, 100% { transform: none } 72% { transform: translateY(0.13em); box-shadow: 0 0.03em 0 #a894b8, 0 0.03em 0 0.1em #2b1238, 0 0 0 0.1em #2b1238 } }
 
-.flip-name { position: absolute; left: 50%; top: max(24px, 8.6cqh); width: 62cqw; transform: translateX(-50%); text-align: center; font-size: max(10px, 5.1cqh); color: #ff7a1e;
+/* In the middle, and never over the two paddles: in a small window those are wide, and it moves to the right. */
+.flip-name { --l: max(19cqw, calc(max(6px, 1.6cqw) + 9.9 * max(8.5px, 2.75cqh))); position: absolute; left: var(--l); right: max(4px, calc(38cqw - var(--l))); top: max(24px, 8.6cqh); text-align: center; font-size: max(10px, 5.1cqh); color: #ff7a1e;
   -webkit-text-stroke: 0.24em #2b1238; paint-order: stroke; font-style: italic }
 .flip-name p { margin: 0; line-height: 1.12; text-wrap: balance }
 .flip-name p span { display: inline-block; white-space: pre }
@@ -20,7 +24,7 @@
 @keyframes flip-clack { from { transform: rotate(-38deg) translateY(0.6em) } }
 
 /* In a narrow window it stands under the two paddles, over the whole width. */
-@container (max-aspect-ratio: 5/4) { .flip-name { top: calc(max(6px, 1.8cqh) + 6.1 * max(8.5px, 2.75cqh)); width: 94cqw; font-size: max(10px, min(5.1cqh, 4.5cqw)) } .flip-name[data-done] { font-size: max(9px, min(4.2cqh, 5cqw)) } }
+@container (max-aspect-ratio: 5/4) { .flip-name { top: calc(max(6px, 1.8cqh) + 6.1 * max(8.5px, 2.75cqh)); left: 3cqw; right: 3cqw; font-size: max(10px, min(5.1cqh, 4.5cqw)) } .flip-name[data-done] { font-size: max(9px, min(4.2cqh, 5cqw)) } }
 
 .flip-sun { position: absolute; left: 50%; top: max(5px, 1.6cqh); width: 9em; height: 2.2em; transform: translateX(-50%); font-size: max(7px, 2.1cqh) }
 .flip-sun span { position: absolute; left: 50%; top: 0; width: 1.05em; height: 1.05em; margin-left: -0.52em; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 0 0.16em #2b1238 }
@@ -60,4 +64,4 @@
 .flip-keys kbd { min-width: 1.15em; padding: 0.28em 0.42em 0.34em; font: inherit; text-align: center; color: #302035; background: #fff5d7; border-radius: 0.3em; box-shadow: 0 0.18em 0 #a894b8, 0 0 0 0.13em #2b1238 }
 .flip-keys span { margin-left: 0.2em; -webkit-text-stroke: 0.24em #2b1238; paint-order: stroke }
 @keyframes flip-key { from { transform: translateY(0.8em); opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { .flip-name i, .flip-marks em, .flip-tick, .flip-keys li, .flip-boing { animation: none } .flip-pause button { transition: none } }
+@media (prefers-reduced-motion: reduce) { .flip-name i, .flip-marks em, .flip-tick, .flip-keys li, .flip-boing, .flip-press kbd { animation: none } .flip-pause button { transition: none } }
