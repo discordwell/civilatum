@@ -10,7 +10,7 @@ const made = new Map<LooseKind, Sink>()
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 /** Writes all that moves into the sink, and says at which corner he begins. */
-export function live(sink: Sink, w: World, s: State, shot: Shot): number {
+export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: Sink, s: State, shot: Shot) => void): number {
   sink.clear()
   const moved = new Map(s.loose.map((l) => [l.i, l]))
   for (const [i, thing] of w.loose.entries()) {
@@ -27,6 +27,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot): number {
     const me = s.cast[a.id]
     if (me !== undefined && far(a.at, shot.at) < (a.seen ?? a.wakes ?? 120) + 60) a.draw(me, sink, s, shot)
   }
+  more?.(sink, s, shot)
   const hero = sink.n / FLOATS
   rider(sink, s)
   return hero

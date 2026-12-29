@@ -96,6 +96,37 @@
 .bv-dim {
   opacity: 0.66;
 }
+/* A game of the open world while its map is built: its title, and what he is doing. */
+.bv-wait {
+  position: absolute;
+  inset: 0;
+}
+.bv-wait p {
+  position: absolute;
+  left: calc(var(--face-l, 0px) + 22px);
+  bottom: calc(var(--face-up, 0px) + 22px);
+  max-width: calc(100% - var(--face-l, 0px) - var(--face-r, 0px) - 44px);
+  margin: 0;
+  padding: 0.55em 0.9em;
+  border-radius: 9px;
+  font-weight: 750;
+  font-size: max(var(--u), 14px);
+  line-height: 1.2;
+  background: rgba(10, 18, 22, 0.86);
+}
+.bv-wait p:not(.failed)::after {
+  content: '...';
+  display: inline-block;
+  width: 1.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: bv-dots 1.2s steps(4, jump-none) infinite;
+}
+@keyframes bv-dots {
+  from {
+    width: 0;
+  }
+}
 .bv-nogl {
   position: absolute;
   inset: auto 0 40% 0;
