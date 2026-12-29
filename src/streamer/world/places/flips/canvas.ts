@@ -26,7 +26,7 @@ export const THROWS = {
   /** So much more it leans after each touch, on the cheese. */
   tips: 1.4,
   /** What it leaves him of his speed along with W held. With no key it draws him to its middle, at most so fast. */
-  sends: 0.56, draws: 7,
+  sends: 0.46, draws: 7,
 }
 /** How much of a fall comes back at a number on the BOUNCE box, 12 to 30: from the canvas, and from the floor. */
 export const givesAt = (dial: number): { canvas: number; floor: number } =>
@@ -46,6 +46,8 @@ export interface CanvasState {
   gives: number
 }
 
+/** The half that the car which never came down leaves free. */
+export const WEST = X - 6
 export const inCanvas = (x: number, z: number, more = 0): boolean => Math.abs(x - X) < HX + more && Math.abs(z - Z) < HZ + more
 /** How far it is down where it was hit, `t` ticks after. Thrown off, it swings on for a while. */
 const sag = (me: CanvasState, t: number): number => (t < THROWS.holds ? me.deep * Math.sin((Math.PI * t) / THROWS.holds)
@@ -92,7 +94,7 @@ export const canvas: Actor<CanvasState> = {
     else if (me.flies) {
       const r = s.ride
       // Beside it he falls as deep as he has risen.
-      if (r.air === 0 || s.fall || s.held || (r.vy < 0 && !inCanvas(r.at[0], r.at[2], 1.5))) {
+      if (r.air === 0 || s.fall || s.held || (r.vy < 0 && !inCanvas(r.at[0], r.at[2], 0.3))) {
         me.flies = false
         s.odd = { ...s.odd, sure: false }
       }
@@ -129,9 +131,9 @@ function hold(me: CanvasState, s: State): void {
   if (goes) (load.vx *= THROWS.sends ** (1 / THROWS.holds)), (load.vz *= THROWS.sends ** (1 / THROWS.holds))
   else {
     // So that he comes down in its middle again.
-    const flies = (2 * (load.up ?? Math.min(THROWS.most, load.hard * me.gives))) / 16
+    const flies = (2 * (load.up ?? Math.min(THROWS.most, load.hard * me.gives))) / (r.kind === 'car' ? 16 : 14.5)
     const draw = (v: number, off: number) => v + (clamp(off / flies, -THROWS.draws, THROWS.draws) - v) * 0.16
-    load.vx = draw(load.vx, (load.to ?? X) - r.at[0])
+    load.vx = draw(load.vx, (load.to ?? (r.kind === 'wheel' && s.cast['flips.car'] ? WEST : X)) - r.at[0])
     load.vz = draw(load.vz, Z - r.at[2])
   }
   const [x, z] = [clamp(r.at[0] + load.vx / 60, X - HX, X + HX), clamp(r.at[2] + load.vz / 60, Z - HZ, Z + HZ)]

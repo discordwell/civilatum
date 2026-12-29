@@ -6,7 +6,8 @@ import { setCannon } from './cannon'
 import { setCanvas } from './canvas'
 import { setJury } from './jury'
 import { deck, loop, pipe, ramp, rim } from './lot'
-import { CANVAS, DECK, edge, F, LOOP, PIPE, RAMP } from './plan'
+import { CANVAS, DECK, edge, F, LIP, LOOP, PIPE, RAMP } from './plan'
+import { setMarks } from './marks'
 import { setPins } from './pins'
 import { bestBoard, setLater, setScenery } from './scenery'
 import { setSkyCar } from './sky-car'
@@ -19,23 +20,25 @@ const pit: RGB = [0.16, 0.09, 0.22]
 const under = (x: number, z: number): boolean => Math.abs(x - CANVAS.x) < CANVAS.half[0] - 1.5 && Math.abs(z - CANVAS.z) < CANVAS.half[1] - 1.5
 
 /** What stands there from the first evening on; and what came to it later, when the game had long been deleted. */
-const FIRST = [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setToys, setScenery]
+const FIRST = [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setToys, setScenery, setMarks]
 const SINCE = [setJury, setSkyCar, setLater]
 
 const lot = (later: boolean): Place => ({
   id: 'flips', file: 'fliplot final FINAL 2', x: 194, z: -152, rx: 72, rz: 64,
   land(x, z, y) {
     const e = edge(x, z)
-    if (e < 5.5) return under(x, z) ? F - 1.3 : F
+    if (e < LIP + 1.5) return under(x, z) ? F - 1.3 : F
     // Outside its rim the grass comes up to it, and never over it.
-    return mix(Math.min(Math.max(y, F - 0.5), F + 1.4), y, rise(6, 18, e))
+    return mix(Math.min(Math.max(y, F - 0.5), F + 1.4), y, rise(LIP + 2, LIP + 14, e))
   },
   paint(x, z) {
-    if (edge(x, z) > 5) return null
+    if (edge(x, z) > LIP) return null
     if (under(x, z)) return { floor: 'road', tint: pit }
     return { floor: 'road', tint: (Math.floor(x / 16) + Math.floor(z / 16)) % 2 ? plum : deep }
   },
-  light: { top: [0.42, 0.36, 0.78], low: [1, 0.62, 0.36], glow: [1.14, 0.95, 0.76], shade: [0.5, 0.42, 0.74], sun: [0.79, 0.574, -0.2] },
+  light: { top: [0.42, 0.36, 0.78], low: [1, 0.62, 0.36], glow: [1.14, 0.95, 0.76], shade: [0.5, 0.42, 0.74], sun: [0.79, 0.574, -0.2],
+    // The disc stands lower than its light: over the sea, a little to the left of straight ahead from the deck.
+    disc: [0.973, 0.156, -0.171] },
   *build(site) {
     site.actor(rimGuard)
     site.actor(bestBoard)
