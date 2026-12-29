@@ -1,7 +1,9 @@
 // Which floor lies where, finer than the land itself. The land knows it every two metres; where two floors meet, the map is
 // asked again in between, so that a road has the edge that was meant and not one of steps.
 import { hex, type RGB } from '../../deadwatch/ending/mesh'
+import { groundAt } from '../land/where'
 import { FLOORS } from '../solid/floors'
+import { breath } from './gpu'
 import { STUFF, type Floor, type Paint, type World } from '../types'
 
 export { FLOORS }
@@ -29,6 +31,7 @@ export interface Paintwork {
 export function* paintwork(w: World): Generator<void, Paintwork, void> {
   const { land, map } = w
   const { side, cell, half } = land
+  const due = breath()
   const wide = (side - 1) * FINER + 1
   const out = new Uint8Array(wide * wide * 4)
   const step = cell / FINER
@@ -49,11 +52,7 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
       }
     }
     const steep = Math.hypot(land.y[k + 1]! - land.y[k]!, land.y[k + side]! - land.y[k]!) / cell
-    for (const p of map.places) if (p.paint && Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz) {
-      const own = p.paint(x, z, y, steep)
-      if (own) return own
-    }
-    return map.paint(x, z, y, steep)
+    return groundAt(map, x, z, y, steep)
   }
   const floorAt = (i: number, j: number) => land.floor[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
   const corner = [0, 0, 0, 0]
@@ -92,7 +91,7 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
         out[o + 3] = floor
       }
     }
-    if (j % 8 === 7) yield
+    if (due()) yield
   }
   // Between two points with different floors the edge is looked for, to an eighth of the way: a point it comes nearer to
   // than half is only partly its own floor. So a road that runs a little aslant has no steps.
@@ -119,7 +118,7 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
       less(k, Math.min(1, 0.5 + at), b)
       less(l, Math.min(1, 1.5 - at), a)
     }
-    if (j % 32 === 31) yield
+    if (due()) yield
   }
   // Next to such a point the shader has to look closer too.
   const near = share.slice()
@@ -129,7 +128,7 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
       if (near[k * 2] === 255) continue
       for (const q of [-wide, 0, wide]) for (let p = -1; p <= 1; p++) if (share[(k + q + p) * 2] === 255) share[(k + q + p) * 2] = 254
     }
-    if (j % 64 === 63) yield
+    if (due()) yield
   }
   return { wide, floors: out, share }
 }

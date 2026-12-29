@@ -192,10 +192,7 @@ interface BuildBase {
   tagline: string
   /** Everything this build has. */
   features: readonly FeatureId[]
-  /**
-   * The playtest's cap in seconds of play (packing does not count). On the world's engine it caps the autopilot alone: nobody
-   * who plays is ever out of time.
-   */
+  /** On its old engine: the playtest's cap in seconds of play (packing does not count). A game of the open world has none. */
   seconds: number
 }
 /** A car prototype: a configuration of the driving engine. */
@@ -447,6 +444,8 @@ export type Moment =
   | { kind: 'place'; t: number; file: string; at: Spot; weight: number }
   /** Something else worth a look: the open world has more of them than chat has words for. */
   | { kind: 'wow'; t: number; weight: number }
+  /** Nobody sees this: what the game wants to have again in its next playtest (world/types.ts Game keep). */
+  | { kind: 'memory'; t: number; memory: unknown; weight: 0 }
 
 /** A line the HUD shows for a moment. */
 export interface Toast {
@@ -630,6 +629,10 @@ export interface WorldTest extends TestState {
   been: string[]
   /** Moments let go of, oldest first: a playtest with no end keeps the latest only. */
   forgot: number
+  /** When the stream was last told of something that has no name. */
+  wowAt: number
+  /** What the game last wanted to have again, as JSON. */
+  memory: string
 }
 
 export type PlayState = DriveState | MouseState | WorldTest
@@ -644,6 +647,10 @@ export interface Carried {
   at?: Spot | null
   /** How much of each place is in colour (world/types.ts Look). */
   finish?: Readonly<Record<string, number>>
+  /** What the same game wanted to have again (Game keep): a best time. */
+  memory?: unknown
+  /** Up to eight of those who type in chat. */
+  names?: readonly string[]
 }
 
 /** What the simulation hands a playtest: which build, with which bugs switched on. */

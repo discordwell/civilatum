@@ -62,8 +62,8 @@ vec3 heaven(vec3 d, float px){
 #elif AS_CARD
   // A wall in somebody's room, and clouds of cardboard on strings.
   vec3 c=mix(low,top,smoothstep(-.1,.7,up))*(.985+.03*texture(marks,vec3(p*1.3,${BLOTS}.)).g);
-  vec4 k=ring(p+vec2(sin(time*.5)*.002,0.),11.,3.,.13,.13,.1,.45+topClouds.w*.5,vec2(0.,.75));
-  vec4 fall=ring(p+vec2(-.012,.016),11.,3.,.13,.13,.1,.45+topClouds.w*.5,vec2(0.,.75));
+  vec4 k=ring(p+vec2(sin(time*.5)*.002,0.),11.,3.,.13,.13,.1,min(topClouds.w*1.25,1.),vec2(0.,.75));
+  vec4 fall=ring(p+vec2(-.012,.016),11.,3.,.13,.13,.1,min(topClouds.w*1.25,1.),vec2(0.,.75));
   c*=1.-.16*(1.-smoothstep(-.008,.008,fall.x));
   float string_=(1.-smoothstep(px*.5,px*1.5,abs(p.x-k.w)))*step(.13,p.y)*step(k.x,8.);
   c=mix(c,vec3(.42,.36,.36),string_*.7);

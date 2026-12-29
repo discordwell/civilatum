@@ -44,6 +44,17 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   }
 }
 
+/** For work done bit by bit: says, asked often enough, when it has been at it for three milliseconds and ought to yield. */
+export function breath(): () => boolean {
+  let since = performance.now()
+  return () => {
+    const now = performance.now()
+    if (now - since < 3) return false
+    since = now
+    return true
+  }
+}
+
 /** Three corners that cover the whole picture. */
 export const FULL = `
 out vec2 uv;

@@ -59,7 +59,7 @@ const TUNE = ['dum', 'dum di', 'dum di dum', 'dada', 'dada dum'] as const
 
 function spell(m: Mouth, t: number): string {
   switch (m.kind) {
-    case 'motor': return `${m.gear ? '' : 'b'}${r(2 + Math.min(9, t / 7) * (0.5 + m.loud))}${m.loud > 0.86 ? 'RRR' : 'm'}`
+    case 'motor': return `${m.gear ? '' : 'b'}${r(2 + Math.min(6, t / 8) * (0.4 + m.loud * 0.8))}${m.loud > 0.86 ? 'RR' : 'm'}`
     case 'brm': return 'brm.'
     case 'hum': return TUNE[m.many % TUNE.length]!
     case 'air': return 'hhh'

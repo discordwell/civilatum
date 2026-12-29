@@ -1,0 +1,73 @@
+import { add, mix3, mul, unit } from '../../../deadwatch/ending/mesh'
+import { clamp, ease } from '../../../roll/math'
+import { heart } from '../../ride/cars'
+import type { Eye, State, V3, World } from '../../types'
+import { pointAt, yawAt } from './course'
+import { trackFor } from './cups'
+import { fieldOf } from './field'
+import { END, endEye, since } from './end'
+import { GO } from './start'
+import type { Rally } from './state'
+
+// Where the race lends an eye of its own: behind the grid before the start, and far back and low as they all fly out of the
+// tip, so that they stand against the sky. Over and back it goes softly, all by itself: the race never gives its eye back.
+
+interface Lent { tick: number; k: number; eye: Eye | null; over: number }
+const lent = new WeakMap<Rally, Lent>()
+
+const flat = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
+const right = (yaw: number): V3 => [Math.sin(yaw), 0, Math.cos(yaw)]
+
+/** The eye it wants now, how soon it goes over to it, and how soon back. */
+function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null {
+  const t = trackFor(w)
+  if (s.ride.kind !== 'car') return null
+  if (since(r, s) >= END.cut) return { eye: endEye(r, s, w), rate: 999 }
+  if (r.t < GO - 14) {
+    // Behind the grid, a little to his right: the backs of all of them, the gate, and the name of the game in it.
+    const u = ease(r.t / (GO - 14))
+    const from = pointAt(t, -36 + u * 2.5, 4.6 - u * 1.2), to = pointAt(t, 6, 0.6)
+    return { eye: { at: [from[0], from[1] + 4.7 - u * 0.7, from[2]], aim: [to[0], to[1] + 3.4, to[2]], up: [0, 1, 0], wide: 0.74 }, rate: 99 }
+  }
+  if (r.flew) {
+    const him = heart(s.ride), yaw = yawAt(t, t.tip - 4), go = flat(yaw)
+    const since = (s.tick - r.flew) / 60
+    // As far behind him as it has room for, and never through the wall of the cone.
+    const back = 6 + 8 * ease(since / 0.35)
+    const mid = pointAt(t, r.s - back)
+    const at = add(add(him, go, -back), right(yaw), 1.6)
+    const y = Math.max(mid[1] + 1.3, him[1] - 1.4)
+    return { eye: { at: [at[0], y, at[2]], aim: add(add(him, go, 7), [0, 1, 0], 1.4), up: [0, 1, 0], wide: 0.98 }, rate: 9 }
+  }
+  return null
+}
+
+/** How much somebody stands between the eye and him, 0 to 1. */
+function behind(s: State, his: Eye): number {
+  if (s.ride.kind !== 'car') return 0
+  const [ax, , az] = his.at, dx = s.ride.at[0] - ax, dz = s.ride.at[2] - az, long = Math.hypot(dx, dz) || 1
+  let most = 0
+  for (const d of fieldOf(s).ducks) {
+    const x = d.car.at[0] - ax, z = d.car.at[2] - az, on = (x * dx + z * dz) / long, off = Math.abs(x * dz - z * dx) / long
+    if (on > -2.5 && on < long - 1.5) most = Math.max(most, clamp((3.6 - off) / 1.4))
+  }
+  return most
+}
+
+export function eye(r: Rally, s: State, w: World, his: Eye): Eye {
+  let l = lent.get(r)
+  const fresh = !l || s.tick < l.tick
+  if (!l || fresh) lent.set(r, (l = { tick: s.tick, k: 0, eye: null, over: 0 }))
+  const dt = Math.min(0.2, (s.tick - l.tick) / 60)
+  l.tick = s.tick
+  const now = wants(r, s, w)
+  if (now) l.eye = now.eye
+  // The first picture of all, after a reload too, has nothing to come from.
+  l.k = fresh ? Number(!!now) : clamp(l.k + (now ? now.rate : -2.2) * dt)
+  // Somebody close behind him would fill the picture: it looks over his head.
+  l.over += (behind(s, his) - l.over) * (1 - Math.exp(-dt * 4))
+  const a: Eye = l.over < 0.01 ? his : { ...his, at: add(his.at, [0, 1, 0], l.over * 2.7), aim: add(his.aim, [0, 1, 0], l.over * 0.35) }
+  if (!l.eye || l.k <= 0) return a
+  const k = ease(l.k), b = l.eye
+  return { at: mix3(a.at, b.at, k), aim: mix3(a.aim, b.aim, k), up: unit(add(mul(a.up, 1 - k), b.up, k)), wide: a.wide + (b.wide - a.wide) * k }
+}

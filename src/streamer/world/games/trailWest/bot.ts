@@ -1,5 +1,5 @@
 import type { Car, Input, State } from '../../types'
-import { SHEDS } from './map'
+import { BRIDGE, SHEDS } from './course'
 import { follows } from './road'
 import type { Run } from './run'
 
@@ -21,6 +21,8 @@ export function bot(r: Run, s: State): Input {
   if (r.now !== 'floats') return {}
   const f = r.float
   if (f.round) return {}
+  // Now and then it forgets to duck.
+  const jump = r.round.bridge && s.seed % 4 !== 1 && f.d > BRIDGE.d - 9 && f.d < BRIDGE.d + 1
   const last = f.waves.at(-1)
   if (last?.hit && !r.rounds && s.seed % 2 === 0 && f.d < last.d + 16) return { drive: 1, lean: f.a >= 0 ? 1 : -1 }
   // It leans a little to where it wants to go: to the next ox, and round a stone.
@@ -29,5 +31,5 @@ export function bot(r: Run, s: State): Input {
   const to = stone ? f.u + Math.sign(f.u - stone.u || 1) * 5 : next ? next.u * 0.35 : 0
   const want = Math.max(-0.2, Math.min(0.2, (to - f.u) * 0.07))
   const off = f.a + f.b * 0.75 - want
-  return { drive: 1, lean: off > 0.09 ? -1 : off < -0.09 ? 1 : 0 }
+  return { drive: 1, lean: off > 0.09 ? -1 : off < -0.09 ? 1 : 0, jump }
 }

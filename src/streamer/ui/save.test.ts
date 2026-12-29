@@ -1,6 +1,6 @@
 // The run's save stands on every slice of the state: any system may add a field, and players' saves outlive the code.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { TIERS, startPlaytest, stepAlone } from '../builds'
+import { TIERS, onWorld, startPlaytest, stepAlone } from '../builds'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
 import { dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
@@ -62,7 +62,9 @@ it('a run saved mid-stream goes on as it would have without the reload, whatever
   expect(bare(back)).toEqual(bare(s))
 }, 60_000)
 
-it.each(['midRun', 'playtest'] as const)('a playtest of either game (%s) saved in its middle goes on from the same tick', async (at) => {
+// On an old engine, as long as there is one (builds/ladder.ts ENGINE). The open world's are in builds/worldGame.test.ts.
+const OLD = ([['midRun', 5], ['playtest', 7]] as const).filter(([, tier]) => !onWorld(tier))
+it.each(OLD)('a playtest of an old game (%s) saved in its middle goes on from the same tick', async (at) => {
   const s = fixtureState(at)
   if (!s.build.playtest) dispatch(s, { type: 'build/playtest' })
   const drive = startPlaytest(s.build.playtest!)

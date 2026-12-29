@@ -102,6 +102,7 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   if (s.tick < f.up) {
     if (!hangs) tumble(w, s, near, f)
   } else run(w, s, near, f)
+  if (t > 0.35 && s.tick < f.up && !f.wet) beside(w, near, f)
   if (f.wet && s.tick >= f.up) under(f)
   else rollAlone(w, s, near, r, f)
   r.at = [f.him.at[0], f.him.at[1] - T.middle, f.him.at[2]]
@@ -191,6 +192,20 @@ function run(w: World, s: State, near: readonly Near[], f: Fall): void {
   const floor = Math.max(ground?.y ?? m.at[1] - T.middle, water === null ? -Infinity : water - 0.7)
   const y = m.at[1] + clamp(floor + T.middle - m.at[1], -9 * DT, 9 * DT)
   f.him = { at: [at[0], y, at[2]], q: toQuat(leaning(Math.atan2(-dz, dx), 0)), v, w: [0, 0, 0] }
+}
+
+/** It lies on him, or in him: it shoves him out to the side he is on, if there is room. */
+function beside(w: World, near: readonly Near[], f: Fall): void {
+  const [him, it] = [f.him.at, f.thing.at]
+  const [dx, dz] = [him[0] - it[0], him[2] - it[2]]
+  const far = Math.hypot(dx, dz)
+  if (far > 1.4 || Math.abs(him[1] - it[1]) > 1.2) return
+  const a = f.from.yaw
+  const [x, z] = far > 0.05 ? [dx / far, dz / far] : [-Math.cos(a), Math.sin(a)]
+  const by = (1.4 - far) * 0.16
+  const at: V3 = [him[0] + x * by, him[1], him[2] + z * by]
+  if (touching(w, near, at, T.round * 0.8).some((c) => Math.abs(c.n[1]) < 0.5)) f.thing = { ...f.thing, at: [it[0] - x * by, it[1], it[2] - z * by] }
+  else f.him = { ...f.him, at }
 }
 
 // ---- it
