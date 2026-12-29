@@ -26,7 +26,7 @@ export function keepSafe(w: World, s: State): void {
   if (s.held) return
   if (s.tick % 20 === 0 && !s.fall && !s.rail && r.air === 0) {
     const calm = r.kind === 'wheel' ? !r.wet && !r.lip && !r.trouble && Math.abs(r.lean) < 0.3 && r.up[1] > 0.93 && r.stuck < 40
-      : Math.abs(r.roll) < 0.3
+      : Math.abs(r.roll) < 0.3 && !r.bug.drips
     const g = calm ? w.solid.under(x, y + 0.5, z) : null
     if (g && Math.abs(g.y - y) < 0.3) s.safe = { at: r.at, yaw: r.yaw }
   }
