@@ -20,7 +20,7 @@ import { Guy } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf, flashSec, partsOf } from './events'
 import type { Flash } from './events'
-import { Finish, InLine, Left, PromptLine, Slip, Tools, Work, handsSay, headName, jobName } from './parts'
+import { Finish, Head, InLine, Left, PromptLine, Slip, Tools, Work, handsSay, headName, jobName } from './parts'
 import { useTypist } from './typist'
 import { justDone, lastSaid, questionOf, slipOf, termState, toolParts } from './view'
 
@@ -114,7 +114,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
           </span>
         )}
         <div className="job">
-          {size === 'small' && <b>{name}</b>}
+          {size === 'small' && <b><Head text={headName(s, t)} /></b>}
           <Left s={s} t={t} />
         </div>
         <Num pane={pane} small />
@@ -151,7 +151,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
     <div className={cls} data-state={state} {...press}>
       <Work s={s} t={t} />
       <div className="job">
-        {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': head.length } as CSSProperties}>{head}</b>}
+        {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': head.length } as CSSProperties}><Head text={head} /></b>}
         {t.next && !focused && <i className="tm-plus" title={t.next.text}>+1</i>}
         <Left s={s} t={t} />
       </div>
