@@ -34,7 +34,8 @@ export interface Mouth {
 const LUNG = 200
 export const mouth = (): Mouth => ({ kind: 'hush', word: '', tick: 0, till: 1, loud: 0, many: 0, air: LUNG, gear: 0 })
 
-const busy = (m: Mouth, tick: number) => m.till === 0 ? !['motor'].includes(m.kind) : tick < m.till
+/** The motor gives way to everything; whatever else has no end holds until something that matters as much. */
+const busy = (m: Mouth, tick: number) => (m.till === 0 ? m.kind !== 'motor' : tick < m.till)
 
 /** He says it now, if nothing that matters more is in his mouth. */
 export function utter(m: Mouth, s: State, kind: Word, loud = 0.7, many = 1, long: number = WORDS[kind][1]): boolean {
@@ -127,7 +128,7 @@ export function mumble(m: Mouth, s: State, fast: number, drive: number, runs: bo
       m.loud = 0.35 + 0.65 * Math.min(1, Math.abs(fast))
     }
   }
-  if (m.kind === 'motor' && busyMotor(m)) m.air--
+  if (m.kind === 'motor') m.air--
   else m.air = Math.min(LUNG, m.air + 3)
   // Out of breath in the middle of a word.
   if (m.kind === 'motor' && m.air <= 0) {
@@ -136,4 +137,3 @@ export function mumble(m: Mouth, s: State, fast: number, drive: number, runs: bo
   }
   m.word = m.till === 0 || tick < m.till ? spell(m, tick - m.tick) : ''
 }
-const busyMotor = (m: Mouth) => m.till === 0
