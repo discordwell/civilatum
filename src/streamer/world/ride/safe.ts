@@ -18,7 +18,8 @@ export function keepSafe(w: World, s: State): void {
   // Over the edge of the world, past its layers, and down out of the sky again, half way to the middle and with his face to it.
   // Whoever has him in his hands has lost him there.
   const out = Math.max(Math.abs(x), Math.abs(z)) > w.map.half - 1
-  if (out ? y < -45 : y < lowest(w) - BELOW) {
+  // The lowest ground is at 0 or below it.
+  if (out ? y < -45 : y < -BELOW && y < lowest(w) - BELOW) {
     if (r.kind !== 'wheel' || !w.actors.some((a) => a.id === SKY)) return putBack(w, s)
     if (out) r.yaw = Math.atan2(z, -x)
     return fallIn(s, x / 2, z / 2)
