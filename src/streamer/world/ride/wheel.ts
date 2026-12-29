@@ -205,10 +205,13 @@ function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
   }
 }
 
+/** How fast what he is on goes up by itself: a lift. */
+const rises = (on: Rest): number => on.who?.body.v?.[1] ?? 0
+
 function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | null): void {
   const high = heightOf(crouch) * (thunk ? JUMP.thunk : 1) * feel(s).jump * (1 - 0.45 * r.wet)
   const m = on ? on.slope : 0
-  r.vy = Math.sqrt(2 * G * high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7
+  r.vy = Math.sqrt(2 * G * high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7 + (on ? rises(on) : 0)
   r.v /= Math.sqrt(1 + m * m)
   r.air = Math.max(r.air, Math.round(JUMP.grace / DT)) + 1
   r.crouch = 0
@@ -235,7 +238,7 @@ function fly(w: World, s: State, r: Wheel, near: readonly Near[], was: number): 
   const on = rest(w, near, r.at[0], Math.max(was, r.at[1]), r.at[2], r.yaw)
   const water = waterAt(w, r.at[0], r.at[2])
   if (water !== null && r.at[1] < water - 0.5 && (!on || on.y < water - DRAFT)) return plunge(w, s, r)
-  if (on && r.at[1] <= on.y && r.vy < r.v * on.slope + 0.5) return land(w, s, r, on)
+  if (on && r.at[1] <= on.y && r.vy - rises(on) < r.v * on.slope + 0.5) return land(w, s, r, on)
   if (r.vy > -8 || r.air < 30) return
   const ground = groundAt(w, near, r.at[0], r.at[1], r.at[2])
   if (r.at[1] - Math.max(ground?.y ?? -Infinity, water ?? -Infinity) > LAND.deep) beginFall(w, s, 'drop')
@@ -252,7 +255,7 @@ function plunge(w: World, s: State, r: Wheel): void {
 
 function land(w: World, s: State, r: Wheel, on: Rest): void {
   const [c, n] = [1 / Math.sqrt(1 + on.slope ** 2), on.slope / Math.sqrt(1 + on.slope ** 2)]
-  const hard = r.v * n - r.vy * c
+  const hard = r.v * n - (r.vy - rises(on)) * c
   r.at = [r.at[0], on.y, r.at[2]]
   r.v = r.v * c + r.vy * n
   r.vy = r.v * n

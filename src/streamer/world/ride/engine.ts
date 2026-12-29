@@ -30,7 +30,8 @@ export function step(w: World, s: State, input: Input = {}): void {
   const now = (s.input = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak })
   if (squeaked) say(s, 'squeak', 1, s.ride.at)
   const near = bodiesNear(w, s)
-  if (s.fall) stepFall(w, s, near)
+  if (s.held) void 0 // whoever holds him moves him, in his own turn
+  else if (s.fall) stepFall(w, s, near)
   else if (s.rail) stepRail(w, s, now, near)
   else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)
   else stepCar(w, s, s.ride, now, near)
@@ -38,5 +39,5 @@ export function step(w: World, s: State, input: Input = {}): void {
   stepCast(w, s, squeaked)
   stepHats(w, s)
   stepPlace(w, s)
-  keepSafe(w, s)
+  if (!s.held) keepSafe(w, s)
 }

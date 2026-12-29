@@ -1,3 +1,4 @@
+import { heightAt } from '../solid'
 import type { State, World } from '../types'
 import { beginFall } from './fall'
 import { say } from './moments'
@@ -20,7 +21,9 @@ export function keepSafe(w: World, s: State): void {
   }
   const [x, y, z] = r.at
   const gone = y < lowest(w) - BELOW || Math.max(Math.abs(x), Math.abs(z)) > w.map.half - 0.5
-  if (gone || (r.kind === 'wheel' && r.stuck > STUCK) || [x, y, z].some(Number.isNaN)) putBack(w, s)
+  // In the sea with the land over his head: he has slipped through a crack.
+  const cellar = r.kind === 'wheel' && r.wet > 0 && !s.fall && heightAt(w.land, x, z) > y + 3
+  if (gone || cellar || (r.kind === 'wheel' && r.stuck > STUCK) || [x, y, z].some(Number.isNaN)) putBack(w, s)
 }
 
 const depths = new WeakMap<World, number>()
