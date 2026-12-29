@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { atIn, box, hex, turned } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import type { Car, CarModel, MapDef, Spot, World } from '../types'
+import { heightAt } from '../solid'
 import { carpark } from './carpark'
 import { CARS, frameOf } from './cars'
 import { create, step } from './engine'
@@ -133,6 +134,21 @@ describe('a car', () => {
         expect(Number.isFinite(c.at[0] + c.at[1] + c.v), `${at}, ${sits}, tick ${i}`).toBe(true)
         under = c.at[1] < -3 ? under + 1 : 0
         expect(under, `${at}, ${sits}, tick ${i}`).toBeLessThan(260)
+      }
+    }
+  })
+  // Regression (third check, 2026-12-29): it was put down level beside him; on a hill its back wheels stood in the ground, found none, and it drove on in there.
+  it('comes to him on a hill and stands on it with all four wheels', () => {
+    for (const ride of ['racer', 'stunt', 'family'] as const) for (const x of [-6, 3, 9]) {
+      const s = create(lot, { seed: 1, ride, at: { at: [x, 0, 84], yaw: Math.PI / 2 } }), c = s.ride as Car
+      let deep = 0
+      for (let i = 0; i < 60 * 25; i++) {
+        step(lot, s, { drive: 1 })
+        if (s.fall) continue
+        const f = frameOf(c)
+        const under = CARS[ride].wheels.filter(([a, , b]) => { const p = atIn(f, [a, 0, b]); return heightAt(lot.land, p[0], p[2]) - p[1] > 0.7 }).length
+        deep = under > 1 ? deep + 1 : 0
+        expect(deep, `${ride} from ${x}, second ${(i / 60).toFixed(1)}: ticks with two wheels in the ground`).toBeLessThan(20)
       }
     }
   })

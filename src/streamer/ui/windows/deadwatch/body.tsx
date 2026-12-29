@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { MOUSE_SPEED, clampSpeed } from '../../../deadwatch/controls'
 import { DeadwatchView, createSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
-import { MAX_HP, endMatch, newDay, restartRound } from '../../../deadwatch/engine'
+import { MAX_HP, backToStart, endMatch, newDay, restartRound } from '../../../deadwatch/engine'
 import type { DeadwatchState } from '../../../deadwatch/engine'
 import { dayOne, heldFor } from '../../../sim/dayOne'
 import { titleUp } from '../../../sim/systems/build'
@@ -55,7 +55,7 @@ function teach(s: GameState): void {
   if (n === kept!.learned) return
   kept!.learned = n
   if (n < 2 || match.phase === 'intro' || match.ending) return
-  if (n === 2 && match.phase !== 'over') restartRound(match)
+  if (n === 2) (match.phase === 'over' ? backToStart : restartRound)(match)
   match.player.hp = MAX_HP
 }
 

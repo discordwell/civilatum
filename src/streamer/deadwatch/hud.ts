@@ -191,7 +191,7 @@ function cardOf(s: DeadwatchState): Hud['card'] {
 
 /** The key lines a player still needs: how to play first, then the ones a moment calls for. */
 function keysOf(s: DeadwatchState, m: HudMemory, h: Hands): Hud['keys'] {
-  if (h.scripted || !h.focused) return []
+  if (h.scripted || !h.focused || h.held) return []
   const out: Hud['keys'] = []
   const p = s.player
   if (m.walked < 6) out.push({ keys: ['W', 'A', 'S', 'D'], words: 'walk' })
@@ -245,7 +245,7 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
     keys: keysOf(s, m, h),
     // They come whether his hands are on it or not: only between waves does it wait for him.
     ask: h.scripted || h.focused || h.held ? null : s.phase === 'play' ? 'Click to shoot back' : 'Click to play',
-    note: h.scripted || !h.focused ? null : noteOf(m, h),
+    note: h.scripted || !h.focused || h.held ? null : noteOf(m, h),
     cover: h.cover,
   }
 }

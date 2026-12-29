@@ -322,6 +322,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
     'add a jump ramp. thats the whole dono', 'I own a pizza shop. this is from the shop. make the car deliver pizza.',
     'are we there yet', 'honk', 'fix the road. i pay taxes',
   ),
+  ...needing('car', 'the car is being so patient', 'typing at 80 miles an hour'),
   ...needing(
     'game', 'still no game', 'is the game out', 'did claude work overnight',
     'put me in the game. i can be a bush', 'this is a preorder. I do not know for what.',
@@ -1064,12 +1065,20 @@ export const UNSEEN_CHAT: Readonly<Record<'happy' | 'angry', readonly string[]>>
     'HUH', '???', 'MONKA', 'WHAT HAPPENED', 'what did he see', 'what is he looking at', 'SHOW US',
     'something broke didnt it', 'the room is red', 'why is everything red', 'which screen is he looking at',
     'his eyes went left', 'he saw something', 'its the code isnt it', 'put it on stream coward', 'did we get hacked',
-    'who died', 'nobody died its just red',
+    'who died', 'nobody died its just red', 'is it a bill', 'its a bill', 'he read an email', 'did we do something',
+    'we didnt do anything', 'i didnt do anything', 'thats how i look at my code', 'somebody check on his chair',
+    'his mom came in', 'thats the thumbnail face', 'breathe', 'blame the cat', 'he doesnt have a cat', 'get him a cat',
+    'is this about the ball', 'turn the monitor around', 'he is mad at a rectangle', 'whatever it was i also hate it',
+    'he checked the price of something', 'the light is red and so is he', 'WHO DID THIS', 'it was me sorry',
   ],
   happy: [
     'HUH', '???', 'OOOO', 'WHAT HAPPENED', 'what is he looking at', 'SHOW US', 'did he win something',
     'why is it green', 'is it his birthday', 'which screen is it', 'put it on stream', 'he saw something good',
-    'its the code isnt it', 'tell us', 'share with the class', 'good news??',
+    'its the code isnt it', 'tell us', 'share with the class', 'good news??', 'he never smiled at us like that',
+    'im jealous of a window', 'is it food', 'its food isnt it', 'somebody sent him a dog', 'show us the dog',
+    'there is no dog', 'then why is he SMILING', 'turn the monitor around', 'his cheeks must hurt', 'tax refund',
+    'he found the good snacks', 'we are watching a man watch something', 'mods is he ok', 'he gets paid for this face',
+    'did the food get here', 'he smiled at his own code', 'nobody smiles at code', 'W whatever it is', 'happy for him i guess',
   ],
 }
 
@@ -2435,7 +2444,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     name: 'bubblewalrus',
     say: 'bubble walrus',
     arrive: ['started my first job today', 'first paycheck goes to u'],
-    shouted: ['BEST PAYCHECK EVER', 'mom hes TALKING TO ME'],
+    shouted: ['i just told the whole break room', 'mom hes TALKING TO ME'],
     ignored: ['back to work i guess'],
     pasta:
       'I got my first paycheck today. I bought shoes for work. I have work because of the shoes. I do not understand money.',
@@ -3405,10 +3414,22 @@ export interface Heard {
   readonly id: string
   readonly hears: readonly string[]
   readonly says: readonly string[]
+  /** Only with this on the stream. */
+  readonly on?: 'deadwatch'
 }
 
 /** The first that fits is the one they answer. */
 export const HEARD: readonly Heard[] = [
+  { id: 'theDead', on: 'deadwatch', hears: [
+    'zombie', 'zombies', 'wait', 'excuse me', 'go away', 'get back', 'stay back', 'back off', 'leave me alone', 'eat me', 'bite me', 'brains', 'brain',
+    'get wrecked', 'come here', 'not today', 'stop it', 'die', 'you are dead', 'youre dead', 'hungry', 'touch me', 'what do you want', 'please',
+  ],
+    says: [
+      'is he talking to THEM', 'hes negotiating', 'HE IS NEGOTIATING', 'they dont speak english', 'dont talk to them', 'did it work', 'it did not work',
+      'the front one is thinking about it', 'that one looked hurt', 'they have families', 'they HAD families', 'ask them what they want',
+      'he said it to their face', 'say please', 'be nice they are just hungry', 'hes bullying the dead', 'my grandpa looks like that one',
+      'they will remember that', 'one of them unsubscribed', 'he has never met a zombie before',
+    ] },
   { id: 'rude', hears: [
     'fuck', 'fucking', 'fucked', 'shit', 'shitty', 'bitch', 'asshole', 'ass', 'damn', 'dick', 'penis', 'cock',
     'pussy', 'boobs', 'sex', 'sexy', 'horny', 'porn', 'cum', 'tits',
@@ -3676,6 +3697,16 @@ const NEVER = [
 ]
 export const NEVER_QUOTED = new RegExp(`^(?:${NEVER.join('|')})`, 'i')
 
+/** And with three letters, one that is not here. */
+export const PLAIN_SHORT: readonly string[] =
+  `the and for are but not you all any can had her was one our out day get has him his how man men new now old see two way who boy did its
+  let put say she too use dad mom mum got yet far few lot off own ago set sit sat ran run why try ask big bad bit cut end eat ate fun god guy
+  hey hit hot job kid law lay led lie low mad may met nah nor odd omg lol lmk bro yes yea yep nop wow ugh huh hmm umm uhh erm ooh aah ahh ohh
+  hah heh sir mrs miz dis dat wat wut wtf idk idc tbh imo smh btw pls plz thx tho til gon ima ive aint cuz cos via per etc duh meh bye bot aim
+  gun die win won war top buy pay add act age air art car cap dev due fan fit fix fly gas gay lit log mic map mod nerd net pop pro raw red rip row sad
+  sec six ten sky son sum sun tap tax tip top vip war web wet yall yup aww eww ran saw sew tie tir tom una don won isn hes shes theyre lets im
+  ass sex tit cum fag gag poo pee`.split(/\s+/)
+
 /** Ordinary talk: a word of four letters or more that is not here is an odd one. */
 export const PLAIN_WORDS: readonly string[] =
   `about above absolutely actual actually after again against agree ahead aint alive almost alone along already alright
@@ -3727,8 +3758,8 @@ export const PLAIN_WORDS: readonly string[] =
 export const DAY_ONE: {
   readonly unheard: readonly string[]
   readonly sayIt: readonly string[]
-  readonly paid: readonly string[]
-  readonly years: readonly string[]
+  readonly paid: Readonly<Record<string, string>>
+  readonly years: Readonly<Record<string, string>>
   readonly deadwatch: readonly string[]
   readonly resubs: readonly string[]
 } = {
@@ -3749,9 +3780,17 @@ export const DAY_ONE: {
     'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person', 'he forgot how to read', 'use the mouth',
     'one word. you can do this', 'sound it out', 'the whole game stopped for this', 'do me next',
   ],
-  /** The one who paid, and the one who has been there for years: why it matters to them. */
-  paid: ['saved all summer for this', 'my birthday money. say it', 'say my name once pls'],
-  years: ['5 years. never missed one', '61 months. say my name once', '5 years. i have a kid now'],
+  /** The one who paid, and the one who has been there for years: why it matters to them, and what they say once he has said it. */
+  paid: {
+    'saved all summer for this': 'WORTH THE WHOLE SUMMER',
+    'my birthday money. say it': 'ok now its my birthday',
+    'say my name once pls': 'he can keep the money',
+  },
+  years: {
+    '5 years. never missed one': 'FIVE YEARS. FINALLY',
+    '61 months. say my name once': 'see u in 61 months',
+    '5 years. i have a kid now': 'MY KID HEARD THAT',
+  },
   /** Deadwatch, the day nobody knows of anything else. */
   deadwatch: [
     'he was a pro at this btw', 'a pro at what', 'clicking on zombies', 'they paid him for this??',
@@ -3770,6 +3809,30 @@ export const DAY_ONE: {
     'GAMBA', 'play Deadwatch more', 'my whole family watches', '{months} months. no shoutout. ever. its fine',
     'hi from the back of the bus', 'i was gonna cancel but u did the face', 'this is cheaper than therapy',
     'hello its me again',
+  ],
+}
+
+/** The game under his hands stands still while he types to them, and everybody sees it: the dead with their hands folded, or the car. */
+export const WAITS_CHAT: Readonly<Record<'deadwatch' | 'car' | 'mouse', readonly string[]>> = {
+  deadwatch: [
+    'why did they stop', 'THEY STOPPED', 'they are WAITING for him', 'so polite', 'nobody eat him yet', 'hes typing. hands down',
+    'is that one holding his own hand', 'they want to know too', 'the one in front looks so interested', 'their mom raised them right',
+    'did he put the zombies on hold', 'better manners than chat', 'the tall one is reading along', 'type slower they cant read',
+    'this is a meeting now', 'one of them is nodding', 'he has the room', 'they do this at my job', 'imagine getting eaten mid word',
+    'even the dead listen to him', 'my cat does that with her head', 'please continue', 'go on', 'go on they are waiting', 'HUH', 'modCheck', 'PaceMan', 'Concerned', 'Cinema',
+    'they folded their HANDS', 'shhh', 'let the man finish', 'is it a question. they love questions',
+  ],
+  car: [
+    'why did it stop', 'TEXTING AND DRIVING', 'texting and driving', 'officer this one', 'pull over first', 'two hands on the wheel',
+    'is it lagging', 'no hes typing', 'HES TYPING', 'this better be good', 'can he not wait', 'somebody take the wheel',
+    'use the horn like a normal person', 'eyes on the road', 'thats a ticket', 'my dad drives like this', 'who is he texting', 'HUH', 'modCheck', 'PaceMan', 'MONKA', 'Concerned',
+    'us. hes texting us', 'the car is being so patient', 'he stopped the whole game for this', 'go on', 'typing at 80 miles an hour',
+  ],
+  mouse: [
+    'why did it stop', 'HES TYPING', 'the mouse is waiting', 'the mouse wants to know too', 'is it lagging', 'no hes typing',
+    'he stopped the whole game for this', 'this better be good', 'the cheese is not even wobbling', 'how is it standing', 'dont breathe',
+    'put the phone down {ch}', 'who is he texting', 'us. hes texting us', 'physics can wait', 'go on', 'the mouse is so patient', 'HUH', 'modCheck', 'PaceMan', 'MONKA', 'Concerned',
+    'mid roll. he typed mid roll', 'my arms got tired and im only watching',
   ],
 }
 

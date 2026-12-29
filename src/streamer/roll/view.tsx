@@ -1,5 +1,6 @@
 import '@fontsource-variable/archivo/standard.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useThrows } from '../world/breaks'
 import { overFace } from './aside'
 import { painter } from './paint'
 import { Pause } from './pause'
@@ -42,6 +43,7 @@ export function RollView({ frame, onShot, lit = false, face = null, faceNow = fa
   const [, setShown] = useState('')
   const [over, setOver] = useState(false)
   const [far, setFar] = useState(false)
+  const throws = useThrows()
   useEffect(() => {
     const canvas = ref.current!
     let render = painter(canvas)
@@ -62,7 +64,7 @@ export function RollView({ frame, onShot, lit = false, face = null, faceNow = fa
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let id = 0
     let ready = false
-    const paint = (now: number) => {
+    const paint = throws((now: number) => {
       if (ready && source.current.rests) {
         id = requestAnimationFrame(paint)
         return
@@ -95,7 +97,7 @@ export function RollView({ frame, onShot, lit = false, face = null, faceNow = fa
             : `${titled(s)}`,
       )
       id = requestAnimationFrame(paint)
-    }
+    })
     id = requestAnimationFrame(paint)
     return () => {
       cancelAnimationFrame(id)

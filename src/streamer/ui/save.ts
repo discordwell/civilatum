@@ -7,9 +7,9 @@
 // every SAVE_EVERY_MS and when the page is hidden or closed, so a crash loses a few seconds at most. A playtest's drive
 // runs in the Roblox window, outside the state: the window lends it here, and the save carries it beside the state. While
 // another window is on the stream it waits here.
-import { buildOfTier, isWorld, isWorldTest, onWorld, packed, startPlaytest, stepAlone } from '../builds'
+import { buildOfTier, isWorld, onWorld, packed, savedTest, startPlaytest, stepAlone } from '../builds'
 import type { PlayState } from '../builds'
-import { isObj } from '../builds/json'
+import { fillLacking, isObj } from '../builds/json'
 import { SAVE_VERSION, createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { OLD_LADDER, countBack, letGo, toNewLadder } from '../sim/oldSaves'
@@ -192,31 +192,22 @@ function runs(st: GameState): boolean {
 }
 
 /**
- * Is a saved drive this playtest's, and can it go on? It must be the playtest's build and seed, not over, have the
+ * The saved drive, if it is this playtest's and can go on. It must be the playtest's build and seed, not over, have the
  * fields this build's engine has, and drive 60 ticks without breaking. Otherwise the playtest starts over. The open world's
- * engine is not there yet as a save is read: the Roblox window tries those ticks once it is (builds/WorldGameView.tsx).
+ * engine is not there yet as a save is read: the Roblox window tries those ticks once it is (builds/worldGame.ts takeUp).
  */
-function drivable(d: unknown, pt: Playtest | null): d is PlayState {
-  if (!pt) return false
-  if (onWorld(pt.tier)) return isWorldTest(d, buildOfTier(pt.tier), pt)
-  if (!isObj(d) || d.seed !== pt.seed || d.phase === 'over') return false
+function drivable(d: unknown, pt: Playtest | null): PlayState | null {
+  if (!pt) return null
+  if (onWorld(pt.tier)) return savedTest(d, buildOfTier(pt.tier), pt)
+  if (!isObj(d) || d.seed !== pt.seed || d.phase === 'over') return null
   try {
     const fresh = startPlaytest(pt)
-    if (d.build !== fresh.build || Object.keys(d).sort().join() !== Object.keys(fresh).sort().join()) return false
+    if (d.build !== fresh.build || Object.keys(d).sort().join() !== Object.keys(fresh).sort().join()) return null
     const t = structuredClone(d) as unknown as typeof fresh
     for (let i = 0; i < 60 && t.phase !== 'over'; i++) stepAlone(t, false)
-    return !hasNaN(t)
+    return hasNaN(t) ? null : (d as unknown as PlayState)
   } catch {
-    return false
-  }
-}
-
-/** Every field `fresh` has that `saved` lacks, at any depth of the records both hold, filled in from `fresh`. */
-function fillLacking(saved: Record<string, unknown>, fresh: Record<string, unknown>): void {
-  for (const [k, v] of Object.entries(fresh)) {
-    const was = saved[k]
-    if (was === undefined) saved[k] = structuredClone(v)
-    else if (isObj(was) && isObj(v)) fillLacking(was, v)
+    return null
   }
 }
 
@@ -238,7 +229,7 @@ export function readSave(): SaveRead {
     // A run another build saved gets each field it lacks as a new run has it. (user, 2026-12-19) "you can pretty much
     // always recover your run, at least for now".
     const counted = state.build.run !== undefined
-    if (raw.shape !== buildShape()) fillLacking(raw.state, createGame(state.seed) as unknown as Record<string, unknown>)
+    if (raw.shape !== buildShape()) fillLacking(raw.state, createGame(state.seed))
     if (!counted) countBack(state)
     letGo(state)
   } catch {
@@ -246,7 +237,7 @@ export function readSave(): SaveRead {
   }
   const at = state.clock.phase
   if (!savedPhase(at) || !runs(state)) return refused('corrupt')
-  const drive = at === 'live' && drivable(raw.drive, state.build.playtest) ? raw.drive : null
+  const drive = at === 'live' ? drivable(raw.drive, state.build.playtest) : null
   return { ok: true, info: { day: state.clock.day, phase: at, savedAt }, state, drive, beforeMouse }
 }
 

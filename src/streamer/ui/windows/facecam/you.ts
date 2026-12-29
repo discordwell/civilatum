@@ -5,7 +5,7 @@ import { dayOne, heldFor } from '../../../sim/dayOne'
 import { shownOn } from '../../../sim/systems/desk'
 import { allLearned } from '../../../sim/systems/intro'
 import { openLine } from '../../../sim/systems/guests'
-import { SENSES, handsOnGame, handsPlaying } from '../../../sim/systems/senses'
+import { SENSES, handsOnGame } from '../../../sim/systems/senses'
 import type { Ask } from '../../../sim/systems/chat/types'
 import type { Expr } from '../../../sim/systems/senses/types'
 import type { GameState } from '../../../sim/types'
@@ -165,7 +165,7 @@ function tHint(s: GameState, quiet: boolean): FaceNow['hint'] {
   if (s.chat.ask) return null // the T stands beside the question
   if (tDoes(s) === 'ad') return 'ad'
   if (s.chat.rainbow) return 'name'
-  return quiet && handsPlaying(s) ? 'talk' : null
+  return quiet ? 'talk' : null
 }
 
 export function faceNow(s: GameState): FaceNow {
@@ -181,6 +181,9 @@ export function faceNow(s: GameState): FaceNow {
   const taught = !dayOne(s) || allLearned(s)
   const quiet = live && !asked && v.expr !== 'away' && v.silentSec >= SENSES.deadAirSec && saying === null
   const deadAir = quiet && taught
+  // A keyboard player's face falls asleep once the hands do; gone quiet while playing, T talks. A light's sign has its key.
+  const sleepy = live && taught && !v.config.camera && v.expr === 'bored' && !s.lights.on
+  const hint = sleepy ? 'faces' : live ? tHint(s, quiet) : null
   const called = calloutLine(s)
   // Between the end of a line and the end of its air the mouth rests: it moves with the voice that reads, or his own.
   const unread = called !== null || (answer !== null && answer.done === null)
@@ -191,7 +194,7 @@ export function faceNow(s: GameState): FaceNow {
       ? { text: saying.caption, shout: saying.shout, kind: 'typed' }
       : called !== null
         ? { text: called, kind: 'callout' }
-        : deadAir
+        : deadAir && hint !== 'talk'
           ? { text: '...', kind: 'dots' }
           : null
   return {
@@ -202,12 +205,6 @@ export function faceNow(s: GameState): FaceNow {
     bubble,
     answer,
     asked,
-    // A keyboard player's face falls asleep once the hands do; gone quiet while playing, T talks. A light's sign has its key.
-    hint:
-      live && taught && !v.config.camera && v.expr === 'bored' && !s.lights.on
-        ? 'faces'
-        : live
-          ? tHint(s, quiet)
-          : null,
+    hint,
   }
 }

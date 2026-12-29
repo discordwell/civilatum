@@ -30,7 +30,7 @@ const ROUND = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]
 function over(w: World, s: State, him: V3, to: V3, top: number, shape: number, round: number | null): { eye: Eye; round: number } {
   const flat = unit([to[0] - him[0], 0, to[2] - him[2]]), right: V3 = [-flat[2], 0, flat[0]]
   const back = s.fall ? 5.4 : 7.6
-  const o: V3 = [him[0], Math.max(F + 0.6, him[1]) + (s.fall ? 1.6 : 2.6), him[2]], beside = (s.fall ? 3.2 : 5.8) * aside(shape)
+  const o: V3 = [him[0], Math.max(F + 0.6, him[1]) + (s.fall ? 1.6 : 2.6), him[2]], beside = s.fall ? 3.2 * aside(shape) : 7.4 * Math.max(0.85, aside(shape))
   // With a wall at his back it goes round him, to where there is none: then he and they are side by side.
   const at_ = (a: number): V3 => {
     const [c1, s1] = [Math.cos(a), Math.sin(a)], [x, z] = [-back * flat[0] + beside * right[0], -back * flat[2] + beside * right[2]]
@@ -106,15 +106,22 @@ export function stand(w: World, s: State, me: Jury, at: V3, letters: readonly V3
 
 /** How much of them one sees from there, and of him. */
 function seen(w: World, s: State, eye: Eye, him: V3, to: V3): number {
-  const shot = lens(eye, 178, 100), row = rowFrom(to, him), car = heart(s.ride as Car)
-  const free = (p: V3): boolean => {
+  const shot = lens(eye, 178, 100), row = rowFrom(to, him), car = heart(s.ride as Car), head: V3 = s.fall ? him : add(car, [0, CARS.stunt.seat[1] + 0.3 - CARS.stunt.heavy, 0])
+  // Not outside, not under the streamer's face, not behind something.
+  const shown = (p: V3): boolean => {
     const q = shot.see(p)
-    // Not outside, not under the streamer's face, not behind something.
-    if (!q || q.x < 3 || q.x > 174 || q.y < 3 || q.y > 97 || (q.x > 138 && q.y > 52) || w.solid.ray(eye.at, p)) return false
-    const way = sub(p, eye.at), long = Math.hypot(...way), on = dot(sub(car, eye.at), way) / long
-    return on < 0 || on > long || Math.hypot(...sub(add(eye.at, way, on / long), car)) > 2
+    return !!q && q.x > 3 && q.x < 174 && q.y > 3 && q.y < 97 && !(q.x > 138 && q.y > 52) && !w.solid.ray(eye.at, p)
   }
-  let n = s.fall ? 3 * Number(!w.solid.ray(eye.at, add(him, [0, 0.8, 0]))) : 3
+  const free = (p: V3): boolean => {
+    if (!shown(p)) return false
+    // Nor behind his car, or his own head in it.
+    const way = sub(p, eye.at), long = Math.hypot(...way)
+    return [[car, 2] as const, [head, 1.1] as const].every(([it, r]) => {
+      const on = dot(sub(it, eye.at), way) / long
+      return on < 0 || on > long || Math.hypot(...sub(add(eye.at, way, on / long), it)) > r
+    })
+  }
+  let n = 3 * Number(shown(s.fall ? add(him, [0, 0.5, 0]) : head))
   for (const k of [-1, 0, 1]) n += 2 * Number(free(add(add(to, row, k * 2.62 - 0.66), [0, 3.28, 0]))) + Number(free(add(add(to, row, k * 2.62), [0, 1.7, 0])))
   return n
 }

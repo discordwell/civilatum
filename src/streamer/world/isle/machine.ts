@@ -43,6 +43,9 @@ export interface MachineMe {
   /** Somebody plays in it (Arcade.tsx); and the game's picture lies over all of the island. */
   open: boolean
   covers: boolean
+  /** The game he plays in there, as far as it is, so that it is saved and waits with everything else; and the keys pressed for it since its last picture. */
+  round: State | null
+  typed: string[]
 }
 const idOf = (game: Coin): string => `machine-${game}`
 const GAMES: readonly Deleted[] = ['trailWest', 'carGame', 'coneRally', 'flipLot', 'lastExit']
@@ -53,6 +56,22 @@ export function played(s: State): { game: Deleted; me: MachineMe } | null {
     if (me?.does === 'plays' && s.held === idOf(game)) return { game, me }
   }
   return null
+}
+/** A key that went down is the machine's while he plays in it, and Esc his way out. False: he is not in one. */
+export function typeInside(s: State, key: string): boolean {
+  const at = s.inside && played(s)
+  if (!at) return false
+  if (key === 'Escape') stepOut(s)
+  else at.me.typed.push(key)
+  return true
+}
+/** He stands on the buttons again, and the round is over. */
+export function stepOut(s: State, won = false): void {
+  const me = played(s)?.me
+  // Once: its last picture is still there for a frame, and would win again.
+  if (!me?.open) return
+  s.inside = false
+  Object.assign(me, { open: false, covers: false, wins: me.wins + Number(won), round: null, typed: [] })
 }
 
 /** On the ledge before the screen, where he stands; the slot's mouth; and where the cheese comes out, along the way it looks. */
@@ -66,7 +85,7 @@ export function machine(site: Site, game: Coin, x: number, z: number, yaw: numbe
   site.draw((s) => shape(s, base), { solid: 'only', floor: 'metal' })
   const actor: Actor<MachineMe> & { machine: { game: Coin; base: Frame } } = {
     id, at: [x, y, z], wakes: 90, seen: 240, machine: { game, base },
-    begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0, from: [0, 0, 0], wins: 0, rise: 0, open: false, covers: false }),
+    begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0, from: [0, 0, 0], wins: 0, rise: 0, open: false, covers: false, round: null, typed: [] }),
     step(me, s, w) {
       const r = s.ride
       if (r.kind !== 'wheel') return

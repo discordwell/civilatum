@@ -1,4 +1,5 @@
 import { add, box, cross, hex, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
+import { clamp } from '../../../roll/math'
 import { carton } from '../../../roll/props'
 import { find } from '../../isle/finds'
 import { say } from '../../ride'
@@ -56,7 +57,8 @@ export function sheets(site: Site): [number, number, number][] {
     draw(me, sink, s) {
       spots.forEach(({ at, yaw }, i) => {
         const age = me.open[i] ? s.tick - me.open[i]! : 0
-        const u = !age ? 0 : Math.min(1, age / SPRINGS, (OPEN - age) / 12)
+        // It is drawn from farther off than `step` is asked: ridden away from, one lay open for ever and its ball grew over the whole sky.
+        const u = !age ? 0 : clamp(Math.min(age / SPRINGS, (OPEN - age) / 12))
         if (u < 1) crumpled(sink, turned([at[0], at[1] + 1.25 * (1 - u), at[2]], yaw), 0.62 * (1 - u))
         if (u <= 0) return
         // Open, a little too far, and back.
