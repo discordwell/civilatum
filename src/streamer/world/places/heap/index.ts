@@ -24,6 +24,7 @@ import { strata } from './strata'
 import { tape } from './tape'
 import { trestles } from './trestles'
 import { acts, aloft, lying } from './way'
+import { coloured } from './way/coloured'
 
 const deg = Math.PI / 180
 
@@ -77,9 +78,12 @@ export const heap: Place = {
     yield
     trestles(site, receipt)
     acts(site)
-    for (const part of [beetle, throws, beacon]) {
+    // A ball of paper that comes down the way is as white as it is before anything else has its colour.
+    for (const part of [beetle, throws]) {
       yield
-      part(site)
+      part(coloured(site))
     }
+    yield
+    beacon(site)
   },
 }
