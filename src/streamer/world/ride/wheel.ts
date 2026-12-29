@@ -49,7 +49,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   travel(w, s, r, key, floats ? AFLOAT : here)
   const blocked = against(w, s, r, near, here?.who ? carries(here.who, r.at) : r.air ? r.carried : null)
   if (s.fall) return
-  if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked || r.stuck > 50)
+  if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, near, key, blocked || r.stuck > 50)
   if (r.air) fly(w, s, r, near, before[1])
   else follow(w, s, r, near, floats ? null : here)
   if (s.fall) return
@@ -211,7 +211,12 @@ function travel(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
   // Shot up a cliff he goes inland when he is over it.
   if (!r.air && r.cliff?.over != null) r.cliff = undefined
   const held = r.cliff?.over != null && r.at[1] < r.cliff.over
-  if (r.cliff?.over != null && !held) r.v = Math.max(r.v, r.cliff.fast ?? 5)
+  const onto = r.cliff?.onto
+  if (onto) {
+    r.yaw = wrap(r.yaw + wrap(onto.yaw - r.yaw) * 0.07)
+    r.v = 0
+    if (!held) r.at = [r.at[0] + onto.by[0] * DT, r.at[1], r.at[2] + onto.by[1] * DT]
+  } else if (r.cliff?.over != null && !held) r.v = Math.max(r.v, r.cliff.fast ?? 5)
   const along = held ? 0 : (r.v / Math.sqrt(1 + m * m)) * DT
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   if (r.air && r.carried) r.at = [r.at[0] + r.carried[0] * DT, r.at[1], r.at[2] + r.carried[1] * DT]
