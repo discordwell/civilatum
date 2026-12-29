@@ -1,73 +1,118 @@
-import { ball, box, hex, rod, turned, WORLD, type Sink } from '../../deadwatch/ending/mesh'
+import { PLACES } from '../places'
+import { along, LONG } from '../places/ring/road'
+import { basalt, berryBush, bush, chalk, fir, flowers, granite, oakTree, pebble, poplar, sandstone, shale } from '../things/grove'
 import type { Prop, RGB, Site } from '../types'
+import { hills } from './noise'
+import { strokes } from './strokes'
 
-// What grows on the land and belongs to no place: woods on the hills between the places, stones at the shore.
+// What grows on the land and belongs to no place: big soft trees by the road, close together and then a gap to look through,
+// woods on the hills behind them, flowers at the edge, stones at the shore.
 
-const [bark, leaf, light, stone] = [0x7d4232, 0x3fae62, 0x7ccb5c, 0xb6a9b8].map(hex)
-const at = (x: number, y: number, z: number) => ({ ...WORLD, o: [x, y, z] as const })
-
-const round: Prop = {
-  id: 'round tree', floor: 'wood',
-  draw(s) {
-    rod(s, [0, -0.4, 0], [0, 3.2, 0], 0.34, bark, 0, 7)
-    ball(s, at(0, 4.6, 0), [2.3, 2.1, 2.3], leaf, 0, 11)
-    ball(s, at(0.7, 6.1, -0.4), [1.5, 1.4, 1.5], light, 0, 9)
-  },
-  far(s) { ball(s, at(0, 4.9, 0), [2.3, 2.7, 2.3], leaf, 0, 6) },
-  solid(s) { rod(s, [0, -0.4, 0], [0, 4, 0], 0.42, leaf, 0, 6) },
-}
-const pointed: Prop = {
-  id: 'pointed tree', floor: 'wood',
-  draw(s) {
-    rod(s, [0, -0.4, 0], [0, 1.8, 0], 0.32, bark, 0, 6)
-    for (const [y, r, h, c] of [[1.4, 2.3, 3.2, leaf], [3.2, 1.8, 2.8, leaf], [4.9, 1.2, 2.6, light]] as const) spike(s, y, r, h, c, 9)
-  },
-  far(s) { spike(s, 1.2, 2.2, 6.3, leaf, 5) },
-  solid(s) { rod(s, [0, -0.4, 0], [0, 4, 0], 0.42, leaf, 0, 6) },
-}
-function spike(s: Sink, y: number, r: number, h: number, c: RGB, n: number): void {
-  s.room(n * 6)
-  for (let i = 0; i < n; i++) {
-    const [a, b] = [(i / n) * 2 * Math.PI, ((i + 1) / n) * 2 * Math.PI]
-    const m = (a + b) / 2
-    const p = [Math.cos(a) * r, y, Math.sin(a) * r] as const
-    const q = [Math.cos(b) * r, y, Math.sin(b) * r] as const
-    const [k, up] = [h / Math.hypot(h, r), r / Math.hypot(h, r)]
-    for (const v of [p, q, [0, y + h, 0] as const]) s.corner(...v, Math.cos(m) * k, up, Math.sin(m) * k, c, 0)
-    for (const v of [p, q, [0, y + 0.3, 0] as const]) s.corner(...v, 0, -1, 0, c, 0)
-  }
-}
-const rock: Prop = {
-  id: 'rock', floor: 'stone', solid: true,
-  draw(s) {
-    box(s, turned([0, 0.5, 0], 0.4, 0.2, 0.15), [1.2, 0.9, 0.9], stone)
-    box(s, turned([0.9, 0.25, 0.7], 1.2, -0.2, 0.2), [0.7, 0.6, 0.6], stone)
-  },
+const blooms: Prop = { ...flowers, seen: 110 }
+type Tree = readonly [prop: Prop, tint?: RGB]
+const golden: RGB = [1.5, 1.02, 0.5]
+const dusty: RGB = [1.15, 0.98, 0.7]
+/** What grows where, at so many degrees from the east, by the south: up to there, these. The more often one is named the more there are. */
+const KINDS: readonly (readonly [to: number, trees: readonly Tree[]])[] = [
+  [24, [[oakTree], [oakTree], [poplar]]], [96, [[oakTree], [oakTree], [oakTree], [poplar]]], [128, [[oakTree], [poplar], [oakTree, golden]]],
+  [186, [[poplar, golden], [oakTree, golden], [poplar, dusty]]], [206, [[oakTree, dusty], [poplar, dusty]]], [250, [[fir, dusty], [fir], [poplar, dusty]]],
+  [282, [[fir], [oakTree]]], [326, [[fir], [fir], [fir], [oakTree]]], [360, [[oakTree], [fir], [poplar]]],
+]
+const kinds = (x: number, z: number): readonly Tree[] => {
+  const a = ((Math.atan2(z, x) * 180) / Math.PI + 360) % 360
+  return KINDS.find(([to]) => a <= to)![1]
 }
 
-/** Woods: middle, how wide, how many, and how many of ten are pointed. */
-const WOODS: readonly (readonly [x: number, z: number, wide: number, n: number, pointed: number])[] = [
-  [66, -122, 27, 30, 8], [-66, -120, 20, 13, 6], [124, 48, 13, 8, 0], [70, 122, 15, 9, 1], [-60, 122, 18, 8, 0], [-116, -64, 16, 10, 3], [106, -62, 13, 8, 2],
-  [164, 246, 36, 26, 3], [-126, 226, 25, 14, 0], [116, -234, 20, 13, 5], [-116, -236, 19, 12, 5], [240, -34, 26, 18, 2], [-250, -18, 25, 14, 2],
+/** Kept free: the toys by the road and the folders, and the air under the slide from the Heap to the plate. */
+const FREE: readonly (readonly [x: number, z: number, r: number])[] = [
+  [0, 181, 13], [-161, 82, 13], [-142, -112, 13], [0, -181, 13], [142, -112, 13], [161, 82, 13], [3, 163, 9], [-162, 54, 13], [-168, 25, 10], [-82, -156, 16],
+  [32, -180, 14], [86, -153, 14], [170, 18, 19], [138, 111, 8], [97, 158, 9], [62, 150, 11], [38, 186, 13], [12, 97, 14], [-12, 80, 20],
+]
+const free = (x: number, z: number): boolean => {
+  if (x > -13 && x < 35 && z > 86 && z < 208) return false
+  if (FREE.some(([p, q, r]) => Math.hypot(x - p, z - q) < r)) return false
+  return Math.hypot(x, z) < 183 || !PLACES.some((p) => !p.y && p.rx > 0 && Math.abs(x - p.x) < p.rx + 2 && Math.abs(z - p.z) < p.rz + 2)
+}
+
+/** Woods, away from the ring road: middle, how wide, how many trees. */
+const WOODS: readonly (readonly [x: number, z: number, wide: number, n: number])[] = [
+  [68, -118, 24, 24], [-62, -120, 19, 13], [120, 50, 13, 8], [66, 116, 15, 8], [-54, 122, 16, 7], [-118, -58, 15, 9], [106, -64, 12, 8], [-108, 92, 12, 5],
+  [150, 246, 26, 18], [176, 236, 18, 9], [-122, 228, 24, 14], [118, -236, 19, 14], [-118, -238, 19, 13], [246, -30, 24, 17], [-250, -26, 22, 12], [-228, -44, 14, 6],
 ]
 
 export function* grow(site: Site): Generator<void, void, void> {
-  for (const [x0, z0, wide, n, sharp] of WOODS) {
-    const there: [number, number][] = []
-    for (let i = 0; i < n * 4 && there.length < n; i++) {
-      const [a, r] = [site.dice() * 6.283, wide * Math.sqrt(site.dice())]
-      const [x, z, kind, size, yaw] = [x0 + Math.cos(a) * r, z0 + Math.sin(a) * r, site.dice(), 0.75 + site.dice() * 0.6, site.dice() * 6]
-      if (there.some(([p, q]) => Math.hypot(p - x, q - z) < 4.2) || site.road(x, z) < 4 || site.land(x, z) < 3) continue
-      there.push([x, z])
-      site.put(kind * 10 < sharp ? pointed : round, x, z, { yaw, size })
+  strokes(site)
+  yield
+  const dice = site.dice
+  const trees: [x: number, z: number, r: number][] = []
+  const room = (x: number, z: number, r: number): boolean =>
+    free(x, z) && site.road(x, z) > r + 0.6 && site.land(x, z) > 2.4 && !trees.some(([p, q, o]) => Math.hypot(p - x, q - z) < (o + r) * 0.72)
+  const plant = ([prop, tint]: Tree, x: number, z: number, size: number): boolean => {
+    const r = (prop === oakTree ? 3.2 : prop === fir ? 2.6 : prop === poplar ? 1.9 : 1.6) * size
+    if (!room(x, z, r)) return false
+    trees.push([x, z, r])
+    const k = 0.93 + dice() * 0.12
+    site.put(prop, x, z, { yaw: dice() * 6.28, size, y: -0.12, tint: [(tint?.[0] ?? 1) * k, (tint?.[1] ?? 1) * k, (tint?.[2] ?? 1) * k] })
+    return true
+  }
+  const some = <T>(list: readonly T[]): T => list[Math.floor(dice() * list.length)]
+  const tuft = (x: number, z: number): void => {
+    if (free(x, z) && site.road(x, z) > 0.9 && site.land(x, z) > 1.8) site.put(blooms, x, z, { yaw: dice() * 6.28, size: 0.55 + dice() * 0.35 })
+  }
+
+  // By the ring road: a group, a gap, a group on the other side.
+  for (let s = 9, n = 0; s < LONG - 6; s += 15 + dice() * 9, n++) {
+    const side = n % 3 === 2 ? 1 : n % 2 ? -1 : 1
+    const p = along(s, side * (9.5 + dice() * 3))
+    const list = kinds(p.x, p.z)
+    if (n % 4 !== 3) {
+      plant(some(list), p.x, p.z, 1 + dice() * 0.45)
+      for (let i = 0; i < 1 + (n % 3); i++) {
+        const q = along(s + (dice() - 0.5) * 13, side * (13 + dice() * 9))
+        plant(some(list), q.x, q.z, 0.85 + dice() * 0.5)
+      }
+    }
+    for (let i = 0; i < 2; i++) {
+      const q = along(s + (dice() - 0.5) * 12, side * (7.6 + dice() * 4))
+      plant([dice() < 0.35 ? berryBush : bush, list[0][1]], q.x, q.z, 0.75 + dice() * 0.5)
+    }
+    for (let i = 0; i < 4; i++) {
+      const q = along(s + (dice() - 0.5) * 8, side * (5.2 + dice() * 1.8))
+      tuft(q.x, q.z)
+    }
+    if (n % 12 === 0) yield
+  }
+  for (const [x0, z0, wide, n] of WOODS) {
+    for (let i = 0, there = 0; i < n * 5 && there < n; i++) {
+      const [a, r] = [dice() * 6.283, wide * Math.sqrt(dice())]
+      const [x, z] = [x0 + Math.cos(a) * r, z0 + Math.sin(a) * r]
+      // The outermost ones are bushes.
+      if (plant(r > wide * 0.86 ? [bush, kinds(x, z)[0][1]] : some(kinds(x, z)), x, z, 0.8 + dice() * 0.55)) there++
     }
     yield
   }
-  for (let i = 0; i < 700; i++) {
-    const [a, r] = [site.dice() * 6.283, 262 + site.dice() * 100]
-    const [x, z, size, yaw] = [Math.cos(a) * r, Math.sin(a) * r, 0.5 + site.dice() ** 3 * 1.6, site.dice() * 6]
-    const y = site.land(x, z)
-    if (y < -2.2 || y > 0.4 || Math.abs(site.land(x + 3, z) - site.land(x - 3, z)) + Math.abs(site.land(x, z + 3) - site.land(x, z - 3)) < 5) continue
-    site.put(rock, x, z, { yaw, size, y: -0.2 })
+  // Flowers: along the other roads, and in drifts in the meadows.
+  for (let i = 0, tries = 0; i < 230 && tries < 9000; tries++) {
+    const [a, r] = [dice() * 6.283, 96 + dice() * 86]
+    const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]
+    const d = site.road(x, z)
+    if (d < 1 || (d > 3.2 && hills(x / 15, z / 15, 61) < 0.62)) continue
+    tuft(x, z)
+    i++
+    if (tries % 500 === 0) yield
   }
+  yield
+  for (let i = 0; i < 1500; i++) {
+    const [a, r] = [dice() * 6.283, 250 + dice() * 110]
+    const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]
+    const [y, size, yaw] = [site.land(x, z), dice() ** 2, dice() * 6]
+    if (y < -2.4 || y > 2 || !free(x, z)) continue
+    const fall = Math.abs(site.land(x + 3, z) - site.land(x - 3, z)) + Math.abs(site.land(x, z + 3) - site.land(x, z - 3))
+    // At the foot of a cliff lies what has come down from it; on a beach a stone now and then.
+    if (fall > 5) site.put(some([granite, basalt, granite, shale]), x, z, { yaw, size: 0.7 + size * 1.4, y: -0.4 })
+    else if (y > -0.6 && i % 5 === 0) site.put(some([pebble, shale, chalk]), x, z, { yaw, size: 0.6 + size, y: -0.12 })
+    if (i % 300 === 0) yield
+  }
+  for (const [prop, x, z, size] of [[granite, -104, -84, 1.5], [granite, -99, -81, 0.9], [sandstone, -118, 116, 1.4], [sandstone, -113, 119, 0.8], [chalk, 108, 22, 1.3], [granite, 92, -96, 1.4],
+    [chalk, 146, 4, 1.1], [pebble, 143, 0, 1.4], [sandstone, -132, 70, 1.1]] as const) if (free(x, z) && site.road(x, z) > 3) site.put(prop, x, z, { yaw: x, size, y: -0.15 })
 }

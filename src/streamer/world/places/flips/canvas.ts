@@ -2,6 +2,7 @@ import { add, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, mix } from '../../../roll/math'
 import { block, puff } from '../../../roll/props/kit'
 import { CARS, frameOf, heart } from '../../ride/cars'
+import { beginFall } from '../../ride/fall'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Site, State } from '../../types'
 import { CANVAS, F } from './plan'
@@ -22,8 +23,10 @@ export const THROWS = {
   late: 9, more: 1.2,
   /** He alone gets this much of it: he comes to rest in the end. */
   light: 0.82,
+  /** So much more it leans after each touch, on the cheese. */
+  tips: 1.4,
   /** What it leaves him of his speed along with W held. With no key it draws him to its middle, at most so fast. */
-  sends: 0.56, draws: 7,
+  sends: 0.46, draws: 7,
 }
 /** How much of a fall comes back at a number on the BOUNCE box, 12 to 30: from the canvas, and from the floor. */
 export const givesAt = (dial: number): { canvas: number; floor: number } =>
@@ -36,15 +39,31 @@ export interface CanvasState {
   since: number
   deep: number
   /** What it has in it: how hard it came, its speed along, and how high its middle was. */
-  load: { tick: number; hard: number; vx: number; vz: number; high: number; let: number } | null
+  load: { tick: number; hard: number; vx: number; vz: number; high: number; let: number; up?: number; to?: number } | null
+  /** The cheese is up in the air over it: as long as that lasts he keeps his feet. */
+  flies: boolean
   /** How much of a fall it gives back. A game or the BOUNCE box writes it. */
   gives: number
 }
 
+/** The half that the car which never came down leaves free. */
+export const WEST = X - 6
 export const inCanvas = (x: number, z: number, more = 0): boolean => Math.abs(x - X) < HX + more && Math.abs(z - Z) < HZ + more
 /** How far it is down where it was hit, `t` ticks after. Thrown off, it swings on for a while. */
 const sag = (me: CanvasState, t: number): number => (t < THROWS.holds ? me.deep * Math.sin((Math.PI * t) / THROWS.holds)
   : -me.deep * 0.5 * Math.exp(-(t - THROWS.holds) / 16) * Math.sin((t - THROWS.holds) * 0.42))
+
+/** Somebody heavy has come down on it at (x, z): whoever stands on it is thrown up at `up` m/s, over x = `to`. */
+export function jolt(s: State, x: number, z: number, hard: number, up: number, to: number): boolean {
+  const me = s.cast[canvas.id] as CanvasState | undefined
+  if (!me) return false
+  dent(me, x, z, hard, s.tick)
+  const r = s.ride
+  if (s.held || s.fall || s.rail || me.load || r.air > 3 || Math.abs(r.at[1] - TOP) > 0.8 || !inCanvas(r.at[0], r.at[2])) return false
+  me.load = { tick: s.tick, hard, vx: 0, vz: 0, high: r.kind === 'car' ? heart(r)[1] - TOP : 0, let: -99, up, to }
+  s.held = canvas.id
+  return true
+}
 
 function dent(me: CanvasState, x: number, z: number, hard: number, tick: number): void {
   Object.assign(me, { x, z, since: tick, deep: clamp((hard * THROWS.holds) / (60 * Math.PI), 0.1, THROWS.deep) })
@@ -52,13 +71,18 @@ function dent(me: CanvasState, x: number, z: number, hard: number, tick: number)
 
 export const canvas: Actor<CanvasState> = {
   id: 'flips.canvas', at: [X, TOP, Z], wakes: 400,
-  begin: () => ({ x: X, z: Z, since: -999, deep: 0, load: null, gives: givesAt(12).canvas }),
+  begin: () => ({ x: X, z: Z, since: -999, deep: 0, load: null, flies: false, gives: givesAt(12).canvas }),
   body: (): readonly Body[] => BODY,
-  hit(me, _i, hard, s) {
+  hit(me, _i, hard, s, w) {
     const r = s.ride
     if (hard < 2 || s.held || me.load) return
     dent(me, r.at[0], r.at[2], hard, s.tick)
     if (hard < THROWS.from || r.at[1] < TOP - 0.9) return
+    if (r.kind === 'wheel') {
+      // Each touch makes it lean more. Who comes down with a key held goes over.
+      r.lean *= THROWS.tips
+      if (Math.abs(r.lean) > 0.5) return void beginFall(w, s, 'squash')
+    }
     const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
     const middle = r.kind === 'car' ? heart(r)[1] : r.at[1]
     me.load = { tick: s.tick, hard, vx: r.v * c + r.side * n, vz: -r.v * n + r.side * c, high: Math.max(0, middle - TOP), let: s.input.jump ? -1 : -99 }
@@ -67,6 +91,14 @@ export const canvas: Actor<CanvasState> = {
   },
   step(me, s) {
     if (me.load) hold(me, s)
+    else if (me.flies) {
+      const r = s.ride
+      // Beside it he falls as deep as he has risen.
+      if (r.air === 0 || s.fall || s.held || (r.vy < 0 && !inCanvas(r.at[0], r.at[2], 0.3))) {
+        me.flies = false
+        s.odd = { ...s.odd, sure: false }
+      }
+    }
     // He, or the cheese, without the other: they are light, and are thrown at once.
     if (s.fall && s.tick < s.fall.up) for (const [it, r] of [[s.fall.him, 0.6], [s.fall.thing, 1]] as const) {
       if (it === s.fall.thing && s.ride.kind === 'car') continue
@@ -99,9 +131,9 @@ function hold(me: CanvasState, s: State): void {
   if (goes) (load.vx *= THROWS.sends ** (1 / THROWS.holds)), (load.vz *= THROWS.sends ** (1 / THROWS.holds))
   else {
     // So that he comes down in its middle again.
-    const flies = (2 * Math.min(THROWS.most, load.hard * me.gives)) / 16
+    const flies = (2 * (load.up ?? Math.min(THROWS.most, load.hard * me.gives))) / (r.kind === 'car' ? 16 : 14.5)
     const draw = (v: number, off: number) => v + (clamp(off / flies, -THROWS.draws, THROWS.draws) - v) * 0.16
-    load.vx = draw(load.vx, X - r.at[0])
+    load.vx = draw(load.vx, (load.to ?? (r.kind === 'wheel' && s.cast['flips.car'] ? WEST : X)) - r.at[0])
     load.vz = draw(load.vz, Z - r.at[2])
   }
   const [x, z] = [clamp(r.at[0] + load.vx / 60, X - HX, X + HX), clamp(r.at[2] + load.vz / 60, Z - HZ, Z + HZ)]
@@ -117,16 +149,20 @@ function hold(me: CanvasState, s: State): void {
     r.wheels.forEach((w) => { w.press = clamp(0.4 + 0.6 * Math.sin((Math.PI * t) / THROWS.holds)) })
   } else {
     r.at = [x, y, z]
-    r.lean *= 0.94
     r.leanV = 0
     r.turn += (load.vx * c - load.vz * n) / 60
   }
   if (t < THROWS.holds) return
   const pushed = load.let >= -1 && load.let <= THROWS.late ? THROWS.more : 1
-  const up = Math.min(THROWS.most, load.hard * me.gives * pushed)
+  const heavy = s.hats.includes('anvil') ? 0.67 : 1
+  const up = load.up ?? Math.min(THROWS.most, load.hard * me.gives * pushed * heavy)
   Object.assign(r, { v: load.vx * c - load.vz * n, side: load.vx * n + load.vz * c, vy: up, air: 14, crouch: 0 })
   if (r.kind === 'car') Object.assign(r, { spin: [0, 0, 0], kept: [Math.sign(s.input.drive), Math.sign(s.input.lean)], trick: [0, 0] })
-  else Object.assign(r, { wait: null, help: 20 })
+  else {
+    Object.assign(r, { wait: null, help: 20 })
+    me.flies = true
+    s.odd = { ...s.odd, sure: true }
+  }
   me.load = null
   s.held = null
   say(s, 'boing', up > 18 ? 4 : 2, r.at, clamp(up / THROWS.most), canvas.id)
@@ -135,7 +171,7 @@ function hold(me: CanvasState, s: State): void {
 function paint(s: Sink, me: CanvasState, state: State): void {
   const t = state.tick - me.since
   const deep = t < 150 ? sag(me, t) : 0
-  // Whoever just stands on it weighs a little.
+  // The weight of the car that never came down, and of whoever just stands on it.
   const r = state.ride
   const stands = !state.held && !state.fall && r.air === 0 && r.at[1] > TOP - 0.3 && r.at[1] < TOP + 0.3 && inCanvas(r.at[0], r.at[2])
   const edge = CANVAS.edge * 0.75
