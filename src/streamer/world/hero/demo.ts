@@ -85,7 +85,7 @@ export function example(pose: string, t: number, lean: number, count: number): S
     case 'Swim': r.at = [0, -1.37 + 0.06 * Math.sin(t * 6), 0]; break
     case 'Uphill': r.up = [-0.4, 0.9165, 0]; break
     case 'Cylinder': s.map = 'grey'; break
-    case 'Wire': s.rail = { id: 'line', along: t, v: r.v, back: false, since: 0 }; break
+    case 'Wire': s.rail = { id: 'line', along: t, v: r.v, back: false, since: 0 } as NonNullable<State['rail']>; break
     default:
       r.v = 0
       r.turn = 1.29

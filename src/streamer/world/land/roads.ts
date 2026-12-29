@@ -152,7 +152,7 @@ export function* dig(land: Land, road: Float32Array, lines: readonly Line[], dry
   for (const [who, line] of lines.entries()) {
     const seen: number[] = []
     for (let k = 1; k < line.at.length; k++) {
-      if (k % 60 === 0) yield
+      if (k % 20 === 0) yield
       if (line.over[k] || line.over[k - 1]) continue
       const [a, b] = [line.at[k - 1], line.at[k]]
       const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
@@ -207,7 +207,7 @@ export function* dig(land: Land, road: Float32Array, lines: readonly Line[], dry
       const how = lines[owner[at]].road.paint ?? ROAD
       paintAt(land, at, typeof how === 'function' ? how(x, z) : how)
     }
-    if (j % 32 === 0) yield
+    if (j % 12 === 0) yield
   }
 }
 

@@ -10,24 +10,25 @@ const RIVER_Y = 0.35
 const WIDE = 9
 const POND = { x: 126, z: -16, r: 17, y: 5.2 }
 
-/** How far a point is from the river's middle, and how far down it: its piece and the part of that. */
-export function river(x: number, z: number): { d: number; u: number } {
-  if (x > -30 || z < -20 || z > 110) return { d: Infinity, u: 0 }
-  let [d, u] = [Infinity, 0]
+/** How far a point is from the river's middle, how far down it (its piece and the part of that), and on which side: 1 the south. */
+export function river(x: number, z: number): { d: number; u: number; side: number } {
+  if (x > -30 || z < -20 || z > 130) return { d: Infinity, u: 0, side: 1 }
+  let [d, u, side] = [Infinity, 0, 1]
   for (let i = 1; i < RIVER.length; i++) {
     const [[ax, az], [bx, bz]] = [RIVER[i - 1], RIVER[i]]
     const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))
     const far = Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z)
-    if (far < d) [d, u] = [far, i - 1 + t]
+    if (far < d) [d, u, side] = [far, i - 1 + t, Math.sign((x - ax) * (az - bz) + (z - az) * (bx - ax)) * -1]
   }
-  return { d: d + hills(x / 11, z / 11, 7) * 1.2, u }
+  return { d: d + hills(x / 11, z / 11, 7) * 1.2, u, side }
 }
 export const pond = (x: number, z: number): number => Math.hypot((x - POND.x) * 0.8, z - POND.z) + hills(x / 8, z / 8, 9) * 3
 
 /** The land with the beds of both in it. */
 export function wetted(x: number, z: number, y: number): number {
-  const { d } = river(x, z)
-  if (d < 40) y = mix(Math.min(y, -2.75), y, rise(4, WIDE + 6 + clamp(y - 4, 0, 6) * 2.4, d))
+  const { d, side } = river(x, z)
+  // The north bank is a wall. In the south one rolls out of the water.
+  if (d < 44) y = mix(Math.min(y, -2.75), y, rise(4, WIDE + (side > 0 ? 17 : 6) + clamp(y - 4, 0, 6) * 2.4, d))
   const p = pond(x, z)
   return p < POND.r * 1.9 ? mix(POND.y - 2, y, rise(POND.r * 0.55, POND.r * 1.7, p)) : y
 }
