@@ -81,6 +81,18 @@ describe('the ride', () => {
       }
     }
   })
+  it('jumps off the log he swims on', () => {
+    const s = create(w, { seed: 1, ride: 'wheel', at: w.spots['park.pond']! })
+    for (let i = 0; i < 900 && (s.ride as Wheel).wet < 0.95; i++) step(w, s, { drive: 1 })
+    const from = s.ride.at[1]
+    let top = from
+    for (let i = 0; i < 80; i++) {
+      step(w, s, { drive: 1, jump: i < 30 })
+      top = Math.max(top, s.ride.at[1])
+    }
+    expect((s.ride as Wheel).wet).toBeGreaterThan(0)
+    expect(top - from).toBeGreaterThan(0.6)
+  })
   // One long run of somebody who falls a lot, for three things that must never be seen in it.
   it('takes nobody through a wall when he falls, lifts the cheese before he is on it, and never leaves a wall before the eye', () => {
     let [falls, heaves, hid] = [0, 0, 0]
