@@ -36,7 +36,7 @@ export interface Hearing extends Look, Sounds {
 
 const BANDS: Record<Style, BandId> = { trash: 'organ', '1985': 'beeps', card: 'mouth', toy: 'march', sunset: 'surf', storm: 'radio', grey: 'thunk' }
 /** How loud the music is, when he talks, and how loud everything else is then. */
-const ROOM = { music: 1, talkMusic: 0.22, talkRest: 0.55 }
+const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
 /** Seconds a sound is worked out ahead of the moment it is heard. */
 const LEAD = 0.035
 const DT = 1 / 60
@@ -238,7 +238,9 @@ export function ears() {
       quiet = false
 
       const talk = look.talking ? 1 : 0
-      it.mx.buses.band.gain.setTargetAtTime(talk ? ROOM.talkMusic : ROOM.music, t, talk ? 0.12 : 0.5)
+      // Somebody else has the tune, a road, a row of flamingos: then the band only keeps the time.
+      const sung = s.moments.some((m) => (m.kind === 'note' || m.kind === 'plastic' || m.kind === 'letter') && s.tick - m.tick < 70)
+      it.mx.buses.band.gain.setTargetAtTime(talk ? ROOM.talkMusic : sung ? ROOM.sung : ROOM.music, t, talk ? 0.12 : sung ? 0.05 : 0.5)
       it.gain.gain.setTargetAtTime(talk ? ROOM.talkRest : 1, t, talk ? 0.12 : 0.5)
       it.dull.frequency.setTargetAtTime(20000 * 0.03 ** clamp(look.dull ?? 0), t, 0.05)
 

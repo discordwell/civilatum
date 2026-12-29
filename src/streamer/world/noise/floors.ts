@@ -122,12 +122,12 @@ export const FLOORS: Record<Floor, FloorSound> = {
   road: {
     long: 25,
     strip(k) {
-      k.noise(420, 1900, 0.085)
-      k.noise(1900, 5200, 0.02)
+      k.noise(300, 1300, 0.085)
+      k.noise(1300, 3600, 0.012)
       for (let m = 0; m < k.long; m += 6.25) k.put(m, push(3.4, k.dice), 9)
     },
     body: [[96, 2, 1.3], [820, 1, 0.8]],
-    bare: 0.35, open: [1500, 4600], loud: -39, hard: 0.75,
+    bare: 0.35, open: [1200, 3200], loud: -43, hard: 0.75,
     struck: [[150, 0.05, 0.3], [900, 0.02, 0.2]],
   },
   // Cobbles: each a little higher or lower than the last.

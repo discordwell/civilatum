@@ -12,8 +12,6 @@ import { ride } from './scenes'
 const got: Record<string, Game<any>> = {}
 for (const id of Object.keys(GAMES)) got[id] = await GAMES[id]()
 const island = buildNow(MAPS.island)
-const count = (s: { moments: readonly { kind: string }[] }, n: Record<string, number>) => n
-void count
 export const takes = [
   { name: 'real island pilot', sec: 92, draw: (o: Out) => {
     const auto = pilot()
