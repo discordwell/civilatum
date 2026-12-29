@@ -2,6 +2,7 @@
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
+import { climbOf } from './gate'
 import type { Input, State, V3, Wheel } from '../../types'
 
 const w = buildNow(MAPS.island!)
@@ -12,7 +13,7 @@ const wants = (name: string): boolean => what === 'all' || what === name
 function roll(name: string, points: readonly V3[], at: { at: V3; yaw: number }, near = 5, keys: (s: State, k: number) => Input = () => ({}), most = 90): State {
   const s = create(w, { seed: 1, ride: 'wheel', at })
   let [k, falls, was, kinds] = [0, 0, false, [] as string[]]
-  while (k < points.length && s.tick < most * 60) {
+  while (k < points.length && !climbOf(s) && s.tick < most * 60) {
     const { at: p, yaw } = s.ride
     while (k < points.length && Math.hypot(points[k]![0] - p[0], points[k]![2] - p[2]) < near && Math.abs(points[k]![1] - p[1]) < 6) k++
     // Under the ramp: back to where it begins.
@@ -27,7 +28,7 @@ function roll(name: string, points: readonly V3[], at: { at: V3; yaw: number }, 
     }
     was = !!s.fall
   }
-  console.log(`${name.padEnd(14)} ${k >= points.length ? `there in ${(s.tick / 60).toFixed(1)} s` : `NOT THERE: point ${k} of ${points.length}, at ${s.ride.at.map((v) => v.toFixed(1))}`}, ${falls} falls ${kinds.join('; ')}`)
+  console.log(`${name.padEnd(14)} ${k >= points.length || climbOf(s) ? `${climbOf(s) ? 'in the climb' : 'there'} in ${(s.tick / 60).toFixed(1)} s` : `NOT THERE: point ${k} of ${points.length}, at ${s.ride.at.map((v) => v.toFixed(1))}`}, ${falls} falls ${kinds.join('; ')}`)
   return s
 }
 const from = (name: string) => w.spots[name]!

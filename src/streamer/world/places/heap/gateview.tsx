@@ -33,5 +33,5 @@ function Iris({ me, s, shot, calm }: { me: Gate; s: State; shot: Shot; calm: boo
   const his = !me.climb && shot.see([s.ride.at[0], s.ride.at[1] + 2.5, s.ride.at[2]])
   const [x, y] = his ? [his.x, his.y] : [w * FACE.x, h * FACE.y]
   const size = 2 * wide * Math.hypot(Math.max(x, w - x), Math.max(y, h - y))
-  return <div className="gate-iris"><i style={{ left: x, top: y, width: size, height: size }} /></div>
+  return <div className="gate-iris" data-shut={size < 12}><i style={{ left: x, top: y, width: size, height: size }} /></div>
 }

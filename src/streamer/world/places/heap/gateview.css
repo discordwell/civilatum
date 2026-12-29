@@ -23,3 +23,9 @@
     0 0 0 3.5vmax #302035,
     0 0 0 300vmax #231f3d;
 }
+.gate-iris[data-shut='true'] {
+  background: #231f3d;
+}
+.gate-iris[data-shut='true'] > i {
+  display: none;
+}

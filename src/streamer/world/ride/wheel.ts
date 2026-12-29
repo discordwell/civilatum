@@ -213,7 +213,7 @@ const rises = (on: Rest): number => on.who?.body.v?.[1] ?? 0
 function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | null): void {
   const high = heightOf(crouch) * (thunk ? JUMP.thunk : 1) * feel(s).jump * (1 - 0.45 * r.wet)
   const m = on ? on.slope : 0
-  r.vy = Math.sqrt(2 * G * high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7 + (on ? rises(on) : 0)
+  r.vy = Math.sqrt(2 * G * high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7 + (on ? Math.min(4, rises(on)) : 0)
   r.v /= Math.sqrt(1 + m * m)
   r.air = Math.max(r.air, Math.round(JUMP.grace / DT)) + 1
   r.crouch = 0
@@ -259,7 +259,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   const [c, n] = [1 / Math.sqrt(1 + on.slope ** 2), on.slope / Math.sqrt(1 + on.slope ** 2)]
   const hard = r.v * n - (r.vy - rises(on)) * c
   // Caught by an edge it is lifted over it, not put there.
-  r.at = [r.at[0], Math.min(on.y, r.at[1] + 0.1), r.at[2]]
+  r.at = [r.at[0], Math.min(on.y, r.at[1] + 0.1 + Math.max(0, rises(on)) * DT), r.at[2]]
   r.v = r.v * c + r.vy * n
   r.vy = r.v * n
   const long = r.air > 12
@@ -338,7 +338,7 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[], slope: numb
     r.at = [r.at[0], y + r.vy * DT, r.at[2]]
     return
   }
-  const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * Math.max(0, on.slope * Math.sign(r.v)) * 2.1) * DT)
+  const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * Math.max(0, on.slope * Math.sign(r.v)) * 2.1 + Math.max(0, rises(on))) * DT)
   r.at = [r.at[0], y + by, r.at[2]]
   // How fast it goes up along the ground; being lifted over an edge is no running start for a jump.
   r.vy = Math.min(by / DT, Math.max(0, r.v * on.slope) / Math.sqrt(1 + on.slope ** 2) + 0.5)
