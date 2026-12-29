@@ -51,7 +51,8 @@ export function stepStorm(m: Storm, p: Prey): Did {
     m.since = p.tick
   }
   const tail = p.x - TAIL
-  m.deep += ((m.mood === 'waits' || m.mood === 'sleeps' ? 0 : 1) - m.deep) * 0.012
+  // At the canyon it is close, and nothing but a mouth.
+  m.deep += ((m.mood === 'waits' || m.mood === 'sleeps' || p.way > GAP.from - 60 ? 0 : 1) - m.deep) * 0.02
   m.reach += ((m.mood === 'bites' || m.mood === 'pushes' ? 1 : 0) - m.reach) * (m.mood === 'hit' ? 0.2 : 0.09)
   switch (m.mood) {
     case 'comes': {

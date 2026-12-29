@@ -10,7 +10,7 @@ import { at, beside, GAP } from './way'
 const car = (s: State) => s.ride as Car
 
 /** The stop, in seconds since Mom pulled the handbrake: it stands; the kid is out; in the loo; flush; back in; and off. */
-export const WAIT = { stands: 1.25, out: 1.6, in: 3.2, flush: 6.3, comes: 6.8, back: 8.2, slam: 8.45, goes: 8.9 }
+export const WAIT = { stands: 1.25, out: 1.6, in: 3.2, flush: 6.3, comes: 6.8, back: 8.2, slam: 8.45, goes: 8.9, /** From when to when one sees it from in front. */ cut: 1.05, uncut: 8.6 }
 
 /** Is it time to pull it? The car comes to stand under the canopy. */
 export const pulls = (r: Trip, s: State): boolean => !r.stopped && r.way > STOP - car(s).v * WAIT.stands * 0.52 && r.way < STOP + 12

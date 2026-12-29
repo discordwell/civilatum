@@ -1,0 +1,98 @@
+// What they say. Everybody talks; nobody is ever afraid for his life, they are afraid for the lamp. Nobody is ever surprised at Dad.
+// At most 44 letters a line. Each cause has a few ways it may go; none comes twice in a round while there is another.
+import type { Who } from './folk'
+
+export type Speaker = Who | 'all' | 'radio'
+export interface Line { who: Speaker; text: string; /** Seconds of peace before it, where it is not the usual. */ after?: number }
+type Scene = readonly Line[]
+const mom = (text: string, after?: number): Line => ({ who: 'mom', text, after })
+const kid = (text: string, after?: number): Line => ({ who: 'kid', text, after })
+const gran = (text: string, after?: number): Line => ({ who: 'grandma', text, after })
+const all = (text: string): Line => ({ who: 'all', text })
+const radio = (text: string): Line => ({ who: 'radio', text })
+const dog = (text: string): Line => ({ who: 'dog', text })
+
+export const SCENES = {
+  // ---- the drive of the house
+  before: [[mom('Did everybody go before we left?'), kid('Yes.', 0.4)]],
+  'roof.tv': [[gran('The good TV.', 0.3)]],
+  'roof.lamp': [[kid('Where is it plugged in?', 0.3)]],
+  late: [[mom('We could also leave now.')]],
+  leave: [[all('AAAAAAH!')]],
+  // ---- the road
+  oven: [[mom('Did I turn the oven off?')]],
+  'oven.off': [[gran("It's off now.", 0.3)]],
+  yet: [[kid('Are we there yet?'), mom('No.', 0.3)], [kid('Are we there yet?'), mom('Ask your father.', 0.3)], [kid('Is THAT there?'), mom('No.', 0.3)], [kid('Are we'), mom('No.', 0)], [kid('How about now?'), gran('Nearly, dear.', 0.3)]],
+  hobbs: [[mom('Wave to Mr. Hobbs, everybody.')]],
+  'hobbs.gone': [[kid("He's still mowing.", 0.4)]],
+  free: [[kid('It said FREE.', 0.3), mom('Not like that.', 0.3)]],
+  gantry: [[gran('Last exit, it says.'), mom("We'll take the next one.", 0.4)]],
+  hop: [[kid('AGAIN.', 0.2)], [gran('Both hips, dear.', 0.2)]],
+  church: [[mom("There's a church on the left.")]],
+  'church.gone': [[mom('There was a church on the left.', 0.4)]],
+  hendersons: [[mom('Oh no. The Hendersons.')], [mom("It's the Hendersons.", 0.2), kid("Didn't they just"), mom("Don't stare.", 0)], [gran('Oh look. The Hendersons.')]],
+  'hendersons.wave': [[mom('Wave.', 0.1)], [gran('They look well.', 0.2)], [kid('They waved back.', 0.2)]],
+  'hendersons.gone': [[kid('It ate the Hendersons.', 0.3), mom('They did say they were stopping.', 0.4)], [gran('Early to bed, the Hendersons.', 0.3)], [mom('Again.', 0.4)]],
+  need: [[kid('I need to go.'), mom('Now?', 0.2), kid('NOW.', 0.1)]],
+  hears: [[kid('I CAN HEAR YOU.', 0)], [kid('I SAID I CAN HEAR YOU.', 0)], [kid('...', 0)]],
+  back: [[kid('There was no paper.', 0.5)], [kid('It says out of order. It works.', 0.5)]],
+  scenic: [[mom("It's the scenic route.")]],
+  wire: [[kid('It eats the phone line.'), gran("It's hungry, the poor thing.", 0.4)]],
+  pole: [[kid('That one is glowing.', 0)], [mom('Not under the pole.', 0)], [gran('Lights! How nice.', 0)]],
+  // ---- the tower
+  'tip.right': [[all('RIGHT! RIGHT!')], [all('RIGHT!')], [all('OTHER RIGHT!')], [all('RIIIGHT!')]],
+  'tip.left': [[all('LEFT! LEFT!')], [all('LEFT!')], [all('OTHER LEFT!')], [all('LEEEFT!')]],
+  save: [[gran('Well caught.', 0.3)], [mom('Both hands, please.', 0.3)], [kid('Do it again.', 0.3)], [mom('Nobody move.', 0.3)], [gran('That was the lamp.', 0.3), mom('That was all of it.', 0.3)]],
+  'lost.lamp': [[gran('That was a nice lamp.', 0.4)]],
+  'lost.tv': [[gran("I'll say it. It was the good one.", 3.4)]],
+  'lost.gascan': [[kid('We have another one.', 0.3)], [kid("We don't have another one.", 0.3)]],
+  'lost.mattress': [[mom("I'll take the floor.", 0.4)]],
+  'lost.tent': [[kid('Where do we sleep?', 0.3), mom('Outside.', 0.4)]],
+  'lost.toolbox': [[gran('Nobody ever used it.', 0.4)]],
+  'lost.tape': [[mom('Who fixes the tape?', 0.4)]],
+  'lost.water': [[mom('It will rain anyway.', 0.4)]],
+  'lost.snacks': [[kid('NO.', 0.2), gran('Not the egg salad.', 0.4)]],
+  'lost.suitcase': [[mom('Whose was that?', 0.3), gran('Not mine.', 0.4)]],
+  'lost.dogcrate': [[dog('Wuff.')]],
+  'lost.piano': [[gran('It was out of tune.', 0.5)]],
+  'lost.clock': [[kid('What time is it?', 0.3), gran('Now? None.', 0.4)]],
+  'lost.armchair': [[gran('I was going to sit in that.', 0.4)]],
+  'lost.cake': [[mom('Nobody will notice.', 0.3)], [gran('It had raisins.', 0.3)], [kid('There goes the aunts.', 0.3)], [mom('Six is a good number.', 0.3)], [gran('They only wanted a small one.', 0.3)], [kid('Is it still a cake?', 0.3)]],
+  // ---- the storm
+  near: [[gran("It's right behind us, dear.", 0.1)], [kid('I can see its teeth.', 0.1), gran('Those are houses.', 0.4)], [mom('A little faster, dear.', 0.1)]],
+  stands: [[kid('Why are we stopping?')], [mom('It has not stopped.')]],
+  bites: [[gran('Put that back!', 0)], [kid("It's eating the car.", 0)], [mom('Not again.', 0)]],
+  handbag: [[gran('Shame on you!', 0)], [gran('And one for the lamp!', 0)], [gran('Do you want it again?', 0)]],
+  nudge: [[kid("It's pushing us."), mom('Let it.', 0.3)], [gran('How kind.', 0.3)]],
+  kerb: [[mom('That was the pavement.', 0.2)]],
+  field: [[mom('The road is over there.')], [gran('We never went on the grass.')]],
+  heave: [[mom('Everybody push.', 0)], [gran('And lift.', 0)]],
+  sneeze: [[kid('Bless you.', 0.4)]],
+  jump: [[all('AAAAAAAAAH!')]],
+  landed: [[kid('AGAIN.', 0.5)]],
+  over: [[kid('AGAIN! AGAIN!', 0.4), mom('We do not do that.', 0.4)]],
+  // ---- when nothing happens
+  cheese: [[mom('When we get there.')], [mom('When we get there.')], [mom('When we get there.')]],
+  cat: [[kid('Dad, can we get a cat?'), mom('No.', 2.5)]],
+  ears: [[gran("You have your father's ears, dear."), kid('...', 2.5)]],
+  quiet: [
+    [kid('I spy something purple.'), gran("It's the storm, dear.", 0.5)], [mom('This is page two of two.'), kid('Where is page one?', 0.3), mom('Behind us.', 0.4)], [kid('Can I open a window?'), mom('They are open.', 0.4)],
+    [gran('I made egg salad.')], [radio('...sunny, all week, with a chance of kkkrrr')], [kid('The dog wants to drive.'), mom('Not today.', 0.3)], [gran('Who packed the lamp?'), kid('Nobody.', 0.5)],
+    [mom('Nobody lean on the left.')], [kid('How many storms are there?'), mom("One. It's always the same one.", 0.4)], [gran('Is that man following us?')], [radio('...and now the traffic. There is none.')],
+    [mom('We should have called ahead.')], [kid('What do we do when we get there?'), mom('Unpack.', 0.5)], [gran('Lovely light.')], [kid("I'm not touching him. He's touching me.")],
+  ],
+  // ---- there
+  it: [[kid('Is this it?', 1), mom('This is it.', 0.6), gran("It's lovely.", 0.8)]],
+  // ---- the other rounds
+  piano: [[gran('It plays better on the left.')], [mom('Who is playing?'), gran('The road, dear.', 0.4)]],
+  night: [[kid('I can only see lamp.')], [mom('Follow the lamp.')]],
+  wedding: [[mom('They said two o’clock.')], [gran('I never liked the sugar man.')]],
+  home: [[gran('I want a word with it.')]],
+  runs: [[gran('Come here, you.')], [kid("It's looking back.")], [gran('I only want to talk!')]],
+  bonk: [[gran('That was the lamp!', 0)], [gran('That was the oven!', 0)], [gran('The Hendersons!', 0)], [gran('My good TV!', 0)], [gran('And that is for nothing!', 0)], [gran('Now sit.', 0)]],
+  fine: [[gran("I'm fine, dear.", 0.2)]],
+  keep: [[kid('Can we keep it?', 1), mom('Ask your father.', 0.6)]],
+} as const satisfies Record<string, readonly Scene[]>
+export type Cause = keyof typeof SCENES
+/** These cut in; whoever was talking says the rest later. */
+export const URGENT: ReadonlySet<string> = new Set(['tip.right', 'tip.left', 'handbag', 'bites', 'jump', 'pole', 'hears', 'leave', 'sneeze', 'bonk', 'heave'])

@@ -92,12 +92,16 @@ export function stepDrive(r: Trip, s: State, w: World) {
   stepDropped(r, w, s.tick)
   // Off the road and stuck: somebody has to push. One heave, and they are back on it.
   r.idle = Math.abs(c.v) < 9 && !s.input.drive ? r.idle + 1 : 0
-  r.stuck = Math.abs(c.v) < 1.6 && Math.abs(r.off) > 5.5 && !c.air ? r.stuck + 1 : 0
-  if (r.stuck > 100) heave(r, s)
+  if (s.tick % 30 === 0) {
+    const moved = Math.hypot(c.at[0] - r.seen[0], c.at[2] - r.seen[1])
+    r.stuck = Math.abs(r.off) > 17 || (moved < 1.2 && Math.abs(r.off) > 5.5) || (moved < 1.2 && r.storm.mood === 'pushes') ? r.stuck + 1 : 0
+    r.seen = [c.at[0], c.at[2]]
+    if (r.stuck > 3) heave(r, s)
+  }
 }
 
 function heave(r: Trip, s: State) {
-  const c = s.ride as Car, to = beside(r.way + 9, 0, 0.4), t = 1.15
+  const c = s.ride as Car, to = beside(r.way + 9, 0, 0.4), far = Math.hypot(to[0] - c.at[0], to[2] - c.at[2]), t = 1.1 + far / 45
   r.stuck = 0
   const v: V3 = [(to[0] - c.at[0]) / t, (to[1] - c.at[1]) / t + 8 * t, (to[2] - c.at[2]) / t]
   c.at = [c.at[0], c.at[1] + 0.3, c.at[2]]

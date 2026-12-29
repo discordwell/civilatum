@@ -8,7 +8,7 @@ import { dustbin, GANTRY, gantry, gantrySolid, letterbox } from '../../places/ex
 import { LAMP } from '../../places/exit/luggage'
 import { CARTON } from '../../ride/things'
 import { STUFF, type LooseKind, type Place, type Prop, type Site } from '../../types'
-import { asphalt, bridge, kerbs, lines, strip } from './road'
+import { asphalt, bridge, kerbs, lines, rails, strip } from './road'
 import { at as wayAt, beside, FROM, GAP, LONG } from './way'
 
 const start = wayAt(0)
@@ -23,6 +23,8 @@ export const NEIGHBOURS = [
 const HOUSES: readonly (readonly [way: number, side: number, off: number, paint: number])[] = [
   [38, 1, 19, 1], [44, -1, 20, 2], [84, 1, 20, 3], [92, -1, 21, 4], [138, 1, 21, 2], [146, -1, 19, 0], [198, -1, 20, 1], [206, 1, 20, 4], [262, 1, 21, 3], [256, -1, 20, 2], [312, 1, 21, 0], [316, -1, 22, 4],
 ]
+/** Mr. Hobbs mows his lawn. That is all, for ever. */
+export const HOBBS = 112
 /** Where the boxes stand that he gives away, and where the gantry spans the road. */
 export const CARTONS = 170
 export const GANTRY_AT = 236
@@ -140,6 +142,7 @@ export const street: Place = {
     site.draw(lines, { seen: 260 })
     site.draw((s) => kerbs(s, drives), { solid: true, seen: 260 })
     site.draw(bridge, { solid: true, seen: 500 })
+    site.draw(rails, { solid: true, seen: 400 })
     site.draw((s) => { for (const [w, side] of drives) strip(s, w - 2.4, w + 2.4, side * 5, side * 17.2, 0.04, hex(0xcfc3c4), 0) }, { seen: 260 })
     yield
     HOUSES.forEach(([w, side, off, paint], i) => lawn(site, w, side, off, paint, i))
@@ -172,8 +175,8 @@ export const street: Place = {
       site.loose(CARTON, p[0], p[2], { y: p[1] + 0.02 + CARTON.half[1] * (1 + 2 * row), abs: true, yaw: wayAt(CARTONS).yaw + (site.dice() - 0.5) * 0.08 })
     }
     // A red car that somebody left at the kerb.
-    for (const [w, side] of [[62, 1], [120, -1], [228, 1]] as const) {
-      const p = beside(w, side * 3.9)
+    for (const [w, side] of [[66, 1], [118, -1], [222, 1]] as const) {
+      const p = beside(w, side * 7.1)
       site.draw((s) => boxCar(s, turned([p[0], p[1], p[2]], wayAt(w).yaw + (side < 0 ? Math.PI : 0))), { solid: true, seen: 260 })
     }
     const g = beside(GANTRY_AT, 0)

@@ -13,16 +13,16 @@ const deep = hex(0x35245c), dark = hex(0x46307a)
 
 const unit = (c: RGB, n = 9): Sink => {
   const s = new Sink()
-  puff(s, turned([0, 0, 0], 0), [1, 1, 1], c, n, STUFF.cloud, 5)
+  puff(s, turned([0, 0, 0], 0), [1, 1, 1], c, n, STUFF.cloud, 6)
   return s
 }
-const LAYERS = [deep, dark, CLOUD.base, mix3(CLOUD.base, CLOUD.light, 0.5), CLOUD.light].map((c) => unit(c))
+const LAYERS = [deep, dark, CLOUD.base, mix3(CLOUD.base, CLOUD.light, 0.5), CLOUD.light].map((c, i) => unit(c, i < 2 ? 12 : 11))
 /** From the front that has gone by to the top of the wall: each row of puffs lower and farther out than the one behind it. */
 const ROWS = [
   { back: 26, y: 74, r: 24, apart: 30, c: 0, turn: 0.05 }, { back: 17, y: 54, r: 21, apart: 27, c: 1, turn: -0.07 }, { back: 9, y: 34, r: 18, apart: 23, c: 2, turn: 0.09 },
   { back: 3, y: 17, r: 14, apart: 18, c: 3, turn: -0.12 }, { back: -3, y: 4.5, r: 9.5, apart: 12.5, c: 4, turn: 0.16 },
 ] as const
-const HALF = 200
+const HALF = 300
 
 /** `x`: where it stands; `z`: what it looks at. */
 export function wall(s: Sink, x: number, z: number, tick: number, pose: StormPose, near = 1) {
@@ -34,7 +34,8 @@ export function wall(s: Sink, x: number, z: number, tick: number, pose: StormPos
       const slide = (((t * 14 * row.turn * (j + 1)) % row.apart) + row.apart) % row.apart
       const zz = -HALF + i * row.apart + slide + Math.sin(i * 5.3 + j) * row.apart * 0.2
       const big = row.r * (0.86 + 0.3 * Math.abs(Math.sin(i * 2.7 + j * 1.3))) * (1 + 0.05 * swell)
-      const bow = ((zz - z) / 130) ** 2 * 16
+      // Its two ends come round one like arms.
+      const off = Math.abs(zz - z), bow = off < 110 ? (off / 110) ** 2 * 9 : 9 - ((off - 110) / 60) ** 2 * 26
       stamp(s, LAYERS[row.c]!, at(turned([x - row.back - bow, row.y + swell * 1.6 + Math.sin(i * 3.1 + j) * row.r * 0.22, zz], 0), [0, 0, 0], i, t * row.turn), [big, big * 0.92, big])
     }
   }
@@ -77,6 +78,11 @@ export function head(s: Sink, wallAt: V3, tail: Frame, reach: number, pose: Stor
 export function faces(r: Trip, tick: number): { far: StormPose; near: StormPose } {
   const { mood, since, hits } = r.storm, t = (tick - since) / 60
   const chew = 0.5 + 0.5 * Math.sin(tick * 0.16)
+  if (r.jump || (r.sneezed && !r.landed)) {
+    const sneeze = r.sneezed ? (tick - r.sneezed) / 60 : 9
+    const pose: StormPose = sneeze < 0.8 ? { full: 1, open: [0, 0], look: [0, 0], mouth: sneeze < 0.5 ? 0.2 : 1, brow: 1, bubble: 0 } : { full: 0.8, open: [1, 1], look: [0, 0], mouth: 1, brow: -1, bubble: 0 }
+    return { far: pose, near: pose }
+  }
   const far: StormPose = { full: 0.3 + 0.3 * chew, open: [0.62, 0.62], look: [Math.sin(tick / 90) * 0.3, -0.35], mouth: 0.55 + 0.35 * chew, brow: -0.7, bubble: 0 }
   if (mood === 'bites') {
     // It remembers the handbag: the second time it looks at it first.

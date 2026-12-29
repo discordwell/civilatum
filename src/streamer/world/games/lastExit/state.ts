@@ -2,6 +2,7 @@
 import type { Input } from '../../types'
 import type { Boot } from './boot'
 import type { Storm } from './storm'
+import type { Talk } from './talk'
 import type { Tower } from './tower'
 import type { V3 } from '../../types'
 
@@ -36,8 +37,9 @@ export interface Trip {
   up: { tick: number; id: string } | null
   /** Grandma's handbag: the tick she swung it. */
   bag: number
-  /** Ticks it has stood off the road and not got on. */
+  /** Half seconds it has been off the road and got nowhere; and where it was half a second ago. */
   stuck: number
+  seen: [x: number, z: number]
   /** Ticks in which nobody has touched W and it hardly moves. */
   idle: number
   /** The filling station: how fast they came, and that it is behind them. */
@@ -47,4 +49,12 @@ export interface Trip {
   sneezed: number
   jump: { tick: number; flips: number; from: number; dir: number } | null
   landed: number
+  talk: Talk
+  /** How far along the road they have said something about it. */
+  told: number
+  /** The tick he last looked at the cheese in the mirror; and the one at which nobody said anything about the cat. */
+  glance: number
+  /** Keys he has found in the packing. */
+  used: { moved: boolean; turned: boolean }
+  sad: number
 }

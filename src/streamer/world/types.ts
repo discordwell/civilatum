@@ -583,8 +583,8 @@ export interface Game<R = unknown> {
   linger?: number
   /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
   eye?(r: R, s: State, w: World, eye: Eye): Eye | null
-  /** Its light and its style now, over the map's. */
-  look?(r: R, s: State, w: World): Look | null
+  /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */
+  look?(r: R, s: State, w: World, wide?: number): Look | null
   /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. */
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */

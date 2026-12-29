@@ -66,6 +66,13 @@ function Stage({ w }: { w: World }) {
         for (let i = 0; i < n; i++) tick(game.bot(trip(), run.current, w))
         draw()
       },
+      /** The bot plays until he is so far along the road, or something is true. */
+      until(way: number | ((r: Trip, s: State) => boolean), most = 20000) {
+        setStill(true)
+        for (let i = 0; i < most && !(typeof way === 'number' ? trip().phase !== 'pack' && trip().phase !== 'out' && trip().way >= way : way(trip(), run.current)); i++) tick(game.bot(trip(), run.current, w))
+        draw()
+        return `${trip().phase} at ${trip().way.toFixed(0)}, tick ${run.current.tick}`
+      },
       key(k: string) { game.key?.(trip(), k, run.current, w) },
       look(e: Eye | null) { seen.current = e; draw() },
       state: () => run.current, trip, draw, w, begin,
@@ -106,7 +113,7 @@ function Stage({ w }: { w: World }) {
   const press = (key: string) => game.key?.(trip(), key, run.current, w)
   const { Over } = game
   return <div className="world-stage" style={{ width: width || undefined, height: height || undefined }}>
-    <WorldView world={w} frame={frame} eye={eye} look={(s) => ({ style: game.style, ...game.look?.(trip(), s, w), face })} still={still} lever={lever}
+    <WorldView world={w} frame={frame} eye={eye} look={(s, wide) => ({ style: game.style, ...game.look?.(trip(), s, w, wide), face })} still={still} lever={lever}
       more={(sink, s, shot) => game.draw?.(trip(), sink, s, w, shot)} him={(sink, s, shot) => game.him!(trip(), sink, s, w, shot)}>
       {(s: State, shot: Shot) => Over && <Over r={trip()} s={s} w={w} shot={shot} press={press} />}
     </WorldView>

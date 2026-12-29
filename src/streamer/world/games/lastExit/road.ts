@@ -73,6 +73,17 @@ export function bridge(s: Sink) {
   }
 }
 
+/** Up the cliff there is a rail on both sides: posts, and a board in red and white that has been hit before. */
+export function rails(s: Sink) {
+  for (let w = FROM.climb + 44, i = 0; w < FROM.nothing + 8; w += 3, i++) for (const k of [-1, 1]) {
+    const out = k * (HALF + 1.1), a = beside(w, out, 0.62), b = beside(w + 3, out, 0.62)
+    const f = turned([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + Math.sin(i * 7.1) * 0.05, (a[2] + b[2]) / 2], Math.atan2(a[2] - b[2], b[0] - a[0]), Math.sin(i * 3.7) * 0.07, Math.asin((b[1] - a[1]) / 3.1))
+    const long = Math.hypot(b[0] - a[0], b[2] - a[2]) / 2
+    block(s, f, [long + 0.05, 0.26, 0.07], i % 2 ? red : white, 0.03)
+    if (i % 2) box(s, turned(beside(w, out + 0.14 * k, 0.2), at(w).yaw), [0.09, 0.75, 0.09], hex(0x6b4a52))
+  }
+}
+
 /** The lip of the canyon: nobody has finished the bridge. */
 export function lip(s: Sink) {
   for (let w = GAP.from - 14; w < GAP.from; w += 1.5) for (const k of [-1, 1]) {

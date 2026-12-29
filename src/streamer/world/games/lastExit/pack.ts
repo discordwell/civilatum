@@ -46,8 +46,14 @@ export function stepPack(r: Trip, s: State, input: Input): boolean {
   r.held = [lean && lean === Math.sign(keys.lean) ? r.held[0] + 1 : 0, drive && drive === Math.sign(keys.drive) ? r.held[1] + 1 : 0]
   const goes = (key: number, was: number, held: number) => (key && (key !== Math.sign(was) || (held >= AGAIN.first && (held - AGAIN.first) % AGAIN.then === 0)) ? key : 0)
   const [dx, dy] = [goes(lean, keys.lean, r.held[0]), goes(drive, keys.drive, r.held[1])]
-  if (dx || dy) shift(b, dx, dy)
-  if (input.squeak && !keys.squeak) turn(b)
+  if (dx || dy) {
+    shift(b, dx, dy)
+    r.used.moved = true
+  }
+  if (input.squeak && !keys.squeak) {
+    turn(b)
+    r.used.turned = true
+  }
   if (input.jump && !keys.jump) put(r, s)
   const t = (s.tick - r.since) / 60
   if (t > CLOCK && b.hand && (s.tick - r.since) % 7 === 0) {

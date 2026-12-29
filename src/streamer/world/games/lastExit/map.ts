@@ -74,6 +74,19 @@ export const LIGHT = {
   end: { top: [0.9, 0.92, 0.95], low: [0.98, 0.95, 0.87], sun: [0.3, 1, 0.25], glow: [1.1, 1.06, 0.98], shade: [0.74, 0.74, 0.88], haze: [70, 300], clouds: 0, rain: 0 },
 } satisfies Record<string, Weather>
 
+type Air = Weather
+const blend = (a: Air, b: Air, u: number): Air => {
+  const v = (p: readonly number[], q: readonly number[]) => p.map((x, i) => mix(x, q[i]!, u)) as unknown as Air['top']
+  return { top: v(a.top, b.top), low: v(a.low, b.low), sun: v(a.sun, b.sun), glow: v(a.glow, b.glow), shade: v(a.shade, b.shade), haze: [mix(a.haze[0], b.haze[0], u), mix(a.haze[1], b.haze[1], u)],
+    clouds: mix(a.clouds, b.clouds, u), rain: mix(a.rain, b.rain, u) }
+}
+/** The light so far along the road; `there`: seconds since they came down beyond the canyon. */
+export function light(way: number, there = -1): Weather {
+  const evening = blend(LIGHT.street, LIGHT.desert, rise(FROM.bridge - 40, FROM.desert + 90, way))
+  const late = blend(evening, LIGHT.nothing, rise(FROM.climb + 250, FROM.nothing + 90, way))
+  return there < 0 ? late : blend(late, LIGHT.end, rise(0, 2.2, there))
+}
+
 export const exitMap: MapDef = {
   id: 'lastExit', half: 640, cell: 4, sea: null, land, paint, weather: LIGHT.desert, places: [street, desert, nothing],
   start: { at: [DRIVE.x, at(0).y, DRIVE.z], yaw: DRIVE.yaw },

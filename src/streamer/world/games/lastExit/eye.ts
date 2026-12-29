@@ -3,6 +3,7 @@ import { add, atIn, cross, len, mix3, mul, sub, unit } from '../../../deadwatch/
 import { clamp, mix, wrap } from '../../../roll/math'
 import type { Car, Eye, State, V3, World } from '../../types'
 import type { Trip } from './state'
+import { WAIT } from './trip'
 import { frameOf } from '../../ride/cars'
 import { tall } from './tower'
 import { at } from './way'
@@ -29,8 +30,23 @@ function packEye(r: Trip, s: State): Eye {
   return { at: atIn(f, [-10.4 - u * 1.12, 3.7 + u * 0.42, 2.3 + u * 0.3]), aim: atIn(f, [-3.4, 2.75 + u * 0.46, 1.9 + u * 0.22]), up: [0, 1, 0], wide: WIDE }
 }
 
+/** Standing at the filling station one sees from in front who is waiting behind them. */
+function waitEye(r: Trip, s: State): Eye {
+  const f = frameOf(s.ride as Car), t = (s.tick - r.since) / 60
+  const slow = t * 0.16
+  return { at: atIn(f, [13.5 - slow, 3.6 + slow * 0.4, 8.4]), aim: atIn(f, [-6, 5.4, 1.2]), up: [0, 1, 0], wide: 0.98 }
+}
+/** The jump from in front: five faces, the luggage hanging in the air, behind them nothing but a mouth. */
+function jumpEye(r: Trip, s: State): Eye {
+  const c = s.ride as Car, high = tall(r.tower), f = dir(c.yaw), t = (s.tick - r.jump!.tick) / 60
+  const side: V3 = [-f[2], 0, f[0]], far = 12.5 + high * 0.9
+  return { at: add(add(add(c.at, f, far - t * 1.2), side, 5.2), [0, 1, 0], 0.4 + high * 0.16), aim: add(add(c.at, side, -1.6), [0, 1, 0], 3.1 + high * 0.42), up: [0, 1, 0], wide: 0.92 }
+}
+
 export function tripEye(r: Trip, s: State, w: World): Eye {
   if (r.phase === 'pack') return packEye(r, s)
+  if (r.phase === 'wait' && s.tick - r.since > WAIT.cut * 60 && s.tick - r.since < WAIT.uncut * 60) return waitEye(r, s)
+  if (r.jump && s.tick - r.jump.tick > 5) return jumpEye(r, s)
   const c = s.ride as Car
   let m = cams.get(r)
   const dt = m ? Math.min(20, Math.max(0, (s.tick - m.tick) * DT)) : 0
