@@ -1,4 +1,4 @@
-import { add, atIn, dice, hex, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { atIn, box, cross, dice, hex, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { clamp } from '../../roll/math'
 import { lathe, puff } from '../../roll/props/kit'
 import type { Car, State } from '../types'
@@ -13,11 +13,9 @@ const SPARK: readonly RGB[] = [smoke, hex(0xff8a1f), hex(0xfffbe8)]
 const FLAT = 3
 
 /** One spark: a splinter along the way it flies. */
-function spark(s: Sink, at: V3, v: V3, size: number, c: RGB) {
-  const l = Math.hypot(...v) || 1
-  const d = mul(v, (size * 2.6) / l)
-  const side: V3 = [-d[2] * 0.22, size * 0.5, d[0] * 0.22]
-  s.quad(add(at, d), add(at, side), add(at, d, -1), add(at, side, -1), [0, 1, 0], c, FLAT)
+function spark(s: Sink, o: V3, v: V3, size: number, c: RGB) {
+  const x = unit(v), z = unit(cross(x, [0, 1, 0.01]))
+  box(s, { o, x, y: cross(z, x), z }, [size * 3.2, size * 0.62, size * 0.62], c, FLAT)
 }
 
 /** Sparks that begin at a point: thrown back and up, and falling. */
@@ -26,9 +24,9 @@ function shower(s: Sink, tick: number, from: V3, back: V3, n: number, c: RGB, si
     const life = 11 + dice(i + odd) * 7, born = tick / life + i / n
     const age = born % 1, round = Math.floor(born) * 13 + i * 7 + odd
     const [a, b, e] = [dice(round), dice(round + 1), dice(round + 2)]
-    const v: V3 = [back[0] * (3 + 5 * a) - back[2] * (b - 0.5) * 5, 2 + 4 * e, back[2] * (3 + 5 * a) + back[0] * (b - 0.5) * 5]
+    const v: V3 = [back[0] * (4 + 8 * a) - back[2] * (b - 0.5) * 9, 2 + 5 * e, back[2] * (4 + 8 * a) + back[0] * (b - 0.5) * 9]
     const t = (age * life) / 60
-    spark(s, [from[0] + v[0] * t, from[1] + 0.08 + Math.max(0, v[1] * t - 14 * t * t), from[2] + v[2] * t], v, size * (1 - age * 0.7), c)
+    spark(s, [from[0] + v[0] * t, from[1] + 0.08 + Math.max(0, v[1] * t - 14 * t * t), from[2] + v[2] * t], [v[0], v[1] - 28 * t, v[2]], size * (1 - age * 0.8), c)
   }
 }
 function puffs(s: Sink, tick: number, from: V3, back: V3, n: number, big: number, odd: number) {
@@ -51,8 +49,8 @@ export function carFx(s: Sink, st: State, c: Car) {
   if (c.drift && !c.air) {
     const got = slideOf(c)
     for (const i of [2, 3]) {
-      puffs(s, t, foot(i), back, 5, 0.5, i * 31)
-      if (got) shower(s, t, foot(i), back, 9 + got * 4, SPARK[got], 0.1 + 0.04 * got, i * 17)
+      puffs(s, t, foot(i), back, 4, got ? 0.3 : 0.5, i * 31)
+      if (got) shower(s, t, foot(i), back, 9 + got * 4, SPARK[got], 0.09 + 0.035 * got, i * 17)
     }
   }
   if (c.lost.length && !c.air && fast > 1) for (const z of [-0.5, 0.5]) shower(s, t, atIn(f, [k.wheels[2][0] * 0.6, 0.2, z]), back, 10, SPARK[1], 0.12, z * 40)
