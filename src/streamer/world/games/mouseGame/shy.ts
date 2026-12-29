@@ -64,7 +64,9 @@ export function drawShy(k: Sink, g: Shy, s: State): void {
   const u = clamp((s.tick - g.left) / g.long)
   const land = s.tick - g.left - g.long
   const born = s.tick - g.born
-  const pop = g.born && born < 16 ? 1 + 0.35 * Math.exp(-born * 0.25) * Math.cos(born * 0.6) : 1
+  // Far off it is larger than it is: it is what he is looking for.
+  const seen = 1 + 1.3 * clamp((far - 34) / 60)
+  const pop = seen * (g.born && born < 16 ? 1 + 0.35 * Math.exp(-born * 0.25) * Math.cos(born * 0.6) : 1)
   const squash = g.faint ? 0.25 * Math.exp(-Math.max(0, s.tick - g.faint - 22) * 0.12) * (s.tick - g.faint > 22 ? 1 : 0) : u < 1 ? -0.3 * Math.sin(u * Math.PI) : 0.42 * Math.exp(-land * 0.16) * Math.cos(land * 0.42)
   // On the spot it hops a little, up and down; the nearer he is the less.
   const calm = u >= 1 && !g.faint && land > 20 ? Math.abs(Math.sin((s.tick + g.born) * 0.09)) * 0.5 * clamp((far - 9) / 14) : 0

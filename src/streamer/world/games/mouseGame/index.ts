@@ -45,7 +45,7 @@ export const mouseGame: Game<Rules> = {
   input(r, s, _w, input) {
     if (!r.began) return wakes(input) ? input : {}
     // It is won, and the window asks. Whoever still holds W does not roll out of the picture.
-    if (r.won) return { squeak: input.squeak }
+    if (r.won || roundOf(r)?.shows?.(r, s)) return { squeak: input.squeak }
     if (r.car && r.car.scene !== 'over') return deleting.driven(r.car, s, input)
     return before(r.odd, s, r.kind === 'delete' ? course.keys(s, input) : input)
   },
@@ -75,13 +75,13 @@ export const mouseGame: Game<Rules> = {
   },
   hero: (r, sink, s, w, shot) => oddly.him(r.odd, sink, s, w, shot),
   bot,
-  goal: (r) => ({ have: r.greens.filter((g) => g.faint).length, need: r.need, done: !!r.won, unit: r.need === 1 ? 'green thing' : 'green things' }),
+  goal: (r) => ({ ...roundOf(r)?.goal?.(r) ?? { have: r.greens.filter((g) => g.faint).length, need: r.need, unit: r.need === 1 ? 'green thing' : 'green things' }, done: !!r.won }),
   eye(r, s, w, own, shape = 16 / 9) {
     const { start } = w.map
     const title = r.car ? behindCar(start, shape) : behindHim(start, shape)
     if (!r.began) return breathing(title, s.tick)
     if (r.car && s.tick - r.began < STAYS) return over(title, own, (s.tick - r.began) / STAYS)
-    const mine = deleting.eye(r, s, own, shape) ?? roundOf(r)?.eye?.(r, s, own) ?? null
+    const mine = deleting.eye(r, s, own, shape) ?? roundOf(r)?.eye?.(r, s, own, shape) ?? null
     return saving.eye(r, s, mine ?? own, shape) ?? mine ?? oddly.eye(r.odd, s, own)
   },
   look: (r, s) => roundOf(r)?.look?.(r, s) ?? { style: 'grey' },

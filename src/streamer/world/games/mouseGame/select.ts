@@ -4,11 +4,14 @@ import { slab, TOP } from '../../places/plate/ground'
 import { gone, marked } from '../../places/plate/pointer'
 import type { Actor, Body, State } from '../../types'
 import { follow, sendTo, tk } from './arrow'
+import { framed } from '../../places/plate/framed'
 import { coloured } from './colour'
+import { over } from './first'
 import { MID } from './plan'
 import type { Round } from './round'
 import type { Rules } from './rules'
-import { shy, stepShy } from './shy'
+import { shy, stepShy, type Shy } from './shy'
+import { movingWindow, popped } from './window'
 
 // Round three, Select: a way three tiles wide and eleven long, over nothing. The arrow pulls a frame over one of them, over two, over
 // three. A moment later they are not there. One way is always free.
@@ -49,6 +52,14 @@ export const tilesActor: Actor<Tiles> = {
 }
 let tile: Sink | null = null
 
+/** Ticks it flies from one end to the other, and how long one looks on from the side; so high; and so often he has to get there. */
+const LEAP = { long: 100, shown: 146, high: 46 }, TIMES = 3
+/** Ticks since it leapt to the other end, or null once that has been seen. */
+function leapt(g: Shy, s: State): number | null {
+  const t = s.tick - g.left
+  return g.ways.length < TIMES - 1 && t <= LEAP.shown ? t : null
+}
+
 interface Picking {
   /** The tiles in the frame now, and since when. */
   picked: number[]
@@ -88,12 +99,20 @@ export const select: Round = {
     const was = g.left
     if (stepShy(g, s, 7.5)) r.won = s.tick
     // All the way over there: that is a leap.
-    if (g.left !== was && g.left === s.tick) Object.assign(g, { long: 84, high: 26 })
+    if (g.left !== was && g.left === s.tick) Object.assign(g, { long: LEAP.long, high: LEAP.high })
     const back = g.to[0] < 0 && g.left > 0
     // Whoever has gone down with one comes down again where there is one.
     if (col < 0) s.safe = { at: [X0 - 5, TOP, MID], yaw: 0, sure: true }
     else if (col < LONG) s.safe = { at: middle(col, m.free[Math.min(col, LONG - 1)]), yaw: back ? Math.PI : 0, sure: true }
     else s.safe = { at: [X0 + LONG * SIDE + 3, TOP, MID], yaw: back ? Math.PI : 0, sure: true }
+    // One sees where it goes; and when one is back with him he stands turned that way. A stranger thought the cube was broken (2026-12-29).
+    if (leapt(g, s) !== null && !s.fall) {
+      s.ride.v *= 0.9
+      const off = (back ? Math.PI : 0) - s.ride.yaw
+      s.ride.yaw += Math.atan2(Math.sin(off), Math.cos(off)) * 0.07
+      Object.assign(m, { picked: [], next: s.tick + 45 })
+      return
+    }
     if (r.won || !r.began || at[0] < X0 - 22) return
     const a = r.arrow
     if (!a.shown) {
@@ -112,8 +131,18 @@ export const select: Round = {
     if (m.picked.length) sendTo(a, s, 0.22)
     else m.next = s.tick + 20
   },
+  shows: (r, s) => leapt(r.greens[0], s) !== null,
+  goal: (r) => ({ have: TIMES - 1 - r.greens[0].ways.length + (r.won ? 1 : 0), need: TIMES, unit: 'green things' }),
+  eye(r, s, own, shape) {
+    const t = leapt(r.greens[0], s)
+    if (t === null) return null
+    // From the side: both ends of the way, and it flies over the window from one to the other.
+    return over(own, framed({ at: [15, TOP + 27, MID + 118], aim: [15, TOP + 17, MID], up: [0, 1, 0], wide: 0.71 }, shape), Math.min(t / 14, (LEAP.shown - t) / 24))
+  },
   draw(r, sink, s) {
     const m = mine(r)
+    const t = leapt(r.greens[0], s)
+    if (t !== null) movingWindow(sink, turned([0, TOP + 21, MID - 14], 0), 'Moving itself...', `${TIMES - 1 - r.greens[0].ways.length} of ${TIMES}`, t / LEAP.long, popped(t / 60), 6.4)
     if (!m.picked.length) return
     const u = clamp((s.tick - m.since) / 22 - 0.35)
     if (u <= 0) return
