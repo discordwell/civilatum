@@ -11,18 +11,26 @@ import type { Trip } from './state'
 /** Behind the front come so many metres of grey, then so many in which the squares fall, and then the wall: close by, and as it is on the road. */
 export const depth = (deep: number) => ({ grey: mix(7, 45, deep), drops: mix(8, 20, deep), wall: mix(27, 79, deep) })
 /** Beside what its face stands: it looks at them past the canopy, and else over their shoulders. */
-export const faceAt = (r: Trip, me: V3): number => (r.phase === 'wait' ? me[2] + 27 : me[2] * 0.7)
+export const faceAt = (r: Trip, me: V3): number => (r.phase === 'wait' ? me[2] + 19 : r.sneezed || r.jump ? me[2] : me[2] * 0.7)
 
 /** Nothing of the storm is ever eaten by it, and nothing of it pales. */
 function asCloud(s: Sink, from: number) {
-  for (let i = from + 9; i < s.n; i += FLOATS) if (s.data[i] !== STUFF.flat && s.data[i] !== STUFF.gloss) s.data[i] = STUFF.cloud
+  for (let i = from + 9; i < s.n; i += FLOATS) s.data[i] = s.data[i] === STUFF.flat ? STUFF.cloudlit : STUFF.cloud
 }
 
 /** `x`: where the front of the wall stands; `wire`: the end of what it sucks in. */
-export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V3) {
+export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V3, ahead?: number) {
+  // The bug stormAhead: it stands on the road before them and looks this way.
+  if (ahead !== undefined) {
+    const from = s.n
+    stormWall(s, turned([ahead + 22, -2, me[2]], Math.PI), { target: [me[0], me[1] + 3, me[2]], chase: 0.5 + 0.5 * Math.sin(tick / 60), time: tick / 60 })
+    return asCloud(s, from)
+  }
   const from = s.n, z = faceAt(r, me), t = tick / 60
   const pose: Pose = { ...mood(r, tick), time: t, chase: 0.5 + 0.5 * Math.sin(t * 0.9), target: [me[0], me[1] + 5, me[2]], wire, flash: flash(tick) }
-  stormWall(s, turned([x - 24, -2, z], 0), pose)
+  // It ducks to look under the canopy; at the canyon it stands up.
+  const lift = r.phase === 'wait' ? -7 * ease((tick - r.since) / 60 - 0.4) : r.jump ? 9 : 0
+  stormWall(s, turned([x - 24, -2 + lift, z], 0), pose)
   // Beyond the last bank its two arms come round one.
   for (const k of [-1, 1]) for (let i = 0; i < 6; i++) {
     const w = Math.sin(t * 0.5 + i * 2 + k), a = i / 5
@@ -70,7 +78,7 @@ export function head(s: Sink, r: Trip, wallAt: V3, tail: Frame, tick: number): V
   const shut = m === 'hit' ? 1 : 0
   const k = 0.115, f = turned(to, Math.atan2(-tail.x[2], tail.x[0]) + aside, 0, m === 'hit' ? 0.4 * Math.sin(Math.min(1, t * 3) * Math.PI) : 0)
   // The back of its head.
-  for (const [x, y, z, q] of [[-2.6, 3.6, 0, 3.4], [-1.6, 3, 3, 2.7], [-1.6, 3, -3, 2.7], [-1.4, 5.4, 0, 2.6]] as const)
+  for (const [x, y, z, q] of [[-2.4, 3.4, 0, 3.7], [-1.3, 2.9, 2.9, 2.9], [-1.3, 2.9, -2.9, 2.9], [-1.3, 5, 0, 2.9], [-0.9, 5.4, 2, 1.9], [-0.9, 5.4, -2, 1.9]] as const)
     puff(s, turned([0, 1, 2].map((e) => f.o[e]! + f.x[e]! * x + f.y[e]! * y + f.z[e]! * z) as unknown as V3, x + z), [q, q * 0.94, q], CLOUD.base, 11, 0, 6)
   const start = s.n
   const { mouth } = stormWall(s, { ...f, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, { shut, glare: wary ? -1 : 0, suck: m === 'pushes' ? 0.9 : 0, time: tick / 60 })
@@ -78,7 +86,7 @@ export function head(s: Sink, r: Trip, wallAt: V3, tail: Frame, tick: number): V
   const d = s.data
   let j = start
   for (let i = start; i < s.n; i += FLOATS * 3) {
-    if ([0, 1, 2].every((c) => Math.abs(d[i + c * FLOATS + 2]!) > 40 || d[i + c * FLOATS + 1]! > 58 || d[i + c * FLOATS]! < -14)) continue
+    if ([0, 1, 2].some((c) => Math.abs(d[i + c * FLOATS + 2]!) > 43 || d[i + c * FLOATS + 1]! > 60 || d[i + c * FLOATS]! < -17)) continue
     for (let c = 0; c < 3; c++) {
       const a = i + c * FLOATS, b = j + c * FLOATS
       const [x, y, z, nx, ny, nz] = [d[a]! * k, d[a + 1]! * k, d[a + 2]! * k, d[a + 3]!, d[a + 4]!, d[a + 5]!]

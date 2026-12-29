@@ -1,16 +1,15 @@
 // The packing: he stands on a pile of books behind the boot with the next thing over his head. Space shoves it in.
 import { clamp, ease, mix } from '../../../roll/math'
-import { create as climb } from '../../../roll/engine'
-import { figure, headOf } from '../../../roll/mouse'
 import { pair, standing, type Pose } from '../../../roll/pose'
-import { atIn, box, hex, mul, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, box, hex, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, gold, red, tau, teal, violet, white } from '../../../roll/props/kit'
 import { mom } from '../../cast'
-import { boxed, CELL, thing, THINGS, type ThingId } from '../../places/exit/luggage'
+import { mouse } from '../../hero/mouse'
+import { boxed, CELL, type ThingId } from '../../places/exit/luggage'
 import { say } from '../../ride'
 import type { Input, State } from '../../types'
+import { good, setDown } from './goods'
 import { cellsOf, fits, shift, shove, turn, type Boot } from './boot'
-import { glasses } from './folk'
 import type { Trip } from './state'
 import type { Tower } from './tower'
 import { BOOT, wholeCheese } from './wagon'
@@ -21,7 +20,7 @@ const AGAIN = { first: 16, then: 8 }
 
 /** A thing goes on top; the lamp always goes on the very top, whenever it comes. Nobody decided that. */
 export function pile(t: Tower, id: string) {
-  const { size, weight } = THINGS[id as ThingId], one = { id, tall: size[1], weight }
+  const { size, weight } = good(id), one = { id, tall: size[1], weight }
   const lamp = t.up.at(-1)?.id === 'lamp' ? t.up.pop()! : null
   t.up.push(one)
   if (lamp) t.up.push(lamp)
@@ -35,8 +34,8 @@ function put(r: Trip, s: State) {
     pile(r.tower, id)
     r.up = { tick: s.tick, id }
     r.tower.leanV += Math.sin(r.tower.up.length * 5) * 22
-    say(s, 'flump', 1, s.ride.at, THINGS[id as ThingId].weight / 5, id)
-  } else say(s, what === 'in' ? 'clunk' : 'nope', 1, s.ride.at, THINGS[id as ThingId].weight / 5, id)
+    say(s, 'flump', 1, s.ride.at, good(id).weight / 5, id)
+  } else say(s, what === 'in' ? 'clunk' : 'nope', 1, s.ride.at, good(id).weight / 5, id)
 }
 
 /** One tick of it. True when everything is in the car. */
@@ -65,7 +64,6 @@ export function stepPack(r: Trip, s: State, input: Input): boolean {
 
 // ---- what one sees of it
 
-const nobody = climb()
 const COVERS = [teal, red, blue, gold, violet, hex(0x1dc471)]
 
 /** The middle of the foot of `w` by `h` cells of the boot, as a frame that faces whoever looks in; `out` metres towards him. */
@@ -92,7 +90,8 @@ export function bootful(s: Sink, body: Frame, b: Boot, tick: number, cheese = tr
 }
 
 /** Him on his books with the thing over his head, its place in the boot, and Mom with the next one. */
-export function packing(s: Sink, body: Frame, foot: Frame, r: Trip, tick: number, roof: Frame) {
+export function packing(s: Sink, body: Frame, foot: Frame, r: Trip, st: State, roof: Frame) {
+  const { tick } = st
   const { hand, left } = r.boot
   const last = r.boot.packed.at(-1), since = tick - (r.up && (!last || r.up.tick > last.tick) ? r.up.tick : (last?.tick ?? -999))
   // His shove: both feet in the air.
@@ -110,17 +109,14 @@ export function packing(s: Sink, body: Frame, foot: Frame, r: Trip, tick: number
     box(s, f, [0.4, (top / books) * 0.47, 0.5], COVERS[i % 6]!)
     box(s, at(f, [0.02, 0, 0]), [0.4, (top / books) * 0.33, 0.51], white)
   }
-  const strain = hand ? THINGS[hand.id as ThingId].weight / 4 : 0
+  const strain = hand ? good(hand.id).weight / 4 : 0
   const wobble = Math.sin(tick * 0.19) * 0.09 * strain
   const f = at(foot, [BOOT.x - 1.95 + kick * 0.55, top + kick * 0.5, side * 0.94], 0)
-  const k = 0.82
   const p: Pose = { ...standing(), yaw: 0, hips: 0, turn: 0, nod: 0.42, up: 0.54 - 0.1 * strain, coil: 0.14 * strain, side: wobble,
     hands: pair(0.24, 0.98, 0.5), arms: 1.05, feet: kick ? [[0.7 * kick, 0.3 + 0.3 * kick, -0.24], [0.7 * kick, 0.3 + 0.3 * kick, 0.24]] : pair(0.08, 0.078, 0.28),
     toes: [kick, kick], wide: strain * 0.8, mouth: tick - (hand?.no ?? -99) < 24 ? 0.4 : 0.1 * strain, ears: 0, curl: 1, wag: 0.5 }
   if (!hand) Object.assign(p, { hands: pair(0.4, 0.05, 0.45), nod: 0.1 })
-  nobody.tick = tick
-  figure(s, { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, p, nobody)
-  glasses(s, headOf({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, p))
+  mouse(s, st, f, p, 1)
   if (hand) {
     const id = hand.id as ThingId
     if (hand.roof) {
@@ -128,7 +124,7 @@ export function packing(s: Sink, body: Frame, foot: Frame, r: Trip, tick: number
       const g = at(roof, [-0.3 + wobble, r.tower.up.reduce((sum, l) => sum + l.tall, 0) + 0.9 + Math.sin(tick * 0.09) * 0.08, wobble * 2], wobble)
       const u = ease(fresh), from = held(body, 2.6, 2.4, 1, 1, false, 1.5)
       const o: V3 = [mix(from.o[0], g.o[0], u), mix(from.o[1], g.o[1], u) + Math.sin(u * Math.PI) * 0.6, mix(from.o[2], g.o[2], u)]
-      stamp(s, thing(id, id === 'lamp' ? 1 : undefined), { ...g, o })
+      setDown(s, id, { ...g, o })
     } else {
       const g = held(body, hand.x, hand.y, w, h, hand.turned, 1.35 + (1 - ease(fresh)) * 0.5)
       boxed(s, at(g, [shake * 0.6, (1 - ease(fresh)) * -0.7, 0], 0, 0, wobble * 0.6), id, 1.4)
@@ -140,16 +136,16 @@ export function packing(s: Sink, body: Frame, foot: Frame, r: Trip, tick: number
   mom(s, m, { look: 0.35, wave: left.length ? 0.72 : 0.1, point: left.length ? 0.86 : 0.1, talk: 0 })
   const next = left[0]
   if (next) {
-    const [nw, nh] = THINGS[next as ThingId].cells
+    const [nw, nh] = good(next).cells
     const big = Math.min(1, 2.2 / Math.max(nw, nh))
     const g = at(foot, [BOOT.x - 1.75, 1.42, -2.85], -tau / 4 - 0.4, 0, 0)
     boxed(s, { o: g.o, x: mul(g.x, big), y: mul(g.y, big), z: mul(g.z, big) }, next as ThingId, 1)
   }
   // The rest stands on the lawn.
   left.slice(1).forEach((id, i) => {
-    const { size } = THINGS[id as ThingId]
+    const { size } = good(id)
     const g = atIn(foot, [BOOT.x - 0.4 + 2.6 * i, 0, -5.2 - (i % 2) * 0.8 - size[2] / 2])
-    stamp(s, thing(id as ThingId, id === 'lamp' ? 1 : undefined), turned([g[0], g[1], g[2]], Math.PI - 0.6 + (i % 3) * 0.3))
+    setDown(s, id, turned([g[0], g[1], g[2]], Math.PI - 0.6 + (i % 3) * 0.3))
   })
 }
 

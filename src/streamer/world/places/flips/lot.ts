@@ -43,28 +43,26 @@ export function deck(site: Site): void {
     slab(s, x0, x1, y + 0.85, y + 1.12, z0, z0 + 0.3, C.red)
   }, { solid: true, floor: 'metal' })
 
-  site.draw((s) => {
-    const [n, long] = [20, UP.z0 - UP.z1]
-    const m = high / long
-    const l = Math.hypot(1, m)
-    const st: Stop[] = Array.from({ length: n + 1 }, (_, i) => ({ o: [(UP.x0 + UP.x1) / 2, F + (high * i) / n, UP.z0 - (long * i) / n], up: [0, 1 / l, m / l], right: [1, 0, 0] }))
-    way(s, st, { half: (UP.x1 - UP.x0) / 2, down: F - 0.2 })
-    arrows(s, st, [4, 10, 16], 1.3, 0.6)
-  }, { solid: true, floor: 'wood' })
+  const [n, long] = [20, UP.z0 - UP.z1]
+  const m = high / long
+  const l = Math.hypot(1, m)
+  const up: Stop[] = Array.from({ length: n + 1 }, (_, i) => ({ o: [(UP.x0 + UP.x1) / 2, F + (high * i) / n, UP.z0 - (long * i) / n], up: [0, 1 / l, m / l], right: [1, 0, 0] }))
+  site.draw((s) => way(s, up, { half: (UP.x1 - UP.x0) / 2, down: F - 0.2 }), { solid: true, floor: 'wood' })
+  // Paint is not solid: a wheel would trip over it.
+  site.draw((s) => arrows(s, up, [4, 10, 16], 1.3, 0.6))
 
-  for (const z of [DOWN.line, DOWN.loop]) site.draw((s) => {
-    const st = straight(DOWN.x0, DOWN.x1, z, 18, slide)
-    way(s, st, { half: DOWN.half, down: F - 0.2 })
-    arrows(s, st, [6, 10, 14], 2, 1)
-  }, { solid: true, floor: 'wood' })
+  for (const z of [DOWN.line, DOWN.loop]) {
+    // Finely cut: at a coarse kink the cheese would lose the ground.
+    const st = straight(DOWN.x0, DOWN.x1, z, 40, slide)
+    site.draw((s) => way(s, st, { half: DOWN.half, down: F - 0.2, step: 2 }), { solid: true, floor: 'wood' })
+    site.draw((s) => arrows(s, st, [15, 23, 31], 2, 2.2))
+  }
 }
 
 export function ramp(site: Site): void {
   const st = straight(RAMP.x0, RAMP.x1, RAMP.z, 16, kick)
-  site.draw((s) => {
-    way(s, st, { half: RAMP.half, down: F - 0.2, lip: true })
-    arrows(s, st, [4, 8, 12], 2, 1.1)
-  }, { solid: true, floor: 'wood' })
+  site.draw((s) => way(s, st, { half: RAMP.half, down: F - 0.2, lip: true }), { solid: true, floor: 'wood' })
+  site.draw((s) => arrows(s, st, [4, 8, 12], 2, 1.1))
 }
 
 // ---- the loop
@@ -88,7 +86,7 @@ const round = ((): { points: V3[]; ups: V3[] } => {
 })()
 /** Who is fast enough is carried round. Who is not rolls up a little way and back out again. */
 export const LOOPS: readonly Rail[] = [
-  { id: 'flips.loop', kind: 'loop', reach: 2.4, speed: 11.5, push: 15, ...round },
+  { id: 'flips.loop', kind: 'loop', reach: 2.4, speed: 10, push: 15, ...round },
   { id: 'flips.loop.slow', kind: 'loop', reach: 2.4, speed: 2, ...round },
 ]
 

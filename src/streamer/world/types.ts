@@ -1,4 +1,5 @@
 import type { ComponentType, FC } from 'react'
+import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
@@ -30,8 +31,8 @@ export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
   grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
   studs: 31, leaves: 32, glow: 33, fur: 34,
-  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. */
-  cloud: 35,
+  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
+  cloud: 35, cloudlit: 36,
 } as const
 
 /** The light and the air of a place. */
@@ -65,6 +66,9 @@ export interface Place {
   land?(x: number, z: number, y: number): number
   /** What the ground is here; null leaves the island's. `steep`: metres up for a metre along. */
   paint?(x: number, z: number, y: number, steep: number): Paint | null
+  /** Whose colour the ground has here, where it is not the place's own: it is a grey plan as long as that one is. The Heap is made of the
+   * others (places/heap). */
+  layer?(x: number, z: number, y: number): PlaceId | null
   /** Roads of its own: the builder smooths them, digs them in and paints them. */
   roads?: readonly Road[]
   /** It is only between these heights (`under`). Left out: at every height. */
@@ -76,7 +80,7 @@ export interface Place {
   build(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
    * By places/heap, whose top is the climb of roll/. */
-  Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look }>
+  Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }>
   covers?(s: State): boolean
   /** What is to be heard here, over the game's own wish. noise/ */
   hear?(s: State): Sounds | null
@@ -172,6 +176,8 @@ export interface Put {
   size?: number
   /** Multiplies its colours. */
   tint?: RGB
+  /** Another place than its own: it is a grey plan as long as that one is. */
+  of?: PlaceId
 }
 /** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. */
 export interface Still { solid?: boolean | 'only'; floor?: Floor; seen?: number }
@@ -241,7 +247,13 @@ export interface Rail {
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
-export interface Air { id: string; at: V3; half: V3; blow(t: number, seed: number): V3 }
+export interface Air {
+  id: string
+  at: V3
+  half: V3
+  /** Metres a second at `t` seconds, at a point in the box: a front that comes is seen in the grass before it is felt. */
+  blow(t: number, seed: number, p: V3): V3
+}
 /** A river or a pond. The sea is the map's own. */
 export interface Water {
   id: string

@@ -62,7 +62,7 @@ export function posts(site: Pick<Site, 'land'>): readonly Post[] {
   return out.map(({ x, z, s }, i): Post => {
     const [a, b] = [out[Math.max(0, i - 1)]!, out[Math.min(MANY - 1, i + 1)]!]
     const dock = dockY(z)
-    const onRail = dock !== null && s < ON.platform + 1.5 && s > ON.foot - 1
+    const onRail = dock !== null && s < ON.platform + 1.5 && z < DOCK.rails
     const size = sizeOf(i) * (onRail ? 0.72 : 1)
     const y = dock === null || s < ON.foot - 1 ? site.land(x, z) + (Math.abs(WAY.near(x, z).off) < 1.6 && s < ON.sand ? 0.1 : 0) : dock + (onRail ? DOCK.rail + 0.06 : 0)
     return { at: [x, y, z], yaw: Math.atan2(a.z - b.z, b.x - a.x), size: Math.max(0.4, size), note: noteOf(i), s }

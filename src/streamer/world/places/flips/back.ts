@@ -5,6 +5,7 @@ import type { Actor, Car, State, V3, Wheel } from '../../types'
 import type { BoxState } from './box'
 import { givesAt } from './canvas'
 import { edge, F, LIP, LOT, RIM } from './plan'
+import type { SkyCarState } from './sky-car'
 
 // What the lot itself does. Over the rim and out: never. It throws one up and back in, and on the way up the car turns round, so
 // that whoever just holds W comes down facing the lot. And its floor throws the cheese back as well: a drop is three landings.
@@ -44,7 +45,7 @@ export const rimGuard: Actor<RimState> = {
     if (s.fall || s.rail || s.held) return void (me.up = null)
     const [x, y, z] = r.at
     const e = edge(x, z)
-    if (r.kind === 'wheel' && fell > BACK.from && r.air === 0 && e < LIP) {
+    if (r.kind === 'wheel' && fell > BACK.from && r.air === 0 && e < LIP && !(s.cast['flips.car'] as SkyCarState | undefined)?.on) {
       const box = s.cast['flips.box'] as BoxState | undefined
       const heavy = s.hats.includes('anvil') ? 0.67 : 1
       r.lean *= BACK.tips

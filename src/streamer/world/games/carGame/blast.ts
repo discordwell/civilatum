@@ -1,6 +1,6 @@
 import { dice } from '../../../deadwatch/ending/mesh'
 import { spun } from '../../ride/loose'
-import type { Car, State, V3, World } from '../../types'
+import type { State, V3, World } from '../../types'
 import { PLATE } from './lanes'
 
 // What becomes of a wall when he drives into it. It does not give way as boxes would, it goes off: for half a second each box
@@ -15,10 +15,10 @@ const WAY = { half: 4.6, soon: 0.5 }
 
 export interface Blast { tick: number; at: V3; yaw: number; v: number; who: number[] }
 
-/** All that still stands in one row with what he has just hit. */
-export function blastOf(w: World, s: State, c: Car, first: number): Blast {
+/** All that still stands in one row with what has just been hit, by somebody who came to `at0` along `yaw`. */
+export function blastOf(w: World, s: State, at0: V3, yaw: number, v: number, first: number): Blast {
   const from = w.loose[first]!.at
-  const [cy, sy] = [Math.cos(c.yaw), Math.sin(c.yaw)]
+  const [cy, sy] = [Math.cos(yaw), Math.sin(yaw)]
   const moved = new Map(s.loose.map((l) => [l.i, l]))
   const who: number[] = []
   w.loose.forEach(({ at }, i) => {
@@ -29,7 +29,7 @@ export function blastOf(w: World, s: State, c: Car, first: number): Blast {
     who.push(i)
     if (!old) s.loose.push({ i, at, q: w.loose[i]!.q, v: [0, 0, 0], w: [0, 0, 0], quiet: 0 })
   })
-  return { tick: s.tick, at: c.at, yaw: c.yaw, v: Math.min(18, Math.max(9, Math.abs(c.v))), who }
+  return { tick: s.tick, at: at0, yaw, v: Math.min(18, Math.max(9, v)), who }
 }
 
 /** Up over him, on before him, and to the sides like two doors: how one box begins, and how it turns. */
@@ -48,6 +48,27 @@ function push(w: World, s: State, b: Blast, i: number): { v: V3; turn: V3 } {
   const out = side * (free * (high > 2.5 ? 0.35 : 0.85) * (0.8 + 0.4 * e) + 1 + 3 * f)
   const spin = big ? 4 : 9
   return { v: [cy * on + sy * out, up, -sy * on + cy * out], turn: [(q - 0.5) * 2 * spin, (e - 0.5) * 2 * spin, (p - 0.5) * 2 * spin] }
+}
+
+/**
+ * Nothing that flies comes between him and the eye behind him: cardboard makes room. `him` is his head, `ahead` the way he goes.
+ * The eye is where ride/careye.ts has it, about nine metres back and round to his right.
+ */
+export function makeWay(w: World, s: State, him: V3, ahead: V3): void {
+  const eye: V3 = [him[0] - ahead[0] * 10.5 - ahead[2] * 3.2, him[1] + 2, him[2] - ahead[2] * 10.5 + ahead[0] * 3.2]
+  const to = [him[0] - eye[0], him[1] - eye[1], him[2] - eye[2]], long = to[0]! ** 2 + to[1]! ** 2 + to[2]! ** 2
+  for (const l of s.loose) {
+    if (l.quiet > 0 || l.at[1] < PLATE.top + 1) continue
+    const d = [l.at[0] - eye[0], l.at[1] - eye[1], l.at[2] - eye[2]]
+    const u = Math.max(-0.15, Math.min(0.85, (d[0]! * to[0]! + d[1]! * to[1]! + d[2]! * to[2]!) / long))
+    const off = [0, 1, 2].map((k) => d[k]! - to[k]! * u), far = Math.hypot(...off)
+    const room = 1.7 + w.loose[l.i]!.kind.half[2] * 1.25
+    if (far > room) continue
+    const k = (room - far) * 0.5
+    // Up if it is over the line, down if under it, and always outwards.
+    l.at = [0, 1, 2].map((n) => l.at[n]! + (off[n]! / (far || 1)) * k * 0.7) as unknown as V3
+    l.v = [0, 1, 2].map((n) => l.v[n]! + (off[n]! / (far || 1)) * k * 7) as unknown as V3
+  }
 }
 
 /** One tick of all that is on its curve. False when it is over. */
