@@ -437,7 +437,10 @@ export type Moment =
   | { kind: 'nearMiss'; t: number; weight: number }
   | { kind: 'emptyBaseplate'; t: number; weight: number }
   /** The mouse fell this far. */
-  | { kind: 'fall'; t: number; metres: number; weight: number }
+  /** `act`: which act of the way up the mountain has thrown him off (world/places/heap/way/). */
+  | { kind: 'fall'; t: number; metres: number; weight: number; act?: string }
+  /** He comes into one of them for the first time in this playtest. */
+  | { kind: 'act'; t: number; act: string; weight: number }
   /** It wobbled, and did not fall. */
   | { kind: 'save'; t: number; weight: number }
   /** A jump on the thunk of the missing wedge: it flies. */

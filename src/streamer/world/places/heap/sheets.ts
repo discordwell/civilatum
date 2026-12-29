@@ -90,9 +90,13 @@ export function sheets(site: Site): [number, number, number][] {
   find(site, 'teapot', -15, 78, { y: 16.9 + 1.9, abs: true })
 
   // The shelf beside the wide way: whoever is shot up here from the lot comes down on nine mattresses.
-  beds(site, 63, -22.8, [[-3, -6.4, 0, 0.7], [2, -5.6, 0, 0.2], [6.4, -3.6, 0, -0.1], [-2, -1.6, 0, 0.3], [2.6, -0.6, 0.1, 0.1], [6.6, 0.8, 0, 0.2], [1.2, 3.6, 0, -0.2], [5.4, 4.6, 0, 0.05], [2.6, -1, 1.2, 0.7]])
+  // Three of them, those beside the road, have whoever is blown off it there (way/catchers.ts).
+  beds(site, 63, -22.8, [[2, -5.6, 0, 0.2], [6.4, -3.6, 0, -0.1], [2.6, -0.6, 0.1, 0.1], [6.6, 0.8, 0, 0.2], [5.4, 4.6, 0, 0.05], [2.6, -1, 1.2, 0.7]])
   return [[x, z, 5], ...spots.map(({ at }): [number, number, number] => [at[0], at[2], 5])]
 }
+
+/** The three mattresses of the shelf that lie beside the road: east and south of its middle, how high, how turned. */
+export const NEXT: readonly (readonly [number, number, number, number])[] = [[-3, -6.4, 0, 0.7], [-2, -1.6, 0, 0.3], [1.2, 3.6, 0, -0.2]]
 
 /** 8.8 by 6.8 metres of squared paper on the ground, still full of creases. x to the right as one reads, z down. */
 function draw(s: Sink, text: string, seed: number): void {

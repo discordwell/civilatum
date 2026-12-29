@@ -18,7 +18,7 @@
 // hands (a ticket and the money were there, the hands were not), stop (money stopped a terminal), short (stopped, or
 // money kept the player out of Fast), busy (every terminal at work), play (a playtest ran). `late` is the share money was
 // short in the last third of those days. left: money in hand at the end, in days of the run's income. broke: mornings with
-// under a ball's price; dry: mornings that could not start one job.
+// under a ball's price; all built: stream days until the last point was in; dry: mornings that could not start one job.
 import { spawn } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
@@ -67,6 +67,7 @@ interface Row {
   won: boolean
   at: number // stream days to publishing: 12.5 is midway through day 13
   day: number
+  built: number // stream days until the last point was in: the rest is testing
   income: number
   tokens: number
   left: number
@@ -95,7 +96,7 @@ function play(name: string, seed: number): Row {
   const s = from ? fixtureState(from, seed) : createGame(seed)
   const bot = makeBot(profile, seed)
   const cap = Number(process.env.DAYS ?? 60)
-  const row: Row = { profile: name, seed, won: false, at: 0, day: 0, income: 0, tokens: 0, left: 0, build: noLimits(), late: noLimits(), days: 0, broke: 0, dry: 0, dead: 0, refused: 0, prompts: 0, floor: null, money: [], fans: [], by: [] }
+  const row: Row = { profile: name, seed, won: false, at: 0, day: 0, built: 0, income: 0, tokens: 0, left: 0, build: noLimits(), late: noLimits(), days: 0, broke: 0, dry: 0, dead: 0, refused: 0, prompts: 0, floor: null, money: [], fans: [], by: [] }
   const byDay: { day: number; l: Limits }[] = []
   let earned = 0
   while (s.clock.phase !== 'won' && row.days < cap) {
@@ -111,6 +112,7 @@ function play(name: string, seed: number): Row {
       for (const e of x.outbox) if (e.type === 'agents/refused' && e.cost !== undefined) row.refused++
       x.outbox.length = 0
       tickLimits(l, x, bot.coder, 0.1)
+      if (row.built === 0 && x.build.points >= TOTAL_POINTS) row.built = x.clock.day - 1 + x.clock.sec / CLOCK.liveSec
       player?.turn?.(x, profile, bot)
       if (faces) reactions(x, bot, name === 'beginner' ? 4 : 2)
     })
@@ -148,8 +150,8 @@ const late = (d: number): boolean => d >= CLOCK.lateFrom
 
 function table(rows: Row[]): void {
   console.log(`critical audience ${Math.round(criticalFans())} fans of ${AUDIENCE.startFans}; early by ${CLOCK.earlyBy}, late from ${CLOCK.lateFrom}; ${TOTAL_POINTS} points`)
-  console.log('| profile | runs | publishes (range) | early / on time / late | income a day | tokens a day | left, days | hands / stop / short / busy / play | short late | prompts | refused | broke / dry | dead |')
-  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+  console.log('| profile | runs | publishes (range) | all built | early / on time / late | income a day | tokens a day | left, days | hands / stop / short / busy / play | short late | prompts | refused | broke / dry | dead |')
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
   for (const name of [...new Set(rows.map((r) => r.profile))]) {
     const rs = rows.filter((r) => r.profile === name)
     const days = rs.map((r) => (r.won ? r.day : Infinity))
@@ -164,6 +166,7 @@ function table(rows: Row[]): void {
       name,
       rs.length,
       `d${mean(rs.map((r) => r.day)).toFixed(1)} (${Math.min(...days)}-${Math.max(...days)})`,
+      mean(rs.filter((r) => r.built > 0).map((r) => r.built)).toFixed(1),
       `${days.filter(early).length} / ${days.filter((d) => !early(d) && !late(d)).length} / ${days.filter(late).length}`,
       k(mean(rs.map((r) => r.income))),
       k(mean(rs.map((r) => r.tokens))),

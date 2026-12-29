@@ -7,11 +7,13 @@ import {
   PLAYTEST_CHAT,
   PLAYTEST_MOMENT_CHAT as TEST,
   STREAM_MOMENT_CHAT as STREAM,
+  WAY_CHAT,
 } from '../../../content/chat'
 import { TRUST_CHAT, UNASKED_BUG_CHAT } from '../../../content/allowed'
 import type { BurstCue, MomentChat } from '../../../content/chat'
 import type { BugId } from '../../../builds'
 import { BUILDS, buildOfTier } from '../../../builds'
+import type { ActId } from '../../../world/places/heap/way/acts'
 import type { GameState } from '../../types'
 import type { AudienceEvent, MomentKind } from '../audience/types'
 import { knowsBugs } from '../build'
@@ -88,10 +90,13 @@ const MOMENT: Record<MomentKind, Answer> = {
   },
   nearMiss: row(TEST.nearMiss),
   emptyBaseplate: row(PLAYTEST_CHAT.baseplate.goal),
+  act: (_, m) => row(WAY_CHAT[m.about as ActId].comes),
   fall: (s, m) => {
     const c = s.chat
     const now = s.clock.sec
     c.falls++
+    // Something soft has thrown him back already: chat has a word for that and goes on with him.
+    if (m.about) return row(WAY_CHAT[m.about as ActId].falls)
     const metres = m.n ?? 0
     const sec = metres < CHAT.fall.small ? CHAT.stumbleSec : CHAT.holdSec
     c.hold = { what: 'fall', at: now, until: now + sec, metres }

@@ -4,6 +4,7 @@ import { heightAt } from '../../solid'
 import type { Actor, Site, State, V3, Way, World } from '../../types'
 import { BALL, crumpled, flat, meets, onTrack, rolled, trackOf, type Pressed, type Track } from './ball'
 import { knocked, ready, summit } from './beetle'
+import { gateOf } from './gate'
 import { bear } from './shape'
 
 // Somebody up in the sky throws paper at the basket, and nearly always misses. The mountain is what missed.
@@ -91,7 +92,8 @@ const actor: Actor<Thrown> = {
       const kind: Kind = me.n % 8 === 5 ? 'in' : ready(s) ? 'beetle' : 'gully'
       me.ball = { kind, tick: s.tick, to: summit(w) }
       me.n++
-      me.next = s.tick + EVERY
+      // In 1.0 they come more often.
+      me.next = s.tick + (gateOf(s)?.shut ? EVERY : EVERY * 0.7)
     }
     called(me, s)
     if (!me.ball) return

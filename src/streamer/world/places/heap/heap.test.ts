@@ -8,9 +8,11 @@ import { heightAt } from '../../solid'
 import type { Input, State, V3 } from '../../types'
 import { climbOf, TOP } from './gate'
 import type { Sheets } from './sheets'
+import { ACTS, refereeOf } from './way/acts'
+import { climbs } from './way/hands'
+import { locate } from './way/route'
 
-// Two ways over the mountain on which everybody else counts: the game (its goal is the button), the autopilot, and whoever has
-// only one finger.
+// The ways over the mountain on which everybody else counts: the game (its goal is the button), and the autopilot.
 
 const w = buildNow(MAPS.island!)
 const run = (s: State, input: Input, until: (s: State) => boolean, seconds: number): number => {
@@ -20,15 +22,33 @@ const run = (s: State, input: Input, until: (s: State) => boolean, seconds: numb
 }
 
 describe('the Heap', () => {
-  it('is climbed by whoever holds W and nothing else; his hats wait at the gate, and S brings him out to them', () => {
+  it('is climbed by whoever leans against what comes; his hats wait at the gate, and S brings him out to them', () => {
     const s = create(w, { seed: 3, ride: 'wheel', at: { at: [0, 4, 172], yaw: Math.PI / 2 }, found: ['fish', 'duck'] })
-    expect(run(s, { drive: 1 }, (q) => climbOf(q) !== null, 90)).toBeLessThan(80)
+    while (!climbOf(s) && s.tick < 90 * 60) step(w, s, climbs(s) ?? { drive: 1 })
+    expect(climbOf(s)).not.toBeNull()
     expect(s.hats).toEqual([])
     expect(JSON.parse(JSON.stringify(s))).toEqual(s)
     run(s, { drive: -1 }, (q) => climbOf(q) === null, 20)
     run(s, {}, (q) => q.hats.length > 1, 5)
     expect(s.hats.slice(0, 2)).toEqual(['fish', 'duck'])
     expect(s.held ?? null).toBeNull()
+  })
+
+  // The owner's wish for the whole game: "You'll have to set it up so the challenge is balancing." (user, 2026-12-29)
+  it('is not climbed with W alone; whoever goes over an edge rolls again within four and a half seconds, where that act begins', () => {
+    const s = create(w, { seed: 5, ride: 'wheel', at: { at: [0, 4, 172], yaw: Math.PI / 2 } })
+    let [since, thrown] = [0, 0]
+    while (s.tick < 100 * 60) {
+      step(w, s, { drive: 1 })
+      const me = refereeOf(s)
+      if (me?.off && !since) [since, thrown] = [s.tick, thrown + 1]
+      if (!since || me?.off) continue
+      expect((s.tick - since) / 60).toBeLessThan(4.5)
+      expect(Math.abs(locate(s.ride.at)!.d - ACTS[me!.act]!.from)).toBeLessThan(4)
+      since = 0
+    }
+    expect(thrown).toBeGreaterThan(4)
+    expect(s.ride.at[1]).toBeLessThan(39)
   })
 
   it('lets whoever has fallen in to the hamster out through the flap with W alone, and never loses him from the picture', () => {
