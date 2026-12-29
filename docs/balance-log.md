@@ -30,6 +30,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   34, 31, 46 (12 of it the sunset) and 40 s; `(definitely)` is for under 31, 28, 43 and 36 s. All of its seven bugs leave it winnable, at most 9 s later.
 - **What happened**:
 
+## 2026-12-29: cone rally on the island: holding up the race is work, and a fall downhill is shorter
+
+- **What**: a duck that honks at whoever stands on the zebra makes him trot on, by 1 m/s and 0.22 more for each that waits, every 50 ticks (`places/rally/zebra.ts` `startled`).
+  A cheese that rolls off alone downhill leans over after 1.8 s, was 3 (`ride/fall.ts` `hill`), and stays on the ground on its way.
+- **Why**: one could let go of all keys and win the traffic light; a crooked landing behind the gap cost 5.5 s.
+- **Expect**: a tap on S now and then. Whoever does nothing has rolled off the zebra before all five are there.
+- **Measured**: hands off he is off the zebra after 19 to 24 s, the light turns green after 28; with a few taps it is his after 29 s, nobody fell. A fall after the gap takes 3.1 s, was 5.5.
+
 ## 2026-12-28: games with no end, on the open world's engine
 
 - **What**: a playtest of a game on the new engine has no cap (`ENGINE` in `builds/ladder.ts`; none is swapped in yet). A round won makes the next
