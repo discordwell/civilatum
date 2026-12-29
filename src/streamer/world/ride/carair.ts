@@ -4,14 +4,18 @@ import type { Car, V3 } from '../types'
 import { DT, type Felt, type Going, type Road } from './carbody'
 import type { CarSpec } from './cars'
 
+/** Ticks after which a key that is down counts as driving. */
+export const LONG = 28
+
 /**
  * In the air: the keys pressed there flip it and spin it. With none it gets its wheels under it, sooner than it should.
- * A key that was down when it left the ground is still driving, and does nothing until it is let go.
+ * A key that was long down when it left the ground is still driving, and does nothing until it is let go; one pressed just
+ * before the edge is meant for the air.
  */
 export function fly({ f, mid, vel, w }: Going, c: Car, k: CarSpec, road: Road, drive: number, lean: number, g: number) {
-  if (Math.sign(drive) !== c.kept[0]) c.kept[0] = 0
-  if (Math.sign(lean) !== c.kept[1]) c.kept[1] = 0
-  const flip = c.kept[0] ? 0 : drive, twirl = c.kept[1] ? lean * 0.3 : lean
+  if (Math.sign(drive) !== Math.sign(c.held[0])) c.held[0] = 0
+  if (Math.sign(lean) !== Math.sign(c.held[1])) c.held[1] = 0
+  const flip = Math.abs(c.held[0]) > LONG ? 0 : drive, twirl = Math.abs(c.held[1]) > LONG ? lean * 0.3 : lean
   const soon = (rate: number) => 1 - Math.exp(-DT * rate)
   w[1] += (-twirl * k.twirl - w[1]) * soon(7)
 
@@ -67,6 +71,6 @@ export function flop(b: Going, c: Car, k: CarSpec, g: number, drive: number, lea
   w[0] = (side * Math.acos(clamp(f.y[1], -1, 1))) / (((2 * up) / g) * 0.8)
   c.over = 0
   c.air = 7
-  c.kept = [Math.sign(drive), Math.sign(lean)]
+  c.held = [Math.sign(drive) * 99, Math.sign(lean) * 99]
   felt.flopped = true
 }

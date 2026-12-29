@@ -383,8 +383,8 @@ export interface Car {
   push: number
   /** Ticks it has lain on its roof or its side, or hung on an edge. */
   over: number
-  /** The keys that were down when it left the ground: they steer on, and do not flip it. */
-  kept: [drive: number, lean: number]
+  /** How long W or S, A or D have been down, in ticks, below 0 for S and A. One that was long down when it left the ground steers on, and does not flip it. */
+  held: [drive: number, lean: number]
   /** How far it has flipped and spun since it left the ground, in radians: back over and to the left count up. */
   trick: [flip: number, twirl: number]
   /** The ox's: at 0 he stands still and looks at you. */

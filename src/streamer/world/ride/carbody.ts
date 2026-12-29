@@ -2,7 +2,7 @@ import { add, atIn, cross, dirIn, dot, len, mul, sub, unit, type Frame } from '.
 import { clamp, mix, TAU } from '../../roll/math'
 import type { Car, Contact, Floor, Ground, Input, V3 } from '../types'
 import type { Near } from './bodies'
-import { flop, fly } from './carair'
+import { flop, fly, LONG } from './carair'
 import { angles, frameOf, G, REST, specOf, speedOf, type CarSpec } from './cars'
 
 // A car on four springs. The springs carry it, lean it and throw it about, as real ones do. What it does along the
@@ -50,6 +50,7 @@ export interface Felt {
 export interface Going { f: Frame; mid: V3; vel: V3; w: [number, number, number] }
 
 const STILL: V3 = [0, 0, 0]
+const longer = (held: number, key: number) => (key && Math.sign(held) === Math.sign(key) ? held : 0) + Math.sign(key)
 
 /** Turned by `w`, in its own axes, for one tick. */
 function turnedBy(f: Frame, w: V3): Frame {
@@ -83,7 +84,7 @@ export function move(c: Car, input: Input, road: Road): Felt {
     b.mid = add(b.mid, stand.n, Math.max(0, stand.sunk))
     c.air = 0
     c.over = 0
-    c.kept = [Math.sign(drive), Math.sign(lean)]
+    c.held = [longer(c.held[0], drive), longer(c.held[1], lean)]
     if (!felt.landed) c.trick = [0, 0]
   } else {
     c.air++
@@ -202,6 +203,8 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
 
   let a = c.push > 0 && v < top ? DRIFT.kick : 0
   if (drive > 0) a += drive * (v < -0.5 ? k.brake : k.pull * Math.max(-1, 1 - (v / top) ** 2))
+  // Who pulls back on a ramp wants to go over backwards, and not to stop.
+  else if (drive < 0 && ahead[1] > 0.15 && v > 6 && c.held[0] > -LONG) a = 0
   else if (drive < 0) a += drive * (v > 0.5 ? k.brake : k.pull * 0.8 * Math.max(0, 1 + v / (road.back ?? k.back)))
   else a -= Math.sign(v) * Math.min(Math.abs(v) / DT, 0.8 + 0.16 * Math.abs(v))
   if (v > top) a -= (v - top) * 0.7
