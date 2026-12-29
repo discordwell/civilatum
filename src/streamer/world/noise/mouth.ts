@@ -2,8 +2,8 @@ import { rng } from '../../../ui/audio/synth'
 import { add, drive, ends, env, hiss, level, make, pass, RATE, shape, TAU, trimmed, wave } from './dsp'
 import type { Wave } from './dsp'
 
-// A throat, and a mouth in front of it. The throat buzzes or breathes, the mouth is three hollows that ring at their own
-// pitch, and what one takes for a letter is where those three stand and how they move. The bigger the animal, the lower
+// A throat, and a mouth in front of it. The throat buzzes or breathes, the mouth is five hollows that ring at their own
+// pitch, and what one takes for a letter is where the first three stand and how they move. The bigger the animal, the lower
 // they are: `size` 1 is a grown man, a mouse is 1.35 and up.
 
 interface Phone {
@@ -38,18 +38,18 @@ const PHONES = {
   m: { f: [250, 950, 2150], v: 0.42, ms: 80 },
   n: { f: [260, 1600, 2600], v: 0.42, ms: 70 },
   N: { f: [270, 2050, 2700], v: 0.4, ms: 90 },
-  b: { f: [230, 760, 2150], v: 0.16, pop: [0.5, 700], ms: 55 },
-  d: { f: [230, 1750, 2650], v: 0.16, pop: [0.5, 3600], ms: 45 },
-  g: { f: [230, 1950, 2350], v: 0.16, pop: [0.6, 1900], ms: 50 },
-  p: { f: [300, 760, 2150], pop: [1.1, 900], ms: 65 },
-  t: { f: [330, 1750, 2650], pop: [1.1, 4300], ms: 55 },
-  k: { f: [330, 1950, 2350], pop: [1.2, 2100], ms: 60 },
+  b: { f: [230, 760, 2150], v: 0.16, pop: [0.3, 700], ms: 55 },
+  d: { f: [230, 1750, 2650], v: 0.16, pop: [0.22, 3600], ms: 45 },
+  g: { f: [230, 1950, 2350], v: 0.16, pop: [0.3, 1900], ms: 50 },
+  p: { f: [300, 760, 2150], pop: [0.4, 900], ms: 65 },
+  t: { f: [330, 1750, 2650], pop: [0.34, 4300], ms: 55 },
+  k: { f: [330, 1950, 2350], pop: [0.45, 2100], ms: 60 },
   h: { f: [600, 1400, 2500], h: 0.5, ms: 70 },
-  f: { f: [330, 1050, 2200], s: [0.16, 5200, 0.6], ms: 90 },
-  v: { f: [280, 1050, 2200], v: 0.4, s: [0.06, 5000, 0.6], ms: 70 },
-  s: { f: [330, 1750, 2650], s: [0.42, 7200, 1.6], ms: 90 },
-  z: { f: [280, 1750, 2650], v: 0.35, s: [0.2, 6800, 1.6], ms: 80 },
-  S: { f: [330, 1900, 2600], s: [0.5, 3100, 1.3], ms: 110 },
+  f: { f: [330, 1050, 2200], s: [0.09, 5600, 0.9], ms: 90 },
+  v: { f: [280, 1050, 2200], v: 0.4, s: [0.04, 5200, 0.9], ms: 70 },
+  s: { f: [330, 1750, 2650], s: [0.26, 7000, 2.2], ms: 90 },
+  z: { f: [280, 1750, 2650], v: 0.35, s: [0.12, 6800, 2.2], ms: 80 },
+  S: { f: [330, 1900, 2600], s: [0.34, 3000, 2], ms: 110 },
   /** "Brrr": the lips flutter. With and without a voice behind them. */
   B: { f: [360, 820, 2150], v: 1, trill: 1, ms: 240 },
   P: { f: [500, 1300, 2300], h: 0.9, trill: 1, ms: 300 },
@@ -115,7 +115,7 @@ function soften(x: Float32Array, ms: number): Float32Array {
     let sum = 0
     for (let i = -r; i < x.length; i++) {
       sum += y[Math.min(x.length - 1, i + r)]
-      if (i - r - 1 >= -r) sum -= y[Math.max(0, i - r - 1)]
+      if (i > r) sum -= y[i - r - 1]
       if (i >= 0) z[i] = sum / Math.min(2 * r + 1, i + r + 1)
     }
     y = z
@@ -137,7 +137,7 @@ export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breat
   const long = list.reduce((n, p) => n + p.sec, 0) + 0.06
   const n = Math.ceil((long * RATE) / FRAME) + 1
   const track = () => new Float32Array(n)
-  const [f1, f2, f3, buzz, air, gap, trill] = [track(), track(), track(), track(), track(), track(), track()]
+  const [f1, f2, f3, buzz, air, trill] = [track(), track(), track(), track(), track(), track()]
   const out = wave(long)
   let at = 0
   for (const [i, p] of list.entries()) {
@@ -156,7 +156,8 @@ export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breat
     }
     if (p.s) {
       const [g, hz, q] = p.s
-      const w = shape(pass(hiss(p.sec + 0.03, dice), 'band', Math.min(11000, hz * size ** 0.6), q), env(0.02, Math.max(0.005, p.sec - 0.02), 0.035))
+      const f = Math.min(11000, hz * size ** 0.6)
+      const w = shape(pass(pass(hiss(p.sec + 0.03, dice), 'band', f, q), 'high', f * 0.6), env(0.02, Math.max(0.005, p.sec - 0.03), 0.045))
       add(out, w, at, g * 1.5)
     }
     if (p.pop) {
@@ -168,10 +169,9 @@ export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breat
   }
   const [F1, F2, F3] = [soften(f1, 34), soften(f2, 42), soften(f3, 42)]
   const [V, H, T] = [soften(buzz, 14), soften(air, 14), soften(trill, 20)]
-  void gap
   const cord = swing(tight)
-  const mem = new Float32Array(8)
-  let [phase, beat, weak, wild, tr] = [0, 0, 1, 1, 0]
+  const [mem, z1, z2] = [new Float32Array(10), new Float32Array(5), new Float32Array(5)]
+  let [phase, beat, weak, wild, tr, hz, was] = [0, 0, 1, 1, 0, pitch[0][1], 0]
   for (let i = 0; i < out.length; i++) {
     const c = i / FRAME
     const k = Math.min(n - 2, Math.floor(c))
@@ -183,12 +183,15 @@ export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breat
         mem[j] = 2 * r * Math.cos((TAU * Math.min(f, RATE * 0.45)) / RATE)
         mem[j + 1] = -r * r
       }
-      set(0, at(F1) * size, 75 * size + 20)
-      set(2, at(F2) * size, 95 * size + 20)
-      set(4, at(F3) * size, 150 * size)
+      // A high voice has few tones to fill a hollow with: a wider one does not jump out when one of them runs across it.
+      set(0, at(F1) * size, 80 * size + 0.32 * hz)
+      set(2, at(F2) * size, 95 * size + 0.24 * hz)
+      set(4, at(F3) * size, 150 * size + 0.2 * hz)
+      set(6, 3500 * size, 260 * size)
+      set(8, 4600 * size, 380 * size)
     }
     const t = i / RATE
-    const hz = curve(pitch, t / (long - 0.06)) * (shake ? 2 ** ((shake[1] * Math.sin(TAU * shake[0] * t)) / 1200) : 1)
+    hz = curve(pitch, t / (long - 0.06)) * (shake ? 2 ** ((shake[1] * Math.sin(TAU * shake[0] * t)) / 1200) : 1)
     phase += (hz * wild) / RATE
     if (phase >= 1) {
       phase -= 1
@@ -209,22 +212,20 @@ export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breat
       const open = p < 0.42 ? 0.04 : Math.sin((Math.PI * (p - 0.42)) / 0.58) ** 0.6
       src = src * (1 - fl + fl * open) + fl * (dice() * 2 - 1) * (p > 0.42 && p < 0.55 ? 0.22 : 0)
     }
-    // Three hollows, one behind the other.
+    // The hollows, one behind the other.
     let y = src
-    for (let q = 0; q < 3; q++) {
+    for (let q = 0; q < 5; q++) {
       const [a, b] = [mem[q * 2], mem[q * 2 + 1]]
       y = (1 - a - b) * y + a * z1[q] + b * z2[q]
       z2[q] = z1[q]
       z1[q] = y
     }
-    out[i] += y
+    // Out in the open what is high carries further.
+    out[i] += (y - 0.72 * was) * 1.6
+    was = y
   }
-  z1.fill(0)
-  z2.fill(0)
   return ends(out, 0.003, 0.02)
 }
-const z1 = new Float32Array(3)
-const z2 = new Float32Array(3)
 
 // ---- him
 
@@ -234,7 +235,7 @@ type Said = readonly [words: string, throat: Omit<Throat, 'size'> & { size?: num
 
 /** Every noise he makes himself, because nobody else had time to. */
 export const WORDS = {
-  beep: ['b i:115 p _:45 b i:150 p', { pitch: [[0, 560], [1, 545]], tight: 0.8 }, -22],
+  beep: ['b i:125 _:75 b i:170 _:20', { pitch: [[0, 560], [1, 545]], tight: 0.8 }, -22],
   eerk: ['i:90 i:330 E:90 k', { pitch: [[0, 620], [0.25, 830], [0.7, 780], [1, 560]], rough: 0.35, tight: 0.9, shake: [21, 60] }, -22],
   skrrt: ['s:60 k R:300 t', { pitch: [[0, 420], [0.5, 520], [1, 380]], rough: 0.3, tight: 0.7 }, -23],
   tadaa: ['t a:95 d a:560', { pitch: [[0, 330], [0.24, 330], [0.29, 440], [1, 436]], shake: [6, 28], tight: 0.5 }, -20],
