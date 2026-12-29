@@ -13,7 +13,7 @@ import { light } from '../lights'
 import { canAfford, charge, earn, isBroke } from '../money'
 import { handsOnGame } from '../senses'
 import { soundKey } from '../senses/sound'
-import { calledRate, callOpen, claudeWaits, judge, newDuel, noteCall, openShop, shut, teach } from './duel'
+import { callEarly, calledRate, callOpen, claudeWaits, holdChat, judge, newDuel, noteCall, openShop, shut, teach } from './duel'
 import { GACHA } from './tuning'
 
 export { GACHA }
@@ -100,7 +100,8 @@ const SAID: Partial<Record<string, Side>> = { [soundKey('left')]: -1, [soundKey(
 
 /** Left or right, and there it goes. */
 function call(s: GameState, side: Side): void {
-  if (s.clock.phase !== 'live' || s.clock.paused || computerOff(s) || !callOpen(s)) return
+  if (s.clock.phase !== 'live' || s.clock.paused || computerOff(s)) return
+  if (!callOpen(s)) return callEarly(s, side)
   if (drop(s, 1, side)) s.gacha.handAt = s.clock.sec
   noteBroke(s)
 }
@@ -199,10 +200,10 @@ export const gachaSystem: System = {
     s.gacha.handAt = null
     s.gacha.bigWin = null
     s.gacha.best = null
-    Object.assign(s.gacha.duel, { calledAt: null, closedAt: null })
+    Object.assign(s.gacha.duel, { calledAt: null, closedAt: null, endedAt: null, early: null })
     openBets(s)
   },
-  tick(s) {
+  tick(s, dt) {
     const g = s.gacha
     const now = s.clock.sec
     openBets(s)
@@ -212,7 +213,14 @@ export const gachaSystem: System = {
       if (autoSpins(s)) drop(s, 1)
     }
     landBalls(s)
+    const { duel } = g
+    if (duel.early !== null && !g.machine.balls.some((b) => b.call)) {
+      const side = duel.early
+      duel.early = null
+      if (callOpen(s)) call(s, side)
+    }
     noteBroke(s)
+    holdChat(s, dt)
     feed(s)
   },
   handle(s, a) {

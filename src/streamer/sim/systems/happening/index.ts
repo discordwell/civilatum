@@ -14,6 +14,7 @@ import { ceremony, titleUp } from '../build'
 import { alertLine, chatIsCalm, chatIsFree, chatWaits, goesRound, nothingLouder, says } from '../chat'
 import { CLOCK } from '../clock'
 import { bigWinOn } from '../gacha'
+import { onARun } from '../gacha/duel'
 import { writesToday } from '../guests'
 import { letterLies, writesTomorrow } from '../inbox'
 import { SENSES, handsFull, handsOnGame, holdFace, midLine, sayAloud, soundKey } from '../senses'
@@ -142,7 +143,7 @@ const inWave = (s: GameState): boolean => handsFull(s) && handsOnGame(s) === 'de
 const guestMay = (s: GameState): boolean =>
   writesToday(s) || (s.guests.invite === 'sent' && !letterLies(s, T.letterSec, late(s) ? T.letterLateSec : Infinity))
 
-/** Nothing minds: no light, no show, no title, nobody typing, chat not walking out; and it is a good moment, or getting late. */
+/** Nothing minds: no light, no show, no run against Gamblor, no title, nobody typing, chat not walking out; and it is a good moment, or getting late. */
 function breath(s: GameState): boolean {
   const { audience, build, clock, lights } = s
   if (clock.sec > T.lastSec || guestToday(s)) {
@@ -156,6 +157,7 @@ function breath(s: GameState): boolean {
     ceremony(s) === null &&
     lights.on === null &&
     bigWinOn(s) === null &&
+    !onARun(s) &&
     chatIsFree(s) &&
     audience.deadSec === 0 &&
     !audience.inputs.held &&

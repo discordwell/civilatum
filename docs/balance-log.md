@@ -11,6 +11,25 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29, later: a called ball is worth less, and shutting his shop stays worth it
+
+- **What** (`DUEL` in `sim/systems/gacha/duel.ts`, `LIGHTS.free`, `DART` in `gacha/duel/tell.ts`): a called ball counts to chat as 0.45 balls a second (0.65), 0.1 more for each right one from the third on (0.15), and each of those is 0.3 interest at once (0.4). While the shutter is down
+  and for six seconds after, interest does not fall, and the green light that comes with it costs nothing if he makes no face. His eyes dart faster at eight and nine in a row: 0.17, 0.145, 0.12 s a look, the last one 0.36, 0.3, 0.24.
+- **Why**: a tester: callers lived better than Deadwatch in ordinary hands (64 to 73 against 59), and closing him gave 7 points that were gone before the shutter was up. The tester closed him on the first and on the second run, off frozen pictures.
+- **Expect**: whoever only calls lives as he would at Deadwatch; whoever reads him well a little better, and never better than a ball a second. Closing him shows in Interest for a quarter of a minute.
+- **Measured** (`scripts/balance/streamer-duel.ts`, 4 seeds, 5 days on end, talks; interest, and income after what the balls lost):
+
+  | | 40k fans, $100 | 40k fans, $500 | 100k fans, $500 |
+  |---|---|---|---|
+  | Deadwatch, ordinary hands | 60, $33k | 60, $33k | 60, $81k |
+  | a ball a second | 71, $52k | 87, $63k | 83, $157k |
+  | calls, 50 of 100 right | 58, $35k | 72, $53k | 69, $123k |
+  | calls, 70 of 100 right | 62, $41k | 77, $63k | 73, $143k |
+  | calls, 85 of 100 right | 70, $55k | 83, $81k | 80, $176k |
+
+  Silent, at $100: Deadwatch 23, a ball a second 29, calls 21 to 28. A larger bet still lifts every ball above Deadwatch, called or not. How long it takes to close him (4,000 closings each): whoever never misreads him, on the third run at the median, 26 calls and a minute and a half on average, and the first run does it one time
+  in four; who misreads one look in ten, on the sixth, 47 calls; one in five, on the fifteenth, 100 calls, under six minutes.
+
 ## 2026-12-29: Gamblor has a tell
 
 - **What** (`DUEL` in `sim/systems/gacha/duel.ts`, `TELL` in `gacha/engine.ts`): ← and → call the side of the next ball. Gamblor's face is right 6 times in 7, and he shows his teeth, which turns it round, before one ball in three. What a ball pays and how often is dealt as before (0.76 back; 79,920 called balls). To chat calling is worth

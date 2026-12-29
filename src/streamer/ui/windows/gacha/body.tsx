@@ -22,11 +22,12 @@ import './toasts'
 
 const clock = (): number => getState().clock.sec
 
-/** One action, and whether the machine took it: a refused spin (no money, chute full) drops no ball. */
+/** One action, and whether the machine took it: a refused spin (no money, chute full) drops no ball. A call may wait for the last ball to be down. */
 function takes(a: { type: 'gacha/spin'; count: SpinCount } | { type: 'gacha/call'; side: Side }): boolean {
   const before = getState().gacha.machine.nextId
   act(a)
-  return getState().gacha.machine.nextId !== before
+  const { machine, duel } = getState().gacha
+  return machine.nextId !== before || (a.type === 'gacha/call' && duel.early === a.side)
 }
 
 export default function GachaBody({ pane, focused }: BodyProps) {
@@ -63,6 +64,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
         closed: g.duel.closed,
         closedAt: g.duel.closedAt,
         open: callOpen(s) && s.money.balance >= g.bet,
+        early: g.duel.early,
       }}
       onCall={(side) => takes({ type: 'gacha/call', side })}
       arrows={focused && (g.duel.calls < DUEL.arrows || alt)}

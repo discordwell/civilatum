@@ -2,6 +2,8 @@
 import { PIVOT, TIERS } from '../builds'
 import { INBOX_TEXT } from '../content/mail'
 import { OLD_RUN_TEXT } from '../content/screens'
+import { SIGN } from '../gacha/duel/dress'
+import { guiseNow } from '../gacha/duel/scene'
 import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
 import { TOTAL_POINTS } from '../sim/systems/build'
@@ -67,7 +69,7 @@ export function paneTitle(pane: PaneId, s: GameState): { title: string; sub?: st
     case 'chat':
       return { title: 'Chat' }
     case 'gacha':
-      return { title: 'Gacha Gamblor' }
+      return { title: SIGN[guiseNow(s.gacha.duel, s.clock.sec)].join(' ') }
     case 'deadwatch':
       return { title: 'Deadwatch' }
     case 'terminal':
