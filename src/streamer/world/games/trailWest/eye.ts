@@ -17,7 +17,7 @@ const SHED: View = { round: 0.14, far: 15.5, up: 5.8, aim: 3.8, ahead: 4 }
 /** At the bank, where Greg thinks about it and then flies over everybody's heads. */
 const BANK: View = { round: 0.95, far: 16.4, up: 6.4, aim: 5.4, ahead: 2.5 }
 /** And where a herd waits beside him: over their backs, so far that a whole tower grows into the picture. */
-const herd = (n: number): View => ({ round: 1.02, far: 23.5 + 0.4 * n, up: 10.5, aim: 3.4 + 0.42 * TALL * (n - 1), ahead: 1.5 })
+const herd = (n: number): View => ({ round: 1.02, far: 23.5 + 0.55 * n, up: 10.5, aim: 3.6 + 0.66 * TALL * (n - 1), ahead: 1.5 })
 const river = (n: number, close: number): View =>
   ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 2.4 + 0.5 * TALL * n, ahead: 0 })
 /** On the grey plate it goes far back and round to his side, until it is the picture on the box of the game: he is very small there, and there is nothing. */
@@ -36,7 +36,8 @@ export const under = (s: State): boolean => (cams.get(s)?.high ?? WATER) < WATER
 function wanted(r: Run, c: Car, { tick, bugs }: State): View {
   const wades = bugs.includes('riverFloor')
   if (r.now === 'west') return nothing(Math.ceil((r.team.length - 1) / 2) + 1)
-  if (r.now === 'looks' || r.now === 'sits') return r.round.herd ? herd(Math.max(1, r.tower.length)) : BANK
+  // Whoever is on his way up has to fit in too.
+  if (r.now === 'looks' || r.now === 'sits') return r.round.herd ? herd(Math.max(1, r.tower.length + r.oxen.filter((o) => o.where === 'leaps').length)) : BANK
   if (r.now === 'floats' && wades) return FLOOR
   const { bridge, float: { d, round } } = r
   if (bridge && r.now === 'floats' && d > BRIDGE.d - 8 && d < BRIDGE.d + 26) {
@@ -67,7 +68,7 @@ export function eyeOf(r: Run, s: State, w: World, shape = 1.78): Eye {
     const near = (k: number) => 1 - Math.exp(-gone * DT * k)
     m.yaw += wrap(c.yaw - m.yaw) * near(1.8)
     m.at = [mix(m.at[0], goal[0], near(9)), mix(m.at[1], goal[1], near(5)), mix(m.at[2], goal[2], near(9))]
-    const soon = want === SHED || want === GATEWAY ? 2.4 : r.now === 'west' ? 0.9 : want.far < m.far && r.float.round ? 7 : 1.5
+    const soon = want === SHED || want === GATEWAY || r.now === 'sits' ? 2.4 : r.now === 'west' ? 0.9 : want.far < m.far && r.float.round ? 7 : 1.5
     for (const k of ['round', 'far', 'up', 'aim', 'ahead'] as const) m[k] = mix(m[k], want[k], near(soon))
     m.tick = s.tick
   }
