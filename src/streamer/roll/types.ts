@@ -353,6 +353,8 @@ export interface Shot {
    * 0 while a fall has its own view (camera.ts writes both). */
   where: number
   fit: number
+  /** 0 to 1: how far it has drawn back until the whole Heap is in the picture (camera.ts). */
+  far: number
   /** How far the picture is rolled over, an angle (controlsFlip). It is in vp already; the sky has to follow. */
   roll: number
   /** 0 to 1: the eye is in the cheese (cameraInside); how dark the sky is (moonJump). */

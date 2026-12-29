@@ -12,8 +12,8 @@ const HIGH = 4.1
 /** What a viewer asks stands right over your head, up to this share of its height when it is long. */
 export const ASKS = 0.23
 /** Over a face he rolls further left and is seen from further off, this many metres from top to bottom; and he is over what
- * is asked there too, up to this share of its height. */
-const OVER = { x: -0.46, size: 14.6, note: 0.17 }
+ * is asked there too, up to this share of its height, and at the top the button with him. */
+const OVER = { x: -0.46, size: 14.6, note: 0.17, top: 0.34 }
 
 /** He rolls over your face, or hangs over it, because there is no room beside it. */
 export const overFace = ({ face }: Look) => !!face && face.w > WIDE
@@ -32,13 +32,13 @@ export const turnedFrom = (look: Look) => (overFace(look) && look.face!.x > 0.1 
  */
 export function aside() {
   let dx = 0, dy = 0
-  return <P extends Place>(p: P, falls: boolean, look: Look, aspect: number, time: number): P => {
+  return <P extends Place>(p: P, falls: boolean, look: Look, aspect: number, time: number, top = false): P => {
     const { face } = look
     const tight = overFace(look)
     const size = tight ? Math.max(p.size, OVER.size) : p.size
     let { x, y } = p
     if (face && tight && !falls) {
-      const note = OVER.note * face.h
+      const note = (top ? OVER.top : OVER.note) * face.h
       x = OVER.x
       y = below(face) ? Math.max(y, 1 - 2 * (face.y - note)) : Math.min(y, 1 - 2 * (face.h + note + HIGH / size))
     } else if (face) {
@@ -48,7 +48,7 @@ export function aside() {
     // Round what is asked over your head, not through it: aside before he goes down, and up before he comes back over it.
     const k = (rate: number) => 1 - Math.exp(-time * rate)
     dx += (x - p.x - dx) * k(tight && !falls ? 4 : 9)
-    dy += (y - p.y - dy) * k(tight && !falls ? 14 : 7)
+    dy += (y - p.y - dy) * k(tight && !falls && !top ? 14 : 7)
     return { ...p, size, x: p.x + dx, y: p.y + dy }
   }
 }

@@ -94,9 +94,11 @@ function MouseHud({ s, keys }: { s: MouseState; keys: boolean }) {
   const late = configOf(s).seconds - driveTime(s) <= CLOCK_FROM
   return (
     <div className="bv-hud">
-      <div className="bv-climb" {...COVER}>{heightOf(s)} m</div>
+      <div className="bv-climb-top">
+        <div className="bv-climb" {...COVER}>{heightOf(s)} m</div>
+        {s.phase === 'drive' && late && !s.closing && <TestClock s={s} />}
+      </div>
       <KeyHints s={s.roll} on={keys && s.phase === 'drive' && !s.roll.menu && !titled(s.roll)} className="bv-keys" />
-      {s.phase === 'drive' && late && !s.closing && <TestClock s={s} />}
       <Toasts s={s} />
     </div>
   )

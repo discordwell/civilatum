@@ -151,7 +151,7 @@ export function camera() {
     const time = fresh || calm ? 1 : past
     tick = s.tick
     const small = (look.px ?? 600) < 300
-    const want = clear(wished(s, wanted(s, { calm, aspect, small })), !!s.fall, overhead(s, look), aspect, time)
+    const want = clear(wished(s, wanted(s, { calm, aspect, small })), !!s.fall, overhead(s, look), aspect, time, s.goal)
     const { at, turn, x, y } = want
 
     const k = s.feel.size / SIZE.ride
@@ -174,7 +174,7 @@ export function camera() {
     return {
       vp: ortho(view, high * aspect, high, DEEP, mix(x, -0.16, all), mix(y, 0, all) - (calm ? 0 : jolt(s))),
       sun: ortho(light, span, span, Math.max(62, span * 1.6)),
-      view, eye: view.z, key: light.z, aim: at, size: high, deep: DEEP, where: want.where, fit: want.fit,
+      view, eye: view.z, key: light.z, aim: at, size: high, deep: DEEP, where: want.where, fit: want.fit, far: all,
       roll: 0, inside: 0, night: 0, hub: [0, 0, 0],
     }
   }

@@ -37,6 +37,7 @@ export function RollView({ frame, lit = false, face = null, faceNow = face, pres
   const [s, setState] = useState<State | null>(null)
   const [, setShown] = useState('')
   const [over, setOver] = useState(false)
+  const [far, setFar] = useState(false)
   useEffect(() => {
     const canvas = ref.current!
     let render = painter(canvas)
@@ -66,6 +67,7 @@ export function RollView({ frame, lit = false, face = null, faceNow = face, pres
       const s = source.current.frame(now)
       const shot = render.draw(s, look)
       if (shot) {
+        setFar(shot.far > 0.5)
         const head = faceNow ?? face
         const room: Room = { w, h, face: faceNow, asks: head && asksOver(head), written: () => written(canvas) }
         words.current?.draw(s, shot, room, look)
@@ -92,7 +94,7 @@ export function RollView({ frame, lit = false, face = null, faceNow = face, pres
     }
   }, [])
   return (
-    <div className={`roll-view${over ? ' over' : ''}`}>
+    <div className={`roll-view${over ? ' over' : ''}${far ? ' far' : ''}`}>
       <canvas ref={ref} aria-label="Big Cheese" />
       <div hidden={!!s?.menu}>
         <Words ref={words} />

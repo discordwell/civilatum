@@ -22,6 +22,8 @@
 }
 .roll .roll-keys { left: 28px; bottom: 26px; gap: 10px 26px }
 .roll .roll-keys li { font-size: 17px }
+/* Under the page's own corner. */
+.roll .roll-pause ul { top: max(7%, 46px + 0.5em) }
 .roll-top {
   position: absolute;
   left: 50%;
@@ -36,7 +38,7 @@
 }
 
 .roll aside { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; max-height: calc(100% - 28px) }
-.roll button {
+.roll aside button {
   padding: 5px 10px;
   font: inherit;
   font-size: 13px;
@@ -46,9 +48,9 @@
   border-radius: 7px;
   cursor: pointer;
 }
-.roll button:hover { background: #5f4f6f }
-.roll button:disabled { opacity: 0.4; cursor: default }
-.roll button kbd { min-width: 1.3em; margin-left: 3px; padding: 1px 4px; box-shadow: none }
+.roll aside button:hover { background: #5f4f6f }
+.roll aside button:disabled { opacity: 0.4; cursor: default }
+.roll aside button kbd { min-width: 1.3em; margin-left: 3px; padding: 1px 4px; box-shadow: none }
 .roll .roll-main, .roll [aria-expanded=true] { color: #2b2033; background: #ffca32 }
 .roll .roll-main:hover, .roll [aria-expanded=true]:hover { background: #ffd65f }
 .roll .roll-gear { padding: 6px 14px; font-size: 14px }

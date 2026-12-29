@@ -321,11 +321,21 @@
   background: #55ff55;
 }
 
-/* ---- The mouse: how high it is */
-.bv-climb {
+/* ---- The mouse: how high it is, and in the middle the playtest's clock. On a narrow stream each has a corner of its own. */
+.bv-climb-top {
   position: absolute;
-  left: 2.5%;
-  top: 3%;
+  inset: 3% 2.5% auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+.bv .bv-climb-top .bv-left {
+  position: static;
+  max-width: none;
+  transform: none;
+}
+.bv-climb {
+  justify-self: start;
   font-style: italic;
   font-weight: 900;
   font-stretch: 118%;
@@ -339,10 +349,11 @@
   /* No text-shadow: that of the letters' fill would lie on their dark edge. */
   filter: drop-shadow(0 0.05em 0 #b9362b) drop-shadow(0 0.04em 0 #3a1430);
 }
-/* Where he rolls over your face he hops through that corner: it goes to the other one, and makes room for the pause there. */
-.bv:has(.roll-view.over) .bv-climb {
-  left: auto;
-  right: 2.5%;
+/* Where he rolls over your face he hops through that corner: they change places, and in the pause it makes room for that. */
+.bv:has(.roll-view.over) .bv-climb-top {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
 }
 .bv:has(.roll-view.over .roll-pause) .bv-climb {
   visibility: hidden;
@@ -360,11 +371,19 @@
   padding: 3px 9px 5px;
   font-size: clamp(12px, 2.5cqh, 15px);
 }
-/* On a third of the stream the height has all of the top. */
+/* On a third of the stream the height and the clock have all of the top. */
 @container (max-aspect-ratio: 3 / 4) {
+  .bv-climb-top {
+    display: flex;
+    justify-content: space-between;
+  }
   .bv .bv-keys {
     top: 18%;
   }
+}
+/* Where he rolls over your face they are down at B (roblox.css), but not on the Heap when all of it is in the picture. */
+.bv:has(.roll-view.over.far) .bv-keys {
+  top: 18%;
 }
 
 /* ---- Last Exit: the finished game's gauges */
