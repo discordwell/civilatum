@@ -56,7 +56,7 @@ function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: num
   // High up they hold on to each other: the outer two lean in.
   const lean = (1 - model) * 0.16 * high + Math.sin(tick * 0.13 + model * 2) * 0.04 * high
   const nod = d.act === 'write' ? 0.35 : 0
-  const f = d.act === 'fly' ? at(seat, [0, d.hop, 0], tick * 0.05 * (model + 1), tick * 0.11, tick * 0.09 * (model - 1.5)) : at(seat, [0, d.hop, 0], 0, 0, lean)
+  const f = d.act === 'fly' ? at(seat, [0, d.hop, 0], tick * 0.05 * (model + 1), tick * 0.11, tick * 0.09 * (model - 1.5)) : d.act === 'lie' ? at(seat, [0.1, d.hop + 0.62, -0.5], 0.3, -1.45, 0) : at(seat, [0, d.hop, 0], 0, 0, lean)
   const flap = d.hop > 0.1 ? Math.abs(Math.sin(tick * 0.7)) : d.up
   bodyOf(flap)(s, f)
   const body = at(f, [0, 0, 0], -0.77)
@@ -80,7 +80,8 @@ function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: num
     // It lies across his knees, and one sees it is there.
     return void block(s, at(f, [0.1, 0.32, 0.98], 0, -1.2), [0.6, 0.6, 0.06], ink, 0.03)
   }
-  const hand = at(f, [-0.66, 0.644, 0.53], 0, down * 1.46, 0.14 * d.up)
+  // Lying on his back he still holds it straight up.
+  const hand = d.act === 'lie' ? at(seat, [-0.5, 0.75, 0.2], 0, down * 1.46, 0.2) : at(f, [-0.66, 0.644, 0.53], 0, down * 1.46, 0.14 * d.up)
   signOf(Math.round(d.mark), model === 2 ? me.want : null, model === 2 ? me.back : null)(s, at(hand, [0, 0, 0], d.turn * Math.PI))
 }
 

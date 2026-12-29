@@ -76,6 +76,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
     </div>}
     <Hints r={r} s={s} />
     {has(s, 'hornStuck') && r.t > 60 && (r.phase === 'play' || r.phase === 'verdict') && <Honk s={s} shot={shot} />}
+    {r.paused && <div className="flip-pause"><button onClick={() => press('p')}>Resume</button></div>}
     {(play || r.phase === 'verdict') && <div className="flip-wants">
       <div className="flip-paddle" data-got={r.total >= r.target || undefined}>
         <div><b>{near(r.total * minus)}</b><small>of {near(r.target * minus)}</small><u style={{ width: `${clamp(r.total / r.target) * 100}%` }} /></div>
@@ -86,6 +87,6 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
     </div>}
     {play && g && <Name words={g.words.map((w) => (kick ? 'KICKFLIP' : w.text))} times={go.times(g)} points={go.points(g) * minus} said={g.said} age={s.tick - g.said} done={false} />}
     {play && !g && last && <Name words={last.name.split(', ')} times={last.times} points={last.points * minus} said={last.tick} age={s.tick - last.tick} done
-      marks={r.near > 0.2 ? undefined : [0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) * minus : last.got ? PEN : 0) : null))} />}
+      marks={r.near > 0.2 ? undefined : [0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) * minus : last.got ? (r.wish === 'jury' ? 10 : PEN) : 0) : null))} />}
   </div>
 }

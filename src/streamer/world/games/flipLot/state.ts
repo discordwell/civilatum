@@ -30,6 +30,7 @@ export interface Evening {
   level: number
   /** Evenings in this playtest that were not enough. */
   round: number
+  paused: boolean
   phase: 'title' | 'play' | 'verdict' | 'won' | 'back'
   /** Ticks in this phase, and all of them. */
   t: number

@@ -2,7 +2,7 @@ import { unit } from '../../../deadwatch/ending/mesh'
 import { TAU } from '../../../roll/math'
 import { edge, F, LOT } from '../../places/flips/plan'
 import { pinsActor, type PinsState } from '../../places/flips/pins'
-import { BIGPIN, standPins } from '../../places/flips/toys'
+import { BIGPIN } from '../../places/flips/toys'
 import { frameOf, heart, speedOf } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import { throwOut } from '../../ride/thrown'
@@ -43,8 +43,9 @@ export function lead(r: Evening, s: State): void {
     } else apart(me, at)
     ducks.forEach((d, i) => {
       const mine = t - i * SHOW.next
-      const writes = i === 2 && show.got
-      Object.assign(d, { mark: show.marks[i] * (i === 1 && has(s, 'scoreNegative') ? -1 : 1), toUp: !writes && mine >= 0 && mine < SHOW.up ? 1 : 0, toTurn: 0, act: writes && mine >= 0 && mine < SHOW.up ? 'write' : 'sit' })
+      // Whoever has knocked him over gets it from where he lies.
+      const lies = i === 2 && show.got && r.wish === 'jury', writes = i === 2 && show.got && !lies
+      Object.assign(d, { mark: lies ? 10 : show.marks[i] * (i === 1 && has(s, 'scoreNegative') ? -1 : 1), toUp: !writes && mine >= 0 && mine < SHOW.up ? 1 : 0, toTurn: 0, act: lies ? 'lie' : writes && mine >= 0 && mine < SHOW.up ? 'write' : 'sit' })
       if (mine === 0) say(s, 'clack', 2, me.at, writes ? 0 : 1, String(writes ? 3 : i))
     })
     if (t > SHOW.up + 3 * SHOW.next + 10) {
@@ -64,7 +65,7 @@ export function lead(r: Evening, s: State): void {
   const up = r.go && (high > 3.5 || s.held)
   if (!up && !me.brave && apart(me, at)) return
   // Beside him in the air, a little ahead; on the ground farther off, low, out of his way.
-  const [ahead, aside] = up ? (me.brave && !r.seen ? [7, 2.6] : [14, 9.5]) : [20, 13]
+  const [ahead, aside] = up ? (me.brave && !r.seen && !r.go?.n.jury ? [7, 2.6] : [14, 9.5]) : [20, 13]
   me.to = [at[0] + way[0] * ahead + right[0] * aside, up ? at[1] - 1.2 + Math.max(-3, Math.min(3, v[1] * 0.25)) : F + 3.2, at[2] + way[2] * ahead + right[2] * aside]
 }
 
@@ -116,12 +117,13 @@ export function verdict(r: Evening, s: State, w: World): void {
     Object.assign(r, { phase: 'back', t: 0 })
     say(s, 'sun', 3, me.at)
   } else if (r.phase === 'back') {
+    // Down on the sea.
+    if (r.t === 15) say(s, 'boing', 3, me.at, 0.9, 'sun')
     if (r.t === 50) for (const d of ducks) Object.assign(d, { toUp: 0, toTurn: 0 })
     if (r.t < BACK) return
     r.round++
     Object.assign(r, { phase: 'play', t: 0, left: EVENING.long * 60, total: 0, target: targetOf(r.level, r.round), last: null })
-    standPins(w, s)
-    Object.assign(r, { pins: [], sinks: [] })
+    comeUp(r, s)
     setUp(r, s)
     me.back = null
   } else if (r.phase === 'won') bounce(r, s, me)
@@ -204,6 +206,13 @@ function clearPins(r: Evening, s: State, w: World, at: V3): void {
     if (!r.pins.includes(i)) r.pins.push(i)
     r.sinks.push(i)
   })
+}
+/** Up through the floor again, each in its place, as soon as he is not in the way. */
+function comeUp(r: Evening, s: State): void {
+  const me = s.cast[pinsActor.id] as PinsState
+  for (const i of r.sinks) me.hit[i] = s.tick
+  me.last = s.tick - 380
+  r.sinks = []
 }
 /** They go down. */
 export function sink(r: Evening, s: State): void {

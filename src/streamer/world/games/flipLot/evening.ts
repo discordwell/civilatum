@@ -15,7 +15,6 @@ import { lead, sink, verdict } from './lead'
 import { letters, shoot, stepLetters } from './letters'
 import { flying, getOut, heading, pushes } from './out'
 import { EVENING, targetOf, type Evening } from './state'
-import { BACK } from './sun'
 import { aim, byCannon, follow, setUp, TOP } from './toys'
 import { onward, started, watch } from './watch'
 import { WISHES } from './wish'
@@ -32,7 +31,7 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   const wish = level < 5 ? WISHES[level]! : WISHES[(s.seed + level) % 5]!
   const kept = was && typeof was === 'object' ? (was as Kept) : null
   const r: Evening = {
-    level, round: 0, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
+    level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
     press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, letters: letters(), near: 0, out: 0, look: 0,
     turn: null, shot: 0, sat: 0, sinks: [], used: { ...kept?.used }, floor: F,
   }
@@ -47,8 +46,15 @@ const dialOf = (s: State): number => (s.cast[box.id] as BoxState | undefined)?.d
 export type Kept = Pick<Evening, 'best' | 'used'>
 export const keep = (r: Evening): Kept => ({ best: r.best, used: r.used })
 
+/** Any key on the title; P for the pause, and whatever one presses then to go on. */
+export function press(r: Evening, key: string, s: State): void {
+  if (r.phase === 'title') return wake(r, s)
+  if (key === 'p' || key === 'P') r.paused = !r.paused
+  else if (key === 'Enter' || key === ' ') r.paused = false
+}
+
 /** The first key: the letters go, and the car tips over the edge, W or no W. */
-export function wake(r: Evening, s: State): void {
+function wake(r: Evening, s: State): void {
   if (r.phase !== 'title' || r.t < 20) return
   Object.assign(r, { phase: 'play', t: 0 })
   shoot(r.letters)
@@ -103,6 +109,7 @@ export function keys(r: Evening, s: State, w: World, key: Input): Input {
 
 /** After the engine's tick. */
 export function step(r: Evening, s: State, w: World, key: Input): void {
+  if (r.paused) return
   r.age++
   r.t++
   // When the evening is over the canvas gives less than it gets, and lets go of him in the end.
@@ -131,7 +138,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   } else verdict(r, s, w)
   if (r.sinks.length) sink(r, s)
   lead(r, s)
-  const looks = r.phase === 'verdict' || r.phase === 'back' ? r.t > 10 && !(r.phase === 'back' && r.t > BACK - 20) : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
+  const looks = r.phase === 'verdict' ? r.t > 10 : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
   r.near += Math.max(-1 / 26, Math.min(1 / 30, Number(looks) - r.near))
   const alone = flying(s)
   if (alone) {

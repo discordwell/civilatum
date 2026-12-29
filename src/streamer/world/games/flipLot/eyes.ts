@@ -7,6 +7,7 @@ import { has } from './bugs'
 import { GONE } from './lead'
 import type { Evening } from './state'
 import { juryOf } from './jury'
+import { BACK } from './sun'
 import { TITLE } from './letters'
 
 // Where one looks from when it is not the car's own eye: at the title, at three paddles, and up, where it went.
@@ -55,6 +56,12 @@ function flyEye(r: Evening, w: World, s: State): Eye {
   return { at, aim: add(add(add(him, ahead, 6), right, 1.9), [0, 1, 0], -0.2 - high * 2), up: [0, 1, 0], wide: 0.95 }
 }
 
+/** Past him to the sun, low over the floor. */
+function sunEye(s: State): Eye {
+  const at = s.fall ? s.fall.him.at : heart(s.ride as Car)
+  return { at: [at[0] - 9, F + 3.4, at[2] + 4.2], aim: [at[0] + 60, F + 14, at[2] - 7], up: [0, 1, 0], wide: 0.86 }
+}
+
 /** Behind the car on its deck, and all of the sky. */
 export function titleEye(s: State, age: number): Eye {
   const at = heart(s.ride as Car)
@@ -80,6 +87,8 @@ export function eye(r: Evening, s: State, w: World, own: Eye): Eye {
     const j = juryEye(w, s)
     if (j) out = between(out, j, ease(clamp(r.near)))
   }
+  // The sun has reached the sea, and one has to see that.
+  if (r.phase === 'back') out = between(out, sunEye(s), ease(r.t / 16) * (1 - ease((r.t - BACK + 24) / 24)))
   return r.phase === 'won' ? wonEye(r, s, out) : out
 }
 
