@@ -272,5 +272,5 @@ export function follow(s: State, w: World, round = 0.62, back = 7.6, up = 3): Ey
   const eye: V3 = [at[0] + Math.cos(way) * back, 0, at[2] - Math.sin(way) * back]
   const y = Math.max(at[1] + up + 0.6, w.solid.under(eye[0], 1e3, eye[2])!.y + 1.2)
   const look = yaw + round * 0.42 - 0.12
-  return { at: [eye[0], y, eye[2]], aim: [eye[0] + Math.cos(look) * 20, y - 1.5, eye[2] - Math.sin(look) * 20], up: [0, 1, 0], wide: 0.86 }
+  return { at: [eye[0], y, eye[2]], aim: [eye[0] + Math.cos(look) * 20, y - 1.5, eye[2] - Math.sin(look) * 20], up: [0, 1, 0], wide: 0.86, on: [at[0], at[1] + 1.8, at[2]] }
 }

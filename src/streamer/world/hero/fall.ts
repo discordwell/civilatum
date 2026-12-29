@@ -91,6 +91,9 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
     ears: -0.57, slip: 0.08, shell: 0.1, hands: pair(0.11, -0.31, 0.67),
     feet: pair(0.72, 0.22, 0.41), toes: [1.22, 1.22], curl: 0.93, lift: 0.42,
   })
+  if (s.act?.kind === 'lookUp') toward(p, sit * ease(since(s.act.tick) / 16), {
+    yaw: 0, hips: 0, turn: 0, cock: 0, nod: -0.86, dizzy: 0, wide: 1, mouth: 0.26, ears: 0.5, shell: 0.2, hands: pair(0.05, 0.12, 0.7),
+  })
   // All fours in diagonal pairs.
   const high = Math.cos(t * 28)
   toward(p, onFeet, {
@@ -117,20 +120,21 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
   // mouse's half-height above the rim, just as it was at the start.
   let foot = local(him, [0, -mix(0.64, 0.39, down * (1 - hop)), 0])
   if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) grip(p, foot, thing, s.ride.radius, heave * (1 - hop))
-  // His seat belt reels him in, with an extra bounce to clear the side of the car.
+  // The car comes bounding after him (ride/thrown.ts); with the last bound he is up in his seat.
   if (driver) {
-    const catchUp = ease((u - 0.08) / 0.9)
+    const catchUp = ease((u - 0.7) / 0.29)
     const o = add(mix3(foot.o, driver.foot.o, catchUp), WORLD.y, 2.31 * Math.sin(Math.PI * catchUp))
     if (catchUp > 0) foot = { ...driver.foot, o }
-    toward(p, ease((u - 0.16) / 0.29), {
+    toward(p, ease((u - 0.05) / 0.2), {
       roll: 0.4, up: 0.57, nod: 0.13, yaw: eye * 0.44, turn: eye * 0.56, ears: 1, wide: 1, shut: 0,
       hands: pair(0.37, 1.07, 1.09), feet: pair(0.51, -0.3, 0.49), lift: -0.31,
     })
-    toward(p, ease((u - 0.7) / 0.27), driver.p)
-    if (u < 0.95) {
-      const from = atIn(driver.foot, [-0.47, 0.28, 0])
-      const to = atIn(foot, [0, 0.26, 0])
-      const mid = add(mix3(from, to, 0.5), WORLD.y, 0.68 * (1 - catchUp))
+    toward(p, ease((u - 0.86) / 0.13), driver.p)
+    // His seat belt holds him for six metres. Then it does not.
+    const from = atIn(driver.foot, [-0.47, 0.28, 0])
+    const to = atIn(foot, [0, 0.26, 0])
+    if (len(sub(to, from)) < 6 && since(f.still) < 0) {
+      const mid = add(mix3(from, to, 0.5), WORLD.y, 0.68)
       tube(m, along(bend(from, mid, to, 7, 1), () => 0.052, road.x, 0.42), { c: red, segs: 5, caps: false })
     }
   }

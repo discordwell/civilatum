@@ -25,7 +25,7 @@ export interface Plan {
   holes: Hole[]
   ramps: Ramp[]
   /** The row of houses: where it begins, which flat is the first to go. */
-  town: { lane: number; first: number; from: number } | null
+  town: { lane: number; first: number; from: number; many: number } | null
   tall: { lane: number; flat: number } | null
   sun: boolean
   /** The seconds somebody good takes. */
@@ -98,30 +98,27 @@ function between(p: Plan) {
 function sky(p: Plan) {
   const cloud = (id: string, x: number, y: number, z: number, wide: number, yaw: number) =>
     p.flats.push({ id, at: [x, y, z], yaw, wide, high: wide * 0.45, text: 'CLOUD', foot: 'waits', hangs: true, shape: puffs(wide), word: 0.4, letters: wide * 0.15 })
-  cloud('cloud.0', 92, 17, 292, 17, Math.PI)
-  cloud('cloud.1', 104, 24, 236, 24, Math.PI)
-  cloud('cloud.2', 90, 14, 196, 15, Math.PI)
-  cloud('cloud.3', -98, 19, 252, 20, 0)
-  cloud('cloud.4', -92, 26, 204, 16, 0)
-  cloud('cloud.5', 22, 21, 330, 19, Math.PI / 2)
-  cloud('cloud.6', -30, 25, 144, 22, -Math.PI / 2)
-  cloud('cloud.7', 34, 16, 150, 15, -Math.PI / 2)
+  // Before whoever drives east, before whoever drives west, and a few to the sides.
+  cloud('cloud.0', 96, 19, 300, 26, Math.PI)
+  cloud('cloud.1', 112, 31, 262, 30, Math.PI)
+  cloud('cloud.2', 98, 17, 226, 20, Math.PI)
+  cloud('cloud.3', 104, 29, 188, 26, Math.PI)
+  cloud('cloud.4', -98, 19, 262, 24, 0)
+  cloud('cloud.5', -110, 31, 226, 30, 0)
+  cloud('cloud.6', -96, 16, 192, 20, 0)
+  cloud('cloud.7', 24, 25, 336, 26, Math.PI / 2)
+  cloud('cloud.8', -26, 27, 138, 28, -Math.PI / 2)
+  cloud('cloud.9', 40, 17, 146, 19, -Math.PI / 2)
 }
-/** A cloud's edge: bows of different sizes on a flat foot. */
+/** A cloud's edge: over the tops of a few bows of different sizes, on a flat foot. */
 function puffs(wide: number): readonly (readonly [number, number])[] {
-  const h = wide * 0.45
-  const bows = [[-0.36, 0.2, 0.15], [-0.17, 0.42, 0.2], [0.08, 0.55, 0.22], [0.27, 0.36, 0.17], [0.39, 0.17, 0.12]] as const
-  const out: [number, number][] = [[-wide / 2, 0], [wide / 2, 0]]
-  for (const [x, y, r] of [...bows].reverse()) for (let i = 0; i <= 5; i++) {
-    const a = -0.35 + (i / 5) * (Math.PI + 0.7)
-    out.push([(x + Math.cos(a) * r) * wide, Math.max(0.02 * h, y * h + Math.sin(a) * r * wide * 0.8)])
+  const bows = [[-0.35, 0.1, 0.13], [-0.16, 0.17, 0.17], [0.07, 0.24, 0.2], [0.26, 0.14, 0.15], [0.39, 0.08, 0.1]] as const
+  const out: [number, number][] = [[-0.46 * wide, 0], [0.47 * wide, 0]]
+  const n = 40
+  for (let i = 0; i <= n; i++) {
+    const x = 0.485 - (0.97 * i) / n
+    const y = Math.max(...bows.map(([a, b, r]) => (Math.abs(x - a) < r ? b + Math.sqrt(r * r - (x - a) ** 2) : 0)))
+    if (y > 0.02) out.push([x * wide, y * wide])
   }
-  // From the right end over the top to the left: whatever would turn back is left out.
-  const line: [number, number][] = [out[0]!, out[1]!]
-  let least = wide / 2
-  for (const q of out.slice(2)) if (q[0] < least - 0.02) {
-    line.push(q)
-    least = q[0]
-  }
-  return line
+  return out
 }

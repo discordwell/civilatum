@@ -4,29 +4,35 @@ import { bear, gully, land, layerAt, outAt, TERRACE, wide } from './shape'
 import { hills } from '../../land/noise'
 import { river } from '../../land/river'
 import { basket } from './basket'
+import { beetle } from './beetle'
+import { bottle } from './bottle'
 import { down } from './down'
 import { folder, tea } from './folder'
 import { covers } from './gate'
+import { machine } from './hamster'
+import { beacon } from './light'
 import { pads } from './pad'
+import { throws } from './paper'
 import { ramp } from './ramp'
+import { ruler } from './ruler'
 import { screen } from './screen'
 import { strata } from './strata'
-import { sketch } from './sketch'
 import { tape } from './tape'
+import { trestles } from './trestles'
 
 const deg = Math.PI / 180
 
 /** The trash: the mountain in the middle. On its top the wastebasket, and all round it what missed. */
 export const heap: Place = {
   id: 'heap', file: 'Trash', x: 0, z: 0, rx: 112, rz: 112, land,
+  // What missed lies on it, the thicker the higher; between it one sees the layers.
   paint(x, z, y, steep) {
     const r = outAt(x, z)
-    if (r > 90 || river(x, z).d < 14) return null
-    if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.93, 0.91, 0.88] }
-    // It lies thicker the higher one gets.
-    const snow = hills(x / 7, z / 7, 43) * 0.6 + hills(x / 3, z / 3, 44) * 0.4
-    if (snow > 0.62 - (y - 8) * 0.035) return { floor: 'paper', tint: [0.97, 0.95, 0.9] }
-    return { floor: 'paper', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.8).tint }
+    if (r > 97 || river(x, z).d < 14 || (r > 92 && steep < 0.45)) return null
+    if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.95, 0.93, 0.89] }
+    const snow = hills(x / 8, z / 8, 43) * 0.62 + hills(x / 3.4, z / 3.4, 44) * 0.38
+    if (snow > 0.6 - (y - 9) * 0.034) return { floor: 'paper', tint: [0.97, 0.95, 0.91] }
+    return { floor: 'card', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.7).tint }
   },
   roads: [wide, gully, tea],
   Over: lazy(() => import('./gateview')), covers,
@@ -41,14 +47,19 @@ export const heap: Place = {
     site.spot('pad', 0, -90, -90 * deg)
     site.spot('tape', ...([bear(63, 96, 0)[0], bear(63, 96, 0)[2]] as const), 153 * deg)
     folder(site)
-    sketch(site)
+    bottle(site)
     screen(site)
     pads(site)
+    machine(site)
     tape(site)
+    ruler(site)
     yield
     yield* strata(site)
     yield* basket(site)
     ramp(site)
-    down(site)
+    trestles(site, down(site))
+    beetle(site)
+    throws(site)
+    beacon(site)
   },
 }

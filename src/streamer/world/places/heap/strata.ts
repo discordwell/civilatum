@@ -2,6 +2,7 @@ import { FLOATS, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
 import type { Floor, Prop, RGB, Site } from '../../types'
+import { snow } from './snow'
 import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './shape'
 
 // What the mountain is made of: six layers of what he threw away, the oldest at the bottom. Large pieces, half sunk and leaning
@@ -68,8 +69,10 @@ function dyed(make: Make, args: readonly number[], tint: RGB): (s: Sink) => void
 const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])[] = [
   // the folder; what runs down past it
   [342, 14, 0, 24], [14, 40, 20, 41],
-  // the tape's end; the shelf; the ruler
-  [58, 68, 0, 13], [100, 121, 23, 29], [96, 104, 33, 41],
+  // the tape's end and its bed; the shelf; the ruler and its bed
+  [56, 70, 0, 23], [52, 84, 37.5, 42], [100, 121, 23, 29], [91, 109, 27, 42], [109, 130, 37.5, 42],
+  // where he comes down behind the till roll, and the way to the gate
+  [340, 40, 37, 42], [228, 262, 37.5, 42],
   // the screen
   [160, 200, 0, 34],
   // the gully, and the bottle with its fall
@@ -102,6 +105,11 @@ export function* strata(site: Site): Generator<void, void, void> {
       yield
     }
   }
+  snow(site, (b, y, r) => {
+    const [x, , z] = bear(b, slopeAt(y, b), 0)
+    return !kept(b, y) && site.road(x, z) > r + 0.8 && free(x, z, r * 0.7)
+  })
+  yield
   // Along the road on both sides, two or three together and then nothing for a while.
   const small = new Map<string, Prop>()
   const way = 2.2
