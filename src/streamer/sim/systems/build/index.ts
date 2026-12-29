@@ -26,6 +26,7 @@ import { bump, feedAudience, newRound, openMoment, viewerBurst } from '../audien
 import { endStreamSoon, takeScore } from '../clock'
 import { addPane, hasPane, onAir } from '../desk'
 import { light } from '../lights'
+import { holdFace } from '../senses'
 import { launch, playersFor } from '../../../launch/timing'
 import { ceremony, reveal, shownTier, tickArrival, titleUp } from './arrival'
 import { BUILD } from './tuning'
@@ -659,6 +660,8 @@ function tryPublish(s: GameState): void {
   b.arrival = null
   takeScore(s)
   light(s, 'happy', 'launch')
+  // No key is asked for in the show. Whoever has no camera on is glad by himself: at 1,000,000 he had looked bored.
+  if (!s.senses.config.camera) holdFace(s, 'happy', launch.end)
   feed(s)
   viewerBurst(s, BUILD.launchViewers, launch.slam)
   emit(s, { type: 'build/published' })

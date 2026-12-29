@@ -19,7 +19,7 @@ import { CallColumn } from '../windows/call/CallColumn'
 import { FaceOut, Mood } from '../windows/facecam/FaceOut'
 import { hidesAim, hidesOne } from '../windows/deadwatch/hides'
 import { OnStream } from '../windows/happening/OnStream'
-import { Launch, switchingOff } from '../windows/roblox/Launch'
+import { Launch } from '../windows/roblox/Launch'
 import { bodyFor } from '../windows/registry'
 import { Hand, Num } from './AltKeys'
 import { useGrid } from './grid'
@@ -140,10 +140,11 @@ function useCut(): boolean {
   return cut
 }
 
-/** His game comes out: the show has all of the stream, a guest's column too. Your face stands in it, under the light's sign. */
+/**
+ * His game comes out: the show has all of the stream, a guest's column too. Your face stands in it, and the wall is lit, but nobody is told to HOLD IT in front of
+ * the fireworks (a stranger, 2026-12-29).
+ */
 function Show({ s, out }: { s: GameState; out: LaunchOf }) {
-  const g = useGrid()
-  const you = { x: (g.sw * 2) / 3, y: g.sh / 4, w: g.sw / 3, h: (g.sh * 3) / 4 }
   return (
     <main className="sm-stream" data-frame data-launch>
       <div className="sm-air">
@@ -153,7 +154,6 @@ function Show({ s, out }: { s: GameState; out: LaunchOf }) {
       <i className="mark tr" />
       <i className="mark bl" />
       <i className="mark br" />
-      {!switchingOff(s) && <Mood s={s} over={you} />}
     </main>
   )
 }

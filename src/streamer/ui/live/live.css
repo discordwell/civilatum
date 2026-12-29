@@ -384,9 +384,13 @@
 .sm-live.launching :is(.sm-row-work, .sm-bar-gear) {
   pointer-events: none;
 }
-.sm-live.launching .sm-row-work {
+/* Only those who have built it stay lit. They slept through it until 2026-12-29. */
+.sm-live.launching .sm-row-work .sm-place:not(.term) {
   filter: brightness(0.34) saturate(0.7);
   transition: filter 300ms;
+}
+.sm-live.launching .sm-place.term > .job ~ :not(.now) {
+  visibility: hidden;
 }
 .sm-live.launching .sm-bar-gear {
   opacity: 0;
