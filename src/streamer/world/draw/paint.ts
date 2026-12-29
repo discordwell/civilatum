@@ -11,7 +11,7 @@ import { marks } from './marks'
 import { OLD_COLOURS, OLD_SCREEN, ROWS } from './old'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { SKY, SKY_VERTEX } from './sky'
-import { blocks, copies, loose, type Counted } from './still'
+import { blocks, copies, flown, loose, type Counted } from './still'
 import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
@@ -75,7 +75,7 @@ function stream(gl: GL) {
 
 /** The parts that one map needs. */
 function mapped(gl: GL, w: World) {
-  const parts = { ground: ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies), loose: loose(gl, w) }
+  const parts = { ground: ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies), loose: loose(gl, w), flown: flown(gl, w) }
   return {
     ...parts, w,
     *load(): Generator<void> { for (const p of Object.values(parts)) yield* p.load() },
@@ -180,7 +180,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix. */
-  function standing(k: Kit, set: { still: Pass; copy: Pass; land: Pass }, vp: Float32Array, eye: V3, near: number, dress: (p: Pass) => void) {
+  function standing(k: Kit, set: { still: Pass; copy: Pass; land: Pass }, vp: Float32Array, eye: V3, near: number, dress: (p: Pass) => void, all = true) {
     const { map } = k
     const see = planes(vp)
     const begin = (p: Pass) => {
@@ -190,7 +190,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     begin(set.still)
     map!.blocks.draw(set.still, see, eye, cost)
-    for (const c of [map!.copies, map!.loose]) {
+    for (const c of [map!.copies, map!.loose, ...(all && map!.flown.any ? [map!.flown] : [])]) {
       const frames = c.frames()
       begin(set.copy)
       bindTexture(gl!, 8, frames)
@@ -228,13 +228,21 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (stale) {
         k.wide.begin(WIDE.texels, WIDE.texels)
         gl!.clear(gl!.DEPTH_BUFFER_BIT)
-        standing(k, k.flat, wide, view.at, 0.12, nothing)
+        standing(k, k.flat, wide, view.at, 0.12, nothing, false)
       }
-      const some = hero > 0
+      const { flown } = k.map!
+      const some = hero > 0 || flown.any
       if (some || stale || !old?.empty) {
         k.moving.begin(1024, 1024)
         gl!.clear(gl!.DEPTH_BUFFER_BIT)
         moving(wide, 0, hero)
+        if (flown.any) {
+          k.flat.copy.use()
+          gl!.uniformMatrix4fv(k.flat.copy.at('vp'), false, wide)
+          bindTexture(gl!, 8, flown.frames())
+          gl!.uniform1i(k.flat.copy.at('frames'), 8)
+          flown.draw(k.flat.copy, planes(wide), view.at, 0.12, cost)
+        }
       }
       if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some }
       else k.shadowed!.empty = !some
@@ -264,6 +272,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const tiles = k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s)
+    k.map!.flown.follow(s)
     k.live.fill(live)
     const corners = live.n / FLOATS
     const dark = shadows(k, sky, view, s.ride.at, live, hero)

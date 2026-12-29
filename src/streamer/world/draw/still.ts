@@ -2,7 +2,7 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
-import type { Block, Copies, Quat, State, World } from '../types'
+import type { Actor, Block, Copies, Prop, Quat, State, World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, pack, type GL, type Pass } from './gpu'
 import { MOST_PLACES } from './light'
@@ -222,6 +222,53 @@ export function loose(gl: GL, w: World) {
       moved = now
       all.sent()
     },
+  }
+}
+/** What moves by itself in many copies (Actor.copies): made when first seen, with room for a few more. */
+export function flown(gl: GL, w: World) {
+  let all: ReturnType<typeof copies> | null = null
+  let kinds = new Map<Prop, { from: number; room: number; n: number }>()
+  const places = new Map<Actor, number>()
+  const placeOf = (a: Actor) => {
+    if (!places.has(a)) places.set(a, w.map.places.findIndex((p) => Math.abs(a.at[0] - p.x) <= p.rx && Math.abs(a.at[2] - p.z) <= p.rz))
+    return Math.max(-1, places.get(a)!) < 0 ? 255 : places.get(a)!
+  }
+  const gone = [0, -1e6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+  return {
+    /** Where they all are in this picture. True: there are some. */
+    follow(s: State): boolean {
+      const now = w.actors.flatMap((a) => (s.cast[a.id] !== undefined && a.copies ? a.copies(s.cast[a.id]).map((c) => ({ ...c, place: placeOf(a) })) : []))
+      if (!now.length && !all) return false
+      const many = new Map<Prop, { n: number; place: number }>()
+      for (const { prop, n, place } of now) many.set(prop, { n: (many.get(prop)?.n ?? 0) + n, place })
+      if ([...many].some(([prop, { n }]) => (kinds.get(prop)?.room ?? 0) < n)) {
+        for (const [prop, { room }] of kinds) many.set(prop, { n: Math.max(room, many.get(prop)?.n ?? 0), place: many.get(prop)?.place ?? 255 })
+        all?.dispose()
+        kinds = new Map()
+        let from = 0
+        const list = [...many].map(([prop, { n, place }]): Copies => {
+          const room = n > 4 ? Math.ceil(n * 1.3) : n
+          kinds.set(prop, { from, room, n: 0 })
+          from += room
+          return { prop, n: room, place: new Uint8Array(room).fill(place), at: Float32Array.from({ length: room * 15 }, (_, i) => (i % 15 < 12 ? gone[i % 15]! : 1)) }
+        })
+        all = copies(gl, list)
+      }
+      const before = new Map([...kinds].map(([prop, k]) => [prop, k.n]))
+      for (const k of kinds.values()) k.n = 0
+      for (const { prop, at, n } of now) {
+        const k = kinds.get(prop)!
+        for (let i = 0; i < n; i++) all!.move(k.from + k.n++, at.subarray(i * 12, i * 12 + 12))
+      }
+      for (const [prop, k] of kinds) for (let i = k.n; i < before.get(prop)!; i++) all!.move(k.from + i, gone)
+      all!.sent()
+      return true
+    },
+    frames: () => all!.frames(),
+    draw: (...a: Parameters<ReturnType<typeof copies>['draw']>) => all?.draw(...a),
+    get any() { return !!all },
+    *load(): Generator<void> {},
+    dispose() { all?.dispose() },
   }
 }
 /** The twelve numbers of a frame turned by `q`. */
