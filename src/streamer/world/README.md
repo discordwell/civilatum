@@ -23,9 +23,9 @@ export const yard: Place = {
 
 - **Directions:** x east, z south, y up, metres. A thing faces +x; `yaw` 0 looks east, `Math.PI / 2` north. The sea is y = 0.
 - **Ground:** your `land` runs into the island's over the last 14 m of the rectangle. Within 182 m of the middle the ring road rules, whatever a rectangle says. NaN is a hole: every 2 m square that touches such a point is open.
-  Walls, kerbs and anything sharper than 2 m are shapes (`site.draw`, `solid: true`), not land.
+  Walls, kerbs and anything sharper than 2 m are shapes (`site.draw`, `solid: true`), not land. He gets under the land through a hole and in no other way (`ride/walls.ts` `keepOver`).
 - **Roads:** a line of points and a width; `[x, z]` takes the land's height, `[x, y, z]` its own. It is rounded, kept under `steep` degrees, dug in, painted, and is a `Way` of the same name. It joins an earlier road where it meets it, passes 3 m or more above one as a bridge, and
-  becomes a bridge over water. `wides` and `banks` change it from point to point.
+  becomes a bridge over water. `wides` and `banks` change it from point to point. A height of its own holds only up to the next point that has one: give the end that has to meet something two of them.
 - **Whoever does not steer** is led along the road he is on. Where it forks he takes the one with `main: true`. A bridge or a ramp of your own does the same if its `Way` says `pull: 4`, its width.
 - **The eye of a place:** `site.lens({ id, at, half, blend, eye(s) })` lends one inside a box; `null` means not now. It goes over and back by itself.
 - **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.

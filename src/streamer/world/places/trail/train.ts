@@ -99,7 +99,7 @@ const actor: Actor<TrainMe> = {
     const track = trackOf(w)
     let [want, soon] = [SPEED, 0.05]
     if (s.tick < me.stays) want = 0
-    else if (calls(s)) {
+    else if (!me.along && calls(s)) {
       // How far it still is until the next roof is under him. One that has waited long enough goes on, and the next one has its turn.
       const gap = Math.min(...[0, 1, 2].map((k) => {
         const g = (((stopOf(track) - me.d + k * LINK) % track.long) + track.long) % track.long
@@ -150,14 +150,15 @@ const actor: Actor<TrainMe> = {
     if (i < 1 || (i - 1) % 4 === 0 || s.ride.at[1] < me.f[k + 1]!.o[1] + 3) return
     // The canvas takes him along (from now on ride/ carries him), takes the fall, and gives half of it back.
     const f = me.f[k + 1]!
-    if (!me.along) shove(s, f, -me.v)
+    if (!me.along) push(s, f.x, -me.v)
     me.along = true
-    if (hard < 2.5) return aside(s, f, -0.7 * asideOf(s, f))
+    push(s, f.x, (drives(s) ? -0.12 : -0.5) * speedOf(s, f.x))
+    if (hard < 2.5) return push(s, f.z, -0.7 * speedOf(s, f.z))
     if (s.ride.kind === 'wheel') s.ride.carried = [f.x[0] * me.v, f.x[2] * me.v]
     me.sagV[k] = me.sagV[k]! + Math.min(9, hard * 0.95)
     s.ride.vy = Math.min(7, hard * 0.52)
     // Back to its middle, where the target is.
-    aside(s, f, clamp(-asideFrom(s, f) / ((2 * s.ride.vy) / G), -3.5, 3.5) - asideOf(s, f))
+    push(s, f.z, clamp(-asideFrom(s, f) / ((2 * s.ride.vy) / G), -3.5, 3.5) - speedOf(s, f.z))
     say(s, 'canvas', 2, s.ride.at, clamp(hard / 12))
   },
   heard(me, s) { me.wakes = s.tick },
@@ -180,28 +181,22 @@ const actor: Actor<TrainMe> = {
 }
 /** The canvas hangs down under him: hands off he lies in the middle of it, and whoever wants to gets out. */
 function hammock(s: State, f: Frame): void {
-  const drives = Math.abs(s.input.drive) > 0.1
-  aside(s, f, clamp(-(drives ? 3.2 : 7) * asideFrom(s, f) - (drives ? 1.2 : 3.4) * asideOf(s, f), -14, 14) / 60)
+  const [far, v] = [asideFrom(s, f), speedOf(s, f.z)]
+  push(s, f.z, clamp(drives(s) ? -3.2 * far - 1.2 * v : -7 * far - 3.4 * v, -14, 14) / 60)
 }
+const drives = (s: State): boolean => Math.abs(s.input.drive) > 0.1
 /** How far to the wagon's right he is. */
 const asideFrom = ({ ride: { at: [x, , z] } }: State, f: Frame): number => (x - f.o[0]) * f.z[0] + (z - f.o[2]) * f.z[2]
-/** How fast he rolls to the wagon's right, over its side; and so much faster that way. */
-function asideOf({ ride: { yaw, v, side } }: State, f: Frame): number {
+/** How fast he goes one way of the wagon's, along it (its x) or over its side (its z); and so much faster that way. */
+function speedOf({ ride: { yaw, v, side } }: State, way: V3): number {
   const [c, n] = [Math.cos(yaw), Math.sin(yaw)]
-  return (c * v + n * side) * f.z[0] + (c * side - n * v) * f.z[2]
+  return (c * v + n * side) * way[0] + (c * side - n * v) * way[2]
 }
-function aside(s: State, f: Frame, v: number): void {
+function push(s: State, way: V3, v: number): void {
   const r = s.ride
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
-  r.v += (c * f.z[0] - n * f.z[2]) * v
-  r.side += (n * f.z[0] + c * f.z[2]) * v
-}
-/** So much faster the way a wagon goes. */
-function shove(s: State, f: Frame, v: number): void {
-  const r = s.ride
-  const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
-  r.v += (f.x[0] * c - f.x[2] * n) * v
-  r.side += (f.x[0] * n + f.x[2] * c) * v
+  r.v += (way[0] * c - way[2] * n) * v
+  r.side += (way[0] * n + way[2] * c) * v
 }
 /** The bar to the one ahead. */
 const bar = (s: Sink): void => {
