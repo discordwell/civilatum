@@ -496,8 +496,8 @@ export interface Car {
   lost: Tumbler[]
   /** What its bugs remember. */
   bug: Record<string, number>
-  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. */
-  bare?: { y: number; pitch: number; roll: number; rim: boolean } | null
+  /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. Without `motor` it makes no sound any more. */
+  bare?: { y: number; pitch: number; roll: number; rim: boolean; motor: boolean } | null
   /** So much longer, higher and wider it is just now: a game squeezes it. land/stage.ts does it to the car and to him. */
   squash?: V3
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */

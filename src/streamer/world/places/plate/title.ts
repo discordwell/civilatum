@@ -26,12 +26,12 @@ const HOLES: Partial<Record<Glyph, readonly (readonly [number, number, number])[
 /** A letter of the logo, its middle at the origin, its front to +x. */
 export function letter(s: Sink, c: Glyph, wide: number = LETTER.wide, big = false): void {
   const { d } = LOGO[c]
-  const all = traced(d, 1, 3)
+  const all = traced(d, 1, 4)
   const xs = all[0].map((p) => p[0]), ys = all[0].map((p) => p[1])
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const fit = (p: P2): P2 => [((p[0] - x0) / (x1 - x0) - 0.5) * wide, ((p[1] - y0) / (y1 - y0) - 0.5) * LETTER.high]
   const [outline, ...own] = all.map((r) => r.map(fit))
-  const holes = [...own, ...(HOLES[c] ?? []).map(([u, v, r]) => round((u - 0.5) * wide, (v - 0.5) * LETTER.high, r, 9, u * 9))]
+  const holes = [...own, ...(HOLES[c] ?? []).map(([u, v, r]) => round((u - 0.5) * wide, (v - 0.5) * LETTER.high, r, 14, u * 9))]
   const face = (_: number, up: number): RGB => wash(big ? cream : crumb, up / LETTER.high + 0.5)
   cutout(s, turned([0, 0, 0], 0), outline, { thick: LETTER.thick, front: face, back: face, edge: wax, holes, bevel: 0.13, lip: milk, stuff: STUFF.gloss, side: STUFF.gloss })
 }
