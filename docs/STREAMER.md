@@ -330,7 +330,8 @@ letter, or, set so on the pause card, any keys fill it; the run's first prompt t
 to gold as the prompt gets stronger, and Enter's cap lands on it when it can be sent. Why Enter did nothing stands right
 over the line. The switches (**Fast**, **PAUSE IT**, another terminal, with what one costs a second) stand under it while it
 has the keys, on a third of the stream at its foot beside your face, and come with the pointer otherwise; the line does not
-move for them. Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
+move for them. On a card they come only once the pointer has come to it as it is: what an answer leaves under the hand that gave it is
+nothing to press, and its second click is none (`ui/desk/hand.ts`). Things that want you take the terminal in big type, at the log's foot; with no room for that beside your face
 they take the terminal whole, over your head:
 
 - **A wrong turn.** Claude marches off the other way. The prompt line becomes the steer. Send it in time, or the wrong turn
@@ -340,7 +341,8 @@ they take the terminal whole, over your head:
   command can blow up the pass, and denying a safe one can bring a bug.
   From day 3 on, or after twelve times Yes, a third button stands under the two, on 3: **Yes, and don't ask again** (see
   "Claude"), and each Claude asks something in his first seconds of work that day. Which buttons a question has is settled as it comes up, and in its first 0.4 seconds it takes no answer: that
-  press was meant for what stood there before.
+  press was meant for what stood there before. In a low row, as in a laptop's browser, the question has the place of "Allow?" and of Claude, so that it
+  stands whole.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
 Sending into a busy terminal, unless he gave himself the work ("Claude"), slams it: Claude re-reads for a while, billing and making nothing, and the prompt you
@@ -766,7 +768,7 @@ over all of its building; between them stands a plain edit that counts up ("Edit
 others that fit. The words are in `content/coding.ts` and `content/allowed.ts`: Claude is earnest, literal and precise about the wrong thing, and
 never wise.
 
-**Yes, and don't ask again** is for the Claude who asked, until midnight. He puts on a white hard hat and a tie, asks nothing
+**Yes, and don't ask again** is for the Claude who asked, until midnight. He puts on a white hard hat and a tie, stamps his answer, asks nothing
 any more (a wrong turn still needs you), and every minute or so of work allows himself something: he stamps it OK, and a slip
 of paper on his card says what. "Deleted the tests. They were red." It wants nothing, has no key and is not amber, and each
 comes once a run (`content/allowed.ts`, about a hundred of them; `sim/systems/agents/own.ts`).
@@ -790,8 +792,8 @@ Of what he allows himself one sees on the desk:
 
 What he does alone is a little rougher: a pass brings a few more bugs, and something risky he does without asking may blow
 up, as it does after a Yes. When a bug of those shows, chat knows whose it is. The next morning his letter lies on top of the
-mail, "Things I allowed myself yesterday", four of them and what each came to. **Same again today** gives the same Claudes the
-same for that day; else the button is there again at the next question.
+mail, "Things I allowed myself yesterday", up to four of them and what each came to. **Same again today** gives the same Claudes the
+same for that day, whoever has asked something by then included; else the button is there again at the next question.
 
 - **Fast** is one switch for every terminal, among each terminal's switches: about twice the speed for more than twice the money. (user,
   2026-12-14) "You can switch between fast mode and regular mode."

@@ -132,7 +132,6 @@ it('"Same again today" is an answer to the question he has asked while you read 
   run(s, 0.4)
   expect(t.job!.pass.ask?.state).toBe('allowed')
   expect(t.job!.done).toBeGreaterThan(done)
-  expect(t.lines.filter((l) => l.kind === 'reply').length).toBeGreaterThan(0)
 })
 
 it('every letter he answers for you is one that can come, and waits for an answer', () => {

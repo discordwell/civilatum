@@ -26,11 +26,11 @@ const T = AGENTS
 /** The next permission prompt has it. */
 export const mayTrust = (s: GameState): boolean => s.clock.day >= T.trustFromDay || s.agents.yes >= T.trustAfterYes
 
-/** Pressed: he is told once. */
+/** Pressed: he is told once. The first thing he stamps is his answer: in a low row it stood nowhere (2026-12-29). */
 export function trust(s: GameState, t: Terminal): void {
   t.trust = { at: s.clock.sec, next: randRange(s.agents.dice, T.ownFirstSec[0], T.ownFirstSec[1]) }
   t.trustedOn = s.clock.day
-  print(t, say(s, TRUSTED_REPLIES), 'reply')
+  slip(s, t, say(s, TRUSTED_REPLIES))
 }
 
 /** Midnight takes all of it back, but not what he has done to the game. */
