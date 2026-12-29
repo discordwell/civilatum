@@ -31,7 +31,7 @@ export const Over: NonNullable<Game<Rally>['Over']> = ({ r, s, press }) => {
     </>}
     {r.wrong && <div className="rally-back"><Marker text="BACK" high="calc(var(--big) * 1.1)" fat={1.4} /></div>}
     {e >= END.wipe && e < END.shown + 16 && <Wipe at={(e - END.wipe) / (END.cut - END.wipe)} away={(e - END.cut) / (END.shown + 16 - END.cut)} />}
-    {e >= END.strip && <Result r={r} s={s} />}
+    {e >= END.strip && <Result r={r} />}
     {r.paused && <button className="rally-pause" onClick={() => press('p')} aria-label="Go on"><Cone text="PAUSE" /></button>}
   </div>
 }
@@ -54,11 +54,12 @@ function Cone({ text }: { text?: string }) {
 }
 const Written = ({ text }: { text: string }) => <foreignObject x="0" y="-7" width="60" height="14"><Marker text={text} high="6px" fat={1.2} colour="#302035" /></foreignObject>
 
-function Result({ r, s }: { r: Rally; s: { tick: number } }) {
+function Result({ r }: { r: Rally }) {
   const place = r.order.indexOf('him') + 1
   // Whoever is a duck is a duck. Number 7 is in it too.
-  const names = r.order.map((who) => (who === 'him' ? 'MOUSE' : who === 'seven' ? 'CONE' : 'DUCK'))
-  void s
+  const names: string[] = r.order.map((who) => (who === 'him' ? 'MOUSE' : who === 'seven' ? 'CONE' : 'DUCK'))
+  // The wheels that rolled on without him are in it too.
+  if (r.saw.wheelsOff) names.splice(names.indexOf('MOUSE'), 0, 'WHEEL')
   return <div className="rally-result">
     <div className="rally-tape rally-head">
       <Marker text={`${place}${NTH[place]}`} high="calc(var(--h) * 1.7)" fat={1.3} />

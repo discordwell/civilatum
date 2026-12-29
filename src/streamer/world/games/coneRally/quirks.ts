@@ -29,6 +29,11 @@ export const STOP_AT = STOP
 /** The keys as this one presses them; and how far it still is to where he has to stop, or null. */
 export function quirk(d: Duck, key: Input, r: Rally, s: State, w: World, t: Track): Input {
   const c = d.car, i = s.tick
+  if (s.bugs.includes('hornStuck')) {
+    // All of them turn round and glare.
+    const him = s.ride.at, a = Math.atan2(c.at[2] - him[2], him[0] - c.at[0]) - c.yaw, to = Math.atan2(Math.sin(a), Math.cos(a))
+    d.look += (clamp(to, -2.7, 2.7) - d.look) * 0.08
+  }
   if (d.who === 'shoe' && i % Q.limp < 3 && c.v > 6) return { ...key, jump: true }
   if (d.who === 'tub' && Math.abs(c.steer) > 0.4 && c.v > 11 && !c.air && i % Q.slop === 0) {
     r.foam.push({ at: atIn(frameOf(c), [-2, 0.05, c.steer > 0 ? -0.7 : 0.7]), until: i + Q.foam })

@@ -29,11 +29,13 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
     const from = pointAt(t, -36 + u * 2.5, 4.6 - u * 1.2), to = pointAt(t, 6, 0.6)
     return { eye: { at: [from[0], from[1] + 4.7 - u * 0.7, from[2]], aim: [to[0], to[1] + 3.4, to[2]], up: [0, 1, 0], wide: 0.74 }, rate: 99 }
   }
-  if (t.way < 0 && s.held === 'rally.tip') {
+  if (t.way < 0 && s.held === 'rally.tip' && !s.bugs.includes('cameraStuck')) {
     // The other way round he is seen through the hole he has come in by.
     const from = pointAt(t, t.tip - 17), to = pointAt(t, t.tip + 2)
     return { eye: { at: [from[0], from[1] + 2.7, from[2]], aim: [to[0], to[1] + 1.7, to[2]], up: [0, 1, 0], wide: 0.72 }, rate: 6 }
   }
+  // cameraStuck: it stays where it was left (ride/careye.ts), whatever happens.
+  if (s.bugs.includes('cameraStuck')) return null
   if (r.flew) {
     const him = heart(s.ride), yaw = yawAt(t, t.tip - 4), go = flat(yaw)
     const since = (s.tick - r.flew) / 60

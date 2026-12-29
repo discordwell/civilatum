@@ -47,7 +47,8 @@ export function stepEnd(r: Rally, s: State, w: World): void {
   if (e < 0) return
   if (e === 0) {
     r.order = order(r, s)
-    r.best = r.best ? Math.min(r.best, r.time) : r.time
+    r.best = r.records.best[r.cup] = r.best ? Math.min(r.best, r.time) : r.time
+    if (r.order[0] === 'him') r.records.gold[r.cup] = true
     say(s, 'finish', r.order[0] === 'him' ? 5 : 4, s.ride.at, r.order.indexOf('him') + 1)
   }
   if (e < END.cut) return

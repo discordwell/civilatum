@@ -1,5 +1,8 @@
 import { hero } from '../../hero'
+import { squash } from '../../land/stage'
+import { frameOf, HUGE } from '../../ride/cars'
 import type { Game } from '../../types'
+import { drawClouds, showing } from './bugs'
 import { CUPS, LAPS } from './cups'
 import { drawEnd } from './end'
 import { Over } from './Over'
@@ -17,18 +20,22 @@ export const coneRally: Game<Rally> = {
   goal: (r) => ({ have: r.laps, need: LAPS, done: r.done > 0, unit: 'laps' }),
   linger: 9,
   // Only a storm has rain in it.
-  look: (r) => ({ style: CUPS[r.cup].wet ? 'storm' : 'trash', weather: SKIES[r.cup] }),
+  look: (r) => ({ style: CUPS[r.cup].wet ? 'storm' : 'trash', weather: { ...SKIES[r.cup], rain: r.roof ? 0 : SKIES[r.cup].rain } }),
   draw(r, sink, s, w) {
     drawStart(sink, r, s, w)
     drawFoam(sink, r, s)
+    drawClouds(sink, r, s)
     drawLamps(sink, r, s, w)
     drawEnd(sink, r, s, w)
   },
   hero(r, sink, s, w, shot) {
+    const from = sink.n
     hero(sink, s, w, shot)
+    if (s.ride.kind === 'car' && s.bugs.includes('hugeCar')) squash(sink, from, frameOf(s.ride), [HUGE, HUGE, HUGE])
     drawEnd(sink, r, s, w, true)
   },
-  showing: () => [],
+  showing,
+  keep: (r) => r.records,
   holds: (r) => r.paused,
   key(r, key) {
     if (key === 'p' || key === 'P') r.paused = !r.paused

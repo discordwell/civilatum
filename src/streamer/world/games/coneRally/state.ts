@@ -1,5 +1,6 @@
 import type { Car, Input, Spot, V3 } from '../../types'
 import type { Who } from './ducks'
+import type { Records } from './race'
 
 /** A duck and what it sits in. */
 export interface Duck {
@@ -97,6 +98,9 @@ export interface Rally {
   moved: number
   best: number
   paused: boolean
+  /** He is in the giant cone: no rain, and the band sounds as from a bucket. */
+  roof: boolean
+  records: Records
   /** Foam on the road; how he moved a tick ago, [x, z]; and whether his tyres have lost it. */
   foam: { at: V3; until: number }[]
   goes: [number, number] | null
@@ -105,4 +109,9 @@ export interface Rally {
   seven: { gone: number; id: string; done: number }
   /** The tick he was last on the jetty. */
   plank: number
+  /** What the bugs remember (bugs.ts): the trees have come to the road; the tick one of them threw him; the clouds that lie about; and when each was last seen. */
+  trees: boolean
+  sprung: number
+  clouds: { at: V3; tick: number }[]
+  saw: Record<string, number>
 }

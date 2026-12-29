@@ -1,4 +1,5 @@
 import type { Car, Input, State, World } from '../../types'
+import { stepBugs } from './bugs'
 import { stepCare } from './care'
 import { clamp, mix } from '../../../roll/math'
 import { along, gap } from './course'
@@ -21,15 +22,24 @@ import { CARS } from '../../ride/cars'
 
 // The race: who starts where, laps and gates, who is in front, and when it is over.
 
+/** What he takes from one playtest to the next: his best time in each cup, in ticks, and whether the golden cone was his. */
+export interface Records { best: number[]; gold: boolean[] }
+export const recordsOf = (kept: unknown): Records => {
+  const k = kept as Partial<Records> | undefined
+  return { best: Array.isArray(k?.best) ? k.best : [], gold: Array.isArray(k?.gold) ? k.gold : [] }
+}
+
 /** Who stands where on the grid, from the front: the fifth square is his, the sixth number 7's. */
 const SQUARES: readonly (Who | 'him' | 'seven')[] = ['one', 'tub', 'shoe', 'trolley', 'him', 'seven', 'cabinet']
 
-export function begin(s: State, w: World, level: number): Rally {
+export function begin(s: State, w: World, level: number, kept?: unknown): Rally {
+  // Backwards is forwards then: he stands the other way round, face to face with those behind him.
+  if (s.bugs.includes('reverseOnly')) s.ride.yaw += Math.PI
   const cup = level % CUPS.length
   s.night = CUPS[cup].dark ? 1 : 0
   const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
   s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
-  return { level, cup, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], cones: 0, moved: 0, seven: { gone: 0, id: '', done: 0 }, best: 0, paused: false, foam: [], goes: null, slips: false, plank: -999, raw: {} }
+  return { level, cup, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], records: recordsOf(kept), cones: 0, moved: 0, seven: { gone: 0, id: '', done: 0 }, best: recordsOf(kept).best[cup] ?? 0, paused: false, roof: false, foam: [], goes: null, slips: false, plank: -999, trees: false, sprung: 0, clouds: [], saw: {}, raw: {} }
 }
 
 export function step(r: Rally, s: State, w: World): void {
@@ -40,6 +50,7 @@ export function step(r: Rally, s: State, w: World): void {
   if (!r.done) r.time++
   else if (since(r, s) >= END.cut) return stepEnd(r, s, w)
   stepSeven(r, s, w)
+  if (s.bugs.length) stepBugs(r, s, w)
   stepTip(r, s, w)
   if (s.ride.kind === 'car') {
     kick(s.ride, r.s, t)
@@ -54,8 +65,12 @@ export function step(r: Rally, s: State, w: World): void {
   const was = r.gone
   if (!r.hop) whereabouts(r, s, t)
   stepCare(r, s, w)
+  const [inside, out] = t.way > 0 ? [t.mouth, t.tip] : [t.mouth, t.clear[1] - 5]
+  r.roof = r.s > inside + 1 && r.s < out - 1 && Math.abs(r.off) < 9
   // The gates in their order, and then the line.
   if (r.gate < t.gates.length && over(was, r.gone, r.laps * t.long + t.gates[r.gate])) r.gate++
+  // Shuffled, the counter is full after the first of them, and the last one never comes.
+  if (s.bugs.includes('gatesShuffled')) r.gate = Math.min(1, r.gate)
   if (r.gate === t.gates.length && over(was, r.gone, (r.laps + 1) * t.long)) {
     r.laps++
     r.gate = 0
@@ -111,10 +126,14 @@ export function bot(r: Rally, s: State, w: World): Input {
   // He waits for Mother, to the right of number 1.
   const left = gap(t, r.s, t.zebra), waits = left > 4 && left < 70 && crossing(s, t)
   const fast = Math.min(along(t, p.fast, r.s), waits ? Math.sqrt(20 * Math.max(0, left - 6)) : 99)
-  const keys = steer(t, car, k, r.s, (at) => lineAt(t, p, at), fast)
+  // Who can only go backwards drives as if his boot were his nose.
+  const back = s.bugs.includes('reverseOnly'), as: Car = back ? { ...car, yaw: car.yaw + Math.PI, v: -car.v, side: -car.side } : car
+  const keys = steer(t, as, k, r.s, (at) => lineAt(t, p, at), fast)
+  if (back) keys.lean *= -1
   // Over the hole in the jetty he hops.
   const on = byJetty(car.at), hole = on === null ? null : holeOf(s)
   if (hole && on! > hole.at - 2 - car.v * 0.3 && on! < hole.at - 1.6) return { ...keys, jump: true }
+  if (s.bugs.includes('steerInverted')) keys.lean = -keys.lean!
   // Up the kicker with his foot down.
   return r.s > Math.min(t.tip - 14, t.foot - 4) && r.s < t.lip + 2 ? { ...keys, drive: 1 } : keys
 }
