@@ -3,6 +3,7 @@
 // game shows fireworks and your character dancing. Normally games don't have big "you lose" animations but we'll make
 // an exception here." They are a scene of their own on a canvas of their own, whichever look draws the match.
 import type { Box } from '../hud'
+import type { GroundId } from '../map'
 
 /** Seconds of a beat at 128 a minute: an ending (engine MATCH.endingSec) is 32 of them, eight bars. */
 export const BEAT = 60 / 128
@@ -13,6 +14,8 @@ export interface EndingFrame {
   sec: number
   /** Won: matches in a row now, this one with them. Lost: the ones in a row that this loss ended, 0 for none. */
   streak: number
+  /** Where it was played: the depot when left out. A loss is theirs wherever they live. */
+  ground?: GroundId
   /** The picture's size in CSS pixels, and the canvas's pixels to one of them. */
   w: number
   h: number

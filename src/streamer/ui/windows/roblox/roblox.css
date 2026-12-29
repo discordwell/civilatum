@@ -454,6 +454,22 @@
     opacity: 0;
   }
 }
+/* While he plays on: nothing over the picture but the one stamp and the count, and both go again. */
+.rb-stamps.passing {
+  animation: rb-gone 300ms 3.1s ease-in forwards;
+}
+.rb-stamps.passing::before {
+  content: none;
+}
+.rb-game .rb-stamps.passing .rb-count {
+  right: auto;
+  translate: -50% 0;
+}
+@keyframes rb-gone {
+  to {
+    opacity: 0;
+  }
+}
 /* How many of the build's features are tested: it goes up with each. */
 .rb-count {
   position: absolute;

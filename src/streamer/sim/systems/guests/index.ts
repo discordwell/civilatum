@@ -297,7 +297,7 @@ export function startVisit(
   if (s.clock.phase !== 'live' || g.visit) return
   const now = s.clock.sec
   g.visit = {
-    guest: o.guest, startedAt: now, endsAt: now + o.seconds, hello: false, nextAt: now + T.firstLineSec, open: null,
+    guest: o.guest, startedAt: now, endsAt: Math.min(now + o.seconds, CLOCK.liveSec - T.outSec), hello: false, nextAt: now + T.firstLineSec, open: null,
     answered: 0, missed: 0,
   }
   g.visits++

@@ -7,7 +7,8 @@ import type { Ghoul } from '../bodies'
 import { apart, healthShare, hudBoxes, hudUnit, toPicture } from '../hud'
 import type { Box, Hud } from '../hud'
 import type { Frame, MakeLook } from '../look'
-import { CEILING, COLS, LINTEL, OPENINGS, ROWS, SILL, SOLIDS, castRay } from '../map'
+import { DEPOT, LINTEL } from '../depot'
+import { castRay } from '../map'
 import type { Point3, Solid } from '../map'
 import { Batch, Quads, multiply, perspective, program, viewOf } from './gl'
 import type { Mat4, Program } from './gl'
@@ -43,6 +44,8 @@ const LAMPS: readonly Lamp[] = [
   { at: P(6.4, 3.55, 16.6), rgb: [1, 0.16, 0.09], reach: 10 },
   { at: P(19.4, 3.55, 16.4), rgb: SODIUM, reach: 10 },
 ]
+const { ceiling: CEILING, cols: COLS, rows: ROWS, openings: OPENINGS, solids: SOLIDS } = DEPOT
+const SILL = OPENINGS[0]!.sill
 /** The moon stands outside each hole, so its light lies on the floor in the hole's own shape. */
 const MOONS: readonly Lamp[] = OPENINGS.map((o) => ({ at: P(o.x - 3.2 * o.dx, 3.1, o.z - 3.2 * o.dz), rgb: MOON, reach: 15 }))
 const LIGHTS: readonly Lamp[] = [...LAMPS, ...MOONS]
@@ -73,7 +76,7 @@ function bake(): Uint8Array {
           const dz = l.at.z - o.z
           const len = Math.hypot(dx, dy, dz)
           if (len > l.reach) continue
-          const hit = castRay(o, P(dx / len, dy / len, dz / len), len)
+          const hit = castRay(DEPOT, o, P(dx / len, dy / len, dz / len), len)
           if (hit === null || hit.t >= len - 1e-3) out[base + (r * BW + c) * 4] = 255
         }
     })

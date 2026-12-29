@@ -5,6 +5,7 @@ import { FEATURES } from '../../../builds'
 import { AGENTS, burnRate, jobLeft, promptPower } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
+import { Fit } from '../../desk/Fit'
 import { Icon } from '../../icons'
 import { fmtMoney } from '../../format'
 import { altCap } from '../../KeyCap'
@@ -22,6 +23,8 @@ export const jobName = (s: GameState, t: Terminal): string => {
   const f = featureOf(s, t)
   return f ? FEATURES[f].name : `claude ${t.id}`
 }
+/** The same over a sleeping Claude, who has just said something about what was before: two newcomers saw no link between a card's name and its words (2026-12-29). */
+export const headName = (s: GameState, t: Terminal): string => (t.job || justDone(t) || !featureOf(s, t) ? '' : 'Next: ') + jobName(s, t)
 
 /** Claude on the bar of his prompt. */
 export function Work({ s, t }: { s: GameState; t: Terminal }) {
@@ -63,6 +66,16 @@ export function Passes({ t }: { t: Terminal }) {
       {Array.from({ length: n }, (_, i) => (
         <i key={i} style={{ '--f': Math.max(0, Math.min(1, done - i)).toFixed(3) } as CSSProperties} />
       ))}
+    </div>
+  )
+}
+
+/** The sheet he has just stamped, held out for you to read (content/allowed.ts). It wants nothing: no key, no colour of what asks. */
+export function Slip({ text, most }: { text: string; most: number }) {
+  return (
+    <div className="tm-slip" role="status" key={text}>
+      <Fit className="tm-slip-text" text={text} most={most} />
+      <i aria-hidden>OK</i>
     </div>
   )
 }

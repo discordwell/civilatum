@@ -6,7 +6,7 @@ import { AGENTS, showingTurn, speedOf } from '../../../../sim/systems/agents'
 import type { Terminal } from '../../../../sim/systems/agents/types'
 import type { GameState } from '../../../../sim/types'
 import { justDone, termState } from '../view'
-import { FLAG_REACH, PLANT_SEC, drawClaude, drawFlag } from './pixelClaude'
+import { FLAG_REACH, PLANT_SEC, STAMP_SEC, drawClaude, drawFlag } from './pixelClaude'
 import type { ClaudePose, Hat } from './pixelClaude'
 import { outBack, span } from './pixels'
 import type { Ctx } from './pixels'
@@ -101,6 +101,9 @@ function doing(s: GameState, t: Terminal, W: number, clock: boolean): Doing | nu
     case 'reread':
       return { pose: 'stand', t: now, x, hat: 'hard' }
     default: {
+      // What he has just allowed himself he stamps first.
+      const stamps = t.slip ? s.clock.sec - t.slip.at : -1
+      if (stamps >= 0 && stamps < STAMP_SEC) return { pose: 'stamp', t: stamps, x }
       const since = (job.done - job.pass.from) / speedOf(s)
       if (job.pass.from > 0 && since < PLANT_SEC)
         return { pose: 'plant', t: since, x, reach: endOf(W, t, flags(t) - 1) - x }
@@ -122,11 +125,12 @@ const endOf = (W: number, t: Terminal, pass: number): number => Math.round(((pas
 export function Guy({ s, t, clock = false }: { s: GameState; t: Terminal; clock?: boolean }) {
   const was = useRef<{ x: number; sec: number } | null>(null) // x in CSS pixels: he is not always drawn the same size
   const crash = t.scene?.kind === 'crash' ? AGENTS.sceneSec - t.scene.left : null
+  const boss = !!t.trust
   const draw = (g: Ctx, W: number, H: number, k: number): void => {
     const sec = s.clock.sec
     if (crash !== null) {
       const x = Math.max(HALF, was.current ? was.current.x / k : W / 2)
-      return void drawClaude(g, 'fall', crash, { x: Math.round(x), ground: H - Math.round(FALL / k) })
+      return void drawClaude(g, 'fall', crash, { x: Math.round(x), ground: H - Math.round(FALL / k), boss })
     }
     const planted = t.job ? (t.job.done - t.job.pass.from) / speedOf(s) : t.idleSec
     for (let i = 0; i < (clock ? 0 : flags(t)); i++) {
@@ -143,7 +147,7 @@ export function Guy({ s, t, clock = false }: { s: GameState; t: Terminal; clock?
     const go = far !== 0 && (t.job !== null || justDone(t)) && Math.abs(far) > PACE * dt && d.pose !== 'march'
     const x = go ? from + Math.sign(far) * PACE * dt : d.x
     was.current = { x: x * k, sec }
-    const at = { x: Math.round(x), ground: H }
+    const at = { x: Math.round(x), ground: H, boss }
     if (go) drawClaude(g, 'walk', sec * 1.6, { ...at, dir: far < 0 ? -1 : 1, hat: t.job ? 'hard' : 'none' })
     else drawClaude(g, d.pose, d.t, { ...at, dir: d.dir, hat: d.hat, reach: d.reach })
   }
@@ -152,17 +156,23 @@ export function Guy({ s, t, clock = false }: { s: GameState; t: Terminal; clock?
   return <Pixels className={`tmx-guy${falls ? ' falls' : ''}`} size={(_, h) => (falls ? h - FALL : h) / tall} draw={draw} />
 }
 
-/** Allow?: he stands under the question and holds it up. */
+/** He points at the third button this often, for so long. */
+const HINT = { every: 5, sec: 1.4 }
+
+/** Allow?: he stands under the question and holds it up. Now and then he lets go with one hand, for the button under him. */
 export function Holds({ s, t }: { s: GameState; t: Terminal }) {
+  const ask = t.job?.pass.ask
+  const up = (s.clock.sec - (ask?.since ?? 0)) % HINT.every
+  const hints = ask?.third && up > 1.6 && up < 1.6 + HINT.sec
   const draw = (g: Ctx, W: number, H: number): void =>
-    void drawClaude(g, 'hold', s.clock.sec + t.id, { x: Math.round(W / 2), ground: H })
+    void drawClaude(g, hints ? 'hint' : 'hold', hints ? up - 1.6 : s.clock.sec + t.id, { x: Math.round(W / 2), ground: H })
   return <Pixels className="tmx-holds" size={(w, h) => Math.min(w / 46, h / 41)} draw={draw} />
 }
 
 /** Nothing to do, on the stream: he sleeps, `size` CSS pixels to one of his. A prompt being typed wakes him. */
 export function Sleeper({ s, t, size }: { s: GameState; t: Terminal; size: number }) {
   const draw = (g: Ctx, W: number, H: number): void =>
-    void drawClaude(g, t.prompt.at > 0 ? 'sit' : 'sleep', s.clock.sec, { x: Math.round(W / 2), ground: H })
+    void drawClaude(g, t.prompt.at > 0 ? 'sit' : 'sleep', s.clock.sec, { x: Math.round(W / 2), ground: H, boss: !!t.trust })
   return <Pixels className="tmx-sleeper" size={() => size} draw={draw} />
 }
 /** His box on the stream, in his own pixels, and how much of its top is only for what he snores. */

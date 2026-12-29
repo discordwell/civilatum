@@ -2,7 +2,7 @@
 // turns the player can steer, permission prompts that stop it, and money billed by the second. index.ts turns the
 // player's actions into these calls.
 import { FEATURES, FEATURE_IDS, PIVOT, TIERS } from '../../../builds'
-import type { FeatureId } from '../../../builds'
+import type { BugId, FeatureId } from '../../../builds'
 import {
   ALLOW_REPLIES,
   BACK_UP,
@@ -23,6 +23,7 @@ import {
   WORK_LINES,
   WRONG_TURNS,
 } from '../../../content/coding'
+import { NOT_ASKED } from '../../../content/allowed'
 import type { MomentKind } from '../../../content/coding'
 import { chance, pick, rand, randRange } from '../../rng'
 import type { GameState } from '../../types'
@@ -45,6 +46,7 @@ import { canAfford, charge } from '../money'
 import { guestRush } from '../guests'
 import { light } from '../lights'
 import { came, handsFull, handsOnGame, roomFor } from '../senses'
+import { mayTrust, slip, tickOwn, trust } from './own'
 import { AGENTS } from './tuning'
 import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
 import {
@@ -53,6 +55,7 @@ import {
   featureVars,
   fill,
   finished,
+  fresh,
   heard,
   mergeLine,
   money,
@@ -90,11 +93,11 @@ export const burnRate = (s: GameState, fast = s.agents.fast): number =>
 /** What a job needs in hand to start now. */
 export const startCost = (s: GameState): number => burnRate(s) * T.startGuardSec
 
-/** Real seconds until the job stops at this speed: its end, or its permission prompt if that comes first. */
-function untilStop(s: GameState, job: Job): number {
+/** Real seconds until the job stops at this speed: its end, or its permission prompt if that comes first and he asks. */
+function untilStop(s: GameState, t: Terminal, job: Job): number {
   const ask = job.pass.ask
   // One that waits for his hands (roomFor) stops nothing yet.
-  const stop = ask?.state === 'coming' && ask.at > job.done ? Math.min(job.sec, ask.at) : job.sec
+  const stop = !t.trust && ask?.state === 'coming' && ask.at > job.done ? Math.min(job.sec, ask.at) : job.sec
   return job.reread + Math.max(0, stop - job.done) / speedOf(s)
 }
 
@@ -144,11 +147,13 @@ function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   // He plays his own game: a light for what Claude does beside it would lie over that, and his grown face over its ending.
   if (handsOnGame(s) === 'roblox') return false
   a.sceneFrom = s.clock.sec + T.sceneGapSec
-  const pick = Math.floor(rand(a.dice) * CRASHES.length)
-  t.scene = { kind, pick, left: T.sceneSec }
   const crash = kind === 'crash'
+  // Each of them once, before one comes again.
+  const pick = crash ? CRASHES.indexOf(fresh(s, CRASHES, (c) => c.head)) : 0
+  t.scene = { kind, pick, left: T.sceneSec }
   agentMoment(s, t, kind, crash ? -1 : 1, 4, undefined, String(pick))
-  light(s, crash ? 'angry' : 'happy', kind) // on stream or not: they always see his face
+  // On stream or not: they always see his face. But what they see on the stream comes first: the machine shouted LEGENDARY, and he was to be furious (2026-12-29).
+  if (!s.lights.on || (onAir(s.desk).panes[`term:${t.id}`] ?? 0) > 0) light(s, crash ? 'angry' : 'happy', kind)
   return true
 }
 
@@ -407,14 +412,28 @@ function landTurn(s: GameState, t: Terminal, job: Job): void {
   if (chance(s, T.crashChance)) play(s, t, 'crash')
 }
 
-/** Yes or no to the permission prompt. */
-export function answer(s: GameState, t: Terminal, allow: boolean): void {
+/** Yes or no to the permission prompt, or a yes to all of them till midnight (`always`, where the prompt has that button). */
+export function answer(s: GameState, t: Terminal, allow: boolean, always = false): void {
   const job = t.job!
   const ask = job.pass.ask!
   ask.state = allow ? 'allowed' : 'denied'
-  print(t, say(s, allow ? ALLOW_REPLIES : DENY_REPLIES), 'reply')
+  if (allow) s.agents.yes++
+  if (allow && always && ask.third) {
+    trust(s, t)
+    agentMoment(s, t, 'trust', 1, 2)
+  } else print(t, say(s, allow ? ALLOW_REPLIES : DENY_REPLIES), 'reply')
   if (allow && ask.risky && chance(s, T.explodeChance)) explode(s, t, job)
   else if (!allow && !ask.risky && chance(s, T.denyBug)) addBug(s, job.feature, 'logic')
+}
+
+/** Nobody has to be asked: he does it, and if it is risky it goes wrong as often as with a yes. */
+function unasked(s: GameState, t: Terminal, job: Job): void {
+  const ask = job.pass.ask!
+  ask.state = 'allowed'
+  if (!ask.risky) return
+  ask.command = askAbout(s, job.feature, true).command
+  slip(s, t, fill(NOT_ASKED, { command: ask.command }))
+  if (chance(s, T.explodeChance)) explode(s, t, job)
 }
 
 function explode(s: GameState, t: Terminal, job: Job): void {
@@ -479,9 +498,9 @@ export function tickJobs(s: GameState, dt: number): void {
   }
   // A job that ends, or reaches its permission prompt, within this tick bills only the part of the tick it used.
   const burn = burnRate(s)
-  const costOf = (job: Job): number => burn * Math.min(dt, untilStop(s, job))
+  const costOf = (x: { t: Terminal; job: Job }): number => burn * Math.min(dt, untilStop(s, x.t, x.job))
   let on = ready.filter((x) => !x.job.held)
-  const bill = (): number => on.reduce((sum, x) => sum + costOf(x.job), 0)
+  const bill = (): number => on.reduce((sum, x) => sum + costOf(x), 0)
   const out = on.length > 0 && !canAfford(s, bill(), 'tokens')
   if (out) on = []
   // Jobs on hold for money go on one at a time, each once the balance carries it and what already burns for
@@ -500,12 +519,13 @@ export function tickJobs(s: GameState, dt: number): void {
   for (const { t, job } of on) {
     if (job.held) print(t, say(s, MONEY_BACK), 'reply')
     job.held = false
-    const cost = costOf(job)
+    const cost = costOf({ t, job })
     job.cost += cost
     job.took += dt
     a.today.cost += cost
     if (job.reread > 0) job.reread = Math.max(0, job.reread - dt)
     else work(s, t, job, dt * speedOf(s))
+    tickOwn(s, t, dt)
     if (t.job === job && (t.lineLeft -= dt) <= 0) workingLine(s, t, job)
   }
 }
@@ -591,10 +611,13 @@ function work(s: GameState, t: Terminal, job: Job, sec: number): void {
   moveOn(s, t, job)
   const pass = job.pass
   let to = job.done + sec
-  if (pass.ask?.state === 'coming' && to >= pass.ask.at && roomFor(s)) {
+  if (pass.ask?.state === 'coming' && to >= pass.ask.at && roomFor(s) && t.trust) unasked(s, t, job)
+  else if (pass.ask?.state === 'coming' && to >= pass.ask.at && roomFor(s)) {
     came(s)
     to = Math.max(job.done, pass.ask.at)
     pass.ask.state = 'asking'
+    pass.ask.since = s.clock.sec
+    pass.ask.third = mayTrust(s)
     pass.ask.command = askAbout(s, job.feature, pass.ask.risky).command
     print(t, askLine(pass.ask.command), 'ask')
     if (pass.ask.risky) agentMoment(s, t, 'permission', -1, 2)
@@ -658,7 +681,7 @@ function landPass(s: GameState, t: Terminal, job: Job): string {
   const kept = (strayed ? 1 - T.turnLoss : steered ? 1 - T.steerLoss : 1) * (pass.exploded ? 1 - T.explodeLoss : 1)
   const rate = T.pointsPerSec[s.build.tier]! * (shared ? T.sharedPoints : 1)
   const made = greenfield(s, rate * (pass.to - pass.fixSec) * job.power * kept)
-  const bugRate = T.bugsPerPoint * (shared ? T.sharedBugs : 1)
+  const bugRate = T.bugsPerPoint * (shared ? T.sharedBugs : 1) * (t.trust ? T.ownBugs : 1)
   const polish = Math.min(1, T.polishBase + T.polishPower * job.power)
   const was = s.build.tier
   const landed = landPoints(s, job.feature, made, polish, made * bugRate + (strayed ? T.turnBug : 0), t.id)
@@ -670,8 +693,11 @@ function landPass(s: GameState, t: Terminal, job: Job): string {
     return job.feature
   }
   // Bugs come with the points that land: past 10,000, or on a finished feature with nothing open, the work brings none.
-  for (let k = poisson(s, sum * bugRate); k > 0; k--) addBug(s, where(), chance(s, T.logicShare) ? 'logic' : 'feel')
-  if (strayed && chance(s, T.turnBug)) addBug(s, where(), 'feel')
+  const brought = (bug: BugId | null): void => {
+    if (bug && t.trust && !s.agents.ownBugs.includes(bug)) s.agents.ownBugs.push(bug)
+  }
+  for (let k = poisson(s, sum * bugRate); k > 0; k--) brought(addBug(s, where(), chance(s, T.logicShare) ? 'logic' : 'feel'))
+  if (strayed && chance(s, T.turnBug)) brought(addBug(s, where(), 'feel'))
   // Said once a job, however many passes land on the same feature.
   if (shared && pass.from === 0) {
     print(t, mergeLine(s, job.feature), 'warn')

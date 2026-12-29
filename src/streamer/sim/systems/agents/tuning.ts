@@ -55,6 +55,29 @@ export const AGENTS = {
   explodeChance: 0.5,
   explodeLoss: 0.3,
 
+  // ---- "Yes, and don't ask again" (own.ts) ----
+  /** The third button is there from this day on, or once he has said Yes this often. */
+  trustFromDay: 3,
+  trustAfterYes: 12,
+  /** He allows himself the first thing this many seconds of work after it, and then something this often. */
+  ownFirstSec: [6, 9] as [number, number],
+  ownEverySec: [50, 95] as [number, number],
+  /** And looks again this much later, where there was nothing he could do. */
+  ownAgainSec: 6,
+  /** Two Claudes never allow themselves something closer together: each can be read. */
+  ownGapSec: 14,
+  /** While a game has both his hands he waits this long for a breath, and then does it all the same. */
+  ownWaitSec: 25,
+  /** This share of it one can see on the desk, and never two of those within this long: it is over before the next. */
+  ownSeen: 0.6,
+  ownSeenGapSec: 40,
+  /** His card says it for so long; a label of his holds for two hours of the stream; chat is slow for ten seconds. */
+  slipSec: 7,
+  tapeSec: 60,
+  slowSec: 10.4,
+  /** Nobody looked: what he builds then brings this many times the bugs. */
+  ownBugs: 1.3,
+
   // ---- the big moments (types.ts Scene) ----
   /** As long as the light behind the game stays on (lights LIGHTS.sec). A crashed terminal does no work and costs nothing. */
   sceneSec: 15,

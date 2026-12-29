@@ -13,7 +13,9 @@ import { usePaneKeys } from '../../keys'
 import { act, getState, onEvents, useGame } from '../../store'
 import { openLine } from '../../../sim/systems/guests'
 import { handsOnGame } from '../../../sim/systems/senses'
+import { askedNow } from '../../../sim/systems/happening'
 import { GuestAsk } from '../call/GuestAsk'
+import { HappeningCard } from '../happening/Card'
 import type { BodyProps } from '../types'
 import { holdBig, holdFrom, onTop } from './donations'
 import { Line, Words } from './Line'
@@ -23,6 +25,7 @@ import { cutTyped, typedText } from '../../say'
 import { shoutOut } from './shout'
 import { trayCards, trayStep } from './tray'
 import './chat.css'
+import './raid.css'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const ALT = MAC ? '⌥' : 'Alt '
@@ -44,6 +47,13 @@ export function chatKey(k: KeyPress): boolean {
     if (!/^[1-3]*$/.test(typedText())) return false
     const option = Number(digit) - 1
     const line = openLine(getState())
+    const here = askedNow(getState())
+    if (here) {
+      if (option >= here.choices.length) return false
+      cutTyped(0)
+      act({ type: 'happening/answer', id: here.id, option })
+      return true
+    }
     if (!line && !getState().chat.ask) return false
     cutTyped(0)
     act(line ? { type: 'guests/answer', id: line.id, option: option as 0 | 1 | 2 } : { type: 'chat/reply', option })
@@ -344,7 +354,7 @@ export default function ChatBody({ focused }: BodyProps) {
           </button>
         )}
       </div>
-      {(cards.length > 0 || picked || outcomes.length > 0 || openLine(s)) && (
+      {(cards.length > 0 || picked || outcomes.length > 0 || openLine(s) || s.happening.on) && (
         <div className="sm-chat-tray">
           {outcomes.map((o) => (
             <div key={`o${o.id}`} className={`sm-outcome${o.good ? ' good' : ' bad'}`}>
@@ -352,6 +362,7 @@ export default function ChatBody({ focused }: BodyProps) {
             </div>
           ))}
           <GuestAsk s={s} />
+          <HappeningCard s={s} />
           {cards.map((x) =>
             x === c.ask ? (
               <AskCard

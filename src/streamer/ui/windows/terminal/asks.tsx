@@ -2,6 +2,7 @@
 // on the stream each is a block in big type at the log's foot; where it has no room beside your face it takes the
 // terminal whole, over your head, as it takes a card in the work row.
 import type { CSSProperties, ReactNode } from 'react'
+import { ALWAYS } from '../../../content/allowed'
 import { WRONG_TURNS } from '../../../content/coding'
 import { AGENTS, showingTurn } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
@@ -10,6 +11,7 @@ import { Guy, Holds } from './scenes/Guy'
 import { Fit } from '../../desk/Fit'
 import { useGrid } from '../../desk/grid'
 import { act } from '../../store'
+import { settled } from './view'
 
 const commandOf = (t: Terminal): string => t.job!.pass.ask!.command
 /** What the agent is doing instead. */
@@ -19,13 +21,17 @@ const secondsOf = (t: Terminal): number => Math.ceil(showingTurn(t.job)!.left)
 const leftOf = (t: Terminal): number => showingTurn(t.job)!.left / AGENTS.steerSec
 
 /**
- * Yes and No to a permission prompt, and Claude between them, holding the question up; with the keys here they are on
- * 1 and 2 (Y and N would be letters of the prompt).
+ * Yes and No to a permission prompt, and Claude between them, holding the question up; from day 3 on the button he hopes for
+ * stands under him. With the keys here they are on 1, 2 and 3 (Y and N would be letters of the prompt). A question that has only
+ * just come up takes no press: that was meant for what stood here before it (view.ts settled).
  */
 function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
-  const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
+  const { third } = t.job!.pass.ask!
+  const answer = (allow: boolean, always?: true) => () => {
+    if (settled(s, t)) act({ type: 'agents/answer', term: t.id, allow, ...(always && { always }) })
+  }
   return (
-    <span className="sm-yesno" data-keeps-keys>
+    <span className={`sm-yesno${third ? ' third' : ''}`} data-keeps-keys>
       <button className="yes" onClick={answer(true)}>
         Yes{keys && <kbd className="sm-cap">1</kbd>}
       </button>
@@ -33,6 +39,12 @@ function Answers({ s, t, keys }: { s: GameState; t: Terminal; keys: boolean }) {
       <button className="no" onClick={answer(false)}>
         No{keys && <kbd className="sm-cap">2</kbd>}
       </button>
+      {third && (
+        <button className="always" onClick={answer(true, true)}>
+          {ALWAYS}
+          {keys && <kbd className="sm-cap">3</kbd>}
+        </button>
+      )}
     </span>
   )
 }

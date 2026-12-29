@@ -5,7 +5,8 @@
 //   characters. He is loud and short and misspells nothing on purpose.
 // - What Claude prints. Claude is earnest, literal, and precise about the wrong thing: "4 wheels. Counted twice.",
 //   "Flag reached. Flag unmoved." A line is dry and about a thing one can see. It is never wise and sums nothing up.
-//   In a card a tool line shows only what stands after the brackets, so that has to be funny alone.
+//   In a card a tool line shows only what stands after the brackets, so that has to be funny alone. What he allows
+//   himself once nobody has to be asked is in allowed.ts.
 // - What chat says to the terminals' moments that content/chat.ts has no lines for.
 //
 // Nothing comes twice before the rest of its list has been said (sim/systems/agents/words.ts fresh): a list may grow.
@@ -24,7 +25,7 @@ export type ReplyEvent = 'kickoff' | 'slam' | 'pause' | 'unpause' | 'fastOn' | '
 
 /** The terminals' moments. */
 export type MomentKind = 'steer' | 'explosion' | 'burnRecord' | 'tierUp' | 'itsBack' | 'broke' | 'mergeConflict'
-  | 'slam' | 'pause' | 'permission' | 'crash' | 'oneshot'
+  | 'slam' | 'pause' | 'permission' | 'trust' | 'crash' | 'oneshot'
 
 export interface FeaturePrompt {
   feature: FeatureId
@@ -2617,6 +2618,46 @@ export const CRASHES: readonly Crash[] = [
     head: 'Segmentation fault (core dumped)',
     lines: ['You do not know what that means.', 'That is fine. Neither does chat.', 'One person in chat does.', 'They are typing.', 'They are being unbearable about it.'],
     code: 'MISTAKES_WERE_MADE',
+  },
+  {
+    head: 'We are out of blue.',
+    lines: ['This screen should be blue.', 'You used it all up.', 'Red is what was left.', 'Next time it is beige.', 'Please do not make us use the beige.'],
+    code: 'BLUE_NOT_FOUND',
+  },
+  {
+    head: 'The game is running.',
+    lines: ['It ran out of the door just now.', 'It was last seen at the harbour.', 'It is wearing your hoodie.', 'If you see it, do not say "one more prompt".', 'That is why it left.'],
+    code: 'PROCESS_LEFT_THE_HOUSE',
+  },
+  {
+    head: 'An update is ready.',
+    lines: ['It has been ready since March.', 'You pressed Later 214 times.', 'It is later.', 'This takes one minute.', 'One of ours.'],
+    code: 'IT_IS_LATER',
+  },
+  {
+    head: 'Too many wheels.',
+    lines: ['Expected: 4. Found: 4.', 'Still too many.', 'One of them has asked for a lawyer.', 'It is the round one.', 'They are all the round one.'],
+    code: 'WHEEL_OVERFLOW',
+  },
+  {
+    head: 'Please wait.',
+    lines: ['Longer.', 'You looked at your phone. We start again.', 'Please wait.', 'Nobody has ever waited this long.', 'We are a little proud of you.'],
+    code: 'PATIENCE_FOUND',
+  },
+  {
+    head: 'Check engine.',
+    lines: ['There is no engine.', 'Who sold you this?', 'It says here that you made it.', 'Oh.', 'Oh no.'],
+    code: 'NO_ENGINE',
+  },
+  {
+    head: 'This did not happen.',
+    lines: ['You saw a flash. That was the weather.', 'There was never a save file.', 'There was never a Tuesday.', 'Say hello to your new laptop.', 'It is your old laptop.'],
+    code: 'NOTHING_TO_SEE_HERE',
+  },
+  {
+    head: 'Your password has expired.',
+    lines: ['Choose a new one.', 'That one is taken by everybody here.', 'So is that one.', 'We said choose, not shout.', 'It is on your hoodie now.'],
+    code: 'CHAT_KNOWS',
   },
 ]
 

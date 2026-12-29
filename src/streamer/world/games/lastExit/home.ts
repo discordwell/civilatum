@@ -12,7 +12,7 @@ import { say } from '../../ride'
 import { frameOf } from '../../ride/cars'
 import { STUFF, type Car, type Eye, type Place, type State } from '../../types'
 import { stepDropped } from './drop'
-import { stepLoad, unstick, where } from './drive'
+import { led, stepLoad, unstick, where } from './drive'
 import type { Trip } from './state'
 import { speak } from './talk'
 import { BACK, GAP, LONG } from './way'
@@ -51,6 +51,7 @@ const sizeOf = (h: Chase, tick: number): number => mix(SIZES[Math.max(0, h.hits 
 export function stepHome(r: Trip, s: State, w: World): boolean {
   const c = s.ride as Car, h = r.chase!
   where(r, s)
+  led(r, s)
   // It is she who comes off first. She jogs, and climbs up again.
   if (!jogs(h, s.tick) && r.tower.tip && Math.abs(r.tower.lean) > 43) {
     h.down = s.tick

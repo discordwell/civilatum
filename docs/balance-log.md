@@ -11,6 +11,48 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: on the island everything he gets to counts
+
+- **What** (`sim/systems/build/index.ts` `passes`, `Game.marks`, `places/heap/gate.ts` `PARTS`): in the beta and in 1.0 each place he comes to, and each part of the climb he gets behind him, tests one feature at once, with its stamp in the picture. What is stamped stays, however the playtest ends. The last feature of the whole game is for the button on the top. The next playtest goes on in the part of the climb he had got to. The loose car waits longer after each hit and no longer turns him round.
+- **Why**: only one little flag counted in the beta and only the button in 1.0, and nothing said so. A newcomer played 1.0 for a day and a half and had 2 of 8, and each Esc and each midnight took the climb away. With the loose car whoever only held W never left the first plate.
+- **Expect**: people stamp the beta in one or two playtests, and get to the button in two or three. The scripted players reach the goals anyway, so their runs stay as long as they were.
+
+## 2026-12-29: there is something to buy: ten things to wear
+
+- **What**: new (`content/stuff.ts` `GOODS`, `sim/systems/stuff/tuning.ts`). From day 3 on up to three free trials a day. Prices: parrot $3,500, propeller hat 5,000, violin 6,500, gong 10,000, goldfish 8,000, horse 60,000, sign 12,000, lamp 20,000, cardboard 17,000, fog 14,000: $156,000 for all.
+  What comes back: 3 points of Interest for keeping one, once; 0.4 when the parrot says his words (every 9 s at most) and 2 when it says old ones (every 40 s at most), 2.5 for the horse (every two minutes), up to 1 for the fog, 2 for the cardboard's fall. The lamp earns $0.03 a fan each night ($1,300 to
+  $2,500), and one donation in six that sounds the gong brings $1,000 more. Under the cardboard no fan leaves and chat asks nothing for up to 75 s.
+- **Why**: after Auto-Spin there was nothing to buy, and from day 5 on money was a number.
+- **Expect**: nobody has to buy anything. Money that lay about at the end of a run is on him instead. The first drafts of the prices (parrot 6,500 to horse 75,000) were too high: the scripted person has $1,000 to $50,000 at midnight on days 3 to 9 and bought nothing until day 11.
+- **Measured** (`streamer-money.ts 4201-4208`, with / without, `STUFF.firstDay=99`): published on day, on average: person 12.6 / 12.5, beginner 14.8 / 14.5, best 9.6 / 9.9, personBest 11.6 / 10.9. They keep what costs at most 0.3 of what they have (`buys` in `sim/bot.ts`): the parrot, the hat and the violin by day 5 or 6, seven to eleven things in all, and have 4 to 7 days' income left at the end, 1 to 2 less than before.
+## 2026-12-29: Cone Rally steers a little for whoever does not
+
+- **What** (`world/games/coneRally/race.ts`, `HANDS_OFF`): with neither A nor D for half a second the car follows the road with 0.55 of the hands of somebody who can drive, and 0.2 more after each time he had to be set back.
+- **Why**: whoever only held W stood at the first wall and hopped until the evening was over: not one of nine finished in five minutes.
+- **Expect**: he finishes, with crashes, and does not win.
+- **What happened** (seeds 1 and 2, cups 1 to 3): W alone finishes in 115 to 164 seconds, third to seventh, set back 1 to 5 times. The autopilot and the beginner who steers late are as they were.
+
+## 2026-12-29: Flip Lot's evenings are shorter
+
+- **What** (`world/games/flipLot/state.ts`, `lead.ts`): the first evening lasts 100 seconds and each after it 60 (all were 120). The second duck asks for 13,000 to 28,000 points in the first five rounds (15,000 to 42,000), and for a quarter of it in the second evening (0.7). After the second evening without what the third duck would like to see, the first gives him a push and he turns a 10. Reaching the points is celebrated at once.
+- **Why**: whoever does not understand the drawing on his paddle played evening after evening; round 3 and later went past five minutes, for the autopilot 238 seconds.
+- **Expect**: one to three minutes in every round, for everybody.
+- **What happened** (seeds 1 to 3, rounds 1 to 6, seconds): autopilot 66 to 178 (82 to 238 and more), W alone 106 to 177 (111 to over 300), keys at random 70 to 207 (88 to over 300).
+
+## 2026-12-29: thirty-eight more letters
+
+- **What** (`content/mail.ts`): 61 letters that come at random are 99. The shares of the kinds (`INBOX.weights`) are as they were, and each new one pays or costs what its kind does.
+- **Why**: from day 7 on every second letter had been there before (34 of 86 by day 10); two newcomers named the same ones.
+- **Expect**: nothing twice before day 7, one in eight by day 10. A run about a day shorter, because a new letter with money in it comes where an old one had nothing left to say (`person`, seeds 1 to 12: day 12.6 -> 11.4).
+- **What happened**:
+
+## 2026-12-29: a guest may come until 7 PM
+
+- **What** (`GUESTS_TUNING.inviteFits` 240 -> 150 s): the email comes while half of a visit still fits, and a late visit ends five seconds before midnight. Until today none came after 4 PM.
+- **Why**: a newcomer filled the guest's bar at 5:47 PM and read "writes next stream: too late today for a visit", with more than six hours of stream left.
+- **Expect**: a guest a little sooner in about one run of three, some visits shorter; no change of a run's length one could measure.
+- **What happened**:
+
 ## 2026-12-29: any keys write Claude's prompts, two letters a key
 
 - **What**: "Mash any keys" is how the game begins (`ui/windows/terminal/typing.ts`; it was "Type every letter", and the switch stays in the pause menu and on Alt+T). A mashed key puts in two characters, `AGENTS.mashChars` 1 -> 2.

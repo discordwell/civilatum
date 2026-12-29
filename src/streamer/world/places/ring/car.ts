@@ -13,7 +13,7 @@ const FAST = 7, WALL = [612, 644] as const, BUS = [-4, 9] as const
 export const CAR = 'old-car'
 export interface CarMe {
   /** With the bug carLoose it has left the road and is after him: where it is by now. */
-  free: { at: V3; yaw: number; v: number; rest: number } | null
+  free: { at: V3; yaw: number; v: number; rest: number; /** How often it has had him. */ hits?: number } | null
   s: number; side: number; yaw: number; v: number; way: 1 | -1; stop: number; why: '' | 'bus' | 'wall' | 'him'; honk: number; hit: number; turn: number; blink: number; served: number; y: number
 }
 
@@ -150,10 +150,13 @@ export function car(site: Site): void {
     if (far < 20 && s.tick % 50 === 0) honk(m, s, c.at)
     const r = s.ride
     if (far > 4 || c.v < 5 || s.fall || c.rest || r.kind !== 'wheel' || r.at[1] > c.at[1] + 1.6) return
-    c.rest = 150
+    // Each time it waits longer for him; and over its roof he goes on the way he was going. It had turned him round every time, and whoever only held W never left the
+    // first plate (2026-12-29).
+    c.hits = (c.hits ?? 0) + 1
+    c.rest = Math.min(900, 60 + 150 * c.hits)
     m.hit = 1
     r.at = [r.at[0], c.at[1] + 2.9, r.at[2]]
-    Object.assign(r, { yaw: c.yaw + Math.PI, v: 3, vy: 8.5, air: 1, help: 30 })
+    Object.assign(r, { v: Math.max(5, Math.abs(r.v)), vy: 8.5, air: 1, help: 30 })
     say(s, 'crash', 4, c.at, 1, CAR)
   }
 }

@@ -40,9 +40,55 @@ if (typeof window !== 'undefined') {
   })
 }
 
+/** The words of a title of his, in the order Claude likes them in. */
+const sorted = (title: string): string =>
+  title
+    .split(/[^\p{L}\p{N}'’?! -]+/u)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
+    .join(', ')
+
+/** Claude takes the old one up like this long, and then he types. */
+const TAKES_SEC = 0.9
+const TYPES_PER_SEC = 17
+/** His cursor stays for so long after the last letter, and the row is bright for so long. */
+const STAYS_SEC = 2.5
+
+/**
+ * Claude has given the stream another title (sim/systems/agents/own.ts): the old one is selected, and he types his own over
+ * it, before everybody's eyes, with his name on the cursor.
+ */
+function Writes({ was, text, sec }: { was: string; text: string; sec: number }) {
+  const clip = useRef<HTMLSpanElement>(null)
+  const typed = Math.floor((sec - TAKES_SEC) * TYPES_PER_SEC)
+  // His cursor is always in sight.
+  useLayoutEffect(() => {
+    if (clip.current) clip.current.scrollLeft = typed <= 0 ? 0 : clip.current.scrollWidth
+  })
+  return (
+    <div className="sm-title-row writes" title={text} data-title-row>
+      <span className="sm-title-clip" ref={clip} data-nofit>
+        {typed <= 0 ? <mark>{was}</mark> : text.slice(0, typed)}
+        <i className="sm-title-pen">
+          <b>claude</b>
+        </i>
+      </span>
+    </div>
+  )
+}
+
 export function TitleRow() {
   const s = useGame()
-  const title = todaysTitle(s)
+  const own = todaysTitle(s)
+  const his = s.clock.phase === 'live' ? s.agents.title : null
+  if (!his) return <Title title={own} />
+  const text = his.text ?? sorted(own)
+  const sec = s.clock.sec - his.at
+  return sec < TAKES_SEC + text.length / TYPES_PER_SEC + STAYS_SEC ? <Writes was={own} text={text} sec={sec} /> : <Title title={text} quiet />
+}
+
+function Title({ title, quiet = false }: { title: string; quiet?: boolean }) {
   const clip = useRef<HTMLSpanElement>(null)
   const text = useRef<HTMLSpanElement>(null)
   const [over, setOver] = useState(0)
@@ -69,7 +115,7 @@ export function TitleRow() {
   const style = { '--d': `${over}px`, '--dur': `${dur.toFixed(2)}s` } as CSSProperties
   return (
     <div
-      className={`sm-title-row${long ? ' long' : ''}`}
+      className={`sm-title-row${long ? ' long' : ''}${quiet ? ' quiet' : ''}`}
       title={title}
       data-title-row
       onPointerEnter={() => setRun(true)}

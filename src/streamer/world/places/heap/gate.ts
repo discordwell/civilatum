@@ -53,6 +53,8 @@ export interface Gate {
   flag: number
   /** The tick at which he last stood on the top. */
   top: number | null
+  /** The farthest he has been in the climb he is in, in its metres. */
+  far?: number
 }
 export const GATE = 'heap.gate'
 export const gateOf = (s: State): Gate | undefined => s.cast[GATE] as Gate | undefined
@@ -73,6 +75,20 @@ export const climbKeys = (s: State): Input => {
 const begin = (): Gate => ({ climb: null, iris: null, past: 0, hats: [], stuck: 0, back: null, backs: 0, told: 0, shut: false, drum: -1000, flag: 0, top: null })
 /** For a game whose climb is not there yet: `not yet`. To be called as it begins. */
 export const shut = (s: State): void => void (s.cast[GATE] = { ...begin(), shut: true })
+
+/** Where each part of the climb begins, in its metres: there he goes on in the next playtest. A newcomer rolled for a minute to the same gap again after each Esc,
+ * and after midnight (2026-12-29). */
+export const PARTS = [0, 32, 70, 120, 183, 217.6, 237] as const
+/** Which of them he has got to, 0 for the first. */
+export const partOf = (s: State): number => {
+  const g = gateOf(s)
+  return g?.climb ? PARTS.filter((x) => (g.far ?? 0) >= x).length - 1 : 0
+}
+/** In the climb already, at the beginning of one of its parts. */
+export function climbFrom(s: State, part: number): void {
+  const me = (s.cast[GATE] ??= begin()) as Gate
+  change(me, s, 'in', PARTS[Math.min(PARTS.length - 1, part)])
+}
 
 /** Where he stands on the island while he climbs. */
 function stand(s: State, c: Climb): void {
@@ -97,10 +113,11 @@ const set = (s: State, at: V3, yaw: number, v: number): void => {
 }
 
 /** In the dark: from the one picture into the other. */
-function change(me: Gate, s: State, to: Way): void {
+function change(me: Gate, s: State, to: Way, from = 0): void {
   if (to === 'in') {
-    me.climb = startAt({ course: 'full', seed: s.seed + s.tick, bugs: WORKING.filter((b) => s.bugs.includes(b)) }, 0)
-    me.climb.speed = PACE
+    me.climb = startAt({ course: 'full', seed: s.seed + s.tick, bugs: WORKING.filter((b) => s.bugs.includes(b)) }, from)
+    me.far = from
+    if (!from) me.climb.speed = PACE
     me.told = me.climb.moments.length
     me.backs = 0
     s.fall = s.rail = null
@@ -138,6 +155,7 @@ export const gate: Actor<Gate> = {
       if (!s.bugs.includes('pauseSoftlock')) free(c)
       climbStep(c, { drive: s.input.drive, lean: s.input.lean, jump: s.input.jump })
       stand(s, c)
+      me.far = Math.max(me.far ?? 0, c.x)
       tell(me, s, c)
       me.backs = c.x <= 0.01 && s.input.drive < 0 && !c.fall && !c.menu ? me.backs + 1 : 0
       if (!me.iris && me.backs >= LEAVES) me.iris = { to: 'out', tick: s.tick }

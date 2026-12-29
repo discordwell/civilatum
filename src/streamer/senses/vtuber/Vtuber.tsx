@@ -103,9 +103,10 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
       last = now
       const next = paint(motion.at, motion.vel, t, reduce?.matches ? 0 : 1)
       const x = counterLean(motion.at.roll * 0.85 + motion.at.slump * 4, 220) + goneAside(motion.at, 420, p.left)
-      next.who = { ...next.who, transform: `translate(${x.toFixed(1)} 0) ${next.who?.transform ?? ''}` }
+      const w = on === '' ? AT_REST : (p.worn?.() ?? AT_REST)
+      next.who = { ...next.who, transform: `translate(${(x + w.jolt).toFixed(1)} ${(-w.lift).toFixed(1)}) ${next.who?.transform ?? ''}` }
       apply(next)
-      if (on !== '') dress(p.worn?.() ?? AT_REST, t, reduce?.matches ? 0 : 1)
+      if (on !== '') dress(w, t, reduce?.matches ? 0 : 1)
     }
     draw(last)
     const frame = (now: number): void => {
@@ -118,13 +119,13 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
       cancelAnimationFrame(raf)
       resized?.disconnect()
     }
-  }, [paint, cut, previewAt, on])
+  }, [paint, cut, previewAt, on, left])
   const id = (name: string): string => `${uid}-${name}`
   const url = (name: string): string => `url(#${id(name)})`
   const drawing = (
     <>
       <Drawing id={id} url={url} />
-      {on !== '' && <Wearing who={who} ids={wears} id={id} url={url} />}
+      {on !== '' && <Wearing who={who} ids={wears} id={id} flip={left} />}
     </>
   )
   return (

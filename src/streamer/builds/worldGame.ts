@@ -52,6 +52,7 @@ export function createWorldTest(cfg: BuildConfig, input: PlaytestInput, g: Loade
 function begin(bugs: readonly BugId[], input: PlaytestInput, { game, w, create }: Loaded): State {
   const s = create(w, { seed: input.seed, bugs, ride: game.ride, at: input.at ?? undefined, found: input.hats })
   if (input.names) s.names = [...input.names]
+  if (input.unasked) s.unasked = { n: input.unasked }
   s.game = game.begin(s, w, input.level ?? 0, input.memory)
   return s
 }
@@ -80,6 +81,7 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   for (let i = last ? world.moments.lastIndexOf(last) + 1 : 0; i < world.moments.length; i++) tell(s, world.moments[i]!, w)
   watchFall(s)
   for (const b of game.showing(world.game, world, w)) if (s.bugs.includes(b as BugId)) glimpse(s, b as BugId)
+  for (const n = game.marks?.(world.game, world) ?? 0; (s.marks ?? 0) < n; s.marks = (s.marks ?? 0) + 1) moment(s, { kind: 'mark', t: s.t, weight: 0 })
   const { done, ...progress } = game.goal(world.game, world)
   s.progress = progress
   if (s.tick % MEMORY_TICKS === 0 || (done && !s.goalReached)) remember(s, game.keep?.(world.game, world))

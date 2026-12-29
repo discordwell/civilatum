@@ -7,6 +7,7 @@ import type { Dice } from './rng'
 import { dayAverages, engagement, interestTarget, sourceValue, viewerTarget, worthOnAir } from './systems/audience'
 import { hasPane } from './systems/desk'
 import { onCall } from './systems/guests'
+import { askedNow, readyOf } from './systems/happening'
 import { makeMailBot, mailActions } from './systems/inbox/bot'
 import type { GuestPolicy, MailBot } from './systems/inbox/bot'
 import { deadwatchHands, playDeadwatch } from './systems/deadwatch/play'
@@ -21,7 +22,7 @@ import { autoSpins, betsOpen } from './systems/gacha'
 import { criticalFans, incomeAt, incomeRate } from './systems/money'
 import { SLOT_TABLE } from '../gacha/engine'
 import { CLOCK } from './systems/clock'
-import { PERSON, PERSON_CODE, PERSON_PLAN, buyAutoSpin, makePerson, personActions, personFast, resetPerson, terminalsOn } from './person'
+import { PERSON, PERSON_CODE, PERSON_PLAN, buyAutoSpin, keepStuff, makePerson, personActions, personFast, resetPerson, terminalsOn } from './person'
 import type { PersonPlan, PersonState } from './person'
 import { LEARNER, STUCK } from './beginner'
 import type { Action, GameState } from './types'
@@ -60,6 +61,7 @@ export interface BotProfile {
   twoTracks?: boolean
   reads?: boolean // it reads the desk: off a machine whose balls bore chat, on to Deadwatch
   autoSpin?: boolean // it buys Claude Auto-Spin once the money is there
+  buys?: number // it keeps what comes on trial, if it costs no more than this share of what it has
   // It sets the bet at Gacha Gamblor (betFor): a player who codes to the one that pays best, one who never does to the
   // biggest whose expected loss stays under this share of its income. Without it, it never changes the bet.
   bets?: number
@@ -87,18 +89,18 @@ export const CODE_STYLES = {
   keys: {
     ...TYPED,
     ...{ terminals: 2, chars: 30, cps: 4, share: 0.3, seeTurn: 0.4, permSec: 6, permRight: 0.8 },
-    ...{ fast: false, playtest: true, publish: true },
+    ...{ fast: false, playtest: true, publish: true, trusts: true },
   },
   expert: {
     ...TYPED,
     ...{ terminals: 3, chars: 45, cps: 6, share: 0.35, seeTurn: 0.7, permSec: 3, permRight: 0.9 },
-    ...{ fast: true, playtest: true, publish: true },
+    ...{ fast: true, playtest: true, publish: true, trusts: true },
   },
   best: {
     ...TYPED,
     ...{ terminals: 4, chars: 60, cps: 7, share: 0.4, seeTurn: 0.8, permSec: 2.5, permRight: 0.95 },
     // playGap: the next playtest as soon as the fixes are in, so more of the last day's 90 s runs fit before midnight.
-    ...{ fast: true, thrift: CARRY_SEC, playtest: true, playGap: 5, publish: true },
+    ...{ fast: true, thrift: CARRY_SEC, playtest: true, playGap: 5, publish: true, trusts: true },
   },
 } satisfies Record<string, CodeStyle>
 
@@ -143,7 +145,7 @@ export const PROFILES = {
    * money holds, and every guest event spent coding. (user, 2026-12-14) "if you are incredibly good, you can get yourself
    * on this super virtuous cycle and just absolutely take off and finish it very quickly."
    */
-  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, deadwatch: 'pro', mail: 'answer', code: CODE_STYLES.best, reads: true, autoSpin: true, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
+  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, deadwatch: 'pro', mail: 'answer', code: CODE_STYLES.best, reads: true, autoSpin: true, buys: 0.3, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
   /**
    * The expert's stream with no code at all: the biggest channel, and a run that never publishes. Both hands are
    * free for Gacha Gamblor, two balls a second, and with nothing else to buy its income and savings go to the bets.
@@ -175,27 +177,27 @@ export const PROFILES = {
    * opens the hand's terminals. Broke, it plays Deadwatch with the ordinary aim, the hand's: 8 px, 300 ms to react, 250
    * ms between clicks (the hand's play3-season Deadwatch), about 8 kills a minute.
    */
-  person: { name: 'person', mic: 'off', camera: false, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, reads: true, autoSpin: true, person: PERSON_PLAN },
+  person: { name: 'person', mic: 'off', camera: false, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, reads: true, autoSpin: true, buys: 0.3, person: PERSON_PLAN },
   /**
    * The same hands with a microphone and a camera, which are not hands: it talks and shows its face while it types,
    * drives and shoots, at PERSON.talkFree of the time while its hands play and PERSON.talkThought while they think, and
    * answers asks and names by selecting or pointing (a click) and talking. Its hands no longer type Say lines or press
    * = and -, and press T only to answer a guest's line while a game has the keys (person.ts choose()).
    */
-  personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, reads: true, autoSpin: true, person: PERSON_PLAN },
+  personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, reads: true, autoSpin: true, buys: 0.3, person: PERSON_PLAN },
   /**
    * The person's take-off: personMic's hands, microphone and camera, the pro's Deadwatch hand, four terminals from the
    * first day of coding, and Fast on any day the money in hand carries yesterday's tokens at its price (person.ts
    * personFast). Its home stays Gacha Gamblor: with Deadwatch as home, every prompt took the keys off the match and the
    * run never published.
    */
-  personBest: { name: 'personBest', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'pro', mail: 'answer', code: { ...PERSON_CODE, fast: true, thrift: CARRY_SEC }, reads: true, autoSpin: true, person: { ...PERSON_PLAN, terminals: [[2, 4]] } },
+  personBest: { name: 'personBest', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'pro', mail: 'answer', code: { ...PERSON_CODE, fast: true, thrift: CARRY_SEC }, reads: true, autoSpin: true, buys: 0.3, person: { ...PERSON_PLAN, terminals: [[2, 4]] } },
   /**
    * Somebody on a first run who is not good at video games, and learns (sim/beginner.ts): what the deadlines are set by.
    * (user, 2026-12-21) "The deadlines Be generous enough that even when you're figuring it out the first time, and if
    * you're not great at video games, you can do it."
    */
-  beginner: { name: 'beginner', mic: 'off', camera: false, talk: 0.7, grin: true, swingEverySec: null, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1, deadwatch: 'careless', mail: 'answer', code: { ...PERSON_CODE, fast: true }, person: LEARNER },
+  beginner: { name: 'beginner', mic: 'off', camera: false, talk: 0.7, grin: true, swingEverySec: null, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1, deadwatch: 'careless', mail: 'answer', code: { ...PERSON_CODE, fast: true }, buys: 0.3, person: LEARNER },
   /**
    * The same hands that never learn: the beginner's first day, over and over. (user, 2026-12-21) "Note that a human who
    * is bad is different from an agent playing that just keeps doing the same boneheaded thing over and over and over."
@@ -370,6 +372,7 @@ function hands(s: GameState, bot: Bot): Action[] {
     if (bet !== s.gacha.bet) out.push({ type: 'gacha/bet', bet })
   }
   if (p.autoSpin) out.push(...buyAutoSpin(s))
+  if (p.buys) out.push(...keepStuff(s, p.buys))
   const busy = autoSpins(s) && (bot.coder.typing !== null || bot.coder.play !== null)
   if (p.spin > 0 && s.audience.share.gacha > 0 && now >= bot.nextSpin && !busy) {
     bot.nextSpin = now + randRange(bot.dice, 0.8, 1.2) / p.spin
@@ -377,7 +380,7 @@ function hands(s: GameState, bot: Bot): Action[] {
   }
   if (p.deadwatch && s.audience.share.deadwatch > 0) {
     bot.deadwatch ??= deadwatchHands(p.deadwatch, bot.dice.rng)
-    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC))
+    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC, 'play', s.clock.day))
   }
   return out
 }
@@ -475,7 +478,8 @@ function chat(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
   const c = s.chat
   const now = s.clock.sec
-  const open = [...(c.ask ? [{ id: c.ask.id, rainbow: false }] : []), ...(c.rainbow ? [{ id: c.rainbow.id, rainbow: true }] : [])]
+  const here = askedNow(s)
+  const open = [...(here ? [{ id: here.id, rainbow: false }] : []), ...(c.ask ? [{ id: c.ask.id, rainbow: false }] : []), ...(c.rainbow ? [{ id: c.rainbow.id, rainbow: true }] : [])]
   for (const x of open) {
     if (bot.chatSeen.includes(x.id)) continue
     bot.chatSeen.push(x.id)
@@ -487,7 +491,8 @@ function chat(s: GameState, bot: Bot): Action[] {
   const busy = p.mic !== 'off' && c.ask !== null && c.ask.id === c.selected
   for (const d of bot.chatDue.filter((x) => x.at <= now)) {
     const ask = c.ask?.id === d.id ? c.ask : null
-    if (ask && p.mic === 'off') out.push({ type: 'chat/reply', id: ask.id, option: 0 })
+    if (here?.id === d.id) out.push({ type: 'happening/answer', id: here.id, option: readyOf(here) })
+    else if (ask && p.mic === 'off') out.push({ type: 'chat/reply', id: ask.id, option: 0 })
     else if (ask && busy) continue
     else if (ask) out.push({ type: 'chat/select', id: ask.id })
     else if (c.rainbow?.id === d.id && p.mic === 'off') bot.shoutTo = c.rainbow.name

@@ -31,6 +31,7 @@ const money = (k: string): boolean => k === 'payout' || k === 'sale' || k === 't
 /** The choice a sensible streamer takes on this mail, by index. */
 export function pick(s: GameState, d: MailDef, policy: GuestPolicy): number {
   const index = (verb: string): number => d.choices.findIndex((c) => c.verb === verb && !c.decoy)
+  if (d.trigger === 'allowed') return index('accept')
   if (d.kind === 'invite') return policy === 'decline' ? index('archive') : index('accept')
   if (money(d.kind)) return Math.max(index('claim'), index('archive'))
   if (d.kind === 'sponsor') {

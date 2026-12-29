@@ -71,7 +71,7 @@ export function whenLabel(m: Mail, day: number): string {
   return m.at < 0 ? 'Morning' : clockLabel(m.at)
 }
 
-export const initialOf = (d: MailDef): string => (d.from.name.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()
+export const initialOf = (d: Pick<MailDef, 'from'>): string => (d.from.name.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()
 
 /**
  * Two keys, two jobs: Enter answers (writes the reply out, sends it, accepts, claims) and Backspace archives. The index

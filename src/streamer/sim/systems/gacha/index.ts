@@ -3,6 +3,7 @@
 // Steady play is best by the audience's curve, not by a rule here: a burst buys the same balls for less show.
 import { bigWinOf, earnsShow, isBig, showOn } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
+import { computerOff } from '../happening/off'
 import { NEAR_MISS, SLOT_TABLE, autoDue, createMachine, dropRate, land, spin } from '../../../gacha/engine'
 import type { GachaDrop } from '../../../gacha/types'
 import type { GameState, System } from '../../types'
@@ -31,7 +32,7 @@ export const autoSpins = (s: GameState): boolean => hasLever(s) && s.money.balan
 
 /** Claude is at the machine: bought, switched on, and the machine on stream. */
 const hasLever = (s: GameState): boolean =>
-  s.gacha.autoOwned && s.gacha.auto && s.clock.phase === 'live' && s.audience.share.gacha > 0
+  s.gacha.autoOwned && s.gacha.auto && s.clock.phase === 'live' && s.audience.share.gacha > 0 && !computerOff(s)
 
 /** The player dropped a ball by hand within GACHA.handSec: their hands are on the machine (a call-out reads it). */
 export const handPlaying = (s: GameState): boolean =>
@@ -195,7 +196,7 @@ export const gachaSystem: System = {
     const g = s.gacha
     switch (a.type) {
       case 'gacha/spin':
-        if (s.clock.phase !== 'live' || s.clock.paused) return true
+        if (s.clock.phase !== 'live' || s.clock.paused || computerOff(s)) return true
         if (drop(s, a.count)) g.handAt = s.clock.sec
         noteBroke(s)
         return true
