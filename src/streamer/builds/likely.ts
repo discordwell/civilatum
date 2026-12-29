@@ -139,7 +139,7 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
     },
   },
   mouseGame: {
-    made: 1, goal: [35.1, 35.1, 35.1], linger: 6, need: 1, unit: 'green things', metres: [0, 0, 0],
+    made: 1, goal: [35.1, 35.1, 35.1], linger: 6, need: 1, unit: 'green thing', metres: [0, 0, 0],
     told: { thunk: [1.7, 3], wow: [3.4, 4] },
     bugs: {
       cubeWheel: { shows: 1, first: [13.7, 13.7, 13.7], times: 1, made: 1, late: 24 },
