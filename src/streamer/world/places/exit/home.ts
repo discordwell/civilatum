@@ -1,5 +1,5 @@
-import { atIn, box, cross, hex, sub, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, block, gold, ink, line, red, sides, violet, wheat, white } from '../../../roll/props/kit'
+import { atIn, box, cross, hex, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, block, gold, ink, line, red, sides, wheat, white } from '../../../roll/props/kit'
 import { write } from '../../signs'
 import { STUFF, type Site } from '../../types'
 import { gone, HIGH, HOUSE, LAWN, missing, SQUARE } from './ground'
@@ -25,6 +25,7 @@ export function* home(site: Site): Generator<void, void, void> {
     box(s, at(f, [6, 0.15, 0]), [0.9, 0.15, 2.1], white)
     for (const z of sides) box(s, at(f, [6.15, 2.2, 1.7 * z]), [0.12, 2.2, 0.12], white)
   }, { solid: 'only', floor: 'wood' })
+  site.draw((s) => rooms(s, f))
   yield
   const g = at(f, [3.2, 0, 12.6])
   site.draw((s) => {
@@ -44,6 +45,39 @@ export function* home(site: Site): Generator<void, void, void> {
   plan(site)
   yield
   squares(site)
+}
+
+/** Where it is cut through one sees what they had on their walls. */
+function rooms(s: Sink, f: Frame) {
+  const x = 0.17
+  const paper: readonly (readonly [z0: number, z1: number, wall: RGB, stripe: RGB])[] = [
+    [-6.05, -1.85, hex(0xffc7a8), hex(0xffb48e)], [-1.75, 2.05, hex(0xffe39a), hex(0xffd576)], [2.15, 6.05, hex(0xa9d3e8), hex(0x92c3dd)]]
+  for (const [z0, z1, wall, stripe] of paper) {
+    const m = (z0 + z1) / 2, w = (z1 - z0) / 2
+    box(s, at(f, [x, 2.95, m]), [0.03, 2.35, w], wall)
+    for (let z = z0 + 0.35; z < z1 - 0.1; z += 0.7) box(s, at(f, [x - 0.012, 2.95, z]), [0.03, 2.35, 0.13], stripe)
+    box(s, at(f, [x - 0.03, 0.78, m]), [0.04, 0.17, w], white)
+  }
+  // The cut itself: the boards in the walls, seen from their ends.
+  for (const z of [-6.13, -1.8, 2.1, 6.13]) box(s, at(f, [x - 0.02, 2.9, z]), [0.06, 2.6, 0.08], wheat)
+  box(s, at(f, [x - 0.02, 5.42, 0]), [0.08, 0.1, 6.2], wheat)
+  // In the kitchen a clock and two pans, in the hall the way to the front door and a coat, by the bed a picture of a beach.
+  const wallAt = (y: number, z: number, tilt = 0) => at(f, [x - 0.05, y, z], -Math.PI / 2, 0, tilt)
+  const clock = wallAt(3.9, -5)
+  for (const [r, c, d] of [[0.42, ink, 0], [0.35, white, 0.02]] as const) box(s, at(clock, [0, 0, d]), [r, r, 0.03], c)
+  box(s, at(clock, [0, 0.12, 0.06]), [0.03, 0.15, 0.01], ink)
+  box(s, at(clock, [0.09, 0, 0.06]), [0.1, 0.03, 0.01], ink)
+  box(s, wallAt(1.85, 0.1), [0.75, 1.25, 0.03], hex(0x8247b5))
+  box(s, wallAt(1.85, 0.1), [0.85, 1.35, 0.02], white)
+  box(s, at(wallAt(1.85, 0.1), [-0.5, 0, 0.05]), [0.06, 0.06, 0.05], gold)
+  box(s, wallAt(2.9, 1.5), [0.08, 0.08, 0.06], ink)
+  box(s, wallAt(2.2, 1.5, 0.03), [0.32, 0.7, 0.06], red)
+  const beach = wallAt(3.3, 4.1, 0.07)
+  box(s, beach, [0.95, 0.65, 0.04], gold)
+  box(s, at(beach, [0, 0.16, 0.03]), [0.85, 0.39, 0.02], hex(0x9fdcf2))
+  box(s, at(beach, [0, -0.2, 0.03]), [0.85, 0.12, 0.02], hex(0x35a9d6))
+  box(s, at(beach, [0, -0.42, 0.03]), [0.85, 0.12, 0.02], hex(0xffe0a0))
+  box(s, at(beach, [0.45, 0.28, 0.045]), [0.14, 0.14, 0.02], gold)
 }
 
 function garden(site: Site) {
@@ -194,9 +228,9 @@ function squares(site: Site) {
     const pale: RGB = [1, 0.985, 0.95]
     for (let i = -76; i <= -46; i++) for (let j = -40; j <= -14; j++) {
       const [x, z] = [i * SQUARE, j * SQUARE]
-      if (gone(x, z) < 1) continue
-      s.quad([x - 2, HIGH - 3, z - 2], [x + 2, HIGH - 3, z - 2], [x + 2, HIGH - 3, z + 2], [x - 2, HIGH - 3, z + 2], [0, 1, 0], pale, STUFF.flat)
+      // It goes on a little under the sand: one looks through the holes at a slant.
+      if (gone(x, z) < -16) continue
+      s.quad([x - 2, HIGH - 2.2, z - 2], [x + 2, HIGH - 2.2, z - 2], [x + 2, HIGH - 2.2, z + 2], [x - 2, HIGH - 2.2, z + 2], [0, 1, 0], pale, STUFF.flat)
     }
   }, { seen: 500 })
 }
-export { gold, violet, WORLD }
