@@ -46,8 +46,8 @@ function frames(goggles: boolean) {
 }
 const glasses = frames(false), goggles = frames(true)
 
-export function gear(m: Sink, kind: CarModel | null, head: Frame, lid: Frame, helmet: Sink) {
-  if (kind === 'card') stamp(m, carton, head)
+export function gear(m: Sink, kind: CarModel | null, head: Frame, lid: Frame, helmet: Sink, swell = 1) {
+  if (kind === 'card') stamp(m, carton, head, swell)
   else if (kind === 'wagon') stamp(m, cowboy, lid)
   else {
     stamp(m, helmet, lid)
