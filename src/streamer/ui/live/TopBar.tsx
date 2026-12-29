@@ -3,10 +3,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useChannel } from '../../identity/record'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
-import { clockLabel } from '../../sim/systems/clock'
+import { CLOCK, clockLabel } from '../../sim/systems/clock'
 import { layoutOf } from '../../sim/systems/desk'
 import type { LayoutSlot } from '../../sim/systems/desk/types'
+import { midLine } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
+import { clamp } from '../../sim/util'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
 import { altCap } from '../KeyCap'
@@ -183,10 +185,22 @@ export function Live({ s }: { s: GameState }) {
   )
 }
 
+/** From 11 PM on, half a minute, the clock says that the stream ends. */
+const LAST_SEC = 30
+
+/** The time, and before midnight how much of it is left; midnight itself waits for the line he is typing. */
 export function Clock({ s }: { s: GameState }) {
+  const left = CLOCK.liveSec - s.clock.sec
+  const last = left <= LAST_SEC && !s.build.launch
+  const waits = left <= 0 && midLine(s)
   return (
-    <span className="sm-clock" data-cell="clock" title="The stream ends at 12 AM">
-      <small>Day {s.clock.day}</small>
+    <span
+      className={`sm-clock${last ? ' last' : ''}${last && left <= LAST_SEC / 3 ? ' near' : ''}`}
+      style={last ? ({ '--left': clamp(left / LAST_SEC, 0, 1).toFixed(3) } as CSSProperties) : undefined}
+      data-cell="clock"
+      title="The stream ends at 12 AM"
+    >
+      <small>{waits ? 'Waiting for you' : last ? 'Ends at 12 AM' : `Day ${s.clock.day}`}</small>
       {clockLabel(s.clock.sec)}
     </span>
   )
@@ -201,8 +215,8 @@ export function TopBar({ s }: { s: GameState }) {
       <Interest s={s} />
       <Viewers s={s} />
       <Money s={s} />
-      {/* A light says what to do, and so does chat leaving: nothing else does then. */}
-      <span className="sm-bar-say">{s.lights.on || leaving(s) !== null ? null : why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
+      {/* A light says what to do, and so does chat leaving: nothing else does then, nor while he types over his face. */}
+      <span className="sm-bar-say">{s.lights.on || leaving(s) !== null || s.senses.line.open !== null ? null : why ? <WhyLine said={why} /> : excited !== null && <ExcitementLine level={excited} />}</span>
       <span className="sm-bar-gear">
         <Layouts s={s} />
         <hr />

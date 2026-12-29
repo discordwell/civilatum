@@ -207,7 +207,7 @@ export const sensesSystem: System = {
         // it needs no play.
         const line = openLine(s)
         const ask = line ? null : s.chat.ask
-        if (!game || (!line && !ask && !handsPlaying(s))) break
+        if (!game || (!line && !ask && !canCallOut(s))) break
         const until = now + SENSES.calloutSec
         v.say.airUntil = Math.max(v.say.airUntil, until)
         const to = line ? `guest:${line.id}` : ask ? `ask:${ask.id}` : undefined
@@ -273,6 +273,13 @@ export function handsPlaying(s: GameState): boolean {
   if (game === 'deadwatch') return deadwatchStatus(s).kind === 'active' || deadwatchReturning(s)
   if (game === 'gacha') return handPlaying(s) || autoPlaying(s)
   return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
+}
+
+/** T has a call-out for him: his hands play, or have only just begun to by pressing it (a match nobody has touched yet). */
+export function canCallOut(s: GameState): boolean {
+  if (handsPlaying(s)) return true
+  const st = deadwatchStatus(s)
+  return handsOnGame(s) === 'deadwatch' && st.kind === 'idle' && st.why === 'no-input'
 }
 
 /**

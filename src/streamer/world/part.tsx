@@ -7,6 +7,7 @@
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
+import { typeInside } from './isle/machine'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
 import { ownOut } from './noise/own'
@@ -173,7 +174,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       if (e.metaKey || e.ctrlKey) return
       if (/^(Key|Arrow|Space)/.test(e.code)) e.preventDefault()
       held.current.add(e.code)
-      if (e.repeat) return
+      if (e.repeat || typeInside(run.current, e.key)) return
       game?.key?.(run.current.game, e.key, run.current, world)
       if (e.code === 'KeyR') goto(query.get('at') ?? 'start')
       if (e.code === 'KeyM') watch(seen.current === 'map' ? 'behind' : 'map')

@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Sink } from '../deadwatch/ending/mesh'
+import { useThrows } from './breaks'
 import { painter as paint } from './draw'
 import { besides } from './land/beside'
 import { lens } from './land/lens'
@@ -76,6 +77,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   const now = useRef({ frame, eye, look, more, him, sound, talking, hear, still })
   now.current = { frame, eye, look, more, him, sound, talking, hear, still }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
+  const throws = useThrows()
   useEffect(() => {
     const holder = box.current!
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
@@ -129,7 +131,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       if (shot) show({ s, shot: (over = shot) })
       return shot
     }
-    const loop = (time: number) => {
+    const loop = throws((time: number) => {
       const until = performance.now() + 10
       while (warming && performance.now() < until) if (warming.next().done) warming = null
       if (warming) {
@@ -143,7 +145,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         asked = false
       }
       id = requestAnimationFrame(loop)
-    }
+    })
     start()
     if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }) }
     id = requestAnimationFrame(loop)

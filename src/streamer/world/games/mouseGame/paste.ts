@@ -16,12 +16,11 @@ const pale: RGB = hex(0xc9cfd8), step: RGB = hex(0xd6dbe3)
 const FIELD = { x0: -56, x1: 56, z0: 195, z1: 291 } as const
 const HIGH = 2.1, HALF = 4
 const BLOCKS: readonly (readonly [number, number])[] = [[0, MID], [-40, MID - 20], [-40, MID + 20], [40, MID - 20], [40, MID + 20]]
-const up = (i: number): V3 => [BLOCKS[i][0], TOP + HIGH, BLOCKS[i][1]]
-/** Where they are pasted, two at a time. */
-const SPOTS: readonly V3[] = [[16, TOP, 246], up(3), [-20, TOP, 226], up(0), up(2)]
+/** Where they are pasted, two at a time: in the open. Up on the blocks a scripted person fell 19 times and was not done after four minutes. */
+const SPOTS: readonly V3[] = [[16, TOP, 246], [28, TOP, 266], [-24, TOP, 248], [-10, TOP, 274], [16, TOP, 280]]
 const NEED = SPOTS.length
 /** It minds him from here if he is faster than this; and after so many hops it has to breathe, in ticks. */
-const FEAR = { near: 6.5, fast: 4, hops: 3, breath: 260 }
+const FEAR = { near: 6.5, fast: 4, hops: 2, breath: 340 }
 
 interface Pasting { queue: { at: V3; tick: number }[]; from: V3; hops: number[]; tired: number[] }
 const mine = (r: Rules): Pasting => r.more as Pasting
@@ -109,7 +108,11 @@ function pastes(r: Rules, m: Pasting, s: State): void {
   sendTo(a, s, 0.7)
 }
 
-/** It hops off to where he is not, as long as there is somewhere; and three times in a row, then it has no breath left. */
+/** All of a green thing has room there: no plank, stair or block goes through it. */
+const fits = (w: World, x: number, y: number, z: number): boolean =>
+  [-1.1, 1.1].every((a) => [-1.1, 1.1].every((b) => Math.abs((w.solid.under(x + a, y + 2.4, z + b)?.y ?? Infinity) - y) < 0.3))
+
+/** It hops off to where he is not, as long as there is somewhere; and twice in a row, then it has no breath left. */
 function flees(m: Pasting, g: Shy, i: number, s: State, w: World, pace: number): void {
   if (g.faint || airborne(g, s) || s.fall || s.tick < g.born + 20) return
   if (m.hops[i] >= FEAR.hops) {
@@ -125,7 +128,7 @@ function flees(m: Pasting, g: Shy, i: number, s: State, w: World, pace: number):
     const [x, z] = [g.at[0] + Math.cos(away + turn) * 7.5, g.at[2] + Math.sin(away + turn) * 7.5]
     if (x < FIELD.x0 + 2 || x > FIELD.x1 - 2 || z < FIELD.z0 + 2 || z > FIELD.z1 - 2) continue
     const y = w.solid.under(x, g.at[1] + 2.5, z)?.y
-    if (y === undefined) continue
+    if (y === undefined || !fits(w, x, y, z)) continue
     hop(g, s, [x, y, z], 30, 2.4)
     m.hops[i]++
     m.tired[i] = s.tick

@@ -2,6 +2,7 @@ import { memo, useId, type ReactNode } from 'react'
 import { Logo } from '../builds/titles/Logo'
 import { out, pop, progress, Wash } from '../builds/titles/frame'
 import { fmtInt } from '../ui/format'
+import { Breaks } from '../world/breaks'
 import { Sky, Shower } from './Sky'
 import type { Lit } from './island/Island'
 import type { Run } from './island/stage'
@@ -155,9 +156,11 @@ export function LaunchShow(props: LaunchShowProps) {
       transform: `${move} scale(${1 + jolt * .004}, ${1 + jolt * .004 - .996 * cut ** 3})`,
       filter: cut > 0 ? `brightness(${1 + cut ** 4 * 2}) saturate(${1 - cut})` : undefined,
     }}>
-      {island && <island.Island g={island.g} at={at} run={run} onShown={island.onShown}>
-        {(lit) => <Lamp at={at} on={lit}/>}
-      </island.Island>}
+      {island && <Breaks then={island.cannot}>
+        <island.Island g={island.g} at={at} run={run} onShown={island.onShown}>
+          {(lit) => <Lamp at={at} on={lit}/>}
+        </island.Island>
+      </Breaks>}
       <Picture drawn={!island?.shown} at={at} playing={props.playing} count={playingNow(props.viewers, props.playing, props.at)}/>
       <div className="ln-face">{props.face}</div>
     </div>}

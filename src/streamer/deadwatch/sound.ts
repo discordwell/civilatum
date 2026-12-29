@@ -10,6 +10,8 @@ import type { DeadwatchEvent, DeadwatchState } from './engine'
 export interface DeadwatchSound {
   /** Opens the audio; browsers allow it only from a click or a key press, so the view calls it from one. */
   unlock(): void
+  /** They stop to hear him: the nearest says "hm?". */
+  hm(s: DeadwatchState): void
   /** One step's events, and the throats of the dead near the player; while a match's ending plays, its music. */
   play(events: readonly DeadwatchEvent[], s: DeadwatchState): void
   dispose(): void
@@ -69,6 +71,16 @@ export function createSound(shared?: () => Out | null, volume = DEADWATCH_LEVEL)
       }
       // Closed while it wakes (the window went in the same press): nothing is left to wake.
       if (own.state === 'suspended') void own.resume().catch(() => {})
+    },
+    hm(s) {
+      const o = outNow()
+      const p = s.player
+      const g = [...s.ghouls].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]
+      if (!o || !g) return
+      const { pan, near } = from(s, g.x, g.z)
+      const f = (g.kind === 'brute' ? 62 : g.kind === 'runner' ? 140 : 92) * (0.9 + 0.3 * g.look)
+      const t = o.ctx.currentTime + 0.22
+      tone(o, { t, f: f * 0.92, to: f * 1.55, glide: 0.24, a: 0.05, d: 0.3, peak: 0.42 * near, type: 'sawtooth', lp: 620 + 300 * near, pan, send: 0.25 })
     },
     play(events, s) {
       const o = outNow()

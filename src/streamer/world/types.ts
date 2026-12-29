@@ -565,7 +565,7 @@ export interface Fall {
   /** Where one looks at him from while he sits there: the car that fetches him goes round it, and not through it. Written by a game with an eye of its own, read by ride/thrown.ts. */
   eye?: V3
   /** The way his car takes to him: from, past a point beside him, to; how it stood and shall stand; its hops, and the arc of one over all of it. ride/thrown.ts */
-  trip?: { from: V3; by: readonly [x: number, z: number]; to: V3; yaw: number; hops: number; arc: number }
+  trip?: { from: V3; by: readonly [x: number, z: number]; to: V3; yaw: number; hops: number; arc: number; pitch: number; roll: number }
   /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
@@ -642,7 +642,7 @@ export interface State {
   gear?: Gear
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
   held?: string | null
-  /** He plays in an arcade machine: the keys are that game's, and so is Esc. isle/Arcade.tsx */
+  /** He plays in an arcade machine: the keys are that game's, and so is Esc. Its clock is this one's `tick`. isle/Arcade.tsx */
   inside?: boolean
   /** Ticks for which everything but him stands still. */
   frozen?: number
@@ -764,6 +764,8 @@ export interface Game<R = unknown> {
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
   key?(r: R, key: string, s: State, w: World): void
+  /** Something of its own is open that Esc shuts: then `key` gets it. Else Esc ends the playtest. */
+  esc?(r: R, s: State): boolean
   /** The bugs one can see in the picture now. */
   showing(r: R, s: State, w: World): readonly string[]
   /** What lies over the picture, in HTML: the words, the numbers, the title. Along the foot the window has its own buttons, Report a bug and
