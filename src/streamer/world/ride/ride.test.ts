@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { box, WORLD } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
-import { box, turned } from '../../deadwatch/ending/mesh'
+import { box, turned, WORLD } from '../../deadwatch/ending/mesh'
 import { islandEye } from '../isle/eyes'
 import { find } from '../isle/finds'
 import type { Actor, MapDef, Site, State, V3, Wheel } from '../types'
