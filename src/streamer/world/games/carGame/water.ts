@@ -3,13 +3,13 @@ import { wrap } from '../../../roll/math'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Site, type State } from '../../types'
 import { LANE, LANES, PLATE } from './lanes'
-import { behind, down, front, KRAFT, PAPER, pen, SEA, sheet, stroke, tape, type Outline, type Point } from './paper'
+import { behind, board, down, front, KRAFT, PAPER, pen, SEA, sheet, stroke, tape, type Outline, type Point } from './paper'
 import type { Pool } from './plan'
 
 // WATER is a blue cloth that somebody shakes, and a bridge of cardboard over it. Whoever drives into it holds his breath.
 // In it lives a shark: two sheets of cardboard on a stick. Its idea is that it is a shark.
 
-export const BRIDGE = { wide: 5, high: 0.42 } as const
+export const BRIDGE = { wide: 5, high: 0.4 } as const
 const DT = 1 / 60
 
 export interface Shark {
@@ -198,17 +198,19 @@ export function bridge(site: Site, p: Pool): void {
   const l = LANES[p.lane]!
   const h = BRIDGE.high, half_ = BRIDGE.wide / 2
   site.draw((s) => {
-    const ps: [number, number][] = [[p.bridge[0]![0] - 2.4, p.bridge[0]![1]], ...p.bridge.map(([u, w]): [number, number] => [u, w]), [p.bridge.at(-1)![0] + 2.4, p.bridge.at(-1)![1]]]
+    const ps: [number, number][] = [[p.bridge[0]![0] - 2.6, p.bridge[0]![1]], ...p.bridge.map(([u, w]): [number, number] => [u, w]), [p.bridge.at(-1)![0] + 2.6, p.bridge.at(-1)![1]]]
     const high = (i: number) => (i === 0 || i === ps.length - 1 ? 0.02 : h)
+    // Its edges are folded down, so that one gets on from the side as well.
+    const fold = 1.1
     for (let i = 1; i < ps.length; i++) {
       const [[a, b], [c, d]] = [ps[i - 1]!, ps[i]!]
       const [y0, y1] = [high(i - 1), high(i)]
+      const slope = (w: number, k: number) => [l.at(a, b + w, y0), l.at(c, d + w, y1), l.at(c, d + w + k * fold, 0.01), l.at(a, b + w + k * fold, 0.01)] as const
       // Cut square across the lane, so that one sheet meets the next.
-      const q = [l.at(a, b - half_, y0), l.at(a, b + half_, y0), l.at(c, d + half_, y1), l.at(c, d - half_, y1)] as const
-      s.quad(q[0], q[1], q[2], q[3], [0, 1, 0], KRAFT, STUFF.card)
-      for (const [m, n, side] of [[q[0], q[3], -1], [q[1], q[2], 1]] as const) {
-        const z: V3 = [0, 0, side * (l.n === 1 ? -1 : 1)]
-        s.quad(m, n, [n[0], PLATE.top, n[2]], [m[0], PLATE.top, m[2]], z, KRAFT, STUFF.card)
+      s.quad(l.at(a, b - half_, y0), l.at(a, b + half_, y0), l.at(c, d + half_, y1), l.at(c, d - half_, y1), [0, 1, 0], board(i), STUFF.card)
+      for (const k of [-1, 1]) {
+        const n = 1 / Math.hypot(h, fold)
+        s.quad(...slope(k * half_, k), [0, fold * n, k * (l.n === 1 ? -1 : 1) * h * n], board(i + 3), STUFF.card)
       }
     }
   }, { solid: true, floor: 'card' })

@@ -15,7 +15,7 @@ export const LIGHTS: Readonly<Record<Style, Weather>> = {
   trash: day,
   grey: { ...day, top: hex(0xe3e7ec), low: hex(0xf3f5f7), glow: [1.04, 1.03, 1.02], shade: [0.82, 0.84, 0.9], haze: [30, 260], clouds: 0 },
   1985: { ...day, top: hex(0x4a63d8), low: hex(0x9fd3e6), sun: toSun(2.3, 0.62), glow: [1.12, 1.05, 0.92], shade: [0.6, 0.52, 0.72], haze: [90, 700], clouds: 0.5 },
-  card: { ...day, top: hex(0xd5d2cb), low: hex(0xe9e6df), sun: toSun(2.4, 0.86), glow: [1.08, 1.04, 0.97], shade: [0.72, 0.7, 0.74], haze: [60, 420], clouds: 0.6 },
+  card: { ...day, top: hex(0x7fa9e7), low: hex(0xd3e5f8), sun: toSun(2.4, 0.86), glow: [1.08, 1.04, 0.97], shade: [0.72, 0.7, 0.74], haze: [60, 420], clouds: 0.6 },
   toy: { ...day, top: hex(0x1a86f2), low: hex(0xb9e9ff), sun: toSun(2.6, 1), glow: [1.14, 1.11, 1.02], shade: [0.68, 0.78, 1.04], haze: [80, 760], clouds: 0.75 },
   sunset: { ...day, top: hex(0x5a2a86), low: hex(0xffb04a), sun: toSun(-0.5, 0.2), glow: [1.28, 0.9, 0.62], shade: [0.62, 0.45, 0.8], haze: [40, 440], clouds: 0.5 },
   storm: { ...day, top: hex(0x2f2350), low: hex(0xd8573f), sun: toSun(0.35, 0.3), glow: [1.12, 0.7, 0.55], shade: [0.5, 0.42, 0.66], haze: [24, 260], clouds: 1, rain: 0.7 },
@@ -29,7 +29,7 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * u
 const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
 
 /** The weather where the eye is: the map's, and near a place with a light of its own more and more that one. */
-export function weather(w: World, at: V3, style: Style): Weather {
+export function weather(w: World, at: V3, style: Style, now?: Partial<Weather>): Weather {
   const out: Mutable = { ...(style === 'trash' ? w.map.weather : LIGHTS[style]) }
   for (const { light, x, z, rx, rz } of w.map.places) {
     if (!light) continue
@@ -40,6 +40,8 @@ export function weather(w: World, at: V3, style: Style): Weather {
     for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
     if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
   }
+  // What the game says it is now goes over all of it.
+  if (now) Object.assign(out, now)
   const l = Math.hypot(...out.sun) || 1
   out.sun = [out.sun[0] / l, out.sun[1] / l, out.sun[2] / l]
   return out

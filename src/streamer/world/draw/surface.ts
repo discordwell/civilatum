@@ -198,8 +198,10 @@ vec3 cardboard(vec3 c, vec2 q, float bare){
   kraft=kraft*(1.-.16*t.r)+vec3(.12,.1,.07)*t.g;
   float hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b));
   float loud=smoothstep(.16,.42,hi-lo);
-  // Brown is brown already.
-  loud*=smoothstep(.1,.32,length(c/max(hi,.01)-vec3(1.,.77,.52)));
+  // Brown is brown already: one sheet is lighter than the next, and a torn edge is pale.
+  float other=smoothstep(.1,.32,length(c/max(hi,.01)-vec3(1.,.77,.52)));
+  kraft*=mix(clamp(hi/.8,.5,1.22),1.,max(other,1.-loud));
+  loud*=other;
   vec3 pen=texture(marks,vec3((q+q.yx*vec2(.22,-.22))/2.3,${HATCH}.)).rgb;
   vec3 marker=mix(c,c*c,.35);
   c=mix(kraft,kraft*mix(vec3(1.),marker*1.2,.92),loud*smoothstep(.12,.5,pen.r)*(1.-bare));
@@ -243,12 +245,16 @@ void main(){
 #endif
   vec2 q=flatten(q3,m3);
   bool raw=ahead<0.;
-  if(!raw && K>19.5 && K!=GLOW){
+  bool strokes=!raw && K>19.5 && K!=GLOW;
 #if AS_CARD
+  // The floor is plastic, the sea a cloth; paper and what is written with the pen are what they are. The rest is cardboard.
+  bool itself=K==STUDS||K==CLOTH||K==PAPER||K==FLAT||K==GLOW;
 #ifndef HERO
-    gloss=0.;
+  strokes=strokes&&itself;
 #endif
-#elif !AS_OLD
+#endif
+  if(strokes){
+#if !AS_OLD
     int i=int(K)-20;
     vec4 T=TILE[i];
 #ifdef LIVE
@@ -268,8 +274,7 @@ void main(){
   }
 #if AS_CARD
 #ifndef HERO
-  // The floor is plastic, the sea a cloth; paper and what is written with the pen are what they are.
-  if(!raw && K!=GLOW && K!=FLAT && K!=STUDS && K!=CLOTH && K!=PAPER) { c=cardboard(c,q,0.); gloss=0.; }
+  if(!raw && !itself) { c=cardboard(c,q,0.); gloss=0.; }
 #endif
 #endif
 #if AS_TOY
