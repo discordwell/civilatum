@@ -7,6 +7,7 @@ import { groundAt } from './ground'
 import { say } from './moments'
 import { rest } from './rest'
 import type { Rest } from './rest'
+import { goes } from './room'
 import { DRIVE, DT, G, JUMP, LAND, PUMP, TURN, clamp } from './tuning'
 import { carries, edgeOf, feel, gravity, heading, wind } from './wheel'
 import type { Key } from './wheel'
@@ -85,7 +86,7 @@ export function inAir(w: World, s: State, r: Wheel, key: Key): void {
 /** One tick in the air has moved it: has it come down? */
 export function fly(w: World, s: State, r: Wheel, near: readonly Near[], was: number): void {
   r.air++
-  r.at = [r.at[0], r.at[1] + r.vy * DT, r.at[2]]
+  goes(w, r, [r.at[0], r.at[1] + r.vy * DT, r.at[2]])
   const on = rest(w, near, r.at[0], Math.max(was, r.at[1]), r.at[2], r.yaw, { radius: r.radius, climb: LAND.lip })
   const water = waterAt(w, r.at[0], r.at[2])
   if (water !== null && r.vy <= 0 && r.at[1] < water - 0.5 && (!on || on.y < water - DRAFT_AT)) return plunge(w, s, r)

@@ -1,4 +1,4 @@
-import type { Quat, V3, World } from '../types'
+import type { Quat, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { groundAt, touching } from './ground'
 import { WHEEL, wrap } from './tuning'
@@ -19,6 +19,17 @@ export function before(w: World, a: V3, b: V3): V3 {
   const l = Math.hypot(d[0], d[1], d[2])
   const far = Math.hypot(hit.at[0] - a[0], hit.at[1] - a[1], hit.at[2] - a[2])
   return at3(a, d, Math.max(0, far - 0.04) / l)
+}
+
+/**
+ * The wheel goes there, as far as its middle gets. Not a little too far in each tick either: between a box and a slope the one pushes it into
+ * the other, and a slope that is no wall does not push back.
+ */
+export function goes(w: World, r: Wheel, to: V3): void {
+  const mid: V3 = [to[0], to[1] + r.radius, to[2]]
+  const at = before(w, [r.at[0], r.at[1] + r.radius, r.at[2]], mid)
+  if (at !== mid && at[1] < mid[1]) r.vy = Math.min(r.vy, 0)
+  r.at = at === mid ? to : [at[0], at[1] - r.radius, at[2]]
 }
 
 /** The same on foot: what is in the way he goes along. */
