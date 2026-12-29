@@ -81,6 +81,8 @@ export interface Evening {
   look: number
   /** The car hops round: ticks left, and how far in each. */
   turn: { left: number; by: number } | null
+  /** Until this tick no pin throws him out: he has only just sat down. */
+  sat: number
   /** Where the car stood when everybody began to bounce. */
   floor: number
 }
@@ -101,7 +103,7 @@ export function begin(s: State, w: World, level: number, kept: unknown): Evening
   const best = kept && typeof kept === 'object' && 'points' in kept ? (kept as Evening['best']) : null
   return {
     level, round: 0, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best, show: null,
-    dial: level === 3 ? 20 : 12, press: null, pins: [], downed: 0, fell: 0, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: level === 0 ? null : 0, letters: letters(), near: 0, out: 0, look: 0, turn: null, floor: F,
+    dial: level === 3 ? 20 : 12, press: null, pins: [], downed: 0, fell: 0, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: level === 0 ? null : 0, letters: letters(), near: 0, out: 0, look: 0, turn: null, sat: 0, floor: F,
   }
 }
 
@@ -205,6 +207,7 @@ function round(r: Evening, s: State, c: Car): void {
     return
   }
   if (!s.moments.some((m) => m.tick === s.tick && m.kind === 'fetched')) return
+  r.sat = s.tick + 110
   const e = edge(c.at[0], c.at[2])
   if (e < -30) return
   const [dx, dz] = [LOT.x - 6 - c.at[0], LOT.z - 6 - c.at[2]]
@@ -293,7 +296,8 @@ function turns(r: Evening, g: Go, c: Car, s: State): void {
 /** Into the pins at speed: they fly, and he flies out. */
 function crash(r: Evening, s: State, w: World, c: Car, did: (what: Did) => void): void {
   const fast = Math.hypot(...r.was.v)
-  if (fast < 9 || s.held) return
+  // Who has only just sat down stays in his seat.
+  if (fast < 9.5 || s.held || s.tick < r.sat) return
   const h = heart(c)
   const hit = s.loose.some((l) => w.loose[l.i].kind === BIGPIN && !r.pins.includes(l.i) && l.quiet === 0 && Math.hypot(l.at[0] - h[0], l.at[2] - h[2]) < 5.5 && Math.abs(l.at[1] - h[1]) < 5)
   if (!hit) return
@@ -383,12 +387,14 @@ function lead(r: Evening, s: State): void {
   const fast = Math.hypot(v[0], v[2])
   const show = r.show
   if (show) {
+    // They are on their way still: he can wait.
+    if (s.fall && s.tick - show.tick < SHOW.first && s.tick - s.fall.still < 80 && Math.hypot(me.at[0] - me.to[0], me.at[2] - me.to[2]) > 2.5) show.tick++
     const t = s.tick - show.tick - SHOW.first
     // He sits; they come to him. He drives; they stay where they are.
     if (s.fall) {
       nose(me, at, 9.4)
       // The car comes through under them.
-      if (s.tick >= s.fall.up) me.to = [me.to[0], F + 5.5, me.to[2]]
+      if (s.tick >= s.fall.up) me.to = [me.to[0], F + 4.6, me.to[2]]
     }
     ducks.forEach((d, i) => {
       const mine = t - i * SHOW.next
@@ -403,6 +409,8 @@ function lead(r: Evening, s: State): void {
     return
   }
   down()
+  // He rolls and slides already: they come to where he will sit.
+  if (s.fall && at[1] < F + 2.4 && v[1] < 3) return nose(me, at, 9.4)
   const way = s.fall ? heading(s.fall) : fast > 3 ? ([v[0] / fast, 0, v[2] / fast] as const) : ([Math.cos(c.yaw), 0, -Math.sin(c.yaw)] as const)
   const right: V3 = [-way[2], 0, way[0]]
   const high = at[1] - F
