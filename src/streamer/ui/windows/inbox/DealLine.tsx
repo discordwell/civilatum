@@ -80,6 +80,7 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
   const bar = <i className="sm-deal-bar" style={{ ['--p' as string]: dealProgress(deal).toFixed(3) }} />
   if (deal.kind === 'adRead') {
     const saying = deal.reading && s.senses.talking
+    const yours = deal.reading && hears(s) // a press would only begin it, and it has begun
     const key = live && !saying ? nextKey(s, deal) : null
     // The whole line starts the read, its button included (play-first10: three clicks on the strip's words did
     // nothing; only the button did).
@@ -92,12 +93,12 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
         title={live ? AD_TEXT.tip : undefined}
       >
         <span className="what">
-          {deal.reading && hears(s) ? AD_TEXT.say.replace('{line}', def.slogan!) : `${def.from.name} · ${pays}`}
+          {yours ? AD_TEXT.say.replace('{line}', def.slogan!) : `${def.from.name} · ${pays}`}
         </span>
         {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}
         <span className="sm-deal-do">
           {deal.mustLookHappy && (smiling(s) ? <span className="ok">{AD_TEXT.smiling}</span> : <span className="warn">{AD_TEXT.smileTag}</span>)}
-          {live && !saying && (
+          {live && !saying && !yours && (
             <button className="sm-deal-go">
               {AD_TEXT.button} {key && <kbd className="sm-key">{key}</kbd>}
             </button>
