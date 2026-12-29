@@ -103,6 +103,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** The world as one eye sees it, into a picture with its depth, and he into another: where in the first that lies. */
   function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], him: Kit['him'], width: number, height: number, samples: number) {
     const dress = (p: Pass) => {
+      // First: some bind to whatever slot was used last.
+      k.wind.bind(p)
       bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
       bindTexture(gl, 1, k.sharp.depth)
       bindTexture(gl, 2, k.wide.depth)
@@ -216,6 +218,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.ground.finish()
     k.map!.loose.follow(s)
     k.map!.crowds.follow(w, s)
+    k.wind.follow(w, s, eye.at)
     k.live.fill(live)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, TEXELS, (2 * view.high) / height)

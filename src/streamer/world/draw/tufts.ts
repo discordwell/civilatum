@@ -7,6 +7,7 @@ import { AIR, MOST_PLACES } from './light'
 import { FINER } from './paintwork'
 import type { Counted } from './still'
 import { COMMON } from './surface'
+import { WIND } from './wind'
 
 /** Metres from one to the next, how many to a side of the square they fill, and how many blades each has. */
 const APART = 0.66, MANY = 78, BLADES = 5
@@ -25,6 +26,7 @@ out vec3 P;
 out vec4 C;
 flat out vec3 N;
 ${COMMON}
+${WIND}
 vec4 roll(vec2 p){ vec4 q=fract(vec4(p.xyx,p.x+p.y)*vec4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx); }
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);
@@ -76,11 +78,16 @@ void main(){
   over+=side*blade.x*.085*size*2.2*(1.-blade.y);
   float gust=sin(time*2.1+at.x*.23+at.y*.17)+.5*sin(time*4.7+at.x*.9);
   over+=vec2(.8,.6)*gust*.1*size*blade.y*keyWind.w;
+  // A gust lays it flat, and one sees its pale side.
+  vec2 blown=windHere(at);
+  float flat_=min(length(blown)*.13,.8);
+  over+=blown*.13*tall*blade.y;
+  c*=1.+.3*flat_;
   // It lies down where he rolls.
   vec2 from=at-foot.xz;
   float press=(1.-smoothstep(.45,1.5,length(from)/lay.w))*foot.w;
   over+=from/max(length(from),.2)*press*tall*.8*blade.y;
-  P=vec3(at.x+over.x,y-.03+tall*blade.y*(1.-.75*press)-dot(over,N.xz)/N.y,at.y+over.y);
+  P=vec3(at.x+over.x,y-.03+tall*blade.y*(1.-.75*max(press,flat_*.8))-dot(over,N.xz)/N.y,at.y+over.y);
   C=vec4(mix(c*vec3(.93,.95,.9),c*vec3(1.12,1.1,.9)+vec3(.05,.05,.0),blade.y*(.55+.45*r.z)),blade.y);
   gl_Position=vp*vec4(P,1.);
 }`

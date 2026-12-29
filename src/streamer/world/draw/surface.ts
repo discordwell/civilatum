@@ -4,6 +4,7 @@
 import { STUFF, type Style } from '../types'
 import { AIR, MOST_PLACES } from './light'
 import { BLOTS, HATCH, TILES } from './marks'
+import { WIND } from './wind'
 
 const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 /** `#if`s in the shaders ask for a style by these. */
@@ -144,6 +145,7 @@ layout(location=3) in float stuff;
 #endif
 uniform mat4 vp;
 uniform float place;
+${WIND}
 out vec3 P,N,C,Q,M;
 flat out float S,W;
 flat out vec4 D;
@@ -182,6 +184,13 @@ void main(){
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
   p=o+ax*p.x+ay*p.y+az*p.z;
+  if(S==${STUFF.leaves}.){
+    // A gust bends it over, the top the most.
+    vec2 blown=windHere(o.xz);
+    float up=min(max(p.y-o.y,0.),1.3), over=min(length(blown)*.1,.9);
+    p.xz+=blown*.1*up*min(1.,up);
+    p.y-=up*over*over*.5;
+  }
   n=ax*n.x+ay*n.y+az*n.z;
   if(S!=2.) C*=d.rgb;
   W=length(o-eye);
