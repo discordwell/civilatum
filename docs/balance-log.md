@@ -78,20 +78,20 @@ Who does little: with nobody at the desk three Claudes build 290 of the 10,000 p
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
 ## 2026-12-29, the way up again: the storm sneezes, the plate throws, and 1.0 is harder than the beta
 
-- **What** (`world/places/heap/way/`): the storm's ice holds a tenth of what a dry road does (0.35), and 0.95 s after it has begun to swell it sneezes him aside at 4.5 m/s, times what everything pushes; it swells
+- **What** (`world/places/heap/way/`): the storm's ice holds a tenth of what a dry road does (0.35), and 0.95 s after it has begun to swell it sneezes him aside at 5.4 m/s, in 1.0 no harder than in the beta; it swells
   again a second later. The crooked plate leans him 1.1 (0.62), and its marbles hit. `pace` in `acts.ts`: in 1.0 what comes in a rhythm comes sooner as well, tyres every 1.84 s and not every 2.3, the breath between two
   gusts, breezes and sneezes 0.64 as long. Upright he is over an edge only 2.3 m beside the road, where the ground drops, and not at 0.9. An act that has thrown somebody who does not steer three times throws him on
   behind it, and the storm back to the canvases.
 - **Why**: a check of it: three taps got through the storm; nobody who touched a key fell off the plate; 1.0 went quicker than the beta; W alone fell off the third plank every 8 s for ever; and a save beside the road
   ended in the parasol all the same.
-- **Expect**: the storm is the act one tells about. A first ascent of 1.0 takes ten seconds longer than one of the beta, with one or two more falls. Somebody who only watches W sees another joke every 25 s.
-- **Measured** (`way.check.ts`, 16 seeds, foot to ring; falls off an edge):
+- **Expect**: the storm is the act one tells about. A first ascent of 1.0 takes slow hands a quarter of a minute longer than one of the beta, with one or two more falls. Somebody who only watches W sees another joke every 25 s.
+- **Measured** (`way.check.ts`, 16 seeds, 24 in 1.0, foot to ring; falls off an edge):
 
   | | the beta | 1.0 |
   |---|---|---|
-  | average hands | 52 s (45 to 65), 0.4 | 62 s (48 to 81), 1.2 |
-  | slow hands | 85 s (62 to 116), 4.9: plate 0.4, planks 0.7, tyres 0.3, gusts 0.3, canvases 0.5, storm 2.1, ramp 0.6 | 94 s (72 to 117), 6.3 |
-  | slow hands that look away (24 seeds) | 165 s, 11.9; 3 of them not in 4 minutes | |
+  | average hands | 52 s (45 to 65), 0.4 | 56 s (47 to 72), 0.6 |
+  | slow hands | 83 s (62 to 116), 4.9: plate 0.4, planks 0.7, tyres 0.3, gusts 0.3, canvases 0.6, storm 2.1, ramp 0.6 | 98 s (63 to 126), 6.5: plate 1.3, storm 2.7 |
+  | slow hands that look away (24 seeds) | 162 s, 12.1; 3 of them not in 4 minutes | |
   | W alone (3 minutes, 10 seeds) | never; 26.5, plate 3.6, planks 2.9, tyres 1.3, gusts 3.0, canvases 5.2, storm 10.5 | |
 
 - **What happened**:
