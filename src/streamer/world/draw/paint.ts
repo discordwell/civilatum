@@ -237,12 +237,15 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.live.fill(live, hero)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, TEXELS, (2 * view.high) / height)
-    dark.draw((what, vp, near, moving) => standing(what, k, k.flat, vp, eye.at, near, moving, () => {}), was)
+    dark.draw((what, vp, near, moving) => standing(what, k, k.flat, vp, eye.at, near, moving, k.wind.calm), was)
     const [x, z] = middle(eye.at, view.ahead)
     const meadow = !!set.grass && grows(w.land, x, z)
     if (meadow) {
       gl.disable(gl.POLYGON_OFFSET_FILL)
-      k.cover.look(x, s.ride.at[1], z, '__play' in window, dark.wider, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, 0.12, false, (p) => k.map!.ground.bind(p, 4)))
+      k.cover.look(x, s.ride.at[1], z, '__play' in window, dark.wider, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, 0.12, false, (p) => {
+        k.wind.calm(p)
+        k.map!.ground.bind(p, 4)
+      }))
     }
     const box = scene(k, set, s, view, live, hero, k.screen, k.him, width, height, samples, meadow)
     const straight = !old && scale === 1
