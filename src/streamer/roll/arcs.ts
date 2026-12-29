@@ -1,5 +1,5 @@
 import { blocked, close, first, near as apart, onArc, roofAt, topAt } from './clear'
-import { CANVAS, floor, sectionAt } from './course'
+import { CANVAS, floor, HEM, sectionAt } from './course'
 import { along as line, clamp, mix, TAU, wrap } from './math'
 import { perch } from './model'
 import { T } from './tuning'
@@ -44,6 +44,13 @@ const short = (c: Course, f: Fall) => c.gaps.find((g) => f.from > g.from && f.fr
 export const wet = (f: Fall) => f.by === 'ox' && f.from > RIVER.from
 /** He goes all the way down and Grandma is a moment too late. */
 export const missed = (f: Fall) => f.kind === 'well' && f.from > T.long
+/** When he goes under. */
+export function dives(c: Course, f: Fall) {
+  const level = water(c, f.from)
+  let t = f.hang
+  while (t < f.hit && along(f.mouse, t).up + 0.5 > level) t += 1 / 60
+  return t
+}
 /** When he goes by her. */
 export function passes(f: Fall) {
   const top = f.mouse[0].from[2] - 1.9
@@ -119,7 +126,8 @@ export function plan(c: Course, s: State, f: Fall) {
   const hung: Spot = gap && f.by !== 'void' ? spot(c, Math.min(f.from + p.x, gap.to - 1.3), s.z + z * s.radius, s.height + p.up + 1.5)
     : lifted(top, f.by === 'void' ? 0.4 : clamp(room - 2.8 - top[2], 0, 0.85))
   // Everything but the junk catches him on the outside, wherever he tipped: inside there is no room for it.
-  const beside = (x: number, out: number, y: number) => spot(c, f.from + x, wide + out, s.height + y)
+  const edge = Math.max(wide, sectionAt(c, f.from - 1.2).wide)
+  const beside = (x: number, out: number, y: number) => spot(c, f.from + x, edge + out, s.height + y)
   const caught = () => {
     // Under the tower stands the station wagon, and an umbrella is wide.
     const p = beside(-0.2, id === 'tower' ? 3.6 : id === 'storm' ? 2.4 : 1.7, -2.9)
@@ -130,26 +138,31 @@ export function plan(c: Course, s: State, f: Fall) {
     const foot = f.by === 'ox' ? floor(c, f.from) + OX : Math.max(p[2] - reach, under(c, p[0], p[1]) + 0.2, swims)
     return [p[0], p[1], foot + reach] as const
   }
+  // Out of the world he goes on the side he tipped to: over the inner edge behind the way, and one sees him again under it.
+  const side = f.by === 'void' && !gap ? f.side : 1
+  // The ox has him in front of the wagon, whether he tipped off the boards or was short of it; further on there is room beside it.
+  const cart = c.things.find((t) => t.kind === 'canvas')
+  const before = cart ? cart.x + HEM - 1.3 : 0
+  const pool = f.from < before + 1.2 ? Math.min(f.from + 1.7, before) : f.from + 1.7
   const low = f.by === 'floor' ? spot(c, f.from + 1.25 * f.side, s.z * 0.6, s.height)
-    : f.by === 'void' ? spot(c, f.from, widest(c, f.from) + 1.6, s.height - 9)
+    : f.by === 'void' ? spot(c, f.from, side * (widest(c, f.from) + 1.6), s.height - 9)
     // Inside the station wagon it is the far wall.
     : f.by === 'junk' ? spot(c, f.from - 0.5, c.things.some((t) => t.roof && f.from > t.x && f.from < t.x + t.long) ? -1.3 : -wide - 0.1,
       // Not so high that the turn above is in his way.
       Math.min(s.height + 0.9, above - 3.9))
     : f.by === 'car' ? near(spot(c, 89.4, -0.5, floor(c, 89.4) + 1.95))
     : f.by === 'canvas' ? near(spot(c, 61.8, 0, floor(c, 61.8) + CANVAS))
-    // Right under, whether he tipped off the boards or was short of the wagon.
-    : wet(f) ? spot(c, f.from + 1.7, wide + 2.2, floor(c, f.from) - 4.6)
+    : wet(f) ? spot(c, pool, wide + 2.2, floor(c, f.from) - 4.6)
     : caught()
   f.deep = Math.max(0, s.height - low[2])
   const { lasts, hang, sits: rests, rolls } = CLOCK[f.by === 'floor' || f.by === 'void' ? f.by : f.kind]
   // Under water he is gone for a moment; then he comes up as high as an ox can throw.
-  const give = wet(f) ? { time: 0.3, deep: 1.7, up: floor(c, f.from + 1.7) - 0.4 - low[2] } : GIVES[f.by]
+  const give = wet(f) ? { time: 0.3, deep: 1.7, up: floor(c, pool) - 0.4 - low[2] } : GIVES[f.by]
   // Out of the world he is gone for a blink, and falls in from above, onto his wheel.
   const gone = f.by === 'void' ? 0.08 : give.time
   const [again, home] = f.by === 'void' ? [lifted(end, 14), lifted(end, perch(0).up)] : [lifted(low, give.up), sits]
   const out = f.by === 'junk' ? { over: 0.25, bow: 0 }
-    : first((o, b) => toss(0, hung, low, o, 1, b), [blocked(c, hung, low, 0.95, 1.9)], 0, [0, 1, 2], 6)
+    : first((o, b) => toss(0, hung, low, o, 1, b), [blocked(c, hung, low, 0.95, 1.9)], 0, [0, side, 2 * side], 6)
   const back = f.by === 'void' ? { over: 0, bow: 0 }
     // From the canvas he goes up by his belly, and his tail hangs down.
     : first((o, b) => toss(0, again, home, o, 1, b), [blocked(c, again, home, 0.95, 1.9, f.by === 'canvas' ? 1.2 : 0.3)], f.by === 'floor' ? 0.7 : 1.5)
@@ -182,10 +195,11 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
     // The same way out of the world a little later, and in again before him, so that he comes down on it.
     const inside = gap && f.from > gap.from
     const x = inside ? clamp(f.from, gap.from + 1.05, gap.to - 1.05) : f.from + 2.6
-    const rolled = stay(0, 0.24, at, inside ? spot(c, x, z, at[2]) : spot(c, x, widest(c, x) + 0.15, stands(c, x, 0)))
-    const under = inside ? spot(c, x, z, low[2]) : spot(c, x, widest(c, x) + 1.6, low[2])
+    const side = Math.sign(low[1] - c.shape.rad(f.from))
+    const rolled = stay(0, 0.24, at, inside ? spot(c, x, z, at[2]) : spot(c, x, side * (widest(c, x) + 0.15), stands(c, x, 0)))
+    const under = inside ? spot(c, x, z, low[2]) : spot(c, x, side * (widest(c, x) + 1.6), low[2])
     const falls = (o: number, b: number) => fit(0.24, f.hit + 0.15, rolled.to, under, (8 * o) / (f.hit - 0.09) ** 2, b)
-    const { over, bow } = first(falls, [blocked(c, rolled.to, under, 0.5, 1.9)], 1.2, [0, 1, 2])
+    const { over, bow } = first(falls, [blocked(c, rolled.to, under, 0.5, 1.9)], 1.2, [0, side, 2 * side])
     const fell = falls(over, bow)
     return [rolled, fell, fit(fell.t1, f.seat - 0.16, lifted(end, 8), end, g * 0.5), stay(f.seat - 0.16, f.last, end)]
   }
@@ -218,18 +232,20 @@ function wheels(c: Course, f: Fall, at: Spot, low: Spot, end: Spot, near: (p: Sp
     : f.by === 'ox' || f.by === 'grandma' ? [low[0] + 0.5 / low[1], low[1] + 0.4, low[2] + 0.75]
     : [low[0] + 0.4 / low[1], low[1], low[2] + 0.15]
   const stays = f.kind === 'slip' ? 0.3 : 0.42
+  // Over a gap it is against the far edge, or in the river against the wagon, and gets off that at once.
+  const over = !!gap && f.from > gap.from
   /** Up the way, and to its outer edge if it can and he did not go over the inner one. */
   const roll = (ahead: number, edge = f.by !== 'junk') => {
     const room = sectionAt(c, ahead).wide - 0.6
     const beside = edge ? room + 0.25 : forth ? 0 : clamp(z, -room, room)
     const to = on(ahead, beside)
-    return { ...rolls(c, 0.04, stays, [f.from, z, at[2]], [ahead, beside, to[2]], 0.05, below), from: at, to }
+    return { ...rolls(c, over ? 0 : 0.04, stays, [f.from, z, at[2]], [ahead, beside, to[2]], 0.05, below), from: at, to }
   }
   /** Before the gap it can go no further than the lip, but for the wagon in it. */
   const goesOn = (x: number) => !gap || x < gap.from || topAt(c, x, 0) > floor(c, x)
   // Past the gap it has to go up over the edge; a car or a kicker stops it.
   const topples = forth ? roll(back, false)
-    : gap && f.from > gap.from ? { ...roll(Math.min(gap.to + 1.2, f.from + 4)), rise: 0.9 }
+    : over ? { ...roll(Math.min(gap.to + 1.2, f.from + 4)), rise: 0.9 }
     : [3.2, 2.4, 1.6, 0.8, 0].map((x) => f.from + x).filter(goesOn)
       .flatMap((x) => x < f.from + 2 ? [roll(x, false)] : [roll(x), roll(x, false)])
       .find((a) => a.rise < 0.55 && a.to[2] < at[2] + 1.6) ?? roll(f.from - 0.5)

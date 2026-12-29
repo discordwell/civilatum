@@ -1,5 +1,5 @@
 import { dot, turned, type V3 } from '../deadwatch/ending/mesh'
-import { floor, ground, sectionAt } from './course'
+import { floor, ground, HEM, sectionAt } from './course'
 import { along as line, mix, TAU } from './math'
 import { spotAt } from './model'
 import type { Arc, Course, Spot, Thing } from './types'
@@ -53,7 +53,10 @@ export function blocked(c: Course, from: Spot, to: Spot, r: number, tall: number
       const x = c.shape.xAt(a)
       const next = c.shape.xAt(a + TAU)
       const wide = sectionAt(c, x).wide
-      turns.push({ x, wide, rad: c.shape.rad(x), y: floor(c, x), gap: c.gaps.some((g) => x > g.from + r && x < g.to - r),
+      // The wagon in the river stands up out of its gap.
+      const cart = c.things.some((t) => t.kind === 'canvas' && x > t.x + HEM - r && x < t.x + t.long + r)
+      turns.push({ x, wide: cart ? 2.1 : wide, deep: cart ? 3.2 : 0.9, rad: c.shape.rad(x), y: floor(c, x),
+        gap: !cart && c.gaps.some((g) => x > g.from + r && x < g.to - r),
         // The junk leans from the inner edge of this turn to under the next one.
         junk: next > c.long || c.id === 'test' ? null
           : { from: c.shape.rad(x) - wide - 0.4, to: c.shape.rad(next) + sectionAt(c, next).wide - 1, y: floor(c, next) } })
@@ -64,9 +67,9 @@ export function blocked(c: Course, from: Spot, to: Spot, r: number, tall: number
     let n = 0
     for (let i = 0; i < PLACES && n < most; i++) {
       const p = onArc(arc, mix(arc.t0, arc.t1, (i + 0.5) / PLACES))
-      for (const { x, wide, rad, y, gap, junk } of places[i]) {
+      for (const { x, wide, deep, rad, y, gap, junk } of places[i]) {
         const z = p.out - rad
-        if (!gap && Math.abs(z) < wide + r && p.up + tall > y - 0.9 && p.up < y + 8
+        if (!gap && Math.abs(z) < wide + r && p.up + tall > y - deep && p.up < y + 8
           && p.up < topAt(c, x, z, r * 0.7) + (Math.abs(z) > wide * 0.6 ? under : 0.02)) n += IN
         const roof = roofAt(c, x, z, r * 0.7)
         if (p.up < roof + 0.6 && p.up + tall > roof - 0.3) n += IN

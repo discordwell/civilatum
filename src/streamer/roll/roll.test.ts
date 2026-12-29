@@ -1,14 +1,15 @@
 // What nobody who plays or steps the climb can see coming.
 import { expect, it } from 'vitest'
-import { atIn, type V3 } from '../deadwatch/ending/mesh'
-import { along, BEHIND } from './arcs'
+import { atIn, FLOATS, Sink, turned, within, type V3 } from '../deadwatch/ending/mesh'
+import { along, BEHIND, missed, passes } from './arcs'
 import { camera, onPicture } from './camera'
-import { courseOf, floor, gapAt } from './course'
+import { cheese, spin } from './cheese'
+import { CANVAS, courseOf, floor, gapAt, HEM } from './course'
 import { startAt, step } from './engine'
 import { begin } from './fall'
 import { through } from './glitcheye'
 import { fitPicture } from './heap/picture'
-import { point, spotAt } from './model'
+import { perch, point, spotAt } from './model'
 import { headOf } from './mouse'
 import { tumbling } from './tumble'
 import { FEEL, PACE } from './tuning'
@@ -248,5 +249,56 @@ it('all of him is in the picture in a fall, and the place he comes down on a thi
       const behind = left !== null && place.left * w > left && place.left * w < left + 224 && place.top * h > 316
       expect([seen(spotAt([at.turn, at.out, at.up])), behind], when).toEqual([true, false])
     }
+  }
+})
+
+// Whoever has asked for less motion saw the picture race down for 0.8 s in the long falls, and never saw Grandma miss him (2026-12-28).
+it('without motion a fall is a few still pictures, and Grandma claps in one of them', () => {
+  for (const [w, h] of [[1054, 593], [346, 221]]) for (const [x, lean] of FALLS) {
+    const eye = camera()
+    let last: Float32Array | null = null
+    let moved = -9
+    let cuts = 0
+    for (const s of falling(x, lean, 3)) {
+      const { vp } = eye(s, w, h, { px: h, calm: true })
+      const f = s.fall
+      if (!f) continue
+      if (last && vp.some((v, i) => Math.abs(v - last![i]) > 1e-4)) {
+        expect(s.tick - moved, `${f.by} from ${x}, at ${f.time.toFixed(2)} s, ${w} wide`).toBeGreaterThan(18)
+        moved = s.tick
+        cuts++
+      }
+      last = vp
+      if (missed(f) && f.time < passes(f) + 0.3) expect(cuts).toBe(0)
+    }
+    expect(cuts).toBeLessThan(4)
+  }
+})
+
+// Short of the wagon in the river, his cheese sank into it for a third of a second and came up again through the canvas (2026-12-28).
+it('the cheese is never in the wagon in the river', () => {
+  const m = new Sink()
+  for (const speed of [2.5, 3.2, PACE, 4.6]) for (const seed of [1, 2]) {
+    const s = Object.assign(startAt({ seed, feel: { ...FEEL, speed } }, 54), { speed })
+    const c = courseOf(s)
+    const wagon = c.things.find((t) => t.kind === 'canvas')!
+    const [front, top] = [wagon.x + HEM, floor(c, wagon.x) + CANVAS]
+    while (!s.fall || s.fall.time < s.fall.seat) {
+      step(s, { drive: 1, lean: Math.abs(s.lean) > 0.1 ? -Math.sign(s.lean) : 0 })
+      const p = perch(s.lean)
+      const { wheel, angle } = s.fall ? tumbling(s, s.fall)
+        : { wheel: turned(point(c, s.x, s.height + p.hub, s.z), c.shape.bearing(s.x), p.tilt), angle: s.angle }
+      m.clear()
+      cheese(m, within(wheel, spin(angle)))
+      let deep = 0
+      for (let i = 0; i < m.n; i += FLOATS * 11) {
+        const [a, y, b] = m.data.subarray(i, i + 3)
+        const x = c.shape.xAt(Math.atan2(a, b) + 2 * Math.PI)
+        const z = Math.hypot(a, b) - c.shape.rad(x)
+        if (Math.abs(z) < wagon.wide) deep = Math.max(deep, Math.min(x - front, wagon.x + wagon.long - x, top - y))
+      }
+      expect(deep, `${speed} m/s, at ${s.x.toFixed(1)}, ${s.fall?.time.toFixed(2)} s into the fall`).toBeLessThan(0.2)
+    }
+    expect(s.fall.by).toBe('ox')
   }
 })

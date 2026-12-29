@@ -10,6 +10,8 @@ const lip = (k: number) => TAU * k + 0.1
 
 /** The canvas stands a little over the way: any hop lands on it, and who only rolls on does not. */
 export const CANVAS = 0.35
+/** A wheel finds hold on it this far before its cloth begins: its front is over it by then. A wheel fits in before it. */
+export const HEM = 0.9
 const plan = { z: 0, wide: 1 }
 const cone = (x: number, z: number): Thing => ({ kind: 'cone', x, z, long: 0.6, wide: 0.5 })
 /** A wheel can stand on the whole of it, this high. */

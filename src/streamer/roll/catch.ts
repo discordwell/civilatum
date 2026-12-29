@@ -108,7 +108,7 @@ function wades(m: Sink, s: State, f: Fall, throws: number) {
     mix(c.shape.rad(at) + home.z, p.out - 0.3, u), mix(floor(c, at) + OX, river ? stands : p.up - 2.7, u)]
   const back = 1 - ease((t - f.wheel[2].t1 - 0.06) / 0.5)
   const comes = ease((t - 0.02) / (f.hit - 0.26))
-  const [turn, out, up] = go(comes * back, river ? 2.7 * (1 - ease((t - f.hit - 0.05) / 0.13)) : 0)
+  const [turn, out, up] = go(comes * back, river ? 1.8 * (1 - ease((t - f.hit - 0.05) / 0.13)) : 0)
   // Under him all the way up.
   const deep = river ? ease((t - f.hit + 0.1) / 0.14) * (1 - ease((t - f.leaves) / 0.1)) : 0
   const him = along(f.mouse, clamp(t, f.hit, f.leaves)).up - 2.75 - 0.74 * throws

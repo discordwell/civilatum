@@ -8,6 +8,8 @@ const WIDE = 0.28
 /** He and his wheel, from his middle to either side, in metres; and in a fall what catches him, and the question that stands
  * over your head and is wider than your face. */
 const HALF = 1.5, FALLS = 2.3
+/** The cheese comes down behind him, and is in the picture too: so much of it to his left. */
+const CHEESE = 4
 /** From the way to the top of his helmet. */
 const HIGH = 3.6
 /** Over a face he rolls further left and is seen from further off, this many metres from top to bottom. What a viewer asks
@@ -30,6 +32,7 @@ export function aside() {
     const tight = overFace(look)
     const size = tight ? Math.max(p.size, OVER.size) : p.size
     let { x, y } = p
+    if (falls) x = Math.max(x, (2 * CHEESE) / (size * aspect) - 1)
     if (face && tight && !falls) {
       const note = OVER.note * face.h
       const below = face.y + face.h / 2 > 0.5

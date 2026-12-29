@@ -1,4 +1,4 @@
-import { dot, turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
+import { dot, sub, turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
 import { along, missed, passes } from './arcs'
 import { aside } from './aside'
 import { courseOf, floor, gapAt, nextGap } from './course'
@@ -36,12 +36,13 @@ export function onPicture({ vp }: Shot, [x, y, z]: V3): { left: number; top: num
   return { left: 0.5 + u / 2, top: 0.5 - v / 2 }
 }
 
-/** The picture it is for: without motion, how wide for its height, a small one, which never opens further than `most`, and
- * how high it was as he fell. */
-interface View { calm: boolean; aspect: number; small: boolean; most: number; rode: number }
 /** What it looks at, and where in the picture that is; in the Heap's own space, so that from one to the next it goes round it.
- * `feet` is how high the way is that he is on, when it looks elsewhere (Shot.aim). */
-interface Aim { at: Spot; feet?: number; size: number; x: number; y: number; where: number; fit: number }
+ * `feet` is how high the way is that he is on, when it looks elsewhere (Shot.aim). `home` has him ride on already. */
+interface Aim { at: Spot; feet?: number; size: number; x: number; y: number; where: number; fit: number; home?: boolean }
+/** The picture it is for: without motion, how wide for its height, a small one, which never opens further than `most`, how
+ * high it was as he fell, and whether something this large is all in it, beside your face, when it looks there. */
+interface View { calm: boolean; aspect: number; small: boolean; most: number; rode: number
+  holds: (a: Aim, middle: V3, half: number) => boolean }
 const blend = (a: Aim, b: Aim, u: number): Aim => u <= 0 ? a : u >= 1 ? b : {
   at: [mix(a.at[0], b.at[0], u), mix(a.at[1], b.at[1], u), mix(a.at[2], b.at[2], u)],
   feet: mix(a.feet ?? a.at[2], b.feet ?? b.at[2], u), size: mix(a.size, b.size, u), x: mix(a.x, b.x, u), y: mix(a.y, b.y, u),
@@ -51,47 +52,76 @@ const blend = (a: Aim, b: Aim, u: number): Aim => u <= 0 ? a : u >= 1 ? b : {
 const ride = (c: Course, x: number, z: number, height: number): Aim =>
   ({ at: [c.shape.bearing(x), c.shape.rad(x) + z * 0.35, mix(floor(c, x), height, 0.54)], size: SIZE.ride, ...FEET, where: x, fit: 1 })
 
-/** All of him over his feet, whichever way he is turned; and what stands under the place he comes down on. */
-const HIM = { up: 2.3, down: 0.5 }, STANDS = 3.1
-/** Has the picture from the highest he goes, up to the moment it throws him back, down to the foot of what catches him. It
- * looks down on them, so what is further out stands lower in it. */
-function stage(f: Fall, turn: number, out: number, x: number, feet: number): Aim {
+/** All of him over his feet, whichever way he is turned, and on his wheel; and what stands under the place he comes down on. */
+const HIM = { up: 2.3, down: 0.5, rides: 4.4 }, STANDS = 3.1, WAGON = 2.4
+/** Has all of him in it between two moments, down to the foot of what catches him if it is one of them. It looks down on
+ * them, so what is further out stands lower in it. */
+function stage(f: Fall, x: number, feet: number | undefined, from = 0, to = f.leaves): Aim {
+  const rides = f.kind === 'up'
+  const low = rides ? to : Math.min(to, f.hit)
+  const a = along(f.mouse, from), b = along(f.mouse, low)
+  const turn = mix(a.turn, b.turn, 0.7), out = mix(a.out, b.out, 0.5)
   const { y } = turned([0, 0, 0], turn - 0.4, -0.37)
   const high = (t: number, up: number) => {
     const p = along(f.mouse, t)
     return dot(spotAt([p.turn, p.out, p.up + up]), y)
   }
   let top = -Infinity
-  for (let t = 0; t < f.leaves; t += 0.03) top = Math.max(top, high(t, HIM.up))
-  const foot = high(f.hit, f.by === 'junk' ? -HIM.down : -STANDS)
+  for (let t = from; t < to; t += 0.03) top = Math.max(top, high(t, rides ? HIM.rides : HIM.up))
+  const under = rides ? 0 : to < f.hit || f.by === 'junk' ? HIM.down : f.kind === 'slip' ? STANDS : WAGON
+  const foot = high(rides ? from : low, -under)
   const size = Math.max(SIZE.slip, (top - foot) * 1.05)
   // The place on that line round the Heap that lies in the middle.
   const middle = (top + foot) / 2 - dot(spotAt([turn, out, 0]), y)
   return { at: [turn, out, middle / y[1]], feet, size, x, y: 0, where: f.from, fit: 0 }
 }
 
+/** The same without motion: a still picture with the whole fall in it, or two where it is too deep for one (in the first
+ * Grandma waves after him), and a cut to the place where he sits down as soon as all of him is in that. */
+function still(f: Fall, start: Aim, end: Aim, x: number, { aspect, most, holds }: View): Aim {
+  const t = f.time
+  if (f.by === 'void') return t > f.leaves ? end : start
+  const up = f.kind === 'up'
+  const has = (at: number) => {
+    const p = along(f.mouse, at)
+    const half = up ? HIM.rides / 2 : (HIM.up + HIM.down) / 2
+    return holds(end, spotAt([p.turn, p.out, p.up + half - (up ? 0 : HIM.down)]), half)
+  }
+  let back = f.seat
+  while (back > f.leaves && has(back - 1 / 30)) back -= 1 / 30
+  if (t >= back) return end
+  // The mist begins under the place that counts.
+  const far = f.kind !== 'slip' && !up
+  const shows = (from: number, to: number) => stage(f, x, far && to > f.hit ? along(f.mouse, f.hit).up : start.at[2], from, to)
+  const all = shows(0, back)
+  const high = Math.min(most, SIZE.drop)
+  // Up the well he goes a good way round the Heap as well.
+  if (f.kind === 'slip' || (all.size <= high && (!up || aspect > 1))) return all
+  let half = missed(f) ? passes(f) + 0.4 : up ? f.seat * 0.3 : mix(f.hang, f.hit, 0.5)
+  while (half < f.hit - 0.34 && shows(half, back).size > high * 1.04) half += 1 / 30
+  return t < half ? shows(0, half) : shows(half, back)
+}
+
 /**
  * A fall. In a slip the eye stands still: he, the edge and what will catch him are all in the picture, and he falls through it.
  * Down a long way it goes with him, a little ahead. Then it is where he comes down before he is.
  */
-function falling(c: Course, s: State, f: Fall, { calm, aspect, small, most, rode }: View): Aim {
+function falling(c: Course, s: State, f: Fall, view: View): Aim {
+  const { calm, aspect, small, most, rode } = view
   const t = f.time
   const { from } = f.mouse[0]
   const start = { ...ride(c, f.from, s.z, from[2] - 1.9 * s.radius), size: rode }
   const home = ride(c, f.to, 0, floor(c, f.to))
   // The Heap's turns lie over each other: the same place, counted on from where he fell.
-  const end: Aim = { ...home, at: [from[0] + wrap(home.at[0] - from[0]), home.at[1], home.at[2]] }
+  const end: Aim = { ...home, at: [from[0] + wrap(home.at[0] - from[0]), home.at[1], home.at[2]], home: calm }
   const back = f.seat - f.leaves
   // In half the stream your face takes the other side.
   const x = mix(-0.42, -0.2, ease((aspect - 0.9) / 0.5))
-  if (f.by === 'void') return blend(start, end, calm ? +(t > f.leaves) : ease((t - f.leaves) / 0.4))
   if (f.by === 'floor') return end
-  if (f.kind === 'slip') {
-    const low = along(f.mouse, f.hit)
-    const all = stage(f, mix(from[0], low.turn, 0.7), mix(from[1], low.out, 0.5), x, start.at[2])
-    if (calm) return t < f.leaves + back * 0.3 ? all : end
-    return blend(blend(start, all, ease(t / 0.2)), end, ease((t - f.leaves) / (back + 0.05)))
-  }
+  if (calm) return still(f, start, end, x, view)
+  if (f.by === 'void') return blend(start, end, ease((t - f.leaves) / 0.4))
+  if (f.kind === 'slip')
+    return blend(blend(start, stage(f, x, start.at[2]), ease(t / 0.2)), end, ease((t - f.leaves) / (back + 0.05)))
   // Far enough ahead that one sees what is coming, and wider the longer he is under way.
   const far = f.kind === 'well' ? mix(SIZE.drop, SIZE.well, clamp((f.deep - 8) / 13)) : SIZE.drop
   const wide = (u: number) => Math.min(most, mix(SIZE.lounge, far, u))
@@ -102,31 +132,25 @@ function falling(c: Course, s: State, f: Fall, { calm, aspect, small, most, rode
     return { at: [p.turn, p.out, Math.max(p.up, least) + 0.9], size: wide(u), x, y: 0.1, where: f.from, fit: 0 }
   }
   if (f.kind === 'up') return blend(blend(start, seen(t + 0.1, 0.7), ease(t / 0.4)), end, ease((t - f.seat + 0.6) / 0.6))
-  // Cuts instead: where he goes, what catches him, where he sits.
-  if (calm) return t < mix(f.hang, f.hit, 0.5) ? { ...seen(0, 0), y: 0.3 } : t < f.leaves + back * 0.35 ? seen(f.hit, 0.2) : end
-  // Thrown up again he comes nearer.
-  const closer = 1 - 0.75 * ease((t - f.leaves) / (back * 0.6))
-  if (missed(f)) {
+  // Wider for the landing; thrown up again he comes nearer. The longest one opens for Grandma, and is near him again.
+  const opens = missed(f) ? 0.35 : Math.min(ease((t - f.hit + 0.7) / 0.5), 1 - 0.75 * ease((t - f.leaves) / (back * 0.6)))
+  const lead = 0.2 * ease((t - f.hang) / 0.4) * (1 - ease((t - f.hit + 0.16) / 0.16)) + 0.1 * ease((t - f.leaves) / 0.3)
+  const goes = seen(t + lead, opens)
+  if (missed(f) && t < f.hit) {
     // He goes by her. The eye stays with her while she claps her hands shut, and then has both of them in it, and the canvas;
     // a small picture goes after him.
     const met = passes(f)
-    const [her, low] = [along(f.mouse, met), along(f.mouse, f.hit)]
     const by: Aim = { ...seen(met, 0), size: SIZE.slip, y: 0.32 }
-    const all: Aim = small ? seen(t + 0.2, 0.5) : { ...by, size: SIZE.well, y: 0.04,
-      at: [mix(her.turn, low.turn, 0.5), mix(her.out, low.out, 0.5), mix(her.up, low.up, 0.5)] }
-    if (calm && t < f.hit) return t < met + 0.45 ? by : seen(f.hit, 0.2)
-    const goes = blend(start, seen(Math.min(met, t + 0.1), 0), ease(t / 0.4))
-    if (!calm && t < f.leaves + 0.1) return blend(blend(goes, by, ease((t - met + 0.4) / 0.4)), all, ease((t - met - 0.4) / 0.35))
-    if (!calm) return blend(blend(all, seen(t + 0.1, closer), ease((t - f.leaves - 0.1) / 0.6)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
+    const all = small ? seen(t + 0.2, 0.5) : stage(f, x, undefined, met)
+    const her = blend(blend(start, seen(Math.min(met, t + 0.1), 0), ease(t / 0.4)), by, ease((t - met + 0.4) / 0.4))
+    return blend(blend(her, all, ease((t - met - 0.4) / 0.3)), goes, ease((t - f.hit + 0.26) / 0.26))
   }
-  const opens = Math.min(ease((t - f.hit + 0.7) / 0.5), closer)
-  const lead = 0.2 * ease((t - f.hang) / 0.4) * (1 - ease((t - f.hit + 0.16) / 0.16)) + 0.1 * ease((t - f.leaves) / 0.3)
-  return blend(blend(start, seen(t + lead, opens), ease(t / 0.4)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
+  return blend(blend(start, goes, ease(t / 0.4)), end, ease((t - f.seat + back * 0.45) / (back * 0.45)))
 }
 
-function riding(c: Course, s: State): Aim {
+function riding(c: Course, s: State, { calm }: View): Aim {
   const w = ride(c, s.x, s.z, s.height)
-  w.size = mix(SIZE.ride, SIZE.crouch, ease(s.charge))
+  if (!calm) w.size = mix(SIZE.ride, SIZE.crouch, ease(s.charge))
   const gap = nextGap(c, s.x)
   if ((gap && (gap.from - s.x) / Math.max(1.5, s.speed) < 1.5) || (s.jumping && (gapAt(c, s.x) || s.vy > 4 || s.boost))) w.size = SIZE.lip
   if (s.goal && s.course === 'full') w.size = SIZE.top
@@ -134,10 +158,10 @@ function riding(c: Course, s: State): Aim {
 }
 
 /** What it wants to look at this moment. */
-interface Want { at: V3; feet?: number; turn: number; size: number; x: number; y: number; where: number; fit: number }
+interface Want { at: V3; feet?: number; turn: number; size: number; x: number; y: number; where: number; fit: number; home?: boolean }
 function wanted(s: State, view: View): Want {
   const c = courseOf(s)
-  const { at, ...rest } = s.fall ? falling(c, s, s.fall, view) : riding(c, s)
+  const { at, ...rest } = s.fall ? falling(c, s, s.fall, view) : riding(c, s, view)
   return { at: spotAt(at), turn: at[0], ...rest }
 }
 
@@ -166,16 +190,30 @@ export function camera() {
     const calm = !!look.calm
     const past = (s.tick - tick) / 60
     const fresh = tick < 0 || past < 0 || past > 1.5
-    const time = fresh || calm ? 1 : past
+    const time = fresh || calm ? Infinity : past
     tick = s.tick
     const small = (look.px ?? 600) < 300
     const k = s.feel.size / SIZE.ride
     const most = small ? 16 / k : Infinity
     if (!s.fall) rode = fresh ? SIZE.ride : size / k
-    const want = clear(wished(s, wanted(s, { calm, aspect, small, most, rode })), !!s.fall, overhead(s, look), aspect, time)
+    const tall = (a: { size: number }) => Math.max(Math.min(most, a.size) * k, 10.5 / aspect)
+    const beside = overhead(s, look)
+    const lay = <P extends Aim | Want>(a: P): P => clear(a, !!s.fall && !a.home, beside, aspect, time)
+    const holds: View['holds'] = (a, middle, half) => {
+      const p = lay(a)
+      const eye = turned(spotAt(a.at), a.at[0] - 0.4, -0.37)
+      const d = sub(middle, eye.o)
+      const [high, wide] = [1 / tall(p), 1 / tall(p) / aspect]
+      const [left, top] = [0.5 + p.x / 2 + dot(d, eye.x) * wide, 0.5 - p.y / 2 - dot(d, eye.y) * high]
+      const over = (at: number, share: number, from: number, long: number) => at + half * share > from && at - half * share < from + long
+      const { face } = beside
+      return Math.abs(left - 0.5) < 0.5 - half * wide && Math.abs(top - 0.5) < 0.5 - half * high
+        && !(face && over(left, wide, face.x, face.w) && over(top, high, face.y, face.h))
+    }
+    const want = lay(wished(s, wanted(s, { calm, aspect, small, most, rode, holds })))
     const { at, turn, x, y } = want
 
-    const goal = Math.max(Math.min(most, want.size) * k, 10.5 / aspect)
+    const goal = tall(want)
     // A fall's views join on by themselves: where they look and how much they show belong together.
     size = fresh || calm || s.fall ? goal : size + (goal - size) * (1 - Math.exp(-time * 7))
     // Standing, or a while after the top, it draws back until the whole Heap is in the picture; the first key brings it back.
