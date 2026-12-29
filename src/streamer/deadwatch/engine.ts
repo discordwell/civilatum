@@ -13,7 +13,7 @@ import { between, rand } from './dice'
 import { castRay, cellOf, distances, hatchOn, inTheClear, pushOut, squareOf, straightWalk, wayOn } from './map'
 import type { Ground, GroundId, Opening, Point3, Solid } from './map'
 import { groundOf } from './places'
-import { callStep, fileIt, letIn, newQueue, startCalls } from './queue'
+import { callStep, fileIt, hitBoard, letIn, newQueue, startCalls } from './queue'
 import type { Queue } from './queue'
 
 export type { Ghoul, GhoulKind, Part, Pose } from './bodies'
@@ -794,6 +794,7 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
     hits.push(traceShot(s, o, lookAlong(yaw, pitch)))
   }
   events.push({ type: 'shot', gun: pl.gun, from: o, hits })
+  if (s.queue) hitBoard(s, s.queue, o, lookAlong(pl.yaw, pl.pitch), hits[0] ? Math.hypot(hits[0].at.x - o.x, hits[0].at.y - o.y, hits[0].at.z - o.z) : 60, events)
   // A ghoul met by several pellets is hit once by all of them, in the head if any was.
   const hurt = new Map<number, { damage: number; part: Part; at: Point3 }>()
   for (const h of hits) {

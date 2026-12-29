@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Deadwatch goes somewhere else, and later days begin further on
+
+- **What** (`src/streamer/deadwatch/days.ts`): a match began with round 1 and a pistol in the depot on every day. Now the depot on days 1 to 3 (round 1, 1, 2), the citizens' office on days 4 and 5 (2), the depot on 6 (3), the office on 7 (3, with the shotgun), the depot on 8 (4, shotgun), the office
+  on 9 (4, shotgun), and from day 10 the last two in turn. A match is three rounds as before, and a win still puts the next one two further on. A day that begins otherwise than the one before begins a match of its own. The scripted players follow the days too. In the office (`queue.ts`) a wave is as many as in the depot; numbers
+  come every 3 s less 0.25 a round, no quicker than 1.3 s, the first two of a match at least 2.8 s apart, and 0.7 s after the last one fell when nobody is up. The plant has 260 health and drops the shotgun a big one drops.
+- **Why**: the same place and the same first round every day, and one plays it every day.
+- **Expect**: the same pay. The hands' perf over 24 days (`deadwatch-aim.ts`), depot and office from the same round with the same gun, careless to pro: round 2, 0.12 0.28 0.30 0.47 0.76 0.80 and 0.11 0.26 0.28 0.46 0.69 0.76; round 4 with the shotgun, 0.13 0.34 0.36 0.56 0.81 0.85 and 0.17 0.35 0.37 0.53 0.76 0.80. The careless hand
+  earns more there in the late rounds, because it keeps the shotgun longer; everybody else is within a tenth. From day 7 on the gun is worth about a quarter more to an ordinary hand than days 1 to 6 are, in both places (`DEADWATCH_PERF` is day 1's). Hands that fire without looking hit more in the office,
+  where everybody comes from the front: a mouse waved about reads as play more often, and earns less than the careless hand.
+- **Measured** (`streamer-season.ts`, 24 seeds, before and after): `person` publishes on day 12.0 and 12.4, `average` 12.1 and 12.4: the later rounds knock them down more often.
+- **What happened**:
+
 ## 2026-12-29: any keys write Claude's prompts, two letters a key
 
 - **What**: "Mash any keys" is how the game begins (`ui/windows/terminal/typing.ts`; it was "Type every letter", and the switch stays in the pause menu and on Alt+T). A mashed key puts in two characters, `AGENTS.mashChars` 1 -> 2.
