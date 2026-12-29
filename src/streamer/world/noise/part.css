@@ -1,0 +1,115 @@
+.wn {
+  --ink: #2b2033;
+  --night: #251d31;
+  --dusk: #33283f;
+  --plum: #4a3d57;
+  --cream: #fff1cf;
+  --soft: #cbbad6;
+  --cheese: #ffca32;
+  --green: #5fd38a;
+  --red: #ff7a6b;
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: var(--night);
+  color: var(--cream);
+  font: 500 15px/1.4 system-ui, sans-serif;
+}
+.wn > * { max-width: 1280px; margin-inline: auto; padding-inline: 28px; box-sizing: border-box }
+.wn h1, .wn h2, .wn h3, .wn p { margin: 0 }
+.wn button {
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cream);
+  background: var(--plum);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.wn button:hover { background: #5f4f6f }
+.wn button:disabled { opacity: 0.45; cursor: default }
+.wn button[aria-pressed=true] { color: var(--ink); background: var(--cheese) }
+.wn :focus-visible { outline: 3px solid var(--cheese); outline-offset: 2px }
+.wn kbd { margin-left: 5px; padding: 1px 6px; font: 700 0.8em/1.3 system-ui, sans-serif; color: var(--ink); background: var(--cream); border-radius: 5px }
+
+.wn-head { display: flex; align-items: baseline; gap: 18px; padding-block: 18px 12px }
+.wn-head h1 { font-size: 24px; font-weight: 850; letter-spacing: -0.01em }
+.wn-head p { color: var(--soft) }
+.wn-head .wn-quiet { margin-left: auto }
+
+.wn > .wn-stage { position: relative; max-width: none; padding: 0; height: clamp(230px, 34vh, 340px) }
+.wn-stage canvas { display: block; width: 100%; height: 100% }
+.wn-now { position: absolute; top: 18px; right: max(28px, calc(50vw - 612px)); width: min(46%, 560px); text-align: right; text-shadow: 0 2px 0 var(--ink), 0 0 14px #3a2e4d }
+.wn-now h2 { margin-top: 26px; font-size: 32px; font-weight: 850; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance }
+.wn-now p { margin-top: 8px; font-size: 19px; line-height: 1.3; color: #f3e2ff; text-wrap: balance }
+
+.wn-tour { display: flex; align-items: center; gap: 16px; padding-block: 18px 0 }
+.wn .wn-play { flex: none; min-width: 148px; padding: 12px 18px; font-size: 18px; font-weight: 800; color: var(--ink); background: var(--cheese) }
+.wn .wn-play:hover { background: #ffd965 }
+.wn .wn-play kbd { color: var(--cheese); background: var(--ink) }
+.wn-line { flex: 1; display: flex; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none }
+.wn-line li { flex-basis: 0; min-width: 26px }
+.wn .wn-line button { position: relative; display: block; width: 100%; height: 46px; padding: 0; overflow: hidden; background: var(--dusk) }
+.wn .wn-line button:hover { background: var(--plum) }
+.wn-line i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: #7a5fa0 }
+.wn-line .here i { transform: scaleX(var(--at, 0)) }
+.wn-line b { position: relative; font-size: 16px }
+.wn-line .here button { box-shadow: inset 0 0 0 3px var(--cheese) }
+.wn-line .good button::after, .wn-line .not button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--green) }
+.wn-line .not button::after { background: repeating-linear-gradient(90deg, var(--red) 0 8px, transparent 8px 13px) }
+.wn-time { flex: none; color: var(--soft); font-variant-numeric: tabular-nums }
+
+.wn-say { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding-block: 14px 26px }
+.wn-ask { flex: 1 1 340px; font-size: 18px; text-wrap: balance }
+.wn-verdict { display: flex; flex-wrap: wrap; gap: 8px }
+.wn-verdict input { width: 230px; padding: 6px 12px; font: inherit; color: var(--cream); background: var(--dusk); border: 0; border-radius: 8px }
+.wn-verdict input::placeholder { color: #9f8dac }
+.wn .wn-verdict .good[aria-pressed=true] { background: var(--green) }
+.wn .wn-verdict .not[aria-pressed=true] { background: var(--red) }
+
+.wn-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 44px; padding-block: 24px; border-top: 1px solid var(--plum) }
+.wn-title { display: flex; align-items: center; gap: 14px; min-height: 34px }
+.wn-title h2 { font-size: 20px; font-weight: 850 }
+.wn-title p { color: var(--green) }
+.wn-title p.bad { color: var(--red) }
+.wn h3 { margin: 16px 0 7px; font-size: 14px; font-weight: 700; color: var(--cheese) }
+.wn h3 small { margin-left: 9px; font-size: 13px; font-weight: 500; color: var(--soft) }
+.wn-chips { display: flex; flex-wrap: wrap; gap: 6px }
+.wn .wn-small button { padding: 3px 9px; font-size: 14px }
+.wn .wn-hard { background: linear-gradient(90deg, #403349, #6d5682) }
+.wn .wn-hard:hover { background: linear-gradient(90deg, #54445f, #86699f) }
+.wn-do { margin-top: 18px }
+.wn-slide { display: grid; grid-template-columns: 62px 1fr 78px; align-items: center; gap: 12px; margin-top: 13px }
+.wn-slide input { width: 100%; margin: 0; accent-color: var(--cheese) }
+.wn-slide output { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+
+.wn-loud { padding-block: 24px 60px; border-top: 1px solid var(--plum) }
+.wn-table { columns: 2; column-gap: 44px }
+.wn-group { break-inside: avoid }
+.wn-group.thing, .wn-group.word, .wn-group.creature, .wn-group.special { break-inside: auto }
+.wn-scale { position: relative; height: 16px; margin: 0 38px 2px 200px; font-size: 11px; color: var(--soft) }
+.wn-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap }
+.wn-row { display: grid; grid-template-columns: 190px 1fr 28px; align-items: center; gap: 10px; height: 22px; font-size: 14px; break-inside: avoid }
+.wn-row .n { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.wn-row .n em { margin-left: 8px; font-style: normal; color: var(--red) }
+.wn-row .g { position: relative; height: 100%; background: linear-gradient(var(--plum), var(--plum)) 0 50% / 100% 1px no-repeat }
+.wn-row i { position: absolute; top: 9px; height: 4px; background: #8b74a5; border-radius: 2px }
+.wn-row b { position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; background: var(--cheese); border-radius: 50% }
+.wn-group.desk .wn-row b { background: var(--soft) }
+.wn-row.bad b { background: var(--red); border-radius: 0; transform: rotate(45deg) }
+.wn-row .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft) }
+
+@media (max-width: 900px) {
+  .wn > * { padding-inline: 16px }
+  .wn-two { grid-template-columns: minmax(0, 1fr); gap: 28px }
+  .wn-table { columns: 1 }
+  .wn-now { width: 62%; right: 16px }
+  .wn-now h2 { font-size: 22px }
+  .wn-now p { font-size: 16px }
+  .wn-head { flex-wrap: wrap; gap: 6px 14px }
+  .wn-tour { flex-wrap: wrap }
+  .wn-line { flex-basis: 100%; order: 3 }
+  .wn-row { grid-template-columns: 128px 1fr 28px }
+  .wn-scale { margin-left: 138px }
+}

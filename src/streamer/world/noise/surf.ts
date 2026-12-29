@@ -47,11 +47,11 @@ export function surf(mx: Mixer): Band {
       if (flies) high = Math.max(high, m.high)
       if (up && !flies && high > 1) {
         // Down: everybody at once, and somebody kicks the box with the spring in it.
-        const k = clamp(high / 6, 0.4, 1)
+        const k = clamp(high / 6, 0.4, 0.85)
         beat(mx, 'kick', t, k)
         beat(mx, 'cymbal', t, k)
-        sing(mx, 'surf', 33, t, { gain: k, send: 1.2, cents: -30 })
-        sing(mx, 'surf', 40, t, { gain: k * 0.8, send: 1.2 })
+        sing(mx, 'surf', 33, t, { gain: 0.75 * k, send: 0.45, cents: -30 })
+        sing(mx, 'surf', 40, t, { gain: 0.6 * k, send: 0.45 })
       }
       if (!flies) high = 0
       up = flies

@@ -4,7 +4,8 @@ import { level, RATE, wave, type Wave } from './dsp'
 import { mod } from './band'
 import { gears, type Gears } from './gears'
 import type { Held, Mixer, Voice } from './mixer'
-import { say, word, type Word } from './mouth'
+import { say } from './mouth'
+import { word, WORDS, type Word } from './words'
 import { BAR, held, PARTS } from './tune'
 
 // CAR GAME (1) has no sounds yet, so he makes them all, and he has one mouth: never more than one of them at a time. The
@@ -42,11 +43,18 @@ function doo(i: number): Wave {
 let short: Wave[] | null = null
 const bob = (i: number): Wave => (short ??= [0, 1, 2].map((n) => level(say('b O:46 b:26', { pitch: [[0, 330 + 45 * n], [1, 290 + 30 * n]], size: 1.38, tight: 0.5, seed: n + 3 }), -24, 0.45)))[i % 3]
 
+/** What a game's rules say his mouth does (games/carGame/mouth.ts): then the ear says exactly the word that stands beside his head. */
+export interface Spoken { kind: string; tick: number; till: number; loud: number; many: number; gear?: number }
+/** Their words, where mine have another name. */
+const OTHER: Record<string, Word> = { air: 'gasp', erk: 'eerk', horn: 'meep', tada: 'tadaa', whistle: 'neeow' }
+
 export interface Lips {
   /** Something happens that somebody has to say. */
   tell(id: Word, t: number, weight?: number): void
   /** One more box. */
   box(t: number): void
+  /** Every frame, where the rules know what he says: `at` is when a tick of theirs is heard. */
+  follow(m: Spoken, t: number, dt: number, v: number, at: (tick: number) => number): void
   /** Every frame: how fast, whether he gives it gas, how far it slides, is he in the air. */
   drive(t: number, dt: number, v: number, gas: number, slip: number, air: number, stuck?: boolean): void
   hush(t: number): void
@@ -67,6 +75,8 @@ export function lips(mx: Mixer): Lips {
   let song = 0
   let still = 0
   let slid = -9
+  /** The last word of the rules' that was said. */
+  let heard = -1
   let was = 0
 
   const mouth = (w: Wave, t: number, weight: number, rate = 1, gain = 1) => {
@@ -160,7 +170,46 @@ export function lips(mx: Mixer): Lips {
       engine.gain((0.55 + 0.45 * clamp(speed / 14)) * (gas ? 1 : 0.6) * dip, t, begins ? 0.025 : 0.014)
       if (g.shifts) lungs -= 0.15
     },
+    follow(m, t, dt, v, at) {
+      if (m.kind === 'motor') {
+        const g = gear.at(Math.abs(v), 1, 0, dt)
+        engine ??= mx.hold(brr(), t, 'mouth')
+        const begins = m.tick !== heard
+        if (begins) now?.end(t, 0.008)
+        heard = m.tick
+        engine.rate.setTargetAtTime((150 + 235 * g.turns) / IDLE, t, 0.03)
+        // A new gear is a new "b".
+        engine.gain(begins ? 0 : 0.4 + 0.6 * m.loud, t, begins ? 0.004 : 0.02)
+        return
+      }
+      if (m.kind !== 'box') engine?.gain(0, t, 0.006)
+      if (m.kind === 'box') {
+        // One long word, as long as there are boxes in it; the last one a little late.
+        if (m.tick !== heard) boxes = 0
+        heard = m.tick
+        const left = m.till - 14 - (t - at(m.tick)) * 60 - m.tick
+        if (t >= busy && (left > 0 || !boxes)) mouth(bob(boxes++), t, 3, 1.05 + Math.min(0.45, boxes * 0.04), 0.7 + 0.3 * m.loud), (busy -= 0.03)
+        else if (t >= busy && boxes > 2 && boxes < 99) mouth(bob(boxes), t + 0.09, 3, 0.86), (boxes = 99)
+        return
+      }
+      if (m.tick === heard) return
+      heard = m.tick
+      if (m.kind === 'hum') {
+        // "Dum di dum": four eighths of the tune, further on each time.
+        engine?.gain(0, t, 0.01)
+        const line = PARTS.A[mod(Math.floor(m.many / 2), 8)].line
+        for (let e = 0; e < 4; e++) {
+          const key = line[e + (m.many % 2) * 4]
+          if (key !== null) mx.play(doo(e), at(m.tick) + e * 0.24, { kind: 'mouth', rate: mtof(key - 12) / 390, gain: 0.7, hold: 0.24 * held(line, e) })
+        }
+        return
+      }
+      const id = (OTHER[m.kind] ?? m.kind) as Word
+      now?.end(t, 0.008)
+      now = id in WORDS ? mx.play(word(id, m.many + m.tick), Math.max(t, at(m.tick)), { kind: 'mouth', gain: 0.6 + 0.4 * m.loud, weight: 5 }) : null
+    },
     hush(t) {
+      heard = -1
       engine?.end(t)
       engine = null
       now?.end(t, 0.01)

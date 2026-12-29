@@ -88,12 +88,14 @@ export function organ(mx: Mixer): Band {
       const pan = clamp(m.lean, -1, 1) * m.danger * 0.5
       const guests = GUESTS.map((id) => [id, m.near[id] ?? 0] as const).filter(([, w]) => w > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 3)
       const first = guests[0]
-      // Whoever has nobody with him plays the guest's part himself, on the box.
-      const front = form.lead === 'guest' && first && first[1] > 0.35 ? first[0] : null
-      const quiet = form.rest ? 0 : 1
+      // Whoever has nobody with him plays the guest's part himself, on the box. At a guest's own place it is his tune: he has
+      // it at once, and gives it back for eight bars in three.
+      const home = !!first && first[1] > 0.6
+      const front = first && (home ? form.lead !== 'none' || form.rest : form.lead === 'guest' && first[1] > 0.35) && !(home && mod(Math.floor(at / 8), 3) === 2) ? first[0] : null
+      const quiet = form.rest && !front ? 0 : 1
 
       const line = form.part === 'A' && n === 7 && form.bells ? [72, null, 76, 77, 79, 81, 83, null] : bar.line
-      if (form.lead !== 'none' && quiet) {
+      if (front || (form.lead !== 'none' && quiet)) {
         // Of a note that is held a guest may play every sixteenth.
         let e = i >> 1
         while (e > 0 && line[e] === null) e--
@@ -103,7 +105,7 @@ export function organ(mx: Mixer): Band {
           const into = i - e * 2
           if (front) LEADS[front](mx, t, key, Math.max(0.09, len * 0.92), into, sec, 0.55 + 0.45 * first![1])
           else if (!into) {
-            lead = sing(mx, form.lead === 'guest' ? 'box' : 'pipe', key, t, { len: clamp(len * 0.86, 0.07, 0.9), cents, pan, gain: 0.95, fade: 0.018 })
+            lead = sing(mx, form.lead === 'guest' ? 'box' : 'pipe', key, t, { len: clamp(len * 0.86, 0.07, 0.9), cents, pan, gain: 0.85, fade: 0.018 })
             if (form.bells && i % 4 === 0) sing(mx, 'bell', key + 12, t, { gain: 0.5, pan: 0.2 })
           }
           if (!into) last = key
@@ -116,7 +118,7 @@ export function organ(mx: Mixer): Band {
       if (quiet && (i === 4 || i === 12)) mx.play(chord('pipe', bar.chord, 0.5), t, { kind: 'band', gain: front ? 0.3 : 0.4, hold: clamp(sec * 1.7, 0.05, 0.4), fade: 0.015, rate: 2 ** (cents / 1200), pan: -0.12 })
       // Before the chord changes the bass walks there.
       if (quiet && i === 14 && bars[mod(n + 1, 8)].root !== bar.root) sing(mx, 'drone', inChord(bar.root + 3, bar.chord), t, { len: sec * 1.6, cents, gain: 0.5 })
-      for (const [id, w] of guests) if (id !== front) RIFFS[id](mx, t, i, bar, n, sec, w * (form.rest ? 0.8 : 0.7) * (guests.length > 2 ? 0.75 : 1))
+      for (const [id, w] of guests) if (id !== front) RIFFS[id](mx, t, i, bar, n, sec, w * (guests.length > 2 ? 0.65 : 0.95))
       if (form.rest && !guests.length && n === 7 && i >= 8 && i % 2 === 0) sing(mx, 'box', [79, 81, 83, 86][(i - 8) >> 1], t, { gain: 0.6 })
     },
     look(t, m) {

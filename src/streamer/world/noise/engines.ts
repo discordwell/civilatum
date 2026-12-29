@@ -1,6 +1,6 @@
 import { rng } from '../../../ui/audio/synth'
 import { clamp } from '../../deadwatch/ending/mesh'
-import type { Car, CarModel, Floor } from '../types'
+import type { Car, Floor } from '../types'
 import { add, hiss, level, make, pass, push, RATE, TAU, wave, type Wave } from './dsp'
 import { FLOORS } from './floors'
 import { gears, type Gears } from './gears'
@@ -30,15 +30,15 @@ interface Motor {
 const MOTORS: Record<'racer' | 'stunt' | 'family', Motor> = {
   // As small as its driver and as angry as a wasp in a tin.
   racer: {
-    bangs: 232, beat: [1, 0.84], ms: 2.1, dirt: 0.35, idle: 0.24, pipe: [[410, 3, 1.2], [1180, 4, 1], [2450, 3.5, 0.6]], shut: 1500, open: 6500, gain: 1,
+    bangs: 232, beat: [1, 0.84], ms: 2.1, dirt: 0.12, idle: 0.24, pipe: [[410, 3, 1.2], [1180, 4, 1], [2450, 3.5, 0.6]], shut: 1500, open: 6500, gain: 1,
   },
   // Eight of them, and none in time with the next.
   stunt: {
-    bangs: 236, beat: [1, 0.55, 0.86, 0.4, 0.95, 0.62, 0.5, 0.8], ms: 4.6, dirt: 0.5, idle: 0.15, pipe: [[92, 2.2, 1.6], [240, 2.4, 1.2], [760, 2, 0.6]], shut: 900, open: 4200, gain: 1.15,
+    bangs: 236, beat: [1, 0.55, 0.86, 0.4, 0.95, 0.62, 0.5, 0.8], ms: 4.6, dirt: 0.22, idle: 0.15, pipe: [[92, 2.2, 1.6], [240, 2.4, 1.2], [760, 2, 0.6]], shut: 900, open: 4200, gain: 1.15,
   },
   // Four, one of which only comes when it wants to, and a belt that has something to say about it.
   family: {
-    bangs: 118, beat: [1, 0.8, 0.92, 0.2], ms: 5.5, dirt: 0.4, idle: 0.24, pipe: [[118, 2.6, 1.5], [335, 3, 0.9], [890, 2.5, 0.4]], shut: 700, open: 2300, gain: 0.95,
+    bangs: 118, beat: [1, 0.8, 0.92, 0.2], ms: 5.5, dirt: 0.25, idle: 0.24, pipe: [[118, 2.6, 1.5], [335, 3, 0.9], [890, 2.5, 0.4]], shut: 700, open: 2300, gain: 0.95,
     loose: (dice, i) => (i % 8 === 5 ? { w: chirp(2100 + 500 * dice()), gain: 0.16 } : i % 4 === 1 ? { w: push(0.7, dice, 0.6), gain: 2.6 * dice() } : null),
   },
 }
@@ -58,9 +58,9 @@ function loopOf(model: keyof typeof MOTORS): Wave {
   const n = k.beat.length * Math.max(6, Math.round(1.6 / gap / k.beat.length))
   w = wave(n * gap)
   for (let i = 0; i < n; i++) {
-    const g = k.beat[i % k.beat.length] * (0.86 + 0.28 * dice())
+    const g = k.beat[i % k.beat.length] * (0.92 + 0.16 * dice())
     // It pushes, and it sucks back.
-    add(w, push(k.ms / WRITTEN, dice, k.dirt * 2), i * gap + gap * 0.06 * dice(), g, true)
+    add(w, push(k.ms / WRITTEN, dice, k.dirt * 2), i * gap + gap * 0.025 * dice(), g, true)
     add(w, push((k.ms * 2.4) / WRITTEN, dice, 0.1), i * gap + (k.ms * 0.8) / WRITTEN / 1000, -g, true)
     const extra = k.loose?.(dice, i)
     if (extra) add(w, extra.w, i * gap, extra.gain * 0.05, true)
@@ -91,11 +91,12 @@ function skid(): Wave {
 }
 
 export interface Engine {
-  drive(c: Car, gas: number, t: number, dt: number): void
+  /** `loud` and `pan` for one that somebody else drives. */
+  drive(c: Pick<Car, 'v' | 'air'>, gas: number, t: number, dt: number, loud?: number, pan?: number): void
   hush(t: number): void
 }
 
-export function engine(mx: Mixer, model: 'racer' | 'stunt' | 'family', far = 1): Engine {
+export function engine(mx: Mixer, model: 'racer' | 'stunt' | 'family'): Engine {
   const k = MOTORS[model]
   const box: Gears = gears(model)
   const { ctx } = mx
@@ -105,7 +106,7 @@ export function engine(mx: Mixer, model: 'racer' | 'stunt' | 'family', far = 1):
   let shifted = false
   let pops = 0
   return {
-    drive(c, gas, t, dt) {
+    drive(c, gas, t, dt, far = 1, pan = 0) {
       const g = box.at(Math.abs(c.v), gas, c.air / 60, dt)
       voice ??= mx.hold(loopOf(model), t, 'ground', (src) => {
         const sum = ctx.createGain()
@@ -127,7 +128,8 @@ export function engine(mx: Mixer, model: 'racer' | 'stunt' | 'family', far = 1):
       const turns = k.idle + (1 - k.idle) * g.turns
       voice.rate.setTargetAtTime(turns / WRITTEN, t, 0.025)
       lp!.frequency.setTargetAtTime(k.shut + (k.open - k.shut) * (gas ? 0.35 + 0.65 * g.turns : 0.25 * g.turns), t, 0.04)
-      voice.gain(far * k.gain * (0.42 + 0.4 * g.turns + (gas ? 0.3 : 0)) * (g.shifts ? 0.45 : 1), t, 0.02)
+      voice.pan(pan, t)
+      voice.gain(1.5 * far * k.gain * (0.42 + 0.4 * g.turns + (gas ? 0.3 : 0)) * (g.shifts ? 0.45 : 1), t, 0.02)
       // What was not burnt goes off in the pipe.
       if (model !== 'racer' && gasWas && !gas && g.turns > 0.55) pops = model === 'stunt' ? 4 : 1
       if (model === 'family' && g.shifts && !shifted && Math.floor(t * 10) % 3 === 0) pops = 1
@@ -196,4 +198,3 @@ export function hooves(mx: Mixer) {
     },
   }
 }
-export type { CarModel }

@@ -24,7 +24,7 @@ export interface FloorSound {
   loud: number
   /** What it adds when something comes down on it. */
   struck: readonly Mode[]
-  /** How hard it is, 0 mud to 1 glass, and what flies off it. */
+  /** How hard it is, 0 a cloud to 1 glass, and what flies off it. */
   hard: number
   dust?: 'high' | 'low'
 }
@@ -250,6 +250,26 @@ export const FLOORS: Record<Floor, FloorSound> = {
     body: [[698, 60, 2.2], [1862, 60, 1.3], [3520, 60, 0.8]],
     bare: 0.1, open: [4200, 9000], loud: -39, hard: 1,
     struck: [[1318, 0.5, 0.25], [2960, 0.4, 0.2], [4990, 0.25, 0.12]],
+  },
+  // Firm, with a film of water on it: it sizzles.
+  wet: {
+    long: 24,
+    strip(k) {
+      k.noise(3200, 7600, 0.05, lumps(k, 2))
+      k.strew(k.long * 60, () => ({ w: push(0.2, k.dice, 0.8), gain: 0.9 * loose(k.dice, 4) }))
+      k.strew(k.long * 0.5, () => ({ w: ends(pass(hiss(0.05, k.dice), 'band', 1300, 2), 0.02, 0.01), gain: 0.2 }))
+    },
+    body: [[170, 1.5, 0.8], [4200, 1, 0.6]],
+    bare: 0.45, open: [4200, 9500], loud: -39, hard: 0.4, dust: 'high',
+    struck: [[120, 0.07, 0.45], [1500, 0.02, 0.15]],
+  },
+  // Next to nothing: air that gives way.
+  cloud: {
+    long: 24,
+    strip: (k) => k.noise(120, 520, 0.03, lumps(k, 4)),
+    body: [[210, 0.8, 0.8]],
+    bare: 0.4, open: [420, 900], loud: -47, hard: 0,
+    struck: [[60, 0.06, 0.25]],
   },
 }
 export const FLOOR_IDS = Object.keys(FLOORS) as Floor[]

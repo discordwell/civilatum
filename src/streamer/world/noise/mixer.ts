@@ -1,6 +1,6 @@
 import type { Out } from '../../../ui/audio/synth'
 import { rng } from '../../../ui/audio/synth'
-import { hiss, make, pass, RATE, TAU } from './dsp'
+import { hiss, pass, RATE } from './dsp'
 import type { Wave } from './dsp'
 
 // The desk all voices go through. A voice is one wave that is played, once or round and round. There are never more than
@@ -99,7 +99,7 @@ export function mixer({ ctx, dest }: Out) {
     voices.filter((v) => v.until > t && v.from <= t + 0.001 && (!kind || v.kind === kind))
   /** Is there room for one more? If not, it is made, or the newcomer is less than all the others and stays out. */
   const admit = (kind: Kind, weight: number, t: number): boolean => {
-    voices = voices.filter((v) => v.until > ctx.currentTime)
+    voices = voices.filter((v) => v.until > Math.max(ctx.currentTime, t - 0.5))
     const least = (of: Sounding[]) => of.reduce((a, b) => (worth(b, t) < worth(a, t) ? b : a))
     const own = now(t, kind)
     if (own.length >= MOST[kind]) {
@@ -211,6 +211,3 @@ export function mixer({ ctx, dest }: Out) {
     },
   }
 }
-
-/** A sine to try things with. */
-export const beep = (f: number, sec: number): Wave => make(sec, (t) => Math.sin(TAU * f * t) * 0.2)

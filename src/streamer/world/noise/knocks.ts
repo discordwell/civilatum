@@ -183,12 +183,18 @@ export const THINGS = {
   stone: (dice, hard) => hit(dice, hard, [[190, 0.05, 0.5], [690, 0.04, 0.5], [1530, 0.03, 0.4], [3100, 0.018, 0.25]], 2, 0.8, 0.6),
   // The seaside, the sea, a puddle.
   water: (dice, hard) => {
-    const out = wave(0.7 + 0.5 * hard)
-    add(out, shape(pass(hiss(0.6 + 0.4 * hard, dice), 'band', (t) => 700 + 1900 * Math.exp(-t * 7), 0.7), env(0.012, 0.05, 0.45 + 0.4 * hard)), 0, 0.9)
-    add(out, bendy(0.16, (t) => 95 + 60 * Math.exp(-t * 20), env(0.006, 0.02, 0.13)), 0, 0.5 * hard)
-    for (let i = 0; i < 9 + 12 * hard; i++) {
-      const [f, t] = [380 + 900 * dice(), 0.03 + 0.05 * dice()]
-      add(out, bendy(t, (s) => f * (1 + 1.4 * (s / t)), (s) => hump(s / t), 0.05), 0.08 + (0.35 + 0.4 * hard) * dice(), 0.05 + 0.13 * dice())
+    const sec = 0.5 + 1.1 * hard
+    const out = wave(sec + 0.4)
+    // A great many small drops, each a grain of hiss or a bubble, and under them the slap.
+    const spray = pass(hiss(0.4, dice), 'high', 1800)
+    for (let i = 0; i < 250 + 650 * hard; i++) {
+      const [from, long] = [Math.floor(dice() * 14000), 0.004 + 0.03 * dice()]
+      add(out, ends(spray.slice(from, from + Math.round(long * RATE)), 0.0005, long * 0.8), 0.02 + sec * dice() ** 1.4, dice() ** 3 * (1 - 0.5 * dice()))
+    }
+    add(out, shape(pass(hiss(0.5, dice), 'low', (t) => 5200 * Math.exp(-t * 7) + 400), (t) => Math.min(1, t * 150) * Math.exp(-t * 10)), 0, 0.25 + 0.3 * hard)
+    for (let i = 0; i < 40 + 70 * hard; i++) {
+      const [f, t] = [500 + 1800 * dice(), 0.02 + 0.03 * dice()]
+      add(out, bendy(t, (s) => f * (1 + s / t), (s) => Math.exp((-4 * s) / t), 0), 0.1 + sec * dice(), 0.12 * dice())
     }
     return out
   },

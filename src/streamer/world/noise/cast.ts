@@ -81,22 +81,22 @@ export function talk(who: SpeakerId, text: string): Wave {
 /** One quack. `f` how high, `size` how big its bill is, `flat` how much it cares: 0 very much, 1 not at all. */
 function quack(dice: () => number, f: number, size: number, flat: number, sec = 0.2): Wave {
   const top = 1 + 0.35 * (1 - flat)
-  return say(`w:22 A:${Math.round(sec * 900)} a:${Math.round(sec * 260)} k:30`, {
-    pitch: [[0, f * 0.82], [0.25, f * top], [0.7, f], [1, f * 0.78]], size, rough: 0.62, tight: 1, breath: 0.12, seed: 1 + Math.floor(dice() * 999),
+  return say(`A:${Math.round(sec * 480)} a:${Math.round(sec * 560)} k:25`, {
+    pitch: [[0, f * 0.86], [0.3, f * top], [1, f * 0.72]], size, rough: 0.95, tight: 1, breath: 0.3, seed: 1 + Math.floor(dice() * 999),
   })
 }
 /** The five who race, each with his own idea of a quack, and how many at a time. */
 const DUCKS = {
   /** The bathtub: under water at first. */
-  tub: (d) => bubbled(d, quack(d, 205, 1, 0.4, 0.26)),
+  tub: (d) => bubbled(d, quack(d, 300, 0.95, 0.4, 0.26)),
   /** The shoe: small, quick, three at once. */
-  shoe: (d) => several(d, [0, 0.13, 0.25], () => quack(d, 330, 1.25, 0.1, 0.1)),
+  shoe: (d) => several(d, [0, 0.13, 0.25], () => quack(d, 470, 1.2, 0.1, 0.1)),
   /** The trolley: everything on him rattles. */
-  trolley: (d) => shape(quack(d, 262, 1.1, 0.2, 0.36), (t) => 0.62 + 0.38 * Math.sign(Math.sin(TAU * 17 * t))),
+  trolley: (d) => shape(quack(d, 380, 1.05, 0.2, 0.36), (t) => 0.62 + 0.38 * Math.sign(Math.sin(TAU * 17 * t))),
   /** The filing cabinet: one, low, and that is all. */
-  cabinet: (d) => quack(d, 142, 0.86, 1, 0.24),
+  cabinet: (d) => quack(d, 215, 0.84, 1, 0.26),
   /** The tiny perfect racing car: higher than need be. */
-  tiny: (d) => several(d, [0, 0.17], (i) => quack(d, 440 + 90 * i, 1.42, 0, 0.13)),
+  tiny: (d) => several(d, [0, 0.17], (i) => quack(d, 610 + 110 * i, 1.35, 0, 0.13)),
 } satisfies Record<string, (dice: () => number) => Wave>
 function several(_: () => number, at: readonly number[], one: (i: number) => Wave): Wave {
   const out = wave(at[at.length - 1] + 0.5)
@@ -114,16 +114,22 @@ function bubbled(dice: () => number, w: Wave): Wave {
 }
 /** An ox: the mouth is shut at first. `m` is how high he is in the tower. */
 const moo = (f: number, sec: number): Wave =>
-  say(`m:${sec * 230} u:${sec * 250} o:${sec * 420} u:${sec * 180}`, { pitch: [[0, f * 0.86], [0.35, f * 1.16], [0.7, f * 1.05], [1, f * 0.72]], size: 0.72, rough: 0.34, tight: 0.75, breath: 0.09 })
-const bark = (dice: () => number): Wave => say('r:28 a:75 w:55', { pitch: [[0, 330], [0.4, 520], [1, 260]], size: 0.95, rough: 0.6, tight: 1, breath: 0.35, seed: 1 + Math.floor(dice() * 99) })
+  say(`m:${sec * 230} u:${sec * 430} O:${sec * 240} m:${sec * 100}`, { pitch: [[0, f * 0.8], [0.3, f * 1.05], [0.7, f], [1, f * 0.72]], size: 0.8, rough: 0.5, tight: 0.9, breath: 0.05, shake: [3, 20] })
+const bark = (dice: () => number): Wave => say('r:15 A:70 U:50', { pitch: [[0, 500], [0.35, 780], [1, 420]], size: 1.1, rough: 0.7, tight: 1, breath: 1.2, seed: 1 + Math.floor(dice() * 99) })
 /** Down, and down again. */
 function gull(dice: () => number): Wave {
-  const out = wave(1.3)
-  let at = 0
-  for (const [i, sec] of [0.34, 0.2, 0.18, 0.17].entries()) {
-    const f = 1050 * (1 - 0.05 * i) * (0.95 + 0.1 * dice())
-    add(out, say(`k:18 y:40 A:${sec * 620} a:${sec * 330}`, { pitch: [[0, f * 0.7], [0.25, f * 1.25], [0.6, f], [1, f * 0.62]], size: 1.05, rough: 0.3, tight: 0.9 }), at, 1 - 0.18 * i)
-    at += sec + 0.06
+  const out = wave(1.75)
+  const sec = 0.3
+  for (let i = 0; i < 4; i++) {
+    const k = 1300 * (1 - 0.03 * i) * (0.97 + 0.06 * dice())
+    let p = 0
+    add(out, make(sec, (t) => {
+      const u = t / sec
+      p += (TAU * k * (0.72 + 0.55 * hump(Math.min(1, u * 1.5 + 0.12)) - 0.25 * u) * (1 + 0.02 * (dice() - 0.5))) / RATE
+      let y = 0
+      for (const [j, g] of [0.5, 1, 0.8, 0.5, 0.3].entries()) y += g * Math.sin(p * (j + 1) + j)
+      return y * hump(u ** 0.6) ** 0.7
+    }), i * 0.42, 1 - 0.1 * i)
   }
   return out
 }
@@ -142,10 +148,10 @@ function many(dice: () => number, n: number, spread: number, one: (i: number) =>
 type Voice = (dice: () => number, power: number) => Wave
 export const VOICES_OF = {
   ...DUCKS,
-  quack: (d) => quack(d, 236, 1.05, 0.3),
-  mother: (d) => several(d, [0, 0.24, 0.46], (i) => quack(d, 212 - 9 * i, 0.94, 0.25, 0.17)),
+  quack: (d) => quack(d, 350, 1, 0.3, 0.17),
+  mother: (d) => several(d, [0, 0.24, 0.46], (i) => quack(d, 300 - 14 * i, 0.94, 0.25, 0.17)),
   peep: (d) => { let p = 0; return make(0.16, (t) => ((p += (TAU * (2500 + 900 * hump(t / 0.16)) * (0.97 + 0.06 * d())) / RATE), (Math.sin(p) + 0.25 * Math.sin(2 * p)) * hump(t / 0.16) ** 0.6)) },
-  moo: () => moo(122, 1.45),
+  moo: () => moo(112, 1.9),
   /** Greg, dragged from his daisies. */
   sigh: () => say('h:140 u:620 h:260', { pitch: [[0, 120], [0.3, 112], [1, 70]], size: 0.72, breath: 0.6, rough: 0.2 }),
   bark: (d) => several(d, [0, 0.23], () => bark(d)),
@@ -159,9 +165,8 @@ export const VOICES_OF = {
   /** In through the nose, out through the lips: something as big as the sky, asleep. */
   snore: (d) => {
     const out = wave(4.2)
-    const nose = shape(pass(hiss(2.3, d), 'band', (t) => 190 + 90 * t, 1.6), (t) => hump(t / 2.3) ** 1.3 * (0.25 + 0.75 * Math.max(0, Math.sin(TAU * (21 + 5 * t) * t)) ** 2))
-    add(out, nose, 0, 1.6)
-    return add(out, say('P:1350', { pitch: [[0, 60], [1, 44]], size: 0.6, flutter: 15, breath: 0.4 }), 2.7, 1.2)
+    add(out, say('n:160 E:1500 h:240', { pitch: [[0, 40], [0.6, 56], [1, 44]], size: 0.75, rough: 0.8, tight: 1, breath: 1.4, seed: 1 + Math.floor(d() * 99) }), 0)
+    return add(out, say('P:1350', { pitch: [[0, 60], [1, 44]], size: 0.6, flutter: 15, breath: 0.4 }), 2.6, 1.1)
   },
   /** One long swallow. */
   swallow: (d) => {
@@ -171,9 +176,12 @@ export const VOICES_OF = {
   },
   /** The small one. It clears its throat, and it is thunder. */
   thunder: (d, power) => {
-    const sec = 1 + 1.6 * power
-    const out = shape(pass(hiss(sec, d), 'low', (t) => 90 + 1500 * Math.exp(-t * 7)), (t) => Math.min(1, t * 90) * (Math.exp(-t * 3.4) + 0.4 * Math.exp(-(((t - 0.45) / 0.16) ** 2)) + 0.25 * Math.exp(-(((t - 0.9) / 0.2) ** 2))))
-    return drive(scaled(out, 5), 1.3)
+    const sec = 1.4 + 3 * power
+    const rolls = Array.from({ length: Math.ceil(sec * 4) + 2 }, () => d() ** 2)
+    const loud = (t: number) => { const i = Math.floor(t * 4); return rolls[i] + (rolls[i + 1] - rolls[i]) * (t * 4 - i) }
+    const out = shape(pass(pass(hiss(sec, d), 'low', (t) => 90 * (1 + 1.6 * Math.exp(-t * 2))), 'low', 500), (t) => Math.min(1, t * 12) * (loud(t) + 0.7 * Math.exp(-t * 5)) * Math.exp((-3 * t) / sec))
+    for (let i = 0; i < 48; i++) add(out, push(0.6 + 2 * d(), d, 0.9), 0.35 * d() ** 2, 0.6 * d())
+    return drive(level(out, -20, 0.9), 1.6)
   },
   cough: () => say('k:20 U:70 h:40 _:50 k:20 U:110 h:80', { pitch: [[0, 120], [1, 85]], size: 0.8, rough: 0.8, breath: 0.7 }),
   /** A flamingo of hollow plastic; its note is up to whoever hits it. */
@@ -198,6 +206,6 @@ export function creature(id: Creature, take = 0, power = 1): Wave {
   return w
 }
 /** How much faster a creature's sound has to go to be the note `m`: birds, ducklings and oxen can carry a tune between them. */
-export const TUNED: Partial<Record<Creature, number>> = { bird: 523.25, peep: 2900, moo: 130.8, clack: 1500 }
+export const TUNED: Partial<Record<Creature, number>> = { bird: 523.25, peep: 2900, moo: 112, clack: 1500 }
 export const toNote = (id: Creature, m: number): number => mtof(m) / (TUNED[id] ?? 440)
 const scaled = (w: Wave, k: number): Wave => w.map((v) => v * k)

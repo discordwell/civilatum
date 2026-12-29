@@ -7,7 +7,7 @@ import { sound, SPECIAL_IDS } from './sounds'
 import { rolling } from './rolling'
 import { chord, note, PLAYER_IDS, skin, SKIN_IDS, thin, type PlayerId } from './players'
 import { PARTS } from './tune'
-import { MOOD_IDS, squeak, word, WORD_IDS } from './mouth'
+import { MOOD_IDS, squeak, word, WORD_IDS } from './words'
 
 interface Take { name: string; hint?: string; sec: number; draw(o: Out): string | void }
 const HINT: Record<string, string> = {
