@@ -11,6 +11,18 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Cone Rally on the open world's engine, first numbers
+
+- **What**: three laps against five ducks. How much of what they could do the ducks do: 0.87, 0.91, 0.95 and 1 in the four cups (`games/coneRally/cups.ts` `field`);
+  one far ahead waits for him, one far behind hurries (`field.ts` `WAITS`, `FAR`). Whoever holds W is slowed before a bend he would not get round, less in each cup
+  (`race.ts` `LIFTS`: 1, 0.7, 0.5, 0.3). Out of the tip of the cone everybody comes at 22.5 m/s and 0.6 more for each who was stuck, at most 25.5, he at 1.2 more (`tip.ts`).
+- **Why**: W and steering have to be enough on the first try, and nobody is to drive alone.
+- **Expect**: a first race in company from the first bend to the line, places changing all the time.
+- **Measured** (`games/coneRally/rally.check.ts <cup> <seed>`; the beginner holds W and presses A or D all the way, a fifth of a second late): beginner 104 to 124 s in cup 1,
+  between first and sixth; 119 to 135 s in the others, mostly last. The autopilot 103 to 119 s, first to fourth. With each of its twelve bugs on it gets round
+  (`gatesShuffled` never ends, as it should; on `iceRoad` it needs twice as long).
+- **What happened**:
+
 ## 2026-12-28: Big Cheese, nobody stays at a gap
 
 - **What**: at a gap he has fallen into before, Space held on over the lip lets go by itself (`last` in `roll/engine.ts`); from the third try on the
