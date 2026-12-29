@@ -61,6 +61,6 @@ export const yard: Place = {
   `board(text, kind, look)` is the same as a `Prop`, for an actor or a wall; its `.loose` is a `LooseKind`.
 - **On anything else:** `write(sink, frame, text, { high, colour, wide, crowd, long })`: the frame lies in the surface, x to the right as one reads, z to whoever reads. `measure(text, high)` is the room it takes. All of ASCII and `→←↑↓✓✗♥▣▲▼`.
 - **The name of a game, to go through:** `title(site, ['CAR', 'GAME (1)'], 'card', { x, z, yaw, update: 'UPDATE 2: NOW WITH SNOW' })`, `yaw` the way it faces. Kinds: `card dots cones hop cases cheese`. It returns where each letter stands. The first touch sends all of it off; for each letter
-  the moment `letter` comes, with its place in the word as `what`; a sign says `whack`, a hopping letter `boing`.
+  the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`.
 - **Over the picture,** in a game's `Over`: `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words), `<Ink text high />`
   (`signs/ink.tsx`: the marker hand in HTML).

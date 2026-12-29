@@ -1,7 +1,6 @@
 import { dice, FLOATS, type RGB, type Sink } from '../../deadwatch/ending/mesh'
 import type { LooseKind, Prop, Put, Site } from '../types'
 import { MAKERS, USUAL, type BoardKind, type Drawn } from './kinds'
-import { whacked } from './kick'
 
 // Things with something written on them. Each is as big as its text needs it. A board faces +x, its foot at the origin; what has
 // no foot (a tape, a label, a note, anything with `post: 0`) has its middle there, and its back lies against the wall.
@@ -79,9 +78,7 @@ export function sign(site: Site, text: string, kind: BoardKind, x: number, z: nu
   const { high, wide, post: foot, seed, under, bite, tint, ...put } = how
   const look = Object.fromEntries(Object.entries({ high, wide, post: foot, seed, under, bite, tint }).filter(([, v]) => v !== undefined))
   const b = board(text, kind, look)
-  if ((foot ?? USUAL[kind][2]) > 0 && !b.solid && (put.size ?? 1) === 1) {
-    site.loose(b.loose, x, z, put)
-    whacked(site, `${Math.round(x)} ${Math.round(z)}`, b.loose, [x, (put.abs ? put.y ?? 0 : (site.land(x, z) || 0) + (put.y ?? 0) + b.loose.half[1]), z])
-  } else site.put(b, x, z, put)
+  if ((foot ?? USUAL[kind][2]) > 0 && !b.solid && (put.size ?? 1) === 1) site.loose(b.loose, x, z, put)
+  else site.put(b, x, z, put)
   return b
 }

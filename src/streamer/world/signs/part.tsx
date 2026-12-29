@@ -6,7 +6,7 @@ import { buildNow } from '../land/build'
 import { Arrive, arriving, nowhere } from '../isle/arrive'
 import { create, step } from '../ride'
 import { eyeOf } from '../ride/eye'
-import type { Eye, Input, Shot, State, World } from '../types'
+import type { Eye, Input, Shot, Spot, State, World } from '../types'
 import { WorldView, type Lever } from '../view'
 import { Bubbles, reading, type Talk } from './bubbles'
 import type { BoardKind } from './kinds'
@@ -111,7 +111,11 @@ function Street({ world }: { world: World }) {
         for (let i = 0; i < ticks; i++) tick({ drive: on('w') - on('s'), lean: on('d') - on('a'), jump: !!on('_'), squeak: !!on('e') })
         draw()
       },
-      goto(at: string) { run.current = begin(at); watch.current = null; draw() },
+      goto(at: string | Spot) {
+        run.current = typeof at === 'string' ? begin(at) : create(world, { ride: 'wheel', seed: 1, at })
+        watch.current = null
+        draw()
+      },
       look(eye: Eye | null) { setStill(true); watch.current = eye; draw() },
       play() { setStill(false) },
       state: () => run.current, cost: () => lever.current?.cost(), world,
