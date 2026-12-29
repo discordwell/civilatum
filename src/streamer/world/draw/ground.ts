@@ -1,0 +1,211 @@
+// The land and the water on the graphics card: which squares of the land are in the picture and how fine, and the
+// pictures its paint is worked out from.
+import type { V3 } from '../../deadwatch/ending/mesh'
+import type { Land, World } from '../types'
+import { seesBox, type Planes } from './eye'
+import { bindTexture, grid, type GL, type Pass } from './gpu'
+import { FLOORS, SOIL } from './soil'
+import type { Counted } from './still'
+
+/** Steps on a side of a square, and up to how many metres the finest are used; each coarser one twice as far. */
+const SIDE = 8, FINE = 88
+/** Metres under the sea at which nobody looks for the bottom any more. */
+const SUNK = 1.2
+
+interface Square { level: number; x: number; z: number; low: number; high: number; below: Square[] }
+
+/** The land as squares in squares, with how low and high each is. */
+function squares(land: Land): Square[] {
+  const cells = land.side - 1
+  const levels = Math.max(0, Math.min(5, Math.ceil(Math.log2(cells / SIDE / 2))))
+  const cut = (level: number, x: number, z: number): Square | null => {
+    if (x >= cells || z >= cells) return null
+    const size = SIDE << level
+    const me: Square = { level, x, z, low: Infinity, high: -Infinity, below: [] }
+    if (level) {
+      for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+        const part = cut(level - 1, x + (i * size) / 2, z + (j * size) / 2)
+        if (!part) continue
+        me.below.push(part)
+        me.low = Math.min(me.low, part.low)
+        me.high = Math.max(me.high, part.high)
+      }
+      return me
+    }
+    for (let j = z; j <= Math.min(z + size, cells); j++) for (let i = x; i <= Math.min(x + size, cells); i++) {
+      const y = land.y[j * land.side + i]!
+      me.low = Math.min(me.low, y)
+      me.high = Math.max(me.high, y)
+    }
+    return me
+  }
+  const size = SIDE << levels
+  const out: Square[] = []
+  for (let z = 0; z < cells; z += size) for (let x = 0; x < cells; x += size) out.push(cut(levels, x, z)!)
+  return out
+}
+
+export function ground(gl: GL, w: World) {
+  const { land } = w
+  const { side, cell, half } = land
+  let heights: WebGLTexture | null = null, bed: WebGLTexture | null = null, floors: WebGLTexture | null = null, tints: WebGLTexture | null = null
+  let roots: Square[] = []
+  const vao = gl.createVertexArray()!, points = gl.createBuffer()!, index = gl.createBuffer()!, nodes = gl.createBuffer()!
+  const list = new Float32Array(4 * 4096)
+  const sea = gl.createVertexArray()!, water = gl.createBuffer()!
+  let wet = 0
+
+  function* load(): Generator<void> {
+    const at = (i: number, j: number) => land.y[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
+    heights = grid(gl, 'r32f', side, side, land.y)
+    const slope = new Float32Array(side * side * 4)
+    for (let j = 0; j < side; j++) {
+      for (let i = 0; i < side; i++) {
+        const nx = (at(i - 1, j) - at(i + 1, j)) / (2 * cell), nz = (at(i, j - 1) - at(i, j + 1)) / (2 * cell)
+        const l = 1 / Math.sqrt(nx * nx + nz * nz + 1), y = at(i, j), o = (j * side + i) * 4
+        slope[o] = nx * l
+        slope[o + 1] = nz * l
+        slope[o + 2] = y
+        const r = 4
+        slope[o + 3] = (at(i - r, j) + at(i + r, j) + at(i, j - r) + at(i, j + r) + at(i - 3, j - 3) + at(i + 3, j - 3) + at(i - 3, j + 3) + at(i + 3, j + 3)) / 8 - y
+      }
+      if (j % 48 === 47) yield
+    }
+    bed = grid(gl, 'rgba16f', side, side, slope, true)
+    yield
+    const floor = new Uint8Array(side * side * 4), tint = new Uint8Array(side * side * 4)
+    const kind = (i: number, j: number) => land.floor[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
+    for (let j = 0; j < side; j++) {
+      for (let i = 0; i < side; i++) {
+        const k = j * side + i, o = k * 4, mine = land.floor[k]!
+        let alone = true
+        for (let b = -1; b <= 1 && alone; b++) for (let a = -1; a <= 1; a++) if (kind(i + a, j + b) !== mine) alone = false
+        floor[o] = mine
+        floor[o + 1] = alone ? 0 : 255
+        floor[o + 2] = land.place[k]!
+        for (let c = 0; c < 3; c++) tint[o + c] = Math.min(255, Math.max(0, land.tint[k * 3 + c]! * 255))
+        tint[o + 3] = 255
+      }
+      if (j % 48 === 47) yield
+    }
+    floors = grid(gl, 'rgba8', side, side, floor)
+    tints = grid(gl, 'rgba8', side, side, tint, true)
+    yield
+    roots = squares(land)
+    const xy: number[] = [], order: number[] = []
+    for (let j = 0; j <= SIDE; j++) for (let i = 0; i <= SIDE; i++) xy.push(i, j)
+    const p = (i: number, j: number) => j * (SIDE + 1) + i
+    for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) order.push(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i + 1, j))
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, points)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(xy), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW)
+    gl.bindBuffer(gl.ARRAY_BUFFER, nodes)
+    gl.bufferData(gl.ARRAY_BUFFER, list.byteLength, gl.STREAM_DRAW)
+    gl.enableVertexAttribArray(4)
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0)
+    gl.vertexAttribDivisor(4, 1)
+    gl.bindVertexArray(null)
+    yield
+    wet = pour()
+  }
+
+  /** The sea to the horizon, and each river cell by cell: x, y, z and which way it flows. */
+  function pour(): number {
+    const out: number[] = []
+    const quad = (x0: number, z0: number, x1: number, z1: number, y: number, flow: (x: number, z: number) => readonly [number, number]) => {
+      for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) out.push(x, y, z, ...flow(x, z))
+    }
+    for (const { y, inside, flow } of w.waters) for (let j = 0; j < side - 1; j++) for (let i = 0; i < side - 1; i++) {
+      const [x, z] = [i * cell - half, j * cell - half]
+      if (![0, 1, 2].some((a) => [0, 1, 2].some((b) => inside(x + (a * cell) / 2, z + (b * cell) / 2)))) continue
+      const k = j * side + i
+      if (Math.min(land.y[k]!, land.y[k + 1]!, land.y[k + side]!, land.y[k + side + 1]!) > y) continue
+      quad(x, z, x + cell, z + cell, y, flow ?? (() => [0, 0]))
+    }
+    const { sea: level } = w.map
+    // In rings, so that the numbers across a triangle stay small near by.
+    if (level !== null) for (const r of [400, 6000]) {
+      const inner = r === 400 ? 0 : 400
+      if (!inner) quad(-r, -r, r, r, level, () => [0, 0])
+      else for (const [a, b, c, d] of [[-r, -r, r, -inner], [-r, inner, r, r], [-r, -inner, -inner, inner], [inner, -inner, r, inner]] as const)
+        quad(a, b, c, d, level, () => [0, 0])
+    }
+    gl.bindVertexArray(sea)
+    gl.bindBuffer(gl.ARRAY_BUFFER, water)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0)
+    gl.enableVertexAttribArray(1)
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12)
+    gl.bindVertexArray(null)
+    return out.length / 5
+  }
+
+  let loading: Generator<void> | null = load()
+  const finish = () => {
+    if (loading) while (!loading.next().done);
+    loading = null
+  }
+  const least = w.waters.length ? -Infinity : (w.map.sea ?? -Infinity) - SUNK
+  return {
+    *load(): Generator<void> {
+      while (loading && !loading.next().done) yield
+      loading = null
+    },
+    finish,
+    /** For the shaders that ask how high the land is, or what grows there. */
+    bind(p: Pass, slot: number) {
+      const all = { heights, bed, floors, tints }
+      Object.entries(all).forEach(([name, tex], i) => {
+        const where = p.at(name)
+        if (!where) return
+        bindTexture(gl, slot + i, tex)
+        gl.uniform1i(where, slot + i)
+      })
+    },
+    draw(see: Planes, eye: V3, cost: Counted) {
+      let n = 0
+      const visit = (s: Square): void => {
+        const size = (SIDE << s.level) * cell
+        const [x, z] = [s.x * cell - half, s.z * cell - half]
+        if (s.high < least || !seesBox(see, [x, s.low, z], [x + size, s.high, z + size])) return
+        const dx = Math.max(x - eye[0], 0, eye[0] - x - size), dz = Math.max(z - eye[2], 0, eye[2] - z - size)
+        const turns = FINE * 2 ** (s.level - 1)
+        if (s.level && dx * dx + dz * dz < turns * turns) return s.below.forEach(visit)
+        if (n >= list.length) return
+        list[n++] = s.x
+        list[n++] = s.z
+        list[n++] = 1 << s.level
+        list[n++] = FINE * 2 ** s.level
+      }
+      roots.forEach(visit)
+      if (!n) return
+      gl.bindVertexArray(vao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, nodes)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, list, 0, n)
+      gl.drawElementsInstanced(gl.TRIANGLES, SIDE * SIDE * 6, gl.UNSIGNED_SHORT, 0, n / 4)
+      cost.triangles += (n / 4) * SIDE * SIDE * 2
+      cost.calls++
+    },
+    flood(cost: Counted) {
+      if (!wet) return
+      gl.bindVertexArray(sea)
+      gl.drawArrays(gl.TRIANGLES, 0, wet)
+      cost.triangles += wet / 3
+      cost.calls++
+    },
+    dispose() {
+      for (const t of [heights, bed, floors, tints]) gl.deleteTexture(t)
+      for (const b of [points, index, nodes, water]) gl.deleteBuffer(b)
+      gl.deleteVertexArray(vao)
+      gl.deleteVertexArray(sea)
+    },
+  }
+}
+
+/** What a floor looks like when nobody gives it a colour of its own. */
+export const tintOf = (floor: number) => SOIL[FLOORS[floor] ?? 'grass'][1]
