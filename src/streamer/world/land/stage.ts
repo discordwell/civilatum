@@ -1,4 +1,5 @@
 import { FLOATS, Sink, stamp } from '../../deadwatch/ending/mesh'
+import { standIn } from '../ride/standin'
 import { toFrame } from '../ride/turns'
 import type { LooseKind, Shot, State, V3, World } from '../types'
 import { rider } from './stroll'
@@ -29,6 +30,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: S
   }
   more?.(sink, s, shot)
   const hero = sink.n / FLOATS
-  rider(sink, s)
+  if (s.ride.kind === 'car') standIn(sink, s)
+  else rider(sink, s)
   return hero
 }

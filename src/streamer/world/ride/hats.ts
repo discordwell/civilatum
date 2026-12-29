@@ -1,4 +1,5 @@
-import type { State, World } from '../types'
+import { atIn } from '../../deadwatch/ending/mesh'
+import type { HatSpot, State, V3, World } from '../types'
 import { say } from './moments'
 import { DT, G, clamp } from './tuning'
 
@@ -6,16 +7,26 @@ import { DT, G, clamp } from './tuning'
 
 const NEAR = 1.8
 
+/** Where a hat lies now: some sit on somebody who walks about. Null while he is asleep or has no body. */
+export function hatAt(w: World, s: State, h: HatSpot): V3 | null {
+  if (!h.on) return h.at
+  const me = s.cast[h.on]
+  const body = me === undefined ? null : w.actors.find((a) => a.id === h.on)?.body?.(me)[0]
+  return body ? atIn(body.f, h.at) : null
+}
+
 export function stepHats(w: World, s: State): void {
   const r = s.ride
   if (!s.fall) for (const h of w.hats) {
-    if (Math.abs(h.at[0] - r.at[0]) > NEAR || Math.abs(h.at[2] - r.at[2]) > NEAR || s.found.includes(h.hat)) continue
-    if (h.at[1] < r.at[1] - 1 || h.at[1] > r.at[1] + 4.2) continue
+    if (s.found.includes(h.hat)) continue
+    const at = hatAt(w, s, h)
+    if (!at || Math.abs(at[0] - r.at[0]) > NEAR || Math.abs(at[2] - r.at[2]) > NEAR) continue
+    if (at[1] < r.at[1] - 1 || at[1] > r.at[1] + 4.2) continue
     s.found.push(h.hat)
     s.hats.push(h.hat)
     s.sway.push([0, 0])
     s.swayV.push([0, 0])
-    say(s, 'hat', 4, h.at, 1, h.hat)
+    say(s, 'hat', 4, at, 1, h.hat)
   }
   // What throws them about: the bend he is in, and how he gets going and stops; the higher, the later and the further.
   const wheel = r.kind === 'wheel' ? r : null
