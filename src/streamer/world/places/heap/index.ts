@@ -16,8 +16,9 @@ const way = (i: number): Road => ({
   points: Array.from({ length: 13 }, (_, k) => {
     const u = k / 12
     const a = ((i * 120 + 34 + u * 205) * Math.PI) / 180
-    const r = mix(92, 13, u ** 0.92)
-    return k === 0 ? [Math.cos(a) * r, Math.sin(a) * r] as const : [Math.cos(a) * r, mix(7.5, 48, u), Math.sin(a) * r] as const
+    const r = mix(93, 13, u ** 0.92)
+    // It leaves the road at the foot at that road's height, and finds its own on the first metres.
+    return k < 2 ? [Math.cos(a) * r, Math.sin(a) * r] as const : [Math.cos(a) * r, mix(6, 48, u), Math.sin(a) * r] as const
   }),
 })
 

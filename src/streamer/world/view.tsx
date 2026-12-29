@@ -24,7 +24,7 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
   look?: Look
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
-  /** No pictures by itself: only when `lever.draw` asks. */
+  /** Nothing moves but when a script says so. */
   still?: boolean
   lever?: { current: Lever | null }
   children?: (s: State, shot: Shot) => ReactNode
@@ -40,7 +40,7 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
     let canvas = document.createElement('canvas')
     let painter = plain(canvas)
     let id = 0
-    let asked = false
+    let [asked, last] = [false, 0]
     const start = () => {
       canvas.addEventListener('webglcontextlost', lost)
       holder.prepend(canvas)
@@ -70,8 +70,12 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
       return shot
     }
     const loop = (time: number) => {
-      if (!now.current.still || asked) draw(time)
-      asked = false
+      // Standing still, ten a second are enough: a photographer (tools/play) may have missed the first.
+      if (!now.current.still || asked || time - last > 90) {
+        draw(time)
+        last = time
+        asked = false
+      }
       id = requestAnimationFrame(loop)
     }
     start()

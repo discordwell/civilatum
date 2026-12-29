@@ -92,6 +92,8 @@ vec4 paint(vec2 p){
   float spot=noise(p*(what==1u?1.7:.9))*noise(p*.31+9.);
   t*=1.-.13*near*step(.42,spot);
   if(what==0u){ vec2 s=abs(fract(p*.5)-.5); float d=length(s); t*=1.+near*(.09*step(d,.3)-.16*step(abs(d-.31),.03)); }
+  // Rock lies in layers.
+  if(what==6u) t*=1.-.15*step(.5,fract(P.y*.36+noise(p*.13)*1.4))-.1*step(.8,fract(P.y*1.1+noise(p*.2)*2.));
   // The edge of a road: a pale line on it, a dark one outside.
   t=mix(t,vec3(1.,.97,.88),.5*near*smoothstep(-.5,-.42,r)*(1.-smoothstep(-.28,-.2,r)));
   t*=1.-.22*smoothstep(-.12,0.,r)*(1.-smoothstep(.1,.5,r));
