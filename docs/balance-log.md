@@ -11,6 +11,25 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: CAR GAME (1) can be won with W alone in every round
+
+- **What** (`src/streamer/world/games/carGame/`): whoever has driven off the edge twice without steering is steered by the game until he does (`rules.ts` `LOST`), as in round one; A and D are shown after the first time. Whoever clings to the
+  edge at less than 3 m/s goes over after 40 ticks (`scenes.ts` `OFF`). He comes down before the green thing that is missing, and the autopilot looks for that one and no longer counts.
+- **Why**: the check: W alone won 1 of 8 plays in round two, none in rounds four and seven, with about 40 falls each; somebody hung on the edge for up to 6 s.
+- **Expect** (scripts, six seeds, rounds 1 to 7): W alone 42 of 42 won in 32 to 58 s with two falls. The autopilot and whoever steers as before.
+- **What happened**:
+
+## 2026-12-29: day 1 is played first and taught between the waves; T opens a line
+
+- **What** (`INTRO` in `sim/systems/intro`): the second lesson came at the first kill or the third ball, after 30 s at the latest, and the names 13 and 9 s after the lesson before. Now each of the three comes when a wave is over, or at the machine after
+  8 balls and 15 s, or after 40 s without a kill or a ball, or after 60 s, and 3.2 s later; at the machine it waits up to 4 s more for a ball that still falls. The first match of day 1, while the lessons last, has waves of 4, 5 and 6 (4, 6, 8), and with nobody in sight the
+  next of the dead comes at once where he looks and the nearest of the others at 2.6 times his pace (`deadwatch/engine.ts`). It can be won, and mostly is: day 2 begins with a streak of 1, two rounds further on.
+  Midnight waits up to 30 s for a line typed by hand and 4 s for chat's answer (`CLOCK.overLineSec`, `SENSES.lineHeardSec`). T opens a line and T again says the ready one; to chat the time he types is a trip of the hands (0.8 of the play, 20 s at most), and while the
+  hands rest the ready line is worth its letters, as in the Say box.
+- **Why**: three newcomers, each without knowing of the others, typed after T into the gun, had shot two zombies when the first lesson came, and were interrupted four times in a minute. They stood before an empty hall for eight seconds. Midnight cut one off in the middle of a name.
+- **Expect**: a day 1 about a minute and a half longer at Deadwatch, and hardly longer for somebody quick at the machine. Everybody has won a match before he is told "That's streaming."
+- **Measured**: by hand at Deadwatch, before and after: 5 shots and 13, 1 kill and 4, the first lesson 12 s and 25 s into the fight. At the machine 3 balls and 10, 8 s and 18 s. A scripted hand is done with all four after 130 s (75). The scripted players press T as they did, for the ready line alone; they publish on
+  the mean of 8 seeds on days 12.4 (12.3, `person`), 14.4 (14.4, `beginner`), 11.6 (11.5, `average`), 11.6 (11.5, `keys`), 10.4 (10.1, `expert`), 33.3 (31.8, `stuck`), with the same income a day but for the beginner ($38k, $34k).
 ## 2026-12-29: MOUSE GAME (1): round two is over within a minute
 
 - **What** (`src/streamer/world/games/mouseGame/paste.ts`): all five green things are pasted in the open (three of them stood up on the blocks, one in a plank). They hop away twice before they are out of breath, not three times,

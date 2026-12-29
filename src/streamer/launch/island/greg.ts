@@ -10,7 +10,7 @@ import { at, clamp, facing, FACES, out, over, place, round, shaken, STILL } from
 // cheese is left over, everybody looks at him, and in his own time he lets himself down onto it: he is the last one.
 
 /** Metres to the right and towards the eye, and up: his cloud, where he sits in the end, and the cheese. */
-const CLOUD = { x: 4.15, z: 0.2, y: 0.15 }, SEAT = { x: 2.72, z: 0.45, y: 0.1 }, LEFT = { x: 1.66, z: 1.02 }
+const CLOUD = { x: 4.15, z: 0.2, y: 0.15 }, SEAT = { x: 2.72, z: 0.45, y: 0.1 }, LEFT = { x: 2.14, z: 1.02 }
 /** The second at which he is there, at which the cheese is down, and at which he lets himself go. */
 const T = { comes: 3, cheese: COMES.cheese, goes: launch.slam - 0.36 }
 
@@ -30,16 +30,15 @@ export function gregAt(t: number): V3 {
   return [o[0], o[1] + 2.6 * u * (1 - u), o[2]]
 }
 /** What the lamp shines on: he, and the cheese that is left. */
-export const lit = (): V3 => place(STILL, 3.05, 0.6, 1.35)
+export const lit = (): V3 => place(STILL, 3.4, 0.6, 1.35)
 /** His back, for whoever comes down on it. */
 export const backOf = (t: number): V3 => {
   const o = gregAt(t)
   return [o[0], o[1] + 1.72, o[2]]
 }
 
-/** Draws him, his cloud and the last cheese, and says where a hat would sit on him. */
+/** Draws him and his cloud, and says where a hat would sit on him. */
 export function greg(sink: Sink, t: number, shot: Shot): Frame | null {
-  left(sink, t)
   if (t < T.comes) return null
   if (!puff.n) cloud.draw(puff)
   const a = eyeRound(t), o = gregAt(t)
@@ -60,7 +59,7 @@ export function greg(sink: Sink, t: number, shot: Shot): Frame | null {
 }
 
 /** The cheese that nobody has: it lands beside the mouse and stands there. Then he sits on it. */
-function left(sink: Sink, t: number): void {
+export function left(sink: Sink, t: number): void {
   const since = t - T.cheese
   if (since < -0.7) return
   if (t >= launch.slam) {

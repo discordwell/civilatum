@@ -6,7 +6,7 @@ import type { Car, Eye, State, V3 } from '../../types'
 import { WALL } from './boxes'
 import { FLATS, type Flats } from './flats'
 import { FLIGHT, placeOf, type Runner } from './flight'
-import { GREENS, type Greens } from './green'
+import { GREENS, standing, type Greens } from './green'
 import { him, huge, hugeEye } from './huge'
 import { laneAt, LANES, PLATE } from './lanes'
 import { planOf } from './plan'
@@ -81,7 +81,7 @@ function gaze(r: Rules, s: State, his: V3, { at, aim }: Eye): Gaze {
   let [lift, turn] = [0, 0]
   const all = (s.cast[GREENS] as Greens | undefined)?.all, since = s.tick - r.tada
   const plan = planOf(r.round), runner = s.cast[FLIGHT] as Runner | undefined
-  const green = plan.flight ? runner && (runner.out ?? { at: placeOf(plan, runner).o }) : since < 84 ? all?.[r.greens - 1] : all?.[r.greens]
+  const green = plan.flight ? runner && (runner.out ?? { at: placeOf(plan, runner).o }) : since < 84 ? all?.find((q) => q.touched === r.tada) : all?.[standing(s)]
   if (drives && green && !s.fall) {
     const far = Math.hypot(green.at[0] - his[0], green.at[2] - his[2])
     const to = Math.atan2(-(green.at[2] - at[2]), green.at[0] - at[0]), aside = wrap(to - Math.atan2(-(aim[2] - at[2]), aim[0] - at[0]))

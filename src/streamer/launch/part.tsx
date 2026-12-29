@@ -35,7 +35,7 @@ const Strip = lazy(() => import('./strips/Strip'))
 /** `scene=strip&feed=gary`: what strips/shoot.mjs takes its pictures from. */
 export default function LaunchPart() {
   return params.get('scene') === 'strip'
-    ? <Suspense fallback={null}><Strip feed={params.get('feed') as keyof typeof CHANNELS}/></Suspense>
+    ? <Suspense fallback={null}><Strip feed={params.get('feed') as keyof typeof CHANNELS | 'greg'}/></Suspense>
     : <Scenes/>
 }
 
@@ -108,7 +108,7 @@ function Scenes() {
   return <div className="sm-root ln-part" data-solo={solo}>
     <div className="ln-stage">
       {scene === 'show' && <div className="ln-monitor">
-        {built && <LaunchShow at={reduced ? 11.62 : t} viewers={viewers} playing={playing} face={face} run={run} late={Infinity}/>}
+        {built && <LaunchShow at={reduced ? 11.9 : t} viewers={viewers} playing={playing} face={face} run={run} late={params.has('drawn') ? -1 : Infinity}/>}
       </div>}
       {scene === 'site' && <AllPlaying at={t} name={name} playing={playing} still={reduced}/>}
       {scene === 'card' && <EndingCard game={<TitleCard build="bigCheese" at={still + t}/>}

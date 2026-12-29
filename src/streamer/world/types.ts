@@ -310,6 +310,7 @@ export interface Actor<S = unknown> {
   /** How it begins: plain JSON. */
   begin(dice: () => number): S
   step(me: S, s: State, w: World): void
+  /** One sees it up to 60 m farther than `seen`, and there it may be asleep while the clock goes on: whatever grows or flies by the clock has to come to an end here too. */
   draw(me: S, sink: Sink, s: State, shot: Shot): void
   /** What one can bump into and stand on, now. */
   body?(me: S): readonly Body[]
@@ -775,6 +776,6 @@ export interface Game<R = unknown> {
   /** What lies over the picture, in HTML: the words, the numbers, the title. Along the foot the window has its own buttons, Report a bug and
    * Stop, and the streamer's face stands in a corner, the lower left one where two things share the stream. Whatever is to be read or pressed
    * there stands above the buttons and beside the face: `bottom: max(4%, var(--floor, 0px))`, and `left: var(--mid, 50%)` for the middle of
-   * what is free or `left: calc(var(--face-l, 0px) + 2%)`. (builds/BuildView.css, layout.check.mjs) */
-  Over?: FC<{ r: R; s: State; w: World; shot: Shot; press(key: string): void }>
+   * what is free or `left: calc(var(--face-l, 0px) + 2%)`. (builds/BuildView.css, layout.check.mjs) `look`: how the picture under it was drawn. */
+  Over?: FC<{ r: R; s: State; w: World; shot: Shot; look?: Look; press(key: string): void }>
 }

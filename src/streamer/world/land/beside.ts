@@ -1,6 +1,7 @@
 import { add, cross, dot, len, mul, sub, unit } from '../../deadwatch/ending/mesh'
 import { towerHigh } from '../ride/hats'
-import type { Eye, Look, State } from '../types'
+import { clamp, wrap } from '../ride/tuning'
+import type { Eye, Look, State, V3 } from '../types'
 
 /** How far to the right of the streamer's face his middle stays, in shares of half the picture. */
 const ROOM = 0.3
@@ -20,21 +21,44 @@ export function besides(): (eye: Eye, s: State, look: Look, w: number, h: number
       up = null
       return beside(eye, s, face, w, h)
     }
-    const him = s.fall?.him.at ?? s.ride.at
-    const to = sub(eye.aim, eye.at)
-    const ahead = unit(to), right = unit(cross(ahead, eye.up)), above = cross(right, ahead), he = sub(him, eye.at)
-    const far = Math.max(1, dot(he, ahead))
+    const he = sub(s.fall?.him.at ?? s.ride.at, eye.at), to = sub(eye.aim, eye.at)
     const half = Math.tan(eye.wide / 2)
-    // As many metres over each other as he and his hats need in what is left of the picture's height.
-    const wide = Math.min(WIDER, Math.max(1, ((HIGH + AIR + towerHigh(s)) * h) / ((spot.foot - spot.top) * 2 * half * far)))
-    const x = ((2 * spot.x) / w - 1) * half * wide * (w / h), y = (1 - (2 * spot.foot) / h) * half * wide
-    const want = { turn: Math.atan(x) - Math.atan(dot(he, right) / far), nod: Math.atan(y) - Math.atan(dot(he, above) / far), wide }
-    // It goes there and stays with him, but it does not hop when he does.
-    const u = up ? SOON : 1, was = up ?? want
-    up = { turn: was.turn + (want.turn - was.turn) * u, nod: was.nod + (want.nod - was.nod) * u, wide: was.wide + (wide - was.wide) * u }
-    const aside = add(mul(ahead, Math.cos(up.turn)), right, -Math.sin(up.turn))
-    return { ...eye, aim: add(eye.at, add(mul(aside, Math.cos(up.nod)), above, -Math.sin(up.nod)), len(to)), wide: 2 * Math.atan(half * up.wide) }
+    /** The way it looks with an eye so much wider open, if he is to stand on his spot. */
+    const looks = (wide: number): Way => towards(he, ((2 * spot.x) / w - 1) * half * wide * (w / h), (1 - (2 * spot.foot) / h) * half * wide)
+    const crown = add(he, [0, 1, 0], HIGH + AIR + towerHigh(s)), sky = (1 - (2 * spot.top) / h) * half
+    const fits = (wide: number): boolean => heightIn(looks(wide), crown) <= sky * wide
+    let [wide, most] = [1, WIDER]
+    if (!fits(1)) for (let i = 0; i < 12; i++) {
+      const mid = (wide + most) / 2
+      if (fits(mid)) most = mid
+      else wide = mid
+    }
+    // It goes there and stays with him, but it does not hop when he does; and it never lets him down behind what he stands on.
+    const u = up ? SOON : 1
+    wide = up ? up.wide + (wide - up.wide) * u : wide
+    const is = wayOf(to), want = looks(wide)
+    const [turn, nod] = [wrap(want.yaw - is.yaw), want.nod - is.nod]
+    up = { turn: up ? up.turn + wrap(turn - up.turn) * u : turn, nod: up ? Math.min(nod, up.nod + (nod - up.nod) * u) : nod, wide }
+    const [yaw, high] = [is.yaw + up.turn, is.nod + up.nod]
+    const ahead: V3 = [Math.cos(yaw) * Math.cos(high), Math.sin(high), Math.sin(yaw) * Math.cos(high)]
+    return { ...eye, aim: add(eye.at, ahead, len(to)), wide: 2 * Math.atan(half * wide) }
   }
+}
+
+/** Which way an eye looks: from the east towards the south, and up. */
+interface Way { yaw: number; nod: number }
+const wayOf = (to: V3): Way => ({ yaw: Math.atan2(to[2], to[0]), nod: Math.atan2(to[1], Math.hypot(to[0], to[2])) })
+/** The way in which one sees what lies at `o` so far to the right of the middle and over it, for a metre ahead. The wider the eye and the
+ * farther out he stands, the less the two can be had one after the other. */
+function towards(o: V3, x: number, y: number): Way {
+  const nod = Math.asin(clamp((o[1] / (len(o) || 1)) * Math.sqrt((1 + x * x + y * y) / (1 + y * y)), -1)) - Math.atan(y)
+  return { nod, yaw: Math.atan2(o[2], o[0]) - Math.atan2(x, Math.cos(nod) - y * Math.sin(nod)) }
+}
+/** How far over the middle one sees what lies at `o`, for a metre ahead. */
+function heightIn({ yaw, nod }: Way, o: V3): number {
+  const level = o[0] * Math.cos(yaw) + o[2] * Math.sin(yaw)
+  const ahead = level * Math.cos(nod) + o[1] * Math.sin(nod)
+  return ahead > 0 ? (o[1] * Math.cos(nod) - level * Math.sin(nod)) / ahead : Infinity
 }
 
 function beside(eye: Eye, s: State, face: Look['face'], w: number, h: number): Eye {

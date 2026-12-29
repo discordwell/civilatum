@@ -155,8 +155,9 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
   }, [gl])
   const look: Look = { style: g.game.style, finish: input.finish, face: cover, spot: props.spot }
   return (
-    <GameWindow s={state()} props={props} noGl={!gl}>
+    <GameWindow s={state()} props={props} noGl={!gl && !demo}>
       <div className="bv-canvas" onPointerDown={report}>
+        {!gl && demo && <TitleCard build={cfg.id as TitleBuild} at={still} />}
         {gl && (
           <Suspense fallback={null}>
             <Picture
