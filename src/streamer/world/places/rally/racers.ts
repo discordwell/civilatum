@@ -7,7 +7,8 @@ import type { Actor, Body, State, V3, World } from '../../types'
 import { drawRacer, WHO, type Who } from './racerdraw'
 import { kickerAt } from './track'
 import { bankAt, GAP, highAt, KICKER, LAP, trackAt, trackNear, TUNNEL, UNDER } from './line'
-import { ZEBRA } from './marks'
+import { GRID, ZEBRA } from './marks'
+import { noRace, orders, stepRace, type Race } from './race'
 
 // The race never stopped. Five ducks go round, one behind the other, and every quarter of a minute somebody flies out of the
 // thin end of the cone. Nobody has told them.
@@ -41,6 +42,7 @@ export interface Racers {
   pace: number
   /** Ticks he has held them up at the zebra. */
   held: number
+  race: Race
 }
 export const RACERS = 'rally.ducks'
 export const racersOf = (s: State): Racers | undefined => s.cast[RACERS] as Racers | undefined
@@ -74,18 +76,22 @@ const ahead = (from: number, to: number): number => ((((to - from) % LAP) + LAP 
 export const racers: Actor<Racers> = {
   id: RACERS, at: [220, 5, 108], wakes: 330, seen: 330,
   begin: () => ({
-    lap: FIRST, pace: 230, held: 0,
+    lap: FIRST, pace: LAP + 230, held: 0, race: noRace(),
     all: WHO.map((who, i): Racer => ({ who, gone: LAP + 230 - (i * LAP) / 5, side: SIZES[who][3], v: EASY, y: 0, vy: 0, fly: null, air: 1, turn: 0, hit: 0, spin: 0, waits: 0, stops: '', seen: false })),
   }),
   step(me, s, w) {
     const him = trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1])
     const road = highAt(him.s) - 2.5 < s.ride.at[1] && s.ride.at[1] < highAt(him.s) + 3 && !s.held
-    const onZebra = road && Math.abs(ahead(ZEBRA, him.s)) < 3.4 && Math.abs(him.side) < 8.5
+    const crosses = (s.cast['rally.mother'] as { walks?: boolean } | undefined)?.walks
+    const onZebra = road && me.race.is === 'none' && Math.abs(ahead(ZEBRA, him.s)) < 3.4 && Math.abs(him.side) < 8.5
+    stepRace(me, s, road ? him : null)
     const queue = me.all.filter((r) => r.stops === 'zebra').length
     me.held = onZebra ? me.held + 1 : 0
-    if (!queue) me.pace += EASY * 1.14 * DT
+    if (!queue && me.race.is === 'none') me.pace += EASY * 1.14 * DT
     const before = me.all.map(placeOf)
-    for (const [i, r] of me.all.entries()) step(r, i, me, w, s, onZebra, road ? him : null, before)
+    for (const [i, r] of me.all.entries()) step(r, i, me, w, s, onZebra || !!crosses, road ? him : null, before)
+    // After a race the first one is the first again, and the others drop back to where they belong.
+    if (me.race.is !== 'none') me.pace = me.all[0].gone
     const first = me.all[0]
     if (Math.floor(first.gone / LAP) + FIRST - 1 > me.lap) me.lap = Math.floor(first.gone / LAP) + FIRST - 1
   },
@@ -122,6 +128,8 @@ export const racers: Actor<Racers> = {
   },
 }
 
+/** Ticks he waits there. */
+const SIGN = 330
 /** The sign that says STOP is from before the road went under. He obeys it. */
 export const STOP = UNDER.from + 2
 
@@ -130,11 +138,14 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   if (r.hit) r.hit--
   if (r.fly !== null) return flies(r, s)
 
+  const near = Math.hypot(frameOf(r).o[0] - s.ride.at[0], frameOf(r).o[2] - s.ride.at[2])
   // How fast: at its place in the row, out of the tip, or on the brake.
   let want = EASY * (1 + clamp((me.pace - (i * LAP) / 5 - r.gone) / 70, -0.22, 0.45))
-  if (blocked && r.stops !== 'zebra') want = HURRY
+  if (blocked && r.stops !== 'zebra') want = near > 120 ? 45 : HURRY
+  const told = orders(me, i, r, near)
+  if (told) want = told.want
   const inCone = here > TUNNEL.mouth - 8 && here < GAP.from
-  if (inCone) want = SHOT + 0.5
+  if (inCone) want = Math.max(told?.stop ? want : 0, SHOT + 0.5)
   else if (here > GAP.to && here < GAP.to + 45) want = Math.max(want, 15)
   let stop = Infinity
   const block = (at: number, kind: Racer['stops']) => {
@@ -144,6 +155,8 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
       if (d < 3) r.stops = kind
     }
   }
+  if (told?.stop) block(told.stop + size[0] - 1.2, 'grid')
+  if (r.stops === 'grid' && !told?.stop) r.stops = ''
   if (r.stops === 'zebra' && !blocked) r.stops = ''
   if (blocked) block(ZEBRA - 3.4, 'zebra')
   for (const [k, p] of places.entries()) if (k !== i) {
@@ -156,20 +169,22 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
       }
     }
   }
-  if (r.who === 'cabinet') {
+  if (r.who === 'cabinet' && !told) {
     const d = ahead(here, STOP)
-    if (d > -0.5 && d < 20 && r.waits < 240) block(STOP + size[0], 'sign')
-    if (r.stops === 'sign' && r.waits >= 240) r.stops = ''
+    if (d > -0.5 && d < 20 && r.waits < SIGN) block(STOP + size[0], 'sign')
+    if (r.stops === 'sign' && r.waits >= SIGN) r.stops = ''
     if (Math.abs(d) > 30) r.waits = 0
   }
-  const brake = 9
+  const brake = r.v > 25 ? 26 : 9
   want = Math.min(want, Math.sqrt(2 * brake * Math.max(0, stop - 0.15)))
   if (r.stops === 'sign') r.waits++
-  r.v += clamp(want - r.v, -brake * 2 * DT, (inCone ? 5.2 : 4.5) * DT)
+  r.v += clamp(want - r.v, -brake * 2 * DT, (told?.stop || blocked ? 26 : inCone ? 9 : 4.5) * DT)
   if (r.v < 0.05 && stop < 0.4) r.v = 0
 
   // Where on the road: its own side, round whoever stands there, and in the cone the middle.
-  let side = size[3]
+  let side = told?.stop && ahead(here, told.stop) < 40 && ahead(here, told.stop) > -3 ? GRID[me.race.slots[i]][1] : size[3]
+  // It draws up at the ledge.
+  if (r.who === 'cabinet' && !told && ahead(here, STOP) < 30 && ahead(here, STOP) > -8) side = -4.1
   if (here > TUNNEL.mouth - 12 && here < GAP.to + 4) side *= 1 - clamp((here - TUNNEL.mouth + 12) / 40) * 0.95
   if (him) {
     const d = ahead(here, him.s)
@@ -178,7 +193,7 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
     if (near < 5 && !r.seen && Math.abs(d) < 1.5 && s.ride.kind === 'wheel' && !s.fall) pass(r, w, s, him.side - r.side, size[1])
     else if (near > 9) r.seen = false
   }
-  r.side += clamp(clamp(side, -5.6, 5.6) - r.side, -4 * DT, 4 * DT)
+  r.side += clamp(clamp(side, -5.6, 5.6) - r.side, -4 * DT, 4 * DT) * Math.min(1, r.v / 2)
   r.gone += r.v * DT
   r.turn += (r.v * DT) / 0.7
   if (placeOf(r) >= GAP.from && here < GAP.from) {

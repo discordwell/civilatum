@@ -1,15 +1,19 @@
+import { find } from '../../isle/finds'
 import type { Place, Road, Spot, State, V3 } from '../../types'
 import { land, paint } from './land'
 import { buildCones } from './cones'
 import { crowd, seatsOf } from './crowd'
-import { buildGate } from './gate'
+import { BEAM, buildGate, GATE } from './gate'
 import { buildJetty } from './jetty'
+import { keeper } from './keeper'
 import { GRID, paintRoad } from './marks'
 import { frameOf, racers, racersOf } from './racers'
 import { buildStands } from './stands'
 import { tip } from './tip'
 import { buildTrack } from './track'
+import { buildTray } from './tray'
 import { buildTrees } from './trees'
+import { motherStands } from './zebra'
 import { bankAt, GAP, LAP, stretch, trackAt, trackNear, TUNNEL } from './line'
 
 const blue = { floor: 'road', tint: [0.243, 0.318, 0.447] } as const
@@ -18,7 +22,7 @@ const bank = (x: number, z: number) => bankAt(trackNear(x, z).s)
 const roads: readonly Road[] = [
   { id: 'rally.after', wide: 13, paint: blue, steep: 14, bank, points: stretch(GAP.to + 24, 400) },
   { id: 'rally.under', wide: 11, paint: blue, reach: 5, points: stretch(400, 535) },
-  { id: 'rally.home', wide: 14, paint: blue, bank, points: stretch(535, TUNNEL.mouth - 1) },
+  { id: 'rally.home', wide: 14, paint: blue, bank, points: stretch(535, TUNNEL.mouth - 7) },
 ]
 
 const flat = ({ at, yaw }: Spot): [number, number, number] => [at[0], at[2], yaw]
@@ -48,6 +52,10 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? [])))
     if (race) return
     site.actor(racers)
+    site.actor(keeper)
+    motherStands(site)
+    buildTray(site)
+    find(site, 'cone', GATE.o[0], GATE.o[2], { y: BEAM.top + 1, given: (s) => (racersOf(s)?.race.won && !s.ride.air ? [s.ride.at[0], s.ride.at[1] + 9, s.ride.at[2]] : null) })
     site.actor(crowd(seatsOf(site)))
     buildCones(site)
   },

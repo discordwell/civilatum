@@ -1,6 +1,6 @@
 import { island } from './land/island'
-import { trailthings } from './places/trail/stall'
 import { flipsAlone } from './places/flips/alone'
+import { trailthings } from './places/trail/stall'
 import { carpark } from './ride/carpark'
 import { park } from './ride/park'
 import { signs } from './signs/yard'

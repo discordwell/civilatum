@@ -86,8 +86,8 @@ export function buildTrack(site: Site, back: boolean): void {
   site.draw(giantFoot, { solid: true, floor: 'rubber', seen: 900 })
 
   const seen = 500
-  site.draw((s) => strip(s, TUNNEL.mouth - 3, GAP.from, 2, (at) => (at < TUNNEL.mouth ? 7 : at < TUNNEL.tip ? floorAt(at) + 0.2 : 5.7),
-    (at) => (at < TUNNEL.mouth - 2 ? -0.03 : 0.02), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
+  site.draw((s) => strip(s, TUNNEL.mouth - 8, GAP.from, 2, (at) => (at < TUNNEL.mouth ? 7 : at < TUNNEL.tip ? floorAt(at) + 0.2 : 5.7),
+    (at) => (at < TUNNEL.mouth - 7 ? -0.05 : 0.03), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
   const [k0, k1] = back ? [GAP.to, GAP.to + KICKER.long] : [KICKER.from, GAP.from]
   const up = (at: number) => kickerAt(back ? turnedRound(at) : at)
   site.draw((s) => strip(s, k0, k1, 0.5, () => KICKER.half + 0.3, (at) => 0.03 + up(at), (i) => PLANK[(i * 2) % 3], STUFF.wood, 0.5), { solid: true, floor: 'wood', seen })
@@ -106,8 +106,8 @@ export function buildTrack(site: Site, back: boolean): void {
 
   // Whoever comes too wide out of the first bend is led into the cone.
   const m = TUNNEL.mouth
-  tyreWall(site, 82, m - 1.4, (u) => -(u < 0.75 ? 11.5 : 11.5 - (u - 0.75) * 15.4))
-  tyreWall(site, m - 13, m - 1.4, (u) => 11.5 - 4 * u)
+  tyreWall(site, 82, m - 3.2, (u) => -(u < 0.75 ? 11.5 : 11.5 - (u - 0.75) * 14.4))
+  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 3.6 * u)
   // By the sea.
   tyreWall(site, 266, 352, () => 11)
 

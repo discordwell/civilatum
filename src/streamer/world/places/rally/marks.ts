@@ -1,5 +1,6 @@
 import { mul, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { red, white } from '../../../roll/props/kit'
+import { write } from '../../signs'
 import { STUFF, type Site } from '../../types'
 import { trackAt } from './line'
 
@@ -46,6 +47,10 @@ export function paintRoad(site: Site): void {
       patch(s, site, at + 2.7, at + 3, side - 1.7, side + 1.7, white)
       for (const k of [-1, 1]) patch(s, site, at + 0.6, at + 3, side + k * 1.7 - 0.13, side + k * 1.7 + 0.13, white)
     }
+    // His is still free.
+    const his = trackAt(GRID[4][0] + 0.6, GRID[4][1])
+    const [fx, fz] = [Math.cos(his.yaw), -Math.sin(his.yaw)]
+    write(s, { o: [his.at[0], site.land(his.at[0], his.at[2]) + 0.08, his.at[2]], x: [-fz, 0, fx], y: [fx, 0, fz], z: [0, 1, 0] }, '2', { high: 2.1, colour: white, wobble: 0.6, seed: 2, fat: 0.62 })
     // The zebra.
     for (let i = 0; i < 7; i++) patch(s, site, ZEBRA - 2, ZEBRA + 2, i * 2 - 6.5, i * 2 - 5.5, white)
   }, { seen: 500 })
