@@ -136,6 +136,17 @@ describe('the Heap', () => {
     expect(refereeOf(s)!.falls.every((n) => n === 0)).toBe(true)
   })
 
+  // Regression (2026-12-29): beside the first board he could get down there without having been on a plank. Nothing had him then, and he crept about under them.
+  it('throws whoever is down in the hole under the planks or the canvases out of it, however he got there', () => {
+    for (const act of ACTS.filter((a) => a.hole)) {
+      const p = beside(act.from + 9, 4)
+      const s = create(w, { seed: 3, ride: 'wheel', at: { at: [p[0], heightAt(w.land, p[0], p[2]) + 0.1, p[2]], yaw: locate(p)!.yaw } })
+      expect(run(s, { drive: 1 }, (q) => !!refereeOf(q)?.off, 2), act.id).toBeLessThan(0.5)
+      run(s, { drive: 1 }, (q) => !refereeOf(q)!.off, 5)
+      expect(Math.abs(locate(s.ride.at)!.d - act.from), act.id).toBeLessThan(4)
+    }
+  })
+
   // The land and the roads are other people's: the last of the planks once lay in the earth, and nobody noticed that nothing tipped there.
   it('has nothing but air under its planks and canvases', () => {
     const under = (d: number): number => { const p = beside(d); return heightAt(w.land, p[0], p[2]) - p[1] }
