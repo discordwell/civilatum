@@ -100,7 +100,7 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0) {
 
 const hide = hex(0xa64827), cream = hex(0xffda99), nose = hex(0xff9982), coffee = hex(0x552035)
 
-function oxHead(s: Sink, head: Frame, chew: number) {
+export function oxHead(s: Sink, head: Frame, chew: number) {
   puff(s, head, [0.85, 0.92, 0.94], hide, 14)
   puff(s, at(head, [0.64, 0.28, 0]), [0.24, 0.56, 0.29], cream)
   for (const side of sides) {
