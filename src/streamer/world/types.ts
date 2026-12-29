@@ -49,7 +49,8 @@ export interface Place {
   id: PlaceId | (string & {})
   /** Its name in the trash, as a file: it is what one reads on arriving. */
   file: string
-  /** The middle and half the size of its rectangle. The builder blends its land into the island over the last 14 m. */
+  /** The middle and half the size of its rectangle. The builder blends its land into the island over the last 14 m.
+   * One without a size is all that lies between the others (`ring`). */
   x: number
   z: number
   rx: number
@@ -253,9 +254,10 @@ export interface Land {
   y: Float32Array
   floor: Uint8Array
   tint: Float32Array
+  /** Its number in MapDef.places, 255 for none. */
   place: Uint8Array
   /** Metres to the edge of the nearest road, below 0 on it, at most 24: taken between the points it gives a clean edge. By land/build.ts. */
-  road: Float32Array
+  road?: Float32Array
 }
 
 export interface World {

@@ -1,5 +1,5 @@
 import type { Land, Paint, Road, V3 } from '../types'
-import { floorNo } from '../solid/floors'
+import { floorNo } from '../solid'
 import { clamp, mix, rise } from './noise'
 
 // Roads: a line of points becomes a smooth line with a height, and the land is dug to it.
@@ -111,7 +111,7 @@ export function lay(road: Road, earlier: readonly Line[], ground: (x: number, z:
 }
 
 /** Digs the roads into the land, all at once so that they flow into each other, and paints them. */
-export function* dig(land: Land, lines: readonly Line[]): Generator<void, void, void> {
+export function* dig(land: Land, road: Float32Array, lines: readonly Line[]): Generator<void, void, void> {
   const { side, cell, half } = land
   const all = side * side
   const [most, sum, high] = [new Float32Array(all), new Float32Array(all), new Float32Array(all)]
@@ -164,7 +164,7 @@ export function* dig(land: Land, lines: readonly Line[]): Generator<void, void, 
   for (let j = 0; j < side; j++) {
     for (let i = 0; i < side; i++) {
       const at = j * side + i
-      land.road[at] = Math.min(24, near[at])
+      road[at] = Math.min(24, near[at])
       if (sum[at] > 0) land.y[at] = mix(land.y[at], high[at] / sum[at], most[at])
       if (near[at] >= 0) continue
       const [x, z] = [i * cell - half, j * cell - half]

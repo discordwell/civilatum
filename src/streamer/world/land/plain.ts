@@ -85,7 +85,7 @@ export function plain(canvas: HTMLCanvasElement): Painter & { cost(): { triangle
     }
     const paint = new Uint8Array(side * side * 4)
     for (let i = 0; i < side * side; i++) for (let k = 0; k < 3; k++) paint[i * 4 + k] = Math.min(255, tint[i * 3 + k] * 255)
-    const maps = [map(gl.R32F, gl.RED, gl.FLOAT, y, gl.NEAREST), map(gl.R16F, gl.RED, gl.FLOAT, road, gl.LINEAR),
+    const maps = [map(gl.R32F, gl.RED, gl.FLOAT, y, gl.NEAREST), map(gl.R16F, gl.RED, gl.FLOAT, road ?? new Float32Array(side * side).fill(24), gl.LINEAR),
       map(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, paint, gl.NEAREST), map(gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, floor, gl.NEAREST)]
     const chunks: { i: number; j: number; low: [number, number, number]; high: [number, number, number] }[] = []
     for (let j = 0; j < side - 1; j += CHUNK) for (let i = 0; i < side - 1; i += CHUNK) {
