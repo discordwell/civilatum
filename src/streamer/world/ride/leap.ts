@@ -113,7 +113,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   const [c, n] = [1 / Math.sqrt(1 + on.slope ** 2), on.slope / Math.sqrt(1 + on.slope ** 2)]
   const hard = r.v * n - (r.vy - rises(on)) * c
   // Caught by an edge it is lifted over it, not put there.
-  r.at = [r.at[0], Math.min(on.y, r.at[1] + 0.1 + Math.max(0, rises(on)) * DT), r.at[2]]
+  goes(w, r, [r.at[0], Math.min(on.y, r.at[1] + 0.1 + Math.max(0, rises(on)) * DT), r.at[2]])
   r.v = r.v * c + r.vy * n
   r.vy = r.v * n
   const long = r.air > 12

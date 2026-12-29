@@ -383,8 +383,8 @@ export interface Solid {
   under(x: number, from: number, z: number): Ground | null
   /** Where a ball sinks into something, and how deep. */
   touch(at: V3, r: number): readonly Contact[]
-  /** The first thing between two points. */
-  ray(a: V3, b: V3): Contact | null
+  /** The first thing between two points. `into`: only what one goes into from outside, by its painted side; whoever is in something gets out. */
+  ray(a: V3, b: V3, into?: boolean): Contact | null
   /** What a wheel rolls over: the ground, cut by the upright plane through `at` along [fx, 0, fz]. Job `ride` writes it. */
   cut(at: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[]
 }
