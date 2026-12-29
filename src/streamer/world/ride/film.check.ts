@@ -1,5 +1,5 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START]
-//   KEYS  w:60,wd:30,.:20  what is held and for how many ticks    EVERY  ticks between two pictures    START  leaves out what comes before
+//   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks.
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -7,9 +7,11 @@ import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
 import { FLOATS, Sink, cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
-import { rider } from '../land/stroll'
+import { lens } from '../land/lens'
+import { live as moves } from '../land/stage'
 import { MAPS } from '../maps'
 import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
+import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 
@@ -166,15 +168,16 @@ for (const job of jobs) {
   const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
   const shots: Uint8Array[] = []
   const live = new Sink()
+  const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
+  const me = newDriver(1, 1)
   plan.forEach((k, i) => {
-    step(w, s, keysOf(k))
+    step(w, s, k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : keysOf(k))
     const eye = eyeOf(w, s, W / H)
     if (i + 1 < Number(start) || (i + 1) % Number(every)) return
     const p = new Picture(eye, w)
     for (const t of still) p.triangles(t.data, t.n)
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
-    live.clear()
-    rider(live, s)
+    moves(live, w, s, lens(eye, W, H))
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })
