@@ -68,3 +68,7 @@ itself wherever the floor is `grass` and nothing lies on it. A prop without `sol
   the moment `letter` comes, with its place in the word as `what`; a hopping one says `boing`.
 - **Over the picture,** in a game's `Over`: `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words), `<Ink text high />`
   (`signs/ink.tsx`: the marker hand in HTML).
+- **What one can do to him** (`ride/fling.ts`, all from `ride/index.ts`): `throwHim`, `throwOff`, `leapUp`, `shoot` (a cannon, any end), `catchHim`, `board` (onto a rail). A body throws him with `bounce`, carries him with `v` and `turn`. `s.held` takes him out of the
+  engine's hands, `s.frozen` stops everybody else, `s.odd` changes his rules.
+- **How hard it is:** a slope across, cobbles (`stone`), a way of 0.9 m, a `wire` with `keen` 0.5 (hardly), 0.75 (one has to do something), 1 (one in ten beginners). Up to 28 degrees he climbs, up to 62 he rolls, above that it is a wall; a step of 0.38 m is a kerb.
+- **After you have built something solid:** `ride.check.ts jolts 60 island` (somebody presses anything for an hour: where does he stick, shake, sink in?) and `ride.check.ts ways 6 island` (people on every road, falls a minute). In 5 s each, `node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/...`.

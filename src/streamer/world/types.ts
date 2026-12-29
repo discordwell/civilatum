@@ -337,7 +337,14 @@ export interface World {
 }
 
 export interface Ground { y: number; n: V3; floor: Floor }
-export interface Contact { at: V3; n: V3; deep: number; floor: Floor }
+export interface Contact {
+  at: V3
+  n: V3
+  deep: number
+  floor: Floor
+  /** Of something steeper than 53 degrees, seen from above: the level way out of it, how far it is, and from where to where it goes up there. solid/near.ts */
+  wall?: { n: readonly [number, number]; far: number; low: number; high: number }
+}
 /** What one can stand on and bump into, land and shapes alike. */
 export interface Solid {
   /** The highest ground at (x, z) that is not above `from`; null over nothing. */
@@ -393,8 +400,11 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not moved. */
+  /** Ticks he has pushed and not come away from `rub`. */
   stuck: number
+  rub?: readonly [x: number, z: number]
+  /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
+  shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
