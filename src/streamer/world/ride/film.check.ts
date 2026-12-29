@@ -8,7 +8,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { FLOATS, Sink, cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, cross, dot, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import { GAMES } from '../games'
 import { lens } from '../land/lens'
@@ -17,9 +17,10 @@ import { follow, steer } from '../isle/steer'
 import { MAPS } from '../maps'
 import { along, whereOn } from '../places/ring/road'
 import { heightAt } from '../solid'
-import type { CarModel, Eye, Input, RGB, State, V3, World } from '../types'
+import type { CarModel, Eye, Input, LooseKind, RGB, State, V3, World } from '../types'
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
+import { eachLoose } from './loose'
 import { eyeOf } from './eye'
 import { fromSky } from './sky'
 import { skinAt } from './water'
@@ -175,6 +176,7 @@ const keysOf = (k: string): Input => ({ drive: Number(k.includes('w')) - Number(
   jump: k.includes('_'), squeak: k.includes('e') })
 
 const jobs = process.argv.slice(2).join(' ').split(' + ')
+const kinds = new Map<LooseKind, Sink>()
 const worlds = new Map<string, { w: World; still: Sink[] }>()
 for (const job of jobs) {
   const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel'] = job.split(' ')
@@ -224,6 +226,13 @@ for (const job of jobs) {
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
     const shot = lens(eye, W, H)
     moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
+    // The painter draws what is loose by itself.
+    eachLoose(w, s, (kind, f) => {
+      if (Math.hypot(f.o[0] - eye.at[0], f.o[2] - eye.at[2]) > 130) return
+      let one = kinds.get(kind)
+      if (!one) kinds.set(kind, (one = new Sink())), kind.draw(one)
+      stamp(live, one, f)
+    })
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })

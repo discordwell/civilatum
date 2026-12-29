@@ -1,7 +1,6 @@
-import { atIn, box, dice, hex, mul, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { atIn, box, dice, hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, line, red, sides, white } from '../../../roll/props/kit'
 import { confetti } from '../../isle/finds'
-import { room } from '../../land/stage'
 import { say } from '../../ride'
 import { CONE } from '../../ride/things'
 import { toFrame } from '../../ride/turns'
@@ -82,10 +81,7 @@ export function cartons(site: Site): void {
         const word = row === 3 ? top : row === 2 ? low : ''
         if (!word) return
         const { at: o, q } = moved.get(first + k) ?? homes[k]
-        const small = room(o, CARTON.half, shot, s)
-        if (small < 0.03) return
-        const whole = toFrame(q, o)
-        const g: Frame = small < 1 ? { o, x: mul(whole.x, small), y: mul(whole.y, small), z: mul(whole.z, small) } : whole
+        const g = toFrame(q, o)
         const from = (WIDE - word.length) / 2
         for (const side of sides) {
           const i = (side < 0 ? WIDE - 1 - col : col) - from
