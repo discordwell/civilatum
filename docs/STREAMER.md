@@ -531,7 +531,7 @@ to the window. So you read the board, look for who gets up, and shoot before he 
 - Nobody does anything before his number is up. Whoever is shot while he sits points at the board ("NOT YET"), it goes into his file ("NOTED"), and when
   his number comes he gets up and falls over.
 - NO RUNNING: the quick ones walk, very fast. STAFF ONLY: the door beside window 5 is open and none of them ever uses it; you may.
-- A match's first round calls one number at a time. In the second somebody jumps the queue on tiptoe: shoot him in time and they clap; if he
+- A match's first round calls one number at a time. In the second somebody jumps the queue on tiptoe: shoot him in time and they all clap, their tickets between their teeth; if he
   gets to the front they have all seen it, and some get up as well. Then the board calls Z01, and nobody gets up, and the plant in the corner
   hops. It is dead as well, and has a shotgun in its pot. The third calls everybody with a letter, and then the lunch break is over: all
   five shutters go up, and the colleagues come back from the canteen behind you, with their mugs.
@@ -540,8 +540,11 @@ to the window. So you read the board, look for who gets up, and shoot before he 
 
 **The baths.** From day 6 on it stops there as well (`deadwatch/baths.ts`, `swim.ts`). They have come to swim their lengths, in caps, up and down
 five lanes, and take no notice of you. On a spring over each head stands how many he still has to do, and with the last one it is orange. So the
-number and the way he swims say who gets out next, and at which end; and one can shoot him before. In a match's last round there is a whistle, and
-everybody gets out at once. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck.
+number and the way he swims say who gets out next, and at which end; and one can shoot him before: he goes under, and then his legs come up. In a
+match's last round the pool fills until as many swim as the lanes hold and one of them is past the middle. Then there is a whistle, every number is
+0, and everybody climbs out at once over the edge that is nearest. NO RUNNING is for you too: hold Shift for a second and you slip. There is a duck.
+A loss there is danced on the edge of the pool in bathing suits, and in it upside down. After a win in the office or the baths Dot's tram
+stands at that stop, with everybody from there in its windows: she takes them home.
 
 In the office, what each of them does with himself, where forty heads turn and what their hands do, is worked out in `deadwatch/manner.ts` and only drawn by the look.
 

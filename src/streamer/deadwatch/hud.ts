@@ -134,7 +134,8 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
       case 'spawn':
         // Not before it moves: the room has to wonder first.
         if (s.ghouls.some((g) => g.id === e.id && g.plant)) m.banner = { text: 'THE PLANT', sub: 'dead as well', at: s.t + PLANT_SEC, tone: 'bad' }
-        else if (e.kind === 'brute') m.banner = { text: 'A BIG ONE', sub: 'it carries a shotgun', at: s.t, tone: 'bad' }
+        // One sees him come. That every window is open one has to be told: he gets up half a second after that, and took the words away.
+        else if (e.kind === 'brute' && !(s.queue && s.t - s.queue.lunchAt < BANNER_SEC)) m.banner = { text: 'A BIG ONE', sub: 'it carries a shotgun', at: s.t, tone: 'bad' }
         break
       case 'filed':
         // Nobody goes before it is his turn, but it is in his file.
