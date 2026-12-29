@@ -87,12 +87,12 @@ float finished(vec3 p, vec4 spot){
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
 }
 /** Metres before the front of the storm; less than nothing: it has eaten this. */
-float before(vec3 p){ return eaten.z<.5?999.:(p.x-eaten.x)*eaten.y+(blots(p.xz/23.).r-.5)*6.; }
+float before(vec3 p){ return eaten.y==0.?999.:(p.x-eaten.x)*eaten.y+(blots(p.xz/23.).r-.5)*6.; }
 /** Above nothing: this metre of the plan has dropped out. edge is what goes just now. */
 float dropped(vec3 p, float left){
   vec3 q=floor(p+.001);
   float h=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);
-  return -left-45.-h*20.;
+  return -left-eaten.z-h*eaten.w;
 }
 const vec3 SHEET=vec3(.965,.945,.89);
 /** The lawn of a toy race track. */
