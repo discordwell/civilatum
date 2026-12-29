@@ -2,7 +2,8 @@
 // the mail a closed envelope; with more things than places the games and the mail share one, and with three terminals they
 // fold into small squares. The mail opens here as a letter, one at a time. A new build of your game has a place of its own,
 // with its title on it, until you open it. A tall window has room for more lines of places.
-import type { CSSProperties, PointerEvent, ReactNode } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import type { CSSProperties, PointerEvent, ReactNode, RefObject } from 'react'
 import { TIERS } from '../../builds'
 import type { TapeOn } from '../../content/allowed'
 import { TitleCard, still } from '../../builds/titles'
@@ -173,16 +174,38 @@ function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: P
   )
 }
 
-export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
+/** A hand is on its way for about so long, in ms. */
+const ON_ITS_WAY = 350
+/**
+ * The places shift when a guest comes to the door, a letter opens or a build comes: a press that lands just after it means what stood there before. (A newcomer
+ * hit the wrong window twice, 2026-12-29.) `key` says how they stand.
+ */
+function useAim(row: RefObject<HTMLElement | null>, key: string, onLift: Lift): Lift {
+  const now = useRef(new Map<PaneId, DOMRect>())
+  const before = useRef({ places: now.current, at: -ON_ITS_WAY })
+  useLayoutEffect(() => {
+    before.current = { places: now.current, at: performance.now() }
+    now.current = new Map([...(row.current?.querySelectorAll<HTMLElement>('[data-row]') ?? [])].map((el) => [el.dataset.row as PaneId, el.getBoundingClientRect()]))
+  }, [key])
+  return (e, pane) => {
+    const { places, at } = before.current
+    const meant = performance.now() - at < ON_ITS_WAY && [...places].find(([, r]) => e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom)?.[0]
+    onLift(e, meant && now.current.has(meant) ? meant : pane)
+  }
+}
+
+export function Row({ s, onLift: lift }: { s: GameState; onLift: Lift }) {
   const g = useGrid()
   const letter = letterOpen(s.desk)
+  const ref = useRef<HTMLElement>(null)
+  const onLift = useAim(ref, [letter, g.lines, waitingInvite(s) !== null, unopened(s), ...rowOf(s.desk)].join(), lift)
   // No mail comes on day 1.
   const row = rowOf(s.desk).filter((p) => p !== 'inbox' || !dayOne(s))
   const loud = loudOf(s)
   const item = (p: PaneId) => <Item key={p} s={s} pane={p} loud={loud} onLift={onLift} />
   if (letter && g.lines === 1)
     return (
-      <section className="sm-row-work open" data-work-row>
+      <section ref={ref} className="sm-row-work open" data-work-row>
         <Beside s={s} row={row} loud={loud} onLift={onLift} />
         <Letter s={s} />
       </section>
@@ -221,7 +244,7 @@ export function Row({ s, onLift }: { s: GameState; onLift: Lift }) {
     </>
   )
   return (
-    <section className={`sm-row-work${tall ? ' tall' : ''}`} style={(tall || undefined) as CSSProperties} data-work-row>
+    <section ref={ref} className={`sm-row-work${tall ? ' tall' : ''}`} style={(tall || undefined) as CSSProperties} data-work-row>
       {full && letter ? <div className="sm-line">{inPlaces}</div> : inPlaces}
       {letter && <Letter s={s} />}
     </section>
