@@ -129,8 +129,6 @@ export function faint(s: State) {
 
 // ---- the jump
 
-/** The sign at a plank is in the picture. */
-export const signNear = (s: State) => courseOf(s).things.some((t) => t.kind === 'plank' && t.x > s.x - 3 && t.x < s.x + 10)
 /** jumpGone: no jump, and a sign instead. */
 export function refuse(s: State) {
   s.odd.told = s.odd.nope !== NEVER

@@ -14,6 +14,8 @@ const FLOOR = { every: 480, gone: 80, sky: 26 }
 /** wheelsOff: at this speed they go, for so many ticks, and it crawls at this much of its top. */
 const WHEELS = { at: 9, gone: 240, back: 50, rest: 600, low: 0.34 }
 const HOLE = null
+/** iceRoad: what its tyres hold sideways and how they still pull; how hard its tail wags, rad/s², and how fast, rad/s. */
+const ICE = { grip: 0.06, claws: 0.6, wags: 42, beat: 7 }
 
 /** Before it drives: what the keys and the road have become. */
 export function oddly(w: World, s: State, c: Car, key: Input, road: Road): Input {
@@ -25,7 +27,13 @@ export function oddly(w: World, s: State, c: Car, key: Input, road: Road): Input
     input.drive = -(key.drive ?? 0)
     road.back = CARS[c.model].top * 0.6
   }
-  if (has('iceRoad') && c.floor === 'road') road.grip = 0.06
+  if (has('iceRoad') && c.floor === 'road') {
+    road.grip = ICE.grip
+    road.claws = ICE.claws
+    // With his foot down its tail wags, as a dog's does on a kitchen floor.
+    const wags = c.air ? 0 : (key.drive ?? 0) * (1 - 0.7 * clamp(Math.abs(c.v) / 18))
+    c.spin = [c.spin[0], c.spin[1] + ICE.wags * wags * Math.cos(s.tick * DT * ICE.beat) * DT, c.spin[2]]
+  }
   if (has('hornStuck')) {
     s.input.squeak = true
     if (s.tick % 48 === 1) say(s, 'honk', 1, c.at)

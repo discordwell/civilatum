@@ -14,9 +14,11 @@ const tape = hex(0xf3e6b8), worn = hex(0xe9d89f)
 const HALF = 1.15, WIDE = 4.5
 
 export function* names(site: Site): Generator<void, void, void> {
-  let b = 16
+  let from = 16
   for (const layer of LAYERS.slice(1)) {
-    while (b < 230 && (roadAt(site, b)?.[1] ?? 0) < layer.y) b += 0.5
+    while (from < 230 && (roadAt(site, from)?.[1] ?? 0) < layer.y) from += 0.5
+    // What is drawn is drawn later: it must not look at `from`, which goes on.
+    const b = from
     const [r] = roadAt(site, b)!
     const mid = bear(b, r, 0)
     const a = (b * Math.PI) / 180 + (site.dice() - 0.5) * 0.12

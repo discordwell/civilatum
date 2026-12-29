@@ -1,7 +1,7 @@
 import type { Car, Shot, State, V3, World } from '../../types'
 import { add, sub } from '../../../deadwatch/ending/mesh'
 import { heart, HUGE } from '../../ride/cars'
-import { mirrorAt, mirrored } from './eye'
+import { mirrorAt, mirrored } from './light'
 import { Said, Written } from './Said'
 import type { Rules } from './state'
 
@@ -23,10 +23,10 @@ const CSS = `
 .cg-mirror svg { display: block; height: 1em; overflow: visible }
 .cg-mirror div path { fill: none; stroke: #2b2230; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round }
 .cg-mirror .cg-paper { display: none }
-.cg-key { position: absolute; left: 41%; bottom: 7%; width: 2.1em; height: 2.1em; display: grid; place-items: center; font: 800 clamp(15px, 3.6cqh, 24px)/1 'Archivo Variable', system-ui, sans-serif;
+.cg-key { position: absolute; left: max(41%, var(--face-l, 0px) + 26%); bottom: max(7%, var(--floor, 0px) + 6px); width: 2.1em; height: 2.1em; display: grid; place-items: center; font: 800 clamp(15px, 3.6cqh, 24px)/1 'Archivo Variable', system-ui, sans-serif;
   color: #2b2230; background: #fbf4e2; border: 2px solid #2b2230; border-radius: 0.35em; box-shadow: 0 0.2em 0 #2b2230; animation: cg-press 1.1s ease-in-out infinite }
-.cg-left { left: 36% }
-.cg-right { left: 45%; animation-delay: 0.55s }
+.cg-left { left: max(36%, var(--face-l, 0px) + 20%) }
+.cg-right { left: max(45%, var(--face-l, 0px) + 32%); animation-delay: 0.55s }
 @keyframes cg-press { 0%, 55%, 100% { translate: 0 0; box-shadow: 0 0.2em 0 #2b2230 } 70%, 85% { translate: 0 0.16em; box-shadow: 0 0.04em 0 #2b2230 } }
 @media (prefers-reduced-motion: reduce) { .cg-key { animation: none } }`
 

@@ -1,4 +1,6 @@
-// tsx src/streamer/world/land/land.check.ts [map]: how long a map takes to build, what it weighs, and whether one can roll along its ways.
+// tsx src/streamer/world/land/land.check.ts [map] [starts]: how long a map takes to build, what it weighs, and whether one can roll along its ways.
+// With `starts` it only builds, so many times in a process of its own each: on a busy machine the best of them tells what the code needs.
+import { execFileSync } from 'node:child_process'
 import { FLOATS } from '../../deadwatch/ending/mesh'
 import { MAPS } from '../maps'
 import { create, step } from '../ride'
@@ -17,9 +19,18 @@ const run = (): { w: World; all: number; slices: { ms: number; at: string }[] } 
     if (s.done) return { w: s.value, all: slices.reduce((n, q) => n + q.ms, 0), slices: slices.sort((a, b) => b.ms - a.ms) }
   }
 }
-const [cold, warm] = [run(), run()]
-for (const [name, r] of Object.entries({ cold, warm })) console.log(`${name}: ${r.all.toFixed(0)} ms in ${r.slices.length} slices, the longest: ` +
+const starts = Number(process.argv[3] ?? 0)
+if (starts > 1) {
+  for (let i = 0; i < starts; i++) console.log(execFileSync(process.execPath, [...process.execArgv, process.argv[1]!, id, '1'], { encoding: 'utf8' }).trim())
+  process.exit()
+}
+const cold = run()
+const tell = (name: string, r: typeof cold): void => console.log(`${name}: ${r.all.toFixed(0)} ms in ${r.slices.length} slices, the longest: ` +
   r.slices.slice(0, 6).map((q) => `${q.ms.toFixed(1)} ms up to ${q.at}`).join(', '))
+tell('cold', cold)
+if (starts) process.exit()
+const warm = run()
+tell('warm', warm)
 /** What each part of the building takes in all. */
 const parts = new Map<string, number>()
 for (const { at, ms } of cold.slices) parts.set(at, (parts.get(at) ?? 0) + ms)

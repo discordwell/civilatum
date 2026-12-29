@@ -1,4 +1,5 @@
 import { atIn, box, hex, mul, WORLD, type Frame, type Sink } from '../../deadwatch/ending/mesh'
+import { write } from '../strokes'
 import { at, block, blue, face, gold, ink, lathe, line, orange, puff, red, sides, teal, tri, white } from './kit'
 
 export function strut(s: Sink, f = WORLD) {
@@ -53,22 +54,11 @@ export function kicker(s: Sink, f = WORLD) {
   }
 }
 
-const digits = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afegcd', 'abc', 'abcdefg', 'afgbcd']
 function score(s: Sink, g: Frame, value: number) {
   block(s, g, [0.696, 0.7, 0.066], ink)
   box(s, at(g, [0, 0, 0.066]), [0.623, 0.625, 0.012], white, 3)
-  const draw = (digit: number, x: number) => {
-    const w = value === 10 ? 0.18 : 0.303
-    const bars = [[0, 0.443], [w, 0.222], [w, -0.222], [0, -0.443], [-w, -0.222], [-w, 0.222], [0, 0]]
-    for (const mark of digits[digit]) {
-      const [dx, dy] = bars[mark.charCodeAt(0) - 97]
-      const p = (a: number, b: number) => atIn(g, [x + dx + (dx ? b : a), dy + (dx ? a : b), 0.081])
-      const len = dx ? 0.281 : w + 0.062
-      s.quad(p(-len, -0.078), p(len, -0.078), p(len, 0.078), p(-len, 0.078), g.z, value ? ink : red, 3)
-    }
-  }
-  if (value === 10) draw(1, -0.57)
-  draw(value % 10, value === 10 ? 0.151 : 0)
+  const size = value === 10 ? 0.128 : 0.15
+  write(s, at(g, [0, -0.4 * size, 0.081]), [String(value)], size, value ? ink : red, 0.6)
 }
 
 const yellow = hex(0xffcc19)

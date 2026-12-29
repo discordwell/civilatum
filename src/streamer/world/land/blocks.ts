@@ -3,8 +3,9 @@ import type { Block, Still, V3 } from '../types'
 
 /** Still shapes are cut into squares of this size, to be drawn only where one looks. */
 const BLOCK = 40
-/** Four classes of how far away one still sees a thing are enough: each is a list of its own to draw. */
-const FAR = [120, 260, 500, 900]
+/** Four classes of how far away one still sees a thing are enough: each is a list of its own to draw. Whoever asks for up to so many
+ * metres is seen so far. At 420 the haze has all but swallowed what was to be seen at 500, and the other shore stays out of it. */
+const FAR: readonly (readonly [asked: number, seen: number])[] = [[120, 120], [260, 260], [500, 420], [Infinity, 900]]
 /** Metres after which something is not drawn any more, by how big it is. */
 const seenBy = (size: number): number => Math.min(900, 60 + size * 70)
 const THREE = FLOATS * 3
@@ -24,7 +25,7 @@ export class Blocks {
   /** Takes a shape over; it yields every so often, for a big one takes a while. */
   *add(place: number, { data: d, n }: Pick<Sink, 'data' | 'n'>, how: Still): Generator<void, void, void> {
     const far = how.seen ?? seenBy(this.size(d, n))
-    const seen = FAR.find((m) => m >= far) ?? FAR[3]
+    const seen = FAR.find(([asked]) => asked >= far)![1]
     let [ix, iz] = [NaN, NaN]
     let pile: Pile | undefined
     for (let i = 0; i < n; i += THREE) {

@@ -474,13 +474,6 @@
 .sm-deal .what {
   min-width: 0;
 }
-.sm-deal .how {
-  flex: none;
-  white-space: nowrap;
-}
-.sm-deal .how .sm-key {
-  margin: 0 2px;
-}
 .sm-deal .left {
   color: var(--sm-text);
 }
@@ -493,6 +486,14 @@
 }
 .sm-deal.go {
   cursor: pointer;
+}
+/* What to do about it keeps together, on a row of its own where one row is too short. */
+.sm-deal-do {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
 }
 .sm-deal-go {
   padding: 3px 10px;

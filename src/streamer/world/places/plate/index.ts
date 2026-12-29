@@ -12,7 +12,7 @@ import { lane, LANE } from './lane'
 import { doorLeaf, houseFront, sunDisc, town, wall, water } from './rooms'
 import { title } from './letters'
 import { HOUSES_AT, NORTH, PAD, SEA, STAIRS, TITLE, WALL } from './plan'
-import { roundTown } from './round'
+import { roundTown, TALL, tallFalls } from './round'
 import { scenery } from './scenery'
 import { SHARK, sharkActor } from './shark'
 import { arrow } from './tidy'
@@ -54,10 +54,11 @@ export const plate: Place = {
     // Down from the far one again, to the east.
     slope(site, 'x', 202, 4, [-14, TOP], [-30, TOP + 3], TOP)
     yield
-    town(site, 'plate.town', HOUSES_AT, { id: 'plate.tall', far: 3 })
+    town(site, 'plate.town', HOUSES_AT, { id: TALL, far: 3 })
     site.actor(arrow({ title: stand, isBox: (w, i) => w.loose[i].kind.id.startsWith('box '), houses: HOUSES_AT.map((_, i) => `plate.town.${i}`), middle: [WALL.x - 6, TOP, 232] }))
-    site.actor(flat({ id: 'plate.tall', at: [-49, TOP, 234], yaw: Math.PI / 4, wide: 12, high: 14, falls: 1, firm: true, stop: Math.PI / 2 - Math.atan(5.12 / 11.3), back: 14,
+    site.actor(flat({ id: TALL, at: [-49, TOP, 234], yaw: Math.PI / 4, wide: 12, high: 14, falls: 1, firm: true, stop: Math.PI / 2 - Math.atan(5.12 / 11.3), back: 14,
       door: { wide: 3.4, high: 4.6 }, draw: (s) => houseFront(s, 12, 14, 'TALL HOUSE', 0, { wide: 3.4, high: 4.6 }), leaf: (s) => doorLeaf(s, 3.4, 4.6) }))
+    site.lens(tallFalls)
     site.lens(roundTown)
     todo(site, -54, 200)
     scenery(site)

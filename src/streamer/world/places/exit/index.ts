@@ -3,16 +3,19 @@ import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
 import type { Place, Site, V3 } from '../../types'
+import { theBeach } from './beach'
 import { theWires } from './birds'
 import { canopyFrame, desert, MAST, PUMP_AT } from './desert'
 import { theDevil } from './devil'
-import { GLASSES, LINE, theFamily } from './family'
+import { theFamily } from './family'
 import { folk } from './folk'
 import { by, HIGH, land, paint, roads, YAW } from './ground'
 import { home } from './home'
 import { theLead } from './lead'
+import { LINE } from './loop'
 import { nothing } from './nothing'
 import { theStorm } from './sleeper'
+import { GLASSES } from './tower'
 
 /** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
 export const exit: Place = {
@@ -28,6 +31,7 @@ export const exit: Place = {
     theStorm(site)
     yield
     theWires(site)
+    theBeach(site)
     yield
     theLead(site)
     yield
@@ -39,7 +43,7 @@ export const exit: Place = {
     duckling(site, 'exit', d[0], d[2], 0.6, { y: -6.9 })
     const mast = atIn(canopyFrame, MAST)
     find(site, 'windsock', mast[0], mast[2], { y: mast[1] + 1.35, abs: true })
-    find(site, 'dad', 0, 0, { on: 'family', at: GLASSES })
+    find(site, 'dad', 0, 0, { on: 'family', at: GLASSES, climb: true })
     spots(site)
   },
 }

@@ -19,6 +19,9 @@ export const EVENING = {
 /** Ticks of the show of three paddles: until the first, from one to the next, and how long they stay. */
 export const SHOW = { first: 24, next: 9, up: 96 }
 
+/** So many ticks the name of a go stays in the picture after it. */
+export const NAMED = 200
+
 export interface Marks {
   tick: number
   marks: [number, number, number]
@@ -62,6 +65,8 @@ export interface Evening {
   /** The tick at which it comes down over him, 0 as long as it does not. */
   scoop: number
   letters: Letter[]
+  /** Which way from him the three have placed themselves, from when he comes down until he sits in his car again. */
+  stand: number | null
   /** The eye has gone over to the jury: 0 to 1. */
   near: number
   /** The eye has gone after him alone: 0 to 1, and which way it looks. */

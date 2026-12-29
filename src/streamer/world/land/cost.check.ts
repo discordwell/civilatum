@@ -1,5 +1,5 @@
 // tsx src/streamer/world/land/cost.check.ts [spot,spot...] [rows]: how many triangles a picture has at each spot, and what they are.
-// The eye is his, `=` after a spot is the eye standing in the spot itself. Counted as the painter does (draw/), without a graphics card.
+// The eye is his, `=` after a spot is the eye standing in the spot itself; `x:z:degrees` is anywhere. Counted as the painter does (draw/), without a graphics card.
 import { add, FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
 import { fromSun, planes, sees, seesBox, shotOf, viewOf, type Planes } from '../draw/eye'
@@ -40,7 +40,8 @@ const placeOf = (i: number): string => w.map.places[i]?.id ?? 'loose'
 const PASSES = ['picture', 'wide shadow', 'sharp shadow'] as const
 for (const asked of names) {
   const [spot, own] = [asked.replace('=', ''), asked.endsWith('=')]
-  const s = create(w, { seed: 1, ride: 'wheel', at: w.spots[spot] ?? w.spots.start! })
+  const [x, z, turned] = spot.split(':').map(Number)
+  const s = create(w, { seed: 1, ride: 'wheel', at: w.spots[spot] ?? (turned === undefined ? w.spots.start! : { at: [x!, w.solid.under(x!, 90, z!)?.y ?? 0, z!], yaw: (turned * Math.PI) / 180 }) })
   for (let i = 0; i < 90; i++) step(w, s, {})
   const eye: Eye = own ? spotEye(w, w.spots[spot]!) : eyeOf(w, s, 1054 / 593)
   const view = viewOf(eye, 1054 / 593)

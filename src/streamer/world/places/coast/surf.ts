@@ -2,7 +2,7 @@ import { hex, type Sink } from '../../../deadwatch/ending/mesh'
 import { hills } from '../../land/noise'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Site } from '../../types'
-import { shoreZ } from './plan'
+import { DOCK, shoreZ } from './plan'
 
 // One wave every eight seconds. It runs nine metres up the sand, stops, thinks about it, and runs back; and whoever rolls there
 // is shoved inland first and pulled out after.
@@ -37,10 +37,10 @@ export function surf(site: Site): Actor<Surf> {
   // The sand under it, once: for every column a few heights from the water inland.
   const columns = Array.from({ length: Math.round((TO - FROM) / STEP) + 1 }, (_, i) => {
     const x = FROM + i * STEP, z = shoreZ(x)
-    return { x, z, y: Array.from({ length: 15 }, (_, k) => Math.max(0, site.land(x, z - 1.5 + k * 1.6))) }
+    return { x, z, y: Array.from({ length: 29 }, (_, k) => Math.max(0, site.land(x, z - 1.5 + k * 0.8))) }
   })
   const high = (c: (typeof columns)[number], d: number): number => {
-    const f = Math.max(0, Math.min(13.999, (d + 1.5) / 1.6)), k = Math.floor(f)
+    const f = Math.max(0, Math.min(27.999, (d + 1.5) / 0.8)), k = Math.floor(f)
     return c.y[k]! + (c.y[k + 1]! - c.y[k]!) * (f - k)
   }
   return {
@@ -81,9 +81,11 @@ export function surf(site: Site): Actor<Surf> {
   function strip(s: Sink, a: { c: (typeof columns)[number]; r: number }, b: { c: (typeof columns)[number]; r: number }, t: number): void {
     const line = (p: typeof a, d: number, lift: number): [number, number, number] => [p.c.x, high(p.c, d) + lift, p.c.z + d]
     const wide = 0.42 + 0.14 * Math.sin(a.c.x * 0.9 + t)
+    // The sand is as good as flat, but for where the sea has washed it out, under the pier: there the film goes down into it.
+    const parts = Math.abs(a.c.x - DOCK.x) < 10 ? 5 : 1
     const band = (d0: (p: typeof a) => number, d1: (p: typeof a) => number, lift: number, c: typeof FILM): void => {
-      const [p, q, u, v] = [line(a, d0(a), lift), line(b, d0(b), lift), line(b, d1(b), lift), line(a, d1(a), lift)]
-      s.quad(v, u, q, p, [0, 1, 0], c, STUFF.flat)
+      const at = (p: typeof a, k: number): [number, number, number] => line(p, d0(p) + ((d1(p) - d0(p)) * k) / parts, lift)
+      for (let k = 0; k < parts; k++) s.quad(at(a, k + 1), at(b, k + 1), at(b, k), at(a, k), [0, 1, 0], c, STUFF.flat)
     }
     band(() => -1.4, (p) => p.r * 0.45, 0.05, DEEP)
     band((p) => p.r * 0.45, (p) => p.r, 0.05, FILM)

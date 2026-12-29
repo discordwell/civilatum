@@ -1,7 +1,7 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { COATS } from '../../isle/coats'
-import { narrow } from '../../isle/eyes'
 import { gate } from '../../isle/folder'
+import { narrow } from '../../ride/narrow'
 import type { Site } from '../../types'
 import { bar, onTheBar } from './bar'
 

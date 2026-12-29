@@ -9,12 +9,12 @@ import { say } from './moments'
 import { goes } from './room'
 import { DT, WALL, WHEEL, clamp } from './tuning'
 
-// What the wheel cannot roll up: it is pushed out of it, level. Four balls make up its shape, a front, a back, a low middle,
-// and him on top of it.
+// What the wheel cannot roll up: it is pushed out of it, level. Five balls make up its shape, a front, a back, a low middle, a
+// high one, and him on top of it.
 
 /** Each ball: along the way it faces, up, and its radius. */
 /** As for a cheese of radius 1; he on top of it is always as tall as he is. */
-const BALLS = [[0.44, 0.94, 0.55], [-0.44, 0.94, 0.55], [0, 0.64, 0.42]] as const
+const BALLS = [[0.44, 0.94, 0.55], [-0.44, 0.94, 0.55], [0, 0.64, 0.42], [0, 1.57, 0.42]] as const
 const HEAD = 0.75
 
 export interface Bump {
@@ -111,8 +111,10 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
       beginFall(w, s, 'bonk')
       return true
     }
-    // Head on: back a little, and it shakes him.
-    r.v = -r.v * WALL.back
+    // Head on: back a little, and it shakes him. Off somebody who drives on before him only by the difference.
+    const on = ((its?.[0] ?? 0) - mx) * c - ((its?.[2] ?? 0) - mz) * n
+    const drives = on * Math.sign(r.v) > 0 ? on : 0
+    r.v = drives - (r.v - drives) * WALL.back
     r.leanV += (roll(s) < 0.5 ? -1 : 1) * clamp(into / 6) * 0.9
     r.help = 12
     r.nudge = turn * 2.5

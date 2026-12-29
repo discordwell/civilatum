@@ -54,7 +54,8 @@ it('under a light your face stands off what has the keys, whatever else is on th
   expect(grown).toBeGreaterThan(3)
   // Regression (gamblorcheck3): a question on the stream was covered while another terminal's was the more urgent one.
   const [first, second] = s.agents.terminals
-  first!.job ??= structuredClone(second!.job)
+  const some = s.agents.terminals.find((t) => t.job)!.job
+  for (const t of [first!, second!]) t.job ??= structuredClone(some)
   for (const t of [first!, second!]) Object.assign(t.job!.pass, { turn: null, ask: { at: 0, command: 'Delete it', risky: false, state: 'asking', waited: 0 } })
   Object.assign(s.desk, { air: [`term:${second!.id}`, 'gacha'], focus: 'gacha', faceFills: false })
   expect(faceBig(s)).toBe(false)

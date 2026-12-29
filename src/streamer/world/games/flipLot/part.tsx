@@ -57,12 +57,14 @@ function Play({ world }: { world: World }) {
     const s = run.current, r = s.game as Evening
     if (!game.holds?.(r, s)) step(world, s, game.input?.(r, s, world, key) ?? key)
     game.step(r, s, world, key)
-    if (from.current === null) eye(world, s)
+    if (from.current === null) eye(world, s, wide.current)
   }, [world])
-  const eye = (wd: World, s: State): Eye => {
+  const wide = useRef(1.78)
+  const eye = (wd: World, s: State, shape: number): Eye => {
+    wide.current = shape
     if (from.current) return from.current
-    const e = eyeOf(wd, s)
-    return game.eye?.(s.game as Evening, s, wd, e) ?? e
+    const e = eyeOf(wd, s, shape)
+    return game.eye?.(s.game as Evening, s, wd, e, shape) ?? e
   }
 
   useEffect(() => {
@@ -135,7 +137,7 @@ function Play({ world }: { world: World }) {
   const { Over } = game
   return <div className="world-stage" style={{ width: w, height: h }}>
     <WorldView world={world} frame={frame} eye={eye} look={(s): Look => ({ style: game.style, face, ...game.look?.(s.game as Evening, s, world) })} still={still} lever={lever}
-      more={(sink, s, shot) => game.draw?.(s.game as Evening, sink, s, world, shot)}>
+      more={(sink, s, shot) => game.draw?.(s.game as Evening, sink, s, world, shot)} him={(sink, s, shot) => game.hero?.(s.game as Evening, sink, s, world, shot)}>
       {(s, shot) => Over && <Over r={s.game as Evening} s={s} w={world} shot={shot} press={press} />}
     </WorldView>
     {face && <div className="world-face" />}
