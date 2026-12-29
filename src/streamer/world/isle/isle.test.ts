@@ -9,6 +9,7 @@ import type { Actor, Frame, Game, Input, Spot, State, World } from '../types'
 import type { MachineMe } from './machine'
 import { stepRound } from './round'
 import { onTheWay } from './route'
+import { fallIn } from './sky'
 
 let w: World
 beforeAll(() => { w = buildNow(bigCheese.map) })
@@ -146,4 +147,13 @@ test('who cannot fall slides off a wall and does not lie down before it again an
     }
     expect(falls).toBeLessThan(25)
   }
+})
+
+// He had his place in the sky back each time he hit the ground, and sank from there for half a minute (2026-12-29).
+test('who cannot fall is down once he has landed out of the sky', () => {
+  const { s, go } = run({ at: w.spots['rally.land']!.at, yaw: 0 }, ['cannotFall'])
+  fallIn(s, 178, 166)
+  go(60 * 8, { drive: 1 })
+  expect(s.held).toBe(null)
+  expect(s.ride.at[1]).toBeLessThan(20)
 })

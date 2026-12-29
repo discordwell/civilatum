@@ -6,6 +6,7 @@ import { MAPS } from '../../maps'
 import { create, eyeOf, step } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, V3 } from '../../types'
+import { BALL, flat, meets } from './ball'
 import { climbOf, TOP } from './gate'
 import type { Sheets } from './sheets'
 import { ACTS, refereeOf } from './way/acts'
@@ -44,7 +45,9 @@ describe('the Heap', () => {
       if (me?.off && !since) [since, thrown] = [s.tick, thrown + 1]
       if (!since || me?.off) continue
       expect((s.tick - since) / 60).toBeLessThan(4.5)
-      expect(Math.abs(locate(s.ride.at)!.d - ACTS[me!.act]!.from)).toBeLessThan(4)
+      // Or right behind it, if he was through.
+      const { from, to } = ACTS[me!.act]!
+      expect(Math.min(...[from, to].map((d) => Math.abs(locate(s.ride.at)!.d - d)))).toBeLessThan(4)
       since = 0
     }
     expect(thrown).toBeGreaterThan(4)
@@ -104,5 +107,21 @@ describe('the Heap', () => {
       return most
     }
     expect(far(s.tick + 60 * 60 * 10)).toBeLessThan(far(s.tick + 60) + 5)
+  })
+
+  // Regression (2026-12-29): a ball that rolled him flat had not taken hold of him. Something else took him meanwhile, the ball let him go in the middle of that, and nobody watched
+  // the edges of the way any more until he fell again.
+  it('whoever a ball rolls flat is its own from that tick on until he pops up', () => {
+    const s = create(w, { seed: 3, ride: 'wheel' })
+    const o: V3 = [s.ride.at[0], s.ride.at[1] + BALL, s.ride.at[2]]
+    const pressed = meets(s, o, [1, 0, 0], 6, 'ball')!
+    expect(s.held).toBe('ball')
+    expect(meets(s, o, [1, 0, 0], 6, 'another')).toBeNull()
+    for (let i = 0; i < 600 && s.held; i++) {
+      s.tick++
+      if (flat(pressed, s, w, o, [1, 0, 0], i * 0.1)) break
+    }
+    expect(s.held).toBeNull()
+    expect(s.moments.some((m) => m.kind === 'pop')).toBe(true)
   })
 })

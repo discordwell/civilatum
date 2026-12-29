@@ -1,6 +1,6 @@
 // ?game=streamer&only=world: the open world alone, and the tools to look at it while one builds.
 //   &map=island  &ride=wheel|wagon|card|racer|stunt|family  &at=<spot>  &look=<spot|above|map>  &style=trash|1985|...  &finish=trail:0.3,rally:0  &bugs=...  &seed=7  &bot=1 the autopilot
-//   &play=bigCheese a game with its rules (games/index.ts), &level=2
+//   &play=bigCheese a game with its rules (games/index.ts), &level=2  &kept=<JSON> what its last playtest has left it
 //   &mute=1 without sound
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
 // F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again.
@@ -91,7 +91,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
     const s = create(world, { ride: was?.model ?? (game && !query.get('ride') ? game.ride : ride), seed: from?.seed ?? num('seed') ?? 1, bugs: from?.bugs ?? bugs, at, found: (query.get('hats') ?? '').split(',').filter(Boolean) })
     if (was?.feel) Object.assign(s.ride, { feel: was.feel })
     s.feel = set.current
-    if (game) s.game = game.begin(s, world, level)
+    if (query.get('finish')) s.finish = pairs(query.get('finish'))
+    if (game) s.game = game.begin(s, world, level, query.get('kept') ? JSON.parse(query.get('kept')!) : undefined)
     return s
   }
   if (!run.current) run.current = fresh(spotOf(query.get('at')))

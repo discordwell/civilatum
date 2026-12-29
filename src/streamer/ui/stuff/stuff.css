@@ -54,6 +54,9 @@
   left: 0;
   border-width: 14px 17px 0 0;
 }
+.sm-bird.small {
+  font-size: calc(var(--t32) * 0.58 * var(--fit));
+}
 /* What it has kept for this very moment. */
 .sm-bird.old {
   color: #fff;

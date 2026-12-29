@@ -53,13 +53,14 @@ export function always(mx: Mixer) {
       if (!k && water.level === 0) water.end(t), (water = null)
     },
     /** He falls, and it whistles, lower the faster he falls: that is how one hears how long it is going to be. */
-    falling(down: number, t: number) {
+    /** `high`: out of the sky, and how much of that he still has before him, 1 to 0. For six seconds it had stood on one note. */
+    falling(down: number, t: number, high?: number) {
       const k = clamp((down - 7) / 6)
       if (!k && !drop) return
       const n = note('whistle', 84)
       drop ??= mx.hold(n.w, t, 'mouth')
-      drop.rate.setTargetAtTime(n.rate * 1.9 * Math.exp(-down / 24), t, drop.level ? 0.05 : 0.001)
-      drop.gain(0.9 * k, t, 0.06)
+      drop.rate.setTargetAtTime(n.rate * (high === undefined ? 1.9 * Math.exp(-down / 24) : 0.6 * 2 ** (1.6 * high)), t, drop.level ? 0.05 : 0.001)
+      drop.gain((high === undefined ? 0.9 : 0.55) * k, t, 0.06)
       if (!k) drop.end(t), (drop = null)
     },
     /** The sea: one wave in eight seconds, a breath in and a breath out. */

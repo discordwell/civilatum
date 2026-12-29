@@ -4,7 +4,7 @@
 // URL: seed=<n> (default 1), size=<w>x<h> or fill (default 520x620), auto=off|on|none (default off: owned, off),
 // money=<dollars> (default 20000), bet=<dollars> (default 100), mute=1, win=legendary|jackpot (a big win a second after
 // loading), at=<sec> (with win: that second of it, held still), run=<n> (so many called right in a row), closed=<n> (how
-// often he has been closed). Keys while the board has focus: ← and → call a ball, Space spins, X spins ×10, A switches
+// often he has been closed), still=1 (nobody calls: his face as the work row's card has it). Keys while the board has focus: ← and → call a ball, Space spins, X spins ×10, A switches
 // auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot, `spin(count)` and `call(right)`.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAudio } from './audio'
@@ -34,6 +34,7 @@ interface Params {
   at: number | null
   run: number
   closed: number
+  still: boolean
 }
 
 function readParams(search: string): Params {
@@ -56,6 +57,7 @@ function readParams(search: string): Params {
     win: q.get('win') === 'jackpot' ? 'jackpot' : q.get('win') === 'legendary' ? 'legendary' : null,
     run: num('run', 0),
     closed: num('closed', 0),
+    still: q.get('still') === '1',
     at: q.has('at') ? Math.max(0, Math.min(BIG_WIN_SEC - 0.01, num('at', 0))) : null,
   }
 }
@@ -205,9 +207,10 @@ export default function GachaPart() {
             run: duel.current.run,
             closed: duel.current.closed,
             closedAt: duel.current.closedAt,
-            open: !shut() && !drops.some((d) => d.call),
+            open: !q.still && !shut() && !drops.some((d) => d.call),
+            early: null,
           }}
-          arrows
+          arrows={!q.still}
           money={wallet.current}
           auto={auto}
           onAuto={setAuto}

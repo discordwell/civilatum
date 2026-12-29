@@ -258,9 +258,11 @@ export function ears() {
     const dry = 1 - 0.85 * clamp(r.wet)
     it.roll.on(r.floor, riding ? r.v : 0, down ? dry * (1 + 0.5 * r.danger) : 0, clamp(r.lean, -1, 1) * 0.35, t)
     it.always.lean(riding ? clamp((Math.max(Math.abs(r.lean) * 0.9, r.danger) - 0.3) / 0.7) : 0, r.lean, t)
-    it.always.wind(clamp((Math.hypot(v, r.air ? r.vy : 0) - 9) / 10) * (r.air ? 1 : 0.7), t, clamp(v / 18))
+    // Out of the sky he falls without his wheel: wind, and a whistle that sinks with him.
+    const sky = s.held === 'sky' && s.fall ? s.fall.him : null
+    it.always.wind(sky ? clamp((-sky.v[1] - 6) / 24) * 0.8 : clamp((Math.hypot(v, r.air ? r.vy : 0) - 9) / 10) * (r.air ? 1 : 0.7), t, sky ? 1 : clamp(v / 18))
     it.always.swim(riding ? 0.9 * clamp(r.wet) : 0, t)
-    it.always.falling(s.fall && s.tick < s.fall.up ? -s.fall.him.v[1] : 0, t)
+    it.always.falling(s.fall && s.tick < s.fall.up ? -s.fall.him.v[1] : 0, t, sky ? clamp(sky.at[1] / 180) : undefined)
     if (down && r.turn !== lay) {
       // The wedge comes round between two ticks, and the first beat of the tune with it.
       // A cube has four of them.
@@ -378,8 +380,10 @@ export function ears() {
       return
     }
     if (s.fall && s.fall.kind !== 'thrown') {
-      if (fell !== s.fall.tick) band.fall ? band.fall(t) : undefined
-      fell = s.fall.tick
+      // Out of the sky his fall has another tick at every tick (isle/sky.ts), and it is one all the same: the band had begun to run down sixty times a second.
+      const now = s.held === 'sky' ? SKY : s.fall.tick
+      if (fell !== now && fell !== SKY) band.fall?.(t)
+      fell = now
       turned = null
       if (id === 'organ') return
     }
@@ -423,6 +427,8 @@ export function ears() {
   }
 }
 
+/** Instead of a fall's tick. */
+const SKY = -2
 const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI))
 
 export const paw = (n: number): Wave => {

@@ -12,19 +12,28 @@ export interface Wear {
    * `flash` how brightly now, 0 to 1.
    */
   shades(c: CanvasRenderingContext2D, o: { on: number; glint: Way; flash: number; t: number }): void
+  /** He has turned his back: what is on it, over the bare ball or over what he wears. */
+  sticker(c: CanvasRenderingContext2D, o: { t: number }): void
   /**
-   * He has turned his back: what is on it, over the bare ball, and his two gloved hands behind it. One of them points to the side
-   * `point`, `out` 0 to 1 of the way there; `crossed`: the fingers of the hand that points are crossed.
+   * And his two gloved hands behind it. One of them points to the side `point`, `out` 0 to 1 of the way there; `crossed`: the fingers of
+   * the hand that points are crossed.
    */
-  back(c: CanvasRenderingContext2D, o: { point: Way; out: number; crossed: boolean; t: number }): void
+  hands(c: CanvasRenderingContext2D, o: { point: Way; out: number; crossed: boolean; t: number }): void
   /** Sweat on his face, `much` 0 to 1. */
   sweat(c: CanvasRenderingContext2D, o: { much: number; t: number }): void
   /** A gloved hand with a handkerchief over his forehead, `k` 0 to 1 from one side to the other and away. */
   wipe(c: CanvasRenderingContext2D, o: { k: number; t: number }): void
-  /** The new management, one after the other. `hop`: how fast he is going up or down, -1 to 1, for what is loose on him. */
-  moustache(c: CanvasRenderingContext2D, o: { hop: number; t: number }): void
-  wig(c: CanvasRenderingContext2D, o: { hop: number; t: number }): void
-  bag(c: CanvasRenderingContext2D, o: { hop: number; t: number }): void
+  /** The new management, one after the other. */
+  moustache(c: CanvasRenderingContext2D, o: Worn): void
+  wig(c: CanvasRenderingContext2D, o: Worn): void
+  bag(c: CanvasRenderingContext2D, o: Worn): void
+}
+
+/** `hop`: how fast he is going up or down, -1 to 1, for what is loose on him. `behind`: one sees it from behind. */
+export interface Worn {
+  hop: number
+  t: number
+  behind?: boolean
 }
 
 export interface Shop {

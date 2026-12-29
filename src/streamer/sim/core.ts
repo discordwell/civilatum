@@ -50,9 +50,14 @@ export const SYSTEMS: System[] = [
   introSystem, // last: it watches what the others did
 ]
 
-export function createGame(seed: number): GameState {
+/** `before`: the run he has just played. The letters begin with those he does not know yet. (Chat has said nearly all it knows in one run.) */
+export function createGame(seed: number, before?: GameState): GameState {
   const s = { version: SAVE_VERSION, seed, rng: seed | 0, nextId: 1, pending: [], outbox: [] } as unknown as GameState // the systems fill their slices next
   for (const sys of SYSTEMS) sys.init(s)
+  if (before) {
+    const came = Object.keys(before.inbox.sent)
+    s.inbox.known = came.length > 0 ? came : (before.inbox.known ?? [])
+  }
   for (const sys of SYSTEMS) sys.onDayStart?.(s)
   emit(s, { type: 'clock/offline', day: s.clock.day })
   flush(s)

@@ -3,7 +3,7 @@
 // looks like follows from that and the second, on the simulation's clock, so a pause holds his face still too.
 import { INK, body, brow, dot, drawFace, eye, teeth, tongue } from './bigwinFace'
 import { hash } from './bigwinCoins'
-import { fromBehind, overFace } from './duel/dress'
+import { TALL, fromBehind, overFace, wearGuise } from './duel/dress'
 import type { Dress } from './duel/dress'
 import type { Shown } from './duel/tell'
 import type { Slot } from './types'
@@ -240,9 +240,13 @@ export function drawHost(
   const k = h.look
   const kick = Math.max(0, 1 - (now - h.spatAt) / 0.16)
   const breath = feel === 'sleep' ? Math.sin((now - h.busyAt) * 1.7) : 0
+  // The stream ends right above him: with something on his head he ducks, his mouth where it was.
+  const tall = dress ? TALL[dress.guise] : 1
+  const ducks = tall > 1 ? Math.min(1, (at.y / at.r + MOUTH) / (tall + 0.06 + MOUTH)) : 1
+  if (ducks < 1) at = { x: at.x, y: at.y + MOUTH * at.r * (1 - ducks), r: at.r * ducks }
   // He jumps no higher than the top of the machine; with his eyes out on stalks that is lower.
-  const y = Math.max(at.r * (feel === 'tongue' ? 1.14 : 1.06), at.y + (still ? 0 : h.hop.y * at.r + breath * at.r * 0.02))
-  if (feel === 'tongue') return drawFace(c, { x: at.x, y, r: at.r * 0.97, mood: 'tongue', t: still ? 0 : now, squash: Math.sin(now * 14) * 0.5, crown: false })
+  const y = Math.max(at.r * (feel === 'tongue' ? 1.14 : tall + 0.06), at.y + (still ? 0 : h.hop.y * at.r + breath * at.r * 0.02))
+  if (feel === 'tongue') return drawFace(c, { x: at.x, y, r: at.r * 0.97, mood: 'tongue', t: still ? 0 : now, squash: Math.sin(now * 14) * 0.5, crown: false, wears: dress && ((c) => wearGuise(c, dress.guise, 0, still ? 0 : now)) })
 
   c.save()
   // He shakes with it.

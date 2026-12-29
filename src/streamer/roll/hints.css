@@ -11,29 +11,26 @@
 }
 .roll-keys.off { opacity: 0 }
 .roll-keys li {
-  padding: 6px 12px 8px;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
+  padding: 6px 12px 9px;
+  font: 750 15px / 1.35 'Archivo Variable', system-ui, sans-serif;
   color: #fff1cf;
   background: rgb(37 29 49 / 0.82);
   border-radius: 10px;
 }
+/* The same keys as out on the island (places/plate/opening.css). */
+.roll-keys kbd, .roll-save {
+  font: 800 1em / 1.2 'Archivo Variable', system-ui, sans-serif;
+  text-align: center;
+  color: #342d3d;
+  background: #f6efdc;
+  border: 2px solid #302035;
+}
 .roll-keys kbd {
   display: inline-block;
-  min-width: 1.5em;
-  padding: 3px 7px;
-  font-family: inherit;
-  font-size: 0.95em;
-  font-weight: 800;
-  line-height: 1.2;
-  text-align: center;
-  color: #291d30;
-  background: #fff0d2;
-  border: 0;
-  border-radius: 6px;
-  box-shadow: 0 2px #ae8a81;
+  min-width: 1.75em;
+  padding: 0.16em 0.45em;
+  border-radius: 0.42em;
+  box-shadow: 0 0.2em 0 #b8ab8c, 0 0.2em 0 2px #302035;
 }
 .roll-keys kbd + kbd { margin-left: 4px }
 /* Nothing else helps now: large, and its key goes down and up. */
@@ -41,7 +38,7 @@
 .roll-keys li[data-now] kbd { animation: roll-press 0.9s infinite }
 @keyframes roll-press {
   0%, 35%, 100% { transform: none }
-  45%, 75% { transform: translateY(2px); box-shadow: 0 0 #ae8a81 }
+  45%, 75% { transform: translateY(0.16em); box-shadow: 0 0.04em 0 #b8ab8c, 0 0.04em 0 2px #302035 }
 }
 /* He tips: the one key that saves him, under him. */
 .roll-save {
@@ -49,17 +46,10 @@
   left: 38%;
   bottom: 13%;
   min-width: 1.5em;
-  padding: 6px 14px 8px;
-  font-family: inherit;
+  padding: 0.18em 0.42em;
   font-size: 34px;
-  font-weight: 900;
-  line-height: 1.15;
-  text-align: center;
-  color: #291d30;
-  background: #fff0d2;
-  border: 0;
-  border-radius: 12px;
-  box-shadow: 0 5px #ae8a81, 0 12px 26px rgb(0 0 0 / 0.4);
+  border-radius: 0.36em;
+  box-shadow: 0 0.2em 0 #b8ab8c, 0 0.2em 0 2px #302035;
   animation: roll-press 0.36s infinite;
 }
 @media (prefers-reduced-motion: reduce) { .roll-keys li[data-now] kbd, .roll-save { animation: none } }

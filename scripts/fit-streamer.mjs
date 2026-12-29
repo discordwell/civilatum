@@ -314,7 +314,7 @@ async function blanks(game) {
   return { seen, blank }
 }
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio'] })
 let bad = 0
 for (const [width, height] of SIZES) {
   const page = await browser.newPage({ viewport: { width, height } })

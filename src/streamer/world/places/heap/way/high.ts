@@ -3,6 +3,7 @@ import type { Actor, Site, State, V3 } from '../../../types'
 import { ACTS, hard, rampHalf, refereeOf, shove } from './acts'
 import { locate, ROUTE, yawOf } from './route'
 import { onTrack } from '../ball'
+import { gateOf } from '../gate'
 
 // The ramp: a plank without an edge, two places where a piece of it is missing, and the whole island under him. A breeze comes and goes; the scraps of
 // paper that fly over the plank say from where, a moment before.
@@ -20,12 +21,12 @@ export function boards(s: Sink): void {
     if (HOLES.some(([a, b]) => mid > a && mid < b)) continue
     const { at, go } = onTrack(ROUTE, mid)
     const [yaw, nose] = [yawOf(go), Math.asin(go[1])]
-    box(s, turned([at[0], at[1] - 0.12, at[2]], yaw, 0, nose), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
+    box(s, turned([at[0], at[1] - 0.03, at[2]], yaw, 0, nose), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
     if (i % 9 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, 0, 6)
   }
 }
 
-const T = { every: 3.1, warns: 0.7, blows: 1.5, most: 0.34 }
+const T = { every: 3.1, warns: 0.7, blows: 1.5, most: 0.52 }
 const WAYS = [1, -1, -1, 1, -1, 1, 1, -1]
 interface Breeze { side: number; blows: number; scraps: number; t: number }
 const ease = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
@@ -37,6 +38,11 @@ export function breezeOf(s: State): Breeze {
   const end = T.warns + T.blows
   return { side: WAYS[n % WAYS.length]!, t, scraps: ease(t / 0.2) * (1 - ease((t - end + 0.2) / 0.3)), blows: ease((t - T.warns) / 0.35) * (1 - ease((t - end) / 0.4)) }
 }
+/** He is out there. */
+export function aloft(s: State): boolean {
+  const me = refereeOf(s)
+  return me?.act === K && !gateOf(s)?.climb && s.ride.at[1] > 39 && Math.hypot(s.ride.at[0] + 31, s.ride.at[2] + 2) < 16
+}
 const breeze: Actor<object> = {
   id: 'heap.way.breeze', at: [-29, 43, -4], wakes: 50, seen: 90, begin: () => ({}),
   step(_, s) {
@@ -44,7 +50,7 @@ const breeze: Actor<object> = {
     const here = r.kind === 'wheel' ? locate(r.at) : null
     if (r.kind !== 'wheel' || !here || here.d < ACTS[K]!.from || here.d > ACTS[K]!.to || Math.abs(here.aside) > 4.4) return
     const { side, blows } = breezeOf(s)
-    shove(s, r, side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), blows * T.most * hard(s, K), 0.85)
+    shove(s, r, side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), blows * T.most * hard(s, K), { keeps: 0.85, slides: 0.5, tips: 0.6 })
   },
   draw(_, sink, s) {
     const g = breezeOf(s)

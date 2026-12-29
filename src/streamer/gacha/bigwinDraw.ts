@@ -5,6 +5,8 @@ import { COUNT_FROM, COUNT_TO, LEAVE, SLAM, TIERS, beatAt, climb, counted, tierA
 import type { BigWin, Box } from './bigwin'
 import { drawCoin, hash, heapAt, heapSprite, stream } from './bigwinCoins'
 import { drawFace } from './bigwinFace'
+import { wearGuise } from './duel/dress'
+import type { Guise } from './duel/dress'
 import type { Mood } from './bigwinFace'
 import { SLOT_LOOK } from './draw'
 
@@ -19,6 +21,8 @@ export interface Stage {
   from: { x: number; y: number }
   /** The player asked for less motion. */
   still: boolean
+  /** Who he says he is today: he has it on. */
+  guise?: Guise
 }
 
 const FONT = '"Archivo Variable", "Archivo", system-ui, sans-serif'
@@ -180,6 +184,7 @@ export function paintBigWin(c: CanvasRenderingContext2D, g: Stage, win: BigWin, 
     t: g.still ? 0 : t,
     squash: pulse * (tier < 0 ? 0 : 1) * (1 - hush),
     crown: p.jackpot,
+    wears: (c) => wearGuise(c, g.guise ?? 'himself', pulse * 0.5, g.still ? 0 : t),
   })
   if (tier >= 0 && since < 0.9) {
     const y = mix(p.titleY, p.digitsY, 0.4)

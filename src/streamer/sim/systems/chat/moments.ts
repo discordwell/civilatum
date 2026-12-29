@@ -90,13 +90,13 @@ const MOMENT: Record<MomentKind, Answer> = {
   },
   nearMiss: row(TEST.nearMiss),
   emptyBaseplate: row(PLAYTEST_CHAT.baseplate.goal),
-  act: (_, m) => row(WAY_CHAT[m.about as ActId].comes),
+  act: (_, m) => row(WAY_CHAT[m.about as keyof typeof WAY_CHAT].comes),
   fall: (s, m) => {
     const c = s.chat
     const now = s.clock.sec
     c.falls++
     // Something soft has thrown him back already: chat has a word for that and goes on with him.
-    if (m.about) return row(WAY_CHAT[m.about as ActId].falls)
+    if (m.about) return row(WAY_CHAT[m.about as keyof typeof WAY_CHAT].falls)
     const metres = m.n ?? 0
     const sec = metres < CHAT.fall.small ? CHAT.stumbleSec : CHAT.holdSec
     c.hold = { what: 'fall', at: now, until: now + sec, metres }

@@ -12,7 +12,8 @@ export const LIGHTS = {
   sec: 15, // (user, 2026-12-22) "will stay on for like 15 seconds"
   firstSec: 2, // "after the first you're penalized or rewarded": time to see it and pull the face
   rightPerSec: 2, // interest, while the face is the one asked for
-  nonePerSec: 0.8, // lost, while it is neither
+  nonePerSec: 0.8, // lost, while it is neither, but for
+  free: ['closed'] as readonly Cue[], // these: he has just won, and by himself
   wrongPerSec: 2.5, // lost, while it is the opposite one
   nailed: 0.6, // the right face for this share of it nails it
 }
@@ -71,7 +72,8 @@ function judge(s: GameState, l: Light, dt: number): void {
   if (!nailed && heldFace(l) >= 1) echo(s, HELD[l.feeling], 3)
   if (early) return
   l.judgedSec += dt
-  bump(s, dt * (face === 'right' ? LIGHTS.rightPerSec : face === 'wrong' ? -LIGHTS.wrongPerSec : nailed ? 0 : -LIGHTS.nonePerSec))
+  const none = nailed || LIGHTS.free.includes(l.cue) ? 0 : LIGHTS.nonePerSec
+  bump(s, dt * (face === 'right' ? LIGHTS.rightPerSec : face === 'wrong' ? -LIGHTS.wrongPerSec : -none))
   // Nobody home after a few seconds: chat says so, once.
   if (face === 'none' && l.rightSec === 0 && l.judgedSec >= 3 && l.judgedSec - dt < 3) echo(s, lightLines(l, 'none'), 3)
 }

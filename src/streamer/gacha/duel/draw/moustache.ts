@@ -20,9 +20,17 @@ function whisker(c: Pen, lift: number): void {
   stroke(c, `M.423 .126 Q.64 ${0.113 - lift * 0.18} .74 ${-0.04 - lift * 0.58}`, 0.019, '#bd3675')
 }
 
-export const moustache: Wear['moustache'] = (c, { hop, t }) => {
+export const moustache: Wear['moustache'] = (c, { hop, t, behind }) => {
   c.save()
   c.lineCap = c.lineJoin = 'round'
+  if (behind) {
+    // His head is in front of it: only the ends show, and they have to.
+    const past = new Path2D()
+    past.rect(-2, -2, 4, 4)
+    past.arc(0, 0, 1.02, 0, Math.PI * 2)
+    c.clip(past, 'evenodd')
+    c.scale(-1.2, 1.2)
+  }
   c.rotate(-0.024)
   spot(c, 0.775, 0.103, 0.146, 0.089, '#e4672b')
   shape(c, 'M.652 .022 L.838 -.056 L.898 .071 L.706 .148Z', '#fff3bf', 0.021, '#bc643e')

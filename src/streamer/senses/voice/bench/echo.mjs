@@ -24,7 +24,7 @@ const played = join(DIR, `${PLAY}.wav`)
 
 async function run(ec, play) {
   const browser = await chromium.launch({
-    channel: 'chrome',
+    executablePath: process.env.CHROME_BIN,
     headless: true,
     ignoreDefaultArgs: ['--mute-audio'],
     args: ['--disable-audio-output', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`],

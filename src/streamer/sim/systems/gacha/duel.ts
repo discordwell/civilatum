@@ -9,7 +9,7 @@ import { deal, reads } from '../../../gacha/engine'
 import type { GachaDrop, Side } from '../../../gacha/types'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
-import { bump, openMoment } from '../audience'
+import { bump, interestRate, openMoment } from '../audience'
 import { light } from '../lights'
 
 export const DUEL = {
@@ -17,23 +17,27 @@ export const DUEL = {
   closes: 10,
   /** Claude keeps his hand off the lever for this long after a call: its fall, and five seconds to make the next one. */
   waitSec: 6.6,
+  /** What became of a run is looked at for this long before anything else takes the machine away from him. */
+  afterSec: 3.2,
+  /** He calls the next one in the rhythm of the last: so long before that is down it counts, and goes as soon as it is. */
+  earlySec: 0.6,
   /** The first balls anybody calls are read off his eyes alone; with the next one he shows his teeth. */
   plain: 3,
   /** The two arrows stand beside his face for so many calls; then they come with Alt, as every key here. */
   arrows: 10,
   /** From this many in a row on, every right call is worth so much interest, and losing it is a groan. */
   from: 3,
-  bump: 0.4,
+  bump: 0.3,
   /** What chat calls out, and how large a moment it is. */
   marks: { 5: 2, 7: 3 } as Partial<Record<number, number>>,
   closedSize: 4,
-  closedBump: 8, // and so much interest at once, whatever he makes of it
+  closedBump: 8, // and so much interest at once, which stays till everybody has seen who stands there now
   /**
    * What the machine reads as in balls a second while somebody calls them, for so long after each: a ball he has called
    * is worth more to chat than the ones that fall by themselves meanwhile, and the more so the longer his run is.
    */
-  rate: 0.65,
-  rateRun: 0.15,
+  rate: 0.45,
+  rateRun: 0.1,
   rateSec: 5,
 }
 
@@ -48,12 +52,16 @@ export interface DuelState {
   /** The last call this stream, and when he closed the shop, at clock sec. */
   calledAt: number | null
   closedAt: number | null
+  /** When a run was over: at the ball that broke it, or as the shutter goes up over somebody new. */
+  endedAt: number | null
+  /** The side he has called for the ball after the one that still falls. */
+  early: Side | null
   /** How often he has been closed today: who stands there now. And yesterday: he does not want to talk about it. */
   closed: number
   closedYesterday: number
 }
 
-export const newDuel = (): DuelState => ({ run: 0, best: 0, longest: 0, calls: 0, calledAt: null, closedAt: null, closed: 0, closedYesterday: 0 })
+export const newDuel = (): DuelState => ({ run: 0, best: 0, longest: 0, calls: 0, calledAt: null, closedAt: null, endedAt: null, early: null, closed: 0, closedYesterday: 0 })
 
 const since = (s: GameState, at: number | null): number => (at === null ? Infinity : s.clock.sec - at)
 
@@ -63,8 +71,12 @@ export const shut = (s: GameState): boolean => since(s, s.gacha.duel.closedAt) <
 /** Somebody calls the balls: Claude holds the lever still and watches. */
 export const claudeWaits = (s: GameState): boolean => shut(s) || since(s, s.gacha.duel.calledAt) < DUEL.waitSec
 
-/** He has some in a row and goes on: nobody takes the machine away from him now. */
-export const onARun = (s: GameState): boolean => shut(s) || (s.gacha.duel.run > 1 && since(s, s.gacha.duel.calledAt) < DUEL.waitSec)
+/** He has `least` in a row and goes on, or one looks at what became of it: nobody takes the machine away from him now. */
+export const onARun = (s: GameState, least = 2): boolean =>
+  shut(s) || (s.gacha.duel.run >= least && since(s, s.gacha.duel.calledAt) < DUEL.waitSec) || since(s, s.gacha.duel.endedAt) < DUEL.afterSec
+
+/** From three in a row on chat has eyes for nothing else, and what else the day has going on waits (happening/, chat/stage.ts). */
+export const gripped = (s: GameState): boolean => s.audience.share.gacha > 0 && onARun(s, DUEL.from)
 
 /** What the called balls are worth to chat, in balls a second. */
 export function calledRate(s: GameState): number {
@@ -76,6 +88,12 @@ export function calledRate(s: GameState): number {
 /** One at a time, and not while a big win has the machine: nobody sees his face then, and the run waits. */
 export const callOpen = (s: GameState): boolean =>
   !shut(s) && !showOn(s.gacha.bigWin, s.clock.sec) && !s.gacha.machine.balls.some((b) => b.call)
+
+/** A call while the last one is still on its way: kept if that is as good as down. */
+export function callEarly(s: GameState, side: Side): void {
+  const falls = s.gacha.machine.balls.find((b) => b.call)
+  if (falls && falls.landsAt - s.clock.sec <= DUEL.earlySec) s.gacha.duel.early = side
+}
 
 /** A ball has left: what he shows for the next one, while the player is new to it. */
 export function teach(s: GameState): void {
@@ -100,6 +118,7 @@ export function judge(s: GameState, d: GachaDrop): void {
   const right = calledRight({ ...d, call })
   const was = g.run
   g.run = right ? was + 1 : 0
+  if (!right && was > 1) g.endedAt = s.clock.sec
   g.best = Math.max(g.best, g.run)
   g.longest = Math.max(g.longest, g.run)
   const seen = s.audience.share.gacha > 0
@@ -126,11 +145,17 @@ function close(s: GameState): void {
   g.run = 0
   g.closed++
   g.closedAt = s.clock.sec
+  g.endedAt = s.clock.sec + CLOSING.open
   emit(s, { type: 'gacha/closed', times: g.closed })
   const seen = openMoment(s, { kind: 'closed', valence: 1, size: DUEL.closedSize, source: 'gacha', n: g.closed })
   if (!seen) return
   bump(s, DUEL.closedBump)
   if (s.lights.on?.cue !== 'lesson') light(s, 'happy', 'closed')
+}
+
+/** Nobody loses interest while the shutter is down, nor in who stands there then: 40 went to 47 and back to 40 before it was up (2026-12-29). */
+export function holdChat(s: GameState, dt: number): void {
+  if (since(s, s.gacha.duel.closedAt) < CLOSING.banner && s.audience.share.gacha > 0) bump(s, Math.max(0, -interestRate(s)) * dt)
 }
 
 /** A new morning: he is himself again. */

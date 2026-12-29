@@ -38,7 +38,26 @@ function bow(c: Pen): void {
   c.restore()
 }
 
-export const wig: Wear['wig'] = (c, { hop, t }) => {
+// The back of it: a parting that does not quite meet the one in front, and hair down to the collar he does not have.
+function behindHair(c: Pen): void {
+  const all = 'M-.83 .02 C-1.06 -.255 -.99 -.891 -.643 -1.036 Q-.306 -1.154 .119 -1.086 Q.451 -1.195 .822 -.861 Q1.06 -.48 .83 .04 ' +
+    'Q.84 .27 .74 .38 L.67 .24 L.57 .43 L.47 .27 L.33 .47 L.22 .29 L.06 .48 L-.05 .3 L-.21 .47 L-.32 .28 L-.47 .44 L-.58 .26 L-.69 .4 Q-.83 .27 -.83 .02Z'
+  shape(c, all, wash(c, -1.16, 0.46, '#ff9ee9', '#ff56bb', '#ff3291', '#be2078'), 0.065)
+  // The parting, and his own head in it.
+  shape(c, 'M-.03 -1.08 L.05 -1.09 L.035 -.82 L.07 -.6 L.02 -.62 L-.025 -.84Z', '#ffc93f', 0.03, '#ae195e')
+  for (const s of [-1, 1]) {
+    c.save()
+    c.scale(s, 1)
+    // Combed to the bows from there, and what was too short for them.
+    stroke(c, 'M.13 -.99 Q.42 -.98 .66 -.82 M.13 -.76 Q.42 -.86 .64 -.72 M.16 -.5 Q.44 -.7 .67 -.62', 0.031, '#ae195e')
+    stroke(c, 'M.7 -.45 Q.79 -.18 .72 .13 M.55 -.4 Q.66 -.1 .58 .19 M.33 -.28 Q.42 0 .35 .2 M.12 -.3 Q.17 0 .1 .22', 0.031, '#ae195e')
+    stroke(c, 'M.24 -.885 Q.42 -.925 .55 -.845', 0.05, '#ffecfd')
+    stroke(c, 'M.84 -.36 Q.86 -.2 .81 -.06', 0.045, '#ffb3ea')
+    c.restore()
+  }
+}
+
+export const wig: Wear['wig'] = (c, { hop, t, behind }) => {
   c.save()
   c.lineCap = c.lineJoin = 'round'
   c.translate(-0.012 * hop, -0.053 * hop)
@@ -49,7 +68,19 @@ export const wig: Wear['wig'] = (c, { hop, t }) => {
     bunch(c, (-0.119 + 0.052 * s) * hop + 0.059 * Math.sin(5 * t - 1.2 + s * 0.3))
     c.restore()
   }
-  // A big swoop with a heart-shaped part.
+  if (behind) behindHair(c)
+  else front(c)
+  for (const s of [-1, 1]) {
+    c.save()
+    c.scale(s, 1)
+    bow(c)
+    c.restore()
+  }
+  c.restore()
+}
+
+// A big swoop with a heart-shaped part.
+function front(c: Pen): void {
   const cap = 'M-.852 .08 C-1.128 -.105 -.99 -.891 -.643 -1.036 Q-.306 -1.154 .119 -1.086 ' +
     'Q.451 -1.195 .822 -.861 Q1.109 -.433 .855 .104 Q.637 -.155 .691 -.541 ' +
     'Q.726 -.798 .337 -.947 Q.164 -.673 -.213 -.701 Q-.116 -.742 -.084 -.84 ' +
@@ -59,11 +90,4 @@ export const wig: Wear['wig'] = (c, { hop, t }) => {
   stroke(c, 'M-.573 -.878 Q-.374 -.979 -.121 -.985 M.658 -.876 Q.78 -.754 .807 -.635',
     0.066, '#ffecfd')
   spot(c, 0.002, -0.982, 0.042, 0.031, '#fff')
-  for (const s of [-1, 1]) {
-    c.save()
-    c.scale(s, 1)
-    bow(c)
-    c.restore()
-  }
-  c.restore()
 }

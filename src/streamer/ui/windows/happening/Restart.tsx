@@ -48,7 +48,7 @@ export function Restart({ s, scene }: { s: GameState; scene: Scene }) {
   const left = ask?.until ? Math.max(0, Math.ceil(ask.until - scene.t)) : null
   const key = s.desk.focus === 'chat' ? ['1', '2'] : [handsOnGame(s) ? 'T' : altCap('Y'), null]
   return (
-    <div className={`sm-restart n${times}${look === 'back' || look === 'more' ? ' done' : ''}`} key={look} role="alertdialog" data-look={look} data-keeps-keys>
+    <div className={`sm-restart n${times}${look === 'back' || look === 'more' ? ' done' : ''}${s.desk.faceFills ? ' aside' : ''}`} key={look} role="alertdialog" data-look={look} data-keeps-keys>
       <header>
         <svg viewBox="0 0 24 24" aria-hidden>
           <path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.4h-4.4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />

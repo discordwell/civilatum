@@ -20,7 +20,7 @@ import { onAir, shownOn } from '../../sim/systems/desk'
 import { offered, typedText } from '../say'
 import { fmtMoney } from '../format'
 import { altCap } from '../KeyCap'
-import { PANE_KEY, buildName } from '../panes'
+import { PANE_KEY, buildName, paneTitle } from '../panes'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -46,7 +46,7 @@ const AIM: Record<AutopilotWhy, string> = {
 }
 
 const nameOf = (s: GameState, src: Source): string =>
-  src === 'gacha' ? 'Gacha Gamblor' : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? buildName(s) : 'Claude'
+  src === 'gacha' ? paneTitle('gacha', s).title : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? buildName(s) : 'Claude'
 
 /**
  * The reason in words, with the keys that act on it. A playtest the hands drive is the game's own ask (it stamps

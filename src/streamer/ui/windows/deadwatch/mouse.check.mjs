@@ -9,7 +9,7 @@
 import { chromium } from 'playwright-core'
 
 const base = `${process.argv[2] ?? 'http://localhost:5421/'}?game=streamer&fixture=fresh&voice=fake&speech=fake&camera=fake`
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio'] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(String(e)))

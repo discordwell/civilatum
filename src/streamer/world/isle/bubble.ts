@@ -21,8 +21,8 @@ export function disc(s: Sink, f: Frame, r: number, c: RGB, deep = 0, n = 22): vo
   for (let i = 0; i < n; i++) for (const p of [mid, at(i), at(i + 1)]) s.corner(p[0], p[1], p[2], f.z[0], f.z[1], f.z[2], c, STUFF.flat)
 }
 
-/** `foot` is the point over his head, `show` how far it has popped up: 0 to 1. */
-export function bubble(s: Sink, foot: V3, shot: Shot, want: (s: Sink) => void, show: number, now: number): void {
+/** `foot` is the point over his head, `show` how far it has popped up: 0 to 1; `least` how small it may get close by. */
+export function bubble(s: Sink, foot: V3, shot: Shot, want: (s: Sink) => void, show: number, now: number, least = 0.45): void {
   let part = made.get(want)
   if (!part) {
     made.set(want, part = new Sink())
@@ -30,7 +30,7 @@ export function bubble(s: Sink, foot: V3, shot: Shot, want: (s: Sink) => void, s
   }
   const far = Math.hypot(foot[0] - shot.at[0], foot[1] - shot.at[1], foot[2] - shot.at[2])
   // It never gets too small to read, nor in the way: farther away it is drawn larger, close by smaller.
-  const k = show * (2 - show) * Math.max(0.45, Math.min(2.4, far / 19))
+  const k = show * (2 - show) * Math.max(least, Math.min(2.4, far / 19))
   const bob = Math.sin(now * 2.2) * 0.06
   const f = toEye(add(foot, [0, 1, 0], (1.36 + bob) * k), shot)
   for (const [y, x, r] of [[-1.02, -0.3, 0.19], [-1.3, -0.44, 0.1]]) {

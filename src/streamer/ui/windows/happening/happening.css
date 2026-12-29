@@ -231,6 +231,8 @@
     scale: 0.94;
   }
 }
+/* His face is all there is on the stream: beside it, until the window is too large for that. */
+.sm-restart.aside:not(.n3, .n4) { left: calc(var(--sw) * 0.015); translate: none; }
 .sm-restart header {
   display: flex;
   align-items: center;

@@ -33,14 +33,14 @@ const LOOKS: Record<Exclude<Cover, 'nerves'>, readonly { looks: readonly (readon
   back: [{ looks: [[0.55, 1.1]], round: 1.9 }],
 }
 
-/** One look of darting eyes, the last one, how long he holds still after it, and how many of them. */
-const DART = { sec: 0.17, last: 0.36, rest: 1, least: 4, more: 4 }
+/** One look of darting eyes, the last one, how long he holds still after it, and how many of them; from seven on they are so much quicker with each. */
+const DART = { sec: 0.17, last: 0.36, rest: 1, least: 4, more: 4, sooner: [0.025, 0.06] } as const
 
 /** `seed`: the ball, so that no two waits dart alike. */
 export function shown(tell: Tell, run: number, sec: number, seed: number): Shown {
   const cover = coverOf(run)
   if (sec < 0) return AT_YOU
-  if (cover === 'nerves') return darts(tell, sec, seed)
+  if (cover === 'nerves') return darts(tell, run - 7, sec, seed)
   const { looks, round } = LOOKS[cover][Math.min(run, LOOKS[cover].length - 1)] ?? LOOKS[cover][0]!
   const t = sec % round
   const now = looks.find(([from, till]) => t >= from && t < till)
@@ -49,19 +49,21 @@ export function shown(tell: Tell, run: number, sec: number, seed: number): Shown
   return { way: tell.looks, much, lies: tell.teeth }
 }
 
-function darts(tell: Tell, sec: number, seed: number): Shown {
+function darts(tell: Tell, more: number, sec: number, seed: number): Shown {
+  const each = DART.sec - DART.sooner[0] * more
+  const last = DART.last - DART.sooner[1] * more
   let t = sec - 0.25
   for (let round = 0; t >= 0; round++) {
     const n = DART.least + Math.floor(hash(seed, round) * DART.more)
-    const whole = n * DART.sec + DART.last + DART.rest
+    const whole = n * each + last + DART.rest
     if (t >= whole) {
       t -= whole
       continue
     }
-    const i = Math.floor(t / DART.sec)
+    const i = Math.floor(t / each)
     // From side to side, so that the last one is where it goes.
     if (i < n) return { way: ((n - i) % 2 ? -tell.looks : tell.looks) as Way, much: 1, lies: false }
-    return t < n * DART.sec + DART.last ? { way: tell.looks, much: 1, lies: tell.teeth } : AT_YOU
+    return t < n * each + last ? { way: tell.looks, much: 1, lies: tell.teeth } : AT_YOU
   }
   return AT_YOU
 }

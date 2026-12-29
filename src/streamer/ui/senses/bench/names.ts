@@ -129,7 +129,7 @@ async function run(dir: string, only: string[]): Promise<void> {
   // As the speech bench found: Chrome's sandbox on (else the engine returns nothing), component updates allowed (else
   // Chrome cannot see the model).
   const ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome',
+    executablePath: process.env.CHROME_BIN,
     headless: true,
     chromiumSandbox: true,
     ignoreDefaultArgs: ['--disable-component-update'],

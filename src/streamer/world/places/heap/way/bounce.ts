@@ -11,7 +11,7 @@ import { beside, ROUTE, yawOf } from './route'
 
 export const K = ACTS.findIndex((a) => a.id === 'bounce')
 const ID = 'heap.way.bounce'
-export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 8.5, more: 1.22, sinks: 9, jolt: 1.05, tips: 12.5, keeps: 0.55, turns: 0.3, off: 0.4 }
+export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 9.4, more: 1.22, sinks: 9, jolt: 1.3, tips: 12.5, saves: 13, keeps: 0.55, turns: 0.3, off: 0.4 }
 export const N = 4
 const HIGH = 0.12
 export const centre = (i: number): number => T.first + i * T.apart
@@ -62,7 +62,8 @@ const bounce: Actor<Me> = {
     if (me.flies) {
       // In the air he does not come upright by himself up here.
       if (!r.air || s.fall || s.held) me.flies = false
-      else r.leanV += (r.lean * T.tips * Math.min(1.1, 0.4 + 0.6 * hard(s, K))) / 60
+      // The other key brings him round, however far he has gone.
+      else r.leanV += (r.lean * T.tips * Math.min(1.1, 0.4 + 0.6 * hard(s, K)) + (r.shift * r.lean < 0 ? r.shift * T.saves : 0)) / 60
     }
     if (s.fall || s.held || r.vy > 1.5) return
     const i = PADS.findIndex((f, j) => {

@@ -1,5 +1,6 @@
 import type { Out } from '../../../ui/audio/synth'
 import { GAMES } from '../games'
+import { fallOnto } from '../isle/sky'
 import { buildNow } from '../land/build'
 import { pilot } from '../land/pilot'
 import { MAPS } from '../maps'
@@ -33,6 +34,17 @@ export function island(o: Out, sec: number, seed = 3, mash = false): Told {
   return run(o, w, s, 0.05, (i) => {
     if (i * DT > sec) return null
     step(w, s, auto(w, s))
+    return { eye: eyeOf(w, s, 1.78) }
+  })
+}
+/** Six seconds out of the sky into a heap of tyres, and on. */
+export function drop(o: Out, sec: number): Told {
+  const w = buildNow(MAPS.island)
+  const s = create(w, { ride: 'wheel', seed: 3 })
+  return run(o, w, s, 0.05, (i) => {
+    if (i * DT > sec) return null
+    if (i === 6) fallOnto(s, w.spots['rally.land']!, 3)
+    step(w, s, { drive: 1 })
     return { eye: eyeOf(w, s, 1.78) }
   })
 }
