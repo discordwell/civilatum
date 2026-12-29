@@ -61,9 +61,10 @@ export function* basket(site: Site): Generator<void, void, void> {
   }
   yield
   const down: V3 = [0, -CLIMB, 0]
+  // `far` is nothing: in the wide shadow nobody misses them.
   for (const [key, { runs, at }] of groups) {
     const o = [0, 1, 2].map((k) => at.reduce((sum, p) => sum + p[k]!, 0) / at.length) as unknown as V3
-    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of runs) take(s, r, false, o) }, seen: NEAR }, o[0], o[2], { y: CLIMB + o[1], abs: true })
+    site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of runs) take(s, r, false, o) }, far: () => {}, seen: NEAR }, o[0], o[2], { y: CLIMB + o[1], abs: true })
   }
   yield
   for (const { runs } of groups.values()) {

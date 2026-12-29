@@ -52,7 +52,9 @@ const hamster: Actor<Hamster> = {
     if (pad) pad.quick = s.tick
     say(s, 'faster', 3, HUB)
   },
-  draw(me, sink, s) {
+  draw(me, sink, s, shot) {
+    // From outside nobody sees into his room.
+    if (Math.hypot(HUB[0] - shot.at[0], HUB[2] - shot.at[2]) > 42 || Math.abs(shot.at[1] - ROOM) > 16) return
     wheel(sink, me)
     const his = s.fall ? s.fall.him.at : s.ride.at
     const looks = s.tick - me.met > SLOWS - 20 && s.tick - me.met < LOOKS
