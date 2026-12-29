@@ -443,10 +443,6 @@ export interface Wheel {
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
   cliff?: { pushed: number; over: number | null; fast?: number }
-  /** How far the log is rolling under him, in deep water and without a ring: 0 to 1. ride/wheel.ts */
-  log?: number
-  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
-  cliff?: { pushed: number; over: number | null }
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
