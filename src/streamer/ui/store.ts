@@ -2,7 +2,6 @@
 // GameState in place; React re-renders on a version counter. Components read with useGame() and change things only
 // through act(). Nothing here imports Civilatum's store, so loading Streamer Mode never boots Civilatum.
 import { useSyncExternalStore } from 'react'
-import type { PlayState } from '../builds'
 import { OLD_RUN_TEXT } from '../content/screens'
 import { createGame, dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
@@ -10,7 +9,7 @@ import { TICK_SEC } from '../sim/types'
 import type { SensesConfig } from '../sim/systems/senses/types'
 import type { Action, GameEvent, GameState } from '../sim/types'
 import { updatedLine } from './panes'
-import { clearSave, persist, readSave, saveGame } from './save'
+import { clearSave, lendDrive, persist, readSave, saveGame } from './save'
 import { toast } from './toasts'
 import { isDevSession, pickSeed, urlFixture } from './url'
 
@@ -18,15 +17,11 @@ let version = 0
 const listeners = new Set<() => void>()
 const eventListeners = new Set<(ev: GameEvent, s: GameState) => void>()
 
-/**
- * A stream the page came back to after a reload or a crash: where it stood, the senses that were on, and the drive of
- * the playtest that was running, at the same tick.
- */
+/** A stream the page came back to after a reload or a crash: where it stood, and the senses that were on. */
 export interface Resumed {
   day: number
   sec: number
   senses: SensesConfig
-  drive: PlayState | null
   updated: boolean // from before the mouse: its points make another game now (panes.ts updatedLine)
 }
 let resumed: Resumed | null = null
@@ -46,7 +41,8 @@ function boot(): GameState {
       const updated = save.beforeMouse && s.build.tier > 0
       if (s.clock.phase === 'live') {
         dispatch(s, { type: 'clock/pause', paused: true })
-        resumed = { day: s.clock.day, sec: s.clock.sec, senses: { ...s.senses.config }, drive: save.drive, updated }
+        resumed = { day: s.clock.day, sec: s.clock.sec, senses: { ...s.senses.config }, updated }
+        lendDrive(() => save.drive)
       } else if (updated) {
         const stop = onEvents((ev) => {
           if (ev.type !== 'clock/live') return

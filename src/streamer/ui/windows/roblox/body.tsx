@@ -3,7 +3,7 @@
 // exactly the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug. When
 // it ends its last picture stays for the stamps (Stamps.tsx). With all of it tested the window is one thing, Publish
 // (Publish.tsx), and after that the stream is the show (Launch.tsx).
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { BUGS, TIERS, buildOfTier, onWorld, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
@@ -18,9 +18,9 @@ import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
-import { lendDrive } from '../../save'
+import { begunDrive, lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
-import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
+import { act, getState, onEvents, useGame } from '../../store'
 import { camCover, clearFoot, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
@@ -63,9 +63,10 @@ const NOTHING_SEC = 1.8
 
 /**
  * A playtest: the view drives the build at frame rate and reports to the sim (moments about once a second, the report
- * at the end), and holds its last picture while the stamps fall on it (`over`). Esc while the window has the keys ends the
- * playtest, not the stream; Tab while packing stays in the game instead of moving to the next window. While the stream is
- * paused the drive stands still. After a reload it goes on from the tick the page left, which the save kept.
+ * at the end), and holds its last picture while the stamps fall on it (`over`). Esc while the window has the keys is the
+ * view's and ends the playtest, not the stream; Tab while packing stays in the game instead of moving to the next window.
+ * While the stream is paused the drive stands still, and while another window has its place: then, as after a reload, it
+ * goes on from the tick it was left at, which save.ts kept.
  */
 function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: boolean; stamps: FeatureId[]; focused: boolean; keys: boolean; cover: Cover | null; tight: boolean }) {
   const { s, pt, over, focused, keys, cover } = p
@@ -75,10 +76,11 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
   const stampsKey = p.stamps.join(',')
   const stamps = useMemo(() => p.stamps, [stampsKey])
   const [from] = useState(() => {
-    const drive = resumedFrom()?.drive
-    return drive?.seed === pt.seed ? { drive, sent: pt.moments } : null
+    const drive = begunDrive(pt)
+    return drive && { drive, sent: pt.moments }
   })
-  useEffect(() => lendDrive(() => view.current?.state() ?? null), [])
+  // A layout effect is undone before the view has let go of its handle, so what it leaves is the last tick.
+  useLayoutEffect(() => lendDrive(() => view.current?.state() ?? from?.drive ?? null), [])
   // (play-w3f) SPEC 5: a bug is reported "by a key, a click, a typed prompt or (with speech) by saying it", within its
   // 3 s. Words heard and Say lines sent go to the drive, which files what they name on screen (BuildView say). While a
   // bug is there to report, the Say box offers a line that names it.
@@ -108,7 +110,6 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
       if (e.key === 'Escape' || (e.key === 'Tab' && packing)) {
         e.stopPropagation()
         e.preventDefault()
-        if (e.key === 'Escape' && !e.repeat) view.current?.quit()
       }
     }
     window.addEventListener('keydown', onKey, true)

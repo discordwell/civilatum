@@ -59,8 +59,8 @@ export interface BuildViewProps {
   /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
   paused?: boolean
   /**
-   * Carry on a playtest saved before a reload, from the tick it left, instead of starting it over: its state, and how
-   * many of its moments the stream already has.
+   * Carry on a playtest from the tick it was left at, before a reload or a look at another window, instead of starting it
+   * over: its state, and how many of its moments the stream already has.
    */
   from?: { drive: PlayState; sent: number } | null
 }
@@ -117,14 +117,15 @@ export function usePlaytest<S extends PlayState>(
   live.current = { props, game }
   const run = useRef({ advance: (_now: number): void => {}, handIn: () => {}, reported: false })
 
+  // Handed in at once: a picture that has stopped moving would never do it.
+  const stop = (): void => {
+    quit(state())
+    run.current.handIn()
+  }
   useImperativeHandle(ref, () => ({
     report: (words?: string) => reportBug(state(), words),
     say: (words, key, late) => wordsReport(state(), words, key, late),
-    // Handed in at once: a picture that has stopped moving would never do it.
-    quit: () => {
-      quit(state())
-      run.current.handIn()
-    },
+    quit: stop,
     state,
   }))
 
@@ -158,7 +159,7 @@ export function usePlaytest<S extends PlayState>(
       if (e.repeat) return
       held.add(k)
       if (k === 'b') run.current.reported = true
-      if (k === 'Escape' && !g.keepsEsc?.(s)) quit(s)
+      if (k === 'Escape' && !g.keepsEsc?.(s)) stop()
       g.onKey?.(k, s, e)
     }
     const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))
