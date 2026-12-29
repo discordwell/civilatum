@@ -16,7 +16,7 @@ import { Crash } from './scenes/Crash'
 import { Guy } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf } from './events'
-import { Finish, Left, PromptLine, Tools, Work, handsSay, jobName } from './parts'
+import { Finish, Left, PromptLine, Tools, Work, handsSay, headName, jobName } from './parts'
 import { useTypist } from './typist'
 import { justDone, lastSaid, questionOf, termState, toolParts } from './view'
 
@@ -99,13 +99,13 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
       </div>
     )
   // The line under the bar: a moment, else what the hands should know, else the name.
-  const flash = flashOf(s, t.id)
+  const flash = flashOf(s, t.id), head = headName(s, t)
   const hands = focused ? handsSay(s, t, typist) : null
   return (
     <div className={cls} data-state={state} {...press}>
       <Work s={s} t={t} />
       <div className="job">
-        {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': name.length } as CSSProperties}>{name}</b>}
+        {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': head.length } as CSSProperties}>{head}</b>}
         <Left s={s} t={t} />
       </div>
       <p className="now" data-nofit>
