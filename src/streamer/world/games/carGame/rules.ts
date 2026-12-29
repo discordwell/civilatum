@@ -83,7 +83,7 @@ function act(r: Rules, s: State): void {
   const kind = r.scene === 'hole' ? 'hole' : r.scene === 'off' ? 'hang' : r.wet ? 'breath'
     : (r.scene === 'house' && t > 236) || (r.scene === 'sorry' && t > 20 && t < 96) ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : r.scene === 'dusk' ? (r.dark === null ? 'where' : null) : s.tick - r.tada < 60 ? 'tada' : null
   if ((s.act?.kind ?? null) === kind) return
-  s.act = kind ? { kind, tick: s.tick, ...(kind === 'sign' ? { what: praise(r) } : null) } : null
+  s.act = kind ? { kind, tick: s.tick } : null
 }
 
 // ---- things that fly and fall

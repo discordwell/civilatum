@@ -3,11 +3,13 @@ import { clamp, ease, mix, TAU } from '../../roll/math'
 import { hats } from '../hats'
 import { lastSaid } from '../ride/moments'
 import type { Frame, Hat, HatMove, State } from '../types'
+import { swimming } from './water'
 import { scale, size, zero } from './frame'
 
 const byName = new Map(hats.map((h) => [h.id, h]))
 /** A hat by its name; a name that nobody has drawn gets one of the thirty, always the same. */
-export const hatOf = (id: string): Hat => byName.get(id) ?? hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
+export const hatOf = (id: string): Hat => byName.get(id) ??
+  hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
 /** Ticks a hat he has just found flies before it sits on his head (isle/finds.ts draws it till then). */
 export const LANDS = 24
 
@@ -48,7 +50,8 @@ function moveOf(s: State): HatMove {
     const m = lastSaid(s, kind)
     return m ? clamp(1 - (s.tick - m.tick) / ticks) : 0
   }
-  return ride.kind === 'car' ? { speed: ride.v, lean: ride.roll, turn: ride.wheels[2]?.turn, squeak: lately('squeak', 22) }
+  return ride.kind === 'car'
+    ? { speed: ride.v, lean: ride.roll, turn: ride.wheels[2]?.turn, squeak: lately('squeak', 22) }
     : { speed: ride.v, lean: ride.lean, turn: ride.turn, thunk: lately('thunk', 26), squeak: lately('squeak', 22) }
 }
 
@@ -56,15 +59,24 @@ const work = new Sink()
 export function tower(m: Sink, s: State, lid: Frame) {
   const base = scale(lid, 1 / size)
   let o = base.o
+  if (s.act?.kind === 'ears' && s.tick - s.act.tick >= 9) return o
   const move = moveOf(s)
   const flies = lastSaid(s, 'hat')
   const n = s.hats.length - Number(!!flies && s.tick - flies.tick < LANDS && s.hats.at(-1) === flies.what)
+  let trail = 0
   for (let i = 0; i < n; i++) {
     const hat = hatOf(s.hats[i])
     work.clear()
     hat.draw(work, s.tick / 60, move)
     const [x, z] = s.sway[i] ?? [0, 0]
     const k = 1 / (1 + 0.052 * i)
+    const r = s.ride
+    if (!s.fall && !s.foot && r.kind === 'wheel' && (r.ring || r.wet > 0.8)) {
+      const width = 1.42 * k
+      stamp(m, work, swimming(s, r, i, k, hat.tall, trail + width / 2), k)
+      trail += width
+      continue
+    }
     const axis = within(base, turned(zero, Math.sin(i * 4) * 0.35, clamp(z, -1, 1), clamp(-x, -1, 1)))
     const here = scale({ ...axis, o }, k)
     stamp(m, work, s.fall ? loose(here, s, i, k) : here)
