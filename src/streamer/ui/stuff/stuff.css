@@ -64,10 +64,24 @@
 .sm-bird.old::after {
   border-top-color: #ff4b3e;
 }
-/* Your face fills the stream: the bird is in the picture, and so are its words. */
+/* Your face fills the stream, or a half of it: the bird is in the picture, and so are its words, to the left of it or over its head. */
+.sm-bird-at {
+  display: contents;
+}
+.sm-facecam .sm-bird-at {
+  position: absolute;
+  z-index: 2;
+  left: 3%;
+  right: calc(50% + var(--sh) * 0.32);
+  bottom: 46%;
+  display: flex;
+  justify-content: safe flex-end;
+}
 .sm-facecam .sm-bird {
-  right: calc(50% + var(--sh) * 0.3);
-  bottom: 42%;
+  position: relative;
+  inset: auto;
+  flex: none;
+  font-size: calc(var(--t32) * 1.3);
 }
 @keyframes sm-bird {
   0% {
@@ -223,7 +237,7 @@
   }
 }
 /* The one of cardboard. It waits behind him, and takes his place while he says nothing. */
-.sm-board {
+.sm-cardboard {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -232,20 +246,30 @@
   filter: saturate(0.72) contrast(0.93) brightness(0.86) drop-shadow(3px 2px 0 #7d5426);
   transition: transform 420ms cubic-bezier(0.3, 1.5, 0.5, 1), filter 300ms;
 }
-.sm-you.left .sm-board {
+.sm-you.left .sm-cardboard {
   transform: translateX(-13%) rotate(-7deg) scale(0.92);
 }
-.sm-board.up,
-.sm-you.left .sm-board.up {
+.sm-cardboard.up,
+.sm-you.left .sm-cardboard.up {
   transform: none;
   filter: saturate(0.82) contrast(0.95) brightness(0.98) drop-shadow(3px 2px 0 #7d5426);
-  animation: sm-board-sways 5.5s 700ms ease-in-out infinite;
+  animation: sm-cardboard-sways 5.5s 700ms ease-in-out infinite;
 }
-.sm-board.down,
-.sm-you.left .sm-board.down {
-  animation: sm-board-falls 1250ms both;
+.sm-cardboard.down,
+.sm-you.left .sm-cardboard.down {
+  animation: sm-cardboard-falls 1250ms both;
 }
-@keyframes sm-board-sways {
+/* In front of the room behind your face, as large as you are there. */
+.sm-facecam .sm-cardboard {
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(103%, var(--sh) * 0.904);
+  aspect-ratio: 340 / 370;
+}
+.sm-facecam .sm-cardboard:not(.up, .down) {
+  display: none;
+}
+@keyframes sm-cardboard-sways {
   0%,
   100% {
     transform: rotate(0);
@@ -258,7 +282,7 @@
   }
 }
 /* On its face, over the edge of the stream. */
-@keyframes sm-board-falls {
+@keyframes sm-cardboard-falls {
   0% {
     transform: perspective(700px) rotateX(0);
     animation-timing-function: ease-in;
@@ -316,6 +340,14 @@
   width: calc(var(--face) * 0.3);
   height: calc(var(--face) * 0.2);
   animation-duration: 1.2s;
+}
+/* With all of the stream yours it rolls in front of you. */
+.sm-facecam .sm-fog {
+  width: 100%;
+  height: 40%;
+}
+.sm-facecam .sm-fog i {
+  right: calc(var(--i) * 5%);
 }
 @keyframes sm-fog {
   0% {

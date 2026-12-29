@@ -18,8 +18,10 @@ function Bird() {
   const b = birdSays()
   return (
     b && (
-      <span key={b.id} className={`sm-bird${b.old ? ' old' : ''}`} data-bird>
-        {b.text}
+      <span className="sm-bird-at">
+        <span key={b.id} className={`sm-bird${b.old ? ' old' : ''}`} data-bird>
+          {b.text}
+        </span>
       </span>
     )
   )
@@ -93,7 +95,7 @@ function Board({ s }: { s: GameState }) {
   if (!worn(s).includes('cardboard')) return null
   const kind = s.stuff.acts.cardboard?.kind ?? ''
   return (
-    <span className={`sm-board ${kind}`} data-board={kind || 'behind'}>
+    <span className={`sm-cardboard ${kind}`} data-board={kind || 'behind'}>
       <YouFace cut edge="#b98548" at={0.6} pose={PRINTED} mood="neutral" wears={NOTHING_ON} label="Cardboard" />
     </span>
   )

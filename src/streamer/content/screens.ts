@@ -393,7 +393,7 @@ export const DAY_RECEIPT = {
 // Publishing is the only way a run ends (user, 2026-12-19): "let's not have a time limit or fail state."
 
 /** What an ending is about: something this run did (EndingScreen's HOLDS says when it holds). */
-export type EndingWhen = 'early' | 'late' | 'broke' | 'rich' | 'fell' | 'ball' | 'bugs' | 'faster' | 'autoSpin' | 'fans'
+export type EndingWhen = 'early' | 'late' | 'broke' | 'rich' | 'fell' | 'ball' | 'bugs' | 'faster' | 'autoSpin' | 'fans' | 'horse' | 'bird'
 
 /** Two short sentences at the most. */
 export interface EndingText {
@@ -414,6 +414,8 @@ export const ENDINGS: readonly EndingText[] = [
   { when: 'ball', title: 'One Good Ball', text: 'A single ball paid you {win}. The cheese is on the house.' },
   { when: 'bugs', title: 'Quality Control', text: 'You found {bugs} bugs. {playing} people are looking for the rest.' },
   { when: 'faster', title: 'FASTER', text: 'Chat typed FASTER {faster} times. You took {day} days.' },
+  { when: 'horse', title: 'A Man and His Horse', text: 'You own a video game and a very small horse. People ask about the horse.' },
+  { when: 'bird', title: 'Also Starring a Bird', text: 'You talked for {day} days. The bird has the short version.' },
   { when: 'autoSpin', title: 'The Face of the Company', text: 'Claude wrote the game and worked your slot machine. You did the faces.' },
   { when: 'fans', title: 'Main Character', text: '{fans} fans watched you make it. Half of them make games now.' },
   // When none of that holds. This is what every run did.

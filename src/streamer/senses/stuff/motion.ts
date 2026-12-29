@@ -1,5 +1,5 @@
 // What the things have in common in how they move.
-import { clamp } from '../vtuber/kit'
+import { clamp, n, n2 } from '../vtuber/kit'
 
 /** 0 at `a`, 1 at `b`, smoothly. */
 export const ease = (a: number, b: number, x: number): number => {
@@ -21,3 +21,8 @@ export function jerk(t: number, every: number, salt: number): number {
   const u = ease(0, 0.11, t - i * every)
   return (dice(i - 1, salt) * (1 - u) + dice(i, salt) * u) * 2 - 1
 }
+
+/** SVG transforms about a moving joint. */
+export const move = (x: number, y: number): string => `translate(${n(x)} ${n(y)})`
+export const turn = (degrees: number, x = 0, y = 0): string => `rotate(${n(degrees)} ${x} ${y})`
+export const size = (x: number, y = x): string => `scale(${n2(x)} ${n2(y)})`

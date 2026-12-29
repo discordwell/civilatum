@@ -8,6 +8,7 @@ import { BuildView } from '../../builds/BuildView'
 import { drawsGl } from '../../builds/MouseView'
 import { Logo } from '../../builds/titles/Logo'
 import { ENDINGS } from '../../content/screens'
+import { GOODS } from '../../content/stuff'
 import type { EndingText, EndingWhen } from '../../content/screens'
 import { logInForNewRun, useChannel } from '../../identity/record'
 import { AllPlaying, DrawnGame, EndingCard } from '../../launch'
@@ -15,6 +16,7 @@ import type { RunReceipt } from '../../launch'
 import { carried } from '../../sim/systems/build'
 import { clockLabel, paceOf, scoreValue } from '../../sim/systems/clock'
 import { isBroke } from '../../sim/systems/money'
+import { owns } from '../../sim/systems/stuff'
 import type { GameState } from '../../sim/types'
 import { FACE_WIDE } from '../desk/grid'
 import { fmtInt, fmtMoney } from '../format'
@@ -36,6 +38,8 @@ export function runReceipt(s: GameState): RunReceipt {
     gamesDeleted: PIVOT - 1, // every build before the mouse but the empty Baseplate
     biggestWin: s.gacha.most,
     faster: s.chat.faster,
+    things: s.stuff.owned.length,
+    nonsense: s.stuff.owned.reduce((a, x) => a + GOODS[x.id].price, 0),
     tokens: s.money.tokens,
     net: s.money.earned - s.money.spent,
   }
@@ -52,6 +56,8 @@ const HOLDS: Record<EndingWhen, (s: GameState, r: RunReceipt) => boolean> = {
   faster: (_, r) => r.faster >= 150,
   autoSpin: (s) => s.gacha.autoOwned,
   fans: (s) => s.audience.fans >= 100_000,
+  horse: (s) => owns(s, 'horse'),
+  bird: (s) => owns(s, 'parrot'),
 }
 
 /** Published early is what the ending is about; else one of the things that hold, by the run's seed. */

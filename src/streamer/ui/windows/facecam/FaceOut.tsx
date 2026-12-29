@@ -6,6 +6,7 @@ import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
 import { handsOnGame } from '../../../sim/systems/senses'
+import { worn } from '../../../sim/systems/stuff'
 import type { GameState } from '../../../sim/types'
 import { faceBox, faceCut, faceSide, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
@@ -131,6 +132,9 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   )
 }
 
+/** His hat takes room over his head, and more when it takes him along. */
+const hatted = (s: GameState): string | undefined => (!worn(s).includes('hat') ? undefined : s.stuff.acts.hat?.kind === 'lift' ? 'up' : 'on')
+
 /** Over your head, or beside it: what you say, or what helps. */
 export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
   useSayLine(s)
@@ -144,7 +148,7 @@ export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
     </>
   )
   return (
-    <span className="sm-face-top" data-expr={s.senses.expr}>
+    <span className="sm-face-top" data-expr={s.senses.expr} data-hat={hatted(s)}>
       <Answering s={s} now={now} />
       {toTheSide(s) ? <span className="sm-face-beside">{says}</span> : says}
     </span>
