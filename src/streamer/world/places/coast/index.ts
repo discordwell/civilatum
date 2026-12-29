@@ -6,6 +6,7 @@ import { holeBirds, holes } from './holes'
 import { DOCK, dockY, PALM, WAY } from './plan'
 import { boards, pier } from './pier'
 import { posts } from './row'
+import { VIEWS } from './views'
 
 /** flamingos (made by ai): a beach that somebody asked an AI to make nice. */
 export const coast: Place = {
@@ -24,6 +25,7 @@ export const coast: Place = {
     site.actor(holes)
     site.actor(giant)
     site.rail(NECK)
+    for (const l of VIEWS) site.lens(l)
     const y = (x: number, z: number): number => dockY(z) ?? site.land(x, z)
     site.way({ id: 'along', points: Array.from({ length: Math.floor(WAY.long / 3) + 1 }, (_, i) => {
       const { x, z } = WAY.at(i * 3)

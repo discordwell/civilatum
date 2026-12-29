@@ -66,11 +66,13 @@ function head(s: Sink): void {
   for (const z of sides) {
     puff(s, { ...FLAT, o: [7.1, 1.72, 0.62 * z] }, [0.34, 0.1, 0.12], ink, 6)
     const f = EYES[z < 0 ? 0 : 1]!
-    lens(s, f, EYE + 0.13, ink, -0.05)
+    lens(s, f, EYE + 0.11, ink, -0.04)
     lens(s, f, EYE, white, 0)
   }
 }
-export const EYE = 1.28
+export const EYE = 1.32
+/** How far the white of an eye stands out, so far from its middle. */
+export const bulge = (d: number): number => (1 - Math.min(1, d / EYE) ** 2) * EYE * 0.16
 /** The frame of each eye: z out of it, y up. */
 export const EYES: readonly Frame[] = [-1, 1].map((z) => {
   const a = 0.72 * z
@@ -81,7 +83,7 @@ export const EYES: readonly Frame[] = [-1, 1].map((z) => {
 })
 /** A round that bulges a little. */
 function lens(s: Sink, f: Frame, r: number, c: RGB, off: number, stuff: number = STUFF.flat, n = 18): void {
-  const at = (k: number, q: number): V3 => atIn(f, [Math.cos((k / n) * Math.PI * 2) * r * q, Math.sin((k / n) * Math.PI * 2) * r * q, off + (1 - q * q) * r * 0.3])
+  const at = (k: number, q: number): V3 => atIn(f, [Math.cos((k / n) * Math.PI * 2) * r * q, Math.sin((k / n) * Math.PI * 2) * r * q, off + (1 - q * q) * r * 0.16])
   for (let k = 0; k < n; k++) {
     tri(s, at(0, 0), at(k, 0.6), at(k + 1, 0.6), f.z, c, stuff)
     s.quad(at(k, 0.6), at(k, 1), at(k + 1, 1), at(k + 1, 0.6), f.z, c, stuff)
@@ -98,8 +100,8 @@ function jaw(s: Sink): void {
   tube(s, along([[-0.3, 0.13, 0], [1.6, 0.17, 0], [3.4, 0.05, 0]], (u) => 1.1 - u * 0.3, [0, 0, 1], 0.09), { c: MOUTH, stuff: STUFF.flat, segs: 10 })
 }
 function pupil(s: Sink): void {
-  lens(s, FLAT, 0.56, ink, 0.16)
-  lens(s, { ...FLAT, o: [-0.17, 0.2, 0.09] }, 0.15, white, 0.2, STUFF.flat, 8)
+  lens(s, FLAT, 0.56, ink, 0.05)
+  lens(s, { ...FLAT, o: [-0.17, 0.2, 0.09] }, 0.16, white, 0.06, STUFF.flat, 8)
 }
 
 export const BODY: Prop = { id: 'coast-giant', draw: body, seen: 1200 }

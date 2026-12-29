@@ -4,7 +4,7 @@ import { say } from '../../ride/moments'
 import { toQuat } from '../../ride/turns'
 import type { Actor, Rail, State, Wheel } from '../../types'
 import { clack, flockOf } from './flock'
-import { BODY, EYE, EYES, HEAD, HINGE, JAW, LEGS, PUPIL, TONGUE, neck } from './giantbody'
+import { BODY, EYE, EYES, HEAD, HINGE, JAW, LEGS, PUPIL, TONGUE, bulge, neck } from './giantbody'
 import { DOCK, ROCK } from './plan'
 
 // The lighthouse. It is a flamingo like all the others, only somebody knocked. Tock: its head stops going round. It bends
@@ -24,7 +24,7 @@ const blend = (a: Pose, b: Pose, u: number): Pose => ({
   neck: a.neck.map((p, i): P2 => [mix(p[0], b.neck[i]![0], u), mix(p[1], b.neck[i]![1], u)]), pitch: mix(a.pitch, b.pitch, u), jaw: mix(a.jaw, b.jaw, u) })
 
 /** Seconds: it holds its breath, bends, takes him in, lifts him, tosses him, and goes back up. */
-const T = { hush: 1.1, bend: 2.5, scoop: 0.6, lift: 3.3, toss: 0.75, look: 1.1, rise: 3.2 }
+const T = { hush: 1.1, bend: 2.5, scoop: 0.6, lift: 3.3, toss: 0.8, look: 2.4, rise: 3.2 }
 /** Once round. */
 const ROUND = 9
 /** Where he stands on its nose, in the frame of its head. */
@@ -103,6 +103,9 @@ const along = (line: readonly V3[], u: number): V3 => {
 const SLIDE: readonly P2[] = [[19.0, 32.4], [17.6, 31.5], [15.9, 30.9], [13.9, 30.5], [12.2, 28.9], [10.9, 26.2], [9.6, 23.4], [8.1, 20.8], [6.0, 18.6], [3.0, 17.2], [-1, 16.85],
   [-5.5, 16.5], [-9.4, 15.9], [-12.2, 16.3], [-13.9, 17.2]]
 export const NECK: Rail = { id: 'coast.neck', kind: 'slide', points: SLIDE.map(([x, y]) => atIn(G, [x, y, 0])), reach: 0.01, speed: 90 }
+
+/** The middle of its head, on the map. */
+export const crownOf = (me: Giant): V3 => atIn(setOf(me).head, [2.7, 1, 0])
 
 const go = (me: Giant, mode: Giant['mode']): void => {
   me.mode = mode
@@ -183,8 +186,8 @@ export const giant: Actor<Giant> = {
       const d = sub(me.him, f.o)
       const long = Math.hypot(...d) || 1
       const [x, y] = me.mode === 'idle' ? [0, 0] : [dot(d, f.x) / long, dot(d, f.y) / long]
-      const k = Math.min(1, 1 / (Math.hypot(x, y) || 1)) * (EYE - 0.62)
-      return { ...f, o: add(add(f.o, f.x, x * k), f.y, y * k) }
+      const k = Math.min(1, 1 / (Math.hypot(x, y) || 1)) * (EYE - 0.6)
+      return { ...f, o: add(add(add(f.o, f.x, x * k), f.y, y * k), f.z, bulge(Math.hypot(x, y) * k)) }
     })
     return [{ prop: BODY, at: twelve([G]), n: 1 }, { prop: HEAD, at: twelve([head]), n: 1 }, { prop: JAW, at: twelve([low]), n: 1 }, { prop: PUPIL, at: twelve(eyes), n: 2 }]
   },
@@ -234,7 +237,7 @@ function carry(me: Giant, s: State, r: Wheel, t: number): void {
     r.lean = Math.sin(t * 2.3) * 0.05
     if (t < T.look || s.input.drive <= 0) return
     s.held = null
-    s.rail = { id: NECK.id, along: 0, v: 2.5, back: false, since: s.tick }
+    s.rail = { id: NECK.id, along: 0, v: 2.5, back: false, since: s.tick, off: [0, 0, 0] }
     say(s, 'rail', 4, r.at, 1, NECK.id)
     go(me, 'slide')
   }
