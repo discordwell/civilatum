@@ -11,6 +11,15 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: a free trial comes when he can nearly pay for it
+
+- **What** (`STUFF` in `sim/systems/stuff/tuning.ts`): a thing comes on trial with half its price in the bank (`reach` 0.5; it came whatever he had), and none twice a day. With his hands on a wave or a playtest its 40 seconds run at 0.4 (`busyPace`; they stood still), and at
+  full pace when he cannot pay. The parrot says again what he typed to a Claude, in a trial always and later after 45 s without a word (`BIRD.toldGapSec`), for 0.4 of Interest as ever. The fog comes only for something that came onto the stream, not for what left it.
+- **Why**: the propeller hat for $5,000 hung on a stranger with $670 from 5 PM to 8 PM, and all he could do with it was be told twice that he was too poor.
+- **Expect**: whoever is broke has no trials that day, and a thing that comes can be had, or nearly. The horse comes when he has $30,000.
+- **Measured** (`streamer-money.ts 4201-4208`, with / without, `STUFF.firstDay=99`): published on day, on average: person 10.8 / 11.5, beginner 14.1 / 14.0, best 8.9 / 8.6, personBest 10.4 / 10.1. Days of income left at the end: 2.4 / 4.0, 3.2 / 5.1, 4.1 / 4.7, 4.9 / 6.7.
+- **What happened**:
+
 ## 2026-12-29: one can type ahead
 
 - **What** (`sim/systems/agents`, `Terminal.next`, `AGENTS.nextSec` 1.8): a prompt sent to a Claude at work waits in line and is his next job. Until now it threw him

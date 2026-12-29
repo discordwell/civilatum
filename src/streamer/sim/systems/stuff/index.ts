@@ -25,7 +25,7 @@ const fresh = (old?: StuffState): StuffState => ({
   going: null,
   cameAt: 0,
   offered: old?.offered ?? {},
-  today: 0,
+  tried: [],
   next: STUFF.firstSec,
   acts: {},
   rest: {},
@@ -53,17 +53,17 @@ export const bills = (s: GameState): { id: StuffId; day: number; price: number }
 
 /**
  * Next on trial, of what he has the money for or half of it: what he has never had on, in its order. The second of a day is one
- * he let go and can pay twice by now, the longest gone first. When he has them all, another horse.
+ * he let go and can pay twice by now, the longest gone first; none comes twice a day. When he has them all, another horse.
  */
 function nextUp(s: GameState): StuffId | null {
-  const { offered, today } = s.stuff
+  const { offered, tried } = s.stuff
   const lacks = STUFF_IDS.filter((id) => !owns(s, id))
-  const left = lacks.filter((id) => GOODS[id].price * STUFF.reach <= s.money.balance)
+  const left = lacks.filter((id) => !tried.includes(id) && GOODS[id].price * STUFF.reach <= s.money.balance)
   if (lacks.length === 0) return s.stuff.owned.length < STUFF_IDS.length + STUFF.moreHorses && canAfford(s, priceOf(s, 'horse'), 'stuff') ? 'horse' : null
   const fresh = left.find((id) => !offered[id])
   const back = left.filter((id) => offered[id] && GOODS[id].price <= s.money.balance / 2)
   const again = back.length > 0 ? back.reduce((a, b) => (offered[b]! < offered[a]! ? b : a)) : left.find((id) => offered[id])
-  return (today % 2 === 1 ? (back.length > 0 ? again : fresh) : fresh) ?? again ?? null
+  return (tried.length % 2 === 1 ? (back.length > 0 ? again : fresh) : fresh) ?? again ?? null
 }
 
 /** How long an act lasts that ends by itself; the horses walk one behind the other. */
@@ -75,7 +75,7 @@ function comes(s: GameState, id: StuffId): void {
   st.trial = { id, sec: 0 }
   st.cameAt = s.clock.sec
   st.offered[id] = (st.offered[id] ?? 0) + 1
-  st.today++
+  st.tried.push(id)
   st.shown = false
   does(s, id, 'came')
   echo(s, owns(s, id) ? STUFF_CHAT.herdCame : GOODS[id].came, 5, { delay: [0.8, 4] })
@@ -143,7 +143,7 @@ export const stuffSystem: System = {
       s.clock.day >= STUFF.firstDay &&
       now >= st.next &&
       now < CLOCK.liveSec - STUFF.lastSec &&
-      st.today < STUFF.perDay &&
+      st.tried.length < STUFF.perDay &&
       !st.going &&
       !s.guests.visit &&
       !readyShown(s) &&
