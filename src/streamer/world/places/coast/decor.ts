@@ -51,6 +51,6 @@ export function decor(site: Site): void {
     const y = site.land(-9.6, -200.5)
     box(s, turned([-9.6, y + 1.2, -200.5], 0.72), [2.7, 1.5, 1.8], CARD)
   }, { solid: 'only', floor: 'card' })
-  sign(site, 'beach is done. added flamingos. claude', 'card', 5, -217, { yaw: -Math.PI / 2 - 0.2, wide: 4, post: 1.9 })
+  sign(site, 'beach is done. added flamingos. claude', 'card', -8.5, -213, { yaw: -Math.PI / 2 + 0.4, wide: 4, post: 1.9 })
   sign(site, 'fixed the holes. claude', 'card', DOCK.x - DOCK.half + 0.1, HOLES[0]![0] + 2.4, { yaw: -Math.PI / 2 - 0.2, y: DOCK.y, abs: true, wide: 2.4, high: 0.3, post: 0.9 })
 }
