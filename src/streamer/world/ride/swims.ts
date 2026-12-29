@@ -1,7 +1,9 @@
 import { atIn } from '../../deadwatch/ending/mesh'
 import type { Car, State, V3, World } from '../types'
+import type { Near } from './bodies'
 import type { Felt } from './carbody'
 import { CARS, frameOf, G, heart } from './cars'
+import { groundAt } from './ground'
 import { say } from './moments'
 import { putBack } from './safe'
 import { waterAt } from './water'
@@ -41,7 +43,7 @@ export function rises(w: World, c: Car): void {
  * `over` the height it leaps to and `fast` how fast it goes there, `leaps`; and `rx` `rz` `since` where it was when, `last` `lx` `lz` when and where it was in the water;
  * `soaked` how long it has been in, `shakes` the ticks it still shakes itself.
  */
-export function swims(w: World, s: State, c: Car, felt: Felt, drive: number): void {
+export function swims(w: World, s: State, c: Car, felt: Felt, drive: number, near: readonly Near[]): void {
   const b = c.bug
   const wet = felt.wet > 0.4, way = Math.sign(drive)
   if (wet && !b.drips) say(s, 'splash', 3, c.at, Math.min(1, felt.landed / 14 + Math.abs(c.v) / 40 + 0.2))
@@ -76,7 +78,7 @@ export function swims(w: World, s: State, c: Car, felt: Felt, drive: number): vo
   if (b.run) {
     if (!way) return void delete b.run
     c.v = -way * BACK.fast
-    if (++b.run > BACK.least && leaps(w, s, c, way) || b.run > BACK.most) delete b.run
+    if (++b.run > BACK.least && leaps(w, s, c, way, near) || b.run > BACK.most) delete b.run
     return
   }
   b.pushes = slow ? (b.pushes ?? 0) + 1 : 0
@@ -92,13 +94,13 @@ export function swims(w: World, s: State, c: Car, felt: Felt, drive: number): vo
 
 const done = (b: Car['bug']): void => ['drips', 'pushes', 'run', 'over', 'fast'].forEach((k) => delete b[k])
 
-/** True when nothing was in the way, and it is off. */
-function leaps(w: World, s: State, c: Car, way: number): boolean {
-  const { wheels: [[front]], hull } = CARS[c.model], over = OVER + (c.ox ? 1 : 0)
+/** Over whatever stands in its way, be it a wall or somebody. True when nothing is over its nose, and it is off. */
+function leaps(w: World, s: State, c: Car, way: number, near: readonly Near[]): boolean {
+  const { wheels: [[front, , left]], hull } = CARS[c.model], over = OVER + (c.ox ? 1 : 0)
   const x = Math.cos(c.yaw) * way, z = -Math.sin(c.yaw) * way
   let top = c.at[1], far = front
-  for (let d = front; d < front + LOOKS + (c.bug.run / 60) * BACK.fast; d += 0.8) {
-    const y = w.solid.under(c.at[0] + x * d, c.at[1] + HIGH, c.at[2] + z * d)?.y ?? top
+  for (let d = front; d < front + LOOKS + (c.bug.run / 60) * BACK.fast; d += 0.8) for (const aside of [left, 0, -left]) {
+    const y = groundAt(w, near, c.at[0] + x * d - z * aside, c.at[1] + HIGH, c.at[2] + z * d + x * aside)?.y ?? top
     if (y > top + 0.1) [top, far] = [y, d]
   }
   const f = frameOf(c), up = top + over - c.at[1]
