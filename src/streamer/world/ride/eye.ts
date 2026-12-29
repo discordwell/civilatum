@@ -126,13 +126,14 @@ function middle(s: State, tall: number, loop: V3 | null = null, near = 9): V3 {
   const k = apart(a, b) < 14 ? 0.4 * clamp((near - 3) / 5) : 0
   return [mix(a[0], b[0], k), mix(a[1], b[1], k) + 0.7, mix(a[2], b[2], k)]
 }
-/** He himself, where he really is: what the eye has to see. Under a low roof he ducks, and it is not above that. */
+/** He himself, where he really is: what the eye has to see. Under a low roof he ducks, and it is not above that; but sunk to his knees
+ * in a canvas that holds him he is under no roof. */
 function himself(s: State, see: Sight): V3 {
   if (s.fall) return [s.fall.him.at[0], s.fall.him.at[1] + 0.3, s.fall.him.at[2]]
   const { at } = s.ride
   const up: V3 = s.ride.kind === 'wheel' ? upright(s, s.ride) : [0, 1, 0]
   const on = (h: number): V3 => [at[0] + up[0] * h, at[1] + up[1] * h, at[2] + up[2] * h]
-  const free = see(on(1), on(VIEW.heart + HEAD + 0.3))
+  const free = s.held ? 1 : see(on(1), on(VIEW.heart + HEAD + 0.3))
   return on(free < 1 ? 1 + free : VIEW.heart + HEAD)
 }
 
@@ -263,7 +264,7 @@ function worth(c: Cam, w: World, s: State, see: Sight, i: number): number {
     const { by, eye: along, face } = going(c, w, s, t)
     const eye = plus(from(c, face + aside, far, VIEW.up + up), along)
     most = Math.min(most, past(see, plus(h, by), eye))
-    if (t || most < 0.5) continue
+    if (t || most < 0.5 || s.held) continue
     // All of him, if he stands about; and what he has fallen off.
     const low: V3 = s.fall ? s.fall.thing.at : [h[0], h[1] - 1.7, h[2]]
     if (see(eye, low) < 0.93) most -= s.fall ? 0.2 : 0.08 + 0.3 * clamp(1 - (v - 1) / 3)
