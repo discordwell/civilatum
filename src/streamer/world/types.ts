@@ -235,7 +235,11 @@ export interface Solid {
   touch(at: V3, r: number): readonly Contact[]
   /** The first thing between two points. */
   ray(a: V3, b: V3): Contact | null
+  /** What a wheel rolls over: the ground, cut by the upright plane through `at` along [fx, 0, fz]. Job `ride` writes it. */
+  cut(at: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[]
 }
+/** A straight piece of ground on such a cut: from `d0` to `d1` metres along, and how high it lies at both. */
+export interface Piece { d0: number; y0: number; d1: number; y1: number; floor: Floor }
 
 // ---- the state
 
