@@ -68,7 +68,7 @@ it('a bug is found by B and by its name while the picture shows it, and one that
     { id: 'hornStuck', sightings: 1, found: true },
     { id: 'gatesShuffled', sightings: 1, found: true },
   ])
-  expect([r.goalReached, r.endReason, r.stamped]).toEqual([false, 'time', []])
+  expect([r.goalReached, r.endReason, r.stamped]).toEqual([false, 'time', []]) // the autopilot gives up
 })
 
 it('nobody who plays is out of time, however long, and what is saved of it stays small', () => {

@@ -1,5 +1,5 @@
 import type { Game, Input, Moment as Happened, State, World } from '../world/types'
-import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, moment, newTest, reachGoal } from './core'
+import { DT, GOAL_LINGER, driveTime, end, glimpse, moment, newTest, reachGoal } from './core'
 import { isObj, shorter } from './json'
 import type { BugId, BuildConfig, PlaytestInput, WorldTest } from './types'
 
@@ -10,12 +10,15 @@ import type { BugId, BuildConfig, PlaytestInput, WorldTest } from './types'
 
 /** A game ready to be played: its map built, and the engine that runs it. */
 export interface Loaded {
-  game: Game
+  /** Each has rules of its own, and nobody here looks into them. */
+  game: Game<any>
   w: World
   create(w: World, o: { seed: number; bugs: readonly string[]; ride: Game['ride']; at?: State['safe']; found?: readonly string[] }): State
   step(w: World, s: State, input: Input): void
 }
 
+/** Nobody who plays is ever out of time. The autopilot gives up here, should it be stuck. */
+const GIVES_UP_SEC = 300
 /** Moments a playtest keeps: a person's has no end, and is saved every two seconds. */
 const KEPT = 120
 /** How often a game is asked what it wants to have again, and the most it may say, as JSON. */
@@ -52,7 +55,7 @@ export const neverPlayed = (cfg: BuildConfig, input: PlaytestInput): WorldTest =
 }
 
 /**
- * One tick. `capped`: the autopilot's playtest ends after the build's seconds; a person's ends at the goal, with Esc, or
+ * One tick. `capped`: the autopilot's playtest ends when it has taken far too long; a person's ends at the goal, with Esc, or
  * never. What shows is counted before the goal is: a bug on screen at the goal keeps its stamp away.
  */
 export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: Input, capped: boolean): void {
@@ -79,7 +82,7 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   if (s.moments.length > 2 * KEPT) s.forgot += s.moments.splice(0, s.moments.length - KEPT).length
   if (s.closing) {
     if (s.tick >= s.closing.tick) end(s, s.closing.why)
-  } else if (capped && driveTime(s) >= configOf(s).seconds) end(s, 'time')
+  } else if (capped && driveTime(s) >= GIVES_UP_SEC) end(s, 'time')
 }
 
 /** What the game wants to have again goes to the run as it changes, so that no end of a playtest can lose it. */
@@ -172,8 +175,17 @@ export const worldPlays = (s: WorldTest, i: Input, { game }: Loaded): boolean =>
 
 // ---------- saved and back ----------
 
-/** As it is saved: a tenth of a millimetre is as good as thirteen digits, and a third of their room. */
-export const packed = (s: WorldTest): WorldTest => shorter(s, 1e4) as WorldTest
+/** The stream has long heard of the others when a playtest is saved: they go out within a second. */
+const SAVED = 30
+
+/**
+ * As it is saved, every two seconds: a tenth of a millimetre is as good as thirteen digits, and a third of their room. The
+ * island with 250 things in the air at once and everybody awake is 53 kB, a minute's play on it 12 (2026-12-28).
+ */
+export function packed(s: WorldTest): WorldTest {
+  const old = Math.max(0, s.moments.length - SAVED)
+  return shorter({ ...s, moments: s.moments.slice(old), forgot: s.forgot + old }, 1e4) as WorldTest
+}
 
 /** Is a saved playtest this one, and whole? Whether it can go on is known once its game is loaded (goesOn). */
 export function isWorldTest(d: unknown, cfg: BuildConfig, input: PlaytestInput): d is WorldTest {

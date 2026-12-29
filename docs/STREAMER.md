@@ -986,8 +986,10 @@ judging to you, so its exit code says nothing.
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
-`builds/likely.check.ts` plays a game of the open world on autopilot, clean and with each bug, and prints its row for `builds/likely.ts`:
-run it when such a game is swapped in and after a large change to it.
+A new game of the open world gets onto the stream like this: its line in `GAMES` (`builds/worldLoad.ts`); a look at it alone,
+`?game=streamer&only=builds&tier=3&level=1`, once `ENGINE` says `'world'`; then
+`npx tsx src/streamer/builds/likely.check.ts coneRally`, which plays it on autopilot, clean and with each bug, and prints its
+row for `builds/likely.ts` (again after a large change). A bug the game does not show there is one nobody will find.
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on

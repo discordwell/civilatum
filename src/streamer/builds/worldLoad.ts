@@ -16,7 +16,7 @@ const engine = () => import('./worldEngine')
 let built: { id: string; world: Promise<World> } | null = null
 let ready: { build: BuildId; g: Loaded } | null = null
 
-const mapOf = (game: Game, level: number): MapDef => game.maps?.(level) ?? game.map
+const mapOf = (game: Game<any>, level: number): MapDef => game.maps?.(level) ?? game.map
 
 /** The game, if this round of it is there already: then nothing has to wait for it, not even a picture. */
 export const loaded = (build: BuildId, level = 0): Loaded | null =>

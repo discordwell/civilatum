@@ -75,7 +75,7 @@ export const AUDIENCE = {
   gameLook: 1.25,
   gameLookWearSec: 60,
   /**
-   * The first look is held whole for this many of the build's laps (builds ladder `seconds`) of playtesting it on
+   * The first look is held whole for this many of the build's laps (builds `lasts`) of playtesting it on
    * stream, and wears after. Regression (verify-money-w3g-r1): it wore from the first second, so by hand a first
    * playtest of Cone Rally (a 45 s lap) took interest from 77 to 44 while code on stream from the same moment held 77
    * to 68: CAR GAME (1)'s 6 s run had hidden it. And it was worth 1.1, under fresh code's 1.25; now the same.

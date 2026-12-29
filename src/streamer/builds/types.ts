@@ -192,10 +192,7 @@ interface BuildBase {
   tagline: string
   /** Everything this build has. */
   features: readonly FeatureId[]
-  /**
-   * The playtest's cap in seconds of play (packing does not count). On the world's engine it caps the autopilot alone: nobody
-   * who plays is ever out of time.
-   */
+  /** On its old engine: the playtest's cap in seconds of play (packing does not count). A game of the open world has none. */
   seconds: number
 }
 /** A car prototype: a configuration of the driving engine. */
