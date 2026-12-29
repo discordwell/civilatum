@@ -279,8 +279,9 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
   const whole = asks && tight && head !== null ? head.y : null
   const loud = loudOf(s) === pane
   const cap = asks && !focused && loud && <kbd className="sm-cap">{keyCap(pane)}</kbd>
-  const why = focused && scene?.kind !== 'crash' ? handsSay(s, t, typist) : null
   const made = scene ? null : finishedIn(s, t.id)
+  // Not while he shows what he has made: it comes when he has put that down.
+  const why = focused && !made && scene?.kind !== 'crash' ? handsSay(s, t, typist) : null
   const idle = !t.job && !justDone(t)
   // The free room for him alone, between the top and the foot.
   const el = box.current
