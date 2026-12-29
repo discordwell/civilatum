@@ -9,8 +9,8 @@ import type { Dice } from '../../rng'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { showingTurn } from '../agents/jobs'
-import { bump, gainFans, viewerBurst } from '../audience'
-import { ceremony } from '../build'
+import { bump, gainFans, interestRate, viewerBurst } from '../audience'
+import { ceremony, titleUp } from '../build'
 import { alertLine, chatIsCalm, chatIsFree, chatWaits, oddWord } from '../chat'
 import { CLOCK } from '../clock'
 import { bigWinOn } from '../gacha'
@@ -120,7 +120,7 @@ const guestToday = ({ guests }: GameState): boolean => guests.today.guests.lengt
 
 /** A good moment: his hands are free, no name waits, Claude goes the right way, and chat has done with the last thing. */
 const calm = (s: GameState): boolean =>
-  !handsFull(s) && s.chat.rainbow === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
+  !handsFull(s) && s.build.arrival === null && s.chat.rainbow === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
 
 /** Nothing minds: no light, no show, no title, nobody typing, chat not walking out; and it is a good moment, or getting late. */
 function breath(s: GameState): boolean {
@@ -131,7 +131,7 @@ function breath(s: GameState): boolean {
   }
   return (
     build.launch === null &&
-    build.arrival === null &&
+    titleUp(s) === null &&
     ceremony(s) === null &&
     lights.on === null &&
     bigWinOn(s) === null &&
@@ -157,7 +157,7 @@ export function begin(s: GameState, kind: HappeningId): void {
   h.after = null
   h.on = {
     kind, id: s.nextId++, at: s.clock.sec, t: 0, queue: [...showOf(kind).script], wait: 0.8, mass: null, massOwed: 0, ask: null, answer: null,
-    who: {}, said: null, look: '', lookAt: 0, says: null,
+    who: {}, said: null, told: null, look: '', lookAt: 0, says: null,
   }
   s.chat.ask = null // nobody waits any more for an answer to what he asked before
   bump(s, T.comes)
@@ -175,7 +175,7 @@ function play(s: GameState, scene: Scene, dt: number): void {
   scene.t += dt
   crowd(s, scene, dt)
   listen(s, scene, dt)
-  if (computerOff(s)) bump(s, T.circlePerSec * dt)
+  if (computerOff(s)) bump(s, (T.circlePerSec + Math.max(0, -interestRate(s))) * dt)
   if (scene.ask && scene.ask.until !== null && scene.t >= scene.ask.until) runsOut(s, scene)
   scene.wait -= dt
   while (scene.wait <= 0 && scene.queue.length > 0) {
@@ -242,6 +242,7 @@ function answer(s: GameState, id: string, say: string | null = null): void {
   const { answers } = showOf(scene.kind)
   scene.ask = null
   scene.answer = id
+  if (id !== ask.faces?.grin) scene.told = ask.choices.find((c) => c.id === id)?.say ?? null
   // The exchange he spoke into is over: they turn to him.
   const from = scene.queue.findIndex((x) => 'beat' in x || 'ask' in x)
   scene.queue = [...(answers[id] ?? answers.own), ...scene.queue.slice(Math.max(0, from))]

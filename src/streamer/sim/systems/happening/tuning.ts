@@ -6,10 +6,10 @@ export const HAPPENING = {
    * (GUESTS_TUNING.inviteFits), so by then it is known whether the day has a guest.
    */
   due: [125, 185] as const,
-  /** From here on a wave, a playtest or a name in chat is no reason to wait any longer: nothing in it takes the keys. */
+  /** From here on a wave, a playtest, a name in chat or a build whose title is still to come is no reason to wait any longer: nothing in it takes the keys. */
   hurrySec: 235,
   /** And from here on it is too late for all of it. */
-  lastSec: 290,
+  lastSec: 300,
 
   // ---- the script ----
   /** A line stays the last one for as long as it takes to read: this much, and so much a letter, up to the most. */
@@ -29,7 +29,7 @@ export const HAPPENING = {
   // ---- what it is worth: next to nothing. It is there because it is funny ----
   comes: 2, // points of interest as it begins
   answered: 2, // and for whatever he says to it
-  circlePerSec: 0.9, // while they watch the circle turn: it holds chat, and a little more
+  circlePerSec: 0.45, // while they watch the circle turn, over holding what there is
   /** The viewers a raid brings arrive over this long. They are gone as fast as any (AUDIENCE.viewTauDown). */
   arriveSec: 5,
   /** Of them so many follow him: more if he spoke to them, and twice as many if they like what is on. */

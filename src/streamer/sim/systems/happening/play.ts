@@ -43,9 +43,9 @@ export function worded(s: GameState, c: Cast, text: string): string {
   return fill(s, text, { ...c.who, ...his, clip: '{clip}', CLIP: '{CLIP}' })
 }
 
-export function types(s: GameState, c: Cast, who: Who, text: string): void {
+export function types(s: GameState, c: Cast, who: Who, text: string, told: string | null = null): void {
   const from = nameOf(s, c, who)
-  const line = say(s, worded(s, c, text), from, 'plain')
+  const line = say(s, worded(s, c, text), from, 'plain', told ?? undefined)
   if (isRaider(c.kind) && (newcomers(c.kind).includes(from) || /^r\d?$/.test(who) || from === RAIDS[c.kind].name)) line.look = c.kind
   c.who.last = from
 }
@@ -88,7 +88,8 @@ export function next(s: GameState, scene: Scene): number {
   }
   if ('beat' in item || 'ask' in item) return 0
   const [who, text] = item
-  types(s, scene, who, text)
+  types(s, scene, who, text, scene.told)
+  scene.told = null
   return pace(scene, reading(text))
 }
 

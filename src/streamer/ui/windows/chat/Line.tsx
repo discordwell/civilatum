@@ -173,7 +173,7 @@ export const Line = memo(function Line({ line, seed, held = false }: { line: Cha
   const letter = line.paint === 'letter' ? letterOf(line.from) : undefined
   return (
     <div className="sm-chat-msg" data-paint={line.paint} data-held={held || undefined} data-look={line.look}>
-      {line.re && <span className="sm-chat-re">{fillChannel(line.re, channel)}</span>}
+      {line.re && <span className="sm-chat-re">{fillChannel(fillHeard(line.re), channel)}</span>}
       {letter && <Stamp d={letter} />}
       {line.look ? <FromBadge of={line.look} /> : line.badge && <BadgeIcon badge={line.badge} hue={hue} />}
       {line.paint === 'guest' && <span className="sm-chat-guest">Guest</span>}

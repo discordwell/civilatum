@@ -24,6 +24,7 @@ export interface Scene {
   answer: string | null // what came of the question: a choice's id, `own`, `loud`, `none`
   who: Record<string, string> // the names of those with a part in it: r1, c1, last
   said: number | null // the page keeps the word of his that they repeat under this number
+  told: string | null // what he said to it, until the next line in chat answers that and carries it
   look: string // what the stream shows of it
   lookAt: number // since this second of `t`
   says: { who: string; text: string; at: number } | null // somebody on the stream, in seconds of `t`
