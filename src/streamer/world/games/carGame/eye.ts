@@ -55,16 +55,18 @@ export function eye(r: Rules, s: State, behind: Eye): Eye | null {
     case 'sorry': {
       const out = (s.cast[FLIGHT] as Runner | undefined)?.out
       if (!out) return null
-      // Both of them, from the side.
+      // Both of them, from the side on which nothing stands before it.
+      const box = placeOf(planOf(r.round), s.cast[FLIGHT] as Runner).o
       const mid = mix3(heart(c), out.at, 0.5), dx = out.at[0] - c.at[0], dz = out.at[2] - c.at[2], l = Math.hypot(dx, dz) || 1
-      const eyeAt: V3 = [mid[0] + (dz / l) * 8.5 - (dx / l) * 3, PLATE.top + 4.2, mid[2] - (dx / l) * 8.5 - (dz / l) * 3]
+      const side = (dz / l) * (out.at[0] - box[0]) - (dx / l) * (out.at[2] - box[2]) >= 0 ? 1 : -1
+      const eyeAt: V3 = [mid[0] + side * (dz / l) * 9 - (dx / l) * 3, PLATE.top + 5, mid[2] - side * (dx / l) * 9 - (dz / l) * 3]
       return between(behind, { at: eyeAt, aim: [mid[0], PLATE.top + 1.6, mid[2]], up: UP, wide: 0.72 }, t / 40)
     }
     case 'won': {
       // From before him, with all that falls behind him.
       const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], right: V3 = [-f[2], 0, f[0]]
       const h = heart(c), k = ease(t / 200)
-      return { at: add(add(add(h, f, 10.5 + k * 2), right, -2.6), UP, 2.6 + k * 3), aim: add(add(h, right, 2), UP, 1.9 + k * 0.2), up: UP, wide: 0.74 }
+      return { at: add(add(add(h, f, 9.4 + k * 3), right, -2.6), UP, 4 + k * 2.6), aim: add(add(h, right, 1.9), UP, 1.7 + k * 0.2), up: UP, wide: 0.74 }
     }
     default: return null
   }
