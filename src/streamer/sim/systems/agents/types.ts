@@ -21,6 +21,7 @@ export interface Ask {
   risky: boolean
   state: 'coming' | 'asking' | 'allowed' | 'denied'
   waited: number // real seconds it has been asking
+  since?: number // clock sec it came up at
   third?: boolean // it has the third button: settled as it asks, so that no card changes under a hand
 }
 
@@ -129,6 +130,7 @@ export interface Terminal {
   event: 'explosion' | 'tierUp' | 'apology' | null // the next suggestion answers this
   scene: Scene | null
   trust?: Trust | null
+  trustedOn?: number // the last day it had that
   slip?: Slip | null
 }
 
@@ -163,7 +165,7 @@ export interface AgentsState {
   yes: number // to a permission prompt, in the run
   own: Own[]
   ownBugs: BugId[] // what came in with work he did unasked
-  title: { text: string | null } | null // his title for today's stream; null in it: the day's own, sorted
+  title: { text: string | null; at: number } | null // his title for today's stream, since that clock sec; null in it: the day's own, sorted
   tape: { on: TapeOn; text: string; until: number } | null // clock sec
   guys: number // of him in the game
   acting: Cue[]

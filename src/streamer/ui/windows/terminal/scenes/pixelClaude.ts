@@ -29,7 +29,8 @@ export const INK = {
 
 export const BODY = { w: 42, h: 27, leg: 8 } as const
 
-export type Hat = 'cowboy' | 'hard' | 'none'
+/** On a building site white is for whoever is in charge. */
+export type Hat = 'cowboy' | 'hard' | 'boss' | 'none'
 
 /** How he stands at one second. */
 export interface Stance {
@@ -46,6 +47,7 @@ export interface Stance {
   mouth: 'none' | 'smirk' | 'o' | 'grin' | 'frown' | 'small'
   cheeks: number // 0..1 puffed
   wears: Hat
+  tie: boolean // nobody has to be asked any more
   hat: number // pixels it is lifted
   hatTilt: number // pixels
   left: [number, number] // his hands, from the middle of the body
@@ -54,7 +56,7 @@ export interface Stance {
 
 export const standing = (x: number, ground: number, wears: Hat = 'none'): Stance => ({
   x, ground, bob: 0, squash: 0, lean: 0, step: -1, knees: 3, sits: false, eyes: 'open', look: 0, mouth: 'none', cheeks: 0,
-  wears, hat: 0, hatTilt: 0, left: [-25, 8], right: [25, 8],
+  wears, tie: false, hat: 0, hatTilt: 0, left: [-25, 8], right: [25, 8],
 })
 
 export function arm(g: Ctx, sx: number, sy: number, hx: number, hy: number): void {
@@ -102,6 +104,13 @@ export function figure(g: Ctx, p: Stance): { top: number; bodyY: number } {
       box(g, fx, bottom - 5, 6, 7, INK.shade)
       box(g, fx, bottom - 5, 6, 5, INK.light)
     }
+  if (p.tie) {
+    // From under his chin to over his knees.
+    const kx = p.x + lean(h - 8)
+    box(g, kx - 3, bottom - 8, 6, 3, '#e0455a')
+    box(g, kx - 2, bottom - 5, 4, 2, '#a92438')
+    for (let r = 0; r < (p.sits ? 4 : 8); r++) box(g, kx - 2 - (r > 2 ? 1 : 0), bottom - 3 + r, r > 6 ? 4 : r > 2 ? 6 : 4, 1, r % 4 === 1 ? '#ff8a96' : '#c93148')
+  }
   if (p.wears === 'cowboy') {
     // The holster, on a belt.
     box(g, x + lean(h - 4) + 1, bottom - 5, w - 2, 3, INK.hatDark)
@@ -150,19 +159,20 @@ function hat(g: Ctx, p: Stance, y: number, lean: number): void {
   const hx = p.x + lean
   const hy = y - Math.round(p.hat)
   const t = p.hatTilt
-  if (p.wears === 'hard') {
+  if (p.wears === 'hard' || p.wears === 'boss') {
+    const [mid, light, dark] = p.wears === 'boss' ? ['#e6edee', '#ffffff', '#a9b9bd'] : [INK.band, INK.bandLight, INK.bandDark]
     // A dome with a ridge down the middle, and a brim.
     for (let r = 0; r < 9; r++) {
       const half = [7, 10, 12, 13, 14, 15, 15, 16, 16][r]!
-      box(g, hx - half, hy - 8 + r, half * 2, 1, INK.band)
-      box(g, hx - half, hy - 8 + r, 3, 1, INK.bandLight)
-      box(g, hx + half - 4, hy - 8 + r, 4, 1, INK.bandDark)
+      box(g, hx - half, hy - 8 + r, half * 2, 1, mid)
+      box(g, hx - half, hy - 8 + r, 3, 1, light)
+      box(g, hx + half - 4, hy - 8 + r, 4, 1, dark)
     }
-    box(g, hx - 3, hy - 10, 6, 9, INK.bandLight)
-    box(g, hx + 1, hy - 10, 2, 9, INK.band)
-    box(g, hx - 21, hy, 42, 3, INK.band)
-    box(g, hx - 21, hy + 2, 42, 1, INK.bandDark)
-    box(g, hx - 21, hy, 42, 1, INK.bandLight)
+    box(g, hx - 3, hy - 10, 6, 9, light)
+    box(g, hx + 1, hy - 10, 2, 9, mid)
+    box(g, hx - 21, hy, 42, 3, mid)
+    box(g, hx - 21, hy + 2, 42, 1, dark)
+    box(g, hx - 21, hy, 42, 1, light)
   }
   if (p.wears !== 'cowboy') return
   for (let i = -26; i < 26; i++) {
@@ -205,6 +215,18 @@ const MUG: Rows = [
 ]
 const MUG_INK: Inks = { w: '#eef3f3', b: '#4a2c1e', s: '#aebcbd' }
 
+const STAMP: Rows = ['..wv..', '.wwwv.', '..wv..', '..wv..', '.dddd.', 'dddddd', 'gggggg']
+const STAMP_INK: Inks = { w: INK.wood, v: '#7d5029', d: '#33424a', g: INK.goodDark }
+const OK: Rows = ['.gg..g..g', 'g..g.g.g.', 'g..g.gg..', 'g..g.g.g.', '.gg..g..g']
+
+/** The sheet he holds before him, and what stands on it once it is stamped. */
+function drawSheet(g: Ctx, x: number, y: number, stamped: boolean): void {
+  box(g, x - 15, y, 30, 21, '#9fb0b3')
+  box(g, x - 15, y, 30, 20, '#f7f4ea')
+  for (const [i, w] of [20, 24, 14].entries()) box(g, x - 12, y + 3 + i * 3, w, 1, '#b9c4c4')
+  if (stamped) turned(g, OK, { g: INK.goodDark }, [4, 2], x + 2, y + 13, -0.18, 2)
+}
+
 /** A flag on its pole, planted at (x, ground) for `t` seconds: it goes in, and waves back over what is done. */
 export function drawFlag(g: Ctx, x: number, ground: number, t: number): void {
   const up = Math.round(6 * (1 - outBack(span(t, 0, 0.18))))
@@ -236,11 +258,12 @@ function snores(g: Ctx, x: number, y: number, t: number): void {
  * hammer: at work, a step and a blow, `dir` the way he goes. walk, march (the hammer on his shoulder, very sure of
  * it). plant: once, in half a second, a flag goes in at his hand. hold: both hands up, for what he shows. lift: the
  * same, glad. coffee, broke (pockets out), sleep, sit (awake again). fall: he notices, then he drops, turning. For
- * the gunslinger's hat: climb, pull (a lever that stands at his right hand, PULL_SEC a pull), tip (once).
+ * hint: one hand goes on holding it up, and the other points at what is under him. stamp: once, he allows himself what is on his
+ * sheet (STAMP_SEC). For the gunslinger's hat: climb, pull (a lever that stands at his right hand, PULL_SEC a pull), tip (once).
  */
 export type ClaudePose =
   | 'stand' | 'walk' | 'hammer' | 'march' | 'plant' | 'hold' | 'lift' | 'coffee' | 'broke' | 'sleep' | 'sit' | 'fall'
-  | 'climb' | 'pull' | 'tip'
+  | 'climb' | 'pull' | 'tip' | 'hint' | 'stamp'
 
 /** Where he stands, the way he faces, and what he wears. */
 export interface Place {
@@ -248,6 +271,7 @@ export interface Place {
   ground: number
   dir?: 1 | -1
   hat?: Hat
+  boss?: boolean // his hard hat is a white one, and he has a tie on
   reach?: number // plant: how far from his middle the flag goes in; FLAG_REACH at the most
 }
 
@@ -262,6 +286,9 @@ export const FLAG_REACH = 27
 export const PLANT_SEC = 0.8
 export const HAMMER_SEC = 0.62
 export const PULL_SEC = 1.3
+export const STAMP_SEC = 2.4
+/** The stamp comes down. */
+const THUMP = 0.5
 /** He hangs in the air this long before he falls. */
 const NOTICE = 0.55
 
@@ -269,7 +296,9 @@ const blinks = (t: number): boolean => t % 3.4 > 3.28
 
 function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
   const works = pose === 'hammer' || pose === 'march' || pose === 'plant'
-  const p = standing(at.x, at.ground, at.hat ?? (works ? 'hard' : 'none'))
+  const hat = at.hat ?? (works || pose === 'stamp' ? 'hard' : 'none')
+  const p = standing(at.x, at.ground, at.boss && hat === 'hard' ? 'boss' : hat)
+  p.tie = at.boss === true
   if (blinks(t)) p.eyes = 'shut'
   const wave = Math.sin(t * 12)
   switch (pose) {
@@ -321,6 +350,27 @@ function stanceOf(pose: ClaudePose, t: number, at: Place): Stance {
       p.right = [17, -20]
       p.mouth = 'small'
       break
+    case 'hint': {
+      // Twice, and he looks at you.
+      const jab = Math.max(0, Math.sin(t * 9))
+      p.left = [-17, -20]
+      p.right = [26, 11 + Math.round(jab * 4)]
+      p.lean = 2
+      p.eyes = 'open'
+      p.mouth = 'grin'
+      break
+    }
+    case 'stamp': {
+      const up = outCubic(span(t, 0.05, 0.32))
+      const down = span(t, 0.38, THUMP) ** 2
+      const off = outCubic(span(t, 0.9, 1.15))
+      p.squash = t > THUMP && t < 0.75 ? 4 : 0
+      p.eyes = t > 0.42 && t < 0.85 ? 'shut' : t > 1.1 ? 'happy' : 'open'
+      p.mouth = t > 1 ? 'grin' : 'small'
+      p.left = [-17, 9]
+      p.right = [24 - 20 * down + 22 * off, 6 - 27 * up + 24 * down - 12 * off]
+      break
+    }
     case 'lift':
       p.bob = Math.round(Math.abs(Math.sin(t * 7)) * 3)
       p.eyes = 'happy'
@@ -434,6 +484,7 @@ export function drawClaude(g: Ctx, pose: ClaudePose, t: number, at: Place): Spot
       }
     }
   }
+  if (pose === 'stamp') drawSheet(g, p.x, p.ground - 20, t > THUMP)
   if (pose === 'march') turned(g, HAMMER, HAMMER_INK, [2, 3], handL[0], handL[1], -2.3, 1.6)
   arm(g, p.x - 18, armY + 2, handL[0], handL[1])
   if (pose === 'hammer') {
@@ -447,6 +498,16 @@ export function drawClaude(g: Ctx, pose: ClaudePose, t: number, at: Place): Spot
         const b = -Math.PI * (0.08 + (i / 6) * 0.84)
         const d = 5 + hit * 60 * (0.6 + noise(i + Math.floor(t / HAMMER_SEC) * 7) * 0.7)
         box(g, handR[0] + 20 + Math.cos(b) * d, p.ground - 1 + Math.sin(b) * d, 2, 2, i % 2 ? INK.cream : INK.band)
+      }
+  } else if (pose === 'stamp') {
+    turned(g, STAMP, STAMP_INK, [3, 5], handR[0] - 1, handR[1] + 7, 0, 2)
+    arm(g, p.x + 18, armY + 2, handR[0], handR[1])
+    const hit = t - THUMP
+    if (hit > 0 && hit < 0.24)
+      for (let i = 0; i < 10; i++) {
+        const b = -Math.PI * (i / 9)
+        const d = 10 + hit * 70
+        box(g, handR[0] + Math.cos(b) * d, p.ground - 8 + Math.sin(b) * d * 0.7, 3, 2, i % 2 ? INK.cream : INK.good)
       }
   } else if (pose === 'coffee') {
     sprite(g, MUG, MUG_INK, handR[0] - 4, handR[1] - 11)

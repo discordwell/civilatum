@@ -6,28 +6,84 @@ import { END, endEye } from './end'
 import { goOf } from './drive'
 import { has, sense } from './odd'
 import type { Trip } from './state'
-import { spread, WAIT } from './trip'
+import { WAIT } from './trip'
 import { frameOf, HUGE } from '../../ride/cars'
+import { heightAt } from '../../solid'
 import { tall } from './tower'
-import { STOP } from './desert'
+import { LOO, STOP } from './desert'
 import { roadOf } from './goods'
 import { yardEye } from './home'
-import { at as wayAt, LONG } from './way'
+import { faceAt } from './wall'
+import { at as wayAt, beside, LONG } from './way'
 
 const WIDE = (52 * Math.PI) / 180
 const DT = 1 / 60
 /** So many seconds something stands between the eye and the car before it looks for a better place. */
 const LONG_SHUT = 0.45
 /** Where the eye has got to. Not in the state: it is only looked through. */
-interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; /** Seconds something has stood between, and how far it has gone up to look over that. */ shut: number; over: number; /** Which side of the road it looks on from: 1 the right. */ hand: number; stuck?: V3 }
+interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; /** Seconds something has stood between, and how far it has gone up to look over that. */ shut: number; over: number; /** Where it looks on from while the storm has them, and whether it has. */ view: View; held: boolean; stuck?: V3 }
 const cams = new WeakMap<Trip, Cam>()
 const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
+
+/** Beside the car, from where one sees both it and the head at its tail: to its right (1) or its left, so many metres off and before its middle; and
+ * the point it looks at, so many metres before that. From the left the storm is on the right of the picture and has to clear the streamer's face. */
+interface View { hand: number; far: number; fore: number; aim: number; /** Metres higher than the others, to look over a hedge or a car. */ up?: number; /** So many things in the way it takes for the next one to be better. */ less: number }
+const VIEWS: readonly View[] = [
+  { hand: 1, far: 13, fore: -3.5, aim: -1.3, less: 0 }, { hand: -1, far: 13, fore: -3.5, aim: -6.6, less: 0 }, { hand: 1, far: 10, fore: -1.5, aim: -2, less: 0.4 }, { hand: -1, far: 10, fore: -1.5, aim: -6, less: 0.4 },
+  { hand: 1, far: 11, fore: -1, aim: -2.2, up: 4, less: 0.6 }, { hand: -1, far: 11, fore: -1, aim: -6, up: 4, less: 0.6 }, { hand: 1, far: 8, fore: 4.5, aim: -2.4, less: 2 }, { hand: -1, far: 8, fore: 4.5, aim: -5.4, less: 2 },
+]
+/** The crowns of the trees: nobody bumps into them, but the eye goes round them, and sees little through them. */
+const trees = new WeakMap<World, readonly V3[]>()
+const CROWN = 3.1
+function crowns(w: World): readonly V3[] {
+  let all = trees.get(w)
+  if (!all) {
+    all = w.copies.filter((c) => c.prop.id.startsWith('lastExit.tree')).flatMap(({ at: a, n }) => Array.from({ length: n }, (_, i): V3 => [a[i * 15]!, a[i * 15 + 1]! + 4.7, a[i * 15 + 2]!]))
+    trees.set(w, all)
+  }
+  return all
+}
+/** Whether one of them is in the way between two points. */
+const leaves = (w: World, a: V3, b: V3): boolean => {
+  const d = sub(b, a), l = len(d) || 1
+  return crowns(w).some((o) => {
+    const p = sub(o, a), u = clamp((p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / l / l)
+    return len(sub(p, mul(d, u))) < CROWN
+  })
+}
+/** Up out of a hill, and out of a tree. */
+function clear(w: World, p: V3): V3 {
+  const o = crowns(w).find((o) => len(sub(o, p)) < CROWN), [x, y, z] = o ? add(o, unit(sub(p, o)), CROWN) : p
+  return [x, Math.max(y, (heightAt(w.land, x, z) || -1e9) + 1.3), z]
+}
+/** Where that is, for a car that stands there. */
+const placeOf = (v: View, me: V3, ahead: V3, high: number): V3 =>
+  add(add(add(me, ahead, v.fore), [-ahead[2], 0, ahead[0]], (v.far + high * 0.5 * (v.far / 13)) * v.hand), [0, 1, 0], 4.6 + high * 0.2 + (v.up ?? 0))
+/** The one with nothing in its way for as long as the storm holds them, while the car comes back to its lane: houses, trees and hills go by on both sides. */
+function viewOf(r: Trip, w: World, high: number): View {
+  const road = roadOf(r)
+  let [best, least] = [VIEWS[0]!, Infinity]
+  for (const v of VIEWS) {
+    let bad = v.less
+    for (let d = 0; d <= 48; d += 4) {
+      const me = road.beside(r.way + d, r.off * Math.max(0.3, 1 - d / 40)), ahead = dir(road.at(r.way + d).yaw), p = placeOf(v, me, ahead, high), chest = add(me, [0, 3.4, 0])
+      if (shut(w, chest, p, 2) || p[1] < heightAt(w.land, p[0], p[2]) + 1.3 || leaves(w, chest, p)) bad++
+    }
+    if (bad < least) [best, least] = [v, bad]
+  }
+  return best
+}
+/** Whether something stands between, with a few metres to spare: a house has a porch, and nobody bumps into that. */
+function shut(w: World, chest: V3, from: V3, spare: number): boolean {
+  const d = sub(from, chest)
+  return !!w.solid.ray(chest, add(chest, mul(d, 1 + spare / (len(d) || 1))), false, true)
+}
 
 /** Into the open boot from behind; and farther back for each thing that goes on the roof. */
 function packEye(r: Trip, s: State): Eye {
   const c = s.ride as Car, f = frameOf(c), high = tall(r.tower)
   let m = cams.get(r)
-  if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, hand: 1 })
+  if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, view: VIEWS[0]!, held: false })
   const dt = (s.tick - m.tick) / 60
   m.tick = s.tick
   // Held over the roof for the first time, it shows what a roof is for.
@@ -37,10 +93,35 @@ function packEye(r: Trip, s: State): Eye {
   return { at: atIn(f, [-11.4 - u * 1.15, 3.8 + u * 0.42, 2.7 + u * 0.28]), aim: atIn(f, [-3.4, 2.1 + u * 0.5, 1.5 + u * 0.24]), up: [0, 1, 0], wide: WIDE }
 }
 
-/** Standing at the filling station one sees from in front who is waiting behind them, and on the left the loo. */
-function waitEye(r: Trip, s: State): Eye {
-  const f = turned(s.ride.at, wayAt(r.way).yaw), t = (s.tick - r.since) / 60, k = spread(r), slow = t * 0.16
-  return { at: atIn(f, [14.6 * k - slow, 3.3 + slow * 0.25 + (k - 1) * 1.5, 2.8 * k]), aim: atIn(f, [-6 * k, 6.1, 3.5 * k]), up: [0, 1, 0], wide: 1.08 }
+/** Standing at the filling station one sees from in front who is waiting behind them, and on the left the loo. They stop wherever he has come in: under the
+ * canopy, before it, or beside it at the kiosk. So of a few places along the road it takes the nearest from which no post stands before either. */
+const stops = new WeakMap<Trip, { since: number; shape: number; at: V3; yaw: number }>()
+const STAND = { wide: 1.08, high: 3.3, up: 0.136, /** Where in half the width of the picture the car is to be, and how far out it and the loo may be. */ car: 0.25, most: 0.47, least: -0.78 }
+function waitEye(r: Trip, s: State, w: World, shape: number): Eye {
+  let m = stops.get(r)
+  if (!m || m.since !== r.since || m.shape !== shape) stops.set(r, m = { since: r.since, shape, ...standAt(r, s, w, shape) })
+  const ahead = dir(m.yaw), at_ = add(m.at, ahead, ((s.tick - r.since) / 60) * 0.1)
+  return { at: at_, aim: add(at_, [ahead[0], STAND.up, ahead[2]], 20), up: [0, 1, 0], wide: STAND.wide }
+}
+function standAt(r: Trip, s: State, w: World, shape: number): { at: V3; yaw: number } {
+  const c = frameOf(s.ride as Car), g = turned(beside(STOP, 0), wayAt(STOP).yaw), half = Math.tan(STAND.wide / 2) * shape
+  const car = ([[3.4, 2.4, 0], [0, 2.4, -1.9], [0, 2.4, 1.9], [0, 6, 0], [-3, 2.4, 0]] as const).map((p) => atIn(c, p)), door = atIn(g, [LOO.way - STOP, 2, LOO.off - 1.9])
+  const face: V3 = [r.storm.x - 27, 30, faceAt(r, c.o)], turn = (from: V3, p: V3) => Math.atan2(from[2] - p[2], p[0] - from[0])
+  let [best, least] = [{ at: atIn(g, [15, STAND.high, 3]), yaw: g.x[2] }, Infinity]
+  for (const x of [13, 16, 19.5, 24, 29]) for (const z of [-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5]) {
+    const from = atIn(g, [x, STAND.high, z]), sees = (yaw: number, p: V3) => Math.tan(clamp(wrap(yaw - turn(from, p)), -1.5, 1.5)) / half
+    // The car to the right of the middle; and farther, if the loo is not in the picture yet.
+    let yaw = turn(from, atIn(c, [0, 0, 0])) + Math.atan(STAND.car * half)
+    const left = wrap(turn(from, door) - Math.atan(-STAND.least * half) - yaw)
+    if (left > 0) yaw += left
+    // The car matters more: in half a window from close by there is no room for both.
+    const out = Math.max(...car.map((p) => sees(yaw, p)))
+    if (out > STAND.most) yaw -= Math.atan(out * half) - Math.atan(STAND.most * half)
+    const hidden = car.filter((p) => !!w.solid.ray(p, from, false, true)).length * 2 + Number(!!w.solid.ray(door, from, false, true)) * 3
+    const cost = hidden + Math.max(0, STAND.least - sees(yaw, door)) * 6 + Math.max(0, Math.abs(sees(yaw, face)) - 0.7) * 5 + len(sub(from, c.o)) / 14
+    if (cost < least) [best, least] = [{ at: from, yaw }, cost]
+  }
+  return best
 }
 /** The jump from in front: five faces, the luggage hanging in the air, behind them nothing but a mouth. */
 function jumpEye(r: Trip, s: State): Eye {
@@ -62,7 +143,7 @@ function fit(e: Eye, shape: number, on: V3, turns: number, far: number): Eye {
 export function tripEye(r: Trip, s: State, w: World, own?: Eye): Eye {
   const shape = own?.shape ?? 1.78, f = frameOf(s.ride as Car)
   if (r.phase === 'pack') return fit(packEye(r, s), shape, atIn(f, [-3.6, 2.4, -0.8]), 0.9, 1.1)
-  if (r.phase === 'wait' && !r.stopped && s.tick - r.since > WAIT.cut * 60) return fit(waitEye(r, s), shape, atIn(f, [1, 3.4, 0]), 0.42, 1.45)
+  if (r.phase === 'wait' && !r.stopped && s.tick - r.since > WAIT.cut * 60) return waitEye(r, s, w, shape)
   const t0 = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1, end = t0 < 0 ? null : r.chase ? yardEye(t0) : endEye(s, t0)
   if (end) return r.chase ? fit(end, shape, end.aim, 0, 1.5) : t0 < END.boot ? fit(end, shape, end.aim, 0, 1.62) : fit(end, shape, atIn(f, [-7, 1.3, 0.2]), 0.8, 1.35)
   if (r.jump && s.tick - r.jump.tick > 5) return fit(jumpEye(r, s), shape, add(s.ride.at, [0, 4, 0]), 0.6, 1.3)
@@ -74,7 +155,7 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   let m = cams.get(r)
   const dt = m ? Math.min(20, Math.max(0, (s.tick - m.tick) * DT)) : 0
   const first = !m || s.tick < m.tick || dt > 1.5
-  if (!m || first) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: c.at, wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, hand: 1 })
+  if (!m || first) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: c.at, wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, view: VIEWS[0]!, held: false })
   m.tick = s.tick
   const to = (a: number, b: number, rate: number) => (first ? b : a + (b - a) * (1 - Math.exp(-dt * rate)))
   const high = tall(r.tower) + (r.chase ? 2.4 : 0)
@@ -90,6 +171,8 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   const ahead = dir(m.yaw), right: V3 = [-ahead[2], 0, ahead[0]]
   // While the storm has the car by its tail, or pushes it, one sees both from the side.
   const { mood, since } = r.storm, held = mood === 'bites' || mood === 'pushes' || (mood === 'hit' && s.tick - since < 66)
+  if (held && !m.held && m.aside < 0.3) m.view = viewOf(r, w, high)
+  m.held = held
   m.aside = to(m.aside, held ? 1 : 0, held ? 6 : 4)
   // Under the canopy it stays in the lane, between its legs.
   const near = clamp(1 - (Math.abs((r.chase ? LONG - r.way : r.way) - STOP - 4) - 15) / 16), low = near * near * (3 - 2 * near)
@@ -97,27 +180,16 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   // Out of a hill, but not up onto a roof it is under.
   const y = (w.solid.under(...eye) ?? w.solid.under(eye[0], eye[1] + 6, eye[2]))?.y ?? -1e9
   const low_: V3 = [eye[0], Math.max(eye[1], y + 1.6), eye[2]]
+  const aside = m.aside > 0.12, side = clear(w, placeOf(m.view, c.at, ahead, high)), chest = add(c.at, [0, 3.4, 0])
   // A house between them: it looks over the roof. A post or a tree goes by.
-  const far = 13 + high * 0.5, chest = add(c.at, [0, 3.4, 0])
-  const beside_ = (hand: number): V3 => add(add(add(c.at, ahead, -3.5), right, far * hand), [0, 1, 0], 4.6 + high * 0.2)
-  // With a few metres to spare: a house has a porch, and nobody bumps into that.
-  const shut = (from: V3, spare: number): boolean => {
-    const d = sub(from, chest)
-    return !!w.solid.ray(chest, add(chest, mul(d, 1 + spare / (len(d) || 1))))
-  }
-  // From the other side, if a house stands on this one. Both are to be seen, the car and the head behind it, and neither behind the streamer's face.
-  if (held && m.aside < 0.12) m.hand = shut(beside_(1), 6) && !shut(beside_(-1), 6) ? -1 : 1
-  const side = beside_(m.hand)
-  const aside = m.aside > 0.12
-  m.shut = (aside ? shut(side, 6) : shut(low_, 1)) ? m.shut + dt : 0
-  m.over = to(m.over, m.shut > (aside ? 0 : LONG_SHUT) ? 1 : 0, aside ? 8 : 3.2)
-  const from = add(add(low_, ahead, m.over * m.back * 0.3), [0, 1, 0], m.over * 9)
+  m.shut = shut(w, chest, aside ? side : low_, aside ? 2 : 1) ? m.shut + dt : 0
+  m.over = to(m.over, m.shut > LONG_SHUT ? 1 : 0, 3.2)
+  const from = clear(w, add(add(low_, ahead, m.over * m.back * 0.3), [0, 1, 0], m.over * 9))
   const aim = add(add(add(m.on, ahead, 16), right, 3.2 + m.back * 0.12), [0, 1, 0], 1.3 + high * 0.54 - m.over * 5)
   if (m.aside > 0.004) {
     const u = m.aside * m.aside * (3 - 2 * m.aside)
-    const over = add(add(side, right, -far * 0.62 * m.hand * m.over), [0, 1, 0], 11 * m.over), at_ = add(add(c.at, ahead, m.hand > 0 ? -1.3 : -6.6), [0, 1, 0], 2.7 + high * 0.3)
-    const e = mix3(from, over, u)
-    return { at: e, aim: mix3(aim, at_, u), up: [0, 1, 0], wide: mix(m.wide, 0.95, u) }
+    const at_ = add(add(c.at, ahead, m.view.aim), [0, 1, 0], 2.7 + high * 0.3)
+    return { at: clear(w, mix3(from, add(side, [0, 1, 0], 4 * m.over), u)), aim: mix3(aim, at_, u), up: [0, 1, 0], wide: mix(m.wide, 0.95, u) }
   }
   if (has(s, 'cameraStuck') && r.phase === 'drive' && r.way > 30) return left(w, s, m, from)
   return { at: from, aim, up: roll(from, aim, clamp(-c.steer * Math.abs(c.v) * 0.0016, -0.05, 0.05)), wide: m.wide }

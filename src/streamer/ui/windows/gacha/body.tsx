@@ -12,6 +12,7 @@ import { stakeShow, stakeSize } from '../../../sim/systems/audience'
 import { GACHA, autoSpinNeeds, betsOpen, bigWinOn, nextBet } from '../../../sim/systems/gacha'
 import { duckBed, useGameOut } from '../../audio/engine'
 import { fmtInt } from '../../format'
+import { Tape } from '../../desk/Tape'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
@@ -53,6 +54,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       nextBet={next ? { bet: next.bet, needs: `${fmtInt(next.fans / 1000)}k fans` } : undefined}
       onBet={(bet) => act({ type: 'gacha/bet', bet })}
       onSpin={spin}
+      label={<Tape s={s} on="spin" />}
       money={s.money.balance}
       sale={
         !g.autoOwned && s.money.balance >= GACHA.autoPrice

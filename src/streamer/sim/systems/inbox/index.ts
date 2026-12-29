@@ -16,6 +16,7 @@ import { say } from '../chat/feed'
 import { CLOCK } from '../clock'
 import type { Source } from '../desk/types'
 import { setMeter, startVisit } from '../guests'
+import { trustAgain } from '../agents/own'
 import { stalledForMoney } from '../agents/stall'
 import { charge, criticalFans, earn, giftCredit, isBroke } from '../money'
 import { SENSES, handsFull, holdFace, sayAloud, smiling } from '../senses'
@@ -533,6 +534,9 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
       return
     case 'moment':
       openMoment(s, { kind: e.kind, valence: -1, size: e.size, source: 'terminal', minShare: AUDIENCE.agentMinShare })
+      return
+    case 'trust':
+      trustAgain(s)
       return
     case 'viewers':
       viewerBurst(s, e.share, INBOX.viewersSec)

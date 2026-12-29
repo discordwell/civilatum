@@ -1,15 +1,17 @@
 // The storm as one sees it: a wall of cloud from one edge of the map to the other, 90 m high, with a face in it; and the head it
 // stretches out to the tail of the car. Both are the cast's; here they get what they do and what they look at.
-import { FLOATS, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, FLOATS, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { puff } from '../../../roll/props/kit'
 import { stormWall, type Storm as Pose } from '../../cast'
 import { CLOUD } from '../../places/exit/storm'
+import { hang, pole, wire } from '../../places/exit/wires'
 import { STUFF } from '../../types'
 import { setDown } from './goods'
 import { runt } from './home'
 import type { Trip } from './state'
 import { awayOf, spread } from './trip'
+import { FROM } from './way'
 
 /** Behind the front come so many metres of grey, then so many in which the squares fall, and then the wall: close by, and as it is on the road. */
 export const depth = (deep: number) => ({ grey: mix(7, 45, deep), drops: mix(8, 20, deep), wall: mix(27, 79, deep) })
@@ -21,8 +23,31 @@ function asCloud(s: Sink, from: number) {
   for (let i = from + 9; i < s.n; i += FLOATS) s.data[i] = s.data[i] === STUFF.flat ? STUFF.cloudlit : STUFF.cloud
 }
 
-/** `x`: where the front of the wall stands; `wire`: the end of what it sucks in. */
-export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V3, ahead?: number, narrow = false) {
+/** In the hairpins one sees it whole: it has the end of the telephone line between its lips and sucks it in as one does spaghetti. 0 to 1. */
+const sucks = (r: Trip): number => (r.phase !== 'drive' || r.chase ? 0 : ease((r.way - FROM.climb - 66) / 18) * (1 - ease((r.way - FROM.nothing + 20) / 20)))
+/** The poles hop towards it on their line, one after the other, each as high as its face, fall over and go in: pop. What comes back is the end that is in
+ * its mouth already. */
+function spaghetti(s: Sink, mouth: V3, u: number, t: number): V3 {
+  const every = 1.25, apart = 18, tops: V3[] = []
+  for (let i = 0; i < 6; i++) {
+    // From the right of the picture, where the streamer's face leaves room above it.
+    const go = i - ((t / every) % 1), far = Math.max(0, go * apart + 5), near = 1 - clamp((far - 5) / 15), hop = Math.abs(Math.sin((far / apart) * Math.PI * 2)) * 7 * (1 - near)
+    // They hop along on the edge of the cliff: from the road one sees them down to their feet.
+    const high = 25 * (1 - 0.74 * near) * u, foot: V3 = [mouth[0] + 5 + 17 * (1 - near) + far * 0.12, mix(8.5, mouth[1] - high * 0.2, near) + hop, mouth[2] - far]
+    const f = turned(foot, 0.5, -(0.24 * Math.sin((far / apart) * Math.PI * 2) + 1.25 * near), 0), k = high / 9.5
+    pole(s, { o: f.o, x: mul(f.x, k * 1.6), y: mul(f.y, k), z: mul(f.z, k * 1.6) }, 9.5)
+    tops.push(atIn(f, [0, high * 0.98, 0]))
+  }
+  for (const [i, p] of tops.entries()) {
+    const q = tops[i + 1]
+    // It hangs through, and a wave runs along it to the mouth.
+    if (q) wire(s, hang(p, q, 3.4, 14).map((v, j): V3 => [v[0], v[1] + Math.sin(j * 1.1 + t * 11) * 0.7 * Math.sin((j / 14) * Math.PI), v[2]]), 0.5 * u)
+  }
+  return tops[0]!
+}
+
+/** `x`: where the front of the wall stands. */
+export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, ahead?: number, narrow = false) {
   // The bug stormAhead: it stands on the road before them and looks this way.
   if (ahead !== undefined) {
     const from = s.n
@@ -30,9 +55,10 @@ export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V
     return asCloud(s, from)
   }
   const from = s.n, z = faceAt(r, me, narrow) + awayOf(r, tick) * 74, t = tick / 60
-  const pose: Pose = { ...mood(r, tick), time: t, chase: 0.5 + 0.5 * Math.sin(t * 0.9), target: [me[0], me[1] + 5, me[2]], wire, flash: flash(tick) }
   // It ducks to look under the canopy; at the canyon it stands up.
-  const lift = r.phase === 'wait' ? -7 * ease((tick - r.since) / 60 - 0.4) : r.jump ? 9 : 0
+  const eats = sucks(r), chase = 0.5 + 0.5 * Math.sin(t * 0.9), lift = r.phase === 'wait' ? -7 * ease((tick - r.since) / 60 - 0.4) : r.jump ? 9 : eats * 10
+  const line = eats > 0 ? spaghetti(s, [x - 6, 10.3 + chase * 2 + lift, z], eats, t) : undefined
+  const pose: Pose = { ...mood(r, tick), time: t, chase, target: [me[0], me[1] + 5, me[2]], wire: line, suck: eats * (0.72 + 0.12 * Math.sin(t * 10)), flash: flash(tick) }
   stormWall(s, turned([x - 24, -2 + lift, z], 0), pose)
   // Beyond the last bank its two arms come round one.
   for (const k of [-1, 1]) for (let i = 0; i < 6; i++) {

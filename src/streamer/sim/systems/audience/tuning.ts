@@ -1,3 +1,5 @@
+import type { MomentKind } from './types'
+
 /** Every number the audience runs on. Starting values; the balance bot tunes them. */
 export const AUDIENCE = {
   // ---- interest (stream.md 5): target = 100 (1 - e^(-S / sScale)); interest moves toward it with a 12 s lag ----
@@ -177,6 +179,14 @@ export const AUDIENCE = {
   twoTrackFullBump: 3, // "HOW"
 
   // ---- moments (stream.md 6) ----
+  /**
+   * The clip of the day is the moment of the greatest size and this, the later of two alike: what happened to him before what
+   * arrived. A guest at the door had beaten the mouse being deleted (2026-12-29).
+   */
+  clip: {
+    ...{ jackpot: 4, victory: 3, defeat: 3, legendary: 2, oneshot: 1, wow: 2, goal: 1, gag: 1, fall: 1, trick: 1, crash: 1 },
+    ...{ tier: -2, tierUp: -2, firstLook: -2, guests: -2, filed: -1, itsBack: -1 },
+  } as Partial<Record<MomentKind, number>>,
   reactSec: 2.5,
   missedSize: 3, // moments this big cost interest unanswered
   missedCost: 1.5,

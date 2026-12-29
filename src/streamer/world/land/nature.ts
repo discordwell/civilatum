@@ -27,7 +27,7 @@ const kinds = (x: number, z: number): readonly Tree[] => {
 /** Kept free: the toys by the road and the folders, and the air under the slide from the Heap to the plate. */
 const FREE: readonly (readonly [x: number, z: number, r: number])[] = [
   [0, 181, 13], [-161, 82, 13], [-142, -112, 13], [0, -181, 13], [142, -112, 13], [161, 82, 13], [3, 163, 9], [-162, 54, 13], [-168, 25, 10], [-82, -156, 16],
-  [32, -180, 14], [86, -153, 14], [170, 18, 19], [138, 111, 8], [97, 158, 9], [62, 150, 11], [38, 186, 13], [12, 97, 14], [-12, 80, 20],
+  [32, -180, 14], [86, -153, 14], [170, 18, 19], [138, 111, 8], [97, 158, 9], [62, 150, 11], [38, 186, 13], [-147.6, -59, 8], [12, 97, 14], [-12, 80, 20],
   // The race flags and the cones (flags.ts), and the air before them for whoever looks there from the plate.
   [132, 63, 17], [149, 95, 7], [163, 66, 7], [CONES.x, CONES.z, 9],
 ]
@@ -43,9 +43,10 @@ const WOODS: readonly (readonly [x: number, z: number, wide: number, n: number])
   [150, 246, 26, 18], [176, 236, 18, 9], [-122, 228, 24, 14], [118, -236, 19, 14], [-118, -238, 19, 13], [246, -30, 24, 17], [-250, -26, 22, 12], [-228, -44, 14, 6],
 ]
 
-/** Trees somebody's eye would stand in, where one stops to look, cuts across from BUS to the ring, or comes from the rally's folder: middle and radius. The dice fall for them all the same, or all the others
+/** Trees somebody's eye would stand in, where one stops to look, cuts across from BUS to the ring, or rolls along the ring's inner side: middle and radius. The dice fall for them all the same, or all the others
  * would stand somewhere else. */
-const FELLED: readonly (readonly [x: number, z: number, r: number])[] = [[-144.2, 65.8, 3.4], [-14.7, 156.3, 2], [126.6, 85.1, 2]]
+const FELLED: readonly (readonly [x: number, z: number, r: number])[] = [[-144.2, 65.8, 3.4], [-14.7, 156.3, 2], [126.6, 85.1, 2], [-147.9, -46.6, 2],
+  [-89.6, 137.7, 2], [41.3, 150.1, 2]]
 
 export function* grow(site: Site): Generator<void, void, void> {
   strokes(site)

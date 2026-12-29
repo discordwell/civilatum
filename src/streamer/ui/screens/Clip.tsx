@@ -1,6 +1,6 @@
 // The clip of the day, where the stream was, playing over and over. The big scenes play again as they were: a big win, a
-// match won or lost, a crash, ONESHOT. Anything else is a slow move over the still picture of the game it came from. With
-// no clip there is your face, which did nothing all day.
+// match won or lost, a crash, ONESHOT. Of a game it is what viewers saw (ui/footage.ts), over and over; without that, after a
+// reload, a slow move over the game's still picture. With no clip there is your face, which did nothing all day.
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CRASHES } from '../../content/coding'
@@ -14,6 +14,7 @@ import type { GameState } from '../../sim/types'
 import { useGrid } from '../desk/grid'
 import { stillOf } from '../desk/stills'
 import { headBox } from '../desk/stream'
+import { EVERY, footage } from '../footage'
 import type { Box } from '../desk/stream'
 import { YouFace } from '../senses/YouFace'
 import { Crash } from '../windows/terminal/scenes/Crash'
@@ -48,6 +49,45 @@ function Again({ now, draw }: { now: () => number; draw: (sec: number) => ReactN
     return () => window.clearInterval(id)
   }, [now])
   return draw(sec)
+}
+
+/** The last picture stands a moment before it begins again, as clips do. */
+const STANDS = 700
+const reelSec = (pics: readonly ImageBitmap[]): number => (pics.length * EVERY + STANDS) / 1000
+const reelOf = (s: GameState) => {
+  const { clip } = s.audience.today
+  return clip?.source && footage(s.clock.day, clip.sec)
+}
+/** How long the clip takes once round. */
+export const clipSec = (s: GameState): number => {
+  const pics = reelOf(s)
+  return pics ? reelSec(pics) : CLIP_SEC
+}
+
+/** What viewers saw. */
+function Reel({ pics }: { pics: readonly ImageBitmap[] }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current!
+    const g = canvas.getContext('2d')
+    if (!g) return
+    canvas.width = pics[0]!.width
+    canvas.height = pics[0]!.height
+    const from = performance.now()
+    let was = -1
+    const show = (): void => {
+      const i = Math.min(pics.length - 1, Math.floor(((performance.now() - from) % (reelSec(pics) * 1000)) / EVERY))
+      if (i !== was) g.drawImage(pics[(was = i)]!, 0, 0, canvas.width, canvas.height)
+    }
+    show()
+    if (reduced()) return
+    let raf = requestAnimationFrame(function frame() {
+      show()
+      raf = requestAnimationFrame(frame)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [pics])
+  return <canvas ref={ref} />
 }
 
 /** A match's ending, as Deadwatch drew it. */
@@ -120,6 +160,13 @@ export function ClipPicture({ s }: { s: GameState }) {
       </div>
     )
   if (!clip) return <YouFace className="sm-clip" mood="bored" label="You, all day" />
-  const pic = stillOf(gameOf(s, clip.kind), s, 'big')
+  const pics = reelOf(s)
+  if (pics)
+    return (
+      <div className="sm-clip reel">
+        <Reel pics={pics} />
+      </div>
+    )
+  const pic = stillOf(gameOf(s, clip.kind), s, 'big', clip.tier)
   return <div className="sm-clip">{pic && <img src={pic} alt="" />}</div>
 }

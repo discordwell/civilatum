@@ -2,6 +2,7 @@
 // draw the same one at their own size. It is whole at any: its words step down until they are.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { ALLOWED_BY_ID, ALLOWED_LETTER } from '../../../content/allowed'
 import { INBOX_TEXT } from '../../../content/mail'
 import { MAIL_TEXT } from '../../../content/screens'
 import { INBOX, replyOf, timeLeft } from '../../../sim/systems/inbox'
@@ -70,15 +71,37 @@ function Words({ m, cover }: { m: Mail; cover: Cover | null }) {
       <h2>{d.paper === 'cutout' ? <CutOut text={subject} /> : subject}</h2>
       {fill(d.body, m)
         .split('\n\n')
+        .filter(Boolean)
         .map((p, i) => (
           <p key={i}>{p}</p>
         ))}
+      {m.did && <Did did={m.did} />}
       {d.quote && (
         <blockquote>
           {INBOX_TEXT.quoteBy} {d.quote}
         </blockquote>
       )}
     </div>
+  )
+}
+
+/** What Claude allowed himself yesterday, each ticked off, and what came of it. */
+function Did({ did }: { did: NonNullable<Mail['did']> }) {
+  const { one, more } = ALLOWED_LETTER.rest
+  return (
+    <ul className="did">
+      {did.ids.map((id) => {
+        const x = ALLOWED_BY_ID[id]
+        return (
+          x && (
+            <li key={id}>
+              <b>{x.says}</b> <span>{x.came}</span>
+            </li>
+          )
+        )
+      })}
+      {did.more > 0 && <li className="rest">{did.more === 1 ? one : more.replace('{n}', String(did.more))}</li>}
+    </ul>
   )
 }
 

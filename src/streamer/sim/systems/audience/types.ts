@@ -1,6 +1,6 @@
 // The audience: chat's interest, the viewers it brings and the fans who come back tomorrow (SPEC section 4, from
 // stream.md sections 1 to 6 and economy.md's viewers and fans).
-import type { Moment as DriveMoment } from '../../../builds'
+import type { Moment as DriveMoment, Tier } from '../../../builds'
 import type { MomentKind as AgentMoment } from '../../../content/coding'
 import type { MomentKind as DeadwatchMoment } from '../../../deadwatch/report'
 import type { Slot } from '../../../gacha/types'
@@ -106,6 +106,8 @@ export interface Clip {
   expr: Expr
   source?: Source
   about?: string
+  tier?: Tier // of a playtest: the build that was played
+  worth?: number // as the clip of the day (tuning.ts clip)
 }
 
 export interface AudienceDay {

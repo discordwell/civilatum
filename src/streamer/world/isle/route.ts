@@ -31,15 +31,17 @@ export function netOf(w: World): Net {
     // From the plate to the beach it is as far to the left as to the right: then by the singing road.
     return far(a, b) * (r < INNER ? 3 : r < 180 && x > 0 ? 1.03 : 1)
   }
+  // Somebody has built something on a road (the porch between the two sheds of the wooden town): there one goes as the autopilot does.
+  const blocked = (a: V3, b: V3): boolean => w.solid.ray([a[0], a[1] + 0.9, a[2]], [b[0], b[1] + 0.9, b[2]]) !== null
   for (const road of roads) {
     const first = at.length
-    const k = tours.includes(road.id) ? 1.5 : 1
+    const tour = tours.includes(road.id)
     for (const p of road.points) {
       const i = at.length
       for (let cx = -1; cx <= 1; cx++) for (let cz = -1; cz <= 1; cz++)
         for (const j of cells.get(key(p[0] + cx * CELL, p[2] + cz * CELL)) ?? [])
           if (j < first && far(at[j], p) < MEET) links.push([i, j, cost(at[j], p)])
-      if (i > first) links.push([i, i - 1, cost(at[i - 1], p) * k])
+      if (i > first) links.push([i, i - 1, cost(at[i - 1], p) * (tour ? 1.5 : blocked(at[i - 1], p) ? 9 : 1)])
       at.push(p)
     }
     for (let i = first; i < at.length; i++) {

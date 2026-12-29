@@ -66,6 +66,15 @@ function BadgeIcon({ badge, hue }: { badge: Badge; hue: string }) {
           <path d="M3.4 5.2h5.2" stroke="#fff" strokeWidth="0.9" opacity="0.7" />
         </svg>
       )
+    case 'claude':
+      return (
+        <svg className="sm-chat-badge" viewBox="0 0 12 12" aria-label="Claude" shapeRendering="crispEdges">
+          <path d="M1 3h10v6H1Z" fill="#d77d5c" />
+          <path d="M0 5h1v2H0ZM11 5h1v2h-1ZM2 9h1v2H2ZM4 9h1v2H4ZM7 9h1v2H7ZM9 9h1v2H9Z" fill="#a9553b" />
+          <path d="M3 4h1v2H3ZM8 4h1v2H8Z" fill="#1d1210" />
+          <path d="M1 2h10v1H1ZM3 0h6v2H3Z" fill="#fff" />
+        </svg>
+      )
     case 'mod':
       return (
         <svg className="sm-chat-badge" viewBox="0 0 12 12" aria-label="moderator">
@@ -163,7 +172,7 @@ export const Line = memo(function Line({ line, seed, held = false }: { line: Cha
       {letter && <Stamp d={letter} />}
       {line.badge && <BadgeIcon badge={line.badge} hue={hue} />}
       {line.paint === 'guest' && <span className="sm-chat-guest">Guest</span>}
-      <b className="u" style={line.paint === 'rainbow' ? undefined : { color: hue }}>
+      <b className="u" style={line.paint === 'rainbow' ? undefined : { color: line.badge === 'claude' ? '#f09a74' : hue }}>
         {fillChannel(line.from, channel) /* a handle made of the channel's, {chtag}watcher_2019 */}
       </b>
       <span className="colon">: </span>

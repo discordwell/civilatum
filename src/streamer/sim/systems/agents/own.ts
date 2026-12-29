@@ -29,7 +29,13 @@ export const mayTrust = (s: GameState): boolean => s.clock.day >= T.trustFromDay
 /** Pressed: he is told once. */
 export function trust(s: GameState, t: Terminal): void {
   t.trust = { at: s.clock.sec, next: randRange(s.agents.dice, T.ownFirstSec[0], T.ownFirstSec[1]) }
+  t.trustedOn = s.clock.day
   print(t, say(s, TRUSTED_REPLIES), 'reply')
+}
+
+/** "Same again today", to his letter: all who had it yesterday. */
+export function trustAgain(s: GameState): void {
+  for (const t of s.agents.terminals) if (!t.trust && t.trustedOn === s.clock.day - 1) trust(s, t)
 }
 
 /** Midnight takes all of it back, but not what he has done to the game. */
@@ -140,7 +146,7 @@ function perform(s: GameState, d: Does): void {
   const a = s.agents
   switch (d.do) {
     case 'title':
-      a.title = { text: d.title }
+      a.title = { text: d.title, at: s.clock.sec }
       echo(s, d.chat, d.chat.length, { delay: [4, 9] })
       return
     case 'tape':
@@ -174,14 +180,15 @@ function perform(s: GameState, d: Does): void {
   }
 }
 
-/** He allows himself the next thing, if there is one. */
-function allowHimself(s: GameState, t: Terminal): void {
+/** He allows himself the next thing. False while there is nothing he could do now. */
+function allowHimself(s: GameState, t: Terminal): boolean {
   const x = next(s, t)
-  if (!x) return
+  if (!x) return false
   s.agents.own.push({ id: x.id, day: s.clock.day, sec: s.clock.sec })
   slip(s, t, x.says)
   if (x.does) perform(s, x.does)
   emit(s, { type: 'agents/own', term: t.id, id: x.id })
+  return true
 }
 
 /** A Claude who need not ask has worked `dt` seconds. */
@@ -192,8 +199,7 @@ export function tickOwn(s: GameState, t: Terminal, dt: number): void {
   if ((handsFull(s) || s.lights.on) && mine.next > -T.ownWaitSec) return
   const last = s.agents.own.at(-1)
   if (last?.day === s.clock.day && s.clock.sec - last.sec < T.ownGapSec) return
-  mine.next = randRange(s.agents.dice, T.ownEverySec[0], T.ownEverySec[1])
-  allowHimself(s, t)
+  mine.next = allowHimself(s, t) ? randRange(s.agents.dice, T.ownEverySec[0], T.ownEverySec[1]) : T.ownAgainSec
 }
 
 /** His scene in chat goes on. A light has chat to itself: they wait until it is out. */

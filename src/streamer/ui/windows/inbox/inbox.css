@@ -255,6 +255,65 @@
 .sm-sheet.page {
   mask: radial-gradient(circle at calc(var(--margin) * 0.45) 50%, transparent 5px, #000 5.5px) 0 0 / 100% 33.4%;
 }
+/* What Claude has ticked off: squared paper, a deed a row, and beside it what came of it. */
+.sm-sheet.list,
+.edge.list,
+.under.list {
+  background:
+    linear-gradient(rgba(120, 170, 200, 0.2) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, rgba(120, 170, 200, 0.2) 1px, transparent 1px) 0 0 / 12px 12px,
+    #fdfdf8;
+}
+.sm-sheet .did {
+  display: grid;
+  gap: 0.12em 0;
+  margin: 0.15em 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sm-sheet .did li {
+  display: grid;
+  grid-template-columns: 1.55em minmax(0, 0.92fr) minmax(0, 1fr);
+  align-items: baseline;
+  line-height: 1.3;
+}
+.sm-sheet .did li::before {
+  content: '☑';
+  color: #1f8f60;
+}
+.sm-sheet .did li.rest::before {
+  content: none;
+}
+.sm-sheet .did b {
+  font-weight: 750;
+}
+.sm-sheet .did span {
+  padding-left: 0.8em;
+  color: #a8431f;
+  font-weight: 600;
+}
+.sm-sheet .did .rest {
+  grid-column: 2 / -1;
+  padding-left: 1.55em;
+  display: block;
+  color: #56666a;
+}
+.sm-sheet .words:is([data-step='3'], [data-step='4'], [data-step='5'], [data-step='6']) > .did {
+  display: grid;
+}
+/* In a narrow one what came of it stands under the deed. */
+.sm-sheet.list .words {
+  container-type: inline-size;
+}
+@container (max-width: 30em) {
+  .sm-sheet .did li {
+    grid-template-columns: 1.55em minmax(0, 1fr);
+  }
+  .sm-sheet .did span {
+    grid-column: 2;
+    padding-left: 0;
+  }
+}
 /* A machine's: printer paper, with the holes that pull it along. */
 .sm-sheet.print,
 .edge.print,

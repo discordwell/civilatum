@@ -24,7 +24,7 @@ const TREE: LooseKind = {
 const tyres: Prop = { id: 'ring tyres', floor: 'rubber', solid: true, draw: (s) => tyreStack(s) }
 
 /** Kept free: what is there already, from and to. */
-const TAKEN = [[0, 105], [180, 262], [286, 316], [372, 396], [436, 476], [526, 590], [606, 652], [684, 710], [812, 850], [878, 940], [970, 1080]] as const
+const TAKEN = [[0, 105], [180, 316], [322, 346], [372, 396], [436, 476], [526, 590], [606, 652], [684, 710], [812, 850], [878, 940], [970, 1080]] as const
 
 export function small(site: Site): void {
   // Beside her and not behind her: she has a bubble over her head.

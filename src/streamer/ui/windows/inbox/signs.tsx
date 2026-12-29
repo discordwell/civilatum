@@ -42,6 +42,25 @@ const TERMINAL: Sign = {
   ground: '#bcdcff',
   art: [r(5, 8, 30, 24, '#14304a', 3.5), l('M11 15l5 5-5 5', '#8fc8ff', 2.8), r(19, 23.5, 10, 2.8, '#8fc8ff', 1.4)],
 }
+/** He sat for it himself. */
+const CLAUDE: Sign = {
+  ground: '#ffe2b8',
+  art: [
+    r(6, 14, 28, 17, '#d77d5c'),
+    r(6, 14, 28, 2.4, '#eda183'),
+    ...[8, 13, 23, 28].map((x) => r(x, 31, 4, 5, '#a9553b')),
+    r(2, 22, 5, 5, '#eda183'),
+    r(33, 22, 5, 5, '#eda183'),
+    r(11.5, 18, 3.4, 6, INK),
+    r(25, 18, 3.4, 6, INK),
+    r(11.5, 18, 1.6, 2, '#fff1d6'),
+    r(25, 18, 1.6, 2, '#fff1d6'),
+    r(17, 27, 6, 1.4, INK),
+    r(4.5, 12, 31, 2.6, '#a9b9bd'),
+    p('M9 12.4a11 9 0 0 1 22 0Z', '#fff'),
+    r(17.8, 2.6, 4.4, 9.6, '#e3ebec'),
+  ],
+}
 const receipt = (sum: string, tilt?: string): ReactElement[] => [
   <g key="receipt" transform={tilt}>
     {[
@@ -161,7 +180,7 @@ const SIGNS: Record<string, Sign> = {
     art: [r(9.5, 10, 21, 26, '#fffdf4', 5), r(8, 5.5, 24, 5.5, '#b97a1a', 2), c(15, 31, 3.6, '#ffb52e'), c(22, 32, 3.6, '#e89a1c'), c(26, 27, 3.6, '#ffb52e'), c(18.5, 25.5, 3.6, '#e89a1c'), r(16, 7, 8, 2, '#5a3a00', 1)],
   },
   // ---------- the machines ----------
-  Claude: TERMINAL,
+  Claude: CLAUDE,
   'Claude (terminal 1)': TERMINAL,
   OpenAI: {
     ground: '#cfe0d6',

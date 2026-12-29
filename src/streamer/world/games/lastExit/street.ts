@@ -11,7 +11,7 @@ import { board, CHALK, INK, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop, type Site } from '../../types'
 import { lumps } from './odd'
 import { hendersons } from './others'
-import { asphalt, bridge, kerbs, lines, rails, strip } from './road'
+import { asphalt, bridge, guides, kerbs, lines, rails, strip } from './road'
 import { at as wayAt, beside, FROM, GAP, LONG } from './way'
 
 const start = wayAt(0)
@@ -145,8 +145,9 @@ export const street: Place = {
     const drives = HOUSES.map(([w, side]) => [w + 11 * side, side] as const)
     site.draw(lines, { seen: 260 })
     site.draw((s) => kerbs(s, drives), { solid: true, seen: 260 })
-    site.draw(bridge, { solid: true, seen: 500 })
-    site.draw(rails, { solid: true, seen: 400 })
+    site.draw(bridge, { seen: 500 })
+    site.draw(rails, { seen: 400 })
+    site.draw(guides, { solid: 'only', airy: true, floor: 'metal' })
     site.draw((s) => { for (const [w, side] of drives) strip(s, w - 2.4, w + 2.4, side * 5, side * 17.2, 0.04, hex(0xcfc3c4), 0) }, { seen: 260 })
     yield
     HOUSES.forEach(([w, side, off, paint], i) => lawn(site, w, side, off, paint, i))
@@ -193,7 +194,7 @@ export const street: Place = {
       const face = at(big, [(GANTRY.out - 0.03) * k, GANTRY.y * k, 0], -Math.PI / 2)
       // On its back, for whoever comes home.
       write(s, at(big, [0.4 * k, GANTRY.y * k + 0.2, 0], Math.PI / 2), 'HOME', { high: 3.4, wide: 15, lines: 1, colour: INK, seed: 6 })
-      write(s, at(face, [0, 0.35, 0]), 'LAST EXIT', { high: 2.75, wide: 16.4, lines: 1, colour: CHALK, seed: 4, fat: 0.62 })
+      write(s, at(face, [0, 0.35, 0]), 'LAST EXIT', { high: 2.75, wide: 16.4, lines: 1, colour: LAMP, stuff: STUFF.flat, seed: 4, fat: 0.62 })
     }, { seen: 600 })
     site.draw((s) => gantrySolid(s, up), { solid: 'only' })
     site.actor(hendersons)

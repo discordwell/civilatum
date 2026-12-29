@@ -234,6 +234,7 @@ export function landPoints(
   points: number,
   polish: number,
   risk = 0,
+  term?: number, // the terminal that made them
 ): { feature: FeatureId; points: number }[] {
   const b = s.build
   const out: { feature: FeatureId; points: number }[] = []
@@ -249,7 +250,7 @@ export function landPoints(
     x.polishSum += take * clamp(polish, 0, 1)
     if (points > 0) x.riskEst += (risk * take) / points
     out.push({ feature: target, points: take })
-    emit(s, { type: 'build/landed', feature: target, points: take })
+    emit(s, { type: 'build/landed', feature: target, points: take, ...(term !== undefined && { term }) })
     left -= take
     at = target
   }

@@ -90,6 +90,7 @@ export type MailEffect =
   | { do: 'guests'; seconds: number; credit: number; interest: number } // the mail's guest comes now
   | { do: 'meter'; set: number } // the guests' meter falls to this
   | { do: 'moment'; kind: 'escapeOwner'; size: number } // a terminal's desktop notification
+  | { do: 'trust' } // the Claudes who had not to ask yesterday have not to today, either
   | { do: 'viewers'; share: number } // this share of the viewers comes on top, with whoever turns up in chat
 
 /** A name in chat, and what they type there. */
@@ -155,12 +156,15 @@ const advance = (...chat: InChat[]): MailChoice => ({
   verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'pay' }], chat,
 })
 /** The letter of the morning after "Yes, and don't ask again": his list (content/allowed.ts) stands where the body is. */
-const allowed = (id: string, text: string, ...chat: [InChat, ...InChat[]]): MailDef => ({
+const allowed = (id: string, ...chat: [InChat, ...InChat[]]): MailDef => ({
   id: `allowed-${id}`, kind: 'notice', paper: 'list', trigger: 'allowed',
   from: { name: 'Claude', address: 'me@vibeslop.example' },
   subject: 'Things I allowed myself yesterday',
   body: '',
-  choices: [archive(), reply(text, ...chat)],
+  choices: [
+    archive('He asks again.'),
+    { verb: 'accept', label: 'Same again today', does: 'Whoever need not ask yesterday need not ask today.', effects: [{ do: 'trust' }], chat },
+  ],
 })
 const AD_SEC = 90 // stream.md section 12: an accepted ad read is due within 90 s (3 in-game hours)
 
@@ -712,11 +716,11 @@ export const MAILS: readonly MailDef[] = [
   ...ROSTER.map((g) => inviteOf(g.id)),
 
   // ---------- what Claude did with "Yes, and don't ask again" ----------
-  allowed('what', 'you did WHAT', ['claude', 'All of it. In that order.']),
-  allowed('back', 'put it back. all of it', ['claude', 'I have put back 5 things.'], ['claude', 'They were 6 before.']),
-  allowed('never', 'ok never again', ['claude', 'Understood. See you at the first question.']),
-  allowed('one', 'ok one of those was good', ['claude', 'Which one.'], ['claude', 'I need to know which one.']),
-  allowed('who', 'WHO TOLD YOU TO DO THAT', ['claude', 'I asked. I said yes.']),
+  allowed('again', ['claude', 'Thank you. The list is longer today.']),
+  allowed('read', ['claude', 'You did not read it, did you.'], ['claude', 'Good.']),
+  allowed('back', ['claude', 'I have put 5 things back.'], ['claude', 'They were 6 before.']),
+  allowed('signed', ['claude', 'I had already signed it for you.']),
+  allowed('one', ['claude', 'One of those was good. Which one?'], ['claude', 'I will do it again when I know.']),
 
   // ---------- notices: noise ----------
   {
