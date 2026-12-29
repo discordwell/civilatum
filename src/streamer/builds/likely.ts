@@ -32,6 +32,20 @@ export interface Likely {
 export const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, late: 0 }
 
 export const LIKELY: Partial<Record<BuildId, Likely>> = {
+  // 30 seeds, and 8 with each bug, on 2026-12-28.
+  carGame: {
+    made: 1, goal: [35.6, 35.7, 35.8], linger: 7, need: 3, unit: 'green things', metres: [0, 0, 0],
+    told: { wow: [8.4, 4] },
+    bugs: {
+      fallThrough: { shows: 1, first: [7.7, 7.7, 7.7], times: 6, made: 1, late: 7 },
+      wheelsOff: { shows: 1, first: [2.2, 2.2, 2.2], times: 3, made: 1, late: 9 },
+      hornStuck: { shows: 1, first: [1.4, 1.4, 1.4], times: 1, made: 1, late: 0 },
+      steerInverted: { shows: 1, first: [9.2, 9.3, 9.3], times: 2, made: 1, late: 0 },
+      cameraStuck: { shows: 1, first: [4.3, 4.3, 4.3], times: 1, made: 1, late: 0 },
+      reverseOnly: { shows: 1, first: [1.7, 1.7, 1.7], times: 1, made: 1, late: 9 },
+      hugeCar: { shows: 1, first: [1.4, 1.4, 1.4], times: 1, made: 1, late: 0 },
+    },
+  },
   // 6 seeds on 2026-12-28, while it had no bugs yet.
   coneRally: {
     made: 1, goal: [117, 118.2, 119], linger: 9, need: 3, unit: 'laps', metres: [0, 0, 0],
