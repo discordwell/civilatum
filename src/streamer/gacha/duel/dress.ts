@@ -1,6 +1,6 @@
 // What Gamblor has on over his face at the moment, moving: sunglasses on their way down or up, how far he has turned
 // round, how much he sweats, and who he says he is since he was closed. host.ts draws his face and asks for this over it.
-import { shop, wear } from './opus'
+import { shop, wear } from './draw'
 import { coverOf } from './tell'
 import type { Shown } from './tell'
 

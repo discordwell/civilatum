@@ -175,8 +175,8 @@ export function glint(o: Out, t: number): void {
 
 /** He turns on his heel. */
 export function turns(o: Out, t: number): void {
-  noise(o, { t, a: 0.08, d: 0.14, peak: 0.07, bp: 500, bpTo: 1500, q: 1.4 })
-  tone(o, { t: t + 0.04, f: 1500, to: 1950, glide: 0.09, d: 0.1, a: 0.02, peak: 0.02 })
+  noise(o, { t, a: 0.08, d: 0.14, peak: 0.26, bp: 500, bpTo: 1500, q: 1.4 })
+  tone(o, { t: t + 0.04, f: 1500, to: 1950, glide: 0.09, d: 0.1, a: 0.02, peak: 0.05 })
 }
 
 /** His heart, at seven and more: two dull beats. */
@@ -189,14 +189,14 @@ export function shutter(o: Out, t: number, fall: number): void {
   // Every slat rattles past the box, faster and faster.
   for (let i = 0; i < 22; i++) {
     const at = t + fall * Math.sqrt(i / 22)
-    noise(o, { t: at, d: 0.03, peak: 0.1 + 0.006 * i, bp: 1700 + (i % 3) * 420, q: 2.4, pan: (i % 2) * 0.3 - 0.15 })
+    noise(o, { t: at, d: 0.03, peak: 0.07 + 0.004 * i, bp: 1700 + (i % 3) * 420, q: 2.4, pan: (i % 2) * 0.3 - 0.15 })
     tone(o, { t: at, f: 320 + (i % 4) * 47, type: 'square', d: 0.025, a: 0.001, peak: 0.04, bp: 1400, q: 1.5 })
   }
   const hit = t + fall
-  noise(o, { t: hit, d: 0.5, peak: 0.42, lp: 3800, send: 0.4 })
-  noise(o, { t: hit, d: 0.12, peak: 0.3, bp: 2300, q: 0.8 })
-  tone(o, { t: hit, f: 104, to: 34, glide: 0.3, d: 0.6, a: 0.002, peak: 0.5 })
-  for (const [f, d] of [[211, 0.9], [347, 0.7], [523, 0.55], [811, 0.4]] as const) bell(o, { t: hit, f, ratio: 1.41, index: 3, d, peak: 0.07, send: 0.3 })
+  noise(o, { t: hit, d: 0.5, peak: 0.2, lp: 3800, send: 0.4 })
+  noise(o, { t: hit, d: 0.12, peak: 0.16, bp: 2300, q: 0.8 })
+  tone(o, { t: hit, f: 104, to: 34, glide: 0.3, d: 0.6, a: 0.002, peak: 0.21 })
+  for (const [f, d] of [[211, 0.9], [347, 0.7], [523, 0.55], [811, 0.4]] as const) bell(o, { t: hit, f, ratio: 1.41, index: 3, d, peak: 0.045, send: 0.3 })
   for (let i = 0; i < 9; i++) noise(o, { t: hit + 0.12 + i * 0.05, d: 0.03, peak: 0.1 * (1 - i / 9), bp: 1900 + i * 90, q: 3 })
 }
 

@@ -5,13 +5,12 @@
 // money=<dollars> (default 20000), bet=<dollars> (default 100), mute=1, win=legendary|jackpot (a big win a second after
 // loading), at=<sec> (with win: that second of it, held still), run=<n> (so many called right in a row), closed=<n> (how
 // often he has been closed). Keys while the board has focus: ← and → call a ball, Space spins, X spins ×10, A switches
-// auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot and `spin(count)`.
+// auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot, `spin(count)` and `call(right)`.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAudio } from './audio'
 import { BIG_WIN_SEC, bigWinOf, earnsShow, isBig, showOn } from './bigwin'
 import type { BigSlot, BigWin } from './bigwin'
 import { CLOSING } from './duel/times'
-import { guiseOf } from './duel/dress'
 import { autoDue, createMachine, dropRate, land, rig, spin } from './engine'
 import { SLOT_LOOK } from './draw'
 import { GachaView } from './GachaView'
@@ -167,6 +166,8 @@ export default function GachaPart() {
     const w = window as unknown as { gacha?: unknown }
     w.gacha = {
       spin: (count: SpinCount = 1) => trySpinRef.current(count),
+      /** Calls the next ball right, or wrong. */
+      call: (right = true) => trySpinRef.current(1, (right ? machine.current.tell.side : -machine.current.tell.side) as Side),
       snapshot: () => ({
         wallet: wallet.current,
         ...tally.current,
@@ -202,7 +203,7 @@ export default function GachaPart() {
             tell: machine.current.tell,
             ball: machine.current.nextId,
             run: duel.current.run,
-            guise: guiseOf(duel.current.closed),
+            closed: duel.current.closed,
             closedAt: duel.current.closedAt,
             open: !shut() && !drops.some((d) => d.call),
           }}

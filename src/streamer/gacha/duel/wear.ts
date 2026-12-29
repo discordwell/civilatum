@@ -13,7 +13,7 @@ export interface Wear {
    */
   shades(c: CanvasRenderingContext2D, o: { on: number; glint: Way; flash: number; t: number }): void
   /**
-   * He has turned his back: all of him from behind, and his two gloved hands behind it. One of them points to the side
+   * He has turned his back: what is on it, over the bare ball, and his two gloved hands behind it. One of them points to the side
    * `point`, `out` 0 to 1 of the way there; `crossed`: the fingers of the hand that points are crossed.
    */
   back(c: CanvasRenderingContext2D, o: { point: Way; out: number; crossed: boolean; t: number }): void

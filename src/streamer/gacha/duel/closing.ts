@@ -11,11 +11,16 @@ export function shutterDown(t: number): number {
   return t < CLOSING.rises ? 1 : 1 - clamp((t - CLOSING.rises) / (CLOSING.open - CLOSING.rises)) ** 1.6
 }
 
-/** Shutter and banner over the whole machine, `w` by `h` pixels. */
-export function paintClosing(c: CanvasRenderingContext2D, w: number, h: number, t: number, still: boolean): void {
-  if (t >= CLOSING.open - 0.1 && t < CLOSING.banner) {
-    const on = clamp((t - CLOSING.open + 0.1) / 0.6) * clamp((CLOSING.banner - t) / 0.4)
-    wearShop.banner(c, { w, h, on, t: still ? 0 : t })
+/** Shutter and banner over the whole machine, `w` by `h` pixels; the banner hangs at `hang`. */
+export function paintClosing(c: CanvasRenderingContext2D, w: number, h: number, hang: number, t: number, still: boolean): void {
+  // The banner hangs under his chin, where one sees who is new, and its tape does not hold.
+  if (t >= CLOSING.rises && t < CLOSING.banner + 0.7) {
+    const falls = Math.max(0, t - CLOSING.banner)
+    c.save()
+    c.translate(0, hang + 1.8 * h * falls ** 2)
+    c.rotate(0.5 * falls ** 1.5)
+    wearShop.banner(c, { w, h, on: still ? 1 : clamp((t - CLOSING.open + 0.1) / 0.6), t: still ? 0 : t })
+    c.restore()
   }
   const down = shutterDown(t)
   if (down <= 0) return
