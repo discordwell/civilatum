@@ -662,7 +662,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
       text: '@{ch} can u read chat', keys: 'read reading yes hi', on: CARS,
       honest: ["I'm reading you right now. hi", 'HI'],
       bluff: ['I read everything', 'whats my name then'],
-      misheard: ['red? the car is red chat, yes', 'READ', 'the car is red chat, yes'],
+      misheard: ['red? I can do any colour. it costs $72 a second', 'READ', 'then no. it stays like this'],
     },
     {
       text: 'why is the car a box', keys: 'box car corners', on: ['carGame'],
