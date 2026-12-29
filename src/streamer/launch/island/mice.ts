@@ -4,6 +4,7 @@ import { pair, standing, type Pose } from '../../roll/pose'
 import { hatOf } from '../../world/hero/hats'
 import { mouse } from '../../world/hero/mouse'
 import type { State } from '../../world/types'
+import { COMES } from '../timing'
 import { at, over, place, round, shaken, sized, STILL } from './beats'
 
 // The few who come close, each the whole mouse that he is, with a hat of his own: the first of all lands beside him, one uses
@@ -42,36 +43,33 @@ function rider(sink: Sink, s: State, o: V3, yaw: number, lean: number, roll: num
   whole(sink, s, { ...f, o: [o[0] + f.y[0] * 2, o[1] + f.y[1] * 2, o[2] + f.y[2] * 2] }, p, 1, hat)
 }
 
-/** Past the eye they fall: the second at which each is as high as the top, metres to the right and towards the eye, and his hat. */
-const PAST: readonly [t: number, x: number, z: number, hat: string][] = [
-  [3.72, 6.6, -2.2, 'duck'], [4.7, -4.2, -3, 'viking'], [5.62, 2.2, -6, 'party'], [6.1, 7.6, -3, 'crown'], [6.6, -6.4, -1, 'bowler'],
-  [6.95, 1.9, -4.6, 'sombrero'], [7.3, -3.1, 2.4, 'propeller'], [7.55, 7, -5, 'teapot'], [7.8, -5, 1.2, 'wedge'],
+/** Past the eye they fall, each at his second (timing.ts): metres to the right and towards the eye, and his hat. */
+const PAST: readonly [x: number, z: number, hat: string][] = [
+  [6.6, -2.2, 'duck'], [-4.2, -3, 'viking'], [2.2, -6, 'party'], [7.6, -3, 'crown'], [-6.4, -1, 'bowler'],
+  [1.9, -4.6, 'sombrero'], [-3.1, 2.4, 'propeller'], [7, -5, 'teapot'], [-5, 1.2, 'wedge'],
 ]
 const PACE = 25
 
 /** `greg`: his back, for the one who bounces off it. */
 export function mice(sink: Sink, s: State, t: number, greg: V3): void {
-  for (const [when, x, z, hat] of PAST) {
-    const since = t - when
+  for (const [i, [x, z, hat]] of PAST.entries()) {
+    const when = COMES.past[i]!, since = t - when
     if (since < -0.62 || since > 0.5) continue
     const a = round(when)
     rider(sink, s, place(a, x, z, -since * PACE - 2), -a + 0.5 * Math.sin(when * 9), 0.3 * Math.sin(when * 5 + since * 4), t * 5, falls(t + when), hat)
   }
   first(sink, s, t)
   // Off Greg's back, and on.
-  const jump = t - 5.25
+  const jump = t - COMES.greg
   if (jump > -0.7 && jump < 1.1) {
-    const a = round(5.25)
+    const a = round(COMES.greg)
     const o: V3 = jump < 0 ? [greg[0], greg[1] - jump * PACE, greg[2]] : place(a, 4.05 + 7 * jump, 0.3 + 2 * jump, greg[1] - place(a, 0, 0, 0)[1] + 11.5 * jump - 15 * jump * jump)
     rider(sink, s, o, -a + jump * 5, jump * 3, t * 6, falls(t), 'cuckoo', jump > 0 ? 1 - 0.4 * shaken(jump, 22, 9) : 1)
   }
 }
-/** When he bounces off Greg. */
-export const BOUNCE = 5.25
-
 /** The first of all: he lands beside him, is delighted, waves, and rolls off backwards. */
 function first(sink: Sink, s: State, t: number): void {
-  const down = 2.95, goes = 4.05
+  const down = COMES.first, goes = 4.05
   const since = t - down
   if (since < -0.7 || t > goes + 1.3) return
   const x0 = -2.05

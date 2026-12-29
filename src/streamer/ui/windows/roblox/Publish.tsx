@@ -8,6 +8,7 @@ import { carried } from '../../../sim/systems/build'
 import type { PaneId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import { faceOver, slots } from '../../desk/stream'
+import type { Cover } from '../camCover'
 import { pressPublish } from './publishing'
 
 /** The least room beside your face that a button this important takes. */
@@ -15,29 +16,38 @@ const LEAST_BESIDE = 280
 /** Out of the shoulders' way, and off the stream's edge. */
 const AIR = 24
 
-/** At the foot of the picture, as wide as your face lets it be: the mouse rides on top of it. Its size is --big. */
-function placeFor(s: GameState, pane: PaneId): CSSProperties {
+/** At the foot of the picture, as wide as your face lets it be: the mouse rides on top of it. `big` is its size, in CSS --big. */
+function placeFor(s: GameState, pane: PaneId): { x: number; w: number; bottom: number; big: number; high: number } | null {
   const slot = slots(s).find((x) => x.pane === pane)
-  if (!slot) return {}
+  if (!slot) return null
   const face = faceOver(s, slot)
   const beside = face ? slot.w - face.w : slot.w
   const over = beside < LEAST_BESIDE
   const wide = over ? slot.w : beside
   const big = Math.round(Math.min((wide - 2 * AIR) * 0.142, slot.h * 0.158, 128))
   return {
-    left: !over && face && face.x <= 8 ? face.w : 0,
-    width: wide,
+    x: !over && face && face.x <= 8 ? face.w : 0,
+    w: wide,
     bottom: AIR / 2 + Math.round(big * 0.22) + (over ? face!.h : 0), // its base stands out of its box by this much
-    '--big': `${big}px`,
-  } as CSSProperties
+    big,
+    high: slot.h,
+  }
+}
+/** What of the window it lies over, for the eye of the game behind it. */
+export function publishCover(s: GameState, pane: PaneId): Cover | null {
+  const p = placeFor(s, pane)
+  if (!p) return null
+  const y = p.high - p.bottom - 2.2 * p.big
+  return { x: p.x, y, w: p.w, h: p.high - y }
 }
 
 export function Publish({ s, pane, asked }: { s: GameState; pane: PaneId; asked: boolean }) {
   // The show that follows is on the island (src/streamer/launch/useIsland.ts).
   useEffect(() => void prepareIsland(carried(s, TIERS.at(-1)!.tier).level).catch(console.error), [])
+  const p = placeFor(s, pane)
   return (
     <div className="rb-ready" data-asked={asked || undefined}>
-      <div style={placeFor(s, pane)}>
+      <div style={p ? ({ left: p.x, width: p.w, bottom: p.bottom, '--big': `${p.big}px` } as CSSProperties) : undefined}>
         {asked && (
           <p role="alert">
             <b>{PUBLISH_TEXT.ask}</b>

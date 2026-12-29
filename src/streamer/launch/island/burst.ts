@@ -4,7 +4,7 @@ import { shell } from '../../roll/head'
 import { pair, standing, type Pose } from '../../roll/pose'
 import { hatOf } from '../../world/hero/hats'
 import { STUFF, type Shot, type State } from '../../world/types'
-import { FIREWORKS, launch } from '../timing'
+import { COMES, FIREWORKS, launch } from '../timing'
 import { at, clamp, near, out, over, place, pop, right, round, sized, TAU, TOP } from './beats'
 import { whole } from './mice'
 
@@ -26,7 +26,7 @@ const hatPart = (id: string): Buffer => {
 }
 
 /** Seconds the helmet is under way to Greg, and what draws it down. */
-const TO_GREG = 1.28, PULL = 15
+const TO_GREG = COMES.helmet - launch.toss, PULL = 15
 
 /** The tower goes off. The helmet comes down on Greg, and stays. */
 export function cork(sink: Sink, t: number, worn: readonly string[], crown: Frame | null): void {
@@ -41,12 +41,14 @@ export function cork(sink: Sink, t: number, worn: readonly string[], crown: Fram
     stamp(sink, helmet, sized({ o: f.o, x: unit(f.x), y: unit(f.y), z: unit(f.z) }, 0.65 + 0.35 * u))
   }
   if (since > 3) return
+  const eye = round(launch.reveal + 0.3)
   let high = BRIM + 0.4
   worn.forEach((id, i) => {
     const k = 1 / (1 + 0.052 * i)
-    const a = i * 2.4 + 0.7, v = 1.2 + 3.4 * dice(i * 7 + 1)
+    // To both sides and away from the eye: before it they would hide who sits on his head.
+    const aside = (i % 2 ? 1 : -1) * (0.7 + 3.6 * dice(i * 7 + 1)), away = 0.6 + 4 * dice(i * 9 + 4)
     const up = 9.5 + 0.4 * i + 3.5 * dice(i * 5 + 2)
-    const o: V3 = [TOP[0] + Math.cos(a) * v * since, TOP[1] + high + up * since - (PULL / 2) * since * since, TOP[2] + Math.sin(a) * v * since]
+    const o = place(eye, aside * since, -away * since, high + up * since - (PULL / 2) * since * since)
     high += (hatOf(id).tall - 0.02) * k
     stamp(sink, hatPart(id), at(o, since * (3 + 5 * dice(i + 3)), since * (dice(i * 3) - 0.5) * 9, since * (dice(i * 11) - 0.5) * 9), k * (1 + 0.25 * out(clamp(since * 3))))
   })
@@ -57,7 +59,7 @@ export function drivers(sink: Sink, s: State, t: number, top: V3): void {
   const up = pop(over(t, launch.reveal, 0.4))
   if (up <= 0.02) return
   const a = round(t), yaw = -(a - 0.12)
-  const lifts = over(t, 12.02, 0.34)
+  const lifts = over(t, COMES.tiny, 0.34)
   const wave = Math.sin(t * 15)
   const p: Pose = { ...standing(), yaw: 0, turn: 0, nod: 0.12, up: 0.56 + 0.12 * Math.abs(Math.sin((t - launch.slam) * (Math.PI / 0.4))), ears: 0.7, mouth: 0.8, wide: 0.35,
     hands: lifts ? [[0.05, 1.24 + 0.1 * wave, -0.5], [0.2, 1.05, 0.95]] : [[0.3, 0.12, -0.62], [0.25, 1.1, 0.66 + 0.3 * wave]], wag: 1 }
@@ -67,7 +69,7 @@ export function drivers(sink: Sink, s: State, t: number, top: V3): void {
   // It takes the helmet off, and holds it up; and there is somebody under it.
   const o = add(lid.o, [0, 1, 0], 0.62 * out(lifts))
   stamp(sink, helmet, sized(at(add(o, [Math.sin(a), 0, -Math.cos(a)], -0.42 * out(lifts)), yaw, 0, 0.3 * lifts), 0.65 * k))
-  const tiny = pop(over(t, 12.2, 0.3))
+  const tiny = pop(over(t, COMES.tiny + 0.18, 0.3))
   if (tiny > 0.02) whole(sink, s, at(add(lid.o, [0, 1, 0], -0.02), yaw), { ...p, hands: pair(0.1, 1.15 + 0.12 * wave, 0.8) }, 0.24 * tiny)
 }
 
@@ -117,8 +119,7 @@ export function wedges(sink: Sink, t: number): void {
   for (let i = 0; i < 12; i++) {
     const age = since - 0.13 * i
     if (age < 0 || age > 1.7) continue
-    const b = i * 2.4, v = 3 + 4 * dice(i * 3)
-    const o: V3 = [TOP[0] + Math.cos(b) * v * age, TOP[1] + (11 + 5 * dice(i)) * age - 8.5 * age * age, TOP[2] + Math.sin(b) * v * age]
+    const o = place(round(launch.toss + 0.4), (i % 2 ? 1 : -1) * (2 + 4 * dice(i * 3)) * age, -(1 + 4 * dice(i * 5)) * age, (11 + 5 * dice(i)) * age - 8.5 * age * age)
     const f = at(o, age * 5 + i, age * 4, age * 6), k = 0.75
     const p = (x: number, y: number, z: number): V3 => add(add(add(o, f.x, x * k), f.y, y * k), f.z, z * k)
     for (const y of [-0.25, 0.25]) {

@@ -26,7 +26,7 @@ import { camCover, clearFoot, faceCorner, faceNow, grownOver } from '../camCover
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
-import { Publish } from './Publish'
+import { Publish, publishCover } from './Publish'
 import { askPublish, useAsked } from './publishing'
 import { ahead, bugCount, nothingToTest } from './result'
 import { Stamps } from './Stamps'
@@ -42,13 +42,13 @@ const BUG_SAY = 'BUG. {bug}'
  * road (its packing panel sat under the window's buttons), drawn as a demo with none of a live run's HUD, so a playtest
  * that ended reads as over (play-w3f defect 6).
  */
-function Idle({ s, cover }: { s: GameState; cover: Cover | null }) {
+function Idle({ s, cover, over }: { s: GameState; cover: Cover | null; over: Cover | null }) {
   const [run, setRun] = useState(0)
   const tier = shownTier(s)
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [], ...carried(getState(), tier), at: null }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} coverNow={faceNow(s, 'roblox')} corner={faceCorner(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
+      <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} over={over} coverNow={faceNow(s, 'roblox')} corner={faceCorner(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />
     </div>
   )
 }
@@ -283,7 +283,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
         />
       ) : (
         <>
-          <Idle s={s} cover={cover} />
+          <Idle s={s} cover={cover} over={ready ? publishCover(s, pane) : null} />
           <Foot s={s} focused={focused} nudge={nudge} tight={grown} />
         </>
       )}

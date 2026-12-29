@@ -27,7 +27,7 @@ const THROWN = 0.95
 
 /** He at this second: how high over where the button ends, how tall, ticks in the air, and how far he has turned. */
 function him(t: number, tower: number): { high: number; tall: number; air: number; turn: number } {
-  if (t < launch.press) return { high: DOWN + 2.4 * (1 - (t / launch.press) ** 2), tall: 1.05, air: 12, turn: 0 }
+  if (t < launch.press) return { high: DOWN + 1.7 * (1 - (t / launch.press) ** 2), tall: 1.05, air: 12, turn: 0 }
   const lands = t < launch.slam ? t - launch.press : t - launch.slam - THROWN
   const tall = lands < 0 ? 1 : 1 - 0.32 * shaken(lands, 21, 7)
   if (t > launch.count && t < launch.stick) {
@@ -47,7 +47,7 @@ export function stage({ w, create, step }: Loaded, run: Run) {
   const tower = towerHigh(s)
   const worn = s.hats, comes = gather(w, TOP)
   let all: ReturnType<typeof crowd> | null = null
-  let now = 0
+  let now = 0, begun = false
   const from = s.tick
 
   /** One tick of the island: he where he is then, and what he does. */
@@ -78,7 +78,8 @@ export function stage({ w, create, step }: Loaded, run: Run) {
     to(t: number): State {
       now = t
       const goal = from + Math.round(t * 60)
-      if (goal - s.tick > 90 || goal < s.tick) s.tick = goal - 1
+      if (goal - s.tick > 90 || goal < s.tick || !begun) s.tick = goal - 1
+      begun = true
       while (s.tick < goal) tick()
       return s
     },

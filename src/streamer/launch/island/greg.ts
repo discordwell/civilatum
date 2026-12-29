@@ -3,9 +3,8 @@ import { openRind, spin } from '../../roll/cheese'
 import { ox } from '../../world/cast'
 import { cloud } from '../../world/things'
 import type { Shot } from '../../world/types'
-import { launch } from '../timing'
+import { COMES, launch } from '../timing'
 import { at, clamp, facing, FACES, out, over, place, round, shaken, STILL } from './beats'
-import { BOUNCE } from './mice'
 
 // Greg, who pulled the wagon in the very first game. He comes by on a cloud that sags under him, chews, and does not join. One
 // cheese is left over, everybody looks at him, and in his own time he lets himself down onto it: he is the last one.
@@ -13,7 +12,7 @@ import { BOUNCE } from './mice'
 /** Metres to the right and towards the eye, and up: his cloud, where he sits in the end, and the cheese. */
 const CLOUD = { x: 4.15, z: 0.2, y: 0.15 }, SEAT = { x: 2.72, z: 0.45, y: 0.1 }, LEFT = { x: 1.66, z: 1.02 }
 /** The second at which he is there, at which the cheese is down, and at which he lets himself go. */
-const T = { comes: 3, cheese: 7.75, goes: launch.slam - 0.36 }
+const T = { comes: 3, cheese: COMES.cheese, goes: launch.slam - 0.36 }
 
 const cheese = openRind(), puff = new Sink()
 
@@ -23,7 +22,7 @@ const eyeRound = (t: number): number => round(Math.min(t, launch.stick))
 export function gregAt(t: number): V3 {
   const a = eyeRound(t)
   const far = 1 - out(over(t, T.comes, 2.1))
-  const on = place(a, CLOUD.x + 10 * far, CLOUD.z + 3 * far, CLOUD.y + 1.02 + 0.09 * Math.sin(t * 1.9) + 2 * far - 0.25 * Math.max(0, shaken(t - BOUNCE, 14, 5)))
+  const on = place(a, CLOUD.x + 10 * far, CLOUD.z + 3 * far, CLOUD.y + 1.02 + 0.09 * Math.sin(t * 1.9) + 2 * far - 0.25 * Math.max(0, shaken(t - COMES.greg, 14, 5)))
   const u = over(t, T.goes, launch.slam - T.goes)
   if (!u) return on
   const seat = place(STILL, SEAT.x, SEAT.z, SEAT.y)
@@ -53,7 +52,7 @@ export function greg(sink: Sink, t: number, shot: Shot): Frame | null {
   const chews = Math.max(0, Math.sin(t * (t > launch.stick && t < T.goes ? 13 : 7)))
   const looks = t > launch.stick + 0.1
   const hop = sits ? 0.16 * Math.abs(Math.sin((since / 0.4) * Math.PI)) * over(since, 0.8, 0.1) : 0
-  const flat = sits ? 1 - 0.34 * shaken(since, 19, 5) : t > T.goes ? 1.05 : 1 - 0.14 * shaken(t - BOUNCE, 20, 7)
+  const flat = sits ? 1 - 0.34 * shaken(since, 19, 5) : t > T.goes ? 1.05 : 1 - 0.14 * shaken(t - COMES.greg, 20, 7)
   const f = at([o[0], o[1] + hop, o[2]], sits ? facing(STILL, -6) : facing(a, -24))
   const pose = { sit: 1, flat: sits ? 0.16 : 0, chew: chews, daisy: 1, ears: clamp(Math.sin(t * 1.7) * 3 - 2) }
   const { crown } = ox(sink, { ...f, y: [0, flat, 0] }, looks ? { ...pose, target: shot.at } : { ...pose, look: 0.4 })

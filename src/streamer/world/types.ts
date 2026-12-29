@@ -670,6 +670,8 @@ export interface Look {
   finish?: Readonly<Record<string, number>>
   /** What lies over a corner of the picture, in CSS pixels. */
   face?: { x: number; y: number; w: number; h: number } | null
+  /** Something large lies over its foot, and he rolls on top of it (land/beside.ts). Written by builds/: Publish. */
+  over?: { x: number; y: number; w: number; h: number } | null
   /** No sweeps and no shaking. */
   calm?: boolean
   /** Another light than the map's, now. */
