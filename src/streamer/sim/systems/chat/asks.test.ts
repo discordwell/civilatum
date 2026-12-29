@@ -46,7 +46,8 @@ it('nothing runs out while a wave has both hands, and what waited comes one at a
   s.chat.rainbow = { id: s.nextId++, viewer: id, name, say, text: '', at: now, until: now + 5, talk: 0 }
   const ask = openAsk(s, QUESTIONS.deadwatch[0]!)
   ask.until = now + 5
-  const [turned, other] = s.agents.terminals.filter((t) => t.job)
+  const [turned, other] = [...s.agents.terminals].sort((a, b) => Number(!a.job) - Number(!b.job))
+  other!.job ??= structuredClone(turned!.job) // two at work, whatever the fixture has
   turned!.job!.pass.turn = { id: 'packing-inventory', at: 0, state: 'showing', left: 4 }
   other!.job!.pass = { ...other!.job!.pass, to: 1e3, turn: { id: '', at: 0, state: 'coming', left: 0 }, ask: null }
   other!.job!.sec = 1e3
