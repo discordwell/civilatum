@@ -69,12 +69,13 @@ function mood(r: Trip, tick: number): Pose {
 }
 
 /** Its head, small and near, on a long neck out of the wall: at the tail of the car. */
-export function head(s: Sink, r: Trip, wallAt: V3, tail: Frame, tick: number): V3 {
+export function head(s: Sink, r: Trip, wallAt: V3, tail: Frame, tick: number, eye: V3): V3 {
+  const hand = [0, 1, 2].reduce((sum, i) => sum + (eye[i]! - tail.o[i]!) * tail.z[i]!, 0) < 0 ? -1 : 1
   const from = s.n, { reach, mood: m, since, hits } = r.storm, t = (tick - since) / 60, u = ease(reach)
   // Turned a little to whoever looks on from the side of the road.
-  const pushes = m === 'pushes', aside = pushes ? 0 : -0.62
+  const pushes = m === 'pushes', aside = pushes ? 0 : -0.62 * hand
   const back = -7.4 - (1 - u) * 24
-  const to: V3 = [0, 1, 2].map((i) => tail.o[i]! + tail.x[i]! * back + tail.y[i]! * -0.1 + tail.z[i]! * (pushes ? 0 : -1.5)) as unknown as V3
+  const to: V3 = [0, 1, 2].map((i) => tail.o[i]! + tail.x[i]! * back + tail.y[i]! * -0.1 + tail.z[i]! * (pushes ? 0 : -1.5 * hand)) as unknown as V3
   const n = 11
   for (let i = 0; i < n; i++) {
     const v = i / n, w = Math.sin(v * Math.PI)

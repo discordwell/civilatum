@@ -17,7 +17,7 @@ import { beside, LONG } from './way'
 const WIDE = (52 * Math.PI) / 180
 const DT = 1 / 60
 /** Where the eye has got to. Not in the state: it is only looked through. */
-interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; high: number; /** Over a roof that stands between. */ over: number; stuck?: V3 }
+interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; high: number; /** Over a roof that stands between. */ over: number; /** Which side of the road it looks on from: 1 the right. */ hand: number; stuck?: V3 }
 const cams = new WeakMap<Trip, Cam>()
 const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
@@ -25,7 +25,7 @@ const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 function packEye(r: Trip, s: State): Eye {
   const c = s.ride as Car, f = frameOf(c), high = tall(r.tower), t = (s.tick - r.since) / 60
   let m = cams.get(r)
-  if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0, aside: 0, high: 0, over: 0 })
+  if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0, aside: 0, high: 0, over: 0, hand: 1 })
   const dt = (s.tick - m.tick) / 60
   m.tick = s.tick
   // Held over the roof for the first time, it shows what a roof is for.
@@ -77,7 +77,7 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   let m = cams.get(r)
   const dt = m ? Math.min(20, Math.max(0, (s.tick - m.tick) * DT)) : 0
   const first = !m || s.tick < m.tick || dt > 1.5
-  if (!m || first) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: c.at, wide: WIDE, shake: 0, aside: 0, high: 0, over: 0 })
+  if (!m || first) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: c.at, wide: WIDE, shake: 0, aside: 0, high: 0, over: 0, hand: 1 })
   m.tick = s.tick
   const to = (a: number, b: number, rate: number) => (first ? b : a + (b - a) * (1 - Math.exp(-dt * rate)))
   const high = tall(r.tower) + (r.chase ? 2.4 : 0)
@@ -101,13 +101,17 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   const y = w.solid.under(eye[0], eye[1] + 6, eye[2])?.y ?? -1e9
   const low_: V3 = [eye[0], Math.max(eye[1], y + 1.6), eye[2]]
   // A house between them: it looks over the roof.
-  const far = 13 + high * 0.5, side = add(add(add(c.at, ahead, -3.5), right, far), [0, 1, 0], 4.6 + high * 0.2)
-  m.over = to(m.over, w.solid.ray(m.aside > 0.3 ? side : low_, add(c.at, [0, 3.4, 0])) ? 1 : 0, m.aside > 0.3 ? 7 : 3.2)
+  const far = 13 + high * 0.5, chest = add(c.at, [0, 3.4, 0])
+  const beside_ = (hand: number): V3 => add(add(add(c.at, ahead, -3.5), right, far * hand), [0, 1, 0], 4.6 + high * 0.2)
+  // From the other side, if a house stands on this one.
+  if (held && m.aside < 0.12) m.hand = w.solid.ray(beside_(1), chest) && !w.solid.ray(beside_(-1), chest) ? -1 : 1
+  const side = beside_(m.hand)
+  m.over = to(m.over, w.solid.ray(m.aside > 0.12 ? side : low_, chest) ? 1 : 0, m.aside > 0.12 ? 8 : 3.2)
   const from = add(add(low_, ahead, m.over * m.back * 0.3), [0, 1, 0], m.over * 9)
   const aim = add(add(add(m.on, ahead, 16), right, 3.2 + m.back * 0.12), [0, 1, 0], 1.3 + high * 0.54 - m.high * 2 - m.over * 5)
   if (m.aside > 0.004) {
     const u = m.aside * m.aside * (3 - 2 * m.aside)
-    const over = add(add(side, right, -far * 0.35 * m.over), [0, 1, 0], 9 * m.over), at_ = add(add(c.at, ahead, -2.6), [0, 1, 0], 2.7 + high * 0.3)
+    const over = add(add(side, right, -far * 0.62 * m.hand * m.over), [0, 1, 0], 11 * m.over), at_ = add(add(c.at, ahead, -2.6), [0, 1, 0], 2.7 + high * 0.3)
     const e = mix3(from, over, u)
     return { at: e, aim: mix3(aim, at_, u), up: [0, 1, 0], wide: mix(m.wide, 0.95, u) }
   }
