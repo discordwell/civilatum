@@ -118,11 +118,13 @@ function Viewer({ s, who, text, id, back, t, grin }: { s: GameState; who: { from
 }
 
 /**
- * Under your head is a terminal as wide as you: what you type into it stands right over you, so you talk to the side.
+ * Under your head is a terminal as wide as you: what you type into it stands right over you, so you talk to the side. So you do with a guest over you, whose face
+ * it would lie on (a stranger, 2026-12-29).
  * While chat leaves nobody types there, and the side has the seconds left (desk/StreamView.tsx Last).
  */
 function toTheSide(s: GameState): boolean {
   if (!faceCut(s) || (leaving(s) !== null && handsOnGame(s) !== 'deadwatch')) return false
+  if (onCall(s)) return true
   const f = faceBox(s)
   return slots(s).some((x) => x.pane.startsWith('term:') && x.form === 'narrow' && x.x < f.x + f.w && f.x < x.x + x.w)
 }

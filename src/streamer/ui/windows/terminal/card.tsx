@@ -17,7 +17,7 @@ import { Guy } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf, flashSec, partsOf } from './events'
 import type { Flash } from './events'
-import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, headName, jobName } from './parts'
+import { Finish, InLine, Left, PromptLine, Slip, Tools, Work, handsSay, headName, jobName } from './parts'
 import { useTypist } from './typist'
 import { justDone, lastSaid, questionOf, slipOf, termState, toolParts } from './view'
 
@@ -121,11 +121,13 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
       <Work s={s} t={t} />
       <div className="job">
         {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': head.length } as CSSProperties}>{head}</b>}
+        {t.next && !focused && <i className="tm-plus" title={t.next.text}>+1</i>}
         <Left s={s} t={t} />
       </div>
       <p className="now" data-nofit>
         {(flash && partOf(flash, s.clock.sec)) ?? partNow(nowOf(t), s.clock.sec)}
       </p>
+      {focused && <InLine t={t} />}
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
       {slip && <Slip slip={slip} most={1.2 * t32} />}
       <Tools s={s} />

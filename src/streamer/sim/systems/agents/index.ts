@@ -1,7 +1,7 @@
 // The terminals: the player types a prompt and presses Enter, and Claude builds VIBESLOP from it. Every hand on them is
 // an action; the rules live in jobs.ts, the words in words.ts.
 import { cursorAt, pressKey } from '../../../../ui/typing/model'
-import { EVENT_REPLIES, FIX_REPLIES, TIER_REPLIES } from '../../../content/coding'
+import { EVENT_REPLIES, FIX_REPLIES, TIER_REPLIES, TYPE_AHEAD } from '../../../content/coding'
 import { dayOne } from '../../dayOne'
 import { chance } from '../../rng'
 import type { Action, GameState, System } from '../../types'
@@ -32,7 +32,7 @@ import {
 import { metInGame, tickActing, trustOver } from './own'
 import { AGENTS } from './tuning'
 import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
-import { fill, heard, justSaid, lettersToSend, print, promptPower, say } from './words'
+import { fill, heard, justSaid, lettersToSend, print, promptPower, say, unsaid } from './words'
 
 export { AGENTS }
 export { burnRate, jobLeft, leaveGone, nextSlamSec, nextUp, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
@@ -245,8 +245,23 @@ function act(s: GameState, a: AgentsAction): void {
 const wholeWords = ({ text, at }: Terminal['prompt']): string => (/^\w/.test(text.slice(at)) ? text.slice(0, at).replace(/\S+$/, '') : text.slice(0, at)).trim()
 
 /**
+ * He types ahead, as one does with the real one: Claude does it when he is done with what he is at. False when something is in line already. Until 2026-12-29
+ * every prompt on top of a job threw him off it, and whoever went to play his own game left three sleeping Claudes behind: "I feel punished for playing".
+ */
+function waitsInLine(s: GameState, t: Terminal): boolean {
+  const p = t.prompt, feature = t.next ? null : nextUp(s, t)
+  if (!feature) return false
+  t.next = { text: wholeWords(p), feature, power: guestBrief(s, promptPower(p.at)), rung: p.rung }
+  s.agents.today.prompts++
+  s.agents.today.chars += p.at
+  print(t, say(s, EVENT_REPLIES.inLine), 'reply')
+  resuggest(s, t)
+  return true
+}
+
+/**
  * Enter in a terminal. Idle, or at work on something he gave himself: the prompt starts a job. Busy: a steer, if a wrong
- * turn is showing and this is its steer; anything else is a slam.
+ * turn is showing and this is its steer; else it waits its turn, and one more on top of that is a slam.
  */
 function send(s: GameState, t: Terminal): void {
   const a = s.agents
@@ -258,7 +273,7 @@ function send(s: GameState, t: Terminal): void {
     heard(s, p.row ?? p.text)
     emit(s, { type: 'agents/sent', said: wholeWords(p) })
     if (p.kind === 'steer' && showingTurn(t.job)) steer(s, t)
-    else slam(s, t)
+    else if (!waitsInLine(s, t)) slam(s, t)
     return
   }
   if (t.job && canStart(s)) breakOff(s, t)
@@ -285,5 +300,6 @@ function send(s: GameState, t: Terminal): void {
   a.today.chars += chars
   // His ladder ends in an apology: after a prompt in caps the next line may say sorry.
   if (p.rung === 'caps' && chance(a.dice, 0.4)) t.event = 'apology'
+  if (a.today.prompts === 2 && unsaid(s, TYPE_AHEAD)) print(t, say(s, [TYPE_AHEAD]), 'reply')
   resuggest(s, t)
 }

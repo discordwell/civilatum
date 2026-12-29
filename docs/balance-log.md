@@ -11,6 +11,16 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: one can type ahead
+
+- **What** (`sim/systems/agents`, `Terminal.next`, `AGENTS.nextSec` 1.8): a prompt sent to a Claude at work waits in line and is his next job. Until now it threw him
+  off the one he was at (a slam); that is left to the second prompt on top of one job.
+- **Why**: a stranger: "All three agents asleep the whole time. I feel punished for playing my own game." The real one lets you type ahead.
+- **Expect**: whoever gives each Claude two things to do has three or four minutes for his own game. More of the money burns.
+- **Measured** (scripted `person`, seeds 1 to 4, typing ahead whenever every Claude is at work, against never): Claudes asleep 44% of the stream (51%), published on
+  day 11, 9, 12, 14 (12, 11, 13, 11).
+- **What happened**:
+
 ## 2026-12-29: a Claude who need not ask goes on by himself
 
 - **What** (`AGENTS` in `sim/systems/agents/tuning.ts`): after "Yes, and don't ask again" he begins the next job 2.5 s after the last (`goOnSec`), 15 s with your keys in his terminal (`goOnHereSec`), at power 0.5 (`goOnPower`; a prompt typed to the end is 1). Only with the money

@@ -39,7 +39,7 @@ import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
 import { comesBack, computerOff } from '../happening/off'
-import { came, handsFull, roomFor } from '../senses'
+import { came, handsFull, midLine, roomFor } from '../senses'
 import { aim, heardByAsker, newAsk, quoted, reply, replyInPlay, subject, tickAsk } from './asks'
 import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, sceneInChat, startWave, tickFeed } from './feed'
 import { heard } from './heard'
@@ -265,7 +265,8 @@ export function keyViewer(s: GameState, why: { paid: number } | { months: number
 function tickRainbow(s: GameState, dt: number): void {
   const r = s.chat.rainbow
   if (!r) return
-  if (handsFull(s) || s.happening.on || comesBack(s)) {
+  // Whoever has picked the name and is writing to them is waited for: a long line of a stranger's came after they had gone (2026-12-29).
+  if (handsFull(s) || s.happening.on || comesBack(s) || (r.id === s.chat.selected && midLine(s))) {
     r.at += dt
     r.until += dt
   }
