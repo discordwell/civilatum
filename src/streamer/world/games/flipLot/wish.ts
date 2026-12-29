@@ -6,7 +6,7 @@ export type Wish = 'fly' | 'bucket' | 'pins' | 'moon' | 'jury'
 export const WISHES: readonly Wish[] = ['fly', 'bucket', 'pins', 'moon', 'jury']
 
 /** How far, or how many, the first evening, the second, and from then on. */
-const FLY = [25, 17, 12], PINS = [10, 6, 4]
+const FLY = [26, 18, 12], PINS = [10, 6, 4]
 const easier = (list: readonly number[], round: number) => list[Math.min(round, list.length - 1)]!
 /** Whether a go had it in it. */
 export function granted(wish: Wish, g: Go, round: number): boolean {

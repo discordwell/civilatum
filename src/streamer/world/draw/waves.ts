@@ -19,6 +19,7 @@ ${AIR}
 in vec3 P;
 in vec2 F;
 uniform sampler2D bed;
+uniform float ends;
 out vec4 color;
 ${COMMON}
 float hash(vec2 p){ return fract(sin(dot(mod(p,289.),vec2(12.9898,78.233)))*43758.5453); }
@@ -86,6 +87,9 @@ void main(){
   vec3 up=normalize(vec3((blots(P.xz/9.+time*.02).rg-.5)*.13+(blots(P.zx/33.-time*.01).gb-.5)*.1,1.).xzy);
   float glint=smoothstep(.972,.992,dot(reflect(way,up),key));
   c=mix(c,glow*vec3(1.05,1.,.86),glint*.75*sun);
+  // The last twenty metres of a sea that ends are not made yet.
+  float rim=ends-max(abs(P.x),abs(P.z))-ripple*2.5;
+  if(ends>0.&&rim<20.) c=mix(vec3(.8,.84,.9),vec3(.66,.72,.82),max(gridline(P.xz/4.,.01)*.7,1.-smoothstep(.0,.45,20.-rim)));
   float rest=eatenHere(P);
   if(rest<0.) c=mix(vec3(.8,.84,.9),vec3(.66,.72,.82),gridline(P.xz,.012)*.6);
   float reach=min(far,mix(far,shadeTo.w*.8,.5));

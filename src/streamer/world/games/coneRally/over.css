@@ -1,0 +1,40 @@
+.rally-over { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; color: #302035 }
+.rally-over > * { --h: clamp(11px, 3.7cqh, 26px); --big: clamp(38px, 12.2cqh, 92px) }
+/* Pale tape, torn off by hand at both ends. */
+.rally-tape { position: absolute; width: max-content; padding: calc(var(--h) * 0.42) calc(var(--h) * 0.85) calc(var(--h) * 0.02); background: #ffe9ad;
+  clip-path: polygon(1.2% 0, 100% 0, 98.6% 17%, 99.7% 34%, 98.2% 52%, 99.5% 70%, 98.4% 86%, 99.4% 100%, 0.6% 100%, 1.7% 84%, 0.2% 66%, 1.5% 49%, 0.4% 31%, 1.6% 15%) }
+.rally-lap { left: 2.2cqw; top: 3cqh; transform: rotate(-1.6deg) }
+.rally-time { left: 2.6cqw; top: calc(3cqh + var(--h) * 2.15); display: flex; align-items: center; gap: calc(var(--h) * 0.7); background: #fff5d7; transform: rotate(0.7deg) }
+.rally-place { position: absolute; right: 2.4cqw; top: 3cqh; display: flex; align-items: flex-start; filter: drop-shadow(0 3px 0 rgb(16 30 74 / 0.35)); animation: rally-pop 0.32s cubic-bezier(0.2, 1.9, 0.5, 1) }
+@keyframes rally-pop { from { transform: scale(1.45) rotate(-5deg) } }
+.rally-back { position: absolute; left: 50%; top: 26%; padding: 2cqh 3cqw 1cqh; background: #ffe9ad; transform: translate(-50%, -50%) rotate(-2deg);
+  clip-path: polygon(1% 0, 100% 2%, 98.6% 30%, 99.8% 62%, 98.8% 100%, 0 98%, 1.2% 66%, 0.2% 32%) }
+.rally-keys { position: absolute; left: 36cqw; bottom: 7cqh; display: flex; gap: calc(var(--h) * 0.8); translate: -50% 0 }
+.rally-keys kbd { padding: calc(var(--h) * 0.55) calc(var(--h) * 0.75) calc(var(--h) * 0.1); background: #fff5d7; border: calc(var(--h) * 0.14) solid #302035; border-bottom-width: calc(var(--h) * 0.42);
+  border-radius: calc(var(--h) * 0.5); animation: rally-press 0.7s ease-in-out infinite alternate }
+.rally-keys kbd + kbd { animation-delay: -0.7s }
+@keyframes rally-press { to { transform: translateY(calc(var(--h) * 0.28)); border-bottom-width: calc(var(--h) * 0.14) } }
+.rally-wipe { position: absolute; left: 50%; bottom: -12%; width: max(190cqw, 290cqh); margin-left: calc(max(190cqw, 290cqh) / -2) }
+.rally-wipe > .rally-cone { width: 100%; display: block }
+.rally-over .rally-pause, .rally-over .rally-pause:hover { position: absolute; inset: 0; display: grid; place-items: end center; padding: 0; border: 0; background: rgb(16 30 74 / 0.28); cursor: pointer; pointer-events: auto }
+.rally-pause > .rally-cone { height: 92cqh; margin-bottom: -4cqh; animation: rally-down 0.26s cubic-bezier(0.3, 1.5, 0.6, 1) }
+@keyframes rally-down { from { transform: translateY(-110%) } }
+.rally-result { position: absolute; left: 2.4cqw; bottom: 4cqh; display: grid; gap: calc(var(--h) * 0.4) }
+.rally-result .rally-tape { position: relative }
+.rally-head { display: flex; align-items: center; gap: calc(var(--h) * 1.1); transform: rotate(-1deg); animation: rally-in 0.3s ease-out backwards }
+.rally-result ol { display: flex; flex-wrap: wrap; gap: calc(var(--h) * 0.3); max-width: 74cqw; margin: 0; padding: 0; list-style: none }
+.rally-result li { padding: calc(var(--h) * 0.34) calc(var(--h) * 0.6) 0; background: #fff5d7; animation: rally-in 0.26s ease-out backwards }
+.rally-result li:nth-child(odd) { transform: rotate(1.2deg) }
+.rally-result li:nth-child(even) { transform: rotate(-0.9deg) }
+.rally-result li[data-him] { background: #ffc21c }
+.rally-result li:nth-child(n + 2) { animation-delay: 0.1s }
+.rally-result li:nth-child(n + 4) { animation-delay: 0.2s }
+.rally-result li:nth-child(n + 6) { animation-delay: 0.3s }
+@keyframes rally-in { from { opacity: 0; translate: -30px 0 } }
+@container (max-width: 420px) {
+  .rally-time { display: none }
+  .rally-result ol { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rally-over * { animation: none !important }
+}

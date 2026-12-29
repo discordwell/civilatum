@@ -1,8 +1,9 @@
-import { dice, FLOATS, Sink, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { box, dice, FLOATS, Sink, stamp, turned, type Frame, type RGB } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, wrap } from '../../../roll/math'
+import { gold, white } from '../../../roll/props/kit'
 import { F, LETTERS, RAMP } from '../../places/flips/plan'
 import { say } from '../../ride/moments'
-import { letter } from '../../signs'
+import { letter, measure, write } from '../../signs'
 import { STUFF, type Car, type LooseKind, type State, type V3 } from '../../types'
 
 // The title. Seven letters hop across the evening sky, one after the other. At the first key they squash flat and shoot up
@@ -107,8 +108,29 @@ export function stepLetters(list: Letter[], s: State, age: number, t: number, pl
   })
 }
 
+/** What it is called this time: the file has been final before. */
+const NAMES = ['', 'final', 'final FINAL', 'final FINAL 2']
+export const nameOf = (level: number): string => (level < NAMES.length ? NAMES[level]! : `final FINAL 2 (${level - 3})`)
+const NEWS = ['', 'NOW WITH A BUCKET', 'NOW WITH 30 PINS', 'NOW WITH A MOON', 'THE JURY COMES CLOSER']
+const news = (level: number): string => `UPDATE ${level + 1}: ${NEWS[level] ?? 'SAME BUT MORE'}`
+
+/** Stuck on the letters, and it goes where they go. */
+function stickers(list: Letter[], sink: Sink, level: number): void {
+  const [p, o] = [list[3]!, list[5]!]
+  if (!level || o.mode === 'off' || o.mode === 'down') return
+  const strip = (l: Letter, off: V3, text: string, high: number, roll: number, c: RGB) => {
+    const { w } = measure(text, high)
+    const f = turned([l.at[0] - 1.35, l.at[1] + off[1] * Math.max(0.3, 1 - 0.62 * l.squash), l.at[2] + off[2]], -Math.PI / 2, 0, roll)
+    box(sink, f, [w / 2 + high * 0.55, high * 0.92, 0.05], c, STUFF.flat)
+    write(sink, { ...f, o: [f.o[0] - 0.07, f.o[1], f.o[2]] }, text, { high, middle: true, seed: level })
+  }
+  strip(o, [0, -1.15, -0.4], nameOf(level), 1.5, 0.05, white)
+  strip(p, [0, 6.9, 3.6], news(level), 1.05, -0.045, gold)
+}
+
 const parts: Sink[] = []
-export function drawLetters(list: Letter[], sink: Sink): void {
+export function drawLetters(list: Letter[], sink: Sink, level: number): void {
+  stickers(list, sink, level)
   list.forEach((l, i) => {
     if (l.mode === 'off') return
     const kind = kindOf(i)

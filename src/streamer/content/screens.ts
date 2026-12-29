@@ -85,6 +85,7 @@ export const PLAYTEST_TEXT = {
     stops: '{have} of {need} stops',
     distance: '{have} of {need} m',
     climb: '{have} of {need} m up',
+    own: '{have} of {need} {unit}', // a game of the open world says itself what it counts
   },
   empty: 'Nothing to play yet. Build something.', // the Baseplate
   // Under Play: how far it is.

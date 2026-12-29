@@ -51,6 +51,8 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const v = speedOf(c), fast = Math.hypot(v[0], v[2])
   // From the side until he sits in it again: first one sees him fly, then the car come bounding.
   const flies = s.fall && s.tick < s.fall.on - 14
+  // Over a loop as well, and it stands still while he goes round.
+  const loop = s.rail && w.rails.find((r) => r.id === s.rail!.id)?.kind === 'loop'
 
   // Where he goes; standing, where his nose points.
   m.behind = c.v < -4 && !s.fall ? m.behind + dt : 0
@@ -59,7 +61,7 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   // Spun round in the air he comes down backwards: it waits to see which way it will be.
   const want = c.air > 12 ? goes : wrap(nose + wrap(goes - nose) * 0.6)
   const turn = wrap(want - m.yaw)
-  m.yaw = first ? want : wrap(m.yaw + turn * (1 - Math.exp(-dt * (c.air > 12 ? 2 : 5))))
+  if (!loop) m.yaw = first ? want : wrap(m.yaw + turn * (1 - Math.exp(-dt * (c.air > 12 ? 2 : 5))))
 
   const him = s.fall ? s.fall.him.at : heart(c)
   const apart = s.fall ? sub(heart(c), him) : null
@@ -69,10 +71,10 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   // It lets a hop go up before it follows.
   const soft = c.bug.hole ? 24 : c.air && !s.fall ? 7 : 14
   m.on = first ? mid : [to(m.on[0], mid[0], 22), to(m.on[1], mid[1], soft), to(m.on[2], mid[2], 22)]
-  m.aside = to(m.aside, flies ? 1 : 0, flies ? 5 : 2.4)
+  m.aside = to(m.aside, flies || loop ? 1 : 0, flies ? 5 : loop ? 3.5 : 2.4)
   const high = c.air > 10 ? clamp((c.at[1] - (w.solid.under(c.at[0], c.at[1] + 1, c.at[2])?.y ?? c.at[1])) / 9) : 0
   m.lift = to(m.lift, high, 3)
-  m.back = to(m.back, (far + fast * 0.05 + m.lift * 5 - (c.push > 0 ? 0.8 : 0) - m.aside * 1.5 + (comes ? Math.min(gap, 16) * 0.3 : 0)) * size, 4)
+  m.back = to(m.back, (far + fast * 0.05 + m.lift * 5 - (c.push > 0 ? 0.8 : 0) - m.aside * 1.5 + (comes ? Math.min(gap, 16) * 0.3 : 0) + (loop ? 8 : 0)) * size, 4)
   m.wide = to(m.wide, 0.82 + 0.2 * ease(fast / 32) + (c.push > 0 ? 0.1 : 0), 4)
   m.roll = to(m.roll, calm ? 0 : clamp(-c.steer * fast * 0.0032 - Math.sign(c.drift) * 0.035, -0.11, 0.11), 5)
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i].tick > s.tick - 3; i--) {
@@ -85,7 +87,7 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const back = dir(round), ahead = dir(m.yaw), right: V3 = [-ahead[2], 0, ahead[0]]
   let at = add(add(m.on, back, -m.back), [0, 1, 0], (up - over * 0.4) * size * (1 + m.lift * 0.35) - m.aside * 0.8)
   // fallThrough: under the map there is nothing to keep out of.
-  if (!c.bug.hole) at = clear(w, m.on, at)
+  if (!c.bug.hole && !loop) at = clear(w, m.on, at)
   const near = Math.hypot(...sub(at, m.on))
   let aim = add(add(m.on, ahead, mix(3.4, 0.4, m.aside) * size), [0, 1, 0], (over * 0.45 - m.lift * 2) * size)
   aim = add(aim, right, near * LEFT * (1 - m.aside * 0.4))
@@ -105,7 +107,7 @@ export function room(eye: V3, s: State, at: V3, half: V3): number {
   const d = sub([him[0], him[1] + 1.4, him[2]], eye)
   const long = Math.hypot(...d) || 1
   const along = clamp((a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) / long, 0, long * 0.5) / long
-  return ease((Math.hypot(a[0] - d[0] * along, a[1] - d[1] * along, a[2] - d[2] * along) - half[1] * 0.6 - 0.8) / 1.1)
+  return ease((Math.hypot(a[0] - d[0] * along, a[1] - d[1] * along, a[2] - d[2] * along) - half[1] * 0.6 - 0.5) / 0.9)
 }
 
 /** Never in the ground and never behind a wall. */

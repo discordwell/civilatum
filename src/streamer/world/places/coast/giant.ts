@@ -1,8 +1,7 @@
-import { add, atIn, dot, sub, turned, within, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, dot, hex, sub, turned, within, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { mix, rise } from '../../land/noise'
 import { say } from '../../ride/moments'
-import { toQuat } from '../../ride/turns'
-import type { Actor, Rail, State, Wheel } from '../../types'
+import { STUFF, type Actor, type Rail, type State, type Wheel } from '../../types'
 import { clack, flockOf } from './flock'
 import { BODY, EYE, EYES, HEAD, HINGE, JAW, LEGS, PUPIL, TONGUE, bulge, neck } from './giantbody'
 import { DOCK, ROCK } from './plan'
@@ -13,7 +12,10 @@ import { DOCK, ROCK } from './plan'
 
 export const GIANT = 'coast.giant'
 /** Its own frame: it looks south, over the pier. */
-const G: Frame = turned([ROCK.x, ROCK.y - 0.1, ROCK.z + 1], -Math.PI / 2)
+const FOOT: V3 = [ROCK.x, ROCK.y - 0.1, ROCK.z + 1]
+const G: Frame = turned(FOOT, -Math.PI / 2)
+/** Where that is now: the fourth time it falls over, to the north, slowly, into the sea. */
+const base = (me: Giant): Frame => (me.mode === 'topple' || me.mode === 'floats' || me.mode === 'getsup' ? turned(FOOT, -Math.PI / 2, 0, toppled(me)) : G)
 type P2 = readonly [number, number]
 interface Pose { neck: readonly P2[]; pitch: number; jaw: number }
 
@@ -24,14 +26,14 @@ const blend = (a: Pose, b: Pose, u: number): Pose => ({
   neck: a.neck.map((p, i): P2 => [mix(p[0], b.neck[i]![0], u), mix(p[1], b.neck[i]![1], u)]), pitch: mix(a.pitch, b.pitch, u), jaw: mix(a.jaw, b.jaw, u) })
 
 /** Seconds: it holds its breath, bends, takes him in, lifts him, tosses him, and goes back up. */
-const T = { hush: 1.1, bend: 2.5, scoop: 0.6, lift: 3.3, toss: 0.8, look: 2.4, rise: 3.2 }
+const T = { hush: 1.1, bend: 2.5, scoop: 0.6, lift: 3.3, toss: 0.8, look: 2.4, rise: 3.2, sways: 2.6, topple: 7, gets: 5 }
 /** Once round. */
 const ROUND = 9
 /** Where he stands on its nose, in the frame of its head. */
 const NOSE: V3 = [8.55, 1.5, 0]
 
 export interface Giant {
-  mode: 'idle' | 'hush' | 'bend' | 'wait' | 'scoop' | 'lift' | 'toss' | 'top' | 'slide' | 'rise'
+  mode: 'idle' | 'hush' | 'bend' | 'wait' | 'scoop' | 'lift' | 'toss' | 'top' | 'slide' | 'rise' | 'topple' | 'floats' | 'getsup'
   since: number
   tick: number
   /** Where the head was in its round when it stopped. */
@@ -43,9 +45,19 @@ export interface Giant {
   horn: number
   /** How often it has carried him. */
   times: number
+  night: boolean
 }
 const secs = (me: Giant, tick = me.tick): number => (tick - me.since) / 60
 const TAU = Math.PI * 2
+/** How far over it is, in radians. */
+function toppled(me: Giant): number {
+  const t = secs(me)
+  if (me.mode === 'getsup') return 1.62 * (1 - rise(0, T.gets, t))
+  if (me.mode === 'floats') return 1.62 + Math.sin(t * 1.3) * 0.03 + Math.sin(t * 5) * 0.09 * Math.exp(-t * 1.4)
+  if (t < T.sways) return Math.sin(t * 3.4) * 0.05 * t
+  const u = (t - T.sways) / (T.topple - T.sways)
+  return Math.sin(T.sways * 3.4) * 0.05 * T.sways * (1 - u) + 1.62 * u ** 2.6
+}
 
 function poseOf(me: Giant): Pose {
   const t = secs(me)
@@ -79,6 +91,8 @@ const turnOf = (me: Giant): number => (me.mode === 'idle' ? (me.turn + (me.tick 
   : me.mode === 'hush' || me.mode === 'bend' ? short(me.turn) * (1 - rise(0, me.mode === 'hush' ? 0.35 : 0.01, secs(me))) : 0)
 const short = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
+const toppledBy = (me: Giant): number => (me.mode === 'topple' || me.mode === 'floats' || me.mode === 'getsup' ? toppled(me) : 0)
+
 interface Set { points: V3[]; head: Frame; jaw: Frame }
 function setOf(me: Giant): Set {
   const p = poseOf(me)
@@ -88,7 +102,7 @@ function setOf(me: Giant): Set {
   // Everything above the middle of the neck goes round.
   const spin = ([x, y]: P2, k: number): V3 => (k <= 3 || !a ? [x, y, 0] : [hx + (x - hx) * c, y, -(x - hx) * n])
   const points = p.neck.map(spin)
-  const head = within(G, { ...turned(points[6]!, a, 0, p.pitch) })
+  const head = within(base(me), { ...turned(points[6]!, a, 0, p.pitch) })
   const jaw = within(head, turned(HINGE, 0, 0, -p.jaw))
   return { points, head, jaw }
 }
@@ -114,9 +128,10 @@ const go = (me: Giant, mode: Giant['mode']): void => {
 
 export const giant: Actor<Giant> = {
   id: GIANT, at: [ROCK.x, 2, ROCK.z], wakes: 1200, seen: 1200,
-  begin: () => ({ mode: 'idle', since: 0, tick: 0, turn: 0, him: [0, 0, 0], from: [0, 0, 0], horn: 0, times: 0 }),
+  begin: () => ({ mode: 'idle', since: 0, tick: 0, turn: 0, him: [0, 0, 0], from: [0, 0, 0], horn: 0, times: 0, night: false }),
   step(me, s) {
     me.tick = s.tick
+    me.night = (s.night ?? 0) > 0.5
     const r = s.ride
     me.him = s.fall ? s.fall.him.at : [r.at[0], r.at[1] + 2.4, r.at[2]]
     const f = flockOf(s)
@@ -126,7 +141,7 @@ export const giant: Actor<Giant> = {
     switch (me.mode) {
       case 'idle':
         // Knocked just now; or he comes back while they all still lie there.
-        if (f?.row.tock && (s.tick - f.row.tock < 30 || (onDock && far < 34))) {
+        if (f?.row.tock && (s.tick - f.row.tock < 30 || (onDock && far < 34 && f.row.kind !== 4))) {
           me.turn = (me.turn + t / ROUND * TAU) % TAU
           go(me, s.tick - f.row.tock < 30 ? 'hush' : 'bend')
         }
@@ -134,8 +149,28 @@ export const giant: Actor<Giant> = {
       case 'hush':
         if (t < T.hush) break
         me.turn = 0
+        if (f?.row.kind === 4) {
+          go(me, 'topple')
+          say(s, 'creak', 5, me.him, 1, 'topple')
+          break
+        }
         go(me, 'bend')
         say(s, 'creak', 3, me.him)
+        break
+      case 'topple':
+        if (t < T.topple) break
+        go(me, 'floats')
+        say(s, 'flop', 5, [ROCK.x, 0, ROCK.z - 20])
+        if (f) clack(s, f)
+        break
+      case 'floats':
+        if (!f?.row.up && (t < 50 || onDock)) break
+        go(me, 'getsup')
+        break
+      case 'getsup':
+        if (t < T.gets) break
+        me.turn = 0
+        go(me, 'idle')
         break
       case 'bend':
         if (t < T.bend) break
@@ -176,7 +211,16 @@ export const giant: Actor<Giant> = {
     me.horn = s.tick
     say(s, 'shiphorn', 4, atIn(G, [9, 26, 0]))
   },
-  body: () => [{ shape: 'post', f: { ...G, o: atIn(G, [0, 6, 0]) }, half: [LEGS + 0.1, 6, LEGS + 0.1], floor: 'rubber' }],
+  // Its crown first: that is where the hat sits.
+  body: (me) => {
+    const { head } = setOf(me)
+    const crown = atIn(head, [2.4, 4.0, 0])
+    // Lying in the sea it has lost it: the hat swims beside it.
+    const off = rise(1, 1.55, toppledBy(me))
+    const o: V3 = off ? [mix(crown[0], ROCK.x + 9, off), mix(crown[1], 0.4, off), mix(crown[2], ROCK.z - 21, off)] : crown
+    return [{ shape: 'ball', f: { ...head, o }, half: [0.3, 0.3, 0.3], floor: 'rubber' },
+      { shape: 'post', f: { ...G, o: atIn(G, [0, 6, 0]) }, half: [LEGS + 0.1, 6, LEGS + 0.1], floor: 'rubber' }]
+  },
   copies(me) {
     const { head, jaw } = setOf(me)
     const horn = me.tick - me.horn < 100 && me.horn ? Math.sin(((me.tick - me.horn) / 100) * Math.PI) ** 0.4 * 0.5 : 0
@@ -189,11 +233,20 @@ export const giant: Actor<Giant> = {
       const k = Math.min(1, 1 / (Math.hypot(x, y) || 1)) * (EYE - 0.6)
       return { ...f, o: add(add(add(f.o, f.x, x * k), f.y, y * k), f.z, bulge(Math.hypot(x, y) * k)) }
     })
-    return [{ prop: BODY, at: twelve([G]), n: 1 }, { prop: HEAD, at: twelve([head]), n: 1 }, { prop: JAW, at: twelve([low]), n: 1 }, { prop: PUPIL, at: twelve(eyes), n: 2 }]
+    return [{ prop: BODY, at: twelve([base(me)]), n: 1 }, { prop: HEAD, at: twelve([head]), n: 1 }, { prop: JAW, at: twelve([low]), n: 1 }, { prop: PUPIL, at: twelve(eyes), n: 2 }]
   },
   draw(me, sink) {
-    neck(sink, G, setOf(me).points)
+    const { points, head } = setOf(me)
+    neck(sink, base(me), points)
+    // It is a lighthouse after all.
+    if (me.night) for (const e of EYES) beam(sink, within(head, e))
   },
+}
+const LAMP = hex(0xffe98a)
+function beam(s: Sink, f: Frame): void {
+  const [near, far, long, n] = [EYE * 0.8, 6.5, 95, 9]
+  const p = (k: number, r: number, d: number): V3 => atIn(f, [Math.cos((k / n) * TAU) * r, Math.sin((k / n) * TAU) * r, d])
+  for (let k = 0; k < n; k++) s.quad(p(k, near, 0.3), p(k + 1, near, 0.3), p(k + 1, far, long), p(k, far, long), f.y, LAMP, STUFF.glow)
 }
 const twelve = (f: readonly Frame[]): Float32Array => Float32Array.from(f.flatMap(({ o, x, y, z }) => [...o, ...x, ...y, ...z]))
 
@@ -248,4 +301,3 @@ const upright = (y: V3): V3 => {
   const l = Math.hypot(...v)
   return [v[0] / l, v[1] / l, v[2] / l]
 }
-void toQuat
