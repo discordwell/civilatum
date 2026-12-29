@@ -115,7 +115,9 @@ export function stepRow(r: Row, p: readonly Post[], s: State): void {
     const i = Math.round((here.s - p[0]!.s) / gap)
     for (let k = Math.max(0, i - 4); k <= Math.min(MANY - 1, i + 4); k++) {
       const { at, size } = p[k]!
-      if (down(r, k) || Math.hypot(at[0] - x, at[2] - z) > 0.85 + size * 0.25 || y > at[1] + size * TALL || y < at[1] - 2.2) continue
+      // Those on the rail of the pier fall as soon as somebody rolls by: the planks shake.
+      const near = at[1] > DOCK.y && Math.abs(s.ride.v) > 2 ? 2.4 : 0.85 + size * 0.25
+      if (down(r, k) || Math.hypot(at[0] - x, at[2] - z) > near || y > at[1] + size * TALL || y < at[1] - 2.2) continue
       r.runs.push({ from: k, at: k - 1, live: true, began: [] })
       r.runs.sort((a, b) => a.from - b.from)
       break

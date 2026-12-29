@@ -1,4 +1,4 @@
-import type { Quat, V3, World } from '../types'
+import type { Quat, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { groundAt, touching } from './ground'
 import { WHEEL, wrap } from './tuning'
@@ -11,14 +11,25 @@ import { waterAt } from './water'
 
 const at3 = (a: V3, b: V3, k: number): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 
-/** From `a` towards `b`, as far as nothing solid is in between. */
-export function before(w: World, a: V3, b: V3): V3 {
-  const hit = w.solid.ray(a, b)
+/** From `a` towards `b`, as far as nothing solid is in between. `into`: whoever is in something already gets out of it. */
+export function before(w: World, a: V3, b: V3, into = false): V3 {
+  const hit = w.solid.ray(a, b, into)
   if (!hit) return b
   const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
   const l = Math.hypot(d[0], d[1], d[2])
   const far = Math.hypot(hit.at[0] - a[0], hit.at[1] - a[1], hit.at[2] - a[2])
   return at3(a, d, Math.max(0, far - 0.04) / l)
+}
+
+/**
+ * The wheel goes there, as far as its middle gets. Not a little too far in each tick either: between a box and a slope the one pushes it into
+ * the other, and a slope that is no wall does not push back.
+ */
+export function goes(w: World, r: Wheel, to: V3): void {
+  const mid: V3 = [to[0], to[1] + r.radius, to[2]]
+  const at = before(w, [r.at[0], r.at[1] + r.radius, r.at[2]], mid, true)
+  if (at !== mid && at[1] < mid[1]) r.vy = Math.min(r.vy, 0)
+  r.at = at === mid ? to : [at[0], at[1] - r.radius, at[2]]
 }
 
 /** The same on foot: what is in the way he goes along. */

@@ -1,5 +1,5 @@
-import { add, atIn, cross, dot, len, mul, sub, turned } from '../../deadwatch/ending/mesh'
-import { clamp, ease, mix, wrap } from '../../roll/math'
+import { add, atIn, cross, dot, len, mul, sub, turned, type Frame } from '../../deadwatch/ending/mesh'
+import { clamp, ease, mix, TAU, wrap } from '../../roll/math'
 import type { Car, Input, State, V3, World } from '../types'
 import type { Near } from './bodies'
 import { DT, move, type Knock, type Road } from './carbody'
@@ -66,6 +66,9 @@ function fly(w: World, s: State, near: readonly Near[]) {
   const flat = Math.hypot(v[0], v[2])
   if (flat > 1) v = add(v, [-v[2] / flat, 0, v[0] / flat], s.input.lean * HIM.steer * DT * clamp(flat / 6))
   let at = add(him.at, v, DT)
+  // So fast that he could be through the floor before he touches it.
+  const wall = len(v) * DT > HIM.r / 2 ? w.solid.ray(him.at, at) : null
+  if (wall) at = add(wall.at, wall.n, HIM.r * 0.9)
   let on = 0
   for (const t of touching(w, near, at, HIM.r)) {
     at = add(at, t.n, t.deep)
@@ -108,28 +111,50 @@ function fly(w: World, s: State, near: readonly Near[]) {
   }
 }
 
-/** Every hop of the car takes so long, in seconds, and goes so high. */
-const BOUND = { time: 0.3, high: 1.1, speed: 34 }
+/** Every hop of the car takes so long, in seconds, and goes so high. It goes up and down by so many metres a tick at most; and so
+ * high at most over what stands in its way. */
+const BOUND = { time: 0.3, high: 1.1, speed: 34, drops: 0.55, jumps: 18 }
+
+/** Where it stops for him: over him if there is room for it, and else as near as there is, on his side of the wall; in a gap too narrow
+ * for it, on top of what is beside him. */
+function berth(c: Car, him: V3, yaw: number, road: Road): V3 {
+  const low = him[1] - HIM.r, over: V3 = [him[0], him[1] + 0.6, him[2]]
+  for (const up of [1.2, 14]) for (const [far, ways] of [[0, 1], [1.2, 8], [2.4, 12], [3.6, 12], [5, 16]] as const) for (let i = 0; i < ways; i++) {
+    const a = (i / ways) * TAU, [x, z] = [him[0] + Math.cos(a) * far, him[2] + Math.sin(a) * far]
+    const g = road.under(x, low + up, z)
+    if (!g || low - g.y > 1.2 || g.n[1] < 0.6 || (up < 2 && far && road.ray?.(over, [x, g.y + 1.2, z]))) continue
+    if (fits(c, turned([x, g.y, z], yaw), road)) return [x, g.y, z]
+  }
+  return [him[0], low, him[2]]
+}
+/** No part of it is in a wall, or behind one. */
+function fits(c: Car, f: Frame, road: Road): boolean {
+  const k = CARS[c.model], middle = atIn(f, [0, 1.3, 0])
+  return [...k.hull, ...k.wheels.map(([x, y, z]) => [x, y + 0.15, z, y * 0.9] as const)].every(([x, y, z, r]) => {
+    const p = atIn(f, [x, y, z]), wall = road.ray?.(middle, p)
+    return !(wall && wall.n[1] < 0.6) && !road.touch(p, r).some((t) => t.n[1] < 0.6 && t.deep > 0.1)
+  })
+}
 
 function fetch(w: World, s: State, c: Car, road: Road) {
   const fall = s.fall!, { him } = fall
   const b = c.bug
   if (fall.on === LATER) {
     // Once: from where, how it goes there, how long that takes, and whether it has to jump over something.
-    const to = him.at, d = Math.hypot(to[0] - c.at[0], to[2] - c.at[2])
+    const way = Math.hypot(him.at[0] - c.at[0], him.at[2] - c.at[2]) > 3 ? Math.atan2(-(him.at[2] - c.at[2]), him.at[0] - c.at[0]) : c.yaw
+    const to = berth(c, him.at, way, road), d = Math.hypot(to[0] - c.at[0], to[2] - c.at[2])
     const hops = clamp(Math.ceil(d / BOUND.speed / BOUND.time), 2, 4)
     // The arc that clears whatever stands on the way; 0 where nothing does, and then it bounds along the ground.
     let arc = 0
     const n = Math.max(4, Math.ceil(d / 0.6))
     for (let i = 1; i < n; i++) {
-      const u = i / n, line = mix(c.at[1], to[1] - HIM.r, u)
+      const u = i / n, line = mix(c.at[1], to[1], u)
       const g = w.solid.under(mix(c.at[0], to[0], u), line + 40, mix(c.at[2], to[2], u))
       if (g && g.y > line + 0.9) arc = Math.max(arc, (g.y - line + 1.2) / (4 * u * (1 - u)))
     }
     // Where he lies now: at the last hop he comes up to meet it, and it must not go up after him.
-    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], tx: to[0], ty: to[1] - HIM.r, tz: to[2], yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, 30),
-      to: d > 3 ? Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) : c.yaw })
-    fall.on = s.tick + Math.round((arc ? clamp(d / 42, 0.7, 1.1) : hops * BOUND.time) * 60)
+    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], tx: to[0], ty: to[1], tz: to[2], yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, BOUND.jumps), to: way })
+    fall.on = s.tick + Math.round((arc ? clamp(Math.max(d / 42, Math.sqrt(b.arc) * 0.24), 0.7, 1.1) : hops * BOUND.time) * 60)
   }
   const whole = fall.on - fall.up
   const t = clamp((s.tick - fall.up) / whole)
@@ -138,8 +163,11 @@ function fetch(w: World, s: State, c: Car, road: Road) {
   const low = mix(b.y, b.ty, u)
   const hop = (t * b.hops) % 1
   const arc = 4 * hop * (1 - hop)
-  const y = b.arc ? low + 4 * u * (1 - u) * b.arc : (road.under(x, low + 1.5, z)?.y ?? low) + BOUND.high * arc
   const was = c.at
+  // It may still have been up in the air: down from there, and over whatever lies on the way, it goes and does not leap.
+  const want = b.arc ? low + 4 * u * (1 - u) * b.arc : (road.under(x, low + 1.5, z)?.y ?? low) + BOUND.high * arc
+  const most = b.arc ? Infinity : Math.max(BOUND.drops, Math.abs(want - was[1]) / Math.max(1, fall.on - s.tick + 1))
+  const y = was[1] + clamp(want - was[1], -most, most)
   c.at = [x, y, z]
   c.yaw = wrap(b.yaw + wrap(b.to - b.yaw) * ease(t * 3))
   c.pitch = (0.5 - hop) * 0.6 * (t < 1 ? 1 : 0)

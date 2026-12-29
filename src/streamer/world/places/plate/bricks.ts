@@ -15,6 +15,10 @@ export const COURSE = 1
  * brick, laid along the longer side.
  */
 export function laid(s: Sink, low: V3, high: V3, c: RGB = red, long = 3): void {
+  courses(s, low, high, c, long)
+  studs(s, [low[0], high[1], low[2]], high[0] - low[0], high[2] - low[2], c)
+}
+function courses(s: Sink, low: V3, high: V3, c: RGB, long: number): void {
   const [w, h, d] = [high[0] - low[0], high[1] - low[1], high[2] - low[2]]
   const alongX = w >= d
   const run = alongX ? w : d
@@ -32,7 +36,6 @@ export function laid(s: Sink, low: V3, high: V3, c: RGB = red, long = 3): void {
       block(s, turned(o, 0), half, mul(c, 0.94 + 0.06 * ((i + j) % 2)), 0.06, STUFF.gloss)
     }
   }
-  studs(s, [low[0], high[1], low[2]], w, d, c)
 }
 
 /** Studs on a level top, one to a square metre, so low that one rolls over them. */
@@ -44,7 +47,8 @@ export function studs(s: Sink, [x, y, z]: V3, w: number, d: number, c: RGB): voi
 
 /** Bricks one can stand on: drawn as laid(), solid as a plain box. */
 export function bricks(site: Site, low: V3, high: V3, c: RGB = red, long = 3): void {
-  site.draw((s) => laid(s, low, high, c, long), { seen: 500 })
+  site.draw((s) => courses(s, low, high, c, long), { seen: 500 })
+  site.draw((s) => studs(s, [low[0], high[1], low[2]], high[0] - low[0], high[2] - low[2], c), { seen: 120 })
   site.draw((s) => box(s, turned([(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], 0),
     [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2], c), { solid: 'only', floor: 'rubber' })
 }

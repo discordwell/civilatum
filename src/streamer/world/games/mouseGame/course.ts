@@ -27,16 +27,12 @@ export function step(r: Rules, s: State): void {
   const x = ride.at[0]
   if (Math.abs(s.input.lean) < 0.1 && !s.fall && ride.v > 1 && x < GAP.to) ride.yaw += clamp(wrap(Math.atan2(ride.at[2] - MID, 12) - ride.yaw) * 0.06, -0.014, 0.014)
   // Down there is nothing: he comes back to where he can take a run at it.
-  if (!s.fall && !ride.air && ride.at[1] > TOP - 0.2 && x > 0 && x < GREEN[0]) s.safe = { at: at(x < GAP.to ? 2 : GAP.to + 3), yaw: 0 }
+  if (!s.fall && !ride.air && ride.at[1] > TOP - 0.2 && x > 0 && x < GREEN[0]) s.safe = { at: at(x < GAP.to ? 2 : GAP.to + 3), yaw: 0, sure: true }
   // Eased round over the last ten metres, so that the thunk comes at the edge.
   const rest = GAP.from - 0.35 - x
   if (!ride.air && !s.fall && ride.v > 3 && rest > 0.3 && rest < 10.5 && Math.abs(wrap(ride.yaw)) < 0.6) ride.turn += wrap(-(ride.turn + rest / Math.cos(ride.yaw))) * clamp(ride.v / 60 / rest)
   // Down there is nothing. After the second time somebody has seen enough.
-  if (s.lost === s.tick) {
-    r.missed++
-    // The ride sends him to the very beginning when he is lost twice in a row; here the run-up is the right place each time.
-    s.lost = undefined
-  }
+  if (s.lost === s.tick) r.missed++
   if (r.missed >= 2 && !r.helped) {
     r.helped = s.tick
     r.arrow.tip = [GAP.from + 4, TOP + 22, MID - 12]
@@ -140,7 +136,8 @@ export const plankActor: Actor<Plank> = {
 let laid: Sink | null = null
 function plank(r: Rules, s: State): void {
   const me = s.cast[PLANK] as Plank | undefined
-  if (!r.helped || !me) return
+  // Once it is won the arrow has a window to see to.
+  if (!r.helped || !me || r.won) return
   const t = (s.tick - r.helped) / 60
   const mid: V3 = [(GAP.from + GAP.to) / 2, TOP, MID]
   if (t < 0.7) follow(r.arrow, s, add(mid, [0, 9, 0]))

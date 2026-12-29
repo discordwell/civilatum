@@ -7,9 +7,9 @@ import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import type { Frame, Shot, Sink, State, Wheel, World } from '../types'
+import { bird } from './bird'
 import { bearing, ground, part, scale, size } from './frame'
 import { eachFrame, type HeroFrames } from './props'
-import { flamingo } from '../cast/flamingo'
 import { buoy } from './water'
 import { mouse } from './mouse'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
@@ -174,13 +174,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const foot = has('mouseWalks') ? afoot(s, r, w) : seat
   if (r.ring) buoy(m, road, r)
   const eye = bearing(foot, shot)
-  if (s.gear?.flamingo) {
-    const turn = eye * 0.33, nod = 0.07 * Math.sin(s.tick / 6), wobble = r.lean * -0.46
-    const f = scale(foot, 0.51)
-    flamingo(m, f, { turn, nod, wobble })
-    const neck = local(local(f, [-0.21, 1.204, 0], 0, wobble, -0.083), [0.457, 0, 0], turn)
-    return scale(local(local(neck, [0.609, 1.362, 0], 0, 0, nod), [0, 0.34, 0]), size / 0.51)
-  }
+  if (s.gear?.flamingo) return bird(m, foot, { turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6), wobble: r.lean * -0.46 })
   const p = standing()
   action(p, s, r, w, eye)
   // When the gap reaches his toes he takes one big step across it.

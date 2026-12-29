@@ -8,7 +8,6 @@ import { MID } from './plan'
 import type { Round } from './round'
 import type { Rules } from './rules'
 import { airborne, hop, shy, stepShy, type Shy } from './shy'
-import { titled } from './titled'
 
 // Round two, Paste: one green thing. Have it, and there are two more. Whoever races after them never gets one: who creeps up, or drives
 // it into a corner, does.
@@ -28,11 +27,10 @@ interface Pasting { queue: { at: V3; tick: number }[]; from: V3; hops: number[];
 const mine = (r: Rules): Pasting => r.more as Pasting
 
 export const paste: Round = {
-  news: 'now with paste',
+  news: 'paste',
   start: { at: [0, TOP, 287], yaw: Math.PI / 2 },
   lay(site) {
     slab(site, FIELD, TOP, pale)
-    titled(site, [5, TOP, 273], Math.PI / 2, paste.news)
     for (const [x, z] of BLOCKS) {
       bricks(site, [x - HALF, TOP, z - HALF], [x + HALF, TOP + HIGH, z + HALF], pale)
       // Stairs on the south side, seven of them.

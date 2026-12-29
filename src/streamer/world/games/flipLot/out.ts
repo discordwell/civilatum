@@ -20,8 +20,8 @@ export const OUT = {
   up: 7, kick: 2,
   /** Arms wide he falls at most so fast, and goes so much faster along. */
   sail: 6.5, glide: 3,
-  /** A dive: m/s². */
-  dive: 26,
+  /** A dive: m/s², and how fast it gets at most: faster than this one does not see it any more. */
+  dive: 26, dives: 44,
   /** The most he goes to the side, m/s, and how soon. */
   side: 8, soon: 10,
   /** He sits there so long, in ticks, until the car comes by itself: the first time, after that; a new key brings it at once, W held a little later. */
@@ -63,7 +63,7 @@ export function arms(w: World, s: State, f: Fall, key: Input): void {
   const fast = Math.hypot(him.v[0], him.v[2])
   if (lean && Math.abs(aside + lean) < OUT.side) him.v = add(him.v, right, lean * OUT.soon * DT * (1 - clamp(fast / 6)))
   if (drive < 0 && him.v[1] < -OUT.sail) him.v = add([him.v[0], him.v[1] + (-OUT.sail - him.v[1]) * 0.16, him.v[2]], way, fast < 15 ? OUT.glide * DT : 0)
-  if (drive > 0) him.v = add(him.v, [0, -OUT.dive * DT, 0])
+  if (drive > 0 && him.v[1] > -OUT.dives) him.v = add(him.v, [0, -OUT.dive * DT, 0])
   const act = drive < 0 ? 'sail' : drive > 0 ? 'dive' : 'fly'
   if (s.act?.kind !== act) s.act = { kind: act, tick: s.tick }
   // On his belly, his nose where he flies: arms wide he lies flat, in a dive he points down.
@@ -100,9 +100,9 @@ function belly(s: State, f: Fall): void {
 /** Where he comes down if he goes on like this, and how soon in seconds. */
 export function lands(w: World, f: Fall, key: Input): { at: V3; in: number } | null {
   let [x, y, z] = f.him.at, [vx, vy, vz] = f.him.v
-  const step = 1 / 20, sails = (key.drive ?? 0) < 0
+  const step = 1 / 20, sails = (key.drive ?? 0) < 0, dives = (key.drive ?? 0) > 0
   for (let t = 0; t < 5; t += step) {
-    vy -= 17 * step
+    vy -= (17 + (dives && vy > -OUT.dives ? OUT.dive : 0)) * step
     if (sails && vy < -OUT.sail) vy = -OUT.sail
     const next: V3 = [x + vx * step, y + vy * step, z + vz * step]
     if (vy < 0) {

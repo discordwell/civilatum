@@ -70,8 +70,9 @@ export function land(x: number, z: number, y: number): number {
   const edge = edgeAt(b)
   const rough = (hills(x / 9, z / 9, 41) * 1.1 + hills(x / 4, z / 4, 42) * 0.5) * rise(1, 8, r - edge) * rise(0, 10, FOOT.r - r)
   let own = r < edge ? TERRACE.y : TERRACE.y - ((r - edge) * (TERRACE.y - FOOT.y)) / (FOOT.r - edge) + rough
-  // The court before the screen, and the hollow in which it stands: under its case the land is flat.
-  own = mix(own, 7.2, (1 - rise(17.5, 21, Math.abs(x))) * (1 - rise(-49.4, -47.4, z)) * +(z < 0))
+  // The court before the screen, and the hollow in which it stands: under its case the land is flat, and close up to its sides again, so that
+  // nobody rolls in between.
+  own = mix(own, 7.2, (1 - rise(15.5, 18.5, Math.abs(x))) * (1 - rise(-49.4, -47.4, z)) * +(z < 0))
   // The shelf beside the wide way, with something soft on it.
   own = mix(25.4, own, rise(6.5, 11, Math.hypot(x - 62, z + 22.6)))
   own = mix(y, own, rise(12, 18, river(x, z).d))
