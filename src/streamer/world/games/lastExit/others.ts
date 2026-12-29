@@ -25,8 +25,10 @@ const lies = (way: number, off: number, up = 0): Frame => {
 // ---- the Hendersons
 
 /** Where one comes upon them, the first time, the second and the third. */
-const MEETS = [215, STOP + 62, FROM.nothing + 128] as const
-const LANE = 2.7, SPEED = 9
+const MEETS = [215, STOP + 112, FROM.nothing + 128] as const
+/** How fast they go, m/s: before the hairpins there is a view. */
+const SPEEDS = [9, 2, 9] as const
+const LANE = 2.7
 interface Holiday { sense: number; run: number; way: number; v: number; seen: boolean; wave: number; turn: number; eaten: number }
 const car = piece((s, f) => boxCar(s, f))
 const van = piece((s, f) => caravan.pose(s, f))
@@ -40,11 +42,12 @@ export const hendersons: Actor<Holiday> = {
     const gap = me.way - r.way
     // In the later rounds they come the other way.
     me.sense = roundOf(r.level).against ? -1 : 1
-    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 ? SPEED * me.sense : 0) - me.v) * 0.03
+    // While one stands at the filling station they do not get any farther either.
+    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 && r.phase !== 'wait' ? SPEEDS[Math.min(2, me.run)]! * me.sense : 0) - me.v) * 0.03
     me.way += me.v * DT
     me.turn += (me.v / 0.67) * DT
     const here = wayAt(me.way)
-    if (!me.seen && gap < (me.sense < 0 ? 80 : 46) && gap > 0) {
+    if (!me.seen && gap < (me.sense < 0 ? 80 : 56) && gap > 0 && r.phase === 'drive') {
       me.seen = true
       say(s, 'hendersons', 1, beside(me.way, LANE))
     }
@@ -87,6 +90,12 @@ export const hendersons: Actor<Holiday> = {
       puff(s, { ...f, o: c }, [0.17, 0.2, 0.13], skin, 7)
     }
   },
+}
+
+/** So far before the car they are, on the way both go; null while they are not on the road, or come towards it. */
+export function ahead(r: Trip, s: State): number | null {
+  const me = s.cast[hendersons.id] as Holiday | undefined
+  return !me || me.run > 2 || me.eaten || me.sense < 0 ? null : me.way - r.way
 }
 
 /** At the end of the road their chairs are out already. */

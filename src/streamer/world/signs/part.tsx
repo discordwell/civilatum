@@ -1,7 +1,7 @@
 // ?game=streamer&only=world-signs: a street with everything on it that can be written, and a line to type one's own.
-//   &say=text (\n breaks)  &kind=card|...|cheese|...  &at=plate|trail|rally|flips|exit|coast|heap|island|hand  &w=527&h=593  &bare=1  &still=1
+//   &say=text (\n breaks)  &kind=card|...|cheese|...  &at=plate|trail|rally|flips|exit|coast|heap|island|hand|end  &w=527&h=593  &bare=1  &still=1
 // W A S D, Space and E as in the game. From a script: signs.run(ticks, 'wd'), signs.goto('exit'), signs.look(eye), signs.state().
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildNow } from '../land/build'
 import { Arrive, arriving, nowhere } from '../isle/arrive'
 import { create, step } from '../ride'
@@ -42,6 +42,9 @@ function chatter(s: State): Talk[] {
   }))
 }
 
+/** Metres a title may be wide, so that all of it is in the picture until he is nearly there. `shape`: how much wider than high that is. */
+const roomIn = (shape: number) => (shape > 1.6 ? 22 : Math.max(8, Math.round(shape * 13.5)))
+
 export default function SignsPart() {
   const [text, setText] = useState((query.get('say') ?? 'TYPE\\nHERE').replaceAll('\\n', '\n'))
   const [choice, choose] = useState<Choice>(() => {
@@ -51,12 +54,20 @@ export default function SignsPart() {
   // A letter more is a street built anew, a moment after the last one was typed.
   const [shown, show] = useState({ text, ...choice })
   useEffect(() => {
-    const id = setTimeout(() => show({ text, ...choice }), 180)
+    const id = setTimeout(() => show((old) => (old.text === text && old.kind === choice.kind && old.title === choice.title ? old : { text, ...choice })), 180)
     return () => clearTimeout(id)
   }, [text, choice])
-  const world = useMemo(() => buildNow(street({ text: shown.text.trim() || '?', kind: shown.kind, board: !shown.title })), [shown])
+  const stage = useRef<HTMLDivElement>(null), [wide, setWide] = useState(0)
+  useLayoutEffect(() => {
+    const look = () => setWide(roomIn(stage.current!.clientWidth / Math.max(1, stage.current!.clientHeight)))
+    const sees = new ResizeObserver(look)
+    sees.observe(stage.current!)
+    look()
+    return () => sees.disconnect()
+  }, [])
+  const world = useMemo(() => (wide ? buildNow(street({ text: shown.text.trim() || '?', kind: shown.kind, board: !shown.title, wide })) : null), [shown, wide])
   return <main className="signs-page">
-    <Street world={world} />
+    <div className="signs-stage" ref={stage} style={{ width: num('w'), height: num('h') }}>{world && <Street world={world} said={shown} />}</div>
     {query.get('bare') !== '1' && <Desk text={text} setText={setText} choice={choice} choose={choose} />}
   </main>
 }
@@ -72,15 +83,16 @@ function Desk({ text, setText, choice, choose }: { text: string; setText(t: stri
   </form>
 }
 
-function Street({ world }: { world: World }) {
-  const run = useRef<State>(null as unknown as State), of = useRef<World | null>(null)
+/** `said`: what somebody has typed. */
+function Street({ world, said }: { world: World; said: object }) {
+  const run = useRef<State>(null as unknown as State), of = useRef<{ world: World; said: object } | null>(null)
   const begin = (at?: string | null) => create(world, { ride: 'wheel', seed: 1, at: (at && world.spots[at]) || (world.spots[`island.${at}`]) || world.spots.start })
-  if (of.current !== world) {
-    // Typed anew, he stands before it again; if he has rolled on he stays where he is.
-    if (!run.current || of.current === null) run.current = begin(query.get('at'))
-    else if (run.current.ride.at[2] > world.spots.plate.at[2]) run.current = begin()
+  if (of.current?.world !== world) {
+    // Whoever types wants to see it: he stands before it again, however far he has rolled. If only the window has changed he stays where he is.
+    if (!of.current) run.current = begin(query.get('at'))
+    else if (of.current.said !== said) run.current = begin()
     else run.current = create(world, { ride: 'wheel', seed: 1, at: { at: run.current.ride.at, yaw: run.current.ride.yaw } })
-    of.current = world
+    of.current = { world, said }
   }
   const seen = useRef(nowhere())
   const tick = (input: Input) => {
@@ -131,18 +143,15 @@ function Street({ world }: { world: World }) {
     for (; time.current + TICK <= now; time.current += TICK) tick(input)
     return run.current
   }
-  const eye = (w: World, s: State): Eye => watch.current ?? eyeOf(w, s)
-  const [w, h] = [num('w'), num('h')]
-  return <div className="signs-stage" style={{ width: w, height: h }}>
-    <WorldView world={world} frame={frame} eye={eye} still={still} lever={lever}>
-      {(s, shot: Shot) => {
-        const card = cardOf(seen.current, world, shot)
-        return <>
-          <Shouts s={s} shot={shot} face={null} card={card} />
-          <Bubbles s={s} shot={shot} face={null} card={card} talk={chatter(s)} />
-          <Arrive seen={seen.current} s={s} w={world} />
-        </>
-      }}
-    </WorldView>
-  </div>
+  const eye = (w: World, s: State, shape: number): Eye => watch.current ?? eyeOf(w, s, shape)
+  return <WorldView world={world} frame={frame} eye={eye} still={still} lever={lever}>
+    {(s, shot: Shot) => {
+      const card = cardOf(seen.current, world, shot)
+      return <>
+        <Shouts s={s} shot={shot} face={null} card={card} />
+        <Bubbles s={s} shot={shot} face={null} card={card} talk={chatter(s)} />
+        <Arrive seen={seen.current} s={s} w={world} />
+      </>
+    }}
+  </WorldView>
 }

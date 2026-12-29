@@ -1,4 +1,5 @@
-// ?game=streamer&only=launch&scene=show|site|card&at=11.6&name=...&size=small|huge&solo&play&still
+// ?game=streamer&only=launch&scene=show|site|card&at=11.6&name=...&size=small|huge&solo&play&still&hats=9&drawn
+// The show is on the island, once that is built; `drawn` is the one without it. window.launchAt(9.2) goes to a second.
 // H hides the controls. Play goes from Publish into the directory. Any key there brings up the ending.
 import { useEffect, useState } from 'react'
 import { TitleCard, still } from '../builds/titles'
@@ -7,8 +8,10 @@ import { YouFace } from '../ui/senses/YouFace'
 import { AllPlaying, directorySec } from './AllPlaying'
 import { EndingCard, type RunReceipt } from './EndingCard'
 import { LaunchShow } from './LaunchShow'
+import { hats } from '../world/hats'
 import { useStill } from './still'
 import { launch } from './timing'
+import { prepareIsland } from './useIsland'
 import './part.css'
 
 const scenes = ['show', 'site', 'card'] as const
@@ -25,11 +28,17 @@ const duration = { show: launch.end, site: directorySec, card: 15 }
 const cover = { show: 1.54, site: 1.65, card: still }
 const ending = { title: 'Prompt Godhood', text: 'You never wrote a line of code. You never read one either.' }
 const longName = 'one_more_prompt_i_promise'
+const run = { seed: 7, hats: hats.slice(0, Number(params.get('hats') ?? 9)).map(h => h.id), names: ['greg_fan', 'PixelKid', 'mom_of_3', 'karinn_'] }
 
 export default function LaunchPart() {
   const [scene, choose] = useState<Scene>(first)
   const [at, seek] = useState(Number(params.get('at') ?? (params.has('play') ? 0 : cover[first])))
-  const [play, run] = useState(params.has('play'))
+  const [play, setPlay] = useState(params.has('play'))
+  const [built, isBuilt] = useState(params.has('drawn'))
+  useEffect(() => {
+    if (!built) prepareIsland().then(() => isBuilt(true), console.error)
+    Object.assign(window, { launchAt: (t: number) => { setPlay(false); seek(t) } })
+  }, [])
   const [name, rename] = useState(params.get('name') || DEFAULT_CHANNEL)
   const [size, resize] = useState(initialSize)
   const [solo, hide] = useState(params.has('solo'))
@@ -45,7 +54,7 @@ export default function LaunchPart() {
   function change(next: Scene, start = false) {
     choose(next)
     seek(start ? 0 : cover[next])
-    run(start)
+    setPlay(start)
   }
 
   useEffect(() => {
@@ -80,7 +89,7 @@ export default function LaunchPart() {
 
   function toggle() {
     if (!play && (at === cover[scene] || at >= duration[scene])) seek(0)
-    run(!play)
+    setPlay(!play)
   }
 
   const t = reduced ? cover[scene] : at
@@ -90,7 +99,7 @@ export default function LaunchPart() {
   return <div className="sm-root ln-part" data-solo={solo}>
     <div className="ln-stage">
       {scene === 'show' && <div className="ln-monitor">
-        <LaunchShow at={reduced ? 11.62 : t} viewers={viewers} playing={playing} face={face}/>
+        {built && <LaunchShow at={reduced ? 11.62 : t} viewers={viewers} playing={playing} face={face} run={run} late={Infinity}/>}
       </div>}
       {scene === 'site' && <AllPlaying at={t} name={name} playing={playing} still={reduced}/>}
       {scene === 'card' && <EndingCard game={<TitleCard build="bigCheese" at={still + t}/>}
@@ -104,7 +113,7 @@ export default function LaunchPart() {
       </button>)}
       <button disabled={reduced} onClick={toggle}>{play && !reduced ? 'Pause' : 'Play'}</button>
       <input aria-label="Seconds" type="range" step=".01" min="0" max={duration[scene]} value={time}
-        disabled={reduced} onChange={e => { run(false); seek(+e.target.value) }}/>
+        disabled={reduced} onChange={e => { setPlay(false); seek(+e.target.value) }}/>
       <output>{time.toFixed(2)} s</output>
       <select aria-label="Channel" value={name} onChange={e => rename(e.target.value)}>
         {Array.from(new Set([DEFAULT_CHANNEL, 'Q', longName, name])).map(n =>

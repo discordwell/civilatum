@@ -1,7 +1,7 @@
 .exit-over { position: absolute; inset: 0; pointer-events: none; font-family: 'Archivo Variable', system-ui, sans-serif }
 .exit-mirror { position: absolute; box-sizing: border-box; border: 4.5px solid #2b2033; border-radius: 12px; box-shadow: 0 0 0 2.5px #fff5d7, 0 5px 0 2px rgb(43 32 51 / 0.35), inset 0 0 0 2px rgb(255 245 215 / 0.35), inset 0 0 16px rgb(43 32 51 / 0.5) }
 .exit-said { position: absolute; box-sizing: border-box; margin: 0; padding: 5px 12px 6px; color: #2b2033; background: #fff5d7; border-radius: 4px 15px 15px 15px; box-shadow: 0 2px 0 2px rgb(43 32 51 / 0.85);
-  font-size: 17px; font-weight: 650; line-height: 1.2; width: fit-content !important; max-width: 312px; animation: exit-said 0.14s ease-out }
+  font-size: 17px; font-weight: 650; line-height: 1.2; width: fit-content !important; max-width: min(312px, 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); animation: exit-said 0.14s ease-out }
 .exit-said b { margin-right: 3px; font-weight: 850; color: #b3452b }
 .exit-said[data-who=kid] b { color: #1d6fb8 }
 .exit-said[data-who=grandma] b { color: #7a3fae }
@@ -16,8 +16,8 @@
 @media (prefers-reduced-motion: reduce) { .exit-said { animation: none } }
 .exit-black { position: absolute; inset: 0; background: #0d0a12 }
 .exit-card { position: absolute; inset: 0; box-sizing: border-box; border: clamp(10px, 2.6cqw, 24px) solid #fff8e4; box-shadow: inset 0 0 0 1.5px rgb(43 32 51 / 0.35); animation: exit-click 0.32s ease-out }
-.exit-card h2 { position: absolute; left: 3.4%; top: 4%; margin: 0; font: 900 clamp(18px, 5vw, 52px)/0.98 'Anybody Variable', 'Archivo Variable', sans-serif; letter-spacing: 0.01em; color: #fff8e4; -webkit-text-stroke: 7px #b3452b; paint-order: stroke fill; transform: rotate(-3deg) }
-.exit-card p { position: absolute; left: calc(var(--face-l, 0px) + 4.4%); bottom: max(16%, var(--floor, 0px) + 8px); margin: 0; font: 700 clamp(16px, 3.4vw, 36px)/1 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; color: #2b2033; background: #fff8e4; padding: 6px 16px 8px; transform: rotate(2deg); border-radius: 3px }
+.exit-card h2 { position: absolute; left: 3.4%; top: 4%; margin: 0; font: 900 clamp(18px, 6.4cqw, 52px)/0.98 'Anybody Variable', 'Archivo Variable', sans-serif; letter-spacing: 0.01em; color: #fff8e4; -webkit-text-stroke: 7px #b3452b; paint-order: stroke fill; transform: rotate(-3deg) }
+.exit-card p { position: absolute; right: 3.6%; top: 17%; margin: 0; font: 700 clamp(16px, 4.4cqw, 36px)/1 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; color: #2b2033; background: #fff8e4; padding: 6px 16px 8px; transform: rotate(2deg); border-radius: 3px }
 .exit-card s { margin-right: 0.35em; opacity: 0.7; text-decoration-thickness: 3px }
 .exit-over { container-type: inline-size }
 @keyframes exit-click { 0% { background: #fff } 45% { background: rgb(255 255 255 / 0.75) } 100% { background: rgb(255 255 255 / 0) } }

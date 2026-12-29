@@ -1,4 +1,4 @@
-import { add, hex, mul, tube, type RGB, type V3 } from '../../deadwatch/ending/mesh'
+import { add, ball, box, hex, mul, tube, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { cone } from '../../roll/props'
 import type { Actor, Prop, Site } from '../types'
 
@@ -15,6 +15,18 @@ const WAY: V3 = [0.8, 0, 0.6], SIDE: V3 = [-0.6, 0, 0.8]
 const [red, white, blue, gold, black, steel] = [0xef273a, 0xfff6df, 0x2374de, 0xffbd17, 0x2a2440, 0xd8dbe6].map(hex) as [RGB, RGB, RGB, RGB, RGB, RGB]
 const COLOURS = [red, gold, blue] as const
 
+/** A mast of 25 m, red and white as far up as somebody could reach with a ladder, and a gold ball on it. */
+const mast: Prop = {
+  id: 'land.mast', floor: 'metal', seen: 420,
+  draw(s) {
+    const at = (y: number, r: number) => ({ o: [0, y, 0] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: r, rz: r })
+    for (let i = 0; i < 5; i++) tube(s, [at(i * 0.9, 0.26), at((i + 1) * 0.9, 0.26)], { c: i % 2 ? white : red, segs: 7, caps: false })
+    tube(s, [at(4.5, 0.21), at(25, 0.12)], { c: steel, segs: 6, caps: false })
+    ball(s, { o: [0, 25.1, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.42, 0.42, 0.42], gold, 1, 8)
+  },
+  solid: (s) => box(s, { o: [0, 6, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.22, 6, 0.22], steel),
+}
+
 function flags(foot: readonly V3[]): Actor<0> {
   return {
     id: 'land.flags', at: [140, 8, 70], wakes: 420, seen: 420, begin: () => 0, step() {},
@@ -22,7 +34,6 @@ function flags(foot: readonly V3[]): Actor<0> {
       const t = s.tick / 60
       foot.forEach((o, i) => {
         const top = AT[i]![2]
-        tube(sink, [[0, 0.24], [top, 0.13]].map(([y, r]) => ({ o: add(o, [0, 1, 0], y!), x: WAY, z: SIDE, rx: r!, rz: r! })), { c: steel, segs: 5, caps: false })
         // It hangs on its mast at one end, and the other flaps.
         const p = (u: number, v: number): V3 => {
           const wave = Math.sin(t * 5.2 - u * 5.4 + i * 1.9) * 0.95 * u + Math.sin(t * 2.3 + i) * 0.7 * u * u
@@ -34,8 +45,10 @@ function flags(foot: readonly V3[]): Actor<0> {
           const tint = i % 2 ? ((k + j) % 2 ? black : white) : k === 2 || k === 3 ? white : COLOURS[(i / 2) % 3]!
           const slope = Math.cos(t * 5.2 - ((k + 0.5) / PARTS) * 5.4 + i * 1.9) * 0.45 * ((k + 0.5) / PARTS)
           const n = add(SIDE, WAY, slope)
-          sink.quad(a, b, c, d, n, tint, 0)
-          sink.quad(d, c, b, a, mul(n, -1), mul(tint, 0.9), 0)
+          // Its two sides a hand apart: in one plane they would fight for every pixel.
+          const [f, g] = [1, -1].map((side) => (q: V3): V3 => add(q, n, side * 0.05)) as [(q: V3) => V3, (q: V3) => V3]
+          sink.quad(f(a), f(b), f(c), f(d), n, tint, 0)
+          sink.quad(g(d), g(c), g(b), g(a), mul(n, -1), mul(tint, 0.9), 0)
         }
       })
     },
@@ -49,5 +62,6 @@ const tower: Prop = { id: 'land.cones', solid: true, floor: 'rubber', seen: 520,
 
 export function invite(site: Site): void {
   site.actor(flags(AT.map(([x, z]): V3 => [x, site.land(x, z) - 0.2, z])))
+  for (const [x, z, high] of AT) site.put(mast, x, z, { size: high / 25, y: -0.2 })
   site.put(tower, CONES.x, CONES.z, { size: CONES.size, y: -0.3, yaw: 0.4 })
 }

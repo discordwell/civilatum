@@ -11,6 +11,17 @@ const fellThere = (s: State) => {
   return gap !== undefined && s.misses[courseOf(s).gaps.indexOf(gap)] > 0
 }
 
+/** He has run into the same thing twice and has not come down from a jump since. */
+const bumps = ({ moments }: State): boolean => {
+  let n = 0
+  for (let i = moments.length - 1; i >= 0; i--) {
+    const { kind } = moments[i]!
+    if (kind === 'land' || kind === 'fall') return false
+    if (kind === 'bonk' && ++n === 2) return true
+  }
+  return false
+}
+
 interface Hint {
   keys: string[]
   codes: string[]
@@ -21,11 +32,13 @@ interface Hint {
   idle?(s: State): boolean
   /** It shows although it has been used. */
   again?(s: State): boolean
+  /** Nothing else helps him now: it stands there alone, and large. */
+  only?(s: State): boolean
 }
 const HINTS: readonly Hint[] = [
   { keys: ['W'], codes: ['KeyW', 'ArrowUp'], say: 'roll', does: (i) => (i.drive ?? 0) > 0, idle: (s) => s.feel.rolls },
   { keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], say: 'keep your balance', does: (i) => !!i.lean, idle: (s) => has(s, 'mouseWalks') },
-  { keys: ['Space'], codes: ['Space'], say: 'hold, let go to jump', does: (i) => !!i.jump, again: fellThere },
+  { keys: ['Space'], codes: ['Space'], say: 'hold, let go to jump', does: (i) => !!i.jump, again: (s) => fellThere(s) || bumps(s), only: bumps },
   { keys: ['S'], codes: ['KeyS', 'ArrowDown'], say: 'brake', does: (i) => (i.drive ?? 0) < 0 },
 ]
 /** Every key of the climb. */
@@ -39,6 +52,8 @@ export function tried(s: State, i: Input) {
 
 /** What is still to be shown. */
 export function hintsFor(s: State) {
+  const now = HINTS.filter((h) => h.only?.(s))
+  if (now.length) return now
   const rest = HINTS.filter((h) => !h.idle?.(s) && (h.again?.(s) || !used.has(h)))
   // At the top there is nothing left to press, and when only the brake is left, nobody needs it any more.
   return s.goal || rest.every((h) => h.say === 'brake') ? [] : rest
@@ -49,6 +64,6 @@ export function KeyHints({ s, on = true, className = '' }: { s: State; on?: bool
   if (!rest.length) return null
   // While he falls no key does anything, and he may sit down where they stand: they keep the place and are not seen.
   return <ul className={`roll-keys ${className}${s.fall ? ' off' : ''}`}>
-    {rest.map((h) => <li key={h.say} data-cover>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
+    {rest.map((h) => <li key={h.say} data-cover data-now={h.only?.(s) || undefined}>{h.keys.map((k) => <kbd key={k}>{k}</kbd>)} {h.say}</li>)}
   </ul>
 }

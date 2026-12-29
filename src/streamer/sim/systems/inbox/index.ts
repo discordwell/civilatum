@@ -546,8 +546,8 @@ function keepDeal(s: GameState, d: Deal, dt: number): void {
       if (share[d.source] >= d.share && bet) {
         d.run += dt
         if (d.run >= d.seconds - 1e-9) settle(s, d, true)
-      } else if (now > d.startBy) missDeal(s, d)
-      else d.run = 0
+      } else if (d.run > 0) d.run = Math.max(0, d.run - dt)
+      else if (now > d.startBy) missDeal(s, d)
       return
     }
     case 'offAir':

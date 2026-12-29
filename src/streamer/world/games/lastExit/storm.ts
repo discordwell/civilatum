@@ -9,10 +9,12 @@ export const STORM = {
   behind: [66, 56, 42],
   /** How far it is thrown back by the handbag, and how fast. */
   back: 64, flies: 150,
-  /** Seconds between two things it takes, and how many it takes the first time, the second, the third. */
-  takes: 0.8, most_: [3, 2, 0] as readonly number[],
-  /** With nothing left to take it pushes the car along with its nose, m/s. */
-  pushes: 8,
+  /** Seconds between two things it takes, and how many it takes the first time and the second. After that it only sees the handbag.
+   * It leaves them so many: whoever has lost much already loses one, no more. */
+  takes: 0.8, meals: [3, 2] as readonly number[], leaves: 8,
+  /** Whoever has nothing left, or keeps his hands off, it pushes along with its nose, m/s. Whoever drives faster leaves it behind: so far
+   * away it lets go. */
+  pushes: 8, lets: 9,
 }
 /** Half the length of the car. */
 const TAIL = 3.9
@@ -34,13 +36,18 @@ export interface Storm {
 }
 export const newStorm = (x: number): Storm => ({ x, mood: 'comes', since: 0, hits: 0, took: 0, reach: 0, deep: 0 })
 
+/** How many things it takes this time: `left` are still there. */
+const meal = (m: Storm, left: number): number => {
+  const had = m.took + left
+  return Math.min(STORM.meals[m.hits] ?? 0, had, Math.max(1, had - STORM.leaves))
+}
 /** When in a bite Grandma has had enough, in seconds from its beginning: she climbs up, and swings. */
-export const bonkAt = (m: Storm, left: number) => (Math.min(STORM.most_[Math.min(2, m.hits)]!, m.took + left) + 1) * STORM.takes + 0.35
+export const bonkAt = (m: Storm, left: number) => (meal(m, left) + 1) * STORM.takes + 0.35
 
 /** What happened to it in this tick. */
 export type Did = 'bites' | 'takes' | 'bonk' | 'pushes' | null
 /** The car as the storm sees it: where it is, how far along, whether there is anything left to take. */
-export interface Prey { x: number; way: number; left: number; tick: number; /** Ticks it has stood still. */ idle: number; /** In the later rounds: so many metres less between them. */ nearer: number }
+export interface Prey { x: number; way: number; left: number; tick: number; /** Ticks in which nobody has driven it. */ idle: number; /** In the later rounds: so many metres less between them. */ nearer: number }
 
 /** Until he is round the second hairpin it is busy at the filling station: the road comes back towards it there. */
 const STATION = at(690).x
@@ -65,9 +72,10 @@ export function stepStorm(m: Storm, p: Prey): Did {
       // Whoever stands there and waits is fetched.
       const most = p.idle > 200 ? Infinity : limit(p.way)
       if (m.x < most) m.x = Math.min(most, m.x + Math.min(STORM.most, STORM.speed + Math.max(0, far) * STORM.hurry) * DT)
-      if (m.x < tail) return null
-      // Three times is enough. After that it only pushes.
-      const bites = p.left > 0 && m.hits < 3
+      // It has pushed somebody farther than it goes by itself: back to the station.
+      else if (m.x > most + 1) m.x -= 26 * DT
+      if (m.x < tail || m.x > most + 1) return null
+      const bites = p.left > 0 && (m.hits < 3 || p.idle < 40)
       go(bites ? 'bites' : 'pushes')
       m.took = 0
       return bites ? 'bites' : 'pushes'
@@ -75,7 +83,7 @@ export function stepStorm(m: Storm, p: Prey): Did {
     case 'bites': {
       // The colour goes out of the car from the back.
       m.x = Math.max(m.x, tail) + (tail + 2 + Math.min(4, t * 2.4) - Math.max(m.x, tail)) * 0.12
-      const most = Math.min(STORM.most_[Math.min(2, m.hits)]!, m.took + p.left)
+      const most = meal(m, p.left)
       if (m.took < most && t > (m.took + 1) * STORM.takes) {
         m.took++
         return 'takes'
@@ -92,8 +100,8 @@ export function stepStorm(m: Storm, p: Prey): Did {
       if (t > 1.5) go('comes')
       return null
     case 'pushes':
-      m.x += (tail + 1.5 - m.x) * 0.2
-      if (p.x - m.x > 14) go('comes')
+      m.x += Math.min((tail + 1.5 - m.x) * 0.2, STORM.pushes * 1.25 * DT)
+      if (tail - m.x > STORM.lets) go('comes')
       return null
     default:
       return null

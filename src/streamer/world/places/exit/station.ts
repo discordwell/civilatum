@@ -153,6 +153,7 @@ export function priceBoard(s: Sink, f = WORLD) {
 }
 export const priceSolid = (s: Sink, f = WORLD): void => {
   for (const z of sides) line(s, f, [0, 0, 1.2 * z], [0, 5.8, 1.2 * z], 0.2, violet, 6)
+  box(s, at(f, [0, PRICE.y + 0.3, 0]), [0.22, PRICE.high + 0.3, PRICE.wide], cream)
 }
 
 /** A bin, a bucket with a sponge, a stack of oil tins: for beside a pump. */

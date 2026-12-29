@@ -44,7 +44,9 @@ function ways(site: Site): void {
   site.way({ id: 'jetty', points: [trackAt(352, -3).at, on(291, 161), ...Array.from({ length: PLANKS }, (_, i) => plankAt(i)), on(252, 107.4), trackAt(UNDER.from + 14).at] })
   // Over the zebra, up the straight, through the cone, over the gap, round the pond, under the bridge, and out by the infield.
   const cross = (side: number) => trackAt(ZEBRA, side).at
-  site.way({ id: 'tour', points: [on(146, 77), on(158, 81), cross(-10), cross(-3), trackAt(17, 1).at, ...stretch(24, 488), trackAt(499, 3).at, on(200, 118), on(200, 104), cross(20), cross(12), cross(0), cross(-10), on(158, 81), on(146, 77)] })
+  // Mother stands at this end of it.
+  const past = trackAt(ZEBRA - 4.5, -10).at
+  site.way({ id: 'tour', points: [on(146, 77), on(158, 81), past, cross(-3), trackAt(17, 1).at, ...stretch(24, 488), trackAt(499, 3).at, on(200, 118), on(200, 104), cross(20), cross(12), cross(0), past, on(158, 81), on(146, 77)] })
 }
 
 export interface RallyIs {

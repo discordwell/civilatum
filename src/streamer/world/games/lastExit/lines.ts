@@ -32,10 +32,11 @@ export const SCENES = {
   'church.gone': [[mom('There was a church on the left.', 0.4)]],
   hendersons: [[mom('Oh no. The Hendersons.')], [mom("It's the Hendersons.", 0.2), kid("Didn't they just"), mom("Don't stare.", 0)], [gran('Oh look. The Hendersons.')]],
   'hendersons.wave': [[mom('Wave.', 0.1)], [gran('They look well.', 0.2)], [kid('They waved back.', 0.2)]],
-  'hendersons.gone': [[kid('It ate the Hendersons.', 0.3), mom('They did say they were stopping.', 0.4)], [gran('Early to bed, the Hendersons.', 0.3)], [mom('Again.', 0.4)]],
+  'hendersons.gone': [[kid('It ate the Hendersons.', 0.3)], [mom('They did say they were stopping.', 0.3)], [gran('Early to bed, the Hendersons.', 0.3)]],
   need: [[kid('I need to go.'), mom('Now?', 0.2), kid('NOW.', 0.1)]],
   'need.dog': [[kid('The dog needs to go.'), dog('Wuff.', 0.2)]],
   'need.storm': [[mom('Why is it hopping?'), gran('It needs to go.', 0.4)]],
+  'need.late': [[kid('I need to go. NOW.', 0)]],
   again: [[kid('I need to go again.', 0)], [kid('Again.', 0)], [kid('It was only half.', 0)], [mom('Again?', 0), kid('Again.', 0.1)], [kid('This is the last time.', 0)], [kid('No it was not.', 0)]],
   hears: [[kid('I CAN HEAR YOU.', 0)], [kid('I SAID I CAN HEAR YOU.', 0)], [kid('...', 0)]],
   back: [[kid('There was no paper.', 0.5)], [kid('It says out of order. It works.', 0.5)]],
@@ -77,7 +78,7 @@ export const SCENES = {
   landed: [[kid('AGAIN.', 0.5)]],
   over: [[kid('AGAIN! AGAIN!', 0.4), mom('We do not do that.', 0.4)]],
   // ---- when nothing happens
-  cheese: [[mom('When we get there.')], [mom('When we get there.')], [mom('When we get there.')]],
+  cheese: [[mom('When we get there.', 0.6)], [mom('When we get there.', 0.6)], [mom('When we get there.', 0.6)]],
   cat: [[kid('Dad, can we get a cat?'), mom('No.', 2.5)]],
   ears: [[gran("You have your father's ears, dear."), kid('...', 2.5)]],
   quiet: [
@@ -106,5 +107,21 @@ export const SCENES = {
   keep: [[kid('Can we keep it?', 1), mom('Ask your father.', 0.6)]],
 } as const satisfies Record<string, readonly Scene[]>
 export type Cause = keyof typeof SCENES
-/** These cut in; whoever was talking says the rest later. */
-export const URGENT: ReadonlySet<string> = new Set(['again', 'fog.left', 'fog.right', 'tip.right', 'tip.left', 'handbag', 'bites', 'jump', 'pole', 'hears', 'leave', 'sneeze', 'bonk', 'heave'])
+/** How much it matters. 3: danger, which cuts in on anybody; whoever was talking says the rest later. 2: it has its moment, and only danger
+ * is more important. 1.5: what the others wait for, and nobody is cut short. 1: everything else. 0.5: at any time will do. 0: one says it
+ * when nobody has anything better. */
+export const RANK: Partial<Record<Cause, number>> = Object.fromEntries(([
+  [3, ['again', 'fog.left', 'fog.right', 'tip.right', 'tip.left', 'handbag', 'bites', 'jump', 'hears', 'leave', 'sneeze', 'bonk', 'heave']],
+  [2, ['need', 'need.dog', 'need.storm', 'need.late', 'hop', 'it', 'keep']],
+  [1.5, ['oven', 'oven.off', 'hendersons', 'church', 'church.gone', 'back', 'back.dog', 'back.storm', 'wire', 'scenic']],
+  [0.5, ['yet', 'cheese', 'cat']],
+  [0, ['quiet', 'ears', 'piano', 'night', 'wedding', 'runs']],
+] as const satisfies readonly (readonly [number, readonly Cause[]])[]).flatMap(([n, all]) => all.map((c) => [c, n])))
+/** These are said fast. */
+export const FAST: ReadonlySet<Cause> = new Set(['need', 'need.dog', 'need.storm', 'need.late'])
+/** What one screams more than once in a round. */
+export const AGAIN: ReadonlySet<Cause> = new Set(['again', 'fog.left', 'fog.right', 'tip.right', 'tip.left', 'jump', 'hears', 'leave', 'heave', 'bonk'])
+/** So many seconds one can wait with it, where it is not the usual: then it has gone by. */
+export const WAITS: Partial<Record<Cause, number>> = {
+  need: 9, hendersons: 4.5, free: 2, 'need.dog': 9, 'need.storm': 9, hop: 1.5, save: 1.4, 'hendersons.wave': 1.6, landed: 2, near: 1.5, pole: 1.2, nudge: 2.5, field: 1.5, kerb: 1.5, 'oven.off': 7, 'lost.tv': 6, 'lost.lamp': 6, back: 6, it: 60, keep: 60,
+}

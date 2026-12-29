@@ -126,12 +126,13 @@ function over(r: Trip, s: State) {
 // ---- what one sees of it
 
 const small = new Sink()
-/** All of the storm, `k` times its size, its foot at the frame's origin; it looks along +x. */
-export function runt(s: Sink, f: Frame, k: number, pose: { shut?: number; glare?: number; time: number }) {
+/** All of the storm, `k` times its size, its foot at the frame's origin; it looks along +x. What comes back is where its mouth is. */
+export function runt(s: Sink, f: Frame, k: number, pose: { shut?: number; glare?: number; time: number }): V3 {
   small.clear()
-  stormWall(small, turned([0, 0, 0], 0), { small: 1, chase: 0.5 + 0.5 * Math.sin(pose.time * 9), ...pose })
+  const { mouth } = stormWall(small, turned([0, 0, 0], 0), { small: 1, chase: 0.5 + 0.5 * Math.sin(pose.time * 9), ...pose })
   for (let i = 9; i < small.n; i += 10) small.data[i] = small.data[i] === STUFF.flat ? STUFF.cloudlit : STUFF.cloud
   stamp(s, small, f, k / 0.022)
+  return atIn(f, mul(mouth.o, k / 0.022))
 }
 
 export function drawChase(s: Sink, r: Trip, st: State) {

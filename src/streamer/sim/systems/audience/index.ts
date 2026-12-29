@@ -167,13 +167,13 @@ export const audienceSystem: System = {
     a.deadSec = dead ? a.deadSec + dt : 0
     if (a.deadSec >= T.deadSec) endStreamSoon(s, 'dead')
 
-    // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly.
+    // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly; none leaves while Publish stands (held).
     const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest) * (1 + T.guestsLift * a.glow)
     const tau = dead ? T.deadViewTau : vTarget > a.viewers ? T.viewTauUp : T.viewTauDown
     a.viewers += (vTarget - a.viewers) * Math.min(1, dt / tau)
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
     else if (a.viewers > a.fans) a.fans += T.followRate * (a.viewers - a.fans) * (1 - a.fans / T.fanCap) * dt
-    else a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
+    else if (!a.inputs.held) a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
     a.fans += comeback(s) * dt
     for (const b of a.bursts) {
       a.viewers += b.perSec * dt
@@ -233,13 +233,13 @@ function seeFrame(s: GameState): void {
 }
 
 /**
- * Day 1 is the tutorial: chat's interest can rise, and never falls under where it opened. No stream falls under that in
+ * Day 1 is the tutorial: chat's interest rises and falls, and never far. No stream falls under where it opened in
  * its first seconds, on day 2 for as long as it takes to read a desk seen for the first time, and that day it cannot
  * reach 0 at all. While Publish stands on the stream (held), the floor is wherever interest is.
  */
 export function floorOf(s: GameState): number {
   if (s.audience.inputs.held) return s.audience.interest
-  if (dayOne(s)) return T.day1Interest
+  if (dayOne(s)) return T.day1Floor
   if (opening(s)) return s.audience.today.openInterest
   return firstDesk(s) ? T.firstDeskFloor : 0
 }

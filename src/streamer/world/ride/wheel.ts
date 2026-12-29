@@ -61,10 +61,11 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   // He pushes and pushes and gets nowhere, or up and back down on one spot: safe.ts takes him out of there.
   const far = r.rub ? Math.hypot(r.at[0] - r.rub[0], r.at[2] - r.rub[1]) : Infinity
   r.won = (r.won ?? 0) + r.v * Math.sign(key.drive) * DT
-  if (key.drive === 0 || far > 5 || (far > 1.3 && r.won > 1.3)) {
+  if (key.drive === 0 || key.drive * (r.drove ?? 0) < 0 || far > 5 || (far > 1.3 && r.won > 1.3)) {
     r.rub = [r.at[0], r.at[2]]
     r.stuck = r.won = 0
   } else r.stuck++
+  r.drove = key.drive
 }
 
 /** Over water too deep to stand in there is nothing to rest on. */
@@ -88,6 +89,8 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
     + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
   turn = clamp(turn, -TURN.most, TURN.most) * f.turn
   if (Math.abs(key.lean) < 0.1) {
+    // The log rocks under him and does not turn him: else it throws him facing out to sea.
+    turn *= 1 - 0.8 * r.wet
     turn += settle(r, on) + (key.drive > 0 ? pull(w, r) : 0)
     const past = key.drive > 0 ? round(w, near, r, on) : 0
     if (past) r.nudge += (past - r.nudge) * 0.2

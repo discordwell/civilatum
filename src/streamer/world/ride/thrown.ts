@@ -6,7 +6,7 @@ import { DT, move, type Knock, type Road } from './carbody'
 import { roadOf } from './car'
 import { CARS, frameOf } from './cars'
 import { LATER } from './fall'
-import { touching } from './ground'
+import { crossing, touching } from './ground'
 import { quatOf, spun } from './loose'
 import { say } from './moments'
 import { waterAt } from './water'
@@ -67,7 +67,7 @@ function fly(w: World, s: State, near: readonly Near[]) {
   if (flat > 1) v = add(v, [-v[2] / flat, 0, v[0] / flat], s.input.lean * HIM.steer * DT * clamp(flat / 6))
   let at = add(him.at, v, DT)
   // So fast that he could be through the floor before he touches it.
-  const wall = len(v) * DT > HIM.r / 2 ? w.solid.ray(him.at, at) : null
+  const wall = len(v) * DT > HIM.r / 2 ? crossing(w, near, him.at, at) : null
   if (wall) at = add(wall.at, wall.n, HIM.r * 0.9)
   let on = 0
   for (const t of touching(w, near, at, HIM.r)) {
@@ -139,9 +139,9 @@ function fits(c: Car, f: Frame, road: Road): boolean {
 }
 
 /** The way it takes: a bow from where it is, towards the point beside him if it has to go round something, to him. */
-const along = (b: Car['bug'], u: number): [number, number] => {
+const along = ({ from, by, to }: NonNullable<Fall['trip']>, u: number): [number, number] => {
   const [p, q, r] = [(1 - u) ** 2, 2 * u * (1 - u), u * u]
-  return [b.x * p + b.bx * q + b.tx * r, b.z * p + b.bz * q + b.tz * r]
+  return [from[0] * p + by[0] * q + to[0] * r, from[2] * p + by[1] * q + to[2] * r]
 }
 /** If it stands on the side one looks from: a point beside him, so far that it comes into the picture from there. Null: straight on. */
 const BESIDE = 18
@@ -157,8 +157,7 @@ function roundEye(c: Car, { eye, him }: Fall): V3 | null {
 
 function fetch(w: World, s: State, c: Car, road: Road) {
   const fall = s.fall!, { him } = fall
-  const b = c.bug
-  if (fall.on === LATER) {
+  if (!fall.trip) {
     // Once: from where, how it goes there, how long that takes, and whether it has to jump over something.
     const by = roundEye(c, fall), from = by ?? c.at
     const way = Math.hypot(him.at[0] - from[0], him.at[2] - from[2]) > 3 ? Math.atan2(-(him.at[2] - from[2]), him.at[0] - from[0]) : c.yaw
@@ -166,32 +165,33 @@ function fetch(w: World, s: State, c: Car, road: Road) {
     const hops = clamp(Math.ceil(d / BOUND.speed / BOUND.time), 2, 4)
     // The arc that clears whatever stands on the way; 0 where nothing does, and then it bounds along the ground.
     let arc = 0
-    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], bx: by?.[0] ?? (c.at[0] + to[0]) / 2, bz: by?.[2] ?? (c.at[2] + to[2]) / 2, tx: to[0], ty: to[1], tz: to[2] })
+    const trip = fall.trip = { from: c.at, by: by ? [by[0], by[2]] : [(c.at[0] + to[0]) / 2, (c.at[2] + to[2]) / 2], to, yaw: way, hops, arc }
     const n = Math.max(4, Math.ceil(d / 0.6))
     for (let i = 1; i < n; i++) {
-      const u = i / n, line = mix(c.at[1], to[1], u), [x, z] = along(b, u)
+      const u = i / n, line = mix(c.at[1], to[1], u), [x, z] = along(trip, u)
       const g = w.solid.under(x, line + 40, z)
       if (g && g.y > line + 0.9) arc = Math.max(arc, (g.y - line + 1.2) / (4 * u * (1 - u)))
     }
     // Where he lies now: at the last hop he comes up to meet it, and it must not go up after him.
-    Object.assign(b, { yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, BOUND.jumps), to: way })
-    fall.on = s.tick + Math.round((arc ? clamp(Math.max(d / 42, Math.sqrt(b.arc) * 0.24), 0.7, 1.1) : hops * BOUND.time) * 60)
+    Object.assign(trip, { hops: arc ? 1 : hops, arc: Math.min(arc, BOUND.jumps) })
+    fall.on = s.tick + Math.round((arc ? clamp(Math.max(d / 42, Math.sqrt(trip.arc) * 0.24), 0.7, 1.1) : hops * BOUND.time) * 60)
   }
+  const { trip } = fall
   const whole = fall.on - fall.up
   const t = clamp((s.tick - fall.up) / whole)
   const u = ease(t) * 0.5 + t * 0.5
-  const [x, z] = along(b, u), [x1, z1] = along(b, u + 0.02)
-  const low = mix(b.y, b.ty, u)
-  const hop = (t * b.hops) % 1
+  const [x, z] = along(trip, u), [x1, z1] = along(trip, u + 0.02)
+  const low = mix(trip.from[1], trip.to[1], u)
+  const hop = (t * trip.hops) % 1
   const arc = 4 * hop * (1 - hop)
   const was = c.at
   // It may still have been up in the air: down from there, and over whatever lies on the way, it goes and does not leap.
-  const want = b.arc ? low + 4 * u * (1 - u) * b.arc : (road.under(x, low + 1.5, z)?.y ?? low) + BOUND.high * arc
-  const most = b.arc ? Infinity : Math.max(BOUND.drops, Math.abs(want - was[1]) / Math.max(1, fall.on - s.tick + 1))
+  const want = trip.arc ? low + 4 * u * (1 - u) * trip.arc : (road.under(x, low + 1.5, z)?.y ?? low) + BOUND.high * arc
+  const most = trip.arc ? Infinity : Math.max(BOUND.drops, Math.abs(want - was[1]) / Math.max(1, fall.on - s.tick + 1))
   const y = was[1] + clamp(want - was[1], -most, most)
   c.at = [x, y, z]
   // Its nose goes ahead, and at the end the way it shall stand.
-  const ahead = u < 0.96 && Math.hypot(x1 - x, z1 - z) > 0.01 ? Math.atan2(z - z1, x1 - x) : b.to
+  const ahead = u < 0.96 && Math.hypot(x1 - x, z1 - z) > 0.01 ? Math.atan2(z - z1, x1 - x) : trip.yaw
   c.yaw = wrap(c.yaw + wrap(ahead - c.yaw) * (t < 1 ? 0.25 : 1))
   c.pitch = (0.5 - hop) * 0.6 * (t < 1 ? 1 : 0)
   c.roll = 0
@@ -207,7 +207,8 @@ function fetch(w: World, s: State, c: Car, road: Road) {
   Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0,
     // Whoever holds W wants to drive on, and not to flip.
     held: [Math.sign(s.input.drive) * 99, Math.sign(s.input.lean) * 99] })
-  for (const k of ['x', 'y', 'z', 'bx', 'bz', 'tx', 'ty', 'tz', 'yaw', 'to', 'hops', 'arc']) delete b[k]
+  // The hole it may have been in when he flew out is not here.
+  delete c.bug.hole
   s.fall = null
   say(s, 'fetched', 2, c.at)
 }

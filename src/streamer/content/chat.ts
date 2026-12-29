@@ -441,7 +441,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     fine: [
       'mhm', 'waga', 'aga', 'Classic', 'LO', 'Clueless',
       'hi chat aga', 'just a guy and his face', 'he is looking right at me', 'i feel like im on a call with him',
-      'nice headphones', 'what headset is that', 'sit up straight', 'posture check', 'he has not blinked once',
+      'nice lighting', 'what camera is that', 'sit up straight', 'posture check', 'he has not blinked once',
       'is he looking at chat or at himself', 'he checks his own hair', 'ok who starts', 'so whats new',
       'ask him something', 'how was ur weekend {ch}', 'he looks tired', 'he looks great shut up',
       'whats that on the wall', 'this is what i put on while i cook', 'no game just vibes', 'interview arc',
@@ -1488,8 +1488,8 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'so many cones',
     ],
     goal: [
-      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'one lap done', 'do another', 'AGAIN',
-      'photo finish with nobody', 'first place out of one', 'first AND last',
+      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'three laps done', 'do another', 'AGAIN',
+      'photo finish with a bathtub', 'that was a shoe', 'a cone finished too',
     ],
     hyped: [
       'GO GO GO', 'SEND IT', 'EZ', 'LOL', 'OOOO', 'GOTY', 'gate 2 OOOO', 'take the inside line', 'drift it', 'DRIFT',
@@ -3870,7 +3870,7 @@ export const SHIP_IT_CHAT: readonly string[] = [
   'do it for greg', 'P. its P. press P', 'its gold. it wants to be pressed', 'its right there {ch}', 'the gold one',
   'his finger is on it', 'he is looking at it', 'dont read it just press it', 'my hands are sweating', 'nobody breathe',
   'i can hear the servers warming up', 'i told my mom its today', 'it has been tested by a professional. you',
-  'one letter. thats all we need', 'greg is already at the bottom of the heap waiting', 'close ur eyes chat its happening',
+  'one letter. thats all we need', 'greg comes when he is done chewing', 'close ur eyes chat its happening',
   'u made this. now give it', 'my thumb is already on download', 'let the mouse go', 'he put the helmet on for this',
   'its one key. u press keys all day', 'my son asked if its out. i said any second', 'who is holding the cake',
   'he is saying goodbye to it', 'they grow up so fast', 'this is the longest button press in history', 'i aged a year',
@@ -3899,26 +3899,29 @@ export const LAUNCH_CHAT: Readonly<
     lines: [
       'OOOO', 'W', 'WW', 'BAND', 'PaceMan', '{now} ALREADY', '{now} AND IT WONT STOP', 'who else is in', 'I SEE THE MOUSE',
       'my mouse fell off', 'im stuck on the wagon', 'day one player btw', 'WE PLAYING TONIGHT', 'my whole class is in',
-      'the school computers are in', 'greg got to the ramps already', 'my wifi is sweating', 'KEEP GOING', 'my dad fell off and said a word',
-      'the line at the wagon is insane', 'it runs on my fridge', 'nobody at my job is working',
+      'the school computers are in', 'i landed in the sea', 'my wifi is sweating', 'KEEP GOING', 'my dad fell off and said a word',
+      'the line at the wagon is insane', 'it runs on my fridge', 'nobody at my job is working', 'somebody landed on me', 'WE ARE ALL FALLING',
+      'which mouse am i', 'has anybody seen greg',
     ],
   },
+  // Everybody is in but the ox of the first game, and all of the island looks at him (launch/island/greg.ts).
   stuck: {
-    first: ['ONE MORE', 'WHO LEFT', 'SOMEBODY'],
-    lines: ['MONKA', 'NAHH', 'ONE MORE PERSON', 'mom get on the computer', 'GREG GET IN', 'who closed it', 'i know a guy hold on'],
+    first: ['GREG', 'GREG GET IN', 'ONE MORE'],
+    lines: ['MONKA', 'NAHH', 'GREG PLEASE', 'GREG WE ARE WAITING', 'its GREG', 'who is missing', 'GREG GET ON IT'],
   },
   stands: {
-    first: ['{n} PEOPLE', 'THATS {n}', 'IT WAS MY MOM'],
+    first: ['GREG IS IN', 'THATS {n}', 'IT WAS GREG'],
     lines: [
-      'OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', '{chemote}L', '{n} ON ONE CHEESE',
-      'everybody is a mouse now', 'I WAS HERE', 'he made this by YELLING',
+      'OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', '{chemote}L', '{n} PEOPLE AND GREG', 'THANK YOU GREG',
+      'everybody is a mouse now', 'I WAS HERE', 'he made this by YELLING', 'greg waited for this since the wagon',
     ],
   },
   hat: {
-    first: ['HE TOOK IT OFF', 'THERE ARE TWO OF THEM', 'THE HELMET'],
+    first: ['THE HELMET', 'THERE ARE TWO OF THEM', 'HOW MANY ARE IN THERE'],
     lines: [
       'OOOO', 'NAHH', 'HUH', 'GOTY', 'Cinema', 'SOYSCREAM', '{chemote}L', 'THE LITTLE ONE HAS A HELMET TOO', 'who was driving this whole time',
       'there was a guy IN there', 'he has EARS', 'TWO MICE', '{n} people and nobody knew', 'im crying at a mouse', 'he waved at ME',
+      'greg looks good in that', 'it goes all the way down',
     ],
   },
   dark: {

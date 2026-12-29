@@ -3,12 +3,13 @@ import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { fallIn } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
-import { say } from '../../ride'
+import { say, standsStill } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, World } from '../../types'
 import { climbKeys, climbOf, climbShows, gateOf, shut } from '../../places/heap/gate'
 import * as opening from '../../places/plate/opening'
-import { bringAll, brought } from '../../isle/lift'
+import { HALT } from '../../isle/eyes'
+import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
 import * as painting from './paint'
@@ -49,7 +50,12 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0, paint: painting.unpainted(), odd: odd() }
 }
 
-export const input = (r: Rules, s: State, _w: World, i: Input): Input => before(r.odd, s, i)
+export const input = (r: Rules, s: State, w: World, i: Input): Input => before(r.odd, s, halts(s, w) ?? i)
+/** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
+function halts(s: State, w: World): Input | null {
+  if (s.fall || s.held || !justThere(w, s, HALT)) return null
+  return Math.abs(s.ride.v) > 0.5 ? { drive: -Math.sign(s.ride.v) } : {}
+}
 
 export function step(r: Rules, s: State, w: World, i: Input): void {
   // The window opens by itself at the first folder, and Resume opens another one on top. Reported, all of them are gone.
@@ -62,6 +68,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.pause) {
     // The world stands still, but he behind the window does not.
     if (s.act) s.act.tick--
+    standsStill(s)
     return
   }
   arriving(r.seen, s)
@@ -99,6 +106,7 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   const place = w.map.places.find((p) => p.id === k.slice(PRESS.go.length))
   if (!place || !r.seen.all.includes(place.id)) return
   resume(r, s)
+  r.open = null
   const spot = w.spots[`${place.id}.land`]?.at ?? [place.x, heightAt(w.land, place.x, place.z) || 0, place.z]
   fallIn(s, spot[0], spot[2])
 }
