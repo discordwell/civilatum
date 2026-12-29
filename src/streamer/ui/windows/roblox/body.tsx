@@ -127,7 +127,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
     if (asks) askPublish()
   }, [asks])
   const d = view.current?.state()
-  const nothing = d?.moments.some((m) => m.kind === 'falseReport' && d.t - m.t < NOTHING_SEC)
+  // It never says so over something broken that has come into the picture since, or was reported.
+  const said = d?.moments.filter((m) => m.kind === 'falseReport' || m.kind === 'filed').at(-1)
+  const nothing = d && said?.kind === 'falseReport' && d.t - said.t < NOTHING_SEC && reportable(d).length === 0
   return (
     <div
       className={`rb-game${grownOver(s, 'roblox') ? ' grown' : ''}`}
@@ -158,13 +160,12 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         <Stamps s={s} r={over} off={p.ready} />
       ) : (
         <div className="rb-controls">
-          <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
-            <kbd className="sm-cap">B</kbd>Report a bug
+          <button className={nothing ? 'no' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it" data-lies>
+            <kbd className="sm-cap">B</kbd>
+            {nothing ? PLAYTEST_TEXT.nothing : 'Report a bug'}
           </button>
-          {nothing ? (
-            <span className="rb-hint">{PLAYTEST_TEXT.nothing}</span>
-          ) : pt.filed.length > 0 ? (
-            <b key={pt.filed.length} className="rb-bugs" role="status">
+          {nothing ? null : pt.filed.length > 0 ? (
+            <b key={pt.filed.length} className="rb-bugs" role="status" data-lies>
               {bugCount(pt.filed.length)}
             </b>
           ) : (

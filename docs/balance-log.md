@@ -20,6 +20,18 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing but the picture. The same people fall there as often as before.
 - **Measured** (`roll.check.ts`, 120 seeds, median and falls, before and after): beginner beta 49 s and 1.9, full 80 s and 4.3, both the same; average
   43 s and 0.6, 64 s and 1.1, both the same; a beginner who looks away 65 s and 4.1 (4.0), full 105 s and 7.4 (107 s and 7.8).
+## 2026-12-28: Big Cheese, the big jump of the ramps is one
+
+- **What**: the first gap of the ramps, over the well, is 5.4 m (3.5: `roll/course.ts`), and the hill after it, its tilt and its jury
+  of ducks stand 1 to 2 m further on.
+- **Why**: the beta asked nothing of somebody attentive at its one big jump. Any tap of Space from 2.9 m before it got over.
+  Now a full crouch does from there, and a shorter one only on the thunk.
+- **Expect**: a fall down the well onto the canvas in more climbs, the autopilot's too. It costs 8 m.
+- **Measured** (`roll.check.ts`, 100 seeds, median and falls): average beta 43 s and 0.7 (0.6), full 66 s and 1.3 (1.1); beginner
+  beta 52 s and 2.2 (1.9), full 80 s and 4.6 (4.3). The autopilot takes the well or a drop in 35 of 100 climbs of the beta
+  (27) and 49 of the full one (40; the plan says every second). With each bug, each pair of them and at both ends of every
+  slider all get up. Nothing changed: 1.6 m more at the second gap, cones on the ramps, steeper tilts there. A season
+  (`streamer-season.ts`): best 6 6 6, expert 7 7 7, keys 8 8 8, person 9.0 days over 8 seeds (8.9), brute 11 12 11, weak 10 10 9.
 - **What happened**:
 
 ## 2026-12-28: Big Cheese, nobody stays at a gap

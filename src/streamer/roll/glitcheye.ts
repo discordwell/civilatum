@@ -40,6 +40,9 @@ export function wished<W extends { at: V3; turn: number; size: number }>(s: Stat
   if (s.fall) return want
   const c = courseOf(s)
   let { at, size } = want
+  // Upside down he jumps towards your face, and what a viewer asks stands over that: there the way goes from him, and he stays.
+  const over = (1 - Math.cos(rolled(s))) / 2
+  if (over) at = spotAt([want.turn, c.shape.rad(s.x) + s.z * 0.35, mix(floor(c, s.x), s.height, mix(0.54, 1, over))])
   if (s.odd.moon) {
     // All the way up with him, and out with him as he comes over the next turn.
     const k = ease(s.air / 0.8)

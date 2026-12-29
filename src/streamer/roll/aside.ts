@@ -10,8 +10,8 @@ const WIDE = 0.28
 const HALF = 1.5, FALLS = 2.3
 /** The cheese comes down behind him, and is in the picture too: so much of it to his left. */
 const CHEESE = 4
-/** From the way to the top of his helmet. */
-const HIGH = 3.6
+/** From the way to the top of his helmet, and as far again as the picture gives when he comes down with a thump. */
+const HIGH = 3.6 + 0.7
 /** Over a face he rolls further left and is seen from further off, this many metres from top to bottom. What a viewer asks
  * stands right over your head, this share of its height, and he is over that too. */
 const OVER = { x: -0.46, size: 14.6, note: 0.15 }

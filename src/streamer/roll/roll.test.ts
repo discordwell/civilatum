@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest'
 import { atIn, FLOATS, Sink, turned, within, type V3 } from '../deadwatch/ending/mesh'
 import { along, BEHIND, missed, passes } from './arcs'
+import { BUGS } from './bugs'
 import { camera, onPicture } from './camera'
 import { cheese, spin } from './cheese'
 import { CANVAS, courseOf, floor, gapAt, HEM } from './course'
@@ -174,6 +175,41 @@ it('upside down, neither he nor his way ahead is behind your face', () => {
       const seen = p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
       const behind = p.left * w > left && p.left * w < left + 224 && p.top * h > 316
       expect({ w, left, x, ahead, up, seen, behind }).toEqual({ w, left, x, ahead, up, seen: true, behind: false })
+    }
+  }
+})
+
+// What a viewer asks stands over your face, and in every jump his helmet was behind it (2026-12-28).
+it('upside down he does not jump into what stands over your face', () => {
+  const [w, h] = [527, 593]
+  const look = { px: h, face: { x: 1 - 224 / w, y: 316 / h, w: 224 / w, h: 277 / h } }
+  for (const x of [5, 40, 75, 128, 195]) for (const jump of [0, 1.5, 3]) {
+    const s = startAt({ seed: 7, bugs: ['controlsFlip'] }, x)
+    Object.assign(s, { tick: 200, odd: { ...s.odd, over: { on: true, tick: 100 } } })
+    s.height += jump
+    const shot = through(s, camera()(s, w, h, look), w / h, look)
+    const helmet = onPicture(shot, point(courseOf(s), x, s.height + 3.5))
+    expect({ x, jump, clear: helmet.top * h < 316 - 0.15 * 277 }).toEqual({ x, jump, clear: true })
+  }
+})
+
+// B said "Nothing broken there" while the loose car filled a corner of the picture: it counted from 9 m off (2026-12-28).
+it('B counts the loose car, and the sign at a plank, as soon as they are in the picture', () => {
+  for (const [bug, high] of [['carLoose', 0.4], ['jumpGone', 1.6]] as const) for (const w of [1054, 527]) for (const seed of [1, 2]) {
+    const s = startAt({ seed, bugs: [bug] }, 0)
+    const c = courseOf(s)
+    const eye = camera()
+    while (s.x < 60 && s.tick < 2400) {
+      step(s, { drive: 1, lean: -Math.sign(Math.round(s.lean * 3)), jump: s.tick % 90 < 40 && s.x > 40 })
+      if (s.fall) continue
+      const shot = through(s, eye(s, w, 593), w / 593, {})
+      const places = bug === 'carLoose' ? (s.car ? [[s.car.x - 1.8, s.car.y]] : []) : c.things.filter((t) => t.kind === 'plank').map((t) => [t.x - 0.6, 0])
+      const shows = places.some(([x, y]) => {
+        const p = onPicture(shot, point(c, x, floor(c, x) + y + high))
+        return Math.abs(x - s.x) < 12 && p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
+      })
+      if (shows) expect({ bug, w, tick: s.tick, seen: BUGS[bug].seen(s, shot) }).toEqual({ bug, w, tick: s.tick, seen: true })
+      if (bug === 'carLoose' && s.car && s.car.x > s.x + 22) expect(BUGS[bug].seen(s, shot)).toBe(false)
     }
   }
 })
