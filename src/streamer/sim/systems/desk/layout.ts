@@ -121,9 +121,10 @@ function layout(d: DeskState, slot: LayoutSlot): void {
       return air(d, one, 'fill')
     }
     case 1:
-      // (user, 2026-12-14) "you could do half Vibe Code, half Gacha"
+      // (user, 2026-12-14) "you could do half Vibe Code, half Gacha". With another game on it is that one: he had Last Exit on, and it was
+      // gone, here and back in the first layout (a newcomer, 2026-12-29).
       d.faceFills = false
-      d.air = ['gacha', code ?? 'facecam']
+      d.air = [d.air.find(isGamePane) ?? 'gacha', code ?? 'facecam']
       d.cut = HALF
       return
     case 2: {

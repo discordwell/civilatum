@@ -2,8 +2,10 @@
 // simulation is told of it (senses gameWaits, midLine). Regression (three newcomers, 2026-12-29): they typed "GET WRECKED ZOMBIE"
 // after T and it reloaded the gun.
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { QUESTIONS } from '../content/asks'
 import { createGame, dispatch, step } from '../sim/core'
 import { AGENTS } from '../sim/systems/agents'
+import { openAsk } from '../sim/systems/chat'
 import { CLOCK } from '../sim/systems/clock'
 import { gameWaits } from '../sim/systems/senses'
 import type { GameState } from '../sim/types'
@@ -132,6 +134,32 @@ it('what a click on the game has interrupted is said by T and Enter, and the gam
   expect([said, gameWaits(s), typedText(), press('w')]).toEqual([['his own'], false, '', false])
 })
 
+// Regression (a newcomer, 2026-12-29, twice): she pressed T to answer, the question was just gone, the line opened, and "wwawtw" stood in it while the game waited.
+it('a T for a question opens no line, though it is held down or comes a moment late', () => {
+  const s = atDeadwatch()
+  const asked = (): void => void (openAsk(s, QUESTIONS.deadwatch[0]!), vi.advanceTimersByTime(100))
+  asked()
+  liveKey({ code: 'KeyT', key: 't' }, s)
+  vi.advanceTimersByTime(700)
+  press('t')
+  for (let i = 0; i < 3; i++) liveKey({ code: 'KeyT', key: 't', repeat: true }, s)?.forEach(act)
+  expect([s.chat.ask, gameWaits(s)]).toEqual([null, false])
+  vi.advanceTimersByTime(5000)
+  asked()
+  s.chat.ask!.until = 0
+  step(s)
+  act({ type: 'desk/focus', pane: 'deadwatch' }) // the page hears of it
+  expect(s.chat.ask).toBe(null)
+  press('t')
+  expect(gameWaits(s)).toBe(false)
+  // And a while later it is his mouth again; W held down in the empty line is a walk.
+  vi.advanceTimersByTime(3000)
+  press('t', 'w')
+  expect(gameWaits(s)).toBe(true)
+  liveKey({ code: 'KeyW', key: 'w', repeat: true }, s)?.forEach(act)
+  expect([gameWaits(s), typedText()]).toEqual([false, ''])
+})
+
 // Regression (a tester, 2026-12-29): he looked for a word for six seconds, and the receipt was there.
 it('midnight lets him finish the line he is typing, and pays nothing for it', () => {
   const s = atDeadwatch()
@@ -163,19 +191,22 @@ it('midnight does not wait for a line that nobody goes on with', () => {
   cutTyped(0) // as the page does at the day's end
 })
 
-// Regression (a newcomer, 2026-12-29): after a shout-out her X X for the machine became "xx" in the Say box.
-it('a shout-out gives the keys back to the game that lent them, and to nobody when he came to chat himself', () => {
+// Regression (three newcomers, 2026-12-29): the button and T opened a line, the game stood still, and their driving keys were written into it; before that the keys had gone to chat.
+it.each(['T', 'the button'])('%s shouts a name out at once, and no game waits or loses its keys', (how) => {
   const s = atDeadwatch()
-  const named = (from: 'deadwatch' | 'chat'): string => {
+  const named = (from: 'deadwatch' | 'gacha' | 'chat'): [string, boolean] => {
     dispatch(s, { type: 'desk/focus', pane: from })
     s.chat.rainbow = { id: s.nextId++, viewer: 'quietWaffle', name: 'quietwaffle', say: 'quiet waffle', text: '', at: s.clock.sec, until: s.clock.sec + 20, talk: 0 }
-    shoutOut(s)!.forEach(act)
-    press('x', 'x', 'Enter')
-    return s.desk.focus
+    if (how === 'T' && from !== 'chat') press('t', ...(from === 'gacha' ? ['x', 'x'] : ['w', 'a']))
+    else shoutOut(s)!.forEach(act)
+    vi.advanceTimersByTime(3000)
+    return [s.desk.focus, gameWaits(s)]
   }
-  expect(named('deadwatch')).toBe('deadwatch')
-  expect(named('chat')).toBe('chat')
-  expect(said).toEqual(['to quietwaffle', 'to quietwaffle'])
+  expect(named('deadwatch')).toEqual(['deadwatch', false])
+  expect(named('gacha')).toEqual(['gacha', false])
+  expect(named('chat')).toEqual(['chat', false])
+  expect(said).toEqual(['to quietwaffle', 'to quietwaffle', 'to quietwaffle'])
+  expect(typedText()).toBe('')
 })
 
 // Regression (five newcomers of three panels, 2026-12-29): the lesson has any key write the line for a name, and at the next name what they mashed or wrote was said
@@ -186,7 +217,8 @@ it.each([['over his face', 'deadwatch'], ['in the Say box', 'chat']] as const)('
   s.chat.rainbow = { id: s.nextId++, viewer: 'quietWaffle', name: 'quietwaffle', say: 'quiet waffle', text: '', at: s.clock.sec, until: s.clock.sec + 20, talk: 0 }
   if (pane === 'deadwatch') press('t')
   press('a', 's', 'd', 'f', 'Enter')
-  expect(said).toEqual(['to quietwaffle'])
+  // T has shouted it already, and what he writes after it he says as well.
+  expect(said).toEqual(pane === 'deadwatch' ? ['to quietwaffle', 'his own'] : ['to quietwaffle'])
 })
 
 // Regression (a stranger, 2026-12-29): with the keys at a crashed Claude she typed I MADE YOU WITH MY OWN HANDS CLAUDE, and it went nowhere.

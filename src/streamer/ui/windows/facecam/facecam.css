@@ -249,6 +249,10 @@
   display: grid;
   gap: 6px;
 }
+/* The parrot leans out there. */
+.sm-you:not(.left) .sm-face-top[data-bird] :is(.sm-qa.side, .sm-face-beside) {
+  right: 111%;
+}
 .sm-face-beside .sm-face-says {
   border-radius: 14px 14px 4px;
 }
@@ -485,6 +489,14 @@
   padding: 0 calc(var(--type) * 0.42);
   border-radius: calc(var(--type) * 0.4);
   font-size: var(--type);
+}
+/* With what it is about under it. */
+.sm-mood.worn:has(small) {
+  height: calc(var(--type) * 1.35 + 15px);
+}
+.sm-mood.worn small {
+  margin-top: 1px;
+  font-size: max(10px, 0.42em);
 }
 .sm-mood.worn .sm-ring {
   width: var(--type);

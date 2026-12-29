@@ -11,6 +11,7 @@ import { MAX_HP, backToStart, endMatch, newDay, rest, restartRound } from '../..
 import type { DeadwatchState } from '../../../deadwatch/engine'
 import { dayOne, heldFor } from '../../../sim/dayOne'
 import { titleUp } from '../../../sim/systems/build'
+import { deadWait } from '../../../sim/systems/deadwatch'
 import { lessonDue, lessonsOver } from '../../../sim/systems/intro'
 import { computerOff } from '../../../sim/systems/happening/off'
 import { gameWaits } from '../../../sim/systems/senses'
@@ -121,7 +122,7 @@ export default function DeadwatchBody({ pane, focused }: BodyProps) {
         // A new build's title is over it too: nobody bites him behind that. (Health 70, then 16, when it had gone: a stranger, 2026-12-29.)
         held={held > 0 || computerOff(s) || titleUp(s) !== null}
         types={focused && s.senses.line.open !== null}
-        waits={gameWaits(s)}
+        waits={gameWaits(s) || deadWait(s)}
         focus={focused}
         cover={camCover(s, pane)}
         sound={gameOut}

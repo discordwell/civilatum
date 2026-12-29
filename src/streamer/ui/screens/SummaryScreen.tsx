@@ -12,7 +12,7 @@ import { earnedOf, isBroke } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Icon } from '../icons'
-import { BUILDS } from '../panes'
+import { BUILDS, PROJECT } from '../panes'
 import { dayReceipt } from '../receipt'
 import { boughtOn } from '../stuff/worn'
 import type { DayReceipt } from '../receipt'
@@ -61,8 +61,8 @@ export function turnLine(s: GameState): string {
   const happened = s.happening.been.find((b) => b.day === s.clock.day)
   const cases: [TurnWhen, boolean][] = [
     ['firstDay', dayOne(s)],
-    // verify-screens-w3i-r3: "Claude kept working through it" on a dead day with no job run.
-    ['died', s.clock.endedBy === 'dead' && s.agents.today.cost > 0],
+    // verify-screens-w3i-r3: "Claude kept working through it" on a dead day with no job run; and with every job on hold for hours (a newcomer, 2026-12-29).
+    ['died', s.clock.endedBy === 'dead' && s.agents.today.cost > 0 && !(s.agents.terminals.some((t) => t.job) && s.agents.terminals.every((t) => !t.job || t.job.held))],
     ['diedIdle', s.clock.endedBy === 'dead'],
     ['guests', s.guests.today.visitSec > 0],
     ['scammed', s.inbox.today.scammed > 0],
@@ -252,7 +252,8 @@ export function SummaryScreen() {
           ))}
         </div>
         <div className="next">
-          {!dayOne(s) && <Grow name={buildOf(s.audience.inputs.progress)} was={pct(a.openProgress)} now={pct(s.audience.inputs.progress)} />}
+          {/* All of it: under the name of the build of the day it stood at 6%, and on the desk that build's own bar at 65 (a newcomer, 2026-12-29). */}
+          {!dayOne(s) && <Grow name={`${PROJECT}, ${pct(s.audience.inputs.progress)}%`} was={pct(a.openProgress)} now={pct(s.audience.inputs.progress)} />}
           {!dayOne(s) && (g.meter >= 25 || g.invite !== 'none') && <Grow name={fill(SUMMARY_TEXT.buzz, { name: g.next })} was={0} now={Math.floor(g.meter)} guest />}
           <button className="sm-go" onClick={next} aria-disabled={!ready}>
             {SUMMARY_TEXT.next}

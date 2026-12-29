@@ -308,7 +308,7 @@ halves, or a guest over your head, it stays small.
 The four layouts:
 
 1. One thing fills the stream: what has the keys, else what is on.
-2. Half code, half Gacha. (user, 2026-12-14) "you could do half Vibe Code, half Gacha".
+2. Half code, half Gacha. (user, 2026-12-14) "you could do half Vibe Code, half Gacha". With another game on the stream it is that game's half.
 3. A game big, the code beside it.
 4. Your face fills it.
 
@@ -338,7 +338,7 @@ they take the terminal whole, over your head:
 - **A wrong turn.** Claude marches off the other way. The prompt line becomes the steer. Send it in time, or the wrong turn
   lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
   and its Enter are dropped until you pause typing, and the line over it says "Too late".
-- **A permission prompt.** Claude stops and holds the question up until you answer: 1 allows, 2 denies. Allowing a risky
+- **A permission prompt.** Claude stops and holds the question up until you answer, over midnight too: 1 allows, 2 denies, and with nothing typed Enter allows, as the dark button says. Allowing a risky
   command can blow up the pass, and denying a safe one can bring a bug.
   From day 3 on, or after twelve times Yes, a third button stands under the two, on 3: **Yes, and don't ask again** (see
   "Claude"), and each Claude asks something in his first seconds of work that day. Which buttons a question has is settled as it comes up, and in its first 0.4 seconds it takes no answer: that
@@ -417,7 +417,7 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | Cone Rally | Three laps against five ducks who take it seriously. Whatever was not made in time is a cone. |
 | Flip Lot | Land flips for points. |
 | Last Exit | Pack the family into the car, what does not fit goes on the roof, and drive the tower 1,500 m away from a storm that eats the world. Everybody talks. |
-| MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube that is afraid of him. |
+| MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube that is afraid of him. From the second round on there are several, and a mouse's own arrow points to the next. |
 | Big Cheese (beta) | Roll the cheese up the Heap, everything he ever deleted, to the flag half way: seven short acts, and in each something else wants to tip him over. |
 | Big Cheese 1.0 | The whole Heap, to the button on top. |
 
@@ -447,6 +447,8 @@ Nobody has to do anything on the island:
   you off twice pushes less, for whoever steers. Whoever holds only W is thrown on past an act the third time, so he sees six of them, and never gets up. Hats and Grandma make it
   push harder; in 1.0 everything pushes a quarter harder than in the beta and comes sooner. The way and all that pushes him have their colour while the mountain is still a grey
   plan. The other ways up, the pad, the tape and the cannon, are as they were.
+  A tag over the way says how far it is to the start of it, and then to the goal (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
+  after midnight too.
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
@@ -613,7 +615,8 @@ the match waits up to 2 s of its play for your first touch (worth nothing yet, n
 swap guns or put the crosshair on someone you come back to the reading you left, never worth less than the trip paid,
 and it moves only with what you do then. Come back and touch nothing, or only wave the mouse for a second with someone to
 shoot, and it reads the match's every second. A death in the trip is the match's doing: while down you are read on the
-match. The line over your face (T) is a trip like any other, only that the match stands still for it. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
+match. The line over your face (T) is a trip like any other, only that the match stands still for it. So it does while you read a letter or
+write to a Claude, for the same 20 s (`deadWait()` in `sim/systems/deadwatch`): the dead stand there and look at you. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
 drop balls at the rate it read, never worth less than the trip paid.
 
 The depot is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one; the other places only in the first.
@@ -645,9 +648,9 @@ Below the feed is the tray of what waits on you:
   nobody demands something else. The words are in `content/asks.ts`, and know which build is up.
 - **A guest's line,** while one is on call, with three answers of the same three kinds.
 - **A rainbow name.** Now and then a viewer with a rainbow name arrives. Shout them out before they leave: say their
-  name, type it, or point at it and talk. Alt+S or **Shout out** offers the line in the Say box, where any key writes it and
-  Enter says it, and then a game that lent its keys for it has them back; in a game T has the same line ready. Once the name
-  has left, both say so. A shout-out draws viewers,
+  name, type it, or point at it and talk. T in a game, Alt+S from anywhere and **Shout out** on the card say it at once, and no
+  game waits or gives up its keys for it. Whatever you type while a name waits is said to them, with the name before it. Once the name
+  has left, Alt+S says so. A shout-out draws viewers,
   money and a burst of chat. (user, 2026-12-14) "if you shout out to that audience member, generally good things
   happen."
 
@@ -878,10 +881,11 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+T, Alt+C | Type or mash the prompts; another terminal. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
-| T | While Gacha Gamblor, Deadwatch or a playtest has your keys: a line over your face for words of your own. Enter says it, Esc drops it, and T again says the ready one that stands there in grey. While a guest or a viewer waits for an answer, or a sponsor for his line, T says that at once. To a raid, the door or the wrong meeting the ready line is for them, and so is any other. |
+| T | While Gacha Gamblor, Deadwatch or a playtest has your keys: a line over your face for words of your own. Enter says it, Esc drops it, and T again says the ready one that stands there in grey. While somebody waits, a guest or a viewer for an answer, a sponsor for his line, a rainbow name for its shout-out, T says that at once, and opens nothing. To a raid, the door or the wrong meeting the ready line is for them, and so is any other. |
 | P | In a playtest of either Big Cheese: its pause, the window called Trash. In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
-| Alt+S | Shout out the rainbow name in chat: the Say box offers the line, any key writes it, Enter says it, and the game you came from has its keys again. |
+| 1, 2, 3 | In a game, while somebody asks: that answer. |
+| Alt+S | Shout out the rainbow name in chat, at once. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. On a day without one Alt+Y says what stands ready to be said to a raid, the door, whoever has come. |
 | Alt+B | Keep what sits on you on trial. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
@@ -896,8 +900,9 @@ stop where they are, fold their hands and look at you, mouth open, in a playtest
 about it. It wins you nothing but the time to type: for chat it is a paused game, for 20 seconds at most. The machine does not
 wait. T twice says the ready line, a short one about the game, about as long as a shout, which never banks. A sentence may begin
 with a T all the same, at any pace: the next letter goes on with it, even when the ready line is out already, and a W, A, S or D
-held down is no letter. A key that is down when the line shuts walks on. The bubble over your
-face says which of the two T will do, **T talk** or **T answers**, and with a microphone it does not ask for T. (user, 2026-12-14)
+held down is no letter, and in an empty line it shuts it: you are walking. A key that is down when the line shuts walks on. A T that comes just after a
+question has gone was meant for the question: you call something out, and no line opens. The bubble over your
+face says what T will do, **T talk**, **T answers** or **T shout out**, and with a microphone it does not ask for T. (user, 2026-12-14)
 "if you're playing and you're engaging and you're responding, you still have to talk and respond to people in the chat".
 
 The hard way to play is two streams at once. (user, 2026-12-14) "if you're really an expert, the challenge is in talking

@@ -587,8 +587,9 @@ function hold(s: GameState, t: Terminal, job: Job, resume: number): void {
   job.needs = resume
   if (job.held) return
   job.held = true
-  // It says when it goes on, and the run's first says how to keep the money that comes in meanwhile, and the free way back.
-  let line = `${say(s, OUT_OF_MONEY)} Back to work at ${money(resume)}.`
+  // What it needs stands on its card, and changes with how many are before it: the line had gone on saying $6,480 under "Needs $4,320" (a newcomer, 2026-12-29).
+  // The run's first says how to keep the money that comes in meanwhile, and the free way back.
+  let line = say(s, OUT_OF_MONEY)
   if (unsaid(s, BROKE_WAY_BACK)) {
     if (burnRate(s) > burnRate(s, false)) line += ' Regular costs less.'
     line += ` PAUSE IT keeps what comes in. ${say(s, [BROKE_WAY_BACK])}`

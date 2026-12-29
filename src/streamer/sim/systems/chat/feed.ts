@@ -349,10 +349,13 @@ function sceneLines(s: GameState, src: Source): readonly string[] {
   return sentences(also && lines[also] !== lines[mood] ? [...lines[mood], ...lines[also]] : lines[mood])
 }
 
-/** Of `pool`, an exchange nobody has heard today: somebody says its first line, `after` seconds from now, and the answers follow. */
+/**
+ * Of `pool`, an exchange nobody has heard for days: somebody says its first line, `after` seconds from now, and the answers follow. ("soup is ready", three words,
+ * had rested only until the next day, and a newcomer read the whole talk three times, 2026-12-29.)
+ */
 export function exchange(s: GameState, pool: readonly (readonly string[])[], after = 0): boolean {
   const d = s.chat.dice
-  const said = fresh(s, pool.map((e) => e[0]!), {}, 'day')
+  const said = fresh(s, pool.map((e) => e[0]!), {}, CHAT.longRestSec)
   if (said === null) return false
   noteSaid(s, said)
   const from = chatter(s)

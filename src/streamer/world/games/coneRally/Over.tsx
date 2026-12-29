@@ -30,7 +30,8 @@ export const Over: NonNullable<Game<Rally>['Over']> = ({ r, s, press }) => {
       </div>
     </>}
     {!r.done && <Keys r={r} />}
-    {r.wrong && <div className="rally-back"><Marker text="BACK" high="calc(var(--big) * 1.1)" fat={1.4} /></div>}
+    {/* It had said BACK, after a second and a half: a newcomer drove the wrong way and did not know (2026-12-29). */}
+    {r.wrong && <div className="rally-back"><Marker text="WRONG WAY" high="calc(var(--big) * 0.8)" fat={1.4} /></div>}
     {e >= END.wipe && e < END.shown + 16 && <Wipe at={(e - END.wipe) / (END.cut - END.wipe)} away={(e - END.cut) / (END.shown + 16 - END.cut)} />}
     {e >= END.strip && <Result r={r} />}
     {r.paused && <button className="rally-pause" onClick={() => press('p')} aria-label="Go on"><Cone text="PAUSE" /></button>}

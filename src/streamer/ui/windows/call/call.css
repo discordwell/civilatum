@@ -36,6 +36,9 @@
 }
 .sm-guest b {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--t20);
   font-weight: 850;
 }
@@ -397,6 +400,8 @@
   .sm-place.door .peek {
     bottom: calc(2 * var(--answer) + 6px + var(--t14) * 0.8);
     height: min(calc(var(--row) - 2 * var(--answer) - var(--t14) * 1.6), 62cqw);
+    /* The armchair's arm lay on "join" (a newcomer, 2026-12-29): the wide ones look in from farther out. */
+    right: -9cqw;
   }
   [data-low] .sm-place.door .sm-cap {
     height: calc(var(--t12) * 1.35);
