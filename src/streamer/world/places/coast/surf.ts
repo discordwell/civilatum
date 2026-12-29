@@ -55,6 +55,8 @@ export function surf(site: Site): Actor<Surf> {
       if (s.tick % (WAVE.every * 60) === Math.round(((((x - FROM) * 0.006) % 8) + 8) % 8 * 60)) say(s, 'wave', 1, [x, 0, shoreZ(x)], 1, 'in')
       if (s.tick % (WAVE.every * 60) === Math.round(((((x - FROM) * 0.006 + WAVE.up) % 8) + 8) % 8 * 60)) say(s, 'wave', 1, [x, 0, shoreZ(x)], 1, 'out')
       if (x < FROM || x > TO || s.fall || s.rail || s.held || r.air) return
+      // Under the platform it runs out to both sides: whoever pushed against the rock there was shot up against the planks, again and again.
+      if (z < DOCK.deck && z > DOCK.end - 1.5 && y < 1 && Math.abs(x - DOCK.x) < DOCK.wide + 1.2) r.at = [x + (Math.sign(x - DOCK.x || 1) * 2.2) / 60, y, z]
       const up = z - shoreZ(x), far = runs(t, x) * large(me)
       me.near = up > -2 && up < far && y < 1.2
       if (!me.near) return
