@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: any keys write Claude's prompts, two letters a key
+
+- **What**: "Mash any keys" is how the game begins (`ui/windows/terminal/typing.ts`; it was "Type every letter", and the switch stays in the pause menu and on Alt+T). A mashed key puts in two characters, `AGENTS.mashChars` 1 -> 2.
+- **Why**: two newcomers of two called typing the prompts letter by letter the one chore of the desk, and mashed at their second prompt, as the first had taught them: "I thought the card was broken."
+- **Expect**: a prompt costs two seconds and not four, and people keep reading them. The scripted `person` (seeds 1 to 6): day 12.5 before, 12.7 after.
+- **What happened**:
+
 ## 2026-12-29: CAR GAME (1) can be won with W alone in every round
 
 - **What** (`src/streamer/world/games/carGame/`): whoever has driven off the edge twice without steering is steered by the game until he does (`rules.ts` `LOST`), as in round one; A and D are shown after the first time. Whoever clings to the
