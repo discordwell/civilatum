@@ -9,7 +9,8 @@ import { heart, HUGE, speedOf } from './cars'
 
 /** Metres back and up, for each car; how high above its foot it looks, and how far round to his right it stands, in radians. */
 const FAR: Record<CarModel, readonly [back: number, up: number, over: number, side: number]> = {
-  wagon: [14, 5.6, 3.4, 0.72], card: [9.2, 3.5, 2.1, 0.36], racer: [9, 3.2, 1.9, 0.34], stunt: [9.8, 3.9, 2.4, 0.34], family: [11.6, 4.4, 2.6, 0.42],
+  // He sits on the right of its box, and the canvas is rolled up on that side.
+  wagon: [15.5, 7.4, 3.4, 0.65], card: [9.2, 3.5, 2.1, 0.36], racer: [9, 3.2, 1.9, 0.34], stunt: [9.8, 3.9, 2.4, 0.34], family: [11.6, 4.4, 2.6, 0.42],
 }
 /** He stands left of the middle by about so much. */
 const LEFT = 0.15

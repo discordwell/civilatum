@@ -66,8 +66,23 @@ export function onWay(way: Way, far: number): { at: V3; yaw: number } {
 }
 export const wayLong = (way: Way) => trackOf(way).long
 
+/** Onto another line, from where he is: a short cut that has just opened, the way home. */
+export function turnInto(way: Way, me: Driver, c: Car): void {
+  const t = trackOf(way)
+  let best = Infinity
+  t.at.forEach((p, i) => {
+    const off = Math.hypot(p[0] - c.at[0], p[2] - c.at[2])
+    if (off < best) [best, me.far] = [off, t.d[i]]
+  })
+  me.laps = 0
+}
+
+const CONE = 2.7
+/** What else he minds: cones that lie about, a point of the line at which he stops, and whether he waits behind others instead of passing. */
+export interface Minds { cones?: readonly V3[]; stop?: number; queues?: boolean }
+
 /** The keys he presses now. `others`: who else is on the road. */
-export function drives(way: Way, me: Driver, c: Car, tick: number, others: readonly V3[] = []): Input {
+export function drives(way: Way, me: Driver, c: Car, tick: number, others: readonly V3[] = [], minds: Minds = {}): Input {
   const t = trackOf(way), k = specOf(c)
   const fast = Math.hypot(c.v, c.side)
   // Where he is: the nearest point a little before or after where he was.
@@ -91,7 +106,8 @@ export function drives(way: Way, me: Driver, c: Car, tick: number, others: reado
     me.backs--
     return { drive: -1, lean: me.odd % 2 ? 1 : -1 }
   }
-  me.stuck = Math.abs(c.v) < 1.2 && !c.air ? me.stuck + 1 : 0
+  const waits = minds.stop !== undefined && me.far > minds.stop - 4
+  me.stuck = Math.abs(c.v) < 1.2 && !c.air && !waits && !minds.queues ? me.stuck + 1 : 0
   if (me.stuck > 70) {
     me.stuck = 0
     me.backs = 45
@@ -107,6 +123,8 @@ export function drives(way: Way, me: Driver, c: Car, tick: number, others: reado
     may = Math.min(may, Math.sqrt(holds * holds + 1.1 * k.brake * Math.max(0, d - 2)))
   }
 
+  if (minds.stop !== undefined) may = Math.min(may, Math.sqrt(Math.max(0, minds.stop - me.far) * 1.1 * k.brake))
+
   // He aims at a point ahead, off the middle as he feels like, inside in a bend, and round whoever is in his way.
   const ahead = 5 + fast * 0.5
   const i = index(t, me.far + ahead), j = index(t, me.far + ahead + 3)
@@ -117,7 +135,19 @@ export function drives(way: Way, me: Driver, c: Car, tick: number, others: reado
   for (const o of others) {
     const [ox, oz] = [o[0] - c.at[0], o[2] - c.at[2]]
     const along = (ox * dx + oz * dz) / l, side = (-ox * dz + oz * dx) / l
-    if (along > 0 && along < 14 && Math.abs(side) < 3.4) aside += (side > 0 ? -1 : 1) * (3.6 - Math.abs(side)) * (1 - along / 18)
+    if (along <= 0 || along > 14 || Math.abs(side) > 3.4) continue
+    if (minds.queues) may = Math.min(may, Math.max(0, along - 6.5) * 1.4)
+    else aside += (side > 0 ? -1 : 1) * (3.6 - Math.abs(side)) * (1 - along / 18)
+  }
+  // Round a cone by so much, on the side he is nearer to.
+  for (const o of minds.cones ?? []) {
+    const [ox, oz] = [o[0] - c.at[0], o[2] - c.at[2]]
+    const along = (ox * dx + oz * dz) / l
+    if (along < -1 || along > 9 + fast * 0.9 || Math.abs(-ox * dz + oz * dx) / l > 12) continue
+    const p = t.at[index(t, me.far + along)], q = t.at[index(t, me.far + along + 3)]
+    const [ex, ez] = [q[0] - p[0], q[2] - p[2]], e = Math.hypot(ex, ez) || 1
+    const at = (-(o[0] - p[0]) * ez + (o[2] - p[2]) * ex) / e, mine = (-(c.at[0] - p[0]) * ez + (c.at[2] - p[2]) * ex) / e
+    if (Math.abs(aside - at) < CONE) aside = at + (mine > at ? CONE : -CONE)
   }
   const [tx, tz] = [t.at[i][0] - (dz / l) * aside, t.at[i][2] + (dx / l) * aside]
   const reach = Math.hypot(tx - c.at[0], tz - c.at[2]) || 1
@@ -127,6 +157,7 @@ export function drives(way: Way, me: Driver, c: Car, tick: number, others: reado
   const lean = clamp(-((2 * Math.sin(off)) / reach) * bendAt(k, fast) * 1.15, -1, 1)
   // Behind him: he turns round on the spot.
   if (Math.abs(off) > 2) return { drive: fast > 9 ? -1 : 0.7, lean: off > 0 ? -1 : 1 }
+  if (may < 0.6) return { drive: c.v > 0.8 ? -0.6 : 0, lean }
   const drive = fast < may - 0.6 ? 1 : fast > may + 1.2 ? -clamp((fast - may) / 4, 0.25, 1) : 0.35
   return { drive, lean }
 }

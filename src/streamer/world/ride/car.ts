@@ -1,4 +1,4 @@
-import type { Car, Floor, Input, State, World } from '../types'
+import type { Car, Floor, Input, State, V3, World } from '../types'
 import { windAt } from './air'
 import { struck, type Near } from './bodies'
 import { DT, move, type Felt, type Road } from './carbody'
@@ -15,7 +15,7 @@ export { stepThrown } from './thrown'
 
 /** What a car says in `s.moments`, and what its `power` tells: 0 to 1 where nothing else is said. */
 export const CAR_SAYS = {
-  hop: 'how high it meant it', land: 'how hard', slide: 'its tail is out', push: 'it straightens and shoots off: how much',
+  hop: 'how high it meant it', land: 'how hard', slide: 'its tail is out', push: 'it straightens and shoots off: 0.5 after orange sparks, 1 after white ones',
   flip: 'it came down on its wheels: how many times it went round, `what` over, back or round',
   bump: 'into something, how hard', trampoline: 'how hard', splash: 'into the water', roof: 'it lies there and rocks', flop: 'and is back on its wheels',
   tired: 'the ox stands still and looks at you', hya: 'he runs again',
@@ -33,10 +33,11 @@ const AFLOAT = { deep: 1, grip: 0.22, fast: 0.32 }
 
 /** One tick of driving. `near` are the bodies of everybody awake; the still world is `w.solid`. */
 export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: readonly Near[]): void {
+  if (s.slick?.length) s.slick = s.slick.filter((p) => s.tick < p.till)
   const k = CARS[c.model]
   const before = speedOf(c)
   const [grip, fast] = HOLDS[c.floor] ?? [1, 1]
-  const road: Road = { ...roadOf(w, s, near), grip, fast }
+  const road: Road = { ...roadOf(w, s, near), grip: grip * gripAt(s, c.at), fast: fast * (c.pulled?.fast ?? 1) }
   const y = waterAt(w, c.at[0], c.at[2])
   const wet = y !== null && c.at[1] < y - 0.35 && (w.solid.under(c.at[0], y, c.at[2])?.y ?? -99) < y - AFLOAT.deep
   if (wet) {
@@ -45,7 +46,7 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   }
   c.bug.wet = wet ? 1 : 0
 
-  let input: Input = key
+  let input: Input = c.pulled?.aside ? { ...key, lean: Math.max(-1, Math.min(1, key.lean + c.pulled.aside)) } : key
   if (c.model === 'wagon') input = ox(s, c, input)
   if (s.bugs.length) input = oddly(w, s, c, input, road)
   if (w.airs.length) blown(w, s, c)
@@ -58,6 +59,13 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   const wall = felt.knocks.find((t) => t.hard > k.crash && t.n[1] < 0.6 && t.n[0] * nose[0] + t.n[1] * nose[1] + t.n[2] * nose[2] < -0.7)
   if (wall) return throwOut(s, c, before, wall)
   mount(w, s, c)
+}
+
+/** How much of their grip the tyres have left at this spot: somebody may have spilled something. */
+export function gripAt(s: State, at: V3): number {
+  let grip = 1
+  for (const p of s.slick ?? []) if (s.tick < p.till && Math.hypot(p.at[0] - at[0], p.at[2] - at[2]) < p.r && Math.abs(p.at[1] - at[1]) < 1.5) grip = Math.min(grip, p.grip)
+  return grip
 }
 
 /** The world as a car asks for it, with the water to float on. */
@@ -119,7 +127,7 @@ function tell(w: World, s: State, c: Car, felt: Felt) {
   }
   if (felt.thrown > 5) say(s, 'trampoline', 2, c.at, Math.min(1, felt.thrown / 20))
   if (felt.slid) say(s, 'slide', 1, c.at)
-  if (felt.pushed) say(s, 'push', 2, c.at, Math.min(1, felt.pushed / 1.7))
+  if (felt.pushed) say(s, 'push', 1 + felt.pushed, c.at, felt.pushed / 2)
   if (c.over === 12) say(s, 'roof', 2, c.at)
   if (felt.flopped) say(s, 'flop', 2, c.at)
   let hard = 0

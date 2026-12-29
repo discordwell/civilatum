@@ -88,6 +88,19 @@ function burst(l: Loose, i: number, movers: readonly Shover[], blow: number, tic
   l.w = [(d[2] / far) * over + c * BURST.spin, e * BURST.spin * 0.6, (-d[0] / far) * over + b * BURST.spin]
 }
 
+/**
+ * Sets thing `i` of the map anywhere, and it wakes: luggage that comes off a roof, a letter out of the sky. Until then it may
+ * wait where nobody sees it. Called every tick it is carried; `home` puts it back exactly where the map has it.
+ */
+export function loosen(w: World, s: State, i: number, to: { at: V3; q?: Quat; v?: V3; w?: V3 }): void {
+  let l = s.loose.find((o) => o.i === i)
+  if (!l) s.loose.push(l = { i, at: to.at, q: w.loose[i].q, v: [0, 0, 0], w: [0, 0, 0], quiet: 0 })
+  Object.assign(l, { at: to.at, q: to.q ?? l.q, v: to.v ?? [0, 0, 0], w: to.w ?? [0, 0, 0], quiet: 0 })
+}
+export function home(s: State, i: number): void {
+  s.loose = s.loose.filter((l) => l.i !== i)
+}
+
 /** Reads one into the pile. */
 function put(slot: number, kind: LooseKind, at: V3, q: Quat, v: V3, w: V3, still = false) {
   const { P, R, V, W, H } = pile
