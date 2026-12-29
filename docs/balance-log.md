@@ -21,8 +21,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Last Exit** (`STORM.shoves` 2.2 s, `flings` 27 m/s, `tired` 3 s): the storm pushed whoever does not drive for as long as he did not. Hands off, the drive takes
   248 s with 13 shoves, W alone 158 s with none; from the side one sees the car for 4.7 s at most.
 - **Trail West** (`stopEverySecond`): the shop held the wagon for good; now 7 s at most.
-- **What happened**: the scripted person publishes on day 10.6 on average (seeds 1 to 10: 11, 12, 12, 10, 9, 10, 10, 11, 11, 10). It was 11.7 on the morning of the
-  29th; most of that is every place on the island counting by itself since then, not these.
+- **What happened**: nothing to the length of a run: the scripted person publishes on day 11, 12, 12, 10, 9 with seeds 1 to 5 (10.8), and in the version before
+  on 11, 10, 11, 11, 10 (10.6).
 
 ## 2026-12-29: the baths' whistle, and a swimmer is as good to hit as whoever walks
 
