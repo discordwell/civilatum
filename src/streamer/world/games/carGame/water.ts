@@ -120,7 +120,7 @@ function drawWaves(sink: Sink, p: Pool, s: State): void {
 }
 
 /** Set down in a frame, of painted paper; what would be under the plate is not there. */
-function stampAbove(sink: Sink, part: Sink, f: Frame): void {
+export function stampAbove(sink: Sink, part: Sink, f: Frame): void {
   sink.room(part.n / FLOATS)
   const d = part.data
   for (let i = 0; i < part.n; i += FLOATS) {
@@ -133,16 +133,20 @@ function stampAbove(sink: Sink, part: Sink, f: Frame): void {
 // ---- the shark
 
 const fish = new Sink()
-function drawShark(sink: Sink, me: Shark, p: Pool, s: State): void {
+/** The shark with its name on both sides, standing on its stick. */
+export function fishOf(): Sink {
   if (!fish.n) {
     shark.draw(fish)
     for (const side of [1, -1]) pen(fish, turned([-0.42, 1.36, side * 0.11], side > 0 ? 0 : Math.PI), 'SHARK', { high: 0.42, wide: 1.5, seed: side + 5, fat: 0.62 })
   }
+  return fish
+}
+function drawShark(sink: Sink, me: Shark, p: Pool, s: State): void {
   const l = LANES[p.lane]!, t = s.tick * DT
   // Only its fin is out of the water, until it comes.
   const y = -1.7 + (me.up > 0 ? 1.75 : 1.6) * me.up + Math.sin(t * 3.4) * 0.06
   const bite = me.bite ? Math.sin(clamp(me.bite / 0.36) * Math.PI) : 0
-  stampAbove(sink, fish, turned(l.at(me.u, me.w, y + bite * 0.5), l.yaw + me.yaw, Math.sin(t * 5) * 0.08, 0.1 * Math.sin(t * 2.7) - bite * 0.55 + Math.max(0, me.up) * 0.1))
+  stampAbove(sink, fishOf(), turned(l.at(me.u, me.w, y + bite * 0.5), l.yaw + me.yaw, Math.sin(t * 5) * 0.08, 0.1 * Math.sin(t * 2.7) - bite * 0.55 + Math.max(0, me.up) * 0.1))
 }
 
 export const sharkId = (lane: number): string => `shark.${lane}`

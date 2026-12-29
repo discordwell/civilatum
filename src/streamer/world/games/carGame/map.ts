@@ -1,6 +1,7 @@
 import { turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { STUFF, type MapDef, type Paint, type Place, type RGB, type Site, type V3 } from '../../types'
 import { heavy, title, wall, WALL } from './boxes'
+import { dry } from './dry'
 import { flatsActor } from './flats'
 import { flightActor } from './flight'
 import { greensActor } from './green'
@@ -66,6 +67,7 @@ function lay(site: Site, p: Plan) {
     bridge(site, pool)
     site.actor(poolActor(pool, (s) => prey(s.game as Rules | null), (s) => { if (s.game) (s.game as Rules).bitten = s.tick }))
   }
+  p.rooms.forEach((name, i) => { if (name === 'todo') dry(site, i) })
   if (p.holes.length) site.draw((s) => p.holes.forEach(({ at, r }, k) => {
     const n = 26
     const edge = (i: number): V3 => {

@@ -61,7 +61,7 @@ export function hear(r: Rules, s: State, plan: Plan): void {
     // Once: when it lands for the second time he drives into his title, and that is what he has to say.
     case 'thud': if (power > 0.6) utter(m, s, 'boom', 0.6, 1, 32); break
     case 'fwump': utter(m, s, 'rumble', 0.6, Math.floor(s.tick / 40)); break
-    case 'nom': if (what === 'sun') utter(m, s, 'nom', 0.8); break
+    case 'nom': if (what === 'sun' || what === 'dry') utter(m, s, 'nom', 0.8); break
     case 'tsss': utter(m, s, 'tsss', 0.8, 1, LIGHTS.on - 2); break
     case 'eek': utter(m, s, 'eek', 0.7); break
     case 'gone': utter(m, s, 'fall', 1, 1, 74); break
