@@ -19,6 +19,7 @@ function endLine(r: TestResult, s: GameState): string {
   const { have, need, unit } = r.progress
   // A game of the open world that counts nothing says nothing.
   const how = unit ? T.progress.own : r.tier > PIVOT ? T.progress[unstamped(s).length > 1 ? 'island' : 'top'] : onWorld(r.tier) ? '' : T.progress[goal.kind]
+  if (r.goalReached && r.falls > 0) return r.falls === 1 ? T.ends.fellOne : fill(T.ends.fell, { n: r.falls })
   const progress = fill(how, { have: num(have), need: num(need), unit: unit ?? '' })
   return fill(T.ends[r.goalReached ? 'goal' : r.ended], { progress, bug: r.heldBy ? BUGS[r.heldBy].name : '' }).replace(/, $/, '')
 }

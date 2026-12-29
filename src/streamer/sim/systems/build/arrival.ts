@@ -69,11 +69,15 @@ export function tickArrival(s: GameState): void {
 
 // ---------- the stamps ----------
 
+/** He got to the end and there was nothing left to test in it: that is a stamp too. After 90 s of falling a stranger had read "Nothing new to test." (2026-12-29). */
+export const onlyWon = (r: TestResult): boolean => r.goalReached && r.stamped.length + r.found.length === 0 && !r.ships
+
 /**
  * When each stamp lands, in seconds after the report: the features that came through, the bugs he reported, and, when that
  * was the last thing to test in the whole game, one more over them all.
  */
 export function stampTimes(r: TestResult): number[] {
+  if (onlyWon(r)) return [BUILD.stampFrom]
   const times = [...r.stamped, ...r.found].map((_, i) => BUILD.stampFrom + i * BUILD.stampSec)
   return r.ships ? [...times, BUILD.stampFrom + times.length * BUILD.stampSec + BUILD.shipsSec] : times
 }
