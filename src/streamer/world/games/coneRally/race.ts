@@ -5,6 +5,7 @@ import { lineAt, planOf, steer, type Plan } from './driver'
 import { FIELD, follow, newDuck } from './field'
 import type { Who } from './ducks'
 import type { Field, Rally } from './state'
+import { kick, stepTip } from './tip'
 import { CARS } from '../../ride/cars'
 
 // The race: who starts where, laps and gates, who is in front, and when it is over.
@@ -18,7 +19,7 @@ const LAST = 6
 export function begin(s: State, w: World, level: number): Rally {
   const t = trackFor(w), [back, off] = GRID[HIS]
   s.cast[FIELD] = { ducks: FIRST.map((who, i) => newDuck(w, who, -GRID[i < 4 ? i : LAST][0], GRID[i < 4 ? i : LAST][1])) } satisfies Field
-  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0 }
+  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0 }
 }
 
 const GO = 240
@@ -31,6 +32,11 @@ export function step(r: Rally, s: State, w: World): void {
     return
   }
   if (!r.done) r.time++
+  stepTip(r, s, w)
+  if (s.ride.kind === 'car') {
+    kick(s.ride, r.s, t)
+    if (r.flew && !s.ride.air && s.tick > r.flew + 40) r.flew = 0
+  }
   const was = r.gone
   follow(t, r, s.ride.at)
   // The gates in their order, and then the line.

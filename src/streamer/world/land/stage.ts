@@ -1,4 +1,5 @@
-import { FLOATS, Sink, stamp } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, stamp, type Frame } from '../../deadwatch/ending/mesh'
+import { frameOf } from '../ride/cars'
 import { standIn } from '../ride/standin'
 import { toFrame } from '../ride/turns'
 import type { LooseKind, Shot, State, V3, World } from '../types'
@@ -44,7 +45,22 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: S
   }
   more?.(sink, s, shot)
   const hero = sink.n / FLOATS
-  if (s.ride.kind === 'car') standIn(sink, s)
+  if (s.ride.kind === 'car') {
+    const from = sink.n
+    standIn(sink, s)
+    if (s.ride.squash) squash(sink, from, frameOf(s.ride), s.ride.squash)
+  }
   else rider(sink, s)
   return hero
+}
+
+/** All that was written since `from` becomes longer, higher and wider by these, along the axes of a frame. */
+export function squash(sink: Sink, from: number, { o, x, y, z }: Frame, [long, high, wide]: V3): void {
+  const d = sink.data
+  for (let i = from; i < sink.n; i += FLOATS) {
+    const [a, b, c] = [d[i]! - o[0], d[i + 1]! - o[1], d[i + 2]! - o[2]]
+    const u = (a * x[0] + b * x[1] + c * x[2]) * (long - 1), v = (a * y[0] + b * y[1] + c * y[2]) * (high - 1)
+    const w = (a * z[0] + b * z[1] + c * z[2]) * (wide - 1)
+    for (let k = 0; k < 3; k++) d[i + k]! += x[k]! * u + y[k]! * v + z[k]! * w
+  }
 }

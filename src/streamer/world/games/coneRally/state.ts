@@ -1,4 +1,4 @@
-import type { Car } from '../../types'
+import type { Car, Spot } from '../../types'
 import type { Who } from './ducks'
 
 /** A duck and what it sits in. */
@@ -18,8 +18,20 @@ export interface Duck {
   bumped: number
   /** The tick it came in, 0 as long as it has not. */
   done: number
+  /** It sticks in the tip of the giant cone, which moves it; and the tick at which it was shot out of it. */
+  held: boolean
+  flew: number
 }
 export interface Field { ducks: Duck[] }
+
+/** What sticks in the tip of the giant cone, in the order it came in. */
+export interface Cork {
+  in: { who: Who | 'him'; place: number; tick: number; from: Spot; /** Ticks to get to its place, and the tick it was out again. */ takes: number; out: number }[]
+  since: number
+  /** When it lets go, and when it did: 0 as long as it holds. */
+  until: number
+  pops: number
+}
 
 /** The rules of a race, plain JSON. */
 export interface Rally {
@@ -42,4 +54,8 @@ export interface Rally {
   place: number
   /** The tick he came in, 0 as long as he has not. */
   done: number
+  cork: Cork | null
+  /** The tick at which each was last out of the tip; and the one at which he was shot out of it, 0 once he is down. */
+  out: Record<string, number>
+  flew: number
 }

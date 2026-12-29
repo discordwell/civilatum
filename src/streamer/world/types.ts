@@ -397,6 +397,8 @@ export interface Car {
   lost: Tumbler[]
   /** What its bugs remember. */
   bug: Record<string, number>
+  /** So much longer, higher and wider it is just now: a game squeezes it. land/stage.ts does it to the car and to him. */
+  squash?: V3
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
   load?: { n: number; high: number; lean: number; leanV: number; danger: number } | null
   /** What the sliders of the car park have set (ride/cars.ts CarFeel). */

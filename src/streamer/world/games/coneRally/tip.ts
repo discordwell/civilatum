@@ -1,0 +1,169 @@
+import { add, dirIn, mul, turned, unit, type Frame } from '../../../deadwatch/ending/mesh'
+import { clamp, ease, mix } from '../../../roll/math'
+import { DT } from '../../ride/carbody'
+import { angles, G } from '../../ride/cars'
+import { say } from '../../ride/moments'
+import type { Car, State, V3, World } from '../../types'
+import { gap, pointAt, yawAt } from './course'
+import { trackFor, type Track } from './cups'
+import { KINDS, type Who } from './ducks'
+import { fieldOf } from './field'
+import type { Cork, Duck, Rally } from './state'
+
+// The tip of the giant cone is too narrow for more than one. Whoever comes alone goes through with a small pop. Two and more
+// stick in it like a cork, pressed against its walls, longer and thinner than they were. Then it lets go.
+
+const TIP = {
+  /** From here on it leads everybody, metres before its end. */
+  long: 11,
+  /** Ticks he is stuck at most, and at least; and how long a duck waits for company. */
+  most: 54, least: 26, waits: 62, ever: 130,
+  /** Out again: ticks from one to the next, m/s, and how much more for each that was in it. */
+  apart: 5, fast: 24, more: 1.3, top: 30,
+  /** What he has over them, so that he flies past them and they past the picture. */
+  his: 1.5,
+}
+
+/** Where each is pressed to: round the axis from the floor, and metres before the end. He has the floor. */
+const PLACES: readonly (readonly [angle: number, back: number])[] = [[1.05, 1.9], [-1.05, 2.2], [2.0, 2.6], [-2.05, 2.9], [-0.35, 5.6]]
+/** How high the axis of the cone lies over its floor there, and how far from it the wall is. */
+const AXIS = 1.55, WALL = 3.75
+
+const HIM = 'him'
+type One = { who: Who | typeof HIM; car: Car; s: number; gone: number; duck: Duck | null }
+
+function everybody(r: Rally, s: State): One[] {
+  const out: One[] = fieldOf(s).ducks.map((d) => ({ who: d.who, car: d.car, s: d.s, gone: d.gone, duck: d }))
+  if (s.ride.kind === 'car') out.push({ who: HIM, car: s.ride, s: r.s, gone: r.gone, duck: null })
+  return out
+}
+
+export function stepTip(r: Rally, s: State, w: World): void {
+  const t = trackFor(w), all = everybody(r, s)
+  const c = r.cork
+  const goes = (o: One) => { say(s, 'pop', 1, o.car.at, 0.3, o.who) }
+
+  for (const o of all) {
+    const left = gap(t, o.s, t.tip)
+    if (left < 0 || left > TIP.long || c?.in.some((i) => i.who === o.who) || (o.duck && !o.duck.near) || (!o.duck && (s.fall || s.held))) continue
+    if (o.car.v < 4 || (r.out[o.who] ?? -999) > s.tick - 240) continue
+    // Is there anybody to be stuck with?
+    const comes = all.filter((q) => q !== o && gap(t, q.s, t.tip) > left - 0.5 && gap(t, q.s, t.tip) < left + Math.max(9, q.car.v * 1.35) && q.car.v > 5)
+    if (!c || c.pops) {
+      if (!comes.length || c) {
+        if (left < 2) {
+          r.out[o.who] = s.tick
+          goes(o)
+        }
+        continue
+      }
+      r.cork = { in: [], since: s.tick, until: s.tick + TIP.waits, pops: 0 }
+    }
+    enter(r.cork!, o, s, t)
+  }
+  if (!r.cork) return
+  hold(r, r.cork, all, s, w, t)
+}
+
+function enter(c: Cork, o: One, s: State, t: Track) {
+  const place = o.who === HIM ? -1 : c.in.filter((i) => i.who !== HIM).length
+  const left = Math.max(1, gap(t, o.s, t.tip))
+  c.in.push({ who: o.who, place, tick: s.tick, from: { at: o.car.at, yaw: o.car.yaw }, takes: Math.round(clamp((2 * left) / Math.max(9, o.car.v), 0.14, 0.7) / DT), out: 0 })
+  if (o.duck) o.duck.held = true
+  else {
+    s.held = 'rally.tip'
+    c.until = Math.min(c.until, s.tick + TIP.most)
+    if (c.in.length > 1) c.until = Math.max(c.until, s.tick + TIP.least)
+  }
+  if (c.in.length === 2) {
+    c.until = Math.max(c.until, Math.min(c.since + TIP.ever, s.tick + (o.who === HIM ? TIP.least : 44)))
+    say(s, 'stuck', 3, pointAt(t, t.tip), c.in.length / 6)
+  }
+}
+
+/** Where somebody is pressed to, and how he lies there. */
+export function placeOf(t: Track, place: number, who: Who | typeof HIM): Frame {
+  const yaw = yawAt(t, t.tip - 3)
+  if (place < 0) return turned(pointAt(t, t.tip - 2.6), yaw)
+  const [angle, back] = PLACES[place % PLACES.length], tall = who === HIM ? 1.5 : KINDS[who].half[1] * 2
+  const foot = turned(pointAt(t, t.tip - back), yaw)
+  // Its wheels on the wall, its head towards the middle.
+  const round = turned([0, 0, 0], yaw, -angle)
+  const far = Math.max(1.1, Math.min(WALL + 0.5, WALL + (tall - 2.4) * 0.1))
+  const at = add(add(foot.o, [0, 1, 0], AXIS + 0.9), round.y, -far)
+  return { ...round, o: at }
+}
+
+function hold(r: Rally, c: Cork, all: readonly One[], s: State, w: World, t: Track) {
+  const him = c.in.find((i) => i.who === HIM)
+  // Somebody else is nearly there: they wait for him, and he for nobody.
+  if (!c.pops && !him && s.ride.kind === 'car') {
+    const left = gap(t, r.s, t.tip), v = Math.max(8, s.ride.v)
+    if (left > 0 && left / v < 1.1) c.until = Math.min(c.since + TIP.ever, Math.max(c.until, s.tick + 8))
+  }
+  const honks = !!him && s.input.squeak && s.tick - him.tick > 10
+  if (!c.pops && (s.tick >= c.until || honks)) {
+    c.pops = s.tick
+    // Whoever honks is out first; else he comes after them and flies past them.
+    c.in.sort((a, b) => (a.who === HIM ? (honks ? -1 : 1) : b.who === HIM ? (honks ? 1 : -1) : a.tick - b.tick))
+    say(s, 'plop', c.in.length > 2 ? 5 : 3, pointAt(t, t.tip), Math.min(1, c.in.length / 6), him ? HIM : undefined)
+  }
+  const n = c.in.length, hard = c.pops ? 1 : ease((s.tick - c.since) / Math.max(20, c.until - c.since))
+  for (const [i, one] of c.in.entries()) {
+    if (one.out) continue
+    const o = all.find((q) => q.who === one.who)!
+    if (c.pops && s.tick >= c.pops + i * TIP.apart) {
+      shoot(r, c, one, o, s, t, n)
+      continue
+    }
+    const u = clamp((s.tick - one.tick) / one.takes), near = u * (2 - u)
+    const to = placeOf(t, one.place, one.who)
+    const shake = (n > 1 ? hard : 0) * 0.05
+    // They push, and it does not give; it gives a little.
+    const push = n > 1 ? 0.5 * hard : 0
+    const at = [0, 1, 2].map((k) => mix(one.from.at[k], to.o[k], near) + to.x[k] * push + shake * Math.sin(s.tick * (2.1 + k) + i * 2)) as unknown as V3
+    const v = u < 1 ? (Math.hypot(...[0, 1, 2].map((k) => to.o[k] - one.from.at[k])) * 2 * (1 - u)) / (one.takes * DT) : 0
+    const from = turned([0, 0, 0], one.from.yaw)
+    const f: Frame = { o: at, x: unit(add(mul(from.x, 1 - near), to.x, near)), y: unit(add(mul([0, 1, 0], 1.001 - near), to.y, near)), z: to.z }
+    const a = angles(turnedTo(f), o.car)
+    Object.assign(o.car, { at, ...a, v, side: 0, vy: 0, spin: [0, 0, 0], air: 0, drift: 0, push: 0, crouch: 0, steer: Math.sin(s.tick * 0.5 + i) * 0.4 * hard })
+    const q = n > 1 ? near * (0.35 + 0.65 * hard) : 0
+    o.car.squash = [1 + 0.2 * q, 1 + 0.1 * q * Math.sin(s.tick * 0.9 + i), 1 - 0.25 * q]
+    for (const wheel of o.car.wheels) wheel.turn = (wheel.turn + (n > 1 ? 30 * DT : v * DT * 2)) % (Math.PI * 2)
+    if (o.duck) Object.assign(o.duck, { s: t.tip - 2, off: 0 })
+  }
+  if (c.in.every((i) => i.out && s.tick > i.out + 50)) r.cork = null
+}
+
+/** An upright pair of axes made square again. */
+function turnedTo(f: Frame): Frame {
+  const x = f.x, d = x[0] * f.y[0] + x[1] * f.y[1] + x[2] * f.y[2]
+  const y = unit(add(f.y, x, -d))
+  return { o: f.o, x, y, z: [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]] }
+}
+
+/** Out of the tip: high enough for the other side of the gap, each in the direction in which it was pressed. */
+function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: Track, n: number) {
+  one.out = s.tick
+  r.out[one.who] = s.tick
+  const f = placeOf(t, one.place, one.who), his = one.who === HIM
+  const v = Math.min(TIP.top, TIP.fast + TIP.more * n) + (his && one !== c.in[0] ? TIP.his : 0)
+  const car = o.car
+  // It comes down a few metres behind the edge: that takes as long as it takes, and so it has to go up so much.
+  const goal = pointAt(t, t.land + 9 + (one.place < 0 ? 0 : (one.place % 3) * 3))
+  const far = Math.hypot(goal[0] - car.at[0], goal[2] - car.at[2]), secs = far / v
+  const up = his ? 0 : (goal[1] - car.at[1]) / secs + (G * secs) / 2
+  const side = his ? 0 : clamp(dirIn(f, [0, -1, 0])[0] * Math.sin(car.yaw) + dirIn(f, [0, -1, 0])[2] * Math.cos(car.yaw), -1, 1) * 1.1
+  Object.assign(car, { v, vy: up, side, squash: undefined, air: his ? 0 : 1, kept: [0, 0] })
+  car.push = his ? 0.7 : 0
+  if (o.duck) Object.assign(o.duck, { held: false, flew: s.tick })
+  else {
+    s.held = null
+    r.flew = s.tick
+  }
+}
+
+/** On the kicker everybody gets as fast as it takes: nobody falls short who does not brake. */
+export function kick(car: Car, at: number, t: Track) {
+  if (at > t.foot - 3 && at < t.lip && !car.air && car.v > 6 && car.v < 23) car.v = Math.min(23, car.v + 34 * DT)
+}

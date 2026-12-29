@@ -32,6 +32,7 @@ export function step(w: World, s: State, input: Input = {}): void {
   const near = bodiesNear(w, s)
   if (s.fall) stepFall(w, s, near)
   else if (s.rail) stepRail(w, s, now, near)
+  else if (s.held) { /* somebody else moves it */ }
   else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)
   else stepCar(w, s, s.ride, now, near)
   stepLoose(w, s, near)
