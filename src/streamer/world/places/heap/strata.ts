@@ -2,6 +2,7 @@ import { FLOATS, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
 import type { Floor, Prop, RGB, Site } from '../../types'
+import { snow } from './snow'
 import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './shape'
 
 // What the mountain is made of: six layers of what he threw away, the oldest at the bottom. Large pieces, half sunk and leaning
@@ -102,6 +103,11 @@ export function* strata(site: Site): Generator<void, void, void> {
       yield
     }
   }
+  snow(site, (b, y, r) => {
+    const [x, , z] = bear(b, slopeAt(y, b), 0)
+    return !kept(b, y) && site.road(x, z) > r + 0.8 && free(x, z, r * 0.7)
+  })
+  yield
   // Along the road on both sides, two or three together and then nothing for a while.
   const small = new Map<string, Prop>()
   const way = 2.2
