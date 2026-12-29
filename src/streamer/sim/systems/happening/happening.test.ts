@@ -1,19 +1,22 @@
 // What the rest of the day counts on: it comes once, never beside a guest, holds chat for less than a minute and lets go of it, whatever
-// he answers and whatever is written for it next.
+// he answers and whatever is written for it next; and that he is heard from the first second on.
 import { expect, it } from 'vitest'
-import { HAPPENINGS, showOf } from '../../../content/happenings'
+import { HAPPENINGS, RAIDS, isRaider, showOf } from '../../../content/happenings'
 import type { HappeningId, Item } from '../../../content/happenings/script'
 import { hasChannel } from '../../../identity/channel'
 import { PROFILES, makeBot, playDay } from '../../bot'
 import { createGame, dispatch, step } from '../../core'
 import type { GameState } from '../../types'
 import { TICK_SEC } from '../../types'
+import { goesRound } from '../chat'
+import { isSentence } from '../chat/words'
 import { begin } from './index'
 
-it('from day 3 on an ordinary day has one, a day with a guest none, and none comes twice', () => {
+// `keys` leaves every letter alone: until 2026-12-29 a guest's lay there till the evening, and the day had neither him nor anything of its own.
+it.each(['beginner', 'keys'] as const)('from day 3 on an ordinary day has one, a day with a guest none, and none comes twice (%s)', (who) => {
   for (const seed of [1, 2, 3]) {
     const s = createGame(seed)
-    const bot = makeBot(PROFILES.beginner, seed)
+    const bot = makeBot(PROFILES[who], seed)
     for (let day = 1; day <= 9; day++) {
       const ids = new Set<number>()
       playDay(s, bot, ({ happening }) => void (happening.on && ids.add(happening.on.id)))
@@ -36,8 +39,8 @@ function morning(): GameState {
 }
 
 /** All it can be answered with, its later questions' too. */
+const asks = (items: readonly Item[]): string[] => items.flatMap((x) => ('ask' in x && x.ask === 'opens' && x.asked ? x.asked.choices.map((c) => c.id) : []))
 const answersOf = (kind: HappeningId): (string | null)[] => {
-  const asks = (items: readonly Item[]): string[] => items.flatMap((x) => ('ask' in x && x.ask === 'opens' && x.asked ? x.asked.choices.map((c) => c.id) : []))
   const show = showOf(kind)
   return [null, ...new Set([...show.asked.choices.map((c) => c.id), ...Object.values(show.answers).flatMap(asks)])]
 }
@@ -45,13 +48,14 @@ const answersOf = (kind: HappeningId): (string | null)[] => {
 it('each is over within a minute whatever he says to it, and leaves no blank in a line', () => {
   for (const kind of HAPPENINGS)
     for (const say of answersOf(kind)) {
+      const greets = asks(showOf(kind).script) // and whoever answers the question has said hello too
       const s = morning()
       begin(s, kind)
       let sec = 0
       const lines: string[] = []
       for (let last = 0; s.happening.on && sec < 100; sec += TICK_SEC) {
         const { ask, says } = s.happening.on
-        const option = ask ? ask.choices.findIndex((c) => c.id === say || (say?.startsWith('later') && c.id.startsWith('later') && c.id <= say)) : -1
+        const option = ask ? ask.choices.findIndex((c) => c.id === say || (say?.startsWith('later') && c.id.startsWith('later') && c.id <= say) || (say !== null && greets.includes(c.id))) : -1
         if (ask && option >= 0 && s.clock.sec - ask.at > 2) dispatch(s, { type: 'happening/answer', id: ask.id, option })
         s.audience.interest = 60
         step(s, TICK_SEC)
@@ -65,4 +69,74 @@ it('each is over within a minute whatever he says to it, and leaves no blank in 
       const blanks = lines.flatMap((t) => t.match(/\{\w+\}/g) ?? []).filter((b) => !hasChannel(b) && !/^\{(clip|CLIP)\}$/.test(b))
       expect([kind, say, blanks]).toEqual([kind, say, []])
     }
+})
+
+// He typed "welcome everybody" as the alert came, and read "HE DOES NOT SPEAK" (2026-12-29).
+it('whoever speaks as it comes is answered at once, and nothing of their coming is left out', () => {
+  for (const kind of HAPPENINGS) {
+    if (kind === 'restart' || kind === 'meeting') continue // a computer hears only what it asks for, and in a meeting he is on mute
+    const s = morning()
+    begin(s, kind)
+    while (!s.happening.on!.ask) step(s, TICK_SEC)
+    dispatch(s, { type: 'stream/heard', words: ['welcome', 'everybody'], final: true })
+    const from = s.clock.sec
+    expect([kind, s.happening.on!.spoke]).toEqual([kind, true])
+    const texts: string[] = []
+    let heard = Infinity
+    for (let id = 0; s.happening.on; ) {
+      s.audience.interest = 60
+      step(s, TICK_SEC)
+      const now = s.chat.log.filter((l) => l.id > id).map((l) => l.text)
+      id = s.chat.log.at(-1)?.id ?? id
+      texts.push(...now)
+      if ([...now, s.happening.on?.says?.text ?? ''].some((x) => /\{(said|SAID)\d+\}/.test(x))) heard = Math.min(heard, s.clock.sec - from)
+    }
+    expect([kind, heard < 6]).toEqual([kind, true])
+    if (!isRaider(kind)) continue
+    const { script } = RAIDS[kind]
+    for (const x of script.slice(0, script.findIndex((y) => 'beat' in y || ('ask' in y && y.ask === 'closes'))))
+      if (Array.isArray(x)) expect(texts).toContain(x[1])
+  }
+})
+
+// Each waited for the other to be over, and nobody typed a word for the rest of the day (2026-12-29).
+it('a scene Claude has in chat waits until it is over, and it goes on', () => {
+  const s = morning()
+  begin(s, 'gary')
+  const who = { a: 'a', b: 'b' }
+  s.agents.acting.push({ at: s.clock.sec + 1, beat: { at: 1, who: 'claude', text: 'Hello.' }, who })
+  for (let sec = 0; s.happening.on && sec < 62; sec += TICK_SEC) step(s, TICK_SEC)
+  expect(s.happening.on).toBeNull()
+  for (let sec = 0; sec < 3; sec += TICK_SEC) step(s, TICK_SEC)
+  expect(s.agents.acting).toEqual([])
+})
+
+it('an hour later nobody else has a sentence to say between their four', () => {
+  const s = morning()
+  dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
+  begin(s, 'restart')
+  const lines = (showOf('restart').later as readonly (readonly [string, string])[]).map((l) => l[1]).filter(isSentence)
+  let said: string[] = []
+  while (s.clock.phase === 'live' && !said.includes(lines.at(-1)!)) {
+    s.audience.interest = 60
+    step(s, TICK_SEC)
+    if (s.happening.after?.alone || !s.happening.after) said = s.chat.log.flatMap((l) => (l.kind === 'msg' && isSentence(l.text) ? [l.text] : []))
+  }
+  expect(said.slice(-lines.length)).toEqual(lines)
+})
+
+it.each([
+  ['I need a new car', 'wish', 'a new car'],
+  ['can you get me a pizza please', 'wish', 'a pizza'],
+  ['i want my dad back', 'wish', 'his dad back'],
+  ['bread', 'wish', 'bread'],
+  ['a boat that can fly over the sea', 'wish', 'a boat'],
+  ['hi', 'word', 'hi'],
+  ['NO', 'word', 'no'],
+  ['cereal is a soup', 'word', 'cereal'],
+  ['my cat is a lawyer', 'line', 'my cat is a lawyer'],
+  ['go away', undefined, 'go away'],
+  ['???', undefined, null],
+] as const)('of "%s" they repeat (%s) %s', (line, repeats, what) => {
+  expect(goesRound(line.split(' '), repeats)).toBe(what)
 })

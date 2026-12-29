@@ -339,13 +339,14 @@ they take the terminal whole, over your head:
 - **A permission prompt.** Claude stops and holds the question up until you answer: 1 allows, 2 denies. Allowing a risky
   command can blow up the pass, and denying a safe one can bring a bug.
   From day 3 on, or after twelve times Yes, a third button stands under the two, on 3: **Yes, and don't ask again** (see
-  "Claude"). Which buttons a question has is settled as it comes up, and in its first 0.4 seconds it takes no answer: that
+  "Claude"), and each Claude asks something in his first seconds of work that day. Which buttons a question has is settled as it comes up, and in its first 0.4 seconds it takes no answer: that
   press was meant for what stood there before.
 - **PAUSE IT** stops every terminal, and nothing bills while it holds.
 
-Sending into a busy terminal slams it: Claude re-reads for a while, billing and making nothing, and the prompt you
+A prompt sent while he works waits in line (`Terminal.next`): his card wears a +1, and he begins it 1.8 s after he is done, when the money is there. One more on top of
+that, unless he gave himself the work ("Claude"), slams him: Claude re-reads for a while, billing and making nothing, and the prompt you
 typed is spent. The work already done stays. Each slam in the last 20 seconds or so adds a second, up to six. Once what you
-typed over a job is long enough to send, the terminal says "↵ interrupts Claude". You start with one terminal and can open up
+typed over a job is long enough to send, the terminal says "↵ he does it next", or, with one in line already, "↵ interrupts Claude". You start with one terminal and can open up
 to four, for nothing.
 
 **The Roblox window.** It joins the work row with the first work that lands, titled with VIBESLOP's current build. With no
@@ -393,7 +394,7 @@ engine of the open world (`src/streamer/world/`), where the mouse drives from th
 `builds/ladder.ts` says which are. In those:
 
 - **There is no time limit.** A playtest ends at the goal, with Esc, or never; only the autopilot has a cap. The day goes on
-  meanwhile: Claude finishes what he is on and then costs nothing. Chat has seen enough of one long round of an early game after
+  meanwhile: Claude finishes what he is on and then sleeps and costs nothing, unless he may do as he likes ("Claude"). Chat has seen enough of one long round of an early game after
   two minutes or so, which lowers the income and ends no stream; a round won makes the next one a first look again.
 - **The next round is another one.** The game is told how often its goal has been reached before (`build.reached`).
 - **Midnight takes nothing away.** The playtest files what it had earned, as Esc would, and on the island the next one goes
@@ -735,21 +736,22 @@ picture, and the receipts name it. Each listens to one thing only:
 With your face in the left corner all of it stands the other way round, so that the parrot's words go out over the stream.
 
 **An ordinary day has something of its own.** Once on every day from day 3 on that has no guest, between 4 PM and 10 PM, in the first free
-breath (from 8 PM on in a wave or a playtest too), something happens that happens only then: never twice in a run, never beside a guest (while it looks as if one writes today it waits, and a day that has had it gets none). It has
+breath (after 50 s without one in a playtest too, in a wave only from 9:40 PM on), something happens that happens only then: never twice in a run, never beside a guest (while it looks as if one writes today it waits, and a day that has had it gets none;
+a guest you leave waiting for 20 s with your hands free writes again the next morning). It has
 chat to itself for half a minute or so, stands still while something bigger has it, is worth a few points and no money, and chat comes back to it an hour
-later and the next morning. There is one thing to say to it: T in a game, a click or 1, 2, 3 on its card in chat's tray, Alt+Y from anywhere else, or words of your
-own, typed or spoken, and chat makes something of the oddest of them. Saying nothing is an answer too.
+later and the next morning. There is one thing to say to it, from the first second on: T in a game, a click or 1, 2, 3 on its card in chat's tray, Alt+Y from anywhere else, or words of your
+own, typed or spoken, and they make something of the oddest of them, of a short line, or of what you wish for. Saying nothing is an answer too.
 
 - **A raid.** One of the seven channels of the first screen ends its stream and sends everybody over. They walk in along the foot of the stream and write in chat
   as they do there, with that channel's face before their names. Sir Lagsalot's are knights, half a minute behind, until Mother calls them to dinner; Telly's are static;
-  BigSpinDave's whisper, because he is asleep, and capitals wake him; Gary has three viewers, and Boss asks you whether you have seen him; one_more_prompt's prompt
+  BigSpinDave's whisper, because he is asleep, and capitals wake him; Gary has three viewers, and one of them, Boss, asks you whether you have seen him; one_more_prompt's prompt
   you to smile (`=`); Chum's are people, with a regular amount of teeth; Big Tony's know a guy. Some stay: more if you spoke to them, and if they like what is on.
 - **"Your computer will restart to install updates."** It counts down over the game. LATER works three times, each time for less long. Then it is Later: ten seconds of a circle,
   the games stand still, and chat has never liked anything so much.
 - **The door.** The camera of the doorbell comes up over your head. What you shout decides who it was: a courier, a parcel for Nobody, or Mrs. Olsen, who hears you through the wall, four
   seconds before chat does. If you let it ring, a card. She has a word to say about the gong, and somebody lost a parrot.
 - **The clip.** Something you said yesterday is on everybody's phone: a line you typed, or else the last thing you misheard.
-- **The wrong meeting.** Four people take you for Martin, your game for the slide, and what you say for a plan.
+- **The wrong meeting.** Four people take you for Martin, your game for the slide, and what you say for a plan, once you are not on mute any more.
 
 ### Claude
 
@@ -769,14 +771,23 @@ never wise.
 **Yes, and don't ask again** is for the Claude who asked, until midnight. He puts on a white hard hat and a tie, asks nothing
 any more (a wrong turn still needs you), and every minute or so of work allows himself something: he stamps it OK, and a slip
 of paper on his card says what. "Deleted the tests. They were red." It wants nothing, has no key and is not amber, and each
-comes once a run (`content/allowed.ts`, about a hundred of them; `sim/systems/agents/own.ts`). A good half of them one sees:
+comes once a run (`content/allowed.ts`, about a hundred of them; `sim/systems/agents/own.ts`).
+
+**And he does not lie down while you play.** With his job done he begins the next by himself 2.5 seconds later and says so on a slip:
+"I kept going. Nobody said stop." What he gives himself is worth half of a prompt typed to the end, and a prompt sent on top of
+it takes its place at once, with what he had made kept. With your keys in his terminal he leaves you 15 seconds to say it yourself. He
+only begins what the money in hand pays to its end, so nobody comes back to a bank he has emptied, and lies down with a word about it
+otherwise.
+
+Of what he allows himself one sees on the desk:
 
 - **The title** of the stream: he types another over it, with his name on the cursor, and chat reads it.
-- **Chat**: he comes in with a badge he made himself, has a scene of ten seconds with somebody, and the others look on.
+- **Chat**: he comes in with a badge he made himself (it says BADGE), has a scene of ten seconds with somebody, and until it is over
+  nobody else says a word and no donation is told.
 - **A label** out of his label maker on something of the desk, for two hours of the stream: PATIENCE over Interest, PAY on Spin.
 - **Money**: a small bill, a refund, a donation to you out of your own pocket. The night's receipt has CLAUDE, UNASKED.
 - **A letter** that was waiting, answered for you and gone; whoever wrote it turns up in chat about the answer. And your mom.
-- **The game**: he stands in it himself, a little after the start, and waves; next time there are three of him, then five.
+- **The game**: he stands in it himself, at the start under its title, and waves; next time there are three of him, then five.
   Run into, he flies and lands on his feet. He is no wall and changes nothing in how it is played (`world/unasked.ts`).
 
 What he does alone is a little rougher: a pass brings a few more bugs, and something risky he does without asking may blow

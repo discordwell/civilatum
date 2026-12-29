@@ -1,7 +1,23 @@
 // Gary's: three viewers. An aunt, a man who is looking for a webinar about gutters, and Boss, who is looking for Gary.
-import type { Item, Raid } from './script'
+import { BEAT } from './script'
+import type { Asked, Item, Raid } from './script'
 
 const LAMP = 'notgary_99'
+
+/** Before Boss has said a word. */
+const greet: Asked = {
+  from: 'Gary',
+  text: 'take them. quick',
+  t: 'line',
+  does: 'greet them',
+  ready: 'welcome',
+  choices: [{ id: 'welcome', say: 'welcome, all three of you' }],
+  answers: {
+    welcome: [['garys_aunt', 'Thank you, dear. I brought soup.'], ['gutter_walt', 'three? i count two'], ['c', 'who is the third one']],
+    own: [['garys_aunt', 'He said {said}. What a nice boy.'], ['gutter_walt', 'there are three of us?'], ['c', 'who is the third one']],
+    none: [],
+  },
+}
 
 export const gary: Raid = {
   name: 'Gary',
@@ -9,15 +25,18 @@ export const gary: Raid = {
   word: 'boss is typing. take them. quick',
   likes: ['terminal', 'roblox'],
   script: [
+    { ask: 'opens', asked: greet },
     ['garys_aunt', 'Oh. It is very big in here.', 1],
     ['c', 'THREE'],
     ['c', 'a raid of THREE'],
     ['c', 'hi 1'],
     ['c', 'hi 2'],
     ['c', 'hi 3'],
+    BEAT,
     ['gutter_walt', 'is this the webinar about gutters'],
     ['c', 'yes'],
     ['c', 'YES come in'],
+    { ask: 'closes' },
     ['Boss', 'Good afternoon.', 1.4],
     { hush: 1 },
     ['c', 'why did it get cold'],

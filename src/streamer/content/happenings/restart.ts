@@ -1,4 +1,5 @@
 // "Your computer will restart to install updates." Later works three times, each time for less long. Then it is later.
+import { BEAT } from './script'
 import type { Asked, Item, Show } from './script'
 
 const now: readonly Item[] = [
@@ -46,9 +47,10 @@ export const restart: Show = {
   asked: asked(1, 'Your computer will restart to install updates.', 'LATER'),
   script: [
     { look: 'dialog1' },
+    { ask: 'opens', sec: 18 },
+    BEAT,
     ['c', 'oh no'],
     ['c', 'not NOW'],
-    { ask: 'opens', sec: 17 },
     ['c1', 'i pressed later on MY computer'],
     ['c', 'and'],
     ['c1', 'it worked. for me'],
@@ -67,8 +69,8 @@ export const restart: Show = {
       ['c', 'it always comes back'],
       { hush: 4.5 },
       { look: 'dialog2' },
+      { ask: 'opens', sec: 10, asked: asked(2, 'Your computer will restart. You said Later.', 'LATER. LATER!') },
       ['c', 'IT CAME BACK'],
-      { ask: 'opens', sec: 9, asked: asked(2, 'Your computer will restart. You said Later.', 'LATER. LATER!') },
       ['c', 'it remembers'],
       ['c', 'the button got smaller'],
       ['c', 'say it LOUDER'],

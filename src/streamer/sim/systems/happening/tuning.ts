@@ -6,10 +6,18 @@ export const HAPPENING = {
    * today (guests writesToday, until 7 PM) it waits for that, and a day that has had it gets no guest.
    */
   due: [125, 185] as const,
-  /** From here on a wave, a playtest, a name in chat or a build whose title is still to come is no reason to wait any longer: nothing in it takes the keys. */
-  hurrySec: 235,
-  /** And from here on it is too late for all of it. */
+  /** After so long only a wave is a reason to wait: no playtest, wrong turn, nor a build whose title is still to come. Nothing in it takes the keys. */
+  waitsSec: 50,
+  /** And from this second on not even a wave is. */
+  mustSec: 290,
+  /** Too late for all of it. */
   lastSec: 300,
+  /**
+   * A guest's letter that waits for his answer has the day to itself, until he has let so many of its own seconds go by, his hands
+   * free; or once it is late, so many of the clock's. Then the guest writes again as the next stream starts.
+   */
+  letterSec: 20,
+  letterLateSec: 45,
 
   // ---- the script ----
   /** A line stays the last one for as long as it takes to read: this much, and so much a letter, up to the most. */
@@ -20,10 +28,13 @@ export const HAPPENING = {
   /** After he has spoken, and his letters a second (CHAT.lettersPerSec), until somebody has something to say to it. */
   answerSec: 0.45,
   lettersPerSec: 15,
-  /** A microphone that hears no words: so long a talk is the ready answer. */
+  /** A microphone that hears no words: so long a talk is the ready answer, once he has had the time to see who asks. */
   talkSec: 1.2,
+  seesSec: 2,
   /** A minute on the clock is half a second: an hour later chat comes back to it, and the next morning so soon. */
   laterSec: 30,
+  /** It waits for a quiet moment, but no longer than that. */
+  laterWaitsSec: 25,
   morningSec: 2.4,
 
   // ---- what it is worth: next to nothing. It is there because it is funny ----

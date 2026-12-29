@@ -22,8 +22,23 @@ export interface Flash {
   at: number // clock sec
 }
 
-/** A flash holds this long (clock seconds: a paused stream holds it too); a refusal under the prompt, this long. */
-export const FLASH_SEC = 3.6
+/** So many letters of what Claude says stand on his card at once. */
+const PART = 46
+/** Sentence by sentence, or a few short ones together. */
+export function partsOf(text: string): string[] {
+  const parts: string[] = []
+  for (const x of text.split(/(?<=[.!?]) /)) {
+    const last = parts.at(-1)
+    if (last && last.length + 1 + x.length <= PART) parts[parts.length - 1] = `${last} ${x}`
+    else parts.push(x)
+  }
+  return parts
+}
+
+/** A flash holds this long (clock seconds: a paused stream holds it too), and longer for what is quoted in several parts; a refusal under the prompt, this long. */
+const FLASH_SEC = 3.6
+const PART_SEC = 2.1
+export const flashSec = (f: Flash): number => Math.max(FLASH_SEC, f.line ? partsOf(f.line).length * PART_SEC : 0)
 export const REFUSAL_SEC = 2.5
 
 /** The moments a terminal flashes, each with the kind of line it quotes. The rest are chat's and the top bar's. */
@@ -52,7 +67,7 @@ const fresh = (s: GameState, at: number, sec: number): boolean => s.clock.sec >=
 
 export function flashOf(s: GameState, term: number): Flash | null {
   const f = flashes.get(term)
-  return f && fresh(s, f.at, FLASH_SEC) ? f : null
+  return f && fresh(s, f.at, flashSec(f)) ? f : null
 }
 
 export function finishedIn(s: GameState, term: number): Finished | null {

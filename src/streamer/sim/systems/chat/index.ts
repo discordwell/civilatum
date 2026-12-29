@@ -38,10 +38,10 @@ import { waitsForLine } from '../clock'
 import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
-import { computerOff } from '../happening/off'
-import { came, handsFull, roomFor } from '../senses'
+import { comesBack, computerOff } from '../happening/off'
+import { came, handsFull, midLine, roomFor } from '../senses'
 import { aim, heardByAsker, newAsk, quoted, reply, replyInPlay, subject, tickAsk } from './asks'
-import { alertLine, claudeActs, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, startWave, tickFeed } from './feed'
+import { alertLine, draw, echo, fill, hasRoom, lineRate, moodOf, notice, remark, say, sceneInChat, startWave, tickFeed } from './feed'
 import { heard } from './heard'
 import { matchWords, namesViewer } from './match'
 import { onMoment, reacts } from './moments'
@@ -57,7 +57,7 @@ import type { ChatAction, ChatDay, ChatState, Dono, Rainbow, ShoutVia } from './
 
 export { CHAT }
 export { alertLine, echo, fill, lineRate, say, wave } from './feed'
-export { oddLine, oddWord } from './heard'
+export { goesRound, oddLine, says } from './heard'
 export { chatter } from './names'
 export { openAsk } from './asks'
 
@@ -161,19 +161,21 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (s.audience.inputs.held || s.happening.on || waitsForLine(s) || claudeActs(s) || typeof stageOf(s)?.loud === 'number') {
+    const lit = s.lights.on !== null && s.lights.on.cue !== 'lesson'
+    if (lit || s.audience.inputs.held || s.happening.on || waitsForLine(s) || sceneInChat(s) || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }
-    // Nor does anybody ask him anything while a guest waits for his answer: the feed has to have room beside the two.
-    if (!dayOne(s) && !s.guests.visit?.open && now >= c.nextAsk && !c.ask) newAsk(s)
+    // Nor does anybody ask him anything while a guest waits for his answer: the feed has to have room beside the two. A question and a rainbow name take turns: a
+    // stranger had six things to do at once on the right side (2026-12-29).
+    if (!dayOne(s) && !s.guests.visit?.open && now >= c.nextAsk && !c.ask && !c.rainbow) newAsk(s)
     // A name takes other keys than the game he is in, so it waits until his hands are free.
-    if (!lessons && now >= c.nextRainbow && !c.rainbow && roomFor(s)) {
+    if (!lessons && now >= c.nextRainbow && !c.rainbow && !c.ask && roomFor(s)) {
       c.nextRainbow = now + CHAT.rainbowSec + randRange(s, CHAT.rainbowEvery[0], CHAT.rainbowEvery[1])
       newRainbow(s)
       came(s)
     }
-    if (!stageOf(s) && !claudeActs(s)) subAlerts(s)
+    if (!stageOf(s) && !sceneInChat(s)) subAlerts(s)
     donations(s)
     watch(s)
     tickSilence(s)
@@ -263,13 +265,15 @@ export function keyViewer(s: GameState, why: { paid: number } | { months: number
 function tickRainbow(s: GameState, dt: number): void {
   const r = s.chat.rainbow
   if (!r) return
-  if (handsFull(s)) {
+  // Whoever has picked the name and is writing to them is waited for: a long line of a stranger's came after they had gone (2026-12-29).
+  if (handsFull(s) || s.happening.on || comesBack(s) || (r.id === s.chat.selected && midLine(s))) {
     r.at += dt
     r.until += dt
   }
   // (user, 2026-12-14) shout-outs are generous: pointing at the name (or selecting it) and talking is enough, with
   // a microphone or with Say lines.
-  if (r.id === aim(s) && s.senses.talking && (r.talk += dt) >= CHAT.shoutTalkSec) shoutOut(s, 'talk')
+  // What he says while others have just come is theirs.
+  if (r.id === aim(s) && s.senses.talking && !s.happening.on && (r.talk += dt) >= CHAT.shoutTalkSec) shoutOut(s, 'talk')
   else if (s.clock.sec > r.until) rainbowLeaves(s)
 }
 
@@ -457,7 +461,7 @@ function donations(s: GameState): void {
   const now = s.clock.sec
   const it = dueDono(c)
   // What somebody he named sends comes at once, and the others wait for a moment that has chat to itself.
-  if (!it || (it.from === null && (stageOf(s) || claudeActs(s) || now < c.nextDono || !hasRoom(s, ALERT_ROWS)))) return
+  if (!it || (it.from === null && (stageOf(s) || sceneInChat(s) || now < c.nextDono || !hasRoom(s, ALERT_ROWS)))) return
   const d = c.dice
   c.nextDono = now + randRange(d, CHAT.donoGapSec[0], CHAT.donoGapSec[1])
   c.donos = c.donos.filter((x) => x !== it && (x.from !== null || sizeOf(x.amount) === HUGE))
@@ -545,7 +549,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   'gacha/saves': (s, ev) => remark(s, STAKE_CHAT.saves, 3, { vars: { amount: ev.bet } }),
   'audience/zero': (s) => remark(s, SESSION_CHAT.deadStream, 4),
   // What he says to those who have just come is theirs (sim/systems/happening).
-  'stream/words': (s, ev) => heard(s, ev, named(s, ev.words) || s.happening.on !== null),
+  'stream/words': (s, ev) => heard(s, ev, named(s, ev.words, ev.final && ev.typed === true) || s.happening.on !== null),
   'stream/said': (s, ev) => {
     // A Say line addressed to a name: the name typed, matched like a name heard (SPEC 6: typed or heard).
     const r = s.chat.rainbow
@@ -603,12 +607,15 @@ function guestAnswered(s: GameState, ev: Extract<GameEvent, { type: 'guests/answ
   else remark(s, GUEST_CHAT.answered, 2)
 }
 
-/** Words the player said: a rainbow name shouts it out, an ask's word or its asker's name answers it. Returns whether the line was a viewer's by name. */
-function named(s: GameState, words: readonly string[]): boolean {
+/**
+ * Words the player said: a rainbow name shouts it out, an ask's word or its asker's name answers it, and so does any line he typed (`line`). Returns whether the
+ * line was a viewer's by name.
+ */
+function named(s: GameState, words: readonly string[], line: boolean): boolean {
   const { rainbow } = s.chat
   const out = rainbow !== null && namesViewer(words, rainbow.say)
   if (out) shoutOut(s, 'speech')
-  heardByAsker(s, words)
+  heardByAsker(s, words, line && !out)
   return out
 }
 
@@ -632,8 +639,10 @@ export function chatHears(s: GameState, answers: readonly string[]): void {
   }
 }
 
-/** Nothing bigger has chat than what the day has of its own, and Claude has no scene in it (agents/own.ts). */
-export const chatIsFree = (s: GameState): boolean => computerOff(s) || (loudest(s) === null && s.agents.acting.length === 0)
+/** Nothing bigger has chat than what the day has of its own. */
+export const nothingLouder = (s: GameState): boolean => computerOff(s) || loudest(s) === null
+/** And Claude has no scene in it (agents/own.ts). */
+export const chatIsFree = (s: GameState): boolean => nothingLouder(s) && s.agents.acting.length === 0
 /** And nobody still talks about the last thing. */
 export const chatIsCalm = (s: GameState): boolean => stageOf(s) === null
 

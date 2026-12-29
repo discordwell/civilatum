@@ -2,6 +2,7 @@
 // them with the oddest word of his. That word is never kept, nor is any other: the line holds a number for it, and the
 // page fills it in from memory (ui/windows/chat/heard.ts), so nothing he said is in a save.
 import { ASKED_CHAT, HEARD, NEVER_QUOTED, ODD_WORD_CHAT, PLAIN_SHORT, PLAIN_WORDS, TALKED_CHAT } from '../../../content/chat'
+import type { Repeats } from '../../../content/happenings/script'
 import { randInt } from '../../rng'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
@@ -20,7 +21,8 @@ const HEARS = HEARD.map((h) => h.hears.map(matchWords))
 /** Every word that has an answer of its own: nobody throws it back too. */
 const ANSWERED: ReadonlySet<string> = new Set(HEARS.flat(2))
 
-const says = (words: readonly string[], phrase: readonly string[]): boolean =>
+/** `phrase` stands in it, word after word. */
+export const says = (words: readonly string[], phrase: readonly string[]): boolean =>
   words.some((_, i) => phrase.every((p, j) => words[i + j] === p))
 
 const letters = (raw: string): string => raw.toLowerCase().replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')
@@ -34,10 +36,45 @@ function odd(raw: string): boolean {
   return ![key, stem, `${stem}e`].some((k) => PLAIN.has(k) || ANSWERED.has(k))
 }
 
-/** The word of his that they would throw back: the longest of the odd ones, or the longest that may be said again at all. */
-export function oddWord(raw: readonly string[]): string | null {
-  const words = raw.some(odd) ? raw.filter(odd) : raw.filter((w) => letters(w).length >= 3 && letters(w).length <= 16 && !NEVER_QUOTED.test(letters(w)))
-  return words.length === 0 ? null : letters(words.reduce((a, b) => (b.length > a.length ? b : a)))
+/** As it is typed again: without what stands round it, numbers too. */
+const bare = (raw: string): string => raw.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+const mayBeSaid = (w: string): boolean => w.length <= 16 && !NEVER_QUOTED.test(w)
+const longest = (words: readonly string[]): string | null => (words.length === 0 ? null : words.reduce((a, b) => (b.length > a.length ? b : a)))
+/** All of it, if every word may be said again and it is no longer than that. */
+const whole = (words: readonly string[], letters: number): string | null => {
+  const line = words.join(' ')
+  return line !== '' && line.length <= letters && words.every(mayBeSaid) ? line : null
+}
+
+/** How he may put a wish. What is left is the thing. */
+const WISHES = [
+  /^(?:(?:well|ok|okay|um|uh|hey|hi|hello|yo|so|please|bro|man|guys|honestly|maybe|just|actually|like|hmm|yes|yeah|oh) )+/,
+  /^(?:i|we)(?: really| just| only| also| kinda| desperately| badly| do)* (?:need|want|wanna|could use|would like|would love|would kill for|wish for|wish i had|miss|lost|have to|gotta|gotta have) /,
+  /^(?:(?:all|what) i (?:really )?(?:need|want) is|i'?d (?:like|love|kill for)|i'?m (?:looking for|out of)|how about|what about|(?:do )?(?:you|u) (?:got|have)|got any) /,
+  /^(?:can|could|would|will) (?:you|u|someone|somebody|anyone|anybody|i|we) (?:please )?(?:get|give|bring|find|buy|have|make|send|steal|lend)(?: (?:me|us))? /,
+  /^(?:get|give|bring|find|buy|make|send|steal|lend) (?:me|us) /,
+  /^(?:to|any|for) /,
+]
+const HIS: Readonly<Record<string, string>> = { my: 'his', me: 'him', mine: 'his', myself: 'himself', i: 'he' }
+
+/** "I need a new car, please": a new car. */
+function wish(words: readonly string[]): string | null {
+  const said = words.join(' ')
+  const what = WISHES.reduce((x, how) => x.replace(how, ''), `${said} `).trim().replace(/(?: (?:please|pls|plz|thanks|thank you|thx|bro|man|guys|sir|lol|right now|now))+$/, '')
+  const cut = what.split(' ').length > 4 ? what.replace(/ (?:that|which|who|so|because|cause|for|and|but|if|when|before|or|until|with) .*$/, '') : what
+  return whole(cut.split(' ').filter((w) => w !== '').map((w) => HIS[w] ?? w), 26)
+}
+
+/**
+ * What of his words goes round among those who have come: the longest of the odd ones, or all of a short line in which nothing is
+ * odd, or its longest word; or what they are after (content/happenings `repeats`). Null: nothing in it can be said again.
+ */
+export function goesRound(raw: readonly string[], repeats?: Repeats): string | null {
+  const words = raw.map(bare).filter((w) => w !== '')
+  const word = longest(words.filter(odd)) ?? longest(words.filter(mayBeSaid))
+  if (repeats === 'word') return word
+  if (repeats === 'wish') return wish(words) ?? word
+  return whole(words, repeats === 'line' ? 34 : words.some(odd) ? 0 : 26) ?? word
 }
 
 /** Every word of it may be said again, and one of them is odd. */

@@ -9,7 +9,10 @@ export const STUFF = {
   waitsSec: 40,
   /** So many come a day at most. */
   perDay: 3,
-  /** It stays this long for nothing. In a wave or a playtest its time goes so much slower, if he can pay for it. */
+  /**
+   * It stays this long for nothing. In a wave or a playtest its time goes so much slower, if he can pay for it, and it stands still while the day has something of
+   * its own.
+   */
   trialSec: 40,
   busyPace: 0.4,
   /** It comes when he has so much of its price: the rest he can earn while it sits there, or it is what he saves for. */

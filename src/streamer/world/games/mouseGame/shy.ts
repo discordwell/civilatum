@@ -25,6 +25,9 @@ export interface Shy {
   born: number
 }
 export const SIDE = 2
+/** So near his wheel's middle and he has it. As a giant he rolled over it a hand's breadth beside and nothing happened, and there was nothing else in the world (a
+ * stranger, 2026-12-29). */
+const TOUCH = 3.2
 export const shy = (at: V3, ways: readonly V3[], born = 0, yaw = 0): Shy =>
   ({ at, from: at, to: at, left: -99, long: 1, high: 0, yaw, ways: [...ways], faint: 0, way: 0, born })
 
@@ -46,7 +49,7 @@ export function stepShy(g: Shy, s: State, near: number): boolean {
   const [dx, dz] = [g.at[0] - he[0], g.at[2] - he[2]]
   const far = Math.hypot(dx, dz)
   // He has it: it stands stiff, and over it goes.
-  if (u > 1 && far < 2.1 && Math.abs(g.at[1] - he[1]) < 2.4) {
+  if (u > 1 && far < (s.bugs.includes('mouseGiant') ? 5 : TOUCH) && Math.abs(g.at[1] - he[1]) < 3) {
     g.faint = s.tick
     g.way = Math.atan2(-dz, dx)
     say(s, 'plop', 4, g.at, 1, 'green')

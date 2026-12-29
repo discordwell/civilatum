@@ -11,6 +11,25 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: one can type ahead
+
+- **What** (`sim/systems/agents`, `Terminal.next`, `AGENTS.nextSec` 1.8): a prompt sent to a Claude at work waits in line and is his next job. Until now it threw him
+  off the one he was at (a slam); that is left to the second prompt on top of one job.
+- **Why**: a stranger: "All three agents asleep the whole time. I feel punished for playing my own game." The real one lets you type ahead.
+- **Expect**: whoever gives each Claude two things to do has three or four minutes for his own game. More of the money burns.
+- **Measured** (scripted `person`, seeds 1 to 4, typing ahead whenever every Claude is at work, against never): Claudes asleep 44% of the stream (51%), published on
+  day 11, 9, 12, 14 (12, 11, 13, 11).
+- **What happened**:
+
+## 2026-12-29: a Claude who need not ask goes on by himself
+
+- **What** (`AGENTS` in `sim/systems/agents/tuning.ts`): after "Yes, and don't ask again" he begins the next job 2.5 s after the last (`goOnSec`), 15 s with your keys in his terminal (`goOnHereSec`), at power 0.5 (`goOnPower`; a prompt typed to the end is 1). Only with the money
+  for all of it in hand, over what the others have still to do. A prompt sent on top of his own job takes its place, with what he had made kept: no slam. ONESHOT counts only what was typed. From the day a question can have the third button each Claude asks one in the first 12 s of his first work
+  that day (`firstAskSec`), and after it the chance a pass is 0.12 (`askAgainChance`; 0.25 before).
+- **Why**: the check: three Claudes, two of them with permission, slept through two hours of the stream while he drove. On a day 5 no question had come by 4:20 PM, and so no button.
+- **Expect**: whoever plays and does not type gets on by half. Typing is still worth twice as much, and it is money that sets the pace of whoever types all the time.
+- **Measured** (`scripts/balance/streamer-allow.ts`, 32 seeds each, without the button and with it): `person` publishes on day 12.1 and 11.8, `beginner` 15.4 and 15.7, `average` 13.3 and 12.4, `keys` 13.0 and 12.5. Questions a minute from day 3 on 0.51 and 0.15 (`person`), 0.45 and 0.16 (`beginner`). Bugs
+  found 21.5 and 22.3, crashes a run 2.8 and 4.3. At power 0.6 `average` was 2.1 days sooner, at 0.7 2.7 (24 seeds).
 ## 2026-12-29: Streamer Mode, what the second three strangers changed
 
 - **Letters** (`INBOX.dawn` 2 to 4 -> 1 to 2, `firstSec` 12 to 30 -> 25 to 50, `INBOX.counts`): with those that have a cause four to seven lay there every
@@ -21,6 +40,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Last Exit** (`STORM.shoves` 2.2 s, `flings` 27 m/s, `tired` 3 s): the storm pushed whoever does not drive for as long as he did not. Hands off, the drive takes
   248 s with 13 shoves, W alone 158 s with none; from the side one sees the car for 4.7 s at most.
 - **Trail West** (`stopEverySecond`): the shop held the wagon for good; now 7 s at most.
+- **One thing at a time** (`sim/systems/chat/index.ts`): a question and a rainbow name take turns, and nobody new wants anything while a light is on. She had counted
+  six things at once on the right side. Five seeds: 10.7 questions a day (were 11.1), 2.2 names (2.5), both at once never (about a tenth of the day).
 - **What happened**: nothing to the length of a run: the scripted person publishes on day 11, 12, 12, 10, 9 with seeds 1 to 5 (10.8), and in the version before
   on 11, 10, 11, 11, 10 (10.6).
 
@@ -75,6 +96,15 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing a player would plan for. A day has one or two questions and at times one shout-out less.
 - **Measured** (8 seeds, scripted players, without and with it): published on the mean on day 12.4 and 12.4 (`person`), 12.3 and 12.4 (`personMic`), 15.0 and 14.1 (`beginner`), 12.6 and 12.5 (`average`), 12.5 and 11.9 (`keys`), 11.1 and 10.8 (`expert`); income a day
   $68k and $71k, $166k and $165k, $38k and $36k, $122k and $125k, $84k and $83k, $128k and $122k. The mean interest moves by a point at most. All of it is within what two sets of seeds differ by.
+## 2026-12-29: the day's own thing comes earlier, and a guest nobody answers writes again
+
+- **What** (`HAPPENING`): it no longer waits for a name to shout out or a thing on trial (their time stands still meanwhile). `hurrySec` 235 is gone: `waitsSec` 50 after its second is due a playtest is no reason to wait either; a wave is, until `mustSec` 290. `letterSec` 20, `letterLateSec` 45: a guest's letter left alone for 20 s with his hands free, or
+  for 45 s once it is late, is taken back, and the same guest writes as the next stream starts. The meter stays full, nothing is lost.
+- **Why**: a tester's guest waited from 6 PM till late, and the day had neither him nor anything else; `keys`, who reads no mail, had 10 such days of 21. Half of all began on the stroke of 7:50 PM, many in a wave.
+- **Expect**: the money as it was. Whoever never answers a letter is asked every morning and no longer in the evening.
+- **Measured** (seeds 11 to 14, 12 days, days without a guest that had one, and how many of those began at or after 7:50 PM): `keys` 18 of 38 and 13 before, 39 of 40 and 9 after; `weak` 20 of 24 and 20, then 18 of 20 and 4; `person` 16 of 17 and 8, then 22 of 23 and 2; `beginner` 20 of 20 and 11, then 23 of 23 and 1. None began in a wave under his hands. The empty ones left are days 11 and 12: there are eleven in all.
+- **What happened**:
+
 ## 2026-12-29: nobody leaves during an ending
 
 - **What** (`sim/systems/build/index.ts` `endingOn`, `AUDIENCE.endingTo`): while the ending of a game he has played to its goal runs on the stream, and while its stamps fall, interest does not fall; it heads for 85, in the finale of the last game for 100. Rolling into the paper at the end of the beta's way reaches its goal as well as the flag beside it.

@@ -92,8 +92,6 @@ export function DealLine({ s, deal }: { s: GameState; deal: Deal }) {
         className={`sm-deal${live ? ' go' : ''}`}
         data-deal="adRead"
         data-reading={deal.reading || undefined}
-        // Without the keys: with them the Say box opens, the line slides up from under the pointer, and the click lands on nothing (a stranger, 2026-12-29).
-        data-keeps-keys
         onClick={live && !saying ? () => readIt(deal) : undefined}
         title={live ? AD_TEXT.tip : undefined}
       >

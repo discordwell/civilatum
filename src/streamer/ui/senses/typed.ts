@@ -36,7 +36,7 @@ const theReader = (): Reader =>
         return
       }
       const a = heardAction(e.said, e.type === 'end')
-      if (a) act(a)
+      if (a) act({ ...a, typed: true })
     },
     () => isMuted() || scripted(),
   ))

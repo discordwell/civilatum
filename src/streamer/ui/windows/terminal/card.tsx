@@ -15,8 +15,9 @@ import { Whole } from './asks'
 import { Crash } from './scenes/Crash'
 import { Guy } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
-import { finishedIn, flashOf } from './events'
-import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, headName, jobName } from './parts'
+import { finishedIn, flashOf, flashSec, partsOf } from './events'
+import type { Flash } from './events'
+import { Finish, InLine, Left, PromptLine, Slip, Tools, Work, handsSay, headName, jobName } from './parts'
 import { useTypist } from './typist'
 import { justDone, lastSaid, questionOf, slipOf, termState, toolParts } from './view'
 
@@ -32,17 +33,17 @@ function nowOf(t: Terminal): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** So much of it stands there at once, for so many seconds. A long report comes sentence by sentence: "I kept the trash." was behind three dots. */
-const PART = { chars: 46, sec: 3.6 }
-function partNow(text: string, sec: number): string {
-  if (text.length <= PART.chars) return text
-  const parts: string[] = []
-  for (const x of text.split(/(?<=[.!?]) /)) {
-    const last = parts.at(-1)
-    if (last && last.length + 1 + x.length <= PART.chars) parts[parts.length - 1] = `${last} ${x}`
-    else parts.push(x)
-  }
-  return parts[Math.floor(sec / PART.sec) % parts.length]!
+/** A long report comes sentence by sentence, each for so many seconds: "I kept the trash." was behind three dots. */
+const PART_SEC = 3.6
+const partNow = (text: string, sec: number): string => {
+  const parts = partsOf(text)
+  return parts[Math.floor(sec / PART_SEC) % parts.length]!
+}
+/** What a headline quotes, once through while it stands. */
+const partOf = (f: Flash, sec: number): string | null => {
+  if (!f.line) return null
+  const parts = partsOf(f.line)
+  return parts[Math.min(parts.length - 1, Math.floor(((sec - f.at) / flashSec(f)) * parts.length))]!
 }
 
 const KEEP = 30
@@ -120,11 +121,13 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
       <Work s={s} t={t} />
       <div className="job">
         {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': head.length } as CSSProperties}>{head}</b>}
+        {t.next && !focused && <i className="tm-plus" title={t.next.text}>+1</i>}
         <Left s={s} t={t} />
       </div>
       <p className="now" data-nofit>
-        {flash?.line ?? partNow(nowOf(t), s.clock.sec)}
+        {(flash && partOf(flash, s.clock.sec)) ?? partNow(nowOf(t), s.clock.sec)}
       </p>
+      {focused && <InLine t={t} />}
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
       {slip && <Slip slip={slip} most={1.2 * t32} />}
       <Tools s={s} />

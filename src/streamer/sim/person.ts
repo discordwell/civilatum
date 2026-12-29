@@ -252,7 +252,7 @@ type Kind =
 
 /** What a step needs still to be so, or the task (or the mail's part of it) is dropped. */
 type Guard =
-  | { k: 'idle'; term: number }
+  | { k: 'idle' | 'room'; term: number }
   | { k: 'turn'; term: number; key: string }
   | { k: 'perm'; term: number; key: string }
   | { k: 'ask'; id: number }
@@ -428,6 +428,10 @@ function holds(s: GameState, g: Guard): boolean {
       const t = termOf(s, g.term)
       return !!t && !t.job
     }
+    case 'room': {
+      const t = termOf(s, g.term)
+      return !!t && hasRoom(t)
+    }
     case 'turn': {
       const t = termOf(s, g.term)
       return !!t && turnKey(t) === g.key
@@ -537,6 +541,7 @@ function guardKey(g: Guard): string {
     case 'moment':
       return `m:${g.id}`
     case 'idle':
+    case 'room':
       return `idle:${g.term}`
     case 'mail':
       return `mail:${g.id}`
@@ -720,21 +725,25 @@ function typing(p: PersonState, kind: 'prompt' | 'steer', term: number, letters:
   return { kind, steps, thought: true, eyes: true, term }
 }
 
+/** At work, and nothing is in line behind it. */
+const hasRoom = (t: Terminal): boolean => t.job !== null && !t.job.own && !t.next && t.prompt.kind !== 'steer'
+
 function promptTask(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan, code: CodeStyle): Task | null {
   const now = s.clock.sec
   const call = plan.codeOnCall && onCall(s)
   if (!call && (now - p.lastPrompt < p.promptGap || s.audience.interest < p.speed.promptMinInterest)) return null
   const rested = (id: number): boolean => now - (bot.coder.sentAt[id] ?? -1e9) >= p.speed.refusedRestSec
-  const t = s.agents.terminals.find(
-    (x) => !x.job && rested(x.id) && !taken(p, `idle:${x.id}`) && ticketFor(s, x) !== null,
-  )
+  const t =
+    s.agents.terminals.find((x) => !x.job && rested(x.id) && !taken(p, `idle:${x.id}`) && ticketFor(s, x) !== null) ??
+    // All of them at work: whoever types ahead gives the next one something to go on with.
+    (bot.profile.ahead ? s.agents.terminals.find((x) => hasRoom(x) && rested(x.id) && ticketFor(s, x) !== null) : undefined)
   if (!t) return null
   const want = Math.min(code.chars, t.prompt.text.length)
   const letters = Math.max(AGENTS.minChars, want) - t.prompt.at
   // The gap runs from now, as the hands take the prompt up (hands.mjs's last.prompt = now).
   p.lastPrompt = now
   p.promptGap = randRange(bot.dice, p.speed.promptGapSec[0], p.speed.promptGapSec[1])
-  return typing(p, 'prompt', t.id, Math.max(0, letters), { k: 'idle', term: t.id }, true)
+  return typing(p, 'prompt', t.id, Math.max(0, letters), { k: t.job ? 'room' : 'idle', term: t.id }, true)
 }
 
 function sayTask(s: GameState, bot: Bot, p: PersonState): Task {

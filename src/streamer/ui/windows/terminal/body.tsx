@@ -18,8 +18,8 @@ import { faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { AskCard, TurnCard, Whole } from './asks'
-import { FLASH_SEC, finishedIn, flashOf, installAgentsEvents } from './events'
-import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, headName } from './parts'
+import { finishedIn, flashOf, flashSec, installAgentsEvents } from './events'
+import { Finish, InLine, Left, PromptLine, Slip, Tools, Work, handsSay, headName } from './parts'
 import { Crash } from './scenes/Crash'
 import { SLEEPER, Sleeper } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
@@ -238,7 +238,7 @@ function Log(p: {
           )}
           {slip && <Slip slip={slip} most={1.3 * grid().t32} />}
           {flash && (
-            <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
+            <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${flashSec(flash)}s` }}>
               <b>{flash.head}</b>
               {flash.line && <span>{flash.line}</span>}
             </div>
@@ -328,6 +328,7 @@ export default function TerminalBody({ pane, focused }: BodyProps) {
         </p>
       )}
       <div className="tm-foot" ref={foot} style={beside}>
+        <InLine t={t} />
         {line}
         <Tools s={s} />
       </div>

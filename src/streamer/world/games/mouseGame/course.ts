@@ -26,8 +26,8 @@ export function step(r: Rules, s: State): void {
   if (ride.kind !== 'wheel') return
   const x = ride.at[0]
   if (Math.abs(s.input.lean) < 0.1 && !s.fall && ride.v > 1 && x < GAP.to) ride.yaw += clamp(wrap(Math.atan2(ride.at[2] - MID, 12) - ride.yaw) * 0.06, -0.014, 0.014)
-  // Down there is nothing: he comes back to where he can take a run at it.
-  if (!s.fall && !ride.air && ride.at[1] > TOP - 0.2 && x > 0 && x < GREEN[0]) s.safe = { at: at(x < GAP.to ? 2 : GAP.to + 3), yaw: 0, sure: true }
+  // Down there is nothing: he comes back to where he can take a run at it, and with the green thing before him, off whichever end he went.
+  if (!s.fall && !ride.air && ride.at[1] > TOP - 0.2 && x > 0) s.safe = { at: at(x < GAP.to ? 2 : GAP.to + 3), yaw: 0, sure: true }
   // Eased round over the last ten metres, so that the thunk comes at the edge.
   const rest = GAP.from - 0.35 - x
   if (!ride.air && !s.fall && ride.v > 3 && rest > 0.3 && rest < 10.5 && Math.abs(wrap(ride.yaw)) < 0.6) ride.turn += wrap(-(ride.turn + rest / Math.cos(ride.yaw))) * clamp(ride.v / 60 / rest)

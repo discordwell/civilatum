@@ -111,9 +111,11 @@ export const slipOf = (s: GameState, t: Terminal): SlipOf | null => {
   return sec >= 0.5 && sec < AGENTS.slipSec ? t.slip! : null
 }
 
-/** Enter sends the prompt now, and interrupts nothing. */
-export const canSend = (t: Terminal): boolean =>
-  t.prompt.at > 0 && keysToSend(t.prompt) === 0 && (!t.job || t.job.own === true || t.prompt.kind === 'steer')
+/** Is there room for a prompt of his: Claude is free, or on something of his own, or nothing is in line behind what he does. */
+export const takesOne = (t: Terminal): boolean => !t.job || t.job.own === true || t.prompt.kind === 'steer' || !t.next
+
+/** Enter sends the prompt, now or in line, and interrupts nothing. */
+export const canSend = (t: Terminal): boolean => t.prompt.at > 0 && keysToSend(t.prompt) === 0 && takesOne(t)
 
 /** A place inside a terminal on the stream, in its own pixels. */
 export interface Room {
@@ -164,7 +166,7 @@ export function terminalKey(k: KeyPress, s: GameState, term: number, mode: Typin
   if (!answers && k.key !== 'Enter' && !typesText(k.key)) return null
   if (k.repeat) return []
   // Where any key writes, Enter does too, until there is enough to send. It had done nothing, and said nothing (a stranger, 2026-12-29).
-  if (k.key === 'Enter' && mode === 'mash' && keysToSend(t.prompt) > 0 && (!t.job || t.prompt.kind === 'steer')) return [{ type: 'agents/mash', term, keys: 1 }]
+  if (k.key === 'Enter' && mode === 'mash' && keysToSend(t.prompt) > 0 && takesOne(t)) return [{ type: 'agents/mash', term, keys: 1 }]
   // Shouted down with all its letters, a wrong turn needs him no more.
   if (k.key === 'Enter') return [{ type: 'agents/send', term }, ...(t.prompt.kind === 'steer' && keysToSend(t.prompt) === 0 ? keysBack(s) : [])]
   if (answers) {

@@ -57,7 +57,7 @@ const Name: FC<{ words: readonly string[]; times: number; points: number; said: 
   return <div className="flip-name" data-done={done || undefined}>
     <p>{s.cut && <span>… </span>}{s.words.map((w, i) => {
       const last = i === s.words.length - 1
-      return <span key={`${w}${last ? said : ''}`} data-new={(last && !done) || undefined}>{last && !done ? [...w].map((c, k) => <i key={k} style={{ animationDelay: `${k * 14}ms` }}>{c === ' ' ? '\u00a0' : c}</i>) : w}{last ? '' : ', '}</span>
+      return <span key={`${words.length - s.words.length + i}${last ? `:${said}` : ''}`} data-new={(last && !done) || undefined}>{last && !done ? [...w].map((c, k) => <i key={k} style={{ animationDelay: `${k * 14}ms` }}>{c === ' ' ? '\u00a0' : c}</i>) : w}{last ? '' : ', '}</span>
     })}</p>
     <div className="flip-points" style={{ transform: `scale(${1 + 0.3 * Math.exp(-age / 5) * Math.cos(age * 0.5)})` }}>
       {times > 1 && <b>x{times}</b>}<span>{near(points)}</span>

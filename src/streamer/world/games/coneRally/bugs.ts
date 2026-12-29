@@ -23,13 +23,17 @@ export function stepBugs(r: Rally, s: State, w: World): void {
     if (!r.trees) r.trees = bring(s, w)
     const moved = new Map(s.loose.map((l) => [l.i, l.at])), [cos, sin] = [Math.cos(c.yaw), Math.sin(c.yaw)]
     for (const [i, l] of w.loose.entries()) {
-      if (l.kind.id !== 'rally.tree') continue
+      if (l.kind.id !== 'rally.tree' || r.threw?.includes(i)) continue
       const at = moved.get(i) ?? l.at, x = at[0] - c.at[0], z = at[2] - c.at[2]
       if (c.vy > 3 || Math.abs(x * cos - z * sin) > TREE.long || Math.abs(x * sin + z * cos) > TREE.wide || Math.abs(at[1] - c.at[1]) > 4) continue
       c.vy = TREE.up
       c.air = 1
       r.sprung = s.tick
       say(s, 'trampoline', 4, c.at, 1, 'tree')
+      // It comes along, and each does it once. It used to stay, he was set down before it again, and one tree threw a stranger into the sea three times (2026-12-29).
+      r.threw = [...(r.threw ?? []), i]
+      const it = s.loose.find((o) => o.i === i), side = x * sin + z * cos > 0 ? 11 : -11
+      if (it) Object.assign(it, { v: [side * sin, 21, side * cos], w: [2.6, 1.4, -3.1], quiet: 0 })
     }
   }
   if (has('cloudsFall')) {

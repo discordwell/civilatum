@@ -137,7 +137,7 @@ export const stuffSystem: System = {
       }
       // What he cannot pay for is a joke, and over when it is over.
       const busy = handsFull(s) && canAfford(s, priceOf(s, st.trial.id), 'stuff')
-      if (!s.lights.on) st.trial.sec += busy ? dt * STUFF.busyPace : dt
+      if (!s.lights.on && !s.happening.on) st.trial.sec += busy ? dt * STUFF.busyPace : dt
       if (st.trial.sec >= STUFF.trialSec) goes(s, st.trial.id)
     } else if (
       s.clock.day >= STUFF.firstDay &&
