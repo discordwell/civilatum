@@ -13,6 +13,8 @@ interface Hop {
   off: (Off | null)[]
   /** The tick at which it lands at its place again, 0 for has been there all along. */
   back: number[]
+  /** The tick at which one that was not hit itself flies up after its neighbour, 0 for none. */
+  due: number[]
 }
 /** A wave of hops goes through the word every so many ticks; a hop is so long in the air, and the next letter so much later. */
 const WAVE = 96, AIR = 40, NEXT = 8
@@ -34,7 +36,7 @@ export function hopping(id: string, letters: readonly { kind: LooseKind; at: V3;
   const phase = (me: Hop, i: number, tick: number) => (me.back[i] ? tick - me.back[i] : tick - i * NEXT + WAVE)
   return {
     id, at: mid as unknown as V3, wakes: 220, seen: 320,
-    begin: () => ({ off: letters.map(() => null), back: letters.map(() => 0) }),
+    begin: () => ({ off: letters.map(() => null), back: letters.map(() => 0), due: letters.map(() => 0) }),
     step(me, s, w) {
       const r = s.ride
       const v: V3 = [Math.cos(r.yaw) * r.v + Math.sin(r.yaw) * r.side, r.vy, -Math.sin(r.yaw) * r.v + Math.cos(r.yaw) * r.side]
@@ -50,8 +52,21 @@ export function hopping(id: string, letters: readonly { kind: LooseKind; at: V3;
         if (near && fast > 2 && !s.fall && (!off || off.v[0] * v[0] + off.v[2] * v[2] < fast * fast * 0.5)) {
           const [a, b, c, e] = [1, 2, 3, 4].map((n) => dice(i * 7 + s.tick + n * 31) * 2 - 1)
           me.off[i] = { at: f.o, q: toQuat(f), squash: 1, v: [v[0] * (0.95 + a * 0.25) - d[0] * 1.2, 9 + fast * 0.25 + b * 2, v[2] * (0.95 + c * 0.25) - d[2] * 1.2], w: [a * 4, e * 3, b * 4 - 2] }
-          me.back[i] = 0
+          me.back[i] = me.due[i] = 0
           say(s, 'boing', 2, f.o, Math.min(1, fast / 16), kind.id)
+          // Its neighbours go up after it, away from him, so that nobody stands before the eye that follows him.
+          letters.forEach((o, j) => {
+            const far = Math.hypot(o.at[0] - at[0], o.at[2] - at[2])
+            if (j !== i && far < 13 && !me.off[j] && !me.due[j] && s.tick >= me.back[j]) me.due[j] = s.tick + Math.round(far * 2.2)
+          })
+          return
+        }
+        if (!off && me.due[i] && s.tick >= me.due[i]) {
+          const aside = d[0] * Math.sin(r.yaw) + d[2] * Math.cos(r.yaw) > 0 ? -1 : 1
+          const [a, b] = [dice(i * 13 + s.tick), dice(i * 13 + s.tick + 7)]
+          me.off[i] = { at: f.o, q: toQuat(f), squash: 1, v: [Math.sin(r.yaw) * aside * (6 + 3 * a), 11 + 3 * b, Math.cos(r.yaw) * aside * (6 + 3 * a)], w: [a * 4 - 2, b * 4 - 2, aside * 2] }
+          me.back[i] = me.due[i] = 0
+          say(s, 'boing', 1, f.o, 0.5, kind.id)
           return
         }
         if (!off) return

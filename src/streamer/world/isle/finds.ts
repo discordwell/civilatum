@@ -148,9 +148,15 @@ function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot): void {
     sticker(s, partOf(hat), f, k, shot, Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]))
   }
   const u = Math.max(0, (t - LANDS + 4) / (GLORY - LANDS))
+  cheer(s, st, shot, u, m.took)
+}
+
+/** He is the king of the world: rays behind him, paper over him. `u` goes from 0 to 1. */
+export function cheer(s: Sink, st: State, shot: Shot, u: number, seed: number, large = 4.6, n = 26): void {
   if (u <= 0 || u >= 1) return
-  rays(s, add(top.o, top.y, -0.9), shot, u, st.tick / 60)
-  confetti(s, add(top.o, top.y, 0.1), u, m.took)
+  const top = topOf(st)
+  rays(s, add(top.o, [0, 1, 0], -0.9), shot, u, st.tick / 60, large)
+  confetti(s, add(top.o, [0, 1, 0], 0.1), u, seed, n)
 }
 
 const sunny = hex(0xffe27a), pale = hex(0xfff6cf)

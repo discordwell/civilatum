@@ -1,9 +1,14 @@
-import type { Spot, V3 } from '../../types'
-
 // Where everything on the beach is: lines and points in the map's own metres. x east, z south, so the sea is at the small z.
 
 /** The line between sand and sea. */
 export const shoreZ = (x: number): number => -264 - 18 * (x / 85) ** 2
+
+/** The sand and the bed of the sea, without dunes, hill and rock. */
+export function beachAt(x: number, z: number): number {
+  const d = z - shoreZ(x)
+  if (d < 0) return Math.max(-6, d * 0.1)
+  return d < 40 ? d * 0.045 : 1.8 + (1 - Math.exp(-(d - 40) * 0.03)) * 0.7
+}
 
 type Point = readonly [x: number, z: number]
 
@@ -86,5 +91,3 @@ export function dockY(z: number): number | null {
 export const ROCK = { x: 10, z: -327, r: 9.5, y: 2.5 } as const
 export const HILL = { x: -80, z: -287, r: 21, y: 8.5 } as const
 export const PALM = { x: -34, z: -206, r: 7 } as const
-
-export const SPOTS: Readonly<Record<string, Spot & { at: V3 }>> = {}
