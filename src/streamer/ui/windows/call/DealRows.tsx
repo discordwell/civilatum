@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 import { VISIT_TEXT } from '../../../content/mail'
 import { CLOCK, clockLabel } from '../../../sim/systems/clock'
-import { GUESTS_TUNING } from '../../../sim/systems/guests'
+import { GUESTS_TUNING, noneToday } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
@@ -25,7 +25,7 @@ export function DealRows({ s }: { s: GameState }) {
   const m = waitingInvite(s)
   const left = m ? timeLeft(s, m) : 0
   const word =
-    g.invite === 'sent' ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(left === 'tomorrow' ? 0 : left)) : g.invite === 'due' ? VISIT_TEXT.meterDue : VISIT_TEXT.meterLine
+    g.invite === 'sent' ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(left === 'tomorrow' ? 0 : left)) : g.invite === 'due' ? VISIT_TEXT.meterDue : noneToday(s) ? VISIT_TEXT.meterLate : VISIT_TEXT.meterLine
   return (
     <div className="sm-deals" data-keeps-keys>
       {s.inbox.deals.map((d) => (

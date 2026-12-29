@@ -2245,9 +2245,11 @@ export const VISIT_TEXT = {
   // build behind its pace, and code off the stream.
   meter: 'Guest',
   meterLine: '{name} calls in when this is full',
+  meterLate: '{name} calls in tomorrow when this is full',
   meterHow: 'Fills while you are live: faster on a slow build and with the code off stream. The email comes '
     + 'only by {by}, so the visit fits before midnight.',
   // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.
-  meterDue: '{name} writes next stream: too late today for a visit',
+  // And then it was a let-down at the end of a day of filling (a stranger, 2026-12-29): from 7 PM on it says tomorrow, and full it is a promise.
+  meterDue: '{name} calls in first thing tomorrow',
   meterSent: '{name}\'s email is in · {left}',
 } as const

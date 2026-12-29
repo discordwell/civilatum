@@ -29,6 +29,9 @@ const T = GUESTS_TUNING
 /** The last clock second at which a guest writes. */
 const lastInvite = (): number => CLOCK.liveSec - T.inviteFits
 
+/** Too late for a visit today: whoever's meter fills now comes tomorrow. */
+export const noneToday = (s: GameState): boolean => s.clock.sec > lastInvite()
+
 /** At this pace the meter is full while a guest can still write today: the day is theirs, and nothing else of its kind comes. */
 export function writesToday(s: GameState): boolean {
   const g = s.guests
