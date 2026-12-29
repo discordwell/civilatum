@@ -83,7 +83,7 @@ const blend = (a: Air, b: Air, u: number): Air => {
 }
 /** At night one sees as far as the lamp on the roof shines, or the headlights. */
 const night = (lamp: number): Weather => ({
-  top: [0.05, 0.05, 0.16], low: [0.09, 0.08, 0.22], sun: [0.4, 0.75, 0.55], glow: [0.52 + 0.16 * lamp, 0.52 + 0.06 * lamp, 0.82], shade: [0.26, 0.26, 0.5], haze: [16 + 12 * lamp, 62 + 74 * lamp], clouds: 0.12, rain: 0,
+  top: [0.05, 0.05, 0.16], low: [0.09, 0.08, 0.22], sun: [0.4, 0.75, 0.55], glow: [0.52 + 0.16 * lamp, 0.52 + 0.06 * lamp, 0.82], shade: [0.26, 0.26, 0.5], haze: [16 + 12 * lamp, 62 + 74 * lamp], clouds: 0, rain: 0,
 })
 /** The light so far along the road; `lamp`: it is night, and how brightly it shines; `there`: seconds since they came down beyond the canyon. */
 export function light(way: number, there = -1, lamp: number | null = null): Weather {

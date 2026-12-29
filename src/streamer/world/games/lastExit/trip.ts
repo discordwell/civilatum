@@ -15,6 +15,13 @@ const car = (s: State) => s.ride as Car
 /** The stop, in seconds since Mom pulled the handbrake: it stands; the kid is out; in the loo; flush; back in; and off. */
 export const WAIT = { stands: 1.25, out: 1.6, in: 3.2, flush: 6.3, comes: 6.8, back: 8.2, slam: 8.45, goes: 8.9, /** From here on one sees it from in front. */ cut: 1.05 }
 
+/** In the round with the cake it is the storm that needs to go: how far it is behind the loo by now, 0 to 1. */
+export const awayOf = (r: Trip, tick: number): number => {
+  if (r.phase !== 'wait' || r.stopped || roundOf(r.level).goes !== 'storm') return 0
+  const t = (tick - r.since) / 60
+  return ease((t - WAIT.out) / 1.1) * (1 - ease((t - WAIT.comes) / 1.1))
+}
+
 /** Is it time to pull it? The car comes to stand under the canopy. */
 export const pulls = (r: Trip, s: State): boolean => (has(s, 'stopEverySecond') && r.stopped && s.tick - r.since > 150 && r.way < GAP.from - 90) || (!r.stopped && r.way > STOP - goOf(s) * WAIT.stands * 0.52 && r.way < STOP + 12)
 
