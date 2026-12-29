@@ -121,6 +121,7 @@ function hold(r: Rally, c: Cork, all: readonly One[], s: State, w: World, t: Tra
     c.in.sort((a, b) => (a.who === HIM ? (honks ? -1 : 1) : b.who === HIM ? (honks ? 1 : -1) : a.tick - b.tick))
     say(s, 'popped', c.in.length > 2 ? 5 : 3, pointAt(t, t.tip), Math.min(1, c.in.length / 6 + 0.3), 'cork')
   }
+  const ahead = turned([0, 0, 0], yawAt(t, t.tip - 3)).x
   const n = c.in.length, hard = c.pops ? 1 : ease((s.tick - c.since) / Math.max(20, c.until - c.since))
   for (const [i, one] of c.in.entries()) {
     if (one.out) continue
@@ -134,10 +135,12 @@ function hold(r: Rally, c: Cork, all: readonly One[], s: State, w: World, t: Tra
     const shake = (n > 1 ? hard : 0) * 0.05
     // They push, and it does not give; it gives a little.
     const push = n > 1 ? 0.5 * hard : 0
-    const at = [0, 1, 2].map((k) => mix(one.from.at[k], to.o[k], near) + to.x[k] * push + shake * Math.sin(s.tick * (2.1 + k) + i * 2)) as unknown as V3
+    // First to its wall and then along it: else whoever comes last stands between him and the eye.
+    const on = ahead[0] * (to.o[0] - one.from.at[0]) + ahead[2] * (to.o[2] - one.from.at[2]), round = 1 - (1 - u) ** 4
+    const at = [0, 1, 2].map((k) => mix(one.from.at[k], to.o[k], round) + ahead[k] * on * (near - round) + to.x[k] * push + shake * Math.sin(s.tick * (2.1 + k) + i * 2)) as unknown as V3
     const v = u < 1 ? (Math.hypot(...[0, 1, 2].map((k) => to.o[k] - one.from.at[k])) * 2 * (1 - u)) / (one.takes * DT) : 0
     const from = turned([0, 0, 0], one.from.yaw)
-    const f: Frame = { o: at, x: unit(add(mul(from.x, 1 - near), to.x, near)), y: unit(add(mul([0, 1, 0], 1.001 - near), to.y, near)), z: to.z }
+    const f: Frame = { o: at, x: unit(add(mul(from.x, 1 - near), to.x, near)), y: unit(add(mul([0, 1, 0], 1.001 - round), to.y, round)), z: to.z }
     const a = angles(turnedTo(f), o.car)
     Object.assign(o.car, { at, ...a, v, side: 0, vy: 0, spin: [0, 0, 0], air: 0, drift: 0, push: 0, crouch: 0, steer: Math.sin(s.tick * 0.5 + i) * 0.4 * hard })
     const q = n > 1 ? near * (0.35 + 0.65 * hard) : 0
@@ -191,9 +194,12 @@ function lift(r: Rally, s: State, w: World) {
   r.coned = -s.tick
 }
 
-/** The other way round one flies into the tip: from the lip on he is drawn to its middle. */
+/** The other way round one flies into the tip: from the lip on he is drawn to its middle, and down before it, or he would hit its rim. */
 export function draw(car: Car, at: number, off: number, t: Track) {
   if (t.way > 0 || !car.air || at < t.lip - 1 || at > t.tip) return
+  const door = t.mouth - 2.5, secs = (door - at) / Math.max(8, car.v)
+  // As fast as he has to go up now to come down there.
+  if (secs > 0.05) car.vy -= clamp(car.vy - (pointAt(t, door)[1] + 0.3 - car.at[1]) / secs - (G * secs) / 2, 0, 26 * DT)
   // To his right, as the road goes; he may fly askew.
   const yaw = yawAt(t, at), want = clamp(-off * 2.2, -5, 5), [rx, rz] = [Math.sin(yaw), Math.cos(yaw)]
   const [vx, vz] = [car.v * Math.cos(car.yaw) + car.side * Math.sin(car.yaw), car.side * Math.cos(car.yaw) - car.v * Math.sin(car.yaw)]
