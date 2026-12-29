@@ -11,6 +11,15 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: cars on ice, on a steep slope, against a wall; things burst again
+
+- **What**: on ice the wheels still pull at 0.55 of their strength (`ride/car.ts` `CLAWS`), with the bug `iceRoad` at 0.6 (0.06 for both), and there the tail wags (`ride/carbugs.ts` `ICE`). Up a slope over 41 degrees
+  and slower than 5 m/s the nose falls away to the side at 2.7 radians a second (`ride/carbody.ts` `PIPE`). Against a wall the wheels spin, and it hops where it is every 34 ticks (`ride/car.ts` `BUCKS`). What is hit
+  bursts by the speed of whoever hit it (`ride/loose.ts` `burst`; by that of the fastest anywhere, however far away: with ducks on the road nothing burst).
+- **Why**: with the road of ice the racer did 1 m/s after 2 s. With W held a car hung on a slope for ever. The big flight into the pins felled 1 to 3 of 15.
+- **Expect**: the ice is funny at once, 8.8 m/s after 2 s, and Cone Rally on it can be driven. Whoever holds W is down from a slope in 2 to 4 s. The racer fells 10 to 21 of 31 pins, wherever he starts.
+- **What happened**:
+
 ## 2026-12-29: cars get out of the water, and off a trampoline
 
 - **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a

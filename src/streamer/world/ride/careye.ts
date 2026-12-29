@@ -232,6 +232,8 @@ function clear(w: World, s: State, m: CarCam, a: Way, to: Ease, first: boolean, 
 /** Which way it can see him, now and in half a second. It stays with what it has as long as that will do. */
 function look(s: State, m: CarCam, a: Way, first: boolean) {
   m.asked = s.tick
+  // From the side one does not see where he goes: the faster he is the less it stays there.
+  const fast = s.fall ? 0 : Math.hypot(a.v[0], a.v[2]), hurry = clamp((fast - 3) / 6)
   const then = add(a.top, a.v, WALL.soon), tops = a.see(a.top, then) < 1 ? [a.top] : [a.top, then]
   const worth = (i: number): number => {
     const { high, back: close, cost } = VIEWS[i], round = farther(i, a)
@@ -239,7 +241,7 @@ function look(s: State, m: CarCam, a: Way, first: boolean) {
     let free = 1
     for (const top of tops) free = Math.min(free, past(a.see, top, from(top)) * close)
     const good = free > 0.99 * close ? 1 : free > WALL.near ? 0.35 + (0.5 * (free - WALL.near)) / (1 - WALL.near) : (0.35 * free) / WALL.near
-    return good - cost - (a.hides && round < -0.3 ? 0.3 : 0) - (a.him && past(a.see, a.him, from(a.top)) < 1 ? 0.3 : 0)
+    return good - cost - clamp((Math.abs(round) - 0.6) / 0.6) * hurry * 0.4 - (a.hides && round < -0.3 ? 0.3 : 0) - (a.him && past(a.see, a.him, from(a.top)) < 1 ? 0.3 : 0)
   }
   const now = worth(m.view)
   if (!first && (now > 0.99 || (s.tick - m.since < WALL.stays && m.hid < 4))) return
@@ -250,7 +252,7 @@ function look(s: State, m: CarCam, a: Way, first: boolean) {
     if (k > most) [best, most] = [i, k]
   }
   m.tempted = best === m.view ? 0 : m.tempted + 1
-  if (best === m.view || (!first && now + VIEWS[m.view].cost > 0.99 && m.tempted < WALL.thinks)) return
+  if (best === m.view || (!first && now + VIEWS[m.view].cost > 0.99 && m.tempted < mix(WALL.thinks, 1, hurry))) return
   Object.assign(m, { view: best, since: s.tick, tempted: 0 })
 }
 
