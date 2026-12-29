@@ -109,7 +109,9 @@ function handBack(s: GameState): void {
   s.intro.holds = false
   if (!game) return
   giveKeys(s, game)
-  const between = game === 'deadwatch' && s.deadwatch.last?.phase === 'over'
+  // So it does before a match that begins anew: after a won one 2, 1 stood over the picture, and then ROUND 1 IN 4.
+  const phase = game === 'deadwatch' ? s.deadwatch.last?.phase : undefined
+  const between = phase === 'over' || phase === 'intro'
   s.intro.playsAt = s.clock.sec + (between ? 0 : INTRO.countInSec)
 }
 

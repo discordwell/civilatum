@@ -4650,6 +4650,12 @@ export const CALLOUT_LINES: Readonly<Record<'roblox' | 'deadwatch' | 'gacha', re
   ],
 }
 
+/** The same while the scene of a match that has just ended plays: "BEHIND me" is no line for whoever dances. */
+export const CALLOUT_ENDED: Readonly<Record<'won' | 'lost', readonly string[]>> = {
+  won: ['that is ME dancing', 'WHO taught me that', 'I cannot stop. HELP', 'sixty three and LOOK at me', 'nobody clip this. CLIP IT', 'my hip. MY HIP'],
+  lost: ['that one did not COUNT', 'I LET them win', 'he was lying DOWN', 'okay who opened the window', 'I had lag. in my LEGS', 'again. AGAIN'],
+}
+
 /** What xQc shouts when the face keys react (= grin, - rage): the Say row shows it for a moment. */
 export const REACTION_WORDS: Readonly<Record<'happy' | 'frustrated', readonly string[]>> = {
   happy: ['LETS GOOO', 'OHHHH', 'JUICE', 'YES YES YES', 'WE ARE SO BACK', 'NO WAY'],
