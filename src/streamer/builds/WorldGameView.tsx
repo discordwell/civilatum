@@ -118,7 +118,6 @@ function Play_({ g, begun, cfg, ...props }: Props & { g: Loaded; begun?: WorldTe
           <Suspense fallback={null}>
             <Picture
               g={g}
-              now={state().world}
               frame={(now) => {
                 if (!seen) setSeen(true)
                 return advance(now).world
