@@ -107,6 +107,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (40 trips a round, rounds one to three): nobody is rescued any more, not even whoever steers at random; careless driving takes 87 to 96 s (97), W alone 74 to 83 s (76 to 83).
 - **What happened**:
 
+## 2026-12-29: trail_west_OLD: over the footbridge
+
+- **What** (`places/trail/low.ts`, `river.ts`, `ground.ts`): the ropes of the footbridge hold him and nobody is thrown off them; two arms of rope at each end; 34.4 m long (31.6), to firm ground; a `Way` leads W over it. The road to THE WEST is 5 m wide (3.6) in one bend of 32 m.
+  The far shore rises by 25 degrees, and the way `trail.ford` leads up from the water. The knock from below throws him at 8 m/s (6).
+- **Why**: a check: W alone 0 of 24 over dry, beginners 0 of 24, average riders 12 of 24, and 6 of 12 beginners never got to THE WEST; whoever fell in and held W was up again within 30 s in 251 of 455 places.
+- **Expect**: over it dry 24, 24 and 24 of 24; at THE WEST within 150 s all of them (beginners in about 35 s); up again in 414 of 455. Only who jumps the rope gets wet.
+- **What happened**:
+
 ## 2026-12-29: trail_west_OLD: out of the river, onto the train
 
 - **What**: `places/trail/`: the shore beside the plank is at most 25 degrees steep (60), and a street of 16 leads onto the plank. The train comes at 11 m/s (3) for whoever stands on the platform and stops under it for 9 s, one wagon after
