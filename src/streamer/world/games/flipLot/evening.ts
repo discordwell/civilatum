@@ -83,6 +83,8 @@ export interface Evening {
   turn: { left: number; by: number } | null
   /** Until this tick no pin throws him out: he has only just sat down. */
   sat: number
+  /** Pins that go down into the floor. */
+  sinks: number[]
   /** Where the car stood when everybody began to bounce. */
   floor: number
 }
@@ -103,7 +105,7 @@ export function begin(s: State, w: World, level: number, kept: unknown): Evening
   const best = kept && typeof kept === 'object' && 'points' in kept ? (kept as Evening['best']) : null
   return {
     level, round: 0, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best, show: null,
-    dial: level === 3 ? 20 : 12, press: null, pins: [], downed: 0, fell: 0, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: level === 0 ? null : 0, letters: letters(), near: 0, out: 0, look: 0, turn: null, sat: 0, floor: F,
+    dial: level === 3 ? 20 : 12, press: null, pins: [], downed: 0, fell: 0, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: level === 0 ? null : 0, letters: letters(), near: 0, out: 0, look: 0, turn: null, sat: 0, sinks: [], floor: F,
   }
 }
 
@@ -154,7 +156,8 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   r.age++
   r.t++
   const lit = s.cast[canvas.id] as CanvasState | undefined
-  if (lit) lit.gives = givesAt(r.dial).canvas
+  // When the evening is over it lets go of him in the end.
+  if (lit) lit.gives = givesAt(r.dial).canvas * (r.left ? 1 : 0.7)
   stepLetters(r.letters, s, r.age, r.t, r.phase === 'play' && !r.round)
   if (r.phase === 'title') return lead(r, s)
   const c = s.ride as Car
@@ -173,7 +176,8 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
     if (r.total >= r.target && r.seen) r.left = Math.min(r.left, EVENING.rest * 60)
     if (!r.left && !r.go && !r.show && !s.fall) Object.assign(r, { phase: 'verdict', t: 0 })
   } else verdict(r, s, w)
-  pinsUp(r, s, w)
+  if (r.sinks.length) sink(r, s)
+  else pinsUp(r, s, w)
   lead(r, s)
   const looks = r.phase === 'verdict' || r.phase === 'back' ? r.t > 10 && !(r.phase === 'back' && r.t > BACK - 20) : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
   r.near += Math.max(-1 / 26, Math.min(1 / 30, Number(looks) - r.near))
@@ -453,7 +457,9 @@ function verdict(r: Evening, s: State, w: World): void {
     })
     if (r.t === VERDICT.second + 6) say(s, 'hush', 1, me.at)
     // He looks at his 0. He turns it round.
+    if (r.t === 1) clearPins(r, s, w, at)
     if (r.t >= VERDICT.turns && r.seen) {
+      me.back = 10
       ducks[2].toTurn = 1
       if (r.t === VERDICT.turns + 14) say(s, 'clack', 4, me.at, 1, 'ten')
     }
@@ -468,7 +474,8 @@ function verdict(r: Evening, s: State, w: World): void {
     r.round++
     Object.assign(r, { phase: 'play', t: 0, left: EVENING.long * 60, total: 0, target: targetOf(r.level, r.round), last: null })
     standPins(w, s)
-    Object.assign(r, { pins: [], fell: 0 })
+    Object.assign(r, { pins: [], fell: 0, sinks: [] })
+    me.back = null
   } else if (r.phase === 'won') bounce(r, s, me)
 }
 
@@ -506,11 +513,46 @@ function bounce(r: Evening, s: State, me: Jury): void {
   const y = last ? t * 0.85 + t * t * 0.004 : 4 * HOPS[i]! * (t / long) * (1 - t / long)
   const floor = r.floor
   Object.assign(c, { at: [c.at[0], floor + y, c.at[2]], v: 0, side: 0, vy: 0, air: 20, spin: [0, 0, 0], roll: 0, pitch: last || i % 2 ? (t / (last ? 40 : long)) * TAU : 0 })
-  if (r.t === HOPS_AT[HOPS.length - 1]! + 80) {
+  const up = r.t - GONE
+  if (up === 0) {
     say(s, 'lookUp', 2, me.at)
     s.act = { kind: 'lookUp', tick: s.tick }
   }
+  if (up > 0) me.gaze = Math.min(1, me.gaze + 0.05) * (up > YANK + 50 ? 0.9 : 1)
+  // It does not come down. But he still has his belt on.
+  if (up === YANK) say(s, 'yank', 5, s.fall?.him.at ?? me.at)
+  if (up >= YANK && s.fall) {
+    const { him } = s.fall
+    him.v = [0, him.v[1] + 1.6, 0]
+    him.at = [him.at[0], him.at[1] + him.v[1] / 60, him.at[2]]
+    if (up === YANK) s.act = null
+  }
+  if (up === YANK + 66) Object.assign(me.ducks[0], { mark: 10, toUp: 0 })
+  if (up === YANK + 84) {
+    Object.assign(me.ducks[0], { up: 0, toUp: 1 })
+    say(s, 'clack', 3, me.at, 1, '0')
+  }
 }
 const HOPS_AT = [0, 1, 2, 4, 6, 9, 12].map((b) => b * BEAT + BEAT)
+/** The car is out of the picture; and so many ticks later his belt is at its end. */
+export const GONE = HOPS_AT[HOPS_AT.length - 1]! + 74
+const YANK = 150
 /** Seconds from the third ten until the picture is over. */
-export const LINGER = (HOPS_AT[HOPS_AT.length - 1]! + 80 + 190) / 60
+export const LINGER = (GONE + YANK + 150) / 60
+
+/** As in an alley: the pins round him sink into the floor, so that there is room for this. They stand again next evening. */
+function clearPins(r: Evening, s: State, w: World, at: V3): void {
+  w.loose.forEach(({ kind, at: home, q }, i) => {
+    if (kind !== BIGPIN) return
+    let l = s.loose.find((o) => o.i === i)
+    const p = l?.at ?? home
+    if (Math.hypot(p[0] - at[0], p[2] - at[2]) > 26) return
+    if (!l) s.loose.push(l = { i, at: home, q, v: [0, 0, 0], w: [0, 0, 0], quiet: 99 })
+    if (!r.pins.includes(i)) r.pins.push(i)
+    r.sinks.push(i)
+  })
+}
+/** They go down. */
+function sink(r: Evening, s: State): void {
+  for (const l of s.loose) if (r.sinks.includes(l.i) && l.at[1] > F - 12) Object.assign(l, { at: [l.at[0], l.at[1] - 0.16, l.at[2]], v: [0, 0, 0], w: [0, 0, 0], quiet: 99 })
+}

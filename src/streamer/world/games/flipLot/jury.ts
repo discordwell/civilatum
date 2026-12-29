@@ -32,6 +32,10 @@ export interface Jury {
   to: V3
   face: V3
   want: Wish
+  /** The third has written something else on the back of his paddle. */
+  back: number | null
+  /** They look up there: 0 to 1. */
+  gaze: number
   ducks: [Juror, Juror, Juror]
   /** It does not get out of anybody's way (level 4). */
   brave: boolean
@@ -70,7 +74,7 @@ const juror = (mark: number): Juror => ({ mark, up: 0, turn: 0, toUp: 0, toTurn:
 
 export const jury: Actor<Jury> = {
   id: 'flips.jury', at: [194, F, -152], wakes: 400,
-  begin: () => ({ at: [188, F + 3, -139.6], v: [0, 0, 0], yaw: Math.PI, sway: 0, swayV: 0, to: [188, F + 3, -139.6], face: [142, F + 11, -150], want: 'fly',
+  begin: () => ({ at: [188, F + 3, -139.6], v: [0, 0, 0], yaw: Math.PI, sway: 0, swayV: 0, to: [188, F + 3, -139.6], face: [142, F + 11, -150], want: 'fly', back: null, gaze: 0,
     ducks: [juror(10), juror(8), juror(0)], brave: false }),
   step(me, s) {
     const [tx, tz] = clear(me.to[0], me.to[2])

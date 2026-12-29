@@ -22,13 +22,20 @@ export function drawing(s: Sink, f: Frame, wish: Wish, size: number): void {
 }
 
 /** The paddle in his wing, its number in front and its drawing on the back. */
-function sign(s: Sink, hand: Frame, d: Juror, wish: Wish | null): void {
+function sign(s: Sink, hand: Frame, d: Juror, wish: Wish | null, other: number | null): void {
   const f = at(hand, [0, 0, 0], d.turn * Math.PI)
   paddle(s, f, Math.round(d.mark))
+  if (other !== null) return void digits(s, at(f, [0, 2.31, -0.067], Math.PI), other)
   if (!wish) return
   const back = at(f, [0, 2.31, -0.067], Math.PI)
   box(s, back, [0.623, 0.625, 0.012], white, 3)
   drawing(s, at(back, [0, 0, 0.02]), wish, 0.54)
+}
+
+/** A number on its back, like the ones in front. */
+function digits(s: Sink, f: Frame, n: number): void {
+  box(s, f, [0.623, 0.625, 0.012], white, 3)
+  write(s, at(f, [0, 0, 0.02]), String(n), { high: 0.86, middle: true, fat: 0.95, wobble: 0.6, seed: 2 })
 }
 
 function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: number): void {
@@ -41,7 +48,7 @@ function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: num
   duckBody(s, f, flap)
   const body = at(f, [0, 0, 0], -0.77)
   const wag = d.act === 'write' ? Math.sin(tick * 0.9) * 0.03 : 0
-  duckHead(s, at(body, [0.365, 1.26 - nod * 0.16, 0], -0.5 + wag * 3, 0.11 * (model - 1), -0.085 + d.up * 0.14 - nod), model)
+  duckHead(s, at(body, [0.365, 1.26 - nod * 0.16, 0], -0.5 + wag * 3, 0.11 * (model - 1), -0.085 + d.up * 0.14 - nod + me.gaze * 0.85), model)
   if (d.act === 'write') {
     // A little block and a stub of a pencil. He does not show anybody.
     const pad = at(f, [0.12, 0.86, 0.98], 0.1, -0.9)
@@ -60,7 +67,7 @@ function duck(s: Sink, seat: Frame, d: Juror, model: number, me: Jury, tick: num
     // It lies across his knees, and one sees it is there.
     return void block(s, at(f, [0.1, 0.32, 0.98], 0, -1.2), [0.6, 0.6, 0.06], ink, 0.03)
   }
-  sign(s, at(f, [-0.66, 0.644, 0.53], 0, down * 1.46, 0.14 * d.up), d, model === 2 ? me.want : null)
+  sign(s, at(f, [-0.66, 0.644, 0.53], 0, down * 1.46, 0.14 * d.up), d, model === 2 ? me.want : null, model === 2 ? me.back : null)
 }
 
 export function paint(me: Jury, s: Sink, state: State, _shot: Shot): void {

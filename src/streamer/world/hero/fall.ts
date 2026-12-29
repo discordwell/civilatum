@@ -91,6 +91,9 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
     ears: -0.57, slip: 0.08, shell: 0.1, hands: pair(0.11, -0.31, 0.67),
     feet: pair(0.72, 0.22, 0.41), toes: [1.22, 1.22], curl: 0.93, lift: 0.42,
   })
+  if (s.act?.kind === 'lookUp') toward(p, sit * ease(since(s.act.tick) / 16), {
+    yaw: 0, hips: 0, turn: 0, cock: 0, nod: -0.86, dizzy: 0, wide: 1, mouth: 0.26, ears: 0.5, shell: 0.2, hands: pair(0.05, 0.12, 0.7),
+  })
   // All fours in diagonal pairs.
   const high = Math.cos(t * 28)
   toward(p, onFeet, {
