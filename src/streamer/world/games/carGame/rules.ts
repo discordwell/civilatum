@@ -178,6 +178,8 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
     stepGreen(g, s, PLATE.top)
     if (g.touched !== null || r.scene !== 'drive') return
     const him = s.fall?.him.at ?? c.at
+    // Not through the floor (fallThrough).
+    if (him[1] < PLATE.top - 0.8) return
     const [dx, dz] = [g.at[0] - him[0], g.at[2] - him[2]]
     const { v, yaw } = going(s), [cy, sy] = [Math.cos(yaw), Math.sin(yaw)]
     const ahead = dx * cy - dz * sy, aside = dx * sy + dz * cy
