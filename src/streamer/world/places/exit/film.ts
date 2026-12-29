@@ -41,10 +41,10 @@ function honked(s: State, shape: number): Eye | null {
 const GLORIES: readonly V3[] = [[11.5, 9.6, 10.5], [16, 8.6, 3.5], [16, 8.6, -2], [11.5, 9.6, -10.5]]
 const FACES: readonly V3[] = [[-3.35, 12.4, -1.05], [0.95, 4, 0.7], [-0.95, 3.6, 1]]
 /** For so many ticks. */
-const GLORY = 230
+export const GLORY = 230
 /** Which of them: the first from which nothing will come before their faces as long as it lasts; -1 for none. */
 export function glories(me: FamilyMe, t: Track, w: World): number {
-  return GLORIES.findIndex((from) => [0, 7, 14, 21, 28].every((far) => {
+  return GLORIES.findIndex((from) => Array.from({ length: 12 }, (_, k) => k * 2.4).every((far) => {
     const i = Math.floor((me.along + far) / t.step) % t.n
     const f = turned([t.x[i]!, t.y[i]!, t.z[i]!], t.yaw[i]!)
     const eye = atIn(f, from)

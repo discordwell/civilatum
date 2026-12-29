@@ -6,7 +6,7 @@ import { kid, mom } from '../../cast'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Shot, type Site, type State, type World } from '../../types'
-import { filmed, films, glories, type Film } from './film'
+import { filmed, films, glories, GLORY, type Film } from './film'
 import { onLoop, roomy, trackOf, type Track } from './loop'
 import { lasts, says, speech, tell, type Line } from './speak'
 import { frameOf, inCar, leant, load, MATTRESS, PILES, tilted, TOP, type Pile } from './tower'
@@ -121,7 +121,7 @@ export const family: Actor<FamilyMe> = {
     // The tower: it leans out of the bend, swings, and leans to whoever sits on its edge.
     const pull = me.v * t.bend[i]! * me.v + ((me.offV - offWas) / DT) * 0.4
     const side = me.on ? inCar(me, s.ride.at)[2] : 0
-    const to = clamp(pull * 0.05 + side * 0.035, -0.3, 0.3) * (me.glad && s.tick - me.glad < 240 ? 0.15 : 1)
+    const to = clamp(pull * 0.05 + side * 0.035, -0.3, 0.3) * (me.glad && s.tick - me.glad < GLORY ? 0.15 : 1)
     const stiff = (2 * Math.PI) / 1.4
     me.leanV += ((to - me.lean) * stiff * stiff - 2 * 0.35 * stiff * me.leanV) * DT
     me.lean += me.leanV * DT
@@ -267,6 +267,12 @@ function rider(me: FamilyMe, s: State): void {
     me.away = 0
     // Up here one falls off an edge, not over on the spot: that it sways is enough.
     if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)
+    // The moment is his: as long as they cheer, and he does not want to go anywhere, he stands in the middle of the top.
+    const { drive, lean, jump } = s.input
+    if (me.glad && s.tick - me.glad < GLORY && !drive && !lean && !jump && !s.ride.air) {
+      const [mx, , mz] = leant(frameOf(me), me, TOP.x, TOP.top, TOP.z).o, [rx, ry, rz] = s.ride.at
+      if (Math.hypot(mx - rx, mz - rz) < 1.6) s.ride.at = [rx + (mx - rx) * 0.06, ry, rz + (mz - rz) * 0.06]
+    }
   } else {
     me.on = s.ride.air && me.on ? me.on : 0
     me.away++
@@ -325,7 +331,7 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   mom(s, m, { sit: 1, look: me.on ? 0.1 : 0.25 * Math.sin(t * 0.5), talk: says(me.mom, st) || shout > 0.3 ? 0.5 + 0.5 * Math.sin(t * 21) : 0, lean: me.roll * -0.8, out: out > 0 ? out * 0.9 : 0, point: 0.75, wave: 0.42 })
   map(s, at(m, [0.86, 0.98, 0.02], 0, 0, 0.12 + 0.05 * Math.sin(t * 7)), flip)
   // The kid waves at everybody.
-  const claps = me.glad > 0 && st.tick - me.glad < 260
+  const claps = me.glad > 0 && st.tick - me.glad < GLORY
   const wave = near < 45 ? 0.75 + 0.25 * Math.sin(t * (claps ? 24 : 13)) : 0.2
   const k = at(f, [-0.95, 1.83, 0.86])
   kid(s, k, { sit: 1, look: near < 45 ? Math.max(-1.5, Math.min(1.5, Math.atan2(-(p[2] - 0.9), p[0] + 0.95))) : -1.2, wave, point: claps ? 0.75 - 0.25 * Math.sin(t * 24) : 0, out: near < 45 || scream > 0.2 ? 0.75 : 0.1, talk: says(me.kid, st) || shout > 0.1 ? 0.5 + 0.5 * Math.sin(t * 17) : near < 20 ? 0.3 : 0,
