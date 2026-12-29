@@ -58,12 +58,16 @@ vec3 painted(vec3 c, vec3 n, float sun){
   vec3 dim=mix(shade*vec3(.85,.66,.7),shade,sky);
   vec3 bright=mix(glow*vec3(.81,.78,.87),glow,l*.68+.32);
   float ramp=smoothstep(-.14,.18,l)*.47+smoothstep(-.24,.81,l)*.53;
-  return c*mix(dim,bright,sun*ramp)+.06*vec3(1.,.46,.14)*max(0.,-n.y);
+  c*=mix(dim,bright,sun*ramp);
+#if !AS_GREY
+  c+=.06*vec3(1.,.46,.14)*max(0.,-n.y);
+#endif
+  return c;
 }
 /** Far things pale: first towards a calm blue of the sky, then into the haze at its foot. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float f=smoothstep(0.,1.,(far-glowFrom.w)/max(shadeTo.w-glowFrom.w,1.));
-  f=1.-(1.-f)*(1.-f);
+  f=1.-(1.-f)*(1.-f)*(1.-f*.5);
   float sunny=max(dot(way,key),0.);
   sunny*=sunny;
   vec3 deep=mix(low,top,.42)*mix(vec3(1.),glow,.25);
@@ -81,6 +85,12 @@ float finished(vec3 p, vec4 spot){
   float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
 }
+/** The lawn of a toy race track. */
+float squares(vec2 p){
+  vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
+  return smoothstep(-.03,.03,s.x*s.y);
+}
+#ifdef FRAGMENT
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
   vec2 d=abs(fract(p-.5)-.5);
@@ -98,6 +108,7 @@ vec3 plan(vec3 p, vec3 n, float own){
   vec3 c=vec3(face)*vec3(.985,.995,1.02)-.028*check+own*.06;
   return mix(mix(c,vec3(.6,.64,.72),one*.55),vec3(.45,.5,.62),ten*.7);
 }
+#endif
 `
 
 export const VERTEX = `
