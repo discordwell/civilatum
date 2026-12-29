@@ -97,6 +97,13 @@ export const AUDIENCE = {
    */
   roundLookLaps: 0.5,
   /**
+   * His own game in his own hands is worth at least this, whatever round it is and however often they have seen it; for so many seconds after a key, for he
+   * falls off now and then. Regression (three newcomers, 2026-12-29): a second look at a game took interest from 50 to 30 while one played well and answered
+   * everybody, and the bar read as "stop playing this". (user, 2026-12-20) "TOTALLY FINE AND GOOD EMERGENT GAMEPLAY".
+   */
+  gamePlayed: 1.5,
+  gamePlayedSec: 10,
+  /**
    * A playtest just over still holds chat: what it was worth goes down to the autopilot's over this long. Regression
    * (money.md, 2026-12-28, by hand on days 2, 4 and 5): what one does after a test is type the fix, and over that prompt
    * interest fell from 60 to 33, and from 48 to 28.

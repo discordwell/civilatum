@@ -1,4 +1,5 @@
 import { add, FLOATS, hex, Sink } from '../../../deadwatch/ending/mesh'
+import { KEPT } from '../../draw/kept'
 import { write } from '../../signs'
 import type { PlaceId, Site, V3 } from '../../types'
 import { bear, LAYERS } from './shape'
@@ -45,7 +46,8 @@ export function* names(site: Site): Generator<void, void, void> {
       s.room(flat.n / FLOATS)
       for (let k = 0; k < flat.n; k += FLOATS) {
         const [x, d, , , , , r1, g1, b1, stuff] = flat.data.subarray(k, k + FLOATS) as unknown as number[]
-        s.corner(...at(x!, d!, 0.13), 0, 1, 0, [r1!, g1!, b1!], stuff!)
+        // To be read before the mountain has its colours as well.
+        s.corner(...at(x!, d!, 0.13), 0, 1, 0, [r1!, g1!, b1!], stuff! + KEPT)
       }
     }, { seen: 110 })
     yield
