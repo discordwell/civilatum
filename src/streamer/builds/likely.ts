@@ -139,7 +139,7 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
     },
   },
   mouseGame: {
-    made: 1, goal: [35.1, 35.1, 35.1], linger: 6, need: 1, unit: 'green things', metres: [0, 0, 0],
+    made: 1, goal: [35.1, 35.1, 35.1], linger: 6, need: 1, unit: 'green thing', metres: [0, 0, 0],
     told: { thunk: [1.7, 3], wow: [3.4, 4] },
     bugs: {
       cubeWheel: { shows: 1, first: [13.7, 13.7, 13.7], times: 1, made: 1, late: 24 },
@@ -165,6 +165,12 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
       flamingos: { shows: 1, first: [0.1, 0.1, 0.1], times: 1, made: 1, late: 0 },
       carLoose: { shows: 1, first: [2.7, 2.7, 2.7], times: 1, made: 1, late: 166 },
     },
+  },
+  // 4 seeds, on 2026-12-29.
+  bigCheese: {
+    made: 1, goal: [155.1, 196.5, 202.6], linger: 3, need: 1, metres: [2.9, 2.9, 21.7],
+    told: { fall: [1, 3], thunk: [1, 3], wow: [3.2, 4] },
+    bugs: {},
   },
 }
 

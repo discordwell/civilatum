@@ -18,6 +18,13 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   bursts by the speed of whoever hit it (`ride/loose.ts` `burst`; by that of the fastest anywhere, however far away: with ducks on the road nothing burst).
 - **Why**: with the road of ice the racer did 1 m/s after 2 s. With W held a car hung on a slope for ever. The big flight into the pins felled 1 to 3 of 15.
 - **Expect**: the ice is funny at once, 8.8 m/s after 2 s, and Cone Rally on it can be driven. Whoever holds W is down from a slope in 2 to 4 s. The racer fells 10 to 21 of 31 pins, wherever he starts.
+## 2026-12-29: how long a playtest of the later games is likely to be
+
+- **What** (`builds/likely.ts`, seconds of a slow one with its ending, which is also how long a first look at a game holds, `lasts`): Last Exit 119 (66), Big Cheese (beta) 79 (67), Big Cheese 1.0 206 (171), Cone Rally 120 (128).
+  Each bug has the second at which it really shows. The island is played by somebody who goes straight up to the goal; its autopilot only shows the place and never gets there.
+- **Why**: Last Exit and 1.0 had never been measured, and the beta's row was from an autopilot that no longer goes to the goal.
+- **Expect**: chat has seen enough of Last Exit a good minute later than before. Nothing else a player would notice.
+- **Measured**: three runs each of best, person and personBest all publish, on day 7 to 13.
 - **What happened**:
 
 ## 2026-12-29: the cheese in the open: hills too steep, banks, the fan
