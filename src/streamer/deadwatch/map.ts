@@ -152,6 +152,16 @@ export function layOut(def: {
 export const cellOf = (m: Ground, x: number, z: number): number =>
   Math.max(0, Math.min(m.rows - 1, Math.floor(z))) * m.cols + Math.max(0, Math.min(m.cols - 1, Math.floor(x)))
 
+/** The square a body stands in; with a foot in one that a box fills in part, the free one beside it that is nearest. */
+export function squareOf(m: Ground, x: number, z: number): number {
+  const at = cellOf(m, x, z)
+  if (m.open[at]) return at
+  const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => ({ x: x + 0.6 * dx!, z: z + 0.6 * dz! }))
+  const free = beside.map((p) => cellOf(m, p.x, p.z)).filter((c) => m.open[c])
+  const off = (c: number): number => Math.hypot((c % m.cols) + 0.5 - x, Math.floor(c / m.cols) + 0.5 - z)
+  return free.sort((a, b) => off(a) - off(b))[0] ?? at
+}
+
 /** Moves a standing body of radius `r` out of the walls: it slides along what it walks into. */
 export function pushOut(m: Ground, p: { x: number; z: number }, r: number): void {
   for (let pass = 0; pass < 2; pass++)
@@ -331,9 +341,9 @@ export function distances(m: Ground, goal: number, free: readonly boolean[] = m.
   return dist
 }
 
-/** The hatch the way goes through from (x, z), and whether it is climbed outwards; null where one walks on. */
-export function hatchOn(m: Ground, dist: readonly number[], x: number, z: number): { hatch: Opening; outward: boolean } | null {
-  for (const hatch of m.hatches)
+/** The hatch the way goes through from (x, z), `only` this one if there is one, and whether it is climbed outwards; null where one walks on. */
+export function hatchOn(m: Ground, dist: readonly number[], x: number, z: number, only: Opening | null = null): { hatch: Opening; outward: boolean } | null {
+  for (const hatch of only ? [only] : m.hatches)
     for (const outward of [false, true]) {
       const [from, to] = outward ? [hatch.in, hatch.out] : [hatch.out, hatch.in]
       if (Math.hypot(x - from.x, z - from.z) < 0.55 && dist[cellOf(m, to.x, to.z)]! < dist[cellOf(m, from.x, from.z)]!) return { hatch, outward }

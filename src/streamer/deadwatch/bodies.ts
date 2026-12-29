@@ -109,6 +109,10 @@ const SEAT_LEAN = -0.16
 /** Metres from the seat to where he stands when he is up. */
 export const RISE_M = 0.92
 
+/** Before a window one bends down to it: radians, by how far into the office he is (office.ts WINDOWS). */
+const BOW = 0.58
+const bow = (z: number): number => BOW * Math.max(0, Math.min(1, (z - 10.7) / 0.9, (12.5 - z) / 0.2))
+
 /** Seconds a killed one takes to fall, and seconds its body stays. */
 export const FALL_SEC = 0.7
 export const CORPSE_SEC = 9
@@ -131,6 +135,7 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   const rock = Math.sin(stride) * 0.035 * size
   // Nobody runs in the office: the quick ones walk as fast as one can without.
   let lean = g.kind === 'runner' ? (g.ticket ? 0.02 : 0.34) : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
+  if (g.ticket && !g.plant) lean += bow(z)
   let y = 0
   let drop = Math.abs(Math.cos(stride)) * 0.03
   const seat = seated(g, u)

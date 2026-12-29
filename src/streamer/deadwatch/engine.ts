@@ -10,8 +10,8 @@
 import { CORPSE_SEC, GHOULS, RISE_M, hitGhoul, poseOf, rayToRod } from './bodies'
 import type { Ghoul, GhoulKind, Part } from './bodies'
 import { between, rand } from './dice'
-import { castRay, cellOf, distances, hatchOn, inTheClear, pushOut, straightWalk, wayOn } from './map'
-import type { GroundId, Opening, Point3, Solid } from './map'
+import { castRay, cellOf, distances, hatchOn, inTheClear, pushOut, squareOf, straightWalk, wayOn } from './map'
+import type { Ground, GroundId, Opening, Point3, Solid } from './map'
 import { groundOf } from './places'
 import { callStep, fileIt, letIn, newQueue, startCalls } from './queue'
 import type { Queue } from './queue'
@@ -961,7 +961,7 @@ function spawn(s: DeadwatchState, events: DeadwatchEvent[], here?: Opening): voi
 function ghoulsStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
   const pl = s.player
   const m = groundOf(s)
-  const here = cellOf(m, pl.x, pl.z)
+  const here = squareOf(m, pl.x, pl.z)
   if (here !== s.wayFrom) {
     s.wayFrom = here
     s.way = distances(m, here)
@@ -1068,7 +1068,9 @@ function ghoulStep(s: DeadwatchState, g: Ghoul, eye: Point3, hurry: number, even
   if (s.t >= g.lookAt) {
     g.lookAt = s.t + 0.2
     const near = dist < 1.2 || straightWalk(m, g.x, g.z, pl.x, pl.z)
-    const to = near ? { x: pl.x, z: pl.z } : wayOn(m, way, g.x, g.z, g.staff ? m.open : m.walkable)
+    // To the window by a way of his own, or they would all come down the middle.
+    const own = near ? null : laneOf(m, way, g)
+    const to = near ? { x: pl.x, z: pl.z } : own && straightWalk(m, g.x, g.z, own.out.x, own.out.z) ? own.out : wayOn(m, way, g.x, g.z, g.staff ? m.open : m.walkable)
     g.toX = to.x
     g.toZ = to.z
   }
@@ -1078,19 +1080,27 @@ function ghoulStep(s: DeadwatchState, g: Ghoul, eye: Point3, hurry: number, even
   g.yaw = wrap(g.yaw + clamp(off, -most, most))
   if (g.act === 'swing') return
   const facing = Math.abs(wrap(Math.atan2(dx, -dz) - g.yaw))
-  if (dist < k.reach && facing < 0.7) {
+  if (dist < k.reach && facing < 0.7 && (g.clear || !s.queue)) {
     // Over a player who is down they stand and sway; no blow is owed there.
     if (s.phase === 'down') return
     act(g, 'swing', s.t, k.windup)
     events.push({ type: 'swing', id: g.id, kind: g.kind, at: { x: g.x, y: 1.4, z: g.z } })
     return
   }
-  const through = hatchOn(m, way, g.x, g.z)
+  const own = laneOf(m, way, g)
+  const through = hatchOn(m, way, g.x, g.z, own && straightWalk(m, g.x, g.z, own.out.x, own.out.z) ? own : null)
   if (through) return climb(s, g, through.hatch, through.outward)
   const go = g.pace * hurry * DT * Math.max(0.15, Math.cos(Math.min(Math.PI / 2, Math.abs(off))))
   g.x += Math.sin(g.yaw) * go
   g.z -= Math.cos(g.yaw) * go
   g.gait += go
+}
+
+/** The hatch he makes for from the hall while the player is behind the windows; null for everybody else. */
+function laneOf(m: Ground, way: readonly number[], g: Ghoul): Opening | null {
+  if (!g.ticket) return null
+  const h = m.hatches[Math.floor(((g.look * 13) % 1) * m.hatches.length)]!
+  return g.z < h.out.z + 0.55 && way[cellOf(m, h.in.x, h.in.z)]! < way[cellOf(m, h.out.x, h.out.z)]! ? h : null
 }
 
 /** Seconds on his feet before what was noted takes effect. */

@@ -2,8 +2,9 @@
 // scripts replay it, and its map is walked by the player, the scripted hands and the dead alike.
 import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
-import { ASTRAY_MOST, DT, STILL, createDeadwatch, endMatch, newDay, step as stepMatch, takeUp } from './engine'
-import type { DeadwatchState } from './engine'
+import { ASTRAY_MOST, DT, FIRST_OPENER, STILL, createDeadwatch, endMatch, newDay, step as stepMatch, takeUp } from './engine'
+import type { DeadwatchState, Opener } from './engine'
+import { opensOn } from './days'
 import { cellOf, distances, NO_WAY } from './map'
 import { GROUNDS } from './places'
 import type { DeadwatchReport } from './report'
@@ -14,15 +15,18 @@ import { deadwatchHands, playDeadwatch } from '../sim/systems/deadwatch/play'
 import type { DeadwatchPlayer, HandsAt } from '../sim/systems/deadwatch/play'
 import { TICK_SEC } from '../sim/types'
 
-const reports = (player: DeadwatchPlayer, seed: number, sec: number, at: HandsAt = 'play'): DeadwatchReport[] =>
-  playDeadwatch(deadwatchHands(player, seed), sec, at).flatMap((a) => (a.type === 'deadwatch/report' ? [a.report] : []))
+const OPENS = ([4, 9] as const).map(opensOn)
+const PLACES: readonly Opener[] = [FIRST_OPENER, ...OPENS]
+
+const reports = (player: DeadwatchPlayer, seed: number, sec: number, at: HandsAt = 'play', opens = FIRST_OPENER): DeadwatchReport[] =>
+  playDeadwatch(deadwatchHands(player, seed, opens), sec, at).flatMap((a) => (a.type === 'deadwatch/report' ? [a.report] : []))
 
 // (user, 2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are just
 // going to be so annoyed."
 describe("what Deadwatch's report calls the play", () => {
-  it.each(HAND_KINDS)('is play in the %s hand, always: badly played, on the floor, between waves', (hand) => {
+  it.each(HAND_KINDS.flatMap((hand) => PLACES.map((o) => ({ hand, o, where: `${o.ground} from round ${o.round}` }))))('is play in the $hand hand, always: badly played, on the floor, between waves ($where)', ({ hand, o }) => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const wrong = reports(hand, seed, 360).filter((r) => r.status.kind !== 'active').map((r) => `${r.at.toFixed(0)} s ${JSON.stringify(r.status)}`)
+      const wrong = reports(hand, seed, 360, 'play', o).filter((r) => r.status.kind !== 'active').map((r) => `${r.at.toFixed(0)} s ${JSON.stringify(r.status)}`)
       expect(wrong, `seed ${seed}`).toEqual([])
     }
   })
@@ -45,10 +49,18 @@ describe("what Deadwatch's report calls the play", () => {
   // Regression (verify-fps-w3s-r2): wave and spinclick, a click about once a second, read as play 77 to 100% of the time.
   // From 20 s in, with the wave on and the player up: the walk of the first ones in and the seconds on the floor are no
   // evidence either way. Whoever fires gets a head now and then, and is a player for the seconds after it.
-  it.each(BOT_KINDS)('is hardly ever play when it is %s, or mostly not when it gets lucky', (kind) => {
-    const judged = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => reports(kind, seed, 180).filter((r) => r.at >= 20 && r.phase === 'play'))
+  const LUCKY = ['frozen', 'spinfire', 'spinclick', 'wave', 'spray']
+  it.each(BOT_KINDS.flatMap((kind) => PLACES.map((o) => ({ kind, o, where: `${o.ground} from round ${o.round}` }))))('is hardly ever play when it is $kind, or mostly not when it gets lucky ($where)', ({ kind, o }) => {
+    const all = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => reports(kind, seed, 180, 'play', o))
+    const judged = all.flatMap((rs) => rs.filter((r) => r.at >= 20 && r.phase === 'play'))
     const passed = judged.filter((r) => r.status.kind === 'active').length
-    const most = ['frozen', 'spinfire', 'spinclick', 'wave', 'spray'].includes(kind) ? 0.6 : 0.15
+    // In the office they all come from where such a hand happens to point, and it hits more: there it must earn less than the
+    // most careless person.
+    if (o.ground === 'office' && LUCKY.includes(kind)) {
+      const earns = (rs: DeadwatchReport[][]): number => rs.flat().reduce((sum, r) => sum + (r.status.kind === 'active' ? r.perf : 0), 0)
+      return expect(earns(all)).toBeLessThan(earns([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => reports('careless', seed, 180, 'play', o))))
+    }
+    const most = LUCKY.includes(kind) ? 0.6 : 0.15
     expect(passed, `${passed} of ${judged.length} s read as play`).toBeLessThan(most * judged.length)
   })
 
@@ -104,10 +116,10 @@ it('on day 1 nobody who still looks for the keys is called away or a bot', () =>
   expect([...said].filter((x) => /afk|wake up|autopilot|not even playing/i.test(x))).toEqual([])
 })
 
-it('a match replays exactly from its seed and inputs', () => {
+it.each(PLACES)('a match replays exactly from its seed and inputs ($ground, $round)', (o) => {
   const play = (seed: number): string => {
-    const h = deadwatchHands('practised', seed)
-    playDeadwatch(h, 60)
+    const h = deadwatchHands('practised', seed, o)
+    playDeadwatch(h, 90)
     return JSON.stringify(h.match)
   }
   expect(play(41)).toBe(play(41))
