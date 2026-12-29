@@ -1,6 +1,8 @@
 import type { Actor, Eye, Site, State } from '../../../types'
+import { say } from '../../../ride'
 import { heart } from '../../../ride/fall'
-import { ACTS, actAt, type Referee, refereeOf, WAY_ID } from './acts'
+import { clamp, wrap } from '../../../ride/tuning'
+import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
 import { beside, locate, ROUTE, yawOf } from './route'
 import { begin, step, type Off } from './thrown'
@@ -11,12 +13,14 @@ import { onTrack } from '../ball'
 type Me = Referee & { off: Off | null }
 /** So far past the edge of the road he is over it. */
 const OVER = 0.9
+/** Who was not on it within so many ticks has not come from there; and past the last act nobody is over any edge, in metres. */
+const ON = 100, LAST = ACTS.at(-1)!.to + 4
 /** So long before an act begins he sits down again. */
-const BEFORE = 2.6
+const BEFORE = 2.4
 
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
-  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: false, off: null }),
+  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: -1e4, off: null, steered: -1e4 }),
   step(me, s) {
     if (s.ride.kind !== 'wheel') return
     if (me.off) {
@@ -26,28 +30,37 @@ const referee: Actor<Me> = {
       me.since = s.tick
       return
     }
-    if (s.held || s.rail) return void (me.on = false)
+    if (s.input.lean) me.steered = s.tick
+    if (s.held || s.rail) return
     const p = s.fall ? s.fall.him.at : s.ride.at
     const here = locate(p)
-    if (!here) return void (me.on = false)
+    if (!here) return
     const k = actAt(here.d)
     const high = p[1] - (s.fall ? 0.6 : 0) - here.at[1]
-    const half = k < 0 ? 4 : ACTS[k]!.half
-    if (Math.abs(here.aside) < half && Math.abs(high) < 2.5) {
-      me.on = true
+    const half = halfAt(k, here.d)
+    if (Math.abs(here.aside) < half && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
+      me.on = s.tick
+      if (here.d > ACTS[0]!.from && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go), here.aside)
       if (k >= 0 && k !== me.act) {
         // Through the last one: it forgets.
         if (k > me.act && me.act >= 0) me.falls[me.act] = 0
         Object.assign(me, { act: k, since: s.tick })
+        say(s, 'act', 2, s.ride.at, 1, ACTS[k]!.id)
       }
       return
     }
+    // Up the mountain beside the road there is nothing: it turns him round again.
+    if (k >= 0 && !s.fall && here.aside < -half - 0.8 && Math.abs(high) < 7 && !ACTS[k]!.both) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
     // He who rolls down the mountain may leave where he likes.
     const down = !s.fall && Math.cos(s.ride.yaw - here.yaw) < -0.2
     const inward = here.aside < 0
     const both = !!ACTS[me.act]?.both && k === me.act
-    if (!me.on || down || (inward && !both) || Math.abs(here.aside) < half + (both ? 0.4 : OVER) || me.act < 0 || here.d < ACTS[0]!.from) return void (me.on &&= !down)
-    me.on = false
+    // Down in the hole he is past it as well.
+    const deep = both && high < -1.1
+    // Still high in the air he may yet come down on something.
+    const flies = both && !s.fall && s.ride.air > 0 && high > 0.25
+    if (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (down && (me.on = -1e4))
+    me.on = -1e4
     me.falls[me.act]++
     const act = ACTS[me.act]!
     const all = catchersOf(me.act)
@@ -55,8 +68,8 @@ const referee: Actor<Me> = {
     const far = (c: Catcher): number => Math.abs(c.d - ahead) + (c.inner === inward ? 0 : 100)
     const i = all.reduce((best, c, j) => (far(c) < far(all[best]!) ? j : best), 0)
     const from = Math.max(2, act.from - BEFORE)
-    const { go } = onTrack(ROUTE, from)
-    me.off = begin(s, me.act, i, all[i]!.top, gives(me.act), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
+    const { go } = onTrack(ROUTE, from + 3)
+    me.off = begin(s, me.act, i, all[i]!.top, gives(all[i]!), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
     s.held = WAY_ID
   },
   draw() {},
@@ -69,8 +82,11 @@ function eye(s: State): Eye | null {
   const him = heart(s)
   const here = locate(him, 40)
   if (!here) return null
-  const mid = beside(here.d, 3)
-  return { at: beside(here.d + 1.5, 21, 4.5), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.45 + him[1] * 0.55 + 0.4, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.86 }
+  // Until he is in it one sees what he is falling into.
+  const t = (s.tick - off.tick) / 60
+  const falls = clamp((off.leaves - t) / 0.35)
+  const mid = beside(here.d, 2.5 + 1.5 * falls)
+  return { at: beside(here.d + 1.2, 18.5, 3.9), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.42 + him[1] * 0.58 + 0.3 - 1.7 * falls, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.82 }
 }
 
 export function way(site: Site): void {

@@ -1,0 +1,80 @@
+import { clamp, G, TURN, wrap } from '../../../ride/tuning'
+import type { Input, State } from '../../../types'
+import { onTrack } from '../ball'
+import { ACTS, actAt, refereeOf } from './acts'
+import { bounceOf, centre } from './bounce'
+import { gustOf } from './gusts'
+import { locate, ROUTE, yawOf } from './route'
+import { tyresOf } from './tyres'
+
+// What somebody sees who goes up here, and hands that do what is right: the autopilot has them, and the people of the check see with these eyes.
+
+/** Metres to the right of the middle where he would like to be, and which way something is about to push him (1: to the right). */
+function wants(s: State, d: number, aside: number, knows: boolean): { aside: number; pushed: number } {
+  const act = ACTS.find((a) => d >= a.from - 6 && d <= a.to)?.id
+  if (act === 'gusts') {
+    const g = gustOf(s)
+    return { aside: 0, pushed: g.blows > 0.2 || (knows && g.t > 0.55 && g.t < 1) ? g.side : 0 }
+  }
+  if (act !== 'tyres') return { aside: 0, pushed: 0 }
+  // The next one: past it on the side on which there is more room, and that is not far.
+  const next = tyresOf(s).filter((t) => !t.hit && t.off < 0.5 && t.d > d - 1 && t.d < d + 17).sort((a, b) => a.d - b.d)[0]
+  if (!next || Math.abs(aside - next.aside) > 1.9) return { aside: clamp(aside, -1.4, 1.4), pushed: 0 }
+  const [left, right] = [next.aside - 1.75, next.aside + 1.75]
+  return { aside: Math.abs(aside - left) < Math.abs(aside - right) || right > 2.6 ? Math.max(left, -2.6) : right, pushed: 0 }
+}
+
+/** How far he wants to turn, in radians to the right: the road, its middle, and what comes; whoever does not know it yet sees it when it is there. Null: he is not on
+ * the way up. */
+export function sees(s: State, knows = true): number | null {
+  const r = s.ride
+  const here = r.kind === 'wheel' ? locate(r.at, 8) : null
+  if (!here || r.kind !== 'wheel' || here.d < 30 || Math.abs(here.aside) > 6) return null
+  const to = wants(s, here.d, here.aside, knows)
+  if (to.pushed && here.aside * -to.pushed < 0.8) return -to.pushed * 0.6
+  // In the air he looks at where he is coming down.
+  const air = bounceOf(s)
+  if (air?.flies) {
+    const { at } = onTrack(ROUTE, centre(air.i + 1))
+    return wrap(r.yaw - Math.atan2(r.at[2] - at[2], at[0] - r.at[0])) - r.lean * 1.2
+  }
+  const road = yawOf(onTrack(ROUTE, here.d + 1.5 + Math.abs(r.v) * 0.45).go)
+  return wrap(r.yaw - road) - Math.atan2(here.aside - to.aside, ACTS[actAt(here.d)]?.id === 'ramp' ? 3.2 : 5.5)
+}
+
+/** One act in so many he does not see it coming: the autopilot is not a machine. */
+const NAPS = 0.13
+/** The autopilot's keys as long as it is on the wide way and wants to go up. */
+export function goesUp(s: State): Input | null {
+  const { ride: r } = s
+  const here = r.kind === 'wheel' && !s.fall && !s.held ? locate(r.at, 8) : null
+  if (!here || here.d < 34 || here.d > 252 || Math.abs(here.aside) > 7 || Math.cos(r.yaw - here.yaw) < 0) return null
+  const me = refereeOf(s)
+  const x = Math.sin((s.seed * 13 + (me?.since ?? 0)) * 12.9898) * 43758.5453
+  return me && me.act === actAt(here.d) && x - Math.floor(x) < NAPS ? { drive: 1 } : { ...climbs(s), ...(here.d > 240 && r.v > 5.5 ? { drive: 0 } : null) }
+}
+/** The keys of somebody who can do it. Null: he is not on the way up. */
+export function climbs(s: State): Input | null {
+  const r = s.ride
+  if (r.kind !== 'wheel') return null
+  const off = sees(s)
+  if (off === null) return null
+  const here = locate(r.at, 8)!
+  if (Math.cos(r.yaw - here.yaw) < 0.2) return { drive: r.v > 3 ? 0 : 1, lean: Math.sign(off) }
+  if (bounceOf(s)?.flies) return { drive: 1, lean: Math.abs(off) > 0.05 ? Math.sign(off) : 0 }
+  const { pushed } = wants(s, here.d, here.aside, true)
+  // As long as he does not run off the other side with it.
+  if (pushed && here.aside * -pushed < 0.8) return { drive: 1, lean: -pushed }
+  // The lean that turns him so fast, and the key that gets him there.
+  const lean = clamp(Math.atan((off * 2.2 * Math.hypot(r.v, TURN.slow)) / (G * TURN.gain)), -0.4, 0.4)
+  const more = lean - r.lean - r.leanV * 0.16
+  return { drive: 1, lean: Math.abs(more) > 0.05 ? Math.sign(more) : 0 }
+}
+
+/** Whoever has been thrown off and still has not steered: which key would save him now, -1 A and 1 D, 0 neither. Null: he has found them. */
+export function needs(s: State): number | null {
+  const me = refereeOf(s)
+  if (!me || s.auto || me.off || s.fall || me.act < 0 || !me.falls.some((n) => n > 0) || s.tick - me.steered < 60 * 60) return null
+  const off = sees(s)
+  return off === null ? null : Math.abs(off) < 0.05 ? 0 : Math.sign(off)
+}

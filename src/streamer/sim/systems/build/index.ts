@@ -440,6 +440,7 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
   nearMiss: 1,
   emptyBaseplate: 1,
   fall: -1,
+  act: 1,
   save: 1,
   thunk: 1,
   hat: 1,
@@ -471,7 +472,7 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }
   const size = clamp(m.weight, 1, 5)
-  const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : m.kind === 'place' ? m.file : undefined
+  const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : m.kind === 'place' ? m.file : m.kind === 'act' || m.kind === 'fall' ? m.act : undefined
   const n = m.kind === 'fall' ? m.metres : m.kind === 'trick' ? m.points : undefined
   if (m.kind === 'fall') s.build.run.fall = Math.max(s.build.run.fall, m.metres)
   if (m.kind === 'hat' && !s.build.hats.includes(m.hat)) s.build.hats.push(m.hat)

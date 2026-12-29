@@ -26,6 +26,9 @@ const KINDS: Record<string, readonly Part[]> = {
   plonk: [['plank', 1.1, 0.7], ['boing', 0.5, 1.4, 0.03]], gulp: [['gulp']], shiphorn: [['shiphorn']], toss: [['whoosh', 1.2], ['boing', 0.6, 1.1]], squeakback: [['peep', 0.9, 0.7], ['peep', 0.9, 0.8, 0.03], ['peep', 0.9, 0.9, 0.07], ['peep', 0.9, 1, 0.1]],
   // ---- the Heap
   top: [['wedding', 1.2], ['cheer', 1, 1, 0.2]], climb: [], boomp: [['sack', 1.5, 0.6], ['boing', 0.5, 0.8, 0.02]], over: [['whee', 0.8]],
+  // ---- the way up it: its seven acts
+  act: [], edge: [['aaah', 0.5, 1.15, 0.02]], gust: [['whoosh', 1.7, 0.55], ['whoosh', 1.2, 0.75, 0.25], ['flap', 0.9, 0.9, 0.05], ['flap', 0.8, 1.1, 0.3]], thump: [['box', 0.8, 0.55], ['boing', 0.18, 0.7, 0.01]],
+  purr: [['thunder', 0.5, 1.7], ['peep', 0.8, 0.6, 0.12], ['peep', 0.8, 0.75, 0.3]],
   // ---- the desert, and the storm that never left
   flump: [['sack', 1.2, 0.75], ['spring', 0.7, 0.8, 0.03]], toots: [['beep', 1, 0.42], ['beep', 1, 0.5]], backs: [['beep', 0.35, 1.3]], opens: [['creak', 0.9], ['door', 0.6, 0.9, 0.7]], pigeon: [['flap', 1, 1.2], ['coo', 0.6, 1.1]], zap: [['crack', 0.5, 1.5], ['hiss', 0.5, 1.4, 0.02]],
   whirl: [['whoosh', 1.4, 0.7], ['whoosh', 1.4, 0.9, 0.7], ['whoosh', 1.4, 1.15, 1.4]], whirled: [['whee', 0.8], ['whoosh', 1.2]], swallowed: [['swallow']], tickle: [['sigh', 1, 0.6], ['sigh', 1, 0.85, 0.6]],

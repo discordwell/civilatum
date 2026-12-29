@@ -40,7 +40,7 @@ export function* snow(site: Site, free: (b: number, y: number, r: number) => boo
     const y = 40.3 - 30 * site.dice() ** 1.7
     const size = 1 + site.dice() ** 2 * 2.6
     if (!free(b, y, size)) continue
-    const [x, , z] = bear(b, slopeAt(y, b), 0)
+    const [x, , z] = bear(b, slopeAt(y), 0)
     site.put(lumps[put % 3]!, x, z, { of: layerAt(y).id, y: -size * (0.1 + site.dice() * 0.35), size, yaw: site.dice() * 6.28, tilt: [site.dice(), site.dice()] })
     put++
   }
