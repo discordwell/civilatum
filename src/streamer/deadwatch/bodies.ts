@@ -113,6 +113,9 @@ const SEAT_LEAN = -0.16
 /** Metres from the seat to where he stands when he is up. */
 export const RISE_M = 0.92
 
+/** A head in a bathing cap, with the water round it: all of him one can hit. */
+const SWIM_HEAD = 0.18
+
 /** Before a window one bends down to it: radians, by how far into the office he is (office.ts WINDOWS). */
 const BOW = 0.58
 const bow = (z: number): number => BOW * Math.max(0, Math.min(1, (z - 10.7) / 0.9, (12.5 - z) / 0.2))
@@ -137,8 +140,8 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   // hit.
   const stride = g.gait * (g.kind === 'runner' ? 3.4 : 4.4) + g.look * 6
   const rock = Math.sin(stride) * 0.035 * size
-  // Nobody runs in the office: the quick ones walk as fast as one can without.
-  let lean = g.kind === 'runner' ? (g.ticket ? 0.02 : 0.34) : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
+  // Nobody runs in the office or the baths: the quick ones walk as fast as one can without.
+  let lean = g.kind === 'runner' ? (g.ticket || g.swim ? 0.02 : 0.34) : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
   if (g.ticket && !g.plant) lean += bow(z)
   let y = 0
   let drop = Math.abs(Math.cos(stride)) * 0.03
@@ -172,7 +175,7 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
     // Flat in the water, and only the head and a little of the back look out of it.
     const bob = 0.035 * Math.sin(g.gait * 4)
     const on = (ahead: number, h: number, side = 0): Point3 => ({ x: x + fx * ahead * size - fz * side, y: WATER + h, z: z + fz * ahead * size + fx * side })
-    return { ...{ feet: on(-1.05, -0.3), hips: on(-0.42, -0.16), neck: on(-0.02, -0.03 + bob), head: on(0.14, 0.14 + bob) }, headR: 0.135 * size, bodyR: 0.2 * size, legR: 0.17 * size, yaw: g.yaw, u }
+    return { ...{ feet: on(-1.05, -0.3), hips: on(-0.42, -0.16), neck: on(-0.02, -0.03 + bob), head: on(0.14, 0.15 + bob) }, headR: SWIM_HEAD * size, bodyR: 0.2 * size, legR: 0.17 * size, yaw: g.yaw, u }
   }
   // Whoever is done for in the pool floats.
   if (g.diedAt !== null && g.swim && g.z > POOL.z0 && g.z < POOL.z1 && g.x > POOL.x0 && g.x < POOL.x1) y = (WATER - 0.2) * u

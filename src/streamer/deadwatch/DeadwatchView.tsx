@@ -22,6 +22,7 @@ import type { Eye, Look } from './look'
 import { DEFAULT_LOOK, LOOKS, lookFromUrl } from './looks'
 import type { LookId } from './looks'
 import { createSound } from './sound'
+import { SLIP_SEC } from './swim'
 import type { Out } from '../../ui/audio/synth'
 
 /**
@@ -334,7 +335,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         z: lerp(pl.pz, pl.z, alpha),
         yaw: pl.yaw + ahead.yaw,
         pitch: Math.max(-1.45, Math.min(1.45, pl.pitch + ahead.pitch)),
-        roll: 0,
+        roll: s.pool ? 0.3 * Math.sin(Math.PI * Math.min(1, Math.max(0, (now - s.pool.slipAt) / SLIP_SEC)) ** 0.6) : 0,
         fovY: fovFor(rect.width, rect.height, s.ground),
       }
       // The desk is drawn on a board scaled to the page: the facecam's box is in the board's pixels, the picture in the

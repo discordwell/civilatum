@@ -15,7 +15,7 @@ import type { Ground, GroundId, Opening, Point3, Solid } from './map'
 import { groundOf } from './places'
 import { callStep, fileIt, hitBoard, letIn, newQueue, startCalls } from './queue'
 import type { Queue } from './queue'
-import { bathStep, newPool, startSwim, swimStep } from './swim'
+import { bathStep, newPool, slides, slipStep, startSwim, swimStep } from './swim'
 import type { Pool } from './swim'
 
 export type { Ghoul, GhoulKind, Part, Pose } from './bodies'
@@ -206,9 +206,9 @@ export interface Totals {
 export type MomentKind = 'headshot' | 'multikill' | 'death' | 'victory' | 'defeat' | OfficeMoment
 /**
  * What only the office has (queue.ts): somebody jumps the queue and is seen, or is shot in time; the plant is called; the lunch
- * break is over; one who was shot before his turn falls over when it comes.
+ * break is over; one who was shot before his turn falls over when it comes. And the baths (swim.ts): the whistle, and you ran.
  */
-export type OfficeMoment = 'sly' | 'caught' | 'plant' | 'lunch' | 'noted'
+export type OfficeMoment = 'sly' | 'caught' | 'plant' | 'lunch' | 'noted' | 'whistle' | 'slip'
 
 /** Something viewers would react to (stream.md 6): a headshot +1, a multikill +2, a death -1, a match won or lost 5; the office's own +1. */
 export interface DeadwatchMoment {
@@ -681,7 +681,7 @@ function walkStep(s: DeadwatchState, input: DeadwatchInput, events: DeadwatchEve
   const pl = s.player
   pl.px = pl.x
   pl.pz = pl.z
-  let { fwd, side } = input.walk
+  let { fwd, side } = slides(s) ? { fwd: 0, side: 0 } : input.walk
   const len = Math.hypot(fwd, side)
   if (len > 1) {
     fwd /= len
@@ -694,7 +694,7 @@ function walkStep(s: DeadwatchState, input: DeadwatchInput, events: DeadwatchEve
   const wantX = (sin * fwd + cos * side) * speed
   const wantZ = (-cos * fwd + sin * side) * speed
   // Up to speed in about a tenth of a second and as quick to stop: it answers the keys and does not skate.
-  const k = Math.min(1, DT * 18)
+  const k = Math.min(1, DT * (slides(s) ? 1.1 : 18))
   pl.vx += (wantX - pl.vx) * k
   pl.vz += (wantZ - pl.vz) * k
   const from = { x: pl.x, z: pl.z }
@@ -719,6 +719,7 @@ function walkStep(s: DeadwatchState, input: DeadwatchInput, events: DeadwatchEve
   const foot = Math.floor(pl.stride / STRIDE)
   pl.stride += went
   if (Math.floor(pl.stride / STRIDE) !== foot) events.push({ type: 'footstep', running: pl.running })
+  if (s.pool) slipStep(s, s.pool, events)
   return len > 0 && went > 0.3 * WALK * DT
 }
 

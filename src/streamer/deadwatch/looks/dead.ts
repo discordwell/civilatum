@@ -319,7 +319,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
       const sway = v(.05 * sin(g.gait * 4), 0, .04 * sin(g.gait * 3))
       const from = add(head, Y, .15 * size)
       const card = add(add(from, Y, .34), sway)
-      b.rod.limb(from, card, .02, .02, X, iron)
+      b.rod.limb(from, add(card, Y, -.16), .02, .02, X, iron)
       const n = unit(v(eye.x - card.x, 0, eye.z - card.z))
       const wide = cross(n, Y)
       Batch.light = 1.3

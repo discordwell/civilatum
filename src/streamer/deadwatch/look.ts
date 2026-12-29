@@ -61,7 +61,8 @@ export type MakeLook = (canvas: { scene: HTMLCanvasElement; hud: HTMLCanvasEleme
  * worth looking at is in front, and a narrow window comes nearer to them: down to 60 across in a third of the stream.
  */
 export function fovFor(w: number, h: number, ground: GroundId = 'depot'): number {
-  const wide = ground === 'depot' ? 76 : 60 + 16 * Math.max(0, Math.min(1, (w / h - 0.6) / 0.4))
+  const least = ground === 'baths' ? 66 : 60
+  const wide = ground === 'depot' ? 76 : least + (76 - least) * Math.max(0, Math.min(1, (w / h - 0.6) / 0.4))
   const across = 2 * Math.atan((Math.tan((wide * Math.PI) / 360) * h) / w)
   return Math.max((58 * Math.PI) / 180, across)
 }

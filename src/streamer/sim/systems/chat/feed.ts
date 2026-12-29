@@ -10,6 +10,7 @@ import {
   DAY_ONE,
   DEADWATCH_BACK_CHAT,
   OFFICE_CHAT,
+  BATHS_CHAT,
   EXCHANGES,
   FAST_CHAT,
   FEATURE_CHAT,
@@ -32,7 +33,7 @@ import { dayOne, easingIn } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { interestRate, pausedGame, playsDeadwatch, reading, stakeHeat } from '../audience'
-import { OFFICE_DAY } from '../../../deadwatch/days'
+import { BATHS_DAY, OFFICE_DAY } from '../../../deadwatch/days'
 import { PLAYING_SEC } from '../../../deadwatch/report'
 import { showingTurn } from '../agents/jobs'
 import type { Job } from '../agents/types'
@@ -282,13 +283,13 @@ function excitedAside(s: GameState): Aside | null {
 }
 
 /** The tram stopped somewhere else: all of chat looks round on the first day, and later says hello to it in his first minute there. */
-function officeAside(s: GameState): Aside | null {
-  if (!allHold(s, 'office') || !playsDeadwatch(s)) return null
+function placeAside(s: GameState): Aside | null {
+  const at = allHold(s, 'office') ? { chat: OFFICE_CHAT, day: OFFICE_DAY } : allHold(s, 'baths') ? { chat: BATHS_CHAT, day: BATHS_DAY } : null
+  if (!at || !playsDeadwatch(s)) return null
   const { today } = s.deadwatch
-  const { first, again, plays } = OFFICE_CHAT
   const seen = today.playSec + today.idleSec + today.autopilotSec
-  if (seen < CHAT.newPlaceSec) return { odds: 0.75, lines: s.clock.day === OFFICE_DAY ? first : again }
-  return chance(s.chat.dice, 0.55) ? { odds: 0.8, lines: plays } : null
+  if (seen < CHAT.newPlaceSec) return { odds: 0.75, lines: s.clock.day === at.day ? at.chat.first : at.chat.again }
+  return chance(s.chat.dice, 0.55) ? { odds: 0.8, lines: at.chat.plays } : null
 }
 
 /** The size of the balls dropping, when it is worth a word: small for the channel, or big before a crowd having fun. */
@@ -311,7 +312,7 @@ function codeAside(s: GameState): Aside | null {
 
 function aside(s: GameState, src: Source): Aside | null {
   if (s.audience.inputs.adRead) return { odds: 0.8, lines: AD_CHAT }
-  if (src === 'deadwatch') return officeAside(s) ?? excitedAside(s)
+  if (src === 'deadwatch') return placeAside(s) ?? excitedAside(s)
   if (src === 'gacha') return stakeAside(s)
   return src === 'terminal' ? codeAside(s) : null
 }

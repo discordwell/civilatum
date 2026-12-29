@@ -33,7 +33,7 @@ function station(q: Quads) {
   const { box, pipe, panel } = builder(q, prints)
   const sign = (f: ReturnType<typeof panel>, u: number, y: number, t: number, w: number, i: number) => f.sign(u, y, t, w, w * prints[i].h / prints[i].w, i)
   box(COLS / 2, -.05, ROWS / 2, COLS + 6, .1, ROWS + 6, white, 1)
-  box(COLS / 2, CEILING + .05, ROWS / 2, COLS, .1, ROWS, rgb(0xb9c2b8), 0)
+  box(COLS / 2, CEILING + .05, ROWS / 2, COLS, .1, ROWS, rgb(0xc4d6cc), 0)
   for (const b of solids) if (b.kind === 'wall' || b.kind === 'lintel') q.box(b, white, 0)
   // The pool: a kerb of tiles all round, and the water in it.
   const [cx, cz, w, d] = [(POOL.x0 + POOL.x1) / 2, (POOL.z0 + POOL.z1) / 2, POOL.x1 - POOL.x0, POOL.z1 - POOL.z0]
@@ -53,13 +53,12 @@ function station(q: Quads) {
       pipe(v(x, WATER + .01, z - .1), v(x, WATER + .01, z + .1), .12, k % 6 < 3 ? red : white)
     }
   }
-  // A block to start from at each end of a lane, with its number.
-  for (let i = 0; i < LANES; i++) for (const s of sides) {
+  // A block to start from at the far end of each lane; its number stands at yours.
+  for (let i = 0; i < LANES; i++) {
     const x = POOL.x0 + (w / LANES) * (i + .5)
-    const z = s > 0 ? POOL.z1 + .02 : POOL.z0 - .02
-    box(x, .62, z - s * .2, .62, .32, .34, white, 0)
-    box(x, .8, z - s * .2, .66, .05, .42, navy, 2)
-    sign(panel(x, z - s * .02, 0, s), 0, .62, .01, .28, 4 + i)
+    box(x, .58, POOL.z0 + .16, .62, .26, .3, white, 0)
+    box(x, .73, POOL.z0 + .16, .66, .05, .38, navy, 2)
+    sign(panel(x, POOL.z1, 0, 1), 0, .22, .03, .3, 4 + i)
   }
   // Doors one walks through, one for them and one for them.
   BATHS.openings.forEach((o, i) => {
@@ -140,10 +139,10 @@ export const bathsSite: Site = {
   ground: BATHS,
   lamps,
   lampY: 4.1,
-  hues: [[2.7, 2.85, 2.5], [2.9, 2, 1.1]],
+  hues: [[3.3, 3.45, 2.9], [3.6, 2.4, 1.2]],
   fails: 2,
-  shade: [.24, .31, .31],
-  haze: [.2, .31, .31],
+  shade: [.3, .43, .42],
+  haze: [.24, .42, .41],
   prints,
   // Small tiles as high as one can reach, a band of green ones, and plaster that peels in the wet.
   wall: `      vec2 tile=uv*5.;
@@ -157,6 +156,9 @@ export const bathsSite: Site = {
         base=mix(vec3(.86,.89,.82),vec3(.12,.47,.46),min(1.,band));
         base*=(.9+.1*odd)*(.6+.4*seam);
         shine=.5;
+        // What the water throws back at the walls.
+        float web=1.-smoothstep(0.,.1,abs(texture(grain,uv*.13+vec2(clockTime*.013,clockTime*.017)).r-texture(grain,uv*.17-vec2(clockTime*.019,0.)).r));
+        glow+=vec3(.05,.19,.17)*web*web*(1.-smoothstep(.4,2.4,P.y));
       }else{
         float peel=smoothstep(.58,.66,texture(grain,uv*vec2(.6,.45)).g);
         base=mix(vec3(.78,.83,.74),vec3(.6,.66,.6),peel*.7);

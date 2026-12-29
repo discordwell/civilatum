@@ -319,6 +319,8 @@ export const CLIP_NAMES: Record<string, string> = {
   plant: 'The plant',
   lunch: 'Lunch is over',
   noted: 'Died on schedule',
+  whistle: 'Everybody out',
+  slip: 'No running',
   victory: 'Match won',
   defeat: 'Match lost',
   oneshot: 'ONESHOT',

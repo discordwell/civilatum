@@ -15,6 +15,7 @@ const fileOf = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]
 
 /** `tier`: the build it was, where that is not the one of now. */
 export function stillOf(pane: PaneId, s: GameState, size?: 'big', tier: Tier = shownTier(s)): string | undefined {
-  const name = pane === 'roblox' ? fileOf(TIERS[tier]!.title) : pane === 'deadwatch' && opensOn(s.clock.day).ground !== 'depot' ? 'deadwatch-office' : pane
+  const { ground } = opensOn(s.clock.day)
+  const name = pane === 'roblox' ? fileOf(TIERS[tier]!.title) : pane === 'deadwatch' && ground !== 'depot' ? `deadwatch-${ground}` : pane
   return (size && FOUND[`./stills/${size}/${name}.jpg`]) ?? FOUND[`./stills/${name}.jpg`]
 }

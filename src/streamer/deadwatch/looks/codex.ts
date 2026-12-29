@@ -207,7 +207,7 @@ ${site.floor}
       float mark=smoothstep(.055,.03,abs(under-.5))*smoothstep(3.6,4.3,P.z)*smoothstep(13.4,12.7,P.z);
       base=mix(vec3(.03,.36,.42),vec3(.1,.62,.62),b);
       base=mix(base,vec3(.02,.12,.24),mark*.75);
-      glow=base*.5+vec3(.32,.78,.66)*web*.3;
+      glow=base*.85+vec3(.34,.86,.72)*web*.42;
       n=normalize(vec3((a-.5)*.7,1.,(b-.5)*.7));
       r=reflect(-V,n);
       shine=.9;
