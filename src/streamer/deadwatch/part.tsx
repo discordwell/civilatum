@@ -7,6 +7,9 @@
 //   script=ordinary   a scripted player: a person's hands (careless, ordinary, good, practised, sharp, pro) or a way of
 //                     not playing (bot.ts); the panel has a button for each
 //   look=opus         which look draws it: codex or opus
+//   day=8             as the matches of that day begin: the place, the round, the gun (days.ts)
+//   place=office      where it is played
+//   from=3            a match that begins with this round
 //   round=3           starts the match at a later round, its wave about to come
 //   streak=2          with matches already won in a row, so in harder rounds
 //   ending=won        ends the match, won or lost, two seconds in
@@ -29,7 +32,8 @@ import type { BotKind } from './bot'
 import { MOUSE_SPEED } from './controls'
 import { DeadwatchView, createSession } from './DeadwatchView'
 import type { Scripted } from './DeadwatchView'
-import { GUNS, SHELLS, endMatch, eyeOf, step, wrap } from './engine'
+import { opensOn } from './days'
+import { endMatch, eyeOf, step, wrap } from './engine'
 import type { DeadwatchState, Point3 } from './engine'
 import { hear } from './hud'
 import { LOOKS, lookFromUrl } from './looks'
@@ -145,11 +149,15 @@ export default function DeadwatchPart() {
   const bot = useMemo(() => playerNamed(script, seed), [script, seed])
   // A choice in the panel deals the match again.
   const session = useMemo(() => {
-    const x = createSession(seed, num(params, 'streak', 0))
-    x.match.round = Math.max(1, num(params, 'round', 1))
+    const day = opensOn(num(params, 'day', 1))
+    const x = createSession(seed, num(params, 'streak', 0), {
+      ground: params.get('place') === 'office' ? 'office' : day.ground,
+      round: num(params, 'from', day.round),
+      gun: params.has('gun') ? 'shotgun' : day.gun,
+    })
+    x.match.round = Math.max(x.match.round, num(params, 'round', 1))
     // Played to just before the moment here, and the last of it on screen, so its sparks and smoke are in the picture.
     if (hold !== null && bot) while (x.match.t < hold - 1.5) hear(x.hud, x.match, step(x.match, bot.input(x.match)))
-    if (params.has('gun')) Object.assign(x.match.player, { gun: 'shotgun', shells: SHELLS, mag: { pistol: GUNS.pistol.mag, shotgun: GUNS.shotgun.mag } })
     return x
   }, [seed, bot, hold, params])
   const showPanel = params.get('panel') !== '0'

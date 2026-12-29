@@ -8,8 +8,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
-import { DT, EYE, MATCH, createDeadwatch, downsLeft, step } from './engine'
-import type { DeadwatchEvent, DeadwatchInput, DeadwatchState } from './engine'
+import { DT, EYE, MATCH, createDeadwatch, downsLeft, lastRound, step } from './engine'
+import type { DeadwatchEvent, DeadwatchInput, DeadwatchState, Opener } from './engine'
 import type { EndingPicture } from './ending/ending'
 import { makeEnding } from './ending/picture'
 import { makeReport, reportNow } from './report'
@@ -42,8 +42,8 @@ export interface DeadwatchSession {
   mouse: boolean
 }
 
-export function createSession(seed: number, streak = 0): DeadwatchSession {
-  return { match: createDeadwatch({ seed, streak }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false }
+export function createSession(seed: number, streak = 0, opens?: Opener): DeadwatchSession {
+  return { match: createDeadwatch({ seed, streak, opens }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false }
 }
 
 /** A scripted player: it answers a match with an input, as a person's hands do. */
@@ -295,7 +295,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
           c.height = ph
         }
       const { match: s, hud } = runRef.current
-      if (ending === undefined && (s.ending || s.round === MATCH.rounds || downsLeft(s) === 1)) {
+      if (ending === undefined && (s.ending || s.round === lastRound(s) || downsLeft(s) === 1)) {
         try {
           ending = makeEnding({ scene: endingScene, words: endingWords })
         } catch (e) {

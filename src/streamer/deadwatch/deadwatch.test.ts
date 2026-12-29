@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
 import { ASTRAY_MOST, DT, endMatch } from './engine'
-import { OPENINGS, START, WALKABLE, cellOf, distances, NO_WAY } from './map'
+import { cellOf, distances, NO_WAY } from './map'
+import { GROUNDS } from './places'
 import type { DeadwatchReport } from './report'
 import { dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
@@ -112,8 +113,8 @@ it('a match replays exactly from its seed and inputs', () => {
   expect(play(42)).not.toBe(play(41))
 })
 
-it("every opening, and every square anybody can stand on, is a walk from the player's start", () => {
-  const dist = distances(cellOf(START.x, START.z))
-  for (const o of OPENINGS) expect(WALKABLE[cellOf(o.in.x, o.in.z)], `opening ${o.id}`).toBe(true)
-  WALKABLE.forEach((ok, i) => ok && expect(dist[i], `square ${i}`).toBeLessThan(NO_WAY))
+it.each(Object.values(GROUNDS))("$id: every opening, and every square anybody can stand on, is a walk from the player's start", (m) => {
+  const dist = distances(m, cellOf(m, m.start.x, m.start.z))
+  for (const o of m.openings) expect(m.walkable[cellOf(m, o.in.x, o.in.z)], `opening ${o.id}`).toBe(true)
+  m.walkable.forEach((ok, i) => ok && expect(dist[i], `square ${i}`).toBeLessThan(NO_WAY))
 })

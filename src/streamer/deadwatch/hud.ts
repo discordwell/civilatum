@@ -1,7 +1,7 @@
 // What the HUD says: every number and every word on the shooter's picture, worked out here once so both looks say the
 // same true things and a test can read them. A look decides only how they are drawn. The memory holds what outlasts the
 // step it happened in: the mark on the crosshair, the points floating up, the banner. Pure.
-import { DOWN_SEC, GUNS, MATCH, MAX_HP, downsLeft, lookAlong, nextWaveIn, waveLeft, wrap } from './engine'
+import { DOWN_SEC, GUNS, MATCH, MAX_HP, downsLeft, lastRound, lookAlong, nextWaveIn, waveLeft, wrap } from './engine'
 import type { DeadwatchEvent, DeadwatchState, Part, Point3 } from './engine'
 import { killsAMinute, roundHitRate } from './report'
 
@@ -124,7 +124,7 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         m.banner = { text: e.count === 3 ? 'THREE DOWN' : e.count === 5 ? 'FIVE DOWN' : `${e.count} DOWN`, sub: `+${e.points}`, at: s.t, tone: 'good' }
         break
       case 'wave':
-        m.banner = { text: `ROUND ${e.round} OF ${MATCH.rounds}`, sub: e.round === MATCH.rounds ? 'Clear it and you win' : '', at: s.t, tone: 'plain' }
+        m.banner = { text: `ROUND ${e.round} OF ${lastRound(s)}`, sub: e.round === lastRound(s) ? 'Clear it and you win' : '', at: s.t, tone: 'plain' }
         break
       case 'spawn':
         if (e.kind === 'brute') m.banner = { text: 'A BIG ONE', sub: 'it carries a shotgun', at: s.t, tone: 'bad' }

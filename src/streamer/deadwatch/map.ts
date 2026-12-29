@@ -1,12 +1,11 @@
-// Where Deadwatch is played: a shut tram depot at night. One hall round a stranded tram, a workshop to the east, a
-// corridor to the south, and holes in the outer wall the dead climb in through. It is drawn here once, as text, and
-// everything else reads it: the boxes that stop walking and shots, the grid the dead find their way by, and the walls
-// both looks draw. Pure data.
+// The places Deadwatch is played in, as data: the boxes that stop walking and shots, the grid the dead find their way by,
+// the holes they climb through, the seats they wait in. Each is drawn once, as text (depot.ts, office.ts), and everything
+// else reads it here: the match, the scripted hands and the looks. Pure data.
 //
 // Metres. x grows east, z grows south, y grows up. Yaw 0 looks north (toward -z) and grows turning right.
 
 /** What a box of the place is, for how it is drawn. */
-export type SolidKind = 'wall' | 'tram' | 'pillar' | 'crate' | 'bench' | 'sill' | 'lintel'
+export type SolidKind = 'wall' | 'tram' | 'pillar' | 'crate' | 'bench' | 'sill' | 'lintel' | 'counter' | 'shutter' | 'desk' | 'cabinet'
 
 /** A box nothing walks or shoots through, from (x0, y0, z0) to (x1, y1, z1). */
 export interface Solid {
@@ -19,11 +18,13 @@ export interface Solid {
   z1: number
 }
 
-/** A hole in the outer wall: the dead come from `out`, over the sill at (x, z), to `in`. */
+/** A hole in a wall: the dead come from `out`, over the sill at (x, z), to `in`. */
 export interface Opening {
   id: number
   x: number
   z: number
+  /** Metres up to climb: 0 for a door. */
+  sill: number
   /** Unit vector into the building. */
   dx: number
   dz: number
@@ -35,123 +36,126 @@ export const CEILING = 4
 export const SILL = 0.8
 export const LINTEL = 2.5
 
+/** Where one of the dead sits and waits, and the way he looks from there. */
+export interface Seat {
+  id: number
+  x: number
+  z: number
+  yaw: number
+}
+
+/** `lunch`: the office once its lunch break is over and every window is open. */
+export type GroundId = 'depot' | 'office' | 'lunch'
+
+export interface Ground {
+  id: GroundId
+  cols: number
+  rows: number
+  ceiling: number
+  solids: readonly Solid[]
+  /** Where the dead come in. */
+  openings: readonly Opening[]
+  /** Holes inside the place, which they climb through either way; numbered on from the openings. */
+  hatches: readonly Opening[]
+  seats: readonly Seat[]
+  /** Where the player starts, with nothing in the way of the W key. */
+  start: { x: number; z: number; yaw: number }
+  /** Whether the dead can walk each square; and with a key to every door. */
+  walkable: readonly boolean[]
+  open: readonly boolean[]
+  /** The boxes that could stop a body of up to 0.6 m radius in each square: collision looks no further. */
+  near: readonly (readonly Solid[])[]
+}
+
+type Tall = Partial<Record<string, { kind: SolidKind; h: number; inset?: { n?: number; s?: number; w?: number; e?: number } }>>
+
 /**
- * One character a square metre, north at the top: # wall, T tram, P pillar, c crate, C stacked crates, b workbench,
- * O a hole in the wall, @ where the player starts, anything else floor.
+ * One character a square metre, north at the top. A character of `tall` is a box of that height, runs of one character are
+ * one box; O is a hole in the outer wall and stands on a sill, @ is where the player starts, + a doorway, anything else floor.
  */
-const PLAN = [
-  '#####O#########O############',
-  '#..................#.......#',
-  '#................@.#.......O',
-  '#..cC..............#..bb...#',
-  '#..cc......P.......#..bb...#',
-  'O..................+.......#',
-  '#.....TTTTTTTTT....+.......#',
-  '#.....TTTTTTTTT....#.......#',
-  '#.....TTTTTTTTT....#.....cc#',
-  '#..................#.....cC#',
-  '#..P..........P....#.......#',
-  '#..................+.......#',
-  '#...............cc.+.......O',
-  '#..cc...........cc.#.......#',
-  '####++##########++####++####',
-  '#..........................#',
-  '#......................c...O',
-  'O......Cc.......bbb........#',
-  '#..........................#',
-  '###########O################',
-] as const
+export function layOut(def: {
+  id: GroundId
+  plan: readonly string[]
+  tall: Tall
+  ceiling: number
+  sill: number
+  lintel: number
+  yaw: number
+  /** Metres south of the middle of his square the player starts. */
+  back?: number
+  /** Characters a body can stand on and the dead never do. */
+  shut?: string
+  hatches?: (at: (c: number, r: number) => string) => Omit<Opening, 'id'>[]
+  seats?: readonly Seat[]
+  more?: readonly Solid[]
+}): Ground {
+  const { plan, tall, ceiling, sill, lintel } = def
+  const cols = plan[0]!.length
+  const rows = plan.length
+  const at = (c: number, r: number): string => plan[r]?.[c] ?? '#'
 
-export const COLS = PLAN[0].length
-export const ROWS = PLAN.length
+  /** Boxes from the plan: runs of one character east, then south, so a wall is one box and not thirty. */
+  const boxes = (): Solid[] => {
+    const done = new Set<number>()
+    const out: Solid[] = []
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const ch = at(c, r)
+        const box = tall[ch]
+        if (!box || done.has(r * cols + c)) continue
+        const free = (cc: number, rr: number): boolean => rr < rows && cc < cols && at(cc, rr) === ch && !done.has(rr * cols + cc)
+        let w = 1
+        while (free(c + w, r)) w++
+        let d = 1
+        while (Array.from({ length: w }, (_, i) => c + i).every((cc) => free(cc, r + d))) d++
+        for (let rr = r; rr < r + d; rr++) for (let cc = c; cc < c + w; cc++) done.add(rr * cols + cc)
+        const { n = 0, s = 0, w: west = 0, e = 0 } = box.inset ?? {}
+        out.push({ kind: box.kind, x0: c + west, y0: 0, z0: r + n, x1: c + w - e, y1: box.h, z1: r + d - s })
+      }
+    return out
+  }
 
-const TALL: Partial<Record<string, { kind: SolidKind; h: number }>> = {
-  '#': { kind: 'wall', h: CEILING },
-  T: { kind: 'tram', h: 3 },
-  P: { kind: 'pillar', h: CEILING },
-  c: { kind: 'crate', h: 1.1 },
-  C: { kind: 'crate', h: 2.1 },
-  b: { kind: 'bench', h: 0.95 },
-}
-
-const at = (c: number, r: number): string => PLAN[r]?.[c] ?? '#'
-
-/** Boxes from the plan: runs of one character east, then south, so a wall is one box and not thirty. */
-function boxes(): Solid[] {
-  const done = new Set<number>()
-  const out: Solid[] = []
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++) {
-      const ch = at(c, r)
-      const def = TALL[ch]
-      if (!def || done.has(r * COLS + c)) continue
-      const free = (cc: number, rr: number): boolean => rr < ROWS && cc < COLS && at(cc, rr) === ch && !done.has(rr * COLS + cc)
-      let w = 1
-      while (free(c + w, r)) w++
-      let d = 1
-      while (Array.from({ length: w }, (_, i) => c + i).every((cc) => free(cc, r + d))) d++
-      for (let rr = r; rr < r + d; rr++) for (let cc = c; cc < c + w; cc++) done.add(rr * COLS + cc)
-      out.push({ kind: def.kind, x0: c, y0: 0, z0: r, x1: c + w, y1: def.h, z1: r + d })
-    }
-  return out
-}
-
-function openings(): Opening[] {
-  const out: Opening[] = []
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++) {
+  const openings: Opening[] = []
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
       if (at(c, r) !== 'O') continue
-      const dx = c === 0 ? 1 : c === COLS - 1 ? -1 : 0
-      const dz = r === 0 ? 1 : r === ROWS - 1 ? -1 : 0
+      const dx = c === 0 ? 1 : c === cols - 1 ? -1 : 0
+      const dz = r === 0 ? 1 : r === rows - 1 ? -1 : 0
       const x = c + 0.5
       const z = r + 0.5
-      out.push({ id: out.length, x, z, dx, dz, out: { x: x - 1.4 * dx, z: z - 1.4 * dz }, in: { x: x + 1.1 * dx, z: z + 1.1 * dz } })
+      openings.push({ id: openings.length, x, z, sill, dx, dz, out: { x: x - 1.4 * dx, z: z - 1.4 * dz }, in: { x: x + 1.1 * dx, z: z + 1.1 * dz } })
     }
-  return out
+  const solids: Solid[] = [
+    ...boxes(),
+    ...openings.flatMap((o): Solid[] => {
+      const box = { x0: o.x - 0.5, z0: o.z - 0.5, x1: o.x + 0.5, z1: o.z + 0.5 }
+      return [
+        { kind: 'sill', ...box, y0: 0, y1: sill },
+        { kind: 'lintel', ...box, y0: lintel, y1: ceiling },
+      ]
+    }),
+    ...(def.more ?? []),
+  ]
+  const cells = Array.from({ length: cols * rows }, (_, i) => ({ c: i % cols, r: Math.floor(i / cols) }))
+  const open = cells.map(({ c, r }) => !tall[at(c, r)] && at(c, r) !== 'O')
+  const r0 = plan.findIndex((row) => row.includes('@'))
+  return {
+    ...{ id: def.id, cols, rows, ceiling, solids, openings, open },
+    hatches: (def.hatches?.(at) ?? []).map((o, i) => ({ id: openings.length + i, ...o })),
+    seats: def.seats ?? [],
+    start: { x: plan[r0]!.indexOf('@') + 0.5, z: r0 + 0.5 + (def.back ?? 0), yaw: def.yaw },
+    walkable: cells.map(({ c, r }, i) => open[i]! && !def.shut?.includes(at(c, r))),
+    near: cells.map(({ c, r }) => solids.filter((b) => b.y0 < 1 && b.x0 < c + 1.6 && b.x1 > c - 0.6 && b.z0 < r + 1.6 && b.z1 > r - 0.6)),
+  }
 }
 
-export const OPENINGS: readonly Opening[] = openings()
-
-export const SOLIDS: readonly Solid[] = [
-  ...boxes(),
-  ...OPENINGS.flatMap((o): Solid[] => {
-    const box = { x0: o.x - 0.5, z0: o.z - 0.5, x1: o.x + 0.5, z1: o.z + 0.5 }
-    return [
-      { kind: 'sill', ...box, y0: 0, y1: SILL },
-      { kind: 'lintel', ...box, y0: LINTEL, y1: CEILING },
-    ]
-  }),
-]
-
-/**
- * Where the player starts: beside the tram, looking down the lit aisle at a hole the first of them come in by, with
- * nothing in the way of the W key.
- */
-export const START: { x: number; z: number; yaw: number } = (() => {
-  const r = PLAN.findIndex((row) => row.includes('@'))
-  return { x: PLAN[r]!.indexOf('@') + 0.5, z: r + 0.5, yaw: -1.7 }
-})()
-
-export const cellOf = (x: number, z: number): number =>
-  Math.max(0, Math.min(ROWS - 1, Math.floor(z))) * COLS + Math.max(0, Math.min(COLS - 1, Math.floor(x)))
-
-/** Whether each square can be walked. */
-export const WALKABLE: readonly boolean[] = Array.from({ length: COLS * ROWS }, (_, i) => {
-  const ch = at(i % COLS, Math.floor(i / COLS))
-  return !TALL[ch] && ch !== 'O'
-})
-
-/** The boxes that could stop a body of up to 0.6 m radius in each square: collision looks no further. */
-const NEAR: readonly (readonly Solid[])[] = Array.from({ length: COLS * ROWS }, (_, i) => {
-  const c = i % COLS
-  const r = Math.floor(i / COLS)
-  return SOLIDS.filter((b) => b.y0 < 1 && b.x0 < c + 1.6 && b.x1 > c - 0.6 && b.z0 < r + 1.6 && b.z1 > r - 0.6)
-})
+export const cellOf = (m: Ground, x: number, z: number): number =>
+  Math.max(0, Math.min(m.rows - 1, Math.floor(z))) * m.cols + Math.max(0, Math.min(m.cols - 1, Math.floor(x)))
 
 /** Moves a standing body of radius `r` out of the walls: it slides along what it walks into. */
-export function pushOut(p: { x: number; z: number }, r: number): void {
+export function pushOut(m: Ground, p: { x: number; z: number }, r: number): void {
   for (let pass = 0; pass < 2; pass++)
-    for (const b of NEAR[cellOf(p.x, p.z)]!) {
+    for (const b of m.near[cellOf(m, p.x, p.z)]!) {
       const nx = Math.max(b.x0, Math.min(b.x1, p.x))
       const nz = Math.max(b.z0, Math.min(b.z1, p.z))
       const dx = p.x - nx
@@ -195,10 +199,10 @@ export interface RayHit {
 }
 
 /** The first thing of the place a ray from `o` along the unit vector `d` meets within `far` metres. */
-export function castRay(o: Point3, d: Point3, far = 60): RayHit | null {
+export function castRay(m: Ground, o: Point3, d: Point3, far = 60): RayHit | null {
   let best = far
   let hit: RayHit | null = null
-  for (const b of SOLIDS) {
+  for (const b of m.solids) {
     let t0 = 0
     let t1 = best
     let axis = 0
@@ -248,24 +252,24 @@ export function castRay(o: Point3, d: Point3, far = 60): RayHit | null {
       nz: axis === 3 ? -Math.sign(d.z) : 0,
     }
   }
-  const floor = d.y < -1e-9 ? -o.y / d.y : d.y > 1e-9 ? (CEILING - o.y) / d.y : Infinity
+  const floor = d.y < -1e-9 ? -o.y / d.y : d.y > 1e-9 ? (m.ceiling - o.y) / d.y : Infinity
   if (floor < best) hit = { t: floor, solid: null, nx: 0, ny: d.y < 0 ? 1 : -1, nz: 0 }
   return hit
 }
 
 /** Whether nothing of the place stands between two points. */
-export function inTheClear(a: Point3, b: Point3): boolean {
+export function inTheClear(m: Ground, a: Point3, b: Point3): boolean {
   const dx = b.x - a.x
   const dy = b.y - a.y
   const dz = b.z - a.z
   const len = Math.hypot(dx, dy, dz)
   if (len < 1e-6) return true
-  const hit = castRay(a, { x: dx / len, y: dy / len, z: dz / len }, len)
+  const hit = castRay(m, a, { x: dx / len, y: dy / len, z: dz / len }, len)
   return hit === null || hit.t >= len - 1e-3
 }
 
 /** Whether a body 0.35 m either side of its middle can walk straight from one point to the other. */
-export function straightWalk(x0: number, z0: number, x1: number, z1: number): boolean {
+export function straightWalk(m: Ground, x0: number, z0: number, x1: number, z1: number): boolean {
   const len = Math.hypot(x1 - x0, z1 - z0)
   if (len < 1e-6) return true
   const ox = (-(z1 - z0) / len) * 0.35
@@ -274,7 +278,7 @@ export function straightWalk(x0: number, z0: number, x1: number, z1: number): bo
   for (let i = 0; i <= n; i++) {
     const x = x0 + ((x1 - x0) * i) / n
     const z = z0 + ((z1 - z0) * i) / n
-    if (!WALKABLE[cellOf(x + ox, z + oz)] || !WALKABLE[cellOf(x - ox, z - oz)]) return false
+    if (!m.walkable[cellOf(m, x + ox, z + oz)] || !m.walkable[cellOf(m, x - ox, z - oz)]) return false
   }
   return true
 }
@@ -285,51 +289,78 @@ const STEPS: readonly (readonly [number, number, number])[] = [
 ]
 export const NO_WAY = 1e6
 
-/** How far each square is from `goal` on foot, in tenths of a metre; NO_WAY where there is no way. */
-export function distances(goal: number): number[] {
-  const dist = new Array<number>(COLS * ROWS).fill(NO_WAY)
-  if (!WALKABLE[goal]) return dist
+/** Climbing through a hatch is as long a way as walking so many tenths of a metre. */
+const HATCH_COST = 40
+
+/**
+ * How far each square is from `goal` on foot, in tenths of a metre, hatches climbed; NO_WAY where there is no way. Over the
+ * squares the dead can walk, or `free`. The goal may be one they cannot: whoever stands in it is still reached beside it.
+ */
+export function distances(m: Ground, goal: number, free: readonly boolean[] = m.walkable): number[] {
+  const { cols } = m
+  const dist = new Array<number>(cols * m.rows).fill(NO_WAY)
+  if (!m.open[goal]) return dist
+  const links = new Map<number, number>()
+  for (const h of m.hatches) {
+    const [a, b] = [cellOf(m, h.out.x, h.out.z), cellOf(m, h.in.x, h.in.z)]
+    links.set(a, b).set(b, a)
+  }
   dist[goal] = 0
   // Costs are small whole numbers, so buckets by distance sort the frontier.
   const buckets: number[][] = [[goal]]
+  const reach = (next: number, d: number): void => {
+    if (d >= dist[next]!) return
+    dist[next] = d
+    ;(buckets[d] ??= []).push(next)
+  }
   for (let d = 0; d < buckets.length; d++)
     for (const cell of buckets[d] ?? []) {
       if (dist[cell] !== d) continue
-      const c = cell % COLS
-      const r = (cell - c) / COLS
+      const c = cell % cols
+      const r = (cell - c) / cols
       for (const [dc, dr, cost] of STEPS) {
-        const next = (r + dr) * COLS + c + dc
-        if (!WALKABLE[next]) continue
+        const next = (r + dr) * cols + c + dc
+        if (!free[next]) continue
         // No cutting a corner: both squares beside a diagonal step must be free.
-        if (dc !== 0 && dr !== 0 && !(WALKABLE[r * COLS + c + dc] && WALKABLE[(r + dr) * COLS + c])) continue
-        const nd = d + cost
-        if (nd >= dist[next]!) continue
-        dist[next] = nd
-        ;(buckets[nd] ??= []).push(next)
+        if (dc !== 0 && dr !== 0 && !(free[r * cols + c + dc] && free[(r + dr) * cols + c])) continue
+        reach(next, d + cost)
       }
+      const through = links.get(cell)
+      if (through !== undefined) reach(through, d + HATCH_COST)
     }
   return dist
+}
+
+/** The hatch the way goes through from (x, z), and whether it is climbed outwards; null where one walks on. */
+export function hatchOn(m: Ground, dist: readonly number[], x: number, z: number): { hatch: Opening; outward: boolean } | null {
+  for (const hatch of m.hatches)
+    for (const outward of [false, true]) {
+      const [from, to] = outward ? [hatch.in, hatch.out] : [hatch.out, hatch.in]
+      if (Math.hypot(x - from.x, z - from.z) < 0.55 && dist[cellOf(m, to.x, to.z)]! < dist[cellOf(m, from.x, from.z)]!) return { hatch, outward }
+    }
+  return null
 }
 
 /**
  * From (x, z), the point to walk to next on the way to where `dist` was measured from: the furthest one a straight walk
  * reaches.
  */
-export function wayOn(dist: readonly number[], x: number, z: number): { x: number; z: number } {
-  let cell = cellOf(x, z)
+export function wayOn(m: Ground, dist: readonly number[], x: number, z: number, free: readonly boolean[] = m.walkable): { x: number; z: number } {
+  const { cols } = m
+  let cell = cellOf(m, x, z)
   let to = { x, z }
   for (let i = 0; i < 6; i++) {
-    const c = cell % COLS
-    const r = (cell - c) / COLS
+    const c = cell % cols
+    const r = (cell - c) / cols
     let next = cell
     for (const [dc, dr] of STEPS) {
-      const n = (r + dr) * COLS + c + dc
-      if (!WALKABLE[n] || (dc !== 0 && dr !== 0 && !(WALKABLE[r * COLS + c + dc] && WALKABLE[(r + dr) * COLS + c]))) continue
+      const n = (r + dr) * cols + c + dc
+      if (!free[n] || (dc !== 0 && dr !== 0 && !(free[r * cols + c + dc] && free[(r + dr) * cols + c]))) continue
       if (dist[n]! < dist[next]!) next = n
     }
     if (next === cell) break
-    const p = { x: (next % COLS) + 0.5, z: Math.floor(next / COLS) + 0.5 }
-    if (i > 0 && !straightWalk(x, z, p.x, p.z)) break
+    const p = { x: (next % cols) + 0.5, z: Math.floor(next / cols) + 0.5 }
+    if (i > 0 && !straightWalk(m, x, z, p.x, p.z)) break
     to = p
     cell = next
   }
