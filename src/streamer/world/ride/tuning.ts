@@ -150,6 +150,11 @@ export const SEA = {
   /** His fastest, on the log and in the ring. */
   log: 3,
   boat: 5,
+  /** Who pedals on and does nothing else sets the log rolling under him: after so many seconds it throws him. How hard it rocks then, and
+   * how soon it is quiet again when he lets go. */
+  rolls: 2.8,
+  rocks: 21,
+  calms: 0.7,
   /** Seconds under water before the ring blows itself up, and how long that takes. */
   under: 0.6,
   blow: 0.45,
@@ -157,6 +162,8 @@ export const SEA = {
   off: 0.55,
   /** Hands off, in the ring: the way home, in m/s. */
   home: 1.5,
+  /** Over the edge of the world: how fast it carries him out. */
+  spills: 4,
   /** At a cliff he pushes so long, and flies so far above it. */
   push: 0.7,
   over: 2,

@@ -3,6 +3,7 @@ import { hero as draw, landing, type HeroFrames } from '../hero'
 import { riders } from '../isle/lift'
 import { carFx } from '../ride/carfx'
 import { frameOf } from '../ride/cars'
+import { spray } from '../ride/spray'
 import { write } from '../signs/hand'
 import type { Shot, State, Style, V3, World } from '../types'
 
@@ -18,6 +19,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   }
   more?.(sink, s, shot)
   if (s.ride.kind === 'car') carFx(sink, s, s.ride)
+  spray(sink, s, w)
   landing(sink, s, w)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)
