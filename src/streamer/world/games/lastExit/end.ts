@@ -117,7 +117,7 @@ export function wedding(s: Sink, st: State, t: number) {
     const g = stage(17.6 + j * 2.6, -9.6 + i * 2.5 + (j % 2) * 0.5, Math.PI + Math.sin(i * 3 + j) * 0.12)
     deckChair.pose(s, { ...g, y: mul(g.y, 0.05 + 0.95 * up) })
   }
-  const bride = stage(15.6, 6.2, Math.PI + 0.5), silk = hex(0xfffaf0)
+  const bride = stage(16.4, 8, Math.PI + 0.5), silk = hex(0xfffaf0)
   const { head } = doll(s, bride, { look: Math.sin(tick / 60) * 0.5, wave: 0.3, point: 0.42 }, silk, hex(0xe9c46a))
   lathe(s, bride, [[0.02, 1.15], [0.5, 0.72], [0.8, 0.44]], silk, 14, STUFF.cloth, 'none')
   puff(s, at(head, [-0.5, -0.35, 0]), [0.24, 1, 0.62], silk, 9, STUFF.cloth)
