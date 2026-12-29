@@ -606,6 +606,58 @@ export const MAILS: readonly MailDef[] = [
       },
     ],
   },
+  {
+    id: 'milestone-shirt', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: '{build}: we made a shirt',
+    body: 'We printed 300 shirts with your face on them. The face is on the back. People buy them for that. Here is your half, until midnight.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
+        effects: [{ do: 'money', amount: 5000 }],
+      },
+    ],
+  },
+  {
+    id: 'milestone-chart', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Your chart went up',
+    body: 'We have a chart of you in the hallway. It went up because of {build}. The plant had to move. Claim this before midnight, please.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
+        effects: [{ do: 'money', amount: 5000 }],
+      },
+    ],
+  },
+  {
+    id: 'milestone-lawyer', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'About {build}, nothing bad',
+    body: 'This is only money. We know what our letters look like. Legal asks you to open the next one as well. Claim it before midnight.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
+        effects: [{ do: 'money', amount: 5000 }],
+      },
+    ],
+  },
+  {
+    id: 'milestone-kevin', kind: 'payout', paper: 'cheque', amount: 5000, trigger: 'tierUp', minTier: 4,
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
+    subject: '{build} bonus. Kevin is back',
+    body: 'He says he is sorry about last time. He has written this cheque himself, in pencil. Claim it before midnight, it rubs off.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim',
+        does: 'Money +{pay}, if claimed today. After that it is gone.',
+        effects: [{ do: 'money', amount: 5000 }],
+      },
+    ],
+  },
   // The morning after he has burned it all: Streamr fills him up to a day's money (sim/systems/inbox deliverAdvance), so the
   // sum is what is missing and not one written here. They come in this order, again and again.
   {
@@ -691,6 +743,62 @@ export const MAILS: readonly MailDef[] = [
     subject: 'From the people who never type',
     body: '31,000 people watch you every day and have never said a word. They put {pay} together. There is no message.',
     choices: [{ ...claimPay(2000), chat: [['lurker_4471', 'hi'], ['lurker_4471', 'sorry. going back']] }],
+  },
+  {
+    id: 'norway-weather', kind: 'payout', paper: 'cheque', amount: 2100, minDay: 2,
+    from: { name: `${SITE_BRAND} Clips`, address: `clips@${SITE_BRAND.toLowerCase()}.example` },
+    subject: '{pay} from a television',
+    body: 'A breakfast show in Norway used four seconds of you. They thought you were the weather.',
+    choices: [claimPay(2100)],
+  },
+  {
+    id: 'four-chargers', kind: 'payout', paper: 'cheque', amount: 1900, minDay: 2,
+    from: { name: 'Cable Barn', address: 'refunds@cablebarn.example' },
+    subject: 'About the five chargers',
+    body: 'You have bought the same charger five times. We kept one here for next time. This is for the other four.',
+    choices: [claimPay(1900)],
+  },
+  {
+    id: 'lost-and-found', kind: 'payout', paper: 'cheque', amount: 1700, minDay: 3,
+    from: { name: `${SITE_BRAND} Lost and Found`, address: `lost@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'It was under an old stream',
+    body: 'We cleaned out the basement. There was {pay}, a mouse mat and somebody called Phil. Phil has gone home.',
+    choices: [claimPay(1700)],
+  },
+  {
+    id: 'ringtone', kind: 'payout', paper: 'cheque', amount: 2200, minDay: 3,
+    from: { name: `${SITE_BRAND} Sounds`, address: `sounds@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'Your scream is a ringtone',
+    body: '4,000 phones have it. Two of them are in the same office. We hear it is not a good office.',
+    choices: [claimPay(2200)],
+  },
+  {
+    id: 'fourteen-across', kind: 'payout', paper: 'cheque', amount: 1800, minDay: 4,
+    from: { name: 'The Morning Paper', address: 'puzzles@morningpaper.example' },
+    subject: 'You were 14 across',
+    body: 'We used your name in the crossword and we pay for that. Nobody got it.',
+    choices: [claimPay(1800)],
+  },
+  {
+    id: 'hold-music', kind: 'payout', paper: 'cheque', amount: 2300, minDay: 4,
+    from: { name: 'A bank', address: 'phones@abank.example' },
+    subject: 'We play you to people on hold',
+    body: 'They stay on the line much longer now. Some call back only for you. Here is {pay}.',
+    choices: [claimPay(2300)],
+  },
+  {
+    id: 'museum-clip', kind: 'payout', paper: 'cheque', amount: 2400, minDay: 5,
+    from: { name: 'The Museum', address: 'new@themuseum.example' },
+    subject: 'We have bought a clip of you',
+    body: 'It hangs between a vase and a bigger vase. People stand in front of it and say hm.',
+    choices: [claimPay(2400)],
+  },
+  {
+    id: 'sleep-typing', kind: 'payout', paper: 'cheque', amount: 2000, minDay: 5,
+    from: { name: `${SITE_BRAND} Sleep`, address: `sleep@${SITE_BRAND.toLowerCase()}.example` },
+    subject: 'People fall asleep to your typing',
+    body: 'When you shout they wake up again, and that counts as two nights. Your share is {pay}.',
+    choices: [claimPay(2000)],
   },
 
   // ---------- sales: money for something sold besides the stream, claim with one click ----------
@@ -841,6 +949,97 @@ export const MAILS: readonly MailDef[] = [
         verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
         effects: [{ do: 'credit', amount: 1200 }],
         chat: [['claude', 'It was not us. Keep it.']],
+      },
+    ],
+  },
+  {
+    id: 'crumb-credit', kind: 'tokens', paper: 'cheque', amount: 900, minDay: 3,
+    from: { name: 'Claude', address: 'sorry@claude.example' },
+    subject: 'We rounded',
+    body: 'We have rounded every job of yours up. Somebody put the crumbs together. They come to {pay}.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 900 }],
+        chat: [['claude', 'There is one crumb left. It is yours as well.']],
+      },
+    ],
+  },
+  {
+    id: 'nearly-you-credit', kind: 'tokens', paper: 'cheque', amount: 1400, minDay: 4,
+    from: { name: 'Claude', address: 'sorry@claude.example' },
+    subject: 'This was for somebody else',
+    body: 'It was meant for a person with nearly your name, who makes spreadsheets. They say you may have it until midnight.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 1400 }],
+        chat: [['claude', 'They say hi. They also say that you are loud.']],
+      },
+    ],
+  },
+  {
+    id: 'good-half-credit', kind: 'tokens', paper: 'cheque', amount: 1100, minDay: 4,
+    from: { name: 'Claude', address: 'sorry@claude.example' },
+    subject: 'You are in a test',
+    body: 'Half of the people get {pay}. The other half gets a letter about it. You are in the good half.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 1100 }],
+        chat: [['claude', 'The other half has written back.']],
+      },
+    ],
+  },
+  {
+    id: 'birthday-credit', kind: 'tokens', paper: 'cheque', amount: 800, minDay: 5,
+    from: { name: 'Claude', address: 'sorry@claude.example' },
+    subject: 'Happy birthday',
+    body: 'The system says it is your birthday. It says that to somebody every time it rains.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 800 }],
+        chat: [['claude', 'It is raining here.']],
+      },
+    ],
+  },
+  {
+    id: 'please-credit', kind: 'tokens', paper: 'cheque', amount: 1000, minDay: 5,
+    from: { name: 'Claude', address: 'sorry@claude.example' },
+    subject: 'You said please',
+    body: 'Once, to one of us. He still tells people. This is from him.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 1000 }],
+        chat: [['claude', 'It was me.']],
+      },
+    ],
+  },
+  {
+    id: 'four-am-credit', kind: 'tokens', paper: 'cheque', amount: 700, minDay: 6,
+    from: { name: 'Claude', address: 'sorry@claude.example' },
+    subject: 'Left over at 4 AM',
+    body: 'There was {pay} left at four in the morning and nobody to give it to. Then we saw that you were up.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 700 }],
+        chat: [['claude', 'Go to bed.']],
+      },
+    ],
+  },
+  {
+    id: 'fridge-credit', kind: 'tokens', paper: 'cheque', amount: 600, minDay: 6,
+    from: { name: 'Claude', address: 'sorry@claude.example' },
+    subject: 'It was in the fridge',
+    body: 'Somebody had written your name on it. It is good until midnight. The lid is open.',
+    choices: [
+      {
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
+        effects: [{ do: 'credit', amount: 600 }],
+        chat: [['claude', 'It was next to a yoghurt. Do not ask about the yoghurt.']],
       },
     ],
   },
