@@ -1,8 +1,7 @@
 // What the parrot says. The sim knows when (sim/systems/stuff/bird.ts); the words are here, in this page's memory and in no save,
-// as those that chat throws back are. After a reload it knows only his ready-made lines, until he talks again.
-import { CALLOUT_LINES, NEVER_QUOTED } from '../../content/chat'
+// as those that chat throws back are. After a reload it knows what the terminals still show that he told a Claude.
+import { NEVER_QUOTED } from '../../content/chat'
 import { CLOCK } from '../../sim/systems/clock'
-import { handsOnGame } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { getState, onEvents } from '../store'
 import { rememberWord } from '../windows/chat/heard'
@@ -14,13 +13,20 @@ interface Line {
   used: boolean
 }
 const KEPT = 80
-let lines: Line[] = []
 const runSec = (s: GameState): number => (s.clock.day - 1) * CLOCK.liveSec + s.clock.sec
 
-/** He said this on the stream: typed, picked, called out or into the microphone. */
+/** What he told the Claudes, the one who got the last job last. */
+const told = (s: GameState): Line[] =>
+  [...s.agents.terminals]
+    .sort((a, b) => (a.job?.id ?? 0) - (b.job?.id ?? 0))
+    .flatMap((t) => t.lines.filter((l) => l.kind === 'you').map((l) => ({ text: l.text, at: runSec(s) - CLOCK.liveSec / 4, used: false })))
+let heard: Line[] | null = null
+const lines = (): Line[] => (heard ??= told(getState()))
+
+/** He said this: on the stream, typed, picked, called out or into the microphone, or to a Claude. */
 export function birdHeard(text: string): void {
   const line = text.trim()
-  if (line !== '') lines = [...lines, { text: line, at: runSec(getState()), used: false }].slice(-KEPT)
+  if (line !== '') heard = [...lines(), { text: line, at: runSec(getState()), used: false }].slice(-KEPT)
 }
 
 const wordsOf = (text: string): string[] =>
@@ -33,23 +39,25 @@ const clean = (w: string): string => (NEVER_QUOTED.test(w) ? 'bleep' : w)
 
 /** Words that say nothing by themselves, and lean on what stands before them. */
 const SMALL =
-  /^(i|im|i'm|is|are|am|was|the|a|an|to|of|and|or|but|my|your|his|her|for|this|that|it|its|it's|will|gonna|with|in|on|at|if|be|we|he|she|you|they|me|him|them|us|about|from|as|by|up|out|do)$/i
+  /^(i|im|i'm|is|are|am|was|the|a|an|to|of|and|or|but|my|your|his|her|for|this|that|it|its|it's|will|gonna|with|in|on|at|if|be|we|he|she|you|they|me|him|them|us|about|from|as|by|up|out|do|can|could|would|should|has|have|had|so|not|than|like|then|very|just|there)$/i
+/** Whoever something is done to: without who does it that is half a thought. */
+const WHOM = /^(me|him|her|us|them|you|it)$/i
 
-/** His last two words; where they begin with a small one, one or two before them as well: SURE OF IT. One word is worth saying twice. */
+/** His last two words; where they lean on what is before them, one or two of that as well: SURE OF IT, NOBODY TOUCHES ME. One word is worth saying twice. */
 export function lastWords(text: string): string {
-  const w = wordsOf(text).map(clean)
+  const w = wordsOf(text.split(/[.!?]+(?=\s|$)/).filter((x) => /[\p{L}\p{N}]/u.test(x)).at(-1) ?? text).map(clean)
   // It is chat he tells it to.
-  if (w.length > 2 && /^(chat|guys|bro)$/i.test(w.at(-1)!)) w.pop()
-  let from = Math.max(0, w.length - 2)
+  if (w.length > 2 && /^(chat|bro)$/i.test(w.at(-1)!)) w.pop()
+  let from = Math.max(0, w.length - (WHOM.test(w.at(-1) ?? '') ? 3 : 2))
   while (from > 0 && w.length - from < 4 && SMALL.test(w[from]!)) from--
   return (w.length === 1 ? [w[0]!, w[0]!] : w.slice(from)).join(' ').toUpperCase()
 }
 
 /** What a man says before it goes wrong, and what he should never have said at all. */
 const BOLD =
-  /^(best|win|wins|winning|won|money|rich|relax|fixed|fix|works|sure|control|lucky|free|good|great|cant|can't|wont|won't|dont|don't|finally|skill|clean|got|watch|quit|stop|done|fine|again|today|mom|love|worked|ready|beat|finished|calm)$/i
+  /^(best|win|wins|winning|won|money|rich|relax|fixed|fix|works|sure|control|lucky|free|good|great|cant|can't|wont|won't|dont|don't|finally|skill|clean|got|watch|quit|stop|done|fine|again|today|mom|love|worked|ready|beat|finished|calm|genius|cinema|easier)$/i
 const BOLDEST =
-  /^(easy|ez|never|always|trust|promise|nobody|guaranteed|guarantee|jackpot|safe|perfect|professional|impossible|unbeatable|definitely|literally|nothing)$/i
+  /^(easy|ez|never|always|trust|promise|nobody|guaranteed|guarantee|jackpot|safe|perfect|professional|impossible|unbeatable|definitely|literally|nothing|mistakes?|billionaire)$/i
 const worthOf = (w: string): number => (BOLDEST.test(w) ? 3 : BOLD.test(w) ? 1.5 : 0)
 
 /** Another thought begins with one of these; with `so` only before somebody (so i said, but not: so good). */
@@ -100,7 +108,7 @@ function boldest(text: string): { words: string[]; score: number } {
 function oldWords(s: GameState): string | null {
   const now = runSec(s)
   let best: { line: Line; words: string[]; score: number } | null = null
-  for (const line of lines) {
+  for (const line of lines()) {
     const age = now - line.at
     if (age < 20) continue
     const { words, score } = boldest(line.text)
@@ -112,12 +120,6 @@ function oldWords(s: GameState): string | null {
   return best.words.map(clean).join(' ').toUpperCase()
 }
 if (typeof window !== 'undefined') Object.assign(window, { stuffBird: { lastWords, boldest } }) // for scripts
-
-/** Nothing of his is remembered here: a line he has ready for the game he is in. */
-const readyWords = (s: GameState): string => {
-  const pool = CALLOUT_LINES[handsOnGame(s) ?? 'deadwatch']
-  return lastWords(pool[s.nextId % pool.length]!)
-}
 
 export interface BirdSays {
   text: string
@@ -134,10 +136,11 @@ export const birdSays = (): BirdSays | null => (says && performance.now() - says
 onEvents((ev, s) => {
   // What a microphone heard; typed words come by birdHeard, and are heard too.
   if (ev.type === 'stream/words' && ev.final && s.senses.config.mic !== 'off') birdHeard(ev.raw.join(' '))
+  if (ev.type === 'agents/sent') birdHeard(ev.said)
   if (ev.type === 'clock/end') says = null
   if (ev.type !== 'stuff/bird') return
-  const last = lines.at(-1)
-  const text = (ev.old ? oldWords(s) : null) ?? (last ? lastWords(last.text) : readyWords(s))
+  const last = lines().at(-1)
+  const text = (ev.old ? oldWords(s) : null) ?? (last ? lastWords(last.text) : 'HELLO')
   says = { text, old: ev.old, id: ev.id, from: performance.now() }
   rememberWord(ev.id, text.toLowerCase())
   birdSpeaks(text, ev.old)

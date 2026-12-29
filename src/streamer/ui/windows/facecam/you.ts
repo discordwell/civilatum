@@ -20,6 +20,7 @@ import { getState } from '../../store'
 import { matchNow } from '../deadwatch/now'
 import { coveredFor } from '../../../sim/systems/stuff'
 import { birdSays } from '../../stuff/bird'
+import { actNow } from '../../stuff/worn'
 
 export const LABEL: Record<Expr, string> = {
   happy: 'Happy',
@@ -74,6 +75,8 @@ function alone(): PoseInput {
     const side = faceSide(s) === 'left' ? -1 : 1
     return { eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: 0.95 * side, lookY: -0.2 }, head: { yaw: 24 * side, pitch: 3, roll: 5 * side }, mouth: { open: 0.16, smile: 0.2 }, brows: { raiseScreenLeft: 0.5, raiseScreenRight: 0.5 } }
   }
+  const fog = actNow(s, 'fog')
+  if (fog?.kind === 'blow') return entrance(fog.age, faceSide(s) === 'left' ? 1 : -1)
   if (shown.includes('facecam')) return {}
   const away = faceSide(s) === 'left' ? 1 : -1 // where the stream is from your corner of it
   const { focus } = s.desk
@@ -123,6 +126,23 @@ function besideBird(at: number, old: boolean, side: 1 | -1): PoseInput | null {
     brows: old ? { raiseScreenLeft: 0.8, raiseScreenRight: 0.8 } : { raiseScreenLeft: side < 0 ? 0.7 : 0.15, raiseScreenRight: side < 0 ? 0.15 : 0.7 },
     head: { yaw: out ? 0 : 20 * side, roll: out ? 0 : 4 * side, pitch: out ? 0 : 4 },
     mouth: old ? { open: out ? 0.05 : 0.45, pucker: 0.3, frown: out ? 0.6 : 0 } : { open: 0, frown: 0.25, smile: 0 },
+  }
+}
+
+/** The fog takes him by surprise. When it parts he is a star, on the side of the stream. */
+function entrance(at: number, side: 1 | -1): PoseInput {
+  if (at < 1.3)
+    return {
+      eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: 0.7 * side, lookY: -0.8 },
+      brows: { raiseScreenLeft: 0.8, raiseScreenRight: 0.8 },
+      head: { yaw: 14 * side, pitch: 8, roll: 0 },
+      mouth: { open: 0.25, smile: 0, pucker: 0.5 },
+    }
+  return {
+    eyes: { openScreenLeft: 0.62, openScreenRight: 0.62, lookX: 0, lookY: 0 },
+    brows: { raiseScreenLeft: side < 0 ? 0.85 : 0.1, raiseScreenRight: side < 0 ? 0.1 : 0.85 },
+    head: { yaw: -9 * side, pitch: -9, roll: -6 * side },
+    mouth: { open: 0, smile: 0.8, shiftX: 0.5 * side },
   }
 }
 

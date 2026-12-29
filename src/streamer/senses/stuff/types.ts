@@ -30,5 +30,7 @@ export interface Moment {
 export interface Thing {
   id: StuffId
   Drawing: (p: Names) => ReactNode
+  /** What of it lies over him and all he wears, `room`: he is not cut out, and it has the room beside him too. */
+  Over?: (p: Names & { room: boolean }) => ReactNode
   paint: (m: Moment) => Painted
 }
