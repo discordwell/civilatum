@@ -118,11 +118,10 @@ export default function DeadwatchBody({ pane, focused }: BodyProps) {
         seed={session.match.seed}
         session={session}
         paused={s.clock.phase !== 'live' || s.clock.paused}
-        held={held > 0 || computerOff(s)}
+        // A new build's title is over it too: nobody bites him behind that. (Health 70, then 16, when it had gone: a stranger, 2026-12-29.)
+        held={held > 0 || computerOff(s) || titleUp(s) !== null}
         types={focused && s.senses.line.open !== null}
         waits={gameWaits(s)}
-        // A new build's title is over it: the next wave waits, with the hands still on it.
-        until={titleUp(s) ? session.match.t : undefined}
         focus={focused}
         cover={camCover(s, pane)}
         sound={gameOut}

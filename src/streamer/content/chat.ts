@@ -1737,7 +1737,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
     ],
     goal: [
       'COMBO KING', 'GOTY', 'WW', 'EZ Clap', 'score OOOO', 'he is cracked', 'tony who', 'car olympics',
-      '10 from the judges', '10 10 10 3', 'who gave him a 3', 'the bus is proud', 'THE THIRD DUCK GAVE A TEN',
+      '10 from the judges', '10. 10. 10. and a 3', 'who gave him a 3', 'the bus is proud', 'THE THIRD DUCK GAVE A TEN',
       'he never gives a ten', 'where did the car go', 'its not coming down is it',
     ],
     hyped: [
@@ -3634,7 +3634,7 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
   'i miss greg': 'the ox is called greg',
   'greg pulled that wagon': 'the ox is called greg',
   'do it for greg': 'the ox is called greg',
-  'who gave him a 3': '10 10 10 3',
+  'who gave him a 3': '10. 10. 10. and a 3',
   'then we live here now': 'what if he never presses it',
   'roof counts': 'on his roof',
   'roof does not count': 'roof counts',
@@ -4213,6 +4213,9 @@ export const DAY_ONE: {
     'in capital letters if u have to', 'they are waiting', 'dont mess it up', 'any day now {ch}',
     'WE WANT TO HEAR IT', 'say hi to {name}', 'cmon thats a real person', 'he forgot how to read', 'use the mouth',
     'one word. you can do this', 'sound it out', 'the whole game stopped for this', 'do me next',
+    'nobody move. he is about to say it', 'i turned my own tv down for this', 'its on your screen', 'the shiny one. top right', 'any two words. start with those',
+    'i said it at home. it was easy', 'his mouth is open. nothing is coming out', 'somebody whisper it to him', 'first half first', 'close enough counts',
+    'they picked that name for this', 'he is reading it with his finger', 'my grandma can say it', 'say it wrong we dont care', 'ok now breathe and say it',
   ],
   /** The one who paid, and the one who has been there for years: why it matters to them, and what they say once he has said it. */
   paid: {
