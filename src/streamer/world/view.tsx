@@ -21,7 +21,7 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
-  look?: Look
+  look?: Look | ((s: State) => Look)
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
   /** Nothing moves but when a script says so. */
@@ -65,7 +65,7 @@ export function WorldView({ world, frame, eye, look = {}, more, still = false, l
       const s = frame(time)
       const from = eye(world, s, w / h)
       const hero = live(sink, world, s, lens(from, w, h), more)
-      const shot = painter.draw(world, s, from, sink, hero, { ...look, calm: look.calm ?? calm.matches })
+      const shot = painter.draw(world, s, from, sink, hero, { calm: calm.matches, ...(typeof look === 'function' ? look(s) : look) })
       if (shot) show({ s, shot })
       return shot
     }

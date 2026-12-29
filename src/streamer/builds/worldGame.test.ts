@@ -42,7 +42,7 @@ function testing(): GameState {
   return s
 }
 
-it('a goal stamps what stayed whole, counts as a round, and the next round is another one', () => {
+it('a goal stamps what stayed whole, counts as a round, and the next round is another one, with what the game remembers', () => {
   const s = testing()
   const input = playtestInput(s, s.build.playtest!)
   const drive = playOn(createWorldTest(cfg, input, g))
@@ -52,6 +52,7 @@ it('a goal stamps what stayed whole, counts as a round, and the next round is an
   expect(s.build.lastTest!.stamped.length).toBeGreaterThan(0)
   dispatch(s, { type: 'build/playtest' })
   const next = createWorldTest(cfg, playtestInput(s, s.build.playtest!), g)
+  expect((next.world.game as { best: number }).best).toBeGreaterThan(5)
   expect(playtestReport(playOn(next)).progress.need).toBe(4)
 })
 

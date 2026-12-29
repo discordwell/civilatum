@@ -23,6 +23,8 @@ export const map: MapDef = {
 }
 
 export interface Rules {
+  /** Seconds of the quickest round so far. */
+  best: number | null
   cones: { at: V3; hit: boolean }[]
   pad: V3
   sec: number
@@ -45,14 +47,14 @@ export const game: Game<Rules> = {
   ride: 'wheel',
   style: 'toy',
   linger: 3,
-  begin(s, _w, level) {
+  begin(s, _w, level, kept) {
     const n = 3 + level
     const turn = (s.seed % 628) / 100
     const cones = Array.from({ length: n }, (_, i) => {
       const a = turn + (i / n) * 2 * Math.PI
       return { at: [Math.cos(a) * 24, 0, Math.sin(a) * 24] as V3, hit: false }
     })
-    return { cones, pad: [0, 0, 0], sec: 0, done: false }
+    return { cones, pad: [0, 0, 0], sec: 0, done: false, best: (kept as number | undefined) ?? null }
   },
   step(r, s) {
     if (r.done) return
@@ -63,8 +65,12 @@ export const game: Game<Rules> = {
       c.hit = true
       s.moments.push({ tick: s.tick, kind: 'cone', weight: 3, at: c.at, power: 1 })
     }
-    if (r.cones.every((c) => c.hit) && !shuffled(r, s.bugs) && near(r.pad, at) < 3) r.done = true
+    if (r.cones.every((c) => c.hit) && !shuffled(r, s.bugs) && near(r.pad, at) < 3) {
+      r.done = true
+      r.best = Math.min(r.best ?? Infinity, r.sec)
+    }
   },
+  keep: (r) => r.best ?? undefined,
   draw(r, sink, s) {
     for (const c of r.cones) cone(sink, turned(c.at, 0, 0, c.hit ? 1.45 : 0), 1.6)
     if (r.cones.every((c) => c.hit)) greenPad(sink, turned([r.pad[0], 0.05 + 0.1 * Math.sin(s.tick / 12), r.pad[2]], 0))

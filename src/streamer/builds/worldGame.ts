@@ -18,6 +18,9 @@ export interface Loaded {
 
 /** Moments a playtest keeps: a person's has no end, and is saved every two seconds. */
 const KEPT = 120
+/** How often a game is asked what it wants to have again, and the most it may say, as JSON. */
+const MEMORY_TICKS = 60
+const MEMORY_MOST = 1024
 /** The autopilot looks at a title this long, and presses something. */
 const TITLE_SEC = 3
 
@@ -30,12 +33,14 @@ export const blank = (cfg: BuildConfig, input: PlaytestInput): Omit<WorldTest, '
   falling: null,
   been: [],
   forgot: 0,
+  memory: JSON.stringify(input.memory) ?? '',
 })
 
 export function createWorldTest(cfg: BuildConfig, input: PlaytestInput, { game, w, create }: Loaded): WorldTest {
   const test = blank(cfg, input)
   const world = create(w, { seed: input.seed, bugs: test.bugs, ride: game.ride, at: input.at ?? undefined, found: input.hats })
-  world.game = game.begin(world, w, input.level ?? 0)
+  if (input.names) world.names = [...input.names]
+  world.game = game.begin(world, w, input.level ?? 0, input.memory)
   return { ...test, world }
 }
 
@@ -58,13 +63,14 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   const last = world.moments.at(-1)
   // A title or a pause stops the playtest's clock and nothing else: what is broken in them can be reported.
   if (game.holds?.(world.game, world)) s.driveStart += DT
-  else step(w, world, input)
+  else step(w, world, game.input?.(world.game, world, w, input) ?? input)
   game.step(world.game, world, w, input)
   for (let i = last ? world.moments.lastIndexOf(last) + 1 : 0; i < world.moments.length; i++) tell(s, world.moments[i]!, w)
   watchFall(s)
   for (const b of game.showing(world.game, world, w)) if (s.bugs.includes(b as BugId)) glimpse(s, b as BugId)
   const { done, ...progress } = game.goal(world.game, world)
   s.progress = progress
+  if (s.tick % MEMORY_TICKS === 0 || (done && !s.goalReached)) remember(s, game.keep?.(world.game, world))
   if (done && !s.goalReached) {
     reachGoal(s)
     // The goal is the end of it. A few seconds there, to enjoy it and to report what is still on screen.
@@ -74,6 +80,14 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   if (s.closing) {
     if (s.tick >= s.closing.tick) end(s, s.closing.why)
   } else if (capped && driveTime(s) >= configOf(s).seconds) end(s, 'time')
+}
+
+/** What the game wants to have again goes to the run as it changes, so that no end of a playtest can lose it. */
+function remember(s: WorldTest, memory: unknown): void {
+  const now = JSON.stringify(memory) ?? ''
+  if (now === s.memory || now.length > MEMORY_MOST) return
+  s.memory = now
+  moment(s, { kind: 'memory', t: s.t, memory, weight: 0 })
 }
 
 /** Tell the stream what the game says happened. What is only to be heard (weight 1) is the game's own. */
