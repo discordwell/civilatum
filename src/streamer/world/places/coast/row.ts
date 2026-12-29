@@ -68,10 +68,12 @@ export const newRow = (): Row => ({ time: 1, runs: [], tock: 0, up: 0 })
 
 const PACE = { front: 7.2, pull: 0.25, lead: 8, slow: 3.5, fast: 7.8, alone: 30, /** Up the pier it runs away from him, to be there first. */ rush: 34, rushed: 17 }
 /** Degrees it comes to lie at, and how long it takes to get there: seconds for one of a metre. */
-const FLAT = (76 * Math.PI) / 180
+const FLAT = (67 * Math.PI) / 180
+/** Its head comes up again when it lies there: they look where they looked before. */
+const HEAD = (50 * Math.PI) / 180
 const FALLS = 0.3
 /** So many are remembered one by one. */
-const FRESH = 12
+const FRESH = 20
 const RISES = 4
 
 const stepOf = (p: readonly Post[]): number => (p[MANY - 1]!.s - p[0]!.s) / (MANY - 1)
@@ -144,19 +146,20 @@ function stand(r: Row, p: readonly Post[], s: State): void {
 export const down = (r: Row, i: number): boolean => r.runs.some((run) => i >= run.from && i <= run.at)
 const fallsIn = (size: number): number => FALLS * Math.sqrt(size * TALL)
 
-/** How far over bird `i` is, in radians, and how much of its height it has got back (1, but while it stands up). */
-export function poseOf(r: Row, i: number, size: number, tick: number): { tip: number; tall: number } {
+/** How far over bird `i` is, in radians, how far its head has come up again, and how much of its height it has got back (1, but while it stands up). */
+export function poseOf(r: Row, i: number, size: number, tick: number): { tip: number; nod: number; tall: number } {
   if (r.up) {
     const t = (tick - r.up) / 60 - (i / MANY) * RISES
-    if (t >= 0) return { tip: 0, tall: t > 0.4 ? 1 : 1 - Math.cos(t * 22) * Math.exp(-t * 9) }
+    if (t >= 0) return { tip: 0, nod: 0, tall: t > 0.4 ? 1 : 1 - Math.cos(t * 22) * Math.exp(-t * 9) }
   }
   const run = r.runs.find((q) => i >= q.from && i <= q.at)
-  if (!run) return { tip: 0, tall: 1 }
+  if (!run) return { tip: 0, nod: 0, tall: 1 }
   const began = run.began[run.began.length - 1 - (Math.floor(run.at) - i)]
-  if (began === undefined) return { tip: FLAT, tall: 1 }
+  if (began === undefined) return { tip: FLAT, nod: HEAD, tall: 1 }
   const u = (tick - began) / 60 / fallsIn(size)
-  if (u < 1) return { tip: FLAT * u * u * (0.35 + 0.65 * u), tall: 1 }
+  // It throws its head back as it goes over.
+  if (u < 1) return { tip: FLAT * u * u * (0.35 + 0.65 * u), nod: 0.35 * Math.sin(u * Math.PI), tall: 1 }
   const t = u - 1
-  // It bounces twice, less each time.
-  return { tip: FLAT - Math.abs(Math.sin(t * 4.2)) * 0.2 * Math.exp(-t * 2.6), tall: 1 }
+  // It bounces twice, less each time, and the head goes down on the sand and up again.
+  return { tip: FLAT - Math.abs(Math.sin(t * 4.2)) * 0.2 * Math.exp(-t * 2.6), nod: HEAD * (1 - Math.cos(t * 7) * Math.exp(-t * 1.9)), tall: 1 }
 }

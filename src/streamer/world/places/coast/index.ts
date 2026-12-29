@@ -11,7 +11,7 @@ import { VIEWS } from './views'
 /** flamingos (made by ai): a beach that somebody asked an AI to make nice. */
 export const coast: Place = {
   id: 'coast', file: 'flamingos (made by ai)', x: 0, z: -262, rx: 100, rz: 84, land, paint,
-  light: { top: [0.26, 0.74, 0.96], low: [1, 0.9, 0.86], glow: [1.1, 1.03, 0.9], shade: [0.56, 0.62, 0.92], haze: [120, 620], clouds: 0.5, rain: 0 },
+  light: { top: [0.26, 0.74, 0.96], low: [0.93, 0.95, 0.95], glow: [1.1, 1.04, 0.95], shade: [0.76, 0.64, 0.86], haze: [120, 620], clouds: 0.5, rain: 0 },
   build(site) {
     boards(site)
     pier(site)

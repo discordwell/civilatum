@@ -11,7 +11,7 @@ export const FLOCK = 'coast.flock'
 const LOOKS = 300, TURNS = 7
 
 /** One that stands somewhere: `tip` radians over to the front, and `tall` how much of its height is there. */
-export interface Bird { at: V3; yaw: number; size: number; tip?: number; roll?: number; tall?: number; /** It never looks anywhere else. */ stiff?: boolean }
+export interface Bird { at: V3; yaw: number; size: number; tip?: number; roll?: number; tall?: number; /** How far its head is back up while it lies. */ nod?: number; /** It never looks anywhere else. */ stiff?: boolean }
 
 export interface Flock {
   row: Row
@@ -81,13 +81,15 @@ export function flock(posts: readonly Post[], still: readonly Bird[], more: read
     trunks.set([x, y, z, xx * w, xy * w, xz * w, yx * h, yy * h, yz * h, zx * w, zy * w, zz * w], i)
     const [ox, oy, oz] = [x + xx * w * JOINT[0] + yx * h * JOINT[1], y + xy * w * JOINT[0] + yy * h * JOINT[1], z + xz * w * JOINT[0] + yz * h * JOINT[1]]
     if (g <= 0 || b.stiff) {
-      heads.set([ox, oy, oz, xx * k, xy * k, xz * k, yx * h, yy * h, yz * h, zx * k, zy * k, zz * k], i)
+      const [cb, sb] = [Math.cos(b.nod ?? 0), Math.sin(b.nod ?? 0)]
+      heads.set([ox, oy, oz, (xx * cb + yx * sb) * k, (xy * cb + yy * sb) * k, (xz * cb + yz * sb) * k,
+        (yx * cb - xx * sb) * h, (yy * cb - xy * sb) * h, (yz * cb - xz * sb) * h, zx * k, zy * k, zz * k], i)
       return
     }
     // Upright, and towards him, wherever its body lies. Halfway there it is halfway.
     const want = Math.atan2(-(him[2] - oz), him[0] - ox)
     const turn = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * g
-    const lie = tip * (1 - Math.min(1, g))
+    const lie = (tip - (b.nod ?? 0)) * (1 - Math.min(1, g))
     const [cw, sw] = [Math.cos(yaw + turn), Math.sin(yaw + turn)]
     const far = Math.hypot(him[0] - ox, him[2] - oz)
     // Those close by look up or down at him too.
@@ -129,10 +131,10 @@ export function flock(posts: readonly Post[], still: readonly Bird[], more: read
       const g = gaze(me)
       for (let i = 0; i < MANY; i++) {
         const p = posts[i]!
-        const { tip, tall } = poseOf(me.row, i, p.size, me.tick)
+        const { tip, tall, nod } = poseOf(me.row, i, p.size, me.tick)
         // No two lie quite alike.
-        const k = tip > 1 ? Math.sin(i * 7.3) : 0
-        put({ at: p.at, yaw: p.yaw + k * 0.12, size: p.size, tip: tip + k * 0.07, tall }, me.him, g)
+        const k = tip > 0.9 ? Math.sin(i * 7.3) : 0
+        put({ at: p.at, yaw: p.yaw + k * 0.12, size: p.size, tip: tip + k * 0.07, tall, nod, roll: k * 0.1 }, me.him, g)
       }
       for (const b of still) put(b, me.him, g)
       for (const b of others) put(b, me.him, g)
