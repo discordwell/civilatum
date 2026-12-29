@@ -11,7 +11,10 @@ import { bigWinScore } from '../../gacha/bigwinSound'
 import { launchScore } from '../../launch/sound'
 import { launch } from '../../launch/timing'
 import { win as winScore } from '../../deadwatch/ending/score'
-import { DEADWATCH_LEVEL } from '../../deadwatch/sound'
+import { OFFICE_DAY, opensOn } from '../../deadwatch/days'
+import { createDeadwatch } from '../../deadwatch/engine'
+import type { DeadwatchEvent } from '../../deadwatch/engine'
+import { DEADWATCH_LEVEL, createSound } from '../../deadwatch/sound'
 import * as gacha from '../../gacha/sound'
 import * as cheese from '../../roll/listen'
 import { fixtureState } from '../../sim/fixtures'
@@ -100,7 +103,9 @@ function soloProblems(s: Stats): string[] {
 
 const gameOut = (g: Graph): Out => ({ ctx: g.ctx, dest: g.games })
 
-/** Gacha Gamblor's sounds as its window plays them, through the games bus. */
+const MIDDLE = { x: 11.5, y: 1.2, z: 6 }
+
+/** Gacha Gamblor's sounds and Deadwatch's as their windows play them, through the games bus. */
 export const GAME_SAMPLES: { name: string; sec: number; play: (o: Out, t: number) => void }[] = [
   { name: 'Gacha: coin and lever', sec: 0.6, play: (o, t) => gacha.coin(o, t, false) },
   { name: 'Gacha: a handful (x10)', sec: 0.8, play: (o, t) => gacha.coin(o, t, true) },
@@ -116,6 +121,20 @@ export const GAME_SAMPLES: { name: string; sec: number; play: (o: Out, t: number
   { name: 'Gacha: legendary', sec: 1.8, play: (o, t) => gacha.landing(o, t, 'legendary', 0) },
   { name: 'Gacha: jackpot', sec: 3.6, play: (o, t) => gacha.landing(o, t, 'jackpot', 0) },
   { name: 'Gacha: near miss', sec: 1.4, play: (o, t) => gacha.nearMiss(o, t, 0) },
+  ...(
+    [
+      ['a pistol shot', 1, [{ type: 'shot', gun: 'pistol', from: MIDDLE, hits: [] }]],
+      ["the office's flaps, the bell and the sigh", 3.4, [{ type: 'board', text: 'C47', ding: true }]],
+      ['one is hit before his turn', 1, [{ type: 'filed', id: 0, done: false, at: MIDDLE }]],
+      ['somebody jumps the queue', 1.8, [{ type: 'sly', what: 'seen' }]],
+      ['they clap', 2.4, [{ type: 'sly', what: 'caught' }]],
+      ['lunch is over', 2.6, [{ type: 'lunch' }]],
+      ['the next ones come in', 3.4, [{ type: 'cleared', round: 1 }]],
+    ] as [name: string, sec: number, events: DeadwatchEvent[]][]
+  ).map(([name, sec, events]) => ({
+    ...{ name: `Deadwatch: ${name}`, sec },
+    play: (o: Out) => createSound(() => o).play(events, createDeadwatch({ seed: 1, opens: opensOn(OFFICE_DAY) })),
+  })),
 ]
 
 /** The bed's score for `bars` bars, as live: calm off stream, or a stream at an interest and a time of day. */

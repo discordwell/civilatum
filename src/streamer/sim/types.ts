@@ -33,6 +33,7 @@ interface Systems {
   guests: Owned<'guests', import('./systems/guests/types').GuestsTypes>
   build: Owned<'build', import('./systems/build/types').BuildTypes>
   agents: Owned<'agents', import('./systems/agents/types').AgentsTypes>
+  happening: Owned<'happening', import('./systems/happening/types').HappeningTypes>
   lights: Owned<'lights', import('./systems/lights/types').LightsTypes>
   intro: Owned<'intro', import('./systems/intro/types').IntroTypes>
   stuff: Owned<'stuff', import('./systems/stuff/types').StuffTypes>

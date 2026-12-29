@@ -33,6 +33,8 @@ export interface Playtest {
   kept: FeatureId[] | null // what its goal stamped, once reached: the features none of whose bugs had shown
   moments: number // live moments the view has sent
   returned: BugId[] // bugs whose fix did not hold that showed again: "IT'S BACK"
+  marks?: number // on the island: how often he has got somewhere in it
+  passed?: { feature: FeatureId; at: number }[] // and what that has tested, at which second of the day
 }
 
 /** Why a filed playtest ended: its drive's own end reason, or the stream ending under it ('stream'). */

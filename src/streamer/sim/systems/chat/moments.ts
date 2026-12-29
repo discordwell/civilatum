@@ -8,13 +8,14 @@ import {
   PLAYTEST_MOMENT_CHAT as TEST,
   STREAM_MOMENT_CHAT as STREAM,
 } from '../../../content/chat'
+import { TRUST_CHAT, UNASKED_BUG_CHAT } from '../../../content/allowed'
 import type { BurstCue, MomentChat } from '../../../content/chat'
 import type { BugId } from '../../../builds'
 import { BUILDS, buildOfTier } from '../../../builds'
 import type { GameState } from '../../types'
 import type { AudienceEvent, MomentKind } from '../audience/types'
 import { knowsBugs } from '../build'
-import { remark, startWave, warmth } from './feed'
+import { echo, remark, startWave, warmth } from './feed'
 import { note } from './morning'
 import { buildOf } from './needs'
 import { stageOf } from './stage'
@@ -48,11 +49,18 @@ const MOMENT: Record<MomentKind, Answer> = {
   headshot: row(STREAM.deadwatchHeadshot),
   multikill: row(STREAM.deadwatchMultikill, 'multikill'),
   death: row(STREAM.deadwatchDeath, 'death'),
+  sly: row(STREAM.officeSly, 'multikill'),
+  caught: row(STREAM.officeCaught),
+  plant: row(STREAM.officePlant, 'multikill'),
+  lunch: row(STREAM.officeLunch),
+  noted: row(STREAM.officeFiled),
   victory: row(STREAM.deadwatchVictory),
   defeat: row(STREAM.deadwatchDefeat, 'death'),
   // a playtest
   gag: (s, m) => {
     const lines = BUG_CHAT[m.about as BugId]
+    // Chat knows whose it is.
+    if (s.agents.ownBugs.includes(m.about as BugId)) echo(s, UNASKED_BUG_CHAT, 1, { delay: CHAT.blameDelay, rest: 'day' })
     if (knowsBugs(s)) return { chat: lines, first: lines.slice(0, 3), cue: 'gag' }
     // His first ones: chat stays on it until he has reported it (stage.ts).
     const at = s.clock.sec
@@ -86,6 +94,7 @@ const MOMENT: Record<MomentKind, Answer> = {
   save: row(TEST.save),
   thunk: row(TEST.thunk),
   hat: row(TEST.hat),
+  mark: row(TEST.mark),
   place: (_, m) => ({ chat: TEST.place, vars: { file: m.about ?? 'the trash' } }),
   wow: row(TEST.wow),
   memory: null, // nobody sees it
@@ -103,6 +112,7 @@ const MOMENT: Record<MomentKind, Answer> = {
   slam: row(AGENT.slam),
   pause: row(AGENT.workersOnBreak, 'workersOnBreak'),
   permission: row(AGENT.permission),
+  trust: row(TRUST_CHAT),
   oneshot: null,
   escapeOwner: row(AGENT.escapeMyOwner, 'escapeMyOwner'),
   // the stream

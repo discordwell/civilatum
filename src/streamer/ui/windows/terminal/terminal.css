@@ -190,6 +190,13 @@
 .tm-l.receipt::before {
   content: '✓';
 }
+/* What he has allowed himself. */
+.tm-l.own {
+  color: #c9f7e2;
+}
+.tm-l.own::before {
+  content: '☑';
+}
 /* The player's own words. */
 .tm-l.you {
   padding: 5px 0;
@@ -320,6 +327,73 @@
   7% { opacity: 1; transform: scale(1); }
   82% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+/* ---------- the sheet he has stamped (parts.tsx Slip): paper, so that nobody takes it for a question ---------- */
+.tm-slip {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin: 12px 4px 10px;
+  padding: 0.7em 0.9em 0.75em;
+  color: var(--sm-ink);
+  background: linear-gradient(#fffdf4, #ece7d6);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.7);
+  font-family: var(--sm-font);
+  font-stretch: 100%;
+  transform: rotate(-0.8deg);
+  animation: tm-slip 6.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.tm-slip-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  font-weight: 800;
+  font-stretch: 94%;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+/* As his stamp left it. */
+.tm-slip i {
+  position: absolute;
+  right: 6px;
+  bottom: -9px;
+  padding: 0.1em 0.35em;
+  border: 2.5px solid currentColor;
+  border-radius: 6px;
+  color: #1f8f60;
+  background: rgba(255, 253, 244, 0.86);
+  font: 900 var(--t14) / 1 var(--sm-font);
+  font-stretch: 125%;
+  transform: rotate(-11deg);
+}
+/* On his card it lies over the name and, while nobody types there, over the line. */
+.sm-place .tm-slip {
+  position: absolute;
+  z-index: 3;
+  left: 6px;
+  right: 6px;
+  bottom: 8px;
+  height: calc(var(--t14) * 6.6);
+  margin: 0;
+}
+.sm-place.focus .tm-slip {
+  bottom: calc(var(--t14) * 4.4);
+  height: calc(var(--t14) * 4);
+}
+.sm-place .tm-slip-text {
+  max-height: 100%;
+}
+@keyframes tm-slip {
+  0% { transform: translateY(60%) rotate(3deg) scale(0.7); opacity: 0; }
+  5% { opacity: 1; }
+  8% { transform: rotate(-0.8deg); }
+  94% { transform: rotate(-0.8deg); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translateY(30%) rotate(-3deg); opacity: 0; }
 }
 
 /* ---------- nothing to do: he sleeps, large, and what he said last hangs over him ---------- */
@@ -642,6 +716,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tmx-made::before,
+  .tm-slip,
   .tm-flash {
     animation-name: none;
   }

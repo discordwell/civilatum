@@ -196,6 +196,22 @@ it('plays a new build from its title: with any key at the one that says so, with
   expect(plays(press('x', 'KeyX'), s), 'a key that was meant for the machine').toBe(false)
 })
 
+// Three newcomers of three pressed on the very moment a card changed under their hand, and answered what they had not read (2026-12-29).
+it('a question of Claude\'s takes no answer in the moment it comes up, and 3 only where it has the third button', () => {
+  const s = fixtureState('agents')
+  const t = s.agents.terminals.find((x) => x.job)!
+  const press = (key: string) => terminalKey({ key, code: `Digit${key}` }, s, t.id, 'mash')
+  const ask = (since: number, third: boolean): void => {
+    t.job!.pass.ask = { at: 0, command: 'x', risky: false, state: 'asking', waited: 0, since, third }
+  }
+  ask(s.clock.sec, true)
+  for (const key of '123') expect(press(key)).toEqual([])
+  ask(s.clock.sec - 1, true)
+  expect(press('3')).toContainEqual({ type: 'agents/answer', term: t.id, allow: true, always: true })
+  ask(s.clock.sec - 1, false)
+  expect(press('3')).toBeNull()
+})
+
 // Regression (a newcomer, 2026-12-29): out of a fight he said Yes to Claude; the keys stayed on the card, and he wrote "finish the" while he was eaten.
 it('gives the keys back to the game they came from once Claude has his answer', () => {
   const s = fixtureState('agents')

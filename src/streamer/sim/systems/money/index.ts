@@ -16,7 +16,7 @@ function freshReceipts(balance: number): Receipts {
     openBalance: balance,
     closeBalance: balance,
     income: { subs: 0, donations: 0, gifts: 0, payouts: 0, sponsors: 0, gacha: 0, lamp: 0 },
-    spent: { tokens: 0, gacha: 0, autoSpin: 0, scams: 0, stuff: 0 },
+    spent: { tokens: 0, gacha: 0, autoSpin: 0, scams: 0, stuff: 0, claude: 0 },
     creditUsed: 0,
     donations: 0,
     biggestDonation: 0,

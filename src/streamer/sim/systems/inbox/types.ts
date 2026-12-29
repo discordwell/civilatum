@@ -34,6 +34,7 @@ export interface Mail {
   vars: MailVars // what its placeholders say, as the numbers were when it arrived
   chose: number | null // the index of the choice taken
   typed: number // characters of its reply mashed so far
+  did?: { ids: string[]; more: number } // Claude's list of the day before: rows of content/allowed.ts, and how many it leaves out
 }
 
 interface DealBase {

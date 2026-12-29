@@ -1,4 +1,4 @@
-// The terminals on their own: `?game=streamer&only=ui-windows-terminal&fixture=agents&scene=<work|turn|ask|flash|
+// The terminals on their own: `?game=streamer&only=ui-windows-terminal&fixture=agents&scene=<work|turn|ask|own|flash|
 // broke|kickoff>`. Each scene plays the fixture's sim forward, with nobody at the keys, until what it names is on
 // screen, then holds still (`&run=1` keeps the clock going). They are drawn as on the stream and as cards of the work row;
 // the first has focus, so the keys type into it as they would on the desk.
@@ -8,6 +8,8 @@ import { dispatch, drainOutbox, step } from '../../../sim/core'
 import { TICK_SEC } from '../../../sim/types'
 import type { GameState } from '../../../sim/types'
 import { showingTurn } from '../../../sim/systems/agents'
+import { ALLOWED_BY_ID } from '../../../content/allowed'
+import { slip } from '../../../sim/systems/agents/own'
 import { suggest } from '../../../sim/systems/agents/words'
 import { installKeys } from '../../keys'
 import { Root } from '../../Root'
@@ -18,7 +20,7 @@ import { Place, Sample } from '../../desk/Sample'
 import type { TermId } from '../../../sim/systems/desk/types'
 import { TermCard } from './card'
 
-const SCENES = ['work', 'turn', 'ask', 'flash', 'broke', 'kickoff'] as const
+const SCENES = ['work', 'turn', 'ask', 'own', 'flash', 'broke', 'kickoff'] as const
 type Scene = (typeof SCENES)[number]
 
 /**
@@ -46,6 +48,15 @@ function setUp(scene: Scene): void {
       break
     case 'ask':
       playUntil(s, (x) => x.agents.terminals.some((t) => t.job?.pass.ask?.state === 'asking'), true)
+      break
+    case 'own':
+      // Nobody has to be asked: a short one, a long one and a middling one, just stamped (`&say=<id>`: this one everywhere).
+      playUntil(s, (x) => x.agents.terminals.every((t) => t.job && !t.scene), true)
+      terms.forEach((t, i) => {
+        t.trust = { at: s.clock.sec, next: 1e3 }
+        slip(s, t, ALLOWED_BY_ID[query().get('say') ?? ['tests', 'cancelled', 'pond', 'cookies'][i]!]!.says)
+      })
+      playUntil(s, (x) => x.clock.sec - x.agents.terminals[0]!.slip!.at > 0.9)
       break
     case 'flash':
       // The expert plays until it steers a wrong turn, or something else flashes: STEERED, BOOM.

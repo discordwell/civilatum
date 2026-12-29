@@ -7,7 +7,7 @@ import { PRESS, type Paused } from '../../isle/trashkeys'
 import { say, standsStill } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, World } from '../../types'
-import { climbKeys, climbOf, climbShows, gateOf, shut } from '../../places/heap/gate'
+import { climbFrom, climbKeys, climbOf, climbShows, gateOf, partOf, shut } from '../../places/heap/gate'
 import * as opening from '../../places/plate/opening'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
@@ -35,19 +35,38 @@ export interface Rules {
   paint: painting.Paint
   /** What its bugs remember. */
   odd: Odd
+  /** Where he has been in this playtest, the place in which he began first; and the parts of the climb behind him, `from` the one he began in. */
+  been?: string[]
+  parts?: { from: number; got: number }
 }
 
 /** What the next playtest gets again: where he has been, and whom he has brought where they wanted to go. */
-interface Kept { seen: string[]; brought: string[] }
-export const keep = (r: Rules, s: State): Kept => ({ seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)) })
+interface Kept { seen: string[]; brought: string[]; /** The part of the climb he is in: he goes on there. */ part?: number }
+export const keep = (r: Rules, s: State): Kept => ({ seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || !climbOf(s) ? null : { part: partOf(s) }) })
+/** How often he has got somewhere: each place he comes to in this playtest, and each part of the climb he gets behind him. */
+export const marks = (r: Rules): number => Math.max(0, (r.been?.length ?? 0) - 1) + (r.parts ? r.parts.got - r.parts.from : 0)
+/** After the engine's tick. */
+function gets(r: Rules, s: State): void {
+  const been = (r.been ??= [])
+  for (const m of s.moments) if (m.tick === s.tick && m.kind === 'place' && m.what && !been.includes(m.what)) been.push(m.what)
+  // He has begun somewhere, wherever that is.
+  if (!been.length && s.tick > 30) been.push('')
+  if (!climbOf(s)) return
+  const part = partOf(s)
+  r.parts ??= { from: part, got: part }
+  r.parts.got = Math.max(r.parts.got, part)
+}
 
 export function begin(s: State, w: World, level: number, beta: boolean, kept?: unknown): Rules {
-  const { seen = [], brought: there = [] } = (kept ?? {}) as Partial<Kept>
+  const { seen = [], brought: there = [], part = 0 } = (kept ?? {}) as Partial<Kept>
   if (beta) shut(s)
   set(s, beta ? 0 : level)
   bringAll(w, s, there)
+  // Back to where he was in the climb.
+  const climbs = !beta && part > 0
+  if (climbs) climbFrom(s, part)
   const { at } = w.map.start
-  const first = !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
+  const first = !climbs && !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0, paint: painting.unpainted(), odd: odd() }
 }
 
@@ -73,6 +92,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     return
   }
   arriving(r.seen, s)
+  gets(r, s)
   painting.step(r.paint, s, w)
   if (r.open) opening.step(r.open, s, i)
   if (r.end) {

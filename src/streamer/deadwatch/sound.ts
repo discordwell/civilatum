@@ -4,6 +4,7 @@
 import { bell, leveled, mallet, mtof, noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
 import { createScore } from './ending/score'
+import { createOfficeSound } from './officeSound'
 import { wrap } from './engine'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
 
@@ -45,6 +46,8 @@ export function createSound(shared?: () => Out | null, volume = DEADWATCH_LEVEL)
     return { pan: 0.85 * Math.sin(wrap(Math.atan2(x - p.x, -(z - p.z)) - p.yaw)), near: 1 / (1 + 0.035 * d * d) }
   }
 
+  const office = createOfficeSound(from)
+
   const groan = (o: Out, t: number, s: DeadwatchState): void => {
     const g = s.ghouls[Math.floor(dice() * s.ghouls.length)]
     if (!g) return
@@ -85,12 +88,13 @@ export function createSound(shared?: () => Out | null, volume = DEADWATCH_LEVEL)
     play(events, s) {
       const o = outNow()
       if (!o) return
-      if (s.ending) return score.play(o, s.ending)
+      if (s.ending) return score.play(o, s.ending, s.ground !== 'depot')
       const t = o.ctx.currentTime + 0.005
       if (s.t >= nextGroan || nextGroan - s.t > 5) {
         nextGroan = s.t + Math.max(0.35, 2.4 - 0.18 * s.ghouls.length) * (0.6 + 0.8 * dice())
         groan(o, t, s)
       }
+      office.play(o, t, events, s)
       for (const ev of events) {
         switch (ev.type) {
           case 'shot':

@@ -58,6 +58,7 @@ export function dayReceipt(r: Receipts, day: number, bought: readonly ReceiptLin
     ...bought,
     // A price of another version, in a run from before it.
     { label: L.stuff, amount: -(r.spent.stuff ?? 0) - bought.reduce((a, x) => a + x.amount, 0) },
+    { label: L.claude, amount: -(r.spent.claude ?? 0) },
   ]
   // The lines add up to the net: what came in and went out is every change to the balance.
   const net = r.closeBalance - r.openBalance

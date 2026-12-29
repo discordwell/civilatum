@@ -6,7 +6,7 @@ import type { CSSProperties } from 'react'
 import { BUGS, FEATURES, buildOfTier } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
 import { lineAt, stampTimes } from '../../../sim/systems/build'
-import type { TestResult } from '../../../sim/systems/build/types'
+import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 import { cue } from '../../audio/engine'
 import { faceOver, slots } from '../../desk/stream'
@@ -96,6 +96,42 @@ function shake(el: Element | null | undefined, i: number, hard = 1): void {
   const side = i % 2 ? 1 : -1
   const at = (x: number, y: number, turn: number): Keyframe => ({ transform: `translate(${x * side * hard}px, ${y * hard}px) rotate(${turn * side * hard}deg)` })
   el.animate([at(0, 0, 0), at(5, 9, 0.35), at(-4, -5, -0.25), at(3, 3, 0.12), at(-1, -1, 0), at(0, 0, 0)], { delay: FALL_MS, duration: 260 * hard, easing: 'ease-out' })
+}
+
+/** Seconds that one stays which comes down while he plays on. */
+const STAYS = 3.4
+/** He has got somewhere on the island, and that has tested something: its stamp with the count, up beside him, and he plays on. */
+export function Passing({ s, pt }: { s: GameState; pt: Playtest }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const n = pt.passed?.length ?? 0
+  const heard = useRef(n)
+  useEffect(() => {
+    if (n > heard.current) {
+      cue('stamp', { n: n - 1, v: 0 })
+      shake(ref.current?.closest('.sm-stream'), n, 0.6)
+    }
+    heard.current = n
+  }, [n])
+  const last = pt.passed?.at(-1)
+  if (!last || s.clock.sec - last.at > STAYS) return null
+  const { features } = buildOfTier(pt.tier)
+  const tested = features.filter((f) => s.build.features[f].stamped).length
+  const room = roomFor(s), size = Math.min(room.w / 11, room.h * 0.13), { name } = FEATURES[last.feature]
+  const [x, y] = [room.x + room.w - size * 3.3, room.y + size * 1.7]
+  return (
+    <div className="rb-stamps passing" ref={ref} role="status" key={n}>
+      {/* Under it, for up on the left the card says where he has got to. */}
+      <p className="rb-count" style={{ left: x, top: y + size * 1.75, fontSize: size * 0.85 }}>
+        <b>{tested}</b> of {features.length}
+      </p>
+      <div className={`rb-stamp good${name.length > 24 ? ' long' : ''}`} style={{ left: x, top: y, '--size': `${size.toFixed(1)}px`, '--turn': `${n % 2 ? 7 : -8}deg` } as CSSProperties}>
+        <div className="ink">
+          <b>{T.tested}</b>
+          <span>{name}</span>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 /** `off`: Publish has come up over the picture, and they fly off it. */

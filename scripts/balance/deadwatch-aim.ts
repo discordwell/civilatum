@@ -4,10 +4,14 @@
 // idle or autopilot. The players: a person's hands (sim/systems/deadwatch/hand.ts, careless to pro) and the ways of not
 // playing (deadwatch/bot.ts). The lever for Deadwatch's numbers: it ends with the hands' line of DEADWATCH_PERF
 // (sim/bot.ts) at the present FULL_MARKS_KPM (deadwatch/report.ts): move the constant, run this, put the line in.
-// seeds: a count (1..N) or a list (1,4,9); 8 when left out.
-//   npx tsx scripts/balance/deadwatch-aim.ts [seeds] [players]
-//   npx tsx scripts/balance/deadwatch-aim.ts 40 careless,ordinary,pro
+// seeds: a count (1..N) or a list (1,4,9); 8 when left out. day: that day's place, round and gun (deadwatch/days.ts); place:round
+// or place:round:gun for any other, such as office:1 or depot:4:shotgun.
+//   npx tsx scripts/balance/deadwatch-aim.ts [seeds] [players] [day]
+//   npx tsx scripts/balance/deadwatch-aim.ts 40 careless,ordinary,pro 8
 import { BOT_KINDS } from '../../src/streamer/deadwatch/bot'
+import { opensOn } from '../../src/streamer/deadwatch/days'
+import type { Opener } from '../../src/streamer/deadwatch/engine'
+import type { GroundId } from '../../src/streamer/deadwatch/map'
 import { FULL_MARKS_KPM } from '../../src/streamer/deadwatch/report'
 import { HAND_KINDS } from '../../src/streamer/sim/systems/deadwatch/hand'
 import { deadwatchHands, playDeadwatch } from '../../src/streamer/sim/systems/deadwatch/play'
@@ -18,8 +22,11 @@ const seedArg = process.argv[2] ?? '8'
 const seeds = seedArg.includes(',') ? seedArg.split(',').map(Number) : Array.from({ length: Number(seedArg) }, (_, i) => i + 1)
 const players = (process.argv[3]?.split(',') ?? [...HAND_KINDS, ...BOT_KINDS]) as DeadwatchPlayer[]
 
+const [ground, round, gun] = (process.argv[4] ?? '1').split(':')
+const opens: Opener = round ? { ground: ground as GroundId, round: Number(round), gun: gun === 'shotgun' ? gun : 'pistol' } : opensOn(Number(ground))
+
 const perfOf: Partial<Record<DeadwatchPlayer, number>> = {}
-console.log(`${DAY_SEC}-s day, seeds ${seeds.join(',')}, FULL_MARKS_KPM ${FULL_MARKS_KPM}`)
+console.log(`${opens.ground} from round ${opens.round}, ${opens.gun}: ${DAY_SEC}-s day, seeds ${seeds.join(',')}, FULL_MARKS_KPM ${FULL_MARKS_KPM}`)
 console.log('player           kills/min (per seed)                         hits  heads  deaths/day  perf   idle s  autopilot s')
 for (const kind of players) {
   const t = { kills: 0, shots: 0, hits: 0, headshots: 0, deaths: 0 }
@@ -29,7 +36,7 @@ for (const kind of players) {
   let idle = 0
   let autopilot = 0
   for (const seed of seeds) {
-    const h = deadwatchHands(kind, seed)
+    const h = deadwatchHands(kind, seed, opens)
     for (const a of playDeadwatch(h, DAY_SEC)) {
       if (a.type !== 'deadwatch/report') continue
       const { status } = a.report

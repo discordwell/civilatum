@@ -530,6 +530,43 @@
   }
 }
 
+/* Claude writes another title over it: his cursor has his name on it. */
+.sm-title-row:is(.quiet, .writes) {
+  font-stretch: 100%;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.sm-title-row.writes {
+  color: #fff;
+  font-size: var(--t14);
+}
+.sm-title-row.writes .sm-title-clip {
+  padding-right: 4.6em;
+}
+.sm-title-row mark {
+  color: #fff;
+  background: rgba(217, 125, 92, 0.75);
+}
+.sm-title-pen {
+  position: relative;
+  display: inline-block;
+  width: 2px;
+  height: 1.25em;
+  margin-left: 1px;
+  vertical-align: -0.25em;
+  background: #e98b66;
+}
+.sm-title-pen b {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  padding: 3px 6px 4px;
+  border-radius: 0 5px 5px 0;
+  color: #1d1210;
+  background: #e98b66;
+  font: 800 calc(var(--t12) * 0.85) / 1 var(--sm-font);
+}
+
 /* The Say box. */
 .sm-say {
   position: relative;

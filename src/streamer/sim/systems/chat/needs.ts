@@ -4,6 +4,7 @@ import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import { BUILDS, PIVOT, buildOfTier } from '../../../builds'
 import type { Tier } from '../../../builds'
+import { opensOn } from '../../../deadwatch/days'
 import { dayOne } from '../../dayOne'
 import type { GameState } from '../../types'
 import { showingTurn, startCost, ticketFor } from '../agents/jobs'
@@ -51,6 +52,8 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   },
   unready: (s) => !HOLDS.publish(s),
   bitten: (s) => s.deadwatch.last?.hurt === true,
+  depot: ({ clock }) => opensOn(clock.day).ground === 'depot',
+  office: ({ clock }) => opensOn(clock.day).ground === 'office',
   rides: (s) => !s.build.playtest?.showed.includes('mouseWalks'),
   fell: ({ chat, clock }) => chat.falls > 1 && chat.hold?.what === 'fall' && clock.sec < chat.hold.until,
 }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CRASHES } from '../../content/coding'
 import { GUESTS } from '../../content/mail'
+import { opensOn } from '../../deadwatch/days'
 import { makeEnding } from '../../deadwatch/ending/picture'
 import { BIG_WIN_SEC } from '../../gacha/bigwin'
 import { BigWinShow } from '../../gacha/BigWinShow'
@@ -27,7 +28,7 @@ const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(
 
 const GAMES: Partial<Record<PaneId, readonly string[]>> = {
   gacha: ['epic', 'rare', 'common', 'near miss', 'broke', 'legendary', 'jackpot'],
-  deadwatch: ['multikill', 'headshot', 'death'],
+  deadwatch: ['multikill', 'headshot', 'death', 'sly', 'caught', 'plant', 'lunch', 'noted'],
   roblox: [
     'tier', 'tierUp', 'firstLook', 'fire', 'slop', 'itsBack', 'gag', 'filed', 'falseReport', 'trick', 'crash', 'goal', 'nearMiss', 'emptyBaseplate',
     'fall', 'save', 'thunk', 'hat', 'place', 'wow',
@@ -91,7 +92,7 @@ function Reel({ pics }: { pics: readonly ImageBitmap[] }) {
 }
 
 /** A match's ending, as Deadwatch drew it. */
-function Match({ won, streak, now, cover }: { won: boolean; streak: number; now: () => number; cover: Box }) {
+function Match({ won, streak, day, now, cover }: { won: boolean; streak: number; day: number; now: () => number; cover: Box }) {
   const scene = useRef<HTMLCanvasElement>(null)
   const words = useRef<HTMLCanvasElement>(null)
   const live = useRef({ now, cover })
@@ -106,7 +107,7 @@ function Match({ won, streak, now, cover }: { won: boolean; streak: number; now:
         if (c.width !== Math.round(w * dpr)) c.width = Math.round(w * dpr)
         if (c.height !== Math.round(h * dpr)) c.height = Math.round(h * dpr)
       }
-      ending.draw({ won, streak, sec: live.current.now(), w, h, dpr, cover: live.current.cover })
+      ending.draw({ won, streak, ground: opensOn(day).ground, sec: live.current.now(), w, h, dpr, cover: live.current.cover })
       raf = requestAnimationFrame(frame)
     })
     return () => {
@@ -139,7 +140,7 @@ export function ClipPicture({ s }: { s: GameState }) {
   if (clip?.kind === 'victory' || clip?.kind === 'defeat')
     return (
       <div className="sm-clip match">
-        <Match won={clip.kind === 'victory'} streak={s.deadwatch.streak} now={now} cover={cover} />
+        <Match won={clip.kind === 'victory'} streak={s.deadwatch.streak} day={s.clock.day} now={now} cover={cover} />
       </div>
     )
   if (clip?.source === 'terminal' && (clip.kind === 'crash' || clip.kind === 'oneshot')) {

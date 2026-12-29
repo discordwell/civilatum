@@ -11,6 +11,12 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: on the island everything he gets to counts
+
+- **What** (`sim/systems/build/index.ts` `passes`, `Game.marks`, `places/heap/gate.ts` `PARTS`): in the beta and in 1.0 each place he comes to, and each part of the climb he gets behind him, tests one feature at once, with its stamp in the picture. What is stamped stays, however the playtest ends. The last feature of the whole game is for the button on the top. The next playtest goes on in the part of the climb he had got to. The loose car waits longer after each hit and no longer turns him round.
+- **Why**: only one little flag counted in the beta and only the button in 1.0, and nothing said so. A newcomer played 1.0 for a day and a half and had 2 of 8, and each Esc and each midnight took the climb away. With the loose car whoever only held W never left the first plate.
+- **Expect**: people stamp the beta in one or two playtests, and get to the button in two or three. The scripted players reach the goals anyway, so their runs stay as long as they were.
+
 ## 2026-12-29: there is something to buy: ten things to wear
 
 - **What**: new (`content/stuff.ts` `GOODS`, `sim/systems/stuff/tuning.ts`). From day 3 on up to three free trials a day. Prices: parrot $3,500, propeller hat 5,000, violin 6,500, gong 10,000, goldfish 8,000, horse 60,000, sign 12,000, lamp 20,000, cardboard 17,000, fog 14,000: $156,000 for all.
