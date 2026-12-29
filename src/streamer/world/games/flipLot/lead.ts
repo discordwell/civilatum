@@ -1,5 +1,5 @@
-import { unit } from '../../../deadwatch/ending/mesh'
-import { TAU } from '../../../roll/math'
+import { TAU, wrap } from '../../../roll/math'
+import { cannon } from '../../places/flips/cannon'
 import { edge, F, LOT } from '../../places/flips/plan'
 import { pinsActor, type PinsState } from '../../places/flips/pins'
 import { BIGPIN } from '../../places/flips/toys'
@@ -9,7 +9,7 @@ import { throwOut } from '../../ride/thrown'
 import type { Car, State, V3, World } from '../../types'
 import { has } from './bugs'
 import { clear, juryOf, type Jury } from './jury'
-import { heading, outward } from './out'
+import { heading } from './out'
 import { EVENING, SHOW, targetOf, type Evening } from './state'
 import { BACK } from './sun'
 import { setUp } from './toys'
@@ -17,7 +17,7 @@ import { setUp } from './toys'
 // What the jury does: beside him in the air, before him when he sits, and at the end of the evening the last three marks.
 
 /** Where the three are, what they look at, and what they hold up. */
-export function lead(r: Evening, s: State): void {
+export function lead(r: Evening, s: State, w: World): void {
   const me = juryOf(s)
   if (!me) return
   const c = s.ride as Car
@@ -37,10 +37,12 @@ export function lead(r: Evening, s: State): void {
     const t = s.tick - show.tick - SHOW.first
     // He sits; they come to him. He drives; they stay where they are.
     if (s.fall) {
-      nose(me, at, 9.4)
-      // The car comes through under them.
-      if (s.tick >= s.fall.up) me.to = [me.to[0], F + 4.6, me.to[2]]
-    } else apart(me, at)
+      // They make room for the car, and one still sees what they hold up.
+      nose(r, s, w, me, at, s.tick >= s.fall.up ? 15 : 9.4)
+    } else {
+      r.stand = null
+      apart(me, at)
+    }
     ducks.forEach((d, i) => {
       const mine = t - i * SHOW.next
       // Whoever has knocked him over gets it from where he lies.
@@ -56,17 +58,20 @@ export function lead(r: Evening, s: State): void {
   }
   down()
   // He rolls and slides already: they come to where he will sit.
-  if (s.fall && at[1] < F + 2.4 && v[1] < 3) return nose(me, at, 9.4)
+  if (s.fall && at[1] < F + 2.4 && v[1] < 3) return nose(r, s, w, me, at, 9.4)
+  r.stand = null
   // Up to the deck they do not follow him: they watch him go.
   if (r.shot) return void (me.to = [176, Math.min(at[1] - 1, F + 16), -140.4])
   const way = s.fall ? heading(s.fall) : fast > 3 ? ([v[0] / fast, 0, v[2] / fast] as const) : ([Math.cos(c.yaw), 0, -Math.sin(c.yaw)] as const)
   const right: V3 = [-way[2], 0, way[0]]
   const high = at[1] - F
   const up = r.go && (high > 3.5 || s.held)
-  if (!up && !me.brave && apart(me, at)) return
+  if (!up && apart(me, at)) return
   // Beside him in the air, a little ahead; on the ground farther off, low, out of his way.
   // From the third evening on they come to him, if that is what the third wants to see.
-  const [ahead, aside] = up ? (me.brave && !r.seen && !r.go?.n.jury ? (r.round > 1 ? [1, 0] : [7, 2.6]) : [14, 9.5]) : [20, 13]
+  // Behind the cannon, seen from where one looks at it; and not through the picture on their way there.
+  const before = (me.at[0] - at[0]) * right[0] + (me.at[2] - at[2]) * right[2] > -4
+  const [ahead, aside] = s.held === cannon.id ? (before ? [21, -7] : [7, -9]) : up ? (me.brave && !r.seen && !r.go?.n.jury ? (r.round > 1 ? [1, 0] : [7, 2.6]) : [14, 9.5]) : [20, 13]
   me.to = [at[0] + way[0] * ahead + right[0] * aside, up ? at[1] - 1.2 + Math.max(-3, Math.min(3, v[1] * 0.25)) : F + 3.2, at[2] + way[2] * ahead + right[2] * aside]
 }
 
@@ -78,15 +83,26 @@ function apart(me: Jury, at: V3): boolean {
   return true
 }
 
-/** They come to within `far` metres of a point, low down. Beside the rim they come along it, so that there is room to look at them. */
-function nose(me: Jury, at: V3, far: number): void {
-  let way = unit([LOT.x - at[0], 0, LOT.z - at[2]])
-  if (edge(at[0], at[2]) > -11) {
-    const [ox, oz] = outward(at[0], at[2])
-    way = unit([-oz * 0.9 - ox * 0.5, 0, ox * 0.9 - oz * 0.5])
-  }
-  const [x, z] = clear(at[0] + way[0] * far, at[2] + way[2] * far)
+/** They come to within `far` metres of him, low down, and stay on that side of him as long as he is there. */
+function nose(r: Evening, s: State, w: World, me: Jury, at: V3, far: number): void {
+  r.stand ??= stand(s, w, me, at)
+  const [x, z] = clear(at[0] + Math.cos(r.stand) * far, at[2] - Math.sin(r.stand) * far)
   me.to = [x, F + 1.7, z]
+}
+/** On which side: the one they are on already, if there is room for them there, and behind him for the eye; and the car lies in nobody's way. */
+function stand(s: State, w: World, me: Jury, at: V3): number {
+  const now = Math.atan2(at[2] - me.at[2], me.at[0] - at[0]), car = heart(s.ride as Car)
+  const near = (x: number, z: number) => Math.max(0, 6 - Math.hypot(x - car[0], z - car[2])) * Number(!!s.fall)
+  let best = now, least = Infinity
+  for (let i = 0; i < 16; i++) {
+    const a = now + (i / 16) * TAU, [x, z] = [Math.cos(a), -Math.sin(a)]
+    const [tx, tz] = [at[0] + x * 9.4, at[2] + z * 9.4], [cx, cz] = clear(tx, tz)
+    const eye: V3 = [at[0] - x * 5.4 - z * 3.2, at[1] + 1.6, at[2] - z * 5.4 + x * 3.2]
+    const costs = Math.abs(wrap(a - now)) + Math.hypot(cx - tx, cz - tz) * 0.5 + near(eye[0], eye[2]) * 0.6 + near(cx, cz) * 0.4
+      + (edge(eye[0], eye[2]) > -0.5 ? 1.5 : 0) + (w.solid.ray([at[0], at[1] + 1, at[2]], eye) ? 2 : 0) + (w.solid.ray([at[0], at[1] + 1.4, at[2]], [cx, F + 3, cz]) ? 1.5 : 0)
+    if (costs < least) [best, least] = [a, costs]
+  }
+  return wrap(best)
 }
 
 /** Ticks: the three marks of the evening, how long nobody says anything, and when he turns his round. */
@@ -97,7 +113,7 @@ export function verdict(r: Evening, s: State, w: World): void {
   const { ducks } = me, at = s.fall?.him.at ?? heart(s.ride as Car)
   const enough = r.total >= r.target
   if (r.phase === 'verdict') {
-    nose(me, at, 9)
+    nose(r, s, w, me, at, 9)
     const marks = [10, Math.min(10, Math.floor((10 * r.total) / r.target)), 0]
     ;[VERDICT.first, VERDICT.second, VERDICT.third].forEach((t, i) => {
       if (r.t < t) return

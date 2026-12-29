@@ -1,10 +1,11 @@
-import { atIn } from '../../../deadwatch/ending/mesh'
+import { atIn, mix3, turned } from '../../../deadwatch/ending/mesh'
 import { ease, wrap } from '../../../roll/math'
 import { aimCannon, BARREL, barrelOf, cannon, type CannonState } from '../../places/flips/cannon'
 import { BUCKETS, CANNON, CANVAS, DECK, DOWN, edge, F, LOT, PIPE, PIPE_HIGH, PIPE_LIP } from '../../places/flips/plan'
 import { box, type BoxState } from '../../places/flips/box'
 import { bucket, HOP, inBucket, moon, MOON, moveBucket, type BucketState, type MoonState } from '../../places/flips/toys'
 import { G, heart } from '../../ride/cars'
+import { quatOf } from '../../ride/loose'
 import { say } from '../../ride/moments'
 import { throwOut } from '../../ride/thrown'
 import type { Car, Input, State, V3, World } from '../../types'
@@ -46,6 +47,11 @@ function turns(r: Evening, s: State, me: CannonState): void {
   const j = juryOf(s), b = s.cast[bucket.id] as BucketState
   const to: V3 = r.wish === 'jury' && !r.seen && j ? j.at : b.shown ? [b.x, F + 2, b.z] : [CANVAS.x, F + CANVAS.high, CANVAS.z]
   Object.assign(load, { to, short: to === j?.at ? 2 : 5 })
+  // Two ears come up over the lip, and turn.
+  if (s.fall && t > 8) {
+    const at = atIn(barrelOf(me), [BARREL.long - 1 + 1.05 * ease((t - 8) / 12) + (t > 30 ? 0.05 * Math.sin(t * 0.5) : 0), 0, 0])
+    Object.assign(s.fall.him, { at, q: quatOf(turned(at, me.yaw, 0, BARREL.tilt - Math.PI / 2)) })
+  }
   if (t > 6 && t < 48) me.yaw = wrap(me.yaw + wrap(Math.atan2(-(to[2] - CANNON.z), to[0] - CANNON.x) - me.yaw) * 0.14)
 }
 
@@ -83,6 +89,21 @@ function inHisWay(r: Evening, s: State, w: World, b: BucketState): void {
   moveBucket(s, [x, z])
 }
 
+/** The car is wider than the barrel: it goes in all the same, and sticks out of its mouth from the waist on, with him in it, and trembles. Shot, it is long and
+ * thin first, and then itself again. */
+const FITS: V3 = [0.86, 0.68, 0.68], LONG: V3 = [1.7, 0.6, 0.6], SPRINGS = 30
+function squeeze(me: CannonState, s: State, c: Car): void {
+  const t = me.load?.who === 'car' ? s.tick - me.load.tick : -1, shot = s.tick - me.fired
+  if (t >= 0) {
+    const f = barrelOf(me), u = ease((t - 6) / 22), k = ease(t / 9), shakes = t > 44 ? Math.sin(t * 2.1) * 0.05 : 0
+    if (t > 6) c.at = atIn(f, [2 + (BARREL.long - 1.1) * u + shakes, -1.15, 0])
+    Object.assign(c, { yaw: me.yaw, pitch: BARREL.tilt * ease(t / 9), roll: 0, v: 0, side: 0, vy: 0, squash: mix3([1, 1, 1], FITS, k) })
+  } else if (c.squash) {
+    const k = Math.exp(-shot / 7) * Math.cos(shot * 0.42)
+    c.squash = shot < SPRINGS && shot >= 0 ? mix3([1, 1, 1], LONG, k) : undefined
+  }
+}
+
 /** Whoever drives at its door need not aim: it draws him in. And he need not steer to come down on the deck. */
 export function byCannon(r: Evening, s: State): void {
   const c = s.ride as Car
@@ -95,11 +116,7 @@ export function byCannon(r: Evening, s: State): void {
     Object.assign(me.load, { who: 'him', from: s.fall!.him.at })
   }
   if (me.load?.who === 'him') turns(r, s, me)
-  // Stuck in it to its waist, and it trembles.
-  if (me.load?.who === 'car' && s.tick - me.load.tick > 12) {
-    const f = barrelOf(me), t = s.tick - me.load.tick, u = ease((t - 12) / 12)
-    Object.assign(c, { at: atIn(f, [3 + (BARREL.long - 4.4) * u + (t > 44 ? Math.sin(t * 2.1) * 0.05 : 0), -0.9, 0]), yaw: me.yaw, pitch: BARREL.tilt, roll: 0, v: 0, side: 0, vy: 0 })
-  }
+  squeeze(me, s, c)
   if (s.moments.some((m) => m.tick === s.tick && m.kind === 'bang') && !s.fall) r.shot = s.tick
   if (s.fall || s.rail) return void (r.shot = 0)
   if (r.shot) {

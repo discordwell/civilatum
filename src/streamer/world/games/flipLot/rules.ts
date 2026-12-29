@@ -1,4 +1,5 @@
 import type { Game } from '../../types'
+import { drawHim, drawInside } from './barrel'
 import { bot } from './bot'
 import { begin, keep, keys, press, step } from './evening'
 import { showing } from './bugs'
@@ -26,10 +27,12 @@ export const rules: Game<Evening> = {
   eye,
   look: (r) => light(r, EVENING.long),
   hear: (r, s) => ({ band: 'surf', hush: hushed(r, s) }),
-  draw(r, sink, s, w) {
+  draw(r, sink, s, w, shot) {
     drawLetters(r.letters, sink, r.level)
     drawMark(sink, s, w)
     drawBelt(sink, r, s)
+    drawInside(sink, w, s, shot)
   },
+  hero: (_r, sink, s, w, shot) => drawHim(sink, w, s, shot),
   showing,
 }

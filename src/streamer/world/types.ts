@@ -541,6 +541,8 @@ export interface Fall {
   shot?: { from: V3; to: V3; time: number; aside: [number, number] }
   /** He could not get to it, and it came to him. */
   came?: boolean
+  /** Where one looks at him from while he sits there: the car that fetches him goes round it, and not through it. Written by a game with an eye of its own, read by ride/thrown.ts. */
+  eye?: V3
   /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */

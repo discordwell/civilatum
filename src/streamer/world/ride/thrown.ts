@@ -1,6 +1,6 @@
 import { add, atIn, cross, dot, len, mul, sub, turned, type Frame } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, TAU, wrap } from '../../roll/math'
-import type { Car, Input, State, V3, World } from '../types'
+import type { Car, Fall, Input, State, V3, World } from '../types'
 import type { Near } from './bodies'
 import { DT, move, type Knock, type Road } from './carbody'
 import { roadOf } from './car'
@@ -25,7 +25,7 @@ const HIM = {
   hill: { up: 5.5, holds: 1.7 },
   /** Water throws him back as a stone, and brakes him so much, m/s²; so much of him is in it. */
   wet: { bounce: 0.4, slides: 9, deep: 0.45 },
-  /** Ticks he sits there, and the longest he flies. */
+  /** Ticks he sits there, and the longest he rolls about. */
   sits: 26, most: 60 * 6,
 }
 
@@ -99,7 +99,9 @@ function fly(w: World, s: State, near: readonly Near[]) {
   him.q = spun(him.q, him.w, DT)
   const under = w.solid.under(at[0], at[1], at[2])
   const lost = at[1] < -40 || (w.map.sea !== null && at[1] < w.map.sea - 1.5)
-  if ((on && fast < 1.6) || s.tick - fall.tick > HIM.most || lost) {
+  // Whoever still rolls after that long is stopped, and not who is still up in the air.
+  const age = s.tick - fall.tick, long = age > HIM.most && (age > 4 * HIM.most || !under || at[1] - under.y < 2 * HIM.r)
+  if ((on && fast < 1.6) || long || lost) {
     if (lost) him.at = add(s.safe.at, [0, HIM.r, 0])
     else if (under && !fall.wet) him.at = [at[0], under.y + HIM.r, at[2]]
     him.v = [0, 0, 0]
@@ -136,30 +138,49 @@ function fits(c: Car, f: Frame, road: Road): boolean {
   })
 }
 
+/** The way it takes: a bow from where it is, towards the point beside him if it has to go round something, to him. */
+const along = (b: Car['bug'], u: number): [number, number] => {
+  const [p, q, r] = [(1 - u) ** 2, 2 * u * (1 - u), u * u]
+  return [b.x * p + b.bx * q + b.tx * r, b.z * p + b.bz * q + b.tz * r]
+}
+/** If it stands on the side one looks from: a point beside him, so far that it comes into the picture from there. Null: straight on. */
+const BESIDE = 18
+function roundEye(c: Car, { eye, him }: Fall): V3 | null {
+  if (!eye) return null
+  const [dx, dz] = [him.at[0] - eye[0], him.at[2] - eye[2]], l = Math.hypot(dx, dz) || 1
+  const [ax, az] = [c.at[0] - him.at[0], c.at[2] - him.at[2]], ahead = (ax * dx + az * dz) / l, side = (az * dx - ax * dz) / l
+  // Before one's eyes there is nothing to go round.
+  if (ahead > -0.4 * Math.abs(side)) return null
+  const k = (side < 0 ? -1 : 1) * Math.min(BESIDE, 6 + Math.hypot(ax, az) * 0.5) / l
+  return [him.at[0] - dz * k, him.at[1], him.at[2] + dx * k]
+}
+
 function fetch(w: World, s: State, c: Car, road: Road) {
   const fall = s.fall!, { him } = fall
   const b = c.bug
   if (fall.on === LATER) {
     // Once: from where, how it goes there, how long that takes, and whether it has to jump over something.
-    const way = Math.hypot(him.at[0] - c.at[0], him.at[2] - c.at[2]) > 3 ? Math.atan2(-(him.at[2] - c.at[2]), him.at[0] - c.at[0]) : c.yaw
+    const by = roundEye(c, fall), from = by ?? c.at
+    const way = Math.hypot(him.at[0] - from[0], him.at[2] - from[2]) > 3 ? Math.atan2(-(him.at[2] - from[2]), him.at[0] - from[0]) : c.yaw
     const to = berth(c, him.at, way, road), d = Math.hypot(to[0] - c.at[0], to[2] - c.at[2])
     const hops = clamp(Math.ceil(d / BOUND.speed / BOUND.time), 2, 4)
     // The arc that clears whatever stands on the way; 0 where nothing does, and then it bounds along the ground.
     let arc = 0
+    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], bx: by?.[0] ?? (c.at[0] + to[0]) / 2, bz: by?.[2] ?? (c.at[2] + to[2]) / 2, tx: to[0], ty: to[1], tz: to[2] })
     const n = Math.max(4, Math.ceil(d / 0.6))
     for (let i = 1; i < n; i++) {
-      const u = i / n, line = mix(c.at[1], to[1], u)
-      const g = w.solid.under(mix(c.at[0], to[0], u), line + 40, mix(c.at[2], to[2], u))
+      const u = i / n, line = mix(c.at[1], to[1], u), [x, z] = along(b, u)
+      const g = w.solid.under(x, line + 40, z)
       if (g && g.y > line + 0.9) arc = Math.max(arc, (g.y - line + 1.2) / (4 * u * (1 - u)))
     }
     // Where he lies now: at the last hop he comes up to meet it, and it must not go up after him.
-    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], tx: to[0], ty: to[1], tz: to[2], yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, BOUND.jumps), to: way })
+    Object.assign(b, { yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, BOUND.jumps), to: way })
     fall.on = s.tick + Math.round((arc ? clamp(Math.max(d / 42, Math.sqrt(b.arc) * 0.24), 0.7, 1.1) : hops * BOUND.time) * 60)
   }
   const whole = fall.on - fall.up
   const t = clamp((s.tick - fall.up) / whole)
   const u = ease(t) * 0.5 + t * 0.5
-  const x = mix(b.x, b.tx, u), z = mix(b.z, b.tz, u)
+  const [x, z] = along(b, u), [x1, z1] = along(b, u + 0.02)
   const low = mix(b.y, b.ty, u)
   const hop = (t * b.hops) % 1
   const arc = 4 * hop * (1 - hop)
@@ -169,7 +190,9 @@ function fetch(w: World, s: State, c: Car, road: Road) {
   const most = b.arc ? Infinity : Math.max(BOUND.drops, Math.abs(want - was[1]) / Math.max(1, fall.on - s.tick + 1))
   const y = was[1] + clamp(want - was[1], -most, most)
   c.at = [x, y, z]
-  c.yaw = wrap(b.yaw + wrap(b.to - b.yaw) * ease(t * 3))
+  // Its nose goes ahead, and at the end the way it shall stand.
+  const ahead = u < 0.96 && Math.hypot(x1 - x, z1 - z) > 0.01 ? Math.atan2(z - z1, x1 - x) : b.to
+  c.yaw = wrap(c.yaw + wrap(ahead - c.yaw) * (t < 1 ? 0.25 : 1))
   c.pitch = (0.5 - hop) * 0.6 * (t < 1 ? 1 : 0)
   c.roll = 0
   c.vy = (c.at[1] - was[1]) / DT
@@ -184,7 +207,7 @@ function fetch(w: World, s: State, c: Car, road: Road) {
   Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0,
     // Whoever holds W wants to drive on, and not to flip.
     held: [Math.sign(s.input.drive) * 99, Math.sign(s.input.lean) * 99] })
-  for (const k of ['x', 'y', 'z', 'tx', 'ty', 'tz', 'yaw', 'to', 'hops', 'arc']) delete b[k]
+  for (const k of ['x', 'y', 'z', 'bx', 'bz', 'tx', 'ty', 'tz', 'yaw', 'to', 'hops', 'arc']) delete b[k]
   s.fall = null
   say(s, 'fetched', 2, c.at)
 }

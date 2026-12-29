@@ -1,4 +1,4 @@
-import { wrap } from '../../../roll/math'
+import { clamp, wrap } from '../../../roll/math'
 import { turnRide } from '../../places/flips/back'
 import { box, type BoxState } from '../../places/flips/box'
 import { CANVAS, DOWN, edge, F, LOT, RAMP } from '../../places/flips/plan'
@@ -11,10 +11,11 @@ import type { Car, Input, State, V3, World } from '../../types'
 import { pressed, touchDown } from './boing'
 import * as go from './go'
 import { landing, has, oddities, twisted } from './bugs'
+import { juryEye } from './eyes'
 import { lead, sink, verdict } from './lead'
 import { letters, shoot, stepLetters } from './letters'
 import { flying, getOut, heading, pushes } from './out'
-import { EVENING, targetOf, type Evening } from './state'
+import { EVENING, NAMED, targetOf, type Evening } from './state'
 import { byCannon, follow, setUp, TOP } from './toys'
 import { onward, started, watch } from './watch'
 import { WISHES } from './wish'
@@ -32,7 +33,7 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   const kept = was && typeof was === 'object' ? (was as Kept) : null
   const r: Evening = {
     level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
-    press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, scoop: 0, letters: letters(), near: 0, out: 0, look: 0,
+    press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, scoop: 0, letters: letters(), stand: null, near: 0, out: 0, look: 0,
     turn: null, shot: 0, sat: 0, hangs: { x: 0, y: 0, z: 0, t: 0 }, seat: null, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
@@ -60,6 +61,14 @@ function wake(r: Evening, s: State): void {
   shoot(r.letters)
   ;(s.ride as Car).v = has(s, 'reverseOnly') ? -4 : 4
   say(s, 'title', 2, s.ride.at)
+}
+
+/** One does not write on what is written on: as long as the name of a go is in the picture the board has its blind down, and then one sees what is new on it. */
+function blind(r: Evening, s: State): void {
+  const b = s.cast[bestBoard.id] as BoardState
+  const down = r.phase === 'play' && ((!!r.go && go.counts(r.go)) || (!!r.last && s.tick - r.last.tick < NAMED))
+  if (!down && b.shut === 1 && r.last && b.lit >= r.last.tick) b.lit = s.tick
+  b.shut = clamp((b.shut ?? 0) + (down ? 1 / 12 : -1 / 16))
 }
 
 /** Before the engine's tick: what his keys mean, and whether the floor takes the car. */
@@ -118,7 +127,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   if (r.phase === 'title') {
     // Whoever has held W since before there was a title has pressed something.
     if (pushes(key)) wake(r, s)
-    return lead(r, s)
+    return lead(r, s, w)
   }
   const c = s.ride as Car
   if (r.press) {
@@ -129,6 +138,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
     }
   }
   if (!s.fall && !s.held) arrows(c)
+  blind(r, s)
   follow(r, s, w, key)
   byCannon(r, s)
   round(r, s, w, c)
@@ -141,7 +151,8 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
     if (!r.left && !r.go && !r.show && !s.fall) Object.assign(r, { phase: 'verdict', t: 0 })
   } else verdict(r, s, w)
   if (r.sinks.length) sink(r, s)
-  lead(r, s)
+  lead(r, s, w)
+  if (s.fall && s.fall.still <= s.tick && s.tick <= s.fall.up) s.fall.eye = juryEye(w, s)?.at
   const looks = r.phase === 'verdict' ? r.t > 10 : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
   r.near += Math.max(-1 / 26, Math.min(1 / 30, Number(looks) - r.near))
   const alone = flying(s)

@@ -2,7 +2,7 @@ import type { FC } from 'react'
 import { clamp } from '../../../roll/math'
 import type { Shot, State, World } from '../../types'
 import { has } from './bugs'
-import { EVENING, SHOW, type Evening } from './state'
+import { EVENING, NAMED, SHOW, type Evening } from './state'
 import * as go from './go'
 import { Hints } from './hints'
 import { DRAWN, type Wish } from './wish'
@@ -10,14 +10,14 @@ import './over.css'
 
 // What lies over the picture: the name of the go, which gets longer; what the jury wants; and the sun, which is the clock.
 
-/** The words that still fit: the oldest leave on the left. */
-const ROOM = 46
-function sentence(words: readonly string[]): { cut: boolean; words: string[] } {
+/** The words that still fit, by how wide the picture is for its height: the oldest leave on the left. */
+const roomIn = ({ w, h }: Shot): number => (w / h < 1.25 ? 34 : 46)
+function sentence(words: readonly string[], room: number): { cut: boolean; words: string[] } {
   const out: string[] = []
   let long = 0
   for (const w of [...words].reverse()) {
     long += w.length + 2
-    if (out.length && long > ROOM) break
+    if (out.length && long > room) break
     out.unshift(w)
   }
   return { cut: out.length < words.length, words: out }
@@ -35,8 +35,8 @@ const PEN = 99
 /** A number that goes up quickly. */
 const near = (n: number): string => Math.round(n).toLocaleString('en-US')
 
-const Name: FC<{ words: readonly string[]; times: number; points: number; said: number; age: number; done: boolean; marks?: readonly (number | null)[] }> = ({ words, times, points, said, age, done, marks }) => {
-  const s = sentence(words)
+const Name: FC<{ words: readonly string[]; times: number; points: number; said: number; age: number; done: boolean; room: number; marks?: readonly (number | null)[] }> = ({ words, times, points, said, age, done, room, marks }) => {
+  const s = sentence(words, room)
   return <div className="flip-name" data-done={done || undefined}>
     <p>{s.cut && <span>… </span>}{s.words.map((w, i) => {
       const last = i === s.words.length - 1
@@ -63,7 +63,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
     </div>
   }
   const g = r.go && go.counts(r.go) ? r.go : null
-  const last = r.last && s.tick - r.last.tick < 200 ? r.last : null
+  const last = r.last && s.tick - r.last.tick < NAMED ? r.last : null
   const since = last ? s.tick - last.tick - SHOW.first : 0
   const share = r.left / (EVENING.long * 60)
   const sec = Math.ceil(r.left / 60)
@@ -85,8 +85,8 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
         <div><Drawing wish={r.wish} />{r.seen && <svg className="flip-tick" viewBox="0 0 10 10" aria-hidden><polyline points="1.5,5.5 4,8.4 8.8,1.4" /></svg>}</div>
       </div>
     </div>}
-    {play && g && <Name words={g.words.map((w) => (kick ? 'KICKFLIP' : w.text))} times={go.times(g)} points={go.points(g) * minus} said={g.said} age={s.tick - g.said} done={false} />}
-    {play && !g && last && <Name words={last.name.split(', ')} times={last.times} points={last.points * minus} said={last.tick} age={s.tick - last.tick} done
+    {play && g && <Name words={g.words.map((w) => (kick ? 'KICKFLIP' : w.text))} times={go.times(g)} points={go.points(g) * minus} said={g.said} age={s.tick - g.said} done={false} room={roomIn(shot)} />}
+    {play && !g && last && <Name words={last.name.split(', ')} times={last.times} points={last.points * minus} said={last.tick} age={s.tick - last.tick} done room={roomIn(shot)}
       marks={r.near > 0.2 ? undefined : [0, 1, 2].map((i) => (since >= i * SHOW.next ? (i === 0 ? 10 : i === 1 ? Math.min(10, Math.floor(last.points / EVENING.mark)) * minus : last.got ? (r.wish === 'jury' ? 10 : PEN) : 0) : null))} />}
   </div>
 }
