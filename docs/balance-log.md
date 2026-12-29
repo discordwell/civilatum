@@ -11,6 +11,17 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-28: Big Cheese, short of the wagon he falls at once
+
+- **What**: who is too low for the canvas over the river falls as soon as his wheel is against the wagon and it is too late to jump (`stuck` in
+  `roll/engine.ts`), 0.3 s sooner. Before, the wheel sank 1.7 m down between the boards and the wagon first. The wagon is drawn 0.9 m further on
+  (`HEM` in `roll/course.ts`); where a wheel finds hold on it has not changed.
+- **Why**: a check: the cheese stood in the front of the wagon for a third of a second and came up through the canvas, in one climb of ten.
+- **Expect**: nothing but the picture. The same people fall there as often as before.
+- **Measured** (`roll.check.ts`, 120 seeds, median and falls, before and after): beginner beta 49 s and 1.9, full 80 s and 4.3, both the same; average
+  43 s and 0.6, 64 s and 1.1, both the same; a beginner who looks away 65 s and 4.1 (4.0), full 105 s and 7.4 (107 s and 7.8).
+- **What happened**:
+
 ## 2026-12-28: Big Cheese, nobody stays at a gap
 
 - **What**: at a gap he has fallen into before, Space held on over the lip lets go by itself (`last` in `roll/engine.ts`); from the third try on the
