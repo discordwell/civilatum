@@ -447,6 +447,8 @@ export interface Wheel {
   stuck: number
   rub?: readonly [x: number, z: number]
   won?: number
+  /** W or S as it was a tick ago: whoever goes back and forth by himself is not stuck. */
+  drove?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
@@ -678,6 +680,8 @@ export interface Look {
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
   front?: { x: number; way: 1 | -1; /** Metres it stays a grey plan (default 45), and over how many its squares drop out (20). */ grey?: number; drops?: number } | null
+  /** Headlights: from where, along which level way, how many metres far. Written by games/lastExit, read by draw/. */
+  beam?: { at: V3; way: readonly [x: number, z: number]; reach: number } | null
 }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
 export interface Eye {

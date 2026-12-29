@@ -61,10 +61,11 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   // He pushes and pushes and gets nowhere, or up and back down on one spot: safe.ts takes him out of there.
   const far = r.rub ? Math.hypot(r.at[0] - r.rub[0], r.at[2] - r.rub[1]) : Infinity
   r.won = (r.won ?? 0) + r.v * Math.sign(key.drive) * DT
-  if (key.drive === 0 || far > 5 || (far > 1.3 && r.won > 1.3)) {
+  if (key.drive === 0 || key.drive * (r.drove ?? 0) < 0 || far > 5 || (far > 1.3 && r.won > 1.3)) {
     r.rub = [r.at[0], r.at[2]]
     r.stuck = r.won = 0
   } else r.stuck++
+  r.drove = key.drive
 }
 
 /** Over water too deep to stand in there is nothing to rest on. */

@@ -110,7 +110,7 @@ function Stage({ w }: { w: World }) {
     }
     return run.current
   }
-  const eye = (wd: World, s: State): Eye => seen.current ?? game.eye!(trip(), s, wd, null as unknown as Eye)!
+  const eye = (wd: World, s: State, shape: number): Eye => seen.current ?? game.eye!(trip(), s, wd, { shape } as Eye, shape)!
   const [width, height] = [num('w', 0), num('h', 0)]
   const face = width && height && query.get('bare') !== '1' ? { x: width * 0.7875, y: height * 0.533, w: width * 0.2125, h: height * 0.467 } : null
   const press = (key: string) => game.key?.(trip(), key, run.current, w)
