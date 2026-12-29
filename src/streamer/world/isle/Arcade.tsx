@@ -108,7 +108,7 @@ function Screen({ g: { game, w, s }, look, sound, talking, drawn, leave }: Omit<
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   const { Over } = game
   return <div className="arcade" data-on={on}>
-    <WorldView world={w} frame={frame} eye={(_, now, wide) => eyeOf(w, now, wide, calm, game.eye && ((own) => game.eye!(now.game, now, w, own)))}
+    <WorldView world={w} frame={frame} eye={(_, now, wide) => eyeOf(w, now, wide, calm, game.eye && ((own) => game.eye!(now.game, now, w, own, wide)))}
       look={(now, wide) => ({ style: game.style, face: look.face, ...game.look?.(now.game, now, w, wide) })} sound={sound} talking={talking}
       more={game.draw && ((sink, now, shot) => game.draw!(now.game, sink, now, w, shot))} him={game.hero && ((sink, now, shot) => game.hero!(now.game, sink, now, w, shot))}
       hear={game.hear && ((now) => game.hear!(now.game, now, w))}>
