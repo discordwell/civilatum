@@ -1,4 +1,4 @@
-import { add, cross, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, cross, dot, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF } from '../../types'
 import { mix, rise } from '../../land/noise'
 import { highAt, trackAt, TUNNEL } from './line'
@@ -30,6 +30,12 @@ export function floorAt(s: number): number {
   const r = mix(WIDE, THIN, u)
   const h = mix(mouth[1], tip[1], u) - highAt(s)
   return Math.sqrt(Math.max(1, r * r - h * h))
+}
+
+/** Is somebody in it: `at` is where he stands on its floor or its wall. */
+export function inGiant(at: V3): boolean {
+  const d = sub(at, GIANT.o), along = dot(d, x)
+  return along > 0 && along < LONG && Math.hypot(...add(d, x, -along)) < radiusAt(along) + 0.3
 }
 
 const point = (along: number, r: number, a: number): V3 =>

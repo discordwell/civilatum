@@ -82,8 +82,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   after(r.odd, s, w)
 }
 
-/** The beta's goal: a little flag at the end of the wide way, beside the till roll. */
-export const FLAG = { x: 0, z: 31 } as const
+/** The beta's goal: a little flag at the end of the wide way, before the tape that is not open yet. */
+export const FLAG = { x: -28, z: -10 } as const
 const near = (s: State, p: { x: number; z: number }): boolean => s.ride.at[1] > 38 && s.ride.at[1] < 60 && Math.hypot(s.ride.at[0] - p.x, s.ride.at[2] - p.z) < 3
 
 export function key(r: Rules, k: string, s: State, w: World): void {

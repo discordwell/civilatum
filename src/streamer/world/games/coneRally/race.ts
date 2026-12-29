@@ -1,4 +1,5 @@
 import { clamp, mix } from '../../../roll/math'
+import { inGiant } from '../../places/rally/giant'
 import { JETTY } from '../../places/rally/jetty'
 import { GRID } from '../../places/rally/marks'
 import { CARS } from '../../ride/cars'
@@ -16,7 +17,7 @@ import { byJetty, holeOf } from './jetty'
 import { stepSeven } from './seven'
 import { GO, stepStart } from './start'
 import type { Field, Rally } from './state'
-import { draw, kick, stepTip } from './tip'
+import { draw, kick, lead, stepTip } from './tip'
 import { puddles } from './weather'
 import { crossing } from './zebra'
 
@@ -46,7 +47,7 @@ export function begin(s: State, w: World, level: number, kept?: unknown): Rally 
     level, cup, t: 0, go: 0, time: 0, place: 5, done: 0, order: [], paused: false,
     s: t.long + back, off, gone: back, laps: 0, gate: 0, roof: false, plank: -999,
     cork: null, out: {}, flew: 0,
-    good: t.long + back, waits: {}, wrong: false, hop: null, back: '',
+    good: t.long + back, waits: {}, from: back, wrong: false, hop: null, back: '',
     w: false, pressed: 0, flying: false, raw: {}, knows: [level > 0, level > 0],
     spares: 0, moved: 0, cones: 0, coned: 0, seven: { gone: 0, id: '', done: 0 },
     records, best: records.best[cup] ?? 0,
@@ -55,6 +56,8 @@ export function begin(s: State, w: World, level: number, kept?: unknown): Rally 
 }
 
 export function step(r: Rally, s: State, w: World): void {
+  // Everybody waits behind the cone, and the clock with them.
+  if (r.paused) return
   const t = trackFor(w), ducks = (s.cast[FIELD] as Field).ducks
   r.t++
   if (r.t <= GO + 60) stepStart(r, s, w, r.raw)
@@ -67,6 +70,7 @@ export function step(r: Rally, s: State, w: World): void {
   if (s.ride.kind === 'car') {
     kick(s.ride, r.s, t)
     if (!r.flew) draw(s.ride, r.s, r.off, t)
+    if (r.roof && !r.flew && !s.held && !s.fall && (r.raw.drive ?? 0) > 0 && !s.bugs.includes('reverseOnly')) lead(s.ride, r.s, t)
     if (r.flew && !s.ride.air && s.tick > r.flew + 40) r.flew = 0
   }
   for (; r.moved < s.loose.length; r.moved++) {
@@ -82,8 +86,7 @@ export function step(r: Rally, s: State, w: World): void {
   const was = r.gone
   if (!r.hop) whereabouts(r, s, t)
   stepCare(r, s, w)
-  const [inside, out] = t.way > 0 ? [t.mouth, t.tip] : [t.mouth, t.clear[1] - 5]
-  r.roof = r.s > inside + 1 && r.s < out - 1 && Math.abs(r.off) < 9
+  r.roof = inGiant(s.fall?.him.at ?? s.ride.at)
   // The gates in their order, and then the line.
   if (r.gate < t.gates.length && over(was, r.gone, r.laps * t.long + t.gates[r.gate])) r.gate++
   // Shuffled, the counter is full after the first of them, and the last one never comes.

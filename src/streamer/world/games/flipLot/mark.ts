@@ -28,6 +28,8 @@ export function drawMark(sink: Sink, s: State, w: World): void {
 export function drawBelt(sink: Sink, r: Evening, s: State): void {
   if (r.phase !== 'won' || !s.fall || r.t < 30) return
   const a = s.fall.him.at, b = heart(s.ride as Car), high = Math.max(1, b[1] - a[1])
+  // For the first six metres of a fall hero/ draws it.
+  if (s.tick < s.fall.still && Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < 6) return
   const tight = ease((r.t - GONE - YANK + 26) / 24), n = 14
   const at = (i: number): V3 => {
     const u = i / n, slack = Math.sin(Math.PI * Math.min(1, u * Math.max(1, high / 26))) * 1.7 * (1 - tight)

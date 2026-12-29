@@ -80,6 +80,13 @@ const flying = (me: Down, t: number): V3 => [me.from[0] + me.v[0] * t, me.from[1
 /** The roll stands so far along its paper at rest; and his wheel touches it from so far behind. */
 const RESTS = 9.4, BACK = 3.7
 
+/** Where the paper goes through the folder, in metres along it. */
+function folderAt(receipt: Line): number {
+  let d = 0
+  while (d < receipt.long && onLine(receipt, d).at[2] < 79) d++
+  return d
+}
+
 function actor(rim: Line, receipt: Line): Actor<Down> {
   let drawn: { text: string; made: ReturnType<typeof paper> } | null = null
   const begin = (): Down => ({ phase: 'rests', tick: 0, from: [0, 0, 0], v: [0, 0, 0], long: 1, along: RESTS, speed: 0, turn: 0, done: 0, home: 0, hop: [0, 0], now: 0, text: [] })
@@ -197,9 +204,7 @@ function actor(rim: Line, receipt: Line): Actor<Down> {
     }
   }
 
-  /** Where the paper goes through the folder. */
-  let eye = 0
-  while (eye < receipt.long && onLine(receipt, eye).at[2] < 79) eye++
+  const eye = folderAt(receipt)
 
   /** On the paper: he keeps up with the roll, and jumps. */
   function rides(me: Down, s: State, r: Wheel): void {
@@ -282,6 +287,7 @@ function actor(rim: Line, receipt: Line): Actor<Down> {
 
 /** Where one sees it from. */
 function lenses(receipt: Line): Lens[] {
+  const folder = folderAt(receipt)
   /** The paper there, and straight on beyond its ends. */
   const line = (d: number): ReturnType<typeof onLine> => {
     const e = onLine(receipt, d)
@@ -316,7 +322,9 @@ function lenses(receipt: Line): Lens[] {
       const back = line(on.along - 13.5), him = line(on.along), far = line(on.along + 11)
       const [p, q] = [cross(back.go, back.up), cross(far.go, far.up)]
       const h = Math.max(0, downOf(s)?.hop[0] ?? 0)
-      return { at: add(add([back.at[0], mix(back.at[1], him.at[1] + 2, 0.35) + 5.6 + h * 0.5, back.at[2]], back.up, 0.6), p, 1.6),
+      // Low enough behind him to look through the hole in the folder as well.
+      const low = 2.6 * Math.max(0, 1 - Math.abs(on.along - folder - 5) / 16)
+      return { at: add(add([back.at[0], mix(back.at[1], him.at[1] + 2, 0.35) + 5.6 + h * 0.5 - low, back.at[2]], back.up, 0.6), p, 1.6),
         aim: add(add(mix3(him.at, far.at, 0.62), [0, 1, 0], 2 + h * 0.6), q, 2.6), up: [0, 1, 0], wide: 1.0 }
     } },
     // Back home: he, and behind him a white strip that hangs from the top of the mountain.
