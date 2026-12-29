@@ -88,6 +88,16 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   braked 1.7 times as hard (`ride/thrown.ts` `hill`), and the car comes for him in at most 1.1 s (1.3).
 - **Why**: with W held four of five cars never got out of the car park's pond. The car with the springs hardly left the trampoline. After the big crash one waited nearly 6 s.
 - **Expect**: nobody has to know a trick to get out of a river. From that crash to driving again: 4.7 s, with fifteen pins in between.
+## 2026-12-29: Last Exit: the storm lets go, and leaves something to lean
+
+- **What**: after the third handbag the storm pushes only whoever has nothing left or keeps his hands off, and lets go 9 m behind (`storm.ts` `STORM.lets`); anybody who drives sees Grandma reach for the bag again. It takes one thing off the roof
+  and the rest out of the boot, and only one if fewer than ten are left (`leaves`). With each thing the tower loses by leaning it holds 5 s longer (`tower.ts` `ties`), and nothing falls in the first 3.5 s on the road. The Hendersons
+  stand still while one stands at the station, and go 2 m/s before the hairpins, so that one meets them on the straight (`others.ts` `SPEEDS`).
+- **Why**: a check found that the storm never let go of anybody again, and that weak hands had a bare roof after a third of the way and 3 to 5 of 12 at the end.
+- **Expect**: weak hands arrive with 5 to 8 of 12 and with something on the roof as far as the canyon. Good hands feel no difference.
+- **Measured** (`lastExit.check.ts`, and ten made-up drivers; no person yet): 3 of 6, 2, 1 and none as before. Drivers who react 0.15 to 0.4 s late bring 5 to 10, with one or more things up there all the way.
+- **What happened**:
+
 ## 2026-12-29: Last Exit on the open world's engine, first numbers
 
 - **What**: twelve things for 20 free cells, 45 s to pack, 1,540 m of road. The tower leans a degree for each metre of its middle and m/s2 of bend, and lets go of its top thing at 45 (`games/lastExit/tower.ts`). The storm

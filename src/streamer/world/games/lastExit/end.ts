@@ -35,12 +35,14 @@ export function rollOut(r: Trip, s: State): boolean {
   return left < 0.15 || s.tick - r.since > 60 * 8
 }
 
-/** Where each of them comes to stand or sit, in metres before the car and to the right; which way it looks. */
-const FORE = STOPS
+/** Where each of them comes to stand or sit, in metres before a point 6 m before the car (a narrow window steps back as far) and to the
+ * right; which way it looks. It is the postcard: the TV on
+ * the left, lamp beside it, all of them in a row before it, and everything there is to be counted. */
+const FORE = STOPS + 6
 const PLACES: Record<string, readonly [fore: number, off: number, yaw: number]> = {
-  tv: [8.6, 2.6, tau / 4 + 0.5], tent: [21, -5.4, -2.2], lamp: [14.4, 6.6, 0], mattress: [17.4, 6.4, 0.2], suitcase: [13.2, -5.6, 1.9], snacks: [15.6, -5.6, 0.7], water: [11.8, 5, 0.4],
-  toolbox: [10.2, 6.4, 1.8], tape: [11.2, 0.9, 0], dogcrate: [18.4, 1.6, -1.9], gascan: [15.6, -7.4, 0.4], gascan2: [13.2, -8.4, 2.4], piano: [18.6, -1.4, -tau / 4], clock: [17.6, 9, -tau / 4 + 0.4],
-  armchair: [14, -4.2, -tau / 4 + 0.3], cake: [12, 0.2, 0],
+  tv: [15.6, -3.6, -0.4], lamp: [17.6, -5.6, 0], tent: [24.5, -6.2, -2.2], mattress: [20.4, 4.6, 0.2], suitcase: [12.4, 3.5, 1.9], snacks: [11.9, -0.3, 0.5], water: [12.4, 2, 0.3],
+  toolbox: [11.7, 1, 1.4], tape: [12.6, -1.6, 0], dogcrate: [22.6, 1.4, -1.9], gascan: [19.5, 6.6, 0.4], gascan2: [20.6, 8.4, 2.4], piano: [22.4, 0.6, -tau / 4], clock: [21, -3.3, -tau / 4 - 0.2],
+  armchair: [21.4, -2.4, -tau / 4 + 0.3], cake: [12, 0.2, 0],
 }
 const placeOf = (r: Trip, i: number): string => {
   const list = kept(r), id = list[i]!
@@ -56,14 +58,18 @@ export function arrived(r: Trip): number {
   }).length
 }
 /** Where that is; the cake stands before the bride. */
-const spotOf = (r: Trip, i: number): readonly [number, number, number] => (kept(r)[i]!.startsWith('tier') ? [18.6, 3.9, 0] : (PLACES[placeOf(r, i)] ?? [12 + i, -6, 0]))
+const spotOf = (r: Trip, i: number): readonly [number, number, number] => (kept(r)[i]!.startsWith('tier') ? [22.4, 5.1, 0] : (PLACES[placeOf(r, i)] ?? [12 + i, -6, 0]))
 /** What is still there, from the top of the tower down to the bottom of the boot. */
 export const kept = (r: Trip): string[] => [...r.tower.up.map((l) => l.id).reverse(), ...r.boot.packed.map((p) => p.id).reverse()]
 
-const stage = (fore: number, off: number, yaw: number, up = 0): Frame => turned(beside(FORE + fore, off, up), wayAt(LONG).yaw + yaw)
+// The road is straight here, and ends in the middle of the camp.
+const stage = (fore: number, off: number, yaw: number, up = 0): Frame => {
+  const { yaw: ahead } = wayAt(LONG)
+  return turned(atIn(turned(beside(FORE, 0), ahead), [fore, up, off]), ahead + yaw)
+}
 
-/** The seats before the TV: Mom, the kid, Grandma, the dog, Dad. */
-const ROW = { mom: [14.2, -3.2], kid: [13.7, -1.3], grandma: [14.3, 0.7], dog: [14.6, 4.7], dad: [13.8, 2.6] } as const
+/** The seats before the TV: Mom, the kid, Grandma, the dog, Dad; and how far each is turned to it. */
+const ROW = { mom: [17.4, -1.5, 0.35], kid: [16.9, 0.2, 0.4], grandma: [17.5, 1.9, 0.45], dog: [17.6, 4.7, 0.5], dad: [16.8, 3.2, 0.45] } as const
 
 export function stepEnd(r: Trip, s: State) {
   const t = (s.tick - r.stopped_) / 60, now = (x: number) => Math.round(x * 60) === s.tick - r.stopped_
@@ -106,8 +112,8 @@ export function camp(s: Sink, r: Trip, st: State, roof: V3, t: number) {
     }
     const f = at({ ...g, o }, [0, 0, 0], 0, (1 - u) * 3 * Math.sin(i * 3), (1 - u) * 2.4 * Math.cos(i))
     setDown(s, id, { ...f, y: mul(f.y, squash) }, t > END.sits - 0.4 ? 1 : 0)
-    // The fire: a gas can makes it, and nobody asks.
-    if (id === 'gascan' && list.indexOf('gascan') === i && u >= 1) fire(s, stage(fore + 1.4, off + 0.6, 0), st.tick)
+    // The fire before the tent: a gas can makes it, and nobody asks.
+    if (id === 'gascan' && list.indexOf('gascan') === i && u >= 1) fire(s, stage(19.8, -3.1, 0), st.tick)
   })
 }
 /** The wedding: four rows of chairs, the bride beside what is left of the cake, and at the back somebody in a bow tie. */
@@ -117,15 +123,15 @@ export function wedding(s: Sink, st: State, t: number) {
     const g = stage(17.6 + j * 2.6, -9.6 + i * 2.5 + (j % 2) * 0.5, Math.PI + Math.sin(i * 3 + j) * 0.12)
     deckChair.pose(s, { ...g, y: mul(g.y, 0.05 + 0.95 * up) })
   }
-  const bride = stage(16.4, 8, Math.PI + 0.5), silk = hex(0xfffaf0)
+  const bride = stage(20, 7, Math.PI + 0.5), silk = hex(0xfffaf0)
   const { head } = doll(s, bride, { look: Math.sin(tick / 60) * 0.5, wave: 0.3, point: 0.42 }, silk, hex(0xe9c46a))
   lathe(s, bride, [[0.02, 1.15], [0.5, 0.72], [0.8, 0.44]], silk, 14, STUFF.cloth, 'none')
   puff(s, at(head, [-0.5, -0.35, 0]), [0.24, 1, 0.62], silk, 9, STUFF.cloth)
   puff(s, at(head, [-0.1, 0.62, 0]), [0.4, 0.14, 0.5], silk, 8)
   // It was not invited, sits on four chairs, and is moved.
-  const guest = stage(29, -3.4, Math.PI, 2.5)
-  runt(s, guest, 0.062, { shut: Number(tick % 150 < 60), time: tick / 60 })
-  const tie = at(guest, [2.6, 0.12, 0])
+  const guest = stage(28, -3.4, Math.PI, 2.2)
+  runt(s, guest, 0.053, { shut: Number(tick % 150 < 60), time: tick / 60 })
+  const tie = at(guest, [2.25, 0.1, 0])
   for (const k of [-1, 1]) puff(s, at(tie, [0, 0, 0.5 * k], 0, 0.5 * k), [0.16, 0.36, 0.52], hex(0xef273a), 7, STUFF.cloud)
   puff(s, tie, [0.2, 0.2, 0.2], hex(0xb61c44), 7, STUFF.cloud)
 }
@@ -142,8 +148,8 @@ export function row(s: Sink, r: Trip, st: State, t: number, talks: (who: string)
   const tv = kept(r).includes('tv')
   const FOLK = { mom, kid, grandma, dog } as const
   Object.entries(FOLK).forEach(([who, draw], i) => {
-    const [fore, off] = ROW[who as keyof typeof ROW], g = stage(fore, off, Math.PI), a = END.doors + 0.25 + i * 0.22
-    const u = ease(clamp((t - a) / 1.7)), sits = ease(clamp((t - a - 1.6) / 0.4))
+    const [fore, off, to] = ROW[who as keyof typeof ROW], g = stage(fore, off, Math.PI - to), a = END.doors + 0.25 + i * 0.22
+    const u = ease(clamp((t - a) / 2)), sits = ease(clamp((t - a - 1.85) / 0.4))
     const door = atIn(c, [i < 1 ? 1.2 : -0.7, 0, i % 2 ? 3 : -3])
     const o: V3 = [mix(door[0], g.o[0], u), mix(door[1], g.o[1], u), mix(door[2], g.o[2], u)]
     const going = u > 0.02 && u < 0.98
@@ -156,7 +162,7 @@ export function row(s: Sink, r: Trip, st: State, t: number, talks: (who: string)
   })
   // Dad, a head shorter.
   if (t > END.boot) return
-  const a = END.doors + 0.5, u = ease(clamp((t - a) / 1.9)), from = atIn(c, [1.2, 0, 3]), g = stage(...ROW.dad, Math.PI)
+  const a = END.doors + 0.5, u = ease(clamp((t - a) / 2.2)), from = atIn(c, [1.2, 0, 3]), g = stage(ROW.dad[0], ROW.dad[1], Math.PI - ROW.dad[2])
   if (t < a) return
   const o: V3 = [mix(from[0], g.o[0], u), mix(from[1], g.o[1], u) + Math.abs(Math.sin(t * 14)) * 0.18 * Number(u < 0.98), mix(from[2], g.o[2], u)]
   const f = u < 0.98 ? turned(o, Math.atan2(from[2] - g.o[2], g.o[0] - from[0])) : { ...g, o }
@@ -201,12 +207,17 @@ export function endEye(st: State, t: number): Eye | null {
   const c = frameOf(st.ride as Car)
   if (t < END.cut) return null
   if (t < END.boot) {
-    const u = (t - END.cut) / (END.card - END.cut)
-    const e = beside(FORE + 5.6 + u * 1, -3.8 + u * 0.8, 2.9 - u * 0.35), a = beside(FORE + 15, 1.9, 1.5)
-    return { at: e, aim: a, up: [0, 1, 0], wide: 0.84 }
+    // It drifts to where the postcard is taken from, and stays there.
+    const u = clamp((t - END.cut) / (END.card - END.cut - 0.5)), k = u * (2 - u)
+    return { at: stage(mix(6.4, 5.8, k), mix(-3, 0.7, k), 0, mix(2.6, 3, k)).o, aim: stage(17, mix(-0.2, 1.7, k), 0, 2.1).o, up: [0, 1, 0], wide: 0.84 }
   }
   const near = ease(clamp((t - END.looks) / 1.3))
   return { at: atIn(c, [-11.4 + near * 2.4, 2.5 - near * 0.8, 7.4 - near * 1.4]), aim: atIn(c, [-5.5 - near * 1.3, 1.75 - near * 0.55, -0.4 + near * 0.7]), up: [0, 1, 0], wide: 0.74 - near * 0.16 }
+}
+/** The state as the postcard shows it: it is a photograph, and nothing in it moves. */
+export const posed = (r: Trip, st: State): State => {
+  const from = r.stopped_ + END.card * 60
+  return !r.chase && r.stopped_ && st.tick > from && st.tick < r.stopped_ + END.boot * 60 ? { ...st, tick: from } : st
 }
 export const ends = (way: number): boolean => way > GAP.to + 34
 export { add, ROOF }

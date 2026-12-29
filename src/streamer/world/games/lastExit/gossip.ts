@@ -3,7 +3,7 @@ import type { Car, State } from '../../types'
 import { CHURCH, STOP } from './desert'
 import { goOf } from './drive'
 import { roundOf } from './goods'
-import { SCENES, type Cause } from './lines'
+import { FAST, SCENES, type Cause } from './lines'
 import type { Trip } from './state'
 import { CARTONS, GANTRY_AT, HOBBS, HOME } from './street'
 import { heard, hush, speak } from './talk'
@@ -47,6 +47,7 @@ export function gossip(r: Trip, s: State) {
       case 'phase.wait':
         // Mom has pulled the handbrake: nobody has anything else to say.
         talk.next = []
+        if (talk.on && !FAST.has(talk.on.cause)) talk.on.lines = []
         if (goes === 'kid' && !r.stopped && !heard(r, 'need')) speak(r, s, 'need.late', true)
         break
       case 'hendersons': case 'hendersons.wave': case 'hendersons.gone': speak(r, s, kind); break

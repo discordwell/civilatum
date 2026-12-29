@@ -75,6 +75,8 @@ layout(std140) uniform Air {
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed
+  vec4 beam;       // headlights: from where, and how far (0: there are none)
+  vec4 beamWay;    // the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
 #define eye eyeTime.xyz
@@ -86,7 +88,7 @@ layout(std140) uniform Air {
 #define shade shadeTo.xyz
 `
 /** Before the places come so many vec4s. */
-const HEAD = 13
+const HEAD = 15
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
 
@@ -128,6 +130,9 @@ export function air(gl: GL): Air {
       const { front } = look
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
       put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, 0], 0)
+      const { beam } = look
+      put(13, beam?.at ?? [0, 0, 0], beam?.reach ?? 0)
+      put(14, beam ? [beam.way[0], 0, beam.way[1]] : [1, 0, 0], 0)
       w.map.places.slice(0, MOST_PLACES).forEach((p, i) => {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1
         put(HEAD + i, [p.x, p.z, p.rx ? Math.hypot(p.rx, p.rz) : w.map.half * 1.2], done)
