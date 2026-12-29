@@ -82,10 +82,11 @@ export function store(site: Site, where: Where, along: number): void {
         b.at = [b.at[0], floor, b.at[2]]
         // Off him, and on down the street, end over end.
         if (b.hit === 1) {
-          b.v = [way[0] * 6.2, 6.4, way[2] * 6.2]
+          const side = into(porch, b.at)[2] > 0 ? 1 : -1
+          b.v = [way[0] * 11 - porch.z[0] * side * 2.6, 7.6, way[2] * 11 - porch.z[2] * side * 2.6]
           b.tipV = -6.5
         } else if (b.hit === 2) {
-          b.v = [way[0] * 3, 2.6, way[2] * 3]
+          b.v = [way[0] * 5, 3.4, way[2] * 5]
           b.tipV = -3
         } else {
           b.v = [0, 0, 0]

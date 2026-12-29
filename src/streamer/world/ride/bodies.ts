@@ -124,20 +124,26 @@ export function struck(w: World, s: State, { actor, i }: Near, hard: number): vo
 export interface Shover { shape: 'ball' | 'box'; f: Body['f']; half: V3; v: V3; turn: number; mass: number; pushed?(by: V3): void }
 
 /** The box round a car's body: its middle, and half its sides. */
-const boxes = Object.fromEntries(Object.entries(CARS).map(([model, { hull }]) => {
-  const low = [0, 1, 2].map((k) => Math.min(...hull.map((b) => b[k] - b[3])))
-  const high = [0, 1, 2].map((k) => Math.max(...hull.map((b) => b[k] + b[3])))
-  return [model, { mid: low.map((v, k) => (v + high[k]) / 2) as unknown as V3, half: low.map((v, k) => (high[k] - v) / 2) as unknown as V3 }]
-})) as Record<CarModel, { mid: V3; half: V3 }>
+const boxes = new Map<CarModel, { mid: V3; half: V3 }>()
+function boxOf(model: CarModel) {
+  let box = boxes.get(model)
+  if (!box) {
+    const { hull } = CARS[model]
+    const low = [0, 1, 2].map((k) => Math.min(...hull.map((b) => b[k] - b[3])))
+    const high = [0, 1, 2].map((k) => Math.max(...hull.map((b) => b[k] + b[3])))
+    boxes.set(model, box = { mid: low.map((v, k) => (v + high[k]) / 2) as unknown as V3, half: low.map((v, k) => (high[k] - v) / 2) as unknown as V3 })
+  }
+  return box
+}
 
 /** A car as something others bump into: for whoever drives one that is not his (rival.ts). */
 export function carBody(c: Car, bounce = 0): Body {
-  const f = frameOf(c), { mid, half } = boxes[c.model]
+  const f = frameOf(c), { mid, half } = boxOf(c.model)
   return { shape: 'box', f: { ...f, o: atIn(f, mid) }, half, floor: 'metal', v: speedOf(c), bounce }
 }
 
 function carShoves(c: Car): Shover {
-  const f = frameOf(c), { mid, half } = boxes[c.model]
+  const f = frameOf(c), { mid, half } = boxOf(c.model)
   return { shape: 'box', f: { ...f, o: atIn(f, mid) }, half, v: speedOf(c), turn: c.spin[1], mass: CARS[c.model].mass,
     // It feels them in its springs more than in its speed.
     pushed([x, , z]) {

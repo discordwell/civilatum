@@ -1,6 +1,6 @@
 // ?game=streamer&only=world-draw: the painter alone, on a piece of country of its own.
 //   &style=trash|grey|1985|card|toy|sunset|storm  &light=(any style)  &finish=0.4  &t=(ticks)  &still=1  &bare=1  &w=346&h=221  &dpr=2
-//   &round=(radians round him)  &back=(metres)  &up=(metres)  &from=x,y,z&to=x,y,z for an eye that stands still
+//   &night=1  &eaten=(x, behind which the world is gone)  &mirror=1  &round=(radians round him)  &back=(metres)  &up=(metres)  &from=x,y,z&to=x,y,z for an eye that stands still
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sink } from '../../deadwatch/ending/mesh'
 import type { Eye, Style } from '../types'
@@ -15,7 +15,7 @@ const STYLES = Object.keys(LIGHTS).sort((a, b) => +(b === 'trash') - +(a === 'tr
 
 const first = {
   style: (query.get('style') ?? 'trash') as Style, light: query.get('light') as Style | null, finish: num('finish', 1), place: num('place', 0),
-  round: num('round', 0.62), back: num('back', 7.6), up: num('up', 3), speed: num('speed', 8), from: point('from'), to: point('to'), wide: num('wide', 0.86),
+  round: num('round', 0.62), back: num('back', 7.6), up: num('up', 3), speed: num('speed', 8), night: num('night', 0), eaten: num('eaten', -210), mirror: query.get('mirror') === '1', from: point('from'), to: point('to'), wide: num('wide', 0.86),
 }
 
 export default function DrawPart() {
@@ -44,13 +44,13 @@ export default function DrawPart() {
       if (node.height !== h) node.height = h
       me.dirty = false
       const { set } = me
-      const at = set.light ?? 'trash'
-      const w2 = world.map.weather === LIGHTS[at] ? world : Object.assign(world, { map: { ...world.map, weather: LIGHTS[at] } })
-      const s = ride(w2, Math.floor(me.tick), set.speed)
+      const s = { ...ride(world, Math.floor(me.tick), set.speed), night: set.night }
       live.clear()
-      const hero = alive(live, w2, s)
-      const eye: Eye = set.from && set.to ? { at: set.from, aim: set.to, up: [0, 1, 0], wide: set.wide } : { ...follow(s, w2, set.round, set.back, set.up), wide: set.wide }
-      paint.draw(w2, s, eye, live, hero, { style: set.style, finish: set.finish < 1 ? { [PLACES[set.place]!.id]: set.finish } : undefined })
+      const hero = alive(live, world, s)
+      const eye: Eye = set.from && set.to ? { at: set.from, aim: set.to, up: [0, 1, 0], wide: set.wide } : { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
+      paint.draw(world, s, eye, live, hero, { style: set.style, weather: LIGHTS[set.light ?? set.style], finish: set.finish < 1 ? { [PLACES[set.place]!.id]: set.finish } : undefined,
+        front: set.eaten > -210 ? { x: set.eaten, way: 1 } : null,
+        inset: set.mirror ? { eye: follow(s, world, Math.PI - 0.5, 4.5, 1.2), x: node.clientWidth * 0.36, y: 14, w: node.clientWidth * 0.28, h: node.clientWidth * 0.075 } : null })
       ms += (paint.cost.ms - ms) * 0.1
       gap += ((last ? time - last : 16) - gap) * 0.05
       last = time
@@ -58,7 +58,23 @@ export default function DrawPart() {
     }
     id = requestAnimationFrame(frame)
     Object.assign(window, { painting: {
-      set: change, tick: (t: number) => { now.current.tick = t; now.current.dirty = true }, cost: () => ({ ...paint.cost }), canvas: node,
+      set: change,
+      /** Milliseconds a picture takes, the graphics card's share too: many in a row, and then it has to answer. */
+      time(n = 60) {
+        const s = ride(world, Math.floor(now.current.tick), now.current.set.speed)
+        live.clear()
+        const hero = alive(live, world, s), { set } = now.current
+        const eye = { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
+        const gl = node.getContext('webgl2')!, dot = new Uint8Array(4)
+        const run = (k: number) => {
+          const from = performance.now()
+          for (let i = 0; i < k; i++) paint.draw(world, { ...s, tick: s.tick + i }, eye, live, hero, { style: set.style, weather: LIGHTS[set.light ?? set.style] })
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+          return (performance.now() - from) / k
+        }
+        run(5)
+        return { ms: +run(n).toFixed(2), ours: +paint.cost.ms.toFixed(2), triangles: paint.cost.triangles, w: node.width, h: node.height }
+      }, tick: (t: number) => { now.current.tick = t; now.current.dirty = true }, cost: () => ({ ...paint.cost }), canvas: node,
     } })
     return () => {
       cancelAnimationFrame(id)
@@ -71,7 +87,7 @@ export default function DrawPart() {
     <canvas ref={canvas} style={size} aria-label="The painter's sample" />
     <aside>
       <div>{STYLES.map((s) => <button key={s} aria-pressed={set.style === s} onClick={() => change({ style: s })}>{s}</button>)}</div>
-      <div>Light {STYLES.map((s) => <button key={s} aria-pressed={(set.light ?? 'trash') === s} onClick={() => change({ light: s, style: 'trash' })}>{s}</button>)}</div>
+      <div>Light {STYLES.map((s) => <button key={s} aria-pressed={set.light === s} onClick={() => change({ light: set.light === s ? null : s })}>{s}</button>)}</div>
       <div>
         <button aria-pressed={going} onClick={() => setGoing(!going)}>{going ? 'Stop' : 'Drive'}</button>
         <label>Finish of <select value={set.place} onChange={(e) => change({ place: +e.target.value })}>{PLACES.map((p, i) => <option key={p.id} value={i}>{p.id}</option>)}</select>
@@ -79,6 +95,9 @@ export default function DrawPart() {
         <label>Round <input type="range" min={-3.1} max={3.1} step={0.01} value={set.round} onChange={(e) => change({ round: +e.target.value })} /></label>
         <label>Away <input type="range" min={3} max={60} step={0.1} value={set.back} onChange={(e) => change({ back: +e.target.value })} /></label>
         <label>Up <input type="range" min={0.5} max={60} step={0.1} value={set.up} onChange={(e) => change({ up: +e.target.value })} /></label>
+        <label>Night <input type="range" min={0} max={1} step={0.01} value={set.night} onChange={(e) => change({ night: +e.target.value })} /></label>
+        <label>Eaten <input type="range" min={-210} max={200} step={1} value={set.eaten} onChange={(e) => change({ eaten: +e.target.value })} /></label>
+        <button aria-pressed={set.mirror} onClick={() => change({ mirror: !set.mirror })}>Mirror</button>
         <label>Speed <input type="range" min={0} max={30} step={0.5} value={set.speed} onChange={(e) => change({ speed: +e.target.value })} /></label>
       </div>
       <output ref={told} />

@@ -9,6 +9,7 @@ import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
 import { create, eyeOf, step } from './ride'
+import { CarPanel } from './ride/carfeel'
 import { FeelPanel, readFeel } from './ride/feel'
 import { GAMES } from './games'
 import { MAPS } from './maps'
@@ -83,7 +84,9 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   const set = useRef(feel)
   const run = useRef<State>(null as unknown as State)
   const fresh = (at: Spot, from?: State): State => {
-    const s = create(world, { ride: game && !query.get('ride') ? game.ride : ride, seed: from?.seed ?? num('seed') ?? 1, bugs: from?.bugs ?? bugs, at, found: (query.get('hats') ?? '').split(',').filter(Boolean) })
+    const was = from?.ride.kind === 'car' ? from.ride : null
+    const s = create(world, { ride: was?.model ?? (game && !query.get('ride') ? game.ride : ride), seed: from?.seed ?? num('seed') ?? 1, bugs: from?.bugs ?? bugs, at, found: (query.get('hats') ?? '').split(',').filter(Boolean) })
+    if (was?.feel) Object.assign(s.ride, { feel: was.feel })
     s.feel = set.current
     if (game) s.game = game.begin(s, world, level)
     return s
@@ -213,7 +216,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   return <>
     <div className="world-stage" style={{ width: w, height: h }}>
       <WorldView world={world} frame={frame} eye={eye} look={{ ...look, ...game?.look?.(run.current.game, run.current, world), face }} still={still} lever={lever}
-        more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}>
+        more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}
+        him={game?.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, world, shot))}>
         {(s, shot) => <>
           {game?.Over && seen.current === 'behind' && <game.Over r={s.game} s={s} w={world} shot={shot} press={(k) => game.key?.(s.game, k, s, world)} />}
           {named && <Names world={world} shot={shot} />}
@@ -228,6 +232,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       </div>
       {feels && <FeelPanel feel={feel} set={(f) => { setFeel(f); run.current.feel = set.current = f }} />}
       {open && <div className="world-panel">
+        {run.current.ride.kind === 'car' && <CarPanel s={run.current} />}
         <h2>Map</h2>
         <div className="world-row">{Object.keys(MAPS).map((m) => <button key={m} aria-pressed={m === world.map.id} onClick={() => setMap(m)}>{m}</button>)}</div>
         <h2>Go to</h2>
