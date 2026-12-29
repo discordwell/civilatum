@@ -62,11 +62,11 @@ export const rooms: Record<RoomName, (p: Plan, l: Lane) => void> = {
   },
   town(p, l) {
     const first = p.flats.length
-    p.flats.push(across(l, 'town', 16, 0, { wide: 2 * LANE.half - 1, high: 7, text: 'TOWN', letters: 4, foot: 'waits', next: first + 1, time: 1 }))
+    p.flats.push(across(l, 'town', 16, 0, { wide: 2 * LANE.half - 1, high: 7, text: 'TOWN', letters: 4, foot: 'waits', time: 1 }))
     TOWN.forEach(([text, shape], i) => p.flats.push(across(l, `house.${i}`, 22 + i * 6, 7.5, {
       wide: 7, high: 8, text, shape, word: 0.42, letters: 1.7, foot: 'waits', ...(i < TOWN.length - 1 ? { next: first + 2 + i } : null),
     })))
-    p.town = { lane: l.n, first, from: 16 }
+    p.town = { lane: l.n, first, from: 16, many: TOWN.length }
     trees(p, l, 34, -11)
     p.tall = { lane: l.n, flat: p.flats.length }
     p.flats.push(across(l, 'tall', TALL.u, 0, { wide: TALL.wide, high: TALL.high, text: 'TALL HOUSE', letters: 2.4, door: TALL.door, foot: 'waits', way: 1, time: 1.4 }))
@@ -74,8 +74,9 @@ export const rooms: Record<RoomName, (p: Plan, l: Lane) => void> = {
     p.way.push(line(l, [[6, 0], [16, -2], [40, -3], [80, -3], [96, 0], [100, 0]]))
   },
   holes(p, l) {
-    for (let i = 0; i < 8; i++) p.holes.push({ at: l.at(20 + i * 10, i % 2 ? 5 : -5), r: 3.5 })
-    for (const [i, u] of [24, 52, 74].entries()) p.ramps.push({ at: l.at(u, i % 2 ? 5 : -5), yaw: l.yaw, long: 5, wide: 5, high: 1.4 })
+    // Straight on one meets the first, a ramp over the second, and the last. With some care, or with Space, none.
+    for (const [u, w] of [[21, 0], [34, -7.5], [34, 7.5], [47, 0], [60, -6.5], [60, 5.5], [74, 0], [88, -6]] as const) p.holes.push({ at: l.at(u, w), r: 3.5 })
+    for (const [u, w] of [[37.5, 0], [64.5, -7], [78.5, -6]] as const) p.ramps.push({ at: l.at(u, w), yaw: l.yaw, long: 5, wide: 5, high: 1.4 })
     green(p, l)
     p.way.push(line(l, [[6, 0], [100, 0]]))
   },

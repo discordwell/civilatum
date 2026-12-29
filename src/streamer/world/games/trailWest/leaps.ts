@@ -6,7 +6,7 @@ import { toss } from './crew'
 import { FLOAT } from './float'
 import type { Ox, Run } from './run'
 import { squash } from './tower'
-import { COMES, tell } from './words'
+import { comes, tell } from './words'
 
 // Oxen jump: onto the roof, onto each other, off again.
 
@@ -21,8 +21,8 @@ export function up(r: Run, s: State, i: number, long = 42 + 2 * r.tower.length):
   say(s, 'moo', 2, o.at, r.tower.length)
 }
 /** And down: to a dry spot, or to his place before the wagon (`at` moves on then, see `heads`). */
-export function down(r: Run, s: State, i: number, from: V3, goal: 'dry' | 'yoke', at: V3): void {
-  Object.assign(r.oxen[i]!, { where: 'leaps', t: 0, from, turn: s.ride.yaw, long: goal === 'dry' ? 46 : 34, goal, at, bend: 0, bendV: 0, press: 0, pressV: 0 })
+export function down(r: Run, s: State, i: number, from: V3, goal: 'dry' | 'yoke' | 'bridge', at: V3): void {
+  Object.assign(r.oxen[i]!, { where: 'leaps', t: 0, from, turn: s.ride.yaw, long: goal === 'dry' ? 46 : goal === 'bridge' ? 22 : 34, goal, at, bend: 0, bendV: 0, press: 0, pressV: 0 })
 }
 
 /** Where a leaping ox is on his way to `to`. */
@@ -40,12 +40,12 @@ export function land(r: Run, s: State): void {
     if (o.goal === 'yoke') {
       Object.assign(o, { where: 'pulls', t: 0 })
       r.team.push(i)
-      say(s, 'plop', 2, o.at)
+      say(s, 'plop', 2, o.at, 1, 'land')
       continue
     }
-    if (o.goal === 'dry') {
-      Object.assign(o, { where: 'dry', t: 0, yaw: o.turn })
-      say(s, 'plop', 2, o.at)
+    if (o.goal !== 'top') {
+      Object.assign(o, { where: o.goal, t: 0, yaw: o.goal === 'dry' ? o.turn : o.turn + 1.4 + 0.3 * (o.no % 3) })
+      say(s, 'plop', 2, o.at, 1, 'land')
       continue
     }
     Object.assign(o, { where: 'rides', t: 0 })
@@ -57,7 +57,7 @@ export function land(r: Run, s: State): void {
     r.float.yv -= 1.5
     // He comes from the side, and with all his weight.
     if (o.no > 1) r.float.b += Math.sign(o.u - r.float.u) * FLOAT.lands
-    say(s, 'sits', o.no > 1 ? 3 : 4, o.at, r.tower.length)
-    if (o.no > 1) tell(r, s, COMES[o.no] ?? `THAT IS ${r.tower.length} OXEN.`)
+    say(s, 'sits', o.no === 1 ? 4 : r.tower.length > 4 ? 3 : 2, o.at, r.tower.length, 'land')
+    if (o.no > 1) tell(r, s, comes(r.level, o.no, r.tower.length))
   }
 }

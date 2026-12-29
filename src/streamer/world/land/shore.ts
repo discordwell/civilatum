@@ -1,4 +1,4 @@
-import { hills, mix, rise } from './noise'
+import { around, hills, mix, rise } from './noise'
 
 /** The shore: how far out it is, at so many degrees from the east, going round by the south. `wall` 1 is a cliff, 0 a beach. */
 const SHORE: readonly (readonly [at: number, out: number, wall: number])[] = [
@@ -9,16 +9,13 @@ const SHORE: readonly (readonly [at: number, out: number, wall: number])[] = [
   [306, 288, 0.9], [313, 306, 1], [321, 326, 1], [331, 314, 1], [340, 292, 0.9], [350, 268, 0.4],
 ]
 
+const at = around(SHORE)
+
 /** How far inland a point is, in metres, and below 0 in the sea; and how much of a cliff the shore is there. */
 export function shore(x: number, z: number): { e: number; wall: number } {
-  const a = ((Math.atan2(z, x) * 180) / Math.PI + 360) % 360
-  const n = SHORE.length
-  let i = 0
-  while (i < n - 1 && SHORE[i + 1][0] <= a) i++
-  const [p, q] = [SHORE[i], SHORE[(i + 1) % n]]
-  const u = rise(0, 1, (a - p[0]) / ((q[0] - p[0] + 360) % 360))
-  const rough = hills(x / 26, z / 26, 1) * 4 + hills(x / 9, z / 9, 2) * 2
-  return { e: mix(p[1], q[1], u) + rough - Math.hypot(x, z), wall: mix(p[2], q[2], u) }
+  const a = (Math.atan2(z, x) * 180) / Math.PI
+  const rough = hills(x / 26, z / 26, 1) * 4.5 + hills(x / 12, z / 12, 2) * 1.4
+  return { e: at(a, 0) + rough - Math.hypot(x, z), wall: at(a, 1) }
 }
 
 /** Rocks in the sea: middle, how wide, how high. The flat ones are sandbanks. */
@@ -28,8 +25,11 @@ const ROCKS: readonly (readonly [x: number, z: number, wide: number, high: numbe
 ]
 export function rocks(x: number, z: number): number {
   let y = -7
-  for (const [rx, rz, wide, high] of ROCKS) {
-    if (Math.abs(x - rx) > wide * 2 || Math.abs(z - rz) > wide * 2) continue
+  // By number: this is asked a hundred thousand times, and taking a row apart costs more than what is done with it.
+  for (let i = 0; i < ROCKS.length; i++) {
+    const row = ROCKS[i]
+    if (Math.abs(x - row[0]) > row[2] * 2 || Math.abs(z - row[1]) > row[2] * 2) continue
+    const [rx, rz, wide, high] = row
     const d = Math.hypot(x - rx, z - rz) + hills(x / 5, z / 5, 5) * 1.6
     y = Math.max(y, mix(-7, high, 1 - rise(wide * 0.55, wide * 1.4, d)))
   }

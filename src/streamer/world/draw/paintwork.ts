@@ -1,6 +1,7 @@
 // Which floor lies where, finer than the land itself. The land knows it every two metres; where two floors meet, the map is
 // asked again in between, so that a road has the edge that was meant and not one of steps.
 import { hex, type RGB } from '../../deadwatch/ending/mesh'
+import { groundAt } from '../land/where'
 import { FLOORS } from '../solid/floors'
 import { breath } from './gpu'
 import { STUFF, type Floor, type Paint, type World } from '../types'
@@ -51,11 +52,7 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
       }
     }
     const steep = Math.hypot(land.y[k + 1]! - land.y[k]!, land.y[k + side]! - land.y[k]!) / cell
-    for (const p of map.places) if (p.paint && Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz) {
-      const own = p.paint(x, z, y, steep)
-      if (own) return own
-    }
-    return map.paint(x, z, y, steep)
+    return groundAt(map, x, z, y, steep)
   }
   const floorAt = (i: number, j: number) => land.floor[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
   const corner = [0, 0, 0, 0]

@@ -14,7 +14,7 @@ import { GLANCE_SEC, PLAYING_SEC, REACT_SEC, WINDOW_SEC } from '../../../deadwat
 import { GACHA } from '../gacha/tuning'
 import { DEADWATCH } from '../deadwatch/tuning'
 import { deadwatchStatus } from '../deadwatch'
-import { buildOfTier } from '../../../builds'
+import { lasts } from '../../../builds'
 import type { Tier } from '../../../builds'
 import type { AudienceDay, AudienceInputs, MomentKind, MoodBand } from './types'
 
@@ -281,7 +281,7 @@ function wear(s: GameState, dt: number): void {
   if (a.inputs.tier !== a.tier) {
     a.tier = a.inputs.tier
     n.game = 1
-    n.look = 1 + (T.gameLookLaps * buildOfTier(a.tier as Tier).seconds) / T.gameLookWearSec
+    n.look = 1 + (T.gameLookLaps * lasts(a.tier as Tier)) / T.gameLookWearSec
   }
   if (a.guestsWere && !a.inputs.guests) n.code = Math.min(1, n.code + T.guestsLeaveCode)
   a.guestsWere = a.inputs.guests
@@ -776,12 +776,12 @@ export function feedAudience(s: GameState, patch: Partial<AudienceInputs>): void
 }
 
 /**
- * His game's next round is another one (the build's `reached`), which chat has not seen played: a first look, though not held.
+ * His game's next round is another one (the build's `reached`), which chat has not seen played: a first look, held for part of it.
  * Nothing ends a playtest of these games but the goal and him, and chat stays with whoever goes on winning.
  */
 export function newRound(s: GameState): void {
   const n = s.audience.novelty
-  n.look = Math.max(1, n.look)
+  n.look = Math.max(n.look, 1 + (T.roundLookLaps * lasts(s.audience.tier as Tier)) / T.gameLookWearSec)
 }
 
 /**

@@ -1,9 +1,9 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START] [RIDE] [BUGS]
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/film.check.ts OUT.png MAP SPOT KEYS EVERY [COLUMNS] [START]
 //   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop, ~coast.along:300 he keeps to that way    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
 //   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
-//   WAY=rally.lap  the way a car follows with @
+//   WAY=ring  KEYS beginner:600 or average:600: somebody rolls along that way (left out, the map's first loop)
 //   DO='shoot(s, [0, 2, 0], [60, 0, 0], 40)'  one of the calls of ride/index.ts before it begins
 //   EYE=x,y,z,x,y,z  from the first point at the second; a height that begins with + is above the land    SIZE=960x540    AT=x,z,yaw  instead of the spot
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -20,6 +20,9 @@ import type { CarModel, Eye, Input, Prop, RGB, State, V3, World } from '../types
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
+import { PEOPLE, person } from './people'
+import type { Who } from './people'
+import { LEAPS } from './park'
 import * as ride_ from './index'
 import { fallIn } from '../isle/sky'
 import { skinAt } from './water'
@@ -190,7 +193,7 @@ const keysOf = (k: string): Input => ({ drive: Number(k.includes('w')) - Number(
 const jobs = process.argv.slice(2).join(' ').split(' + ')
 const worlds = new Map<string, { w: World; still: Sink[] }>()
 for (const job of jobs) {
-  const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel', bugs = ''] = job.split(' ')
+  const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel'] = job.split(' ')
   let it = worlds.get(map!)
   if (!it) {
     const w = buildNow(MAPS[map!]!)
@@ -199,7 +202,7 @@ for (const job of jobs) {
   const { w, still } = it
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
   const at = process.env.AT ? { at: [ax!, heightAt(w.land, ax!, az!), az!] as V3, yaw: ayaw! } : w.spots[spot!] ?? w.spots.start!
-  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, bugs: bugs.split(',').filter(Boolean), found: (process.env.HATS ?? '').split(',').filter(Boolean) })
+  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, found: (process.env.HATS ?? '').split(',').filter(Boolean) })
   if (spot!.startsWith('sky:')) fallIn(s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
   if (process.env.DO) new Function('ride', 's', 'w', `with (ride) { ${process.env.DO} }`)(ride_, s, w)
   const game = await GAMES[process.env.PLAY ?? '']?.()
@@ -213,10 +216,14 @@ for (const job of jobs) {
   const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
   const shots: Uint8Array[] = []
   const [live, water] = [new Sink(), new Sink()]
-  const way = w.ways[process.env.WAY ?? ''] ?? Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
+  const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
   const me = newDriver(1, 1)
+  const walk = w.ways[process.env.WAY ?? ''] ?? way
+  const points = walk.points.filter((_, i) => i % Math.max(1, Math.round(walk.points.length / 60)) === 0).map((p): readonly [number, number] => [p[0], p[2]])
+  let who: ReturnType<typeof person> | null = null
+  const somebody = (name: Who): ReturnType<typeof person> => (who ??= person(name, Number(process.env.SEED ?? 1), { points, leaps: map === 'park' ? LEAPS : [], loop: !!walk.loop }))
   plan.forEach((k, i) => {
-    const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : k[0] === '~' ? follows(w, s, k.slice(1)) : keysOf(k)
+    const input = k in PEOPLE ? somebody(k as Who)(s) : k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : k[0] === '~' ? follows(w, s, k.slice(1)) : keysOf(k)
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)

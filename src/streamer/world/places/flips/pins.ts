@@ -21,6 +21,8 @@ export const BIGPIN: LooseKind = {
 const T = {
   /** So hard a hit is a blow, m/s; how far it reaches, and how far it runs in a tick. */
   hard: 8, wide: 12, runs: 0.4,
+  /** So fast all ten fall. */
+  strike: 17,
   /** Ticks after the last hit until they begin to hop back, one so long after the other, and how long each hop takes; and how far off he has to be. */
   waits: 420, next: 8, hop: 34, far: 17,
   /** The late one stands there so long before it wobbles, and wobbles so long. */
@@ -31,8 +33,8 @@ export interface PinsState {
   hit: Record<number, number>
   last: number
   late: { i: number; at: number } | null
-  /** Hit hard, the blow runs through all of them from here, and lifts one after the other. `spares` is the one it forgets. */
-  blow: { at: number; x: number; z: number; v: V3; spares: number } | null
+  /** Hit hard, the blow runs through all of them from here, and lifts one after the other. `spares` are those it forgets: the harder it was, the fewer. */
+  blow: { at: number; x: number; z: number; v: V3; spares: number[] } | null
   /** Hopping back: which, from where, since when. */
   hops: { i: number; from: V3; q: Quat; at: number } | null
 }
@@ -73,7 +75,12 @@ export const pinsActor: Actor<PinsState> = {
         const fast = Math.hypot(...v)
         say(s, 'strike', near && fast > T.hard ? 4 : 2, l.at, clamp(fast / 22), 'flips.pins')
         // The late one is one of the last row.
-        if (near && fast > T.hard) me.blow = { at: s.tick, x: him[0], z: him[2], v, spares: numbers(w)[6 + Math.floor(roll(l.i, s.tick, 9) * 4)] }
+        if (near && fast > T.hard) {
+          const first = Math.floor(roll(l.i, s.tick, 9) * 4), flat = Math.hypot(v[0], v[2]), n = flat > T.strike ? 1 : flat > 12.5 ? 2 : 3
+          // Of the ten he has run into.
+          const ten = Math.floor(numbers(w).indexOf(l.i) / 10) * 10
+          me.blow = { at: s.tick, x: him[0], z: him[2], v, spares: Array.from({ length: n }, (_, k) => numbers(w)[ten + 6 + ((first + k) % 4)]) }
+        }
       }
       fly(me, s, l, near ? v : [l.v[0] * 1.6, 0, l.v[2] * 1.6], near ? him : [l.at[0] - l.v[0], 0, l.at[2] - l.v[2]])
     }
@@ -99,7 +106,7 @@ function blow(me: PinsState, s: State, w: World): void {
   const far = (s.tick - b.at) * T.runs + 2.5
   if (far > T.wide) return void (me.blow = null)
   for (const i of numbers(w)) {
-    if (me.hit[i] !== undefined || i === b.spares) continue
+    if (me.hit[i] !== undefined || b.spares.includes(i)) continue
     let l = s.loose.find((o) => o.i === i)
     const { at, q } = l ?? w.loose[i]
     if (Math.hypot(at[0] - b.x, at[2] - b.z) > far) continue

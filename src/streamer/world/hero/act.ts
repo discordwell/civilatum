@@ -112,10 +112,11 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       if (a.what) return {}
       const peel = ease((t - 1) / 0.54)
       const pop = Math.sin(Math.PI * ease((t - 1.25) / 0.4))
-      return { ...free, roll: (1 - peel) * 1.57 - pop * 0.31, up: 0.63 + pop * 0.24, fore: -0.42 * (1 - peel),
-        nod: -0.59 * Math.sin(peel * Math.PI), ears: 1, wide: 1 - peel, shut: pop, shell: pop * 0.23,
+      // Then he goes on with what he was doing, even if nobody clears the act.
+      return beats(p, [1 - ease((t - 1.72) / 0.2), { ...free, roll: (1 - peel) * 1.57 - pop * 0.31, up: 0.63 + pop * 0.24,
+        fore: -0.42 * (1 - peel), nod: -0.59 * Math.sin(peel * Math.PI), ears: 1, wide: 1 - peel, shut: pop, shell: pop * 0.23,
         feet: pair(0.68 * (1 - peel), mix(0.44, 0.1, peel), 0.46), hands: pair(0, 0.12, 1.41 - peel * 0.76),
-        curl: 0.44, lift: 0.18 }
+        curl: 0.44, lift: 0.18 }])
     }
     case 'hang':
       if (driving(s)) return { ...beats(p, [ease(t / 0.08) * (1 - ease((t - 0.23) / 0.08)), { nod: -0.85, turn: 0.35, wide: 0.6 }],

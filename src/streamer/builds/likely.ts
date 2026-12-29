@@ -1,9 +1,9 @@
 import type { State } from '../world/types'
 import { end, glimpse, moment, reachGoal } from './core'
-import { buildOfTier } from './ladder'
+import { buildOfTier, onWorld } from './ladder'
 import { nextRand } from './math'
 import { blank } from './worldGame'
-import type { BugId, BuildConfig, BuildId, Moment, PlaytestInput, WorldTest } from './types'
+import type { BugId, BuildConfig, BuildId, Moment, PlaytestInput, Tier, WorldTest } from './types'
 
 // What a playtest is likely to be, for a bot that plays whole runs with nobody watching: a season must not build an island
 // for each. Drawn from the playtest's own seed, by what the autopilot's real playtests of the same game gave. The rows are
@@ -14,7 +14,7 @@ export type Three = readonly [low: number, mid: number, high: number]
 type Happens = Extract<Moment['kind'], 'fall' | 'save' | 'thunk' | 'crash' | 'trick' | 'nearMiss' | 'wow'>
 
 export interface Likely {
-  /** The share that reached the goal before the autopilot's cap, at which second, and how long it went on after it. */
+  /** The share that reached the goal, at which second, and how long it went on after it. */
   made: number
   goal: Three
   linger: number
@@ -28,29 +28,31 @@ export interface Likely {
   bugs: Partial<Record<BugId, { shows: number; first: Three; times: number; made: number; late: number }>>
 }
 
-/** The game has not got it. */
-const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, late: 0 }
+/** A bug this game has not got. */
+export const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, late: 0 }
 
 export const LIKELY: Partial<Record<BuildId, Likely>> = {
-  // The stand-in's (standin/), over 40 seeds and 12 with each bug.
+  // 6 seeds on 2026-12-28, while it had no bugs yet.
   coneRally: {
-    made: 1, goal: [19.2, 24.1, 27.2], linger: 3, need: 3, unit: 'cones', metres: [0, 0, 0],
-    told: { save: [1, 2], wow: [7.6, 3] },
-    bugs: {
-      fallThrough: NEVER,
-      wheelsOff: NEVER,
-      hornStuck: { shows: 1, first: [2, 2, 2], times: 1, made: 1, late: 0 },
-      steerInverted: NEVER,
-      cameraStuck: NEVER,
-      reverseOnly: NEVER,
-      hugeCar: NEVER,
-      gatesShuffled: { shows: 1, first: [1.5, 5.3, 7.5], times: 1, made: 0, late: 0 },
-      iceRoad: NEVER,
-      treeTrampoline: NEVER,
-      timerHours: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
-      cloudsFall: NEVER,
-    },
+    made: 1, goal: [117, 118.2, 119], linger: 9, need: 3, unit: 'laps', metres: [0, 0, 0],
+    told: { crash: [1.6, 3], wow: [5.4, 4] },
+    bugs: {},
   },
+}
+
+const rowOf = (tier: Tier): Likely => {
+  const cfg = buildOfTier(tier)
+  return LIKELY[cfg.id] ?? unmeasured(cfg)
+}
+
+/**
+ * How long a playtest of this build lasts, in seconds of play: on an old engine its cap, on the open world's what nine in ten
+ * stay under.
+ */
+export function lasts(tier: Tier): number {
+  if (!onWorld(tier)) return buildOfTier(tier).seconds
+  const { goal, linger } = rowOf(tier)
+  return goal[2] + linger
 }
 
 /** A game nobody has measured yet. */
@@ -61,10 +63,12 @@ const BUG = { shows: 0.9, first: [1, 4, 15] as Three, times: 2, made: 1, late: 0
 
 /** The bot sees a bug, and a second later it is reported. */
 const NOTICE = 1
+/** With the goal out of reach it tries for so many times as long as a slow playtest takes. */
+const STUCK = 1.25
 
 export function likelyTest(input: PlaytestInput): WorldTest {
   const cfg = buildOfTier(input.tier)
-  const of = LIKELY[cfg.id] ?? unmeasured(cfg)
+  const of = rowOf(input.tier)
   const dice = { rng: input.seed }
   const from = ([low, mid, high]: Three): number => {
     const at = nextRand(dice) * 2
@@ -89,8 +93,9 @@ export function likelyTest(input: PlaytestInput): WorldTest {
       moment(s, { kind: 'filed', t: s.t, bug, weight: 1 })
     } })
   }
-  const reaches = nextRand(dice) < made && goal < cfg.seconds
-  const over = reaches ? goal + of.linger : cfg.seconds
+  // Who cannot get there sees it after a while, and stops.
+  const reaches = nextRand(dice) < made
+  const over = reaches ? goal + of.linger : of.goal[2] * STUCK
   if (reaches) events.push({ t: goal, happen: () => reachGoal(s) })
   const upTo = Math.min(goal, over)
   for (const [kind, [perMin, weight]] of Object.entries(of.told) as [Happens, readonly [number, number]][]) {
@@ -107,7 +112,7 @@ export function likelyTest(input: PlaytestInput): WorldTest {
   }
   s.t = over
   s.progress = { have: reaches ? of.need : Math.floor(of.need * nextRand(dice)), need: of.need, ...(of.unit && { unit: of.unit }) }
-  end(s, reaches ? 'goal' : 'time')
+  end(s, reaches ? 'goal' : 'quit')
   return s
 }
 

@@ -127,6 +127,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     standing(k, set, view.vp, view.at, 1, true, dress)
     const { ground } = k.map!
     begin(set.water)
+    gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
     ground.bind(set.water, 4)
     ground.flood(cost)
     begin(set.sky)
@@ -214,7 +215,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const sky = weather(w, eye.at, look, s.night)
     k.tiles()
     k.map!.ground.finish()
-    k.map!.loose.follow(s)
+    k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s)
     k.live.fill(live)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
