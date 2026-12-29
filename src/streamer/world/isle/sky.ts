@@ -8,8 +8,8 @@ import type { Actor, Eye, RGB, State, V3, World } from '../types'
 import { STUFF } from '../types'
 
 // Whoever falls out of the world falls into it again, from above: out of `under`, over the edge of the sea, off the moon, and
-// whoever clicks a folder in the pause. Six seconds, the island grows under him, the keys carry him up to 70 m to any side.
-// He lands flat, and leaves a hole in his own shape.
+// whoever clicks a folder in the pause. Six seconds, the island grows under him, the keys carry him up to 90 m to any side, but
+// never over the edge again. He lands flat, and leaves a hole in his own shape.
 //
 //   fallIn(s, x, z)            call it, and he is 180 m over that point
 

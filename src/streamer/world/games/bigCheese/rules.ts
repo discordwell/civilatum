@@ -1,7 +1,7 @@
 import { switchSound } from '../../../roll/sound'
 import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { fallIn } from '../../isle/sky'
-import { setOut, tour, type Tour } from '../../isle/tour'
+import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { say } from '../../ride'
 import { heightAt } from '../../solid'
@@ -11,6 +11,7 @@ import * as opening from '../../places/plate/opening'
 import { bringAll, brought } from '../../isle/lift'
 import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
+import * as painting from './paint'
 import { set } from './rounds'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
@@ -28,6 +29,8 @@ export interface Rules {
   end: End | null
   won: boolean
   flag: number
+  /** Which places have their colour, and the one that gets it now. */
+  paint: painting.Paint
   /** What its bugs remember. */
   odd: Odd
 }
@@ -43,7 +46,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   bringAll(w, s, there)
   const { at } = w.map.start
   const first = !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
-  return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0, odd: odd() }
+  return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0, paint: painting.unpainted(), odd: odd() }
 }
 
 export const input = (r: Rules, s: State, _w: World, i: Input): Input => before(r.odd, s, i)
@@ -62,6 +65,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     return
   }
   arriving(r.seen, s)
+  painting.step(r.paint, s, w)
   if (r.open) opening.step(r.open, s, i)
   if (r.end) {
     r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won
@@ -112,6 +116,9 @@ function empty(p: Paused, s: State): void {
 
 export function bot(r: Rules, s: State, w: World): Input {
   r.open = null
+  const gate = painting.towards(r.paint, s, w)
+  if (gate && s.fall) return glide(s, gate)
+  if (painting.watches(r.paint, s)) return Math.abs(s.ride.v) > 0.5 ? { drive: -1 } : {}
   return climbOf(s) ? climbKeys(s) : tour((r.tour ??= setOut(s.seed)), s, w)
 }
 export const showing = (r: Rules, s: State): readonly string[] => (climbOf(s) ? climbShows(s) : shows(r.odd, r.pause !== null, s))

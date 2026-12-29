@@ -27,6 +27,8 @@ export const LOOKS = { you: 44, water: 78, sure: 98, leaps: 126 }
 export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   const best = (kept as { best?: number } | undefined)?.best ?? 0
   const round = roundOf(level, best)
+  // The oxen are its own.
+  ;(s.ride as Car).ox = null
   const oxen: Ox[] = [newOx(1, 'pulls', s.ride.at, s.ride.yaw)]
   // They wait in two rows where the trail goes into the water, on the side where the eye is not, and look at him.
   for (let i = 0; i < round.herd; i++) {

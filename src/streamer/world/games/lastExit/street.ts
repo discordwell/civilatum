@@ -141,6 +141,7 @@ export const street: Place = {
     site.draw((s) => asphalt(s, 0, GAP.from), { solid: true, floor: 'road', seen: 900 })
     site.draw((s) => asphalt(s, GAP.to, LONG), { solid: true, floor: 'road', seen: 900 })
     yield
+    site.way({ id: 'road', points: Array.from({ length: Math.floor(LONG / 12) }, (_, i) => beside(i * 12, 0)) })
     const drives = HOUSES.map(([w, side]) => [w + 11 * side, side] as const)
     site.draw(lines, { seen: 260 })
     site.draw((s) => kerbs(s, drives), { solid: true, seen: 260 })

@@ -103,7 +103,7 @@ export function life(site: Site): [number, number, number][] {
         say(s, 'clack', 1, [hx, dog[1], hz])
       }
     },
-    draw(me, sink, s) {
+    draw(me, sink, s, shot) {
       const p = s.fall ? s.fall.him.at : s.ride.at
       peek(sink, turned(box_, along(27) - Math.PI / 2 + 0.35, -0.12, 0.1), me.lid, p)
       // The wheel: upright as long as it rolls, then over on its side like a coin.
@@ -114,11 +114,19 @@ export function life(site: Site): [number, number, number][] {
       const f = within(turned([o[0], o[1] + 1.25 * Math.cos(over) + 0.12, o[2]], along(b), over), spin)
       stamp(sink, spokes(), { ...f, o: add(f.o, f.y, -1.2 * 1.04) }, 1.04)
       points(sink, sign, along(82), p, s.tick)
+      // Everything that moves is drawn three times, for the picture and the shadows: the six nearest are whole, the others plain.
+      const aways = birds.map(({ p: o }) => {
+        const away = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2])
+        return away > 9 && !shot.see([o[0], o[1] + 2, o[2]]) ? Infinity : away
+      })
+      const whole = Math.min(20, [...aways].sort((a, b) => a - b)[5]!)
       for (const [i, bird] of birds.entries()) {
+        const away = aways[i]!
+        if (away === Infinity) continue
         const idle = Math.sin(s.tick * 0.012 + i * 2.1) * 0.7
         const to = Math.max(-2.2, Math.min(2.2, wrap(toward(bird.p, p) - bird.yaw)))
         const g = turned(bird.p, bird.yaw)
-        flamingo(sink, { o: g.o, x: mul(g.x, bird.size), y: mul(g.y, bird.size), z: mul(g.z, bird.size) }, { turn: idle * (1 - me.heads) + to * me.heads, nod: -0.1 * me.heads, far: Math.hypot(bird.p[0] - p[0], bird.p[2] - p[2]) > 22 ? 1 : 0 })
+        flamingo(sink, { o: g.o, x: mul(g.x, bird.size), y: mul(g.y, bird.size), z: mul(g.z, bird.size) }, { turn: idle * (1 - me.heads) + to * me.heads, nod: -0.1 * me.heads, far: away > whole ? 1 : 0 })
       }
       const q = me.dog
       const hop = Math.abs(Math.sin(q.hop * Math.PI)) * 0.3 * Math.min(1, Math.hypot(q.x, q.z) + 0.2)

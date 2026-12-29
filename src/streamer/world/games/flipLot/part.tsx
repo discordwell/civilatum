@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from '../../land/build'
 import { create, eyeOf, step } from '../../ride'
-import type { Eye, Input, State, World } from '../../types'
+import type { Eye, Input, Look, State, World } from '../../types'
 import { WorldView, type Lever } from '../../view'
 import { game, type Evening } from '.'
 
@@ -134,7 +134,7 @@ function Play({ world }: { world: World }) {
   const press = (key: string) => game.key?.(run.current.game as Evening, key, run.current, world)
   const { Over } = game
   return <div className="world-stage" style={{ width: w, height: h }}>
-    <WorldView world={world} frame={frame} eye={eye} look={{ style: game.style, face, ...game.look?.(run.current.game as Evening, run.current, world) }} still={still} lever={lever}
+    <WorldView world={world} frame={frame} eye={eye} look={(s): Look => ({ style: game.style, face, ...game.look?.(s.game as Evening, s, world) })} still={still} lever={lever}
       more={(sink, s, shot) => game.draw?.(s.game as Evening, sink, s, world, shot)}>
       {(s, shot) => Over && <Over r={s.game as Evening} s={s} w={world} shot={shot} press={press} />}
     </WorldView>

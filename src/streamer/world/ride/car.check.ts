@@ -29,7 +29,7 @@ each('its top, m/s', (m) => {
   const [s, c] = at(m, 0, 98, N)
   let top = 0
   // Round and round the lap's long side: a circle so wide that it costs nothing would leave the lot.
-  for (let i = 0; i < 1500 && c.at[2] > -55; i++) { step(w, s, { drive: 1 }); top = Math.max(top, c.v) }
+  for (let i = 0; i < 1500 && c.at[2] > -50; i++) { step(w, s, { drive: 1 }); top = Math.max(top, c.v) }
   return `${top.toFixed(1)}/${CARS[m].top}`
 })
 each('turns within, at 20 m/s or 0.85', (m) => {
@@ -96,7 +96,7 @@ each('on its roof, back up after, s', (m) => {
 })
 each('a wall: thrown at, m/s', (m) => {
   for (let v = 4; v < 40; v++) {
-    const [s, c] = at(m, 11.5, -84, N)
+    const [s, c] = at(m, 11.5, -74, N)
     c.v = v
     let hits = 0
     for (let i = 0; i < 90 && !s.fall; i++) { hits = c.v; step(w, s, {}) }

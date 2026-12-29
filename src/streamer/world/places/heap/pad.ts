@@ -71,7 +71,7 @@ const pad: Actor<Pad> = {
     const { y, v } = padAt(me, me.now)
     return [{ shape: 'box', f: turned([MIDDLE[0], MIDDLE[1] + y, MIDDLE[2]], 0), half: HALF, floor: 'cloth', v: [0, v, 0] }]
   },
-  draw(me, sink: Sink, s: State) {
+  draw(me, sink: Sink, s: State, shot) {
     const { y } = padAt(me, me.now)
     const o: V3 = [MIDDLE[0], MIDDLE[1] + y, MIDDLE[2]]
     block(sink, turned(o, 0), HALF, hex(0x2c5fc9), 0.2)
@@ -89,7 +89,8 @@ const pad: Actor<Pad> = {
     const [x, , z] = s.ride.at
     const [dx, dz] = [x - MIDDLE[0], z - MIDDLE[2]]
     const here = Math.abs(dx) < HALF[0] + 3 && Math.abs(dz) < HALF[2] + 2 && s.ride.at[1] < CASE.y1 + 5
-    picture(sink, s, y / (STEP * CLICKS), here ? { u: Math.max(-13, Math.min(12, -dx * SCALE.u)), v: Math.max(-8, Math.min(9.6, dz * SCALE.v)) } : null, s.tick < me.dark, me.trash)
+    // Who is behind the monitor does not see what is on it.
+    if (shot.at[2] < CASE.z0 + 4) picture(sink, s, y / (STEP * CLICKS), here ? { u: Math.max(-13, Math.min(12, -dx * SCALE.u)), v: Math.max(-8, Math.min(9.6, dz * SCALE.v)) } : null, s.tick < me.dark, me.trash)
     falling(sink, me, s)
   },
 }

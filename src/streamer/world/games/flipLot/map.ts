@@ -1,8 +1,9 @@
 import { flipsThen } from '../../places/flips'
 import { flipsAlone } from '../../places/flips/alone'
-import { pins } from '../../places/flips/plan'
+import { CANVAS, pins, RAMP } from '../../places/flips/plan'
 import { BIGPIN } from '../../places/flips/toys'
 import type { MapDef, Place, Weather } from '../../types'
+import { BUS } from './bus'
 import { jury } from './jury'
 
 // The map of the game: the island's own stunt park at its own place, as it was then, and round it nothing but the sea and the
@@ -17,6 +18,7 @@ const lot = (level: number): Place => ({
     const work = flipsThen.build(site)
     if (work) yield* work
     site.actor(jury)
+    site.put(BUS, (RAMP.x1 + CANVAS.x - CANVAS.half[0] - 3.8) / 2, RAMP.z, { yaw: Math.PI / 2 })
     if (level >= 2) for (const [x, z] of MORE) site.loose(BIGPIN, x, z)
   },
 })

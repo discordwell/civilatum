@@ -6,17 +6,21 @@ import { slideOf } from './carbody'
 import { CARS, frameOf } from './cars'
 
 // What flies off a car: smoke and sparks in a slide, first orange, then white, so that one sees what straightening will give;
-// a flame when it shoots off; dust where it comes down; sparks under a belly without wheels. All out of the state alone.
+// a flame when it shoots off; dust where it comes down; sparks under a belly without wheels; water where it falls in, and off it
+// when it shakes itself. All out of the state alone.
 
 const smoke = hex(0xf3eee6), dust = hex(0xd9d3cf)
+const DROP: readonly RGB[] = [hex(0xffffff), hex(0x8fe6f2), hex(0x4cc3e6)]
 const SPARK: readonly RGB[] = [smoke, hex(0xff8a1f), hex(0xfffbe8)]
 const FLAT = 3
 
-/** One spark: a splinter along the way it flies. */
-function spark(s: Sink, o: V3, v: V3, size: number, c: RGB) {
+/** Along the way something flies. */
+function along(o: V3, v: V3): Frame {
   const x = unit(v), z = unit(cross(x, [0, 1, 0.01]))
-  box(s, { o, x, y: cross(z, x), z }, [size * 3.2, size * 0.62, size * 0.62], c, FLAT)
+  return { o, x, y: cross(z, x), z }
 }
+/** One spark: a splinter. */
+const spark = (s: Sink, o: V3, v: V3, size: number, c: RGB) => box(s, along(o, v), [size * 3.2, size * 0.62, size * 0.62], c, FLAT)
 
 /** Sparks that begin at a point: thrown back and up, and falling. */
 function shower(s: Sink, tick: number, from: V3, back: V3, n: number, c: RGB, size: number, odd: number) {
@@ -39,6 +43,18 @@ function puffs(s: Sink, tick: number, from: V3, back: V3, n: number, big: number
   }
 }
 
+/** Water thrown up at a point, `age` seconds ago: two wings of drops beside whoever goes along `yaw`, the harder the higher. None behind him: the eye comes that way. */
+function splash(s: Sink, at: V3, yaw: number, age: number, hard: number, odd: number) {
+  for (let i = 0; i < 64; i++) {
+    const [a, b, e] = [dice(odd + i * 3), dice(odd + i * 3 + 1), dice(odd + i * 3 + 2)]
+    const turn = yaw + (i % 2 ? 1 : -1) * (0.45 + a * 1.2), out = 2 + b * 5 * hard, up = (2.5 + e * 7) * (0.4 + hard * 0.7)
+    const y = up * age - 9 * age * age, r = 1.3 + out * age, size = (0.045 + (b * e) * 0.1) * (0.7 + hard * 0.5) * Math.min(1, age * 12)
+    if (y < -0.3) continue
+    const [x, z] = [Math.cos(turn), -Math.sin(turn)]
+    puff(s, along([at[0] + x * r, at[1] + y, at[2] + z * r], [x * out, up - 18 * age, z * out]), [size * 1.8, size, size], DROP[i % 3], 8, FLAT)
+  }
+}
+
 export function carFx(s: Sink, st: State, c: Car) {
   const k = CARS[c.model], f = frameOf(c), t = st.tick
   const fast = Math.hypot(c.v, c.side)
@@ -55,6 +71,16 @@ export function carFx(s: Sink, st: State, c: Car) {
   }
   if (c.lost.length && !c.air && fast > 1) for (const z of [-0.5, 0.5]) shower(s, t, atIn(f, [k.wheels[2][0] * 0.6, 0.2, z]), back, 10, SPARK[1], 0.12, z * 40)
   if (c.push > 0 && c.model !== 'wagon') flames(s, f, c, k.wheels[2][0], t)
+  const wet = st.moments.filter((m) => m.kind === 'splash' && t - m.tick < 70).at(-1)
+  // It lies a metre deep in it, and he hardly at all.
+  if (wet) splash(s, [wet.at[0], wet.at[1] + (st.fall ? 0 : 0.9), wet.at[2]], c.yaw, (t - wet.tick) / 60, wet.power, wet.tick)
+  if (c.bug.shakes) for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
+    // Off both its sides, each time it swings over.
+    const born = t / 16 + i / 9, age = (born % 1) * 0.27, r = dice(Math.floor(born) * 9 + i * 5 + side)
+    const from = atIn(f, [(r - 0.5) * k.wheels[0][0] * 2.2, 0.7 + (i % 3) * 0.5, side * (k.wheels[1][2] + age * (9 + r * 7))])
+    const size = 0.17 * (1 - age * 2.4) * Math.min(1, c.bug.shakes / 9)
+    puff(s, turned([from[0], from[1] + 2.4 * age - 9 * age * age, from[2]], r * 6), [size, size, size], DROP[i % 3], 6, FLAT)
+  }
   const land = st.moments.filter((m) => m.kind === 'land' && t - m.tick < 20).at(-1)
   if (land && land.power > 0.25) {
     const age = (t - land.tick) / 20, big = 0.55 * clamp(land.power * 1.4) * Math.sin(Math.PI * Math.min(1, age + 0.15))
