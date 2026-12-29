@@ -16,7 +16,7 @@ const LEADS = Math.atan2(3.5, -4.9)
 /** Out over the street from its north side and from its south side. */
 export const NORTH = STREET.yaw + Math.PI / 2, SOUTH = STREET.yaw - Math.PI / 2
 export const SPOTS = {
-  gate: [-188, 97], hats: [-170, 81], pianos: [-165, 90], porch: [-167.4, 85.5], hotel: [-179, 81], bank: [-187, 86], undertaker: [-170, 97], saloon: [-178, 102],
+  gate: [-193, 99.8], hats: [-170, 81], pianos: [-165, 90], porch: [-167.4, 85.5], hotel: [-179, 81], bank: [-187, 86], undertaker: [-170, 97], saloon: [-178, 102],
 } as const
 
 export function town(site: Site): void {

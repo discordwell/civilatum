@@ -17,8 +17,8 @@ export const WEST = { x: -314, z: 21, yaw: Math.PI * 0.94 }
 export const STREET = { x: -190, z: 98, yaw: (-151 * Math.PI) / 180 }
 
 export const roads: readonly Road[] = [
-  { id: 'trail.street', wide: 15, dish: 0.05, paint: dirt, points: [[-164, 83.7], [-172, 88], [-190, 98]] },
-  { id: 'trail.west', wide: 5, paint: dirt, points: [[-188, 97], [-201, 98], [-214, 95], [-232, 87]] },
+  { id: 'trail.street', wide: 15, dish: 0.05, paint: dirt, points: [[-164, 83.7], [-172, 88], [-193, 99.6]] },
+  { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 95], [-232, 87]] },
   { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
   { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, points: [[-215, 2.75, 78], [-222, 88], [-236, 97], [-246, 104], [-246, 118]] },
@@ -27,7 +27,7 @@ export const roads: readonly Road[] = [
 ]
 
 /** How far a point is from the main street, which is level. */
-const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 18), (x + 176) * 0.485 + (z - 90) * 0.875)
+const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 23), (x + 176) * 0.485 + (z - 90) * 0.875)
 
 export function land(x: number, z: number, y: number): number {
   if (y < 2.5) return y
