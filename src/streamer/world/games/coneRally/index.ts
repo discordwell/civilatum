@@ -26,7 +26,7 @@ export const coneRally: Game<Rally> = {
   look: (r) => ({ style: CUPS[r.cup].wet ? 'storm' : 'trash', weather: { ...SKIES[r.cup], rain: r.roof ? 0 : SKIES[r.cup].rain } }),
   draw(r, sink, s, w) {
     drawStart(sink, r, s, w)
-    drawFoam(sink, r, s)
+    drawFoam(sink, s)
     drawClouds(sink, r, s)
     drawLamps(sink, r, s, w)
     drawEnd(sink, r, s, w)
