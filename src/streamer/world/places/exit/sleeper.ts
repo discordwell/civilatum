@@ -252,6 +252,16 @@ export function theStorm(site: Site): void {
     for (const [x, z2, r] of [[0.5, 6.8, 0.4], [3.6, 5.9, -0.5]] as const) line(s, f0, [x, 0, z2], [x + r, 5.4, z2 - 0.6], 0.15, oak, 7)
   }, { solid: true, floor: 'wood', seen: 120 })
   site.actor(sleeper)
+  // In there the eye goes in behind him, through its mouth, and stays under its roof.
+  site.lens({ id: 'exit.inside', at: atIn(f0, [2, 4, 0]), half: [17, 7, 17], blend: 0.5, eye(s) {
+    const him = s.fall ? s.fall.him.at : add(s.ride.at, [0, 1.9, 0])
+    const [x, y, z] = local(him)
+    if (x > 15.5 || x < -12 || Math.abs(z) > 10 || y > 9) return null
+    const back = Math.min(x + 8.4, 19)
+    const wide = back > 11 ? 1.4 : back > 5 ? 4 : 5.6
+    const aside = Math.max(-wide, Math.min(wide, z * 0.5 + 2.4))
+    return { at: atIn(f0, [back, back > 11 ? 3.7 : 4.6, aside]), aim: atIn(f0, [x - 1.6, y + 0.35, z * 0.75 - 0.6]), up: [0, 1, 0], wide: 1.02 }
+  } })
   const lamp = atIn(f0, [HEARTH[0] + 2.4, 0.05, HEARTH[2]])
   find(site, 'lamp', lamp[0], lamp[2], { y: lamp[1], abs: true })
   // The road under its breath, and a pocket of it right before its mouth.

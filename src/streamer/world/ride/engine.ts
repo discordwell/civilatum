@@ -32,8 +32,12 @@ export function step(w: World, s: State, input: Input = {}): void {
   const near = bodiesNear(w, s)
   // Somebody else has him in his hands: a machine, the sky, a crane.
   if (!s.held) ridden(w, s, now, near)
-  stepLoose(w, s, near)
-  stepCast(w, s, squeaked)
+  // A moment in which everybody holds his breath.
+  if (s.frozen) s.frozen--
+  else {
+    stepLoose(w, s, near)
+    stepCast(w, s, squeaked)
+  }
   stepHats(w, s)
   stepPlace(w, s)
   if (!s.held) keepSafe(w, s)

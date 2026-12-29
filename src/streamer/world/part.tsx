@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { create, eyeOf, step } from './ride'
+import { FeelPanel, readFeel } from './ride/feel'
 import { GAMES } from './games'
 import { MAPS } from './maps'
 import type { Eye, Game, Input, Look, MapDef, Shot, Spot, State, Style, World } from './types'
@@ -75,9 +76,14 @@ function Island({ game }: { game: Game | null }) {
 function Stage({ world, built, game, setMap }: { world: World; built: object; game: Game | null; setMap(id: string): void }) {
   const spotOf = (name: string | null): Spot => (name && world.spots[name]) || world.spots.start
   const bugs = (query.get('bugs') ?? '').split(',').filter(Boolean)
+  // The sliders of the feel (ride/feel.tsx): open from the start in the park.
+  const [feel, setFeel] = useState(() => readFeel(query.get('feel')))
+  const [feels, setFeels] = useState(world.map.id === 'park')
+  const set = useRef(feel)
   const run = useRef<State>(null as unknown as State)
   const fresh = (at: Spot, from?: State): State => {
     const s = create(world, { ride: game && !query.get('ride') ? game.ride : ride, seed: from?.seed ?? num('seed') ?? 1, bugs: from?.bugs ?? bugs, at, found: (query.get('hats') ?? '').split(',').filter(Boolean) })
+    s.feel = set.current
     if (game) s.game = game.begin(s, world, level)
     return s
   }
@@ -194,8 +200,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
     return run.current
   }
   const own = (wd: World, s: State, wide: number): Eye => {
-    const from = eyeOf(wd, s, wide)
-    return game?.eye?.(s.game, s, wd, from) ?? from
+    return eyeOf(wd, s, wide, false, game?.eye && ((from) => game.eye!(s.game, s, wd, from)))
   }
   const eye = (wd: World, s: State, wide: number): Eye =>
     seen.current === 'behind' ? own(wd, s, wide) : seen.current === 'map' ? mapEye(wd, wide)
@@ -212,6 +217,10 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       </WorldView>
       {face && <div className="world-face" />}
     </div>
+    {!bare && run.current.ride.kind === 'wheel' && <aside data-side="left">
+      <button aria-expanded={feels} onClick={(e) => { setFeels(!feels); e.currentTarget.blur() }}>Feel</button>
+      {feels && <FeelPanel feel={feel} set={(f) => { setFeel(f); run.current.feel = set.current = f }} />}
+    </aside>}
     {!bare && <aside>
       <button aria-expanded={open} onClick={(e) => { setOpen(!open); e.currentTarget.blur() }}>World</button>
       {open && <div className="world-panel">
