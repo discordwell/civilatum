@@ -25,7 +25,7 @@ const hands: Record<string, (seed: number) => Hands> = {
   W: () => () => ({ drive: 1 }),
   bot: () => (s) => climbs(s) ?? { drive: 1 },
   ...Object.fromEntries((Object.keys(PEOPLE) as Who[]).flatMap((who) => ([false, 'keeps'] as const).map((busy) => [busy ? `busy ${who}` : who, (seed: number): Hands => {
-    const me = person(who, seed, route, busy, (s) => sees(s, who !== 'beginner' || (refereeOf(s)?.falls[actAt(locate(s.ride.at)?.d ?? 0)] ?? 0) > 0))
+    const me = person(who, seed, route, busy, (s) => sees(s, (refereeOf(s)?.falls[actAt(locate(s.ride.at)?.d ?? 0)] ?? 0) > 0))
     let fell = true
     return (s) => {
       // Set down again somewhere else, he looks where he is.

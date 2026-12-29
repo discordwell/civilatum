@@ -14,7 +14,7 @@ type Me = Referee & { off: Off | null }
 /** So far past the edge of the road he is over it. */
 const OVER = 0.9
 /** Who was not on it within so many ticks has not come from there; and past the last act nobody is over any edge, in metres. */
-const ON = 100, LAST = ACTS.at(-1)!.to + 4
+const ON = 200, LAST = ACTS.at(-1)!.to + 4
 /** So long before an act begins he sits down again. */
 const BEFORE = 2.4
 
@@ -51,7 +51,7 @@ const referee: Actor<Me> = {
       return
     }
     // Up the mountain beside the road there is nothing: it turns him round again.
-    if (k >= 0 && !s.fall && here.aside < -half - 0.8 && Math.abs(high) < 7 && !ACTS[k]!.both) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
+    if (here.d > ACTS[0]!.from && here.d < LAST && !s.fall && here.aside < -half - 0.6 && Math.abs(high) < 7 && !ACTS[k]?.both && Math.cos(s.ride.yaw - here.yaw) > -0.2) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
     // He who rolls down the mountain may leave where he likes.
     const down = !s.fall && Math.cos(s.ride.yaw - here.yaw) < -0.2
     const inward = here.aside < 0

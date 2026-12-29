@@ -25,7 +25,7 @@ export function boards(s: Sink): void {
   }
 }
 
-const T = { every: 3.1, warns: 0.7, blows: 1.5, most: 0.34 }
+const T = { every: 3.1, warns: 0.7, blows: 1.5, most: 0.29 }
 const WAYS = [1, -1, -1, 1, -1, 1, 1, -1]
 interface Breeze { side: number; blows: number; scraps: number; t: number }
 const ease = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
