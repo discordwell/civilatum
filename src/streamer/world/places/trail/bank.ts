@@ -1,4 +1,4 @@
-import { box, hex, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { box, hex, type Frame } from '../../../deadwatch/ending/mesh'
 import { oak, sides } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Site } from '../../types'
@@ -41,9 +41,6 @@ export function bankDoor(site: Site, f: Frame): void {
       const g = { ...f, o: [p[0], (site.land(p[0], p[2]) || 0) + 0.7, p[2]] as const }
       box(s, at(g, [0, 0, 0], 0, 0, ((i * 7) % 5 - 2) * 0.03), [0.5, 0.95, 0.07], oak, STUFF.wood)
     }
-    for (const side of sides) picket(s, f, side)
+    for (const side of sides) box(s, at(f, [-0.3, 1, side * 4.8]), [0.12, 1.5, 0.75], oak, STUFF.wood)
   }, { solid: true, floor: 'wood', seen: 260 })
-  function picket(s: Sink, g: Frame, side: number): void {
-    box(s, at(g, [-0.3, 1, side * 4.8]), [0.12, 1.5, 0.75], oak, STUFF.wood)
-  }
 }
