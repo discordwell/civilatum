@@ -136,8 +136,8 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const gap = apart ? Math.hypot(...apart) : 0
   const comes = s.fall && s.tick >= s.fall.up
   const mid: V3 = comes ? add(him, apart!, Math.min(gap, 9) / (gap || 1) * 0.35) : him
-  // It lets a hop go up before it follows.
-  const soft = c.bug.hole ? 24 : c.air && !s.fall ? 7 : 14
+  // It lets a hop go up before it follows. Shot up like a cork, he does not leave the picture for that.
+  const soft = c.bug.hole ? 24 : c.air && !s.fall ? 7 + 8 * Math.max(0, Math.abs(mid[1] - m.on[1]) - 1.6) : 14
   m.on = first ? mid : [to(m.on[0], mid[0], 22), to(m.on[1], mid[1], soft), to(m.on[2], mid[2], 22)]
   m.aside = to(m.aside, flies || loop ? 1 : 0, flies ? 5 : loop ? 3.5 : 2.4)
   const high = c.air > 10 ? clamp((c.at[1] - (w.solid.under(c.at[0], c.at[1] + 1, c.at[2])?.y ?? c.at[1])) / 9) : 0

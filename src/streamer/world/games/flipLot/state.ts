@@ -2,6 +2,7 @@ import type { V3 } from '../../types'
 import type { Press } from './boing'
 import type { Go } from './go'
 import type { Letter } from './letters'
+import type { Stand } from './shoulder'
 import type { Wish } from './wish'
 
 // An evening: from the first tip over the edge until the sun is on the sea. Then the jury comes down to his nose. Three tens,
@@ -16,8 +17,8 @@ export const EVENING = {
   /** Points for each of the second's marks for one go. */
   mark: 750,
 }
-/** Ticks of the show of three paddles: until the first, from one to the next, and how long they stay. */
-export const SHOW = { first: 24, next: 9, up: 96 }
+/** Ticks of the show of three paddles: until the first, from one to the next, and how long they stay; when the third turns his round, and how much longer he holds it up for that. */
+export const SHOW = { first: 24, next: 9, up: 96, turns: 46, asks: 40 }
 
 /** So many ticks the name of a go stays in the picture after it. */
 export const NAMED = 200
@@ -65,8 +66,15 @@ export interface Evening {
   /** The tick at which it comes down over him, 0 as long as it does not. */
   scoop: number
   letters: Letter[]
-  /** Which way from him the three have placed themselves, from when he comes down until he sits in his car again. */
-  stand: number | null
+  /** Where the three have placed themselves, from when he comes down until he sits in his car again. */
+  stand: Stand | null
+  /** Ticks he has waited for them at the end of an evening. */
+  waits: number
+  /** The tick at which the third has turned his paddle round for the first time, 0 before: from then on it hangs in the corner of the picture. */
+  told: number
+  /** Ticks without a key; and how long the car has stood still. */
+  idle: number
+  rests: number
   /** The eye has gone over to the jury: 0 to 1. */
   near: number
   /** The eye has gone after him alone: 0 to 1, and which way it looks. */

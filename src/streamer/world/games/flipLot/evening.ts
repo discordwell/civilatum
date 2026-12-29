@@ -1,6 +1,7 @@
 import { clamp, wrap } from '../../../roll/math'
 import { turnRide } from '../../places/flips/back'
 import { box, type BoxState } from '../../places/flips/box'
+import { canvas } from '../../places/flips/canvas'
 import { CANVAS, DOWN, edge, F, LIP, LOT, RAMP } from '../../places/flips/plan'
 import { bestBoard, type BoardState } from '../../places/flips/scenery'
 import { heart, speedOf } from '../../ride/cars'
@@ -11,9 +12,9 @@ import type { Car, Input, State, V3, World } from '../../types'
 import { pressed, touchDown } from './boing'
 import * as go from './go'
 import { landing, has, oddities, twisted } from './bugs'
-import { juryEye } from './eyes'
 import { lead, sink, verdict } from './lead'
 import { letters, shoot, stepLetters } from './letters'
+import { juryEye } from './shoulder'
 import { flying, getOut, heading, pushes } from './out'
 import { EVENING, NAMED, targetOf, type Evening } from './state'
 import { byCannon, follow, setUp, TOP } from './toys'
@@ -33,7 +34,7 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   const kept = was && typeof was === 'object' ? (was as Kept) : null
   const r: Evening = {
     level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
-    press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, scoop: 0, letters: letters(), stand: null, near: 0, out: 0, look: 0,
+    press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, scoop: 0, letters: letters(), stand: null, waits: 0, told: 0, idle: 0, rests: 0, near: 0, out: 0, look: 0,
     turn: null, shot: 0, sat: 0, hangs: { x: 0, y: 0, z: 0, t: 0 }, seat: null, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
@@ -54,13 +55,24 @@ export function press(r: Evening, key: string, s: State): void {
   else if (key === 'Enter' || key === ' ') r.paused = false
 }
 
-/** The first key: the letters go, and the car tips over the edge, W or no W. */
+/** The first key: the letters come down, and the car tips over the edge, W or no W. */
 function wake(r: Evening, s: State): void {
   if (r.phase !== 'title' || r.t < 20) return
   Object.assign(r, { phase: 'play', t: 0 })
   shoot(r.letters)
   ;(s.ride as Car).v = has(s, 'reverseOnly') ? -4 : 4
   say(s, 'title', 2, s.ride.at)
+}
+
+/** Ticks without a key after which the canvas sends him on; but not if he has to get up to the moon on it. */
+const IDLE = 14 * 60
+export const sentOn = (r: Evening): boolean => r.idle > IDLE && (r.wish !== 'moon' || r.seen)
+/** The sun is on the sea, and his last go is over: the car stops by itself, and when it stands they come. So nobody is behind the rim by then. */
+const done = (r: Evening): boolean => !r.left && !r.go
+/** On a slope it rolls: down to where it is flat. */
+function brakes(s: State, w: World, c: Car): number {
+  if (s.fall || c.air || Math.abs(c.v) < 0.6 || (w.solid.under(c.at[0], c.at[1] + 1, c.at[2])?.n[1] ?? 0) < 0.97) return 0
+  return -Math.sign(c.v)
 }
 
 /** One does not write on what is written on: as long as the name of a go is in the picture the board has its blind down, and then one sees what is new on it. */
@@ -74,13 +86,17 @@ function blind(r: Evening, s: State): void {
 /** Before the engine's tick: what his keys mean, and whether the floor takes the car. */
 export function keys(r: Evening, s: State, w: World, key: Input): Input {
   const c = s.ride as Car
+  if (r.phase === 'title') return key
+  r.idle = pushes(key) ? 0 : r.idle + 1
   key = twisted(s, key)
-  if (r.phase !== 'play') return { drive: !s.fall && Math.abs(c.v) > 0.6 && !c.air ? -Math.sign(c.v) : 0 }
+  if (r.phase !== 'play' || done(r)) return { drive: brakes(s, w, c) }
   // The first second it goes by itself.
   if (r.phase === 'play' && !r.round && r.t < 50 && !key.drive) key = { ...key, drive: 1 }
+  // Whoever only watches is sent on by the canvas in the end, or he sees nothing else.
+  if (sentOn(r) && s.held === canvas.id) return { ...key, drive: 1 }
   if (s.fall || s.rail || s.held) return key
-  // Whoever still holds W in the air means it.
-  if (c.air) c.held = [0, 0]
+  // Whoever still holds W in the air means it; but not while the car hops round with him, just after it has fetched him.
+  if (c.air && s.tick > r.sat - 50) c.held = [0, 0]
   if (key.jump && !r.was.jump && c.air > 8) {
     // Just before it touches, Space is for the bounce and not for the door.
     const low = w.solid.under(c.at[0], c.at[1], c.at[2])
@@ -143,17 +159,19 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   byCannon(r, s)
   round(r, s, w, c)
   if (r.phase === 'play') unhook(r, s, c, key)
+  r.rests = !s.fall && !s.held && !s.rail && !r.turn && c.air < 4 && Math.hypot(c.v, c.side) < 1 ? r.rests + 1 : 0
   watch(r, s, w, key)
   oddities(r, s, r.press)
   if (r.phase === 'play') {
     if (r.left > 0) r.left--
     if (r.total >= r.target && r.seen) r.left = Math.min(r.left, EVENING.rest * 60)
-    if (!r.left && !r.go && !r.show && !s.fall) Object.assign(r, { phase: 'verdict', t: 0 })
+    if (done(r) && !r.show && !s.fall && r.rests > 24) Object.assign(r, { phase: 'verdict', t: 0, waits: 0 })
   } else verdict(r, s, w)
   if (r.sinks.length) sink(r, s)
   lead(r, s, w)
-  if (s.fall && s.fall.still <= s.tick && s.tick <= s.fall.up) s.fall.eye = juryEye(w, s)?.at
-  const looks = r.phase === 'verdict' ? r.t > 10 : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
+  if (s.fall && s.fall.still <= s.tick && s.tick <= s.fall.up) s.fall.eye = juryEye(w, s, r.stand)?.at
+  // To where they will be, while they are still on their way.
+  const looks = r.phase === 'verdict' ? r.t > 10 : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - s.fall.still > 8)
   r.near += Math.max(-1 / 26, Math.min(1 / 30, Number(looks) - r.near))
   const alone = flying(s)
   if (alone) {

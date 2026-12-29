@@ -1,6 +1,6 @@
-import { TAU, wrap } from '../../../roll/math'
+import { TAU } from '../../../roll/math'
 import { cannon } from '../../places/flips/cannon'
-import { edge, F, LOT } from '../../places/flips/plan'
+import { F, PINS } from '../../places/flips/plan'
 import { pinsActor, type PinsState } from '../../places/flips/pins'
 import { BIGPIN } from '../../places/flips/toys'
 import { frameOf, heart, speedOf } from '../../ride/cars'
@@ -8,8 +8,9 @@ import { say } from '../../ride/moments'
 import { throwOut } from '../../ride/thrown'
 import type { Car, State, V3, World } from '../../types'
 import { has } from './bugs'
-import { clear, juryOf, type Jury } from './jury'
+import { juryOf, type Jury } from './jury'
 import { heading } from './out'
+import { placed, stand } from './shoulder'
 import { EVENING, SHOW, targetOf, type Evening } from './state'
 import { BACK, HOPS as THROWS } from './sun'
 import { setUp } from './toys'
@@ -33,24 +34,27 @@ export function lead(r: Evening, s: State, w: World): void {
   const show = r.show
   if (show) {
     // They are on their way still: he can wait.
-    if (s.fall && s.tick - show.tick < SHOW.first && s.tick - s.fall.still < 80 && Math.hypot(me.at[0] - me.to[0], me.at[2] - me.to[2]) > 2.5) show.tick++
+    if (s.fall && s.tick - show.tick < SHOW.first && s.tick - s.fall.still < 100 && comes(me)) show.tick++
     const t = s.tick - show.tick - SHOW.first
     // He sits; they come to him. He drives; they stay where they are.
     if (s.fall) {
       // They make room for the car, and one still sees what they hold up.
-      nose(r, s, w, me, at, s.tick >= s.fall.up ? 15 : 9.4)
-    } else {
-      r.stand = null
-      apart(me, at)
-    }
+      nose(r, s, w, me, at, s.tick >= s.fall.up ? 15 : 0)
+    } else apart(me, at)
     ducks.forEach((d, i) => {
       const mine = t - i * SHOW.next
       // Whoever has knocked him over gets it from where he lies.
       const lies = i === 2 && show.got && r.wish === 'jury', writes = i === 2 && show.got && !lies
-      Object.assign(d, { mark: lies ? 10 : show.marks[i] * (i === 1 && has(s, 'scoreNegative') ? -1 : 1), toUp: !writes && mine >= 0 && mine < SHOW.up ? 1 : 0, toTurn: 0, act: lies ? 'lie' : writes && mine >= 0 && mine < SHOW.up ? 'write' : 'sit' })
+      // A 0. And then he turns it round: on its back is what he would like to see, as long as he has not seen it.
+      const asks = i === 2 && !r.seen, up = mine >= 0 && mine < SHOW.up + Number(asks) * SHOW.asks
+      Object.assign(d, { mark: lies ? 10 : show.marks[i] * (i === 1 && has(s, 'scoreNegative') ? -1 : 1), toUp: !writes && up ? 1 : 0, toTurn: Number(asks && up && mine >= SHOW.turns), act: lies ? 'lie' : writes && up ? 'write' : 'sit' })
       if (mine === 0) say(s, 'clack', 2, me.at, writes ? 0 : 1, String(writes ? 3 : i))
+      if (i === 2 && mine === SHOW.turns + 14) {
+        if (asks) say(s, 'clack', 2, me.at, 1, 'asks')
+        r.told ||= s.tick
+      }
     })
-    if (t > SHOW.up + 3 * SHOW.next + 10) {
+    if (t > SHOW.up + 3 * SHOW.next + 10 + Number(!r.seen) * SHOW.asks) {
       r.show = null
       down()
     }
@@ -58,8 +62,8 @@ export function lead(r: Evening, s: State, w: World): void {
   }
   down()
   // He rolls and slides already: they come to where he will sit.
-  if (s.fall && at[1] < F + 2.4 && v[1] < 3) return nose(r, s, w, me, at, 9.4)
-  r.stand = null
+  if (s.fall && at[1] < F + 2.4 && v[1] < 3) return nose(r, s, w, me, at)
+  me.inside = false
   // Up to the deck they do not follow him: they watch him go.
   if (r.shot) return void (me.to = [176, Math.min(at[1] - 1, F + 16), -140.4])
   const way = s.fall ? heading(s.fall) : fast > 3 ? ([v[0] / fast, 0, v[2] / fast] as const) : ([Math.cos(c.yaw), 0, -Math.sin(c.yaw)] as const)
@@ -83,27 +87,16 @@ function apart(me: Jury, at: V3): boolean {
   return true
 }
 
-/** They come to within `far` metres of him, low down, and stay on that side of him as long as he is there. */
-function nose(r: Evening, s: State, w: World, me: Jury, at: V3, far: number): void {
-  r.stand ??= stand(s, w, me, at)
-  const [x, z] = clear(at[0] + Math.cos(r.stand) * far, at[2] - Math.sin(r.stand) * far)
-  me.to = [x, F + 1.7, z]
+/** They come to within `far` metres of him, low down, or as near as they have chosen, and stay on that side of him as long as he is there. */
+function nose(r: Evening, s: State, w: World, me: Jury, at: V3, far = 0): void {
+  // Anew each time they come, and once more when he lies where he will sit.
+  if (!r.stand || r.stand.tick < s.tick - 1 || s.fall?.still === s.tick) r.stand = stand(w, s, me, at, r.letters.filter((l) => l.mode === 'down').map((l) => l.at))
+  r.stand.tick = s.tick
+  me.inside = r.stand.inside
+  me.to = placed(s, r.stand, at, Math.max(far, r.stand.far))
 }
-/** On which side: the one they are on already, if there is room for them there, and behind him for the eye; and the car lies in nobody's way. */
-function stand(s: State, w: World, me: Jury, at: V3): number {
-  const now = Math.atan2(at[2] - me.at[2], me.at[0] - at[0]), car = heart(s.ride as Car)
-  const near = (x: number, z: number) => Math.max(0, 6 - Math.hypot(x - car[0], z - car[2])) * Number(!!s.fall)
-  let best = now, least = Infinity
-  for (let i = 0; i < 16; i++) {
-    const a = now + (i / 16) * TAU, [x, z] = [Math.cos(a), -Math.sin(a)]
-    const [tx, tz] = [at[0] + x * 9.4, at[2] + z * 9.4], [cx, cz] = clear(tx, tz)
-    const eye: V3 = [at[0] - x * 5.4 - z * 3.2, at[1] + 1.6, at[2] - z * 5.4 + x * 3.2]
-    const costs = Math.abs(wrap(a - now)) + Math.hypot(cx - tx, cz - tz) * 0.5 + near(eye[0], eye[2]) * 0.6 + near(cx, cz) * 0.4
-      + (edge(eye[0], eye[2]) > -0.5 ? 1.5 : 0) + (w.solid.ray([at[0], at[1] + 1, at[2]], eye) ? 2 : 0) + (w.solid.ray([at[0], at[1] + 1.4, at[2]], [cx, F + 3, cz]) ? 1.5 : 0)
-    if (costs < least) [best, least] = [a, costs]
-  }
-  return wrap(best)
-}
+/** They are on their way still. */
+const comes = (me: Jury): boolean => !!me.leap || Math.hypot(me.at[0] - me.to[0], me.at[1] - me.to[1], me.at[2] - me.to[2]) > 2.5
 
 /** Ticks: the three marks of the evening, how long nobody says anything, and when he turns his round. */
 export const VERDICT = { first: 62, second: 88, third: 118, turns: 196, ends: 262, long: 300 }
@@ -113,7 +106,9 @@ export function verdict(r: Evening, s: State, w: World): void {
   const { ducks } = me, at = s.fall?.him.at ?? heart(s.ride as Car)
   const enough = r.total >= r.target
   if (r.phase === 'verdict') {
-    nose(r, s, w, me, at, 9)
+    nose(r, s, w, me, at)
+    // They may have a long way to come.
+    if (r.t === VERDICT.first - 1 && r.waits < 150 && comes(me)) return void (r.t--, r.waits++)
     const marks = [10, Math.min(10, Math.floor((10 * r.total) / r.target)), 0]
     ;[VERDICT.first, VERDICT.second, VERDICT.third].forEach((t, i) => {
       if (r.t < t) return
@@ -121,12 +116,12 @@ export function verdict(r: Evening, s: State, w: World): void {
       if (r.t === t) say(s, 'clack', 3, me.at, 1, String(i))
     })
     if (r.t === VERDICT.second + 6) say(s, 'hush', 1, me.at)
-    // He looks at his 0. He turns it round.
     if (r.t === 1) clearPins(r, s, w, at)
-    if (r.t >= VERDICT.turns && r.seen) {
-      me.back = 10
+    // He looks at his 0. He turns it round: what he would like to see. Or a 10.
+    if (r.t >= VERDICT.turns) {
+      if (r.seen) me.back = 10
       ducks[2].toTurn = 1
-      if (r.t === VERDICT.turns + 14) say(s, 'clack', 4, me.at, 1, 'ten')
+      if (r.t === VERDICT.turns + 14) say(s, 'clack', r.seen ? 4 : 2, me.at, 1, r.seen ? 'ten' : 'asks')
     }
     if (r.t < VERDICT.ends) return
     if (enough && r.seen) return void won(r, s)
@@ -218,8 +213,8 @@ export const hushed = (r: Evening, s: State): boolean => s.held === 'flips.canno
   || (r.phase === 'verdict' && r.t > VERDICT.second + 6 && r.t < (r.seen ? VERDICT.turns + 14 : VERDICT.ends))
   || (r.phase === 'won' && r.t > GONE - 20 && r.t < GONE + YANK)
 
-/** As in an alley: the pins round him sink into the floor, so that there is room for this. They stand again next evening. */
-function clearPins(r: Evening, s: State, w: World, at: V3): void {
+/** As in an alley: the pins round him sink into the floor, so that there is room for this. They stand again when he is off, or next evening. */
+export function clearPins(r: Evening, s: State, w: World, at: V3): void {
   w.loose.forEach(({ kind, at: home, q }, i) => {
     if (kind !== BIGPIN) return
     let l = s.loose.find((o) => o.i === i)
@@ -237,8 +232,10 @@ function comeUp(r: Evening, s: State): void {
   me.last = s.tick - 380
   r.sinks = []
 }
-/** They go down. */
+/** They go down, and as soon as he drives off they come up again. */
 export function sink(r: Evening, s: State): void {
+  const [x, , z] = s.ride.at
+  if (r.phase === 'play' && !s.fall && !r.show && Math.hypot(x - PINS.x - 6, z - PINS.z) > 17) return comeUp(r, s)
   // Nobody hops home meanwhile.
   ;(s.cast[pinsActor.id] as PinsState).last = s.tick
   for (const l of s.loose) if (r.sinks.includes(l.i) && l.at[1] > F - 12) Object.assign(l, { at: [l.at[0], l.at[1] - 0.16, l.at[2]], v: [0, 0, 0], w: [0, 0, 0], quiet: 99 })

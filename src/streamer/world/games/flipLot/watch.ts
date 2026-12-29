@@ -1,11 +1,11 @@
-import { TAU } from '../../../roll/math'
+import { clamp, TAU } from '../../../roll/math'
 import { cannon } from '../../places/flips/cannon'
 import { canvas } from '../../places/flips/canvas'
-import { edge, F } from '../../places/flips/plan'
+import { edge, F, PINS } from '../../places/flips/plan'
 import { best } from '../../places/flips/scenery'
 import { pinsActor, type PinsState } from '../../places/flips/pins'
 import { BIGPIN } from '../../places/flips/toys'
-import { frameOf, heart } from '../../ride/cars'
+import { frameOf, G, heart } from '../../ride/cars'
 import { throwOut } from '../../ride/thrown'
 import { toFrame } from '../../ride/turns'
 import { say } from '../../ride/moments'
@@ -14,7 +14,9 @@ import { downSide } from './boing'
 import { has, landing } from './bugs'
 import * as go from './go'
 import type { Did, Go } from './go'
-import { arms, backIn, flying, outward, waits } from './out'
+import { sentOn } from './evening'
+import { clearPins } from './lead'
+import { arms, backIn, flying, OUT, outward, waits } from './out'
 import { EVENING, type Evening } from './state'
 import { meet, moveOn } from './toys'
 import { granted } from './wish'
@@ -40,7 +42,12 @@ export function watch(r: Evening, s: State, w: World, key: Input): void {
     const did = (what: Did) => go.did(g, what, s.tick)
     for (const m of s.moments) if (m.tick === s.tick) {
       if (m.kind === 'boing' && m.what === canvas.id) {
-        if ((key.drive ?? 0) > 0) onward(c)
+        if (sentOn(r)) {
+          // Down before the first pin, however high it threw him.
+          const fast = clamp(((PINS.x - 3 - c.at[0]) * G) / (2 * Math.max(8, c.vy)), 5, 15)
+          Object.assign(c, { v: fast * Math.cos(c.yaw), side: fast * Math.sin(c.yaw) })
+          r.idle = 0
+        } else if ((key.drive ?? 0) > 0) onward(c)
         c.vy = landing(s, c, c.vy / 1.1, c.vy, r.flips + r.halves > 0)
       }
       if (m.kind === 'trampoline' && m.what === canvas.id) {
@@ -73,12 +80,12 @@ export function watch(r: Evening, s: State, w: World, key: Input): void {
       // In the bucket he sits as one sits in a bucket.
       if (s.act?.kind !== 'bucket' && r.phase !== 'won') s.act = s.moments.some((m) => m.tick === s.tick && m.kind === 'bucket') ? { kind: 'bucket', tick: s.tick } : null
       // The first time one has to see them.
-      waits(w, s, s.fall, key, r.was.key, !r.total && !r.round)
+      waits(w, s, s.fall, key, r.was.key, r.seen ? 0 : (r.told || (r.show ? s.tick : -OUT.first)) + OUT.first)
     }
   }
   const rolls = !s.fall && !s.held && !s.rail && c.air < 4
   r.was.ground = rolls ? r.was.ground + 1 : 0
-  if (g && ((s.fall && s.fall.still <= s.tick) || r.was.ground > 60)) over(r, s, g)
+  if (g && ((s.fall && s.fall.still <= s.tick) || r.was.ground > 60)) over(r, s, w, g)
 }
 
 /** A pin is down when it lies, and can fall again when it has hopped home. */
@@ -146,7 +153,7 @@ function backOver(s: State, f: NonNullable<State['fall']>): void {
 }
 
 /** It is over: he sits, or it has rolled for a second. The jury has a look at it. */
-function over(r: Evening, s: State, g: Go): void {
+function over(r: Evening, s: State, w: World, g: Go): void {
   if (!s.fall && go.counts(g) && r.phase === 'play') go.did(g, 'wheels', s.tick)
   r.go = null
   if (!go.counts(g)) return
@@ -163,6 +170,11 @@ function over(r: Evening, s: State, g: Go): void {
   }
   if (got) r.seen = true
   r.show = { tick: s.tick, marks: [10, Math.min(10, Math.floor(points / EVENING.mark)), 0], got }
+  if (s.fall) {
+    clearPins(r, s, w, s.fall.him.at)
+    // Until they are down.
+    if (r.sinks.length) r.show.tick += 14
+  }
   say(s, 'trick', points > 6000 ? 5 : points > 2500 ? 4 : 3, s.fall?.him.at ?? s.ride.at, points, r.last.name)
 }
 
