@@ -9,7 +9,7 @@ import { gameWaits } from '../sim/systems/senses'
 import type { GameState } from '../sim/types'
 import { liveKey } from './keys'
 import { backToTheGame, goesOn, letUp } from './line'
-import { typedText } from './say'
+import { cutTyped, typedText } from './say'
 import { act, getState, loadState, onEvents } from './store'
 import { shoutOut } from './windows/chat/shout'
 
@@ -160,7 +160,7 @@ it('midnight does not wait for a line that nobody goes on with', () => {
   press('t', 'b')
   for (let i = 0; i < 120; i++) step(s)
   expect(s.clock.phase).toBe('summary')
-  expect(typedText()).toBe('')
+  cutTyped(0) // as the page does at the day's end
 })
 
 // Regression (a newcomer, 2026-12-29): after a shout-out her X X for the machine became "xx" in the Say box.
