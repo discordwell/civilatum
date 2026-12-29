@@ -14,6 +14,7 @@ import type { FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT } from '../../../content/screens'
 import { carried, ceremony, knowsBugs, lineAt, playtestInput, publishable, roundOf, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
+import { computerOff } from '../../../sim/systems/happening/off'
 import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
@@ -152,7 +153,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         stampable={stamps}
         ships={(these) => publishable(getState(), these)}
         keys={keys}
-        paused={s.clock.paused || gameWaits(s)}
+        paused={s.clock.paused || gameWaits(s) || computerOff(s)}
         waits={gameWaits(s)}
         sound={gameOut}
         talking={s.senses.talking}

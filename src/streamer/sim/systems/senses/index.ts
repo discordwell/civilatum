@@ -6,6 +6,7 @@ import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { deadwatchReturning } from '../audience'
 import { autoPlaying, handPlaying } from '../gacha'
 import { openLine } from '../guests'
+import { computerOff } from '../happening/off'
 import { DEADWATCH, deadwatchStatus, endingNow } from '../deadwatch'
 import { soundKey } from './sound'
 import { SENSES } from './tuning'
@@ -206,11 +207,12 @@ export const sensesSystem: System = {
         // is the game's, so it is the keys player's one way to answer there. A reply is about the line, not the game, so
         // it needs no play.
         const line = openLine(s)
-        const ask = line ? null : s.chat.ask
-        if (!game || (!line && !ask && !canCallOut(s))) break
+        const here = s.happening.on?.ask
+        const ask = line || here ? null : s.chat.ask
+        if (!game || (!line && !here && !ask && !canCallOut(s))) break
         const until = now + SENSES.calloutSec
         v.say.airUntil = Math.max(v.say.airUntil, until)
-        const to = line ? `guest:${line.id}` : ask ? `ask:${ask.id}` : undefined
+        const to = line ? `guest:${line.id}` : here ? `happening:${here.id}` : ask ? `ask:${ask.id}` : undefined
         emit(s, { type: 'stream/calledOut', game, until, ...(to && { to }) })
         break
       }
@@ -243,7 +245,7 @@ export function handsOnGame(s: GameState): HandsGame | null {
 export function gameWaits(s: GameState): boolean {
   const { open, backAt } = s.senses.line
   const game = handsOnGame(s)
-  return (game === 'roblox' || (game === 'deadwatch' && endingNow(s) === null)) && (open !== null || s.clock.sec < backAt)
+  return (game === 'roblox' || (game === 'deadwatch' && endingNow(s) === null)) && (computerOff(s) || open !== null || s.clock.sec < backAt)
 }
 
 /** And chat takes it for a paused game, for no longer than any trip of the hands. */

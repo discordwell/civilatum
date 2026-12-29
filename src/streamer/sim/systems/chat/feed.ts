@@ -501,6 +501,7 @@ function enter(s: GameState, stage: Stage | null): void {
   if (!stage) return
   c.echoes = []
   c.waves = []
+  if (stage.written) return
   echo(s, stage.first, CHAT.stageFirst, { vars: stage.vars, delay: [0.1, 1] })
   // 69 meters: chat has one word for it.
   const word = stage.first.length > 0 && stage.first.every(isCry)
@@ -514,6 +515,7 @@ export function tickFeed(s: GameState, dt: number): void {
   const now = s.clock.sec
   const stage = stageOf(s)
   if ((stage?.key ?? null) !== c.stage) enter(s, stage)
+  if (stage?.written) return
 
   if (!stage && c.slow && now >= c.slow.from && now < c.slow.until) {
     c.echoes = c.echoes.filter((e) => e.re || e.at > c.slow!.until)

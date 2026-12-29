@@ -12,6 +12,7 @@ import type { DeadwatchState } from '../../../deadwatch/engine'
 import { dayOne, heldFor } from '../../../sim/dayOne'
 import { titleUp } from '../../../sim/systems/build'
 import { lessonsOver } from '../../../sim/systems/intro'
+import { computerOff } from '../../../sim/systems/happening/off'
 import { gameWaits } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut } from '../../audio/engine'
@@ -116,7 +117,7 @@ export default function DeadwatchBody({ pane, focused }: BodyProps) {
         seed={session.match.seed}
         session={session}
         paused={s.clock.phase !== 'live' || s.clock.paused}
-        held={held > 0}
+        held={held > 0 || computerOff(s)}
         types={focused && s.senses.line.open !== null}
         waits={gameWaits(s)}
         // A new build's title is over it: the next wave waits, with the hands still on it.

@@ -1,6 +1,8 @@
 // Two units per pixel at chat size. Shared ink and round joins, with the top left catching the studio light.
 // These are still drawings. Even a wall of them needs no rig, per-frame JS, filters or SVG ids.
+import { memo } from 'react'
 import type { ReactElement } from 'react'
+import type { Raider } from '../../../content/happenings/script'
 import { fillChannel } from '../../../identity/channel'
 import { useChannel } from '../../../identity/record'
 import { useYou } from '../../senses/you'
@@ -307,6 +309,35 @@ const portraits: Record<string, ReactElement> = {
     </>
   ),
 }
+
+// Two channels have no VTuber: a raccoon who is asleep, and a box.
+const raccoon = (
+  <>
+    <path fill="#a396b2" d="M5 20L3 4Q4 1 8 3L15 8Q22 6 29 8L36 3Q40 1 41 4L39 20Q46 34 34 40Q22 45 10 40Q-2 34 5 20Z" />
+    <path fill="#fff0de" stroke="none" d="M4 30Q14 32 22 24Q30 32 40 30Q38 41 22 42Q6 41 4 30Z" />
+    <path fill="#4e415f" stroke="none" d="M4 24Q8 16 18 20Q20 28 13 31Q5 32 4 24ZM40 24Q36 16 26 20Q24 28 31 31Q39 32 40 24Z" />
+    <path fill="#54cfff" d="M5 15Q22 8 39 15L38 21Q22 14 6 21Z" />
+    <path fill="none" stroke="#fff" strokeWidth="3" d="M8 25Q12 28 16 25M28 25Q32 28 36 25" />
+    <path strokeWidth="2" d="M18 31H26L22 35Z" />
+  </>
+)
+const box = (
+  <>
+    <path fill="#c9d6df" d="M4 14L30 16V42L4 38Z" />
+    <path fill="#757eaa" d="M30 16L40 11V35L30 42Z" />
+    <path fill="#fffaff" d="M4 14L14 9L40 11L30 16Z" />
+    <path fill="#10152e" strokeWidth="2" d="M8 20L26 21.5V34L8 32Z" />
+    <path fill="none" stroke="#5affc2" strokeWidth="3" d="M11 24L15 27L11 30M18 30.5H23" />
+  </>
+)
+/** The face of the channel somebody came from, before his name. */
+export const Badge = memo(function Badge({ of }: { of: Raider }) {
+  return (
+    <svg className="sm-chat-from" viewBox="0 0 44 44" aria-hidden fill={ink} stroke={ink} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+      {of === 'slots' ? raccoon : of === 'code' ? box : portraits[of]}
+    </svg>
+  )
+})
 
 // EMOTES has a string index so the live view can look up arbitrary chat text. Keep its finite vocabulary
 // here for type checking. emotes.test.ts checks the two sets of keys against each other.

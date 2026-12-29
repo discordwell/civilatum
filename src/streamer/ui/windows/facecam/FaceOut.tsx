@@ -5,6 +5,7 @@ import { LIGHTS } from '../../../sim/systems/lights'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
+import { askedNow } from '../../../sim/systems/happening'
 import { handsOnGame } from '../../../sim/systems/senses'
 import { worn } from '../../../sim/systems/stuff'
 import type { GameState } from '../../../sim/types'
@@ -12,7 +13,7 @@ import { faceBox, faceCut, faceSide, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
 import { leaving } from '../../live/loud'
 import { YouFace } from '../../senses/YouFace'
-import { HUES, Words } from '../chat/Line'
+import { HUES, Typed } from '../chat/Line'
 import { faceNow } from './you'
 import type { FaceNow } from './you'
 import { lineNow, tDoes } from '../../line'
@@ -22,12 +23,19 @@ import { BehindFace, OnFace } from '../../stuff/OnFace'
 import './facecam.css'
 
 /** The keys that help, at the foot of the bubble's place. T is an empty bubble that waits for his words. */
-function FaceHint({ hint }: { hint: FaceNow['hint'] }) {
+function FaceHint({ hint, does }: { hint: FaceNow['hint']; does?: string }) {
   if (!hint) return null
   if (hint === 'faces')
     return (
       <span className="sm-face-hint">
         <kbd className="sm-key">=</kbd> grin <kbd className="sm-key">-</kbd> rage
+      </span>
+    )
+  if (hint === 'here')
+    return (
+      <span className="sm-face-hint" data-t="here">
+        <kbd className="sm-cap">T</kbd>
+        {does}
       </span>
     )
   if (hint === 'ad' || hint === 'guest')
@@ -75,7 +83,7 @@ const LONG_NAME = 18
 const LONG_ANSWER = 40
 
 /** What a viewer types, as it stands over your head. */
-function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: boolean }) {
+function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: string | null }) {
   const name = fillChannel(who.from, channel())
   return (
     <span className={`sm-qa-q${back ? ' back' : ''}`}>
@@ -83,12 +91,12 @@ function Viewer({ s, who, text, id, back, t }: { s: GameState; who: { from: stri
         <b className={name.length > LONG_NAME ? 'long' : undefined} style={{ color: HUES[who.hue % HUES.length] }}>
           {name}
         </b>{' '}
-        <Words text={text} at={{ seed: s.seed, id }} />
+        <Typed text={text} at={{ seed: s.seed, id }} />
       </span>
       {t && (
         <span className="sm-qa-t" data-t="answer">
           <kbd className="sm-cap">T</kbd>
-          answers
+          {t}
         </span>
       )}
     </span>
@@ -113,7 +121,7 @@ function Answering({ s, now }: { s: GameState; now: FaceNow }) {
   const { answer: e, asked } = now
   const types = s.senses.line.open !== null
   const at = `sm-qa${toTheSide(s) ? ' side' : ''}`
-  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t={!types && tDoes(s) === 'answer'} /></span>
+  if (asked && !s.lights.on) return <span className={at} data-cover><Viewer s={s} who={asked} text={asked.text} id={asked.id} t={types || (asked.does === 'answers' && tDoes(s) !== 'answer') ? null : asked.does} /></span>
   if (!e || types) return null
   const who = s.lights.on ? null : e.asker
   // With a guest or a light's word over your head a sponsor's sign goes into the bubble.
@@ -150,7 +158,7 @@ export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
   ) : (
     <>
       <FaceBubble now={now} />
-      <FaceHint hint={now.hint} />
+      <FaceHint hint={now.hint} does={askedNow(s)?.does} />
     </>
   )
   return (

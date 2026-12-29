@@ -11,7 +11,7 @@ import { fmtMoney } from '../../format'
 import { MOM, Stamp } from '../inbox/signs'
 import { letterOf } from '../inbox/mailText'
 import { donationSize } from './donations'
-import { Emote, isEmoteWord, isShouted } from './emotes'
+import { Badge as FromBadge, Emote, isEmoteWord, isShouted } from './emotes'
 import { fillHeard } from './heard'
 
 /**
@@ -119,6 +119,20 @@ export function Words({ text, at }: { text: string; at?: LineKey }) {
   return <>{out}</>
 }
 
+/** What Telly's viewers type: a stretch of ░ is snow, as wide as it is long. */
+function Snow({ text, at }: { text: string; at?: LineKey }) {
+  return (
+    <>
+      {text.split(/(░+)/).map((p, i) =>
+        p.startsWith('░') ? <i key={i} className="sm-snow" style={{ width: `${p.length * 0.72}em` }} /> : <Words key={i} text={p} at={at} />,
+      )}
+    </>
+  )
+}
+
+/** A message as it was typed, his own words in it and all. */
+export const Typed = ({ text, at }: { text: string; at?: LineKey }) => (text.includes('░') ? <Snow text={fillHeard(text)} at={at} /> : <Words text={fillHeard(text)} at={at} />)
+
 const ALERT_GEM: Record<ChatAlert['alert'], string> = {
   prime: '★',
   primeRenew: '★',
@@ -169,16 +183,16 @@ export const Line = memo(function Line({ line, seed, held = false }: { line: Cha
   const hue = HUES[line.hue % HUES.length]!
   const letter = line.paint === 'letter' ? (letterOf(line.from) ?? MOM) : undefined
   return (
-    <div className="sm-chat-msg" data-paint={line.paint} data-held={held || undefined}>
-      {line.re && <span className="sm-chat-re">{fillChannel(line.re, channel)}</span>}
+    <div className="sm-chat-msg" data-paint={line.paint} data-held={held || undefined} data-look={line.look}>
+      {line.re && <span className="sm-chat-re">{fillChannel(fillHeard(line.re), channel)}</span>}
       {letter && <Stamp d={letter} />}
-      {line.badge && <BadgeIcon badge={line.badge} hue={hue} />}
+      {line.look ? <FromBadge of={line.look} /> : line.badge && <BadgeIcon badge={line.badge} hue={hue} />}
       {line.paint === 'guest' && <span className="sm-chat-guest">Guest</span>}
-      <b className="u" style={line.paint === 'rainbow' ? undefined : { color: line.badge === 'claude' ? '#f09a74' : hue }}>
+      <b className="u" style={line.paint === 'rainbow' || line.look ? undefined : { color: line.badge === 'claude' ? '#f09a74' : hue }}>
         {fillChannel(line.from, channel) /* a handle made of the channel's, {chtag}watcher_2019 */}
       </b>
       <span className="colon">: </span>
-      <Words text={fillHeard(line.text)} at={at} />
+      <Typed text={line.text} at={at} />
     </div>
   )
 })
