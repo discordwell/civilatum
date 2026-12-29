@@ -46,6 +46,8 @@ export interface WagonPose extends CarPose {
   coupled?: number
   reins?: V3
   slack?: number
+  /** Whoever holds the reins draws them. */
+  held?: number
 }
 
 export function coveredWagon(s: Sink, f: Frame, p: WagonPose = {}) {
@@ -69,7 +71,7 @@ export function coveredWagon(s: Sink, f: Frame, p: WagonPose = {}) {
         if (far) for (const k of sides) line(s, body, [3.6, 1.373, k], [7.565, 1.881, k], 0.131, oak, 3)
         else shafts(s, body)
       }
-      if (!far) for (const k of sides) {
+      if (!far && !p.held) for (const k of sides) {
         const [x, y, z] = goal ?? [7.79, 2.79, 0]
         const slack = p.slack ?? (x < 1 ? -0.32 : 0.41)
         const reins = bend([2.911, 3.305, 0.661 + k * 0.272],

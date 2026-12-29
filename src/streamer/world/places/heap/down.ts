@@ -16,8 +16,13 @@ const RIM = { r: 22.1, y: 46.42, from: 262, to: 710 }
 /** Where the paper lies: over the terrace's edge, between the trestles, through the folder's eye, over the ring road, and onto the
  * plate. The last height is the land's (build). */
 const WAY: readonly V3[] = [[0.6, 40.06, 24], [4.6, 40.06, 25.7], [9, 40.06, 27.5], [14.2, 39.95, 29.7], [19, 38.5, 32], [25.5, 33.8, 40.5], [26.5, 28, 51.5],
-  [21.5, 23.6, 63.5], [12.5, 20.8, 74.5], [8.6, 19.9, 78.8], [3.5, 18.9, 85], [-3, 17.2, 97], [-3.5, 17.4, 110], [3, 15, 124], [13, 15.4, 137],
-  [22.5, 13.6, 151], [27.6, 12.4, 168], [27.6, 8.3, 186], [26, 4, 204]]
+  [21, 23.6, 63], [12, 20.8, 72.4], [8.1, 19.9, 79.5], [7.2, 18.8, 88], [10, 17.8, 99], [15.2, 17.4, 110], [18, 15.8, 121], [17.6, 15.9, 132], [19.4, 14.3, 145],
+  [24, 14, 157], [27.6, 11.6, 170], [27.6, 8.1, 187], [26, 4, 204]]
+
+/** Up the mountain, on the terrace behind the ramp to the view, and up to the till roll from behind. */
+const TOUR: readonly V3[] = [[-4, 7, 111], [7, 7, 97], [21, 8, 85], [34, 10.5, 76], [47, 13, 65], [56, 15, 52], [61, 17, 39], [64.5, 19, 25], [65, 21, 12], [62.5, 23, 0], [58, 25, -12], [52, 26.5, -22],
+  [45, 28, -30], [36, 29.5, -36], [28, 31, -40], [19, 32, -42.5], [10, 33, -43], [2, 34.5, -42], [-6, 36, -40], [-13, 37, -36], [-18.5, 38.2, -30], [-21.5, 40, -23], [-24, 40, -13], [-25.2, 40, -3],
+  [-24.6, 40, 6], [-21, 40, 15], [-16, 40, 22], [-12, 40, 29], [-7, 40, 28.5], [-1.5, 40, 24.6], [3, 40, 25]]
 
 export type Phase = 'rests' | 'fall' | 'rim' | 'hop' | 'paper' | 'laid'
 export interface Down {
@@ -60,7 +65,11 @@ export function down(site: Site): Rail {
   site.rail(rim)
   site.rail(receipt)
   site.actor(actor(lineOf(rim), lineOf(receipt)))
-  for (const l of lenses(lineOf(receipt))) site.lens(l)
+  const line = lineOf(receipt)
+  for (const l of lenses(line)) site.lens(l)
+  // The autopilot's way: up the wide way, once round to the view, and home on the paper.
+  const paper_ = Array.from({ length: Math.floor((line.long - RESTS) / 9) }, (_, i) => onLine(line, RESTS + i * 9).at)
+  site.way({ id: 'tour', speed: 8, points: [[0, 6, 118], ...TOUR, ...paper_, onLine(line, line.long).at] })
   return receipt
 }
 
@@ -215,7 +224,7 @@ function actor(rim: Line, receipt: Line): Actor<Down> {
       r.at = [r.at[0], r.at[1] + h, r.at[2]]
     }
     me.hop = [h, vy]
-    if (on.along > receipt.long - 1) {
+    if (on.along > receipt.long - 1 && s.tick - me.home > 60) {
       me.home = s.tick
       me.hop = [0, 0]
       say(s, 'beep', 5, r.at)
@@ -307,7 +316,7 @@ function lenses(receipt: Line): Lens[] {
     { ...all, id: 'heap.home', idle: 1.2, blend: 1.4, eye(s): Eye | null {
       const me = downOf(s)
       const p = his(s)
-      if (!me?.home || s.tick - me.home > 1200 || s.fall || Math.hypot(p[0] - 26, p[2] - 204) > 60) return null
+      if (!me?.home || s.tick - me.home > 1200 || s.fall || Math.hypot(p[0] - 26, p[2] - 204) > 90) return null
       const u = [-p[0], 0, -p[2]]
       const l = Math.hypot(u[0]!, u[2]!)
       const [ux, uz] = [u[0]! / l, u[2]! / l]

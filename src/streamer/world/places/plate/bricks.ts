@@ -65,7 +65,7 @@ export function slope(site: Site, along: 'x' | 'z', mid: number, wide: number, [
     for (let i = 0; i < n; i++) {
       const [u0, u1] = [a + ((b - a) * i) / n, a + ((b - a) * (i + 1)) / n]
       const tint = mul(c, i % 2 ? 0.95 : 1)
-      s.quad(p(u0, at(u0), l), p(u0, at(u0), r), p(u1, at(u1), r), p(u1, at(u1), l), up, tint, STUFF.gloss)
+      s.quad(p(u0, at(u0), l), p(u0, at(u0), r), p(u1, at(u1), r), p(u1, at(u1), l), up, tint, STUFF.matt)
       // The groove, and a rim of studs along both edges.
       if (i) s.quad(p(u0 - 0.05 * way, at(u0) + 0.012, l), p(u0 - 0.05 * way, at(u0) + 0.012, r), p(u0 + 0.05 * way, at(u0) + 0.016, r), p(u0 + 0.05 * way, at(u0) + 0.016, l), up, mul(c, 0.68), STUFF.matt)
       for (let k = 0; k < 3; k++) for (const v of [l + 0.42, r - 0.42]) {

@@ -1,5 +1,7 @@
 import { box, hex, turned, WORLD } from '../../deadwatch/ending/mesh'
 import { at, gold, ink, lathe, line, red, sides, tau, white } from '../../roll/props/kit'
+import { world } from './demo'
+import { landing } from './mark'
 import type { Sink, State } from '../types'
 
 /** Scenery for the proof only. Keep it outside the mouse's paper edge. */
@@ -9,9 +11,10 @@ export function set(m: Sink, s: State, stand: boolean) {
   const car = r.kind === 'car'
   const water = r.kind === 'wheel' && r.at[1] < 0
   const slope = r.kind === 'wheel' && r.up[0] < 0
-  const radius = wagon ? 6.51 : car ? 4.3 : s.fall ? 3.64 : 1.88
+  const radius = s.foot ? 1.37 : wagon ? 6.51 : car ? 4.3 : s.fall ? 3.64 : 1.88
   const x = wagon ? 2.3 : 0
   const y = s.rail || slope ? -0.94 : 0
+  landing(m, s, world)
   if (stand) {
     const f = turned([x, y, 0], 0)
     lathe(m, f, [[-0.24, radius, ink], [-0.19, radius + 0.06, red], [-0.06, radius + 0.06, white],

@@ -26,10 +26,10 @@ export function setUpdate(site: Site, cup: number): void {
   const { update, way } = CUPS[cup]
   if (!update) return
   site.draw((s) => {
-    const f = sheet({ ...GATE, o: add(add(GATE.o, GATE.y, BEAM.top - 2.7), GATE.x, way > 0 ? -0.2 : 0.2) }, way > 0 ? -1 : 1)
-    const g: Frame = { ...f, x: unit(add(f.x, f.y, 0.055)), y: unit(add(f.y, f.x, -0.055)) }
-    block(s, g, [6.1, 0.5, 0.05], hex(0xffdf4a), 0.02, STUFF.paper)
-    write(s, { ...g, o: atIn(g, [0, 0, 0.07]) }, update, { high: 0.58, wide: 11.6, lines: 1, colour: INK, middle: true, fat: 0.85 })
+    const f = sheet({ ...GATE, o: add(add(GATE.o, GATE.y, BEAM.top - 2.98), GATE.x, way > 0 ? -0.2 : 0.2) }, way > 0 ? -1 : 1)
+    const g: Frame = { ...f, x: unit(add(f.x, f.y, 0.04)), y: unit(add(f.y, f.x, -0.04)) }
+    block(s, g, [6.1, 0.42, 0.05], hex(0xffdf4a), 0.02, STUFF.paper)
+    write(s, { ...g, o: atIn(g, [0, 0, 0.07]) }, update, { high: 0.54, wide: 11.6, lines: 1, colour: INK, middle: true, fat: 0.85 })
   }, { seen: 500 })
 }
 

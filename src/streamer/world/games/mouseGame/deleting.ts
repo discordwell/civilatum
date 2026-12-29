@@ -1,4 +1,4 @@
-import { add, atIn, clamp, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, mix3, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { TOP } from '../../places/plate/ground'
 import { place } from '../../places/plate/letters'
 import { marked } from '../../places/plate/pointer'
@@ -10,6 +10,7 @@ import type { Car, Eye, Frame, Input, Shot, State } from '../../types'
 import { drawWheel } from '../../hero/wheel'
 import { follow, leaves, OFF, sendTo, tk } from './arrow'
 import { drawPieces, pieceFrame, sizeOf, type Piece } from './pieces'
+import { coloured } from './colour'
 import { CAR, MID, TITLE } from './plan'
 import type { Rules } from './rules'
 import { onButton, osWindow, popped, type Asked } from './window'
@@ -71,8 +72,10 @@ export function step(r: Rules, s: State, input: Input): void {
     if (d.words === TAKES.length + PUTS.length) cuts(r, d, s, c, t)
     rolling(d, c)
     limits(d, c)
+    // Once there is no wheel left to pull, it finds back to the middle, or he would miss the ramp.
+    if (!left(d, 'wheel1') && Math.abs(input.lean ?? 0) < 0.1) c.yaw += clamp(wrap(Math.atan2(c.at[2] - MID, 14) - c.yaw) * 0.05, -0.011, 0.011)
     if (t > 3.4) shovel(s, c)
-    c.bare = { y: d.sag.up, roll: d.sag.roll, pitch: d.sag.pitch, rim: left(d, 'rim') }
+    c.bare = { y: d.sag.up, roll: d.sag.roll, pitch: d.sag.pitch, rim: left(d, 'rim'), motor: left(d, 'shell') }
     if (d.cut === CUTS.length) {
       // He looks at his paws. He looks at you.
       const since = t - CUTS[CUTS.length - 1].at
@@ -87,7 +90,7 @@ export function step(r: Rules, s: State, input: Input): void {
   if (d.scene === 'falls') {
     if (s.ride.air) return
     Object.assign(d, { scene: 'rolls', since: s.tick })
-    say(s, 'wow', 3, s.ride.at, 1)
+    say(s, 'phew', 3, s.ride.at, 1)
     return
   }
   const since = (s.tick - d.since) / 60
@@ -169,7 +172,7 @@ function words(r: Rules, d: Deleting, s: State, t: number): void {
   if (t < PUTS[k]) return
   place(s, 10 + k, o, toQuat(turned([0, 0, 0], (k % 2 ? 1 : -1) * 0.05)))
   a.tk = s.tick
-  say(s, 'tack', 2, o, 1)
+  say(s, 'knock', 2, o, 0.7, 'brick')
   d.words++
   sendTo(a, s, 0.16)
 }
@@ -190,7 +193,6 @@ function cuts(r: Rules, d: Deleting, s: State, c: Car, t: number): void {
   if (after) sendTo(a, s, Math.max(0.08, (after.at - after.mark - t) * 0.9))
   else sendTo(a, s, 0.7)
   if (next.what === 'shell') {
-    say(s, 'motor off', 3, c.at, 1)
     s.act = { kind: 'feet', tick: s.tick }
   }
   if (next.what === 'seat') s.act = { kind: 'nothing', tick: s.tick }
@@ -284,18 +286,17 @@ export function draw(r: Rules, sink: Sink, s: State, _shot: Shot): void {
     if (u > 0.55) osWindow(sink, windowAt(s), QUESTION, popped(u - 0.55), d.hot, Math.exp(-(s.tick - r.arrow.tk) * 0.2))
   }
 }
-/** What has been written since `from` is in colour also where nothing else is. */
-export function coloured(k: Sink, from: number): void {
-  for (let i = from; i < k.n; i += 10) {
-    const stuff = k.data[i + 9]
-    k.data[i + 9] = stuff < 10 ? stuff + 10 : stuff < 20 ? stuff : 10
-  }
-}
-
 /** The eye over his shoulder while the window asks. */
-export function eye(r: Rules, s: State): Eye | null {
+export function eye(r: Rules, s: State, own: Eye): Eye | null {
   const d = r.car
-  if (!d || d.scene !== 'asks') return null
+  if (d?.scene === 'drive') {
+    // The less there is of the car the nearer one looks: in the end there is only he.
+    const u = clamp((s.tick - d.t0) / 60 - 7.8, 0, 4.6) / 4.6
+    const k = 0.4 * u * u * (3 - 2 * u)
+    const him: V3 = [s.ride.at[0], s.ride.at[1] + 2.4 + d.sag.up, s.ride.at[2] + 0.6]
+    return { ...own, at: mix3(own.at, him, k), aim: mix3(own.aim, him, k * 1.1) }
+  }
+  if (d?.scene !== 'asks') return null
   const f = turned(s.ride.at, s.ride.yaw)
   const u = clamp((s.tick - d.since) / 40)
   const k = u * u * (3 - 2 * u)

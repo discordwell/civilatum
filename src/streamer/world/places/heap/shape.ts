@@ -9,8 +9,6 @@ import type { RGB, Road, V3 } from '../../types'
 export const FOOT = { r: 88, y: 8 }, TERRACE = { r: 33, y: 40 }
 /** Where the climb of roll/ stands: x 0 of its way is here, at the height of its first plate. */
 export const CLIMB = 47.22
-/** Nothing solid nearer to the axis than this: down there the button sinks. */
-const SHAFT = 6
 
 export const bear = (degrees: number, r: number, y: number): V3 => {
   const b = (degrees * Math.PI) / 180
@@ -68,7 +66,6 @@ const edgeAt = (b: number): number => TERRACE.r + 3 * rise(232, 246, b) * (1 - r
 export function land(x: number, z: number, y: number): number {
   const r = outAt(x, z)
   if (r > FOOT.r + 9) return y
-  if (r < SHAFT) return NaN
   const b = bearing(x, z)
   const edge = edgeAt(b)
   const rough = (hills(x / 9, z / 9, 41) * 1.1 + hills(x / 4, z / 4, 42) * 0.5) * rise(1, 8, r - edge) * rise(0, 10, FOOT.r - r)
