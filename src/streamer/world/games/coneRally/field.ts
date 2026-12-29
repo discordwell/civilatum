@@ -17,7 +17,7 @@ import { END, since } from './end'
 import { KINDS, modelOf, SPECS, WHO, type Who } from './ducks'
 import type { Duck, Field, Rally } from './state'
 import { hopHole, jettyOf } from './jetty'
-import { kick } from './tip'
+import { draw, kick } from './tip'
 import { crossing, QUEUE } from './zebra'
 
 // The five ducks as drivers. Near him each is a car on springs, which bumps, slides and flies by the same rules as his; far
@@ -45,7 +45,10 @@ const HIS: V3 = [2.3, 0.75, 1.3]
 export function newDuck(w: World, who: Who, s: number, off: number): Duck {
   const t = trackFor(w), at = pointAt(t, s, off)
   const y = w.solid.under(at[0], at[1] + 3, at[2])?.y ?? at[1]
-  return { who, car: newCar(modelOf(who), { at: [at[0], y, at[2]], yaw: yawAt(t, s) }), s: (s + t.long) % t.long, off, gone: s, via: false, lane: 0, near: true, stuck: 0, bumped: 0, done: 0, held: false, flew: 0, lands: 0, squeeze: 0, look: 0, bag: [], waves: 0, told: 0, waits: 0, mood: 1, hat: 0, dazed: 0 }
+  return {
+    who, car: newCar(modelOf(who), { at: [at[0], y, at[2]], yaw: yawAt(t, s) }), s: (s + t.long) % t.long, off, gone: s, via: false, lane: 0, near: true,
+    stuck: 0, bumped: 0, done: 0, held: false, flew: 0, lands: 0, squeeze: 0, look: 0, bag: [], waves: 0, told: 0, waits: 0, mood: 1, hat: 0, dazed: 0,
+  }
 }
 
 /** How much faster or slower than it could it drives, so that there is always somebody to race: [ahead of him, behind him]. */
@@ -139,6 +142,7 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
   }
   const felt = d.flew ? move(car, {}, flight(w)) : move(car, key, road(w, bodies))
   kick(car, d.s, t)
+  draw(car, d.s, d.off, t)
   if (d.via || main.less) hopHole(car, s)
   if (d.flew && !car.air && s.tick > d.flew + 20) {
     d.flew = 0
@@ -160,9 +164,9 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
 /** The cone comes off his head, and he sits there for a moment. */
 function lose(d: Duck, w: World, s: State) {
   const r = s.game as Rally, head = headOf(d), v = speedOf(d.car)
-  throwCone(s, spare(w, s, r.spares++), add(head.o, [0, 0.8, 0]), [v[0] * 0.5, 6, v[2] * 0.5], [4, 3, 5])
+  throwCone(s, spare(w, r.spares++), add(head.o, [0, 0.8, 0]), [v[0] * 0.5, 6, v[2] * 0.5], [4, 3, 5])
   Object.assign(d, { hat: 0, dazed: 70, bumped: s.tick })
-  say(s, 'tyres', 3, d.car.at, 1, d.who)
+  say(s, 'knock', 3, d.car.at, 1, 'tyre')
 }
 
 /** The world for its wheels: the ground, and everybody else. */
@@ -247,7 +251,8 @@ export const field: Actor<Field> = {
   draw(me, sink, s, shot) {
     for (const d of me.ducks) {
       const away = Math.hypot(d.car.at[0] - shot.at[0], d.car.at[2] - shot.at[2])
-      if (away > 12 && !shot.see(d.car.at)) continue
+      // Nor one that the eye is in.
+      if ((away > 12 && !shot.see(d.car.at)) || Math.hypot(away, d.car.at[1] + 1.2 - shot.at[1]) < 2.4) continue
       drawDuck(sink, d, s, away > 48)
     }
   },

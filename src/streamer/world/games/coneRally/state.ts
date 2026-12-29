@@ -1,5 +1,6 @@
 import type { Car, Input, Spot, V3 } from '../../types'
 import type { Who } from './ducks'
+import type { Records } from './race'
 
 /** A duck and what it sits in. */
 export interface Duck {
@@ -23,10 +24,11 @@ export interface Duck {
   /** It sticks in the tip of the giant cone, which moves it; and the tick at which it was shot out of it. */
   held: boolean
   flew: number
-  /** The tick it will be down again; how long and thin it is just now, 0 to 1; where it looks, to its left; and the cones in its trolley, by their numbers in the world. */
+  /** The tick it will be down again; how long and thin it is just now, 0 to 1; where it looks, to its left. */
   lands: number
   squeeze: number
   look: number
+  /** The cones in its trolley, by their numbers in the world. */
   bag: number[]
   /** How hard it waves; the lap from which on it has not obeyed the sign yet, and ticks it has stood there; and how good a day it has. */
   waves: number
@@ -81,6 +83,8 @@ export interface Rally {
   waits: Record<string, number>
   wrong: boolean
   hop: { tick: number; from: Spot; to: Spot } | null
+  /** Why he was last set back. */
+  back: string
   /** The start: whether W is down, the tick of the race it went down at, and whether he left with the cone. */
   w: boolean
   pressed: number
@@ -95,8 +99,15 @@ export interface Rally {
   cones: number
   /** So many things had been moved a tick ago. */
   moved: number
+  /** The tick at which a cone landed on his own head, below 0 once he has lost it again. */
+  coned: number
+  /** He has pressed W, and A or D: then nobody has to show him. */
+  knows: [w: boolean, ad: boolean]
   best: number
   paused: boolean
+  /** He is in the giant cone: no rain, and the band sounds as from a bucket. */
+  roof: boolean
+  records: Records
   /** Foam on the road; how he moved a tick ago, [x, z]; and whether his tyres have lost it. */
   foam: { at: V3; until: number }[]
   goes: [number, number] | null
@@ -105,4 +116,9 @@ export interface Rally {
   seven: { gone: number; id: string; done: number }
   /** The tick he was last on the jetty. */
   plank: number
+  /** What the bugs remember (bugs.ts): the trees have come to the road; the tick one of them threw him; the clouds that lie about; and when each was last seen. */
+  trees: boolean
+  sprung: number
+  clouds: { at: V3; tick: number }[]
+  saw: Record<string, number>
 }

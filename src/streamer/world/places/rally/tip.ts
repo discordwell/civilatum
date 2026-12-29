@@ -37,7 +37,7 @@ export const tip = (others: (s: State) => readonly { at: V3; wide: number }[]): 
   },
   draw(me, sink, s, shot) {
     const far = Math.hypot(shot.at[0] - GIANT.o[0], shot.at[2] - GIANT.o[2])
-    rubber(sink, me, (s.tick - me.out) / 60, far > 90 ? 18 : 36, far > 90 ? 1.6 : 0.8)
+    rubber(sink, me, (s.tick - me.out) / 60, far > 90 ? 22 : 44, far > 90 ? 1.6 : 0.8)
   },
 })
 
@@ -54,6 +54,8 @@ function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: n
   // The end is drawn out while somebody sticks in it.
   const stretch = (u: number) => u + (pull * 1.3 - swing * 0.8) * Math.max(0, (u - SOFT) / (LONG - SOFT)) ** 6
   const cuts: number[] = []
+  // A hand's width of it lies under the part that never moves, so that no light comes through between them.
+  cuts.push(SOFT - 0.12)
   for (let u = SOFT; u < LONG - 0.01; u += step) cuts.push(u)
   for (const [a, b] of STRIPES) for (const c of [a, b]) if (!cuts.some((v) => Math.abs(v - c) < 0.05)) cuts.push(c)
   cuts.push(LONG)

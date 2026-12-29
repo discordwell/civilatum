@@ -41,7 +41,7 @@ for (const [name, who] of [['autopilot', game.bot], ['beginner', beginner]] as c
     fell = !!s.fall
     if (r.hop && !was) {
       hops++
-      lines.push(`${s.moments.at(-1)?.what} at ${r.s.toFixed(0)}`)
+      lines.push(`${r.back} at ${r.s.toFixed(0)}`)
     }
     was = !!r.hop
     if (r.t % 120 === 0) place.push(r.place)
