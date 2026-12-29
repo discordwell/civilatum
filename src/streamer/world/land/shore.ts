@@ -17,7 +17,7 @@ export function shore(x: number, z: number): { e: number; wall: number } {
   while (i < n - 1 && SHORE[i + 1][0] <= a) i++
   const [p, q] = [SHORE[i], SHORE[(i + 1) % n]]
   const u = rise(0, 1, (a - p[0]) / ((q[0] - p[0] + 360) % 360))
-  const rough = hills(x / 26, z / 26, 1) * 4 + hills(x / 9, z / 9, 2) * 2
+  const rough = hills(x / 26, z / 26, 1) * 4.5 + hills(x / 12, z / 12, 2) * 1.4
   return { e: mix(p[1], q[1], u) + rough - Math.hypot(x, z), wall: mix(p[2], q[2], u) }
 }
 

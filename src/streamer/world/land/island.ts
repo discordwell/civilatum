@@ -47,7 +47,7 @@ export function land(x: number, z: number): number {
   const high = inland(x, z, e)
   // Dry sand, then grass; or a wall of rock with a green lip on it.
   const beach = e < 0 ? Math.max(-7, e * 0.12) : Math.min(e * 0.08, 1.1) + rise(9, 46, e) * (high - 1.1)
-  const cliff = e < 0 ? Math.max(-7, -3 + e * 0.25) : mix(-3, high + 1.6, rise(-1, 4.6, e)) - 1.6 * rise(8, 40, e)
+  const cliff = e < 0 ? Math.max(-7, -3 + e * 0.25) : mix(-3, high + 1.6, rise(-2, 6.5, e)) - 1.6 * rise(9, 40, e)
   const y = mix(beach, cliff, rise(0.25, 0.75, wall))
   return wetted(x, z, e < 20 ? Math.max(y, rocks(x, z)) : y)
 }

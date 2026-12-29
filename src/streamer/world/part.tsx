@@ -207,7 +207,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
 
   return <>
     <div className="world-stage" style={{ width: w, height: h }}>
-      <WorldView world={world} frame={frame} eye={eye} look={{ ...look, ...game?.look?.(run.current.game, run.current, world), face }} still={still} lever={lever}
+      <WorldView world={world} frame={frame} eye={eye} look={{ ...look, ...(seen.current === 'map' ? { weather: { ...world.map.weather, haze: [1e5, 2e5], clouds: 0 } } : game?.look?.(run.current.game, run.current, world)), face }} still={still} lever={lever}
         more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}>
         {(s, shot) => <>
           {game?.Over && seen.current === 'behind' && <game.Over r={s.game} s={s} w={world} shot={shot} press={(k) => game.key?.(s.game, k, s, world)} />}

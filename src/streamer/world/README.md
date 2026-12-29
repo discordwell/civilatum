@@ -5,10 +5,10 @@
 **Ten minutes to a place of your own.** Copy this to `places/<id>/index.ts`, add it to the list in `places/index.ts`, and look at it.
 
 ```ts
-import { box, hex } from '../../../deadwatch/ending/mesh'
-import type { Place, Prop } from '../../types'
+import { box, hex, WORLD } from '../../../deadwatch/ending/mesh'
+import { STUFF, type Place, type Prop } from '../../types'
 
-const crate: Prop = { id: 'crate', solid: true, floor: 'card', draw: (s) => box(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], hex(0xd89a55)) }
+const crate: Prop = { id: 'crate', solid: true, floor: 'card', draw: (s) => box(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], hex(0xd89a55), STUFF.card) }
 export const yard: Place = {
   id: 'yard', file: 'yard_final', x: 60, z: 122, rx: 24, rz: 20,
   land: (x, z, y) => y + 1,                                          // the island's height comes in, yours goes out
