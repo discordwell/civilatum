@@ -23,6 +23,4 @@ export function sketch(site: Site): void {
     rod(s, [-62, 15.5, 8], [-71, 13.4, 16.5], 4.5, glass, 0, 14)
     rod(s, [-71, 13.4, 16.5], neck, 1.8, glass, 0, 10)
   }, { seen: 900 })
-  // The till roll on the edge of the terrace.
-  site.draw((s) => rod(s, [6, 43, 26.4], [11.8, 43, 28], 3, white, 0, 18), { seen: 900 })
 }

@@ -4,6 +4,7 @@ import { bear, gully, land, layerAt, outAt, TERRACE, wide } from './shape'
 import { hills } from '../../land/noise'
 import { river } from '../../land/river'
 import { basket } from './basket'
+import { down } from './down'
 import { covers } from './gate'
 import { pads } from './pad'
 import { ramp } from './ramp'
@@ -44,5 +45,6 @@ export const heap: Place = {
     yield
     yield* basket(site)
     ramp(site)
+    down(site)
   },
 }
