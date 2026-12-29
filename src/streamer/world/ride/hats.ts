@@ -28,7 +28,7 @@ export function take(s: State, hat: string, at: V3): void {
 
 export function stepHats(w: World, s: State): void {
   const r = s.ride
-  if (!s.fall) for (const h of w.hats) {
+  if (!s.fall && !s.auto) for (const h of w.hats) {
     if (s.found.includes(h.hat)) continue
     const at = hatAt(w, s, h)
     if (!at || Math.abs(at[0] - r.at[0]) > NEAR || Math.abs(at[2] - r.at[2]) > NEAR) continue
