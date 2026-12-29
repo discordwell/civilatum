@@ -20,6 +20,15 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: W alone gets every prize of this beach.
 - **Measured** (scripts, no person yet): the bowl 28 of 30 within two minutes, nobody sent away; hat and slide 22 of 24; from the gate to the splash 60 s with W, five seeds.
 - **What happened**:
+## 2026-12-29: Flip Lot is done by the third evening, however one plays
+
+- **What**: after an evening that was not enough the second duck asks for 0.7, 0.42, 0.25 of it (0.75, 0.56, 0.42; `games/flipLot/state.ts` `EVENING.less`). Without the car 26, 17, 8 m (26, 18, 12). The moon hangs 10, 26 m lower
+  (10, 22). As long as he shall fly, pins throw him out from 9.5, 7.5, 5 m/s on (9.5). From the third evening the cannon takes him and leaves the car, the bucket hops where a dive ends too, comes over him where he sits, or stands before
+  his bonnet, and the lift comes right at him. A dive is at most 44 m/s (no limit).
+- **Why**: somebody who aims like the bot, a little late, and never presses Space played up to 12 evenings (25 min) for the bucket and 7 for the flight, with points enough each time.
+- **Expect**: nobody sees a fourth evening but by bad luck; who wins on the first evening plays as before. Measured with 6 seeds a level: beginner 1.5 to 6.5 min on every level.
+- **What happened**:
+
 ## 2026-12-29: cars get out of the water, and off a trampoline
 
 - **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a
