@@ -117,11 +117,11 @@ function legsOf(w: World, round: number): readonly Leg[] {
     const points = [...(first ? [door!.before, door!.at] : []), ...way.points, ...(last ? [door!.at, door!.before] : [])]
     if (k >= 0 && first) k += 2
     const beyond = points.map((p) => !!door && from(p) > door.far + 3)
-    // Up on something narrow a cut corner is a fall; and to a view he goes right up.
+    // Up on something narrow a cut corner is a fall; where the way turns back on itself he does not shoot past; and to a view he goes right up.
     const tight = points.flatMap((p, i) => {
       const [a, b] = [points[i - 1], points[i + 1]]
-      const turns = !!a && !!b && Math.abs(wrap(Math.atan2(p[2] - a[2], p[0] - a[0]) - Math.atan2(b[2] - p[2], b[0] - p[0]))) > 0.7
-      return (turns && p[1] > heightAt(w.land, p[0], p[2]) + 1.2) || i === k || i === k - 1 ? [i] : []
+      const turn = a && b ? Math.abs(wrap(Math.atan2(p[2] - a[2], p[0] - a[0]) - Math.atan2(b[2] - p[2], b[0] - p[0]))) : 0
+      return turn > 1.2 || (turn > 0.7 && p[1] > heightAt(w.land, p[0], p[2]) + 1.2) || i === k || i === k - 1 ? [i] : []
     })
     return [timed({ id: `${id}.tour`, points, in: beyond.indexOf(true), out: beyond.includes(true) ? beyond.lastIndexOf(true) + 1 : -1, tight, speed: way.speed ?? 7, cues: k > 0 ? [{ k, do: 'view' }] : [] })]
   }
