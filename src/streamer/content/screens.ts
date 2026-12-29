@@ -119,8 +119,9 @@ export const PLAYTEST_TEXT = {
   list: 'Give Claude the list', // beside Esc, once he has reported all there is to find
   // The night, for a test the stream ended under.
   night: {
-    none: 'The stream ended during a playtest of {build}: it had earned nothing yet.',
-    kept: 'The stream ended during a playtest of {build}: it kept what it had ({what}).',
+    none: 'Midnight came in the middle of {build}.',
+    kept: 'Midnight came in the middle of {build}. Still counted: {what}.',
+    waits: 'The mouse waits up there.', // on his way up the mountain: the next playtest goes on from there
   },
 } as const
 

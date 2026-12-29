@@ -103,6 +103,9 @@ export const bugCount = (n: number): string => (n === 1 ? T.bugs.one : fill(T.bu
 export function nightLine(s: GameState): string | null {
   const r = s.build.lastTest
   if (!r || r.ended !== 'stream' || r.day !== s.clock.day) return null
-  const build = buildOfTier(r.tier).title
-  return r.stamped.length + r.found.length === 0 ? fill(T.night.none, { build }) : fill(T.night.kept, { build, what: resultLine(r, s) })
+  const { id, title: build } = buildOfTier(r.tier)
+  const line = r.stamped.length + r.found.length === 0 ? fill(T.night.none, { build }) : fill(T.night.kept, { build, what: resultLine(r, s) })
+  // What the island remembers of him (world/games/bigCheese/rules.ts Kept): which stretch of the road, or which part of the climb.
+  const { way = 0, part } = (s.build.memory[id] ?? {}) as { way?: number; part?: number }
+  return way > 0 || part !== undefined ? `${line} ${T.night.waits}` : line
 }

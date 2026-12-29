@@ -62,6 +62,8 @@ function Idle({ s, cover, spot }: { s: GameState; cover: Cover | null; spot: Ret
  */
 export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focused && !s.clock.paused
 
+/** So long a playtest shows its first picture whole. */
+const TITLE_SEC = 5
 /** In his first so many games Escape stands there by itself: a stranger who was stuck never saw it (2026-12-29). */
 const NEW = 2
 /** A report with nothing broken to report says so this long, in seconds. */
@@ -179,7 +181,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
         <>
         <Passing s={s} pt={pt} />
         <div className="rb-controls">
-          <button {...COVER} className={nothing ? 'no' : now ? 'now' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
+          {/* First the title: it lay on the car's boot, where CAR (back) is written (a newcomer, 2026-12-29). */}
+          <button {...COVER} className={nothing ? 'no' : now ? 'now' : pt.sec < TITLE_SEC && pt.filed.length === 0 ? 'later' : undefined} onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">
             <kbd className="sm-cap">B</kbd>
             {nothing ? PLAYTEST_TEXT.nothing : 'Report a bug'}
           </button>

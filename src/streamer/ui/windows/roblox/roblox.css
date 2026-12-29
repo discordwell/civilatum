@@ -369,6 +369,11 @@
   background: #ffd529;
   transform-origin: 0 100%;
   animation: rb-now 420ms ease-in-out infinite alternate;
+  /* As much as it grows: it had lain on Esc. */
+  margin-right: calc(var(--t14) * 3.6);
+}
+.rb-controls .later {
+  visibility: hidden;
 }
 @keyframes rb-now {
   from {

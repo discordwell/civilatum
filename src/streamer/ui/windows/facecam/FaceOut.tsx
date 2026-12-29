@@ -180,8 +180,8 @@ export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
   ) : (
     <>
       <FaceBubble now={now} />
-      {/* Beside him there is room for one of them: his answer had "T answers" across it (two newcomers, 2026-12-29). */}
-      <FaceHint hint={aside && now.answer ? null : now.hint} does={askedNow(s)?.does} />
+      {/* One thing at a time: his answer had "T answers" across it, or over its tail (three newcomers, 2026-12-29). */}
+      <FaceHint hint={now.answer ? null : now.hint} does={askedNow(s)?.does} />
     </>
   )
   return (
