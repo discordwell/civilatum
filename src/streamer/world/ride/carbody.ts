@@ -22,6 +22,7 @@ export const DRIFT = {
 export interface Road {
   under(x: number, from: number, z: number): (Ground & { who?: Near }) | null
   touch(at: V3, r: number): readonly (Contact & { who?: Near })[]
+  ray(a: V3, b: V3): Contact | null
   /** Its tyres hold this much of what they should, and it gets this much of its speed. */
   grip?: number
   fast?: number
@@ -88,7 +89,8 @@ export function move(c: Car, input: Input, road: Road): Felt {
     if (!felt.landed) c.trick = [0, 0]
   } else {
     c.air++
-    c.drift = 0
+    // A slide lives through a small jump.
+    if (c.air > 22) c.drift = 0
     fly(b, c, k, road, drive, lean, g)
     c.trick = [c.trick[0] + b.w[2] * DT, c.trick[1] + b.w[1] * DT]
     // One can push a little in the air.
@@ -107,9 +109,13 @@ export function move(c: Car, input: Input, road: Road): Felt {
   c.push = Math.max(0, c.push - DT)
 
   b.f = turnedBy(b.f, b.w)
-  b.mid = add(b.mid, b.vel, DT)
+  const to = add(b.mid, b.vel, DT)
+  // So fast that it could be through something before it touches it.
+  const wall = len(b.vel) > 24 ? road.ray(b.mid, to) : null
+  b.mid = wall ? add(wall.at, wall.n, 0.3) : to
   const lying = strike(b, c, k, road, !!stand, felt)
-  if (!stand && (lying || (len(b.vel) < 1 && c.air > 30))) flop(b, c, k, g, drive, lean, felt)
+  if (!stand && (lying || (len(b.vel) < 1 && c.air > 30))) flop(b, c, g, drive, lean, felt)
+  else c.over = Math.max(0, c.over - 3)
   c.dent *= 0.965
 
   Object.assign(c, angles(b.f, stand ? null : c))

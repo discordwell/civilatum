@@ -4,18 +4,23 @@ import type { Car, V3 } from '../types'
 import { DT, type Felt, type Going, type Road } from './carbody'
 import type { CarSpec } from './cars'
 
+/** Seconds it rocks on its roof. */
+const ROCKS = 0.62
 /** Ticks after which a key that is down counts as driving. */
 export const LONG = 28
 
 /**
  * In the air: the keys pressed there flip it and spin it. With none it gets its wheels under it, sooner than it should.
- * A key that was long down when it left the ground is still driving, and does nothing until it is let go; one pressed just
- * before the edge is meant for the air.
+ * A key that was down when it left the ground is still driving, and does nothing until it is let go.
  */
 export function fly({ f, mid, vel, w }: Going, c: Car, k: CarSpec, road: Road, drive: number, lean: number, g: number) {
   if (Math.sign(drive) !== Math.sign(c.held[0])) c.held[0] = 0
   if (Math.sign(lean) !== Math.sign(c.held[1])) c.held[1] = 0
-  const flip = Math.abs(c.held[0]) > LONG ? 0 : drive, twirl = Math.abs(c.held[1]) > LONG ? lean * 0.3 : lean
+  // One pressed on a ramp, just before its lip, is meant for the air.
+  if (c.air === 1 && c.pitch > 0.17) c.held = [Math.abs(c.held[0]) > LONG ? c.held[0] : 0, Math.abs(c.held[1]) > LONG ? c.held[1] : 0]
+  const flip = c.held[0] ? 0 : drive, twirl = c.held[1] ? lean * 0.3 : lean
+  // On its roof it lies there first (flop).
+  if (c.over) return
   const soon = (rate: number) => 1 - Math.exp(-DT * rate)
   w[1] += (-twirl * k.twirl - w[1]) * soon(7)
 
@@ -54,21 +59,22 @@ export function fly({ f, mid, vel, w }: Going, c: Car, k: CarSpec, road: Road, d
 }
 
 /** On its roof it rocks, once, twice, and flops back over. Hung on an edge it does the same. */
-export function flop(b: Going, c: Car, k: CarSpec, g: number, drive: number, lean: number, felt: Felt) {
+export function flop(b: Going, c: Car, g: number, drive: number, lean: number, felt: Felt) {
   const { f, w } = b
-  if (f.y[1] > 0.75 && c.air < 90) return
-  if (!c.over && Math.hypot(...b.vel) > 6) return
+  if (f.y[1] > 0.7 && c.air < 60) return
   c.over++
   const t = c.over * DT
   // The side that is up already comes over.
   const side = f.z[1] >= 0 ? 1 : -1
-  if (t < 0.75) {
-    w[0] += Math.sin(t * TAU * 2.1) * (8 + 26 * t) * DT
+  if (t < ROCKS) {
+    // Each time further than the last.
+    w[0] += Math.cos(t * TAU * 2.4) * (14 + 40 * t) * DT * side
+    w[1] *= 0.97
     return
   }
-  const up = 6.4
-  b.vel = add(b.vel, [0, up, 0])
-  w[0] = (side * Math.acos(clamp(f.y[1], -1, 1))) / (((2 * up) / g) * 0.8)
+  const up = 6.2
+  b.vel = add(b.vel, [0, up - Math.min(0, b.vel[1]), 0])
+  w[0] = (side * Math.acos(clamp(f.y[1], -1, 1))) / (((2 * up) / g) * 0.82)
   c.over = 0
   c.air = 7
   c.held = [Math.sign(drive) * 99, Math.sign(lean) * 99]
