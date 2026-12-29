@@ -14,18 +14,21 @@ const STUCK = 270
 
 export function keepSafe(w: World, s: State): void {
   const r = s.ride
-  if (s.tick % 20 === 0 && !s.fall && !s.rail && r.air === 0) {
-    const calm = r.kind === 'wheel' ? !r.wet && !r.lip && !r.trouble && Math.abs(r.lean) < 0.3 && r.up[1] > 0.93 && r.stuck < 40
-      : Math.abs(r.roll) < 0.3 && !r.bug.drips
-    const g = calm ? w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2]) : null
-    if (g && Math.abs(g.y - r.at[1]) < 0.3) s.safe = { at: r.at, yaw: r.yaw }
-  }
   const [x, y, z] = r.at
-  // Over the edge of the world, past its layers, and down out of the sky again, half way to the middle.
+  // Over the edge of the world, past its layers, and down out of the sky again, half way to the middle and with his face to it.
+  // Whoever has him in his hands has lost him there.
   const out = Math.max(Math.abs(x), Math.abs(z)) > w.map.half - 1
   if (out ? y < -45 : y < lowest(w) - BELOW) {
-    if (r.kind === 'wheel' && w.actors.some((a) => a.id === SKY)) return fallIn(s, x / 2, z / 2)
-    return putBack(w, s)
+    if (r.kind !== 'wheel' || !w.actors.some((a) => a.id === SKY)) return putBack(w, s)
+    if (out) r.yaw = Math.atan2(z, -x)
+    return fallIn(s, x / 2, z / 2)
+  }
+  if (s.held) return
+  if (s.tick % 20 === 0 && !s.fall && !s.rail && r.air === 0) {
+    const calm = r.kind === 'wheel' ? !r.wet && !r.lip && !r.trouble && Math.abs(r.lean) < 0.3 && r.up[1] > 0.93 && r.stuck < 40
+      : Math.abs(r.roll) < 0.3
+    const g = calm ? w.solid.under(x, y + 0.5, z) : null
+    if (g && Math.abs(g.y - y) < 0.3) s.safe = { at: r.at, yaw: r.yaw }
   }
   // In the sea with the land over his head: he has slipped through a crack.
   const cellar = r.kind === 'wheel' && r.wet > 0 && !s.fall && heightAt(w.land, x, z) > y + 3
@@ -52,6 +55,7 @@ export function putBack(w: World, s: State): void {
   say(s, 'lost', 2, at)
   s.fall = null
   s.rail = null
+  s.held = null
   const high = 7
   if (s.ride.kind === 'wheel') {
     s.ride = { ...newWheel({ at: [at[0], at[1] + high, at[2]], yaw }), radius: s.ride.radius }
