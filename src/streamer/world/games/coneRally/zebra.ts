@@ -17,7 +17,7 @@ const ROW = {
   /** She waits so far from the middle, on the left, and stops as far on the other side. */
   from: -10.5, to: 15.5,
   /** They set out so many seconds before whoever leads is there: he finds them in the middle of the road, and comes out of the bend faster than he is in it. */
-  calls: 4.6, faster: 6,
+  calls: 3.8, faster: 6,
 }
 export interface Mothers {
   /** The tick they set out, 0 before; and how far across she is, metres right of the middle. */
