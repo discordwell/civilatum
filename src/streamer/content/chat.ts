@@ -4174,7 +4174,11 @@ export const PLAIN_WORDS: readonly string[] =
   wants wasnt wasted watch watched watching week weeks weird well went were werent weve what whatever whats when where
   wheres whether which while whole whos whose wild will wish with within without woah wont word words work worked
   working works world worry worse worst worth would wouldnt write writing wrong yall yeah year years yesterday youll
-  your youre yours yourself youtube youve`
+  your youre yours yourself youtube youve
+  although begin besides blew break breaking bunch carried carry case cried draw drawn drew drop drove dug dunno false
+  flew forgave fought froze grew held herself hid himself hurried ill large lemme married middle neither nope often
+  paid part perhaps rose said sell sent shook short sorta spoke spoken stole stood swore taste themselves threw toward
+  towards trouble understood woke wore worried wrote young`
     .split(/\s+/)
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -183,7 +183,8 @@ export const sensesSystem: System = {
         const chars = v.say.chars
         if (chars === 0) break
         v.say.chars = 0
-        if (v.line.keyAt > LONG_AGO) {
+        // Words that waited in it since a click on the game have no key of their own: the line is shut all the same.
+        if (v.line.open !== null || v.line.keyAt > LONG_AGO) {
           const waited = gameWaits(s)
           v.line = { open: null, keyAt: LONG_AGO, saidAt: now, backAt: waited ? now + SENSES.handsBackSec : 0 }
         }

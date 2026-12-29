@@ -55,11 +55,14 @@ function FaceHint({ hint, does }: { hint: FaceNow['hint']; does?: string }) {
   )
 }
 
+/** A line of more letters than this is long. */
+const LONG_LINE = 50
+
 /** The line that T opened: his own words as he types them, or the ready-made ones in grey. */
 function TypedLine({ line: { typed, ready, picked, name } }: { line: LineNow }) {
   const at = name && ready ? ready.indexOf(name) : -1
   return (
-    <span className={`sm-line${picked ? ' picked' : ''}`} data-line>
+    <span className={`sm-line${picked ? ' picked' : ''}${typed.length > LONG_LINE ? ' long' : ''}`} data-line>
       <span>
         {typed}
         {!picked && <i className="sm-caret" />}
