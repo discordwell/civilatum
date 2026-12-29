@@ -97,7 +97,7 @@ function Play_({ g, cfg, ...props }: Props & { g: Loaded }, ref: React.Forwarded
       <div className="bv-canvas" onPointerDown={report}>
         {gl && (
           <Suspense fallback={<Card cfg={cfg} />}>
-            <Picture g={g} frame={(now) => advance(now).world} look={look} press={demo || state().phase === 'over' ? undefined : press} />
+            <Picture g={g} now={state().world} frame={(now) => advance(now).world} look={look} press={demo || state().phase === 'over' ? undefined : press} />
           </Suspense>
         )}
       </div>

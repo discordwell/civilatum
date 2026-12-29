@@ -22,7 +22,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
-  look?: Look | ((s: State) => Look)
+  look?: Look
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
   /** And how it draws him, if not as hero/ does (Game.hero). */
@@ -77,8 +77,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
       }
       const from = eye(world, s, w / h)
       const hero = live(sink, world, s, lens(from, w, h), more, him)
-      const lookNow = typeof look === 'function' ? look(s) : look
-      const shot = painter.draw(world, s, from, sink, hero, { ...lookNow, style: s.style ?? lookNow.style, calm: lookNow.calm ?? calm.matches })
+      const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
       if (shot) show({ s, shot: (over = shot) })
       return shot
     }
@@ -110,7 +109,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
   }, [world, lever])
   return <div className="world-view" ref={box}>
     {shown && <Suspense fallback={null}>
-      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={typeof look === 'function' ? look(shown.s) : look} />)}
+      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={look} />)}
     </Suspense>}
     {shown && children?.(shown.s, shown.shot)}
   </div>
