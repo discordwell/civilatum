@@ -7,7 +7,9 @@
   padding: 0;
   list-style: none;
   pointer-events: none;
+  transition: opacity 0.12s;
 }
+.roll-keys.off { opacity: 0 }
 .roll-keys li {
   padding: 6px 12px 8px;
   font: 600 15px/1.35 system-ui, sans-serif;

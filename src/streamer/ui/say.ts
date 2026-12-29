@@ -14,6 +14,7 @@ import { fillChannel } from '../identity/channel'
 import { channel } from '../identity/record'
 import { canSay } from '../sim/systems/chat/needs'
 import { keyedReply, openLine } from '../sim/systems/guests'
+import { readToSay } from '../sim/systems/inbox'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
@@ -59,12 +60,11 @@ function guestReply(s: GameState): SayLine | null {
 }
 
 /**
- * The slogan of the ad read being talked, while it is (the sim's deal.reading). Read from the sim each time, as a
- * guest's reply is: verify-hands-w3h-r2 found that after a typed pass that did not finish the read, the box offered an
- * ordinary line while the deal's tag still said "type it, then ↵".
+ * The sponsor's line he can say now (the sim's readToSay): said, it is the read. Read from the sim each time, as a guest's reply
+ * is: verify-hands-w3h-r2 found that after a typed pass that did not finish the read, the box offered an ordinary line.
  */
 function sloganUp(s: GameState): SayLine | null {
-  const read = s.inbox.deals.find((d) => d.kind === 'adRead' && d.reading)
+  const read = readToSay(s)
   const slogan = read && MAIL_BY_ID[read.def]?.slogan
   return slogan ? { text: slogan.slice(0, SENSES.sayMaxChars) } : null
 }
@@ -160,6 +160,7 @@ export function noteCallout(s: GameState, game: HandsGame, until: number): void 
   const pool = CALLOUT_LINES[game].filter((x) => canSay(s, x))
   callout = { text: pool[calls++ % pool.length]!, day: s.clock.day, until }
   exchange = null
+  if (s.senses.config.mic === 'off') sample(callout.text)
   changed()
 }
 
@@ -171,9 +172,13 @@ export function calloutLine(s: GameState): string | null {
 
 // ---------- answers ----------
 
-/** Somebody asked, he answers, and they have the last word. `asker`: a viewer; a guest stands there himself. */
+/**
+ * Somebody asked, he answers, and they have the last word. `asker`: a viewer; a guest stands there himself. Or, `ad`, he says a
+ * sponsor's line, and nobody asked.
+ */
 interface Exchange {
   asker: { from: string; hue: number; asked: string; back: string } | null
+  ad: boolean
   says: string
   misheard: boolean
   day: number
@@ -187,10 +192,10 @@ const BACK_SEC = 0.5
 const STAYS_SEC = 3.2
 
 /** Picked and not spoken, it is said by the voice he chose, a microphone on or not. */
-function answers(s: GameState, reply: string, misheard: boolean, asker: Exchange['asker'] = null): void {
+function answers(s: GameState, reply: string, misheard: boolean, asker: Exchange['asker'] = null, ad = false): void {
   const says = fillChannel(reply, channel())
   callout = null
-  exchange = { asker, says, misheard, day: s.clock.day, at: s.clock.sec, done: null }
+  exchange = { asker, ad, says, misheard, day: s.clock.day, at: s.clock.sec, done: null }
   sample(says)
   changed()
 }
@@ -215,10 +220,8 @@ export function exchangeNow(s: GameState): ExchangeNow | null {
 
 // Whoever sent it (the T key, a click, a script), the line follows the sim's event.
 onEvents((ev, s) => {
-  if (ev.type === 'stream/calledOut' && ev.to === undefined) {
-    noteCallout(s, ev.game, ev.until)
-    if (s.senses.config.mic === 'off') sample(callout!.text)
-  }
+  if (ev.type === 'stream/calledOut' && ev.to === undefined) noteCallout(s, ev.game, ev.until)
+  if (ev.type === 'inbox/adSaid') answers(s, MAIL_BY_ID[ev.def]!.slogan!, false, null, true)
   if (ev.type === 'chat/askClosed' && ev.reply) {
     const { from, hue, text } = ev.ask
     answers(s, ev.reply.say, ev.reply.how === 'misheard', { from, hue, asked: text, back: ev.reply.back })
@@ -263,15 +266,17 @@ export function sayKey(key: string, s: GameState): Action[] | null {
   prefilled = shoutUp(s)
   if (key === 'Enter') {
     const text = typed.trim()
-    if (text === '') return []
     const offer = sayLine(s)
+    // With nothing typed Enter reads the sponsor's line that stands there, as T does in a game.
+    if (text === '') return offer && offer.text === sloganUp(s)?.text ? [{ type: 'inbox/adRead', aloud: true }] : []
     sent = { text, day: s.clock.day, sec: s.clock.sec }
     typed = ''
     changed()
     sayTyped(text)
     const to = offer && same(text, offer.text) ? offer.to : undefined
     const enter: Action = to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }
-    return [{ type: 'stream/say', keys: text.length }, enter]
+    const reads: Action[] = offer && same(text, offer.text) && offer.text === sloganUp(s)?.text ? [{ type: 'inbox/adRead' }] : []
+    return [...reads, { type: 'stream/say', keys: text.length }, enter]
   }
   if ([...key].length !== 1 || key === '=' || key === '-') return null
   if (typed.length < MOST_CHARS && !(key === ' ' && typed === '')) {

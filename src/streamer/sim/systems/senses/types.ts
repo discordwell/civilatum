@@ -38,7 +38,7 @@ export interface CameraRead {
 }
 
 /** A tick of the talk log: talk that counted, the microphone's talk waiting for its stretch to hold, or quiet. */
-export type TalkTick = 'talk' | 'waiting' | 'quiet'
+export type TalkTick = 'talk' | 'waiting' | 'typed' | 'quiet'
 
 /** The microphone's talk since its last long gap: talk adds up, and the stretch holds once there is enough of it. */
 export interface MicStretch {
