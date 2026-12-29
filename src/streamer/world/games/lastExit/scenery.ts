@@ -11,9 +11,10 @@ import type { Car, State } from '../../types'
 import { LOO, poleAt, POLES } from './desert'
 import { roundOf } from './goods'
 import { hobbsAt } from './gossip'
+import { runt } from './home'
 import type { Trip } from './state'
 import { GANTRY_AT, HOBBS } from './street'
-import { bushAt, kidAt, WAIT } from './trip'
+import { awayOf, bushAt, kidAt, WAIT } from './trip'
 import { depth, faceAt } from './wall'
 import { at as wayAt, beside, FROM } from './way'
 
@@ -26,10 +27,13 @@ export function scenery(s: Sink, r: Trip, st: State): V3 | undefined {
   }
   if (Math.abs(r.way - LOO.way) < 130) {
     const t = r.phase === 'wait' ? (tick - r.since) / 60 : 99
-    const open = r.phase === 'wait' ? ease((t - 2.4) / 0.4) * (1 - ease((t - WAIT.in) / 0.14)) + ease((t - WAIT.comes) / 0.12) : r.stopped ? 1 : 0
+    const open = roundOf(r.level).goes === 'storm' ? 0 : r.phase === 'wait' ? ease((t - 2.4) / 0.4) * (1 - ease((t - WAIT.in) / 0.14)) + ease((t - WAIT.comes) / 0.12) : r.stopped ? 1 : 0
     const f = turned(beside(LOO.way, LOO.off, 0), wayAt(LOO.way).yaw + tau / 4)
     loo(s, f, open * 1.9)
     write(s, at(f, [1.52, 2.35, 1.5], tau / 4), 'out of\norder\n(works)', { high: 0.21, colour: ink, fat: 0.62, middle: true, seed: 6 })
+    // It is behind there, and too big for it.
+    const away = awayOf(r, tick)
+    if (away > 0) runt(s, turned(beside(LOO.way - 4.6, LOO.off - 0.3, -7 + 8.4 * away + Math.sin(tick / 9) * 0.05), wayAt(LOO.way).yaw - 0.25), 0.062, { shut: t > WAIT.in ? 1 : 0, time: tick / 60 })
     if (r.phase === 'wait' && !r.stopped && t > WAIT.out && t < WAIT.back && !(t > WAIT.in && t < WAIT.comes)) {
       const p = kidAt(t), q = kidAt(t + 0.05)
       const f = turned(p, Math.atan2(p[2] - q[2], q[0] - p[0]), 0, 0)
