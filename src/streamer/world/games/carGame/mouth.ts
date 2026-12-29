@@ -10,6 +10,7 @@ const WORDS = {
   erk: [2, 26], whee: [2, 40], bump: [2, 14],
   fwap: [3, 20], box: [4, 22], horn: [4, 24], bonk: [5, 26], oof: [5, 24], ow: [4, 30],
   plop: [5, 18], creak: [5, 40], whistle: [6, 84], plink: [7, 24], rumble: [2, 34], splat: [7, 34], pop: [7, 16],
+  krr: [2, 30], beep: [10, 0],
   hhp: [6, 26], hold: [6, 0], nom: [7, 26], haah: [6, 44], hole: [7, 48], pff: [7, 26],
   tada: [8, 72], boom: [9, 40], hush: [9, 0], tsss: [8, 90], fanfare: [8, 110], hang: [8, 34], fall: [8, 40], crash: [7, 40],
 } as const satisfies Record<string, readonly [rank: number, long: number]>
@@ -91,6 +92,8 @@ function spell(m: Mouth, t: number): string {
     case 'crash': return 'KSSH'
     case 'tsss': return `t${'s'.repeat(2 + Math.min(9, Math.floor(t / 7)))}`
     case 'fanfare': return ['ta', 'ta ta', 'ta ta ta', `ta ta ta t${'a'.repeat(2 + Math.min(6, Math.max(0, Math.floor((t - 34) / 6))))}!`][Math.min(3, Math.floor(t / 11))]!
+    case 'krr': return `k${'r'.repeat(3 + Math.floor((t % 30) / 5))}`
+    case 'beep': return `b${'e'.repeat(3 + Math.min(9, Math.floor(t / 9)))}p`
     case 'hang': case 'hold': case 'hush': return ''
   }
 }

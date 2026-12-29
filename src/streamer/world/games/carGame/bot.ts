@@ -2,7 +2,7 @@ import { wrap } from '../../../roll/math'
 import type { Car, Input, State, V3 } from '../../types'
 import { LANE, LANES, turnOf } from './lanes'
 import { planOf } from './plan'
-import type { Rules } from './rules'
+import { going, type Rules } from './state'
 
 // The autopilot: down the line of each lane, round the turn, and into the WATER on purpose.
 
@@ -36,11 +36,13 @@ export function bot(r: Rules, s: State): Input {
     const d = Math.hypot(p[0] - c.at[0], p[2] - c.at[2])
     if (d < near) [near, best] = [d, i]
   })
-  const reach = 3 + Math.abs(c.v) * 0.28
+  const { v, yaw, way } = going(s)
+  const reach = 3 + Math.abs(v) * 0.28
   const to = line[Math.min(line.length - 1, best + Math.max(2, Math.round(reach / 1.6)))]!
-  const off = wrap(Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) - c.yaw)
-  const lean = Math.max(-1, Math.min(1, -off * 2.6))
+  const off = wrap(Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) - yaw)
+  // What is broken it has got used to.
+  const lean = way * (s.bugs.includes('steerInverted') ? -1 : 1) * Math.max(-1, Math.min(1, -off * 2.6))
   // It lifts its foot in a bend, as a person does.
   const fast = 16 - 9 * Math.min(1, Math.abs(off) * 1.2)
-  return { drive: c.v < fast ? 1 : c.v > fast + 3 ? -0.5 : 0, lean }
+  return { drive: v < fast ? 1 : v > fast + 3 ? -0.5 : 0, lean }
 }

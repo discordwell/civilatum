@@ -74,9 +74,11 @@ export const rooms: Record<RoomName, (p: Plan, l: Lane) => void> = {
     p.way.push(line(l, [[6, 0], [16, -2], [40, -3], [80, -3], [96, 0], [100, 0]]))
   },
   holes(p, l) {
-    // Straight on one meets the first, a ramp over the second, and the last. With some care, or with Space, none.
-    for (const [u, w] of [[21, 0], [34, -7.5], [34, 7.5], [47, 0], [60, -6.5], [60, 5.5], [74, 0], [88, -6]] as const) p.holes.push({ at: l.at(u, w), r: 3.5 })
-    for (const [u, w] of [[37.5, 0], [64.5, -7], [78.5, -6]] as const) p.ramps.push({ at: l.at(u, w), yaw: l.yaw, long: 5, wide: 5, high: 1.4 })
+    // Straight on one meets the first, a ramp over the second, and the third. With some care, or with Space, none.
+    // In the first lane his title stands before all of it.
+    const u0 = l.n ? 20 : 36
+    for (const [u, w] of [[2, 0], [13, -7.5], [13, 7.5], [27, 0], [39, -6.5], [39, 5.5], [51, 0], ...(l.n ? [[64, -6]] : [])] as const) p.holes.push({ at: l.at(u0 + u!, w!), r: 3.5 })
+    for (const [u, w] of [[17.5, 0], ...(l.n ? [[54.5, -6]] : [])] as const) p.ramps.push({ at: l.at(u0 + u!, w!), yaw: l.yaw, long: 5, wide: 5, high: 1.4 })
     green(p, l)
     p.way.push(line(l, [[6, 0], [100, 0]]))
   },

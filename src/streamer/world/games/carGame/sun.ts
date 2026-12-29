@@ -83,7 +83,7 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
     const land = PLATE.top + R
     switch (me.how) {
       case 'hangs':
-        if (he.off === null || he.off < 70) return
+        if (he.off === null || he.off < 20) return
         enter('falls')
         say(s, 'plink', 3, me.at)
         return
@@ -97,7 +97,8 @@ export const sunActor = (plan: Plan, prey: (s: State) => Prey, caught: (s: State
           if (me.vy < -3) say(s, 'thud', 2, me.at, clamp(-me.vy / 16))
           me.vy = me.vy < -4 ? -me.vy * 0.42 : 0
         }
-        if (t < 80) return
+        // It waits until he is past, and the eye with him.
+        if (t < 80 || s.ride.at[0] < me.at[0] + 14) return
         enter('rolls')
         me.along = nearest(me.at, 0, 60)
         me.aside = 11
@@ -222,4 +223,4 @@ export function lowSun(me: SunNow): V3 {
 }
 /** How far down it has come, for the light: 0 it hangs there at noon, 1 it is on the ground behind him. */
 export const evening = (me: SunNow | undefined, tick: number): number =>
-  !me || me.how === 'hangs' ? 0 : me.how === 'falls' ? ease((tick - me.since) / 70) : 1
+  !me || me.how === 'hangs' ? 0 : me.how === 'falls' ? ease((tick - me.since) / 70) : me.how === 'gone' ? 1 - ease((tick - me.since) / 40) : 1
