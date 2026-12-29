@@ -130,6 +130,22 @@ describe('the ride', () => {
     }
     expect(ticks / 60).toBeLessThan(15)
   })
+  // What one hears, the name on arriving and what a place lends him all go by `s.place`.
+  it('does not take him for somebody under the map because he stands above it', () => {
+    const at = { x: 0, z: 0, build: () => {} }
+    const field = buildNow(small({ land: () => 0, places: [{ ...at, id: 'plate', file: '', rx: 10, rz: 10 }, { ...at, id: 'under', file: '', rx: 20, rz: 20, y: [1500, 1700] }] }))
+    const s = create(field, { seed: 1, ride: 'wheel', at: { at: [-30, 0, 0], yaw: 0 } })
+    const places = new Set<string | null>()
+    for (let i = 0; i < 600; i++) {
+      step(field, s, { drive: 1 })
+      places.add(s.place)
+    }
+    expect([...places]).toEqual([null, 'plate'])
+    s.ride.at = [0, 1600, 0]
+    s.place = 'under'
+    for (let i = 0; i < 20; i++) step(field, s, {})
+    expect(s.place).toBe('under')
+  })
   it('gets whoever pushes against a boat into it, from every side', () => {
     const boat: Actor<{ tick: number }> = {
       id: 'boat', at: [0, 0, 0], begin: () => ({ tick: 0 }), draw: () => {},
