@@ -1887,6 +1887,17 @@ export const RESULT_CHAT: Readonly<
 // One pool per named bug (builds/bugs.ts): what chat says when it shows, the way chat reports a bug before the streamer
 // has. The first three of each say what is wrong, and two of them come at once.
 
+/**
+ * The first bugs of a run, before he has reported two: chat says what it is, and which key it is. Two newcomers played for minutes among
+ * broken things and never knew that they were bugs (2026-12-29).
+ */
+export const FIRST_BUG_CHAT: readonly string[] = [
+  'thats a bug', 'B IS FOR BUG', 'is that on purpose??', 'he thinks its on purpose', 'report it', 'REPORT IT',
+  'claude cant see it. u can', 'it stays like that if u say nothing', 'BUG BUG BUG', 'press b', 'write that down',
+  'its not supposed to do that', 'hes just driving past it', 'free bug', 'that one is yours', 'say something',
+  'he saw it. he saw it and said nothing', 'thats a bug sir',
+]
+
 export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
   // ---- the wagon
   fuelBackwards: [

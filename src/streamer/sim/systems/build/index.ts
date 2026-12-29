@@ -202,6 +202,9 @@ export function polishOf(s: GameState, f: FeatureId): number {
   return x.done > 0 ? x.polishSum / x.done : 0
 }
 
+/** He has reported two in this run: nobody has to tell him any more what a bug is, and which key it is. */
+export const knowsBugs = (s: GameState): boolean => s.build.run.bugs + (s.build.playtest?.filed.length ?? 0) >= 2
+
 export const bugsOf = (s: GameState, f: FeatureId, status: BugStatus): BugId[] =>
   BUGS_OF[f].filter((b) => s.build.bugs[b] === status)
 

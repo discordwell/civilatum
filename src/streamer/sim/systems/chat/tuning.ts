@@ -94,6 +94,8 @@ export const CHAT = {
   fall: { small: 3, big: 6, often: 3 },
   /** The mouse on top has chat to itself until the playtest's result, at most this long. */
   goalSec: 6,
+  /** One of his first two bugs has chat this long, or until he reports it. */
+  bugSec: 14,
 
   // ---- it hears him (heard.ts) ----
   /** Viewers who answer a thing he talks about, and how soon. */

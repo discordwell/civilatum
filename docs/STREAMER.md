@@ -367,9 +367,12 @@ you say are timed from when you said them, not from when the recognizer, about a
 (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner. While another window
 has its place on the stream a playtest stands still, and its card in the work row says **Paused**: it goes on from there.
 
-**It ends in stamps.** The playtest's last picture stays, and every feature that came through is stamped on it, TESTED and
+**What a bug is, the game says itself.** Until you have reported two in a run, chat calls the first ones by their name ("is that
+on purpose??", "B IS FOR BUG"), and Report a bug turns yellow and jumps while one is on the screen.
+
+**It ends in stamps.** The playtest's last picture stays, and every feature that came through is stamped on it, WORKS and
 its name, crooked, half a second apart, each with a thud that shakes the stream, while the count goes up: 3 of 8. A bug you
-reported gets a red one, IT'S BACK if its fix did not hold. Then one line for five seconds, "2 tested, 1 bug found", or how
+reported gets a red one, IT'S BACK if its fix did not hold. Then one line for five seconds, "2 working, 1 bug found", or how
 the playtest ended, and the autopilot is back; Enter plays again at any time. The first time you finish a build the green
 light comes on with them. So it does when nothing is left to test in all of VIBESLOP, and a gold one lands over the others:
 SHIP IT. From then on the window is one thing, **Publish** (P), gold and as wide as your face lets it be, with the mouse on
