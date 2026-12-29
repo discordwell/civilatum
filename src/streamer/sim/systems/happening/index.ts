@@ -45,8 +45,17 @@ function inTurn(d: Dice): HappeningId[] {
 /** The one that is on, or null. */
 export const happeningOn = (s: GameState): Scene | null => s.happening.on
 
-/** What he can answer to now. */
-export const askedNow = (s: GameState): OpenAsk | null => (s.clock.phase === 'live' ? (s.happening.on?.ask ?? null) : null)
+/**
+ * Nothing of it is on the stream, and its question waits with it: he goes for ten in a row against Gamblor, or a light wants his face. Until 2026-12-29 the
+ * restart window stood over Gamblor's eyes through a whole run, its seconds stopped at 0:08.
+ */
+export const isAside = (s: GameState): boolean => s.happening.on !== null && !computerOff(s) && (gripped(s) || s.lights.on !== null)
+
+const openAsk = (s: GameState): OpenAsk | null => (s.clock.phase === 'live' ? (s.happening.on?.ask ?? null) : null)
+
+/** What he can answer to now. A question on its card in chat's tray stays there under a light. */
+export const askedNow = (s: GameState): OpenAsk | null =>
+  gripped(s) || (s.happening.on?.kind === 'restart' && isAside(s)) ? null : openAsk(s)
 
 /** Where T's ready answer stands in it. */
 export const readyOf = (a: OpenAsk): number => Math.max(0, a.choices.findIndex((c) => c.id === a.ready))
@@ -86,7 +95,7 @@ export const happeningSystem: System = {
       return true
     }
     if (a.type !== 'happening/answer') return false
-    const ask = askedNow(s)
+    const ask = openAsk(s)
     const c = ask?.id === a.id ? ask.choices[a.option] : undefined
     if (c && c.id === ask?.faces?.grin) {
       holdFace(s, 'happy', SENSES.emoteSec)
@@ -99,20 +108,20 @@ export const happeningSystem: System = {
   },
   onEvent(s, ev) {
     if (ev.type === 'chat/askClosed' && ev.reply?.how === 'misheard') s.happening.quote = { day: s.clock.day, text: ev.ask.quote }
-    const ask = askedNow(s)
+    const ask = openAsk(s)
     if (!ask) return
     const to = `happening:${ask.id}`
     const ready = ask.choices[readyOf(ask)]!
     switch (ev.type) {
-      // T, or the line that stood ready, said by the page.
+      // T, or the line that stood ready, said by the page. It was meant for it, whatever has come between.
       case 'stream/calledOut':
         return ev.to === to ? answer(s, ready.id, ready.say) : undefined
       case 'stream/said':
         return ev.to === to ? answer(s, ready.id) : undefined
       case 'stream/words':
-        return ev.final ? hears(s, ask, ev.words, ev.raw) : undefined
+        return ev.final && askedNow(s) ? hears(s, ask, ev.words, ev.raw) : undefined
       case 'stream/gesture':
-        return ask.faces && ev.valence !== 0 ? answer(s, ev.valence > 0 ? ask.faces.grin : ask.faces.rage) : undefined
+        return ask.faces && ev.valence !== 0 && askedNow(s) ? answer(s, ev.valence > 0 ? ask.faces.grin : ask.faces.rage) : undefined
     }
   },
   onDayEnd(s) {
