@@ -1,4 +1,4 @@
-import type { Game } from '../../types'
+import type { Game, State } from '../../types'
 import { bot } from './bot'
 import { eye, look } from './eye'
 import { draw } from './draw'
@@ -6,7 +6,19 @@ import { mapOf } from './map'
 import { Over } from './Over'
 import { planOf } from './plan'
 import { holds, steered, step } from './rules'
-import { begin, type Kept, type Rules } from './state'
+import { START } from './lanes'
+import { begin, carOf, type Kept, type Rules } from './state'
+
+/** When one can see that it is broken. */
+const SHOWS: Record<string, (r: Rules, s: State) => boolean> = {
+  fallThrough: (_, s) => !!carOf(s).bug.hole || s.moments.some((m) => m.kind === 'sky' && s.tick - m.tick < 60),
+  wheelsOff: (_, s) => carOf(s).lost.length > 0,
+  hornStuck: (r) => r.mouth.kind === 'beep',
+  steerInverted: (_, s) => Math.abs(s.input.lean) > 0.4 && Math.abs(carOf(s).v) > 4,
+  cameraStuck: (r, s) => r.began !== null && Math.hypot(carOf(s).at[0] - START.at[0], carOf(s).at[2] - START.at[2]) > 25,
+  reverseOnly: (_, s) => carOf(s).v < -3,
+  hugeCar: (r) => r.began !== null,
+}
 
 /** CAR GAME (1): cardboard with its name on it, and a mouse who believes it. */
 export const game: Game<Rules> = {
@@ -26,6 +38,6 @@ export const game: Game<Rules> = {
   eye: (r, s, _w, behind) => eye(r, s, behind),
   look,
   hear: (r) => ({ band: 'mouth', mouth: r.mouth }),
-  showing: (_r, s) => s.bugs,
+  showing: (r, s) => s.bugs.filter((id) => SHOWS[id]?.(r, s)),
   Over,
 }

@@ -43,8 +43,8 @@ export function draw(r: Rules, sink: Sink, s: State): void {
     if (k > 0) for (const side of [-1, 1]) {
       // Lying in the air before each lamp: its front looks up, its top goes ahead.
       const f = { o: add(add(add(c.o, c.x, 2.95), c.z, side * 1.1), [0, 1.1, 0]), x: level.y, y: level.x, z: mul(level.z, -1) }
-      sheet(sink, f, [[-0.12, 0], [0.12, 0], [1.6 * k + side * 0.5, 7 * k], [-1.6 * k + side * 0.5, 7 * k]], 0.05, SUN_PAPER, SUN_PAPER, STUFF.glow)
-      if (k > 0.95) pen(sink, front(f, side * 0.34, 5, 0.06), 'LIGHT', { high: 0.8, seed: side + 4, long: 1.5 })
+      sheet(sink, f, [[-0.12, 0], [0.12, 0], [2.1 * k + side * 0.9, 7.4 * k], [-2.1 * k + side * 0.9, 7.4 * k]], 0.05, SUN_PAPER, SUN_PAPER, STUFF.glow)
+      if (k > 0.95) pen(sink, front(f, side * 0.66, 5.6, 0.06), 'LIGHT', { high: 0.66, seed: side + 4, long: 1.7 })
     }
   }
   if (r.scene === 'won') {

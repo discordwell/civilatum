@@ -1,5 +1,6 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/games/carGame/carGame.check.ts [rounds, 3 or 4-4] [bot|hold] [bugs]: plays rounds without a picture and
-// says how long each lane took, what he hit, and what he said. `hold` keeps W down and does nothing else until the first turn.
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/games/carGame/carGame.check.ts [rounds, 3 or 4-4] [bot|hold|late] [bugs]: plays rounds without a picture and
+// says how long each lane took, what he hit, and what he said. `hold` keeps W down and does
+// nothing else; `late` is a beginner: W all the time, A or D all the way or not at all, a quarter of a second late.
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Input } from '../../types'
@@ -18,9 +19,13 @@ for (let round = a! - 1; round < b!; round++) {
     const said = new Map<string, number>()
     const greens: string[] = []
     const seen = new Set<string>()
+    const wants: number[] = []
     let [cost, ticks, off, thrown] = [0, 0, 0, 0]
     for (let t = 0; t < 60 * 200 && !(r.scene === 'won' && s.tick - r.since > 420); t++) {
-      const keys: Input = how === 'hold' ? { drive: 1 } : game.bot(r, s, w)
+      const own = game.bot(r, s, w)
+      if (how === 'late' && t > 60) r.steers = true
+      wants.push(Math.abs(own.lean ?? 0) > 0.3 ? Math.sign(own.lean!) : 0)
+      const keys: Input = how === 'hold' ? { drive: 1 } : how === 'late' ? { drive: 1, lean: wants.at(-15) ?? 0 } : own
       const from = performance.now()
       const input = game.input!(r, s, w, keys)
       if (!game.holds!(r, s)) step(w, s, input)
