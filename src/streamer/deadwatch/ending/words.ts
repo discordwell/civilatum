@@ -118,7 +118,8 @@ export function winWords(c: C, f: EndingFrame, b: number, card: Room, row: Room)
 const slam = (s: number): { k: number; a: number } => ({ k: s < 0 ? 0 : 1 + 1.1 * (1 - smooth(s / 0.16)) +
   0.07 * Math.exp(-6 * s) * Math.sin(20 * s), a: smooth(s / 0.08) })
 
-export function lossWords(c: C, f: EndingFrame, b: number): void {
+/** `taunts` false: the place has something of its own to say meanwhile. */
+export function lossWords(c: C, f: EndingFrame, b: number, taunts = true): void {
   const { h } = f
   const w = stageOf(f)
   // The picture closes in from its edges.
@@ -206,7 +207,7 @@ export function lossWords(c: C, f: EndingFrame, b: number): void {
   }
 
   // The taunts, one at a time, over the heads of the dancers.
-  LOSS.taunts.forEach((at, i) => {
+  if (taunts) LOSS.taunts.forEach((at, i) => {
     const next = LOSS.taunts[i + 1] ?? LOSS.stamps[0]
     if (b < at || b >= next) return
     const s = b - at

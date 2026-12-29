@@ -342,7 +342,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const cover = p.cover ? { x: p.cover.x * k, y: p.cover.y * k, w: p.cover.w * k, h: p.cover.h * k } : null
       if (s.ending) {
         const { won, streak, sec } = s.ending
-        ending?.draw({ won, streak, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
+        ending?.draw({ won, streak, ground: s.ground, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
         return
       }
       const hands = { focused: focused(), held: !!p.held || !!p.waits, locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }

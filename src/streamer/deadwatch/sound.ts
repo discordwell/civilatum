@@ -88,7 +88,7 @@ export function createSound(shared?: () => Out | null, volume = DEADWATCH_LEVEL)
     play(events, s) {
       const o = outNow()
       if (!o) return
-      if (s.ending) return score.play(o, s.ending)
+      if (s.ending) return score.play(o, s.ending, s.ground !== 'depot')
       const t = o.ctx.currentTime + 0.005
       if (s.t >= nextGroan || nextGroan - s.t > 5) {
         nextGroan = s.t + Math.max(0.35, 2.4 - 0.18 * s.ghouls.length) * (0.6 + 0.8 * dice())
