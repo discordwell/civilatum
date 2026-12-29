@@ -6,7 +6,7 @@ import { trackAt } from '../../places/rally/line'
 import { board } from '../../signs'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Car, Site, State, V3, World } from '../../types'
-import { RACE_CONE } from './cones'
+import { CLOSER, RACE_CONE } from './kinds'
 import { SHORT } from './cups'
 import { fieldOf } from './field'
 import type { Rally } from './state'
@@ -78,7 +78,6 @@ export function setJetty(site: Site, cup: number): void {
   }
   site.loose(board('CLOSED', 'card', { high: 0.62 }).loose, JETTY.from[0] - FX * (ROW + 1.4), JETTY.from[2] - FZ * (ROW + 1.4), { yaw: JETTY.yaw + Math.PI })
 }
-const CLOSER = { ...RACE_CONE, id: 'race.closer' }
 const closers = (w: World): number[] => {
   let r = rows.get(w)
   if (!r) rows.set(w, (r = w.loose.flatMap((l, i) => (l.kind === CLOSER ? [i] : []))))

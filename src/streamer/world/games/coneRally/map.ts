@@ -1,4 +1,3 @@
-import { hex } from '../../../deadwatch/ending/mesh'
 import { island } from '../../land/island'
 import type { MapDef, Place } from '../../types'
 import { setCones } from './cones'
@@ -10,6 +9,7 @@ import { trackAt } from '../../places/rally/line'
 import { sign } from '../../signs'
 import { STOP_AT } from './quirks'
 import { jetty, setJetty } from './jetty'
+import { setPuddles, setUpdate, SKIES } from './weather'
 import { setSeven } from './seven'
 import { seatsOf } from '../../places/rally/crowd'
 import { crowd } from './crowd'
@@ -25,7 +25,9 @@ const rest = (cup: number): Place => ({
     site.actor(field)
     site.actor(family(t))
     site.actor(crowd(seatsOf(site), t))
-    setCones(site, t, CUPS[cup].wall)
+    setCones(site, t, CUPS[cup])
+    setUpdate(site, cup)
+    setPuddles(site, t, cup)
     setSeven(site, t)
     setJetty(site, cup)
     site.actor(jetty(cup))
@@ -42,9 +44,7 @@ const place = (cup: number): Place => rallyPlace({ race: true, back: CUPS[cup].w
 const HIS = GRID[4]
 const mapOf = (cup: number): MapDef => ({
   id: `coneRally${cup + 1}`, half: 384, sea: 0, land: island.land, paint: island.paint, places: [place(cup), rest(cup)],
-  weather: {
-    top: hex(0x174ce1), low: hex(0xa2eaff), sun: [-0.4, 0.82, 0.41], glow: [1.08, 1.03, 0.94], shade: hex(0x6a78c4), haze: [140, 620], clouds: 0.5, rain: 0,
-  },
+  weather: SKIES[cup],
   start: { at: pointAt(trackOfCup(cup), ...HIS), yaw: yawAt(trackOfCup(cup), HIS[0]) },
 })
 export const MAPS: readonly MapDef[] = CUPS.map((_, i) => mapOf(i))

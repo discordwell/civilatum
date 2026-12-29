@@ -15,6 +15,7 @@ import { slip } from './quirks'
 import { stepSeven } from './seven'
 import { GO, stepStart } from './start'
 import { draw, kick, stepTip } from './tip'
+import { puddles } from './weather'
 import { crossing } from './zebra'
 import { CARS } from '../../ride/cars'
 
@@ -24,9 +25,11 @@ import { CARS } from '../../ride/cars'
 const SQUARES: readonly (Who | 'him' | 'seven')[] = ['one', 'tub', 'shoe', 'trolley', 'him', 'seven', 'cabinet']
 
 export function begin(s: State, w: World, level: number): Rally {
+  const cup = level % CUPS.length
+  s.night = CUPS[cup].dark ? 1 : 0
   const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
   s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
-  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], cones: 0, moved: 0, seven: { gone: 0, id: '', done: 0 }, best: 0, paused: false, foam: [], goes: null, slips: false, plank: -999, raw: {} }
+  return { level, cup, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], cones: 0, moved: 0, seven: { gone: 0, id: '', done: 0 }, best: 0, paused: false, foam: [], goes: null, slips: false, plank: -999, raw: {} }
 }
 
 export function step(r: Rally, s: State, w: World): void {
@@ -41,7 +44,7 @@ export function step(r: Rally, s: State, w: World): void {
   if (s.ride.kind === 'car') {
     kick(s.ride, r.s, t)
     if (!r.flew) draw(s.ride, r.s, r.off, t)
-    slip(r, s, s.ride, [])
+    slip(r, s, s.ride, puddles(t, r.cup))
     if (r.flew && !s.ride.air && s.tick > r.flew + 40) r.flew = 0
   }
   for (; r.moved < s.loose.length; r.moved++) {

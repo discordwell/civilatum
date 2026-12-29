@@ -7,6 +7,7 @@ import { eye } from './eye'
 import { MAPS } from './map'
 import { begin, bot, keys, step } from './race'
 import { drawFoam } from './quirks'
+import { drawLamps, SKIES } from './weather'
 import { drawStart } from './start'
 import type { Rally } from './state'
 
@@ -15,9 +16,11 @@ export const coneRally: Game<Rally> = {
   begin, step, bot, eye, input: keys,
   goal: (r) => ({ have: r.laps, need: LAPS, done: r.done > 0, unit: 'laps' }),
   linger: 9,
+  look: (r) => ({ style: 'trash', weather: SKIES[r.cup] }),
   draw(r, sink, s, w) {
     drawStart(sink, r, s, w)
     drawFoam(sink, r, s)
+    drawLamps(sink, r, s, w)
     drawEnd(sink, r, s, w)
   },
   hero(r, sink, s, w, shot) {

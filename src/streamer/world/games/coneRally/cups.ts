@@ -16,12 +16,14 @@ export interface Cup {
   update?: string
   /** It rains, and the jetty is the road. */
   wet?: boolean
+  /** It is night, and there are no lamps yet. */
+  dark?: boolean
 }
 export const CUPS: readonly Cup[] = [
   { name: 'CONE CUP', way: 1, field: 0.87, wall: 'STOP' },
   { name: 'CONE CUP (OTHER WAY)', way: -1, field: 0.91, wall: 'STOP', update: 'UPDATE 2: THE OTHER WAY' },
   { name: 'CONE CUP (WET)', way: 1, field: 0.95, wall: 'SLOW', wet: true, update: 'UPDATE 3: NOW WITH RAIN' },
-  { name: 'CONE CUP (NO LIGHTS YET)', way: 1, field: 1, wall: 'SORRY', update: 'UPDATE 4: NO LIGHTS YET' },
+  { name: 'CONE CUP (NO LIGHTS YET)', way: 1, field: 1, wall: 'SORRY', dark: true, update: 'UPDATE 4: NO LIGHTS YET' },
 ]
 export const LAPS = 3
 
@@ -38,6 +40,8 @@ export interface Track extends Course {
   /** The three gates of a lap. */
   gates: readonly number[]
   zebra: number
+  /** From here to there, through the cone and over the gap, nothing stands beside the road. */
+  clear: readonly [from: number, to: number]
   /** How much shorter it is than the road as it was drawn. */
   less: number
 }
@@ -92,8 +96,8 @@ export function trackOf(way: 1 | -1, short = false): Track {
   }
   const c = courseOf(points, wide)
   tracks.set(key, (t = way > 0
-    ? { ...c, way, mouth: TUNNEL.mouth, tip: TUNNEL.tip, foot: KICKER.from, lip: GAP.from, land: GAP.to, gates: [TUNNEL.mouth, SHORT.from - 8, LAP - 211 - less], zebra: 10, less }
-    : { ...c, way, mouth: at(TUNNEL.tip), tip: at(TUNNEL.tip) + 8, foot: at(GAP.to + KICKER.long), lip: at(GAP.to), land: at(GAP.from), gates: [211, at(SHORT.from - 8), at(TUNNEL.mouth)], zebra: at(10), less }))
+    ? { ...c, way, mouth: TUNNEL.mouth, tip: TUNNEL.tip, foot: KICKER.from, lip: GAP.from, land: GAP.to, gates: [TUNNEL.mouth, SHORT.from - 8, LAP - 211 - less], zebra: 10, less, clear: [TUNNEL.mouth - 5, GAP.to + 14] }
+    : { ...c, way, mouth: at(TUNNEL.tip), tip: at(TUNNEL.tip) + 8, foot: at(GAP.to + KICKER.long), lip: at(GAP.to), land: at(GAP.from), gates: [211, at(SHORT.from - 8), at(TUNNEL.mouth)], zebra: at(10), less, clear: [at(GAP.to + KICKER.long + 4), at(TUNNEL.mouth - 5)] }))
   return t
 }
 
