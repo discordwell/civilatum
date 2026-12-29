@@ -1,19 +1,20 @@
-import { add, atIn, box, hex, mul, type Sink, unit, cross } from '../../../../deadwatch/ending/mesh'
+import { add, atIn, box, cross, hex, mul, type Sink, turned, unit } from '../../../../deadwatch/ending/mesh'
 import { barrel } from '../../../../roll/props'
 import { say } from '../../../ride'
 import { clamp } from '../../../ride/tuning'
 import type { Actor, Body, Frame, Site, V3 } from '../../../types'
-import { ACTS, hard, shove } from './acts'
-import { beside } from './route'
+import { ACTS, hard, MOUTH, plankHalf, shove } from './acts'
+import { onTrack } from '../ball'
+import { beside, ROUTE, yawOf } from './route'
 
 // The road has slid away. Three planks lie over what is left of it, each on one barrel, and each tips to the side he is on. In the middle it is still.
 
 const K = ACTS.findIndex((a) => a.id === 'planks')
-const LONG = 10.4, HALF = 1.9, THICK = 0.13
-const FROM = 70.6
+const LONG = 9.4, HALF = 1.9, THICK = 0.13
+const FROM = MOUTH.to
 export interface Tip { roll: number; rollV: number; nose: number; on: number }
 type Me = { p: Tip[] }
-export const T = { tips: 0.17, most: 0.44, still: 0.22, stiff: 30, damp: 5.2, back: 20, loose: 2.4, nose: 0.045, push: 1 }
+export const T = { tips: 0.17, most: 0.44, still: 0.22, stiff: 30, damp: 5.2, back: 20, loose: 2.4, nose: 0.045, push: 1.15 }
 
 /** Where each lies when nobody is on it. */
 const PLANKS: readonly Frame[] = [0, 1, 2].map((i) => {
@@ -52,7 +53,7 @@ const planks: Actor<Me> = {
       p.rollV += ((to - p.roll) * (on ? T.stiff : T.back) - p.rollV * (on ? T.damp : T.loose)) / 60
       p.roll += p.rollV / 60
       p.nose += ((on ? clamp(x / LONG, -0.5, 0.5) * 2 * T.nose : 0) - p.nose) * 0.08
-      if (on && r.kind === 'wheel' && Math.abs(p.roll) > 0.03) shove(s, r, Math.sign(p.roll) * Math.sign(Math.cos(r.yaw - Math.atan2(-f.x[2], f.x[0])) || 1), (Math.abs(p.roll) / 0.3) * T.push * much, 0.25)
+      if (on && r.kind === 'wheel' && Math.abs(p.roll) > 0.03) shove(s, r, Math.sign(p.roll) * Math.sign(Math.cos(r.yaw - Math.atan2(-f.x[2], f.x[0])) || 1), (Math.abs(p.roll) / 0.3) * T.push * much, { keeps: 0.25, slides: 0.35 })
     })
   },
   body: (me) => PLANKS.map((f, i): Body => {
@@ -69,4 +70,17 @@ function plank(s: Sink, g: Frame, rest: Frame, i: number): void {
   for (const x of [-LONG / 2 + 0.7, LONG / 2 - 0.7]) box(s, { ...g, o: atIn(g, [x, -THICK * 2 - 0.05, 0]) }, [0.16, 0.06, HALF], dark)
   for (let k = 0; k < 2; k++) barrel(s, { o: atIn(rest, [-0.9, -1.36 - k * 1.3, 0]), x: mul(rest.y, 1.2), y: mul(rest.x, 1.4), z: mul(rest.z, -1.2) })
 }
-export const planking = (site: Site): void => site.actor(planks)
+/** What is left of the road at the lower end: boards side by side, fewer and fewer, down to where the first plank lies. */
+function mouth(s: Sink): void {
+  const n = 9, step = (MOUTH.to - MOUTH.from) / n
+  for (let i = 0; i < n; i++) {
+    const d = MOUTH.from + (i + 0.5) * step
+    const { go } = onTrack(ROUTE, d)
+    const half = plankHalf(d) + ((i * 7) % 3) * 0.12
+    box(s, turned(beside(d, 0, 0.06 - THICK), yawOf(go), 0, Math.asin(go[1])), [step / 2 + 0.04, THICK, half], tones[i % 3]!)
+  }
+}
+export function planking(site: Site): void {
+  site.actor(planks)
+  site.draw(mouth, { solid: true, floor: 'wood', seen: 260 })
+}

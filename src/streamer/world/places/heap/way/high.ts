@@ -44,7 +44,7 @@ const breeze: Actor<object> = {
     const here = r.kind === 'wheel' ? locate(r.at) : null
     if (r.kind !== 'wheel' || !here || here.d < ACTS[K]!.from || here.d > ACTS[K]!.to || Math.abs(here.aside) > 4.4) return
     const { side, blows } = breezeOf(s)
-    shove(s, r, side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), blows * T.most * hard(s, K), 0.85)
+    shove(s, r, side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), blows * T.most * hard(s, K), { keeps: 0.85, slides: 0.6 })
   },
   draw(_, sink, s) {
     const g = breezeOf(s)

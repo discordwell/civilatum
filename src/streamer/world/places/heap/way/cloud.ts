@@ -11,7 +11,7 @@ import { beside, locate } from './route'
 
 const K = ACTS.findIndex((a) => a.id === 'cloud')
 const HOME = beside(ACTS[K]!.from + 9, -4.6, 1.6)
-const T = { ahead: 2.6, aside: 1.1, high: 5.4, grip: 0.16, slides: 5.5, wet: 1.5, every: 7 }
+const T = { ahead: 2.6, aside: 1.1, high: 5.4, grip: 0.18, slides: 5.5, wet: 1.5, every: 7 }
 interface Me { at: V3; v: V3; yaw: number; glad: number; since: number; flash: number }
 const cloud: Actor<Me> = {
   id: 'heap.way.cloud', at: [-14, 38, -36], wakes: 80, seen: 170, begin: () => ({ at: HOME, v: [0, 0, 0], yaw: 0.6, glad: 0, since: 0, flash: -99 }),

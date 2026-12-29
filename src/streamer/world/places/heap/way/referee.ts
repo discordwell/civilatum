@@ -2,7 +2,7 @@ import type { Actor, Eye, Site, State } from '../../../types'
 import { say } from '../../../ride'
 import { heart } from '../../../ride/fall'
 import { clamp, wrap } from '../../../ride/tuning'
-import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, WAY_ID } from './acts'
+import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, lively, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
 import { beside, locate, ROUTE, yawOf } from './route'
 import { begin, step, type Off } from './thrown'
@@ -40,6 +40,7 @@ const referee: Actor<Me> = {
     const half = halfAt(k, here.d)
     if (Math.abs(here.aside) < half && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
       me.on = s.tick
+      if (here.d > ACTS[0]!.from - 4 && here.d < ACTS[2]!.to && !s.fall) lively(s, s.ride)
       if (here.d > ACTS[0]!.from && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go), here.aside)
       if (k >= 0 && k !== me.act) {
         // Through the last one: it forgets.

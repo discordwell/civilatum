@@ -24,7 +24,7 @@ const crooked: Actor<{ t: number }> = {
     if (r.kind !== 'wheel') return
     const here = locate(r.at)
     if (!here || Math.abs(here.aside) > ACTS[K]!.half + 1) return
-    shove(s, r, Math.sign(Math.cos(r.yaw - here.yaw) || 1), tilt(here.d) * 0.62 * hard(s, K), 0.75)
+    shove(s, r, Math.sign(Math.cos(r.yaw - here.yaw) || 1), tilt(here.d) * 0.62 * hard(s, K), { keeps: 0.75 })
   },
   draw(me, sink) {
     for (const [d, late, r, c] of MARBLES) {

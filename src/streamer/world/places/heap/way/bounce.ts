@@ -11,7 +11,7 @@ import { beside, ROUTE, yawOf } from './route'
 
 export const K = ACTS.findIndex((a) => a.id === 'bounce')
 const ID = 'heap.way.bounce'
-export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 8.5, more: 1.22, sinks: 9, jolt: 1.05, tips: 12.5, keeps: 0.55, turns: 0.3, off: 0.4 }
+export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 8.5, more: 1.22, sinks: 9, jolt: 1.2, tips: 12.5, keeps: 0.55, turns: 0.3, off: 0.4 }
 export const N = 4
 const HIGH = 0.12
 export const centre = (i: number): number => T.first + i * T.apart

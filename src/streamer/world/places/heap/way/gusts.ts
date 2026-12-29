@@ -1,9 +1,11 @@
 import { add, cross, hex, mul, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
 import { flamingo } from '../../../cast'
 import { say } from '../../../ride'
+import { wrap } from '../../../ride/tuning'
 import type { Actor, Site, State, V3, Wheel } from '../../../types'
 import { ACTS, hard, refereeOf, shove } from './acts'
-import { locate } from './route'
+import { onTrack } from '../ball'
+import { locate, ROUTE, yawOf } from './route'
 
 // Gusts come across the sand. A second before each all the birds lean into it, one row after the other: whoever does as they do is through.
 
@@ -30,10 +32,12 @@ export function gustOf(s: State, late = 0): Gust {
 }
 
 /** It pushes him. As soon as he lies in it he lets go of everything, and shows you. */
-function blown(s: State, r: Wheel, side: number, k: number): void {
+function blown(s: State, r: Wheel, side: number, k: number, road: number): void {
   shove(s, r, side, k)
   r.v -= (Math.min(1, k) * T.brakes * Math.max(0, r.v - 4)) / 60 / 2
   const lies = k > 0.4 && r.lean * side < -0.2 && !r.air && !s.fall
+  // Lying in it he goes the way the road goes.
+  if (lies && Math.cos(r.yaw - road) > 0.5) r.yaw += (wrap(road - r.yaw) * 1.6) / 60
   // It lets go of him all at once: for a moment nobody topples.
   if (k > 0.05 && k < 0.5 && r.help < 38) r.help = 38
   if (lies && !s.act) s.act = { kind: 'sail', tick: s.tick }
@@ -53,7 +57,7 @@ const gusts: Actor<Me> = {
     if (g.n < 0) return void (s.act?.kind === 'sail' && (s.act = null))
     if (Math.abs(g.t - T.warns) < 0.5 / 60) say(s, 'gust', 2, r.at, 1)
     const here = locate(r.at)
-    if (here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) blown(s, r, g.side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), g.blows * hard(s, K))
+    if (here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) blown(s, r, g.side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), g.blows * hard(s, K), yawOf(onTrack(ROUTE, here.d + 2).go))
   },
   draw(_, sink, s, shot) {
     const g = gustOf(s)
