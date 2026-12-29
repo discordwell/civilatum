@@ -59,8 +59,10 @@ const cloud: Actor<Me> = {
     }
     const out = Math.sign(Math.cos(r.yaw - here.yaw) || 1)
     if (since < 0.5 / 60) {
-      r.side += out * COLD.blows * hard(s, K)
-      knock(s, r, out * COLD.tips * hard(s, K))
+      // In 1.0 it comes sooner and is no stronger: slow hands had fallen here four times.
+      const much = hard(s, K) / pace(s)
+      r.side += out * COLD.blows * much
+      knock(s, r, out * COLD.tips * much)
       r.help = 0
     }
     // On ice a lean is a slide: it shows at once, and there he goes.

@@ -6,13 +6,13 @@ import { gateOf } from '../gate'
 // The seven acts, by metres along the way (route.ts). Between two of them there are five metres in which nothing happens.
 
 export type ActId = 'crooked' | 'planks' | 'tyres' | 'gusts' | 'bounce' | 'cloud' | 'ramp'
-export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean }
+export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean; /** The road is gone, and under it is a hole. */ hole?: boolean }
 export const ACTS: readonly Act[] = [
   { id: 'crooked', from: 39, to: 63, half: 3.7 },
-  { id: 'planks', from: 70, to: 104, half: 1.9, both: true },
+  { id: 'planks', from: 70, to: 104, half: 1.9, both: true, hole: true },
   { id: 'tyres', from: 109, to: 143, half: 3.7 },
   { id: 'gusts', from: 148, to: 181, half: 3.6 },
-  { id: 'bounce', from: 187, to: 216.5, half: 2.9, both: true },
+  { id: 'bounce', from: 187, to: 216.5, half: 2.9, both: true, hole: true },
   { id: 'cloud', from: 229, to: 256, half: 3.5 },
   { id: 'ramp', from: 271, to: 288, half: 1.35, both: true },
 ]
