@@ -19,7 +19,7 @@ export const roofOf = (sag: number): number => WAGON.roof - WAGON.dip * Math.rou
 export function wagon(s: Sink, f: Frame = WORLD, sag = 0, simple = false, turn = 0): void {
   if (simple) return put(s, part('wagon far', plainWagon), f)
   const n = Math.round(Math.min(1, Math.max(0, sag)) * STEPS)
-  put(s, part(`wagon ${n}`, (k) => coveredWagon(k, WORLD, n / STEPS, 0, 1)), f)
+  put(s, part(`wagon ${n}`, (k) => coveredWagon(k, WORLD, n / STEPS, 0, -1)), f)
   const wheel = part('wagon wheel', (k) => wagonWheel(k, at(WORLD, [0, -1.2, 0])))
   for (const x of [-2.88, 2.88]) for (const z of sides) put(s, wheel, at(f, [x, 1.2, z * 2.12], 0, 0, -turn))
 }
