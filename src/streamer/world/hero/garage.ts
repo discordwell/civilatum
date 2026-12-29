@@ -5,6 +5,7 @@ import { at, block, Distant, gold, ink, lathe, line, metal, red, sides, tau, tea
 import { carWheel } from '../../roll/props/road'
 import { coveredWagon, ox, wagonWheel } from '../../roll/props/trail'
 import { write } from '../../roll/strokes'
+import { write as pen } from '../signs/hand'
 import type { CarModel, Frame, Sink, V3 } from '../types'
 import { part, zero } from './frame'
 
@@ -29,7 +30,7 @@ function cardboard(m: Sink) {
     const f = turned([0, 1.28, 1.47 * d], d > 0 ? 0 : Math.PI)
     box(m, f, [2.96, 0.53, 0.052], paper)
     box(m, at(f, [0, 0.535, 0]), [2.96, 0.018, 0.053], tape)
-    write(m, at(f, [0, 0.028, 0.058], 0, 0, 0.064), ['car'], 0.15, ink, 0.46)
+    pen(m, at(f, [0, 0.02, 0.058], 0, 0, 0.05), 'CAR', { high: 0.72, fat: 0.62, seed: d + 3 })
     for (const x of [-2.44, 2.44]) box(m, at(f, [x, 0, 0.061]), [0.12, 0.54, 0.008], tape)
     const end = turned([2.93 * d, 1.34, 0], d * tau / 4)
     box(m, end, [1.47, 0.47, 0.052], paper)
@@ -38,7 +39,7 @@ function cardboard(m: Sink) {
     for (const z of sides) {
       lathe(m, at(end, [z, 0, 0.058], 0, tau / 4), [[0, 0.25], [0.1, 0.23, d > 0 ? white : red]], ink, 8)
     }
-    write(m, at(end, [0, 0, 0.056]), [d > 0 ? 'motor' : 'trunk'], 0.06, ink)
+    pen(m, at(end, [0, 0, 0.056]), d > 0 ? 'CAR (front)' : 'CAR (back)', { high: 0.36, wide: 1.42, fat: 0.6, seed: d + 6 })
   }
 }
 
