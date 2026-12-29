@@ -105,9 +105,11 @@ export const brought = (s: State, id: string): boolean => meOf(s, id)?.does === 
 
 /** Those who were brought there in an earlier playtest are there from the beginning. */
 export function bringAll(w: World, s: State, ids: readonly string[]): void {
-  for (const { id, lift: l } of liftsOf(w)) {
-    const [me, goal] = [meOf(s, id), goalOf(w, l)]
-    if (!me || !goal || !ids.includes(id)) continue
+  for (const a of liftsOf(w)) {
+    const { id, lift: l } = a
+    const goal = goalOf(w, l)
+    if (!goal || !ids.includes(id)) continue
+    const me = (s.cast[id] ??= a.begin(() => 0.5)) as LiftMe
     const [x, z] = l.stays ?? [goal[0], goal[2]]
     Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? me.yaw } satisfies Partial<LiftMe>)
   }

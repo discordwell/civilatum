@@ -97,8 +97,12 @@ function falls(sink: Sink, s: State, shot: Shot): void {
     const n: V3 = [-d[0] / far, -d[1] / far, -d[2] / far]
     const across = Math.hypot(n[0], n[2]) || 1
     const a: V3 = [n[2] / across, 0, -n[0] / across]
-    const p = (u: number, v: number): V3 => [x + a[0] * u * r, y + v * r, z + a[2] * u * r]
-    sink.quad(p(-1, 0), p(0, -1), p(1, 0), p(0, 1), n, [1, 1, 1], STUFF.flat)
+    const p = (k: number): V3 => {
+      const u = i + (k * Math.PI) / 3
+      return [x + a[0] * Math.cos(u) * r, y + Math.sin(u) * r, z + a[2] * Math.cos(u) * r]
+    }
+    sink.quad(p(0), p(1), p(2), p(3), n, [1, 1, 1], STUFF.flat)
+    sink.quad(p(3), p(4), p(5), p(0), n, [1, 1, 1], STUFF.flat)
   }
 }
 
@@ -113,7 +117,7 @@ function lamp(sink: Sink, s: State, w: World): void {
     return [x, (w.solid.under(x, r.at[1] + 1.2, z)?.y ?? r.at[1]) + up, z]
   }
   LAMP.forEach(([far, wide, c], i) => {
-    const n = 9, near = 2.2 + i * 1.1, up = 0.06 + i * 0.014
+    const n = 14, near = 2.2 + i * 1.1, up = 0.1 + i * 0.02
     const half = (u: number): number => wide * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * (0.55 + 0.45 * u) + 0.02
     for (let k = 0; k < n; k++) {
       const [a, b] = [k / n, (k + 1) / n]

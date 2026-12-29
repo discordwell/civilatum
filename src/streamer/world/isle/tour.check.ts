@@ -12,6 +12,7 @@ s.game = r
 const count: Record<string, number> = {}
 let [leg, since, last, dull, dullAt, lost] = ['', 0, 0, 0, 0, 0]
 const spent: string[] = []
+let where = ''
 for (let i = 0; i < minutes * 3600; i++) {
   step(w, s, bigCheese.bot(r, s, w))
   bigCheese.step(r, s, w, {})
@@ -24,8 +25,10 @@ for (let i = 0; i < minutes * 3600; i++) {
     count[m.kind] = (count[m.kind] ?? 0) + 1
     if (m.kind === 'lost') console.log('lost at', s.ride.at.map((v) => v.toFixed(0)).join(' '), 'leg', now, 'k', r.tour!.k)
     if (m.weight >= 2) {
+      if (i - last > 600) console.log(`dull for ${((i - last) / 60).toFixed(0)} s, from ${where} to ${s.ride.at.map((v) => v.toFixed(0)).join(' ')}, leg ${now}, then ${m.kind}`)
       if (i - last > dull) [dull, dullAt] = [i - last, last]
       last = i
+      where = s.ride.at.map((v) => v.toFixed(0)).join(' ')
     }
   }
   if (r.tour!.k !== lost && s.tick - r.tour!.since === 480) console.log('slow at', s.ride.at.map((v) => v.toFixed(0)).join(' '), 'leg', now, 'k', (lost = r.tour!.k))

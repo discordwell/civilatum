@@ -22,10 +22,12 @@ const frame = (d: Duck): Frame => {
 }
 const gap = (a: number, b: number): number => ((b - a + LONG * 1.5) % LONG) - LONG / 2
 
+const fresh = (out: boolean): DucksMe => ({ out, all: WHO.map((_, i) => ({ s: FROM - i * APART, side: i % 2 ? 2 : -2, v: FAST, y: 6, hit: 0, spin: 0, turn: 0 })) })
+
 export function ducks(site: Site): void {
   site.actor({
     id: ID, at: [0, 5, 0], wakes: 1e4, seen: 1e4,
-    begin: () => ({ out: false, all: WHO.map((_, i) => ({ s: FROM - i * APART, side: i % 2 ? 2 : -2, v: FAST, y: 6, hit: 0, spin: 0, turn: 0 })) }),
+    begin: () => fresh(false),
     step(me, s, w) {
       if (!me.out) return
       const him = whereOn(s.ride.at[0], s.ride.at[2])
@@ -84,7 +86,6 @@ function drive(d: Duck, i: number, me: DucksMe, s: State, w: World, him: { s: nu
 
 /** They are there from now on. */
 export function letOut(s: State): void {
-  const me = s.cast[ID] as DucksMe | undefined
-  if (me) me.out = true
+  s.cast[ID] = fresh(true)
 }
 export const ducksOut = (s: State): boolean => !!(s.cast[ID] as DucksMe | undefined)?.out
