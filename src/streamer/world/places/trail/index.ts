@@ -22,7 +22,7 @@ function points(site: Site): void {
   site.spot('bridge', BRIDGE.x, BRIDGE.z + 6, 90 * deg)
   const on = (x: number, z: number, up = 0): V3 => [x, (site.land(x, z) || 0) + up, z]
   site.way({ id: 'tour', speed: 7, points: [on(-161, 82), on(-166, 82), on(-170, 81), on(-175.6, 84.2), on(-180, 92.6), on(-183, 99), on(-184, 105), on(-180.4, 109.4), on(-182.6, 112), on(-192, 112, 2.6), on(-201, 112, 2.6), on(-210.5, 112, 2.6),
-    on(-215, 111), on(-219, 102), on(-219, 88), on(-216.6, 80.5), [-215.5, 2.9, 80], [-212.4, 1.4, 70.4], [-215.5, 2.9, 80], on(-215.6, 86), on(-213, 95), on(-206, 98.6), on(-196, 98.4), on(-186, 95.8), on(-176, 90.3), on(-172, 83), on(-168, 80), on(-161, 82)] })
+    on(-215, 111), on(-219, 102), on(-219, 90), on(-217, 84.4), on(-213, 83), on(-211.4, 87), on(-211, 94), on(-206, 98.6), on(-196, 98.4), on(-186, 95.8), on(-176, 90.3), on(-172, 83), on(-168, 80), on(-161, 82)] })
 }
 
 /** trail_west_OLD: gold prairie in long waves, a river, a wooden town, and oxen who do not swim. Over the footbridge lies the West. */

@@ -25,7 +25,7 @@ export const coneRally: Game<Rally> = {
   look: (r) => ({ style: CUPS[r.cup].wet ? 'storm' : 'trash', weather: { ...SKIES[r.cup], rain: r.roof ? 0 : SKIES[r.cup].rain } }),
   draw(r, sink, s, w) {
     drawStart(sink, r, s, w)
-    drawFoam(sink, r, s)
+    drawFoam(sink, s)
     drawClouds(sink, r, s)
     drawLamps(sink, r, s, w)
     drawEnd(sink, r, s, w)
@@ -35,7 +35,7 @@ export const coneRally: Game<Rally> = {
     if (r.coned > 0 && s.ride.kind === 'car' && !s.fall) {
       // It has come down over his helmet; he drives on with it.
       const u = Math.min(1, (s.tick - r.coned) / 16), f = frameOf(s.ride), big = s.bugs.includes('hugeCar') ? HUGE : 1
-      cone(sink, { ...f, o: add(top, f.y, (3 * (1 - u * u) - 0.36 + 0.03 * Math.sin(s.tick * 0.7)) * big) }, 0.92 * big)
+      cone(sink, { ...f, o: add(top, f.y, big * (3 * (1 - u * u) - 0.36 + 0.03 * Math.sin(s.tick * 0.7))) }, 0.92 * big)
     }
     drawEnd(sink, r, s, w, true)
   },

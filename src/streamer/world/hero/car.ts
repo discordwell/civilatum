@@ -41,8 +41,9 @@ const vehicles = { wagon: coveredWagon, card: cardCar, racer, stunt: stuntCar, f
 /** Its parts without the furniture: four wheels, the body, what is on top of it. */
 const PARTS = [1, 2, 3, 4, 5, 6]
 
+interface Tilt { y: number; pitch: number; roll: number }
 /** The car on its springs, and where he sits in it. Wheels that have come off are drawn where they roll. */
-function vehicle(m: Sink, r: Car, bare: Car['bare'], rear: number) {
+function vehicle(m: Sink, r: Car, bare: Tilt | null, rear: number) {
   const { f: stands, p: pose } = castPose(r)
   // The reins are in his paws: he draws them. And the shark has had its share of the cardboard (games/carGame).
   const p = { ...pose, held: 1, bites: r.bug.bites }
