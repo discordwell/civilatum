@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: Cone Rally steers a little for whoever does not
+
+- **What** (`world/games/coneRally/race.ts`, `HANDS_OFF`): with neither A nor D for half a second the car follows the road with 0.55 of the hands of somebody who can drive, and 0.2 more after each time he had to be set back.
+- **Why**: whoever only held W stood at the first wall and hopped until the evening was over: not one of nine finished in five minutes.
+- **Expect**: he finishes, with crashes, and does not win.
+- **What happened** (seeds 1 and 2, cups 1 to 3): W alone finishes in 115 to 164 seconds, third to seventh, set back 1 to 5 times. The autopilot and the beginner who steers late are as they were.
+
 ## 2026-12-29: Flip Lot's evenings are shorter
 
 - **What** (`world/games/flipLot/state.ts`, `lead.ts`): the first evening lasts 100 seconds and each after it 60 (all were 120). The second duck asks for 13,000 to 28,000 points in the first five rounds (15,000 to 42,000), and for a quarter of it in the second evening (0.7). After the second evening without what the third duck would like to see, the first gives him a push and he turns a 10. Reaching the points is celebrated at once.
