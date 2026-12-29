@@ -95,6 +95,7 @@ export function flat(p: Pressed, s: State, w: World, o: V3, go: V3, far: number,
     Object.assign(r, { v: 0, side: 0, vy: 0, lean: 0, leanV: 0, crouch: 0, air: 0, wait: null, trouble: 0, danger: 0 })
   }
   s.act = { kind: 'flat', tick: p.tick, what: String(FLAT) }
+  r.yaw = p.yaw
   if (age <= STUCK && far < 2 * Math.PI * BALL + 0.4) {
     // On its skin: down its front, under it, up its back, and round to the front again.
     const a = Math.PI * 0.62 + far / BALL
@@ -102,7 +103,6 @@ export function flat(p: Pressed, s: State, w: World, o: V3, go: V3, far: number,
     const out = add(mul(ahead, Math.sin(a)), [0, 1, 0], Math.cos(a))
     r.at = add(o, out, BALL * 1.02)
     r.up = out
-    r.yaw = Math.atan2(-ahead[2], ahead[0])
     r.air = 1
     p.from = [o[0], o[1] - BALL, o[2]]
   } else {
