@@ -570,6 +570,7 @@ export function tickJobs(s: GameState, dt: number): void {
 
 /** Put a job on hold for money; `resume` is what the balance must reach for it to go on. */
 function hold(s: GameState, t: Terminal, job: Job, resume: number): void {
+  job.needs = resume
   if (job.held) return
   job.held = true
   // It says when it goes on, and the run's first says how to keep the money that comes in meanwhile, and the free way back.

@@ -161,14 +161,16 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (s.audience.inputs.held || s.happening.on || waitsForLine(s) || claudeActs(s) || typeof stageOf(s)?.loud === 'number') {
+    const lit = s.lights.on !== null && s.lights.on.cue !== 'lesson'
+    if (lit || s.audience.inputs.held || s.happening.on || waitsForLine(s) || claudeActs(s) || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }
-    // Nor does anybody ask him anything while a guest waits for his answer: the feed has to have room beside the two.
-    if (!dayOne(s) && !s.guests.visit?.open && now >= c.nextAsk && !c.ask) newAsk(s)
+    // Nor does anybody ask him anything while a guest waits for his answer: the feed has to have room beside the two. A question and a rainbow name take turns: a
+    // stranger had six things to do at once on the right side (2026-12-29).
+    if (!dayOne(s) && !s.guests.visit?.open && now >= c.nextAsk && !c.ask && !c.rainbow) newAsk(s)
     // A name takes other keys than the game he is in, so it waits until his hands are free.
-    if (!lessons && now >= c.nextRainbow && !c.rainbow && roomFor(s)) {
+    if (!lessons && now >= c.nextRainbow && !c.rainbow && !c.ask && roomFor(s)) {
       c.nextRainbow = now + CHAT.rainbowSec + randRange(s, CHAT.rainbowEvery[0], CHAT.rainbowEvery[1])
       newRainbow(s)
       came(s)

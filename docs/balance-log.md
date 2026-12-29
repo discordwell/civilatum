@@ -21,6 +21,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Last Exit** (`STORM.shoves` 2.2 s, `flings` 27 m/s, `tired` 3 s): the storm pushed whoever does not drive for as long as he did not. Hands off, the drive takes
   248 s with 13 shoves, W alone 158 s with none; from the side one sees the car for 4.7 s at most.
 - **Trail West** (`stopEverySecond`): the shop held the wagon for good; now 7 s at most.
+- **One thing at a time** (`sim/systems/chat/index.ts`): a question and a rainbow name take turns, and nobody new wants anything while a light is on. She had counted
+  six things at once on the right side. Five seeds: 10.7 questions a day (were 11.1), 2.2 names (2.5), both at once never (about a tenth of the day).
 - **What happened**: nothing to the length of a run: the scripted person publishes on day 11, 12, 12, 10, 9 with seeds 1 to 5 (10.8), and in the version before
   on 11, 10, 11, 11, 10 (10.6).
 

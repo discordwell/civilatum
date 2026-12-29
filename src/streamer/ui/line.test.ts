@@ -3,6 +3,7 @@
 // after T and it reloaded the gun.
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
+import { AGENTS } from '../sim/systems/agents'
 import { CLOCK } from '../sim/systems/clock'
 import { gameWaits } from '../sim/systems/senses'
 import type { GameState } from '../sim/types'
@@ -158,4 +159,16 @@ it('a shout-out gives the keys back to the game that lent them, and to nobody wh
   expect(named('deadwatch')).toBe('deadwatch')
   expect(named('chat')).toBe('chat')
   expect(said).toEqual(['to quietwaffle', 'to quietwaffle'])
+})
+
+// Regression (a stranger, 2026-12-29): with the keys at a crashed Claude she typed I MADE YOU WITH MY OWN HANDS CLAUDE, and it went nowhere.
+it('what is typed at a crashed Claude is said', () => {
+  const s = atDeadwatch()
+  dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+  s.agents.terminals[0]!.scene = { kind: 'crash', pick: 0, left: AGENTS.sceneSec }
+  press('w')
+  expect(s.desk.focus, 'the letter he was at when it came').toBe('term:1')
+  s.agents.terminals[0]!.scene.left -= 3
+  press('w', 'h', 'y', 'Enter')
+  expect(said).toEqual(['his own'])
 })

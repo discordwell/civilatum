@@ -3,8 +3,6 @@
 // in one goes on in the other. Until 2026-12-29 T said a ready-made line at once, and three strangers out of three typed
 // theirs after it, into the gun. That line stands there in grey now: T again, or Enter, says it. Where somebody waits for an
 // answer, or a sponsor for his line, T still says that at once.
-import { CALLOUT_LINES } from '../content/chat'
-import { canSay } from '../sim/systems/chat/needs'
 import { openLine } from '../sim/systems/guests'
 import { askedNow } from '../sim/systems/happening'
 import { readToSay } from '../sim/systems/inbox'
@@ -12,7 +10,7 @@ import { canCallOut, handsOnGame } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
 import { clamp } from '../sim/util'
-import { breakOff, cutTyped, happeningLine, nextCallout, offered, sayKey, sayOffered, sayReadyMade, shoutLine, typedText, typing, writeOffered } from './say'
+import { breakOff, calloutsNow, cutTyped, happeningLine, nextCallout, offered, sayKey, sayOffered, sayReadyMade, shoutLine, typedText, typing, writeOffered } from './say'
 import { act, getState, onEvents } from './store'
 
 /** A question that has not been up long enough to be read is not what he means to answer. By the page's clock: its own stands still in a wave. */
@@ -90,7 +88,7 @@ export function shoutFor(s: GameState): string | null {
 /** The ready-made line. */
 function ready(s: GameState): string {
   const game = handsOnGame(s) ?? 'gacha'
-  return happeningLine(s)?.text ?? shoutFor(s) ?? nextCallout(CALLOUT_LINES[game].filter((x) => canSay(s, x)))
+  return happeningLine(s)?.text ?? shoutFor(s) ?? nextCallout(calloutsNow(s, game))
 }
 
 export interface LineNow {
