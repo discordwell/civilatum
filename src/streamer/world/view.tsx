@@ -19,11 +19,13 @@ export interface Lever {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, frame, eye, look = {}, more, him, still = false, lever, children }: {
+export function WorldView({ world, frame, eye, look = {}, changes, more, him, still = false, lever, children }: {
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
   look?: Look
+  /** What of it is different now (Game.look): asked for each picture. */
+  changes?: (s: State) => Look | null | undefined
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
   /** And how it draws him, if not as hero/ does (Game.hero). */
@@ -34,8 +36,8 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
   children?: (s: State, shot: Shot) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ frame, eye, look, more, him, still })
-  now.current = { frame, eye, look, more, him, still }
+  const now = useRef({ frame, eye, look, changes, more, him, still })
+  now.current = { frame, eye, look, changes, more, him, still }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   useEffect(() => {
     const holder = box.current!
@@ -69,13 +71,14 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      const { frame, eye, look, more, him } = now.current
+      const { frame, eye, changes, more, him } = now.current
       const s = frame(time)
       // A place has laid its own picture over all of it (places/heap: the climb).
       if (over && world.map.places.some((p) => p.covers?.(s))) {
         show({ s, shot: over })
         return over
       }
+      const look = { ...now.current.look, ...changes?.(s) }
       const from = eye(world, s, w / h)
       const hero = live(sink, world, s, lens(from, w, h), more, him)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })

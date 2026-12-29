@@ -20,7 +20,7 @@ const formula = piece((s, f) => {
 })
 
 export function tinyDuck(s: Sink, f: Frame, p: RacePose = {}) {
-  race(s, f, p, 5, [0.991, 0.87, 0.462, 0.744], (s, g, { far }) => {
+  return race(s, f, p, 5, [0.991, 0.87, 0.462, 0.744], (s, g, { far }) => {
     if (!far) return formula(s, g)
     puff(s, at(g, [0.084, 0.588, 0]), [1.654, 0.432, 0.729], red, 8, 1, 3)
     box(s, at(g, [-1.434, 1.111, 0]), [0.327, 0.086, 1], red)

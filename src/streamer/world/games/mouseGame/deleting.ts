@@ -9,7 +9,7 @@ import { toQuat } from '../../ride/turns'
 import type { Car, Eye, Frame, Input, Shot, State } from '../../types'
 import { drawWheel } from '../../hero/wheel'
 import { follow, leaves, OFF, sendTo, tk } from './arrow'
-import { drawPieces, pieceFrame, parts, type Piece } from './pieces'
+import { drawPieces, pieceFrame, sizeOf, type Piece } from './pieces'
 import { CAR, MID, TITLE } from './plan'
 import type { Rules } from './rules'
 import { onButton, osWindow, popped, type Asked } from './window'
@@ -27,8 +27,8 @@ export interface Deleting {
   since: number
   /** Where the wheel in the boot is now, along the car, and how high; and how fast it turns. */
   boot: { x: number; y: number; turn: number }
-  /** How far the tub hangs, tipped to one side, and how far he has gone up since nothing weighs him down. */
-  sag: { tub: number; roll: number; pitch: number; up: number }
+  /** Tipped to the side that has no wheel, and how far he has gone up since nothing weighs him down. */
+  sag: { roll: number; pitch: number; up: number }
   /** Yes is 0, No is 1. */
   hot: number
 }
@@ -36,11 +36,11 @@ export interface Deleting {
 /** Seconds from the first key: the piece goes, and for so long before that it is marked. */
 const CUTS: readonly { at: number; mark: number; what: Piece }[] = [
   { at: 3.95, mark: 0.45, what: 'luggage' }, { at: 5, mark: 0.4, what: 'roof' },
-  { at: 6, mark: 0.35, what: 'door0' }, { at: 6.2, mark: 0.13, what: 'door1' }, { at: 6.5, mark: 0.2, what: 'door2' }, { at: 6.7, mark: 0.13, what: 'door3' },
-  { at: 7.6, mark: 0.4, what: 'bonnet' }, { at: 8.6, mark: 0.35, what: 'wheel0' },
-  { at: 9.5, mark: 0.3, what: 'wheel1' }, { at: 9.68, mark: 0.1, what: 'wheel3' }, { at: 9.86, mark: 0.1, what: 'wheel2' },
-  { at: 10.5, mark: 0.3, what: 'tub' }, { at: 11.05, mark: 0.25, what: 'seat' },
-  { at: 11.45, mark: 0.12, what: 'book0' }, { at: 11.65, mark: 0.1, what: 'book1' }, { at: 11.85, mark: 0.1, what: 'book2' }, { at: 12.05, mark: 0.1, what: 'book3' },
+  { at: 6, mark: 0.35, what: 'door1' }, { at: 6.2, mark: 0.13, what: 'door3' }, { at: 6.5, mark: 0.2, what: 'door0' }, { at: 6.7, mark: 0.13, what: 'door2' },
+  // The body with the motor in it. Four wheels, a seat and he go on.
+  { at: 7.75, mark: 0.5, what: 'shell' }, { at: 8.9, mark: 0.35, what: 'wheel0' },
+  { at: 9.9, mark: 0.3, what: 'wheel1' }, { at: 10.08, mark: 0.1, what: 'wheel3' }, { at: 10.26, mark: 0.1, what: 'wheel2' },
+  { at: 11.1, mark: 0.35, what: 'seat' }, { at: 11.55, mark: 0.12, what: 'book0' }, { at: 11.78, mark: 0.1, what: 'book1' }, { at: 12.01, mark: 0.1, what: 'book2' },
   { at: 12.75, mark: 0.4, what: 'rim' },
 ]
 /** The letters: C A R are taken away, from the back; and M O U S E are put there. */
@@ -49,7 +49,7 @@ const PUTS = [1.95, 2.13, 2.31, 2.49, 2.67] as const
 const FALLS = 13.7, ASKS = 1.35, WAITS = 2.6
 export const QUESTION: Asked = { text: 'Delete "mouse"?', buttons: ['Yes', 'No'] }
 
-export const begin = (t0: number): Deleting => ({ t0, words: 0, cut: 0, scene: 'drive', since: t0, boot: { x: -2.3, y: 1.55, turn: 0 }, sag: { tub: 0, roll: 0, pitch: 0, up: 0 }, hot: 0 })
+export const begin = (t0: number): Deleting => ({ t0, words: 0, cut: 0, scene: 'drive', since: t0, boot: { x: -2.3, y: 1.55, turn: 0 }, sag: { roll: 0, pitch: 0, up: 0 }, hot: 0 })
 
 const gone = (d: Deleting, p: Piece): boolean => CUTS.findIndex((c) => c.what === p) < d.cut
 export const left = (d: Deleting, p: Piece): boolean => !gone(d, p)
@@ -72,7 +72,7 @@ export function step(r: Rules, s: State, input: Input): void {
     rolling(d, c)
     limits(d, c)
     if (t > 3.4) shovel(s, c)
-    c.bare = { y: d.sag.up - (left(d, 'tub') ? d.sag.tub : 0), roll: d.sag.roll, pitch: d.sag.pitch, rim: left(d, 'rim') }
+    c.bare = { y: d.sag.up, roll: d.sag.roll, pitch: d.sag.pitch, rim: left(d, 'rim') }
     if (d.cut === CUTS.length) {
       // He looks at his paws. He looks at you.
       const since = t - CUTS[CUTS.length - 1].at
@@ -178,8 +178,8 @@ function cuts(r: Rules, d: Deleting, s: State, c: Car, t: number): void {
   const a = r.arrow
   const next = CUTS[d.cut]
   if (!next) return
-  const f = pieceFrame(s, c, next.what)
-  const { half } = parts().get(next.what)!
+  const f = pieceFrame(c, next.what)
+  const { half } = sizeOf(next.what)
   // Held so that its body hangs beside the car and not before him.
   follow(a, s, atIn(f, [0, half[1] * 0.4, half[2] * 0.95]))
   if (t < next.at) return
@@ -189,30 +189,31 @@ function cuts(r: Rules, d: Deleting, s: State, c: Car, t: number): void {
   const after = CUTS[d.cut]
   if (after) sendTo(a, s, Math.max(0.08, (after.at - after.mark - t) * 0.9))
   else sendTo(a, s, 0.7)
-  if (next.what === 'bonnet') say(s, 'motor off', 3, c.at, 1)
-  if (next.what === 'wheel0') s.ride.vy += 0.6
+  if (next.what === 'shell') {
+    say(s, 'motor off', 3, c.at, 1)
+    s.act = { kind: 'feet', tick: s.tick }
+  }
+  if (next.what === 'seat') s.act = { kind: 'nothing', tick: s.tick }
 }
 
-/** The wheel in the boot turns with the road all the time, and when the floor goes it rolls on under him. */
+/** The wheel in the boot turns with the road all the time, and when there is no boot any more it rolls on, and in under him. */
 function rolling(d: Deleting, c: Car): void {
-  const free = !left(d, 'tub')
   d.boot.turn += c.v / 60
-  if (free) {
-    d.boot.y = Math.max(0, d.boot.y - 0.12)
-    d.boot.x += (0.9 - d.boot.x) * 0.035
-    d.sag.up += (0.75 - d.sag.up) * 0.03
+  if (!left(d, 'shell')) {
+    d.boot.y = Math.max(0, d.boot.y - 0.11)
+    if (!left(d, 'wheel2')) d.boot.x += (0.9 - d.boot.x) * 0.03
   }
-  d.sag.tub += ((left(d, 'wheel2') ? 0 : 0.6) - d.sag.tub) * 0.25
+  if (!left(d, 'wheel2')) d.sag.up += (0.75 - d.sag.up) * 0.03
   const three = !left(d, 'wheel0') && left(d, 'wheel1')
-  d.sag.roll += ((three ? 0.09 : 0) - d.sag.roll) * 0.2
-  d.sag.pitch += ((three ? -0.07 : 0) - d.sag.pitch) * 0.2
+  d.sag.roll += ((three ? -0.1 : 0) - d.sag.roll) * 0.2
+  d.sag.pitch += ((three ? -0.08 : 0) - d.sag.pitch) * 0.2
 }
 
 /** No motor, three wheels, no wheels: it gets slower and pulls to one side, and he steers all the same. */
 function limits(d: Deleting, c: Car): void {
-  const most = !left(d, 'wheel2') ? 5 : !left(d, 'wheel0') ? 7 : !left(d, 'bonnet') ? 9.5 : 12.5
+  const most = !left(d, 'wheel2') ? 5 : !left(d, 'wheel0') ? 7 : !left(d, 'shell') ? 9.5 : 12.5
   if (c.v > most) c.v += (most - c.v) * 0.05
-  if (!left(d, 'bonnet') && c.v < most * 0.8) c.v += 0.1
+  if (!left(d, 'shell') && c.v < most * 0.8) c.v += 0.1
   if (!left(d, 'wheel0') && left(d, 'wheel1')) c.yaw += 0.0035
 }
 
@@ -255,23 +256,22 @@ export function draw(r: Rules, sink: Sink, s: State, _shot: Shot): void {
   const t = (s.tick - d.t0) / 60
   if (d.scene === 'drive' && s.ride.kind === 'car') {
     const c = s.ride
-    // The sag is in the frame he sits in; the tub without wheels scrapes on the ground with him in it.
     // It is the last thing here that has a colour, and that goes with it.
     const first = sink.n
-    drawPieces(sink, s, c, (p) => left(d, p))
+    drawPieces(sink, c, (p) => left(d, p))
     coloured(sink, first)
     const g = turned(c.at, c.yaw)
-    const hub = atIn(g, [d.boot.x, 1 + d.boot.y - (left(d, 'tub') ? d.sag.tub : 0), 0.81 * (1 - Math.min(1, d.boot.y / 1.55))])
+    const hub = atIn(g, [d.boot.x, 1 + d.boot.y, 0.81 * (1 - Math.min(1, d.boot.y / 1.55))])
     const f = turned(hub, c.yaw, 0, -d.boot.turn)
     const from = sink.n
     drawWheel(sink, { ...s, ride: { ...newWheel({ at: hub, yaw: c.yaw }), whole: true } }, f, d.boot.y > 0.8 && left(d, 'roof') ? 0.86 : 1)
     coloured(sink, from)
     const next = CUTS[d.cut]
     if (next && d.words === TAKES.length + PUTS.length && t > next.at - next.mark) {
-      const { half } = parts().get(next.what)!
+      const { half } = sizeOf(next.what)
       const u = clamp((t - next.at + next.mark) / Math.min(0.12, next.mark))
       const frame = sink.n
-      marked(sink, pieceFrame(s, c, next.what), [half[0] * u + 0.12, half[1] * u + 0.12, half[2] * u + 0.12], s.tick / 60)
+      marked(sink, pieceFrame(c, next.what), [half[0] * u + 0.12, half[1] * u + 0.12, half[2] * u + 0.12], s.tick / 60)
       coloured(sink, frame)
     }
   }
