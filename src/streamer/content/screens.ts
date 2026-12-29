@@ -150,6 +150,16 @@ export const STAKE_TITLE = {
  * prompt typed with Gacha Gamblor idle on stream interest fell 15-16; with the code filling the stream (Alt+Enter) 3-8;
  * with the machine taken off air 18-19. So the line sends a typist to the code, not to taking the machine off.
  */
+/** What has just lifted interest, beside the number (ui/live/lift.ts): the points and what he did, or what has changed while it climbs. */
+export const LIFT_TEXT = {
+  deed: '+{points} {what}',
+  did: {
+    answer: 'you answered', name: 'you said a name', guest: 'you answered', face: 'your face', fell: 'you fell', called: 'you called it', bird: 'the bird',
+    twoTrack: 'two things at once',
+  },
+  climbs: { plays: 'you play', newGame: 'something new', guest: 'you have a guest', code: 'they watch Claude', machine: 'they watch the balls', talks: 'you talk', face: 'your face' },
+} as const
+
 export const WHY_TEXT = {
   typing: '{game} idle while you type',
   typingQuiet: 'Nobody talks while you type',

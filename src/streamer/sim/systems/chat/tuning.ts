@@ -162,7 +162,7 @@ export const CHAT = {
   demandShare: 0.45,
   /** Once the stream shows something else, chat has it for this long before anybody demands another thing. */
   peaceSec: 30,
-  answerPoints: 1, // x (0.5 + 0.5 x the share of the clock left)
+  answerPoints: 2.5, // x (0.5 + 0.5 x the share of the clock left)
   demandPoints: 2.5,
   excusePoints: 0.5, // something said to a demand
   /** A line he typed answers a question that has been there for so long: till then he was writing about something else. */

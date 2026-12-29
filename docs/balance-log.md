@@ -11,6 +11,11 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29, Interest: an answer counts, and what lifts it is said
+
+An answered question gives 1.25 to 2.5 points at once and no longer 0.5 to 1 (`answerPoints` 1 → 2.5). Beside the number stands what has lifted it: "+2 you answered",
+"▲ you talk". Four scripted runs before and after: 11, 12, 11, 10 days and 12, 10, 12, 10.
+
 ## 2026-12-29, chat: a joke rests six days
 
 A line of four words and more rests 2,160 s of stream (six days) and no longer 720, and the lines about what is on, which came round once a day, rest as long. Three
