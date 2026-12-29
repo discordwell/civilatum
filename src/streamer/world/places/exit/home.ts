@@ -40,11 +40,12 @@ export function* home(site: Site): Generator<void, void, void> {
     block(s, at(b, [0, 0, -0.04]), [0.86, 0.24, 0.04], wheat, 0.02)
     write(s, b, 'storm (1)', { high: 0.25, colour: ink, fat: 0.65, middle: true, seed: 4 })
   }, { solid: true, floor: 'wood' })
+  yield
   garden(site)
   yield
-  plan(site)
+  yield* plan(site)
   yield
-  squares(site)
+  yield* squares(site)
 }
 
 /** Where it is cut through one sees what they had on their walls. */
@@ -118,7 +119,7 @@ function garden(site: Site) {
 }
 
 /** The back half as an architect draws it, on the ground, and a little of it already standing up in wire. */
-function plan(site: Site) {
+function* plan(site: Site): Generator<void, void, void> {
   const f = at(houseFrame, [0, 0.03, 0])
   site.draw((s) => {
     const mark = (a: readonly [number, number], b: readonly [number, number], w = 0.09, c = pencil) => {
@@ -168,6 +169,7 @@ function plan(site: Site) {
     mark([-6.6, -6], [-6.6, 6], 0.03, faint)
     for (const k of sides) for (const e of sides) mark([-6.6, 6 * k], [-6.6 + 0.25 * e, 5.6 * k], 0.03, faint)
   }, { seen: 260 })
+  yield
   // What of it still stands: the corner posts, dashed; the stair into nothing; the frame of the kitchen door.
   site.draw((s) => {
     for (const [x, z, h] of [[-5.4, -6, 5.5], [-5.4, 6, 5.5], [-5.4, 0, 3.4]] as const)
@@ -178,6 +180,7 @@ function plan(site: Site) {
       line(s, houseFrame, [0.2 - u * 5.6, 8.6 - u * 3.1, 6 * (i % 2 ? 1 : -1)], [0.2 - (u + 0.07) * 5.6, 8.6 - (u + 0.07) * 3.1, 6 * (i % 2 ? 1 : -1)], 0.045, pencil, 4)
     }
   }, { seen: 260 })
+  yield
   site.draw((s) => {
     for (let i = 0; i < 11; i++) {
       const g = at(houseFrame, [-0.6 - i * 0.62, 0.3 * (i + 1) - 0.15, 0.6 + 2.9])
@@ -186,6 +189,7 @@ function plan(site: Site) {
       line(s, g, [0, 0.1, 1.05], [0, 1.1, 1.05], 0.03, pencil, 4)
     }
   }, { solid: true, floor: 'paper', seen: 260 })
+  yield
   const door = at(houseFrame, [-0.35, 0, -3.1])
   site.draw((s) => {
     for (const z of sides) box(s, at(door, [0, 1.6, 1.05 * z]), [0.2, 1.6, 0.13], white)
@@ -201,7 +205,7 @@ function plan(site: Site) {
 }
 
 /** The squares on the paper that are still there, and the paper under all of it. */
-function squares(site: Site) {
+function* squares(site: Site): Generator<void, void, void> {
   const y = HIGH + 0.02
   site.draw((s) => {
     const strip = (x0: number, z0: number, x1: number, z1: number, w: number, c: RGB) => {
@@ -223,6 +227,7 @@ function squares(site: Site) {
       if (here || there(x, z + SQUARE)) strip(x - h, z + h, x + h, z + h, here && there(x, z + SQUARE) ? 0.045 : 0.1, here && there(x, z + SQUARE) ? faint : pencil)
     }
   }, { seen: 260 })
+  yield
   site.draw((s) => {
     // The paper itself: nothing is on it.
     const pale: RGB = [1, 0.985, 0.95]

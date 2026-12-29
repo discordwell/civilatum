@@ -23,10 +23,12 @@ export const exit: Place = {
   *build(site) {
     yield* desert(site)
     yield* home(site)
+    yield
     theFamily(site)
     theStorm(site)
     yield
     theWires(site)
+    yield
     theLead(site)
     yield
     folk(site)

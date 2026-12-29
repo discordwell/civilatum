@@ -37,20 +37,23 @@ const span = (a: V3, b: V3, startIn: number): V3[] => {
 export const WIRES: readonly V3[][] = [span(from, POLES[0]!, 0), span(POLES[0]!, POLES[1]!, 0.45), span(POLES[1]!, POLES[2]!, 0.45)]
 
 export function* desert(site: Site): Generator<void, void, void> {
-  station(site)
+  yield* station(site)
   yield
   road(site)
   yield
   wires(site)
+  yield
   billboard(site)
   yield
   end(site)
   yield
-  grown(site)
+  yield* grown(site)
+  yield
   soft(site)
+  yield
 }
 
-function station(site: Site) {
+function* station(site: Site): Generator<void, void, void> {
   const f = canopyFrame
   site.draw((s) => canopy(s, f), { seen: 500 })
   site.draw((s) => canopySolid(s, f), { solid: 'only', floor: 'metal' })
@@ -61,9 +64,11 @@ function station(site: Site) {
     block(s, at(PUMP_AT, [0, 0.06, 0]), [1.5, 0.08, 4.4], hex(0xd8c6de), 0.05)
   })
   site.draw((s) => pumpSolid(s, PUMP_AT), { solid: 'only', floor: 'metal' })
+  yield
   const k = beside(42.7, 25.2, -Math.PI / 2)
   site.draw((s) => kiosk(s, k), { seen: 260 })
   site.draw((s) => kioskSolid(s, k), { solid: 'only', floor: 'stone' })
+  yield
   const p = beside(35.5, 8.2)
   site.draw((s) => {
     priceBoard(s, p)
@@ -266,7 +271,7 @@ export const free = (site: Site, x: number, z: number, room = 3): boolean => {
   return Math.hypot(x + 166, z + 119) > 12
 }
 
-function grown(site: Site) {
+function* grown(site: Site): Generator<void, void, void> {
   const there: [number, number, number][] = []
   const put = (prop: Prop, x: number, z: number, size: number, room: number) => {
     if (!free(site, x, z, room + 1) || there.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + room)) return
@@ -284,6 +289,7 @@ function grown(site: Site) {
     if (i % 3 === 0) put(rocks[(i + 1) % 3]!, x + big * 1.2, z - big * 2.7, big * 0.45, big * 0.9)
   }
   for (let i = 0; i < 40; i++) put(cacti[i % 5 ? 1 : 2]!, -285 + site.dice() * 175, -222 + site.dice() * 142, 0.8 + site.dice() * 0.5, 3)
+  yield
   for (const [a, r] of [[24, -9], [58, -8], [88, 12], [96, -11]] as const) {
     const [x, z] = by(a, r)
     site.loose(WEED, x, z)
