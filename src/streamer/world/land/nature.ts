@@ -3,6 +3,7 @@ import { along, LONG } from '../places/ring/road'
 import { basalt, berryBush, bush, chalk, fir, flowers, granite, oakTree, pebble, poplar, sandstone, shale } from '../things/grove'
 import type { Prop, RGB, Site } from '../types'
 import { hills } from './noise'
+import { strokes } from './strokes'
 
 // What grows on the land and belongs to no place: big soft trees by the road, close together and then a gap to look through,
 // woods on the hills behind them, flowers at the edge, stones at the shore.
@@ -40,6 +41,8 @@ const WOODS: readonly (readonly [x: number, z: number, wide: number, n: number])
 ]
 
 export function* grow(site: Site): Generator<void, void, void> {
+  strokes(site)
+  yield
   const dice = site.dice
   const trees: [x: number, z: number, r: number][] = []
   const room = (x: number, z: number, r: number): boolean =>

@@ -5,6 +5,7 @@ import { blots, hills, mix, rise } from './noise'
 import { byPond, WATERS, wetted } from './river'
 import { rocks, shore } from './shore'
 import { FOOT, ROADS } from './ways'
+import { inside } from './where'
 
 // The island. Its shore is in shore.ts, its waters in river.ts, its roads in ways.ts; what is special about a place is in its
 // own folder, places/<id>/.
@@ -80,10 +81,12 @@ function paint(x: number, z: number, y: number, steep: number): Paint {
 const sun: V3 = [-0.5, 0.72, 0.48]
 export const island: MapDef = {
   id: 'island', half: 384, sea: 0, land, paint, roads: ROADS, waters: WATERS, places: PLACES, build: grow,
-  // Inside the ring road, and on it, the ground is the ring's, whatever the rectangles say.
+  // Inside the ring road, and on it, the ground is the ring's, whatever the rectangles say. Those have no straight edges either.
   whose(x, z) {
     const r = Math.hypot(x, z)
-    return r < FOOT - 4 ? 'heap' : r < 182 ? 'ring' : null
+    if (r < 182) return r < FOOT - 4 ? 'heap' : 'ring'
+    const p = PLACES.find((p) => !p.y && inside(p, x, z))
+    return p && Math.min(p.rx - Math.abs(x - p.x), p.rz - Math.abs(z - p.z)) > 5 + 7 * blots(x / 13, z / 13, 13) ? p.id : 'ring'
   },
   weather: { top: [0.24, 0.68, 0.96], low: [0.86, 0.95, 0.98], sun, glow: [1.08, 1.02, 0.92], shade: [0.6, 0.62, 0.86], haze: [90, 560], clouds: 0.4, rain: 0 },
   start: { at: [0, 4, 268], yaw: Math.PI / 2 },
