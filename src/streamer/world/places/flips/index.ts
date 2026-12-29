@@ -16,7 +16,7 @@ const under = (x: number, z: number): boolean => Math.abs(x - CANVAS.x) < CANVAS
 
 /** fliplot final FINAL 2: the stunt park, a flat lot in a bowl. */
 export const flips: Place = {
-  id: 'flips', file: 'fliplot final FINAL 2', x: 194, z: -152, rx: 82, rz: 78,
+  id: 'flips', file: 'fliplot final FINAL 2', x: 194, z: -152, rx: 72, rz: 64,
   land(x, z, y) {
     const e = edge(x, z)
     if (e < 5.5) return under(x, z) ? F - 1.3 : F
