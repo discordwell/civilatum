@@ -245,8 +245,8 @@ ${CHEESE}
 ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
-  bool storm=K==CLOUD;
-  if(storm) K=MATT;
+  bool storm=K==CLOUD||K==CLOUDLIT;
+  if(storm) K=K==CLOUD?MATT:FLAT;
   if(K>9.5 && K<19.5){ K-=10.; pale=1.; }
   vec3 n=N/max(length(N),.00001);
   vec3 way=P-eye;

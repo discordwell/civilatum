@@ -30,8 +30,8 @@ export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
   grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
   studs: 31, leaves: 32, glow: 33, fur: 34,
-  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. */
-  cloud: 35,
+  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
+  cloud: 35, cloudlit: 36,
 } as const
 
 /** The light and the air of a place. */

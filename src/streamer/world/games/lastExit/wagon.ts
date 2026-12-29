@@ -6,6 +6,7 @@ import { familyCar } from '../../cast'
 import { piece } from '../../cast/paint'
 import { CELL } from '../../places/exit/luggage'
 import { CARS, REST } from '../../ride/cars'
+import { toFrame } from '../../ride/turns'
 import { STUFF, type Car } from '../../types'
 
 /** The roof rack: where the tower stands. */
@@ -34,17 +35,22 @@ export const wholeCheese = piece((s, f) => {
 })
 
 /** What is special about it just now. `door` 1: the boot stands open; `doors`: how far each side door is, front left, front right, back left, back right. */
-export interface Fittings { door: number; doors?: readonly [number, number, number, number]; /** Which one is held on with tape, 1 to 4. */ taped?: number }
+export interface Fittings { door: number; doors?: readonly [number, number, number, number]; /** Which one is held on with tape, 1 to 4. */ taped?: number; /** The one that has come off, and how far. */ off?: { i: number; off: number } | null }
 /** Draws the car and says where in it things are. `lean`: how far they hang out, over to the right. */
-export function wagon(s: Sink, foot: Frame, c: Car, { door, doors, taped = 0 }: Fittings, lean: number) {
+export function wagon(s: Sink, foot: Frame, c: Car, { door, doors, taped = 0, off }: Fittings, lean: number) {
   const k = CARS.family, steer = -c.steer * k.lock, tilt = at(foot, [0, 0, 0], 0, lean * 0.05)
   const open = doors ? Math.max(...doors) : 0
   // The doors are said one at a time: whichever stands open the farthest.
-  const which = open > 0.01 ? doors!.indexOf(open) + 1 : taped
-  const { body, seat, wheel } = familyCar(s, tilt, { closed: 1, bags: 0, hatch: door, steer, part: 5, open, door: which || undefined, tape: taped && which === taped ? 1 : 0 })
-  familyCar(s, tilt, { closed: 1, bags: 0, hatch: door, part: 6 })
-  familyCar(s, tilt, { closed: 1, bags: 0, steer, part: 7 })
-  c.wheels.forEach(({ press, turn }, i) => familyCar(s, at(foot, [0, (press - REST) * k.travel, 0]), { closed: 1, bags: 0, steer, turn, part: i + 1 }))
+  const which = off ? off.i : open > 0.01 ? doors!.indexOf(open) + 1 : taped
+  const { body, seat, wheel } = familyCar(s, tilt, { closed: 1, bags: 0, hatch: door, steer, part: 5, open: off ? 0 : open, door: which || undefined, off: off?.off ?? 0, tape: taped && which === taped ? 1 : 0, burst: c.burst })
+  familyCar(s, tilt, { closed: 1, bags: 0, hatch: door, part: 6, burst: c.burst })
+  familyCar(s, tilt, { closed: 1, bags: 0, steer, part: 7, burst: c.burst })
+  c.wheels.forEach(({ press, turn }, i) => {
+    // One that has come off rolls where it likes (the bug wheelsOff).
+    const gone = c.lost[i], [x, y, z] = k.wheels[i]!
+    if (gone) familyCar(s, at(toFrame(gone.q, gone.at), [-x, -y, -z]), { closed: 1, bags: 0, part: i + 1 })
+    else familyCar(s, at(foot, [0, (press - REST) * k.travel, 0]), { closed: 1, bags: 0, steer, turn, part: i + 1, burst: c.burst })
+  })
   return { body, seat, wheel, roof: at(body, ROOF) }
 }
 /** The corner of a cell of the boot, `x` from the left as one sees it from behind and `y` from below, as a frame that faces the one who looks. */
