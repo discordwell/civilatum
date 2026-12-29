@@ -225,8 +225,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
         sound={query.get('mute') === '1' ? undefined : loud.out} hear={game?.hear && ((s) => game.hear!(s.game, s, world))}
         more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}
         him={game?.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, world, shot))}>
-        {(s, shot) => <>
-          {game?.Over && seen.current === 'behind' && <game.Over r={s.game} s={s} w={world} shot={shot} press={(k) => game.key?.(s.game, k, s, world)} />}
+        {(s, shot, drawn) => <>
+          {game?.Over && seen.current === 'behind' && <game.Over r={s.game} s={s} w={world} shot={shot} look={drawn} press={(k) => game.key?.(s.game, k, s, world)} />}
           {named && <Names world={world} shot={shot} />}
         </>}
       </WorldView>

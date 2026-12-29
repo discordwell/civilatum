@@ -70,7 +70,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   /** Nothing moves but when a script says so. */
   still?: boolean
   lever?: { current: Lever | null }
-  children?: (s: State, shot: Shot) => ReactNode
+  children?: (s: State, shot: Shot, look: Look) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
   const now = useRef({ frame, eye, look, more, him, sound, talking, hear, still })
@@ -157,10 +157,11 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       if (lever) lever.current = null
     }
   }, [world, lever])
+  const seen = shown && lookOf(look, shown.s, shown.shot.w)
   return <div className="world-view" ref={box}>
-    {shown && <Suspense fallback={null}>
-      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={lookOf(look, shown.s, shown.shot.w)} sound={sound} talking={talking} />)}
+    {shown && seen && <Suspense fallback={null}>
+      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={seen} sound={sound} talking={talking} />)}
     </Suspense>}
-    {shown && children?.(shown.s, shown.shot)}
+    {shown && seen && children?.(shown.s, shown.shot, seen)}
   </div>
 }

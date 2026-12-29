@@ -61,6 +61,12 @@ const within = ({ f, half }: Box, p: V3): boolean => {
   return Math.abs(dot(d, f.x)) < half[0] && Math.abs(dot(d, f.y)) < half[1] && Math.abs(dot(d, f.z)) < half[2]
 }
 
+/** For one tick: whether a point is in something large that stands or lies about, or so near it. For whoever looks for a way (isle/around.ts). */
+export function filled(w: World, s: State): (p: V3, by: number) => boolean {
+  const boxes = standing(w, s, true)
+  return (p, by) => boxes.some(({ f, half }) => within({ f, half: [half[0] + by, half[1] + by, half[2] + by] }, p))
+}
+
 /** Where a line goes into a box, 0 to 1; 1 if it does not, or begins inside. */
 function into({ f, half }: Box, a: V3, d: V3): number {
   let [from, to] = [0, 1]

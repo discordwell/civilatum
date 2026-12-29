@@ -56,7 +56,8 @@ export function sheets(site: Site): [number, number, number][] {
     draw(me, sink, s) {
       spots.forEach(({ at, yaw }, i) => {
         const age = me.open[i] ? s.tick - me.open[i]! : 0
-        const u = !age ? 0 : Math.min(1, age / SPRINGS, (OPEN - age) / 12)
+        // From afar one sees it when nobody here is awake to close it.
+        const u = !age ? 0 : Math.max(0, Math.min(1, age / SPRINGS, (OPEN - age) / 12))
         if (u < 1) crumpled(sink, turned([at[0], at[1] + 1.25 * (1 - u), at[2]], yaw), 0.62 * (1 - u))
         if (u <= 0) return
         // Open, a little too far, and back.
