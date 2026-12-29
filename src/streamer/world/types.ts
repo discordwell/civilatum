@@ -236,7 +236,13 @@ export interface Hat {
   weight: number
 }
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
-export interface HatSpot { hat: string; at: V3; on?: string }
+export interface HatSpot {
+  hat: string
+  at: V3
+  on?: string
+  /** Whose it is: the place that set it down. The builder writes it. */
+  place?: string
+}
 
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
  * seconds. Null: not now. */

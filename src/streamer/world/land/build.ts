@@ -181,7 +181,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       rail: (r) => { rails.push(r) },
       air: (a) => { airs.push(a) },
       water: (w) => { waters.push({ box: [p.x - p.rx, p.z - p.rz, p.x + p.rx, p.z + p.rz], ...w }) },
-      hat: (h) => { hats.push(h) },
+      hat: (h) => { hats.push({ ...h, place: p.id }) },
       lens: (l) => { lenses.push(l) },
       spot(id, x, z, yaw, y) { spots[name(id)] = { at: [x, y ?? (height(x, z) || 0), z], yaw } },
       way(w) { ways[name(w.id)] = { ...w, id: name(w.id) } },
