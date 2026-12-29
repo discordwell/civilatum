@@ -1,6 +1,7 @@
 import { atIn, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, line } from '../../../roll/props/kit'
 import { bunting } from '../../../roll/props'
+import { piece } from '../../cast/paint'
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
 import { letter, sign, write } from '../../signs'
@@ -53,12 +54,18 @@ export const bestBoard: Actor<BoardState> = {
     const [w, h] = [BOARD.wide / 2, BOARD.high / 2]
     const flash = state.tick - me.lit < 120 && Math.floor((state.tick - me.lit) / 8) % 2
     panel(s, f, w - 0.35, h - 0.35, flash ? C.yellow : C.white)
-    write(s, at(f, [0, h - 1.35, 0.05]), 'BEST JUMP', { high: 1.5, wide: 13.5, middle: true, seed: 2 })
-    line(s, f, [-w + 1, h - 2.55, 0.05], [w - 1, h - 2.45, 0.05], 0.06, C.ink, 4)
-    write(s, at(f, [0, -0.35, 0.05]), me.name, { high: 1.15, wide: 14, tall: 3.2, lines: 3, middle: true })
-    write(s, at(f, [0, -h + 1.35, 0.05]), String(Math.round(me.points)), { high: 1.5, wide: 13, middle: true, colour: C.red })
+    // Written once, until somebody jumps better.
+    const text = `${me.name} ${me.points}`
+    if (written.text !== text) written = { text, draw: piece((sink, g) => {
+      write(sink, at(g, [0, h - 1.35, 0.05]), 'BEST JUMP', { high: 1.5, wide: 13.5, middle: true, seed: 2 })
+      line(sink, g, [-w + 1, h - 2.55, 0.05], [w - 1, h - 2.45, 0.05], 0.06, C.ink, 4)
+      write(sink, at(g, [0, -0.35, 0.05]), me.name, { high: 1.15, wide: 14, tall: 3.2, lines: 3, middle: true })
+      write(sink, at(g, [0, -h + 1.35, 0.05]), String(Math.round(me.points)), { high: 1.5, wide: 13, middle: true, colour: C.red })
+    }) }
+    written.draw(s, f)
   },
 }
+let written: { text: string; draw(s: Sink, f: ReturnType<typeof turned>): void } = { text: '', draw() {} }
 const panel = (s: Sink, f: ReturnType<typeof turned>, w: number, h: number, c: typeof C.white): void =>
   s.quad(atIn(f, [-w, -h, 0]), atIn(f, [w, -h, 0]), atIn(f, [w, h, 0]), atIn(f, [-w, h, 0]), f.z, c, 0)
 export function best(s: State, name: string, points: number): void {
