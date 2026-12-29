@@ -26,11 +26,13 @@ export const GUESTS_TUNING = {
   codeShare: 0.25, // code at this share of the stream or more is code on stream
   quarters: [25, 50, 75, 100],
   /**
-   * The email arrives only while the event and its 60 s answer still fit before midnight; else as the next stream
-   * starts. Regression (play-w3f): it waited 5 s into the next stream, and the meter's tag said "writes next stream:
+   * The email arrives only while at least half of the event and its 60 s answer still fit before midnight (startVisit cuts it
+   * there); else as the next stream starts. With all of it, nobody came after 4 PM: "I felt cheated" (a newcomer, 2026-12-29). Regression (play-w3f): it waited 5 s into the next stream, and the meter's tag said "writes next stream:
    * too late today for a visit" in the first seconds of the stream the guest was about to write in.
    */
-  inviteFits: 180 + 60,
+  inviteFits: 90 + 60,
+  /** So long before midnight the last goodbye is said. */
+  byeSec: 5,
 
   // ---- the event ----
   /**
