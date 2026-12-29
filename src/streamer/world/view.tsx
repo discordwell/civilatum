@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Sink } from '../deadwatch/ending/mesh'
+import { painter as paint } from './draw'
 import { lens } from './land/lens'
-import { plain } from './land/plain'
 import { live } from './land/stage'
 import type { Eye, Look, Shot, State, World } from './types'
 import './over.css'
@@ -41,7 +41,9 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     const sink = new Sink()
     let canvas = document.createElement('canvas')
-    let painter = plain(canvas)
+    let painter = paint(canvas)
+    // Strokes and maps are made bit by bit before the first picture.
+    let warming: Generator<void> | null = painter.warm(world, now.current.look.style)
     let id = 0
     let [asked, last] = [false, 0]
     const start = () => {
@@ -52,7 +54,8 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
     const lost = () => {
       const old = canvas
       canvas = document.createElement('canvas')
-      painter = plain(canvas)
+      painter = paint(canvas)
+      warming = painter.warm(world, now.current.look.style)
       start()
       old.remove()
     }
@@ -73,6 +76,12 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
       return shot
     }
     const loop = (time: number) => {
+      const until = performance.now() + 10
+      while (warming && performance.now() < until) if (warming.next().done) warming = null
+      if (warming) {
+        id = requestAnimationFrame(loop)
+        return
+      }
       // Standing still, ten a second are enough: a photographer (tools/play) may have missed the first.
       if (!now.current.still || asked || time - last > 90) {
         draw(time)
@@ -82,7 +91,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, still = fal
       id = requestAnimationFrame(loop)
     }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => painter.cost() }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)
