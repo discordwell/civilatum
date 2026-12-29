@@ -1,11 +1,15 @@
 import { hex } from '../../../deadwatch/ending/mesh'
 import { island } from '../../land/island'
 import type { MapDef, Place } from '../../types'
-import { field } from './field'
 import { setCones } from './cones'
 import { CUPS, trackOf } from './cups'
 import { family } from './zebra'
-import { rally } from '../../places/rally'
+import { GRID } from '../../places/rally/marks'
+import { rallyPlace } from '../../places/rally'
+import { seatsOf } from '../../places/rally/crowd'
+import { crowd } from './crowd'
+import { pointAt, yawAt } from './course'
+import { field, fieldOf } from './field'
 
 // The four maps of the race: the track, on the island's outline with nothing else on it.
 
@@ -15,15 +19,21 @@ const rest = (cup: number): Place => ({
     const t = trackOf(CUPS[cup].way)
     site.actor(field)
     site.actor(family(t))
+    site.actor(crowd(seatsOf(site), t))
     setCones(site, t)
   },
 })
 
+/** The place without anybody who lives there; its rubber tip swells round whoever races. */
+const place = (cup: number): Place => rallyPlace({ race: true, back: CUPS[cup].way < 0, who: (s) =>
+  (fieldOf(s)?.ducks ?? []).filter((d) => d.near).map((d) => ({ at: d.car.at, wide: d.held ? 1.25 : 0.9 })) })
+
+const HIS = GRID[4]
 const mapOf = (cup: number): MapDef => ({
-  id: `coneRally${cup + 1}`, half: 384, sea: 0, land: island.land, paint: island.paint, places: [rally, rest(cup)],
+  id: `coneRally${cup + 1}`, half: 384, sea: 0, land: island.land, paint: island.paint, places: [place(cup), rest(cup)],
   weather: {
     top: hex(0x174ce1), low: hex(0xa2eaff), sun: [-0.4, 0.82, 0.41], glow: [1.08, 1.03, 0.94], shade: hex(0x6a78c4), haze: [140, 620], clouds: 0.5, rain: 0,
   },
-  start: { at: [166, 0, 117], yaw: (63 * Math.PI) / 180 },
+  start: { at: pointAt(trackOf(CUPS[cup].way), ...HIS), yaw: yawAt(trackOf(CUPS[cup].way), HIS[0]) },
 })
 export const MAPS: readonly MapDef[] = CUPS.map((_, i) => mapOf(i))

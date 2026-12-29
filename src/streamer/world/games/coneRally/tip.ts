@@ -138,7 +138,9 @@ function hold(r: Rally, c: Cork, all: readonly One[], s: State, w: World, t: Tra
     const a = angles(turnedTo(f), o.car)
     Object.assign(o.car, { at, ...a, v, side: 0, vy: 0, spin: [0, 0, 0], air: 0, drift: 0, push: 0, crouch: 0, steer: Math.sin(s.tick * 0.5 + i) * 0.4 * hard })
     const q = n > 1 ? near * (0.35 + 0.65 * hard) : 0
-    o.car.squash = [1 + 0.2 * q, 1 + 0.1 * q * Math.sin(s.tick * 0.9 + i), 1 - 0.25 * q]
+    // He is squeezed by land/stage.ts, a duck by whoever draws it.
+    if (o.duck) o.duck.squeeze = q * (1 + 0.12 * Math.sin(s.tick * 0.9 + i))
+    else o.car.squash = [1 + 0.2 * q, 1 + 0.1 * q * Math.sin(s.tick * 0.9 + i), 1 - 0.25 * q]
     for (const wheel of o.car.wheels) wheel.turn = (wheel.turn + (n > 1 ? 30 * DT : v * DT * 2)) % (Math.PI * 2)
     if (o.duck) Object.assign(o.duck, { s: t.tip - 2, off: 0 })
   }
@@ -168,7 +170,7 @@ function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: 
     // What he holds down now is for the road and not for a somersault.
     held: [Math.sign(s.input.drive) * 999, Math.sign(s.input.lean) * 999] })
   car.push = his ? 0.7 : 0
-  if (o.duck) Object.assign(o.duck, { held: false, flew: s.tick })
+  if (o.duck) Object.assign(o.duck, { held: false, flew: s.tick, lands: s.tick + Math.round(secs / DT), squeeze: 0 })
   else {
     s.held = null
     r.flew = s.tick

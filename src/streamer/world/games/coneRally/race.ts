@@ -6,7 +6,8 @@ import { CUPS, LAPS, pinned, trackFor, type Track } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
 import { END, since, stepEnd } from './end'
 import { FIELD, follow, newDuck } from './field'
-import type { Who } from './ducks'
+import { WHO, type Who } from './ducks'
+import { GRID } from '../../places/rally/marks'
 import type { Field, Rally } from './state'
 import { GO, stepStart } from './start'
 import { kick, stepTip } from './tip'
@@ -15,16 +16,13 @@ import { CARS } from '../../ride/cars'
 
 // The race: who starts where, laps and gates, who is in front, and when it is over.
 
-/** The squares on the grid: metres behind the gate, and to the right of the middle. His is the fifth, number 7's the sixth. */
-export const GRID = [[4, -3], [4, 3], [12, -3], [12, 3], [20, 3], [20, -3], [28, -3]] as const
-const FIRST: readonly Who[] = ['one', 'tub', 'shoe', 'trolley', 'cabinet']
-const HIS = 4
-const LAST = 6
+/** Who stands where on the grid, from the front: the fifth square is his, the sixth number 7's. */
+const SQUARES: readonly (Who | 'him' | 'seven')[] = ['one', 'tub', 'shoe', 'trolley', 'him', 'seven', 'cabinet']
 
 export function begin(s: State, w: World, level: number): Rally {
-  const t = trackFor(w), [back, off] = GRID[HIS]
-  s.cast[FIELD] = { ducks: FIRST.map((who, i) => newDuck(w, who, -GRID[i < 4 ? i : LAST][0], GRID[i < 4 ? i : LAST][1])) } satisfies Field
-  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long - back, off, gone: -back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long - back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], cones: 0, seventh: 6, best: 0, paused: false, raw: {} }
+  const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
+  s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
+  return { level, cup: level % CUPS.length, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], cones: 0, seventh: 6, best: 0, paused: false, raw: {} }
 }
 
 export function step(r: Rally, s: State, w: World): void {

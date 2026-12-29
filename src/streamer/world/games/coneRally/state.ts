@@ -21,6 +21,11 @@ export interface Duck {
   /** It sticks in the tip of the giant cone, which moves it; and the tick at which it was shot out of it. */
   held: boolean
   flew: number
+  /** The tick it will be down again; how long and thin it is just now, 0 to 1; where it looks, to its left; cones in its trolley. */
+  lands: number
+  squeeze: number
+  look: number
+  bag: number
   /** The tick at which a cone began to fall on its head, 0 without one; ticks it still sits there and sees stars. */
   hat: number
   dazed: number

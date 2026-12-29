@@ -42,7 +42,7 @@ const HIS: V3 = [2.3, 0.75, 1.3]
 export function newDuck(w: World, who: Who, s: number, off: number): Duck {
   const t = trackFor(w), at = pointAt(t, s, off)
   const y = w.solid.under(at[0], at[1] + 3, at[2])?.y ?? at[1]
-  return { who, car: newCar(modelOf(who), { at: [at[0], y, at[2]], yaw: yawAt(t, s) }), s: (s + t.long) % t.long, off, gone: s, lane: 0, near: true, stuck: 0, bumped: 0, done: 0, held: false, flew: 0, hat: 0, dazed: 0 }
+  return { who, car: newCar(modelOf(who), { at: [at[0], y, at[2]], yaw: yawAt(t, s) }), s: (s + t.long) % t.long, off, gone: s, lane: 0, near: true, stuck: 0, bumped: 0, done: 0, held: false, flew: 0, lands: 0, squeeze: 0, look: 0, bag: 0, hat: 0, dazed: 0 }
 }
 
 /** How much faster or slower than it could it drives, so that there is always somebody to race: [ahead of him, behind him]. */
@@ -221,8 +221,9 @@ export const field: Actor<Field> = {
   },
   draw(me, sink, s, shot) {
     for (const d of me.ducks) {
-      if (!shot.see(d.car.at) && Math.hypot(d.car.at[0] - shot.at[0], d.car.at[2] - shot.at[2]) > 12) continue
-      drawDuck(sink, d, s)
+      const away = Math.hypot(d.car.at[0] - shot.at[0], d.car.at[2] - shot.at[2])
+      if (away > 12 && !shot.see(d.car.at)) continue
+      drawDuck(sink, d, s, away > 48)
     }
   },
 }
