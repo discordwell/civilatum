@@ -22,7 +22,17 @@ void main(){
   vec4 base=texture(layer,uv);
   float here=near_(uv);
   vec3 c=base.rgb;
-#if !AS_OLD
+#if AS_OLD
+  // One black pixel round what stands near by.
+  float dark=0.;
+  for(int i=0;i<4;i++){
+    vec2 r=vec2(i<2?float(i)*2.-1.:0.,i<2?0.:float(i)*2.-5.)/size;
+    float p=near_(uv+r), q=near_(uv-r), top_=max(p,max(q,here));
+    if(top_<=0.) continue;
+    dark=max(dark,smoothstep(.05,.11,(p+q-2.*here)/top_-1.4*min(abs(p-here),abs(q-here))/top_)*(1.-smoothstep(22.,55.,pen.y/top_)));
+  }
+  c=mix(c,vec3(.09,.07,.12),dark);
+#else
   vec2 px=pen.x/size;
   float mark=0., most=here;
   // Four pairs across at the full width; two more close by, so that far lines stay thin.

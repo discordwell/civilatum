@@ -76,4 +76,9 @@ export interface Rally {
   raw: Input
   /** Who came in as what, once he is in. */
   order: (Who | 'him')[]
+  /** Cones he has knocked over himself; how many are in before the one with the 7; the best time in this cup, in ticks. */
+  cones: number
+  seventh: number
+  best: number
+  paused: boolean
 }

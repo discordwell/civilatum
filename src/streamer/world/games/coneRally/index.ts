@@ -1,6 +1,7 @@
 import type { Game } from '../../types'
 import { LAPS } from './cups'
 import { drawEnd } from './end'
+import { Over } from './Over'
 import { eye } from './eye'
 import { MAPS } from './map'
 import { begin, bot, keys, step } from './race'
@@ -17,4 +18,10 @@ export const coneRally: Game<Rally> = {
     drawEnd(sink, r, s, w)
   },
   showing: () => [],
+  holds: (r) => r.paused,
+  key(r, key) {
+    if (key === 'p' || key === 'P') r.paused = !r.paused
+    else if (r.paused && (key === 'Enter' || key === ' ')) r.paused = false
+  },
+  Over,
 }
