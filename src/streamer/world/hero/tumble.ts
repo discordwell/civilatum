@@ -21,7 +21,7 @@ export function route(name: string, t: number): Fall {
   const hop = ease((tick - 103) / 17)
   const h = Math.sin(hop * Math.PI)
   const x = -1.75 * go + 1.06 * chase + 0.69 * hop
-  const y = mix(2.64, 0.39, go) + 0.64 * Math.sin(Math.PI * go) + 2.25 * hop + 1.1 * h
+  const y = mix(2.64, 0.39, go) + 0.64 * Math.sin(Math.PI * go) + 0.25 * ease((tick - up + 4) / 9) + 2 * hop + 1.1 * h
   const him = body([x, y, go * (1 - hop) * 0.49], 0, -TAU * go)
   const settle = ease((tick - 6) / 35)
   const precess = 0.22 * Math.sin(tick * (0.21 + tick * 0.004)) * (1 - ease((tick - 35) / 43))

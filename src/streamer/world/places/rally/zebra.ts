@@ -100,6 +100,8 @@ const HAT = 'light'
 const RED = hex(0xef273a), DIM = hex(0x4a3a40), GREEN = hex(0x24ef63)
 /** Ticks it is green before it comes off its hook. */
 const LASTS = 80
+/** Its pole: so high that the eye behind somebody who comes in goes through below the lamp. */
+const HIGH = 9.1
 /** Ticks between two honks, and how long one sees one. */
 const HONKS = 50, LOUD = 22
 interface Light { green: number; gone: boolean; honk: { tick: number; by: number } | null }
@@ -114,7 +116,7 @@ export const atZebra: Lens = {
     if (!m || m.held < 60 || s.ride.kind !== 'wheel' || s.fall || !waitingOf(s).length) return null
     const { side } = trackNear(p[0], p[2], p[1])
     const from = trackAt(ZEBRA + 7, side * 0.25 - 13).at, to = trackAt(ZEBRA - 5.3, side * 0.25 - 4.4).at
-    return { at: [from[0], from[1] + 5.4, from[2]], aim: [to[0], to[1] + 3.3, to[2]], up: [0, 1, 0], wide: 0.92, on: [p[0], p[1] + 1.9, p[2]] }
+    return { at: [from[0], from[1] + 5.4, from[2]], aim: [to[0], to[1] + 5.7, to[2]], up: [0, 1, 0], wide: 0.92, on: [p[0], p[1] + 1.9, p[2]] }
   },
 }
 
@@ -131,10 +133,10 @@ function light(site: Site): Actor<Light> {
   // The arm reaches over the way to the zebra; the lamp looks at whoever comes from the ring road.
   const f = turned([foot.at[0], y, foot.at[2]], foot.yaw)
   site.draw((s) => {
-    lathe(s, f, [[0, 0.34, ink], [0.3, 0.34], [0.32, 0.13], [7.2, 0.1]], metal, 8)
-    box(s, within(f, turned([1.6, 7.1, 0], 0)), [1.75, 0.09, 0.09], metal)
+    lathe(s, f, [[0, 0.34, ink], [0.3, 0.34], [0.32, 0.14], [HIGH, 0.1]], metal, 8)
+    box(s, within(f, turned([1.6, HIGH - 0.1, 0], 0)), [1.75, 0.09, 0.09], metal)
   }, { solid: true, floor: 'metal', seen: 260 })
-  const hook = within(f, turned([3.1, 6.55, 0], 0)).o
+  const hook = within(f, turned([3.1, HIGH - 0.65, 0], 0)).o
   find(site, HAT, hook[0], hook[2], { y: hook[1], abs: true, large: LAMP, given: (s) => (lightFalls(s) ? add1(hook, -0.75 * LAMP) : null) })
   site.lens(atZebra)
   return {

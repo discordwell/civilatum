@@ -3,6 +3,7 @@
 import type { Input, State } from '../../types'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
+import { BRIDGE } from './course'
 import { afloat } from './game'
 import { game } from './index'
 import type { Run } from './run'
@@ -52,6 +53,8 @@ for (const level of [0, 1, 2, 3]) for (const [name, p] of Object.entries(PLAYERS
           const eta = ((crest.u! - f.u) * crest.side) / 5.4
           key.jump = eta > 0.24 && eta < 0.7
         }
+        // They can read, and hold the key as long as it says so.
+        if (r.bridge && !r.bridge.done && f.d > BRIDGE.d - 12) key.jump = true
       }
       const own = game.input!(r, s, w, key)
       step(w, s, own)

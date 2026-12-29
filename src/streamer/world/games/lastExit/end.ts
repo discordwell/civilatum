@@ -122,10 +122,10 @@ export function wedding(s: Sink, st: State, t: number) {
   lathe(s, bride, [[0.02, 1.15], [0.5, 0.72], [0.8, 0.44]], silk, 14, STUFF.cloth, 'none')
   puff(s, at(head, [-0.5, -0.35, 0]), [0.24, 1, 0.62], silk, 9, STUFF.cloth)
   puff(s, at(head, [-0.1, 0.62, 0]), [0.4, 0.14, 0.5], silk, 8)
-  // It was not invited, and is moved.
-  const guest = stage(29, -3.4, Math.PI)
+  // It was not invited, sits on four chairs, and is moved.
+  const guest = stage(29, -3.4, Math.PI, 2.5)
   runt(s, guest, 0.062, { shut: Number(tick % 150 < 60), time: tick / 60 })
-  const tie = at(guest, [2.6, 0.9, 0])
+  const tie = at(guest, [2.6, 0.12, 0])
   for (const k of [-1, 1]) puff(s, at(tie, [0, 0, 0.5 * k], 0, 0.5 * k), [0.16, 0.36, 0.52], hex(0xef273a), 7, STUFF.cloud)
   puff(s, tie, [0.2, 0.2, 0.2], hex(0xb61c44), 7, STUFF.cloud)
 }

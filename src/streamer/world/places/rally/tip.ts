@@ -1,4 +1,5 @@
 import { add, mul, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { rise } from '../../land/noise'
 import { STUFF, type Actor, type State } from '../../types'
 import { CREAM, GIANT, LONG, ORANGE, radiusAt, RUBBER, warm } from './giant'
 import { trackAt, trackNear, TUNNEL } from './line'
@@ -24,8 +25,8 @@ export function bulgeAt(at: V3, wide: number): Bulge | null {
   return { along, big: wide }
 }
 
-/** `others`: who else goes through it besides him. */
-export const tip = (others: (s: State) => readonly { at: V3; wide: number }[]): Actor<Tip> => ({
+/** `others`: who else goes through it besides him. `loaded`: the platform of the way up lies on its back (ridge.ts). */
+export const tip = (others: (s: State) => readonly { at: V3; wide: number }[], loaded: boolean): Actor<Tip> => ({
   id: TIP, at: trackAt(TUNNEL.tip).at, wakes: 800, seen: 800,
   begin: () => ({ out: -1e6, bulges: [] }),
   step(me, s) {
@@ -37,20 +38,23 @@ export const tip = (others: (s: State) => readonly { at: V3; wide: number }[]): 
   },
   draw(me, sink, s, shot) {
     const far = Math.hypot(shot.at[0] - GIANT.o[0], shot.at[2] - GIANT.o[2])
-    rubber(sink, me, (s.tick - me.out) / 60, far > 90 ? 22 : 44, far > 90 ? 1.6 : 0.8)
+    rubber(sink, me, (s.tick - me.out) / 60, far > 90 ? 22 : 44, far > 90 ? 1.6 : 0.8, loaded)
   },
 })
 
 const STRIPES = [[27, 33]] as const
-function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: number): void {
+/** How low the edges of the road lie in it, as part of its radius. */
+const ROAD = -0.4
+function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: number, loaded: boolean): void {
   // After the plop it swings, wide and narrow, for a second.
   const swing = since < 1.6 ? Math.sin(since * 27) * Math.exp(-since * 3.4) : 0
   const pull = bulges.reduce((m, b) => Math.max(m, b.big * Math.exp(-(((b.along - LONG) / 2.2) ** 2))), 0)
-  const thick = (u: number) => {
+  const swells = (u: number) => {
     let r = 0
     for (const b of bulges) r = Math.max(r, b.big * 1.05 * Math.exp(-(((u - b.along) / 2.1) ** 2)) * Math.min(1, Math.max(0, (6.9 - radiusAt(u)) / 2.2)))
-    return radiusAt(u) + r + swing * 0.75 * ((u - SOFT) / (LONG - SOFT)) ** 3
+    return r + swing * 0.75 * ((u - SOFT) / (LONG - SOFT)) ** 3
   }
+  const thick = (u: number) => radiusAt(u) + swells(u)
   // The end is drawn out while somebody sticks in it.
   const stretch = (u: number) => u + (pull * 1.3 - swing * 0.8) * Math.max(0, (u - SOFT) / (LONG - SOFT)) ** 6
   const cuts: number[] = []
@@ -64,7 +68,12 @@ function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: n
     const a = (i / around) * Math.PI * 2
     return add(mul(GIANT.y, Math.cos(a)), GIANT.z, Math.sin(a))
   })
-  const at = (u: number, d: V3, more: number): V3 => add(add(GIANT.o, GIANT.x, stretch(u)), d, thick(u) + more)
+  // Where it lies against the road it keeps still, or the road's edge would come through; and under the platform, for the same reason.
+  const at = (u: number, d: V3, more: number): V3 => {
+    const up = d[0] * GIANT.y[0] + d[1] * GIANT.y[1] + d[2] * GIANT.y[2]
+    const gives = rise(ROAD, ROAD + 0.55, up) * (loaded ? 1 - rise(0.45, 0.93, up) : 1)
+    return add(add(GIANT.o, GIANT.x, u + (stretch(u) - u) * gives), d, radiusAt(u) + swells(u) * gives + more)
+  }
   for (const [more, way] of [[RUBBER, 1], [0, -1]] as const) for (let i = 1; i < cuts.length; i++) {
     const [a, b] = [cuts[i - 1], cuts[i]], mid = (a + b) / 2
     const white = way > 0 ? STRIPES.some(([p, q]) => mid > p && mid < q) : Math.floor(mid / 6) * 6 + 1.4 > mid

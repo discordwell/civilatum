@@ -18,7 +18,7 @@ export function keepSafe(w: World, s: State): void {
   // Over the edge of the world, past its layers, and down out of the sky again, half way to the middle and with his face to it.
   // Whoever has him in his hands has lost him there.
   const out = Math.max(Math.abs(x), Math.abs(z)) > w.map.half - 1
-  if (out ? y < -45 : y < lowest(w) - BELOW) {
+  if (out ? y < -45 : y < -BELOW && y < lowest(w) - BELOW) {
     if (r.kind !== 'wheel' || !w.actors.some((a) => a.id === SKY)) return putBack(w, s)
     if (out) r.yaw = Math.atan2(z, -x)
     return fallIn(s, x / 2, z / 2)
@@ -26,7 +26,7 @@ export function keepSafe(w: World, s: State): void {
   if (s.held) return
   if (s.tick % 20 === 0 && !s.fall && !s.rail && r.air === 0) {
     const calm = r.kind === 'wheel' ? !r.wet && !r.lip && !r.trouble && Math.abs(r.lean) < 0.3 && r.up[1] > 0.93 && r.stuck < 40
-      : Math.abs(r.roll) < 0.3
+      : Math.abs(r.roll) < 0.3 && !r.bug.drips
     const g = calm ? w.solid.under(x, y + 0.5, z) : null
     if (g && Math.abs(g.y - y) < 0.3) s.safe = { at: r.at, yaw: r.yaw }
   }
@@ -48,11 +48,8 @@ function lowest(w: World): number {
 
 /** He comes down there, and the cheese after him. */
 export function putBack(w: World, s: State): void {
-  // Twice in a row, and that spot is no good either: to the gate of the place he is in, and if he was there, to where everything begins.
-  if (s.lost !== undefined && s.tick - s.lost < 900) {
-    const gate = w.spots[`${s.place}.gate`]
-    s.safe = gate && s.safe !== gate ? gate : w.map.start
-  }
+  // Twice in a row, and that spot is no good either: to the gate of the place he is in; and where there is none, to where everything begins.
+  if (s.lost !== undefined && s.tick - s.lost < 900) s.safe = w.spots[`${s.place}.gate`] ?? w.map.start
   s.lost = s.tick
   const { at, yaw } = s.safe
   say(s, 'lost', 2, at)

@@ -73,6 +73,8 @@ export interface Evening {
   sat: number
   /** Where he has been trying to get away from, and for how many ticks. */
   hangs: { x: number; z: number; t: number }
+  /** How high he sat when his belt took him along. */
+  seat: number | null
   /** Pins that go down into the floor. */
   sinks: number[]
   /** Which keys he has found: their hints go. */

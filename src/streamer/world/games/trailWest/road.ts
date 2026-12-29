@@ -4,7 +4,7 @@ import { say } from '../../ride/moments'
 import { DT } from '../../ride/tuning'
 import type { Car, Input, State, V3, World } from '../../types'
 import { toss } from './crew'
-import { DAISIES, EDGE, east, land, lane, PLATE, SHEDS, SIGN, west } from './course'
+import { DAISIES, EDGE, east, GATE, land, lane, PLATE, SHEDS, SIGN, west } from './course'
 import type { Goods, Ox, Run } from './run'
 import { tell } from './words'
 
@@ -13,6 +13,8 @@ import { tell } from './words'
 export const TEAM = {
   /** The first pair stands so far before the middle of the wagon, and each next pair so much farther. */
   first: 7.1, next: 4.5, side: 1.35,
+  /** Greg goes a little to the left, alone and before the others: there one sees him past the wagon, and he sees you. */
+  left: [1.8, 0.7],
   /** Greg thinks for so many ticks before he goes. */
   thinks: 21,
   /** How much of the steering his wish is worth, at most; from how far he sees a daisy, and from how near he eats it. */
@@ -36,7 +38,7 @@ export function yoke(c: Car, i: number, n: number): { x: number; z: number; yaw:
   }
   step(TEAM.first, c.steer * 0.16)
   for (let k = 0; k < row; k++) step(TEAM.next, c.steer * 0.2)
-  const s = side * (n === 1 ? 0 : TEAM.side)
+  const s = i ? side * TEAM.side : -TEAM.left[n === 1 ? 0 : 1]!
   return { x: x + Math.sin(yaw) * s, z: z + Math.cos(yaw) * s, yaw }
 }
 
@@ -70,6 +72,8 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
       // And far from it he has had enough of the grass, whoever steers.
       const far = clamp((Math.abs(trail(r, c).near(c.at[0], c.at[2]).u) - 15) / 9)
       out.lean = clamp(((out.lean ?? 0) + own) * (1 - far) + follows(r, c) * 1.33 * far, -1, 1)
+      const { mine, lean } = narrow(c)
+      out.lean += (lean - out.lean) * mine
     }
   }
   // He has turned round, and waits for you to feel it.
@@ -99,6 +103,32 @@ export function follows(r: Run, c: Car, side?: 1 | -1): number {
   const to = t.at(Math.min(t.long, d + 9))
   const off = wrap(Math.atan2(-(to.z - z), to.x - x) - c.yaw)
   return -clamp(off * 2.2, -1, 1) * 0.75
+}
+
+/** Where it is narrow, and half how long it is: a shed over each lane, and the gate. */
+const NARROW = [...SHEDS.z.map((z) => ({ x: SHEDS.x, z, half: 5.6 })), { ...GATE, half: 0.6 }]
+/** Beside one of them, so far from its middle, he comes past it on the outside. */
+const PAST = 10
+/**
+ * Whoever steers: Greg does not walk into a post. The nearer it is, and the more he would hit it, the more of the steering is
+ * his (`mine`, 0 to 1). Out in the open he wants nothing.
+ */
+function narrow(c: Car): { mine: number; lean: number } {
+  const [x, , z] = c.at
+  let [mine, lean] = [0, 0]
+  if (Math.cos(c.yaw) > -0.2) return { mine, lean }
+  for (const p of NARROW) {
+    const [ahead, off] = [x - p.x - p.half, z - p.z]
+    if (ahead > 40 || ahead < -2 * p.half - 3 || Math.abs(off) > PAST + 4 || NARROW.some((q) => q.x === p.x && Math.abs(z - q.z) < Math.abs(off))) continue
+    // Where he comes out if he goes on like this. Too late for its door, he goes round it.
+    const there = off + Math.max(0, ahead + 2 * p.half) * Math.tan(c.yaw)
+    const inside = Math.abs(off) < 2.4 + Math.max(0, ahead) * 0.5
+    const to = inside ? 0 : Math.sign(off) * PAST
+    const need = inside ? clamp((Math.max(Math.abs(off), Math.abs(there)) - 0.9) / 1.4) : clamp((PAST - Math.min(Math.abs(off), there * Math.sign(off))) / 2)
+    mine = need * clamp((40 - ahead) / 18)
+    lean = -clamp(wrap(Math.atan2(off - to, -clamp(ahead, 8, 16)) - c.yaw) * 2.6, -1, 1)
+  }
+  return { mine, lean }
 }
 
 /** stopEverySecond: from the fourth on he cannot pull it. */
@@ -174,11 +204,11 @@ function title(r: Run, s: State, c: Car): void {
   for (const l of s.loose) {
     const d = [l.at[0] - c.at[0], l.at[2] - c.at[2]] as const
     const known = r.kicked.includes(l.i)
-    // One that will not go is asked again.
-    if (Math.hypot(...d) > (known ? 6 : 9) || Math.abs(c.v) < 2 || (known && s.tick % 40)) continue
+    // One that will not go, or that he pushes along before him, is asked again.
+    if (Math.hypot(...d) > (known ? 7.5 : 9) || Math.abs(c.v) < (known ? 0.2 : 2) || (known && s.tick % 30)) continue
     if (!known) r.kicked.push(l.i)
     const side = d[0] * right[0] + d[1] * right[2] > 0 ? 1 : -1
-    const go = Math.abs(c.v)
+    const go = Math.max(5, Math.abs(c.v))
     l.v = [ahead[0] * go * 0.9 + right[0] * side * 6.5, 9 + (l.i % 3), ahead[2] * go * 0.9 + right[2] * side * 6.5]
     l.w = [side * 2.4, 1.6 - (l.i % 2) * 3.2, side * 1.7]
     l.quiet = 0
@@ -278,6 +308,14 @@ export function knowsTheWay(r: Run, s: State, key: Required<Input>): void {
   const c = s.ride as Car
   const { d, u } = trail(r, c).near(c.at[0], c.at[2])
   r.stuck = (key.drive > 0 && r.off > TEAM.thinks && Math.abs(c.v) < 0.8 && !r.flower?.eats && !loaded(r, s)) || Math.abs(u) > 55 || c.at[1] < -8 ? r.stuck + 1 : 0
+  // They pull it round, bit by bit, to where the trail goes on.
+  if (r.stuck > 12) {
+    const to = trail(r, c).at(d + 5)
+    c.yaw += clamp(wrap(to.yaw - c.yaw), -0.03, 0.03)
+    const [dx, dz] = [to.x - c.at[0], to.z - c.at[2]]
+    const aside = clamp(dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw), -1, 1) * 0.05
+    c.at = [c.at[0] + Math.sin(c.yaw) * aside, c.at[1], c.at[2] + Math.cos(c.yaw) * aside]
+  }
   if (r.stuck < 130) return
   r.stuck = 0
   const p = trail(r, c).at(Math.min(trail(r, c).long - 6, d + 6))

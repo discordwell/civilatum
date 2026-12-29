@@ -380,21 +380,41 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | Build | What it is |
 |---|---|
 | Baseplate | An empty place. |
-| Trail West | Take the wagon west, three stops. It looks like 1985. |
+| Trail West | Take the wagon west and as many oxen as will stay on it down a river. It looks like 1985. |
 | CAR GAME (1) | Drive to the green thing, three times. Everything is cardboard with its name on it, he believes what it says, and he makes every sound with his mouth. |
 | Cone Rally | One lap through the gates in order. |
 | Flip Lot | Land flips for points. |
-| Last Exit | Pack the car, then outrun the storm. |
+| Last Exit | Pack the family into the car, what does not fit goes on the roof, and drive the tower 1,500 m away from a storm that eats the world. Everybody talks. |
 | MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube that is afraid of him. |
 | Big Cheese (beta) | Roll the cheese up the Heap, everything he ever deleted, to the flag half way. |
 | Big Cheese 1.0 | The whole Heap, to the button on top. |
 
 Drive with W, A, S and D or the arrows. In the air, let go of up and press it again to flip, and left and right spin; a
-car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card. On the packing screen,
-the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips it, and Enter is done.
+car with its keys let go turns back onto its wheels. H is the horn. 1 and 2 answer a stop's card.
 
-Big Cheese 1.0 opens on its title, the whole Heap, until you press anything. P is its pause: Resume, From the bottom, Sound,
-by the arrows and Enter or the pointer. Both stop the test's clock and nothing else on the desk; Esc still ends the test.
+In Last Exit the same keys pack first: Space shoves the thing into the boot, or over the roof when there is no room, A, D, W and S
+move it (W past the top row puts it on the roof on purpose), E or Q turns it. On the road the tower leans out of every bend, and
+the family hang out of the windows on the side to steer to and scream it. The storm never ends a round: it takes a few things, and
+Grandma has a handbag. P is the pause. Rounds: evening, with a piano at night, with a cake, and home again after the storm.
+
+Big Cheese opens on its title, in letters as tall as a house, until you press anything; then you roll through it, and the whole island
+lies there. Nobody has to do anything on it:
+
+- **Hats**, thirty of them, four in each place. They stay on your head for the run, and at the end each one is weight: the button on
+  the Heap goes down 2.5 m for every hat, and throws you back out.
+- **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
+  on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
+  himself and stays for good. Three falls in a minute and he walks home.
+- **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
+  once.
+- **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
+  goal or Esc brings you back. It counts for nothing on the stream.
+- **P is a window called Trash**: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
+  of the sky over it. The stream goes on meanwhile; the test's clock does not.
+- **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.
+
+While you code the autopilot rolls round the island. It shows the hats it passes and takes none. A feature tested drops it out of the
+sky over the place that gets its colour, and the arrow comes with a bucket.
 
 On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
 jumps, much further as the missing wedge comes round. It wobbles before it falls, so you can save it, and with no key
@@ -697,7 +717,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
 | T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest or a viewer waits for an answer, T gives it instead, playing or not. |
-| P | In a playtest of Big Cheese 1.0: its pause. In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
+| P | In a playtest of either Big Cheese: its pause, the window called Trash. In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |

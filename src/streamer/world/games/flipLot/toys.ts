@@ -30,19 +30,22 @@ export function setUp(r: Evening, s: State): void {
   // Every evening it hangs lower.
   Object.assign(s.cast[moon.id] as MoonState, { shown: r.level === 3 || r.wish === 'moon', low: r.wish === 'moon' ? LOWER[Math.min(r.round, 2)] : 0 })
   ;(s.cast[box.id] as BoxState).dial = r.level === 3 ? 20 : 12
-  aim(r, s)
+  aim(s)
 }
 
 /** On the deck, where the line begins: the way back up for whoever drives into the cannon. */
 export const TOP: V3 = [139.6, F + DECK.high, DOWN.line]
 
-/** The cannon points at the deck: so one gets up there again. While he flies about without the car it points at the bucket, or at the three if he wants to see that, or else at the canvas. */
-export function aim(r: Evening, s: State): void {
-  const me = juryOf(s), b = s.cast[bucket.id] as BucketState
-  if (!flying(s)) aimCannon(s, TOP, 0)
-  else if (r.wish === 'jury' && !r.seen && me) aimCannon(s, me.at, 2)
-  else if (b.shown) aimCannon(s, [b.x, F + 2, b.z])
-  else aimCannon(s, [CANVAS.x, F + CANVAS.high, CANVAS.z])
+/** The cannon points at the deck: so one gets up there again. */
+export const aim = (s: State): void => aimCannon(s, TOP, 0)
+
+/** With him alone in it, it turns: to the bucket, or to the three if he wants to see that, or else to the canvas. */
+function turns(r: Evening, s: State, me: CannonState): void {
+  const load = me.load!, t = s.tick - load.tick
+  const j = juryOf(s), b = s.cast[bucket.id] as BucketState
+  const to: V3 = r.wish === 'jury' && !r.seen && j ? j.at : b.shown ? [b.x, F + 2, b.z] : [CANVAS.x, F + CANVAS.high, CANVAS.z]
+  Object.assign(load, { to, short: to === j?.at ? 2 : 5 })
+  if (t > 6 && t < 48) me.yaw = wrap(me.yaw + wrap(Math.atan2(-(to[2] - CANNON.z), to[0] - CANNON.x) - me.yaw) * 0.14)
 }
 
 /** From the third evening on the bucket has had enough of waiting: it hops to where he comes down. */
@@ -60,6 +63,7 @@ export function follow(r: Evening, s: State, w: World, key: Input): void {
 export function byCannon(r: Evening, s: State): void {
   const c = s.ride as Car
   const me = s.cast[cannon.id] as CannonState
+  if (me.load?.who === 'him') turns(r, s, me)
   // Stuck in it to its waist, and it trembles.
   if (me.load?.who === 'car' && s.tick - me.load.tick > 12) {
     const f = barrelOf(me), t = s.tick - me.load.tick, u = ease((t - 12) / 12)

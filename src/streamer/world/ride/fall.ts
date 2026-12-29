@@ -42,6 +42,8 @@ const T = {
   /** The coin: seconds it spins, and how it leans when that begins. */
   coin: 0.78,
   begins: 1.12,
+  /** Down a hill it rolls on so many seconds before it leans over. */
+  hill: 1.8,
   /** It comes to him by itself when it is this far away, or this much higher or lower. */
   far: 16,
   apart: 3.5,
@@ -257,7 +259,9 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
     const floor = Math.max(ground?.y ?? -Infinity, water === null ? -Infinity : water - 0.55)
     let down = false
     let up = vy
-    if (at[1] - low <= floor) {
+    // One that was on the ground stays on it downhill too: else it would hop down in little steps and hardly ever lean.
+    const holds = it.v[1] === 0 && at[1] - low - floor < Math.abs(a.v) * DT * 0.7
+    if (at[1] - low <= floor || holds) {
       down = true
       at = [at[0], floor + low, at[2]]
       up = vy < -4 ? -vy * 0.32 : 0
@@ -270,7 +274,7 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
     a.turn += (a.v / r.radius) * DT
     if (down) {
       const slope = ground ? -(ground.n[0] * ahead[0] + ground.n[2] * ahead[2]) / ground.n[1] : 0
-      const hill = slope * a.v < 0 && Math.abs(slope) > 0.07 && s.tick - f.tick < 3 / DT
+      const hill = slope * a.v < 0 && Math.abs(slope) > 0.07 && s.tick - f.tick < T.hill / DT
       a.v -= slope * 9 * DT + Math.sign(a.v) * Math.min(Math.abs(a.v), 2.2 * DT)
       // It leans over in a bend of its own, later when it runs downhill.
       const way = Math.sign(a.lean) || 1
@@ -332,8 +336,8 @@ function comes(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): vo
   let to: V3 = him
   for (let k = 0; k < 8 && to === him; k++) {
     const a = f.from.yaw - Math.PI / 2 + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 4
-    const spot: V3 = [him[0] + Math.cos(a) * 2, him[1], him[2] - Math.sin(a) * 2]
-    if (walks(w, near, him, spot, T.middle)) to = spot
+    // As high as the ground is there: on a slope that is not where he is.
+    to = walks(w, near, him, [him[0] + Math.cos(a) * 2, him[1], him[2] - Math.sin(a) * 2], T.middle) ?? him
   }
   // Under a roof it comes from there.
   f.thing = { ...f.thing, at: before(w, [to[0], to[1] + r.radius, to[2]], [to[0], to[1] + 9, to[2]]), v: [0, -6, 0] }
