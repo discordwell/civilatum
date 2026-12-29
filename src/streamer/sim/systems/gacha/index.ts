@@ -5,15 +5,17 @@ import { bigWinOf, earnsShow, isBig, showOn } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
 import { computerOff } from '../happening/off'
 import { NEAR_MISS, SLOT_TABLE, autoDue, createMachine, dropRate, land, spin } from '../../../gacha/engine'
-import type { GachaDrop } from '../../../gacha/types'
+import type { GachaDrop, Side } from '../../../gacha/types'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, feedAudience, openMoment, stakeHeat } from '../audience'
 import { light } from '../lights'
 import { canAfford, charge, earn, isBroke } from '../money'
+import { calledRate, callOpen, claudeWaits, judge, newDuel, noteCall, openShop, shut, teach } from './duel'
 import { GACHA } from './tuning'
 
 export { GACHA }
+export { DUEL, callOpen, shut } from './duel'
 
 /** The bets the player may pick now, low to high. */
 export const betsOpen = (s: GameState): number[] => GACHA.bets.slice(0, s.gacha.open)
@@ -76,13 +78,18 @@ function thrift(s: GameState): void {
   g.own = bet < own ? own : null
 }
 
-/** Charge and drop `count` balls at the bet. False when refused: the money cannot cover it or the chute is full. */
-function drop(s: GameState, count: number): boolean {
+/**
+ * Charge and drop `count` balls at the bet, or one the player calls. False when refused: the money cannot cover it, the
+ * chute is full, or the shop is shut.
+ */
+function drop(s: GameState, count: number, call?: Side): boolean {
   const g = s.gacha
-  if (!canAfford(s, g.bet * count, 'gacha')) return false
-  const got = spin(g.machine, g.bet, count, s.clock.sec)
+  if (shut(s) || !canAfford(s, g.bet * count, 'gacha')) return false
+  const got = spin(g.machine, g.bet, count, s.clock.sec, call)
   if (!got) return false
   charge(s, got.cost, 'gacha')
+  if (call) noteCall(s)
+  teach(s)
   return true
 }
 
@@ -122,6 +129,7 @@ function landBalls(s: GameState): void {
     if (win && seen && win.amount > (s.gacha.best?.amount ?? 0)) s.gacha.best = win
     if (win) bigWin(s, win, seen)
     if (big && s.audience.share.gacha > 0) emit(s, { type: 'gacha/bigBall', lost: Math.max(0, d.bet - d.payout) })
+    judge(s, d)
   }
 }
 
@@ -142,7 +150,7 @@ function noteBroke(s: GameState): void {
 function feed(s: GameState): void {
   const g = s.gacha
   const live = s.clock.phase === 'live'
-  const rate = live ? Math.max(dropRate(g.machine, s.clock.sec).perSec, bigWinOn(s) ? GACHA.bigWinRate : 0) : 0
+  const rate = live ? Math.max(dropRate(g.machine, s.clock.sec).perSec, bigWinOn(s) ? GACHA.bigWinRate : 0, calledRate(s)) : 0
   feedAudience(s, { gacha: { rate, bet: Math.max(0, GACHA.bets.indexOf(g.bet)), auto: live && autoPlaying(s) } })
 }
 
@@ -162,10 +170,12 @@ export const gachaSystem: System = {
       best: null,
       most: 0,
       broke: false,
+      duel: newDuel(),
     }
   },
   // Off stream the machine is still: the audience reads it as no drops, not the spine's free ball a second.
   onDayStart(s) {
+    openShop(s)
     openBets(s)
     feed(s)
   },
@@ -177,6 +187,7 @@ export const gachaSystem: System = {
     s.gacha.handAt = null
     s.gacha.bigWin = null
     s.gacha.best = null
+    Object.assign(s.gacha.duel, { calledAt: null, closedAt: null })
     openBets(s)
   },
   tick(s) {
@@ -184,7 +195,7 @@ export const gachaSystem: System = {
     const now = s.clock.sec
     openBets(s)
     // A ball by hand resets the chute's clock, so Claude fills only the seconds the player leaves empty.
-    if (hasLever(s) && autoDue(g.machine, GACHA.autoRate, now)) {
+    if (hasLever(s) && !claudeWaits(s) && autoDue(g.machine, GACHA.autoRate, now)) {
       thrift(s)
       if (autoSpins(s)) drop(s, 1)
     }
@@ -198,6 +209,11 @@ export const gachaSystem: System = {
       case 'gacha/spin':
         if (s.clock.phase !== 'live' || s.clock.paused || computerOff(s)) return true
         if (drop(s, a.count)) g.handAt = s.clock.sec
+        noteBroke(s)
+        return true
+      case 'gacha/call':
+        if (s.clock.phase !== 'live' || s.clock.paused || computerOff(s) || !callOpen(s)) return true
+        if (drop(s, 1, a.side)) g.handAt = s.clock.sec
         noteBroke(s)
         return true
       case 'gacha/bet':

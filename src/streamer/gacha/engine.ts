@@ -1,9 +1,9 @@
 // Gacha Gamblor's machine: pure and seeded, with no DOM and no timers. A spin decides every ball's slot, payout and
 // fall the moment the money is spent, so the simulation charges the bet and knows the result at once; the view only
 // replays the fall. Functions change the machine in place, as the simulation's systems change their state.
-import { FALL_SEC } from './board'
+import { FALL_SEC, sideOf } from './board'
 import { out, step } from './dice'
-import type { DropRate, GachaDrop, GachaMachine, GachaSpin, Slot } from './types'
+import type { DropRate, GachaDrop, GachaMachine, GachaSpin, Side, Slot, Tell } from './types'
 
 export interface SlotRow {
   chance: number
@@ -39,6 +39,12 @@ export const RATE_TAU_SEC = 4
 /** Under this many drops a second the machine is idle. */
 export const IDLE_RATE = 0.1
 
+/**
+ * How often he shows his teeth, and how often his face is right: what his eyes say, or with his teeth out the opposite of
+ * it. Six in seven: whoever reads him perfectly is still wrong now and then, and a long run stays an event.
+ */
+export const TELL = { teeth: 1 / 3, right: 6 / 7 }
+
 const ORDER: Slot[] = ['common', 'rare', 'epic', 'legendary', 'jackpot']
 const TICKETS = ORDER.map((s) => Math.round(SLOT_TABLE[s].chance * DECK))
 const NEAR_MISSES = Math.round(NEAR_MISS.share * TICKETS[0]!)
@@ -66,7 +72,7 @@ function ticket(i: number, key: number): number {
   return x
 }
 
-function deal(m: GachaMachine): { slot: Slot; nearMiss: boolean } {
+function draw(m: GachaMachine): { slot: Slot; nearMiss: boolean } {
   if (m.deck.drawn >= DECK) m.deck = { key: roll(m), drawn: 0 }
   const t = ticket(m.deck.drawn++, m.deck.key)
   let edge = 0
@@ -77,23 +83,53 @@ function deal(m: GachaMachine): { slot: Slot; nearMiss: boolean } {
   throw new Error(`the slot table deals ${edge} tickets, not ${DECK}`)
 }
 
+const chance = (m: GachaMachine, p: number): boolean => roll(m) / 4294967296 < p
+
+/** He gets to know the next ball: which side it goes to, and what he does with his face. `plain`: he cannot lie yet, or `teeth` has to. */
+export function deal(m: GachaMachine, as?: 'plain' | 'lies'): Tell {
+  const side: Side = chance(m, 0.5) ? 1 : -1
+  const teeth = as ? as === 'lies' : chance(m, TELL.teeth)
+  const right = as !== undefined || chance(m, TELL.right)
+  return { side, teeth, looks: (teeth === right ? -side : side) as Side }
+}
+
+/** What his face says, for whoever can read it. */
+export const reads = (t: Tell): Side => (t.teeth ? -t.looks : t.looks) as Side
+
+/** A fall into this slot on that side of the board. */
+function fallFor(m: GachaMachine, slot: Slot, nearMiss: boolean, side: Side): number {
+  let pathId = roll(m)
+  while (slot !== 'jackpot' && sideOf({ pathId, slot, nearMiss }) !== side) pathId = roll(m)
+  return pathId
+}
+
 export function createMachine(seed: number): GachaMachine {
-  const m: GachaMachine = { dice: seed | 0, deck: { key: 0, drawn: 0 }, nextId: 1, lastRelease: null, rate: { v: 0, at: null }, balls: [] }
+  const m: GachaMachine = {
+    dice: seed | 0,
+    deck: { key: 0, drawn: 0 },
+    nextId: 1,
+    lastRelease: null,
+    rate: { v: 0, at: null },
+    tell: { side: 1, looks: 1, teeth: false },
+    balls: [],
+  }
   m.deck.key = roll(m)
+  m.tell = deal(m, 'plain')
   return m
 }
 
 /**
  * Spend `count` bets of `bet` dollars. Each ball's slot, payout and fall are decided here, and it leaves the chute
- * GAP_SEC after the one before. Null when the chute is too full; nothing is decided or owed then. Whether the
+ * GAP_SEC after the one before. It goes to the side he knew it would, and `call` is the side the player said. Null when the chute is too full; nothing is decided or owed then. Whether the
  * player has the money is the caller's question, asked first.
  */
-export function spin(m: GachaMachine, bet: number, count: number, now: number): GachaSpin | null {
+export function spin(m: GachaMachine, bet: number, count: number, now: number, call?: Side): GachaSpin | null {
   const first = m.lastRelease === null ? now : Math.max(now, m.lastRelease + GAP_SEC)
   if (first + (count - 1) * GAP_SEC > now + MAX_WAIT_SEC + 1e-9) return null
   const drops: GachaDrop[] = []
   for (let i = 0; i < count; i++) {
-    const { slot, nearMiss } = deal(m)
+    const { slot, nearMiss } = draw(m)
+    const { tell } = m
     const releaseAt = first + i * GAP_SEC
     const drop: GachaDrop = {
       id: m.nextId++,
@@ -101,10 +137,12 @@ export function spin(m: GachaMachine, bet: number, count: number, now: number): 
       slot,
       payout: Math.round(bet * SLOT_TABLE[slot].pays * 100) / 100,
       nearMiss,
-      pathId: roll(m),
+      pathId: fallFor(m, slot, nearMiss, tell.side),
       releaseAt,
       landsAt: releaseAt + FALL_SEC,
+      ...(call && { call: { side: call, tell } }),
     }
+    m.tell = deal(m)
     drops.push(drop)
     m.balls.push(drop)
     m.lastRelease = releaseAt

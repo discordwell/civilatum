@@ -3,16 +3,20 @@
 //
 // URL: seed=<n> (default 1), size=<w>x<h> or fill (default 520x620), auto=off|on|none (default off: owned, off),
 // money=<dollars> (default 20000), bet=<dollars> (default 100), mute=1, win=legendary|jackpot (a big win a second after
-// loading), at=<sec> (with win: that second of it, held still). Keys while the board has focus: Space spins, X spins
-// ×10, A switches auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot and `spin(count)`.
+// loading), at=<sec> (with win: that second of it, held still), run=<n> (so many called right in a row), closed=<n> (how
+// often he has been closed). Keys while the board has focus: ← and → call a ball, Space spins, X spins ×10, A switches
+// auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot and `spin(count)`.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAudio } from './audio'
 import { BIG_WIN_SEC, bigWinOf, earnsShow, isBig, showOn } from './bigwin'
 import type { BigSlot, BigWin } from './bigwin'
+import { CLOSING } from './duel/closing'
+import { guiseOf } from './duel/dress'
 import { autoDue, createMachine, dropRate, land, rig, spin } from './engine'
 import { SLOT_LOOK } from './draw'
 import { GachaView } from './GachaView'
-import type { DropRate, GachaDrop, Slot, SpinCount } from './types'
+import { sideOf } from './board'
+import type { DropRate, GachaDrop, Side, Slot, SpinCount } from './types'
 import './part.css'
 
 /** economy.md's bet ladder. */
@@ -29,6 +33,8 @@ interface Params {
   mute: boolean
   win: BigSlot | null
   at: number | null
+  run: number
+  closed: number
 }
 
 function readParams(search: string): Params {
@@ -49,6 +55,8 @@ function readParams(search: string): Params {
     bet: BETS.includes(bet) ? bet : 100,
     mute: q.get('mute') === '1',
     win: q.get('win') === 'jackpot' ? 'jackpot' : q.get('win') === 'legendary' ? 'legendary' : null,
+    run: num('run', 0),
+    closed: num('closed', 0),
     at: q.has('at') ? Math.max(0, Math.min(BIG_WIN_SEC - 0.01, num('at', 0))) : null,
   }
 }
@@ -95,10 +103,12 @@ export default function GachaPart() {
   const [, redraw] = useState(0)
 
   /** The parent's half of a spin: check the money, spin the engine, charge the bet. */
-  const trySpin = (count: SpinCount): boolean => {
+  const duel = useRef<{ run: number; closed: number; closedAt: number | null }>({ run: q.run, closed: q.closed, closedAt: null })
+  const shut = () => duel.current.closedAt !== null && clock() - duel.current.closedAt < CLOSING.open
+  const trySpin = (count: SpinCount, side?: Side): boolean => {
     const cost = betRef.current * count
-    if (wallet.current < cost) return false
-    const got = spin(machine.current, betRef.current, count, clock())
+    if (wallet.current < cost || shut()) return false
+    const got = spin(machine.current, betRef.current, count, clock(), side)
     if (!got) return false
     wallet.current -= got.cost
     tally.current.spent += got.cost
@@ -127,6 +137,11 @@ export default function GachaPart() {
           t.landed++
           t.last = d.slot
           if (d.slot === 'jackpot') t.jackpots++
+          if (d.call) {
+            const k = duel.current
+            k.run = d.slot === 'jackpot' || sideOf(d) === d.call.side ? k.run + 1 : 0
+            if (k.run >= 10) duel.current = { run: 0, closed: k.closed + 1, closedAt: now }
+          }
           if (isBig(d.slot) && earnsShow(bigWinRef.current, d.slot, now)) setBigWin(bigWinOf(d, d.slot, now))
           if (t.best === null || RANK.indexOf(d.slot) > RANK.indexOf(t.best)) t.best = d.slot
         }
@@ -182,6 +197,16 @@ export default function GachaPart() {
           bets={BETS}
           onBet={setBet}
           onSpin={(count) => trySpin(count)}
+          onCall={(side) => trySpin(1, side)}
+          duel={{
+            tell: machine.current.tell,
+            ball: machine.current.nextId,
+            run: duel.current.run,
+            guise: guiseOf(duel.current.closed),
+            closedAt: duel.current.closedAt,
+            open: !shut() && !drops.some((d) => d.call),
+          }}
+          arrows
           money={wallet.current}
           auto={auto}
           onAuto={setAuto}

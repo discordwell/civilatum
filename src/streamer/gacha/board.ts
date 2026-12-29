@@ -1,7 +1,7 @@
 // The board and each ball's fall, in board units: x in peg gaps from the middle, y in rows from the first row of pegs.
 // Pure. The engine uses it to promise which bin a ball lands in; the view uses it to draw that same fall at any size.
 import { floats } from './dice'
-import type { GachaDrop, Slot } from './types'
+import type { GachaDrop, Side, Slot } from './types'
 
 export const ROWS = 8
 /** Seconds from the chute to the bin. The parent pays out at release + FALL_SEC, so the money lands with the ball. */
@@ -117,6 +117,9 @@ export function ballPath({ pathId, slot, nearMiss }: Pick<GachaDrop, 'pathId' | 
   }
   return { bin, keys }
 }
+
+/** The side of the board a ball ends on, 0 for the Jackpot in the middle. */
+export const sideOf = (d: Pick<GachaDrop, 'pathId' | 'slot' | 'nearMiss'>): Side | 0 => Math.sign(ballPath(d).bin - MIDDLE) as Side | 0
 
 export interface BallPoint {
   x: number

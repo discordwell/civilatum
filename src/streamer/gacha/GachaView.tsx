@@ -7,19 +7,24 @@ import type { Out } from '../../ui/audio/synth'
 import { BigWinShow } from './BigWinShow'
 import { BIG_WIN_SEC, isBig } from './bigwin'
 import type { BigWin } from './bigwin'
-import { BINS, FALL_SEC, JACKPOT_HALF, Y_FLOOR, ballAt, ballPath } from './board'
+import { BINS, FALL_SEC, JACKPOT_HALF, Y_FLOOR, ballAt, ballPath, sideOf } from './board'
 import type { BallPath } from './board'
 import {
   BALL_COLORS, SLOT_LOOK, ballSprite, ballY, falling, geometry, glowColumn, makeProps, paintCoins, paintCups, paintLastPegs, paintPops, paintSign,
   paintSparks, paintStatic, pegSpots, popLife, px, py, signBox, spit, tileRect,
 } from './draw'
 import type { Coin, Geo, Hit, PegSpot, Pop, Props, Spark } from './draw'
-import { drawHost, knockBy, landed, newHost, spat, stepHost } from './host'
+import { CLOSING, paintClosing } from './duel/closing'
+import { paintHalves, paintRow } from './duel/glass'
+import { answer, newDuelScene, stepDuel, takeCall } from './duel/scene'
+import type { DuelNow, DuelScene } from './duel/scene'
+import { reads } from './engine'
+import { answered, drawHost, knockBy, landed, newHost, spat, stepHost } from './host'
 import type { Host, Watched } from './host'
 import { HIRE_SEC, SHELF, TRIED, hiring, paintLever, paintSpot } from './lever'
 import type { Hand } from './lever'
 import * as sfx from './sound'
-import type { GachaDrop, Slot, SpinCount } from './types'
+import type { GachaDrop, Side, Slot, SpinCount } from './types'
 import '@fontsource-variable/archivo/wdth.css'
 import '@fontsource-variable/archivo/wdth-italic.css'
 import './GachaView.css'
@@ -42,6 +47,12 @@ export interface GachaViewProps {
   nextBet?: { bet: number; needs: string }
   /** The player asks to spin. Return false when refused (no money, chute full): the button buzzes. */
   onSpin: (count: SpinCount) => boolean | void
+  /** Left or right (duel/): what he knows of the next ball, and how it stands between him and the player. Without it nobody calls. */
+  duel?: DuelNow
+  /** The player says where the next ball goes, and it drops. Return false when refused. */
+  onCall?: (side: Side) => boolean | void
+  /** The two arrows stand beside his face. */
+  arrows?: boolean
   /** Something stuck over the word on the Spin button. */
   label?: ReactNode
   /** Money in hand, when the parent wants the buttons to show what can't be paid. */
@@ -54,7 +65,7 @@ export interface GachaViewProps {
   /** The money auto-spin needs before it drops (a floor of its own, or the bet); the bet when left out. */
   autoNeeds?: number
   /**
-   * A press on the board drops a ball. Default true. The desk passes its focus: a click that only brings the window
+   * A press on a half of the board calls it and drops a ball. Default true. The desk passes its focus: a click that only brings the window
    * forward never spends (SPEC 10).
    */
   boardSpins?: boolean
@@ -146,10 +157,14 @@ interface Scene {
   perf: number
   /** Real seconds when the board last held a ball. */
   busyAt: number
+  duel: DuelScene
+  /** Which of the closing's sounds have been played, by the second they are for. */
+  rang: number
+  beat: number
 }
 
 function newScene(): Scene {
-  return { geo: null, layer: null, sprites: [], props: null, pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], coins: [], pops: [], host: null, hiredAt: -Infinity, tune: false, knocked: 0, t: NaN, perf: 0, busyAt: 0 }
+  return { geo: null, layer: null, sprites: [], props: null, pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], coins: [], pops: [], host: null, hiredAt: -Infinity, tune: false, knocked: 0, t: NaN, perf: 0, busyAt: 0, duel: newDuelScene(), rang: 99, beat: 0 }
 }
 
 /** Your face stands beside the machine, and bored it leans over by this much of its width, right where the last button is. */
@@ -165,6 +180,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const spinRef = useRef<HTMLButtonElement>(null)
   const tenRef = useRef<HTMLButtonElement>(null)
+  const arrowRefs = { [-1]: useRef<HTMLElement>(null), [1]: useRef<HTMLElement>(null) }
   const propsRef = useRef(props)
   propsRef.current = props
   const sceneRef = useRef<Scene>(newScene())
@@ -290,6 +306,15 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       const { force, coins, sum } = DOWN[d.slot]
       scene.binHit[lv.path.bin] = { at: now, force }
       if (scene.host) landed(scene.host, d.slot, now)
+      if (d.call) {
+        const middle = d.slot === 'jackpot'
+        const right = middle || sideOf(d) === d.call.side
+        const was = answer(scene.duel, { side: d.call.side, right, middle }, now)
+        if (scene.host) answered(scene.host, { right, read: reads(d.call.tell) === d.call.side, run: scene.duel.row.n }, now)
+        if (scene.host?.feel === 'wipe') scene.duel.dress.wipedAt = now
+        sound((o, t) => (right ? sfx.right(o, t, was + 1) : sfx.wrong(o, t, was)))
+        if (!still && (right ? was + 1 >= 3 : was >= 3)) shake(right ? 2 + 0.4 * was : 5, right ? 200 : 380)
+      }
       if (!show) scene.coins.push(...spit(g, lv.path.bin, still ? Math.ceil(coins / 3) : coins, now))
       // The sum is as large as it is worth: by what the cup pays, and a little by the bet.
       const popSize = Math.max(13, sum * Math.max(0.85, Math.min(1.3, g.ux / 42)) * (0.86 + 0.07 * Math.log10(Math.max(1, d.bet / 5))))
@@ -413,6 +438,25 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       }
       if (scene.live.size > 0) scene.busyAt = real
       const nowIdle = scene.live.size === 0 && real - scene.busyAt > INVITE_AFTER
+      const duel = p.duel ?? NOBODY
+      const shutFor = duel.closedAt === null ? Infinity : now - duel.closedAt
+      const claudePulls = handRef.current === 'pulls' && now >= scene.hiredAt + HIRE_SEC
+      const heard = stepDuel(scene.duel, duel, {
+        now,
+        dt,
+        busy: scene.live.size > 0 || p.drops.length > 0,
+        movedTill: host.then ? host.until + 0.95 : host.until,
+        pullsAt: claudePulls ? host.spatAt + 1 : null,
+        away: p.show !== null && p.show !== undefined || shutFor < CLOSING.open,
+      })
+      for (const what of heard) sound((o, at) => sfx[what](o, at))
+      // His heart, at seven and more.
+      const beat = Math.floor((now * (60 + 8 * scene.duel.row.n)) / 60)
+      if (beat !== scene.beat && scene.duel.row.n >= 7 && scene.duel.waitsFrom !== null) sound((o, at) => sfx.heart(o, at))
+      scene.beat = beat
+      for (const [at, ring] of CLOSING_SOUNDS) if (shutFor >= at && scene.rang < at && shutFor - at < 0.3) sound(ring)
+      if (!still && shutFor >= CLOSING.hit && scene.rang < CLOSING.hit) shake(11, 520)
+      scene.rang = shutFor
       if (nowIdle !== wasIdle) {
         wasIdle = nowIdle
         setIdle(nowIdle)
@@ -428,7 +472,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       if (!g || !scene.layer) return
       // He is up there in the big win while it plays.
       const away = p.show ? Math.min(1, (now - p.show.at) / 0.3) * (1 - Math.max(0, (now - p.show.at - 14.4) / 0.5)) : 0
-      draw(ctx, g, scene, host, now, real, { invite: nowIdle && !still, still, hand: now < scene.hiredAt ? 'none' : handRef.current, away: Math.max(0, Math.min(1, away)) })
+      draw(ctx, g, scene, host, now, real, {
+        shutFor, invite: nowIdle && !still && scene.duel.row.n === 0, still, hand: now < scene.hiredAt ? 'none' : handRef.current, away: Math.max(0, Math.min(1, away)) })
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
@@ -449,6 +494,25 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       if (!reducedMotion()) btn?.animate([0, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 300 })
       const short = wallet !== undefined && wallet < bet * count
       setRefusal({ id: Date.now(), count, text: short ? `Need ${money(bet * count)}` : 'Chute full' })
+    }
+  }
+
+  /** Left or right. Refused in silence while the last one is on its way: whoever hammers a key is not told off for it. */
+  const call = (side: Side) => {
+    const p = propsRef.current
+    const o = p.audio?.ctx.state === 'closed' ? null : p.audio
+    if (o?.ctx.state === 'suspended') void (o.ctx as AudioContext).resume?.()
+    arrowRefs[side].current?.animate([{ transform: 'translateY(4px) scale(0.94)' }, { transform: 'none' }], { duration: 170, easing: 'ease-out' })
+    const scene = sceneRef.current
+    if (!p.duel || !p.onCall) return ask(1)
+    if (p.duel.open && p.onCall(side) !== false) {
+      takeCall(scene.duel, side, scene.t)
+      if (o) sfx.called(o, o.ctx.currentTime + 0.003, side)
+      setRefusal(null)
+    } else if (p.duel.open) {
+      if (o) sfx.deny(o, o.ctx.currentTime + 0.003)
+      const short = wallet !== undefined && wallet < bet
+      setRefusal({ id: Date.now(), count: 1, text: short ? `Need ${money(bet)}` : 'Chute full' })
     }
   }
 
@@ -485,14 +549,15 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     },
   })
   /**
-   * Space spins, X spins ×10, A twice buys auto-spin and A then switches it, [ and ] step the bet. The first A only asks, for
+   * ← and → call the next ball. Space spins, X spins ×10, A twice buys auto-spin and A then switches it, [ and ] step the bet. The first A only asks, for
    * whoever meant to type; any other key takes the question back.
    */
   const pressKey = (k: string): boolean => {
     const isA = k === 'a' || k === 'A'
     const buys = isA && props.sale !== undefined
     setBuying(buys && !buying)
-    if (k === ' ') ask(1)
+    if (props.duel && (k === 'ArrowLeft' || k === 'ArrowRight')) call(k === 'ArrowLeft' ? -1 : 1)
+    else if (k === ' ') ask(1)
     else if (k === 'x' || k === 'X') ask(10)
     else if (isA && auto !== undefined) props.onAuto?.(!auto)
     else if (buys) {
@@ -528,17 +593,32 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       data-idle={idle}
       aria-label="Gacha Gamblor"
     >
-      <div className="gg-board" ref={boardRef} {...press(() => armedRef.current && ask(1))}>
+      <div
+        className="gg-board"
+        ref={boardRef}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return
+          e.preventDefault()
+          const { left, width } = e.currentTarget.getBoundingClientRect()
+          if (armedRef.current) call(e.clientX < left + width / 2 ? -1 : 1)
+        }}
+      >
         {logo && (
           <div
             className={`gg-logo${logo.narrow ? ' gg-logo-narrow' : ''}${show ? ' gg-logo-off' : ''}`}
             style={{ fontSize: logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32 }}
           >
-            <b>Gacha</b>
-            <b>Gamblor</b>
+            {SIGN[props.duel?.guise ?? 'himself'].map((word) => <b key={word}>{word}</b>)}
           </div>
         )}
         <canvas ref={canvasRef} aria-hidden="true" />
+        {head &&
+          props.arrows &&
+          ([-1, 1] as const).map((side) => (
+            <kbd key={side} ref={arrowRefs[side]} className="gg-arrow" style={{ left: head.x + side * head.r * 1.36, top: head.y + head.r * 0.98, fontSize: Math.max(15, head.r * 0.3) }}>
+              {side < 0 ? '←' : '→'}
+            </kbd>
+          ))}
         {show && (
           <>
             <BigWinShow key={show.id} win={show} now={sceneNow} cover={null} beyond={props.beyond} from={winBin} audio={props.audio} still={reducedMotion()} onSlam={shakeBoard} />
@@ -618,6 +698,25 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   )
 })
 
+/** Nobody calls the balls here. */
+const NOBODY: DuelNow = { tell: { side: 1, looks: 1, teeth: false }, ball: 0, run: 0, guise: 'himself', closedAt: null, open: false }
+
+/** The sign over him. Under new management somebody has had to letter it again. */
+const SIGN: Record<DuelNow['guise'], readonly [string, string]> = {
+  himself: ['Gacha', 'Gamblor'],
+  moustache: ['Gacha', 'Gomblor'],
+  wig: ['Gacha', 'Gamblora'],
+  bag: ['Somebody', 'Else'],
+}
+
+const CLOSING_SOUNDS: readonly (readonly [number, (o: Out, t: number) => void])[] = [
+  [CLOSING.falls, (o, t) => sfx.shutter(o, t, CLOSING.hit - CLOSING.falls)],
+  ...CLOSING.kicks.map((at) => [at, sfx.thud] as const),
+  [CLOSING.peep[0], (o, t) => sfx.slat(o, t, true)],
+  [CLOSING.peep[1], (o, t) => sfx.slat(o, t, false)],
+  [CLOSING.rises, (o, t) => sfx.reopens(o, t, CLOSING.open - CLOSING.rises)],
+]
+
 /** What a landing does: how hard the cup takes it, the coins it spits, and the size of its sum. */
 const DOWN: Record<Slot, { force: number; coins: number; sum: number }> = {
   common: { force: 0.1, coins: 1, sum: 14 },
@@ -629,6 +728,7 @@ const DOWN: Record<Slot, { force: number; coins: number; sum: number }> = {
 
 /** What Gamblor has to look at. */
 function watched(g: Geo, s: Scene, now: number): Watched {
+  const more = { shown: s.duel.shown, tense: s.duel.row.n >= 3, sweats: s.duel.row.n >= 7 }
   const { x, y, r } = g.face
   const claude = hiring({ now, hiredAt: s.hiredAt })
     ? { x: (g.shelf.x + SHELF.him * g.shelf.k - x) / r, y: (g.shelf.y - 24 * g.shelf.k - y) / r, liked: now > s.hiredAt + TRIED }
@@ -640,8 +740,8 @@ function watched(g: Geo, s: Scene, now: number): Watched {
     const p = ballAt(lv.path, t)
     if (!low || p.y > low.y) low = p
   }
-  if (!low) return { ball: null, near: false, claude }
-  return { claude, ball: { x: (px(g, low.x) - x) / r, y: (ballY(g, low.y) - y) / r }, near: low.y > 6 && Math.abs(low.x) < 0.56 }
+  if (!low) return { ...more, ball: null, near: false, claude }
+  return { ...more, claude, ball: { x: (px(g, low.x) - x) / r, y: (ballY(g, low.y) - y) / r }, near: low.y > 6 && Math.abs(low.x) < 0.56 }
 }
 
 /** One frame: the static board, then what moves on it. */
@@ -652,7 +752,7 @@ function draw(
   host: Host,
   now: number,
   real: number,
-  { invite, still, hand, away }: { invite: boolean; still: boolean; hand: Hand; away: number },
+  { invite, still, hand, away, shutFor }: { invite: boolean; still: boolean; hand: Hand; away: number; shutFor: number },
 ): void {
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.clearRect(0, 0, c.canvas.width, c.canvas.height)
@@ -661,6 +761,9 @@ function draw(
   c.setTransform(g.dpr, 0, 0, g.dpr, left, 0)
   const watch = watched(g, s, now)
   stepHost(host, watch, now)
+  const { duel } = s
+  paintHalves(c, g, duel.called, now)
+  paintRow(c, g, duel.row, now, still)
   paintLastPegs(c, g, s.props!, s.binHit, now)
   paintSign(c, g, now, watch.near, still)
   c.globalCompositeOperation = 'lighter'
@@ -739,7 +842,7 @@ function draw(
   if (!hiring(lever)) paintLever(c, g, lever)
   if (away < 1) {
     c.globalAlpha = 1 - away
-    drawHost(c, host, g.face, now, still)
+    drawHost(c, host, g.face, now, still, duel.dress, duel.shown)
     c.globalAlpha = 1
   }
 
@@ -824,11 +927,17 @@ function draw(
   if (hiring(lever)) {
     // Claude's first day: everything else goes dark but him, and Gamblor, who has to see this.
     paintSpot(c, g, lever)
-    drawHost(c, host, g.face, now, still)
+    drawHost(c, host, g.face, now, still, duel.dress, duel.shown)
     paintLever(c, g, lever)
   }
   paintPops(c, g, s.pops, now)
   s.pops = s.pops.filter((p) => now - p.born < popLife(p))
+  if (shutFor < CLOSING.banner) {
+    c.save()
+    c.translate(-g.beyond.left, 0)
+    paintClosing(c, g.beyond.left + g.w + g.beyond.right, g.h, shutFor, still)
+    c.restore()
+  }
 }
 
 function stamp(c: CanvasRenderingContext2D, g: Geo, sprite: HTMLCanvasElement, x: number, y: number, sx: number, sy: number, alpha: number): void {

@@ -44,6 +44,9 @@ const MOMENT: Record<MomentKind, Answer> = {
   legendary: row(STREAM.legendary, 'bigWin'),
   jackpot: row(STREAM.jackpot, 'jackpot'),
   'near miss': row(STREAM.gachaNearMiss, 'nearMiss'),
+  called: row(['LEFT', 'RIGHT']),
+  calledWrong: row(['NOOO']),
+  closed: row(['HE CLOSED IT']),
   broke: (_, m) => row(m.source === 'gacha' ? STREAM.broke : AGENT.outOfMoney),
   // Deadwatch
   headshot: row(STREAM.deadwatchHeadshot),

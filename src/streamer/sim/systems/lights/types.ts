@@ -6,10 +6,10 @@
 export type Feeling = 'happy' | 'angry'
 
 /**
- * What turned them on: the lesson on day 1, or one of the games' own big moments ('finish': a build of his, for the first
- * time; 'launch': his game is out).
+ * What turned them on: the lesson on day 1, or one of the games' own big moments ('closed': Gamblor shuts his shop; 'finish': a
+ * build of his, for the first time; 'launch': his game is out).
  */
-export type Cue = 'lesson' | 'bigWin' | 'victory' | 'defeat' | 'crash' | 'oneshot' | 'finish' | 'launch'
+export type Cue = 'lesson' | 'bigWin' | 'closed' | 'victory' | 'defeat' | 'crash' | 'oneshot' | 'finish' | 'launch'
 
 export interface Light {
   feeling: Feeling
