@@ -21,8 +21,8 @@
 .trash-isle { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; background: #339edb center / 100% 100% }
 .trash-win .trash-item { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.3em 0.4em; transform: translate(-50%, -34%); background: none; border: 0; border-radius: 8px; white-space: nowrap }
 .trash-item > span { padding: 0.15em 0.5em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px; font-size: 0.86em }
-/* It lies so far down that its hats would hang out of the window. */
-.trash-win .trash-item[data-place=plate] { transform: translate(-50%, -54%) }
+/* It lies so far down that its hats would hang out of the window; and he begins right below its middle, where he would stand on its name. */
+.trash-win .trash-item[data-place=plate] { transform: translate(-50%, -84%) }
 .trash-win .trash-item[data-open]:hover { background: rgb(255 255 255 / 0.3) }
 .trash-win .trash-item[data-picked] { background: rgb(35 116 222 / 0.35) }
 .trash-item[data-picked] > span { background: #2374de; color: #fff }

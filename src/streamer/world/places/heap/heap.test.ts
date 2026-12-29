@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { unit } from '../../../deadwatch/ending/mesh'
+import { FLOATS, Sink, unit } from '../../../deadwatch/ending/mesh'
 import { buildNow } from '../../land/build'
+import { lens } from '../../land/lens'
 import { MAPS } from '../../maps'
 import { create, eyeOf, step } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, V3 } from '../../types'
 import { climbOf, TOP } from './gate'
+import type { Sheets } from './sheets'
 
 // Two ways over the mountain on which everybody else counts: the game (its goal is the button), the autopilot, and whoever has
 // only one finger.
@@ -63,5 +65,24 @@ describe('the Heap', () => {
         expect(hy - heightAt(w.land, hx, hz), `from ${x}, ${z}, seed ${seed}, tick ${s.tick}`).toBeGreaterThan(-0.05)
       }
     }
+  })
+
+  // Regression (2026-12-29): the paper is drawn from farther off than it is awake. One lay open for ever behind whoever rode on, and after a minute its ball grew over the whole sky.
+  // For everything else that is drawn asleep: land/asleep.check.ts.
+  it('crumples its paper up again behind whoever has ridden away', () => {
+    const paper = w.actors.find((a) => a.id === 'heap.sheets')!
+    const s = create(w, { seed: 3, ride: 'wheel' })
+    s.ride.at = [0, 40, 0]
+    step(w, s, {})
+    const me = s.cast[paper.id] as Sheets
+    me.open = me.open.map(() => s.tick)
+    const far = (tick: number): number => {
+      const sink = new Sink()
+      paper.draw(me, sink, { ...s, tick }, lens({ at: [60, 60, 0], aim: [0, 40, 0], up: [0, 1, 0], wide: 0.9 }, 1054, 593))
+      let most = 0
+      for (let i = 0; i < sink.n; i += FLOATS) most = Math.max(most, Math.hypot(sink.data[i]!, sink.data[i + 2]!))
+      return most
+    }
+    expect(far(s.tick + 60 * 60 * 10)).toBeLessThan(far(s.tick + 60) + 5)
   })
 })

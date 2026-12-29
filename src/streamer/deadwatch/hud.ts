@@ -243,7 +243,8 @@ export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud
     card,
     behind: s.phase === 'play' ? behindOf(s) : null,
     keys: keysOf(s, m, h),
-    ask: h.scripted || h.focused || h.held ? null : 'Click to play',
+    // They come whether his hands are on it or not: only between waves does it wait for him.
+    ask: h.scripted || h.focused || h.held ? null : s.phase === 'play' ? 'Click to shoot back' : 'Click to play',
     note: h.scripted || !h.focused || h.held ? null : noteOf(m, h),
     cover: h.cover,
   }

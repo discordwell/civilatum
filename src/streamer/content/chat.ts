@@ -1065,12 +1065,20 @@ export const UNSEEN_CHAT: Readonly<Record<'happy' | 'angry', readonly string[]>>
     'HUH', '???', 'MONKA', 'WHAT HAPPENED', 'what did he see', 'what is he looking at', 'SHOW US',
     'something broke didnt it', 'the room is red', 'why is everything red', 'which screen is he looking at',
     'his eyes went left', 'he saw something', 'its the code isnt it', 'put it on stream coward', 'did we get hacked',
-    'who died', 'nobody died its just red',
+    'who died', 'nobody died its just red', 'is it a bill', 'its a bill', 'he read an email', 'did we do something',
+    'we didnt do anything', 'i didnt do anything', 'thats how i look at my code', 'somebody check on his chair',
+    'his mom came in', 'thats the thumbnail face', 'breathe', 'blame the cat', 'he doesnt have a cat', 'get him a cat',
+    'is this about the ball', 'turn the monitor around', 'he is mad at a rectangle', 'whatever it was i also hate it',
+    'he checked the price of something', 'the light is red and so is he', 'WHO DID THIS', 'it was me sorry',
   ],
   happy: [
     'HUH', '???', 'OOOO', 'WHAT HAPPENED', 'what is he looking at', 'SHOW US', 'did he win something',
     'why is it green', 'is it his birthday', 'which screen is it', 'put it on stream', 'he saw something good',
-    'its the code isnt it', 'tell us', 'share with the class', 'good news??',
+    'its the code isnt it', 'tell us', 'share with the class', 'good news??', 'he never smiled at us like that',
+    'im jealous of a window', 'is it food', 'its food isnt it', 'somebody sent him a dog', 'show us the dog',
+    'there is no dog', 'then why is he SMILING', 'turn the monitor around', 'his cheeks must hurt', 'tax refund',
+    'he found the good snacks', 'we are watching a man watch something', 'mods is he ok', 'he gets paid for this face',
+    'did the food get here', 'he smiled at his own code', 'nobody smiles at code', 'W whatever it is', 'happy for him i guess',
   ],
 }
 

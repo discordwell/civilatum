@@ -1,5 +1,6 @@
 import { switchSound } from '../../../roll/sound'
 import { arriving, nowhere, type Seen } from '../../isle/arrive'
+import { typeInside } from '../../isle/machine'
 import { fallIn } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
@@ -50,7 +51,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0, paint: painting.unpainted(), odd: odd() }
 }
 
-export const input = (r: Rules, s: State, w: World, i: Input): Input => before(r.odd, s, halts(s, w) ?? i)
+export const input = (r: Rules, s: State, w: World, i: Input): Input => (s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
 function halts(s: State, w: World): Input | null {
   if (s.fall || s.held || !justThere(w, s, HALT)) return null
@@ -94,11 +95,11 @@ export const FLAG = { x: -28, z: -10 } as const
 const near = (s: State, p: { x: number; z: number }): boolean => s.ride.at[1] > 38 && s.ride.at[1] < 60 && Math.hypot(s.ride.at[0] - p.x, s.ride.at[2] - p.z) < 3
 
 export function key(r: Rules, k: string, s: State, w: World): void {
-  if (s.inside) return
+  if (typeInside(s, k)) return
   if (r.open) opening.key(r.open, k, s)
   if (k === 'p' || k === 'P') return r.pause ? resume(r, s) : pause(r)
   if (!r.pause) return
-  if (k === 'Enter' || k === PRESS.resume) return resume(r, s)
+  if (k === 'Enter' || k === 'Escape' || k === PRESS.resume) return resume(r, s)
   if (k === PRESS.sound) return switchSound()
   if (k === PRESS.empty) return empty(r.pause, s)
   if (!k.startsWith(PRESS.go)) return
@@ -110,6 +111,9 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   const spot = w.spots[`${place.id}.land`]?.at ?? [place.x, heightAt(w.land, place.x, place.z) || 0, place.z]
   fallIn(s, spot[0], spot[2])
 }
+
+/** Esc shuts the window called Trash, unless that is broken: then it is the way out of the game, as always. */
+export const esc = (r: Rules): boolean => r.pause !== null && !r.odd.stuck
 
 const pause = (r: Rules): void => void (r.pause = { windows: 1, sure: 0 })
 function resume(r: Rules, s: State): void {

@@ -6,10 +6,11 @@ import { buildTo, playtestInput } from '../sim/systems/build'
 import type { GameState } from '../sim/types'
 import { buildNow } from '../world'
 import { create, say, step as tick } from '../world/ride'
+import type { Actor } from '../world/types'
 import { BUILDS, ENGINE, buildOfTier } from './ladder'
 import { botPlaytest, botWantsReport, playtestReport, reportBug, wordsReport } from './playtest'
 import type { PlaytestInput, WorldTest } from './types'
-import { botWorld, createWorldTest, goesOn, isWorldTest, packed, stepWorldTest, type Loaded } from './worldGame'
+import { botWorld, createWorldTest, packed, savedTest, stepWorldTest, takeUp, type Loaded } from './worldGame'
 import { cones } from './worldGame.testkit'
 
 const cfg = BUILDS.coneRally
@@ -30,6 +31,14 @@ function playOn(s: WorldTest, sec = Infinity, notices = false): WorldTest {
     stepWorldTest(s, g, botWorld(s, g), true)
   }
   return s
+}
+
+/** Saved, and there again after a reload. */
+function reloaded(s: WorldTest, o: Partial<PlaytestInput> = {}, now = g): WorldTest {
+  const input = { tier: 3, seed: 5, bugs: [], ...o } as PlaytestInput
+  const back = savedTest(JSON.parse(JSON.stringify(packed(s))), cfg, input)
+  if (!back) throw new Error('not known again')
+  return takeUp(back, cfg, input, now)
 }
 
 /** The stream, with his Cone Rally built and on it, and a playtest of it running. */
@@ -86,12 +95,37 @@ it('nobody who plays is out of time, however long, and what is saved of it stays
 
 it('a saved playtest goes on after a reload as it would have', () => {
   const s = playOn(begin({ level: 2, hats: ['cone'] }), 6)
-  const back: unknown = JSON.parse(JSON.stringify(packed(s)))
-  if (!isWorldTest(back, cfg, { tier: 3, seed: 5, bugs: [] })) throw new Error('not known again')
-  expect(goesOn(back, g)).toBe(true)
+  const back = reloaded(s, { level: 2 })
   const [a, b] = [playOn(s, 5).world, playOn(back, 5).world]
   expect(b.found).toEqual(['cone'])
   expect(Math.hypot(a.ride.at[0] - b.ride.at[0], a.ride.at[2] - b.ride.at[2])).toBeLessThan(0.05)
+})
+
+// Forty minutes of new code made a black window of a playtest that was running, and no reload helped (2026-12-29).
+it('a playtest an older version saved goes on where it was, and whatever that version did not know of begins as new', () => {
+  const bird: Actor<{ wing: number; pushes?: number[] }> = {
+    id: 'bird', at: [0, 0, 0],
+    begin: () => ({ wing: 0, pushes: [] }),
+    step: (me) => void me.wing++,
+    draw: () => {},
+  }
+  const now: Loaded = { ...g, w: { ...g.w, actors: [bird as Actor] } }
+  const s = begin()
+  for (let i = 0; i < 300; i++) stepWorldTest(s, now, { drive: 1 }, false)
+  delete (s as Partial<WorldTest>).memory
+  delete (s.world.game as { pad?: unknown }).pad
+  delete (s.world.cast.bird as { pushes?: number[] }).pushes
+  const back = reloaded(s, {}, now)
+  expect([back.tick, back.world.tick, back.memory]).toEqual([300, 300, ''])
+  expect([(back.world.game as { pad: unknown }).pad, back.world.cast.bird]).toEqual([[0, 0, 0], { wing: 300, pushes: [] }])
+})
+
+it('one whose world does not play any more begins anew, and keeps what the stream knows of it', () => {
+  const s = playOn(begin({ hats: ['cone'], bugs: ['hornStuck'] }), 4, true)
+  s.world.game = { cones: 'three' }
+  const back = reloaded(s, { bugs: ['hornStuck'] })
+  expect([back.tick, back.found, back.world.tick, back.world.found]).toEqual([240, ['hornStuck'], 0, ['cone']])
+  expect(playOn(back).goalReached).toBe(true)
 })
 
 it('a season gets a likely playtest of it, the same for the same seed, that the stream takes as it takes a real one', () => {

@@ -18,6 +18,7 @@ import {
   guestBrief,
   nextUp,
   resuggest,
+  ticketFor,
   showingTurn,
   slam,
   startJob,
@@ -131,6 +132,12 @@ export const agentsSystem: System = {
       if (t.prompt.at === 0 && t.prompt.kind !== 'steer') {
         t.event = 'tierUp'
         resuggest(s, t)
+      }
+    } else if (ev.type === 'build/bug' && ev.status === 'known') {
+      // He has just found it: what he was going to say about something else gives way to that.
+      for (const t of s.agents.terminals) {
+        const f = t.prompt.at === 0 && t.prompt.kind === 'event' ? ticketFor(s, t) : null
+        if (f && bugsOf(s, f, 'known').length > 0) resuggest(s, t)
       }
     } else if (ev.type === 'build/report') {
       // A fix that did not hold shows its true colours: the terminal on that feature says so.

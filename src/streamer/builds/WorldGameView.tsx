@@ -1,6 +1,7 @@
 // A game of the open world in the Roblox window: the world's own picture, driven by the playtest, with what the game lays
 // over it. While it is fetched and its map is built, its title and a line.
-import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react'
+import { Breaks } from '../world/breaks'
 import type { Act, Look, State } from '../world/types'
 import { wouldStamp } from './core'
 import { GameWindow } from './GameWindow'
@@ -10,7 +11,7 @@ import { still, TitleCard } from './titles'
 import type { TitleBuild } from './titles'
 import type { BuildConfig, WorldTest } from './types'
 import { usePlaytest, type BuildViewHandle, type BuildViewProps } from './usePlaytest'
-import { botWorld, createWorldTest, goesOn, neverPlayed, stepWorldTest, worldKeys, worldPlays, type Loaded } from './worldGame'
+import { anew, botWorld, createWorldTest, neverPlayed, stepWorldTest, takeUp, worldKeys, worldPlays, type Loaded } from './worldGame'
 import { load, loaded } from './worldLoad'
 
 type Props = BuildViewProps & { cfg: BuildConfig }
@@ -65,6 +66,9 @@ interface Got {
   begun?: WorldTest
 }
 
+/** So often a game may break and begin anew; after that its window says that it has crashed (ui/windows/BodyBoundary.tsx). */
+const BREAKS = 2
+
 export const WorldGameView = forwardRef<BuildViewHandle, Props>(function WorldGameView(props, ref) {
   const { cfg, input, underWay } = props
   const { id } = cfg
@@ -88,10 +92,22 @@ export const WorldGameView = forwardRef<BuildViewHandle, Props>(function WorldGa
     }
   }, [which])
   const g = got.which === which ? got.g : null // another round may be on another map
-  return g ? <Play key={g.w.map.id} ref={ref} g={g} begun={got.begun} {...props} /> : <Wait ref={ref} failed={failed} {...props} />
+  /** The playtest as it stands; and as it stood when the game last broke. */
+  const now = useRef<WorldTest | null>(null)
+  const [broke, setBroke] = useState<Broke>({ times: 0, test: null })
+  if (!g) return <Wait ref={ref} failed={failed} {...props} />
+  const play = <Play key={`${g.w.map.id} ${broke.times}`} ref={ref} g={g} begun={got.begun} now={now} broke={broke} {...props} />
+  // Whatever breaks in a game, on the screen or in its rules, is not the end of the playtest.
+  return broke.times < BREAKS ? <Breaks key={broke.times} then={() => setBroke({ times: broke.times + 1, test: now.current })}>{play}</Breaks> : play
 })
 
-function Play_({ g, begun, cfg, ...props }: Props & { g: Loaded; begun?: WorldTest }, ref: React.ForwardedRef<BuildViewHandle>) {
+interface Broke {
+  times: number
+  test: WorldTest | null
+}
+type PlayProps = Props & { g: Loaded; begun?: WorldTest; now: MutableRefObject<WorldTest | null>; broke: Broke }
+
+function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: ForwardedRef<BuildViewHandle>) {
   const { input, demo = false, cover = null, sound, talking = false, paused = false, waits = false } = props
   /** When you began to type, and when you were done, by the page's clock. */
   const typed = useRef<{ at: number; done: number | null } | null>(null)
@@ -101,15 +117,18 @@ function Play_({ g, begun, cfg, ...props }: Props & { g: Loaded; begun?: WorldTe
   const [seen, setSeen] = useState(false)
   const [gl] = useState(drawsGl)
   const [from] = useState(() => {
-    const d = props.from?.drive
-    return d && 'world' in d && goesOn(d, g) ? props.from : null
+    const { test, times } = broke
+    // Where he stood, and if it breaks there again, from the beginning.
+    if (test) return { drive: anew(test, cfg, input, g, times === 1), sent: test.forgot + test.moments.length }
+    const { drive, sent } = props.from ?? {}
+    return drive && 'world' in drive ? { drive: takeUp(drive, cfg, input, g), sent: sent! } : null
   })
   const { state, advance, report } = usePlaytest<WorldTest>({ ...props, from }, ref, {
     begin: () => begun ?? createWorldTest(cfg, input, g),
     onKey: (_, s, e) => {
       if (!e.altKey && !e.ctrlKey && !e.metaKey) press(e.key, s)
     },
-    keepsEsc: (s) => !!s.world?.inside,
+    keepsEsc: (s) => !!s.world.inside || !!g.game.esc?.(s.world.game, s.world),
     frame: (s) => {
       s.world.lit = props.ships?.(wouldStamp(s)) ?? false
       s.world.finish = input.finish
@@ -121,6 +140,7 @@ function Play_({ g, begun, cfg, ...props }: Props & { g: Loaded; begun?: WorldTe
       return plays
     },
   })
+  now.current = state()
   const press = (key: string, s = state()): void => {
     if (s.phase === 'drive') g.game.key?.(s.world.game, key, s.world, g.w)
   }
@@ -195,7 +215,7 @@ function Card({ cfg, failed = false, bare = false }: { cfg: BuildConfig; failed?
   if (bare) return <div className="bv-wait bare" />
   return (
     <div className="bv-wait">
-      <TitleCard build={build} at={still} />
+      <TitleCard build={build} at={still} loading />
       <p role="status" className={failed ? 'failed' : ''}>
         {failed ? FAILED : LOADING[build]}
       </p>

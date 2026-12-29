@@ -22,6 +22,20 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: a day 1 about a minute and a half longer at Deadwatch, and hardly longer for somebody quick at the machine. Everybody has won a match before he is told "That's streaming."
 - **Measured**: by hand at Deadwatch, before and after: 5 shots and 13, 1 kill and 4, the first lesson 12 s and 25 s into the fight. At the machine 3 balls and 10, 8 s and 18 s. A scripted hand is done with all four after 130 s (75). The scripted players press T as they did, for the ready line alone; they publish on
   the mean of 8 seeds on days 12.4 (12.3, `person`), 14.4 (14.4, `beginner`), 11.6 (11.5, `average`), 11.6 (11.5, `keys`), 10.4 (10.1, `expert`), 33.3 (31.8, `stuck`), with the same income a day but for the beginner ($38k, $34k).
+## 2026-12-29: MOUSE GAME (1): round two is over within a minute
+
+- **What** (`src/streamer/world/games/mouseGame/paste.ts`): all five green things are pasted in the open (three of them stood up on the blocks, one in a plank). They hop away twice before they are out of breath, not three times,
+  and stay so for 340 ticks (260). They only hop to where all of them fits.
+- **Why**: a tester doubted its length. Measured (scripts, six seeds): the autopilot 122 to over 240 s with 5 to 19 falls; a careful player 126 to over 240 s; whoever simply charges was never done in 240 s.
+- **Expect**: the autopilot 43 s with no fall, a careful player 36 to 55 s, whoever charges 52 to 67 s with 3 or 4 falls.
+- **What happened**:
+
+## 2026-12-29: What he has found broken comes first
+
+- **What**: a bug found in a playtest is the next thing a free Claude is asked for (`sim/systems/agents/jobs.ts`
+  `ticketFor`). Before, Claude finished the feature it was on first, and a bug on another one waited for minutes.
+- **Why**: a newcomer read "1 bug to fix first" and found nowhere to fix it: the prompt was about something else.
+- **Expect**: no change of pace. The scripted `person`, seeds 1 to 6: day 12.3 before, 12.7 after, which six seeds cannot tell apart.
 - **What happened**:
 
 ## 2026-12-29: CAR GAME (1): the SUN lets one lift one's foot, and nobody has to fall in every bend
