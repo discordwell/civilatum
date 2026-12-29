@@ -28,7 +28,30 @@ export interface Likely {
   bugs: Partial<Record<BugId, { shows: number; first: Three; times: number; made: number; late: number }>>
 }
 
-export const LIKELY: Partial<Record<BuildId, Likely>> = {}
+/** The game has not got it. */
+const NEVER = { shows: 0, first: [0, 0, 0] as Three, times: 0, made: 1, late: 0 }
+
+export const LIKELY: Partial<Record<BuildId, Likely>> = {
+  // The stand-in's (standin/), over 40 seeds and 12 with each bug.
+  coneRally: {
+    made: 1, goal: [19.2, 24.1, 27.2], linger: 3, need: 3, unit: 'cones', metres: [0, 0, 0],
+    told: { save: [1, 2], wow: [7.6, 3] },
+    bugs: {
+      fallThrough: NEVER,
+      wheelsOff: NEVER,
+      hornStuck: { shows: 1, first: [2, 2, 2], times: 1, made: 1, late: 0 },
+      steerInverted: NEVER,
+      cameraStuck: NEVER,
+      reverseOnly: NEVER,
+      hugeCar: NEVER,
+      gatesShuffled: { shows: 1, first: [1.5, 5.3, 7.5], times: 1, made: 0, late: 0 },
+      iceRoad: NEVER,
+      treeTrampoline: NEVER,
+      timerHours: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
+      cloudsFall: NEVER,
+    },
+  },
+}
 
 /** A game nobody has measured yet. */
 const unmeasured = ({ seconds }: BuildConfig): Likely => ({

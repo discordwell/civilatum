@@ -45,7 +45,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   against(w, s, r, near)
   if (s.fall) return
   if (r.air) fly(w, s, r, near, before[1])
-  else follow(w, s, r, near)
+  else follow(w, s, r, near, here ? here.slope : 0)
   if (s.fall) return
   mount(w, s, r)
   unstick(s, r, key, before)
@@ -65,7 +65,8 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest): void {
   const lean = clamp(r.lean, -edgeOf(s, r), edgeOf(s, r))
   const pace = Math.hypot(r.v, TURN.slow)
   const back = r.v < -0.8 ? -1 : 1
-  let turn = ((G * TURN.gain * Math.tan(lean)) / pace) * back + r.shift * TURN.nose
+  let turn = ((G * TURN.gain * Math.tan(lean)) / pace) * back
+    + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
   turn = clamp(turn, -TURN.most, TURN.most) * f.turn
   if (Math.abs(key.lean) < 0.1) turn += settle(r, on)
   heading(r, turn, floor.grip)
@@ -208,6 +209,7 @@ function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | nu
   const high = heightOf(crouch) * (thunk ? JUMP.thunk : 1) * feel(s).jump * (1 - 0.45 * r.wet)
   const m = on ? on.slope : 0
   r.vy = Math.sqrt(2 * G * high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7
+  r.v /= Math.sqrt(1 + m * m)
   r.air = Math.max(r.air, Math.round(JUMP.grace / DT)) + 1
   r.crouch = 0
   r.wait = null
@@ -253,7 +255,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   const hard = r.v * n - r.vy * c
   r.at = [r.at[0], on.y, r.at[2]]
   r.v = r.v * c + r.vy * n
-  r.vy = 0
+  r.vy = r.v * n
   const long = r.air > 12
   r.air = 0
   if (on.who) struck(w, s, on.who, hard)
@@ -311,7 +313,7 @@ function against(w: World, s: State, r: Wheel, near: readonly Near[]): void {
   if (into > 1.5) r.leanV += Math.sign(right) * clamp(into / 8) * 0.8
 }
 
-function follow(w: World, s: State, r: Wheel, near: readonly Near[]): void {
+function follow(w: World, s: State, r: Wheel, near: readonly Near[], slope: number): void {
   const y = r.at[1]
   const on = rest(w, near, r.at[0], y, r.at[2], r.yaw)
   if (swim(w, s, r, on ? on.y : -Infinity)) return
@@ -319,6 +321,7 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[]): void {
   if (!on || on.y - y < free || (r.vy > 1 && on.y - y < r.vy * DT - G * DT * DT - WHEEL.stick)) {
     // Nothing under it any more: it goes on the way it was going.
     r.air = 1
+    r.v /= Math.sqrt(1 + slope * slope)
     r.vy = clamp(r.vy, -12, 9)
     r.at = [r.at[0], y + r.vy * DT, r.at[2]]
     return

@@ -281,7 +281,7 @@ function paint(x: number, z: number): Paint {
 }
 
 const place: Place = {
-  id: 'plate', file: 'park', x: 0, z: 0, rx: 128, rz: 128,
+  id: 'park', file: 'park', x: 0, z: 0, rx: 128, rz: 128,
   *build(site) {
     for (const part of [north, east, south, west, middle]) {
       part(site)
