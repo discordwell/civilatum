@@ -126,7 +126,7 @@ function act(r: Rules, s: State): void {
   const kind = r.scene === 'hole' ? 'hole' : r.scene === 'off' ? 'hang' : r.wet ? 'breath'
     : r.scene === 'house' && t > 236 ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : s.tick - r.tada < 60 ? 'tada' : null
   if ((s.act?.kind ?? null) === kind) return
-  s.act = kind ? { kind, tick: s.tick, ...(kind === 'sign' ? { what: praise(r) } : null) } : null
+  s.act = kind ? { kind, tick: s.tick } : null
 }
 export const praise = (r: Rules): string => `YOU WIN\n(${r.time * DT < planOf(r.round).good ? 'definitely' : 'probably'})`
 

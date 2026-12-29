@@ -16,7 +16,7 @@ export const acts = {
     'look',    // Looks straight at the player.
     'lookUp',  // Follows the car that never came down.
     'point',   // Points at act.at in world space.
-    'sign',    // Raises a blank board. HeroFrames.sign takes act.what in marker pen.
+    'sign',    // Raises a board with act.what on it in marker pen. Without it both paws go up under a sign the game draws itself.
     'breath',  // Full cheeks. Redder every second.
     'shrug',   // Palms up.
     'bow',     // A deep bow and a slow return.
@@ -135,7 +135,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         feet: [[0.71, 0.18 - 0.36 * k, -0.43], [0.71, 0.18 + 0.36 * k, 0.43]], toes: [1.18, 1.18], lift: -0.42 }
     }
     case 'look': return { ...front, ears: 0.34, wide: 0, mouth: 0, wag: 0, dizzy: 0, shell: 0 }
-    case 'lookUp': return { roll: 0.13, yaw: eye * 0.15, turn: 0, nod: 0.96, wide: 1, mouth: 0.26, ears: 1 }
+    case 'lookUp': return { roll: 0.13, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, cock: 0, dizzy: 0, nod: 0.96, wide: 1, mouth: 0.26, ears: 1 }
     case 'point': {
       const target = a.at ?? atIn(foot, [4, 2, 0])
       const [x, y, z] = relative(foot, target)
@@ -147,7 +147,10 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       hands[i] = add(shoulder, unit(sub(relative(body, target), shoulder)), 1.36)
       return { yaw, side: 0, roll: 0, turn: 0, hands, nod: Math.atan2(y - 0.8, Math.hypot(x, z)), ears: 0.48 }
     }
-    case 'sign': return { ...face, yaw: eye, turn: 0, hands: [[0.38, 0.37, -1.32], [0.29, 0, 0.58]], cock: 0.12 }
+    case 'sign':
+      if (!a.what) return { ...face, yaw: 0, turn: eye * 0.3, hands: pair(0.4, 1.68, 1.02), up: 0.72 + 0.02 * wave,
+        hips: 0, nod: 0.16, mouth: 0.5, ears: 0.5 }
+      return { ...face, yaw: eye, turn: 0, hands: [[0.38, 0.37, -1.32], [0.29, 0, 0.58]], cock: 0.12 }
     case 'breath':
       return { ...front, cheeks: 1.65, wide: 1, mouth: 0, ears: 1, shell: 0.09, cock: 0.034 * fast, wag: 0.06 }
     case 'shrug': return { ...face, hands: pair(0.49, 0.59 + 0.06 * wave, 1.18), cock: -0.28, ears: 0.72 }
@@ -248,7 +251,7 @@ export function act(s: State, foot: Frame, shot: Shot, p: Pose) {
         break
       case 'bite': fx.bite += weight * ease((t - 0.18) / 0.64); break
       case 'sign':
-        fx.sign += weight
+        if (a.what) fx.sign += weight
         fx.what ||= a.what ?? ''
         break
       case 'tip': case 'ears': case 'carry': fx[a.kind] += weight
