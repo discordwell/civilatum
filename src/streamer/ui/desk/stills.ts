@@ -3,6 +3,7 @@
 // its name. stills/big has each at 1600x900, for the night's clip.
 import { TIERS } from '../../builds'
 import type { Tier } from '../../builds'
+import { opensOn } from '../../deadwatch/days'
 import { shownTier } from '../../sim/systems/build'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
@@ -14,6 +15,6 @@ const fileOf = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]
 
 /** `tier`: the build it was, where that is not the one of now. */
 export function stillOf(pane: PaneId, s: GameState, size?: 'big', tier: Tier = shownTier(s)): string | undefined {
-  const name = pane === 'roblox' ? fileOf(TIERS[tier]!.title) : pane
+  const name = pane === 'roblox' ? fileOf(TIERS[tier]!.title) : pane === 'deadwatch' && opensOn(s.clock.day).ground !== 'depot' ? 'deadwatch-office' : pane
   return (size && FOUND[`./stills/${size}/${name}.jpg`]) ?? FOUND[`./stills/${name}.jpg`]
 }

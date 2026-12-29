@@ -75,16 +75,17 @@ export interface Print {
   draw(c: C2, w: number, h: number): void
 }
 
-/** A side of the square sheet every print of a place is on. */
-export const SHEET = 1024
+/** The sheet every print of a place is on, in pixels. */
+export const SHEET = { w: 1024, h: 1536 } as const
 /** Where each print is on the sheet: in rows, one after the other. */
 export function placed(prints: readonly Print[]): { x: number; y: number; w: number; h: number }[] {
   let [x, y, row] = [0, 0, 0]
   return prints.map(({ w, h }) => {
-    if (x + w > SHEET) [x, y, row] = [0, y + row + 4, 0]
+    if (x + w > SHEET.w) [x, y, row] = [0, y + row + 4, 0]
     const at = { x, y, w, h }
     x += w + 4
     row = max(row, h)
+    if (at.y + h > SHEET.h) throw new Error('The prints of this place do not fit on their sheet')
     return at
   })
 }
@@ -132,8 +133,8 @@ export function builder(q: Quads, prints: readonly Print[] = []) {
       const { x, y: down, w: wide, h: high } = sheet[index]
       q.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), v(nx, 0, nz), [0, 0, prints[index].glow ?? 0], 10)
       for (let i = 0; i < 6; i++) {
-        q.verts[start + i * 10 + 6] = (x + [0, 1, 1, 0, 1, 0][i] * wide) / SHEET
-        q.verts[start + i * 10 + 7] = (down + [0, 0, 1, 0, 1, 1][i] * high) / SHEET
+        q.verts[start + i * 10 + 6] = (x + [0, 1, 1, 0, 1, 0][i] * wide) / SHEET.w
+        q.verts[start + i * 10 + 7] = (down + [0, 0, 1, 0, 1, 1][i] * high) / SHEET.h
       }
     }
     function disc(u: number, y: number, t: number, d: number, width: number, color: RGB) {

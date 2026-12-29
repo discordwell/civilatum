@@ -143,6 +143,8 @@ const PRINTS = {
   lunch: note('LUNCH'),
   see5: note('SEE\nWINDOW 5'),
   see4: note('SEE\nWINDOW 4'),
+  year: lettered('EMPLOYEE OF THE YEAR', '#24382f', '#f3e4b4', 440, 64, .3),
+  night: poster(['WE HAVE', 'ALL NIGHT'], '#2f4d6b', '#f3e4b4', 300, 190),
   smile: note('SMILE!', 200, 110, '#f6d24d'),
 } satisfies Record<string, Print>
 

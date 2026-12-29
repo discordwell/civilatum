@@ -390,7 +390,8 @@ function textures(gl: WebGL2RenderingContext, site: Site) {
     c.restore()
   }
   upload()
-  canvas.width = canvas.height = SHEET
+  canvas.width = SHEET.w
+  canvas.height = SHEET.h
   placed(site.prints).forEach(({ x, y, w, h }, i) => {
     c.save()
     c.beginPath()

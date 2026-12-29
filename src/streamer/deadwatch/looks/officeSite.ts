@@ -49,6 +49,48 @@ function night({ panel }: Builder, x: number, z: number, nx: number) {
   f.slab(0, .2, .12, 1.3, .05, .06, iron)
 }
 
+type Sign = (f: ReturnType<Builder['panel']>, u: number, y: number, t: number, w: number, id: PrintId) => void
+
+/** What people who sit in one room for forty years put up in it. */
+function staffRoom({ box, pipe, panel }: Builder, sign: Sign) {
+  const wall = panel(MID, 18, 0, -1)
+  // Pigeonholes, and in most of them a paper nobody has asked for.
+  const [w, h] = [3.6, 1.5]
+  wall.slab(0, 1.75, .1, w + .1, h + .1, .2, dark, 5)
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) {
+    const [u, y] = [(i - 4) * w / 9, 1.75 + (j - 2) * h / 5]
+    wall.slab(u, y, .19, w / 9 - .04, h / 5 - .04, .05, ink, 5)
+    const papers = (i * 7 + j * 5) % 4
+    for (let k = 0; k < papers; k++) wall.slab(u, y - h / 10 + .05 + k * .028, .22, w / 9 - .1 - .02 * k, .02, .06, k % 2 ? cream : ochre, 5)
+  }
+  sign(wall, -3.5, 2.3, .05, 1.5, 'night')
+  // The same one, five years running.
+  sign(wall, 4.05, 2.78, .05, 2.3, 'year')
+  for (let i = 0; i < 4; i++) sign(wall, 3.2 + i * .57, 2.25, .05, .5, 'portrait')
+  // Coats that have not been fetched.
+  wall.slab(-6.6, 1.86, .05, 1.7, .1, .06, oak, 5)
+  ;[gloss, rgb(0x6b3f4f), rgb(0x8a6a3c)].forEach((c, i) => {
+    const u = -7.1 + i * .52
+    wall.slab(u, 1.83, .12, .03, .03, .12, brass)
+    wall.slab(u, 1.34, .14, .36, .9, .13, c, 5)
+    wall.slab(u, 1.76, .14, .24, .12, .15, c, 5)
+  })
+  // Water, a kettle, and the cups the others took to lunch are missing.
+  pipe(v(14.6, 0, 17.5), v(14.6, .95, 17.5), .36, cream, 6)
+  pipe(v(14.6, .95, 17.5), v(14.6, 1.42, 17.5), .3, rgb(0x6fa8bd), 3)
+  box(14.6, .78, 17.3, .1, .06, .06, red)
+  for (const x of [4.2, 18.8]) {
+    pipe(v(x + .55, .78, 15.4), v(x + .55, 1.12, 15.4), .03, brass)
+    pipe(v(x + .55, 1.1, 15.4), v(x + .55, 1.22, 15.4), .26, gloss)
+    pipe(v(x + .55, 1.09, 15.4), v(x + .55, 1.1, 15.4), .2, [2.4, 1.5, .7], 4)
+  }
+  const side = panel(1, 14.5, 1, 0)
+  sign(side, 0, 2.35, .05, .95, 'clock')
+  sign(panel(22, 15.6, -1, 0), 0, 2.1, .05, 1, 'turn')
+  // Beside window 3, for whoever is behind it.
+  sign(panel(14.5, 13, 0, 1), 0, 1.75, .02, .55, 'smile')
+}
+
 function station(q: Quads) {
   const kit = builder(q, prints)
   const { box, pipe, panel } = kit
@@ -157,6 +199,7 @@ function station(q: Quads) {
       }
     }
   }
+  staffRoom(kit, sign)
   for (const o of OFFICE.openings) if (o.dz < 0) {
     const f = panel(o.x, o.z - .5, 0, -1)
     f.slab(0, 1.2, -.3, 1, 2.4, .06, oak, 5)

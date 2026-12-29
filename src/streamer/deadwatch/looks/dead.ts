@@ -347,15 +347,17 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   const middle = mul(add(first, second), .5)
   const lift = max(raise, hides)
   const flat = unit(add(mul(fwd, .72), Y, .7))
-  const n = unit(add(mul(flat, 1 - lift), fwd, lift))
-  const top = cross(side, n)
+  // Held up he shows it to you, whichever way he goes.
+  const n = unit(add(mul(flat, 1 - lift), unit(v(eye.x - held.x, 0, eye.z - held.z)), lift))
+  const wide = unit(cross(n, Y))
+  const top = cross(wide, n)
   const at = add(add(mul(middle, 1 - lift), held, lift), add(mul(top, .035 + .1 * lift), n, .045 + .02 * lift))
   // Held up it is the brightest thing in the room, and half as big again.
   const grown = 1 + .55 * raise
   Batch.light = .92 + .75 * raise
-  b.box.push(mul(side, .3 * grown), mul(top, .2 * grown), mul(n, .006), add(at, n, -.005), paper, 0)
+  b.box.push(mul(wide, .3 * grown), mul(top, .2 * grown), mul(n, .006), add(at, n, -.005), paper, 0)
   ;[c, ...digits].forEach((ch, i) =>
-    b.card.push(mul(side, -.086 * grown), mul(top, .165 * grown), n, add(at, side, .088 * grown * (1 - i)), paper, glyph(ch)))
+    b.card.push(mul(wide, -.086 * grown), mul(top, .165 * grown), n, add(at, wide, .088 * grown * (1 - i)), paper, glyph(ch)))
   Batch.light = 1
 }
 
