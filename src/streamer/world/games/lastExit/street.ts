@@ -1,12 +1,13 @@
 // Maple Drive, in the evening: their own house with the wagon before it, the neighbours whom the storm takes while they pack, eight
 // houses down the road, somebody who gives away his boxes, and Mr. Hobbs.
-import { atIn, box, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { atIn, box, hex, mul, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, green, ink, lathe, line, oak, pink, puff, red, sides, tau, white } from '../../../roll/props/kit'
 import { boxCar } from '../../../roll/props'
 import { garage, house, houseSolid, PAINTWORK } from '../../places/exit/house'
-import { dustbin, gantry, gantrySolid, letterbox } from '../../places/exit/roadside'
+import { dustbin, GANTRY, gantry, gantrySolid, letterbox } from '../../places/exit/roadside'
 import { LAMP } from '../../places/exit/luggage'
 import { CARTON } from '../../ride/things'
+import { board, CHALK, write } from '../../signs'
 import { STUFF, type LooseKind, type Place, type Prop, type Site } from '../../types'
 import { hendersons } from './others'
 import { asphalt, bridge, kerbs, lines, rails, strip } from './road'
@@ -175,14 +176,22 @@ export const street: Place = {
       if (row === 4 && i === 2) continue
       site.loose(CARTON, p[0], p[2], { y: p[1] + 0.02 + CARTON.half[1] * (1 + 2 * row), abs: true, yaw: wayAt(CARTONS).yaw + (site.dice() - 0.5) * 0.08 })
     }
+    const free = beside(CARTONS - 9, 7.4)
+    site.put(board('FREE', 'card', { post: 1.1 }), free[0], free[2], { yaw: wayAt(CARTONS).yaw + Math.PI + 0.3 })
     // A red car that somebody left at the kerb.
     for (const [w, side] of [[66, 1], [118, -1], [222, 1]] as const) {
       const p = beside(w, side * 7.1)
       site.draw((s) => boxCar(s, turned([p[0], p[1], p[2]], wayAt(w).yaw + (side < 0 ? Math.PI : 0))), { solid: true, seen: 260 })
     }
     const g = beside(GANTRY_AT, 0)
-    site.draw((s) => gantry(s, turned(g, wayAt(GANTRY_AT).yaw)), { seen: 500 })
-    site.draw((s) => gantrySolid(s, turned(g, wayAt(GANTRY_AT).yaw)), { solid: 'only' })
+    // The title: one drives under it, tower and all.
+    const big = turned(g, wayAt(GANTRY_AT).yaw), k = 1.62, up: Frame = { o: big.o, x: mul(big.x, k), y: mul(big.y, k), z: mul(big.z, k) }
+    site.draw((s) => {
+      gantry(s, up)
+      const face = at(big, [(GANTRY.out - 0.03) * k, GANTRY.y * k, 0], -Math.PI / 2)
+      write(s, at(face, [0, 0.35, 0]), 'LAST EXIT', { high: 3, wide: 15.6, colour: CHALK, seed: 4, fat: 0.62 })
+    }, { seen: 600 })
+    site.draw((s) => gantrySolid(s, up), { solid: 'only' })
     site.actor(hendersons)
   },
 }
