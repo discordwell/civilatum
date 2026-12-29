@@ -82,10 +82,12 @@ export function glance(own: Eye, shape: number, him: V3, to: V3, size: number): 
     return [Math.atan2(-z, x), Math.atan2(y, far), far]
   }
   const near = (a: number, low: number, high: number): number => Math.max(low, Math.min(high, a))
-  const [yaw, up] = way(own.aim), his = way(him), its = way(to)
+  const [yaw, up] = way(own.aim), his = way(him), its = way(to), heart = way(add(him, [0, 1.5, 0]))[1]
   const round = (a: number): number => Math.atan2(Math.sin(a - yaw), Math.cos(a - yaw))
   if (Math.abs(round(its[0])) > 1.3) return null
   const [a, b, big] = [round(his[0]), round(its[0]), size / its[2]]
+  // Half of the widest it opens for that; more in a narrow window.
+  const most = Math.max(own.wide / 2, Math.atan(0.71 * near(1.5 / shape, 1, 1.4)))
   let [half, turn, pitch] = [own.wide / 2, 0, up]
   // What is far to the side is higher in the picture, or lower, than it is: so once more, and again.
   for (let i = 0; i < 4; i++) {
@@ -94,14 +96,14 @@ export function glance(own: Eye, shape: number, him: V3, to: V3, size: number): 
     turn = near(near(0, b - wide + big + 0.06, b + wide - big - 0.06), a - wide + 0.2, a + wide - 0.2)
     const seen = (angle: number, aside: number): number => Math.atan(Math.tan(angle) / Math.cos(aside - turn))
     const low = seen(his[1], a) - 0.05, high = seen(its[1] + big, b) + 0.02
-    half = near((high - low) / 2, own.wide / 2, GLANCE)
-    pitch = Math.max(high - half, Math.min(up, low + half))
+    const beside = Math.atan(Math.tan((Math.abs(b - a) + big + 0.26) / 2) / shape)
+    half = near(Math.max((high - low) / 2, beside), own.wide / 2, most)
+    // Where there is not room for both, he counts, down to his middle.
+    pitch = Math.min(Math.max(high - half, Math.min(up, low + half)), seen(heart, a) + half - 0.05)
   }
   const [c, way2] = [Math.cos(pitch) * 10, yaw + turn]
   return { ...own, aim: add(own.at, [Math.cos(way2) * c, Math.sin(pitch) * 10, -Math.sin(way2) * c]), wide: 2 * half }
 }
-/** Half of the widest it opens for that. */
-const GLANCE = 0.62
 /** A narrow window sees as much to the sides as a wide one. */
 const fits = (wide: number, shape: number): number => 2 * Math.atan(Math.tan(wide / 2) * Math.max(1, Math.min(1.6, 1.5 / shape)))
 

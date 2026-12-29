@@ -1,6 +1,8 @@
 // The player's typing mode, a preference of this browser (localStorage `streamer/typing`): type the suggested prompt
 // letter by letter, as Civilatum's type mode does, or mash any keys into it. Both reach the sim as actions
-// (agents/key, agents/mash), so a script plays either way. `?typing=mash` picks one for a page; a dev page never saves.
+// (agents/key, agents/mash), so a script plays either way. `?typing=type` picks one for a page; a dev page never saves.
+// Any keys is how it begins: two newcomers of two mashed at their second prompt, as the first had taught them, and thought the
+// card was broken (2026-12-29).
 import { useSyncExternalStore } from 'react'
 import { isDevSession, query } from '../../url'
 import type { TypingMode } from './view'
@@ -14,9 +16,9 @@ function read(): TypingMode {
   if (asked) return asked
   if (typeof window === 'undefined') return 'type' // no page: tests and scripts
   try {
-    return parse(localStorage.getItem(KEY)) ?? 'type'
+    return parse(localStorage.getItem(KEY)) ?? 'mash'
   } catch {
-    return 'type' // no storage: the default
+    return 'mash' // no storage: the default
   }
 }
 

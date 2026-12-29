@@ -208,5 +208,6 @@ it('a run saved on the old desk opens on this one, with what viewers saw on the 
     faceFills: false,
     focus: 'term:1',
     back: null,
+    lent: null,
   })
 }, 60_000)

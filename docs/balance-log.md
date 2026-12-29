@@ -11,6 +11,19 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: any keys write Claude's prompts, two letters a key
+
+- **What**: "Mash any keys" is how the game begins (`ui/windows/terminal/typing.ts`; it was "Type every letter", and the switch stays in the pause menu and on Alt+T). A mashed key puts in two characters, `AGENTS.mashChars` 1 -> 2.
+- **Why**: two newcomers of two called typing the prompts letter by letter the one chore of the desk, and mashed at their second prompt, as the first had taught them: "I thought the card was broken."
+- **Expect**: a prompt costs two seconds and not four, and people keep reading them. The scripted `person` (seeds 1 to 6): day 12.5 before, 12.7 after.
+## 2026-12-29: Last Exit: a rail leads the car along, and its end lasts as long as it is said
+
+- **What** (`src/streamer/world/games/lastExit/`): what stands beside the bridge and the hairpins is smooth and turns the nose along the road, at up to 4 radians a second (`drive.ts` `LED`); before and behind it opens like a funnel. The road between
+  is 1 m wider. The Hendersons, run into from behind, are shoved along at 12 m/s or more for 1.3 s (they stood in the way at 2). Whoever is behind the rail is lifted over it after 2 s. The end waits for the last word: 18.2 s (16.5).
+- **Why**: a tester hung on the rails for 17 s. Measured (script, 864 runs into the wall with W held): 671 got less than 28 m in 5 s, now none.
+- **Expect**: weak drivers through the hairpins in about 20 s (25 to 34), all of it in 84 to 101 s (87 to 121), and "Everybody push." twice at most. They lose as much as before. Whoever stays on the road notices nothing.
+- **What happened**:
+
 ## 2026-12-29: CAR GAME (1) can be won with W alone in every round
 
 - **What** (`src/streamer/world/games/carGame/`): whoever has driven off the edge twice without steering is steered by the game until he does (`rules.ts` `LOST`), as in round one; A and D are shown after the first time. Whoever clings to the
