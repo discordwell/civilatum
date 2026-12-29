@@ -318,7 +318,7 @@ export interface Actor<S = unknown> {
   /** He ran into body number `i` this tick, at `hard` metres a second. */
   hit?(me: S, i: number, hard: number, s: State, w: World): void
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
-  copies?(me: S): readonly { prop: Prop; at: Float32Array; n: number }[]
+  copies?(me: S): readonly Many[]
   /** He squeaked or honked within 25 m. */
   heard?(me: S, s: State, w: World): void
 }
@@ -577,7 +577,7 @@ export interface Moment { tick: number; kind: string; weight: number; at: V3; po
 export interface Act { kind: string; tick: number; what?: string; at?: V3 }
 export interface Gear {
   /** Defaults to his car's kit or the crash helmet. The game sets coneTick on impact. */
-  head?: 'helmet' | 'box' | 'cowboy' | 'glasses' | 'goggles' | 'cone' | 'golden'
+  head?: 'helmet' | 'box' | 'cowboy' | 'glasses' | 'goggles' | 'cone' | 'golden' | /** Nothing on it, just once: launch/island. */ 'bare'
   coneTick?: number
   goldPaws?: boolean
   /** CAR GAME (1) sets these from his voice, 0 to 1. */
@@ -678,7 +678,11 @@ export interface Look {
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
   front?: { x: number; way: 1 | -1; /** Metres it stays a grey plan (default 45), and over how many its squares drop out (20). */ grey?: number; drops?: number } | null
+  /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
+  many?: readonly Many[]
 }
+/** Copies of one thing, for each 12 numbers of a frame, sized. */
+export interface Many { prop: Prop; at: Float32Array; n: number }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
 export interface Eye {
   at: V3
