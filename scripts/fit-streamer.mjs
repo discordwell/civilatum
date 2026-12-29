@@ -258,7 +258,7 @@ function look(least) {
       if (o.height > 0 && r.top < o.bottom - 1 && r.bottom > o.top && r.left < o.right && r.right > o.left) say(el, 'over what is said')
     }
     // And off all words that are to be read there: the terminal's, and while chat leaves what the number says.
-    const under = state.audience.deadSec > 0 ? '.sm-last p, .sm-last span' : '.tm-job, .tm-l, .tm-says, .tm-flash, .tm-card, .tm-why, .tm-foot, .gg-ctl'
+    const under = state.audience.deadSec > 0 ? '.sm-last p, .sm-last span' : '.tm-job, .tm-l, .tm-says, .tm-flash, .tm-card, .tm-why, .tm-type, .tm-tools button, .gg-ctl'
     for (const x of document.querySelectorAll(under)) {
       const log = x.closest('.tm-log')?.getBoundingClientRect()
       const words = document.createRange()
