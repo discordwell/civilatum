@@ -1,8 +1,7 @@
-import { add, atIn, dot, sub, turned, within, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, dot, hex, sub, turned, within, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { mix, rise } from '../../land/noise'
 import { say } from '../../ride/moments'
-import { toQuat } from '../../ride/turns'
-import type { Actor, Rail, State, Wheel } from '../../types'
+import { STUFF, type Actor, type Rail, type State, type Wheel } from '../../types'
 import { clack, flockOf } from './flock'
 import { BODY, EYE, EYES, HEAD, HINGE, JAW, LEGS, PUPIL, TONGUE, bulge, neck } from './giantbody'
 import { DOCK, ROCK } from './plan'
@@ -43,6 +42,7 @@ export interface Giant {
   horn: number
   /** How often it has carried him. */
   times: number
+  night: boolean
 }
 const secs = (me: Giant, tick = me.tick): number => (tick - me.since) / 60
 const TAU = Math.PI * 2
@@ -114,9 +114,10 @@ const go = (me: Giant, mode: Giant['mode']): void => {
 
 export const giant: Actor<Giant> = {
   id: GIANT, at: [ROCK.x, 2, ROCK.z], wakes: 1200, seen: 1200,
-  begin: () => ({ mode: 'idle', since: 0, tick: 0, turn: 0, him: [0, 0, 0], from: [0, 0, 0], horn: 0, times: 0 }),
+  begin: () => ({ mode: 'idle', since: 0, tick: 0, turn: 0, him: [0, 0, 0], from: [0, 0, 0], horn: 0, times: 0, night: false }),
   step(me, s) {
     me.tick = s.tick
+    me.night = (s.night ?? 0) > 0.5
     const r = s.ride
     me.him = s.fall ? s.fall.him.at : [r.at[0], r.at[1] + 2.4, r.at[2]]
     const f = flockOf(s)
@@ -176,7 +177,12 @@ export const giant: Actor<Giant> = {
     me.horn = s.tick
     say(s, 'shiphorn', 4, atIn(G, [9, 26, 0]))
   },
-  body: () => [{ shape: 'post', f: { ...G, o: atIn(G, [0, 6, 0]) }, half: [LEGS + 0.1, 6, LEGS + 0.1], floor: 'rubber' }],
+  // Its crown first: that is where the hat sits.
+  body: (me) => {
+    const { head } = setOf(me)
+    return [{ shape: 'ball', f: { ...head, o: atIn(head, [2.4, 4.0, 0]) }, half: [0.3, 0.3, 0.3], floor: 'rubber' },
+      { shape: 'post', f: { ...G, o: atIn(G, [0, 6, 0]) }, half: [LEGS + 0.1, 6, LEGS + 0.1], floor: 'rubber' }]
+  },
   copies(me) {
     const { head, jaw } = setOf(me)
     const horn = me.tick - me.horn < 100 && me.horn ? Math.sin(((me.tick - me.horn) / 100) * Math.PI) ** 0.4 * 0.5 : 0
@@ -192,8 +198,17 @@ export const giant: Actor<Giant> = {
     return [{ prop: BODY, at: twelve([G]), n: 1 }, { prop: HEAD, at: twelve([head]), n: 1 }, { prop: JAW, at: twelve([low]), n: 1 }, { prop: PUPIL, at: twelve(eyes), n: 2 }]
   },
   draw(me, sink) {
-    neck(sink, G, setOf(me).points)
+    const { points, head } = setOf(me)
+    neck(sink, G, points)
+    // It is a lighthouse after all.
+    if (me.night) for (const e of EYES) beam(sink, within(head, e))
   },
+}
+const LAMP = hex(0xffe98a)
+function beam(s: Sink, f: Frame): void {
+  const [near, far, long, n] = [EYE * 0.8, 6.5, 95, 9]
+  const p = (k: number, r: number, d: number): V3 => atIn(f, [Math.cos((k / n) * TAU) * r, Math.sin((k / n) * TAU) * r, d])
+  for (let k = 0; k < n; k++) s.quad(p(k, near, 0.3), p(k + 1, near, 0.3), p(k + 1, far, long), p(k, far, long), f.y, LAMP, STUFF.glow)
 }
 const twelve = (f: readonly Frame[]): Float32Array => Float32Array.from(f.flatMap(({ o, x, y, z }) => [...o, ...x, ...y, ...z]))
 
@@ -248,4 +263,3 @@ const upright = (y: V3): V3 => {
   const l = Math.hypot(...v)
   return [v[0] / l, v[1] / l, v[2] / l]
 }
-void toQuat

@@ -128,7 +128,8 @@ export function flock(posts: readonly Post[], still: readonly Bird[], more: read
     draw() {},
     copies(me): { prop: Prop; at: Float32Array; n: number }[] {
       n = 0
-      const g = gaze(me)
+      // At night they never look away.
+      const g = me.night ? 1 : gaze(me)
       for (let i = 0; i < MANY; i++) {
         const p = posts[i]!
         const { tip, tall, nod } = poseOf(me.row, i, p.size, me.tick)

@@ -35,7 +35,7 @@ export function edge(site: Site): void {
           const wave = (d: number, m: number): number => (m === 0 ? 0 : Math.sin(d * 0.05 + m * 2) * 0.7 + Math.sin(d * 0.13 + m) * 0.4)
           s.quad(p(a, to + wave(a, n + 1)), p(b, to + wave(b, n + 1)), p(b, from + wave(b, n)), p(a, from + wave(a, n)), [x, 0, z], c, n ? STUFF.dirt : STUFF.gloss)
         }
-        if (name) for (const d of [-240, -80, 80, 240]) write(s, { o: p(d, (from + to) / 2, 0.3), x: [along[0], 0, along[2]], y: [0, 1, 0], z: [x, 0, z] }, name, { high: 3.4, colour: n === 1 ? hex(0x6b4a2f) : hex(0xffe9c4), middle: true })
+        if (name) for (const d of [-240, -80, 80, 240]) write(s, { o: p(d, (from + to) / 2, 0.3), x: [-along[0], 0, -along[2]], y: [0, 1, 0], z: [x, 0, z] }, name, { high: 3.4, colour: n === 1 ? hex(0x6b4a2f) : hex(0xffe9c4), middle: true })
       })
     }, { seen: 900 })
   }

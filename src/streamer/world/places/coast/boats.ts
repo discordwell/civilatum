@@ -16,7 +16,7 @@ const FIRST = { x: 38, z: -268 }, NEXT = { x: 7.2, z: -5.6 }
 const YAW = Math.atan2(5.6, 7.2)
 export const RAFT = { x: 88, z: -307 } as const
 const HALF: V3 = [2.75, 0.16, 1.02]
-const T = { every: 4, late: 0.6, high: 0.35, tips: (10 * Math.PI) / 180, sinks: 0.25, leans: 0.28 }
+const T = { every: 4, late: 0.6, high: 0.35, tips: (10 * Math.PI) / 180, sinks: 0.25, leans: 0.2 }
 /** How high the boards of a boat lie over the water. */
 const FLOOR = 0.42
 

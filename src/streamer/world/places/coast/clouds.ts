@@ -22,7 +22,7 @@ const PUFF = 2.6
 /** The top of a cloud over its own middle. */
 const top = (c: Cloud, u: number, v: number): number => {
   const d = Math.hypot(u, v)
-  return hills((u * c.rx) / 4.2, (v * c.rz) / 4.2, 60 + c.seed) * 0.42 + 0.3 - Math.max(0, d - 0.72) ** 2 * 16
+  return hills((u * c.rx) / 4.2, (v * c.rz) / 4.2, 60 + c.seed) * 0.3 + 0.3 - Math.max(0, d - 0.72) ** 2 * 16
 }
 function cloud(s: Sink, c: Cloud, draw: boolean): void {
   const rings = 6, segs = 22
@@ -49,7 +49,7 @@ function cloud(s: Sink, c: Cloud, draw: boolean): void {
 }
 
 const ID = 'coast.sky'
-const SWITCH = { x: 5.5, z: -283.5, yaw: -0.52 }
+const SWITCH = { x: 4.9, z: -282, yaw: -0.4 }
 const DARK = 60
 interface Sky { tick: number; /** Ticks since each puff threw him, and how long he has stood on it. */ hit: number[]; stood: number[]; /** Since when it is off, 0 for on. */ off: number; on: number; last: number }
 
@@ -102,7 +102,7 @@ export function clouds(site: Site): (s: State, out: Bird[]) => void {
       }
       if (r.at[1] < 50) return
       const [dx, dz] = [r.at[0] - SWITCH.x, r.at[2] - SWITCH.z]
-      if (Math.hypot(dx, dz) < 1.7 && Math.abs(r.at[1] - y) < 2 && s.tick - me.last > 70) turn(me, s)
+      if (Math.hypot(dx, dz) < 2.1 && Math.abs(r.at[1] - y) < 2 && s.tick - me.last > 70) turn(me, s)
       PUFFS.forEach(([px, py, pz], i) => {
         const on = Math.hypot(r.at[0] - px, r.at[2] - pz) < PUFF && Math.abs(r.at[1] - py) < 0.7
         me.stood[i] = on ? me.stood[i]! + 1 : Math.max(0, me.stood[i]! - 2)
