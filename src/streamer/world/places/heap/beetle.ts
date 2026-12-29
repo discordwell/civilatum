@@ -40,8 +40,8 @@ const FOOT = 26
 const LANE = 1.7
 /** How high his ball flies where the road is gone, and how high he does. */
 const HOPS = { ball: 5.2, his: 2.6 }
-/** Up there it lies beside the way to the gate, on the edge. */
-const ASIDE = 2.9
+/** Up there it lies beside the way to the gate, on the mountain's side: on the way itself it stood before whoever came up. */
+const ASIDE = -5.8
 const DT = 1 / 60
 /** He gets his hat for it only if he has pushed so many metres. */
 const EARNED = 90
@@ -144,10 +144,10 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
   if (me.pressed) {
     // He gets up with his face to where he was going, up the road or down it.
     me.pressed.yaw = Math.atan2(-go[2], go[0]) + (Math.cos(me.pressed.yaw) * go[0] - Math.sin(me.pressed.yaw) * go[2] < 0 ? Math.PI : 0)
-    if (flat(me.pressed, s, w, o, down, Math.abs(me.rolled - me.pressed.rolled), BEETLE)) me.pressed = null
+    if (flat(me.pressed, s, w, o, down, Math.abs(me.rolled - me.pressed.rolled))) me.pressed = null
     return
   }
-  const hit = me.v < -4 ? meets(s, o, down, -me.v) : null
+  const hit = me.v < -4 ? meets(s, o, down, -me.v, BEETLE) : null
   if (hit) {
     me.pressed = { ...hit, rolled: me.rolled }
     return

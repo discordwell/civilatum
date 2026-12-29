@@ -2,7 +2,7 @@ import type { Actor, Eye, Site, State } from '../../../types'
 import { say } from '../../../ride'
 import { heart } from '../../../ride/fall'
 import { clamp, wrap } from '../../../ride/tuning'
-import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, WAY_ID } from './acts'
+import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, lively, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
 import { beside, locate, ROUTE, yawOf } from './route'
 import { begin, step, type Off } from './thrown'
@@ -10,19 +10,24 @@ import { onTrack } from '../ball'
 
 // He who sees that somebody has gone over the edge, has him thrown back, and counts.
 
-type Me = Referee & { off: Off | null }
+/** `up`: when he last faced up the road, or across it. */
+type Me = Referee & { off: Off | null; up: number }
 /** So far past the edge of the road he is over it. */
 const OVER = 0.9
 /** Who was not on it within so many ticks has not come from there; and past the last act nobody is over any edge, in metres. */
-const ON = 100, LAST = ACTS.at(-1)!.to + 4
+const ON = 200, LAST = ACTS.at(-1)!.to + 4
+/** Whoever has faced down the road for so many ticks wants to go down; before that he has only spun round. */
+const DOWN = 240
 /** So long before an act begins he sits down again. */
 const BEFORE = 2.4
 
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
-  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: -1e4, off: null, steered: -1e4 }),
+  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), on: -1e4, off: null, steered: -1e4, up: -1e4 }),
   step(me, s) {
     if (s.ride.kind !== 'wheel') return
+    // Somebody dropped him out of the sky meanwhile: he is not ours any more.
+    if (me.off && s.held !== WAY_ID) me.off = null
     if (me.off) {
       if (!s.fall || !step(me.off, s)) return
       me.off = null
@@ -38,8 +43,13 @@ const referee: Actor<Me> = {
     const k = actAt(here.d)
     const high = p[1] - (s.fall ? 0.6 : 0) - here.at[1]
     const half = halfAt(k, here.d)
+    const faces = Math.cos(s.ride.yaw - here.yaw) > -0.2
+    // He who rolls down the mountain may leave where he likes.
+    const down = !s.fall && !faces && s.tick - me.up > DOWN
     if (Math.abs(here.aside) < half && Math.abs(high) < 2.5 && (high > -1 || !ACTS[k]?.both)) {
       me.on = s.tick
+      if (faces) me.up = s.tick
+      if (here.d > ACTS[0]!.from - 4 && here.d < ACTS[2]!.to && !s.fall) lively(s, s.ride)
       if (here.d > ACTS[0]!.from && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go), here.aside)
       if (k >= 0 && k !== me.act) {
         // Through the last one: it forgets.
@@ -50,9 +60,7 @@ const referee: Actor<Me> = {
       return
     }
     // Up the mountain beside the road there is nothing: it turns him round again.
-    if (k >= 0 && !s.fall && here.aside < -half - 0.8 && Math.abs(high) < 7 && !ACTS[k]!.both) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
-    // He who rolls down the mountain may leave where he likes.
-    const down = !s.fall && Math.cos(s.ride.yaw - here.yaw) < -0.2
+    if (here.d > ACTS[0]!.from && here.d < LAST && !s.fall && here.aside < -half - 0.6 && Math.abs(high) < 7 && !ACTS[k]?.both && !down) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
     const inward = here.aside < 0
     const both = !!ACTS[me.act]?.both && k === me.act
     // Down in the hole he is past it as well.
@@ -61,13 +69,15 @@ const referee: Actor<Me> = {
     const flies = both && !s.fall && s.ride.air > 0 && high > 0.25
     if (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (down && (me.on = -1e4))
     me.on = -1e4
-    me.falls[me.act]++
     const act = ACTS[me.act]!
+    // Behind an act he is through it: he goes on from there.
+    const through = k < 0 && here.d > act.to
+    if (!through) me.falls[me.act]++
     const all = catchersOf(me.act)
     const ahead = here.d + (s.fall ? 0 : s.ride.v * 0.5)
     const far = (c: Catcher): number => Math.abs(c.d - ahead) + (c.inner === inward ? 0 : 100)
     const i = all.reduce((best, c, j) => (far(c) < far(all[best]!) ? j : best), 0)
-    const from = Math.max(2, act.from - BEFORE)
+    const from = through ? act.to + 1 : act.from - BEFORE
     const { go } = onTrack(ROUTE, from + 3)
     me.off = begin(s, me.act, i, all[i]!.top, gives(all[i]!), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
     s.held = WAY_ID

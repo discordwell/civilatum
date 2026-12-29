@@ -59,12 +59,15 @@ export function onTrack(t: Track, d: number, right = 0): { at: V3; go: V3 } {
 /** Whoever has rolled over him, how, and since when: plain JSON, kept by the ball that did it. */
 export interface Pressed { tick: number; from: V3; go: V3; yaw: number }
 
-/** Does a ball at `o` that comes at `v` metres a second along `go` run into him? */
-export function meets(s: State, o: V3, go: V3, v: number): Pressed | null {
+/** Does a ball at `o` that comes at `v` metres a second along `go` run into him? Then `who` has him from this tick on, until `flat` lets him go. */
+export function meets(s: State, o: V3, go: V3, v: number, who: string): Pressed | null {
   if (v < 4.5 || s.held || s.rail || s.fall || s.ride.kind !== 'wheel') return null
   const { at } = s.ride
   const [dx, dy, dz] = [at[0] - o[0], at[1] + 1.2 - o[1], at[2] - o[2]]
   if (Math.abs(dy) > 2.6 || Math.hypot(dx, dz) > BALL + 0.76 || dx * go[0] + dz * go[2] < -1.6) return null
+  s.held = who
+  say(s, 'flat', 4, at)
+  Object.assign(s.ride, { v: 0, side: 0, vy: 0, lean: 0, leanV: 0, crouch: 0, air: 0, wait: null, trouble: 0, danger: 0 })
   return { tick: s.tick, from: at, go, yaw: s.ride.yaw }
 }
 
@@ -72,14 +75,9 @@ export function meets(s: State, o: V3, go: V3, v: number): Pressed | null {
  * One tick of it: he goes round with the ball at `o`, which has rolled `far` metres since; then he lies there, flat, and pops up
  * again. True when it is over.
  */
-export function flat(p: Pressed, s: State, w: World, o: V3, go: V3, far: number, who: string): boolean {
+export function flat(p: Pressed, s: State, w: World, o: V3, go: V3, far: number): boolean {
   const age = s.tick - p.tick
   const r = s.ride as Wheel
-  if (age === 0) {
-    s.held = who
-    say(s, 'flat', 4, r.at)
-    Object.assign(r, { v: 0, side: 0, vy: 0, lean: 0, leanV: 0, crouch: 0, air: 0, wait: null, trouble: 0, danger: 0 })
-  }
   s.act = { kind: 'sticker', tick: p.tick, what: String(FLAT) }
   r.yaw = p.yaw
   if (age <= STUCK && far < 2 * Math.PI * BALL + 0.4) {

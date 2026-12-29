@@ -2,7 +2,7 @@ import { add, box, hex, mix3, mul, type Sink, turned } from '../../../../deadwat
 import { say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
 import type { Actor, Site, V3 } from '../../../types'
-import { ACTS, hard } from './acts'
+import { ACTS, hard, lively } from './acts'
 import { pup } from './pup'
 import { beside, locate } from './route'
 
@@ -11,7 +11,7 @@ import { beside, locate } from './route'
 
 const K = ACTS.findIndex((a) => a.id === 'cloud')
 const HOME = beside(ACTS[K]!.from + 9, -4.6, 1.6)
-const T = { ahead: 2.6, aside: 1.1, high: 5.4, grip: 0.16, slides: 5.5, wet: 1.5, every: 7 }
+const T = { ahead: 3, aside: 1.9, high: 6.3, grip: 0.35, slides: 8, carries: 0.13, wet: 1.5, every: 7 }
 interface Me { at: V3; v: V3; yaw: number; glad: number; since: number; flash: number }
 const cloud: Actor<Me> = {
   id: 'heap.way.cloud', at: [-14, 38, -36], wakes: 80, seen: 170, begin: () => ({ at: HOME, v: [0, 0, 0], yaw: 0.6, glad: 0, since: 0, flash: -99 }),
@@ -37,11 +37,15 @@ const cloud: Actor<Me> = {
     }
     if (!comes || !here || here.d < ACTS[K]!.from || r.kind !== 'wheel' || r.air || s.fall) return
     // It rains on him.
-    if (s.tick % T.every === 0) {
+    if (s.tick % T.every === 0 && Math.abs(here.aside) < 3.4) {
       const at = add(r.at, by, 0.12)
       s.slick = [...(s.slick ?? []).filter((p) => s.tick < p.till), { at, r: T.wet, grip: T.grip + 0.5 * Math.max(0, 1 - hard(s, K)), till: s.tick + 540 }]
     }
-    r.side += (Math.sin(r.lean) * T.slides * hard(s, K)) / 60
+    // On ice a lean is a slide: it shows at once, and there he goes.
+    lively(s, r, 3)
+    r.side += (Math.sin(r.lean) * T.slides) / 60
+    // And the bend of the road carries him out.
+    r.side += (T.carries * hard(s, K) * Math.max(0, r.v - 2)) / 60
   },
   draw(me, sink, s) {
     const t = s.tick / 60
@@ -59,13 +63,13 @@ const cloud: Actor<Me> = {
     }
   },
 }
-const drop = hex(0xcfeaff), wet = hex(0x3d3a5c), shine = hex(0x8fa6d8)
+const drop = hex(0xcfeaff), wet = hex(0x4f629c), shine = hex(0xa9c4f2)
 /** A puddle that lies as the road lies. */
 function puddle(s: Sink, at: V3, r: number, u: number): void {
   const here = locate(at)
   const go = here?.go ?? [1, 0, 0]
   const y = (x: number, z: number, up: number): V3 => [at[0] + x, at[1] + up + ((x * go[0] + z * go[2]) * go[1]) / (go[0] ** 2 + go[2] ** 2 || 1), at[2] + z]
-  for (const [k, c, up] of [[1, wet, 0.05], [0.55, shine, 0.07]] as const) for (let i = 0; i < 9; i++) {
+  for (const [k, c, up] of [[1, wet, 0.05], [0.62, shine, 0.07]] as const) for (let i = 0; i < 9; i++) {
     const p = (j: number): V3 => {
       const a = (j % 9) * 0.698 + at[0], q = r * k * u * (0.86 + 0.22 * Math.sin((j % 9) * 2.3 + at[2]))
       return y(Math.cos(a) * q, Math.sin(a) * q * 0.86 + (k < 1 ? -0.2 : 0), up)

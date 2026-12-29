@@ -2,7 +2,7 @@ import { add, stamp, Sink, turned, within } from '../../../../deadwatch/ending/m
 import { tyre } from '../../../../roll/props'
 import { knock, say } from '../../../ride'
 import type { Actor, Site, State, V3 } from '../../../types'
-import { ACTS, hard, lively } from './acts'
+import { ACTS, hard } from './acts'
 import { pitStop } from './pit'
 import { onTrack } from '../ball'
 import { beside, locate, ROUTE, yawOf } from './route'
@@ -10,9 +10,9 @@ import { beside, locate, ROUTE, yawOf } from './route'
 // Tyres come down the bend, one after the other, in a rhythm. Whom one touches leans over, and it rolls on.
 
 const K = ACTS.findIndex((a) => a.id === 'tyres')
-export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.9, knock: 4.8 }
+export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.8, knock: 4.8 }
 /** Where each rolls, to the right of the middle: between two of them there is always room. */
-const LANES = [1.7, -1.75, 1.8, -1.7]
+const LANES = [0.85, -0.9, 1.7, -0.8, 0.9, -1.7]
 /** Where he stands: beside the road, on the mountain's side, and he looks down it. */
 const PIT = turned(beside(T.top, -5.6, 1), yawOf(onTrack(ROUTE, T.top).go) + Math.PI - 0.5)
 export interface Rolls { n: number; d: number; aside: number; off: number; v: number; age: number; hit: number }
@@ -57,7 +57,6 @@ const tyres: Actor<Me> = {
       say(s, 'bump', 3, r.at, 0.8, 'tyre')
     }
     if (me.all.length) me.all = me.all.filter((t) => t.off < 26)
-    if (r.kind === 'wheel' && here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) lively(s, r, 0.2)
   },
   draw(me, sink, s) {
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])

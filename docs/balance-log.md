@@ -63,6 +63,23 @@ all is reported, a fix takes seconds, and features pass on the way up. By hand t
 Who does little: with nobody at the desk three Claudes build 290 of the 10,000 points a day on what the stream earns, and the channel falls from 52,000 to 19,000 fans in three days (`streamer-hold.ts`). Two minutes a day at the desk from day 4 on: day 14.4; one minute: 16.1. Claude at the lever, a prompt a day for the others, T now and then and the tests: 12.0.
 
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
+## 2026-12-29: the way up the mountain is a balancing act
+
+- **What** (`world/places/heap/way/`; how hard each act pushes stands in its file, `PUSH` and `FORCE` in `acts.ts` are for all): the road that led whoever held W to the top in 40 s is seven acts of about 30 m.
+  `FORCE` 1.2 in the beta, 1.5 in 1.0; +40% times what he carries (nine hats: 0.45); a third less from the second fall in an act on, for whoever has pressed A or D within 20 s. The middle of these two
+  roads pulls at 6% of what every other road does. The beta's flag stands at the end of the ramp and no longer at its foot. In 1.0 the ball of paper comes every 28 s and not every 40.
+- **Why**: the owner: "You'll have to set it up so the challenge is balancing." Holding W and nothing else reached the goal of the beta in 71 s without a fall.
+- **Expect**: a first ascent of a minute and a half with a handful of falls, each of them funny and three seconds long; chat has something to shout at.
+- **Measured** (`way.check.ts`, 12 seeds, foot to ring; falls are those off an edge and those on the road):
+
+  | | time | falls | saves |
+  |---|---|---|---|
+  | W alone | never, in 4 minutes | 31 | 0 |
+  | slow hands | 66 s (51 to 80) | 4.3 | 6.7 |
+  | average hands | 49 s (41 to 60) | 0.9 | 2.4 |
+  | slow hands that look away for a second or two | 164 s | 9 | |
+
+  From the edge to rolling again: 3.0 s, at most 3.2.
 
 ## 2026-12-29: Gamblor has a tell
 
