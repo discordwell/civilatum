@@ -494,6 +494,32 @@
   font-size: var(--t14);
   font-stretch: 86%;
 }
+/* Claude himself at the smallest size he is drawn (scenes/Guy.tsx TALL): what works there is told by him and not by a number alone. */
+.sm-place .mini {
+  --bar: 0px;
+  position: relative;
+  flex: none;
+  height: 46px;
+}
+/* Asleep he is lower (LOW there). */
+.sm-place .mini.low {
+  height: 28px;
+}
+.sm-place.small:has(.mini) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.sm-place.small .mini {
+  width: 46px;
+}
+.sm-place.small .mini + .job {
+  flex: 1;
+  min-width: 0;
+}
+.sm-place.square .mini + .job {
+  margin-top: 6px;
+}
 .sm-place.square .job {
   justify-content: center;
 }
