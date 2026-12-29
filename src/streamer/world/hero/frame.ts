@@ -1,0 +1,45 @@
+import { atIn, cross, dot, len, mul, Sink, sub, turned, unit, WORLD } from '../../deadwatch/ending/mesh'
+import type { Frame, Shot, Tumbler, V3 } from '../types'
+
+export const size = 0.65
+export const zero = WORLD.o
+export const scale = (f: Frame, k: number): Frame =>
+  ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
+
+/** Rigid pieces are drawn once. Keep only the portion of the scratch Sink that was filled. */
+export function part(draw: (s: Sink) => void, s = new Sink()) {
+  draw(s)
+  s.data = s.data.slice(0, s.n)
+  return s
+}
+
+export function ground(at: V3, yaw: number, up: V3): Frame {
+  const flat = turned(at, yaw)
+  const y = len(up) > 0.001 ? unit(up) : flat.y
+  const right = cross(flat.x, y)
+  const z = unit(len(right) < 0.001 ? cross(flat.y, y) : right)
+  return { o: at, x: cross(y, z), y, z }
+}
+
+export function tumbling({ at, q: [i, j, k, w] }: Tumbler): Frame {
+  const a = 2 / (i * i + j * j + k * k + w * w || 1)
+  return {
+    o: at,
+    x: [1 - a * (j * j + k * k), a * (i * j + k * w), a * (i * k - j * w)],
+    y: [a * (i * j - k * w), 1 - a * (i * i + k * k), a * (j * k + i * w)],
+    z: [a * (i * k + j * w), a * (j * k - i * w), 1 - a * (i * i + j * j)],
+  }
+}
+
+/** Viewer's bearing in the mouse's frame. Keep the turn on the same shoulder at dead aft. */
+export function bearing(f: Frame, shot: Shot) {
+  const d = unit(sub(shot.at, atIn(f, [0, 0.75, 0])))
+  const z = dot(f.z, d)
+  return Math.atan2(Math.abs(z) < 0.03 ? -0.03 : -z, dot(f.x, d))
+}
+
+export function relative(f: Frame, point: V3): V3 {
+  const d = sub(point, f.o)
+  const k = dot(f.x, f.x)
+  return [dot(d, f.x) / k, dot(d, f.y) / k, dot(d, f.z) / k]
+}

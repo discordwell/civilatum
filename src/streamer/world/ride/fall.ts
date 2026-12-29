@@ -22,7 +22,7 @@ const T = {
   /** The middle of him above his feet, and how thick he is when he tumbles. */
   middle: 0.6,
   /** In the water only his helmet looks out. */
-  dips: 0.55,
+  dips: 0.45,
   round: 0.42,
   /** Seconds he lies there before he sits up, and sits there before he runs. */
   lies: 0.2,
@@ -112,7 +112,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
   const m = f.him
   if (f.still !== LATER) {
     // He lies as he fell, and then sits up, his face to the cheese.
-    if (s.tick < f.still + T.lies / DT) return
+    if (!f.wet && s.tick < f.still + T.lies / DT) return
     const to = f.thing.at
     f.him = { ...m, q: between(m.q, toQuat(leaning(Math.atan2(m.at[2] - to[2], to[0] - m.at[0]), 0)), 0.2), v: [0, 0, 0], w: [0, 0, 0] }
     return

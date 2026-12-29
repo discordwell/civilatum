@@ -1,4 +1,4 @@
-import type { State, V3 } from '../types'
+import type { Moment, State, V3 } from '../types'
 
 /**
  * Something happened: `weight` 1 is only heard, 3 is worth a look, 5 is a clip. The kinds the engine itself says are the
@@ -7,6 +7,12 @@ import type { State, V3 } from '../types'
 export function say(s: State, kind: string, weight: number, at: V3, power = 1, what?: string): void {
   s.moments.push({ tick: s.tick, kind, weight, at, power, ...(what === undefined ? null : { what }) })
   if (s.moments.length > 60) s.moments.splice(0, s.moments.length - 60)
+}
+
+/** The last time that happened, among the latest sixty. */
+export function lastSaid(s: State, kind: string, what?: string): Moment | undefined {
+  for (let i = s.moments.length - 1; i >= 0; i--) if (s.moments[i].kind === kind && (what === undefined || s.moments[i].what === what)) return s.moments[i]
+  return undefined
 }
 
 /** What the engine says, and what its `power`, 0 to 1, tells. */

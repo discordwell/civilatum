@@ -1,6 +1,5 @@
 import type { Eye, State, V3, Wheel, World } from '../types'
-import { carCam, carEye } from './careye'
-import type { CarCam } from './careye'
+import { carEye } from './careye'
 import { heart } from './fall'
 import { lineOf, middleOf, railOf } from './rails'
 import { DT, FEEL, clamp, wrap } from './tuning'
@@ -48,12 +47,12 @@ interface Cam {
   wide: number
   roll: number
   shake: number
+  sky: number
   /** How far to the left of the middle he is: less in a fall. */
   left: number
   seen: number
 }
 const cams = new WeakMap<State, Cam>()
-const cars = new WeakMap<State, CarCam>()
 
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 const by3 = (f: readonly number[], v: number): number => (v < 8 ? mix(f[0]!, f[1]!, v / 8) : mix(f[1]!, f[2]!, clamp((v - 8) / 10)))
@@ -62,7 +61,7 @@ const ahead = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 function begin(s: State): Cam {
   const h = middle(s)
   return { tick: s.tick, yaw: s.ride.yaw + VIEW.aside, turning: 0, at: [...h], aside: VIEW.aside, side: 0, back: VIEW.back[0]!, free: 99,
-    up: VIEW.up, lift: 0, drop: 0, wide: VIEW.wide[0]!, roll: 0, shake: 0, left: VIEW.left, seen: s.tick }
+    up: VIEW.up, lift: 0, drop: 0, wide: VIEW.wide[0]!, roll: 0, shake: 0, sky: s.ride.kind === 'wheel' && s.ride.sky !== undefined ? 1 : 0, left: VIEW.left, seen: s.tick }
 }
 /** What it follows: his feet and a bit, in a fall himself with an eye on the cheese, in a loop the loop. */
 function middle(s: State, loop: V3 | null = null): V3 {
@@ -75,11 +74,7 @@ function middle(s: State, loop: V3 | null = null): V3 {
 
 /** Where one looks from now. `shape` is how much wider than high the picture is. */
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false): Eye {
-  if (s.ride.kind === 'car') {
-    let car = cars.get(s)
-    if (!car) cars.set(s, (car = carCam()))
-    return carEye(w, s, car, { calm })
-  }
+  if (s.ride.kind === 'car') return carEye(w, s, shape, calm)
   let c = cams.get(s)
   const gone = c ? s.tick - c.tick : 0
   if (!c || gone < 0 || gone > 90) cams.set(s, (c = begin(s)))
@@ -116,7 +111,10 @@ function follow(c: Cam, w: World, s: State, dt: number): void {
   const apart = falls ? Math.min(6, Math.hypot(...[0, 1, 2].map((k) => heart(s)[k]! - s.fall!.thing.at[k]!))) : 0
   const far = (falls ? 9.5 + apart * 0.55 : loop ? 19 : by3(VIEW.back, v) + c.drop * 3.5 - r.crouch * 0.5 + (rail ? 2.5 : 0)) * (s.feel ?? FEEL).camera
   c.back = ease(c.back, far, falls || loop ? 3.5 : 2)
-  c.up = ease(c.up, VIEW.up + c.drop * 2.6 + (falls ? -0.4 : 0), 2.4)
+  // Out of the sky it looks down past him: at where he is going to land.
+  const sky = r.sky !== undefined
+  c.up = ease(c.up, sky ? 10.5 : VIEW.up + c.drop * 2.6 + (falls ? -0.4 : 0), 2.4)
+  c.sky = ease(c.sky, sky ? 1 : 0, 3)
   c.wide = ease(c.wide, by3(VIEW.wide, v), 2.5)
   c.left = ease(c.left, falls || loop ? 0.1 : VIEW.left, 2.5)
   c.roll = ease(c.roll, falls ? 0 : clamp(-r.lean * 0.07, -0.05, 0.05), 5)
@@ -195,7 +193,7 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   const half = Math.hypot(near, c.up) * Math.tan(wide / 2) * shape
   const past = c.left * half * clamp((shape - 0.8) / 0.7)
   const on = s.fall ? 0.5 : VIEW.ahead * clamp(near / c.back)
-  const aim: V3 = [c.at[0] + right[0] * past + f[0] * on, c.at[1] + 0.35 - c.drop * 1.5 + Math.sin(t * 83 + 1) * shake * 0.1, c.at[2] + right[2] * past + f[2] * on]
+  const aim: V3 = [c.at[0] + right[0] * past + f[0] * on, c.at[1] + 0.35 - c.drop * 1.5 - c.sky * 2.4 + Math.sin(t * 83 + 1) * shake * 0.1, c.at[2] + right[2] * past + f[2] * on]
   const roll = calm ? 0 : c.roll
   return { at, aim, up: [right[0] * roll, 1, right[2] * roll], wide }
 }
