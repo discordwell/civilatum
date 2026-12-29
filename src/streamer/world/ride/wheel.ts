@@ -9,6 +9,7 @@ import { pull } from './pull'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
 import type { Rest } from './rest'
+import { goes } from './room'
 import { DRIVE, DT, FEEL, FLOOR, G, LEAN, SEA, TURN, WHEEL, byV, clamp, wrap } from './tuning'
 import type { Feel } from './tuning'
 import { against } from './walls'
@@ -45,12 +46,12 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   else inAir(w, s, r, key)
   if (s.fall) return
   if (!s.odd?.noJump) jump(s, r, key, floats ? AFLOAT : here)
-  const before = r.at
+  const was = r.at[1]
   travel(w, s, r, key, floats ? AFLOAT : here)
   const blocked = against(w, s, r, near, here?.who ? carries(here.who, r.at) : r.air ? r.carried : null)
   if (s.fall) return
   if (r.wet > 0.4 || r.cliff) climbOut(w, s, r, key, blocked || r.stuck > 50)
-  if (r.air) fly(w, s, r, near, before[1])
+  if (r.air) fly(w, s, r, near, was)
   else follow(w, s, r, near, floats ? null : here)
   if (s.fall) return
   mount(w, s, r)
@@ -210,10 +211,10 @@ function travel(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
   if (r.cliff?.over != null && !held) r.v = Math.max(r.v, r.cliff.fast ?? 5)
   const along = held ? 0 : (r.v / Math.sqrt(1 + m * m)) * DT
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
-  if (r.air && r.carried) r.at = [r.at[0] + r.carried[0] * DT, r.at[1], r.at[2] + r.carried[1] * DT]
+  const [cx, cz] = (r.air && r.carried) || [0, 0]
   const flow = r.wet > 0.3 && !r.air ? drift(w, s, r, key) : ([0, 0] as const)
-  r.at = [r.at[0] + c * along + n * r.side * DT + flow[0] * DT * r.wet, r.at[1],
-    r.at[2] - n * along + c * r.side * DT + flow[1] * DT * r.wet]
+  goes(w, r, [r.at[0] + c * along + (n * r.side + flow[0] * r.wet + cx) * DT, r.at[1],
+    r.at[2] - n * along + (c * r.side + flow[1] * r.wet + cz) * DT])
   const was = Math.floor(r.turn / (2 * Math.PI))
   r.turn += (r.v / r.radius) * DT
   if (Math.floor(r.turn / (2 * Math.PI)) === was || r.air || r.whole) return
@@ -240,11 +241,11 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[], here: Rest 
     r.carried = here?.who ? carries(here.who, r.at) : null
     r.v /= Math.sqrt(1 + (here?.slope ?? 0) ** 2)
     r.vy = clamp(r.vy, -12, 9)
-    r.at = [r.at[0], y + r.vy * DT, r.at[2]]
+    goes(w, r, [r.at[0], y + r.vy * DT, r.at[2]])
     return
   }
   const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * Math.max(0, on.slope * Math.sign(r.v)) * 2.1 + Math.max(0, up)) * DT)
-  r.at = [r.at[0], y + by, r.at[2]]
+  goes(w, r, [r.at[0], y + by, r.at[2]])
   // How fast it goes up along the ground; being lifted over an edge is no running start for a jump.
   r.vy = Math.min(by / DT, Math.max(0, r.v * on.slope) / Math.sqrt(1 + on.slope ** 2) + 0.5 + Math.max(0, up))
   if (on.who) {

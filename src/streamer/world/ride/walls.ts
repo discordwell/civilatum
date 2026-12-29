@@ -5,6 +5,7 @@ import { roll } from './dice'
 import { beginFall } from './fall'
 import { touching } from './ground'
 import { say } from './moments'
+import { goes } from './room'
 import { DT, WALL, WHEEL, clamp } from './tuning'
 
 // What the wheel cannot roll up: it is pushed out of it, level. Four balls make up its shape, a front, a back, a low middle,
@@ -62,12 +63,12 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel, head: boolea
       found ??= worst
       found.squeezed = true
       const half = Math.min(worst.by, most) / 2
-      r.at = [r.at[0] + worst.n[0] * half, r.at[1], r.at[2] + worst.n[1] * half]
+      goes(w, r, [r.at[0] + worst.n[0] * half, r.at[1], r.at[2] + worst.n[1] * half])
       break
     }
     const by = Math.min(worst.by, room)
     room -= by
-    r.at = [r.at[0] + worst.n[0] * by, r.at[1], r.at[2] + worst.n[1] * by]
+    goes(w, r, [r.at[0] + worst.n[0] * by, r.at[1], r.at[2] + worst.n[1] * by])
     if (!found || worst.by > found.by) found = worst
   }
   if (found && !found.squeezed) r.shove = { n: found.n, tick: s.tick }
