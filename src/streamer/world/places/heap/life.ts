@@ -1,12 +1,14 @@
-import { add, atIn, ball, box, hex, mul, Sink, stamp, sub, turned, unit, within } from '../../../deadwatch/ending/mesh'
+import { add, atIn, ball, box, cross, hex, mul, Sink, stamp, sub, turned, unit, within } from '../../../deadwatch/ending/mesh'
 import { bunting, kicker, strut, wagonWheel } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { flamingo } from '../../cast'
 import { say } from '../../ride'
 import { write } from '../../signs'
 import type { Actor, Frame, Prop, Site, State, V3 } from '../../types'
-import { bear } from './shape'
+import { bear, bearing } from './shape'
 import { roadAt } from './strata'
+import { gustOf } from './way/gusts'
+import { WAY } from './way/on'
 
 // One thing in each layer that has noticed him: a carton that looks out, a wheel that keeps his company for a while, a sign that
 // points at him, two dozen heads that turn at once, a kicker, a suitcase that thinks it is a small dog.
@@ -48,7 +50,7 @@ const spokes = part((s) => wagonWheel(s))
 /** Sets them down, and says where: x, z, and how much room each takes. */
 export function life(site: Site): [number, number, number][] {
   const box_ = at(site, 27, -8.4, -0.3)
-  const wheelAt = 45
+  const wheelAt = WAY ? 60 : 45
   const sign = at(site, 82, -5.6)
   const birds = Array.from({ length: 24 }, (_, i) => {
     const b = 101 + (i % 8) * 2.9 + (site.dice() - 0.5) * 1.6
@@ -119,13 +121,18 @@ export function life(site: Site): [number, number, number][] {
         const away = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2])
         return away > 9 && !shot.see([o[0], o[1] + 2, o[2]]) ? Infinity : away
       })
+      const up = s.fall ? s.ride.yaw : along(bearing(p[0], p[2]))
+      const go: V3 = [Math.cos(up), 0, -Math.sin(up)]
       const whole = Math.min(20, [...aways].sort((a, b) => a - b)[5]!)
       for (const [i, bird] of birds.entries()) {
         const away = aways[i]!
         if (away === Infinity) continue
         const idle = Math.sin(s.tick * 0.012 + i * 2.1) * 0.7
         const to = Math.max(-2.2, Math.min(2.2, wrap(toward(bird.p, p) - bird.yaw)))
-        const g = turned(bird.p, bird.yaw)
+        // Before a gust they lean into it, the farthest first; then it shakes them.
+        const ahead = (bird.p[0] - p[0]) * go[0] + (bird.p[2] - p[2]) * go[2]
+        const gust = gustOf(s, 0.45 * (1 - Math.max(0, Math.min(1, ahead / 22))))
+        const g = leant(turned(bird.p, bird.yaw), go, -gust.side * (gust.lean * 0.62 - gust.blows * (0.12 + 0.07 * Math.sin(s.tick * 0.9 + i * 2))))
         flamingo(sink, { o: g.o, x: mul(g.x, bird.size), y: mul(g.y, bird.size), z: mul(g.z, bird.size) }, { turn: idle * (1 - me.heads) + to * me.heads, nod: -0.1 * me.heads, far: away > whole ? 1 : 0 })
       }
       const q = me.dog
@@ -148,6 +155,18 @@ export function life(site: Site): [number, number, number][] {
     bunting(s, within(f, turned([0, 2.5, 0], 0)))
   }, { seen: 200 })
   return [[box_[0], box_[2], 5], [sign[0], sign[2], 3], [dog[0], dog[2], 4], ...birds.map(({ p }): [number, number, number] => [p[0], p[2], 1.1])]
+}
+
+/** Tilted about a level line `go`, its top to the right of whoever looks along it. */
+function leant(f: Frame, go: V3, a: number): Frame {
+  if (!a) return f
+  const [c, n] = [Math.cos(a), Math.sin(a)]
+  const by = (v: V3): V3 => {
+    const k = (v[0] * go[0] + v[1] * go[1] + v[2] * go[2]) * (1 - c)
+    const x = cross(go, v)
+    return [v[0] * c + x[0] * n + go[0] * k, v[1] * c + x[1] * n + go[1] * k, v[2] * c + x[2] * n + go[2] * k]
+  }
+  return { o: f.o, x: by(f.x), y: by(f.y), z: by(f.z) }
 }
 
 /** A carton that stands on its head. Its lid goes up a hand, and in the dark there are two eyes. */

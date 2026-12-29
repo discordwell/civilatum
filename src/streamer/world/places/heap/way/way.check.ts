@@ -8,26 +8,25 @@ import type { Input, State, V3 } from '../../../types'
 import { shut } from '../gate'
 import { onTrack } from '../ball'
 import { ACTS, refereeOf } from './acts'
-import { beside, locate, routeOf, yawOf } from './route'
+import { beside, locate, ROUTE as t, yawOf } from './route'
 
 const w = buildNow(MAPS.island!)
-const t = routeOf(w)!
 const seeds = Number(process.argv[2] ?? 10)
 const only = process.argv[3]
 const [from, to] = only ? [ACTS.find((a) => a.id === only)!.from - 3, ACTS.find((a) => a.id === only)!.to + 2] : [20, ACTS.at(-1)!.to]
-const most = Number(process.env.MOST ?? 240)
+const most = Number(process.env.MOST ?? (only ? 60 : 240))
 const route = { points: t.at.map((p): [number, number] => [p[0], p[2]]), leaps: [], loop: false }
 
 type Hands = (s: State) => Input
 const hands: Record<string, (seed: number) => Hands> = {
   W: () => () => ({ drive: 1 }),
-  ...Object.fromEntries((Object.keys(PEOPLE) as Who[]).flatMap((who) => [false, 'keeps' as const].map((busy) => [busy ? `busy ${who}` : who, (seed: number): Hands => {
+  ...Object.fromEntries((Object.keys(PEOPLE) as Who[]).flatMap((who) => ([false, 'keeps'] as const).map((busy) => [busy ? `busy ${who}` : who, (seed: number): Hands => {
     const me = person(who, seed, route, busy)
     let fell = true
     return (s) => {
       // Set down again somewhere else, he looks where he is.
       if (fell && !s.fall) {
-        const d = locate(t, s.ride.at)?.d ?? 0
+        const d = locate(s.ride.at)?.d ?? 0
         me.at = Math.max(1, t.far.findIndex((f) => f > d + 3))
       }
       fell = !!s.fall
@@ -42,7 +41,7 @@ for (const [name, make] of Object.entries(hands)) {
   let there = 0
   for (let seed = 1; seed <= seeds; seed++) {
     const { go } = onTrack(t, from)
-    const s = create(w, { seed, ride: 'wheel', at: { at: beside(t, from) as V3, yaw: yawOf(go) } })
+    const s = create(w, { seed, ride: 'wheel', at: { at: beside(from) as V3, yaw: yawOf(go) } })
     if (!process.env.FULL) shut(s)
     s.ride.v = 6
     const me = make(seed)
@@ -54,7 +53,7 @@ for (const [name, make] of Object.entries(hands)) {
       const off = ref?.off as { tick: number; act: number } | null | undefined
       if (off && off.tick !== was) (was = off.tick), n[off.act]!++, (since = s.tick)
       else if (since && !off) back.push((s.tick - since) / 60), (since = 0)
-      const d = locate(t, s.ride.at)?.d ?? 0
+      const d = locate(s.ride.at)?.d ?? 0
       if ((d >= to && !s.fall) || s.tick > most * 60) break
     }
     if (s.tick <= most * 60) there++

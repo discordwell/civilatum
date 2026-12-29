@@ -1,18 +1,19 @@
+import { G, TURN } from '../../../ride/tuning'
 import type { State, Wheel } from '../../../types'
 import { gateOf } from '../gate'
 
 // The seven acts, by metres along the way (route.ts). Between two of them there are five metres in which nothing happens.
 
 export type ActId = 'crooked' | 'planks' | 'tyres' | 'gusts' | 'gutter' | 'cloud' | 'ramp'
-export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number }
+export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean }
 export const ACTS: readonly Act[] = [
   { id: 'crooked', from: 39, to: 63, half: 4 },
-  { id: 'planks', from: 68, to: 104, half: 4 },
+  { id: 'planks', from: 70, to: 104, half: 1.7, both: true },
   { id: 'tyres', from: 109, to: 143, half: 4 },
-  { id: 'gusts', from: 148, to: 181, half: 4 },
+  { id: 'gusts', from: 148, to: 181, half: 3.3 },
   { id: 'gutter', from: 186, to: 221, half: 4 },
   { id: 'cloud', from: 226, to: 257, half: 4 },
-  { id: 'ramp', from: 262, to: 310, half: 2 },
+  { id: 'ramp', from: 262, to: 310, half: 2, both: true },
 ]
 export const actAt = (d: number): number => ACTS.findIndex((a) => d >= a.from && d <= a.to)
 
@@ -32,16 +33,21 @@ export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Re
 export const hard = (s: State, i: number): number =>
   (gateOf(s)?.shut ? 1 : 1.25) * (2 / 3) ** Math.max(0, (refereeOf(s)?.falls[i] ?? 0) - 2)
 
-const PUSH = { lean: 9.5, digs: 7, turn: 0.75, slides: 2.6 }
+/** What a push of 1 does in a second: how it leans him over, and the more the farther he is over; turns him and carries him aside. Who leans against it lies in it: so far over, held so firmly. */
+const PUSH = { lean: 7, upsets: 15, turn: 0.35, slides: 2.4, lies: 0.42, holds: 42 }
+/** How fast a wheel turns for its lean (ride/wheel.ts), radians a second to the right. */
+export const bends = (r: Wheel): number => (G * TURN.gain * Math.tan(Math.max(-0.7, Math.min(0.7, r.lean)))) / Math.hypot(r.v, TURN.slow)
 /**
  * Something pushes him to the `side` (1: to the right), `k` 1 as hard as he can stand: it leans him over, turns his nose and carries him aside, and with
- * his paws off the keys he goes. Whoever leans against it digs in, and then it holds him up.
+ * his paws off the keys he goes. Whoever leans against it lies in it, a long way over, and goes straight on for as long as it holds him: `keeps` how straight.
  */
-export function shove(s: State, r: Wheel, side: number, k: number): void {
+export function shove(s: State, r: Wheel, side: number, k: number, keeps = 0.92): void {
   if (r.air || s.fall || s.held || k <= 0) return
-  const against = Math.max(0, -r.shift * side)
-  r.leanV += side * k * (PUSH.lean - PUSH.digs * against) / 60
-  r.yaw -= (side * k * PUSH.turn) / 60
-  const by = (side * k * PUSH.slides) / 60
+  const against = Math.min(1, Math.max(0, -r.shift * side) * 1.25)
+  const hold = Math.min(1, k)
+  r.leanV += ((1 - against) * k * (side * PUSH.lean + Math.max(0, r.lean * side) * side * PUSH.upsets) + against * hold * PUSH.holds * (-side * PUSH.lies - r.lean)) / 60
+  // The wind on his side keeps his nose where it is, however he leans.
+  r.yaw += (against * hold * keeps * bends(r) - (1 - against) * side * k * PUSH.turn) / 60
+  const by = (side * k * PUSH.slides * (1 - 0.7 * against)) / 60
   r.at = [r.at[0] + Math.sin(r.yaw) * by, r.at[1], r.at[2] + Math.cos(r.yaw) * by]
 }

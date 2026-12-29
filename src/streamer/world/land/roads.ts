@@ -12,7 +12,7 @@ const CLEAR = 3
 /** So near to a road that joins, the edge of those it joins is kept. */
 const SEAM = 6
 
-/** A road as it lies: points 2 m apart. `over` is 1 where it is a bridge; `half` its half width and `bank` its lean (tan) at each. */
+/** A road as it lies: points 2 m apart. `over` is 1 where it is a bridge, 2 where it is gone; `half` its half width and `bank` its lean (tan) at each. */
 export interface Line { road: Road; at: V3[]; over: Uint8Array; half: Float32Array; bank: Float32Array }
 
 /** A soft curve through the points, one every `STEP` metres: x, z, the height asked for or NaN, half its width, its lean. */
@@ -99,6 +99,10 @@ export function lay(road: Road, laid: Laid, ground: (x: number, z: number) => nu
     const g = ground(x, z)
     want[i] = own ? asked : g
     if (own) free[i] = 0
+    if (road.gone?.(x, z)) {
+      over[i] = 2
+      continue
+    }
     const water = wet(x, z)
     if (road.bridge !== false && g < water && (!own || asked > water)) {
       over[i] = 1

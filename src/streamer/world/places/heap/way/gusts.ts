@@ -1,13 +1,13 @@
 import { add, box, hex, turned } from '../../../../deadwatch/ending/mesh'
 import { say } from '../../../ride'
-import type { Actor, Site, State, V3, World } from '../../../types'
+import type { Actor, Site, State, V3, Wheel } from '../../../types'
 import { ACTS, hard, refereeOf, shove } from './acts'
-import { beside, locate, routeOf } from './route'
+import { locate } from './route'
 
 // Gusts come across the sand. A second before each all the birds lean into it, one row after the other: whoever does as they do is through.
 
 const K = ACTS.findIndex((a) => a.id === 'gusts')
-const T = { first: 0.5, warns: 0.95, blows: 0.95, calm: 0.75 }
+const T = { first: 0.35, warns: 0.85, blows: 0.9, calm: 0.6, brakes: 3 }
 const EACH = T.warns + T.blows + T.calm
 /** Which way each blows: 1 off the mountain, out over the edge; -1 back in. */
 const WAYS = [1, 1, -1, 1, -1, 1]
@@ -27,17 +27,25 @@ export function gustOf(s: State, late = 0): Gust {
   return { n, side: WAYS[n % WAYS.length]!, t, lean: ease(t / 0.4) * (1 - ease((t - ends) / 0.35)), blows: ease((t - T.warns) / 0.14) * (1 - ease((t - ends + 0.12) / 0.2)) }
 }
 
-const gusts: Actor<{ w: number }> = {
-  id: 'heap.way.gusts', at: [0, 25, 0], wakes: 100, seen: 150, begin: () => ({ w: 0 }),
-  step(_, s, w: World) {
-    const t = routeOf(w)
+/** It pushes him. As soon as he lies in it he lets go of everything, and shows you. */
+function blown(s: State, r: Wheel, side: number, k: number): void {
+  shove(s, r, side, k)
+  r.v -= (Math.min(1, k) * T.brakes * Math.max(0, r.v - 4)) / 60 / 2
+  const lies = k > 0.4 && r.lean * side < -0.2 && !r.air && !s.fall
+  if (lies && !s.act) s.act = { kind: 'sail', tick: s.tick }
+  else if (!lies && s.act?.kind === 'sail') s.act = null
+}
+
+const gusts: Actor<object> = {
+  id: 'heap.way.gusts', at: [0, 25, 0], wakes: 100, seen: 150, begin: () => ({}),
+  step(_, s) {
     const r = s.ride
-    if (!t || r.kind !== 'wheel') return
+    if (r.kind !== 'wheel') return
     const g = gustOf(s)
-    if (g.n < 0) return
+    if (g.n < 0) return void (s.act?.kind === 'sail' && (s.act = null))
     if (Math.abs(g.t - T.warns) < 0.5 / 60) say(s, 'gust', 2, r.at, 1)
-    const here = locate(t, r.at)
-    if (here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) shove(s, r, g.side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), g.blows * hard(s, K))
+    const here = locate(r.at)
+    if (here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) blown(s, r, g.side * Math.sign(Math.cos(r.yaw - here.yaw) || 1), g.blows * hard(s, K))
   },
   draw(_, sink, s) {
     const g = gustOf(s)
@@ -53,5 +61,4 @@ const gusts: Actor<{ w: number }> = {
     }
   },
 }
-void beside
 export const blowing = (site: Site): void => site.actor(gusts)

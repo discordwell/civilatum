@@ -1,24 +1,17 @@
-import type { V3, Way, World } from '../../../types'
+import type { V3 } from '../../../types'
 import { onTrack, trackOf, type Track } from '../ball'
+import { UP } from '../shape'
 
 // The way up as one line: the wide way, and the ramp to the gate on the end of it. `d` is metres along it, `aside` metres to
 // the right of whoever goes up it: the mountain is on his left, and on his right there is nothing.
 
-const lines = new WeakMap<World, Way>()
-export function routeOf(w: World): Track | null {
-  let line = lines.get(w)
-  if (!line) {
-    const [wide, gate] = [w.ways['heap.wide'], w.ways['heap.gate']]
-    if (!wide || !gate) return null
-    lines.set(w, line = { id: 'heap.route', points: [...wide.points, ...gate.points.slice(1)] })
-  }
-  return trackOf(line)
-}
+export const ROUTE: Track = trackOf({ id: 'heap.route', points: UP })
 
 export interface Here { d: number; aside: number; /** The road's middle there, how it runs, and the yaw of that. */ at: V3; go: V3; yaw: number }
 export const yawOf = (go: V3): number => Math.atan2(-go[2], go[0])
 /** The point of it next to `p`, near its height; null if it is farther than `reach`. */
-export function locate(t: Track, p: V3, reach = 16): Here | null {
+export function locate(p: V3, reach = 16): Here | null {
+  const t = ROUTE
   let [best, d] = [reach * reach, -1]
   for (let i = 1; i < t.at.length; i++) {
     const [a, b] = [t.at[i - 1]!, t.at[i]!]
@@ -35,8 +28,8 @@ export function locate(t: Track, p: V3, reach = 16): Here | null {
   return { d, aside: ((p[2] - at[2]) * go[0] - (p[0] - at[0]) * go[2]) / l, at, go, yaw: yawOf(go) }
 }
 /** A point beside it: so far along, so far to the right, so far above. */
-export function beside(t: Track, d: number, aside = 0, up = 0): V3 {
-  const { at, go } = onTrack(t, d)
+export function beside(d: number, aside = 0, up = 0): V3 {
+  const { at, go } = onTrack(ROUTE, d)
   const l = Math.hypot(go[0], go[2]) || 1
   return [at[0] - (go[2] / l) * aside, at[1] + up, at[2] + (go[0] / l) * aside]
 }
