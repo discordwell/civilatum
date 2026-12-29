@@ -812,7 +812,7 @@
   }
 }
 /* Where the answers have little room they are small, and so is he. */
-@container place (max-width: 225px) {
+@container place (max-width: 230px) {
   .sm-place.ask .head {
     gap: 6px;
   }
@@ -947,6 +947,7 @@
   }
   .sm-place.ask .head:not(.turn) .sm-cap {
     height: calc(var(--t14) * 1.4);
+    margin-top: -5px;
     font-size: var(--t12);
   }
   .sm-place.ask .turn {
