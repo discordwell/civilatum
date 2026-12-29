@@ -5,7 +5,7 @@ import { say } from '../../ride'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { at } from './bake'
 import { OX, ox } from './oxen'
-import { gangway, trough, TROUGH } from './river'
+import { gangway, gangwaySolid, trough, TROUGH } from './river'
 import { clamp, dampen, smooth, wrap } from './sums'
 
 // Eight oxen side by side at the trough. One can roll over their backs, from the first to the last. Each sinks a little under
@@ -112,7 +112,7 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       const coat = (i * 3 + 1) % 7
       if (i === N - 1) {
         // Only his eyes move.
-        return ox(sink, f, { coat, nod: 0.12 + me.high * 0.5, look: 0, gaze: [Math.sin(t * 0.9) * 0.7, 1], lids: 0.05, ears: 0.4 + me.high * 0.5, tail: Math.sin(t * 2) * 0.1 }, e > 60)
+        return ox(sink, f, { coat, nod: 0.12 + me.high * 0.5, look: 0, gaze: [Math.sin(t * 0.9) * 0.7, 1], lids: 0.05, ears: 0.4 + me.high * 0.5, tail: Math.sin(t * 2) * 0.1 }, e > 48)
       }
       // They drink one after the other: a wave goes along the trough.
       const turn = (((t * 0.55 - i * 0.16) % 1) + 1) % 1
@@ -120,7 +120,7 @@ const herdOf = (y: number): Actor<HerdMe & { t: number }> => ({
       const eats = me.out === i && u > 0.24 && u < 0.76
       const graze = alarm || s.tick < o.asks ? 0 : eats ? 1 : walks ? 0 : down
       ox(sink, f, { coat, look: o.look, nod: o.nod, graze, chew: graze > 0.5 ? 0.5 - 0.5 * Math.cos(t * 11 + i) : 0.5 - 0.5 * Math.cos(t * 4 + i * 1.3), lids: alarm ? 0 : s.tick < o.asks ? 0.12 : 0.4,
-        ears: alarm || s.tick < o.asks ? 1 : 0, step: walks ? t * -9 : 0, stride: walks ? 0.8 : 0, tail: Math.sin(t * 1.9 + i * 1.1) * 0.55, daisy: eats && u > 0.5 }, e > 60)
+        ears: alarm || s.tick < o.asks ? 1 : 0, step: walks ? t * -9 : 0, stride: walks ? 0.8 : 0, tail: Math.sin(t * 1.9 + i * 1.1) * 0.55, daisy: eats && u > 0.5 }, e > 48)
     })
   },
 })
@@ -131,7 +131,8 @@ export function herd(site: Site): void {
   site.draw((s) => trough(s, turned([WATER.x, y, WATER.z], Math.PI / 2), TROUGH.long), { solid: true, floor: 'wood' })
   // Up onto the first back: 8 m long, 19 degrees.
   const f = turned([X + 9, y + 0.05, Z], Math.PI, 0, 0.332)
-  site.draw((s) => gangway(s, f, 8.1, 2.4), { solid: true, floor: 'wood' })
+  site.draw((s) => gangway(s, f, 8.1, 2.4))
+  site.draw((s) => gangwaySolid(s, f, 8.1, 2.4), { solid: 'only', floor: 'wood' })
   find(site, 'pancakes', 0, 0, { on: 'trail.herd', at: [2.2, OX.back - ROUND + 0.05, 0] })
 
   // One of Mother's five swims up and down under all their noses.

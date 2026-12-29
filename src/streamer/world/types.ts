@@ -71,6 +71,8 @@ export interface Place {
   /** It is only between these heights (`under`). Left out: at every height. */
   y?: readonly [low: number, high: number]
   light?: Partial<Weather>
+  /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
+  holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
@@ -135,6 +137,8 @@ export interface MapDef {
   paint(x: number, z: number, y: number, steep: number): Paint
   /** The height of the water all round, or null where there is none. */
   sea: number | null
+  /** The sea stops where the map does, and one sees it: straight as the edge of a table. Left out, it goes on to the horizon. */
+  ends?: boolean
   weather: Weather
   places: readonly Place[]
   /** Roads that belong to no place. Later ones join earlier ones, and those of the places come after these. */
@@ -262,8 +266,16 @@ export interface Hat {
   weight: number
 }
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
-export interface HatSpot { hat: string; at: V3; on?: string }
+export interface HatSpot {
+  hat: string
+  at: V3
+  on?: string
+  /** Whose it is: the place that set it down. The builder writes it. */
+  place?: string
+}
 
+/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds.
+ * Null: not here, although it is in the box. */
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
  * seconds. Null: not now. */
 export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
@@ -342,7 +354,14 @@ export interface World {
 }
 
 export interface Ground { y: number; n: V3; floor: Floor }
-export interface Contact { at: V3; n: V3; deep: number; floor: Floor }
+export interface Contact {
+  at: V3
+  n: V3
+  deep: number
+  floor: Floor
+  /** Of something steeper than 53 degrees, seen from above: the level way out of it, how far it is, and from where to where it goes up there. solid/near.ts */
+  wall?: { n: readonly [number, number]; far: number; low: number; high: number }
+}
 /** What one can stand on and bump into, land and shapes alike. */
 export interface Solid {
   /** The highest ground at (x, z) that is not above `from`; null over nothing. */
@@ -398,8 +417,11 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not moved. */
+  /** Ticks he has pushed and not come away from `rub`. */
   stuck: number
+  rub?: readonly [x: number, z: number]
+  /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
+  shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
@@ -546,6 +568,8 @@ export interface State {
   held?: string | null
   /** Ticks for which everything but him stands still. */
   frozen?: number
+  /** Nobody plays: the autopilot rolls. It finds no hats and reaches no goal. isle/tour.ts */
+  auto?: boolean
   /** Viewers of the stream, at most 8 names. Written by builds/. */
   names?: string[]
   /** 0 is day, 1 night, for the whole map. */

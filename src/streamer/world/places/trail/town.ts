@@ -15,7 +15,8 @@ const WOOD = STUFF.wood
 export const faceOf = (f: Frame, o: V3): Frame => at(f, o, Math.PI / 2)
 /** A beam from one point of the frame to another. */
 const beam = (s: Sink, f: Frame, a: V3, b: V3, r: number, c: RGB): void => line(s, f, a, b, r, c, 4)
-const slab = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = WOOD): void => box(s, at(f, o), r, c, stuff)
+/** Painted, unless it says otherwise: the painter's own planks lie level, and would make bricks of a wall that stands. */
+const slab = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = STUFF.matt): void => box(s, at(f, o), r, c, c === raw || c === oak ? WOOD : stuff)
 
 /** Boards one over the other from y0 to y1, z0 to z1, every other one a little darker, none quite straight. */
 function boards(s: Sink, f: Frame, x: number, thick: number, y0: number, y1: number, z0: number, z1: number, c: RGB): void {
@@ -187,7 +188,7 @@ export function gate(s: Sink, f: Frame = WORLD): void {
   slab(s, f, [0, 7.4, 0], [0.16, 1.15, 4.1], red)
   for (const y of [6.2, 8.6]) slab(s, f, [0, y, 0], [0.22, 0.12, 4.25], canvas)
   for (const z of [-3.2, 3.2]) beam(s, f, [0, 9.2, z], [0, 8.6, z], 0.07, ink)
-  for (const way of [f, at(f, [0, 0, 0], Math.PI)]) words(s, faceOf(way, [0.18, 7.4, 0]), 'FORT SUNDOWN', { high: 1.02, colour: wheat, wide: 7.7 })
+  for (const way of [f, at(f, [0, 0, 0], Math.PI)]) words(s, faceOf(way, [0.18, 7.4, 0]), 'FORT SUNDOWN', { high: 1.15, colour: wheat, wide: 7.7, lines: 1 })
   // The skull every such gate has is a pair of horns on a biscuit.
   for (const x of sides) {
     const g = at(f, [x * 0.36, 10, 0], x > 0 ? 0 : Math.PI)
@@ -205,6 +206,7 @@ export function shed(s: Sink, f: Frame = WORLD, name = 'HATS', c: RGB = red): vo
   const { long, wide, high, top } = SHED
   for (const side of sides) {
     for (let i = 0; i < 8; i++) slab(s, f, [-long + 0.5 + i, high / 2 - 0.1, side * (wide + 0.12)], [0.46, high / 2 + 0.1, 0.1], tinted(c, [1, 0.9, 1.06, 0.95][i % 4]!))
+    slab(s, f, [0, high / 2 - 0.1, side * (wide + 0.12)], [long, high / 2 + 0.08, 0.03], tinted(c, 0.6))
     for (const x of [-long, 0, long]) slab(s, f, [x, high / 2, side * (wide + 0.12)], [0.2, high / 2 + 0.2, 0.2], canvas)
     // The roof, in five planks on each side.
     const [dy, dz] = [top - high, wide + 0.75]
@@ -233,9 +235,10 @@ export function porch(s: Sink, f: Frame = WORLD): void {
   for (let i = 0; i < 6; i++) slab(s, f, [-long + 0.42 + i * 1.31, 4.45 + (i % 2) * 0.03, 0], [0.64, 0.09, wide + 0.35], i % 2 ? canvas : red, STUFF.cloth)
   for (const x of sides) {
     const g = at(f, [x * (long + 0.05), 0, 0], x > 0 ? 0 : Math.PI)
-    slab(s, g, [0, 5.55, 0], [0.08, 0.95, 1.75], wheat)
-    for (const z of [-1.2, 1.2]) slab(s, g, [-0.12, 4.9, z], [0.06, 0.6, 0.08], raw)
-    words(s, faceOf(g, [0.1, 5.55, 0]), 'EVERYTHING MUST GO WEST', { high: 0.46, colour: ink, wide: 3.2, lines: 3 })
+    // Above the two roofs, where everybody reads it.
+    slab(s, g, [0, 6.95, 0], [0.08, 1, 1.8], wheat)
+    for (const z of [-0.5, 0.5]) slab(s, g, [-0.12, 5.4, z], [0.06, 1.1, 0.08], raw)
+    words(s, faceOf(g, [0.1, 6.95, 0]), 'EVERYTHING MUST GO WEST', { high: 0.5, colour: ink, wide: 3.3, lines: 3 })
   }
   // His counter, a till on it, and a bell.
   slab(s, f, [long - 1.1, high + 0.42, 0], [0.32, 0.42, 1.05], red)

@@ -25,6 +25,7 @@ export function fallIn(s: State, x: number, z: number, high = T.high): void {
   const at: V3 = [x, high, z]
   s.rail = null
   s.held = SKY
+  s.place = null
   s.ride = { ...newWheel({ at, yaw }), radius: r.radius }
   s.fall = {
     kind: 'drop', tick: s.tick, him: { at, q: toQuat(leaning(yaw, 0)), v: [0, -20, 0], w: [0.4, 0.2, -0.8] },
@@ -69,6 +70,7 @@ export const sky: Actor<SkyMe> = {
     if (at[1] > y + 0.7) return
     // Down. The ground has a hole in his shape, and the rest is a fall like any other.
     s.held = null
+    s.safe = { at: [at[0], y, at[2]], yaw }
     const wet = (waterAt(w, at[0], at[2]) ?? -1e9) >= y
     say(s, wet ? 'splash' : 'land', 5, [at[0], y, at[2]], 1, 'him')
     if (!wet) me.holes.push({ at: [at[0], y, at[2]], yaw, tick: s.tick })

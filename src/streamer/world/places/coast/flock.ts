@@ -1,7 +1,12 @@
+import { mul, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { suitcase } from '../../../roll/props/family'
+import { cone } from '../../../roll/props/road'
+import { door, ladder, surfboard } from '../../../roll/props/tower'
+import { ox } from '../../cast'
 import type { Actor, Prop, State, V3, World } from '../../types'
 import { say } from '../../ride/moments'
 import { HEADS, JOINT, REDS, TALL, TRUNKS } from './bird'
-import { MANY, newRow, poseOf, stepRow, type Post, type Row } from './row'
+import { MANY, OX, newRow, poseOf, sneeze, stepRow, type Post, type Row, type Twin } from './row'
 
 // All the flamingos of the beach have one head between them: whatever wakes it, they look at him in the same tick, for five
 // seconds, and in the same tick they look away again. Until then nothing moves but what he has knocked over.
@@ -11,7 +16,7 @@ export const FLOCK = 'coast.flock'
 const LOOKS = 300, TURNS = 7
 
 /** One that stands somewhere: `tip` radians over to the front, and `tall` how much of its height is there. */
-export interface Bird { at: V3; yaw: number; size: number; tip?: number; roll?: number; tall?: number; /** It never looks anywhere else. */ stiff?: boolean }
+export interface Bird { at: V3; yaw: number; size: number; tip?: number; roll?: number; tall?: number; /** How far its head is back up while it lies. */ nod?: number; /** It never looks anywhere else. */ stiff?: boolean }
 
 export interface Flock {
   row: Row
@@ -50,11 +55,16 @@ export function clack(s: State, f: Flock): void {
   f.to = s.tick + LOOKS
   say(s, 'clack', 3, s.ride.at)
 }
+/** One of these stands on its end. */
+const onEnd = (id: string, draw: (s: Sink, f: Frame) => void, long: number, k: number): Prop => ({ id: `coast-${id}`, seen: 420,
+  draw: (s) => draw(s, { o: [0, long * k, 0], x: [0, k, 0], y: [k, 0, 0], z: [0, 0, -k] }) })
+const THINGS: readonly Prop[] = [onEnd('door', door, 2.7, 0.44), onEnd('board', surfboard, 2.7, 0.46), { id: 'coast-case', seen: 300, draw: (s) => suitcase(s) }, onEnd('ladder', ladder, 2.7, 0.44),
+  { id: 'coast-cone', seen: 300, draw: (s) => cone(s) }]
 export const flockOf = (s: State): Flock | undefined => s.cast[FLOCK] as Flock | undefined
 
 /** `still` are those that stand where the AI put them; `more` are those somebody else moves about. */
-export function flock(posts: readonly Post[], still: readonly Bird[], more: readonly ((s: State, out: Bird[]) => void)[]): Actor<Flock> {
-  const most = MANY + still.length + 220
+export function flock(posts: readonly Post[], pairs: readonly Twin[], still: readonly Bird[], more: readonly ((s: State, out: Bird[]) => void)[]): Actor<Flock> {
+  const most = MANY + pairs.length + still.length + 220
   const trunks = new Float32Array(most * 12), heads = new Float32Array(most * 12)
   const others: Bird[] = []
   let n = 0
@@ -81,19 +91,31 @@ export function flock(posts: readonly Post[], still: readonly Bird[], more: read
     trunks.set([x, y, z, xx * w, xy * w, xz * w, yx * h, yy * h, yz * h, zx * w, zy * w, zz * w], i)
     const [ox, oy, oz] = [x + xx * w * JOINT[0] + yx * h * JOINT[1], y + xy * w * JOINT[0] + yy * h * JOINT[1], z + xz * w * JOINT[0] + yz * h * JOINT[1]]
     if (g <= 0 || b.stiff) {
-      heads.set([ox, oy, oz, xx * k, xy * k, xz * k, yx * h, yy * h, yz * h, zx * k, zy * k, zz * k], i)
+      const [cb, sb] = [Math.cos(b.nod ?? 0), Math.sin(b.nod ?? 0)]
+      heads.set([ox, oy, oz, (xx * cb + yx * sb) * k, (xy * cb + yy * sb) * k, (xz * cb + yz * sb) * k,
+        (yx * cb - xx * sb) * h, (yy * cb - xy * sb) * h, (yz * cb - xz * sb) * h, zx * k, zy * k, zz * k], i)
       return
     }
     // Upright, and towards him, wherever its body lies. Halfway there it is halfway.
     const want = Math.atan2(-(him[2] - oz), him[0] - ox)
     const turn = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * g
-    const lie = tip * (1 - Math.min(1, g))
+    const lie = (tip - (b.nod ?? 0)) * (1 - Math.min(1, g))
     const [cw, sw] = [Math.cos(yaw + turn), Math.sin(yaw + turn)]
     const far = Math.hypot(him[0] - ox, him[2] - oz)
     // Those close by look up or down at him too.
     const nod = Math.max(-0.7, Math.min(0.7, Math.atan2(him[1] + 2.4 - oy - 0.5 * k, Math.max(1, far)))) * g - lie
     const [cn, sn] = [Math.cos(nod), Math.sin(nod)]
     heads.set([ox, oy, oz, cw * cn * k, sn * k, -sw * cn * k, -cw * sn * k, cn * k, sw * sn * k, sw * k, 0, cw * k], i)
+  }
+
+  // They ran out of flamingos.
+  const things = THINGS.map(() => ({ at: new Float32Array(12 * 12), n: 0 }))
+  function odd(i: number, p: Post, tip: number, tall: number): void {
+    const k = (i >> 3) % THINGS.length
+    const to = things[k]!
+    if (to.n >= 12) return
+    const f = turned(p.at, p.yaw, 0, -tip * 1.29)
+    to.at.set([...f.o, ...f.x, ...mul(f.y, tall), ...f.z], to.n++ * 12)
   }
 
   return {
@@ -116,6 +138,7 @@ export function flock(posts: readonly Post[], still: readonly Bird[], more: read
       void w
     },
     heard(me, s) {
+      sneeze(me.row, s, posts)
       me.calls = [...me.calls.filter((t) => s.tick - t < 120), s.tick]
       clack(s, me)
       if (me.calls.length < 3) return
@@ -123,20 +146,36 @@ export function flock(posts: readonly Post[], still: readonly Bird[], more: read
       me.calls = []
       say(s, 'squeakback', 4, s.ride.at)
     },
-    draw() {},
+    body: (me) => (me.row.kind === 3 ? [{ shape: 'box', f: turned([posts[OX]!.at[0], posts[OX]!.at[1] + 1.1, posts[OX]!.at[2]], posts[OX]!.yaw), half: [1.6, 1.1, 0.8], floor: 'cloth' }] : []),
+    draw(me, sink) {
+      const { row } = me
+      if (row.kind !== 3) return
+      const p = posts[OX]!
+      const t = row.sneeze ? (me.tick - row.sneeze) / 60 : -1
+      // He draws it in, and out it goes.
+      const toss = t < 0 ? 0 : t < 0.7 ? t / 0.7 : Math.max(0, 1 - (t - 0.7) * 5) * -0.8
+      const f = turned(p.at, p.yaw, 0, t > 0.7 && t < 1 ? 0.12 : 0)
+      ox(sink, { ...f, x: mul(f.x, 0.8), y: mul(f.y, 0.8), z: mul(f.z, 0.8) }, { toss, chew: t < 0 ? (me.tick / 60) * 1.3 : 0, look: row.waits && t < 0 ? Math.sin(me.tick / 60) * 0.5 : 0 })
+    },
     copies(me): { prop: Prop; at: Float32Array; n: number }[] {
       n = 0
-      const g = gaze(me)
+      // At night they never look away.
+      const g = me.night ? 1 : gaze(me)
       for (let i = 0; i < MANY; i++) {
         const p = posts[i]!
-        const { tip, tall } = poseOf(me.row, i, p.size, me.tick)
+        const { tip, tall, nod } = poseOf(me.row, i, p.size, me.tick)
         // No two lie quite alike.
-        const k = tip > 1 ? Math.sin(i * 7.3) : 0
-        put({ at: p.at, yaw: p.yaw + k * 0.12, size: p.size, tip: tip + k * 0.07, tall }, me.him, g)
+        const k = tip > 0.9 ? Math.sin(i * 7.3) : 0
+        if (me.row.kind === 3 && (i % 8 === 5 || Math.abs(i - OX) < 3)) {
+          if (Math.abs(i - OX) >= 3) odd(i, p, tip, tall)
+          continue
+        }
+        put({ at: p.at, yaw: p.yaw + k * 0.12, size: p.size, tip: tip + k * 0.07, tall, nod, roll: k * 0.1 }, me.him, g)
       }
+      if (me.row.kind === 2) for (const q of pairs) put({ at: q.at, yaw: q.yaw, size: q.size, ...poseOf(me.row, q.with, q.size, me.tick) }, me.him, g)
       for (const b of still) put(b, me.him, g)
       for (const b of others) put(b, me.him, g)
-      return [{ prop: TRUNKS, at: trunks, n }, { prop: me.night ? REDS : HEADS, at: heads, n }]
+      return [{ prop: TRUNKS, at: trunks, n }, { prop: me.night ? REDS : HEADS, at: heads, n }, ...(me.row.kind === 3 ? THINGS.map((prop, k) => ({ prop, ...things[k]! })) : [])]
     },
   }
 }
