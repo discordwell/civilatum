@@ -28,9 +28,10 @@ export const DUEL = {
   closedSize: 4,
   /**
    * What the machine reads as in balls a second while somebody calls them, for so long after each: a ball he has called
-   * is worth more to chat than the ones that fall by themselves meanwhile.
+   * is worth more to chat than the ones that fall by themselves meanwhile, and the more so the longer his run is.
    */
-  rate: 0.75,
+  rate: 0.65,
+  rateRun: 0.15,
   rateSec: 5,
 }
 
@@ -61,7 +62,11 @@ export const shut = (s: GameState): boolean => since(s, s.gacha.duel.closedAt) <
 export const claudeWaits = (s: GameState): boolean => shut(s) || since(s, s.gacha.duel.calledAt) < DUEL.waitSec
 
 /** What the called balls are worth to chat, in balls a second. */
-export const calledRate = (s: GameState): number => (shut(s) || since(s, s.gacha.duel.calledAt) < DUEL.rateSec ? DUEL.rate : 0)
+export function calledRate(s: GameState): number {
+  const { run, calledAt } = s.gacha.duel
+  if (shut(s)) return DUEL.rate + DUEL.rateRun * (DUEL.closes - DUEL.from + 1)
+  return since(s, calledAt) < DUEL.rateSec ? DUEL.rate + DUEL.rateRun * Math.max(0, run - DUEL.from + 1) : 0
+}
 
 /** A called ball is still on its way: one at a time. */
 export const callOpen = (s: GameState): boolean => !shut(s) && !s.gacha.machine.balls.some((b) => b.call)

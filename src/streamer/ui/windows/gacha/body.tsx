@@ -6,7 +6,6 @@ import { useEffect, useRef } from 'react'
 import { BIG_WIN_SEC } from '../../../gacha/bigwin'
 import { GachaView } from '../../../gacha/GachaView'
 import type { GachaViewHandle } from '../../../gacha/GachaView'
-import { guiseOf } from '../../../gacha/duel/dress'
 import type { Side, SpinCount } from '../../../gacha/types'
 import { AUTO_SPIN_TEXT, STAKE_TEXT, STAKE_TITLE } from '../../../content/screens'
 import { stakeShow, stakeSize } from '../../../sim/systems/audience'
@@ -63,7 +62,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       onSpin={(count) => takes({ type: 'gacha/spin', count })}
       duel={
         DUEL_ON
-          ? { tell: g.machine.tell, ball: g.machine.nextId, run: g.duel.run, guise: guiseOf(g.duel.closed), closedAt: g.duel.closedAt, open: callOpen(s) }
+          ? { tell: g.machine.tell, ball: g.machine.nextId, run: g.duel.run, closed: g.duel.closed, closedAt: g.duel.closedAt, open: callOpen(s) }
           : undefined
       }
       onCall={(side) => takes({ type: 'gacha/call', side })}

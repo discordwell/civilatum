@@ -11,7 +11,7 @@ import type { Slot } from './types'
 export type Feel =
   | 'rest' | 'fair' | 'wince' | 'hold' | 'perk' | 'stare' | 'tongue' | 'start' | 'yawn' | 'knock' | 'bored' | 'sleep'
   // Somebody calls the balls (duel/): he waits for the call, looks where the next one goes, or lies; and what a call does to him.
-  | 'poker' | 'glance' | 'bluff' | 'dread' | 'dart' | 'ouch' | 'sore' | 'wipe' | 'laugh'
+  | 'poker' | 'glance' | 'bluff' | 'dread' | 'dart' | 'ouch' | 'sore' | 'wipe' | 'laugh' | 'rage'
 
 /** What a landing does to him, for how long, and which of two at once he shows: the higher one. */
 const MOVED: Partial<Record<Feel, { sec: number; rank: number }>> = {
@@ -26,6 +26,7 @@ const MOVED: Partial<Record<Feel, { sec: number; rank: number }>> = {
   sore: { sec: 0.75, rank: 5 },
   wipe: { sec: 0.95, rank: 5 },
   laugh: { sec: 0.95, rank: 5 },
+  rage: { sec: 2, rank: 7 }, // till the shutter is down
 }
 const ON_LANDING: Record<Slot, Feel> = { common: 'wince', rare: 'fair', epic: 'perk', legendary: 'tongue', jackpot: 'tongue' }
 /** So many of the cheapest slot in a row, and he looks at you. */
@@ -90,6 +91,7 @@ const LOOKS: Record<Feel, Look> = {
   ouch: face({ squeeze: 1, lift: -0.04, tilt: -0.12, wide: 0.4, open: 0.24, smile: -1 }),
   sore: face({ pupil: 0.36, lidL: 0.46, lidR: 0.46, lift: -0.14, tilt: -0.1, wide: 0.3, open: 0, smile: -0.7 }),
   wipe: face({ pupil: 0.36, lidL: 0.1, lidR: 0.5, lift: 0.2, tilt: 0.12, wide: 0.3, open: 0.12, smile: -0.8, clench: 1 }),
+  rage: face({ eye: 1.24, pupil: 0.3, lidL: 0, lidR: 0, lift: -0.24, tilt: -0.17, wide: 0.5, open: 0.4, smile: -1, puff: 1 }),
   laugh: face({ merry: 1, lift: 0.3, wide: 0.66, open: 0.74, smile: 1.1, clench: 0, lick: 1 }),
 }
 /** Letting a ball go, over whatever he feels: his lips round it and out. */
@@ -144,7 +146,7 @@ export function landed(h: Host, slot: Slot, now: number): void {
  */
 export function answered(h: Host, o: { right: boolean; read: boolean; run: number }, now: number): void {
   if (now < h.until && h.feel === 'tongue') return
-  const next: Feel = !o.right ? (o.read ? 'start' : 'laugh') : o.run < 3 ? 'ouch' : o.run % 2 ? 'sore' : 'wipe'
+  const next: Feel = !o.right ? (o.read ? 'start' : 'laugh') : o.run >= 10 ? 'rage' : o.run < 3 ? 'ouch' : o.run % 2 ? 'sore' : 'wipe'
   Object.assign(h, { feel: next, until: now + MOVED[next]!.sec, then: next === 'start' ? 'laugh' : null })
   h.hop.v = o.right ? 3 + o.run * 0.4 : -8
 }
@@ -239,7 +241,8 @@ export function drawHost(
   if (feel === 'tongue') return drawFace(c, { x: at.x, y, r: at.r * 0.97, mood: 'tongue', t: still ? 0 : now, squash: Math.sin(now * 14) * 0.5, crown: false })
 
   c.save()
-  c.translate(at.x, y)
+  // He shakes with it.
+  c.translate(at.x + (feel === 'rage' && !still ? Math.sin(now * 61) * at.r * 0.035 : 0), y)
   c.rotate(k.lean + (still || feel !== 'rest' ? 0 : Math.sin(now * 1.3) * 0.02))
   const flat = still ? 0 : clamp(h.hop.v * 0.022, -0.09, 0.09) + kick * 0.05
   c.scale(at.r * (1 + flat + k.puff * 0.06), at.r * (1 - flat - k.puff * 0.03 + breath * 0.012))
@@ -261,7 +264,7 @@ export function drawHost(
     c.save()
     lips(c, k, feel, breath)
     c.restore()
-    if (k.puff > 0.3) held(c, k.puff)
+    if (k.puff > 0.3 && feel !== 'rage') held(c, k.puff)
     if (dress) overFace(c, dress, over)
   } else fromBehind(c, dress!, over)
   c.restore()

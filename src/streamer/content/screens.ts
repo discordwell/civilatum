@@ -313,6 +313,9 @@ export const CLIP_NAMES: Record<string, string> = {
   rare: 'Rare drop',
   common: 'A drop',
   'near miss': 'Near miss', // Gacha Gamblor's
+  called: 'He called it',
+  calledWrong: 'It went the other way',
+  closed: 'CLOSED. GO HOME.',
   nearMiss: 'Near miss', // a playtest's
   broke: 'Broke',
   multikill: 'Multikill',

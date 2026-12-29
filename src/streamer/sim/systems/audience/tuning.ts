@@ -193,7 +193,7 @@ export const AUDIENCE = {
    * arrived. A guest at the door had beaten the mouse being deleted (2026-12-29).
    */
   clip: {
-    ...{ jackpot: 4, victory: 3, defeat: 3, legendary: 2, oneshot: 1, wow: 2, goal: 1, gag: 1, fall: 1, trick: 1, crash: 1 },
+    ...{ jackpot: 4, victory: 3, defeat: 3, legendary: 2, oneshot: 1, wow: 2, closed: 2, goal: 1, gag: 1, fall: 1, trick: 1, crash: 1 },
     ...{ tier: -2, tierUp: -2, firstLook: -2, guests: -2, filed: -1, itsBack: -1 },
   } as Partial<Record<MomentKind, number>>,
   reactSec: 2.5,

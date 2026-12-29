@@ -16,9 +16,10 @@ import {
 import type { Coin, Geo, Hit, PegSpot, Pop, Props, Spark } from './draw'
 import { paintClosing } from './duel/closing'
 import { paintHalves, paintRow } from './duel/glass'
-import { answer, newDuelScene, stepDuel, takeCall } from './duel/scene'
+import { answer, guiseNow, newDuelScene, stepDuel, takeCall } from './duel/scene'
 import type { DuelNow, DuelScene } from './duel/scene'
 import { CLOSING } from './duel/times'
+import type { Guise } from './duel/dress'
 import { reads } from './engine'
 import { answered, drawHost, knockBy, landed, newHost, spat, stepHost } from './host'
 import type { Host, Watched } from './host'
@@ -103,6 +104,7 @@ const sizeOf = (w: number, h: number): Size => (h < 360 || w < ONE_ROW ? 'compac
 /** "Gamblor" is this wide for its size, in the logo's widest letters and its narrowest. */
 const NAME_WIDE = 5.5
 const NAME_NARROW = 4.1
+const LETTERS = 7
 
 /** The logo either side of his head: its type size, and whether its letters are the narrow ones. */
 function logoBy(w: number, face: Geo['face']): { px: number; narrow: boolean } {
@@ -471,6 +473,8 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
 
       // The big win is him too: he comes back from it still beaming.
       if (p.show) Object.assign(host, { busyAt: now, feel: 'perk', until: now + 1.2 })
+      // Whoever has just opened a shop is wide awake.
+      if (shutFor < CLOSING.open) host.busyAt = now
       const quiet = now - host.busyAt
       const knock = knockBy(quiet)
       if (knock > scene.knocked && quiet - knock < 0.2) sound((o, at) => sfx.knock(o, at))
@@ -486,6 +490,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     return () => cancelAnimationFrame(raf)
   }, [shakeBoard])
 
+  const isShut = (): boolean => {
+    const { duel, clock } = propsRef.current
+    return duel != null && duel.closedAt !== null && clock() - duel.closedAt < CLOSING.open
+  }
   const ask = (count: SpinCount) => {
     const accepted = propsRef.current.onSpin(count) !== false
     const btn = count === 10 ? tenRef.current : spinRef.current
@@ -500,7 +508,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       if (o) sfx.deny(o, o.ctx.currentTime + 0.003)
       if (!reducedMotion()) btn?.animate([0, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 300 })
       const short = wallet !== undefined && wallet < bet * count
-      setRefusal({ id: Date.now(), count, text: short ? `Need ${money(bet * count)}` : 'Chute full' })
+      setRefusal({ id: Date.now(), count, text: short ? `Need ${money(bet * count)}` : isShut() ? 'Closed' : 'Chute full' })
     }
   }
 
@@ -585,6 +593,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   const starved = auto === true && wallet !== undefined && wallet < autoNeeds
   handRef.current = auto === undefined ? 'none' : starved ? 'broke' : auto ? 'pulls' : 'rests'
   const logo = head && logoBy(box.w, head)
+  const shut = isShut()
   const cap = (key: string) => caps && <kbd className="gg-cap">{key}</kbd>
   const refused = (count: SpinCount) => refusal?.count === count && <em>{refusal.text}</em>
 
@@ -594,7 +603,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       className={`gg gg-${size}`}
       tabIndex={ownKeys ? 0 : undefined}
       onKeyDown={ownKeys ? onKey : undefined}
-      data-idle={idle}
+      data-idle={idle && !shut}
       aria-label="Gacha Gamblor"
     >
       <div
@@ -612,14 +621,20 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
             className={`gg-logo${logo.narrow ? ' gg-logo-narrow' : ''}${show ? ' gg-logo-off' : ''}`}
             style={{ fontSize: logo.px, top: head.y - head.r * 0.3, columnGap: head.r * 2.32 }}
           >
-            {SIGN[props.duel?.guise ?? 'himself'].map((word) => <b key={word}>{word}</b>)}
+            {SIGN[props.duel ? guiseNow(props.duel, props.clock()) : 'himself'].map((word) => (
+              // The new letters have to fit where the old ones hung.
+              <b key={word} style={word.length > LETTERS ? { fontSize: `${(LETTERS - 0.6) / word.length}em` } : undefined}>
+                {word}
+              </b>
+            ))}
           </div>
         )}
         <canvas ref={canvasRef} aria-hidden="true" />
         {head &&
           props.arrows &&
+          !shut &&
           ([-1, 1] as const).map((side) => (
-            <kbd key={side} ref={arrowRefs[side]} className="gg-arrow" style={{ left: head.x + side * head.r * 1.4, top: head.y + head.r * 0.74, fontSize: Math.max(15, head.r * 0.3) }}>
+            <kbd key={side} ref={arrowRefs[side]} className="gg-arrow" style={{ left: head.x + side * head.r * 1.4, top: head.y + head.r * 0.62, fontSize: Math.max(15, head.r * 0.3) }}>
               {side < 0 ? '←' : '→'}
             </kbd>
           ))}
@@ -663,7 +678,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           </div>
         )}
         <div className="gg-presses">
-          <button ref={spinRef} className={`gg-spin${short(1) ? ' gg-short' : ''}`} {...press(() => ask(1))}>
+          <button ref={spinRef} className={`gg-spin${short(1) || shut ? ' gg-short' : ''}`} {...press(() => ask(1))}>
             <b>
               Spin
               {props.label}
@@ -671,7 +686,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
             {cap('Space')}
             {refused(1)}
           </button>
-          <button ref={tenRef} className={`gg-ten${short(10) ? ' gg-short' : ''}`} aria-label={`Spin ten times for ${money(bet * 10)}`} {...press(() => ask(10))}>
+          <button ref={tenRef} className={`gg-ten${short(10) || shut ? ' gg-short' : ''}`} aria-label={`Spin ten times for ${money(bet * 10)}`} {...press(() => ask(10))}>
             <b>
               ×10 {priced(box.w, size) && <small>{money(bet * 10)}</small>}
             </b>
@@ -703,10 +718,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
 })
 
 /** Nobody calls the balls here. */
-const NOBODY: DuelNow = { tell: { side: 1, looks: 1, teeth: false }, ball: 0, run: 0, guise: 'himself', closedAt: null, open: false }
+const NOBODY: DuelNow = { tell: { side: 1, looks: 1, teeth: false }, ball: 0, run: 0, closed: 0, closedAt: null, open: false }
 
 /** The sign over him. Under new management somebody has had to letter it again. */
-const SIGN: Record<DuelNow['guise'], readonly [string, string]> = {
+const SIGN: Record<Guise, readonly [string, string]> = {
   himself: ['Gacha', 'Gamblor'],
   moustache: ['Gacha', 'Gomblor'],
   wig: ['Gacha', 'Gamblora'],
@@ -936,10 +951,10 @@ function draw(
   }
   paintPops(c, g, s.pops, now)
   s.pops = s.pops.filter((p) => now - p.born < popLife(p))
-  if (shutFor < CLOSING.banner) {
+  if (shutFor < CLOSING.banner + 0.7) {
     c.save()
     c.translate(-g.beyond.left, 0)
-    paintClosing(c, g.beyond.left + g.w + g.beyond.right, g.h, shutFor, still)
+    paintClosing(c, g.beyond.left + g.w + g.beyond.right, g.h, g.face.y + g.face.r * 1.06, shutFor, still)
     c.restore()
   }
 }
