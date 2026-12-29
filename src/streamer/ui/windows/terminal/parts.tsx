@@ -2,10 +2,11 @@
 // builds with its seconds, the line that is typed, and what the hands can do to it.
 import type { CSSProperties } from 'react'
 import { FEATURES } from '../../../builds'
-import { AGENTS, jobLeft, promptPower } from '../../../sim/systems/agents'
+import { AGENTS, burnRate, jobLeft, promptPower } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import type { GameState } from '../../../sim/types'
 import { Icon } from '../../icons'
+import { fmtMoney } from '../../format'
 import { altCap } from '../../KeyCap'
 import { act, getState } from '../../store'
 import { refusalOf } from './events'
@@ -68,6 +69,7 @@ export function Passes({ t }: { t: Terminal }) {
 
 /** The seconds left to work, or what holds it. */
 export function Left({ s, t }: { s: GameState; t: Terminal }) {
+  if (t.scene?.kind === 'crash') return <em aria-label="Crashed">:(</em>
   const state = termState(s, t)
   if (!t.job) return justDone(t) ? <em className="ok">✓</em> : null
   if (state === 'paused') return <em className="held">Paused</em>
@@ -107,18 +109,6 @@ export function PromptLine({ t, typist, focused, keep }: { t: Terminal; typist: 
       </p>
       {sends && <kbd className="sm-cap tm-enter">↵</kbd>}
     </div>
-  )
-}
-
-/** The other length of prompt, offered while the line is empty. */
-export function Length({ t }: { t: Terminal }) {
-  if (t.prompt.at > 0 || t.prompt.kind === 'steer') return <span />
-  const long = t.form === 'long'
-  const swap = (): void => act({ type: 'agents/form', term: t.id, form: long ? 'short' : 'long' })
-  return (
-    <button className="tm-length" data-keeps-keys onClick={swap}>
-      {long ? 'shorter' : 'longer'} <kbd className="sm-key">\</kbd>
-    </button>
   )
 }
 
@@ -166,11 +156,12 @@ export function Tools({ s }: { s: GameState }) {
       {a.terminals.length < AGENTS.maxTerminals && (
         <button
           aria-label="Another terminal"
-          title={`Another terminal: ${altCap('C')}`}
+          title={`Another terminal: ${altCap('C')}. Each one at work costs this.`}
           onClick={() => anotherTerminal(getState()).forEach(act)}
         >
           <Key k="C" />
           <Icon name="plus" size={12} />
+          Terminal <i>−{fmtMoney(burnRate(s))}/s</i>
         </button>
       )}
     </span>

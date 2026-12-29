@@ -3,10 +3,10 @@ import { BUGS as TOY } from '../roll/bugs'
 import { COURSES, floor } from '../roll/course'
 import { create, step } from '../roll/engine'
 import { free, IDLE, locked, openTitle, wake } from '../roll/menu'
-import type { Bug, Input, Moment } from '../roll/types'
+import type { Bug, Input, Moment, Shot } from '../roll/types'
 import { MOUSE_SWITCH } from './bugs'
 import { DT, GOAL_LINGER, configOf, driveTime, end, glimpse, has, moment, newTest, reachGoal } from './core'
-import type { BugId, GoalProgress, MouseBuild, MouseConfig, MouseState } from './types'
+import type { BugId, EndReason, GoalProgress, MouseBuild, MouseConfig, MouseState } from './types'
 
 // The mouse on its cheese as a playtest: the thin layer between the toy (src/streamer/roll/) and the stream. It starts
 // the build's course with the bugs that are on, tells the stream what happens in it and which bugs the picture shows,
@@ -32,9 +32,10 @@ export function createClimb(cfg: MouseConfig, seed: number, bugs: readonly BugId
 }
 
 /**
- * One tick. What shows is counted before the goal is, as in a drive: a bug on screen at the top keeps its stamp away.
+ * One tick. What shows is counted before the goal is, as in a drive: a bug on screen at the top keeps its stamp away. `shot`
+ * is the last picture, for what may or may not be in it.
  */
-export function stepClimb(s: MouseState, input: MouseInput): void {
+export function stepClimb(s: MouseState, input: MouseInput, shot?: Shot): void {
   if (s.phase === 'over') return
   s.tick++
   s.t += DT
@@ -43,7 +44,7 @@ export function stepClimb(s: MouseState, input: MouseInput): void {
   if (s.roll.menu && !locked(s.roll)) s.driveStart += DT
   if (s.found.includes('pauseSoftlock')) free(s.roll)
   step(s.roll, input)
-  for (const b of s.bugs) if (isToy(b) && TOY[b].seen(s.roll)) glimpse(s, b)
+  for (const b of s.bugs) if (isToy(b) && TOY[b].seen(s.roll, shot)) glimpse(s, b)
   for (; s.told < s.roll.moments.length; s.told++) tell(s, s.roll.moments[s.told]!)
   if (s.roll.goal && !s.goalReached) {
     reachGoal(s)
@@ -51,7 +52,13 @@ export function stepClimb(s: MouseState, input: MouseInput): void {
     // little longer, so that the tune is over and he has looked at you before anybody stamps anything.
     s.closing = { tick: s.tick + Math.round((s.roll.pressed === null ? GOAL_LINGER : BUTTON_LINGER) / DT), why: 'goal', bug: null }
   }
-  if (s.closing ? s.tick >= s.closing.tick : driveTime(s) >= configOf(s).seconds) end(s, s.closing ? 'goal' : 'time')
+  if (s.closing ? s.tick >= s.closing.tick : driveTime(s) >= configOf(s).seconds) endClimb(s, s.closing ? 'goal' : 'time')
+}
+
+/** The playtest is over, and so is any menu that was up: nothing is left to resume. */
+export function endClimb(s: MouseState, why: EndReason): void {
+  s.roll.menu = null
+  end(s, why)
 }
 
 /** Tell the stream what the toy says happened. What is only to be heard (weight 1) is the toy's own. */
