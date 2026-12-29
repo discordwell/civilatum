@@ -3796,7 +3796,7 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
 }
 
 /**
- * Small talk between two viewers, each once a day: what one says, and the answers that follow. {to} is the one who began
+ * Small talk between two viewers, each once in six days: what one says, and the answers that follow. {to} is the one who began
  * it; an answer that starts with < is the same one again.
  */
 export const EXCHANGES: readonly (readonly string[])[] = [

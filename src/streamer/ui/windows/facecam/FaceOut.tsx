@@ -174,18 +174,20 @@ function hatted(s: GameState): string | undefined {
 export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
   useSayLine(s)
   const line = lineNow(s)
+  const aside = toTheSide(s)
   const says = line ? (
     <TypedLine line={line} />
   ) : (
     <>
       <FaceBubble now={now} />
-      <FaceHint hint={now.hint} does={askedNow(s)?.does} />
+      {/* Beside him there is room for one of them: his answer had "T answers" across it (two newcomers, 2026-12-29). */}
+      <FaceHint hint={aside && now.answer ? null : now.hint} does={askedNow(s)?.does} />
     </>
   )
   return (
-    <span className="sm-face-top" data-expr={s.senses.expr} data-hat={hatted(s)}>
+    <span className="sm-face-top" data-expr={s.senses.expr} data-hat={hatted(s)} data-bird={worn(s).includes('parrot') || undefined}>
       <Answering s={s} now={now} />
-      {toTheSide(s) ? <span className="sm-face-beside">{says}</span> : says}
+      {aside ? <span className="sm-face-beside">{says}</span> : says}
     </span>
   )
 }
