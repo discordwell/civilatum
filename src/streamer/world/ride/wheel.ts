@@ -89,6 +89,8 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
     + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
   turn = clamp(turn, -TURN.most, TURN.most) * f.turn
   if (Math.abs(key.lean) < 0.1) {
+    // The log rocks under him and does not turn him: else it throws him facing out to sea.
+    turn *= 1 - 0.8 * r.wet
     turn += settle(r, on) + (key.drive > 0 ? pull(w, r) : 0)
     const past = key.drive > 0 ? round(w, near, r, on) : 0
     if (past) r.nudge += (past - r.nudge) * 0.2
