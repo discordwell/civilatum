@@ -2,7 +2,7 @@
 //   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop, ~coast.along:300 he keeps to that way    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
-//   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
+//   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2    BUGS=hugeCar
 //   WAY=ring  KEYS beginner:600 or average:600: somebody rolls along that way (left out, the map's first loop)
 //   DO='shoot(s, [0, 2, 0], [60, 0, 0], 40)'  one of the calls of ride/index.ts before it begins
 //   EYE=x,y,z,x,y,z  from the first point at the second; a height that begins with + is above the land    SIZE=960x540    AT=x,z,yaw  instead of the spot
@@ -202,7 +202,7 @@ for (const job of jobs) {
   const { w, still } = it
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
   const at = process.env.AT ? { at: [ax!, heightAt(w.land, ax!, az!), az!] as V3, yaw: ayaw! } : w.spots[spot!] ?? w.spots.start!
-  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, found: (process.env.HATS ?? '').split(',').filter(Boolean) })
+  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, bugs: (process.env.BUGS ?? '').split(',').filter(Boolean), found: (process.env.HATS ?? '').split(',').filter(Boolean) })
   if (spot!.startsWith('sky:')) fallIn(s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
   if (process.env.DO) new Function('ride', 's', 'w', `with (ride) { ${process.env.DO} }`)(ride_, s, w)
   const game = await GAMES[process.env.PLAY ?? '']?.()
@@ -235,7 +235,7 @@ for (const job of jobs) {
     const flown = copiesOf(w.actors.flatMap((a) => (s.cast[a.id] !== undefined && a.copies?.(s.cast[a.id])) || []), 12)
     p.triangles(flown.data, flown.n)
     const shot = lens(eye, W, H)
-    moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
+    moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)), game?.hero && ((sink) => game.hero!(s.game, sink, s, w, shot)))
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })

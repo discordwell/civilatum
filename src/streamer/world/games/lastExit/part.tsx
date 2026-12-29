@@ -1,10 +1,11 @@
 // ?game=streamer&only=world-games-lastExit: the game alone.
-//   &level=0 &bugs=... &seed=7 &w=1054&h=593 (the window on the desk, with the face over its corner) &still=1 (only when asked) &bot=1
+//   &level=0 &bugs=... &seed=7 &mute=1 &w=1054&h=593 (the window on the desk, with the face over its corner) &still=1 (only when asked) &bot=1
 // From a script: exit.run(ticks, 'wd'), exit.bot(ticks), exit.state(), exit.look(eye or null), exit.cost()
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Eye, Input, Shot, State, World } from '../../types'
+import { ownOut } from '../../noise/own'
 import { WorldView, type Lever } from '../../view'
 import { lastExit as game } from '.'
 import type { Trip } from './state'
@@ -47,6 +48,8 @@ function Stage({ w }: { w: World }) {
   if (!run.current) begin()
   const held = useRef(new Set<string>()), lever = useRef<Lever | null>(null), time = useRef(0), seen = useRef<Eye | null>(null)
   const [still, setStill] = useState(query.get('still') === '1')
+  const [loud] = useState(ownOut)
+  useEffect(() => () => loud.close(), [loud])
   const trip = () => run.current.game as Trip
   const tick = useCallback((input: Input) => {
     const s = run.current
@@ -114,6 +117,7 @@ function Stage({ w }: { w: World }) {
   const { Over } = game
   return <div className="world-stage" style={{ width: width || undefined, height: height || undefined }}>
     <WorldView world={w} frame={frame} eye={eye} look={(s, wide) => ({ style: game.style, ...game.look?.(trip(), s, w, wide), face })} still={still} lever={lever}
+      sound={query.get('mute') === '1' ? undefined : loud.out} hear={(s) => game.hear!(trip(), s, w)}
       more={(sink, s, shot) => game.draw?.(trip(), sink, s, w, shot)} him={(sink, s, shot) => game.hero!(trip(), sink, s, w, shot)}>
       {(s: State, shot: Shot) => Over && <Over r={trip()} s={s} w={w} shot={shot} press={press} />}
     </WorldView>
