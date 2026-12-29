@@ -111,7 +111,8 @@ function programme(round: number, n: number): Call[] {
     left -= m
   }
   if (round === 1) {
-    while (left > 3) add('numbers', 1)
+    // Later days have seen the board, and it calls them by two from the start.
+    while (left > 3) add('numbers', n < 10 ? 1 : 2)
     add('numbers', 2)
     add('numbers', 1)
   } else if (round === 2) {
@@ -239,7 +240,7 @@ function choose(s: DeadwatchState, q: Queue, n: number): number[] {
 }
 
 /** How fast the numbers follow one another, in seconds. */
-const callGap = (hard: number): number => Math.max(1.3, 3 - 0.25 * hard)
+const callGap = (hard: number): number => Math.max(1.1, 3.1 - 0.4 * hard)
 /** Seconds between the first two. */
 const CALM_SEC = 2.8
 /** With nobody up it does not wait: the room is quiet for this long and it rings again. */

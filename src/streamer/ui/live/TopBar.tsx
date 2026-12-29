@@ -202,7 +202,7 @@ export function Clock({ s }: { s: GameState }) {
       data-cell="clock"
       title="The stream ends at 12 AM"
     >
-      <small>{waitsForLine(s) ? 'Waiting for you' : last ? 'Ends at 12 AM' : `Day ${s.clock.day}`}</small>
+      <small>{waitsForLine(s) ? 'Say it. ↵' : last ? 'Ends at 12 AM' : `Day ${s.clock.day}`}</small>
       {clockLabel(s.clock.sec)}
     </span>
   )

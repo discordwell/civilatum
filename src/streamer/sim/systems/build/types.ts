@@ -63,6 +63,7 @@ export interface TestResult {
   stamped: FeatureId[]
   back: BugId[] // fixes that did not hold, seen again
   ships: boolean // it tested the last there was to test: the game can be published
+  next?: Tier // he left it because this one was ready, and has not given up
   day: number
   at: number // clock sec it was filed
 }

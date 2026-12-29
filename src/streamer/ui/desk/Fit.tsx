@@ -34,11 +34,15 @@ export function Fit({ text, most, className = 'big' }: { text: string; most: num
     if (key() === fitted.current) return
     // In a log it stands as high as its words, out of the top if need be, and with its margins clear of the shade up there.
     const card = el.closest<HTMLElement>('.tm-card, .tm-slip')
-    for (let px = most; px >= t14; px--) {
-      el.style.fontSize = `${px}px`
+    const fits = (px: number, fontStretch = ''): boolean => {
+      Object.assign(el.style, { fontSize: `${px}px`, fontStretch })
       const inRoom = !card || card.offsetHeight + 26 <= room.clientHeight
-      if (inRoom && linesOf(el) <= linesFor(text) && el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break
+      return inRoom && linesOf(el) <= linesFor(text) && el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
     }
+    let px = Math.max(most, t14)
+    while (!fits(px) && px > t14) px = Math.max(t14, px - 1)
+    // Smaller than the desk's type for reading it does not get: there the letters close up instead.
+    if (px === t14 && !fits(px)) fits(px, '70%')
     fitted.current = key()
   })
   return (

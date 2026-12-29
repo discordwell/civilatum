@@ -17,6 +17,7 @@ import { Envelope } from '../windows/inbox/Envelope'
 import { openWaiting } from '../windows/inbox/open'
 import { Passes, jobName } from '../windows/terminal/parts'
 import { ChatColumn } from './ChatColumn'
+import { RESTS_MS, isEcho } from './hand'
 import { grid, useGrid } from './grid'
 import { Row } from './Row'
 import type { Lift } from './Row'
@@ -42,8 +43,6 @@ const MOVE_PX = 5
 /** The outer parts of the stream that mean a side of it; the middle means all of it. */
 const SIDE = 0.34
 
-/** A pointer that has not moved for this long is not pointing at anything. */
-const RESTS_MS = 2500
 
 /**
  * While the pointer moves the desk says so (data-pointer): what comes with it goes again when it rests. Regression (money.md):
@@ -135,6 +134,7 @@ export function Desk({ s, bar, alt = false, under, over }: Props) {
   const lift: Lift = (e, pane) => {
     if (e.button !== 0 || (e.target instanceof Element && e.target.closest('button'))) return
     e.preventDefault()
+    if (isEcho(e)) return
     const at = here(e)
     setDrag({ pane, start: at, at, live: false })
   }

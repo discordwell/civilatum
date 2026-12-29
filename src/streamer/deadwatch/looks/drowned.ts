@@ -3,12 +3,12 @@
 import { WATER } from '../baths'
 import { GHOULS, SINK_SEC, drowns, type Ghoul } from '../bodies'
 import type { Frame } from '../look'
-import { X, Y, Z, PI, add, cos, max, mix, mul, rgb, sat, sides, sin, smooth, v, Batch, type Parts, type V } from './kit'
+import { X, Y, Z, PI, add, cos, mix, mul, sat, sides, sin, smooth, v, Batch, type Parts, type V } from './kit'
 import { clothesOf } from './dead'
+import { foam, ring, splash } from './water'
 
 /** Seconds after the shot: his legs come up, have come up, begin to go, and are gone. */
 const UP = [0.95, 1.3, 3.3, 4.4] as const
-const foam = rgb(0xe9fbf4)
 
 /** True once he is nothing but legs, and they are drawn here. */
 export function drowned(b: Parts, g: Ghoul, f: Frame): boolean {
@@ -45,24 +45,6 @@ export function drowned(b: Parts, g: Ghoul, f: Frame): boolean {
   Batch.light = 1
   ring(b, at, .75 + .06 * sin(f.now * 5), .3 * r)
   return true
-}
-
-const ring = (b: Parts, at: V, w: number, k: number) => b.soft.push(mul(X, w * 1.5), mul(Z, w * 1.5), Y, v(at.x, WATER + .016, at.z), [.75 * k, .95 * k, .9 * k])
-
-/** What goes up when something goes in: a ring, and drops. */
-function splash(b: Parts, at: V, s: number, k: number) {
-  if (s < 0 || s > .75) return
-  ring(b, at, k * (.6 + 3 * s), 1.1 * k * (1 - s / .75) ** 1.5)
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.4 + at.x * 7
-    const out = k * (.5 + .9 * ((i * .37) % 1))
-    const lift = k * (2.6 + 2.1 * ((i * .61) % 1))
-    const p = (t: number) => v(at.x + cos(a) * out * t, WATER + lift * t - 4.9 * t * t, at.z + sin(a) * out * t)
-    const here = p(s)
-    if (here.y < WATER) continue
-    const fat = k * (.022 + .03 * ((i * .53) % 1))
-    b.oval.limb(p(max(0, s - .022)), here, fat, fat, X, foam)
-  }
 }
 
 function bubbles(b: Parts, at: V, s: number) {

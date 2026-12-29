@@ -656,6 +656,14 @@
   text-wrap: balance;
   animation: rb-line 260ms var(--sm-ease);
 }
+.rb-result small {
+  display: block;
+  margin-top: 0.35em;
+  color: #ffd1a6;
+  font-size: max(13px, 0.5em);
+  font-weight: 650;
+  line-height: 1.3;
+}
 @keyframes rb-line {
   from {
     opacity: 0;

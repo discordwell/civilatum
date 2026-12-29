@@ -70,7 +70,9 @@ export const PLAYTEST_TEXT = {
     awayMore: '{n} bugs got away',
     // The only thing there is to say: which bug it was, and the key for the next one.
     missed: '\u201c{bug}\u201d got away. B reports a bug.',
-    missedMore: '{n} bugs got away. B reports a bug.',
+    missedMore: '{n} bugs got away',
+    more: 'And {n} more.',
+    key: 'B reports a bug.',
   },
   // With none of that: how it ended, by the drive's end reason; {progress} by the build's goal.
   ends: {
@@ -78,6 +80,7 @@ export const PLAYTEST_TEXT = {
     storm: 'The storm caught you, {progress}',
     fuel: 'Out of gas, {progress}',
     quit: 'Stopped, {progress}',
+    next: 'On to {build}.', // he left it for the new one
     held: '\u201c{bug}\u201d is in the way. Fix it first.', // a bug that holds the car for good
     goal: 'You made it.',
     fell: '{n} falls. It counts.',
@@ -181,6 +184,9 @@ export const WHY_TEXT = {
   // to build up a critical audience again").
   noMoney: 'You burned it all',
   nearZero: 'Chat is nearly gone',
+  // A stranger sat broke for two minutes over $9,000 in the mail: "nothing on screen says so" (2026-12-29).
+  noMoneyMail: 'You burned it all. {sum} is in the mail',
+  codeWaitsMail: 'Claude needs money. {sum} is in the mail',
   codeWaits: 'Claude waits for money', // hands on Deadwatch, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
   fix: {

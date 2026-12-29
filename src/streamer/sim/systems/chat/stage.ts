@@ -40,6 +40,7 @@ import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
 import { computerOff } from '../happening/off'
 import { gameWaits, handsOnGame } from '../senses'
+import { closedStage } from './calls'
 import { allHold, buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Rest, Vars } from './words'
@@ -80,8 +81,8 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   const n = Math.round(t.progress.have)
   const sec = Math.round(t.goalSec ?? t.seconds)
   const bugs = t.found.length
-  const { any, made, short, quit, fuel, storm, fell, clean, nice } = RESULT_CHAT
-  const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit, fuel, storm }
+  const { any, made, short, quit, onward, fuel, storm, fell, clean, nice } = RESULT_CHAT
+  const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit: t.next === undefined ? quit : onward, fuel, storm }
   // A game of the open world has a clock of its own, or none: "53 SECONDS" stood beside a sign that said 51.53.
   const how = t.goalReached ? made.filter((x) => !(onWorld(t.tier) && x.includes('{sec}'))) : (ends[t.ended] ?? short)
   const vars = { n, need: Math.round(t.progress.need), unit: t.progress.unit ?? UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }
@@ -198,6 +199,7 @@ export function loudest(s: GameState): Stage | null {
   if (l && l.cue !== 'lesson' && l.cue !== 'finish' && !(l.cue === 'bigWin' && share.gacha > 0)) {
     const key = `${l.cue}:${Math.round(l.at * 10)}`
     const show = (lines: readonly string[], ...first: string[]): Stage => ({ key, lines, first, vars: {}, loud: l.at })
+    if (l.cue === 'closed' && share.gacha > 0) return closedStage(s, l.at)
     if (l.cue === 'victory' && share.deadwatch > 0) return show(DEADWATCH_WON_CHAT)
     if (l.cue === 'defeat' && share.deadwatch > 0) return show(allHold(s, 'office') ? OFFICE_LOST_CHAT : DEADWATCH_LOST_CHAT)
     if (l.cue === 'crash' || l.cue === 'oneshot') {

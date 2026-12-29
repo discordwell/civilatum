@@ -15,7 +15,7 @@ import { say } from '../chat/feed'
 import { CLOCK } from '../clock'
 import type { Source } from '../desk/types'
 import { setMeter, startVisit } from '../guests'
-import { trustAgain } from '../agents/own'
+import { trustAgain } from '../agents/jobs'
 import { stalledForMoney } from '../agents/stall'
 import { charge, criticalFans, earn, giftCredit, isBroke } from '../money'
 import { SENSES, handsFull, holdFace, sayAloud, smiling } from '../senses'
@@ -660,6 +660,14 @@ function burn(s: GameState, amount: number): void {
 
 /** Mail still wanting a choice: unread or read and not answered. */
 export const waiting = (s: GameState): Mail[] => s.inbox.mail.filter(pending)
+
+/** The most that one waiting letter would bring him: a claim, or an ad for a sentence. 0 without one. Of a scam nobody says anything. */
+export const moneyWaiting = (s: GameState): number =>
+  Math.max(0, ...waiting(s).flatMap((m) => {
+    const d = MAIL_BY_ID[m.def]!
+    if (d.kind === 'scam') return []
+    return d.choices.flatMap((c) => c.effects.map((e) => (e.do === 'money' ? paid(m, e.amount) : e.do === 'pay' ? m.vars.pay : e.do === 'adRead' || e.do === 'onAir' ? paid(m, e.pays) : 0)))
+  }))
 
 /**
  * How long a waiting mail has: 'tomorrow' when it is due on a later stream day, else the live seconds left today (the

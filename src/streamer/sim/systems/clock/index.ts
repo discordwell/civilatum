@@ -50,9 +50,10 @@ export const clockSystem: System = {
 
 /**
  * It is midnight, and he is in the middle of a sentence: the day ends once he has said it. Nothing is earned and nobody comes
- * meanwhile (core step), so it may take him as long as he likes.
+ * meanwhile (core step), so it may take him as long as he goes on typing. A key he had pressed for something else held a stranger there for 36 seconds, and she
+ * did not know what for (2026-12-29).
  */
-export const waitsForLine = (s: GameState): boolean => s.clock.phase === 'live' && s.clock.sec >= CLOCK.liveSec && midLine(s)
+export const waitsForLine = (s: GameState): boolean => s.clock.phase === 'live' && s.clock.sec >= CLOCK.liveSec && midLine(s, CLOCK.lineSec)
 
 /**
  * A wave is being fought on the stream, a light is on over a game's big scene, or a playtest has reached its goal and its stamps
