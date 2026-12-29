@@ -13,7 +13,7 @@ const GATE: readonly [number, number] = [172.6, 97.9]
 /** [s, height]. Between them it goes straight, and every corner is rounded. */
 const HIGH: readonly (readonly [number, number])[] = [
   // At the zebra (10) it is as high as the way that comes in there.
-  [0, 6.3], [10, 6.65], [24, 6.5], [40, 6.7], [67, 8], [105, 11.3], [148, 14.4], [188, 11], [198, 11], [216, 10], [242, 5.6], [263, 5.2], [351, 5.8], [395, 6.2], [436, 4.9],
+  [0, 6.6], [4, 7.05], [16, 7.05], [34, 6.7], [67, 8], [105, 11.3], [148, 14.4], [188, 11], [198, 11], [216, 10], [242, 5.6], [263, 5.2], [351, 5.8], [395, 6.2], [436, 4.9],
   [460, 3.2], [494, 3.6], [525, 4.6], [557, 5.4], [605, 6.2], [648, 6], [690, 6.1],
 ]
 /** The giant cone: its mouth and its tip along the road. */

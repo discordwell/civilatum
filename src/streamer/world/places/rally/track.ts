@@ -109,7 +109,7 @@ export function buildTrack(site: Site, back: boolean): void {
   tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 3.6 * u)
   // By the sea.
   tyreWall(site, 266, 352, () => 11)
-  tyreWall(site, 560, 604, () => -12)
+  tyreWall(site, 546, 604, (u) => -13 + u)
   // Before the hill of the cone, as far as the crates.
   tyreWall(site, 387, 447, (u) => 11 - 3.1 * u)
 

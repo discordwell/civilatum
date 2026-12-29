@@ -60,7 +60,8 @@ export const seven: Actor<Seven> = {
       Object.assign(me, { at: p, yaw: Math.atan2(p[2] - r.at[2], r.at[0] - p[0]), down: 0, hidden: 0 })
     }
     // He stands and waits: it is behind him. Behind the eye too, or one would see it come.
-    if (me.still > (me.comes ? 110 : 240) && (here || me.comes) && (far > 17 || me.down)) {
+    if (me.still > (me.comes ? 110 : 240) && (here || me.comes)) {
+      if (far < 17 && !me.down) return void (me.comes = true)
       const p = stands(w, r.at[0] - fx * 14.5 + fz * 1.5, r.at[1] + 3, r.at[2] - fz * 14.5 - fx * 1.5)
       if (!p) return
       go(p)

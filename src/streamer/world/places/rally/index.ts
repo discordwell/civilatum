@@ -1,13 +1,14 @@
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
-import type { Place, Road, Spot, State, V3 } from '../../types'
+import type { Place, Road, Site, Spot, State, V3 } from '../../types'
 import { land, paint } from './land'
 import { buildCones } from './cones'
 import { crowd, seatsOf } from './crowd'
 import { BEAM, buildGate, GATE } from './gate'
-import { buildJetty } from './jetty'
+import { buildJetty, PLANKS, plankAt } from './jetty'
 import { keeper } from './keeper'
-import { GRID, paintRoad } from './marks'
+import { GRID, paintRoad, ZEBRA } from './marks'
+import { HIS } from './race'
 import { closeJetty } from './planks'
 import { protest } from './protest'
 import { seven } from './seven'
@@ -20,7 +21,7 @@ import { buildTray } from './tray'
 import { buildTrees } from './trees'
 import { buildYard } from './yard'
 import { motherStands } from './zebra'
-import { bankAt, GAP, LAP, stretch, trackAt, TUNNEL, wideAt } from './line'
+import { bankAt, GAP, LAP, stretch, trackAt, TUNNEL, UNDER, wideAt } from './line'
 
 const blue = { floor: 'road', tint: [0.243, 0.318, 0.447] } as const
 /** A piece of the track for the builder: its line, and how wide it is and how far it leans at each point. */
@@ -34,6 +35,16 @@ const roads: readonly Road[] = [piece('rally.after', GAP.to + 24, 480), piece('r
 
 const flat = ({ at, yaw }: Spot): [number, number, number] => [at[0], at[2], yaw]
 
+function ways(site: Site): void {
+  const on = (x: number, z: number): V3 => [x, site.land(x, z), z]
+  site.way({ id: 'lap', loop: true, points: stretch(0, LAP - 1) })
+  site.way({ id: 'back', loop: true, points: stretch(0, LAP - 1).reverse() })
+  site.way({ id: 'jetty', points: [trackAt(352, -3).at, on(291, 161), ...Array.from({ length: PLANKS }, (_, i) => plankAt(i)), on(252, 107.4), trackAt(UNDER.from + 14).at] })
+  // Over the zebra, up the straight, through the cone, over the gap, round the pond, under the bridge, and out by the infield.
+  const cross = (side: number) => trackAt(ZEBRA, side).at
+  site.way({ id: 'tour', points: [on(146, 77), on(158, 81), cross(-10), cross(-3), trackAt(17, 1).at, ...stretch(24, 488), trackAt(499, 3).at, on(200, 118), on(200, 104), cross(20), cross(12), cross(0), cross(-10), on(158, 81), on(146, 77)] })
+}
+
 export interface RallyIs {
   /** The game Cone Rally builds on it: the track and what stands beside it, without anybody who lives there and without a loose cone. */
   race?: boolean
@@ -45,32 +56,47 @@ export interface RallyIs {
 /** cone rally: the race track on its hill by the sea. The ducks still race: nobody told them. */
 export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): Place => ({
   id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 118, land, paint, roads,
-  build(site) {
+  light: { top: [0.12, 0.42, 0.93], low: [0.7, 0.93, 1] },
+  *build(site) {
     buildTrack(site, back)
+    yield
     paintRoad(site)
+    yield
     buildGate(site)
+    yield
     buildStands(site)
+    yield
     buildTrees(site)
+    yield
     buildJetty(site, race ? 2 : 1)
+    yield
     buildYard(site, race)
-    site.spot('rally', 146, 77, trackAt(10).yaw - Math.PI / 2)
-    site.spot('start', ...flat(trackAt(...GRID[4])))
-    site.spot('view', 212, 107, 0.1)
-    site.way({ id: 'lap', loop: true, points: stretch(0, LAP - 1) })
+    yield
+    site.spot('rally', 146, 77, -0.38)
+    site.spot('gate', 146, 77, -0.38)
+    site.spot('start', ...flat(trackAt(...GRID[HIS])))
+    site.spot('view', 221.4, 122.9, 0.6)
+    ways(site)
     site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? [])))
     if (race) return
     site.actor(racers)
     site.actor(keeper)
     motherStands(site)
+    yield
     buildTray(site)
+    yield
     buildRidge(site)
+    yield
     closeJetty(site)
+    yield
     site.actor(seven)
     protest(site)
     machine(site, 'coneRally', 155.6, 95.4, 2.6)
     find(site, 'cone', GATE.o[0], GATE.o[2], { y: BEAM.top + 1, given: (s) => (racersOf(s)?.race.won && !s.ride.air ? [s.ride.at[0], s.ride.at[1] + 9, s.ride.at[2]] : null) })
     site.actor(crowd(seatsOf(site)))
+    yield
     buildCones(site)
+    yield
   },
 })
 export const rally = rallyPlace()
