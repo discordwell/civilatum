@@ -49,7 +49,10 @@ export const allLearned = (s: GameState): boolean => s.intro.learned.length >= L
 /** Everything is learned and said: the rest of day 1 is a stream like any other. */
 export const lessonsOver = (s: GameState): boolean => allLearned(s) && s.clock.sec >= (s.intro.nextAt ?? 0)
 
-/** One is up or about to be, over a game he plays: until it is learned no wave comes, or it would be torn away as the first of them climb in. */
+/**
+ * One is up or about to be, over a game he plays: until it is learned no wave comes, or the match would be torn away as the first of
+ * them climb in.
+ */
 export const lessonDue = (s: GameState): boolean =>
   dayOne(s) && s.intro.learned.length > 0 && !allLearned(s) && (s.intro.upAt !== null || s.intro.nextAt !== null)
 
@@ -97,7 +100,10 @@ function learn(s: GameState, lesson: Lesson): void {
   if (lesson !== 'game') handBack(s)
 }
 
-/** The game the lesson interrupted has the keys again, and plays once it is counted in. Between two waves the match counts by itself. */
+/**
+ * The game the lesson interrupted has the keys again, and plays once it is counted in. Between two waves the match counts by
+ * itself.
+ */
 function handBack(s: GameState): void {
   const game = shownOn(s.desk).find(isGamePane)
   s.intro.holds = false

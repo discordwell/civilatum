@@ -48,8 +48,8 @@ function sessionFor(s: GameState): DeadwatchSession {
 
 /**
  * Day 1's lessons and the match under them: nobody goes down before the last of them, and each hands it back with full health.
- * They come between two waves, and the next wave comes after them. Whoever took too long over one is given it again from its start, after the lesson about your face,
- * which took the match off the stream; a name only holds it still.
+ * They come between two waves, and the next wave comes after them. Whoever took too long over one is given it again from its
+ * start, after the lesson about your face, which took the match off the stream; a name only holds it still.
  */
 function teach(s: GameState): void {
   const { match } = kept!.session

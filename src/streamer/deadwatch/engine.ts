@@ -250,7 +250,7 @@ export interface DeadwatchState {
    * short, and there is always somebody to shoot at.
    */
   mercy: boolean
-  /** Between two waves the next does not come before this second: Infinity while somebody has something to say to him first (rest). */
+  /** Between two waves the next does not come before this second; Infinity while he is to be told something first (rest). */
   restUntil: number
   /** Engine seconds since the state was made. Rounds and matches follow one another on this one clock. */
   t: number
