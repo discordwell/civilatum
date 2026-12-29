@@ -43,8 +43,8 @@ export const kickerAt = (s: number): number => KICKER.high * Math.max(0, Math.mi
 /** In cup 2 the one kicker they made stands on the other side: at `s` of the road, as if it stood here. */
 const turnedRound = (s: number): number => GAP.from - (s - GAP.to)
 
-/** Half the far side of the gap: it opens out, for whoever comes down crooked. */
-export const landingAt = (s: number): number => 6 + 2 * Math.min(1, (s - GAP.to) / 9) - 1.5 * Math.min(1, Math.max(0, (s - GAP.to - 18) / 6))
+/** Half the far side of the gap: wide, for whoever comes down crooked. */
+export const landingAt = (s: number): number => 7.9 - 1.4 * Math.min(1, Math.max(0, (s - GAP.to - 16) / 8))
 
 /** One crate of the walls. */
 const crate: Prop = {
