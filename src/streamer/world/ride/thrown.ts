@@ -155,17 +155,36 @@ function roundEye(c: Car, { eye, him }: Fall): V3 | null {
   return [him.at[0] - dz * k, him.at[1], him.at[2] + dx * k]
 }
 
+/** How it stands on the ground at a point, by what is under each of its wheels. Put down level on a hill, half of it was in the hill and drove on in there. */
+function stands(c: Car, at: V3, yaw: number, road: Road): { high: number; pitch: number; roll: number } {
+  const f = turned(at, yaw)
+  let [high, ahead, right, long, wide] = [0, 0, 0, 0, 0]
+  for (const [x, , z] of CARS[c.model].wheels) {
+    const p = atIn(f, [x, 0, z]), most = Math.hypot(x, z) * 1.4
+    const y = (road.under(p[0], at[1] + most, p[2])?.y ?? at[1]) - at[1]
+    long += x * x
+    wide += z * z
+    // A wall under one wheel, or nothing at all, is no slope.
+    if (Math.abs(y) > most) continue
+    high += y / 4
+    ahead += x * y
+    right += z * y
+  }
+  return { high, pitch: Math.atan(ahead / long), roll: -Math.atan(right / wide) }
+}
+
 function fetch(w: World, s: State, c: Car, road: Road) {
   const fall = s.fall!, { him } = fall
   if (!fall.trip) {
     // Once: from where, how it goes there, how long that takes, and whether it has to jump over something.
     const by = roundEye(c, fall), from = by ?? c.at
     const way = Math.hypot(him.at[0] - from[0], him.at[2] - from[2]) > 3 ? Math.atan2(-(him.at[2] - from[2]), him.at[0] - from[0]) : c.yaw
-    const to = berth(c, him.at, way, road), d = Math.hypot(to[0] - c.at[0], to[2] - c.at[2])
+    const free = berth(c, him.at, way, road), { high, pitch, roll } = stands(c, free, way, road)
+    const to: V3 = [free[0], free[1] + high, free[2]], d = Math.hypot(to[0] - c.at[0], to[2] - c.at[2])
     const hops = clamp(Math.ceil(d / BOUND.speed / BOUND.time), 2, 4)
     // The arc that clears whatever stands on the way; 0 where nothing does, and then it bounds along the ground.
     let arc = 0
-    const trip = fall.trip = { from: c.at, by: by ? [by[0], by[2]] : [(c.at[0] + to[0]) / 2, (c.at[2] + to[2]) / 2], to, yaw: way, hops, arc }
+    const trip = fall.trip = { from: c.at, by: by ? [by[0], by[2]] : [(c.at[0] + to[0]) / 2, (c.at[2] + to[2]) / 2], to, yaw: way, hops, arc, pitch, roll }
     const n = Math.max(4, Math.ceil(d / 0.6))
     for (let i = 1; i < n; i++) {
       const u = i / n, line = mix(c.at[1], to[1], u), [x, z] = along(trip, u)
@@ -193,8 +212,9 @@ function fetch(w: World, s: State, c: Car, road: Road) {
   // Its nose goes ahead, and at the end the way it shall stand.
   const ahead = u < 0.96 && Math.hypot(x1 - x, z1 - z) > 0.01 ? Math.atan2(z - z1, x1 - x) : trip.yaw
   c.yaw = wrap(c.yaw + wrap(ahead - c.yaw) * (t < 1 ? 0.25 : 1))
-  c.pitch = (0.5 - hop) * 0.6 * (t < 1 ? 1 : 0)
-  c.roll = 0
+  const lies = ease((t - 0.8) / 0.2)
+  c.pitch = mix((0.5 - hop) * 0.6, trip.pitch, lies)
+  c.roll = trip.roll * lies
   c.vy = (c.at[1] - was[1]) / DT
   c.wheels.forEach((o) => { o.press = clamp(0.4 - arc * 0.6 + (hop < 0.12 && t > 0.1 ? 0.5 : 0)) })
   // At the last hop he is in his seat before he knows it.
@@ -204,7 +224,7 @@ function fetch(w: World, s: State, c: Car, road: Road) {
   him.q = quatOf(turned(him.at, c.yaw))
   fall.thing = { at: c.at, q: quatOf(frameOf(c)), v: [0, c.vy, 0], w: [0, 0, 0] }
   if (s.tick < fall.on) return
-  Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0,
+  Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], air: 0, over: 0,
     // Whoever holds W wants to drive on, and not to flip.
     held: [Math.sign(s.input.drive) * 99, Math.sign(s.input.lean) * 99] })
   // The hole it may have been in when he flew out is not here.
