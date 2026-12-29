@@ -3,7 +3,10 @@
 import { floorNo } from '../solid/floors'
 import { Shell, solidOf } from '../solid'
 import type { Floor, Input, Land, State, V3, Wheel, World } from '../types'
+import { buildNow } from '../land/build'
 import { create, step } from './engine'
+import { COURSE, LEAPS, park } from './park'
+import { person } from './people'
 
 const [what = 'all', count = '40'] = process.argv.slice(2)
 const wants = (name: string): boolean => what === 'all' || what === name
@@ -56,8 +59,9 @@ if (wants('numbers')) {
     a.go(900, { drive: 1 })
     const down = a.r.v
     a = run(bare((x) => -x * tan(d)), 1, 4, 0, [-300, 0, 0])
-    a.go(900)
-    row(`${d} degrees: up, down, down hands off`, `${f1(up)}  ${f1(down)}  ${f1(a.r.v)} m/s`, d === 28 ? 'climbs 28; downhill up to 18' : '')
+    let air = 0
+    a.go(900, {}, (r) => (r.air && air++, false))
+    row(`${d} degrees: up, down, down hands off`, `${f1(up)}  ${f1(down)}  ${f1(a.r.v)} m/s, air ${air}`, d === 28 ? 'climbs 28; downhill up to 18' : '')
   }
   console.log('\n-- turning: a key held')
   for (const v of [0, 1.5, 3, 5, 8, 11, 14, 18]) {
@@ -129,4 +133,49 @@ if (wants('slopes')) {
     row(`${floor}, ${d} degrees`, `${falls} of ${all}`, `leans at most ${f2(worst)}`)
   }
 }
-void count
+
+if (wants('people')) {
+  const w = buildNow(park)
+  const route = { points: COURSE, leaps: LEAPS, loop: true }
+  console.log(`\n-- the course of the park, ${count} runs of three minutes each`)
+  for (const [who, busy] of [['beginner', false], ['average', false], ['beginner', 'keeps'], ['beginner', 'lets go'], ['average', 'lets go']] as const) {
+    const kinds: Record<string, number> = {}
+    const where: Record<string, number> = {}
+    let [falls, laps, saves, wobbles, lost, ms] = [0, 0, 0, 0, 0, 0]
+    for (let seed = 1; seed <= Number(count); seed++) {
+      const s = create(w, { seed, ride: 'wheel', at: { at: [-62, 0, -50], yaw: 0 } })
+      const p = person(who, seed, route, busy)
+      let [since, was] = [0, 0]
+      const t = performance.now()
+      for (let i = 0; i < 180 * 60; i++) {
+        step(w, s, p(s))
+        for (let k = s.moments.length - 1; k >= 0 && s.moments[k]!.tick === s.tick; k--) {
+          const m = s.moments[k]!
+          if (m.kind === 'fall') {
+            falls++
+            kinds[m.what!] = (kinds[m.what!] ?? 0) + 1
+            const near = `${p.at} ${COURSE[p.at]!.map(Math.round)}`
+            where[near] = (where[near] ?? 0) + 1
+          } else if (m.kind === 'save') saves++
+          else if (m.kind === 'wobble') wobbles++
+        }
+        if (p.at !== was) [since, was] = [i, p.at]
+        // He cannot find back to the way: he is set down on it.
+        if (i - since > 14 * 60 && !s.fall) {
+          lost++
+          since = i
+          const at = COURSE[p.at]!
+          const from = COURSE[(p.at + COURSE.length - 1) % COURSE.length]!
+          s.rail = null
+          Object.assign(s.ride, { at: [at[0], w.solid.under(at[0], 99, at[1])!.y, at[1]], yaw: Math.atan2(-(at[1] - from[1]), at[0] - from[0]), v: 0, vy: 0, air: 0, lean: 0, leanV: 0 })
+        }
+        if (!s.ride.at.every(Number.isFinite)) throw new Error(`no number at tick ${i} of seed ${seed}`)
+      }
+      ms += performance.now() - t
+      laps += p.laps
+    }
+    const minutes = Number(count) * 3
+    row(`${who}${busy ? `, busy, ${busy}` : ''}`, `${f2(falls / minutes)} falls a minute`, `${f1(wobbles / minutes)} wobbles, ${f1(saves / minutes)} saves, ${f2(lost / minutes)} lost, ${f1(laps / Number(count))} laps; ${JSON.stringify(kinds)}, ${(ms / (minutes * 3600)).toFixed(3)} ms a tick`)
+    console.log('   ', Object.entries(where).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `${k}: ${n}`).join('   '))
+  }
+}
