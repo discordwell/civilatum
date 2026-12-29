@@ -1,7 +1,7 @@
 import { add, mix3 } from '../../../deadwatch/ending/mesh'
 import { ease } from '../../../roll/math'
 import { heart } from '../../ride/cars'
-import type { Car, Eye, Look, State, V3, Weather } from '../../types'
+import type { Car, Eye, Look, State, V3, Weather, World } from '../../types'
 import { FLIGHT, placeOf, type Runner } from './flight'
 import { GREENS, type Greens } from './green'
 import { LANES, PLATE } from './lanes'
@@ -86,15 +86,14 @@ function over(r: Rules, s: State, from: Eye): Eye {
   return { ...from, at: add(add(from.at, UP, 2.9 * k), right, 1.6 * k), aim: mix3(from.aim, [g.at[0], PLATE.top + 1, g.at[2]], (plan.flight ? 0.14 : 0.42) * k) }
 }
 
-/** Where the mirror hangs in a picture of this size, in its pixels: over the road, right of the middle. */
-export const mirrorAt = (w: number, h: number) => ({ x: Math.round(w * 0.5), y: Math.round(h * 0.045), w: Math.round(w * 0.27), h: Math.round(h * 0.19) })
-/** The picture's size, as Over.tsx last saw it. The mirror is only hung up where there is room for one. */
-export const picture = { w: 0, h: 0 }
-export const mirrored = (r: Rules, s: State): boolean =>
-  (s.cast[SUN] as SunNow | undefined)?.how === 'rolls' && (r.scene === 'drive' || r.scene === 'hole' || r.scene === 'flat') && picture.w >= 420 && !s.bugs.includes('cameraStuck')
+/** Where the mirror hangs in a picture so many pixels wide: over the road, right of the middle. */
+export const mirrorAt = (wide: number) => ({ x: Math.round(wide * 0.5), y: Math.round(wide * 0.026), w: Math.round(wide * 0.27), h: Math.round(wide * 0.107) })
+/** It is only hung up while something comes after him, and where there is room for it. */
+export const mirrored = (r: Rules, s: State, wide: number): boolean =>
+  wide >= 420 && (s.cast[SUN] as SunNow | undefined)?.how === 'rolls' && (r.scene === 'drive' || r.scene === 'hole' || r.scene === 'flat') && !s.bugs.includes('cameraStuck')
 
 /** The sky hangs its own clouds in this game, and the sun is a lamp somebody turns on him when he has won. */
-export function look(r: Rules, s: State): Look {
+export function look(r: Rules, s: State, _w: World, wide = 0): Look {
   const weather: Partial<Weather> = { clouds: 0, disc: [0.01, -1, 0] }
   const me = s.cast[SUN] as SunNow | undefined
   const low = evening(me, s.tick)
@@ -110,9 +109,9 @@ export function look(r: Rules, s: State): Look {
     const k = ease((s.tick - r.since - 6) / 46), a = 2.4 + (0.62 - 2.4) * k
     Object.assign(weather, { sun: [Math.cos(a) * 0.66, 0.75 - 0.12 * k, Math.sin(a) * 0.66] })
   }
-  if (!mirrored(r, s)) return { style: 'card', weather }
+  if (!mirrored(r, s, wide)) return { style: 'card', weather }
   const { yaw } = going(s), h = heart(s.ride as Car)
   const back: V3 = [-Math.cos(yaw), 0, Math.sin(yaw)]
   const eye: Eye = { at: add(add(h, UP, 2), back, 1.5), aim: add(add(h, UP, 2.6), back, 20), up: UP, wide: 0.62 }
-  return { style: 'card', weather, inset: { eye, ...mirrorAt(picture.w, picture.h) } }
+  return { style: 'card', weather, inset: { eye, ...mirrorAt(wide) } }
 }
