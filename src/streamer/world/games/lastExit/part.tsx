@@ -1,5 +1,5 @@
 // ?game=streamer&only=world-games-lastExit: the game alone.
-//   &level=0 &bugs=... &seed=7 &w=1054&h=593 (the window on the desk, with the face over its corner) &still=1 (only when asked) &bot=1 &plain=1 (the plain painter)
+//   &level=0 &bugs=... &seed=7 &w=1054&h=593 (the window on the desk, with the face over its corner) &still=1 (only when asked) &bot=1
 // From a script: exit.run(ticks, 'wd'), exit.bot(ticks), exit.state(), exit.look(eye or null), exit.cost()
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from '../../land/build'
@@ -106,7 +106,7 @@ function Stage({ w }: { w: World }) {
   const press = (key: string) => game.key?.(trip(), key, run.current, w)
   const { Over } = game
   return <div className="world-stage" style={{ width: width || undefined, height: height || undefined }}>
-    <WorldView world={w} frame={frame} eye={eye} look={(s) => ({ style: game.style, ...game.look?.(trip(), s, w), face })} still={still} lever={lever} ink={query.get('plain') !== '1'}
+    <WorldView world={w} frame={frame} eye={eye} look={(s) => ({ style: game.style, ...game.look?.(trip(), s, w), face })} still={still} lever={lever}
       more={(sink, s, shot) => game.draw?.(trip(), sink, s, w, shot)} him={(sink, s, shot) => game.him!(trip(), sink, s, w, shot)}>
       {(s: State, shot: Shot) => Over && <Over r={trip()} s={s} w={w} shot={shot} press={press} />}
     </WorldView>

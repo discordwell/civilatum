@@ -1,7 +1,10 @@
 import { box, hex, sub, turned, unit, cross, type RGB, type Sink } from '../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../roll/math'
 import { block, blue, gold, red, white } from '../../roll/props/kit'
-import type { Actor, MapDef, Paint, Place, Site, V3 } from '../types'
+import { bathDuck, cabinetDuck } from '../cast'
+import type { Actor, MapDef, Paint, Place, Site, V3, Way } from '../types'
+import { rival } from './rival'
+import { castPose } from './standin'
 import { BALL, BARREL, CARTON, CONE, PIN, TYRE } from './things'
 
 // Where the cars are tuned: `?game=streamer&only=world&map=carpark&ride=racer`. Straight ahead of the start stands a wall of
@@ -9,9 +12,9 @@ import { BALL, BARREL, CARTON, CONE, PIN, TYRE } from './things'
 
 const LOT = { x: 128, z: 104 }
 /** The banked bend: round this point, from this radius to that, on the west side; and the hill, and the pond. */
-const BANK = { x: -76, z: 12, from: 24, to: 46, high: 9 }
+const BANK = { x: -74, z: 12, from: 20, to: 50, high: 8.5 }
 const HILL = { x: -58, z: -76, r: 34, high: 8.5 }
-const POND = { x: 96, z: 78, r: 17 }
+const POND = { x: 110, z: 86, r: 15 }
 const ICE = { x: 40, z: 66, r: 13 }
 const TOP = 0
 
@@ -20,8 +23,8 @@ function land(x: number, z: number): number {
   const [bx, bz] = [x - BANK.x, z - BANK.z]
   const r = Math.hypot(bx, bz)
   // It rises towards its two ends, so that one comes into it on the flat.
-  const west = ease((-bx / (r || 1) + 0.12) / 0.55)
-  y += BANK.high * ease((r - BANK.from) / (BANK.to - BANK.from)) ** 1.25 * west * ease((BANK.to + 9 - r) / 8)
+  const west = ease((-bx / (r || 1) + 0.1) / 0.9)
+  y += BANK.high * ease((r - BANK.from) / (BANK.to - BANK.from)) ** 1.2 * west * ease((BANK.to + 14 - r) / 13)
   const h = Math.hypot(x - HILL.x, (z - HILL.z) * 1.25)
   y += HILL.high * ease(1 - h / HILL.r)
   const p = Math.hypot(x - POND.x, z - POND.z)
@@ -148,10 +151,10 @@ function build(site: Site) {
         const [x, z] = [BANK.x + c * r, BANK.z + d * r]
         return [x, land(x, z) + 0.06, z]
       }
-      const [q, e] = [p(45), p(46.4)]
+      const [q, e] = [p(48), p(49.6)]
       const b = Math.PI * (0.62 + ((i + 0.9) / 24) * 0.78)
-      const g: V3 = [BANK.x + Math.cos(b) * 45, land(BANK.x + Math.cos(b) * 45, BANK.z + Math.sin(b) * 45) + 0.06, BANK.z + Math.sin(b) * 45]
-      const h: V3 = [BANK.x + Math.cos(b) * 46.4, land(BANK.x + Math.cos(b) * 46.4, BANK.z + Math.sin(b) * 46.4) + 0.06, BANK.z + Math.sin(b) * 46.4]
+      const g: V3 = [BANK.x + Math.cos(b) * 48, land(BANK.x + Math.cos(b) * 48, BANK.z + Math.sin(b) * 48) + 0.06, BANK.z + Math.sin(b) * 48]
+      const h: V3 = [BANK.x + Math.cos(b) * 49.6, land(BANK.x + Math.cos(b) * 49.6, BANK.z + Math.sin(b) * 49.6) + 0.06, BANK.z + Math.sin(b) * 49.6]
       s.quad(q, e, h, g, [0, 1, 0], i % 2 ? red : white, 0)
     }
   })
@@ -170,8 +173,17 @@ function build(site: Site) {
   site.spot('pins', 38, -30, Math.PI / 2)
   site.spot('eight', 0, 44, Math.PI / 2)
   site.spot('trampoline', -14, 90, Math.PI / 2)
-  site.spot('pond', 60, 90, 0.25)
-  site.way({ id: 'lap', loop: true, points: LAP.map(([x, z]): V3 => [x, clamp(land(x, z), -1, 20), z]) })
+  site.spot('pond', 72, 94, 0.2)
+  const lap: Way = { id: 'lap', loop: true, points: LAP.map(([x, z]): V3 => [x, clamp(land(x, z), -1, 20), z]) }
+  site.way(lap)
+  // Two who were here first.
+  for (const [i, draw] of [bathDuck, cabinetDuck].entries()) site.actor(rival({
+    id: `carpark.duck${i}`, at: [0, 0, 0], wakes: 400, way: lap, model: 'racer', skill: 0.4 + i * 0.35, odd: 3 + i, from: 60 + i * 24,
+    draw(s, { car, me, hurt }) {
+      const { f } = castPose(car)
+      draw(s, f, { turn: car.wheels[0].turn, steer: -car.steer * 0.5, drive: me.far / 9, look: 0, lose: Math.max(0, 1 - hurt / 90) })
+    },
+  }))
 }
 
 const lot: Place = { id: 'lot', file: 'car park', x: 0, z: 0, rx: LOT.x, rz: LOT.z, build }

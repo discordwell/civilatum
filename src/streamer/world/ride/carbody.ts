@@ -2,7 +2,7 @@ import { add, atIn, cross, dirIn, dot, len, mul, sub, unit, type Frame } from '.
 import { clamp, mix, TAU } from '../../roll/math'
 import type { Car, Contact, Floor, Ground, Input, V3 } from '../types'
 import type { Near } from './bodies'
-import { flop, fly } from './carair'
+import { flop, fly, LONG } from './carair'
 import { angles, frameOf, G, REST, specOf, speedOf, type CarSpec } from './cars'
 
 // A car on four springs. The springs carry it, lean it and throw it about, as real ones do. What it does along the
@@ -22,6 +22,7 @@ export const DRIFT = {
 export interface Road {
   under(x: number, from: number, z: number): (Ground & { who?: Near }) | null
   touch(at: V3, r: number): readonly (Contact & { who?: Near })[]
+  ray(a: V3, b: V3): Contact | null
   /** Its tyres hold this much of what they should, and it gets this much of its speed. */
   grip?: number
   fast?: number
@@ -50,6 +51,7 @@ export interface Felt {
 export interface Going { f: Frame; mid: V3; vel: V3; w: [number, number, number] }
 
 const STILL: V3 = [0, 0, 0]
+const longer = (held: number, key: number) => (key && Math.sign(held) === Math.sign(key) ? held : 0) + Math.sign(key)
 
 /** Turned by `w`, in its own axes, for one tick. */
 function turnedBy(f: Frame, w: V3): Frame {
@@ -83,11 +85,12 @@ export function move(c: Car, input: Input, road: Road): Felt {
     b.mid = add(b.mid, stand.n, Math.max(0, stand.sunk))
     c.air = 0
     c.over = 0
-    c.kept = [Math.sign(drive), Math.sign(lean)]
+    c.held = [longer(c.held[0], drive), longer(c.held[1], lean)]
     if (!felt.landed) c.trick = [0, 0]
   } else {
     c.air++
-    c.drift = 0
+    // A slide lives through a small jump.
+    if (c.air > 22) c.drift = 0
     fly(b, c, k, road, drive, lean, g)
     c.trick = [c.trick[0] + b.w[2] * DT, c.trick[1] + b.w[1] * DT]
     // One can push a little in the air.
@@ -106,9 +109,13 @@ export function move(c: Car, input: Input, road: Road): Felt {
   c.push = Math.max(0, c.push - DT)
 
   b.f = turnedBy(b.f, b.w)
-  b.mid = add(b.mid, b.vel, DT)
+  const to = add(b.mid, b.vel, DT)
+  // So fast that it could be through something before it touches it.
+  const wall = len(b.vel) > 24 ? road.ray(b.mid, to) : null
+  b.mid = wall ? add(wall.at, wall.n, 0.3) : to
   const lying = strike(b, c, k, road, !!stand, felt)
-  if (!stand && (lying || (len(b.vel) < 1 && c.air > 30))) flop(b, c, k, g, drive, lean, felt)
+  if (!stand && (lying || (len(b.vel) < 1 && c.air > 30))) flop(b, c, g, drive, lean, felt)
+  else c.over = Math.max(0, c.over - 3)
   c.dent *= 0.965
 
   Object.assign(c, angles(b.f, stand ? null : c))
@@ -202,9 +209,13 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
 
   let a = c.push > 0 && v < top ? DRIFT.kick : 0
   if (drive > 0) a += drive * (v < -0.5 ? k.brake : k.pull * Math.max(-1, 1 - (v / top) ** 2))
+  // Who pulls back on a ramp wants to go over backwards, and not to stop.
+  else if (drive < 0 && ahead[1] > 0.15 && v > 6 && c.held[0] > -LONG) a = 0
   else if (drive < 0) a += drive * (v > 0.5 ? k.brake : k.pull * 0.8 * Math.max(0, 1 + v / (road.back ?? k.back)))
   else a -= Math.sign(v) * Math.min(Math.abs(v) / DT, 0.8 + 0.16 * Math.abs(v))
   if (v > top) a -= (v - top) * 0.7
+  // Uphill it pulls as if it were half as steep.
+  if (drive > 0 && ahead[1] > 0) a += drive * G * ahead[1] * 0.6
 
   if (c.drift) {
     // The way it goes bends in at a rate of its own, and its nose is held further in than that.

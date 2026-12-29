@@ -1,0 +1,79 @@
+import { LETTERS } from '../../roll/letters'
+import type { P2 } from './cut'
+
+// The fat letters of the logo as lines round them, a letter 1 high: what stands about as tall as a house is cut from these.
+
+export interface Shape { edge: P2[]; holes: P2[][] }
+export interface Outline { wide: number; shapes: Shape[] }
+
+/** The points of a path of M, L, H, V, Q, C and Z, its bends in a few steps. */
+function rings(d: string): P2[][] {
+  const out: P2[][] = []
+  let [x, y] = [0, 0]
+  for (const [, op, rest] of d.matchAll(/([MLHVQCZ])([^MLHVQCZ]*)/g)) {
+    const n = (rest.match(/-?\d*\.?\d+/g) ?? []).map(Number)
+    const ring = out[out.length - 1]
+    const to = (u: number, v: number) => {
+      if (Math.hypot(u - x, v - y) > 0.8) ring.push([u, v])
+      ;[x, y] = [u, v]
+    }
+    if (op === 'M') {
+      out.push([[n[0], n[1]]])
+      ;[x, y] = n
+      for (let i = 2; i < n.length; i += 2) out[out.length - 1].push([n[i], n[i + 1]])
+    } else if (op === 'L') for (let i = 0; i < n.length; i += 2) to(n[i], n[i + 1])
+    else if (op === 'H') n.forEach((v) => to(v, y))
+    else if (op === 'V') n.forEach((v) => to(x, v))
+    else if (op === 'Q') for (let i = 0; i < n.length; i += 4) {
+      const [a, b] = [x, y], [c, e, u, v] = n.slice(i, i + 4)
+      const steps = Math.hypot(u - a, v - b) > 24 ? 4 : 2
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps, s = 1 - t
+        to(s * s * a + 2 * s * t * c + t * t * u, s * s * b + 2 * s * t * e + t * t * v)
+      }
+    } else if (op === 'C') for (let i = 0; i < n.length; i += 6) {
+      const [a, b] = [x, y], [c, e, g, h, u, v] = n.slice(i, i + 6)
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 6, s = 1 - t
+        to(s ** 3 * a + 3 * s * s * t * c + 3 * s * t * t * g + t ** 3 * u, s ** 3 * b + 3 * s * s * t * e + 3 * s * t * t * h + t ** 3 * v)
+      }
+    }
+  }
+  // Closed twice is once too often.
+  return out.map((r) => (Math.hypot(r[0][0] - r[r.length - 1][0], r[0][1] - r[r.length - 1][1]) < 0.8 ? r.slice(0, -1) : r))
+}
+export function within([x, y]: P2, ring: readonly P2[]): boolean {
+  let odd = false
+  ring.forEach(([a, b], i) => {
+    const [c, d] = ring[(i + 1) % ring.length]
+    if (b > y !== d > y && x < a + ((y - b) / (d - b)) * (c - a)) odd = !odd
+  })
+  return odd
+}
+/** Metres from a point to the nearest edge of a shape. */
+export function edgeOf([x, y]: P2, { edge, holes }: Shape): number {
+  let best = Infinity
+  for (const ring of [edge, ...holes]) ring.forEach(([a, b], i) => {
+    const [c, d] = ring[(i + 1) % ring.length]
+    const [u, v] = [c - a, d - b]
+    const t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)))
+    best = Math.min(best, Math.hypot(x - a - u * t, y - b - v * t))
+  })
+  return best
+}
+
+const made = new Map<string, Outline>()
+/** One nobody has cut yet is a question mark. Small letters are capitals here. */
+export function outline(char: string, d?: string): Outline {
+  const key = d ?? char
+  let o = made.get(key)
+  if (!o) {
+    const l = LETTERS[char.toUpperCase()] ?? LETTERS['?']
+    const all = rings(d ?? l.d).map((r) => r.map(([x, y]): P2 => [(x - l.from) / 131, (131 - y) / 131]))
+    const edges = all.filter((r) => !all.some((q) => q !== r && within(r[0], q)))
+    const left = Math.min(...edges.flat().map((p) => p[0])), right = Math.max(...edges.flat().map((p) => p[0])), mid = (left + right) / 2
+    const shift = (r: P2[]) => r.map(([x, y]): P2 => [x - mid, y])
+    made.set(key, o = { wide: right - left, shapes: edges.map((e) => ({ edge: shift(e), holes: all.filter((r) => r !== e && !edges.includes(r) && within(r[0], e)).map(shift) })) })
+  }
+  return o
+}

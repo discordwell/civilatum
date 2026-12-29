@@ -130,8 +130,8 @@ void main(){
     t=max(t*(1.-smoothstep(30.,80.,far)),u*.75*smoothstep(9.,40.,far));
     float tone=smoothstep(.47,.535,big.r+.16*(mid.r-.5));
 #if AS_TOY
-    // Mown in stripes.
-    if(id==1.) { tone=smoothstep(-.06,.06,sin((P.x+P.z*.35)*.55)); t*=.25; }
+    // Mown in squares, as for a race on the television.
+    if(id==1.) { tone=squares(P.xz); t*=.25; }
     else t*=.4;
 #endif
     if(wild) c*=mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
@@ -183,5 +183,5 @@ void main(){
     return;
   }
   lit=hazy(lit,far,way,P.y);
-  color=vec4(lit,.5*(raw?.62:.8));
+  color=vec4(lit,raw?.25:.4);
 }`

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Sink } from '../deadwatch/ending/mesh'
+import { painter as paint } from './draw'
 import { lens } from './land/lens'
-import { plain } from './land/plain'
-import { painter as inked } from './draw'
 import { live } from './land/stage'
 import type { Eye, Look, Shot, State, World } from './types'
 import './over.css'
+import './isle/isle.css'
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {
@@ -18,7 +18,7 @@ export interface Lever {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, frame, eye, look = {}, more, him, ink = false, still = false, lever, children }: {
+export function WorldView({ world, frame, eye, look = {}, more, him, still = false, lever, children }: {
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
@@ -28,8 +28,6 @@ export function WorldView({ world, frame, eye, look = {}, more, him, ink = false
   more?: (sink: Sink, s: State, shot: Shot) => void
   /** The game draws him and what he rides itself (his paper edge goes round all of it). */
   him?: (sink: Sink, s: State, shot: Shot) => void
-  /** With the painter of draw/ and not the plain one. */
-  ink?: boolean
   /** Nothing moves but when a script says so. */
   still?: boolean
   lever?: { current: Lever | null }
@@ -43,9 +41,11 @@ export function WorldView({ world, frame, eye, look = {}, more, him, ink = false
     const holder = box.current!
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     const sink = new Sink()
-    const make = ink ? inked : plain
+    const styleOf = () => { const { look } = now.current; return typeof look === 'function' ? undefined : look.style }
     let canvas = document.createElement('canvas')
-    let painter = make(canvas)
+    let painter = paint(canvas)
+    // Strokes and maps are made bit by bit before the first picture.
+    let warming: Generator<void> | null = painter.warm(world, styleOf())
     let id = 0
     let [asked, last] = [false, 0]
     const start = () => {
@@ -56,7 +56,8 @@ export function WorldView({ world, frame, eye, look = {}, more, him, ink = false
     const lost = () => {
       const old = canvas
       canvas = document.createElement('canvas')
-      painter = make(canvas)
+      painter = paint(canvas)
+      warming = painter.warm(world, styleOf())
       start()
       old.remove()
     }
@@ -73,11 +74,17 @@ export function WorldView({ world, frame, eye, look = {}, more, him, ink = false
       const from = eye(world, s, w / h)
       const hero = live(sink, world, s, lens(from, w, h), more, him)
       const seen = typeof look === 'function' ? look(s) : look
-      const shot = painter.draw(world, s, from, sink, hero, { ...seen, calm: seen.calm ?? calm.matches })
+      const shot = painter.draw(world, s, from, sink, hero, { ...seen, style: s.style ?? seen.style, calm: seen.calm ?? calm.matches })
       if (shot) show({ s, shot })
       return shot
     }
     const loop = (time: number) => {
+      const until = performance.now() + 10
+      while (warming && performance.now() < until) if (warming.next().done) warming = null
+      if (warming) {
+        id = requestAnimationFrame(loop)
+        return
+      }
       // Standing still, ten a second are enough: a photographer (tools/play) may have missed the first.
       if (!now.current.still || asked || time - last > 90) {
         draw(time)
@@ -87,7 +94,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, ink = false
       id = requestAnimationFrame(loop)
     }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => (typeof painter.cost === 'function' ? painter.cost() : painter.cost) }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)
@@ -96,6 +103,6 @@ export function WorldView({ world, frame, eye, look = {}, more, him, ink = false
       canvas.remove()
       if (lever) lever.current = null
     }
-  }, [world, lever, ink])
+  }, [world, lever])
   return <div className="world-view" ref={box}>{shown && children?.(shown.s, shown.shot)}</div>
 }
