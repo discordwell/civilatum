@@ -1,6 +1,15 @@
-import type { Place, Road, Spot } from '../../types'
+import type { Place, Road, Spot, State, V3 } from '../../types'
 import { land, paint } from './land'
+import { buildCones } from './cones'
+import { crowd, seatsOf } from './crowd'
+import { buildGate } from './gate'
+import { buildJetty } from './jetty'
+import { GRID, paintRoad } from './marks'
+import { frameOf, racers, racersOf } from './racers'
+import { buildStands } from './stands'
+import { tip } from './tip'
 import { buildTrack } from './track'
+import { buildTrees } from './trees'
 import { bankAt, GAP, LAP, stretch, trackAt, trackNear, TUNNEL } from './line'
 
 const blue = { floor: 'road', tint: [0.243, 0.318, 0.447] } as const
@@ -14,14 +23,33 @@ const roads: readonly Road[] = [
 
 const flat = ({ at, yaw }: Spot): [number, number, number] => [at[0], at[2], yaw]
 
+export interface RallyIs {
+  /** The game Cone Rally builds on it: the track and what stands beside it, without anybody who lives there and without a loose cone. */
+  race?: boolean
+  /** The one kicker stands on the south side of the gap, for whoever drives the other way round. */
+  back?: boolean
+  /** Who drives on it besides him, for the tip of the giant cone to swell round them: where, and how big (1 is a car). */
+  who?(s: State): readonly { at: V3; wide: number }[]
+}
 /** cone rally: the race track on its hill by the sea. The ducks still race: nobody told them. */
-export const rally: Place = {
+export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): Place => ({
   id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 108, land, paint, roads,
   build(site) {
-    buildTrack(site)
+    buildTrack(site, back)
+    paintRoad(site)
+    buildGate(site)
+    buildStands(site)
+    buildTrees(site)
+    buildJetty(site, race ? 2 : 1)
     site.spot('rally', 146, 77, trackAt(10).yaw - Math.PI / 2)
-    site.spot('start', ...flat(trackAt(-16, 3)))
+    site.spot('start', ...flat(trackAt(...GRID[4])))
     site.spot('view', 212, 107, 0.1)
     site.way({ id: 'lap', loop: true, points: stretch(0, LAP - 1) })
+    site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? [])))
+    if (race) return
+    site.actor(racers)
+    site.actor(crowd(seatsOf(site)))
+    buildCones(site)
   },
-}
+})
+export const rally = rallyPlace()

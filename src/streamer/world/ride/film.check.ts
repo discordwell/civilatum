@@ -3,6 +3,7 @@
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
 //   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
+//   WAY=rally.lap  the way a car follows with @
 //   EYE=x,y,z,x,y,z  from the first point at the second; a height that begins with + is above the land    SIZE=960x540    AT=x,z,yaw  instead of the spot
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -196,7 +197,7 @@ for (const job of jobs) {
   const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
   const shots: Uint8Array[] = []
   const [live, water] = [new Sink(), new Sink()]
-  const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
+  const way = w.ways[process.env.WAY ?? ''] ?? Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
   const me = newDriver(1, 1)
   plan.forEach((k, i) => {
     const input = k === '@' && s.ride.kind === 'car' ? drives(way, me, s.ride, s.tick) : k === 'bot' && game ? game.bot(s.game, s, w) : keysOf(k)

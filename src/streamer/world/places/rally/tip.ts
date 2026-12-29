@@ -1,0 +1,81 @@
+import { add, mul, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { STUFF, type Actor, type State } from '../../types'
+import { CREAM, GIANT, LONG, ORANGE, radiusAt, RUBBER } from './giant'
+import { trackAt, trackNear, TUNNEL } from './line'
+
+// The thin half of the giant cone is rubber: whoever goes through it can be seen from outside as a bulge, as in a snake that
+// has eaten. It hangs on to him, longer and longer, and then: plop. After that it wobbles.
+
+/** From so many metres along the cone it is drawn anew each frame. */
+export const SOFT = 20
+
+/** What goes through it: how far along, and how thick it makes it. */
+export interface Bulge { along: number; big: number }
+export interface Tip { out: number; bulges: Bulge[] }
+export const TIP = 'rally.tip'
+
+/** How far a point of the track is into the cone, and how big somebody there makes it. */
+export function bulgeAt(at: V3, wide: number): Bulge | null {
+  const { s, side } = trackNear(at[0], at[2], at[1])
+  const along = s - TUNNEL.mouth
+  if (along < SOFT - 4 || along > LONG + 2.5 || Math.abs(side) > 6 || at[1] > trackAt(s).at[1] + 6) return null
+  return { along, big: wide }
+}
+
+/** `others`: who else goes through it besides him. */
+export const tip = (others: (s: State) => readonly { at: V3; wide: number }[]): Actor<Tip> => ({
+  id: TIP, at: trackAt(TUNNEL.tip).at, wakes: 330, seen: 330,
+  begin: () => ({ out: -1e6, bulges: [] }),
+  step(me, s) {
+    const was = me.bulges.length ? Math.max(...me.bulges.map((b) => b.along)) : 0
+    const all = [...others(s), { at: s.ride.at, wide: s.ride.kind === 'car' ? 1 : 0.75 }]
+    me.bulges = all.flatMap(({ at, wide }) => bulgeAt(at, wide) ?? [])
+    // One that was in its end a tick ago and is no more has popped out.
+    if (was > LONG - 1.5 && !me.bulges.some((b) => b.along >= was - 0.5 && b.along <= LONG + 0.6)) me.out = s.tick
+  },
+  draw(me, sink, s, shot) {
+    const far = Math.hypot(shot.at[0] - GIANT.o[0], shot.at[2] - GIANT.o[2])
+    rubber(sink, me, (s.tick - me.out) / 60, far > 90 ? 18 : 36, far > 90 ? 1.6 : 0.8)
+  },
+})
+
+const STRIPES = [[27, 33]] as const
+const INNER: RGB = [0.88, 0.36, 0.1]
+function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: number): void {
+  // After the plop it swings, wide and narrow, for a second.
+  const swing = since < 1.6 ? Math.sin(since * 27) * Math.exp(-since * 3.4) : 0
+  const pull = bulges.reduce((m, b) => Math.max(m, b.big * Math.exp(-(((b.along - LONG) / 2.2) ** 2))), 0)
+  const thick = (u: number) => {
+    let r = 0
+    for (const b of bulges) r = Math.max(r, b.big * 1.05 * Math.exp(-(((u - b.along) / 2.1) ** 2)) * Math.min(1, Math.max(0, (6.9 - radiusAt(u)) / 2.2)))
+    return radiusAt(u) + r + swing * 0.75 * ((u - SOFT) / (LONG - SOFT)) ** 3
+  }
+  // The end is drawn out while somebody sticks in it.
+  const stretch = (u: number) => u + (pull * 1.3 - swing * 0.8) * Math.max(0, (u - SOFT) / (LONG - SOFT)) ** 6
+  const cuts: number[] = []
+  for (let u = SOFT; u < LONG - 0.01; u += step) cuts.push(u)
+  for (const [a, b] of STRIPES) for (const c of [a, b]) if (!cuts.some((v) => Math.abs(v - c) < 0.05)) cuts.push(c)
+  cuts.push(LONG)
+  cuts.sort((a, b) => a - b)
+  const dirs = Array.from({ length: around + 1 }, (_, i) => {
+    const a = (i / around) * Math.PI * 2
+    return add(mul(GIANT.y, Math.cos(a)), GIANT.z, Math.sin(a))
+  })
+  const at = (u: number, d: V3, more: number): V3 => add(add(GIANT.o, GIANT.x, stretch(u)), d, thick(u) + more)
+  for (const [more, way] of [[RUBBER, 1], [0, -1]] as const) for (let i = 1; i < cuts.length; i++) {
+    const [a, b] = [cuts[i - 1], cuts[i]], mid = (a + b) / 2
+    const white = way > 0 ? STRIPES.some(([p, q]) => mid > p && mid < q) : Math.floor(mid / 6) * 6 + 1.4 > mid
+    const [na, nb] = [a, b].map((u) => (thick(u - 0.3) - thick(Math.min(LONG, u + 0.3))) / 0.6)
+    const c: RGB = way > 0 ? (white ? CREAM : ORANGE) : white ? [0.9, 0.82, 0.66] : INNER
+    const stuff = way > 0 ? STUFF.gloss : STUFF.glow
+    s.room(around * 6)
+    for (let k = 0; k < around; k++) {
+      const [d, e] = [dirs[k], dirs[k + 1]]
+      for (const [u, q, n] of [[a, d, na], [a, e, na], [b, e, nb], [a, d, na], [b, e, nb], [b, d, nb]] as const) {
+        const p = at(u, q, more), m = unit(add(q, GIANT.x, n))
+        s.corner(p[0], p[1], p[2], m[0] * way, m[1] * way, m[2] * way, c, stuff)
+      }
+    }
+  }
+  for (let k = 0; k < around; k++) s.quad(at(LONG, dirs[k], 0), at(LONG, dirs[k], RUBBER), at(LONG, dirs[k + 1], RUBBER), at(LONG, dirs[k + 1], 0), GIANT.x, [0.8, 0.27, 0.06], STUFF.matt)
+}
