@@ -7,13 +7,13 @@ import { gateOf } from '../gate'
 export type ActId = 'crooked' | 'planks' | 'tyres' | 'gusts' | 'gutter' | 'cloud' | 'ramp'
 export interface Act { id: ActId; from: number; to: number; /** Half the width of the road there. */ half: number; /** There is nothing on the mountain's side of it either. */ both?: boolean }
 export const ACTS: readonly Act[] = [
-  { id: 'crooked', from: 39, to: 63, half: 4 },
+  { id: 'crooked', from: 39, to: 63, half: 3.7 },
   { id: 'planks', from: 70, to: 104, half: 1.7, both: true },
-  { id: 'tyres', from: 109, to: 143, half: 4 },
+  { id: 'tyres', from: 109, to: 143, half: 3.7 },
   { id: 'gusts', from: 148, to: 181, half: 3.3 },
-  { id: 'gutter', from: 186, to: 221, half: 4 },
-  { id: 'cloud', from: 226, to: 257, half: 4 },
-  { id: 'ramp', from: 262, to: 310, half: 2, both: true },
+  { id: 'gutter', from: 186.5, to: 220.6, half: 2.5, both: true },
+  { id: 'cloud', from: 226, to: 256, half: 3.5 },
+  { id: 'ramp', from: 262, to: 288, half: 0.95, both: true },
 ]
 export const actAt = (d: number): number => ACTS.findIndex((a) => d >= a.from && d <= a.to)
 
@@ -50,4 +50,10 @@ export function shove(s: State, r: Wheel, side: number, k: number, keeps = 0.92)
   r.yaw += (against * hold * keeps * bends(r) - (1 - against) * side * k * PUSH.turn) / 60
   const by = (side * k * PUSH.slides * (1 - 0.7 * against)) / 60
   r.at = [r.at[0] + Math.sin(r.yaw) * by, r.at[1], r.at[2] + Math.cos(r.yaw) * by]
+}
+
+/** He is quicker on his feet here: a key leans him sooner and farther, and he does not come up quite so willingly by himself. */
+export function lively(s: State, r: Wheel, k: number): void {
+  if (r.air || s.fall || s.held) return
+  r.leanV += (r.shift * 7 + r.lean * 4) * k / 60
 }

@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import type { Place, Site } from '../../types'
-import { bear, bearing, gully, land, layerAt, outAt, roadOut, slid, TERRACE, wide } from './shape'
+import { bear, bearing, gully, land, layerAt, outAt, slid, TERRACE, wide } from './shape'
 import { hills } from '../../land/noise'
 import { river } from '../../land/river'
 import { basket } from './basket'
@@ -36,7 +36,7 @@ export const heap: Place = {
     if (r > 94 || river(x, z).d < 14) return null
     if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.95, 0.93, 0.89] }
     // Down in the hole it is dark.
-    if (WAY && slid(bearing(x, z), r - roadOut(bearing(x, z))) > 0.5) return { floor: 'card', tint: [0.3, 0.24, 0.36] }
+    if (WAY && slid(bearing(x, z), r) > 0.5) return { floor: 'card', tint: [0.3, 0.24, 0.36] }
     const snow = hills(x / 8, z / 8, 43) * 0.62 + hills(x / 3.4, z / 3.4, 44) * 0.38
     if (snow > 0.6 - (y - 9) * 0.034) return { floor: 'paper', tint: [0.97, 0.95, 0.91] }
     return { floor: 'card', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.7).tint }

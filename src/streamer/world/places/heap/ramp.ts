@@ -3,6 +3,7 @@ import type { Site } from '../../types'
 import { gate, TOP } from './gate'
 import { loose, roll } from './ring'
 import { RAMP } from './shape'
+import { boards } from './way/high'
 import { WAY } from './way/on'
 
 const planks = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex)
@@ -12,7 +13,8 @@ export function ramp(site: Site): void {
   site.way({ id: 'gate', points: RAMP, ...(WAY ? null : { pull: 4 }) })
   site.spot('gate', -30.2, 1.2, (-80 * Math.PI) / 180, 43.4)
   site.actor(gate)
-  site.draw((s) => {
+  if (WAY) site.draw(boards, { solid: true, floor: 'wood', seen: 500 })
+  else site.draw((s) => {
     for (let k = 1; k < RAMP.length; k++) {
       const [a, b] = [RAMP[k - 1]!, RAMP[k]!]
       const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])

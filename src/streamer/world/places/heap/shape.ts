@@ -28,7 +28,7 @@ export type Layer = (typeof LAYERS)[number]
 export const layerAt = (y: number): Layer => LAYERS.find((l, i) => y < (LAYERS[i + 1]?.y ?? Infinity)) ?? LAYERS[0]
 
 /** The wide way: from the plate's spoke up to the terrace, by its points. */
-const WIDE: readonly (readonly [number, number] | V3)[] = [[-4, 112], [7, 97], [21, 8, 85], [47, 13, 65], [61, 17, 39], [65, 21, 12], [58, 25, -12],
+const WIDE: readonly (readonly [number, number] | V3)[] = [[-4, 112], [7, 97], [21, 8, 85], ...(WAY ? [[30.6, 9.8, 78.2], [36.3, 10.8, 74.3], [41.7, 11.8, 70]] as const : []), [47, 13, 65], [61, 17, 39], [65, 21, 12], [58, 25, -12],
   [45, 28, -30], [28, 31, -40], [10, 33, -43], [-6, 36, -40], [-19, 38, -31], [-26, 40, -20]]
 /** How high it is at this bearing, and past its end. */
 const wideAt = (b: number): number => {
@@ -45,10 +45,10 @@ const FLOORS = {
   coast: { floor: WAY ? 'wet' : 'sand', tint: [1, 0.86, 0.6] }, flips: { floor: 'rubber', tint: [0.24, 0.46, 0.88] }, exit: { floor: 'road', tint: [0.52, 0.42, 0.5] },
 } as const
 export const wide: Road = {
-  id: 'heap.wide', points: WIDE, wide: 8, ...(WAY && { wides: [8, 8, 8, 8, 7.4, 7, 6.6, 6.6, 7, 7, 7, 7, 7] }), steep: 9, main: true,
+  id: 'heap.wide', points: WIDE, wide: 8, ...(WAY && { wides: [8, 8, 8, 7.6, 7.4, 7.4, 7.6, 7.6, 7.4, 7, 6.6, 6.6, 7, 7, 7, 7, 7], banks: [0, 0, 0, 7, 14, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), steep: 9, main: true,
   // Up to the foot of the mountain whoever does not steer is led. From there on he is not.
   pull: (x, z) => (WAY && outAt(x, z) < 88 ? 0.06 : 1),
-  gone: (x, z) => WAY && slid(bearing(x, z), 0) > 0.5,
+  gone: (x, z) => WAY && slid(bearing(x, z), outAt(x, z)) > 0.5,
   paint(x, z) {
     // It begins on the plate's spoke, a little beside it, and there it is that road.
     if (outAt(x, z) > FOOT.r + 9) return { floor: 'road' }
@@ -68,11 +68,18 @@ export const slopeAt = (y: number, b: number): number => {
 /** The terrace is broader where the gate's ramp begins. */
 const edgeAt = (b: number): number => TERRACE.r + 3 * rise(232, 246, b) * (1 - rise(300, 314, b))
 
-/** Where the road has slid down the mountain: there is nothing left but three planks (way/planks.ts). 1 in the middle of that, `off` metres out from where it was. */
-export const SLID = { from: 37.5, to: 57.5 }
-export const slid = (b: number, off: number): number => rise(SLID.from - 1.5, SLID.from + 1, b) * (1 - rise(SLID.to - 1, SLID.to + 1.5, b)) * (1 - rise(7, 11, Math.abs(off)))
-/** How far out its middle was there. */
-export const roadOut = (b: number): number => mix(80.2, 72.4, (b - 36) / 22)
+/** Where the road has slid down the mountain, by bearings; there is nothing left but three planks (way/planks.ts), and the blue mats that hang there (way/mats.ts).
+ * And how far out its middle was at both ends. */
+const SLIDES = [{ from: 37.5, to: 57.5, out: [79.7, 72.6] }, { from: 135.5, to: 170, out: [51.2, 43.4] }] as const
+/** 1 in the middle of that. */
+export function slid(b: number, r: number): number {
+  let most = 0
+  for (const { from, to, out } of SLIDES) if (b > from - 2 && b < to + 2) {
+    const off = Math.abs(r - mix(out[0], out[1], clamp((b - from) / (to - from))))
+    most = Math.max(most, rise(from - 1.5, from + 1, b) * (1 - rise(to - 1, to + 1.5, b)) * (1 - rise(7, 11, off)))
+  }
+  return most
+}
 
 /** The land here, given the island's own. */
 export function land(x: number, z: number, y: number): number {
@@ -82,7 +89,7 @@ export function land(x: number, z: number, y: number): number {
   const edge = edgeAt(b)
   const rough = (hills(x / 9, z / 9, 41) * 1.1 + hills(x / 4, z / 4, 42) * 0.5) * rise(1, 8, r - edge) * rise(0, 10, FOOT.r - r)
   let own = r < edge ? TERRACE.y : TERRACE.y - ((r - edge) * (TERRACE.y - FOOT.y)) / (FOOT.r - edge) + rough
-  if (WAY) own -= 4.4 * slid(b, r - roadOut(b))
+  if (WAY) own -= 4.4 * slid(b, r)
   // The court before the screen, and the hollow in which it stands: under its case the land is flat, and close up to its sides again, so that
   // nobody rolls in between.
   own = mix(own, 7.2, (1 - rise(15.5, 18.5, Math.abs(x))) * (1 - rise(-49.4, -47.4, z)) * +(z < 0))

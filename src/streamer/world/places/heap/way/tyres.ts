@@ -1,0 +1,68 @@
+import { stamp, Sink, turned, within } from '../../../../deadwatch/ending/mesh'
+import { tyre } from '../../../../roll/props'
+import { knock, say } from '../../../ride'
+import type { Actor, Site, State, V3 } from '../../../types'
+import { ACTS, hard, lively } from './acts'
+import { beside, locate } from './route'
+
+// Tyres come down the bend, one after the other, in a rhythm. Whom one touches leans over, and it rolls on.
+
+const K = ACTS.findIndex((a) => a.id === 'tyres')
+const T = { every: 2.05, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55 }
+/** Where each rolls, to the right of the middle: between two of them there is always room. */
+const LANES = [-2.1, 0.9, -0.9, 2, 0.2, -2.1, 1.4, -0.6]
+export interface Rolls { n: number; d: number; aside: number; off: number; v: number; age: number; hit: number }
+interface Me { all: Rolls[]; n: number; next: number }
+
+const tyres: Actor<Me> = {
+  id: 'heap.way.tyres', at: [64, 20, 12], wakes: 75, seen: 150, begin: () => ({ all: [], n: 0, next: 0 }),
+  step(me, s) {
+    const r = s.ride
+    const here = r.kind === 'wheel' ? locate(r.at) : null
+    if (here && here.d > 72 && here.d < 142 && s.tick >= me.next) {
+      me.all.push({ n: me.n, d: T.top, aside: LANES[me.n % LANES.length]!, off: 0, v: 0, age: 0, hit: 0 })
+      me.n++
+      me.next = s.tick + T.every * 60
+    }
+    for (const t of me.all) {
+      t.age++
+      t.d -= (T.v * Math.min(1, t.age / 40)) / 60
+      // Down there it leaves the road, and one hears it for a while.
+      if (t.d < T.foot || t.hit) t.off += t.hit ? t.v / 60 : (t.off + 2) / 60
+      if (t.age % Math.round(T.hop * 60) === 0 && t.off < 5) say(s, 'thump', 1, spot(t), 0.6)
+      if (r.kind !== 'wheel' || t.hit || s.fall || s.held || t.off > 1) continue
+      const p = spot(t)
+      const [dx, dz] = [r.at[0] - p[0], r.at[2] - p[2]]
+      if (Math.hypot(dx, dz) > T.r + 0.95 || Math.abs(r.at[1] - p[1] + T.r) > 2) continue
+      const ref = here!
+      const side = Math.abs(ref.aside - t.aside) > T.half + 0.62 ? 0 : Math.sign(ref.aside - t.aside) || 1
+      if (!side) continue
+      const face = Math.sign(Math.cos(r.yaw - ref.yaw) || 1)
+      t.hit = s.tick
+      t.v = -side * 4
+      knock(s, r, side * face * 5.2 * hard(s, K), 0.72)
+      r.help = 0
+      say(s, 'bump', 3, r.at, 0.8, 'tyre')
+    }
+    if (me.all.length) me.all = me.all.filter((t) => t.off < 26)
+    if (r.kind === 'wheel' && here && here.d > ACTS[K]!.from - 2 && here.d < ACTS[K]!.to) lively(s, r, 1)
+  },
+  draw(me, sink) {
+    for (const t of me.all) {
+      const { yaw } = locate(beside(t.d))!
+      if (!made.n) tyre(made)
+      const f = within(turned(spot(t), yaw + (t.hit ? t.off * 0.2 : 0), t.hit ? Math.min(1.2, Math.abs(t.off) * 0.2) : 0.05 * Math.sin(t.age * 0.2)), turned([0, 0, 0], 0, 0, (t.age * T.v) / 60 / T.r))
+      // Its axle lies across the road.
+      stamp(sink, made, { o: [f.o[0] - f.z[0] * 0.65, f.o[1] - f.z[1] * 0.65, f.o[2] - f.z[2] * 0.65], x: f.x, y: f.z, z: [-f.y[0], -f.y[1], -f.y[2]] }, 1.36)
+    }
+  },
+}
+const made = new Sink()
+/** Its middle. */
+function spot(t: Rolls): V3 {
+  const u = ((t.age / 60) % T.hop) / T.hop
+  const fell = t.hit ? Math.max(0, Math.abs(t.off) - 2) : Math.max(0, t.off)
+  return beside(t.d, t.aside + (t.hit ? Math.sign(t.v) * Math.abs(t.off) : t.off), T.r + 4 * T.high * u * (1 - u) - fell * 0.55)
+}
+export const rolling = (site: Site): void => site.actor(tyres)
+export const tyresOf = (s: State): readonly Rolls[] => (s.cast['heap.way.tyres'] as Me | undefined)?.all ?? []
