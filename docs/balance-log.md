@@ -19,7 +19,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: the check: three Claudes, two of them with permission, slept through two hours of the stream while he drove. On a day 5 no question had come by 4:20 PM, and so no button.
 - **Expect**: whoever plays and does not type gets on by half. Typing is still worth twice as much, and it is money that sets the pace of whoever types all the time.
 - **Measured** (`scripts/balance/streamer-allow.ts`, 32 seeds each, without the button and with it): `person` publishes on day 12.1 and 11.8, `beginner` 15.4 and 15.7, `average` 13.3 and 12.4, `keys` 13.0 and 12.5. Questions a minute from day 3 on 0.51 and 0.15 (`person`), 0.45 and 0.16 (`beginner`). Bugs
-  found 21.5 and 22.3, crashes a run 2.8 and 4.3. At power 0.6 `average` was 2.1 days sooner, at 0.7 2.7.
+  found 21.5 and 22.3, crashes a run 2.8 and 4.3. At power 0.6 `average` was 2.1 days sooner, at 0.7 2.7 (24 seeds).
 - **What happened**:
 
 ## 2026-12-29: his own game in his hands is good television
