@@ -19,7 +19,7 @@ export const ROOM = 25
 /** A flap in its east side, on that floor. */
 const FLAP = { z0: -63.6, z1: -59.4, y: 28.6 }
 /** The pencil from its top to the wide way. */
-export const PENCIL: readonly [V3, V3] = [[-9.4, 31.95, -51.6], [-7.6, 36.1, -38.2]]
+export const PENCIL: readonly [V3, V3] = [[-9.4, 31.97, -54.2], [-8.3, 36.3, -43]]
 
 const grey = hex(0xe2d6c2), shade = hex(0xb9aa97), dark = hex(0x231f3d), ink = hex(0x302035), white = hex(0xfffaf0), sky = hex(0x3f8fe0), pane = hex(0xf2ede0),
   bar = hex(0x2a52b8), knob = hex(0xc9c2d6), red = hex(0xf0453c), green = hex(0x24b45a), yellow = hex(0xffc928)
@@ -50,8 +50,8 @@ function case_(s: Sink): void {
   let from = z0
   SLOTS.forEach((z, i) => {
     slab(from, z)
-    // The broken one is wider where one comes down on it from the left.
-    if (i === BROKEN) slab(z + SLOT, z + 2.6, 0, x)
+    // The broken one is wider, on the side where one does not have to go.
+    if (i === BROKEN) slab(z + SLOT, z + 2.6, -x, 0)
     from = z + (i === BROKEN ? 2.6 : SLOT)
   })
   slab(from, z1)
@@ -183,7 +183,7 @@ export function screen(site: Site): void {
     const [a, b] = PENCIL
     const go = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]])
     const f: Frame = { o: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.5, (a[2] + b[2]) / 2], x: go, y: cross(cross(go, [0, 1, 0]), go), z: cross(go, [0, 1, 0]) }
-    pencil(s, f, 7.2)
+    pencil(s, f, 6.1)
   }, { solid: true, floor: 'wood', seen: 400 })
   // What is written over the flap in its side.
   const wall: Frame = { o: [CASE.x + 0.62, FLAP.y + 1.15, (FLAP.z0 + FLAP.z1) / 2], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }

@@ -10,8 +10,9 @@ const what = process.argv[2] ?? 'all'
 const wants = (name: string): boolean => what === 'all' || what === name
 
 /** Steers for the points one after the other, and says how that went. `keys` may add to it. */
-function roll(name: string, points: readonly V3[], at: { at: V3; yaw: number }, near = 5, keys: (s: State, k: number) => Input = () => ({}), most = 90): State {
+function roll(name: string, points: readonly V3[], at: { at: V3; yaw: number }, near = 5, keys: (s: State, k: number) => Input = () => ({}), v = 0, most = 90): State {
   const s = create(w, { seed: 1, ride: 'wheel', at })
+  s.ride.v = v
   let [k, falls, was, kinds] = [0, 0, false, [] as string[]]
   while (k < points.length && !climbOf(s) && s.tick < most * 60) {
     const { at: p, yaw } = s.ride
@@ -34,7 +35,7 @@ function roll(name: string, points: readonly V3[], at: { at: V3; yaw: number }, 
 const from = (name: string) => w.spots[name]!
 const gate = w.ways['heap.gate']!.points
 if (wants('wide')) roll('the wide way', [...w.ways['heap.wide']!.points.slice(2), ...gate], { at: [-7, 7, 122], yaw: Math.PI / 2 - 0.2 }, 6)
-if (wants('tape')) roll('the tape', [[78, 18, 38], [30, 40, 15]], from('heap.tape'), 8)
+if (wants('tape')) roll('the tape', [[78, 18, 38], [27, 40, 0]], from('heap.tape'), 9, () => ({ lean: 0 }))
 if (wants('pad')) {
   const button: V3 = [-9.6, 7, -74.3]
   // While the pad is on its way up he stays on the button: that point counts once it is all the way up.
@@ -48,5 +49,5 @@ if (wants('pad')) {
       jump: !done && Math.abs(vy) < 0.3 && !air && crouch < 0.6 }
   })
   roll('and over it', [[-8, 32, -60], [-9.4, 32, -52.5], [-8.6, 34, -46], [-7.8, 36, -40], [-19, 38, -31], [-26, 40, -20], ...gate],
-    { at: [-4, 32, -69], yaw: -1.9 }, 3)
+    { at: [-4, 32, -69], yaw: -1.9 }, 3.5, (s) => (s.ride.v > 5 && s.ride.at[1] < 39.5 ? { drive: 0 } : {}), 5)
 }
