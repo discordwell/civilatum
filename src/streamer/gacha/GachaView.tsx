@@ -393,7 +393,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
       // A new day starts the clock again, and him with it.
       if (scene.host && now < scene.host.seen - 1) {
         scene.host = null
-        Object.assign(scene, { hiredAt: -Infinity, tune: false })
+        Object.assign(scene, { hiredAt: -Infinity, tune: false, duel: newDuelScene(), rang: 99 })
       }
       const host = (scene.host ??= newHost(now))
       // Claude's entrance waits for a big win, and starts again after one that cut it short.
