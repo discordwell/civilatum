@@ -47,12 +47,12 @@ export const letter = (c: string, seed: number): LooseKind => ({
 const NEW: V3 = [0.6, 0.55, 1.15]
 /** The box that says there is a newer one. */
 export const small = (text: string, seed: number): LooseKind => ({
-  id: `carGame.new.${text}`, shape: 'box', half: text.length > 5 ? [0.6, 0.7, 2.4] : NEW, mass: 0.08, bounce: 0.3, noise: 'letter', back: 0,
+  id: `carGame.new.${text}`, shape: 'box', half: NEW, mass: 0.08, bounce: 0.3, noise: 'letter', back: 0,
   draw(s) {
-    const f = turned([0, 0, 0], 0), half: V3 = text.length > 5 ? [0.6, 0.7, 2.4] : NEW
-    carton(s, f, half, seed)
-    const n = sides(f, half)
-    for (const side of [n.back, n.front]) pen(s, side, text, { high: half[1] * 1.25, wide: half[2] * 1.75, crowd: true, seed })
+    const f = turned([0, 0, 0], 0)
+    carton(s, f, NEW, seed)
+    const n = sides(f, NEW)
+    for (const side of [n.back, n.front]) pen(s, side, text, { high: NEW[1] * 1.25, wide: NEW[2] * 1.75, crowd: true, seed })
   },
 })
 

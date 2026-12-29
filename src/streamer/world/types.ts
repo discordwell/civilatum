@@ -292,6 +292,8 @@ export interface HatSpot {
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
  * seconds. Null: not now. `shape`: how much wider than high the picture is. */
 export interface Lens { id: string; at: V3; half: V3; eye(s: State, shape: number): Eye | null; idle?: number; blend: number }
+ * seconds. Null: not now. `clear`: only while nothing stands between it and him; where something does, his own eye is there at once. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number; clear?: boolean }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -585,7 +587,8 @@ export interface State {
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
-  safe: Spot
+  /** `sure`: a game has chosen it (it writes it anew each tick), and it is good however often he is lost. Read by ride/safe.ts. */
+  safe: Spot & { sure?: boolean }
   /** The tick at which he was last put back there. */
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
