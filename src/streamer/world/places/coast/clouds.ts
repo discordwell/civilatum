@@ -2,6 +2,7 @@ import { hex, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { hash, hills } from '../../land/noise'
 import { block, puff, white } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
+import { G } from '../../ride/tuning'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import type { Bird } from './flock'
@@ -15,9 +16,13 @@ export const CLOUDS: readonly Cloud[] = [
   { x: 48, y: 68, z: -256, rx: 8, rz: 7, seed: 2 },
   { x: 12, y: 78, z: -280, rx: 11, rz: 9, seed: 3 },
 ]
-/** The puffs from one to the next, each a little higher than the last. */
-const PUFFS: readonly V3[] = [[70.5, 62.4, -241], [65, 64.6, -245], [58.5, 66.6, -249.5], [37, 71, -263], [30, 73.6, -267.5], [23.5, 76.2, -272.5]]
+/** The puffs from one to the next: the first lies level with its cloud, so that one rolls onto it, and each is higher than the last. */
+const PUFFS: readonly V3[] = [[70.2, 60.1, -240.6], [64, 62.9, -245.2], [57.6, 65.7, -249.8], [39.9, 67.9, -261.3], [33.4, 71.3, -265.6], [26.8, 74.7, -270.1]]
 const PUFF = 2.6
+/** Where one is going from each of them, up and down again: the next puff, or well onto the cloud. */
+const THIRD: V3 = [15.5, 78.3, -278]
+const ON_TO: readonly V3[] = [PUFFS[1]!, PUFFS[2]!, [50, 68.3, -255], PUFFS[4]!, PUFFS[5]!, THIRD]
+const BACK_TO: readonly V3[] = [[76, 60.4, -237.5], PUFFS[0]!, PUFFS[1]!, [46, 68.3, -257.5], PUFFS[3]!, PUFFS[4]!]
 
 /** The top of a cloud over its own middle. */
 const top = (c: Cloud, u: number, v: number): number => {
@@ -51,7 +56,9 @@ function cloud(s: Sink, c: Cloud, draw: boolean): void {
 const ID = 'coast.sky'
 const SWITCH = { x: 4.9, z: -282, yaw: -0.4 }
 const DARK = 60
-interface Sky { tick: number; /** Ticks since each puff threw him, and how long he has stood on it. */ hit: number[]; stood: number[]; /** Since when it is off, 0 for on. */ off: number; on: number; last: number }
+/** How high a puff throws him. */
+const HIGH = 4.8
+interface Sky { tick: number; /** Ticks since each puff threw him, and how long he has stood on it. */ hit: number[]; stood: number[]; /** Since when it is off, 0 for on. */ off: number; on: number; near: boolean }
 
 /** The sun comes on again like an old tube: plink, plink-plink, on. */
 const tube = (t: number): number => (t < 0.12 ? 1 : t < 0.18 ? 0.35 : t < 0.7 ? 1 : t < 0.76 ? 0.4 : t < 0.86 ? 1 : t < 0.95 ? 0.3 : t < 1.4 ? 0.85 : 0)
@@ -82,7 +89,7 @@ export function clouds(site: Site): (s: State, out: Bird[]) => void {
 
   const actor: Actor<Sky> = {
     id: ID, at: [48, 68, -256], wakes: 1200, seen: 900,
-    begin: () => ({ tick: 0, hit: PUFFS.map(() => -999), stood: PUFFS.map(() => 0), off: 0, on: 0, last: -999 }),
+    begin: () => ({ tick: 0, hit: PUFFS.map(() => -999), stood: PUFFS.map(() => 0), off: 0, on: 0, near: false }),
     step(me, s) {
       me.tick = s.tick
       const r = s.ride
@@ -101,15 +108,31 @@ export function clouds(site: Site): (s: State, out: Bird[]) => void {
         }
       }
       if (r.at[1] < 50) return
+      // A cloud is soft: whoever comes flying from the other end of the island stays on it.
+      if (r.kind === 'wheel' && r.floor === 'cloud' && !r.air && Math.abs(r.v) > 6) r.v *= 0.88
       const [dx, dz] = [r.at[0] - SWITCH.x, r.at[2] - SWITCH.z]
-      if (Math.hypot(dx, dz) < 2.1 && Math.abs(r.at[1] - y) < 2 && s.tick - me.last > 70) turn(me, s)
+      // One push is one push: he has to go away from it before the next.
+      if (Math.hypot(dx, dz) > 4.5) me.near = false
+      else if (!me.near && Math.hypot(dx, dz) < 2.1 && Math.abs(r.at[1] - y) < 2) {
+        me.near = true
+        turn(me, s)
+      }
       PUFFS.forEach(([px, py, pz], i) => {
         const on = Math.hypot(r.at[0] - px, r.at[2] - pz) < PUFF && Math.abs(r.at[1] - py) < 0.7
         me.stood[i] = on ? me.stood[i]! + 1 : Math.max(0, me.stood[i]! - 2)
         if (!on || r.vy > 1 || s.held || s.fall || s.tick - me.hit[i]! < 30 || me.stood[i]! > 90) return
         me.hit[i] = s.tick
-        r.vy = Math.sqrt(2 * 14.5 * 3.6)
+        r.vy = Math.sqrt(2 * G * HIGH)
         r.air = 14
+        // Up, and on to the next one if that is where he is going: A and D still carry him past it.
+        const [ax, , az] = r.at
+        const to = [ON_TO[i]!, BACK_TO[i]!].find(([x, , z]) => Math.cos(Math.atan2(az - z, x - ax) - r.yaw) > 0.55)
+        if (to && r.v > 0.5) {
+          const time = r.vy / G + Math.sqrt((2 * Math.max(0.3, r.at[1] + HIGH - to[1])) / G)
+          r.yaw = Math.atan2(az - to[2], to[0] - ax)
+          r.v = Math.hypot(to[0] - ax, to[2] - az) / time
+          r.side = 0
+        }
         if (r.kind === 'wheel') Object.assign(r, { help: 60, soft: true, lean: r.lean * 0.5 })
         say(s, 'puff', 2, r.at, 0.6)
       })
@@ -135,7 +158,6 @@ export function clouds(site: Site): (s: State, out: Bird[]) => void {
   return (_s, out) => { out.push({ at: [second.x - 2, second.y + top(second, -2 / second.rx, 1 / second.rz), second.z + 1], yaw: 2.2, size: 0.95 }) }
 
   function turn(me: Sky, s: State): void {
-    me.last = s.tick
     say(s, 'switch', 5, [SWITCH.x, y + 2, SWITCH.z], 1, me.off ? 'on' : 'off')
     if (me.off) Object.assign(me, { off: 0, on: s.tick })
     else Object.assign(me, { off: s.tick, on: 0 })

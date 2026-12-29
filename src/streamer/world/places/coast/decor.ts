@@ -50,7 +50,7 @@ export function decor(site: Site): void {
     const y = site.land(-9.6, -200.5)
     box(s, turned([-9.6, y + 1.2, -200.5], 0.72), [2.7, 1.5, 1.8], CARD)
   }, { solid: 'only', floor: 'card' })
-  sign(site, 'beach is done. added flamingos. claude', 'card', 8.6, -201.5, { yaw: -Math.PI / 2 - 0.35, wide: 4, post: 1.2 })
+  sign(site, 'beach is done. added flamingos. claude', 'card', 5, -217, { yaw: -Math.PI / 2 - 0.2, wide: 4, post: 1.9 })
   sign(site, 'fixed the holes. claude', 'card', DOCK.x - DOCK.half + 0.1, HOLES[0]![0] + 2.4, { yaw: -Math.PI / 2 - 0.2, y: DOCK.y, abs: true, wide: 2.4, high: 0.3, post: 0.9 })
   // LIGHTHOUSE, on tape round its leg, where one reads it from the pier.
   const [r, y] = [LEGS + 0.06, ROCK.y + 5.0]
