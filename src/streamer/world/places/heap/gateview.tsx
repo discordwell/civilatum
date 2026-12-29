@@ -29,7 +29,7 @@ export default function GateView({ s, shot, look, sound, talking = false }: Prop
     <div className="gate-climb" data-rests={!me.climb}>
       <RollView frame={() => gateOf(s)?.climb ?? nobody} lit={s.lit} face={look.face} rests={!me.climb} />
     </div>
-    {me.climb && <KeyHints s={me.climb} on={!s.auto && !me.iris && !me.climb.menu && shot.w > SMALL} className="gate-keys" />}
+    {me.climb && <KeyHints s={me.climb} held={s.input} on={!s.auto && !me.iris && !me.climb.menu && shot.w > SMALL} className="gate-keys" />}
     <Iris me={me} s={s} shot={shot} calm={look.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches} />
   </>
 }
