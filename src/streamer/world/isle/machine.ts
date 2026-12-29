@@ -38,6 +38,8 @@ export interface MachineMe {
   from: V3
   /** How often its game was won in there: the next one is another round, and its lamp stays on. */
   wins: number
+  /** How much higher the ground is where the cheese comes out. */
+  rise: number
   /** Somebody plays in it (Arcade.tsx); and the game's picture lies over all of the island. */
   open: boolean
   covers: boolean
@@ -62,18 +64,14 @@ export function machine(site: Site, game: Coin, x: number, z: number, yaw: numbe
   const base = turned([x, y, z], yaw)
   const id = idOf(game)
   site.draw((s) => shape(s, base), { solid: 'only', floor: 'metal' })
-  const local = (p: V3): V3 => {
-    const d: V3 = [p[0] - x, p[1] - y, p[2] - z]
-    return [d[0] * base.x[0] + d[2] * base.x[2], d[1], d[0] * base.z[0] + d[2] * base.z[2]]
-  }
   const actor: Actor<MachineMe> & { machine: { game: Coin; base: Frame } } = {
     id, at: [x, y, z], wakes: 90, seen: 240, machine: { game, base },
-    begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0, from: [0, 0, 0], wins: 0, open: false, covers: false }),
-    step(me, s) {
+    begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0, from: [0, 0, 0], wins: 0, rise: 0, open: false, covers: false }),
+    step(me, s, w) {
       const r = s.ride
       if (r.kind !== 'wheel') return
       const t = (s.tick - me.since) / 60
-      const p = local(r.at)
+      const p = at3In(base, r.at)
       me.shake *= 0.9
       if (me.does === 'waits') {
         me.near += ((Math.hypot(p[0], p[2]) < 16 ? 1 : 0) - me.near) * 0.08
@@ -113,14 +111,16 @@ export function machine(site: Site, game: Coin, x: number, z: number, yaw: numbe
         me.shake = 1.4
         return say(s, 'coin-out', 3, at3([1.4, 0.6, 0]), 1, game)
       }
-      // Clonk. It rolls out below, he hops down onto it.
+      // Clonk. It rolls out below, he hops down onto it, and the ground there may be higher than the one the machine stands on.
+      const [x1, y1, z1] = at3([OUT, 0, 0])
+      const out: V3 = [x1, w.solid.under(x1, y1 + 2, z1)?.y ?? y1, z1]
+      me.rise = out[1] - y
       hold(me, s, 9, Math.max(0.001, t / T.out))
       if (t < T.out) return
       s.foot = s.act = null
       s.held = null
       me.does = 'waits'
       me.since = s.tick
-      const out = at3([OUT, 0, 0])
       s.ride = { ...newWheel({ at: out, yaw }), radius: r.radius, v: 2, help: 90 }
       say(s, 'up', 1, out)
     },
@@ -154,8 +154,9 @@ export function machine(site: Site, game: Coin, x: number, z: number, yaw: numbe
     s.ride.at = add(him, [0, 1, 0], -1.8)
   }
   /** The cheese rolls into the slot, and out again below. */
-  function cheeseAt(_me: MachineMe, t: number, down: number): V3 {
-    return down > 0 ? at3([0.4 + (OUT - 0.4) * Math.min(1, down * 1.2), 1, 0]) : at3([MOUTH + 0.9 - Math.min(1, t / 0.3) * 1.9, 1, 0])
+  function cheeseAt(me: MachineMe, t: number, down: number): V3 {
+    const k = Math.min(1, down * 1.2)
+    return down > 0 ? at3([0.4 + (OUT - 0.4) * k, 1 + me.rise * k, 0]) : at3([MOUTH + 0.9 - Math.min(1, t / 0.3) * 1.9, 1, 0])
   }
   function drawCheese(me: MachineMe, sink: Sink, s: State): void {
     const t = (s.tick - me.since) / 60
@@ -168,7 +169,7 @@ export function machine(site: Site, game: Coin, x: number, z: number, yaw: numbe
 
 /** While he stands on the buttons: over his shoulder, and then into the glass. */
 export function machineEye(w: World, s: State): Eye | null {
-  if (!s.held?.startsWith('machine-')) return null
+  if (!s.held?.startsWith('machine-')) return leaves(w, s)
   const a = w.actors.find((b) => b.id === s.held) as unknown as { machine: { base: Frame } } | undefined
   const me = s.cast[s.held] as MachineMe | undefined
   if (!a || !me) return null
@@ -179,6 +180,30 @@ export function machineEye(w: World, s: State): Eye | null {
   const [aim, glass]: [V3, V3] = [[0.6, 3.2, -0.2], [0.2, 3.92, 0.3]]
   const mix = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * zoom, a[1] + (b[1] - a[1]) * zoom, a[2] + (b[2] - a[2]) * zoom]
   return { at: atIn(f, mix(from, to)), aim: atIn(f, mix(aim, glass)), up: [0, 1, 0], wide: 0.86 }
+}
+/** He is on his cheese again with his back to the machine: at once from behind him, past the machine, or his own eye would come round to there
+ * through the middle of it. */
+function leaves(w: World, s: State): Eye | null {
+  const r = s.ride
+  if (s.held || s.fall) return null
+  const a = (w.actors as readonly { id: string; machine?: { base: Frame } }[]).find(({ id, machine }) => {
+    const me = machine && (s.cast[id] as MachineMe | undefined)
+    return me?.does === 'waits' && me.coins > 0 && s.tick - me.since < 55
+  })
+  if (!a) return null
+  const f = a.machine!.base
+  const out = at3In(f, r.at)
+  for (const side of [1, -1]) {
+    const eye = atIn(f, [out[0] - 10, out[1] + 5.4, out[2] + side * 6])
+    const on: V3 = [r.at[0], r.at[1] + 2.3, r.at[2]]
+    if (!w.solid.ray(on, eye)) return { at: eye, aim: atIn(f, [out[0] + 3.4, out[1] + 2.3, out[2] + side * 1.6]), up: [0, 1, 0], wide: 0.82, on }
+  }
+  return null
+}
+/** A point as the machine has it: along the way it looks, up, and to its right. */
+const at3In = (f: Frame, p: V3): V3 => {
+  const d: V3 = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]
+  return [d[0] * f.x[0] + d[2] * f.x[2], d[1], d[0] * f.z[0] + d[2] * f.z[2]]
 }
 const smooth = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
 

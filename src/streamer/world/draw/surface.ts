@@ -360,7 +360,7 @@ void main(){
   if(raw) { c=plan(P,n,own); gloss=0.; K=MATT; }
   float sun=storm?1.:sunbeam(P,n);
   float l=dot(n,key);
-  vec3 lit=painted(c,n,sun);
+  vec3 lit=painted(c,n,sun)+lamplight(c,P,n);
   vec3 toEye=-way;
   float h=max(dot(n,(key+toEye)/max(length(key+toEye),.00001)),0.);
   float e=abs(dot(n,toEye));

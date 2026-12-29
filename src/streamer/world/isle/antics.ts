@@ -11,7 +11,7 @@ const TRICKS: readonly Trick[] = ['hops', 'weaves', 'wakes', 'high', 'ring']
 /** How long each takes, in ticks. */
 const LONG: Record<Trick, number> = { hops: 150, weaves: 200, ring: 170, wakes: 100, high: 80 }
 /** Ticks without anything to look at after which he does something; ticks between two hats he looks at. */
-const QUIET = 300, HATS = 45 * 60
+const QUIET = 240, HATS = 45 * 60
 /** The ticks of it: he stands; reaches; the two jumps; how it makes him feel; and on. */
 const GAZE = { stands: 70, jumps: [130, 185], sad: 250, over: 330 } as const
 
@@ -57,7 +57,7 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
       return null
     }
     // He stands by now: is there a place from which one sees both?
-    if (age === GAZE.stands - 20) p.gaze.eye = stand(s, w, p.gaze.at)
+    if (age === GAZE.stands - 20) p.gaze.eye = stand(w, r.at, p.gaze.at)
     if (age === GAZE.stands) s.act = { kind: 'point', tick: now, at: p.gaze.at }
     if (age === GAZE.sad) {
       s.act = { kind: 'shrug', tick: now }
@@ -78,7 +78,7 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
   if (!p.trick) {
     // On a bridge or beside an ox he does nothing bold; but he can always wake somebody up.
     const room = calm && r.v >= 3
-    if (now - p.seen < (room ? QUIET : QUIET + 120)) return null
+    if (now - p.seen < (room ? QUIET : QUIET + 90)) return null
     // Each in turn, but the ring only where there is room for it.
     let what: Trick = room ? TRICKS[p.nth++ % TRICKS.length] : 'wakes'
     if (what === 'ring' && w.solid.touch(r.at, 7).some((c) => c.n[1] < 0.6)) what = 'hops'
@@ -103,10 +103,9 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
   }
 }
 
-const between = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.4, (a[2] + b[2]) / 2]
+export const between = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.4, (a[2] + b[2]) / 2]
 /** From one side of the two, from the other, or from higher up: the first place from which one sees both. Null: from nowhere. */
-function stand(s: State, w: World, b: V3): V3 | null {
-  const a = s.ride.at
+export function stand(w: World, a: V3, b: V3): V3 | null {
   const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
   const far = Math.hypot(dx, dz) || 1
   const mid = between(a, b)

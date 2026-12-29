@@ -29,7 +29,12 @@ export function keepSafe(w: World, s: State): void {
     const calm = r.kind === 'wheel' ? !r.wet && !r.lip && !r.trouble && Math.abs(r.lean) < 0.3 && r.up[1] > 0.93 && r.stuck < 40
       : Math.abs(r.roll) < 0.3 && !r.bug.drips
     const g = calm ? w.solid.under(x, y + 0.5, z) : null
-    if (g && Math.abs(g.y - y) < 0.3) s.safe = { at: r.at, yaw: r.yaw }
+    // The last but one, three metres back: where he stands now may be the very corner that will hold him.
+    if (g && Math.abs(g.y - y) < 0.3) {
+      const [here, { next }] = [{ at: r.at, yaw: r.yaw }, s.safe]
+      if (!next) s.safe = { ...s.safe, next: here }
+      else if (Math.hypot(next.at[0] - x, next.at[2] - z) > 3) s.safe = { ...next, next: here }
+    }
   }
   // In the sea with the land over his head: he has slipped through a crack.
   const cellar = r.kind === 'wheel' && r.wet > 0 && !s.fall && heightAt(w.land, x, z) > y + 3

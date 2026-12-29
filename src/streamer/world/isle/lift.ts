@@ -65,6 +65,8 @@ export interface LiftMe {
   /** The ticks at which he fell lately, and how often in all. */
   falls: number[]
   down: number
+  /** The tick at which he was there and got off. */
+  got?: number
   /** It was the autopilot that brought him. */
   auto?: boolean
   /** Whatever his own `step` wants to keep. */
@@ -115,6 +117,16 @@ export function bringAll(w: World, s: State, ids: readonly string[]): void {
     const [x, z] = l.stays ?? [goal[0], goal[2]]
     Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? me.yaw } satisfies Partial<LiftMe>)
   }
+}
+
+/** Who has been brought where he wanted to be within the last so many ticks: since when, and where he sits down. */
+export function justThere(w: World, s: State, ticks: number): { since: number; at: V3 } | null {
+  for (const { id, lift: l } of liftsOf(w)) {
+    const me = meOf(s, id)
+    if (me?.got === undefined || s.tick - me.got >= ticks || me.at[1] < -100) continue
+    return { since: me.got, at: l.stays ? [l.stays[0], me.at[1], l.stays[1]] : goalOf(w, l) ?? me.at }
+  }
+  return null
 }
 
 const partyOf = (l: Lift): string => l.party ?? l.id
@@ -197,6 +209,7 @@ export function lift(l: Lift): LiftActor {
         const left = flat(r.at, goal)
         if (left < (l.near ?? 9) && !s.held && !s.rail) {
           say(s, 'lift-there', 4, me.at, 1, l.id)
+          me.got = s.tick
           return hop(me, s, 'leaves')
         }
         if (s.tick % 6 === 0 || me.since === s.tick) aim(me, s, w, goal)

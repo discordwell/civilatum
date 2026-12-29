@@ -1,4 +1,4 @@
-import { add, hex, stamp, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, hex, mul, stamp, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { again, sorry } from '../../../roll/glitches'
 import { at, puff } from '../../../roll/props/kit'
 import { cardCar, flamingo } from '../../cast'
@@ -11,14 +11,18 @@ import { T, type Odd } from './odd'
 
 export function draw(o: Odd, sink: Sink, s: State, shot: Shot): void {
   const him = s.fall?.him.at ?? s.ride.at
-  for (const { at: p, seed } of o.birds) {
+  for (const { at: p, seed, since } of o.birds) {
     const far = Math.hypot(p[0] - shot.at[0], p[2] - shot.at[2])
     if (far > 120) continue
     // All heads turn after him, at once.
     const to = Math.atan2(p[2] - him[2], him[0] - p[0])
     const own = (seed % 628) / 100
     const off = Math.atan2(Math.sin(to - own), Math.cos(to - own))
-    flamingo(sink, turned(p, own), { turn: Math.max(-2.4, Math.min(2.4, off)), nod: 0.05 * Math.sin(s.tick * 0.05 + seed), far: Number(far > 30) })
+    // It comes up out of the ground, a little too far, and stands.
+    const u = Math.min(1, (s.tick - since) / T.pops)
+    const f = turned(p, own)
+    const k = 0.05 + 0.95 * u + 0.35 * Math.sin(u * Math.PI)
+    flamingo(sink, u < 1 ? { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) } : f, { turn: Math.max(-2.4, Math.min(2.4, off)), nod: 0.05 * Math.sin(s.tick * 0.05 + seed), far: Number(far > 30) })
   }
   if (o.moon) moon(sink, s, o)
   const held = Math.min(1, (s.tick - o.sign) / 8, (T.sign - s.tick + o.sign) / 8)

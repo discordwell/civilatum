@@ -61,9 +61,9 @@ const lot = (later: boolean): Place => ({
     // Its postcard: from inside the gate, the lot with the sun behind it.
     site.spot('view', 163, -127, 0.5, F)
     site.spot('duckling', BOX.x, BOX.z + 4, Math.PI / 2, F)
-    site.spot('machine', MACHINE.x, MACHINE.z, Math.PI / 2 + 0.5, F)
+    site.spot('machine', MACHINE.x, MACHINE.z, MACHINE.yaw, F)
     // In at the gate, along the pipe, past the canvas, the pins, the cannon and the loop, and back: 45 s.
-    site.way({ id: 'tour', speed: 6, points: ([[143, -111], [152, -121], [163, -134], [176, -139.2], [196, -139.2], [212, -140.5], [218.5, -148], [219, -160], [207, -165], [198, -170], [193, -181], [180, -183], [174, -172], [174, -150],
+    site.way({ id: 'tour', speed: 6, points: ([[143, -111], [152, -121], [163, -134], [176, -139.2], [196, -139.2], [212, -140.5], [218.5, -148], [219, -160], [207, -165], [198, -170], [193, -181], [180, -183], [179.8, -172], [179, -164], [174.5, -156], [174.5, -149],
       [168, -139], [155, -126], [147, -114], [143, -111]] as const).map(([x, z]): V3 => [x, F, z]) })
     site.way({ id: 'line', points: [[138, top, -150], [142, top, -150], [158, F, -150], [RAMP.x1, F + RAMP.high, -150], [195, F + 1.2, -150], [214, F, -150], [230, F, -150]] })
     site.way({ id: 'loop', points: [[138, top, -152], [138, top, -186], [142, top, LOOP.z0], [158, F, LOOP.z0], [186, F, LOOP.z0], [206, F, LOOP.z1], [226, F, -184]] })
