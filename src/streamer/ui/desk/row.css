@@ -146,21 +146,9 @@
 .sm-stack .sm-tile .in {
   bottom: 9%;
 }
-/* A tile this low has one line: your game's name, and beside it how far the next one is. */
+/* Low ones are one line (below). */
 .sm-stack .sm-tile {
   container-type: size;
-}
-@container (max-height: 62px) {
-  .sm-tile .in:has(.far) {
-    flex-wrap: nowrap;
-  }
-  .sm-tile .far {
-    flex: 1;
-    justify-content: flex-end;
-  }
-  .sm-tile .far:has(.sm-made) > span {
-    display: none;
-  }
 }
 /* Two beside each other in one place have room for their names. */
 .sm-stack.two .sm-tile .in {
@@ -223,6 +211,23 @@
 .sm-tile .far .sm-made {
   flex: 1;
   max-width: calc(var(--t14) * 10);
+}
+/* A tile this low has one line: your game's name, and beside it how far the next one is. (After the rules it changes: it had stood before them, and changed nothing.) */
+@container (max-height: 62px) {
+  .sm-tile .in:has(.far) {
+    flex-wrap: nowrap;
+  }
+  /* The bar alone has no words to stand on a line with. */
+  .sm-tile .in:has(.sm-made) {
+    align-items: center;
+  }
+  .sm-tile .far {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .sm-tile .far:has(.sm-made) > span {
+    display: none;
+  }
 }
 /* A new build: its title in full colour, in a frame that asks. */
 .sm-tile.fresh .pic {
@@ -347,6 +352,18 @@
 .sm-place .job em.held {
   font-size: var(--t20);
   color: var(--sm-text-2);
+}
+/* "C… Needs $6,480" was no name (a newcomer, 2026-12-29): in a narrow card the sum is small, and the name goes down with it. */
+@container (max-width: 300px) {
+  .sm-place .job em.held {
+    font-size: max(12px, var(--t14));
+  }
+  .sm-place .job:has(em.held) .pct {
+    display: none;
+  }
+  .sm-place .job:has(em.held) b {
+    font-size: max(12px, min(1em, calc((100cqi - 138px) / (var(--n, 8) * 0.56))));
+  }
 }
 .sm-place .job em.ok {
   color: var(--sm-good);
@@ -591,6 +608,10 @@
 }
 .sm-place.square .job em.held {
   font-size: var(--t12);
+}
+/* Room for the sum alone. */
+.sm-place.square .job em.held span {
+  display: none;
 }
 /* Two lines of squares in a low row are lower than he is: his seconds are whole. */
 [data-low] .sm-place.square {

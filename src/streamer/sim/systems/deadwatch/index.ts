@@ -50,6 +50,15 @@ function awayNow(s: GameState, status: DeadwatchStatus): boolean {
 }
 
 /**
+ * He is in his mail or with a Claude, and the dead wait for him as they do while he types: as long as chat does. Regression (two
+ * newcomers, 2026-12-29): three lives were gone over one letter.
+ */
+export function deadWait(s: GameState): boolean {
+  const { last } = s.deadwatch
+  return last !== null && s.desk.focus !== 'deadwatch' && endingNow(s) === null && awayNow(s, last.status)
+}
+
+/**
  * Just put on stream, and its match has not reported since: the hands are on their way to it, not idle. Nor are they on
  * day 1 while a lesson holds the match, or in the seconds it takes a stranger to find the keys: chat called him AFK for
  * doing what the lesson had told him.
@@ -107,8 +116,8 @@ export const deadwatchSystem: System = {
   tick(s, dt) {
     const o = s.deadwatch
     o.airFrom = s.audience.share.deadwatch > 0 ? (o.airFrom ?? s.clock.sec) : null
-    // The match stands still while he types over his face: its last report stays as fresh as it was.
-    if (o.last && waitsForWords(s)) o.last.at += dt
+    // The match stands still while he types over his face, or is off for a moment: its last report stays as fresh as it was.
+    if (o.last && (waitsForWords(s) || deadWait(s))) o.last.at += dt
     feed(s)
     if (s.audience.share.deadwatch <= 0) {
       o.reading = null

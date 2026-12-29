@@ -6,7 +6,8 @@ import type { Noticed } from '../../../content/duel'
 import type { Side } from '../../../gacha/types'
 import { chance, pick, randInt, randRange } from '../../rng'
 import type { GameEvent, GameState } from '../../types'
-import { shut } from '../gacha/duel'
+import { bigWinOn } from '../gacha'
+import { lastCall, shut } from '../gacha/duel'
 import { chatter } from './names'
 import { draw, echo, exchange, wave } from './feed'
 import type { Stage } from './stage'
@@ -51,10 +52,10 @@ const CALLS = {
 
 const nameOf = (side: Side): string => (side < 0 ? 'left' : 'right')
 
-/** He calls them, on the stream. */
+/** He calls them, on the stream; while a big win plays nobody holds his breath. */
 const calling = (s: GameState): boolean => {
-  const at = s.gacha.duel.calledAt
-  return at !== null && s.audience.share.gacha > 0 && s.clock.sec - at < CALLS.onSec
+  const at = lastCall(s)
+  return at !== null && s.audience.share.gacha > 0 && !bigWinOn(s) && s.clock.sec - at < CALLS.onSec
 }
 
 /** Nobody makes a sound. */

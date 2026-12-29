@@ -584,10 +584,11 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
  * more than INBOX.adReadSec, which is what a read by voice needed before. Talk reaches the read by the tick, from the
  * tick after the Say line is sent, so a line's air comes in up to a tick short, and the read asks a tick less.
  * Regression (play-first10): every read needed 5 s, and a slogan of 32 to 37 letters airs in 4.0 to 4.6 s, so a
- * typist who typed MealPrompt's line in full saw the read stop at 92% and the deal pulled.
+ * typist who typed MealPrompt's line in full saw the read stop at 92% and the deal pulled. And whoever leaves the dots and
+ * capitals out has said it too: the bar stood a hair short of full (a newcomer, 2026-12-29).
  */
 export function readSec(d: MailDef): number {
-  const air = d.slogan ? d.slogan.length / SENSES.airCharsPerSec : INBOX.adReadSec
+  const air = d.slogan ? d.slogan.replace(/[^\p{L}\p{N} ]/gu, '').length / SENSES.airCharsPerSec : INBOX.adReadSec
   return Math.min(INBOX.adReadSec, air) - TICK_SEC
 }
 

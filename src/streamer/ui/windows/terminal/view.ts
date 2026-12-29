@@ -162,17 +162,18 @@ export function terminalKey(k: KeyPress, s: GameState, term: number, mode: Typin
   const t = termOf(s, term)
   if (!t) return null
   const ask = t.job?.pass.ask?.state === 'asking' ? t.job.pass.ask : null
-  const answers = ask !== null && (k.key === '1' || k.key === '2' || (k.key === '3' && ask.third === true))
+  // Yes is the dark one, and Enter had done nothing (a newcomer, 2026-12-29): with nothing typed it says yes.
+  const answers = ask !== null && (k.key === '1' || k.key === '2' || (k.key === '3' && ask.third === true) || (k.key === 'Enter' && t.prompt.at === 0))
   if (!answers && k.key !== 'Enter' && !typesText(k.key)) return null
   if (k.repeat) return []
-  // Where any key writes, Enter does too, until there is enough to send. It had done nothing, and said nothing (a stranger, 2026-12-29).
-  if (k.key === 'Enter' && mode === 'mash' && keysToSend(t.prompt) > 0 && takesOne(t)) return [{ type: 'agents/mash', term, keys: 1 }]
-  // Shouted down with all its letters, a wrong turn needs him no more.
-  if (k.key === 'Enter') return [{ type: 'agents/send', term }, ...(t.prompt.kind === 'steer' && keysToSend(t.prompt) === 0 ? keysBack(s) : [])]
   if (answers) {
     if (!settled(s, t)) return []
     return [{ type: 'agents/answer', term, allow: k.key !== '2', ...(k.key === '3' && { always: true }) }, ...(t.prompt.at === 0 ? keysBack(s) : [])]
   }
+  // Where any key writes, Enter does too, until there is enough to send. It had done nothing, and said nothing (a stranger, 2026-12-29).
+  if (k.key === 'Enter' && mode === 'mash' && keysToSend(t.prompt) > 0 && takesOne(t)) return [{ type: 'agents/mash', term, keys: 1 }]
+  // Shouted down with all its letters, a wrong turn needs him no more.
+  if (k.key === 'Enter') return [{ type: 'agents/send', term }, ...(t.prompt.kind === 'steer' && keysToSend(t.prompt) === 0 ? keysBack(s) : [])]
   return mode === 'mash' ? [{ type: 'agents/mash', term, keys: 1 }] : [{ type: 'agents/key', term, key: k.key }]
 }
 

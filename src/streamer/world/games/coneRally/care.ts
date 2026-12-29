@@ -39,7 +39,9 @@ export function stepCare(r: Rally, s: State, w: World): void {
   // Fetched by his car he sits in it as it happens to stand: back on the road, and the right way round.
   if (r.waits.fell && (Math.abs(facing) > 1 || off > half)) return back(r, s, c, t, off > half + 9 ? r.good : r.s, 'thrown')
   delete r.waits.fell
-  const wrong = Math.abs(facing) > 2 && c.v * (round ? -1 : 1) > 2 && off < half + 6
+  // Turned round, it counts on while he stands and thinks: with every stop it had begun again, and a newcomer drove 33 s towards the start (2026-12-29).
+  const wrong = Math.abs(facing) > 2 && off < half + 6
+  r.waits.wrong = wrong ? (r.waits.wrong ?? 0) + (c.v * (round ? -1 : 1) > 2 ? 1 : 0.4) : 0
   // He gets on if he rolls on the road, or is well further round than he was. Behind the tyres one can back off and try again
   // as often as one likes and does not: the ticks he tries add up.
   if ((off < half && Math.hypot(c.v, c.side) > 2.5) || !(r.gone < r.from + 8)) Object.assign(r, { from: r.gone, waits: { ...r.waits, stuck: 0 } })
@@ -50,9 +52,9 @@ export function stepCare(r: Rally, s: State, w: World): void {
     count('under', over && c.at[1] < pointAt(t, t.land)[1] - 4),
     count('off', off > half + 9 && s.tick > r.plank + 60),
     (r.waits.stuck = (r.waits.stuck ?? 0) + (tries ? 1 : 0)) > WAITS.stuck,
-    count('wrong', wrong),
+    r.waits.wrong > WAITS.wrong,
   ]
-  r.wrong = (r.waits.wrong ?? 0) > 90
+  r.wrong = r.waits.wrong > 40
   if (!lost.includes(true)) return
   r.waits = {}
   r.wrong = false

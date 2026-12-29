@@ -38,13 +38,28 @@ export function answerWith(s: GameState, option: number): Action | null {
   return s.chat.ask ? { type: 'chat/reply', option } : null
 }
 
-/** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
-export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
+/**
+ * A T that comes this many ms after a question has closed was for that one. Regression (a newcomer, 2026-12-29, twice): it opened the line, the game stood still, and
+ * the keys she drove with were typed into it, "wwawtw".
+ */
+const LATE_MS = 1200
+let closed = { at: -Infinity, answered: false }
+
+/**
+ * What T does now, in a game: whatever somebody waits for, at once: an answer, a sponsor's line, a name. With nobody waiting it opens the line, or it comes a moment late.
+ * (For a name it had opened the line too, and the game stood still: three newcomers of three could not say what T was for, 2026-12-29.)
+ */
+export function tDoes(s: GameState): 'answer' | 'ad' | 'name' | 'line' | 'late' {
   const here = askedNow(s)
   if (here) return here.t === 'now' ? 'answer' : 'line'
-  if (readBy(s.chat.ask) || openLine(s)) return 'answer'
-  return readToSay(s) ? 'ad' : 'line'
+  const late = performance.now() - closed.at < LATE_MS
+  if ((late && s.chat.ask) || readBy(s.chat.ask) || openLine(s)) return 'answer'
+  if (readToSay(s)) return 'ad'
+  if (s.chat.rainbow) return 'name'
+  return late ? 'late' : 'line'
 }
+/** Late for a question that went without an answer, he calls something out; and one that is answered he does not answer twice. */
+export const saysLate = (): Action[] => (closed.answered ? [] : [{ type: 'stream/callout' }])
 
 /**
  * The second T says the ready-made line, unless a letter comes first: "that" begins with one too. His own two taps say how long
@@ -144,13 +159,12 @@ function sayNow(): boolean {
   return open
 }
 
-/**
- * Alt+S or the button on the card, with his hands on a game that waits: the line stands open over his face, with one for the name in it. It had gone to the Say box, and the dead went on: two of three strangers were eaten over a shout-out (2026-12-29).
- */
-export function openTheShout(): Action[] {
-  word = null
-  openedAt = performance.now()
-  return [{ type: 'stream/line', open: true }]
+/** T, Alt+S or the button on the card, and a name waits: he shouts it, and his game goes on. What he has begun to write goes with it. `t`: letters may follow, and then it is the line after all. */
+export function sayTheName(s: GameState, t = false): Action[] {
+  if (typedText().trim() !== '') return sayKey('Enter', s) ?? []
+  const out = sayReady(s)
+  if (t) word = { text: '', at: performance.now() }
+  return out
 }
 /** T in a game with nobody to answer. */
 export function openTheLine(): Action[] {
@@ -209,6 +223,12 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
   if ([...k.key].length !== 1) return []
   if (!k.repeat) typesOn()
   const key = k.key.toLowerCase()
+  // W held down in a line with nothing in it but what one walks with: he is walking. (An A held down is a scream.)
+  if (k.repeat && 'wsd'.includes(key) && handsOnGame(s) !== 'gacha' && /^[wasd]*$/i.test(typedText())) {
+    untap()
+    cutTyped(0)
+    return [shut]
+  }
   const t = key === 't'
   if (tapped) {
     if (t || k.key === ' ') return k.repeat ? [] : sayReady(s)
@@ -227,6 +247,7 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
 }
 
 onEvents((ev) => {
+  if (ev.type === 'chat/askClosed' || ev.type === 'guests/answered') closed = { at: performance.now(), answered: !!ev.reply }
   if (ev.type !== 'clock/end') return
   untap()
   typesOn()

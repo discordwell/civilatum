@@ -39,17 +39,17 @@ function FaceHint({ hint, does }: { hint: FaceNow['hint']; does?: string }) {
         {does}
       </span>
     )
-  if (hint === 'ad' || hint === 'guest')
+  if (hint === 'ad' || hint === 'guest' || hint === 'name')
     return (
       <span className="sm-face-hint" data-t={hint}>
         <kbd className="sm-cap">T</kbd>
-        {hint === 'ad' ? <b className="sm-qa-ad">#ad</b> : 'answers'}
+        {hint === 'ad' ? <b className="sm-qa-ad">#ad</b> : hint === 'guest' ? 'answers' : 'shout out'}
       </span>
     )
   return (
     <span className="sm-face-hint opens" data-t="line">
       <kbd className="sm-cap">T</kbd>
-      {hint === 'name' ? 'shout out' : 'talk'}
+      talk
       <i className="sm-caret" />
     </span>
   )
@@ -174,18 +174,20 @@ function hatted(s: GameState): string | undefined {
 export function FaceTop({ s, now }: { s: GameState; now: FaceNow }) {
   useSayLine(s)
   const line = lineNow(s)
+  const aside = toTheSide(s)
   const says = line ? (
     <TypedLine line={line} />
   ) : (
     <>
       <FaceBubble now={now} />
-      <FaceHint hint={now.hint} does={askedNow(s)?.does} />
+      {/* One thing at a time: his answer had "T answers" across it, or over its tail (three newcomers, 2026-12-29). */}
+      <FaceHint hint={now.answer ? null : now.hint} does={askedNow(s)?.does} />
     </>
   )
   return (
-    <span className="sm-face-top" data-expr={s.senses.expr} data-hat={hatted(s)}>
+    <span className="sm-face-top" data-expr={s.senses.expr} data-hat={hatted(s)} data-bird={worn(s).includes('parrot') || undefined}>
       <Answering s={s} now={now} />
-      {toTheSide(s) ? <span className="sm-face-beside">{says}</span> : says}
+      {aside ? <span className="sm-face-beside">{says}</span> : says}
     </span>
   )
 }
