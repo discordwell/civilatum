@@ -74,7 +74,7 @@ function flush(s: GameState): void {
 const IN_SHOW: ReadonlySet<SystemId> = new Set<SystemId>(['clock', 'desk', 'senses', 'chat', 'build', 'audience', 'money', 'lights'])
 
 /** While midnight waits for his sentence he and chat go on, and what he has on the screen. */
-const IN_WAIT: ReadonlySet<SystemId> = new Set<SystemId>(['clock', 'desk', 'senses', 'chat', 'gacha', 'deadwatch', 'build', 'lights'])
+const IN_WAIT: ReadonlySet<SystemId> = new Set<SystemId>(['clock', 'desk', 'senses', 'chat', 'gacha', 'deadwatch', 'build', 'happening', 'lights'])
 
 /** One fixed tick of the live stream. Call with TICK_SEC; outside a live, unpaused stream it does nothing. */
 export function step(s: GameState, dt: number = TICK_SEC): void {
