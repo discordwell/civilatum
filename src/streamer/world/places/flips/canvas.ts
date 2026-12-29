@@ -20,8 +20,10 @@ export const THROWS = {
   deep: 1.8, holds: 15,
   /** Space let go so many ticks round the touch gives this much more. */
   late: 9, more: 1.2,
-  /** With no key held: how much of his speed along it leaves him, and how it draws him to its middle. */
-  keeps: 0.34, draws: 0.9,
+  /** He alone gets this much of it: he comes to rest in the end. */
+  light: 0.82,
+  /** What it leaves him of his speed along with W held. With no key it draws him to its middle, at most so fast. */
+  sends: 0.62, draws: 7,
 }
 /** How much of a fall comes back at a number on the BOUNCE box, 12 to 30: from the canvas, and from the floor. */
 export const givesAt = (dial: number): { canvas: number; floor: number } =>
@@ -71,7 +73,7 @@ export const canvas: Actor<CanvasState> = {
       const { at: [x, y, z], v } = it
       if (v[1] > -2.5 || !inCanvas(x, z) || y - r + v[1] / 60 > TOP + 0.02 || y < TOP - 0.5) continue
       it.at = [x, TOP + r, z]
-      it.v = [v[0] * 0.96, Math.min(THROWS.most, -v[1] * me.gives), v[2] * 0.96]
+      it.v = [v[0] * 0.96, Math.min(THROWS.most, -v[1] * me.gives * THROWS.light), v[2] * 0.96]
       dent(me, x, z, -v[1] * 0.6, s.tick)
       say(s, 'trampoline', 2, it.at, clamp(-v[1] / 24), it === s.fall.him ? 'him' : 'cheese')
     }
@@ -94,9 +96,14 @@ function hold(me: CanvasState, s: State): void {
   if (s.input.jump) load.let = -1
   else if (load.let === -1) load.let = t
   const goes = Math.abs(s.input.drive) > 0.1
-  const k = goes ? 1 : THROWS.keeps ** (1 / THROWS.holds)
-  load.vx = load.vx * k + (goes ? 0 : ((X - r.at[0]) * THROWS.draws * 0.12))
-  load.vz = load.vz * k + (Z - r.at[2]) * (goes ? 0.02 : THROWS.draws * 0.12)
+  if (goes) (load.vx *= THROWS.sends ** (1 / THROWS.holds)), (load.vz *= THROWS.sends ** (1 / THROWS.holds))
+  else {
+    // So that he comes down in its middle again.
+    const flies = (2 * Math.min(THROWS.most, load.hard * me.gives)) / 16
+    const draw = (v: number, off: number) => v + (clamp(off / flies, -THROWS.draws, THROWS.draws) - v) * 0.16
+    load.vx = draw(load.vx, X - r.at[0])
+    load.vz = draw(load.vz, Z - r.at[2])
+  }
   const [x, z] = [clamp(r.at[0] + load.vx / 60, X - HX, X + HX), clamp(r.at[2] + load.vz / 60, Z - HZ, Z + HZ)]
   Object.assign(me, { x, z })
   const y = TOP - sag(me, t)
@@ -168,6 +175,8 @@ function paint(s: Sink, me: CanvasState, state: State): void {
 
 export function setCanvas(site: Site): void {
   site.actor(canvas)
+  // A hand below it, for whoever is set down on it while it sleeps.
+  site.draw((s) => slab(s, X - HX, X + HX, F, TOP - 0.03, Z - HZ, Z + HZ, C.ink), { solid: 'only', floor: 'rubber' })
   const { edge, high } = CANVAS
   // Its padded edge, on short legs, and two ways up onto it.
   site.draw((s) => {

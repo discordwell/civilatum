@@ -1,5 +1,6 @@
 import { mix, rise } from '../../land/noise'
 import type { Place, RGB } from '../../types'
+import { rimGuard } from './back'
 import { setCannon } from './cannon'
 import { setCanvas } from './canvas'
 import { setLift } from './lift'
@@ -29,6 +30,7 @@ export const flips: Place = {
   },
   light: { top: [0.42, 0.36, 0.78], low: [1, 0.62, 0.36], glow: [1.14, 0.95, 0.76], shade: [0.5, 0.42, 0.74], sun: [0.79, 0.574, -0.2] },
   *build(site) {
+    site.actor(rimGuard)
     for (const part of [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setLift]) {
       part(site)
       yield
@@ -42,7 +44,7 @@ export const flips: Place = {
     site.spot('canvas', 176, CANVAS.z, 0, F)
     site.spot('loop', 170, LOOP.z0, 0, F)
     site.spot('pipe', PIPE.x0 - 6, PIPE.z, 0, F)
-    site.spot('cannon', 226, -183, 2.5, F)
+    site.spot('cannon', 223, -185.4, -2.24, F)
     site.spot('view', 160, -118, 0.62, F)
     site.way({ id: 'line', points: [[140, top, -150], [144, top, -150], [156, F, -150], [RAMP.x1, F + RAMP.high, -150], [195, F + 1.2, -150], [214, F, -150], [230, F, -150]] })
     site.way({ id: 'loop', points: [[139, top, -152], [139, top, -186], [144, top, LOOP.z0], [156, F, LOOP.z0], [186, F, LOOP.z0], [206, F, LOOP.z1], [226, F, -184]] })

@@ -5,7 +5,7 @@ import { flips } from './index'
 
 /** The stunt park alone: the same place at the same point of the map, and round it nothing but the sea. */
 export const flipsAlone: MapDef = {
-  id: 'flips', half: 288, sea: 0, places: [flips],
+  id: 'flips', half: 344, sea: 0, places: [flips],
   land(x, z) {
     const out = Math.max(Math.abs(x - flips.x) - flips.rx, Math.abs(z - flips.z) - flips.rz)
     return out > 24 ? -7 : mix(island.land(x, z), -7, rise(2, 22, out))
