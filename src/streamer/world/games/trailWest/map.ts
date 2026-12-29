@@ -1,6 +1,7 @@
 import { hex } from '../../../deadwatch/ending/mesh'
 import { hills, mix, rise } from '../../land/noise'
 import type { MapDef, Paint, V3 } from '../../types'
+import { town } from './town'
 import { over, track } from './track'
 
 // The long map of Trail West: 222 m of trail, a river one floats down for 155 m, 209 m more, and a grey plate at the end
@@ -22,10 +23,10 @@ export const river = track([[95, -160], [46, -10], [38, 30], [12, 58], [-28, 66]
 /** The way the wagon takes: into the water, down the middle, and in the bend straight on, up the beach. */
 export const drift = track([[66, 9], [56, 8.7], [44, 13], [36, 33], [12, 58], [-28, 65.5], [-60, 59], [-84, 48], [-97, 39.5]])
 /** From the start to the water, and from the beach to the West. */
-export const east = track([[270, 10], [258, 6], [245, 1], [222, 1], [200, 0], [165, -14], [130, -6], [100, 10], [76, 10], [58, 8.5], [43, 8]])
+export const east = track([[292, 14], [276, 10], [258, 6], [245, 1], [222, 1], [200, 0], [165, -14], [130, -6], [100, 10], [76, 10], [58, 8.5], [43, 8]])
 export const west = track([[-78, 51], [-97, 39.5], [-110, 30], [-140, 10], [-182, 0], [-214, -4], [-246, -4], [-290, -4]])
 /** Where it splits round the porch: two lanes, `side` -1 to the left (the south). */
-export const lane = (side: 1 | -1) => track([[258, 6], [244, 1 - side * 6], [236, 1 - side * 8], [222, 1 - side * 8], [208, 1 - side * 7.4], [196, -0.5]])
+export const lane = (side: 1 | -1) => track([[262, 7], [246, 4 - side * 4.4], [236, 1 - side * 8], [222, 1 - side * 8], [208, 1 - side * 7.4], [196, -0.5]])
 
 /** Behind this line in x there is no more grass; the plate lies at x from -318 to it, and as wide. */
 export const EDGE = -258
@@ -65,10 +66,11 @@ export const trailwest: MapDef = {
     top: EGA.sky, low: EGA.ice, sun: [0.35, 0.8, 0.45], glow: [1, 1, 1], shade: [0.55, 0.55, 0.72], haze: [150, 520], clouds: 0.3, rain: 0,
   },
   places: [],
+  build: (site) => town(site),
   roads: [
     ...([-1, 1] as const).map((side) => ({ id: side < 0 ? 'left' : 'right', points: over(lane(side), 0, lane(side).long, land), wide: 6, paint: TRAIL, dish: 0 })),
-    { id: 'east', points: over(east, 0, 14, land), wide: 7, paint: TRAIL, dish: 0 },
-    { id: 'river', points: over(east, 72, east.long - 8, land), wide: 7, paint: TRAIL, dish: 0, bridge: false },
+    { id: 'east', points: over(east, 0, 32, land), wide: 7, paint: TRAIL, dish: 0 },
+    { id: 'river', points: over(east, 94, east.long - 8, land), wide: 7, paint: TRAIL, dish: 0, bridge: false },
     { id: 'west', points: over(west, 16, west.long - 38, land), wide: 7, paint: TRAIL, dish: 0 },
   ],
   waters: [{
@@ -78,13 +80,13 @@ export const trailwest: MapDef = {
       return [Math.cos(yaw) * 5, -Math.sin(yaw) * 5]
     },
   }],
-  start: { at: [270, 5, 10] as V3, yaw: Math.PI },
+  start: { at: [286, 5, 12.6] as V3, yaw: Math.PI - 0.24 },
 }
 
 /** Something 2.2 m tall that Greg wants, 6 to 12 m beside the trail. `d` is where on the way, `side` 1 to the right. */
 export const DAISIES: readonly { x: number; z: number }[] = [
-  ...([[96, 8, 1], [118, 9, -1], [138, 10, 1]] as const).map(([d, u, side]) => flower(east, d, u * side)),
-  ...([[34, 9, 1], [60, 8, -1], [78, 11, 1], [104, 8, -1], [122, 9, 1], [142, 8, -1]] as const).map(([d, u, side]) => flower(west, d, u * side)),
+  ...([[132, 8.5, 1], [176, 8, -1]] as const).map(([d, u, side]) => flower(east, d, u * side)),
+  ...([[52, 9, 1], [98, 8, -1], [138, 9, 1]] as const).map(([d, u, side]) => flower(west, d, u * side)),
 ]
 function flower(t: ReturnType<typeof track>, d: number, u: number): { x: number; z: number } {
   const { x, z } = t.at(d, u)

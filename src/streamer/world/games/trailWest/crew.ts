@@ -49,14 +49,17 @@ export function toss(pegs: readonly Peg[], high: number): void {
   aboard(pegs).forEach((p, i) => { p.v = Math.max(p.v, Math.sqrt(28 * high) * (0.85 + 0.1 * ((p.who * 7 + i) % 4))) })
 }
 
-/** Where they stand along the roof: two behind Greg and two before him; hanging out, in a row. */
+/** Where they stand along the roof: two behind Greg and two before him; hanging out, in a row. `room`: 1, they have moved up for him. */
 const SLOTS = [-4.35, -3.5, 1.35, 2.2], ROW = [-3.9, -2.1, -0.3, 1.5]
+/** And as long as nobody sits between them. */
+const ALONE = [-4.1, -2.7, -1.2, 0.3]
 
 /** His feet on the canvas, y out of it. `sag` is how far it hangs in the middle. */
-export function pegFrame(wagon: Frame, p: Peg, i: number, a: number): Frame {
+export function pegFrame(wagon: Frame, p: Peg, i: number, a: number, room: number): Frame {
   const out = Math.abs(p.z)
   const u = Math.max(0, (out - 0.4) / 0.6)
-  const x = SLOTS[i]! + (ROW[i]! - SLOTS[i]!) * u * u * (3 - 2 * u)
+  const alone = ALONE[i]! + (SLOTS[i]! - ALONE[i]!) * room
+  const x = alone + (ROW[i]! - alone) * u * u * (3 - 2 * u)
   const at = p.z * 1.42
   const [s, c] = [Math.sin(at), Math.cos(at)]
   const o = atIn(wagon, [x, ROOF.y + ROOF.r * c, ROOF.r * s * 0.9])

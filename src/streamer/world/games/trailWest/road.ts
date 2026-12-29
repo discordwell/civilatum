@@ -5,7 +5,7 @@ import { say } from '../../ride/moments'
 import { DT } from '../../ride/tuning'
 import type { Car, Input, State, V3, World } from '../../types'
 import { toss } from './crew'
-import { DAISIES, EDGE, SHEDS } from './map'
+import { DAISIES, EDGE, east, land, lane, SHEDS, west } from './map'
 import type { Ox, Run } from './run'
 import { tell } from './words'
 
@@ -62,10 +62,31 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
     if (r.off && r.idle > 480 && c.v < 3) out.drive = 0.5
     const f = r.flower
     if (f?.eats) out = { ...out, drive: -0.4 * Math.sign(c.v) * (Math.abs(c.v) > 0.6 ? 1 : 0), lean: 0 }
-    else if (f && f.t > 60) out.lean = clamp((out.lean ?? 0) + wish(r, c), -1, 1)
+    else {
+      // With no key to say otherwise he follows the trail. He has gone here before.
+      const own = f && f.t > 60 ? wish(r, c) : key.lean ? 0 : follows(r, c)
+      out.lean = clamp((out.lean ?? 0) + own, -1, 1)
+    }
   }
   if (r.now === 'west') out = { drive: c.v > 0.4 ? -0.35 : 0, lean: 0 }
   return out
+}
+
+const lanes = { '-1': lane(-1), '1': lane(1) }
+/** The trail as it goes here; round the porch on the side he is on, or on `side` (1 the right one). */
+function trail(r: Run, c: Car, side: 1 | -1 = c.at[2] > 4.5 ? -1 : 1) {
+  if (r.most) return west
+  return c.at[0] > 200 && c.at[0] < 262 ? lanes[`${side}`] : east
+}
+/** The steering that keeps him on it. */
+export function follows(r: Run, c: Car, side?: 1 | -1): number {
+  const [x, , z] = c.at
+  const t = trail(r, c, side)
+  const { d, u } = t.near(x, z)
+  if (Math.abs(u) > 16 || Math.abs(c.v) < 0.5) return 0
+  const to = t.at(Math.min(t.long, d + 9))
+  const off = wrap(Math.atan2(-(to.z - z), to.x - x) - c.yaw)
+  return -clamp(off * 2.2, -1, 1) * 0.75
 }
 
 /** To the daisy, as far as he may. */
@@ -105,16 +126,36 @@ export function road(r: Run, s: State, w: World, key: Required<Input>): void {
     c.dent = 0.3
     say(s, 'jerk', 2, c.at)
   }
+  title(r, s, c)
   flowers(r, s, c)
   shop(r, s, c)
   if (r.goods?.what === 'piano') slide(r, c.roll + c.steer * 0.05 * Math.abs(c.v))
+}
+
+/** Whatever stands in his way flies out of it, high and to the side: the name of the game, letter by letter. */
+function title(r: Run, s: State, c: Car): void {
+  const [ahead, right] = [dir(c.yaw), dir(c.yaw - Math.PI / 2)]
+  for (const l of s.loose) {
+    const d = [l.at[0] - c.at[0], l.at[2] - c.at[2]] as const
+    const known = r.kicked.includes(l.i)
+    // One that will not go is asked again.
+    if (Math.hypot(...d) > (known ? 6 : 9) || Math.abs(c.v) < 2 || (known && s.tick % 40)) continue
+    if (!known) r.kicked.push(l.i)
+    const side = d[0] * right[0] + d[1] * right[2] > 0 ? 1 : -1
+    const go = Math.abs(c.v)
+    l.v = [ahead[0] * go * 0.9 + right[0] * side * 6.5, 9 + (l.i % 3), ahead[2] * go * 0.9 + right[2] * side * 6.5]
+    l.w = [side * 2.4, 1.6 - (l.i % 2) * 3.2, side * 1.7]
+    l.quiet = 0
+    toss(r.pegs, 0.4)
+    say(s, 'letter', 3, l.at, r.kicked.length)
+  }
 }
 
 function flowers(r: Run, s: State, c: Car): void {
   const g = greg(r).at
   const f = r.flower
   if (!f) {
-    if (Math.abs(c.v) < 3 || c.push > 0 || r.now !== 'road' || r.hour >= 12) return
+    if (Math.abs(c.v) < 3 || c.push > 0 || r.now !== 'road' || r.hour >= 12 || c.at[0] > SHEDS.x - 16) return
     const i = DAISIES.findIndex((d, k) => {
       if (r.eaten.includes(k)) return false
       const [x, z] = [d.x - g[0], d.z - g[2]]
@@ -168,7 +209,9 @@ function shop(r: Run, s: State, c: Car): void {
     }
     return
   }
-  const what = Math.abs(c.at[2] - SHEDS.z[1]) < Math.abs(c.at[2] - SHEDS.z[0]) ? 'piano' : 'barrels'
+  const i = SHEDS.z.findIndex((z) => Math.abs(c.at[2] - z) < 4)
+  if (i < 0) return
+  const what = i ? 'piano' : 'barrels'
   r.goods = { what, tick: s.tick, z: 0, v: 0 }
 }
 
@@ -181,6 +224,19 @@ export function slide(r: Run, tilt: number): void {
     g.z = Math.sign(g.z) * 1.1
     g.v *= -0.25
   }
+}
+
+/** Pressed against a wall, or gone for ever: Greg takes one jump, and stands on the trail again. */
+export function knowsTheWay(r: Run, s: State, key: Required<Input>): void {
+  const c = s.ride as Car
+  const { d, u } = trail(r, c).near(c.at[0], c.at[2])
+  r.stuck = (key.drive > 0 && r.off > TEAM.thinks && Math.abs(c.v) < 0.8 && !r.flower?.eats) || Math.abs(u) > 55 || c.at[1] < -8 ? r.stuck + 1 : 0
+  if (r.stuck < 130) return
+  r.stuck = 0
+  const p = trail(r, c).at(Math.min(trail(r, c).long - 6, d + 6))
+  Object.assign(c, { at: [p.x, land(p.x, p.z) + 2.5, p.z], yaw: p.yaw, v: 4, side: 0, vy: 0, roll: 0, pitch: 0, spin: [0, 0, 0] })
+  tell(r, s, 'GREG KNOWS THE WAY.')
+  say(s, 'hop', 3, c.at)
 }
 
 export const onPlate = (c: Car): boolean => c.at[0] < EDGE - 4

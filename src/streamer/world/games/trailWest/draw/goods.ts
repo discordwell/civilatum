@@ -8,7 +8,7 @@ import type { Run } from '../run'
 /** The board at the back: where the piano stands. */
 const BOARD = { x: -5.7, y: 2.62 }
 const pianos = new Sink()
-function piano(): Sink {
+export function piano(): Sink {
   if (pianos.n) return pianos
   const s = pianos
   // Its keys look back at you.

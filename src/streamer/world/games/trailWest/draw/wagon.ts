@@ -15,7 +15,7 @@ const arch = (u: number): readonly [y: number, z: number] => {
   return [2.62 + 2.42 * Math.cos(a) ** 0.8, 2.2 * Math.sin(a)]
 }
 /** Where he sits: on so many books that he sees over an ox. */
-export const BENCH: V3 = [3.75, 4.75, -0.55]
+export const BENCH: V3 = [3.75, 5.45, -0.4]
 
 const box0 = new Sink()
 function crate(): Sink {
@@ -31,11 +31,11 @@ function crate(): Sink {
   for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.17, EGA.dark)
   // The bench, and the books on it.
   box(s, at(f, [3.7, 2.72, 0]), [0.75, 0.12, 1.5], EGA.yellow)
-  const books: [RGB, number, number][] = [[EGA.red, 0.08, 0.1], [EGA.sky, -0.12, -0.05], [EGA.green, 0.05, 0.14], [EGA.rose, -0.03, -0.12], [EGA.purple, 0.1, 0.02]]
+  const books: [RGB, number, number][] = [[EGA.red, 0.08, 0.1], [EGA.sky, -0.12, -0.05], [EGA.green, 0.05, 0.14], [EGA.rose, -0.03, -0.12], [EGA.purple, 0.1, 0.02], [EGA.yellow, -0.1, 0.1], [EGA.sky, 0.06, -0.08]]
   books.forEach(([c, turn, off], i) => {
     const y = 3 + i * 0.36
-    block(s, at(f, [3.7, y, off - 0.55], turn * 2), [0.62, 0.17, 0.78], c, 0.04)
-    box(s, at(f, [3.7, y, off - 0.55], turn * 2), [0.56, 0.1, 0.81], EGA.white)
+    block(s, at(f, [3.7, y, off - 0.4], turn * 2), [0.62, 0.17, 0.78], c, 0.04)
+    box(s, at(f, [3.7, y, off - 0.4], turn * 2), [0.56, 0.1, 0.81], EGA.white)
   })
   return s
 }
@@ -50,8 +50,8 @@ function wheel(): Sink {
   return s
 }
 
-/** `sag`: how deep somebody sits in its canvas, `at` metres from its middle. */
-export function wagon(s: Sink, f: Frame, c: Car, sag: number, seat: number): void {
+/** `sag`: how deep somebody sits in its canvas, `seat` metres from its middle. `eyes`: somebody is in there; he looks to a side, -1 to 1, and null is asleep. */
+export function wagon(s: Sink, f: Frame, c: Car, sag: number, seat: number, eyes: number | null = null): void {
   stamp(s, crate(), f)
   c.wheels.forEach((w, i) => {
     const front = i < 2
@@ -78,6 +78,10 @@ export function wagon(s: Sink, f: Frame, c: Car, sag: number, seat: number): voi
     const n: V3 = [f.x[0] * way, f.x[1] * way, f.x[2] * way]
     const low = atIn(f, [x, 2.62, 0])
     for (let j = 0; j < N; j++) s.quad(low, p(x, j), p(x, j + 1), low, n, EGA.black, 3)
+  }
+  if (eyes !== null) for (const side of sides) {
+    box(s, at(f, [LONG[0] + 0.3, 3.55, side * 0.42]), [0.03, 0.3, 0.26], EGA.white, 3)
+    box(s, at(f, [LONG[0] + 0.26, 3.5, side * 0.42 + eyes * 0.12]), [0.03, 0.15, 0.12], EGA.black, 3)
   }
   for (const x of HOOPS) for (let j = 0; j < N; j++) {
     const [a, b] = [p(x, j), p(x, j + 1)]

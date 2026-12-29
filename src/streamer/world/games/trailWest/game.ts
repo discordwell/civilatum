@@ -10,7 +10,7 @@ import { newFloat } from './float'
 import { down, land, newOx, up } from './leaps'
 import { drift, WATER } from './map'
 import { DEEP, river, sagOf } from './river'
-import { onPlate, road, yoke } from './road'
+import { knowsTheWay, onPlate, road, yoke } from './road'
 import type { Now, Ox, Rock, Run, Wave } from './run'
 import { SEAT, seats, sway } from './tower'
 import { lines, once, tell } from './words'
@@ -33,8 +33,8 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   const waves: Wave[] = ([[42, 1], [64, -1], [86, 1], [107, 1], [126, -1]] as const).map(([d, side]) => ({ d: d + roll(s) * 4, side, u: null, hit: false }))
   const rocks: Rock[] = [[58, 3.5], [102, -3]].map(([d, u]) => ({ d: d!, u: u!, hit: 0 }))
   return {
-    level, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0,
-    flower: null, eaten: [], fuel: 100, goods: null, hour: 0, float: newFloat(0, 0, waves, rocks), rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
+    level, now: 'road', t: 0, oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), room: 0, gait: 0, hop: 0, hopV: 0, late: 0, idle: 0, off: 0, stuck: 0, first: 0,
+    flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: 0, float: newFloat(0, 0, waves, rocks), rounds: 0, splashes: [], most: 0, best, line: null, next: [], said: [], list: [], done: false,
   }
 }
 
@@ -52,6 +52,8 @@ export function step(r: Run, s: State, w: World, key: Required<Input>): void {
       tell(r, s, 'HE IS STILL WALKING.')
     }
   }
+  const room = r.tower.length || r.now === 'sits' || (r.now === 'looks' && r.t > LOOKS.sure) ? 1 : 0
+  r.room += Math.max(-0.045, Math.min(0.045, room - r.room))
   land(r, s)
   lines(r, s)
   if (r.now !== 'floats') crew(r.pegs, 0)
@@ -75,6 +77,8 @@ export function step(r: Run, s: State, w: World, key: Required<Input>): void {
 
 function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
   road(r, s, w, key)
+  knowsTheWay(r, s, key)
+  if (r.off > 1) r.first++
   if (s.tick > 60 && !r.off) once(r, s, 'PRESS W FOR WEST.')
   r.fuel = Math.max(0, r.fuel - (Math.abs(c.v) * DT) / 5)
   const greg = r.oxen[0]!
@@ -162,7 +166,7 @@ export function afloat(r: Run, s: State): void {
   c.at = [p.x, WATER - DEEP, p.z]
   c.yaw = p.yaw
   Object.assign(r.oxen[0]!, { where: 'rides', at: c.at })
-  Object.assign(r, { tower: [0], team: [], most: 1, off: 99 })
+  Object.assign(r, { tower: [0], team: [], most: 1, off: 99, room: 1 })
   r.float.d = 22
   s.held = 'trailWest'
   toss(r.pegs, 0.8)

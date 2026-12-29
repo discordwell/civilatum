@@ -48,7 +48,9 @@ const chew = (now: number, no: number): number => ((now + no * 71) % 400 < 290 ?
 export function hero(r: Run, s: Sink, st: State, shot: Shot): void {
   const c = st.ride as Car
   const f = frameOf(c)
-  wagon(s, f, c, sagOf(r), SEAT[0])
+  // Somebody lives in there. Nobody has ever asked.
+  const t = st.tick % 700
+  wagon(s, f, c, sagOf(r), SEAT[0], t < 330 || (t % 190) < 7 ? null : Math.sin(t / 23) > 0 ? 1 : -1)
   mouse(s, f, st, r, shot)
 }
 
@@ -190,7 +192,7 @@ function people(r: Run, s: Sink, st: State, f: Frame, eye: V3, lean: number): vo
   const greg = r.oxen[0]!
   const duck = greg.where === 'leaps' && greg.goal === 'top' ? 0.5 : r.now === 'floats' ? r.float.crouch * 0.5 : 0
   aboard(r.pegs).forEach((p, i) => {
-    const g = pegFrame(f, p, i, lean)
+    const g = pegFrame(f, p, i, lean, r.room)
     const [turn] = to(g, eye)
     const seen = round && round.t < ROUND.falls ? ease((round.t - 4) / 6) : 0
     const away = p.z > 0 ? -0.5 : 0.5

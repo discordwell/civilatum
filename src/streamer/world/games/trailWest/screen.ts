@@ -25,7 +25,7 @@ export function screen(r: Run, s: State, shot: Shot, dot: Dot): void {
 
   // The numbers.
   box(0, 0, WIDE, 11, BLACK)
-  const west = Math.max(0, Math.min(560, 270 - s.ride.at[0]))
+  const west = Math.max(0, Math.min(572, 286 - s.ride.at[0]))
   const fuel = `FUEL ${pad(r.fuel, 3)}`
   write(fuel, 4, 2, r.fuel > 100 || r.fuel < 1 ? YELLOW : WHITE)
   write(`WEST ${pad(west, 3)}`, 66, 2, WHITE)
@@ -50,23 +50,22 @@ export function screen(r: Run, s: State, shot: Shot, dot: Dot): void {
   if ((s.tick >> 4) % 2) box(5 + long(shown) + 2, HIGH - 12, 5 + long(shown) + 7, HIGH - 5, WHITE)
 }
 
-/** Over their heads at the beginning, when one of them does something, and when he falls in. */
+/** Over their heads at the beginning, each on a line of its own with a thread down to him. */
 function names(r: Run, s: State, shot: Shot, dot: Dot): void {
+  if (r.off < 2 || r.first > 300) return
   const f = frameOf(s.ride as Car)
-  const first = s.tick < 330
-  const lean = r.now === 'floats' && !r.float.round ? r.float.a : 0
-  const put = (who: number, at: V3): void => {
-    const p = shot.see(at)
-    if (!p) return
-    const name = nameOf(s, who)
-    const x = Math.round((p.x / shot.w) * WIDE - long(name) / 2), y = Math.round((p.y / shot.h) * HIGH - 8)
-    if (x < 1 || x + long(name) > WIDE - 1 || y < 12) return
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) letters(name, x + a, y + b, (i, j) => dot(i, j, BLACK))
-    letters(name, x, y, (i, j) => dot(i, j, PAINTS[who % PAINTS.length]!))
-  }
-  aboard(r.pegs).forEach((p, i) => {
-    // One above the other, or nobody can read them.
-    if (first) put(p.who, atIn(pegFrame(f, p, i, lean), [0, 1.9 + [1.9, 0.2, 0, 1.6][i]!, 0]))
+  const heads = aboard(r.pegs).flatMap((p, i) => {
+    const q = shot.see(atIn(pegFrame(f, p, i, 0, r.room), [0, 2.3, 0]) as V3)
+    return q ? [{ who: p.who, x: Math.round((q.x / shot.w) * WIDE), y: Math.round((q.y / shot.h) * HIGH) }] : []
+  }).sort((a, b) => b.x - a.x)
+  const top = Math.min(...heads.map((h) => h.y)) - 11
+  heads.forEach(({ who, x, y }, k) => {
+    const name = nameOf(s, who), c = PAINTS[who % PAINTS.length]!
+    const [left, row] = [Math.max(2, Math.min(FACE - long(name), x - 3)), top - k * 9]
+    if (row < 12) return
+    for (let j = row + 8; j < y; j += 2) dot(x, j, c)
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) letters(name, left + a, row + b, (i, j) => dot(i, j, BLACK))
+    letters(name, left, row, (i, j) => dot(i, j, c))
   })
 }
 

@@ -1,10 +1,11 @@
 import { atIn, dot, sub, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../../roll/math'
 import { pair, standing } from '../../../../roll/pose'
-import { at } from '../../../../roll/props/kit'
+import { at, lathe } from '../../../../roll/props/kit'
 import { mouse as him } from '../../../hero/mouse'
 import type { Car, Shot, State } from '../../../types'
 import { ROUND } from '../float'
+import { EGA } from '../map'
 import type { Run } from '../run'
 import { BENCH } from './wagon'
 
@@ -30,5 +31,8 @@ export function mouse(s: Sink, f: Frame, st: State, r: Run, shot: Shot): void {
   }
   // At the very beginning, and at the end of it all, he looks at you as well.
   if (r.now === 'west' && r.t > 340) Object.assign(p, { turn: clamp(turn, -2.6, 2.6) * ease((r.t - 340) / 14), nod: nod * ease((r.t - 340) / 14) })
-  him(s, st, seat, p, -1)
+  // His hat is a size too big for him, and yellow, or nobody would find him between all those oxen.
+  const lid = at(him(s, st, seat, p, -1), [0, -0.42, 0])
+  lathe(s, lid, [[0, 0.95], [0.1, 0.92]], EGA.yellow, 12)
+  lathe(s, lid, [[0.1, 0.55, EGA.red], [0.26, 0.53], [0.62, 0.44]], EGA.yellow, 10)
 }
