@@ -47,11 +47,11 @@ void main(){
   if(r.z>.42+.58*thick) return;
   float d=length(at-eye.xz), size=(.2+.34*thick*r.w+.12*r.w)*(1.-smoothstep(${(REACH * 0.62).toFixed(1)},${(REACH * 1.25).toFixed(1)},d));
   if(texelFetch(places,ivec2(floor(g)),0).g>.5) return;
-  size*=smoothstep(-2.,3.,eatenHere(vec3(at.x,0.,at.y)));
+  if(before(vec3(at.x,0.,at.y))<0.) return;
   int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
   if(whose<${MOST_PLACES}){
     float ahead=finished(vec3(at.x,0.,at.y),spots[whose]);
-    if(ahead<=0.||before(vec3(at.x,0.,at.y))<0.) return;
+    if(ahead<=0.) return;
     size*=smoothstep(0.,1.6,ahead)*(1.+.9*exp(-ahead*.5)*sin(ahead*1.1));
   }
 #if AS_TOY
