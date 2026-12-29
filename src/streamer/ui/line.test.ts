@@ -7,6 +7,7 @@ import { CLOCK } from '../sim/systems/clock'
 import { gameWaits } from '../sim/systems/senses'
 import type { GameState } from '../sim/types'
 import { liveKey } from './keys'
+import { goesOn, letUp } from './line'
 import { typedText } from './say'
 import { act, getState, loadState, onEvents } from './store'
 import { shoutOut } from './windows/chat/shout'
@@ -28,22 +29,27 @@ function atDeadwatch(): GameState {
   return getState()
 }
 
-/** Presses as the page hands them on; true when the desk took it and the game never saw it. */
-function press(...keys: string[]): boolean {
+/** A key goes down, as the page hands it on; true when the desk took it and the game never saw it. */
+function down(key: string): boolean {
+  const code = /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key === ' ' ? 'Space' : key
+  const out = goesOn({ key }, getState()) ?? liveKey({ code, key }, getState())
+  out?.forEach(act)
+  return out !== null
+}
+
+/** One key after the other, `ms` from each to the next; true when the game saw none of them. */
+function pressAt(ms: number, ...keys: string[]): boolean {
   let taken = true
   for (const key of keys) {
-    if (key === '…') {
-      vi.advanceTimersByTime(3000)
-      continue
-    }
-    const code = /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key === ' ' ? 'Space' : key
-    const out = liveKey({ code, key }, getState())
-    taken &&= out !== null
-    out?.forEach(act)
-    vi.advanceTimersByTime(120)
+    if (key === '…') vi.advanceTimersByTime(3000)
+    else taken = down(key) && taken
+    vi.advanceTimersByTime(80)
+    letUp()
+    vi.advanceTimersByTime(ms - 80)
   }
   return taken
 }
+const press = (...keys: string[]): boolean => pressAt(120, ...keys)
 
 beforeAll(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }))
 beforeEach(() => {
@@ -75,6 +81,30 @@ it.each([
   expect(press('w')).toBe(false)
 })
 
+// Regression (a tester, 2026-12-29): "there" typed slowly was WATCH THIS, and its r reloaded the gun.
+it.each([
+  ['at an even pace', 380, 380, 'there', []],
+  ['with one finger', 850, 850, 'there', []],
+  ['with a t at once and a look for each of the others', 200, 900, 'there', ['the ready line']],
+  ['with letters the gun takes for its own', 200, 900, 'trash', ['the ready line']],
+  ['with one he walks with', 380, 380, 'take', []],
+])('a sentence that begins with a t, typed %s, goes into the line', (_, first, then, text, before) => {
+  const s = atDeadwatch()
+  pressAt(first, 't')
+  pressAt(then, ...text)
+  expect([typedText(), gameWaits(s)]).toEqual([text, true])
+  down('Enter')
+  expect(said).toEqual([...before, 'his own'])
+})
+
+it('whoever shouts and runs has said the ready line and no "tw"', () => {
+  const s = atDeadwatch()
+  press('t', 't')
+  down('w')
+  vi.advanceTimersByTime(400)
+  expect([said, gameWaits(s), typedText()]).toEqual([['the ready line'], false, ''])
+})
+
 it('what is begun in the line is still there when the keys went elsewhere in between', () => {
   const s = atDeadwatch()
   press('t', 'h', 'i')
@@ -88,12 +118,15 @@ it('what is begun in the line is still there when the keys went elsewhere in bet
   press('Escape')
 })
 
-it('midnight lets him finish the line he is typing', () => {
+// Regression (a tester, 2026-12-29): he looked for a word for six seconds, and the receipt was there.
+it('midnight lets him finish the line he is typing, and pays nothing for it', () => {
   const s = atDeadwatch()
   s.clock.sec = CLOCK.liveSec - 1
   press('t', 'b', 'y')
-  for (let i = 0; i < 40; i++) step(s)
-  expect(s.clock.phase).toBe('live')
+  for (let i = 0; i < 20; i++) step(s)
+  const { balance } = s.money
+  for (let i = 0; i < 300; i++) step(s)
+  expect([s.clock.phase, s.money.balance]).toEqual(['live', balance])
   press('e', 'Enter')
   for (let i = 0; i < 60; i++) step(s)
   expect(s.clock.phase).toBe('summary')

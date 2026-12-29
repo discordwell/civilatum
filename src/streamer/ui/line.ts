@@ -8,8 +8,10 @@ import { canSay } from '../sim/systems/chat/needs'
 import { openLine } from '../sim/systems/guests'
 import { readToSay } from '../sim/systems/inbox'
 import { canCallOut, handsOnGame } from '../sim/systems/senses'
+import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
-import { cutTyped, nextCallout, sayKey, sayReadyMade, shoutLine, typedText } from './say'
+import { clamp } from '../sim/util'
+import { breakOff, cutTyped, nextCallout, sayKey, sayReadyMade, shoutLine, typedText, typing } from './say'
 import { act, getState, onEvents } from './store'
 
 /** A question that has not been up long enough to be read is not what he means to answer. By the page's clock: its own stands still in a wave. */
@@ -29,22 +31,39 @@ export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
 }
 
 /**
- * The second T says the ready-made line, unless a letter comes within this many ms: "that" begins with one too. A quick double
- * tap has said what it wants; whoever took his time may be looking for the h.
+ * The second T says the ready-made line, unless a letter comes first: "that" begins with one too. His own two taps say how long
+ * that may take, in ms: so many times as long as there was between them.
  */
-const WAIT_MS = { quick: 350, slow: 750 }
-/** Two taps this close are a double tap. */
-const TAP_MS = 400
+const WAIT = { beats: 2, least: 350, most: 1000 }
+/**
+ * And a t may still have been a word's after that: somebody who types with one finger finds the T twice as fast as the h. So the
+ * next letter within so many ms that his game has no use for goes on with the word, and those the game took meanwhile are in it.
+ * Until 2026-12-29 the line was shut for good, and "there" was WATCH THIS and a gun reloaded.
+ */
+const WORD = { ms: 2000, letters: 4 }
+/** The letters each game plays with, as its view reads them, and those one walks and drives with. */
+const PLAYS: Record<HandsGame, string> = { deadwatch: 'wasdrq', gacha: 'xa', roblox: 'wasdepb' }
+const WALKS = 'wasd'
+/** T T W, and he runs: one of those, right after the second T and still down so many ms later, was no letter. */
+const HOLD_MS = 300
 /** A finger that goes on tapping opens no new line for this long. */
 const DEAF_MS = 900
 
 let openedAt = -Infinity
 let saidAt = -Infinity
 let tapped: ReturnType<typeof setTimeout> | null = null // a second tap, which may still be the t of a word
+let word: { text: string; at: number } | null = null // it has been said, and still may be one: with what he pressed since
+let walks: ReturnType<typeof setTimeout> | null = null // the letter after it is one he walks with
 
 const untap = (): void => {
   if (tapped !== null) clearTimeout(tapped)
   tapped = null
+}
+
+/** A key came up, or the next one down: the one before it was a letter. */
+export const letUp = (): void => {
+  if (walks !== null) clearTimeout(walks)
+  walks = null
 }
 
 /** A name that waits for its shout-out: the ready-made line is theirs then. */
@@ -83,6 +102,8 @@ const shut: Action = { type: 'stream/line', open: false }
 
 function sayReady(s: GameState): Action[] {
   untap()
+  letUp()
+  word = null
   cutTyped(0)
   saidAt = performance.now()
   const r = s.chat.rainbow
@@ -91,18 +112,50 @@ function sayReady(s: GameState): Action[] {
   return canCallOut(s) ? [{ type: 'stream/callout' }, shut] : [...sayReadyMade(ready(s)), shut]
 }
 
+/** The same when its time has come: false when the line has been shut meanwhile. */
+function sayNow(): boolean {
+  const s = getState()
+  const open = s.senses.line.open !== null
+  if (open) sayReady(s).forEach(act)
+  untap()
+  return open
+}
+
 /** T in a game with nobody to answer. */
 export function openTheLine(): Action[] {
   const now = performance.now()
   if (now - saidAt < DEAF_MS) return []
+  word = null
   openedAt = now
   return [{ type: 'stream/line', open: true }]
 }
 
-/** A click on the game: his hands are there again, and what he began waits for the next T. */
-export const backToTheGame = (): Action[] => {
-  untap()
-  return [shut]
+/** A click on the game: his hands are there again. A line he has picked is said, and one he began waits for the next T. */
+export const backToTheGame = (s: GameState): Action[] => (tapped ? sayReady(s) : [shut])
+
+/** Any press but a letter's: he plays, and the t was no word's. */
+export const noWord = (): void => void (word = null)
+
+/**
+ * Every press, before the game under his hands sees it: null when it is not for the line. The ready-made line has been said, and
+ * here comes the h: he breaks off, and the line is open again with all he has typed.
+ */
+export function goesOn(k: { key: string; alt?: boolean; ctrl?: boolean; meta?: boolean; repeat?: boolean }, s: GameState): Action[] | null {
+  if (!word) return null
+  if (k.key === 'Shift' || k.key === 'CapsLock') return null
+  const { text, at } = word
+  const now = performance.now()
+  word = null
+  const game = handsOnGame(s)
+  const key = k.key.toLowerCase()
+  // A key held down walks.
+  if (!game || s.senses.line.open !== null || now - at > WORD.ms || k.alt || k.ctrl || k.meta || k.repeat || !/^\p{L}$/u.test(key) || key === 't') return null
+  if (PLAYS[game].includes(key)) {
+    if (text.length < WORD.letters) word = { text: text + k.key, at: now }
+    return null
+  }
+  breakOff(text)
+  return [{ type: 'stream/line', open: true }, ...(sayKey(k.key, s) ?? typing())]
 }
 
 /**
@@ -123,23 +176,27 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
   }
   if (k.key === '=' || k.key === '-' || k.code === 'Backspace') return null
   if ([...k.key].length !== 1) return []
+  if (!k.repeat) letUp()
   const t = k.key.toLowerCase() === 't'
   if (tapped) {
-    if (t) return k.repeat ? [] : sayReady(s)
+    if (t || k.key === ' ') return k.repeat ? [] : sayReady(s)
     untap()
+    if (handsOnGame(s) !== 'gacha' && WALKS.includes(k.key.toLowerCase())) walks = setTimeout(sayNow, HOLD_MS)
   } else if (t && typedText() === '') {
     // The T that opened it, held down.
     if (k.repeat) return []
-    const quick = performance.now() - openedAt < TAP_MS
+    const gap = performance.now() - openedAt
     tapped = setTimeout(() => {
-      const now = getState()
-      if (now.senses.line.open === null) untap()
-      else sayReady(now).forEach(act)
-    }, quick ? WAIT_MS.quick : WAIT_MS.slow)
+      const text = typedText()
+      if (sayNow()) word = { text, at: performance.now() }
+    }, clamp(WAIT.beats * gap, WAIT.least, WAIT.most))
   }
   return sayKey(k.key, s)
 }
 
 onEvents((ev) => {
-  if (ev.type === 'clock/end') untap()
+  if (ev.type !== 'clock/end') return
+  untap()
+  letUp()
+  noWord()
 })

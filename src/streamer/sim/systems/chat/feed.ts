@@ -479,12 +479,15 @@ function spontaneous(s: GameState): BurstCue | null {
   }
 }
 
-/** A big moment takes chat over: what it was about to say is forgotten, and what the moment is comes first. */
+/** An answer to what he has just said (heard.ts). */
+const toHim = (e: { paint: Paint }): boolean => e.paint === 'mention'
+
+/** A big moment takes chat over: what it was about to say is forgotten, but for an answer to him, and what the moment is comes first. */
 function enter(s: GameState, stage: Stage | null): void {
   const c = s.chat
   c.stage = stage?.key ?? null
   if (!stage) return
-  c.echoes = []
+  c.echoes = c.echoes.filter(toHim)
   c.waves = []
   echo(s, stage.first, CHAT.stageFirst, { vars: stage.vars, delay: [0.1, 1] })
   // 69 meters: chat has one word for it.
@@ -502,8 +505,7 @@ export function tickFeed(s: GameState, dt: number): void {
 
   // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
   // long for it is old news.
-  const toHim = (e: { paint: Paint }): number => (e.paint === 'mention' ? 0 : 1)
-  const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => toHim(a) - toHim(b) || a.at - b.at)
+  const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => Number(toHim(b)) - Number(toHim(a)) || a.at - b.at)
   if (due.length > 0) {
     const wait: typeof due = []
     for (const e of due) {

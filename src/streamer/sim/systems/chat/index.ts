@@ -34,6 +34,7 @@ import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump, feedAudience, openMoment, viewerBurst } from '../audience'
 import { complete, gone } from '../build'
+import { waitsForLine } from '../clock'
 import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
@@ -156,7 +157,7 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (s.audience.inputs.held || typeof stageOf(s)?.loud === 'number') {
+    if (s.audience.inputs.held || waitsForLine(s) || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }

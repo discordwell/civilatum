@@ -173,9 +173,13 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       () => (loose.current = true),
     )
   }
-  const giveMouse = (): void => {
+  const freeMouse = (): void => {
     if (locked()) document.exitPointerLock()
     loose.current = false
+    controls.current.freeMouse()
+  }
+  const giveMouse = (): void => {
+    freeMouse()
     controls.current.letGo()
   }
 
@@ -217,7 +221,9 @@ export function DeadwatchView(props: DeadwatchViewProps) {
     typed.current = types
     if (types) {
       if (props.sound !== false) soundRef.current.hm(session.match)
-      return giveMouse()
+      // The match says how it stands before it waits: a wave cleared this second was still one of the dead listening, to chat.
+      props.onReport?.((session.prev = makeReport(session.match, session.prev, hasKeys())))
+      return freeMouse()
     }
     if (props.focus && session.mouse) takeMouse()
     // What the stream was told of the play is as old as his line is long.
@@ -232,13 +238,15 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         runRef.current.hud.moused = true
         // The desk took the keys, or paused, while the browser was still handing the mouse over.
         const { focus, paused, types: typing } = propsRef.current
-        if (focus === false || paused || typing) giveMouse()
+        if (focus === false || paused) giveMouse()
+        else if (typing) freeMouse()
       } else if (lockedAt.current !== null) {
         lockedAt.current = null
         unlockedAt.current = performance.now()
+        if (propsRef.current.types) return controls.current.freeMouse()
         controls.current.letGo()
         // With the keys still here it was the player who gave it back, or a pause.
-        if (hasKeys() && !propsRef.current.types) runRef.current.mouse = false
+        if (hasKeys()) runRef.current.mouse = false
       }
     }
     document.addEventListener('pointerlockchange', onLock)
@@ -414,7 +422,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       }}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey || types) return
+        if (e.altKey || e.ctrlKey || e.metaKey) return
+        if (types) return controls.current.typed(e.code)
         soundRef.current.unlock()
         if (e.code === 'Escape') {
           if (!locked() && performance.now() - unlockedAt.current > ESC_MS) return

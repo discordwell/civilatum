@@ -37,10 +37,13 @@ function odd(raw: string): boolean {
 const QUESTION = /^(?:who|what|whats|why|how|when|where|which|should|can|could|do|does|did|is|are|am|will|would|have|has)$/
 const asks = (raw: readonly string[]): boolean => raw.at(-1)!.endsWith('?') || QUESTION.test(letters(raw[0]!))
 
+/** A big moment is on: chat is loud about that, and one of them hears him all the same. */
+const loud = (s: GameState): boolean => typeof stageOf(s)?.loud === 'number'
+
 /** A few viewers answer him, the first of them marked as meant for him, so that he sees he was heard. */
 function answer(s: GameState, lines: readonly string[]): void {
   echo(s, lines, 1, { delay: CHAT.firstDelay, paint: 'mention' })
-  echo(s, lines, randInt(s.chat.dice, CHAT.answers[0], CHAT.answers[1]) - 1, { delay: CHAT.answerDelay })
+  if (!loud(s)) echo(s, lines, randInt(s.chat.dice, CHAT.answers[0], CHAT.answers[1]) - 1, { delay: CHAT.answerDelay })
 }
 
 /** Somebody throws his word back, and somebody else takes it up. */
@@ -66,7 +69,7 @@ export function heard(s: GameState, ev: Words, taken: boolean): void {
   h.at = now
   h.taken ||= taken
   if (ev.final) c.hearing = null
-  if (h.taken || typeof stageOf(s)?.loud === 'number') return
+  if (h.taken) return
   HEARS.forEach((phrases, i) => {
     const { on } = HEARD[i]!
     if ((on && s.audience.share[on] <= 0) || h.topics.length >= CHAT.topicsALine || h.topics.includes(i) || !phrases.some((p) => says(ev.words, p))) return

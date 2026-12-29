@@ -46,6 +46,17 @@ describe("Deadwatch's controls", () => {
     expect(shots).toEqual([expect.closeTo(100, 6), expect.closeTo(-200, 6)])
   })
 
+  // Regression (a tester, 2026-12-29): he shouted on the run, W still down, and stood still among the dead.
+  it('walk on after a line typed over the match, by the key that is still down', () => {
+    const c = new Controls()
+    c.keyDown('KeyW', false)
+    c.keyDown('KeyD', false)
+    c.buttonDown()
+    c.freeMouse()
+    c.keyUp('KeyD')
+    expect(c.next()).toMatchObject({ walk: { fwd: 1, side: 0 }, trigger: false })
+  })
+
   it('hold nothing down once the focus has gone', () => {
     const c = new Controls()
     c.keyDown('KeyW', false)

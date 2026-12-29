@@ -840,16 +840,21 @@ function throwBack(s: DeadwatchState, g: Ghoul, dx: number, dz: number, push: nu
   g.kz = dz * push
 }
 
-/** The open hole nearest the middle of what the player sees; undefined when he sees none. */
-function holeInSight({ player: p }: DeadwatchState, odds: readonly number[]): Opening | undefined {
-  const off = ({ in: at }: Opening): number => Math.abs(wrap(Math.atan2(at.x - p.x, p.z - at.z) - p.yaw))
-  const seen = OPENINGS.filter((o, i) => odds[i]! > 0 && off(o) < 0.6 && inTheClear(eyeOf(p), { x: o.in.x, y: EYE, z: o.in.z }))
-  return seen.sort((a, b) => off(a) - off(b))[0]
-}
+/** How far off the middle of the player's view a point is, and whether he sees a hole. */
+const offView = (p: Player, at: { x: number; z: number }): number => Math.abs(wrap(Math.atan2(at.x - p.x, p.z - at.z) - p.yaw))
+const inSight = (p: Player, { in: at }: Opening): boolean => offView(p, at) < IN_VIEW && inTheClear(eyeOf(p), { x: at.x, y: EYE, z: at.z })
 
-/** In by a hole a walk of 6 m or more away, the nearer the likelier: they keep coming, and never at your back at once. */
-const holeOdds = (s: DeadwatchState): number[] =>
-  OPENINGS.map((o) => s.way[cellOf(o.in.x, o.in.z)]! / 10).map((d) => (d < 6 ? 0 : 1 / (d * d)))
+/** The open hole nearest the middle of what the player sees; undefined when he sees none. */
+const holeInSight = ({ player: p }: DeadwatchState, odds: readonly number[]): Opening | undefined =>
+  OPENINGS.filter((o, i) => odds[i]! > 0 && inSight(p, o)).sort((a, b) => offView(p, a.in) - offView(p, b.in))[0]
+
+/** In by a hole a walk of 6 m or more away, the nearer the likelier: they keep coming, and never at your back at once. While day 1 teaches, by one he sees, if he sees any. */
+function holeOdds(s: DeadwatchState): number[] {
+  const odds = OPENINGS.map((o) => s.way[cellOf(o.in.x, o.in.z)]! / 10).map((d) => (d < 6 ? 0 : 1 / (d * d)))
+  if (!s.mercy) return odds
+  const seen = odds.map((x, i) => (x > 0 && inSight(s.player, OPENINGS[i]!) ? x : 0))
+  return seen.some((x) => x > 0) ? seen : odds
+}
 
 /** `here`: by this hole, and not by one that is drawn. */
 function spawn(s: DeadwatchState, events: DeadwatchEvent[], here?: Opening): void {
@@ -874,6 +879,17 @@ function spawn(s: DeadwatchState, events: DeadwatchEvent[], here?: Opening): voi
   events.push({ type: 'spawn', id: g.id, kind, opening: opening.id })
 }
 
+/**
+ * While day 1 teaches nobody comes from behind: whoever is behind a wall at his back goes round, and comes in where he looks. The last
+ * of a stranger's first wave had walked up to his back while the hall before him was empty (2026-12-29).
+ */
+function goRound(s: DeadwatchState): void {
+  const unseen = s.ghouls.filter((g) => !g.clear && g.hitAt < 0 && g.kind !== 'brute' && offView(s.player, g) > 1)
+  if (unseen.length === 0 || !holeInSight(s, holeOdds(s))) return
+  s.ghouls = s.ghouls.filter((g) => !unseen.includes(g))
+  s.toCome += unseen.length
+}
+
 function ghoulsStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
   const pl = s.player
   const here = cellOf(pl.x, pl.z)
@@ -882,6 +898,7 @@ function ghoulsStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
     s.way = distances(here)
   }
   if (s.corpses.length > 0 && s.t - s.corpses[0]!.diedAt! > CORPSE_SEC) s.corpses.shift()
+  if (s.mercy && s.phase === 'play') goRound(s)
   // While day 1 teaches, whoever sees nobody to shoot gets one at once where he looks, and the nearest of the others hurries: a
   // stranger stood before an empty hall for ten seconds, and the first of them came from behind.
   const alone = s.mercy && s.phase === 'play' && !s.ghouls.some((g) => owed(pl, g) === 1 || (g.act === 'climb' && s.t - g.actAt < 0.6))

@@ -20,7 +20,7 @@ import { readToSay } from '../sim/systems/inbox'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
-import { sample, sayTyped, speaking } from './senses/typed'
+import { hush, sample, sayTyped, speaking } from './senses/typed'
 import { act, onEvents } from './store'
 
 /** The longest line the box takes: about ten seconds of talking. */
@@ -177,6 +177,14 @@ export function noteCallout(s: GameState, game: HandsGame, until: number): void 
   calls++
   exchange = null
   if (s.senses.config.mic === 'off') sample(callout.text)
+  changed()
+}
+
+/** He breaks off what he is saying: the line has been `begun` instead. */
+export function breakOff(begun: string): void {
+  hush()
+  callout = null
+  typed = begun
   changed()
 }
 

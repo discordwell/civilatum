@@ -34,7 +34,7 @@ import type { Launch, TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
-import { handsOnGame } from '../senses'
+import { gameWaits, handsOnGame } from '../senses'
 import { buildOf } from './needs'
 import { CHAT } from './tuning'
 import type { Rest, Vars } from './words'
@@ -155,9 +155,10 @@ export function stageOf(s: GameState): Stage | null {
     return { key: `name:${rainbow.id}`, lines: DAY_ONE.sayIt, first: [], vars, loud: null, rest: CHAT.sayItRestSec }
   }
   const { open } = s.senses.line
-  const game = open !== null && s.lights.on === null && now - open >= CHAT.waitsSec ? handsOnGame(s) : null
-  if (game && game !== 'gacha' && share[game] > 0) {
-    const lines = WAITS_CHAT[game === 'deadwatch' ? 'deadwatch' : s.build.tier >= PIVOT ? 'mouse' : 'car']
+  const game = open !== null && s.lights.on === null && now - open >= CHAT.waitsSec && gameWaits(s) ? handsOnGame(s) : null
+  if (game && share[game] > 0) {
+    const dead = s.deadwatch.last?.phase === 'play' ? 'deadwatch' : 'nobody'
+    const lines = WAITS_CHAT[game === 'deadwatch' ? dead : s.build.tier >= PIVOT ? 'mouse' : 'car']
     return { key: `waits:${open}`, lines, first: lines.slice(0, 3), vars: {}, loud: null }
   }
   const { visit } = s.guests

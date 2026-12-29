@@ -29,7 +29,8 @@ export const INTRO = {
   months: 61,
   countInSec: 2, // before a game a lesson hands back plays again
   beatSec: 3.2, // from the end of a wave to the lesson: its scoreboard, and what chat makes of it
-  fallSec: 4, // at most this much later for a ball on its way
+  afterSec: 1, // from the end of what kept it waiting: a light, a line of his
+  fallSec: 15, // at most this much later for the balls on their way: ten are down after four
   doneSec: 5, // "That's streaming." stands
   deafSec: 0.5, // a lesson that has just come up takes no key: his finger was still on the trigger
   restSec: 30, // of the day, once that line has gone
@@ -65,9 +66,15 @@ function played(s: GameState, dt: number): boolean {
   return p.waves > 0 || (p.balls >= INTRO.balls && p.sec >= INTRO.ballsSec) || p.dry >= INTRO.drySec || p.sec >= INTRO.playSec
 }
 
-/** Nothing else has him now: no light, no match's end, no line of his, and for a while no ball that is still falling. */
-const free = (s: GameState): boolean =>
-  !s.lights.on && endingNow(s) === null && !midLine(s) && (s.gacha.machine.balls.length === 0 || s.clock.sec > s.intro.nextAt! + INTRO.fallSec)
+/** The next lesson is due and comes up now, if nothing else has him: no light, no match's end, no line of his, and for a while no ball that still falls. */
+function comeUp(s: GameState): void {
+  const i = s.intro
+  const now = s.clock.sec
+  if (i.nextAt === null || now < i.nextAt) return
+  // Two times ten balls and a line typed meanwhile, and it came with most of them still at the top (2026-12-29).
+  if (s.lights.on || endingNow(s) !== null || midLine(s)) i.nextAt = now + INTRO.afterSec
+  else if (s.gacha.machine.balls.length === 0 || now > i.nextAt + INTRO.fallSec) i.upAt = now
+}
 
 function learn(s: GameState, lesson: Lesson): void {
   const i = s.intro
@@ -158,7 +165,7 @@ export const introSystem: System = {
     if (!dayOne(s) || allLearned(s)) return
     if (i.upAt === null) {
       if (i.nextAt === null && played(s, dt)) i.nextAt = s.clock.sec + INTRO.beatSec
-      if (i.nextAt !== null && s.clock.sec >= i.nextAt && free(s)) i.upAt = s.clock.sec
+      comeUp(s)
     }
     switch (lessonOf(s)) {
       case 'game':

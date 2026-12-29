@@ -75,6 +75,7 @@ svg[data-cut] {
   margin-right: 8px;
   font-size: var(--t20);
   font-weight: 850;
+  text-wrap: balance;
 }
 .sm-you.left .sm-face-says:not(.dots) {
   justify-self: start;

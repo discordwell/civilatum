@@ -56,7 +56,7 @@ function Part({ s, slot, alt, onLift }: { s: GameState; slot: Slot; alt: boolean
         if (alt || (e.target instanceof Element && e.target.closest('[data-grip]'))) return onLift(e, pane)
         if (!keepsKeys(e.target) && !focused && !face) act({ type: 'desk/focus', pane })
         // A click on the game he types over: his hands are there again.
-        if (types) backToTheGame().forEach(act)
+        if (types) backToTheGame(s).forEach(act)
       }}
       onMouseDown={face ? (e) => e.preventDefault() : undefined}
     >
