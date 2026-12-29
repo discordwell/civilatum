@@ -1,10 +1,11 @@
 import { add, atIn, cross, dot, len, mul, sub, turned } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../roll/math'
-import type { Car, State, V3, World } from '../types'
+import type { Car, Input, State, V3, World } from '../types'
 import type { Near } from './bodies'
 import { DT, move, type Knock } from './carbody'
 import { roadOf } from './car'
 import { CARS, frameOf } from './cars'
+import { LATER } from './fall'
 import { touching } from './ground'
 import { quatOf, spun } from './loose'
 import { say } from './moments'
@@ -22,28 +23,25 @@ const HIM = {
   /** Ticks he sits there, and the longest he flies. */
   sits: 50, most: 60 * 9,
 }
-const LATER = 1e9
 
-export function throwOut(w: World, s: State, c: Car, before: V3, wall: Knock) {
+export function throwOut(s: State, c: Car, before: V3, wall: Knock) {
   const f = frameOf(c)
   const at = atIn(f, CARS[c.model].seat)
   const v: V3 = [before[0] * 0.92, HIM.up + wall.hard * HIM.more, before[2] * 0.92]
   const fast = Math.hypot(v[0], v[2]) || 1
   const over = mul(cross([0, 1, 0], [v[0] / fast, 0, v[2] / fast]), 9)
   s.fall = {
-    kind: 'thrown', tick: s.tick, up: LATER, on: LATER,
+    kind: 'thrown', tick: s.tick, still: LATER, up: LATER, heave: LATER, on: LATER, wet: false,
+    from: { at, yaw: c.yaw }, alone: { yaw: c.yaw, lean: 0, turn: 0, v: 0, coin: LATER },
     him: { at, q: quatOf(f), v, w: over },
     thing: { at: c.at, q: quatOf(f), v: before, w: [0, 0, 0] },
   }
-  c.bug.fromX = at[0]
-  c.bug.fromZ = at[2]
   c.drift = c.push = c.crouch = 0
   say(s, 'thrown', 4, at, clamp(wall.hard / 26))
-  void w
 }
 
-export function stepThrown(w: World, s: State, near: readonly Near[]) {
-  const fall = s.fall!, c = s.ride as Car, { him } = fall
+export function stepThrown(w: World, s: State, c: Car, _key: Required<Input>, near: readonly Near[]): void {
+  const fall = s.fall!, { him } = fall
   if (s.tick < fall.up) {
     // Nobody is at the wheel.
     move(c, {}, roadOf(w, s, near))
@@ -87,9 +85,9 @@ function fly(w: World, s: State, near: readonly Near[]) {
     else if (under) him.at = [at[0], under.y + HIM.r, at[2]]
     him.v = [0, 0, 0]
     him.w = [0, 0, 0]
+    fall.still = s.tick
     fall.up = s.tick + HIM.sits
-    const c = s.ride as Car
-    const far = Math.hypot(at[0] - c.bug.fromX, at[2] - c.bug.fromZ)
+    const far = Math.hypot(at[0] - fall.from.at[0], at[2] - fall.from.at[2])
     say(s, 'flew', far > 25 ? 5 : 3, him.at, far)
   }
 }
@@ -137,7 +135,7 @@ function fetch(w: World, s: State, c: Car) {
   fall.thing = { at: c.at, q: quatOf(frameOf(c)), v: [0, c.vy, 0], w: [0, 0, 0] }
   if (s.tick < fall.on) return
   Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0, kept: [0, 0] })
-  for (const k of ['x', 'y', 'z', 'yaw', 'to', 'hops', 'top', 'fromX', 'fromZ']) delete b[k]
+  for (const k of ['x', 'y', 'z', 'yaw', 'to', 'hops', 'top']) delete b[k]
   s.fall = null
   say(s, 'fetched', 2, c.at)
 }
