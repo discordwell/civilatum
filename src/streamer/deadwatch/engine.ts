@@ -1158,7 +1158,7 @@ function phaseStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
     s.phase = 'over'
     s.phaseAt = s.t
     events.push({ type: 'cleared', round: s.round })
-    if (s.queue) letIn(s, s.queue)
+    if (s.queue) letIn(s, s.queue, events)
   }
   if (s.phase === 'over' && s.t - s.phaseAt >= BREAK_SEC) {
     s.round++

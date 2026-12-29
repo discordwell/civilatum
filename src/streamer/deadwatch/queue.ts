@@ -143,7 +143,8 @@ export function startCalls(s: DeadwatchState, q: Queue): void {
 const COME = { pace: 3.4, gap: 0.16, by: 4.6 }
 
 /** A round is over: the front doors open, and whoever has been waiting outside takes a number and the seats that are free. */
-export function letIn(s: DeadwatchState, q: Queue): void {
+export function letIn(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
+  show(s, q, 'PAUSE', events)
   const quick = runnerShare(hardness(s) + 1)
   const free = SEATS.filter((seat) => !q.waiting.some((g) => g.ticket!.seat === seat.id))
   free.forEach((seat, i) => {
@@ -228,6 +229,7 @@ const SEEN_Z = 9.6
 export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
   for (const g of q.waiting) if (g.act === 'come') comeStep(s, g)
   if (s.phase !== 'play' && s.phase !== 'down') return
+  if (q.board.text === 'LUNCH' && s.t > q.board.at + 1.3) show(s, q, 'IS OVER', events)
   slyStep(s, q, events)
   if (q.coming.length > 0) {
     if (s.t < q.board.at + FLIP_SEC) return

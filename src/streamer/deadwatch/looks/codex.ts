@@ -879,6 +879,23 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
     c.fill()
     c.restore()
   }
+  if (H.last !== null && H.behind === null) {
+    c.save()
+    c.rotate(H.last)
+    const far = (58 + 4 * sin(f.now * 6)) * max(.8, u)
+    c.beginPath()
+    c.moveTo(-11, -far)
+    c.lineTo(0, -far - 15)
+    c.lineTo(11, -far)
+    c.lineTo(0, -far - 4)
+    c.closePath()
+    c.strokeStyle = black
+    c.lineWidth = 4
+    c.stroke()
+    c.fillStyle = amber
+    c.fill()
+    c.restore()
+  }
   function ticks(gap: number, len: number, tint: string, thick: number) {
     c.beginPath()
     for (let i = 0; i < 4; i++) {

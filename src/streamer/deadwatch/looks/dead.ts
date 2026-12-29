@@ -177,6 +177,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
       const breath = .035 * sin((calm ? idle : t + 9 * g.look) * 1.9)
       pose(lap, .13 + breath * .6, 1.2 + (primary ? .1 : 0) + breath + .12 * seat, 1.08, .075, -.2 * width)
     }
+    if (manner?.clap !== undefined) pose(1, .42, 1.62, 1.6, .06 + .11 * manner.clap, -.2 * width + .2 * manner.clap)
     if (primary) {
       if (raise) pose(raise, 2.62 + .05 * sin(t * 7), 3.02 + .08 * sin(t * 7), 3.1, .05, -.02)
       // Not yet: at the board, with a jab.
