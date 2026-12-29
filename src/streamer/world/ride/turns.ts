@@ -46,6 +46,11 @@ export function toQuat({ x, y, z }: Pick<Frame, 'x' | 'y' | 'z'>): Quat {
   const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2
   return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s]
 }
+/** Part of the way from one turn to another, the short way round. */
+export function between(a: Quat, b: Quat, u: number): Quat {
+  const k = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -u : u
+  return normal([a[0] * (1 - u) + b[0] * k, a[1] * (1 - u) + b[1] * k, a[2] * (1 - u) + b[2] * k, a[3] * (1 - u) + b[3] * k])
+}
 /** Turned as far as takes straight up to `n`. */
 export function tipped(n: V3): Quat {
   const a = cross([0, 1, 0], n)
