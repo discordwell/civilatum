@@ -568,7 +568,7 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
     // The wagon.
     {
       text: 'why does it look like 1985', keys: 'old pixels colors retro', on: ['trailWest'],
-      honest: ['we found four colors. we used four', 'where is the fifth'],
+      honest: ['we found sixteen colors. we used sixteen', 'where is the seventeenth'],
       bluff: ["it's a style", 'its a cry for help'],
       misheard: ['1985? good year for shoulders', 'the GAME looks like it', 'good year for shoulders'],
     },
@@ -580,19 +580,19 @@ export const QUESTIONS: Readonly<Record<AskAbout, readonly AskDef[]>> = {
     },
     {
       text: 'can the wagon swim', keys: 'swim float sink river', on: ['trailWest'],
-      honest: ['it can sink. slowly', 'a submarine'],
+      honest: ['it can float. sometimes upside down', 'a submarine'],
       bluff: ['it was built for that', 'it was built this morning'],
       misheard: ['can a dragon swim? why would he. he flies', 'WAGON', 'why would he. he flies'],
     },
     {
       text: 'whats out west', keys: 'west gold more nothing', on: ['trailWest'],
-      honest: ['more of this', 'more BROWN?'],
+      honest: ['nothing yet', 'NOTHING??'],
       bluff: ['gold', 'thats a cactus'],
       misheard: ['my vest? look. pockets. on the inside', 'thats a hoodie', 'pockets. on the inside'],
     },
     {
       text: 'how far is it', keys: 'far miles stops close', on: ['trailWest'],
-      honest: ['three stops', 'stops of WHAT'],
+      honest: ['five hundred and seventy two west', 'west is not a NUMBER'],
       bluff: ["we're basically there", 'we have not moved'],
       misheard: ["to the fridge? eleven steps. nine if I'm hungry", 'to the WEST', 'nine if im hungry'],
     },

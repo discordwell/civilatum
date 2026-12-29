@@ -8,10 +8,10 @@ import { ROUND } from '../float'
 import { HOUR, LOOKS, WEST } from '../game'
 import { flight } from '../leaps'
 import { drift, TINT, WATER } from '../course'
-import { sagOf } from '../river'
+import { ducks, sagOf } from '../river'
 import type { Ox, Run } from '../run'
 import { HEARD } from '../road'
-import { fatOf, SEAT, seats } from '../tower'
+import { fatOf, FLAT, flatOf, SEAT, seats } from '../tower'
 import { bridge, first, haul, lamp, porch, shopBeside } from './crowd'
 import { daisies, daisyOf } from './daisy'
 import { goods } from './goods'
@@ -19,7 +19,7 @@ import { mouse } from './mouse'
 import { calm, COATS, fish, ox, type OxPose } from './ox'
 import { peg } from './peg'
 import { wagon } from './wagon'
-import { bubbles, crest, foam, rock, spray, streaks } from './water'
+import { bubbles, crest, foam, rock, spray, streaks, weeds } from './water'
 
 // The whole picture of a tick, out of the run and nothing else.
 
@@ -80,7 +80,7 @@ export function draw(r: Run, s: Sink, st: State, shot: Shot): void {
 function tower(r: Run, s: Sink, st: State, places: readonly Frame[], eye: V3, lean: number): void {
   const now = st.tick
   const round = r.now === 'floats' ? r.float.round : null
-  const duck = r.now === 'floats' ? r.float.crouch : 0
+  const duck = flatOf(r)
   r.tower.forEach((k, i) => {
     const o = r.oxen[k]!
     const seat = at(places[i]!, [0, 0, 0], faces(o))
@@ -105,10 +105,12 @@ function tower(r: Run, s: Sink, st: State, places: readonly Frame[], eye: V3, le
       p.ears = 1
     }
     if (duck) {
-      p.out = o.no === 1 ? 0 : duck
-      p.nod = -0.4 * duck
+      p.flat = duck
+      p.nod = 0.12 * duck
+      p.ears = 0
+      p.eyes = o.no === 1 ? 1 : 2
     }
-    ox(s, seat, p, o.press + 0.22 * duck)
+    ox(s, seat, p, o.press + FLAT * duck)
   })
 }
 
@@ -146,7 +148,9 @@ function loose(r: Run, s: Sink, st: State, o: Ox, roof: V3, eye: V3): void {
   // Whoever waits looks at the wagon as soon as he sees it; whoever was left behind looks after it.
   const f = stand(o.at, o.yaw)
   const far = Math.hypot(o.at[0] - c.at[0], o.at[2] - c.at[2])
-  looks(p, f, [c.at[0], c.at[1] + 5, c.at[2]], ease((46 - far) / 8))
+  // They are waiting. For whom? For you.
+  if (o.where === 'waits' && !o.d && r.now === 'sits' && r.t > 90) looks(p, f, eye, ease((r.t - 90 - o.no * 4) / 12))
+  else looks(p, f, [c.at[0], c.at[1] + 5, c.at[2]], ease((46 - far) / 8))
   if (o.where === 'waits' && far < 30) p.ears = 1
   ox(s, f, p)
 }
@@ -207,7 +211,7 @@ function people(r: Run, s: Sink, st: State, f: Frame, eye: V3, lean: number): vo
   // The sun has jumped: they look up. Greg flies over them: they duck.
   const up = clamp(1 - ((now % HOUR) - 40) / 20) * (now > HOUR && now < 13 * HOUR ? 1 : 0)
   const greg = r.oxen[0]!
-  const duck = greg.where === 'leaps' && greg.goal === 'top' ? 0.5 : r.now === 'floats' ? r.float.crouch * 0.5 : 0
+  const duck = greg.where === 'leaps' && greg.goal === 'top' ? 0.5 : ducks(r) * 0.5
   aboard(r.pegs).forEach((p, i) => {
     const g = pegFrame(f, p, i, lean, r.room)
     const [turn] = to(g, eye)
@@ -233,29 +237,37 @@ function river(r: Run, s: Sink, st: State, c: Car, f: Frame, t: number | null): 
   const now = st.tick
   if (c.at[0] > 170 || c.at[0] < -150) return
   streaks(s, now, 60 + (r.now === 'floats' ? r.float.d : 0))
-  for (const k of r.float.rocks) rock(s, k.d, k.u, now)
+  const sunk = r.now === 'floats' && st.bugs.includes('riverFloor')
+  for (const k of r.float.rocks) if (!sunk) rock(s, k.d, k.u, now)
   for (const k of r.float.waves) if (k.u !== null) crest(s, k.d, k.u, k.side, now)
   for (const k of r.splashes) spray(s, k, now)
   if (r.now !== 'floats') return
   const mid = atIn(f, [0, 1.95, 0])
-  if (st.bugs.includes('riverFloor')) return wading(s, r, f, now)
+  if (sunk) return wading(s, r, f, now)
   const deep = t !== null && t > ROUND.falls && t < ROUND.under
   if (c.at[1] < WATER - 0.6 || t !== null) foam(s, mid, c.yaw, 4.9 + (deep ? 0.4 : 0), 2.5 + 1.4 * Math.abs(Math.sin(c.roll)), Math.floor(now / 9))
   if (t !== null && t > ROUND.falls - 6 && t < ROUND.under + 10) bubbles(s, mid, c.yaw, t)
   if (r.pegs.some((p) => p.wet > 60)) r.tower.forEach((k, i) => drips(s, atIn(f, [SEAT[0], SEAT[1] + 1 + i * 1.5, 0]), now, 11 + k, 1))
 }
 
-/** riverFloor: everybody has bubbles, and a fish looks in. */
+/** riverFloor: things grow there, everybody has bubbles, and fish look in. */
 function wading(s: Sink, r: Run, f: Frame, now: number): void {
-  foam(s, atIn(f, [0, 2, 0]), Math.atan2(-f.x[2], f.x[0]), 5, 2.6, Math.floor(now / 9))
   bubbles(s, atIn(f, [0, 2, 0]), 0, now)
+  weeds(s, r.float.d, now)
+  // One looks at him, and a few who were going there anyway.
   const round = now / 50
-  fish(s, at(f, [3.6 + Math.cos(round) * 2.6, 6.4 + 0.3 * Math.sin(now / 13), Math.sin(round) * 2.8], -round - Math.PI / 2), 1.5, 0.5 * Math.sin(now / 4))
+  fish(s, at(f, [4.6 + Math.cos(round) * 2.4, 6.6 + 0.3 * Math.sin(now / 13), -1.2 + Math.sin(round) * 2.6], -round - Math.PI / 2), 1.7, 0.5 * Math.sin(now / 4))
+  for (let i = 0; i < 5; i++) {
+    const p = drift.at(r.float.d + 34 - ((now * (0.03 + 0.01 * i) + i * 11) % 38), (i % 2 ? 1 : -1) * (4.4 + 0.5 * i))
+    fish(s, stand([p.x, -5.4 + 0.8 * i + 0.3 * Math.sin(now / 20 + i), p.z], p.yaw + Math.PI), 1.3, 0.5 * Math.sin(now / 5 + i))
+  }
   aboard(r.pegs).forEach((p, i) => {
     const g = pegFrame(f, p, i, 0, r.room)
-    for (let k = 0; k < 3; k++) {
-      const age = (now / 60 + k / 3 + i * 0.21) % 1
-      puff(s, at(g, [0.4, 1.9 + age * 1.8, 0.25 * Math.sin(age * 9 + i)]), [0.1 + 0.14 * age, 0.1 + 0.14 * age, 0.1 + 0.14 * age], TINT.white, 6)
+    for (let k = 0; k < 4; k++) {
+      const age = (now / 110 + k / 4 + i * 0.21) % 1
+      const big = 0.12 + 0.26 * age
+      const o = at(g, [0.4, 1.9 + age * 3.6, 0.35 * Math.sin(age * 9 + i)])
+      if (o.o[1] < WATER) puff(s, o, [big, big, big], TINT.white, 6)
     }
   })
 }
