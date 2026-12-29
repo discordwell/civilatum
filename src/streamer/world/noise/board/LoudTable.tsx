@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Group, Row } from '../check'
 
 const GROUPS: readonly (readonly [Group, string])[] = [
-  ['desk', "The desk's other games"], ['tour', 'The twelve chapters'], ['thunk', 'The thunk, on each floor'], ['thing', 'Things, hit at full speed'], ['creature', 'Animals and people'], ['word', 'He makes the noise himself'], ['squeak', 'He squeaks'], ['special', 'Heard once'],
+  ['desk', "The desk's other games"], ['tour', 'The twelve chapters'], ['real', 'The island and the games, played by their bots'], ['thunk', 'The thunk, on each floor'], ['thing', 'Things, hit at full speed'], ['creature', 'Animals and people'], ['word', 'He makes the noise himself'], ['squeak', 'He squeaks'], ['special', 'Heard once'],
 ]
 /** The scale, in decibels. */
 const [LOW, HIGH] = [-56, -10]
@@ -24,7 +24,7 @@ export function LoudTable() {
     })
   }
   useEffect(() => {
-    void import('../check').then((c) => Object.assign(window, { noiseCheck: c.noiseCheck, noiseJobs: c.JOBS }))
+    void import('../check').then((c) => Object.assign(window, { noiseCheck: c.noiseCheck, noiseJobs: c.JOBS, noiseWeight: c.weight }))
     return () => void Reflect.deleteProperty(window, 'noiseCheck')
   }, [])
   const wrong = useMemo(() => rows.filter((r) => r.problems.length), [rows])

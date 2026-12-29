@@ -29,13 +29,13 @@ const made = (build: (m: Sink) => void) => {
   build(part)
   return part
 }
-const bird = made((m) => flamingo(m))
+export const bird = made((m) => flamingo(m))
 const board = (...text: string[]) => made((m) => {
   missingMouse(m)
   write(m, at(WORLD, [missingText[0], missingText[1], missingText[2] + 0.02]), text, 0.07, ink, 0.55)
 })
-const missing = board('MOUSE IS', 'MISSING')
-const still = board('STILL', 'MISSING')
+export const missing = board('MOUSE IS', 'MISSING')
+export const still = board('STILL', 'MISSING')
 /** What he holds up when he cannot jump, his paw at its foot; and what he holds up every time after that. */
 const WIDE: V3 = [1.26, 0.92, 1]
 const placard = (size: number, ...text: string[]) => made((m) => {
@@ -43,10 +43,10 @@ const placard = (size: number, ...text: string[]) => made((m) => {
   box(m, at(WORLD, [0, -0.2, -0.056]), [0.13, 0.24, 0.089], hex(0x8a5433))
   write(m, at(WORLD, [0, missingText[1] * WIDE[1], missingText[2] + 0.02]), text, size, ink, 0.45, 8.2)
 })
-const sorry = placard(0.051, 'removed the jump,', 'could not make it.', 'claude')
-const again = placard(0.074, 'still removed.', 'claude')
+export const sorry = placard(0.051, 'removed the jump,', 'could not make it.', 'claude')
+export const again = placard(0.074, 'still removed.', 'claude')
 /** A cube of cheese: wax on the four sides it rolls on, and a face like the wheel's on the other two. */
-const cube = made((m) => {
+export const cube = made((m) => {
   const R = 0.84
   box(m, WORLD, [R, R, 0.8], hex(0xff293c), STUFF.gloss)
   for (const side of [-1, 1]) {

@@ -15,6 +15,7 @@ import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose } from './still'
 import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
+import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 
 /** All programs of one style. */
@@ -87,7 +88,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl),
+    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'), him: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.

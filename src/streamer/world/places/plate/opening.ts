@@ -3,7 +3,7 @@ import type { Eye, Input, Shot, State, World } from '../../types'
 import { board, page, sheet, word } from './card'
 import { TOP } from './ground'
 import { bring, lettersOf, place, slot, TITLE, type Stand, type Title } from './letters'
-import { NORTH, TITLE as AT } from './plan'
+import { NORTH, START, TITLE as AT } from './plan'
 import { ROW } from './title'
 
 // How Big Cheese begins: nothing lies over the picture. The title stands in his way, as tall as a house, BIG drops on top of it and
@@ -35,7 +35,9 @@ export function begin(s: State, w: World, beta = false): Opening {
     const { at, q } = slot(stand, k)
     place(s, i, add(at, [0, 1, 0], 30), q, true)
   }
-  return { woke: 0, went: false, steered: false, out: 0, beta: beta ? 0 : null, betaV: 0 }
+  // Set down somewhere else on the island he is under way already, and there is no title to look at.
+  const here = Math.hypot(s.ride.at[0] - START.x, s.ride.at[2] - START.z) < 4
+  return { woke: here ? 0 : -1e6, went: !here, steered: !here, out: 0, beta: beta ? 0 : null, betaV: 0 }
 }
 
 const wake = (o: Opening, s: State): void => {
@@ -59,7 +61,8 @@ export function step(o: Opening, s: State, input: Input): void {
     bring(s, t, stand, [AT.x + 6, TOP, AT.z], [0, 0, 1], 6, (k) => !!ROW[k].up)
     t.self = true
   }
-  if (!o.out && o.woke && s.ride.at[2] < 187 && Math.abs(s.ride.at[0]) < 5) o.out = s.tick
+  // The eye is thirteen metres behind him: it has to be through the folder too.
+  if (!o.out && o.woke && s.ride.at[2] < 165 && s.ride.at[2] > 120 && Math.abs(s.ride.at[0]) < 14) o.out = s.tick
   if (o.beta !== null && t?.hit && !t.self) {
     o.betaV += (0.3 + Math.sin(o.beta) * 5) / 60
     o.beta = Math.min(1.25, o.beta + o.betaV / 60)
