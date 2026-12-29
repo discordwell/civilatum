@@ -63,7 +63,8 @@ export function triangles(edge: readonly P2[], holes: readonly (readonly P2[])[]
 export interface Slab {
   /** How far back it goes from the frame's face. */
   thick: number
-  front: RGB
+  /** Its paint; or what it is at each height. */
+  front: RGB | ((y: number) => RGB)
   back?: RGB
   side?: RGB
   stuff?: number
@@ -73,11 +74,12 @@ export interface Slab {
   bevel?: number
 }
 /** Cut out and as thick as it is: its front lies in the frame, x to the right, y up, z to whoever looks at it. */
-export function slab(s: Sink, f: Frame, edge: readonly P2[], { thick, front, back = front, side = front, stuff = 0, rim = stuff, holes = [], bevel = 0 }: Slab) {
+export function slab(s: Sink, f: Frame, edge: readonly P2[], { thick, front, back = typeof front === 'function' ? front(0) : front, side = back, stuff = 0, rim = stuff, holes = [], bevel = 0 }: Slab) {
   const put = ([x, y]: P2, z: number, nx: number, ny: number, nz: number, c: RGB, what: number) => s.corner(
     f.o[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.o[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.o[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z,
     f.x[0] * nx + f.y[0] * ny + f.z[0] * nz, f.x[1] * nx + f.y[1] * ny + f.z[1] * nz, f.x[2] * nx + f.y[2] * ny + f.z[2] * nz, c, what)
   const face = triangles(edge, holes)
+  const paint = (y: number) => (typeof front === 'function' ? front(y) : front)
   s.room(face.length * 2 + (edge.length + holes.reduce((n, h) => n + h.length, 0)) * 12)
   // With a bevel the face is a little smaller than what one cuts out: its points move in along the edge's own slant.
   const rings = [wound(edge), ...holes.map((h) => wound(h, false))]
@@ -92,14 +94,14 @@ export function slab(s: Sink, f: Frame, edge: readonly P2[], { thick, front, bac
     inner.set(key(p), [p[0] + (nx / l) * bevel, p[1] + (ny / l) * bevel])
   })
   const at = (p: P2) => inner.get(key(p)) ?? p
-  for (const p of face) put(at(p), 0, 0, 0, 1, front, stuff)
+  for (const p of face) put(at(p), 0, 0, 0, 1, paint(p[1]), stuff)
   for (let i = 0; i < face.length; i += 3) for (const p of [face[i], face[i + 2], face[i + 1]]) put(p, -thick, 0, 0, -1, back, stuff)
   for (const r of rings) r.forEach((p, i) => {
     const q = r[(i + 1) % r.length]
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
     const [nx, ny] = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]
     for (const [v, z] of [[p, -thick], [q, -thick], [q, -bevel], [p, -thick], [q, -bevel], [p, -bevel]] as const) put(v, z, nx, ny, 0, side, rim)
-    if (bevel) for (const [v, z] of [[p, -bevel], [q, -bevel], [at(q), 0], [p, -bevel], [at(q), 0], [at(p), 0]] as const) put(v, z, nx * 0.7, ny * 0.7, 0.7, front, stuff)
+    if (bevel) for (const [v, z] of [[p, -bevel], [q, -bevel], [at(q), 0], [p, -bevel], [at(q), 0], [at(p), 0]] as const) put(v, z, nx * 0.7, ny * 0.7, 0.7, paint(v[1]), stuff)
   })
 }
 
