@@ -52,16 +52,25 @@ function callBall(s: GameState, right: boolean, waits = 1.4): number {
   return s.clock.sec
 }
 
-// Regression (a tester, 2026-12-29): he lost at five in a row, and 0.8 s later the lesson lay over Gamblor's laugh and the falling number.
-it('a run against Gamblor that has just broken is looked at for three seconds before the next lesson', () => {
-  for (const waits of [1.4, 1.9, 2.4]) {
+// Regression (two testers, 2026-12-29): he lost at five in a row, and 0.8 s later the lesson lay over Gamblor's laugh and the falling number; and so it did
+// a second after a run of one.
+it.each([[5, [1.4, 1.9, 2.4]], [1, [1.4, 1.9]]] as const)('a run of %i against Gamblor that has just broken is looked at for three seconds before the next lesson', (run, rhythms) => {
+  for (const waits of rhythms) {
     const s = createGame(2)
     dispatch(s, { type: 'clock/goLive' })
     dispatch(s, { type: 'desk/show', pane: 'gacha' })
-    for (let i = 0; i < 9; i++) callBall(s, i > 3, waits)
-    expect(s.gacha.duel.run).toBe(5)
+    for (let i = 0; i < 9; i++) callBall(s, i >= 9 - run, waits)
+    expect(s.gacha.duel.run).toBe(run)
     const broke = callBall(s, false, waits)
     while (lessonOf(s) !== 'face') step(s, TICK_SEC)
     expect(s.clock.sec - broke).toBeGreaterThan(3)
   }
+})
+
+it('and whoever calls one ball after the other is taught as well', () => {
+  const s = createGame(2)
+  dispatch(s, { type: 'clock/goLive' })
+  dispatch(s, { type: 'desk/show', pane: 'gacha' })
+  for (let i = 0; lessonOf(s) === null || lessonOf(s) === 'game'; i++) callBall(s, i % 5 > 1, 0.8)
+  expect(s.clock.sec).toBeLessThan(120)
 })
