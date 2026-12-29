@@ -127,6 +127,9 @@ export type PlaytestMoment =
   | 'nearMiss'
   | 'save' // it wobbled, and stayed on
   | 'thunk' // a jump on the missing wedge
+  | 'hat' // he found one, and it goes on top of the others
+  | 'place' // he came to one of the deleted games on the island; {file} is its name in the trash
+  | 'wow' // something worth a clip that has no name
 
 /** What sets off a burst: a wave of chatters posting the same token within seconds. */
 export type BurstCue =
@@ -328,7 +331,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   ...needing('family', 'grandma deserves a seatbelt', 'the dog should drive'),
   ...needing(
     'mouse', 'the mouse is rolling OOOO', 'the mouse knows the way', 'go little guy',
-    'the mouse does not need u {ch}', 'ok it rolls. and', 'show the mouse', 'cheese first',
+    'the mouse does not need u {ch}', 'ok it rolls. and', 'show the cheese', 'cheese first',
     'ask them about the mouse', 'the mouse needs a name. i vote Dennis', 'has the mouse eaten today',
     'is there a level where i am the cheese', 'the mouse looks like my brother in law. he also falls off things',
     'can my cheese shop be in the game. its called the cheese shop', 'i got sick watching the hill. good game',
@@ -919,10 +922,11 @@ export const FEATURE_CHAT: Readonly<Record<FeatureId, Readonly<Record<'work' | '
 /** "new idea. delete everything.": the car games go, with the {n} bugs that were open in them. */
 export const PIVOT_CHAT: readonly string[] = [
   'o7', 'NAHH', 'Aware', 'OMEGALUL', 'HUH', 'HE DELETED THE CAR GAME', 'HE DELETED ALL OF IT', 'o7 car', 'o7 wagon',
-  'WHERE IS THE CAR', 'the car was FINE', 'the car was not fine', 'WHY A MOUSE', 'is that a mouse', 'on a CHEESE',
+  'WHERE IS THE CAR', 'the car was FINE', 'the car was not fine', 'WHY A CHEESE', 'is that a cheese', 'on a CHEESE',
+  'they took his car LOL', 'four wheels was too many',
   '{n} bugs fixed LOL', 'thats one way to fix {n} bugs', 'did he keep a copy', 'he did not keep a copy',
   'all that money for a car', 'he does this every time', 'new game who dis', 'grandma was in that car',
-  'ok the mouse is cute tho', 'i liked the bus', 'nobody tell the car guys', 'from the top then',
+  'ok the cheese is cute tho', 'i liked the bus', 'nobody tell the car guys', 'from the top then',
 ]
 
 /** While Fast is on, beside the code: what it costs. */
@@ -1592,9 +1596,9 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
 
   mouseGame: {
     firstLook: [
-      'its a mouse', 'WHAT IS THAT', 'he deleted the car game LOL', 'WHERE IS THE CAR', 'why is it on a cheese',
-      'OOOO new game', 'GOTY', 'its on a CHEESE', 'he deleted EVERYTHING', 'a mouse on a wheel of cheese',
-      'who came up with this', 'he did. at 4am probably', 'the mouse has a helmet', 'ok im in', 'o7 the car games',
+      'its a cheese', 'WHAT IS THAT', 'he deleted the car game LOL', 'WHERE IS THE CAR', 'why is he on a cheese',
+      'OOOO new game', 'GOTY', 'hes on a CHEESE', 'he deleted EVERYTHING', 'so its one wheel now', 'one big cheese wheel',
+      'who came up with this', 'he did. at 4am probably', 'good thing he has a helmet', 'ok im in', 'o7 the car games',
       'this is the one', 'its perfect', 'explain the cheese', 'MOUSE GAME (1)',
     ],
     goal: [
@@ -1680,6 +1684,29 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
       'cheese of steel',
     ],
     cold: ['OOOO', 'nice jump', 'ok that was high', 'ok i looked up'],
+  },
+  hat: {
+    warm: [
+      'HAT', 'NEW HAT', 'ANOTHER ONE', 'thats a lot of hat', 'how is it staying on', 'one more', 'put it ON', 'its on',
+      'he looks like a wedding cake', 'nobody sneeze', 'hats are free??', 'DRIP', 'he has more hats than me',
+      'my dad has that one', 'who left a hat there',
+    ],
+    cold: ['a hat. ok', 'hat', 'put it back', 'thats somebodys hat', 'it wont help'],
+  },
+  place: {
+    warm: [
+      '{file}', '{FILE}', '{file} OOOO', 'WAIT I KNOW THIS', 'he KEPT it', 'he deleted that', 'I WAS HERE FOR THIS ONE',
+      'its still RUNNING', 'he never emptied the trash', 'i cried when he deleted this', 'welcome back',
+      'who has been feeding them', 'it looks better in the trash',
+    ],
+    cold: ['{file}', 'oh. that one', 'he deleted that for a reason', 'should have emptied the trash', 'again?'],
+  },
+  wow: {
+    warm: [
+      'OOOO', 'WHAT', 'NAHH', 'did u see that', 'CLIP IT', 'CLIP THAT', 'LMAO', 'DO IT AGAIN', 'what was THAT', 'HUH',
+      'he meant to do that', 'nobody will believe me', 'rewind that',
+    ],
+    cold: ['huh', 'ok that was something', 'fine. clip it', 'LOL', '??'],
   },
   reportedAloud: {
     warm: [
@@ -3776,8 +3803,8 @@ export const MORNING_CHAT: Readonly<Record<NewsKind, readonly string[]>> = {
     'today the hat comes home', 'the zombies are still dancing i bet', 'how is dot',
   ],
   mouse: [
-    'is the mouse here', 'MOUSE DAY', 'show the mouse', 'he deleted the car games and i didnt sleep', 'o7 the cars',
-    'i told my wife about the mouse', 'she wants to see the mouse', 'is the cheese still there', 'day 1 of mouse',
+    'is the cheese here', 'CHEESE DAY', 'show the cheese', 'he deleted the car games and i didnt sleep', 'o7 the cars',
+    'i told my wife about the cheese', 'she wants to see the cheese', 'is the cheese still there', 'day 1 of cheese',
     'cheese first',
   ],
   build: [

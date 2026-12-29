@@ -333,6 +333,8 @@ export interface State {
   moments: Moment[]
   /** The rules of the game that is played on this map: their own JSON. */
   game: unknown
+  /** Everything else is tested: whoever reaches the goal now can publish, and the button on the top is lit. Written by builds/. */
+  lit?: boolean
 }
 
 // ---- the picture
@@ -378,7 +380,14 @@ export interface Game<R = unknown> {
   step(r: R, s: State, w: World, input: Input): void
   draw?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
   bot(r: R, s: State, w: World): Input
-  goal(r: R, s: State): { have: number; need: number; done: boolean }
+  /** `unit` is what is counted, in a word a sentence can take: "2 of 5 cones". Left out, builds/ladder.ts says it. */
+  goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
+  /** Seconds it goes on after its goal, for its ending (default 3). Then the stamps fall on its last picture. */
+  linger?: number
+  /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. */
+  holds?(r: R, s: State): boolean
+  /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
+  key?(r: R, key: string, s: State, w: World): void
   /** The bugs one can see in the picture now. */
   showing(r: R, s: State, w: World): readonly string[]
   /** What lies over the picture, in HTML: the words, the numbers, the title. */
