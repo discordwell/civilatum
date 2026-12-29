@@ -120,7 +120,7 @@ function goesOn(me: Pad, s: State): void {
     say(s, 'plop', 1, CONE)
   }
 }
-const CONE: V3 = [-14.8, CASE.y1, -67.9], HITS = bear(196, 22.4, 47), BACK = 310
+const CONE: V3 = [-14.6, CASE.y1 + 0.3, -70.1], HITS = bear(196, 22.4, 47), BACK = 310
 let part: Sink | null = null
 function falling(sink: Sink, me: Pad, s: State): void {
   const age = s.tick - me.cone
