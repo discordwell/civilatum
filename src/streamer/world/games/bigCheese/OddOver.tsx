@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 import type { State } from '../../types'
-import { T, type Odd } from './odd'
+import { comes, T, type Odd } from './odd'
 
 /** Two bugs lie over the picture: the inside of the cheese, and the old game that opens instead. */
 export const OddOver: FC<{ o: Odd; s: State }> = ({ o, s }) => <>
-  {s.bugs.includes('cameraInside') && !s.fall && !s.held && s.ride.kind === 'wheel' && <Inside turn={s.ride.turn} lean={s.ride.lean} />}
+  {comes(s, 'cameraInside') > 0.8 && !s.fall && !s.held && s.ride.kind === 'wheel' && <Inside turn={s.ride.turn} lean={s.ride.lean} />}
   {s.tick - o.old < T.old && <Old s={s} t={s.tick - o.old} />}
 </>
 

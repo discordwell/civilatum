@@ -87,6 +87,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
       r.odd.stuck = false
       r.pause = null
     } else if (!r.pause) r.pause = { windows: 1, sure: 0 }
+    // Whoever only holds W presses Resume as well, and sees what is wrong with it.
+    else if (i.drive && (r.odd.pushes = (r.odd.pushes ?? 0) + 1) % 45 === 0) resume(r, s)
   }
   if (r.pause) {
     // The world stands still, but he behind the window does not.

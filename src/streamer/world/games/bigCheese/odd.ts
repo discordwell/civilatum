@@ -30,21 +30,28 @@ export interface Odd {
   birds: { at: V3; seed: number; since: number }[]
   /** CAR GAME (1) has opened instead: since when. Once a playtest. */
   old: number
-  /** The folder window has opened by itself. */
+  /** The folder window has opened by itself; and ticks he has held W or S before it. */
   stuck: boolean
+  pushes?: number
 }
 export const odd = (): Odd => ({ rolled: 0, stood: 0, faint: -1e6, after: [], flat: 0, v: 0, yawned: -1e6, sign: -1e6, told: 0, moon: null, birds: [], old: -1e6, stuck: false })
 
 export const T = { moon: 200, sits: 70, high: 240, old: 240, sign: 110, flat: 420, yawns: 260, birds: 90, ahead: 18, pops: 16 }
 const near = (s: State, p: V3, far: number): boolean => Math.hypot(p[0] - s.ride.at[0], p[2] - s.ride.at[2]) < far
 const has = (s: State, bug: string): boolean => s.bugs.includes(bug)
+/**
+ * What takes the picture away waits until he has seen it: the first fifteen seconds of the last game had been a yellow sheet with holes (a newcomer, 2026-12-29).
+ * So far it has come, 0 to 1.
+ */
+export const COMES = { after: 9 * 60, takes: 34 }
+export const comes = (s: State, bug: 'controlsFlip' | 'cameraInside'): number => (has(s, bug) ? Math.max(0, Math.min(1, (s.tick - COMES.after) / COMES.takes)) : 0)
 
 /** Before the engine's tick: the keys as it shall get them. */
 export function before(o: Odd, s: State, input: Input): Input {
   if (!s.bugs.length || climbOf(s)) return input
   let out = input
   // The picture hangs upside down, and left is right.
-  if (has(s, 'controlsFlip')) out = { ...out, lean: -(out.lean ?? 0) }
+  if (comes(s, 'controlsFlip') > 0.5) out = { ...out, lean: -(out.lean ?? 0) }
   // One squeak, for ever; and everybody near answers each time.
   if (has(s, 'squeakLoop')) out = { ...out, squeak: s.tick % 40 < 5 }
   if (has(s, 'jumpGone')) {
@@ -63,6 +70,7 @@ export function before(o: Odd, s: State, input: Input): Input {
 export function after(o: Odd, s: State, w: World): void {
   if (!s.bugs.length || climbOf(s)) return
   if (s.act?.kind === 'look' && s.tick - o.sign === T.sign) s.act = null
+  if (s.tick === COMES.after && (has(s, 'cameraInside') || has(s, 'controlsFlip'))) say(s, 'gulp', 3, s.ride.at)
   if (s.ride.kind !== 'wheel') return
   if (o.moon) return moon(o, s)
   if (s.held) return
@@ -251,8 +259,8 @@ export function shows(o: Odd, paused: boolean, s: State): readonly string[] {
     moonJump: () => o.moon !== null && s.tick - o.moon.tick > 50,
     flamingos: () => o.birds.some((b) => facing(s, b.at, 45)),
     carLoose: () => !!car?.free && near(s, car.free.at, 38),
-    controlsFlip: () => true,
-    cameraInside: () => true,
+    controlsFlip: () => comes(s, 'controlsFlip') === 1,
+    cameraInside: () => comes(s, 'cameraInside') === 1,
     squeakLoop: () => true,
     oldBuildOpens: () => s.tick - o.old < T.old,
     pauseSoftlock: () => paused && o.stuck,
