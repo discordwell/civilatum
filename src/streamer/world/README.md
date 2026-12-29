@@ -26,6 +26,9 @@ export const yard: Place = {
   Walls, kerbs and anything sharper than 2 m are shapes (`site.draw`, `solid: true`), not land.
 - **Roads:** a line of points and a width; `[x, z]` takes the land's height, `[x, y, z]` its own. It is rounded, kept under `steep` degrees, dug in, painted, and is a `Way` of the same name. It joins an earlier road where it meets it, passes 3 m or more above one as a bridge, and
   becomes a bridge over water. `wides` and `banks` change it from point to point.
+- **Whoever does not steer** is led along the road he is on. Where it forks he takes the one with `main: true`. A bridge or a ramp of your own does the same if its `Way` says `pull: 4`, its width.
+- **The eye of a place:** `site.lens({ id, at, half, blend, eye(s) })` lends one inside a box; `null` means not now. It goes over and back by itself.
+- **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.
 - **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
   plainer shapes, left out one goes through it. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.
 - **Things to knock over:** `site.loose(CONE, x, z)` with `CONE CARTON PIN BARREL TYRE BALL` of `ride/things.ts`; they stack, and a wall of them stands for ever and bursts. `loosen(w, s, i, { at, v, w })` (`ride/loose.ts`) sets one anywhere, `home(s, i)` puts it back.
@@ -56,6 +59,14 @@ itself wherever the floor is `grass` and nothing lies on it. A prop without `sol
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 
+## How it sounds (`noise/`)
+
+- You do nothing for: rolling on each floor, the thunk, leaning, falling, engines, tyres, the band, the instrument your place lends the crank organ, and whatever `ride/` says.
+- Everything else is a moment: `say(s, 'tonk', 1, at)`. If the word is one of the names on `?game=streamer&only=world-noise` ("Every sound by its name"), it is heard, from where it happens, as loud as `power` says. A word of your own: one line in `noise/kinds.ts`.
+- `say(s, 'knock', 1, at, hard, 'pin')`: a thing is hit (cone pin box barrel tyre sign glass duck door brick ball can plank case pot fence sack spring wire bell stone water). Loose things do it by themselves, by `LooseKind.noise`.
+- `say(s, 'note', 1, at, 1, 'bird:76')`: a thing plays a note, midi. `TUNE`, `UP`, `NOTES`, `PARTS` come from `noise/`. While somebody else plays the tune the band only keeps the time.
+- `say(s, 'say', 1, at, 1, 'mom: Left, dear.')`: she mumbles the line (mom kid grandma dad man news ducks pegs). A question goes up, CAPITALS are loud.
+- `Game.hear` and `Place.hear` (types.ts, `Sounds`): silence, dull inside something, who plays, the last lap, the lost station, others who drive near by, what his one mouth says.
 ## What is written (`signs/`)
 
 `?game=streamer&only=world-signs` shows all of it, and one can type.

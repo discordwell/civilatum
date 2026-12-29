@@ -38,7 +38,7 @@ export const TIERS: readonly TierDef[] = [
 export const ENGINE: Record<BuildId, 'old' | 'world'> = {
   baseplate: 'old',
   trailWest: 'world',
-  carGame: 'old',
+  carGame: 'world',
   coneRally: 'old',
   flipLot: 'old',
   lastExit: 'old',

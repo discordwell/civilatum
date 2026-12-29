@@ -2,6 +2,7 @@ import { rng } from '../../../ui/audio/synth'
 import { add, drive, ends, hump, level, make, RATE, TAU, trimmed, wave } from './dsp'
 import type { Wave } from './dsp'
 import { say, type Throat } from './mouth'
+import { kept } from './shelf'
 
 // The mouse himself: what he says when he has to make the noise of something, and how he squeaks.
 
@@ -66,19 +67,15 @@ export const WORD_IDS = Object.keys(WORDS) as Word[]
 
 /** How many ways he has of saying each. */
 export const WAYS = 3
-const spoken = new Map<string, Wave>()
 export function word(id: Word, way = 0): Wave {
   const n = ((way % WAYS) + WAYS) % WAYS
-  let w = spoken.get(id + n)
-  if (!w) {
+  return kept(`word.${id}.${n}`, () => {
     const [words, throat, loud] = WORDS[id] as Said
     const k = [1, 1.07, 0.94][n]
     const pitch = throat.pitch.map(([u, hz]) => [u, hz * k] as const)
-    w = say(words, { ...HIM, ...throat, pitch, rate: [1, 1.08, 0.95][n], seed: n + 1 })
-    if (id === 'gasp') w = ends(w.reverse(), 0.01, 0.004)
-    spoken.set(id + n, (w = trimmed(level(w, loud, 0.5))))
-  }
-  return w
+    const w = say(words, { ...HIM, ...throat, pitch, rate: [1, 1.08, 0.95][n], seed: n + 1 })
+    return trimmed(level(id === 'gasp' ? ends(w.reverse(), 0.01, 0.004) : w, loud, 0.5))
+  })
 }
 
 // ---- and when he only squeaks
@@ -100,15 +97,15 @@ export const MOODS = {
 export type Mood = keyof typeof MOODS
 export const MOOD_IDS = Object.keys(MOODS) as Mood[]
 
-const squeaked = new Map<string, Wave>()
 /** A small throat, almost a whistle, with some air and some rasp in it. */
 export function squeak(mood: Mood, way = 0): Wave {
   const n = ((way % 4) + 4) % 4
-  let out = squeaked.get(mood + n)
-  if (out) return out
+  return kept(`squeak.${mood}.${n}`, () => cheep(mood, n))
+}
+function cheep(mood: Mood, n: number): Wave {
   const dice = rng(MOOD_IDS.indexOf(mood) * 61 + n)
   const list = MOODS[mood] as readonly Cheep[]
-  out = wave(list.reduce((s, c) => s + c[0] + (c[3] ?? 0), 0.05))
+  const out = wave(list.reduce((s, c) => s + c[0] + (c[3] ?? 0), 0.05))
   let at = 0.001
   const k = 0.93 + 0.14 * dice()
   for (const [sec, hz, gain = 1, wait = 0] of list) {
@@ -126,7 +123,5 @@ export function squeak(mood: Mood, way = 0): Wave {
     add(out, drive(w, 1.1), at, gain)
     at += sec
   }
-  out = trimmed(level(out, mood === 'sleepy' ? -33 : -29, 0.4))
-  squeaked.set(mood + n, out)
-  return out
+  return trimmed(level(out, mood === 'sleepy' ? -33 : -29, 0.4))
 }

@@ -1,7 +1,8 @@
-import { add, cross, hex, mul, stamp, Sink, turned, unit } from '../../../deadwatch/ending/mesh'
+import { add, cross, hex, mix3, mul, stamp, Sink, turned, unit } from '../../../deadwatch/ending/mesh'
 import { hatOf } from '../../hero/hats'
+import { write } from '../../signs'
 import type { Frame, State, V3 } from '../../types'
-import type { Gate } from './gate'
+import { HATS, type Gate } from './gate'
 import { RING } from './shape'
 
 // The roll of sticky tape that is the gate, and what sticks to it.
@@ -11,7 +12,7 @@ const CORE = 0.32, N = 44
 
 const mid = RING.at[1] + RING.hole - 0.2
 /** Its middle; x the way one goes through, z to the right, y up. */
-export const ringFrame: Frame = turned([RING.at[0], mid, RING.at[2]], RING.yaw)
+const ringFrame: Frame = turned([RING.at[0], mid, RING.at[2]], RING.yaw)
 
 const on = (a: number, r: number, x: number): V3 => {
   const f = ringFrame
@@ -77,9 +78,16 @@ const partOf = (id: string): Sink => {
   return p
 }
 
-/** His hats on it: over the top from the left, one beside the other, each with its opening in the glue. They tug, but it holds. */
+/** How long a hat is in the air on its way back to him, in ticks. */
+const FLIGHT = 46
+
+/** His hats on it: over the top from the left, one beside the other, each with its opening in the glue. They tug, but it holds; and when
+ * he comes back they let go one after the other, and fly. */
 export function stuck(s: Sink, me: Gate, st: State): void {
   const t = st.tick / 60
+  const { back } = me
+  // The first of those that are left lands next.
+  const next = back ? back.tick + Math.max(0, Math.ceil((st.tick - back.tick) / HATS)) * HATS : 0
   me.hats.forEach((id, i) => {
     const a = Math.PI * (0.97 - 0.94 * ((i % 12) + 0.5) / 12)
     const row = Math.floor(i / 12)
@@ -88,7 +96,31 @@ export function stuck(s: Sink, me: Gate, st: State): void {
     const tug = Math.exp(-age * 2.2) * Math.sin(age * 26) * 0.32 + Math.sin(t * 2.1 + i * 1.9) * 0.05
     const up = unit(add(out(a), ringFrame.x, -0.28 + tug + row * 0.35))
     const side = unit(cross(up, ringFrame.x))
-    const f: Frame = { o: on(a, RING.high - 0.05, -0.55 + row * 0.75), x: unit(cross(up, side)), y: up, z: side }
-    stamp(s, partOf(id), f, 1.05)
+    const o = on(a, RING.high - 0.05, -0.55 + row * 0.75)
+    const left = back ? next + i * HATS - st.tick : FLIGHT + 1
+    if (left > FLIGHT) return stamp(s, partOf(id), { o, x: unit(cross(up, side)), y: up, z: side }, 1.05)
+    // From here to the top of whatever he has on already.
+    const u = 1 - left / FLIGHT
+    const to: V3 = [st.ride.at[0], st.ride.at[1] + 3.4 + st.hats.length * 0.8, st.ride.at[2]]
+    const far = Math.hypot(to[0] - o[0], to[1] - o[1], to[2] - o[2])
+    const p = mix3(o, to, u * u * (3 - 2 * u))
+    stamp(s, partOf(id), turned([p[0], p[1] + Math.sin(u * Math.PI) * (2 + far * 0.3), p[2]], u * 13 + i, 0, Math.sin(u * Math.PI * 2) * 0.7), 1.05)
   })
+}
+
+/** The beta: a sheet stretched over the hole, and on it two words. It gives, and throws him back. */
+export function notYet(s: Sink, me: Gate, st: State): void {
+  const age = (st.tick - me.drum) / 60
+  const bulge = age < 1.4 ? 1.1 * Math.exp(-age * 4) * Math.cos(age * 22) : 0
+  const x = -RING.half - 0.05
+  const n = 28, rings = 4
+  const at = (a: number, k: number): V3 => on(a, RING.hole * 1.04 * k, x + bulge * (1 - k * k))
+  const face = mul(ringFrame.x, -1)
+  for (let i = 0; i < n; i++) for (let j = 0; j < rings; j++) {
+    const [a, b] = [(i / n) * 2 * Math.PI, ((i + 1) / n) * 2 * Math.PI]
+    const [k, m] = [j / rings, (j + 1) / rings]
+    s.quad(at(a, k), at(b, k), at(b, m), at(a, m), face, (i + j) % 7 ? hex(0xfaf7ee) : hex(0xf0ecdf), 0)
+    s.quad(at(a, k), at(a, m), at(b, m), at(b, k), ringFrame.x, hex(0xdedbe8), 0)
+  }
+  write(s, { o: on(0.1, 0.2, x + bulge * 0.9 - 0.04), x: mul(ringFrame.z, 1), y: ringFrame.y, z: face }, 'not yet', { high: 1.7, wide: 5.4, seed: 11, fat: 0.66 })
 }

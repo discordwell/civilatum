@@ -2,7 +2,7 @@ import { wrap } from '../../../roll/math'
 import { turnRide } from '../../places/flips/back'
 import { box, type BoxState } from '../../places/flips/box'
 import { DOWN, edge, F, LOT, RAMP } from '../../places/flips/plan'
-import { best } from '../../places/flips/scenery'
+import { bestBoard, type BoardState } from '../../places/flips/scenery'
 import { heart, speedOf } from '../../ride/cars'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
@@ -10,11 +10,11 @@ import { throwOut } from '../../ride/thrown'
 import type { Car, Input, State, World } from '../../types'
 import { pressed, touchDown } from './boing'
 import * as go from './go'
+import { landing, has, oddities, twisted } from './bugs'
 import { lead, sink, verdict } from './lead'
 import { letters, shoot, stepLetters } from './letters'
 import { flying, getOut, heading, pushes } from './out'
 import { EVENING, targetOf, type Evening } from './state'
-import { BACK } from './sun'
 import { aim, byCannon, follow, setUp, TOP } from './toys'
 import { onward, started, watch } from './watch'
 import { WISHES } from './wish'
@@ -23,19 +23,21 @@ import { WISHES } from './wish'
 
 export function begin(s: State, w: World, level: number, was: unknown): Evening {
   const { at, yaw } = w.spots['flips.deck']
-  Object.assign(s.ride, { at: [143.4, at[1], at[2]], yaw })
+  // With W for backwards it stands the other way round.
+  Object.assign(s.ride, { at: [143.4, at[1], at[2]], yaw: has(s, 'reverseOnly') ? Math.PI : yaw })
   // Everybody is there already while the title hops.
   for (const a of w.actors) s.cast[a.id] ??= a.begin(diceOf(s.seed, a.id))
   // From the sixth time on he wants something he has wanted before.
   const wish = level < 5 ? WISHES[level]! : WISHES[(s.seed + level) % 5]!
   const kept = was && typeof was === 'object' ? (was as Kept) : null
   const r: Evening = {
-    level, round: 0, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
+    level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
     press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, letters: letters(), near: 0, out: 0, look: 0,
     turn: null, shot: 0, sat: 0, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
-  if (r.best) best(s, r.best.name, r.best.points)
+  // Nobody has jumped here yet.
+  Object.assign(s.cast[bestBoard.id] as BoardState, r.best ?? { name: 'JUST UP', points: 210 })
   return r
 }
 const dialOf = (s: State): number => (s.cast[box.id] as BoxState | undefined)?.dial ?? 12
@@ -44,18 +46,26 @@ const dialOf = (s: State): number => (s.cast[box.id] as BoxState | undefined)?.d
 export type Kept = Pick<Evening, 'best' | 'used'>
 export const keep = (r: Evening): Kept => ({ best: r.best, used: r.used })
 
+/** Any key on the title; P for the pause, and whatever one presses then to go on. */
+export function press(r: Evening, key: string, s: State): void {
+  if (r.phase === 'title') return wake(r, s)
+  if (key === 'p' || key === 'P') r.paused = !r.paused
+  else if (key === 'Enter' || key === ' ') r.paused = false
+}
+
 /** The first key: the letters go, and the car tips over the edge, W or no W. */
-export function wake(r: Evening, s: State): void {
+function wake(r: Evening, s: State): void {
   if (r.phase !== 'title' || r.t < 20) return
   Object.assign(r, { phase: 'play', t: 0 })
   shoot(r.letters)
-  ;(s.ride as Car).v = 4
+  ;(s.ride as Car).v = has(s, 'reverseOnly') ? -4 : 4
   say(s, 'title', 2, s.ride.at)
 }
 
 /** Before the engine's tick: what his keys mean, and whether the floor takes the car. */
 export function keys(r: Evening, s: State, w: World, key: Input): Input {
   const c = s.ride as Car
+  key = twisted(s, key)
   if (r.phase !== 'play') return { drive: !s.fall && Math.abs(c.v) > 0.6 && !c.air ? -Math.sign(c.v) : 0 }
   // The first second it goes by itself.
   if (r.phase === 'play' && !r.round && r.t < 50 && !key.drive) key = { ...key, drive: 1 }
@@ -77,14 +87,15 @@ export function keys(r: Evening, s: State, w: World, key: Input): Input {
   // Shot up onto the deck it lands there as if somebody had set it down, its nose to the edge.
   if (r.shot && s.tick - r.shot > 40 && c.vy < 0 && c.at[1] < TOP[1] + 1.2 && Math.abs(c.at[0] - TOP[0]) < 3) {
     r.shot = 0
-    const by = wrap(-c.yaw)
+    const by = wrap((has(s, 'reverseOnly') ? Math.PI : 0) - c.yaw)
     Object.assign(c, { at: [c.at[0], TOP[1] + 0.3, c.at[2]], v: 0, side: 0, vy: 6.5, air: 1, pitch: 0, roll: 0, spin: [0, 0, 0], trick: [0, 0] })
     r.turn = { left: 44, by: by / 44, to: [TOP[0] + 1.6, TOP[2]] }
     say(s, 'trampoline', 3, c.at, 0.7, 'flips.floor')
     return { ...key, drive: 0 }
   }
-  r.press = touchDown(w, s, c, dialOf(s))
+  r.press = c.bug.hole ? null : touchDown(w, s, c, dialOf(s))
   if (!r.press) return key
+  r.press.up = landing(s, c, r.press.hard, r.press.up, r.flips + r.halves > 0)
   const p = r.press
   started(r, s)
   if (p.down !== 'wheels' && p.down !== 'side') go.did(r.go!, p.down, s.tick)
@@ -98,6 +109,7 @@ export function keys(r: Evening, s: State, w: World, key: Input): Input {
 
 /** After the engine's tick. */
 export function step(r: Evening, s: State, w: World, key: Input): void {
+  if (r.paused) return
   r.age++
   r.t++
   // When the evening is over the canvas gives less than it gets, and lets go of him in the end.
@@ -118,6 +130,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   byCannon(r, s)
   round(r, s, c)
   watch(r, s, w, key)
+  oddities(r, s, r.press)
   if (r.phase === 'play') {
     if (r.left > 0) r.left--
     if (r.total >= r.target && r.seen) r.left = Math.min(r.left, EVENING.rest * 60)
@@ -125,7 +138,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   } else verdict(r, s, w)
   if (r.sinks.length) sink(r, s)
   lead(r, s)
-  const looks = r.phase === 'verdict' || r.phase === 'back' ? r.t > 10 && !(r.phase === 'back' && r.t > BACK - 20) : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
+  const looks = r.phase === 'verdict' ? r.t > 10 : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
   r.near += Math.max(-1 / 26, Math.min(1 / 30, Number(looks) - r.near))
   const alone = flying(s)
   if (alone) {
@@ -147,7 +160,7 @@ function round(r: Evening, s: State, c: Car): void {
     turnRide(c, n.by)
     if (n.to) {
       c.at = [c.at[0] + (n.to[0] - c.at[0]) * 0.12, c.at[1], c.at[2] + (n.to[1] - c.at[2]) * 0.12]
-      Object.assign(c, { v: 0, side: 0, pitch: 0, roll: 0, spin: [0, 0, 0], ...(n.left ? null : { yaw: 0 }) })
+      Object.assign(c, { v: 0, side: 0, pitch: 0, roll: 0, spin: [0, 0, 0], ...(n.left ? null : { yaw: has(s, 'reverseOnly') ? Math.PI : 0 }) })
     }
     if (!n.left) r.turn = null
     return
@@ -169,6 +182,8 @@ function round(r: Evening, s: State, c: Car): void {
 const LEAVES = 15.6
 function arrows(c: Car): void {
   const [x, , z] = c.at
-  if (c.air > 3 || c.v < 2 || c.v > LEAVES || x < DOWN.x1 - 2 || x > RAMP.x1 || Math.abs(z - RAMP.z) > RAMP.half || Math.cos(c.yaw) < 0.8) return
-  c.v += (LEAVES - c.v) * 0.1
+  // Tail first as well.
+  const way = Math.cos(c.yaw), fast = c.v * Math.sign(way)
+  if (c.air > 3 || fast < 2 || fast > LEAVES || x < DOWN.x1 - 2 || x > RAMP.x1 || Math.abs(z - RAMP.z) > RAMP.half || Math.abs(way) < 0.8) return
+  c.v += (LEAVES - fast) * 0.1 * Math.sign(way)
 }

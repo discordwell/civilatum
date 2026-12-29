@@ -1,15 +1,17 @@
+import { turned } from '../../../deadwatch/ending/mesh'
 import { bot as climbBot } from '../../../roll/bot'
 import { BUGS, WORKING } from '../../../roll/bugs'
 import { courseOf } from '../../../roll/course'
 import { startAt, step as climbStep } from '../../../roll/engine'
 import { free } from '../../../roll/menu'
 import { point } from '../../../roll/model'
+import { pennant } from '../../../roll/toys'
 import type { State as Climb } from '../../../roll/types'
 import { newWheel } from '../../ride/state'
 import { say } from '../../ride'
 import type { Actor, Input, State, V3 } from '../../types'
-import { stuck } from './ring'
-import { CLIMB, RAMP, RING } from './shape'
+import { notYet, stuck } from './ring'
+import { bear, bearing, CLIMB, RAMP, RING } from './shape'
 
 // The way into the climb of roll/ and out of it: a roll of sticky tape on the ramp. He rolls through it, his hats stay on it,
 // and in its hole the picture closes round his face and opens on the same face from the side. The climb runs here as it runs
@@ -24,7 +26,10 @@ const PACE = 3.5
 /** Ticks he holds S at the foot of the climb until he is out; and ticks after the button until the island opens. */
 const LEAVES = 24, LOOKS = 150
 /** Ticks between two hats that come back onto him. */
-const HATS = 9
+export const HATS = 9
+
+/** The beta's end. */
+export const FLAG: V3 = [-0.5, 40, 30.6]
 
 export type Way = 'in' | 'out' | 'top'
 export interface Gate {
@@ -41,8 +46,11 @@ export interface Gate {
   backs: number
   /** Moments of the climb that are told. */
   told: number
-  /** The beta: a sheet of paper is stretched over it. */
+  /** The beta: a sheet of paper is stretched over it; the tick at which he last rolled into it; and the one at which he got to the little
+   * flag, 0 before. */
   shut: boolean
+  drum: number
+  flag: number
   /** The tick at which he last stood on the top. */
   top: number | null
 }
@@ -62,7 +70,7 @@ export const climbKeys = (s: State): Input => {
   return c ? climbBot(c) : {}
 }
 
-const begin = (): Gate => ({ climb: null, iris: null, past: 0, hats: [], stuck: 0, back: null, backs: 0, told: 0, shut: false, top: null })
+const begin = (): Gate => ({ climb: null, iris: null, past: 0, hats: [], stuck: 0, back: null, backs: 0, told: 0, shut: false, drum: -1000, flag: 0, top: null })
 /** For a game whose climb is not there yet: `not yet`. To be called as it begins. */
 export const shut = (s: State): void => void (s.cast[GATE] = { ...begin(), shut: true })
 
@@ -142,6 +150,13 @@ export const gate: Actor<Gate> = {
     }
     returns(me, s)
     if (me.climb || s.ride.kind !== 'wheel') return
+    // Nobody belongs into the basket but through the gate: whoever has got in at its foot is set down beside it.
+    const [x, y, z] = s.ride.at
+    if (!s.held && !s.fall && y > 38 && y < 44.3 && Math.hypot(x, z) < 18.6) {
+      const b = bearing(x, z)
+      s.ride.at = bear(b, 25.5, y + 0.3)
+      s.ride.yaw = (b * Math.PI) / 180
+    }
     const [dx, dy, dz] = [s.ride.at[0] - RING.at[0], s.ride.at[1] - RING.at[1], s.ride.at[2] - RING.at[2]]
     const past = dx * ahead[0] + dz * ahead[2]
     const beside = Math.abs(dz * ahead[0] - dx * ahead[2])
@@ -151,7 +166,8 @@ export const gate: Actor<Gate> = {
     const through = was < 0 && past >= 0 && past < 3 && beside < RING.hole && dy > -1 && dy < 5
     const foot = RAMP.at(-1)!
     const there = Math.hypot(s.ride.at[0] - foot[0], s.ride.at[2] - foot[2]) < 2.5 && Math.abs(s.ride.at[1] - foot[1]) < 2
-    if (me.iris || me.shut || !(through || there)) return
+    if (me.shut) return closed(me, s, through)
+    if (me.iris || !(through || there)) return
     me.iris = { to: 'in', tick: s.tick }
     say(s, 'tape', 3, RING.at)
     if (s.hats.length) {
@@ -162,7 +178,26 @@ export const gate: Actor<Gate> = {
   },
   draw(me, sink, s) {
     stuck(sink, me, s)
+    if (!me.shut) return
+    notYet(sink, me, s)
+    const up = me.flag ? Math.min(1, (s.tick - me.flag) / 12) : 0
+    pennant(sink, turned(FLAG, -0.4), true, s.tick / 14, up * (1 + 0.12 * Math.sin(up * Math.PI)))
   },
+}
+
+/** The beta. Into the paper: a drum, and back he goes. The way ends at a little flag, beside the till roll. */
+function closed(me: Gate, s: State, through: boolean): void {
+  const r = s.ride
+  if (through) {
+    me.drum = s.tick
+    r.at = [r.at[0] - ahead[0] * 0.6, r.at[1], r.at[2] - ahead[2] * 0.6]
+    me.past -= 0.6
+    r.v = -Math.max(5, Math.abs(r.v) * 0.8)
+    say(s, 'drum', 4, r.at)
+  }
+  if (me.flag || Math.hypot(r.at[0] - FLAG[0], r.at[2] - FLAG[2]) > 3.4 || Math.abs(r.at[1] - FLAG[1]) > 3) return
+  me.flag = s.tick
+  say(s, 'flag', 5, FLAG)
 }
 
 /** His hats come back onto him, one after the other. */

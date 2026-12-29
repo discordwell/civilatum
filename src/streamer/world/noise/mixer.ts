@@ -4,12 +4,14 @@ import { hiss, pass, RATE } from './dsp'
 import type { Wave } from './dsp'
 
 // The desk all voices go through. A voice is one wave that is played, once or round and round. There are never more than
-// VOICES of them: when one more wants to be heard, the least of its own kind makes room, softly.
+// VOICES of them: when one more wants to be heard, the least of its own kind makes room, softly, or it stays out.
 
 export const VOICES = 24
 /** What plays, and how many of a kind at once. */
 const MOST = { ground: 6, knock: 8, mouth: 5, band: 12 } as const
 export type Kind = keyof typeof MOST
+/** How far ahead a voice may already be waiting for its moment. */
+const SOON = 0.3
 
 export interface How {
   kind?: Kind
@@ -98,22 +100,20 @@ export function mixer({ ctx, dest }: Out) {
 
   const now = (t: number, kind?: Kind) =>
     voices.filter((v) => v.until > t && v.from <= t + 0.001 && (!kind || v.kind === kind))
-  /** Is there room for one more? If not, it is made, or the newcomer is less than all the others and stays out. */
+  /** Whoever sounds at `t` or is about to, those who are just leaving too. */
+  const crowd = (t: number) => voices.filter((v) => v.until > t && v.from < t + SOON)
+  /** Is there room for one more? If not it is made for the next, and this one stays out, unless it is more than somebody else is. */
   const admit = (kind: Kind, weight: number, t: number): boolean => {
     voices = voices.filter((v) => v.until > Math.max(ctx.currentTime, t - 0.5))
     const least = (of: Sounding[]) => of.reduce((a, b) => (worth(b, t) < worth(a, t) ? b : a))
+    const all = crowd(t)
+    if (all.length >= VOICES - (weight >= 2 ? 3 : 7)) return false
     const own = now(t, kind)
-    if (own.length >= MOST[kind]) {
-      const out = least(own)
-      if (worth(out, t) > weight) return false
-      out.end(t, 0.006)
-    }
-    const everybody = now(t)
-    if (everybody.length >= VOICES - 1) {
-      const out = least(everybody)
-      if (worth(out, t) > weight) return false
-      out.end(t, 0.006)
-    }
+    if (own.length < MOST[kind]) return true
+    const out = least(own)
+    // Of two that begin at the same moment the first one stays.
+    if (out.until === Infinity || worth(out, t) > weight || out.from > t - 0.05) return false
+    out.end(t, 0.006)
     return true
   }
   /** One that has nearly rung out is easier to let go. */

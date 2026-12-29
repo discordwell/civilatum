@@ -52,7 +52,7 @@ export { cone, coneCrowd } from './cone'
 
 // talk opens mouth, point raises right hand, wave raises left, sleep shuts eyes. look yaw, lean right angle,
 // out -1..1 hangs out either side. sit=1 puts hips on the frame origin. Dog always sits. spin turns the propeller.
-// scream, getOut (-1 left to +1 right, from passenger frame), run to step cycles, carry raises hands to load.
+// tee=1 holds both arms straight out. scream, getOut (-1 left to +1 right, from passenger frame), run to step cycles, carry raises hands to load.
 // pointAt aims at a world point, map turns Mom's paper, swing swings Grandma's handbag. Omit to go without.
 export type { FamilyPose } from './doll'
 export { mom } from './mom'

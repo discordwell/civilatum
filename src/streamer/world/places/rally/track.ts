@@ -43,8 +43,8 @@ export const kickerAt = (s: number): number => KICKER.high * Math.max(0, Math.mi
 /** In cup 2 the one kicker they made stands on the other side: at `s` of the road, as if it stood here. */
 const turnedRound = (s: number): number => GAP.from - (s - GAP.to)
 
-/** Half the far side of the gap: it opens out, for whoever comes down crooked. */
-export const landingAt = (s: number): number => 6 + 2 * Math.min(1, (s - GAP.to) / 9) - 1.5 * Math.min(1, Math.max(0, (s - GAP.to - 18) / 6))
+/** Half the far side of the gap: wide, for whoever comes down crooked. */
+export const landingAt = (s: number): number => 7.9 - 1.4 * Math.min(1, Math.max(0, (s - GAP.to - 16) / 8))
 
 /** One crate of the walls. */
 const crate: Prop = {
@@ -105,8 +105,8 @@ export function buildTrack(site: Site, back: boolean): void {
 
   // Whoever comes too wide out of the first bend is led into the cone.
   const m = TUNNEL.mouth
-  tyreWall(site, 82, m - 3.2, (u) => -(u < 0.75 ? 11.5 : 11.5 - (u - 0.75) * 14.4))
-  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 3.6 * u)
+  tyreWall(site, 82, m - 3.2, (u) => -(u < 0.75 ? 11.5 : 11.5 - (u - 0.75) * 20))
+  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 5 * u)
   // By the sea.
   tyreWall(site, 266, 352, () => 11)
   tyreWall(site, 546, 604, (u) => -13 + u)

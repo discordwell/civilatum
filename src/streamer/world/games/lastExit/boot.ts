@@ -1,6 +1,6 @@
 // The boot, 6 cells wide and 4 high. The cheese has its lower left corner and stays there. What does not fit goes over the roof, so
 // the worse one packs, the higher the tower. Pure.
-import { PACKED, THINGS, type ThingId } from '../../places/exit/luggage'
+import { good } from './goods'
 
 export const WIDE = 6, HIGH = 4
 export interface Packed { id: string; x: number; y: number; turned: boolean; /** The tick it went in. */ tick: number }
@@ -14,7 +14,7 @@ export interface Boot {
 }
 /** Its cells, as it is held. */
 export const cellsOf = (id: string, turned: boolean): readonly [number, number] => {
-  const { cells: [w, h] } = THINGS[id as ThingId]
+  const { cells: [w, h] } = good(id)
   return turned ? [h, w] : [w, h]
 }
 const CHEESE = { x: 0, y: 0, w: 2, h: 2 }
@@ -46,8 +46,8 @@ function next(b: Boot, tick: number): void {
   b.hand = { id, x: at?.x ?? 2, y: at?.y ?? HIGH, turned: false, roof: !at, tick, no: -99 }
 }
 
-export function newBoot(tick: number, list: readonly string[] = PACKED): Boot {
-  const b: Boot = { left: [...list], packed: [], hand: null }
+export function newBoot(tick: number, list: readonly string[], packed: readonly (readonly [string, number, number, boolean])[] = []): Boot {
+  const b: Boot = { left: [...list], packed: packed.map(([id, x, y, turned]) => ({ id, x, y, turned, tick: -999 })), hand: null }
   next(b, tick)
   return b
 }

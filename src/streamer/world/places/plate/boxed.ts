@@ -22,7 +22,7 @@ export const goesOff = (x: number, z: number): Actor<{ blast: Blast | null; tick
     const hit = s.loose.find((l) => l.quiet === 0 && !l.held && w.loose[l.i].kind.id.startsWith('box ') && Math.hypot(l.at[0] - r.at[0], l.at[2] - r.at[2]) < 3.5
       && Math.hypot(l.at[0] - w.loose[l.i].at[0], l.at[2] - w.loose[l.i].at[2]) < 1)
     if (!hit) return
-    const blast = blastOf(w, s, r.v < 0 ? { at: r.at, yaw: r.yaw + Math.PI, v: -r.v } : r, hit.i)
+    const blast = blastOf(w, s, r.at, r.v < 0 ? r.yaw + Math.PI : r.yaw, Math.abs(r.v), hit.i)
     if (blast.who.length < 4) return
     me.blast = blast
     me.tick = s.tick

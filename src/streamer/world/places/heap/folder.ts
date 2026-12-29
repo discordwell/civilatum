@@ -37,18 +37,18 @@ export function folder(site: Site): void {
       const n1 = out[0] > 0 ? out : mul(out, -1)
       for (const [way, c] of [[n1, i % 2 ? yellow : inside], [mul(n1, -1), inside]] as const) {
         s.room(3)
-        for (const v of [o, p, q]) s.corner(v[0], v[1], v[2], way[0], way[1], way[2], c, 0)
+        for (const v of [o, p, q]) s.corner(v[0] + way[0] * 0.03, v[1] + way[1] * 0.03, v[2] + way[2] * 0.03, way[0], way[1], way[2], c, 0)
       }
     }
   }, { solid: true, floor: 'card', seen: 900 })
   // Sheets that look out over its edge.
   site.draw((s) => {
     for (const [u, tilt, high, back] of [[8, 0.09, 3.4, 1], [21, -0.05, 2.3, 1.7], [30, 0.12, 4.1, 2.5]] as const) {
-      const c = on(u, TALL - 6 + high, -back)
+      const c = on(u, TALL - 3.2 + high, -back)
       const [x, y]: V3[] = [add(mul(front.x, Math.cos(tilt)), front.y, Math.sin(tilt)), add(mul(front.y, Math.cos(tilt)), front.x, -Math.sin(tilt))]
       const f: Frame = { o: c, x, y, z: front.z }
-      box(s, f, [6.5, 6, 0.06], white)
-      for (let i = 0; i < 4; i++) box(s, { ...f, o: add(add(c, y, 5 - i * 1.1), front.z, 0.08) }, [5.2 - (i % 3) * 0.9, 0.16, 0.02], hex(0x9ab0c9))
+      box(s, f, [6.5, 3.2, 0.06], white)
+      for (let i = 0; i < 4; i++) box(s, { ...f, o: add(add(c, y, 2.4 - i * 1.1), front.z, 0.08) }, [5.2 - (i % 3) * 0.9, 0.16, 0.02], hex(0x9ab0c9))
     }
   }, { seen: 700 })
   site.draw((s) => {

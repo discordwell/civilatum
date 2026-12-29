@@ -1,7 +1,7 @@
 // The tower as one sees it: each thing on the one below, all of them bent like a reed, the straps, and what has come loose.
-import { along, atIn, hex, stamp, tube, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { along, atIn, hex, tube, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, metal, red, wheat } from '../../../roll/props/kit'
-import { thing, THINGS, type ThingId } from '../../places/exit/luggage'
+import { good, setDown } from './goods'
 import { TOWER, type Tower } from './tower'
 
 const deg = Math.PI / 180
@@ -9,7 +9,7 @@ const strap = hex(0xf2c14e)
 /** None of it stands quite straight: a little to one side, a little turned. */
 const crooked = (i: number, id: string) => ({ x: Math.sin(i * 7.3 + id.length) * 0.16, z: Math.cos(i * 5.1 + id.length) * 0.14, yaw: Math.sin(i * 3.7) * 0.16 - (LONG.has(id) ? 0 : Math.PI / 2) })
 /** These lie along the car. All others show whoever drives behind them their better side. */
-const LONG = new Set(['mattress', 'tent'])
+const LONG = new Set(['mattress', 'tent', 'piano'])
 
 /** How each thing of the tower lies, from the bottom to the top. */
 export function stood(t: Tower, roof: Frame): Frame[] {
@@ -41,7 +41,7 @@ export function stack(s: Sink, t: Tower, roof: Frame, tick: number, up: { tick: 
     // The newest comes down onto the others, and gives.
     const fell = up && id === up.id && i >= t.up.length - 2 ? (tick - up.tick) / 60 : 9
     const f = fell < 0.5 ? at(g, [0, fell < 0.14 ? 1.1 * (1 - (fell / 0.14) ** 2) : 0.06 * Math.sin((fell - 0.14) * 30) * Math.exp(-(fell - 0.14) * 9), 0]) : g
-    stamp(s, thing(id as ThingId, id === 'lamp' ? 1 : undefined), f)
+    setDown(s, id, f)
   })
   straps(s, t, roof, all, tick)
 }
@@ -49,7 +49,7 @@ export function stack(s: Sink, t: Tower, roof: Frame, tick: number, up: { tick: 
 /** Two straps over the lowest things. They let go when it goes over, and flap. */
 function straps(s: Sink, t: Tower, roof: Frame, all: Frame[], tick: number) {
   if (!all.length) return
-  const top = Math.min(all.length - 1, 1), over = all[top]!, high = t.up[top]!.tall, half = THINGS[t.up[top]!.id as ThingId].size[2] / 2 + 0.1
+  const top = Math.min(all.length - 1, 1), over = all[top]!, high = t.up[top]!.tall, half = good(t.up[top]!.id).size[2] / 2 + 0.1
   const loose = Math.max(0, Math.min(1, (Math.abs(t.lean) - TOWER.slips + 5) / 7))
   for (const x of [-0.55, 0.5]) {
     const c = x < 0 ? strap : red

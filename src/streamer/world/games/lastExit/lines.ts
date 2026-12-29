@@ -10,7 +10,7 @@ const kid = (text: string, after?: number): Line => ({ who: 'kid', text, after }
 const gran = (text: string, after?: number): Line => ({ who: 'grandma', text, after })
 const all = (text: string): Line => ({ who: 'all', text })
 const radio = (text: string): Line => ({ who: 'radio', text })
-const dog = (text: string): Line => ({ who: 'dog', text })
+const dog = (text: string, after?: number): Line => ({ who: 'dog', text, after })
 
 export const SCENES = {
   // ---- the drive of the house
@@ -34,8 +34,13 @@ export const SCENES = {
   'hendersons.wave': [[mom('Wave.', 0.1)], [gran('They look well.', 0.2)], [kid('They waved back.', 0.2)]],
   'hendersons.gone': [[kid('It ate the Hendersons.', 0.3), mom('They did say they were stopping.', 0.4)], [gran('Early to bed, the Hendersons.', 0.3)], [mom('Again.', 0.4)]],
   need: [[kid('I need to go.'), mom('Now?', 0.2), kid('NOW.', 0.1)]],
+  'need.dog': [[kid('The dog needs to go.'), dog('Wuff.', 0.2)]],
+  'need.storm': [[mom('Why is it hopping?'), gran('It needs to go.', 0.4)]],
+  again: [[kid('I need to go again.', 0)], [kid('Again.', 0)], [kid('It was only half.', 0)], [mom('Again?', 0), kid('Again.', 0.1)], [kid('This is the last time.', 0)], [kid('No it was not.', 0)]],
   hears: [[kid('I CAN HEAR YOU.', 0)], [kid('I SAID I CAN HEAR YOU.', 0)], [kid('...', 0)]],
   back: [[kid('There was no paper.', 0.5)], [kid('It says out of order. It works.', 0.5)]],
+  'back.dog': [[dog('Wuff.', 0.5)]],
+  'back.storm': [[kid('It did not wash its hands.', 0.5)]],
   scenic: [[mom("It's the scenic route.")]],
   wire: [[kid('It eats the phone line.'), gran("It's hungry, the poor thing.", 0.4)]],
   pole: [[kid('That one is glowing.', 0)], [mom('Not under the pole.', 0)], [gran('Lights! How nice.', 0)]],
@@ -83,6 +88,13 @@ export const SCENES = {
   ],
   // ---- there
   it: [[kid('Is this it?', 0.05), mom('This is it.', 0.6), gran("It's lovely.", 0.8)]],
+  // ---- what is broken
+  horn: [[all('WE HEAR YOU, DEAR.')]],
+  yeet: [[mom('Everything is fine.', 0.6)]],
+  spat: [[kid('We were in it.', 0.4)], [gran('It is bigger inside.', 0.4)], [mom('That is enough now.', 0.3)]],
+  'gran.off': [[kid("Where's Grandma?", 0.5), mom('On the roof, dear.', 0.4)]],
+  'fog.left': [[mom('Left in three. Two.', 0)], [mom('And left again.', 0)], [mom('Left. The other one.', 0)], [mom('Gently left.', 0)]],
+  'fog.right': [[mom('Right in three. Two.', 0)], [mom('Right again.', 0)], [mom('Now right.', 0)], [mom('A little right.', 0)]],
   // ---- the other rounds
   piano: [[gran('It plays better on the left.')], [mom('Who is playing?'), gran('The road, dear.', 0.4)]],
   night: [[kid('I can only see lamp.')], [mom('Follow the lamp.')]],
@@ -95,4 +107,4 @@ export const SCENES = {
 } as const satisfies Record<string, readonly Scene[]>
 export type Cause = keyof typeof SCENES
 /** These cut in; whoever was talking says the rest later. */
-export const URGENT: ReadonlySet<string> = new Set(['tip.right', 'tip.left', 'handbag', 'bites', 'jump', 'pole', 'hears', 'leave', 'sneeze', 'bonk', 'heave'])
+export const URGENT: ReadonlySet<string> = new Set(['again', 'fog.left', 'fog.right', 'tip.right', 'tip.left', 'handbag', 'bites', 'jump', 'pole', 'hears', 'leave', 'sneeze', 'bonk', 'heave'])

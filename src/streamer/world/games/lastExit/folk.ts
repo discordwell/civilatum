@@ -1,11 +1,10 @@
 // Who sits in the car and what they do with their arms. Dad is a small brown mouse in glasses. Nobody ever says a word about it.
-import { create as climb } from '../../../roll/engine'
-import { at, gold, ink, lathe, line, sides, tau } from '../../../roll/props/kit'
-import { figure, headOf } from '../../../roll/mouse'
+import { at } from '../../../roll/props/kit'
 import { pair, standing, type Pose } from '../../../roll/pose'
-import { atIn, mul, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { mul, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { dog, grandma, kid, mom } from '../../cast'
-import type { Car } from '../../types'
+import { mouse } from '../../hero/mouse'
+import type { Car, State } from '../../types'
 import { SEATS } from './wagon'
 
 export type Who = 'mom' | 'kid' | 'grandma' | 'dog'
@@ -25,15 +24,16 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * u
  * One of the four in the car. `hang` from -1 to 1: they hang out of the windows on that side with their arms out, to catch it.
  * `bend`: how hard the bend throws them to the right.
  */
-export function rider(s: Sink, body: Frame, who: Who, m: Mood, hang: number, bend: number, tick: number) {
+export function rider(s: Sink, body: Frame, who: Who, m: Mood, hang: number, bend: number, tick: number, instead?: (f: Frame) => void, seat?: V3) {
   const u = Math.min(1, Math.abs(hang) * 1.15), side = hang < 0 ? 0 : 1
-  const [a, b] = [SEATS[who], WINDOWS[who][side]]
+  const [a, b] = [seat ?? SEATS[who], WINDOWS[who][side]]
   // They climb over each other: up first, then out.
   const arch = Math.sin(Math.PI * u) * (who === 'mom' && side ? 0.5 : 0.18)
   const o: V3 = [mix(a[0], b[0], u), mix(a[1], b[1], u) + arch, mix(a[2], b[2], u)]
   const shake = u * Math.sin(tick * 0.55 + a[0] * 5) * 0.12
   const small = who === 'dog' ? 0.92 : who === 'kid' ? 0.95 : 1
-  const g = at(body, o, 0, 0, 0)
+  const g = at(body, o)
+  if (instead) return instead(at(g, [0, 0, 0], 0, bend * 0.3 * (1 - u) + (side ? 1 : -1) * u * 0.6 + shake))
   const f: Frame = { o: g.o, x: mul(g.x, small), y: mul(g.y, small), z: mul(g.z, small) }
   const out = (side ? 1 : -1) * u
   FOLK[who](s, f, {
@@ -49,14 +49,13 @@ export function furious(s: Sink, body: Frame, up: number, swing: number) {
   grandma(s, f, { sit: 1, scream: up, swing, wave: 0.3 + 0.5 * (1 - swing), look: 0.05 })
 }
 
-const nobody = climb()
 /** How Dad sits at his wheel. */
 export interface Dad { /** Looks back at you, 0 to 1. */ back: number; scared: number; /** Up at the mirror. */ up: number; shut: number }
 /** He sits on the books and holds a wheel that is as big as he is. `seat` is the top book. */
-export function dad(s: Sink, seat: Frame, c: Car, bend: number, d: Dad, tick: number) {
-  nobody.tick = tick
-  const k = 0.82, bump = Math.min(0.3, Math.abs(c.wheels[0]!.press - c.wheels[2]!.press) * 0.6)
-  const f: Frame = { o: atIn(seat, [-0.05, bump, 0]), x: mul(seat.x, k), y: mul(seat.y, k), z: mul(seat.z, k) }
+export function dad(s: Sink, seat: Frame, st: State, bend: number, d: Dad) {
+  const c = st.ride as Car
+  const bump = Math.min(0.3, Math.abs(c.wheels[0]!.press - c.wheels[2]!.press) * 0.6)
+  const f = at(seat, [-0.05, bump, 0])
   const wheel = c.steer
   const p: Pose = { ...standing(), up: 0.42 + bump * 0.5, yaw: -0.02, hips: 0, turn: d.back * -2.5, nod: 0.12 * d.up + 0.05, cock: bend * 0.2,
     side: 0, roll: -0.12, hands: pair(0.66, 0.2, 0.3), arms: 0.8, feet: pair(0.5, 0.1, 0.2), toes: [0.5, 0.5],
@@ -67,15 +66,5 @@ export function dad(s: Sink, seat: Frame, c: Car, bend: number, d: Dad, tick: nu
     p.hands[i] = [0.72, 0.18 + Math.cos(a) * 0.3, Math.sin(a) * 0.36]
   }
   p.side = -bend * 0.22
-  figure(s, f, p, nobody)
-  glasses(s, headOf(f, p))
-}
-/** Dad's glasses. */
-export function glasses(s: Sink, head: Frame) {
-  for (const k of sides) {
-    const rim = at(head, [0.62, 0.03, k * 0.3], -k * 0.45, 0, -tau / 4)
-    lathe(s, rim, [[-0.03, 0.2], [0.03, 0.2], [0.03, 0.155], [-0.03, 0.155]], ink, 14, 0, 'loop')
-    line(s, head, [0.6, 0.06, k * 0.46], [0.12, 0.1, k * 0.66], 0.022, ink, 5)
-  }
-  line(s, head, [0.7, 0.05, -0.12], [0.7, 0.05, 0.12], 0.025, gold, 5)
+  mouse(s, st, f, p, 1)
 }

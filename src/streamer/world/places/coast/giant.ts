@@ -1,5 +1,7 @@
-import { add, atIn, dot, hex, sub, turned, within, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, dot, hex, sub, turned, within, Sink, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { mix, rise } from '../../land/noise'
+import { hatOf } from '../../hero/hats'
+import { sticker, type FindHow } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Rail, type State, type Wheel } from '../../types'
 import { clack, flockOf } from './flock'
@@ -90,8 +92,6 @@ function poseOf(me: Giant): Pose {
 const turnOf = (me: Giant): number => (me.mode === 'idle' ? (me.turn + (me.tick - me.since) / 60 / ROUND * TAU) % TAU
   : me.mode === 'hush' || me.mode === 'bend' ? short(me.turn) * (1 - rise(0, me.mode === 'hush' ? 0.35 : 0.01, secs(me))) : 0)
 const short = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
-
-const toppledBy = (me: Giant): number => (me.mode === 'topple' || me.mode === 'floats' || me.mode === 'getsup' ? toppled(me) : 0)
 
 interface Set { points: V3[]; head: Frame; jaw: Frame }
 function setOf(me: Giant): Set {
@@ -211,16 +211,7 @@ export const giant: Actor<Giant> = {
     me.horn = s.tick
     say(s, 'shiphorn', 4, atIn(G, [9, 26, 0]))
   },
-  // Its crown first: that is where the hat sits.
-  body: (me) => {
-    const { head } = setOf(me)
-    const crown = atIn(head, [2.4, 4.0, 0])
-    // Lying in the sea it has lost it: the hat swims beside it.
-    const off = rise(1, 1.55, toppledBy(me))
-    const o: V3 = off ? [mix(crown[0], ROCK.x + 9, off), mix(crown[1], 0.4, off), mix(crown[2], ROCK.z - 21, off)] : crown
-    return [{ shape: 'ball', f: { ...head, o }, half: [0.3, 0.3, 0.3], floor: 'rubber' },
-      { shape: 'post', f: { ...G, o: atIn(G, [0, 6, 0]) }, half: [LEGS + 0.1, 6, LEGS + 0.1], floor: 'rubber' }]
-  },
+  body: () => [{ shape: 'post', f: { ...G, o: atIn(G, [0, 6, 0]) }, half: [LEGS + 0.1, 6, LEGS + 0.1], floor: 'rubber' }],
   copies(me) {
     const { head, jaw } = setOf(me)
     const horn = me.tick - me.horn < 100 && me.horn ? Math.sin(((me.tick - me.horn) / 100) * Math.PI) ** 0.4 * 0.5 : 0
@@ -242,6 +233,23 @@ export const giant: Actor<Giant> = {
     if (me.night) for (const e of EYES) beam(sink, within(head, e))
   },
 }
+const own = new Sink()
+/** The sombrero. It was made for this head; he gets it when he has landed on the nose. */
+export const SOMBRERO: FindHow = {
+  on: GIANT, at: [0, 900, 0], large: 4,
+  given(s) {
+    const me = s.cast[GIANT] as Giant | undefined
+    return me?.mode === 'top' && secs(me, s.tick) > 0.3 ? atIn(setOf(me).head, [2.4, 4.4, 0]) : null
+  },
+  draws(sink, s, shot) {
+    const me = s.cast[GIANT] as Giant | undefined
+    if (!me) return
+    if (!own.n) hatOf('sombrero').draw(own)
+    const f = within(setOf(me).head, turned([2.25, 3.05, 0], 0, 0, 0.1))
+    sticker(sink, own, f, 4, shot, Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2]))
+  },
+}
+
 const LAMP = hex(0xffe98a)
 function beam(s: Sink, f: Frame): void {
   const [near, far, long, n] = [EYE * 0.8, 6.5, 95, 9]

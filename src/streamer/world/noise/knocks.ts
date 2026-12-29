@@ -1,6 +1,7 @@
 import { rng } from '../../../ui/audio/synth'
 import { add, drive, ends, env, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
+import { kept } from './shelf'
 
 // What things say when they are hit. Each is a list of what it rings at, and a way of falling about afterwards. A thing is
 // never hit twice in the same spot: every take of it is struck a little elsewhere, and the harder, the shorter the push.
@@ -210,17 +211,11 @@ const LOUD: Partial<Record<Thing, number>> = {
 
 /** So many takes of each, so that no two are ever the same one after another. */
 export const TAKES = 5
-const made = new Map<string, Wave>()
 export function knock(thing: Thing, hard: number, take: number): Wave {
   const h = hard < 0.33 ? 0.12 : hard < 0.68 ? 0.5 : 1
   const n = ((take % TAKES) + TAKES) % TAKES
-  const key = `${thing}${h}${n}`
-  let w = made.get(key)
-  if (!w) {
-    w = THINGS[thing](rng(THING_IDS.indexOf(thing) * 1009 + n * 31 + Math.round(h * 100)), h)
-    made.set(key, (w = ends(trimmed(level(w, (LOUD[thing] ?? -29) - 13 * (1 - h), 0.5)), 0.0005)))
-  }
-  return w
+  return kept(`thing.${thing}.${h}.${n}`, () =>
+    ends(trimmed(level(THINGS[thing](rng(THING_IDS.indexOf(thing) * 1009 + n * 31 + Math.round(h * 100)), h), (LOUD[thing] ?? -29) - 13 * (1 - h), 0.5)), 0.0005))
 }
 /** What a thing on the map is called, and what it sounds like. Whoever sets something down may use any of these words. */
 const WORDS: Record<string, Thing> = {
