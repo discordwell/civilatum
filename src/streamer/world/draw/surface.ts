@@ -78,6 +78,16 @@ vec3 hazy(vec3 c, float far, vec3 way, float y){
   c=mix(c,mix(vec3(grey),c,.6)*.75+.25*air,f*.7);
   return mix(c,air,f*.9);
 }
+/** Metres to the line behind which the world is being eaten: less than nothing is a plan, and much less is gone, square by square. */
+float eatenHere(vec3 p){
+  if(eaten.z<.5) return 99.;
+  vec3 c=floor(p/1.4);
+  float h=fract(sin(dot(mod(c,97.),vec3(12.989,78.233,37.719)))*43758.5453), d=(p.x-eaten.x)*eaten.y;
+#ifdef FRAGMENT
+  if(d+11.+17.*h<0.) discard;
+#endif
+  return d+(blots(p.zx/14.).g-.5)*6.;
+}
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
 float finished(vec3 p, vec4 spot){
   if(spot.w>=1.) return 99.;
@@ -91,6 +101,17 @@ float squares(vec2 p){
   return smoothstep(-.03,.03,s.x*s.y);
 }
 #ifdef FRAGMENT
+/** Whether this corner of the screen is left open, so that one sees him behind it. */
+bool open(vec3 p){
+  if(heart.w<.5) return false;
+  vec3 a=heart.xyz-eye, q=p-eye;
+  float l=max(length(a),.01), t=dot(q,a)/l;
+  if(t<.2||t>l-1.1) return false;
+  float wide=mix(.7,2.1,t/l), k=1.-smoothstep(wide*.55,wide,length(q-a*(t/l)));
+  ivec2 b=ivec2(gl_FragCoord.xy)>>int(sizes.z<.0012);
+  int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
+  return k*.84>(float(m)+.5)/16.;
+}
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
   vec2 d=abs(fract(p-.5)-.5);
@@ -135,7 +156,7 @@ void main(){
   S=stuff;
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
-  for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && length(p.xz-spots[i].xy)<spots[i].z*.8) D=spots[i];
+  for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(p.xz-spots[i].xy)<spots[i].z*.8) D=spots[i];
   Q=p; M=n;
 #else
   S=floor(tint.a*255.+.5);
@@ -220,6 +241,7 @@ ${AIR}
 in vec3 P,N,C,Q,M;
 flat in float S,W;
 flat in vec4 D;
+uniform float airy; // one goes through it: it must not hide him
 uniform mat4 held; // turns what he rides back to where its pattern was drawn
 out vec4 color;
 ${COMMON}
@@ -237,7 +259,10 @@ void main(){
   if(dot(n,way)>0. && K==CLOTH) n=-n;
 #endif
   vec3 c=K==CHEESE?cheddar(C.xy):C;
-  float ahead=finished(P,D);
+#ifndef HERO
+  if((airy>.5||K==LEAVES||K==CLOTH)&&open(P)) discard;
+#endif
+  float ahead=min(finished(P,D),eatenHere(P));
 #if AS_GREY
   ahead=-99.;
 #endif

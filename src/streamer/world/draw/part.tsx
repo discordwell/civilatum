@@ -44,13 +44,11 @@ export default function DrawPart() {
       if (node.height !== h) node.height = h
       me.dirty = false
       const { set } = me
-      const at = set.light ?? 'trash'
-      const w2 = world.map.weather === LIGHTS[at] ? world : Object.assign(world, { map: { ...world.map, weather: LIGHTS[at] } })
-      const s = ride(w2, Math.floor(me.tick), set.speed)
+      const s = ride(world, Math.floor(me.tick), set.speed)
       live.clear()
-      const hero = alive(live, w2, s)
-      const eye: Eye = set.from && set.to ? { at: set.from, aim: set.to, up: [0, 1, 0], wide: set.wide } : { ...follow(s, w2, set.round, set.back, set.up), wide: set.wide }
-      paint.draw(w2, s, eye, live, hero, { style: set.style, finish: set.finish < 1 ? { [PLACES[set.place]!.id]: set.finish } : undefined })
+      const hero = alive(live, world, s)
+      const eye: Eye = set.from && set.to ? { at: set.from, aim: set.to, up: [0, 1, 0], wide: set.wide } : { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
+      paint.draw(world, s, eye, live, hero, { style: set.style, weather: LIGHTS[set.light ?? set.style], finish: set.finish < 1 ? { [PLACES[set.place]!.id]: set.finish } : undefined })
       ms += (paint.cost.ms - ms) * 0.1
       gap += ((last ? time - last : 16) - gap) * 0.05
       last = time
@@ -58,7 +56,23 @@ export default function DrawPart() {
     }
     id = requestAnimationFrame(frame)
     Object.assign(window, { painting: {
-      set: change, tick: (t: number) => { now.current.tick = t; now.current.dirty = true }, cost: () => ({ ...paint.cost }), canvas: node,
+      set: change,
+      /** Milliseconds a picture takes, the graphics card's share too: many in a row, and then it has to answer. */
+      time(n = 60) {
+        const s = ride(world, Math.floor(now.current.tick), now.current.set.speed)
+        live.clear()
+        const hero = alive(live, world, s), { set } = now.current
+        const eye = { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
+        const gl = node.getContext('webgl2')!, dot = new Uint8Array(4)
+        const run = (k: number) => {
+          const from = performance.now()
+          for (let i = 0; i < k; i++) paint.draw(world, { ...s, tick: s.tick + i }, eye, live, hero, { style: set.style, weather: LIGHTS[set.light ?? set.style] })
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+          return (performance.now() - from) / k
+        }
+        run(5)
+        return { ms: +run(n).toFixed(2), ours: +paint.cost.ms.toFixed(2), triangles: paint.cost.triangles, w: node.width, h: node.height }
+      }, tick: (t: number) => { now.current.tick = t; now.current.dirty = true }, cost: () => ({ ...paint.cost }), canvas: node,
     } })
     return () => {
       cancelAnimationFrame(id)
@@ -71,7 +85,7 @@ export default function DrawPart() {
     <canvas ref={canvas} style={size} aria-label="The painter's sample" />
     <aside>
       <div>{STYLES.map((s) => <button key={s} aria-pressed={set.style === s} onClick={() => change({ style: s })}>{s}</button>)}</div>
-      <div>Light {STYLES.map((s) => <button key={s} aria-pressed={(set.light ?? 'trash') === s} onClick={() => change({ light: s, style: 'trash' })}>{s}</button>)}</div>
+      <div>Light {STYLES.map((s) => <button key={s} aria-pressed={set.light === s} onClick={() => change({ light: set.light === s ? null : s })}>{s}</button>)}</div>
       <div>
         <button aria-pressed={going} onClick={() => setGoing(!going)}>{going ? 'Stop' : 'Drive'}</button>
         <label>Finish of <select value={set.place} onChange={(e) => change({ place: +e.target.value })}>{PLACES.map((p, i) => <option key={p.id} value={i}>{p.id}</option>)}</select>

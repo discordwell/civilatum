@@ -49,10 +49,11 @@ vec3 heaven(vec3 d, float px){
   float round_=atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))+TAU, flat_=max(length(d.xz),.05);
   vec2 p=vec2(round_,d.y/flat_);
   float up=max(d.y,0.);
-  float sunRound=atan(key.z,key.x+step(abs(key.x)+abs(key.z),1e-4))+TAU;
+  vec3 disc_=discNight.xyz;
+  float sunRound=atan(disc_.z,disc_.x+step(abs(disc_.x)+abs(disc_.z),1e-4))+TAU, night=discNight.w;
   float turn=mod(sunRound-round_+TAU*.5,TAU)-TAU*.5;
   vec2 sunward=vec2(clamp(turn*1.6,-1.,1.)*.8,.75);
-  float near_=length(d-key), facing=max(dot(d,key),0.);
+  float near_=length(d-disc_), facing=max(dot(d,disc_),0.);
   float drift=time*.0016;
   px*=1.2;
 #if AS_GREY
@@ -71,7 +72,7 @@ vec3 heaven(vec3 d, float px){
   kraft=mix(kraft,vec3(.98,.97,.94),pen*step(k.x,-.012)*.92);
   c=mix(c,kraft,1.-smoothstep(-px,px,k.x));
   c=mix(c,vec3(.2,.16,.2),(1.-smoothstep(px,px*2.,abs(k.x)))*.85);
-  float disc=length(vec2(turn,p.y-key.y/max(length(key.xz),.05)*.55));
+  float disc=length(vec2(turn,p.y-disc_.y/max(length(disc_.xz),.05)*.55));
   c=mix(c,vec3(1.,.77,.2)*(.9+.1*pen),1.-smoothstep(.07-px,.07+px,disc));
   c=mix(c,vec3(.2,.16,.2),(1.-smoothstep(px,px*2.,abs(disc-.07)))*.85);
   return c;
@@ -119,13 +120,21 @@ vec3 heaven(vec3 d, float px){
   float ball=1.-smoothstep(disc-soft,disc+soft,near_);
 #if AS_SUNSET
   // The nearer to the sea, the more stripes are missing.
-  float s=(key.y-d.y)/disc;
+  float s=(disc_.y-d.y)/disc;
   float gap=smoothstep(.0,.06,abs(fract(s*3.2)-.5)-(.5-.17*clamp(s+.25,0.,1.)*1.6));
   ball*=1.-gap*step(-.15,s);
   c=mix(c,mix(vec3(1.,.42,.36),vec3(1.,.93,.55),clamp(.5-s*.5,0.,1.)),ball);
 #else
   c=mix(c,vec3(1.,.985,.86),ball);
 #endif
+  if(night>0.){
+    // Stars, each in its own square of the sky.
+    vec2 q=vec2(round_*9.,p.y*9.), cell=floor(q), f=fract(q)-.5;
+    float h=hash(cell.x*7.3+cell.y*131.7), r=.02+.035*fract(h*17.);
+    f-=vec2(fract(h*31.),fract(h*57.))*.7-.35;
+    float star=1.-smoothstep(r,r+px*11.,abs(f.x)+abs(f.y));
+    c=mix(c,vec3(1.,.97,.85),star*step(.45,h)*night*(.6+.4*sin(time*2.+h*40.)));
+  }
   float part=.2+topClouds.w*.8;
   vec3 bright=mix(vec3(1.,.995,.96),glow*vec3(.98,.9,.86),.3), dim=mix(mix(low,top,.3),shade,.35);
 #if AS_SUNSET

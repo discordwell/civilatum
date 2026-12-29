@@ -6,6 +6,7 @@
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from './land/build'
+import { LIGHTS } from './draw'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
 import { create, eyeOf, step } from './ride'
@@ -212,7 +213,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
 
   return <>
     <div className="world-stage" style={{ width: w, height: h }}>
-      <WorldView world={world} frame={frame} eye={eye} look={{ ...look, ...game?.look?.(run.current.game, run.current, world), face }} still={still} lever={lever}
+      <WorldView world={world} frame={frame} eye={eye} look={{ ...look, weather: game || look.style === 'trash' ? undefined : LIGHTS[look.style!], ...game?.look?.(run.current.game, run.current, world), face }} still={still} lever={lever}
         more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}>
         {(s, shot) => <>
           {game?.Over && seen.current === 'behind' && <game.Over r={s.game} s={s} w={world} shot={shot} press={(k) => game.key?.(s.game, k, s, world)} />}
