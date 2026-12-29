@@ -80,7 +80,7 @@ export function flat(p: Pressed, s: State, w: World, o: V3, go: V3, far: number,
     say(s, 'flat', 4, r.at)
     Object.assign(r, { v: 0, side: 0, vy: 0, lean: 0, leanV: 0, crouch: 0, air: 0, wait: null, trouble: 0, danger: 0 })
   }
-  s.act = { kind: 'flat', tick: p.tick, what: String(FLAT) }
+  s.act = { kind: 'sticker', tick: p.tick, what: String(FLAT) }
   r.yaw = p.yaw
   if (age <= STUCK && far < 2 * Math.PI * BALL + 0.4) {
     // On its skin: down its front, under it, up its back, and round to the front again.

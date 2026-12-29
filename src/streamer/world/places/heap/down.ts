@@ -314,7 +314,7 @@ function lenses(receipt: Line): Lens[] {
     { ...all, id: 'heap.home', idle: 1.2, blend: 1.4, eye(s): Eye | null {
       const me = downOf(s)
       const p = his(s)
-      if (!me?.home || s.tick - me.home > 1200 || s.fall || Math.hypot(p[0] - 26, p[2] - 204) > 60) return null
+      if (!me?.home || s.tick - me.home > 1200 || s.fall || Math.hypot(p[0] - 26, p[2] - 204) > 90) return null
       const u = [-p[0], 0, -p[2]]
       const l = Math.hypot(u[0]!, u[2]!)
       const [ux, uz] = [u[0]! / l, u[2]! / l]
