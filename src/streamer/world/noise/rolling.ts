@@ -9,7 +9,6 @@ interface Bed {
   floor: Floor
   voice: Held
   open: BiquadFilterNode
-  gain: number
   /** When it was last rolled on. */
   used: number
 }
@@ -19,10 +18,9 @@ export function rolling(mx: Mixer, soft = 20000) {
   const beds: Bed[] = []
   const lay = (floor: Floor, t: number): Bed => {
     const f = FLOORS[floor]
-    const { w, gain } = stripOf(floor)
     const { ctx } = mx
     const open = ctx.createBiquadFilter()
-    const voice = mx.hold(w, t, 'ground', (src) => {
+    const voice = mx.hold(stripOf(floor), t, 'ground', (src) => {
       const sum = ctx.createGain()
       const bare = ctx.createGain()
       bare.gain.value = f.bare
@@ -38,7 +36,7 @@ export function rolling(mx: Mixer, soft = 20000) {
       }
       return sum
     })
-    return { floor, voice, open, gain, used: t }
+    return { floor, voice, open, used: t }
   }
   return {
     /** `v` m/s over the ground, `press` how hard: 0 in the air, 1 as he sits there, more when he leans on its edge. */
@@ -50,7 +48,7 @@ export function rolling(mx: Mixer, soft = 20000) {
         const here = b === bed
         if (here) b.used = t
         // Louder with the speed, and he is never loud when he creeps.
-        const k = here ? press * clamp(speed / PACE, 0, 2.2) ** 0.8 * b.gain : 0
+        const k = here ? press * clamp(speed / PACE, 0, 2.2) ** 0.8 : 0
         b.voice.gain(k, t, press ? 0.035 : 0.012)
         if (speed > 0.05) b.voice.rate.setTargetAtTime(clamp(speed / PACE, 0.05, 5), t, 0.03)
         b.open.frequency.setTargetAtTime(Math.min(soft, opened(FLOORS[b.floor], speed)), t, 0.05)

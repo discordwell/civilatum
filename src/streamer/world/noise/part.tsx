@@ -187,7 +187,7 @@ export default function NoisePart() {
         <canvas ref={canvas} aria-hidden />
         <div className="wn-now">
           <h2>{plays === 'self' ? 'You drive' : `${now + 1}. ${chapter.title}`}</h2>
-          <p aria-live="polite">{plays === 'self' ? 'W and S, A and D, Space flies, E squeaks. Esc stops.' : plays ? tells : chapter.ask}</p>
+          <p aria-live="polite">{plays === 'self' ? 'W and S, A and D, Space flies, E squeaks. Esc stops.' : plays ? tells : ''}</p>
         </div>
       </section>
 

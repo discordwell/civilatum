@@ -5,6 +5,7 @@ import { AIR, MOST_PLACES } from './light'
 import { HATCH, TILES } from './marks'
 import { FINER, FLOORS, SOIL } from './paintwork'
 import { CARDBOARD, COMMON } from './surface'
+import { WIND } from './wind'
 
 export const LAND_VERTEX = `
 ${AIR}
@@ -40,6 +41,7 @@ const float STUFFS[${FLOORS.length}]=float[${FLOORS.length}](${FLOORS.map((f) =>
 out vec4 color;
 uniform bool holes;
 ${COMMON}
+${WIND}
 ${CARDBOARD}
 void main(){
   vec3 way=P-eye;
@@ -137,6 +139,8 @@ void main(){
     if(id==1.) { tone=squares(P.xz); t*=.25; }
     else t*=.4;
 #endif
+    // Where a gust runs over it one sees the pale side of the grass.
+    if(id==1.) c=mix(c,c*1.18+vec3(.06,.06,.03),min(length(windHere(P.xz))*.14,1.));
     if(wild) c*=mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
     else c*=mix(.955,1.03,tone);
     c*=1.-T.z*t.r*vec3(.42,.46,.36);

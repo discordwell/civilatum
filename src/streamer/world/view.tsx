@@ -10,6 +10,7 @@ import './games/lastExit/over.css'
 import './games/coneRally/over.css'
 import './over.css'
 import './isle/isle.css'
+import './places/plate/opening.css'
 
 /** What a script on the page may ask of the picture. */
 export interface Lever {

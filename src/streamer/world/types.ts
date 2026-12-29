@@ -31,8 +31,8 @@ export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
   grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
   studs: 31, leaves: 32, glow: 33, fur: 34,
-  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. */
-  cloud: 35,
+  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
+  cloud: 35, cloudlit: 36,
 } as const
 
 /** The light and the air of a place. */
@@ -94,6 +94,8 @@ export interface Sounds {
   hush?: boolean
   /** Inside something, or under water. */
   dull?: number
+  /** The rules stand still, and it is no pause: a title. The band plays on. */
+  standing?: boolean
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */
@@ -247,7 +249,13 @@ export interface Rail {
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
-export interface Air { id: string; at: V3; half: V3; blow(t: number, seed: number): V3 }
+export interface Air {
+  id: string
+  at: V3
+  half: V3
+  /** Metres a second at `t` seconds, at a point in the box: a front that comes is seen in the grass before it is felt. */
+  blow(t: number, seed: number, p: V3): V3
+}
 /** A river or a pond. The sea is the map's own. */
 export interface Water {
   id: string

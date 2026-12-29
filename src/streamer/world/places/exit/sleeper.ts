@@ -166,7 +166,7 @@ function breath(s: Sink, st: State) {
     const long = (flow < 0 ? 1.7 : 3.2) * Math.abs(flow) * Math.sin(u * Math.PI)
     if (long < 0.2) continue
     // Pointed at both ends, and flat.
-    const w = (i % 5 ? 0.13 : 0.05) * Math.abs(flow)
+    const w = (i % 5 ? 0.05 : 0.03) * Math.abs(flow)
     const bow = Math.sin(i + x * 0.12) * 0.3
     const p = (d: number, q: number): V3 => atIn(f0, [x + d * long, y, z * (1 + d * long * 0.012) + bow * (1 - d * d) + q])
     s.room(6)

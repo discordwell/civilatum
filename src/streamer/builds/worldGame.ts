@@ -112,6 +112,7 @@ function tell(s: WorldTest, m: Happened, w: World): void {
       const file = w.map.places.find((p) => p.id === m.what)?.file ?? m.what ?? ''
       if (s.been.includes(file)) return
       s.been.push(file)
+      if (t < 1) return // he begins there
       return moment(s, { kind: 'place', t, file, at: s.world.safe, weight: Math.max(2, weight) })
     }
   }
