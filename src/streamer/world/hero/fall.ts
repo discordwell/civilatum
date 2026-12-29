@@ -1,0 +1,130 @@
+import { add, along, atIn, bend, facing, len, mix3, sub, tube, turned, WORLD } from '../../deadwatch/ending/mesh'
+import { local } from '../../roll/head'
+import { clamp, ease, mix, TAU } from '../../roll/math'
+import { bodyOf } from '../../roll/mouse'
+import { pair, standing, toward, type Pose } from '../../roll/pose'
+import { gold, red, tri, white } from '../../roll/props/kit'
+import { T } from '../../roll/tuning'
+import type { Fall, Frame, Shot, Sink, State, V3 } from '../types'
+import type { Driver } from './car'
+import { bearing, relative, scale, size, tumbling } from './frame'
+import { mouse } from './mouse'
+import { drawWheel } from './wheel'
+
+function stars(m: Sink, lid: Frame, shot: Shot, t: number, amount: number) {
+  if (amount <= 0) return
+  for (let i = 0; i < 3; i++) {
+    const a = i * TAU / 3 + t * 8
+    const o = add(lid.o, [0.69 * Math.cos(a), 0.24 + 0.11 * Math.cos(a * 2), 0.69 * Math.sin(a)])
+    const plane = facing(o, sub(shot.at, o))
+    const point = (j: number): V3 => {
+      const r = (j % 2 ? 0.082 : 0.179) * amount
+      const b = j * TAU / 10 - a
+      return atIn(plane, [Math.sin(b) * r, Math.cos(b) * r, 0])
+    }
+    for (let j = 0; j < 10; j++) tri(m, o, point(j), point(j + 1), plane.z, j % 2 ? gold : white, 3)
+  }
+}
+
+// Slide each paw onto the tread in the turning cheese's own frame. Stop at the
+// cut edge if the bite is in the way, and let go if he is out of reach.
+function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: number) {
+  const body = bodyOf(scale(foot, size), p)
+  for (const i of [0, 1] as const) {
+    const hand = atIn(body, p.hands[i])
+    const [x, y, z] = relative(cheese, hand)
+    const a = Math.atan2(x, -y)
+    const edge = (Math.sign(a) || 1) * Math.max(T.wedge, Math.abs(a))
+    const gripZ = clamp(z, -0.48 * radius, 0.48 * radius)
+    const rim = atIn(cheese, [Math.sin(edge) * radius, -Math.cos(edge) * radius, gripZ])
+    const near = ease((0.82 - len(sub(hand, rim))) / 0.41)
+    p.hands[i] = mix3(p.hands[i], relative(body, rim), amount * near)
+  }
+}
+
+/** The two centres and their angular motion belong to ride. His head, shoulders and
+ * feet do the acting in between. Keep the last part relative to up/on even on a long drop. */
+export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
+  const thing = tumbling(f.thing)
+  const him = tumbling(f.him)
+  const wheel = s.ride.kind === 'wheel'
+  if (s.ride.kind === 'wheel') drawWheel(m, s, thing, s.ride.radius)
+  const u = clamp((f.tick - f.up) / Math.max(1, f.on - f.up))
+  const t = s.tick / 60
+  const landed = f.tick - f.up
+  const down = ease((landed + Math.min(36, f.up * 0.6)) / 7)
+  const sit = ease((landed + Math.min(22, f.up * 0.35)) / 7)
+  const onFeet = ease((landed + 4) / 9)
+  const heave = ease((u - 0.39) / 0.12)
+  const hop = ease((u - 0.69) / 0.11)
+  const yaw = s.ride.yaw
+  const road = turned(him.o, yaw)
+  const eye = bearing(road, shot)
+  const p = standing()
+  const kick = Math.sin(t * 28)
+  // Arms and legs continue the somersault, helmet half a beat late.
+  Object.assign(p, {
+    yaw: -0.21, turn: -0.14, slip: -0.66, shell: -0.04, shut: 1, ears: -0.8, mouth: 0.48,
+    hands: [[0.25 + kick * 0.42, 1.1, -1.11], [0.25 - kick * 0.42, 1.1, 1.11]],
+    feet: [[0.11 + kick * 0.55, -0.45, -0.49], [0.11 - kick * 0.55, -0.45, 0.49]],
+    lift: 1.44, curl: 0.15, wag: 1,
+  })
+  // The flop is in the pose, so the tail can still curl up.
+  toward(p, down, {
+    roll: -1.48, fore: -0.34, up: 0.38, nod: 0.49, yaw: 0, coil: 0.21, turn: 0.1,
+    hands: pair(0.22, 0.36, 0.95), feet: pair(-1.05, 0.11, 0.47), toes: [-0.45, -0.45],
+    curl: 0.62, lift: 0.73, wag: 0.18, shell: 0, slip: -0.43,
+  })
+  toward(p, sit, {
+    yaw: eye * 0.91, hips: eye * 0.91, turn: 0.25 * Math.sin(t * 9), cock: Math.cos(t * 9) * 0.34,
+    roll: 0.13, up: 0.51, fore: 0, coil: 0.17, nod: 0.25, shut: 0, dizzy: 1, mouth: 0.32,
+    ears: -0.57, slip: 0.08, shell: 0.1, hands: pair(0.11, -0.31, 0.67),
+    feet: pair(0.72, 0.22, 0.41), toes: [1.22, 1.22], curl: 0.93, lift: 0.42,
+  })
+  // All fours in diagonal pairs.
+  const high = Math.cos(t * 28)
+  toward(p, onFeet, {
+    roll: -1.11, yaw: 0, hips: 0, turn: -0.17, cock: 0, fore: -0.29, up: 0.53 + 0.06 * Math.abs(kick),
+    nod: 0.93, coil: 0, shut: 0.3, dizzy: 0, mouth: 0, slip: 0, ears: -0.9, shell: 0,
+    hands: [[0.78, 0.47 - kick * 0.43, -0.38], [0.78, 0.47 + kick * 0.43, 0.38]],
+    feet: [[-0.63 + kick * 0.47, 0.12 + Math.max(0, high) * 0.32, -0.32],
+      [-0.63 - kick * 0.47, 0.12 + Math.max(0, -high) * 0.32, 0.32]],
+    toes: [kick * 0.64, -kick * 0.64], curl: 0.25, lift: 0.32, wag: 0.87,
+  })
+  const hoist = ease((u - 0.46) / 0.23)
+  if (wheel) toward(p, heave, {
+    roll: -0.56 + hoist * 0.86, nod: 0.46 - hoist * 0.28, fore: 0, up: 0.56 + hoist * 0.14,
+    hands: pair(0.67 + hoist * 0.56, -0.1 + hoist * 1.27, 0.54), arms: 1.24, ears: -0.37,
+    feet: pair(-0.15, 0.08, 0.37), toes: [0, 0], shut: 0.91, cheeks: 1, lift: -0.06, curl: 0.68,
+  })
+  toward(p, hop, {
+    yaw: eye * 0.21, roll: 0.08, nod: 0.12, turn: eye * 0.19, up: 0.67, fore: 0, shut: 0,
+    hands: pair(0.01, 0.84, 1.05), feet: pair(0.35, 0.4, 0.51), ears: 0.85, cheeks: 0, lift: -0.63, shell: 0.14,
+  })
+  toward(p, ease((u - 0.92) / 0.08), standing())
+
+  // As he springs up he unfolds again. At touchdown his centre is a standing
+  // mouse's half-height above the rim, just as it was at the start.
+  let foot = local(him, [0, -mix(0.64, 0.39, down * (1 - hop)), 0])
+  if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) grip(p, foot, thing, s.ride.radius, heave * (1 - hop))
+  // His seat belt reels him in, with an extra bounce to clear the side of the car.
+  if (driver) {
+    const catchUp = ease((u - 0.08) / 0.9)
+    const o = add(mix3(foot.o, driver.foot.o, catchUp), WORLD.y, 2.31 * Math.sin(Math.PI * catchUp))
+    if (catchUp > 0) foot = { ...driver.foot, o }
+    toward(p, ease((u - 0.16) / 0.29), {
+      roll: 0.4, up: 0.57, nod: 0.13, yaw: eye * 0.44, turn: eye * 0.56, ears: 1, wide: 1, shut: 0,
+      hands: pair(0.37, 1.07, 1.09), feet: pair(0.51, -0.3, 0.49), lift: -0.31,
+    })
+    toward(p, ease((u - 0.7) / 0.27), driver.p)
+    if (u < 0.95) {
+      const from = atIn(driver.foot, [-0.47, 0.28, 0])
+      const to = atIn(foot, [0, 0.26, 0])
+      const mid = add(mix3(from, to, 0.5), WORLD.y, 0.68 * (1 - catchUp))
+      tube(m, along(bend(from, mid, to, 7, 1), () => 0.052, road.x, 0.42), { c: red, segs: 5, caps: false })
+    }
+  }
+  const lid = mouse(m, s, foot, p, Math.sign(eye) || -1)
+  stars(m, lid, shot, t, sit * (1 - onFeet))
+  return lid
+}
