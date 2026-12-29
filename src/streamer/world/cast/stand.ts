@@ -100,7 +100,7 @@ export function stand(canvas: HTMLCanvasElement) {
       const span = Math.max(r, b.radius / 1.076)
       const y = top * Math.cos(pitch), edge = span * Math.sin(pitch)
       const size = Math.max(y + edge * 1.56 + base, 2 * span * h / w, edge * 2 + base)
-      room.draw(yaw, pitch, 0, true, [], { aim: [0, (top - base) * 0.5, 0], height: size * 1.15, floor: -base })
+      room.draw(yaw, pitch, 0, true, [], { center: [0, (top - base) * 0.5, 0], height: size * 1.15, floor: -base })
       return count
     },
     lineup(small: boolean, far: number) {
@@ -112,7 +112,7 @@ export function stand(canvas: HTMLCanvasElement) {
         sheet = key
       }
       const { pitch, pixels, positions } = row
-      room.draw(0, pitch, 0, true, [], { aim: [0, 1 / Math.cos(pitch), 0], height: h / pixels, floor: 0 })
+      room.draw(0, pitch, 0, true, [], { center: [0, 1 / Math.cos(pitch), 0], height: h / pixels, floor: 0 })
       return positions
     },
   }

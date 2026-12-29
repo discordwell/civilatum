@@ -74,13 +74,18 @@ export interface Place {
 
 /**
  * A road, a track, a path: a line of points and a width. The builder rounds the line, finds its height, digs it into the land
- * and names a Way after it. Where it crosses water it becomes a bridge. A road that begins on an earlier one joins it there.
+ * and names a Way after it. Where it crosses water it becomes a bridge. Where it meets an earlier one it joins it, but passes 3 m
+ * or more over or under it if its own heights say so: over it, it is a bridge.
  */
 export interface Road {
   id: string
   /** [x, z] where it takes the land's height, [x, y, z] where it has its own. */
   points: readonly (readonly [number, number] | V3)[]
   wide: number
+  /** Its width at each point, where it changes. */
+  wides?: readonly number[]
+  /** How far it leans over at each point, in degrees: its left side up. */
+  banks?: readonly number[]
   loop?: boolean
   paint?: Paint | ((x: number, z: number) => Paint)
   /** How much deeper its middle is than its edges (default 0.12). */
@@ -107,6 +112,10 @@ export interface MapDef {
   roads?: readonly Road[]
   /** Rivers and ponds that belong to no place. */
   waters?: readonly Water[]
+  /** The id of the place that has the ground at a point, where the rectangles alone do not say it. */
+  whose?(x: number, z: number): string | null
+  /** What grows on the land and belongs to no place: it counts as the one without a size. */
+  build?(site: Site): void | Generator<void, void, void>
   start: Spot
 }
 
@@ -350,6 +359,8 @@ export interface Wheel {
   trouble: number
   /** Ticks he has pushed and not moved. */
   stuck: number
+  /** A wall turns it along itself: radians a second to the right, soon gone. */
+  nudge: number
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
@@ -436,8 +447,8 @@ export interface State {
   bugs: string[]
   ride: Wheel | Car
   fall: Fall | null
-  /** `since` is the tick he got on. */
-  rail: { id: string; along: number; v: number; back: boolean; since: number } | null
+  /** `since` is the tick he got on, `off` how far beside the line he still is. */
+  rail: { id: string; along: number; v: number; back: boolean; since: number; off: V3 } | null
   /** The last keys, for whoever draws him. */
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
@@ -455,6 +466,8 @@ export interface State {
   found: string[]
   /** Who sits on top of it all. */
   rider: string | null
+  /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
+  load?: { tall: number; weight: number } | null
   /** What he is acting, set by a place or a game and drawn by hero/: holding his breath, holding up a sign (`what` is its text). */
   act?: { kind: string; tick: number; what?: string } | null
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */

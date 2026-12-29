@@ -24,6 +24,12 @@ export function hills(x: number, z: number, seed = 0): number {
   return mix(near, far, t) * 2 - 1
 }
 
+/** Blots with no grain to them, between -1 and 1: for patches of colour, which one sees from above. */
+export function blots(x: number, z: number, seed = 0): number {
+  const [u, v] = [x + hills(x * 0.9, z * 0.9, seed + 50) * 0.7, z + hills(x * 0.9 + 7, z * 0.9, seed + 51) * 0.7]
+  return hills(u * 0.8 - v * 0.6, u * 0.6 + v * 0.8, seed) * 0.75 + hills(u * 1.9 + v * 1.1, v * 1.9 - u * 1.1, seed + 52) * 0.3
+}
+
 /** Dice with a memory, seeded by a word. */
 export function diceOf(word: string): () => number {
   let a = 2166136261

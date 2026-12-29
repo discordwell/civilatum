@@ -5,9 +5,10 @@ import { cheese } from '../../roll/cheese'
 import { create } from '../../roll/engine'
 import { mouse } from '../../roll/mouse'
 import * as P from '../../roll/props'
+import { newWheel } from '../ride/state'
 import { STUFF, type Block, type Copies, type Eye, type MapDef, type Place, type Prop, type Put, type State, type World } from '../types'
 import { LIGHTS } from './light'
-import { FLOORS, SOIL } from './soil'
+import { FLOORS, SOIL } from './paintwork'
 import { clampTint, summit, THINGS } from './samplethings'
 
 const HALF = 200, CELL = 2, SEA = 0
@@ -38,10 +39,12 @@ const WAY = Array.from({ length: 400 }, (_, i) => along(i / 399))
 const LONG = WAY.slice(1).reduce((sum, [x, z], i) => sum + Math.hypot(x - WAY[i]![0], z - WAY[i]![1]), 0)
 function toRoad(x: number, z: number): { far: number; t: number } {
   let far = Infinity, t = 0
-  WAY.forEach(([a, b], i) => {
-    const d = (a - x) ** 2 + (b - z) ** 2
-    if (d < far) [far, t] = [d, i / 399]
-  })
+  for (let i = 0; i < 399; i++) {
+    const [a, b] = WAY[i]!, [c, d] = WAY[i + 1]!
+    const u = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))
+    const k = (a + (c - a) * u - x) ** 2 + (b + (d - b) * u - z) ** 2
+    if (k < far) [far, t] = [k, (i + u) / 399]
+  }
   return { far: Math.sqrt(far), t }
 }
 const LAKE = { x: -8, z: 58, y: 3.4 }
@@ -235,8 +238,7 @@ export function ride(w: World, tick: number, speed = 8): State {
   return {
     map: 'sample', seed: 1, dice: 1, tick, bugs: [], fall: null, rail: null, place: null, safe: { at: a, yaw }, loose: [], cast: {},
     input: { drive: 1, lean: 0, jump: false, squeak: false }, hats: [], sway: [], swayV: [], found: [], rider: null, moments: [], game: null,
-    ride: { kind: 'wheel', at: a, yaw, v: speed, side: 0, vy: 0, turn: go, lean: -bend * 0.9 + Math.sin(tick * 0.031) * 0.05, leanV: 0, up: [0, 1, 0], floor: 'road', air: 0, crouch: 0,
-      radius: 1, danger: 0, shift: 0, wet: 0, lip: 0, wait: null, help: 0, trouble: 0, stuck: 0 },
+    ride: { ...newWheel({ at: a, yaw }), v: speed, turn: go, lean: -bend * 0.9 + Math.sin(tick * 0.031) * 0.05, floor: 'road' },
   }
 }
 
