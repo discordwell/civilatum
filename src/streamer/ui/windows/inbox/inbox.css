@@ -278,6 +278,10 @@
 .sm-sheet .did li + li {
   margin-top: 0.14em;
 }
+[data-low] .sm-sheet .words[data-step='6'] .did li {
+  margin: 0;
+  line-height: 1.2;
+}
 .sm-sheet .did li::before {
   content: '☑';
   position: absolute;
