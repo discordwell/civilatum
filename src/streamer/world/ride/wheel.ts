@@ -80,7 +80,7 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest): void {
 function settle(r: Wheel, on: Rest): number {
   const steep = Math.hypot(on.slope, on.cross)
   let turn = on.lip * -TURN.middle * clamp(Math.abs(r.v) / 3)
-  if (steep > 0.5 && Math.abs(r.v) < 2.5) turn += Math.atan2(on.cross, -on.slope) * -1.6
+  if (steep > 0.6 && Math.abs(r.v) < 2.5) turn += Math.atan2(on.cross, -on.slope) * -1.6
   return turn
 }
 
@@ -130,7 +130,7 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     // It goes over. The other key brings it back; letting go does, if it has only just begun.
     const against = -r.shift * out
     const u = (far - edge) / (LEAN.down - edge)
-    const want = against > 0.25 ? -LEAN.rescue * against : alone && far < edge * 1.12 ? -0.5 : 0.3 + 0.75 * u
+    const want = against > 0.25 ? -LEAN.rescue * against : alone && far < edge * LEAN.alone ? -0.7 : LEAN.slow + LEAN.fast * u
     r.leanV += (want * out - r.leanV) * LEAN.tip * DT
   } else {
     const right = byV(LEAN.right, r.v) / f.weight
