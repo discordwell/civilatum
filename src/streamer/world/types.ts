@@ -56,11 +56,34 @@ export interface Place {
   rz: number
   /** The land here, given the island's own height. */
   land?(x: number, z: number, y: number): number
-  /** What the ground is here; null leaves the island's. */
-  paint?(x: number, z: number, y: number): Paint | null
+  /** What the ground is here; null leaves the island's. `steep`: metres up for a metre along. */
+  paint?(x: number, z: number, y: number, steep: number): Paint | null
+  /** Roads of its own: the builder smooths them, digs them in and paints them. */
+  roads?: readonly Road[]
+  /** It is only between these heights (`under`). Left out: at every height. */
+  y?: readonly [low: number, high: number]
   light?: Partial<Weather>
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
+}
+
+/**
+ * A road, a track, a path: a line of points and a width. The builder rounds the line, finds its height, digs it into the land
+ * and names a Way after it. Where it crosses water it becomes a bridge. A road that begins on an earlier one joins it there.
+ */
+export interface Road {
+  id: string
+  /** [x, z] where it takes the land's height, [x, y, z] where it has its own. */
+  points: readonly (readonly [number, number] | V3)[]
+  wide: number
+  loop?: boolean
+  paint?: Paint | ((x: number, z: number) => Paint)
+  /** How much deeper its middle is than its edges (default 0.12). */
+  dish?: number
+  /** The steepest it may be, in degrees (default 12). */
+  steep?: number
+  /** What a bridge of it is made of: false for none, and then it is a ford. */
+  bridge?: false
 }
 
 export interface MapDef {
@@ -68,11 +91,15 @@ export interface MapDef {
   /** It lies in a square of twice this, round (0, 0). */
   half: number
   land(x: number, z: number): number
-  paint(x: number, z: number): Paint
+  paint(x: number, z: number, y: number, steep: number): Paint
   /** The height of the water all round, or null where there is none. */
   sea: number | null
   weather: Weather
   places: readonly Place[]
+  /** Roads that belong to no place. Later ones join earlier ones, and those of the places come after these. */
+  roads?: readonly Road[]
+  /** Rivers and ponds that belong to no place. */
+  waters?: readonly Water[]
   start: Spot
 }
 
@@ -105,6 +132,8 @@ export interface Still { solid?: boolean | 'only'; floor?: Floor; seen?: number 
 export interface Site {
   /** The land at this point, as it is with every place's own shape in it. */
   land(x: number, z: number): number
+  /** Metres to the edge of the nearest road, below 0 on it. */
+  road(x: number, z: number): number
   draw(shape: (s: Sink) => void, how?: Still): void
   put(prop: Prop, x: number, z: number, how?: Put): Frame
   loose(kind: LooseKind, x: number, z: number, how?: Put): void
@@ -157,7 +186,14 @@ export interface Rail {
 /** Moving air in a box: a gust, a fan, a storm. */
 export interface Air { id: string; at: V3; half: V3; blow(t: number, seed: number): V3 }
 /** A river or a pond. The sea is the map's own. */
-export interface Water { id: string; y: number; inside(x: number, z: number): boolean; flow?(x: number, z: number): readonly [number, number] }
+export interface Water {
+  id: string
+  y: number
+  inside(x: number, z: number): boolean
+  flow?(x: number, z: number): readonly [number, number]
+  /** Where to look for it: x and z from, x and z to. Left out: its place's rectangle. */
+  box?: readonly [x0: number, z0: number, x1: number, z1: number]
+}
 export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean }
 
 export interface Hat {
@@ -206,8 +242,21 @@ export interface Body {
 export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
-/** The land as a grid of heights: `side` by `side` points, `cell` metres apart, the first at (-half, -half), row by row along x. */
-export interface Land { half: number; side: number; cell: number; y: Float32Array; floor: Uint8Array; tint: Float32Array; place: Uint8Array }
+/**
+ * The land as a grid of heights: `side` by `side` points, `cell` metres apart, the first at (-half, -half), row by row along x.
+ * A square is cut from its corner (i, j) to (i + 1, j + 1). A height that is NaN is a hole. `floor` counts as solid/floors.ts does.
+ */
+export interface Land {
+  half: number
+  side: number
+  cell: number
+  y: Float32Array
+  floor: Uint8Array
+  tint: Float32Array
+  place: Uint8Array
+  /** Metres to the edge of the nearest road, below 0 on it, at most 24: taken between the points it gives a clean edge. By land/build.ts. */
+  road: Float32Array
+}
 
 export interface World {
   map: MapDef

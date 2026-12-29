@@ -1,0 +1,37 @@
+// Dice that need no state: the same number for the same place, always.
+
+export const clamp = (x: number, lo = 0, hi = 1): number => (x < lo ? lo : x > hi ? hi : x)
+export const mix = (a: number, b: number, u: number): number => a + (b - a) * u
+/** From 0 to 1 while x goes from `a` to `b`, level at both ends. */
+export const rise = (a: number, b: number, x: number): number => {
+  const u = clamp((x - a) / (b - a))
+  return u * u * (3 - 2 * u)
+}
+
+export function hash(i: number, j: number, seed = 0): number {
+  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed + 1, 1274126177)
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+/** Soft hills between -1 and 1, one to a metre: divide x and z by how wide they should be. */
+export function hills(x: number, z: number, seed = 0): number {
+  const [i, j] = [Math.floor(x), Math.floor(z)]
+  const [u, v] = [x - i, z - j]
+  const [s, t] = [u * u * (3 - 2 * u), v * v * (3 - 2 * v)]
+  const near = mix(hash(i, j, seed), hash(i + 1, j, seed), s)
+  const far = mix(hash(i, j + 1, seed), hash(i + 1, j + 1, seed), s)
+  return mix(near, far, t) * 2 - 1
+}
+
+/** Dice with a memory, seeded by a word. */
+export function diceOf(word: string): () => number {
+  let a = 2166136261
+  for (const c of word) a = Math.imul(a ^ c.charCodeAt(0), 16777619)
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), a | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
