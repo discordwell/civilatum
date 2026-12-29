@@ -155,6 +155,12 @@ export function SayRow({ focused }: { focused: boolean }) {
           </span>
         )
       )}
+      {/* A stranger yelled into Claude's terminal, and he read everything again (2026-12-29): which key is the way here. */}
+      {live && !focused && !says && !talking && !shout && !elsewhere && !handsOnGame(s) && (
+        <span className="sm-say-key">
+          <kbd className="sm-key">{keyCap('chat')}</kbd>
+        </span>
+      )}
       {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
     </div>
   )
