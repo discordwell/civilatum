@@ -1,6 +1,8 @@
+import { lazy as later } from 'react'
 import { CHAIR } from '../coast/hill'
 import { lift } from '../../isle/lift'
 import { beach, granny, GRANNY } from '../../isle/people'
+import { played } from '../../isle/machine'
 import { sky } from '../../isle/sky'
 import type { Place } from '../../types'
 import { bell } from './bell'
@@ -19,6 +21,8 @@ import { wash } from './wash'
 /** All that lies between the places, and everything within 182 m of the middle but the Heap: the ring road and its toys. */
 export const ring: Place = {
   id: 'ring', file: 'Trash', x: 0, z: 0, rx: 0, rz: 0,
+  // The machines stand in the places, but what is in them belongs to nobody's.
+  Over: later(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
   *build(site) {
     site.actor(sky)
     gates(site)

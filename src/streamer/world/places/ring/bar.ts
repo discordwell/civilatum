@@ -7,10 +7,11 @@ import { say } from '../../ride'
 import { write } from '../../signs'
 import type { Actor, Site, V3 } from '../../types'
 
-// MAX 5 m: a bar on two chains over the way in. At first he rolls through under it and thinks nothing of it. With seven hats
-// the topmost one knocks against it, tonk, and it swings. Crouching helps for a while; one day he goes round it.
+// MAX 5 m: a bar on two chains over the way in. At first he rolls through under it and thinks nothing of it. From five hats on
+// the topmost one knocks against it, tonk, and it swings. Crouching helps for a while; one day he goes round it. Nobody has
+// measured: it hangs at six metres twenty.
 
-const HIGH = 5, HALF = 5.5, HUNG = 1.5
+const HIGH = 6.2, HALF = 5.5, HUNG = 1.5
 interface BarMe { swing: number; v: number; knocked: number }
 
 /** The even tinier hat has stood on the bar since the first minute, six centimetres high. Only a tower that knocks against it gets it. */
@@ -59,16 +60,16 @@ export const bar = (f: Frame): Actor<BarMe> => ({
     me.swing += me.v / 60
   },
   draw(me, s) { shape(s, f, me.swing) },
-  body: () => sides.map((k) => ({ shape: 'post' as const, f: { ...f, o: atIn(f, [0, 3.4, k * HALF]) }, half: [0.24, 3.4, 0.24] as V3, floor: 'metal' as const })),
+  body: () => sides.map((k) => ({ shape: 'post' as const, f: { ...f, o: atIn(f, [0, 4, k * HALF]) }, half: [0.24, 4, 0.24] as V3, floor: 'metal' as const })),
 })
 
 function shape(s: Sink, f: Frame, swing: number): void {
   for (const k of sides) {
     // Posts in red and white, a foot of concrete, an arm on top.
-    for (let i = 0; i < 6; i++) box(s, at(f, [0, 0.62 + i * 1.12, k * HALF]), [0.2, 0.56, 0.2], i % 2 ? white : red)
+    for (let i = 0; i < 7; i++) box(s, at(f, [0, 0.62 + i * 1.12, k * HALF]), [0.2, 0.56, 0.2], i % 2 ? white : red)
     block(s, at(f, [0, 0.1, k * HALF]), [0.5, 0.24, 0.5], hex(0xb9bccb), 0.08)
   }
-  box(s, at(f, [0, 6.86, 0]), [0.18, 0.16, HALF + 0.3], ink)
+  box(s, at(f, [0, 8.06, 0]), [0.18, 0.16, HALF + 0.3], ink)
   const hung = within(f, turned([0, HIGH + HUNG + 0.3, 0], 0, 0, swing))
   for (const k of sides) for (let i = 0; i < 6; i++) {
     const y = -0.1 - i * 0.24

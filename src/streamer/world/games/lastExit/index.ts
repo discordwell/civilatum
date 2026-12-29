@@ -75,6 +75,8 @@ export const lastExit: Game<Trip> = {
   },
   holds: (r) => r.paused,
   step(r, s, w, given) {
+    // The stars, and the moon; past the canyon it is noon.
+    s.night = roundOf(r.level).night && !r.landed ? 0.5 : 0
     if (r.paused) return
     const input = r.raw ?? given
     r.raw = null
@@ -199,7 +201,7 @@ function drawCar(r: Trip, sink: Sink, s: State) {
   }
   bootful(sink, body, r.boot, s.tick)
   if (o.wraps < 6) people(r, sink, s, body, seat, bend)
-  wraps(sink, body, o.wraps, s.tick)
+  wraps(sink, body, o.wraps)
   // With the bug the tower stands on Mom.
   const base = has(s, 'familyCubes') ? put(roof, [0, 1.35, 0]) : roof
   stack(sink, r.tower, base, s.tick, r.up)

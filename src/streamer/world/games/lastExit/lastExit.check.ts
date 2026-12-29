@@ -5,7 +5,8 @@ import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Car, Input, State, World } from '../../types'
 import { follow, lastExit as game } from '.'
-import { fits, room, shift, turn } from './boot'
+import { falls, fits, newBoot, type Boot } from './boot'
+import { good, roundOf } from './goods'
 import type { Trip } from './state'
 import { at } from './way'
 
@@ -28,15 +29,35 @@ const PEOPLE: readonly Person[] = [
   { name: 'reacts 0.3 s late', packs: 'space', speed: (r) => (tight(r) > 0.02 ? 17 : 30), late: 18 },
   { name: 'does nothing at all', packs: 'space', speed: () => 0, idle: true },
 ]
-/** Turns a thing if it only fits so, and puts the TV on the roof: 4 of 12 go up. */
+/** The best one can do: as few on the roof as there is room for, and of those the lowest tower. `null` is the roof. */
+type Spot = { x: number; y: number; turned: boolean } | null
+function best(list: readonly string[]): Spot[] {
+  let [least, plan] = [Infinity, [] as Spot[]]
+  const began = Date.now()
+  const go = (b: Boot, i: number, so: Spot[], cost: number) => {
+    if (cost >= least || Date.now() - began > 8000) return
+    if (i === list.length) return void ([least, plan] = [cost, [...so]])
+    const id = list[i]!
+    const seen = new Set<string>()
+    for (const turned of [false, true]) for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) {
+      if (!fits(b, id, x, y, turned) || falls(b, id, x, y, turned) !== y || seen.has(`${x},${y},${turned}`)) continue
+      seen.add(`${x},${y},${turned}`)
+      b.packed.push({ id, x, y, turned, tick: 0 })
+      go(b, i + 1, [...so, { x, y, turned }], cost)
+      b.packed.pop()
+    }
+    go(b, i + 1, [...so, null], cost + 10 + good(id).size[1])
+  }
+  go({ ...newBoot(0, []), packed: [...roundOf(level).packed.map(([id, x, y, turned]) => ({ id, x, y, turned, tick: 0 }))] }, 0, [], 0)
+  return plan
+}
+const plan = best(roundOf(level).list)
 function wellPacked(r: Trip): void {
   const h = r.boot.hand
-  if (!h || !h.roof) return
-  const other = room(r.boot, h.id, true)
-  if (!other || !fits(r.boot, h.id, other.x, other.y, true)) return
-  shift(r.boot, 0, -1)
-  turn(r.boot)
-  Object.assign(h, other, { roof: false })
+  if (!h) return
+  const spot = plan[plan.length - r.boot.left.length - 1]!
+  if (spot) Object.assign(h, spot, { roof: false })
+  else h.roof = true
 }
 for (const p of PEOPLE) for (const seed of [1, 2]) {
   const s: State = create(w, { seed, ride: game.ride })

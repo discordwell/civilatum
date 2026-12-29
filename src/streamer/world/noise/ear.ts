@@ -221,7 +221,7 @@ export function ears() {
         else car(it, s, ride, t, dt, card, look, at)
         others(it, look, here, t, dt)
         it.always.below(under, t)
-        if (w.map.sea !== null && w.map.id === 'island' && s.place !== 'under') it.always.shore(shoreAt(ride.at, w.map.sea), t)
+        if (w.map.sea !== null && w.map.id.startsWith('island') && s.place !== 'under') it.always.shore(shoreAt(ride.at, w.map.sea), t)
       }
       play(it, id, s, mood, t, dt)
       told = s.tick
