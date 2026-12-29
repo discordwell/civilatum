@@ -87,11 +87,11 @@ export const AGENTS = {
 
   /**
    * He does not lie down, either: with his job done he begins the next this many seconds later, as he has put down what he
-   * made, at this power: under the shortest prompt you can send (0.69; one typed to the end is 1). With your keys in his terminal he leaves you this long to type it.
+   * made, at this power: half of a prompt typed to the end. With your keys in his terminal he leaves you longer to type it.
    */
   goOnSec: 2.5,
   goOnHereSec: 15,
-  goOnPower: 0.6,
+  goOnPower: 0.5,
   /** With too little money for it he says so, one of them, no more often than this. */
   keptBackSec: 90,
 
