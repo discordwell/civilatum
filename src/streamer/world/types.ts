@@ -509,6 +509,9 @@ export interface State {
   moments: Moment[]
   /** The rules of the game that is played on this map: their own JSON. */
   game: unknown
+  /** What the receipt says that is the slide down from the Heap: a word a line, in the order in which he rolls over them. Written by
+   * builds/; left out, places/heap/receipt.ts makes one up. */
+  receipt?: readonly string[]
   /** Everything else is tested: whoever reaches the goal now can publish, and the button on the top is lit. Written by builds/. */
   lit?: boolean
 }
