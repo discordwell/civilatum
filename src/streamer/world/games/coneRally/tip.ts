@@ -19,6 +19,8 @@ const TIP = {
   long: 11,
   /** Ticks he is stuck at most, and at least; and how long a duck waits for company. */
   most: 54, packs: 100, least: 26, waits: 62, ever: 130,
+  /** They hold for him, who comes behind them, for so long at most, if he is no further away than that, metres: his push is what sets them free. */
+  holds: 1000, comes: 260, sees: 150,
   /** Out again: ticks from one to the next, m/s, and how much more for each that was in it. */
   apart: 5, fast: 22.5, more: 0.6, top: 25.5,
   /** What he has over them, so that he flies past them and they past the picture. */
@@ -50,7 +52,11 @@ export function stepTip(r: Rally, s: State, w: World): void {
     if (left < 0 || left > TIP.long || c?.in.some((i) => i.who === o.who) || (o.duck && !o.duck.near) || (!o.duck && (s.fall || s.held))) continue
     if (o.car.v < 4 || (r.out[o.who] ?? -999) > s.tick - 240) continue
     // Is there anybody to be stuck with?
-    const comes = all.filter((q) => q !== o && gap(t, q.s, t.tip) > left - 0.5 && gap(t, q.s, t.tip) < left + Math.max(9, q.car.v * 1.35) && q.car.v > 5)
+    const comes = all.filter((q) => {
+      const more = gap(t, q.s, t.tip) - left
+      // A duck waits for him from further away than for another duck, and he for a duck but for the second lap.
+      return q !== o && more > -0.5 && (q.duck ? q.car.v > 5 && more < Math.max(9, q.car.v * (o.duck || r.laps === 1 ? 1.35 : 1.9)) : more < TIP.sees)
+    })
     if (!c || c.pops) {
       if (!comes.length || c) {
         if (left < 2) {
@@ -78,8 +84,8 @@ function enter(c: Cork, o: One, s: State, t: Track) {
     c.until = Math.min(c.until, s.tick + TIP.most)
     if (c.in.length > 1) c.until = Math.max(c.until, s.tick + TIP.least)
   }
-  if (c.in.length === 2) {
-    c.until = Math.max(c.until, Math.min(c.since + TIP.ever, s.tick + (o.who === HIM ? TIP.least : 44)))
+  if (c.in.length === 2) c.until = Math.max(c.until, Math.min(c.since + TIP.ever, s.tick + (o.who === HIM ? TIP.least : 44)))
+  if (c.in.length === 2 || (o.who === HIM && c.in.length > 2)) {
     say(s, 'stuck', 3, pointAt(t, t.tip), c.in.length / 6, 'balloon')
   }
 }
@@ -101,10 +107,9 @@ function hold(r: Rally, c: Cork, all: readonly One[], s: State, w: World, t: Tra
   const him = c.in.find((i) => i.who === HIM)
   // Somebody else is nearly there: they wait for him, and he for nobody.
   if (!c.pops && !him && s.ride.kind === 'car') {
-    const left = gap(t, r.s, t.tip), v = Math.max(8, s.ride.v)
-    // On the first lap and on the last nobody flies without him.
-    const [soon, most] = r.laps === 1 ? [1.1, TIP.ever] : [3.4, TIP.ever * 2]
-    if (left > 0 && left / v < soon) c.until = Math.min(c.since + most, Math.max(c.until, s.tick + 8))
+    // Two of them stick until he runs into them, however slow he is: nobody flies without him.
+    const left = gap(t, r.s, t.tip)
+    if (left > 0 && left < TIP.comes) c.until = Math.min(c.since + TIP.holds, Math.max(c.until, s.tick + 8))
   }
   // And once he is in it, for whoever is about to run into his back: the more the better it flies.
   if (!c.pops && him && r.laps !== 1 && s.tick < him.tick + TIP.packs) {

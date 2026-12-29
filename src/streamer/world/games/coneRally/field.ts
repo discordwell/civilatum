@@ -23,7 +23,7 @@ import { crossing, QUEUE } from './zebra'
 // The five ducks as drivers. Near him each is a car on springs, which bumps, slides and flies by the same rules as his; far
 // away it slides along its line and nobody can tell.
 
-const NEAR = 62
+const NEAR = 62, BEHIND = 26
 
 const plans = new WeakMap<Track, Map<string, Plan>>()
 export function planFor(t: Track, who: Who, lap: number): Plan {
@@ -51,15 +51,26 @@ export function newDuck(w: World, who: Who, s: number, off: number): Duck {
   }
 }
 
-/** How much faster or slower than it could it drives, so that there is always somebody to race: [ahead of him, behind him]. */
-const WAITS: readonly (readonly [number, number])[] = [[0.92, 1.06], [0.94, 1.05], [0.96, 1.04], [0.99, 1.02]]
-/** And whoever is so much further ahead, in metres, waits this much more: nobody is left to race alone. */
-const FAR = [70, 150, 0.24] as const
+/**
+ * How much of what it could it drives, so that nobody races alone, in each cup: `slow` when it is ahead of him, `quick` when it is behind. Whoever is
+ * further ahead than its leash gives up more and more of it, down to `least`, and to `unseen` where he cannot tell; `end`: and so much on the last stretch.
+ */
+const PACE: readonly { slow: number; quick: number; least: number; unseen: number; loose: number; end: number }[] = [
+  { slow: 0.92, quick: 1.2, least: 0.5, unseen: 0.2, loose: 0, end: 0.45 }, { slow: 0.94, quick: 1.15, least: 0.6, unseen: 0.3, loose: 12, end: 0.75 },
+  { slow: 0.96, quick: 1.1, least: 0.7, unseen: 0.4, loose: 24, end: 0.85 }, { slow: 0.99, quick: 1.05, least: 0.8, unseen: 0.5, loose: 36, end: 0.99 },
+]
+/** The shoe and the tub stay with a beginner, and number 1 he sees far in front. */
+const LEASH: Record<Who, number> = { shoe: 14, tub: 24, trolley: 42, cabinet: 60, one: 85 }
+/** Metres over which it lets go; and what those do whom he cannot see behind him: so many times what they could, for each metre too much. */
+const EASES = 45, HURRY = { from: 22, each: 0.02, most: 1.9 } as const
 function pace(d: Duck, r: Rally, t: Track): number {
-  const good = CUPS[r.cup].field
-  if (r.gone > LAPS * t.long - 250) return good
-  const [slow, quick] = WAITS[r.cup], far = d.gone - r.gone
-  return good * (far > 0 ? mix(1, slow, clamp((far - 12) / 18)) - FAR[2] * clamp((far - FAR[0]) / FAR[1]) * (1 - r.cup * 0.25) : mix(1, quick, clamp((-far - 12) / 18)))
+  const good = CUPS[r.cup].field, k = PACE[r.cup], far = d.gone - r.gone
+  if (far > 0) {
+    const waits = mix(1, d.near ? k.least : k.unseen, clamp((far - LEASH[d.who] - k.loose) / EASES))
+    return good * (d.gone > LAPS * t.long - 250 ? Math.max(waits, k.end) : Math.min(waits, mix(1, k.slow, clamp((far - 12) / 18))))
+  }
+  if (!d.near) return clamp(1 + (-far - HURRY.from) * HURRY.each, good, HURRY.most)
+  return good * (r.gone > LAPS * t.long - 250 ? 1 : mix(1, k.quick, clamp((-far - 12) / 18)))
 }
 
 /** The line in which one sees him: so far behind him, to his right for each metre, and how much room he needs in it. */
@@ -137,8 +148,12 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
   const sign = toSign(d, t), family = waits(d, s, t, f)
   const halt = sign === null ? family : family === null ? sign : Math.min(sign, family)
   const fast = Math.min(along(t, p.fast, d.s) * pace(d, r, t) * d.mood, halt === null ? Infinity : Math.sqrt(16 * Math.max(0, halt)))
-  const seen = Math.hypot(car.at[0] - him.at[0], car.at[2] - him.at[2]) < NEAR + (d.near ? 6 : 0)
+  const away = Math.hypot(car.at[0] - him.at[0], car.at[2] - him.at[2]), more = d.near ? 6 : 0
+  // Nor one that comes behind him, for he looks ahead.
+  const seen = away < NEAR + more && (d.gone > r.gone - BEHIND - more || away < BEHIND)
   if (!seen && !(car.air && d.near)) return slide(d, s, t, p, fast, k.pull)
+  // Whoever was in a hurry drives like everybody else before he sees it.
+  if (!d.near) car.v = Math.min(car.v, along(t, p.fast, d.s))
   d.near = true
   const key: Input = quirk(d, steer(t, car, SPECS[d.who], d.s, (at) => lineAt(t, p, at) + d.lane, fast), r, s, w, t)
   // With a cone over his eyes he goes straight on.
@@ -158,13 +173,13 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
     spill(d, s)
   }
   if (felt.knocks.some((n) => n.who && n.hard > 2)) d.bumped = s.tick
-  const more = follow(t, d, car.at)
-  over(d, more, t)
+  const came = follow(t, d, car.at)
+  over(d, came, t)
   // Each lap is another day.
   if (lapOf(d.gone, t) !== lap) d.mood = 0.975 + 0.05 * roll(s)
   if (blind && (felt.knocks.some((n) => n.hard > 3 && !n.who) || Math.abs(d.off) > 12 || d.s > 120)) lose(d, w, s)
   // Off the road, on its side or against something: it is back on it before one has looked twice.
-  d.stuck = more < 0.02 && !car.air && halt === null ? d.stuck + 1 : Math.max(0, d.stuck - 2)
+  d.stuck = came < 0.02 && !car.air && halt === null ? d.stuck + 1 : Math.max(0, d.stuck - 2)
   const low = car.at[1] < pointAt(t, d.s)[1] - 3 && !(d.s > t.lip - 2 && d.s < t.land)
   if (d.dazed) return
   if (d.stuck > 75 || Math.abs(d.off) > 13 || low) back(d, w, t, p)
@@ -211,7 +226,7 @@ function over(d: Duck, more: number, t: Track) {
 /** Far away: along its line, at the height of the road, and through the air where that is missing. */
 function slide(d: Duck, s: State, t: Track, p: Plan, fast: number, pull: number) {
   const { car } = d
-  car.v += clamp(fast - car.v, -18 * DT, pull * DT * Math.max(0.1, 1 - (car.v / 31) ** 2))
+  car.v += clamp(fast - car.v, -18 * DT, (fast > 31 ? 30 : pull * Math.max(0.1, 1 - (car.v / 31) ** 2)) * DT)
   const more = car.v * DT
   d.gone += more
   d.s = (d.s + more) % t.long

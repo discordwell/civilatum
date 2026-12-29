@@ -16,8 +16,8 @@ const ROW = {
   first: 1.7, next: 1.25, pace: 3.1,
   /** She waits so far from the middle, on the left, and stops as far on the other side. */
   from: -10.5, to: 15.5,
-  /** Whoever leads is so far away as they step on it. */
-  calls: 62,
+  /** They set out so many seconds before whoever leads is there: he finds them in the middle of the road, and comes out of the bend faster than he is in it. */
+  calls: 4.6, faster: 6,
 }
 export interface Mothers {
   /** The tick they set out, 0 before; and how far across she is, metres right of the middle. */
@@ -57,8 +57,8 @@ export const family = (t: Track, land: (x: number, z: number) => number): Actor<
       if (!r?.go) return
       const him = s.ride
       if (!m.went) {
-        const first = Math.max(r.done ? 0 : r.gone, ...fieldOf(s).ducks.map((d) => d.gone))
-        if (first < (LAPS - 1) * t.long - ROW.calls + t.zebra) return
+        const at = (LAPS - 1) * t.long + (t.zebra > t.long / 2 ? t.zebra - t.long : t.zebra)
+        if (![{ gone: r.done ? 0 : r.gone, car: him }, ...fieldOf(s).ducks].some(({ gone, car }) => gone > at - (Math.max(8, car.v) + ROW.faster) * ROW.calls)) return
         m.went = s.tick
         say(s, 'mother', 3, spotOf(0), 1, 'quack')
       }
