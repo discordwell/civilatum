@@ -1,0 +1,49 @@
+import { box, Sink, stamp, WORLD, type Frame, type RGB } from '../../../../deadwatch/ending/mesh'
+import { at, block, lathe, line, sides } from '../../../../roll/props/kit'
+import { EGA } from '../map'
+import type { Run } from '../run'
+
+// What one buys on the way: a piano for the board behind the canvas, or four barrels for the sides.
+
+/** The board at the back: where the piano stands. */
+const BOARD = { x: -5.7, y: 2.62 }
+const pianos = new Sink()
+function piano(): Sink {
+  if (pianos.n) return pianos
+  const s = pianos
+  // Its keys look back at you.
+  block(s, at(WORLD, [0.2, 1.05, 0]), [0.42, 1.05, 1.35], EGA.black, 0.05)
+  block(s, at(WORLD, [-0.4, 0.95, 0]), [0.42, 0.12, 1.35], EGA.black, 0.04)
+  box(s, at(WORLD, [-0.48, 1.09, 0]), [0.3, 0.05, 1.2], EGA.white)
+  for (let i = 0; i < 6; i++) box(s, at(WORLD, [-0.4, 1.16, -0.95 + i * 0.38]), [0.2, 0.05, 0.08], EGA.black)
+  box(s, at(WORLD, [-0.24, 1.6, 0]), [0.03, 0.28, 0.5], EGA.white)
+  for (const side of sides) box(s, at(WORLD, [-0.55, 0.42, side * 1.15]), [0.1, 0.42, 0.1], EGA.brown)
+  return s
+}
+const barrels = new Sink()
+export function barrel(): Sink {
+  if (barrels.n) return barrels
+  const hoop: RGB = EGA.black
+  lathe(barrels, WORLD, [[0, 0.62], [0.2, 0.7, hoop], [0.36, 0.76], [0.9, 0.84], [1.44, 0.76, hoop], [1.6, 0.7], [1.8, 0.62]], EGA.brown, 10)
+  lathe(barrels, WORLD, [[1.8, 0.5], [1.84, 0.5]], EGA.yellow, 9, 0, 'top')
+  return barrels
+}
+
+export function goods(s: Sink, f: Frame, r: Run, now: number): void {
+  const g = r.goods
+  if (!g) return
+  const t = now - g.tick
+  // It falls, it lands, it gives a little.
+  const high = t < 26 ? 7 * (1 - (t / 26) ** 2) : 0
+  const flat = t >= 26 ? 0.35 * Math.exp(-(t - 26) / 7) * Math.cos((t - 26) / 3) : 0
+  if (g.what === 'piano') {
+    box(s, at(f, [BOARD.x + 0.1, BOARD.y - 0.12, 0]), [1.3, 0.1, 2.3], EGA.yellow)
+    return stamp(s, piano(), at(f, [BOARD.x, BOARD.y + high, g.z], 0, g.v * 0.08), [1, 1 - flat, 1])
+  }
+  for (const [i, [x, side]] of ([[-3.1, -1], [0.6, -1], [-3.1, 1], [0.6, 1]] as const).entries()) {
+    const h = Math.max(0, high - i * 0.4)
+    const lies = at(f, [x, 1.35 + h, side * 2.75], 0, 0, Math.PI / 2)
+    stamp(s, barrel(), at(lies, [0, -0.9, 0]), [1 - flat, 1, 1])
+    line(s, f, [x, 2.3, side * 1.9], [x, 2.1 + h, side * 2.8], 0.06, EGA.white, 4)
+  }
+}
