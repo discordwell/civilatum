@@ -1,5 +1,5 @@
-import { along, atIn, box, hex, mix3, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, gold, ink, line, pink, puff, sides, tri, white } from '../../../roll/props/kit'
+import { along, atIn, hex, mix3, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, gold, ink, line, pink, puff, sides, white } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
 
 // The storm: a heap of violet cloud with a face. On the island it lies on its belly and sleeps; in Last Exit the same face is in the
@@ -28,11 +28,11 @@ type Lump = readonly [x: number, y: number, z: number, rx: number, ry: number, r
 const both = ([x, y, z, rx, ry, rz, c]: Lump): Lump[] => [[x, y, z, rx, ry, rz, c], [x, y, -z, rx, ry, rz, c]]
 /** From the back to the front. No two sides are quite the same. */
 const LUMPS: readonly Lump[] = [
-  [-10, 8, 0, 8.5, 9, 12, CLOUD.base], ...both([-11, 5, 9, 6, 6, 6.5, CLOUD.base]), ...both([-5, 6, 15, 8, 6.6, 6, CLOUD.base]),
-  [-1, 11.5, 0, 12, 12, 14, CLOUD.base], [-3, 19, -1, 8.5, 7.5, 9.5, CLOUD.light], [-1, 17, 8.4, 6.6, 6.4, 6.4, CLOUD.light], [0, 16, -9, 7, 7, 6.6, CLOUD.light],
-  [-3, 23.6, -3, 5, 4.4, 5, CLOUD.rim], [-2, 22.6, 4, 4, 3.6, 4, CLOUD.rim], [2, 20.6, 0.5, 5, 4.6, 5.4, CLOUD.light],
-  ...both([2, 8.4, 14.2, 8, 7.6, 6.6, CLOUD.light]), [6, 3.4, 14.6, 6.6, 4.2, 5.4, CLOUD.base], [6.6, 3, -15, 6.4, 3.8, 5, CLOUD.base],
-  [8.6, 14.6, 0, 6.6, 7, 9.4, CLOUD.light],
+  [-14.5, 8, 0, 6, 9, 12, CLOUD.base], ...both([-13.5, 5, 9.6, 5.5, 6, 6, CLOUD.base]), ...both([-5, 6, 15.6, 8, 6.6, 6, CLOUD.base]),
+  [-1, 17.4, 0, 12, 8.4, 13, CLOUD.base], [-3, 20, -1, 8.5, 7, 9.5, CLOUD.light], [-1, 17, 8.4, 6.6, 6.4, 6.4, CLOUD.light], [0, 16, -9, 7, 7, 6.6, CLOUD.light],
+  [-3, 24, -3, 5, 4.2, 5, CLOUD.rim], [-2, 23, 4, 4, 3.6, 4, CLOUD.rim], [2, 21, 0.5, 5, 4.6, 5.4, CLOUD.light],
+  ...both([1.5, 8.6, 15.8, 8, 7.6, 6.2, CLOUD.light]), [7, 3.4, 15.4, 6.6, 4.2, 5.4, CLOUD.base], [7.6, 3, -15.8, 6.4, 3.8, 5, CLOUD.base],
+  [8.8, 15.2, 0, 6.6, 7, 9.4, CLOUD.light],
 ]
 const unitPuff = (n: number, c: RGB, stuff = 0): Sink => {
   const s = new Sink()
@@ -48,10 +48,11 @@ const lump = (c: RGB): Sink => {
 const put = (s: Sink, f: Frame, [x, y, z]: V3, r: V3, c: RGB, yaw = 0, pitch = 0, roll = 0) => stamp(s, lump(c), at(f, [x, y, z], yaw, pitch, roll), r)
 
 /** All of it but the inside of its mouth. */
-export function storm(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0): void {
+export function storm(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0, inside = false): void {
   const { full } = pose
   const [up, out] = [1 + 0.075 * full, 1 + 0.035 * full]
-  LUMPS.forEach(([x, y, z, rx, ry, rz, c], i) => {
+  // From within, its walls are all one sees.
+  if (!inside) LUMPS.forEach(([x, y, z, rx, ry, rz, c], i) => {
     const own = 1 + 0.012 * Math.sin(tick * 0.02 + i * 1.7)
     put(s, f, [x * out, y * up, z * out], [rx * out * own, ry * up * own, rz * out * own], c)
   })
@@ -153,30 +154,59 @@ export function bolt(s: Sink, a: V3, b: V3, fat = 0.4, seed = 0): void {
   }
 }
 
-/** The inside of its mouth: a cave 8 m wide, 5 high and 20 deep behind x = 17, with what it is made of; `s` gets its walls. */
-export function gullet(s: Sink, f = WORLD, long = 20): void {
+/** The inside: from its lips back to where it is warm. Half as wide and as high as this, so many metres ahead of its middle. */
+const INSIDE: readonly (readonly [x: number, wide: number, high: number])[] = [
+  [17.2, 4.4, 5.2], [13, 4, 4.7], [10, 4.3, 5], [6.5, 6.6, 6.7], [2.5, 8.7, 8], [-2, 9.3, 8.6], [-6, 8.1, 7.6], [-9, 5.2, 5.6], [-10.6, 1.6, 2],
+]
+/** Where the lamp stands: the walls are bright round it, as paint. */
+export const HEARTH: V3 = [-5.4, 0, 3.6]
+const glowAt = ([x, y, z]: V3): number => Math.max(0, 1 - Math.hypot(x - HEARTH[0], y - 2.2, z - HEARTH[2]) / 15)
+const warm = (p: V3): RGB => {
+  const u = glowAt(p)
+  return u < 0.5 ? mix3(CLOUD.deep, gum, u * 2) : mix3(gum, hex(0xff9a5c), u * 2 - 1)
+}
+export function gullet(s: Sink, f = WORLD): void {
   const n = 12
-  const ring = (x: number, k: number): V3[] => Array.from({ length: n + 1 }, (_, i) => {
+  const ring = ([x, wide, high]: readonly [number, number, number]): V3[] => Array.from({ length: n + 1 }, (_, i) => {
     const a = Math.PI * (i / n)
-    return atIn(f, [x, 5.1 * k * Math.sin(a) ** 0.75, Math.cos(a) * 4.5 * k])
+    const fold = i % 2 ? 1 : 0.95
+    return [x, high * fold * Math.sin(a) ** 0.75, Math.cos(a) * wide * fold]
   })
-  const steps = 8
-  for (let j = 0; j < steps; j++) {
-    const [x0, x1] = [17 - (long * j) / steps, 17 - (long * (j + 1)) / steps]
-    const [k0, k1] = [j, j + 1].map((q) => 1 + 0.55 * Math.sin((q / steps) * Math.PI) + (q % 2 ? 0.08 : 0)) as [number, number]
-    const [a, b] = [ring(x0, k0), ring(x1, k1)]
-    const c = mix3(gum, CLOUD.deep, 0.25 + 0.6 * (j / steps))
+  for (let j = 1; j < INSIDE.length; j++) {
+    const [a, b] = [ring(INSIDE[j - 1]!), ring(INSIDE[j]!)]
     for (let i = 0; i < n; i++) {
       const m = Math.PI * ((i + 0.5) / n)
       const inward: V3 = [-(f.y[0] * Math.sin(m) + f.z[0] * Math.cos(m)), -(f.y[1] * Math.sin(m) + f.z[1] * Math.cos(m)), -(f.y[2] * Math.sin(m) + f.z[2] * Math.cos(m))]
-      s.quad(a[i]!, a[i + 1]!, b[i + 1]!, b[i]!, inward, c, 0)
+      s.room(6)
+      for (const q of [a[i]!, a[i + 1]!, b[i + 1]!, a[i]!, b[i + 1]!, b[i]!]) s.corner(...atIn(f, q), ...inward, warm(q), STUFF.flat)
     }
   }
-  const back = ring(17 - long, 1)
-  for (let i = 1; i < n; i++) tri(s, back[0]!, back[i]!, back[i + 1]!, f.x, CLOUD.deep)
 }
 /** Its tongue and its floor, on which one rolls. */
-export function tongue(s: Sink, f = WORLD, long = 20): void {
-  box(s, at(f, [17 - long / 2, -0.12, 0]), [long / 2, 0.14, 6.6], gum)
-  for (let i = 0; i < 6; i++) puff(s, at(f, [16 - i * 1.7, -0.02, 0]), [1.5, 0.14 + 0.02 * i, 2.6 - i * 0.2], pink, 12, 0, 5)
+export function tongue(s: Sink, f = WORLD): void {
+  for (let j = 1; j < INSIDE.length; j++) {
+    const [[x0, w0], [x1, w1]] = [INSIDE[j - 1]!, INSIDE[j]!]
+    for (let k = 0; k < 6; k++) {
+      const [u, v] = [k / 3 - 1, (k + 1) / 3 - 1]
+      const p = (x: number, z: number): V3 => [x, 0.03, z]
+      s.room(6)
+      for (const q of [p(x0, u * w0), p(x0, v * w0), p(x1, v * w1), p(x0, u * w0), p(x1, v * w1), p(x1, u * w1)]) s.corner(...atIn(f, q), ...f.y, mix3(warm(q), hex(0x8a3560), 0.35), STUFF.flat)
+    }
+  }
+  for (let i = 0; i < 6; i++) puff(s, at(f, [16.6 - i * 1.9, -0.02, 0]), [1.5, 0.15, 2.7 - i * 0.24], mix3(pink, gum, i / 7), 12, 0, 5)
+}
+
+// ---- how it breathes, the same for its face, for the wind and for whatever lies about
+
+const T = { in: 2.5, hold: 0.5, out: 1.5, rest: 2.5 }
+export const BREATH = T.in + T.hold + T.out + T.rest
+/** `full`: 0 to 1. `flow`: below 0 it draws, above 0 it blows, at most 1. */
+export function breathAt(seconds: number): { full: number; flow: number; t: number } {
+  const t = ((seconds % BREATH) + BREATH) % BREATH
+  const ease = (u: number) => u * u * (3 - 2 * u)
+  if (t < T.in) return { t, full: ease(t / T.in), flow: -(Math.sin((t / T.in) * Math.PI) ** 0.7) }
+  if (t < T.in + T.hold) return { t, full: 1, flow: 0 }
+  const u = (t - T.in - T.hold) / T.out
+  if (u < 1) return { t, full: 1 - ease(Math.min(1, u * 1.2)), flow: Math.sin(Math.min(1, u * 1.05) * Math.PI) ** 0.6 }
+  return { t, full: 0, flow: 0 }
 }

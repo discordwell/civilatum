@@ -3,6 +3,7 @@ import { desert } from './desert'
 import { theFamily } from './family'
 import { by, land, paint, roads, YAW } from './ground'
 import { home } from './home'
+import { theStorm } from './sleeper'
 
 /** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
 export const exit: Place = {
@@ -14,11 +15,13 @@ export const exit: Place = {
     yield* desert(site)
     yield* home(site)
     theFamily(site)
+    theStorm(site)
     yield
     site.spot('exit', ...by(-2, 1.5), YAW)
     site.spot('gate', ...by(0, 0), YAW)
     site.spot('view', -168, -149, YAW, 19)
     site.spot('end', ...by(118, 0.5), YAW)
+    site.spot('mouth', -243.2, -169.1, 0.9 + Math.PI)
     site.spot('machine', -166, -119, 0)
     site.spot('land', -213, -153, 0)
   },

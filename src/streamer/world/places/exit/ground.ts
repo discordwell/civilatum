@@ -62,12 +62,16 @@ export function missing(x: number, z: number): boolean {
   return far > 3 && hash(Math.round(x / SQUARE), Math.round(z / SQUARE), 72) < (far - 3) / 22
 }
 
+const LEVEL = [[-256, -153, 22], [-172, -155, 17], [-227, -103, 17], [-213, -153, 6]] as const
+
 export function land(x: number, z: number, y: number): number {
   const mine = beyond(x, z)
   if (mine <= 0) return y
   if (missing(x, z)) return Math.abs(x / SQUARE - Math.round(x / SQUARE)) < 0.01 && Math.abs(z / SQUARE - Math.round(z / SQUARE)) < 0.01 ? NaN : HIGH
   const e = dry(x, z)
-  const dunes = gone(x, z) > -8 ? 0 : hills(x / 19, z / 19, 62) * 0.5 + hills(x / 8, z / 8, 63) * 0.16
+  // Level where something large stands: by the storm, the station, the house.
+  const calm = Math.min(...LEVEL.map(([a, b, r]) => rise(r, r + 9, Math.hypot(x - a, z - b))))
+  const dunes = gone(x, z) > -8 ? 0 : (hills(x / 19, z / 19, 62) * 0.5 + hills(x / 8, z / 8, 63) * 0.16) * calm
   return mix(y, mix(-6, HIGH + dunes, rise(-2.4, 2.2, e)), mine)
 }
 
