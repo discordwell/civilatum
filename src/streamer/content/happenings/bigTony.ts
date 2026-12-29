@@ -1,8 +1,19 @@
 // Big Tony's: they know a guy. What he says he needs, he gets.
 import { BEAT } from './script'
-import type { Item, Raid } from './script'
+import type { Asked, Item, Raid } from './script'
 
 const did = (what: string): readonly Item[] => [['a_guy', 'its done'], ['c', 'what is'], ['a_guy', what], ['c', 'WHAT DID U DO']]
+
+const seen: readonly Item[] = [['r', 'he can see us'], ['r', 'everybody act like statues'], ['statue_steve', 'finally']]
+const greet: Asked = {
+  from: 'Big Tony',
+  text: 'I was never here',
+  t: 'line',
+  does: 'greet them',
+  ready: 'evening',
+  choices: [{ id: 'evening', say: 'evening, gentlemen' }],
+  answers: { evening: seen, own: [['r', 'who is he saying {said} to'], ...seen], none: [] },
+}
 
 export const bigTony: Raid = {
   name: 'Big Tony',
@@ -12,13 +23,16 @@ export const bigTony: Raid = {
   ],
   word: 'I was never here',
   likes: ['gacha', 'else'],
+  repeats: 'wish',
   script: [
+    { ask: 'opens', asked: greet },
     ['r', 'nice stream'],
     ['r', 'nice chat you got here'],
     ['r', 'be a shame if somebody subscribed'],
     ['r', 'we was never here'],
     ['r', 'how did we get here? we flew'],
     ['r', 'he means we drove'],
+    { ask: 'closes' },
     { ask: 'opens' },
     ['c', 'my wifi is so slow'],
     ['r1', 'i know a guy'],
@@ -50,7 +64,7 @@ export const bigTony: Raid = {
     t: 'line',
     does: 'say it',
     ready: 'nothing',
-    choices: [{ id: 'nothing', say: "nothing. I'm good", hears: 'nothing' }],
+    choices: [{ id: 'nothing', say: "nothing. I'm good", hears: 'nothing nah nope im+good im+fine were+good all+good no+thanks dont+need' }],
   },
   answers: {
     nothing: [['r', 'he needs nothing'], ['r', 'you heard him. NOTHING'], ['r1', 'i know a guy with nothing'], ['r', 'consider it done']],
@@ -60,7 +74,7 @@ export const bigTony: Raid = {
   later: { nothing: did('nothing'), own: did('{said}'), none: did('IT') },
   morning: {
     nothing: [['c', 'a guy came by. my wifi works'], ['c', 'mine had a beak'], ['c', 'my fridge is empty'], ['=', 'he brought the nothing']],
-    own: [['c', 'a guy came by. my wifi works'], ['c', 'mine had a beak'], ['c', 'theres a {said} on my balcony'], ['a_guy', 'wrong balcony. sorry']],
+    own: [['c', 'a guy came by. my wifi works'], ['c', 'mine had a beak'], ['c', 'theres {said} on my balcony'], ['a_guy', 'wrong balcony. sorry']],
     none: [['c', 'a guy came by. my wifi works'], ['c', 'mine had a beak'], ['c', 'he fixed IT'], ['c', 'what was it'], ['c', 'i dont know but its gone']],
   },
 }

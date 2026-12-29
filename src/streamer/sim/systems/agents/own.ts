@@ -147,7 +147,7 @@ export function goesOn(s: GameState, t: Terminal): void {
   if ((onAir(s.desk).panes[`term:${t.id}`] ?? 0) > 0) echo(s, KEPT_GOING_CHAT, 1, { delay: [2, 6], rest: Infinity })
 }
 
-/** A scene in chat: what a crowd was shouting stops (chat/feed.ts claudeActs has the rest). */
+/** A scene in chat: what a crowd was shouting stops (chat/feed.ts sceneInChat has the rest). */
 function act(s: GameState, beats: readonly Beat[], who = { a: chatter(s), b: chatter(s) }): void {
   s.chat.waves = []
   for (const beat of beats) s.agents.acting.push({ at: s.clock.sec + beat.at, beat, who })
@@ -206,7 +206,8 @@ function allowHimself(s: GameState, t: Terminal): boolean {
 export function tickOwn(s: GameState, t: Terminal, dt: number): void {
   const mine = t.trust
   if (!mine || (mine.next -= dt) > 0) return
-  // Nothing of it needs his hands, but he should see it.
+  // Nothing of it needs his hands, but he should see it, and chat has one thing to talk about.
+  if (s.happening.on) return
   if ((handsFull(s) || s.lights.on) && mine.next > -T.ownWaitSec) return
   const last = s.agents.own.at(-1)
   if (last?.day === s.clock.day && s.clock.sec - last.sec < T.ownGapSec) return

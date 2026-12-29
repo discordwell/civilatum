@@ -329,6 +329,24 @@ function deliverAllowed(s: GameState): void {
 export const letterFrom = (s: GameState, def: string): Mail | null =>
   s.inbox.mail.find((m) => m.def === def && pending(m) && m.typed === 0 && m.id !== s.inbox.open) ?? null
 
+/** The guest's letter that waits for an answer. */
+const guestsLetter = (s: GameState): Mail | undefined => s.inbox.mail.find((m) => m.kind === 'invite' && pending(m))
+
+/** He lets it lie: so many seconds of its own clock, which stands still while a game has both his hands, or so many of the stream's. */
+export function letterLies(s: GameState, sec: number, late: number): boolean {
+  const m = guestsLetter(s)
+  if (!m || (m.id === s.inbox.open && s.desk.focus === 'inbox')) return false
+  return MAIL_BY_ID[m.def]!.dueSec! - (m.due.sec - s.clock.sec) >= sec || s.clock.sec - m.at >= late
+}
+
+/** Today has something else now. Nothing is lost: the same guest writes again as the next stream starts (guests onGoLive). */
+export function writesTomorrow(s: GameState): void {
+  const m = guestsLetter(s)
+  if (!m) return
+  m.state = 'lapsed'
+  s.guests.invite = 'due'
+}
+
 /** Somebody has answered it for him. */
 export function putAway(s: GameState, def: string): void {
   const m = letterFrom(s, def)

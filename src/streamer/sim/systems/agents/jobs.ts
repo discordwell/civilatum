@@ -48,7 +48,7 @@ import { light } from '../lights'
 import { came, handsFull, handsOnGame, roomFor } from '../senses'
 import { goesOn, mayTrust, slip, tickOwn, trust } from './own'
 import { AGENTS } from './tuning'
-import type { Job, Pass, Rung, Scene, Terminal, Turn } from './types'
+import type { Job, Pass, Queued, Rung, Scene, Terminal, Turn } from './types'
 import {
   askAbout,
   askLine,
@@ -192,6 +192,7 @@ export function leaveGone(s: GameState): void {
       else t.job = null
     }
     if (off(t.feature)) t.feature = t.job?.feature ?? null
+    if (t.next && off(t.next.feature)) t.next = null
     if (!showingTurn(t.job)) promptBack(s, t)
     if (!off(t.prompt.feature)) continue
     if (t.prompt.at > 0) t.prompt.feature = ticketFor(s, t)
@@ -618,7 +619,16 @@ function idle(s: GameState, t: Terminal, dt: number): void {
   const asks = was < T.idleAskSec && t.idleSec >= T.idleAskSec && t.lines.length > 0
   if (asks) print(t, say(s, IDLE_QUESTIONS), 'ask')
   freshenPrompt(s, t)
+  if (t.next) return goNext(s, t, t.next)
   goOn(s, t)
+}
+
+/** What he typed ahead is next, once one has seen what this job came to, and when the money is there for it. */
+function goNext(s: GameState, t: Terminal, next: Queued): void {
+  if (t.scene || s.agents.paused || t.idleSec < T.nextSec || !canStart(s)) return
+  t.next = null
+  const feature = needsWork(s, next.feature) ? next.feature : ticketFor(s, t)
+  if (feature) startJob(s, t, { ...next, feature, kickoff: false })
 }
 
 /**

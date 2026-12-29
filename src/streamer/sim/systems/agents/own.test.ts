@@ -134,6 +134,27 @@ it('"Same again today" is an answer to the question he has asked while you read 
   expect(t.job!.done).toBeGreaterThan(done)
 })
 
+// Regression (a stranger, 2026-12-29): "All three agents asleep the whole time. I feel punished for playing my own game."
+it('what you type while he works is next, whoever has permission or not; one more on top throws him off', () => {
+  const { s, t } = lastTouch(false)
+  const typed = (): void => {
+    dispatch(s, { type: 'agents/mash', term: t.id, keys: 400 })
+    dispatch(s, { type: 'agents/send', term: t.id })
+  }
+  const now = t.job!
+  typed()
+  expect(t.job).toBe(now)
+  expect(t.next?.text.length).toBeGreaterThan(10)
+  expect([now.reread, s.agents.today.slams]).toEqual([0, 0])
+  typed()
+  expect(s.agents.today.slams).toBe(1)
+  for (let i = 0; i < 400 && t.job === now; i++) run(s, 1)
+  run(s, 5)
+  expect(t.job).not.toBe(null)
+  expect(t.job).not.toBe(now)
+  expect(t.next).toBe(null)
+})
+
 it('every letter he answers for you is one that can come, and waits for an answer', () => {
   const mails = ALLOWED.flatMap(({ does }) => (does?.do === 'letter' && does.mail ? [does.mail] : []))
   expect(mails.filter((id) => !MAIL_BY_ID[id]?.choices.some((c) => c.verb === 'respond'))).toEqual([])

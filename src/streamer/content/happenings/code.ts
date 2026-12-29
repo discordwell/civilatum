@@ -1,8 +1,19 @@
 // one_more_prompt's: they talk in prompts, to chat, to each other and to him. In the end their context is full.
 import { BEAT } from './script'
-import type { Raid } from './script'
+import type { Asked, Item, Raid } from './script'
 
 const again = 'hello! how can i help you today'
+
+const without = (what: string): readonly Item[] => [['r', `good. now the same without the ${what}`], ['c', 'thats just him sitting there'], ['r', 'perfect']]
+const greet: Asked = {
+  from: 'one_more_prompt',
+  text: 'make no mistakes',
+  t: 'line',
+  does: 'greet them',
+  ready: 'hello',
+  choices: [{ id: 'hello', say: 'hello, everybody' }],
+  answers: { hello: without('hello'), own: without('{said}'), none: [] },
+}
 
 export const code: Raid = {
   name: 'one_more_prompt',
@@ -13,9 +24,11 @@ export const code: Raid = {
   word: 'find my viewers a nice stream. make no mistakes',
   likes: ['terminal', 'roblox'],
   script: [
+    { ask: 'opens', asked: greet },
     ['r', 'enter the chat. act natural'],
     ['r', 'hello fellow viewers. i am acting natural'],
     { wall: ['say hi', 'say hi. shorter', 'hi'], n: 7, sec: 1.8 },
+    { ask: 'closes' },
     ['c', 'what is wrong with them'],
     { ask: 'opens' },
     ['r', 'be funny. make no mistakes'],
@@ -23,9 +36,9 @@ export const code: Raid = {
     ['r', 'undo'],
     BEAT,
     ['r', 'laugh'],
-    ['c1', 'LOL'],
+    ['c1', 'HAHAHAHA'],
     ['r', 'less'],
-    ['c1', 'lo'],
+    ['c1', 'ha'],
     ['r', 'perfect. do not touch it'],
     BEAT,
     ['r1', 'explain this stream in 3 words. no yapping'],

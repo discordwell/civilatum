@@ -21,9 +21,12 @@ export interface Scene {
   mass: { lines: readonly string[]; left: number; every: number; by: 'r' | 'c'; last: string } | null // a crowd that types now
   massOwed: number
   ask: OpenAsk | null
+  /** `alert`: nobody of it has said a word. `comes`: they are still coming in, and all of that is said. `here`: from the first BEAT on. */
+  part: 'alert' | 'comes' | 'here'
   answer: string | null // what came of the question: a choice's id, `own`, `loud`, `none`
+  spoke: boolean // he has said something to it, whatever they asked after that
   who: Record<string, string> // the names of those with a part in it: r1, c1, last
-  said: number | null // the page keeps the word of his that they repeat under this number
+  said: number | null // the page keeps what of his words they repeat under this number
   told: string | null // what he said to it, until the next line in chat answers that and carries it
   look: string // what the stream shows of it
   lookAt: number // since this second of `t`
@@ -51,7 +54,7 @@ export interface HappeningState {
   /** Today's comes in the first free breath after this clock second; null: none today, or it has been. */
   due: number | null
   /** What chat still has to say of the last one, and the clock second from which. */
-  after: { from: number; queue: Item[]; wait: number } | null
+  after: { from: number; queue: Item[]; wait: number; alone: boolean } | null // alone: they are at it, and the others look on
 }
 
 export type HappeningAction =

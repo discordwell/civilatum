@@ -27,7 +27,13 @@ export const jobName = (s: GameState, t: Terminal): string => {
   return `${FEATURES[f].name}${before ? ` (${before + 1})` : ''}`
 }
 /** The same over a sleeping Claude, who has just said something about what was before: two newcomers saw no link between a card's name and its words (2026-12-29). */
-export const headName = (s: GameState, t: Terminal): string => (t.job || justDone(t) || !featureOf(s, t) ? '' : 'Next: ') + jobName(s, t)
+export function headName(s: GameState, t: Terminal): string {
+  const f = featureOf(s, t), name = jobName(s, t)
+  if (t.job || justDone(t) || !f) return name
+  // Begun and not finished: how far it is. Whoever had sent two prompts for it saw no sign of either (a stranger, 2026-12-29).
+  const { done } = s.build.features[f], pct = Math.floor((100 * done) / FEATURES[f].points)
+  return done > 0 && pct < 100 ? `${name}, ${pct}%` : `Next: ${name}`
+}
 
 /** Claude on the bar of his prompt. */
 export function Work({ s, t }: { s: GameState; t: Terminal }) {
@@ -143,8 +149,17 @@ export function handsSay(s: GameState, t: Terminal, typist: Typist): string | nu
   const refused = refusalOf(s, t.id)
   if (refused) return refused
   if (t.prompt.kind === 'steer') return '↵ before it lands'
-  return t.job && !t.job.own && t.prompt.at > 0 && keysToSend(t.prompt) === 0 ? '↵ interrupts Claude' : null
+  if (!t.job || t.job.own || t.prompt.at === 0 || keysToSend(t.prompt) > 0) return null
+  return t.next ? '↵ interrupts Claude' : '↵ he does it next'
 }
+
+/** What he typed ahead, in line behind what Claude is at. */
+export const InLine = ({ t }: { t: Terminal }) =>
+  t.next ? (
+    <p className="tm-inline" data-nofit>
+      <b>Next</b> {t.next.text}
+    </p>
+  ) : null
 
 /** A switch's key, with Alt: on it while Alt is held. */
 const Key = ({ k }: { k: string }) => (

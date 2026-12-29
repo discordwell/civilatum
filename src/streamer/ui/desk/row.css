@@ -384,6 +384,18 @@
 .sm-place[data-state='work']:not(.focus) .tm-type {
   display: none;
 }
+/* One more is in line behind it. */
+.sm-place .job .tm-plus {
+  flex: none;
+  margin-left: auto;
+  padding: 0.14em 0.5em 0.18em;
+  border-radius: 99px;
+  background: #ffc62e;
+  color: #2a1c00;
+  font-size: var(--t14);
+  font-style: normal;
+  font-weight: 850;
+}
 .sm-place .tm-type {
   flex: none;
   min-height: 0;

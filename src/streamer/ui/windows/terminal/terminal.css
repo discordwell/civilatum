@@ -569,6 +569,26 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* What he typed ahead: one row, under what Claude is at. */
+.tm-inline {
+  flex: none;
+  margin-top: 6px;
+  padding: 3px 8px 4px;
+  border-radius: 6px;
+  background: rgba(255, 198, 46, 0.13);
+  color: #ffdf8f;
+  font: 500 var(--t14) / 1.35 var(--sm-mono);
+  font-stretch: 75%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tm-inline b {
+  margin-right: 0.3em;
+  font-family: var(--sm-font);
+  font-weight: 800;
+  color: #ffc62e;
+}
 /* What is typed: white, and gold as the prompt gets stronger. */
 .tm-type b {
   font-weight: 500;

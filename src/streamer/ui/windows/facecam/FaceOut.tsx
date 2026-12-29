@@ -6,7 +6,7 @@ import { heldFace } from '../../../sim/systems/lights'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
-import { askedNow } from '../../../sim/systems/happening'
+import { askedNow, happeningOn } from '../../../sim/systems/happening'
 import { handsOnGame } from '../../../sim/systems/senses'
 import { worn } from '../../../sim/systems/stuff'
 import type { GameState } from '../../../sim/types'
@@ -85,13 +85,15 @@ function FaceBubble({ now }: { now: FaceNow }) {
 /** A name of more letters than this is set narrow, to stand on one row, and an answer smaller, to stand on three. */
 const LONG_NAME = 18
 const LONG_ANSWER = 40
+/** And under a question of more the key has a row of its own. */
+const LONG_ASK = 34
 
 /** What a viewer types, as it stands over your head. */
 function Viewer({ s, who, text, id, back, t, grin }: { s: GameState; who: { from: string; hue: number }; text: string; id: number; back?: boolean; t?: string | null; grin?: boolean }) {
   const name = fillChannel(who.from, channel())
   return (
-    <span className={`sm-qa-q${back ? ' back' : ''}`}>
-      <span>
+    <span className={`sm-qa-q${back ? ' back' : ''}${text.length > LONG_ASK ? ' long' : ''}`}>
+      <span className="who">
         <b className={name.length > LONG_NAME ? 'long' : undefined} style={{ color: HUES[who.hue % HUES.length] }}>
           {name}
         </b>{' '}
@@ -116,11 +118,13 @@ function Viewer({ s, who, text, id, back, t, grin }: { s: GameState; who: { from
 }
 
 /**
- * Under your head is a terminal as wide as you: what you type into it stands right over you, so you talk to the side.
+ * Under your head is a terminal as wide as you: what you type into it stands right over you, so you talk to the side. So you do with a guest over you, whose face
+ * it would lie on (a stranger, 2026-12-29).
  * While chat leaves nobody types there, and the side has the seconds left (desk/StreamView.tsx Last).
  */
 function toTheSide(s: GameState): boolean {
   if (!faceCut(s) || (leaving(s) !== null && handsOnGame(s) !== 'deadwatch')) return false
+  if (onCall(s)) return true
   const f = faceBox(s)
   return slots(s).some((x) => x.pane.startsWith('term:') && x.form === 'narrow' && x.x < f.x + f.w && f.x < x.x + x.w)
 }
@@ -225,7 +229,7 @@ export function FaceOut({ s }: { s: GameState }) {
       <BehindFace s={s} />
       <YouFace className="sm-face" cut left={faceSide(s) === 'left'} pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
       <FaceTop s={s} now={now} />
-      <OnFace s={s} tag={!s.lights.on} />
+      <OnFace s={s} tag={!s.lights.on && !happeningOn(s)} />
     </>
   )
 }

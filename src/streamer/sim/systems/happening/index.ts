@@ -2,7 +2,7 @@
 // channel sends its viewers over, or something happens. It has chat to itself for most of a minute, there is one thing to say to
 // it, and it takes no keys from anything. What is said is content/happenings, and it is a script, not a pool.
 import { HAPPENINGS, RAIDS, goingBy, isRaider, showOf } from '../../../content/happenings'
-import type { HappeningId, Item, Raider } from '../../../content/happenings/script'
+import type { Choice, HappeningId, Item, Raider } from '../../../content/happenings/script'
 import { CHANNELS } from '../../../content/login'
 import { rand, randRange } from '../../rng'
 import type { Dice } from '../../rng'
@@ -11,11 +11,12 @@ import { emit } from '../../util'
 import { showingTurn } from '../agents/jobs'
 import { bump, gainFans, interestRate, viewerBurst } from '../audience'
 import { ceremony, titleUp } from '../build'
-import { alertLine, chatIsCalm, chatIsFree, chatWaits, oddWord } from '../chat'
+import { alertLine, chatIsCalm, chatIsFree, chatWaits, goesRound, nothingLouder, says } from '../chat'
 import { CLOCK } from '../clock'
 import { bigWinOn } from '../gacha'
 import { writesToday } from '../guests'
-import { SENSES, handsFull, holdFace, midLine, sayAloud, soundKey } from '../senses'
+import { letterLies, writesTomorrow } from '../inbox'
+import { SENSES, handsFull, handsOnGame, holdFace, midLine, sayAloud, soundKey } from '../senses'
 import { computerOff } from './off'
 import { crowd, next, sees, types } from './play'
 import { HAPPENING } from './tuning'
@@ -63,7 +64,7 @@ export const happeningSystem: System = {
     h.after = null
     if (last?.day !== s.clock.day - 1) return
     const queue = [...goingBy(showOf(last.kind).morning, last.answer)]
-    h.after = { from: T.morningSec, queue, wait: 0 }
+    h.after = { from: T.morningSec, queue, wait: 0, alone: false }
     chatWaits(s, T.morningSec, queue.reduce((sec, x) => sec + spoken(x), 0))
   },
   tick(s, dt) {
@@ -73,7 +74,9 @@ export const happeningSystem: System = {
     if (h.due !== null && s.clock.sec >= h.due && breath(s)) {
       h.due = null
       const kind = h.order.find((k) => fits(s, k))
-      if (kind) begin(s, kind)
+      if (!kind) return
+      writesTomorrow(s)
+      begin(s, kind)
     }
   },
   handle(s, a) {
@@ -122,9 +125,22 @@ export const happeningSystem: System = {
 
 const guestToday = ({ guests }: GameState): boolean => guests.today.guests.length > 0
 
-/** A good moment: his hands are free, no name waits, nothing sits on him on trial, Claude goes the right way, and chat has done with the last thing. */
+/**
+ * A good moment: no title is to come, Claude goes the right way, and chat has done with the last thing. A name to shout out and a
+ * thing on trial are there half the day, and their time stands still meanwhile: until 2026-12-29 it waited for them, and came late.
+ */
 const calm = (s: GameState): boolean =>
-  !handsFull(s) && s.build.arrival === null && s.chat.rainbow === null && s.stuff.trial === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
+  s.build.arrival === null && chatIsCalm(s) && !s.agents.terminals.some((t) => showingTurn(t.job))
+
+/** It has waited long enough. */
+const late = ({ clock, happening: { due } }: GameState): boolean => due !== null && clock.sec >= due + T.waitsSec
+
+/** The dead are in and he is at them. Between two waves, and while he is down, there is a breath; in a playtest there may be none for hours. */
+const inWave = (s: GameState): boolean => handsFull(s) && handsOnGame(s) === 'deadwatch'
+
+/** A guest has written and may still come today. */
+const guestMay = (s: GameState): boolean =>
+  writesToday(s) || (s.guests.invite === 'sent' && !letterLies(s, T.letterSec, late(s) ? T.letterLateSec : Infinity))
 
 /** Nothing minds: no light, no show, no title, nobody typing, chat not walking out; and it is a good moment, or getting late. */
 function breath(s: GameState): boolean {
@@ -135,8 +151,7 @@ function breath(s: GameState): boolean {
   }
   return (
     build.launch === null &&
-    s.guests.invite !== 'sent' &&
-    !writesToday(s) &&
+    !guestMay(s) &&
     titleUp(s) === null &&
     ceremony(s) === null &&
     lights.on === null &&
@@ -146,7 +161,7 @@ function breath(s: GameState): boolean {
     !audience.inputs.held &&
     !midLine(s) &&
     !s.agents.terminals.some((t) => t.scene !== null) &&
-    (clock.sec >= T.hurrySec || calm(s))
+    (clock.sec >= T.mustSec || (late(s) ? !inWave(s) : !handsFull(s) && calm(s)))
   )
 }
 
@@ -162,10 +177,13 @@ export function begin(s: GameState, kind: HappeningId): void {
   h.order = h.order.filter((k) => k !== kind)
   h.due = null
   h.after = null
+  const [first, ...rest] = showOf(kind).script
+  const opens = first !== undefined && 'ask' in first
   h.on = {
-    kind, id: s.nextId++, at: s.clock.sec, t: 0, queue: [...showOf(kind).script], wait: 0.8, mass: null, massOwed: 0, ask: null, answer: null,
-    who: {}, said: null, told: null, look: '', lookAt: 0, says: null,
+    kind, id: s.nextId++, at: s.clock.sec, t: 0, queue: opens ? rest : [first!, ...rest], wait: 0.8, mass: null, massOwed: 0, ask: null, part: 'alert', answer: null,
+    spoke: false, who: {}, said: null, told: null, look: '', lookAt: 0, says: null,
   }
+  if (opens) turn(s, h.on, first) // he sees them come, and can speak to them that moment
   s.chat.ask = null // nobody waits any more for an answer to what he asked before
   bump(s, T.comes)
   if (isRaider(kind)) {
@@ -177,8 +195,8 @@ export function begin(s: GameState, kind: HappeningId): void {
 }
 
 function play(s: GameState, scene: Scene, dt: number): void {
-  // Something bigger has chat: it goes on after it.
-  if (!chatIsFree(s)) return
+  // Something bigger has chat: it goes on after it. A scene of Claude's waits for this one (agents/own.ts tickActing).
+  if (!nothingLouder(s)) return
   scene.t += dt
   crowd(s, scene, dt)
   listen(s, scene, dt)
@@ -196,16 +214,21 @@ function play(s: GameState, scene: Scene, dt: number): void {
 }
 
 function turn(s: GameState, scene: Scene, item: Extract<Item, { ask: string }>): void {
+  if (scene.part !== 'alert') scene.part = 'here'
   if (item.ask === 'opens') {
     scene.answer = null
+    scene.said = null
     scene.ask = { ...(item.asked ?? showOf(scene.kind).asked), id: s.nextId++, at: s.clock.sec, talk: 0, until: item.sec === undefined ? null : scene.t + item.sec }
   } else if (scene.answer === null) unanswered(scene)
 }
 
+/** What comes of the question that is open, if he says this to it. */
+const comesOf = ({ kind, ask }: Scene, id: string): readonly Item[] | undefined => ask?.answers?.[id] ?? showOf(kind).answers[id]
+
 function unanswered(scene: Scene): void {
+  scene.queue.unshift(...comesOf(scene, 'none')!)
   scene.ask = null
   scene.answer = 'none'
-  scene.queue.unshift(...showOf(scene.kind).answers.none)
 }
 
 /** Its seconds are over, whoever is in the middle of a sentence. */
@@ -220,54 +243,64 @@ function runsOut(s: GameState, scene: Scene): void {
 /** A microphone that hears no words: he talks to them. */
 function listen(s: GameState, { ask }: Scene, dt: number): void {
   const { config, voice, chatHears } = s.senses
-  if (!ask || config.mic !== 'level' || !voice.speaking || !chatHears) return
+  if (!ask || config.mic !== 'level' || !voice.speaking || !chatHears || s.clock.sec - ask.at < T.seesSec) return
   ask.talk += dt
-  if (ask.talk >= T.talkSec) answer(s, ask.ready)
+  if (ask.talk >= T.talkSec) answer(s, ask.ready, null, false)
 }
 
-/** His own words: one of the choices, or the oddest of them goes round. */
+const isIn = (words: readonly string[], { hears }: Choice): boolean => hears?.split(' ').some((x) => says(words, x.split('+').map(soundKey))) ?? false
+
+/** His own words: one of the choices, or they go round. */
 function hears(s: GameState, ask: OpenAsk, words: readonly string[], raw: readonly string[]): void {
   const scene = s.happening.on!
-  const known = ask.choices.find((c) => c.hears?.split(' ').some((w) => words.includes(soundKey(w))))
-  if (known) return answer(s, known.id)
-  const { answers } = showOf(scene.kind)
-  if (answers.own.length === 0) return // a computer
+  const known = ask.choices.find((c) => isIn(words, c))
+  if (known) return answer(s, known.id, null, false)
+  if (comesOf(scene, 'own')!.length === 0) return // a computer
   const letters = raw.join('').replace(/[^\p{L}]/gu, '')
-  const loud = 'loud' in answers && (s.senses.voice.yell || (letters.length > 2 && letters === letters.toLocaleUpperCase('en')))
-  const word = oddWord(raw)
+  const loud = comesOf(scene, 'loud') && (s.senses.voice.yell || (letters.length > 2 && letters === letters.toLocaleUpperCase('en')))
+  const word = goesRound(raw, ask.answers?.own ? undefined : showOf(scene.kind).repeats)
   if (word) {
     scene.said = s.nextId++
     emit(s, { type: 'chat/quote', id: scene.said, word })
   }
-  answer(s, loud ? 'loud' : 'own')
+  answer(s, loud ? 'loud' : word ? 'own' : ask.ready, null, false)
 }
 
-/** He has said something to it. `say`: one of the ready ones, which the page now has him say. */
-function answer(s: GameState, id: string, say: string | null = null): void {
+/** He has said something to it. `say`: one of the ready ones, which the page now has him say. `exactly`: it was one of them word for word, and chat shows it with the first answer. */
+function answer(s: GameState, id: string, say: string | null = null, exactly = true): void {
   const scene = s.happening.on!
   const ask = scene.ask!
-  const { answers } = showOf(scene.kind)
+  const lines = comesOf(scene, id) ?? comesOf(scene, 'own')!
   scene.ask = null
   scene.answer = id
-  if (id !== ask.faces?.grin) scene.told = ask.choices.find((c) => c.id === id)?.say ?? null
-  // The exchange he spoke into is over: they turn to him.
-  const from = scene.queue.findIndex((x) => 'beat' in x || 'ask' in x)
-  scene.queue = [...(answers[id] ?? answers.own), ...scene.queue.slice(Math.max(0, from))]
-  scene.mass = null
-  scene.wait = (say ? say.length / T.lettersPerSec : 0) + T.answerSec
+  scene.spoke = true
+  if (exactly && id !== ask.faces?.grin) scene.told = ask.choices.find((c) => c.id === id)?.say ?? null
+  const { queue, part } = scene
+  const said = (say ? say.length / T.lettersPerSec : 0) + T.answerSec
+  if (part === 'here') {
+    // The exchange he spoke into is over: they turn to him.
+    scene.queue = [...lines, ...queue.slice(Math.max(0, queue.findIndex((x) => 'beat' in x || 'ask' in x)))]
+    scene.mass = null
+    scene.wait = said
+  } else {
+    // They are still coming in: whoever types ends his line and turns to him, and then the others come.
+    const first = part === 'alert' ? 1 : 0
+    scene.queue = [...queue.slice(0, first), ...lines, ...queue.slice(first)]
+    scene.wait = Math.max(scene.wait, said)
+  }
   bump(s, T.answered)
   emit(s, { type: 'happening/answered', kind: scene.kind, answer: id, from: ask.from, asked: ask.text, say })
 }
 
 function over(s: GameState, scene: Scene): void {
   const h = s.happening
-  const { kind, who, said } = scene
+  const { kind, who, said, spoke } = scene
   const been: Been = { kind, day: s.clock.day, answer: scene.answer ?? 'none', who, said }
   h.on = null
   h.been.push(been)
-  if (isRaider(kind)) stay(s, kind, been.answer !== 'none')
+  if (isRaider(kind)) stay(s, kind, spoke)
   const from = Math.min(s.clock.sec + T.laterSec, Math.max(s.clock.sec + 8, CLOCK.liveSec - 14))
-  h.after = { from, queue: [...goingBy(showOf(kind).later, been.answer)], wait: 0 }
+  h.after = { from, queue: [...goingBy(showOf(kind).later, been.answer)], wait: 0, alone: false }
   emit(s, { type: 'happening/off', kind })
 }
 
@@ -285,7 +318,13 @@ function echoes(s: GameState, dt: number): void {
   const a = h.after!
   const last = h.been.at(-1)
   if (!last || a.queue.length === 0) return void (h.after = null)
-  if (s.clock.sec < a.from || !chatIsFree(s) || (a.wait -= dt) > 0) return
+  if (s.clock.sec < a.from || !chatIsFree(s)) return
+  // The morning has kept chat free for it (chatWaits). Later in the day it waits for a quiet moment, and then the others look on.
+  if (!a.alone && last.day === s.clock.day) {
+    if (!chatIsCalm(s) && s.clock.sec < a.from + T.laterWaitsSec) return
+    a.alone = true
+  }
+  if ((a.wait -= dt) > 0) return
   const item = a.queue.shift()!
   if (isLine(item)) types(s, last, item[0], item[1])
   a.wait = spoken(item)
