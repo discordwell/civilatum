@@ -7,7 +7,7 @@ import { buildGraph, gameOut } from '../audio/engine'
 import { CUES } from '../audio/sounds'
 import { weighed } from '../audio/weighed'
 import { Root } from '../Root'
-import { lastTwo } from './bird'
+import { lastWords } from './bird'
 import { birdSpeaks, rawk, syllables } from './birdVoice'
 import { SOUNDS, sold } from './sounds'
 import type { Play } from './sounds'
@@ -55,7 +55,7 @@ export default function StuffSounds() {
           </button>
         ))}
         <input value={text} onChange={(e) => setText(e.target.value)} style={{ font: 'inherit', padding: 10, width: 420 }} />
-        <button type="button" onClick={() => birdSpeaks(lastTwo(text), false)} style={{ font: 'inherit', padding: '10px 16px' }}>
+        <button type="button" onClick={() => birdSpeaks(lastWords(text), false)} style={{ font: 'inherit', padding: '10px 16px' }}>
           Parrot
         </button>
       </div>

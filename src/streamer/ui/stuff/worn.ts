@@ -4,16 +4,16 @@ import { ballAt, ballPath, Y_FLOOR } from '../../gacha/board'
 import { ease, ring } from '../../senses/stuff/motion'
 import type { Act, StuffId } from '../../senses/stuff/types'
 import type { Worn } from '../../senses/stuff/Wearing'
-import { worn } from '../../sim/systems/stuff'
+import { bills, worn } from '../../sim/systems/stuff'
 import { shownOn } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
-import { faceSide } from '../desk/stream'
+import { faceBig, faceSide } from '../desk/stream'
 import { getState } from '../store'
 import { signNow } from './sign'
 
 /** What he bought for himself on a day, as the till prints it. */
 export const boughtOn = (s: GameState, day: number): { label: string; amount: number }[] =>
-  s.stuff.owned.filter((x) => x.day === day).map((x) => ({ label: GOODS[x.id].name, amount: -GOODS[x.id].price }))
+  bills(s).filter((x) => x.day === day).map((x) => ({ label: GOODS[x.id].name, amount: -x.price }))
 
 /** What he wears, one list for as long as it stays the same, so that nothing is drawn again. */
 let last: readonly StuffId[] = []
@@ -44,6 +44,16 @@ function lifted(a: Act | null): number {
   if (a?.kind === 'lift') return a.power * (UP * ease(0.15, 1.5, a.age) + 6 * Math.sin(a.age * 2.3) * ease(1, 2, a.age))
   if (a?.kind === 'drop') return UP * (1 - ease(0, 0.16, a.age)) - 9 * Math.max(0, ring(a.age - 0.16, 2.4, 0.7))
   return 0
+}
+
+/** 0 to 1: a light wants his face, which is large then, and its word hangs right over his head: the hat has no room to go up. */
+let low = 0
+let lowAt = 0
+function ducks(s: GameState): number {
+  const now = performance.now() / 1000
+  low += ((faceBig(s) ? 1 : 0) - low) * Math.min(1, (now - lowAt) * 9)
+  lowAt = now
+  return low
 }
 
 /** What moves on the stream now, as his eyes would go to it: -1 to 1, right and up. */
@@ -78,7 +88,7 @@ export function wornNow(): Worn {
     talking: s.senses.talking ? 1 : 0,
     look: looks(s),
     words: acts.sign || s.stuff.owned.length > 0 || s.stuff.trial ? signNow(s) : '',
-    lift: lifted(acts.hat ?? null),
+    lift: lifted(acts.hat ?? null) * (1 - ducks(s)),
     jolt: gong ? ring(gong.age - 0.22, 11, 0.5 + gong.power) * 13 * gong.power : 0,
   }
 }

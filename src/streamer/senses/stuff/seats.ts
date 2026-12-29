@@ -27,6 +27,12 @@ export interface Frame {
 /** Drawn larger than it is: what is small has to be read too. */
 export const SCALE: Partial<Record<StuffId, number>> = { violin: 1.28 }
 
+/** How far each reaches to either side of its foot, in the units it is drawn in: whatever stands in a place of its own. */
+const REACH: Partial<Record<StuffId, number>> = { parrot: 47, violin: 25, gong: 38, fish: 43, lamp: 18, fog: 25 }
+/** A cut-out face begins there and is so wide (Vtuber.tsx CUT). */
+const CUT = { x: 30, w: 340 }
+const OUTLINE = 3
+
 /** Where the lamp is: on his shoulder, but with a gong there on that, which is no good place for a lamp. */
 export const onOf = (id: StuffId, ids: readonly StuffId[]): On => (id === 'lamp' && ids.includes('gong') ? 'desk' : ON[id])
 
@@ -81,4 +87,13 @@ export function seat(id: StuffId, who: string, ids: readonly StuffId[], flip = f
     case 'cardboard':
       return [200, DESK]
   }
+}
+
+/** From where to where a thing stands on a cut-out face, 0 to 1 of its width; null: over him, behind him, or as wide as he is. */
+export function standsIn(id: StuffId, who: string, ids: readonly StuffId[], flip = false): [number, number] | null {
+  const reach = REACH[id]
+  if (reach === undefined) return null
+  const [x] = seat(id, who, ids, flip)
+  const half = reach * (SCALE[id] ?? 1) + OUTLINE
+  return [(x - half - CUT.x) / CUT.w, (x + half - CUT.x) / CUT.w]
 }
