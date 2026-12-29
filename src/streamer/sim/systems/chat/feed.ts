@@ -401,16 +401,20 @@ function sentence(s: GameState): string | null {
   return draw(s, lines, vars, 'day') ?? again() ?? smallTalk(s)
 }
 
-/** Claude is in chat, and his next line, or the answer to it, is a moment away (agents/own.ts). */
-const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at - s.clock.sec < 5)
+/**
+ * Claude is in chat, and his next line, or the answer to it, is a moment away (agents/own.ts). Until it is over nobody else says a
+ * sentence and no money is told: a donation of $1,000 and a resubscription stood between "HE HAS A BADGE" and "I made the badge
+ * myself." (2026-12-29).
+ */
+export const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at - s.clock.sec < 5)
 
 /** What it types at a misheard answer. */
 export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
 
-function feedLine(s: GameState, stage: Stage | null): void {
+function feedLine(s: GameState, stage: Stage | null, looksOn: boolean): void {
   const d = s.chat.dice
   const share = Math.min(CHAT.talkShare, CHAT.talkPerSec / lineRate(s))
-  if (canTalk(s, stage) && chance(d, stage ? CHAT.stageShare : share)) {
+  if (!looksOn && canTalk(s, stage) && chance(d, stage ? CHAT.stageShare : share)) {
     const line = stage ? draw(s, sentences(stage.lines), stage.vars, stage.rest) : sentence(s)
     if (line === '') return
     if (line !== null) return void say(s, line)
@@ -527,6 +531,10 @@ export function tickFeed(s: GameState, dt: number): void {
     return
   }
 
+  // The others look on: a face now and then, and whatever is said to him.
+  const looksOn = !stage && claudeActs(s)
+  if (looksOn) c.echoes = c.echoes.filter((e) => toHim(e) || e.re || e.at > now + CHAT.staleSec)
+
   // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
   // long for it is old news.
   const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => Number(toHim(b)) - Number(toHim(a)) || a.at - b.at)
@@ -562,13 +570,12 @@ export function tickFeed(s: GameState, dt: number): void {
   if (stage && walled(s, stage) && c.waves.length === 0)
     wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.wall.size)
 
-  // While Claude has a scene in chat the others look on.
-  c.owed += lineRate(s) * dt * (claudeActs(s) ? CHAT.lookOn : 1)
-  for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage)
+  c.owed += lineRate(s) * dt * (looksOn ? CHAT.lookOn : 1)
+  for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage, looksOn)
 
   if (now >= c.nextWave) {
     c.nextWave = now + randRange(d, CHAT.waveEvery[0], CHAT.waveEvery[1])
-    const cue = stage ? null : spontaneous(s)
+    const cue = stage || looksOn ? null : spontaneous(s)
     if (cue) startWave(s, cue)
   }
 }

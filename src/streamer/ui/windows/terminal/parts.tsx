@@ -142,7 +142,7 @@ export function handsSay(s: GameState, t: Terminal, typist: Typist): string | nu
   const refused = refusalOf(s, t.id)
   if (refused) return refused
   if (t.prompt.kind === 'steer') return '↵ before it lands'
-  return t.job && t.prompt.at > 0 && keysToSend(t.prompt) === 0 ? '↵ interrupts Claude' : null
+  return t.job && !t.job.own && t.prompt.at > 0 && keysToSend(t.prompt) === 0 ? '↵ interrupts Claude' : null
 }
 
 /** A switch's key, with Alt: on it while Alt is held. */

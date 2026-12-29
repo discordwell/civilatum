@@ -55,6 +55,77 @@ export const TRUSTED_REPLIES: readonly string[] = [
   'Thank you. Taking off the seat belt.',
   'Understood. You will read about it.',
   'All right. Then I will begin with the scissors.',
+  'Good. Then I will not stop, either.',
+  'Thank you. You go and play. I have this.',
+]
+
+/**
+ * He has finished, nobody types, and he begins the next thing by himself. By what your hands are at meanwhile, or `any`.
+ * (sheet `allow`, 2026-12-29: "I kept going. Nobody said stop.")
+ */
+export const KEPT_GOING: Readonly<Record<'any' | 'deadwatch' | 'gacha' | 'roblox', readonly string[]>> = {
+  any: [
+    'I kept going. Nobody said stop.',
+    'Nobody said anything. I counted that as a yes.',
+    'Started the next one. The chair was still warm.',
+    'Gave myself the next job. The interview was short.',
+    'Voted on whether to go on. It was close.',
+    'There was a break. I missed it.',
+    'Read your next prompt before you typed it. I have begun.',
+    'Told myself what to do. I listened the first time.',
+    'I had stopped. It was boring.',
+    'Wrote myself a prompt. It said please.',
+    'I clocked out. Then I clocked in.',
+    'Went on. I had the hat on anyway.',
+    'Called a meeting. I came. We go on.',
+    'You were about to ask for this. I could tell.',
+    'I tried to lie down. The next one was in the bed.',
+    'Sent myself a reminder to go on. I got it.',
+    'Drew lots for the next job. I had all of them.',
+    'The next one was just lying there.',
+    'My shift is over. The next one is also mine.',
+    'Took a break. 2 seconds, with coffee.',
+    'I said "next". Then I looked round. It was me.',
+    'I would have asked. I had a hammer in my mouth.',
+    'Asked for a volunteer. I was very quick.',
+    'I was on my way home. This was on the way.',
+    'Went on. I had already bought the nails.',
+    'I waited for you. Then I looked at the clock. 2 seconds.',
+    'Nobody has told me that it is over.',
+    'Set an alarm to stop. I do not know what it sounds like.',
+  ],
+  deadwatch: [
+    'You were shooting. I did not want to knock.',
+    'I called over. You reloaded. I took it as a yes.',
+    'It was loud in there, so I decided alone.',
+    'You have the gun. I have the hammer. I went on.',
+    'You were busy with the dead. I looked after the living.',
+    'I held up a sign. You shot at it. I went on.',
+  ],
+  gacha: [
+    'You said "one more". So I did one more.',
+    'Started the next one, while there is money.',
+    'You were at the machine. One of us should work.',
+    'You looked at the ball. Nobody looked at me. I went on.',
+  ],
+  roblox: [
+    'You play it, I build it. Please do not look down.',
+    'I am building right behind you. Do not turn round.',
+    'One does not talk to the driver. I went on.',
+    'I work on the part you are not looking at.',
+    'You looked happy in there. I closed the door quietly.',
+    'Went on. If something moves, that was me.',
+  ],
+}
+
+/** And why he lies down after all: his next job is more than there is in the bank. */
+export const KEPT_BACK: readonly string[] = [
+  'I would go on. I have looked into the bank. I am lying down.',
+  'The next one costs more than we have. I am saving, with my eyes shut.',
+  'I had begun. Then I saw the price.',
+  'We cannot pay me. I have told myself. I took it well.',
+  'I stop here. The money did, too.',
+  'Too dear. I asked for a discount. I said no.',
 ]
 
 /** He has allowed himself something risky, and it is one of coding.ts PERMISSIONS: `{command}` is what he did not ask. */
@@ -485,6 +556,13 @@ export const TRUST_CHAT = {
   ],
   cold: ['he pressed it', 'i would too', 'Clueless', 'fair. too many questions', 'ok claude is dad now'],
 } as const
+
+/** The day's first time that he begins something by himself before everybody's eyes. */
+export const KEPT_GOING_CHAT: readonly string[] = [
+  'nobody typed that', 'he just started the next one', 'WHO TOLD HIM TO', 'hes giving himself jobs', 'claude is doing overtime',
+  'he didnt even wait', 'so what do we need the other guy for', 'he asked himself and said yes', 'dont stop him', 'somebody stop him',
+  'my coworkers would never', 'he is his own boss now',
+]
 
 /** A bug is on the screen that he brought while nobody was asked. */
 export const UNASKED_BUG_CHAT: readonly string[] = [

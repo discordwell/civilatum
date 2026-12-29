@@ -54,6 +54,12 @@ export const AGENTS = {
   riskyShare: 0.2,
   explodeChance: 0.5,
   explodeLoss: 0.3,
+  /**
+   * From the day it can have the third button, a Claude's first of the day comes with his first pass, this many seconds into the
+   * work at the latest, and after it this is the chance: no more questions than on other days, but early.
+   */
+  firstAskSec: 12,
+  askAgainChance: 0.12,
 
   // ---- "Yes, and don't ask again" (own.ts) ----
   /** The third button is there from this day on, or once he has said Yes this often. */
@@ -78,6 +84,16 @@ export const AGENTS = {
   /** Nobody looked: what he builds then brings this many times the bugs, and something risky blows up this often (explodeChance). */
   ownBugs: 1.15,
   ownExplodes: 0.35,
+
+  /**
+   * He does not lie down, either: with his job done he begins the next this many seconds later, as he has put down what he
+   * made, at this power: under the shortest prompt you can send (0.69; one typed to the end is 1). With your keys in his terminal he leaves you this long to type it.
+   */
+  goOnSec: 2.5,
+  goOnHereSec: 15,
+  goOnPower: 0.6,
+  /** With too little money for it he says so, one of them, no more often than this. */
+  keptBackSec: 90,
 
   // ---- the big moments (types.ts Scene) ----
   /** As long as the light behind the game stays on (lights LIGHTS.sec). A crashed terminal does no work and costs nothing. */

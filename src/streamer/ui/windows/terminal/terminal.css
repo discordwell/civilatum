@@ -99,8 +99,8 @@
   -webkit-mask: linear-gradient(transparent, #000 min(60px, 24%));
   mask: linear-gradient(transparent, #000 min(60px, 24%));
 }
-/* A card that asks may reach up there, and stays clear of it. */
-.tm-log:has(.tm-card) {
+/* A card that asks, or what he has stamped, may reach up there, and stays clear of it. */
+.tm-log:has(.tm-card, .tm-slip) {
   -webkit-mask: linear-gradient(transparent, #000 14px);
   mask: linear-gradient(transparent, #000 14px);
 }
@@ -361,7 +361,7 @@
 .tm-slip i {
   position: absolute;
   right: 6px;
-  bottom: -9px;
+  bottom: -14px;
   display: flex;
   align-items: center;
   gap: 6px;

@@ -51,6 +51,7 @@ export interface Job {
   took: number // real seconds it has run
   steered: number
   messy: boolean // a wrong turn landed, a command blew up, or it was slammed
+  own?: boolean // nobody typed it: he went on by himself (own.ts), and a prompt sent now takes its place
 }
 
 /**
@@ -132,6 +133,7 @@ export interface Terminal {
   scene: Scene | null
   trust?: Trust | null
   trustedOn?: number // the last day it had that
+  askedOn?: number // the last day it asked permission
   slip?: Slip | null
 }
 
