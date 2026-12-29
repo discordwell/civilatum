@@ -4,7 +4,7 @@ import { say } from '../../ride/moments'
 import type { Car, State } from '../../types'
 import { FLATS, lies, sway, topple, type Flats } from './flats'
 import { FLIGHT, HITS, type Runner } from './flight'
-import { LANE, laneAt, LANES, onPlate, PLATE } from './lanes'
+import { LANE, laneAt, LANES, onPlate, PLATE, turnOf } from './lanes'
 import { quiet, utter } from './mouth'
 import { planOf, type Plan } from './plan'
 import { TALL } from './rooms'
@@ -75,7 +75,9 @@ export function edge(r: Rules, s: State, c: Car): void {
   if (onPlate(c.at, 5) && !c.air && !s.fall && s.tick % 10 === 0) {
     const l = LANES[laneAt(c.at[2])]!
     const [u, w] = l.uw(c.at)
-    r.spot = { at: l.at(Math.max(6, Math.min(LANE.long - 14, u)), w * 0.6), yaw: l.yaw }
+    // Once the way is open he comes down with his nose towards it.
+    const open = r.greens > l.n && l.n < 2 && u > 70
+    r.spot = { at: l.at(Math.max(6, Math.min(LANE.long - 14, u)), w * 0.6), yaw: open ? l.yaw - turnOf(l.n) * 1.4 : l.yaw }
   }
   if (onPlate(c.at, -0.8) || s.fall) return
   enter(r, s, 'off')

@@ -3,6 +3,7 @@ import { say } from '../../ride/moments'
 import { throwOut } from '../../ride/thrown'
 import type { Car, Input, State, V3, World } from '../../types'
 import { blastOf, fly, makeWay } from './blast'
+import { bot } from './bot'
 import { FLATS, stands, sway, topple, type Flats } from './flats'
 import { faint, GREENS, stepGreen, type Greens } from './green'
 import { FLIGHT, placeOf, type Runner } from './flight'
@@ -24,9 +25,11 @@ export const holds = (r: Rules): boolean => r.slow > 0 && r.slow % 4 !== 0
 
 /** What his keys do. With both paws up, or over nothing, they do nothing. */
 export function steered(r: Rules, s: State, input: Input): Input {
+  if (input.lean) r.steers = true
   if (r.scene === 'ready' || r.scene === 'drive') {
-    // Until he has been through his title he finds the middle of the lane by himself.
     const { at } = carOf(s), { v, yaw, way } = going(s)
+    if (!r.steers && (input.drive ?? 0) > 0) return { ...input, ...bot(r, s) }
+    // Until he has been through his title he finds the middle of the lane.
     if (input.drive === 1 && !input.lean && !r.greens && at[0] < -30) {
       const to = Math.atan2(-(LANES[0]!.at(0, 0)[2] - at[2]), 9)
       return { ...input, lean: way * Math.max(-0.7, Math.min(0.7, -wrap(to - yaw) * 2)) }

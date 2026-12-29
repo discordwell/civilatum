@@ -25,6 +25,8 @@ const CSS = `
 .cg-mirror .cg-paper { display: none }
 .cg-key { position: absolute; left: 41%; bottom: 7%; width: 2.1em; height: 2.1em; display: grid; place-items: center; font: 800 clamp(15px, 3.6cqh, 24px)/1 'Archivo Variable', system-ui, sans-serif;
   color: #2b2230; background: #fbf4e2; border: 2px solid #2b2230; border-radius: 0.35em; box-shadow: 0 0.2em 0 #2b2230; animation: cg-press 1.1s ease-in-out infinite }
+.cg-left { left: 36% }
+.cg-right { left: 45%; animation-delay: 0.55s }
 @keyframes cg-press { 0%, 55%, 100% { translate: 0 0; box-shadow: 0 0.2em 0 #2b2230 } 70%, 85% { translate: 0 0.16em; box-shadow: 0 0.04em 0 #2b2230 } }
 @media (prefers-reduced-motion: reduce) { .cg-key { animation: none } }`
 
@@ -46,6 +48,7 @@ export function Over({ r, s, shot }: { r: Rules; s: State; w: World; shot: Shot;
     {head && <Said m={r.mouth} tick={s.tick} x={head.x} y={head.y} far={head.far} shot={shot} />}
     {mirrored(r, s, shot.w) && <Mirror {...mirrorAt(shot.w)} />}
     {r.scene === 'ready' && <kbd className="cg-key">W</kbd>}
+    {!r.steers && r.greens > 0 && r.scene !== 'won' && <><kbd className="cg-key cg-left">A</kbd><kbd className="cg-key cg-right">D</kbd></>}
   </div>
 }
 
