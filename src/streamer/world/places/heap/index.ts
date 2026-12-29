@@ -12,6 +12,7 @@ import { covers } from './gate'
 import { machine } from './hamster'
 import { life } from './life'
 import { beacon } from './light'
+import { names } from './names'
 import { pads } from './pad'
 import { throws } from './paper'
 import { ramp } from './ramp'
@@ -28,9 +29,9 @@ const deg = Math.PI / 180
 export const heap: Place = {
   id: 'heap', file: 'Trash', x: 0, z: 0, rx: 112, rz: 112, land,
   // What missed lies on it, the thicker the higher; between it one sees the layers.
-  paint(x, z, y, steep) {
+  paint(x, z, y) {
     const r = outAt(x, z)
-    if (r > 97 || river(x, z).d < 14 || (r > 92 && steep < 0.45)) return null
+    if (r > 94 || river(x, z).d < 14) return null
     if (r < TERRACE.r + 1) return { floor: 'paper', tint: [0.95, 0.93, 0.89] }
     const snow = hills(x / 8, z / 8, 43) * 0.62 + hills(x / 3.4, z / 3.4, 44) * 0.38
     if (snow > 0.6 - (y - 9) * 0.034) return { floor: 'paper', tint: [0.97, 0.95, 0.91] }
@@ -56,6 +57,7 @@ export const heap: Place = {
     yield* strata(site, [...life(site), ...sheets(site)])
     yield* basket(site)
     ramp(site)
+    names(site)
     yield
     trestles(site, down(site))
     yield
