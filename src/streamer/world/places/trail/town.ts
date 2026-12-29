@@ -188,7 +188,7 @@ export function gate(s: Sink, f: Frame = WORLD): void {
   slab(s, f, [0, 7.4, 0], [0.16, 1.15, 4.1], red)
   for (const y of [6.2, 8.6]) slab(s, f, [0, y, 0], [0.22, 0.12, 4.25], canvas)
   for (const z of [-3.2, 3.2]) beam(s, f, [0, 9.2, z], [0, 8.6, z], 0.07, ink)
-  for (const way of [f, at(f, [0, 0, 0], Math.PI)]) words(s, faceOf(way, [0.18, 7.4, 0]), 'FORT SUNDOWN', { high: 1.02, colour: wheat, wide: 7.7 })
+  for (const way of [f, at(f, [0, 0, 0], Math.PI)]) words(s, faceOf(way, [0.18, 7.4, 0]), 'FORT SUNDOWN', { high: 1.15, colour: wheat, wide: 7.7, lines: 1 })
   // The skull every such gate has is a pair of horns on a biscuit.
   for (const x of sides) {
     const g = at(f, [x * 0.36, 10, 0], x > 0 ? 0 : Math.PI)

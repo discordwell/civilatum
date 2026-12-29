@@ -12,9 +12,9 @@ import { barrel, daisy, footbridge, footbridgeSolid, gangway, haystack, plainDai
 
 /** A clump of tall grass, 1.1 m high. The painter bows what is made of `leaves`. */
 const grass: Prop = {
-  id: 'prairie grass', seen: 210,
-  draw(s) { blades(s, 9, 0.075) },
-  far(s) { blades(s, 4, 0.16) },
+  id: 'prairie grass', seen: 180,
+  draw(s) { blades(s, 7, 0.085) },
+  far(s) { blades(s, 3, 0.17) },
 }
 const straw = [0xffd467, 0xf2b545, 0xffe08a, 0xe7a23a].map(hex)
 function blades(s: Sink, n: number, wide: number): void {
