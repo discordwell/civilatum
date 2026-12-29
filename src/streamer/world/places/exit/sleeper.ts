@@ -4,6 +4,7 @@ import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import { hobbs } from '../../things'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
+import { glance } from './film'
 import { by, HIGH, SPIT } from './ground'
 import { thing } from './luggage'
 import { church } from './roadside'
@@ -20,7 +21,9 @@ const local = (p: V3): V3 => {
   const [x, y, z] = [p[0] - STORM.at[0], p[1] - STORM.at[1], p[2] - STORM.at[2]]
   return [x * f0.x[0] + z * f0.x[2], y, x * f0.z[0] + z * f0.z[2]]
 }
-const T = { stays: 8, tickle: 1.5, eye: 2.2, again: 7 }
+const T = { stays: 8, tickle: 1.5, eye: 2.5, again: 7 }
+/** Its left eye, in its own frame, and half its size. */
+const EYE = [15.5, 13.6, -5.2] as const, BIG = 2.9
 /** One is in it from here on, metres before its middle, until one is out here again. */
 const IN = 14.5, OUT = 20
 const DT = 1 / 60
@@ -57,6 +60,8 @@ const sleeper: Actor<SleeperMe> = {
     draws(me, s, p, flow)
     if (me.into) within(me, s, w, p)
   },
+  // From wherever on the road one sees its face.
+  hears: 42,
   heard(me, s) {
     const p = local(s.ride.at)
     if (me.into && p[0] < 13) {
@@ -74,6 +79,15 @@ const sleeper: Actor<SleeperMe> = {
     say(s, 'storm-scratches', 2, me.where, i / 8)
   },
   body: () => BODIES,
+  // While its eye is open a light goes over the whole place, from its left to its right.
+  shines(me, s) {
+    const u = (s.tick - me.heard) / (T.eye * 60)
+    if (!me.heard || u > 1 || me.tickle) return []
+    const a = STORM.yaw + 1.15 - 2.3 * u
+    // So high that it begins some way before its mouth: it comes from above.
+    const o = atIn(f0, [13, 7, 0])
+    return [{ at: o, way: [Math.cos(a), -Math.sin(a)], reach: 120 * me.eye }]
+  },
   draw(me, s, st, shot) {
     const { full } = breathAt(st.tick * DT)
     const tickled = me.tickle ? Math.min(1, (st.tick - me.tickle) / (T.tickle * 60)) : 0
@@ -89,7 +103,6 @@ const sleeper: Actor<SleeperMe> = {
     storm(s, f0, pose, st.tick, inside)
     if (me.hides > 0.03) for (const [x, y, z, k] of [[15.5, 13, 5, 5], [15.8, 13.4, -5, 5.2], [17, 12.6, 0, 4.4]] as const)
       puff(s, at(f0, [x, y + (1 - me.hides) * 9, z]), [k * 0.5 * me.hides, k * 0.75 * me.hides, k * me.hides], CLOUD.rim, 12)
-    if (me.eye > 0.5) beam(s, me, st)
     if (st.tick - me.bumped < 34 && me.bumped) {
       const top = add(atIn(f0, [4, 25, 0]), me.where, 0)
       bolt(s, top, add(me.where, [Math.sin(st.tick * 0.9) * 1.2, 0, Math.cos(st.tick * 0.7) * 1.2]), 0.42, Math.floor(st.tick / 5))
@@ -198,19 +211,6 @@ function breath(s: Sink, st: State) {
 const WORLD0 = turned([0, 0, 0], 0)
 const RAIN = hex(0xa9b8f2)
 
-/** While its eye is open a light goes over the whole place. */
-function beam(s: Sink, me: SleeperMe, st: State) {
-  const from = atIn(f0, [17.2, 13.6, -5.4])
-  const u = (st.tick - me.heard) / (T.eye * 60)
-  const turn = STORM.yaw + 1.1 - 2.3 * Math.max(0, Math.min(1, u * 1.15 - 0.08))
-  for (let i = -2; i <= 2; i++) {
-    const a = turn + i * 0.05
-    const to: V3 = [from[0] + Math.cos(a) * 95, HIGH + 0.2 + Math.abs(i) * 0.5, from[2] - Math.sin(a) * 95]
-    line(s, WORLD0, mix3(from, to, 0.06), mix3(from, to, 0.55 + 0.4 * Math.abs(Math.sin(i * 2 + 1))), 0.05, [1, 0.93, 0.6], 3)
-  }
-  puff(s, { ...WORLD0, o: [from[0] + Math.cos(turn) * 60, HIGH + 0.1, from[2] - Math.sin(turn) * 60] }, [7, 0.12, 7], [1, 0.9, 0.55], 18, STUFF.flat, 4)
-}
-
 // ---- what is in it
 
 /** The lawn. That is all, for ever. */
@@ -260,6 +260,12 @@ export function theStorm(site: Site): void {
     const most = Math.max(0.8, wide - 2.6)
     const aside = Math.max(-most, Math.min(most, z * 0.5 + 2.4))
     return { at: atIn(f0, [back, high * 0.72, aside]), aim: atIn(f0, [x - 1.6, y + 0.35, z * 0.75 - 0.6]), up: [0, 1, 0], wide: 1.02 }
+  } })
+  // It looks down at whoever has squeaked, and he looks up.
+  site.lens({ id: 'exit.looks', at: STORM.at, half: [60, 24, 60], blend: 0.5, eye(s, shape, own) {
+    const me = s.cast.storm as SleeperMe | undefined
+    if (!me?.heard || me.into || me.tickle || s.fall || s.tick - me.heard > T.eye * 60 || local(s.ride.at)[0] < IN) return null
+    return glance(own, shape, s.ride.at, atIn(f0, EYE), BIG)
   } })
   const lamp = atIn(f0, [HEARTH[0] + 2.4, 0.05, HEARTH[2]])
   find(site, 'lamp', lamp[0], lamp[2], { y: lamp[1], abs: true })

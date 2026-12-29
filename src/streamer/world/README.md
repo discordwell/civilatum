@@ -30,8 +30,10 @@ export const yard: Place = {
   It holds him in a bend of 30 m and more, at the ten metres a second he does downhill; in a tighter one he is out of it before it has turned him. A rope beside it is the body of an actor with `gives: true` (`places/trail/low.ts`).
 - **The eye of a place:** `site.lens({ id, at, half, blend, eye(s) })` lends one inside a box; `null` means not now. It goes over and back by itself. With `clear: true` it is lent only while nothing stands
   between it and him: say so wherever something of yours is as tall as he is. Draw it up for a wide window: in a narrow one it opens up and turns to him by itself, unless your `eye` takes the `shape` as well.
-  between it and him: say so wherever something of yours is as tall as he is.
+  Its third argument is his own eye, for a place that only turns his head (`glance` in `places/exit/film.ts`).
 - **Somebody as large as a house who drives:** `hides(me)` of his actor gives the boxes the eye makes way for before he is there (`places/exit/family.ts`). A hat on top of something: `find(..., { climb: true })` is only for whoever stands up there.
+- **Whoever hears him squeak:** `heard(me, s, w)` is called within `hears` metres (25) of the nearest of its bodies, wherever that is by now. Without a body say `where(me, w)`, or it hears him only where it set out (`at`).
+  Light over the ground, as headlights throw it: `shines(me, s)` (`places/exit/sleeper.ts`); with the game's own at most six at once.
 - **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.
 - **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
   plainer shapes, left out one goes through it. Something narrow he goes under (a footbridge) is a Prop without `solid`, which goes thin before him, and its shape `{ solid: 'only', airy: true }`, which the eye looks through. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.
