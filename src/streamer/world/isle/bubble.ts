@@ -29,8 +29,8 @@ export function bubble(s: Sink, foot: V3, shot: Shot, want: (s: Sink) => void, s
     want(part)
   }
   const far = Math.hypot(foot[0] - shot.at[0], foot[1] - shot.at[1], foot[2] - shot.at[2])
-  // It never gets too small to read: farther away it is drawn larger.
-  const k = show * (2 - show) * Math.max(1, Math.min(2.4, far / 20))
+  // It never gets too small to read, nor in the way: farther away it is drawn larger, close by smaller.
+  const k = show * (2 - show) * Math.max(0.45, Math.min(2.4, far / 19))
   const bob = Math.sin(now * 2.2) * 0.06
   const f = toEye(add(foot, [0, 1, 0], (1.36 + bob) * k), shot)
   for (const [y, x, r] of [[-1.02, -0.3, 0.19], [-1.3, -0.44, 0.1]]) {
