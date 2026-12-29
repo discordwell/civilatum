@@ -72,7 +72,7 @@ const cloud: Actor<Me> = {
   draw(me, sink, s) {
     const t = s.tick / 60
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])
-    for (const p of s.slick ?? []) puddle(sink, p.at, p.r, Math.min(1, (p.till - s.tick) / 90))
+    for (const p of s.slick ?? []) if (p.till > s.tick) puddle(sink, p.at, p.r, Math.min(1, (p.till - s.tick) / 90))
     const f = turned(me.at, me.yaw)
     const { ah, since } = cold(s)
     const choo = Math.max(0, 1 - since / 0.4)

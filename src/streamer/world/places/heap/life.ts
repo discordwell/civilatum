@@ -16,6 +16,8 @@ import { beside, ROUTE, yawOf } from './way/route'
 // points at him, two dozen heads that turn at once, a kicker, a suitcase that thinks it is a small dog.
 
 const LIFE = 'heap.life'
+/** Where the wheel stands, in metres up the way (way/route.ts). */
+const FOOT = 17
 interface Life {
   /** The carton: how far its lid is up. */
   lid: number
@@ -61,8 +63,8 @@ export function life(site: Site): [number, number, number][] {
   const dog = at(site, 206, -6)
   // It is waiting where the way up begins, and comes along as far as the first act.
   const lane = (far: number): { o: V3; yaw: number } => {
-    const [x, , z] = beside(6 + far, -2.7)
-    return { o: [x, site.land(x, z), z], yaw: yawOf(onTrack(ROUTE, 6 + far).go) }
+    const [x, , z] = beside(FOOT + far, -2.7)
+    return { o: [x, site.land(x, z), z], yaw: yawOf(onTrack(ROUTE, FOOT + far).go) }
   }
 
   const actor: Actor<Life> = {
@@ -82,7 +84,7 @@ export function life(site: Site): [number, number, number][] {
         const ahead = (p[0] - here[0]) * Math.cos(yaw) - (p[2] - here[2]) * Math.sin(yaw)
         w.v += ((with_ ? s.ride.v + ahead * 0.8 : 0) - w.v) * 0.08
         w.far += (Math.max(0, w.v) / 60)
-        if (w.far > 26 || (w.far > 3 && w.v < 0.4)) w.fell = s.tick
+        if (w.far > 20 || (w.far > 3 && w.v < 0.4)) w.fell = s.tick
       } else if (s.tick - w.fell > 1200 && !near(s, lane(0).o, 60)) Object.assign(w, { far: 0, v: 0, fell: 0 })
       const flock = birds[11]!.p
       const seen = near(s, flock, 34)

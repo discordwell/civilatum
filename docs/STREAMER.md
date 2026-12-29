@@ -440,11 +440,13 @@ Nobody has to do anything on the island:
 - **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
   himself and stays for good. Three falls in a minute and he walks home.
-- **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate, three planks on barrels, tyres that a duck throws over his
-  shoulder, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, a small storm that is glad to see you and rains on the road, and a plank
-  without an edge. A push tips him; the other key swings him back, for most of a second even when he hangs level. W alone does not get up. Whoever goes over an edge falls into
-  something soft and is thrown back, within 3.5 s, to where that act begins. An act that has thrown you off twice pushes less, for whoever steers; hats and Grandma make it
-  push harder, and 1.0 pushes a quarter harder than the beta. The other ways up, the pad, the tape and the cannon, are as they were.
+- **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate with marbles rolling off it, three planks on barrels, tyres that
+  a duck throws over his shoulder, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, a small storm that is glad to see you, rains the
+  road to ice and sneezes, and a plank without an edge. A push tips him; the other key swings him back, for most of a second even when he hangs level, and whoever has caught
+  himself beside the road rolls back onto it. Whoever goes over an edge falls into something soft and is thrown back, within 3.5 s, to where that act begins. An act that has thrown
+  you off twice pushes less, for whoever steers. Whoever holds only W is thrown on past an act the third time, so he sees six of them, and never gets up. Hats and Grandma make it
+  push harder; in 1.0 everything pushes a quarter harder than in the beta and comes sooner. The way and all that pushes him have their colour while the mountain is still a grey
+  plan. The other ways up, the pad, the tape and the cannon, are as they were.
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
