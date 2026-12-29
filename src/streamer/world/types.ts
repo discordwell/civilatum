@@ -283,6 +283,8 @@ export interface HatSpot {
   hat: string
   at: V3
   on?: string
+  /** It is a prize: it lies nowhere, and nobody can pick it up. Written by isle/finds.ts, read by ride/hats.ts. */
+  given?: boolean
   /** Whose it is: the place that set it down. The builder writes it. */
   place?: string
 }
@@ -439,8 +441,8 @@ export interface Wheel {
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
-  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
-  cliff?: { pushed: number; over: number | null }
+  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
+  cliff?: { pushed: number; over: number | null; fast?: number }
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
@@ -524,7 +526,9 @@ export interface Fall {
   still: number
   heave: number
   /** The cheese rolls on alone: how it faces, leans and has turned, how fast; and the tick at which it begins to spin like a coin. */
-  alone: { yaw: number; lean: number; turn: number; v: number; coin: number }
+  alone: { yaw: number; lean: number; turn: number; v: number; coin: number
+    /** He could not get to it: it is on its way down to him out of the sky. */
+    comes?: boolean }
   /** The way he faced when it happened, and how high he was. */
   from: Spot
   /** They float. */

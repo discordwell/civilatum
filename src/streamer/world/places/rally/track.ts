@@ -111,7 +111,7 @@ export function buildTrack(site: Site, back: boolean): void {
   tyreWall(site, 266, 352, () => 11)
   tyreWall(site, 546, 604, (u) => -13 + u)
   // Before the hill of the cone, as far as the crates.
-  tyreWall(site, 387, 447, (u) => 11 - 3.1 * u)
+  tyreWall(site, 387, 442.6, (u) => 11 - 2.9 * u)
 
   // The walls of the gap stand along the road below, and what is missing of the bridge lies on top of them.
   const over = trackAt((GAP.from + GAP.to) / 2).at

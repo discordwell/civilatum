@@ -37,9 +37,12 @@ const T = {
   /** The coin: seconds it spins, and how it leans when that begins. */
   coin: 0.78,
   begins: 1.12,
-  /** It comes to him by itself when it is this far away, or this much higher or lower. */
+  /** Down a hill it rolls on so many seconds before it leans over. */
+  hill: 1.8,
+  /** It comes to him by itself when it is this far away, or this much higher or lower: from so high above him, or from under his roof. */
   far: 16,
   apart: 3.5,
+  sky: 9,
   /** Nobody waits longer than this. */
   end: 12,
 }
@@ -104,7 +107,7 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   } else run(w, s, near, f)
   if (t > 0.35 && s.tick < f.up && !f.wet) beside(w, near, f)
   if (f.wet && s.tick >= f.up) under(f)
-  else rollAlone(w, s, near, r, f)
+  else rollAlone(w, s, near, f)
   r.at = [f.him.at[0], f.him.at[1] - T.middle, f.him.at[2]]
   if (s.tick >= f.on) return backOn(w, s, near, r, f)
   if (t > T.end && f.on === LATER) f.heave = f.up = s.tick, (f.on = s.tick + 30)
@@ -220,7 +223,7 @@ function under(f: Fall): void {
   f.thing = { at: [it[0] + (to[0] - it[0]) * 0.25, it[1] + (to[1] - 1.6 - it[1]) * 0.25, it[2] + (to[2] - it[2]) * 0.25], q: turnOf(a.yaw, a.lean, a.turn), v: [0, 0, 0], w: [0, 0, 0] }
 }
 
-function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
+function rollAlone(w: World, s: State, near: readonly Near[], f: Fall): void {
   const a = f.alone
   const it = f.thing
   if (a.coin === LATER) {
@@ -233,11 +236,14 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
     const floor = Math.max(ground?.y ?? -Infinity, water === null ? -Infinity : water - 0.55)
     let down = false
     let up = vy
-    if (at[1] - low <= floor) {
+    // One that was on the ground stays on it downhill too.
+    const holds = it.v[1] === 0 && at[1] - low - floor < Math.abs(a.v) * DT * 0.7
+    if (at[1] - low <= floor || holds) {
       down = true
       at = [at[0], floor + low, at[2]]
       up = vy < -4 ? -vy * 0.32 : 0
       if (vy < -3) say(s, 'land', 1, at, clamp(-vy / 14), 'cheese')
+      a.comes = undefined
     }
     // Something in its way throws it back.
     const wall = touching(w, near, at, 0.6).find((c) => Math.abs(c.n[1]) < 0.5)
@@ -248,7 +254,7 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
     a.turn += a.v * DT
     if (down) {
       const slope = ground ? -(ground.n[0] * ahead[0] + ground.n[2] * ahead[2]) / ground.n[1] : 0
-      const hill = slope * a.v < 0 && Math.abs(slope) > 0.07 && s.tick - f.tick < 3 / DT
+      const hill = slope * a.v < 0 && Math.abs(slope) > 0.07 && s.tick - f.tick < T.hill / DT
       a.v -= slope * 9 * DT + Math.sign(a.v) * Math.min(Math.abs(a.v), 2.2 * DT)
       // It leans over in a bend of its own, later when it runs downhill.
       const way = Math.sign(a.lean) || 1
@@ -260,7 +266,7 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
       }
     }
     f.thing = { at, q: turnOf(a.yaw, a.lean, a.turn), v: [ahead[0] * a.v, up, ahead[2] * a.v], w: [0, 0, 0] }
-    comes(w, s, near, r, f)
+    comes(w, s, near, f)
     return
   }
   coin(w, s, near, f)
@@ -295,17 +301,20 @@ function coin(w: World, s: State, near: readonly Near[], f: Fall): void {
 }
 
 /** Where he cannot get to it, it comes to him: out of the sky, beside him. */
-function comes(w: World, s: State, near: readonly Near[], _r: Wheel, f: Fall): void {
+function comes(w: World, s: State, near: readonly Near[], f: Fall): void {
   if (s.tick < f.up) return
   const [him, it] = [f.him.at, f.thing.at]
+  // On its way down to him it is far above him, and that is as it should be.
+  if (f.alone.comes && it[1] > him[1] - T.apart) return
   const far = Math.hypot(it[0] - him[0], it[2] - him[2])
   if (far < T.far && Math.abs(it[1] - him[1]) < T.apart) return
   const a = f.from.yaw
-  const spot: V3 = [him[0] + Math.cos(a) * 2, him[1] + 9, him[2] - Math.sin(a) * 2]
+  const spot: V3 = [him[0] + Math.cos(a) * 2, him[1], him[2] - Math.sin(a) * 2]
   const open = groundAt(w, near, spot[0], him[1] + 1.5, spot[2])
-  const at: V3 = open && Math.abs(open.y - him[1]) < 1.5 ? spot : [him[0], him[1] + 9, him[2]]
-  f.thing = { ...f.thing, at, v: [0, -6, 0] }
-  f.alone = { ...f.alone, v: 0, lean: 0.5 * (Math.sign(f.alone.lean) || 1) }
+  const [x, y, z] = open && Math.abs(open.y - him[1]) < 1.5 ? spot : him
+  const roof = w.solid.ray([x, y, z], [x, y + T.sky + 1.2, z])
+  f.thing = { ...f.thing, at: [x, roof ? Math.max(y + 0.6, roof.at[1] - 1.2) : y + T.sky, z], v: [0, -6, 0] }
+  f.alone = { ...f.alone, v: 0, lean: 0.5 * (Math.sign(f.alone.lean) || 1), comes: true }
 }
 
 function backOn(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {

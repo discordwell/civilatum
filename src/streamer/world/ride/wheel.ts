@@ -207,7 +207,7 @@ function travel(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
   // Shot up a cliff he goes inland when he is over it.
   if (!r.air && r.cliff?.over != null) r.cliff = undefined
   const held = r.cliff?.over != null && r.at[1] < r.cliff.over
-  if (r.cliff?.over != null && !held) r.v = Math.max(r.v, 5)
+  if (r.cliff?.over != null && !held) r.v = Math.max(r.v, r.cliff.fast ?? 5)
   const along = held ? 0 : (r.v / Math.sqrt(1 + m * m)) * DT
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   if (r.air && r.carried) r.at = [r.at[0] + r.carried[0] * DT, r.at[1], r.at[2] + r.carried[1] * DT]
