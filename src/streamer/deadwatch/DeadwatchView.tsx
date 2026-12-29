@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
-import { DT, EYE, MATCH, createDeadwatch, downsLeft, step } from './engine'
+import { AWAY, DT, EYE, MATCH, createDeadwatch, downsLeft, step, takeUp } from './engine'
 import type { DeadwatchEvent, DeadwatchInput, DeadwatchState } from './engine'
 import type { EndingPicture } from './ending/ending'
 import { makeEnding } from './ending/picture'
@@ -40,10 +40,13 @@ export interface DeadwatchSession {
    * back to the match, in this view or in the next one. Known from the taking on: a view that is going has lost it already.
    */
   mouse: boolean
+  /** The match's second at which his hands left it, null while they are on it; off the stream it stands still. And when the dead last made room for him. */
+  leftAt: number | null
+  roomAt: number
 }
 
 export function createSession(seed: number, streak = 0): DeadwatchSession {
-  return { match: createDeadwatch({ seed, streak }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false }
+  return { match: createDeadwatch({ seed, streak }), prev: null, nextReportAt: 1, hud: createHudMemory(), mouse: false, leftAt: null, roomAt: -99 }
 }
 
 /** A scripted player: it answers a match with an input, as a person's hands do. */
@@ -143,6 +146,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   const unlockedAt = useRef(-1e9)
   /** The browser would not give the mouse: it turns the view by moving over the window, and each click asks again. */
   const loose = useRef(false)
+  /** This view is new: the match was off the stream until now. */
+  const cameBack = useRef(true)
   /** Counts the times the GPU took the picture away: each makes new canvases and a new look. */
   const [canvasNo, setCanvasNo] = useState(0)
   const [noPicture, setNoPicture] = useState(false)
@@ -180,14 +185,25 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   useEffect(() => {
     const el = wrapRef.current
     if (!el || props.focus === undefined) return
+    const { match } = session
     if (props.focus) {
       el.focus({ preventScroll: true })
       if (session.mouse) takeMouse()
+      const away = session.leftAt !== null && (cameBack.current || match.t - session.leftAt >= AWAY.sec)
+      if (away && match.t - session.roomAt >= AWAY.gap) {
+        session.roomAt = match.t
+        takeUp(match)
+      }
+      session.leftAt = null
     } else {
       giveMouse()
       if (document.activeElement === el) el.blur()
+      session.leftAt ??= match.t
     }
+    cameBack.current = false
   }, [props.focus])
+  // Taken off the stream it is gone from here, and stands still until it is back.
+  useEffect(() => () => void (session.leftAt ??= session.match.t), [session])
 
   useEffect(() => {
     if (props.paused) giveMouse()
