@@ -3,7 +3,7 @@ import { windAt } from './air'
 import type { Near } from './bodies'
 import { roll } from './dice'
 import { beginFall } from './fall'
-import { fly, inAir, jump } from './leap'
+import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
@@ -229,7 +229,7 @@ function follow(w: World, s: State, r: Wheel, near: readonly Near[], slope: numb
     r.at = [r.at[0], y + r.vy * DT, r.at[2]]
     return
   }
-  const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * Math.max(0, on.slope * Math.sign(r.v)) * 2.1) * DT)
+  const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * Math.max(0, on.slope * Math.sign(r.v)) * 2.1 + Math.max(0, rises(on))) * DT)
   r.at = [r.at[0], y + by, r.at[2]]
   // How fast it goes up along the ground; being lifted over an edge is no running start for a jump.
   r.vy = Math.min(by / DT, Math.max(0, r.v * on.slope) / Math.sqrt(1 + on.slope ** 2) + 0.5)

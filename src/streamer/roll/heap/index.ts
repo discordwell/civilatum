@@ -144,7 +144,7 @@ function* build(c: Course) {
     mesh.n += far.n
   }
   return {
-    mesh,
+    mesh, pieces,
     seen(shot: Shot): Run[] {
       const runs: Run[] = []
       for (const p of pieces) {
@@ -178,6 +178,14 @@ function advance(c: Course) {
 
 export function heap(c: Course) {
   while (!cached.has(c)) advance(c)
+  return cached.get(c)!
+}
+/** The same, a few ms at a time. */
+export function* raised(c: Course): Generator<void, Heap, void> {
+  while (!cached.has(c)) {
+    advance(c)
+    yield
+  }
   return cached.get(c)!
 }
 
