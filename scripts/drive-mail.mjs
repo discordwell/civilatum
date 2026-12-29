@@ -96,20 +96,15 @@ check((await deals()).some((d) => d.kind === 'adRead'), 'and again, it sends it:
 check((await page.locator('.sm-deals .sm-deal').count()) > 0, 'the deal has a line at the foot of chat')
 await shot('04-deal-tag')
 
-// Read the ad: click its button, then talk it through.
+// Read the ad: a click on its button says its line.
 const before = await S(() => window.streamer.getState().money.today.income.sponsors)
 await page.click('.sm-deals .sm-deal-go')
 await run(0.2)
 check((await deals()).some((d) => d.kind === 'adRead' && d.reading), 'the button starts the read')
-await page.keyboard.press('Alt+Digit1') // the Say box shows its line while chat has focus
-await run(0.1)
 const sayText = await page.evaluate(() => document.querySelector('[data-say]')?.textContent ?? '')
-check(sayText.includes('JUICER'), 'the Say box holds the sponsor line')
+check(sayText.includes('JUICER'), 'he says the sponsor line')
 await shot('05-ad-read')
-for (let i = 0; i < 3; i++) await talk(10)
-await run(4)
-await talk(10)
-await run(1.5)
+await run(5)
 const after = await S(() => window.streamer.getState().money.today.income.sponsors)
 check(after - before === 6000, `the read pays $6,000 (paid ${after - before})`)
 

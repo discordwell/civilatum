@@ -69,7 +69,6 @@ function under(r: Run, s: State, d: number): void {
   // It is hung for as many as he has.
   if (!r.bridge) {
     r.bridge = { high: BRIDGE.over + BRIDGE.each * r.tower.length, n: r.tower.length, done: 0 }
-    tell(r, s, 'HOLD SPACE OR LOSE GREG.')
   }
   if (d < BRIDGE.d - BRIDGE.from) return
   r.bridge.done = s.tick

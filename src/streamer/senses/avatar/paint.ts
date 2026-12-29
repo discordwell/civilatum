@@ -233,7 +233,7 @@ export function paint(r: Rig, t: number, opts: PaintOptions = {}): Paint {
     // Left empty, the swivel chair turns slowly on its stem.
     chair: { transform: `translate(120 0) scale(${n(1 - away * (0.07 + 0.05 * Math.sin(t * 1.1) * live))} 1) translate(-120 0)` },
     who: {
-      transform: `translate(${n(away * 200)} ${n(r.slump * 13)})`,
+      transform: `translate(0 ${n(r.slump * 13)})`,
       // Gone entirely once off the frame, so nothing of him can peek in at a wide window's edge.
       visibility: r.present < 0.02 ? 'hidden' : 'visible',
     },

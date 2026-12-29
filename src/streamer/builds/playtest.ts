@@ -17,7 +17,7 @@ import { createDrive, step as stepDrive } from './engine'
 import { distanceFromHome, goalProgress } from './hudText'
 import { BUILDS, buildOfTier, isMouse, onWorld } from './ladder'
 import { likelyTest } from './likely'
-import { botClimb, climbProgress, createClimb, longestFall, stepClimb } from './mouse'
+import { botClimb, climbProgress, createClimb, endClimb, longestFall, stepClimb } from './mouse'
 import { PACK_SECONDS } from './packing'
 import { NO_INPUT } from './types'
 import type {
@@ -83,7 +83,7 @@ export function stepAlone(s: DriveState | MouseState, bot: boolean): void {
 }
 
 /** The playtest is over before its goal or cap: Esc, or the window closed. */
-export const quit = (s: TestState): void => end(s, 'quit')
+export const quit = (s: PlayState): void => (isClimb(s) ? endClimb(s, 'quit') : end(s, 'quit'))
 
 /**
  * A drive already on the road: the bot gets through the packing out of sight, and what was said there is not shown. For

@@ -76,12 +76,12 @@ export const working = (s: GameState): number => s.agents.terminals.filter((t) =
 export const speedOf = (s: GameState): number => (s.agents.fast || guestRush(s) ? T.fastSpeed : 1)
 
 /**
- * A prompt sent while a guest is on call lands as a full ramble (AGENTS.rambleBonus): the guest is in chat talking
+ * A prompt sent while a guest is on call lands stronger than any other (AGENTS.guestPower): the guest is in chat talking
  * about your game and your prompts, and what you send is the better for it. (user, 2026-12-15) "everyone is very
  * interested in vibe coding while that event is active."
  */
 export const guestBrief = (s: GameState, power: number): number =>
-  guestRush(s) ? Math.max(power, 1 + T.rambleBonus) : power
+  guestRush(s) ? T.guestPower : power
 
 /** Dollars a second one working terminal burns: Fast costs more, and no more than Regular while a guest's rush lasts. */
 export const burnRate = (s: GameState, fast = s.agents.fast): number =>
@@ -244,7 +244,6 @@ function freshenPrompt(s: GameState, t: Terminal): void {
 export interface JobOrder {
   feature: FeatureId
   power: number
-  ramble: number
   rung: Rung // the player's prompt was written at this rung: Claude answers it in kind
   kickoff: boolean // the run's first prompt: the workspace is made
 }
@@ -282,15 +281,14 @@ export function codeTyped(s: GameState): boolean {
 /** What to do with no money: Deadwatch costs nothing. */
 const BROKE_WAY_BACK = 'Deadwatch is free: play it on stream while the money comes back.'
 
-/** Why the balance turns a start down, and what would start it; `short` is the prompt foot's version. */
+/** Why the balance turns a start down, and what would start it, as Claude says it; `short` stands over the prompt. */
 function cannotStart(s: GameState, need: number): { line: string; short: string } {
   const have = s.money.balance + s.money.credit
   const regular = burnRate(s, false) * T.startGuardSec
   const saves = regular < need && regular <= have // in a guest's rush Fast costs what Regular does
   const head = `${s.agents.fast ? 'Fast' : 'A prompt'} needs ${money(need)} to start; you have ${money(have)}.`
   const then = saves ? `Regular starts it for ${money(regular)}.` : BROKE_WAY_BACK
-  const short = `Needs ${money(need)}, you have ${money(have)}${saves ? ` · Regular: ${money(regular)}` : ''}`
-  return { line: `${head} ${then}`, short }
+  return { line: `${head} ${then}`, short: `Needs ${money(need)}, you have ${money(have)}` }
 }
 
 /** Start a job on an idle terminal. False (and a line saying why) when the balance cannot cover its first seconds. */
@@ -307,7 +305,6 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     id: s.nextId++,
     feature: o.feature,
     power: o.power,
-    ramble: o.ramble,
     sec,
     done: 0,
     pass,
@@ -333,7 +330,7 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
  */
 function rollPass(
   s: GameState,
-  o: { feature: FeatureId; ramble: number },
+  o: { feature: FeatureId },
   from: number,
   sec: number,
 ): { pass: Pass; sec: number } {
@@ -344,7 +341,7 @@ function rollPass(
   const to = Math.min(sec, from + T.passSec)
   const pass: Pass = { from, to, fixSec: Math.min(to, from + fixing), fixed: known === 0, turn: null, ask: null, exploded: false }
   if (fixOnly) return { pass, sec }
-  if (chance(s, T.turnChance * (1 - T.rambleTurn * o.ramble)))
+  if (chance(s, T.turnChance))
     pass.turn = { id: '', at: Math.min(pass.fixSec + T.turnAt, to - 0.5), state: 'coming', left: 0 }
   if (pass.fixSec < to - 4 && chance(s, T.askChance)) {
     const risky = chance(s, T.riskyShare)

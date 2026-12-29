@@ -270,6 +270,12 @@ export function sayAloud(s: GameState, text: string): void {
   v.say.airUntil = Math.max(v.say.airUntil, s.clock.sec + sec)
 }
 
+/** He grins now, by the key pressed this moment too. */
+export function smiling(s: GameState): boolean {
+  const { hold, expr } = s.senses
+  return (s.clock.sec < hold.until ? hold.expr : expr) === 'happy'
+}
+
 /** A camera reads the face; without one it is the keys player's, which lives by itself. */
 const onCamera = (v: SensesState): boolean => v.config.camera && v.camera !== null
 
@@ -347,7 +353,8 @@ function hearTalk(s: GameState, mic: boolean, dt: number): void {
   if (hears) credit += dt
   else if (mic) v.mic.waitingSec += dt
   v.talkCredit = credit
-  pushSpan<TalkTick>(v.talkLog, hears ? 'talk' : mic ? 'waiting' : 'quiet', dt, SENSES.talkWindowSec)
+  const typed = now - v.twoTrack.keyAt <= SENSES.typedGapSec
+  pushSpan<TalkTick>(v.talkLog, hears ? 'talk' : mic ? 'waiting' : typed ? 'typed' : 'quiet', dt, SENSES.talkWindowSec)
 }
 
 const EPS = 1e-9
@@ -410,8 +417,9 @@ function twoTrackCredit(s: GameState): number {
 
 // ---------- for other systems ----------
 
-/** Share of the last 10 s spent talking, as counted, 0..1. */
-export const talkShare = (s: GameState): number => spanShare(s.senses.talkLog, (t) => t === 'talk')
+/** Share of the last 10 s spent talking, as counted, 0..1: a prompt typed counts as SENSES.typedTalk of it. */
+export const talkShare = (s: GameState): number =>
+  spanShare(s.senses.talkLog, (t) => t === 'talk') + SENSES.typedTalk * spanShare(s.senses.talkLog, (t) => t === 'typed')
 
 /**
  * The face over the last 30 s: the shares of happy, frustrated and bored (away included), and the swings between

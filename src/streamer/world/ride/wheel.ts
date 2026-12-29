@@ -12,7 +12,7 @@ import { rest, upOf } from './rest'
 import type { Rest } from './rest'
 import { DRIVE, DT, FEEL, FLOOR, G, LEAN, SEA, TURN, WHEEL, WIND, byV, clamp, wrap } from './tuning'
 import type { Feel } from './tuning'
-import { against } from './walls'
+import { against, keepOver } from './walls'
 import { climbOut, drift, spilled, swim } from './water'
 
 // The cheese under him. It leans the way his weight goes and turns the way it leans; speed holds it up. Everything that
@@ -56,6 +56,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   if (r.air) fly(w, s, r, near, before[1])
   else follow(w, s, r, near, floats ? null : here)
   if (s.fall) return
+  keepOver(w, r, before)
   mount(w, s, r)
   // He pushes and pushes and gets nowhere, or up and back down on one spot: safe.ts takes him out of there.
   const far = r.rub ? Math.hypot(r.at[0] - r.rub[0], r.at[2] - r.rub[1]) : Infinity

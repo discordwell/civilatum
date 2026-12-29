@@ -7,6 +7,7 @@ import { CARS, frameOf } from './cars'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { oxAt } from './ox'
+import { throwOut } from './thrown'
 
 // Whoever holds W gets on, whatever he sits in: both of these were found by somebody who could not.
 
@@ -73,6 +74,35 @@ describe('a car', () => {
         expect(hidden, `${m}, ${yaw}, tick ${i}`).toBeLessThan(10)
         expect(Math.cos(Math.atan2(at[2] - aim[2], aim[0] - at[0]) - c.yaw), `${m}, ${yaw}, tick ${i}`).toBeGreaterThan(-0.35)
       }
+    }
+  })
+  it('stops for him beside a wall and not in it, and can back away from there', () => {
+    const w = buildNow({ ...carpark, id: 'walls', half: 40, sea: null, places: [{ id: 'walls', file: 'walls', x: 0, z: 0, rx: 30, rz: 30,
+      build: (site) => site.draw((s) => box(s, turned([10, 4, 0], 0), [1, 4, 12], [1, 1, 1]), { solid: true }) }], land: () => 0, paint: () => ({ floor: 'stone' }), waters: [], start: { at: [-10, 0, 0], yaw: 0 } } as MapDef)
+    for (const m of cars) for (const z of [0, 3]) {
+      const s = create(w, { seed: 1, ride: m, at: { at: [-10, 0, 0], yaw: 0 } }), c = s.ride as Car
+      throwOut(s, c, [0, 0, 0], { at: c.at, n: [0, 1, 0], hard: 0, floor: 'stone' })
+      Object.assign(s.fall!.him, { at: [8.3, 0.6, z], v: [0, -1, 0], w: [0, 0, 0] })
+      for (let i = 0; i < 400 && s.fall; i++) step(w, s, {})
+      // The wall begins at 9: no wheel is in it, nor the whole car behind it.
+      expect(s.fall, m).toBeNull()
+      expect(c.at[0], m).toBeLessThan(9 - CARS[m].wheels[1][2] * 0.5)
+      const from = c.at
+      for (let i = 0; i < 90; i++) step(w, s, { drive: -1 })
+      expect(Math.hypot(c.at[0] - from[0], c.at[2] - from[2]), m).toBeGreaterThan(m === 'wagon' ? 0.5 : 3)
+    }
+  })
+  it('and he himself never falls through the ground, however fast he comes', () => {
+    for (const fast of [30, 45, 60, 90, 140]) for (let k = 0; k < 7; k++) {
+      const s = create(lot, { seed: 1, ride: 'stunt', at: lot.spots['lot.wall'] }), c = s.ride as Car
+      throwOut(s, c, [0, 0, 0], { at: c.at, n: [0, 1, 0], hard: 0, floor: 'road' })
+      Object.assign(s.fall!.him, { at: [c.at[0], c.at[1] + 30 + k * 0.31, c.at[2]], v: [0, -fast, 0], w: [0, 0, 0] })
+      let low = Infinity
+      for (let i = 0; i < 200 && s.fall; i++) {
+        step(lot, s, {})
+        low = Math.min(low, (s.fall?.him.at[1] ?? Infinity) - c.at[1])
+      }
+      expect(low, `${fast} m/s`).toBeGreaterThan(-0.5)
     }
   })
   it('stops with its ox and not behind him', () => {

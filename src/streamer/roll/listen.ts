@@ -131,5 +131,16 @@ export function singles(): { name: string; play(o: Out, t: number): void }[] {
     once('HONK, from a turn above', 'honk', 1, 1, 'car'),
     once('BOING, from the top', 'boing', 1, 1, 'canvas'),
     once('the button', 'goal', 5),
+    // Only with a bug on.
+    once('small cheese is big again', 'pop'),
+    once('a giant lands', 'quake'),
+    once('flat on its face', 'flop'),
+    once('keels over', 'timber'),
+    once('no jump', 'nope'),
+    once('to the moon', 'moon'),
+    once('a flamingo', 'squeak'),
+    once('the picture turns over', 'whip'),
+    once('into the cheese', 'swell'),
+    once('the cheese bumps into him', 'nudge'),
   ]
 }

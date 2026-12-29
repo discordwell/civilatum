@@ -28,7 +28,7 @@ import {
 } from './jobs'
 import { AGENTS } from './tuning'
 import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
-import { fill, heard, justSaid, lettersToSend, print, promptPower, rambleOf, say } from './words'
+import { fill, heard, justSaid, lettersToSend, print, promptPower, say } from './words'
 
 export { AGENTS }
 export { burnRate, jobLeft, leaveGone, nextSlamSec, nextUp, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
@@ -50,7 +50,6 @@ function openTerminal(s: GameState): void {
   const t: Terminal = {
     id,
     feature: null,
-    form: 'short',
     prompt: { text: '', kind: 'first', rung: 'calm', feature: null, at: 0 },
     saved: null,
     job: null,
@@ -193,13 +192,6 @@ function act(s: GameState, a: AgentsAction): void {
       if (t && live && !down(t)) send(s, t)
       return
     }
-    case 'agents/form': {
-      const t = termOf(s, a.term)
-      if (!t || t.form === a.form) return
-      t.form = a.form
-      if (t.prompt.kind !== 'steer') resuggest(s, t)
-      return
-    }
     case 'agents/answer': {
       const t = termOf(s, a.term)
       if (t?.job?.pass.ask?.state === 'asking' && live && !down(t)) answer(s, t, a.allow)
@@ -249,7 +241,7 @@ function send(s: GameState, t: Terminal): void {
   // A fix typed for a bug fixed meanwhile says so.
   if (!feature) return refuse(s, t.id, `${p.kind === 'fix' ? 'That bug is fixed already. ' : ''}Nothing left to build.`)
   const chars = p.at
-  const order = { feature, power: guestBrief(s, promptPower(chars)), ramble: rambleOf(chars), rung: p.rung, kickoff: !a.everSent }
+  const order = { feature, power: guestBrief(s, promptPower(chars)), rung: p.rung, kickoff: !a.everSent }
   print(t, said, 'you')
   const you = t.lines[t.lines.length - 1]!
   if (!startJob(s, t, order)) {
