@@ -5,7 +5,7 @@ import { tower } from './hats'
 import { mouse } from './mouse'
 import { wheel } from './wheel'
 
-export { hatOf, LANDS, registerHats } from './hats'
+export { hatOf, LANDS } from './hats'
 
 /** Draws him, what he rides and his hats; the point on top of it all comes back, for whoever sits there. */
 export function hero(sink: Sink, s: State, w: World, shot: Shot): V3 {
