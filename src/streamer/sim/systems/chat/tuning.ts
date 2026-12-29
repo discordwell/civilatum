@@ -37,6 +37,8 @@ export const CHAT = {
   talkPerSec: 1.8,
   /** A line rests a minute and a half before anybody types it again; the ones about Deadwatch's return, sooner. */
   restSec: 93, // and it is on its way for up to three
+  /** One of four words and more rests for two days: three newcomers wrote down the same sentences two days in a row (2026-12-29). */
+  longRestSec: 720,
   /** Once everything about what is on has been said today, this share of what would come round again is small talk. */
   againShare: 0.5,
   excitedRestSec: 45,
