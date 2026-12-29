@@ -463,6 +463,9 @@
 .sm-desk[data-pointer] .sm-place.came:hover .tm-tools {
   display: flex;
 }
+.sm-desk[data-pointer] .sm-place.came:not(.armed) .tm-tools {
+  pointer-events: none;
+}
 /* No half letters over or under them: his words go, and in a narrow card, where the switches are two lines, so does the name. */
 .sm-desk[data-pointer] .sm-place.came:hover .now {
   visibility: hidden;

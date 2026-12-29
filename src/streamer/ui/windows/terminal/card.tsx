@@ -59,17 +59,24 @@ const whichCard = (s: GameState, t: Terminal): string => {
 
 /**
  * The pointer has come to the card as it is now: onto it, or out of a rest on it. Only then has it the switches. Where the card has changed
- * under the hand, they stood in the place of the answer it had just clicked, and over what he said to it (2026-12-29).
+ * under the hand, they stood in the place of the answer it had just clicked, and over what he said to it (2026-12-29). And for a moment a press goes through them to
+ * the card: whoever moves there and clicks means him, and had opened a third terminal and paused them all (a newcomer, 2026-12-29).
  */
+const ARMS_MS = 600
 function usePointer(which: string) {
   const [came, setCame] = useState(false)
   const moved = useRef(-Infinity)
+  const at = useRef(-Infinity)
   useBeforePaint(() => setCame(false), [which])
   return {
     came,
+    armed: came && performance.now() - at.current > ARMS_MS,
     on: {
       onPointerMove: () => {
-        if (performance.now() - moved.current > RESTS_MS) setCame(true)
+        if (performance.now() - moved.current > RESTS_MS) {
+          if (!came) at.current = performance.now()
+          setCame(true)
+        }
         moved.current = performance.now()
       },
       onPointerLeave: () => void (moved.current = -Infinity),
@@ -98,7 +105,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const name = jobName(s, t)
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const done = !t.job && t.lines.length > 0
-  const cls = `sm-place term${pointer.came ? ' came' : ''}${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}${scene?.kind === 'crash' ? ' crashed' : ''}`}`
+  const cls = `sm-place term${pointer.came ? ' came' : ''}${pointer.armed ? ' armed' : ''}${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}${scene?.kind === 'crash' ? ' crashed' : ''}`}`
   const press = {
     'data-pane': pane,
     'data-row': pane,
