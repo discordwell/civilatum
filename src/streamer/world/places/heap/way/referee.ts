@@ -1,4 +1,5 @@
 import type { Actor, Eye, Site, State } from '../../../types'
+import { say } from '../../../ride'
 import { heart } from '../../../ride/fall'
 import { wrap } from '../../../ride/tuning'
 import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, WAY_ID } from './acts'
@@ -44,6 +45,7 @@ const referee: Actor<Me> = {
         // Through the last one: it forgets.
         if (k > me.act && me.act >= 0) me.falls[me.act] = 0
         Object.assign(me, { act: k, since: s.tick })
+        say(s, 'act', 2, s.ride.at, 1, ACTS[k]!.id)
       }
       return
     }

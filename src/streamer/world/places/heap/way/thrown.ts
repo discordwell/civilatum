@@ -4,6 +4,7 @@ import { newWheel } from '../../../ride/state'
 import { DT, clamp } from '../../../ride/tuning'
 import { about, between, leaning, spun, times, toQuat } from '../../../ride/turns'
 import type { State, V3, Wheel } from '../../../types'
+import { ACTS } from './acts'
 
 // Over the edge. He hangs there a moment and looks at you; something soft has him, he sinks into it and is thrown back, all the
 // way to where the act begins, and sits there; his cheese goes the same way a little later, comes down behind him and takes him along. All of it is
@@ -97,7 +98,10 @@ export function step(off: Off, s: State): boolean {
   const axle: V3 = [Math.sin(off.yaw), 0, Math.cos(off.yaw)]
   f.thing = { ...f.thing, at: along(off.it, t), q: homes ? between(f.thing.q, upright, 0.3) : spun(f.thing.q, t < 0.24 ? mul(axle, -8) : add(mul(axle, 7), ahead, 3), DT) }
   r.at = add(f.him.at, [0, 1, 0], -T.middle)
-  if (now(off.hit)) say(s, 'boing', 4, f.him.at, 0.9)
+  if (now(off.hit)) {
+    say(s, 'boing', 4, f.him.at, 0.9)
+    say(s, 'edge', 3, f.him.at, Math.max(0, f.from.at[1] - f.him.at[1] + T.middle), ACTS[off.act]!.id)
+  }
   if (now(off.lands)) say(s, 'boing', 1, f.thing.at, 0.5)
   if (now(off.sits)) {
     f.still = s.tick

@@ -142,6 +142,18 @@ function tell(s: WorldTest, m: Happened, w: World): void {
       s.falls++
       s.longestFall = Math.max(s.longestFall, Math.round(m.power))
       return moment(s, { kind: 'fall', t, metres: Math.round(m.power * 10) / 10, weight })
+    case 'act': {
+      const act = `act ${m.what}`
+      if (s.been.includes(act)) return
+      s.been.push(act)
+      return moment(s, { kind: 'act', t, act: m.what ?? '', weight })
+    }
+    case 'edge': { // over the edge of the way up the mountain, and something has caught him already (places/heap/way/thrown.ts), and `power` has the metres
+      const metres = Math.round(m.power * 10) / 10
+      s.falls++
+      s.longestFall = Math.max(s.longestFall, Math.round(metres))
+      return moment(s, { kind: 'fall', t, metres, act: m.what, weight })
+    }
     case 'thunk':
       return moment(s, { kind: 'thunk', t, weight: 3 })
     case 'bump':
