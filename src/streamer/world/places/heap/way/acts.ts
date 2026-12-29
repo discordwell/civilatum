@@ -1,4 +1,5 @@
 import { G, TURN, wrap } from '../../../ride/tuning'
+import { heavy } from '../../../ride/wheel'
 import type { State, Wheel } from '../../../types'
 import { gateOf } from '../gate'
 
@@ -36,9 +37,16 @@ export interface Referee {
 }
 export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Referee | undefined
 
-/** How hard an act pushes: from his third fall in it on a third less each time, and in 1.0 a quarter harder than in the beta. */
-export const hard = (s: State, i: number): number =>
-  (gateOf(s)?.shut ? 1 : 1.25) * (2 / 3) ** Math.max(0, (refereeOf(s)?.falls[i] ?? 0) - 2)
+/** So many ticks after he last pressed A or D he counts as somebody who does not steer. */
+const TRIES = 1200
+const LOAD = 0.4
+/** How hard an act pushes: in 1.0 a quarter harder than in the beta, and harder the more he carries on his head. From his third fall in it on a third less each time;
+ * but whoever only holds W finds that out by himself. */
+export function hard(s: State, i: number): number {
+  const me = refereeOf(s)
+  const falls = me && s.tick - me.steered < TRIES ? me.falls[i] ?? 0 : 0
+  return (gateOf(s)?.shut ? 1 : 1.25) * (1 + LOAD * heavy(s)) * (2 / 3) ** Math.max(0, falls - 2)
+}
 
 /** What a push of 1 does in a second: how it leans him over, and the more the farther he is over; turns him and carries him aside. Who leans against it lies in it: so far over, held so firmly. */
 const PUSH = { lean: 7, upsets: 15, turn: 0.35, slides: 2.4, lies: 0.4, holds: 42 }
@@ -66,7 +74,7 @@ export function shove(s: State, r: Wheel, side: number, k: number, keeps = 0.92)
 export function straightens(s: State, r: Wheel, k: number, yaw: number, aside: number): void {
   const me = refereeOf(s)
   const ago = me ? s.tick - me.steered : Infinity
-  if (!me || r.air || s.input.lean || ago > 1200) return
+  if (!me || r.air || s.input.lean || ago > TRIES) return
   const off = wrap(yaw - r.yaw)
   if (Math.abs(off) > 1.1) return
   // Between two acts he has a breath: there the road has him as every other road does.

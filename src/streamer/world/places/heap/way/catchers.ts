@@ -105,7 +105,12 @@ const plan = (land: (x: number, z: number) => number): readonly (readonly Catche
 let all = plan(() => -99)
 export const catchersOf = (act: number): readonly Catcher[] => all[act]!
 /** Where they lie, x, z and how much room each needs: nothing else of the mountain may be there. */
-export const lying = (): [number, number, number][] => all.flatMap((a) => a.map(({ top }): [number, number, number] => [top[0], top[2], 5]))
+export const lying = (): [number, number, number][] => [...all.flatMap((a) => a.map(({ top }): [number, number, number] => [top[0], top[2], 5])),
+  // And nothing where the road itself is gone: he goes through the air there.
+  ...ACTS.filter((a) => a.both).flatMap(({ from, to }) => Array.from({ length: Math.ceil((to - from) / 3) + 3 }, (_, i): [number, number, number] => {
+    const [x, , z] = beside(from - 3 + i * 3)
+    return [x, z, 5.5]
+  }))]
 
 /** How far it is pressed in now, 0 to 1, and past 0 as it comes back. */
 function pressed(off: Off, tick: number): number {
