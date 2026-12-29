@@ -52,14 +52,18 @@ export function land(x: number, z: number): number {
 /** Something 2.2 m tall that Greg wants, 6 to 12 m beside the trail. `d` is where on the way, `side` 1 to the right. */
 export const DAISIES: readonly { x: number; z: number }[] = [
   ...([[132, 8.5, 1], [176, 8, -1]] as const).map(([d, u, side]) => flower(east, d, u * side)),
-  ...([[52, 9, 1], [98, 8, -1], [138, 9, 1]] as const).map(([d, u, side]) => flower(west, d, u * side)),
+  ...([[76, 9, 1], [114, 8, -1]] as const).map(([d, u, side]) => flower(west, d, u * side)),
 ]
 function flower(t: ReturnType<typeof track>, d: number, u: number): { x: number; z: number } {
   const { x, z } = t.at(d, u)
   return { x, z }
 }
-/** The footbridge: how far along the way he floats; how high its planks hang, and how much higher for each ox. */
-export const BRIDGE = { d: 137, over: 4, each: 1.3 }
+/**
+ * The footbridge: how far along the way he floats; how high its planks hang, and how much higher for each ox: a hand above a flat
+ * tower, and in the middle of one that sits (tower.ts FLAT). From `from` metres before it to `to` behind it they stay down:
+ * then it is over the eye as well, and no tower stands up through its planks.
+ */
+export const BRIDGE = { d: 137, over: 4.95, each: 0.82, from: 3.2, to: 11 }
 /** Where a shed stands over each lane. */
 export const SHEDS = { x: 222, z: [9, -7] as const }
 export const GATE = { x: -246, z: -4 }

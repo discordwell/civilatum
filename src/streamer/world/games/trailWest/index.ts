@@ -24,7 +24,7 @@ export const game: Game<Run> = {
   input: pulled,
   draw: (r, sink, s, _w, shot) => draw(r, sink, s, shot),
   hero: (r, sink, s, _w, shot) => hero(r, sink, s, shot),
-  eye: (r, s, w) => eyeOf(r, s, w),
+  eye: (r, s, w, _own, shape) => eyeOf(r, s, w, shape),
   // Under water the tune is dull; on the grey plate there is none.
   hear: (r) => ({ dull: (r.float.round?.t ?? 0) > ROUND.falls && r.float.round!.t < ROUND.under + 14 ? 1 : 0, hush: r.now === 'west' }),
   look: (r) => ({ style: '1985', weather: light(r) }),

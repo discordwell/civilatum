@@ -8,10 +8,10 @@ import { ROUND } from '../float'
 import { HOUR, LOOKS, WEST } from '../game'
 import { flight } from '../leaps'
 import { drift, TINT, WATER } from '../course'
-import { sagOf } from '../river'
+import { ducks, sagOf } from '../river'
 import type { Ox, Run } from '../run'
 import { HEARD } from '../road'
-import { fatOf, SEAT, seats } from '../tower'
+import { fatOf, FLAT, flatOf, SEAT, seats } from '../tower'
 import { bridge, first, haul, lamp, porch, shopBeside } from './crowd'
 import { daisies, daisyOf } from './daisy'
 import { goods } from './goods'
@@ -80,7 +80,7 @@ export function draw(r: Run, s: Sink, st: State, shot: Shot): void {
 function tower(r: Run, s: Sink, st: State, places: readonly Frame[], eye: V3, lean: number): void {
   const now = st.tick
   const round = r.now === 'floats' ? r.float.round : null
-  const duck = r.now === 'floats' ? r.float.crouch : 0
+  const duck = flatOf(r)
   r.tower.forEach((k, i) => {
     const o = r.oxen[k]!
     const seat = at(places[i]!, [0, 0, 0], faces(o))
@@ -105,10 +105,12 @@ function tower(r: Run, s: Sink, st: State, places: readonly Frame[], eye: V3, le
       p.ears = 1
     }
     if (duck) {
-      p.out = o.no === 1 ? 0 : duck
-      p.nod = -0.4 * duck
+      p.flat = duck
+      p.nod = 0.12 * duck
+      p.ears = 0
+      p.eyes = o.no === 1 ? 1 : 2
     }
-    ox(s, seat, p, o.press + 0.22 * duck)
+    ox(s, seat, p, o.press + FLAT * duck)
   })
 }
 
@@ -207,7 +209,7 @@ function people(r: Run, s: Sink, st: State, f: Frame, eye: V3, lean: number): vo
   // The sun has jumped: they look up. Greg flies over them: they duck.
   const up = clamp(1 - ((now % HOUR) - 40) / 20) * (now > HOUR && now < 13 * HOUR ? 1 : 0)
   const greg = r.oxen[0]!
-  const duck = greg.where === 'leaps' && greg.goal === 'top' ? 0.5 : r.now === 'floats' ? r.float.crouch * 0.5 : 0
+  const duck = greg.where === 'leaps' && greg.goal === 'top' ? 0.5 : ducks(r) * 0.5
   aboard(r.pegs).forEach((p, i) => {
     const g = pegFrame(f, p, i, lean, r.room)
     const [turn] = to(g, eye)

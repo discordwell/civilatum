@@ -1,7 +1,7 @@
 import { clamp, mix, wrap } from '../../../roll/math'
 import { DT } from '../../ride/tuning'
 import type { Car, Eye, State, V3, World } from '../../types'
-import { SHEDS, WATER } from './course'
+import { BRIDGE, SHEDS, WATER } from './course'
 import type { Run } from './run'
 import { TALL } from './tower'
 
@@ -12,12 +12,12 @@ import { TALL } from './tower'
 interface View { round: number; far: number; up: number; aim: number; ahead: number }
 const TRAIL: View = { round: 0.66, far: 16.5, up: 7.6, aim: 3.3, ahead: 3 }
 /** Before he has said W, one sees the name of the game; through a shed it follows him straight and low. */
-const FIRST: View = { round: 0.3, far: 20, up: 12.8, aim: 6.2, ahead: 5 }
+const FIRST: View = { round: 0.62, far: 20, up: 11, aim: 7.4, ahead: 9 }
 const SHED: View = { round: 0.14, far: 15.5, up: 5.8, aim: 3.8, ahead: 4 }
 /** At the bank, where Greg thinks about it and then flies over everybody's heads. */
 const BANK: View = { round: 0.95, far: 17, up: 7, aim: 4, ahead: 2.5 }
 const river = (n: number, close: number): View =>
-  ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 1.9 + 0.4 * TALL * n, ahead: 0 })
+  ({ round: 0.72, far: (13.6 + 1.45 * n) * (1 - 0.16 * close), up: 6.4 + 0.75 * n, aim: 2.4 + 0.5 * TALL * n, ahead: 0 })
 /** On the grey plate it goes far back and round to his side, until it is the picture on the box of the game: he is very small there, and there is nothing. */
 const nothing = (rows: number): View => ({ round: 1.5, far: 20 + 2.4 * rows, up: 7.2, aim: 6.4 + 0.3 * rows, ahead: 3.4 + 1.9 * rows })
 
@@ -27,15 +27,20 @@ const cams = new WeakMap<object, Cam>()
 function wanted(r: Run, c: Car, tick: number): View {
   if (r.now === 'west') return nothing(Math.ceil((r.team.length - 1) / 2) + 1)
   if ((r.now === 'looks' || r.now === 'sits') && r.tower.length < 2) return BANK
-  // Those who took the bridge are looked at until he is past them.
-  if (r.bridge?.done && r.now === 'floats' && tick < r.bridge.done + 105) return { ...river(r.bridge.n, 0), up: 7.8 }
-  if (r.now !== 'road' && r.now !== 'beach') return river(r.tower.length, r.float.round && r.float.round.t < 34 ? 1 : 0)
+  const { bridge, float: { d, round } } = r
+  if (bridge && r.now === 'floats' && d > BRIDGE.d - 8 && d < BRIDGE.d + 26) {
+    // Those who took it are looked at until he is past them. And it goes under a high one, and over a low one.
+    const v = bridge.done && tick < bridge.done + 105 ? river(bridge.n, 0) : river(r.tower.length, 0)
+    return { ...v, up: bridge.high > 8.5 ? Math.min(v.up, bridge.high - 3) : Math.max(v.up, bridge.high + 2.4) }
+  }
+  if (r.now !== 'road' && r.now !== 'beach') return river(r.tower.length, round && round.t < 34 ? 1 : 0)
   const [x] = c.at
   if (x < SHEDS.x + 34 && x > SHEDS.x - 19) return SHED
   return r.off ? TRAIL : FIRST
 }
 
-export function eyeOf(r: Run, s: State, w: World): Eye {
+/** `shape`: how much wider than high the picture is. In a high one it opens up, or the name of the game would not fit in. */
+export function eyeOf(r: Run, s: State, w: World, shape = 1.78): Eye {
   const c = s.ride as Car
   const wet = r.now === 'floats' && c.at[1] < WATER
   const want = wanted(r, c, s.tick)
@@ -60,9 +65,9 @@ export function eyeOf(r: Run, s: State, w: World): Eye {
   const o: V3 = [m.at[0] + back[0] * m.far, m.at[1] + m.up, m.at[2] + back[2] * m.far]
   const g = w.solid.under(o[0], o[1] + 1, o[2])?.y ?? -99
   // He stands in the left half: the streamer's face lies over the lower right.
-  const off = m.far * 0.17 * clamp((m.round + 0.4) / 0.9) * clamp((1.9 - m.round) / 0.6)
+  const off = m.far * 0.17 * clamp((shape - 0.6) / 0.9) * clamp((m.round + 0.4) / 0.9) * clamp((1.9 - m.round) / 0.6)
   return {
     at: [o[0], Math.max(o[1], g + 2), o[2]], aim: [m.at[0] + go[0] + back[2] * off, m.at[1] + m.aim, m.at[2] + go[2] - back[0] * off],
-    up: [0, 1, 0], wide: 0.86,
+    up: [0, 1, 0], wide: 2 * Math.atan(Math.tan(0.43) * clamp(1.5 / shape, 1, 1.6)),
   }
 }

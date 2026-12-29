@@ -5,6 +5,7 @@ import { at, lathe } from '../../../../roll/props/kit'
 import { mouse as him } from '../../../hero/mouse'
 import type { Car, Shot, State } from '../../../types'
 import { ROUND } from '../float'
+import { ducks } from '../river'
 import { WEST } from '../game'
 import { TINT } from '../course'
 import type { Run } from '../run'
@@ -13,7 +14,9 @@ import { BENCH } from './wagon'
 /** He on his pile of books, reins in his paws, a cowboy hat a size too big. */
 export function mouse(s: Sink, f: Frame, st: State, r: Run, shot: Shot): void {
   const c = st.ride as Car
-  const seat = at(f, BENCH, 0, -clamp(c.roll, -0.6, 0.6) * 0.5)
+  // Behind his books when there is something to duck for.
+  const low = ducks(r)
+  const seat = at(f, [BENCH[0], BENCH[1] - 0.95 * low, BENCH[2]], 0, -clamp(c.roll, -0.6, 0.6) * 0.5)
   const p = standing()
   const round = r.now === 'floats' ? r.float.round : null
   const d = sub(shot.at, atIn(seat, [0, 0.9, 0]))
@@ -24,7 +27,7 @@ export function mouse(s: Sink, f: Frame, st: State, r: Run, shot: Shot): void {
   // An ox comes over his head.
   const greg = r.oxen[0]!
   if (greg.where === 'leaps' && greg.goal === 'top') p.coil = Math.sin(clamp(greg.t / greg.long) * Math.PI)
-  if (r.now === 'floats') p.coil = Math.max(p.coil, r.float.crouch * 0.8)
+  p.coil = Math.max(p.coil, low * 0.9)
   if (r.now === 'floats' && !round && Math.abs(r.float.a) > 0.5) Object.assign(p, { wide: 1, ears: 1, mouth: 0.3 })
   if (round && round.t < ROUND.falls) {
     const u = ease((round.t - 2) / 7)

@@ -13,7 +13,7 @@ import { knowsTheWay, onPlate, road, yoke } from './road'
 import { hazards, roundOf } from './rounds'
 import type { Now, Ox, Run } from './run'
 import { seats, sway } from './tower'
-import { lines, nameOf, once, tell } from './words'
+import { CALL, lines, nameOf, once, tell } from './words'
 
 // Trail West: what happens after what. On its wheels the engine drives the wagon; from the bank to the beach this does.
 
@@ -42,7 +42,7 @@ export function begin(s: State, _w: World, level: number, kept?: unknown): Run {
   }
   const run: Run = {
     level, round, best, key: { drive: 0, lean: 0, jump: false, squeak: false }, now: 'road', t: 0, done: false,
-    oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), room: 0, called: 99, buffers: null,
+    oxen, tower: [], team: [0], pegs: [0, 1, 2, 3].map((i) => newPeg((i + level * 4) % 8, i)), room: 0, called: 0, fresh: false, buffers: null,
     off: 0, first: 0, idle: 0, stuck: 0, gait: 0, hop: 0, hopV: 0, late: 0, squeaks: [], heard: 0,
     flower: null, eaten: [], fuel: 100, kicked: [], goods: null, hour: round.hour,
     float: { ...newFloat(0, 0, [], []), ...hazards(round, () => roll(s)) }, bridge: null, across: false, rounds: 0, splashes: [], most: 0,
@@ -105,7 +105,6 @@ function onRoad(r: Run, s: State, w: World, c: Car, key: Required<Input>): void 
   if (r.tower.length) sway(r, c.roll + c.v * c.steer * 0.012, 0)
   knowsTheWay(r, s, key)
   if (r.off > 1) r.first++
-  if (s.tick === 50 && r.level) tell(r, s, `UPDATE ${r.level + 1}. ${r.round.update}.`)
   // fuelBackwards: it goes up. So does he.
   r.fuel = s.bugs.includes('fuelBackwards') ? Math.min(250, r.fuel + (Math.abs(c.v) * DT) / 2.2) : Math.max(0, r.fuel - (Math.abs(c.v) * DT) / 5)
   const greg = r.oxen[0]!
@@ -140,18 +139,27 @@ function walksOn(r: Run, s: State, c: Car): void {
   tell(r, s, 'GREG HAS NOT SEEN THE RIVER.')
 }
 
-/** He squeaks, and one more gets on. True: enough, and off they go: he says W, or nobody has said anything for a while. */
+/** How long he looks at the herd, in ticks: with W still down from the road and nobody called; W down, and some have come; no key at all. */
+const WAITS = { reads: 150, first: 420, more: 130, idle: 480 }
+/**
+ * He squeaks, and one more gets on. True: enough, and off they go. As long as somebody waits it takes a W that is meant: one
+ * pressed since Greg sat down. The one everybody holds on the road only means the road, and counts after a while.
+ */
 function calls(r: Run, s: State, key: Required<Input>): boolean {
+  if (r.t === 1) Object.assign(r, { called: 0, fresh: false })
+  if (key.drive <= 0) r.fresh = true
+  r.called++
   if (!r.tower.length) return false
   const waits = r.oxen.map((o, i) => ({ o, i })).filter(({ o }) => o.where === 'waits' && !o.d)
-  if (waits.length) once(r, s, 'PRESS E. THEY ARE WAITING.')
-  r.called++
-  if (key.squeak && r.called > 26 && waits.length) {
+  if (waits.length) once(r, s, CALL)
+  if (key.squeak && waits.length && r.called > 26) {
     r.called = 0
     up(r, s, waits[0]!.i)
   }
   if (r.oxen.some((o) => o.where === 'leaps')) return false
-  return key.drive > 0 || r.t > 240 && (!waits.length || r.called > 480)
+  if (!waits.length) return key.drive > 0 || r.called > 240
+  if (key.drive > 0 && r.fresh) return r.t > WAITS.reads
+  return r.called > (key.drive <= 0 ? WAITS.idle : r.tower.length > 1 ? WAITS.more : WAITS.first)
 }
 
 const yokeOf = (c: Car) => { const p = yoke(c, 0, 1); return [p.x, 0, p.z] as const }
@@ -191,6 +199,8 @@ function beach(r: Run, s: State, w: World, c: Car, key: Required<Input>): void {
   if (!r.tower.length && r.t > 40 && r.oxen.every((o) => o.where !== 'leaps' && o.where !== 'bridge')) {
     // Greg goes in front.
     r.team.sort((a, b) => a - b)
+    // So many of them, and one wagon: up the beach they run.
+    c.push = 0.8 + 0.7 * Math.min(6, r.team.length)
     go(r, 'road')
   }
 }
