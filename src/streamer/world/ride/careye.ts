@@ -44,7 +44,8 @@ export function carEye(w: World, s: State, m: CarCam, look: Look = {}): Eye {
   const [far, up, over] = FAR[c.model]
   const size = s.bugs.includes('hugeCar') ? 5.5 : 1
   const v = speedOf(c), fast = Math.hypot(v[0], v[2])
-  const flies = s.fall && s.tick < s.fall.up ? s.fall : null
+  // From the side until he sits in it again: first one sees him fly, then the car come bounding.
+  const flies = s.fall && s.tick < s.fall.on - 14
 
   // Where he goes; standing, where his nose points.
   m.behind = c.v < -4 && !s.fall ? m.behind + dt : 0
@@ -56,14 +57,17 @@ export function carEye(w: World, s: State, m: CarCam, look: Look = {}): Eye {
   m.yaw = first ? want : wrap(m.yaw + turn * (1 - Math.exp(-dt * (c.air > 12 ? 2 : 5))))
 
   const him = s.fall ? s.fall.him.at : heart(c)
-  const mid: V3 = s.fall ? mix3(him, heart(c), s.tick < s.fall.up ? 0.12 : 0.35) : him
+  const apart = s.fall ? sub(heart(c), him) : null
+  const gap = apart ? Math.hypot(...apart) : 0
+  const comes = s.fall && s.tick >= s.fall.up
+  const mid: V3 = comes ? add(him, apart!, Math.min(gap, 9) / (gap || 1) * 0.35) : him
   // It lets a hop go up before it follows.
   const soft = c.air && !s.fall ? 7 : 14
   m.on = first ? mid : [to(m.on[0], mid[0], 22), to(m.on[1], mid[1], soft), to(m.on[2], mid[2], 22)]
   m.aside = to(m.aside, flies ? 1 : 0, flies ? 5 : 2.4)
   const high = c.air > 10 ? clamp((c.at[1] - (w.solid.under(c.at[0], c.at[1] + 1, c.at[2])?.y ?? c.at[1])) / 9) : 0
   m.lift = to(m.lift, high, 3)
-  m.back = to(m.back, (far + fast * 0.05 + m.lift * 5 - (c.push > 0 ? 0.8 : 0) - m.aside * 1.5) * size, 4)
+  m.back = to(m.back, (far + fast * 0.05 + m.lift * 5 - (c.push > 0 ? 0.8 : 0) - m.aside * 1.5 + (comes ? Math.min(gap, 16) * 0.3 : 0)) * size, 4)
   m.wide = to(m.wide, 0.82 + 0.2 * ease(fast / 32) + (c.push > 0 ? 0.1 : 0), 4)
   m.roll = to(m.roll, look.calm ? 0 : clamp(-c.steer * fast * 0.0032 - Math.sign(c.drift) * 0.035, -0.11, 0.11), 5)
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i].tick > s.tick - 3; i--) {

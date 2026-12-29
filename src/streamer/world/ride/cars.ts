@@ -78,7 +78,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 0.9, lazy: [1.15, 1.35, 1.5], mass: 0.8,
     top: 18, pull: 11, brake: 17, back: 7, bend: [4.5, 21], hands: 11, grip: 4.5, hold: 24, lock: 0.6, slide: 0.7, tight: 14,
     swing: 2.1, calm: 0.13, travel: 0.5, lean: 0.011, bow: 0.008, bounce: 0.35, spring: 0.95,
-    hop: [0.8, 2.2], flip: 5, twirl: 3.4, crash: 16, seat: [-0.3, 2, 0],
+    hop: [0.8, 2.2], flip: 5, twirl: 3.4, crash: 13, seat: [-0.3, 2, 0],
   },
   // Goes where it looks, and slides when it is told to.
   racer: {
@@ -87,7 +87,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 0.75, lazy: [1.3, 1.6, 1.7], mass: 4,
     top: 30, pull: 8.05, brake: 24, back: 9, bend: [6.5, 22], hands: 10, grip: 9, hold: 34, lock: 0.5, slide: 0.55, tight: 17,
     swing: 1.45, calm: 0.24, travel: 0.6, lean: 0.0085, bow: 0.0065, bounce: 0.12, spring: 0.35,
-    hop: [0.5, 1.5], flip: 4.2, twirl: 2.8, crash: 15, seat: [-0.4, 1.8, 0],
+    hop: [0.5, 1.5], flip: 4.2, twirl: 2.8, crash: 12, seat: [-0.4, 1.8, 0],
   },
   // Four springs with a seat on them.
   stunt: {
@@ -96,7 +96,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 1.4, lazy: [1.4, 1.5, 1.6], mass: 3.5,
     top: 28, pull: 9.5, brake: 20, back: 9, bend: [6, 24], hands: 9, grip: 7, hold: 28, lock: 0.55, slide: 0.6, tight: 17,
     swing: 1.5, calm: 0.1, travel: 1, lean: 0.013, bow: 0.012, bounce: 0.55, spring: 0.55,
-    hop: [1.1, 3.2], flip: 7.4, twirl: 4.6, crash: 14, seat: [-0.4, 2.7, 0],
+    hop: [1.1, 3.2], flip: 7.4, twirl: 4.6, crash: 12, seat: [-0.4, 2.7, 0],
   },
   // Everything they own is on its roof. It arrives in a bend some time after you do.
   family: {
@@ -106,7 +106,7 @@ export const CARS: Record<CarModel, CarSpec> = {
     heavy: 1.25, lazy: [1.75, 2.4, 2.6], mass: 7,
     top: 24, pull: 5.6, brake: 14, back: 6, bend: [9, 27], hands: 5, grip: 4.2, hold: 22, lock: 0.5, slide: 0.65, tight: 21,
     swing: 1.05, calm: 0.14, travel: 0.75, lean: 0.021, bow: 0.013, bounce: 0.15, spring: 0.25,
-    hop: [0.4, 1.2], flip: 2.8, twirl: 1.9, crash: 17, seat: [0.5, 2.2, 0],
+    hop: [0.4, 1.2], flip: 2.8, twirl: 1.9, crash: 14, seat: [0.5, 2.2, 0],
   },
 }
 
@@ -125,7 +125,7 @@ export function newCar(model: CarModel, { at, yaw }: Spot): Car {
   return {
     kind: 'car', model, at, yaw, pitch: 0, roll: 0, v: 0, side: 0, vy: 0, spin: [0, 0, 0],
     wheels: [0, 1, 2, 3].map(() => ({ press: REST, turn: 0 })), steer: 0, floor: 'road', air: 0, crouch: 0,
-    drift: 0, push: 0, over: 0, kept: [0, 0], trick: [0, 0], breath: 1, dent: 0, burst: 0, lost: [], bug: {},
+    drift: 0, push: 0, over: 0, held: [0, 0], trick: [0, 0], breath: 1, dent: 0, burst: 0, lost: [], bug: {},
   }
 }
 
