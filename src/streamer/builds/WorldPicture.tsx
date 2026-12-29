@@ -27,7 +27,8 @@ export default function WorldPicture({ g, frame, look, press, sound, talking, dr
       world={w}
       frame={frame}
       eye={(_, s, shape) => eyeOf(w, s, shape, calm, game.eye && ((own) => game.eye!(s.game, s, w, own, shape)))}
-      look={(s, wide) => ({ ...look, ...game.look?.(s.game, s, w, wide) })}
+      // With nothing over the picture a mirror has no frame either.
+      look={(s, wide) => ({ ...look, ...game.look?.(s.game, s, w, wide), ...(press ? null : { inset: null }) })}
       more={(sink, s, shot) => {
         const to = press && game.aims?.(s.game, s)
         if (press) setAim(to ? shot.see(to) : null)
