@@ -135,15 +135,32 @@ it('what a click on the game has interrupted is said by T and Enter, and the gam
 // Regression (a tester, 2026-12-29): he looked for a word for six seconds, and the receipt was there.
 it('midnight lets him finish the line he is typing, and pays nothing for it', () => {
   const s = atDeadwatch()
+  const wait = (sec: number): void => {
+    for (let i = 0; i < sec * 10; i++) step(s)
+  }
   s.clock.sec = CLOCK.liveSec - 1
   press('t', 'b', 'y')
-  for (let i = 0; i < 20; i++) step(s)
+  wait(2)
   const { balance } = s.money
-  for (let i = 0; i < 300; i++) step(s)
+  // Half a minute, for somebody who looks for every key.
+  for (let i = 0; i < 6; i++) {
+    wait(5)
+    press('b')
+  }
   expect([s.clock.phase, s.money.balance]).toEqual(['live', balance])
   press('e', 'Enter')
-  for (let i = 0; i < 60; i++) step(s)
+  wait(6)
   expect(s.clock.phase).toBe('summary')
+})
+
+// Regression (a stranger, 2026-12-29): a "3" meant for a question that had gone stood in the Say box, and midnight waited for her for 36 seconds.
+it('midnight does not wait for a line that nobody goes on with', () => {
+  const s = atDeadwatch()
+  s.clock.sec = CLOCK.liveSec - 1
+  press('t', 'b')
+  for (let i = 0; i < 120; i++) step(s)
+  expect(s.clock.phase).toBe('summary')
+  expect(typedText()).toBe('')
 })
 
 // Regression (a newcomer, 2026-12-29): after a shout-out her X X for the machine became "xx" in the Say box.

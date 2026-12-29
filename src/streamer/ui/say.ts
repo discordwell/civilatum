@@ -37,6 +37,9 @@ export interface SayLine {
 }
 
 let typed = '' // what the player has typed and not said yet
+/** The page's clock when the last question closed, and for how long after it a number was still meant for that. */
+let closedAt = -Infinity
+const LATE_MS = 3000
 let shouts = 0 // shout-outs offered so far: each takes the next greeting
 let prefilled: SayLine | null = null // a line the player asked for: a shout-out
 let ver = 0
@@ -263,6 +266,7 @@ export function exchangeNow(s: GameState): ExchangeNow | null {
 onEvents((ev, s) => {
   if (ev.type === 'stream/calledOut' && ev.to === undefined) noteCallout(s, ev.game, ev.until)
   if (ev.type === 'inbox/adSaid') answers(s, MAIL_BY_ID[ev.def]!.slogan!, false, null, true)
+  if (ev.type === 'chat/askClosed' || ev.type === 'guests/answered') closedAt = performance.now()
   if (ev.type === 'chat/askClosed' && ev.reply) {
     const { from, hue, text } = ev.ask
     answers(s, ev.reply.say, ev.reply.how === 'misheard', { from, hue, asked: text, back: ev.reply.back })
@@ -327,6 +331,8 @@ export function sayKey(key: string, s: GameState): Action[] | null {
     return [...reads, { type: 'stream/say', keys: text.length }, enter, ...back]
   }
   if ([...key].length !== 1 || key === '=' || key === '-') return null
+  // The number of an answer to somebody who has just gone is no sentence.
+  if (typed === '' && /[1-3]/.test(key) && performance.now() - closedAt < LATE_MS) return []
   if (typed.length < MOST_CHARS && !(key === ' ' && typed === '')) {
     typed += key
     changed()

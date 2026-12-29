@@ -3,6 +3,8 @@ export const CLOCK = {
   liveSec: 360,
   /** Midnight waits this long at most for a wave being fought, a big win being shown or a playtest's stamps. */
   overSec: 10,
+  /** And for a line he is writing, for so long after his last key. */
+  lineSec: 8,
   startMin: 12 * 60,
   minPerSec: 2,
   // (user, 2026-12-19) "let's not have a time limit or fail state": no day is the last, and no number of dead streams
