@@ -256,7 +256,9 @@ export const waitsForWords = (s: GameState): boolean =>
 export function midLine(s: GameState): boolean {
   const { open, keyAt, saidAt } = s.senses.line
   const now = s.clock.sec
-  return now - Math.max(open ?? LONG_AGO, keyAt) <= SENSES.lineIdleSec || now - saidAt <= SENSES.lineHeardSec
+  // Words left in the Say box while his hands are elsewhere are no line he is at.
+  const at = open !== null ? Math.max(open, keyAt) : s.desk.focus === 'chat' ? keyAt : LONG_AGO
+  return now - at <= SENSES.lineIdleSec || now - saidAt <= SENSES.lineHeardSec
 }
 
 /**

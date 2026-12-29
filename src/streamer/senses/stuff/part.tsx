@@ -8,13 +8,10 @@ import { XqcFace } from '../avatar/XqcFace'
 import type { FaceMood } from '../avatar/types'
 import { CAST } from '../vtuber/cast'
 import { Vtuber } from '../vtuber/Vtuber'
-import { THINGS } from './things' // TEMP
-import { parrot as second } from './parrot2' // TEMP
 import { AT_REST, type Worn } from './Wearing'
 
 export default function StuffPart() {
   const q = new URLSearchParams(location.search)
-  if (q.has('second')) THINGS.parrot = second // TEMP
   const list = (name: string, all: readonly string[]): readonly string[] => q.get(name)?.split(',') ?? all
   const num = (name: string, or: number): number => (q.has(name) ? Number(q.get(name)) : or)
   const wears = list('on', STUFF_IDS).filter((x): x is StuffId => STUFF_IDS.includes(x as StuffId))

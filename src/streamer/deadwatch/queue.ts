@@ -9,7 +9,8 @@ import { between, pick, rand } from './dice'
 import type { Rolls } from './dice'
 import { bruteCount, hardness, mostIn, runnerShare, sizeNow, tell } from './engine'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
-import { CORNER, FRONT_DOOR, SEATS } from './office'
+import type { Point3 } from './map'
+import { BOARDS, BOARD_W, CORNER, FRONT_DOOR, SEATS } from './office'
 import { groundOf } from './places'
 
 /** Seconds the board's flaps turn before it stands still and rings. */
@@ -46,6 +47,8 @@ export interface Queue {
   /** When the shutters began to go up: window 3's as the match begins, and the others' after lunch. */
   openAt: number
   lunchAt: number
+  /** What the board has to say again once it has got over being shot. */
+  hurt: { back: string } | null
   /** When the front doors last let somebody in. */
   doorAt: number
 }
@@ -92,7 +95,7 @@ const OPEN_SEC = 1
 export function newQueue(s: Rolls & { nextId: number }, t: number): Queue {
   const waiting: Ghoul[] = [plant(s)]
   for (const seat of SEATS) waiting.push(sitter(s, seat.id, 'walker', waiting))
-  return { waiting, board: { text: 'CLOSED', was: 'CLOSED', at: t - 9 }, calls: [], coming: [], sly: null, seenAt: -99, caughtAt: -99, openAt: t + OPEN_SEC, lunchAt: -99, doorAt: -99 }
+  return { waiting, board: { text: 'CLOSED', was: 'CLOSED', at: t - 9 }, calls: [], coming: [], sly: null, seenAt: -99, caughtAt: -99, openAt: t + OPEN_SEC, lunchAt: -99, doorAt: -99, hurt: null }
 }
 
 /** A wave leaves a few on their benches, however many it is. */
@@ -182,8 +185,24 @@ function count(s: DeadwatchState, q: Queue): void {
 }
 
 function show(s: DeadwatchState, q: Queue, text: string, events: DeadwatchEvent[], ding = false): void {
+  q.hurt = null
   q.board = { text, was: q.board.text, at: s.t }
   events.push({ type: 'board', text, ding })
+}
+
+/** Seconds the board needs. */
+const OUCH_SEC = 1.3
+
+/** A bullet goes into the board: it says so, and then again what it had said. */
+export function hitBoard(s: DeadwatchState, q: Queue, from: Point3, d: Point3, far: number, events: DeadwatchEvent[]): boolean {
+  const { x, y, z } = BOARDS.hall
+  const t = (z - from.z) / (d.z || 1e-9)
+  if (t <= 0 || t > far || Math.abs(from.x + d.x * t - x) > BOARD_W / 2 || Math.abs(from.y + d.y * t - y) > BOARD_W * 0.15) return false
+  if (q.hurt || q.coming.length > 0) return true
+  const back = q.board.text
+  show(s, q, 'OUCH!', events)
+  q.hurt = { back }
+  return true
 }
 
 const RISE_SEC: Record<GhoulKind, number> = { walker: 1.5, runner: 0.95, brute: 2.3 }
@@ -203,17 +222,18 @@ function getUp(s: DeadwatchState, q: Queue, id: number, events: DeadwatchEvent[]
   return g
 }
 
-/** `n` of those who wait: the big one in his turn, and nobody the first calls bring from where one cannot see him. */
+/** `n` of those who wait, or as many as there are: the big one in his turn, and the first of a round from where one sees him get up. */
 function choose(s: DeadwatchState, q: Queue, n: number): number[] {
   const out: number[] = []
   const last = q.calls.length <= 1
-  // The first of a round are in the middle of the picture, whichever way one stands at the window.
-  const plain = s.t - s.roundAt < 6
   for (let i = 0; i < n; i++) {
-    const free = q.waiting.filter((g) => g.act === 'sit' && !out.includes(g.id) && (!plain || (Math.abs(g.x - 11.5) < 4.6 && g.z > 3)))
+    const free = q.waiting.filter((g) => g.act === 'sit' && !out.includes(g.id))
     const big = s.brutes > 0 && last ? free.find((g) => g.kind === 'brute') : undefined
+    const others = free.filter((g) => g.kind !== 'brute')
+    const middle = s.t - s.roundAt < 6 ? others.filter((g) => Math.abs(g.x - 11.5) < 4.6 && g.z > 3) : []
+    if (!big && others.length === 0) break
     if (big) s.brutes--
-    out.push((big ?? pick(s, free.filter((g) => g.kind !== 'brute'))).id)
+    out.push((big ?? pick(s, middle.length ? middle : others)).id)
   }
   return out
 }
@@ -231,6 +251,7 @@ const SEEN_Z = 9.6
 
 export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
   for (const g of q.waiting) if (g.act === 'come') comeStep(s, g)
+  if (q.hurt && s.t > q.board.at + OUCH_SEC) show(s, q, q.hurt.back, events)
   if (s.phase !== 'play' && s.phase !== 'down') return
   if (q.board.text === 'LUNCH' && s.t > q.board.at + 1.3) show(s, q, 'IS OVER', events)
   slyStep(s, q, events)
@@ -261,7 +282,12 @@ export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]):
   } else if (call.kind === 'sly') {
     // From an outer seat, along the wall.
     const quiet = q.waiting.filter((g) => g.kind === 'walker' && g.hp > 0 && g.act === 'sit')
-    const at = quiet.sort((a, b) => Math.abs(b.x - 11.5) - Math.abs(a.x - 11.5))[Math.floor(between(s, 0, Math.min(8, quiet.length)))] ?? q.waiting[0]!
+    const at = quiet.sort((a, b) => Math.abs(b.x - 11.5) - Math.abs(a.x - 11.5))[Math.floor(between(s, 0, Math.min(8, quiet.length)))]
+    if (!at) {
+      // Nobody left who would dare: they come when they are called.
+      q.calls.unshift({ kind: 'numbers', n: Math.min(2, call.n) })
+      return count(s, q)
+    }
     const g = getUp(s, q, at.id, events, { sly: true })
     g.pace = 1.15
     q.sly = { id: g.id, crowd: call.n - 1 }

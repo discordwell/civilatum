@@ -14,6 +14,8 @@ export const AUDIENCE = {
    */
   fine: 50,
   fallMost: 0.7,
+  /** Where interest heads while the ending of a game runs on the stream; and of the last one, 100. */
+  endingTo: 85,
   /** Interest under this, with the target under it too, is 0: the meter reads 0 and the dead-chat count runs. */
   zeroBelow: 1,
   /** Day 2, the first with a desk to fill, cannot kill the stream: interest never falls under this (economy.md). */
@@ -94,6 +96,13 @@ export const AUDIENCE = {
    * 1.0 $37k either way, and not even who sits there in silence loses the stream.
    */
   roundLookLaps: 0.5,
+  /**
+   * His own game in his own hands is worth at least this, whatever round it is and however often they have seen it; for so many seconds after a key, for he
+   * falls off now and then. Regression (three newcomers, 2026-12-29): a second look at a game took interest from 50 to 30 while one played well and answered
+   * everybody, and the bar read as "stop playing this". (user, 2026-12-20) "TOTALLY FINE AND GOOD EMERGENT GAMEPLAY".
+   */
+  gamePlayed: 1.5,
+  gamePlayedSec: 10,
   /**
    * A playtest just over still holds chat: what it was worth goes down to the autopilot's over this long. Regression
    * (money.md, 2026-12-28, by hand on days 2, 4 and 5): what one does after a test is type the fix, and over that prompt

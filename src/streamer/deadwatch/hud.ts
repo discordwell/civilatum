@@ -144,6 +144,12 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         if (e.what === 'seen') m.banner = { text: 'HE JUMPED THE QUEUE', sub: 'They all saw it', at: s.t, tone: 'bad' }
         if (e.what === 'caught') m.banner = { text: 'QUEUE JUMPER', sub: 'They thank you', at: s.t, tone: 'good' }
         break
+      case 'whistle':
+        m.banner = { text: 'EVERYBODY OUT', sub: 'The pool is closing', at: s.t, tone: 'bad' }
+        break
+      case 'slip':
+        m.banner = { text: 'NO RUNNING', sub: 'It says so on the wall', at: s.t, tone: 'bad' }
+        break
       case 'lunch':
         m.banner = { text: 'LUNCH IS OVER', sub: 'Every window is open', at: s.t, tone: 'bad' }
         break

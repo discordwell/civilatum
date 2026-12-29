@@ -2,8 +2,8 @@
 // units of its own (Wearing.tsx brings them over), so he has seats here like the rest.
 import type { StuffId } from './types'
 
-/** What a thing moves with: his head, his shoulders, or nothing, because it stands before him. */
-export type On = 'head' | 'body' | 'desk'
+/** What a thing moves with: his head, his shoulders, or nothing, because it stands before him, or walks over all of it. */
+export type On = 'head' | 'body' | 'desk' | 'over'
 
 export const ON: Record<StuffId, On> = {
   parrot: 'body',
@@ -15,7 +15,7 @@ export const ON: Record<StuffId, On> = {
   fog: 'desk',
   cardboard: 'desk',
   lamp: 'body',
-  horse: 'body',
+  horse: 'over',
 }
 
 export interface Frame {
@@ -70,7 +70,7 @@ export function seat(id: StuffId, who: string, ids: readonly StuffId[], flip = f
     case 'hat':
       return f.top
     case 'fish':
-      return [212, row]
+      return [ids.includes('gong') ? 212 : 296, row]
     case 'violin':
       return [138, row]
     case 'gong':

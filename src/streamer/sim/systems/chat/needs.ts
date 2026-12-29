@@ -54,6 +54,7 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   bitten: (s) => s.deadwatch.last?.hurt === true,
   depot: ({ clock }) => opensOn(clock.day).ground === 'depot',
   office: ({ clock }) => opensOn(clock.day).ground === 'office',
+  baths: ({ clock }) => opensOn(clock.day).ground === 'baths',
   rides: (s) => !s.build.playtest?.showed.includes('mouseWalks'),
   fell: ({ chat, clock }) => chat.falls > 1 && chat.hold?.what === 'fall' && clock.sec < chat.hold.until,
 }

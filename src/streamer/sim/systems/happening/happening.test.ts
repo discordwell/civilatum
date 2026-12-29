@@ -10,7 +10,7 @@ import type { GameState } from '../../types'
 import { TICK_SEC } from '../../types'
 import { begin } from './index'
 
-it('from day 3 on an ordinary day has one, a day with a guest one before them or none, and none comes twice', () => {
+it('from day 3 on an ordinary day has one, a day with a guest none, and none comes twice', () => {
   for (const seed of [1, 2, 3]) {
     const s = createGame(seed)
     const bot = makeBot(PROFILES.beginner, seed)
@@ -18,9 +18,7 @@ it('from day 3 on an ordinary day has one, a day with a guest one before them or
       const ids = new Set<number>()
       playDay(s, bot, ({ happening }) => void (happening.on && ids.add(happening.on.id)))
       const guest = s.guests.today.guests.length > 0
-      // A guest may still write in the afternoon, when the day has had its own already: until 7 PM since 2026-12-29.
-      if (guest) expect(ids.size, `seed ${seed}, day ${day}`).toBeLessThan(2)
-      else expect([seed, day, ids.size]).toEqual([seed, day, day < 3 ? 0 : 1])
+      expect([seed, day, ids.size]).toEqual([seed, day, day < 3 || guest ? 0 : 1])
     }
     const kinds = s.happening.been.map((b) => b.kind)
     expect(new Set(kinds).size).toBe(kinds.length)

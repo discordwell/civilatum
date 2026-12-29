@@ -52,10 +52,10 @@ export const code: Raid = {
     ['r', 'summary: we went somewhere. there was a man.', 1.6],
   ],
   asked: {
-    from: 'one_more_prompt',
-    text: 'make him smile',
+    from: 'no_yapping',
+    text: 'make him smile. do not change the rest of his face',
     t: 'line',
-    does: 'talk',
+    does: 'refuse',
     ready: 'robot',
     choices: [
       { id: 'grin', say: '(smile)' },

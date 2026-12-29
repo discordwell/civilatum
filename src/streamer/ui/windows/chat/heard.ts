@@ -2,7 +2,7 @@
 // from here as it does the channel's name: what he said or typed is in this page's memory and in no save. After a reload
 // the line is still in chat and the word is gone.
 import { oddLine as isClip } from '../../../sim/systems/chat'
-import { getState, onEvents } from '../../store'
+import { act, getState, onEvents } from '../../store'
 
 /** As many as chat's log can still show. */
 const KEPT = 40
@@ -31,10 +31,11 @@ export function noteLine(text: string): void {
   const line = text.trim().replace(/[.!?]+$/, '')
   const many = line.split(/\s+/).length
   if (many < 2 || many > 6 || line.length > 34 || !isClip(line.split(/\s+/))) return
+  if (today === null) act({ type: 'happening/typed' })
   if (today === null || line.length > today.length) today = line
 }
 
-const clipped = (): string => yesterday ?? getState().happening.quote?.text ?? 'that'
+const clipped = (): string => yesterday ?? getState().happening.quote?.text ?? 'behind me behind me'
 
 const inCaps = (how: string, word: string): string => (how === how.toUpperCase() ? word.toLocaleUpperCase('en') : word.toLocaleLowerCase('en'))
 

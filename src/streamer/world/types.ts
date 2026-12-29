@@ -26,7 +26,8 @@ export type Floor =
   | 'wet' | 'cloud'
 export interface Paint { floor: Floor; tint?: RGB }
 
-/** The tenth number of a Sink's corner: how the painter lights a surface. The first five are roll/'s; 10 to 19 are its pale ones. */
+/** The tenth number of a Sink's corner: how the painter lights a surface. The first five are roll/'s; 10 to 19 are its pale ones; from 50 on it keeps its colour where
+ * the place is still a plan (draw/kept.ts). */
 export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
   grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
@@ -749,6 +750,8 @@ export interface Game<R = unknown> {
   style: Style
   /** `level`: how often its goal has been reached before. What it returns is the state's `game`. */
   begin(s: State, w: World, level: number, kept?: unknown): R
+  /** Its ending still runs, however long it is: `linger` begins after it. */
+  ends?(r: R, s: State): boolean
   /** How often he has got somewhere in this playtest, for a game in which each time tests something: a place, a part of the climb. */
   marks?(r: R, s: State): number
   /** What it wants to have again in the next playtest (a best time): plain JSON, at most 1 kB. */

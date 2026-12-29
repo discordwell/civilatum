@@ -53,10 +53,10 @@ export const fish: Thing = {
     const bubble = ease(4.25, 5.33, memory)
     const fin = Math.sin(swim * 9) * (1 - stop) + Math.sin(a * 23) * (leap + orbit)
     const spray = (dir: number) => {
-      const u = ease(0.85, 1.28, a)
+      const u = jump * ease(0.85, 1.28, a)
       return {
         transform: move(3 + dir * (8 + u * 14), -49 - Math.sin(Math.PI * u) * (29 + 4 * dir))
-          + turn(dir * (35 + u * 86)) + size(jump * swell(0, 1, u)),
+          + turn(dir * (35 + u * 86)) + size(swell(0, 1, u)),
       }
     }
     return {

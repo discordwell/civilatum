@@ -187,7 +187,7 @@ export interface FaceNow {
   /** He answers somebody. */
   answer: ExchangeNow | null
   /** Somebody asks while a game has the keys, and what T does about it. */
-  asked: (Pick<Ask, 'id' | 'from' | 'hue' | 'text'> & { does: string }) | null
+  asked: (Pick<Ask, 'id' | 'from' | 'hue' | 'text'> & { does: string; grin?: boolean }) | null
   /** The keys that mend a bored face; or in a game, what T does now: opens the line, for a name that waits too, or says at once what is due. */
   hint: 'faces' | 'talk' | 'name' | 'ad' | 'guest' | 'here' | null
 }
@@ -208,7 +208,7 @@ function tHint(s: GameState, quiet: boolean): FaceNow['hint'] {
 function askedInPlay(s: GameState): FaceNow['asked'] {
   if (!handsOnGame(s) || openLine(s)) return null
   const here = askedNow(s)
-  if (here) return here.seen ? null : { id: here.id, from: here.from, hue: here.id, text: here.text, does: here.does }
+  if (here) return here.seen ? null : { id: here.id, from: here.from, hue: here.id, text: here.text, does: here.does, grin: here.faces !== undefined }
   return s.chat.ask && { ...s.chat.ask, does: 'answers' }
 }
 

@@ -1,11 +1,12 @@
-import { add, hex, mul, stamp, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, hex, mul, stamp, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
+import { ease, mix } from '../../../roll/math'
 import { again, sorry } from '../../../roll/glitches'
 import { at, puff } from '../../../roll/props/kit'
 import { cardCar, flamingo } from '../../cast'
 import { himself } from '../../land/stage'
 import { topOf } from '../../isle/tower'
 import { STUFF, type Eye, type Look, type Shot, type State, type V3, type World } from '../../types'
-import { T, type Odd } from './odd'
+import { comes, T, type Odd } from './odd'
 
 // How the bugs look that are not on him: birds, a moon, an old game; and what they do to the eye.
 
@@ -63,15 +64,23 @@ export function eye(o: Odd, s: State, own: Eye): Eye | null {
     const { at: p } = s.ride
     return { at: add(p, [-Math.cos(a) * 9 + Math.sin(a) * 4, 4.5, Math.sin(a) * 9 + Math.cos(a) * 4]), aim: add(p, [Math.cos(a) * 3, -1.5, -Math.sin(a) * 3]), up: [0, 1, 0], wide: 0.95 }
   }
-  if (s.fall || s.held) return s.bugs.includes('controlsFlip') ? flipped(own) : null
-  if (s.bugs.includes('cameraInside')) {
+  const [turns, inside] = [comes(s, 'controlsFlip'), comes(s, 'cameraInside')]
+  if (s.fall || s.held) return turns ? flipped(own, turns) : null
+  if (inside) {
     const r = s.ride
     const go: V3 = [Math.cos(r.yaw), 0, -Math.sin(r.yaw)]
     const hub = add([r.at[0], r.at[1] + 1.1, r.at[2]], go, 1.25)
-    return { at: hub, aim: add(hub, go, 10), up: [0, 1, 0], wide: 1.05 }
+    // It slips into the cheese before one's eyes.
+    const k = ease(inside), to = (a: V3, b: V3): V3 => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]
+    return { at: to(own.at, hub), aim: to(own.aim, add(hub, go, 10)), up: [0, 1, 0], wide: mix(own.wide, 1.05, k) }
   }
-  return s.bugs.includes('controlsFlip') ? flipped(own) : null
+  return turns ? flipped(own, turns) : null
 }
-const flipped = (e: Eye): Eye => ({ ...e, up: [-e.up[0], -e.up[1], -e.up[2]] })
+/** The whole picture turns over, `u` of the way. */
+function flipped(e: Eye, u: number): Eye {
+  const [x, y, z] = unit(sub(e.aim, e.at)), a = Math.PI * ease(u), [c, n] = [Math.cos(a), Math.sin(a)]
+  const side: V3 = [y * e.up[2] - z * e.up[1], z * e.up[0] - x * e.up[2], x * e.up[1] - y * e.up[0]]
+  return { ...e, up: [e.up[0] * c + side[0] * n, e.up[1] * c + side[1] * n, e.up[2] * c + side[2] * n] }
+}
 
 export const look = (o: Odd, s: State): Look | null => (s.tick - o.old < T.old ? { style: 'card' } : null)

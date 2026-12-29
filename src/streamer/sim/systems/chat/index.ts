@@ -34,6 +34,7 @@ import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { bump, feedAudience, openMoment, viewerBurst } from '../audience'
 import { complete, gone } from '../build'
+import { waitsForLine } from '../clock'
 import { onAir } from '../desk'
 import type { TermNo } from '../agents/types'
 import { earn } from '../money'
@@ -160,7 +161,7 @@ export const chatSystem: System = {
     // Day 1 brings its key viewers as its lessons (intro), and then as any day does. Nobody asks for anything.
     // A big moment has chat to itself: whoever wants something of him waits until it is over.
     const lessons = dayOne(s) && s.intro.learned.length < 4
-    if (s.audience.inputs.held || s.happening.on || typeof stageOf(s)?.loud === 'number') {
+    if (s.audience.inputs.held || s.happening.on || waitsForLine(s) || typeof stageOf(s)?.loud === 'number') {
       c.nextAsk = Math.max(c.nextAsk, now + CHAT.askAfterSec)
       c.nextRainbow = Math.max(c.nextRainbow, now + CHAT.nameAfterSec)
     }
@@ -631,8 +632,8 @@ export function chatHears(s: GameState, answers: readonly string[]): void {
   }
 }
 
-/** Nothing bigger has chat than what the day has of its own. */
-export const chatIsFree = (s: GameState): boolean => computerOff(s) || loudest(s) === null
+/** Nothing bigger has chat than what the day has of its own, and Claude has no scene in it (agents/own.ts). */
+export const chatIsFree = (s: GameState): boolean => computerOff(s) || (loudest(s) === null && s.agents.acting.length === 0)
 /** And nobody still talks about the last thing. */
 export const chatIsCalm = (s: GameState): boolean => stageOf(s) === null
 

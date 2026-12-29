@@ -1,0 +1,64 @@
+// What the baths sound like: everything twice, because of the tiles. Strokes, splashes, a drip, and a whistle.
+import { noise, tone } from '../../ui/audio/synth'
+import type { Out } from '../../ui/audio/synth'
+import type { DeadwatchEvent, DeadwatchState } from './engine'
+
+/** Where a point sounds from: left to right, and how loud over the distance. */
+type From = (s: DeadwatchState, x: number, z: number) => { pan: number; near: number }
+
+const dice = (): number => Math.random()
+
+function splash(o: Out, t: number, pan: number, peak: number, big = false): void {
+  noise(o, { t, a: 0.012, d: big ? 0.55 : 0.24, peak, bp: big ? 700 : 1100, bpTo: big ? 2400 : 1900, q: 0.7, pan, send: 0.5 })
+  if (big) tone(o, { t, f: 150, to: 62, glide: 0.2, d: 0.28, peak: peak * 0.7, pan, send: 0.4 })
+}
+
+/** A pea in a whistle. */
+function whistle(o: Out, t: number, sec: number): void {
+  for (const f of [2350, 2410]) tone(o, { t, f, a: 0.02, hold: sec, d: 0.08, peak: 0.14, type: 'triangle', vib: [34, 90], send: 0.6 })
+  noise(o, { t, a: 0.02, hold: sec, d: 0.08, peak: 0.05, bp: 2400, q: 4, send: 0.4 })
+}
+
+export function createBathSound(from: From): { play(o: Out, t: number, events: readonly DeadwatchEvent[], s: DeadwatchState): void } {
+  let drip = 0
+  /** Each swimmer's strokes heard so far. */
+  const heard = new Map<number, number>()
+  return {
+    play(o, t, events, s) {
+      if (!s.pool) return
+      if (s.t >= drip || drip - s.t > 6) {
+        if (drip > 0) tone(o, { t, f: 900 + 500 * dice(), to: 1700 + 600 * dice(), glide: 0.05, d: 0.09, a: 0.001, peak: 0.07, pan: 1.4 * (dice() - 0.5), send: 0.9 })
+        drip = s.t + 1.2 + 2.6 * dice()
+      }
+      for (const g of s.ghouls) {
+        if (g.act !== 'swim') continue
+        const n = Math.floor((g.gait * (g.kind === 'runner' ? 3 : 4)) / (2 * Math.PI))
+        if (heard.get(g.id) === n) continue
+        heard.set(g.id, n)
+        const { pan, near } = from(s, g.x, g.z)
+        splash(o, t, pan, 0.05 + 0.2 * near)
+      }
+      if (heard.size > 60) heard.clear()
+      for (const e of events)
+        switch (e.type) {
+          case 'out': {
+            const { pan, near } = from(s, e.at.x, e.at.z)
+            splash(o, t, pan, 0.25 + 0.4 * near, true)
+            break
+          }
+          case 'whistle':
+            whistle(o, t, 0.22)
+            whistle(o, t + 0.4, 0.75)
+            break
+          case 'slip':
+            tone(o, { t, f: 620, to: 1500, glide: 0.16, a: 0.01, d: 0.2, peak: 0.16, type: 'sawtooth', lp: 2600, send: 0.4 })
+            tone(o, { t: t + 0.42, f: 120, to: 44, d: 0.24, peak: 0.5, send: 0.3 })
+            noise(o, { t: t + 0.42, d: 0.2, peak: 0.3, lp: 700, send: 0.4 })
+            whistle(o, t + 0.55, 0.16)
+            break
+          default:
+            break
+        }
+    },
+  }
+}

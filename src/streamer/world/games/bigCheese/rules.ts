@@ -30,6 +30,8 @@ export interface Rules {
   /** The button is down: the ending (1.0). The tick at which he touched the little flag (the beta), 0 before. */
   end: End | null
   won: boolean
+  /** The tick at which the ending was over: he stands on the button for a while, whatever is still held down, for that is the picture under the stamps. */
+  stands?: number
   flag: number
   /** Which places have their colour, and the one that gets it now. */
   paint: painting.Paint
@@ -70,7 +72,8 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0, paint: painting.unpainted(), odd: odd() }
 }
 
-export const input = (r: Rules, s: State, w: World, i: Input): Input => (s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
+const STANDS = 4 * 60
+export const input = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
 function halts(s: State, w: World): Input | null {
   if (s.fall || s.held || !justThere(w, s, HALT)) return null
@@ -84,6 +87,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
       r.odd.stuck = false
       r.pause = null
     } else if (!r.pause) r.pause = { windows: 1, sure: 0 }
+    // Whoever only holds W presses Resume as well, and sees what is wrong with it.
+    else if (i.drive && (r.odd.pushes = (r.odd.pushes ?? 0) + 1) % 45 === 0) resume(r, s)
   }
   if (r.pause) {
     // The world stands still, but he behind the window does not.
@@ -97,12 +102,16 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.open) opening.step(r.open, s, i)
   if (r.end) {
     r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won
-    if (r.end.phase === 'done') r.end = null
+    if (r.end.phase === 'done') {
+      r.end = null
+      r.stands = s.tick
+    }
     return
   }
   // On the top of everything, by the climb and not out of the sky.
   if (!r.beta && !r.won && gateOf(s)?.top === s.tick) r.end = begins(s)
-  if (r.beta && !r.flag && !s.fall && near(s, FLAG)) {
+  // Into the paper at the end of the way counts too: a newcomer held W before it for half a minute, one metre beside the flag (2026-12-29).
+  if (r.beta && !r.flag && !s.fall && (near(s, FLAG) || gateOf(s)?.drum === s.tick)) {
     r.flag = s.tick
     s.act = { kind: 'cheer', tick: s.tick }
     say(s, 'won', 5, s.ride.at)

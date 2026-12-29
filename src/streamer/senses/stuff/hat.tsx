@@ -19,8 +19,9 @@ export const hat: Thing = {
     // A blade seen nearly end on goes behind the button. When it gives up it folds over the crown.
     const x = mix(Math.cos(spin), 0.88, limp)
     const y = 0.08 * Math.sin(spin)
+    const thickness = 0.66 + Math.abs(x) * 0.22
     const blade = (dir: number) => ({
-      transform: 'matrix(' + [x * dir, dir * y + 0.42 * limp, 0, 0.66 + Math.abs(x) * 0.22, 0, -50].map(n2).join(' ') + ')',
+      transform: 'matrix(' + [x * dir, dir * y + 0.42 * limp, 0, thickness, 0, -50].map(n2).join(' ') + ')',
     })
     return {
       cuff: { d: cuff },
@@ -42,7 +43,6 @@ export const hat: Thing = {
           </linearGradient>
         </defs>
         <g data-part="crown">
-          <path d="M-51-16C-51-47 51-47 51-16Z" fill="#31d879" />
           <path d="M-51-16Q-45-39 0-41Q-23-33-21-16Z" fill="#ff4254" />
           <path d="M-22-10Q-21-38 0-41Q20-38 22-10Z" fill="#ffde26" />
           <path d="M20-14Q16-37 0-41Q46-36 51-16Z" fill="#50ef58" />

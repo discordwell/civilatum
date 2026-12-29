@@ -1,6 +1,6 @@
 // The sounds of what an ordinary day has of its own (sim/systems/happening), each said in a second or two: who walks in, the bell of
 // the door, a computer that would like a word, and what is made of a sentence overnight.
-import { bell, mallet, mtof, noise, tone } from '../../../ui/audio/synth'
+import { bell, leveled, mallet, mtof, noise, tone } from '../../../ui/audio/synth'
 import type { Out } from '../../../ui/audio/synth'
 import type { HappeningId } from '../../content/happenings/script'
 
@@ -153,10 +153,13 @@ function polite(o: Out, t: number, up: number): number {
   return 0.9
 }
 
-const NAMES = Object.keys(SOUNDS)
+export const HAPPENING_SOUNDS = Object.keys(SOUNDS)
 /** Which of them this is, for the cue that plays it (sounds.ts `happening`), or null: that has no sound. */
 export function happeningSound(kind: string, look = ''): number | null {
-  const n = NAMES.indexOf(look ? `${kind} ${look}` : kind)
+  const n = HAPPENING_SOUNDS.indexOf(look ? `${kind} ${look}` : kind)
   return n < 0 ? null : n
 }
-export const playHappening = (o: Out, t: number, n: number): number => SOUNDS[NAMES[n] as HappeningId]?.(o, t) ?? 0
+/** What came out soft on the sound bench (`Today: ...`, check.ts), as loud as the rest. */
+const LOUDER: Partial<Record<string, number>> = { gary: 3, chum: 2.6, code: 1.6, 'bigTony off': 3, 'door pizzas': 3, 'door card': 2, 'clip clip': 1.6 }
+export const playHappening = (o: Out, t: number, n: number): number =>
+  SOUNDS[HAPPENING_SOUNDS[n] as HappeningId]?.(leveled(o, LOUDER[HAPPENING_SOUNDS[n]!] ?? 1), t) ?? 0

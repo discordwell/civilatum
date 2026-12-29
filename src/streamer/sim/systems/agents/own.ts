@@ -133,8 +133,8 @@ function next(s: GameState, t: Terminal): Allowed | null {
 // ---------- and he does it ----------
 
 /** His card says it, and so does the log. */
-export function slip(s: GameState, t: Terminal, text: string): void {
-  t.slip = { text, at: s.clock.sec }
+export function slip(s: GameState, t: Terminal, text: string, sum = 0): void {
+  t.slip = { text, at: s.clock.sec, ...(sum !== 0 && { sum }) }
   print(t, text, 'own')
 }
 
@@ -185,7 +185,7 @@ function allowHimself(s: GameState, t: Terminal): boolean {
   const x = next(s, t)
   if (!x) return false
   s.agents.own.push({ id: x.id, day: s.clock.day, sec: s.clock.sec })
-  slip(s, t, x.says)
+  slip(s, t, x.says, x.does?.do === 'money' && x.does.as !== 'donation' ? x.does.amount : 0)
   if (x.does) perform(s, x.does)
   emit(s, { type: 'agents/own', term: t.id, id: x.id })
   return true

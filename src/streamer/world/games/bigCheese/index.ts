@@ -4,7 +4,8 @@ import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
 import { underLook } from '../../places/under'
 import { pennant } from '../../../roll/toys'
-import { turned } from '../../../deadwatch/ending/mesh'
+import { mul, turned } from '../../../deadwatch/ending/mesh'
+import { kept } from '../../draw/kept'
 import { cheer } from '../../isle/finds'
 import { heightAt } from '../../solid'
 import type { Game } from '../../types'
@@ -45,8 +46,12 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     rounds.draw(sink, s, w, shot, r.level)
     if (!beta || Math.hypot(FLAG.x - shot.at[0], FLAG.z - shot.at[2]) > 330) return
     const t = r.flag ? (s.tick - r.flag) / 60 : 0
-    pennant(sink, turned([FLAG.x, heightAt(w.land, FLAG.x, FLAG.z), FLAG.z], 0.6), true, s.tick / 20, Math.min(1, t * 2.4))
-    if (r.flag) cheer(sink, s, shot, t / 2.6, r.flag, 6, 60)
+    // Large and in colour, whatever the mountain still is.
+    const f = turned([FLAG.x, heightAt(w.land, FLAG.x, FLAG.z), FLAG.z], 0.6), k = 2.3
+    kept(sink, () => {
+      pennant(sink, { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, true, s.tick / 20, Math.min(1, t * 2.4))
+      if (r.flag) cheer(sink, s, shot, t / 2.6, r.flag, 6, 60)
+    })
   },
   hero: (r, sink, s, w, shot) => oddly.him(r.odd, sink, s, w, shot),
   bot,
@@ -54,5 +59,5 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   Over,
 })
 const one = (done: boolean): ReturnType<Game['goal']> => ({ have: Number(done), need: 1, done })
-export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', goal: (r) => one(r.won) }
+export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', ends: (r) => r.end !== null, goal: (r) => one(r.won || r.end !== null) }
 export const bigCheeseBeta: Game<Rules> = { ...game(true), id: 'bigCheeseBeta', title: 'Big Cheese (beta)', goal: (r) => one(r.flag > 0) }

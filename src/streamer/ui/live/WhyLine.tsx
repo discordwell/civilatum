@@ -9,15 +9,15 @@ import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
-import { CLOCK } from '../../sim/systems/clock'
+import { CLOCK, waitsForLine } from '../../sim/systems/clock'
 import { breaksDeal } from '../../sim/systems/inbox'
 import { isBroke } from '../../sim/systems/money'
 import { deadwatchStatus } from '../../sim/systems/deadwatch'
-import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
+import { handsOnGame, handsPlaying, midLine } from '../../sim/systems/senses'
 import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { onAir, shownOn } from '../../sim/systems/desk'
-import { typedText } from '../say'
+import { offered, typedText } from '../say'
 import { altCap } from '../KeyCap'
 import { PANE_KEY, buildName } from '../panes'
 
@@ -218,6 +218,10 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
   return { ...p, next }
 }
 
+/** It names a key that takes him to another window, and he is writing to chat (a tester, 2026-12-29: in the middle of a shout-out). */
+const callsAway = (s: GameState, said: WhySaid): boolean =>
+  s.desk.focus === 'chat' && (offered(s) !== null || midLine(s)) && said.keys.some((k) => k.startsWith(altCap('')))
+
 /**
  * A line that names the player's own face or talk is not true the moment the facecam or the senses say otherwise
  * (audience why.ts names them only as the screen shows them). Such a line goes at once, with no hold (play3-first:
@@ -234,6 +238,7 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
 function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
   const w = said.why
+  if (callsAway(s, said)) return true
   if (s.audience.inputs.held) return true
   if (w?.kind === 'half') return s.audience.share[w.source] !== w.share
   if (w?.kind === 'empty') return shownOn(s.desk).length > 0
@@ -261,7 +266,8 @@ export function stepWhy(prev: Held | null, s: GameState): Held {
   const dropped = !!prev?.said && belied(s, prev.said)
   const was = dropped ? null : prev
   const w = interestWhy(s, !!was?.said)
-  const said = w ? whySaid(s, w) : null
+  const words = w ? whySaid(s, w) : null
+  const said = words && callsAway(s, words) ? null : words
   if (dropped && said && !belied(s, said)) return { said, key: keyOf(said), since: s.clock.sec, next: null }
   return holdWhy(was, said, s.clock.sec)
 }
@@ -270,7 +276,7 @@ export function stepWhy(prev: Held | null, s: GameState): Held {
 export function useWhy(s: GameState): WhySaid | null {
   const held = useRef<Held | null>(null)
   held.current = stepWhy(held.current, s)
-  return s.clock.phase === 'live' ? held.current.said : null
+  return s.clock.phase === 'live' && !waitsForLine(s) ? held.current.said : null
 }
 
 /** After interest fell, the excitement has nothing to say for this long: it is there while things go well. */

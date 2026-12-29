@@ -4,7 +4,7 @@
 import { dayOne, firstDesk } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { titleUp } from '../build'
+import { endingOn, titleUp } from '../build'
 import { endStreamSoon } from '../clock'
 import { SOURCES, noSources, onAir } from '../desk'
 import type { Source } from '../desk/types'
@@ -16,7 +16,7 @@ import { GACHA } from '../gacha/tuning'
 import { DEADWATCH } from '../deadwatch/tuning'
 import { deadwatchStatus } from '../deadwatch'
 import { coveredFor } from '../stuff'
-import { lasts } from '../../../builds'
+import { lasts, onWorld } from '../../../builds'
 import type { Tier } from '../../../builds'
 import type { AudienceDay, AudienceInputs, MomentKind, MoodBand } from './types'
 
@@ -146,7 +146,9 @@ export const audienceSystem: System = {
     // The stream's entertainment, and interest moving toward where it settles, from the floor it stands on before it moves.
     const floor = floorOf(s)
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
-    const target = s.build.launch ? 100 : interestTarget(a.ent) // his game is out: chat has never been like this
+    // His game is out, or he has beaten the last one of them: chat has never been like this.
+    const best = s.build.launch || (endingOn(s) && s.build.playtest!.beat) ? 100 : endingOn(s) ? T.endingTo : 0
+    const target = Math.max(best, interestTarget(a.ent))
     a.interest += speed(s, target) * dt
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
     a.interest = clamp(a.interest, floor, 100)
@@ -367,6 +369,9 @@ export function stakeSize(s: GameState): StakeSize {
   return heat < GACHA.bigHeat ? 'fair' : 'big'
 }
 
+/** He plays his own game himself, one of the open world's engine: the grey plate of day 2 has nothing to play. */
+const inHand = (s: GameState): boolean => onWorld(s.audience.inputs.tier as Tier) && s.clock.sec - s.senses.playedAt <= T.gamePlayedSec
+
 /** What one source on stream is worth a second at full share, now (stream.md 3). Chat's demands name the best. */
 export function sourceValue(s: GameState, src: Source): number {
   const a = s.audience
@@ -382,7 +387,7 @@ export function sourceValue(s: GameState, src: Source): number {
       // above Deadwatch, at its first test and its third; past the third nothing wears further.
       const shown = T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)
       const built = shown * (0.5 + 0.5 * n.game)
-      if (i.playtesting) return Math.max(built, T.gameLook * Math.min(1, n.look))
+      if (i.playtesting) return Math.max(built, T.gameLook * Math.min(1, n.look), inHand(s) ? T.gamePlayed : 0)
       return Math.max(built, (a.tested.worth * a.tested.sec) / T.gameAfterSec)
     }
     case 'gacha':
