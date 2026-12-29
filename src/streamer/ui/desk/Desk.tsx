@@ -3,7 +3,7 @@
 // tile, which takes its place. A drag is the screen's own and never reaches the sim: only where it lands does, as desk
 // actions, and what it would do is drawn from the same rules run on a copy. It never refuses.
 import { useEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
+import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react'
 import { termOf } from '../../sim/systems/agents'
 import { CUTS, isGamePane, shownOn } from '../../sim/systems/desk'
 import { applyDeskAction } from '../../sim/systems/desk/layout'
@@ -41,6 +41,30 @@ interface Drag {
 const MOVE_PX = 5
 /** The outer parts of the stream that mean a side of it; the middle means all of it. */
 const SIDE = 0.34
+
+/** A pointer that has not moved for this long is not pointing at anything. */
+const RESTS_MS = 2500
+
+/**
+ * While the pointer moves the desk says so (data-pointer): what comes with it goes again when it rests. Regression (money.md):
+ * a pointer left on a terminal's card by a click covered its seconds for two stream days.
+ */
+function usePointerMoves(ref: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    let timer = 0
+    const rests = (): void => void ref.current?.removeAttribute('data-pointer')
+    const moves = (): void => {
+      ref.current?.setAttribute('data-pointer', '')
+      window.clearTimeout(timer)
+      timer = window.setTimeout(rests, RESTS_MS)
+    }
+    window.addEventListener('pointermove', moves)
+    return () => {
+      window.removeEventListener('pointermove', moves)
+      window.clearTimeout(timer)
+    }
+  }, [ref])
+}
 
 /** Give a pane the keys, as a click on it does. The mail opens on the newest that waits. */
 export function take(pane: PaneId): void {
@@ -96,6 +120,7 @@ interface Props {
 export function Desk({ s, bar, alt = false, under, over }: Props) {
   useGrid()
   const ref = useRef<HTMLDivElement>(null)
+  usePointerMoves(ref)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [tile, setTile] = useState<PaneId | null>(null)
   const dragRef = useRef(drag)

@@ -5,6 +5,9 @@
 // text <= 30 words. A real line of xQc's carries its
 // source in a comment; everything else is ours, in his style. Placeholders in braces are filled by the screen.
 
+import type { Tier } from '../builds'
+import type { GuestId } from './mail'
+
 // ---------- Claude Auto-Spin (ui/windows/gacha/body.tsx) ----------
 
 export const AUTO_SPIN_TEXT = {
@@ -117,12 +120,14 @@ export const STAKE_TEXT = {
   fair: 'fine',
   big: 'BIG',
   wasted: 'overkill',
+  saves: "Claude's pick",
 } as const
 export const STAKE_TITLE = {
   small: 'The bigger the channel, the bigger the ball it wants.',
   fair: 'The bigger the channel, the bigger the ball it wants.',
   big: 'A ball this big is a show here. The bar says how much of one: a small crowd makes less of it.',
   wasted: 'A smaller ball does as much for a crowd this size.',
+  saves: 'The money is short. Claude goes back to your bet when there is more.',
 } as const
 
 // ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------
@@ -144,6 +149,7 @@ export const WHY_TEXT = {
   autopilot: '{game} looks like autopilot',
   broke: 'No money for a ball',
   empty: 'Nothing on stream',
+  drive: '{game} plays itself',
   quiet: 'Nobody is talking',
   bored: 'Your face reads bored',
   better: '{best} would hold chat better',
@@ -197,12 +203,6 @@ export const WHY_TEXT = {
     answer: 'then 1 to 3',
     answers: 'answers',
   },
-} as const
-
-/** An ad read at the foot of chat while it is talked: whose, then how to talk it and its clock. */
-export const READ_TEXT = {
-  reading: '{sponsor} ad:',
-  aloud: 'say it or ',
 } as const
 
 /**
@@ -277,6 +277,24 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   brokeDown: 'You burned it all, and some fans wandered off. Deadwatch is still free.',
   quiet: 'A normal day. Chat came, chat stayed, the guys cooked.',
   quietIdle: 'A quiet day. Chat came, chat stayed. Nobody mentioned the code.', // a day with no job run
+}
+
+/** The night a build came out, by the build: the first stands in TURN_LINES. */
+export const BUILD_NIGHTS: Partial<Record<Tier, string>> = {
+  2: '{build} came out. The (1) worries people.',
+  3: '{build} came out. 15 cones. None of them asked for this.',
+  4: '{build} came out. It can be driven on the roof. It is.',
+  5: '{build} came out. A storm, a family, a dog. Chat asked about the dog.',
+  6: '{build} came out. Nobody asked for it. Nobody left.',
+  7: '{build} came out. The flag is half way up. So is the game.',
+  8: '{build} came out. There is a button on top. Chat can see it from here.',
+}
+
+/** The night after a guest, by the guest: the first stands in TURN_LINES. */
+export const GUEST_NIGHTS: Partial<Record<GuestId, string>> = {
+  trq212: '{guest} dropped by. Chat took notes. Chat does not own a pen.',
+  roon: '{guest} dropped by. Chat was quiet for four seconds. A record.',
+  bcherny: '{guest} dropped by, to see what you do with it.',
 }
 
 /** The clip of the day's caption by the moment's kind (audience moments carry these kinds). Others read "Moment". */

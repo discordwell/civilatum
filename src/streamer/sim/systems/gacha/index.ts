@@ -27,11 +27,11 @@ export function nextBet(s: GameState): { bet: number; fans: number } | null {
  * Claude Auto-Spin may drop now: bought, switched on, the machine on stream and money at least GACHA.autoFloor.
  * (user, 2026-12-14) "There actually is an upgrade that makes Claude auto-spin for you."
  */
-export function autoSpins(s: GameState): boolean {
-  const g = s.gacha
-  const onStream = s.clock.phase === 'live' && s.audience.share.gacha > 0
-  return g.autoOwned && g.auto && onStream && s.money.balance >= autoSpinNeeds(s)
-}
+export const autoSpins = (s: GameState): boolean => hasLever(s) && s.money.balance >= autoSpinNeeds(s)
+
+/** Claude is at the machine: bought, switched on, and the machine on stream. */
+const hasLever = (s: GameState): boolean =>
+  s.gacha.autoOwned && s.gacha.auto && s.clock.phase === 'live' && s.audience.share.gacha > 0
 
 /** The player dropped a ball by hand within GACHA.handSec: their hands are on the machine (a call-out reads it). */
 export const handPlaying = (s: GameState): boolean =>
@@ -56,6 +56,23 @@ function openBets(s: GameState): void {
   const g = s.gacha
   const earned = earnedBets(s.audience.fans)
   for (; g.open < earned; g.open++) emit(s, { type: 'gacha/unlocked', bet: GACHA.bets[g.open]! })
+}
+
+/**
+ * Claude has the lever, so he watches the money: too little of it for the player's bet, and he takes a smaller ball till
+ * there is enough again (GACHA.autoLow). A sponsor's bet he plays to the end of the deal.
+ */
+function thrift(s: GameState): void {
+  const g = s.gacha
+  const own = g.own ?? g.bet
+  const least = (bet: number): number => (bet > g.bet ? GACHA.showBalls : g.insists ? GACHA.autoLast : GACHA.autoLow)
+  const asked = Math.max(0, ...s.inbox.deals.map((d) => (d.kind === 'onAir' && d.source === 'gacha' ? GACHA.bets[d.betLevel]! : 0)))
+  const pays = (b: number): boolean => s.money.balance >= b * least(b) || (b === g.bet && b <= asked)
+  const bet = betsOpen(s).filter((b) => b <= own && pays(b)).at(-1) ?? GACHA.bets[0]!
+  if (s.money.balance >= own * GACHA.autoLow) g.insists = false
+  if (bet < g.bet) emit(s, { type: 'gacha/saves', bet })
+  g.bet = bet
+  g.own = bet < own ? own : null
 }
 
 /** Charge and drop `count` balls at the bet. False when refused: the money cannot cover it or the chute is full. */
@@ -137,6 +154,8 @@ export const gachaSystem: System = {
       open: earnedBets(AUDIENCE.startFans),
       autoOwned: false,
       auto: true,
+      own: null,
+      insists: false,
       handAt: null,
       bigWin: null,
       best: null,
@@ -164,7 +183,10 @@ export const gachaSystem: System = {
     const now = s.clock.sec
     openBets(s)
     // A ball by hand resets the chute's clock, so Claude fills only the seconds the player leaves empty.
-    if (autoSpins(s) && autoDue(g.machine, GACHA.autoRate, now)) drop(s, 1)
+    if (hasLever(s) && autoDue(g.machine, GACHA.autoRate, now)) {
+      thrift(s)
+      if (autoSpins(s)) drop(s, 1)
+    }
     landBalls(s)
     noteBroke(s)
     feed(s)
@@ -178,10 +200,17 @@ export const gachaSystem: System = {
         noteBroke(s)
         return true
       case 'gacha/bet':
-        if (betsOpen(s).includes(a.bet)) g.bet = a.bet
+        if (!betsOpen(s).includes(a.bet)) return true
+        g.bet = a.bet
+        g.own = null
+        g.insists = s.money.balance < a.bet * GACHA.autoLow
         return true
       case 'gacha/auto':
-        if (g.autoOwned) g.auto = a.on
+        if (!g.autoOwned) return true
+        g.auto = a.on
+        // His hands off the lever, the bet is the player's again.
+        if (!a.on && g.own !== null) g.bet = g.own
+        if (!a.on) g.own = null
         return true
       case 'gacha/buyAuto':
         if (!g.autoOwned) g.autoOwned = charge(s, GACHA.autoPrice, 'autoSpin')

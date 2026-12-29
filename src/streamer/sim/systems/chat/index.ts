@@ -3,6 +3,7 @@
 // Every way to answer is an action or a sense the sim already has, so a bot plays chat as a player does: a reply key,
 // talking while pointing at a message (point and talk), a name heard by speech, or a name typed into a Say line.
 import {
+  AD_CHAT,
   AGENT_MOMENT_CHAT,
   DAY_ONE,
   DAY_ONE_TITLE,
@@ -519,6 +520,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     if (s.audience.viewers >= CHAT.stakeCrowd && ev.lost > 0 && chance(s.chat.dice, CHAT.stakeLanded))
       remark(s, STAKE_CHAT.landed, 2, { vars: { amount: ev.lost } })
   },
+  'gacha/saves': (s, ev) => remark(s, STAKE_CHAT.saves, 3, { vars: { amount: ev.bet } }),
   'audience/zero': (s) => remark(s, SESSION_CHAT.deadStream, 4),
   'stream/words': (s, ev) => heard(s, ev, named(s, ev.words)),
   'stream/said': (s, ev) => {
@@ -537,6 +539,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   'money/in': (s, ev) => {
     if (ev.kind === 'donations') donated(s, ev.amount)
   },
+  'inbox/adSaid': (s) => remark(s, AD_CHAT, 4, { delay: CHAT.crowdDelay }),
   'inbox/scammed': (s) => {
     reacts(s, STREAM_MOMENT_CHAT.sketchySponsor, 4)
     startWave(s, 'scam')

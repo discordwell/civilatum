@@ -15,6 +15,8 @@ export const GACHA: {
   autoRate: number
   bigWinRate: number
   autoFloor: number
+  autoLow: number
+  autoLast: number
   handSec: number
   brokeSec: number
   brokeMoment: { valence: 1 | -1; size: number }
@@ -47,6 +49,14 @@ export const GACHA: {
   bigWinRate: 1,
   /** Claude stops dropping while money is under this. */
   autoFloor: 1_000,
+  /**
+   * While he drops them, he takes a smaller ball once the money pays fewer than this many of the bet, and goes back up to
+   * the player's own as soon as it pays a show of them (showBalls). A player who has just raised the bet himself has it down
+   * to the last few (autoLast). Regression (testers, 2026-12-28; money.md): with $36,000 left Auto went on at $500 a ball
+   * and lost $30,000 in two minutes, while the player typed prompts.
+   */
+  autoLow: 40,
+  autoLast: 10,
   /** A drop by hand within this long means chat sees him playing, not the machine: auto's 0.85 does not apply. */
   handSec: 4,
   /** Going broke at the machine, if a ball left the chute within this long of the money running out. */

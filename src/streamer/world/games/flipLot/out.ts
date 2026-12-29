@@ -81,6 +81,11 @@ export function arms(w: World, s: State, f: Fall, key: Input): void {
   him.w = [0, 0, 0]
 }
 
+/** A little more upright, as he sits. */
+export function sitsUp(f: Fall, yaw: number): void {
+  const up = upright(f, yaw)
+  f.him.q = normal(f.him.q.map((v, i) => v + (up[i]! - v) * 0.22) as unknown as Quat)
+}
 /** Sitting, and which of the two ways to say it is nearer to how he lies. */
 function upright(f: Fall, yaw: number): Quat {
   const q = toQuat(turned([0, 0, 0], yaw)), sum = q.reduce((n, v, i) => n + v * f.him.q[i]!, 0)
@@ -119,8 +124,7 @@ export function lands(w: World, f: Fall, key: Input): { at: V3; in: number } | n
 export function waits(w: World, s: State, f: Fall, key: Input, before: boolean, first: boolean): void {
   const t = s.tick - f.still
   // He ends up on his behind, however he came.
-  const up = upright(f, s.ride.yaw)
-  if (t < 24) f.him.q = normal(f.him.q.map((v, i) => v + (up[i]! - v) * 0.22) as unknown as Quat)
+  if (t < 24) sitsUp(f, s.ride.yaw)
   // Up on the rim he slides back down, sitting.
   const [x, y, z] = f.him.at, e = edge(x, z)
   if (e > -2.5 && t < 80 && f.on === LATER) {

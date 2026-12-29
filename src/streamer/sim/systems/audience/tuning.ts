@@ -3,6 +3,15 @@ export const AUDIENCE = {
   // ---- interest (stream.md 5): target = 100 (1 - e^(-S / sScale)); interest moves toward it with a 12 s lag ----
   interestTau: 12,
   sScale: 1.1,
+  /**
+   * From the heights it comes down with that lag too. Under `fine` it falls at most `fallMost` points a second, whatever is on: a
+   * minute from fine to 0, long enough to see it, read the top bar and do something about it. Regression (measured 2026-12-28
+   * on the live game): a slot machine left for ten seconds, or one ball every eight, took interest from 40 to 10, and
+   * somebody who put the machine on and thought was worse off than somebody who did nothing. (The same limit at every height
+   * paid everybody a third more: what an answer or a win adds piled up.)
+   */
+  fine: 50,
+  fallMost: 0.7,
   /** Interest under this, with the target under it too, is 0: the meter reads 0 and the dead-chat count runs. */
   zeroBelow: 1,
   /** Day 2, the first with a desk to fill, cannot kill the stream: interest never falls under this (economy.md). */
@@ -12,14 +21,6 @@ export const AUDIENCE = {
    * long, so a new player's empty frame costs nothing before they have read what it says.
    */
   firstDeskGraceSec: 40,
-  /**
-   * After the grace, that day's chat drifts off before it leaves: interest falls with a lag this many times the usual at
-   * first, easing back to the usual over easeSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
-   * with Gacha Gamblor idle on stream, interest went from 54 at 30 s to 22 at 39 s, the moment the grace ended, faster
-   * than a new player can read the top bar's arrow and act. Now about 44 at 39 s, and the floor at about 80 s.
-   */
-  easeSlow: 4,
-  easeSec: 45,
   /** Every stream opens with this long in which interest cannot fall under where it opened. */
   openHoldSec: 10,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
@@ -51,12 +52,13 @@ export const AUDIENCE = {
    */
   codeGraceSec: 10,
   // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active": while a guest is on
-  // call, code on stream is worth at least this and does not wear: more than a playtest of the last build (1.95), the
-  // biggest balls as fast as they drop (2.5) and a perfect aim on Deadwatch's first day back (2.5).
-  guestsCode: 2.6,
-  guestsLift: 0.2, // and a fifth more viewers watch
-  // The call over, all of that goes down to nothing over this long, and interest after it as slowly as on day 2 (easeSlow).
-  // Regression (a tester, 2026-12-28): it went at once, and interest fell five points a second behind it.
+  // call, code on stream is worth at least this and does not wear: more than a playtest of the last build (1.95) and
+  // Deadwatch in ordinary hands on its first day back (1.8). It was 2.6, with a fifth more viewers, until 2026-12-28: a visit
+  // earned two to four times what the same three minutes earned alone.
+  guestsCode: 2.2,
+  guestsLift: 0.1, // and a tenth more viewers watch
+  // The call over, all of that goes down to nothing over this long. Regression (a tester, 2026-12-28): it went at once, and
+  // interest fell five points a second behind it.
   guestsGlideSec: 20,
   guestsLeaveCode: 0.3, // code novelty when they leave
   gameBase: 0.15,
@@ -87,6 +89,12 @@ export const AUDIENCE = {
    * 1.0 $37k either way, and not even who sits there in silence loses the stream.
    */
   roundLookLaps: 0.5,
+  /**
+   * A playtest just over still holds chat: what it was worth goes down to the autopilot's over this long. Regression
+   * (money.md, 2026-12-28, by hand on days 2, 4 and 5): what one does after a test is type the fix, and over that prompt
+   * interest fell from 60 to 33, and from 48 to 28.
+   */
+  gameAfterSec: 30,
   // ---- Gacha Gamblor: the stake decides. (user, 2026-12-21) "it works if you have money; if you play cheap balls your
   // audience is less interested. So Gacha is good when you have money and an audience, because spending a lot playing
   // Gacha for a decently-sized audience works as a loop." At one ball a second a big one keeps chat near interest 75 to

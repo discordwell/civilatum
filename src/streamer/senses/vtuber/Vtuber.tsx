@@ -5,7 +5,7 @@
 // one animation-frame loop writes the attributes that changed.
 import { useId, useLayoutEffect, useRef } from 'react'
 import { CutEdge, readPose, type XqcFaceProps } from '../avatar/XqcFace'
-import { counterLean, restingMotion, rigTarget, stepRig, type Rig, type RigMotion } from '../avatar/rig'
+import { counterLean, goneAside, restingMotion, rigTarget, stepRig, type Rig, type RigMotion } from '../avatar/rig'
 import type { FaceMood } from '../avatar/types'
 import type { Painted } from './kit'
 import { character } from './cast'
@@ -36,11 +36,11 @@ function viewBox(w: number, h: number, preview: boolean): string {
 /** A directory preview starts partway through its idle and only needs twelve pictures a second. */
 export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number }) {
   const { previewAt } = given
-  const { who, pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false } = given
+  const { who, pose, mood = 'neutral', voice, at, className, label = 'This is you', cut = false, left } = given
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const svg = useRef<SVGSVGElement>(null)
-  const props = useRef({ pose, mood, voice, at })
-  props.current = { pose, mood, voice, at }
+  const props = useRef({ pose, mood, voice, at, left })
+  props.current = { pose, mood, voice, at, left }
   const { Drawing, paint } = character(who)
   useLayoutEffect(() => {
     const root = svg.current
@@ -96,7 +96,8 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
       else stepRig(motion, target, (now - last) / 1000)
       last = now
       const next = paint(motion.at, motion.vel, t, reduce?.matches ? 0 : 1)
-      next.who = { ...next.who, transform: `translate(${counterLean(motion.at.roll * 0.85 + motion.at.slump * 4, 220).toFixed(1)} 0) ${next.who?.transform ?? ''}` }
+      const x = counterLean(motion.at.roll * 0.85 + motion.at.slump * 4, 220) + goneAside(motion.at, 420, p.left)
+      next.who = { ...next.who, transform: `translate(${x.toFixed(1)} 0) ${next.who?.transform ?? ''}` }
       apply(next)
     }
     draw(last)

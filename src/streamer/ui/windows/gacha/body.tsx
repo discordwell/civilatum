@@ -40,6 +40,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
   }, [win?.id, audio !== null])
   const next = nextBet(s)
   const size = stakeSize(s)
+  const says = g.own === null ? size : 'saves'
   return (
     <GachaView
       ref={view}
@@ -48,7 +49,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       clock={clock}
       bet={g.bet}
       bets={betsOpen(s)}
-      stake={{ says: STAKE_TEXT[size], show: stakeShow(s), size, title: STAKE_TITLE[size] }}
+      stake={{ says: STAKE_TEXT[says], show: stakeShow(s), size, title: STAKE_TITLE[says] }}
       nextBet={next ? { bet: next.bet, needs: `${fmtInt(next.fans / 1000)}k fans` } : undefined}
       onBet={(bet) => act({ type: 'gacha/bet', bet })}
       onSpin={spin}

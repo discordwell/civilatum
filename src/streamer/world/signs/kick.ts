@@ -50,9 +50,11 @@ export function struck(kind: LooseKind, at: V3): Actor<{ hit: number }> {
     step(me, s, w) {
       if (known !== w) [known, i] = [w, w.loose.findIndex((l) => l.kind === kind && l.at[0] === at[0] && l.at[2] === at[2])]
       const l = s.loose.find((o) => o.i === i), r = s.ride
-      if (!l || l.quiet || l.held || s.fall || s.tick - me.hit < AGAIN || Math.abs(r.v) < SLOW || !touches(r, l.at, kind)) return
+      // Back on his cheese beside it, or on top of it where it lies, he never gets fast enough: it holds the wheel. Then it goes all the same.
+      const holds = r.kind === 'wheel' && r.stuck > 45
+      if (!l || l.held || s.fall || s.tick - me.hit < AGAIN || (!holds && (l.quiet || Math.abs(r.v) < SLOW)) || !touches(r, l.at, kind)) return
       me.hit = s.tick
-      send(l, s, Math.abs(r.v))
+      send(l, s, Math.max(SLOW, Math.abs(r.v)))
     },
     draw() {},
   }

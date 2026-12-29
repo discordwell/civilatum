@@ -3097,7 +3097,7 @@ export const SILENCE_CHAT: {
 // 2026-12-21) "if you play cheap balls your audience is less interested." {amount} is the bet and {crowd} the viewers.
 // `landed` answers a big ball coming down for nothing in front of a big chat.
 
-export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed', readonly string[]>> = {
+export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed' | 'saves', readonly string[]>> = {
   small: [
     '${amount}???', '${amount} a ball LOL', '{crowd} people watching a ${amount} bet', 'my grandma bets more',
     'pocket change Aware', 'is this a kids arcade', 'millionaire btw', 'bro is betting his couch money',
@@ -3117,6 +3117,13 @@ export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed', readonly st
     'NAHH', 'again', 'pain', '${amount} GONE', 'there goes ${amount}', 'NAHH ${amount} FOR THAT',
     'that ball was my rent', '${amount} evaporated LOL', 'he didnt even blink', 'NEXT ONE', 'Aware ${amount}',
     'and it was grey', 'for a GREY', 'give me the next one instead', 'i could have eaten for a year',
+  ],
+  // Claude Auto-Spin has gone down to a smaller ball, because the money is short.
+  saves: [
+    'claude said ${amount} is enough', 'cut off by his own robot', 'the clanker has a budget', 'claude hid the big ones',
+    'he hired a babysitter', 'claude checked the balance MONKA', 'give him his wallet back', 'parental controls LOL',
+    'one adult at that machine and its the robot', 'claude pls. the big ones', 'the robot can count', '${amount}. claude has kids to feed',
+    'he got grounded by software', 'the machine looks sad now',
   ],
 }
 

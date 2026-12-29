@@ -6,6 +6,7 @@ import type { MailEffect } from '../../content/mail'
 import { dispatch, step } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
 import { interestWhy } from '../../sim/systems/audience/why'
+import { deadwatchHands, playDeadwatch } from '../../sim/systems/deadwatch/play'
 import { TICK_SEC } from '../../sim/types'
 import type { GameState } from '../../sim/types'
 import { keyCap } from '../KeyCap'
@@ -40,4 +41,18 @@ it('the top bar sends nobody to the game a sponsor pays to keep off the stream',
   for (const pane of [...s.desk.air]) dispatch(s, { type: 'desk/air', pane, zone: 'off' })
   s.audience.interest = 12
   check('chat is nearly gone')
+})
+
+// A beginner put Deadwatch on the stream, went to type two prompts before his first round, and interest ran from 25 to 0 with
+// no line in the top bar (streamer-middle, seed 8 day 3, 2026-12-28).
+it('the top bar says so when Deadwatch is on the stream and nobody has played it yet', () => {
+  const s = fixtureState('agents')
+  Object.assign(s.desk, { air: ['deadwatch'], focus: 'term:1', faceFills: false })
+  const hands = deadwatchHands('ordinary', 1)
+  for (let t = 0; t < 5; t += TICK_SEC) {
+    for (const report of playDeadwatch(hands, TICK_SEC, 'away')) dispatch(s, report)
+    s.agents.lastKeyAt = s.clock.sec
+    step(s, TICK_SEC)
+  }
+  expect(interestWhy(s)).toMatchObject({ kind: 'idle', source: 'deadwatch' })
 })

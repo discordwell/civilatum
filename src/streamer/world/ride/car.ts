@@ -61,8 +61,9 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
 
 /** Of its pull, on ice. */
 const CLAWS = 0.55
-/** Against a wall with his foot down: after so many ticks it bucks, once in so many, so hard, m/s. */
-const BUCKS = { after: 18, every: 34, back: 2.3, up: 1.3, rolls: 1.8 }
+/** Against a wall with his foot down: after so many ticks it bucks, once in so many, so hard, m/s and radians a second: its heels go up. It hops where it is
+ * and never back: what he pushes against may be something he gets over by and by. */
+const BUCKS = { after: 18, every: 34, up: 1.5, rolls: 2.2, nods: -0.6 }
 
 /** Where it does not get on its wheels spin; and at something that does not give it bucks like a dog at a door. */
 function spins(s: State, c: Car, felt: Felt, drive: number, claws: number) {
@@ -76,10 +77,9 @@ function spins(s: State, c: Car, felt: Felt, drive: number, claws: number) {
   c.slip = (c.slip ?? 0) + ((against ? 1 : ice) - (c.slip ?? 0)) * 0.12
   if (against && !c.air && s.tick % BUCKS.every === 0) {
     const side = s.tick % (BUCKS.every * 2) ? 1 : -1
-    c.v -= Math.sign(drive) * BUCKS.back
     // The more it bounces the less: else it hops up onto it.
     c.vy += BUCKS.up * Math.max(0, 1 - k.bounce * 2.4)
-    c.spin = [c.spin[0] + side * BUCKS.rolls, c.spin[1], c.spin[2] + Math.sign(drive) * 0.5]
+    c.spin = [c.spin[0] + side * BUCKS.rolls, c.spin[1], c.spin[2] + Math.sign(drive) * BUCKS.nods]
     c.dent = Math.max(c.dent, 0.55)
   }
   if (!b.pushes) delete b.pushes
