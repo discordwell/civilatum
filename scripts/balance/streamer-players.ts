@@ -237,6 +237,30 @@ function plans(who: string, from: BotProfile): Record<string, () => Player> {
   }
 }
 
+const idle = (name: string, from: BotProfile): Player => {
+  const p = quits(name, lets(name, plain({ ...from, name, mail: undefined, answers: 0, shouts: 0 })))
+  return {
+    ...p,
+    turn: (s, b, bot) => {
+      p.turn!(s, b, bot)
+      const h = bot.person!
+      h.due = h.due.filter((d) => !/^[arhl]:/.test(d.key))
+      if (s.gacha.autoOwned) h.nextSpin = h.nextTen = Infinity
+    },
+  }
+}
+
+/** Not a word, by T either. */
+const wordless = (name: string, { profile, turn }: Player): Player => ({
+  profile: { ...profile, name, talk: 0 },
+  turn: (s, p, bot) => {
+    turn?.(s, p, bot)
+    const h = bot.person!
+    h.nextCall = Infinity
+    if (profile.answers === 0) h.due = h.due.filter((d) => !/^[arh]:/.test(d.key))
+  },
+})
+
 export const PLAYERS: Record<string, () => Player> = {
   // ---- doing what the screen says ----
   /** An ordinary person who reads the line, buys Claude Auto-Spin and drops the ball that says BIG. */
@@ -310,6 +334,19 @@ export const PLAYERS: Record<string, () => Player> = {
   /** At the desk for one minute a day, or not at all from day 4 on. */
   leavesMinute: () => leaves('leavesMinute', plain(PROFILES.person), 60),
   leavesBest: () => leaves('leavesBest', PLAYERS.quitsBest!(), 120),
+  /**
+   * The least one can do and still get there: Claude at the lever, a prompt a day for each of the others and "don't ask again", no ball by hand, no answer, no name, no
+   * mail; T or a line now and then, and the tests. `lazyMute` does not even talk.
+   */
+  lazyKeys: () => idle('lazyKeys', PROFILES.person),
+  lazyMute: () => wordless('lazyMute', idle('lazyMute', { ...PROFILES.person, talk: 0, grin: false, swingEverySec: null, react: 0 })),
+  /** Whoever plays and never says a word of his own accord: with a key at each question, and without even that. */
+  muteAnswers: () => wordless('muteAnswers', quits('muteAnswers', plain(PROFILES.person))),
+  mute: () => wordless('mute', quits('mute', plain({ ...PROFILES.person, answers: 0, shouts: 0 }))),
+  muteDeadwatch: () => wordless('muteDeadwatch', quits('muteDeadwatch', stays('deadwatch', { ...PROFILES.person, answers: 0, shouts: 0, autoSpin: false }))),
+  muteBeginner: () => wordless('muteBeginner', quits('muteBeginner', plain({ ...beginner, answers: 0, shouts: 0 }))),
+  /** Whoever only shoots: Deadwatch on stream, prompts and tests beside it, and not a word, an answer, a face or a letter. */
+  gunOnly: () => wordless('gunOnly', quits('gunOnly', stays('deadwatch', { ...PROFILES.person, grin: false, swingEverySec: null, react: 0, answers: 0, shouts: 0, mail: undefined, autoSpin: false }))),
   aheadPerson: () => plain({ ...PROFILES.person, name: 'aheadPerson', ahead: true }),
   aheadBest: () => ({ ...PLAYERS.mixBurns!(), profile: { ...PLAYERS.mixBurns!().profile, name: 'aheadBest', ahead: true } }),
 

@@ -137,7 +137,7 @@ down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way 
 the 40,000 fans a channel starts with, the people who left come back to a stream chat likes well enough
 (`AUDIENCE.comebackFrom`), and the better it likes it, the faster (`comeback()` in `sim/systems/audience`): nearly all
 of them for Deadwatch, half as many for anything else, and hardly any for a slot machine. It takes the play and the talk
-together: Deadwatch left idle or on autopilot, or a silent stream, wins none back, and talking alone does not either.
+together: Deadwatch left idle or on autopilot wins none back, a silent stream few, and talking alone none.
 That climb leads to the critical audience, about 34,500 fans, where an ordinary stream's income pays for one terminal
 again.
 
@@ -1154,6 +1154,9 @@ npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,person,personBest,b
 `scripts/balance/streamer-middle.ts` measures the middle of a run: what an ordinary day leaves for tomorrow, what a
 guest's
 visit brings against the same stretch without them, what Claude Auto-Spin loses, and how long chat is nearly gone.
+
+`scripts/balance/streamer-hold.ts` leaves a stream alone: what a thing on it holds by itself, with a key at each question, or with
+a line now and then, and how far the Claudes who need not ask get meanwhile.
 
 `docs/BALANCE.md`, section "Streamer Mode", says how money and interest work, and has the runs' results.
 

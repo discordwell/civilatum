@@ -11,6 +11,33 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: the way back from the floor is a little shorter
+
+- **What** (`AUDIENCE.comebackFrom`): 22 -> 12. Under 40,000 fans the people who left come back by how far interest is over this.
+- **Why**: the way from the floor (2,000 fans, no money) to the critical audience had grown from 3 days to 4.3. And whoever shoots well and says nothing holds chat at 25 to 30, so hardly anybody came back to him.
+- **Expect**: a wrecked channel is back a day sooner. Nothing for a run that never falls under 40,000 fans. Deadwatch is still the quickest way.
+- **Measured** (`FROM=floored streamer-money.ts 4201-4206`, days to the critical audience): person 4.3 -> 3.5, beginner 4.3 -> 3.5, somebody silent at Deadwatch 8.7 -> 5.8, a beginner who never learns 25 -> 20, only code on the stream 5.0 -> 4.3, silent code 8.0 -> 6.3.
+  From a new game (4201 to 4208) before and after: person 11.6 and 11.1, beginner 13.8 and 13.4, the best plan 6.5 and 6.5.
+- **What happened**:
+
+## 2026-12-29: the pass at e51d4ee67, whole runs by script and parts of three days by hand
+
+No plan plays itself, and nothing on the stream is the one right thing to show. The same work with one thing on the stream from start to end, 8 seeds, the day each publishes (`mMix`, `kMix` and so on in `scripts/balance/streamer-players.ts`):
+
+| | the mix | Gamblor's balls called | Deadwatch | balls | code | his own games |
+|---|---|---|---|---|---|---|
+| microphone and camera | 6.5 | 6.5 | 6.5 | 7.0 | 7.1 | 7.1 |
+| keys | 7.5 | 8.0 | 8.1 | 7.9 | 7.8 | 8.0 |
+
+What wins is the work: something typed ahead for every Claude, three or four of them, Fast while there is money, and letting go of a playtest once its bugs are reported.
+
+**The scripted players test badly, and their runs are too long by it.** They play each test of the last game to its end (200 s) with every bug reported, and begin none after 144 s of the day: one test a day, and in many runs a day with none at all. The game itself says "Esc Give Claude the list" once
+all is reported, a fix takes seconds, and features pass on the way up. By hand the second test began 14 s after the first. A player who does that (`quitsPerson`, `quitsBeginner`) publishes on day 8.9 and 11.4, where `person` and `beginner` need 11.6 and 13.8. The players are left as they were, so that old numbers compare.
+
+Who does little: with nobody at the desk three Claudes build 290 of the 10,000 points a day on what the stream earns, and the channel falls from 52,000 to 19,000 fans in three days (`streamer-hold.ts`). Two minutes a day at the desk from day 4 on: day 14.4; one minute: 16.1. Claude at the lever, a prompt a day for the others, T now and then and the tests: 12.0.
+
+Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
+
 ## 2026-12-29: Gamblor has a tell
 
 - **What** (`DUEL` in `sim/systems/gacha/duel.ts`, `TELL` in `gacha/engine.ts`): ← and → call the side of the next ball. Gamblor's face is right 6 times in 7, and he shows his teeth, which turns it round, before one ball in three. What a ball pays and how often is dealt as before (0.76 back; 79,920 called balls). To chat calling is worth
@@ -29,6 +56,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
   Silent, at $100: Deadwatch 23, a ball a second 29, calls 25 to 28. In a day of 110 calls he is closed 0.1 times by hands that guess, 0.8 by 70 of 100, 3.6 by 85 of 100; whoever reads him without a mistake needs 17 calls at the median. The sheet wanted callers to live about as well as Deadwatch in ordinary hands, and a called ball to
   hold chat better than three that fall by themselves. Both cannot be: a ball a second beat ordinary hands by 11 points before. Calls stand between the two.
+- **What happened**: (pass at e51d4ee67) one can live on it alone, and it is no better than anything else: day 8.0 on keys and 6.5 with a microphone, as the table of the pass says. The players there read him as well as anybody can (6 of 7), and he
+  is closed 3 to 4 times a day. By hand he puts on sunglasses at three in a row, turns his back at five, and from seven on his eyes dart about, so a person will hardly close him more than once a day. Six in a row by hand, with prompts typed between them: the best minute of the day.
 ## 2026-12-29, Cone Rally: hands off is a Sunday drive
 
 Whoever held W and never steered came in second to fourth, and a stranger who steered came in sixth: the car's own hands drove better than hers. After 4.5 s without A or
@@ -44,6 +73,7 @@ Eight cheques, seven token credits and four letters for a new build more. Three 
 
 An answered question gives 1.25 to 2.5 points at once and no longer 0.5 to 1 (`answerPoints` 1 → 2.5). Beside the number stands what has lifted it: "+2 you answered",
 "▲ you talk". Four scripted runs before and after: 11, 12, 11, 10 days and 12, 10, 12, 10.
+- **What happened**: (pass at e51d4ee67) a key at each question and nothing else holds interest at 17 to 25 with code, his face or his own game on the stream, and at 30 to 40 with Claude at the lever; without it the stream lies at 7 to 15 and may die. It saves a quiet player's stream and carries nobody's.
 
 ## 2026-12-29, chat: a joke rests six days
 
@@ -68,7 +98,7 @@ which jokes came back.
 - **Expect**: whoever gives each Claude two things to do has three or four minutes for his own game. More of the money burns.
 - **Measured** (scripted `person`, seeds 1 to 4, typing ahead whenever every Claude is at work, against never): Claudes asleep 44% of the stream (51%), published on
   day 11, 9, 12, 14 (12, 11, 13, 11).
-- **What happened**:
+- **What happened**: (pass at e51d4ee67) worth a day to somebody who does it: `aheadPerson` publishes on day 10.6, `person` on 11.6 (8 seeds), with $53,000 a day against $56,000. By hand three prompts typed ahead between two balls kept all three at work through a whole playtest.
 
 ## 2026-12-29: a Claude who need not ask goes on by himself
 
@@ -79,6 +109,7 @@ which jokes came back.
 - **Expect**: whoever plays and does not type gets on by half. Typing is still worth twice as much, and it is money that sets the pace of whoever types all the time.
 - **Measured** (`scripts/balance/streamer-allow.ts`, 32 seeds each, without the button and with it): `person` publishes on day 12.1 and 11.8, `beginner` 15.4 and 15.7, `average` 13.3 and 12.4, `keys` 13.0 and 12.5. Questions a minute from day 3 on 0.51 and 0.15 (`person`), 0.45 and 0.16 (`beginner`). Bugs
   found 21.5 and 22.3, crashes a run 2.8 and 4.3. At power 0.6 `average` was 2.1 days sooner, at 0.7 2.7 (24 seeds).
+- **What happened**: (pass at e51d4ee67) no run plays itself: one prompt a day for each and then none is 0.7 of a day slower than prompting (12.3 against 11.6). With $1,000,000 in hand and nobody at the desk three of them build 1,950 points a day for $180,000, twice what a point costs from a typed prompt; nobody has that before the game is built.
 ## 2026-12-29: whoever is shot in the pool goes under, and from day 8 the office calls by two
 
 - **What** (`src/streamer/deadwatch/swim.ts`, `bodies.ts`, `queue.ts`): a hit on somebody who swims counts for 1 -> 3 (`GULPS`): one shot anywhere does for a walker or a quick one, five for a big one (were 14). His back is as wide to a shot as it is drawn (0.2 m -> 0.27). A big one's shotgun floats to the edge at 1.1 m/s; it stayed where he was shot,
@@ -144,6 +175,7 @@ which jokes came back.
 - **Why**: three newcomers saw interest fall while they played well and answered everybody, and read it as "stop playing this". Measured: 100 seconds of a first playtest took interest from 50 to 14 to 35, a second one to 3 to 21; talking all the while, to 22 to 48 and 5 to 47.
 - **Expect**: whoever plays and talks holds chat about where it was; whoever plays in silence drifts to 35. A run as long as before, for playtests are a small part of it.
 - **What happened** (`.shots/play.ts`): talking 46 to 53, answering now and then 39 to 45, silent 35, for all eight games and both times. `person`, seeds 1 to 10: published on day 11.7 (11.6 before).
+  (pass at e51d4ee67) By hand on day 4, driving Flip Lot and answering: 36 to 73 in 45 s. On day 10, in Big Cheese: 43 to 64 all along. Only his own games on the stream, from the first to the last day: as good as anything else.
 
 ## 2026-12-29: Deadwatch goes somewhere else, and later days begin further on
 ## 2026-12-29: day 1 from the front, balls that land, a midnight that waits
@@ -207,6 +239,7 @@ which jokes came back.
 - **Why**: after Auto-Spin there was nothing to buy, and from day 5 on money was a number.
 - **Expect**: nobody has to buy anything. Money that lay about at the end of a run is on him instead. The first drafts of the prices (parrot 6,500 to horse 75,000) were too high: the scripted person has $1,000 to $50,000 at midnight on days 3 to 9 and bought nothing until day 11.
 - **Measured** (`streamer-money.ts 4201-4208`, with / without, `STUFF.firstDay=99`): published on day, on average: person 12.6 / 12.5, beginner 14.8 / 14.5, best 9.6 / 9.9, personBest 11.6 / 10.9. They keep what costs at most 0.3 of what they have (`buys` in `sim/bot.ts`): the parrot, the hat and the violin by day 5 or 6, seven to eleven things in all, and have 4 to 7 days' income left at the end, 1 to 2 less than before.
+- **What happened**: (pass at e51d4ee67) no difference to a run's length (day 8.9 with and 9.0 without for `quitsPerson`, 7.5 and 7.4 for the best plan on keys). Money is spent to the last until everything is built, on day 5 to 8; the things have their time in the day or two after that.
 
 ## 2026-12-29: Cone Rally steers a little for whoever does not
 
@@ -294,7 +327,7 @@ which jokes came back.
   `ticketFor`). Before, Claude finished the feature it was on first, and a bug on another one waited for minutes.
 - **Why**: a newcomer read "1 bug to fix first" and found nowhere to fix it: the prompt was about something else.
 - **Expect**: no change of pace. The scripted `person`, seeds 1 to 6: day 12.3 before, 12.7 after, which six seeds cannot tell apart.
-- **What happened**:
+- **What happened**: (pass at e51d4ee67) by hand on day 10: one bug reported, one prompt, fixed within a few seconds, and the next test ran 14 s after the last one.
 
 ## 2026-12-29: CAR GAME (1): the SUN lets one lift one's foot, and nobody has to fall in every bend
 
@@ -312,7 +345,7 @@ which jokes came back.
 - **What** (`AUDIENCE.day1Floor`, new): day 1 still opens at 55, and Interest may now fall to 40; until today it could not fall under the 55 it opened at.
 - **Why**: two newcomers, each without knowing of the other: "stuck at 55 whatever I do", "don't know what it does". Measured (8 seeds): a beginner sat on that floor for 77% of the day.
 - **Expect**: one sees on the first day that chat drifts off and comes back. Day 1's money for a beginner about $73,000 -> $66,000, fans the same; a person who plays well loses about $2,500.
-- **What happened**:
+- **What happened**: (pass at e51d4ee67) by hand, balls dropped slowly and not a word: 55 to 40 within half a minute, and there it stood. It moves; whoever does nothing sits on the new floor as he sat on the old one.
 
 ## 2026-12-29: a sponsor's seconds run back, they do not vanish
 
