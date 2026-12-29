@@ -178,12 +178,12 @@ function round(r: Evening, s: State, c: Car): void {
   r.turn = { left: 34, by: by / 34 }
 }
 
-/** The white arrows on the big ramp mean it: whoever comes up it leaves it fast enough for the canvas, W or no W. */
-const LEAVES = 15.6
+/** The white arrows on the big ramp mean it: whoever comes up it leaves it fast enough for the canvas, W or no W, and never too fast. */
+const LEAVES = 15.6, FASTEST = 16.8
 function arrows(c: Car): void {
   const [x, , z] = c.at
   // Tail first as well.
   const way = Math.cos(c.yaw), fast = c.v * Math.sign(way)
-  if (c.air > 3 || fast < 2 || fast > LEAVES || x < DOWN.x1 - 2 || x > RAMP.x1 || Math.abs(z - RAMP.z) > RAMP.half || Math.abs(way) < 0.8) return
+  if (c.air > 3 || fast < 2 || (fast > LEAVES && fast < FASTEST) || x < DOWN.x1 - 2 || x > RAMP.x1 || Math.abs(z - RAMP.z) > RAMP.half || Math.abs(way) < 0.8) return
   c.v += (LEAVES - fast) * 0.1 * Math.sign(way)
 }
