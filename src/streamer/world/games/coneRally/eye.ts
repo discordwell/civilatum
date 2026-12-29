@@ -10,7 +10,7 @@ import { GO } from './start'
 import type { Rally } from './state'
 
 // Where the race lends an eye of its own: behind the grid before the start, and far back and low as they all fly out of the
-// tip, so that they stand against the sky. Over and back it goes softly.
+// tip, so that they stand against the sky. Over and back it goes softly, all by itself: the race never gives its eye back.
 
 interface Lent { tick: number; k: number; eye: Eye | null; over: number }
 const lent = new WeakMap<Rally, Lent>()
@@ -54,18 +54,20 @@ function behind(s: State, his: Eye): number {
   return most
 }
 
-export function eye(r: Rally, s: State, w: World, his: Eye): Eye | null {
+export function eye(r: Rally, s: State, w: World, his: Eye): Eye {
   let l = lent.get(r)
-  if (!l || s.tick < l.tick) lent.set(r, (l = { tick: s.tick, k: 0, eye: null, over: 0 }))
+  const fresh = !l || s.tick < l.tick
+  if (!l || fresh) lent.set(r, (l = { tick: s.tick, k: 0, eye: null, over: 0 }))
   const dt = Math.min(0.2, (s.tick - l.tick) / 60)
   l.tick = s.tick
   const now = wants(r, s, w)
   if (now) l.eye = now.eye
-  l.k = clamp(l.k + (now ? now.rate : -2.2) * dt)
+  // The first picture of all, after a reload too, has nothing to come from.
+  l.k = fresh ? Number(!!now) : clamp(l.k + (now ? now.rate : -2.2) * dt)
   // Somebody close behind him would fill the picture: it looks over his head.
   l.over += (behind(s, his) - l.over) * (1 - Math.exp(-dt * 4))
   const a: Eye = l.over < 0.01 ? his : { ...his, at: add(his.at, [0, 1, 0], l.over * 2.7), aim: add(his.aim, [0, 1, 0], l.over * 0.35) }
-  if (!l.eye || l.k <= 0) return l.over < 0.01 ? null : a
+  if (!l.eye || l.k <= 0) return a
   const k = ease(l.k), b = l.eye
   return { at: mix3(a.at, b.at, k), aim: mix3(a.aim, b.aim, k), up: unit(add(mul(a.up, 1 - k), b.up, k)), wide: a.wide + (b.wide - a.wide) * k }
 }

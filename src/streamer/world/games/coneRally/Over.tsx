@@ -36,9 +36,11 @@ export const Over: NonNullable<Game<Rally>['Over']> = ({ r, s, press }) => {
   </div>
 }
 
+/** So much of its own height it is over the picture, in percent. */
+const OUT = 62
 /** A cone comes down before the picture, and goes up again. */
 function Wipe({ at, away }: { at: number; away: number }) {
-  const y = away > 0 ? -190 * Math.min(1, away) ** 2 : 190 * Math.min(1, at) ** 0.7 - 190
+  const y = away > 0 ? -OUT * Math.min(1, away) ** 2 : OUT * Math.min(1, at) ** 0.7 - OUT
   return <div className="rally-wipe" style={{ transform: `translateY(${y}%)` }}><Cone /></div>
 }
 function Cone({ text }: { text?: string }) {

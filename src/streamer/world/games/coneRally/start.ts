@@ -21,6 +21,8 @@ export const GO = DOWN[2]
 /** Thrown off like this it lies in front of the first row. */
 const OFF = 3.4
 
+/** Where it stands with the rod, metres right of the middle. */
+export const ROD_OFF = -1.5
 /** Where the beam is. It is as high as the gate of the place, if there is one. */
 function beam(w: World, t: Track, off: number): V3 {
   const at = pointAt(t, 0, off), on = w.solid.under(at[0], at[1] + 13, at[2])
@@ -66,6 +68,8 @@ export function stepStart(r: Rally, s: State, w: World, raw: Input): void {
 // ---- what one sees of it
 
 const walks = (r: Rally): { off: number; push: number; turn: number } => {
+  // At the end it has the fishing rod, over the middle.
+  if (r.done) return { off: ROD_OFF, push: 0, turn: 0 }
   // Behind each cone it stands, bows, and waddles on.
   for (const i of [0, 1, 2]) {
     const at = DOWN[i] - FALLS[i]

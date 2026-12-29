@@ -5,11 +5,12 @@ import { INK, write } from '../../signs'
 import { newCar } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import type { Eye, Sink, State, V3, World } from '../../types'
-import { throwCone } from './cones'
+import { BEAM_HIGH, throwCone } from './cones'
 import { pointAt, whereOn, yawAt } from './course'
 import { trackFor, type Track } from './cups'
 import { headOf } from './draw'
 import { fieldOf } from './field'
+import { ROD_OFF } from './start'
 import { away, drawSeven } from './seven'
 import type { Racer, Rally } from './state'
 
@@ -117,11 +118,12 @@ function plinth(s: Sink, f: Frame, high: number, text: string) {
   write(s, face, text, { high: high * 0.36, colour: INK, middle: true, fat: 0.8 })
 }
 
-export function drawEnd(sink: Sink, r: Rally, s: State, w: World) {
+/** `his`: only what is over him, for he is painted before everything that stands in front of him. */
+export function drawEnd(sink: Sink, r: Rally, s: State, w: World, his = false) {
   const e = since(r, s)
   if (e < END.cut) return
   const t = trackFor(w), ducks = fieldOf(s).ducks
-  for (const i of [0, 1, 2]) {
+  if (!his) for (const i of [0, 1, 2]) {
     const f = stand(t, i)
     plinth(sink, { ...f, o: [f.o[0], f.o[1] - STAND[i][2], f.o[2]] }, STAND[i][2], String(i + 1))
   }
@@ -131,19 +133,21 @@ export function drawEnd(sink: Sink, r: Rally, s: State, w: World) {
   const k = wins ? 2.75 : head ? 2.05 : 1.75
   const rest: V3 = wins ? (s.ride.kind === 'car' ? atIn(turned(s.ride.at, s.ride.yaw, s.ride.roll, s.ride.pitch), [-0.35, 1.55, 0]) : f.o) : head ? add(head.o, [0, -0.95, 0]) : f.o
   const u = ease((e - END.gold) / (END.sits - END.gold)), on = e >= END.sits
-  const tip = add(add(f.o, f.x, 1.2), [0, 8.4, 0])
+  const tip: V3 = add(add(f.o, f.x, 1.5), [0, 9.1, 0])
   const y = mix(tip[1] - 1.38 * k - 0.3, rest[1], u)
   const swing = Math.sin(e * 0.09) * 0.16 * (1 - u)
   const at: V3 = on ? rest : [mix(tip[0], rest[0], ease(u * 1.4)), y, mix(tip[2], rest[2], ease(u * 1.4))]
   const drop = on ? 0.09 * Math.exp(-(e - END.sits) / 9) * Math.cos((e - END.sits) * 0.6) : 0
-  const g = on && wins && s.ride.kind === 'car' ? turned(at, s.ride.yaw, 0.04, s.ride.pitch) : turned(at, Math.atan2(-f.x[2], f.x[0]), swing, swing * 0.6)
-  goldCone(sink, { ...g, y: [g.y[0] * (1 - drop), g.y[1] * (1 - drop), g.y[2] * (1 - drop)] }, k)
+  const g: Frame = on && wins && s.ride.kind === 'car' ? turned(at, s.ride.yaw, 0.04, s.ride.pitch) : turned(at, Math.atan2(-f.x[2], f.x[0]), swing, swing * 0.6)
+  const sits: Frame = { ...g, y: [g.y[0] * (1 - drop), g.y[1] * (1 - drop), g.y[2] * (1 - drop)] }
+  if (his) return wins && e > END.gold ? goldCone(sink, sits, k) : undefined
+  if (!wins || e <= END.gold) goldCone(sink, sits, k)
   if (!on) {
     const top = atIn(g, [0, 1.38 * k, 0])
     thread(sink, tip, top)
   }
-  const beam = pointAt(t, 0, 0)
-  rod(sink, [beam[0], tip[1] - 0.6, beam[2]], tip)
+  const [x, y0, z] = pointAt(t, 0, ROD_OFF)
+  rod(sink, add([x, y0 + BEAM_HIGH + 0.75, z], f.x, 0.5), tip)
   // The others get theirs one after the other, with their place on it.
   const seventh = r.order.indexOf('seven')
   drawSeven(sink, stand(t, seventh), 1.6)

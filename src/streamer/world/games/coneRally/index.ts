@@ -1,3 +1,4 @@
+import { hero } from '../../hero'
 import type { Game } from '../../types'
 import { LAPS } from './cups'
 import { drawEnd } from './end'
@@ -18,6 +19,10 @@ export const coneRally: Game<Rally> = {
     drawStart(sink, r, s, w)
     drawFoam(sink, r, s)
     drawEnd(sink, r, s, w)
+  },
+  hero(r, sink, s, w, shot) {
+    hero(sink, s, w, shot)
+    drawEnd(sink, r, s, w, true)
   },
   showing: () => [],
   holds: (r) => r.paused,
