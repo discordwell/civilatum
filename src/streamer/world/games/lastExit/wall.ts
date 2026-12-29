@@ -8,6 +8,7 @@ import { CLOUD } from '../../places/exit/storm'
 import { STUFF } from '../../types'
 import { setDown } from './goods'
 import type { Trip } from './state'
+import { awayOf } from './trip'
 
 /** Behind the front come so many metres of grey, then so many in which the squares fall, and then the wall: close by, and as it is on the road. */
 export const depth = (deep: number) => ({ grey: mix(7, 45, deep), drops: mix(8, 20, deep), wall: mix(27, 79, deep) })
@@ -27,7 +28,7 @@ export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V
     stormWall(s, turned([ahead + 22, -2, me[2]], Math.PI), { target: [me[0], me[1] + 3, me[2]], chase: 0.5 + 0.5 * Math.sin(tick / 60), time: tick / 60 })
     return asCloud(s, from)
   }
-  const from = s.n, z = faceAt(r, me), t = tick / 60
+  const from = s.n, z = faceAt(r, me) + awayOf(r, tick) * 74, t = tick / 60
   const pose: Pose = { ...mood(r, tick), time: t, chase: 0.5 + 0.5 * Math.sin(t * 0.9), target: [me[0], me[1] + 5, me[2]], wire, flash: flash(tick) }
   // It ducks to look under the canopy; at the canyon it stands up.
   const lift = r.phase === 'wait' ? -7 * ease((tick - r.since) / 60 - 0.4) : r.jump ? 9 : 0

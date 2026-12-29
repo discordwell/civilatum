@@ -75,7 +75,8 @@ export function lips(m: Mouth, s: State): NonNullable<State['gear']> {
 const r = (n: number) => 'r'.repeat(Math.max(1, Math.round(n)))
 const TUNE = ['dum', 'dum di', 'dum di dum', 'dada', 'dada dum'] as const
 
-function spell(m: Mouth, t: number): string {
+/** The word as it is written `t` ticks after he began with it: some grow. */
+export function spell(m: Mouth, t: number): string {
   switch (m.kind) {
     case 'motor': return `${m.gear ? '' : 'b'}${r(2 + Math.min(6, t / 8) * (0.4 + m.loud * 0.8))}${m.loud > 0.86 ? 'RR' : 'm'}`
     case 'brm': return 'brm.'
@@ -120,7 +121,7 @@ function spell(m: Mouth, t: number): string {
 export function mumble(m: Mouth, s: State, fast: number, drive: number, runs: boolean): void {
   const { tick } = s
   if (!busy(m, tick)) {
-    const back = drive < 0 && fast < -0.02
+    const back = fast < -0.02 && (drive < 0 || s.bugs.includes('reverseOnly'))
     if (!runs) quiet(m, s)
     else if (m.air <= 0) {
       utter(m, s, 'air', 0.4)

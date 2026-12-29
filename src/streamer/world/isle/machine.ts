@@ -3,14 +3,15 @@ import { at, block, gold, ink, line, metal, puff, red, sides, white } from '../.
 import { write } from '../signs'
 import { newWheel } from '../ride/state'
 import { say } from '../ride/moments'
-import { leaning, toQuat } from '../ride/turns'
+import { spin } from '../../roll/cheese'
+import { drawWheel } from '../hero/wheel'
 import type { Actor, Eye, Frame, RGB, Site, State, V3, World } from '../types'
 import { STUFF } from '../types'
 import { HIGH, paintOf, screenOf, WIDE } from './screens'
 
 // The arcade machine: a deleted game that still runs. Two rails lead into a slot at its foot, INSERT COIN, and the cheese is
 // the coin. It rattles down inside, he is left standing on the buttons, the picture goes past his shoulder into the glass, and
-// the moment `machine` is said, `what` the game. The stream's window opens it. Back again: clonk, the cheese falls out below.
+// the moment `machine` is said, `what` the game, and Arcade.tsx plays it over all of the picture. Back again: clonk, the cheese falls out below.
 //
 //   machine(site, 'trailWest', x, z, yaw)      yaw: the way its screen looks
 
@@ -24,16 +25,39 @@ const COATS: Record<Deleted, Coat> = {
   lastExit: { side: hex(0x0a7f8f), trim: hex(0xffbd17), name: 'Last Exit' },
 }
 /** `in`: the cheese goes in, he climbs up; `plays`: said, and waiting for the window to come back; `out`. */
-interface MachineMe { does: 'waits' | 'in' | 'plays' | 'out'; since: number; coins: number; near: number; shake: number }
+export interface MachineMe {
+  does: 'waits' | 'in' | 'plays' | 'out'
+  since: number
+  coins: number
+  near: number
+  shake: number
+  /** Where the cheese was when it found the slot. */
+  from: V3
+  /** How often its game was won in there: the next one is another round, and its lamp stays on. */
+  wins: number
+  /** Somebody plays in it (Arcade.tsx); and the game's picture lies over all of the island. */
+  open: boolean
+  covers: boolean
+}
+const idOf = (game: Deleted): string => `machine-${game}`
+const GAMES: readonly Deleted[] = ['trailWest', 'carGame', 'coneRally', 'flipLot', 'lastExit']
+/** The machine he is in, if he is in one. */
+export function played(s: State): { game: Deleted; me: MachineMe } | null {
+  for (const game of GAMES) {
+    const me = s.cast[idOf(game)] as MachineMe | undefined
+    if (me?.does === 'plays' && s.held === idOf(game)) return { game, me }
+  }
+  return null
+}
 
 /** On the ledge before the screen, where he stands; the slot's mouth; and where the cheese comes out, along the way it looks. */
 const LEDGE = 2.62, STAND = 1.5, MOUTH = 1.35, OUT = 4.6
-const T = { in: 1.5, zoom: 0.7, rests: 0.7, out: 0.9 }
+const T = { in: 1.5, zoom: 0.7, rests: 1.1, out: 0.9 }
 
 export function machine(site: Site, game: Deleted, x: number, z: number, yaw: number): void {
   const y = site.land(x, z) || 0
   const base = turned([x, y, z], yaw)
-  const id = `machine-${game}`
+  const id = idOf(game)
   site.draw((s) => shape(s, base), { solid: 'only', floor: 'metal' })
   const local = (p: V3): V3 => {
     const d: V3 = [p[0] - x, p[1] - y, p[2] - z]
@@ -41,7 +65,7 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
   }
   const actor: Actor<MachineMe> & { machine: { game: Deleted; base: Frame } } = {
     id, at: [x, y, z], wakes: 90, seen: 240, machine: { game, base },
-    begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0 }),
+    begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0, from: [0, 0, 0], wins: 0, open: false, covers: false }),
     step(me, s) {
       const r = s.ride
       if (r.kind !== 'wheel') return
@@ -64,11 +88,12 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
         me.does = 'in'
         me.since = s.tick
         s.held = id
+        me.from = r.at
         say(s, 'coin-in', 3, r.at, 1, game)
-        return hold(s, 0)
+        return hold(me, s, 0)
       }
       if (me.does === 'in') {
-        hold(s, t)
+        hold(me, s, t)
         if (t > 0.35 && t < 1.1 && s.tick % 9 === 0) me.shake = 1
         if (t < T.in + T.zoom) return
         say(s, 'machine', 5, at3([0.5, 3.8, 0]), 1, game)
@@ -78,17 +103,17 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
         return
       }
       if (me.does === 'plays') {
-        hold(s, T.in + T.zoom)
-        if (t < T.rests) return
+        hold(me, s, 9)
+        if (t < T.rests || me.open) return
         me.does = 'out'
         me.since = s.tick
         me.shake = 1.4
         return say(s, 'coin-out', 3, at3([1.4, 0.6, 0]), 1, game)
       }
       // Clonk. It rolls out below, he hops down onto it.
-      hold(s, 0, t / T.out)
+      hold(me, s, 9, Math.max(0.001, t / T.out))
       if (t < T.out) return
-      s.fall = null
+      s.foot = s.act = null
       s.held = null
       me.does = 'waits'
       me.since = s.tick
@@ -101,44 +126,41 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
       const k = me.shake * Math.sin(st.tick * 1.9)
       const f = me.shake > 0.02 ? within(base, turned([0, me.shake * 0.05, 0], k * 0.012, 0, k * 0.02)) : base
       cabinet(s, f, COATS[game], game, st.tick / 60 + x, far, me)
+      if (me.does !== 'waits') drawCheese(me, s, st)
     },
   }
   site.actor(actor)
 
   const at3 = (p: V3): V3 => atIn(base, p)
-  /** He on the buttons and the cheese inside: a fall that somebody else moves. `down` 0 to 1: on his way back to it. */
-  function hold(s: State, t: number, down = 0): void {
-    const r = s.ride
-    if (r.kind !== 'wheel') return
-    const was = s.fall
-    const from = was?.from ?? { at: r.at, yaw: r.yaw }
+  /** He hops up onto the buttons and stands there with his back to us; `down` 0 to 1: on his way back to the cheese. */
+  function hold(me: MachineMe, s: State, t: number, down = 0): void {
     const u = Math.min(1, t / 0.42)
-    const start = add(from.at, [0, 1, 0], 2.6)
-    const stand = at3([STAND, LEDGE + 0.72, -0.86])
-    let him: V3 = [start[0] + (stand[0] - start[0]) * u, start[1] + (stand[1] - start[1]) * u + 0.8 * 4 * u * (1 - u), start[2] + (stand[2] - start[2]) * u]
-    let thing = at3([MOUTH + 0.9 - Math.min(1, t / 0.3) * 1.9, 1, 0])
-    let facing = yaw + Math.PI
+    const from = add(me.from, [0, 1, 0], 1.7)
+    const stand = at3([STAND, LEDGE + 0.06, -0.5])
+    const way = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + 0.9 * 4 * k * (1 - k), a[2] + (b[2] - a[2]) * k]
+    let [him, facing] = [way(from, stand, u), yaw + Math.PI]
     if (down > 0) {
-      thing = at3([0.4 + (OUT - 0.4) * Math.min(1, down * 1.2), 1, 0])
       const d = Math.max(0, (down - 0.45) / 0.55)
-      const on = add(thing, [0, 1, 0], 1.6)
-      him = [stand[0] + (on[0] - stand[0]) * d, stand[1] + (on[1] - stand[1]) * d + 0.9 * 4 * d * (1 - d), stand[2] + (on[2] - stand[2]) * d]
+      him = way(stand, add(cheeseAt(me, 0, down), [0, 1, 0], 0.95), d)
       facing = yaw + Math.PI * (1 - d)
     }
-    const spin = down > 0 ? down * 3 : t * 6
-    s.fall = {
-      kind: 'bonk', tick: s.tick - 60, still: s.tick - 30, up: s.tick - 1, heave: 1e9, on: 1e9, wet: false, from,
-      him: { at: him, q: toQuat(leaning(facing, 0)), v: [0, 0, 0], w: [0, 0, 0] },
-      thing: { at: thing, q: toQuat({ ...leaning(yaw, 0), ...rolled(yaw, spin) }), v: [0, 0, 0], w: [0, 0, 0] },
-      alone: { yaw, lean: 0.01, turn: spin, v: 0, coin: 1e9 },
-    }
-    r.at = add(him, [0, 1, 0], -0.6)
+    s.foot = turned(him, facing)
+    if (u >= 1 && !down && s.act?.kind !== 'buttons') s.act = { kind: 'buttons', tick: s.tick }
+    if (down && s.act?.kind === 'buttons') s.act = null
+    // Whatever goes by where he is finds him there: his hats, whoever sits on them.
+    s.ride.at = add(him, [0, 1, 0], -1.8)
   }
-}
-const rolled = (yaw: number, a: number): Pick<Frame, 'x' | 'y' | 'z'> => {
-  const f = leaning(yaw, 0)
-  const [c, s] = [Math.cos(a), Math.sin(a)]
-  return { x: add(mul(f.x, c), f.y, -s), y: add(mul(f.y, c), f.x, s), z: f.z }
+  /** The cheese rolls into the slot, and out again below. */
+  function cheeseAt(_me: MachineMe, t: number, down: number): V3 {
+    return down > 0 ? at3([0.4 + (OUT - 0.4) * Math.min(1, down * 1.2), 1, 0]) : at3([MOUTH + 0.9 - Math.min(1, t / 0.3) * 1.9, 1, 0])
+  }
+  function drawCheese(me: MachineMe, sink: Sink, s: State): void {
+    const t = (s.tick - me.since) / 60
+    if (me.does === 'plays' || (me.does === 'in' && t > 0.5)) return
+    const down = me.does === 'out' ? Math.min(1, t / T.out) : 0
+    const r = s.ride
+    if (r.kind === 'wheel') drawWheel(sink, s, within(turned(cheeseAt(me, t, down), yaw + (down ? 0 : Math.PI)), spin(down ? down * 3 : t * 6)), r.radius)
+  }
 }
 
 /** While he stands on the buttons: over his shoulder, and then into the glass. */
@@ -222,13 +244,13 @@ function cabinet(s: Sink, f: Frame, { side, trim, name }: Coat, game: Deleted, t
   else s.quad(atIn(lean, [-1.36, -0.85, 0]), atIn(lean, [1.36, -0.85, 0]), atIn(lean, [1.36, 0.85, 0]), atIn(lean, [-1.36, 0.85, 0]), lean.z, trim, STUFF.glow)
   // The board over it is lit from behind.
   const board = at(f, [1.2, 5.24, 0], Math.PI / 2)
-  s.quad(atIn(board, [-1.5, -0.34, 0]), atIn(board, [1.5, -0.34, 0]), atIn(board, [1.5, 0.34, 0]), atIn(board, [-1.5, 0.34, 0]), board.z, me.coins ? hex(0xfff0a8) : white, STUFF.glow)
+  s.quad(atIn(board, [-1.5, -0.34, 0]), atIn(board, [1.5, -0.34, 0]), atIn(board, [1.5, 0.34, 0]), atIn(board, [-1.5, 0.34, 0]), board.z, me.wins ? hex(0xfff0a8) : white, STUFF.glow)
   if (far < 110) {
     write(s, board, name, { high: 0.46, wide: 2.8, lines: 1, colour: dark, fat: 0.62 })
     write(s, at(f, [1.35, 2.62, 0], Math.PI / 2, 0), 'INSERT COIN', { high: 0.17, colour: white, fat: 0.7 })
   }
   // A lamp on its head: it stays on when its game was played to the end.
-  puff(s, at(f, [0.3, 5.66, 0]), [0.24, 0.26, 0.24], me.coins ? hex(0x6bff8c) : hex(0x9aa3b8), 10, me.coins ? STUFF.glow : 1)
+  puff(s, at(f, [0.3, 5.66, 0]), [0.24, 0.26, 0.24], me.wins ? hex(0x6bff8c) : hex(0x9aa3b8), 10, me.wins ? STUFF.glow : 1)
   for (const k of sides) {
     const [a, b] = rail(k)
     line(s, f, a, b, 0.07, gold, 7)

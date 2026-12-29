@@ -88,6 +88,8 @@ export interface Game<S extends PlayState> {
   begin(): S
   /** A key went down while the game has them (not one held down). */
   onKey?(key: string, s: S, e: KeyboardEvent): void
+  /** Esc leaves something inside the game just now, and not the game. */
+  keepsEsc?(s: S): boolean
   /** Before a frame's ticks. */
   frame?(s: S): void
   /** One tick, by the held keys or by the bot. True when the player's hands did something in the game. */
@@ -156,7 +158,7 @@ export function usePlaytest<S extends PlayState>(
       if (e.repeat) return
       held.add(k)
       if (k === 'b') run.current.reported = true
-      if (k === 'Escape') quit(s)
+      if (k === 'Escape' && !g.keepsEsc?.(s)) quit(s)
       g.onKey?.(k, s, e)
     }
     const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))

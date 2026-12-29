@@ -15,7 +15,7 @@ import { lead, sink, verdict } from './lead'
 import { letters, shoot, stepLetters } from './letters'
 import { flying, getOut, heading, pushes } from './out'
 import { EVENING, targetOf, type Evening } from './state'
-import { aim, byCannon, follow, setUp, TOP } from './toys'
+import { byCannon, follow, setUp, TOP } from './toys'
 import { onward, started, watch } from './watch'
 import { WISHES } from './wish'
 
@@ -33,7 +33,7 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   const r: Evening = {
     level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
     press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, letters: letters(), near: 0, out: 0, look: 0,
-    turn: null, shot: 0, sat: 0, hangs: { x: 0, z: 0, t: 0 }, sinks: [], used: { ...kept?.used }, floor: F,
+    turn: null, shot: 0, sat: 0, hangs: { x: 0, z: 0, t: 0 }, seat: null, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
   // Nobody has jumped here yet.
@@ -125,7 +125,6 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
     }
   }
   if (!s.fall && !s.held) arrows(c)
-  aim(r, s)
   follow(r, s, w, key)
   byCannon(r, s)
   round(r, s, c)

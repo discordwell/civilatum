@@ -1,4 +1,5 @@
 import { TAU } from '../../../roll/math'
+import { cannon } from '../../places/flips/cannon'
 import { canvas } from '../../places/flips/canvas'
 import { edge, F } from '../../places/flips/plan'
 import { best } from '../../places/flips/scenery'
@@ -59,14 +60,18 @@ export function watch(r: Evening, s: State, w: World, key: Input): void {
     g.high = Math.max(g.high, at[1] - F - 1.4)
     if (!g.words.length && c.air > 90) did('up')
   }
+  if (!s.fall && s.act?.kind === 'bucket') s.act = null
   if (s.fall) {
-    if (fall) {
+    // Two ears look out of the cannon.
+    if (fall && s.held === cannon.id) s.act = s.act?.kind === 'ears' ? s.act : { kind: 'ears', tick: s.tick }
+    else if (fall) {
       arms(w, s, fall, key)
       if (g) alone(r, s, g, fall)
       backOver(s, fall)
       if (g && backIn(s, fall, c)) go.did(g, 'car', s.tick)
     } else if (s.tick < s.fall.up || s.fall.still === s.tick) {
-      s.act = null
+      // In the bucket he sits as one sits in a bucket.
+      if (s.act?.kind !== 'bucket' && r.phase !== 'won') s.act = s.moments.some((m) => m.tick === s.tick && m.kind === 'bucket') ? { kind: 'bucket', tick: s.tick } : null
       // The first time one has to see them.
       waits(w, s, s.fall, key, r.was.key, !r.total && !r.round)
     }

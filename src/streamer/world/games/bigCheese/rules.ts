@@ -87,6 +87,7 @@ export const FLAG = { x: 0, z: 31 } as const
 const near = (s: State, p: { x: number; z: number }): boolean => s.ride.at[1] > 38 && s.ride.at[1] < 60 && Math.hypot(s.ride.at[0] - p.x, s.ride.at[2] - p.z) < 3
 
 export function key(r: Rules, k: string, s: State, w: World): void {
+  if (s.inside) return
   if (r.open) opening.key(r.open, k, s)
   if (k === 'p' || k === 'P') return r.pause ? resume(r, s) : pause(r)
   if (!r.pause) return
