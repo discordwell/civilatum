@@ -82,7 +82,8 @@ export function straightens(s: State, r: Wheel, k: number, yaw: number, aside: n
   if (Math.abs(off) > 1.1) return
   // Between two acts he has a breath: there the road has him as every other road does.
   const helps = k < 0 ? 3.2 : Math.min(4, me.falls[k] ?? 0)
-  if (ago < 100) r.yaw += (off * 1.6) / 60
+  // On something narrow at once: there a key is a step to the side, and no more.
+  if (ago < 100) r.yaw += (off * (ACTS[k]?.both ? 4 : 1.6)) / 60
   if (helps) r.yaw += ((off + Math.max(-0.5, Math.min(0.5, (aside / (ACTS[k]?.half ?? 4)) * 0.6))) * 0.9 * helps) / 60
 }
 

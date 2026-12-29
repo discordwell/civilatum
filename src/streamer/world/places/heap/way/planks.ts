@@ -14,7 +14,7 @@ const LONG = 9.4, HALF = 1.9, THICK = 0.13
 const FROM = MOUTH.to
 export interface Tip { roll: number; rollV: number; nose: number; on: number }
 type Me = { p: Tip[] }
-export const T = { tips: 0.17, most: 0.44, still: 0.22, stiff: 30, damp: 5.2, back: 20, loose: 2.4, nose: 0.045, push: 1.15 }
+export const T = { tips: 0.2, most: 0.44, still: 0.22, stiff: 30, damp: 5.2, back: 20, loose: 2.4, nose: 0.045, push: 1.6 }
 
 /** Where each lies when nobody is on it. */
 const PLANKS: readonly Frame[] = [0, 1, 2].map((i) => {
