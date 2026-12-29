@@ -34,7 +34,7 @@ const games = (g: Graph) => ({ ctx: g.ctx, dest: g.games })
 
 export const JOBS: readonly Job[] = [
   { name: "Gacha's jackpot", group: 'desk', sec: 3.6, draw: (g) => gacha.landing(games(g), 0.05, 'jackpot', 0) },
-  { name: 'The climb of Big Cheese', group: 'desk', sec: 110, draw: (g) => void climb(games(g), 0.05, { seed: 9 }) },
+  { name: 'The climb of Big Cheese', group: 'desk', sec: 72, draw: (g) => void climb(games(g), 0.05, { seed: 9 }) },
   { name: 'A match of Deadwatch won', group: 'desk', sec: 17, draw: (g) => { for (const n of win()) n.play(leveled(games(g), DEADWATCH_LEVEL), 0.05 + n.at) } },
   ...TOUR.map((c): Job => ({ name: c.title, group: 'tour', sec: c.sec + REST, draw: (g) => scene(games(g), c.ride, (t, s) => (t < c.sec ? c.script(t, s) : null), c.look).voices })),
   ...FLOOR_IDS.map((f): Job => ({ name: f, group: 'thunk', sec: 1, draw: (g) => void mixer(games(g)).play(thunkOn(f, 0), 0.05, { kind: 'ground' }) })),

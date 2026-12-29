@@ -62,7 +62,7 @@ export function paint(canvas: HTMLCanvasElement, s: State, way: number, h: Heard
   c.fillStyle = '#3a2e4d'
   c.fillRect(0, 0, w, high)
 
-  // The hills are what one heard: where the top of a jackpot would be there is a dotted line.
+  // The hills are what one heard.
   const up = (db: number) => ground - Math.max(0, (db + 62) / 48) * (ground - 26)
   c.beginPath()
   c.moveTo(0, ground)
@@ -76,14 +76,6 @@ export function paint(canvas: HTMLCanvasElement, s: State, way: number, h: Heard
   c.closePath()
   c.fillStyle = '#5d4a78'
   c.fill()
-  c.setLineDash([2, 8])
-  c.strokeStyle = '#a48fbd'
-  line(c, 0, up(-17), w, up(-17), 2)
-  c.setLineDash([])
-  c.fillStyle = '#c9b8d8'
-  c.font = '600 12px system-ui, sans-serif'
-  c.textAlign = 'right'
-  c.fillText('as loud as a jackpot', w - 18, up(-17) - 7)
 
   // The floor.
   const { ride } = s

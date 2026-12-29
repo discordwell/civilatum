@@ -37,8 +37,8 @@ const CREATURES = [
 
 export const TOUR: readonly Chapter[] = [
   {
-    id: 'floors', title: 'What he rolls on', ask: 'Can you tell with closed eyes what is under the wheel?', sec: FLOOR_IDS.length * 1.8, ride: 'wheel', look: { band: 'none' },
-    script: (t) => ({ v: 8, lean: 0, floor: FLOOR_IDS[Math.min(FLOOR_IDS.length - 1, Math.floor(t / 1.8))], tells: FLOOR_IDS[Math.min(FLOOR_IDS.length - 1, Math.floor(t / 1.8))] }),
+    id: 'floors', title: 'What he rolls on', ask: 'Can you tell with closed eyes what is under the wheel?', sec: FLOOR_IDS.length * 1.5, ride: 'wheel', look: { band: 'none' },
+    script: (t) => ({ v: 8, lean: 0, floor: FLOOR_IDS[Math.min(FLOOR_IDS.length - 1, Math.floor(t / 1.5))], tells: FLOOR_IDS[Math.min(FLOOR_IDS.length - 1, Math.floor(t / 1.5))] }),
   },
   {
     id: 'over', title: 'Nearly over, and over', ask: 'Do you want to press a key before he falls? Is the save worth it?', sec: 19, ride: 'wheel', look: { band: 'organ' },
@@ -60,10 +60,10 @@ export const TOUR: readonly Chapter[] = [
     },
   },
   {
-    id: 'places', title: 'Each place joins in', ask: 'Do you hear where on the island you are?', sec: GUESTS.length * 6.3 + 10, ride: 'wheel',
+    id: 'places', title: 'Each place joins in', ask: 'Do you hear where on the island you are?', sec: GUESTS.length * 5.4 + 9, ride: 'wheel',
     script(t) {
-      const i = Math.floor(t / 6.3)
-      const under = t > GUESTS.length * 6.3 + 5
+      const i = Math.floor(t / 5.4)
+      const under = t > GUESTS.length * 5.4 + 5
       if (under) return { v: 7, lean: 0, floor: 'plate', near: { id: 'under', far: 0 }, tells: 'under the map: no music' }
       if (i >= GUESTS.length) return { v: 7, lean: 0, floor: 'paper', near: { id: 'heap', far: 4 }, tells: 'high up on the Heap: all of them' }
       return { v: 8, lean: 0, floor: (['plate', 'grass', 'road', 'sand', 'metal', 'road'] as const)[i], near: { id: GUESTS[i], far: 0 }, tells: NAMES[GUESTS[i]] }
@@ -115,30 +115,30 @@ export const TOUR: readonly Chapter[] = [
     },
   },
   {
-    id: 'things', title: 'Things one runs into', ask: 'Each three times: a nudge, a bump, at full speed. Which of them sounds like another one?', sec: THING_IDS.length * 1.05 + 4, ride: 'wheel', look: { band: 'none' },
+    id: 'things', title: 'Things one runs into', ask: 'Each three times: a nudge, a bump, at full speed. Which of them sounds like another one?', sec: THING_IDS.length * 0.85 + 3, ride: 'wheel', look: { band: 'none' },
     script(t) {
-      const { i } = turnOf(t, 1.05)
-      if (i >= THING_IDS.length) return { v: 3, lean: 0, floor: 'cloth', say: t < THING_IDS.length * 1.05 + 1.4 && turnOf(t, 0.035).begins ? [['knock', 0.5 + 0.5 * Math.abs(Math.sin(t * 91)), 'box']] : [], tells: 'and a wall of forty boxes' }
-      const u = t - i * 1.05
-      return { v: 3, lean: 0, floor: 'cloth', say: at(u, 0.02) ? [['bump', 0.15, THING_IDS[i]]] : at(u, 0.27) ? [['bump', 0.5, THING_IDS[i]]] : at(u, 0.52) ? [['bump', 1, THING_IDS[i]]] : [], tells: THING_IDS[i] }
+      const { i } = turnOf(t, 0.85)
+      if (i >= THING_IDS.length) return { v: 3, lean: 0, floor: 'cloth', say: t < THING_IDS.length * 0.85 + 1.4 && turnOf(t, 0.035).begins ? [['knock', 0.5 + 0.5 * Math.abs(Math.sin(t * 91)), 'box']] : [], tells: 'and a wall of forty boxes' }
+      const u = t - i * 0.85
+      return { v: 3, lean: 0, floor: 'cloth', say: at(u, 0.02) ? [['bump', 0.15, THING_IDS[i]]] : at(u, 0.22) ? [['bump', 0.5, THING_IDS[i]]] : at(u, 0.42) ? [['bump', 1, THING_IDS[i]]] : [], tells: THING_IDS[i] }
     },
   },
   {
-    id: 'voices', title: 'Who lives there', ask: 'Who would you like to meet?', sec: CREATURES.length * 1.55 + 3, ride: 'wheel', look: { band: 'none' },
+    id: 'voices', title: 'Who lives there', ask: 'Who would you like to meet?', sec: CREATURES.length * 1.45 + 3, ride: 'wheel', look: { band: 'none' },
     script(t) {
-      const { i, begins } = turnOf(t, 1.55)
+      const { i, begins } = turnOf(t, 1.45)
       const who = CREATURES[Math.min(i, CREATURES.length - 1)]
       return { v: 0, lean: 0, floor: 'grass', say: begins && i < CREATURES.length ? [['sound', 1, who[0], 3]] : [], tells: who[1] }
     },
   },
   {
-    id: 'once', title: 'Heard once, and remembered', ask: 'The little ones: the arrow, the button, the basket, the hats.', sec: SPECIAL_IDS.length * 0.95 + 1, ride: 'wheel', look: { band: 'none' },
+    id: 'once', title: 'Heard once, and remembered', ask: 'The little ones: the arrow, the button, the basket, the hats.', sec: SPECIAL_IDS.length * 0.85 + 1, ride: 'wheel', look: { band: 'none' },
     script(t, s) {
-      const { i, begins } = turnOf(t, 0.95)
+      const { i, begins } = turnOf(t, 0.85)
       if (i >= SPECIAL_IDS.length) return { v: 0, lean: 0, floor: 'grass', tells: '' }
       if (SPECIAL_IDS[i] === 'plop') {
         // Three hats, one on the other.
-        const u = t - i * 0.95
+        const u = t - i * 0.85
         if ([0, 0.25, 0.5].some((x) => at(u, x + 0.01))) return { v: 0, lean: 0, floor: 'grass', say: [['hat', 1, (s.hats = [...s.hats, 'cone']).at(-1), 1]], tells: 'three hats' }
         return { v: 0, lean: 0, floor: 'grass', tells: 'three hats' }
       }

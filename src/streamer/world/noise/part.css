@@ -38,10 +38,10 @@
 .wn-head p { color: var(--soft) }
 .wn-head .wn-quiet { margin-left: auto }
 
-.wn > .wn-stage { position: relative; max-width: none; padding: 0; height: clamp(230px, 34vh, 340px) }
+.wn > .wn-stage { position: sticky; top: 0; z-index: 1; max-width: none; padding: 0; height: clamp(230px, 34vh, 340px) }
 .wn-stage canvas { display: block; width: 100%; height: 100% }
 .wn-now { position: absolute; top: 18px; right: max(28px, calc(50vw - 612px)); width: min(46%, 560px); text-align: right; text-shadow: 0 2px 0 var(--ink), 0 0 14px #3a2e4d }
-.wn-now h2 { margin-top: 26px; font-size: 32px; font-weight: 850; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance }
+.wn-now h2 { font-size: 32px; font-weight: 850; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance }
 .wn-now p { margin-top: 8px; font-size: 19px; line-height: 1.3; color: #f3e2ff; text-wrap: balance }
 
 .wn-tour { display: flex; align-items: center; gap: 16px; padding-block: 18px 0 }

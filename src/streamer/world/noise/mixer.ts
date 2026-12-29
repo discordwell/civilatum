@@ -59,16 +59,17 @@ export function bufferOf(w: Wave, rate = RATE): AudioBuffer {
   return b
 }
 
-/** The open air: a few late answers from far off, and no walls. */
-let air: AudioBuffer | null = null
-function openAir(): AudioBuffer {
+/** The open air: a few late answers from far off, and no walls. A room has to be as fine as the loudspeakers it is heard from. */
+const airs = new Map<number, AudioBuffer>()
+function openAir(rate: number): AudioBuffer {
+  let air = airs.get(rate)
   if (air) return air
   const dice = rng(77)
-  air = new AudioBuffer({ length: Math.round(1.1 * RATE), sampleRate: RATE, numberOfChannels: 2 })
+  airs.set(rate, (air = new AudioBuffer({ length: Math.round(1.1 * rate), sampleRate: rate, numberOfChannels: 2 })))
   for (const side of [0, 1]) {
-    const w = pass(hiss(1.1, dice), 'low', (t) => 4200 * Math.exp(-t * 2.4) + 300)
+    const w = pass(hiss(air.length / RATE, dice), 'low', (t) => 4200 * Math.exp(-t * 2.4) + 300).slice(0, air.length)
     for (let i = 0; i < w.length; i++) {
-      const t = i / RATE
+      const t = i / rate
       w[i] *= t < 0.012 ? 0 : 0.16 * Math.exp(-t * 6.2)
     }
     air.copyToChannel(w, side)
@@ -89,7 +90,7 @@ export function mixer({ ctx, dest }: Out) {
   const buses = { ground: gain(1, all), knock: gain(1, all), mouth: gain(1, all), band: gain(1, all) }
   const room = ctx.createConvolver()
   room.normalize = false
-  room.buffer = openAir()
+  room.buffer = openAir(ctx.sampleRate)
   room.connect(all)
   let voices: Sounding[] = []
   /** The most there ever were at once, for whoever checks it. */

@@ -286,6 +286,8 @@ function lumps(k: Strip, each: number): (metre: number) => number {
   }
 }
 
+/** All of them against the thunk and the band. */
+const UNDER = 3.5
 const strips = new Map<Floor, { w: Wave; gain: number }>()
 /** The strip of a floor and how loud to play it, worked out when it is first rolled on. */
 export function stripOf(floor: Floor): { w: Wave; gain: number } {
@@ -318,7 +320,7 @@ export function stripOf(floor: Floor): { w: Wave; gain: number } {
   // Pushes all go one way; a loudspeaker cannot stay there.
   const mean = w.reduce((a, b) => a + b, 0) / w.length
   for (let i = 0; i < w.length; i++) w[i] -= mean
-  done = { w, gain: 10 ** ((f.loud - loudness(heard(f, w, 1.2))) / 20) }
+  done = { w, gain: 10 ** ((f.loud + UNDER - loudness(heard(f, w, 1.2))) / 20) }
   strips.set(floor, done)
   return done
 }
