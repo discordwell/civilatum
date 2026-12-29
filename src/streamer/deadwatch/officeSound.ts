@@ -25,8 +25,8 @@ function rattle(o: Out, t: number, sec: number, every: number, peak: number, bp:
 
 /** The front desk's bell: struck once, and it takes its time. */
 function ding(o: Out, t: number): void {
-  bell(o, { t, f: 1318, ratio: 2.41, index: 0.7, d: 1.7, peak: 0.34, send: 0.35 })
-  bell(o, { t, f: 2637, ratio: 1.5, index: 0.3, d: 0.7, peak: 0.12, send: 0.35 })
+  bell(o, { t, f: 1318, ratio: 2.41, index: 0.7, d: 1.7, peak: 0.2, send: 0.35 })
+  bell(o, { t, f: 2637, ratio: 1.5, index: 0.3, d: 0.7, peak: 0.07, send: 0.35 })
 }
 
 export interface OfficeSound {
@@ -61,7 +61,7 @@ export function createOfficeSound(from: From): OfficeSound {
       for (const e of events)
         switch (e.type) {
           case 'board':
-            rattle(o, t, FLIP_SEC * 0.96, 0.028, 0.16, 2300)
+            rattle(o, t, FLIP_SEC * 0.96, 0.028, 0.24, 2300)
             if (!e.ding) break
             ding(o, t + FLIP_SEC)
             // Thirty-nine tickets that say something else.
@@ -70,7 +70,7 @@ export function createOfficeSound(from: From): OfficeSound {
             break
           case 'filed': {
             const { pan, near } = from(s, e.at.x, e.at.z)
-            noise(o, { t: t + 0.02, d: 0.07, peak: 0.45, lp: 900, lpTo: 260, pan })
+            noise(o, { t: t + 0.02, d: 0.07, peak: 0.8, lp: 900, lpTo: 260, pan })
             // Tut.
             for (const at of [0.42, 0.62]) noise(o, { t: t + at, a: 0.001, d: 0.022, peak: 0.25 + 0.4 * near, bp: 3400, q: 3, pan })
             break
@@ -84,7 +84,7 @@ export function createOfficeSound(from: From): OfficeSound {
               // Hands without much on them.
               for (let i = 0; i < 46; i++) {
                 const u = dice()
-                noise(o, { t: t + 0.35 + 1.5 * u, d: 0.028, peak: 0.24 * Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.12)) ** 0.5, bp: 700 + 700 * dice(), q: 1.3, pan: 1.6 * (dice() - 0.5), send: 0.25 })
+                noise(o, { t: t + 0.35 + 1.5 * u, d: 0.028, peak: 0.42 * Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.12)) ** 0.5, bp: 700 + 700 * dice(), q: 1.3, pan: 1.6 * (dice() - 0.5), send: 0.25 })
               }
             }
             break

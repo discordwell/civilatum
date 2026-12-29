@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
 import { ASTRAY_MOST, DT, FIRST_OPENER, STILL, createDeadwatch, endMatch, newDay, step as stepMatch, takeUp } from './engine'
 import type { DeadwatchState, Opener } from './engine'
-import { opensOn } from './days'
+import { OFFICE_DAY, opensOn } from './days'
 import { cellOf, distances, NO_WAY } from './map'
 import { GROUNDS } from './places'
 import type { DeadwatchReport } from './report'
@@ -151,6 +151,13 @@ describe('somebody comes back to a match', () => {
     const s = inTrouble()
     newDay(s, s.opens)
     expect(s.ghouls).toEqual([])
+    expect(aliveFor(s)).toBeGreaterThan(8)
+  })
+  it('on the day the tram stops somewhere else: a match of its own there, and the streak goes on', () => {
+    const s = inTrouble()
+    s.streak = 2
+    newDay(s, opensOn(OFFICE_DAY))
+    expect(s).toMatchObject({ ground: 'office', round: opensOn(OFFICE_DAY).round, streak: 2, phase: 'intro', ghouls: [], player: { hp: 100 } })
     expect(aliveFor(s)).toBeGreaterThan(8)
   })
   it('from another window: they are thrown off him, and he has time to look round', () => {

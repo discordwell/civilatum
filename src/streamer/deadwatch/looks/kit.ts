@@ -129,7 +129,8 @@ export function builder(q: Quads, prints: readonly Print[] = []) {
     function sign(u: number, y: number, t: number, w: number, h: number, index: number) {
       slab(u, y, t - .013, w + .04, h + .04, .024, iron)
       const start = q.verts.length
-      const p = (a: number, b: number) => point(u + a * w / 2, y + b * h / 2, t)
+      // Clear of its board by more than the depth of a picture can tell apart across the hall.
+      const p = (a: number, b: number) => point(u + a * w / 2, y + b * h / 2, t + .008)
       const { x, y: down, w: wide, h: high } = sheet[index]
       q.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), v(nx, 0, nz), [0, 0, prints[index].glow ?? 0], 10)
       for (let i = 0; i < 6; i++) {
