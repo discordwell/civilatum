@@ -2,13 +2,14 @@ import { add, atIn, cross, dot, len, mul, sub, turned } from '../../deadwatch/en
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Car, Input, State, V3, World } from '../types'
 import type { Near } from './bodies'
-import { DT, move, type Knock } from './carbody'
+import { DT, move, type Knock, type Road } from './carbody'
 import { roadOf } from './car'
 import { CARS, frameOf } from './cars'
 import { LATER } from './fall'
 import { touching } from './ground'
 import { quatOf, spun } from './loose'
 import { say } from './moments'
+import { waterAt } from './water'
 
 // The car stops and he does not. He flies, bounces, slides, sits. The car comes bounding after him like a dog, scoops him up,
 // and on they go from where he came to lie: whoever flies far has got somewhere.
@@ -20,6 +21,10 @@ const HIM = {
   /** Out of the seat he goes up by this and so much of the crash, m/s. */
   up: 4.5, more: 0.3,
   bounce: 0.42, slides: 17,
+  /** On a slope he bounces up at most so fast, m/s, and it holds him so much better: he does not roll back down for ever. */
+  hill: { up: 5.5, holds: 1.7 },
+  /** Water throws him back as a stone, and brakes him so much, m/s²; so much of him is in it. */
+  wet: { bounce: 0.4, slides: 9, deep: 0.45 },
   /** Ticks he sits there, and the longest he flies. */
   sits: 26, most: 60 * 6,
 }
@@ -50,7 +55,7 @@ export function stepThrown(w: World, s: State, c: Car, _key: Required<Input>, ne
     fall.thing = { at: c.at, q: quatOf(frameOf(c)), v: [0, c.vy, 0], w: c.spin }
     return
   }
-  fetch(w, s, c)
+  fetch(w, s, c, roadOf(w, s, near))
   him.w = [0, 0, 0]
 }
 
@@ -61,20 +66,31 @@ function fly(w: World, s: State, near: readonly Near[]) {
   const flat = Math.hypot(v[0], v[2])
   if (flat > 1) v = add(v, [-v[2] / flat, 0, v[0] / flat], s.input.lean * HIM.steer * DT * clamp(flat / 6))
   let at = add(him.at, v, DT)
-  let on = false
+  let on = 0
   for (const t of touching(w, near, at, HIM.r)) {
     at = add(at, t.n, t.deep)
     const hard = -dot(v, t.n)
     if (hard <= 0) continue
-    v = add(v, t.n, hard * (1 + (hard > 1.6 ? HIM.bounce : 0)))
+    const hill = t.n[1] < 0.9 && t.n[1] > 0.4
+    const back = hard > 1.6 ? hard * HIM.bounce : 0
+    v = add(v, t.n, hard + (hill ? Math.min(back, HIM.hill.up) : back))
     if (hard > 2.2) say(s, 'oof', hard > 9 ? 3 : 1, at, clamp(hard / 18))
-    if (t.n[1] > 0.6) on = true
+    if (t.n[1] > 0.6) on = Math.max(on, HIM.slides * (hill ? HIM.hill.holds : 1))
     // He rolls the way he slides.
     const slip = sub(v, mul(t.n, dot(v, t.n)))
     him.w = add(mul(him.w, 0.4), cross(t.n, slip), 0.6 / HIM.r)
   }
+  // Over water he skips like a stone, and then he sits in it.
+  const water = waterAt(w, at[0], at[2]), low = water === null ? 0 : water + HIM.r - HIM.wet.deep
+  if (water !== null && at[1] < low && at[1] > low - 2 && (w.solid.under(at[0], at[1], at[2])?.y ?? -99) < low - HIM.r) {
+    if (v[1] < -2) say(s, 'splash', 2, at, clamp(-v[1] / 14))
+    at = [at[0], low, at[2]]
+    v = [v[0], v[1] < -2 ? -v[1] * HIM.wet.bounce : 0, v[2]]
+    on = HIM.wet.slides
+    fall.wet = true
+  }
   const fast = len(v)
-  if (on) v = mul(v, Math.max(0, 1 - (HIM.slides * DT) / Math.max(fast, 0.5)))
+  if (on) v = mul(v, Math.max(0, 1 - (on * DT) / Math.max(fast, 0.5)))
   him.at = at
   him.v = v
   him.q = spun(him.q, him.w, DT)
@@ -82,7 +98,7 @@ function fly(w: World, s: State, near: readonly Near[]) {
   const lost = at[1] < -40 || (w.map.sea !== null && at[1] < w.map.sea - 1.5)
   if ((on && fast < 1.6) || s.tick - fall.tick > HIM.most || lost) {
     if (lost) him.at = add(s.safe.at, [0, HIM.r, 0])
-    else if (under) him.at = [at[0], under.y + HIM.r, at[2]]
+    else if (under && !fall.wet) him.at = [at[0], under.y + HIM.r, at[2]]
     him.v = [0, 0, 0]
     him.w = [0, 0, 0]
     fall.still = s.tick
@@ -95,7 +111,7 @@ function fly(w: World, s: State, near: readonly Near[]) {
 /** Every hop of the car takes so long, in seconds, and goes so high. */
 const BOUND = { time: 0.3, high: 1.1, speed: 34 }
 
-function fetch(w: World, s: State, c: Car) {
+function fetch(w: World, s: State, c: Car, road: Road) {
   const fall = s.fall!, { him } = fall
   const b = c.bug
   if (fall.on === LATER) {
@@ -110,18 +126,19 @@ function fetch(w: World, s: State, c: Car) {
       const g = w.solid.under(mix(c.at[0], to[0], u), line + 40, mix(c.at[2], to[2], u))
       if (g && g.y > line + 0.9) arc = Math.max(arc, (g.y - line + 1.2) / (4 * u * (1 - u)))
     }
-    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, 30),
+    // Where he lies now: at the last hop he comes up to meet it, and it must not go up after him.
+    Object.assign(b, { x: c.at[0], y: c.at[1], z: c.at[2], tx: to[0], ty: to[1] - HIM.r, tz: to[2], yaw: c.yaw, hops: arc ? 1 : hops, arc: Math.min(arc, 30),
       to: d > 3 ? Math.atan2(-(to[2] - c.at[2]), to[0] - c.at[0]) : c.yaw })
-    fall.on = s.tick + Math.round((arc ? clamp(d / BOUND.speed, 0.8, 1.3) : hops * BOUND.time) * 60)
+    fall.on = s.tick + Math.round((arc ? clamp(d / 42, 0.7, 1.1) : hops * BOUND.time) * 60)
   }
   const whole = fall.on - fall.up
   const t = clamp((s.tick - fall.up) / whole)
   const u = ease(t) * 0.5 + t * 0.5
-  const x = mix(b.x, him.at[0], u), z = mix(b.z, him.at[2], u)
-  const low = mix(b.y, him.at[1] - HIM.r, u)
+  const x = mix(b.x, b.tx, u), z = mix(b.z, b.tz, u)
+  const low = mix(b.y, b.ty, u)
   const hop = (t * b.hops) % 1
   const arc = 4 * hop * (1 - hop)
-  const y = b.arc ? low + 4 * u * (1 - u) * b.arc : (w.solid.under(x, low + 1.5, z)?.y ?? low) + BOUND.high * arc
+  const y = b.arc ? low + 4 * u * (1 - u) * b.arc : (road.under(x, low + 1.5, z)?.y ?? low) + BOUND.high * arc
   const was = c.at
   c.at = [x, y, z]
   c.yaw = wrap(b.yaw + wrap(b.to - b.yaw) * ease(t * 3))
@@ -136,8 +153,10 @@ function fetch(w: World, s: State, c: Car) {
   him.q = quatOf(turned(him.at, c.yaw))
   fall.thing = { at: c.at, q: quatOf(frameOf(c)), v: [0, c.vy, 0], w: [0, 0, 0] }
   if (s.tick < fall.on) return
-  Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0, held: [0, 0] })
-  for (const k of ['x', 'y', 'z', 'yaw', 'to', 'hops', 'arc']) delete b[k]
+  Object.assign(c, { v: Math.min(9, CARS[c.model].top * 0.4), side: 0, vy: 0, spin: [0, 0, 0], pitch: 0, air: 0, over: 0,
+    // Whoever holds W wants to drive on, and not to flip.
+    held: [Math.sign(s.input.drive) * 99, Math.sign(s.input.lean) * 99] })
+  for (const k of ['x', 'y', 'z', 'tx', 'ty', 'tz', 'yaw', 'to', 'hops', 'arc']) delete b[k]
   s.fall = null
   say(s, 'fetched', 2, c.at)
 }

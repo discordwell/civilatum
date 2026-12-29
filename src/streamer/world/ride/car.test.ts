@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { atIn } from '../../deadwatch/ending/mesh'
+import { buildNow } from '../land/build'
+import type { Car, CarModel, MapDef, Spot, World } from '../types'
+import { carpark } from './carpark'
+import { CARS } from './cars'
+import { create, step } from './engine'
+import { oxAt } from './ox'
+
+// Whoever holds W gets on, whatever he sits in: both of these were found by somebody who could not.
+
+const lot = buildNow(carpark)
+const cars = Object.keys(CARS) as CarModel[]
+/** Seconds of W until `there`, at most `most`. */
+function drives(w: World, ride: CarModel, at: Spot, there: (c: Car) => boolean, most = 15): number {
+  const s = create(w, { seed: 1, ride, at }), c = s.ride as Car
+  let i = 0
+  while (i < most * 60 && !there(c)) {
+    step(w, s, { drive: 1 })
+    i++
+  }
+  return i / 60
+}
+
+describe('a car', () => {
+  it('hauls itself out of a pond, whichever way it points', () => {
+    const { x, z } = { x: 110, z: 86 }
+    for (const m of cars) for (const yaw of [0.3, 1.9, 3.4, 5]) {
+      expect(drives(lot, m, { at: [x, -1, z], yaw }, (c) => Math.hypot(c.at[0] - x, c.at[2] - z) > 20), `${m}, ${yaw}`).toBeLessThan(12)
+    }
+  })
+  it('leaps out where there is only a wall', () => {
+    const w = buildNow({ ...carpark, id: 'basin', half: 60, sea: null, places: [], land: (x, z) => (Math.max(Math.abs(x), Math.abs(z)) < 14 ? -5 : 2), paint: () => ({ floor: 'stone' }),
+      waters: [{ id: 'basin', y: 0, inside: (x, z) => Math.max(Math.abs(x), Math.abs(z)) < 15 }], start: { at: [0, 0, 0], yaw: 0 } } as MapDef)
+    for (const m of cars) expect(drives(w, m, { at: [0, -1, 0], yaw: 0.2 }, (c) => c.at[0] > 18 && c.at[1] > 1.5), m).toBeLessThan(15)
+  })
+  it('is under him again where he lies after a crash, on the ground', () => {
+    const s = create(lot, { seed: 1, ride: 'racer', at: lot.spots['lot.wall'] }), c = s.ride as Car
+    let fell = false
+    for (let i = 0; i < 900 && !(fell && !s.fall); i++) {
+      step(lot, s, { drive: 1 })
+      fell ||= !!s.fall
+    }
+    expect(fell && !s.fall).toBe(true)
+    expect(c.at[1] - lot.solid.under(c.at[0], c.at[1] + 2, c.at[2])!.y).toBeLessThan(0.6)
+  })
+  it('stops with its ox and not behind him', () => {
+    const s = create(lot, { seed: 1, ride: 'wagon', at: { at: [12, 0, -58], yaw: Math.PI / 2 } }), c = s.ride as Car
+    let far = 0
+    for (let i = 0; i < 500; i++) {
+      step(lot, s, { drive: 1 })
+      far = Math.min(far, atIn(oxAt(c), [2.6, 1.8, 0])[2])
+    }
+    // The concrete behind the boxes begins here.
+    expect(far).toBeGreaterThan(-77.6)
+    expect(far).toBeLessThan(-76)
+  })
+})

@@ -1,18 +1,20 @@
 // The end of the map. The car stops, everybody and everything hops out, they sit down before the TV, and it is a postcard. Then he,
 // alone, at the boot, and the cheese that was for when they got there. The next game begins where this one goes black.
-import { add, atIn, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, hex, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
-import { at, gold, orange, puff, red, tau } from '../../../roll/props/kit'
+import { at, gold, lathe, orange, puff, red, tau } from '../../../roll/props/kit'
 import { pair, standing, type Pose } from '../../../roll/pose'
 import { dog, grandma, kid, mom } from '../../cast'
 import { mouse } from '../../hero/mouse'
 import { good, setDown } from './goods'
 import { say } from '../../ride'
 import { frameOf } from '../../ride/cars'
-import { tent } from '../../things'
-import type { Car, Eye, State } from '../../types'
+import { doll } from '../../cast/doll'
+import { deckChair, tent } from '../../things'
+import { STUFF, type Car, type Eye, type State } from '../../types'
 import { goOf, setGo } from './drive'
 import { sense } from './odd'
+import { runt } from './home'
 import type { Trip } from './state'
 import { ROOF, wholeCheese } from './wagon'
 import { at as wayAt, beside, GAP, LONG } from './way'
@@ -53,6 +55,8 @@ export function arrived(r: Trip): number {
     return i >= 0
   }).length
 }
+/** Where that is; the cake stands before the bride. */
+const spotOf = (r: Trip, i: number): readonly [number, number, number] => (kept(r)[i]!.startsWith('tier') ? [18.6, 3.9, 0] : (PLACES[placeOf(r, i)] ?? [12 + i, -6, 0]))
 /** What is still there, from the top of the tower down to the bottom of the boot. */
 export const kept = (r: Trip): string[] => [...r.tower.up.map((l) => l.id).reverse(), ...r.boot.packed.map((p) => p.id).reverse()]
 
@@ -65,7 +69,7 @@ export function stepEnd(r: Trip, s: State) {
   const t = (s.tick - r.stopped_) / 60, now = (x: number) => Math.round(x * 60) === s.tick - r.stopped_
   const here = s.ride.at
   if (now(END.doors)) say(s, 'doors', 2, here)
-  kept(r).forEach((id, i) => { if (now(END.out + i * END.each + 0.55)) say(s, 'thud', 1, stage(...PLACES[placeOf(r, i)]!).o, good(id).weight / 5, id) })
+  kept(r).forEach((id, i) => { if (now(END.out + i * END.each + 0.55)) say(s, 'thud', 1, stage(...spotOf(r, i)).o, good(id).weight / 5, id) })
   if (now(END.says)) say(s, 'it', 1, here)
   if (now(END.card)) say(s, 'postcard', 5, here, arrived(r))
   if (now(END.pulls)) say(s, 'pulls', 1, here)
@@ -81,12 +85,16 @@ export const stillIn = (r: Trip, t: number, i: number): boolean => t < END.out +
 
 /** Everything that has been set up. */
 export function camp(s: Sink, r: Trip, st: State, roof: V3, t: number) {
-  const list = kept(r)
+  const list = kept(r), cake = r.all[0] === 'tier0'
+  if (cake) wedding(s, st, t)
+  let high = 0
   list.forEach((id, i) => {
     const u = clamp((t - END.out - i * END.each) / 0.55)
     if (u <= 0) return
-    const [fore, off, yaw] = PLACES[placeOf(r, i)] ?? [12 + i, -6, 0]
-    const g = stage(fore, off, yaw), hop = Math.sin(u * Math.PI) * 3.6 * Number(u < 1)
+    const tiered = id.startsWith('tier'), [fore, off, yaw] = spotOf(r, i)
+    // The cake is put together again from below: the lowest tier comes first of all.
+    if (tiered) high = r.tower.up.slice(0, r.tower.up.findIndex((l) => l.id === id)).reduce((sum, l) => sum + l.tall, 0)
+    const g = stage(fore, off, yaw, tiered ? high : 0), hop = Math.sin(u * Math.PI) * 3.6 * Number(u < 1)
     const since = t - END.out - i * END.each - 0.55, squash = since > 0 && since < 0.3 ? 1 - 0.16 * Math.sin((since / 0.3) * Math.PI) : 1
     const o: V3 = [mix(roof[0], g.o[0], u), mix(roof[1], g.o[1], u * u) + hop, mix(roof[2], g.o[2], u)]
     if (id === 'tent') {
@@ -101,6 +109,25 @@ export function camp(s: Sink, r: Trip, st: State, roof: V3, t: number) {
     // The fire: a gas can makes it, and nobody asks.
     if (id === 'gascan' && list.indexOf('gascan') === i && u >= 1) fire(s, stage(fore + 1.4, off + 0.6, 0), st.tick)
   })
+}
+/** The wedding: four rows of chairs, the bride beside what is left of the cake, and at the back somebody in a bow tie. */
+export function wedding(s: Sink, st: State, t: number) {
+  const { tick } = st, up = ease((t - 0.6) / 0.8)
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) {
+    const g = stage(17.6 + j * 2.6, -9.6 + i * 2.5 + (j % 2) * 0.5, Math.PI + Math.sin(i * 3 + j) * 0.12)
+    deckChair.pose(s, { ...g, y: mul(g.y, 0.05 + 0.95 * up) })
+  }
+  const bride = stage(16.4, 8, Math.PI + 0.5), silk = hex(0xfffaf0)
+  const { head } = doll(s, bride, { look: Math.sin(tick / 60) * 0.5, wave: 0.3, point: 0.42 }, silk, hex(0xe9c46a))
+  lathe(s, bride, [[0.02, 1.15], [0.5, 0.72], [0.8, 0.44]], silk, 14, STUFF.cloth, 'none')
+  puff(s, at(head, [-0.5, -0.35, 0]), [0.24, 1, 0.62], silk, 9, STUFF.cloth)
+  puff(s, at(head, [-0.1, 0.62, 0]), [0.4, 0.14, 0.5], silk, 8)
+  // It was not invited, and is moved.
+  const guest = stage(29, -3.4, Math.PI)
+  runt(s, guest, 0.062, { shut: Number(tick % 150 < 60), time: tick / 60 })
+  const tie = at(guest, [2.6, 0.9, 0])
+  for (const k of [-1, 1]) puff(s, at(tie, [0, 0, 0.5 * k], 0, 0.5 * k), [0.16, 0.36, 0.52], hex(0xef273a), 7, STUFF.cloud)
+  puff(s, tie, [0.2, 0.2, 0.2], hex(0xb61c44), 7, STUFF.cloud)
 }
 function fire(s: Sink, f: Frame, tick: number) {
   for (let i = 0; i < 7; i++) {

@@ -8,6 +8,7 @@ import { fixtureState } from '../../fixtures'
 import { TICK_SEC } from '../../types'
 import { earn } from '../money'
 import { CHAT, chatBurst, chatEcho, openAsk } from '.'
+import { stageOf } from './stage'
 import { isSentence, noteSaid } from './words'
 
 it('what somebody writes stays until it can be read, however loud the moment', () => {
@@ -50,6 +51,7 @@ it('a donation that says nothing is not answered as if it did', () => {
 // Regression (2026-12-28): 'PIGEON??' is one word, so it was taken for noise, and a wave of FASTER left no room for it.
 it('a word of his is thrown back at him, however loud chat is', () => {
   const s = fixtureState('midRun')
+  while (stageOf(s)) step(s, TICK_SEC) // a crash or a big win would have chat to itself
   for (let round = 0; round < 8; round++) {
     s.chat.log = []
     dispatch(s, { type: 'stream/heard', words: ['my', 'pigeon', 'is', 'a', 'genius'], final: true })

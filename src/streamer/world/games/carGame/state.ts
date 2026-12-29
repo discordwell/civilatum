@@ -8,7 +8,7 @@ import { mouth, type Mouth } from './mouth'
 export const DT = 1 / 60
 
 /** What is going on. In all but the first two nobody is at the wheel. */
-export type Scene = 'ready' | 'drive' | 'house' | 'hole' | 'off' | 'flat' | 'dusk' | 'sorry' | 'won'
+export type Scene = 'ready' | 'drive' | 'house' | 'hole' | 'off' | 'flat' | 'dusk' | 'sorry' | 'lands' | 'won'
 export interface Rules {
   round: number
   /** The tick of the first key. */
@@ -29,10 +29,13 @@ export interface Rules {
   burst: number
   /** The wall that is just going off. */
   blast: Blast | null
+  /** He has been thrown over HEAVY, and flies to where the green thing stands. */
+  sails: boolean
   /** The last tick the rules have seen: they are asked while the world stands still too. */
   seen: number
-  /** How fast he went a tick ago. */
+  /** How fast he went a tick ago, and for how many he has pushed against something that does not give. */
   fast: number
+  stuck: number
   /** Seconds he has been in the water, and out of it again. The shark writes the tick of its last bite. */
   wet: number
   dry: number
@@ -53,7 +56,7 @@ export interface Rules {
 export interface Kept { best: Record<string, number> }
 
 export const begin = (round: number, kept: Kept | undefined): Rules => ({
-  round, began: null, time: 0, scene: 'ready', since: 0, steers: round > 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, blast: null, seen: -1, fast: 0, wet: 0, dry: 0, bitten: -999, bites: 0,
+  round, began: null, time: 0, scene: 'ready', since: 0, steers: round > 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, blast: null, sails: false, seen: -1, fast: 0, stuck: 0, wet: 0, dry: 0, bitten: -999, bites: 0,
   hole: -1, mouth: mouth(), spot: { at: LANES[0]!.at(6, 0), yaw: 0 }, dark: null, dust: [], best: { ...kept?.best },
 })
 

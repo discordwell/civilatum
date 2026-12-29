@@ -9,7 +9,7 @@ import { faint, GREENS, stepGreen, type Greens } from './green'
 import { FLIGHT, placeOf, type Runner } from './flight'
 import { hear } from './hear'
 import { LANE, LANES, PLATE, turnOf } from './lanes'
-import { mumble, utter } from './mouth'
+import { lips, mumble, utter } from './mouth'
 import { planOf, type Plan } from './plan'
 import { cheer, done, dusk, edge, fallen, holes, house, over, paper, praise, sorry } from './scenes'
 import { carOf, DT, enter, going, type Rules } from './state'
@@ -26,6 +26,7 @@ export const holds = (r: Rules): boolean => r.slow > 0 && r.slow % 4 !== 0
 /** What his keys do. With both paws up, or over nothing, they do nothing. */
 export function steered(r: Rules, s: State, input: Input): Input {
   if (input.lean) r.steers = true
+  if (s.fall && r.sails) return {}
   if (r.scene === 'ready' || r.scene === 'drive') {
     const { at } = carOf(s), { v, yaw, way } = going(s)
     if (!r.steers && (input.drive ?? 0) > 0) return { ...input, ...bot(r, s) }
@@ -51,7 +52,9 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
   if (r.began === null && r.scene === 'drive') r.began = s.tick
   if (r.scene !== 'ready' && r.scene !== 'won') r.time++
 
+  if (!s.fall) r.sails = false
   stone(r, s, c, plan)
+  spring(r, s, c)
   plough(r, s, c)
   boxes(r, s, w, c)
   water(r, s, c, plan)
@@ -67,12 +70,14 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
     case 'flat': paper(r, s, c); break
     case 'dusk': dusk(r, s, c); break
     case 'sorry': sorry(r, s, c); break
+    case 'lands': done(r, s, plan); break
     case 'won': cheer(r, s, c, plan); break
   }
   r.fast = going(s).v
   hear(r, s, plan)
   const runs = r.scene === 'ready' || (r.scene === 'drive' && !s.fall && !r.wet && !c.air)
   mumble(r.mouth, s, c.v / 18, s.input.drive, runs && !c.lost.length)
+  s.gear = lips(r.mouth, s)
   if (r.dust.length && s.tick - r.dust[0]!.tick > 90) r.dust.shift()
   act(r, s)
 }
@@ -81,7 +86,7 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
 function act(r: Rules, s: State): void {
   const t = s.tick - r.since
   const kind = r.scene === 'hole' ? 'hole' : r.scene === 'off' ? 'hang' : r.wet ? 'breath'
-    : (r.scene === 'house' && t > 236) || (r.scene === 'sorry' && t > 20 && t < 96) ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : r.scene === 'dusk' ? (r.dark === null ? 'where' : null) : s.tick - r.tada < 60 ? 'tada' : null
+    : (r.scene === 'house' && t > 236) || (r.scene === 'sorry' && t > 20 && t < 96) ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : r.scene === 'dusk' ? (r.dark === null ? 'where' : null) : s.tick - r.tada < 60 && !s.fall ? 'tada' : null
   if ((s.act?.kind ?? null) === kind) return
   s.act = kind ? { kind, tick: s.tick } : null
 }
@@ -96,17 +101,37 @@ function plough(r: Rules, s: State, c: Car): void {
   c.v = way * Math.max(v, r.fast + (r.fast < 9 ? 0.07 : -0.05))
 }
 
+/** Cardboard against cardboard: after a second of pushing it throws him back, a little round, and he can go on. */
+function spring(r: Rules, s: State, c: Car): void {
+  const { v, way } = going(s)
+  r.stuck = r.scene === 'drive' && s.input.drive * way > 0 && !s.fall && Math.abs(v) < 0.8 && r.began !== null && s.tick - r.began > 60 ? r.stuck + 1 : 0
+  if (r.stuck < 50) return
+  r.stuck = 0
+  c.v = -way * 9
+  c.vy = 3.4
+  c.dent = 1
+  const lean = -Math.sign(bot(r, s).lean ?? 0) || 1
+  c.spin = [c.spin[0], lean * 2.4, c.spin[2]]
+  utter(r.mouth, s, 'whee', 0.8)
+  say(s, 'spring', 2, c.at)
+}
+
 /** HEAVY. All the others fly, it stands, and he sails over it and comes down on the green thing. That counts. */
 const SAILS = { time: 1.25, g: 13 }
 function stone(r: Rules, s: State, c: Car, plan: Plan): void {
   const wall = plan.walls.find((b) => b.heavy)
-  if (!wall || s.fall || r.fast < 7 || !s.moments.some((m) => m.tick === s.tick && m.kind === 'bump')) return
-  const { ahead } = going(s)
-  if (Math.hypot(wall.at[0] - c.at[0], wall.at[2] - c.at[2]) > 5) return
-  throwOut(s, c, [ahead[0] * r.fast, 0, ahead[2] * r.fast], { at: c.at, n: [-ahead[0], 0, -ahead[2]], hard: r.fast + 6, floor: 'stone' })
+  // At full speed the engine has thrown him out already.
+  const flies = s.fall?.kind === 'thrown' && s.fall.tick === s.tick
+  if (!wall || (s.fall && !flies) || Math.hypot(wall.at[0] - c.at[0], wall.at[2] - c.at[2]) > 5) return
+  if (!flies) {
+    if (r.fast < 7 || !s.moments.some((m) => m.tick === s.tick && m.kind === 'bump')) return
+    const { ahead } = going(s)
+    throwOut(s, c, [ahead[0] * r.fast, 0, ahead[2] * r.fast], { at: c.at, n: [-ahead[0], 0, -ahead[2]], hard: r.fast + 6, floor: 'stone' })
+  }
   const fall = s.fall as State['fall'], to = plan.greens[wall.lane]?.at
   if (!fall || !to) return
   const { at } = fall.him, t = SAILS.time
+  r.sails = true
   fall.him.v = [(to[0] - at[0]) / t, (to[1] + 1.6 - at[1]) / t + (SAILS.g * t) / 2, (to[2] - at[2]) / t]
 }
 
@@ -156,13 +181,15 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
     const [dx, dz] = [g.at[0] - him[0], g.at[2] - him[2]]
     const { v, yaw } = going(s), [cy, sy] = [Math.cos(yaw), Math.sin(yaw)]
     const ahead = dx * cy - dz * sy, aside = dx * sy + dz * cy
-    const soon = !s.fall && v > 2 && ahead > 0 && ahead < 3.6 + v * 0.34 && Math.abs(aside) < 3.3
-    // Out of the air he has to come down on it.
-    if (!soon && Math.hypot(dx, dz, s.fall ? him[1] - g.at[1] - 1 : 0) > (s.fall ? 2.4 : 3.7)) return
+    const soon = !s.fall && v > 2 && ahead > 0 && ahead < 3.6 + v * 0.34 && Math.abs(aside) < 5.6
+    // Nearly is enough: it is that shy. Only out of the air he has to come down on it.
+    if (!soon && Math.hypot(dx, dz, s.fall ? him[1] - g.at[1] - 1 : 0) > (s.fall ? 2.4 : 5.8)) return
     // Out of his way, to the side it stands on; right before him it goes where he does not turn.
     const over = Math.abs(aside) > 0.9 ? Math.sign(aside) : -turnOf(i)
     faint(s, g, yaw - over * (Math.PI / 2))
     r.greens++
+    // It is soft.
+    if (s.fall) s.fall.him.v = [s.fall.him.v[0] * 0.3, 3, s.fall.him.v[2] * 0.3]
     r.tada = s.tick
     say(s, 'green', 4, g.at, 1, `${r.greens}`)
     utter(r.mouth, s, 'tada', 1)

@@ -34,7 +34,8 @@ export interface Mouth {
 const LUNG = 200
 export const mouth = (): Mouth => ({ kind: 'hush', word: '', tick: 0, till: 1, loud: 0, many: 0, air: LUNG, gear: 0 })
 
-const busy = (m: Mouth, tick: number) => m.till === 0 ? !['motor'].includes(m.kind) : tick < m.till
+/** The motor gives way to everything; whatever else has no end holds until something that matters as much. */
+const busy = (m: Mouth, tick: number) => (m.till === 0 ? m.kind !== 'motor' : tick < m.till)
 
 /** He says it now, if nothing that matters more is in his mouth. */
 export function utter(m: Mouth, s: State, kind: Word, loud = 0.7, many = 1, long: number = WORDS[kind][1]): boolean {
@@ -53,6 +54,22 @@ export function utter(m: Mouth, s: State, kind: Word, loud = 0.7, many = 1, long
 /** He stops, whatever it was. */
 export function quiet(m: Mouth, s: State): void {
   Object.assign(m, { kind: 'hush', word: '', tick: s.tick, till: s.tick })
+}
+
+/** How far the flap of his box opens for a word, and every how many ticks it claps; without the second it stays open. */
+const LIPS: Partial<Record<Word, readonly [open: number, claps?: number]>> = {
+  hum: [0.35, 15], brm: [0.3], air: [0.5], back: [0.35], erk: [0.55], whee: [0.6], bump: [0.5, 14], fwap: [0.8, 12], box: [0.9, 5],
+  horn: [0.6, 12], bonk: [0.8], oof: [0.7], ow: [0.9], plop: [0.5, 9], creak: [0.5, 5], whistle: [0.2], plink: [0.5, 12],
+  rumble: [0.5, 6], splat: [0.8], pop: [0.8, 16], eek: [0.7], krr: [0.4, 3], beep: [0.35], hhp: [0.9], nom: [1, 13], haah: [1],
+  hole: [1], pff: [0.25], tada: [1], boom: [1], tsss: [0.15], fanfare: [0.8, 14], hang: [0.9], fall: [1], crash: [0.9, 10],
+}
+/** What one sees of it on the box he wears (hero/gear.ts): the flap, and how it shivers with the motor. */
+export function lips(m: Mouth, s: State): NonNullable<State['gear']> {
+  if (m.kind === 'motor') return { motor: 0.3 + 0.7 * m.loud }
+  const [open, claps] = (busy(m, s.tick) && LIPS[m.kind]) || [0]
+  const t = s.tick - m.tick
+  const ends = m.till ? Math.min(1, (m.till - s.tick) / 5) : 1
+  return { motor: 0, mouth: open * Math.min(1, (t + 1) / 3) * ends * (claps ? 0.5 + 0.5 * Math.cos((2 * Math.PI * t) / claps) : 1) }
 }
 
 const r = (n: number) => 'r'.repeat(Math.max(1, Math.round(n)))
@@ -127,7 +144,7 @@ export function mumble(m: Mouth, s: State, fast: number, drive: number, runs: bo
       m.loud = 0.35 + 0.65 * Math.min(1, Math.abs(fast))
     }
   }
-  if (m.kind === 'motor' && busyMotor(m)) m.air--
+  if (m.kind === 'motor') m.air--
   else m.air = Math.min(LUNG, m.air + 3)
   // Out of breath in the middle of a word.
   if (m.kind === 'motor' && m.air <= 0) {
@@ -136,4 +153,3 @@ export function mumble(m: Mouth, s: State, fast: number, drive: number, runs: bo
   }
   m.word = m.till === 0 || tick < m.till ? spell(m, tick - m.tick) : ''
 }
-const busyMotor = (m: Mouth) => m.till === 0

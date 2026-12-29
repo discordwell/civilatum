@@ -283,6 +283,8 @@ export interface HatSpot {
   hat: string
   at: V3
   on?: string
+  /** It is a prize: it lies nowhere, and nobody can pick it up. Written by isle/finds.ts, read by ride/hats.ts. */
+  given?: boolean
   /** Whose it is: the place that set it down. The builder writes it. */
   place?: string
 }
@@ -439,8 +441,8 @@ export interface Wheel {
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
-  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
-  cliff?: { pushed: number; over: number | null }
+  /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
+  cliff?: { pushed: number; over: number | null; fast?: number }
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
@@ -488,6 +490,8 @@ export interface Car {
   trick: [flip: number, twirl: number]
   /** The ox's: at 0 he stands still and looks at you. */
   breath: number
+  /** The ox in front of the wagon: how far the pole has turned to the left, how much higher than the wagon he stands on it, and his nose up. Null: a game has its own. ride/ox.ts */
+  ox?: { turn: number; high: number; nod: number } | null
   /** How bent it is from the last knock, 0 to 1, and it springs back. Cardboard bends most. */
   dent: number
   /** 0 whole, 1 all over the place (the bug landingExplodes). */
@@ -522,13 +526,19 @@ export interface Fall {
   still: number
   heave: number
   /** The cheese rolls on alone: how it faces, leans and has turned, how fast; and the tick at which it begins to spin like a coin. */
-  alone: { yaw: number; lean: number; turn: number; v: number; coin: number }
+  alone: { yaw: number; lean: number; turn: number; v: number; coin: number
+    /** He could not get to it: it is on its way down to him out of the sky. */
+    comes?: boolean }
   /** The way he faced when it happened, and how high he was. */
   from: Spot
   /** They float. */
   wet: boolean
   /** Out of a cannon (ride/fling.ts `shoot`): where to, how long it takes, and how far the keys have carried him aside. */
   shot?: { from: V3; to: V3; time: number; aside: [number, number] }
+  /** He could not get to it, and it came to him. */
+  came?: boolean
+  /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
+  lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
 }

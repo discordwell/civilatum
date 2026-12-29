@@ -2,21 +2,22 @@
 //   KEYS  w:60,wd:30,.:20  what is held and for how many ticks, @:300 a car drives itself round the map's first loop, ~coast.along:300 he keeps to that way    EVERY  ticks between two pictures    START  leaves out what comes before
 // A run as a sheet of small pictures, drawn in Node without a graphics card: twenty of them take a second. No ink, no water, plain light:
 // it is for looking at how something moves, not at how it looks. Everybody awake is in it. Bash variables before it:
-//   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2
+//   PLAY=bigCheese  with the rules and the eye of a game (KEYS may say bot:600)    HATS=box,party    LEVEL=2    BUGS=hugeCar
 //   WAY=ring  KEYS beginner:600 or average:600: somebody rolls along that way (left out, the map's first loop)
 //   DO='shoot(s, [0, 2, 0], [60, 0, 0], 40)'  one of the calls of ride/index.ts before it begins
 //   EYE=x,y,z,x,y,z  from the first point at the second; a height that begins with + is above the land    SIZE=960x540    AT=x,z,yaw  instead of the spot
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { FLOATS, Sink, cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, cross, dot, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import { GAMES } from '../games'
 import { lens } from '../land/lens'
+import { eachLoose } from './loose'
 import { live as moves } from '../land/stage'
 import { MAPS } from '../maps'
 import { heightAt } from '../solid'
-import type { CarModel, Eye, Input, Prop, RGB, State, V3, World } from '../types'
+import type { CarModel, Eye, Input, LooseKind, Prop, RGB, State, V3, World } from '../types'
 import { drives, newDriver } from './drivers'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
@@ -151,6 +152,22 @@ function copiesOf(list: readonly { prop: Prop; at: Float32Array; n: number }[], 
   return out
 }
 
+/** What was knocked about or stands there to be, 90 m round him. */
+const kinds = new Map<LooseKind, Sink>()
+function looseOf(w: World, s: State, out: Sink): void {
+  out.clear()
+  eachLoose(w, s, (kind, f) => {
+    if (Math.hypot(f.o[0] - s.ride.at[0], f.o[2] - s.ride.at[2]) > 90) return
+    let own = kinds.get(kind)
+    if (!own) {
+      kinds.set(kind, (own = new Sink()))
+      kind.draw(own)
+      own.data = own.data.slice(0, own.n)
+    }
+    stamp(out, own, f, 1)
+  })
+}
+
 function png(width: number, height: number, rgb: Uint8Array): Buffer {
   const raw = Buffer.alloc(height * (width * 3 + 1))
   for (let j = 0; j < height; j++) raw.set(rgb.subarray(j * width * 3, (j + 1) * width * 3), j * (width * 3 + 1) + 1)
@@ -202,7 +219,7 @@ for (const job of jobs) {
   const { w, still } = it
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
   const at = process.env.AT ? { at: [ax!, heightAt(w.land, ax!, az!), az!] as V3, yaw: ayaw! } : w.spots[spot!] ?? w.spots.start!
-  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, found: (process.env.HATS ?? '').split(',').filter(Boolean) })
+  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, bugs: (process.env.BUGS ?? '').split(',').filter(Boolean), found: (process.env.HATS ?? '').split(',').filter(Boolean) })
   if (spot!.startsWith('sky:')) fallIn(s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
   if (process.env.DO) new Function('ride', 's', 'w', `with (ride) { ${process.env.DO} }`)(ride_, s, w)
   const game = await GAMES[process.env.PLAY ?? '']?.()
@@ -215,7 +232,7 @@ for (const job of jobs) {
   const fixed: Eye | null = from ? { at: point(0), aim: point(3), up: [0, 1, 0], wide: 0.86 } : null
   const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split(':')[1]) }, () => p.split(':')[0]!))
   const shots: Uint8Array[] = []
-  const [live, water] = [new Sink(), new Sink()]
+  const [live, water, loose] = [new Sink(), new Sink(), new Sink()]
   const way = Object.values(w.ways).find((v) => v.loop) ?? Object.values(w.ways)[0]!
   const me = newDriver(1, 1)
   const walk = w.ways[process.env.WAY ?? ''] ?? way
@@ -234,8 +251,10 @@ for (const job of jobs) {
     for (const b of w.blocks) p.triangles(b.data, b.data.length)
     const flown = copiesOf(w.actors.flatMap((a) => (s.cast[a.id] !== undefined && a.copies?.(s.cast[a.id])) || []), 12)
     p.triangles(flown.data, flown.n)
+    looseOf(w, s, loose)
+    p.triangles(loose.data, loose.n)
     const shot = lens(eye, W, H)
-    moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)))
+    moves(live, w, s, shot, game?.draw && ((sink) => game.draw!(s.game, sink, s, w, shot)), game?.hero && ((sink) => game.hero!(s.game, sink, s, w, shot)))
     p.triangles(live.data, live.n)
     const under = w.solid.under(s.ride.at[0], s.ride.at[1] + 0.3, s.ride.at[2])
     if (under) p.triangles(live.data, live.n, { sun: w.map.weather.sun, y: under.y })

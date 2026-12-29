@@ -10,6 +10,7 @@ import { pole } from '../../places/exit/wires'
 import { say } from '../../ride'
 import { caravan, mrHenderson, mrsHenderson } from '../../things'
 import type { Actor, Body, State } from '../../types'
+import { roundOf } from './goods'
 import type { Trip } from './state'
 import { STOP } from './desert'
 import { at as wayAt, beside, FROM, LONG } from './way'
@@ -26,22 +27,24 @@ const lies = (way: number, off: number, up = 0): Frame => {
 /** Where one comes upon them, the first time, the second and the third. */
 const MEETS = [215, STOP + 62, FROM.nothing + 128] as const
 const LANE = 2.7, SPEED = 9
-interface Holiday { run: number; way: number; v: number; seen: boolean; wave: number; turn: number; eaten: number }
+interface Holiday { sense: number; run: number; way: number; v: number; seen: boolean; wave: number; turn: number; eaten: number }
 const car = piece((s, f) => boxCar(s, f))
 const van = piece((s, f) => caravan.pose(s, f))
 
 export const hendersons: Actor<Holiday> = {
   id: 'lastExit.hendersons', at: [0, 0, 0], wakes: 3000,
-  begin: () => ({ run: 0, way: MEETS[0], v: 0, seen: false, wave: -999, turn: 0, eaten: 0 }),
+  begin: () => ({ sense: 1, run: 0, way: MEETS[0], v: 0, seen: false, wave: -999, turn: 0, eaten: 0 }),
   step(me, s) {
     const r = trip(s)
     if (!r || me.run > 2 || r.phase === 'pack') return
     const gap = me.way - r.way
-    if (gap < 80) me.v += (SPEED - me.v) * 0.03
+    // In the later rounds they come the other way.
+    me.sense = roundOf(r.level).against ? -1 : 1
+    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 ? SPEED * me.sense : 0) - me.v) * 0.03
     me.way += me.v * DT
     me.turn += (me.v / 0.67) * DT
     const here = wayAt(me.way)
-    if (!me.seen && gap < 46 && gap > 0) {
+    if (!me.seen && gap < (me.sense < 0 ? 80 : 46) && gap > 0) {
       me.seen = true
       say(s, 'hendersons', 1, beside(me.way, LANE))
     }
@@ -59,7 +62,7 @@ export const hendersons: Actor<Holiday> = {
     if (me.run > 2 || me.eaten) return []
     const out: Body[] = []
     for (const [d, half] of [[2.9, [2.9, 1.4, 1.45]], [-4.2, [2.5, 1.45, 1.2]]] as const) {
-      const f = lies(me.way + d, LANE, half[1]), v: V3 = [f.x[0] * me.v, f.x[1] * me.v, f.x[2] * me.v]
+      const f = lies(me.way + d * me.sense, LANE * me.sense, half[1]), v: V3 = [f.x[0] * me.v, f.x[1] * me.v, f.x[2] * me.v]
       out.push({ shape: 'box', f, half, floor: 'metal', v })
     }
     return out
@@ -71,7 +74,8 @@ export const hendersons: Actor<Holiday> = {
   },
   draw(me, s, st) {
     if (me.run > 2) return
-    const f = lies(me.way + 2.9, LANE), g = lies(me.way - 4.2, LANE), rock = Math.sin(st.tick * 0.09) * 0.02
+    const round = me.sense < 0 ? Math.PI : 0
+    const f = at(lies(me.way + 2.9 * me.sense, LANE * me.sense), [0, 0, 0], round), g = at(lies(me.way - 4.2 * me.sense, LANE * me.sense), [0, 0, 0], round), rock = Math.sin(st.tick * 0.09) * 0.02
     car(s, f)
     van(s, at(g, [0, 0, 0], 0, rock))
     // Two arms out of two windows, and both wave the same.
