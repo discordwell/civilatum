@@ -1,7 +1,7 @@
 import { atIn, clamp, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { block } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
-import type { Actor, State, V3 } from '../../types'
+import { STUFF, type Actor, type State, type V3 } from '../../types'
 import { GREEN } from './paper'
 
 // The green thing: a cube, two metres each way, and no face. Its one idea is that somebody is coming. When somebody has
@@ -100,7 +100,7 @@ export function frameOf(g: Green, s: State): Frame {
 export function green(s: Sink, f: Frame, squash = 0, size = 1): void {
   const wide = (1 + squash * 0.45) * size, high = (1 - squash) * size
   const h = SIDE / 2
-  block(s, { ...f, o: atIn(f, [0, h * high, 0]) }, [h * wide, h * high, h * wide], GREEN, 0.09 * size, 0)
+  block(s, { ...f, o: atIn(f, [0, h * high, 0]) }, [h * wide, h * high, h * wide], GREEN, 0.09 * size, STUFF.paper)
 }
 
 export interface Greens { all: Green[] }

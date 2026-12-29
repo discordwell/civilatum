@@ -33,6 +33,7 @@ interface Spec {
   r: number
   seat: V3
   tire?: (s: Sink, f: Frame) => void
+  peel?: number
   spring?: (s: Sink, a: V3, b: V3) => void
   steering?: 'plate' | 'reins' | 'empty'
 }
@@ -50,13 +51,13 @@ const normal = rubber(0.67, 0.31, metal)
 const booster = piece((s, f) => {
   block(s, at(f, [0, -0.619, 0]), [0.552, 0.148, 0.614], red, 0.104)
   block(s, at(f, [-0.484, -0.281, 0], 0, 0, 0.126), [0.138, 0.46, 0.605], red, 0.11)
-  for (const [i, cover] of [teal, blue, gold].entries()) {
-    const book = at(f, [0.06, -0.079 - 0.156 * i, 0], i === 1 ? 0.17 : -0.07)
-    box(s, book, [0.368, 0.078, 0.455], cover)
-    box(s, at(book, [0.017, 0, 0]), [0.364, 0.041, 0.46], white)
-    box(s, at(book, [-0.342, 0, 0]), [0.045, 0.071, 0.469], cover)
-  }
 })
+const books = [teal, blue, gold].map((cover, i) => piece((s, f) => {
+  const book = at(f, [0.06, -0.079 - 0.156 * i, 0], i === 1 ? 0.17 : -0.07)
+  box(s, book, [0.368, 0.078, 0.455], cover)
+  box(s, at(book, [0.017, 0, 0]), [0.364, 0.041, 0.46], white)
+  box(s, at(book, [-0.342, 0, 0]), [0.045, 0.071, 0.469], cover)
+}))
 const rim = piece((s, f) => {
   lathe(s, at(f, [0, 0, 0], 0, 0, -halfPi),
     [[-0.05, 0.353], [0.05, 0.353], [0.05, 0.262], [-0.05, 0.262]], ink, 16, 0, 'loop')
@@ -72,10 +73,11 @@ const plate = piece((s, f) => {
 })
 
 // Fender, bonnet and passengers all follow body. The wheel transforms stay in ground space.
-export function chassis(s: Sink, f: Frame, p: CarPose, spec: Spec) {
+export function chassis(s: Sink, f: Frame, p: CarPose, spec: Spec,
+  keep: (i: number) => boolean = () => true) {
   const { fl = 0, fr = 0, bl = 0, br = 0, turn = 0, steer = 0, roll = 0, pitch = 0,
     burst = 0, far, part = 0 } = p
-  const { x, z, r, steering } = spec
+  const { x, z, r, steering, peel = 0 } = spec
   const travel = spec.spring ? 0.62 : 0.324
   const mean = (fl + fr + bl + br) / 4
   const pivot = at(f, [0, r - mean * travel, 0], 0,
@@ -88,12 +90,14 @@ export function chassis(s: Sink, f: Frame, p: CarPose, spec: Spec) {
   const wheel = steering === 'reins' ? column : at(column, [0, 0, 0], 0, -steer * 2)
   const show = (n: number) => !part || part === n
   for (let i = 0; i < 4; i++) {
-    if (!show(i + 1)) continue
+    if (!show(i + 1) || !keep(8 + i)) continue
     const k = i % 2 ? 1 : -1, a = i < 2 ? 1 : -1
     const spin = [p.turnFL, p.turnFR, p.turnBL, p.turnBR][i] ?? turn
     const dy = ([fl, fr, bl, br][i] - mean) * travel * 0.53
-    const axle = at(f, [a * (x + burst * 1.94), r + dy + burst * (1.6 + k), k * (z + burst * 2.26)],
-      (i < 2 ? steer : 0) + a * burst, k * burst * 0.98, -spin)
+    const edge = Math.sin(Math.PI * peel)
+    const axle = at(f, [a * (x + burst * 1.94) + peel * peel * (3.6 - i * 0.393),
+      r + dy + burst * (1.6 + k) + edge * 0.219, k * (z + burst * 2.26 + peel * (2.39 - i * 0.152))],
+      (i < 2 ? steer : 0) + a * burst - k * edge * 0.304, k * (burst * 0.98 + edge * 0.951), -spin - peel * 4)
     const tire = at(axle, [0, 0, 0], k < 0 ? Math.PI : 0)
     if (far) lathe(s, at(tire, [0, 0, 0], 0, halfPi),
       [[-0.274, r], [0.261, r], [0.291, r * 0.54, white]], tyreBlack, 7)
@@ -105,10 +109,17 @@ export function chassis(s: Sink, f: Frame, p: CarPose, spec: Spec) {
     }
   }
   if (show(7) && steering !== 'empty') {
-    if (far) box(s, at(seat, [0, -0.36, 0]), [0.434, 0.36, 0.51], red)
-    else {
-      booster(s, seat)
-      if (steering !== 'reins') {
+    if (keep(12)) {
+      if (far) box(s, at(seat, [0, -0.612, 0]), [0.536, 0.152, 0.594], red)
+      else booster(s, seat)
+    }
+    for (let i = 0; i < 3; i++) if (keep(15 - i)) {
+      if (far) box(s, at(seat, [0, -0.079 - i * 0.156, 0]), [0.38, 0.078, 0.461], [teal, blue, gold][i])
+      else books[i](s, seat)
+    }
+    if (steering !== 'reins' && keep(16)) {
+      if (far) box(s, wheel, [0.079, 0.29, 0.316], ink)
+      else {
         line(s, seat, [0.624, 0.38, 0], [1.083, -0.66, 0], 0.081, ink)
         if (steering === 'plate') plate(s, wheel)
         else rim(s, wheel)

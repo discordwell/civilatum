@@ -4,6 +4,7 @@ import { bodyOf, headOf, limbs, torso } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import type { Frame, Sink, State } from '../types'
+import { swell } from './acts'
 import { small } from './round'
 import { gear } from './gear'
 import { scale, size } from './frame'
@@ -35,7 +36,7 @@ export function mouse(m: Sink, s: State, base: Frame, p: Pose, tailSide: number)
   torso(m, body, p, small)
   face(m, head, p, s.tick, false, s.input.squeak ? 1 : 0, small, 1)
   const lid = lidOf(head, p)
-  gear(m, s.ride.kind === 'car' ? s.ride.model : null, head, lid, helmet)
+  gear(m, s.ride.kind === 'car' ? s.ride.model : null, head, lid, helmet, swell(s))
   limbs(m, foot, body, p, small, size, 1.16)
   tail(m, foot, body, p, s.tick, tailSide)
   return local(lid, [0, 0.605, 0])

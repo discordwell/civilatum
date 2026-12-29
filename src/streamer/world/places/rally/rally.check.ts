@@ -4,9 +4,12 @@ import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
 import type { Car, World } from '../../types'
 import { buildNow } from '../../land/build'
+import { rallyPlace } from './index'
 import { LAP, trackAt, trackNear } from './line'
 
-const w: World = buildNow(MAPS.island)
+// The track alone, as the game has it: without the ducks who live there.
+const island = MAPS.island
+const w: World = buildNow({ ...island, places: island.places.map((p) => (p.id === 'rally' ? rallyPlace({ race: true }) : p)) })
 const laps = Number(process.argv[2] ?? 3)
 
 /** `foot` 1 never lifts it; less slows down for a bend. */

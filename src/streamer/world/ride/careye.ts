@@ -2,14 +2,15 @@ import { add, mix3, mul, sub, unit } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Car, CarModel, Eye, State, V3, World } from '../types'
 import { DT } from './carbody'
-import { heart, speedOf } from './cars'
+import { heart, HUGE, speedOf } from './cars'
 
 // The eye behind a car: low, close, and round to one side, so that one sees him at his wheel. It turns with where he goes and
 // not with where his nose is, leans into a bend, opens up with speed, and looks where he will come down.
 
 /** Metres back and up, for each car; how high above its foot it looks, and how far round to his right it stands, in radians. */
 const FAR: Record<CarModel, readonly [back: number, up: number, over: number, side: number]> = {
-  wagon: [14, 5.6, 3.4, 0.72], card: [9.2, 3.5, 2.1, 0.36], racer: [9, 3.2, 1.9, 0.34], stunt: [9.8, 3.9, 2.4, 0.34], family: [11.6, 4.4, 2.6, 0.42],
+  // He sits on the right of its box, and the canvas is rolled up on that side.
+  wagon: [15, 7, 3.4, 1.02], card: [9.2, 3.5, 2.1, 0.36], racer: [9, 3.2, 1.9, 0.34], stunt: [9.8, 3.9, 2.4, 0.34], family: [11.6, 4.4, 2.6, 0.42],
 }
 /** He stands left of the middle by about so much. */
 const LEFT = 0.15
@@ -46,7 +47,7 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   m.tick = s.tick
   const to = (a: number, b: number, rate: number) => (first ? b : a + (b - a) * (1 - Math.exp(-dt * rate)))
   const [far, up, over, side] = FAR[c.model]
-  const size = s.bugs.includes('hugeCar') ? 5.5 : 1
+  const size = s.bugs.includes('hugeCar') ? HUGE * 0.85 : 1
   const v = speedOf(c), fast = Math.hypot(v[0], v[2])
   // From the side until he sits in it again: first one sees him fly, then the car come bounding.
   const flies = s.fall && s.tick < s.fall.on - 14
@@ -66,7 +67,7 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const comes = s.fall && s.tick >= s.fall.up
   const mid: V3 = comes ? add(him, apart!, Math.min(gap, 9) / (gap || 1) * 0.35) : him
   // It lets a hop go up before it follows.
-  const soft = c.air && !s.fall ? 7 : 14
+  const soft = c.bug.hole ? 24 : c.air && !s.fall ? 7 : 14
   m.on = first ? mid : [to(m.on[0], mid[0], 22), to(m.on[1], mid[1], soft), to(m.on[2], mid[2], 22)]
   m.aside = to(m.aside, flies ? 1 : 0, flies ? 5 : 2.4)
   const high = c.air > 10 ? clamp((c.at[1] - (w.solid.under(c.at[0], c.at[1] + 1, c.at[2])?.y ?? c.at[1])) / 9) : 0
@@ -83,7 +84,8 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const round = m.yaw + mix(side, 1.15, ease(m.aside))
   const back = dir(round), ahead = dir(m.yaw), right: V3 = [-ahead[2], 0, ahead[0]]
   let at = add(add(m.on, back, -m.back), [0, 1, 0], (up - over * 0.4) * size * (1 + m.lift * 0.35) - m.aside * 0.8)
-  at = clear(w, m.on, at)
+  // fallThrough: under the map there is nothing to keep out of.
+  if (!c.bug.hole) at = clear(w, m.on, at)
   const near = Math.hypot(...sub(at, m.on))
   let aim = add(add(m.on, ahead, mix(3.4, 0.4, m.aside) * size), [0, 1, 0], (over * 0.45 - m.lift * 2) * size)
   aim = add(aim, right, near * LEFT * (1 - m.aside * 0.4))
@@ -93,6 +95,17 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   // A narrow window has to see as much to the sides as a wide one.
   const wide = 2 * Math.atan(Math.tan(m.wide / 2) * clamp(1.5 / shape, 1, 1.6))
   return { at, aim, up: lean(at, aim, m.roll), wide }
+}
+
+/** What flies between the eye and him makes itself small: 1, and 0 right in front of the lens. Whoever draws loose things asks. */
+export function room(eye: V3, s: State, at: V3, half: V3): number {
+  const a = sub(at, eye)
+  if (a[0] * a[0] + a[1] * a[1] + a[2] * a[2] > 400) return 1
+  const him = s.fall?.him.at ?? s.ride.at
+  const d = sub([him[0], him[1] + 1.4, him[2]], eye)
+  const long = Math.hypot(...d) || 1
+  const along = clamp((a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) / long, 0, long * 0.5) / long
+  return ease((Math.hypot(a[0] - d[0] * along, a[1] - d[1] * along, a[2] - d[2] * along) - half[1] * 0.6 - 0.8) / 1.1)
 }
 
 /** Never in the ground and never behind a wall. */
@@ -105,12 +118,12 @@ function clear(w: World, on: V3, at: V3): V3 {
   return out
 }
 
-/** cameraStuck: it stands where it was left, and turns its head after him, and squints. */
+/** cameraStuck: it stands where it was left, and turns its head after him while he gets smaller, and squints. */
 function left(w: World, s: State, m: CarCam, at: V3, mid: V3): Eye {
   const far = m.stuck ? Math.hypot(...sub(m.stuck, mid)) : 0
   const lost = m.stuck && (far > 170 || (far > 25 && s.tick % 90 === 0 && !!w.solid.ray(m.stuck, add(mid, [0, 1.5, 0]))))
   if (!m.stuck || lost) m.stuck = add(at, [0, 2.4, 0])
-  const wide = clamp(2 * Math.atan(7.5 / Math.max(8, far)), 0.09, 1)
+  const wide = 0.95 * Math.min(1, 14 / Math.max(1, far)) ** 0.5
   return { at: m.stuck, aim: add(mid, [0, 0.6, 0]), up: [0, 1, 0], wide }
 }
 

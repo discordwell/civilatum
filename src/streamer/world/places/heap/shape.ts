@@ -46,7 +46,7 @@ const FLOORS = {
   coast: { floor: 'sand', tint: [1, 0.86, 0.6] }, flips: { floor: 'rubber', tint: [0.24, 0.46, 0.88] }, exit: { floor: 'road', tint: [0.52, 0.42, 0.5] },
 } as const
 export const wide: Road = {
-  id: 'heap.wide', points: WIDE, wide: 8, steep: 9,
+  id: 'heap.wide', points: WIDE, wide: 8, steep: 9, main: true,
   paint(x, z) {
     const b = bearing(x, z)
     return FLOORS[b > 330 || b < 14 ? 'plate' : layerAt(wideAt(b)).id]
@@ -74,7 +74,7 @@ export function land(x: number, z: number, y: number): number {
   const rough = (hills(x / 9, z / 9, 41) * 1.1 + hills(x / 4, z / 4, 42) * 0.5) * rise(1, 8, r - edge) * rise(0, 10, FOOT.r - r)
   let own = r < edge ? TERRACE.y : TERRACE.y - ((r - edge) * (TERRACE.y - FOOT.y)) / (FOOT.r - edge) + rough
   // The court before the screen, and the hollow in which it stands: under its case the land is flat.
-  own = mix(own, 7.2, (1 - rise(17.5, 21, Math.abs(x))) * (1 - rise(-51.5, -49, z)) * +(z < 0))
+  own = mix(own, 7.2, (1 - rise(17.5, 21, Math.abs(x))) * (1 - rise(-49.4, -47.4, z)) * +(z < 0))
   // The shelf beside the wide way, with something soft on it.
   own = mix(25.4, own, rise(6.5, 11, Math.hypot(x - 62, z + 22.6)))
   own = mix(y, own, rise(12, 18, river(x, z).d))
@@ -97,3 +97,10 @@ export function smooth(p: readonly V3[], step: number): V3[] {
   out.push(p.at(-1)!)
   return out
 }
+
+/** From the terrace over the rim of the basket to the foot of the climb: it takes over from the wide way in one bow. */
+export const RAMP: readonly V3[] = smooth([[-26.6, 40, -19.2], [-29.3, 40.25, -14.2], [-30.8, 41.7, -7], [-30.2, 43.4, 1.2], [-27.4, 45, 9], [-23, 46.4, 15],
+  [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
+/** Where the ring stands on it, and which way one goes through. */
+const here = RAMP.findIndex((p) => p[2] > 8)
+export const RING = { at: RAMP[here]!, yaw: Math.atan2(RAMP[here - 1]![2] - RAMP[here + 1]![2], RAMP[here + 1]![0] - RAMP[here - 1]![0]), hole: 3.4, high: 4.6, half: 1.25 }
