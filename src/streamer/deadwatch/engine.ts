@@ -15,6 +15,8 @@ import type { Ground, GroundId, Opening, Point3, Solid } from './map'
 import { groundOf } from './places'
 import { callStep, fileIt, hitBoard, letIn, newQueue, startCalls } from './queue'
 import type { Queue } from './queue'
+import { bathStep, newPool, startSwim, swimStep } from './swim'
+import type { Pool } from './swim'
 
 export type { Ghoul, GhoulKind, Part, Pose } from './bodies'
 export type { Point3 } from './map'
@@ -239,6 +241,8 @@ export interface DeadwatchState {
   opens: Opener
   /** The office's own: who sits, and what the board says. */
   queue: Queue | null
+  /** The baths' own. */
+  pool: Pool | null
   /**
    * Day 1's first match, with the lessons between its waves: no blow takes the last of the player's health, its waves are
    * short, and there is always somebody to shoot at.
@@ -333,6 +337,10 @@ export type DeadwatchEvent =
   /** Somebody jumps the queue: he gets up; the others see it; he did not get far, and they are pleased. */
   | { type: 'sly'; what: 'up' | 'seen' | 'caught' }
   | { type: 'lunch' }
+  /** The baths: everybody out; one has done his lengths; you ran, and the floor is wet. */
+  | { type: 'whistle' }
+  | { type: 'out'; id: number; at: Point3 }
+  | { type: 'slip' }
   | { type: 'swing'; id: number; kind: GhoulKind; at: Point3 }
   | { type: 'hurt'; id: number; damage: number; part: Part; from: number }
   | { type: 'death' }
@@ -379,6 +387,7 @@ function startWave(s: DeadwatchState, events: DeadwatchEvent[]): void {
   s.roundTotals = zeroTotals()
   events.push({ type: 'wave', round: s.round })
   if (s.queue) startCalls(s, s.queue)
+  if (s.pool) startSwim(s, s.pool)
 }
 
 /** The last round of this match. */
@@ -419,7 +428,8 @@ const freshPlayer = (t: number, { ground, gun }: Opener): Player => {
 /** A place with nobody in it but who waits there, and the ways through it measured anew at the next step. */
 const emptyPlace = (s: { rng: number; nextId: number }, opens: Opener, t: number) => ({
   ...{ ground: opens.ground, ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0, wayFrom: -1 },
-  queue: opens.ground === 'depot' ? null : newQueue(s, t),
+  queue: opens.ground === 'office' ? newQueue(s, t) : null,
+  pool: opens.ground === 'baths' ? newPool() : null,
 })
 
 /** How a run's first days begin. */
@@ -912,7 +922,7 @@ function throwBack(s: DeadwatchState, g: Ghoul, dx: number, dz: number, push: nu
 }
 
 /** On his way over a sill or off his seat: nothing pushes him, and no hit throws him back. */
-const moves = (g: Ghoul): boolean => g.act === 'climb' || g.act === 'rise' || g.act === 'stand'
+const moves = (g: Ghoul): boolean => g.act === 'climb' || g.act === 'rise' || g.act === 'stand' || g.act === 'come' || g.act === 'swim'
 
 /** Over the sill of a hole or a hatch, in or out. */
 function climb(s: DeadwatchState, g: Ghoul, o: Opening, outward: boolean): void {
@@ -974,6 +984,7 @@ function ghoulsStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
   const alone = s.mercy && s.phase === 'play' && !s.ghouls.some((g) => owed(pl, g) === 1 || (g.act === 'climb' && s.t - g.actAt < 0.6))
   const hole = alone && s.toCome > 0 ? holeInSight(s, holeOdds(s)) : undefined
   if (s.queue) callStep(s, s.queue, events)
+  else if (s.pool) bathStep(s, s.pool, events)
   else if (s.phase === 'play' && s.toCome > 0 && (hole || s.t >= s.nextSpawnAt) && s.ghouls.length < mostIn(hardness(s)) + (hole ? 1 : 0)) {
     spawn(s, events, hole)
     const first = sizeNow(s) - s.toCome < mostIn(hardness(s)) / 2
@@ -1030,9 +1041,10 @@ function ghoulStep(s: DeadwatchState, g: Ghoul, eye: Point3, hurry: number, even
     const u = left > DT ? DT / left : 1
     g.x += (g.toX - g.x) * u
     g.z += (g.toZ - g.z) * u
-    if (left <= 0) act(g, 'walk', s.t)
+    if (left <= 0) act(g, g.swim && g.swim.left > 0 ? 'swim' : 'walk', s.t)
     return
   }
+  if (swimStep(s, g, events)) return
   if (g.act === 'rise') {
     // Off the bench and one step forward, the last third of the way.
     const u = clamp((s.t - g.actAt) / (g.actEnd - g.actAt), 0, 1)

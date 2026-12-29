@@ -5,7 +5,7 @@
 // Metres. x grows east, z grows south, y grows up. Yaw 0 looks north (toward -z) and grows turning right.
 
 /** What a box of the place is, for how it is drawn. */
-export type SolidKind = 'wall' | 'tram' | 'pillar' | 'crate' | 'bench' | 'sill' | 'lintel' | 'counter' | 'shutter' | 'door' | 'desk' | 'cabinet'
+export type SolidKind = 'wall' | 'tram' | 'pillar' | 'crate' | 'bench' | 'sill' | 'lintel' | 'counter' | 'shutter' | 'door' | 'desk' | 'cabinet' | 'pool' | 'chair'
 
 /** A box nothing walks or shoots through, from (x0, y0, z0) to (x1, y1, z1). */
 export interface Solid {
@@ -45,7 +45,7 @@ export interface Seat {
 }
 
 /** `lunch`: the office once its lunch break is over and every window is open. */
-export type GroundId = 'depot' | 'office' | 'lunch'
+export type GroundId = 'depot' | 'office' | 'lunch' | 'baths'
 
 export interface Ground {
   id: GroundId

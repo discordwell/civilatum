@@ -1,6 +1,8 @@
 // The dead: what kinds there are, and where a ghoul's head, body and legs are at a moment. The shot test, the scripted
 // hands' eyes and every look read the same pose, so what is drawn is what a shot meets. Pure.
+import { POOL, WATER } from './baths'
 import type { Point3 } from './map'
+import type { Swim } from './swim'
 
 export type GhoulKind = 'walker' | 'runner' | 'brute'
 
@@ -29,9 +31,9 @@ export const GHOULS: Record<GhoulKind, GhoulDef> = {
 /**
  * climb: over the sill of a hole or a hatch. walk: after the player. swing: the arm back, then the blow at the windup's end.
  * recover: after a blow. reel: knocked back by a hit or by the player getting up. come: in by the front door and to his seat.
- * sit: on it, waiting for his number. rise: off it. stand: where it always stood.
+ * sit: on it, waiting for his number. rise: off it. stand: where it always stood. swim: his lengths.
  */
-export type GhoulAct = 'climb' | 'walk' | 'swing' | 'recover' | 'reel' | 'come' | 'sit' | 'rise' | 'stand'
+export type GhoulAct = 'climb' | 'walk' | 'swing' | 'recover' | 'reel' | 'come' | 'sit' | 'rise' | 'stand' | 'swim'
 
 export interface Ghoul {
   id: number
@@ -73,6 +75,8 @@ export interface Ghoul {
   ticket?: Ticket
   /** One of the colleagues: he has the key to the door for staff. */
   staff?: boolean
+  /** In the baths: his lane and his lengths (swim.ts). */
+  swim?: Swim
   /** The plant in the corner. It is dead as well. */
   plant?: boolean
 }
@@ -164,6 +168,14 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   } else if (g.act === 'reel') {
     lean -= 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.4))
   }
+  if (g.act === 'swim' && g.diedAt === null) {
+    // Flat in the water, and only the head and a little of the back look out of it.
+    const bob = 0.035 * Math.sin(g.gait * 4)
+    const on = (ahead: number, h: number, side = 0): Point3 => ({ x: x + fx * ahead * size - fz * side, y: WATER + h, z: z + fz * ahead * size + fx * side })
+    return { ...{ feet: on(-1.05, -0.3), hips: on(-0.42, -0.16), neck: on(-0.02, -0.03 + bob), head: on(0.14, 0.14 + bob) }, headR: 0.135 * size, bodyR: 0.2 * size, legR: 0.17 * size, yaw: g.yaw, u }
+  }
+  // Whoever is done for in the pool floats.
+  if (g.diedAt !== null && g.swim && g.z > POOL.z0 && g.z < POOL.z1 && g.x > POOL.x0 && g.x < POOL.x1) y = (WATER - 0.2) * u
   const sin = Math.sin(lean)
   const cos = Math.cos(lean)
   const hipY = y + (0.92 - drop) * size
