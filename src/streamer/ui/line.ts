@@ -21,7 +21,12 @@ export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
 
 const READ_SEC = 0.6
 
-/** Two taps of T within this many ms are the ready-made line, unless a letter comes as soon after them: "that" begins with one too. */
+/**
+ * The second T says the ready-made line, unless a letter comes within this many ms: "that" begins with one too. A quick double
+ * tap has said what it wants; whoever took his time may be looking for the h.
+ */
+const WAIT_MS = { quick: 350, slow: 750 }
+/** Two taps this close are a double tap. */
 const TAP_MS = 400
 /** A finger that goes on tapping opens no new line for this long. */
 const DEAF_MS = 900
@@ -118,12 +123,12 @@ export function lineKey(k: { code: string; key: string; alt?: boolean; ctrl?: bo
   } else if (t && typedText() === '') {
     // The T that opened it, held down.
     if (k.repeat) return []
-    if (performance.now() - openedAt < TAP_MS)
-      tapped = setTimeout(() => {
-        const now = getState()
-        if (now.senses.line.open === null) untap()
-        else sayReady(now).forEach(act)
-      }, TAP_MS)
+    const quick = performance.now() - openedAt < TAP_MS
+    tapped = setTimeout(() => {
+      const now = getState()
+      if (now.senses.line.open === null) untap()
+      else sayReady(now).forEach(act)
+    }, quick ? WAIT_MS.quick : WAIT_MS.slow)
   }
   return sayKey(k.key, s)
 }
