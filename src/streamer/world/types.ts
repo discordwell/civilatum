@@ -297,8 +297,8 @@ export interface HatSpot {
 
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
  * seconds. Null: not now. `shape`: how much wider than high the picture is. `clear`: only while nothing stands between it and him;
- * where something does, his own eye is there at once. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State, shape: number): Eye | null; idle?: number; blend: number; clear?: boolean }
+ * where something does, his own eye is there at once. `own`: what he sees without it, for a place that only turns his head. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State, shape: number, own: Eye): Eye | null; idle?: number; blend: number; clear?: boolean }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -319,10 +319,15 @@ export interface Actor<S = unknown> {
   hides?(me: S): readonly Body[]
   /** He ran into body number `i` this tick, at `hard` metres a second. */
   hit?(me: S, i: number, hard: number, s: State, w: World): void
+  /** The light it throws over the ground now, as headlights do. By places/exit, read by draw/light.ts. */
+  shines?(me: S, s: State): readonly Beam[]
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
   copies?(me: S): readonly Many[]
-  /** He squeaked or honked within 25 m. */
+  /** He squeaked or honked within `hears` metres (default 25) of where it is now: of `where`, or else of the nearest of its bodies, or else of `at`. */
   heard?(me: S, s: State, w: World): void
+  hears?: number
+  /** Where it is now, for whoever goes about without a body. By places/exit, read by ride/cast.ts. */
+  where?(me: S, w: World): V3
 }
 export interface Body {
   shape: 'box' | 'post' | 'ball'

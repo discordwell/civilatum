@@ -11,6 +11,7 @@ it('a bug that shows on stream is answered in its own words', () => {
   const s = fixtureState('playtest')
   dispatch(s, { type: 'desk/air', pane: 'roblox', zone: 'fill' })
   step(s, TICK_SEC)
+  s.build.run.bugs = 2 // before that chat also says what a bug is
   s.chat.echoes = []
   dispatch(s, { type: 'build/moment', moment: { kind: 'gag', t: 1, bug: 'mouseWalks', weight: 4 } })
   const said = s.chat.echoes.map((e) => e.text)

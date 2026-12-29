@@ -4,7 +4,6 @@ import { say } from '../../ride/moments'
 import { mrHenderson, mrsHenderson } from '../../things'
 import type { Actor, Site } from '../../types'
 import { beside, LOO_AT } from './desert'
-import { onRoad } from './ground'
 import { table } from './roadside'
 import { speech, tell, type Line } from './speak'
 import { looDoor } from './station'
@@ -49,23 +48,24 @@ function knock(me: LooMe, s: Parameters<NonNullable<Actor['hit']>>[3]) {
 
 // ---- lovely spot
 
-/** `away`: for how many ticks whoever has met them has been gone; 0 as long as nobody has. */
-interface HendersonsMe { side: 1 | -1; met: boolean; away: number; waved: number; line: Line | null; second: Line | null }
+/** `met`: somebody has been with them since they came to this side. */
+interface HendersonsMe { side: 1 | -1; met: boolean; waved: number; line: Line | null; second: Line | null }
 const SPOTS: Record<'1' | '-1', Frame> = { '1': beside(125.6, 6.3, -0.15), '-1': beside(124.2, -7.4, 0.2) }
 const seats = (f: Frame): [Frame, Frame] => [at(f, [0, 0, -1.25], 0.16), at(f, [0, 0, 1.25], -0.16)]
 const hendersons: Actor<HendersonsMe> = {
-  id: 'hendersons', at: beside(125, 2).o, wakes: 90, seen: 190,
-  begin: () => ({ side: 1, met: false, away: 0, waved: -1e6, line: null, second: null }),
+  id: 'hendersons', at: beside(125, 2).o, wakes: 1e4, seen: 190,
+  begin: () => ({ side: 1, met: false, waved: -1e6, line: null, second: null }),
   step(me, s) {
-    const [along] = onRoad(s.ride.at[0], s.ride.at[2])
-    const far = Math.hypot(s.ride.at[0] - this.at[0], s.ride.at[2] - this.at[2])
-    // Whoever comes back finds them on the other side of the road. They go there while he is too far away to see it.
-    if (far > 55 || along < 40) {
-      if (me.met && ++me.away === 900) me.side = me.side === 1 ? -1 : 1
-    } else if (far < 26 && (!me.met || me.away)) {
+    const { at: [x, , z], yaw } = s.ride
+    const [dx, dz] = [this.at[0] - x, this.at[2] - z]
+    const far = Math.hypot(dx, dz)
+    // Whoever comes back finds them on the other side of the road, and it is a lovely spot. They go there behind his back, or while he is so far away
+    // that he cannot see it, however far that is.
+    const looks = Math.cos(yaw) * dx - Math.sin(yaw) * dz > 0
+    if (far < 26 && !me.met) {
+      me.met = true
       me.line = tell('grandma', me.line, s, SPOTS[me.side].o, 'Lovely spot.')
-      Object.assign(me, { met: true, away: 0 })
-    }
+    } else if (me.met && far > (looks ? 120 : 45)) Object.assign(me, { met: false, side: -me.side })
   },
   heard(me, s) { me.waved = s.tick },
   hit(me, _i, hard, s) {

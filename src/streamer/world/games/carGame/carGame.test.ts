@@ -140,3 +140,21 @@ describe('CAR GAME (1)', () => {
     }
   })
 })
+
+// Regression (third check, 2026-12-29): from the second round on whoever only holds W drove off the same edge for ever; and whoever had taken the third green thing before the second looked for it in the wrong lane.
+it('is won with W alone in every round', () => {
+  for (const round of [1, 3, 6]) {
+    const w = buildNow(mapOf(round))
+    for (const seed of [1, 2]) {
+      const s = create(w, { ride: 'card', seed })
+      const r = game.begin(s, w, round, undefined)
+      s.game = r
+      for (let t = 0; t < 60 * 90 && r.scene !== 'won'; t++) {
+        const input = game.input!(r, s, w, { drive: 1 })
+        if (!game.holds!(r, s)) step(w, s, input)
+        game.step(r, s, w, input)
+      }
+      expect(r.scene, `round ${round + 1}, seed ${seed}: ${r.greens} green things after 90 seconds`).toBe('won')
+    }
+  }
+})

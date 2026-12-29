@@ -70,8 +70,9 @@ export const hendersons: Actor<Holiday> = {
     }
     return out
   },
+  hears: 40,
   heard(me, s) {
-    if (me.run > 2 || me.eaten || Math.abs(me.way - (trip(s)?.way ?? 0)) > 40) return
+    if (me.run > 2 || me.eaten) return
     me.wave = s.tick
     say(s, 'hendersons.wave', 1, beside(me.way, LANE))
   },

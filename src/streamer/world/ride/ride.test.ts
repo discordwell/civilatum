@@ -300,6 +300,19 @@ describe('the ride', () => {
     for (let i = 0; i < 20; i++) step(field, s, {})
     expect(s.place).toBe('under')
   })
+  it('is heard by whoever drives about where he is now, and not where he set out', () => {
+    // One has a body, the other only says where he is. Both set out from the middle, 20 m/s to the east.
+    const drives = (id: string, how: Partial<Actor<{ x: number; heard: number }>>): Actor<{ x: number; heard: number }> =>
+      ({ id, at: [0, 0, 0], begin: () => ({ x: 0, heard: 0 }), step: (me) => { me.x = Math.min(100, me.x + 1 / 3) }, draw: () => {}, heard: (me) => { me.heard++ }, ...how })
+    const [van, dog] = [drives('van', { body: (me) => [{ shape: 'box', f: turned([me.x, 1, 0], 0), half: [2, 1, 1], floor: 'metal' }] }), drives('dog', { where: (me) => [me.x, 0, 0] })]
+    const field = buildNow(small({ half: 160, land: () => 0, build: (site) => { site.actor(van); site.actor(dog) } }))
+    for (const [x, heard] of [[90, 1], [0, 0]] as const) {
+      const s = create(field, { seed: 1, ride: 'wheel', at: { at: [x, 0, 0], yaw: Math.PI / 2 } })
+      for (let i = 0; i < 330; i++) step(field, s, {})
+      step(field, s, { squeak: true })
+      expect(['van', 'dog'].map((id) => (s.cast[id] as { heard: number }).heard), `he is at ${x}, they at 100`).toEqual([heard, heard])
+    }
+  })
   it('gets whoever pushes against a boat into it, from every side', () => {
     const boat: Actor<{ tick: number }> = {
       id: 'boat', at: [0, 0, 0], begin: () => ({ tick: 0 }), draw: () => {},

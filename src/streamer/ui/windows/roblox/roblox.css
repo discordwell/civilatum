@@ -344,6 +344,27 @@
 .rb-game:has(.arcade[data-on='true']) .rb-controls > :not(.rb-hint) {
   visibility: hidden;
 }
+/* One of his first bugs is on the screen: the button for it jumps. */
+.rb-controls .now {
+  color: #2b1020;
+  background: #ffd529;
+  transform-origin: 0 100%;
+  animation: rb-now 420ms ease-in-out infinite alternate;
+}
+@keyframes rb-now {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: translateY(-9px) scale(1.32);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-controls .now {
+    animation: none;
+    transform: scale(1.25);
+  }
+}
 /* Nothing to report: the key itself says so, and shakes its head. */
 .rb-controls .no {
   animation: rb-no 340ms;

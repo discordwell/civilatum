@@ -9,7 +9,7 @@ import { openMoment } from '../audience'
 import { CLOCK } from '../clock'
 import { shownOn } from '../desk'
 import { bigWinOn } from '../gacha'
-import { handsOnGame } from '../senses'
+import { handsOnGame, midLine } from '../senses'
 import { BUILD } from './tuning'
 import type { Arrival, TestResult } from './types'
 
@@ -49,6 +49,7 @@ function breather(s: GameState): boolean {
     s.audience.deadSec === 0 &&
     !agents.terminals.some((t) => t.scene !== null || showingTurn(t.job)) &&
     clock.sec - agents.lastKeyAt > BUILD.typedSec &&
+    !midLine(s) &&
     clock.sec + BUILD.titleSec < CLOCK.liveSec
   )
 }

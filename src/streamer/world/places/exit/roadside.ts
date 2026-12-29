@@ -27,8 +27,9 @@ export function gantry(s: Sink, f = WORLD, how: Partial<typeof GANTRY> = {}) {
   block(s, at(f, [-0.26, y, aside]), [0.085, high - 0.12, wide - 0.12], roadGreen, 0.06, STUFF.flat)
   for (const k of [-1, 0, 1]) {
     const z = aside + k * wide * 0.62
-    line(s, f, [-0.3, y - high - 0.1, z], [-1.3, y - high - 0.3, z], 0.05, ink, 5)
-    puff(s, at(f, [-1.35, y - high - 0.26, z]), [0.2, 0.12, 0.34], LAMP, 7, STUFF.glow)
+    // Over the sign: below it the eye goes through behind him, and they hung right before it.
+    line(s, f, [-0.3, y + high - 0.1, z], [-1.3, y + high + 0.4, z], 0.05, ink, 5)
+    puff(s, at(f, [-1.35, y + high + 0.33, z]), [0.2, 0.12, 0.34], LAMP, 7, STUFF.glow)
   }
 }
 export function gantrySolid(s: Sink, f = WORLD) {

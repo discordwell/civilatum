@@ -12,6 +12,7 @@ import { covers } from './gate'
 import { machine } from './hamster'
 import { life } from './life'
 import { beacon } from './light'
+import { mat } from './mat'
 import { names } from './names'
 import { pads } from './pad'
 import { throws } from './paper'
@@ -59,6 +60,7 @@ export const heap: Place = {
     const stands = life(site)
     yield
     stands.push(...sheets(site))
+    mat(site)
     yield
     yield* strata(site, stands)
     yield* basket(site)

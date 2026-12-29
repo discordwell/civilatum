@@ -32,6 +32,10 @@ function atDeadwatch(): GameState {
 function press(...keys: string[]): boolean {
   let taken = true
   for (const key of keys) {
+    if (key === '…') {
+      vi.advanceTimersByTime(3000)
+      continue
+    }
     const code = /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key === ' ' ? 'Space' : key
     const out = liveKey({ code, key }, getState())
     taken &&= out !== null
@@ -52,6 +56,7 @@ it.each([
   ['tt', ['the ready line']],
   ['ttt', ['the ready line']],
   ['tttttt', ['the ready line']],
+  ['t…t', ['the ready line']], // read first, then said
   ['t⏎', ['the ready line']],
   ['t⎋', []],
   ['twasd⎋', []],

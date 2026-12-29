@@ -1,6 +1,7 @@
 // Chat: the stream's simulated chat (stream.md sections 6, 7 and 14; SPEC sections 6 and 7). Lines about what is on
 // stream in chat's mood, bursts of one token, asks aimed at the streamer, rainbow names to shout out, and the alerts
 // for the money that comes in. Everything the chat window shows is here, so a bot reads chat the way a player does.
+import type { BugId } from '../../../builds'
 import type { AnswerHow, Want } from '../../../content/asks'
 import type { AlertKind, NewsKind, ShoutOutcome } from '../../../content/chat'
 
@@ -113,7 +114,8 @@ export interface Echo {
 
 /** What owns chat for a while after it is over: the mouse's fall, a playtest's goal, or its result (stage.ts). */
 export interface Hold {
-  what: 'fall' | 'goal' | 'test'
+  what: 'fall' | 'goal' | 'test' | 'bug'
+  bug?: BugId // the one that is on the screen
   at: number
   until: number
   metres: number // of the fall

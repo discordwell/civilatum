@@ -12,7 +12,7 @@ const [rounds = '3', how = 'bot', bugs = ''] = process.argv.slice(2)
 const [a, b] = rounds.includes('-') ? rounds.split('-').map(Number) : [1, Number(rounds)]
 for (let round = a! - 1; round < b!; round++) {
   const w = buildNow(mapOf(round))
-  for (const seed of [1, 2]) {
+  for (const seed of (process.env.SEEDS ?? '1,2').split(',').map(Number)) {
     const s = create(w, { ride: 'card', seed, bugs: bugs.split(',').filter(Boolean) })
     s.game = game.begin(s, w, round, undefined)
     const r = s.game as Rules
