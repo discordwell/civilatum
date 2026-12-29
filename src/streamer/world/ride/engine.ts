@@ -30,10 +30,13 @@ export function step(w: World, s: State, input: Input = {}): void {
   const now = (s.input = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak })
   if (squeaked) say(s, 'squeak', 1, s.ride.at)
   const near = bodiesNear(w, s)
-  if (s.fall) stepFall(w, s, near)
-  else if (s.rail) stepRail(w, s, now, near)
-  else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)
-  else stepCar(w, s, s.ride, now, near)
+  // Whoever holds him moves him.
+  if (!s.held) {
+    if (s.fall) stepFall(w, s, near)
+    else if (s.rail) stepRail(w, s, now, near)
+    else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)
+    else stepCar(w, s, s.ride, now, near)
+  }
   stepLoose(w, s, near)
   stepCast(w, s, squeaked)
   stepHats(w, s)

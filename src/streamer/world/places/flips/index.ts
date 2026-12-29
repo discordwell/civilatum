@@ -1,13 +1,51 @@
-import { rise } from '../../land/noise'
-import type { Place } from '../../types'
+import { mix, rise } from '../../land/noise'
+import type { Place, RGB } from '../../types'
+import { setCannon } from './cannon'
+import { setCanvas } from './canvas'
+import { setLift } from './lift'
+import { deck, loop, pipe, ramp, rim } from './lot'
+import { CANVAS, DECK, edge, F, LOOP, PIPE, RAMP } from './plan'
+import { setPins } from './toys'
 
-/** fliplot final FINAL 2: the stunt park, a flat lot with a rim round it. */
+const plum: RGB = [0.5, 0.36, 0.62]
+const deep: RGB = [0.42, 0.29, 0.54]
+const pit: RGB = [0.16, 0.09, 0.22]
+/** Under the canvas it is hollow, or it could not sag. */
+const under = (x: number, z: number): boolean => Math.abs(x - CANVAS.x) < CANVAS.half[0] - 1.5 && Math.abs(z - CANVAS.z) < CANVAS.half[1] - 1.5
+
+/** fliplot final FINAL 2: the stunt park, a flat lot in a bowl. */
 export const flips: Place = {
-  id: 'flips', file: 'fliplot final FINAL 2', x: 190, z: -150, rx: 78, rz: 74,
+  id: 'flips', file: 'fliplot final FINAL 2', x: 194, z: -152, rx: 82, rz: 78,
   land(x, z, y) {
-    const r = Math.hypot((x - 190) / 62, (z + 150) / 56)
-    return y < 0 ? y : 5 + 5.5 * rise(0.8, 1, r) * (1 - rise(1, 1.25, r)) + (y - 5) * rise(1, 1.3, r)
+    const e = edge(x, z)
+    if (e < 5.5) return under(x, z) ? F - 1.3 : F
+    // Outside its rim the grass comes up to it, and never over it.
+    return mix(Math.min(Math.max(y, F - 0.5), F + 1.4), y, rise(6, 18, e))
   },
-  paint: (x, z) => (Math.hypot((x - 190) / 62, (z + 150) / 56) < 0.84 ? { floor: 'road', tint: [0.6, 0.52, 0.68] } : null),
-  build() {},
+  paint(x, z) {
+    if (edge(x, z) > 5) return null
+    if (under(x, z)) return { floor: 'road', tint: pit }
+    return { floor: 'road', tint: (Math.floor(x / 16) + Math.floor(z / 16)) % 2 ? plum : deep }
+  },
+  light: { top: [0.42, 0.36, 0.78], low: [1, 0.62, 0.36], glow: [1.14, 0.95, 0.76], shade: [0.5, 0.42, 0.74], sun: [0.79, 0.574, -0.2] },
+  *build(site) {
+    for (const part of [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setLift]) {
+      part(site)
+      yield
+    }
+    const top = F + DECK.high
+    site.spot('flips', 143, -111, 0.67, F)
+    site.spot('gate', 143, -111, 0.67, F)
+    site.spot('deck', 142, -150, 0, top)
+    site.spot('top', 139, -186, -Math.PI / 2, top)
+    site.spot('land', CANVAS.x, CANVAS.z, 0, F + CANVAS.high)
+    site.spot('canvas', 176, CANVAS.z, 0, F)
+    site.spot('loop', 170, LOOP.z0, 0, F)
+    site.spot('pipe', PIPE.x0 - 6, PIPE.z, 0, F)
+    site.spot('cannon', 226, -183, 2.5, F)
+    site.spot('view', 160, -118, 0.62, F)
+    site.way({ id: 'line', points: [[140, top, -150], [144, top, -150], [156, F, -150], [RAMP.x1, F + RAMP.high, -150], [195, F + 1.2, -150], [214, F, -150], [230, F, -150]] })
+    site.way({ id: 'loop', points: [[139, top, -152], [139, top, -186], [144, top, LOOP.z0], [156, F, LOOP.z0], [186, F, LOOP.z0], [206, F, LOOP.z1], [226, F, -184]] })
+    site.way({ id: 'back', points: [[236, F, -142], [226, F, -140.5], [150, F, -140.5], [146, F, -122], [141, F, -114], [141, F, -118], [141, top, -146], [140, top, -150]] })
+  },
 }
