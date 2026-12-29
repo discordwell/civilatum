@@ -141,6 +141,8 @@ export const FLOOR: Record<Floor, { grip: number; drag: number; shake: number }>
   rubber: { grip: 1, drag: 0, shake: 0 },
   ice: { grip: 0.08, drag: 0, shake: 0 },
   glass: { grip: 0.35, drag: 0, shake: 0 },
+  wet: { grip: 1, drag: 0, shake: 0 },
+  cloud: { grip: 0.7, drag: 0.2, shake: 0 },
 }
 
 export const clamp = (x: number, lo = 0, hi = 1): number => (x < lo ? lo : x > hi ? hi : x)
