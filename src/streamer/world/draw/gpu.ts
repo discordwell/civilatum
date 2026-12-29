@@ -16,7 +16,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
     defines.map((d) => `#define ${d}\n`).join('')}`
   const parts = ([[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const).map(([type, src]) => {
     const sh = gl.createShader(type)!
-    gl.shaderSource(sh, head + src)
+    gl.shaderSource(sh, `${head}${type === gl.FRAGMENT_SHADER ? '#define FRAGMENT\n' : ''}${src}`)
     gl.compileShader(sh)
     gl.attachShader(id, sh)
     return sh
@@ -150,12 +150,12 @@ export const bindTexture = (gl: GL, slot: number, tex: WebGLTexture | null, kind
 }
 
 /** Numbers as a picture, one texel for each point of a grid. */
-export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'rgba8' | 'rgba32f', w: number, h: number, data: Float32Array | Uint8Array, soft = false): WebGLTexture {
+export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'r8' | 'rgba8' | 'rgba32f', w: number, h: number, data: Float32Array | Uint8Array, soft = false): WebGLTexture {
   const tex = gl.createTexture()!
   const t = gl.TEXTURE_2D
   const [inner, outer, type] = {
     r32f: [gl.R32F, gl.RED, gl.FLOAT], rgba16f: [gl.RGBA16F, gl.RGBA, gl.FLOAT],
-    rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT],
+    r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT],
   }[format]
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(t, tex)

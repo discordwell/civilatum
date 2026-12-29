@@ -1,9 +1,22 @@
 // The sky, for the direction one looks in: big drawn clouds, a sun one feels, and in each style another heaven.
+import { AIR } from './light'
 import { BLOTS, HATCH, TILES } from './marks'
 import { STUFF } from '../types'
 
+/** Behind everything that has been drawn. */
+export const SKY_VERTEX = `
+out vec2 uv;
+void main(){
+  uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  gl_Position=vec4(uv*2.-1.,1.,1.);
+}`
+
 export const SKY = `
+${AIR}
+in vec2 uv;
+uniform mat3 rays;    // to the right edge, to the upper edge, ahead
 uniform sampler2DArray marks;
+out vec4 color;
 const float TAU=6.2831853;
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 /** One ring of clouds round the whole sky: how far to the edge of the nearest (less than nothing: in it), and to that of its bright side. z: which one, w: its middle. */
@@ -135,4 +148,5 @@ vec3 heaven(vec3 d, float px){
 #endif
   return c;
 #endif
-}`
+}
+void main(){ color=vec4(heaven(normalize(rays*vec3(uv*2.-1.,1.)),sizes.z),.5); }`

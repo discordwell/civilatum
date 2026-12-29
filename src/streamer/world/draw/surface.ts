@@ -81,6 +81,7 @@ float finished(vec3 p, vec4 spot){
   float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
 }
+#ifdef FRAGMENT
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
   vec2 d=abs(fract(p-.5)-.5);
@@ -98,6 +99,7 @@ vec3 plan(vec3 p, vec3 n, float own){
   vec3 c=vec3(face)*vec3(.985,.995,1.02)-.028*check+own*.06;
   return mix(mix(c,vec3(.6,.64,.72),one*.55),vec3(.45,.5,.62),ten*.7);
 }
+#endif
 `
 
 export const VERTEX = `
