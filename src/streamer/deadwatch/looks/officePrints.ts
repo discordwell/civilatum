@@ -1,8 +1,7 @@
 // Everything painted or written in the citizens' office.
 import { traced } from '../../world/signs/hand'
-import { lettered, type Print } from './kit'
+import { lettered, notice, type Print } from './kit'
 
-type C2 = CanvasRenderingContext2D
 
 /** A sheet of paper somebody wrote on with a marker. */
 const note = (text: string, w = 236, h = 150, back = '#f2e6bd', pen = '#2b2438'): Print => ({
@@ -107,29 +106,12 @@ const portrait: Print = {
   },
 }
 
-const poster = (lines: readonly string[], back: string, letters: string, w: number, h: number): Print => ({
-  w, h, glow: .25,
-  draw(c: C2) {
-    c.fillStyle = back
-    c.fillRect(0, 0, w, h)
-    c.strokeStyle = letters
-    c.lineWidth = 6
-    c.strokeRect(12, 12, w - 24, h - 24)
-    c.fillStyle = letters
-    const line = (h - 40) / lines.length
-    lines.forEach((t, i) => {
-      c.font = `900 ${(line * .86).toFixed(0)}px "Archivo Variable"`
-      c.fillText(t, w / 2, 20 + line * (i + .53), w - 48)
-    })
-  },
-})
-
 const PRINTS = {
   noRunning: lettered('NO RUNNING', '#f3e8cc', '#b32a1b', 440, 104, .3),
   quiet: lettered('QUIET PLEASE', '#2c4a3f', '#f3e4b4', 440, 88, .25),
   exit: lettered('EXIT', '#0d5b34', '#d9ffe2', 200, 76, 1.1),
-  staff: poster(['STAFF', 'ONLY'], '#b32a1b', '#fff0cf', 230, 160),
-  turn: poster(['YOUR', 'TURN', 'WILL', 'COME'], '#e2a63a', '#2a1c14', 220, 300),
+  staff: notice(['STAFF', 'ONLY'], '#b32a1b', '#fff0cf', 230, 160),
+  turn: notice(['YOUR', 'TURN', 'WILL', 'COME'], '#e2a63a', '#2a1c14', 220, 300),
   take: lettered('TAKE A NUMBER', '#c23220', '#fff0cf', 300, 70, .5),
   canteen: lettered('CANTEEN', '#24382f', '#f3e4b4', 300, 70),
   clock,
@@ -144,7 +126,7 @@ const PRINTS = {
   see5: note('SEE\nWINDOW 5'),
   see4: note('SEE\nWINDOW 4'),
   year: lettered('EMPLOYEE OF THE YEAR', '#24382f', '#f3e4b4', 440, 64, .3),
-  night: poster(['WE HAVE', 'ALL NIGHT'], '#2f4d6b', '#f3e4b4', 300, 190),
+  night: notice(['WE HAVE', 'ALL NIGHT'], '#2f4d6b', '#f3e4b4', 300, 190),
   smile: note('SMILE!', 200, 110, '#f6d24d'),
 } satisfies Record<string, Print>
 

@@ -3,7 +3,7 @@ import { BOARDS, BOARD_W, COUNTER, HEAD, LUNCH, OFFICE, WICKETS, WINDOWS } from 
 import { FLAPS, FLIP_SEC } from '../queue'
 import type { Frame } from '../look'
 import {
-  X, Y, alloy, brass, builder, glyph, ink, iron, min, mul, ochre, red, rgb, sat, sides, smooth, tar, v, wood,
+  X, Y, alloy, brass, builder, cream, dark, oak, glyph, ink, iron, min, mul, ochre, red, rgb, sat, sides, smooth, tar, v, wood,
   type Builder, type Parts, type RGB, type V,
 } from './kit'
 import type { Quads } from './gl'
@@ -17,10 +17,7 @@ const MID = 11.5
 const lamps = [
   [5, 3, 0], [MID, 2.2, 0], [18, 3, 0], [5, 7.6, 0], [MID, 8.7, 0], [18, 7.6, 0], [6.4, 15, 1], [16.6, 15, 1],
 ] as const
-const oak = rgb(0x8a5a34)
 const pine = rgb(0xb98650)
-const dark = rgb(0x4a2f22)
-const cream = rgb(0xe2d2a2)
 const gloss = rgb(0x4c6a56)
 
 /** One bench from x0 to x1, its back to the north. */

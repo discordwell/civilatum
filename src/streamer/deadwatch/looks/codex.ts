@@ -3,6 +3,7 @@
 import { apart, healthShare, hudBoxes, hudUnit, toPicture } from '../hud'
 import type { Frame, MakeLook } from '../look'
 import { mannerOf } from '../manner'
+import { bathsSite } from './bathsSite'
 import { dead } from './dead'
 import { depotSite } from './depotSite'
 import { officeSite } from './officeSite'
@@ -197,6 +198,19 @@ ${site.floor}
     }else if(id==10){
       base=texture(printMap,C.rg).rgb;
       glow=base*C.b;
+    }else if(id==23){
+      // Water with lamps in it: two sheets of mist drift over one another, and where they meet the light gathers.
+      float a=texture(grain,P.xz*.11+vec2(clockTime*.013,clockTime*.019)).r;
+      float b=texture(grain,P.xz*.17-vec2(clockTime*.021,clockTime*.011)).r;
+      float web=1.-smoothstep(.0,.075,abs(a-b));
+      float under=fract((P.x+.9*(a-.5))*.5);
+      float mark=smoothstep(.055,.03,abs(under-.5))*smoothstep(3.6,4.3,P.z)*smoothstep(13.4,12.7,P.z);
+      base=mix(vec3(.03,.36,.42),vec3(.1,.62,.62),b);
+      base=mix(base,vec3(.02,.12,.24),mark*.75);
+      glow=base*.5+vec3(.32,.78,.66)*web*.3;
+      n=normalize(vec3((a-.5)*.7,1.,(b-.5)*.7));
+      r=reflect(-V,n);
+      shine=.9;
     }else if(id==20){
       float rain=texture(grain,uv*vec2(4.,.08)+vec2(0.,clockTime*.64)).g;
       glow=vec3(.29,.69,.92)*(.94+.21*rain)*max(.38,1.69-P.y*.33);
@@ -617,7 +631,7 @@ export const makeCodex: MakeLook = ({ scene, hud }) => {
     draw(f) {
       if (gl.isContextLost()) return
       const { now, eye, s, w, h } = f
-      const want = s.ground === 'depot' ? depotSite : officeSite
+      const want = s.ground === 'depot' ? depotSite : s.ground === 'baths' ? bathsSite : officeSite
       if (here?.site !== want) {
         here?.dispose()
         here = open(want)

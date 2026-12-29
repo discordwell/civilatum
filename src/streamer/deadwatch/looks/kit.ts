@@ -57,6 +57,9 @@ export const wood = rgb(0x97623c)
 export const tar = rgb(0x100e17)
 export const brass = rgb(0xca8841)
 export const blueSteel = rgb(0x374657)
+export const oak = rgb(0x8a5a34)
+export const dark = rgb(0x4a2f22)
+export const cream = rgb(0xe2d2a2)
 export const blood = rgb(0x450e1d)
 export const sides = [-1, 1]
 
@@ -99,6 +102,24 @@ export const lettered = (text: string, back: string, letters: string, w = 512, h
     c.fillStyle = letters
     c.font = `900 ${(h * .75).toFixed(0)}px "Archivo Variable"`
     c.fillText(text, w / 2, h * .52, w * .94)
+  },
+})
+
+/** Lines in a frame, one under the other. */
+export const notice = (lines: readonly string[], back: string, letters: string, w: number, h: number): Print => ({
+  w, h, glow: .25,
+  draw(c) {
+    c.fillStyle = back
+    c.fillRect(0, 0, w, h)
+    c.strokeStyle = letters
+    c.lineWidth = 6
+    c.strokeRect(12, 12, w - 24, h - 24)
+    c.fillStyle = letters
+    const line = (h - 40) / lines.length
+    lines.forEach((t, i) => {
+      c.font = `900 ${(line * .86).toFixed(0)}px "Archivo Variable"`
+      c.fillText(t, w / 2, 20 + line * (i + .53), w - 48)
+    })
   },
 })
 
