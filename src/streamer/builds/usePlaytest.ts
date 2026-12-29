@@ -158,6 +158,8 @@ export function usePlaytest<S extends PlayState>(
       if (GAME_KEYS.has(e.key)) e.preventDefault()
       // One that was down before the game was there only ever repeats: it is held all the same.
       held.add(k)
+      // The game's, whatever it ends there: the desk round it would pause the stream.
+      if (k === 'Escape') e.stopPropagation()
       if (e.repeat) return
       if (k === 'b') run.current.reported = true
       if (k === 'Escape' && !g.keepsEsc?.(s)) stop()
@@ -165,9 +167,8 @@ export function usePlaytest<S extends PlayState>(
     }
     const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))
     const onBlur = () => held.clear()
-    // On the way down (the capture phase): the Roblox window stops Esc, and Tab while packing, there so the desk around
-    // it does not pause the stream or move to the next window. Listening on the way back up, the view never saw them,
-    // and Tab skipped nothing on the desk (verify-builds2-w3e-r1).
+    // On the way down (the capture phase), where the Roblox window stops Tab while packing: listening on the way back up,
+    // the view never saw it, and it skipped nothing on the desk (verify-builds2-w3e-r1).
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)

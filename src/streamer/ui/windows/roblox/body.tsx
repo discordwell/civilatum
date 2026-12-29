@@ -106,11 +106,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
     if (!keys) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
-      const packing = view.current?.state()?.phase === 'pack'
-      if (e.key === 'Escape' || (e.key === 'Tab' && packing)) {
-        e.stopPropagation()
-        e.preventDefault()
-      }
+      if (e.key !== 'Tab' || view.current?.state()?.phase !== 'pack') return
+      e.stopPropagation()
+      e.preventDefault()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)

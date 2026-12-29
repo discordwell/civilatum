@@ -345,7 +345,8 @@ happens is written where it happens, in the logo's letters, and gone in half a s
 how deep he falls counts beside him while he does. Words report one
 too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
 you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
-(`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner.
+(`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner. While another window
+has its place on the stream a playtest stands still, and its card in the work row says **Paused**: it goes on from there.
 
 **It ends in stamps.** The playtest's last picture stays, and every feature that came through is stamped on it, TESTED and
 its name, crooked, half a second apart, each with a thud that shakes the stream, while the count goes up: 3 of 8. A bug you
@@ -987,8 +988,8 @@ npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,person,personBest,b
 `docs/BALANCE.md`, section "Streamer Mode", has the runs' results, the profiles and how to run both scripts.
 
 These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
-their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs` and `builds/shots.mjs`
-exit 1 only when the page reports an error. `ui/senses/bench/stream.mjs` prints what reached the game and leaves the
+their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs`
+exits 1 only when the page reports an error, `builds/shots.mjs` never. `ui/senses/bench/stream.mjs` prints what reached the game and leaves the
 judging to you, so its exit code says nothing.
 
 | Script | What it checks |
@@ -1012,7 +1013,8 @@ judging to you, so its exit code says nothing.
 A new game of the open world gets onto the stream like this: its line in `GAMES` (`world/games/index.ts`), under the build's name; a look at it alone,
 `?game=streamer&only=builds&tier=3&level=1`, once `ENGINE` says `'world'`; then
 `npx tsx src/streamer/builds/likely.check.ts coneRally`, which plays it on autopilot, clean and with each bug, and prints its
-row for `builds/likely.ts` (again after a large change). A bug the game does not show there is one nobody will find.
+row for `builds/likely.ts` (again after a large change). On the island it plays somebody who goes straight up to the goal, because the autopilot there
+only shows the place. A bug the game does not show there is one nobody will find.
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on

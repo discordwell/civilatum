@@ -151,7 +151,9 @@ const Wait = forwardRef<BuildViewHandle, Props & { failed: boolean }>(function W
   useEffect(() => {
     if (!listens) return
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && !e.repeat) quit()
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      if (!e.repeat) quit()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
