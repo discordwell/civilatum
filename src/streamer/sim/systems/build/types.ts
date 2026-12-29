@@ -132,7 +132,7 @@ export type BuildAction =
   | { type: 'build/publish' } // ship it: needs 10,000 points and every feature stamped
 
 export type BuildEvent =
-  | { type: 'build/landed'; feature: FeatureId; points: number } // build points reached a feature
+  | { type: 'build/landed'; feature: FeatureId; points: number; term?: number } // build points reached a feature, from that terminal
   | { type: 'build/window' } // the first work landed: the Roblox window joins the desk with the Baseplate
   | { type: 'build/tier'; tier: Tier } // the points of a new build are in
   | { type: 'build/title'; tier: Tier } // and its title is on the stream

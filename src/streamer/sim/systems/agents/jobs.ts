@@ -661,7 +661,7 @@ function landPass(s: GameState, t: Terminal, job: Job): string {
   const bugRate = T.bugsPerPoint * (shared ? T.sharedBugs : 1)
   const polish = Math.min(1, T.polishBase + T.polishPower * job.power)
   const was = s.build.tier
-  const landed = landPoints(s, job.feature, made, polish, made * bugRate + (strayed ? T.turnBug : 0))
+  const landed = landPoints(s, job.feature, made, polish, made * bugRate + (strayed ? T.turnBug : 0), t.id)
   const sum = landed.reduce((x, l) => x + l.points, 0)
   job.points += sum
   const where = (): FeatureId => {
