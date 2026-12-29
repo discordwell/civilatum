@@ -29,7 +29,7 @@ export interface Bump {
 }
 
 /** Moves it out of whatever it is in, and says what that was; the deepest thing if there are more. */
-function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean): Bump | null {
+function outOf(w: World, s: State, near: readonly Near[], r: Wheel, head: boolean): Bump | null {
   const [fx, fz] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   const R = r.radius
   const balls = BALLS.map(([d, up, ball]) => [d * R, up * R, ball * R] as const)
@@ -56,8 +56,10 @@ function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean): Bump |
       }
     }
     if (!worst) break
-    if (found && worst.n[0] * found.n[0] + worst.n[1] * found.n[1] < -0.4) {
+    const other = found?.n ?? (r.shove && s.tick - r.shove.tick < 4 ? r.shove.n : null)
+    if (other && worst.n[0] * other[0] + worst.n[1] * other[1] < -0.1) {
       // As far from the one as from the other.
+      found ??= worst
       found.squeezed = true
       const half = Math.min(worst.by, most) / 2
       r.at = [r.at[0] + worst.n[0] * half, r.at[1], r.at[2] + worst.n[1] * half]
@@ -68,12 +70,13 @@ function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean): Bump |
     r.at = [r.at[0] + worst.n[0] * by, r.at[1], r.at[2] + worst.n[1] * by]
     if (!found || worst.by > found.by) found = worst
   }
+  if (found && !found.squeezed) r.shove = { n: found.n, tick: s.tick }
   return found
 }
 
 /** What stands in the way: along it, back from it, or right over it. True when something does. */
 export function against(w: World, s: State, r: Wheel, near: readonly Near[]): boolean {
-  const hit = outOf(w, near, r, r.crouch < 0.5)
+  const hit = outOf(w, s, near, r, r.crouch < 0.5)
   if (!hit) return false
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]

@@ -380,6 +380,8 @@ export interface Wheel {
   /** Ticks he has pushed and not come away from `rub`. */
   stuck: number
   rub?: readonly [x: number, z: number]
+  /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
+  shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland. */
