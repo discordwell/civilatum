@@ -1,4 +1,4 @@
-import type { Game, Input, State, World } from '../../types'
+import type { Game } from '../../types'
 import { bot } from './bot'
 import { draw, hero } from './draw/scene'
 import { eyeOf } from './eye'

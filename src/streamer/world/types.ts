@@ -31,6 +31,8 @@ export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
   grass: 20, dirt: 21, sand: 22, road: 23, stone: 24, wood: 25, card: 26, paper: 27, cloth: 28, metal: 29, glass: 30,
   studs: 31, leaves: 32, glow: 33, fur: 34,
+  /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. */
+  cloud: 35,
 } as const
 
 /** The light and the air of a place. */
@@ -220,6 +222,8 @@ export interface LooseKind {
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
+  /** Metres beyond which it is not drawn. Left out, its size decides. */
+  seen?: number
 }
 
 /** A line one is led along once one is on it: a slide, a loop, a pipe, a wire, a cannon. */
@@ -310,6 +314,8 @@ export interface Body {
   /** How it moves, and how fast it turns to the left (radians a second): whoever stands on it is carried along. */
   v?: V3
   turn?: number
+  /** What it weighs, if it gives way to a car as a car does (ride/cars.ts `mass`): left out, it is as heavy as he is or does not give at all. */
+  mass?: number
   /** How much of a fall it gives back: 0 a wall, 1 all of it, more is a canvas in Flip Lot. */
   bounce?: number
 }
@@ -484,6 +490,8 @@ export interface Car {
   bug: Record<string, number>
   /** Somebody else draws it (the arrow of MOUSE GAME deletes it piece by piece): only he is drawn, so much higher and tilted, and his steering wheel if there is one. */
   bare?: { y: number; pitch: number; roll: number; rim: boolean } | null
+  /** So much longer, higher and wider it is just now: a game squeezes it. land/stage.ts does it to the car and to him. */
+  squash?: V3
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
   load?: { n: number; high: number; lean: number; leanV: number; danger: number } | null
   /** What a game does to it, for as long as it likes: pulls it to one side (-1 to 1 of its steering, the right above 0), and makes it so much faster. */
@@ -609,7 +617,7 @@ export interface Look {
   /** A second, small picture in CSS pixels: a mirror. */
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
-  front?: { x: number; way: 1 | -1 } | null
+  front?: { x: number; way: 1 | -1; /** Metres it stays a grey plan (default 45), and over how many its squares drop out (20). */ grey?: number; drops?: number } | null
 }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
 export interface Eye {
@@ -662,10 +670,10 @@ export interface Game<R = unknown> {
   linger?: number
   /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
   eye?(r: R, s: State, w: World, eye: Eye): Eye | null
-  /** Its light and its style now, over the map's. */
-  look?(r: R, s: State, w: World): Look | null
   /** What it wants of the ears now. noise/ */
   hear?(r: R, s: State, w: World): Sounds | null
+  /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */
+  look?(r: R, s: State, w: World, wide?: number): Look | null
   /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. */
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */

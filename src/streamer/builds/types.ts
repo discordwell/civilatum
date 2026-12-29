@@ -629,6 +629,8 @@ export interface WorldTest extends TestState {
   been: string[]
   /** Moments let go of, oldest first: a playtest with no end keeps the latest only. */
   forgot: number
+  /** When the stream was last told of something that has no name. */
+  wowAt: number
   /** What the game last wanted to have again, as JSON. */
   memory: string
 }

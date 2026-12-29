@@ -279,8 +279,9 @@ function strike(b: Going, c: Car, k: CarSpec, road: Road, wheels: boolean, felt:
   }
   const hits = k.hull.flatMap(([x, y, z, r]) => road.touch(add(b.mid, dirIn(f, [x, y - k.heavy, z])), r).map((t) => {
     const arm = sub(t.at, b.mid), by = twists(arm, t.n)
-    // Somebody who drives too gives way half as much as it does.
-    return { ...t, arm, by, light: light(by) * (t.who?.body.v ? 0.55 : 1), back: 0, sum: 0 }
+    // Somebody who drives too gives way, the more the lighter he is.
+    const other = t.who?.body
+    return { ...t, arm, by, light: light(by) * (other?.mass ? other.mass / (other.mass + k.mass) : other?.v ? 0.55 : 1), back: 0, sum: 0 }
   }))
   if (!hits.length) return false
   const slides = (t: (typeof hits)[0]) => sub(add(b.vel, cross(dirIn(f, w), t.arm)), t.who?.body.v ?? STILL)
@@ -306,7 +307,8 @@ function strike(b: Going, c: Car, k: CarSpec, road: Road, wheels: boolean, felt:
   }
   for (const t of hits) {
     const v = slides(t), along = add(v, t.n, -dot(v, t.n)), slip = len(along)
-    if (slip < 0.05 || !t.sum) continue
+    // Two that drive slide along each other and do not stick.
+    if (slip < 0.05 || !t.sum || t.who?.body.mass) continue
     const d = mul(along, -1 / slip), rub = twists(t.arm, d)
     push(d, Math.min(t.sum * 0.3, slip * light(rub)), rub)
   }

@@ -370,13 +370,13 @@ export const FEATURE_PROMPTS: FeaturePrompt[] = [
   fp('wheel', 'more', 'praise', 'short', 'I would eat that. 1 of 1. keep that cheese'),
   fp('wheel', 'finish', 'calm', 'short', 'finish the cheese. holes, wax, thunk. no mistakes'),
   fp('wheel', 'finish', 'calm', 'short', 'last bit of the cheese. then nobody opens it again'),
-  fp('mouse', 'first', 'calm', 'short', 'a mouse. it stands on the cheese. give it a helmet'),
-  fp('mouse', 'first', 'calm', 'short', 'graphics guys. small brown mouse. round. very calm'),
-  fp('mouse', 'first', 'calm', 'long', "Okay, listen, graphics guys. On top of the cheese there's a mouse. Small, " +
-    "round, brown. It stands on the wheel and it trots, and the wheel goes around under it. And it's got a helmet, a " +
-    "yellow one, like on a building site, and it's one size too big. And the mouse never panics. Everything's going " +
-    "wrong and the mouse is like, okay. I panic. The mouse doesn't. That's the whole character. Make people love " +
-    'this mouse.'),
+  fp('mouse', 'first', 'calm', 'short', 'he gets out of the car. he stands on the cheese. go'),
+  fp('mouse', 'first', 'calm', 'short', 'graphics guys. no car now. we see all of him. LEGS'),
+  fp('mouse', 'first', 'calm', 'long', "Okay, listen, graphics guys. There's no car any more, so now we see all of " +
+    "him, right? The whole mouse. And he needs legs. Nobody ever made the legs, he was always sitting down. So he " +
+    "stands on the wheel and he trots, and the wheel goes around under him. And the mouse never panics. Everything's " +
+    "going wrong and the mouse is like, okay. I panic. The mouse doesn't. That's the whole character. Make people love " +
+    'those legs.'),
   fp('mouse', 'more', 'calm', 'short', 'the helmet should be bigger. like one size bigger'),
   fp('mouse', 'more', 'calm', 'short', 'longer tail. it steers with the tail, right?'),
   fp('mouse', 'more', 'calm', 'short', 'when he falls the helmet stays on. always. rule one'),
@@ -1866,11 +1866,11 @@ export const EVENT_PROMPTS: EventPrompt[] = [
     "storm, and you've got one minute to pack the car, and the family's in it. And I'm looking at the driveway and " +
     "there's a TV, and I know the TV does nothing. I know it. And I'm taking the TV. Spawn me in. Grandma, get in " +
     'the car.', 5),
-  ep('tierUp', 'praise', 'short', 'new idea. delete everything. there is a mouse now', 6),
-  ep('tierUp', 'praise', 'short', 'NO MORE CARS. a mouse. a cheese. trust me, chat', 6),
-  ep('tierUp', 'praise', 'short', 'I deleted four games for this mouse. look at him', 6),
+  ep('tierUp', 'praise', 'short', 'new idea. delete everything. he gets a cheese now', 6),
+  ep('tierUp', 'praise', 'short', 'NO MORE CARS. one mouse. one cheese. trust me, chat', 6),
+  ep('tierUp', 'praise', 'short', 'I deleted five games for this cheese. look at it', 6),
   ep('tierUp', 'praise', 'long', 'Okay, listen, everybody stop. New idea. Forget the cars. I deleted the cars. All ' +
-    "of them, the ramps, the storm, Grandma, bye. It's a mouse now. It's a mouse, and it's standing on a cheese, and " +
+    "of them, the ramps, the storm, Grandma, bye. There's no car now. There's the mouse, and he's on a cheese, and " +
     "it rolls. I don't know. I don't know, chat, I just saw it in my head. Look at him. Look at the helmet. Spawn me " +
     'in.', 6),
   ep('tierUp', 'praise', 'short', 'big cheese. it has a mountain. look at this mountain', 7),
@@ -2741,8 +2741,8 @@ export const WORK_LINES: Record<FeatureId, string[]> = {
     'Edit(Workspace/Cheese/Wax) polished. You can see the mouse in it, upside down.',
   ],
   mouse: [
-    'Write(Workspace/Mouse) round, brown, calm',
-    'Write(Workspace/Mouse/Helmet) yellow, one size too big',
+    'Edit(Workspace/Mouse) out of the car, onto the cheese',
+    'Edit(Workspace/Mouse/Helmet) still one size too big. It stays.',
     'Edit(Workspace/Mouse/Ears) moved out of the helmet. It can hear again.',
     'Write(Workspace/Mouse/Tail) pink, 30 cm, has its own physics',
     'Run(Studio playtest) the tail won. Took its physics away.',

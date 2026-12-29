@@ -331,7 +331,11 @@ function tidy(w: World, s: State) {
   s.loose = s.loose.filter((l) => {
     const { kind, at } = w.loose[l.i]
     if (l.held) return true
-    if (l.at[1] < -80) return false
+    if (l.at[1] < -80) {
+      if (kind.back) return false
+      // One that nobody ever puts back stays gone.
+      Object.assign(l, { at: [l.at[0], -79, l.at[2]], v: [0, 0, 0], w: [0, 0, 0], quiet: SLEEPS })
+    }
     return !kind.back || l.quiet < SLEEPS || near(l.at) || near(at) || (l.quiet += 30) < kind.back * 60
   })
 }

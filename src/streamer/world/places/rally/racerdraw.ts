@@ -14,16 +14,25 @@ export interface RacerPose extends RacePose {
   t: number
   /** How far through a great jump: 0 at the lip, 1 on the ground again; null on the road. */
   fly?: number | null
+  /** Cones in the trolley. */
+  bag?: number
+  /** What is left in the bathtub, 1 to 0.3: he sits lower in it. */
+  water?: number
 }
 
-export function drawRacer(s: Sink, who: Who, f: Frame, { fly = null, t, ...p }: RacerPose): void {
-  const pose: RacePose = { ...p }
+export function drawRacer(s: Sink, who: Who, f: Frame, { fly = null, t, bag, water = 1, ...p }: RacerPose): void {
+  const pose: RacePose = { cones: who === 'trolley' ? bag : 0, ...p }
   // With nobody in it nothing opens and nobody waves.
   if (fly !== null && !p.part) {
     // Everything comes apart on the way up and together again just before the ground.
     pose.air = rise(0, 0.3, fly) * (1 - rise(0.72, 0.98, fly))
     if (who === 'one') Object.assign(pose, { look: -1.2 * pose.air, wave: pose.air })
     if (who === 'cabinet') papers(s, f, t, pose.air)
+  }
+  if (who === 'tub' && water < 1 && !pose.air && !p.part) {
+    bathDuck(s, f, { ...pose, part: 1 })
+    bathDuck(s, within(f, turned([0, (water - 1) * 0.7, 0], 0)), { ...pose, part: 2 })
+    return
   }
   FIGURES[who](s, f, pose)
 }
