@@ -36,26 +36,30 @@ function outOf(w: World, near: readonly Near[], r: Wheel, head: boolean): Bump |
   if (head) balls.push([0, 2 * R + HEAD, 0.42])
   let found: Bump | null = null
   // Something that is suddenly there moves it aside, and does not throw it.
-  let room = 0.1 + Math.hypot(r.v, r.side) * DT
+  const most = 0.1 + Math.hypot(r.v, r.side) * DT
+  let room = most
   for (let pass = 0; pass < 3; pass++) {
     let worst: Bump | null = null
     for (const [d, up, ball] of balls) {
       const [x, y, z] = [r.at[0] + fx * d, r.at[1] + up, r.at[2] + fz * d]
       for (const c of touching(w, near, [x, y, z], ball)) {
         // The ground it rolls on, and kerbs, are no wall; nor is anything it stands above or below.
-        if (c.at[1] < r.at[1] + WHEEL.climb * clamp(R, 0.4, 1.4) + 0.02) continue
-        const [dx, dy, dz] = [x - c.at[0], y - c.at[1], z - c.at[2]]
-        const flat = Math.hypot(dx, dz)
+        const { wall } = c
+        const low = r.at[1] + WHEEL.climb * clamp(R, 0.4, 1.4) + 0.02
+        if ((wall ? wall.high : c.at[1]) < low || (!wall && !c.who && c.n[1] > 0)) continue
+        const dy = wall ? y - clamp(y, wall.low, wall.high) : y - c.at[1]
+        const flat = wall ? wall.far : Math.hypot(x - c.at[0], z - c.at[2])
         const by = Math.sqrt(Math.max(0, ball * ball - dy * dy)) - flat
         if (by <= (worst?.by ?? 1e-4) || flat < 1e-4) continue
-        worst = { n: [dx / flat, dz / flat], by, end: Math.sign(d), at: c.at, who: c.who, squeezed: false }
+        const n = wall ? wall.n : [(x - c.at[0]) / flat, (z - c.at[2]) / flat] as const
+        worst = { n, by, end: Math.sign(d), at: c.at, who: c.who, squeezed: false }
       }
     }
     if (!worst) break
     if (found && worst.n[0] * found.n[0] + worst.n[1] * found.n[1] < -0.4) {
       // As far from the one as from the other.
       found.squeezed = true
-      const half = Math.min(worst.by, room) / 2
+      const half = Math.min(worst.by, most) / 2
       r.at = [r.at[0] + worst.n[0] * half, r.at[1], r.at[2] + worst.n[1] * half]
       break
     }

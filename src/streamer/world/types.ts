@@ -314,7 +314,14 @@ export interface World {
 }
 
 export interface Ground { y: number; n: V3; floor: Floor }
-export interface Contact { at: V3; n: V3; deep: number; floor: Floor }
+export interface Contact {
+  at: V3
+  n: V3
+  deep: number
+  floor: Floor
+  /** Of something steeper than 53 degrees, seen from above: the level way out of it, how far it is, and from where to where it goes up there. solid/near.ts */
+  wall?: { n: readonly [number, number]; far: number; low: number; high: number }
+}
 /** What one can stand on and bump into, land and shapes alike. */
 export interface Solid {
   /** The highest ground at (x, z) that is not above `from`; null over nothing. */
