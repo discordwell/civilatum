@@ -1,0 +1,49 @@
+import { hills, mix, rise } from '../../land/noise'
+import { beyond, patch } from '../../land/patch'
+import type { Paint, Place, RGB, Road } from '../../types'
+
+// The prairie: gold grass in long waves, a hill for the daisies, the street, and the trails.
+
+const dirt: Paint = { floor: 'dirt', tint: [0.88, 0.63, 0.38] }
+const gold: RGB = [0.98, 0.78, 0.35], pale: RGB = [1, 0.86, 0.47], tan: RGB = [0.93, 0.68, 0.29]
+export const RECT = { x: -236, z: 96, rx: 100, rz: 88 }
+/** The hill with the daisies on it. */
+export const HILL = { x: -246, z: 120, r: 14, high: 6 }
+/** The train goes round it, clockwise as seen from above. */
+export const TRACK = { rx: 30, rz: 26 }
+/** Where the West is. */
+export const WEST = { x: -314, z: 21, yaw: Math.PI * 0.94 }
+/** The main street, from the folder to the gate: its middle line. */
+export const STREET = { x: -190, z: 98, yaw: (-151 * Math.PI) / 180 }
+
+export const roads: readonly Road[] = [
+  { id: 'trail.street', wide: 15, dish: 0.05, paint: dirt, points: [[-164, 83.7], [-172, 88], [-193, 99.6]] },
+  { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 95], [-232, 87]] },
+  { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
+    [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
+  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, points: [[-215, 2.75, 78], [-222, 88], [-236, 97], [-246, 104], [-246, 118]] },
+  { id: 'trail.north', wide: 3.4, paint: dirt, bridge: false, points: [[-232, 87], [-236, 3.05, 76.5]] },
+  { id: 'trail.cape', wide: 3.6, paint: dirt, points: [[-236, 3.05, 42.6], [-238, 33], [-256, 14], [-288, 8], [-309, 19]] },
+]
+
+/** How far a point is from the main street, which is level. */
+const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 23), (x + 176) * 0.485 + (z - 90) * 0.875)
+
+export function land(x: number, z: number, y: number): number {
+  if (y < 2.5) return y
+  const wave = 1.6 * Math.sin((0.8 * x + z) / 9) * rise(12, 26, street(x, z)) * rise(2.5, 4.6, y) * rise(64, 88, z)
+  const hill = HILL.high * (1 - rise(3, HILL.r + 3, Math.hypot(x - HILL.x, z - HILL.z)))
+  // The waves run out at the hill, and at the trough: the train goes round on the level, and the oxen stand on it.
+  const calm = rise(HILL.r + 18, HILL.r + 34, Math.hypot((x - HILL.x) * 0.87, z - HILL.z)) * rise(2, 16, Math.hypot(Math.max(0, Math.abs(x + 200) - 14), Math.max(0, Math.abs(z - 112) - 7)))
+  return mix(y, Math.max(y + wave * calm, 6.2 * rise(2.5, 5, y) + hill), beyond(x, z))
+}
+
+/** Is a point the prairie's? Gold up to its wandering edge, on this side of the river. */
+export const prairie = (x: number, z: number): boolean => patch(RECT, x, z) > 0 && z + x * 0.1 + hills(x / 14, z / 14, 51) * 5 > 26
+
+export const paint: NonNullable<Place['paint']> = (x, z, y, steep) => {
+  if (y < 2.2 || steep > 0.9 || !prairie(x, z)) return null
+  // Long strokes of light along the crests.
+  const crest = Math.sin((0.8 * x + z) / 9) + hills(x / 12, z / 12, 52) * 0.5
+  return { floor: 'grass', tint: crest > 0.55 ? pale : crest < -0.7 ? tan : gold }
+}

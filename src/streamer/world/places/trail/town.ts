@@ -180,8 +180,8 @@ export function gate(s: Sink, f: Frame = WORLD): void {
   for (const side of sides) {
     lathe(s, at(f, [0, -0.5, side * 5]), [[0, 0.62], [10.4, 0.5], [11.3, 0.04]], raw, 8, WOOD)
     for (const y of [1.1, 5.2, 8.6]) lathe(s, at(f, [0, y, side * 5]), [[0, 0.62], [0.3, 0.61]], red, 8)
-    // Three shorter ones beside it: that is the wall.
-    for (let i = 1; i < 4; i++) lathe(s, at(f, [0.1 * (i % 2), -0.5, side * (5 + i * 0.98)]), [[0, 0.5], [5.6 - i * 1.1, 0.46], [6.5 - i * 1.1, 0.03]], tinted(raw, 0.9 + (i % 2) * 0.1), 7, WOOD)
+    // Shorter ones beside it, that is the wall. They stand aslant, and lead whoever comes along it through the gate.
+    for (let i = 1; i < 5; i++) lathe(s, at(f, [i * 0.72, -0.5, side * (5 + i * 0.66)]), [[0, 0.5], [5.4 - i * 0.8, 0.46], [6.3 - i * 0.8, 0.03]], tinted(raw, 0.9 + (i % 2) * 0.1), 7, WOOD)
   }
   beam(s, f, [0, 9.2, -5.6], [0, 9.2, 5.6], 0.34, raw)
   slab(s, f, [0, 7.4, 0], [0.16, 1.15, 4.1], red)
@@ -268,6 +268,6 @@ export function porchSolid(s: Sink, f: Frame): void {
 export function gateSolid(s: Sink, f: Frame): void {
   for (const side of sides) {
     slab(s, f, [0, 5, side * 5], [0.5, 5.5, 0.5], white)
-    slab(s, f, [0, 2, side * 6.9], [0.45, 2.4, 1.5], white)
+    slab(s, at(f, [1.55, 0, side * 6.4], side * -0.828), [0, 2, 0], [2.3, 2.2, 0.42], white)
   }
 }

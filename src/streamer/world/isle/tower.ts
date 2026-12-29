@@ -1,12 +1,13 @@
 import { add, dirIn, unit } from '../../deadwatch/ending/mesh'
 import { toFrame, wheelFrame } from '../ride/turns'
 import type { Frame, State, V3 } from '../types'
-import { hatOf } from './hatstand'
+import { hatOf } from '../hero/hats'
 
-// Where the things on his head are: each hat, and the place on top of them all, for whoever wants to sit there.
+// Where the things on his head are, for the rules: each hat, and the place on top of them all. The picture (hero/) has it
+// from how he holds himself, a hand's breadth away from this.
 
 /** From the axle of the cheese to the crown of his helmet, standing; how much of it he crouches away; and from his middle when he flies. */
-const HEAD = 2.2, DUCKS = 0.42, LYING = 0.72
+const HEAD = 2.28, DUCKS = 0.4, LYING = 0.68
 
 /** The crown of his helmet: x the way he looks, y up through him. */
 export function crownOf(s: State): Frame {

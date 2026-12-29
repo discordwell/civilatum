@@ -1,5 +1,6 @@
 import { FLOATS, Sink, stamp } from '../../deadwatch/ending/mesh'
 import { hero as draw } from '../hero'
+import { riders } from '../isle/lift'
 import { toFrame } from '../ride/turns'
 import type { LooseKind, Shot, State, V3, World } from '../types'
 
@@ -45,6 +46,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   more?.(sink, s, shot)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)
-  else draw(sink, s, w, shot)
+  // Whoever sits on top of his hats belongs to him, paper edge and all.
+  else riders(sink, w, s, shot, draw(sink, s, w, shot))
   return hero
 }
