@@ -176,9 +176,8 @@ void main(){
     p.y*=1.+.5*hop;
     p.xz*=1.-.22*hop;
   }
-#ifdef LEAFY
-  if(S==LEAVES) p.xz+=sin(time*1.7+o.x+p.y*.7)*.035*p.y*keyWind.w;
-#endif
+  // Trees sway, the higher the more.
+  if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
   p=o+ax*p.x+ay*p.y+az*p.z;
@@ -252,10 +251,8 @@ void main(){
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-#ifdef FLIP
-  // Drawn from both sides: a flag has a back.
+  // A flag has a back.
   if(dot(n,way)>0. && K==CLOTH) n=-n;
-#endif
   vec3 c=K==CHEESE?cheddar(C.xy):C;
 #ifndef HERO
   float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
