@@ -15,7 +15,7 @@ const tree: Prop = {
 
 /** All that lies between the places: the ring road and what stands beside it. */
 export const ring: Place = {
-  id: 'ring', file: 'Trash', x: 0, z: 0, rx: 384, rz: 384,
+  id: 'ring', file: 'Trash', x: 0, z: 0, rx: 0, rz: 0,
   build(site) {
     for (let i = 0; i < 260; i++) {
       const [a, r] = [site.dice() * 6.283, 100 + site.dice() * 58]
