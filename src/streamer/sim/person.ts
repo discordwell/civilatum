@@ -303,7 +303,7 @@ export interface PersonState {
   hands: Hands[]
   seen: string[] // what it has looked at: moments, asks, names, turns, prompts, emails, lines
   due: Seen[]
-  home: 'gacha' | 'deadwatch' | 'code'
+  home: 'gacha' | 'deadwatch' | 'code' | 'roblox' // roblox: a balance player's, who shows nothing but his own games
   nextLook: number
   lastPrompt: number // clock sec the hands took up its last prompt
   promptGap: number
@@ -401,7 +401,7 @@ const termPane = (id: number): PaneId => `term:${id}` as PaneId
 /** The key that moves the keys to `pane`: a game's key shows it too (Alt+2, 3, 8), the others only focus. */
 const switchTo = (pane: PaneId): Action => (isGamePane(pane) ? { type: 'desk/show', pane } : { type: 'desk/focus', pane })
 
-const homePane = (p: PersonState): PaneId | null => (p.home === 'gacha' ? 'gacha' : p.home === 'deadwatch' ? 'deadwatch' : null)
+const homePane = (p: PersonState): 'gacha' | 'deadwatch' | 'roblox' | null => (p.home === 'code' ? null : p.home)
 
 const termOf = (s: GameState, id: number): Terminal | undefined => s.agents.terminals.find((t) => t.id === id)
 
@@ -565,7 +565,7 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
   if (slips && lost && s.audience.interest < p.speed.nearlyGone) p.slips = { ...slips, lost: slips.lost.filter((x) => x !== lost) }
   else if (lost) {
     const off = lost[2] ? homePane(p) : null
-    const acts: Action[] = off && s.audience.share[off === 'gacha' ? 'gacha' : 'deadwatch'] > 0 ? [{ type: 'desk/air', pane: off, zone: 'off' }] : []
+    const acts: Action[] = off && s.audience.share[off] > 0 ? [{ type: 'desk/air', pane: off, zone: 'off' }] : []
     const steps: Step[] = Array.from({ length: Math.max(1, Math.ceil(lost[0] + lost[1] - now)) }, () => ({ sec: 1, acts: [], guard: { k: 'calm', over: p.speed.nearlyGone } }))
     steps[0]!.acts = acts
     return { kind: 'lost', steps, thought: true, eyes: true }
@@ -805,7 +805,7 @@ function placeTask(s: GameState, p: PersonState): Task | null {
     }
   }
   const pane = homePane(p)!
-  if (sh[p.home === 'gacha' ? 'gacha' : 'deadwatch'] > p.speed.homeUpShare) return null
+  if (sh[pane] > p.speed.homeUpShare) return null
   return { kind: 'place', steps: [{ sec: p.speed.switchSec, acts: [{ type: 'desk/show', pane }] }], thought: false, eyes: false }
 }
 
