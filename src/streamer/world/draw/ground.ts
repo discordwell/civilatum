@@ -4,7 +4,7 @@ import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Land, World } from '../types'
 import { seesBox, type Planes } from './eye'
 import { bindTexture, grid, type GL, type Pass } from './gpu'
-import { FLOORS, SOIL } from './soil'
+import { paintwork } from './paintwork'
 import type { Counted } from './still'
 
 /** Steps on a side of a square, and up to how many metres the finest are used; each coarser one twice as far. */
@@ -48,7 +48,7 @@ function squares(land: Land): Square[] {
 export function ground(gl: GL, w: World) {
   const { land } = w
   const { side, cell, half } = land
-  let heights: WebGLTexture | null = null, bed: WebGLTexture | null = null, floors: WebGLTexture | null = null, tints: WebGLTexture | null = null
+  let heights: WebGLTexture | null = null, bed: WebGLTexture | null = null, floors: WebGLTexture | null = null, places: WebGLTexture | null = null, shares: WebGLTexture | null = null
   let roots: Square[] = []
   const vao = gl.createVertexArray()!, points = gl.createBuffer()!, index = gl.createBuffer()!, nodes = gl.createBuffer()!
   const list = new Float32Array(4 * 4096)
@@ -73,23 +73,10 @@ export function ground(gl: GL, w: World) {
     }
     bed = grid(gl, 'rgba16f', side, side, slope, true)
     yield
-    const floor = new Uint8Array(side * side * 4), tint = new Uint8Array(side * side * 4)
-    const kind = (i: number, j: number) => land.floor[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
-    for (let j = 0; j < side; j++) {
-      for (let i = 0; i < side; i++) {
-        const k = j * side + i, o = k * 4, mine = land.floor[k]!
-        let alone = true
-        for (let b = -1; b <= 1 && alone; b++) for (let a = -1; a <= 1; a++) if (kind(i + a, j + b) !== mine) alone = false
-        floor[o] = mine
-        floor[o + 1] = alone ? 0 : 255
-        floor[o + 2] = land.place[k]!
-        for (let c = 0; c < 3; c++) tint[o + c] = Math.min(255, Math.max(0, land.tint[k * 3 + c]! * 255))
-        tint[o + 3] = 255
-      }
-      if (j % 48 === 47) yield
-    }
-    floors = grid(gl, 'rgba8', side, side, floor)
-    tints = grid(gl, 'rgba8', side, side, tint, true)
+    places = grid(gl, 'r8', side, side, land.place)
+    const paint = yield* paintwork(w)
+    floors = grid(gl, 'rgba8', paint.wide, paint.wide, paint.floors)
+    shares = grid(gl, 'r8', paint.wide, paint.wide, paint.share)
     yield
     roots = squares(land)
     const xy: number[] = [], order: number[] = []
@@ -159,7 +146,7 @@ export function ground(gl: GL, w: World) {
     finish,
     /** For the shaders that ask how high the land is, or what grows there. */
     bind(p: Pass, slot: number) {
-      const all = { heights, bed, floors, tints }
+      const all = { heights, bed, floors, shares, places }
       Object.entries(all).forEach(([name, tex], i) => {
         const where = p.at(name)
         if (!where) return
@@ -199,13 +186,10 @@ export function ground(gl: GL, w: World) {
       cost.calls++
     },
     dispose() {
-      for (const t of [heights, bed, floors, tints]) gl.deleteTexture(t)
+      for (const t of [heights, bed, floors, shares, places]) gl.deleteTexture(t)
       for (const b of [points, index, nodes, water]) gl.deleteBuffer(b)
       gl.deleteVertexArray(vao)
       gl.deleteVertexArray(sea)
     },
   }
 }
-
-/** What a floor looks like when nobody gives it a colour of its own. */
-export const tintOf = (floor: number) => SOIL[FLOORS[floor] ?? 'grass'][1]

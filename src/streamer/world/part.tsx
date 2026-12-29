@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { create, eyeOf, step } from './ride'
+import { CarPanel } from './ride/carfeel'
 import { GAMES } from './games'
 import { MAPS } from './maps'
 import type { Eye, Game, Input, Look, MapDef, Shot, Spot, State, Style, World } from './types'
@@ -77,7 +78,9 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   const bugs = (query.get('bugs') ?? '').split(',').filter(Boolean)
   const run = useRef<State>(null as unknown as State)
   const fresh = (at: Spot, from?: State): State => {
-    const s = create(world, { ride: game && !query.get('ride') ? game.ride : ride, seed: from?.seed ?? num('seed') ?? 1, bugs: from?.bugs ?? bugs, at, found: (query.get('hats') ?? '').split(',').filter(Boolean) })
+    const was = from?.ride.kind === 'car' ? from.ride : null
+    const s = create(world, { ride: was?.model ?? (game && !query.get('ride') ? game.ride : ride), seed: from?.seed ?? num('seed') ?? 1, bugs: from?.bugs ?? bugs, at, found: (query.get('hats') ?? '').split(',').filter(Boolean) })
+    if (was?.feel) Object.assign(s.ride, { feel: was.feel })
     if (game) s.game = game.begin(s, world, level)
     return s
   }
@@ -215,6 +218,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
     {!bare && <aside>
       <button aria-expanded={open} onClick={(e) => { setOpen(!open); e.currentTarget.blur() }}>World</button>
       {open && <div className="world-panel">
+        {run.current.ride.kind === 'car' && <CarPanel s={run.current} />}
         <h2>Map</h2>
         <div className="world-row">{Object.keys(MAPS).map((m) => <button key={m} aria-pressed={m === world.map.id} onClick={() => setMap(m)}>{m}</button>)}</div>
         <h2>Go to</h2>
