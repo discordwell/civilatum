@@ -2,7 +2,7 @@ import { add, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
 import { frameOf } from '../../ride/cars'
 import { STUFF, type Car, type State } from '../../types'
-import { front, KRAFT, PAPER, pen, rect, sheet, stroke, type Outline } from './paper'
+import { front, KRAFT, PAPER, pen, rect, sheet, stroke, SUN as SUN_PAPER, type Outline, type Point } from './paper'
 import { praise, type Rules } from './rules'
 
 // What the game itself puts into the picture: clouds of dust on sticks, and the sign he holds up when he has won.
@@ -21,6 +21,16 @@ export function draw(r: Rules, sink: Sink, s: State): void {
     sheet(sink, g, DUST, 0.12, PAPER, PAPER, STUFF.paper)
     pen(sink, front(g, 0, 2.2, 0.12), 'DUST', { high: 0.95 * size, seed: 3 })
     stroke(sink, front(g, 0, 0, 0.1), [[0, 0], [0.05, 1.3]], 0.08, KRAFT)
+  }
+  if (r.dark !== null) {
+    // Two triangles of yellow paper, held before the lamps.
+    const k = ease((s.tick - r.dark - 42) / 14)
+    const c = frameOf(s.ride as Car)
+    if (k > 0) for (const side of [-1, 1]) {
+      const f = turned(add(add(add(c.o, c.x, 2.95), c.z, side * 0.95), [0, 1.25, 0]), (s.ride as Car).yaw - side * 0.1, side * 0.05, Math.PI / 2 - 0.12)
+      sheet(sink, f, [[-0.1, 0], [0.1, 0], [1.5 * k, -6.4 * k], [-1.5 * k, -6.4 * k]].map(([x, y]): Point => [x!, -y!]), 0.05, SUN_PAPER, SUN_PAPER, STUFF.glow)
+      if (k > 0.9) pen(sink, { ...front(f, 0, 4.7, 0.06) }, 'LIGHT', { high: 0.72, seed: side + 4 })
+    }
   }
   if (r.scene === 'won') {
     const t = s.tick - r.since

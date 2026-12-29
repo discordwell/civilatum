@@ -283,12 +283,16 @@ void main(){
 #endif
   vec2 q=flatten(q3,m3);
   bool raw=ahead<0.;
-  if(!raw && K>19.5 && K!=GLOW){
+  bool drawn=!raw && K>19.5 && K!=GLOW;
 #if AS_CARD
+  // Its floor is plastic, its sea a cloth; paper and what the pen has written are what they are. All the rest is cardboard.
+  bool itself=K==FLAT||K==STUDS||K==CLOTH||K==PAPER||K==GLOW;
 #ifndef HERO
-    gloss=0.;
+  drawn=drawn&&itself;
 #endif
-#elif !AS_OLD
+#endif
+  if(drawn){
+#if !AS_OLD
     int i=int(K)-20;
     vec4 T=TILE[i];
 #ifdef LIVE
@@ -308,7 +312,7 @@ void main(){
   }
 #if AS_CARD
 #ifndef HERO
-  if(!raw && K!=GLOW) { c=cardboard(c,q,0.); gloss=0.; }
+  if(!raw && !itself) { c=cardboard(c,q,0.); gloss=0.; }
 #endif
 #endif
 #if AS_TOY

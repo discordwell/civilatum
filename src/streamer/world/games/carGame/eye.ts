@@ -7,6 +7,7 @@ import { LANES, PLATE } from './lanes'
 import { planOf } from './plan'
 import type { Rules } from './rules'
 import { TALL } from './rooms'
+import { evening, lowSun, SUN, type SunNow } from './sun'
 
 // Where one looks from when it is not simply behind him: at the title before he sets off, from far enough back when a house
 // comes down, and into his face when he has won.
@@ -41,6 +42,13 @@ export function eye(r: Rules, s: State, behind: Eye): Eye | null {
       const near: Eye = { at: l.at(TALL.stop - 9.5, -4.4, 3.7), aim: l.at(TALL.stop, 0.5, 2.1), up: UP, wide: 0.62 }
       return t < 200 ? between(behind, wide, t / 46) : between(wide, near, (t - 236) / 40)
     }
+    case 'dusk': {
+      // After it, until it is gone; then round to him.
+      const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], right: V3 = [-f[2], 0, f[0]], h = heart(c)
+      const after: Eye = { at: add(add(add(h, f, -9), right, -3.4), UP, 2.6), aim: add(add(add(h, f, 9), right, 3), UP, 2), up: UP, wide: 0.86 }
+      const lit: Eye = { at: add(add(add(h, f, 9), right, -8), UP, 4.4), aim: add(add(h, f, 3.4), right, 0.8), up: UP, wide: 0.74 }
+      return r.dark === null ? between(behind, after, t / 40) : between(after, lit, (s.tick - r.dark - 14) / 34)
+    }
     case 'won': {
       // From before him, with all that falls behind him.
       const f: V3 = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], right: V3 = [-f[2], 0, f[0]]
@@ -68,8 +76,18 @@ function over(r: Rules, s: State, from: Eye): Eye {
 
 /** The sky hangs its own clouds in this game, and the sun is a lamp somebody turns on him when he has won. */
 export function look(r: Rules, s: State): Look {
-  const weather: Partial<Weather> = { clouds: 0 }
-  if (r.scene === 'won') {
+  const weather: Partial<Weather> = { clouds: 0, disc: [0.01, -1, 0] }
+  const me = s.cast[SUN] as SunNow | undefined
+  const low = evening(me, s.tick)
+  if (low && me) {
+    // The lamp is on the ground behind him now, and it is red.
+    const day = { top: [0.498, 0.663, 0.906], low: [0.827, 0.898, 0.973], glow: [1.08, 1.04, 0.97], shade: [0.72, 0.7, 0.74] } as const
+    const red = { top: [0.47, 0.42, 0.72], low: [1, 0.66, 0.45], glow: [1.24, 0.86, 0.6], shade: [0.62, 0.5, 0.7] } as const
+    for (const k of ['top', 'low', 'glow', 'shade'] as const) Object.assign(weather, { [k]: mix3(day[k], red[k], low) })
+    const to = lowSun(me)
+    Object.assign(weather, { sun: mix3([-0.48, 0.76, 0.44], to, low) })
+  }
+  if (r.scene === 'won' && !low) {
     const k = ease((s.tick - r.since - 6) / 46), a = 2.4 + (0.62 - 2.4) * k
     Object.assign(weather, { sun: [Math.cos(a) * 0.66, 0.75 - 0.12 * k, Math.sin(a) * 0.66] })
   }

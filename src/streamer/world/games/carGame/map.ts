@@ -6,7 +6,8 @@ import { greensActor } from './green'
 import { LANES, PLATE, START } from './lanes'
 import { DARK, down, HOLE, KRAFT, PALE, PAPER, pen } from './paper'
 import { planOf, type Plan, type Ramp } from './plan'
-import type { Rules } from './rules'
+import { flatten, hunted, type Rules } from './rules'
+import { sunActor } from './sun'
 import { bridge, poolActor } from './water'
 
 // The map of a round: the plate alone, with nothing round it, and what the plan puts on it.
@@ -83,6 +84,7 @@ function lay(site: Site, p: Plan) {
   }
   site.actor(flatsActor(p.flats, middle))
   site.actor(greensActor(p.greens, middle))
+  site.actor(sunActor(p, (s) => hunted(s), (s) => { if (s.game) flatten(s.game as Rules, s) }, (s) => { if (s.game) (s.game as Rules).dark = s.tick }))
   LANES.forEach((l, i) => {
     const [x, , z] = l.at(6, 0)
     site.spot(`lane${i + 1}`, x, z, l.yaw, PLATE.top)

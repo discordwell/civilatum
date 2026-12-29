@@ -9,6 +9,7 @@ import { LANE, laneAt, LANES, onPlate, PLATE, turnOf } from './lanes'
 import { mouth, mumble, quiet, utter, type Mouth } from './mouth'
 import { planOf, type Plan } from './plan'
 import { TALL } from './rooms'
+import { SUN, type Prey, type SunNow } from './sun'
 import { overBridge } from './water'
 
 // The rules of CAR GAME (1): he believes what it says on things. Three lanes, a green thing at the end of each. Nothing he
@@ -17,7 +18,7 @@ import { overBridge } from './water'
 const DT = 1 / 60
 
 /** What is going on. In all but the first two nobody is at the wheel. */
-export type Scene = 'ready' | 'drive' | 'house' | 'hole' | 'off' | 'won'
+export type Scene = 'ready' | 'drive' | 'house' | 'hole' | 'off' | 'flat' | 'dusk' | 'won'
 export interface Rules {
   round: number
   /** The tick of the first key. */
@@ -50,6 +51,8 @@ export interface Rules {
   mouth: Mouth
   /** Where he comes down when he has driven off the edge. */
   spot: Spot
+  /** The tick at which the SUN went over the edge. */
+  dark: number | null
   /** Clouds of dust on sticks. */
   dust: { at: V3; tick: number; size: number }[]
   /** Seconds, for each round he has won. */
@@ -59,7 +62,7 @@ export interface Kept { best: Record<string, number> }
 
 export const begin = (round: number, kept: Kept | undefined): Rules => ({
   round, began: null, time: 0, scene: 'ready', since: 0, greens: 0, tada: -999, boxes: 0, slow: 0, burst: -999, blast: null, seen: -1, fast: 0, wet: 0, dry: 0, bitten: -999, bites: 0,
-  hole: -1, mouth: mouth(), spot: { at: LANES[0]!.at(6, 0), yaw: 0 }, dust: [], best: { ...kept?.best },
+  hole: -1, mouth: mouth(), spot: { at: LANES[0]!.at(6, 0), yaw: 0 }, dark: null, dust: [], best: { ...kept?.best },
 })
 
 const carOf = (s: State): Car => s.ride as Car
@@ -105,6 +108,8 @@ export function step(r: Rules, s: State, w: World, input: Input): void {
     case 'hole': fallen(r, s, c); break
     case 'off': over(r, s, c); break
     case 'house': house(r, s, c, plan); break
+    case 'flat': paper(r, s, c); break
+    case 'dusk': dusk(r, s, c); break
     case 'won': cheer(r, s, c, plan); break
   }
   r.fast = c.v
@@ -124,7 +129,7 @@ function enter(r: Rules, s: State, scene: Scene): void {
 function act(r: Rules, s: State): void {
   const t = s.tick - r.since
   const kind = r.scene === 'hole' ? 'hole' : r.scene === 'off' ? 'hang' : r.wet ? 'breath'
-    : r.scene === 'house' && t > 236 ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : s.tick - r.tada < 60 ? 'tada' : null
+    : r.scene === 'house' && t > 236 ? 'where' : r.scene === 'won' && t > 40 ? 'sign' : r.scene === 'dusk' ? (r.dark === null ? 'where' : null) : s.tick - r.tada < 60 ? 'tada' : null
   if ((s.act?.kind ?? null) === kind) return
   s.act = kind ? { kind, tick: s.tick, ...(kind === 'sign' ? { what: praise(r) } : null) } : null
 }
@@ -208,7 +213,7 @@ function greens(r: Rules, s: State, c: Car, plan: Plan): void {
     if (gate !== undefined) topple(s, plan.flats, gate, -1, 0.9)
     if (r.greens < plan.greens.length) return
     if (plan.tall?.lane === i) enter(r, s, 'house')
-    else win(r, s)
+    else done(r, s, plan)
   })
 }
 
@@ -251,7 +256,7 @@ function house(r: Rules, s: State, c: Car, plan: Plan): void {
     utter(r.mouth, s, 'whistle', 0.8)
   }
   if (t > HOUSE.goes && lies(s, flat) && t < HOUSE.looks) quiet(r.mouth, s)
-  if (t >= HOUSE.over) win(r, s)
+  if (t >= HOUSE.over) done(r, s, plan)
 }
 
 // ---- WATER
@@ -307,7 +312,7 @@ function holes(r: Rules, s: State, c: Car, plan: Plan): void {
   if (in_ === r.hole || c.at[1] > PLATE.top + 0.35) return
   r.hole = in_
   enter(r, s, 'hole')
-  utter(r.mouth, s, 'hush', 0)
+  utter(r.mouth, s, 'hush', 0, 1, HOLE.goes)
   say(s, 'hole', 3, c.at)
 }
 /** Nothing is there. He does it all himself. */
@@ -352,6 +357,44 @@ function over(r: Rules, s: State, c: Car): void {
   enter(r, s, 'drive')
 }
 
+// ---- the SUN
+
+/** What it has to know of him (sun.ts). */
+export function hunted(s: State): Prey {
+  const r = s.game as Rules | null, c = carOf(s)
+  if (!r) return { open: false, runs: true, busy: false, won: false, off: null }
+  return {
+    open: r.scene === 'drive' && !s.fall && s.tick - r.since > 40 && s.tick - r.tada > 60,
+    runs: s.input.drive > 0 && (c.v > 4 || r.wet > 0),
+    busy: r.scene === 'house', won: r.scene === 'dusk' || r.scene === 'won', off: r.began === null ? null : s.tick - r.began,
+  }
+}
+/** It has got him. He is as flat as paper; then he pops up. */
+export function flatten(r: Rules, s: State): void {
+  enter(r, s, 'flat')
+  utter(r.mouth, s, 'splat', 1)
+}
+const FLAT = 62
+function paper(r: Rules, s: State, c: Car): void {
+  const t = s.tick - r.since
+  Object.assign(c, { v: c.v * 0.6, side: 0 })
+  c.bug.flat = t < FLAT ? Math.min(1, t / 4) : 0
+  if (t < FLAT) return
+  c.vy = 6.5
+  c.dent = 1
+  utter(r.mouth, s, 'pop', 1)
+  enter(r, s, 'drive')
+}
+/** It rolls past him, slowly, and over the edge. Then it is night, and he makes his own light. */
+const LIGHTS = 96
+function dusk(r: Rules, s: State, c: Car): void {
+  c.v *= 0.93
+  if (r.dark === null) return
+  s.night = Math.min(1, (s.tick - r.dark) / 50)
+  if (s.tick - r.dark === LIGHTS) win(r, s)
+}
+const done = (r: Rules, s: State, plan: Plan): void => (plan.sun ? enter(r, s, 'dusk') : win(r, s))
+
 // ---- the end of a round
 
 function win(r: Rules, s: State): void {
@@ -376,6 +419,9 @@ function cheer(r: Rules, s: State, c: Car, plan: Plan): void {
 
 function hear(r: Rules, s: State, plan: Plan): void {
   const m = r.mouth
+  // What comes after him has no sound of its own either.
+  const after = s.cast[SUN] as SunNow | undefined
+  if (after && (after.how === 'rolls' || after.how === 'goes') && s.tick % 130 === 0) utter(m, s, 'rumble', 0.7, s.tick / 130)
   const now: Moment[] = []
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick === s.tick; i--) now.push(s.moments[i]!)
   for (const { kind, power, what, at } of now) switch (kind) {
@@ -398,5 +444,10 @@ function hear(r: Rules, s: State, plan: Plan): void {
     case 'oof': utter(m, s, 'oof', 0.5 + 0.5 * power); break
     case 'plop': if (s.tick - r.tada > 50) utter(m, s, 'plop', 0.6); break
     case 'squeak': utter(m, s, 'horn', 0.9); break
+    case 'plink': utter(m, s, 'plink', 0.8); break
+    case 'thud': utter(m, s, 'boom', 0.6); break
+    case 'fwump': utter(m, s, 'rumble', 0.6, Math.floor(s.tick / 40)); break
+    case 'nom': if (what === 'sun') utter(m, s, 'nom', 0.8); break
+    case 'tsss': utter(m, s, 'tsss', 0.8); break
   }
 }
