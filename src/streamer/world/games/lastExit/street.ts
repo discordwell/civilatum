@@ -118,8 +118,8 @@ function lawn(site: Site, way: number, side: number, off: number, paint: number,
   site.put(homes[paint]!, x, z, { yaw })
   const g = beside(way + 11 * side, side * (off + 2.5))
   site.put(garages[paint]!, g[0], g[2], { yaw })
-  for (const [k, d] of [[-6.5, 9.5], [16.5, 10.5]] as const) {
-    const t = beside(way + k * side, side * (d + site.dice()))
+  for (const [k, d] of [[-7.5, 14.5], [17.5, 14]] as const) {
+    const t = beside(way + k * side, side * (d + site.dice() * 2 - (side < 0 ? 4 : 0)))
     site.put(TREES[(i + (k > 0 ? 1 : 0)) % 3]!, t[0], t[2], { yaw: site.dice() * 6, size: 0.85 + site.dice() * 0.35 })
   }
   for (let k = 0; k < 4; k++) {
@@ -161,7 +161,7 @@ export const street: Place = {
     NEIGHBOURS.forEach(({ x, z }, i) => site.put(homes[(i + 1) % 5]!, x, z, { yaw: z > HOME.z ? Math.PI / 2 : -Math.PI / 2 }))
     for (const [x, z, k] of [[-8, 15, 0], [-6, -17, 1], [-21, 17, 2], [-40, 12, 1], [-44, -15, 0], [-66, 11, 2], [-70, -10, 1], [-86, 13, 0], [-90, -9, 2], [-30, 41, 1], [-52, 40, 0]] as const)
       site.put(TREES[k]!, start.x + x, start.z + z, { yaw: x, size: 0.9 + ((x * 7) % 5) * 0.06 })
-    const box_ = [start.x - 1.4, start.z - 3.4] as const
+    const box_ = [start.x + 1, start.z - 6.4] as const
     site.loose(LETTERBOXES[0]!, box_[0], box_[1], { yaw: 0 })
     site.loose(DUSTBIN, start.x - 2, start.z + 4.2)
     yield

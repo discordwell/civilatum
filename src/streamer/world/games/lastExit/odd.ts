@@ -72,7 +72,7 @@ export function stepOdd(r: Trip, s: State) {
     if (r.way > CHURCH - 16) o.braked = true
   }
   if (has(s, 'treeTrampoline') && !c.air) for (const w of ALONG) {
-    const p = beside(w, 11.5)
+    const p = beside(w, 17.5)
     if (Math.hypot(p[0] - c.at[0], p[2] - c.at[2]) < 3.2) {
       c.vy = 21
       c.air = 2

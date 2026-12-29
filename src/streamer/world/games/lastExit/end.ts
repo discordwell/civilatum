@@ -36,7 +36,7 @@ export function rollOut(r: Trip, s: State): boolean {
 /** Where each of them comes to stand or sit, in metres before the car and to the right; which way it looks. */
 const FORE = STOPS
 const PLACES: Record<string, readonly [fore: number, off: number, yaw: number]> = {
-  tv: [8.6, 2.6, tau / 4 + 0.5], tent: [21, -5.4, -2.2], lamp: [14.4, 6.6, 0], mattress: [17.4, 6.4, 0.2], suitcase: [13.2, -5.6, 1.9], snacks: [11.4, -3.6, 0.7], water: [11.8, 5, 0.4],
+  tv: [8.6, 2.6, tau / 4 + 0.5], tent: [21, -5.4, -2.2], lamp: [14.4, 6.6, 0], mattress: [17.4, 6.4, 0.2], suitcase: [13.2, -5.6, 1.9], snacks: [15.6, -5.6, 0.7], water: [11.8, 5, 0.4],
   toolbox: [10.2, 6.4, 1.8], tape: [11.2, 0.9, 0], dogcrate: [18.4, 1.6, -1.9], gascan: [15.6, -7.4, 0.4], gascan2: [13.2, -8.4, 2.4], piano: [18.6, -1.4, -tau / 4], clock: [17.6, 9, -tau / 4 + 0.4],
   armchair: [14, -4.2, -tau / 4 + 0.3], cake: [12, 0.2, 0],
 }

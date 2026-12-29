@@ -33,7 +33,7 @@ export const nothing: Place = {
     const { dice } = site
     site.draw(lip, { solid: true, seen: 900 })
     for (let w = FROM.nothing + 6; w < GAP.from - 24; w += 13) for (const side of [-1, 1]) {
-      const [x, , z] = beside(w + dice() * 8, side * (13 + dice() * 30))
+      const [x, , z] = beside(w + dice() * 8, side * ((side > 0 ? 17 : 13) + dice() * 30))
       if (site.road(x, z) < 4 && site.road(x, z) > -90 && dice() < 0.3) continue
       if (dice() < 0.55) site.put(DEAD[dice() < 0.5 ? 0 : 1]!, x, z, { yaw: dice() * 6, size: 0.8 + dice() * 0.5 })
       else site.put(ROCKS[dice() < 0.5 ? 0 : 1]!, x, z, { yaw: dice() * 6, size: 0.4 + dice() * 0.9, tint: [0.72, 0.62, 0.86] })

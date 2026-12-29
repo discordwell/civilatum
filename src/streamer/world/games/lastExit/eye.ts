@@ -9,7 +9,8 @@ import type { Trip } from './state'
 import { WAIT } from './trip'
 import { frameOf, HUGE } from '../../ride/cars'
 import { tall } from './tower'
-import { at } from './way'
+import { STOP } from './desert'
+import { at, beside } from './way'
 
 const WIDE = (52 * Math.PI) / 180
 const DT = 1 / 60
@@ -37,7 +38,10 @@ function packEye(r: Trip, s: State): Eye {
 function waitEye(r: Trip, s: State): Eye {
   const f = frameOf(s.ride as Car), t = (s.tick - r.since) / 60
   const slow = t * 0.16
-  return { at: atIn(f, [12.6 - slow, 3.1 + slow * 0.3, 4.4]), aim: atIn(f, [-6, 6.2, 4.4]), up: [0, 1, 0], wide: 0.98 }
+  // It stays where it is when they drive off.
+  const g = t < WAIT.goes ? f : { ...f, o: beside(STOP, 0) }
+  const e = atIn(g, [14.6 - slow, 3.3 + slow * 0.25, 2.8]), look = atIn(f, [-6, 6.2, 4.3])
+  return { at: e, aim: look, up: [0, 1, 0], wide: 1.02 }
 }
 /** The jump from in front: five faces, the luggage hanging in the air, behind them nothing but a mouth. */
 function jumpEye(r: Trip, s: State): Eye {
@@ -48,7 +52,7 @@ function jumpEye(r: Trip, s: State): Eye {
 
 export function tripEye(r: Trip, s: State, w: World): Eye {
   if (r.phase === 'pack') return packEye(r, s)
-  if (r.phase === 'wait' && s.tick - r.since > WAIT.cut * 60 && s.tick - r.since < WAIT.uncut * 60) return waitEye(r, s)
+  if (r.phase === 'wait' && !r.stopped && s.tick - r.since > WAIT.cut * 60) return waitEye(r, s)
   const end = r.stopped_ ? endEye(s, (s.tick - r.stopped_) / 60) : null
   if (end) return end
   if (r.jump && s.tick - r.jump.tick > 5) return jumpEye(r, s)
@@ -74,7 +78,9 @@ export function tripEye(r: Trip, s: State, w: World): Eye {
   const { mood, since } = r.storm, held = mood === 'bites' || (mood === 'hit' && s.tick - since < 66)
   m.aside = to(m.aside, held ? 1 : 0, held ? 6 : 4)
   m.high = to(m.high, mood === 'pushes' ? 1 : 0, 3)
-  const eye = add(add(add(m.on, ahead, -m.back), right, 3.4 + m.back * 0.19), [0, 1, 0], 5.2 + m.back * 0.2 + m.high * 6)
+  // It goes past the legs of the canopy on the outside.
+  const near = clamp(1 - (Math.abs(r.way - STOP - 4) - 15) / 16), low = near * near * (3 - 2 * near)
+  const eye = add(add(add(m.on, ahead, -m.back), right, 3.4 + m.back * 0.19 + low * 3), [0, 1, 0], 5.2 + m.back * 0.2 + m.high * 6 - low * 1.2)
   const y = w.solid.under(eye[0], eye[1] + 6, eye[2])?.y ?? -1e9
   const from: V3 = [eye[0], Math.max(eye[1], y + 1.6), eye[2]]
   const aim = add(add(add(m.on, ahead, 16), right, 3.2 + m.back * 0.12), [0, 1, 0], 2.4 + high * 0.42 - m.high * 2)
