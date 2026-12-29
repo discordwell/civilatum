@@ -17,7 +17,7 @@ function withIslets({ stranded }: Round): MapDef['land'] {
     let y = land(x, z)
     for (const p of at) {
       const far = Math.hypot(x - p.x, z - p.z)
-      if (far < 5) y = Math.max(y, mix(ISLET, BED, rise(2.3, 5, far)))
+      if (far < 4) y = Math.max(y, mix(ISLET, BED, rise(2.2, 4, far)))
     }
     return y
   }

@@ -65,7 +65,7 @@ export const rooms: Record<RoomName, (p: Plan, l: Lane, m: 1 | -1) => void> = {
     const first = p.flats.length
     p.flats.push(across(l, 'town', 16, 0, { wide: 2 * LANE.half - 1, high: 7, text: 'TOWN', letters: 4, foot: 'waits', time: 1 }))
     TOWN.forEach(([text, shape], i) => p.flats.push(across(l, `house.${i}`, 22 + i * 6, 7.5 * m, {
-      wide: 7, high: 8, text, shape, word: 0.42, letters: 1.7, foot: 'waits', ...(i < TOWN.length - 1 ? { next: first + 2 + i } : null),
+      wide: 7, high: 8, text, shape, word: 0.42, letters: 1.7, foot: 'waits', row: true, ...(i < TOWN.length - 1 ? { next: first + 2 + i } : null),
     })))
     p.town = { lane: l.n, first, from: 16, many: TOWN.length }
     trees(p, l, 34, -11 * m)

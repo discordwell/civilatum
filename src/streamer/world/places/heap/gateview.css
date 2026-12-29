@@ -29,3 +29,15 @@
 .gate-iris[data-shut='true'] > i {
   display: none;
 }
+/* The keys until they were used, in the sky on the right: he rolls on the left, and the streamer's face is below them. */
+.gate-keys {
+  top: 4%;
+  right: 2.5%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.2cqh;
+}
+.gate-keys li {
+  padding: 3px 9px 5px;
+  font-size: clamp(12px, 2.5cqh, 15px);
+}

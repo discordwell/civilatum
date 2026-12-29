@@ -6,6 +6,8 @@ import { ox } from '../../cast'
 import type { Actor, Prop, State, V3, World } from '../../types'
 import { say } from '../../ride/moments'
 import { HEADS, JOINT, REDS, TALL, TRUNKS } from './bird'
+import { BODIES, FACES, NECK, turnsRound } from './mice'
+import { bent, push, type Pushed } from './push'
 import { MANY, OX, newRow, poseOf, sneeze, stepRow, type Post, type Row, type Twin } from './row'
 
 // All the flamingos of the beach have one head between them: whatever wakes it, they look at him in the same tick, for five
@@ -16,9 +18,11 @@ export const FLOCK = 'coast.flock'
 const LOOKS = 300, TURNS = 7
 
 /** One that stands somewhere: `tip` radians over to the front, and `tall` how much of its height is there. */
-export interface Bird { at: V3; yaw: number; size: number; tip?: number; roll?: number; tall?: number; /** How far its head is back up while it lies. */ nod?: number; /** It never looks anywhere else. */ stiff?: boolean }
+export interface Bird { at: V3; yaw: number; size: number; tip?: number; roll?: number; tall?: number; /** How far its head is back up while it lies. */ nod?: number; /** It never looks anywhere else. */ stiff?: boolean
+  /** Its name, if one can bend it down (push.ts), and what one hears then; which of those round the brush it is; and `light`: it does not shake him. */
+  id?: string; cry?: string; ring?: number; light?: boolean }
 
-export interface Flock {
+export interface Flock extends Pushed {
   row: Row
   /** They look at him from this tick to that. */
   from: number
@@ -32,6 +36,8 @@ export interface Flock {
   /** The ticks of his last squeaks. */
   calls: number[]
   back: number
+  /** They are mice, and he is the flamingo. */
+  mice?: boolean
 }
 
 /** 0 as they were set down, 1 all of them look at him. */
@@ -68,6 +74,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
   const trunks = new Float32Array(most * 12), heads = new Float32Array(most * 12)
   const others: Bird[] = []
   let n = 0
+  let joint = JOINT
 
   function put(b: Bird, him: V3, g: number): void {
     if (n >= most) return
@@ -89,7 +96,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     const i = n * 12
     n++
     trunks.set([x, y, z, xx * w, xy * w, xz * w, yx * h, yy * h, yz * h, zx * w, zy * w, zz * w], i)
-    const [ox, oy, oz] = [x + xx * w * JOINT[0] + yx * h * JOINT[1], y + xy * w * JOINT[0] + yy * h * JOINT[1], z + xz * w * JOINT[0] + yz * h * JOINT[1]]
+    const [ox, oy, oz] = [x + xx * w * joint[0] + yx * h * joint[1], y + xy * w * joint[0] + yy * h * joint[1], z + xz * w * joint[0] + yz * h * joint[1]]
     if (g <= 0 || b.stiff) {
       const [cb, sb] = [Math.cos(b.nod ?? 0), Math.sin(b.nod ?? 0)]
       heads.set([ox, oy, oz, (xx * cb + yx * sb) * k, (xy * cb + yy * sb) * k, (xz * cb + yz * sb) * k,
@@ -120,17 +127,19 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
 
   return {
     id: FLOCK, at: [-20, 2, -262], wakes: 1200, seen: 1200,
-    begin: () => ({ row: newRow(), from: 0, to: 0, him: [0, 0, 0], tick: 0, night: false, still: 0, calls: [], back: 0 }),
+    begin: () => ({ row: newRow(), from: 0, to: 0, him: [0, 0, 0], tick: 0, night: false, still: 0, calls: [], back: 0, pushes: [], bow: null }),
     step(me, s, w: World) {
       const at = s.fall ? s.fall.him.at : s.ride.at
       me.him = [at[0], at[1], at[2]]
       me.tick = s.tick
       me.night = (s.night ?? 0) > 0.5
-      stepRow(me.row, posts, s)
+      me.mice = turnsRound(s)
+      stepRow(me.row, posts, pairs, s)
       others.length = 0
       for (const m of more) m(s, others)
       const near = Math.abs(at[0]) < 115 && at[2] < -185
       if (!near) return
+      push(me, [...still, ...others], s)
       me.still = Math.abs(s.ride.v) < 0.2 && !s.fall && !s.rail ? me.still + 1 : 0
       const fell = s.moments.some((m) => m.tick === s.tick && m.kind === 'fall')
       if (fell || me.still === 120) clack(s, me)
@@ -159,6 +168,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     },
     copies(me): { prop: Prop; at: Float32Array; n: number }[] {
       n = 0
+      joint = me.mice ? NECK : JOINT
       // At night they never look away.
       const g = me.night ? 1 : gaze(me)
       for (let i = 0; i < MANY; i++) {
@@ -173,9 +183,9 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
         put({ at: p.at, yaw: p.yaw + k * 0.12, size: p.size, tip: tip + k * 0.07, tall, nod, roll: k * 0.1 }, me.him, g)
       }
       if (me.row.kind === 2) for (const q of pairs) put({ at: q.at, yaw: q.yaw, size: q.size, ...poseOf(me.row, q.with, q.size, me.tick) }, me.him, g)
-      for (const b of still) put(b, me.him, g)
-      for (const b of others) put(b, me.him, g)
-      return [{ prop: TRUNKS, at: trunks, n }, { prop: me.night ? REDS : HEADS, at: heads, n }, ...(me.row.kind === 3 ? THINGS.map((prop, k) => ({ prop, ...things[k]! })) : [])]
+      for (const b of still) put(bent(me, b, me.tick), me.him, g)
+      for (const b of others) put(bent(me, b, me.tick), me.him, g)
+      return [{ prop: me.mice ? BODIES : TRUNKS, at: trunks, n }, { prop: me.mice ? FACES : me.night ? REDS : HEADS, at: heads, n }, ...(me.row.kind === 3 ? THINGS.map((prop, k) => ({ prop, ...things[k]! })) : [])]
     },
   }
 }

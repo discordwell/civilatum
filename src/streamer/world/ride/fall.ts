@@ -336,8 +336,8 @@ function comes(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): vo
   let to: V3 = him
   for (let k = 0; k < 8 && to === him; k++) {
     const a = f.from.yaw - Math.PI / 2 + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 4
-    const spot: V3 = [him[0] + Math.cos(a) * 2, him[1], him[2] - Math.sin(a) * 2]
-    if (walks(w, near, him, spot, T.middle)) to = spot
+    // As high as the ground is there: on a slope that is not where he is.
+    to = walks(w, near, him, [him[0] + Math.cos(a) * 2, him[1], him[2] - Math.sin(a) * 2], T.middle) ?? him
   }
   // Under a roof it comes from there.
   f.thing = { ...f.thing, at: before(w, [to[0], to[1] + r.radius, to[2]], [to[0], to[1] + 9, to[2]]), v: [0, -6, 0] }
@@ -350,7 +350,8 @@ function backOn(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): v
   const water = waterAt(w, c[0], c[2])
   const deep = water !== null && water - (ground?.y ?? -99) > 0.8
   const y = Math.max(ground?.y ?? c[1] - 1, water === null ? -Infinity : water - 1.05)
-  Object.assign(r, newWheel({ at: [c[0], y, c[2]], yaw: f.lift?.to ?? open(w, [c[0], y, c[2]], f.from.yaw) }),
+  // In the water he faces the cliff he was swimming at: with the ring round him he gets up it, and turned aside he would swim along it for ever.
+  Object.assign(r, newWheel({ at: [c[0], y, c[2]], yaw: f.lift?.to ?? (deep ? f.from.yaw : open(w, [c[0], y, c[2]], f.from.yaw)) }),
     { help: 70, turn: f.lift?.turn ?? 1.2, radius: r.radius, whole: r.whole, wet: deep ? 0.8 : 0, ring: deep ? 0.01 : undefined })
   s.fall = null
   say(s, 'up', 1, r.at)

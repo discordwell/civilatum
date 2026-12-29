@@ -1,7 +1,9 @@
 import { turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { honey, ink, lathe, line, oak, sides } from '../../../roll/props/kit'
 import { say } from '../../ride'
-import type { Actor, Body, Site, State, World } from '../../types'
+import { G } from '../../ride/tuning'
+import { sign as board } from '../../signs'
+import type { Actor, Body, Lens, Site, State, World } from '../../types'
 import { at, part, put } from './bake'
 import { HILL, TRACK } from './ground'
 import { ox } from './oxen'
@@ -12,14 +14,20 @@ import { clamp, dampen, wrap } from './sums'
 import { words } from './words'
 
 // The wagon train goes round the hill of daisies: one ox, three wagons on bars, and a driver who has been asleep since 1985. From
-// the hill a platform leads out over it, and one can drop onto a roof, and jump from roof to roof.
+// the hill a platform leads out over it. Whoever stands on its end is a passenger: the ox gallops until a wagon is under it, and waits.
+// One drops onto the roof, and jumps from roof to roof.
 
 const SPEED = 3
+/** For a passenger he runs so fast, stops so far from the middle of a roof at most, and waits so many ticks before the next wagon has its turn. */
+const CALLED = { fast: 11, near: 0.35, waits: 540, leaves: 100 }
 /** From the middle of a wagon to the next: 3 m between two roofs. */
 const LINK = WAGON.long * 2 + 3
 interface TrainMe { d: number; v: number; sag: number[]; sagV: number[]; on: number; wakes: number; waits: number; f: Frame[]
-  /** He goes as fast as the wagon he has left. */
-  given: boolean }
+  /** Ticks he has stood under the platform, and metres he then goes on before he stops again; and until when he stands there, for somebody who
+   * has just got on. */
+  halts: number; passes: number; stays: number
+  /** His speed is counted from the wagon: he has been on one, and has touched nothing else since. */
+  along: boolean }
 
 interface Track { at: Float32Array; n: number; long: number }
 const tracks = new WeakMap<World, Track>()
@@ -53,6 +61,25 @@ function onTrack(t: Track, d: number, half: number): Frame {
   const flat = Math.hypot(a[0] - b[0], a[2] - b[2])
   return turned([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], Math.atan2(b[2] - a[2], a[0] - b[0]), 0, Math.atan2(a[1] - b[1], flat))
 }
+/** Where on the track the end of the platform is over it. */
+const stops = new WeakMap<Track, number>()
+function stopOf(t: Track): number {
+  let d = stops.get(t)
+  if (d === undefined) {
+    let near = Infinity
+    for (let i = 0; i < t.n; i++) {
+      const far = Math.hypot(t.at[i * 3]! - HILL.x, t.at[i * 3 + 2]! - HILL.z - TRACK.rz)
+      if (far < near) [near, d] = [far, (i / t.n) * t.long]
+    }
+    stops.set(t, d!)
+  }
+  return d!
+}
+/** Somebody stands on the platform, not far from its end, or is just rolling off it. */
+const PLATFORM = { from: HILL.z + 11, to: HILL.z + TRACK.rz + 0.4, wide: 1.9 } as const
+const calls = (s: State): boolean => !s.fall && Math.abs(s.ride.at[0] - HILL.x) < PLATFORM.wide && s.ride.at[2] > PLATFORM.from && s.ride.at[2] < PLATFORM.to
+  && s.ride.at[1] > HILL.high + 4
+
 /** The ox, and then the wagons. */
 const framesAt = (w: World, d: number): Frame[] => {
   const t = trackOf(w)
@@ -61,7 +88,7 @@ const framesAt = (w: World, d: number): Frame[] => {
 
 const actor: Actor<TrainMe> = {
   id: 'trail.train', at: [HILL.x, 8, HILL.z], wakes: 170, seen: 330,
-  begin: () => ({ d: 0, v: SPEED, sag: [0, 0, 0], sagV: [0, 0, 0], on: -1, wakes: -1e6, waits: 0, f: [], given: false }),
+  begin: () => ({ d: 0, v: SPEED, sag: [0, 0, 0], sagV: [0, 0, 0], on: -1, wakes: -1e6, waits: 0, halts: 0, passes: 0, stays: -1, f: [], along: false }),
   step(me, s, w) {
     // The ox stops for whoever stands before him. Not for long.
     const nose = me.f[0]
@@ -69,8 +96,25 @@ const actor: Actor<TrainMe> = {
     const ahead = nose ? at(nose, [4.4, 0, 0]).o : null
     const blocked = !!ahead && Math.hypot(r.at[0] - ahead[0], r.at[2] - ahead[2]) < 3 && Math.abs(r.at[1] - ahead[1]) < 2.4
     me.waits = blocked ? me.waits + 1 : 0
-    me.v = dampen(me.v, blocked && me.waits < 200 ? 0 : SPEED, 0.05)
-    me.d = (me.d + me.v / 60) % trackOf(w).long
+    const track = trackOf(w)
+    let [want, soon] = [SPEED, 0.05]
+    if (s.tick < me.stays) want = 0
+    else if (!me.along && calls(s)) {
+      // How far it still is until the next roof is under him. One that has waited long enough goes on, and the next one has its turn.
+      const gap = Math.min(...[0, 1, 2].map((k) => {
+        const g = (((stopOf(track) - me.d + k * LINK) % track.long) + track.long) % track.long
+        return g > track.long - CALLED.near && !me.passes ? g - track.long : g
+      }))
+      const there = gap < CALLED.near && !me.passes
+      want = there ? 0 : Math.min(CALLED.fast, Math.sqrt(9 * Math.max(gap, me.passes)))
+      soon = gap < 4 && !me.passes ? 0.3 : 0.05
+      if (there && !me.halts) say(s, 'bell', 2, [HILL.x, 11, HILL.z + TRACK.rz])
+      me.halts = there ? me.halts + 1 : 0
+      if (me.halts > CALLED.waits) me.passes = 2
+      me.passes = Math.max(0, me.passes - me.v / 60)
+    } else [soon, me.halts, me.passes] = [0.02, 0, 0]
+    me.v = dampen(me.v, blocked && me.waits < 200 ? 0 : want, blocked ? 0.05 : soon)
+    me.d = (me.d + me.v / 60) % track.long
     me.f = framesAt(w, me.d)
     const was = me.on
     me.on = -1
@@ -80,12 +124,9 @@ const actor: Actor<TrainMe> = {
       const [x, z] = [dx * f.x[0] + dz * f.x[2], dx * f.z[0] + dz * f.z[2]]
       if (Math.abs(x) < WAGON.long + 0.4 && Math.abs(z) < 1.7 && dy > 3.2 && dy < roofOf(me.sag[k]! * 0.8) + 0.5) me.on = k
     }
-    // Whoever jumps off a wagon goes on with it.
-    if (me.on >= 0 && r.air === 0) me.given = false
-    if (was >= 0 && r.air && !s.fall && !me.given && me.f[was + 1]!.o[1] + 3 < r.at[1]) {
-      me.given = true
-      shove(s, me.f[was + 1]!, me.v)
-    }
+    if (s.fall || (r.air === 0 && me.on < 0)) me.along = false
+    if (me.on >= 0 && was < 0 && me.v < 1) me.stays = s.tick + CALLED.leaves
+    if (me.on >= 0 && r.air === 0) hammock(s, me.f[me.on + 1]!)
     for (let k = 0; k < 3; k++) {
       // Slowly, or it would fall away under him.
       me.sagV[k] = me.sagV[k]! + (((me.on === k ? 0.26 : 0) - me.sag[k]!) * 42 - me.sagV[k]! * 7) / 60
@@ -107,17 +148,17 @@ const actor: Actor<TrainMe> = {
   hit(me, i, hard, s) {
     const k = Math.floor((i - 1) / 4)
     if (i < 1 || (i - 1) % 4 === 0 || s.ride.at[1] < me.f[k + 1]!.o[1] + 3) return
-    // The canvas takes him along, takes the fall, and gives half of it back.
+    // The canvas takes him along (from now on ride/ carries him), takes the fall, and gives half of it back.
     const f = me.f[k + 1]!
-    shove(s, f, -me.v)
-    s.ride.side *= 0.35
-    if (Math.abs(s.ride.v) > 3) s.ride.v *= 0.85
-    me.given = false
-    if (hard < 2.5) return
-    shove(s, f, me.v)
-    me.given = true
+    if (!me.along) push(s, f.x, -me.v)
+    me.along = true
+    push(s, f.x, (drives(s) ? -0.12 : -0.5) * speedOf(s, f.x))
+    if (hard < 2.5) return push(s, f.z, -0.7 * speedOf(s, f.z))
+    if (s.ride.kind === 'wheel') s.ride.carried = [f.x[0] * me.v, f.x[2] * me.v]
     me.sagV[k] = me.sagV[k]! + Math.min(9, hard * 0.95)
     s.ride.vy = Math.min(7, hard * 0.52)
+    // Back to its middle, where the target is.
+    push(s, f.z, clamp(-asideFrom(s, f) / ((2 * s.ride.vy) / G), -3.5, 3.5) - speedOf(s, f.z))
     say(s, 'canvas', 2, s.ride.at, clamp(hard / 12))
   },
   heard(me, s) { me.wakes = s.tick },
@@ -138,12 +179,24 @@ const actor: Actor<TrainMe> = {
     })
   },
 }
-/** So much faster the way a wagon goes. */
-function shove(s: State, f: Frame, v: number): void {
+/** The canvas hangs down under him: hands off he lies in the middle of it, and whoever wants to gets out. */
+function hammock(s: State, f: Frame): void {
+  const [far, v] = [asideFrom(s, f), speedOf(s, f.z)]
+  push(s, f.z, clamp(drives(s) ? -3.2 * far - 1.2 * v : -7 * far - 3.4 * v, -14, 14) / 60)
+}
+const drives = (s: State): boolean => Math.abs(s.input.drive) > 0.1
+/** How far to the wagon's right he is. */
+const asideFrom = ({ ride: { at: [x, , z] } }: State, f: Frame): number => (x - f.o[0]) * f.z[0] + (z - f.o[2]) * f.z[2]
+/** How fast he goes one way of the wagon's, along it (its x) or over its side (its z); and so much faster that way. */
+function speedOf({ ride: { yaw, v, side } }: State, way: V3): number {
+  const [c, n] = [Math.cos(yaw), Math.sin(yaw)]
+  return (c * v + n * side) * way[0] + (c * side - n * v) * way[2]
+}
+function push(s: State, way: V3, v: number): void {
   const r = s.ride
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
-  r.v += (f.x[0] * c - f.x[2] * n) * v
-  r.side += (f.x[0] * n + f.x[2] * c) * v
+  r.v += (way[0] * c - way[2] * n) * v
+  r.side += (way[0] * n + way[2] * c) * v
 }
 /** The bar to the one ahead. */
 const bar = (s: Sink): void => {
@@ -176,18 +229,35 @@ function driver(sink: Sink, f: Frame, me: TrainMe, s: State): void {
   peg(sink, at(seat, [0, awake && u < 0.4 ? 0.3 : 0, 0], wrap(yaw), awake ? 0 : 0.42 + snore * 0.05, awake ? 0 : -0.2), { colour: 6, hat: 'cowboy', lids: awake ? 0 : 1, squash: awake ? -0.06 : 0.05 + snore * 0.04 })
 }
 
+/** From the platform one looks over his shoulder down the track, to the side from which it comes; and on the roof until it has carried him clear
+ * of the planks. */
+const beside: Lens = {
+  id: 'trail.platform', at: [HILL.x, HILL.high + 6.6, HILL.z + 19], half: [8, 4.4, 10], blend: 1,
+  eye(s) {
+    const o = s.fall ? s.fall.him.at : s.ride.at
+    if (o[2] < HILL.z + TRACK.rz - 3.8 && (Math.abs(o[0] - HILL.x) > 2.6 || o[1] < HILL.high + 3.6)) return null
+    return { at: [o[0] - 7.4, o[1] + 5.6, o[2] - 9.4], aim: [o[0] + 1.6, o[1] - 0.6, o[2] + 4.6], up: [0, 1, 0], wide: 0.94 }
+  },
+}
+
 export function train(site: Site): void {
   site.actor(actor)
-  // From the top of the hill out over the track, and 0.9 m above the roofs.
-  const [z0, z1] = [HILL.z + 2.5, HILL.z + TRACK.rz - 2.6]
+  site.lens(beside)
+  // From the top of the hill out over the track, and 0.9 m above the roofs: so far that whoever only steps off it comes down on the middle of
+  // one, and that whoever comes by on one still gets past.
+  const [z0, z1] = [HILL.z + 2.5, HILL.z + TRACK.rz - 1.1]
   const top = site.land(HILL.x, z0) + 0.1
   const high = site.land(HILL.x, HILL.z + TRACK.rz) + WAGON.roof + 0.9
   const f = turned([HILL.x, top, z0], -Math.PI / 2, 0, Math.atan2(high - top, z1 - z0))
   const long = Math.hypot(z1 - z0, high - top)
   site.draw((s) => gangway(s, f, long, 3))
   site.draw((s) => gangwaySolid(s, f, long, 3), { solid: 'only', floor: 'wood' })
+  // On a pole at its left edge, some way before the end: nothing stands before the roof one looks at.
+  const [px, pz] = [HILL.x + 1.68, z1 - 6.5]
+  site.draw((s) => line(s, WORLD, [px, high - 0.7, pz], [px, high + 3.2, pz], 0.09, oak, 6))
+  board(site, 'wait here', 'wood', px - 0.06, pz - 0.14, { yaw: Math.PI / 2 + 0.35, y: high + 2.75, abs: true, post: 0, under: 'he is coming' })
   site.draw((s) => {
-    for (const z of [HILL.z + 12, z1 - 0.8]) for (const x of [-1.2, 1.2]) {
+    for (const z of [HILL.z + 12, HILL.z + TRACK.rz - 3.2]) for (const x of [-1.2, 1.2]) {
       const y = top + ((high - top) * (z - z0)) / (z1 - z0)
       line(s, WORLD, [HILL.x + x, site.land(HILL.x + x, z) - 0.3, z], [HILL.x + x, y - 0.16, z], 0.16, oak, 6)
     }

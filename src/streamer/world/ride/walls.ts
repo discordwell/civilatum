@@ -1,3 +1,4 @@
+import { heightAt } from '../solid'
 import type { State, V3, Wheel, World } from '../types'
 import { struck } from './bodies'
 import type { Near } from './bodies'
@@ -5,14 +6,15 @@ import { roll } from './dice'
 import { beginFall } from './fall'
 import { touching } from './ground'
 import { say } from './moments'
+import { goes } from './room'
 import { DT, WALL, WHEEL, clamp } from './tuning'
 
-// What the wheel cannot roll up: it is pushed out of it, level. Four balls make up its shape, a front, a back, a low middle,
-// and him on top of it.
+// What the wheel cannot roll up: it is pushed out of it, level. Five balls make up its shape, a front, a back, a low middle, a
+// high one, and him on top of it.
 
 /** Each ball: along the way it faces, up, and its radius. */
 /** As for a cheese of radius 1; he on top of it is always as tall as he is. */
-const BALLS = [[0.44, 0.94, 0.55], [-0.44, 0.94, 0.55], [0, 0.64, 0.42]] as const
+const BALLS = [[0.44, 0.94, 0.55], [-0.44, 0.94, 0.55], [0, 0.64, 0.42], [0, 1.57, 0.42]] as const
 const HEAD = 0.75
 
 export interface Bump {
@@ -62,12 +64,12 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel, head: boolea
       found ??= worst
       found.squeezed = true
       const half = Math.min(worst.by, most) / 2
-      r.at = [r.at[0] + worst.n[0] * half, r.at[1], r.at[2] + worst.n[1] * half]
+      goes(w, r, [r.at[0] + worst.n[0] * half, r.at[1], r.at[2] + worst.n[1] * half])
       break
     }
     const by = Math.min(worst.by, room)
     room -= by
-    r.at = [r.at[0] + worst.n[0] * by, r.at[1], r.at[2] + worst.n[1] * by]
+    goes(w, r, [r.at[0] + worst.n[0] * by, r.at[1], r.at[2] + worst.n[1] * by])
     if (!found || worst.by > found.by) found = worst
   }
   if (found && !found.squeezed) r.shove = { n: found.n, tick: s.tick }
@@ -109,8 +111,10 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
       beginFall(w, s, 'bonk')
       return true
     }
-    // Head on: back a little, and it shakes him.
-    r.v = -r.v * WALL.back
+    // Head on: back a little, and it shakes him. Off somebody who drives on before him only by the difference.
+    const on = ((its?.[0] ?? 0) - mx) * c - ((its?.[2] ?? 0) - mz) * n
+    const drives = on * Math.sign(r.v) > 0 ? on : 0
+    r.v = drives - (r.v - drives) * WALL.back
     r.leanV += (roll(s) < 0.5 ? -1 : 1) * clamp(into / 6) * 0.9
     r.help = 12
     r.nudge = turn * 2.5
@@ -125,4 +129,21 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   r.side += right * into * 0.2
   if (into > 1.5) r.leanV += Math.sign(right) * clamp(into / 8) * 0.8
   return true
+}
+
+/** So far over his foot the land may be: he is lifted onto a slope across a little late. */
+const LATE = WHEEL.climb + 0.1
+
+/**
+ * Under the land there is nothing, and from below it pushes him on. So one gets there through a hole in it and in no other way: where a board
+ * over him and a bank before him close in on each other, he stays where he `was` a tick ago.
+ */
+export function keepOver(w: World, r: Wheel, was: V3): void {
+  if (!(heightAt(w.land, r.at[0], r.at[2]) > r.at[1] + LATE)) return
+  const land = heightAt(w.land, was[0], was[2])
+  if (!(land <= was[1] + LATE)) return
+  r.at = [was[0], Math.max(r.at[1], land - LATE), was[2]]
+  r.v *= 0.8
+  r.side = 0
+  r.vy = Math.max(0, r.vy)
 }

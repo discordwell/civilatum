@@ -99,9 +99,15 @@ export const TURN = {
   /** On the spot, radians a second. */
   most: 1.9,
   air: 0.7,
+  /** With W held before a slope steeper than this, metres up for one along, he turns along it, so fast. */
+  steep: 0.6,
+  round: 1.7,
   /** With no key held, on a narrow way, he finds its middle. */
   middle: 1.6,
 }
+
+/** Across him, in m/s: how much of it leans him over at most, and what he stands against before the rest carries him along, and how much of it. */
+export const WIND = { leans: 18, holds: 9, shoves: 0.22 }
 
 export const JUMP = {
   /** Seconds to crouch all the way; and how high tapped, held, and what the thunk makes of it, in metres. */
@@ -162,11 +168,17 @@ export const SEA = {
   off: 0.55,
   /** Hands off, in the ring: the way home, in m/s. */
   home: 1.5,
+  /** In the ring, W and nothing else: land nearer than this turns his nose to it, so fast (radians a second), if it is not more than so far round. */
+  near: 12,
+  turns: 0.7,
+  back: 2,
   /** Over the edge of the world: how fast it carries him out. */
   spills: 4,
   /** At a cliff he pushes so long, and flies so far above it. */
   push: 0.7,
   over: 2,
+  /** What swims and is no longer than this, half of it, is a boat: he lands in the middle of it. */
+  deck: 4,
 }
 
 /** How a floor holds, brakes and shakes: grip 0 to 1, drag 0 to 1 of his top speed, shake at 8 m/s. */

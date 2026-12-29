@@ -3,6 +3,7 @@ import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Car, CarModel, Eye, State, V3, World } from '../types'
 import { DT } from './carbody'
 import { CARS, frameOf, heart, HUGE, speedOf } from './cars'
+import { fit } from './lent'
 import { past, sightOf, type Sight } from './sight'
 
 // The eye behind a car: low, close, and round to one side, so that one sees him at his wheel. It turns with where he goes and
@@ -179,9 +180,9 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   const t = s.tick * DT
   at = add(at, [Math.sin(t * 71) * 0.3, Math.sin(t * 83 + 1) * 0.4, 0], m.shake)
   if (s.bugs.includes('cameraStuck')) return left(w, s, m, at, mid)
-  // A narrow window has to see as much to the sides as a wide one; and so has one that is close to him.
+  // Close to him it sees more to all sides.
   const angle = size > 1 ? m.wide : m.wide + 0.22 * clamp((1 - m.free * m.close) / 0.5)
-  const wide = 2 * Math.atan(Math.tan(angle / 2) * clamp(1.5 / shape, 1, 1.6))
+  const wide = fit(angle, shape)
   return { at, aim, up: lean(at, aim, m.roll), wide }
 }
 

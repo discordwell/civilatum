@@ -97,9 +97,19 @@ const FALLS = 0.3
 const FRESH = 20
 const RISES = 4
 
+/** How much further along his way one stands than the last, taken over all of them. */
 const stepOf = (p: readonly Post[]): number => (p[MANY - 1]!.s - p[0]!.s) / (MANY - 1)
+/** The first that stands and that he touches, or none. Asked of each by its own place: in a bend it is far from where one would count it to be. */
+function touched(r: Row, p: readonly Post[], second: readonly Twin[], s: State, [x, y, z]: V3): number {
+  // Those on the rail of the pier fall as soon as somebody rolls by: the planks shake.
+  const near = ({ at, size }: Post): number => (at[1] > DOCK.y && Math.abs(s.ride.v) > 2 ? 2.4 : 0.85 + size * 0.25)
+  const hits = (q: Post): boolean => Math.hypot(q.at[0] - x, q.at[2] - z) < near(q) && y < q.at[1] + q.size * TALL && y > q.at[1] - 2.2
+  const i = p.findIndex((q, k) => hits(q) && !down(r, k))
+  const j = r.kind === 2 ? second.find((q) => hits(q) && !down(r, q.with))?.with ?? -1 : -1
+  return i < 0 ? j : j < 0 ? i : Math.min(i, j)
+}
 
-export function stepRow(r: Row, p: readonly Post[], s: State): void {
+export function stepRow(r: Row, p: readonly Post[], second: readonly Twin[], s: State): void {
   const [x, y, z] = s.fall ? s.fall.thing.at : s.ride.at
   const here = WAY.near(x, z)
   const gone = Math.hypot(x - (-28), z - (-262)) - 70
@@ -110,20 +120,14 @@ export function stepRow(r: Row, p: readonly Post[], s: State): void {
     return
   }
   const gap = stepOf(p)
-  // Whom does he touch?
-  if (Math.abs(here.off) < 6) {
-    const i = Math.round((here.s - p[0]!.s) / gap)
-    for (let k = Math.max(0, i - 4); k <= Math.min(MANY - 1, i + 4); k++) {
-      const { at, size } = p[k]!
-      if (down(r, k) || Math.hypot(at[0] - x, at[2] - z) > 0.85 + size * 0.25 || y > at[1] + size * TALL || y < at[1] - 2.2) continue
-      r.runs.push({ from: k, at: k - 1, live: true, began: [] })
-      r.runs.sort((a, b) => a.from - b.from)
-      break
-    }
+  const first = touched(r, p, second, s, [x, y, z])
+  if (first >= 0) {
+    r.runs.push({ from: first, at: first - 1, live: true, began: [] })
+    r.runs.sort((a, b) => a.from - b.from)
   }
   for (const [n, run] of r.runs.entries()) {
     if (!run.live) continue
-    const front = p[0]!.s + run.at * gap
+    const front = p[Math.max(0, Math.floor(run.at))]!.s
     const rush = rise(ON.foot - 12, ON.foot + 10, front)
     const pace = Math.abs(here.off) > PACE.alone ? PACE.front + 3 * rush
       : Math.max(PACE.slow, Math.min(PACE.fast + (PACE.rushed - PACE.fast) * rush, PACE.front + PACE.pull * (here.s + PACE.lead + PACE.rush * rush - front)))

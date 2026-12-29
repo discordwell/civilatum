@@ -111,7 +111,7 @@ export const cannon: Actor<CannonState> = {
     if (along > -1.5 || along < -long || Math.abs(side) > 1.7 || r.at[1] > F + 1 || Math.abs(wrap(r.yaw - me.yaw)) > 1 || r.v < 0.5) return
     take(me, s, w, r.kind, r.at)
   },
-  draw(me, sink, s) { paint(sink, me, s) },
+  draw(me, sink, s, shot) { paint(sink, me, s, shot.at) },
 }
 
 function take(me: CannonState, s: State, w: World, who: 'him' | 'car' | 'wheel', from: V3): void {
@@ -203,7 +203,7 @@ function over(me: CannonState, s: State, w: World): void {
 }
 
 const OUT = piece((s, f) => void write(s, f, 'OUT', { high: 0.95, middle: true, colour: C.white })), IN = piece((s, f) => void write(s, f, 'IN', { high: 1.05, middle: true }))
-function paint(s: Sink, me: CannonState, state: State): void {
+function paint(s: Sink, me: CannonState, state: State, eye: V3): void {
   const f = barrelOf(me)
   const t = state.tick - me.fired
   // It kicks back, and its mouth swells as the shot goes through. Coming to a stop it wags.
@@ -229,14 +229,16 @@ function paint(s: Sink, me: CannonState, state: State): void {
     for (const x of [-1.5, 1.5]) line(s, cheek, [x, 0, 0], [0, BARREL.pivot + 0.1, 0], 0.26, C.blue, 6)
     puff(s, at(back, [0, 0, z * 2.45]), [0.5, 0.5, 0.35], C.yellow, 10, 1)
   }
-  if (t < 50) smoke(s, mouthOf(me), t)
+  if (t < 50) smoke(s, mouthOf(me), t, eye)
 }
-function smoke(s: Sink, m: V3, t: number): void {
+/** Where the eye goes through it, it makes room. */
+function smoke(s: Sink, m: V3, t: number, eye: V3): void {
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4, u = t / 50
     const o: V3 = [m[0] + Math.cos(a) * (0.8 + 3.4 * u), m[1] + 0.8 + (1 + (i % 3)) * 1.3 * u, m[2] + Math.sin(a) * (0.8 + 3.4 * u)]
-    const k = (1 + (i % 3) * 0.3) * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.2))
-    puff(s, turned(o, a), [k, k, k], C.white, 8)
+    const near = Math.hypot(o[0] - eye[0], o[1] - eye[1], o[2] - eye[2])
+    const k = (1 + (i % 3) * 0.3) * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.2)) * clamp((near - 4) / 5)
+    if (k > 0.05) puff(s, turned(o, a), [k, k, k], C.white, 8)
   }
 }
 

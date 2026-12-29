@@ -1,7 +1,8 @@
 import { clamp, mix, rise } from '../../land/noise'
 import { towerHigh } from '../../ride/hats'
 import type { Eye, Lens, State, V3 } from '../../types'
-import { GAP, highAt, KICKER, trackAt, trackNear, TUNNEL } from './line'
+import { GAP, highAt, KICKER, trackAt, trackNear, TUNNEL, UNDER } from './line'
+import { onTray } from './tray'
 
 // The eyes this place lends. The common one stands to the side of him, and the giant cone gets narrower until there is no side left:
 // so in there it goes after him along the middle, and comes out of the tip as he does.
@@ -37,13 +38,30 @@ export const throughCone: Lens = {
   },
 }
 
+/** Drawn along on the letter tray he is through under the bridge in two seconds: so the eye goes through under it too, low behind him. */
+const [low, high] = [UNDER.from + 1, UNDER.to + 4]
+const under = trackAt((low + high) / 2).at
+export const underBridge: Lens = {
+  id: 'rally.under', at: [under[0], under[1] + 2, under[2]], half: [36, 5, 30], blend: 0.8,
+  eye(s): Eye | null {
+    if (!onTray(s) || s.fall) return null
+    const p = s.ride.at
+    const { s: here, side } = trackNear(p[0], p[2], p[1])
+    if (here < low || here > high) return null
+    const tall = towerHigh(s)
+    const from = trackAt(here - 10.5 - Math.min(3, tall), side + 2.4).at, to = trackAt(here + 5, side + 2.6).at
+    return { at: [from[0], p[1] + 2.5, from[2]], aim: [to[0], p[1] + 2.3 + tall * 0.4, to[2]], up: [0, 1, 0], wide: 0.95, on: [p[0], p[1] + 1.9, p[2]] }
+  },
+}
+
 /** Where one sees the jump from the side: on the road below, which comes out from under it. */
 export const VIEW: readonly [x: number, z: number, yaw: number] = [211.6, 128.6, 0.56]
 /** Whoever stands there and does nothing gets a lower eye that looks up, so that who flies stays in the picture all the way. */
 export const underJump: Lens = {
   id: 'rally.view', at: [VIEW[0], highAt(trackNear(VIEW[0], VIEW[1]).s) + 2, VIEW[1]], half: [8, 4, 8], idle: 2, blend: 1.5,
   eye(s): Eye | null {
-    if (s.ride.kind !== 'wheel' || s.fall) return null
+    // Not for somebody who rolls past, or is driven past on the letter tray.
+    if (s.ride.kind !== 'wheel' || s.fall || Math.abs(s.ride.v) > 0.5 || onTray(s)) return null
     const [x, y, z] = s.ride.at
     const [c, n] = [Math.cos(VIEW[2]), Math.sin(VIEW[2])]
     const to = (ahead: number, right: number, up: number): V3 => [x + c * ahead + n * right, y + up, z - n * ahead + c * right]

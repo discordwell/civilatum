@@ -51,7 +51,9 @@ export function tick(s: State, { v, lean, floor, near = null, gas = v > 0.2 ? 1 
   s.place = near && (near.id === 'heap' || near.id === 'under') ? near.id : near && near.far <= 0 ? near.id : null
   s.input = { ...s.input, drive: gas }
   if (r.kind === 'car') {
+    const straight = Math.abs(r.side) < 3.5
     r.side += (side - r.side) * 0.12
+    if (straight && Math.abs(r.side) >= 3.5) happens(s, 'slide')
     r.steer = lean
     return
   }

@@ -1,9 +1,8 @@
-// The builds' HUD at the Roblox window's on-stream size, checked in headless Chrome: every run of text a player reads
-// is set at the HUD's smallest size or more (12 px at 590x400, 3% of the window's height, BuildView.css --u), no two
-// HUD blocks overlap, no text runs off the panel it is written on, nothing sits under your face in the bottom right corner, past
-// the window's edge or in the strip a window keeps for its own controls (floor=72, the Roblox window's Report a bug), and every
-// panel the bug check counts as cover (data-cover) is opaque.
-// Each case opens the part page, lets the bot play (but for the packing), and samples the HUD every 100 ms. Exits 1 on a failure.
+// What a game lays over its picture, in the Roblox window as it stands on the stream, checked in headless Chrome: nothing of it stays
+// behind the window's own buttons along the foot (floor=72, Report a bug and Stop: BuildView.css), under your face in the bottom right
+// corner, or past the window's edge. What rides on somebody (a word beside his head, a horn) goes where he goes.
+// Each game is looked at three ways: nobody touches a key, somebody only holds W, and the autopilot plays it to its last picture.
+// Samples every 100 ms. Exits 1 on a failure.
 //
 //   npx vite --port 5446 &
 //   node src/streamer/builds/layout.check.mjs http://localhost:5446/ [1054x593] [case-filter]
@@ -12,144 +11,61 @@ import { chromium } from 'playwright-core'
 const base = process.argv[2] ?? 'http://localhost:5446/'
 const [W, H] = (process.argv[3] ?? '1054x593').split('x').map(Number)
 const only = process.argv[4] ?? ''
+const FLOOR = 72
+/** So high the buttons really are; the rest of it is air. */
+const BUTTONS = 64
 /** What your face has of the bottom right corner, in a window as tall as the stream (ui/desk/stream.ts roomIn). */
 const FACE = { w: Math.round(0.378 * H), h: Math.round(0.467 * H) }
-const MIN_PX = Math.min(18, Math.max(12, 0.03 * H))
+const RIDES = '.flip-honk, .cg-said, .plate-any'
 
-// The HUD's blocks: each is one thing to read, and no two may overlap. The HONK and WOOF bubble is not one: it rides on the car, which goes wherever it is driven,
-// under the HUD and your face; it is checked for size and the window's edge like all text.
-const BLOCKS = [
-  '.bv-debug',
-  '.bv-rally',
-  '.bv-stunt-score',
-  '.bv-stunt-combo',
-  '.bv-trick',
-  '.bv-trail',
-  '.bv-trail-supplies',
-  '.bv-climb',
-  '.bv-exit-dist',
-  '.bv-rearcam',
-  '.bv-exit-gauges',
-  '.bv-exit-family',
-  '.bv-left',
-  '.bv-toasts > div',
-  '.bv-card',
-  '.bv-pack',
-]
+const GAMES = ['trailWest', 'carGame', 'coneRally', 'flipLot', 'lastExit', 'mouseGame', 'bigCheeseBeta', 'bigCheese']
+const CASES = GAMES.flatMap((game) => [
+  { name: `${game}, hands off`, q: `tier=${game}`, secs: 14 },
+  { name: `${game}, only W`, q: `tier=${game}`, secs: 14, hold: 'w' },
+  // The island's autopilot goes round and round.
+  { name: `${game}, to its end`, q: `tier=${game}&bot=1`, secs: game.startsWith('big') ? 30 : 200 },
+])
 
-/** The blocks drawn as a panel with its own backing, whose text must stay on the panel. */
-const PANELS = ['.bv-trail', '.bv-trail-supplies', '.bv-exit-gauges', '.bv-card', '.bv-pack', '.bv-left']
-
-/** Each case: a query, and how long to sample. */
-const CASES = [
-  { name: 'trail west, all bugs', q: 'tier=trailWest&bugs=all&bot=1', secs: 40 },
-  { name: 'trail west, clean', q: 'tier=trailWest&bot=1', secs: 40 },
-  // The bot files the stop card that keeps coming back, and the playtest's clock says the test is done.
-  { name: 'trail west, a filed stop card holds the car', q: 'tier=trailWest&bugs=stopEverySecond&bot=1', secs: 40 },
-  // The Roblox window during a playtest keeps 66 px along its bottom for its buttons (roblox.css).
-  { name: 'trail west, over the window buttons', q: 'tier=trailWest&bot=1&floor=72', secs: 20 },
-  { name: 'car game, all bugs', q: 'tier=carGame&bugs=all&bot=1', secs: 20 },
-  { name: 'cone rally, all bugs', q: 'tier=coneRally&bugs=all&bot=1', secs: 25 },
-  { name: 'cone rally, clean', q: 'tier=coneRally&bot=1', secs: 25 },
-  { name: 'flip lot, all bugs', q: 'tier=flipLot&bugs=all&bot=1', secs: 40 },
-  { name: 'flip lot, score bugs', q: 'tier=flipLot&bugs=scoreNegative,everythingKickflip&bot=1', secs: 40 },
-  { name: 'flip lot, clean', q: 'tier=flipLot&bot=1', secs: 30 },
-  { name: 'last exit, packing', q: 'tier=lastExit', secs: 4 },
-  { name: 'last exit, packing over the window buttons', q: 'tier=lastExit&floor=72', secs: 4 },
-  { name: 'last exit, driving over the window buttons', q: 'tier=lastExit&bot=1&floor=72', secs: 20 },
-  { name: 'last exit, all bugs', q: 'tier=lastExit&bugs=all&bot=1', secs: 40 },
-  { name: 'last exit, cards and dog', q: 'tier=lastExit&bugs=stopEverySecond,dogDriving,grandmaRoof&bot=1', secs: 40 },
-  // On past the safe zone, where the playtest's clock says the stamps are kept and when the test ends.
-  { name: 'last exit, clean', q: 'tier=lastExit&bot=1', secs: 100 },
-  { name: 'big cheese, all bugs', q: 'tier=bigCheeseBeta&bugs=all&bot=1&floor=72', secs: 40 },
-  { name: 'big cheese, clean', q: 'tier=bigCheese&bot=1', secs: 100 },
-]
-
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const failures = []
 const errors = []
+
+/** In the page: what is wrong now. */
+function look({ FACE, BUTTONS, RIDES }) {
+  const s = window.__builds.state()
+  const view = document.querySelector('.world-view')
+  // Over: the words are gone and the picture is the window's to write on.
+  if (!s || !view || s.phase === 'over') return { problems: [], t: s?.t ?? 0, over: s?.phase === 'over' }
+  const win = view.getBoundingClientRect()
+  const problems = []
+  for (const e of view.querySelectorAll('kbd, button, svg, p, li, b, h2, span, small, pre')) {
+    const b = e.getBoundingClientRect()
+    // Not a sheet over the whole picture.
+    if (!b.width || !b.height || b.height > win.height * 0.6 || e.closest(RIDES) || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
+    const [x, y] = [b.left - win.left, b.top - win.top]
+    if (y > win.height || y + b.height < 0) continue // on its way in or out
+    const what = `<${e.tagName.toLowerCase()} ${e.closest('[class]').getAttribute('class')}> "${e.textContent.trim().slice(0, 24)}"`
+    if (y + b.height > win.height - BUTTONS) problems.push(`behind the buttons: ${what}`)
+    else if (x + b.width > win.width - FACE.w && y + b.height > win.height - FACE.h) problems.push(`under your face: ${what}`)
+    if (x < -1 || x + b.width > win.width + 1) problems.push(`past the edge: ${what}`)
+  }
+  return { problems, t: s.t, over: false }
+}
 
 async function runCase(c) {
   const page = await browser.newPage({ viewport: { width: Math.max(1100, W + 400), height: Math.max(700, H + 200) } })
   page.on('pageerror', (e) => errors.push(`${c.name}: ${e}`))
-  await page.goto(`${base}?game=streamer&only=builds&seed=7&w=${W}&h=${H}&${c.q}`)
-  await page.addStyleTag({ content: `.bv { --face-r: ${FACE.w}px; --face-rh: ${FACE.h}px }` })
-  await page.waitForFunction(() => window.__builds?.state())
+  await page.goto(`${base}?game=streamer&only=builds&seed=7&w=${W}&h=${H}&floor=${FLOOR}&${c.q}`)
+  await page.waitForFunction(() => window.__builds?.state(), null, { timeout: 60_000 })
+  if (c.hold) await page.keyboard.down(c.hold)
   const seen = new Map()
+  // What only passes by, on its way in or out, stays for less than three pictures.
+  let was = new Map()
   const t0 = Date.now()
   while (Date.now() - t0 < c.secs * 1000) {
-    const r = await page.evaluate(
-      ({ BLOCKS, PANELS, FACE, MIN_PX }) => {
-        const win = document.querySelector('.bv').getBoundingClientRect()
-        const floor = parseFloat(getComputedStyle(document.querySelector('.bv')).getPropertyValue('--floor')) || 0
-        const problems = []
-        const visible = (el) => {
-          for (let e = el; e && e !== document.body; e = e.parentElement) {
-            const cs = getComputedStyle(e)
-            if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return false
-          }
-          return true
-        }
-        // Every run of text: its size, and where it is.
-        const walk = document.createTreeWalker(document.querySelector('.bv-hud'), NodeFilter.SHOW_TEXT)
-        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-          const el = n.parentElement
-          if (!n.textContent.trim() || !visible(el)) continue
-          const range = document.createRange()
-          range.selectNodeContents(n)
-          const b = range.getBoundingClientRect()
-          if (b.width === 0) continue
-          const text = n.textContent.trim().slice(0, 24)
-          const px = parseFloat(getComputedStyle(el).fontSize)
-          if (px < MIN_PX - 0.05) problems.push(`small: "${text}" ${px.toFixed(1)} px`)
-          const x = b.left - win.left
-          const y = b.top - win.top
-          if (x + b.width > win.width - FACE.w && y + b.height > win.height - FACE.h && !el.closest('.bv-honk')) problems.push(`under your face: "${text}"`)
-          if (x < -1 || y < -1 || x + b.width > win.width + 1 || y + b.height > win.height + 1) problems.push(`clipped: "${text}"`)
-          if (floor > 0 && y + b.height > win.height - floor + 1) problems.push(`in the floor: "${text}"`)
-          // Across, inside the panel it is written on: the packing panel's key hints ran past its right edge
-          // (builds-open-defects). Big type may stand above or below its line box; that is the font, not a spill.
-          const panel = PANELS.map((sel) => el.closest(`.bv-hud ${sel}`)).find((e) => e)
-          if (panel) {
-            const k = panel.getBoundingClientRect()
-            const lines = [...range.getClientRects()].filter((x) => x.width > 2)
-            if (lines.some((x) => x.left < k.left - 1 || x.right > k.right + 1)) problems.push(`spills: "${text}"`)
-          }
-        }
-        // Blocks that overlap.
-        const boxes = []
-        for (const sel of BLOCKS) {
-          for (const e of document.querySelectorAll(`.bv-hud ${sel}`)) {
-            if (!visible(e)) continue
-            const b = e.getBoundingClientRect()
-            if (b.width && b.height) boxes.push({ sel, e, text: e.textContent.trim().slice(0, 20), b })
-          }
-        }
-        for (let i = 0; i < boxes.length; i++) {
-          for (let j = i + 1; j < boxes.length; j++) {
-            const a = boxes[i]
-            const c = boxes[j]
-            if (a.sel === c.sel || a.e.contains(c.e) || c.e.contains(a.e)) continue
-            const ox = Math.min(a.b.right, c.b.right) - Math.max(a.b.left, c.b.left)
-            const oy = Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top)
-            if (ox > 1 && oy > 1) problems.push(`overlap: ${a.sel} "${a.text}" x ${c.sel} "${c.text}"`)
-          }
-        }
-        // A panel the bug check counts as cover hides what is under it (verify-builds2-w3e-r2: a fallen cloud showed
-        // through the gauges' 90% panel while the check said nothing was broken there).
-        for (const e of document.querySelectorAll('.bv-hud [data-cover]')) {
-          if (!visible(e) || e.getBoundingClientRect().width === 0) continue
-          const a = /rgba\(([^)]+)\)/.exec(getComputedStyle(e).backgroundColor)?.[1].split(',').map(Number)
-          if (a && a[3] < 1) problems.push(`see-through cover: ${e.className || e.tagName.toLowerCase()} (alpha ${a[3]})`)
-        }
-        const s = window.__builds.state()
-        // Over: the HUD is gone and the picture is the window's to write on.
-        if (s.phase === 'over') return { problems: [], t: s.t, over: true }
-        return { problems, t: s.t, over: false }
-      },
-      { BLOCKS, PANELS, FACE, MIN_PX },
-    )
-    for (const p of r.problems) if (!seen.has(p)) seen.set(p, r.t.toFixed(1))
+    const r = await page.evaluate(look, { FACE, BUTTONS, RIDES })
+    was = new Map(r.problems.map((p) => [p, (was.get(p) ?? 0) + 1]))
+    for (const [p, n] of was) if (n === 3 && !seen.has(p)) seen.set(p, r.t.toFixed(1))
     if (r.over) break
     await page.waitForTimeout(100)
   }

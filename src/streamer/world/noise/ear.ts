@@ -1,6 +1,7 @@
 import { rng, type Out } from '../../../ui/audio/synth'
 import { clamp } from '../../deadwatch/ending/mesh'
-import type { Car, Eye, Look, Sounds, State, Style, V3, Wheel, World } from '../types'
+import type { Mouth } from '../games/carGame/mouth'
+import type { Car, Eye, Look, Moment, Sounds, State, Style, V3, Wheel, World } from '../types'
 import { always } from './always'
 import type { Band, Mood } from './band'
 import { beeper, beeps, blipOf, type Beeper } from './beeps'
@@ -22,8 +23,10 @@ import { radio } from './radio'
 import { rolling } from './rolling'
 import { kept } from './shelf'
 import { surf } from './surf'
+import { news } from './news'
+import { spoken } from './spoken'
 import { NOTES, TURN } from './tune'
-import { squeak, type Word } from './words'
+import { squeak } from './words'
 
 // The ear: once a frame it looks at the state of the world and says what that sounds like. It keeps nothing the rules would
 // have to know, so a run sounds the same whoever looks on, and one can stop listening and begin again at any time.
@@ -48,6 +51,9 @@ const bandOf = (look: Hearing, style: Style, ride: Wheel | Car): BandId =>
 const BANDS_AT: Partial<Record<BandId, number>> = { surf: 0.6 }
 /** How loud the music is, when he talks, and how loud everything else is then. */
 const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
+/** Under the map it is a hall without walls: how much of everything goes into it, and how much is left of the thing itself, so that
+ * both together are as loud as it is outside. */
+const HALL = { send: 0.5, dry: 0.42 }
 /** Seconds a sound is worked out ahead of the moment it is heard. */
 const LEAD = 0.035
 const DT = 1 / 60
@@ -85,7 +91,9 @@ const mapOf = (s: State): string => `${s.map}/${s.seed}`
 
 export function ears() {
   let r: Rig | null = null
-  let told = -1
+  const fresh = news()
+  /** What his mouth does where no game says it. */
+  let mouth: Mouth | null = null
   let run = ''
   /** The audio clock at tick 0. */
   let zero = 0
@@ -140,12 +148,13 @@ export function ears() {
       const now = look.clock ?? ctx.currentTime
       const clocked = look.clock !== undefined
       // Another run, or the same one much later: nothing that lies in between is made up for.
-      let ticks = s.tick - told
+      let ticks = s.tick - fresh.told()
       if (run !== mapOf(s) || ticks < 0 || ticks > 30) {
         silence(now)
         run = mapOf(s)
         mem = memory()
-        told = s.tick
+        fresh.from(s.tick)
+        mouth = null
         ticks = 1
         zero = now + LEAD - s.tick * DT
         fell = s.fall?.tick ?? -1
@@ -181,6 +190,8 @@ export function ears() {
       const style = look.style ?? 'trash'
       const { ride } = s
       const card = bandOf(look, style, ride) === 'mouth'
+      if (!card) mouth = null
+      const happened = fresh.take(s)
       const id = hushed > 3 || word || s.frozen ? 'none' : bandOf(look, style, ride)
       const here = hearer(s, look.eye)
       const mood = moodOf(s, w, ride, look)
@@ -197,35 +208,36 @@ export function ears() {
         it.mouth?.hush(t)
         rode = rides
       }
-      if (style === '1985') old(it, s, t, dt, look)
+      if (style === '1985') old(it, s, happened, t, dt, look)
       else {
         // ---- what happened
-        const fresh = s.moments.filter((m) => m.tick > told && m.tick <= s.tick)
+        if (card) {
+          it.mouth ??= lips(it.mx)
+          it.mouth.follow(look.mouth ?? (mouth = spoken(mouth, s, happened)), t, dt, ride.v, at)
+        }
         // Forty boxes at once are eight one hears; the rest of them are behind those.
-        for (const m of fresh.length > 14 ? [...fresh].sort((a, b) => b.weight + b.power - a.weight - a.power).slice(0, 14) : fresh) {
-          if (card) {
-            if (!look.mouth) speak(it, m.kind, m.what, at(m.tick))
-            continue
-          }
+        else for (const m of happened.length > 14 ? [...happened].sort((a, b) => b.weight + b.power - a.weight - a.power).slice(0, 14) : happened) {
           // Where forty fall at once each is a little less.
           if (m.kind === 'knock' || m.kind === 'bump') crowd = Math.min(12, crowd * 0.86 ** (m.tick - bumped) + 1), (bumped = m.tick)
           const less = m.kind === 'knock' || m.kind === 'bump' ? 1 / (1 + 0.16 * (crowd - 1)) : 1
           for (const h of [...heardOf(m, s, mem, honk), ...(ride.kind === 'wheel' ? hatsOn(m.kind, s.hats, mem.take) : [])]) {
             const p = here(m.at, h.far ?? 0)
             it.mx.play(h.w, at(m.tick) + (h.after ?? 0) + p.late, {
-              kind: h.kind, gain: (h.gain ?? 1) * p.gain * less, rate: h.rate, slide: h.slide, pan: p.pan, low: p.low, send: (h.send ?? 0) + (under ? 0.5 : 0) + (h.far && p.far > 40 ? 0.5 : 0), weight: (h.weight ?? 1) * p.gain,
+              kind: h.kind, gain: (h.gain ?? 1) * p.gain * less * (under ? HALL.dry : 1), rate: h.rate, slide: h.slide, pan: p.pan, low: p.low,
+              send: (h.send ?? 0) + (under ? HALL.send : h.far && p.far > 40 ? 0.5 : 0), weight: (h.weight ?? 1) * p.gain,
             })
           }
         }
         if (ride.kind === 'wheel') wheel(it, s, ride, t, dt)
-        else car(it, s, ride, t, dt, card, look, at)
+        else if (!card) car(it, s, ride, t, dt)
         others(it, look, here, t, dt)
         it.always.below(under, t)
         if (w.map.sea !== null && w.map.id.startsWith('island') && s.place !== 'under') it.always.shore(shoreAt(ride.at, w.map.sea), t)
       }
       play(it, id, s, mood, t, dt)
-      told = s.tick
     },
+    /** What he says with his one mouth, where no game says it: the word stands beside his head. */
+    mouth: () => mouth,
     /** How many voices sound now, and the most there ever were at once. */
     voices: () => ({ now: r?.mx.count(lastT) ?? 0, most: r?.mx.most() ?? 0 }),
     close() {
@@ -233,7 +245,6 @@ export function ears() {
       silence(t)
       r?.beeper?.end(t)
       r = null
-      told = -1
       run = ''
     },
   }
@@ -298,15 +309,9 @@ export function ears() {
 
   // ---- in a car
 
-  function car(it: Rig, s: State, c: Car, t: number, dt: number, card: boolean, look: Hearing, at: (tick: number) => number) {
+  function car(it: Rig, s: State, c: Car, t: number, dt: number) {
     const gas = s.input.drive
     const thrown = s.fall?.kind === 'thrown'
-    if (card) {
-      it.mouth ??= lips(it.mx)
-      if (look.mouth) it.mouth.follow(look.mouth, t, dt, c.v, at)
-      else it.mouth.drive(t, dt, c.v, thrown ? 0 : gas, c.side, c.air / 60, s.bugs.includes('hornStuck'))
-      return
-    }
     const down = c.air === 0
     it.tyre.on(c.floor, c.v, down && !c.over ? (c.model === 'wagon' ? 1.1 : 0.55) : 0, 0, t)
     if (c.model !== 'wagon') it.skids.slide(c.floor, down && !c.over ? c.side + (c.slip ?? 0) * 5 : 0, c.v, t, clamp(c.steer) * 0.3)
@@ -339,14 +344,13 @@ export function ears() {
 
   // ---- 1985
 
-  function old(it: Rig, s: State, t: number, dt: number, look: Hearing) {
+  function old(it: Rig, s: State, happened: readonly Moment[], t: number, dt: number, look: Hearing) {
     const b = (it.beeper ??= beeper({ ctx: it.mx.ctx, dest: it.dull }))
     sunk = (look.dull ?? 0) > 0.3
     b.dull(sunk, t)
     const { ride } = s
     if (ride.kind === 'car') it.walk.walk({ ...ride, v: 0 }, t, dt)
-    for (const k of s.moments) {
-      if (k.tick <= told || k.tick > s.tick) continue
+    for (const k of happened) {
       const said = blipOf(k)
       if (said) b.blip(said.id, t, said.shift, said.often)
     }
@@ -424,15 +428,4 @@ const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.P
 export const paw = (n: number): Wave => {
   const i = ((n % 4) + 4) % 4
   return kept(`paw.${i}`, () => level(pass(push(1.1 + 0.3 * i, rng(31 + i), 0.6), 'high', 1900), -50, 0.12))
-}
-
-/** In a game that has no sounds yet: what he says to things himself, where the rules leave it to the ear. */
-function speak(it: Rig, kind: string, what: string | undefined, t: number) {
-  const m = (it.mouth ??= lips(it.mx))
-  const word: Record<string, readonly [Word, number]> = {
-    crash: ['crash', 4], land: ['bump', 1], bump: ['bonk', 3], squeak: ['meep', 4], honk: ['meep', 4], splash: ['splash', 3], thrown: ['aaah', 5], hop: ['hup', 1], flip: ['whee', 2], trampoline: ['boing', 3], roof: ['uhoh', 3], place: ['tadaa', 5], goal: ['fanfare', 6], push: ['whee', 2],
-  }
-  if (kind === 'knock') return void (['box', 'card', 'letter', undefined].includes(what) ? m.box(t) : m.tell(what === 'ball' ? 'boing' : 'bonk', t, 2))
-  const w = word[kind]
-  if (w) m.tell(w[0], t, w[1])
 }

@@ -14,20 +14,21 @@ export { BIGPIN, pinsDown, standPins } from './pins'
 
 // ---- the seesaws
 
-/** Each of them: how far it is tipped, its east end down, in radians; how fast it goes; and when it last clapped down. */
-export interface SeesawState { tip: number[]; w: number[]; clap: number[] }
+/** Each of them: how far it is tipped, its east end down, in radians; how fast it goes; and when it last clapped down. `threw`: the tick at which he took
+ * the anvil off the first of them. */
+export interface SeesawState { tip: number[]; w: number[]; clap: number[]; threw: number }
 const most = (i: number): number => Math.asin(SEESAW.high / (SEESAWS[i].long / 2))
 const plank = (i: number, tip: number): Frame => turned([SEESAWS[i].x, F + SEESAW.high, SEESAW.z], 0, 0, -tip)
 
 export const seesaws: Actor<SeesawState> = {
   id: 'flips.seesaws', at: [SEESAWS[1].x, F, SEESAW.z], wakes: 90, seen: 220,
-  begin: () => ({ tip: SEESAWS.map((_, i) => -most(i)), w: SEESAWS.map(() => 0), clap: SEESAWS.map(() => -999) }),
+  begin: () => ({ tip: SEESAWS.map((_, i) => -most(i)), w: SEESAWS.map(() => 0), clap: SEESAWS.map(() => -999), threw: -999 }),
   body: (me): readonly Body[] => SEESAWS.map(({ long }, i) => {
     const f = plank(i, me.tip[i])
     return { shape: 'box', f: { ...f, o: atIn(f, [0, -0.1, 0]) }, half: [long / 2, 0.12, SEESAW.wide / 2], floor: 'wood' }
   }),
-  step(me, s) {
-    const r = s.ride
+  step(me, s, w) {
+    const r = s.ride, anvil = !s.found.includes('anvil') && w.hats.some((h) => h.hat === 'anvil')
     SEESAWS.forEach(({ x, long }, i) => {
       const [dx, dz] = [r.at[0] - x, r.at[2] - SEESAW.z]
       const y = F + SEESAW.high - Math.sin(me.tip[i]) * dx
@@ -35,7 +36,7 @@ export const seesaws: Actor<SeesawState> = {
       let push: number
       if (on) push = clamp(dx / (long / 2), -1, 1) * (r.kind === 'car' ? 9 : 3.4)
       // The anvil lies on the far end of the longest and holds it down.
-      else if (i === 0 && !s.found.includes('anvil')) push = 6
+      else if (i === 0 && anvil) push = 6
       // Nobody on it: the end that is nearer to him comes down, slowly.
       else push = Math.abs(dx) > long / 2 + 1.2 || Math.abs(dz) > 3 ? Math.sign(dx) * 1.1 : 0
       me.w[i] = (me.w[i] + push / 60) * 0.985
@@ -57,8 +58,13 @@ export const seesaws: Actor<SeesawState> = {
     if (s.moments.some((m) => m.tick >= s.tick - 1 && m.kind === 'hat' && m.what === 'anvil')) {
       me.w[0] = -3
       if (!s.fall) Object.assign(r, { vy: 8.4, air: 14 })
+      me.threw = s.tick
       say(s, 'boing', 4, r.at, 0.6, seesaws.id)
     }
+    // Its end comes up faster than he goes: he goes with it, or it would knock him over.
+    const dx = r.at[0] - SEESAWS[0].x
+    if (s.tick - me.threw < 16 && !s.fall && Math.abs(dx) < SEESAWS[0].long / 2 + 1 && Math.abs(r.at[2] - SEESAW.z) < 2)
+      r.at = [r.at[0], Math.max(r.at[1], F + SEESAW.high - Math.sin(me.tip[0]) * dx + 0.06), r.at[2]]
   },
   draw(me, s, state) {
     SEESAWS.forEach(({ long }, i) => {
@@ -97,20 +103,11 @@ export const bucket: Actor<BucketState> = {
     if (up < 0 || up > 9 || far > me.draws + 1.2) return
     const left = Math.max(4, (up / Math.max(3, -him.v[1])) * 60)
     him.at = [him.at[0] + dx / left, him.at[1], him.at[2] + dz / left]
-    if (up > 0.9) return
-    // In: he sits there up to his chest, and looks out.
-    him.at = [me.x, F + 1.9, me.z]
-    him.v = [0, 0, 0]
-    him.w = [0, 0, 0]
-    him.q = [0, Math.sin(-0.7), 0, Math.cos(-0.7)]
-    s.fall!.still = s.tick
-    s.fall!.up = s.tick + 70
-    me.splash = s.tick
-    say(s, 'bucket', 5, him.at, 1, bucket.id)
+    if (up <= 0.9) inBucket(s)
   },
   draw(me, s, state) {
     if (!me.shown) return
-    const u = clamp((state.tick - me.since) / 40)
+    const u = clamp((state.tick - me.since) / HOP)
     const [x, z] = [me.from[0] + (me.x - me.from[0]) * ease(u), me.from[1] + (me.z - me.from[1]) * ease(u)]
     const t = state.tick - me.splash
     const k = t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 14) * 0.14 : 0
@@ -128,6 +125,16 @@ export const bucket: Actor<BucketState> = {
     stamp(s, area(), at(f, [0, 0, 0], -0.6 + 0.4))
   },
 }
+/** In: he sits there up to his chest, and looks out. */
+export function inBucket(s: State): void {
+  const me = s.cast[bucket.id] as BucketState, f = s.fall!
+  Object.assign(f.him, { at: [me.x, F + 1.9, me.z], v: [0, 0, 0], w: [0, 0, 0], q: [0, Math.sin(-0.7), 0, Math.cos(-0.7)] })
+  Object.assign(f, { still: s.tick, up: s.tick + 70 })
+  me.splash = s.tick
+  say(s, 'bucket', 5, f.him.at, 1, bucket.id)
+}
+/** Ticks of one hop. */
+export const HOP = 40
 /** To its next place, in one hop. */
 export function moveBucket(s: State, to: readonly [number, number]): void {
   const me = s.cast[bucket.id] as BucketState | undefined
@@ -177,5 +184,5 @@ export const moon: Actor<MoonState> = {
 
 export function setToys(site: Site): void {
   for (const a of [seesaws, bucket, moon]) site.actor(a as Actor)
-  sign(site, 'NOT A RAMP', 'card', SEESAWS[0].x - 8.4, SEESAW.z + 1.9, { yaw: 2.9, seed: 3 })
+  sign(site, 'NOT A RAMP', 'card', SEESAWS[0].x - 13, SEESAW.z + 3.4, { yaw: 2.9, seed: 3 })
 }

@@ -30,12 +30,13 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * Math.max(0, Math.
 
 /**
  * For a game's `Over`: it reads the state's moments and shows a word for each that has one. `words` is asked first and may say
- * other words, or null for none; `extra` are words of the game's own, told by a tick each.
+ * other words, or null for none. `card`: cardOf(...), room.ts.
  */
-export function Shouts({ s, shot, face = faceOf(shot), words = shoutFor, calm = false }: {
+export function Shouts({ s, shot, face = faceOf(shot), card = null, words = shoutFor, calm = false }: {
   s: State
   shot: Shot
   face?: Box | null
+  card?: Box | null
   words?: (m: Moment, s: State) => Shout | null
   calm?: boolean
 }) {
@@ -72,7 +73,7 @@ export function Shouts({ s, shot, face = faceOf(shot), words = shoutFor, calm = 
         const at = shot.see(q.at) ?? { x: him ? him.x : shot.w / 2, y: him ? him.y : shot.h / 2 }
         if (!q.box) {
           q.from = at
-          q.box = place(at, w, h, shot, him, [[him, 12], [face, 9], [ahead, 4], ...m.said.filter((o) => o !== q && o.box).map((o): [Box, number] => [o.box!, 11])])
+          q.box = place(at, w, h, shot, him, [[him, 12], [face, 9], [card, 9], [ahead, 4], ...m.said.filter((o) => o !== q && o.box).map((o): [Box, number] => [o.box!, 11])])
         }
         const age = (s.tick - q.tick) / 60, lasts = (LASTS + (q.size > BIG ? 12 : 0)) / 60
         const grow = calm ? 1 : age < 0.06 ? mix(0.35, 1.22, age / 0.06) : mix(1.22, 1, (age - 0.06) / 0.09)

@@ -126,9 +126,9 @@ export function boats(site: Site): (s: State, out: Bird[]) => void {
     for (let i = 0; i < NAMES.length; i++) {
       const f = frameOf(me, i, land[i]!)
       const roll = -Math.asin(Math.max(-1, Math.min(1, f.z[1])))
-      out.push({ at: atIn(f, [2.05, 0.5, 0]), yaw: YAW, size: 0.56, roll })
+      out.push({ at: atIn(f, [2.05, 0.5, 0]), yaw: YAW, size: 0.56, roll, id: `captain-${i}`, light: true })
       // The fourth one leaks. It is fixed.
-      if (i === 3) out.push({ at: atIn(f, [-2.0, -0.55, 0.3]), yaw: YAW + 2.6, size: 0.55, roll })
+      if (i === 3) out.push({ at: atIn(f, [-2.0, -0.55, 0.3]), yaw: YAW + 2.6, size: 0.55, roll, id: 'leak', light: true })
     }
   }
 }

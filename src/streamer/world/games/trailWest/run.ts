@@ -118,8 +118,9 @@ export interface Run {
   room: number
   /** The footbridge: how high its planks hang over the water, once he is near enough to be measured; for how many oxen; and the tick at which he was through. */
   bridge: { high: number; n: number; done: number } | null
-  /** Ticks since the last one was called. */
+  /** Ticks since the last one was called; and whether W has been let go since Greg sat down. */
   called: number
+  fresh: boolean
   /** One of the pegs hangs in mid air for so many ticks more: his line is bad. */
   buffers: { who: number; left: number } | null
   /** How far the team has gone round, in metres of their steps; how high they are in a hop, and how fast. */

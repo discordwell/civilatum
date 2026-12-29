@@ -49,7 +49,11 @@ const world: Actor<UnderMe> = {
   id: ID, at: [HOLE.x, DEEP, 215], wakes: 1e4, seen: 1e4,
   begin: blank,
   step(me, s) {
-    if (!me.came) return
+    if (!me.came) {
+      // He was put down here: the last playtest ended under the map.
+      if (!isUnder(s) || s.held) return
+      Object.assign(me, blank(), { came: s.tick, car: s.tick - EVERY + 420 })
+    }
     if (!isUnder(s)) {
       me.came = 0
       return

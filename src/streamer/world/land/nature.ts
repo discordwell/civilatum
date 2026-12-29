@@ -2,6 +2,7 @@ import { PLACES } from '../places'
 import { along, LONG } from '../places/ring/road'
 import { basalt, berryBush, bush, chalk, fir, flowers, granite, oakTree, pebble, poplar, sandstone, shale } from '../things/grove'
 import type { Prop, RGB, Site } from '../types'
+import { CONES, invite } from './flags'
 import { hills } from './noise'
 import { strokes } from './strokes'
 
@@ -27,6 +28,8 @@ const kinds = (x: number, z: number): readonly Tree[] => {
 const FREE: readonly (readonly [x: number, z: number, r: number])[] = [
   [0, 181, 13], [-161, 82, 13], [-142, -112, 13], [0, -181, 13], [142, -112, 13], [161, 82, 13], [3, 163, 9], [-162, 54, 13], [-168, 25, 10], [-82, -156, 16],
   [32, -180, 14], [86, -153, 14], [170, 18, 19], [138, 111, 8], [97, 158, 9], [62, 150, 11], [38, 186, 13], [12, 97, 14], [-12, 80, 20],
+  // The race flags and the cones (flags.ts), and the air before them for whoever looks there from the plate.
+  [132, 63, 17], [149, 95, 7], [163, 66, 7], [CONES.x, CONES.z, 9],
 ]
 const free = (x: number, z: number): boolean => {
   if (x > -13 && x < 35 && z > 86 && z < 208) return false
@@ -36,12 +39,17 @@ const free = (x: number, z: number): boolean => {
 
 /** Woods, away from the ring road: middle, how wide, how many trees. */
 const WOODS: readonly (readonly [x: number, z: number, wide: number, n: number])[] = [
-  [68, -118, 24, 24], [-62, -120, 19, 13], [120, 50, 13, 8], [66, 116, 15, 8], [-54, 122, 16, 7], [-118, -58, 15, 9], [106, -64, 12, 8], [-108, 92, 12, 5],
+  [68, -118, 24, 24], [-62, -120, 19, 13], [106, 28, 12, 8], [66, 116, 15, 8], [-54, 122, 16, 7], [-118, -58, 15, 9], [106, -64, 12, 8], [-108, 92, 12, 5],
   [150, 246, 26, 18], [176, 236, 18, 9], [-122, 228, 24, 14], [118, -236, 19, 14], [-118, -238, 19, 13], [246, -30, 24, 17], [-250, -26, 22, 12], [-228, -44, 14, 6],
 ]
 
+/** Trees somebody's eye would stand in, where one stops to look: middle and radius. The dice fall for them all the same, or all the others
+ * would stand somewhere else. */
+const FELLED: readonly (readonly [x: number, z: number, r: number])[] = [[-144.2, 65.8, 3.4]]
+
 export function* grow(site: Site): Generator<void, void, void> {
   strokes(site)
+  invite(site)
   yield
   const dice = site.dice
   const trees: [x: number, z: number, r: number][] = []
@@ -52,7 +60,8 @@ export function* grow(site: Site): Generator<void, void, void> {
     if (!room(x, z, r)) return false
     trees.push([x, z, r])
     const k = 0.93 + dice() * 0.12
-    site.put(prop, x, z, { yaw: dice() * 6.28, size, y: -0.12, tint: [(tint?.[0] ?? 1) * k, (tint?.[1] ?? 1) * k, (tint?.[2] ?? 1) * k] })
+    const yaw = dice() * 6.28
+    if (!FELLED.some(([p, q, o]) => Math.hypot(x - p, z - q) < o)) site.put(prop, x, z, { yaw, size, y: -0.12, tint: [(tint?.[0] ?? 1) * k, (tint?.[1] ?? 1) * k, (tint?.[2] ?? 1) * k] })
     return true
   }
   const some = <T>(list: readonly T[]): T => list[Math.floor(dice() * list.length)]
