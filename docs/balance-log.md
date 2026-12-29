@@ -15,7 +15,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 - **What** (`content/mail.ts`): 61 letters that come at random are 99. The shares of the kinds (`INBOX.weights`) are as they were, and each new one pays or costs what its kind does.
 - **Why**: from day 7 on every second letter had been there before (34 of 86 by day 10); two newcomers named the same ones.
-- **Expect**: nothing twice before day 7, one in eight by day 10. Money and pace as before (`person`, seeds 1 to 12: day 12.6 before).
+- **Expect**: nothing twice before day 7, one in eight by day 10. A run about a day shorter, because a new letter with money in it comes where an old one had nothing left to say (`person`, seeds 1 to 12: day 12.6 -> 11.4).
 - **What happened**:
 
 ## 2026-12-29: a guest may come until 7 PM
