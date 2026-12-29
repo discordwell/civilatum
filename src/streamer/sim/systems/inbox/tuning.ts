@@ -4,9 +4,14 @@ import type { MailKind } from '../../../content/mail'
 export const INBOX = {
   /** A mail from the pool arrives this often while live, and the first this long after going live. */
   everySec: [40, 80] as const,
-  firstSec: [12, 30] as const,
-  /** Waiting each morning. */
-  dawn: [2, 4] as const,
+  firstSec: [25, 50] as const,
+  /**
+   * Waiting each morning, beside those that have a cause. Two to four until 2026-12-29: with them four to seven letters lay there, and a stranger did chores for
+   * the first minute of her third day while chat got bored.
+   */
+  dawn: [1, 2] as const,
+  /** The Counter writes about a silence of so many seconds, and again when one is so many longer than the last he wrote about. */
+  counts: { from: 30, more: 5 },
   /**
    * Shares of the random pool by kind: an envelope on the desk is mostly an offer, a fan or a trap. Notices, bills and
    * spam are 13 letters in 100 (26 until 2026-12-28).

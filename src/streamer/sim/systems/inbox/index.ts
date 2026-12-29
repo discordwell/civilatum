@@ -11,7 +11,6 @@ import { TICK_SEC } from '../../types'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, bump, channelViewers, feedAudience, openMoment, viewerBurst } from '../audience'
-import { CHAT } from '../chat'
 import { say } from '../chat/feed'
 import { CLOCK } from '../clock'
 import type { Source } from '../desk/types'
@@ -101,15 +100,14 @@ export const inboxSystem: System = {
       answered: [],
     }
   },
-  // Mail that came overnight: 2 to 4 from the pool, the counter's letter after a day with a silence long enough that
-  // chat asked where he went (many short pauses never bring it, however much quiet they add up to), and the washed
-  // streamer's after a channel wrecked on purpose.
+  // Mail that came overnight: one or two from the pool, the counter's letter after a day with a silence longer than any he has written about (many
+  // short pauses never bring it, however much quiet they add up to), and the washed streamer's after a channel wrecked on purpose.
   onDayStart(s) {
     const box = s.inbox
     if (s.clock.day > 1) box.yesterday = box.today
     box.today = freshDay()
     if (dayOne(s)) return
-    if (s.clock.day > 1 && box.lastSilentSec >= CHAT.silence.steps[0]) deliverTriggered(s, 'longSilence', -1)
+    if (s.clock.day > 1) deliverCounted(s)
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
     deliverAdvance(s)
@@ -281,13 +279,21 @@ function deliverRandom(s: GameState, at: number): void {
  */
 function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?: GuestId): void {
   const box = s.inbox
-  const oneOff = trigger !== 'tierUp' && trigger !== 'guestsLeft' && trigger !== 'longSilence'
+  const oneOff = trigger !== 'tierUp' && trigger !== 'guestsLeft'
   if (oneOff && box.once.includes(trigger)) return
   const forGuest = (d: MailDef): boolean => !d.after || (guest !== undefined && d.after.includes(guest))
   const def = MAILS.find((d) => d.trigger === trigger && eligible(s, d) && forGuest(d))
   if (!def) return
   if (oneOff) box.once.push(trigger)
   deliver(s, def.id, at)
+}
+
+/** The Counter keeps a record of his silences. He wrote the same sentence every morning until 2026-12-29: twenty quiet seconds happen to everybody. */
+function deliverCounted(s: GameState): void {
+  const box = s.inbox, next = MAILS.find((d) => d.trigger === 'longSilence' && !box.sent[d.id])
+  if (!next || box.lastSilentSec < Math.max(INBOX.counts.from, box.counted ? box.counted + INBOX.counts.more : 0)) return
+  deliver(s, next.id, -1)
+  box.counted = box.lastSilentSec
 }
 
 /**
@@ -378,6 +384,7 @@ function varsNow(s: GameState, d: MailDef): MailVars {
     viewers: Math.round(s.audience.viewers),
     spentYesterday: spentYesterday(s),
     silentYesterday: Math.round(s.inbox.lastSilentSec), // the last stream's, kept at its end: never today's
+    silentBefore: Math.round(s.inbox.counted ?? 0),
     inboxSec: Math.round(s.inbox.onAirSec),
     pay: d.amount === undefined ? 0 : scales(d) ? payAt(d.amount, channelViewers(s)) : d.amount,
   }
