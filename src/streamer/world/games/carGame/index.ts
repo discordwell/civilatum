@@ -19,6 +19,7 @@ export const game: Game<Rules> = {
   goal: (r) => ({ have: r.greens, need: 3, done: r.scene === 'won', unit: 'green things' }),
   eye: (r, s, _w, behind) => eye(r, s, behind),
   look: () => ({ style: 'card' }),
+  hear: (r) => ({ mouth: r.mouth }),
   showing: (_r, s) => s.bugs,
   Over,
 }

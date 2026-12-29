@@ -100,6 +100,7 @@ export function ears() {
   /** How many things have just been hit, and when the last one. */
   let crowd = 0
   let hushed = 0
+  let rode = ''
   let bumped = 0
 
   const silence = (t: number) => {
@@ -145,7 +146,11 @@ export function ears() {
       }
       // A run that stands still is a pause.
       if (ticks === 0) {
-        if (now - lastT > 0.2) silence(now)
+        if (look.standing) {
+          quiet = false
+          play(it, look.band ?? BANDS[look.style ?? 'trash'], s, moodOf(s, w, s.ride, look), now + LEAD, clamp(now - lastT, 0, 0.1), look)
+          lastT = now
+        } else if (now - lastT > 0.2) silence(now)
         return
       }
       const drift = now + LEAD - (zero + s.tick * DT)
@@ -174,6 +179,17 @@ export function ears() {
       const mood = moodOf(s, w, ride, look)
       const under = s.place === 'under'
 
+      const rides = ride.kind === 'car' ? ride.model : ride.kind
+      if (rides !== rode) {
+        // Another thing under him: a car that has been deleted makes no noise.
+        it.roll.end(t)
+        it.tyre.end(t)
+        it.skids.hush(t)
+        it.always.hush(t)
+        it.engine?.it.hush(t)
+        it.mouth?.hush(t)
+        rode = rides
+      }
       if (style === '1985') old(it, s, t, mood, dt, look)
       else {
         // ---- what happened

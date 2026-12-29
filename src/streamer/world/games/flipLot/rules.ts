@@ -1,5 +1,6 @@
 import type { Game } from '../../types'
 import { EVENING, LINGER, begin, keys, step, wake, type Evening } from './evening'
+import { cannon } from '../../places/flips/cannon'
 import { eye } from './eyes'
 import { drawLetters } from './letters'
 import { map, mapOf } from './map'
@@ -22,6 +23,8 @@ export const rules: Game<Evening> = {
   linger: LINGER,
   eye,
   look: (r) => light(r, EVENING.long),
+  // They play before the first key; inside the cannon there is nothing.
+  hear: (r, s) => ({ standing: r.phase === 'title', band: s.held === cannon.id ? 'none' : 'surf' }),
   draw: (r, sink) => drawLetters(r.letters, sink),
   showing: () => [],
 }

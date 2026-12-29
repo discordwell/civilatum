@@ -86,6 +86,8 @@ export interface Sounds {
   hush?: boolean
   /** Inside something, or under water. */
   dull?: number
+  /** The rules stand still, and it is no pause: a title. The band plays on. */
+  standing?: boolean
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */
