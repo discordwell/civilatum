@@ -8,6 +8,7 @@ import { groundAt, touching } from './ground'
 import { say } from './moments'
 import { mount } from './rails'
 import { throwOut } from './thrown'
+import { swims } from './swims'
 import { waterAt } from './water'
 
 export { newCar } from './cars'
@@ -28,8 +29,8 @@ export const CAR_SAYS = {
 const HOLDS: Partial<Record<Floor, readonly [grip: number, fast: number]>> = {
   grass: [0.8, 0.86], dirt: [0.72, 0.95], sand: [0.5, 0.72], mud: [0.38, 0.6], ice: [0.07, 1], metal: [0.85, 1], paper: [0.8, 1], glass: [0.45, 1],
 }
-/** Afloat: how deep it lies, and how it goes. */
-const AFLOAT = { deep: 1, grip: 0.22, fast: 0.32 }
+/** How deep it lies in the water when it swims. */
+const DEEP = 1
 
 /** One tick of driving. `near` are the bodies of everybody awake; the still world is `w.solid`. */
 export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: readonly Near[]): void {
@@ -37,14 +38,7 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   const k = CARS[c.model]
   const before = speedOf(c)
   const [grip, fast] = HOLDS[c.floor] ?? [1, 1]
-  const road: Road = { ...roadOf(w, s, near), grip: grip * gripAt(s, c.at), fast: fast * (c.pulled?.fast ?? 1) }
-  const y = waterAt(w, c.at[0], c.at[2])
-  const wet = y !== null && c.at[1] < y - 0.35 && (w.solid.under(c.at[0], y, c.at[2])?.y ?? -99) < y - AFLOAT.deep
-  if (wet) {
-    if (!c.bug.wet) say(s, 'splash', 3, c.at, Math.min(1, -c.vy / 14 + 0.2))
-    Object.assign(road, { grip: AFLOAT.grip, fast: AFLOAT.fast })
-  }
-  c.bug.wet = wet ? 1 : 0
+  const road: Road = { ...roadOf(w, s, near), grip: grip * gripAt(s, c.at), fast: fast * (c.pulled?.fast ?? 1), hauls: !!c.bug.drips }
 
   let input: Input = c.pulled?.aside ? { ...key, lean: Math.max(-1, Math.min(1, key.lean + c.pulled.aside)) } : key
   if (c.model === 'wagon') input = ox(s, c, input)
@@ -53,6 +47,7 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   const felt = move(c, input, road)
   if (s.bugs.length) afterwards(w, s, c, felt, key)
   tell(w, s, c, felt)
+  swims(w, s, c, felt, input.drive ?? 0)
 
   // Straight into something that does not give: the car stops and he does not. Rubber gives.
   const nose = frameOf(c).x
@@ -73,10 +68,10 @@ export function roadOf(w: World, s: State, near: readonly Near[]): Road {
   return {
     under(x, from, z) {
       const y = waterAt(w, x, z)
-      if (y === null || y - AFLOAT.deep > from) return groundAt(w, near, x, from, z)
       const g = groundAt(w, near, x, from, z)
-      const top = y - AFLOAT.deep + Math.sin(s.tick * DT * 2.1 + x * 0.3 + z * 0.2) * 0.12
-      return g && g.y > top ? g : { y: top, n: [0, 1, 0], floor: g?.floor ?? 'sand' }
+      if (y === null || y - DEEP > from) return g
+      const top = y - DEEP + Math.sin(s.tick * DT * 2.1 + x * 0.3 + z * 0.2) * 0.12
+      return g && g.y > top ? g : { y: top, n: [0, 1, 0], floor: g?.floor ?? 'sand', wet: true }
     },
     touch: (at, r) => touching(w, near, at, r),
     ray: w.solid.ray,

@@ -18,9 +18,13 @@ export const DRIFT = {
 /** How far a slide has got: 0 smoke, 1 orange, 2 white. */
 export const slideOf = (c: Car) => DRIFT.pays.filter((p) => Math.abs(c.drift) >= p.after).length
 
+/** On water: its wheels hardly hold it, and paddle it on at this much of its speed. */
+const AFLOAT = { grip: 0.22, fast: 0.36 }
+
 /** What it drives on: the ground under a point, and what a ball sinks into. The rest is for its bugs. */
 export interface Road {
-  under(x: number, from: number, z: number): (Ground & { who?: Near }) | null
+  /** `wet`: it is no ground but water, as deep as it lies in it. */
+  under(x: number, from: number, z: number): (Ground & { who?: Near; wet?: boolean }) | null
   touch(at: V3, r: number): readonly (Contact & { who?: Near })[]
   /** Left out, something very fast can be through a wall before it touches it. */
   ray?(a: V3, b: V3): Contact | null
@@ -28,6 +32,8 @@ export interface Road {
   grip?: number
   fast?: number
   g?: number
+  /** It is on its way out of the water: however steep the bank is, its wheels find a hold. */
+  hauls?: boolean
   /** Its fastest backwards, and how much lower it sits. */
   back?: number
   low?: number
@@ -46,6 +52,8 @@ export interface Felt {
   flopped: boolean
   /** The hardest it was thrown up by what it came down on. */
   thrown: number
+  /** How much of it stands on water: 1 is afloat. */
+  wet: number
   knocks: Knock[]
 }
 /** Its body while a tick lasts: how it stands, where its middle is, how it moves, and how it turns, about its own axes. */
@@ -71,7 +79,7 @@ export const bendAt = (k: CarSpec, v: number) => k.bend[0] + (k.bend[1] - k.bend
 
 export function move(c: Car, input: Input, road: Road): Felt {
   const k = specOf(c)
-  const felt: Felt = { landed: 0, up: c.air, hopped: 0, pushed: 0, slid: false, flopped: false, thrown: 0, knocks: [] }
+  const felt: Felt = { landed: 0, up: c.air, hopped: 0, pushed: 0, slid: false, flopped: false, thrown: 0, wet: 0, knocks: [] }
   const drive = clamp(input.drive ?? 0, -1, 1), lean = clamp(input.lean ?? 0, -1, 1)
   const g = road.g ?? G * (c.feel?.weight ?? 1)
   const f = frameOf(c)
@@ -141,6 +149,7 @@ function springs(b: Going, c: Car, k: CarSpec, road: Road, felt: Felt): Stand | 
   const { f, w } = b
   let n: V3 = [0, 0, 0], v = STILL, sunk = 0, throws = 0
   const on: { at: V3; arm: V3; n: V3; v: V3; deep: number; stiff: number }[] = []
+  let wet = 0
   // On its side or its roof its wheels are of no use, nor while a hop still carries it up.
   if (f.y[1] > 0.3) k.wheels.forEach((at, i) => {
     const arm = dirIn(f, [at[0], (road.low ?? 0) - rest - k.heavy, at[2]])
@@ -150,6 +159,7 @@ function springs(b: Going, c: Car, k: CarSpec, road: Road, felt: Felt): Stand | 
     if (here && deep > 0 && !(c.air && dot(b.vel, here.n) > 0.8)) {
       on.push({ at, arm, n: here.n, v: here.who?.body.v ?? STILL, deep, stiff: 1 / (1 + at[2] ** 2 / lx + at[0] ** 2 / lz) })
       n = add(n, here.n)
+      if (here.wet) wet++
       if (here.who?.body.v) v = here.who.body.v
       throws = Math.max(throws, here.who?.body.bounce ?? 0)
       if (here.who && c.air > 6 && !felt.knocks.length) felt.knocks.push({ at: foot, n: here.n, hard: -dot(b.vel, here.n), floor: here.floor, who: here.who })
@@ -158,6 +168,7 @@ function springs(b: Going, c: Car, k: CarSpec, road: Road, felt: Felt): Stand | 
     } else c.wheels[i].press *= 0.75
   })
   if (!on.length) return null
+  felt.wet = wet / on.length
   // How fast a corner comes down. All four are asked before one is pushed: else it would lean to the one asked last.
   const falls = (t: (typeof on)[0]) => -dot(sub(add(b.vel, cross(dirIn(f, w), t.arm)), t.v), t.n)
   const push = (js: number[]) => on.forEach((t, i) => {
@@ -188,7 +199,7 @@ function springs(b: Going, c: Car, k: CarSpec, road: Road, felt: Felt): Stand | 
 
 /** On its wheels: the keys push it, turn it and slide it along the ground. */
 function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive: number, lean: number, road: Road, felt: Felt) {
-  const grip = road.grip ?? 1
+  const grip = mix(road.grip ?? 1, AFLOAT.grip, felt.wet)
   const { f, w } = b
   const vel = sub(b.vel, under)
   const ahead = unit(add(f.x, n, -dot(f.x, n)))
@@ -197,8 +208,8 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
   let v = v0, s = dot(vel, right), turn: number
   const holds = Math.min(1, on / 3) * grip
   // Steeper than 38 degrees its wheels only spin.
-  const pulls = holds * clamp((n[1] - 0.62) / 0.16)
-  const top = k.top * (road.fast ?? 1)
+  const pulls = road.hauls ? 1 : holds * clamp((n[1] - 0.62) / 0.16)
+  const top = k.top * mix(road.fast ?? 1, AFLOAT.fast, felt.wet)
 
   if (felt.landed && Math.abs(lean) > 0.3 && v > DRIFT.from && f.y[1] > 0.5 && !c.drift) {
     c.drift = Math.sign(lean) * DT
@@ -214,15 +225,17 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
     c.drift = 0
   }
 
+  // It has no brakes on water, and paddles back.
+  const brake = felt.wet > 0.5 ? k.pull : k.brake
   let a = c.push > 0 && v < top + DRIFT.pays[1].gains ? 6.2 : 0
-  if (drive > 0) a += drive * (v < -0.5 ? k.brake : k.pull * Math.max(-1, 1 - (v / top) ** 2))
+  if (drive > 0) a += drive * (v < -0.5 ? brake : k.pull * Math.max(-1, 1 - (v / top) ** 2))
   // Who pulls back on a ramp wants to go over backwards, and not to stop.
   else if (drive < 0 && ahead[1] > 0.15 && v > 6 && c.held[0] > -LONG) a = 0
-  else if (drive < 0) a += drive * (v > 0.5 ? k.brake : k.pull * 0.8 * Math.max(0, 1 + v / (road.back ?? k.back)))
+  else if (drive < 0) a += drive * (v > 0.5 ? brake : k.pull * 0.8 * Math.max(0, 1 + v / (road.back ?? k.back)))
   else a -= Math.sign(v) * Math.min(Math.abs(v) / DT, 0.8 + 0.16 * Math.abs(v))
   if (v > top && !c.push) a -= (v - top) * 0.7
-  // Uphill it pulls as if it were half as steep.
-  if (drive > 0 && ahead[1] > 0) a += drive * G * ahead[1] * 0.6
+  // Uphill it pulls as if it were half as steep, and up a bank as if it were flat.
+  if (road.hauls ? drive * ahead[1] > 0 : drive > 0 && ahead[1] > 0) a += drive * G * Math.abs(ahead[1]) * (road.hauls ? 1.1 : 0.6)
 
   if (c.drift) {
     // The way it goes bends in at a rate of its own, and its nose is held further in than that.
@@ -237,7 +250,7 @@ function ground(b: Going, c: Car, k: CarSpec, { n, v: under, on }: Stand, drive:
     // Pressed against something its wheels still turn its nose.
     turn = (c.steer * (Math.abs(v) > 2.5 * Math.abs(drive) ? v : 2.5 * drive)) / bendAt(k, v)
     w[1] += (-turn - w[1]) * (1 - Math.exp(-DT * 14 * (0.3 + 0.7 * holds)))
-    v += a * (a > 0 ? pulls : holds) * DT
+    v += a * (a > 0 || road.hauls ? pulls : holds) * DT
     const whole = Math.hypot(v, s)
     const most = k.hold * holds * DT
     s += clamp(-s * (1 - Math.exp(-DT * k.grip * holds)), -most, most)
