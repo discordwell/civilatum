@@ -96,6 +96,11 @@ function tell(s: WorldTest, m: Happened, w: World): void {
   }
   if (weight < 2) return
   switch (m.kind) {
+    case 'climb': // in the climb on top of the island he falls by its own rules: `power` has the metres (places/heap/gate.ts)
+      if (m.what !== 'fall') return
+      s.falls++
+      s.longestFall = Math.max(s.longestFall, Math.round(m.power))
+      return moment(s, { kind: 'fall', t, metres: Math.round(m.power * 10) / 10, weight })
     case 'thunk':
       return moment(s, { kind: 'thunk', t, weight: 3 })
     case 'bump':

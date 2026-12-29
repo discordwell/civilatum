@@ -37,6 +37,8 @@ const V = { down: 12, runs: 11, alone: 4.2, helped: 6.5 }
 /** Where his ball comes to rest, down at the foot, and up at the end of the road. */
 const FOOT = 26
 const LANE = 1.7
+/** Up there it lies beside the way to the gate, on the edge. */
+const ASIDE = 2.9
 const DT = 1 / 60
 /** He gets his hat for it only if he has pushed so many metres. */
 export const EARNED = 90
@@ -45,7 +47,7 @@ const road = (w: World): Track => trackOf(w.ways['heap.wide']!)
 /** Where his ball lies when it has got there, for whoever throws at it. */
 export const summit = (w: World): V3 => {
   const t = road(w)
-  return add(onTrack(t, t.long - 2.5, 0.6).at, [0, BALL, 0])
+  return add(onTrack(t, t.long - 2.5, ASIDE).at, [0, BALL, 0])
 }
 /** It is up there and he has looked at it long enough: now. */
 export const ready = (s: State): boolean => {
@@ -60,7 +62,7 @@ export function knocked(s: State): void {
   say(s, 'crump', 3, s.ride.at)
 }
 
-const begin = (): Beetle => ({ does: 'sets', since: -400, at: 1e3, ball: 1e3, v: 0, rolled: 0, aside: 0.6, mine: 0, helped: 0, help: -1e4, times: 0, legs: 0, feelers: 0,
+const begin = (): Beetle => ({ does: 'sets', since: -400, at: 1e3, ball: 1e3, v: 0, rolled: 0, aside: ASIDE, mine: 0, helped: 0, help: -1e4, times: 0, legs: 0, feelers: 0,
   pressed: null, now: 0 })
 
 const actor: Actor<Beetle> = {
@@ -106,8 +108,8 @@ const actor: Actor<Beetle> = {
       }
     } else {
       me.v = 0
-      me.aside += (0.6 - me.aside) * 2 * DT
-      me.mine += (-2.4 - me.mine) * 2 * DT
+      me.aside += (ASIDE - me.aside) * 2 * DT
+      me.mine += (ASIDE + 0.4 - me.mine) * 2 * DT
       me.at += (top - 4.4 - me.at) * 2 * DT
       if (me.does === 'thanks' && age === 170) gives(me, s, w)
       if (me.does === 'thanks' && age > 260) to('sets')
@@ -152,7 +154,14 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
   const far = Math.hypot(dx, dz) || 1
   const near = BALL + 0.75 - far
   if (near <= 0 || Math.abs(r.at[1] + 1 - o[1]) > 2.6) return
-  const n: V3 = [dx / far, 0, dz / far]
+  let n: V3 = [dx / far, 0, dz / far]
+  // From below, and with a will: he stays behind it, and slips to the side only where he leans on its edge.
+  const below = n[0] * go[0] + n[2] * go[2] < -0.5 && me.does === 'pushes'
+  if (below) {
+    const over = n[2] * go[0] - n[0] * go[2]
+    const k = Math.abs(over) > 0.62 ? 0.8 : 0.12
+    n = unit([-go[0] - go[2] * over * k, 0, -go[2] + go[0] * over * k])
+  }
   r.at = [r.at[0] + n[0] * near, r.at[1], r.at[2] + n[2] * near]
   const ahead: V3 = [Math.cos(r.yaw), 0, -Math.sin(r.yaw)]
   const into = -(n[0] * (ahead[0] * r.v - go[0] * me.v) + n[2] * (ahead[2] * r.v - go[2] * me.v))
@@ -160,8 +169,7 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
     if (into > 2.5) say(s, 'crump', 2, r.at, Math.min(1, into / 8))
     r.v += into * (n[0] * ahead[0] + n[2] * ahead[2])
   }
-  // From below, and with a will.
-  if (n[0] * go[0] + n[2] * go[2] < -0.55 && s.input.drive > 0 && me.does === 'pushes') me.help = s.tick
+  if (below && s.input.drive > 0) me.help = s.tick
 }
 
 /** His own hat, onto the head of whoever helped him. From then on he wears a cone. */

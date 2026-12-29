@@ -88,7 +88,7 @@ export function sheets(site: Site): [number, number, number][] {
   find(site, 'teapot', -15, 78, { y: 16.9 + 1.9, abs: true })
 
   // The shelf beside the wide way: whoever is shot up here from the lot comes down on nine mattresses.
-  beds(site, 62.5, -22.8, [[-5, -4.4, 0, 0.1], [0, -4.8, 0, 0.2], [5, -4, 0, -0.1], [-5.4, 0, 0, 0], [0.1, 0, 0.1, 0.1], [5.6, 0.4, 0, 0.2], [-4.4, 4.4, 0, -0.2], [0.6, 4.6, 0, 0.05], [1.4, 0.6, 1.2, 0.7]])
+  beds(site, 63, -22.8, [[-3, -6.4, 0, 0.7], [2, -5.6, 0, 0.2], [6.4, -3.6, 0, -0.1], [-2, -1.6, 0, 0.3], [2.6, -0.6, 0.1, 0.1], [6.6, 0.8, 0, 0.2], [1.2, 3.6, 0, -0.2], [5.4, 4.6, 0, 0.05], [2.6, -1, 1.2, 0.7]])
   return [[x, z, 5], ...spots.map(({ at }): [number, number, number] => [at[0], at[2], 5])]
 }
 

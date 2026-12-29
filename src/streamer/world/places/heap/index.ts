@@ -36,6 +36,7 @@ export const heap: Place = {
     if (snow > 0.6 - (y - 9) * 0.034) return { floor: 'paper', tint: [0.97, 0.95, 0.91] }
     return { floor: 'card', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.7).tint }
   },
+  layer: (x, z, y) => (outAt(x, z) > 92 || y > TERRACE.y - 0.4 ? null : layerAt(y).id),
   roads: [wide, gully, tea],
   Over: lazy(() => import('./gateview')), covers,
   *build(site: Site) {

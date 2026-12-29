@@ -63,6 +63,9 @@ export interface Place {
   land?(x: number, z: number, y: number): number
   /** What the ground is here; null leaves the island's. `steep`: metres up for a metre along. */
   paint?(x: number, z: number, y: number, steep: number): Paint | null
+  /** Whose colour the ground has here, where it is not the place's own: it is a grey plan as long as that one is. The Heap is made of the
+   * others (places/heap). */
+  layer?(x: number, z: number, y: number): PlaceId | null
   /** Roads of its own: the builder smooths them, digs them in and paints them. */
   roads?: readonly Road[]
   /** It is only between these heights (`under`). Left out: at every height. */
@@ -166,6 +169,8 @@ export interface Put {
   size?: number
   /** Multiplies its colours. */
   tint?: RGB
+  /** Another place than its own: it is a grey plan as long as that one is. */
+  of?: PlaceId
 }
 /** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. */
 export interface Still { solid?: boolean | 'only'; floor?: Floor; seen?: number }

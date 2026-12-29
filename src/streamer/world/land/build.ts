@@ -79,7 +79,8 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     for (let i = 0; i < side; i++) {
       const [x, at] = [i * cell - map.half, j * side + i]
       const who = placeAt(x, z)
-      land.place[at] = who < 0 ? between : who
+      const of = who < 0 ? null : map.places[who].layer?.(x, z, land.y[at])
+      land.place[at] = of ? map.places.findIndex((p) => p.id === of) : who < 0 ? between : who
       const [w, e] = [i ? at - 1 : at, i < side - 1 ? at + 1 : at]
       const [n, s] = [j ? at - side : at, j < side - 1 ? at + side : at]
       const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * cell)
@@ -159,7 +160,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
         const sized: Frame = { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }
         let c = copies.get(prop)
         if (!c) copies.set(prop, c = { place: [], at: [], tint: [] })
-        c.place.push(who)
+        c.place.push(how.of ? map.places.findIndex((q) => q.id === how.of) : who)
         c.at.push(...sized.o, ...sized.x, ...sized.y, ...sized.z, ...(how.tint ?? [1, 1, 1]))
         if (prop.solid) props.push({ prop, f: sized })
         return f
