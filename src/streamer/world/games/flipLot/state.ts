@@ -12,9 +12,9 @@ export const EVENING = {
   /** Seconds of it; and how much is left at most once everything the jury wants has happened. */
   long: 120, rest: 12,
   /** What the second wants, by level, and then so much more each. After an evening that is not enough he asks for less. */
-  points: [10000, 14000, 18000, 22000, 26000], more: 4000, most: 42000, less: 0.75,
+  points: [15000, 22000, 29000, 36000, 42000], more: 6000, most: 74000, less: 0.75,
   /** Points for each of the second's marks for one go. */
-  mark: 500,
+  mark: 750,
 }
 /** Ticks of the show of three paddles: until the first, from one to the next, and how long they stay. */
 export const SHOW = { first: 24, next: 9, up: 96 }

@@ -1,8 +1,10 @@
 import { clamp, wrap } from '../../../roll/math'
 import { cannon, type CannonState } from '../../places/flips/cannon'
 import { CANNON, DECK, F } from '../../places/flips/plan'
-import type { Car, Input, State, V3, World } from '../../types'
-import { flying, OUT } from './out'
+import { bucket, type BucketState } from '../../places/flips/toys'
+import { speedOf } from '../../ride/cars'
+import type { Car, Fall, Input, State, V3, World } from '../../types'
+import { flying, heading, lands, OUT } from './out'
 import type { Evening } from './state'
 
 // Somebody who likes it here: down the line, once over, out at the top every third time, and through the cannon back up to the deck.
@@ -18,20 +20,44 @@ function toward(c: Car, to: V3, fast: number): Input {
   return { drive: c.v < slow ? 1 : c.v > slow + 3 ? -1 : 0, lean: clamp(-off * 2.6, -1, 1) }
 }
 
+const wants = (r: Evening, s: State): boolean => r.wish === 'bucket' && !r.seen && (s.cast[bucket.id] as BucketState).shown
+/** Out now: is the bucket somewhere between a dive and a glide, near enough to the side? */
+function over(c: Car, b: BucketState): boolean {
+  const v = speedOf(c), up = v[1] + OUT.up, high = c.at[1] - F
+  const fast = Math.hypot(v[0], v[2])
+  if (high < 5 || fast < 2) return false
+  const falls = (g: number) => (up + Math.sqrt(Math.max(0, up * up + 2 * g * high))) / g
+  const [x, z] = [b.x - c.at[0], b.z - c.at[2]]
+  const along = (x * v[0] + z * v[2]) / fast
+  return along > fast * falls(17 + OUT.dive) - 1 && along < fast * falls(17) + 3 && Math.abs((z * v[0] - x * v[2]) / fast) < 7
+}
+/** Arms wide when he would come down short of it, head first when he would fly over it. */
+function steer(w: World, f: Fall, to: BucketState): Input {
+  const l = lands(w, f, {})
+  if (!l) return {}
+  const [x, z] = [to.x - l.at[0], to.z - l.at[2]], way = heading(f)
+  const along = x * way[0] + z * way[2], side = z * way[0] - x * way[2]
+  return { drive: along > 1.5 ? -1 : along < -1.5 ? 1 : 0, lean: clamp(side * 0.5, -1, 1) }
+}
+
 export function bot(r: Evening, s: State, w: World): Input {
-  void w
   const c = s.ride as Car
   if (r.phase === 'title') return {}
   const out = flying(s)
   // Arms wide, a little to the side the third time.
-  if (out) return { drive: out.him.v[1] < -OUT.sail ? -1 : 0, lean: r.round % 2 ? 0.3 : 0 }
+  if (out) return wants(r, s) ? steer(w, out, s.cast[bucket.id] as BucketState) : { drive: out.him.v[1] < -OUT.sail ? -1 : 0, lean: r.round % 2 ? 0.3 : 0 }
   if (s.fall || s.held || s.rail) return {}
   const [x, y, z] = c.at
   const high = y - F
   if (c.air > 6) {
+    if (wants(r, s) && over(c, s.cast[bucket.id] as BucketState)) return { jump: s.tick % 4 < 2 }
+    // The moon hangs over the canvas: higher and higher, until it is there.
+    if (r.wish === 'moon' && !r.seen && r.go?.n.boing) return {}
     const count = Math.floor(r.age / 600)
     // Off the ramp once over, off the canvas out at the top.
     if (r.go?.n.boing && !r.go.n.out && c.vy < 3 && c.vy > -4 && high > 7 && count % 3 !== 2) return { jump: s.tick % 6 < 3 }
+    // Three times is enough.
+    if ((r.go?.n.boing ?? 0) > 2) return { drive: 1 }
     return { drive: Math.abs(c.trick[0]) < 5 && high > 3 ? 1 : 0 }
   }
   // On the deck and the slide and the ramp: straight on.

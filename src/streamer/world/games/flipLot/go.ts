@@ -56,7 +56,8 @@ export const begin = (tick: number): Go => ({ from: tick, words: [], n: {}, sum:
 
 export function did(g: Go, what: Did, tick: number): void {
   const n = (g.n[what] = (g.n[what] ?? 0) + 1)
-  g.sum += POINTS[what] ?? 0
+  // The fourth of a kind and every one after it is worth a fifth: whoever wants more does something else.
+  g.sum += (POINTS[what] ?? 0) * (n > 3 && what !== 'pin' ? 0.2 : 1)
   const text = SAYS[what](n)
   if (text === null || (what === 'pin' && g.n.strike)) return
   // He went up and nothing else: until something else happens.

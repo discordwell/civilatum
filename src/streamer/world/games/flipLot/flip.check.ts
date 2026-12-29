@@ -34,13 +34,13 @@ function play(name: string, seconds: number, keys: Keys) {
     const now = r.go ? go.name(r.go) : ''
     if (now && now !== words) console.log(`${''.padStart(10)}${now} x${go.times(r.go!)}`)
     words = now
-    if (r.last !== last) console.log(`${f(s.tick / 60).padStart(6)} s  === ${r.last!.name}  ${r.last!.points}   (all: ${r.total})${r.show?.got ? '  SEEN' : ''}`)
+    if (r.last && r.last !== last) console.log(`${f(s.tick / 60).padStart(6)} s  === ${r.last!.name}  ${r.last!.points}   (all: ${r.total})${r.show?.got ? '  SEEN' : ''}`)
     last = r.last
   }
 }
 const which = process.argv[3]
 const all: Record<string, [number, Keys]> = {
-  'the autopilot': [150, (s) => game.bot(s.game as Evening, s, w)],
+  'the autopilot': [Number(process.env.SEC ?? 150), (s) => game.bot(s.game as Evening, s, w)],
   'W held': [14, () => ({ drive: 1 })],
   'nothing held': [14, () => ({})],
   'W, and out at the top': [16, (s, t) => ({ drive: t < 330 ? 1 : -1, jump: s.ride.at[0] > 206 && !s.fall && s.ride.vy < 2 && s.ride.air > 20 })],

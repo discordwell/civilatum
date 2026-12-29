@@ -1,7 +1,6 @@
 import { wrap } from '../../../roll/math'
 import { turnRide } from '../../places/flips/back'
 import { box, type BoxState } from '../../places/flips/box'
-import { canvas, givesAt, type CanvasState } from '../../places/flips/canvas'
 import { DOWN, edge, F, LOT, RAMP } from '../../places/flips/plan'
 import { best } from '../../places/flips/scenery'
 import { heart, speedOf } from '../../ride/cars'
@@ -16,7 +15,7 @@ import { letters, shoot, stepLetters } from './letters'
 import { flying, getOut, heading, pushes } from './out'
 import { EVENING, targetOf, type Evening } from './state'
 import { BACK } from './sun'
-import { aim, byCannon, setUp, TOP } from './toys'
+import { aim, byCannon, follow, setUp, TOP } from './toys'
 import { onward, started, watch } from './watch'
 import { WISHES } from './wish'
 
@@ -96,8 +95,8 @@ export function keys(r: Evening, s: State, w: World, key: Input): Input {
 export function step(r: Evening, s: State, w: World, key: Input): void {
   r.age++
   r.t++
-  // When the evening is over the canvas lets go of him in the end.
-  if (!r.left) (s.cast[canvas.id] as CanvasState).gives = givesAt(dialOf(s)).canvas * 0.7
+  // When the evening is over the canvas gives less than it gets, and lets go of him in the end.
+  if (!r.left && r.phase === 'play') (s.cast[box.id] as BoxState).dial = -10
   stepLetters(r.letters, s, r.age, r.t, r.phase === 'play' && !r.round)
   if (r.phase === 'title') return lead(r, s)
   const c = s.ride as Car
@@ -110,6 +109,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   }
   if (!s.fall && !s.held) arrows(c)
   aim(r, s)
+  follow(r, s, w, key)
   byCannon(r, s)
   round(r, s, c)
   watch(r, s, w, key)

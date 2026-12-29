@@ -76,7 +76,7 @@ export const pinsActor: Actor<PinsState> = {
         say(s, 'strike', near && fast > T.hard ? 4 : 2, l.at, clamp(fast / 22), 'flips.pins')
         // The late one is one of the last row.
         if (near && fast > T.hard) {
-          const first = Math.floor(roll(l.i, s.tick, 9) * 4), n = fast > T.strike ? 1 : fast > 12.5 ? 2 : 3
+          const first = Math.floor(roll(l.i, s.tick, 9) * 4), flat = Math.hypot(v[0], v[2]), n = flat > T.strike ? 1 : flat > 12.5 ? 2 : 3
           // Of the ten he has run into.
           const ten = Math.floor(numbers(w).indexOf(l.i) / 10) * 10
           me.blow = { at: s.tick, x: him[0], z: him[2], v, spares: Array.from({ length: n }, (_, k) => numbers(w)[ten + 6 + ((first + k) % 4)]) }

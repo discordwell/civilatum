@@ -141,7 +141,8 @@ const area = (): Sink => {
 // ---- the moon
 
 export const MOON = { x: 195, y: 34, z: -150, r: 2.5 }
-export interface MoonState { shown: boolean; hit: number }
+/** `low`: so many metres of string more. */
+export interface MoonState { shown: boolean; hit: number; low?: number }
 /** Cardboard, 5 m, on a string that hangs from nothing. A game shows it. */
 export const moon: Actor<MoonState> = {
   id: 'flips.moon', at: [MOON.x, F, MOON.z], wakes: 400, seen: 500,
@@ -151,7 +152,7 @@ export const moon: Actor<MoonState> = {
     if (!me.shown) return
     const t = state.tick
     const swing = 0.12 * Math.sin(t * 0.02) + (t - me.hit < 200 ? Math.sin((t - me.hit) * 0.12) * Math.exp(-(t - me.hit) / 60) : 0)
-    const top: V3 = [MOON.x, F + MOON.y + 14, MOON.z]
+    const top: V3 = [MOON.x, F + MOON.y + 14 - (me.low ?? 0), MOON.z]
     const f = turned(top, -Math.PI / 2 + 0.3 * Math.sin(t * 0.011), 0, swing)
     line(s, f, [0, 0, 0], [0, -11.4, 0], 0.05, C.white, 4)
     const n = 14
