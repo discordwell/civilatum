@@ -95,7 +95,7 @@ export const jetty = (cup: number): Actor<Planks> => ({
       const row = closers(w), over = s.loose.filter((l) => row.includes(l.i)).length
       if (over >= 2) {
         me.open = true
-        say(s, 'opened', 3, JETTY.from)
+        say(s, 'opened', 3, JETTY.from, 1, 'cheer')
       }
     }
     const all: [string, Car][] = fieldOf(s).ducks.map((d) => [d.who, d.car])
@@ -106,7 +106,7 @@ export const jetty = (cup: number): Actor<Planks> => ({
       // It goes as he leaves it: whoever comes next has the hole.
       if (me.on[who] && !on && along >= JETTY.long && me.fell.length < MOST) {
         me.fell.push(s.tick)
-        say(s, 'plank', 2, plankAt(nth(me.fell.length - 1)))
+        say(s, 'plank', 2, plankAt(nth(me.fell.length - 1)), 1, 'paddle')
       }
       me.on[who] = on
     }

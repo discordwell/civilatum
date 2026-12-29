@@ -63,7 +63,8 @@ function back(r: Rally, s: State, c: Car, t: Track, at: number, why: string) {
   r.gone += gap(t, r.s, at)
   Object.assign(r, { s: at, off: 0 })
   s.held = 'rally.hop'
-  say(s, 'hopBack', 2, c.at, 1, why)
+  say(s, 'hopBack', 2, c.at, 1, 'whoosh')
+  r.back = why
 }
 
 function hop(r: Rally, s: State, c: Car) {

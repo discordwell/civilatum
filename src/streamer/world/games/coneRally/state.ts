@@ -82,6 +82,8 @@ export interface Rally {
   waits: Record<string, number>
   wrong: boolean
   hop: { tick: number; from: Spot; to: Spot } | null
+  /** Why he was last set back. */
+  back: string
   /** The start: whether W is down, the tick of the race it went down at, and whether he left with the cone. */
   w: boolean
   pressed: number

@@ -18,7 +18,7 @@ interface Watch {
   /** He was in the air a tick ago. */
   up: boolean
 }
-const HOPS = ['go', 'plop', 'hopOver', 'finish', 'gold', 'walksOff', 'launch']
+const HOPS = ['go', 'popped', 'hopOver', 'finish', 'gold', 'walksOff', 'launch']
 
 export const crowd = (seats: readonly V3[], t: Track): Actor<Watch> => {
   const mid = trackAt(2, 14).at
@@ -44,10 +44,10 @@ export const crowd = (seats: readonly V3[], t: Track): Actor<Watch> => {
       }
       me.look = me.look.map((v, k) => v + (best[k] - v) * 0.12) as unknown as V3
       me.toes += ((up ? 1 : 0) - me.toes) * (up ? 0.06 : 0.4)
-      if (up && !me.up) say(s, 'oooh', 2, mid)
+      if (up && !me.up) say(s, 'oooh', 2, mid, 1, 'ooh')
       if (!up && me.up) {
         me.hop = s.tick
-        say(s, 'tup', 2, mid)
+        say(s, 'tup', 2, mid, 1, 'paddle')
       }
       me.up = up
       me.lean += ((r.wrong ? -1 : s.bugs.includes('steerInverted') ? -s.input.lean : 0) - me.lean) * 0.08

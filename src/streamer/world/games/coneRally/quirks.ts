@@ -75,7 +75,7 @@ function gather(d: Duck, s: State, w: World) {
     throwCone(s, i, [p[0], -60, p[2]], [0, 0, 0], [0, 0, 0])
     s.loose.find((l) => l.i === i)!.quiet = 99
     d.bag.push(i)
-    say(s, 'takes', 1, at, d.bag.length / Q.basket, 'cone')
+    say(s, 'takes', 1, at, d.bag.length / Q.basket, 'tk')
     return
   }
 }
@@ -104,7 +104,7 @@ export function slip(r: Rally, s: State, c: Car, wet: readonly (readonly [x: num
     const [vx, vz] = [r.goes[0] + (now[0] - r.goes[0]) * Q.grip, r.goes[1] + (now[1] - r.goes[1]) * Q.grip]
     c.v = vx * Math.cos(c.yaw) - vz * Math.sin(c.yaw)
     c.side = vx * Math.sin(c.yaw) + vz * Math.cos(c.yaw)
-    if (!r.slips) say(s, 'slips', 1, c.at)
+    if (!r.slips) say(s, 'slips', 1, c.at, 1, 'hiss')
     r.goes = [vx, vz]
   } else r.goes = now
   r.slips = on

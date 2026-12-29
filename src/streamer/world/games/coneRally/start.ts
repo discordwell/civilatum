@@ -61,7 +61,7 @@ export function stepStart(r: Rally, s: State, w: World, raw: Input): void {
     r.flying = true
     c.v = 10
     c.push = Math.max(c.push, 0.8)
-    say(s, 'launch', 3, c.at)
+    say(s, 'launch', 3, c.at, 1, 'whoosh')
   }
 }
 

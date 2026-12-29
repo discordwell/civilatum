@@ -55,7 +55,7 @@ export const family = (t: Track): Actor<Mothers> => ({
       const first = Math.max(r.done ? 0 : r.gone, ...fieldOf(s).ducks.map((d) => d.gone))
       if (first < (LAPS - 1) * t.long - ROW.calls + t.zebra) return
       m.went = s.tick
-      say(s, 'mother', 3, spotOf(t, 0))
+      say(s, 'mother', 3, spotOf(t, 0), 1, 'quack')
     }
     if (m.at < ROW.to) m.at += ROW.pace / 60
     if (him.kind !== 'car') return
@@ -65,11 +65,11 @@ export const family = (t: Track): Actor<Mothers> => ({
       const [x, y, z] = spotOf(t, chickAt(m, i)), dx = x - him.at[0], dz = z - him.at[2]
       if (Math.abs(dx * c - dz * q) > 2.3 || Math.abs(dx * q + dz * c) > 1.5) continue
       if (him.at[1] > y + 0.55) {
-        if (!m.hopped) say(s, 'hopOver', 4, him.at)
+        if (!m.hopped) say(s, 'hopOver', 4, him.at, 1, 'save')
         m.hopped = true
       } else if (Math.abs(him.v) > 1 && (!m.flat[i] || s.tick > m.flat[i] + 90)) {
         m.flat[i] = s.tick
-        say(s, 'duckling', 2, [x, y, z], (i + 1) / 5)
+        say(s, 'duckling', 2, [x, y, z], (i + 1) / 5, 'quack')
       }
     }
   },

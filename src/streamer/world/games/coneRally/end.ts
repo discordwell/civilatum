@@ -50,7 +50,7 @@ export function stepEnd(r: Rally, s: State, w: World): void {
     r.best = r.records.best[r.cup] = r.best ? Math.min(r.best, r.time) : r.time
     if (r.order[0] === 'him') r.records.gold[r.cup] = true
     s.act = { kind: r.order.indexOf('him') < 3 ? 'cheer' : 'shrug', tick: s.tick }
-    say(s, 'finish', r.order[0] === 'him' ? 5 : 4, s.ride.at, r.order.indexOf('him') + 1)
+    say(s, 'finish', r.order[0] === 'him' ? 5 : 4, s.ride.at, 1, r.order.indexOf('him') < 3 ? 'wedding' : 'cheer')
   }
   if (e < END.cut) return
   if (e === END.cut) {
@@ -83,9 +83,9 @@ export function stepEnd(r: Rally, s: State, w: World): void {
     // The front, then the back: it nods as it comes down.
     if (go && go < 1) for (const wheel of car.wheels) wheel.turn += 0.12
   })
-  if (e === END.sits) say(s, 'gold', 4, stand(t, 0).o, 1, wins ? 'him' : r.order[0])
+  if (e === END.sits) say(s, 'gold', 4, stand(t, 0).o, 1, 'tonk')
   for (let i = 1; i < 7; i++) if (e === END.others + i * END.each) say(s, 'knock', 2, stand(t, i).o, 0.4 + i / 12, 'cone')
-  if (wins && e === END.walks + 60) say(s, 'walksOff', 5, stand(t, 0).o)
+  if (wins && e === END.walks + 60) say(s, 'walksOff', 5, stand(t, 0).o, 1, 'crump')
 }
 
 /** What lies where the podium comes to stand goes out of the picture. */

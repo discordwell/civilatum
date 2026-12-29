@@ -163,7 +163,7 @@ function lose(d: Duck, w: World, s: State) {
   const r = s.game as Rally, head = headOf(d), v = speedOf(d.car)
   throwCone(s, spare(w, r.spares++), add(head.o, [0, 0.8, 0]), [v[0] * 0.5, 6, v[2] * 0.5], [4, 3, 5])
   Object.assign(d, { hat: 0, dazed: 70, bumped: s.tick })
-  say(s, 'tyres', 3, d.car.at, 1, d.who)
+  say(s, 'knock', 3, d.car.at, 1, 'tyre')
 }
 
 /** The world for its wheels: the ground, and everybody else. */

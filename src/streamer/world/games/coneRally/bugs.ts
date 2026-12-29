@@ -38,7 +38,7 @@ export function stepBugs(r: Rally, s: State, w: World): void {
       if (r.clouds.length > CLOUD.most) r.clouds.shift()
     }
     for (const q of r.clouds) {
-      if (s.tick === q.tick + CLOUD.falls) say(s, 'cloud', 2, q.at)
+      if (s.tick === q.tick + CLOUD.falls) say(s, 'cloud', 2, q.at, 1, 'crump')
       if (s.tick < q.tick + CLOUD.falls || Math.hypot(q.at[0] - c.at[0], q.at[2] - c.at[2]) > CLOUD.wide || Math.abs(q.at[1] - c.at[1]) > 2) continue
       // Soft: it lets nobody through fast, and gives a little hop.
       c.v *= 0.955

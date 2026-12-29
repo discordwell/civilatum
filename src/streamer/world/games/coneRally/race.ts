@@ -40,7 +40,7 @@ export function begin(s: State, w: World, level: number, kept?: unknown): Rally 
   s.night = CUPS[cup].dark ? 1 : 0
   const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
   s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
-  return { level, cup, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, w: false, pressed: 0, flying: false, spares: 0, order: [], records: recordsOf(kept), cones: 0, moved: 0, coned: 0, knows: [level > 0, level > 0], seven: { gone: 0, id: '', done: 0 }, best: recordsOf(kept).best[cup] ?? 0, paused: false, roof: false, foam: [], goes: null, slips: false, plank: -999, trees: false, sprung: 0, clouds: [], saw: {}, raw: {} }
+  return { level, cup, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, back: '', w: false, pressed: 0, flying: false, spares: 0, order: [], records: recordsOf(kept), cones: 0, moved: 0, coned: 0, knows: [level > 0, level > 0], seven: { gone: 0, id: '', done: 0 }, best: recordsOf(kept).best[cup] ?? 0, paused: false, roof: false, foam: [], goes: null, slips: false, plank: -999, trees: false, sprung: 0, clouds: [], saw: {}, raw: {} }
 }
 
 export function step(r: Rally, s: State, w: World): void {
@@ -66,7 +66,7 @@ export function step(r: Rally, s: State, w: World): void {
     // One he hits hard comes down on his head, now and then.
     if (r.time > 400 && s.ride.v > 20 && !s.held && !r.flew && r.coned <= 0 && s.tick + r.coned > CONED) {
       r.coned = s.tick
-      say(s, 'coned', 3, s.ride.at)
+      say(s, 'coned', 3, s.ride.at, 1, 'plop')
     }
   }
   const was = r.gone

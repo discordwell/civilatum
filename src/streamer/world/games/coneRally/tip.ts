@@ -44,7 +44,7 @@ function everybody(r: Rally, s: State): One[] {
 export function stepTip(r: Rally, s: State, w: World): void {
   const t = trackFor(w), all = everybody(r, s)
   const c = r.cork
-  const goes = (o: One) => { say(s, 'pop', 1, o.car.at, 0.3, o.who) }
+  const goes = (o: One) => { say(s, 'pop', 1, o.car.at, 0.3, 'plop') }
 
   for (const o of all) {
     const left = gap(t, o.s, t.tip)
@@ -80,7 +80,7 @@ function enter(c: Cork, o: One, s: State, t: Track) {
   }
   if (c.in.length === 2) {
     c.until = Math.max(c.until, Math.min(c.since + TIP.ever, s.tick + (o.who === HIM ? TIP.least : 44)))
-    say(s, 'stuck', 3, pointAt(t, t.tip), c.in.length / 6)
+    say(s, 'stuck', 3, pointAt(t, t.tip), c.in.length / 6, 'balloon')
   }
 }
 
@@ -119,7 +119,7 @@ function hold(r: Rally, c: Cork, all: readonly One[], s: State, w: World, t: Tra
     c.pops = s.tick
     // Whoever honks is out first; else he comes after them and flies past them.
     c.in.sort((a, b) => (a.who === HIM ? (honks ? -1 : 1) : b.who === HIM ? (honks ? 1 : -1) : a.tick - b.tick))
-    say(s, 'plop', c.in.length > 2 ? 5 : 3, pointAt(t, t.tip), Math.min(1, c.in.length / 6), him ? HIM : undefined)
+    say(s, 'popped', c.in.length > 2 ? 5 : 3, pointAt(t, t.tip), Math.min(1, c.in.length / 6 + 0.3), 'cork')
   }
   const n = c.in.length, hard = c.pops ? 1 : ease((s.tick - c.since) / Math.max(20, c.until - c.since))
   for (const [i, one] of c.in.entries()) {

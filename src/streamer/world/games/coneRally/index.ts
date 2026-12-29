@@ -9,6 +9,7 @@ import { CUPS, LAPS } from './cups'
 import { drawEnd } from './end'
 import { Over } from './Over'
 import { eye } from './eye'
+import { hear } from './hear'
 import { MAPS } from './map'
 import { begin, bot, keys, step } from './race'
 import { drawFoam } from './quirks'
@@ -42,6 +43,7 @@ export const coneRally: Game<Rally> = {
     drawEnd(sink, r, s, w, true)
   },
   showing,
+  hear,
   keep: (r) => r.records,
   holds: (r) => r.paused,
   key(r, key) {
