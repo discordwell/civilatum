@@ -1,5 +1,6 @@
 import { add, mix3, mul, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
+import { keptIn } from '../../places/rally/giant'
 import { heart } from '../../ride/cars'
 import type { Eye, State, V3, World } from '../../types'
 import { pointAt, yawAt } from './course'
@@ -54,6 +55,13 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
     const at = add(add(him, go, -back), right(yaw), 1.6)
     const y = Math.max(mid[1] + 1.3, him[1] - 1.4)
     return { eye: { at: [at[0], y, at[2]], aim: add(add(him, go, 7), [0, 1, 0], 1.4), up: [0, 1, 0], wide: 0.98 }, rate: 9 }
+  }
+  // In the giant cone it goes along with him and looks at its other end, however he climbs its wall, and keeps out of that itself,
+  // until it is out of the tip as well.
+  if (r.roof || (t.way > 0 && r.s >= t.tip - 1 && r.s < t.tip + 11 && Math.abs(r.off) < 5)) {
+    const him = heart(s.ride), yaw = yawAt(t, r.s), go = flat(yaw), beside = right(yaw)
+    const at = keptIn(add(add(add(him, go, -8.8), beside, 2.4), [0, 1, 0], 2.1))
+    return { eye: { at, aim: add(add(add(him, go, 4), beside, 1.2), [0, 1, 0], 0.7), up: [0, 1, 0], wide: 0.96 }, rate: 4 }
   }
   return null
 }
