@@ -1,0 +1,65 @@
+// tsx src/streamer/world/games/lastExit/lastExit.check.ts [level]: drives Last Exit without a picture, as different people would, and says
+// what they lose. The three numbers of the plan: Space and W alone lose 3 of the 6 on the roof; who slows down for the hairpins 1 or 2;
+// well packed and 17 m/s in the hairpins none or 1.
+import { buildNow } from '../../land/build'
+import { create, step } from '../../ride'
+import type { Car, Input, State } from '../../types'
+import { follow, lastExit as game } from '.'
+import { fits, room, shift, turn } from './boot'
+import type { Trip } from './state'
+import { at, LONG } from './way'
+
+const level = Number(process.argv[2] ?? 0)
+const w = buildNow(game.maps?.(level) ?? game.map)
+
+type Person = { name: string; speed(r: Trip): number; packs: 'space' | 'well'; idle?: boolean; late?: number }
+const tight = (r: Trip, see = 26) => Math.max(...[0, see / 3, (see * 2) / 3, see].map((d) => Math.abs(at(r.way + d).bend)))
+const PEOPLE: readonly Person[] = [
+  { name: 'Space and W alone', packs: 'space', speed: () => 30 },
+  { name: 'slows for the hairpins', packs: 'space', speed: (r) => (tight(r) > 0.02 ? 15 : 30) },
+  { name: 'packs well, 17 in hairpins', packs: 'well', speed: (r) => (tight(r) > 0.02 ? 17 : 30) },
+  { name: 'careful everywhere', packs: 'well', speed: (r) => (tight(r) > 0.02 ? 14 : tight(r) > 0.009 ? 18 : 24) },
+  { name: 'looks away (0.3 s late)', packs: 'space', speed: (r) => (tight(r) > 0.02 ? 17 : 30), late: 18 },
+  { name: 'does nothing at all', packs: 'space', speed: () => 0, idle: true },
+]
+/** Turns a thing if it only fits so, and puts the TV on the roof: 4 of 12 go up. */
+function wellPacked(r: Trip): void {
+  const h = r.boot.hand
+  if (!h || !h.roof) return
+  const other = room(r.boot, h.id, true)
+  if (!other || !fits(r.boot, h.id, other.x, other.y, true)) return
+  shift(r.boot, 0, -1)
+  turn(r.boot)
+  Object.assign(h, other, { roof: false })
+}
+for (const p of PEOPLE) for (const seed of [1, 2]) {
+  const s: State = create(w, { seed, ride: game.ride })
+  const r = game.begin(s, w, level) as Trip
+  s.game = r
+  const late: Input[] = []
+  let [t, drove, saves, bites, low, roof, most] = [0, 0, 0, 0, 99, 0, 0]
+  const lost: string[] = []
+  while (!game.goal(r, s).done && t < 60 * 420) {
+    if (r.phase === 'pack' && p.packs === 'well') wellPacked(r)
+    let input: Input = p.idle ? {} : r.phase === 'pack' ? { jump: t % 30 === 10 } : follow(r, s, p.speed(r))
+    if (p.late && r.phase === 'drive') {
+      late.push(input)
+      input = late.length > p.late ? late.shift()! : {}
+    }
+    const before = r.phase
+    step(w, s, game.input?.(r, s, w, input) ?? input)
+    game.step(r, s, w, input)
+    if (before === 'out' && r.phase === 'drive') roof = r.tower.up.length
+    t++
+    if (r.phase !== 'drive') continue
+    drove++
+    low = Math.min(low, (s.ride as Car).at[0] - r.storm.x)
+    most = Math.max(most, Math.abs(r.off))
+    for (const m of s.moments) if (m.tick === s.tick) {
+      if (m.kind === 'save') saves++
+      if (m.kind === 'handbag') bites++
+      if (m.kind === 'lost' || m.kind === 'taken') lost.push(`${m.kind === 'taken' ? 'x' : ''}${m.what}@${Math.round(r.way)}`)
+    }
+  }
+  console.log(`${p.name.padEnd(28)} ${roof} up, arrives ${r.way > LONG - 41 ? 'yes' : `NO at ${r.way.toFixed(0)}`} after ${(drove / 60).toFixed(0)} s, ${r.tower.up.length + r.boot.packed.length} of ${r.all.length}; saves ${saves}, handbag ${bites}, the storm as near as ${low.toFixed(0)}, off the road ${most.toFixed(0)}; ${lost.join(' ')}`)
+}
