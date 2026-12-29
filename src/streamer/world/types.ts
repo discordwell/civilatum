@@ -683,10 +683,13 @@ export interface Look {
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
   front?: { x: number; way: 1 | -1; /** Metres it stays a grey plan (default 45), and over how many its squares drop out (20). */ grey?: number; drops?: number } | null
   /** Headlights: from where, along which level way, how many metres far. Written by games/lastExit, read by draw/. */
-  beam?: { at: V3; way: readonly [x: number, z: number]; reach: number } | null
+  beam?: Beam | null
+  /** Everybody else's, five at most; where two meet it is no brighter. Written by games/coneRally, read by draw/. */
+  beams?: readonly Beam[]
   /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
   many?: readonly Many[]
 }
+export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
