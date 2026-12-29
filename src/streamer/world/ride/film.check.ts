@@ -219,7 +219,7 @@ for (const job of jobs) {
   const { w, still } = it
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
   const at = process.env.AT ? { at: [ax!, heightAt(w.land, ax!, az!), az!] as V3, yaw: ayaw! } : w.spots[spot!] ?? w.spots.start!
-  const s: State = create(w, { seed: 1, ride: ride as 'wheel' | CarModel, at, bugs: (process.env.BUGS ?? '').split(',').filter(Boolean), found: (process.env.HATS ?? '').split(',').filter(Boolean) })
+  const s: State = create(w, { seed: Number(process.env.SEED ?? 1), ride: ride as 'wheel' | CarModel, at, bugs: (process.env.BUGS ?? '').split(',').filter(Boolean), found: (process.env.HATS ?? '').split(',').filter(Boolean) })
   if (spot!.startsWith('sky:')) fallIn(s, ...(spot!.slice(4).split(':').map(Number) as [number, number]))
   if (process.env.DO) new Function('ride', 's', 'w', `with (ride) { ${process.env.DO} }`)(ride_, s, w)
   const game = await GAMES[process.env.PLAY ?? '']?.()
@@ -244,7 +244,7 @@ for (const job of jobs) {
     const keys = game?.input?.(s.game, s, w, input) ?? input
     if (!game?.holds?.(s.game, s)) step(w, s, keys)
     game?.step(s.game, s, w, keys)
-    const eye = fixed ?? eyeOf(w, s, W / H, false, game?.eye && ((own, shape) => game.eye!(s.game, s, w, own, shape)))
+    const eye = fixed ?? eyeOf(w, s, W / H, false, game?.eye && ((own) => game.eye!(s.game, s, w, own, W / H)))
     if (i + 1 < Number(start) || (i + 1) % Number(every)) return
     const p = new Picture(eye, w)
     for (const t of still) p.triangles(t.data, t.n)

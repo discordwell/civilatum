@@ -8,11 +8,12 @@ import { CLOUD } from '../../places/exit/storm'
 import { STUFF } from '../../types'
 import { setDown } from './goods'
 import type { Trip } from './state'
+import { awayOf } from './trip'
 
 /** Behind the front come so many metres of grey, then so many in which the squares fall, and then the wall: close by, and as it is on the road. */
 export const depth = (deep: number) => ({ grey: mix(7, 45, deep), drops: mix(8, 20, deep), wall: mix(27, 79, deep) })
 /** Beside what its face stands: it looks at them past the canopy, and else over their shoulders. */
-export const faceAt = (r: Trip, me: V3): number => (r.phase === 'wait' ? me[2] + 19 : r.sneezed || r.jump ? me[2] : me[2] * 0.7)
+export const faceAt = (r: Trip, me: V3, narrow = false): number => (r.phase === 'wait' ? me[2] + (narrow ? 9.5 : 19) : r.sneezed || r.jump ? me[2] : me[2] * 0.7)
 
 /** Nothing of the storm is ever eaten by it, and nothing of it pales. */
 function asCloud(s: Sink, from: number) {
@@ -20,14 +21,14 @@ function asCloud(s: Sink, from: number) {
 }
 
 /** `x`: where the front of the wall stands; `wire`: the end of what it sucks in. */
-export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V3, ahead?: number) {
+export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, wire?: V3, ahead?: number, narrow = false) {
   // The bug stormAhead: it stands on the road before them and looks this way.
   if (ahead !== undefined) {
     const from = s.n
     stormWall(s, turned([ahead + 22, -2, me[2]], Math.PI), { target: [me[0], me[1] + 3, me[2]], chase: 0.5 + 0.5 * Math.sin(tick / 60), time: tick / 60 })
     return asCloud(s, from)
   }
-  const from = s.n, z = faceAt(r, me), t = tick / 60
+  const from = s.n, z = faceAt(r, me, narrow) + awayOf(r, tick) * 74, t = tick / 60
   const pose: Pose = { ...mood(r, tick), time: t, chase: 0.5 + 0.5 * Math.sin(t * 0.9), target: [me[0], me[1] + 5, me[2]], wire, flash: flash(tick) }
   // It ducks to look under the canopy; at the canyon it stands up.
   const lift = r.phase === 'wait' ? -7 * ease((tick - r.since) / 60 - 0.4) : r.jump ? 9 : 0
@@ -68,12 +69,13 @@ function mood(r: Trip, tick: number): Pose {
 }
 
 /** Its head, small and near, on a long neck out of the wall: at the tail of the car. */
-export function head(s: Sink, r: Trip, wallAt: V3, tail: Frame, tick: number): V3 {
+export function head(s: Sink, r: Trip, wallAt: V3, tail: Frame, tick: number, eye: V3): V3 {
+  const hand = [0, 1, 2].reduce((sum, i) => sum + (eye[i]! - tail.o[i]!) * tail.z[i]!, 0) < 0 ? -1 : 1
   const from = s.n, { reach, mood: m, since, hits } = r.storm, t = (tick - since) / 60, u = ease(reach)
   // Turned a little to whoever looks on from the side of the road.
-  const pushes = m === 'pushes', aside = pushes ? 0 : -0.62
+  const pushes = m === 'pushes', aside = pushes ? 0 : -0.62 * hand
   const back = -7.4 - (1 - u) * 24
-  const to: V3 = [0, 1, 2].map((i) => tail.o[i]! + tail.x[i]! * back + tail.y[i]! * -0.1 + tail.z[i]! * (pushes ? 0 : -1.5)) as unknown as V3
+  const to: V3 = [0, 1, 2].map((i) => tail.o[i]! + tail.x[i]! * back + tail.y[i]! * -0.1 + tail.z[i]! * (pushes ? 0 : -1.5 * hand)) as unknown as V3
   const n = 11
   for (let i = 0; i < n; i++) {
     const v = i / n, w = Math.sin(v * Math.PI)

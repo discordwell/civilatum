@@ -188,7 +188,7 @@ plan.forEach((k, i) => {
   const own = game.input?.(r, s, w, input) ?? input
   step(w, s, own)
   game.step(r, s, w, own)
-  const eye = game.eye!(r, s, w, { at: [0, 0, 0], aim: [0, 0, 0], up: [0, 1, 0], wide: 0.86 })!
+  const eye = game.eye!(r, s, w, { at: [0, 0, 0], aim: [0, 0, 0], up: [0, 1, 0], wide: 0.86 }, 1054 / 593)!
   if (i + 1 < Number(start) || (i + 1) % Number(every)) return
   const light = { ...w.map.weather, ...game.look?.(r, s, w)?.weather }
   const p = new Picture(eye, light)

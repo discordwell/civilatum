@@ -1,6 +1,6 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { ox } from '../../cast'
-import { say } from '../../ride'
+import { say, throwHim } from '../../ride'
 import type { Actor, Body, Site, V3 } from '../../types'
 import { along } from './road'
 
@@ -24,18 +24,18 @@ export function lazy(site: Site): void {
       const want = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(to), Math.cos(to))))
       m.look += (want - m.look) * 0.06
     },
-    body: () => [
+    // While he tosses there is nothing in the way of whoever flies.
+    body: (m) => (m.toss > 0.45 ? [] : [
       { shape: 'box', f: { ...f, o: [o[0], o[1] + 1.35, o[2]] }, half: [1.85, 1.1, 0.95], floor: 'cloth', bounce: 0.4 },
-    ] as Body[],
+    ] as Body[]),
     hit(m, _i, hard, s) {
       const r = s.ride
-      // From above he is a cushion; from the side he tosses his head, once, and one flies eight metres.
-      if (r.kind !== 'wheel' || r.at[1] > o[1] + 2 || hard < 2.5 || m.toss > 0) return
+      // From above he is a cushion; from the side he tosses his head, once, and one flies over him, eight metres on.
+      if (r.kind !== 'wheel' || r.at[1] > o[1] + 2 || (hard < 2.5 && r.stuck < 40) || m.toss > 0) return
       m.toss = 1
-      r.v = -Math.sign(r.v || 1) * 7.5
-      r.vy = 7.5
-      r.air = 1
-      r.help = 40
+      const on = Math.cos(yaw) * (o[0] - r.at[0]) - Math.sin(yaw) * (o[2] - r.at[2]) < 0 ? -1 : 1
+      throwHim(s, [Math.cos(yaw) * 7.5 * on, 9.8, -Math.sin(yaw) * 7.5 * on], true)
+      r.help = 60
       say(s, 'toss', 4, o, 1, 'ox')
     },
     heard(m, s) {

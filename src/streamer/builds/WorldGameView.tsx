@@ -88,6 +88,7 @@ function Play_({ g, begun, cfg, ...props }: Props & { g: Loaded; begun?: WorldTe
     onKey: (_, s, e) => {
       if (!e.altKey && !e.ctrlKey && !e.metaKey) press(e.key, s)
     },
+    keepsEsc: (s) => !!s.world?.inside,
     frame: (s) => {
       s.world.lit = props.ships?.(wouldStamp(s)) ?? false
       s.world.finish = input.finish

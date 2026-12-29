@@ -71,10 +71,14 @@ export function sightOf(w: World, s: State): Sight {
   }
 }
 
-/** The same, but a post or a wire between him and the eye is no wall: one sees past it on both sides. */
+/** Metres before the eye in which even something thin fills the picture. */
+const CLOSE = 3
+
+/** The same, but a post or a wire between him and the eye is no wall: one sees past it on both sides, if it is not right before the eye. */
 export function past(see: Sight, a: V3, b: V3): number {
   const u = see(a, b)
   if (u >= 1) return 1
+  if ((1 - u) * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < CLOSE) return u
   const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
   const [x, z] = [((a[2] - b[2]) / l) * 1.2, ((b[0] - a[0]) / l) * 1.2]
   let hid = 0

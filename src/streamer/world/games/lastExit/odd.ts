@@ -1,6 +1,6 @@
 // What is broken about Last Exit, each a switch on `s.bugs`, seen at once, and one can still play on. The car's own are in
 // ride/carbugs.ts; here they meet the family.
-import { along, atIn, box, FLOATS, hex, tube, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { along, atIn, box, FLOATS, hex, mul, tube, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
 import { at, lathe, metal, puff, tau } from '../../../roll/props/kit'
 import { umbrella } from '../../../roll/props'
@@ -171,13 +171,13 @@ export function packedFamily(s: Sink, body: Frame, talks: (who: string) => numbe
 }
 
 /** Three bands each time; after the second time it is a ball of tape with a radio in it. */
-export function wraps(s: Sink, body: Frame, n: number, tick: number) {
+export function wraps(s: Sink, body: Frame, n: number) {
   if (!n) return
   if (n >= 6) {
-    puff(s, at(body, [-0.2, 2.5, 0], tick * 0.002), [4.7, 2.75, 2.6], metal, 16, 1)
+    puff(s, at(body, [0, 2.35, 0]), [5.3, 2.95, 3.3], metal, 18, 1)
     for (let i = 0; i < 9; i++) {
-      const g = at(body, [-0.2, 2.5, 0], i * 0.7, i * 1.1)
-      lathe(s, { ...g, x: [g.x[0] * 1.66, g.x[1], g.x[2] * 1.66] }, [[-0.2, 2.83], [0.2, 2.83]], i % 2 ? hex(0xb9c6d3) : hex(0x8496ab), 22, 1, 'none')
+      const g = at({ o: atIn(body, [0, 2.35, 0]), x: mul(body.x, 5.4), y: mul(body.y, 3.03), z: mul(body.z, 3.38) }, [0, 0, 0], i * 0.7, i * 1.1)
+      lathe(s, g, [[-0.07, 1], [0.07, 1]], i % 2 ? hex(0xb9c6d3) : hex(0x8496ab), 22, 1, 'none')
     }
     return
   }

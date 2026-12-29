@@ -316,13 +316,19 @@ function strike(b: Going, c: Car, k: CarSpec, road: Road, wheels: boolean, felt:
   }
   b.mid = add(b.mid, out, 0.8)
   // All are asked before one is pushed, a few times over: a wall hit square throws it straight back.
+  // The more of them, the less each: else they all answer the same blow, and it is shot away.
+  const share = Math.min(0.6, 1.6 / hits.reduce((sum, t) => sum + t.light, 0))
+  // And nothing leaves faster than it came or was run into, however deep it is in something.
+  const most = 2 + len(b.vel) + Math.max(...hits.map((t) => len(t.who?.body.v ?? STILL))), spun = Math.max(10, ...w.map(Math.abs))
   for (let round = 0; round < 5; round++) {
-    const js = hits.map((t) => 0.6 * Math.max(-t.sum, (t.back - dot(slides(t), t.n)) * t.light))
+    const js = hits.map((t) => share * Math.max(-t.sum, (t.back - dot(slides(t), t.n)) * t.light))
     hits.forEach((t, i) => {
       t.sum += js[i]
       push(t.n, js[i], t.by)
     })
   }
+  b.vel = mul(b.vel, Math.min(1, most / (len(b.vel) || 1)))
+  for (const i of [0, 1, 2]) w[i] = clamp(w[i], -spun, spun)
   for (const t of hits) {
     const v = slides(t), along = add(v, t.n, -dot(v, t.n)), slip = len(along)
     // Two that drive slide along each other and do not stick.

@@ -11,7 +11,8 @@ import { hero, landing, type HeroFrames } from './index'
 import { live } from '../land/stage'
 
 it('a game can release an act between pictures and reload during the return', () => {
-  const w = { ...world, map: { ...world.map, places: [] }, loose: [], actors: [], hats: [] }
+  // The engine asks how low the ground goes, whoever holds him (ride/safe.ts).
+  const w = { ...world, map: { ...world.map, places: [] }, land: { ...world.land, y: new Float32Array(1) }, blocks: [], loose: [], actors: [], hats: [] }
   for (const [kind, ticks] of [['look', 9], ['sit', 18]] as const) {
     const s = example('Trot', 8, 0, 0)
     s.held = 'scene'

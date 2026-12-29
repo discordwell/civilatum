@@ -1,5 +1,6 @@
 import { along, atIn, dirIn, hex, tube, turned, within, type Frame, type RGB, type Ring, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { ink, orange, puff, sides, tri, white } from '../../../roll/props/kit'
+import { block, ink, orange, puff, sides, tri, white } from '../../../roll/props/kit'
+import { write } from '../../signs'
 import { STUFF, type Prop } from '../../types'
 import { PINK } from './bird'
 
@@ -7,7 +8,7 @@ import { PINK } from './bird'
 // it faces +x and its foot is at the origin.
 
 const GLOSS = STUFF.gloss
-const SEAM = hex(0xe41f76), LIGHT = hex(0xff6bab), MOUTH = hex(0xb3123f), LEG = hex(0x3a2a45)
+const SEAM = hex(0xe41f76), LIGHT = hex(0xff6bab), MOUTH = hex(0xb3123f), LEG = hex(0x3a2a45), TAPE = hex(0xf6e3ab)
 const FLAT = turned([0, 0, 0], 0)
 
 const skin = (points: readonly (readonly [x: number, y: number, r: number, flat?: number])[]): Ring[] =>
@@ -43,10 +44,21 @@ function body(s: Sink): void {
   tube(s, along([[0, 0.1, 0], [0, 3.6, 0], [0.25, 4.1, 0], [0, 4.7, 0], [-0.3, 8.4, 0]], (u) => (Math.abs(u - 0.5) < 0.05 ? 1.15 : LEGS), [0, 0, 1]), { c: LEG, segs: 12 })
   for (const a of [-0.55, 0, 0.55, Math.PI])
     tube(s, along([[0, 0.55, 0], [Math.cos(a) * 1.7, 0.42, Math.sin(a) * 1.7], [Math.cos(a) * (a > 2 ? 2.2 : 3.4), 0.12, Math.sin(a) * (a > 2 ? 2.2 : 3.4)]], (u) => 0.62 - u * 0.4, [0, 1, 0]), { c: LEG, segs: 7 })
+  tape(s)
   // The other one is drawn up, and its foot hangs.
   tube(s, along([[-1.2, 8.2, 1.6], [2.6, 7.4, 1.9], [3.5, 6.9, 1.95], [2.6, 6.3, 1.95], [-1.5, 5.4, 1.8]], (u) => (Math.abs(u - 0.5) < 0.05 ? 1 : 0.62), [0, 1, 0]), { c: LEG, segs: 10 })
   for (const a of [-0.5, 0, 0.5])
     tube(s, along([[-1.5, 5.4, 1.8], [-2.6, 4.6, 1.8 + Math.sin(a) * 0.9], [-3.1, 3.2, 1.8 + Math.sin(a) * 1.7]], (u) => 0.5 - u * 0.34, [0, 0, 1]), { c: LEG, segs: 6 })
+}
+
+/** LIGHTHOUSE, on tape round its leg, where one reads it from the pier. */
+function tape(s: Sink): void {
+  const [r, y] = [LEGS + 0.06, 5.1]
+  tube(s, [-0.42, 0.42].map((h) => ({ o: [0, y + h, 0] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: r, rz: r })), { c: TAPE, stuff: STUFF.paper, segs: 14, caps: false })
+  // A strip of it stands off, so that the word fits.
+  const g: Frame = { o: [r + 0.05, y, 0], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
+  block(s, g, [2.25, 0.44, 0.03], TAPE, 0.01, STUFF.paper)
+  write(s, { ...g, o: [g.o[0] + 0.05, y, 0] }, 'LIGHTHOUSE', { high: 0.52, colour: ink, middle: true })
 }
 
 /** How thick the neck is, from its foot (0) to the head (1). */

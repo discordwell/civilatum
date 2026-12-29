@@ -15,12 +15,13 @@ import { TITLE } from './letters'
 export const between = (a: Eye, b: Eye, u: number): Eye =>
   (u <= 0 ? a : u >= 1 ? b : { at: mix3(a.at, b.at, u), aim: mix3(a.aim, b.aim, u), up: unit(mix3(a.up, b.up, u)), wide: mix(a.wide, b.wide, u) })
 
-/** Over his shoulder at the three on their platform: he on the left, they in the middle, nothing under the streamer's face. */
-export function juryEye(w: World, s: State): Eye | null {
+/** Over his shoulder at the three on their platform: he on the left, they in the middle, nothing under the streamer's face.
+ * `seat`: his belt has taken him along, and the eye stays where he sat, with those who look after him. */
+export function juryEye(w: World, s: State, seat: number | null = null): Eye | null {
   const me = juryOf(s)
   if (!me) return null
   const c = s.ride as Car
-  const him = s.fall ? s.fall.him.at : heart(c)
+  const at0 = s.fall ? s.fall.him.at : heart(c), him: V3 = seat === null ? at0 : [at0[0], seat, at0[2]]
   // Until they are there one looks where they will be.
   const flat = unit([me.to[0] - him[0], 0, me.to[2] - him[2]])
   const right: V3 = [-flat[2], 0, flat[0]]
@@ -35,13 +36,13 @@ export function juryEye(w: World, s: State): Eye | null {
   return { at, aim, up: [0, 1, 0], wide: 0.95 }
 }
 
-/** His empty car flies along beside him: never between him and the eye. Over it, and past it on the right. */
-function past(s: State, at: V3, him: V3, right: V3): V3 {
+/** His empty car flies along beside him: never between him and the eye. Away from it, to the side on which one is already. */
+function past(s: State, at: V3, him: V3): V3 {
   const c = heart(s.ride as Car), way = sub(him, at), long = Math.hypot(...way) || 1
   const u = clamp((dot(sub(c, at), way) / long + 1) / long, -0.4, 0.75)
   const off = sub(add(at, way, u), c), near = Math.hypot(...off)
-  const k = ease(clamp((5.6 - near) / 4.2)) * clamp((1.1 - Math.max(0, u)) * 1.6)
-  return k ? add(add(at, [0, 1, 0], 3.4 * k), right, 2.6 * k) : at
+  const k = ease(clamp((6 - near) / 3.4)) * clamp((1.1 - Math.max(0, u)) * 1.8)
+  return k ? add(at, unit(add(off, [0, 1, 0], 1.2)), (6.6 - near) * 1.15 * k) : at
 }
 
 /** After him alone: close behind, a little to his right, so that one sees his cheek, where he goes, and the three who look at him. */
@@ -50,13 +51,16 @@ function flyEye(r: Evening, w: World, s: State): Eye {
   const ahead: V3 = [Math.cos(r.look), 0, -Math.sin(r.look)], right: V3 = [-ahead[2], 0, ahead[0]]
   const high = clamp((him[1] - F - 3) / 10)
   let at = add(add(add(him, ahead, -(5.4 + high * 1.2)), right, 2.7), [0, 1, 0], 1.3 + high * 1.1 - clamp(v[1] / 20, -0.6, 0.6))
-  at = past(s, at, him, right)
+  const free = past(s, at, him)
+  // What the eye goes up for the car's sake, it looks down again: he stays where he is in the picture.
+  const lower = Math.max(0, free[1] - at[1]) * 0.9
+  at = free
   // Nothing comes between: nearer to him then, and a little higher.
   const wall = w.solid.ray(add(him, [0, 0.4, 0]), at)
   if (wall) at = add(mix3(him, wall.at, 0.86), [0, 0.5, 0])
   const g = w.solid.under(at[0], at[1] + 2.5, at[2])
   if (g && at[1] < g.y + 0.8) at = [at[0], g.y + 0.8, at[2]]
-  return { at, aim: add(add(add(him, ahead, 6), right, 1.9), [0, 1, 0], -0.2 - high * 2), up: [0, 1, 0], wide: 0.95 }
+  return { at, aim: add(add(add(him, ahead, 6), right, 1.9), [0, 1, 0], -0.2 - high * 2 - lower), up: [0, 1, 0], wide: 0.95 }
 }
 
 /** Over the board, out to where the sun is about to touch the sea. */
@@ -87,7 +91,7 @@ export function eye(r: Evening, s: State, w: World, own: Eye): Eye {
   }
   if (r.out > 0 && s.fall) out = between(out, flyEye(r, w, s), ease(r.out))
   if (r.near > 0) {
-    const j = juryEye(w, s)
+    const j = juryEye(w, s, r.seat)
     if (j) out = between(out, j, ease(clamp(r.near)))
   }
   // The sun has reached the sea, and one has to see that.

@@ -1,5 +1,6 @@
-import { Sink, atIn, box, hex, mul, tube, turned, unit, type Ring } from '../../deadwatch/ending/mesh'
+import { Sink, box, hex, mul, tube, turned, unit } from '../../deadwatch/ending/mesh'
 import { sky } from '../isle/sky'
+import { fan } from './fan'
 import { STUFF } from '../types'
 import type { MapDef, Paint, Place, Rail, RGB, Site, V3 } from '../types'
 
@@ -190,19 +191,7 @@ function west(site: Site): void {
   site.draw((s) => {
     for (const k of [-1, 1]) box(s, turned([LOOP[0] - 3.8, HIGH * 0.8, LOOP[2] + k * 4.6], 0), [0.3, HIGH * 0.8, 0.3], C.steel, STUFF.metal)
   })
-  // A fan as high as a house, that blows across the way: on for two seconds, off for two.
-  site.draw((s) => {
-    const f = turned([FAN[0], 3.2, FAN[2]], 0, 0, 0)
-    const ring = (r: number, x: number): Ring => ({ o: atIn(f, [x, 0, 0]), x: [0, 1, 0], z: [0, 0, 1], rx: r, rz: r })
-    tube(s, [ring(3, -0.8), ring(3.2, 0.2), ring(2.9, 0.6)], { c: C.blue, stuff: STUFF.gloss, segs: 24, caps: false })
-    tube(s, [ring(2.8, 0.5), ring(2.8, -0.8)], { c: C.dark, stuff: STUFF.matt, segs: 24 })
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * 2 * Math.PI + 0.4
-      box(s, turned([FAN[0] + 0.1, 3.2 + Math.sin(a) * 1.4, FAN[2] + Math.cos(a) * 1.4], 0, -a, 0), [0.1, 0.45, 1.25], C.white, STUFF.gloss)
-    }
-    box(s, turned([FAN[0] - 0.4, 0.2, FAN[2]], 0), [1.4, 0.3, 2.2], C.steel, STUFF.metal)
-  }, { solid: true, floor: 'metal' })
-  site.air({ id: 'fan', at: [FAN[0] + 9, 3, FAN[2]], half: [9, 4, 3], blow: (t) => [t % 4 < 2 ? 9 * Math.sin(((t % 4) / 2) * Math.PI) : 0, 0, 0] })
+  fan(site, FAN)
   // A half pipe: one rolls up its one side and down, and up the other.
   site.draw((s) => {
     const [r, z0, z1, x] = [6, -44, -16, WEST + 28]

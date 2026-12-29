@@ -82,6 +82,14 @@ void main(){
   vec2 along_=fast>.02?F/fast:vec2(.94,.34);
   float strokes=max(bows(P.xz,5.,px,along_,fast),max(bows(P.xz+31.,19.,px,along_,0.)*.8*smoothstep(40.,90.,far),bows(P.xz+77.,80.,px,along_,0.)*.5*smoothstep(200.,380.,far)));
   white=max(white,strokes*.8*smoothstep(.3,1.2,deep));
+#if AS_OLD
+  // From below a river is a pane with a few bright lines in it, and whoever walks on it is seen through it.
+  if(eye.y<P.y&&fast>.02){
+    if(max(white,smoothstep(.62,.72,ripple))<.5) discard;
+    color=vec4(mix(low,vec3(1.),.75),0.);
+    return;
+  }
+#endif
   c=mix(c,mix(vec3(1.,.99,.95),low,.12)*mix(shade,glow,sun*.8+.2),white);
   // The sun lies on it in a broken band.
   vec3 up=normalize(vec3((blots(P.xz/9.+time*.02).rg-.5)*.13+(blots(P.zx/33.-time*.01).gb-.5)*.1,1.).xzy);

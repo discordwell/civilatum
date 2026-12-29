@@ -40,7 +40,7 @@ export const bonkAt = (m: Storm, left: number) => (Math.min(STORM.most_[Math.min
 /** What happened to it in this tick. */
 export type Did = 'bites' | 'takes' | 'bonk' | 'pushes' | null
 /** The car as the storm sees it: where it is, how far along, whether there is anything left to take. */
-export interface Prey { x: number; way: number; left: number; tick: number; /** Ticks it has stood still. */ idle: number }
+export interface Prey { x: number; way: number; left: number; tick: number; /** Ticks it has stood still. */ idle: number; /** In the later rounds: so many metres less between them. */ nearer: number }
 
 /** Until he is round the second hairpin it is busy at the filling station: the road comes back towards it there. */
 const STATION = at(690).x
@@ -61,7 +61,7 @@ export function stepStorm(m: Storm, p: Prey): Did {
   switch (m.mood) {
     case 'comes': {
       const act = p.way < FROM.desert ? 0 : p.way < FROM.nothing ? 1 : 2
-      const far = p.x - m.x - STORM.behind[act]!
+      const far = p.x - m.x - Math.max(30, STORM.behind[act]! - p.nearer)
       // Whoever stands there and waits is fetched.
       const most = p.idle > 200 ? Infinity : limit(p.way)
       if (m.x < most) m.x = Math.min(most, m.x + Math.min(STORM.most, STORM.speed + Math.max(0, far) * STORM.hurry) * DT)

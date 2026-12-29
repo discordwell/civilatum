@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { buildNow } from '../land/build'
-import type { State, V3, Wheel } from '../types'
+import { turned } from '../../deadwatch/ending/mesh'
+import { find } from '../isle/finds'
+import type { Actor, MapDef, Site, State, V3, Wheel } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
+import { beginFall } from './fall'
 import { COURSE, LEAPS, park } from './park'
 import { person } from './people'
 
@@ -11,6 +14,10 @@ import { person } from './people'
 
 const w = buildNow(park)
 const route = { points: COURSE, leaps: LEAPS, loop: true }
+
+/** 80 m of grass, in the park's air. */
+const small = (how: Partial<MapDef>): MapDef =>
+  ({ ...park, id: 'small', half: 40, sea: null, paint: () => ({ floor: 'grass' }), places: [], roads: [], waters: [], start: { at: [0, 0, 0], yaw: 0 }, ...how })
 
 describe('the ride', () => {
   it('goes on the same after it was saved: in a fall, in the air, on a rail, in the water', () => {
@@ -85,5 +92,61 @@ describe('the ride', () => {
     }
     expect(falls).toBeGreaterThan(5)
     expect(heaves).toBeGreaterThan(5)
+  })
+  it('gives him a prize when it is won, and never for rolling past where it hangs', () => {
+    const at: V3 = [0, 0, 0]
+    let won = false
+    const field = buildNow(small({ land: () => 0, build: (site) => find(site, 'duck', 0, 0, { given: () => (won ? at : null) }) }))
+    const s = create(field, { seed: 1, ride: 'wheel', at: { at: [-8, 0, 0], yaw: 0 } })
+    for (let i = 0; i < 240; i++) step(field, s, { drive: 1 })
+    expect((s.ride as Wheel).at[0]).toBeGreaterThan(3)
+    expect(s.hats).toEqual([])
+    won = true
+    step(field, s, {})
+    expect(s.hats).toEqual(['duck'])
+  })
+  it('brings him his cheese when it has rolled off to where he cannot get, also under a roof; and soon on a hill', () => {
+    const roof = (site: Site) => site.draw((o) => o.quad([-20, 7, -20], [20, 7, -20], [20, 7, 20], [-20, 7, 20], [0, -1, 0], [1, 1, 1], 0), { solid: true })
+    const cliff = (x: number) => (x > 12 ? -30 : 0)
+    for (const [what, land, build] of [['cliff', cliff, undefined], ['roof', cliff, roof], ['hill', (x: number) => -0.17 * x, undefined]] as const) {
+      const field = buildNow(small({ land, build }))
+      const s = create(field, { seed: 1, ride: 'wheel', at: { at: [0, 0, 0], yaw: 0 } })
+      for (let i = 0; i < 60; i++) step(field, s, { drive: 1 })
+      beginFall(field, s, 'tip')
+      if (what !== 'hill') s.fall!.thing.at = [16, 1, 0]
+      const from = s.tick
+      while (s.fall && s.tick - from < 900) step(field, s, {})
+      expect((s.tick - from) / 60, what).toBeLessThan(what === 'hill' ? 4 : 5)
+    }
+  })
+  it('gets whoever pushes against a steep bank out of the sea', () => {
+    // As steep as the cape of the race track, and as high.
+    const coast = buildNow(small({ land: (x) => Math.max(-7, Math.min(6, -x * 1.25)), sea: -0.5 }))
+    const s = create(coast, { seed: 1, ride: 'wheel', at: { at: [4, 0, 0], yaw: Math.PI } })
+    let ticks = 0
+    while (((s.ride as Wheel).at[1] < 5.5 || (s.ride as Wheel).air) && ticks < 1800) {
+      step(coast, s, { drive: 1 })
+      ticks++
+    }
+    expect(ticks / 60).toBeLessThan(15)
+  })
+  it('gets whoever pushes against a boat into it, from every side', () => {
+    const boat: Actor<{ tick: number }> = {
+      id: 'boat', at: [0, 0, 0], begin: () => ({ tick: 0 }), draw: () => {},
+      step: (me, s) => { me.tick = s.tick },
+      body: (me) => [{ shape: 'box', f: turned([0, 0.3 + Math.sin(me.tick / 40) * 0.35, 0], 0.4), half: [2.75, 0.16, 1.02], floor: 'wood' }],
+    }
+    const pond = buildNow(small({ land: () => -5, sea: 0, build: (site) => site.actor(boat) }))
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2 + 0.1
+      const s = create(pond, { seed: k + 1, ride: 'wheel', at: { at: [Math.cos(a) * 7, 0, -Math.sin(a) * 7], yaw: a + Math.PI } })
+      let ticks = 0
+      while (((s.ride as Wheel).air || s.ride.at[1] < 0.05 || s.ride.floor !== 'wood') && ticks < 1200) {
+        step(pond, s, { drive: 1 })
+        ticks++
+      }
+      expect(ticks / 60, `from ${Math.round((a * 180) / Math.PI)} degrees`).toBeLessThan(10)
+      expect(s.moments.some((m) => m.kind === 'lost')).toBe(false)
+    }
   })
 })

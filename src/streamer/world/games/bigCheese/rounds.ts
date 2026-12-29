@@ -53,6 +53,8 @@ function* icy(site: Site): Generator<void> {
 }
 const snowy: MapDef = {
   ...island,
+  // Another one for whoever keeps the map built last (builds/worldLoad.ts).
+  id: 'island-snow',
   paint(x, z, y, steep) {
     const p = island.paint(x, z, y, steep)
     if (p.floor === 'wet') return p
