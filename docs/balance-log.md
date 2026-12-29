@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: thirty-eight more letters
+
+- **What** (`content/mail.ts`): 61 letters that come at random are 99. The shares of the kinds (`INBOX.weights`) are as they were, and each new one pays or costs what its kind does.
+- **Why**: from day 7 on every second letter had been there before (34 of 86 by day 10); two newcomers named the same ones.
+- **Expect**: nothing twice before day 7, one in eight by day 10. Money and pace as before (`person`, seeds 1 to 12: day 12.6 before).
+- **What happened**:
+
 ## 2026-12-29: a guest may come until 7 PM
 
 - **What** (`GUESTS_TUNING.inviteFits` 240 -> 150 s): the email comes while half of a visit still fits, and a late visit ends five seconds before midnight. Until today none came after 4 PM.
