@@ -1,6 +1,7 @@
 // What the baths sound like: everything twice, because of the tiles. Strokes, splashes, a drip, and a whistle.
 import { noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
+import { drowns } from './bodies'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
 
 /** Where a point sounds from: left to right, and how loud over the distance. */
@@ -8,13 +9,13 @@ type From = (s: DeadwatchState, x: number, z: number) => { pan: number; near: nu
 
 const dice = (): number => Math.random()
 
-function splash(o: Out, t: number, pan: number, peak: number, big = false): void {
+export function splash(o: Out, t: number, pan: number, peak: number, big = false): void {
   noise(o, { t, a: 0.012, d: big ? 0.55 : 0.24, peak, bp: big ? 700 : 1100, bpTo: big ? 2400 : 1900, q: 0.7, pan, send: 0.5 })
   if (big) tone(o, { t, f: 150, to: 62, glide: 0.2, d: 0.28, peak: peak * 0.7, pan, send: 0.4 })
 }
 
 /** A pea in a whistle. */
-function whistle(o: Out, t: number, sec: number): void {
+export function whistle(o: Out, t: number, sec: number): void {
   for (const f of [2350, 2410]) tone(o, { t, f, a: 0.02, hold: sec, d: 0.08, peak: 0.14, type: 'triangle', vib: [34, 90], send: 0.6 })
   noise(o, { t, a: 0.02, hold: sec, d: 0.08, peak: 0.05, bp: 2400, q: 4, send: 0.4 })
 }
@@ -44,6 +45,16 @@ export function createBathSound(from: From): { play(o: Out, t: number, events: r
           case 'out': {
             const { pan, near } = from(s, e.at.x, e.at.z)
             splash(o, t, pan, 0.25 + 0.4 * near, true)
+            break
+          }
+          case 'kill': {
+            // Under, a few bubbles, and up come his legs.
+            const g = s.corpses.find((x) => x.id === e.id)
+            if (!g || !drowns(g)) break
+            const { pan, near } = from(s, g.x, g.z)
+            splash(o, t + 0.04, pan, 0.3 + 0.5 * near, true)
+            ;[0.42, 0.55, 0.66, 0.74].forEach((at, i) => tone(o, { t: t + at, f: 170 + 60 * i, to: 330 + 90 * i, glide: 0.07, a: 0.004, d: 0.08, peak: 0.12 + 0.22 * near, pan, send: 0.5 }))
+            splash(o, t + 0.95, pan, 0.12 + 0.25 * near)
             break
           }
           case 'whistle':

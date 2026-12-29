@@ -69,7 +69,7 @@ export const FLOATS = 10
 
 /** What a surface is made of: how the shader lights it. */
 export const STUFF = { cloth: 0, skin: 1, leather: 2, brass: 3, glow: 4, gloss: 5, hair: 6, bulb: 7, ground: 8,
-  brick: 9, glass: 10, letter: 11 } as const
+  brick: 9, glass: 10, letter: 11, tile: 12 } as const
 
 export class Sink {
   data = new Float32Array(1 << 18)

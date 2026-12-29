@@ -3,7 +3,7 @@
 import { bell, mallet, mtof, noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
-import { FLIP_SEC } from './queue'
+import { CLAP_SEC, FLIP_SEC } from './queue'
 
 /** Where a point sounds from: left to right, and how loud over the distance. */
 type From = (s: DeadwatchState, x: number, z: number) => { pan: number; near: number }
@@ -82,9 +82,9 @@ export function createOfficeSound(from: From): OfficeSound {
             } else if (e.what === 'caught') {
               crowd(o, t + 0.15, 5, 120, 165, 0.4, 0.22)
               // Hands without much on them.
-              for (let i = 0; i < 46; i++) {
+              for (let i = 0; i < 70; i++) {
                 const u = dice()
-                noise(o, { t: t + 0.35 + 1.5 * u, d: 0.028, peak: 0.42 * Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.12)) ** 0.5, bp: 700 + 700 * dice(), q: 1.3, pan: 1.6 * (dice() - 0.5), send: 0.25 })
+                noise(o, { t: t + 0.35 + (CLAP_SEC - 0.2) * u, d: 0.028, peak: 0.42 * Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.12)) ** 0.5, bp: 700 + 700 * dice(), q: 1.3, pan: 1.6 * (dice() - 0.5), send: 0.25 })
               }
             }
             break

@@ -111,6 +111,14 @@ void main(){
     lin*=(.75+.5*hash(floor(q)))*(1.-.65*line);
     rough=.1*(1.-line); power=30.;
   }
+  if(id==12){
+    // Bathroom tiles, one straight over the other.
+    vec2 q=vec2(P.x+P.z,P.y)*4.6;
+    vec2 f=abs(fract(q)-.5);
+    float line=smoothstep(.45,.49,max(f.x,f.y));
+    lin*=(.9+.16*hash(floor(q)))*(1.-.5*line);
+    rough=.16*(1.-line); power=30.;
+  }
   float nv=clamp(dot(n,V),0.,1.);
   float kd=clamp(dot(n,key)*.62+.38,0.,1.); kd*=kd*(1.6-.6*kd);
   vec3 lit=keyC*kd+mix(under,over,n.y*.5+.5);
@@ -125,7 +133,7 @@ void main(){
     lit+=boomC[i]*(.1+.6*d*d+1.5*edge*clamp(dot(n,l)+.55,0.,1.));
     shine+=boomC[i]*pow(clamp(dot(n,normalize(l+V)),0.,1.),power)*rough*1.6;
   }
-  if(id!=8&&id!=9&&id!=4) lit*=mix(.62,1.,smoothstep(0.,.32,P.y));
+  if(id!=8&&id!=9&&id!=12&&id!=4) lit*=mix(.62,1.,smoothstep(0.,.32,P.y));
   vec3 c=lin*lit*inside+shine*inside;
   if(id==3){
     // Brass: what it sees more than what it is.

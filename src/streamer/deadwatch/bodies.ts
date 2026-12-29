@@ -1,6 +1,6 @@
 // The dead: what kinds there are, and where a ghoul's head, body and legs are at a moment. The shot test, the scripted
 // hands' eyes and every look read the same pose, so what is drawn is what a shot meets. Pure.
-import { POOL, WATER } from './baths'
+import { EDGE, POOL, WATER } from './baths'
 import type { Point3 } from './map'
 import type { Swim } from './swim'
 
@@ -124,6 +124,10 @@ const bow = (z: number): number => BOW * Math.max(0, Math.min(1, (z - 10.7) / 0.
 export const FALL_SEC = 0.7
 export const CORPSE_SEC = 9
 
+/** Shot in the pool, or on its edge, he goes under in so many seconds, and what one sees of him after that are his legs (looks/drowned.ts). */
+export const SINK_SEC = 0.32
+export const drowns = (g: Ghoul): boolean => g.diedAt !== null && !!g.swim && g.z > POOL.z0 && g.z < POOL.z1 && g.x > POOL.x0 && g.x < POOL.x1
+
 const lerp = (a: number, b: number, u: number): number => a + (b - a) * u
 const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x)
 
@@ -156,7 +160,10 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
     drop = lerp(drop, 0.92 - SEAT_H / size, seat)
     lean = lerp(lean, SEAT_LEAN, seat) + 0.75 * Math.sin(Math.PI * seat)
   }
-  if (g.diedAt !== null) {
+  /** Metres he has gone under. */
+  const under = drowns(g) ? (g.act === 'swim' ? 1 : 2.4) * clamp01((t - g.diedAt!) / SINK_SEC) ** 1.4 : 0
+  if (drowns(g)) y = EDGE - under
+  else if (g.diedAt !== null) {
     // Falls away from the shot, flat on its back.
     const fall = u * u * (3 - 2 * u)
     lean = lerp(lean, -1.5, fall)
@@ -171,14 +178,12 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   } else if (g.act === 'reel') {
     lean -= 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.4))
   }
-  if (g.act === 'swim' && g.diedAt === null) {
+  if (g.act === 'swim') {
     // Flat in the water, and only the head and a little of the back look out of it.
     const bob = 0.035 * Math.sin(g.gait * 4)
-    const on = (ahead: number, h: number, side = 0): Point3 => ({ x: x + fx * ahead * size - fz * side, y: WATER + h, z: z + fz * ahead * size + fx * side })
+    const on = (ahead: number, h: number, side = 0): Point3 => ({ x: x + fx * ahead * size - fz * side, y: WATER + h - under, z: z + fz * ahead * size + fx * side })
     return { ...{ feet: on(-1.05, -0.3), hips: on(-0.42, -0.16), neck: on(-0.02, -0.03 + bob), head: on(0.14, 0.15 + bob) }, headR: SWIM_HEAD * size, bodyR: 0.2 * size, legR: 0.17 * size, yaw: g.yaw, u }
   }
-  // Whoever is done for in the pool floats.
-  if (g.diedAt !== null && g.swim && g.z > POOL.z0 && g.z < POOL.z1 && g.x > POOL.x0 && g.x < POOL.x1) y = (WATER - 0.2) * u
   const sin = Math.sin(lean)
   const cos = Math.cos(lean)
   const hipY = y + (0.92 - drop) * size

@@ -118,8 +118,8 @@ export function winWords(c: C, f: EndingFrame, b: number, card: Room, row: Room)
 const slam = (s: number): { k: number; a: number } => ({ k: s < 0 ? 0 : 1 + 1.1 * (1 - smooth(s / 0.16)) +
   0.07 * Math.exp(-6 * s) * Math.sin(20 * s), a: smooth(s / 0.08) })
 
-/** `taunts` false: the place has something of its own to say meanwhile. */
-export function lossWords(c: C, f: EndingFrame, b: number, taunts = true): void {
+/** `taunts`: none where the place has something of its own to say meanwhile. */
+export function lossWords(c: C, f: EndingFrame, b: number, taunts: readonly string[] = WORDS.taunts): void {
   const { h } = f
   const w = stageOf(f)
   // The picture closes in from its edges.
@@ -207,12 +207,12 @@ export function lossWords(c: C, f: EndingFrame, b: number, taunts = true): void 
   }
 
   // The taunts, one at a time, over the heads of the dancers.
-  if (taunts) LOSS.taunts.forEach((at, i) => {
+  taunts.forEach((t, i) => {
+    const at = LOSS.taunts[i]!
     const next = LOSS.taunts[i + 1] ?? LOSS.stamps[0]
     if (b < at || b >= next) return
     const s = b - at
     const r = band(f, h * 0.04, h * 0.27)
-    const t = WORDS.taunts[i]!
     const beat = 1 + 0.045 * Math.exp(-5 * (b % 1))
     placed(c, r.x + r.w / 2, r.y + r.h / 2, slam(s).k * beat, [-0.045, 0.035, -0.06][i]!, () => {
       const q = fitted(c, t, r.w * 0.94, r.h * 0.8, i === 2 ? 'expanded' : 'condensed')
