@@ -7,21 +7,19 @@ import { buildWorld } from './build'
 import { follow } from './pilot'
 
 const id = process.argv[2] ?? 'island'
-const run = (): { w: World; all: number; longest: number; slices: number } => {
+const run = (): { w: World; all: number; slices: { ms: number; at: string }[] } => {
   const work = buildWorld(MAPS[id])
-  let [all, longest, slices] = [0, 0, 0]
+  const slices: { ms: number; at: string }[] = []
   for (;;) {
     const from = performance.now()
     const s = work.next()
-    const took = performance.now() - from
-    all += took
-    longest = Math.max(longest, took)
-    slices++
-    if (s.done) return { w: s.value, all, longest, slices }
+    slices.push({ ms: performance.now() - from, at: s.done ? 'solid' : s.value })
+    if (s.done) return { w: s.value, all: slices.reduce((n, q) => n + q.ms, 0), slices: slices.sort((a, b) => b.ms - a.ms) }
   }
 }
 const [cold, warm] = [run(), run()]
-for (const [name, r] of Object.entries({ cold, warm })) console.log(`${name}: ${r.all.toFixed(0)} ms in ${r.slices} slices, the longest ${r.longest.toFixed(1)} ms`)
+for (const [name, r] of Object.entries({ cold, warm })) console.log(`${name}: ${r.all.toFixed(0)} ms in ${r.slices.length} slices, the longest: ` +
+  r.slices.slice(0, 6).map((q) => `${q.ms.toFixed(1)} ms up to ${q.at}`).join(', '))
 const { w } = warm
 const still = w.blocks.reduce((n, b) => n + b.data.length / FLOATS / 3, 0)
 console.log(`${w.blocks.length} blocks with ${still} triangles, ${w.copies.length} props in ${w.copies.reduce((n, c) => n + c.n, 0)} copies, ` +
