@@ -23,7 +23,7 @@ const high = around(HIGH)
 /** Hills one can roll up, where nothing else is: middle, how wide, how much higher. */
 const MOUNDS: readonly (readonly [x: number, z: number, wide: number, high: number])[] = [
   [70, 122, 22, 3.5], [-62, 124, 26, 2.5], [-64, -124, 24, 5], [66, -124, 26, 5], [122, 52, 18, 2.5], [-118, -62, 22, 5],
-  [164, 246, 44, 8], [-126, 226, 34, 3.5], [116, -232, 26, 5], [-116, -238, 24, 5], [236, -34, 34, 6], [-250, -18, 34, 5],
+  [164, 246, 42, 4], [-126, 226, 34, 3.5], [116, -232, 26, 5], [-116, -238, 24, 5], [236, -34, 34, 6], [-250, -18, 34, 5],
 ]
 
 /** The land without its shore, and without what a place makes of it. */
@@ -70,7 +70,11 @@ function grassAt(x: number, z: number): RGB {
 }
 
 function paint(x: number, z: number, y: number, steep: number): Paint {
-  if (steep > 0.9) return { floor: 'stone', tint: rock }
+  const { e, wall } = shore(x, z)
+  // A cliff is rock from the waves up to a green lip, along the shore as it is drawn: how steep the land's squares are makes teeth of it.
+  if (wall > 0.55 && e < 30) {
+    if (y > -1.5 && e < 5.7 + hills(x / 4, z / 4, 7) * 0.9 + hills(x / 1.7, z / 1.7, 9) * 0.35) return { floor: 'stone', tint: rock }
+  } else if (steep > 0.9) return { floor: 'stone', tint: rock }
   if (y < 0.75) return { floor: 'wet' }
   if (y < 1.7 + hills(x / 13, z / 13, 6) * 0.4 || byPond(x, z)) return { floor: 'sand', tint: sand }
   return { floor: 'grass', tint: grassAt(x, z) }

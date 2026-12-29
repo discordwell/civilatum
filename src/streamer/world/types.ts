@@ -358,6 +358,8 @@ export interface Land {
   place: Uint8Array
   /** Metres to the edge of the nearest road, below 0 on it, at most 24: taken between the points it gives a clean edge. By land/build.ts. */
   road?: Float32Array
+  /** Where a later road joins earlier ones: metres to the edge of those, below 0 on them, 24 where nothing joins. Between two floors of roads the edge runs where it is 0. By land/roads.ts. */
+  seam?: Float32Array
 }
 
 export interface World {
