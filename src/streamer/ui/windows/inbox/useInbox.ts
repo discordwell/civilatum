@@ -62,6 +62,10 @@ export interface Gone {
   how: 'archive' | 'answer'
 }
 
+/** The last letter has just been answered: one more Enter was meant for the mail, and started a playtest nobody wanted (a newcomer, 2026-12-29, twice). */
+let gaveBack = -Infinity
+export const mailJustDone = (): boolean => performance.now() - gaveBack < 1200
+
 /**
  * The next letter has only just come up: a press this soon was meant for the one before. Some letters take two Enters and some one, and a stranger's second
  * Enter accepted an invitation she had not read (2026-12-29).
@@ -101,6 +105,7 @@ export function useInbox() {
       show(after)
       // Nothing left to open: a game that lent its keys has them back.
       const back = beforeMail(s.desk)
+      if (!after) gaveBack = performance.now()
       if (!after && isGamePane(back)) act({ type: 'desk/focus', pane: back })
     },
     close: () => act({ type: 'desk/focus', pane: beforeMail(s.desk) }),

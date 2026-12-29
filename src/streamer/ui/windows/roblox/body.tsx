@@ -26,6 +26,7 @@ import { lastSaid, offerBugLine } from '../../say'
 import { act, getState, onEvents, useGame } from '../../store'
 import { camCover, clearFoot, faceCorner, faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
+import { mailJustDone } from '../inbox/useInbox'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
 import { Publish, onPublish } from './Publish'
@@ -277,7 +278,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
   usePaneKeys('roblox', (k) => {
     const does = autopilotKey(k, getState())
     if (does === 'how' && !k.repeat) setNudge((n) => n + 1)
-    if (does === 'play' && !k.repeat) act({ type: 'build/playtest' })
+    if (does === 'play' && !k.repeat && !mailJustDone()) act({ type: 'build/playtest' })
     return does !== null
   })
   const grown = grownOver(s, pane) && form !== 'whole'

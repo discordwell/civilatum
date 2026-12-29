@@ -36,6 +36,9 @@
 }
 .sm-guest b {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--t20);
   font-weight: 850;
 }

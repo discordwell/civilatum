@@ -10,10 +10,10 @@ import { inGrey } from './colour'
 import { behindCar, behindHim, breathing, over } from './first'
 import * as course from './course'
 import * as deleting from './deleting'
+import { goalOf, roundOf } from './goal'
 import { mapOf, ROUNDS } from './map'
 import { Over } from './Over'
 import { CAR, kindOf, paceOf, TITLE } from './plan'
-import type { Round } from './round'
 import type { Rules } from './rules'
 import * as saving from './saving'
 import { drawLeft, drawShy } from './shy'
@@ -34,16 +34,10 @@ function begin(s: State, level: number, kept?: Kept): Rules {
   if (kind !== 'delete') ROUNDS[kind].begin(r)
   return r
 }
-/** What this round is about; the first is told in deleting.ts and course.ts. */
-const roundOf = (r: Rules): Round | null => (r.kind === 'delete' ? null : ROUNDS[r.kind])
-
 const wakes = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 
 /** Ticks from the first picture to the eye behind the car: so long one watches the title change. */
 const STAYS = 130
-
-const goalOf = (r: Rules): { have: number; need: number; unit: string } =>
-  roundOf(r)?.goal?.(r) ?? { have: r.greens.filter((g) => g.faint).length, need: r.need, unit: r.need === 1 ? 'green thing' : 'green things' }
 
 export const mouseGame: Game<Rules> = {
   id: 'mouseGame', title: 'MOUSE GAME (1)', map: mapOf(0), maps: mapOf, ride: 'wheel', style: 'grey', linger: saving.LINGER,

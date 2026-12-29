@@ -121,6 +121,8 @@ export const agentsSystem: System = {
       t.interrupts = 0
       t.fade = 0
       t.lineLeft = 0
+      // Regression (a newcomer, 2026-12-29): a question left open at midnight took no answer the next day, by key or by click, until that day's clock had passed the second it came up at.
+      if (t.job?.pass.ask) t.job.pass.ask.since = 0
       if (t.prompt.at === 0 && t.prompt.kind !== 'steer') resuggest(s, t)
     }
     feedCode(s)
