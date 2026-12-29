@@ -71,6 +71,7 @@ export function roadOf(w: World, s: State, near: readonly Near[]): Road {
       return g && g.y > top ? g : { y: top, n: [0, 1, 0], floor: g?.floor ?? 'sand' }
     },
     touch: (at, r) => touching(w, near, at, r),
+    ray: w.solid.ray,
   }
 }
 

@@ -22,7 +22,7 @@ const build = (process.argv[2] ?? 'coneRally') as BuildId
 const [seeds = 40, perBug = 12, level = 0] = process.argv.slice(3).map(Number)
 const cfg = BUILDS[build]
 const began = performance.now()
-const g = await load(build)
+const g = await load(build, level)
 const builtIn = performance.now() - began
 
 function played(input: PlaytestInput): PlaytestReport {
