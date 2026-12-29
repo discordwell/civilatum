@@ -79,7 +79,7 @@ function paint(x: number, z: number, y: number, steep: number): Paint {
 
 const sun: V3 = [-0.5, 0.72, 0.48]
 export const island: MapDef = {
-  id: 'island', half: 384, sea: 0, land, paint, roads: ROADS, waters: WATERS, places: PLACES, build: grow,
+  id: 'island', half: 384, sea: 0, ends: true, land, paint, roads: ROADS, waters: WATERS, places: PLACES, build: grow,
   // Inside the ring road, and on it, the ground is the ring's, whatever the rectangles say.
   whose(x, z) {
     const r = Math.hypot(x, z)

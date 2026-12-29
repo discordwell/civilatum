@@ -114,6 +114,8 @@ export interface MapDef {
   paint(x: number, z: number, y: number, steep: number): Paint
   /** The height of the water all round, or null where there is none. */
   sea: number | null
+  /** The sea stops where the map does, and one sees it: straight as the edge of a table. Left out, it goes on to the horizon. */
+  ends?: boolean
   weather: Weather
   places: readonly Place[]
   /** Roads that belong to no place. Later ones join earlier ones, and those of the places come after these. */

@@ -11,12 +11,12 @@ import type { Bird } from './flock'
 const WHITE = hex(0xffffff), SHADE = hex(0xd6e6fb), LOW = hex(0xb9d2f2)
 interface Cloud { x: number; y: number; z: number; rx: number; rz: number; seed: number }
 export const CLOUDS: readonly Cloud[] = [
-  { x: 104, y: 60, z: -232, rx: 13, rz: 9, seed: 1 },
-  { x: 70, y: 68, z: -258, rx: 8, rz: 7, seed: 2 },
-  { x: 34, y: 78, z: -286, rx: 11, rz: 9, seed: 3 },
+  { x: 82, y: 60, z: -234, rx: 13, rz: 9, seed: 1 },
+  { x: 48, y: 68, z: -256, rx: 8, rz: 7, seed: 2 },
+  { x: 12, y: 78, z: -280, rx: 11, rz: 9, seed: 3 },
 ]
 /** The puffs from one to the next, each a little higher than the last. */
-const PUFFS: readonly V3[] = [[92.5, 62.4, -241], [87, 64.6, -245.5], [80.5, 66.6, -250.5], [59, 71, -265.5], [52, 73.6, -271], [45.5, 76.2, -276.5]]
+const PUFFS: readonly V3[] = [[70.5, 62.4, -241], [65, 64.6, -245], [58.5, 66.6, -249.5], [37, 71, -263], [30, 73.6, -267.5], [23.5, 76.2, -272.5]]
 const PUFF = 2.6
 
 /** The top of a cloud over its own middle. */
@@ -49,7 +49,7 @@ function cloud(s: Sink, c: Cloud, draw: boolean): void {
 }
 
 const ID = 'coast.sky'
-const SWITCH = { x: 28.5, z: -289.5, yaw: -0.5 }
+const SWITCH = { x: 5.5, z: -283.5, yaw: -0.52 }
 const DARK = 60
 interface Sky { tick: number; /** Ticks since each puff threw him, and how long he has stood on it. */ hit: number[]; stood: number[]; /** Since when it is off, 0 for on. */ off: number; on: number; last: number }
 
@@ -81,7 +81,7 @@ export function clouds(site: Site): (s: State, out: Bird[]) => void {
   }, { solid: true, floor: 'plate', seen: 400 })
 
   const actor: Actor<Sky> = {
-    id: ID, at: [70, 68, -258], wakes: 1200, seen: 900,
+    id: ID, at: [48, 68, -256], wakes: 1200, seen: 900,
     begin: () => ({ tick: 0, hit: PUFFS.map(() => -999), stood: PUFFS.map(() => 0), off: 0, on: 0, last: -999 }),
     step(me, s) {
       me.tick = s.tick

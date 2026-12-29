@@ -42,8 +42,8 @@ function boat(s: Sink, name: string, c: V3): void {
     if (side > 0) s.quad(e, d, b, a, [0, 0.2, -side], IN, STUFF.wood)
     else s.quad(a, b, d, e, [0, 0.2, -side], IN, STUFF.wood)
   }
-  s.quad([-2.8, -0.35, -0.35], [-2.8, -0.35, 0.35], [-2.8, 0.62, 0.78], [-2.8, 0.62, -0.78], [-1, 0, 0], c, STUFF.gloss)
-  s.quad([-2.72, 0.62, -0.74], [-2.72, 0.62, 0.74], [-2.72, 0.1, 0.7], [-2.72, 0.1, -0.7], [1, 0, 0], IN, STUFF.wood)
+  // Low at the stern, so that one gets in.
+  s.quad([-2.8, -0.35, -0.35], [-2.8, -0.35, 0.35], [-2.8, 0.42, 0.78], [-2.8, 0.42, -0.78], [-1, 0, 0], c, STUFF.gloss)
   // Gunwale, boards to stand on, a bench and two oars that nobody can hold.
   for (const side of sides) tube(s, ribs.map(([x, w, h]) => ({ o: [x, h + 0.02, side * w] as V3, x: [0, 1, 0] as V3, z: [0, 0, 1] as V3, rx: 0.07, rz: 0.07 })), { c: WOOD, segs: 5 })
   for (let k = 0; k < 7; k++) box(s, { ...f, o: [-2.2 + k * 0.66, FLOOR - 0.05, 0] }, [0.29, 0.05, 0.94 - Math.max(0, k - 4) * 0.2], k % 2 ? WOOD : hex(0xd9b08b), STUFF.wood)
@@ -66,7 +66,7 @@ function frameOf(me: Boats, i: number, land: number): Frame {
   const x = FIRST.x + NEXT.x * i, z = FIRST.z + NEXT.z * i
   // The first one lies half on the sand and hardly moves.
   const free = i === 0 ? 0.25 : 1
-  const y = Math.max(land + 0.3, rise(me.tick, i) * T.high * free - T.sinks * me.on[i]!)
+  const y = Math.max(land + 0.12, rise(me.tick, i) * T.high * free - T.sinks * me.on[i]!)
   const roll = (Math.sin(((me.tick / 60 - i * T.late) / T.every) * Math.PI * 2 + 1.1) * T.tips * free + me.side[i]! * T.leans * me.on[i]!) * -1
   return turned([x, y, z], YAW, roll, Math.sin(((me.tick / 60 - i * T.late) / T.every) * Math.PI * 2 + 0.7) * 0.05 * free)
 }
@@ -115,6 +115,10 @@ export function boats(site: Site): (s: State, out: Bird[]) => void {
       return [{ prop: RAFTS, at: Float32Array.from([...o, ...x, ...y, ...z]), n: 1 }]
     },
   })
+  // A plank from the sand into the first one.
+  const [px, pz] = [FIRST.x - Math.cos(YAW) * 4.3, FIRST.z + Math.sin(YAW) * 4.3]
+  const low = site.land(px, pz)
+  site.draw((s) => block(s, turned([px, low + 0.2, pz], YAW, 0, 0.13), [1.65, 0.05, 0.85], hex(0xd9b08b), 0.02, STUFF.wood), { solid: true, floor: 'wood', seen: 260 })
   find(site, 'fish', RAFT.x, RAFT.z, { on: 'coast.raft', at: [0.9, 0.2, 0] })
   return (s, out) => {
     const me = s.cast[ID] as Boats | undefined
