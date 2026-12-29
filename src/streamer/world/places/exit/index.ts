@@ -1,20 +1,22 @@
-import { mix, rise } from '../../land/noise'
-import { beyond, patch } from '../../land/patch'
-import type { Place, Road } from '../../types'
+import type { Place } from '../../types'
+import { desert } from './desert'
+import { by, land, paint, roads, YAW } from './ground'
+import { home } from './home'
 
-const roads: readonly Road[] = [
-  { id: 'exit.main', wide: 10, bridge: false, points: [[-142, -112], [-165, 12, -130.3], [-200, 12, -158], [-247, 12, -195]] },
-  { id: 'exit.side', wide: 7, points: [[-165, -130], [-178, -123], [-197, -115], [-218, -118], [-228, -137], [-225, -160], [-223, -176]] },
-]
-
-/** last exit DO NOT DELETE: flat desert high over the sea, and a road that ends in the air. */
+/** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
 export const exit: Place = {
-  id: 'exit', file: 'last exit DO NOT DELETE', x: -196, z: -150, rx: 94, rz: 78, roads,
-  land: (x, z, y) => mix(y, 12, beyond(x, z) * rise(0, 6, y)),
-  paint: (x, z, y, steep) => (patch(exit, x, z, 0, 5) < 0 || y < 0.75 ? null
-    : steep > 0.7 ? { floor: 'stone', tint: [0.9, 0.46, 0.35] } : { floor: 'sand', tint: [1, 0.68, 0.43] }),
-  build(site) {
-    site.spot('view', -168, -149, 2.47)
-    site.spot('end', -238, -188, 2.47)
+  id: 'exit', file: 'last exit DO NOT DELETE', x: -196, z: -150, rx: 94, rz: 78, roads, land, paint,
+  light: {
+    top: [0.34, 0.24, 0.54], low: [1, 0.54, 0.29], glow: [1.12, 0.94, 0.78], shade: [0.6, 0.44, 0.76], haze: [90, 300], clouds: 0.5,
+  },
+  *build(site) {
+    yield* desert(site)
+    yield* home(site)
+    site.spot('exit', ...by(-2, 1.5), YAW)
+    site.spot('gate', ...by(0, 0), YAW)
+    site.spot('view', -168, -149, YAW, 19)
+    site.spot('end', ...by(118, 0.5), YAW)
+    site.spot('machine', -166, -119, 0)
+    site.spot('land', -213, -153, 0)
   },
 }
