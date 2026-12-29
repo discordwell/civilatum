@@ -62,6 +62,8 @@ function Idle({ s, cover, spot }: { s: GameState; cover: Cover | null; spot: Ret
  */
 export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focused && !s.clock.paused
 
+/** In his first so many games Escape stands there by itself: a stranger who was stuck never saw it (2026-12-29). */
+const NEW = 2
 /** A report with nothing broken to report says so this long, in seconds. */
 const NOTHING_SEC = 1.8
 
@@ -186,8 +188,8 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
           ) : (
             !focused && !p.tight && <span className="rb-hint">Click to play</span>
           )}
-          {/* There with the pointer, or while Alt is held; and by itself when something waits for it. */}
-          <button className={waits ? 'waits' : done ? '' : 'stop'} onClick={() => view.current?.quit()}>
+          {/* There with the pointer, or while Alt is held; and by itself in his first games, and when something waits for it. */}
+          <button className={waits ? 'waits' : done || s.build.played.length <= NEW ? '' : 'stop'} onClick={() => view.current?.quit()}>
             <kbd className="sm-cap">{done && !waits ? '↵' : 'Esc'}</kbd>
             {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : done ? 'Done' : 'Stop'}
           </button>
