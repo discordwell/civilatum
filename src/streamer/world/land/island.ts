@@ -10,7 +10,7 @@ const deg = (a: number): number => (a * Math.PI) / 180
 
 /** The shore: how far out it is, at so many degrees from the east, going round by the south. `wall` 1 is a cliff, 0 a beach. */
 const SHORE: readonly (readonly [at: number, out: number, wall: number])[] = [
-  [0, 268, 0.1], [14, 306, 0.2], [30, 332, 0.35], [46, 318, 0.8], [60, 276, 0.9], [74, 306, 0.4], [90, 326, 0.15], [106, 312, 0.05],
+  [0, 268, 0.1], [14, 306, 0.2], [30, 332, 0.35], [46, 318, 0.8], [60, 276, 0.9], [74, 300, 0.4], [90, 290, 0.05], [106, 298, 0.05],
   [120, 268, 0], [135, 300, 0.05], [152, 336, 0.2], [167, 322, 0.1], [174, 296, 0], [184, 316, 0.5], [200, 330, 0.9], [218, 334, 1],
   [234, 316, 1], [247, 276, 0.6], [258, 304, 0], [270, 318, 0], [283, 310, 0], [296, 272, 0.2], [308, 306, 0.7], [322, 332, 0.8],
   [338, 316, 0.6], [350, 278, 0.2],
@@ -91,7 +91,7 @@ const spoke = (id: string, a: number, x: number, z: number, bend: number): Road 
   const [cx, cz] = [Math.cos(deg(a)), Math.sin(deg(a))]
   return { id, wide: 6, steep: 11, points: [[cx * 92, cz * 92], [cx * 128 - cz * bend, cz * 128 + cx * bend], [...ringAt(a)] as [number, number], [x, z]] }
 }
-const roads: readonly Road[] = [ring, foot, spoke('to-plate', 90, 0, 212, 9), spoke('to-trail', 153, -190, 98, -12), spoke('to-exit', 218, -176, -138, 10),
+const roads: readonly Road[] = [ring, foot, spoke('to-plate', 90, 0, 190, 9), spoke('to-trail', 153, -190, 98, -12), spoke('to-exit', 218, -176, -138, 10),
   spoke('to-coast', 270, 0, -232, -10), spoke('to-flips', 322, 176, -138, 12), spoke('to-rally', 27, 192, 98, -9)]
 
 const river: Water = {
@@ -109,5 +109,5 @@ const sun: V3 = [-0.5, 0.72, 0.48]
 export const island: MapDef = {
   id: 'island', half: 384, sea: 0, land, paint, roads, waters: [river], places: PLACES,
   weather: { top: [0.24, 0.68, 0.96], low: [0.86, 0.95, 0.98], sun, glow: [1.08, 1.02, 0.92], shade: [0.6, 0.62, 0.86], haze: [90, 560], clouds: 0.4, rain: 0 },
-  start: { at: [0, 0, 214], yaw: Math.PI / 2 },
+  start: { at: [0, 0, 268], yaw: Math.PI / 2 },
 }
