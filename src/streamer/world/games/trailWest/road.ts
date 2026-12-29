@@ -78,8 +78,8 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
   if (loaded(r, s)) out = { ...out, drive: Math.abs(c.v) > 0.4 ? -0.5 : 0 }
   // On the plate they stop by themselves, the first of them before the sign.
   if (r.now === 'west') {
-    const left = c.at[0] - (SIGN.x + 9 + TEAM.first + TEAM.next * Math.ceil((r.team.length - 1) / 2))
-    out = { drive: c.v > Math.max(0, left * 0.8) ? (c.v > 0.4 ? -1 : 0) : left > 1 ? 0.5 : 0, lean: clamp(Math.sin(c.yaw) * 2 + (c.at[2] - PLATE.z) * 0.05, -0.6, 0.6) }
+    const left = c.at[0] - (SIGN.x + 7 + TEAM.first + TEAM.next * Math.ceil((r.team.length - 1) / 2))
+    out = { drive: c.v > Math.max(0, left * 0.8) ? (c.v > 0.4 ? -1 : 0) : left > 1 ? 0.5 : 0, lean: clamp(-Math.sin(c.yaw) * 2 + (c.at[2] - PLATE.z) * 0.05, -0.6, 0.6) }
   }
   return out
 }
