@@ -2,8 +2,8 @@
 // First Streamr.tv, where everybody plays his game, until a key; then the picture he posts: the finished game, running, with his
 // name and his face on it, and the receipt of the run. A reload comes back to the page, for as long as he starts no new run.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BUILDS, PIVOT, TIERS, isClimb, startPlaytest, stepAlone } from '../../builds'
-import type { Cover, PlayState } from '../../builds'
+import { BUILDS, PIVOT, TIERS } from '../../builds'
+import type { Cover } from '../../builds'
 import { BuildView } from '../../builds/BuildView'
 import { Logo } from '../../builds/titles/Logo'
 import { ENDINGS } from '../../content/screens'
@@ -11,7 +11,7 @@ import type { EndingText, EndingWhen } from '../../content/screens'
 import { logInForNewRun, useChannel } from '../../identity/record'
 import { AllPlaying, EndingCard } from '../../launch'
 import type { RunReceipt } from '../../launch'
-import { titled } from '../../roll/title'
+import { carried } from '../../sim/systems/build'
 import { clockLabel, paceOf, scoreValue } from '../../sim/systems/clock'
 import { isBroke } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
@@ -109,13 +109,6 @@ function Playing({ s, onNext }: { s: GameState; onNext: () => void }) {
 const OPENS_AT = 30
 const FINISHED = TIERS.length - 1
 
-/** So far up, and at least past the game's own title: the card has one. */
-function climbed(seed: number, sec: number): PlayState {
-  const s = startPlaytest({ tier: TIERS[FINISHED]!.tier, seed, bugs: [] })
-  for (let i = 0; i < sec * 60 || (isClimb(s) && titled(s.roll)); i++) stepAlone(s, true)
-  return s
-}
-
 /** Your face on the card (.ln-author), for the game's words to keep off it. */
 function useFace() {
   const picture = useRef<HTMLDivElement>(null)
@@ -136,17 +129,22 @@ function useFace() {
   return { picture, face }
 }
 
-/** The finished game on autopilot, from the middle of a climb, and its title. Drawn small and shown large: it is the only thing that costs here. */
-function Finished({ seed }: { seed: number }) {
+/**
+ * The finished game on autopilot, from the middle of a climb and with the hats he found, and its title: past the game's own, for the
+ * card has one. Drawn small and shown large: it is the only thing that costs here.
+ */
+function Finished({ s, seed }: { s: GameState; seed: number }) {
   const id = useId()
   const { picture, face } = useFace()
   const [run, setRun] = useState(0)
-  const input = useMemo(() => ({ tier: TIERS[FINISHED]!.tier, seed: seed + run * 7919, bugs: [] }), [seed, run])
-  const from = useMemo(() => ({ drive: climbed(input.seed, run === 0 ? OPENS_AT : 0), sent: 0 }), [input, run])
+  const input = useMemo(() => {
+    const { tier } = TIERS[FINISHED]!
+    return { tier, seed: seed + run * 7919, bugs: [], ...carried(s, tier), at: null }
+  }, [s, seed, run])
   return (
     <>
       <div className="sm-finished" ref={picture}>
-        <BuildView key={run} input={input} from={from} bot demo keys={false} cover={face} onReport={() => setRun((r) => r + 1)} />
+        <BuildView key={run} input={input} underWay={run === 0 ? OPENS_AT : 0} bot demo keys={false} cover={face} onReport={() => setRun((r) => r + 1)} />
       </div>
       <svg className="sm-finished-title" viewBox="-30 -30 660 480" role="img" aria-label={BUILDS.bigCheese.title}>
         <Logo id={id} at={9} beta={false} narrow={false} />
@@ -167,7 +165,7 @@ function Card({ s }: { s: GameState }) {
   const receipt = runReceipt(s)
   return (
     <EndingCard
-      game={<Finished seed={1 + (Math.abs(s.seed) % 1000)} />}
+      game={<Finished s={s} seed={1 + (Math.abs(s.seed) % 1000)} />}
       name={name}
       ending={pickEnding(s, receipt)}
       receipt={receipt}

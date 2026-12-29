@@ -1,0 +1,246 @@
+// ?game=streamer&only=world: the open world alone, and the tools to look at it while one builds.
+//   &map=island  &ride=wheel|wagon|card|racer|stunt|family  &at=<spot>  &look=<spot|above|map>  &style=trash|1985|...  &finish=trail:0.3,rally:0  &bugs=...  &seed=7
+//   &play=bigCheese a game with its rules (games/index.ts), &level=2
+//   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
+// F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again.
+// From a script, much faster than real time: world.run(ticks, 'wd'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { buildWorld } from './land/build'
+import { flying, mapEye, spotEye, type Fly } from './land/eyes'
+import { create, eyeOf, step } from './ride'
+import { GAMES } from './games'
+import { MAPS } from './maps'
+import type { Eye, Game, Input, Look, MapDef, Shot, Spot, State, Style, World } from './types'
+import { WorldView, type Lever } from './view'
+
+const query = new URLSearchParams(location.search)
+const STYLES: Style[] = ['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey']
+const TICK = 1000 / 60
+const RIDES = ['wheel', 'wagon', 'card', 'racer', 'stunt', 'family'] as const
+const ride = RIDES.find((r) => r === query.get('ride')) ?? 'wheel'
+const num = (key: string): number | undefined => (query.get(key) ? Number(query.get(key)) : undefined)
+const pairs = (text: string | null): Record<string, number> =>
+  Object.fromEntries((text ?? '').split(',').filter(Boolean).map((p) => [p.split(':')[0], Number(p.split(':')[1] ?? 1)]))
+
+/** 'wd' or 'w space': the keys as an input. */
+function typed(keys: string | Input = ''): Input {
+  if (typeof keys !== 'string') return keys
+  const k = keys.toLowerCase().replace('space', '_')
+  const has = (c: string) => Number(k.includes(c))
+  return { drive: has('w') - has('s'), lean: has('d') - has('a'), jump: !!has('_'), squeak: !!has('e') }
+}
+
+/** Builds a map a slice a frame, and says how long it took and how long its longest slice was. */
+function useWorld(map: MapDef): { world: World | null; built: { all: number; longest: number; slices: number } } {
+  const [world, setWorld] = useState<World | null>(null)
+  const built = useRef({ all: 0, longest: 0, slices: 0 })
+  useEffect(() => {
+    let gone = false
+    const work = buildWorld(map)
+    built.current = { all: 0, longest: 0, slices: 0 }
+    setWorld(null)
+    const go = () => {
+      if (gone) return
+      const from = performance.now()
+      const slice = work.next()
+      const took = performance.now() - from
+      const b = built.current
+      Object.assign(b, { all: b.all + took, longest: Math.max(b.longest, took), slices: b.slices + 1 })
+      if (slice.done) setWorld(slice.value)
+      else setTimeout(go)
+    }
+    go()
+    return () => { gone = true }
+  }, [map])
+  return { world, built: built.current }
+}
+
+type Seen = 'behind' | 'fly' | 'map' | Eye
+
+const asked: (() => Promise<Game>) | undefined = GAMES[query.get('play') ?? '']
+const level = num('level') ?? 0
+
+export default function WorldPart() {
+  const [game, setGame] = useState<Game | null>(null)
+  useEffect(() => { void asked?.().then((g) => setGame(g)) }, [])
+  return <main className="world-page">{asked && !game ? <p>The game is being fetched</p> : <Island game={game} />}</main>
+}
+
+function Island({ game }: { game: Game | null }) {
+  const [id, setId] = useState(() => (MAPS[query.get('map') ?? ''] ? query.get('map')! : 'island'))
+  const { world, built } = useWorld(game ? game.maps?.(level) ?? game.map : MAPS[id])
+  return world ? <Stage key={id} world={world} built={built} game={game} setMap={setId} /> : <p>The world is being built</p>
+}
+
+function Stage({ world, built, game, setMap }: { world: World; built: object; game: Game | null; setMap(id: string): void }) {
+  const spotOf = (name: string | null): Spot => (name && world.spots[name]) || world.spots.start
+  const bugs = (query.get('bugs') ?? '').split(',').filter(Boolean)
+  const run = useRef<State>(null as unknown as State)
+  const fresh = (at: Spot, from?: State): State => {
+    const s = create(world, { ride: game && !query.get('ride') ? game.ride : ride, seed: from?.seed ?? num('seed') ?? 1, bugs: from?.bugs ?? bugs, at, found: (query.get('hats') ?? '').split(',').filter(Boolean) })
+    if (game) s.game = game.begin(s, world, level)
+    return s
+  }
+  if (!run.current) run.current = fresh(spotOf(query.get('at')))
+  /** One tick: the engine, and the game's own rules round it. */
+  const go = (keys: Input): void => {
+    const s = run.current
+    const input = game?.input?.(s.game, s, world, keys) ?? keys
+    if (!game?.holds?.(s.game, s)) step(world, s, input)
+    game?.step(s.game, s, world, input)
+  }
+  const seen = useRef<Seen>('behind')
+  const fly = useRef<Fly>({ at: [0, 40, 300], yaw: Math.PI / 2, pitch: -0.2 })
+  const held = useRef(new Set<string>())
+  const time = useRef(0)
+  const lever = useRef<Lever | null>(null)
+  const [still, setStill] = useState(query.get('still') === '1')
+  const [open, setOpen] = useState(false)
+  const [named, setNamed] = useState(false)
+  const [look, setLook] = useState<Look>({ style: (STYLES.find((s) => s === query.get('style'))) ?? 'trash', finish: pairs(query.get('finish')) })
+  const bare = query.get('bare') === '1'
+  const [w, h] = [num('w'), num('h')]
+  const face = w && h && !bare ? { x: w * 0.7875, y: h * 0.533, w: w * 0.2125, h: h * 0.467 } : null
+
+  const watch = useCallback((to: Seen | string | null) => {
+    if (to === 'map' || to === 'above') setNamed(true)
+    else setNamed(false)
+    if (typeof to === 'string' && to !== 'behind' && to !== 'fly' && to !== 'map') {
+      const name = to
+      seen.current = name === 'above' ? 'map' : world.spots[name] ? spotEye(world, world.spots[name]) : 'behind'
+    } else seen.current = (to as Seen) ?? 'behind'
+  }, [world])
+
+  const goto = useCallback((name: string | Spot) => {
+    const at = typeof name === 'string' ? spotOf(name) : name
+    run.current = fresh(at, run.current)
+    seen.current = 'behind'
+    setNamed(false)
+  }, [world])
+
+  useEffect(() => {
+    if (query.get('look')) watch(query.get('look'))
+    const draw = () => lever.current?.draw()
+    const door = {
+      run(ticks: number, keys?: string | Input) {
+        setStill(true)
+        if (seen.current === 'map') watch('behind')
+        for (let i = 0; i < ticks; i++) go(keys === 'bot' && game ? game.bot(run.current.game, run.current, world) : typed(keys))
+        draw()
+        return run.current.ride.at.map((v) => Math.round(v * 10) / 10)
+      },
+      look(to: Seen | string | null) {
+        setStill(true)
+        watch(to)
+        draw()
+      },
+      goto(to: string | Spot) {
+        setStill(true)
+        goto(to)
+        draw()
+      },
+      map() { door.look('map') },
+      play() { setStill(false) },
+      state: () => run.current,
+      cost: () => ({ ...lever.current?.cost(), built }),
+      world,
+    }
+    Object.assign(window, { world: door })
+    if (still) draw()
+    return () => { Reflect.deleteProperty(window, 'world') }
+  }, [world])
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey) return
+      if (/^(Key|Arrow|Space)/.test(e.code)) e.preventDefault()
+      held.current.add(e.code)
+      if (e.repeat) return
+      game?.key?.(run.current.game, e.key, run.current, world)
+      if (e.code === 'KeyR') goto(query.get('at') ?? 'start')
+      if (e.code === 'KeyM') watch(seen.current === 'map' ? 'behind' : 'map')
+      if (e.code === 'KeyF') {
+        if (seen.current !== 'fly') {
+          const from = eyeOf(world, run.current)
+          fly.current = { at: from.at, yaw: run.current.ride.yaw, pitch: -0.15 }
+        }
+        watch(seen.current === 'fly' ? 'behind' : 'fly')
+      }
+    }
+    const up = (e: KeyboardEvent) => { held.current.delete(e.code) }
+    const clear = () => held.current.clear()
+    const move = (e: PointerEvent) => {
+      if (seen.current !== 'fly' || !e.buttons) return
+      fly.current.yaw -= e.movementX * 0.004
+      fly.current.pitch = Math.max(-1.5, Math.min(1.5, fly.current.pitch - e.movementY * 0.004))
+    }
+    const all = { keydown: down, keyup: up, blur: clear, pointermove: move }
+    for (const [k, f] of Object.entries(all)) window.addEventListener(k, f as EventListener)
+    return () => { for (const [k, f] of Object.entries(all)) window.removeEventListener(k, f as EventListener) }
+  }, [world, goto, watch])
+
+  const frame = (now: number): State => {
+    const k = held.current
+    const on = (a: string, b: string) => Number(k.has(`Key${a}`) || k.has(`Arrow${b}`))
+    if (seen.current === 'fly') flying(fly.current, k)
+    const keys: Input = seen.current === 'fly' ? {} : { drive: on('W', 'Up') - on('S', 'Down'), lean: on('D', 'Right') - on('A', 'Left'), jump: k.has('Space'),
+      squeak: k.has('KeyE') }
+    if (still) return run.current
+    if (!time.current || time.current < now - 200) time.current = now - TICK / 4
+    while (time.current + TICK <= now) {
+      time.current += TICK
+      go(keys)
+    }
+    return run.current
+  }
+  const own = (wd: World, s: State, wide: number): Eye => {
+    const from = eyeOf(wd, s, wide)
+    return game?.eye?.(s.game, s, wd, from) ?? from
+  }
+  const eye = (wd: World, s: State, wide: number): Eye =>
+    seen.current === 'behind' ? own(wd, s, wide) : seen.current === 'map' ? mapEye(wd, wide)
+      : seen.current === 'fly' ? { at: fly.current.at, aim: ahead(fly.current), up: [0, 1, 0], wide: 0.95 } : seen.current
+
+  return <>
+    <div className="world-stage" style={{ width: w, height: h }}>
+      <WorldView world={world} frame={frame} eye={eye} look={{ ...look, ...game?.look?.(run.current.game, run.current, world), face }} still={still} lever={lever}
+        more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}>
+        {(s, shot) => <>
+          {game?.Over && seen.current === 'behind' && <game.Over r={s.game} s={s} w={world} shot={shot} press={(k) => game.key?.(s.game, k, s, world)} />}
+          {named && <Names world={world} shot={shot} />}
+        </>}
+      </WorldView>
+      {face && <div className="world-face" />}
+    </div>
+    {!bare && <aside>
+      <button aria-expanded={open} onClick={(e) => { setOpen(!open); e.currentTarget.blur() }}>World</button>
+      {open && <div className="world-panel">
+        <h2>Map</h2>
+        <div className="world-row">{Object.keys(MAPS).map((m) => <button key={m} aria-pressed={m === world.map.id} onClick={() => setMap(m)}>{m}</button>)}</div>
+        <h2>Go to</h2>
+        <div className="world-row">{Object.keys(world.spots).map((s) => <button key={s} onClick={(e) => { goto(s); e.currentTarget.blur() }}>{s}</button>)}</div>
+        <h2>Look</h2>
+        <div className="world-row">{(['behind', 'fly', 'map'] as const).map((s) => <button key={s} onClick={(e) => { watch(s); e.currentTarget.blur() }}>{s}</button>)}</div>
+        <h2>Style</h2>
+        <div className="world-row">{STYLES.map((s) => <button key={s} aria-pressed={look.style === s} onClick={() => setLook({ ...look, style: s })}>{s}</button>)}</div>
+        <h2>How finished</h2>
+        {world.map.places.map((p) => <label key={p.id}>{p.id}
+          <input type="range" min={0} max={1} step={0.05} value={look.finish?.[p.id] ?? 1}
+            onChange={(e) => setLook({ ...look, finish: { ...look.finish, [p.id]: Number(e.target.value) } })} />
+          <output>{(look.finish?.[p.id] ?? 1).toFixed(2)}</output></label>)}
+      </div>}
+    </aside>}
+  </>
+}
+
+const ahead = ({ at, yaw, pitch }: Fly): Eye['aim'] =>
+  [at[0] + Math.cos(yaw) * Math.cos(pitch) * 30, at[1] + Math.sin(pitch) * 30, at[2] - Math.sin(yaw) * Math.cos(pitch) * 30]
+
+/** On the map: every place and every spot by its name. */
+function Names({ world, shot }: { world: World; shot: Shot }) {
+  return <>{Object.entries(world.spots).map(([name, { at }]) => {
+    const p = shot.see(at)
+    return p && <span key={name} className="world-name" data-kind={name.includes('.') ? 'spot' : 'place'}
+      style={{ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)` }}>{name.includes('.') ? name.split('.')[1] : name}</span>
+  })}</>
+}

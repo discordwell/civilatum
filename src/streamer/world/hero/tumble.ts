@@ -29,5 +29,8 @@ export function route(name: string, t: number): Fall {
   const spin = 1.25 + 7.7 * (1 - (1 - Math.min(1, tick / 87)) ** 2) - hop * 0.89
   const hub = go * (1.15 - raise * 0.26) - 0.89 * hop
   const thing = body([hub, Math.cos(tilt) + 0.48 * Math.sin(tilt), 0], tilt, -spin)
-  return { tick, kind: 'tip', him, thing, up, on }
+  return {
+    tick, kind: 'tip', him, thing, up, on, still: 33, heave: 89, wet: false, from: { at: [0, 0, 0], yaw: 0 },
+    alone: { yaw: 0, lean: 0, turn: 0, v: 0, coin: 33 },
+  }
 }

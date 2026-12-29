@@ -1,0 +1,190 @@
+import type { Floor } from '../types'
+
+// Every number that decides how the cheese feels. Metres (the radius of the cheese), seconds, radians; `ride.check.ts`
+// prints what comes out of them against the table of WORLD.md.
+
+export const DT = 1 / 60
+export const G = 14.5
+
+/** What the sliders of the park move, each 1 as it is meant. They live in the state, so that a run stays the same. */
+export interface Feel {
+  /** How fast he trots. */
+  speed: number
+  /** How long everything takes: getting going, stopping, leaning over. */
+  weight: number
+  /** How easily it goes over, and how restless it is. */
+  wobble: number
+  /** How sharply it turns for its lean. */
+  turn: number
+  jump: number
+  /** How far back the camera is. */
+  camera: number
+}
+export const FEEL: Feel = { speed: 1, weight: 1, wobble: 1, turn: 1, jump: 1, camera: 1 }
+
+export const WHEEL = {
+  /** Half its width; what stands nearer than this beside it is touched. */
+  half: 0.42,
+  /** The highest kerb it rolls up, and how fast it is lifted when one comes from the side. */
+  climb: 0.38,
+  lift: 3,
+  /** It is let down this much in a tick before it counts as in the air. */
+  stick: 0.02,
+}
+
+export const DRIVE = {
+  /** On the flat: the push of the first step, the speed at which he pushes no more, and his fastest backwards. */
+  push: 7.2,
+  top: 8.4,
+  back: 3,
+  /** Rolling back down something steep. */
+  backMost: 11,
+  brake: 4.6,
+  /** Hands off: he trots to a stop, and stands still on anything flatter than `holds`. */
+  coast: 2,
+  holds: 0.3,
+  /** How much of its weight pulls it down a slope, and up one holds it back. */
+  down: 0.8,
+  up: 0.56,
+  /** The steeper it is, the more: from 28 degrees on up to all of it. */
+  steep: 1.05,
+  /** Faster than he can trot, the air slows it by this much a second. */
+  drag: 0.58,
+  max: 18,
+  crouched: 0.8,
+  /** In the air he can push only up to this speed, so that nobody is stuck in front of something. */
+  air: 2.6,
+}
+
+/** Four numbers at 0, 4, 8 and 14 m/s, and straight lines between. */
+export type ByV = readonly [number, number, number, number]
+
+export const LEAN = {
+  /** The lean at which it starts to go over by itself. */
+  edge: [0.46, 0.62, 0.72, 0.8] as ByV,
+  /** How strongly he rights it below that. */
+  right: [13, 13, 15, 21] as ByV,
+  /** A key's pull, as a part of the most he can right: above 1 a held key goes over in the end, below it never does. */
+  pull: [0.8, 1.2, 1.2, 1.06] as ByV,
+  damp: 6,
+  /** Past the edge: how fast it goes, and how much more the other key does there. */
+  tip: 5.2,
+  slow: 0.22,
+  fast: 0.75,
+  rescue: 2.6,
+  /** Letting go saves him up to so many times the edge. */
+  alone: 1.35,
+  /** On its side; and the part of the edge from which on he is in trouble, and to which he has to come back. */
+  down: 1.22,
+  trouble: 0.9,
+  saved: 0.55,
+  /** His weight takes so long to get across. */
+  shift: 0.09,
+  /** A slope across, for each metre it rises in one. */
+  cross: 7.5,
+  /** Standing it wobbles, for the eye; it never goes over from it. */
+  unrest: [1.6, 0.5, 0.17, 0.07] as ByV,
+}
+
+export const TURN = {
+  /** Its lean turns it this much more than the books say, and standing about as if it went this fast. */
+  gain: 1,
+  slow: 2.9,
+  /** Keys turn the nose a little at once, before the lean is there. */
+  nose: 0.42,
+  /** On the spot, radians a second. */
+  most: 1.9,
+  air: 0.7,
+  /** With no key held, on a narrow way, he finds its middle. */
+  middle: 1.6,
+}
+
+export const JUMP = {
+  /** Seconds to crouch all the way; and how high tapped, held, and what the thunk makes of it, in metres. */
+  charge: 0.5,
+  tap: 0.5,
+  held: 1.6,
+  thunk: 2.7 / 1.6,
+  /** Seconds round the thunk that count: Space let go too early waits for it. */
+  early: 0.17,
+  late: 0.15,
+  /** So long after an edge a jump still counts. */
+  grace: 0.16,
+}
+
+/** Letting go of Space where a slope begins to rise pushes him on instead of up: m/s, and how hollow the ground has to be. */
+export const PUMP = { by: 1.9, hollow: 0.2 }
+
+export const LAND = {
+  /** Just short of a deck its edge still catches him, so far below it. */
+  lip: 0.6,
+  /** What it does to the lean it lands with, and what a landing at 10 m/s adds to it. */
+  calm: 0.75,
+  jolt: 1.6,
+  /** Nobody goes over so soon after a landing or a bump. */
+  help: 20,
+  /** Harder than this and they part. */
+  hard: 16,
+  /** With this much air under him he sees it coming and lets go, in metres. */
+  deep: 9,
+}
+
+export const WALL = {
+  /** Head on, harder than this he flies off it. */
+  bonk: 6.4,
+  back: 0.32,
+  /** Radians a second it is turned along a wall. */
+  along: 7,
+}
+
+export const SEA = {
+  /** How deep it swims, in radii: the cheese a log; and with the ring round it. */
+  draft: 1.05,
+  ring: 0.72,
+  /** His fastest, on the log and in the ring. */
+  log: 3,
+  boat: 5,
+  /** Seconds under water before the ring blows itself up, and how long that takes. */
+  under: 0.6,
+  blow: 0.45,
+  /** In less water than this the ring flies off. */
+  off: 0.55,
+  /** Hands off, in the ring: the way home, in m/s. */
+  home: 1.5,
+  /** At a cliff he pushes so long, and flies so far above it. */
+  push: 0.7,
+  over: 2,
+}
+export const SKY = { from: 170, fast: 31, steer: 11 }
+
+/** How a floor holds, brakes and shakes: grip 0 to 1, drag 0 to 1 of his top speed, shake at 8 m/s. */
+export const FLOOR: Record<Floor, { grip: number; drag: number; shake: number }> = {
+  plate: { grip: 1, drag: 0, shake: 0 },
+  grass: { grip: 1, drag: 0.08, shake: 0.3 },
+  dirt: { grip: 1, drag: 0.03, shake: 0.3 },
+  sand: { grip: 0.75, drag: 0.4, shake: 0.2 },
+  mud: { grip: 0.5, drag: 0.38, shake: 0.2 },
+  road: { grip: 1, drag: 0, shake: 0 },
+  stone: { grip: 1, drag: 0.05, shake: 2.6 },
+  wood: { grip: 1, drag: 0, shake: 0.4 },
+  metal: { grip: 0.85, drag: 0, shake: 0.1 },
+  card: { grip: 1, drag: 0, shake: 0.1 },
+  paper: { grip: 0.9, drag: 0, shake: 0 },
+  cloth: { grip: 1, drag: 0.1, shake: 0 },
+  rubber: { grip: 1, drag: 0, shake: 0 },
+  ice: { grip: 0.08, drag: 0, shake: 0 },
+  glass: { grip: 0.35, drag: 0, shake: 0 },
+  wet: { grip: 1, drag: 0, shake: 0 },
+  cloud: { grip: 0.7, drag: 0.2, shake: 0 },
+}
+
+export const clamp = (x: number, lo = 0, hi = 1): number => (x < lo ? lo : x > hi ? hi : x)
+export const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+const STEPS = [0, 4, 8, 14] as const
+export function byV(f: ByV, v: number): number {
+  const a = Math.abs(v)
+  if (a >= 14) return f[3]
+  const i = a < 4 ? 0 : a < 8 ? 1 : 2
+  const u = (a - STEPS[i]!) / (STEPS[i + 1]! - STEPS[i]!)
+  return f[i]! + (f[i + 1]! - f[i]!) * u
+}

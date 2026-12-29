@@ -49,14 +49,15 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
   const him = tumbling(f.him)
   const wheel = s.ride.kind === 'wheel'
   if (s.ride.kind === 'wheel') drawWheel(m, s, thing, s.ride.radius)
-  const u = clamp((f.tick - f.up) / Math.max(1, f.on - f.up))
+  // The engine says when he lies still, gets up, has the cheese in his arms and is on it: far off as long as nobody knows.
+  const since = (tick: number) => s.tick - tick
+  const u = clamp(since(f.up) / Math.max(1, f.on - f.up))
   const t = s.tick / 60
-  const landed = f.tick - f.up
-  const down = ease((landed + Math.min(36, f.up * 0.6)) / 7)
-  const sit = ease((landed + Math.min(22, f.up * 0.35)) / 7)
-  const onFeet = ease((landed + 4) / 9)
-  const heave = ease((u - 0.39) / 0.12)
-  const hop = ease((u - 0.69) / 0.11)
+  const down = ease((since(f.still) + 5) / 7)
+  const sit = ease((since(f.still) - 11) / 7)
+  const onFeet = ease((since(f.up) + 4) / 9)
+  const heave = ease((since(f.heave) + 5) / 10)
+  const hop = ease((since(f.on) + 26) / 12)
   const yaw = s.ride.yaw
   const road = turned(him.o, yaw)
   const eye = bearing(road, shot)
@@ -91,7 +92,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
       [-0.63 - kick * 0.47, 0.12 + Math.max(0, -high) * 0.32, 0.32]],
     toes: [kick * 0.64, -kick * 0.64], curl: 0.25, lift: 0.32, wag: 0.87,
   })
-  const hoist = ease((u - 0.46) / 0.23)
+  const hoist = ease(since(f.heave) / 14)
   if (wheel) toward(p, heave, {
     roll: -0.56 + hoist * 0.86, nod: 0.46 - hoist * 0.28, fore: 0, up: 0.56 + hoist * 0.14,
     hands: pair(0.67 + hoist * 0.56, -0.1 + hoist * 1.27, 0.54), arms: 1.24, ears: -0.37,
@@ -101,7 +102,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, driver?: Driver) {
     yaw: eye * 0.21, roll: 0.08, nod: 0.12, turn: eye * 0.19, up: 0.67, fore: 0, shut: 0,
     hands: pair(0.01, 0.84, 1.05), feet: pair(0.35, 0.4, 0.51), ears: 0.85, cheeks: 0, lift: -0.63, shell: 0.14,
   })
-  toward(p, ease((u - 0.92) / 0.08), standing())
+  toward(p, ease((since(f.on) + 7) / 7), standing())
 
   // As he springs up he unfolds again. At touchdown his centre is a standing
   // mouse's half-height above the rim, just as it was at the start.

@@ -1,0 +1,219 @@
+import type { Contact, Ground, Land, Piece, Solid, V3 } from '../types'
+import { FLOORS } from './floors'
+import { landCut, landRay, landTouch, landUnder } from './land'
+import { closest, slice } from './near'
+import { Shell } from './shell'
+
+// What one can stand on and bump into: the land, and every triangle that is drawn as solid, sorted into squares of two
+// metres. Bridges, caves and rooms work, because everybody asks from the height he is at.
+//
+//   const shell = new Shell()
+//   shell.add(sink, 'wood')              // shapes in the axes of the map
+//   shell.add(propSink, 'card', frame)   // a prop set down; the frame's axes carry its size
+//   const solid = yield* solidIn(land, shell)   // in slices; solidOf(land, shell) does it at once
+
+export { FLOORS, floorNo } from './floors'
+export { heightAt } from './land'
+export { Shell }
+
+const CELL = 2
+
+interface Grid { side: number; half: number; from: Int32Array; list: Int32Array }
+
+/** Sorts the triangles into squares. It yields every 2,000 of them, a ms or two. */
+function* sorted(half: number, shell: Shell): Generator<void, Grid, void> {
+  const side = Math.ceil((2 * half) / CELL)
+  const from = new Int32Array(side * side + 1)
+  const cell = (x: number): number => Math.min(side - 1, Math.max(0, Math.floor((x + half) / CELL)))
+  const { tri: t, n } = shell
+  const visit = function* (put: (at: number, k: number) => void): Generator<void, void, void> {
+    for (let k = 0; k < n; k++) {
+      if (k % 2000 === 1999) yield
+      const o = k * 9
+      const [ax, az, bx, bz, cx, cz] = [t[o]!, t[o + 2]!, t[o + 3]!, t[o + 5]!, t[o + 6]!, t[o + 8]!]
+      const [i0, i1] = [cell(Math.min(ax, bx, cx)), cell(Math.max(ax, bx, cx))]
+      const [j0, j1] = [cell(Math.min(az, bz, cz)), cell(Math.max(az, bz, cz))]
+      if (i0 === i1 && j0 === j1) {
+        put(j0 * side + i0, k)
+        continue
+      }
+      const large = (i1 - i0) * (j1 - j0) > 2
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++)
+        if (!large || meets(ax, az, bx, bz, cx, cz, i * CELL - half, j * CELL - half)) put(j * side + i, k)
+    }
+  }
+  yield* visit((at) => void from[at + 1]!++)
+  for (let i = 0; i < side * side; i++) from[i + 1]! += from[i]!
+  const next = from.slice()
+  const list = new Int32Array(from[side * side]!)
+  yield
+  yield* visit((at, k) => void (list[next[at]!++] = k))
+  return { side, half, from, list }
+}
+
+/** Whether a big triangle, seen from above, comes into the square at (x, z): no side of it has the whole square outside. */
+function meets(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, x: number, z: number): boolean {
+  const turn = Math.sign((bx - ax) * (cz - az) - (bz - az) * (cx - ax))
+  if (!turn) return true
+  const outside = (px: number, pz: number, qx: number, qz: number): boolean => {
+    const [ex, ez] = [(qx - px) * turn, (qz - pz) * turn]
+    // The corner of the square furthest inside.
+    const [sx, sz] = [ez > 0 ? x : x + CELL, ex > 0 ? z + CELL : z]
+    return ex * (sz - pz) - ez * (sx - px) < -1e-6
+  }
+  return !outside(ax, az, bx, bz) && !outside(bx, bz, cx, cz) && !outside(cx, cz, ax, az)
+}
+
+export function* solidIn(land: Land, shell: Shell): Generator<void, Solid, void> {
+  const grid = yield* sorted(land.half, shell)
+  return solidFrom(land, shell, grid)
+}
+
+export function solidOf(land: Land, shell: Shell): Solid {
+  const work = solidIn(land, shell)
+  for (;;) {
+    const r = work.next()
+    if (r.done) return r.value
+  }
+}
+
+function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): Solid {
+  const { tri: t, floor, top, n } = shell
+  const cell = (x: number): number => Math.min(side - 1, Math.max(0, Math.floor((x + half) / CELL)))
+  // A triangle lies in several squares: the last question that looked at it.
+  const seen = new Uint32Array(n)
+  let asked = 0
+
+  function under(x: number, high: number, z: number): Ground | null {
+    const ground = landUnder(land, x, high, z)
+    let best = ground ? ground.y : -Infinity
+    let found = -1
+    const c = cell(z) * side + cell(x)
+    for (let q = from[c]!, end = from[c + 1]!; q < end; q++) {
+      const k = list[q]!
+      if (!top[k]) continue
+      const o = k * 9
+      const [ax, az] = [t[o]!, t[o + 2]!]
+      const [ux, uz, vx, vz] = [t[o + 3]! - ax, t[o + 5]! - az, t[o + 6]! - ax, t[o + 8]! - az]
+      const all = ux * vz - uz * vx
+      if (all > -1e-9 && all < 1e-9) continue
+      const [px, pz] = [x - ax, z - az]
+      // Parts of the way to its two other corners; a hair over its edge still counts, so that no seam lets one through.
+      const s = (px * vz - pz * vx) / all
+      if (s < -1e-4 || s > 1.0001) continue
+      const r = (ux * pz - uz * px) / all
+      if (r < -1e-4 || s + r > 1.0001) continue
+      const y = t[o + 1]! + (t[o + 4]! - t[o + 1]!) * s + (t[o + 7]! - t[o + 1]!) * r
+      if (y > high || y <= best) continue
+      best = y
+      found = k
+    }
+    return found < 0 ? ground : { y: best, n: upOf(found), floor: FLOORS[floor[found]!]! }
+  }
+
+  /** Its way out, turned up. */
+  function upOf(k: number): V3 {
+    const o = k * 9
+    const [ux, uy, uz] = [t[o + 3]! - t[o]!, t[o + 4]! - t[o + 1]!, t[o + 5]! - t[o + 2]!]
+    const [vx, vy, vz] = [t[o + 6]! - t[o]!, t[o + 7]! - t[o + 1]!, t[o + 8]! - t[o + 2]!]
+    const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+    const l = (ny < 0 ? -1 : 1) / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1)
+    return [nx * l, ny * l, nz * l]
+  }
+
+  function touch(p: V3, r: number): readonly Contact[] {
+    const out: Contact[] = []
+    landTouch(land, p, r, out)
+    const mark = ++asked
+    const [i1, j1] = [cell(p[0] + r), cell(p[2] + r)]
+    for (let j = cell(p[2] - r); j <= j1; j++) for (let i = cell(p[0] - r); i <= i1; i++) {
+      const c = j * side + i
+      for (let q = from[c]!, end = from[c + 1]!; q < end; q++) {
+        const k = list[q]!
+        if (seen[k] === mark) continue
+        seen[k] = mark
+        const o = k * 9
+        const [ay, by, cy] = [t[o + 1]!, t[o + 4]!, t[o + 7]!]
+        if ((ay > p[1] + r && by > p[1] + r && cy > p[1] + r) || (ay < p[1] - r && by < p[1] - r && cy < p[1] - r)) continue
+        const hit = closest(t, o, p, r)
+        if (hit) out.push({ ...hit, floor: FLOORS[floor[k]!]! })
+      }
+    }
+    return out.length > 1 ? out.sort((a, b) => b.deep - a.deep) : out
+  }
+
+  function ray(a: V3, b: V3): Contact | null {
+    const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+    let best = 1
+    let found = -1
+    const mark = ++asked
+    // From square to square along the line.
+    let [i, j] = [Math.floor((a[0] + half) / CELL), Math.floor((a[2] + half) / CELL)]
+    const [si, sj] = [Math.sign(d[0]), Math.sign(d[2])]
+    const [ti, tj] = [Math.abs(CELL / d[0]), Math.abs(CELL / d[2])]
+    let ui = d[0] ? ((i + (si > 0 ? 1 : 0)) * CELL - half - a[0]) / d[0] : Infinity
+    let uj = d[2] ? ((j + (sj > 0 ? 1 : 0)) * CELL - half - a[2]) / d[2] : Infinity
+    for (let u = 0; u <= best;) {
+      if (i >= 0 && j >= 0 && i < side && j < side) {
+        const c = j * side + i
+        for (let q = from[c]!, end = from[c + 1]!; q < end; q++) {
+          const k = list[q]!
+          if (seen[k] === mark) continue
+          seen[k] = mark
+          const w = crosses(k * 9, a, d)
+          if (w >= 0 && w < best) [best, found] = [w, k]
+        }
+      }
+      if (ui < uj) [u, ui, i] = [ui, ui + ti, i + si]
+      else [u, uj, j] = [uj, uj + tj, j + sj]
+    }
+    const onLand = landRay(land, a, b)
+    const u = onLand && onLand.u < best ? onLand.u : found < 0 ? -1 : best
+    if (u < 0) return null
+    const at: V3 = [a[0] + d[0] * u, a[1] + d[1] * u, a[2] + d[2] * u]
+    if (onLand && onLand.u <= u) return { at, n: onLand.n, deep: 0, floor: FLOORS[onLand.floor]! }
+    const up = upOf(found)
+    const k = up[0] * d[0] + up[1] * d[1] + up[2] * d[2] > 0 ? -1 : 1
+    return { at, n: [up[0] * k, up[1] * k, up[2] * k], deep: 0, floor: FLOORS[floor[found]!]! }
+  }
+
+  /** Where along the line from `a` it goes through the triangle at `o`: 0 to 1, or -1. */
+  function crosses(o: number, a: V3, d: V3): number {
+    const [ux, uy, uz] = [t[o + 3]! - t[o]!, t[o + 4]! - t[o + 1]!, t[o + 5]! - t[o + 2]!]
+    const [vx, vy, vz] = [t[o + 6]! - t[o]!, t[o + 7]! - t[o + 1]!, t[o + 8]! - t[o + 2]!]
+    const [px, py, pz] = [d[1] * vz - d[2] * vy, d[2] * vx - d[0] * vz, d[0] * vy - d[1] * vx]
+    const all = ux * px + uy * py + uz * pz
+    if (all > -1e-9 && all < 1e-9) return -1
+    const [wx, wy, wz] = [a[0] - t[o]!, a[1] - t[o + 1]!, a[2] - t[o + 2]!]
+    const s = (wx * px + wy * py + wz * pz) / all
+    if (s < 0 || s > 1) return -1
+    const [qx, qy, qz] = [wy * uz - wz * uy, wz * ux - wx * uz, wx * uy - wy * ux]
+    const r = (d[0] * qx + d[1] * qy + d[2] * qz) / all
+    if (r < 0 || s + r > 1) return -1
+    const u = (vx * qx + vy * qy + vz * qz) / all
+    return u >= 0 && u <= 1 ? u : -1
+  }
+
+  function cut(p: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[] {
+    const out: Piece[] = []
+    landCut(land, p, fx, fz, reach, high, out)
+    const mark = ++asked
+    const [i0, i1] = [cell(p[0] - Math.abs(fx) * reach), cell(p[0] + Math.abs(fx) * reach)]
+    const [j0, j1] = [cell(p[2] - Math.abs(fz) * reach), cell(p[2] + Math.abs(fz) * reach)]
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const c = j * side + i
+      for (let q = from[c]!, end = from[c + 1]!; q < end; q++) {
+        const k = list[q]!
+        if (!top[k] || seen[k] === mark) continue
+        seen[k] = mark
+        const o = k * 9
+        if (t[o + 1]! > high && t[o + 4]! > high && t[o + 7]! > high) continue
+        const piece = slice(t, o, p, fx, fz, reach)
+        if (piece) out.push({ ...piece, floor: FLOORS[floor[k]!]! })
+      }
+    }
+    return out
+  }
+
+  return { under, touch, ray, cut }
+}

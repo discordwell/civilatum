@@ -1,8 +1,10 @@
 import { atIn, turned, WORLD } from '../../deadwatch/ending/mesh'
-import type { CarModel, Shot, State, Wheel, World } from '../types'
+import { newCar } from '../ride/cars'
+import { newWheel, still } from '../ride/state'
+import type { CarModel, Fall, Shot, State, Wheel, World } from '../types'
 
 import { beats, route } from './tumble'
-import { samples } from './hats'
+import { hats } from '../hats'
 
 const cars: Record<string, CarModel> = {
   'Trail West': 'wagon', 'Box car': 'card', 'Cone Rally': 'racer', 'Flip Lot': 'stunt', 'Last Exit': 'family',
@@ -20,18 +22,21 @@ export const world = {
   map: { sea: -0.1 }, rails: [{ id: 'line', kind: 'wire' }], waters: [],
 } as unknown as World
 
+/** The stand's fall counts from its beginning, the engine by its own clock. */
+function now(s: State, f: Fall): Fall {
+  const from = s.tick - f.tick
+  return { ...f, tick: from, still: f.still + from, up: f.up + from, heave: f.heave + from, on: f.on + from }
+}
+
 export function example(pose: string, t: number, lean: number, count: number): State {
-  const r: Wheel = {
-    kind: 'wheel', at: [0, 0, 0], yaw: 0, v: 5, side: 0, vy: 0, turn: 1.22 + 5 * t, lean, leanV: 0,
-    up: WORLD.y, floor: 'grass', air: 0, crouch: 0, radius: 1, danger: 0,
-  }
+  const r: Wheel = { ...newWheel({ at: [0, 0, 0], yaw: 0 }), v: 5, turn: 1.22 + 5 * t, lean, floor: 'grass' }
   const s: State = {
     tick: Math.round(60 * t), map: 'trash', seed: 1, dice: 1, ride: r, fall: null, rail: null, bugs: [],
-    input: { drive: 0, lean: 0, jump: false, squeak: false }, place: null, safe: { at: WORLD.o, yaw: 0 },
-    loose: [], cast: {}, hats: [], sway: [], found: [], rider: null, moments: [], game: null,
+    input: still(), place: null, safe: { at: WORLD.o, yaw: 0 },
+    loose: [], cast: {}, hats: [], sway: [], swayV: [], found: [], rider: null, moments: [], game: null,
   }
   for (let i = 0; i < count; i++) {
-    s.hats.push(samples[i % samples.length].id)
+    s.hats.push(hats[i % hats.length]!.id)
     const u = (i + 1) / count
     s.sway.push([0.16 * u * Math.sin(5 * t - i * 0.41), u * (0.33 * Math.cos(t * 4 - i * 0.27) - lean)])
   }
@@ -41,22 +46,22 @@ export function example(pose: string, t: number, lean: number, count: number): S
     const bounce = pose === 'Bump' ? Math.abs(Math.cos(t * 8)) : 0
     s.input.drive = pose === 'Pedal' ? 1 : 0
     s.ride = {
-      ...r, kind: 'car', model: cars[pose], v: s.input.drive ? 1 : 13, side: pose === 'Skid' ? 6 : 0,
+      ...newCar(cars[pose], { at: r.at, yaw: 0 }), v: s.input.drive ? 1 : 13, side: pose === 'Skid' ? 6 : 0,
       pitch: bounce * 0.09, roll: lean * 0.37, spin: WORLD.o, steer: lean + 0.23 * Math.sin(t * 3),
       wheels: Array.from({ length: 4 }, () => ({ press: 0.5 + 0.48 * bounce, turn: t * 12 })),
     }
     if (pose === 'Thrown' || pose === 'Fetch') {
-      const f = route(pose === 'Thrown' ? 'Fall' : 'Recovery', t + 1.55)
+      const f = now(s, route(pose === 'Thrown' ? 'Fall' : 'Recovery', t + 1.55))
       f.kind = 'thrown'
       f.thing = { ...f.thing, at: WORLD.o, q: [0, 0, 0, 1] }
-      const u = Math.min(f.tick / 32, 1)
+      const u = Math.min((s.tick - f.tick) / 32, 1)
       f.him.at = [-0.36 + 1.38 * u, 2.58 - 2.19 * u + 3.2 * Math.sin(u * Math.PI), u * 3.32]
       s.fall = f
     }
     return s
   }
   if (beats.includes(pose)) {
-    s.fall = route(pose, t)
+    s.fall = now(s, route(pose, t))
     return s
   }
   switch (pose) {
@@ -80,7 +85,7 @@ export function example(pose: string, t: number, lean: number, count: number): S
     case 'Swim': r.at = [0, -1.37 + 0.06 * Math.sin(t * 6), 0]; break
     case 'Uphill': r.up = [-0.4, 0.9165, 0]; break
     case 'Cylinder': s.map = 'grey'; break
-    case 'Wire': s.rail = { id: 'line', along: t, v: r.v, back: false }; break
+    case 'Wire': s.rail = { id: 'line', along: t, v: r.v, back: false, since: 0 } as NonNullable<State['rail']>; break
     default:
       r.v = 0
       r.turn = 1.29

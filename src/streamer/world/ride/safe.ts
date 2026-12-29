@@ -1,0 +1,76 @@
+import { heightAt } from '../solid'
+import type { State, World } from '../types'
+import { beginFall } from './fall'
+import { say } from './moments'
+import { fromSky } from './sky'
+import { newWheel } from './state'
+
+// Nothing ever strands him. Who falls off the world or through it comes down out of the sky; who is stuck for four seconds is
+// lifted out and dropped where he last stood well.
+
+/** So far below the lowest ground there is nothing any more. */
+const BELOW = 25
+const STUCK = 240
+
+export function keepSafe(w: World, s: State): void {
+  const r = s.ride
+  if (s.tick % 20 === 0 && !s.fall && !s.rail && r.air === 0) {
+    const calm = r.kind === 'wheel' ? !r.wet && !r.lip && !r.trouble && Math.abs(r.lean) < 0.3 && r.up[1] > 0.93 && !r.stuck
+      : Math.abs(r.roll) < 0.3
+    const g = calm ? w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2]) : null
+    if (g && Math.abs(g.y - r.at[1]) < 0.3) s.safe = { at: r.at, yaw: r.yaw }
+  }
+  const [x, y, z] = r.at
+  if (r.kind === 'wheel' && r.sky !== undefined) return
+  // Over the edge of the world, past its layers, and down out of the sky again, half way to the middle.
+  const out = Math.max(Math.abs(x), Math.abs(z)) > w.map.half - 1
+  if (out ? y < -45 : y < lowest(w) - BELOW) return fromSky(w, s, x / 2, z / 2)
+  // In the sea with the land over his head: he has slipped through a crack.
+  const cellar = r.kind === 'wheel' && r.wet > 0 && !s.fall && heightAt(w.land, x, z) > y + 3
+  if (cellar || (r.kind === 'wheel' && r.stuck > STUCK) || [x, y, z].some(Number.isNaN)) putBack(w, s)
+}
+
+const depths = new WeakMap<World, number>()
+function lowest(w: World): number {
+  let y = depths.get(w)
+  if (y !== undefined) return y
+  y = 0
+  for (const h of w.land.y) if (h < y) y = h
+  for (const b of w.blocks) y = Math.min(y, b.low[1])
+  depths.set(w, y)
+  return y
+}
+
+/** He comes down there, and the cheese after him. */
+export function putBack(w: World, s: State): void {
+  // Twice in a row, and that spot is no good either: back to where everything begins.
+  if (s.lost !== undefined && s.tick - s.lost < 900) s.safe = w.map.start
+  s.lost = s.tick
+  const { at, yaw } = s.safe
+  say(s, 'lost', 2, at)
+  s.fall = null
+  s.rail = null
+  const high = 7
+  if (s.ride.kind === 'wheel') {
+    s.ride = { ...newWheel({ at: [at[0], at[1] + high, at[2]], yaw }), radius: s.ride.radius }
+    beginFall(w, s, 'squash')
+    const f = s.fall as State['fall']
+    f!.him.v = [0, -4, 0]
+    f!.thing.at = [at[0] + Math.cos(yaw) * 1.6, at[1] + high + 5, at[2] - Math.sin(yaw) * 1.6]
+    f!.thing.v = [0, -4, 0]
+  } else Object.assign(s.ride, { at: [at[0], at[1] + 3, at[2]], yaw, v: 0, side: 0, vy: 0, pitch: 0, roll: 0, spin: [0, 0, 0], air: 1 })
+}
+
+/** The place whose land he is on; its name is said when he comes into it. */
+export function stepPlace(w: World, s: State): void {
+  if (s.tick % 6) return
+  const [x, , z] = s.ride.at
+  const into = (p: World['map']['places'][number], more: number): boolean =>
+    Math.abs(x - p.x) < p.rx + more && Math.abs(z - p.z) < p.rz + more
+  const was = w.map.places.find((p) => p.id === s.place)
+  if (was && into(was, 4)) return
+  const now = w.map.places.find((p) => into(p, 0))
+  if ((now?.id ?? null) === s.place) return
+  s.place = now?.id ?? null
+  if (now) say(s, 'place', 3, s.ride.at, 1, now.id)
+}

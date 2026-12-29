@@ -1,0 +1,47 @@
+import type { Input, State, World } from '../types'
+import { bodiesNear } from './bodies'
+import { stepCar } from './car'
+import { stepCast } from './cast'
+import { stepFall } from './fall'
+import { stepHats } from './hats'
+import { stepLoose } from './loose'
+import { say } from './moments'
+import { stepRail } from './rails'
+import { keepSafe, stepPlace } from './safe'
+import { stepWheel } from './wheel'
+
+// The rules of the open world: a pure step at 60 ticks a second. The state is plain JSON; the same world, seed and keys give
+// the same run. Who is called when is all that is decided here, and everybody writes only what is his:
+//
+//   the ride    a fall, a rail, or his own wheel or car: `s.ride`, `s.fall`, `s.rail`
+//   loose       what was knocked about: `s.loose`; it may knock back
+//   the cast    everybody awake: his own part of `s.cast`, and whatever he does to the others
+//   his hats    `s.hats`, `s.sway`, `s.found`
+//   where he is `s.place`, `s.safe`
+//
+// A game's own rules (`Game.step`) come after all of this.
+
+export { create } from './state'
+export type { Begin } from './state'
+
+export function step(w: World, s: State, input: Input = {}): void {
+  s.tick++
+  const squeaked = !!input.squeak && !s.input.squeak
+  const now = (s.input = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak })
+  if (squeaked) say(s, 'squeak', 1, s.ride.at)
+  const near = bodiesNear(w, s)
+  // Somebody else has him in his hands: a machine, the sky, a crane.
+  if (!s.held) ridden(w, s, now, near)
+  stepLoose(w, s, near)
+  stepCast(w, s, squeaked)
+  stepHats(w, s)
+  stepPlace(w, s)
+  if (!s.held) keepSafe(w, s)
+}
+
+function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {
+  if (s.fall) stepFall(w, s, near)
+  else if (s.rail) stepRail(w, s, now, near)
+  else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)
+  else stepCar(w, s, s.ride, now, near)
+}

@@ -6,8 +6,8 @@ import { botInput } from './bot'
 import { BuildView, type BuildViewHandle } from './BuildView'
 import { keyDriver } from './keyDriver'
 import { BUILDS, FEATURES, TIERS } from './ladder'
-import { bugsOnScreen, isClimb, playtestReport } from './playtest'
-import type { BugId, Cover, DriveInput, DriveState, FeatureId, PackCommand, PlaytestReport, Tier } from './types'
+import { bugsOnScreen, isClimb, isWorld, playtestReport } from './playtest'
+import type { BugId, Cover, DriveInput, DriveState, FeatureId, PackCommand, PlayState, PlaytestReport, Tier } from './types'
 import './part.css'
 
 interface PageParams {
@@ -55,6 +55,9 @@ function writeParams(p: PageParams): void {
   history.replaceState(null, '', `?${q}`)
 }
 
+/** A car prototype on its old engine: what the scripts below know how to drive. */
+const drive = (s: PlayState | null | undefined): DriveState | null => (s && !isClimb(s) && !isWorld(s) ? s : null)
+
 /** The keys the keyboard driver drives with: the arrows. */
 const DRIVE_KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' } as const
 
@@ -100,12 +103,18 @@ export default function BuildsPart() {
     const w = window as unknown as Record<string, unknown>
     w.__builds = {
       state: () => view.current?.state(),
-      report: () => view.current && playtestReport(view.current.state()),
-      reportBug: (words?: string) => view.current?.report(words),
-      onScreen: () => view.current && bugsOnScreen(view.current.state()),
-      botWants: () => {
+      report: () => {
         const s = view.current?.state()
-        return s && !isClimb(s) && botInput(s)
+        return s && playtestReport(s)
+      },
+      reportBug: (words?: string) => view.current?.report(words),
+      onScreen: () => {
+        const s = view.current?.state()
+        return s && bugsOnScreen(s)
+      },
+      botWants: () => {
+        const s = drive(view.current?.state())
+        return s && botInput(s)
       },
       // For a script that plays by real key presses: a person on the keyboard (keyDriver.ts) decides once a game tick
       // here, and each key they press or let go is queued with when; the script takes the queue and presses those keys
@@ -118,8 +127,8 @@ export default function BuildsPart() {
         let held = { up: false, down: false, left: false, right: false }
         let tick = -1
         const id = setInterval(() => {
-          const s = view.current?.state()
-          if (!s || isClimb(s) || s.phase === 'over' || s.tick === tick) return
+          const s = drive(view.current?.state())
+          if (!s || s.phase === 'over' || s.tick === tick) return
           tick = s.tick
           if (of !== s) {
             of = s
