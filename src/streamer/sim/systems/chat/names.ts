@@ -16,6 +16,7 @@ export const hueOf = (name: string): number => hash(name, 7) % CHAT.hues
 
 /** A name's badge, the same every time: about a third of chat is subscribed, a few gift, a handful are VIPs or mods. */
 export function badgeOf(name: string): Badge | null {
+  if (name === 'claude') return 'claude'
   const r = hash(name, 101) % 1000
   return r < 5 ? 'mod' : r < 15 ? 'vip' : r < 35 ? 'gifter' : r < 80 ? 'og' : r < 335 ? 'sub' : null
 }

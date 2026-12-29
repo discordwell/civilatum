@@ -10,17 +10,19 @@
 // them there, which costs PERSON.switchSec. The microphone and the camera are not hands: they run beside the task
 // (mouth and face below), at a share that falls while the hands do something that takes thought.
 import { MAIL_BY_ID } from '../content/mail'
+import { GOODS } from '../content/stuff'
 import { chance, pick as oneOf, randRange } from './rng'
 import type { Dice } from './rng'
 import type { Bot } from './bot'
 import { CHAT } from './systems/chat/tuning'
-import { startedPlaytest, wantsPlaytest } from './systems/agents/bot'
+import { startedPlaytest, trusts, wantsPlaytest } from './systems/agents/bot'
 import type { CodeStyle } from './systems/agents/bot'
 import { showingTurn, ticketFor } from './systems/agents/jobs'
 import { AGENTS } from './systems/agents/tuning'
 import type { Terminal } from './systems/agents/types'
 import { publishable } from './systems/build'
 import { onCall, openLine } from './systems/guests'
+import { askedNow, readyOf } from './systems/happening'
 import { pick } from './systems/inbox/bot'
 import { GACHA, betsOpen } from './systems/gacha'
 import { criticalFans, incomeRate } from './systems/money'
@@ -241,7 +243,7 @@ export const PERSON_PLAN: PersonPlan = { pairs: 1, terminals: [[2, 3], [9, 4]], 
 export const PERSON_CODE: CodeStyle = {
   ...{ terminals: 3, chars: AGENTS.fullChars, mode: 'mash', cps: PERSON.promptKeysPerSec, share: 1 },
   ...{ seeTurn: 1, permSec: PERSON.allowReadSec, permRight: PERSON.right, fast: false },
-  ...{ playtest: true, publish: true },
+  ...{ playtest: true, publish: true, trusts: true },
 }
 
 type Kind =
@@ -254,6 +256,7 @@ type Guard =
   | { k: 'turn'; term: number; key: string }
   | { k: 'perm'; term: number; key: string }
   | { k: 'ask'; id: number }
+  | { k: 'here'; id: number }
   | { k: 'rainbow'; id: number }
   | { k: 'line'; id: number }
   | { k: 'invite'; id: number }
@@ -378,6 +381,12 @@ function carriesFast(s: GameState): boolean {
   return spent > 0 && s.money.balance + s.money.credit >= AGENTS.fastCost * spent
 }
 
+/** Somebody who laughs keeps it: once it has shown what it does, for at most this share of what there is. */
+export const keepStuff = (s: GameState, share: number): Action[] => {
+  const t = s.stuff.trial
+  return t && t.sec > 9 && GOODS[t.id].price <= s.money.balance * share ? [{ type: 'stuff/buy' }] : []
+}
+
 /** Claude Auto-Spin, once its price leaves a third of a minute of income in hand. */
 export const buyAutoSpin = (s: GameState): Action[] =>
   !s.gacha.autoOwned && s.money.balance >= GACHA.autoPrice + 20 * incomeRate(s) ? [{ type: 'gacha/buyAuto' }] : []
@@ -429,6 +438,8 @@ function holds(s: GameState, g: Guard): boolean {
     }
     case 'ask':
       return s.chat.ask?.id === g.id
+    case 'here':
+      return askedNow(s)?.id === g.id
     case 'rainbow':
       return s.chat.rainbow?.id === g.id
     case 'line':
@@ -455,6 +466,8 @@ function onScreen(s: GameState, bot: Bot): string[] {
   for (const m of s.audience.moments) if (m.until > s.clock.sec) out.push(`m:${m.id}`)
   if (s.chat.ask) out.push(`a:${s.chat.ask.id}`)
   if (s.chat.rainbow) out.push(`r:${s.chat.rainbow.id}`)
+  const here = askedNow(s)
+  if (here) out.push(`h:${here.id}`)
   if (bot.profile.code) {
     for (const t of s.agents.terminals) {
       const turn = turnKey(t)
@@ -487,7 +500,7 @@ function look(s: GameState, bot: Bot, p: PersonState): void {
 
 /** How long it reads a thing once seen, before it acts on it (its hands go on meanwhile). */
 function readSec(bot: Bot, p: PersonState, key: string): number {
-  if (key.startsWith('a:')) return randRange(bot.dice, p.speed.askReadSec[0], p.speed.askReadSec[1])
+  if (key.startsWith('a:') || key.startsWith('h:')) return randRange(bot.dice, p.speed.askReadSec[0], p.speed.askReadSec[1])
   if (key.startsWith('l:') || key.startsWith('i:')) return p.speed.lineReadSec
   if (key.startsWith('r:')) return p.speed.nameReadSec
   return 0
@@ -513,6 +526,8 @@ function guardKey(g: Guard): string {
       return g.key
     case 'ask':
       return `a:${g.id}`
+    case 'here':
+      return `h:${g.id}`
     case 'rainbow':
       return `r:${g.id}`
     case 'line':
@@ -604,12 +619,13 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
       const t = s.agents.terminals.find((x) => permKey(x) === d.key)
       if (!t) continue
       const ask = t.job!.pass.ask!
-      const allow = chance(bot.dice, p.speed.right) === !ask.risky
+      const always = trusts(code, ask)
+      const allow = chance(bot.dice, p.speed.right) === !ask.risky || always
       const g: Guard = { k: 'perm', term: t.id, key: d.key }
       const pane = termPane(t.id)
       const steps: Step[] = [
         { sec: p.speed.allowReadSec, acts: [], pane, guard: g },
-        { sec: p.speed.pressSec, acts: [{ type: 'agents/answer', term: t.id, allow }], pane, guard: g },
+        { sec: p.speed.pressSec, acts: [{ type: 'agents/answer', term: t.id, allow, ...(always && { always }) }], pane, guard: g },
       ]
       return { kind: 'allow', steps, thought: true, eyes: true, term: t.id }
     }
@@ -628,6 +644,14 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     steps.push({ sec: p.speed.pressSec, acts: [{ type: 'stream/sayEnter', to: r.name }], pane: 'chat', guard: g })
     p.nextSay = Math.max(p.nextSay, now + p.speed.sayAfterShoutSec) // a shout-out is a line on air
     return { kind: 'shout', steps, thought: false, eyes: false }
+  }
+  // What the day has of its own: one of the things there are to say to it, by T in a game or a click.
+  for (const d of ready(p, now, 'h:')) {
+    drop(p, d.key)
+    const here = askedNow(s)
+    if (!here || `h:${here.id}` !== d.key) continue
+    const step: Step = { sec: p.speed.clickSec, acts: [{ type: 'happening/answer', id: here.id, option: readyOf(here) }], guard: { k: 'here', id: here.id } }
+    return { kind: 'ask', steps: [step], thought: false, eyes: false }
   }
   // An ask: read it, then T while a game has the keys, a reply clicked, or (microphone) selected and talked to.
   for (const d of ready(p, now, 'a:')) {
@@ -969,6 +993,7 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   const out: Action[] = []
   if (prof.code) bot.coder.heldFast = prof.code.fast && !s.agents.fast && now > 0 && !carriesFast(s)
   if (prof.autoSpin) out.push(...buyAutoSpin(s))
+  if (prof.buys) out.push(...keepStuff(s, prof.buys))
   if (now >= p.nextLook) {
     p.nextLook = now + p.speed.lookSec
     p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.deadwatch && (s.money.balance < s.gacha.bet || (p.climbs && s.audience.fans < criticalFans())) ? 'deadwatch' : 'gacha'

@@ -133,6 +133,7 @@ export type PlaytestMoment =
   | 'save' // it wobbled, and stayed on
   | 'thunk' // a jump on the missing wedge
   | 'hat' // he found one, and it goes on top of the others
+  | 'mark' // he got somewhere on the island, and something of the game is stamped WORKS
   | 'place' // he came to one of the deleted games on the island; {file} is its name in the trash
   | 'wow' // something worth a clip that has no name
 
@@ -1060,6 +1061,14 @@ export const CRASH_SAYS: readonly (readonly string[])[] = [
     'WHAT IS A SEGMENTATION FAULT', 'actually a segmentation fault is when', 'STOP TYPING', 'who is the one guy',
     '@{to} its you isnt it', 'its me im the one person', 'core dumped sounds like a me problem',
   ],
+  ['THEY RAN OUT OF BLUE', 'BEIGE', 'I WANT THE BEIGE', 'BEIGE NEXT TIME', 'who used all the blue', 'red is what was left IM CRYING'],
+  ['IT RAN AWAY', 'run little game run', 'its at the harbour i can see it', 'IT HAS THE HOODIE', 'STOP SAYING ONE MORE PROMPT', 'it looked happy'],
+  ['IT IS LATER', '214 TIMES', 'i am at 300', 'press later again', 'one of THEIR minutes', 'since MARCH'],
+  ['TOO MANY WHEELS', '4 is the normal amount', 'its the round one', 'the wheel got a lawyer before {ch} did', 'FREE THE WHEEL', 'which one is the round one'],
+  ['LONGER', 'he looked at his phone', 'PUT THE PHONE DOWN', 'im waiting too', 'proud of u {ch}', 'nobody move'],
+  ['OH', 'OH NO', 'who sold him this', 'HE MADE IT', 'THERE IS NO ENGINE', 'mine says that too. in my real car'],
+  ['what flash', 'THERE WAS NEVER A TUESDAY', 'we saw nothing', 'hello new laptop', 'it was the weather', 'nothing happened chat'],
+  ['thats my password', 'CHOOSE NOT SHOUT', 'we know all of them', 'he said it out loud again', 'its on the hoodie', 'mine is taken by everybody here too'],
 ]
 
 /** ONESHOT: three prompts in a row with nothing wrong, and the little Claude blows the smoke off his gun. */
@@ -1800,6 +1809,13 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
       'my dad has that one', 'who left a hat there',
     ],
     cold: ['a hat. ok', 'hat', 'put it back', 'thats somebodys hat', 'it wont help'],
+  },
+  mark: {
+    warm: [
+      'IT WORKS', 'WORKS', 'THAT WORKS??', 'STAMP', 'stamp it', 'W', 'it works and i saw it', 'how does that work', 'nobody touch it',
+      'ok that one is real', 'he is doing QA', 'WHO TESTS LIKE THIS', 'tested by a mouse', 'next one', 'do the next one', 'write that down it works',
+    ],
+    cold: ['it works. ok', 'that worked before', 'tested. fine', 'sure it does'],
   },
   place: {
     warm: [

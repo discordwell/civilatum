@@ -45,7 +45,7 @@ const AIM: Record<AutopilotWhy, string> = {
 }
 
 const nameOf = (s: GameState, src: Source): string =>
-  src === 'gacha' ? 'Gacha Gamblor' : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? buildName(s) : 'Code'
+  src === 'gacha' ? 'Gacha Gamblor' : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? buildName(s) : 'Claude'
 
 /**
  * The reason in words, with the keys that act on it. A playtest the hands drive is the game's own ask (it stamps

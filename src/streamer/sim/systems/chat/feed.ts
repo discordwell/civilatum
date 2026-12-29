@@ -400,6 +400,9 @@ function sentence(s: GameState): string | null {
   return draw(s, lines, vars, 'day') ?? again() ?? smallTalk(s)
 }
 
+/** Claude is in chat, and his next line, or the answer to it, is a moment away (agents/own.ts). */
+const claudeActs = (s: GameState): boolean => s.agents.acting.some((c) => c.at - s.clock.sec < 5)
+
 /** What it types at a misheard answer. */
 export const LAUGHS: readonly string[] = ['LOL', 'LMAO', 'HUH', 'LO']
 
@@ -498,6 +501,7 @@ function enter(s: GameState, stage: Stage | null): void {
   if (!stage) return
   c.echoes = []
   c.waves = []
+  if (stage.written) return
   echo(s, stage.first, CHAT.stageFirst, { vars: stage.vars, delay: [0.1, 1] })
   // 69 meters: chat has one word for it.
   const word = stage.first.length > 0 && stage.first.every(isCry)
@@ -511,6 +515,13 @@ export function tickFeed(s: GameState, dt: number): void {
   const now = s.clock.sec
   const stage = stageOf(s)
   if ((stage?.key ?? null) !== c.stage) enter(s, stage)
+  if (stage?.written) return
+
+  if (!stage && c.slow && now >= c.slow.from && now < c.slow.until) {
+    c.echoes = c.echoes.filter((e) => e.re || e.at > c.slow!.until)
+    c.waves = []
+    return
+  }
 
   // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
   // long for it is old news.
@@ -548,7 +559,8 @@ export function tickFeed(s: GameState, dt: number): void {
   if (stage && walled(s, stage) && c.waves.length === 0)
     wave(s, { tokens: chant(stage.lines), repeat: [1, 2] }, CHAT.wall.size)
 
-  c.owed += lineRate(s) * dt
+  // While Claude has a scene in chat the others look on.
+  c.owed += lineRate(s) * dt * (claudeActs(s) ? CHAT.lookOn : 1)
   for (; c.owed >= 1; c.owed -= 1) feedLine(s, stage)
 
   if (now >= c.nextWave) {

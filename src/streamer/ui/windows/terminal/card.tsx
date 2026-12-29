@@ -1,6 +1,7 @@
 // A terminal off the stream, a card in the work row: Claude at work on one thick bar, what it builds with the seconds
 // left, what he does now, and the line to type. A permission prompt or a wrong turn takes the card; the loud one
 // (live/loud.ts) is solid amber and wears its key. A finished feature, a crash and ONESHOT take it whole.
+import type { CSSProperties } from 'react'
 import { CRASHES } from '../../../content/coding'
 import { AGENTS, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
@@ -15,16 +16,16 @@ import { Crash } from './scenes/Crash'
 import { Guy } from './scenes/Guy'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf } from './events'
-import { Finish, Left, PromptLine, Tools, Work, handsSay, jobName } from './parts'
+import { Finish, Left, PromptLine, Slip, Tools, Work, handsSay, headName, jobName } from './parts'
 import { useTypist } from './typist'
-import { justDone, lastSaid, questionOf, termState, toolParts } from './view'
+import { justDone, lastSaid, questionOf, slipOf, termState, toolParts } from './view'
 
 /** A plain edit, "Edit(Workspace/Cheese) +12 -3", says nothing. */
 const PLAIN = /\) \+\d+ -\d+$/
 
 /** What Claude is at, in its own words: the last line that says something. */
 function nowOf(t: Terminal): string {
-  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.text !== '' && !PLAIN.test(l.text)
+  const says = (l: Line): boolean => l.kind !== 'you' && l.kind !== 'receipt' && l.kind !== 'own' && l.text !== '' && !PLAIN.test(l.text)
   const last = t.job ? ([...t.lines].reverse().find(says) ?? lastSaid(t)) : lastSaid(t)
   const p = last.kind === 'tool' ? toolParts(last.text) : null
   const text = p ? p.rest || p.arg : questionOf(last)
@@ -98,19 +99,21 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
       </div>
     )
   // The line under the bar: a moment, else what the hands should know, else the name.
-  const flash = flashOf(s, t.id)
+  const flash = flashOf(s, t.id), head = headName(s, t)
   const hands = focused ? handsSay(s, t, typist) : null
+  const slip = scene ? null : slipOf(s, t)
   return (
     <div className={cls} data-state={state} {...press}>
       <Work s={s} t={t} />
       <div className="job">
-        {flash ? <b className={`flash ${flash.tone}`}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b>{name}</b>}
+        {flash ? <b className={`flash ${flash.tone}`} style={{ '--n': flash.head.length } as CSSProperties}>{flash.head}</b> : hands ? <b className="warn">{hands}</b> : <b style={{ '--n': head.length } as CSSProperties}>{head}</b>}
         <Left s={s} t={t} />
       </div>
       <p className="now" data-nofit>
         {flash?.line ?? nowOf(t)}
       </p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
+      {slip && <Slip text={slip} most={1.2 * t32} />}
       <Tools s={s} />
       {scene && <Crash words={CRASHES[scene.pick % CRASHES.length]!} sec={scene.sec} card />}
       <Num pane={pane} />

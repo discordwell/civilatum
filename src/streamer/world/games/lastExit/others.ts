@@ -14,7 +14,8 @@ import { goOf } from './drive'
 import { roundOf } from './goods'
 import type { Trip } from './state'
 import { STOP } from './desert'
-import { at as wayAt, beside, FROM, LONG } from './way'
+import { clamp, ease } from '../../../roll/math'
+import { at as wayAt, beside, FROM, GAP, LONG } from './way'
 
 const DT = 1 / 60
 const trip = (s: State) => s.game as Trip | null
@@ -32,6 +33,12 @@ const SPEEDS = [9, 2, 9] as const
 /** Whoever runs into them from behind shoves them along: for so many ticks they go this much faster than he does, and nobody sticks to a caravan. */
 const SHOVED = { ticks: 80, more: 4, least: 12 }
 const LANE = 2.7
+/** Before the canyon they stop beside the road and look at it. Nobody saw them jump, and at the end their chairs are out already (`there`). */
+const LOOKS = { way: GAP.from - 26, from: 46, off: 5.6 }
+/** How far from the middle of the road they drive. */
+const offOf = (me: Holiday): number => LANE * me.sense + (me.sense > 0 ? LOOKS.off * ease(clamp((me.way - LOOKS.way + LOOKS.from) / (LOOKS.from - 14))) : 0)
+/** So far before the car they are, as one comes to them: on the way home one counts from the other end, and they come towards one. */
+const gapTo = (me: Holiday, r: Trip): number => (roundOf(r.level).home ? LONG - r.way - me.way : me.way - r.way)
 interface Holiday { sense: number; run: number; way: number; v: number; seen: boolean; wave: number; turn: number; eaten: number; /** How fast they are shoved, and until when. */ shoved?: { v: number; till: number } }
 const car = piece((s, f) => boxCar(s, f))
 const van = piece((s, f) => caravan.pose(s, f))
@@ -42,21 +49,23 @@ export const hendersons: Actor<Holiday> = {
   step(me, s) {
     const r = trip(s)
     if (!r || me.run > 2 || r.phase === 'pack') return
-    const gap = me.way - r.way
+    const { against, home } = roundOf(r.level), gap = gapTo(me, r)
     // In the later rounds they come the other way.
-    me.sense = roundOf(r.level).against ? -1 : 1
+    me.sense = against ? -1 : 1
     // While one stands at the filling station they do not get any farther either.
-    const goes = me.shoved && s.tick < me.shoved.till ? me.shoved.v : SPEEDS[Math.min(2, me.run)]! * me.sense
-    if (gap < 80 || me.sense < 0) me.v += ((gap < 170 && r.phase !== 'wait' ? goes : 0) - me.v) * (goes > me.v ? 0.12 : 0.03)
+    // Whoever has got past them has got past them: at the end of the road they had driven right before the eye, over the canyon and through the car.
+    const rests = me.sense > 0 && (me.way > LOOKS.way || (!home && me.run === 2 && gap < -8))
+    const goes = me.shoved && s.tick < me.shoved.till ? me.shoved.v : rests ? 0 : SPEEDS[Math.min(2, me.run)]! * me.sense
+    if (gap < 80 || me.sense < 0 || rests) me.v += ((gap < 170 && r.phase !== 'wait' ? goes : 0) - me.v) * (goes > me.v || (rests && !me.shoved) ? 0.12 : 0.03)
     me.way += me.v * DT
     me.turn += (me.v / 0.67) * DT
     const here = wayAt(me.way)
-    if (!me.seen && gap < (me.sense < 0 ? 80 : 56) && gap > 0 && r.phase === 'drive') {
+    if (!me.seen && gap < (me.sense < 0 || home ? 80 : 56) && gap > 0 && r.phase === 'drive') {
       me.seen = true
       say(s, 'hendersons', 1, beside(me.way, LANE))
     }
-    // The storm goes over them.
-    if (r.storm.x < here.x + 5 || !me.seen) return
+    // The storm goes over them. On the way home it has other worries.
+    if (home || r.storm.x < here.x + 5 || !me.seen) return
     if (!me.eaten) {
       me.eaten = s.tick
       say(s, 'hendersons.gone', 2, beside(me.way, LANE))
@@ -69,15 +78,16 @@ export const hendersons: Actor<Holiday> = {
     if (me.run > 2 || me.eaten) return []
     const out: Body[] = []
     for (const [d, half] of [[2.9, [2.9, 1.4, 1.45]], [-4.2, [2.5, 1.45, 1.2]]] as const) {
-      const f = lies(me.way + d * me.sense, LANE * me.sense, half[1]), v: V3 = [f.x[0] * me.v, f.x[1] * me.v, f.x[2] * me.v]
+      const f = lies(me.way + d * me.sense, offOf(me), half[1]), v: V3 = [f.x[0] * me.v, f.x[1] * me.v, f.x[2] * me.v]
       out.push({ shape: 'box', f, half, floor: 'metal', v })
     }
     return out
   },
   hit(me, _i, _hard, s) {
     const r = trip(s)
-    if (!r || me.sense < 0 || me.way < r.way + 4) return
-    me.shoved = { v: Math.max(SHOVED.least, goOf(s) + SHOVED.more), till: s.tick + SHOVED.ticks }
+    if (!r || me.sense < 0 || gapTo(me, r) < 4) return
+    // On the way home it is they who have to go back: they had shoved him along for 18 seconds.
+    me.shoved = { v: Math.max(SHOVED.least, goOf(s) + SHOVED.more) * (roundOf(r.level).home ? -1 : 1), till: s.tick + SHOVED.ticks }
   },
   hears: 40,
   heard(me, s) {
@@ -88,7 +98,7 @@ export const hendersons: Actor<Holiday> = {
   draw(me, s, st) {
     if (me.run > 2) return
     const round = me.sense < 0 ? Math.PI : 0
-    const f = at(lies(me.way + 2.9 * me.sense, LANE * me.sense), [0, 0, 0], round), g = at(lies(me.way - 4.2 * me.sense, LANE * me.sense), [0, 0, 0], round), rock = Math.sin(st.tick * 0.09) * 0.02
+    const f = at(lies(me.way + 2.9 * me.sense, offOf(me)), [0, 0, 0], round), g = at(lies(me.way - 4.2 * me.sense, offOf(me)), [0, 0, 0], round), rock = Math.sin(st.tick * 0.09) * 0.02
     car(s, f)
     van(s, at(g, [0, 0, 0], 0, rock))
     // Two arms out of two windows, and both wave the same.
@@ -105,7 +115,7 @@ export const hendersons: Actor<Holiday> = {
 /** So far before the car they are, on the way both go; null while they are not on the road, or come towards it. */
 export function ahead(r: Trip, s: State): number | null {
   const me = s.cast[hendersons.id] as Holiday | undefined
-  return !me || me.run > 2 || me.eaten || me.sense < 0 ? null : me.way - r.way
+  return !me || me.run > 2 || me.eaten || me.sense < 0 || roundOf(r.level).home ? null : me.way - r.way
 }
 
 /** At the end of the road their chairs are out already. */

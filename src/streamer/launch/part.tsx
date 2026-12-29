@@ -56,7 +56,7 @@ function Scenes() {
   const reduced = systemStill || quiet
   const { viewers, playing, tokens, net } = numbers[size]
   const receipt: RunReceipt = {
-    day: 10, time: '11:47 PM', longestFall: 27, bugsFound: 183, gamesDeleted: 5,
+    day: 10, time: '11:47 PM', longestFall: 27, bugsFound: 183, gamesDeleted: 5, things: 4, nonsense: 42_500,
     biggestWin: size === 'huge' ? 313079120 : 41208, faster: 34516, tokens, net,
   }
 

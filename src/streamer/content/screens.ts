@@ -89,12 +89,16 @@ export const PLAYTEST_TEXT = {
     distance: '{have} of {need} m',
     climb: '{have} of {need} m up',
     own: '{have} of {need} {unit}', // a game of the open world says itself what it counts
+    // On the island each place he gets to tests something, and the button at the top the last there is.
+    island: 'before you got anywhere',
+    top: 'before the top',
   },
   empty: 'Nothing to play yet. Build something.', // the Baseplate
   // Under Play: how far it is.
   next: 'Next: {build}',
   left: 'Left to test: {features}',
   leftMore: '{features} and {n} more',
+  leftTop: 'Left to test: {feature}, at the top',
   // Play tests nothing now, and why.
   allTested: 'Everything here works',
   fixOne: '1 bug to fix first',
@@ -152,7 +156,7 @@ export const WHY_TEXT = {
   drive: '{game} plays itself',
   quiet: 'Nobody is talking',
   bored: 'Your face reads bored',
-  better: '{best} would hold chat better',
+  better: 'Chat would rather watch {best}', // "Code would hold chat better": two newcomers did not know what it wanted (2026-12-29)
   // Two things share the stream and one of them drags it down: 'Old code takes half the stream'.
   half: '{what} takes {part}',
   parts: { third: 'a third of the stream', half: 'half the stream', most: 'most of the stream' },
@@ -174,7 +178,7 @@ export const WHY_TEXT = {
   // to build up a critical audience again").
   noMoney: 'You burned it all',
   nearZero: 'Chat is nearly gone',
-  codeWaits: 'Code waits for money', // hands on Deadwatch, the code on hold for money above the broke line
+  codeWaits: 'Claude waits for money', // hands on Deadwatch, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
   fix: {
     code: 'code on stream',
@@ -366,6 +370,9 @@ export const DAY_RECEIPT = {
     credit: 'PAID BY CREDIT',
     autoSpin: 'CLAUDE AUTO-SPIN',
     scams: 'SCAMS',
+    stuff: 'FOR HIMSELF',
+    lamp: 'LAMP, OVERNIGHT',
+    claude: 'CLAUDE, UNASKED',
     net: 'NET',
   },
   // The day in figures, under NET. (user, 2026-12-15) "All emails have to be responded to within a day.": the slip counts
@@ -396,7 +403,7 @@ export const DAY_RECEIPT = {
 // Publishing is the only way a run ends (user, 2026-12-19): "let's not have a time limit or fail state."
 
 /** What an ending is about: something this run did (EndingScreen's HOLDS says when it holds). */
-export type EndingWhen = 'early' | 'late' | 'broke' | 'rich' | 'fell' | 'ball' | 'bugs' | 'faster' | 'autoSpin' | 'fans'
+export type EndingWhen = 'early' | 'late' | 'broke' | 'rich' | 'fell' | 'ball' | 'bugs' | 'faster' | 'autoSpin' | 'fans' | 'horse' | 'bird'
 
 /** Two short sentences at the most. */
 export interface EndingText {
@@ -417,6 +424,8 @@ export const ENDINGS: readonly EndingText[] = [
   { when: 'ball', title: 'One Good Ball', text: 'A single ball paid you {win}. The cheese is on the house.' },
   { when: 'bugs', title: 'Quality Control', text: 'You found {bugs} bugs. {playing} people are looking for the rest.' },
   { when: 'faster', title: 'FASTER', text: 'Chat typed FASTER {faster} times. You took {day} days.' },
+  { when: 'horse', title: 'A Man and His Horse', text: 'You own a video game and a very small horse. People ask about the horse.' },
+  { when: 'bird', title: 'Also Starring a Bird', text: 'You talked for {day} days. The bird has the short version.' },
   { when: 'autoSpin', title: 'The Face of the Company', text: 'Claude wrote the game and worked your slot machine. You did the faces.' },
   { when: 'fans', title: 'Main Character', text: '{fans} fans watched you make it. Half of them make games now.' },
   // When none of that holds. This is what every run did.

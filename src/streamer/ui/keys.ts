@@ -11,6 +11,7 @@ import { termOf } from '../sim/systems/agents'
 import { TIERS } from '../builds'
 import { TOTAL_POINTS, titleUp } from '../sim/systems/build'
 import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
+import { askedNow, readyOf } from '../sim/systems/happening'
 import { INBOX, replyOf } from '../sim/systems/inbox'
 import type { LayoutSlot, PaneId, Zone } from '../sim/systems/desk/types'
 import { lessonDeaf, lessonOf } from '../sim/systems/intro'
@@ -152,9 +153,15 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   }
   // (play-w3d defect 10) The guest's email, accepted or turned down from any window, a playtest's included: there
   // every bare key is the build's, and the email's 60 s ran out unseen. Null when none waits: the key is not ours.
-  if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) return answerInvite(s, k.code === 'KeyY')
+  if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) {
+    // On a day without a guest Alt+Y says what stands ready to be said to whoever else has come.
+    const here = askedNow(s)
+    return here && k.code === 'KeyY' ? [{ type: 'happening/answer', id: here.id, option: readyOf(here) }] : answerInvite(s, k.code === 'KeyY')
+  }
   // A typed shout-out from any window. With no rainbow name in chat it says so (play-first10) and changes nothing.
   if (k.code === 'KeyS' && !k.shift) return shoutOut(s)
+  // What is on trial on him, kept.
+  if (k.code === 'KeyB' && !k.shift) return s.stuff.trial ? [{ type: 'stuff/buy' }] : []
   // The terminals' switches, from any window: each button wears its letter while Alt is held (terminal/parts.tsx).
   if (s.agents.terminals.length > 0 && !k.shift) {
     if (k.code === 'KeyF') return [{ type: 'agents/fast', on: !s.agents.fast }]

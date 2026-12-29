@@ -1,4 +1,4 @@
-import { add, atIn, box, hex, mul, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, hex, mul, sub, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, face, gold, green, ink, line, metal, oak, orange, puff, red, sides, tri, wheat, white } from '../../../roll/props/kit'
 import { hash, hills } from '../../land/noise'
 import { write } from '../../signs'
@@ -124,6 +124,11 @@ function road(site: Site) {
     tri(s, atIn(a, [-0.44, -0.1, 0.01]), atIn(a, [0.44, -0.1, 0.01]), atIn(a, [0, -0.75, 0.01]), a.z, white)
   }, { seen: 900 })
   site.draw((s) => gantrySolid(s, g), { solid: 'only', floor: 'metal' })
+  // The eye ducks under it behind him: its beam had lain across the whole picture.
+  site.lens({ id: 'exit.gate', at: g.o, half: [18, 9, 18], blend: 0.4, eye(s, _shape, own) {
+    const [x, , z] = sub(s.ride.at, g.o), past = x * g.x[0] + z * g.x[2]
+    return s.fall || past < -4 || past > 16 ? null : { ...own, at: [own.at[0], Math.min(own.at[1], g.o[1] + 3.6), own.at[2]] }
+  } })
   // The line in the middle, worn, and the edges.
   site.draw((s) => {
     for (let a = 8; a < END - 9; a += 5.4) dash(s, a, 0, 2.6, 0.17, gold, site)

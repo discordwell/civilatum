@@ -24,9 +24,16 @@ export interface Frame {
   right: [number, number]
 }
 
+/** Drawn larger than it is: what is small has to be read too. */
+export const SCALE: Partial<Record<StuffId, number>> = { violin: 1.28 }
+
+/** Where the lamp is: on his shoulder, but with a gong there on that, which is no good place for a lamp. */
+export const onOf = (id: StuffId, ids: readonly StuffId[]): On => (id === 'lamp' && ids.includes('gong') ? 'desk' : ON[id])
+
 /** The foot of what stands before him; with the sign there, the rest stands on it. */
 export const DESK = 340
 export const SIGN_TALL = 27
+const GONG_TALL = 75
 
 const FRAMES: Record<string, Frame> = {
   miso: { top: [200, 47], left: [74, 306], right: [334, 312] },
@@ -39,25 +46,35 @@ const FRAMES: Record<string, Frame> = {
 }
 export const frameOf = (who: string): Frame => FRAMES[who] ?? FRAMES.you!
 
-/** Where a thing's foot is on him. */
-export function seat(id: StuffId, who: string, signed: boolean): [number, number] {
+/**
+ * Where a thing's foot is on him. The bird sits on the side of the stream, where its words have room: with his face in the left
+ * corner everything stands the other way round (`flip`), seen in a mirror, for whoever looks at him looks at him then too.
+ */
+export function seat(id: StuffId, who: string, ids: readonly StuffId[], flip = false): [number, number] {
+  // It walks from wherever the stream is (walk.ts).
+  if (id === 'horse') return flip ? [400, 0] : [0, 0]
+  if (flip) {
+    const [x, y] = seat(id, who, ids)
+    const f = frameOf(who)
+    if (id === 'parrot') return f.right
+    if (id === 'lamp' && !ids.includes('gong')) return f.left
+    return [400 - x, y]
+  }
   const f = frameOf(who)
-  const row = signed ? DESK - SIGN_TALL : DESK
+  const row = ids.includes('sign') ? DESK - SIGN_TALL : DESK
   switch (id) {
     case 'parrot':
       return f.left
     case 'lamp':
-      return f.right
+      return ids.includes('gong') ? [336, row - GONG_TALL] : f.right
     case 'hat':
       return f.top
-    case 'horse':
-      return [200, 0]
     case 'fish':
-      return [204, row]
+      return [212, row]
     case 'violin':
-      return [130, row]
+      return [138, row]
     case 'gong':
-      return [312, row]
+      return [314, row]
     case 'fog':
       return [66, row]
     case 'sign':

@@ -24,7 +24,7 @@ import {
   WIN_CHAT,
 } from '../../../content/chat'
 import { GUEST_PARTS } from '../../../content/mail'
-import { PIVOT, buildOfTier } from '../../../builds'
+import { PIVOT, buildOfTier, onWorld } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
 import { launch, playingNow } from '../../../launch/timing'
@@ -35,6 +35,7 @@ import type { Launch, TestResult } from '../build/types'
 import { onAir } from '../desk'
 import { bigWinOn } from '../gacha'
 import type { Visit } from '../guests/types'
+import { computerOff } from '../happening/off'
 import { handsOnGame } from '../senses'
 import { allHold, buildOf } from './needs'
 import { CHAT } from './tuning'
@@ -51,6 +52,8 @@ export interface Stage {
   loud: number | null
   /** How long each of its sentences rests, when not as long as any other. */
   rest?: Rest
+  /** Another system types all of it, line by line: the feed adds nothing. */
+  written?: boolean
 }
 
 /** A sum chat can shout while it still rolls: $12,000 and not $12,413. */
@@ -76,7 +79,8 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   const bugs = t.found.length
   const { any, made, short, quit, fuel, storm, fell, clean, nice } = RESULT_CHAT
   const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit, fuel, storm }
-  const how = t.goalReached ? made : (ends[t.ended] ?? short)
+  // A game of the open world has a clock of its own, or none: "53 SECONDS" stood beside a sign that said 51.53.
+  const how = t.goalReached ? made.filter((x) => !(onWorld(t.tier) && x.includes('{sec}'))) : (ends[t.ended] ?? short)
   const vars = { n, need: Math.round(t.progress.need), unit: t.progress.unit ?? UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }
   // (chat, always) 69 is nice.
   const is69 = [t.goalReached ? sec : n, t.falls, bugs].includes(69)
@@ -145,7 +149,14 @@ function out({ at, viewers, playing }: Launch, t: number): Stage {
   }
 }
 
-export function stageOf(s: GameState): Stage | null {
+/** What the day has of its own (sim/systems/happening). */
+const written = (s: GameState): Stage => ({ key: `happening:${s.happening.on!.id}`, lines: [], first: [], vars: {}, loud: null, written: true })
+
+export const stageOf = (s: GameState): Stage | null =>
+  computerOff(s) ? written(s) : (loudest(s) ?? (s.happening.on ? written(s) : held(s)))
+
+/** What nothing else may talk over: his game coming out, a name day 1 waits for, a guest, a win, a light. */
+export function loudest(s: GameState): Stage | null {
   const now = s.clock.sec
   if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
   const { share } = s.audience
@@ -155,7 +166,7 @@ export function stageOf(s: GameState): Stage | null {
     return { key: `name:${rainbow.id}`, lines: DAY_ONE.sayIt, first: [], vars, loud: null, rest: CHAT.sayItRestSec }
   }
   const { open } = s.senses.line
-  const game = open !== null && s.lights.on === null && now - open >= CHAT.waitsSec ? handsOnGame(s) : null
+  const game = open !== null && s.lights.on === null && !s.happening.on && now - open >= CHAT.waitsSec ? handsOnGame(s) : null
   if (game && game !== 'gacha' && share[game] > 0) {
     const lines = WAITS_CHAT[game === 'deadwatch' ? 'deadwatch' : s.build.tier >= PIVOT ? 'mouse' : 'car']
     return { key: `waits:${open}`, lines, first: lines.slice(0, 3), vars: {}, loud: null }
@@ -183,6 +194,13 @@ export function stageOf(s: GameState): Stage | null {
     // Its game is off the stream: all chat has is his face.
     return show(UNSEEN_CHAT[l.feeling], 'WHAT HAPPENED', 'what is he looking at')
   }
+  return null
+}
+
+/** What chat stays on for a while once it is over: a win, a fall, a bug on the screen, a playtest's end. */
+function held(s: GameState): Stage | null {
+  const now = s.clock.sec
+  const { share } = s.audience
   const h = s.chat.hold
   if (!h || now >= h.until) {
     const won = s.gacha.bigWin
