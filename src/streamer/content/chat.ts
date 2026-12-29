@@ -4662,6 +4662,15 @@ export const SHOUTOUT_SAY: readonly string[] = [
   'shout out {name}, absolute legend',
   'thank you {name}, W chatter',
   'wait, {name}? {name}! what is up',
+  '{name}! get in here',
+  '{name} is here. everybody act normal',
+  'is that {name}? sit down, sit down',
+  '{name}! I was just talking about you',
+  'somebody give {name} a chair',
+  '{name}, how are you still awake',
+  '{name}! you are late. I love you',
+  'big {name}. huge {name}',
+  'okay {name} is here, we can start',
 ]
 
 /**

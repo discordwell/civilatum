@@ -355,8 +355,9 @@ function goOn(s: GameState, t: Terminal): void {
   const feature = nextUp(s, t)
   if (!feature) return
   const left = a.terminals.reduce((sec, o) => sec + (o.job ? jobLeft(s, o.job) : 0), T.jobSec / speedOf(s))
-  if (canAfford(s, left * burnRate(s), 'tokens')) startJob(s, t, { feature, power: T.goOnPower, rung: 'calm', kickoff: false, own: true })
-  else if (!justSaid(s, KEPT_BACK, T.keptBackSec)) print(t, say(s, KEPT_BACK), 'reply')
+  const need = left * burnRate(s)
+  if (canAfford(s, need, 'tokens')) startJob(s, t, { feature, power: T.goOnPower, rung: 'calm', kickoff: false, own: true })
+  else if (!justSaid(s, KEPT_BACK, T.keptBackSec)) print(t, say(s, KEPT_BACK, { need: money(need) }), 'reply')
 }
 
 /** You have typed something after all: what he has made by himself lands as far as it is, and he is free. */

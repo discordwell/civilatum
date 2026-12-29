@@ -70,6 +70,7 @@ export interface Ask {
   text: string
   keys: string[] // said aloud, any one answers it
   replies: Reply[] // in the card's order, by key 1, 2, 3
+  t?: number // which of them T gives while he plays
   quote: string // what chat repeats of the misheard one
   wants: Want | null // a demand's
   betAt: number // the Gacha bet when it opened: a 'bet' demand wants more
@@ -172,6 +173,8 @@ export interface ChatState {
   nextDono: number
   hearing: Hearing | null
   answeredAt: number // clock sec chat last answered something he said, and threw a word of his back
+  toAsker?: number // until this second he answers somebody who asked
+  tHow?: AnswerHow // the kind of answer T had at the last ask
   quotedAt: number
   news: News[] // today's, for tomorrow
   morning: News[] // yesterday's

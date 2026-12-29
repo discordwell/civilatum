@@ -17,7 +17,7 @@ export const BUILD = {
   /** A clean stamp of a feature this rough gets "it's slop". */
   slopUnder: 0.5,
   /** A new build's title has the stream this long. It waits until nobody has typed for typedSec. */
-  titleSec: 5,
+  titleSec: 9, // 5 until 2026-12-29: whoever reads slowly saw the poster of the new game leave with its key on it
   typedSec: 1,
   /**
    * A playtest's stamps: the first lands after stampFrom, one more every stampSec, the one for the whole game shipsSec later

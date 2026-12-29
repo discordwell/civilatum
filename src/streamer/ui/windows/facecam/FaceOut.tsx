@@ -59,11 +59,12 @@ function FaceHint({ hint, does }: { hint: FaceNow['hint']; does?: string }) {
 const LONG_LINE = 50
 
 /** The line that T opened: his own words as he types them, or the ready-made ones in grey. */
-function TypedLine({ line: { typed, ready, picked, name } }: { line: LineNow }) {
+function TypedLine({ line: { typed, ready, picked, name, to } }: { line: LineNow }) {
   const at = name && ready ? ready.indexOf(name) : -1
   return (
     <span className={`sm-line${picked ? ' picked' : ''}${typed.length > LONG_LINE ? ' long' : ''}`} data-line>
       <span>
+        {to && <><b className="sm-rb">{to}</b>{'! '}</>}
         {typed}
         {!picked && <i className="sm-caret" />}
         {ready !== null && (

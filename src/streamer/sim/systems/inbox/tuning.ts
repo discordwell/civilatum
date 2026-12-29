@@ -32,6 +32,8 @@ export const INBOX = {
   adReadSec: 5,
   /** A mail that arrives this close to the end of a stream is due by the end of the next one. */
   lateSec: 60,
+  /** Something else may go on the stream while a sponsor's seconds are being counted, as long as so many are left of the day besides them. */
+  dealSlackSec: 30,
   /** A missed deal: that sponsor writes nothing for this many days. */
   pulledDays: 2,
   /** The inbox in the stream box this long sends the "new sign-in" notice. */

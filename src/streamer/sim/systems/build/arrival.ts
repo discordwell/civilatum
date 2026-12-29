@@ -1,4 +1,4 @@
-// What the build puts on the stream by itself: a new version's title, five seconds over whatever is on, once nothing there
+// What the build puts on the stream by itself: a new version's title, some seconds over whatever is on, once nothing there
 // would mind; and a playtest's stamps, falling one by one on its last picture. The desk draws both from here, and neither
 // comes over the other.
 import type { Tier } from '../../../builds'
@@ -34,7 +34,7 @@ export const unopened = (s: GameState): boolean => s.build.arrival === null && s
 const inWave = (s: GameState): boolean =>
   handsOnGame(s) === 'deadwatch' && s.audience.share.deadwatch > 0 && s.deadwatch.last !== null && s.deadwatch.last.phase !== 'over'
 
-/** Nothing on the stream minds five seconds of something else: he plays nothing just now, and it is calm. */
+/** Nothing on the stream minds some seconds of something else: he plays nothing just now, and it is calm. */
 export const breather = (s: GameState): boolean => s.build.playtest === null && !inWave(s) && calm(s)
 
 /** No stamps falling, no light, no show, no wrong turn to steer, nobody typing, and chat not walking out. He may be playing. */

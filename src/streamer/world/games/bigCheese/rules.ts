@@ -6,11 +6,14 @@ import { glide, setOut, tour, type Tour } from '../../isle/tour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { say, standsStill } from '../../ride'
 import { heightAt } from '../../solid'
-import type { Input, State, V3, World } from '../../types'
+import type { Input, State, V3, Wheel, World } from '../../types'
 import { climbFrom, climbKeys, climbOf, climbShows, gateOf, partOf, shut } from '../../places/heap/gate'
 import * as opening from '../../places/plate/opening'
 import { goesUp } from '../../places/heap/way/hands'
-import { beside } from '../../places/heap/way/route'
+import { onTrack } from '../../places/heap/ball'
+import { ACTS } from '../../places/heap/way/acts'
+import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
+import { newWheel } from '../../ride/state'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
@@ -45,20 +48,23 @@ export interface Rules {
   drops?: boolean
   up?: number
   parts?: { from: number; got: number }
+  /** Where the act of the way up begins that he is in or has come through, in metres; 0 anywhere else. */
+  way?: number
 }
 
 /** What the next playtest gets again: where he has been, and whom he has brought where they wanted to go. */
 interface Kept {
   seen: string[]
   brought: string[]
-  /** The part of the climb he is in: he goes on there. */
+  /** The part of the climb he is in: he goes on there. Or how far he has got on the way up to it, in its metres. */
   part?: number
+  way?: number
   /** Which of the two builds it was, and which places had their colour. */
   beta?: boolean
   painted?: string[]
 }
 const inColour = (s: State): string[] => Object.entries(s.finish ?? {}).flatMap(([id, u]) => (u >= 1 ? [id] : []))
-export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || !climbOf(s) ? null : { part: partOf(s) }) })
+export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : r.way ? { way: r.way } : null) })
 /** How often he has got somewhere: each place he comes to in this playtest, and each part of the climb he gets behind him. */
 export const marks = (r: Rules): number => Math.max(0, (r.been?.length ?? 0) - 1) + (r.parts ? r.parts.got - r.parts.from : 0)
 /** After the engine's tick. */
@@ -67,10 +73,22 @@ function gets(r: Rules, s: State): void {
   for (const m of s.moments) if (m.tick === s.tick && m.kind === 'place' && m.what && !been.includes(m.what)) been.push(m.what)
   // He has begun somewhere, wherever that is.
   if (!been.length && s.tick > 30) been.push('')
+  if (s.place !== 'heap') r.way = 0
+  const here = s.fall || s.held ? null : locate(s.ride.at, 5)
+  if (here) r.way = ACTS.reduce((at, { from }) => (here.d >= from - BEFORE ? from - BEFORE : at), 0)
   if (!climbOf(s)) return
   const part = partOf(s)
   r.parts ??= { from: part, got: part }
   r.parts.got = Math.max(r.parts.got, part)
+}
+
+/** So long before an act he begins it again. */
+const BEFORE = 2.4
+/** Midnight had put a newcomer back to the foot of the mountain, 100 s of climbing for nothing (2026-12-29). */
+function onTheWay(s: State, d: number): void {
+  const at = beside(d, 0, 0.3), yaw = yawOf(onTrack(ROUTE, d).go)
+  s.ride = { ...newWheel({ at, yaw }), radius: (s.ride as Wheel).radius }
+  s.safe = { at, yaw }
 }
 
 /** The playtest began in the sky, and he is still up there. */
@@ -82,16 +100,16 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   const last = (kept ?? {}) as Partial<Kept>
   // What the beta has left is only where he has been.
   const mine = last.beta === undefined || last.beta === beta
-  const { brought: there = [], part = 0 } = mine ? last : {}
+  const { brought: there = [], part, way = 0 } = mine ? last : {}
   const { seen = [] } = last
   if (beta) shut(s)
   set(s, beta ? 0 : level)
   bringAll(w, s, there)
   // Back to where he was in the climb.
-  const climbs = !beta && part > 0
-  if (climbs) climbFrom(s, part)
+  if (!beta && part !== undefined) climbFrom(s, part)
+  else if (way) onTheWay(s, way)
   const { at } = w.map.start
-  const first = !climbs && !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
+  const first = !climbOf(s) && !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
   // The title is for a new build. After that every playtest shows him another place: straight ahead lies the mountain, and most had gone up it each time and never
   // seen the rest (2026-12-29).
   const over = first && last.beta === beta ? ROUND.find((id) => !seen.includes(id) && inColour(s).includes(id)) : undefined

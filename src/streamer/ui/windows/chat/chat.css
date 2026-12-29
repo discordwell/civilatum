@@ -384,6 +384,18 @@
   color: var(--sm-text-2);
   line-height: 1.4;
 }
+.sm-ask-want button {
+  margin-left: 8px;
+  padding: 2px 8px 3px;
+  border-radius: 6px;
+  color: #0b1a1e;
+  background: var(--sm-text-2);
+  font-weight: 750;
+  cursor: pointer;
+}
+.sm-ask-want button:hover {
+  background: #fff;
+}
 .sm-ask-replies {
   margin-top: 8px;
   display: grid;

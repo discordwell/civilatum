@@ -118,14 +118,16 @@ export const KEPT_GOING: Readonly<Record<'any' | 'deadwatch' | 'gacha' | 'roblox
   ],
 }
 
-/** And why he lies down after all: his next job is more than there is in the bank. */
+/**
+ * And why he lies down after all: his next job, with what the others still have to do, is more than there is in the bank: `{need}`. ("The money did, too", with
+ * $20,000 in the bank: not understood, a newcomer, 2026-12-29.)
+ */
 export const KEPT_BACK: readonly string[] = [
-  'I would go on. I have looked into the bank. I am lying down.',
-  'The next one costs more than we have. I am saving, with my eyes shut.',
-  'I had begun. Then I saw the price.',
-  'We cannot pay me. I have told myself. I took it well.',
-  'I stop here. The money did, too.',
-  'Too dear. I asked for a discount. I said no.',
+  'I would go on. That is {need} with the others. I have looked into the bank. I am lying down.',
+  '{need} until everybody is done. We have less. I am saving, with my eyes shut.',
+  'I had begun. Then I added us all up. {need}.',
+  'We cannot pay all of us. It takes {need}. I have told myself. I took it well.',
+  'Too dear with the others: {need}. I asked for a discount. I said no.',
 ]
 
 /** He has allowed himself something risky, and it is one of coding.ts PERMISSIONS: `{command}` is what he did not ask. */

@@ -2434,8 +2434,9 @@ export const VISIT_TEXT = {
   // (user, 2026-12-15) The meter shows where the buzz meter did, in words for what it now measures: time live, the
   // build behind its pace, and code off the stream.
   meter: 'Guest',
-  meterLine: '{name} calls in when this is full',
-  meterLate: '{name} calls in tomorrow when this is full',
+  // "When this is full" left three newcomers asking what fills it (2026-12-29): mostly the day does, so it says when.
+  meterLine: '{name} calls in around {time}',
+  meterLate: '{name} calls in tomorrow',
   meterHow: 'Fills while you are live: faster on a slow build and with the code off stream. The email comes '
     + 'only by {by}, so the visit fits before midnight.',
   // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.

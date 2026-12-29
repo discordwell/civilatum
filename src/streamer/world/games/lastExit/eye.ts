@@ -21,7 +21,7 @@ const DT = 1 / 60
 /** So many seconds something stands between the eye and the car before it looks for a better place. */
 const LONG_SHUT = 0.45
 /** Where the eye has got to. Not in the state: it is only looked through. */
-interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; /** Seconds something has stood between, and how far it has gone up to look over that. */ shut: number; over: number; /** Where it looks on from while the storm has them, and whether it has. */ view: View; held: boolean; stuck?: V3 }
+interface Cam { tick: number; yaw: number; back: number; on: V3; wide: number; shake: number; aside: number; /** Seconds something has stood between, and how far it has gone up to look over that. */ shut: number; over: number; /** How far it has come in behind the car, off a neighbour's roof. */ roof: number; /** Where it looks on from while the storm has them, and whether it has. */ view: View; held: boolean; stuck?: V3 }
 const cams = new WeakMap<Trip, Cam>()
 const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
@@ -73,6 +73,8 @@ function viewOf(r: Trip, w: World, high: number): View {
   }
   return best
 }
+/** A house is under that point, or it is in one. */
+const roofed = (w: World, [x, y, z]: V3): boolean => (w.solid.under(x, y + 5, z)?.y ?? -1e9) > (heightAt(w.land, x, z) || 0) + 2.6
 /** Whether something stands between, with a few metres to spare: a house has a porch, and nobody bumps into that. */
 function shut(w: World, chest: V3, from: V3, spare: number): boolean {
   const d = sub(from, chest)
@@ -83,7 +85,7 @@ function shut(w: World, chest: V3, from: V3, spare: number): boolean {
 function packEye(r: Trip, s: State): Eye {
   const c = s.ride as Car, f = frameOf(c), high = tall(r.tower)
   let m = cams.get(r)
-  if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, view: VIEWS[0]!, held: false })
+  if (!m || s.tick < m.tick) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: [0, 0, 0], wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, roof: 0, view: VIEWS[0]!, held: false })
   const dt = (s.tick - m.tick) / 60
   m.tick = s.tick
   // Held over the roof for the first time, it shows what a roof is for.
@@ -155,7 +157,7 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   let m = cams.get(r)
   const dt = m ? Math.min(20, Math.max(0, (s.tick - m.tick) * DT)) : 0
   const first = !m || s.tick < m.tick || dt > 1.5
-  if (!m || first) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: c.at, wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, view: VIEWS[0]!, held: false })
+  if (!m || first) cams.set(r, m = { tick: s.tick, yaw: c.yaw, back: 0, on: c.at, wide: WIDE, shake: 0, aside: 0, shut: 0, over: 0, roof: 0, view: VIEWS[0]!, held: false })
   m.tick = s.tick
   const to = (a: number, b: number, rate: number) => (first ? b : a + (b - a) * (1 - Math.exp(-dt * rate)))
   const high = tall(r.tower) + (r.chase ? 2.4 : 0)
@@ -176,7 +178,10 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   m.aside = to(m.aside, held ? 1 : 0, held ? 6 : 4)
   // Under the canopy it stays in the lane, between its legs.
   const near = clamp(1 - (Math.abs((r.chase ? LONG - r.way : r.way) - STOP - 4) - 15) / 16), low = near * near * (3 - 2 * near)
-  const out = mix(3.4 + m.back * 0.19, clamp(4.4 - r.off, 0, 9), low), eye = add(add(add(m.on, ahead, -m.back), right, out), [0, 1, 0], 5.2 + m.back * 0.2 - low * 0.6)
+  const wide = mix(3.4 + m.back * 0.19, clamp(4.4 - r.off, 0, 9), low), placed = (aside: number, on = 0) => add(add(add(m.on, ahead, on - m.back), right, aside), [0, 1, 0], 5.2 + m.back * 0.2 - low * 0.6)
+  // Whoever drives far to the right had it over the neighbours' roofs, and half the road under slates (a newcomer, twice, 2026-12-29).
+  m.roof = to(m.roof, [0, 4, 9].some((on) => roofed(w, placed(wide, on))) ? 1 : 0, 3.6)
+  const eye = placed(mix(wide, Math.min(wide, 0.4), m.roof))
   // Out of a hill, but not up onto a roof it is under.
   const y = (w.solid.under(...eye) ?? w.solid.under(eye[0], eye[1] + 6, eye[2]))?.y ?? -1e9
   const low_: V3 = [eye[0], Math.max(eye[1], y + 1.6), eye[2]]

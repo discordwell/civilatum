@@ -14,7 +14,7 @@ export function GuestAsk({ s }: { s: GameState }) {
   const g = GUESTS[line.guest]
   const keyed = keyedReply(line.def)
   const cap = handsOnGame(s) ? 'T' : keyCap('chat')
-  const capOf = (i: number): string | null => (s.desk.focus === 'chat' ? String(i + 1) : i === keyed ? cap : null)
+  const capOf = (i: number): string | null => (s.desk.focus === 'chat' ? String(i + 1) : i === keyed ? cap : handsOnGame(s) ? String(i + 1) : null)
   return (
     <div className="sm-ask guest" data-line={line.line} data-keeps-keys>
       <span className="sm-ring" style={{ '--left': Math.max(0, (line.until - s.clock.sec) / GUESTS_TUNING.lineWindow).toFixed(3) } as CSSProperties} />

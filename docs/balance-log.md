@@ -16,6 +16,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What** (`DUEL.honest` in `sim/systems/gacha/duel.ts`): for the first ten calls of a run of the game his face is never wrong, with teeth or without. It was the first four; from then on one in seven was.
 - **Why**: a tester lost on the very next teeth after the ones that had taught him what they mean, while chat was telling him so: "a cheat and not a bad liar".
 - **Expect**: whoever has understood him in the first minute gets his first three or five in a row there. Nothing changes after that, nor for what a day brings in.
+## 2026-12-29, what three newcomers said of the first evening and of sponsors
+
+- **What**: while day 1 still teaches, viewers never go under the number it opened with, and interest does not fall while a lesson is up. After the lessons day 1 has 85 s left (`INTRO.restSec`, it was 30).
+  A sponsor who pays for seconds of something on stream counts on where he stopped: they ran back while it was off.
+- **Why**: all three watched 40,000 viewers become 33,000 while they did what the lesson said; two had just begun to play as midnight came; one saw a sponsor's 42 seconds become 25 because she played her own game.
+- **Expect**: a calmer first evening, about $3,000 more on it, and a few more kept deals.
 - **What happened**:
 
 ## 2026-12-29, later: a called ball is worth less, and shutting his shop stays worth it
