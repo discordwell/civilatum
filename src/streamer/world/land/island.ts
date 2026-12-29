@@ -78,6 +78,8 @@ function paint(x: number, z: number, y: number, steep: number): Paint {
 
 const sun: V3 = [-0.5, 0.72, 0.48]
 export const island: MapDef = {
+  // One sees where the sea stops (places/coast/edge.ts has its side, and the buoys).
+  ends: true,
   id: 'island', half: 384, sea: 0, land, paint, roads: ROADS, waters: WATERS, places: PLACES, build: grow,
   // Inside the ring road, and on it, the ground is the ring's, whatever the rectangles say. Those have no straight edges either.
   whose(x, z) {
