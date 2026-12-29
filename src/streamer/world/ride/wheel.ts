@@ -297,7 +297,9 @@ function against(w: World, s: State, r: Wheel, near: readonly Near[]): void {
   if (hit.who) struck(w, s, hit.who, into)
   if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
   const facing = -ahead * Math.sign(r.v || 1)
-  if (facing > 0.8) {
+  // Pushed on against it, he turns along it.
+  const turn = Math.sign(right || 1) * Math.sign(r.v || 1)
+  if (facing > 0.8 && into > 1.6) {
     if (into > WALL.bonk * Math.sqrt(feel(s).weight)) return beginFall(w, s, 'bonk')
     // Head on: back a little, and it shakes him.
     r.v = -r.v * WALL.back
@@ -306,8 +308,7 @@ function against(w: World, s: State, r: Wheel, near: readonly Near[]): void {
     return
   }
   // At an angle: round it goes, and on along the wall.
-  const turn = Math.sign(right || 1) * Math.sign(r.v || 1)
-  r.yaw = wrap(r.yaw - turn * Math.min(WALL.along * DT, Math.asin(clamp(facing)) + 0.02))
+  r.yaw = wrap(r.yaw - turn * Math.min((facing > 0.8 ? 0.4 : 1) * WALL.along * DT, Math.asin(clamp(facing)) + 0.02))
   r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), into * facing * 0.35)
   r.side += right * into * 0.2
   if (into > 1.5) r.leanV += Math.sign(right) * clamp(into / 8) * 0.8

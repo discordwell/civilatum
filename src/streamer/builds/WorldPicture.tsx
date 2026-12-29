@@ -1,5 +1,5 @@
 // The open world's picture and what a game lays over it, loaded with the engine and not before.
-import { eyeOf } from '../world/land/stroll'
+import { eyeOf } from '../world/ride'
 import type { Look, State } from '../world/types'
 import { WorldView } from '../world/view'
 import type { Loaded } from './worldGame'

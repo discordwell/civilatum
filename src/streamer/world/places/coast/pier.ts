@@ -1,0 +1,96 @@
+import { box, hex, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, block, line } from '../../../roll/props/kit'
+import { STUFF, type Prop, type Site } from '../../types'
+import { DOCK, HOLES, ON, WAY, dockY } from './plan'
+
+// The boards through the sand and the pier at their end: faded wood, and here and there some of it is missing.
+
+const WOOD = hex(0xcf9f78), OLD = hex(0xb98a69), PALE = hex(0xe6c39c), DARK = hex(0x8a5f4e), NAIL = hex(0x5b4148)
+const FLAT = turned([0, 0, 0], 0)
+
+/** One board, 3 m across the way, its foot 4 cm in the sand. */
+const BOARD: Prop = {
+  id: 'coast-board', solid: (s) => box(s, { ...FLAT, o: [0, 0, 0] }, [0.41, 0.1, 1.5], WOOD), floor: 'wood', seen: 260,
+  draw(s) {
+    block(s, FLAT, [0.41, 0.1, 1.5], WOOD, 0.035, STUFF.wood)
+    for (const z of [-1.22, 1.22]) for (const x of [-0.2, 0.2]) box(s, { ...FLAT, o: [x, 0.1, z] }, [0.035, 0.012, 0.035], NAIL)
+  },
+  far: (s) => box(s, FLAT, [0.41, 0.1, 1.5], WOOD, STUFF.wood),
+}
+const TINTS: readonly RGB[] = [[1, 1, 1], [1.06, 1.04, 1], [0.93, 0.93, 0.96], [1.02, 0.97, 0.92], [0.97, 1, 1.03]]
+
+export function boards(site: Site): void {
+  let n = 0
+  for (let s = ON.boards; s < ON.sand; s += 0.9, n++) {
+    // One only hears it.
+    if (n > 8 && n % 17 === 11) {
+      s -= 0.35
+      continue
+    }
+    const { x, z, yaw } = WAY.at(s)
+    const [a, b] = [site.dice() - 0.5, site.dice() - 0.5]
+    site.put(BOARD, x + Math.sin(yaw) * a * 0.25, z + Math.cos(yaw) * a * 0.25, { y: 0, yaw: yaw + b * 0.07, tint: TINTS[Math.floor(site.dice() * TINTS.length)] })
+  }
+}
+
+const inHole = (z: number): boolean => HOLES.some(([from, to]) => z < from && z > to)
+
+/** All of the pier that is wood. It stands in the axes of the map. */
+export function pier(site: Site): void {
+  const slope = Math.atan((DOCK.y - 0.55) / (DOCK.foot - DOCK.top))
+  /** Lying across the way at this z: its x goes up the pier, its z across it. */
+  const lies = (x: number, z: number, y: number, twist = 0): Frame => turned([x, y, z], Math.PI / 2 + twist, 0, z > DOCK.top ? slope : 0)
+  const plank = (s: Sink, x: number, z: number, y: number, half: number, k: number): void => {
+    const tint = mul([WOOD, PALE, OLD, WOOD][k % 4]!, 0.96 + 0.08 * ((k * 7) % 5) / 4)
+    block(s, lies(x, z, y - 0.09, (((k * 5) % 7) - 3) * 0.004), [0.39, 0.09, half], tint, 0.035, STUFF.wood)
+  }
+  site.draw((s) => {
+    let k = 0
+    for (let z = DOCK.foot - 0.4; z > DOCK.deck + 0.2; z -= 0.82, k++) {
+      const y = dockY(z)!
+      if (!inHole(z - 0.3) && !inHole(z + 0.3)) plank(s, DOCK.x + (((k * 3) % 5) - 2) * 0.05, z, y, DOCK.half + ((k * 7) % 4) * 0.05, k)
+    }
+    for (let z = DOCK.deck - 0.35; z > DOCK.end; z -= 0.82, k++) plank(s, DOCK.x + (((k * 3) % 5) - 2) * 0.06, z, DOCK.y, DOCK.wide + ((k * 7) % 4) * 0.08, k)
+    // Over the last hole one plank is left, along its left edge.
+    const [from, to] = HOLES[2]!
+    block(s, turned([DOCK.x - DOCK.half + 0.45, DOCK.y - 0.08, (from + to) / 2], Math.PI / 2), [(from - to) / 2 + 0.5, 0.08, 0.45], PALE, 0.035, STUFF.wood)
+  }, { solid: true, floor: 'wood', seen: 600 })
+  // The rail, to the east: flat on top, because somebody has set flamingos on it.
+  site.draw((s) => {
+    const top = (z: number): V3 => [DOCK.x + DOCK.half + 0.12, dockY(z)! + DOCK.rail - 0.05, z]
+    const beam = (a: V3, b: V3, half: number, thick: number, c: RGB): void => {
+      const long = Math.hypot(b[1] - a[1], b[2] - a[2]) / 2
+      block(s, turned([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], Math.PI / 2, 0, Math.atan2(b[1] - a[1], a[2] - b[2])), [long, thick, half], c, 0.03, STUFF.wood)
+    }
+    const parts = [DOCK.foot, DOCK.top, -275, -287, -298, DOCK.deck - 0.4]
+    for (let i = 1; i < parts.length; i++) beam(top(parts[i - 1]!), top(parts[i]!), 0.2, 0.06, i % 2 ? PALE : WOOD)
+    for (let z = DOCK.foot - 0.3; z > DOCK.deck; z -= 3.55) {
+      const [x, y] = [DOCK.x + DOCK.half + 0.12, dockY(z)!]
+      block(s, { ...FLAT, o: [x, y + 0.38, z] }, [0.1, 0.56, 0.1], OLD, 0.03, STUFF.wood)
+    }
+  }, { solid: true, floor: 'wood', seen: 500 })
+  // What it stands on.
+  site.draw((s) => {
+    const post = (x: number, z: number, y: number): void => {
+      const foot = Math.min(-0.5, site.land(x, z)) - 0.6
+      line(s, FLAT, [x, foot, z], [x + 0.05, y + 0.14, z], 0.2, DARK, 7)
+      line(s, FLAT, [x, y + 0.12, z], [x, y + 0.2, z], 0.24, PALE, 7)
+    }
+    const beam = (x: number, a: number, b: number): void => {
+      const mid = (a + b) / 2, y = (dockY(a)! + dockY(b)!) / 2 - 0.34
+      box(s, turned([x, y, mid], Math.PI / 2, 0, a > DOCK.top + 0.1 ? slope : 0), [Math.hypot(a - b, dockY(a)! - dockY(b)!) / 2, 0.15, 0.1], DARK, STUFF.wood)
+    }
+    for (const side of [-1, 1]) {
+      const x = DOCK.x + side * (DOCK.half - 0.35)
+      beam(x, DOCK.foot, DOCK.top)
+      beam(x, DOCK.top, DOCK.deck)
+      for (let z = -260; z > DOCK.deck; z -= 6.1) post(DOCK.x + side * (DOCK.half + (side > 0 ? 0.42 : 0.14)), z, dockY(z)!)
+      for (const z of [-310, -315.2, -320.5]) post(DOCK.x + side * (DOCK.wide - 0.1), z, DOCK.y)
+      beam(DOCK.x + side * 3.4, DOCK.deck, DOCK.end)
+    }
+    // Crossed under the deck, and one of them hangs down.
+    for (const [z, k] of [[-266, 1], [-278.3, 1], [-296.6, 0.3]] as const)
+      line(s, FLAT, [DOCK.x - DOCK.half, DOCK.y - 0.4, z], [DOCK.x + DOCK.half * k, 0.1, z], 0.09, OLD, 5)
+    void at
+  }, { solid: false, seen: 500 })
+}
