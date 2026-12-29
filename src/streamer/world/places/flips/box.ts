@@ -1,11 +1,11 @@
 import { atIn, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { paddle } from '../../../roll/props'
-import { at, block, honey, lathe, line, oak, puff } from '../../../roll/props/kit'
+import { at, block, honey, lathe, line, oak, tri } from '../../../roll/props/kit'
 import { duckling } from '../../isle/duckling'
 import type { LiftMe } from '../../isle/lift'
 import { say } from '../../ride/moments'
-import { INK, write } from '../../signs'
+import { INK, RED, write } from '../../signs'
 import type { Actor, Body, Site, State } from '../../types'
 import { canvas, givesAt, type CanvasState } from './canvas'
 import { BOX, F } from './plan'
@@ -37,32 +37,55 @@ export const box: Actor<BoxState> = {
   draw(me, sink, s) { paint(sink, me, s.tick) },
 }
 
-/** On its front from 1 to 5, then up over the edge and round the corner: the dial's hand reaches as far as the front does. */
-const angle = (n: number): number => Math.PI * (1.12 - 0.052 * n * (n < 6 ? 2.2 : 1) - (n < 6 ? 0 : 0.36))
+/** Where the dial's hand points: 1 to 5 as it was printed, and beyond that as somebody went on by hand. */
+const angle = (n: number): number => Math.PI * (n < 5 ? 1.17 - 0.13 * n : 0.52 - 0.0268 * (n - 5))
+/** The cupboard, drawn once: its scale leaves the dial, runs over the front, over its edge and round the corner. */
+let wood: Sink | null = null
+function cupboard(): Sink {
+  if (wood) return wood
+  const s = (wood = new Sink())
+  const f = turned([0, 0, 0], 0)
+  block(s, at(f, [0, 2, 0]), [1.46, 1.86, 0.94], honey, 0.08)
+  for (const y of [0.16, 3.92]) block(s, at(f, [0, y, 0]), [1.56, 0.12, 1.04], oak, 0.05)
+  for (const x of [-1.42, 1.42]) block(s, at(f, [x, 2, 0.94]), [0.1, 1.8, 0.05], oak, 0.02)
+  // The dial: a white plate, and black figures as a factory prints them.
+  lathe(s, at(f, [-0.22, 1.62, 0.95], 0, Math.PI / 2), [[0, 1], [0.05, 1], [0.05, 0.01]], C.white, 24, 0, 'none')
+  for (let n = 1; n <= 5; n++) {
+    const a = angle(n)
+    write(s, at(f, [-0.22 + Math.cos(a) * 0.76, 1.62 + Math.sin(a) * 0.76, 1.02]), String(n), { high: 0.26, colour: INK, middle: true, wobble: 0 })
+  }
+  // On the front by hand, larger and larger; then on the side.
+  const onFront: readonly (readonly [string, number, number])[] = [['6', 0.42, 2.74], ['8', 0.72, 2.5], ['10', 0.98, 2.18], ['12!', 1.08, 1.76]]
+  for (const [text, x, y] of onFront) write(s, at(f, [x, y, 0.96], 0, 0, (2 - y) * -0.2), text, { high: 0.3, colour: RED, middle: true, seed: x * 40 })
+  const side = at(f, [1.47, 2, 0], Math.PI / 2)
+  for (const [i, text] of ['15', '20', '25', '30!!'].entries()) write(s, at(side, [-0.5 + i * 0.36, -0.55 + i * 0.52, 0.02], 0, 0, 0.1), text, { high: 0.34 + i * 0.1, colour: RED, middle: true, seed: i + 3 })
+  // Above it its name, and under it what somebody asked for.
+  block(s, at(f, [0, 3.32, 0.98]), [1.28, 0.34, 0.04], C.white, 0.02)
+  write(s, at(f, [0, 3.32, 1.03]), 'BOUNCE', { high: 0.46, wide: 2.4, middle: true, colour: INK, wobble: 0.4 })
+  block(s, at(f, [0.16, 0.42, 0.98], 0, 0, 0.05), [0.62, 0.17, 0.02], C.yellow, 0.01)
+  write(s, at(f, [0.16, 0.42, 1.01], 0, 0, 0.05), 'leave it', { high: 0.2, middle: true, colour: INK })
+  return s
+}
 
 function paint(s: Sink, me: BoxState, tick: number): void {
   const t = tick - me.hit
   const hop = hops(t)
   const lean = t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 16) * 0.16 : 0
   const f = turned([BOX.x, F + hop, BOX.z], 0, 0, lean)
-  block(s, at(f, [0, 2, 0]), [1.46, 1.86, 0.94], honey, 0.08)
-  for (const y of [0.16, 3.92]) block(s, at(f, [0, y, 0]), [1.56, 0.12, 1.04], oak, 0.05)
-  for (const x of [-1.42, 1.42]) block(s, at(f, [x, 2, 0.94]), [0.1, 1.8, 0.05], oak, 0.02)
-  const o = at(f, [0, 1.75, 0.99])
-  puff(s, at(f, [0, 1.75, 0.96]), [1.02, 1.02, 0.05], C.white, 20)
+  const k = t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 12) * 0.12 : 0
+  stamp(s, cupboard(), f, [1 + k, 1 - k, 1 + k])
+  const o = at(f, [-0.22, 1.62, 0.99])
   const now = t < 30 ? me.dial + Math.sin(t * 0.8) * 3 * Math.exp(-t / 9) : me.dial
   const a = angle(now)
-  const tip = atIn(o, [Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0.09])
-  line(s, o, [0, 0, 0.09], [Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0.09], 0.075, C.orange, 6)
-  puff(s, { ...o, o: tip }, [0.13, 0.13, 0.08], C.orange, 8)
-  lathe(s, at(o, [0, 0, 0], 0, Math.PI / 2), [[0, 0.24], [0.16, 0.2], [0.2, 0.1]], C.ink, 12)
-  for (let n = 1; n <= 5; n++) mark(s, o, angle(n), 0.76, String(n), 0.24)
+  // Its arrow is much too long for its plate.
+  const long = 1.02
+  line(s, o, [0, 0, 0.1], [Math.cos(a) * long, Math.sin(a) * long, 0.1], 0.085, C.orange, 6)
+  const tip = at(o, [Math.cos(a) * long, Math.sin(a) * long, 0.1], 0, 0, a - Math.PI / 2)
+  tri(s, atIn(tip, [-0.2, -0.04, 0]), atIn(tip, [0.2, -0.04, 0]), atIn(tip, [0, 0.34, 0]), f.z, C.orange)
+  lathe(s, at(o, [0, 0, 0], 0, Math.PI / 2), [[0, 0.22], [0.18, 0.19], [0.22, 0.1]], C.ink, 12)
 }
 /** It hops, as everything here does. */
 const hops = (t: number): number => (t < 46 ? Math.abs(Math.sin((t / 46) * Math.PI * 2)) * Math.exp(-t / 22) * 1.1 : 0)
-function mark(s: Sink, o: ReturnType<typeof turned>, a: number, r: number, text: string, high: number): void {
-  write(s, at(o, [Math.cos(a) * r, Math.sin(a) * r, 0.07]), text, { high, colour: INK, middle: true })
-}
 
 export function setBox(site: Site, later: boolean): void {
   site.actor(box)
