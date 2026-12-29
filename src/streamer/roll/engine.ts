@@ -179,10 +179,14 @@ function land(s: State, y: number, on: number) {
 }
 
 /** The jury has seen enough when he comes down and is going to make it: he still sees their marks before he is beside them. */
-function judged(s: State, gap?: Gap) {
+function judged(s: State) {
   if (s.vy > 0 || s.air < 0.28 || (s.jury && s.jury.tick >= s.launch)) return
-  const down = Math.max(0, s.height - floor(courseOf(s), gap ? gap.to : s.x))
-  const left = (s.vy + Math.sqrt(s.vy * s.vy + 2 * weight(s) * down)) / weight(s)
+  const c = courseOf(s)
+  /** Seconds until he is as low as the way at x. */
+  const till = (x: number) => (s.vy + Math.sqrt(s.vy * s.vy + 2 * weight(s) * Math.max(0, s.height - floor(c, x)))) / weight(s)
+  // The gap he is over, or comes down in.
+  const gap = gapAt(c, s.x) ?? gapAt(c, s.x + s.speed * till(s.x))
+  const left = till(gap ? gap.to : s.x)
   if (left < 0.6 && (!gap || s.x + s.speed * left > gap.to)) judge(s, false)
 }
 
@@ -198,8 +202,8 @@ function fly(s: State, old: number, line: number) {
   // He helps himself a little towards the rail, and nobody notices.
   const rail = s.boost && c.things.find((t) => t.kind === 'rail' && s.x > t.x - 4 && s.x < t.x + 3)
   if (rail) s.z += (rail.z - s.z) * 2.6 * dt
+  judged(s)
   const gap = gapAt(c, s.x)
-  judged(s, gap)
   if (gap && s.vy <= 0) {
     // Just short: the far edge catches him, a little further out after two misses.
     const help = s.misses[c.gaps.indexOf(gap)] >= 2 ? T.mercy : 0

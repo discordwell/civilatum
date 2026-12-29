@@ -27,7 +27,7 @@ const sections: Section[] = [
 const tilts: Tilt[] = [
   { from: 34, to: 43, by: -0.45 }, { from: 45.5, to: 54, by: 0.5 },
   { from: 71, to: 79, by: 0.3 }, { from: 107, to: 116, by: -0.34 },
-  { from: 132, to: 138, by: 0.45 }, { from: 157, to: 163, by: -0.36 },
+  { from: 132, to: 138, by: 0.45 }, { from: 158.6, to: 164, by: -0.36 },
   // The boards of the tower, each lying a little to its side.
   { from: 236.4, to: 241.3, by: -0.45 }, { from: 241.6, to: 246.6, by: 0.5 }, { from: 247.1, to: 250.8, by: -0.6 },
   { from: 251.3, to: 255.7, by: 0.65 },
@@ -35,15 +35,16 @@ const tilts: Tilt[] = [
 const gaps: Gap[] = [
   { from: lip(9), to: 66.4, deep: 1.7, fall: 'slip' },
   { from: lip(16), to: 104.8, deep: 0.6, fall: 'slip' },
-  { from: lip(24), to: 154.4, deep: 0.6, fall: 'well' },
+  // So wide that a mere tap falls short, but not one on the thunk.
+  { from: lip(24), to: 156.3, deep: 0.6, fall: 'well' },
   { from: lip(27), to: 173.2, deep: 0.6, fall: 'drop' },
   { from: lip(34), to: 216.5, deep: 0.6, fall: 'well' },
 ]
 /** On top of the spiral: the far side of a jump a little lower than its lip, and two runs down on which the wheel gets away, each with a kicker at its foot. */
 const bumps = [
   [lip(16), 0], [104.8, -0.35], [107.5, 0],
-  [121, 0], [lip(20), 1.15], [lip(20) + 0.01, 0.3], [130.8, -0.7], [131.6, -0.7], [137.6, 1.75], [138.5, 1.8], [146.4, -1.05], [147.6, -1.05], [lip(24), 0.05], [154.4, -0.3], [157, 0],
-  [160, 1.2], [161.5, 1.2], [166.6, -0.75], [167.4, -0.75], [lip(27), 0.05], [173.2, -0.3], [176, 0],
+  [121, 0], [lip(20), 1.15], [lip(20) + 0.01, 0.3], [130.8, -0.7], [131.6, -0.7], [137.6, 1.75], [138.5, 1.8], [146.4, -1.05], [147.6, -1.05], [lip(24), 0.05], [156.3, -0.3],
+  [161, 1.2], [162.3, 1.2], [166.6, -0.75], [167.4, -0.75], [lip(27), 0.05], [173.2, -0.3], [176, 0],
 ] as const
 
 const heap: Thing[] = [
@@ -65,7 +66,7 @@ const heap: Thing[] = [
   // the ramps
   // The jury sits so far past the place where he comes down that he is not in front of its marks. Up the slope it sits in steps.
   { ...plan, kind: 'ducks', x: 133.2, long: 2.4, z: -2.75 },
-  { ...plan, kind: 'ducks', x: 158.6, long: 2.4, z: -2.75 },
+  { ...plan, kind: 'ducks', x: 160.4, long: 2.4, z: -2.75 },
   { ...plan, kind: 'flag', x: 178, long: 0.4, z: -1.6 },
   { ...plan, kind: 'ducks', x: 179, long: 2.4, z: -2.75 },
   // the family. The cases go round and round: each waits its turn in the wagon.
