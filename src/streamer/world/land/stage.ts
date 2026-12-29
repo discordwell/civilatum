@@ -1,13 +1,26 @@
 import { FLOATS, Sink, stamp } from '../../deadwatch/ending/mesh'
+import { hero as draw } from '../hero'
 import { toFrame } from '../ride/turns'
 import type { LooseKind, Shot, State, V3, World } from '../types'
-import { rider } from './stroll'
 
 /** Farther than this a loose thing is not drawn. */
 const LOOSE = 130
 const made = new Map<LooseKind, Sink>()
 
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
+
+/** What flies between the eye and him makes itself small: 1, and 0 right in front of the lens. By ride/careye.ts's job. */
+function room(at: V3, half: V3, shot: Shot, s: State): number {
+  const him = s.fall?.him.at ?? s.ride.at
+  const [ax, ay, az] = [at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2]]
+  if (ax * ax + ay * ay + az * az > 400) return 1
+  const [dx, dy, dz] = [him[0] - shot.at[0], him[1] + 1.4 - shot.at[1], him[2] - shot.at[2]]
+  const long = Math.hypot(dx, dy, dz) || 1
+  const along = Math.max(0, Math.min(long - 3.2, (ax * dx + ay * dy + az * dz) / long)) / long
+  const off = Math.hypot(ax - dx * along, ay - dy * along, az - dz * along) - half[1] * 0.6
+  const u = Math.max(0, Math.min(1, (off - 0.9) / 1.6))
+  return u * u * (3 - 2 * u)
+}
 
 /** Writes all that moves into the sink, and says at which corner he begins. */
 export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: Sink, s: State, shot: Shot) => void): number {
@@ -21,7 +34,8 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: S
       made.set(thing.kind, part = new Sink())
       thing.kind.draw(part)
     }
-    stamp(sink, part, toFrame(q, at))
+    const k = room(at, thing.kind.half, shot, s)
+    if (k > 0.02) stamp(sink, part, toFrame(q, at), k)
   }
   for (const a of w.actors) {
     const me = s.cast[a.id]
@@ -29,6 +43,6 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: (sink: S
   }
   more?.(sink, s, shot)
   const hero = sink.n / FLOATS
-  rider(sink, s)
+  draw(sink, s, w, shot)
   return hero
 }

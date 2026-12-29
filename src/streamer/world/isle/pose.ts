@@ -1,0 +1,33 @@
+/** What a passenger is at. */
+export type Does =
+  /** at his stop; in the air on the way up; on top of the hats; thrown off; sitting where he fell; running after the cheese */
+  | 'waits' | 'hops' | 'rides' | 'flies' | 'sits' | 'runs'
+  /** down again where he wanted to be; there, for good; had enough, stamps his foot; walks home */
+  | 'leaves' | 'there' | 'cross' | 'walks'
+
+/** All that somebody who draws a passenger needs. He stands in his frame: his foot at its origin, he looks along +x. */
+export interface LiftPose {
+  does: Does
+  /** Seconds since he began that, and seconds of the run, for whatever goes on and on. */
+  t: number
+  now: number
+  /** He waves, 0 to 1: somebody is coming. */
+  wave: number
+  /** Where he wants to go, in radians to his left of the way he looks; null when he does not point. On top he turns to it as a whole, so it is small. */
+  point: number | null
+  /** 1: it is the wrong way. He has turned round, sits backwards and looks at the road as it goes away. */
+  wrong: number
+  /** How near the cheese is to going over, 0 to 1. */
+  danger: number
+  /** How fast he is carried, and how the tower leans under him to its right, in radians. */
+  v: number
+  lean: number
+  /** In a wall of air: a jump, 0 to 1. */
+  high: number
+  /** Pressed together from a landing, 1 to 0. */
+  squash: number
+  /** Which one of his party he is, from the bottom: 0 to 4 for the ducklings. */
+  nth: number
+  /** Metres to the eye. Farther than 45 he may be drawn plain. */
+  far: number
+}

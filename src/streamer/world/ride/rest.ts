@@ -21,8 +21,8 @@ export interface Rest {
 /** Steeper than this is no ground: 62 degrees. */
 const STEEP = 1.9
 
-/** `y` is where it is now, or was a tick ago: what is much higher than that is a wall. */
-export function rest(w: World, near: readonly Near[], x: number, y: number, z: number, yaw: number): Rest | null {
+/** `y` is where it is now, or was a tick ago: a step more than `climb` above that is a wall. */
+export function rest(w: World, near: readonly Near[], x: number, y: number, z: number, yaw: number, climb = WHEEL.climb): Rest | null {
   const [fx, fz] = [Math.cos(yaw), -Math.sin(yaw)]
   let best: Rest | null = null
   const put = (h: number, d: number, slope: number, floor: Floor, who?: Near): void => {
@@ -36,7 +36,7 @@ export function rest(w: World, near: readonly Near[], x: number, y: number, z: n
     const h = y0 + m * (d - d0)
     if (d === touch) {
       if (Math.abs(m) < STEEP && h < y + 1) put(h, d, m, floor)
-    } else if (h <= y + WHEEL.climb) put(h, d, clamp(d / Math.sqrt(1 - d * d), -0.6, 0.6), floor)
+    } else if (h <= y + climb) put(h, d, clamp(d / Math.sqrt(1 - d * d), -0.6, 0.6), floor)
   }
   if (near.length) for (const d of [-0.6, 0, 0.6]) {
     const g = groundAt(w, near, x + fx * d, y + WHEEL.climb, z + fz * d)
