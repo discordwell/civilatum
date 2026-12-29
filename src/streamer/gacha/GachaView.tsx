@@ -951,12 +951,8 @@ function draw(
   }
   paintPops(c, g, s.pops, now)
   s.pops = s.pops.filter((p) => now - p.born < popLife(p))
-  if (shutFor < CLOSING.banner + 0.7) {
-    c.save()
-    c.translate(-g.beyond.left, 0)
-    paintClosing(c, g.beyond.left + g.w + g.beyond.right, g.h, g.face.y + g.face.r * 1.06, shutFor, still)
-    c.restore()
-  }
+  // Over the machine and not over the strip behind your face, which grows with the light and would hide half the words.
+  if (shutFor < CLOSING.banner + 0.7) paintClosing(c, g.w, g.h, g.face.y + g.face.r * 1.06, shutFor, still)
 }
 
 function stamp(c: CanvasRenderingContext2D, g: Geo, sprite: HTMLCanvasElement, x: number, y: number, sx: number, sy: number, alpha: number): void {
