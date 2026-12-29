@@ -1,7 +1,8 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/ride.check.ts [numbers|slopes|people] [seeds]
-//   ... jolts MINUTES [map]    ways MINUTES [map]
+//   ... jolts MINUTES [map]    ways MINUTES [map]    holds PLACES [map] [x z half]
 // numbers: what the table of WORLD.md, "The ride", asks for. slopes: hands off on every slope. people: the course of the park.
 // jolts: somebody presses anything, and nothing may stick, shake, sink in or jump. ways: people follow every road of a map.
+// holds: W and nothing else for 40 s, from anywhere, or from round a point: where does he hang about?
 import { floorNo } from '../solid/floors'
 import { Shell, solidOf } from '../solid'
 import type { Floor, Input, Land, State, V3, Wheel, World } from '../types'
@@ -231,6 +232,36 @@ if (wants('jolts')) {
   if (!Object.keys(found).length) console.log('none')
 }
 
+if (what === 'holds') {
+  const w = buildNow(MAPS[map]!)
+  const [mx = 0, mz = 0, half = w.map.half * 0.75] = process.argv.slice(5).map(Number)
+  let n = 12345
+  const dice = (): number => (n = (Math.imul(n, 1103515245) + 12345) >>> 0) / 4294967296
+  const rows: [ticks: number, text: string][] = []
+  let [all, falls, lost] = [0, 0, 0]
+  while (all < Number(count)) {
+    const [x, z, yaw] = [mx + (dice() * 2 - 1) * half, mz + (dice() * 2 - 1) * half, dice() * 2 * Math.PI]
+    const y = w.solid.under(x, 200, z)?.y ?? -99
+    if (y < (w.map.sea ?? -9) + 1) continue
+    all++
+    const s = create(w, { seed: all, ride: 'wheel', at: { at: [x, y, z], yaw } })
+    let [mark, since, most, where, mine] = [s.ride.at, 0, 0, s.ride.at, 0]
+    for (let i = 0; i < 2400; i++) {
+      step(w, s, { drive: 1 })
+      for (let k = s.moments.length - 1; k >= 0 && s.moments[k]!.tick === s.tick; k--) {
+        if (s.moments[k]!.kind === 'fall') mine++
+        if (s.moments[k]!.kind === 'lost') lost++
+      }
+      if (s.held || s.rail || Math.hypot(s.ride.at[0] - mark[0], s.ride.at[2] - mark[2]) > 5) [mark, since] = [s.ride.at, i]
+      if (i - since > most) [most, where] = [i - since, mark]
+    }
+    falls += mine
+    if (most > 360) rows.push([most, `${f1(most / 60)} s round ${where.map((v) => v.toFixed(0))}, from ${f1(x)}, ${f1(z)}, yaw ${f2(yaw)}; ${mine} falls`])
+  }
+  console.log(`\n-- W held for 40 s from ${all} places on ${map}: ${rows.length} times he hangs about for more than 6 s; ${f2(falls / all / 40 * 60)} falls a minute, ${lost} times put back`)
+  for (const [, text] of rows.sort((a, b) => b[0] - a[0]).slice(0, 30)) console.log('  ', text)
+}
+
 if (what === 'ways') {
   const w = buildNow(MAPS[map]!)
   console.log(`\n-- people on the roads of ${map}, ${count} minutes each road`)
@@ -253,7 +284,7 @@ if (what === 'ways') {
             kinds[s.moments[k]!.what!] = (kinds[s.moments[k]!.what!] ?? 0) + 1
           }
           if (p.at !== was) [since, was] = [i, p.at]
-          if (!way.loop && p.at === flat.length - 1) p.at = 0, Object.assign(s, create(w, { seed: seed + i, ride: 'wheel', at: { at: [a[0], a[1] + 1, a[2]], yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) } }))
+          if (!way.loop && p.at === flat.length - 1) p.at = 0, Object.assign(s, { held: null }, create(w, { seed: seed + i, ride: 'wheel', at: { at: [a[0], a[1] + 1, a[2]], yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) } }))
           if (i - since > 900) { lost++; since = i }
         }
       }

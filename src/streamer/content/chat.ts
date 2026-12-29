@@ -1414,17 +1414,16 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
     ],
     hyped: [
       'OOOO', 'NAHH', 'Cinema', 'GO WEST', 'FASTER GREG', 'the river MONKA', 'YEEHAW', 'dont stop now',
-      'the oxen are locked in', 'GO GO GO GRANDPA', 'ONE MORE OX', 'STACK THEM', 'ITS TIPPING', 'LEAN',
-      'NOT THE OXEN', 'HOLD ON GREG', 'HOW MANY OXEN', 'THE TOWER', 'he is chewing. he is CHEWING',
+      'the oxen are locked in', 'GO GO GO GRANDPA', 'MORE OXEN', 'STACK THEM', 'LEAN', 'HANG ON',
+      'NOT THE OXEN', 'HOLD ON GREG', 'HOW MANY OXEN', 'he is chewing. he is CHEWING',
     ],
     fine: [
       'mhm', 'LO', 'Concerned', 'Cinema', 'why does a wagon have fuel', 'the oxen drink gas', 'who is in the wagon',
       'theres eyes in the wagon', 'is that a tree or a person', 'its a cactus', 'pixels the size of my thumb',
-      'the ox is called greg', 'greg is slacking', 'greg does not swim', 'why is the ox on the roof',
-      'greg is fine', 'let him eat the flower', '@{ch} let greg eat', 'he stopped for a flower', 'how far is west',
-      'more west', 'keep it on the brown part', 'that was a rock', 'the sun moves once an hour', 'we bought a piano',
-      'what is the piano for', 'which one on the roof am i', 'im the one with the hat', 'we all have hats',
-      'there is a fish on my head', 'the mouse is driving', 'the wagon has better suspension than my car',
+      'the ox is called greg', 'greg is slacking', 'greg is fine', 'greg is chewing', 'is greg a cow',
+      'greg has seen things', '@{ch} let greg eat', 'how far is west', 'more west', 'keep it on the brown part',
+      'that was a rock', 'the sun moves once an hour', 'why are we on the roof', 'which one on the roof am i',
+      'im the one with the hat', 'we all have hats', 'the mouse is driving', 'the wagon has better suspension than my car',
       'my history teacher is crying', 'type your name and press return', 'insert disk 2', 'who has disk 2',
     ],
     bored: [
@@ -3098,7 +3097,7 @@ export const SILENCE_CHAT: {
 // 2026-12-21) "if you play cheap balls your audience is less interested." {amount} is the bet and {crowd} the viewers.
 // `landed` answers a big ball coming down for nothing in front of a big chat.
 
-export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed', readonly string[]>> = {
+export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed' | 'saves', readonly string[]>> = {
   small: [
     '${amount}???', '${amount} a ball LOL', '{crowd} people watching a ${amount} bet', 'my grandma bets more',
     'pocket change Aware', 'is this a kids arcade', 'millionaire btw', 'bro is betting his couch money',
@@ -3118,6 +3117,13 @@ export const STAKE_CHAT: Readonly<Record<'small' | 'big' | 'landed', readonly st
     'NAHH', 'again', 'pain', '${amount} GONE', 'there goes ${amount}', 'NAHH ${amount} FOR THAT',
     'that ball was my rent', '${amount} evaporated LOL', 'he didnt even blink', 'NEXT ONE', 'Aware ${amount}',
     'and it was grey', 'for a GREY', 'give me the next one instead', 'i could have eaten for a year',
+  ],
+  // Claude Auto-Spin has gone down to a smaller ball, because the money is short.
+  saves: [
+    'claude said ${amount} is enough', 'cut off by his own robot', 'the clanker has a budget', 'claude hid the big ones',
+    'he hired a babysitter', 'claude checked the balance MONKA', 'give him his wallet back', 'parental controls LOL',
+    'one adult at that machine and its the robot', 'claude pls. the big ones', 'the robot can count', '${amount}. claude has kids to feed',
+    'he got grounded by software', 'the machine looks sad now',
   ],
 }
 
@@ -3258,6 +3264,10 @@ export const FOLLOWS: Readonly<Record<string, string>> = {
   'bye steve': 'that ones steve',
   'greg is slacking': 'the ox is called greg',
   'greg is bored': 'the ox is called greg',
+  'greg is fine': 'the ox is called greg',
+  'greg is chewing': 'the ox is called greg',
+  'is greg a cow': 'the ox is called greg',
+  'greg has seen things': 'the ox is called greg',
   'swim greg swim': 'the ox is called greg',
   'bye greg': 'the ox is called greg',
   'i miss greg': 'the ox is called greg',

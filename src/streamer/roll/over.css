@@ -80,11 +80,11 @@
   right: 5%;
   top: 7%;
   display: grid;
-  gap: 0.62em;
+  gap: 0.78em;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: clamp(16px, min(6.6cqh, 4.4cqw), 46px);
+  font-size: clamp(14px, min(6.6cqh, 4.4cqw, var(--most, 46px)), 46px);
 }
 .roll-pause li {
   display: flex;
@@ -109,11 +109,18 @@
   color: #50182a;
   background: linear-gradient(#fff672, #ffd529 35%, #ffb313);
   box-shadow: 0 0 0 0.09em #50182a, 0 0.2em 0 0.09em #c53617, 0 0 0 0.17em #fffbe3, 0 0.24em 0 0.17em #fffbe3;
-  transform: rotate(-2deg) translateX(-0.35em) scale(1.06);
+  transform: rotate(-1.6deg) translate(-0.3em, -0.14em) scale(1.03);
 }
 .roll-pause em {
   margin-left: 0.4em;
   font-style: normal;
   font-weight: 700;
   opacity: 0.75;
+}
+/* On a third of the stream the height has all of the top. */
+@container (max-aspect-ratio: 3 / 4) {
+  .roll-pause ul {
+    top: 21%;
+    font-size: 6cqw;
+  }
 }

@@ -103,10 +103,15 @@ function roadEye(r: Trip, s: State, w: World): Eye {
   // A house between them: it looks over the roof.
   const far = 13 + high * 0.5, chest = add(c.at, [0, 3.4, 0])
   const beside_ = (hand: number): V3 => add(add(add(c.at, ahead, -3.5), right, far * hand), [0, 1, 0], 4.6 + high * 0.2)
+  // With a few metres to spare: a house has a porch, and nobody bumps into that.
+  const shut = (from: V3, spare: number): boolean => {
+    const d = sub(from, chest)
+    return !!w.solid.ray(chest, add(chest, mul(d, 1 + spare / (len(d) || 1))))
+  }
   // From the other side, if a house stands on this one.
-  if (held && m.aside < 0.12) m.hand = w.solid.ray(beside_(1), chest) && !w.solid.ray(beside_(-1), chest) ? -1 : 1
+  if (held && m.aside < 0.12) m.hand = shut(beside_(1), 6) && !shut(beside_(-1), 6) ? -1 : 1
   const side = beside_(m.hand)
-  m.over = to(m.over, w.solid.ray(m.aside > 0.12 ? side : low_, chest) ? 1 : 0, m.aside > 0.12 ? 8 : 3.2)
+  m.over = to(m.over, (m.aside > 0.12 ? shut(side, 6) : shut(low_, 1)) ? 1 : 0, m.aside > 0.12 ? 8 : 3.2)
   const from = add(add(low_, ahead, m.over * m.back * 0.3), [0, 1, 0], m.over * 9)
   const aim = add(add(add(m.on, ahead, 16), right, 3.2 + m.back * 0.12), [0, 1, 0], 1.3 + high * 0.54 - m.high * 2 - m.over * 5)
   if (m.aside > 0.004) {

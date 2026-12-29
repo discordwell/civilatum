@@ -78,7 +78,7 @@ export function solidOf(land: Land, shell: Shell): Solid {
 }
 
 function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): Solid {
-  const { tri: t, floor, top, n } = shell
+  const { tri: t, floor, top, turned, n } = shell
   const cell = (x: number): number => Math.min(side - 1, Math.max(0, Math.floor((x + half) / CELL)))
   // A triangle lies in several squares: the last question that looked at it.
   const seen = new Uint32Array(n)
@@ -142,7 +142,7 @@ function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): 
     return out.length > 1 ? out.sort((a, b) => b.deep - a.deep) : out
   }
 
-  function ray(a: V3, b: V3): Contact | null {
+  function ray(a: V3, b: V3, into = false): Contact | null {
     const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
     let best = 1
     let found = -1
@@ -160,14 +160,14 @@ function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): 
           const k = list[q]!
           if (seen[k] === mark) continue
           seen[k] = mark
-          const w = crosses(k * 9, a, d)
+          const w = crosses(k, a, d, into)
           if (w >= 0 && w < best) [best, found] = [w, k]
         }
       }
       if (ui < uj) [u, ui, i] = [ui, ui + ti, i + si]
       else [u, uj, j] = [uj, uj + tj, j + sj]
     }
-    const onLand = landRay(land, a, b)
+    const onLand = landRay(land, a, b, into)
     const u = onLand && onLand.u < best ? onLand.u : found < 0 ? -1 : best
     if (u < 0) return null
     const at: V3 = [a[0] + d[0] * u, a[1] + d[1] * u, a[2] + d[2] * u]
@@ -177,13 +177,14 @@ function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): 
     return { at, n: [up[0] * k, up[1] * k, up[2] * k], deep: 0, floor: FLOORS[floor[found]!]! }
   }
 
-  /** Where along the line from `a` it goes through the triangle at `o`: 0 to 1, or -1. */
-  function crosses(o: number, a: V3, d: V3): number {
+  /** Where along the line from `a` it goes through triangle `k`: 0 to 1, or -1. `into`: only from its painted side. */
+  function crosses(k: number, a: V3, d: V3, into: boolean): number {
+    const o = k * 9
     const [ux, uy, uz] = [t[o + 3]! - t[o]!, t[o + 4]! - t[o + 1]!, t[o + 5]! - t[o + 2]!]
     const [vx, vy, vz] = [t[o + 6]! - t[o]!, t[o + 7]! - t[o + 1]!, t[o + 8]! - t[o + 2]!]
     const [px, py, pz] = [d[1] * vz - d[2] * vy, d[2] * vx - d[0] * vz, d[0] * vy - d[1] * vx]
     const all = ux * px + uy * py + uz * pz
-    if (all > -1e-9 && all < 1e-9) return -1
+    if ((all > -1e-9 && all < 1e-9) || (into && all > 0 === turned[k]! > 0)) return -1
     const [wx, wy, wz] = [a[0] - t[o]!, a[1] - t[o + 1]!, a[2] - t[o + 2]!]
     const s = (wx * px + wy * py + wz * pz) / all
     if (s < 0 || s > 1) return -1

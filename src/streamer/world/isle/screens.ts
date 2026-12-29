@@ -30,6 +30,8 @@ const WAGON = ['.wwwwwww..', 'wwwwwwwww.', 'wwwwwwwww.', 'bbbbbbbbb.', '.oo...oo
 const OX = ['.....h.h', 'bbbbbbbb', 'bbbbbbbb', 'b.b..b.b']
 const DUCK = ['..yy.', '..yyo', 'yyyy.', '.yyy.']
 const CONE = ['..o..', '..o..', '.www.', '.ooo.', 'ooooo']
+const BIRD = ['..ppp.', '..pwpo', '..p..o', '..p...', 'pppp..', 'pppp..', '.pp...', '.k.k..', '.k.k..']
+const MOUSE = ['.yyy..', 'byyyb.', '.bbbbk', '.bbb..', '.bbb..', '.p.p..']
 const by = { r: RED, w: WHITE, o: BLACK, b: BROWN, h: WHITE, y: GOLD }
 
 type Scene = (p: Picture, t: number) => void
@@ -66,6 +68,11 @@ const SCENES: Record<string, readonly Scene[]> = {
     (p, t) => { p.all(SKY); p.box(0, 19, 40, 6, WHEAT); p.put(15, 15, CAR, { ...by, r: TEAL }); const n = Math.min(5, Math.floor(t * 2)); for (let i = 0; i < n; i++) p.box(17 + (i % 2), 13 - i * 2, 6 - (i % 3), 2, [RED, BLUE, GOLD, VIOLET, GREEN][i]) },
     (p, t) => { p.all(VIOLET); p.box(0, 19, 40, 6, SLATE); for (let i = 0; i < 9; i++) p.ball(2 + (i * 5) % 26, 4 + (i * 3) % 13, 4, i % 2 ? SLATE : GREY); if (t % 1.3 < 0.2) for (let j = 0; j < 9; j++) p.box(24 + (j % 3), 6 + j, 2, 1, GOLD); p.put(29, 15, CAR, { ...by, r: TEAL }) },
     (p, t) => { p.all(WHEAT); p.ball(20, 13, 7, GOLD); p.box(20, 13, 8, 4, WHEAT); p.ball(17, 11, 1, ORANGE); p.ball(22, 9, 1, ORANGE); if (t % 1 < 0.6) p.box(8, 23, 24, 1, BROWN) },
+  ],
+  flamingo: [
+    (p, t) => { p.all(TEAL); p.box(0, 16, 40, 9, WHEAT); for (let i = 0; i < 6; i++) p.put(1 + i * 7, 10 + (Math.floor(t * 3 + i) % 2), BIRD, { ...by, p: PINK, k: BLACK, o: ORANGE }) },
+    (p, t) => { p.all(SKY); p.box(0, 18, 40, 7, WHEAT); p.put(17, 7, BIRD, { ...by, p: PINK, k: BLACK, o: ORANGE }); p.ball(19, 19, 4, GOLD); p.box(16 + Math.round(Math.cos(t * 5) * 2), 18 + Math.round(Math.sin(t * 5) * 2), 2, 2, ORANGE) },
+    (p, t) => { p.all(TEAL); p.box(0, 15, 40, 10, WHEAT); for (let i = 0; i < 6; i++) p.put(1 + i * 7, 12, MOUSE, { ...by, p: PINK, k: BLACK }); if (t % 1 < 0.5) p.box(18, 3, 4, 4, WHITE) },
   ],
 }
 /** Seconds each scene stays. */

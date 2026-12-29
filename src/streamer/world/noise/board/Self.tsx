@@ -2,6 +2,7 @@ import type { CarModel, Floor, PlaceId, State } from '../../types'
 import type { Hearing } from '../ear'
 import { FLOOR_IDS } from '../floors'
 import type { Wish } from '../stage'
+import type { Press } from './press'
 
 /** What the sliders and chips say. */
 export interface SelfState {
@@ -15,6 +16,8 @@ export interface SelfState {
   dull: boolean
 }
 export const SELF: SelfState = { ride: 'wheel', floor: 'plate', v: 8, lean: 0, place: null, band: 'organ', talking: false, dull: false }
+/** He stands there and nobody plays, so that one thing is heard alone. */
+export const quiet = (w: SelfState): SelfState => ({ ...w, v: 0, lean: 0, band: 'none' })
 
 const RIDES: readonly (readonly [SelfState['ride'], string, SelfState['band'], number, Floor])[] = [
   ['wheel', 'Cheese', 'organ', 18, 'plate'], ['wagon', 'Covered wagon', 'beeps', 12, 'dirt'], ['card', 'Cardboard car', 'mouth', 18, 'card'], ['racer', 'Race car', 'march', 30, 'road'], ['stunt', 'Stunt car', 'surf', 28, 'road'], ['family', 'Station wagon', 'radio', 24, 'road'],
@@ -38,7 +41,7 @@ export function wishOf(w: SelfState, keys: ReadonlySet<string>, s: State): Wish 
   }
 }
 
-export function Self({ wish, on, set, say, stop }: { wish: SelfState; on: boolean; set(w: SelfState): void; say(kind: string, power?: number, what?: string): void; stop(): void }) {
+export function Self({ wish, on, set, press, stop }: { wish: SelfState; on: boolean; set(w: SelfState): void; press(p: Press): void; stop(): void }) {
   const chip = <K extends keyof SelfState>(key: K, value: SelfState[K], name: string, more: Partial<SelfState> = {}) => (
     <button key={name} aria-pressed={wish[key] === value} onClick={(e) => (set({ ...wish, ...more, [key]: value }), e.currentTarget.blur())}>{name}</button>
   )
@@ -62,11 +65,9 @@ export function Self({ wish, on, set, say, stop }: { wish: SelfState; on: boolea
         {([['organ', 'Crank organ'], ['beeps', '1985'], ['mouth', 'His mouth'], ['march', 'Marching band'], ['surf', 'Surf guitar'], ['radio', 'Car radio'], ['thunk', 'A note a turn'], ['none', 'Nobody']] as const).map(([id, name]) => chip('band', id, name))}
       </div>
       <div className="wn-chips wn-do">
-        <button onClick={() => say('squeak')}>Squeak, honk</button>
-        <button onClick={() => say('topple')} disabled={wish.ride !== 'wheel'}>Fall over</button>
-        <button onClick={() => say('save', 0.9)}>Saved</button>
-        <button onClick={() => say('hat')}>A hat</button>
-        <button onClick={() => say('splash', 0.9)}>Splash</button>
+        {([['Squeak, honk', 'squeak', 1], ['Fall over', 'topple', 1], ['Saved', 'save', 0.9], ['A hat', 'hat', 1], ['Splash', 'splash', 0.9]] as const).map(([name, kind, power]) => (
+          <button key={kind} onClick={() => press({ name, kind, power, wish: quiet(wish) })} disabled={kind === 'topple' && wish.ride !== 'wheel'}>{name}</button>
+        ))}
         <button aria-pressed={wish.talking} onClick={() => set({ ...wish, talking: !wish.talking })}>The streamer talks</button>
         <button aria-pressed={wish.dull} onClick={() => set({ ...wish, dull: !wish.dull })}>In a tunnel</button>
       </div>

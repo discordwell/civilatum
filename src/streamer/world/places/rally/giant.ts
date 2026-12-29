@@ -32,10 +32,21 @@ export function floorAt(s: number): number {
   return Math.sqrt(Math.max(1, r * r - h * h))
 }
 
+/** How far along it a point is, and where from its axis. */
+function inside(at: V3): { along: number; out: V3; far: number } {
+  const d = sub(at, GIANT.o), along = dot(d, x), out = add(d, x, -along)
+  return { along, out, far: Math.hypot(...out) }
+}
 /** Is somebody in it: `at` is where he stands on its floor or its wall. */
 export function inGiant(at: V3): boolean {
-  const d = sub(at, GIANT.o), along = dot(d, x)
-  return along > 0 && along < LONG && Math.hypot(...add(d, x, -along)) < radiusAt(along) + 0.3
+  const { along, far } = inside(at)
+  return along > 0 && along < LONG && far < radiusAt(along) + 0.3
+}
+/** An eye that follows somebody through it: never in its wall or behind it. At the tip it may come nearer to that, for there it goes out. */
+export function keptIn(at: V3): V3 {
+  const { along, out, far } = inside(at)
+  const most = radiusAt(Math.min(along, LONG)) - 1 + Math.max(0, along - LONG + 4) * 0.2 + Math.max(0, along - LONG)
+  return along < 0 || far < most ? at : add(at, out, most / far - 1)
 }
 
 const point = (along: number, r: number, a: number): V3 =>

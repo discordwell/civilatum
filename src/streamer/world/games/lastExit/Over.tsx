@@ -14,7 +14,8 @@ export function Over({ r, s, shot, press }: { r: Trip; s: State; w: World; shot:
   const t = r.stopped_ ? (s.tick - r.stopped_) / 60 : -1
   if (t >= END.black && !r.chase) return <div className="exit-over exit-black" />
   const swallowed = s.tick - r.odd.spat < 20
-  const at = box ? { left: box.x, top: box.y + box.h + 7 } : t > 0 ? { left: '50%', bottom: '14%', translate: '-50%' } : { right: 14, top: 14 }
+  // Under a small mirror a long word grows to the left.
+  const at = box ? { ...(shot.w < 800 ? { right: shot.w - box.x - box.w } : { left: box.x }), top: box.y + box.h + 7 } : t > 0 ? { left: 'var(--mid, 50%)', bottom: 'max(14%, var(--floor, 0px) + 6px)', translate: '-50%' } : { right: 14, top: 14 }
   return <div className="exit-over">
     {swallowed && <div className="exit-black" />}
     {box && <div className="exit-mirror" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}

@@ -319,10 +319,18 @@ export const SOMBRERO: FindHow = {
 }
 
 const LAMP = hex(0xffe98a)
+/** A bundle of rays, each as thin at its end as a needle: between them one sees the sky. */
 function beam(s: Sink, f: Frame): void {
-  const [near, far, long, n] = [EYE * 0.8, 6.5, 95, 9]
-  const p = (k: number, r: number, d: number): V3 => atIn(f, [Math.cos((k / n) * TAU) * r, Math.sin((k / n) * TAU) * r, d])
-  for (let k = 0; k < n; k++) s.quad(p(k, near, 0.3), p(k + 1, near, 0.3), p(k + 1, far, long), p(k, far, long), f.y, LAMP, STUFF.glow)
+  for (let i = 0; i < 6; i++) {
+    const [long, wide, off] = i ? [58 + (i % 3) * 17, 0.62, 0.052 + (i % 2) * 0.02] : [112, 1.15, 0]
+    const a = (i / 5) * TAU
+    const g = within(f, turned([Math.cos(a) * off * 9, Math.sin(a) * off * 9, 0.3], Math.cos(a) * off, -Math.sin(a) * off))
+    const p = (k: number, r: number, d: number): V3 => atIn(g, [Math.cos((k / 5) * TAU) * r, Math.sin((k / 5) * TAU) * r, d])
+    for (let k = 0; k < 5; k++) {
+      s.quad(p(k, wide * 0.55, 0), p(k + 1, wide * 0.55, 0), p(k + 1, wide, long * 0.3), p(k, wide, long * 0.3), f.y, LAMP, STUFF.glow)
+      s.quad(p(k, wide, long * 0.3), p(k + 1, wide, long * 0.3), p(k + 1, 0, long), p(k, 0, long), f.y, LAMP, STUFF.glow)
+    }
+  }
 }
 const twelve = (f: readonly Frame[]): Float32Array => Float32Array.from(f.flatMap(({ o, x, y, z }) => [...o, ...x, ...y, ...z]))
 

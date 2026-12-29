@@ -5,7 +5,8 @@
 // The save is the whole GameState, dice and clocks included, so a reload is no way to redo a bad minute: it comes back
 // to the stream at the second it left, and the same play from there plays out the same. A live stream is written
 // every SAVE_EVERY_MS and when the page is hidden or closed, so a crash loses a few seconds at most. A playtest's drive
-// runs in the Roblox window, outside the state: the window lends it here, and the save carries it beside the state.
+// runs in the Roblox window, outside the state: the window lends it here, and the save carries it beside the state. While
+// another window is on the stream it waits here.
 import { buildOfTier, isWorld, isWorldTest, onWorld, packed, startPlaytest, stepAlone } from '../builds'
 import type { PlayState } from '../builds'
 import { isObj } from '../builds/json'
@@ -120,18 +121,26 @@ interface SaveFile {
   drive?: PlayState
 }
 
-/** The running playtest's drive, lent by the Roblox window while it shows one. */
-let lentDrive: (() => PlayState | null) | null = null
+/** The running playtest's drive: the Roblox window's while it shows one, and else as that left it. */
+let lentDrive: () => PlayState | null = () => null
 
 /**
  * The Roblox window lends its playtest's drive while it runs, so a save keeps the drive at the same tick as the stream
- * and a reload comes back to that moment of it (verify-shell-w3e-r2: the drive started over). Returns the unlend.
+ * and a reload comes back to that moment of it (verify-shell-w3e-r2: the drive started over). Returns what gives it back
+ * when the window goes from the stream: the drive stands still then, until the window is there again.
  */
 export function lendDrive(get: () => PlayState | null): () => void {
   lentDrive = get
   return () => {
-    if (lentDrive === get) lentDrive = null
+    const left = get()
+    if (lentDrive === get) lentDrive = () => left
   }
+}
+
+/** The drive of this playtest, if one has begun: it goes on from there, after a reload or a look at another window. */
+export function begunDrive(pt: Playtest): PlayState | null {
+  const drive = lentDrive()
+  return drive?.seed === pt.seed && drive.phase !== 'over' ? drive : null
 }
 
 export type SaveRead =
@@ -151,8 +160,8 @@ export function saveGame(s: GameState, now = Date.now()): boolean {
     state: { ...s, pending: [], outbox: [], senses: { ...s.senses, heard: [] } },
   }
   const pt = s.build.playtest
-  const drive = pt ? lentDrive?.() : null
-  if (pt && drive?.seed === pt.seed) file.drive = isWorld(drive) ? packed(drive) : drive
+  const drive = pt && begunDrive(pt)
+  if (drive) file.drive = isWorld(drive) ? packed(drive) : drive
   return writeRaw(SAVE_KEY, file)
 }
 

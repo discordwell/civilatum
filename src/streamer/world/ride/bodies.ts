@@ -175,7 +175,10 @@ export function shovers(s: State, near: readonly Near[]): Shover[] {
   const out: Shover[] = []
   if (s.fall) {
     const { him, thing } = s.fall
-    out.push({ shape: 'ball', f: turned(him.at, 0), half: [0.6, 0.6, 0.6], v: him.v, turn: 0, mass: 0.6, pushed: (by) => { him.v = add(him.v, by) } })
+    // In full flight he goes through them, and does not skip from one head to the next.
+    const flies = Math.hypot(him.v[0], him.v[2]) > 7
+    out.push({ shape: 'ball', f: turned(him.at, 0), half: [0.6, 0.6, 0.6], v: him.v, turn: 0, mass: 0.6,
+      pushed: ([x, y, z]) => { him.v = add(him.v, [x, flies ? Math.min(y, 0) + Math.max(y, 0) * 0.15 : y, z]) } })
     if (s.ride.kind === 'car') out.push(...carShoves(s.ride))
     else out.push({ shape: 'ball', f: turned(thing.at, 0), half: [0.9, 0.9, 0.9], v: thing.v, turn: 0, mass: 0.8 })
   } else if (s.ride.kind === 'car') out.push(...carShoves(s.ride))

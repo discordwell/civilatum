@@ -1,4 +1,4 @@
-import { atIn, cross, mul, Sink, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { atIn, mul, Sink, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { measure } from '../../signs/hand'
 import { say } from '../../ride/moments'
 import type { Actor, Body, State, V3 } from '../../types'
@@ -24,8 +24,9 @@ export interface Flat {
   /** A door cut out of its foot: how wide, how high. */
   door?: readonly [wide: number, high: number]
   foot: Foot
-  /** It falls against this one (its place in the list). */
+  /** It falls against this one (its place in the list); and it is one of a row that goes at a pace of its own (Flats.hurry). */
   next?: number
+  row?: boolean
   /** Which way it goes when nobody says: 1 on its face, -1 on its back. */
   way?: 1 | -1
   /** Seconds it takes to come down (by default as long as its height says). */
@@ -35,7 +36,7 @@ export interface Flat {
 }
 /** How far it has gone over (radians, on its face counts up) and how fast; how far its foot has slid, to the right of its front. */
 export type Now = [over: number, fast: number, slid: number, free: 0 | 1 | 2]
-/** `hurry`: how much faster than by themselves they fall, for a row that has to keep up with him. */
+/** `hurry`: how much faster than by themselves the ones of a row fall, which has to keep up with him. */
 export interface Flats {
   now: Now[]
   hurry: number
@@ -80,14 +81,14 @@ const pull = (f: Flat): number => (f.time ? (3.1 / f.time) ** 2 : 21 / f.high)
 function stepOne(f: Flat, now: Now, s: State, hurry: number): void {
   if (now[3] === 2) return
   const [over, fast] = now
-  const free = now[3] === 1
-  let a = pull(f) * Math.sin(over) * (free ? (f.next === undefined ? 1 : hurry) : 0) - fast * (free ? 0.25 : STAND.calm)
+  const free = now[3] === 1, dt = free && f.row ? DT * hurry : DT
+  let a = (free ? pull(f) * Math.sin(over) : 0) - fast * (free ? 0.25 : STAND.calm)
   if (!free) {
     if (!over && !fast) return
     a -= STAND.spring * over
   }
-  now[1] = fast + a * DT
-  now[0] = over + now[1] * DT
+  now[1] = fast + a * dt
+  now[0] = over + now[1] * dt
   if (!free && Math.abs(now[0]) < 0.0005 && Math.abs(now[1]) < 0.002) now[0] = now[1] = 0
   if (!free && Math.abs(now[0]) > STAND.most) {
     if (f.foot === 'goes') now[3] = 1
@@ -108,26 +109,29 @@ function stepOne(f: Flat, now: Now, s: State, hurry: number): void {
   }
 }
 
-/** The top edge of one that falls pushes the one behind it. */
-function shove(list: readonly Flat[], all: Now[], i: number, hurry: number): void {
-  const f = list[i]!
-  if (f.next === undefined) return
-  const now = all[i]!, to = all[f.next]!
-  if (now[3] !== 1) return
-  const n = list[f.next]!
-  // How far behind it, whatever stands to the side.
-  const far = Math.abs((n.at[0] - f.at[0]) * Math.cos(f.yaw) - (n.at[2] - f.at[2]) * Math.sin(f.yaw))
-  const reach = Math.sin(Math.abs(now[0])) * f.high
-  if (reach < far) return
-  // Both look the same way, so both go over the same way.
+/** How a row goes: one that falls leans on the next and takes it along, and none is down before the next one is. */
+function lean(list: readonly Flat[], all: Now[], i: number, s: State): void {
+  const f = list[i]!, now = all[i]!
+  if (f.next === undefined || now[3] !== 1) return
+  const n = list[f.next]!, to = all[f.next]!
   const way = Math.sign(now[0]) as 1 | -1
-  const against = Math.atan2(reach - far, Math.max(0.1, Math.cos(now[0]) * f.high))
+  const far = ((n.at[0] - f.at[0]) * Math.cos(f.yaw) - (n.at[2] - f.at[2]) * Math.sin(f.yaw)) * way
+  if (far <= 0 || far >= f.high || to[0] * way < -0.05) return
+  // So far over its top edge lies against the next one, however that one stands.
+  const over = Math.max(0, to[0] * way), most = Math.min(DOWN, over + Math.asin((far * Math.cos(over)) / f.high))
+  if (now[0] * way < most) return
   if (to[3] === 0) {
     to[3] = 1
-    to[1] = way * Math.max(0.7 * hurry, Math.abs(now[1]) * 0.5)
+    to[1] = way * PUSH
+    say(s, 'fwap', 1, atIn(frameOf(n, to), [0, f.high * 0.6, 0]), 0.6, f.id)
   }
-  if (Math.abs(to[0]) < against) to[0] = way * Math.min(DOWN, against)
+  now[0] = way * most
+  now[1] = way * Math.min(Math.abs(now[1]), Math.abs(to[1]))
 }
+/** How fast one goes over that has been hit by the one before it, radians a second. */
+const PUSH = 0.9
+/** At `hurry` 1 a row of houses goes down at so many metres a second. */
+export const ROW = 9.4
 
 /** Its boards, seen from its front: all of it, or what a door leaves. */
 export function boards(f: Flat): readonly (readonly [x: number, y: number, w: number, h: number])[] {
@@ -136,14 +140,13 @@ export function boards(f: Flat): readonly (readonly [x: number, y: number, w: nu
   return [[-(w + side) / 2, f.high / 2, side, f.high], [(w + side) / 2, f.high / 2, side, f.high], [0, (f.high + h) / 2, w, f.high - h]]
 }
 function bodies(f: Flat, now: Now): Body[] {
-  const [over, fast, , free] = now
+  const [over, , , free] = now
   const lying = Math.abs(over) > DOWN - 0.05
   // What falls or gives way is nothing one could bump into.
   if (f.hangs || (!lying && (free || f.foot !== 'holds'))) return []
   const g = frameOf(f, now)
   return boards(f).map(([x, y, w, h]): Body => ({
     shape: 'box', f: { ...g, o: atIn(g, [0, y, -x]) }, half: [THICK / 2, h / 2, w / 2], floor: 'card',
-    ...(free === 1 ? { v: mul(cross(g.z, g.y), fast * y) } : null),
   }))
 }
 
@@ -205,7 +208,8 @@ export const flatsActor = (list: readonly Flat[], middle: V3): Actor<Flats> => (
   begin: () => ({ now: list.map((): Now => [0, 0, 0, 0]), hurry: 1, near: [] }),
   step(me, s) {
     list.forEach((f, i) => stepOne(f, me.now[i]!, s, me.hurry))
-    list.forEach((_, i) => shove(list, me.now, i, me.hurry))
+    // From the far end: each rests on what the next one has just done.
+    for (let i = list.length - 1; i >= 0; i--) lean(list, me.now, i, s)
     const [x, , z] = s.fall?.him.at ?? s.ride.at
     me.near = list.flatMap((f, i) => (!f.hangs && Math.hypot(f.at[0] - x, f.at[2] - z) < f.wide / 2 + f.high + 6 ? [i] : []))
   },

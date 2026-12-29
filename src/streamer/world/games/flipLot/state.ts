@@ -11,13 +11,16 @@ import type { Wish } from './wish'
 export const EVENING = {
   /** Seconds of it; and how much is left at most once everything the jury wants has happened. */
   long: 120, rest: 12,
-  /** What the second wants, by level, and then so much more each. After an evening that is not enough he asks for less. */
-  points: [15000, 22000, 29000, 36000, 42000], more: 6000, most: 74000, less: 0.75,
+  /** What the second wants, by level, and then so much more each. After an evening that is not enough he asks for less: this much of it. */
+  points: [15000, 22000, 29000, 36000, 42000], more: 6000, most: 74000, less: [1, 0.7, 0.42, 0.25, 0.15],
   /** Points for each of the second's marks for one go. */
   mark: 750,
 }
 /** Ticks of the show of three paddles: until the first, from one to the next, and how long they stay. */
 export const SHOW = { first: 24, next: 9, up: 96 }
+
+/** So many ticks the name of a go stays in the picture after it. */
+export const NAMED = 200
 
 export interface Marks {
   tick: number
@@ -59,7 +62,11 @@ export interface Evening {
   was: { him: V3 | null; v: V3; jump: boolean; key: boolean; ground: number; tick: number }
   /** Where the bucket stands: its number in the park's list. */
   bucket: number
+  /** The tick at which it comes down over him, 0 as long as it does not. */
+  scoop: number
   letters: Letter[]
+  /** Which way from him the three have placed themselves, from when he comes down until he sits in his car again. */
+  stand: number | null
   /** The eye has gone over to the jury: 0 to 1. */
   near: number
   /** The eye has gone after him alone: 0 to 1, and which way it looks. */
@@ -72,7 +79,7 @@ export interface Evening {
   /** Until this tick no pin throws him out: he has only just sat down. */
   sat: number
   /** Where he has been trying to get away from, and for how many ticks. */
-  hangs: { x: number; z: number; t: number }
+  hangs: { x: number; y: number; z: number; t: number }
   /** How high he sat when his belt took him along. */
   seat: number | null
   /** Pins that go down into the floor. */
@@ -86,5 +93,5 @@ export interface Evening {
 const nth = (list: readonly number[], n: number): number => list[Math.min(n, list.length - 1)]!
 export const targetOf = (level: number, round: number): number => {
   const whole = Math.min(EVENING.most, nth(EVENING.points, level) + Math.max(0, level - 4) * EVENING.more)
-  return Math.round((whole * EVENING.less ** round) / 100) * 100
+  return Math.round((whole * nth(EVENING.less, round)) / 100) * 100
 }

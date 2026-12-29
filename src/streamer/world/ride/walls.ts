@@ -9,12 +9,12 @@ import { say } from './moments'
 import { goes } from './room'
 import { DT, WALL, WHEEL, clamp } from './tuning'
 
-// What the wheel cannot roll up: it is pushed out of it, level. Four balls make up its shape, a front, a back, a low middle,
-// and him on top of it.
+// What the wheel cannot roll up: it is pushed out of it, level. Five balls make up its shape, a front, a back, a low middle, a
+// high one, and him on top of it.
 
 /** Each ball: along the way it faces, up, and its radius. */
 /** As for a cheese of radius 1; he on top of it is always as tall as he is. */
-const BALLS = [[0.44, 0.94, 0.55], [-0.44, 0.94, 0.55], [0, 0.64, 0.42]] as const
+const BALLS = [[0.44, 0.94, 0.55], [-0.44, 0.94, 0.55], [0, 0.64, 0.42], [0, 1.57, 0.42]] as const
 const HEAD = 0.75
 
 export interface Bump {

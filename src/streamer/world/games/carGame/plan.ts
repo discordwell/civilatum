@@ -40,7 +40,7 @@ interface Round { news: readonly string[]; rooms: readonly [RoomName, RoomName, 
 const ROUNDS: readonly Round[] = [
   { news: [], rooms: ['wall', 'water', 'town'], good: 31 },
   { news: ['new'], rooms: ['holes', 'todo', 'walls'], good: 28 },
-  { news: ['new', 'new'], rooms: ['holes', 'water', 'town'], sun: true, good: 43 },
+  { news: ['new', 'new'], rooms: ['holes', 'water', 'town'], sun: true, good: 36 },
   { news: ['FINAL'], rooms: ['wall', 'water', 'town'], flight: true, good: 36 },
 ]
 const MORE: readonly RoomName[] = ['wall', 'walls', 'water', 'holes', 'town']
@@ -64,7 +64,7 @@ function roundOf(n: number): Round {
   // The tall house comes down at the end, or not at all.
   if (at >= 0) pick.push(...pick.splice(at, 1))
   const flight = n % 3 === 0
-  return { news: ['FINAL', `${n - 2}`], rooms: flight ? [n % 2 ? 'holes' : 'wall', 'water', 'town'] : (pick as [RoomName, RoomName, RoomName]), sun: n % 3 === 2, flight, good: flight ? 36 : 33 }
+  return { news: ['FINAL', `${n - 2}`], rooms: flight ? [n % 2 ? 'holes' : 'wall', 'water', 'town'] : (pick as [RoomName, RoomName, RoomName]), sun: n % 3 === 2, flight, good: flight || n % 3 === 2 ? 36 : 33 }
 }
 
 const plans = new Map<number, Plan>()

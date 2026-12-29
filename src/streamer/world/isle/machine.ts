@@ -1,5 +1,5 @@
-import { add, atIn, box, hex, mul, turned, within, type Sink } from '../../deadwatch/ending/mesh'
-import { at, block, gold, ink, line, metal, puff, red, sides, white } from '../../roll/props/kit'
+import { add, atIn, box, hex, mul, turned, unit, within, type Sink } from '../../deadwatch/ending/mesh'
+import { at, block, gold, ink, line, metal, puff, red, sides, tri, white } from '../../roll/props/kit'
 import { write } from '../signs'
 import { newWheel } from '../ride/state'
 import { say } from '../ride/moments'
@@ -16,13 +16,16 @@ import { HIGH, paintOf, screenOf, WIDE } from './screens'
 //   machine(site, 'trailWest', x, z, yaw)      yaw: the way its screen looks
 
 export type Deleted = 'trailWest' | 'carGame' | 'coneRally' | 'flipLot' | 'lastExit'
+/** In this one is no other game, but the beach it stands on, the other way round (places/coast/mice.ts). */
+type Coin = Deleted | 'flamingo'
 interface Coat { side: RGB; trim: RGB; name: string }
-const COATS: Record<Deleted, Coat> = {
+const COATS: Record<Coin, Coat> = {
   trailWest: { side: hex(0xb5432f), trim: hex(0xf5c257), name: 'Trail West' },
   carGame: { side: hex(0xcb824d), trim: hex(0x1dc471), name: 'CAR GAME' },
   coneRally: { side: hex(0x2374de), trim: hex(0xff6018), name: 'Cone Rally' },
   flipLot: { side: hex(0x8247b5), trim: hex(0xff6018), name: 'Flip Lot' },
   lastExit: { side: hex(0x0a7f8f), trim: hex(0xffbd17), name: 'Last Exit' },
+  flamingo: { side: hex(0xff4594), trim: hex(0x35d3cb), name: 'FLAMINGO' },
 }
 /** `in`: the cheese goes in, he climbs up; `plays`: said, and waiting for the window to come back; `out`. */
 export interface MachineMe {
@@ -39,7 +42,7 @@ export interface MachineMe {
   open: boolean
   covers: boolean
 }
-const idOf = (game: Deleted): string => `machine-${game}`
+const idOf = (game: Coin): string => `machine-${game}`
 const GAMES: readonly Deleted[] = ['trailWest', 'carGame', 'coneRally', 'flipLot', 'lastExit']
 /** The machine he is in, if he is in one. */
 export function played(s: State): { game: Deleted; me: MachineMe } | null {
@@ -54,7 +57,7 @@ export function played(s: State): { game: Deleted; me: MachineMe } | null {
 const LEDGE = 2.62, STAND = 1.5, MOUTH = 1.35, OUT = 4.6
 const T = { in: 1.5, zoom: 0.7, rests: 1.1, out: 0.9 }
 
-export function machine(site: Site, game: Deleted, x: number, z: number, yaw: number): void {
+export function machine(site: Site, game: Coin, x: number, z: number, yaw: number): void {
   const y = site.land(x, z) || 0
   const base = turned([x, y, z], yaw)
   const id = idOf(game)
@@ -63,7 +66,7 @@ export function machine(site: Site, game: Deleted, x: number, z: number, yaw: nu
     const d: V3 = [p[0] - x, p[1] - y, p[2] - z]
     return [d[0] * base.x[0] + d[2] * base.x[2], d[1], d[0] * base.z[0] + d[2] * base.z[2]]
   }
-  const actor: Actor<MachineMe> & { machine: { game: Deleted; base: Frame } } = {
+  const actor: Actor<MachineMe> & { machine: { game: Coin; base: Frame } } = {
     id, at: [x, y, z], wakes: 90, seen: 240, machine: { game, base },
     begin: () => ({ does: 'waits', since: 0, coins: 0, near: 0, shake: 0, from: [0, 0, 0], wins: 0, open: false, covers: false }),
     step(me, s) {
@@ -189,13 +192,34 @@ function shape(s: Sink, f: Frame): void {
     const [a, b] = rail(k)
     const way = Math.atan2(a[2] - b[2], b[0] - a[0])
     box(s, at(f, [(a[0] + b[0]) / 2, 0.25, (a[2] + b[2]) / 2], way), [Math.hypot(b[0] - a[0], b[2] - a[2]) / 2, 0.3, 0.09], c)
+    plinth(s, f, k, 0.55, c, c)
   }
   box(s, at(f, [-0.95, 2.6, 0]), [0.2, 2.6, 1.6], c)
   box(s, at(f, [0.75, LEDGE - 0.12, 0]), [1.0, 0.12, 1.6], c)
 }
 const rail = (k: number): [V3, V3] => [[MOUTH, 0.42, k * 0.72], [6.2, 0.42, k * 2.05]]
+/**
+ * Outside each rail lies a plinth of metal, from the cabinet's back to the rail's end: whoever came from the side got into the corner between
+ * the two and not out again. It stands out a little, so that no wheel leans over it as far as the cabinet.
+ */
+function plinth(s: Sink, f: Frame, k: number, high: number, top: RGB, edge: RGB, stuff = 0): void {
+  const [a, b] = rail(k)
+  const round = [[-1.15, 1.7], [MOUTH, 2.05], [b[0], 2.25], [b[0], Math.abs(b[2])]] as const
+  const p = (x: number, z: number, y = high): V3 => atIn(f, [x, y, k * z])
+  const up = (q: V3, r: V3, t: V3): void => (k > 0 ? tri(s, q, r, t, f.y, top, stuff) : tri(s, q, t, r, f.y, top, stuff))
+  up(p(MOUTH, 1.7), p(-1.15, 1.7), p(MOUTH, 2.05))
+  up(p(MOUTH, Math.abs(a[2])), p(MOUTH, 2.05), p(b[0], 2.25))
+  up(p(MOUTH, Math.abs(a[2])), p(b[0], 2.25), p(b[0], Math.abs(b[2])))
+  for (let i = 1; i < round.length; i++) {
+    const [[x0, z0], [x1, z1]] = [round[i - 1], round[i]]
+    const n = add(mul(f.x, -(z1 - z0)), f.z, (x1 - x0) * k)
+    const q = [p(x0, z0, -0.1), p(x1, z1, -0.1), p(x1, z1), p(x0, z0)] as const
+    if (k > 0) s.quad(q[0], q[1], q[2], q[3], unit(n), edge, stuff)
+    else s.quad(q[1], q[0], q[3], q[2], unit(n), edge, stuff)
+  }
+}
 
-function cabinet(s: Sink, f: Frame, { side, trim, name }: Coat, game: Deleted, t: number, far: number, me: MachineMe): void {
+function cabinet(s: Sink, f: Frame, { side, trim, name }: Coat, game: Coin, t: number, far: number, me: MachineMe): void {
   const dark = mul(side, 0.62)
   // The sides: one outline, cut out twice, like a slice of the whole machine.
   const cut: readonly (readonly [number, number])[] = [[-1.15, 0], [1.35, 0], [1.35, 2.3], [2.05, 2.62], [2.05, 2.86], [0.75, 3.06], [0.42, 4.72], [1.18, 4.86], [1.18, 5.62], [-1.15, 5.62]]
@@ -253,6 +277,7 @@ function cabinet(s: Sink, f: Frame, { side, trim, name }: Coat, game: Deleted, t
   puff(s, at(f, [0.3, 5.66, 0]), [0.24, 0.26, 0.24], me.wins ? hex(0x6bff8c) : hex(0x9aa3b8), 10, me.wins ? STUFF.glow : 1)
   for (const k of sides) {
     const [a, b] = rail(k)
+    plinth(s, f, k, 0.36, dark, side, STUFF.gloss)
     line(s, f, a, b, 0.07, gold, 7)
     for (const u of [0.02, 0.5, 0.98]) line(s, f, [a[0] + (b[0] - a[0]) * u, 0, a[2] + (b[2] - a[2]) * u], [a[0] + (b[0] - a[0]) * u, 0.42, a[2] + (b[2] - a[2]) * u], 0.05, metal, 5)
     puff(s, at(f, b), [0.13, 0.13, 0.13], red, 8, 1)

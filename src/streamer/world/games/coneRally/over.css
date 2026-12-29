@@ -9,7 +9,7 @@
 @keyframes rally-pop { from { transform: scale(1.45) rotate(-5deg) } }
 .rally-back { position: absolute; left: 50%; top: 26%; padding: 2cqh 3cqw 1cqh; background: #ffe9ad; transform: translate(-50%, -50%) rotate(-2deg);
   clip-path: polygon(1% 0, 100% 2%, 98.6% 30%, 99.8% 62%, 98.8% 100%, 0 98%, 1.2% 66%, 0.2% 32%) }
-.rally-keys { position: absolute; left: 36cqw; bottom: 7cqh; display: flex; gap: calc(var(--h) * 0.8); translate: -50% 0 }
+.rally-keys { position: absolute; left: max(36cqw, var(--face-l, 0px) + 24cqw); bottom: max(7cqh, var(--floor, 0px) + 10px); display: flex; gap: calc(var(--h) * 0.8); translate: -50% 0 }
 .rally-keys kbd { padding: calc(var(--h) * 0.55) calc(var(--h) * 0.75) calc(var(--h) * 0.1); background: #fff5d7; border: calc(var(--h) * 0.14) solid #302035; border-bottom-width: calc(var(--h) * 0.42);
   border-radius: calc(var(--h) * 0.5); animation: rally-press 0.7s ease-in-out infinite alternate }
 .rally-keys kbd + kbd { animation-delay: -0.7s }
@@ -19,10 +19,10 @@
 .rally-over .rally-pause, .rally-over .rally-pause:hover { position: absolute; inset: 0; display: grid; place-items: end center; padding: 0; border: 0; background: rgb(16 30 74 / 0.28); cursor: pointer; pointer-events: auto }
 .rally-pause > .rally-cone { height: 92cqh; margin-bottom: -4cqh; animation: rally-down 0.26s cubic-bezier(0.3, 1.5, 0.6, 1) }
 @keyframes rally-down { from { transform: translateY(-110%) } }
-.rally-result { position: absolute; left: 2.4cqw; bottom: 4cqh; display: grid; gap: calc(var(--h) * 0.4) }
+.rally-result { position: absolute; left: calc(var(--face-l, 0px) + 2.4cqw); bottom: max(4cqh, var(--floor, 0px)); display: grid; gap: calc(var(--h) * 0.4) }
 .rally-result .rally-tape { position: relative }
 .rally-head { display: flex; align-items: center; gap: calc(var(--h) * 1.1); transform: rotate(-1deg); animation: rally-in 0.3s ease-out backwards }
-.rally-result ol { display: flex; flex-wrap: wrap; gap: calc(var(--h) * 0.3); max-width: 76cqw; margin: 0; padding: 0; list-style: none }
+.rally-result ol { display: flex; flex-wrap: wrap; gap: calc(var(--h) * 0.3); max-width: calc(97cqw - var(--face-l, 0px) - var(--face-r, 0px)); margin: 0; padding: 0; list-style: none }
 .rally-result li { padding: calc(var(--h) * 0.34) calc(var(--h) * 0.5) 0; background: #fff5d7; animation: rally-in 0.26s ease-out backwards }
 .rally-result li:nth-child(odd) { transform: rotate(1.2deg) }
 .rally-result li:nth-child(even) { transform: rotate(-0.9deg) }
@@ -33,7 +33,7 @@
 @keyframes rally-in { from { opacity: 0; translate: -30px 0 } }
 /* So narrow the winner drives up right behind it: smaller, in two rows, and lower. */
 @container (max-aspect-ratio: 5/4) {
-  .rally-over > .rally-result { --h: clamp(10px, 3.05cqh, 22px); bottom: 2.4cqh; gap: calc(var(--h) * 0.3) }
+  .rally-over > .rally-result { --h: clamp(10px, min(3.05cqh, (97cqw - var(--face-l, 0px) - var(--face-r, 0px)) / 17), 22px); bottom: max(2.4cqh, var(--floor, 0px)); gap: calc(var(--h) * 0.3) }
   .rally-result li { padding: calc(var(--h) * 0.28) calc(var(--h) * 0.42) 0 }
   .rally-result ol { gap: calc(var(--h) * 0.24) }
 }

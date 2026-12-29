@@ -500,8 +500,10 @@ export function tickFeed(s: GameState, dt: number): void {
   const stage = stageOf(s)
   if ((stage?.key ?? null) !== c.stage) enter(s, stage)
 
-  // Reactions first, so that they get what room there is for sentences; one that waited too long for it is old news.
-  const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => a.at - b.at)
+  // Reactions first, so that they get what room there is for sentences, and of those the ones said to him; one that waited too
+  // long for it is old news.
+  const toHim = (e: { paint: Paint }): number => (e.paint === 'mention' ? 0 : 1)
+  const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => toHim(a) - toHim(b) || a.at - b.at)
   if (due.length > 0) {
     const wait: typeof due = []
     for (const e of due) {

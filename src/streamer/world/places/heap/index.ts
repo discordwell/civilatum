@@ -56,13 +56,21 @@ export const heap: Place = {
       part(site)
       yield
     }
-    yield* strata(site, [...life(site), ...sheets(site)])
+    const stands = life(site)
+    yield
+    stands.push(...sheets(site))
+    yield
+    yield* strata(site, stands)
     yield* basket(site)
     ramp(site)
-    names(site)
     yield
-    trestles(site, down(site))
+    yield* names(site)
+    const receipt = down(site)
     yield
-    for (const part of [beetle, throws, beacon]) part(site)
+    trestles(site, receipt)
+    for (const part of [beetle, throws, beacon]) {
+      yield
+      part(site)
+    }
   },
 }

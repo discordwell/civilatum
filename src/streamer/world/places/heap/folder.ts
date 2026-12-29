@@ -28,10 +28,12 @@ export function folder(site: Site): void {
     const spine = (x: number): V3 => [x, 8.1, 86]
     const at = (a: number, x: number, l = TALL): V3 => [x, 8.1 + Math.sin(a) * l, 86 - Math.cos(a) * l]
     const [low, high] = [34 * (Math.PI / 180), Math.PI / 2 - LEAN]
-    const n = 9
+    // The paper that comes down here has torn off all of it that stood in its way.
+    const long = [11, 12.5, 13.4, 14.2, 13.2, 14.6, 13.8, 15.5, 21, TALL]
+    const n = long.length - 1
     for (let i = 0; i < n; i++) {
       const [a, b] = [low + ((high - low) * i) / n, low + ((high - low) * (i + 1)) / n]
-      const [p, q] = [at(a, i % 2 ? 15.9 : 18.2), at(b, i % 2 ? 18.2 : 15.9)]
+      const [p, q] = [at(a, i % 2 ? 15.9 : 18.2, long[i]), at(b, i % 2 ? 18.2 : 15.9, long[i + 1])]
       const o = spine(17.4)
       const out = unit(cross(sub(q, o), sub(p, o)))
       const n1 = out[0] > 0 ? out : mul(out, -1)
@@ -57,10 +59,15 @@ export function folder(site: Site): void {
     box(s, { ...label, o: add(label.o, front.z, 0.08) }, [8.3, 2.4, 0.1], white)
     write(s, { ...label, o: add(label.o, front.z, 0.2) }, 'misc', { high: 3, seed: 5, fat: 0.62 })
   }, { seen: 900 })
-  // Behind the eye.
+  // What is in it: paper, up to its two eyes and back to the mountain, so that nobody drops into the crack between the two.
   site.draw((s) => {
-    box(s, turned([-14.5, SILL - 0.2, 77.2], 0), [12.5, 0.2, 3.6], white)
-    box(s, turned([-14.5, SILL - 0.62, 77.3], 0.02), [12.2, 0.2, 3.4], hex(0xd9d6ea))
+    for (const [x0, x1, top, z0] of [[-27, -19, SILL, 73.6], [-19, -2, SILL, 69.6], [-2, 4, SILL + 0.24, 68.4], [4, 15.7, SILL + 0.48, 67.6]] as const) {
+      const [x, half] = [(x0 + x1) / 2, (x1 - x0) / 2]
+      // The stack, and the two sheets on it that lie a little askew.
+      box(s, turned([x, (top + 7.2) / 2, (z0 + 80.3) / 2], 0), [half, (top - 8) / 2, (80.3 - z0) / 2], hex(0xd9d6ea))
+      box(s, turned([x, top - 0.2, (z0 + 80.6) / 2], 0), [half, 0.2, (80.6 - z0) / 2], white)
+      box(s, turned([x, top - 0.62, (z0 + 80.4) / 2], 0.012), [half + 0.1, 0.16, (80.3 - z0) / 2], white)
+    }
   }, { solid: true, floor: 'paper', seen: 300 })
 }
 

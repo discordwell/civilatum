@@ -49,8 +49,6 @@ export const AGENTS = {
   steerSec: 8,
   steerLoss: 0.1,
   turnLoss: 0.5,
-  /** A ramble (a prompt past 60 characters) is a clearer brief: up to half the wrong turns. */
-  rambleTurn: 0.5,
   /** A permission prompt, a pass: more than half the jobs show one. */
   askChance: 0.25,
   riskyShare: 0.2,
@@ -72,11 +70,11 @@ export const AGENTS = {
   sharedBugs: 1.3,
 
   // ---- prompts ----
-  /** Enter sends from 12 characters. Power is full at 60; a ramble goes on to 300 for up to +25%. */
+  /** Enter sends from 12 characters. Power is full at 60. */
   minChars: 12,
   fullChars: 60,
-  rambleChars: 300,
-  rambleBonus: 0.25,
+  /** The power of whatever is sent while a guest is on call: they are talking about the game, and he listens for once. */
+  guestPower: 1.25,
   /** Mash mode: characters a mashed key puts in. */
   mashChars: 1,
   /**
@@ -90,7 +88,7 @@ export const AGENTS = {
   /**
    * And a prompt is code for no more than this many seconds of typing a stream day for each job started that day, and
    * one more: a prompt typed and taken back again and again, never sent, is not code being written. A minute: a
-   * 300-letter ramble at 5 letters a second, a full-power prompt of 60 at 1.
+   * full-power prompt of 60 at a letter a second.
    */
   typedCodePerJob: 60,
   /** A slam re-reads for 1 s per interrupt so far, up to 6; one interrupt fades every 20 s. */
@@ -102,7 +100,7 @@ export const AGENTS = {
   /**
    * Dollars a second one working terminal costs, in Regular. (user, 2026-12-14) "money is your primary limit". (user,
    * 2026-12-21) "Yeah I think that seems fine", to money becoming the limit by a bigger job per prompt and dearer agent
-   * time together. It also sets the critical audience (money criticalFans(): 35,969 of the 40,000 a run starts with, so
+   * time together. It also sets the critical audience (money criticalFans(): 34,539 of the 40,000 a run starts with, so
    * nobody is poor for playing) and how long the way back from the floor takes; over $80 a new channel is under it.
    * Turn it, and see everybody move: npx tsx scripts/balance/streamer-money.ts 4201-4208 AGENTS.costPerSec=64
    */

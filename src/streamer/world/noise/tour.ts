@@ -60,11 +60,16 @@ export const TOUR: readonly Chapter[] = [
     },
   },
   {
-    id: 'places', title: 'Each place joins in', ask: 'Do you hear where on the island you are?', sec: GUESTS.length * 5.4 + 9, ride: 'wheel',
+    id: 'places', title: 'Each place joins in', ask: 'Do you hear where on the island you are?', sec: GUESTS.length * 5.4 + 11, ride: 'wheel',
     script(t) {
       const i = Math.floor(t / 5.4)
       const under = t > GUESTS.length * 5.4 + 5
-      if (under) return { v: 7, lean: 0, floor: 'plate', near: { id: 'under', far: 0 }, tells: 'under the map: no music' }
+      if (under) {
+        // He jumps on the thunk there, and comes down hard: that is as loud as it gets.
+        const u = t - GUESTS.length * 5.4 - 7.6
+        const say: Act['say'] = at(u, 0) ? [['thunk', 1, undefined, 4], ['jump', 1]] : at(u, 1.6) ? [['land', 1]] : []
+        return { v: 7, lean: 0, floor: 'plate', near: { id: 'under', far: 0 }, high: arc(u, 0, 1.6, 2.7), say, tells: u < 0 ? 'under the map: no music' : u < 1.6 ? 'he jumps' : 'and it comes back' }
+      }
       if (i >= GUESTS.length) return { v: 7, lean: 0, floor: 'paper', near: { id: 'heap', far: 4 }, tells: 'high up on the Heap: all of them' }
       return { v: 8, lean: 0, floor: (['plate', 'grass', 'road', 'sand', 'metal', 'road'] as const)[i], near: { id: GUESTS[i], far: 0 }, tells: NAMES[GUESTS[i]] }
     },
@@ -75,11 +80,11 @@ export const TOUR: readonly Chapter[] = [
       tells: t > 5 && t < 5.8 ? 'the ox jumps' : t > 8.6 && t < 11 ? 'under water' : t > 12.4 ? 'the ox stops, and the note with him' : 'an ox cranks it: a step, a note' }),
   },
   {
-    id: 'card', title: 'CAR GAME (1): his mouth', ask: 'He has one mouth. Is it clear that he does all of it, and does it make you laugh?', sec: 31, ride: 'card', look: { style: 'card' },
+    id: 'card', title: 'CAR GAME (1): his mouth', ask: 'He has one mouth. Is it clear that he does all of it, and does it make you laugh?', sec: 34, ride: 'card', look: { style: 'card' },
     script(t) {
-      const v = t < 1 ? 0 : t < 13 ? Math.min(17.5, (t - 1) * 4.6) : t < 16.5 ? 14 : t < 21 ? 16 : 0
-      const say: Act['say'] = at(t, 13) ? [['bump', 1]] : t > 17 && t < 17.5 ? [['knock', 0.8, 'card']] : at(t, 20) ? [['squeak']] : at(t, 28.6) ? [['place']] : []
-      return { v, lean: 0, floor: 'card', side: t > 14.6 && t < 15.3 ? 7 : 0, say, tells: t < 1 ? '' : t < 5 ? 'four gears' : t < 13 ? 'nothing happens for a while, so the motor sings' : t < 14.6 ? 'into something' : t < 16.5 ? 'a bend' : t < 20 ? 'forty boxes' : t < 21 ? 'the horn' : t < 28.6 ? 'he stands and hums' : 'the end' }
+      const v = t < 1 ? 0 : t < 11.4 ? Math.min(17.5, (t - 1) * 4.6) : t < 15 ? 14 : t < 19 ? 16 : 0
+      const say: Act['say'] = at(t, 11.4) ? [['bump', 1]] : t > 15 && t < 15.5 ? [['knock', 0.8, 'card']] : at(t, 18) ? [['squeak']] : at(t, 31.4) ? [['place']] : []
+      return { v, lean: 0, floor: 'card', side: t > 13 && t < 13.7 ? 7 : 0, say, tells: t < 1 ? '' : t < 6.8 ? 'four gears' : t < 11.4 ? 'nothing happens for a while, so the motor sings' : t < 13 ? 'into something' : t < 15 ? 'a bend' : t < 18 ? 'thirty boxes' : t < 19 ? 'the horn' : t < 31.4 ? 'he stands, and after a while he hums' : 'the end' }
     },
   },
   {

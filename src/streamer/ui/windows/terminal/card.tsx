@@ -14,7 +14,7 @@ import { Whole } from './asks'
 import { Crash } from './scenes/Crash'
 import { OneShot } from './scenes/OneShot'
 import { finishedIn, flashOf } from './events'
-import { Finish, Left, Length, PromptLine, Tools, Work, handsSay, jobName } from './parts'
+import { Finish, Left, PromptLine, Tools, Work, handsSay, jobName } from './parts'
 import { useTypist } from './typist'
 import { lastSaid, questionOf, termState, toolParts } from './view'
 
@@ -52,7 +52,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
   const name = jobName(s, t)
   const scene = t.scene && { kind: t.scene.kind, pick: t.scene.pick, sec: AGENTS.sceneSec - t.scene.left }
   const done = !t.job && t.lines.length > 0
-  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}`}`
+  const cls = `sm-place term${focused ? ' focus' : ''}${asks ? ' ask' : ''}${loud ? ' loud' : ''}${done ? ' done' : ''}${size === 'card' ? '' : ` ${size}${scene?.kind === 'crash' ? ' crashed' : ''}`}`
   const press = {
     'data-pane': pane,
     'data-row': pane,
@@ -63,7 +63,7 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
       <div className={cls} title={name} {...press}>
         <div className="job">
           {size === 'small' && <b>{name}</b>}
-          <Left s={s} t={t} />
+          {size === 'square' && state === 'idle' && !scene ? <em>›</em> : <Left s={s} t={t} />}
         </div>
         <Num pane={pane} small />
       </div>
@@ -105,7 +105,6 @@ export function TermCard({ s, pane, loud, size = 'card', onLift }: Props) {
         {flash?.line ?? nowOf(t)}
       </p>
       <PromptLine t={t} typist={typist} focused={focused} keep={KEEP} />
-      {focused && !hands && <Length t={t} />}
       <Tools s={s} />
       {scene && <Crash words={CRASHES[scene.pick % CRASHES.length]!} sec={scene.sec} card />}
       <Num pane={pane} />

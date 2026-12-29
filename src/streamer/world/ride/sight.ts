@@ -1,9 +1,11 @@
+import { add, dot } from '../../deadwatch/ending/mesh'
 import type { Frame, State, V3, World } from '../types'
 import { bodiesNear } from './bodies'
 import { toFrame } from './turns'
 
 // What the eye cannot look through: the still world, and whatever stands about and is as big as he is: a letter of a title, an ox,
-// a house of cardboard. What flies or drives past does not count: it is gone again before the eye could make room for it.
+// a house of cardboard. What flies or drives past does not count: it is gone again before the eye could make room for it. But where
+// somebody drives who is as large as a house and says so (Actor.hides), it makes way before he is there.
 
 interface Box { f: Frame; half: V3 }
 /** Smaller than this, half of its second longest side, nothing hides him. */
@@ -12,6 +14,8 @@ const BIG = 1
 const NEAR = 26
 /** Ticks for which a loose thing has lain still. */
 const RESTS = 12
+/** Where something large will be in so many seconds the eye does not stay. */
+const COMES = 1
 
 /** From one point to another: how much of the way is free, 0 to 1. */
 export type Sight = (a: V3, b: V3) => number
@@ -19,7 +23,7 @@ export type Sight = (a: V3, b: V3) => number
 const big = ([a, b, c]: V3): boolean => a + b + c - Math.max(a, b, c) - Math.min(a, b, c) >= BIG
 const bigLoose = new WeakMap<World, readonly number[]>()
 
-function standing(w: World, s: State): Box[] {
+function standing(w: World, s: State, loose: boolean): Box[] {
   const [x, , z] = s.ride.at
   const near = (o: V3): boolean => Math.hypot(o[0] - x, o[2] - z) < NEAR
   const out: Box[] = []
@@ -27,6 +31,19 @@ function standing(w: World, s: State): Box[] {
     const h: V3 = shape === 'box' ? half : shape === 'post' ? [half[0], half[1], half[0]] : [half[0] * 0.8, half[0] * 0.8, half[0] * 0.8]
     if (big(h) && near(f.o) && !(v && Math.hypot(...v) > 0.5)) out.push({ f, half: h })
   }
+  const him = s.fall ? s.fall.him.at : add(s.ride.at, [0, 1.9, 0])
+  for (const a of w.actors) {
+    const me = s.cast[a.id]
+    if (me === undefined || !a.hides) continue
+    for (const { f, half, v } of a.hides(me)) {
+      if (!near(f.o)) continue
+      out.push({ f, half })
+      // And all it will drive through, but not when he himself is right before it: from inside one sees out.
+      const goes: Box | null = v && Math.hypot(...v) > 0.5 ? { f: { ...f, o: add(f.o, v, COMES / 2) }, half: half.map((h, k) => h + Math.abs(dot(v, [f.x, f.y, f.z][k]!)) * COMES / 2) as unknown as V3 } : null
+      if (goes && !within(goes, him)) out.push(goes)
+    }
+  }
+  if (!loose) return out
   let list = bigLoose.get(w)
   if (!list) bigLoose.set(w, (list = w.loose.flatMap(({ kind }, i) => (big(kind.half) ? [i] : []))))
   for (const i of list) {
@@ -37,6 +54,11 @@ function standing(w: World, s: State): Box[] {
     if (near(o)) out.push({ f: toFrame(l?.q ?? q, o), half: kind.half })
   }
   return out
+}
+
+const within = ({ f, half }: Box, p: V3): boolean => {
+  const d: V3 = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]
+  return Math.abs(dot(d, f.x)) < half[0] && Math.abs(dot(d, f.y)) < half[1] && Math.abs(dot(d, f.z)) < half[2]
 }
 
 /** Where a line goes into a box, 0 to 1; 1 if it does not, or begins inside. */
@@ -59,9 +81,9 @@ function into({ f, half }: Box, a: V3, d: V3): number {
   return from > 0 ? from : 1
 }
 
-/** For one picture: it looks once at what stands about, and answers as often as one asks. */
-export function sightOf(w: World, s: State): Sight {
-  const boxes = standing(w, s)
+/** For one picture: it looks once at what stands about, and answers as often as one asks. `loose`: things that lie about count as well. */
+export function sightOf(w: World, s: State, loose = true): Sight {
+  const boxes = standing(w, s, loose)
   return (a, b) => {
     const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
     const hit = w.solid.ray(a, b)

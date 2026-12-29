@@ -1,6 +1,6 @@
 import { add, box, cross, FLOATS, hex, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
-import { block } from '../../../roll/props/kit'
+import { block, Distant } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
 import { write } from '../../signs'
 import type { Frame, RGB, Site, State, V3 } from '../../types'
@@ -17,7 +17,7 @@ const BROKEN = 3
 /** The floor of the room in it: 6 m under its top. */
 export const ROOM = 25
 /** A flap in its east side, on that floor. */
-const FLAP = { z0: -63.6, z1: -59.4, y: 28.6 }
+export const FLAP = { z0: -63.6, z1: -59.4, y: 28.6 }
 /** The pencil from its top to the wide way. */
 const PENCIL: readonly [V3, V3] = [[-9.4, 31.97, -54.2], [-8.3, 36.3, -43]]
 
@@ -106,11 +106,13 @@ function pane_(s: Sink): void {
 const THINGS: readonly ((s: Sink) => void)[] = [(s) => P.cone(s), (s) => P.barrel(s), (s) => P.brick(s, undefined, 0), (s) => P.flamingo(s), (s) => P.suitcase(s, undefined, 1), (s) => P.tyre(s), (s) => P.carton(s),
   (s) => P.paperBall(s), (s) => P.wagonWheel(s), (s) => P.roadSign(s, undefined, 0), (s) => P.folder(s), (s) => P.tent(s), (s) => P.brick(s, undefined, 2), (s) => P.cone(s), (s) => P.suitcase(s, undefined, 0),
   (s) => P.deckChair(s), (s) => P.barrel(s), (s) => P.flamingo(s), (s) => P.carton(s), (s) => P.tyre(s)]
-const icons: Sink[] = []
-/** Each of them as large as the others, its foot in the origin, and painted as if it shone. */
-function icon(i: number): Sink {
-  if (icons[i]) return icons[i]
-  const part = new Sink()
+const icons = new Map<string, Sink>()
+/** Each of them as large as the others, its foot in the origin, and painted as if it shone. `far`: with the few corners one sees from far away. */
+function icon(i: number, far = false): Sink {
+  const key = `${i} ${far}`
+  const had = icons.get(key)
+  if (had) return had
+  const part = far ? new Distant() : new Sink()
   THINGS[i]!(part)
   let [low, high, wide] = [Infinity, -Infinity, 0]
   for (let k = 0; k < part.n; k += FLOATS) {
@@ -125,7 +127,8 @@ function icon(i: number): Sink {
   const k = 2.5 / Math.max(high - low, wide * 2)
   const out = new Sink()
   stamp(out, part, turned([0, -((low + high) / 2) * k, 0], 0), k)
-  return (icons[i] = out)
+  icons.set(key, out)
+  return out
 }
 
 /** What it asks: whether to empty it; a bar that fills; and what is left then. */
@@ -162,6 +165,24 @@ export function picture(sink: Sink, s: State, up: number, pad: { u: number; v: n
   if (asleep) return patch(sink, 0, 0, W, H, 0.4, dark)
   if (trash.does === 'shut') return pointer(sink, s, pad)
   lay(sink, once('window', pane_))
+  things(sink, up)
+  if (trash.does !== 'open') asks(sink, trash, s.tick - trash.since)
+  pointer(sink, s, pad)
+}
+
+/** The window and what is in it, for whoever is too far away to see him on the pad. */
+export function afar(sink: Sink, trash: Trash, up: number, asleep: boolean): void {
+  if (asleep) return patch(sink, 0, 0, W, H, 0.4, dark)
+  if (trash.does === 'shut') return
+  lay(sink, once(`afar ${up}`, (s) => {
+    pane_(s)
+    things(s, up, true)
+    // One thing lies on the other by a centimetre, and from so far away that is nothing: here it is six.
+    for (let i = 2; i < s.n; i += FLOATS) s.data[i] = GLASS.o[2] + (s.data[i]! - GLASS.o[2]) * 6
+  }))
+}
+
+function things(sink: Sink, up: number, far = false): void {
   const shift = up * ROWS * 2 - 0.2
   for (let i = 0; i < THINGS.length; i++) {
     const [c, r] = [i % COLUMNS, Math.floor(i / COLUMNS)]
@@ -172,12 +193,10 @@ export function picture(sink: Sink, s: State, up: number, pad: { u: number; v: n
     // Flat as a sticker on the glass, turned a little.
     const f = turned([0, 0, 0], 0.45)
     const lies = (d: V3): V3 => add(add(mul(GLASS.x, d[0]), GLASS.y, d[1]), GLASS.z, d[2] * 0.03)
-    stamp(sink, icon(i), { o: on(u, v + 0.35, 0.16), x: lies(f.x), y: lies(f.y), z: lies(f.z) }, size)
+    stamp(sink, icon(i, far), { o: on(u, v + 0.35, 0.16), x: lies(f.x), y: lies(f.y), z: lies(f.z) }, size)
     patch(sink, u, v - 1.45, 1.2 * size, 0.13 * size, 0.06, knob)
   }
   patch(sink, ARROW.u, 3.1 - up * 6.2, 1.1, 1, 0.06, knob)
-  if (trash.does !== 'open') asks(sink, trash, s.tick - trash.since)
-  pointer(sink, s, pad)
 }
 
 /** The pointer: it goes where he goes and leans as he leans. Nobody says a word about its helmet. */

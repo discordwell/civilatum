@@ -2,6 +2,7 @@ import type { Input, State, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { groundAt, touching } from './ground'
 import { say } from './moments'
+import { goes } from './room'
 import { sea } from './sea'
 import { DT, G, SEA, WHEEL, clamp, wrap } from './tuning'
 
@@ -63,7 +64,7 @@ export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
   }
   if (y - draft <= ground || y - r.at[1] < draft * 0.5) return false
   r.vy += ((y - draft - r.at[1]) * 38 - r.vy * 6) * DT
-  r.at = [r.at[0], Math.max(ground, r.at[1] + r.vy * DT), r.at[2]]
+  goes(w, r, [r.at[0], Math.max(ground, r.at[1] + r.vy * DT), r.at[2]])
   return true
 }
 
@@ -106,11 +107,12 @@ function homeward(w: World, at: V3, sea: number, most = 420): readonly [number, 
 
 /** At the foot of a cliff, or of a boat, the ring lets out its air downwards: up he goes, and inland. */
 export function climbOut(w: World, s: State, r: Wheel, near: readonly Near[], key: Required<Input>, blocked: boolean): void {
-  if (r.wet < 0.4) return void (r.cliff &&= r.cliff.over === null ? undefined : r.cliff)
+  if (r.wet < 0.05) return void (r.cliff &&= r.cliff.over === null ? undefined : r.cliff)
   const c = (r.cliff ??= { pushed: 0, over: null })
   c.pushed = blocked && key.drive > 0 ? c.pushed + DT : Math.max(0, c.pushed - DT)
   if (c.pushed < SEA.push) return
-  if (!r.ring) {
+  // Half out of it already he needs no ring for that.
+  if (!r.ring && r.wet > 0.7) {
     c.pushed = 0
     r.ring = 0.01
     say(s, 'ring', 3, r.at)

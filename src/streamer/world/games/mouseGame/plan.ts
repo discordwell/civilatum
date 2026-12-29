@@ -1,7 +1,7 @@
 import type { V3 } from '../../types'
 import { TOP } from '../../places/plate/ground'
 
-// Where everything is in MOUSE GAME (1). It lies on the island's plate and on 144 m of bare floor west of it.
+// Where everything is in MOUSE GAME (1). It lies on the island's plate and on 152 m of bare floor west of it.
 
 export type Kind = 'delete' | 'paste' | 'select' | 'drag'
 /** Which thing a pointer can do is the round's: the first four in this order, then by the dice, a tenth faster each time. */
@@ -9,9 +9,9 @@ export const kindOf = (level: number): Kind => (['delete', 'paste', 'select', 'd
 export const paceOf = (level: number): number => 1.1 ** Math.max(0, level - 3)
 
 export const MID = 235
-export const EDGE = { west: -208, east: 64, north: 191, south: 279 } as const
-export const CAR = { x: -192, z: MID, yaw: 0 } as const
-export const TITLE: V3 = [-170, TOP, MID + 6]
+export const EDGE = { west: -216, east: 64, north: 191, south: 279 } as const
+export const CAR = { x: -198, z: MID, yaw: 0 } as const
+export const TITLE: V3 = [CAR.x + 26, TOP, MID + 7]
 
 /** The course after the car is gone: a ramp up, steps down, a strip of blue with something in it, a run, and a gap. */
 export const RAMP = { from: -40, to: -30, high: 1.2, wide: 5, end: -18 } as const
