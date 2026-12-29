@@ -3433,7 +3433,7 @@ export interface Heard {
   readonly id: string
   readonly hears: readonly string[]
   readonly says: readonly string[]
-  /** Only with this on the stream. */
+  /** Only with a wave of them on the stream. */
   readonly on?: 'deadwatch'
 }
 

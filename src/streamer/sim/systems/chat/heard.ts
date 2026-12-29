@@ -9,7 +9,7 @@ import { soundKey } from '../senses/sound'
 import type { SensesEvent } from '../senses/types'
 import { matchWords } from './match'
 import { echo } from './feed'
-import { stageOf } from './stage'
+import { deadThere, stageOf } from './stage'
 import { CHAT } from './tuning'
 
 type Words = Extract<SensesEvent, { type: 'stream/words' }>
@@ -72,7 +72,7 @@ export function heard(s: GameState, ev: Words, taken: boolean): void {
   if (h.taken) return
   HEARS.forEach((phrases, i) => {
     const { on } = HEARD[i]!
-    if ((on && s.audience.share[on] <= 0) || h.topics.length >= CHAT.topicsALine || h.topics.includes(i) || !phrases.some((p) => says(ev.words, p))) return
+    if ((on && !deadThere(s)) || h.topics.length >= CHAT.topicsALine || h.topics.includes(i) || !phrases.some((p) => says(ev.words, p))) return
     if (h.topics.length === 0 && now - c.answeredAt < CHAT.topicGapSec) return
     h.topics.push(i)
     c.answeredAt = now

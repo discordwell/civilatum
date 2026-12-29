@@ -145,6 +145,9 @@ function out({ at, viewers, playing }: Launch, t: number): Stage {
   }
 }
 
+/** A wave of the dead is in the building, before everybody's eyes. */
+export const deadThere = (s: GameState): boolean => s.audience.share.deadwatch > 0 && s.deadwatch.last?.phase === 'play'
+
 export function stageOf(s: GameState): Stage | null {
   const now = s.clock.sec
   if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
@@ -157,8 +160,7 @@ export function stageOf(s: GameState): Stage | null {
   const { open } = s.senses.line
   const game = open !== null && s.lights.on === null && now - open >= CHAT.waitsSec && gameWaits(s) ? handsOnGame(s) : null
   if (game && share[game] > 0) {
-    const dead = s.deadwatch.last?.phase === 'play' ? 'deadwatch' : 'nobody'
-    const lines = WAITS_CHAT[game === 'deadwatch' ? dead : s.build.tier >= PIVOT ? 'mouse' : 'car']
+    const lines = WAITS_CHAT[game === 'deadwatch' ? (deadThere(s) ? 'deadwatch' : 'nobody') : s.build.tier >= PIVOT ? 'mouse' : 'car']
     return { key: `waits:${open}`, lines, first: lines.slice(0, 3), vars: {}, loud: null }
   }
   const { visit } = s.guests
