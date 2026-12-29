@@ -208,7 +208,7 @@ export interface FaceNow {
   answer: ExchangeNow | null
   /** Somebody asks while a game has the keys, and what T does about it. */
   asked: (Pick<Ask, 'id' | 'from' | 'hue' | 'text'> & { does: string; grin?: boolean }) | null
-  /** The keys that mend a bored face; or in a game, what T does now: opens the line, for a name that waits too, or says at once what is due. */
+  /** The keys that mend a bored face; or in a game, what T does now: opens the line, or says at once what is due. */
   hint: 'faces' | 'talk' | 'name' | 'ad' | 'guest' | 'here' | null
 }
 

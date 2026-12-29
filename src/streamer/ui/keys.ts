@@ -25,7 +25,7 @@ import { openWaiting } from './windows/inbox/open'
 import { pressPublish } from './windows/roblox/publishing'
 import { flipTypingMode } from './windows/terminal/typing'
 import { anotherTerminal } from './windows/terminal/view'
-import { answerWith, goesOn, letUp, lineKey, noWord, openTheLine, saysLate, tDoes } from './line'
+import { answerWith, goesOn, letUp, lineKey, noWord, openTheLine, sayTheName, saysLate, tDoes } from './line'
 import { cutTyped, offered, sayKey, sayOffered, typedText, typing, writeOffered } from './say'
 import { closeGear, gearOpen, openGear } from './senses/gearOpen'
 import { act, getState } from './store'
@@ -149,6 +149,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     if (k.repeat) return []
     const does = tDoes(s)
     if (does === 'line') return openTheLine()
+    if (does === 'name') return sayTheName(s, true)
     return does === 'late' ? saysLate() : [does === 'ad' ? { type: 'inbox/adRead', aloud: true } : { type: 'stream/callout' }]
   }
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]

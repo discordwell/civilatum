@@ -39,17 +39,17 @@ function FaceHint({ hint, does }: { hint: FaceNow['hint']; does?: string }) {
         {does}
       </span>
     )
-  if (hint === 'ad' || hint === 'guest')
+  if (hint === 'ad' || hint === 'guest' || hint === 'name')
     return (
       <span className="sm-face-hint" data-t={hint}>
         <kbd className="sm-cap">T</kbd>
-        {hint === 'ad' ? <b className="sm-qa-ad">#ad</b> : 'answers'}
+        {hint === 'ad' ? <b className="sm-qa-ad">#ad</b> : hint === 'guest' ? 'answers' : 'shout out'}
       </span>
     )
   return (
     <span className="sm-face-hint opens" data-t="line">
       <kbd className="sm-cap">T</kbd>
-      {hint === 'name' ? 'shout out' : 'talk'}
+      talk
       <i className="sm-caret" />
     </span>
   )
