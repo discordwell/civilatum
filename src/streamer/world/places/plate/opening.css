@@ -1,7 +1,7 @@
 .plate-any { position: absolute; inset: 0; cursor: pointer }
 .plate-press {
   position: absolute;
-  top: 88%;
+  bottom: max(7.5%, var(--floor, 0px));
   margin: 0;
   transform: translateX(-50%);
   font: 850 clamp(14px, 2.5cqw, 27px) / 1 'Archivo Variable', system-ui, sans-serif;

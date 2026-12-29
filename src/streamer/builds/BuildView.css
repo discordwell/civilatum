@@ -9,11 +9,16 @@
    top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, and gauges and
    names along the bottom. A window that keeps a strip along its bottom
    for its own controls (the Roblox window's Report a bug and Stop) sets --floor to its height on an ancestor, and the
-   bottom row sits above it.
+   bottom row sits above it. It is registered as a length, so that a script reads pixels too and not the text of a calc().
 
    A panel marked data-cover (Hud.tsx) is one the bug check counts as hiding what is under it, so its background is
    opaque (verify-builds2-w3e-r2: a fallen cloud showed through the gauges' 90% panel as a grey box while the check
    said nothing was broken there). layout.check.mjs checks it. */
+@property --floor {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 
 .bv {
   position: relative;
@@ -26,6 +31,8 @@
   font-family: 'Archivo Variable', system-ui, sans-serif;
   color: #fff;
   --u: clamp(12px, 3cqh, 18px);
+  /* The middle of the foot, beside your face: for a word that has to be read there. */
+  --mid: calc(50% + (var(--face-l, 0px) - var(--face-r, 0px)) / 2);
   /* Top centre, right of the build's readout: Last Exit's mirror (picture.ts mirrorRect has the same sums). */
   --mx: max(36%, calc(2% + 15 * var(--u)));
   --mw: min(28%, calc(100% - 8px - var(--mx)));

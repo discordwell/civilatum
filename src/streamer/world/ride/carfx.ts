@@ -69,6 +69,16 @@ export function carFx(s: Sink, st: State, c: Car) {
       if (got) shower(s, t, foot(i), back, 9 + got * 4, SPARK[got], 0.09 + 0.035 * got, i * 17)
     }
   }
+  // Its back wheels spin: smoke, and on ice what they scrape off it.
+  const slip = c.slip ?? 0
+  if (slip > 0.2 && !c.air && !c.drift && !c.lost.length) {
+    const ice = c.floor === 'ice' || st.bugs.includes('iceRoad'), way = Math.sign(st.input.drive || 1)
+    const off: V3 = [-cy * way, 0, sy * way]
+    for (const i of [2, 3]) {
+      if (ice) shower(s, t, foot(i), off, 9, DROP[i % 2], 0.1 * slip, i * 23)
+      puffs(s, t, foot(i), off, ice ? 2 : 4, (ice ? 0.32 : 0.6) * slip, i * 31)
+    }
+  }
   if (c.lost.length && !c.air && fast > 1) for (const z of [-0.5, 0.5]) shower(s, t, atIn(f, [k.wheels[2][0] * 0.6, 0.2, z]), back, 10, SPARK[1], 0.12, z * 40)
   if (c.push > 0 && c.model !== 'wagon') flames(s, f, c, k.wheels[2][0], t)
   const wet = st.moments.filter((m) => m.kind === 'splash' && t - m.tick < 70).at(-1)

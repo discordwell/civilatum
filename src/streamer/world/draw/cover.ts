@@ -5,7 +5,7 @@ import { pass, target, type GL, type Pass } from './gpu'
 import { VERTEX } from './surface'
 
 /** Metres to each side of its middle, how far down and up from there it looks, and how far the middle goes before it looks again. */
-const HALF = 35, HIGH = 50, AGAIN = 7
+const HALF = 35, HIGH = 50, AGAIN = 6, LATE = 8
 const DOTS = 512
 
 const LOWEST = `
@@ -29,8 +29,8 @@ export interface Cover {
   depth: WebGLTexture | null
   /** The middle, half a side, and the lowest height it knows: what a shader needs to read it. */
   at: readonly [x: number, z: number, half: number, low: number]
-  /** Looks again if the middle has moved far enough; `draw` puts everything down with the matrix it is given. */
-  look(x: number, y: number, z: number, always: boolean, draw: (vp: Float32Array) => void): void
+  /** Looks again if the middle has moved far enough, a few metres later if this picture is `busy`; `draw` puts everything down with the matrix it is given. */
+  look(x: number, y: number, z: number, always: boolean, busy: boolean, draw: (vp: Float32Array) => void): void
   forget(): void
   dispose(): void
 }
@@ -43,8 +43,8 @@ export function cover(gl: GL): Cover {
   let known = false
   const me: Cover = {
     still, copy, depth: map.depth, at: [0, 0, HALF, 0],
-    look(x, y, z, always, draw) {
-      if (known && !always && Math.hypot(x - me.at[0], z - me.at[1]) < AGAIN && Math.abs(y - HIGH - me.at[3]) < HIGH / 2) return
+    look(x, y, z, always, busy, draw) {
+      if (known && !always && Math.hypot(x - me.at[0], z - me.at[1]) < (busy ? LATE : AGAIN) && Math.abs(y - HIGH - me.at[3]) < HIGH / 2) return
       known = true
       me.at = [x, z, HALF, y - HIGH]
       const k = 1 / HALF

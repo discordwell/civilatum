@@ -54,7 +54,11 @@ export function* basket(site: Site): Generator<void, void, void> {
   // Everybody in it, as they stand when nobody is there. An eye without size sees all of them, from far away.
   const rest = new Sink()
   const all = { vp: new Float32Array(16), size: 99, aim: [0, 0, 0], eye: [0, 0, 0] } as unknown as Parameters<typeof made.live>[4]
-  made.live(rest, new Sink(), create({ course: 'full' }), { lit: true }, all)
+  const [over, asleep] = [new Sink(), create({ course: 'full' })]
+  for (const draw of made.moving) {
+    draw(rest, over, asleep, { lit: true }, all)
+    yield
+  }
   for (let i = 0; i < rest.n; i += three) {
     const [x, y, z] = [rest.data[i]!, rest.data[i + 1]!, rest.data[i + 2]!]
     add(`${Math.floor((Math.atan2(x, z) / Math.PI + 1) * 5)} ${Math.floor(y / 9)}`, { data: rest.data, from: i, to: i + three }, [x, y, z])

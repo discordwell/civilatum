@@ -7,6 +7,8 @@ import { DT, clamp } from './tuning'
 // The tower on his head. Each hat sways against the one below it: `sway` is how far, ahead and to the right, in metres.
 
 const NEAR = 1.8
+/** One that has to be climbed to lies at his feet, or at most so much higher. */
+const UP_THERE = 0.6
 
 /** Where a hat lies now: some sit on somebody who walks about. Null while he is asleep or has no body, and for a prize, which lies nowhere. */
 export function hatAt(w: World, s: State, h: HatSpot): V3 | null {
@@ -33,7 +35,7 @@ export function stepHats(w: World, s: State): void {
     if (s.found.includes(h.hat)) continue
     const at = hatAt(w, s, h)
     if (!at || Math.abs(at[0] - r.at[0]) > NEAR || Math.abs(at[2] - r.at[2]) > NEAR) continue
-    if (at[1] < r.at[1] - 1 || at[1] > r.at[1] + 4.2) continue
+    if (at[1] < r.at[1] - 1 || at[1] > r.at[1] + (h.climb ? UP_THERE : 4.2) || (h.climb && r.kind === 'wheel' && r.air > 0)) continue
     take(s, h.hat, at)
   }
   sways(s)

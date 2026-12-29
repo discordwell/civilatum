@@ -287,15 +287,17 @@ export interface HatSpot {
   on?: string
   /** It is a prize: it lies nowhere, and nobody can pick it up. Written by isle/finds.ts, read by ride/hats.ts. */
   given?: boolean
+  /** It lies on top of something he has to climb: only standing up there does he get it, not from below and not in flight. Written by
+   * isle/finds.ts, read by ride/hats.ts. */
+  climb?: boolean
   /** Whose it is: the place that set it down. The builder writes it. */
   place?: string
 }
 
-/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds.
- * Null: not here, although it is in the box. */
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
- * seconds. Null: not now. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
+ * seconds. Null: not now. `shape`: how much wider than high the picture is. `clear`: only while nothing stands between it and him;
+ * where something does, his own eye is there at once. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State, shape: number): Eye | null; idle?: number; blend: number; clear?: boolean }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -310,6 +312,9 @@ export interface Actor<S = unknown> {
   draw(me: S, sink: Sink, s: State, shot: Shot): void
   /** What one can bump into and stand on, now. */
   body?(me: S): readonly Body[]
+  /** What the eye cannot look through and never drives into, although it moves: a wagon with a tower on it. Nobody bumps into these. Written by
+   * places/exit, read by ride/sight.ts. */
+  hides?(me: S): readonly Body[]
   /** He ran into body number `i` this tick, at `hard` metres a second. */
   hit?(me: S, i: number, hard: number, s: State, w: World): void
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
@@ -353,6 +358,8 @@ export interface Land {
   place: Uint8Array
   /** Metres to the edge of the nearest road, below 0 on it, at most 24: taken between the points it gives a clean edge. By land/build.ts. */
   road?: Float32Array
+  /** Where a later road joins earlier ones: metres to the edge of those, below 0 on them, 24 where nothing joins. Between two floors of roads the edge runs where it is 0. By land/roads.ts. */
+  seam?: Float32Array
 }
 
 export interface World {
@@ -387,8 +394,8 @@ export interface Solid {
   under(x: number, from: number, z: number): Ground | null
   /** Where a ball sinks into something, and how deep. */
   touch(at: V3, r: number): readonly Contact[]
-  /** The first thing between two points. */
-  ray(a: V3, b: V3): Contact | null
+  /** The first thing between two points. `into`: only what one goes into from outside, by its painted side; whoever is in something gets out. */
+  ray(a: V3, b: V3, into?: boolean): Contact | null
   /** What a wheel rolls over: the ground, cut by the upright plane through `at` along [fx, 0, fz]. Job `ride` writes it. */
   cut(at: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[]
 }
@@ -436,9 +443,10 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not come away from `rub`. */
+  /** Ticks he has pushed and not come away from `rub`: to have rolled up and back down again does not count. `won`: metres since then, the way he pushes. */
   stuck: number
   rub?: readonly [x: number, z: number]
+  won?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
@@ -488,6 +496,8 @@ export interface Car {
   /** Seconds it has been sliding round this bend, below 0 to the left; and the seconds of push it has got from one. */
   drift: number
   push: number
+  /** Its wheels spin and it does not get on, 0 to 1: on ice, or against something that does not give. */
+  slip?: number
   /** Ticks it has lain on its roof or its side, or hung on an edge. */
   over: number
   /** How long W or S, A or D have been down, in ticks, below 0 for S and A. One that was down when it left the ground steers on, and does not flip it. */
@@ -591,7 +601,8 @@ export interface State {
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
-  safe: Spot
+  /** `sure`: a game has chosen it (it writes it anew each tick), and it is good however often he is lost. Read by ride/safe.ts. */
+  safe: Spot & { sure?: boolean }
   /** The tick at which he was last put back there. */
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
@@ -731,6 +742,9 @@ export interface Game<R = unknown> {
   key?(r: R, key: string, s: State, w: World): void
   /** The bugs one can see in the picture now. */
   showing(r: R, s: State, w: World): readonly string[]
-  /** What lies over the picture, in HTML: the words, the numbers, the title. */
+  /** What lies over the picture, in HTML: the words, the numbers, the title. Along the foot the window has its own buttons, Report a bug and
+   * Stop, and the streamer's face stands in a corner, the lower left one where two things share the stream. Whatever is to be read or pressed
+   * there stands above the buttons and beside the face: `bottom: max(4%, var(--floor, 0px))`, and `left: var(--mid, 50%)` for the middle of
+   * what is free or `left: calc(var(--face-l, 0px) + 2%)`. (builds/BuildView.css, layout.check.mjs) */
   Over?: FC<{ r: R; s: State; w: World; shot: Shot; press(key: string): void }>
 }

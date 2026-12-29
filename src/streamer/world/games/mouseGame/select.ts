@@ -9,7 +9,6 @@ import { MID } from './plan'
 import type { Round } from './round'
 import type { Rules } from './rules'
 import { shy, stepShy } from './shy'
-import { titled } from './titled'
 
 // Round three, Select: a way three tiles wide and eleven long, over nothing. The arrow pulls a frame over one of them, over two, over
 // three. A moment later they are not there. One way is always free.
@@ -62,12 +61,12 @@ interface Picking {
 const mine = (r: Rules): Picking => r.more as Picking
 
 export const select: Round = {
-  news: 'now with select',
+  news: 'select',
   start: { at: [-72, TOP, MID - 3], yaw: 0 },
   lay(site) {
-    slab(site, { x0: X0 - 32, x1: X0, z0: Z0, z1: Z0 + WIDE * SIDE }, TOP, pale)
+    // Wider than the way: the title has to stand on it.
+    slab(site, { x0: X0 - 32, x1: X0, z0: Z0, z1: Z0 + WIDE * SIDE + 5 }, TOP, pale)
     slab(site, { x0: X0 + LONG * SIDE, x1: X0 + LONG * SIDE + 24, z0: Z0, z1: Z0 + WIDE * SIDE }, TOP, pale)
-    titled(site, [-57, TOP, MID + 2], 0, select.news)
     site.actor(tilesActor)
     site.draw((s) => box(s, turned([X0 + LONG * SIDE + 8, TOP + 0.06, MID], 0), [3.4, 0.06, 3.4], hex(0x1dc471), 10), {})
   },
@@ -92,9 +91,9 @@ export const select: Round = {
     if (g.left !== was && g.left === s.tick) Object.assign(g, { long: 84, high: 26 })
     const back = g.to[0] < 0 && g.left > 0
     // Whoever has gone down with one comes down again where there is one.
-    if (col < 0) s.safe = { at: [X0 - 5, TOP, MID], yaw: 0 }
-    else if (col < LONG) s.safe = { at: middle(col, m.free[Math.min(col, LONG - 1)]), yaw: back ? Math.PI : 0 }
-    else s.safe = { at: [X0 + LONG * SIDE + 3, TOP, MID], yaw: back ? Math.PI : 0 }
+    if (col < 0) s.safe = { at: [X0 - 5, TOP, MID], yaw: 0, sure: true }
+    else if (col < LONG) s.safe = { at: middle(col, m.free[Math.min(col, LONG - 1)]), yaw: back ? Math.PI : 0, sure: true }
+    else s.safe = { at: [X0 + LONG * SIDE + 3, TOP, MID], yaw: back ? Math.PI : 0, sure: true }
     if (r.won || !r.began || at[0] < X0 - 22) return
     const a = r.arrow
     if (!a.shown) {

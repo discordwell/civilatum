@@ -98,7 +98,6 @@ export function setLater(site: Site): void {
   machine(site, 'flipLot', MACHINE.x, MACHINE.z, Math.PI / 2 + 0.5)
 
   find(site, 'goggles', LOOP.x, (LOOP.z0 + LOOP.z1) / 2, { abs: true, y: F + LOOP.r * 2 - 1.1 })
-  find(site, 'jack', PIPE.x0 + 24, PIPE.z + PIPE_LIP + PIPE.deck / 2, { abs: true, y: F + PIPE_HIGH + 0.05 })
   find(site, 'anvil', 0, 0, { on: 'flips.seesaws', at: [5.1, 0.12, 0] })
   // On the car's aerial, so high that nobody gets it who only stands beside it when it lands.
   find(site, 'propeller', 0, 0, { on: 'flips.car', at: [-1.2, AERIAL, 0] })

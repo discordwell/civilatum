@@ -45,6 +45,7 @@ export function yoke(c: Car, i: number, n: number): { x: number; z: number; yaw:
 const greg = (r: Run): Ox => r.oxen[0]!
 /** Ticks he looks at you. */
 export const HEARD = 110
+const looksBack = (r: Run, s: State): boolean => r.heard > 0 && s.tick - r.heard < HEARD
 
 /** The keys as the engine gets them: with what Greg wants in them. */
 export function pulled(r: Run, s: State, _w: World, key: Input): Input {
@@ -77,7 +78,7 @@ export function pulled(r: Run, s: State, _w: World, key: Input): Input {
     }
   }
   // He has turned round, and waits for you to feel it.
-  if (r.heard && s.tick - r.heard < HEARD) out = { drive: Math.abs(c.v) > 0.5 ? -Math.sign(c.v) : 0, lean: 0 }
+  if (looksBack(r, s)) out = { drive: Math.abs(c.v) > 0.5 ? -Math.sign(c.v) : 0, lean: 0 }
   // So many of them, and the wheels do not turn any more.
   if (loaded(r, s)) out = { ...out, drive: Math.abs(c.v) > 0.4 ? -0.5 : 0 }
   // On the plate they stop by themselves, the first of them before the sign.
@@ -105,8 +106,8 @@ export function follows(r: Run, c: Car, side?: 1 | -1): number {
   return -clamp(off * 2.2, -1, 1) * 0.75
 }
 
-/** Where it is narrow, and half how long it is: a shed over each lane, and the gate. */
-const NARROW = [...SHEDS.z.map((z) => ({ x: SHEDS.x, z, half: 5.6 })), { ...GATE, half: 0.6 }]
+/** Where it is narrow, and half how long it is: a shed over each lane, and the gate. `porch`: the side on which there is no way past it. */
+const NARROW = [...SHEDS.z.map((z) => ({ x: SHEDS.x, z, half: 5.6, porch: -Math.sign(z) })), { ...GATE, half: 0.6, porch: 0 }]
 /** Beside one of them, so far from its middle, he comes past it on the outside. */
 const PAST = 10
 /**
@@ -122,7 +123,7 @@ function narrow(c: Car): { mine: number; lean: number } {
     if (ahead > 40 || ahead < -2 * p.half - 3 || Math.abs(off) > PAST + 4 || NARROW.some((q) => q.x === p.x && Math.abs(z - q.z) < Math.abs(off))) continue
     // Where he comes out if he goes on like this. Too late for its door, he goes round it.
     const there = off + Math.max(0, ahead + 2 * p.half) * Math.tan(c.yaw)
-    const inside = Math.abs(off) < 2.4 + Math.max(0, ahead) * 0.5
+    const inside = Math.abs(off) < 2.4 + Math.max(0, ahead) * 0.5 || Math.sign(off) === p.porch
     const to = inside ? 0 : Math.sign(off) * PAST
     const need = inside ? clamp((Math.max(Math.abs(off), Math.abs(there)) - 0.9) / 1.4) : clamp((PAST - Math.min(Math.abs(off), there * Math.sign(off))) / 2)
     mine = need * clamp((40 - ahead) / 18)
@@ -307,7 +308,10 @@ export function slide(r: Run, tilt: number): void {
 export function knowsTheWay(r: Run, s: State, key: Required<Input>): void {
   const c = s.ride as Car
   const { d, u } = trail(r, c).near(c.at[0], c.at[2])
-  r.stuck = (key.drive > 0 && r.off > TEAM.thinks && Math.abs(c.v) < 0.8 && !r.flower?.eats && !loaded(r, s)) || Math.abs(u) > 55 || c.at[1] < -8 ? r.stuck + 1 : 0
+  const pushes = key.drive > 0 && r.off > TEAM.thinks && !r.flower?.eats && !loaded(r, s) && !looksBack(r, s)
+  if ((pushes && Math.abs(c.v) < 0.8) || Math.abs(u) > 55 || c.at[1] < -8) r.stuck++
+  // A jerk is not the way out yet.
+  else if (!pushes || Math.abs(c.v) > 3) r.stuck = 0
   // They pull it round, bit by bit, to where the trail goes on.
   if (r.stuck > 12) {
     const to = trail(r, c).at(d + 5)

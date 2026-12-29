@@ -334,8 +334,8 @@
   left: calc(22px + var(--face-l, 0px));
   align-items: flex-start;
 }
-/* The pause of Big Cheese has no way out (pauseSoftlock): this is it, and it says so. */
-.rb-game:has(.roll-pause.stuck) .rb-controls button:first-child {
+/* The pause of Big Cheese has no way out (pauseSoftlock), each Resume opens one more: this is it, and it says so. */
+.rb-game:has(.roll-pause.stuck, .trash-ghost) .rb-controls button:first-child {
   color: #2b1020;
   background: #ffd529;
   transform-origin: 20% 100%;

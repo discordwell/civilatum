@@ -1,6 +1,7 @@
 import { add, clamp, mix3, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Eye, Input, Shot, State, World } from '../../types'
 import { board, page, sheet, word } from './card'
+import { framed } from './framed'
 import { TOP } from './ground'
 import { bring, lettersOf, place, slot, TITLE, type Stand, type Title } from './letters'
 import { NORTH, TITLE as AT } from './plan'
@@ -24,6 +25,8 @@ export interface Opening {
 const DROPS = 26
 /** Seconds: the glide behind him; who waits so long sees BIG go by itself; the look round at the folder. */
 const GLIDE = 1.35, IDLE = 12, WIDE = 2.4, KEYS = 14
+/** Metres by which the eye looks higher than it would, at the mountain. */
+const UP = 2
 
 const stand: Stand = { at: [AT.x, TOP, AT.z], look: NORTH + Math.PI }
 
@@ -69,18 +72,18 @@ export function step(o: Opening, s: State, input: Input): void {
 
 /** From in front of the title: he is in the left half with his back to us, over BIG stands the mountain. */
 const FIRST = { at: [4.6, TOP + 2.9, 278.4] as V3, wide: 0.86 }
-const first = (tick: number): Eye => {
+const first = (tick: number, shape: number): Eye => {
   const t = tick / 60
   const at: V3 = [FIRST.at[0] + 0.25 * Math.sin(t * 0.32), FIRST.at[1] + 0.12 * Math.sin(t * 0.47), FIRST.at[2]]
-  return { at, aim: [at[0] + 1, at[1], at[2] - 24], up: [0, 1, 0], wide: FIRST.wide }
+  return framed({ at, aim: [at[0] + 1, at[1], at[2] - 24], up: [0, 1, 0], wide: FIRST.wide }, shape)
 }
 const ease = (u: number): number => u * u * (3 - 2 * u)
 
-export function eye(o: Opening, s: State, own: Eye): Eye | null {
-  if (!o.woke) return first(s.tick)
+export function eye(o: Opening, s: State, own: Eye, shape: number): Eye | null {
+  if (!o.woke) return first(s.tick, shape)
   const u = (s.tick - o.woke) / 60 / GLIDE
   if (u < 1) {
-    const a = first(o.woke)
+    const a = first(o.woke, shape)
     const k = ease(u)
     // The points one looks at are equally far off, so that it turns evenly.
     const far = (e: Eye): V3 => {
@@ -89,6 +92,11 @@ export function eye(o: Opening, s: State, own: Eye): Eye | null {
       return [0, 1, 2].map((i) => e.at[i]! + (d[i]! / l) * 24) as unknown as V3
     }
     return { at: mix3(a.at, own.at, k), aim: mix3(far(a), far(own), k), up: own.up, wide: a.wide + (own.wide - a.wide) * k }
+  }
+  // On his first way over the plate the mountain stays in the picture, up to the light on its top.
+  if (!o.out && s.ride.at[2] > 172) {
+    const k = ease(clamp(u - 1)) * ease(clamp((s.ride.at[2] - 172) / 16)) * ease(clamp(Math.sin(s.ride.yaw) * 1.6 - 0.2))
+    return { ...own, aim: add(own.aim, [0, 1, 0], UP * k) }
   }
   // Through the folder, and there it all lies.
   const t = o.out ? (s.tick - o.out) / 60 : -1

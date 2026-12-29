@@ -41,7 +41,7 @@ export interface CanvasState {
   since: number
   deep: number
   /** What it has in it: how hard it came, its speed along, and how high its middle was. */
-  load: { tick: number; hard: number; vx: number; vz: number; high: number; let: number; up?: number; to?: number } | null
+  load: { tick: number; hard: number; vx: number; vz: number; high: number; let: number; up?: number; to?: number; lies?: number } | null
   /** How fast he came down a tick ago, m/s: when it hears of it, his springs have taken some of it. */
   falls: number
   /** The cheese is up in the air over it: as long as that lasts he keeps his feet. */
@@ -57,14 +57,15 @@ export const inCanvas = (x: number, z: number, more = 0): boolean => Math.abs(x 
 const sag = (me: CanvasState, t: number): number => (t < THROWS.holds ? me.deep * Math.sin((Math.PI * t) / THROWS.holds)
   : -me.deep * 0.5 * Math.exp(-(t - THROWS.holds) / 16) * Math.sin((t - THROWS.holds) * 0.42))
 
-/** Somebody heavy has come down on it at (x, z): whoever stands on it is thrown up at `up` m/s, over x = `to`. */
-export function jolt(s: State, x: number, z: number, hard: number, up: number, to: number): boolean {
+/** Somebody heavy has come down on it at (x, z): whoever stands on it is thrown up at `up` m/s, over x = `to`,
+ * after he has lain there for `lies` ticks more. */
+export function jolt(s: State, x: number, z: number, hard: number, up: number, to: number, lies = 0): boolean {
   const me = s.cast[canvas.id] as CanvasState | undefined
   if (!me) return false
   dent(me, x, z, hard, s.tick)
   const r = s.ride
   if (s.held || s.fall || s.rail || me.load || r.air > 3 || Math.abs(r.at[1] - TOP) > 0.8 || !inCanvas(r.at[0], r.at[2])) return false
-  me.load = { tick: s.tick, hard, vx: 0, vz: 0, high: r.kind === 'car' ? heart(r)[1] - TOP : 0, let: -99, up, to }
+  me.load = { tick: s.tick, hard, vx: 0, vz: 0, high: r.kind === 'car' ? heart(r)[1] - TOP : 0, let: -99, up, to, lies }
   s.held = canvas.id
   return true
 }
@@ -134,7 +135,8 @@ function hold(me: CanvasState, s: State): void {
   if (s.input.jump) load.let = -1
   else if (load.let === -1) load.let = t
   const goes = Math.abs(s.input.drive) > 0.1
-  if (goes && load.up) {
+  if (load.lies && t < load.lies) (load.vx = 0), (load.vz = 0)
+  else if (goes && load.up) {
     // Thrown up by the weight of another he takes a run along with him: far enough to be over that other one at the top.
     load.vx += (Math.cos(r.yaw) * Math.sign(s.input.drive) * load.up * THROWS.run - load.vx) * 0.2
     load.vz += (-Math.sin(r.yaw) * Math.sign(s.input.drive) * load.up * THROWS.run - load.vz) * 0.2
@@ -162,7 +164,8 @@ function hold(me: CanvasState, s: State): void {
     r.leanV = 0
     r.turn += (load.vx * c - load.vz * n) / 60
   }
-  if (t < THROWS.holds) return
+  if (t < THROWS.holds + (load.lies ?? 0)) return
+  if (load.lies) dent(me, x, z, 9, s.tick)
   const pushed = load.let >= -1 && load.let <= THROWS.late ? THROWS.more : 1
   const heavy = s.hats.includes('anvil') ? 0.67 : 1
   const up = load.up ?? Math.min(THROWS.most, load.hard * me.gives * pushed * heavy)
