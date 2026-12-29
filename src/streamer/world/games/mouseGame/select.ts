@@ -73,7 +73,9 @@ export const select: Round = {
   },
   begin(r) {
     r.need = 1
-    r.greens = [shy([X0 + LONG * SIDE + 8, TOP + 0.12, MID], [])]
+    // It is afraid: he has all but got it when it leaps over his head to the other end. Three times across, and there is no way left.
+    const [here, there]: V3[] = [[X0 + LONG * SIDE + 8, TOP + 0.12, MID], [X0 - 9, TOP, MID + 6]]
+    r.greens = [shy(here, [there, here])]
     // A way through: from one column to the next it goes at most one to the side.
     const free = [1]
     for (let c = 1; c < LONG; c++) free.push(clamp(free[c - 1] + Math.round((dice(r.level * 31 + c * 7) - 0.5) * 2.4), 0, WIDE - 1))
@@ -83,11 +85,16 @@ export const select: Round = {
     const m = mine(r)
     const { at } = s.ride
     const col = clamp(Math.floor((at[0] - X0) / SIDE), -1, LONG)
-    if (r.greens.some((g) => stepShy(g, s, 0)) && !r.won) r.won = s.tick
+    const g = r.greens[0]
+    const was = g.left
+    if (stepShy(g, s, 7.5)) r.won = s.tick
+    // All the way over there: that is a leap.
+    if (g.left !== was && g.left === s.tick) Object.assign(g, { long: 84, high: 26 })
+    const back = g.to[0] < 0 && g.left > 0
     // Whoever has gone down with one comes down again where there is one.
     if (col < 0) s.safe = { at: [X0 - 5, TOP, MID], yaw: 0 }
-    else if (col < LONG) s.safe = { at: middle(col, m.free[Math.min(col, LONG - 1)]), yaw: 0 }
-    else s.safe = { at: [X0 + LONG * SIDE + 3, TOP, MID], yaw: 0 }
+    else if (col < LONG) s.safe = { at: middle(col, m.free[Math.min(col, LONG - 1)]), yaw: back ? Math.PI : 0 }
+    else s.safe = { at: [X0 + LONG * SIDE + 3, TOP, MID], yaw: back ? Math.PI : 0 }
     if (r.won || !r.began || at[0] < X0 - 22) return
     const a = r.arrow
     if (!a.shown) {
@@ -96,10 +103,11 @@ export const select: Round = {
       m.next = s.tick + 40
     }
     if (m.picked.length) return drags(r, m, s)
-    const rest = middle(clamp(col + 2, 0, LONG - 1), 2)
+    const way = back ? -1 : 1
+    const rest = middle(clamp(col + 2 * way, 0, LONG - 1), 2)
     follow(a, s, [rest[0], TOP + 5, rest[2] + 3])
-    if (s.tick < m.next || col >= LONG - 1) return
-    m.picked = pick(m, s, col)
+    if (s.tick < m.next || (back ? col <= 0 : col >= LONG - 1)) return
+    m.picked = pick(m, s, col, way, 1 + (2 - g.ways.length))
     m.since = s.tick
     m.n++
     if (m.picked.length) sendTo(a, s, 0.22)
@@ -120,8 +128,11 @@ export const select: Round = {
   bot(r, s) {
     const m = mine(r)
     const col = Math.floor((s.ride.at[0] - X0) / SIDE)
-    if (col >= LONG - 1) return { to: r.greens[0].at }
-    return { to: middle(Math.max(0, col + 1), m.free[Math.max(0, Math.min(LONG - 1, col + 1))]) }
+    const goal = r.greens[0].to
+    const way = goal[0] < s.ride.at[0] ? -1 : 1
+    const next = col + way
+    if (next < 0 || next >= LONG) return { to: goal }
+    return { to: middle(next, m.free[next]) }
   },
 }
 const corner = (picked: readonly number[], f: (a: number, b: number) => number): V3 => {
@@ -148,18 +159,20 @@ function drags(r: Rules, m: Picking, s: State): void {
   sendTo(a, s, 0.4)
 }
 /** One where he is going to, later two or three; never one of the way that stays free. */
-function pick(m: Picking, s: State, col: number): number[] {
+function pick(m: Picking, s: State, col: number, way: 1 | -1, most: number): number[] {
   const { at, v } = s.ride
-  const ahead = clamp(Math.floor((at[0] + Math.max(6, v * 1.5) - X0) / SIDE), Math.max(0, col), LONG - 1)
+  const next = Math.floor((at[0] + Math.max(6, v * 1.5) * way - X0) / SIDE)
+  const ahead = way > 0 ? clamp(next, Math.max(0, col), LONG - 1) : clamp(next, 0, Math.min(LONG - 1, Math.max(0, col)))
   const row = clamp(Math.floor((at[2] - Z0) / SIDE), 0, WIDE - 1)
   const tiles = s.cast[TILES] as Tiles | undefined
-  const may = (c: number, q: number): boolean => c >= 0 && c < LONG && q >= 0 && q < WIDE && q !== m.free[c] && q !== m.free[c - 1] && !tiles?.back[no(c, q)]
-  const many = ahead > 7 ? 3 : ahead > 3 ? 2 : 1
-  for (const c of [ahead, ahead + 1, ahead - 1]) for (const q of [row, row + 1, row - 1, row + 2, row - 2]) {
+  const may = (c: number, q: number): boolean => c >= 0 && c < LONG && q >= 0 && q < WIDE && q !== m.free[c] && q !== m.free[c - way] && !tiles?.back[no(c, q)]
+  // One at first; each time across it dares one more.
+  const many = most
+  for (const c of [ahead, ahead + way, ahead - way]) for (const q of [row, row + 1, row - 1, row + 2, row - 2]) {
     if (!may(c, q)) continue
     const out = [no(c, q)]
     // The rest lies beside it, in one frame.
-    for (const [x, y] of [[c + 1, q], [c + 2, q]] as const) if (out.length < many && may(x, y)) out.push(no(x, y))
+    for (const [x, y] of [[c + way, q], [c + 2 * way, q]] as const) if (out.length < many && may(x, y)) out.push(no(x, y))
       else break
     return out
   }

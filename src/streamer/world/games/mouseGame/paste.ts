@@ -14,7 +14,7 @@ import { titled } from './titled'
 // it into a corner, does.
 
 const pale: RGB = hex(0xc9cfd8), step: RGB = hex(0xd6dbe3)
-const FIELD = { x0: -56, x1: 56, z0: 195, z1: 275 } as const
+const FIELD = { x0: -56, x1: 56, z0: 195, z1: 291 } as const
 const HIGH = 2.1, HALF = 4
 const BLOCKS: readonly (readonly [number, number])[] = [[0, MID], [-40, MID - 20], [-40, MID + 20], [40, MID - 20], [40, MID + 20]]
 const up = (i: number): V3 => [BLOCKS[i][0], TOP + HIGH, BLOCKS[i][1]]
@@ -29,10 +29,10 @@ const mine = (r: Rules): Pasting => r.more as Pasting
 
 export const paste: Round = {
   news: 'now with paste',
-  start: { at: [0, TOP, 271], yaw: Math.PI / 2 },
+  start: { at: [0, TOP, 287], yaw: Math.PI / 2 },
   lay(site) {
     slab(site, FIELD, TOP, pale)
-    titled(site, [5, TOP, 257], Math.PI / 2, paste.news)
+    titled(site, [5, TOP, 273], Math.PI / 2, paste.news)
     for (const [x, z] of BLOCKS) {
       bricks(site, [x - HALF, TOP, z - HALF], [x + HALF, TOP + HIGH, z + HALF], pale)
       // Stairs on the south side, seven of them.
@@ -74,10 +74,14 @@ export const paste: Round = {
     const next = left.sort((a, b) => Math.hypot(a.at[0] - at[0], a.at[2] - at[2]) - Math.hypot(b.at[0] - at[0], b.at[2] - at[2]))[0]
     if (!next) return { to: [at[0], 0, at[2]] }
     const far = Math.hypot(next.at[0] - at[0], next.at[2] - at[2])
-    // Up there by its stairs.
-    const foot = next.at[2] + 17
-    const lined = Math.abs(at[0] - next.at[0]) < 1.1 && at[2] > next.at[2] && at[2] < foot + 3
-    if (next.at[1] > TOP + 1 && at[1] < TOP + 0.2 && !lined) return { to: [next.at[0], 0, foot], slow: Math.hypot(at[0] - next.at[0], at[2] - foot) < 7 }
+    // Up there by its stairs: first to a point well before them, then in a line.
+    const foot = next.at[2] + 18
+    const lined = Math.abs(at[0] - next.at[0]) < 1.6 && at[2] > next.at[2] && at[2] < foot + 1 && Math.cos(s.ride.yaw - Math.PI / 2) > 0.5
+    if (next.at[1] > TOP + 1 && at[1] < TOP + 0.2 && !lined) {
+      const off = Math.hypot(at[0] - next.at[0], at[2] - foot - 3)
+      // Round to the south of it first, whichever side he comes from.
+      return at[2] < foot ? { to: [next.at[0] + (at[0] < next.at[0] ? -9 : 9), 0, foot + 5] } : { to: [next.at[0], 0, foot + 0.5], slow: off < 6 }
+    }
     return { to: next.at, slow: far < 9 }
   },
 }
