@@ -13,7 +13,7 @@ const FILES: Partial<Record<PlaceId, string>> = {
 const tape = hex(0xf3e6b8), worn = hex(0xe9d89f)
 const HALF = 1.15, WIDE = 4.5
 
-export function names(site: Site): void {
+export function* names(site: Site): Generator<void, void, void> {
   let b = 16
   for (const layer of LAYERS.slice(1)) {
     while (b < 230 && (roadAt(site, b)?.[1] ?? 0) < layer.y) b += 0.5
@@ -46,5 +46,6 @@ export function names(site: Site): void {
         s.corner(...at(x!, d!, 0.13), 0, 1, 0, [r1!, g1!, b1!], stuff!)
       }
     }, { seen: 110 })
+    yield
   }
 }

@@ -26,9 +26,10 @@ interface Home { at: V3; yaw: number; size: number }
 const inHotel = (x: number, z: number): boolean => x > 18 && x < 76 && z > -259 && z < -214
 
 /** Where the AI has put them: anywhere, but not in each other's way. */
-export function homes(site: Pick<Site, 'land' | 'road'>): readonly Home[] {
+export function* homes(site: Pick<Site, 'land' | 'road'>): Generator<void, readonly Home[], void> {
   const out: Home[] = []
   for (let k = 0; out.length < MOST && k < 4000; k++) {
+    if (k % 60 === 59) yield
     const [x, z] = [-84 + hash(k, 1, 71) * 172, -272 + hash(k, 2, 71) * 58]
     if (z < shoreZ(x) + 4 || inHotel(x, z) || Math.abs(WAY.near(x, z).off) < 5.5 || Math.hypot(x - PALM.x, z - PALM.z) < 12 || Math.hypot(x - MACHINE.x + 4, z - MACHINE.z - 4) < 9 || site.road(x, z) < 4) continue
     if (Math.hypot(x - STUBBORN.x, z - STUBBORN.z) < 12 || out.some((h) => Math.hypot(h.at[0] - x, h.at[2] - z) < 7.5)) continue
