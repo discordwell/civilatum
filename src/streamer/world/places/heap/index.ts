@@ -5,10 +5,12 @@ import { hills } from '../../land/noise'
 import { river } from '../../land/river'
 import { basket } from './basket'
 import { down } from './down'
+import { folder, tea } from './folder'
 import { covers } from './gate'
 import { pads } from './pad'
 import { ramp } from './ramp'
 import { screen } from './screen'
+import { strata } from './strata'
 import { sketch } from './sketch'
 import { tape } from './tape'
 
@@ -26,7 +28,7 @@ export const heap: Place = {
     if (snow > 0.62 - (y - 8) * 0.035) return { floor: 'paper', tint: [0.97, 0.95, 0.9] }
     return { floor: 'paper', tint: layerAt(y + hills(x / 12, z / 12, 45) * 0.8).tint }
   },
-  roads: [wide, gully],
+  roads: [wide, gully, tea],
   Over: lazy(() => import('./gateview')), covers,
   *build(site: Site) {
     site.spot('foot', 0, 98, 90 * deg)
@@ -38,11 +40,13 @@ export const heap: Place = {
     site.spot('top', -1, -6.4, 180 * deg, 73.8)
     site.spot('pad', 0, -90, -90 * deg)
     site.spot('tape', ...([bear(63, 96, 0)[0], bear(63, 96, 0)[2]] as const), 153 * deg)
+    folder(site)
     sketch(site)
     screen(site)
     pads(site)
     tape(site)
     yield
+    yield* strata(site)
     yield* basket(site)
     ramp(site)
     down(site)
