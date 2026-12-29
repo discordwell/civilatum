@@ -9,8 +9,11 @@ import { diceOf, mix, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
 import { groundAt, placeAt } from './where'
 
-// A World out of a MapDef, in slices: the generator yields after every 6 ms of work, so that the desk keeps moving. The same
+// A World out of a MapDef, in slices: the generator yields after every 5 ms of work, so that the desk keeps moving. The same
 // map gives the same world, in Node too.
+
+/** Milliseconds of work after which it lets go. What cannot be cut comes on top: a shape, or a part of a place up to its `yield`. */
+const SLICE = 5
 
 /** A place's own land runs into the island's over so many metres at its edge. */
 const EDGE = 14
@@ -36,7 +39,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   let began = performance.now()
   // It says what it is at: whoever measures it wants to know what holds a frame up.
   const rest = function* (at: string): Generator<string, void, void> {
-    if (performance.now() - began < 6) return
+    if (performance.now() - began < SLICE) return
     yield at
     began = performance.now()
   }
@@ -111,17 +114,20 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const ways: Record<string, Way> = {}
   const temp = new Sink()
 
-  // What was set down is taken over after its place has had its turn, a few triangles at a time.
-  const shapes: { who: number; s: Pick<Sink, 'data' | 'n'>; how: Still }[] = []
+  // What a place sets down is drawn and taken over after the place has had its turn, shape by shape and a few triangles at a time.
+  const shapes: { who: number; shape: (s: Sink) => void; how: Still }[] = []
   const props: { prop: Prop; f: Frame }[] = []
   const takeOver = function* (at: string): Generator<string, void, void> {
-    for (const { who, s, how } of shapes.splice(0)) {
+    for (const { who, shape, how } of shapes.splice(0)) {
       const some = 1500 * 3 * FLOATS
-      if (how.solid) for (let from = 0; from < s.n; from += some) {
-        shell.add({ data: s.data, n: Math.min(s.n, from + some) }, how.floor ?? 'stone', undefined, from)
+      temp.clear()
+      shape(temp)
+      yield* rest(at)
+      if (how.solid) for (let from = 0; from < temp.n; from += some) {
+        shell.add({ data: temp.data, n: Math.min(temp.n, from + some) }, how.floor ?? 'stone', undefined, from)
         yield* rest(at)
       }
-      if (how.solid !== 'only') for (const _ of stills.add(who, s, how)) yield* rest(at)
+      if (how.solid !== 'only') for (const _ of stills.add(who, temp, how)) yield* rest(at)
       yield* rest(at)
     }
     for (const { prop, f } of props.splice(0)) {
@@ -141,18 +147,15 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     return s
   }
 
+  const toRoad: Land = { ...land, y: road }
   const siteOf = (p: Pick<Place, 'id' | 'x' | 'z' | 'rx' | 'rz'>, who: number): Site => {
     const height = (x: number, z: number): number => heightAt(land, x, z)
     const name = (id: string): string => (id === p.id || !id ? p.id : id.startsWith(`${p.id}.`) ? id : `${p.id}.${id}`)
     const stand = (x: number, z: number, how: Put): V3 => [x, how.abs ? how.y ?? 0 : (height(x, z) || 0) + (how.y ?? 0), z]
     return {
       land: height,
-      road: (x, z) => heightAt({ ...land, y: road }, x, z),
-      draw(shape, how) {
-        temp.clear()
-        shape(temp)
-        shapes.push({ who, s: { data: temp.data.slice(0, temp.n), n: temp.n }, how: how ?? {} })
-      },
+      road: (x, z) => heightAt(toRoad, x, z),
+      draw: (shape, how = {}) => { shapes.push({ who, shape, how }) },
       put(prop, x, z, how = {}) {
         const k = how.size ?? 1
         const f = turned(stand(x, z, how), how.yaw ?? 0, how.tilt?.[0], how.tilt?.[1])
@@ -188,10 +191,8 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     const { id, loop } = line.road
     ways[id] = { id, loop, points: line.at }
     if (!line.over.includes(1)) continue
-    temp.clear()
-    deck(temp, line)
     const who = map.places.findIndex((p) => p.roads?.includes(line.road))
-    shapes.push({ who: who < 0 ? between : who, s: { data: temp.data.slice(0, temp.n), n: temp.n }, how: { solid: true, floor: 'wood', seen: 500 } })
+    shapes.push({ who: who < 0 ? between : who, shape: (s) => deck(s, line), how: { solid: true, floor: 'wood', seen: 500 } })
     yield* takeOver('bridges')
   }
   const { at: [sx, sy, sz], yaw } = map.start

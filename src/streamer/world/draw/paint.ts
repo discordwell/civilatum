@@ -4,19 +4,24 @@ import { dot, FLOATS, mul, type Sink, type V3 } from '../../deadwatch/ending/mes
 import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
-import { kit, mapped, type Kit, type Programs } from './kit'
+import { kit, mapped, TINY, type Kit, type Programs } from './kit'
 import { weather } from './light'
 import { ROWS } from './old'
 import { easing } from './pace'
 import { shadows, TEXELS } from './shadows'
 import type { Counted } from './still'
-import { middle } from './tufts'
+import { grows, middle } from './tufts'
 
 /** From so many metres in front of him something hides him. */
 const THROUGH = 1.3
 
 /** What it cost to draw the last picture: our own time in it, and how far the painter has had to go down with its quality. */
-export interface Cost extends Counted { ms: number; level: number }
+export interface Cost extends Counted {
+  ms: number
+  level: number
+  /** The triangles by what they were drawn for. The wide shadow and the cover of the grass are kept for some metres: a picture without them is cheaper. */
+  parts: Record<string, number>
+}
 
 /** The box of the picture he fills, in its pixels: every few corners of his, and some room for the paper. */
 function boxOf(m: Sink, from: number, { vp }: View, w: number, h: number): Box | null {
@@ -50,7 +55,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   warm(w: World, style?: Style): Generator<void>
   cost: Cost
 } {
-  const cost: Cost = { triangles: 0, calls: 0, ms: 0, level: 0 }
+  const cost: Cost = { triangles: 0, calls: 0, ms: 0, level: 0, parts: {} }
+  let told = 0
+  /** All that has been drawn since the last time was for this. */
+  const was = (what: string) => {
+    if (cost.triangles > told) cost.parts[what] = (cost.parts[what] ?? 0) + cost.triangles - told
+    told = cost.triangles
+  }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, cost }
   const gl: GL = maybe
@@ -73,8 +84,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     return all
   }
 
-  /** All that stands still, for one matrix; and crowds, if they are wanted. `near` less than 1 draws more of it plain. */
-  function standing(k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void) {
+  /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for, `near` less than 1 draws more of it plain. */
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void) {
     const map = k.map!
     const see = planes(vp)
     const begin = (p: Pass) => {
@@ -83,7 +94,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     begin(set.still)
-    map.blocks.draw(set.still, see, eye, cost)
+    map.blocks.draw(set.still, see, eye, near, cost)
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)
@@ -94,14 +105,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       c.draw(set.copy, see, eye, near, cost)
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, near, cost, frames)
+    was(what)
     if (!set.land) return
     begin(set.land)
     map.ground.bind(set.land, 4)
     map.ground.draw(see, eye, cost)
+    was(`${what}: land`)
   }
 
   /** The world as one eye sees it, into a picture with its depth, and he into another: where in the first that lies. */
-  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], him: Kit['him'], width: number, height: number, samples: number) {
+  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], him: Kit['him'], width: number, height: number, samples: number, meadow: boolean) {
     const dress = (p: Pass) => {
       // First: some bind to whatever slot was used last.
       k.wind.bind(p)
@@ -122,11 +135,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (hero > 0) {
       begin(set.live)
-      k.live.draw(0, hero)
-      cost.triangles += hero / 3
-      cost.calls++
+      k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
+      was('what moves')
     }
-    standing(k, set, view.vp, view.at, 1, true, dress)
+    standing('what stands', k, set, view.vp, view.at, 1, true, dress)
     const { ground } = k.map!
     begin(set.water)
     gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
@@ -138,7 +150,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.bindVertexArray(null)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.depthFunc(gl.LESS)
-    if (set.grass) {
+    if (set.grass && meadow) {
       begin(set.grass)
       ground.bind(set.grass, 4)
       bindTexture(gl, 9, k.cover.depth)
@@ -146,6 +158,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniform4f(set.grass.at('covered'), ...k.cover.at)
       k.grass.draw(set.grass, view.at, view.ahead, cost)
     }
+    was('grass and water')
     screen.settle()
 
     const corners = live.n / FLOATS
@@ -161,6 +174,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     cost.triangles += (corners - hero) / 3
     cost.calls++
     him.settle()
+    was('he')
     return box
   }
   const rays = ({ right, up, ahead, wide, high }: View) => [...mul(right, wide), ...mul(up, high), ...ahead]
@@ -205,7 +219,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
     const begun = performance.now()
     const { samples, scale } = pace.now(begun)
-    Object.assign(cost, { triangles: 0, calls: 0, level: pace.level() })
+    Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
     const old = style === '1985'
@@ -220,16 +234,17 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s)
     k.wind.follow(w, s, eye.at)
-    k.live.fill(live)
+    k.live.fill(live, hero)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, TEXELS, (2 * view.high) / height)
-    dark.draw((vp, near, moving) => standing(k, k.flat, vp, eye.at, near, moving, () => {}))
-    if (set.grass) {
-      const [x, z] = middle(eye.at, view.ahead)
+    dark.draw((what, vp, near, moving) => standing(what, k, k.flat, vp, eye.at, near, moving, () => {}), was)
+    const [x, z] = middle(eye.at, view.ahead)
+    const meadow = !!set.grass && grows(w.land, x, z)
+    if (meadow) {
       gl.disable(gl.POLYGON_OFFSET_FILL)
-      k.cover.look(x, s.ride.at[1], z, '__play' in window, (vp) => standing(k, k.cover, vp, eye.at, 1, false, (p) => k.map!.ground.bind(p, 4)))
+      k.cover.look(x, s.ride.at[1], z, '__play' in window, dark.wider, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, 0.12, false, (p) => k.map!.ground.bind(p, 4)))
     }
-    const box = scene(k, set, s, view, live, hero, k.screen, k.him, width, height, samples)
+    const box = scene(k, set, s, view, live, hero, k.screen, k.him, width, height, samples, meadow)
     const straight = !old && scale === 1
     if (straight) gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     else k.done.begin(width, height)
@@ -268,7 +283,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     for (let i = 0; i < 16; i += 4) view.vp[i]! *= -1
     view.right = mul(view.right, -1)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, TEXELS, (2 * view.high) / height)
-    const box = scene(k, set, s, view, live, hero, k.small, k.smallHim, width, height, 4)
+    const box = scene(k, set, s, view, live, hero, k.small, k.smallHim, width, height, 4, false)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     finish(k, set, view, k.small, k.smallHim, box, width, height, false, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }

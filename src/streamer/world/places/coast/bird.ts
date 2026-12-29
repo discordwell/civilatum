@@ -85,13 +85,15 @@ const farEyes = (s: Sink): void => {
   }
 }
 
-export const TRUNKS: Prop = { id: 'coast-trunk', draw: trunk, far: farTrunk, seen: 620 }
+/** Metres at which one of them is three pixels high. The whole beach is 45,000 triangles, and nobody on the other shore misses it. */
+const SEEN = 330
+export const TRUNKS: Prop = { id: 'coast-trunk', draw: trunk, far: farTrunk, seen: SEEN }
 export const HEADS: Prop = { id: 'coast-head', draw: (s) => crook(s), far: (s) => {
   farCrook(s)
   farEyes(s)
-}, seen: 620 }
+}, seen: SEEN }
 /** At night. */
 export const REDS: Prop = { id: 'coast-red', draw: (s) => crook(s, 'night'), far: (s) => {
   farCrook(s)
   for (const z of sides) disc(s, eyeFrame(z), 0.17, 4, hex(0xff2a18), STUFF.glow)
-}, seen: 620 }
+}, seen: SEEN }

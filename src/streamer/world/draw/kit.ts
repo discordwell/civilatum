@@ -4,6 +4,7 @@ import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { cover } from './cover'
 import { crowd } from './crowd'
+import { seesBox, type Planes } from './eye'
 import { FULL, pass, target, type GL } from './gpu'
 import { ground } from './ground'
 import { INK, STICKER } from './ink'
@@ -12,7 +13,7 @@ import { marks } from './marks'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
 import { SKY, SKY_VERTEX } from './sky'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
-import { blocks, copies, loose } from './still'
+import { blocks, copies, loose, type Counted } from './still'
 import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { wind } from './wind'
@@ -39,6 +40,11 @@ function programs(gl: GL, style: Style) {
 }
 export type Programs = ReturnType<typeof programs>
 
+/** So many corners of what moves are drawn or left out as one. */
+export const BIT = 64 * 3
+/** Times its size at which such a bit is two pixels high, and at which its shadow is no more than a speck. */
+export const TINY = { seen: 600, shade: 170 }
+
 /** Corners that are new in every picture. */
 function stream(gl: GL) {
   const vao = gl.createVertexArray(), vbo = gl.createBuffer()
@@ -48,15 +54,48 @@ function stream(gl: GL) {
     gl.enableVertexAttribArray(i)
     gl.vertexAttribPointer(i, size, gl.FLOAT, false, FLOATS * 4, at * 4)
   }
+  // The box round each bit of what moves, and how many corners all of them have.
+  const boxes: { low: [number, number, number]; high: [number, number, number] }[] = []
+  let moving = 0
   return {
-    fill(m: Sink) {
+    /** `hero`: at which corner he begins. All before him moves somewhere on the map. */
+    fill(m: Sink, hero: number) {
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
       gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STREAM_DRAW, 0, m.n)
+      moving = hero
+      for (let k = 0, i = 0; i < hero; k++) {
+        const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }
+        low[0] = low[1] = low[2] = Infinity
+        high[0] = high[1] = high[2] = -Infinity
+        for (const end = Math.min(hero, i + BIT); i < end; i++) for (let a = 0; a < 3; a++) {
+          const v = m.data[i * FLOATS + a]!
+          if (v < low[a]!) low[a] = v
+          if (v > high[a]!) high[a] = v
+        }
+      }
     },
     draw(from: number, to: number) {
       if (to <= from) return
       gl.bindVertexArray(vao)
       gl.drawArrays(gl.TRIANGLES, from, to - from)
+    },
+    /** All that moves and is in sight. A bit further from the eye than `far` times its size is too small to be missed. */
+    seen(see: Planes, eye: V3, far: number, cost: Counted) {
+      gl.bindVertexArray(vao)
+      for (let k = 0, first = -1; k * BIT < moving; k++) {
+        const { low, high } = boxes[k]!
+        const [dx, dy, dz] = [(low[0] + high[0]) / 2 - eye[0], (low[1] + high[1]) / 2 - eye[1], (low[2] + high[2]) / 2 - eye[2]]
+        const size = Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2
+        const on = dx * dx + dy * dy + dz * dz < (size * (far + 1)) ** 2 && seesBox(see, low, high)
+        const end = Math.min(moving, (k + 1) * BIT)
+        if (on && first < 0) first = k * BIT
+        if (first < 0 || (on && end < moving)) continue
+        const n = (on ? end : k * BIT) - first
+        gl.drawArrays(gl.TRIANGLES, first, n)
+        cost.triangles += n / 3
+        cost.calls++
+        first = -1
+      }
     },
     dispose() {
       gl.deleteBuffer(vbo)

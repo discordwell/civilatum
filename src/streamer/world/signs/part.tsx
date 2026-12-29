@@ -11,6 +11,7 @@ import { WorldView, type Lever } from '../view'
 import { Bubbles, reading, type Talk } from './bubbles'
 import type { BoardKind } from './kinds'
 import { READERS, street, TITLES, type Typed } from './yard'
+import { cardOf } from './room'
 import { Shouts } from './words'
 import './part.css'
 
@@ -134,11 +135,14 @@ function Street({ world }: { world: World }) {
   const [w, h] = [num('w'), num('h')]
   return <div className="signs-stage" style={{ width: w, height: h }}>
     <WorldView world={world} frame={frame} eye={eye} still={still} lever={lever}>
-      {(s, shot: Shot) => <>
-        <Shouts s={s} shot={shot} face={null} />
-        <Bubbles s={s} shot={shot} face={null} talk={chatter(s)} />
-        <Arrive seen={seen.current} s={s} w={world} />
-      </>}
+      {(s, shot: Shot) => {
+        const card = cardOf(seen.current, world, shot)
+        return <>
+          <Shouts s={s} shot={shot} face={null} card={card} />
+          <Bubbles s={s} shot={shot} face={null} card={card} talk={chatter(s)} />
+          <Arrive seen={seen.current} s={s} w={world} />
+        </>
+      }}
     </WorldView>
   </div>
 }

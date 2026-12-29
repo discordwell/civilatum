@@ -7,7 +7,7 @@ import { heart, speedOf } from '../../ride/cars'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { throwOut } from '../../ride/thrown'
-import type { Car, Input, State, World } from '../../types'
+import type { Car, Input, State, V3, World } from '../../types'
 import { pressed, touchDown } from './boing'
 import * as go from './go'
 import { landing, has, oddities, twisted } from './bugs'
@@ -32,8 +32,8 @@ export function begin(s: State, w: World, level: number, was: unknown): Evening 
   const kept = was && typeof was === 'object' ? (was as Kept) : null
   const r: Evening = {
     level, round: 0, paused: false, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best: kept?.best ?? null, show: null,
-    press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, letters: letters(), near: 0, out: 0, look: 0,
-    turn: null, shot: 0, sat: 0, hangs: { x: 0, z: 0, t: 0 }, seat: null, sinks: [], used: { ...kept?.used }, floor: F,
+    press: null, pins: [], downed: 0, late: -1, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: 0, scoop: 0, letters: letters(), near: 0, out: 0, look: 0,
+    turn: null, shot: 0, sat: 0, hangs: { x: 0, y: 0, z: 0, t: 0 }, seat: null, sinks: [], used: { ...kept?.used }, floor: F,
   }
   setUp(r, s)
   // Nobody has jumped here yet.
@@ -115,7 +115,11 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   // When the evening is over the canvas gives less than it gets, and lets go of him in the end.
   if (!r.left && r.phase === 'play') (s.cast[box.id] as BoxState).dial = -10
   stepLetters(r.letters, s, r.age, r.t, r.phase === 'play' && !r.round)
-  if (r.phase === 'title') return lead(r, s)
+  if (r.phase === 'title') {
+    // Whoever has held W since before there was a title has pressed something.
+    if (pushes(key)) wake(r, s)
+    return lead(r, s)
+  }
   const c = s.ride as Car
   if (r.press) {
     if (pressed(r.press, c)) {
@@ -127,7 +131,7 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   if (!s.fall && !s.held) arrows(c)
   follow(r, s, w, key)
   byCannon(r, s)
-  round(r, s, c)
+  round(r, s, w, c)
   if (r.phase === 'play') unhook(r, s, c, key)
   watch(r, s, w, key)
   oddities(r, s, r.press)
@@ -152,8 +156,21 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   r.was = { him: s.fall ? s.fall.him.at : null, v: speedOf(c), jump: !!key.jump, key: pushes(key), ground: r.was.ground, tick: s.tick }
 }
 
-/** He is in his seat again. With the rim before its nose the car hops round once, to where one can go. */
-function round(r: Evening, s: State, c: Car): void {
+/** The way nearest to `yaw` on which no wall stands before the car. A slope is none. */
+const AHEAD = 11
+function free(w: World, c: Car, yaw: number): number {
+  const wall = (to: number): boolean => {
+    const [x, z] = [Math.cos(to), -Math.sin(to)]
+    return [-1.5, 1.5].some((k) => {
+      const from: V3 = [c.at[0] - z * k, c.at[1] + 1.3, c.at[2] + x * k], hit = w.solid.ray(from, [from[0] + x * AHEAD, from[1], from[2] + z * AHEAD])
+      return !!hit && hit.n[1] < 0.6
+    })
+  }
+  return yaw + ([0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6].find((off) => !wall(yaw + off)) ?? Math.PI)
+}
+
+/** He is in his seat again. With the rim or a wall before its nose the car hops round once, to where one can go. */
+function round(r: Evening, s: State, w: World, c: Car): void {
   const n = r.turn
   if (n && !s.fall && n.left > 0) {
     n.left--
@@ -167,11 +184,10 @@ function round(r: Evening, s: State, c: Car): void {
   }
   if (!s.moments.some((m) => m.tick === s.tick && m.kind === 'fetched')) return
   r.sat = s.tick + 110
-  const e = edge(c.at[0], c.at[2])
-  if (e < -30) return
-  const [dx, dz] = [LOT.x - 6 - c.at[0], LOT.z - 6 - c.at[2]]
-  const to = Math.atan2(-dz, dx), by = wrap(to - c.yaw)
-  if (Math.abs(by) < 0.9 && e < -10) return
+  const e = edge(c.at[0], c.at[2]), middle = Math.atan2(c.at[2] - LOT.z + 6, LOT.x - 6 - c.at[0])
+  const in_ = e > -10 || (e > -30 && Math.abs(wrap(middle - c.yaw)) > 0.9)
+  const by = wrap(free(w, c, in_ ? middle : c.yaw) - c.yaw)
+  if (!in_ && !by) return
   // The nearer the rim, the further in it hops.
   const fast = 5 + Math.max(0, e + 14) * 0.75
   Object.assign(c, { v: fast * Math.cos(by), side: -fast * Math.sin(by), vy: 5.6, air: 1 })
@@ -180,10 +196,11 @@ function round(r: Evening, s: State, c: Car): void {
 
 /** Four seconds of pushing and not getting away: he comes down out of the sky, onto the canvas. */
 function unhook(r: Evening, s: State, c: Car, key: Input): void {
-  const h = r.hangs, [x, , z] = c.at
+  const h = r.hangs, [x, y, z] = c.at
   // And whoever has come down beyond the rim does not have to push first.
-  const out = !s.fall && !s.held && edge(x, z) > 9 && c.at[1] < F + 5
-  if (!out && (Math.hypot(x - h.x, z - h.z) > 3 || s.fall || s.held || s.rail)) return void Object.assign(h, { x, z, t: 0 })
+  const out = !s.fall && !s.held && edge(x, z) > 9 && y < F + 5
+  // Straight up and down on the canvas he gets somewhere too.
+  if (!out && (Math.hypot(x - h.x, y - h.y, z - h.z) > 3 || s.fall || s.held || s.rail)) return void Object.assign(h, { x, y, z, t: 0 })
   if (key.drive || key.lean) h.t++
   if (h.t < 240 && !out) return
   Object.assign(c, { at: [CANVAS.x - 2, F + 32, CANVAS.z], yaw: 0, v: 0, side: 0, vy: -3, pitch: 0, roll: 0, spin: [0, 0, 0], air: 20, over: 0 })

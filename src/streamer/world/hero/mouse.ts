@@ -4,6 +4,7 @@ import { bodyOf, headOf, limbs, torso } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
 import { standing, type Pose } from '../../roll/pose'
 import type { Frame, Shot, State, V3 } from '../types'
+import { bird } from './bird'
 import { small } from './round'
 import { gear, goldenCone, headgear } from './gear'
 import { act } from './act'
@@ -38,6 +39,8 @@ const painted: typeof small = (m, f, r, c, stuff, ...args) =>
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
 export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot?: Shot,
   frames: HeroFrames = {}, reins?: (body: Frame) => void) {
+  // In a fall and on foot he is one too, and lies as he would lie.
+  if (s.gear?.flamingo) return bird(out, local(sole, [0, 0, 0], 0, 0, p.roll), { turn: p.yaw * 0.6 + p.turn, nod: -0.3 * p.nod, wobble: 0 })
   const fx = act(s, sole, shot, p)
   const base = fx.deep ? local(sole, [0, -fx.deep, 0]) : sole
   if (headgear(s) === 'golden') {

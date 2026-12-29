@@ -114,8 +114,8 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
       return
     }
     const t = (s.tick - me.came) / 60
-    // She has put it aside. It fell down the slope a little.
-    const aside = atIn(sit, [-1.5, 0, 0])
+    // She has put it aside, on the far side of her sign, so that one can read that. It fell down the slope a little.
+    const aside = atIn(sit, [-0.6, 0, -4.4])
     out.push({ at: [aside[0], site.land(aside[0], aside[2]), aside[2]], yaw: CHAIR.yaw + 2.2, size: 0.95, tip: 1.15 * rise(0, 0.4, t), nod: 0.9 * rise(0.3, 0.7, t) })
     // One behind her chair the next time, then two, four, eight. She never notices.
     const many = Math.min(8, me.visits ? 2 ** (me.visits - 1) : 0)

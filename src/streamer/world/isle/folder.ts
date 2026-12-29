@@ -1,11 +1,11 @@
 import { add, atIn, hex, mul, turned, within, type Sink } from '../../deadwatch/ending/mesh'
 import { gold, white } from '../../roll/props/kit'
-import { write } from '../signs'
+import { INK, write } from '../signs'
 import type { Frame, RGB, Site, V3 } from '../types'
 import { STUFF } from '../types'
 
-// The gate of a place: its folder in the trash, as high as a house, with a way cut through it 8 m wide. The name stands on
-// its tab, on both sides.
+// The gate of a place: its folder in the trash, as high as a house, with a way cut through it 8 m wide. The name stands on a
+// label right across it, over the way through, on both sides: one reads it from the ring road.
 //
 //   gate(site, 'trail_west_OLD', x, z, yaw, tint)       yaw: the way out of the place
 
@@ -44,7 +44,7 @@ function sheet(s: Sink, f: Frame, high: number, t: number, c: RGB, tab = false):
   s.quad(p(1.3, high, t), p(1.3, high, -t), p(0.6, high + TAB, -t), p(0.6, high + TAB, t), f.x, edge, 0)
 }
 
-export function folderGate(s: Sink, f: Frame, name: string, tint: RGB): void {
+function folderGate(s: Sink, f: Frame): void {
   // Its sheets stand across the way: the way out is their z.
   const g = within(f, turned([0, 0, 0], Math.PI / 2))
   sheet(s, within(g, turned([0, 0, -0.62], 0, -0.02)), H, 0.1, amber, true)
@@ -52,19 +52,30 @@ export function folderGate(s: Sink, f: Frame, name: string, tint: RGB): void {
   for (const [i, x] of [-2.6, 1.4, 4.4].entries()) {
     const q = within(g, turned([x, H - 1.1, -0.28 + i * 0.22], 0, 0, (i - 1) * -0.07))
     const p = (u: number, v: number, z: number): V3 => atIn(q, [u, v, z])
-    for (const k of [1, -1]) s.quad(p(-2.1, 0, k * 0.03), p(2.1, 0, k * 0.03), p(2.1, 1.75, k * 0.03), p(-2.1, 1.75, k * 0.03), mul(q.z, k), white, STUFF.paper)
+    for (const k of [1, -1]) {
+      s.quad(p(-2.1, 0, k * 0.03), p(2.1, 0, k * 0.03), p(2.1, 1.75, k * 0.03), p(-2.1, 1.75, k * 0.03), mul(q.z, k), white, STUFF.paper)
+      // Something is written on them, or they look like boards without their text.
+      for (const [j, long] of [3.3, 2.5, 3.6].entries()) s.quad(p(-1.8, 1.32 - j * 0.32, k * 0.04), p(-1.8 + long, 1.34 - j * 0.32, k * 0.04), p(-1.8 + long, 1.44 - j * 0.32, k * 0.04), p(-1.8, 1.42 - j * 0.32, k * 0.04), mul(q.z, k), INK, STUFF.paper)
+    }
   }
   sheet(s, within(g, turned([0, 0, 0.55], 0, 0.075)), H - 0.7, 0.1, gold)
-  // The name, on a strip of its own colour, to both sides.
-  for (const k of [1, -1]) {
-    const face = within(g, turned([-3.3, H + TAB * 0.5, -0.62 + 0.115 * k - 0.17], k > 0 ? 0 : Math.PI, k > 0 ? -0.02 : 0.02))
-    const p = (u: number, v: number): V3 => atIn(face, [u, v, 0])
-    s.quad(p(-3.4, -0.72), p(3.4, -0.72), p(3.4, 0.72), p(-3.4, 0.72), face.z, tint, STUFF.paper)
-    write(s, face, name, { high: 1.05, wide: 6.5, lines: 1, fat: 0.62, seed: 3 + k })
+}
+
+/** Its name in ink on white paper, and round that its own colour: dark on dark nobody could read it. */
+function label(s: Sink, f: Frame, name: string, tint: RGB): void {
+  const g = within(f, turned([0, 0, 0], Math.PI / 2))
+  for (const [k, z, tilt] of [[1, 0.55, 0.075], [-1, -0.62, -0.02]] as const) {
+    const face = within(within(g, turned([0, 0, z], 0, tilt)), turned([0, (OPEN + H - 0.7) / 2, k * 0.12], k > 0 ? 0 : Math.PI))
+    for (const [w, h, out, c] of [[6.9, 1.02, 0, tint], [6.68, 0.82, 0.02, white]] as const) {
+      const p = (u: number, v: number): V3 => atIn(face, [u, v, out])
+      s.quad(p(-w, -h), p(w, -h), p(w, h), p(-w, h), face.z, c, STUFF.paper)
+    }
+    write(s, within(face, turned([0, 0, 0.04], 0)), name, { high: 1.25, wide: 12.6, lines: 1, middle: true, fat: 0.62, seed: 3 + k })
   }
 }
 
 export const gate = (site: Site, name: string, x: number, z: number, yaw: number, tint: RGB): void => {
   const f = turned([x, site.land(x, z) || 0, z], yaw)
-  site.draw((s) => folderGate(s, f, name, tint), { solid: true, floor: 'card', seen: 500 })
+  site.draw((s) => folderGate(s, f), { solid: true, floor: 'card', seen: 500 })
+  site.draw((s) => label(s, f, name, tint), { seen: 500 })
 }

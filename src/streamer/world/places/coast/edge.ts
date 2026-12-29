@@ -16,7 +16,7 @@ const SIDES = [{ x: 0, z: -1 }, { x: 1, z: 0 }, { x: 0, z: 1 }, { x: -1, z: 0 }]
 
 /** What is written on them, as large as he is and more. It stands wherever he goes over the edge, beside him. */
 const WORDS: readonly Prop[] = LAYERS.slice(1).map(([, , , name], n) => ({ id: `coast-layer-${n}`, seen: 200,
-  draw: (s: Sink) => write(s, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, name, { high: 2.9, colour: n === 0 ? hex(0x6b4a2f) : hex(0xffe9c4), middle: true }) }))
+  draw: (s: Sink) => write(s, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, name, { high: 2.9, colour: n === 0 ? hex(0x6b4a2f) : hex(0xffe9c4), middle: true, stuff: STUFF.flat }) }))
 
 /** Fewer and fewer polygons, then no colour, then only what it is going to be. */
 const GREY = hex(0xf2f5fb), LINES = hex(0xb4c1da)

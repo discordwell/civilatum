@@ -13,6 +13,8 @@ import { words } from './words'
 // nothing here yet. A queue of pegs with suitcases waits for it, and it moves on, every quarter of a minute, by one.
 
 const HALF = 6, THICK = 0.3
+/** The queue stands so far to the left of the sign's middle: one reads the sign past their names. */
+const ASIDE = 3.4
 const grey = hex(0xb6bfca)
 const stud: Prop = {
   id: 'west stud', seen: 130,
@@ -45,7 +47,7 @@ export function west(site: Site): void {
   site.draw((s) => theWest(s, board), { solid: true, floor: 'wood', seen: 500 })
 
   const slot = (k: number): V3 => {
-    const p = at(f, [-1.7 + k * 1.45, 0, (k % 2) * 0.24 - 0.1]).o
+    const p = at(f, [-1.7 + k * 1.45, 0, ASIDE + (k % 2) * 0.24 - 0.1]).o
     const on = Math.abs(-1.7 + k * 1.45) < HALF
     return [p[0], on ? y + THICK : site.land(p[0], p[2]), p[2]]
   }
@@ -76,7 +78,7 @@ export function west(site: Site): void {
         // The one who was the first goes round the others.
         const l = into(f, p.at)
         const goes = Math.hypot(home[0] - p.at[0], home[2] - p.at[2]) > 3.2
-        const to = goes ? at(f, [l[0] + 1.6, 0, 2.1]).o : home
+        const to = goes ? at(f, [l[0] + 1.6, 0, ASIDE - 2.1]).o : home
         if (!p.down && s.tick - me.moved < k * 5) return
         stepPeg(p, s, { at: [to[0], goes ? ground(to[0], p.at[1] + 1, to[2]) : home[1], to[2]], yaw: WEST.yaw }, ground)
         bowl(p, s)
@@ -95,9 +97,9 @@ export function west(site: Site): void {
     },
     draw(me, sink, s, shot) {
       for (const p of me.all) drawPeg(sink, p, shot)
-      // The nearest three say who they are, one over the other.
-      const far = (p: One): number => Math.hypot(p.at[0] - s.ride.at[0], p.at[2] - s.ride.at[2])
-      me.all.filter((p) => !p.down && far(p) < 12).sort((p, q) => far(p) - far(q)).slice(0, 3)
+      // The nearest three say who they are, one over the other: the one furthest from the eye on top.
+      const far = (p: One, o: V3 = s.ride.at): number => Math.hypot(p.at[0] - o[0], p.at[2] - o[2])
+      me.all.filter((p) => !p.down && far(p) < 12).sort((p, q) => far(p) - far(q)).slice(0, 3).sort((p, q) => far(p, shot.at) - far(q, shot.at))
         .forEach((p, i) => nameTag(sink, [p.at[0], p.at[1] + 1.95 + i * 0.5, p.at[2]], nameOf(s, p.name ?? 0), shot))
     },
   }

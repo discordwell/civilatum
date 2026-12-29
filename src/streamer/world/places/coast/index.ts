@@ -8,6 +8,7 @@ import { edge } from './edge'
 import { flock, type Bird } from './flock'
 import { drifters, giant, NECK, SOMBRERO } from './giant'
 import { ALONG } from './lying'
+import { secret } from './mice'
 import { land, paint } from './ground'
 import { holeBirds, holes } from './holes'
 import { CALM, CHAIR, hill, UP } from './hill'
@@ -48,7 +49,7 @@ export const coast: Place = {
     }
     const row = posts(site)
     yield
-    const loose = wild(site, homes(site))
+    const loose = wild(site, yield* homes(site))
     yield
     site.actor(loose.actor)
     site.actor(surf(site))
@@ -86,7 +87,7 @@ export const coast: Place = {
     })
     site.way({ id: 'tour', speed: 8, points: [[0, site.land(0, -181), -181], [0, site.land(0, -193), -193], ...there, ...back] })
     site.spot('gate', 0, -181, Math.PI / 2)
-    site.spot('machine', 9, -208, -Math.PI / 2)
+    secret(site)
     site.spot('duckling', -20, shoreZ(-20) + 3, 0)
     site.spot('view', 0, -192, Math.PI / 2)
     site.spot('row', 0, -209, Math.PI / 2)
