@@ -18,7 +18,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   $2,500), and one donation in six that sounds the gong brings $1,000 more. Under the cardboard no fan leaves and chat asks nothing for up to 75 s.
 - **Why**: after Auto-Spin there was nothing to buy, and from day 5 on money was a number.
 - **Expect**: nobody has to buy anything. Money that lay about at the end of a run is on him instead. The first drafts of the prices (parrot 6,500 to horse 75,000) were too high: the scripted person has $1,000 to $50,000 at midnight on days 3 to 9 and bought nothing until day 11.
-- **Measured** (`streamer-money.ts 4201-4208`, with / without, `STUFF.firstDay=99`): MEASURED
+- **Measured** (`streamer-money.ts 4201-4208`, with / without, `STUFF.firstDay=99`): published on day, on average: person 12.6 / 12.5, beginner 14.8 / 14.5, best 9.6 / 9.9, personBest 11.6 / 10.9. They keep what costs at most 0.3 of what they have (`buys` in `sim/bot.ts`): the parrot, the hat and the violin by day 5 or 6, seven to eleven things in all, and have 4 to 7 days' income left at the end, 1 to 2 less than before.
 - **What happened**:
 
 ## 2026-12-29: CAR GAME (1) can be won with W alone in every round

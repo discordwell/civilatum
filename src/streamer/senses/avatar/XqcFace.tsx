@@ -48,6 +48,9 @@ export function readPose(feed: PoseFeed | undefined): PoseInput | null {
 
 /** The facecam's framing: head and shoulders, and closer in when the window is small so the face still reads. */
 const WIDE = '10 -6 220 183'
+/** With things on him it goes down to where they stand (as CUT does), and with a hat further up. */
+const FLOOR = 187
+const HATTED = -24
 const TIGHT = '30 6 180 150'
 const TIGHT_BELOW_PX = 160
 /** Cut out: head and shoulders, the hair and what flies off a rage inside it, in the sticker's shape (desk/grid.ts FACE_WIDE). */
@@ -118,6 +121,11 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
     const fit = () => {
       if (cut) return root.setAttribute('viewBox', CUT)
       const { width: w, height: h } = root.getBoundingClientRect()
+      if (h > 0 && on !== '') {
+        const top = on.split(',').includes('hat') ? HATTED : -6
+        const tall = Math.max(FLOOR - top, (220 * h) / w)
+        return root.setAttribute('viewBox', `${120 - (tall * w) / h / 2} ${FLOOR - tall} ${(tall * w) / h} ${tall}`)
+      }
       // A window wider than the framing shows more room, never less of the face.
       const wide = h > 0 && w / h > 220 / 183 ? `${120 - (183 * w) / h / 2} -6 ${(183 * w) / h} 183` : WIDE
       root.setAttribute('viewBox', w > 0 && w < TIGHT_BELOW_PX ? TIGHT : wide)

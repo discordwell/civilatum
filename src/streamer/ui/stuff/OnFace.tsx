@@ -42,12 +42,16 @@ function Notes({ s }: { s: GameState }) {
   )
 }
 
+/** So many letters stand on a line at its full size. */
+const BIRD_LINE = 9
+
 function Bird() {
   const b = birdSays()
+  const longest = Math.max(1, ...(b?.text.split(' ') ?? []).map((w) => w.length))
   return (
     b && (
       <span className="sm-bird-at">
-        <span key={b.id} className={`sm-bird${b.old ? ' old' : ''}`} data-bird>
+        <span key={b.id} className={`sm-bird${b.old ? ' old' : ''}`} style={{ '--fit': Math.min(1, BIRD_LINE / longest).toFixed(2) } as CSSProperties} data-bird>
           {b.text}
         </span>
       </span>
