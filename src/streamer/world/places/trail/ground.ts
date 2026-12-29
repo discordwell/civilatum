@@ -6,13 +6,13 @@ import type { Paint, Place, RGB, Road } from '../../types'
 
 const dirt: Paint = { floor: 'dirt', tint: [0.88, 0.63, 0.38] }
 const gold: RGB = [0.98, 0.78, 0.35], pale: RGB = [1, 0.86, 0.47], tan: RGB = [0.93, 0.68, 0.29]
-export const RECT = { x: -236, z: 96, rx: 100, rz: 88 }
+export const RECT = { x: -238, z: 90, rx: 102, rz: 94 }
 /** The hill with the daisies on it. */
 export const HILL = { x: -246, z: 120, r: 14, high: 6 }
 /** The train goes round it, clockwise as seen from above. */
 export const TRACK = { rx: 30, rz: 26 }
 /** Where the West is. */
-export const WEST = { x: -314, z: 21, yaw: Math.PI * 0.94 }
+export const WEST = { x: -312, y: 6.8, z: 20, yaw: -2.68 }
 /** The main street, from the folder to the gate: its middle line. */
 export const STREET = { x: -190, z: 98, yaw: (-151 * Math.PI) / 180 }
 
@@ -21,9 +21,9 @@ export const roads: readonly Road[] = [
   { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 95], [-232, 87]] },
   { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
-  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, points: [[-215, 2.8, 77.6], [-215.8, 2.95, 80.5], [-222, 89], [-236, 97], [-246, 104], [-246, 118]] },
+  { id: 'trail.herd', wide: 5, paint: dirt, steep: 13, points: [[-215.4, 81], [-222, 89], [-236, 97], [-246, 104], [-246, 118]] },
   { id: 'trail.north', wide: 3.4, paint: dirt, bridge: false, points: [[-232, 87], [-235.8, 3.2, 79], [-236, 3.05, 76.6]] },
-  { id: 'trail.cape', wide: 3.6, paint: dirt, points: [[-236, 3.05, 42.4], [-236.2, 3.2, 40], [-240, 30], [-256, 14], [-288, 8], [-309, 19]] },
+  { id: 'trail.cape', wide: 3.6, paint: dirt, points: [[-236, 3.05, 42.4], [-236.2, 3.2, 40], [-240, 30], [-256, 14], [-286, 7], [-305, 16.5]] },
 ]
 
 const FORDS: readonly (readonly [x: number, z: number, y: number, wide: number])[] = [[-215, 78.5, 2.8, 23], [-236, 78, 3.05, 15], [-236, 40, 3.05, 17]]
@@ -32,6 +32,14 @@ const FORDS: readonly (readonly [x: number, z: number, y: number, wide: number])
 const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 23), (x + 176) * 0.485 + (z - 90) * 0.875)
 
 export function land(x: number, z: number, y: number): number {
+  // The town stands on a quay over the river.
+  const wide = 9.8 + 3.7 * rise(-172, -176, x)
+  const quay = (1 - rise(wide, wide + 6, street(x, z))) * rise(178, 184, Math.hypot(x, z))
+  // And under THE WEST it is level.
+  const cape = (1 - rise(9, 17, Math.hypot(x - WEST.x, z - WEST.z))) * rise(-1, 3, y)
+  return mix(mix(prairieAt(x, z, y), 6.3, quay), WEST.y, cape)
+}
+function prairieAt(x: number, z: number, y: number): number {
   if (y < 2.5) return y
   const wave = 1.6 * Math.sin((0.8 * x + z) / 9) * rise(12, 26, street(x, z)) * rise(2.5, 4.6, y) * rise(64, 88, z)
   const hill = HILL.high * (1 - rise(3, HILL.r + 3, Math.hypot(x - HILL.x, z - HILL.z)))

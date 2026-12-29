@@ -43,10 +43,12 @@ export function townEye(site: Site, porch: readonly [number, number]): void {
   }
   site.lens({
     id: 'trail.town', at: [-179, street.o[1] + 1.5, 91.5], half: [19.5, 5.5, 13.5], blend: 0.7,
-    eye(s): Eye {
+    eye(s): Eye | null {
       const r = s.ride
       const me = s.fall ? s.fall.him.at : r.at
       const p = into(street, me)
+      // Behind the fronts, in the yard of the bank, he has the common one.
+      if (Math.abs(p[2]) > 9.4 && p[0] > END) return null
       let c = cams.get(s)
       const gone = c ? s.tick - c.tick : 0
       if (!c || gone < 0 || gone > 90) {
