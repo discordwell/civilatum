@@ -8,6 +8,7 @@ import { buildWorld } from './land/build'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { eyeOf } from './land/stroll'
 import { create, step } from './ride'
+import { carCam, carEye } from './ride/careye'
 import { MAPS } from './maps'
 import type { Eye, Input, Look, Shot, Spot, State, Style, World } from './types'
 import { WorldView, type Lever } from './view'
@@ -71,6 +72,7 @@ function Stage({ world, built, setMap }: { world: World; built: object; setMap(i
   if (!run.current) run.current = create(world, { ride, seed: num('seed') ?? 1, bugs, at: spotOf(query.get('at')) })
   const seen = useRef<Seen>('behind')
   const fly = useRef<Fly>({ at: [0, 40, 300], yaw: Math.PI / 2, pitch: -0.2 })
+  const cam = useRef(carCam())
   const held = useRef(new Set<string>())
   const time = useRef(0)
   const lever = useRef<Lever | null>(null)
@@ -173,7 +175,7 @@ function Stage({ world, built, setMap }: { world: World; built: object; setMap(i
     return run.current
   }
   const eye = (wd: World, s: State, wide: number): Eye =>
-    seen.current === 'behind' ? eyeOf(wd, s) : seen.current === 'map' ? mapEye(wd, wide)
+    seen.current === 'behind' ? (s.ride.kind === 'car' ? carEye(wd, s, cam.current, { ...look, face }) : eyeOf(wd, s)) : seen.current === 'map' ? mapEye(wd, wide)
       : seen.current === 'fly' ? { at: fly.current.at, aim: ahead(fly.current), up: [0, 1, 0], wide: 0.95 } : seen.current
 
   return <>
