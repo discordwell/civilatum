@@ -8,7 +8,7 @@ import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
 
-// Who wants a lift. He stands by the road, dressed for where he is going, and waves. Pass him nearer than 3 m and slower than
+// Who wants a lift. He stands by the road, dressed for where he is going, and waves. Pass him nearer than 4 m and slower than
 // 10 m/s and he is on top of all the hats, and points: with his whole body along the road, turning in time before a crossing.
 // The wrong way he sits backwards. There he gets off without waiting for you to stop, and stays for good.
 //
@@ -37,7 +37,7 @@ export interface Lift {
   want?(sink: Sink): void
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
   bubble?: number
-  /** Another way of getting on. True: now. Left out: whoever passes nearer than 3 m and slower than 10 m/s has him on top. */
+  /** Another way of getting on. True: now. Left out: whoever passes nearer than 4 m and slower than 10 m/s has him on top. */
   boards?(me: LiftMe, s: State, w: World, far: number): boolean
   /** Something of his own, each tick, wherever he is. While he waits he may walk about: write `me.at` and `me.yaw`. */
   step?(me: LiftMe, s: State, w: World): void
@@ -81,7 +81,7 @@ function stampIn(s: Sink, one: Sink, f: Frame, size: number, squash: number): vo
 }
 
 const T = {
-  near: 3, slow: 10, sees: 30,
+  near: 3.8, slow: 10, sees: 30,
   hop: 0.46, leave: 0.62,
   /** He sits so long where he fell; and climbs back up so long after the mouse and his hats. */
   sits: 0.75, back: 0.5,
