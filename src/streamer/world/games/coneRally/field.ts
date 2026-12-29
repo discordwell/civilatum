@@ -17,7 +17,7 @@ import { END, since } from './end'
 import { KINDS, modelOf, SPECS, WHO, type Who } from './ducks'
 import type { Duck, Field, Rally } from './state'
 import { hopHole, jettyOf } from './jetty'
-import { kick } from './tip'
+import { draw, kick } from './tip'
 import { crossing, QUEUE } from './zebra'
 
 // The five ducks as drivers. Near him each is a car on springs, which bumps, slides and flies by the same rules as his; far
@@ -139,6 +139,7 @@ function stepDuck(d: Duck, w: World, s: State, r: Rally, f: Field, bodies: reado
   }
   const felt = d.flew ? move(car, {}, flight(w)) : move(car, key, road(w, bodies))
   kick(car, d.s, t)
+  draw(car, d.s, d.off, t)
   if (d.via || main.less) hopHole(car, s)
   if (d.flew && !car.air && s.tick > d.flew + 20) {
     d.flew = 0

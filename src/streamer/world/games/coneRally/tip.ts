@@ -164,7 +164,8 @@ function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: 
   const car = o.car, [lane, slower] = his ? [0, 0] : FANS[one.place % FANS.length]
   const v = Math.min(TIP.top, TIP.fast + TIP.more * n) + (his && one !== c.in[0] ? TIP.his : 0) - slower
   // It comes down some way behind the edge, in a lane of its own: that takes as long as it takes, and so it has to go up so much.
-  const goal = pointAt(t, t.land + 21 + (one.place < 0 ? 0 : (one.place % 3) * 4), lane)
+  // The other way round they fly along the inside of the cone.
+  const goal = t.way > 0 ? pointAt(t, t.land + 21 + (one.place < 0 ? 0 : (one.place % 3) * 4), lane) : pointAt(t, t.tip + 26 + one.place * 2, lane * 0.5)
   const far = Math.hypot(goal[0] - car.at[0], goal[2] - car.at[2]), secs = far / v
   const up = his ? 0 : (goal[1] - car.at[1]) / secs + (G * secs) / 2
   const dx = goal[0] - car.at[0], dz = goal[2] - car.at[2]
@@ -178,6 +179,17 @@ function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: 
     s.held = null
     r.flew = s.tick
   }
+}
+
+/** The other way round one flies into the tip: from the lip on he is drawn to its middle. */
+export function draw(car: Car, at: number, off: number, t: Track) {
+  if (t.way > 0 || !car.air || at < t.lip - 1 || at > t.tip) return
+  // To his right, as the road goes; he may fly askew.
+  const yaw = yawAt(t, at), want = clamp(-off * 2.2, -5, 5), [rx, rz] = [Math.sin(yaw), Math.cos(yaw)]
+  const [vx, vz] = [car.v * Math.cos(car.yaw) + car.side * Math.sin(car.yaw), car.side * Math.cos(car.yaw) - car.v * Math.sin(car.yaw)]
+  const more = clamp(want - (vx * rx + vz * rz), -30 * DT, 30 * DT), [nx, nz] = [vx + rx * more, vz + rz * more]
+  car.v = nx * Math.cos(car.yaw) - nz * Math.sin(car.yaw)
+  car.side = nx * Math.sin(car.yaw) + nz * Math.cos(car.yaw)
 }
 
 /** On the kicker everybody gets as fast as it takes: nobody falls short who does not brake. */

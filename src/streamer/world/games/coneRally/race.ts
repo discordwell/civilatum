@@ -14,7 +14,7 @@ import { JETTY } from '../../places/rally/jetty'
 import { slip } from './quirks'
 import { stepSeven } from './seven'
 import { GO, stepStart } from './start'
-import { kick, stepTip } from './tip'
+import { draw, kick, stepTip } from './tip'
 import { crossing } from './zebra'
 import { CARS } from '../../ride/cars'
 
@@ -40,6 +40,7 @@ export function step(r: Rally, s: State, w: World): void {
   stepTip(r, s, w)
   if (s.ride.kind === 'car') {
     kick(s.ride, r.s, t)
+    if (!r.flew) draw(s.ride, r.s, r.off, t)
     slip(r, s, s.ride, [])
     if (r.flew && !s.ride.air && s.tick > r.flew + 40) r.flew = 0
   }
@@ -112,5 +113,5 @@ export function bot(r: Rally, s: State, w: World): Input {
   const on = byJetty(car.at), hole = on === null ? null : holeOf(s)
   if (hole && on! > hole.at - 2 - car.v * 0.3 && on! < hole.at - 1.6) return { ...keys, jump: true }
   // Up the kicker with his foot down.
-  return r.s > t.tip - 14 && r.s < t.lip + 2 ? { ...keys, drive: 1 } : keys
+  return r.s > Math.min(t.tip - 14, t.foot - 4) && r.s < t.lip + 2 ? { ...keys, drive: 1 } : keys
 }

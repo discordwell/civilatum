@@ -102,4 +102,7 @@ export const cupOf = (w: World): number => Number(w.map.id.at(-1)) - 1 || 0
 export const trackOfCup = (cup: number): Track => trackOf(CUPS[cup].way, CUPS[cup].wet)
 export const trackFor = (w: World): Track => trackOfCup(cupOf(w))
 /** Where everybody has to go through one hole, the line stays in the middle. */
-export const pinned = (t: Track) => (s: number): number => (s > t.mouth - 4 && s < t.land + 10 ? 0.35 : 1)
+export const pinned = (t: Track) => {
+  const [from, to] = [Math.min(t.mouth - 4, t.foot - 22), Math.max(t.land, t.tip) + 10]
+  return (s: number): number => (s > from && s < to ? (t.way > 0 ? 0.35 : 0.12) : 1)
+}
