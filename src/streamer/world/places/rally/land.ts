@@ -27,7 +27,7 @@ export const LOWER = { x: E[0], z: E[2], dx: (I[0] - E[0]) / long, dz: (I[2] - E
 /** How far along the lower road a point is, and how far beside it: below 0 towards the giant cone. */
 export function byLower(x: number, z: number): { along: number; off: number } {
   const [px, pz] = [x - LOWER.x, z - LOWER.z]
-  return { along: px * LOWER.dx + pz * LOWER.dz, off: -px * LOWER.dz + pz * LOWER.dx }
+  return { along: px * LOWER.dx + pz * LOWER.dz, off: px * LOWER.dz - pz * LOWER.dx }
 }
 /** How far from its middle the walls of the cut stand. */
 export const CUT = 6.6
@@ -85,7 +85,8 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
   // Nothing grows where one drives over it.
   if (x > 232 && x < 266 && z > 40 && z < 148) {
     const { s, side } = trackNear(x, z, 12)
-    if (s > TUNNEL.mouth - 7 && s < GAP.to + 27 && Math.abs(side) < 7.5) return { floor: 'road', tint: [0.243, 0.318, 0.447] }
+    const half = s < TUNNEL.tip ? 6.4 : s < GAP.from ? 5.2 : 6.5
+    if (s > TUNNEL.mouth - 7 && s < GAP.to + 27 && y > highAt(s) - 1.2 && Math.abs(side) < half) return { floor: 'road', tint: [0.243, 0.318, 0.447] }
   }
   // Mown in stripes, as grass is where people race.
   const stripe = Math.floor((x * 0.89 + z * 0.45) / 7) & 1

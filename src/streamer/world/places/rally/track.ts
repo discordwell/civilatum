@@ -48,16 +48,15 @@ export const landingAt = (s: number): number => 6 + 2 * Math.min(1, (s - GAP.to)
 
 /** One crate of the walls. */
 const crate: Prop = {
-  id: 'rally.crate', floor: 'wood', solid: (s) => box(s, turned([0, 1, 0], 0), [1, 1, 1], PLANK[0]),
+  id: 'rally.crate', floor: 'wood', seen: 420, solid: (s) => box(s, turned([0, 1, 0], 0), [1, 1, 1], PLANK[0]),
   draw(s) {
     const f = turned([0, 1, 0], 0)
     box(s, f, [0.93, 0.93, 0.93], [0.76, 0.46, 0.22], STUFF.wood)
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      block(s, turned([0, 1 + a * 0.86, b * 0.94], 0), [1, 0.14, 0.06], PLANK[2], 0.03, STUFF.wood)
-      block(s, turned([a * 0.86, 1, b * 0.945], 0), [0.14, 0.74, 0.055], PLANK[0], 0.03, STUFF.wood)
+      box(s, turned([0, 1 + a * 0.86, b * 0.94], 0), [1, 0.14, 0.06], PLANK[2], STUFF.wood)
+      box(s, turned([a * 0.86, 1, b * 0.945], 0), [0.14, 0.74, 0.055], PLANK[0], STUFF.wood)
     }
   },
-  far: (s) => box(s, turned([0, 1, 0], 0), [1, 1, 1], PLANK[1], STUFF.wood),
 }
 
 /** The kicker's boards run: whoever is on it leaves it fast enough for the gap, unless he brakes. */
@@ -86,7 +85,7 @@ export function buildTrack(site: Site, back: boolean): void {
   site.draw(giantFoot, { solid: true, floor: 'rubber', seen: 900 })
 
   const seen = 500
-  site.draw((s) => strip(s, TUNNEL.mouth - 8, GAP.from, 2, (at) => (at < TUNNEL.mouth ? 7 : at < TUNNEL.tip ? floorAt(at) + 0.2 : 5.7),
+  site.draw((s) => strip(s, TUNNEL.mouth - 8, GAP.from, 2, (at) => (at < TUNNEL.mouth ? 7 : at < TUNNEL.tip ? floorAt(at) + 0.2 + (TUNNEL.tip - at) * 0.018 : 5.7),
     (at) => (at < TUNNEL.mouth - 7 ? -0.05 : 0.03), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
   const [k0, k1] = back ? [GAP.to, GAP.to + KICKER.long] : [KICKER.from, GAP.from]
   const up = (at: number) => kickerAt(back ? turnedRound(at) : at)
@@ -110,18 +109,21 @@ export function buildTrack(site: Site, back: boolean): void {
   tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 3.6 * u)
   // By the sea.
   tyreWall(site, 266, 352, () => 11)
+  // Before the hill of the cone, as far as the crates.
+  tyreWall(site, 394, 450, (u) => 11 - 3.1 * u)
 
   // The walls of the gap stand along the road below, and what is missing of the bridge lies on top of them.
   const over = trackAt((GAP.from + GAP.to) / 2).at
   const middle = [over[0], over[2]] as const
   for (const side of [-1, 1]) {
     const deck = highAt(side < 0 ? GAP.from : GAP.to) - 1.1
-    for (let i = -6; i <= 6; i++) {
+    // On the side of the pond the jetty comes ashore: there the wall is shorter.
+    for (let i = side > 0 ? -3 : -6; i <= 6; i++) {
       const mid = byLower(...middle).along + i * 2.02 + side * 3
       const off = side * (CUT + 1.05)
-      const [x, z] = [LOWER.x + LOWER.dx * mid - LOWER.dz * off, LOWER.z + LOWER.dz * mid + LOWER.dx * off]
+      const [x, z] = [LOWER.x + LOWER.dx * mid + LOWER.dz * off, LOWER.z + LOWER.dz * mid - LOWER.dx * off]
       const foot = highAt(UNDER.from + mid) - 0.3
-      const rows = Math.floor((deck - foot) / 2 + 0.4) - Math.max(0, Math.abs(i) - 4)
+      const rows = Math.floor((deck - foot) / 2 + 0.4) - Math.max(0, Math.abs(i) - 4, side > 0 ? -1 - i : 0)
       for (let k = 0; k < rows; k++) {
         const size = (deck - foot) / Math.floor((deck - foot) / 2 + 0.4) / 2
         site.put(crate, x + (site.dice() - 0.5) * 0.12, z + (site.dice() - 0.5) * 0.12, { y: foot + k * size * 2, abs: true, size: size * 0.995,

@@ -4,6 +4,7 @@ import { knock } from '../../ride/wheel'
 import { say } from '../../ride/moments'
 import { clamp } from '../../land/noise'
 import type { Actor, Body, State, V3, World } from '../../types'
+import { outOfHisCar } from './protest'
 import { drawRacer, WHO, type Who } from './racerdraw'
 import { kickerAt } from './track'
 import { bankAt, GAP, highAt, KICKER, LAP, trackAt, trackNear, TUNNEL, UNDER } from './line'
@@ -122,7 +123,7 @@ export const racers: Actor<Racers> = {
       drawRacer(sink, r.who, limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
         t, fly: r.fly, squeeze, turn: r.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6,
         steer: clamp((trackAt(here + 5).yaw - trackAt(here).yaw) * 2, -1, 1), look: r.stops === 'sign' ? Math.sin(r.waits / 14) * 1.1 : 0,
-        win: r.who === 'one' && here > LAP - 34 && r.v > 4 ? 0.5 + 0.3 * Math.sin(t * 9) : 0, lose: 0,
+        win: r.who === 'one' && here > LAP - 34 && r.v > 4 ? 0.5 + 0.3 * Math.sin(t * 9) : 0, lose: 0, part: r.who === 'one' && outOfHisCar(s) ? 1 : 0,
       })
     }
   },
@@ -188,6 +189,8 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   if (here > TUNNEL.mouth - 12 && here < GAP.to + 4) side *= 1 - clamp((here - TUNNEL.mouth + 12) / 40) * 0.95
   if (him) {
     const d = ahead(here, him.s)
+    // In a race whoever is right before him makes room.
+    if (told && !told.stop && d < 0 && d > -9 && Math.abs(him.side - r.side) < size[1] + 1.4) side = him.side + (r.side > him.side ? 1 : -1) * (size[1] + 1.8)
     if (d > -3 && d < 24 && !blocked && Math.abs(him.side - side) < size[1] + 2) side = him.side + (him.side > side ? -1 : 1) * (size[1] + 2.1)
     const near = Math.hypot(d, him.side - r.side)
     if (near < 5 && !r.seen && Math.abs(d) < 1.5 && s.ride.kind === 'wheel' && !s.fall) pass(r, w, s, him.side - r.side, size[1])
