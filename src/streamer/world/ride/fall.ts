@@ -350,7 +350,8 @@ function backOn(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): v
   const water = waterAt(w, c[0], c[2])
   const deep = water !== null && water - (ground?.y ?? -99) > 0.8
   const y = Math.max(ground?.y ?? c[1] - 1, water === null ? -Infinity : water - 1.05)
-  Object.assign(r, newWheel({ at: [c[0], y, c[2]], yaw: f.lift?.to ?? open(w, [c[0], y, c[2]], f.from.yaw) }),
+  // In the water he faces the cliff he was swimming at: with the ring round him he gets up it, and turned aside he would swim along it for ever.
+  Object.assign(r, newWheel({ at: [c[0], y, c[2]], yaw: f.lift?.to ?? (deep ? f.from.yaw : open(w, [c[0], y, c[2]], f.from.yaw)) }),
     { help: 70, turn: f.lift?.turn ?? 1.2, radius: r.radius, whole: r.whole, wet: deep ? 0.8 : 0, ring: deep ? 0.01 : undefined })
   s.fall = null
   say(s, 'up', 1, r.at)

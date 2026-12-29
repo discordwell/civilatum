@@ -44,10 +44,16 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
     const y = (land.y[k]! * (1 - a + i) + land.y[k + 1]! * (a - i)) * (1 - b + j) + (land.y[k + side]! * (1 - a + i) + land.y[k + side + 1]! * (a - i)) * (b - j)
     // Roads are laid by land/build.ts, not by the map's paint: their edge is where the metres to it pass through 0.
     if (land.road) {
-      const of = [k, k + 1, k + side, k + side + 1]
-      const far = (land.road[k]! * (1 - a + i) + land.road[k + 1]! * (a - i)) * (1 - b + j) + (land.road[k + side]! * (1 - a + i) + land.road[k + side + 1]! * (a - i)) * (b - j)
-      if (far < 0) {
-        const at = of.reduce((q, r) => (land.road![r]! < land.road![q]! ? r : q))
+      const between = (of: Float32Array): number =>
+        (of[k]! * (1 - a + i) + of[k + 1]! * (a - i)) * (1 - b + j) + (of[k + side]! * (1 - a + i) + of[k + side + 1]! * (a - i)) * (b - j)
+      if (between(land.road) < 0) {
+        const lowest = (of: ArrayLike<number>, list: number[]): number => list.reduce((q, r) => (of[r]! < of[q]! ? r : q))
+        const around = [k, k + 1, k + side, k + side + 1]
+        // Two roads: on which side of the edge of the earlier ones? Then the floor is that of a corner which is on the same side.
+        const { road, seam } = land
+        const later = seam ? between(seam) >= 0 : false
+        const same = seam ? around.filter((r) => road[r]! < 0 && seam[r]! >= 0 === later) : []
+        const at = lowest(road, same.length ? same : around)
         return { floor: FLOORS[land.floor[at]!]!, tint: [land.tint[at * 3]!, land.tint[at * 3 + 1]!, land.tint[at * 3 + 2]!] }
       }
     }

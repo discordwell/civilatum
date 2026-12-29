@@ -314,7 +314,7 @@ export function ears() {
     const thrown = s.fall?.kind === 'thrown'
     const down = c.air === 0
     it.tyre.on(c.floor, c.v, down && !c.over ? (c.model === 'wagon' ? 1.1 : 0.55) : 0, 0, t)
-    if (c.model !== 'wagon') it.skids.slide(c.floor, down && !c.over ? c.side : 0, c.v, t, clamp(c.steer) * 0.3)
+    if (c.model !== 'wagon') it.skids.slide(c.floor, down && !c.over ? c.side + (c.slip ?? 0) * 5 : 0, c.v, t, clamp(c.steer) * 0.3)
     else it.walk.walk(c, t, dt)
     if (c.model === 'racer' || c.model === 'stunt' || c.model === 'family') {
       if (it.engine?.model !== c.model) {

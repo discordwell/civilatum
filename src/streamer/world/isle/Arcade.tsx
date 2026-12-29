@@ -14,8 +14,8 @@ interface Props { s: State; look: Look; sound?: () => Out | null; talking?: bool
 interface Loaded { game: Game; w: World; s: State }
 
 const TICK = 1000 / 60
-/** Milliseconds a frame may give to the building of the map. */
-const SLICE = 7
+/** After so many milliseconds a frame does not begin another slice of the map: each may take twelve (land/build.ts). */
+const SLICE = 3
 
 export default function Arcade({ s, look, sound, talking }: Props) {
   const at = played(s)
@@ -57,8 +57,9 @@ function Inside({ name, me, outer, look, sound, talking }: Omit<Props, 's'> & { 
     const esc = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') leave()
     }
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
+    // On the way down: the Roblox window lets no Esc through to the desk, which would pause the stream.
+    window.addEventListener('keydown', esc, true)
+    return () => window.removeEventListener('keydown', esc, true)
   }, [])
   return g ? <Screen g={g} look={look} sound={sound} talking={talking} drawn={() => { me.covers = true }} leave={leave} /> : null
 }

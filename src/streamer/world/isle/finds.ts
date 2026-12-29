@@ -28,6 +28,8 @@ export interface FindHow {
   y?: number; abs?: boolean; yaw?: number; on?: string; at?: V3
   /** So many times its own size it lies there; it is right when it lands on his head. */
   large?: number
+  /** Only whoever stands up there with it gets it (HatSpot.climb). */
+  climb?: boolean
   /** It does not lie there: it is given to him, from that point, in the tick in which this says one. `draws` shows it until then. */
   given?(s: State): V3 | null
   draws?(sink: Sink, s: State, shot: Shot): void
@@ -35,7 +37,7 @@ export interface FindHow {
 
 export function find(site: Site, hat: string, x: number, z: number, how: FindHow = {}): void {
   const at: V3 = how.at ?? [x, how.abs ? how.y ?? 0 : (site.land(x, z) || 0) + (how.y ?? 0), z]
-  const spot: HatSpot = { hat, at, on: how.on, given: !!how.given }
+  const spot: HatSpot = { hat, at, on: how.on, given: !!how.given, climb: how.climb }
   site.hat(spot)
   const me: Actor<FindMe> = {
     id: `hat-${hat}`, at: how.on ? [0, 0, 0] : at, wakes: how.on ? 1e4 : 130, seen: how.on ? 1e4 : 200,

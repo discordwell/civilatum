@@ -9,22 +9,26 @@ import { LAMP } from './luggage'
 const steel = hex(0x7d8bab), roadGreen = hex(0x1f8a63), cactusGreen = hex(0x3d9a6b), rust = hex(0xd9603c), cream = hex(0xfff0d2)
 const beige = hex(0xffe2ae)
 
-/** Across a road that runs along x: a green sign, 11 x 3.4 m, its lower edge 8 m up, on two legs. One reads it coming from -x. */
-export const GANTRY = { y: 9.7, high: 1.7, wide: 5.5, out: -0.34, legs: 6.6 }
-export function gantry(s: Sink, f = WORLD) {
-  const { y, high, wide, legs } = GANTRY
+/** Across a road that runs along x: a green sign, 11 x 3.4 m, on two legs, read by whoever comes from -x. As it is, a wagon with its tower goes through
+ * below it; `y` is its middle, `aside` how far to the right that is, `high` and `wide` half its size. */
+export const GANTRY = { y: 9.7, aside: 0, high: 1.7, wide: 5.5, out: -0.34, legs: 6.6 }
+export function gantry(s: Sink, f = WORLD, how: Partial<typeof GANTRY> = {}) {
+  const { y, aside, high, wide, legs } = { ...GANTRY, ...how }
+  const top = y + 2.3
   for (const z of sides) {
-    for (const x of sides) line(s, f, [0.45 * x, 0, legs * z], [0.35 * x, 12, legs * z], 0.13, steel, 7)
-    for (let i = 0; i < 7; i++) line(s, f, [0.43 * sides[i % 2]!, 0.8 + i * 1.55, legs * z], [-0.4 * sides[i % 2]!, 2.35 + i * 1.55, legs * z], 0.055, steel, 4)
+    for (const x of sides) line(s, f, [0.45 * x, 0, legs * z], [0.35 * x, top, legs * z], 0.13, steel, 7)
+    for (let i = 0; 2.35 + i * 1.55 < top; i++) line(s, f, [0.43 * sides[i % 2]!, 0.8 + i * 1.55, legs * z], [-0.4 * sides[i % 2]!, 2.35 + i * 1.55, legs * z], 0.055, steel, 4)
     block(s, at(f, [0, 0.25, legs * z]), [0.9, 0.25, 0.55], hex(0xb9a3c9), 0.06)
   }
-  for (const u of [8.4, 11.1]) for (const x of sides) line(s, f, [0.3 * x, u, -legs], [0.3 * x, u, legs], 0.09, steel, 6)
-  for (let i = 0; i < 12; i++) line(s, f, [0.3, i % 2 ? 8.4 : 11.1, -legs + i * 1.1], [0.3, i % 2 ? 11.1 : 8.4, -legs + (i + 1) * 1.1], 0.045, steel, 4)
-  block(s, at(f, [-0.22, y, 0]), [0.1, high, wide], white, 0.08)
-  block(s, at(f, [-0.26, y, 0]), [0.085, high - 0.12, wide - 0.12], roadGreen, 0.06, STUFF.flat)
-  for (const z of [-3.4, 0, 3.4]) {
-    line(s, f, [-0.3, 7.9, z], [-1.3, 7.7, z], 0.05, ink, 5)
-    puff(s, at(f, [-1.35, 7.74, z]), [0.2, 0.12, 0.34], LAMP, 7, STUFF.glow)
+  const [low, high2] = [y - 1.3, y + 1.4]
+  for (const u of [low, high2]) for (const x of sides) line(s, f, [0.3 * x, u, -legs], [0.3 * x, u, legs], 0.09, steel, 6)
+  for (let i = 0; i < 12; i++) line(s, f, [0.3, i % 2 ? low : high2, -legs + i * 1.1], [0.3, i % 2 ? high2 : low, -legs + (i + 1) * 1.1], 0.045, steel, 4)
+  block(s, at(f, [-0.22, y, aside]), [0.1, high, wide], white, 0.08)
+  block(s, at(f, [-0.26, y, aside]), [0.085, high - 0.12, wide - 0.12], roadGreen, 0.06, STUFF.flat)
+  for (const k of [-1, 0, 1]) {
+    const z = aside + k * wide * 0.62
+    line(s, f, [-0.3, y - high - 0.1, z], [-1.3, y - high - 0.3, z], 0.05, ink, 5)
+    puff(s, at(f, [-1.35, y - high - 0.26, z]), [0.2, 0.12, 0.34], LAMP, 7, STUFF.glow)
   }
 }
 export function gantrySolid(s: Sink, f = WORLD) {
