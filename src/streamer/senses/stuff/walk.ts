@@ -6,19 +6,23 @@ import { frameOf } from './seats'
 export const WALK = { up: 5.4, looks: 2.6, down: 5 }
 
 type Point = [number, number]
-/** How wide a head is where its sides are steep. */
-const HALF = 104
+/** Half of how wide a head is where its sides are steep. */
+const HALF: Record<string, number> = { gary: 97, bigTony: 98, you: 86, telly: 112 }
+/** So much higher is the top with a hat on. */
+const HAT = 44
 
-function way(who: string): Point[] {
+function way(who: string, hat: boolean): Point[] {
   const f = frameOf(who)
   const [tx, ty] = f.top
+  const half = HALF[who] ?? 104
   return [
     [-50, f.left[1] - 2],
     [f.left[0] - 30, f.left[1] - 2],
-    [tx - HALF - 14, f.left[1] - 26],
-    [tx - HALF - 4, (f.left[1] + ty) / 2],
-    [tx - HALF * 0.72, ty + 34],
-    [tx, ty - 2],
+    [tx - half - 14, f.left[1] - 26],
+    [tx - half - 4, (f.left[1] + ty) / 2],
+    [tx - half * 0.72, ty + 34],
+    ...(hat ? ([[tx - 60, ty - 6]] as Point[]) : []),
+    [tx, ty - (hat ? HAT : 0) - 2],
   ]
 }
 
@@ -40,12 +44,12 @@ function along(ps: Point[], u: number): { x: number; y: number; deg: number } {
 }
 
 /** Where it is after `age` seconds and what it does there; null: it is not there. */
-export function horseAt(who: string, age: number): { transform: string; kind: 'walk' | 'look'; age: number } | null {
+export function horseAt(who: string, age: number, hat = false): { transform: string; kind: 'walk' | 'look'; age: number } | null {
   const { up, looks, down } = WALK
   if (age > up + looks + down) return null
   const looking = age >= up && age < up + looks
   const back = age >= up + looks
-  const p = along(way(who), back ? 1 - (age - up - looks) / down : age / up)
+  const p = along(way(who, hat), back ? 1 - (age - up - looks) / down : age / up)
   const [x, deg] = back ? [2 * frameOf(who).top[0] - p.x, -p.deg] : [p.x, p.deg]
   return { transform: `translate(${x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(looking ? 0 : deg).toFixed(1)})`, kind: looking ? 'look' : 'walk', age: looking ? age - up : age }
 }

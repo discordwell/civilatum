@@ -23,7 +23,7 @@ export const AT_REST: Worn = { acts: {}, interest: 0.5, talking: 0, look: [0, 0]
 /** From the cartoon face's units to a VTuber's (XqcFace CUT, Vtuber CUT). */
 export const CARTOON = 'translate(24 -22) scale(.5647) translate(-30 30)'
 
-const LAYERS: readonly On[] = ['body', 'head', 'desk']
+const LAYERS: readonly On[] = ['body', 'head', 'desk', 'over']
 
 type Props = { who: string; ids: readonly StuffId[]; id: (name: string) => string; units?: string; flip?: boolean }
 
@@ -51,7 +51,7 @@ export const Wearing = memo(function Wearing({ who, ids, id, units, flip = false
   return LAYERS.map((on) => (
     // The performer's own parts of these names move them (paintFace).
     <g key={on} data-part={on === 'desk' ? undefined : 'who'}>
-      <g data-part={on === 'desk' ? undefined : on}>{units ? <g transform={units}>{group(on)}</g> : group(on)}</g>
+      <g data-part={on === 'desk' || on === 'over' ? undefined : on}>{units ? <g transform={units}>{group(on)}</g> : group(on)}</g>
     </g>
   ))
 }, (a, b) => a.who === b.who && a.units === b.units && a.flip === b.flip && a.ids.join() === b.ids.join())
@@ -86,7 +86,7 @@ export function dresser(root: Element): (w: Worn, t: number, live: number) => vo
     for (const { thing, parts, shown, who, flip } of things) {
       let act = w.acts[thing.id] ?? null
       if (thing.id === 'horse') {
-        const at = act?.kind === 'walk' ? horseAt(who, act.age) : null
+        const at = act?.kind === 'walk' ? horseAt(who, act.age, things.some((x) => x.thing.id === 'hat')) : null
         write({ way: at ? { transform: at.transform, visibility: 'visible' } : { visibility: 'hidden' } }, parts, shown)
         if (!at) continue
         act = { ...act!, kind: at.kind, age: at.age }
