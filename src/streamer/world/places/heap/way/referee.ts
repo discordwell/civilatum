@@ -4,7 +4,7 @@ import { heart } from '../../../ride/fall'
 import { clamp, wrap } from '../../../ride/tuning'
 import { ACTS, actAt, halfAt, type Referee, refereeOf, straightens, lively, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
-import { beside, locate, ROUTE, yawOf } from './route'
+import { beside, type Here, locate, ROUTE, yawOf } from './route'
 import { begin, step, type Off } from './thrown'
 import { onTrack } from '../ball'
 
@@ -18,6 +18,8 @@ const OVER = 0.9
 const ON = 200, LAST = ACTS.at(-1)!.to + 4
 /** Whoever has faced down the road for so many ticks wants to go down; before that he has only spun round. */
 const DOWN = 240
+/** The bite in the terrace under the ramp: whoever rolls past its foot is down in there, between steep walls. By metres along and aside, and so deep. */
+const BITE = { from: 268.5, to: 281, inner: -4.6, outer: 4, deep: 2 }
 /** So long before an act begins he sits down again. */
 const BEFORE = 2.4
 
@@ -59,8 +61,10 @@ const referee: Actor<Me> = {
       }
       return
     }
-    // Up the mountain beside the road there is nothing: it turns him round again.
-    if (here.d > ACTS[0]!.from && here.d < LAST && !s.fall && here.aside < -half - 0.6 && Math.abs(high) < 7 && !ACTS[k]?.both && !down) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
+    const inBite = here.d > BITE.from && here.d < BITE.to && here.aside > BITE.inner && here.aside < BITE.outer && high < -BITE.deep
+    if (inBite && !s.fall && !s.ride.air) return over(me, s, ACTS.length - 1, here, false)
+    // Up the mountain beside the road there is nothing, until the terrace: it turns him round again.
+    if (here.d > ACTS[0]!.from && here.d < ACTS.at(-2)!.to && !s.fall && here.aside < -half - 0.6 && Math.abs(high) < 7 && !ACTS[k]?.both && !down) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
     const inward = here.aside < 0
     const both = !!ACTS[me.act]?.both && k === me.act
     // Down in the hole he is past it as well.
@@ -68,21 +72,28 @@ const referee: Actor<Me> = {
     // Still high in the air he may yet come down on something.
     const flies = both && !s.fall && s.ride.air > 0 && high > 0.25
     if (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < half + (both ? 0.4 : OVER)) || me.act < 0 || here.d < ACTS[0]!.from) return void (down && (me.on = -1e4))
-    me.on = -1e4
-    const act = ACTS[me.act]!
     // Behind an act he is through it: he goes on from there.
-    const through = k < 0 && here.d > act.to
+    const through = k < 0 && here.d > ACTS[me.act]!.to
     if (!through) me.falls[me.act]++
-    const all = catchersOf(me.act)
-    const ahead = here.d + (s.fall ? 0 : s.ride.v * 0.5)
-    const far = (c: Catcher): number => Math.abs(c.d - ahead) + (c.inner === inward ? 0 : 100)
-    const i = all.reduce((best, c, j) => (far(c) < far(all[best]!) ? j : best), 0)
-    const from = through ? act.to + 1 : act.from - BEFORE
-    const { go } = onTrack(ROUTE, from + 3)
-    me.off = begin(s, me.act, i, all[i]!.top, gives(all[i]!), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
-    s.held = WAY_ID
+    over(me, s, me.act, here, through)
   },
   draw() {},
+}
+
+/** Something has him, and throws him back to where act `k` begins, or behind it if he is `through`. */
+function over(me: Me, s: State, k: number, here: Here, through: boolean): void {
+  if (s.ride.kind !== 'wheel') return
+  const inward = here.aside < 0
+  const act = ACTS[k]!
+  me.on = -1e4
+  const all = catchersOf(k)
+  const ahead = here.d + (s.fall ? 0 : s.ride.v * 0.5)
+  const far = (c: Catcher): number => Math.abs(c.d - ahead) + (c.inner === inward ? 0 : 100)
+  const i = all.reduce((best, c, j) => (far(c) < far(all[best]!) ? j : best), 0)
+  const from = through ? act.to + 1 : act.from - BEFORE
+  const { go } = onTrack(ROUTE, from + 3)
+  me.off = begin(s, k, i, all[i]!.top, gives(all[i]!), beside(from), yawOf(go), inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
+  s.held = WAY_ID
 }
 
 /** From out there, as one sees the climb: the mountain behind him, the road and what lies under it one over the other. */
