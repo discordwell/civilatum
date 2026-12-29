@@ -7,7 +7,7 @@ import { mouse } from '../../roll/mouse'
 import * as P from '../../roll/props'
 import { STUFF, type Block, type Copies, type Eye, type MapDef, type Place, type Prop, type Put, type State, type World } from '../types'
 import { LIGHTS } from './light'
-import { FLOORS, SOIL } from './soil'
+import { FLOORS, SOIL } from './paintwork'
 import { clampTint, summit, THINGS } from './samplethings'
 
 const HALF = 200, CELL = 2, SEA = 0
@@ -38,10 +38,12 @@ const WAY = Array.from({ length: 400 }, (_, i) => along(i / 399))
 const LONG = WAY.slice(1).reduce((sum, [x, z], i) => sum + Math.hypot(x - WAY[i]![0], z - WAY[i]![1]), 0)
 function toRoad(x: number, z: number): { far: number; t: number } {
   let far = Infinity, t = 0
-  WAY.forEach(([a, b], i) => {
-    const d = (a - x) ** 2 + (b - z) ** 2
-    if (d < far) [far, t] = [d, i / 399]
-  })
+  for (let i = 0; i < 399; i++) {
+    const [a, b] = WAY[i]!, [c, d] = WAY[i + 1]!
+    const u = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))
+    const k = (a + (c - a) * u - x) ** 2 + (b + (d - b) * u - z) ** 2
+    if (k < far) [far, t] = [k, (i + u) / 399]
+  }
   return { far: Math.sqrt(far), t }
 }
 const LAKE = { x: -8, z: 58, y: 3.4 }
