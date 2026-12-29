@@ -1,5 +1,5 @@
 import type { Fall, State, Tumbler, V3, Wheel, World } from '../types'
-import type { Near } from './bodies'
+import { bodiesNear, type Near } from './bodies'
 import { stepThrown } from './car'
 import { roll } from './dice'
 import { groundAt, touching } from './ground'
@@ -63,14 +63,15 @@ export function beginFall(w: World, s: State, kind: Fall['kind']): void {
   const f = wheelFrame(s, r)
   const ahead = along(r.yaw)
   const right: V3 = [Math.sin(r.yaw), 0, Math.cos(r.yaw)]
+  const near = bodiesNear(w, s)
   const side = Math.sign(r.lean) || (roll(s) < 0.5 ? -1 : 1)
   const v = r.v
   const go = (f1: number, up: number, r1: number): V3 =>
     [ahead[0] * f1 + right[0] * r1, up, ahead[2] * f1 + right[2] * r1]
   // Its middle as it stands upright has room; where it leans to, and he with it, there may be a wall.
   const stands: V3 = [r.at[0], r.at[1] + r.radius, r.at[2]]
-  const top = before(w, stands, [r.at[0], r.at[1] + 2 * r.radius + T.middle, r.at[2]])
-  const seat = before(w, top, at3(f.o, f.y, r.radius + T.middle))
+  const top = before(w, near, stands, [r.at[0], r.at[1] + 2 * r.radius + T.middle, r.at[2]])
+  const seat = before(w, near, top, at3(f.o, f.y, r.radius + T.middle))
   let him: Tumbler
   let mine = { v: v * 0.8, lean: r.lean, vy: Math.max(r.vy, 0) }
   if (kind === 'bonk') {
@@ -90,7 +91,7 @@ export function beginFall(w: World, s: State, kind: Fall['kind']): void {
   }
   const fall: Fall = {
     kind, tick: s.tick, him,
-    thing: { at: before(w, stands, f.o), q: turnOf(r.yaw, r.lean, r.turn), v: [ahead[0] * mine.v, mine.vy, ahead[2] * mine.v], w: [0, 0, 0] },
+    thing: { at: before(w, near, stands, f.o), q: turnOf(r.yaw, r.lean, r.turn), v: [ahead[0] * mine.v, mine.vy, ahead[2] * mine.v], w: [0, 0, 0] },
     still: LATER, up: LATER, heave: LATER, on: LATER,
     alone: { yaw: r.yaw, lean: mine.lean || side * 0.05, turn: r.turn, v: mine.v, coin: LATER },
     from: { at: r.at, yaw: r.yaw }, wet: false,
@@ -135,7 +136,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     return
   }
   let v: V3 = [m.v[0], m.v[1] - T.g * DT, m.v[2]]
-  let at = before(w, m.at, at3(m.at, v, DT))
+  let at = before(w, near, m.at, at3(m.at, v, DT))
   let spin = m.w
   const water = waterAt(w, at[0], at[2])
   const ground = groundAt(w, near, at[0], m.at[1] + 0.2, at[2])
@@ -149,7 +150,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
   }
   for (const c of touching(w, near, at, T.round)) {
     const into = -dot(v, c.n)
-    at = before(w, at, at3(at, c.n, c.deep))
+    at = before(w, near, at, at3(at, c.n, c.deep))
     if (into <= 0) continue
     const soft = f.kind === 'squash' || f.kind === 'drop' ? 0.45 : 0.36
     if (into > 2.5) say(s, 'land', into > 12 ? 3 : 1, at, clamp(into / 16), 'him')
@@ -215,8 +216,8 @@ function run(w: World, s: State, near: readonly Near[], f: Fall): void {
   const floor = Math.max(ground?.y ?? m.at[1] - T.middle, water === null ? -Infinity : water - 0.7)
   // Up a step before he is on it, and down one when he is past it.
   const y = m.at[1] + clamp(floor + T.middle - m.at[1], -9 * DT, 9 * DT)
-  const on = round(w, m.at, [next[0], Math.max(y, m.at[1]), next[2]])
-  const at = y < on[1] ? before(w, on, [on[0], y, on[2]]) : on
+  const on = round(w, near, m.at, [next[0], Math.max(y, m.at[1]), next[2]])
+  const at = y < on[1] ? before(w, near, on, [on[0], y, on[2]]) : on
   f.him = { at, q: toQuat(leaning(Math.atan2(-dz, dx), 0)), v, w: [0, 0, 0] }
 }
 
@@ -230,7 +231,7 @@ function beside(w: World, near: readonly Near[], f: Fall): void {
   const [x, z] = far > 0.05 ? [dx / far, dz / far] : [-Math.cos(a), Math.sin(a)]
   const by = (1.4 - far) * 0.16
   const at: V3 = [him[0] + x * by, him[1], him[2] + z * by]
-  if (touching(w, near, at, T.round * 0.8).some((c) => Math.abs(c.n[1]) < 0.5)) f.thing = { ...f.thing, at: before(w, it, [it[0] - x * by, it[1], it[2] - z * by]) }
+  if (touching(w, near, at, T.round * 0.8).some((c) => Math.abs(c.n[1]) < 0.5)) f.thing = { ...f.thing, at: before(w, near, it, [it[0] - x * by, it[1], it[2] - z * by]) }
   else f.him = { ...f.him, at }
 }
 
@@ -253,7 +254,7 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
     const vy = it.v[1] - T.g * DT
     const ahead = along(a.yaw)
     const low = hubHeight(a.lean) * r.radius
-    let at = before(w, it.at, [it.at[0] + ahead[0] * a.v * DT, it.at[1] + vy * DT, it.at[2] + ahead[2] * a.v * DT])
+    let at = before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT, it.at[1] + vy * DT, it.at[2] + ahead[2] * a.v * DT])
     const water = waterAt(w, at[0], at[2])
     const ground = groundAt(w, near, at[0], it.at[1] - low * 0.5 + 0.1, at[2])
     const floor = Math.max(ground?.y ?? -Infinity, water === null ? -Infinity : water - 0.55)
@@ -306,7 +307,7 @@ function coin(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): voi
   const it = f.thing
   const ahead = along(f.from.yaw)
   // Flat it needs more room than on its edge.
-  const [x, , z] = aside(w, near, before(w, it.at, [it.at[0] + ahead[0] * a.v * DT, it.at[1], it.at[2] + ahead[2] * a.v * DT]), it.q, r.radius).at
+  const [x, , z] = aside(w, near, before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT, it.at[1], it.at[2] + ahead[2] * a.v * DT]), it.q, r.radius).at
   const ground = groundAt(w, near, x, it.at[1] + 0.3, z)
   const water = waterAt(w, x, z)
   const afloat = water !== null && (!ground || water - 0.2 > ground.y)
@@ -340,7 +341,7 @@ function comes(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): vo
     to = walks(w, near, him, [him[0] + Math.cos(a) * 2, him[1], him[2] - Math.sin(a) * 2], T.middle) ?? him
   }
   // Under a roof it comes from there.
-  f.thing = { ...f.thing, at: before(w, [to[0], to[1] + r.radius, to[2]], [to[0], to[1] + 9, to[2]]), v: [0, -6, 0] }
+  f.thing = { ...f.thing, at: before(w, near, [to[0], to[1] + r.radius, to[2]], [to[0], to[1] + 9, to[2]]), v: [0, -6, 0] }
   f.alone = { ...f.alone, v: 0, lean: Math.sign(f.alone.lean) || 1, coin: LATER }
 }
 

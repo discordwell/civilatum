@@ -133,6 +133,27 @@ describe('the ride', () => {
     expect(falls).toBeGreaterThan(5)
     expect(heaves).toBeGreaterThan(5)
   })
+  // Four walls of cardboard with nothing in them but a sign: on 2026-12-29 whoever tipped over beside one of them was inside.
+  it('takes neither him nor the cheese through a wall that somebody has put up, on whichever side of it he falls', () => {
+    const wall: Actor = {
+      id: 'wall', at: [0, 0, 0], begin: () => null, step: () => {}, draw: () => {},
+      body: () => [{ shape: 'box', f: turned([0, 3, 0], 0), half: [0.125, 3, 9], floor: 'card' }],
+    }
+    const field = buildNow(small({ land: () => 0, build: (site) => site.actor(wall) }))
+    for (const kind of ['tip', 'bonk', 'squash'] as const) for (const x of [0.65, 1.1, 2]) for (let yaw = 0; yaw < 6; yaw += 0.5) for (const lean of [-0.9, 0.9]) {
+      const s = create(field, { seed: 1, ride: 'wheel', at: { at: [x, 0, 0], yaw } })
+      step(field, s, {})
+      Object.assign(s.ride, { at: [x, 0, 0], v: 7, lean })
+      beginFall(field, s, kind)
+      const over = (): boolean => Math.min(s.ride.at[0], s.fall?.him.at[0] ?? 1, s.fall?.thing.at[0] ?? 1) < 0
+      let through = over()
+      for (let i = 0; i < 400 && s.fall; i++) {
+        step(field, s, {})
+        through ||= over()
+      }
+      expect([through, s.fall], `${kind}, ${x} m from it, facing ${yaw}, leaning ${lean}`).toEqual([false, null])
+    }
+  })
   it('goes on past a hill that is too steep for whoever holds W and nothing else', () => {
     // Head on he rolled up it and back down on one spot, for good.
     const up = (d: number, steep: number): number => Math.max(0, Math.min(9, d * steep))

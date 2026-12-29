@@ -34,7 +34,7 @@ function begin(w: World, near: readonly Near[], r: Wheel, f: Fall, middle: numbe
   const own = toQuat(leaning(yaw, 0))
   const rolled = times([-own[0], -own[1], -own[2], own[3]], q1)
   // It goes a little away from him as it comes up.
-  const [ax, , az] = before(w, it, [it[0] - x * 0.3, it[1], it[2] - z * 0.3])
+  const [ax, , az] = before(w, near, it, [it[0] - x * 0.3, it[1], it[2] - z * 0.3])
   const y = groundAt(w, near, ax, it[1] + 0.3, az)?.y ?? it[1] - WHEEL.half
   return { thing: it, q: f.thing.q, him: [him[0], him[1] - middle, him[2]], way: [ax, az], y, yaw, turn: -2 * Math.atan2(rolled[2], rolled[3]), to: open(w, [ax, y, az], f.from.yaw) }
 }
