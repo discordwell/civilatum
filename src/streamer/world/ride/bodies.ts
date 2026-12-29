@@ -130,6 +130,12 @@ const boxes = Object.fromEntries(Object.entries(CARS).map(([model, { hull }]) =>
   return [model, { mid: low.map((v, k) => (v + high[k]) / 2) as unknown as V3, half: low.map((v, k) => (high[k] - v) / 2) as unknown as V3 }]
 })) as Record<CarModel, { mid: V3; half: V3 }>
 
+/** A car as something others bump into: for whoever drives one that is not his (rival.ts). */
+export function carBody(c: Car, bounce = 0): Body {
+  const f = frameOf(c), { mid, half } = boxes[c.model]
+  return { shape: 'box', f: { ...f, o: atIn(f, mid) }, half, floor: 'metal', v: speedOf(c), bounce }
+}
+
 function carShoves(c: Car): Shover {
   const f = frameOf(c), { mid, half } = boxes[c.model]
   return { shape: 'box', f: { ...f, o: atIn(f, mid) }, half, v: speedOf(c), turn: c.spin[1], mass: CARS[c.model].mass,

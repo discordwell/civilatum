@@ -30,16 +30,18 @@ export function step(w: World, s: State, input: Input = {}): void {
   const now = (s.input = { drive: input.drive ?? 0, lean: input.lean ?? 0, jump: !!input.jump, squeak: !!input.squeak })
   if (squeaked) say(s, 'squeak', 1, s.ride.at)
   const near = bodiesNear(w, s)
-  // Somebody else moves him: a crane, a beak, a cannon.
-  if (s.held) {
-    if (s.cast[s.held] === undefined) s.held = null
-  } else if (s.fall) stepFall(w, s, near)
-  else if (s.rail) stepRail(w, s, now, near)
-  else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)
-  else stepCar(w, s, s.ride, now, near)
+  // Somebody else has him in his hands: a machine, the sky, a crane.
+  if (!s.held) ridden(w, s, now, near)
   stepLoose(w, s, near)
   stepCast(w, s, squeaked)
   stepHats(w, s)
   stepPlace(w, s)
-  keepSafe(w, s)
+  if (!s.held) keepSafe(w, s)
+}
+
+function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {
+  if (s.fall) stepFall(w, s, near)
+  else if (s.rail) stepRail(w, s, now, near)
+  else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)
+  else stepCar(w, s, s.ride, now, near)
 }

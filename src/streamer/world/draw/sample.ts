@@ -5,6 +5,7 @@ import { cheese } from '../../roll/cheese'
 import { create } from '../../roll/engine'
 import { mouse } from '../../roll/mouse'
 import * as P from '../../roll/props'
+import { newWheel } from '../ride/state'
 import { STUFF, type Block, type Copies, type Eye, type MapDef, type Place, type Prop, type Put, type State, type World } from '../types'
 import { LIGHTS } from './light'
 import { FLOORS, SOIL } from './soil'
@@ -109,7 +110,7 @@ export function sample(): World {
   for (let j = 0, k = 0; j < side; j++) for (let i = 0; i < side; i++, k++) {
     const [x, z] = [i * CELL - HALF, j * CELL - HALF]
     land.y[k] = height(x, z)
-    const { floor, tint } = map.paint(x, z)
+    const { floor, tint } = map.paint(x, z, land.y[k]!, 0)
     land.floor[k] = FLOORS.indexOf(floor)
     land.tint.set(tint ?? SOIL[floor][1], k * 3)
     land.place[k] = whose(x, z)
@@ -194,9 +195,9 @@ export function sample(): World {
   const blocks: Block[] = [blockOf(still)]
   const copies: Copies[] = [...puts].map(([prop, { f, place }]) => ({ prop, at: Float32Array.from(f), place: Uint8Array.from(place), n: place.length }))
   return {
-    map, land, blocks, copies, loose: [], actors: [], rails: [], airs: [], hats: [], spots: {}, ways: {},
+    map, land, blocks, copies, loose: [], actors: [], rails: [], airs: [], hats: [], lenses: [], spots: {}, ways: {},
     waters: [{ id: 'lake', y: LAKE.y, inside: inLake }],
-    solid: { under: (x, _, z) => ({ y: ground(x, z), n: [0, 1, 0], floor: 'grass' }), touch: () => [], ray: () => null },
+    solid: { under: (x, _, z) => ({ y: ground(x, z), n: [0, 1, 0], floor: 'grass' }), touch: () => [], ray: () => null, cut: () => [] },
   }
 }
 function boxAt(s: Sink, f: Frame, r: V3, c: RGB, stuff: number) {
@@ -234,9 +235,8 @@ export function ride(w: World, tick: number, speed = 8): State {
   const bend = Math.atan2(Math.sin(later - yaw), Math.cos(later - yaw))
   return {
     map: 'sample', seed: 1, dice: 1, tick, bugs: [], fall: null, rail: null, place: null, safe: { at: a, yaw }, loose: [], cast: {},
-    input: { drive: 1, lean: 0, jump: false, squeak: false }, hats: [], sway: [], found: [], rider: null, moments: [], game: null,
-    ride: { kind: 'wheel', at: a, yaw, v: speed, side: 0, vy: 0, turn: go, lean: -bend * 0.9 + Math.sin(tick * 0.031) * 0.05, leanV: 0, up: [0, 1, 0], floor: 'road', air: 0, crouch: 0,
-      radius: 1, danger: 0 },
+    input: { drive: 1, lean: 0, jump: false, squeak: false }, hats: [], sway: [], swayV: [], found: [], rider: null, moments: [], game: null,
+    ride: { ...newWheel({ at: a, yaw }), v: speed, turn: go, lean: -bend * 0.9 + Math.sin(tick * 0.031) * 0.05, floor: 'road' },
   }
 }
 

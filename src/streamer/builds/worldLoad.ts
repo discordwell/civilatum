@@ -12,26 +12,30 @@ const GAMES: Partial<Record<BuildId, () => Promise<{ game: Game<any> }>>> = {
 
 const engine = () => import('./worldEngine')
 
-/** The map built last. The three cheeses share one, and between playtests the autopilot rolls over the same. */
-let built: { map: MapDef; world: Promise<World> } | null = null
-const ready = new Map<BuildId, Loaded>()
+/** The map built last. The cheeses share one, and between playtests the autopilot plays the round he will play. */
+let built: { id: string; world: Promise<World> } | null = null
+let ready: { build: BuildId; g: Loaded } | null = null
 
-/** The game, if it is there already: then nothing has to wait for it, not even a picture. */
-export const loaded = (build: BuildId): Loaded | null => ready.get(build) ?? null
+const mapOf = (game: Game, level: number): MapDef => game.maps?.(level) ?? game.map
+
+/** The game, if this round of it is there already: then nothing has to wait for it, not even a picture. */
+export const loaded = (build: BuildId, level = 0): Loaded | null =>
+  ready?.build === build && ready.g.w.map.id === mapOf(ready.g.game, level).id ? ready.g : null
 
 /** `rest` is waited for after every slice of a few milliseconds, so that the desk goes on meanwhile. */
-export async function load(build: BuildId, rest?: () => Promise<void>): Promise<Loaded> {
+export async function load(build: BuildId, level = 0, rest?: () => Promise<void>): Promise<Loaded> {
   const get = GAMES[build]
   if (!get) throw new Error(`the open world has no game for ${build}`)
   const [{ game }, { buildWorld, create, step }] = await Promise.all([get(), engine()])
-  if (built?.map !== game.map) {
-    ready.clear()
-    built = { map: game.map, world: inSlices(buildWorld(game.map), rest) }
+  const map = mapOf(game, level)
+  if (built?.id !== map.id) {
+    ready = null
+    built = { id: map.id, world: inSlices(buildWorld(map), rest) }
   }
   const mine = built
   try {
     const g: Loaded = { game, w: await mine.world, create, step }
-    if (built === mine) ready.set(build, g)
+    if (built === mine) ready = { build, g }
     return g
   } catch (e) {
     if (built === mine) built = null
