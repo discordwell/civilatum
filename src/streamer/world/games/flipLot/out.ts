@@ -1,6 +1,8 @@
 import { add, atIn, cross, dot, mul, unit } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { cannon } from '../../places/flips/cannon'
+import { TOP } from '../../places/flips/canvas'
+import { edge } from '../../places/flips/plan'
 import { CARS, frameOf, speedOf } from '../../ride/cars'
 import { LATER } from '../../ride/fall'
 import { quatOf } from '../../ride/loose'
@@ -87,13 +89,19 @@ export function waits(s: State, f: Fall, key: Input, before: boolean, first: boo
   else if (f.on === LATER && s.tick < f.up && !first && ((t > OUT.soonest && pushes(key) && !before) || (t > OUT.held && (key.drive ?? 0) > 0))) f.up = s.tick
 }
 
+/** The way out of the lot from a point. */
+export function outward(x: number, z: number): readonly [number, number] {
+  const e = 0.5, [a, b] = [edge(x + e, z) - edge(x - e, z), edge(x, z + e) - edge(x, z - e)], l = Math.hypot(a, b) || 1
+  return [a / l, b / l]
+}
+
 /** Back into his own car, while it is still going: true when he sits in it. */
 export function backIn(s: State, f: Fall, c: Car): boolean {
   if (s.tick - f.tick < 45 || s.held === cannon.id) return false
   const seat = atIn(frameOf(c), CARS.stunt.seat)
   const d = add(seat, f.him.at, -1)
   // From above, as one gets into a car.
-  if (Math.hypot(...d) > 2.3 || d[1] > 0.2 || f.him.v[1] > c.vy - 1.5 || (c.air < 4 && Math.hypot(c.v, c.side) < 3)) return false
+  if (Math.hypot(...d) > 2.3 || d[1] > 0.2 || f.him.v[1] > c.vy - 1.5 || (c.at[1] < TOP + 2 && Math.hypot(c.v, c.side) < 6)) return false
   s.fall = null
   s.act = null
   say(s, 'backIn', 5, seat)

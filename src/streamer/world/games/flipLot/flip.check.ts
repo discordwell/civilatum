@@ -2,7 +2,7 @@
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Input, State } from '../../types'
-import type { Evening } from './evening'
+import type { Evening } from './state'
 import * as go from './go'
 import { rules as game } from './rules'
 
@@ -40,6 +40,7 @@ function play(name: string, seconds: number, keys: Keys) {
 }
 const which = process.argv[3]
 const all: Record<string, [number, Keys]> = {
+  'the autopilot': [150, (s) => game.bot(s.game as Evening, s, w)],
   'W held': [14, () => ({ drive: 1 })],
   'nothing held': [14, () => ({})],
   'W, and out at the top': [16, (s, t) => ({ drive: t < 330 ? 1 : -1, jump: s.ride.at[0] > 206 && !s.fall && s.ride.vy < 2 && s.ride.air > 20 })],

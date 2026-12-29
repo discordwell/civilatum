@@ -1,13 +1,14 @@
 import type { Game } from '../../types'
-import { EVENING, LINGER, begin, keys, step, wake, type Evening } from './evening'
+import { bot } from './bot'
+import { begin, keys, step, wake } from './evening'
 import { eye } from './eyes'
 import { drawLetters } from './letters'
 import { map, mapOf } from './map'
+import { LINGER } from './lead'
+import { EVENING, type Evening } from './state'
 import { light } from './sun'
 
 // All of the game but what lies over its picture: so it runs in Node too.
-
-export type { Evening }
 
 export const rules: Game<Evening> = {
   id: 'flipLot', title: 'Flip Lot', map, maps: mapOf, ride: 'stunt', style: 'sunset',
@@ -17,7 +18,7 @@ export const rules: Game<Evening> = {
   step: (r, s, w, key) => step(r, s, w, key),
   holds: (r) => r.phase === 'title',
   key: (r, _key, s) => wake(r, s),
-  bot: () => ({ drive: 1 }),
+  bot,
   goal: (r) => ({ have: 1 + Number(r.total >= r.target) + Number(r.seen), need: 3, done: r.phase === 'won', unit: 'tens' }),
   linger: LINGER,
   eye,

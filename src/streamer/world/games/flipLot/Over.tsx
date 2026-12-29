@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { clamp } from '../../../roll/math'
 import type { Shot, State, World } from '../../types'
-import { EVENING, SHOW, type Evening } from './evening'
+import { EVENING, SHOW, type Evening } from './state'
 import * as go from './go'
 import { TITLE } from './letters'
 import { DRAWN, type Wish } from './wish'

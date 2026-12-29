@@ -1,0 +1,109 @@
+import { wrap } from '../../../roll/math'
+import { aimCannon, cannon, type CannonState } from '../../places/flips/cannon'
+import { BUCKETS, CANNON, CANVAS, DECK, DOWN, F, PIPE, PIPE_HIGH, PIPE_LIP } from '../../places/flips/plan'
+import { box, type BoxState } from '../../places/flips/box'
+import { bucket, moon, MOON, moveBucket, type BucketState, type MoonState } from '../../places/flips/toys'
+import { G, heart } from '../../ride/cars'
+import { say } from '../../ride/moments'
+import type { Car, State, V3 } from '../../types'
+import type { Did } from './go'
+import { HALF, juryOf, rowOf } from './jury'
+import { flying } from './out'
+import type { Evening } from './state'
+
+// What he can come down in, and where the cannon sends him: the park has the things, the evening says which of them there are.
+
+/** The third asks for less every evening: what he wants draws from further away. */
+const DRAWS = [2, 3.4, 5]
+const further = (r: Evening): number => DRAWS[Math.min(r.round, 2)]!
+
+/** At the beginning of an evening. */
+export function setUp(r: Evening, s: State): void {
+  const b = s.cast[bucket.id] as BucketState
+  Object.assign(b, { shown: r.level >= 1, draws: r.wish === 'bucket' ? further(r) : 2 })
+  ;(s.cast[moon.id] as MoonState).shown = r.level === 3 || r.wish === 'moon'
+  ;(s.cast[box.id] as BoxState).dial = r.level === 3 ? 20 : 12
+  aim(r, s)
+}
+
+/** On the deck, where the line begins: the way back up for whoever drives into the cannon. */
+export const TOP: V3 = [139.6, F + DECK.high, DOWN.line]
+
+/** The cannon points at the deck: so one gets up there again. While he flies about without the car it points at the bucket, or at the three if he wants to see that, or else at the canvas. */
+export function aim(r: Evening, s: State): void {
+  const me = juryOf(s), b = s.cast[bucket.id] as BucketState
+  if (!flying(s)) aimCannon(s, TOP, 0)
+  else if (r.wish === 'jury' && !r.seen && me) aimCannon(s, me.at, 2)
+  else if (b.shown) aimCannon(s, [b.x, F + 2, b.z])
+  else aimCannon(s, [CANVAS.x, F + CANVAS.high, CANVAS.z])
+}
+
+/** Whoever drives at its door need not aim: it draws him in. And he need not steer to come down on the deck. */
+export function byCannon(r: Evening, s: State): void {
+  const c = s.ride as Car
+  const me = s.cast[cannon.id] as CannonState
+  if (s.moments.some((m) => m.tick === s.tick && m.kind === 'bang') && !s.fall) r.shot = s.tick
+  if (s.fall || s.rail) return void (r.shot = 0)
+  if (r.shot) {
+    // On the way to the deck.
+    if (s.held) return
+    const [dx, dz] = [TOP[0] - c.at[0], TOP[2] - c.at[2]]
+    const high = c.at[1] - TOP[1], left = (c.vy + Math.sqrt(Math.max(0, c.vy ** 2 + 2 * G * Math.max(0, high)))) / G
+    if (c.air > 3 && left > 0.05) {
+      const [vx, vz] = [dx / left, dz / left], [cy, sy] = [Math.cos(c.yaw), Math.sin(c.yaw)]
+      return void Object.assign(c, { v: vx * cy - vz * sy, side: vx * sy + vz * cy })
+    }
+    return
+  }
+  if (c.air > 3 || c.v < 1 || s.held) return
+  const [cy, sy] = [Math.cos(me.yaw), -Math.sin(me.yaw)]
+  const [x, z] = [c.at[0] - CANNON.x, c.at[2] - CANNON.z]
+  const along = x * cy + z * sy, side = z * cy - x * sy
+  if (along > -3 || along < -17 || Math.abs(side) > 1.2 - along * 0.32 || Math.abs(wrap(c.yaw - me.yaw)) > 0.8) return
+  const k = 1 - (along + 17) / -14
+  c.yaw = wrap(c.yaw + wrap(me.yaw + side / Math.max(4, -along) - c.yaw) * (0.05 + 0.1 * Math.abs(k)))
+  c.at = [c.at[0] + sy * side * 0.03, c.at[1], c.at[2] - cy * side * 0.03]
+}
+
+/** What he runs into up there. */
+export function meet(r: Evening, s: State, did: (what: Did) => void): void {
+  const c = s.ride as Car
+  const at = s.fall ? s.fall.him.at : heart(c)
+  const flies = s.fall ? s.tick < s.fall.still : c.air > 3
+  if (!flies || !r.go) return
+  const m = s.cast[moon.id] as MoonState
+  if (m.shown && !r.go.n.moon && Math.hypot(at[0] - MOON.x, at[1] - F - MOON.y, at[2] - MOON.z) < MOON.r + (r.wish === 'moon' ? further(r) : 1.4)) {
+    m.hit = s.tick
+    did('moon')
+    say(s, 'moon', 5, at, 1, moon.id)
+  }
+  if (!r.go.n.lip && Math.abs(at[2] - PIPE.z) < PIPE_LIP + PIPE.deck && at[0] > PIPE.x0 && at[0] < PIPE.x1 && at[1] > F + PIPE_HIGH + 2.4) did('lip')
+  jury(r, s, at, did)
+}
+
+/** Into the three of them. */
+function jury(r: Evening, s: State, at: V3, did: (what: Did) => void): void {
+  const me = juryOf(s)
+  if (!me || r.go!.n.jury) return
+  const row = rowOf(me)
+  const d: V3 = [at[0] - me.at[0], at[1] - me.at[1] - 1, at[2] - me.at[2]]
+  const along = d[0] * row[0] + d[2] * row[2], deep = d[0] * Math.cos(me.yaw) - d[2] * Math.sin(me.yaw)
+  const more = r.wish === 'jury' ? further(r) * 0.5 : 0.6
+  if (Math.abs(along) > HALF[0] + more || Math.abs(deep) > HALF[2] + more || Math.abs(d[1]) > 1.6 + more) return
+  did('jury')
+  say(s, 'jury', 5, me.at)
+  const it = s.fall ? s.fall.him : null
+  const v: V3 = it ? it.v : [Math.cos(c(s).yaw) * c(s).v, c(s).vy, -Math.sin(c(s).yaw) * c(s).v]
+  me.swayV += Math.sign(along || 1) * 0.02
+  me.ducks.forEach((o, i) => Object.assign(o, { act: 'fly', hopV: 8.5 + 2 * ((i * 2 + 1) % 3), hop: 0.05, up: 0, toUp: 0 }))
+  // They go up, and he goes on, a little slower and a little higher.
+  if (it) it.v = [v[0] * 0.55, Math.max(4, v[1] * -0.4), v[2] * 0.55]
+  else Object.assign(c(s), { v: c(s).v * 0.6, vy: Math.max(3, c(s).vy * -0.4) })
+}
+const c = (s: State): Car => s.ride as Car
+
+/** After a go in the bucket it hops to its next place. */
+export function moveOn(r: Evening, s: State): void {
+  r.bucket++
+  moveBucket(s, BUCKETS[r.bucket % BUCKETS.length]!)
+}
