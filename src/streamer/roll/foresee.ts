@@ -1,5 +1,6 @@
 import { atIn, type V3 } from '../deadwatch/ending/mesh'
 import { camera, onPicture } from './camera'
+import { topAt } from './clear'
 import { courseOf, floor } from './course'
 import { step } from './engine'
 import { through } from './glitcheye'
@@ -53,7 +54,8 @@ function ahead(s: State): Ball[] {
   const c = courseOf(s)
   return [2, 3.5, 5, 6.5, 8, 9.5].map((far) => {
     const x = Math.min(c.long, s.x + far)
-    return [point(c, x, floor(c, x) + 0.6), 0.9, 1]
+    const [low, top] = [floor(c, x), topAt(c, x, 0, 0.9)]
+    return [point(c, x, (low + top) / 2 + 0.6), 0.9 + (top - low) / 2, 1.5]
   })
 }
 

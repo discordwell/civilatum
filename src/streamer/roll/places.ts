@@ -89,7 +89,7 @@ export interface Then {
 /**
  * Which of these places for the middle of a word hides the least for as long as it is there. `near`: the closer to this
  * the better, or else the earlier in the list. `now`: which of them it has, for it only changes if that is worth it.
- * With it comes how much it hides there: 0 is nothing, 1 a piece of the way ahead, 12 all of him.
+ * With it comes how much it hides there: 0 is nothing, 1.5 a piece of the way ahead, 12 all of him.
  */
 export function best(
   places: readonly [x: number, y: number][],
