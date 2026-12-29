@@ -670,8 +670,6 @@ export interface Game<R = unknown> {
   linger?: number
   /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
   eye?(r: R, s: State, w: World, eye: Eye): Eye | null
-  /** Its light and its style now, over the map's. */
-  look?(r: R, s: State, w: World, wide?: number): Look | null
   /** What it wants of the ears now. noise/ */
   hear?(r: R, s: State, w: World): Sounds | null
   /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */
