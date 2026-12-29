@@ -2,7 +2,7 @@ import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { say } from '../../ride/moments'
 import type { Car, State, V3, World } from '../../types'
 import { gap, pointAt, yawAt } from './course'
-import { trackFor, type Track } from './cups'
+import { SHORT, trackFor, type Track } from './cups'
 import type { Rally } from './state'
 
 // Nobody is ever lost: off a cliff, into the pond, under the missing bridge, against a wall or the wrong way round, and the
@@ -42,7 +42,7 @@ export function stepCare(r: Rally, s: State, w: World): void {
   const lost = [
     count('wet', !!c.bug.wet),
     count('under', over && c.at[1] < pointAt(t, t.land)[1] - 4),
-    count('off', off > half + 9),
+    count('off', off > half + 9 && s.tick > r.plank + 60),
     count('stuck', Math.abs(s.input.drive) > 0.3 && Math.hypot(c.v, c.side) < 1.6),
     count('wrong', wrong),
   ]
@@ -51,7 +51,8 @@ export function stepCare(r: Rally, s: State, w: World): void {
   r.waits = {}
   r.wrong = false
   // Past the gap, if that is what he fell into; else where he last was on the road.
-  const to = over ? t.land + 7 : lost[4] ? r.s : r.good
+  // or at the end of the jetty, if he has fallen through it.
+  const to = over ? t.land + 7 : lost[0] && s.tick < r.plank + 400 ? SHORT.to - t.less - 3 : lost[4] ? r.s : r.good
   back(r, s, c, t, to, WHY[lost.indexOf(true)])
 }
 

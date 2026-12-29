@@ -33,7 +33,7 @@ export function order(r: Rally, s: State): Racer[] {
 }
 
 /** Where each place stands: metres along the track, to the right of its middle, and above the road. */
-const STAND = [[0.3, 0, 2.5], [0.3, -5.9, 1.75], [0.3, 5.9, 1.15], [-7.6, -7.6, 0], [-7.6, 7.6, 0], [-10.8, -11.4, 0], [-11.4, 10.6, 0]] as const
+const STAND = [[0.3, 0, 2.5], [0.3, -5.9, 1.75], [0.3, 5.9, 1.15], [-7.6, -7.6, 0], [-7.6, 7.6, 0], [-4.6, -10.8, 0], [-9.6, 9.4, 0]] as const
 const R = 2.55
 
 function stand(t: Track, place: number): Frame {
@@ -109,6 +109,7 @@ const gold = hex(0xffc21c), pale = hex(0xffe37a), deep = hex(0xd98a08), cream = 
 export function goldCone(s: Sink, f: Frame, k: number) {
   box(s, within(f, turned([0, 0.075 * k, 0], 0)), [0.53 * k, 0.075 * k, 0.53 * k], deep, 1)
   lathe(s, f, [[0.15 * k, 0.45 * k], [0.55 * k, 0.34 * k, pale], [0.76 * k, 0.28 * k], [0.97 * k, 0.22 * k, pale], [1.14 * k, 0.17 * k], [1.38 * k, 0.11 * k, deep]], gold, 18, 1, 'top')
+  write(s, within(f, turned([0.535 * k, 0.08 * k, 0], Math.PI / 2)), 'WET PAINT', { high: 0.08 * k, colour: INK, middle: true, fat: 0.85 })
 }
 function plinth(s: Sink, f: Frame, high: number, text: string) {
   box(s, within(f, turned([0, 0.14, 0], 0)), [R + 0.5, 0.14, R + 0.5], tyreBlack)

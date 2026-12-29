@@ -9,6 +9,8 @@ export interface Duck {
   s: number
   off: number
   gone: number
+  /** It goes over the jetty, and `s` is measured that way. */
+  via: boolean
   /** Metres right of its own line it keeps just now, to go past somebody. */
   lane: number
   /** On springs: he is near enough to see it. Far away it slides along its line. */
@@ -91,6 +93,8 @@ export interface Rally {
   order: Racer[]
   /** Cones he has knocked over himself; the best time in this cup, in ticks. */
   cones: number
+  /** So many things had been moved a tick ago. */
+  moved: number
   best: number
   paused: boolean
   /** Foam on the road; how he moved a tick ago, [x, z]; and whether his tyres have lost it. */
@@ -99,4 +103,6 @@ export interface Rally {
   slips: boolean
   /** Number 7: how far round it is, which of its places it stands at, and the tick it was in. */
   seven: { gone: number; id: string; done: number }
+  /** The tick he was last on the jetty. */
+  plank: number
 }
