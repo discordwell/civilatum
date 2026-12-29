@@ -1,0 +1,133 @@
+import type { State, Wheel, World } from '../types'
+import { struck } from './bodies'
+import type { Near } from './bodies'
+import { roll } from './dice'
+import { beginFall } from './fall'
+import { groundAt } from './ground'
+import { say } from './moments'
+import { rest } from './rest'
+import type { Rest } from './rest'
+import { DRIVE, DT, G, JUMP, LAND, PUMP, TURN, clamp } from './tuning'
+import { edgeOf, feel, gravity, heading, wind } from './wheel'
+import type { Key } from './wheel'
+import { DRAFT_AT, waterAt } from './water'
+
+// Off the ground and back on it. Space is held to crouch and let go to jump; on the thunk he flies.
+
+/** Seconds from the thunk, before it (below 0) or after it. */
+export const fromThunk = (r: Wheel): number => (Math.atan2(Math.sin(r.turn), Math.cos(r.turn)) * r.radius) / Math.max(1, Math.abs(r.v))
+const heightOf = (crouch: number): number => JUMP.tap + (JUMP.held - JUMP.tap) * crouch * (2 - crouch)
+
+export function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
+  const may = !r.air || r.air <= JUMP.grace / DT
+  if (r.wait) {
+    r.wait.left -= DT
+    if (fromThunk(r) >= 0 || r.wait.left <= 0) leave(s, r, r.wait.crouch, true, on)
+    return
+  }
+  if (key.jump) {
+    r.crouch = Math.min(1, r.crouch + DT / JUMP.charge)
+    return
+  }
+  if (!r.crouch) return
+  if (!may) r.crouch = 0
+  else if (on && pump(s, r, on)) return
+  else {
+    const off = fromThunk(r)
+    const thunks = r.v > 1.5 && !r.wet && !r.whole
+    if (thunks && off < 0 && off > -JUMP.early) r.wait = { left: -off + DT, crouch: r.crouch }
+    else leave(s, r, r.crouch, thunks && off >= 0 && off < JUMP.late, on)
+  }
+}
+
+/** In the hollow of a pipe he does not jump off it: he pushes himself on, up its side. */
+function pump(s: State, r: Wheel, on: Rest): boolean {
+  if (on.hollow < PUMP.hollow || on.slope * Math.sign(r.v) < 0.12 || Math.abs(r.v) < 2) return false
+  r.v += Math.sign(r.v) * PUMP.by * r.crouch
+  say(s, 'pump', 2, r.at, r.crouch)
+  r.crouch = 0
+  return true
+}
+
+/** How fast what he is on goes up by itself: a lift. */
+export const rises = (on: Rest): number => on.who?.body.v?.[1] ?? 0
+
+function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | null): void {
+  const high = heightOf(crouch) * (thunk ? JUMP.thunk : 1) * feel(s).jump * (1 - 0.45 * r.wet)
+  const m = on ? on.slope : 0
+  r.vy = Math.sqrt(2 * G * high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7 + (on ? Math.min(4, rises(on)) : 0)
+  r.v /= Math.sqrt(1 + m * m)
+  r.air = Math.max(r.air, Math.round(JUMP.grace / DT)) + 1
+  r.crouch = 0
+  r.wait = null
+  say(s, 'jump', 1, r.at, crouch)
+  if (thunk) say(s, 'thunk', 4, r.at, 1)
+}
+
+export function inAir(w: World, s: State, r: Wheel, key: Key): void {
+  r.vy -= gravity(s) * DT
+  // He pulls it upright under him; a key held leans it all the same, and that is how one lands crooked.
+  r.leanV += (r.shift * 4 - 9 * r.lean - 3 * r.leanV) * DT
+  r.lean += r.leanV * DT
+  heading(r, r.shift * TURN.air, 1)
+  if (key.drive > 0 && r.v < DRIVE.air) r.v += DRIVE.push * DT
+  wind(w, s, r)
+  r.lip = 0
+}
+
+/** One tick in the air has moved it: has it come down? */
+export function fly(w: World, s: State, r: Wheel, near: readonly Near[], was: number): void {
+  r.air++
+  r.at = [r.at[0], r.at[1] + r.vy * DT, r.at[2]]
+  const on = rest(w, near, r.at[0], Math.max(was, r.at[1]), r.at[2], r.yaw, { radius: r.radius, climb: LAND.lip })
+  const water = waterAt(w, r.at[0], r.at[2])
+  if (water !== null && r.at[1] < water - 0.5 && (!on || on.y < water - DRAFT_AT)) return plunge(w, s, r)
+  if (on && r.at[1] <= on.y && r.vy - rises(on) < r.v * on.slope + 0.5) return land(w, s, r, on)
+  if (r.vy > -8 || r.air < 30 || s.odd?.sure) return
+  const ground = groundAt(w, near, r.at[0], r.at[1], r.at[2])
+  const deep = r.at[1] - Math.max(ground?.y ?? -Infinity, water ?? -Infinity)
+  if (deep > LAND.deep && deep < 200) beginFall(w, s, 'drop')
+}
+
+function plunge(w: World, s: State, r: Wheel): void {
+  const hard = -r.vy
+  say(s, 'splash', hard > 9 ? 3 : 1, r.at, clamp(hard / 14))
+  r.air = 0
+  r.wet = 0.6
+  r.v *= 0.6
+  r.vy *= 0.5
+  if (hard > 13 || Math.abs(r.lean) > edgeOf(s, r)) beginFall(w, s, 'splash')
+}
+
+function land(w: World, s: State, r: Wheel, on: Rest): void {
+  const [c, n] = [1 / Math.sqrt(1 + on.slope ** 2), on.slope / Math.sqrt(1 + on.slope ** 2)]
+  const hard = r.v * n - (r.vy - rises(on)) * c
+  // Caught by an edge it is lifted over it, not put there.
+  r.at = [r.at[0], Math.min(on.y, r.at[1] + 0.1 + Math.max(0, rises(on)) * DT), r.at[2]]
+  r.v = r.v * c + r.vy * n
+  r.vy = r.v * n
+  const long = r.air > 12
+  r.air = 0
+  if (on.who) {
+    // It may throw him, by its `bounce` or by whatever its owner thinks of.
+    const { bounce = 0 } = on.who.body
+    if (bounce && hard > 0.5) r.vy = hard * bounce
+    struck(w, s, on.who, hard)
+    if (s.fall || s.ride !== r) return
+    if (r.vy > Math.max(1.5, r.v * n + 1)) {
+      r.air = 14
+      r.v *= c
+      say(s, 'boing', 3, r.at, clamp(r.vy / 14))
+      return
+    }
+  }
+  if (hard > LAND.hard && on.floor !== 'cloud' && !s.odd?.sure) return beginFall(w, s, 'squash')
+  if (hard > 2) say(s, 'land', hard > 9 ? 2 : 1, r.at, clamp(hard / 12))
+  if (!long) return
+  // It lands as it leans: straight is nothing, crooked is a jolt the same way.
+  r.leanV = r.leanV * 0.4 + r.lean * (hard / 10) * LAND.jolt * 2 + (roll(s) * 2 - 1) * 0.03 * hard * feel(s).wobble
+  if (Math.abs(r.lean) < 0.3) {
+    r.lean *= LAND.calm
+    r.help = LAND.help
+  }
+}
