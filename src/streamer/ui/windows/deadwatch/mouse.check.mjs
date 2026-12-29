@@ -82,6 +82,18 @@ await act({ type: 'desk/show', pane: 'deadwatch' })
 await page.waitForTimeout(500)
 check('and it stays free from then on', !(await taken()))
 
+
+// Regression (2026-12-29): the pause card took the keyboard with it, and after Esc and Esc again the match ran while W did nothing.
+const where = () => sim(() => [window.__deadwatchMatch().player.x, window.__deadwatchMatch().player.z ?? window.__deadwatchMatch().player.y].join())
+await act({ type: 'clock/pause', paused: true })
+await page.waitForTimeout(300)
+await act({ type: 'clock/pause', paused: false })
+await page.waitForTimeout(300)
+const stood = await where()
+await page.keyboard.down('KeyW')
+await page.waitForTimeout(700)
+await page.keyboard.up('KeyW')
+check('after a pause W walks without a click', (await where()) !== stood, { stood, now: await where() })
 check('no page error', errors.length === 0, errors)
 await browser.close()
 process.exit(failed ? 1 : 0)
