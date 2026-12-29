@@ -28,8 +28,8 @@ export interface Board extends Prop {
   h: number
 }
 
-/** So many metres away a painter goes over to the plain one: the letters are written out as long as they are 8 points high then. */
-const farOf = (high: number, r: number): 1 | 2 => ((high * 640) / (20 + r * 14) > 8 ? 1 : 2)
+/** The painter goes over to the plain one 13 times its size away: the letters are written out as long as they are 4 points high then. */
+const farOf = (high: number, r: number): 1 | 2 => ((high * 640) / (r * 13) > 4 ? 1 : 2)
 
 const made = new Map<string, Board>()
 /** What is written, on what. The same words on the same thing are the same prop. */

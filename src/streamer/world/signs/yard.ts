@@ -15,7 +15,7 @@ import { title, type TitleKind } from './title'
 export interface Typed { text: string; kind: TitleKind | BoardKind; /** `card` is both, a title of boxes and a sheet on a stick. */ board?: boolean }
 export const TITLES: readonly TitleKind[] = ['cheese', 'card', 'dots', 'cones', 'hop', 'cases']
 
-const LONG = 52, SOUTH = 226
+const LONG = 52, SOUTH = 244
 const north = Math.PI / 2, south = -Math.PI / 2
 type Stop = readonly [id: string, file: string, words: string | readonly string[], kind: TitleKind, update?: string]
 const STOPS: readonly Stop[] = [
@@ -68,13 +68,13 @@ export function street({ text, kind, board: small }: Typed): MapDef {
     id: 'signs', half: 280, sea: null,
     places: [
       place('typed', 'everything i wrote', 0, (site) => {
-        if (!small && (TITLES as readonly string[]).includes(kind)) return void title(site, rows, kind as TitleKind, { x: 0, z: START + 26, yaw: south, seed: 4 })
+        if (!small && (TITLES as readonly string[]).includes(kind)) return void title(site, rows, kind as TitleKind, { x: 0, z: START + 30, yaw: south, seed: 4 })
         const b = board(text, kind as BoardKind)
-        sign(site, text, kind as BoardKind, 3, START + 32, { yaw: south - 0.1, y: kind === 'label' ? b.h + 1.6 : ['tape', 'note'].includes(kind) ? 2.6 : kind === 'paper' ? 1.4 : 0 })
+        sign(site, text, kind as BoardKind, 3, START + 34, { yaw: south - 0.1, y: kind === 'label' ? b.h + 1.6 : ['tape', 'note'].includes(kind) ? 2.6 : kind === 'paper' ? 1.4 : 0 })
       }),
       ...STOPS.map(([id, file, words, kind, update], i) => place(id, file, i + 1, function* (site) {
         const z = START - LONG * i
-        site.spot(id, 0, z + 20, north)
+        site.spot(id, 0, z + 17, north)
         title(site, words, kind, { x: 0, z, yaw: south, update, seed: i + 3 })
         yield
         yield* beside(site, TEXTS[id], z - 6)

@@ -26,15 +26,15 @@ function rings(d: string): P2[][] {
     else if (op === 'V') n.forEach((v) => to(x, v))
     else if (op === 'Q') for (let i = 0; i < n.length; i += 4) {
       const [a, b] = [x, y], [c, e, u, v] = n.slice(i, i + 4)
-      const steps = Math.hypot(u - a, v - b) > 24 ? 4 : 2
+      const steps = Math.hypot(u - a, v - b) > 24 ? 5 : 3
       for (let k = 1; k <= steps; k++) {
         const t = k / steps, s = 1 - t
         to(s * s * a + 2 * s * t * c + t * t * u, s * s * b + 2 * s * t * e + t * t * v)
       }
     } else if (op === 'C') for (let i = 0; i < n.length; i += 6) {
       const [a, b] = [x, y], [c, e, g, h, u, v] = n.slice(i, i + 6)
-      for (let k = 1; k <= 6; k++) {
-        const t = k / 6, s = 1 - t
+      for (let k = 1; k <= 8; k++) {
+        const t = k / 8, s = 1 - t
         to(s ** 3 * a + 3 * s * s * t * c + 3 * s * t * t * g + t ** 3 * u, s ** 3 * b + 3 * s * s * t * e + 3 * s * t * t * h + t ** 3 * v)
       }
     }

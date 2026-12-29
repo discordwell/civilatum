@@ -3,11 +3,11 @@
 // W A S D, Space and E as in the game. From a script: signs.run(ticks, 'wd'), signs.goto('exit'), signs.look(eye), signs.state().
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildNow } from '../land/build'
+import { Arrive, arriving, nowhere } from '../isle/arrive'
 import { create, step } from '../ride'
 import { eyeOf } from '../ride/eye'
 import type { Eye, Input, Shot, State, World } from '../types'
 import { WorldView, type Lever } from '../view'
-import { Arrived } from './arrive'
 import { Bubbles, reading, type Talk } from './bubbles'
 import type { BoardKind } from './kinds'
 import { READERS, street, TITLES, type Typed } from './yard'
@@ -73,9 +73,14 @@ function Street({ world }: { world: World }) {
   if (of.current !== world) {
     // Typed anew, he stands before it again; if he has rolled on he stays where he is.
     if (!run.current || of.current === null) run.current = begin(query.get('at'))
-    else if (run.current.ride.at[2] > 175) run.current = begin()
+    else if (run.current.ride.at[2] > world.spots.plate.at[2]) run.current = begin()
     else run.current = create(world, { ride: 'wheel', seed: 1, at: { at: run.current.ride.at, yaw: run.current.ride.yaw } })
     of.current = world
+  }
+  const seen = useRef(nowhere())
+  const tick = (input: Input) => {
+    step(world, run.current, input)
+    arriving(seen.current, run.current)
   }
   const keys = useRef(new Set<string>()), time = useRef(0), lever = useRef<Lever | null>(null), watch = useRef<Eye | null>(null)
   const [still, setStill] = useState(query.get('still') === '1')
@@ -99,7 +104,7 @@ function Street({ world }: { world: World }) {
         setStill(true)
         watch.current = null
         const on = (c: string) => Number(held.includes(c))
-        for (let i = 0; i < ticks; i++) step(world, run.current, { drive: on('w') - on('s'), lean: on('d') - on('a'), jump: !!on('_'), squeak: !!on('e') })
+        for (let i = 0; i < ticks; i++) tick({ drive: on('w') - on('s'), lean: on('d') - on('a'), jump: !!on('_'), squeak: !!on('e') })
         draw()
       },
       goto(at: string) { run.current = begin(at); watch.current = null; draw() },
@@ -114,7 +119,7 @@ function Street({ world }: { world: World }) {
     const input: Input = { drive: on('W', 'Up') - on('S', 'Down'), lean: on('D', 'Right') - on('A', 'Left'), jump: keys.current.has('Space'), squeak: keys.current.has('KeyE') }
     if (still) return run.current
     if (!time.current || time.current < now - 200) time.current = now - TICK / 4
-    for (; time.current + TICK <= now; time.current += TICK) step(world, run.current, input)
+    for (; time.current + TICK <= now; time.current += TICK) tick(input)
     return run.current
   }
   const eye = (w: World, s: State): Eye => watch.current ?? eyeOf(w, s)
@@ -124,7 +129,7 @@ function Street({ world }: { world: World }) {
       {(s, shot: Shot) => <>
         <Shouts s={s} shot={shot} face={null} />
         <Bubbles s={s} shot={shot} face={null} talk={chatter(s)} />
-        <Arrived s={s} w={world} shot={shot} />
+        <Arrive seen={seen.current} s={s} w={world} />
       </>}
     </WorldView>
   </div>
