@@ -181,7 +181,7 @@ export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: Mouse
     id: 'coneRally',
     tier: 3,
     title: 'Cone Rally',
-    tagline: 'one lap through the gates in order',
+    tagline: 'three laps against five ducks',
     world: 'lot',
     look: {
       skyTop: [0.24, 0.5, 0.95],

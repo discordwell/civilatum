@@ -1488,8 +1488,8 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'so many cones',
     ],
     goal: [
-      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'one lap done', 'do another', 'AGAIN',
-      'photo finish with nobody', 'first place out of one', 'first AND last',
+      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'three laps done', 'do another', 'AGAIN',
+      'photo finish with a bathtub', 'that was a shoe', 'a cone finished too',
     ],
     hyped: [
       'GO GO GO', 'SEND IT', 'EZ', 'LOL', 'OOOO', 'GOTY', 'gate 2 OOOO', 'take the inside line', 'drift it', 'DRIFT',
