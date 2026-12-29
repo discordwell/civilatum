@@ -26,6 +26,8 @@ const TIP = {
 
 /** Where each is pressed to: round the axis from the floor, and metres before the end. He has the floor. */
 const PLACES: readonly (readonly [angle: number, back: number])[] = [[1.05, 1.9], [-1.05, 2.2], [2.0, 2.6], [-2.05, 2.9], [-0.35, 5.6]]
+/** Out of each of these they fly into a lane of their own, metres to the right, and some slower and higher: so nobody is hidden behind him. */
+const FANS: readonly (readonly [lane: number, slower: number])[] = [[5.6, 0], [-5.6, 0.8], [5, 4.4], [-5, 3.2], [-1.5, 6]]
 /** How high the axis of the cone lies over its floor there, and how far from it the wall is. */
 const AXIS = 1.55, WALL = 3.75
 
@@ -158,14 +160,15 @@ function turnedTo(f: Frame): Frame {
 function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, t: Track, n: number) {
   one.out = s.tick
   r.out[one.who] = s.tick
-  const f = placeOf(t, one.place, one.who), his = one.who === HIM
-  const v = Math.min(TIP.top, TIP.fast + TIP.more * n) + (his && one !== c.in[0] ? TIP.his : 0)
-  const car = o.car
-  // It comes down a few metres behind the edge: that takes as long as it takes, and so it has to go up so much.
-  const goal = pointAt(t, t.land + 21 + (one.place < 0 ? 0 : (one.place % 3) * 4))
+  const his = one.who === HIM
+  const car = o.car, [lane, slower] = his ? [0, 0] : FANS[one.place % FANS.length]
+  const v = Math.min(TIP.top, TIP.fast + TIP.more * n) + (his && one !== c.in[0] ? TIP.his : 0) - slower
+  // It comes down some way behind the edge, in a lane of its own: that takes as long as it takes, and so it has to go up so much.
+  const goal = pointAt(t, t.land + 21 + (one.place < 0 ? 0 : (one.place % 3) * 4), lane)
   const far = Math.hypot(goal[0] - car.at[0], goal[2] - car.at[2]), secs = far / v
   const up = his ? 0 : (goal[1] - car.at[1]) / secs + (G * secs) / 2
-  const side = his ? 0 : clamp(dirIn(f, [0, -1, 0])[0] * Math.sin(car.yaw) + dirIn(f, [0, -1, 0])[2] * Math.cos(car.yaw), -1, 1) * 1.1
+  const dx = goal[0] - car.at[0], dz = goal[2] - car.at[2]
+  const side = his ? 0 : (dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw)) / secs
   Object.assign(car, { v, vy: up, side, squash: undefined, air: his ? 0 : 1,
     // What he holds down now is for the road and not for a somersault.
     held: [Math.sign(s.input.drive) * 999, Math.sign(s.input.lean) * 999] })

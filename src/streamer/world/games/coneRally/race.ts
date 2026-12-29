@@ -87,5 +87,7 @@ export function bot(r: Rally, s: State, w: World): Input {
   // He waits for Mother, to the right of number 1.
   const left = gap(t, r.s, t.zebra), waits = left > 4 && left < 70 && crossing(s, t)
   const fast = Math.min(along(t, p.fast, r.s), waits ? Math.sqrt(20 * Math.max(0, left - 6)) : 99)
-  return steer(t, car, k, r.s, (at) => lineAt(t, p, at), fast)
+  const keys = steer(t, car, k, r.s, (at) => lineAt(t, p, at), fast)
+  // Up the kicker with his foot down.
+  return r.s > t.tip - 14 && r.s < t.lip + 2 ? { ...keys, drive: 1 } : keys
 }
