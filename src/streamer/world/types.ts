@@ -68,6 +68,8 @@ export interface Place {
   /** It is only between these heights (`under`). Left out: at every height. */
   y?: readonly [low: number, high: number]
   light?: Partial<Weather>
+  /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
+  holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
@@ -91,6 +93,8 @@ export interface Road {
   /** How far it leans over at each point, in degrees: its left side up. */
   banks?: readonly number[]
   loop?: boolean
+  /** Where it forks, whoever does not steer goes this way (ride/pull.ts). */
+  main?: boolean
   paint?: Paint | ((x: number, z: number) => Paint)
   /** How much deeper its middle is than its edges (default 0.12). */
   dish?: number
@@ -185,6 +189,8 @@ export interface LooseKind {
   /** The cheese with him on it weighs 1, a car 4. */
   mass: number
   bounce: number
+  /** How much the air slows it, a second for each m/s. Left out, its size and its mass say. ride/loose.ts */
+  drag?: number
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
@@ -221,7 +227,8 @@ export interface Water {
   /** Where to look for it: x and z from, x and z to. Left out: its place's rectangle. */
   box?: readonly [x0: number, z0: number, x1: number, z1: number]
 }
-export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean }
+/** `pull`: so many metres wide, and whoever does not steer is led along it, as on a road (ride/pull.ts). */
+export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean; pull?: number }
 
 /** What a hat can know of him: metres a second, how he leans, how far the wheel has turned, and 1 to 0 after a thunk or a squeak. */
 export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number }
@@ -234,7 +241,13 @@ export interface Hat {
   weight: number
 }
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
-export interface HatSpot { hat: string; at: V3; on?: string }
+export interface HatSpot {
+  hat: string
+  at: V3
+  on?: string
+  /** Whose it is: the place that set it down. The builder writes it. */
+  place?: string
+}
 
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
  * seconds. Null: not now. */
@@ -433,6 +446,8 @@ export interface Car {
   bug: Record<string, number>
   /** What stands on its roof: how many things, how high their middle is, how it all leans, and how near it is to coming down. ride/load.ts */
   load?: { n: number; high: number; lean: number; leanV: number; danger: number } | null
+  /** What a game does to it, for as long as it likes: pulls it to one side (-1 to 1 of its steering, the right above 0), and makes it so much faster. */
+  pulled?: { aside: number; fast: number } | null
   /** What the sliders of the car park have set (ride/cars.ts CarFeel). */
   feel?: { speed: number; pull: number; bend: number; grip: number; slide: number; soft: number; wobble: number; bounce: number; hop: number; flip: number; weight: number }
 }
@@ -485,6 +500,8 @@ export interface State {
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
+  /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
+  slick?: { at: V3; r: number; grip: number; till: number }[]
   /** Everybody who is awake or has been, by their id. */
   cast: Record<string, unknown>
   /** On his head, from the bottom up; how the tower sways, one [x, z] a hat; and all that were ever found. */

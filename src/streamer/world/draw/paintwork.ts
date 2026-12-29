@@ -1,11 +1,11 @@
 // Which floor lies where, finer than the land itself. The land knows it every two metres; where two floors meet, the map is
 // asked again in between, so that a road has the edge that was meant and not one of steps.
 import { hex, type RGB } from '../../deadwatch/ending/mesh'
-import { FLOORS } from '../solid/floors'
 import { STUFF, type Floor, type Paint, type World } from '../types'
 
-export { FLOORS }
-
+/** Floors by their number in Land.floor, in the order of the type. */
+export const FLOORS: readonly Floor[] = ['plate', 'grass', 'dirt', 'sand', 'mud', 'road', 'stone', 'wood', 'metal', 'card', 'paper', 'cloth',
+  'rubber', 'ice', 'glass', 'wet', 'cloud']
 /** What each is drawn with, and its colour when nobody gives it one. */
 export const SOIL: Readonly<Record<Floor, readonly [stuff: number, tint: RGB]>> = {
   plate: [STUFF.studs, hex(0xaeb9c6)], grass: [STUFF.grass, hex(0x86cf4b)], dirt: [STUFF.dirt, hex(0xd9a066)], sand: [STUFF.sand, hex(0xf7dc9a)],
@@ -20,9 +20,9 @@ export const FINER = 4
 
 export interface Paintwork {
   wide: number
-  /** Four numbers a point: its colour, and its floor. */
+  /** Four numbers a point: its colour, and its floor with 16 times the one next to it. */
   floors: Uint8Array
-  /** Two: how much of the point's square is its own floor, of 254 (255 where no other is anywhere near), and which floor has the rest. */
+  /** How much of the point's square is its own floor, of 254; 255 where no other is anywhere near. */
   share: Uint8Array
 }
 
@@ -96,18 +96,18 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
   }
   // Between two points with different floors the edge is looked for, to an eighth of the way: a point it comes nearer to
   // than half is only partly its own floor. So a road that runs a little aslant has no steps.
-  const share = new Uint8Array(wide * wide * 2).fill(255)
+  const share = new Uint8Array(wide * wide).fill(255)
   const less = (k: number, own: number, other: number) => {
     const s = Math.round(own * 254)
-    if (s >= share[k * 2]!) return
-    share[k * 2] = s
-    share[k * 2 + 1] = other
+    if (s >= share[k]!) return
+    share[k] = s
+    out[k * 4 + 3] = (out[k * 4 + 3]! & 15) + 16 * other
   }
   for (let j = 0; j < wide; j++) {
     for (let i = 0; i < wide; i++) for (const [di, dj] of [[1, 0], [0, 1]] as const) {
       if (i + di >= wide || j + dj >= wide) continue
       const k = j * wide + i, l = k + di + dj * wide
-      const [a, b] = [out[k * 4 + 3]!, out[l * 4 + 3]!]
+      const [a, b] = [out[k * 4 + 3]! & 15, out[l * 4 + 3]! & 15]
       if (a === b) continue
       let [lo, hi] = [0, 1]
       for (let n = 0; n < 3; n++) {
@@ -126,8 +126,8 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
   for (let j = 1; j < wide - 1; j++) {
     for (let i = 1; i < wide - 1; i++) {
       const k = j * wide + i
-      if (near[k * 2] === 255) continue
-      for (const q of [-wide, 0, wide]) for (let p = -1; p <= 1; p++) if (share[(k + q + p) * 2] === 255) share[(k + q + p) * 2] = 254
+      if (near[k] === 255) continue
+      for (const q of [-wide, 0, wide]) for (let p = -1; p <= 1; p++) if (share[k + q + p] === 255) share[k + q + p] = 254
     }
     if (j % 64 === 63) yield
   }

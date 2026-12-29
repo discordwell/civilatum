@@ -254,7 +254,7 @@ export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots')
 export const TILES: Readonly<Record<number, readonly [layer: number, metres: number, dark: number, light: number, line: number]>> = {
   [STUFF.grass]: [layerOf('grass'), 5.2, 0.55, 0.6, 0],
   [STUFF.dirt]: [layerOf('dirt'), 6, 0.5, 0.42, 0],
-  [STUFF.sand]: [layerOf('sand'), 7, 0.26, 0.5, 0],
+  [STUFF.sand]: [layerOf('sand'), 7, 0.4, 0.5, 0],
   [STUFF.road]: [layerOf('road'), 5, 0.6, 0.45, 0],
   [STUFF.stone]: [layerOf('stone'), 5, 0.6, 0.5, 0],
   [STUFF.wood]: [layerOf('wood'), 2.6, 0.55, 0.5, 0.85],

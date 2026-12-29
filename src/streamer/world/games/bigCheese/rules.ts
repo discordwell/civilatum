@@ -1,16 +1,52 @@
-import type { Input, State, World } from '../../types'
-import { nowhere, type Seen } from '../../isle/arrive'
+import { switchSound } from '../../../roll/sound'
+import { arriving, nowhere, type Seen } from '../../isle/arrive'
+import { fallIn } from '../../isle/sky'
+import { PRESS, type Paused } from '../../isle/trashkeys'
+import { heightAt } from '../../solid'
+import type { State, World } from '../../types'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
 export interface Rules {
   level: number
+  beta: boolean
   seen: Seen
-  /** The folder window lies over the picture. */
-  paused: boolean
-  /** The tick at which the button went down, 0 before. */
-  pressed: number
-  /** The deleted game he has put his cheese into, for the stream's window. */
-  machine: string | null
+  /** The window called Trash lies over the picture, and the world stands still. */
+  pause: Paused | null
 }
-export const begin = (level: number): Rules => ({ level, seen: nowhere(), paused: false, pressed: 0, machine: null })
-export type { Input, State, World }
+
+export const begin = (level: number, beta: boolean): Rules => ({ level, beta, seen: nowhere(), pause: null })
+
+export function step(r: Rules, s: State): void {
+  if (r.pause) {
+    // The world stands still, but he behind the window does not.
+    if (s.act) s.act.tick--
+    return
+  }
+  arriving(r.seen, s)
+}
+
+export function key(r: Rules, k: string, s: State, w: World): void {
+  if (k === 'p' || k === 'P') return r.pause ? resume(r, s) : pause(r)
+  if (!r.pause) return
+  if (k === 'Enter' || k === PRESS.resume) return resume(r, s)
+  if (k === PRESS.sound) return switchSound()
+  if (k === PRESS.empty) return empty(r.pause, s)
+  if (!k.startsWith(PRESS.go)) return
+  // Out of the sky over the folder he has clicked, a little towards the middle of it.
+  const place = w.map.places.find((p) => p.id === k.slice(PRESS.go.length))
+  if (!place || !r.seen.all.includes(place.id)) return
+  resume(r, s)
+  const spot = w.spots[`${place.id}.land`]?.at ?? [place.x, heightAt(w.land, place.x, place.z) || 0, place.z]
+  fallIn(s, spot[0], spot[2])
+}
+
+const pause = (r: Rules): void => void (r.pause = { windows: 1, sure: 0 })
+function resume(r: Rules, s: State): void {
+  r.pause = null
+  if (s.act?.kind === 'shrug' || s.act?.kind === 'sign') s.act = null
+}
+/** Are you sure? He is not; and pressed again he says so. */
+function empty(p: Paused, s: State): void {
+  p.sure = p.sure === 0 ? 1 : 2
+  s.act = p.sure === 1 ? { kind: 'shrug', tick: s.tick } : { kind: 'sign', tick: s.tick, what: 'no' }
+}

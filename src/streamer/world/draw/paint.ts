@@ -1,25 +1,135 @@
 // Puts the world on a canvas: two shadow maps, everything that stands and moves, he in a picture of his own, and the
 // last passes that ink it and lay him on top.
-import { dot, FLOATS, mul, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
-import { NEAR, planes, shotOf, viewOf, type View } from './eye'
-import { bindTexture, type GL, type Pass } from './gpu'
-import { kit, mapped, type Kit, type Programs } from './kit'
-import { weather } from './light'
-import { ROWS } from './old'
-import { easing } from './pace'
-import { shadows, TEXELS } from './shadows'
-import type { Counted } from './still'
-import { middle } from './tufts'
+import { FLOATS, add, dot, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import type { Eye, Look, Painter, Shot, State, Style, Weather, World } from '../types'
+import { fromSun, NEAR, planes, shotOf, viewOf, type View } from './eye'
+import { bindTexture, FULL, pass, target, type GL, type Pass } from './gpu'
+import { ground } from './ground'
+import { INK, STICKER } from './ink'
+import { air, weather } from './light'
+import { marks } from './marks'
+import { OLD_COLOURS, OLD_SCREEN, ROWS } from './old'
+import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
+import { SKY, SKY_VERTEX } from './sky'
+import { blocks, copies, loose, type Counted } from './still'
+import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
+import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
+import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 
+/** The sharp shadow: metres to each side of him, and points across. The wide one, and how far the eye goes before it is drawn again. */
+const SHARP = { half: 21, deep: 90, texels: 2048 }
+const WIDE = { half: 128, deep: 280, texels: 2048, ahead: 88, again: 10 }
 /** From so many metres in front of him something hides him. */
 const THROUGH = 1.3
 
-/** What it cost to draw the last picture: our own time in it, and how far the painter has had to go down with its quality. */
-export interface Cost extends Counted { ms: number; level: number }
+/** What it cost to draw the last picture. */
+export interface Cost extends Counted { ms: number }
+
+type Kit = ReturnType<typeof kit>
+/** All programs of one style. */
+function programs(gl: GL, style: Style) {
+  const s = styled(style)
+  return {
+    still: pass(gl, VERTEX, FRAGMENT, s),
+    copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
+    live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
+    him: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
+    land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
+    water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
+    // A hobby room, a plan and a home computer have no grass.
+    grass: ['grey', 'card', '1985'].includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
+    sky: pass(gl, SKY_VERTEX, SKY, s),
+    ink: pass(gl, FULL, INK, s),
+    sticker: pass(gl, FULL, STICKER, s),
+    colours: style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,
+    tube: style === '1985' ? pass(gl, FULL, OLD_SCREEN) : null,
+  }
+}
+type Programs = ReturnType<typeof programs>
+
+/** Corners that are new in every picture. */
+function stream(gl: GL) {
+  const vao = gl.createVertexArray(), vbo = gl.createBuffer()
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+  for (const [i, size, at] of [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 1, 9]] as const) {
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i, size, gl.FLOAT, false, FLOATS * 4, at * 4)
+  }
+  return {
+    fill(m: Sink) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+      gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STREAM_DRAW, 0, m.n)
+    },
+    draw(from: number, to: number) {
+      if (to <= from) return
+      gl.bindVertexArray(vao)
+      gl.drawArrays(gl.TRIANGLES, from, to - from)
+    },
+    dispose() {
+      gl.deleteBuffer(vbo)
+      gl.deleteVertexArray(vao)
+    },
+  }
+}
+
+/** The parts that one map needs. */
+function mapped(gl: GL, w: World) {
+  const parts = { ground: ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies), loose: loose(gl, w) }
+  return {
+    ...parts, w,
+    *load(): Generator<void> { for (const p of Object.values(parts)) yield* p.load() },
+    dispose() { for (const p of Object.values(parts)) p.dispose() },
+  }
+}
+
+function kit(gl: GL) {
+  const styles = new Map<Style, Programs>()
+  const flat = {
+    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE']),
+    land: pass(gl, LAND_VERTEX, NOTHING),
+  }
+  const drawing = marks(gl)
+  let tiles: WebGLTexture | null = null
+  const parts = {
+    air: air(gl), live: stream(gl), grass: tufts(gl),
+    sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
+    screen: target(gl, 'picture'), him: target(gl, 'picture'),
+    // For what is not finished when he is on it.
+    done: target(gl, 'colour'), few: target(gl, 'colour'),
+  }
+  return {
+    ...parts, flat,
+    /** The stack of strokes, once it is painted. */
+    *load(): Generator<void> {
+      while (!tiles) {
+        const next = drawing.next()
+        if (next.done) tiles = next.value
+        else yield
+      }
+    },
+    tiles() {
+      for (const _ of this.load());
+      return tiles
+    },
+    style(id: Style): Programs {
+      if (!styles.has(id)) styles.set(id, programs(gl, id))
+      return styles.get(id)!
+    },
+    map: null as ReturnType<typeof mapped> | null,
+    /** Of what the wide shadow was drawn. */
+    shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean } | null,
+    dispose() {
+      this.map?.dispose()
+      gl.deleteTexture(tiles)
+      for (const p of Object.values(parts)) p.dispose()
+      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap((s) => Object.values(s))]) p?.dispose()
+    },
+  }
+}
 
 /** The box of the picture he fills, in its pixels: every few corners of his, and some room for the paper. */
-function boxOf(m: Sink, from: number, { vp }: View, w: number, h: number): Box | null {
+function boxOf(m: Sink, from: number, { vp }: View, w: number, h: number): [x: number, y: number, w: number, h: number] | null {
   const d = m.data
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
   for (let i = from; i < m.n; i += FLOATS * 4) {
@@ -34,9 +144,8 @@ function boxOf(m: Sink, from: number, { vp }: View, w: number, h: number): Box |
   const room = 10 + h * 0.02
   const [left, right] = [Math.max(0, Math.floor((x0 / 2 + 0.5) * w - room)), Math.min(w, Math.ceil((x1 / 2 + 0.5) * w + room))]
   const [low, high] = [Math.max(0, Math.floor((y0 / 2 + 0.5) * h - room)), Math.min(h, Math.ceil((y1 / 2 + 0.5) * h + room))]
-  return right > left && high > low ? { x: left, y: low, w: right - left, h: high - low } : null
+  return right > left && high > low ? [left, low, right - left, high - low] : null
 }
-interface Box { x: number; y: number; w: number; h: number }
 
 /** Turns the world back to where he sits still in it, so that the pattern on what he drives stays put. */
 function heldBy({ ride }: State): Float32Array {
@@ -50,11 +159,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   warm(w: World, style?: Style): Generator<void>
   cost: Cost
 } {
-  const cost: Cost = { triangles: 0, calls: 0, ms: 0, level: 0 }
-  const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, cost }
-  const gl: GL = maybe
-  const pace = easing()
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
+  if (!gl) return { draw: () => null, dispose() {}, *warm() {}, cost: { triangles: 0, calls: 0, ms: 0 } }
+  const cost: Cost = { triangles: 0, calls: 0, ms: 0 }
   let all: Kit | null = null
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
@@ -68,207 +175,216 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       all.map?.dispose()
       all.map = mapped(gl, w)
       all.shadowed = null
-      all.cover.forget()
     }
     return all
   }
 
-  /** All that stands still, for one matrix; and crowds, if they are wanted. `near` less than 1 draws more of it plain. */
-  function standing(k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void) {
-    const map = k.map!
+  /** All that stands still, for one matrix. */
+  function standing(k: Kit, set: { still: Pass; copy: Pass; land: Pass }, vp: Float32Array, eye: V3, near: number, dress: (p: Pass) => void) {
+    const { map } = k
     const see = planes(vp)
     const begin = (p: Pass) => {
       p.use()
-      gl.uniformMatrix4fv(p.at('vp'), false, vp)
+      gl!.uniformMatrix4fv(p.at('vp'), false, vp)
       dress(p)
     }
     begin(set.still)
-    map.blocks.draw(set.still, see, eye, cost)
-    begin(set.copy)
-    const frames = (tex: WebGLTexture | null) => {
-      bindTexture(gl, 9, tex)
-      gl.uniform1i(set.copy.at('frames'), 9)
-    }
-    for (const c of [map.copies, map.loose]) {
-      frames(c.frames())
+    map!.blocks.draw(set.still, see, eye, cost)
+    for (const c of [map!.copies, map!.loose]) {
+      const frames = c.frames()
+      begin(set.copy)
+      bindTexture(gl!, 8, frames)
+      gl!.uniform1i(set.copy.at('frames'), 8)
       c.draw(set.copy, see, eye, near, cost)
     }
-    if (crowds) map.crowds.draw(set.copy, see, eye, near, cost, frames)
-    if (!set.land) return
     begin(set.land)
-    map.ground.bind(set.land, 4)
-    map.ground.draw(see, eye, cost)
+    map!.ground.bind(set.land, 4)
+    map!.ground.draw(see, eye, cost)
   }
 
-  /** The world as one eye sees it, into a picture with its depth, and he into another: where in the first that lies. */
-  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], him: Kit['him'], width: number, height: number, samples: number) {
+  function shadows(k: Kit, sky: Weather, view: View, foot: V3, live: Sink, hero: number) {
+    const level = Math.hypot(view.ahead[0], view.ahead[2]) || 1
+    const ahead: V3 = [view.ahead[0] / level, 0, view.ahead[2] / level]
+    const sharp = fromSun(sky.sun, add(foot, ahead, 6), SHARP.half, SHARP.deep, SHARP.texels)
+    const middle = add([view.at[0], foot[1], view.at[2]], ahead, WIDE.ahead)
+    const old = k.shadowed
+    // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
+    const stale = !old || '__play' in window || Math.hypot(...sub(old.middle, middle)) > WIDE.again || dot(old.sun, sky.sun) < 0.99999
+    const wide = stale ? fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels) : old.vp
+    return { sharp, wide, stale, draw }
+    function draw() {
+      gl!.enable(gl!.DEPTH_TEST)
+      gl!.enable(gl!.POLYGON_OFFSET_FILL)
+      gl!.polygonOffset(1.2, 2)
+      const nothing = () => {}
+      const moving = (vp: Float32Array, from: number, to: number) => {
+        if (to <= from) return
+        k.flat.live.use()
+        gl!.uniformMatrix4fv(k.flat.live.at('vp'), false, vp)
+        k.live.draw(from, to)
+        cost.triangles += (to - from) / 3
+        cost.calls++
+      }
+      if (stale) {
+        k.wide.begin(WIDE.texels, WIDE.texels)
+        gl!.clear(gl!.DEPTH_BUFFER_BIT)
+        standing(k, k.flat, wide, view.at, 0.12, nothing)
+      }
+      const some = hero > 0
+      if (some || stale || !old?.empty) {
+        k.moving.begin(1024, 1024)
+        gl!.clear(gl!.DEPTH_BUFFER_BIT)
+        moving(wide, 0, hero)
+      }
+      if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some }
+      else k.shadowed!.empty = !some
+      k.sharp.begin(SHARP.texels, SHARP.texels)
+      gl!.clear(gl!.DEPTH_BUFFER_BIT)
+      standing(k, k.flat, sharp, view.at, 1, nothing)
+      moving(sharp, 0, live.n / FLOATS)
+      gl!.disable(gl!.POLYGON_OFFSET_FILL)
+    }
+  }
+
+  function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
+    if (gl!.isContextLost()) return null
+    if (!canvas.width || !canvas.height) return null
+    const begun = performance.now()
+    Object.assign(cost, { triangles: 0, calls: 0 })
+    const k = ready(w)
+    const style = look.style ?? 'trash'
+    const old = style === '1985'
+    // How many pixels of the canvas one of the picture covers.
+    const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1
+    const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
+    const set = k.style(style)
+    const view = viewOf(eye, width / height)
+    const shot = shotOf(eye, view, canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height)
+    const sky = weather(w, eye.at, style)
+    const tiles = k.tiles()
+    k.map!.ground.finish()
+    k.map!.loose.follow(s, eye.at)
+    k.live.fill(live)
+    const corners = live.n / FLOATS
+    const dark = shadows(k, sky, view, s.ride.at, live, hero)
+    k.air.set(w, s, look, sky, eye.at, dark.sharp, dark.wide, [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels], (2 * view.high) / height)
+    dark.draw()
+
     const dress = (p: Pass) => {
-      bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
-      bindTexture(gl, 1, k.sharp.depth)
-      bindTexture(gl, 2, k.wide.depth)
-      bindTexture(gl, 3, k.moving.depth)
-      for (const [i, name] of ['marks', 'nearShade', 'wideShade', 'liveShade'].entries()) gl.uniform1i(p.at(name), i)
+      bindTexture(gl!, 0, tiles, gl!.TEXTURE_2D_ARRAY)
+      bindTexture(gl!, 1, k.sharp.depth)
+      bindTexture(gl!, 2, k.wide.depth)
+      bindTexture(gl!, 3, k.moving.depth)
+      for (const [i, name] of ['marks', 'nearShade', 'wideShade', 'liveShade'].entries()) gl!.uniform1i(p.at(name), i)
     }
-    const begin = (p: Pass) => {
-      p.use()
-      gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
-      dress(p)
-    }
-    screen.begin(width, height, samples)
-    gl.enable(gl.DEPTH_TEST)
-    gl.clearColor(0, 0, 0, 0)
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    const samples = 4
+    k.screen.begin(width, height, samples)
+    gl!.clearColor(0, 0, 0, 0)
+    gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT)
     if (hero > 0) {
-      begin(set.live)
+      set.live.use()
+      gl!.uniformMatrix4fv(set.live.at('vp'), false, view.vp)
+      dress(set.live)
       k.live.draw(0, hero)
       cost.triangles += hero / 3
       cost.calls++
     }
-    standing(k, set, view.vp, view.at, 1, true, dress)
-    const { ground } = k.map!
-    begin(set.water)
-    ground.bind(set.water, 4)
-    ground.flood(cost)
-    begin(set.sky)
-    gl.uniformMatrix3fv(set.sky.at('rays'), false, rays(view))
-    gl.depthFunc(gl.LEQUAL)
-    gl.bindVertexArray(null)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    gl.depthFunc(gl.LESS)
+    standing(k, set, view.vp, eye.at, 1, dress)
+    set.water.use()
+    gl!.uniformMatrix4fv(set.water.at('vp'), false, view.vp)
+    dress(set.water)
+    k.map!.ground.bind(set.water, 4)
+    k.map!.ground.flood(cost)
+    const { right, up, ahead } = view
+    const rays = [...mul(right, view.wide), ...mul(up, view.high), ...ahead]
+    set.sky.use()
+    gl!.uniformMatrix3fv(set.sky.at('rays'), false, rays)
+    dress(set.sky)
+    gl!.depthFunc(gl!.LEQUAL)
+    gl!.bindVertexArray(null)
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+    gl!.depthFunc(gl!.LESS)
     if (set.grass) {
-      begin(set.grass)
-      ground.bind(set.grass, 4)
-      bindTexture(gl, 9, k.cover.depth)
-      gl.uniform1i(set.grass.at('cover'), 9)
-      gl.uniform4f(set.grass.at('covered'), ...k.cover.at)
-      k.grass.draw(set.grass, view.at, view.ahead, cost)
+      set.grass.use()
+      gl!.uniformMatrix4fv(set.grass.at('vp'), false, view.vp)
+      dress(set.grass)
+      k.map!.ground.bind(set.grass, 4)
+      k.grass.draw(set.grass, eye.at, view.ahead, cost)
     }
-    screen.settle()
+    k.screen.settle()
 
-    const corners = live.n / FLOATS
     const box = corners > hero ? boxOf(live, hero * FLOATS, view, width, height) : null
-    if (!box) return null
-    const round = (n: number) => Math.ceil(n / 128) * 128
-    him.begin(Math.max(him.w, round(box.w)), Math.max(him.h, round(box.h)), 4)
-    gl.viewport(-box.x, -box.y, width, height)
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    begin(set.him)
-    gl.uniformMatrix4fv(set.him.at('held'), false, heldBy(s))
-    k.live.draw(hero, corners)
-    cost.triangles += (corners - hero) / 3
-    cost.calls++
-    him.settle()
-    return box
-  }
-  const rays = ({ right, up, ahead, wide, high }: View) => [...mul(right, wide), ...mul(up, high), ...ahead]
+    if (box) {
+      const [x, y, bw, bh] = box
+      const round = (n: number) => Math.ceil(n / 128) * 128
+      k.him.begin(Math.max(k.him.w, round(bw)), Math.max(k.him.h, round(bh)), 4)
+      gl!.viewport(-x, -y, width, height)
+      gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT)
+      set.him.use()
+      gl!.uniformMatrix4fv(set.him.at('vp'), false, view.vp)
+      gl!.uniformMatrix4fv(set.him.at('held'), false, heldBy(s))
+      dress(set.him)
+      k.live.draw(hero, corners)
+      cost.triangles += (corners - hero) / 3
+      cost.calls++
+      k.him.settle()
+    }
 
-  /** Inks it and lays him on it, wherever is being drawn to: its lower left corner lies at (x, y). */
-  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], him: Kit['him'], box: Box | null, width: number, height: number, old: boolean, x = 0, y = 0) {
+    if (old) k.done.begin(width, height)
+    else {
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
+      gl!.viewport(0, 0, width, height)
+    }
+    gl!.disable(gl!.DEPTH_TEST)
+    gl!.bindVertexArray(null)
     const { ink, sticker } = set
     const pen = old ? 0.62 : Math.max(1.15, height * 0.0023)
-    gl.viewport(x, y, width, height)
-    gl.disable(gl.DEPTH_TEST)
-    gl.bindVertexArray(null)
     ink.use()
-    bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
-    bindTexture(gl, 1, screen.color)
-    bindTexture(gl, 2, screen.depth)
-    gl.uniform1i(ink.at('marks'), 0)
-    gl.uniform1i(ink.at('layer'), 1)
-    gl.uniform1i(ink.at('depth'), 2)
-    gl.uniform2f(ink.at('size'), width, height)
-    gl.uniform4f(ink.at('pen'), pen, NEAR, 0, 0.82)
-    gl.uniformMatrix3fv(ink.at('rays'), false, rays(view))
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    if (!box) return
-    gl.viewport(x + box.x, y + box.y, box.w, box.h)
-    gl.enable(gl.BLEND)
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    sticker.use()
-    bindTexture(gl, 1, him.color)
-    bindTexture(gl, 3, him.depth)
-    gl.uniform1i(sticker.at('him'), 1)
-    gl.uniform1i(sticker.at('hisDepth'), 3)
-    gl.uniform1i(sticker.at('depth'), 2)
-    gl.uniform4f(sticker.at('rect'), box.x, box.y, box.w, box.h)
-    gl.uniform2f(sticker.at('room'), him.w, him.h)
-    gl.uniform2f(sticker.at('size'), width, height)
-    gl.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, old ? 3.1 : 3.3)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    gl.disable(gl.BLEND)
-  }
-
-  function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
-    if (gl.isContextLost() || !canvas.width || !canvas.height) return null
-    const begun = performance.now()
-    const { samples, scale } = pace.now(begun)
-    Object.assign(cost, { triangles: 0, calls: 0, level: pace.level() })
-    const k = ready(w)
-    const style = look.style ?? 'trash'
-    const old = style === '1985'
-    const set = k.style(style)
-    // How many pixels of the canvas one of the picture covers.
-    const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1 / scale
-    const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
-    const view = viewOf(eye, width / height)
-    const sky = weather(w, eye.at, look, s.night)
-    k.tiles()
-    k.map!.ground.finish()
-    k.map!.loose.follow(s)
-    k.map!.crowds.follow(w, s)
-    k.live.fill(live)
-    const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
-    k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, TEXELS, (2 * view.high) / height)
-    dark.draw((vp, near, moving) => standing(k, k.flat, vp, eye.at, near, moving, () => {}))
-    if (set.grass) {
-      const [x, z] = middle(eye.at, view.ahead)
-      gl.disable(gl.POLYGON_OFFSET_FILL)
-      k.cover.look(x, s.ride.at[1], z, '__play' in window, (vp) => standing(k, k.cover, vp, eye.at, 1, false, (p) => k.map!.ground.bind(p, 4)))
+    bindTexture(gl!, 0, tiles, gl!.TEXTURE_2D_ARRAY)
+    bindTexture(gl!, 1, k.screen.color)
+    bindTexture(gl!, 2, k.screen.depth)
+    gl!.uniform1i(ink.at('marks'), 0)
+    gl!.uniform1i(ink.at('layer'), 1)
+    gl!.uniform1i(ink.at('depth'), 2)
+    gl!.uniform2f(ink.at('size'), width, height)
+    gl!.uniform4f(ink.at('pen'), pen, NEAR, 0, 0.82)
+    gl!.uniformMatrix3fv(ink.at('rays'), false, rays)
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+    if (box) {
+      const [x, y, bw, bh] = box
+      gl!.viewport(x, y, bw, bh)
+      gl!.enable(gl!.BLEND)
+      gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA)
+      sticker.use()
+      bindTexture(gl!, 1, k.him.color)
+      bindTexture(gl!, 3, k.him.depth)
+      gl!.uniform1i(sticker.at('him'), 1)
+      gl!.uniform1i(sticker.at('hisDepth'), 3)
+      gl!.uniform1i(sticker.at('depth'), 2)
+      gl!.uniform4f(sticker.at('rect'), x, y, bw, bh)
+      gl!.uniform2f(sticker.at('room'), k.him.w, k.him.h)
+      gl!.uniform2f(sticker.at('size'), width, height)
+      gl!.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, old ? 3.1 : 3.3)
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+      gl!.disable(gl!.BLEND)
     }
-    const box = scene(k, set, s, view, live, hero, k.screen, k.him, width, height, samples)
-    const straight = !old && scale === 1
-    if (straight) gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    else k.done.begin(width, height)
-    finish(k, set, view, k.screen, k.him, box, width, height, old)
     if (set.colours && set.tube) {
       k.few.begin(width, height)
       set.colours.use()
-      bindTexture(gl, 1, k.done.color)
-      gl.uniform1i(set.colours.at('layer'), 1)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.viewport(0, 0, canvas.width, canvas.height)
+      bindTexture(gl!, 1, k.done.color)
+      gl!.uniform1i(set.colours.at('layer'), 1)
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
+      gl!.viewport(0, 0, canvas.width, canvas.height)
       set.tube.use()
-      bindTexture(gl, 1, k.few.color)
-      gl.uniform1i(set.tube.at('layer'), 1)
-      gl.uniform1f(set.tube.at('pixel'), pixel)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-    } else if (!straight) {
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, k.done.frame)
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null)
-      gl.blitFramebuffer(0, 0, width, height, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.LINEAR)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      bindTexture(gl!, 1, k.few.color)
+      gl!.uniform1i(set.tube.at('layer'), 1)
+      gl!.uniform1f(set.tube.at('pixel'), pixel)
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     }
-    const css = canvas.clientWidth || canvas.width
-    if (look.inset) mirror(k, set, w, s, look, sky, live, hero, dark, canvas.width / css)
     cost.ms = performance.now() - begun
-    return shotOf(eye, view, css, canvas.clientHeight || canvas.height)
+    return shot
   }
-
-  /** A second, small picture over the first, the wrong way round as mirrors have it. It borrows the shadows. */
-  function mirror(k: Kit, set: Programs, w: World, s: State, look: Look, sky: ReturnType<typeof weather>, live: Sink, hero: number,
-    dark: ReturnType<typeof shadows>, dots: number) {
-    const { eye, ...at } = look.inset!
-    const [width, height] = [Math.max(8, Math.round(at.w * dots)), Math.max(8, Math.round(at.h * dots))]
-    const view = viewOf(eye, width / height)
-    for (let i = 0; i < 16; i += 4) view.vp[i]! *= -1
-    view.right = mul(view.right, -1)
-    k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, TEXELS, (2 * view.high) / height)
-    const box = scene(k, set, s, view, live, hero, k.small, k.smallHim, width, height, 4)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    finish(k, set, view, k.small, k.smallHim, box, width, height, false, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
-  }
-
   return {
     draw, cost,
     *warm(w, style = 'trash') {
