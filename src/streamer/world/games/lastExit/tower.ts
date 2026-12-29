@@ -10,8 +10,8 @@ export const TOWER = {
   slips: 24, falls: 45,
   /** Seconds from the one to the other, and degrees a second at which it comes back once somebody saves it. */
   tips: 1.2, back: 62,
-  /** Seconds after a loss in which nothing else goes. */
-  holds: 6.5,
+  /** Seconds after a loss in which nothing else goes, and how many more with each one: he ties better every time. */
+  holds: 6.5, ties: 5,
   /** Forwards and backwards it only nods. */
   nods: 0.9,
 }
@@ -28,14 +28,15 @@ export interface Tower {
   nodV: number
   /** 0, or the side to which it is going over: -1 left, 1 right. */
   tip: number
-  /** Ticks it has been going over; ticks for which it holds after a loss. */
+  /** Ticks it has been going over; ticks for which it holds after a loss; how many it has lost by leaning. */
   tipping: number
   holds: number
+  lost: number
   /** How far its things have come apart, 0 to 1: in the air. */
   apart: number
   apartV: number
 }
-export const newTower = (): Tower => ({ up: [], lean: 0, leanV: 0, nod: 0, nodV: 0, tip: 0, tipping: 0, holds: 0, apart: 0, apartV: 0 })
+export const newTower = (): Tower => ({ up: [], lean: 0, leanV: 0, nod: 0, nodV: 0, tip: 0, tipping: 0, holds: 0, lost: 0, apart: 0, apartV: 0 })
 
 export const tall = (t: Tower) => t.up.reduce((sum, l) => sum + l.tall, 0)
 /** How high its middle lies above the roof, by weight. */
@@ -88,7 +89,7 @@ export function stepTower(t: Tower, pull: Pull): Told {
     t.leanV = -t.tip * 46
     t.lean = t.tip * (TOWER.slips - 2)
     t.tip = 0
-    t.holds = TOWER.holds * 60
+    t.holds = (TOWER.holds + TOWER.ties * t.lost++) * 60
     return 'falls'
   }
   // For a while after a loss the straps hold whatever comes.
