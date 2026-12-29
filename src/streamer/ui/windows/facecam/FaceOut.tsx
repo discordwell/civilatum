@@ -7,7 +7,7 @@ import { channel } from '../../../identity/record'
 import { onCall } from '../../../sim/systems/guests'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
-import { faceBox, faceCut, slots } from '../../desk/stream'
+import { faceBox, faceCut, faceSide, slots } from '../../desk/stream'
 import type { Box } from '../../desk/stream'
 import { leaving } from '../../live/loud'
 import { YouFace } from '../../senses/YouFace'
@@ -122,7 +122,7 @@ export function FaceOut({ s }: { s: GameState }) {
   const now = faceNow(s)
   return (
     <>
-      <YouFace className="sm-face" cut pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
+      <YouFace className="sm-face" cut left={faceSide(s) === 'left'} pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
       <FaceTop s={s} now={now} />
     </>
   )

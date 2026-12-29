@@ -192,7 +192,6 @@ export const swing = (v: Rig): number => clamp(-(v.roll * 0.12 + v.yaw * 0.08), 
 export function paintFace(s: Spec, r: Rig, v: Rig, t: number, live: number): Painted {
   const yaw = clamp(r.yaw / 45, -1, 1)
   const pitch = clamp(r.pitch / 30, -1, 1)
-  const away = 1 - clamp(r.present, -0.2, 1.2)
   const shakeX = live * r.shake * 4.5 * Math.sin(t * 71) * Math.cos(t * 23)
   const shakeR = live * r.shake * 1.8 * Math.sin(t * 53)
   const bounce = live * r.laugh * -8 * Math.abs(Math.sin(t * Math.PI * 3.6))
@@ -225,7 +224,7 @@ export function paintFace(s: Spec, r: Rig, v: Rig, t: number, live: number): Pai
   }
   return {
     who: {
-      transform: `translate(${n(away * 420)} ${n(r.slump * 20 + breath)})`,
+      transform: `translate(0 ${n(r.slump * 20 + breath)})`,
       visibility: r.present < 0.02 ? 'hidden' : 'visible',
     },
     body: { transform: `translate(${n(yaw * 5 + r.roll * 0.25)} ${n(r.lean * 5)})` },
