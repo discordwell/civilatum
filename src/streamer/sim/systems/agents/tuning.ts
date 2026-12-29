@@ -61,7 +61,7 @@ export const AGENTS = {
   trustAfterYes: 12,
   /** He allows himself the first thing this many seconds of work after it, and then something this often. */
   ownFirstSec: [6, 9] as [number, number],
-  ownEverySec: [40, 75] as [number, number],
+  ownEverySec: [50, 95] as [number, number],
   /** And looks again this much later, where there was nothing he could do. */
   ownAgainSec: 6,
   /** Two Claudes never allow themselves something closer together: each can be read. */
