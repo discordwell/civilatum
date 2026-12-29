@@ -1251,7 +1251,7 @@ const BORIS = 'bcherny'
  *   opinion about any real person, company or product. (user, 2026-12-15) "A guest may say a line the research shows
  *   that person said on the call, and otherwise only neutral talk about the player's game and prompts."
  * - Each part holds two events of 180 s without a repeat: a greeting, at most nine lines and a goodbye apiece.
- * - A guest may come on any build: a wagon, a car, or the mouse. What the player and chat say holds on all of them, so it
+ * - A guest may come on any build: a wagon, a car, or a cheese. What the player and chat say holds on all of them, so it
  *   is wheels and jumps, never cars.
  */
 export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {

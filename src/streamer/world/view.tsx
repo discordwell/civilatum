@@ -6,6 +6,8 @@ import { live } from './land/stage'
 import { ears } from './noise'
 import type { Out } from '../../ui/audio/synth'
 import type { Eye, Look, Shot, Sounds, State, World } from './types'
+import './games/lastExit/over.css'
+import './games/coneRally/over.css'
 import './over.css'
 import './isle/isle.css'
 
@@ -16,6 +18,10 @@ export interface Lever {
   cost(): { triangles: number; ms: number }
 }
 
+/** `wide` is how wide the box is, in CSS pixels: a mirror wants to know. */
+type LookOf = Look | ((s: State, wide: number) => Look)
+const lookOf = (look: LookOf, s: State, wide: number): Look => (typeof look === 'function' ? look(s, wide) : look)
+
 /**
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
@@ -24,7 +30,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   world: World
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
-  look?: Look
+  look?: LookOf
   /** What the game that is played here draws itself (Game.draw). */
   more?: (sink: Sink, s: State, shot: Shot) => void
   /** And how it draws him, if not as hero/ does (Game.hero). */
@@ -52,7 +58,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
     let canvas = document.createElement('canvas')
     let painter = paint(canvas)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<void> | null = painter.warm(world, now.current.look.style)
+    let warming: Generator<void> | null = painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
     let id = 0
     let [asked, last] = [false, 0]
     let over: Shot | null = null
@@ -65,7 +71,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const old = canvas
       canvas = document.createElement('canvas')
       painter = paint(canvas)
-      warming = painter.warm(world, now.current.look.style)
+      warming = painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
       start()
       old.remove()
     }
@@ -77,8 +83,9 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      const { frame, eye, look, more, him } = now.current
+      const { frame, eye, more, him } = now.current
       const s = frame(time)
+      const look = lookOf(now.current.look, s, w)
       // A place has laid its own picture over all of it (places/heap: the climb).
       if (over && world.map.places.some((p) => p.covers?.(s))) {
         ear.listen(s, world, null)
@@ -123,7 +130,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   }, [world, lever])
   return <div className="world-view" ref={box}>
     {shown && <Suspense fallback={null}>
-      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={look} />)}
+      {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={lookOf(look, shown.s, shown.shot.w)} />)}
     </Suspense>}
     {shown && children?.(shown.s, shown.shot)}
   </div>

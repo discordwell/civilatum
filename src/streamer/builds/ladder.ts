@@ -32,12 +32,12 @@ export const TIERS: readonly TierDef[] = [
 ]
 
 /**
- * What each build runs on: 'world', the game of its name on the open world's engine (worldLoad.ts GAMES), or 'old', what it
+ * What each build runs on: 'world', the game of its name on the open world's engine (world/games/index.ts), or 'old', what it
  * has been until that game is there: the driving engine or the climb. To swap a game, change its word.
  */
 export const ENGINE: Record<BuildId, 'old' | 'world'> = {
   baseplate: 'old',
-  trailWest: 'old',
+  trailWest: 'world',
   carGame: 'old',
   coneRally: 'old',
   flipLot: 'old',
@@ -157,7 +157,7 @@ export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: Mouse
     id: 'trailWest',
     tier: 1,
     title: 'Trail West',
-    tagline: 'take the wagon west, three stops',
+    tagline: 'take the wagon west. there is no bridge',
     world: 'highway',
     look: RETRO_LOOK,
     features: ['wagon'],

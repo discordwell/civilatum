@@ -1,21 +1,22 @@
 // The door is where three parts meet that change without each other: a game of the open world, the stream's playtest, and
-// the save. Played with the stand-in (standin/) in the place of Cone Rally.
+// the save. Played with a little game of the tests' own (worldGame.testkit.ts) in the place of Cone Rally.
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
 import { buildTo, playtestInput } from '../sim/systems/build'
 import type { GameState } from '../sim/types'
-import { BUILDS, ENGINE } from './ladder'
+import { buildNow } from '../world'
+import { create, say, step as tick } from '../world/ride'
+import { BUILDS, ENGINE, buildOfTier } from './ladder'
 import { botPlaytest, botWantsReport, playtestReport, reportBug, wordsReport } from './playtest'
 import type { PlaytestInput, WorldTest } from './types'
 import { botWorld, createWorldTest, goesOn, isWorldTest, packed, stepWorldTest, type Loaded } from './worldGame'
-import { load } from './worldLoad'
+import { cones } from './worldGame.testkit'
 
 const cfg = BUILDS.coneRally
 const was = ENGINE.coneRally
-let g: Loaded
-beforeAll(async () => {
+const g: Loaded = { game: cones, w: buildNow(cones.map), create, step: tick }
+beforeAll(() => {
   ENGINE.coneRally = 'world'
-  g = await load('coneRally')
 })
 afterAll(() => {
   ENGINE.coneRally = was
@@ -42,7 +43,7 @@ function testing(): GameState {
   return s
 }
 
-it('a goal stamps what stayed whole, counts as a round, and the next round is another one', () => {
+it('a goal stamps what stayed whole, counts as a round, and the next round is another one, with what the game remembers', () => {
   const s = testing()
   const input = playtestInput(s, s.build.playtest!)
   const drive = playOn(createWorldTest(cfg, input, g))
@@ -52,6 +53,7 @@ it('a goal stamps what stayed whole, counts as a round, and the next round is an
   expect(s.build.lastTest!.stamped.length).toBeGreaterThan(0)
   dispatch(s, { type: 'build/playtest' })
   const next = createWorldTest(cfg, playtestInput(s, s.build.playtest!), g)
+  expect((next.world.game as { best: number }).best).toBeGreaterThan(5)
   expect(playtestReport(playOn(next)).progress.need).toBe(4)
 })
 
@@ -62,11 +64,11 @@ it('a bug is found by B and by its name while the picture shows it, and one that
   playOn(s, Infinity, true)
   const r = playtestReport(s)
   expect(r.bugs).toEqual([
-    { id: 'wheelsOff', sightings: 0, found: false }, // the stand-in has no wheels to lose
+    { id: 'wheelsOff', sightings: 0, found: false }, // this game has no wheels to lose
     { id: 'hornStuck', sightings: 1, found: true },
     { id: 'gatesShuffled', sightings: 1, found: true },
   ])
-  expect([r.goalReached, r.endReason, r.stamped]).toEqual([false, 'time', []])
+  expect([r.goalReached, r.endReason, r.stamped]).toEqual([false, 'time', []]) // the autopilot gives up
 })
 
 it('nobody who plays is out of time, however long, and what is saved of it stays small', () => {
@@ -101,4 +103,28 @@ it('a season gets a likely playtest of it, the same for the same seed, that the 
   dispatch(s, { type: 'build/report', report })
   step(s)
   expect([s.build.playtest, s.build.lastTest!.ended]).toEqual([null, 'goal'])
+})
+
+it('midnight takes nothing of the island away: his hats, and where he last arrived, which a goal gives up', () => {
+  const s = testing()
+  buildTo(s, 10_000)
+  dispatch(s, { type: 'build/playtest' })
+  const { tier } = s.build.playtest!
+  const drive = createWorldTest(buildOfTier(tier), playtestInput(s, s.build.playtest!), g)
+  let there = drive.world.safe
+  const finds: Loaded = { ...g, step: (w, x, i) => {
+    g.step(w, x, i)
+    if (x.tick === 50) say(x, 'hat', 3, x.ride.at, 1, 'fish')
+    if (x.tick === 90) say(x, 'place', 3, (there = x.safe).at, 1, 'coast')
+  } }
+  for (let i = 0; i < 120; i++) stepWorldTest(drive, finds, { drive: 1 }, false)
+  for (const moment of drive.moments) dispatch(s, { type: 'build/moment', moment })
+  dispatch(s, { type: 'clock/endStream' })
+  dispatch(s, { type: 'clock/nextDay' })
+  dispatch(s, { type: 'clock/goLive' })
+  dispatch(s, { type: 'build/playtest' })
+  const input = playtestInput(s, s.build.playtest!)
+  expect([input.hats, input.at]).toEqual([['fish'], there])
+  dispatch(s, { type: 'build/report', report: playtestReport(playOn(createWorldTest(buildOfTier(tier), { ...input, at: null }, g))) })
+  expect([s.build.hats, s.build.stood]).toEqual([['fish'], null])
 })

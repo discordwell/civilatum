@@ -9,14 +9,14 @@ import type { Run } from './run'
 
 const trips = Number(process.argv[2] ?? 60)
 const w = buildNow(game.map)
-/** How late he sees it, how often a second he looks away, how much of its swing he feels, how short he can press, and whether he steers and hops. */
-type Player = { late: number; sloppy: number; feels: number; press: number; steers: boolean; hops: boolean }
+/** How late he sees it, how often a second he looks away, how much of its swing he feels, how short he can press, whether he steers and hops, and how many of the herd he takes. */
+type Player = { late: number; sloppy: number; feels: number; press: number; steers: boolean; hops: boolean; takes: number }
 const PLAYERS: Record<string, Player | null> = {
   nobody: null,
-  child: { late: 0.45, sloppy: 0.4, feels: 0, press: 0.45, steers: false, hops: false },
-  beginner: { late: 0.36, sloppy: 0.3, feels: 0.3, press: 0.3, steers: true, hops: false },
-  average: { late: 0.27, sloppy: 0.15, feels: 0.55, press: 0.18, steers: true, hops: false },
-  good: { late: 0.19, sloppy: 0, feels: 0.75, press: 0.1, steers: true, hops: true },
+  child: { late: 0.45, sloppy: 0.4, feels: 0, press: 0.45, steers: false, hops: false, takes: 9 },
+  beginner: { late: 0.36, sloppy: 0.3, feels: 0.3, press: 0.3, steers: true, hops: false, takes: 3 },
+  average: { late: 0.27, sloppy: 0.15, feels: 0.55, press: 0.18, steers: true, hops: false, takes: 5 },
+  good: { late: 0.19, sloppy: 0, feels: 0.75, press: 0.1, steers: true, hops: true, takes: 12 },
 }
 
 for (const level of [0, 1, 2, 3]) for (const [name, p] of Object.entries(PLAYERS)) {
@@ -24,7 +24,7 @@ for (const level of [0, 1, 2, 3]) for (const [name, p] of Object.entries(PLAYERS
   for (let seed = 1; seed <= trips; seed++) {
     const s: State = create(w, { ride: 'wagon', seed })
     const r = (s.game = game.begin(s, w, level)) as Run
-    afloat(r, s)
+    afloat(r, s, p?.takes ?? 3)
     const seen: [number, number, number][] = []
     let away = 0, held = 0, since = 0, wild = 7919 * seed + 48271
     const dice = () => ((wild = (wild * 16807) % 2147483647) / 2147483647)
@@ -53,8 +53,9 @@ for (const level of [0, 1, 2, 3]) for (const [name, p] of Object.entries(PLAYERS
           key.jump = eta > 0.24 && eta < 0.7
         }
       }
-      step(w, s, key)
-      game.step(r, s, w, key)
+      const own = game.input!(r, s, w, key)
+      step(w, s, own)
+      game.step(r, s, w, own)
     }
     sums.rounds += r.rounds
     sums.once += r.rounds > 0 ? 1 : 0
@@ -65,5 +66,6 @@ for (const level of [0, 1, 2, 3]) for (const [name, p] of Object.entries(PLAYERS
     if (!r.float.d || !Number.isFinite(s.ride.at[0]) || r.now === 'floats') sums.bad++
   }
   const k = (v: number) => (v / trips).toFixed(1).padStart(5)
-  console.log(`round ${level + 1} ${name.padEnd(9)} goes round ${k(sums.rounds)} a trip, ${(100 * sums.once / trips).toFixed(0).padStart(3)}% at least once   oxen at most ${k(sums.most)}, ashore ${k(sums.ashore)}   pegs ${k(sums.pegs)}   ${k(sums.sec)} s${sums.bad ? `   STUCK ${sums.bad}` : ''}`)
+  console.log(`round ${level + 1} ${name.padEnd(9)} goes round ${k(sums.rounds)} a trip, ${(100 * sums.once / trips).toFixed(0).padStart(3)}% at least once   `
+    + `oxen at most ${k(sums.most)}, ashore ${k(sums.ashore)}   pegs ${k(sums.pegs)}   ${k(sums.sec)} s${sums.bad ? `   STUCK ${sums.bad}` : ''}`)
 }

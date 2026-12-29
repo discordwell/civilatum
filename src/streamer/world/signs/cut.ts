@@ -77,7 +77,9 @@ export interface Slab {
   bevel?: number
 }
 /** Cut out and as thick as it is: its front lies in the frame, x to the right, y up, z to whoever looks at it. */
-export function slab(s: Sink, f: Frame, edge: readonly P2[], { thick, front, back = typeof front === 'function' ? front(0) : front, side = back, stuff = 0, rim = stuff, holes = [], bevel = 0 }: Slab) {
+export function slab(s: Sink, f: Frame, edge: readonly P2[], look: Slab) {
+  const { thick, front, stuff = 0, rim = stuff, holes = [], bevel = 0 } = look
+  const back = look.back ?? (typeof front === 'function' ? front(0) : front), side = look.side ?? back
   const put = ([x, y]: P2, z: number, nx: number, ny: number, nz: number, c: RGB, what: number) => s.corner(
     f.o[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.o[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.o[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z,
     f.x[0] * nx + f.y[0] * ny + f.z[0] * nz, f.x[1] * nx + f.y[1] * ny + f.z[1] * nz, f.x[2] * nx + f.y[2] * ny + f.z[2] * nz, c, what)

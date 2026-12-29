@@ -1,6 +1,6 @@
 import { DT } from '../../ride/tuning'
 import type { Input } from '../../types'
-import { BANKS } from './map'
+import { BANKS } from './course'
 import type { Float, Rock, Wave } from './run'
 
 // A wagon that floats. It leans to where the weight is, and it goes where it leans. With every ox on the roof it finds its
@@ -26,7 +26,7 @@ export const FLOAT = {
 export const ROUND = { hang: 34, falls: 62, under: 118, up: 152 }
 
 export const newFloat = (d: number, u: number, waves: Wave[], rocks: Rock[]): Float => ({
-  d, u, v: 0, w: 0, a: 0, b: 0, y: 0, yv: 0, h: 0, hv: 0, crouch: 0, round: null, calm: 0, waves, rocks,
+  d, u, off: [0, 0], v: 0, w: 0, a: 0, b: 0, y: 0, yv: 0, h: 0, hv: 0, crouch: 0, round: null, calm: 0, waves, rocks,
 })
 
 export type Felt = { kind: 'wave' | 'under' | 'rock' | 'bank' | 'hop' | 'over' | 'splash' | 'up'; side: number }
