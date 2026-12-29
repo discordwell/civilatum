@@ -23,7 +23,7 @@ import {
   WIN_CHAT,
 } from '../../../content/chat'
 import { GUEST_PARTS } from '../../../content/mail'
-import { PIVOT, buildOfTier } from '../../../builds'
+import { PIVOT, buildOfTier, onWorld } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
 import { launch, playingNow } from '../../../launch/timing'
@@ -75,7 +75,8 @@ function result(t: TestResult): Pick<Stage, 'lines' | 'first' | 'vars'> {
   const bugs = t.found.length
   const { any, made, short, quit, fuel, storm, fell, clean, nice } = RESULT_CHAT
   const ends: Partial<Record<TestResult['ended'], readonly string[]>> = { quit, fuel, storm }
-  const how = t.goalReached ? made : (ends[t.ended] ?? short)
+  // A game of the open world has a clock of its own, or none: "53 SECONDS" stood beside a sign that said 51.53.
+  const how = t.goalReached ? made.filter((x) => !(onWorld(t.tier) && x.includes('{sec}'))) : (ends[t.ended] ?? short)
   const vars = { n, need: Math.round(t.progress.need), unit: t.progress.unit ?? UNIT[goal.kind] ?? 'meters', sec, bugs, count: t.falls }
   // (chat, always) 69 is nice.
   const is69 = [t.goalReached ? sec : n, t.falls, bugs].includes(69)

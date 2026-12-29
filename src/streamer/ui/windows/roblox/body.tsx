@@ -5,7 +5,7 @@
 // (Publish.tsx), and after that the stream is the show (Launch.tsx).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { BUGS, TIERS, buildOfTier, onWorld, reportable } from '../../../builds'
+import { BUGS, TIERS, buildOfTier, mayLeave, onWorld, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import { hasFeature } from '../../../builds/ladder'
@@ -134,6 +134,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
   const nothing = d && said?.kind === 'falseReport' && d.t - said.t < NOTHING_SEC && reportable(d).length === 0
   // Until he has reported two, the button jumps at him while one is on the screen: that is what it is for.
   const now = !knowsBugs(s) && d?.phase === 'drive' && reportable(d).length > 0
+  const done = d ? mayLeave(d) : false
   // A playtest may go on for as long as he likes, and the title of what Claude has built meanwhile waits for its end.
   const { arrival } = s.build
   const waits = arrival?.at === null ? TIERS[arrival.tier]!.title : null
@@ -183,9 +184,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
             !focused && !p.tight && <span className="rb-hint">Click to play</span>
           )}
           {/* There with the pointer, or while Alt is held; and by itself when something waits for it. */}
-          <button className={waits ? 'waits' : 'stop'} onClick={() => view.current?.quit()}>
-            <kbd className="sm-cap">Esc</kbd>
-            {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : 'Stop'}
+          <button className={waits ? 'waits' : done ? '' : 'stop'} onClick={() => view.current?.quit()}>
+            <kbd className="sm-cap">{done && !waits ? '↵' : 'Esc'}</kbd>
+            {waits ? PLAYTEST_TEXT.waits.replace('{build}', waits) : done ? 'Done' : 'Stop'}
           </button>
         </div>
       )}
