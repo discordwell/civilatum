@@ -14,7 +14,7 @@ import { ceremony, titleUp } from '../build'
 import { alertLine, chatIsCalm, chatIsFree, chatWaits, goesRound, nothingLouder, says } from '../chat'
 import { CLOCK } from '../clock'
 import { bigWinOn } from '../gacha'
-import { onARun } from '../gacha/duel'
+import { gripped, onARun } from '../gacha/duel'
 import { writesToday } from '../guests'
 import { letterLies, writesTomorrow } from '../inbox'
 import { SENSES, handsFull, handsOnGame, holdFace, midLine, sayAloud, soundKey } from '../senses'
@@ -198,7 +198,7 @@ export function begin(s: GameState, kind: HappeningId): void {
 
 function play(s: GameState, scene: Scene, dt: number): void {
   // Something bigger has chat: it goes on after it. A scene of Claude's waits for this one (agents/own.ts tickActing).
-  if (!nothingLouder(s)) return
+  if (!nothingLouder(s) || (gripped(s) && !computerOff(s))) return
   scene.t += dt
   crowd(s, scene, dt)
   listen(s, scene, dt)

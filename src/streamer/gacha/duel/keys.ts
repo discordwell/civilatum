@@ -18,7 +18,7 @@ const SHAKES_SEC = 0.42
 export function keyAt(g: Pick<Geo, 'face'>, side: Side): { x: number; y: number; w: number; h: number; em: number } {
   const { x, y, r } = g.face
   const em = Math.max(14, r * 0.24)
-  return { x: x + side * r * 1.45, y: Math.max(y - r * 0.82, em * 0.95), w: em * 0.875, h: em * 0.8, em }
+  return { x: x + side * r * 1.45, y: Math.max(y - r * 0.79, em * 0.98), w: em * 0.875, h: em * 0.8, em }
 }
 
 export interface Keys {
