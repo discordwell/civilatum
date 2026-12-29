@@ -1,9 +1,11 @@
 import { add, mix3, mul, unit } from '../../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../../roll/math'
+import { keptIn } from '../../places/rally/giant'
 import { heart } from '../../ride/cars'
 import type { Eye, State, V3, World } from '../../types'
 import { pointAt, yawAt } from './course'
 import { trackFor } from './cups'
+import { KINDS } from './ducks'
 import { fieldOf } from './field'
 import { END, endEye, since } from './end'
 import { GO } from './start'
@@ -32,9 +34,9 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
     return { eye: { at: [from[0], from[1] + 4.7 - u * 0.7, from[2]], aim: [to[0], to[1] + 2.5, to[2]], up: [0, 1, 0], wide: 0.76 }, rate: 99 }
   }
   if (t.way < 0 && s.held === 'rally.tip' && !s.bugs.includes('cameraStuck')) {
-    // The other way round he is seen through the hole he has come in by.
-    const from = pointAt(t, t.tip - 17), to = pointAt(t, t.tip + 2)
-    return { eye: { at: [from[0], from[1] + 2.7, from[2]], aim: [to[0], to[1] + 1.7, to[2]], up: [0, 1, 0], wide: 0.72 }, rate: 6 }
+    // The other way round he is seen through the hole he has come in by, from beside the line on which the others come in after him.
+    const from = pointAt(t, t.tip - 17, 2.6), to = pointAt(t, t.tip + 2)
+    return { eye: { at: [from[0], from[1] + 3.2, from[2]], aim: [to[0], to[1] + 1.7, to[2]], up: [0, 1, 0], wide: 0.72 }, rate: 6 }
   }
   // hugeCar: no room for an eye inside the cone, nor close behind him.
   if (s.bugs.includes('hugeCar')) {
@@ -54,17 +56,25 @@ function wants(r: Rally, s: State, w: World): { eye: Eye; rate: number } | null 
     const y = Math.max(mid[1] + 1.3, him[1] - 1.4)
     return { eye: { at: [at[0], y, at[2]], aim: add(add(him, go, 7), [0, 1, 0], 1.4), up: [0, 1, 0], wide: 0.98 }, rate: 9 }
   }
+  // In the giant cone it goes along with him and looks at its other end, however he climbs its wall, and keeps out of that itself,
+  // until it is out of the tip as well.
+  if (r.roof || (t.way > 0 && r.s >= t.tip - 1 && r.s < t.tip + 11 && Math.abs(r.off) < 5)) {
+    const him = heart(s.ride), yaw = yawAt(t, r.s), go = flat(yaw), beside = right(yaw)
+    const at = keptIn(add(add(add(him, go, -8.8), beside, 2.4), [0, 1, 0], 2.1))
+    return { eye: { at, aim: add(add(add(him, go, 4), beside, 1.2), [0, 1, 0], 0.7), up: [0, 1, 0], wide: 0.96 }, rate: 4 }
+  }
   return null
 }
 
-/** How much somebody stands between the eye and him, 0 to 1. */
+/** How much somebody stands between the eye and him: 0, 1, and more for who is high. */
 function behind(s: State, his: Eye): number {
   if (s.ride.kind !== 'car') return 0
   const [ax, , az] = his.at, dx = s.ride.at[0] - ax, dz = s.ride.at[2] - az, long = Math.hypot(dx, dz) || 1
   let most = 0
   for (const d of fieldOf(s).ducks) {
     const x = d.car.at[0] - ax, z = d.car.at[2] - az, on = (x * dx + z * dz) / long, off = Math.abs(x * dz - z * dx) / long
-    if (on > -2.5 && on < long - 1.5) most = Math.max(most, clamp((3.6 - off) / 1.4))
+    // The filing cabinet is the highest.
+    if (on > -2.5 && on < long - 1.5) most = Math.max(most, clamp((3.6 - off) / 1.4) * (KINDS[d.who].half[1] / 0.8))
   }
   return most
 }
