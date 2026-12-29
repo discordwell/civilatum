@@ -215,7 +215,8 @@ function* squares(site: Site): Generator<void, void, void> {
     }
     for (let i = -76; i <= -46; i++) for (let j = -40; j <= -14; j++) {
       const [x, z] = [i * SQUARE, j * SQUARE]
-      const there = (a: number, b: number) => gone(a, b) > 0 && !missing(a, b)
+      // Where the land goes down to the sea its lines would hang in the air.
+      const there = (a: number, b: number) => gone(a, b) > 0 && !missing(a, b) && site.land(a, b) > HIGH - 0.6
       const h = SQUARE / 2
       const here = there(x, z)
       if (here) {
@@ -236,7 +237,7 @@ function* squares(site: Site): Generator<void, void, void> {
       // It goes on a little under the sand: one looks through the holes at a slant.
       if (gone(x, z) < -16) continue
       // But not where the land goes down to the sea: there it would hang out over the beach.
-      if ([[-2, -2], [2, -2], [2, 2], [-2, 2]].some(([a, b]) => site.land(x + a, z + b) < HIGH - 2.6)) continue
+      if ([[-2, -2], [2, -2], [2, 2], [-2, 2]].some(([a, b]) => site.land(x + a, z + b) < HIGH - 1.8)) continue
       s.quad([x - 2, HIGH - 2.2, z - 2], [x + 2, HIGH - 2.2, z - 2], [x + 2, HIGH - 2.2, z + 2], [x - 2, HIGH - 2.2, z + 2], [0, 1, 0], pale, STUFF.flat)
     }
   }, { seen: 500 })
