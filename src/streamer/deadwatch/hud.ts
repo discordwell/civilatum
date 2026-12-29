@@ -79,7 +79,8 @@ export interface HudMemory {
   banner: { text: string; sub: string; at: number; tone: 'good' | 'bad' | 'plain' } | null
   /** What the player has shown they know: each key line goes once it has been done enough. */
   walked: number
-  turned: number
+  /** He has aimed up or down. */
+  tilted: boolean
   shots: number
   reloads: number
   swaps: number
@@ -89,7 +90,7 @@ export interface HudMemory {
   moused: boolean
 }
 
-export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, turned: 0, shots: 0, reloads: 0, swaps: 0, sawAt: 0, moused: false })
+export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, tilted: false, shots: 0, reloads: 0, swaps: 0, sawAt: 0, moused: false })
 
 const MARK_SEC = 0.22
 const POP_SEC = 0.9
@@ -175,6 +176,7 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
     }
   }
   m.pops = m.pops.filter((p) => s.t - p.born < POP_SEC).slice(-8)
+  if (Math.abs(s.player.pitch) > 0.03) m.tilted = true
   if (s.phase !== 'play' || s.toCome > 0 || s.ghouls.length > LAST || s.ghouls.some((g) => g.clear && Math.abs(turnOf(s, g)) < BEFORE_RAD)) m.sawAt = s.t
 }
 
@@ -237,10 +239,9 @@ function keysOf(s: DeadwatchState, m: HudMemory, h: Hands): Hud['keys'] {
   const p = s.player
   if (m.walked < 6) out.push({ keys: ['W', 'A', 'S', 'D'], words: 'walk' })
   if (m.walked < 6) out.push({ keys: ['Shift'], words: 'run' })
-  if (m.shots < 4) {
-    if (h.locked) out.push({ keys: ['Click'], words: 'shoot' })
-    else out.push({ keys: ['←', '→'], words: 'turn' }, { keys: ['Space'], words: 'shoot' })
-  }
+  // Whoever swims lies below the middle of the picture, and he may have played for days without a need to look down.
+  if (!h.locked && (m.shots < 4 || (s.pool && !m.tilted))) out.push(s.pool ? { keys: ['←', '→', '↑', '↓'], words: 'aim' } : { keys: ['←', '→'], words: 'turn' })
+  if (m.shots < 4) out.push({ keys: [h.locked ? 'Click' : 'Space'], words: 'shoot' })
   const low = p.mag[p.gun] <= 3 && p.reloadUntil === null && (p.gun === 'pistol' || p.shells > 0)
   if (m.reloads < 3 && (m.shots < 4 || low)) out.push({ keys: ['R'], words: 'reload' })
   if (m.swaps < 2 && shotgunRounds(s) > 0) out.push({ keys: ['Q'], words: 'swap guns' })

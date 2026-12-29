@@ -42,6 +42,15 @@ export function createBathSound(from: From): { play(o: Out, t: number, events: r
       if (heard.size > 60) heard.clear()
       for (const e of events)
         switch (e.type) {
+          case 'shot': {
+            const wet = e.hits.filter((h) => h.kind === 'water')
+            if (!wet[0]) break
+            const { pan, near } = from(s, wet[0].at.x, wet[0].at.z)
+            // Plop, and for a load of shot a whole handful of them.
+            splash(o, t + 0.03, pan, 0.16 + 0.4 * near, wet.length > 4)
+            wet.slice(0, 4).forEach((_, i) => tone(o, { t: t + 0.04 + 0.035 * i, f: 260 + 70 * i, to: 640 + 120 * i, glide: 0.05, a: 0.003, d: 0.07, peak: 0.12 + 0.2 * near, pan, send: 0.4 }))
+            break
+          }
           case 'out': {
             const { pan, near } = from(s, e.at.x, e.at.z)
             splash(o, t, pan, 0.25 + 0.4 * near, true)

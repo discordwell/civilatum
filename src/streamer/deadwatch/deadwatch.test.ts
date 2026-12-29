@@ -2,10 +2,11 @@
 // scripts replay it, and its map is walked by the player, the scripted hands and the dead alike.
 import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from './bot'
-import { ASTRAY_MOST, DT, FIRST_OPENER, MATCH, STILL, createDeadwatch, endMatch, newDay, nextWaveIn, rest, step as stepMatch, takeUp } from './engine'
+import { ASTRAY_MOST, DT, FIRST_OPENER, MATCH, PLAYER_R, STILL, createDeadwatch, endMatch, eyeOf, lookAlong, newDay, nextWaveIn, rest, step as stepMatch, takeUp, traceShot } from './engine'
 import type { DeadwatchState, Opener } from './engine'
 import { BATHS_DAY, OFFICE_DAY, opensOn } from './days'
-import { cellOf, distances, NO_WAY } from './map'
+import { cellOf, distances, NO_WAY, pushOut } from './map'
+import { POOL } from './baths'
 import { bathsSite } from './looks/bathsSite'
 import { depotSite } from './looks/depotSite'
 import { Quads } from './looks/gl'
@@ -160,6 +161,31 @@ it.each(['careless', 'ordinary', 'good'] as const)('the whistle finds most of th
     const swim = h.match.ghouls.filter((g) => g.act === 'swim').length
     expect(swim, `seed ${seed}, ${h.match.t.toFixed(1)} s`).toBeGreaterThanOrEqual(4)
   }
+})
+
+// Regression (check of 2026-12-29): the pool was a wall to a shot, and each pellet left a black peg standing on the water for eight seconds.
+it('a shot into the pool meets water, and one at its edge or beside it something with a hole in it', () => {
+  const s = createDeadwatch({ seed: 1, opens: opensOn(BATHS_DAY) })
+  const o = eyeOf(s.player)
+  const meets = (z: number): string => traceShot(s, o, lookAlong(0, -Math.atan2(o.y, s.player.z - z))).kind
+  expect([meets(POOL.z1 - 5), meets(POOL.z1 + 0.5)]).toEqual(['water', 'solid'])
+  expect(traceShot(s, { ...o, z: POOL.z1 - 0.1 }, lookAlong(0, -1.5)).kind).toBe('solid')
+})
+
+// Regression (2026-12-29): the big one was shot in the middle of the pool, and his shotgun lay there where nobody could get it.
+it('a gun dropped anywhere in the pool ends where one can pick it up', () => {
+  for (let x = POOL.x0 + 0.5; x < POOL.x1; x++)
+    for (let z = POOL.z0 + 0.5; z < POOL.z1; z++) {
+      const s = createDeadwatch({ seed: 1, opens: opensOn(BATHS_DAY) })
+      const gun = { id: -1, x, z, until: 30 }
+      s.loot.push(gun)
+      for (let i = 0; i < 5.5 / DT && s.phase === 'intro'; i++) stepMatch(s, STILL)
+      const at = { x: gun.x, z: gun.z }
+      pushOut(GROUNDS.baths, at, PLAYER_R)
+      Object.assign(s.player, at)
+      stepMatch(s, STILL)
+      expect(s.player.gun, `dropped at ${x}, ${z}`).toBe('shotgun')
+    }
 })
 
 // Regression (a tester, 2026-12-29): he typed between two waves, and the lesson that had waited for him came a second into the next.

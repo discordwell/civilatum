@@ -6,6 +6,8 @@ const CEILING = 5.2
 /** The top of the pool's edge, and the water just under it. */
 export const EDGE = 0.44
 export const WATER = 0.38
+/** How wide the tiles are that go round it. */
+export const RIM = 0.3
 
 /** # wall, O the changing rooms' doors, w the pool, L the lifeguard's high chair, b a bench along the wall. */
 const PLAN = [
@@ -49,6 +51,8 @@ const [first, last] = [row('w')[0]!, row('w').at(-1)!]
 const west = PLAN[first]!.indexOf('w')
 /** The pool from side to side and from its far end to yours. */
 export const POOL = { x0: west, x1: PLAN[first]!.lastIndexOf('w') + 1, z0: first, z1: last + 1 } as const
+/** Whether this spot of the pool is water, and not the tiles round it. */
+export const onWater = (x: number, z: number): boolean => x > POOL.x0 + RIM && x < POOL.x1 - RIM && z > POOL.z0 + RIM && z < POOL.z1 - RIM
 export const LANES = 5
 const LANE_W = (POOL.x1 - POOL.x0) / LANES
 /** Where one swims in a lane: down it on the one side of the line, back on the other. */
