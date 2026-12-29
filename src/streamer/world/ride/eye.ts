@@ -298,7 +298,10 @@ function lifted(c: Cam, w: World, s: State, see: Sight): number {
   // A hill behind him may be higher than that; only below the land itself there is no hill.
   const hill = heightAt(w.land, at[0], at[2])
   const above = !(c.at[1] < heightAt(w.land, c.at[0], c.at[2]) - 2) && hill === hill ? hill : -Infinity
-  const floor = Math.max(w.solid.under(at[0], at[1] + 3.5, at[2])?.y ?? -Infinity, above)
+  // What has an underside above it is a roof or a beam, and it goes through below; seen from inside a wall it is the wall's own top.
+  const over = w.solid.ray(at, [at[0], at[1] + 3.5, at[2]])
+  const roof = over && (w.solid.under(at[0], over.at[1] + 0.02, at[2])?.y ?? -Infinity) < over.at[1] - 0.02
+  const floor = Math.max(w.solid.under(at[0], at[1] + (roof ? 0.4 : 3.5), at[2])?.y ?? -Infinity, above)
   const need = floor + 1.1 - at[1]
   return need > 0 && past(see, himself(s), [at[0], at[1] + need, at[2]]) === 1 ? need : 0
 }
