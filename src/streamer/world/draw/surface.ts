@@ -77,6 +77,17 @@ vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){
   k*=max(smoothstep(.0,.2,-dot(n,q)/max(length(q),.01)),smoothstep(.6,.9,n.y));
   return lit+c*vec3(1.2,.94,.5)*k;
 }
+/** What the lamp on his helmet throws on it, at night: a pool on the road 25 m long, brighter in its middle, and a little round his feet. */
+vec3 lamplight(vec3 c, vec3 p, vec3 n){
+  if(tide.w<=0.) return vec3(0.);
+  vec2 to=vec2(cos(tide.z),-sin(tide.z));
+  vec3 d=p-foot.xyz-vec3(to.x*.5,3.,to.y*.5);
+  float r=max(length(d),.01);
+  d/=r;
+  float in_=dot(d,vec3(to.x*.985,-.174,to.y*.985));
+  float k=(.45*smoothstep(.86,.9,in_)+.55*smoothstep(.945,.97,in_))*(1.-smoothstep(9.,29.,r))+.16*(1.-smoothstep(2.,7.,r));
+  return c*vec3(1.12,1.,.72)*k*(.5+.5*max(dot(n,-d),0.))*1.25*tide.w;
+}
 /** Far things pale: first towards a calm blue of the sky, then into the haze at its foot. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float f=smoothstep(0.,1.,(far-glowFrom.w)/max(shadeTo.w-glowFrom.w,1.));

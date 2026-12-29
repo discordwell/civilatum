@@ -74,7 +74,7 @@ layout(std140) uniform Air {
   vec4 discNight;  // towards the sun one sees; 1 at night
   vec4 heart;      // what has to stay in sight; 1 if anything has
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
-  vec4 tide;       // how high the water stands where he is; how flat the sun is pressed
+  vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
   vec4 beam;       // headlights: from where, and how far (0: there are none)
   vec4 beamWay;    // the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
@@ -129,7 +129,9 @@ export function air(gl: GL): Air {
       put(10, from.on ?? [0, 0, 0], from.on ? 1 : 0)
       const { front } = look
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
-      put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, 0], 0)
+      // At night, on the cheese, his lamp is lit.
+      const lit = ride.kind === 'wheel' && !s.fall && !s.held ? s.night ?? 0 : 0
+      put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
       const { beam } = look
       put(13, beam?.at ?? [0, 0, 0], beam?.reach ?? 0)
       put(14, beam ? [beam.way[0], 0, beam.way[1]] : [1, 0, 0], 0)
