@@ -4,7 +4,7 @@ import { stuntCar } from '../../cast'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import type { BoxState } from './box'
-import { givesAt, jolt, TOP } from './canvas'
+import { givesAt, jolt, TOP, WEST } from './canvas'
 import { CANVAS } from './plan'
 import { C } from './shapes'
 
@@ -14,8 +14,8 @@ import { C } from './shapes'
 export const HOP = { every: 330, sinks: 15, high: 60 }
 /** Where it comes down: the east half of the canvas. */
 export const SPOT: readonly [number, number] = [CANVAS.x + 6.6, CANVAS.z]
-/** Who stands on the canvas when it lands goes up this fast, and comes down on the west half. */
-const THROW = { low: 25, most: 45, to: CANVAS.x - 6 }
+/** Who stands on the canvas when it lands goes up this fast. */
+const THROW = { low: 25, most: 45 }
 const ROOF = 3.3
 
 export interface SkyCarState {
@@ -61,7 +61,7 @@ export const skyCar: Actor<SkyCarState> = {
       me.times++
       const box = s.cast['flips.box'] as BoxState | undefined
       const up = THROW.low + ((givesAt(box?.dial ?? 12).canvas - 1.1) / 0.31) * (THROW.most - THROW.low)
-      const him = jolt(s, SPOT[0], SPOT[1], 30, up, THROW.to)
+      const him = jolt(s, SPOT[0], SPOT[1], 30, up, WEST)
       say(s, 'trampoline', him ? 3 : 1, [SPOT[0], TOP, SPOT[1]], 1, skyCar.id)
       if (him && Math.hypot(s.ride.at[0] - SPOT[0], s.ride.at[2] - SPOT[1]) < 3) s.act = { kind: 'flat', tick: s.tick }
     }

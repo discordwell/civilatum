@@ -121,7 +121,7 @@ function watch(me: IslandJury, s: State, him: V3, near: boolean): void {
   if (!near || deep < 3) return
   me.seen = s.tick
   const upright = !fell && r.kind === 'wheel' && Math.abs(r.lean) < 0.35
-  if (upright && deep >= 10 && !me.ten && !s.found.includes('ten')) {
+  if (upright && deep >= 24 && !me.ten && !s.found.includes('ten')) {
     me.ten = s.tick
     show(me, s.tick, [10, 10, 10])
     say(s, 'tens', 5, me.at, 1, 'flips.lift')
