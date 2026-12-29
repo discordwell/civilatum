@@ -75,12 +75,18 @@ export const AUDIENCE = {
   gameLook: 1.25,
   gameLookWearSec: 60,
   /**
-   * The first look is held whole for this many of the build's laps (builds ladder `seconds`) of playtesting it on
+   * The first look is held whole for this many of the build's laps (builds `lasts`) of playtesting it on
    * stream, and wears after. Regression (verify-money-w3g-r1): it wore from the first second, so by hand a first
    * playtest of Cone Rally (a 45 s lap) took interest from 77 to 44 while code on stream from the same moment held 77
    * to 68: CAR GAME (1)'s 6 s run had hidden it. And it was worth 1.1, under fresh code's 1.25; now the same.
    */
   gameLookLaps: 1.5,
+  /**
+   * And for so much of a next round, where that is another one (a game on the open world's engine). Measured with a person who
+   * talks and does nothing else all of day 5: Cone Rally pays $14k as one endless round and $21k won round after round, Big Cheese
+   * 1.0 $37k either way, and not even who sits there in silence loses the stream.
+   */
+  roundLookLaps: 0.5,
   // ---- Gacha Gamblor: the stake decides. (user, 2026-12-21) "it works if you have money; if you play cheap balls your
   // audience is less interested. So Gacha is good when you have money and an audience, because spending a lot playing
   // Gacha for a decently-sized audience works as a loop." At one ball a second a big one keeps chat near interest 75 to

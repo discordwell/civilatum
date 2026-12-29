@@ -1,7 +1,7 @@
 // The build: VIBESLOP itself. Build points fill sixteen features in tier bands, each feature carries polish and named
 // bugs, playtests of the current tier's build find the bugs and stamp features clean. When the cheese arrives the car
 // games are deleted, and publishing needs a stamp on every feature of the mouse's at the last tier.
-import type { BugId, Carried, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
+import type { BugId, BuildId, Carried, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
 
 /**
  * Where a named bug stands. absent: never switched on. hidden: on, nobody knows. known: found in a playtest,
@@ -110,6 +110,8 @@ export interface BuildState {
   played: Tier[] // tiers whose build has been playtested: the first playtest of a tier is its first look
   /** How often each tier's goal has been reached: the first time gets the green light, and the next round is another one. */
   reached: Partial<Record<Tier, number>>
+  /** What each game of the open world wanted to have again in its next playtest: a best time. */
+  memory: Partial<Record<BuildId, unknown>>
   hats: string[] // found on the island, from the bottom up: he has them on in every cheese game from then on
   /**
    * Where he last arrived on the island, when no goal ended that playtest: midnight or Esc takes him nowhere, and the next one
