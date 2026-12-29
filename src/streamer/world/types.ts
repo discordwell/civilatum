@@ -285,6 +285,9 @@ export interface HatSpot {
   on?: string
   /** It is a prize: it lies nowhere, and nobody can pick it up. Written by isle/finds.ts, read by ride/hats.ts. */
   given?: boolean
+  /** It lies on top of something he has to climb: only standing up there does he get it, not from below and not in flight. Written by
+   * isle/finds.ts, read by ride/hats.ts. */
+  climb?: boolean
   /** Whose it is: the place that set it down. The builder writes it. */
   place?: string
 }
@@ -307,6 +310,9 @@ export interface Actor<S = unknown> {
   draw(me: S, sink: Sink, s: State, shot: Shot): void
   /** What one can bump into and stand on, now. */
   body?(me: S): readonly Body[]
+  /** What the eye cannot look through and never drives into, although it moves: a wagon with a tower on it. Nobody bumps into these. Written by
+   * places/exit, read by ride/sight.ts. */
+  hides?(me: S): readonly Body[]
   /** He ran into body number `i` this tick, at `hard` metres a second. */
   hit?(me: S, i: number, hard: number, s: State, w: World): void
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { box, WORLD } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import { turned } from '../../deadwatch/ending/mesh'
 import { find } from '../isle/finds'
@@ -104,6 +105,39 @@ describe('the ride', () => {
     won = true
     step(field, s, {})
     expect(s.hats).toEqual(['duck'])
+  })
+  it('gives him a hat he has to climb to only when he stands up there with it', () => {
+    const crate = (site: Site) => {
+      site.draw((o) => box(o, { ...WORLD, o: [0, 1.6, 0] }, [1, 1.6, 1], [1, 1, 1]), { solid: true })
+      find(site, 'dad', 0, 0, { y: 3.2, abs: true, climb: true })
+    }
+    const field = buildNow(small({ land: () => 0, build: crate }))
+    const beside = create(field, { seed: 1, ride: 'wheel', at: { at: [-1.6, 0, 0], yaw: Math.PI / 2 } })
+    for (let i = 0; i < 120; i++) step(field, beside, {})
+    expect(beside.hats).toEqual([])
+    const on = create(field, { seed: 1, ride: 'wheel', at: { at: [0.3, 3.2, 0], yaw: Math.PI / 2 } })
+    for (let i = 0; i < 30; i++) step(field, on, {})
+    expect(on.hats).toEqual(['dad'])
+  })
+  it('keeps the eye out of a wagon that drives where it is', () => {
+    // As large as the one in places/exit, which drives past him on every side and right through where the eye is when he stands.
+    const half: V3 = [4, 5, 2]
+    for (const yaw of [0, 0.8, 1.6, 2.4, 3.2, 4, 4.8, 5.6]) for (const aside of [4, 6, 9]) {
+      const at = (x: number): V3 => [x, 5, aside]
+      const wagon = (site: Site) => site.actor<{ x: number }>({
+        id: 'wagon', at: [0, 0, 0], begin: () => ({ x: -36 }), draw: () => {}, step(me) { me.x += 7 / 60 },
+        hides: (me) => [{ shape: 'box', f: { ...WORLD, o: at(me.x) }, half, floor: 'metal', v: [7, 0, 0] }],
+      })
+      const field = buildNow(small({ land: () => 0, build: wagon }))
+      const s = create(field, { seed: 1, ride: 'wheel', at: { at: [0, 0, 0], yaw } })
+      let inside = 0
+      for (let i = 0; i < 600; i++) {
+        step(field, s, {})
+        const eye = eyeOf(field, s).at, mid = at((s.cast.wagon as { x: number }).x)
+        if (eye.every((v, k) => Math.abs(v - mid[k]!) < half[k]!)) inside++
+      }
+      expect(inside, `he looks ${yaw}, it passes ${aside} m beside him: ticks in it`).toBeLessThan(10)
+    }
   })
   it('brings him his cheese when it has rolled off to where he cannot get, also under a roof; and soon on a hill', () => {
     const roof = (site: Site) => site.draw((o) => o.quad([-20, 7, -20], [20, 7, -20], [20, 7, 20], [-20, 7, 20], [0, -1, 0], [1, 1, 1], 0), { solid: true })
