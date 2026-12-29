@@ -119,13 +119,13 @@ function best(places: [x: number, y: number][], w: number, h: number, room: Room
   let least = Infinity
   let found = { x: 0, y: 0 }
   // Each of them, and a little to either side of it.
-  const tries = places.flatMap(([x, y]) => [0, -0.3, 0.3].map((side) => [x + side * w, y] as const))
+  const tries = places.flatMap(([x, y]) => [0, -0.15, 0.15, -0.3, 0.3].map((side) => [x + side * w, y] as const))
   tries.forEach(([px, py], i) => {
     const x = clamp(px, w / 2 + 6, Math.max(w / 2 + 6, room.w - w / 2 - 6))
     const y = clamp(py, h / 2 + 6, room.h - h / 2 - 6)
     const box = { x: x - w / 2 - (over ? 0 : back), y: y - h / 2 - (over ? down : 0), w: w + back, h: h + down }
     const hidden = lies.reduce((sum, lie) => sum + lap(box, lie), room.face ? lap(box, room.face) : 0)
-    const cost = (12 * lap(box, him) + 10 * hidden + 2 * lap(box, ahead)) / (w * h) + i * 0.01
+    const cost = (16 * (lap(box, him) + hidden) + 2 * lap(box, ahead)) / (w * h) + i * 0.006
     if (cost < least) [least, found] = [cost, { x, y }]
   })
   return found
