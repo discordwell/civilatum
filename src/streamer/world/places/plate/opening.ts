@@ -59,7 +59,8 @@ export function step(o: Opening, s: State, input: Input): void {
     bring(s, t, stand, [AT.x + 6, TOP, AT.z], [0, 0, 1], 6, (k) => !!ROW[k].up)
     t.self = true
   }
-  if (!o.out && o.woke && s.ride.at[2] < 187 && Math.abs(s.ride.at[0]) < 5) o.out = s.tick
+  // The eye is thirteen metres behind him: it has to be through the folder too.
+  if (!o.out && o.woke && s.ride.at[2] < 165 && s.ride.at[2] > 120 && Math.abs(s.ride.at[0]) < 14) o.out = s.tick
   if (o.beta !== null && t?.hit && !t.self) {
     o.betaV += (0.3 + Math.sin(o.beta) * 5) / 60
     o.beta = Math.min(1.25, o.beta + o.betaV / 60)

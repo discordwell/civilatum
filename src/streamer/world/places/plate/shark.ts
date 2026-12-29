@@ -172,8 +172,8 @@ export function sharkActor(c: Cloth, gap: number): Actor<Shark> {
       } else {
         me.mouth = t < LEAP.off ? t / LEAP.off : t < LEAP.snap ? 1 : Math.max(0, 1 - (t - LEAP.snap) / 0.05)
         me.up += ((t < LEAP.back ? 0.5 : 0) - me.up) * 0.1
-        if (s.tick - me.since === Math.round(LEAP.snap * 60)) say(s, 'snap', 4, [me.x + 1, y + 4, me.z], 1)
-        if (s.tick - me.since === Math.round(LEAP.back * 60)) say(s, 'fwap', 2, [me.x, y, me.z], 0.8, 'cloth')
+        if (s.tick - me.since === Math.round(LEAP.snap * 60)) say(s, 'paddle', 4, [me.x + 1, y + 4, me.z], 1)
+        if (s.tick - me.since === Math.round(LEAP.back * 60)) say(s, 'splash', 1, [me.x, y, me.z], 0.8, 'cloth')
         if (t > LEAP.back + 0.5) Object.assign(me, { does: 'swims', since: s.tick })
       }
       bumped(me, s)
@@ -198,11 +198,11 @@ export function sharkActor(c: Cloth, gap: number): Actor<Shark> {
   function bumped(me: Shark, s: State): void {
     const { at, v } = nose(s)
     const [dx, dz] = [at[0] - me.x, at[2] - me.z]
-    if (me.does === 'leaps' || Math.abs(dx) > 2.4 || Math.abs(dz) > 1.1 || at[1] > y + 2 || Math.abs(me.bend) > 0.25) return
+    if (me.does === 'leaps' || Math.abs(dx) > 2.4 || Math.abs(dz) > 1.1 || at[1] > y + 2 || Math.abs(me.bend) > 0.12 || Math.abs(me.bendV) > 1.5) return
     const hard = Math.abs(v[2])
     if (hard < 1.2) return
     me.bendV += Math.sign(v[2]) * me.way * Math.min(14, 5 + hard * 1.6)
-    say(s, 'bend', 2, [me.x, y + 1, me.z], clamp(hard / 8), 'shark')
+    say(s, 'boing', 2, [me.x, y + 1, me.z], clamp(hard / 16), 'shark')
   }
 }
 
