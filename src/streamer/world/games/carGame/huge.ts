@@ -35,12 +35,14 @@ export function hisCar(s: State): Car {
 export const him = (s: State): V3 => s.fall?.him.at ?? heart(hisCar(s))
 
 export function hero(sink: Sink, s: State, w: World, shot: Shot): void {
-  if (!huge(s)) return himself(sink, w, s, shot)
+  // Whoever else hears of the bug would draw all of it too large.
+  const well = { ...s, bugs: s.bugs.filter((b) => b !== 'hugeCar') }
+  if (!huge(s)) return himself(sink, w, well, shot)
   const from = sink.n, { at } = s.ride, size = sizeOf(s)
   itself(sink, s, s.ride as Car, shot)
   for (let i = from; i < sink.n; i += FLOATS) for (let k = 0; k < 3; k++) sink.data[i + k] = at[k]! + (sink.data[i + k]! - at[k]!) * size
   const ride: Car = { ...hisCar(s), bare: { y: 0, pitch: 0, roll: 0, rim: !s.fall, motor: true } }
-  himself(sink, w, { ...s, ride, bugs: s.bugs.filter((b) => b !== 'hugeCar') }, shot)
+  himself(sink, w, { ...well, ride }, shot)
 }
 
 /** From over its boot, so that one sees what a car it is, and him in it; and from the front, once he has won. */

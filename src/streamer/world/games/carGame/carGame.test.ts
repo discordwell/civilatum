@@ -1,6 +1,7 @@
-// The game looks through the eye of ride/ and drives on its springs, which others change. Three things went wrong here unseen (2026-12-29): whoever
-// drove past a green thing lost sight of himself for seconds and went over the edge blind, the SUN rolled through the lens, and a sheet
-// of cardboard that came down under the car threw it ten metres up.
+// The game looks through the eye of ride/ and drives on its springs, which others change. Five things went wrong here unseen (2026-12-29): whoever
+// drove past a green thing lost sight of himself for seconds and went over the edge blind, the SUN rolled through the lens, a sheet
+// of cardboard that came down under the car threw it ten metres up, the eye swung to his side and back whenever he lifted his foot before
+// the SUN, and a car that only goes backwards stood at a wall for ever.
 import { describe, expect, it } from 'vitest'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
@@ -64,12 +65,50 @@ function watch(round: number, hands: Hands): { unseen: number; sun: number; won:
   return { unseen, sun, won: r.scene === 'won' }
 }
 
+/** Which way the eye looks, tick for tick, in degrees from where his nose points: how often it swings to and fro by 35 or more, and how far round it gets. */
+function swings(round: number, hands: Hands, ticks: number): { swings: number; most: number; caught: boolean } {
+  const w = buildNow(mapOf(round)), s = create(w, { ride: 'card', seed: 1 }), r = (s.game = game.begin(s, w, round)) as Rules
+  let [end, way, many, most, caught] = [0, 0, 0, 0, false]
+  for (let t = 0; t < ticks && r.scene !== 'won' && r.scene !== 'dusk'; t++) {
+    tick(r, s, w, hands(r, s, w))
+    const { at, aim } = eyeOf(w, s, W / H, false, (own) => game.eye!(r, s, w, own, W / H))
+    const off = Math.atan2(-(aim[2] - at[2]), aim[0] - at[0]) - s.ride.yaw, now = (Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI
+    caught ||= r.scene === 'flat'
+    if (r.scene !== 'drive' && r.scene !== 'flat') [end, way] = [now, 0]
+    else if (!way || (now - end) * way > 0) [end, way] = [now, Math.sign(now - end) || 1]
+    else if (Math.abs(now - end) > 35) [end, way, many] = [now, -way, many + 1]
+    most = Math.max(most, Math.abs(now))
+  }
+  return { swings: many, most, caught }
+}
+
 describe('CAR GAME (1)', () => {
   it.each([[0, 7.6], [0, -7.6], [2, 7.6]])('round %i: he is in the picture, also when he drives past the green things by %f m', (round, by) => {
     const { unseen, sun, won } = watch(round, misses(by))
     expect(won).toBe(true)
     expect(unseen).toBe(0)
     expect(sun).toBeGreaterThan(5)
+  })
+
+  it.each([[30, 20], [90, 45]])('the SUN after him, whoever drives with W down for %i ticks and up for %i sees the road and no swinging', (down, up) => {
+    const seen = swings(2, (r, s, w) => ({ ...game.bot(r, s, w), drive: s.tick % (down + up) < down ? 1 : 0 }), 60 * 60)
+    // It is the turns between the lanes that are left. It was 41 and 17.
+    expect(seen.swings).toBeLessThan(5)
+  })
+
+  it('whoever stops is seen from the side when the SUN gets him, once there and once back', () => {
+    const { most, caught, ...seen } = swings(2, (r, s, w) => (s.tick > 475 && s.tick < 820 ? {} : game.bot(r, s, w)), 960)
+    expect(caught).toBe(true)
+    expect(most).toBeGreaterThan(90)
+    expect(seen.swings).toBeLessThan(3)
+  })
+
+  it.each([[[]], [['reverseOnly']]])('a WALL he pushes against gives way (%s)', (bugs) => {
+    const w = buildNow(mapOf(0)), { r, s } = put(w, 0, 0, 30, -9, 0)
+    s.bugs = bugs
+    s.ride.yaw = bugs.length ? -Math.PI / 2 : Math.PI / 2
+    for (let t = 0; t < 300; t++) tick(r, s, w, { drive: 1 })
+    expect(s.moments.some((m) => m.kind === 'spring')).toBe(true)
   })
 
   it('the houses go down one after the other, each a little before he comes by', () => {

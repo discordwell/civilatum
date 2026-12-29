@@ -186,7 +186,7 @@ function beside(s: State, k: number, from: Eye): Eye {
   const c = s.ride as Car, h = heart(c), sun = (s.cast[SUN] as SunNow).at
   const [x, , z] = sub(from.at, h), a = 1.75 * k
   const at: V3 = [h[0] + x * Math.cos(a) + z * Math.sin(a), from.at[1] - 1.6 * k, h[2] + z * Math.cos(a) - x * Math.sin(a)]
-  return { ...from, at, aim: mix3(from.aim, mix3(h, sun, 0.16), k) }
+  return { ...from, at, aim: mix3(from.aim, mix3(h, sun, 0.1), k) }
 }
 
 // ---- whatever it looks at
