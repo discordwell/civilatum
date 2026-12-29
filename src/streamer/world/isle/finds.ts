@@ -35,7 +35,7 @@ export interface FindHow {
 
 export function find(site: Site, hat: string, x: number, z: number, how: FindHow = {}): void {
   const at: V3 = how.at ?? [x, how.abs ? how.y ?? 0 : (site.land(x, z) || 0) + (how.y ?? 0), z]
-  const spot: HatSpot = { hat, at, on: how.on }
+  const spot: HatSpot = { hat, at, on: how.on, given: !!how.given }
   site.hat(spot)
   const me: Actor<FindMe> = {
     id: `hat-${hat}`, at: how.on ? [0, 0, 0] : at, wakes: how.on ? 1e4 : 130, seen: how.on ? 1e4 : 200,
@@ -44,7 +44,7 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
       if (m.took) return
       const gift = how.given?.(s)
       if (gift && !s.fall) take(s, hat, (m.at = gift))
-      if (!how.given) m.at = hatAt(w, s, spot) ?? m.at
+      m.at = hatAt(w, s, spot) ?? m.at
       if (s.found.includes(hat)) {
         // It may have been his for days: then nobody saw him take it now.
         const now = lastSaid(s, 'hat', hat)

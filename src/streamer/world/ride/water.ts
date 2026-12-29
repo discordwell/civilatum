@@ -96,10 +96,14 @@ export function climbOut(w: World, s: State, r: Wheel, key: Required<Input>, blo
     return
   }
   const [x, z] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
-  let top = -Infinity
-  for (const d of [1.2, 2, 3, 4.5]) top = Math.max(top, w.solid.under(r.at[0] + x * d, r.at[1] + 60, r.at[2] + z * d)?.y ?? -Infinity)
+  const high = (d: number): number => w.solid.under(r.at[0] + x * d, r.at[1] + 60, r.at[2] + z * d)?.y ?? -Infinity
+  let top = Math.max(...[1.2, 2, 3, 4.5].map(high))
   if (top < r.at[1] + WHEEL.climb) return void (c.pushed = 0)
+  // A bank too steep to roll up belongs to it: half way up he would only slide back into the water.
+  let far = 4.5
+  for (let y = high(far + 1.5); far < 15 && y > top + 0.8; y = high(far + 1.5)) [top, far] = [y, far + 1.5]
   c.over = top + 0.3
+  c.fast = Math.max(5, (far + 1) / (2 * Math.sqrt((2 * (SEA.over - 0.3)) / G)))
   r.vy = Math.sqrt(2 * G * (top + SEA.over - r.at[1]))
   r.air = 14
   r.ring = undefined

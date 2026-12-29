@@ -8,8 +8,9 @@ import { DT, clamp } from './tuning'
 
 const NEAR = 1.8
 
-/** Where a hat lies now: some sit on somebody who walks about. Null while he is asleep or has no body. */
+/** Where a hat lies now: some sit on somebody who walks about. Null while he is asleep or has no body, and for a prize, which lies nowhere. */
 export function hatAt(w: World, s: State, h: HatSpot): V3 | null {
+  if (h.given) return null
   if (!h.on) return h.at
   const me = s.cast[h.on]
   const body = me === undefined ? null : w.actors.find((a) => a.id === h.on)?.body?.(me)[0]

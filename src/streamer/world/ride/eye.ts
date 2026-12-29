@@ -208,9 +208,12 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   const near = Math.min(c.back, c.free)
   let at = want(near, c.up + (1 - near / c.back) * 1.6)
   // Where he is under a roof it stays under it, and only the floor counts: there is a floor below, and something above.
-  const lid = w.solid.under(at[0], c.at[1] + 0.2, at[2]) && w.solid.ray([at[0], c.at[1], at[2]], [at[0], at[1] + VIEW.room + 0.2, at[2]])
-  if (lid) at = [at[0], Math.max(c.at[1], lid.at[1] - VIEW.room - 0.2), at[2]]
-  const ground = w.solid.under(at[0], lid ? at[1] + 0.4 : c.at[1] + c.up + 3, at[2])
+  // Over a low wall the line begins inside it, and what it meets is no roof but the wall's own top.
+  const high = Math.max(at[1] + VIEW.room + 0.2, c.at[1] + c.up + 3)
+  const over = w.solid.under(at[0], c.at[1] + 0.2, at[2]) && w.solid.ray([at[0], c.at[1], at[2]], [at[0], high, at[2]])
+  const lid = over && (w.solid.under(at[0], over.at[1] + 0.02, at[2])?.y ?? -Infinity) < over.at[1] - 0.02 ? over : null
+  if (lid) at = [at[0], Math.max(c.at[1], Math.min(at[1], lid.at[1] - VIEW.room - 0.2)), at[2]]
+  const ground = w.solid.under(at[0], lid ? at[1] + 0.4 : high, at[2])
   // A hill behind him may be higher than that; only below the land itself there is no hill.
   const hill = heightAt(w.land, at[0], at[2])
   const above = !(c.at[1] < heightAt(w.land, c.at[0], c.at[2]) - 2) && hill === hill ? hill : -Infinity
