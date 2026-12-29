@@ -54,6 +54,6 @@ export function draw(r: Rules, sink: Sink, s: State): void {
 export function eye(r: Rules, s: State, own: Eye, shape: number): Eye | null {
   const f = r.asks
   if (!f) return null
-  const before = framed({ at: atIn(f, [-3.2, 0.4, 13.5]), aim: atIn(f, [-1.4, -1.5, 0]), up: [0, 1, 0], wide: 0.8 }, shape)
+  const before = framed({ at: atIn(f, [-3.2, 0.5, 14.5]), aim: atIn(f, [-1.4, -1.8, 0]), up: [0, 1, 0], wide: 0.8 }, shape)
   return over(own, before, ((s.tick - r.won) / 60 - T.stands) / 1.1)
 }
