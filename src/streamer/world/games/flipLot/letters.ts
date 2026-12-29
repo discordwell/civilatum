@@ -1,9 +1,9 @@
-import { dice, Sink, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { dice, FLOATS, Sink, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, wrap } from '../../../roll/math'
 import { F, LETTERS, RAMP } from '../../places/flips/plan'
 import { say } from '../../ride/moments'
 import { letter } from '../../signs'
-import type { Car, LooseKind, State, V3 } from '../../types'
+import { STUFF, type Car, type LooseKind, type State, type V3 } from '../../types'
 
 // The title. Seven letters hop across the evening sky, one after the other. At the first key they squash flat and shoot up
 // out of the picture. A quarter of a minute later they come down in the lot, and lie about there for the rest of the evening.
@@ -113,7 +113,11 @@ export function drawLetters(list: Letter[], sink: Sink): void {
     if (l.mode === 'off') return
     const kind = kindOf(i)
     const part = (parts[i] ??= new Sink())
-    if (!part.n) kind.draw(part)
+    if (!part.n) {
+      kind.draw(part)
+      // The sun stands behind them: their faces shine by themselves.
+      for (let k = 0; k < part.n; k += FLOATS) if (part.data[k + 3]! > 0.7) part.data[k + 9] = STUFF.flat
+    }
     const k = Math.max(0.16, 1 - 0.62 * l.squash), wide = Math.min(1.7, 1 / Math.sqrt(k))
     const up = kind.half[1]
     const f: Frame = turned([l.at[0], l.at[1] + up * k, l.at[2]], l.yaw, 0, l.over)

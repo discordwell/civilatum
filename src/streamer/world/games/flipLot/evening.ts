@@ -1,19 +1,20 @@
-import { dice } from '../../../deadwatch/ending/mesh'
+import { dice, unit } from '../../../deadwatch/ending/mesh'
 import type { Car, Input, State, V3, World } from '../../types'
 import { TAU, wrap } from '../../../roll/math'
 import { givesAt, canvas, type CanvasState } from '../../places/flips/canvas'
 import { turnRide } from '../../places/flips/back'
 import { DOWN, edge, F, LOT, PINS, RAMP } from '../../places/flips/plan'
 import { BIGPIN, standPins } from '../../places/flips/toys'
+import { diceOf } from '../../ride/dice'
 import { frameOf, heart, speedOf } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import { throwOut } from '../../ride/thrown'
 import { downSide, pressed, touchDown, type Press } from './boing'
 import * as go from './go'
 import type { Did, Go } from './go'
-import { juryOf, type Jury } from './jury'
+import { clear, juryOf, type Jury } from './jury'
 import { letters, shoot, stepLetters, type Letter } from './letters'
-import { arms, backIn, flying, getOut, heading, waits } from './out'
+import { arms, backIn, flying, getOut, heading, pushes, waits } from './out'
 import { BACK } from './sun'
 import { granted, WISHES, type Wish } from './wish'
 
@@ -70,11 +71,14 @@ export interface Evening {
   halves: number
   /** Metres on his belly, and where he was a tick ago. */
   slid: number
-  was: { him: V3 | null; v: V3; jump: boolean; ground: number; tick: number }
+  was: { him: V3 | null; v: V3; jump: boolean; key: boolean; ground: number; tick: number }
   bucket: number | null
   letters: Letter[]
   /** The eye has gone over to the jury: 0 to 1. */
   near: number
+  /** The eye has gone after him alone: 0 to 1, and which way it looks. */
+  out: number
+  look: number
   /** The car hops round: ticks left, and how far in each. */
   turn: { left: number; by: number } | null
   /** Where the car stood when everybody began to bounce. */
@@ -90,12 +94,14 @@ export const targetOf = (level: number, round: number): number => {
 export function begin(s: State, w: World, level: number, kept: unknown): Evening {
   const { at, yaw } = w.spots['flips.deck']
   Object.assign(s.ride, { at: [143.4, at[1], at[2]], yaw })
+  // Everybody is there already while the title hops.
+  for (const a of w.actors) s.cast[a.id] ??= a.begin(diceOf(s.seed, a.id))
   // From the sixth time on he wants something he has wanted before.
   const wish = level < 5 ? WISHES[level]! : WISHES[(s.seed + level) % 5]!
   const best = kept && typeof kept === 'object' && 'points' in kept ? (kept as Evening['best']) : null
   return {
     level, round: 0, phase: 'title', t: 0, age: 0, left: EVENING.long * 60, total: 0, target: targetOf(level, 0), wish, seen: false, go: null, last: null, best, show: null,
-    dial: level === 3 ? 20 : 12, press: null, pins: [], downed: 0, fell: 0, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, ground: 0, tick: s.tick }, bucket: level === 0 ? null : 0, letters: letters(), near: 0, turn: null, floor: F,
+    dial: level === 3 ? 20 : 12, press: null, pins: [], downed: 0, fell: 0, flips: 0, halves: 0, slid: 0, was: { him: null, v: [0, 0, 0], jump: false, key: false, ground: 0, tick: s.tick }, bucket: level === 0 ? null : 0, letters: letters(), near: 0, out: 0, look: 0, turn: null, floor: F,
   }
 }
 
@@ -169,7 +175,15 @@ export function step(r: Evening, s: State, w: World, key: Input): void {
   lead(r, s)
   const looks = r.phase === 'verdict' || r.phase === 'back' ? r.t > 10 && !(r.phase === 'back' && r.t > BACK - 20) : r.phase === 'won' || (!!r.show && !!s.fall && s.tick - r.show.tick > 8)
   r.near += Math.max(-1 / 26, Math.min(1 / 30, Number(looks) - r.near))
-  r.was = { him: s.fall ? s.fall.him.at : null, v: speedOf(c), jump: !!key.jump, ground: r.was.ground, tick: s.tick }
+  const alone = flying(s)
+  if (alone) {
+    const [x, , z] = heading(alone), to = Math.atan2(-z, x)
+    // Once he has touched the ground it stays as it is: a bounce off the rim turns him round and not us.
+    if (!r.out) r.look = to
+    else if (alone.him.at[1] > F + 2.6 && Math.abs(wrap(to - r.look)) < 1.6) r.look = wrap(r.look + wrap(to - r.look) * 0.06)
+  }
+  r.out += Math.max(-1 / 24, Math.min(1 / 26, Number(!!alone || (!!s.fall && s.tick < s.fall.up)) - r.out))
+  r.was = { him: s.fall ? s.fall.him.at : null, v: speedOf(c), jump: !!key.jump, key: pushes(key), ground: r.was.ground, tick: s.tick }
 }
 
 /** With W the canvas sends one on, fast enough for the pins. */
@@ -191,12 +205,15 @@ function round(r: Evening, s: State, c: Car): void {
     return
   }
   if (!s.moments.some((m) => m.tick === s.tick && m.kind === 'fetched')) return
+  const e = edge(c.at[0], c.at[2])
+  if (e < -30) return
   const [dx, dz] = [LOT.x - 6 - c.at[0], LOT.z - 6 - c.at[2]]
-  const by = wrap(Math.atan2(-dz, dx) - c.yaw)
-  c.v *= 0.4
-  if (Math.abs(by) < 1.1 || edge(c.at[0], c.at[2]) < -34) return
-  Object.assign(c, { v: 0, side: 0, vy: 4.6, air: 1 })
-  r.turn = { left: 30, by: by / 30 }
+  const to = Math.atan2(-dz, dx), by = wrap(to - c.yaw)
+  if (Math.abs(by) < 0.9 && e < -10) return
+  // The nearer the rim, the further in it hops.
+  const fast = 5 + Math.max(0, e + 14) * 0.75
+  Object.assign(c, { v: fast * Math.cos(by), side: -fast * Math.sin(by), vy: 5.6, air: 1 })
+  r.turn = { left: 34, by: by / 34 }
 }
 
 /** The white arrows on the big ramp mean it: whoever comes up it leaves it fast enough for the canvas, W or no W. */
@@ -249,10 +266,12 @@ function watch(r: Evening, s: State, w: World, key: Input): void {
     if (fall) {
       arms(w, s, fall, key)
       if (g) alone(r, s, g, fall)
+      backOver(s, fall)
       if (g && backIn(s, fall, c)) go.did(g, 'car', s.tick)
     } else if (s.tick < s.fall.up || s.fall.still === s.tick) {
       s.act = null
-      waits(s, s.fall, key)
+      // The first time one has to see them.
+      waits(s, s.fall, key, r.was.key, !r.total && !r.round)
     }
   }
   const rolls = !s.fall && !s.held && !s.rail && c.air < 4
@@ -276,7 +295,7 @@ function crash(r: Evening, s: State, w: World, c: Car, did: (what: Did) => void)
   const fast = Math.hypot(...r.was.v)
   if (fast < 9 || s.held) return
   const h = heart(c)
-  const hit = s.loose.some((l) => w.loose[l.i].kind === BIGPIN && l.quiet === 0 && Math.hypot(l.at[0] - h[0], l.at[2] - h[2]) < 5.5 && Math.abs(l.at[1] - h[1]) < 5)
+  const hit = s.loose.some((l) => w.loose[l.i].kind === BIGPIN && !r.pins.includes(l.i) && l.quiet === 0 && Math.hypot(l.at[0] - h[0], l.at[2] - h[2]) < 5.5 && Math.abs(l.at[1] - h[1]) < 5)
   if (!hit) return
   throwOut(s, c, r.was.v, { at: c.at, n: [-1, 0, 0], hard: 9, floor: 'road' })
   did('without')
@@ -310,6 +329,15 @@ function alone(r: Evening, s: State, g: Go, f: NonNullable<State['fall']>): void
   if (g.far > 8 && !g.n.without) go.did(g, 'without', s.tick)
   if (Math.abs(v[1]) < 1.2 && Math.abs(at[1] - was[1]) < 0.06 && !s.held) r.slid += d
   if (r.slid > 5 && !g.n.brakes) go.did(g, 'brakes', s.tick)
+}
+
+/** Nobody lands outside: over the rim it blows from the sea. */
+function backOver(s: State, f: NonNullable<State['fall']>): void {
+  const { him } = f, [x, y, z] = him.at
+  if (edge(x, z) < 1.5 || y < F + 1.5) return
+  const [ox, oz] = outward(x, z)
+  const out = him.v[0] * ox + him.v[2] * oz, back = Math.min(0, -3 - out) * 0.12
+  him.v = [him.v[0] + ox * back, him.v[1], him.v[2] + oz * back]
 }
 
 /** It is over: he sits, or it has rolled for a second. The jury has a look at it. */
@@ -357,7 +385,11 @@ function lead(r: Evening, s: State): void {
   if (show) {
     const t = s.tick - show.tick - SHOW.first
     // He sits; they come to him. He drives; they stay where they are.
-    if (s.fall) nose(me, at, 8.6)
+    if (s.fall) {
+      nose(me, at, 9.4)
+      // The car comes through under them.
+      if (s.tick >= s.fall.up) me.to = [me.to[0], F + 5.5, me.to[2]]
+    }
     ducks.forEach((d, i) => {
       const mine = t - i * SHOW.next
       const writes = i === 2 && show.got
@@ -380,12 +412,20 @@ function lead(r: Evening, s: State): void {
   me.to = [at[0] + way[0] * ahead + right[0] * aside, up ? at[1] - 1.2 + Math.max(-3, Math.min(3, v[1] * 0.25)) : F + 3.2, at[2] + way[2] * ahead + right[2] * aside]
 }
 
-/** They come to within `far` metres of a point, from where there is room, low down. */
+/** They come to within `far` metres of a point, low down. Beside the rim they come along it, so that there is room to look at them. */
 function nose(me: Jury, at: V3, far: number): void {
-  const mid: V3 = [194, 0, -150]
-  const l = Math.hypot(mid[0] - at[0], mid[2] - at[2]) || 1
-  const way = [(mid[0] - at[0]) / l, (mid[2] - at[2]) / l]
-  me.to = [at[0] + way[0] * far, F + 1.7, at[2] + way[1] * far]
+  let way = unit([LOT.x - at[0], 0, LOT.z - at[2]])
+  if (edge(at[0], at[2]) > -11) {
+    const [ox, oz] = outward(at[0], at[2])
+    way = unit([-oz * 0.9 - ox * 0.5, 0, ox * 0.9 - oz * 0.5])
+  }
+  const [x, z] = clear(at[0] + way[0] * far, at[2] + way[2] * far)
+  me.to = [x, F + 1.7, z]
+}
+/** The way out of the lot from a point. */
+function outward(x: number, z: number): readonly [number, number] {
+  const e = 0.5, [a, b] = [edge(x + e, z) - edge(x - e, z), edge(x, z + e) - edge(x, z - e)], l = Math.hypot(a, b) || 1
+  return [a / l, b / l]
 }
 
 /** Ticks: the three marks of the evening, how long nobody says anything, and when he turns his round. */

@@ -18,17 +18,29 @@ export function juryEye(w: World, s: State): Eye | null {
   if (!me) return null
   const c = s.ride as Car
   const him = s.fall ? s.fall.him.at : heart(c)
-  const flat = unit([me.at[0] - him[0], 0, me.at[2] - him[2]])
+  // Until they are there one looks where they will be.
+  const flat = unit([me.to[0] - him[0], 0, me.to[2] - him[2]])
   const right: V3 = [-flat[2], 0, flat[0]]
   const back = s.fall ? 5.6 : 8.4
-  let at = add(add([him[0], Math.max(F + 0.6, him[1]) + (s.fall ? 1.9 : 2.4), him[2]], flat, -back), right, s.fall ? 2.9 : 3.6)
+  let at = add(add([him[0], Math.max(F + 0.6, him[1]) + (s.fall ? 1.6 : 2.6), him[2]], flat, -back), right, s.fall ? 2.7 : 3.6)
   // With the rim at his back there is less room: from higher up then.
   const wall = w.solid.ray(add(him, [0, 1, 0]), at)
   if (wall) at = add(add(him, sub(wall.at, him), 0.7), [0, 2, 0])
   const g = w.solid.under(at[0], at[1] + 3, at[2])
   if (g && at[1] < g.y + 0.9) at = [at[0], g.y + 0.9, at[2]]
-  const aim = add(add([me.at[0], me.at[1] + 1.7, me.at[2]], right, 0.9), flat, -1)
+  const aim = add(add([me.to[0], F + 1.6, me.to[2]], right, 0.5), flat, -1)
   return { at, aim, up: [0, 1, 0], wide: 0.95 }
+}
+
+/** After him alone: close behind, a little to his right, so that one sees his cheek, where he goes, and the three who look at him. */
+function flyEye(r: Evening, w: World, s: State): Eye {
+  const { at: him, v } = s.fall!.him
+  const ahead: V3 = [Math.cos(r.look), 0, -Math.sin(r.look)], right: V3 = [-ahead[2], 0, ahead[0]]
+  const high = clamp((him[1] - F - 3) / 10)
+  let at = add(add(add(him, ahead, -(5.4 + high * 1.2)), right, 2.7), [0, 1, 0], 1.3 + high * 1.1 - clamp(v[1] / 20, -0.6, 0.6))
+  const g = w.solid.under(at[0], at[1] + 2.5, at[2])
+  if (g && at[1] < g.y + 0.8) at = [at[0], g.y + 0.8, at[2]]
+  return { at, aim: add(add(add(him, ahead, 6), right, 1.9), [0, 1, 0], -0.2 - high * 2), up: [0, 1, 0], wide: 0.95 }
 }
 
 /** Behind the car on its deck, and all of the sky. */
@@ -49,6 +61,7 @@ export function eye(r: Evening, s: State, w: World, own: Eye): Eye {
     const u = ease(clamp((c.at[0] - DECK.x1) / 4)) * ease(clamp((DOWN.x1 + 6 - c.at[0]) / 6))
     out = { ...out, at: add(out.at, [2.6 * u, 2.2 * u, 0]) }
   }
+  if (r.out > 0 && s.fall) out = between(out, flyEye(r, w, s), ease(r.out))
   if (r.near > 0) {
     const j = juryEye(w, s)
     if (j) out = between(out, j, ease(clamp(r.near)))
