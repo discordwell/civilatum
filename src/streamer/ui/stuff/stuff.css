@@ -214,7 +214,7 @@
 }
 @keyframes sm-tag {
   0% {
-    transform: translateX(-50%) rotate(-3deg) translateY(130%);
+    transform: translateX(-50%) rotate(-24deg) scale(0);
   }
 }
 @keyframes sm-sold {
@@ -229,7 +229,8 @@
     transform: translateX(-50%) rotate(-3deg);
   }
   100% {
-    transform: translateX(-50%) rotate(28deg) translateY(220%);
+    transform: translateX(-50%) rotate(34deg) translateY(70%);
+    opacity: 0;
   }
 }
 @keyframes sm-tag-no {
