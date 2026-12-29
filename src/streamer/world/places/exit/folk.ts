@@ -53,7 +53,7 @@ interface HendersonsMe { side: 1 | -1; met: boolean; waved: number; line: Line |
 const SPOTS: Record<'1' | '-1', Frame> = { '1': beside(125.6, 6.3, -0.15), '-1': beside(124.2, -7.4, 0.2) }
 const seats = (f: Frame): [Frame, Frame] => [at(f, [0, 0, -1.25], 0.16), at(f, [0, 0, 1.25], -0.16)]
 const hendersons: Actor<HendersonsMe> = {
-  id: 'hendersons', at: beside(125, 2).o, wakes: 190, seen: 190,
+  id: 'hendersons', at: beside(125, 2).o, wakes: 1e4, seen: 190,
   begin: () => ({ side: 1, met: false, waved: -1e6, line: null, second: null }),
   step(me, s) {
     const { at: [x, , z], yaw } = s.ride

@@ -3,7 +3,7 @@ import type { Eye, Site, State, World } from '../../types'
 import type { FamilyMe } from './family'
 import { HIGH } from './ground'
 import type { Track } from './loop'
-import { frameOf, inCar } from './tower'
+import { frameOf, inCar, leant, TOP } from './tower'
 
 // The two moments with the family that one has to see from outside: they stand behind him and honk, and he has found the glasses. As soon as he
 // presses a key the eye is behind him again.
@@ -51,12 +51,21 @@ export function glories(me: FamilyMe, t: Track, w: World): number {
     return !w.solid.touch(eye, 1).length && FACES.every((p) => !w.solid.ray(atIn(f, p), eye))
   }))
 }
-/** The way he turns to be seen in it: to the eye, and a little past it, so that one sees the cheese is a cheese. */
-export function poses(me: FamilyMe, him: V3): number | null {
+/** The way he turns to be seen in it: the glasses on their suitcase look to his right (hats/), so that is the side he shows. */
+function poses(me: FamilyMe, him: V3): number | null {
   const from = GLORIES[me.view]
   if (!from) return null
   const [x, , z] = atIn(frameOf(me), from)
   return Math.atan2(him[2] - z, x - him[0]) + 1.25
+}
+/** The moment is his: as long as they cheer, and he does not want to go anywhere, he stands in the middle of the top, and shows whoever looks what he has on. */
+export function glory(me: FamilyMe, s: State): void {
+  const { drive, lean, jump } = s.input
+  if (!me.glad || s.tick - me.glad >= GLORY || !me.on || s.ride.air || drive || lean || jump) return
+  const [mx, , mz] = leant(frameOf(me), me, TOP.x, TOP.top, TOP.z).o, [rx, ry, rz] = s.ride.at
+  if (Math.hypot(mx - rx, mz - rz) < 1.6) s.ride.at = [rx + (mx - rx) * 0.06, ry, rz + (mz - rz) * 0.06]
+  const to = poses(me, s.ride.at)
+  if (to !== null) s.ride.yaw += Math.atan2(Math.sin(to - s.ride.yaw), Math.cos(to - s.ride.yaw)) * 0.09
 }
 function seen(s: State, shape: number): Eye | null {
   const me = s.cast.family as FamilyMe | undefined

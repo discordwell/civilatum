@@ -62,10 +62,8 @@ function placed(shot: Shot, s: State, l: Line, o: V3, deep: number, wide: number
   const him = shot.see(add(s.fall ? s.fall.him.at : s.ride.at, [0, s.fall ? 0.5 : 2, 0]))
   // Room round him: from his hat to the ground.
   if (him) taken.push({ x: him.x, y: him.y, w: (1.5 * px) / him.far, h: (2.4 * px) / him.far })
-  for (const b of WRITTEN) {
-    const lies = board(b, shot)
-    if (lies) taken.push(lies)
-  }
+  // And room beside what is written, for the tail of the sheet.
+  taken.push(...boards(shot, 9))
   // Whoever has just come takes what is left.
   const first = [...sheets].filter(([k]) => k !== l && (!was || k.tick < l.tick)).map(([, v]) => v)
   const to = free(at, was ? [p.x + was.by[0], p.y + was.by[1]] : [p.x, p.y], taken, first, shot)
@@ -75,7 +73,21 @@ function placed(shot: Shot, s: State, l: Line, o: V3, deep: number, wide: number
   const z = unit(sub(shot.at, shot.aim)), right = unit(cross(shot.up, z)), up = cross(z, right)
   return { o: add(add(add(shot.at, z, -deep), right, ((x - shot.w / 2) / px) * deep), up, ((shot.h / 2 - y) / px) * deep), x: right, y: up, z }
 }
-/** Where such a board is in the picture, if one can read it from here. */
+/** All that is written there and can be read from here, and so many pixels round it. */
+const boards = (shot: Shot, round: number): Lies[] => WRITTEN.flatMap((b) => board(b, shot) ?? []).map((b) => ({ ...b, w: b.w + round, h: b.h + round }))
+/** How much of the way from (x, y), so far to the right and so far down, is before the first of them, 0 to 1. */
+function until(x: number, y: number, right: number, down: number, shot: Shot): number {
+  const within = (d: number, half: number, by: number): [number, number] => {
+    const [p, q] = [(d - half) / (by || 1e-6), (d + half) / (by || 1e-6)]
+    return [Math.min(p, q), Math.max(p, q)]
+  }
+  return Math.min(1, ...boards(shot, 3).map((b) => {
+    const [x0, x1] = within(b.x - x, b.w, right), [y0, y1] = within(b.y - y, b.h, down)
+    const from = Math.max(x0, y0)
+    return from > 0 && from < Math.min(x1, y1) ? from : 1
+  }))
+}
+/** Where such a board is in the picture. */
 function board({ at, out, along, half: [wide, high] }: Written, shot: Shot): Lies | null {
   if (dot(out, sub(shot.at, at)) < 0) return null
   const all = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => shot.see(add(add(at, along, a! * wide), [0, 1, 0], b! * high)))
@@ -108,7 +120,10 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   // His mouth, on the paper's own plane. Where the paper lies over it there is no tail.
   const seen = sub(add(mouth, [0, 1, 0], k * 0.25), shot.at)
   const tip = sub(add(shot.at, seen, (far * near) / Math.max(0.1, -dot(seen, f.z))), o)
-  const [tx, ty] = [dot(tip, f.x), dot(tip, f.y)]
+  const { x: cx, y: cy } = shot.see(o)!, px = shot.h / (2 * Math.tan(shot.wide / 2) * far * near)
+  // It points at his mouth, but not across what is written there.
+  const [mx, my] = [dot(tip, f.x), dot(tip, f.y)], to = until(cx, cy, mx * px, -my * px, shot)
+  const [tx, ty] = [mx * to, my * to]
   const tail = Math.abs(tx) > a + r || Math.abs(ty) > b + r
   const sheet = (grow: number, c: RGB, deep: number) => {
     const [x, y, q] = [a, b, r + grow]

@@ -6,7 +6,7 @@ import { kid, mom } from '../../cast'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Shot, type Site, type State, type World } from '../../types'
-import { filmed, films, glories, GLORY, poses, type Film } from './film'
+import { filmed, films, glories, glory, GLORY, type Film } from './film'
 import { onLoop, roomy, trackOf, type Track } from './loop'
 import { lasts, says, speech, tell, type Line } from './speak'
 import { frameOf, inCar, leant, load, MATTRESS, PILES, tilted, TOP, type Pile } from './tower'
@@ -267,19 +267,11 @@ function rider(me: FamilyMe, s: State): void {
     me.away = 0
     // Up here one falls off an edge, not over on the spot: that it sways is enough.
     if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)
-    // The moment is his: as long as they cheer, and he does not want to go anywhere, he stands in the middle of the top.
-    const { drive, lean, jump } = s.input
-    if (me.glad && s.tick - me.glad < GLORY && !drive && !lean && !jump && !s.ride.air) {
-      const [mx, , mz] = leant(frameOf(me), me, TOP.x, TOP.top, TOP.z).o, [rx, ry, rz] = s.ride.at
-      if (Math.hypot(mx - rx, mz - rz) < 1.6) s.ride.at = [rx + (mx - rx) * 0.06, ry, rz + (mz - rz) * 0.06]
-      // And one sees who it is.
-      const to = poses(me, s.ride.at)
-      if (to !== null) s.ride.yaw += Math.atan2(Math.sin(to - s.ride.yaw), Math.cos(to - s.ride.yaw)) * 0.09
-    }
   } else {
     me.on = s.ride.air && me.on ? me.on : 0
     me.away++
   }
+  glory(me, s)
 }
 
 function bodies(me: FamilyMe): Body[] {
