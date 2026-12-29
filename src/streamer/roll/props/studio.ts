@@ -100,7 +100,8 @@ export function studio(canvas: HTMLCanvasElement) {
   mouse(rider, turned([0, 2, 0], 0), create())
   return {
     model,
-    draw(yaw: number, pitch: number, pixels: number, group: boolean, signs: { center: V3, node: HTMLElement }[]) {
+    draw(yaw: number, pitch: number, pixels: number, group: boolean, signs: { center: V3, node: HTMLElement }[],
+      fixed?: { aim: V3, height: number, floor: number }) {
       if (gl.isContextLost()) return
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return
@@ -112,7 +113,7 @@ export function studio(canvas: HTMLCanvasElement) {
       const view = turned(base.o, yaw, -pitch)
       const [left, right] = bounds(model, view.x)
       const [bottom, top] = bounds(model, view.y)
-      const ground = Math.min(0, bounds(model, base.y)[0])
+      const ground = fixed?.floor ?? Math.min(0, bounds(model, base.y)[0])
       const span = right - left, high = top - bottom
       const gap = Math.max(0.55, Math.min(span, high) * 0.21)
       const foot = left - gap - 1.1
@@ -121,9 +122,9 @@ export function studio(canvas: HTMLCanvasElement) {
       const hi = group || small ? top : Math.max(ground + 4, top)
       const x0 = group ? left : foot - 1.8
       const fit = (group ? 1.09 : 1.22) * Math.max(hi - lo, (right - x0) * h / w)
-      const size = pixels ? high * h / pixels : fit
+      const size = fixed?.height ?? (pixels ? high * h / pixels : fit)
       const crop = pixels && size * w / h < right - x0 + gap
-      view.o = atIn(view, [(right + (crop ? left : x0)) / 2, (hi + lo) / 2, 0])
+      view.o = fixed?.aim ?? atIn(view, [(right + (crop ? left : x0)) / 2, (hi + lo) / 2, 0])
       for (const { center, node } of signs) {
         const pos = sub(center, view.o), k = h / size
         const x = w / 2 + k * dot(pos, view.x), y = h / 2 - k * dot(pos, view.y) + canvas.offsetTop
