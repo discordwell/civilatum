@@ -58,6 +58,12 @@ const main = (s: GameState): Sees => {
 }
 export const sees = main
 
+/** The first line after he has spoken carries what he said, a crowd's too. */
+function answers(s: GameState, scene: Scene, who: Who, text: string): void {
+  types(s, scene, who, text, scene.told)
+  scene.told = null
+}
+
 /** Seconds a line needs before the next: longer for a longer one. */
 const reading = (text: string): number => clamp(T.gap.least + text.length * T.gap.letter, 0, T.gap.most)
 
@@ -84,6 +90,9 @@ export function next(s: GameState, scene: Scene): number {
     emit(s, { type: 'happening/look', kind: scene.kind, look: item.look })
     return 0
   }
+  if ('beat' in item) scene.part = 'here'
+  if ('beat' in item || 'ask' in item) return 0
+  if (scene.part === 'alert') scene.part = 'comes'
   if ('on' in item) {
     const text = worded(s, scene, item.says)
     scene.says = { who: item.on, text, at: scene.t }
@@ -95,10 +104,8 @@ export function next(s: GameState, scene: Scene): number {
     scene.mass = { lines: item.wall, left: item.n, every: sec / item.n, by: item.by ?? 'r', last: '' }
     return sec + T.breathSec
   }
-  if ('beat' in item || 'ask' in item) return 0
   const [who, text] = item
-  types(s, scene, who, text, scene.told)
-  scene.told = null
+  answers(s, scene, who, text)
   return pace(scene, reading(text))
 }
 
@@ -117,7 +124,7 @@ export function crowd(s: GameState, scene: Scene, dt: number): void {
   for (; scene.massOwed >= 1 && m.left > 0; scene.massOwed--, m.left--) {
     const other = m.lines.filter((x) => x !== m.last)
     m.last = pick(s.happening.dice, other.length > 0 ? other : m.lines)
-    types(s, scene, m.by, m.last)
+    answers(s, scene, m.by, m.last)
   }
   if (m.left <= 0) scene.mass = null
 }

@@ -241,6 +241,9 @@ function act(s: GameState, a: AgentsAction): void {
   }
 }
 
+/** The line as far as he typed it, without a word he had not finished. */
+const wholeWords = ({ text, at }: Terminal['prompt']): string => (/^\w/.test(text.slice(at)) ? text.slice(0, at).replace(/\S+$/, '') : text.slice(0, at)).trim()
+
 /**
  * Enter in a terminal. Idle, or at work on something he gave himself: the prompt starts a job. Busy: a steer, if a wrong
  * turn is showing and this is its steer; anything else is a slam.
@@ -253,6 +256,7 @@ function send(s: GameState, t: Terminal): void {
   if (t.job && (!t.job.own || p.kind === 'steer')) {
     print(t, said, 'you')
     heard(s, p.row ?? p.text)
+    emit(s, { type: 'agents/sent', said: wholeWords(p) })
     if (p.kind === 'steer' && showingTurn(t.job)) steer(s, t)
     else slam(s, t)
     return
@@ -275,6 +279,7 @@ function send(s: GameState, t: Terminal): void {
     return
   }
   heard(s, p.row ?? p.text)
+  emit(s, { type: 'agents/sent', said: wholeWords(p) })
   a.everSent = true
   a.today.prompts++
   a.today.chars += chars

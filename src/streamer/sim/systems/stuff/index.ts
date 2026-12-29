@@ -52,13 +52,14 @@ export const bills = (s: GameState): { id: StuffId; day: number; price: number }
   s.stuff.owned.map((x, i, all) => ({ ...x, price: costs(x.id, all.slice(0, i).filter((y) => y.id === x.id).length) }))
 
 /**
- * Next on trial: what he has never had on, in its order. The second of a day is one he let go and has the money for by now,
- * the longest gone first. When he has them all, another horse.
+ * Next on trial, of what he has the money for or half of it: what he has never had on, in its order. The second of a day is one
+ * he let go and can pay twice by now, the longest gone first. When he has them all, another horse.
  */
 function nextUp(s: GameState): StuffId | null {
   const { offered, today } = s.stuff
-  const left = STUFF_IDS.filter((id) => !owns(s, id))
-  if (left.length === 0) return s.stuff.owned.length < STUFF_IDS.length + STUFF.moreHorses && canAfford(s, priceOf(s, 'horse'), 'stuff') ? 'horse' : null
+  const lacks = STUFF_IDS.filter((id) => !owns(s, id))
+  const left = lacks.filter((id) => GOODS[id].price * STUFF.reach <= s.money.balance)
+  if (lacks.length === 0) return s.stuff.owned.length < STUFF_IDS.length + STUFF.moreHorses && canAfford(s, priceOf(s, 'horse'), 'stuff') ? 'horse' : null
   const fresh = left.find((id) => !offered[id])
   const back = left.filter((id) => offered[id] && GOODS[id].price <= s.money.balance / 2)
   const again = back.length > 0 ? back.reduce((a, b) => (offered[b]! < offered[a]! ? b : a)) : left.find((id) => offered[id])
@@ -134,7 +135,9 @@ export const stuffSystem: System = {
         st.shown = true
         shows.how(s)
       }
-      if (!handsFull(s) && !s.lights.on) st.trial.sec += dt
+      // What he cannot pay for is a joke, and over when it is over.
+      const busy = handsFull(s) && canAfford(s, priceOf(s, st.trial.id), 'stuff')
+      if (!s.lights.on && !s.happening.on) st.trial.sec += busy ? dt * STUFF.busyPace : dt
       if (st.trial.sec >= STUFF.trialSec) goes(s, st.trial.id)
     } else if (
       s.clock.day >= STUFF.firstDay &&

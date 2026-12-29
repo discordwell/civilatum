@@ -33,6 +33,10 @@ export function birdHears(s: GameState, ev: GameEvent): void {
     case 'inbox/adSaid':
       heardHim(s, Math.max(now, s.senses.say.airUntil))
       break
+    // What he types to a Claude all day is said to somebody too. Kept, it says that again only now and then.
+    case 'agents/sent':
+      if (s.stuff.trial?.id === 'parrot' || now - s.stuff.bird.spokeAt >= BIRD.toldGapSec) heardHim(s, now)
+      break
     case 'chat/askClosed':
     case 'guests/answered':
       if (ev.reply) heardHim(s, Math.max(now, s.senses.say.airUntil))

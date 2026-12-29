@@ -44,7 +44,7 @@ function hit(s: GameState, power: number): void {
   if (s.stuff.acts.fish?.kind !== 'hide' && power > 0.4) does(s, 'fish', 'slosh', power)
 }
 
-/** What he puts on the stream, and what the machine makes of it: the duller, the greater the entrance. */
+/** What he puts on the stream, and how deep the machine puts him in fog for it: the duller, the greater the entrance. */
 const ENTRANCE: Record<string, number> = { inbox: 1, facecam: 0.9, roblox: 0.7, gacha: 0.55, deadwatch: 0 }
 
 function crosses(s: GameState): void {
@@ -156,7 +156,7 @@ export const RULES: Record<StuffId, Rule> = {
   fog: {
     shows: { after: 2.6, how: (s) => blows(s, 1) },
     hears(s, ev) {
-      if (ev.type !== 'desk/cut' || !rested(s, 'fog', THINGS.fogGapSec)) return
+      if (ev.type !== 'desk/cut' || s.lights.on || !rested(s, 'fog', THINGS.fogGapSec)) return
       const on = shownOn(s.desk)
       const what = on.includes(s.desk.focus) ? s.desk.focus : on[0]
       if (!what) return

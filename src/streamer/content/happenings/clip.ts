@@ -1,5 +1,5 @@
 // Something he said yesterday is on everybody's phone: {clip} is it, in the page's words for it (ui/windows/chat/heard.ts).
-import { BEAT } from './script'
+import { BEAT, OPENS } from './script'
 import type { Show } from './script'
 
 export const clip: Show = {
@@ -12,14 +12,16 @@ export const clip: Show = {
     ready: 'again',
     choices: [{ id: 'again', say: '{CLIP}' }],
   },
+  repeats: 'line',
   script: [
     { look: 'clip' },
+    OPENS,
     ['c', '{clip}', 1],
     ['c', '{clip}'],
     { wall: ['{clip}', '{CLIP}', '{clip}.'], n: 8, by: 'c', sec: 2.2 },
     ['c', 'why is everyone saying that'],
     ['c', 'HE said it. yesterday. its everywhere'],
-    { ask: 'opens' },
+    BEAT,
     ['c', '4 million views'],
     ['c', 'my MOM sent it to me'],
     ['c', 'my bus driver did the voice'],

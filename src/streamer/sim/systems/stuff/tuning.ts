@@ -9,8 +9,14 @@ export const STUFF = {
   waitsSec: 40,
   /** So many come a day at most. */
   perDay: 3,
-  /** It stays this long for nothing, his hands free. In a wave or a playtest its time stands still. */
+  /**
+   * It stays this long for nothing. In a wave or a playtest its time goes so much slower, if he can pay for it, and it stands still while the day has something of
+   * its own.
+   */
   trialSec: 40,
+  busyPace: 0.4,
+  /** It comes when he has so much of its price: the rest he can earn while it sits there, or it is what he saves for. */
+  reach: 0.5,
   goesSec: 1.4,
   /** So many horses more, at most, for whoever has everything. */
   moreHorses: 6,
@@ -45,6 +51,8 @@ export const BIRD = {
   /** Between two times it speaks; the one after something went wrong comes at most this often. */
   gapSec: 9,
   trialGapSec: 5,
+  /** What he told a Claude it says again when it has said nothing for so long. */
+  toldGapSec: 45,
   oldGapSec: 40,
   /** Points of interest: chat laughs. */
   echoWorth: 0.4,

@@ -25,14 +25,14 @@ export const CARTOON = 'translate(24 -22) scale(.5647) translate(-30 30)'
 
 const LAYERS: readonly On[] = ['body', 'head', 'desk', 'over']
 
-type Props = { who: string; ids: readonly StuffId[]; id: (name: string) => string; units?: string; flip?: boolean }
+type Props = { who: string; ids: readonly StuffId[]; id: (name: string) => string; units?: string; flip?: boolean; room?: boolean }
 
-export const Wearing = memo(function Wearing({ who, ids, id, units, flip = false }: Props) {
-  const group = (on: On) =>
+export const Wearing = memo(function Wearing({ who, ids, id, units, flip = false, room = false }: Props) {
+  const group = (on: On | null) =>
     ids
-      .filter((x) => onOf(x, ids) === on)
+      .filter((x) => (on === null ? THINGS[x].Over : onOf(x, ids) === on))
       .map((x, i) => {
-        const { Drawing } = THINGS[x]
+        const { Drawing, Over } = THINGS[x]
         const [fx, fy] = seat(x, who, ids, flip)
         const k = SCALE[x] ?? 1
         const at = `translate(${fx} ${fy}) scale(${flip && x !== 'sign' ? -k : k} ${k})`
@@ -43,19 +43,25 @@ export const Wearing = memo(function Wearing({ who, ids, id, units, flip = false
             {/* The horse is moved by this one: it comes by, and has no seat. */}
             <g>
               <g data-thing={x}>
-                <Drawing {...names} />
+                {on === null ? Over && <Over {...names} room={room} /> : <Drawing {...names} />}
               </g>
             </g>
           </g>
         )
       })
-  return LAYERS.map((on) => (
-    // The performer's own parts of these names move them (paintFace).
-    <g key={on} data-part={on === 'desk' ? undefined : 'who'}>
-      <g data-part={on === 'desk' || on === 'over' ? undefined : on}>{units ? <g transform={units}>{group(on)}</g> : group(on)}</g>
-    </g>
-  ))
-}, (a, b) => a.who === b.who && a.units === b.units && a.flip === b.flip && a.ids.join() === b.ids.join())
+  const drawn = (on: On | null) => (units ? <g transform={units}>{group(on)}</g> : group(on))
+  return (
+    <>
+      {LAYERS.map((on) => (
+        // The performer's own parts of these names move them (paintFace).
+        <g key={on} data-part={on === 'desk' ? undefined : 'who'}>
+          <g data-part={on === 'desk' || on === 'over' ? undefined : on}>{drawn(on)}</g>
+        </g>
+      ))}
+      {drawn(null)}
+    </>
+  )
+}, (a, b) => a.who === b.who && a.units === b.units && a.flip === b.flip && a.room === b.room && a.ids.join() === b.ids.join())
 
 /** The parts of a drawing that are not of a thing worn on it. */
 export const ownParts = (root: Element): Element[] =>

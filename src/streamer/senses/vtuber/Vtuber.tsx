@@ -5,7 +5,7 @@
 // one animation-frame loop writes the attributes that changed.
 import { useId, useLayoutEffect, useRef } from 'react'
 import { CutEdge, readPose, type XqcFaceProps } from '../avatar/XqcFace'
-import { counterLean, goneAside, restingMotion, rigTarget, stepRig, type Rig, type RigMotion } from '../avatar/rig'
+import { goneAside, restingMotion, rigTarget, slide, stepRig, type Rig, type RigMotion } from '../avatar/rig'
 import type { FaceMood } from '../avatar/types'
 import { AT_REST, Wearing, dresser, ownParts } from '../stuff/Wearing'
 import type { StuffId } from '../stuff/types'
@@ -29,11 +29,13 @@ const NOTHING: readonly StuffId[] = []
 /** Cut out of the room: head and shoulders, with air for what flies off (desk/grid.ts FACE_WIDE is its shape). */
 const CUT = '30 -30 340 370'
 
+/** With things on him he needs so much room, from the bird on one shoulder to the lamp on the other (stuff.css has it too). */
+const LADEN = 368
 /** The part of the drawing a window shows: whole from its bottom edge up, closer in when small, as wide as it is. */
-function viewBox(w: number, h: number, preview: boolean): string {
+function viewBox(w: number, h: number, preview: boolean, laden: boolean): string {
   if (!(w > 0 && h > 0)) return '0 0 400 340'
   const small = !preview && w < 260
-  const s = Math.min(h / (small ? 334 : 376), w / (small ? 244 : 330))
+  const s = Math.min(h / (small ? 334 : 376), w / (laden ? LADEN : small ? 244 : 330))
   return `${200 - w / s / 2} ${340 - h / s} ${w / s} ${h / s}`
 }
 
@@ -72,7 +74,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
     const fit = (): void => {
       if (cut) return root.setAttribute('viewBox', CUT)
       const box = root.getBoundingClientRect()
-      root.setAttribute('viewBox', viewBox(box.width, box.height, previewAt !== undefined))
+      root.setAttribute('viewBox', viewBox(box.width, box.height, previewAt !== undefined, on !== ''))
     }
     fit()
     const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
@@ -92,7 +94,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
         moodAt = t
       }
       const read = readPose(p.pose)
-      let target = rigTarget(read, p.mood, p.voice ?? {}, t)
+      let target = rigTarget(read, p.mood, p.voice ?? {}, t, p.left)
       if (!read?.mouth) {
         // A VTuber talks with the whole mouth.
         if (p.voice?.talk) target = { ...target, open: Math.min(1, target.open * 1.6) }
@@ -102,7 +104,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
       else stepRig(motion, target, (now - last) / 1000)
       last = now
       const next = paint(motion.at, motion.vel, t, reduce?.matches ? 0 : 1)
-      const x = counterLean(motion.at.roll * 0.85 + motion.at.slump * 4, 220) + goneAside(motion.at, 420, p.left)
+      const x = slide(motion.at.roll * 0.85 + motion.at.slump * 4, 220, { cut, left: p.left ?? false, laden: on !== '' }) + goneAside(motion.at, 420, p.left)
       const w = on === '' ? AT_REST : (p.worn?.() ?? AT_REST)
       next.who = { ...next.who, transform: `translate(${(x + w.jolt).toFixed(1)} ${(-w.lift).toFixed(1)}) ${next.who?.transform ?? ''}` }
       apply(next)
@@ -125,7 +127,7 @@ export function Vtuber(given: XqcFaceProps & { who: VtuberId; previewAt?: number
   const drawing = (
     <>
       <Drawing id={id} url={url} />
-      {on !== '' && <Wearing who={who} ids={wears} id={id} flip={left} />}
+      {on !== '' && <Wearing who={who} ids={wears} id={id} flip={left} room={!cut} />}
     </>
   )
   return (

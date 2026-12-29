@@ -1,5 +1,5 @@
 // Sir Lagsalot's: knights. They shout, they are half a minute behind, and Mother has the last word, in tidy sentences.
-import { BEAT } from './script'
+import { BEAT, OPENS } from './script'
 import type { Item, Raid } from './script'
 
 const kneel: readonly Item[] = [
@@ -22,11 +22,12 @@ export const lagsalot: Raid = {
   word: 'MOTHER HAS THE ROUTER. GUARD MY MEN',
   likes: ['deadwatch', 'roblox'],
   script: [
+    OPENS,
     { wall: ['HAIL'], n: 9 },
     ['r', 'WE HAVE RIDDEN ALL NIGHT'],
     ['r', '1,284 SWORDS AT THY SERVICE'],
     ['r', '1,283. KEVIN HAS SCHOOL'],
-    { ask: 'opens' },
+    BEAT,
     ['c', 'why is everybody shouting'],
     ['r1', 'MOTHER NOT NOW'],
     ['r1', 'MOTHER I AM AT WAR'],

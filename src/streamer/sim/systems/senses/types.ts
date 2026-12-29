@@ -101,7 +101,7 @@ export type SensesAction =
   // The level meter, ten times a second and at once when talk starts or stops. `ms` is the meter's own clock at the
   // reading: the microphone's talk is timed by it. Left out (a bot, a script), the sim's ticks time it.
   | { type: 'stream/voice'; speaking: boolean; level: number; yell: boolean; ms?: number }
-  | { type: 'stream/heard'; words: string[]; final: boolean } // on-device speech: interim or final words
+  | { type: 'stream/heard'; words: string[]; final: boolean; typed?: boolean } // on-device speech: interim or final words; or a line he typed, as it is said
   // The camera's read, when it changes. `strength` 0..1 is how big a happy or frustrated face is; left out, the face is
   // named outright (a bot, a script) and counts as big.
   | { type: 'stream/face'; expr: Expr; strength?: number }
@@ -131,7 +131,7 @@ export type SensesEvent =
   // Recognized words, for chat to match names and keywords once. They may have been said up to `late` s before they
   // came (SENSES.heardLateSec): a rule timed from when they were said allows for it.
   // `raw` is them as written, for chat to throw one back; an event is in no save.
-  | { type: 'stream/words'; words: string[]; raw: string[]; final: boolean; late: number }
+  | { type: 'stream/words'; words: string[]; raw: string[]; final: boolean; typed?: boolean; late: number }
   | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"
   | { type: 'stream/configured'; mic: Mic; camera: boolean } // the senses were switched: the browser side follows
   | { type: 'stream/calibrating'; sense: Calibrated } // asked for: the browser side runs it on the device

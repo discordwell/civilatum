@@ -29,8 +29,8 @@ const T = GUESTS_TUNING
 /** The last clock second at which a guest writes. */
 const lastInvite = (): number => CLOCK.liveSec - T.inviteFits
 
-/** Too late for a visit today: whoever's meter fills now comes tomorrow. */
-export const noneToday = (s: GameState): boolean => s.clock.sec > lastInvite()
+/** Too late for a visit today, or the day has had something else: whoever's meter fills now comes tomorrow. */
+export const noneToday = (s: GameState): boolean => s.clock.sec > lastInvite() || hadToday(s)
 
 /** At this pace the meter is full while a guest can still write today: the day is theirs, and nothing else of its kind comes. */
 export function writesToday(s: GameState): boolean {
@@ -161,7 +161,7 @@ export const guestsSystem: System = {
   },
   onEvent(s, ev) {
     if (s.clock.phase !== 'live') return
-    if (ev.type === 'stream/words') heard(s, ev.words)
+    if (ev.type === 'stream/words') heard(s, ev.words, ev.final && ev.typed === true)
     // A Say line sent to them, which the box has said, or T while a game has the keys (senses: a call-out is the reply then).
     else if ((ev.type === 'stream/said' || ev.type === 'stream/calledOut') && ev.to !== undefined) {
       const open = s.guests.visit?.open
@@ -203,12 +203,14 @@ function fillMeter(s: GameState, points: number): void {
 const named = (lines: readonly string[], guest: GuestId): string[] =>
   lines.map((l) => l.replaceAll('{guest}', guest).replaceAll('{GUEST}', guest.toUpperCase()))
 
-/** Speech: the guest's name or a keyword of their line answers it. What was heard is spelled as speech matching does. */
-function heard(s: GameState, words: readonly string[]): void {
+/**
+ * Speech: the guest's name or a keyword of their line answers it, and so does a whole line that he typed. What was heard is spelled as speech matching does.
+ */
+function heard(s: GameState, words: readonly string[], line: boolean): void {
   const open = s.guests.visit?.open
   if (!open) return
   const keys = [open.guest, ...GUESTS[open.guest].hears, ...LINE_BY_ID[open.line]!.ask.keywords].map(soundKey)
-  if (words.some((w) => keys.includes(w))) answer(s, 'speech')
+  if ((line && words.length > 1) || words.some((w) => keys.includes(w))) answer(s, 'speech')
 }
 
 /** Which of a line's three replies the keys send (the Say box, and T in a game): the honest one. */

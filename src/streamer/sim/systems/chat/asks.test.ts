@@ -68,3 +68,18 @@ it('nothing runs out while a wave has both hands, and what waited comes one at a
   const at = [...came.values()]
   for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(2.9)
 })
+
+// Regression (two strangers, 2026-12-29): "my best game, it has a dog" left the question open, for none of its words was one that the asker waited for.
+it('a line he typed answers the question before his eyes, whatever is in it; words from a microphone only by what they say', () => {
+  const answers = (typed: boolean, after: number): boolean => {
+    const s = fixtureState('agents')
+    const ask = openAsk(s, { ...QUESTIONS.deadwatch[0]!, keys: 'zebra' })
+    ask.at = s.clock.sec - after
+    ask.until = s.clock.sec + 30
+    dispatch(s, { type: 'stream/heard', words: ['my', 'aunt', 'has', 'a', 'boat'], final: true, ...(typed && { typed }) })
+    return s.chat.ask !== ask
+  }
+  expect(answers(true, 5)).toBe(true)
+  expect(answers(true, 0.5), 'he was writing before it came').toBe(false)
+  expect(answers(false, 5)).toBe(false)
+})
