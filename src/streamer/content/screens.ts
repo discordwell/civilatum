@@ -225,6 +225,7 @@ export const MAIL_TEXT = {
 export const SAY_TEXT = {
   empty: 'Type to talk. CAPITALS to shout.',
   enter: '↵ say it',
+  goOn: 'finish it', // begun over a game, and his hands are back there: beside the T
   anyKey: 'any key', // day 1's names write themselves
 } as const
 
