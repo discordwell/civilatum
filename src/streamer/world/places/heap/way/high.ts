@@ -3,6 +3,7 @@ import type { Actor, Site, State, V3 } from '../../../types'
 import { ACTS, hard, rampHalf, refereeOf, shove } from './acts'
 import { locate, ROUTE, yawOf } from './route'
 import { onTrack } from '../ball'
+import { gateOf } from '../gate'
 
 // The ramp: a plank without an edge, two places where a piece of it is missing, and the whole island under him. A breeze comes and goes; the scraps of
 // paper that fly over the plank say from where, a moment before.
@@ -36,6 +37,11 @@ export function breezeOf(s: State): Breeze {
   const n = Math.max(0, Math.floor(age / T.every)), t = age - n * T.every
   const end = T.warns + T.blows
   return { side: WAYS[n % WAYS.length]!, t, scraps: ease(t / 0.2) * (1 - ease((t - end + 0.2) / 0.3)), blows: ease((t - T.warns) / 0.35) * (1 - ease((t - end) / 0.4)) }
+}
+/** He is out there. */
+export function aloft(s: State): boolean {
+  const me = refereeOf(s)
+  return me?.act === K && !gateOf(s)?.climb && s.ride.at[1] > 39 && Math.hypot(s.ride.at[0] + 31, s.ride.at[2] + 2) < 16
 }
 const breeze: Actor<object> = {
   id: 'heap.way.breeze', at: [-29, 43, -4], wakes: 50, seen: 90, begin: () => ({}),

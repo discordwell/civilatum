@@ -23,7 +23,7 @@ import { sheets } from './sheets'
 import { strata } from './strata'
 import { tape } from './tape'
 import { trestles } from './trestles'
-import { acts, lying } from './way'
+import { acts, aloft, lying } from './way'
 
 const deg = Math.PI / 180
 
@@ -46,6 +46,8 @@ export const heap: Place = {
   layer: (x, z, y) => (outAt(x, z) > 92 || y > TERRACE.y - 0.4 ? null : layerAt(y).id),
   roads: [wide, gully, tea],
   Over: lazy(() => import('./gateview')), covers,
+  // Out on the ramp there is only the wind.
+  hear: (s) => (aloft(s) ? { hush: true } : null),
   *build(site: Site) {
     site.spot('foot', 0, 98, 90 * deg)
     site.spot('heap', 0, 98, 90 * deg)

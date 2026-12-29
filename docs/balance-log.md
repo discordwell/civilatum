@@ -11,6 +11,24 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: the way up the mountain is a balancing act
+
+- **What** (`world/places/heap/way/`; how hard each act pushes stands in its file, `PUSH` and `FORCE` in `acts.ts` are for all): the road that led whoever held W to the top in 40 s is seven acts of about 30 m.
+  `FORCE` 1.2 in the beta, 1.5 in 1.0; +40% times what he carries (nine hats: 0.45); a third less from the third fall in an act on, for whoever has pressed A or D within 20 s. The middle of these two
+  roads pulls at 6% of what every other road does. The beta's flag stands at the end of the ramp and no longer at its foot. In 1.0 the ball of paper comes every 28 s and not every 40.
+- **Why**: the owner: "You'll have to set it up so the challenge is balancing." Holding W and nothing else reached the goal of the beta in 71 s without a fall.
+- **Expect**: a first ascent of a minute and a half with a handful of falls, each of them funny and three seconds long; chat has something to shout at.
+- **Measured** (`way.check.ts`, 12 seeds, foot to ring; falls are those off an edge and those on the road):
+
+  | | time | falls | saves |
+  |---|---|---|---|
+  | W alone | never, in 4 minutes | 31 | 0 |
+  | slow hands | 66 s (51 to 80) | 4.3 | 6.7 |
+  | average hands | 49 s (41 to 60) | 0.9 | 2.4 |
+  | slow hands that look away for a second or two | 164 s | 9 | |
+
+  From the edge to rolling again: 3.0 s, at most 3.2.
+
 ## 2026-12-29: Gamblor has a tell
 
 - **What** (`DUEL` in `sim/systems/gacha/duel.ts`, `TELL` in `gacha/engine.ts`): ← and → call the side of the next ball. Gamblor's face is right 6 times in 7, and he shows his teeth, which turns it round, before one ball in three. What a ball pays and how often is dealt as before (0.76 back; 79,920 called balls). To chat calling is worth

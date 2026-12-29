@@ -418,7 +418,7 @@ keep the car games as a prototype just like how the oregon trail-esque version i
 | Flip Lot | Land flips for points. |
 | Last Exit | Pack the family into the car, what does not fit goes on the roof, and drive the tower 1,500 m away from a storm that eats the world. Everybody talks. |
 | MOUSE GAME (1) | A mouse on a wheel of cheese, once round a grey test course to a green cube that is afraid of him. |
-| Big Cheese (beta) | Roll the cheese up the Heap, everything he ever deleted, to the flag half way. |
+| Big Cheese (beta) | Roll the cheese up the Heap, everything he ever deleted, to the flag half way: seven short acts, and in each something else wants to tip him over. |
 | Big Cheese 1.0 | The whole Heap, to the button on top. |
 
 Drive with W, A, S and D or the arrows. In the air, let go of up and press it again to flip, and left and right spin; a
@@ -437,6 +437,11 @@ lies there. Nobody has to do anything on it:
 - **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
   himself and stays for good. Three falls in a minute and he walks home.
+- **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate, three planks on barrels, tyres that a duck throws over his
+  shoulder, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, a small storm that is glad to see you and rains on the road, and a plank
+  without an edge. A push tips him; the other key swings him back, for most of a second even when he hangs level. W alone does not get up. Whoever goes over an edge falls into
+  something soft and is thrown back, within 3.5 s, to where that act begins. An act that has thrown you off three times pushes less, for whoever steers; hats and Grandma make it
+  push harder, and 1.0 pushes a quarter harder than the beta. The other ways up, the pad, the tape and the cannon, are as they were.
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
