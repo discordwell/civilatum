@@ -11,7 +11,7 @@ import type { Slot } from './types'
 export type Feel =
   | 'rest' | 'fair' | 'wince' | 'hold' | 'perk' | 'stare' | 'tongue' | 'start' | 'yawn' | 'knock' | 'bored' | 'sleep'
   // Somebody calls the balls (duel/): he waits for the call, looks where the next one goes, or lies; and what a call does to him.
-  | 'poker' | 'glance' | 'bluff' | 'dread' | 'dart' | 'ouch' | 'sore' | 'wipe' | 'laugh' | 'rage'
+  | 'poker' | 'glance' | 'bluff' | 'dread' | 'dart' | 'ouch' | 'sore' | 'wipe' | 'laugh' | 'gape' | 'rage'
 
 /** What a landing does to him, for how long, and which of two at once he shows: the higher one. */
 const MOVED: Partial<Record<Feel, { sec: number; rank: number }>> = {
@@ -26,6 +26,7 @@ const MOVED: Partial<Record<Feel, { sec: number; rank: number }>> = {
   sore: { sec: 0.75, rank: 5 },
   wipe: { sec: 0.95, rank: 5 },
   laugh: { sec: 0.95, rank: 5 },
+  gape: { sec: 0.7, rank: 5 },
   rage: { sec: 2, rank: 7 }, // till the shutter is down
 }
 const ON_LANDING: Record<Slot, Feel> = { common: 'wince', rare: 'fair', epic: 'perk', legendary: 'tongue', jackpot: 'tongue' }
@@ -91,6 +92,7 @@ const LOOKS: Record<Feel, Look> = {
   ouch: face({ squeeze: 1, lift: -0.04, tilt: -0.12, wide: 0.4, open: 0.24, smile: -1 }),
   sore: face({ pupil: 0.36, lidL: 0.46, lidR: 0.46, lift: -0.14, tilt: -0.1, wide: 0.3, open: 0, smile: -0.7 }),
   wipe: face({ pupil: 0.36, lidL: 0.1, lidR: 0.5, lift: 0.2, tilt: 0.12, wide: 0.3, open: 0.12, smile: -0.8, clench: 1 }),
+  gape: face({ eye: 1.34, pupil: 0.24, lidL: 0, lidR: 0, lift: 0.38, tilt: 0.08, wide: 0.2, open: 0.42, smile: 0, round: 1, teeth: 0, clench: 0 }),
   rage: face({ eye: 1.24, pupil: 0.3, lidL: 0, lidR: 0, lift: -0.24, tilt: -0.17, wide: 0.5, open: 0.4, smile: -1, puff: 1 }),
   laugh: face({ merry: 1, lift: 0.3, wide: 0.66, open: 0.74, smile: 1.1, clench: 0, lick: 1 }),
 }
@@ -146,8 +148,8 @@ export function landed(h: Host, slot: Slot, now: number): void {
  */
 export function answered(h: Host, o: { right: boolean; read: boolean; run: number }, now: number): void {
   if (now < h.until && h.feel === 'tongue') return
-  const next: Feel = !o.right ? (o.read ? 'start' : 'laugh') : o.run >= 10 ? 'rage' : o.run < 3 ? 'ouch' : o.run % 2 ? 'sore' : 'wipe'
-  Object.assign(h, { feel: next, until: now + MOVED[next]!.sec, then: next === 'start' ? 'laugh' : null })
+  const next: Feel = !o.right ? (o.read ? 'gape' : 'laugh') : o.run >= 10 ? 'rage' : o.run < 3 ? 'ouch' : o.run % 2 ? 'sore' : 'wipe'
+  Object.assign(h, { feel: next, until: now + MOVED[next]!.sec, then: next === 'gape' ? 'laugh' : null })
   h.hop.v = o.right ? 3 + o.run * 0.4 : -8
 }
 
@@ -209,7 +211,7 @@ export function stepHost(h: Host, w: Watched, now: number): void {
   // His eyes: on the ball, straight at you, or up and down: a look to the side gives a ball away, and he never means it.
   const idle = { x: 0, y: (hash(4, Math.floor(now / 1.9)) - 0.4) * 0.6 }
   const front = feel === 'stare' || feel === 'knock' || feel === 'poker' || (feel === 'dread' && !w.ball) || feel === 'sore' || feel === 'laugh'
-  const at = w.claude ? w.claude : way && !spitting ? { x: way * 2, y: 0.1 } : front ? { x: 0, y: 0.02 } : w.ball && !spitting ? w.ball : spitting ? { x: 0, y: 1.2 } : idle
+  const at = w.claude ? w.claude : feel === 'gape' ? { x: 0, y: 2 } : way && !spitting ? { x: way * 2, y: 0.1 } : front ? { x: 0, y: 0.02 } : w.ball && !spitting ? w.ball : spitting ? { x: 0, y: 1.2 } : idle
   const g = 1 - Math.exp(-dt * (way ? 60 : w.ball ? 30 : 12))
   h.gaze = { x: mix(h.gaze.x, at.x, g), y: mix(h.gaze.y, at.y, g) }
   // He sits on a spring.

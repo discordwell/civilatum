@@ -26,6 +26,7 @@ export const DUEL = {
   /** What chat calls out, and how large a moment it is. */
   marks: { 5: 2, 7: 3 } as Partial<Record<number, number>>,
   closedSize: 4,
+  closedBump: 8, // and so much interest at once, whatever he makes of it
   /**
    * What the machine reads as in balls a second while somebody calls them, for so long after each: a ball he has called
    * is worth more to chat than the ones that fall by themselves meanwhile, and the more so the longer his run is.
@@ -60,6 +61,9 @@ export const shut = (s: GameState): boolean => since(s, s.gacha.duel.closedAt) <
 
 /** Somebody calls the balls: Claude holds the lever still and watches. */
 export const claudeWaits = (s: GameState): boolean => shut(s) || since(s, s.gacha.duel.calledAt) < DUEL.waitSec
+
+/** He has some in a row and goes on: nobody takes the machine away from him now. */
+export const onARun = (s: GameState): boolean => shut(s) || (s.gacha.duel.run > 1 && since(s, s.gacha.duel.calledAt) < DUEL.waitSec)
 
 /** What the called balls are worth to chat, in balls a second. */
 export function calledRate(s: GameState): number {
@@ -122,7 +126,9 @@ function close(s: GameState): void {
   g.closedAt = s.clock.sec
   emit(s, { type: 'gacha/closed', times: g.closed })
   const seen = openMoment(s, { kind: 'closed', valence: 1, size: DUEL.closedSize, source: 'gacha', n: g.closed })
-  if (seen && s.lights.on?.cue !== 'lesson') light(s, 'happy', 'closed')
+  if (!seen) return
+  bump(s, DUEL.closedBump)
+  if (s.lights.on?.cue !== 'lesson') light(s, 'happy', 'closed')
 }
 
 /** A new morning: he is himself again. */
