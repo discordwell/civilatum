@@ -365,8 +365,8 @@ engine of the open world (`src/streamer/world/`), where the mouse drives from th
 `builds/ladder.ts` says which are. In those:
 
 - **There is no time limit.** A playtest ends at the goal, with Esc, or never; only the autopilot has a cap. The day goes on
-  meanwhile: Claude finishes what he is on and then costs nothing, and chat has seen enough of an early game after two
-  minutes or so, which lowers the income and ends no stream. A round won makes the next one a first look again.
+  meanwhile: Claude finishes what he is on and then costs nothing. Chat has seen enough of one long round of an early game after
+  two minutes or so, which lowers the income and ends no stream; a round won makes the next one a first look again.
 - **The next round is another one.** The game is told how often its goal has been reached before (`build.reached`).
 - **Midnight takes nothing away.** The playtest files what it had earned, as Esc would, and on the island the next one goes
   on where he last arrived (`build.stood`), until a goal or a new build. The hats he found are his for the run (`build.hats`).
@@ -986,8 +986,10 @@ judging to you, so its exit code says nothing.
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
-`builds/likely.check.ts` plays a game of the open world on autopilot, clean and with each bug, and prints its row for `builds/likely.ts`:
-run it when such a game is swapped in and after a large change to it.
+A new game of the open world gets onto the stream like this: its line in `GAMES` (`world/games/index.ts`), under the build's name; a look at it alone,
+`?game=streamer&only=builds&tier=3&level=1`, once `ENGINE` says `'world'`; then
+`npx tsx src/streamer/builds/likely.check.ts coneRally`, which plays it on autopilot, clean and with each bug, and prints its
+row for `builds/likely.ts` (again after a large change). A bug the game does not show there is one nobody will find.
 
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on
