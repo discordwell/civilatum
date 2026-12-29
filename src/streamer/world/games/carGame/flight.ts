@@ -19,7 +19,7 @@ const SPEED = { first: 10.5, more: 0.8, near: 11.5, far: 7, leap: 27 }
 /** After a hit it is off like a rabbit, for so many ticks, or until it is so many metres ahead. */
 const FLEES = { ticks: 190, lead: 38 }
 /** And it gets tired: from so many seconds after a hit on it goes slower and slower, and at last it stands there. So everybody has it in the end. */
-const TIRES = { from: 14, over: 40 }
+const TIRES = { from: 10, over: 26 }
 /** Hit so many times it faints, each at so many m/s or more. */
 export const HITS = 3
 const HARD = 2.6
@@ -100,10 +100,11 @@ export const flightActor = (plan: Plan, off: (s: State) => boolean, rammed: (s: 
     me.y += (Math.max(PLATE.top, ground) - me.y) * 0.3
     // Rammed: from behind or from the side, as long as he comes at it.
     const [dx, dz] = [f.o[0] - car.at[0], f.o[2] - car.at[2]], d = Math.hypot(dx, dz)
-    if (since < 150 || s.fall || d > 5.6 || Math.abs(car.at[1] - me.y) > 2.4) return
+    // Once it can go no further it is enough to come by: whoever cannot steer would else drive round it for ever.
+    if (since < 150 || s.fall || d > 5.6 + (1 - tired) * 4.5 || Math.abs(car.at[1] - me.y) > 2.4) return
     const [cy, sy] = [Math.cos(car.yaw), Math.sin(car.yaw)]
     const closing = ((car.v * cy + car.side * sy) * dx + (-car.v * sy + car.side * cy) * dz) / (d || 1) - (me.v * (f.x[0] * dx + f.x[2] * dz)) / (d || 1)
-    if (closing < HARD) return
+    if (closing < HARD * (2 * tired - 1)) return
     me.hits++
     me.hit = s.tick
     me.rollV += 5 * (Math.sin(s.tick) > 0 ? 1 : -1)

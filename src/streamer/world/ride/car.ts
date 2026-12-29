@@ -49,7 +49,7 @@ export function stepCar(w: World, s: State, c: Car, key: Required<Input>, near: 
   walks(c, road)
   if (s.bugs.length) afterwards(w, s, c, felt, key)
   tell(w, s, c, felt)
-  swims(w, s, c, felt, input.drive ?? 0)
+  swims(w, s, c, felt, input.drive ?? 0, near)
 
   // Straight into something that does not give: the car stops and he does not. Rubber gives.
   const nose = frameOf(c).x

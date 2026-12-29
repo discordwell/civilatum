@@ -32,13 +32,30 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 ## 2026-12-28: CAR GAME (1) on the open world's engine, first numbers
 
 - **What**: a round is three rooms and three green things (`games/carGame/plan.ts`). In the WATER at most 6 m/s, and each bite of the shark throws him 5 m on; a HOLE costs 1.5 s, the edge 1.5 s; the SUN rolls
-  at 11 m/s and half a metre more in each lane, never nearer than 6 m to whoever holds W (`sun.ts`); the green car goes 10.5 m/s and 0.8 more after a hit, and tires from 14 s after one until it stands (`flight.ts`).
+  at 11 m/s and half a metre more in each lane, never nearer than 6 m to whoever holds W (`sun.ts`); the green car goes 10.5 m/s and 0.8 more after a hit, and tires from 10 s after one until it stands, 26 s later (`flight.ts`); then it is
+  enough to come by. A WALL he pushes against for a second falls (`rules.ts spring`).
   In the first round W alone finds the way, until A or D is pressed.
 - **Why**: a beginner reaches the goal on the first try. What goes wrong is a joke and never costs more than it is worth.
 - **Expect**: a round is won in under a minute, and one goes again for `(definitely)`.
-- **Measured** (`carGame.check.ts <round> late`: W all the time, A or D all the way, a quarter of a second late): rounds one to four in 37 to 39, 37 to 71, 45 and 100 to 130 s, the later ones 33 to 124 s. The autopilot
-  34, 31, 46 (12 of it the sunset) and 40 s; `(definitely)` is for under 31, 28, 43 and 36 s. All of its seven bugs leave it winnable, at most 9 s later.
+- **Measured** (`carGame.check.ts <round> late`: W all the time, A or D all the way, a quarter of a second late): rounds one to four in 37 to 39, 31 to 67, 45 and 88 to 108 s, five to thirteen in 33 to 125 s. The autopilot
+  34, 31, 46 (12 of it the sunset) and 40 s; `(definitely)` is for under 31, 28, 43 and 36 s. All of its seven bugs leave it winnable, at most 17 s later (`fallThrough`).
 - **What happened**:
+
+## 2026-12-29: cone rally on the island: holding up the race is work, and a fall downhill is shorter
+
+- **What**: a duck that honks at whoever stands on the zebra makes him trot on, by 1 m/s and 0.22 more for each that waits, every 50 ticks (`places/rally/zebra.ts` `startled`).
+  A cheese that rolls off alone downhill leans over after 1.8 s, was 3 (`ride/fall.ts` `hill`), and stays on the ground on its way.
+- **Why**: one could let go of all keys and win the traffic light; a crooked landing behind the gap cost 5.5 s.
+- **Expect**: a tap on S now and then. Whoever does nothing has rolled off the zebra before all five are there.
+- **Measured**: hands off he is off the zebra after 19 to 24 s, the light turns green after 28; with a few taps it is his after 29 s, nobody fell. A fall after the gap takes 3.1 s, was 5.5.
+## 2026-12-29: the cheese in the open: falls, the log, the fan
+
+- **What**: a fall ends after 6 s at the latest (`ride/fall.ts` `end` 12 -> 5.3 and `late` 3.6, new); a plain one 2.2 -> 2.35 s, because he heaves the cheese up now
+  (`heave` 0.26 -> 0.36, `hop` 0.2 -> 0.27). On the log in deep water whoever pedals and does nothing else is thrown after 4 to 5 s (`SEA.rolls` 2.8, `rocks` 21, `calms` 0.7, all new).
+  The fan of the park blows 18 m/s and not 9.
+- **Why**: a cheese that had rolled away kept him waiting for 12 s; the pond and the fan did nothing one could feel.
+- **Expect**: nobody waits for his cheese. Who holds W across a pond falls in and gets his ring; letting go for a moment, or steering against it, keeps him dry.
+- **Measured**: beginner 2.4 falls a minute on the park's course, average 1.5, as before. The pond with W alone: in it 12 times of 12; letting go or steering: 0 of 12. Past the fan he leans 0.28 at most (0.13).
 
 ## 2026-12-28: games with no end, on the open world's engine
 

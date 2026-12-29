@@ -443,6 +443,8 @@ export interface Wheel {
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
   cliff?: { pushed: number; over: number | null; fast?: number }
+  /** How far the log is rolling under him, in deep water and without a ring: 0 to 1. ride/wheel.ts */
+  log?: number
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
@@ -612,6 +614,8 @@ export interface State {
   gear?: Gear
   /** Who moves what he rides, if not the engine: it leaves `ride` alone then and goes on with everything else. */
   held?: string | null
+  /** He plays in an arcade machine: the keys are that game's, and so is Esc. isle/Arcade.tsx */
+  inside?: boolean
   /** Ticks for which everything but him stands still. */
   frozen?: number
   /** Nobody plays: the autopilot rolls. It finds no hats and reaches no goal. isle/tour.ts */

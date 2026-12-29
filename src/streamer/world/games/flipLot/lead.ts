@@ -170,6 +170,7 @@ function bounce(r: Evening, s: State, me: Jury): void {
   }
   if (up > 0) me.gaze = Math.min(1, me.gaze + 0.05) * (up > YANK + 50 ? 0.9 : 1)
   // It does not come down. But he still has his belt on.
+  if (up === YANK) r.seat = s.fall?.him.at[1] ?? null
   if (up === YANK) say(s, 'yank', 5, s.fall?.him.at ?? me.at)
   if (up >= YANK && s.fall) {
     const { him } = s.fall
@@ -186,7 +187,7 @@ function bounce(r: Evening, s: State, me: Jury): void {
 const HOPS_AT = [0, 1, 2, 4, 6, 9, 12].map((b) => b * BEAT + BEAT)
 /** The car is out of the picture; and so many ticks later his belt is at its end. */
 export const GONE = HOPS_AT[HOPS_AT.length - 1]! + 74
-const YANK = 150
+export const YANK = 150
 /** Seconds from the third ten until the picture is over. */
 export const LINGER = (GONE + YANK + 150) / 60
 
