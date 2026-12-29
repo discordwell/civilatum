@@ -350,7 +350,7 @@ export const CLIP_NAMES: Record<string, string> = {
   'near miss': 'Near miss', // Gacha Gamblor's
   called: 'He called it',
   calledWrong: 'It went the other way',
-  closed: 'CLOSED. GO HOME.',
+  closed: 'He closed the shop',
   nearMiss: 'Near miss', // a playtest's
   broke: 'Broke',
   multikill: 'Multikill',
