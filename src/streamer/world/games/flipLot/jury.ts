@@ -1,5 +1,5 @@
 import { clamp, wrap } from '../../../roll/math'
-import { BOX, CANNON, CANVAS, DECK, DOWN, edge, F, LOOP, PINS, PIPE, PIPE_LIP, RAMP, SEESAW, SEESAWS } from '../../places/flips/plan'
+import { BALCONY, BOX, CANNON, CANVAS, DECK, DOWN, edge, F, LOOP, PINS, PIPE, PIPE_LIP, RAMP, RUNUP, SEESAW, SEESAWS } from '../../places/flips/plan'
 import type { Actor, State, V3 } from '../../types'
 import { paint } from './juror'
 import type { Wish } from './wish'
@@ -51,8 +51,8 @@ const BLOCKED: readonly (readonly [number, number, number, number])[] = [
   [DECK.x0, DECK.z0, DOWN.x1, DECK.z1 + 2], [RAMP.x0, RAMP.z - 4.4, RAMP.x1, RAMP.z + 4.4],
   [CANVAS.x - 17.5, CANVAS.z - 6, CANVAS.x + 17.5, CANVAS.z + 6], [PINS.x - 1.5, PINS.z - 7.8, PINS.x + 13.5, PINS.z + 7.8],
   [LOOP.x - 10, LOOP.z0 - 2.4, LOOP.x + 10, LOOP.z1 + 2.4], [CANNON.x - 5, CANNON.z - 5, CANNON.x + 5, CANNON.z + 5],
-  [BOX.x - 2, BOX.z - 1.5, BOX.x + 2, BOX.z + 1.5], [PIPE.x0 - 1, PIPE.z - PIPE_LIP - PIPE.deck, PIPE.x1 + 1, PIPE.z + PIPE_LIP + PIPE.deck],
-  [SEESAWS[0].x - 6, SEESAW.z - 1.2, SEESAWS[2].x + 4, SEESAW.z + 1.2],
+  [BOX.x - 2, BOX.z - 1.5, BOX.x + 2, BOX.z + 1.5], [PIPE.x0 - 1, PIPE.z - PIPE_LIP - PIPE.deck, PIPE.x1 + 1, PIPE.z + PIPE_LIP + PIPE.deck + BALCONY],
+  [RUNUP.x0, SEESAW.z - 1.2, SEESAWS[2].x + 4, SEESAW.z + 1.2],
 ]
 /** Ticks of a hop, and how high their cart is in it. */
 const LEAP = 40
