@@ -48,6 +48,7 @@ function depth(m: Sink, first: number, x: number) {
 function* build(c: Course) {
   const mesh = new Sink()
   if (c.id !== 'test') mesh.room(82000 * 3)
+  yield
   const far = new Distant()
   const pieces: Piece[] = []
   const moving: ((m: Sink, over: Sink, s: State, look: Look, shot: Shot) => void)[] = []
@@ -78,7 +79,10 @@ function* build(c: Course) {
     if (c.id !== 'test') {
       cut(() => basket(m))
       yield
-      for (let i = 0; i < 16; i += 2) cut(() => fill(m, i))
+      for (let i = 0; i < 16; i += 2) {
+        cut(() => fill(m, i))
+        yield
+      }
       cut(() => { for (let x = -6; x < 236; x++) lining(m, c, x) })
       for (let a = -6; a < 236; a += 3) {
         cut(() => {
@@ -156,6 +160,8 @@ function* build(c: Course) {
       }
       return runs
     },
+    /** Everybody who moves, one by one. */
+    moving,
     live(into: Sink, over: Sink, s: State, look: Look, shot: Shot) {
       for (const draw of moving) draw(into, over, s, look, shot)
     },

@@ -70,18 +70,23 @@ export function eachLoose(w: World, s: State, see: (kind: LooseKind, f: Frame, i
  */
 const BURST = { from: 6, wide: 6, on: 0.46, away: 0.34, up: 0.3, spin: 11, over: 0.55 }
 
-function burst(l: Loose, i: number, movers: readonly Shover[], blow: number, tick: number) {
-  const m = movers.find((o) => Math.hypot(...o.v) === blow)!
-  const way = m.v.map((v) => v / blow)
-  // The middle of the blow lies low, at its front.
-  const d = [0, 1, 2].map((k) => l.at[k] - m.f.o[k] - way[k] * m.half[0] * 0.6 + (k === 1 ? 0.6 : 0))
-  const far = Math.hypot(d[0], d[1], d[2]) || 1
-  const k = clamp(1 - far / BURST.wide) ** 0.7 * blow
+function burst(l: Loose, i: number, movers: readonly Shover[], tick: number) {
+  // Whoever it feels most of all who move: not the fastest, who may be a duck at the other end of the map.
+  let k = 0, blow = 0, far = 1, d = [0, 0, 0], goes: V3 = [0, 0, 0]
+  for (const m of movers) {
+    const fast = Math.hypot(...m.v)
+    if (fast <= BURST.from) continue
+    // The middle of the blow lies low, at its front.
+    const off = [0, 1, 2].map((n) => l.at[n] - m.f.o[n] - (m.v[n] / fast) * m.half[0] * 0.6 + (n === 1 ? 0.6 : 0))
+    const away = Math.hypot(off[0], off[1], off[2]) || 1, felt = clamp(1 - away / BURST.wide) ** 0.7 * fast
+    // Out of the air it comes down on them, and they fly aside: pressed into the ground they would stay where they stand.
+    if (felt > k) [k, blow, far, d, goes] = [felt, fast, away, off, [m.v[0], Math.max(0, m.v[1]), m.v[2]]]
+  }
   if (!k) return
   const [a, b, c, e] = [1, 2, 3, 4].map((n) => dice(i * 7 + tick + n * 31) * 2 - 1)
   // Whoever is hit himself flies as fast as what hit him, and higher.
   const full = clamp(1.6 - far / 2)
-  l.v = [0, 1, 2].map((n) => m.v[n] * (BURST.on + 0.55 * full) * (0.8 + 0.4 * a) * (k / blow) + (d[n] / far) * k * BURST.away +
+  l.v = [0, 1, 2].map((n) => goes[n] * (BURST.on + 0.55 * full) * (0.8 + 0.4 * a) * (k / blow) + (d[n] / far) * k * BURST.away +
     (n === 1 ? k * (BURST.up + 0.16 * full) * (1.3 + b) : 0)) as unknown as V3
   // Head over heels, away from the hit.
   const over = BURST.over * k
@@ -225,7 +230,6 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
   }
   // Whoever is hit wakes, and with him everybody who stands on him.
   const sleeps = new Uint8Array(slots).fill(1, still)
-  const blow = Math.max(0, ...movers.map((m) => Math.hypot(...m.v)))
   const queue: number[] = []
   for (let k = 0; k < still; k++) queue.push(k)
   while (queue.length) {
@@ -240,7 +244,7 @@ export function stepLoose(w: World, s: State, near: readonly Near[]): void {
       if (awake.length >= AWAKE + 60) break
       const i = rest[b - still]
       const l = wake(i)
-      if (blow > BURST.from) burst(l, i, movers, blow, s.tick)
+      burst(l, i, movers, s.tick)
       put(b, w.loose[i].kind, l.at, l.q, l.v, l.w)
       what[b] = l
       sleeps[b] = 0

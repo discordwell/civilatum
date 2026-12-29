@@ -1,7 +1,7 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { COATS } from '../../isle/coats'
-import { narrow } from '../../isle/eyes'
 import { gate } from '../../isle/folder'
+import { narrow } from '../../ride/narrow'
 import type { Site } from '../../types'
 import { bar, onTheBar } from './bar'
 
@@ -15,7 +15,7 @@ export function gates(site: Site): void {
   for (const [id, name, x, z] of GATES) {
     const yaw = Math.atan2(z, -x)
     gate(site, name, x, z, yaw, COATS[id])
-    narrow({ x, z, yaw, wide: 8, long: 2 })
+    narrow({ x, z, yaw, wide: 8, long: 2, low: 4.5 })
     site.spot(`gate-${id}`, x - Math.cos(yaw) * 12, z + Math.sin(yaw) * 12, yaw)
   }
   narrow({ x: 0, z: 176, yaw: Math.PI / 2, wide: 9, long: 6, low: 3.7 })

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { box, WORLD } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
+import { box, turned, WORLD } from '../../deadwatch/ending/mesh'
+import { islandEye } from '../isle/eyes'
 import { find } from '../isle/finds'
-import type { MapDef, Site, State, V3, Wheel } from '../types'
+import type { Actor, MapDef, Site, State, V3, Wheel } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
+import { narrow } from './narrow'
 import { beginFall } from './fall'
 import { COURSE, LEAPS, park } from './park'
 import { person } from './people'
@@ -93,6 +95,47 @@ describe('the ride', () => {
     expect(falls).toBeGreaterThan(5)
     expect(heaves).toBeGreaterThan(5)
   })
+  it('goes on past a hill that is too steep for whoever holds W and nothing else', () => {
+    // Head on he rolled up it and back down on one spot, for good.
+    const up = (d: number, steep: number): number => Math.max(0, Math.min(9, d * steep))
+    const lands = { mound: (x: number, z: number) => up(20 - Math.hypot(x - 28, z), 1), bank: (x: number) => up(x - 8, 1.1),
+      corner: (x: number, z: number) => Math.max(up(x - 8, 1.1), up(z - 6, 1.1)) }
+    for (const [name, land] of Object.entries(lands)) for (const yaw of [0, 0.5, -0.3]) {
+      const field = buildNow(small({ land }))
+      const s = create(field, { seed: 3, ride: 'wheel', at: { at: [0, 0, 0], yaw } })
+      let [mark, since, most] = [s.ride.at, 0, 0]
+      for (let i = 0; i < 1200 && Math.max(Math.abs(s.ride.at[0]), Math.abs(s.ride.at[2])) < 36; i++) {
+        step(field, s, { drive: 1 })
+        if (Math.hypot(s.ride.at[0] - mark[0], s.ride.at[2] - mark[2]) > 5) [mark, since] = [s.ride.at, i]
+        most = Math.max(most, i - since)
+      }
+      expect(most / 60, `${name}, yaw ${yaw}: seconds within five metres`).toBeLessThan(6)
+      expect(s.moments.filter((m) => m.kind === 'fall' || m.kind === 'lost'), `${name}, yaw ${yaw}`).toEqual([])
+    }
+  })
+  it('sees him all the way through a gate of the island, however he steers in it', () => {
+    const gate = (site: Site): void => {
+      narrow({ x: 0, z: 0, yaw: 0, wide: 8, long: 2 })
+      site.draw((o) => { for (const k of [-1, 1]) box(o, turned([0, 5, k * 9], 0), [1, 6, 5], [1, 1, 1], 0) }, { solid: true })
+    }
+    const field = buildNow(small({ half: 60, land: () => 0, build: gate }))
+    let ways = 0
+    for (let from = 60; from <= 200; from += 20) for (const hold of [0, 15, 35, 60, -15, -35, -60]) {
+      const s = create(field, { seed: 1, ride: 'wheel', at: { at: [-26, 0, 0], yaw: 0 } })
+      const r = s.ride as Wheel
+      r.v = 8
+      let [hid, through] = [0, false]
+      for (let i = 0; i < 380; i++) {
+        step(field, s, { drive: 1, lean: i >= from && i < from + Math.abs(hold) ? Math.sign(hold) : 0 })
+        through ||= Math.abs(s.ride.at[0]) < 1 && Math.abs(s.ride.at[2]) < 4
+        const { at } = eyeOf(field, s, 1.78, false, (own) => islandEye(field, s, own))
+        hid = !s.fall && field.solid.ray(at, [s.ride.at[0], s.ride.at[1] + 2.3, s.ride.at[2]]) ? hid + 1 : 0
+        if (through) expect(hid, `D or A for ${hold} from tick ${from}, tick ${s.tick}: ticks behind the gate`).toBeLessThan(12)
+      }
+      if (through) ways++
+    }
+    expect(ways).toBeGreaterThan(20)
+  })
   it('gives him a prize when it is won, and never for rolling past where it hangs', () => {
     const at: V3 = [0, 0, 0]
     let won = false
@@ -154,13 +197,52 @@ describe('the ride', () => {
   })
   it('gets whoever pushes against a steep bank out of the sea', () => {
     // As steep as the cape of the race track, and as high.
-    const coast = buildNow(small({ land: (x) => Math.max(-7, Math.min(6, -x * 1.25)), sea: -0.5 }))
-    const s = create(coast, { seed: 1, ride: 'wheel', at: { at: [4, 0, 0], yaw: Math.PI } })
-    let ticks = 0
-    while (((s.ride as Wheel).at[1] < 5.5 || (s.ride as Wheel).air) && ticks < 1800) {
-      step(coast, s, { drive: 1 })
-      ticks++
+    const coast = buildNow(small({ half: 160, land: (x) => Math.max(-7, Math.min(6, -x * 1.25)), sea: -0.5 }))
+    // He swims at it; the log has just thrown him, right before it (that turned him along the coast for good, 2026-12-29); in his ring he swims past it.
+    for (const [how, x, yaw] of [['at it', 4, Math.PI], ['thrown', 4, Math.PI - 0.6], ['past it', 6, Math.PI / 2 - 0.05]] as const) {
+      const s = create(coast, { seed: 1, ride: 'wheel', at: { at: [x, 0, 0], yaw } })
+      let ticks = 0
+      while (((s.ride as Wheel).at[1] < 5.5 || (s.ride as Wheel).air) && ticks < 1800) {
+        if (how !== 'at it' && ticks === 110) beginFall(coast, s, 'splash')
+        step(coast, s, { drive: 1 })
+        ticks++
+      }
+      expect(ticks / 60, how).toBeLessThan(20)
     }
-    expect(ticks / 60).toBeLessThan(15)
+  })
+  // What one hears, the name on arriving and what a place lends him all go by `s.place`.
+  it('does not take him for somebody under the map because he stands above it', () => {
+    const at = { x: 0, z: 0, build: () => {} }
+    const field = buildNow(small({ land: () => 0, places: [{ ...at, id: 'plate', file: '', rx: 10, rz: 10 }, { ...at, id: 'under', file: '', rx: 20, rz: 20, y: [1500, 1700] }] }))
+    const s = create(field, { seed: 1, ride: 'wheel', at: { at: [-30, 0, 0], yaw: 0 } })
+    const places = new Set<string | null>()
+    for (let i = 0; i < 600; i++) {
+      step(field, s, { drive: 1 })
+      places.add(s.place)
+    }
+    expect([...places]).toEqual([null, 'plate'])
+    s.ride.at = [0, 1600, 0]
+    s.place = 'under'
+    for (let i = 0; i < 20; i++) step(field, s, {})
+    expect(s.place).toBe('under')
+  })
+  it('gets whoever pushes against a boat into it, from every side', () => {
+    const boat: Actor<{ tick: number }> = {
+      id: 'boat', at: [0, 0, 0], begin: () => ({ tick: 0 }), draw: () => {},
+      step: (me, s) => { me.tick = s.tick },
+      body: (me) => [{ shape: 'box', f: turned([0, 0.3 + Math.sin(me.tick / 40) * 0.35, 0], 0.4), half: [2.75, 0.16, 1.02], floor: 'wood' }],
+    }
+    const pond = buildNow(small({ land: () => -5, sea: 0, build: (site) => site.actor(boat) }))
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2 + 0.1
+      const s = create(pond, { seed: k + 1, ride: 'wheel', at: { at: [Math.cos(a) * 7, 0, -Math.sin(a) * 7], yaw: a + Math.PI } })
+      let ticks = 0
+      while (((s.ride as Wheel).air || s.ride.at[1] < 0.05 || s.ride.floor !== 'wood') && ticks < 1200) {
+        step(pond, s, { drive: 1 })
+        ticks++
+      }
+      expect(ticks / 60, `from ${Math.round((a * 180) / Math.PI)} degrees`).toBeLessThan(10)
+      expect(s.moments.some((m) => m.kind === 'lost')).toBe(false)
+    }
   })
 })

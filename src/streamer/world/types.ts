@@ -50,6 +50,8 @@ export interface Weather {
   rain: number
   /** Towards the sun one sees, where that is not where the light comes from: one that sinks, or bounces. */
   disc?: V3
+  /** How flat that sun is pressed, 0 to 1, and below 0 how long and thin. Written by games/flipLot, drawn in the style `sunset`. */
+  flat?: number
 }
 
 export interface Place {
@@ -292,11 +294,10 @@ export interface HatSpot {
   place?: string
 }
 
-/** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/eye.ts goes over and back in `blend` seconds.
- * Null: not here, although it is in the box. */
 /** A box in which a place lends its own eye: at once, or after `idle` seconds without a key. ride/lent.ts goes over and back in `blend`
- * seconds. Null: not now. */
-export interface Lens { id: string; at: V3; half: V3; eye(s: State): Eye | null; idle?: number; blend: number }
+ * seconds. Null: not now. `shape`: how much wider than high the picture is. `clear`: only while nothing stands between it and him;
+ * where something does, his own eye is there at once. */
+export interface Lens { id: string; at: V3; half: V3; eye(s: State, shape: number): Eye | null; idle?: number; blend: number; clear?: boolean }
 
 /** Somebody or something with a will of its own: a duck in a car, an ox, a lift. It sleeps while he is far away. */
 export interface Actor<S = unknown> {
@@ -357,6 +358,8 @@ export interface Land {
   place: Uint8Array
   /** Metres to the edge of the nearest road, below 0 on it, at most 24: taken between the points it gives a clean edge. By land/build.ts. */
   road?: Float32Array
+  /** Where a later road joins earlier ones: metres to the edge of those, below 0 on them, 24 where nothing joins. Between two floors of roads the edge runs where it is 0. By land/roads.ts. */
+  seam?: Float32Array
 }
 
 export interface World {
@@ -391,8 +394,8 @@ export interface Solid {
   under(x: number, from: number, z: number): Ground | null
   /** Where a ball sinks into something, and how deep. */
   touch(at: V3, r: number): readonly Contact[]
-  /** The first thing between two points. */
-  ray(a: V3, b: V3): Contact | null
+  /** The first thing between two points. `into`: only what one goes into from outside, by its painted side; whoever is in something gets out. */
+  ray(a: V3, b: V3, into?: boolean): Contact | null
   /** What a wheel rolls over: the ground, cut by the upright plane through `at` along [fx, 0, fz]. Job `ride` writes it. */
   cut(at: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[]
 }
@@ -440,15 +443,18 @@ export interface Wheel {
   help: number
   /** The tick at which he got into trouble, 0 for not in any. */
   trouble: number
-  /** Ticks he has pushed and not come away from `rub`. */
+  /** Ticks he has pushed and not come away from `rub`: to have rolled up and back down again does not count. `won`: metres since then, the way he pushes. */
   stuck: number
   rub?: readonly [x: number, z: number]
+  won?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
   shove?: { n: readonly [number, number]; tick: number }
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
-  cliff?: { pushed: number; over: number | null; fast?: number }
+  cliff?: { pushed: number; over: number | null; fast?: number
+    /** Into a boat: how fast along x and z, and which way he will face there. */
+    onto?: { by: readonly [number, number]; yaw: number } }
   /** How far the log is rolling under him, in deep water and without a ring: 0 to 1. ride/wheel.ts */
   log?: number
   /** Hands off in the water: the way to the nearest beach, east and south. */
@@ -490,6 +496,8 @@ export interface Car {
   /** Seconds it has been sliding round this bend, below 0 to the left; and the seconds of push it has got from one. */
   drift: number
   push: number
+  /** Its wheels spin and it does not get on, 0 to 1: on ice, or against something that does not give. */
+  slip?: number
   /** Ticks it has lain on its roof or its side, or hung on an edge. */
   over: number
   /** How long W or S, A or D have been down, in ticks, below 0 for S and A. One that was down when it left the ground steers on, and does not flip it. */
@@ -545,6 +553,8 @@ export interface Fall {
   shot?: { from: V3; to: V3; time: number; aside: [number, number] }
   /** He could not get to it, and it came to him. */
   came?: boolean
+  /** Where one looks at him from while he sits there: the car that fetches him goes round it, and not through it. Written by a game with an eye of its own, read by ride/thrown.ts. */
+  eye?: V3
   /** He sets it on its edge (ride/heave.ts): how it lay and he stood, the ground, the heading and turn it comes up with, and the one it has when he is on it. */
   lift?: { thing: V3; q: Quat; him: V3; way: readonly [x: number, z: number]; y: number; yaw: number; turn: number; to: number }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
@@ -591,7 +601,8 @@ export interface State {
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
   place: string | null
-  safe: Spot
+  /** `sure`: a game has chosen it (it writes it anew each tick), and it is good however often he is lost. Read by ride/safe.ts. */
+  safe: Spot & { sure?: boolean }
   /** The tick at which he was last put back there. */
   lost?: number
   /** What has been moved. What still stands where it stood is not in here. */
@@ -674,6 +685,8 @@ export interface Eye {
   aim: V3
   up: V3
   wide: number
+  /** How much wider than high the picture is: Game.eye gets to know it, for half a window on the desk is narrow. */
+  shape?: number
   /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
   on?: V3
 }
@@ -717,8 +730,8 @@ export interface Game<R = unknown> {
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
   /** Seconds it goes on after its goal, for its ending (default 3). Then the stamps fall on its last picture. */
   linger?: number
-  /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. */
-  eye?(r: R, s: State, w: World, eye: Eye): Eye | null
+  /** The eye, borrowed: null gives it back. ride/eye.ts goes over and back softly. `shape`: how much wider than high the picture is. */
+  eye?(r: R, s: State, w: World, eye: Eye, shape?: number): Eye | null
   /** What it wants of the ears now. noise/ */
   hear?(r: R, s: State, w: World): Sounds | null
   /** Its light and its style now, over the map's. `wide`: how many CSS pixels wide the picture is. */
@@ -729,6 +742,9 @@ export interface Game<R = unknown> {
   key?(r: R, key: string, s: State, w: World): void
   /** The bugs one can see in the picture now. */
   showing(r: R, s: State, w: World): readonly string[]
-  /** What lies over the picture, in HTML: the words, the numbers, the title. */
+  /** What lies over the picture, in HTML: the words, the numbers, the title. Along the foot the window has its own buttons, Report a bug and
+   * Stop, and the streamer's face stands in a corner, the lower left one where two things share the stream. Whatever is to be read or pressed
+   * there stands above the buttons and beside the face: `bottom: max(4%, var(--floor, 0px))`, and `left: var(--mid, 50%)` for the middle of
+   * what is free or `left: calc(var(--face-l, 0px) + 2%)`. (builds/BuildView.css, layout.check.mjs) */
   Over?: FC<{ r: R; s: State; w: World; shot: Shot; press(key: string): void }>
 }

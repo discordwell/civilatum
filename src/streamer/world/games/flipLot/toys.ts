@@ -1,11 +1,13 @@
-import { atIn } from '../../../deadwatch/ending/mesh'
+import { atIn, mix3, turned } from '../../../deadwatch/ending/mesh'
 import { ease, wrap } from '../../../roll/math'
 import { aimCannon, BARREL, barrelOf, cannon, type CannonState } from '../../places/flips/cannon'
 import { BUCKETS, CANNON, CANVAS, DECK, DOWN, edge, F, LOT, PIPE, PIPE_HIGH, PIPE_LIP } from '../../places/flips/plan'
 import { box, type BoxState } from '../../places/flips/box'
-import { bucket, moon, MOON, moveBucket, type BucketState, type MoonState } from '../../places/flips/toys'
+import { bucket, HOP, inBucket, moon, MOON, moveBucket, type BucketState, type MoonState } from '../../places/flips/toys'
 import { G, heart } from '../../ride/cars'
+import { quatOf } from '../../ride/loose'
 import { say } from '../../ride/moments'
+import { throwOut } from '../../ride/thrown'
 import type { Car, Input, State, V3, World } from '../../types'
 import type { Did } from './go'
 import { HALF, juryOf, rowOf } from './jury'
@@ -16,7 +18,7 @@ import type { Evening } from './state'
 
 /** The third asks for less every evening: what he wants draws from further away. */
 const DRAWS = [2, 3.4, 5]
-const LOWER = [0, 10, 22]
+const LOWER = [0, 10, 26]
 const further = (r: Evening): number => DRAWS[Math.min(r.round, 2)]!
 
 /** Where the bucket stands: first beside the way from the canvas to the pins, where one comes past in any case. */
@@ -45,13 +47,31 @@ function turns(r: Evening, s: State, me: CannonState): void {
   const j = juryOf(s), b = s.cast[bucket.id] as BucketState
   const to: V3 = r.wish === 'jury' && !r.seen && j ? j.at : b.shown ? [b.x, F + 2, b.z] : [CANVAS.x, F + CANVAS.high, CANVAS.z]
   Object.assign(load, { to, short: to === j?.at ? 2 : 5 })
+  // Two ears come up over the lip, and turn.
+  if (s.fall && t > 8) {
+    const at = atIn(barrelOf(me), [BARREL.long - 1 + 1.05 * ease((t - 8) / 12) + (t > 30 ? 0.05 * Math.sin(t * 0.5) : 0), 0, 0])
+    Object.assign(s.fall.him, { at, q: quatOf(turned(at, me.yaw, 0, BARREL.tilt - Math.PI / 2)) })
+  }
   if (t > 6 && t < 48) me.yaw = wrap(me.yaw + wrap(Math.atan2(-(to[2] - CANNON.z), to[0] - CANNON.x) - me.yaw) * 0.14)
 }
 
-/** From the third evening on the bucket has had enough of waiting: it hops to where he comes down. */
+/** From the third evening on the bucket has had enough of waiting: it hops to where he comes down, and if he sits beside it all the same, over him. */
 export function follow(r: Evening, s: State, w: World, key: Input): void {
   const f = flying(s), b = s.cast[bucket.id] as BucketState
-  if (r.round < 2 || r.wish !== 'bucket' || r.seen || !f || s.held || s.tick - b.since < 44) return
+  if (r.round < 2 || r.wish !== 'bucket' || r.seen) return void (r.scoop = 0)
+  if (r.scoop) {
+    if (s.tick < r.scoop) return
+    r.scoop = 0
+    return s.fall ? inBucket(s) : undefined
+  }
+  if (r.go && s.fall?.still === s.tick && !s.moments.some((m) => m.tick === s.tick && m.kind === 'bucket') && edge(s.fall.him.at[0], s.fall.him.at[2]) < -1.5 && s.fall.him.at[1] < F + 2.2) {
+    moveBucket(s, [s.fall.him.at[0], s.fall.him.at[2]])
+    r.scoop = s.tick + HOP
+    Object.assign(s.fall, { still: r.scoop + 1, up: r.scoop + 99 })
+    return
+  }
+  if (!s.fall) inHisWay(r, s, w, b)
+  if (!f || s.held || s.tick - b.since < 44) return
   const l = lands(w, f, key)
   if (!l || l.in < 0.45) return
   let [x, , z] = l.at
@@ -59,16 +79,44 @@ export function follow(r: Evening, s: State, w: World, key: Input): void {
   if (Math.hypot(x - b.x, z - b.z) > 2.5) moveBucket(s, [x, z])
 }
 
+/** And whoever stays in his seat for a quarter of a minute has it before his bonnet: the car stops, and he does not. */
+function inHisWay(r: Evening, s: State, w: World, b: BucketState): void {
+  const c = s.ride as Car
+  if (r.t < 900 || s.tick - b.since < 480 || s.held || s.rail || c.air || c.v < 14) return
+  const far = c.v * 1.05, x = c.at[0] + Math.cos(c.yaw) * far, z = c.at[2] - Math.sin(c.yaw) * far
+  const g = w.solid.under(x, F + 5, z)
+  if (edge(x, z) > -4 || Math.abs(c.at[1] - F) > 0.8 || !g || g.y > F + 0.3 || w.solid.ray(heart(c), [x, F + 1.4, z])) return
+  moveBucket(s, [x, z])
+}
+
+/** The car is wider than the barrel: it goes in all the same, and sticks out of its mouth from the waist on, with him in it, and trembles. Shot, it is long and
+ * thin first, and then itself again. */
+const FITS: V3 = [0.86, 0.68, 0.68], LONG: V3 = [1.7, 0.6, 0.6], SPRINGS = 30
+function squeeze(me: CannonState, s: State, c: Car): void {
+  const t = me.load?.who === 'car' ? s.tick - me.load.tick : -1, shot = s.tick - me.fired
+  if (t >= 0) {
+    const f = barrelOf(me), u = ease((t - 6) / 22), k = ease(t / 9), shakes = t > 44 ? Math.sin(t * 2.1) * 0.05 : 0
+    if (t > 6) c.at = atIn(f, [2 + (BARREL.long - 1.1) * u + shakes, -1.15, 0])
+    Object.assign(c, { yaw: me.yaw, pitch: BARREL.tilt * ease(t / 9), roll: 0, v: 0, side: 0, vy: 0, squash: mix3([1, 1, 1], FITS, k) })
+  } else if (c.squash) {
+    const k = Math.exp(-shot / 7) * Math.cos(shot * 0.42)
+    c.squash = shot < SPRINGS && shot >= 0 ? mix3([1, 1, 1], LONG, k) : undefined
+  }
+}
+
 /** Whoever drives at its door need not aim: it draws him in. And he need not steer to come down on the deck. */
 export function byCannon(r: Evening, s: State): void {
   const c = s.ride as Car
   const me = s.cast[cannon.id] as CannonState
-  if (me.load?.who === 'him') turns(r, s, me)
-  // Stuck in it to its waist, and it trembles.
-  if (me.load?.who === 'car' && s.tick - me.load.tick > 12) {
-    const f = barrelOf(me), t = s.tick - me.load.tick, u = ease((t - 12) / 12)
-    Object.assign(c, { at: atIn(f, [3 + (BARREL.long - 4.4) * u + (t > 44 ? Math.sin(t * 2.1) * 0.05 : 0), -0.9, 0]), yaw: me.yaw, pitch: BARREL.tilt, roll: 0, v: 0, side: 0, vy: 0 })
+  // From the third evening on it takes him and leaves the car at its door, if that is what the third wants to see.
+  if (me.load?.who === 'car' && me.load.tick === s.tick && r.round > 1 && !r.seen && (r.wish === 'fly' || r.wish === 'bucket')) {
+    throwOut(s, c, [0, 0, 0], { at: c.at, n: [0, 1, 0], hard: 0, floor: c.floor })
+    s.moments.pop()
+    Object.assign(c, { v: 0, side: 0, vy: 0 })
+    Object.assign(me.load, { who: 'him', from: s.fall!.him.at })
   }
+  if (me.load?.who === 'him') turns(r, s, me)
+  squeeze(me, s, c)
   if (s.moments.some((m) => m.tick === s.tick && m.kind === 'bang') && !s.fall) r.shot = s.tick
   if (s.fall || s.rail) return void (r.shot = 0)
   if (r.shot) {

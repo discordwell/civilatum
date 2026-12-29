@@ -44,7 +44,13 @@ function frame(site: Site): void {
 }
 
 /** BEST JUMP: its name and its points. A game writes them; on the island three games later they still stand there. */
-export interface BoardState { name: string; points: number; lit: number }
+export interface BoardState {
+  name: string
+  points: number
+  lit: number
+  /** How far its blind is down, 0 to 1: while a game writes over it. By games/flipLot. */
+  shut?: number
+}
 export const bestBoard: Actor<BoardState> = {
   id: 'flips.board', at: [BOARD.x, F + BOARD.foot, BOARD.z], wakes: 400, seen: 330,
   begin: () => ({ name: 'DOUBLE FRONTFLIP, BOING BOING, BUCKET', points: 12480, lit: -999 }),
@@ -62,7 +68,15 @@ export const bestBoard: Actor<BoardState> = {
       write(sink, at(g, [0, -0.35, 0.05]), me.name, { high: 1.15, wide: 14, tall: 3.2, lines: 3, middle: true })
       write(sink, at(g, [0, -h + 1.35, 0.05]), String(Math.round(me.points)), { high: 1.5, wide: 13, middle: true, colour: C.red })
     }) }
-    written.draw(s, f)
+    const shut = me.shut ?? 0
+    if (shut < 1) written.draw(s, f)
+    // A roller blind, with a weight at its foot.
+    const low = h - 0.3 - (2 * h - 0.65) * shut
+    if (shut) {
+      s.quad(atIn(f, [-w + 0.35, low, 0.1]), atIn(f, [w - 0.35, low, 0.1]), atIn(f, [w - 0.35, h - 0.35, 0.1]), atIn(f, [-w + 0.35, h - 0.35, 0.1]), f.z, C.white, 0)
+      block(s, at(f, [0, low, 0.14]), [w - 0.3, 0.16, 0.1], C.red, 0.04)
+    }
+    block(s, at(f, [0, h - 0.2, 0.2]), [w - 0.1, 0.22, 0.22], C.blue, 0.1)
   },
 }
 let written: { text: string; draw(s: Sink, f: ReturnType<typeof turned>): void } = { text: '', draw() {} }
@@ -84,7 +98,6 @@ export function setLater(site: Site): void {
   machine(site, 'flipLot', MACHINE.x, MACHINE.z, Math.PI / 2 + 0.5)
 
   find(site, 'goggles', LOOP.x, (LOOP.z0 + LOOP.z1) / 2, { abs: true, y: F + LOOP.r * 2 - 1.1 })
-  find(site, 'jack', PIPE.x0 + 24, PIPE.z + PIPE_LIP + PIPE.deck / 2, { abs: true, y: F + PIPE_HIGH + 0.05 })
   find(site, 'anvil', 0, 0, { on: 'flips.seesaws', at: [5.1, 0.12, 0] })
   // On the car's aerial, so high that nobody gets it who only stands beside it when it lands.
   find(site, 'propeller', 0, 0, { on: 'flips.car', at: [-1.2, AERIAL, 0] })

@@ -1,14 +1,20 @@
 // The run's save stands on every slice of the state: any system may add a field, and players' saves outlive the code.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { TIERS, onWorld, startPlaytest, stepAlone } from '../builds'
+import { TIERS, buildOfTier, startPlaytest } from '../builds'
+import type { WorldTest } from '../builds/types'
+import { createWorldTest, stepWorldTest, type Loaded } from '../builds/worldGame'
+import { cones } from '../builds/worldGame.testkit'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
 import { dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
+import { playtestInput } from '../sim/systems/build'
 import { soundKey } from '../sim/systems/senses'
 import { stateProblems } from '../sim/testkit'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
-import { SAVE_KEY, lendDrive, persist, readBest, readSave, saveGame, sensesClass } from './save'
+import { buildNow } from '../world/land/build'
+import { create, step as ride } from '../world/ride/engine'
+import { SAVE_KEY, begunDrive, lendDrive, persist, readBest, readSave, saveGame, sensesClass } from './save'
 
 let kept: Map<string, string>
 beforeEach(() => {
@@ -62,26 +68,21 @@ it('a run saved mid-stream goes on as it would have without the reload, whatever
   expect(bare(back)).toEqual(bare(s))
 }, 60_000)
 
-// On an old engine, as long as there is one (builds/ladder.ts ENGINE). The open world's are in builds/worldGame.test.ts.
-const OLD = ([['midRun', 5], ['playtest', 7]] as const).filter(([, tier]) => !onWorld(tier))
-it.each(OLD)('a playtest of an old game (%s) saved in its middle goes on from the same tick', async (at) => {
-  const s = fixtureState(at)
-  if (!s.build.playtest) dispatch(s, { type: 'build/playtest' })
-  const drive = startPlaytest(s.build.playtest!)
-  while (drive.phase !== 'drive') stepAlone(drive, true)
-  for (let i = 0; i < 60 * 5; i++) stepAlone(drive, true)
-  const unlend = lendDrive(() => drive)
+// Three seconds in Gacha threw the round away, and the stream still counted it as the same playtest (2026-12-28).
+it('a playtest whose window has left the stream waits at its tick, for the window and for a reload', async () => {
+  const s = fixtureState('playtest')
+  const pt = s.build.playtest!
+  const g: Loaded = { game: cones, w: buildNow(cones.map), create, step: ride }
+  const drive = createWorldTest(buildOfTier(pt.tier), playtestInput(s, pt), g)
+  for (let i = 0; i < 300; i++) stepWorldTest(drive, g, { drive: 1 }, false)
+  const leaves = lendDrive(() => drive)
+  leaves()
+  expect(begunDrive(pt)).toBe(drive)
   saveGame(s)
-  unlend()
   vi.resetModules()
-  const { getState, resumedFrom } = await import('./store')
-  expect(getState().clock).toMatchObject({ day: s.clock.day, sec: s.clock.sec, paused: true })
-  const back = resumedFrom()!.drive! as typeof drive
-  for (let i = 0; i < 60 * 20; i++) {
-    stepAlone(drive, true)
-    stepAlone(back, true)
-  }
-  expect(back).toEqual(drive)
+  const { getState } = await import('./store')
+  const back = (await import('./save')).begunDrive(getState().build.playtest!) as WorldTest
+  expect([back.tick, back.world.tick, back.world.ride.at[2]]).toEqual([300, 300, expect.closeTo(drive.world.ride.at[2], 2)])
 }, 60_000)
 
 // Runs saved before the mouse, with seven tiers and fifteen features (sim/oldSaves.ts): 'longRoad' and 'supplies' are gone,

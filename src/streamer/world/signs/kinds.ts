@@ -15,7 +15,8 @@ export type BoardKind =
   /** The name of a file, with its folder; a sheet of paper, held at its foot; what comes out of a till, a line each and its number on the right. */
   | 'file' | 'paper' | 'roll'
 
-const card = hex(0xcf8a52), torn = hex(0xedbd86), lath = hex(0xe9b46c), oak = hex(0xd18a4a), post = hex(0x8a5332), steel = hex(0x9ab0c9), nail = hex(0x5b5266)
+const card = hex(0xcf8a52), torn = hex(0xedbd86), lath = hex(0xe9b46c), oak = hex(0xd18a4a), post = hex(0x8a5332), steel = hex(0x9ab0c9)
+export const NAIL = hex(0x5b5266)
 const paper = hex(0xfffaf0), sticky = hex(0xffdf4a), masking = hex(0xf6e3ab), manila = hex(0xf0c88a), cloth = hex(0xfff3da)
 const green = hex(0x11915b), yellow = hex(0xffc31f), red = hex(0xe8263a), blue = hex(0x2374de), folder = hex(0xffc63a)
 
@@ -56,9 +57,23 @@ function sheet(w: number, h: number, ragged: number, seed: number, bite = false)
   return [...kept.slice(0, at + 1), ...teeth, ...kept.slice(at + 1)]
 }
 
-export interface Drawn { draw(s: Sink, far: 0 | 1 | 2): void; w: number; h: number; top: number; mass: number; noise: string; solid?: (s: Sink) => void }
+export interface Drawn {
+  draw(s: Sink, far: 0 | 1 | 2): void
+  w: number
+  h: number
+  /** Metres from its lower edge up to what is written: so much of it one may cover. */
+  clear: number
+  top: number
+  mass: number
+  noise: string
+  solid?: (s: Sink) => void
+}
 interface Ask { text: string; high: number; wide: number; post: number; seed: number; bite: boolean; tint?: RGB }
 type Maker = (a: Ask) => Drawn
+/** How high the middle of something `h` high is: over its foot, or without one at the origin. */
+const mid = (a: Ask, h: number) => (a.post ? a.post + h / 2 : 0)
+/** A stick in the ground, `x` to the right, behind what hangs on it. */
+const stick = (s: Sink, high: number, x = 0, lean = 0, back = 0.06) => box(s, move(tip(face(0, -back, -x), lean), 0, high / 2), [0.065, high / 2, 0.05], lath, STUFF.wood)
 const line = (s: Sink, a: V3, b: V3, r: number, c: RGB, n = 6) => {
   const up = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]) + Math.abs(b[2] - a[2])
   const [x, z]: [V3, V3] = up ? [[1, 0, 0], [0, 0, 1]] : [[0, 1, 0], Math.abs(b[0] - a[0]) > Math.abs(b[2] - a[2]) ? [0, 0, 1] : [1, 0, 0]]
@@ -66,13 +81,37 @@ const line = (s: Sink, a: V3, b: V3, r: number, c: RGB, n = 6) => {
 }
 const hand = (a: Ask, more: Partial<Hand> = {}): Hand => ({ high: a.high, wide: a.wide, seed: a.seed, ...more })
 
+/** Broken so that it fills a round sign, short above and below and long in the middle; and how far it reaches from there. */
+function round(text: string, high: number): { words: string; reach: number } {
+  const off = (n: number, i: number) => Math.abs((n - 1) / 2 - i) * high * 1.37 + high / 2
+  const reachOf = (lines: readonly string[]) => Math.max(...lines.map((l, i) => Math.hypot(measure(l, high).w / 2, off(lines.length, i))))
+  let lines = text.split('\n'), reach = reachOf(lines)
+  const words = lines.length > 1 ? [] : text.split(' ')
+  // Into as few lines as do it: one more has to make the sign a good deal smaller.
+  for (let n = 2; n <= Math.min(9, words.length); n++) for (let r = high; r < reach * 0.93; r += high * 0.1) {
+    const next: string[] = []
+    let k = 0
+    for (let i = 0; i < n && k < words.length; i++) {
+      const room = 2 * Math.sqrt(Math.max(0, r * r - off(n, i) ** 2))
+      let line = ''
+      while (k < words.length && measure(`${line} ${words[k]}`.trim(), high).w <= room) line = `${line} ${words[k++]}`.trim()
+      if (!line) break
+      next.push(line)
+    }
+    if (k < words.length || next.length < n) continue
+    ;[lines, reach] = [next, reachOf(next)]
+    break
+  }
+  return { words: lines.join('\n'), reach }
+}
+
 export const MAKERS: Record<BoardKind, Maker> = {
   card(a) {
     const t = measure(a.text, hand(a))
     const [w, h] = [t.w + a.high * 1.5, t.h + a.high * 1.25]
-    const y = a.post + h / 2
+    const y = mid(a, h)
     const lean = (dice(a.seed + 3) - 0.5) * 0.11
-    return { w, h, top: a.post + h, mass: 0.1, noise: 'card', draw(s, far) {
+    return { w, h, clear: a.high * 0.62, top: a.post + h, mass: 0.1, noise: 'card', draw(s, far) {
       const f = tip(face(y), lean)
       if (a.post) {
         const g = tip(face(0, -0.1), -lean * 0.4)
@@ -93,8 +132,8 @@ export const MAKERS: Record<BoardKind, Maker> = {
     const t = measure(a.text, hand(a))
     const [w, h] = [t.w + a.high * 1.8, t.h + a.high * 1.4]
     const n = Math.max(1, Math.round(h / 0.75)), one = h / n
-    const y = a.post + h / 2
-    return { w, h, top: a.post + h + 0.3, mass: 0.35, noise: 'wood',
+    const y = mid(a, h)
+    return { w, h, clear: a.high * 0.7, top: a.post + h + 0.3, mass: 0.35, noise: 'wood',
       solid: a.post && w > 5 ? (s) => { for (const u of [-1, 1]) box(s, move(face(0, -0.14), u * (w / 2 - 0.5), (a.post + h) / 2), [0.16, (a.post + h) / 2, 0.12], post) } : undefined,
       draw(s, far) {
         const f = tip(face(y), (dice(a.seed + 7) - 0.5) * 0.035)
@@ -105,7 +144,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
           const [l, k] = [w / 2 + r(3) * 0.12, one / 2 - 0.022]
           slab(s, at, [[-l, -k], [l, -k + r(4) * 0.03], [l + r(5) * 0.05, 0], [l - 0.03, k], [-l, k], [-l - r(6) * 0.06, 0]],
             { thick: 0.11, front: shade(c, 1 + r(7) * 0.07), side: shade(c, 0.8), stuff: STUFF.wood })
-          if (!far) for (const u of [-1, 1]) slab(s, move(at, u * (w / 2 - 0.42) + r(8) * 0.05, r(9) * 0.08, 0.02), disc(0.05, 6), { thick: 0.02, front: nail, stuff: STUFF.gloss })
+          if (!far) for (const u of [-1, 1]) slab(s, move(at, u * (w / 2 - 0.42) + r(8) * 0.05, r(9) * 0.08, 0.02), disc(0.05, 6), { thick: 0.02, front: NAIL, stuff: STUFF.gloss })
         }
         if (a.post) for (const u of [-1, 1]) {
           const g = tip(face(0, -0.2), u * 0.012)
@@ -116,11 +155,11 @@ export const MAKERS: Record<BoardKind, Maker> = {
       } }
   },
   arrow(a) {
-    const rows = a.text.split('\n').map((l) => ({ left: l.startsWith('←'), text: l.replace(/^←\s*|\s*→$/g, '') }))
+    const rows = a.text.split('\n').flatMap((l) => measure(l.replace(/^←\s*|\s*→$/g, ''), hand(a)).lines.map((text) => ({ left: l.startsWith('←'), text })))
     const sizes = rows.map((r) => measure(r.text, { high: a.high }))
     const one = a.high * 2.1
-    const w = Math.max(...sizes.map((t) => t.w)) + a.high * 3.4, h = rows.length * one
-    return { w, h, top: a.post + h + 0.35, mass: 0.22, noise: 'wood', draw(s, far) {
+    const w = Math.max(...sizes.map((t) => t.w)) + a.high * 3.4, h = rows.length * one, y = mid(a, h)
+    return { w, h, clear: a.high * 0.55, top: a.post + h + 0.35, mass: 0.22, noise: 'wood', draw(s, far) {
       const high = a.post + h + 0.3
       if (a.post) {
         box(s, tip(face(high / 2, -0.17), 0.02), [0.12, high / 2, 0.1], post, STUFF.wood)
@@ -129,14 +168,14 @@ export const MAKERS: Record<BoardKind, Maker> = {
       rows.forEach(({ left, text }, i) => {
         const k = left ? -1 : 1, r = (n: number) => (dice(a.seed * 5.3 + i * 11 + n) - 0.5) * 2
         const l = sizes[i].w + a.high * 1.3
-        const f = tip(face(a.post + h - (i + 0.5) * one), r(1) * 0.045 + (rows.length > 1 ? 0 : 0.03 * k))
+        const f = tip(face(y + h / 2 - (i + 0.5) * one), r(1) * 0.045 + (rows.length > 1 ? 0 : 0.03 * k))
         const g = move(f, k * (l * 0.12 + r(2) * 0.1), 0)
         const [b, p, n] = [one * 0.4, one * 0.86, one * 0.3]
         const c = shade(a.tint ?? oak, 1 + r(3) * 0.08)
         const e = l / 2
         const shape: P2[] = [[-e - n * 0.4, -b], [e, -b], [e - 0.02, -b * 1.35], [e + p, 0], [e - 0.02, b * 1.35], [e, b], [-e - n * 0.4, b], [-e + n * 0.5, r(4) * 0.05]]
         slab(s, g, shape.map(([x, y]): P2 => [x * k, y]), { thick: 0.12, front: c, side: shade(c, 0.78), stuff: STUFF.wood })
-        if (!far) for (const v of [-1, 1]) slab(s, move(f, 0, v * b * 0.62, 0.02), disc(0.05, 6), { thick: 0.02, front: nail, stuff: STUFF.gloss })
+        if (!far) for (const v of [-1, 1]) slab(s, move(f, 0, v * b * 0.62, 0.02), disc(0.05, 6), { thick: 0.02, front: NAIL, stuff: STUFF.gloss })
         write(s, g, text, { high: a.high, seed: a.seed + i, far, fat: 0.54 })
       })
     } }
@@ -144,10 +183,10 @@ export const MAKERS: Record<BoardKind, Maker> = {
   green(a) {
     const t = measure(a.text, hand(a, { wobble: 0.5 }))
     const [w, h] = [t.w + a.high * 1.7, t.h + a.high * 1.5]
-    const y = a.post + h / 2
+    const y = mid(a, h)
     const leg = (a.post + h * 0.9) / 2
     const legs = (s: Sink) => { for (const u of [-1, 1]) box(s, move(face(0, -0.22), u * (w / 2 - Math.min(0.6, w * 0.16)), leg), [0.11, leg, 0.11], steel, STUFF.metal) }
-    return { w, h, top: a.post + h, mass: 0.5, noise: 'metal', solid: a.post && w > 4 ? legs : undefined, draw(s, far) {
+    return { w, h, clear: a.high * 0.75, top: a.post + h, mass: 0.5, noise: 'metal', solid: a.post && w > 4 ? legs : undefined, draw(s, far) {
       const f = face(y)
       if (a.post) legs(s)
       const n = far ? 1 : 3, r = Math.min(w, h) * 0.14, e = a.high * 0.17
@@ -160,8 +199,8 @@ export const MAKERS: Record<BoardKind, Maker> = {
     const short = a.text.length < 7 && !a.text.includes('\n')
     const t = measure(a.text, hand(a, { wobble: 0.6 }))
     const [w, h] = short ? [t.w + a.high * 3, t.w + a.high * 3] : [t.w + a.high * 1.6, t.h + a.high * 1.4]
-    const y = a.post + h / 2
-    return { w, h, top: a.post + h, mass: 0.3, noise: 'metal', draw(s, far) {
+    const y = mid(a, h)
+    return { w, h, clear: (h - t.h) / 2, top: a.post + h, mass: 0.3, noise: 'metal', draw(s, far) {
       const f = tip(face(y), (dice(a.seed + 1) - 0.5) * 0.07)
       if (a.post) box(s, face((y + h * 0.3) / 2, -0.16), [0.09, (y + h * 0.3) / 2, 0.09], steel, STUFF.metal)
       const cut = (k: number) => rounded(short ? [[0, -h / 2 + k * 1.4], [w / 2 - k * 1.4, 0], [0, h / 2 - k * 1.4], [-w / 2 + k * 1.4, 0]] : rect(w - 2 * k, h - 2 * k), 0.2, far ? 1 : 3)
@@ -171,11 +210,10 @@ export const MAKERS: Record<BoardKind, Maker> = {
     } }
   },
   red(a) {
-    const words = a.text.includes('\n') ? a.text : a.text.replace(' ', '\n')
-    const t = measure(words, { high: a.high })
-    const r = Math.hypot(t.w, t.h) / 2 + a.high * 0.45
-    const y = a.post + r
-    return { w: 2 * r, h: 2 * r, top: a.post + 2 * r, mass: 0.3, noise: 'metal', draw(s, far) {
+    const { words, reach } = round(a.text, a.high)
+    const r = reach + a.high * 0.55
+    const y = mid(a, 2 * r)
+    return { w: 2 * r, h: 2 * r, clear: r - measure(words, a.high).h / 2, top: a.post + 2 * r, mass: 0.3, noise: 'metal', draw(s, far) {
       const f = tip(face(y), (dice(a.seed + 1) - 0.5) * 0.08), n = far ? 10 : 24
       if (a.post) box(s, face((y + r * 0.5) / 2, -0.16), [0.09, (y + r * 0.5) / 2, 0.09], steel, STUFF.metal)
       slab(s, f, disc(r, n), { thick: 0.08, front: a.tint ?? red, back: steel, side: steel, stuff: STUFF.gloss })
@@ -187,23 +225,29 @@ export const MAKERS: Record<BoardKind, Maker> = {
     const t = measure(a.text, hand(a))
     const [w, h] = [t.w + a.high * 1.5, t.h + a.high * 2.3], c = a.high * 0.8
     const hang = a.high * 1.6
-    return { w, h: h + hang, top: 0, mass: 0.05, noise: 'card', draw(s, far) {
-      const f = tip(face(-hang, 0.03), (dice(a.seed + 2) - 0.5) * 0.16)
+    // Its string goes round a nail: the one in its stick, or whatever is at the origin.
+    const y = a.post ? a.post + h + hang : 0
+    return { w, h: h + hang, clear: a.high * 0.77, top: y && y + 0.2, mass: 0.05, noise: 'card', draw(s, far) {
+      if (a.post) {
+        stick(s, y + 0.2, 0, (dice(a.seed + 6) - 0.5) * 0.05)
+        line(s, [-0.06, y, 0], [0.13, y + 0.03, 0], 0.035, NAIL, 5)
+      }
+      const f = tip(face(y - hang, 0.03), (dice(a.seed + 2) - 0.5) * 0.16)
       const edge: P2[] = [[-w / 2, -h], [w / 2, -h], [w / 2, -c], [w / 2 - c, 0], [-w / 2 + c, 0], [-w / 2, -c]]
       slab(s, f, edge, { thick: 0.04, front: a.tint ?? manila, side: torn, stuff: STUFF.paper, holes: far ? [] : [disc(a.high * 0.17, 8, 0, -a.high * 0.42)] })
       if (!far) slab(s, move(f, 0, -a.high * 0.42, 0.012), disc(a.high * 0.32, 12), { thick: 0.012, front: red, stuff: STUFF.matt, holes: [disc(a.high * 0.17, 8)] })
-      for (const k of [-1, 1]) line(s, [0.03 + k * 0.03, -hang - a.high * 0.38, 0], [0.03, 0, k * a.high * 0.22], 0.022, CHALK, 4)
+      for (const k of [-1, 1]) line(s, [0.03 + k * 0.03, y - hang - a.high * 0.38, 0], [0.05, y, k * (a.post ? 0.03 : a.high * 0.22)], 0.022, CHALK, 4)
       write(s, move(f, 0, -h / 2 - a.high * 0.38), a.text, hand(a, { far }))
     } }
   },
   banner(a) {
-    const t = measure(a.text, { high: a.high })
+    const t = measure(a.text, { high: a.high, wide: a.wide * 1.7 })
     const w = Math.max(a.wide, t.w + a.high * 2.4), h = Math.max(a.high * 2, t.h + a.high * 0.9)
-    const sag = w * 0.05, y = a.post + h / 2 + sag
+    const sag = w * 0.05, y = a.post ? a.post + h / 2 + sag : sag / 2
     const hang = (z: number) => y - sag * (1 - ((2 * z) / w) ** 2)
     const poles = (s: Sink) => { for (const u of [-1, 1]) line(s, [0, 0, u * (w / 2 + 0.5)], [0, y + h * 0.85, u * (w / 2 + 0.5)], 0.13, u > 0 ? red : CHALK, 7) }
-    return { w: w + 1.2, h: y + h, top: y + h, mass: 1, noise: 'wood', solid: poles, draw(s, far) {
-      for (const u of [-1, 1]) {
+    return { w: w + 1.2, h, clear: (h - t.h) / 2, top: y + h, mass: 1, noise: 'wood', solid: a.post ? poles : undefined, draw(s, far) {
+      if (a.post) for (const u of [-1, 1]) {
         const z = u * (w / 2 + 0.5), high = y + h * 0.85
         if (far) line(s, [0, 0, z], [0, high, z], 0.13, red, 5)
         else {
@@ -223,24 +267,27 @@ export const MAKERS: Record<BoardKind, Maker> = {
         slab(s, face(0, 0.02), [[l, -h / 2], [r, -h / 2], [r, h / 2], [l, h / 2]], { thick: 0.04, front: a.tint ?? cloth, stuff: STUFF.cloth })
         for (const v of [-h * 0.44, h * 0.44]) slab(s, face(0, 0.032), [[l, v - 0.045], [r, v - 0.045], [r, v + 0.045], [l, v + 0.045]], { thick: 0.01, front: red, stuff: STUFF.cloth })
       }
-      write(s, face(0, 0.022), a.text, { high: a.high, seed: a.seed, far, fat: 0.56 })
+      write(s, face(0, 0.022), a.text, { high: a.high, wide: a.wide * 1.7, seed: a.seed, far, fat: 0.56 })
       bent(s, from, ([x, v, z]) => [x + Math.sin(z * 1.7 + a.seed) * 0.05, hang(z) + v, z])
     } }
   },
   tape(a) {
-    const t = measure(a.text, { high: a.high })
-    const [w, h] = [t.w + a.high * 1.8, Math.max(a.high * 1.75, t.h + a.high * 0.6)]
-    return { w, h, top: h / 2, mass: 0.02, noise: 'card', draw(s, far) {
-      const f = tip(face(0, 0.03), (dice(a.seed + 4) - 0.5) * 0.05)
+    const t = measure(a.text, hand(a))
+    const [w, h] = [t.w + a.high * 1.8, Math.max(a.high * 1.75, t.h + a.high * 0.6)], y = mid(a, h)
+    return { w, h, clear: (h - t.h) / 2, top: a.post + h + 0.25, mass: 0.02, noise: 'card', draw(s, far) {
+      // From one stick to the other.
+      if (a.post) for (const u of [-1, 1]) stick(s, a.post + h + 0.12 + 0.13 * dice(a.seed + u), u * (w / 2 - 0.28), (dice(a.seed + 8 + u) - 0.5) * 0.07)
+      const f = tip(face(y, 0.03), (dice(a.seed + 4) - 0.5) * 0.05)
       const zig = (x: number, k: number) => Array.from({ length: 6 }, (_, i): P2 => [x + (i % 2 ? 0.05 : -0.05) * h + (dice(a.seed + i + x) - 0.5) * 0.06 * h, k * (-h / 2 + (h * i) / 5)])
       slab(s, f, [...zig(w / 2, 1), ...zig(-w / 2, -1)], { thick: 0.03, front: a.tint ?? masking, stuff: STUFF.paper })
-      write(s, f, a.text, { high: a.high, seed: a.seed, far, fat: 0.54 })
+      write(s, f, a.text, hand(a, { far, fat: 0.54 }))
     } }
   },
   note(a) {
     const t = measure(a.text, hand(a))
-    const w = Math.max(t.w, t.h) + a.high * 1.6
-    return { w, h: w, top: w / 2, mass: 0.02, noise: 'card', draw(s, far) {
+    const w = Math.max(t.w, t.h) + a.high * 1.6, high = mid(a, w)
+    return { w, h: w, clear: (w - t.h) / 2, top: a.post + w, mass: 0.02, noise: 'card', draw(s, far) {
+      if (a.post) stick(s, a.post + w * 0.96, 0, (dice(a.seed + 8) - 0.5) * 0.06)
       const from = s.n, n = 6
       const f = face(0, 0.02)
       for (let i = 0; i < n; i++) {
@@ -253,16 +300,16 @@ export const MAKERS: Record<BoardKind, Maker> = {
       const g = tip(face(0), -0.04)
       for (let i = from; i < s.n; i += FLOATS) {
         const [y, z] = [s.data[i + 1], s.data[i + 2]]
-        s.data[i + 1] = g.y[1] * y + g.x[1] * -z
+        s.data[i + 1] = high + g.y[1] * y + g.x[1] * -z
         s.data[i + 2] = g.y[2] * y + g.x[2] * -z
       }
     } }
   },
   file(a) {
-    const t = measure(a.text, { high: a.high })
-    const icon = a.high * 1.9
-    const [w, h] = [t.w + icon + a.high * 2.3, a.high * 2.7], y = a.post + h / 2
-    return { w, h, top: a.post + h, mass: 0.2, noise: 'card', draw(s, far) {
+    const t = measure(a.text, hand(a))
+    const icon = a.high * Math.max(1.9, Math.min(3.4, (t.h / a.high) * 1.05))
+    const [w, h] = [t.w + icon + a.high * 2.3, Math.max(a.high * 2.7, t.h + a.high * 1.25)], y = mid(a, h)
+    return { w, h, clear: (h - t.h) / 2, top: a.post + h, mass: 0.2, noise: 'card', draw(s, far) {
       const f = face(y), n = far ? 1 : 3
       if (a.post) for (const u of [-1, 1]) box(s, move(face(0, -0.18), u * (w / 2 - 0.5), (a.post + h * 0.7) / 2), [0.08, (a.post + h * 0.7) / 2, 0.08], steel, STUFF.metal)
       slab(s, f, rounded(rect(w, h), 0.2, n), { thick: 0.1, front: blue, side: blue, stuff: STUFF.matt })
@@ -272,33 +319,39 @@ export const MAKERS: Record<BoardKind, Maker> = {
       slab(s, move(g, 0, 0, 0.05), rounded([[-p, -q], [p, -q], [p, q], [p * 0.05, q], [-p * 0.12, q * 1.32], [-p, q * 1.32]], icon * 0.07, n),
         { thick: 0.05, front: shade(folder, 0.82), stuff: STUFF.matt })
       slab(s, move(g, 0, 0, 0.09), rounded([[-p, -q], [p, -q], [p * 1.02, q * 0.66], [-p, q * 0.66]], icon * 0.06, n), { thick: 0.04, front: folder, stuff: STUFF.matt })
-      write(s, move(f, icon / 2 + a.high * 0.3, 0, 0.014), a.text, { high: a.high, seed: a.seed, far, wobble: 0.6 })
+      write(s, move(f, icon / 2 + a.high * 0.3, 0, 0.014), a.text, hand(a, { far, wobble: 0.6 }))
     } }
   },
   paper(a) {
     const t = measure(a.text, hand(a))
     const [w, h] = [Math.max(t.w + a.high * 1.6, a.high * 5), Math.max(t.h + a.high * 1.7, a.high * 3.6)]
-    return { w, h, top: h, mass: 0.02, noise: 'card', draw(s, far) {
-      const from = s.n, n = 5, f = tip(face(h / 2, 0), (dice(a.seed + 6) - 0.5) * 0.08)
+    const y = mid(a, h)
+    return { w, h, clear: (h - t.h) / 2, top: a.post + h + 0.1, mass: 0.02, noise: 'card', draw(s, far) {
+      if (a.post) {
+        // Its top falls back a little, and the stick stands behind that.
+        stick(s, a.post + h + 0.1, 0, (dice(a.seed + 8) - 0.5) * 0.05, 0.09 + 0.04 * h)
+        slab(s, face(y + h * 0.42, 0.04), disc(0.07, 8), { thick: 0.12 + 0.04 * h, front: red, stuff: STUFF.gloss })
+      }
+      const from = s.n, n = 5, f = tip(face(y), (dice(a.seed + 6) - 0.5) * 0.08)
       for (let i = 0; i < n; i++) {
         const [l, r] = [-w / 2 + (w * i) / n, -w / 2 + (w * (i + 1)) / n]
         slab(s, f, [[l, -h / 2], [r, -h / 2], [r, h / 2], [l, h / 2]], { thick: 0.02, front: a.tint ?? paper, stuff: STUFF.paper })
       }
       write(s, f, a.text, hand(a, { far }))
       // Held in the middle below, its sides and its top fall back.
-      bent(s, from, ([x, y, z]) => [x - 0.16 * (z * z) / w - 0.1 * Math.max(0, y / h) ** 2 * h * 0.4, y, z])
+      bent(s, from, ([x, v, z]) => [x - 0.16 * (z * z) / w - 0.04 * h * Math.max(0, (v - y) / h + 0.5) ** 2, v, z])
     } }
   },
   roll(a) {
-    const rows = a.text.split('\n').map((l) => {
+    const rows = a.text.split('\n').flatMap((l) => (l.includes('\t') ? [l] : measure(l, hand(a)).lines)).map((l) => {
       const cut = l.includes('\t') ? l.indexOf('\t') : /\s[-+$\d]\S*(\s\S{1,2})?$/.exec(l)?.index ?? l.length
       return [l.slice(0, cut), l.slice(cut).trim()]
     })
     const wide = Math.max(...rows.map(([l, r]) => measure(l, a.high).w + (r ? measure(r, a.high).w + a.high * 0.9 : 0)))
     const w = wide + a.high * 1.3, step = a.high * 1.45
     const h = rows.length * step + a.high * 2.6, y = a.post + h
-    return { w: w + 0.5, h, top: y + 0.6, mass: 0.3, noise: 'card', draw(s, far) {
-      const r = 0.42, up = a.post ? y : 0
+    return { w: w + 0.5, h, clear: 0.2, top: y + 0.6, mass: 0.3, noise: 'card', draw(s, far) {
+      const r = 0.42, up = a.post ? y : h / 2
       if (a.post) {
         box(s, face((up + 0.1) / 2, -0.6), [0.13, (up + 0.1) / 2, 0.1], post, STUFF.wood)
         box(s, face(up + 0.12, -0.42), [0.09, 0.09, 0.3], post, STUFF.wood)
@@ -329,7 +382,7 @@ export const MAKERS: Record<BoardKind, Maker> = {
     } }
   },
 }
-/** Metres: how high a capital is, how wide a line may be, how high above the ground its lower edge. */
+/** Metres: how high a capital is, how wide a line may be, how high above the ground its lower edge. 0: made to be stuck on something. */
 export const USUAL: Record<BoardKind, readonly [high: number, wide: number, post: number]> = {
   card: [0.46, 5, 1.15], wood: [0.5, 6, 1.4], arrow: [0.46, 9, 1.5], green: [0.62, 9, 2.4], yellow: [0.5, 4.6, 1.5], red: [0.56, 9, 1.5], label: [0.3, 2.6, 0],
   banner: [1.1, 11, 5], tape: [0.4, 9, 0], note: [0.5, 3, 0], file: [0.5, 12, 1.2], paper: [0.24, 2.1, 0], roll: [0.36, 9, 0.7],

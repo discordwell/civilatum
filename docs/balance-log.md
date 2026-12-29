@@ -11,6 +11,52 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-29: the cheese in the open: hills too steep, banks, the fan
+
+- **What**: with W and no A or D before a slope of more than 0.6 metres up for one along he turns along it at 1.7 radians a second (`ride/tuning.ts` `TURN.steep`, `round`, new). A bank that steep at the water counts as a cliff: after
+  0.7 s of pushing he is thrown up it. Wind across him leans him over by 18 m/s at most, and of what is harder than 9 it carries 0.22 along (`WIND`, new). The fan of the park blows all the time, 13 to 27 m/s (18, and nothing for half of the time).
+- **Why**: with W held he rolled up the foot of the Heap and back down on one spot for up to 38 s. The fan was a big event to look at and none to feel.
+- **Expect**: nobody has to know a way out of anywhere. Past the fan one steers against it, or is on another line behind it.
+- **Measured**: W for 40 s from 60 places round the front of the Heap: hangs about in one place for 10 s at most, three falls in them (37.7 s); from 39 starting lines under `misc` 6 s at most. Past the fan with W alone he leans 0.29 and is 3 to 6 m aside.
+## 2026-12-29: the beach carries whoever comes
+
+- **What**: pushing 1.4 s against a boat in the water (0.7 s until the ring is there, 0.7 s more) lands him in its middle, facing along it (`ride/water.ts` `climbOut`; it only knew the still land). Who is stuck twice in 15 s comes down at the gate of
+  the place, not at the start of the island (`ride/safe.ts`). On the pier the row falls as soon as somebody rolls by at 2 m/s; the giant falls over in 6.2 s (7), and until its beak is down or it lies there he stops 14 m before it
+  (`places/coast/giant.ts` `STOP`). On the lifeguard's stand he brakes to 2.4 m/s and turns to the slide. The deck chair holds him 0.9 s (0.8).
+- **Why**: of 30 sloppy scripted players on the boats 21 were sent 550 m away and 4 got the bowl. Whoever came to the giant by the pier alone was never picked up. Four of six lost the slide after the sixth chair.
+- **Expect**: W alone gets every prize of this beach.
+- **Measured** (scripts, no person yet): the bowl 28 of 30 within two minutes, nobody sent away; hat and slide 22 of 24; from the gate to the splash 60 s with W, five seeds.
+- **What happened**:
+## 2026-12-29: Flip Lot is done by the third evening, however one plays
+
+- **What**: after an evening that was not enough the second duck asks for 0.7, 0.42, 0.25 of it (0.75, 0.56, 0.42; `games/flipLot/state.ts` `EVENING.less`). Without the car 26, 17, 8 m (26, 18, 12). The moon hangs 10, 26 m lower
+  (10, 22). As long as he shall fly, pins throw him out from 9.5, 7.5, 5 m/s on (9.5). From the third evening the cannon takes him and leaves the car, the bucket hops where a dive ends too, comes over him where he sits, or stands before
+  his bonnet, and the lift comes right at him. A dive is at most 44 m/s (no limit).
+- **Why**: somebody who aims like the bot, a little late, and never presses Space played up to 12 evenings (25 min) for the bucket and 7 for the flight, with points enough each time.
+- **Expect**: nobody sees a fourth evening but by bad luck; who wins on the first evening plays as before. Measured with 6 seeds a level: beginner 1.5 to 6.5 min on every level.
+## 2026-12-29: Trail West: Greg walks into no post, and flat oxen are flat
+
+- **What** (`src/streamer/world/games/trailWest/`): within 40 m of a shed or the gate up to all of the steering is Greg's when he would hit it (`road.ts` `narrow`), and pressed against something they pull the wagon round
+  after 0.2 s; the jump back to the trail still comes after 2.2 s (`knowsTheWay`). After the river two flowers instead of three, the last one 68 m before the gate (30), and with every ox that came along the team runs 0.7 s longer up the beach
+  (`game.ts` `beach`). At the bank the herd is left with a W that is pressed there, or after 7 s with the one from the road, 2 s after the last call (`WAITS`; at once). With Space down an ox is 0.44 lower (`tower.ts` `FLAT`; 0),
+  and the footbridge hangs at 4.95 m and 0.82 more for each ox (`BRIDGE`; 4 and 1.3).
+- **Why**: a careless driver was rescued in 21 of 40 trips, whoever only holds W in up to 9 of 40, right before the end. Whoever still held W never met the herd. Flat oxen went through the bridge.
+- **Expect**: nobody stands at a wall. Whoever only holds W brings the same oxen as before, and everybody else sees that there are more.
+- **Measured** (40 trips a round, rounds one to three): nobody is rescued any more, not even whoever steers at random; careless driving takes 87 to 96 s (97), W alone 74 to 83 s (76 to 83).
+- **What happened**:
+
+## 2026-12-29: trail_west_OLD: out of the river, onto the train
+
+- **What**: `places/trail/`: the shore beside the plank is at most 25 degrees steep (60), and a street of 16 leads onto the plank. The train comes at 11 m/s (3) for whoever stands on the platform and stops under it for 9 s, one wagon after
+  the other (`train.ts` `CALLED`); the platform ends 1.1 m before the middle of the roof (2.6), and the canvas throws him back to its middle and takes half of his speed along it, an eighth with W down. The footbridge knocks off whoever does not
+  crouch (`low.ts`). The tiny wagon hangs 0.35 m higher, over the current: any jump off the log gets it, swimming by does not. What the sheds sell comes down where he goes, at up to 9 m/s aside (`store.ts` `AIMS`). Whoever lies
+  between the oxen and the trough for 0.6 s is tossed over them (`herd.ts` `T.low`). `ride/`: a jump off the water is as high as `leave` says (it was cut off after a tick), and whoever is lost twice in 15 s comes down at the gate of the place
+  he is in, not at the start of the island (`safe.ts`).
+- **Why**: a check: 15 of 20 who missed the plank were lifted out of the river, three of them put down 280 m away; the bathtub missed every time; nobody could tell when to drop onto the train; the hard hat came by itself.
+- **Expect**: who falls in mostly rolls out within 10 s. The train is there within 15 s, and who drops onto it stays on.
+- **Measured** (scripted riders, no person yet): 208 of 208 from the whole bank are up on the trail within 20 s; 15 of 16 sales in the HATS hit him, 12 of 12 in the PIANOS; 14 of 14 who let go on the roof still ride after 20 s; from roof to roof
+  16 of 16; average riders go round the tour in 60 to 84 s, 8 of 8, four of them with a fall at the backs, and the piano comes down on each; the autopilot 12 of 12.
+- **What happened**:
 ## 2026-12-29: cars get out of the water, and off a trampoline
 
 - **What**: afloat a car goes at 0.36 of its top speed (0.32), and pulls up any bank at full strength for 50 ticks after (`ride/carbody.ts` `AFLOAT`, `ride/swims.ts` `HAULS`). Half a second against a
@@ -26,7 +72,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: a beginner arrives on the first try with a card worth showing, and somebody good has twelve of twelve to chase.
 - **Expect**: nobody fails. What one loses is one's own fault, and funny.
 - **Measured** (`games/lastExit/lastExit.check.ts 0 all`; no person yet): Space and W alone lose 3 of 6 on the roof; who slows down for the hairpins 2; the best packing and 17 m/s there 1; careful everywhere none. Those drive
-  81 to 92 s. Who reacts 0.3 s late brings 5 of 12 in 152 s, hands off all keys 6 in 206 s, pushed by the storm. The autopilot needs 81 to 110 s in the first six rounds, and arrives with each of the 22 bugs (`iceRoad` 179 s).
+  81 to 92 s. Who reacts 0.3 s late brings 3 to 5 of 12 in 155 s, hands off all keys 6 in 206 s, pushed by the storm. The autopilot needs 81 to 110 s in the first six rounds, and arrives with each of the 22 bugs (`iceRoad` 179 s).
 - **What happened**:
 
 ## 2026-12-28: CAR GAME (1) on the open world's engine, first numbers

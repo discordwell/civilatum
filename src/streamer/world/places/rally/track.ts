@@ -61,12 +61,15 @@ const crate: Prop = {
 
 /** The kicker's boards run: whoever is on it leaves it fast enough for the gap, unless he brakes. */
 const RUNS = { from: TUNNEL.tip - 1, car: 22.5, wheel: 18, pull: 45 } as const
+/** The cheese tips over its edge before it leaves it, now more and now less, and then it is a metre short: it goes up at least so fast. */
+const THROWS = { up: 5.6, from: 15 } as const
 const kicker = (back: boolean): Actor<null> => ({
   id: 'rally.kicker', at: trackAt(KICKER.from + 4).at, wakes: 60, begin: () => null, draw() {},
   step(_me, { ride, input, fall, rail }) {
     if (fall || rail || ride.air > 3 || input.drive < 0 || ride.v < 1) return
     const { s, side } = trackNear(ride.at[0], ride.at[2], ride.at[1])
     const on = back ? turnedRound(s) : s
+    if (ride.kind === 'wheel' && ride.air && ride.v > THROWS.from && Math.abs(on - GAP.from) < 1.2) ride.vy = Math.max(ride.vy, THROWS.up)
     if (on < RUNS.from || on > GAP.from || Math.abs(side) > KICKER.half + 0.3 || Math.cos(ride.yaw - trackAt(s).yaw) * (back ? -1 : 1) < 0.6) return
     const most = ride.kind === 'car' ? RUNS.car : RUNS.wheel
     if (ride.v < most && Math.abs(ride.at[1] - highAt(s) - kickerAt(on)) < 1.5) ride.v = Math.min(most, ride.v + RUNS.pull / 60)
@@ -85,8 +88,10 @@ export function buildTrack(site: Site, back: boolean): void {
   site.draw(giantFoot, { solid: true, floor: 'rubber', seen: 900 })
 
   const seen = 500
-  site.draw((s) => strip(s, TUNNEL.mouth - 8, GAP.from, 2, (at) => (at < TUNNEL.mouth ? 7 : at < TUNNEL.tip ? floorAt(at) + 0.2 + (TUNNEL.tip - at) * 0.018 : 5.7),
+  site.draw((s) => strip(s, TUNNEL.mouth - 8, TUNNEL.tip, 2, (at) => (at < TUNNEL.mouth ? 7 : floorAt(at) + 0.2 + (TUNNEL.tip - at) * 0.018),
     (at) => (at < TUNNEL.mouth - 7 ? -0.05 : 0.03), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
+  // Wide again only outside: one would see it through the rubber.
+  site.draw((s) => strip(s, TUNNEL.tip, GAP.from, 2, () => 5.7, () => 0.03, () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
   const [k0, k1] = back ? [GAP.to, GAP.to + KICKER.long] : [KICKER.from, GAP.from]
   const up = (at: number) => kickerAt(back ? turnedRound(at) : at)
   site.draw((s) => strip(s, k0, k1, 0.5, () => KICKER.half + 0.3, (at) => 0.03 + up(at), (i) => PLANK[(i * 2) % 3], STUFF.wood, 0.5), { solid: true, floor: 'wood', seen })
@@ -103,10 +108,10 @@ export function buildTrack(site: Site, back: boolean): void {
   }, { solid: true, floor: 'wood', seen: 260 })
   site.draw((s) => strip(s, GAP.to, GAP.to + 26, 2, landingAt, (at) => (at > GAP.to + 24.5 ? -0.03 : 0.02), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
 
-  // Whoever comes too wide out of the first bend is led into the cone.
-  const m = TUNNEL.mouth
-  tyreWall(site, 82, m - 3.2, (u) => -(u < 0.75 ? 11.5 : 11.5 - (u - 0.75) * 20))
-  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - 5 * u)
+  // Whoever comes too wide out of the first bend is led into the cone; and nobody who comes out of it runs into the end of them.
+  const m = TUNNEL.mouth, narrows = back ? 0 : 5
+  tyreWall(site, 82, m - 3.2, (u) => Math.max(0, u - 0.75) * 4 * narrows - 11.5)
+  tyreWall(site, m - 14, m - 3.2, (u) => 11.5 - narrows * u)
   // By the sea.
   tyreWall(site, 266, 352, () => 11)
   tyreWall(site, 546, 604, (u) => -13 + u)

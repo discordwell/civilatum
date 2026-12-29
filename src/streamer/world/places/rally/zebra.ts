@@ -104,7 +104,10 @@ const LASTS = 80
 const HIGH = 9.1
 /** Ticks between two honks, and how long one sees one. */
 const HONKS = 50, LOUD = 22
-interface Light { green: number; gone: boolean; honk: { tick: number; by: number } | null }
+/** Ticks he has to stand there before the eye goes round to the side; whoever only rolls across keeps his own. */
+const STANDS = 45
+/** `stood`: for how many ticks he has stood on it, this time. */
+interface Light { green: number; gone: boolean; stood: number; honk: { tick: number; by: number } | null }
 export const LIGHT_ID = 'rally.light'
 const waitingOf = (s: State): Racer[] => racersOf(s)?.all.filter((r) => r.stops === 'zebra' && r.v < 0.1) ?? []
 
@@ -113,7 +116,7 @@ export const atZebra: Lens = {
   id: 'rally.zebra', at: at(0), half: [13, 6, 13], blend: 1.2,
   eye(s) {
     const m = racersOf(s), p = s.ride.at
-    if (!m || m.held < 60 || s.ride.kind !== 'wheel' || s.fall || !waitingOf(s).length) return null
+    if (!m?.held || ((s.cast[LIGHT_ID] as Light | undefined)?.stood ?? 0) < STANDS || s.ride.kind !== 'wheel' || s.fall || !waitingOf(s).length) return null
     const { side } = trackNear(p[0], p[2], p[1])
     const from = trackAt(ZEBRA + 7, side * 0.25 - 13).at, to = trackAt(ZEBRA - 5.3, side * 0.25 - 4.4).at
     return { at: [from[0], from[1] + 5.4, from[2]], aim: [to[0], to[1] + 5.7, to[2]], up: [0, 1, 0], wide: 0.92, on: [p[0], p[1] + 1.9, p[2]] }
@@ -141,11 +144,12 @@ function light(site: Site): Actor<Light> {
   site.lens(atZebra)
   return {
     id: LIGHT_ID, at: hook, wakes: 160, seen: 200,
-    begin: () => ({ green: 0, gone: false, honk: null }),
+    begin: () => ({ green: 0, gone: false, stood: 0, honk: null }),
     step(me, s) {
       me.gone = s.found.includes(HAT)
       const m = racersOf(s)
       if (!m) return
+      me.stood = !m.held ? 0 : Math.abs(s.ride.v) < 0.9 ? me.stood + 1 : me.stood
       if (me.green && !me.gone) {
         me.green++
         return

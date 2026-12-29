@@ -105,18 +105,21 @@ function turns(r: Evening, g: Go, c: Car, s: State): void {
   r.halves = h
 }
 
-/** Into the pins at speed: they fly, and he flies out. */
+/** Into the pins at speed: they fly, and he flies out. From so many m/s on, by the evening. */
+const THROWS = [9.5, 7.5, 5]
 function crash(r: Evening, s: State, w: World, c: Car, did: (what: Did) => void): void {
   const fast = Math.hypot(...r.was.v)
-  // Who has only just sat down stays in his seat.
-  if (fast < 9.5 || s.held || s.tick < r.sat) return
+  // Who has only just sat down stays in his seat. Every evening it takes less to throw him out, as long as that is what the third wants to see.
+  const loose = r.wish === 'fly' && !r.seen ? Math.min(r.round, 2) : 0
+  if (fast < THROWS[loose]! || s.held || s.tick < r.sat) return
   const h = heart(c)
   const hit = s.loose.some((l) => w.loose[l.i].kind === BIGPIN && !r.pins.includes(l.i) && l.quiet === 0 && Math.hypot(l.at[0] - h[0], l.at[2] - h[2]) < 5.5 && Math.abs(l.at[1] - h[1]) < 5)
   if (!hit) return
   const v = r.was.v
   throwOut(s, c, v, { at: c.at, n: [-1, 0, 0], hard: 9, floor: 'road' })
   // It stops dead and stands on its nose for it. He does not: over all of them.
-  s.fall!.him.v = [v[0] * 0.96, 8.8, v[2] * 0.96]
+  const k = loose ? Math.max(0.96, 11 / fast) : 0.96
+  s.fall!.him.v = [v[0] * k, 8.8, v[2] * k]
   Object.assign(c, { v: -2.5, side: 0, vy: 4.5, air: 8, spin: [0.6, 0.8, -4.5] })
   did('without')
 }
@@ -137,7 +140,8 @@ function backOver(s: State, f: NonNullable<State['fall']>): void {
   const { him } = f, [x, y, z] = him.at
   if (edge(x, z) < 1.5 || y < F + 1.5) return
   const [ox, oz] = outward(x, z)
-  const out = him.v[0] * ox + him.v[2] * oz, back = Math.min(0, -3 - out) * 0.12
+  // The further out, the harder.
+  const out = him.v[0] * ox + him.v[2] * oz, back = Math.min(0, -3 - (edge(x, z) - 1.5) * 1.5 - out) * 0.14
   him.v = [him.v[0] + ox * back, him.v[1], him.v[2] + oz * back]
 }
 

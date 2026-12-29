@@ -54,6 +54,9 @@ vec3 heaven(vec3 d, float px){
   float turn=mod(sunRound-round_+TAU*.5,TAU)-TAU*.5;
   vec2 sunward=vec2(clamp(turn*1.6,-1.,1.)*.8,.75);
   float near_=length(d-disc_), facing=max(dot(d,disc_),0.);
+#if AS_SUNSET
+  near_=length((d-disc_)*vec3(1.-.32*tide.y,1.+1.1*tide.y,1.-.32*tide.y));
+#endif
   float drift=time*.0016;
   px*=1.2;
 #if AS_GREY
@@ -120,7 +123,7 @@ vec3 heaven(vec3 d, float px){
   float ball=1.-smoothstep(disc-soft,disc+soft,near_);
 #if AS_SUNSET
   // The nearer to the sea, the more stripes are missing.
-  float s=(disc_.y-d.y)/disc;
+  float s=(disc_.y-d.y)/disc*(1.+1.1*tide.y);
   float gap=smoothstep(.0,.06,abs(fract(s*3.2)-.5)-(.5-.17*clamp(s+.25,0.,1.)*1.6));
   ball*=1.-gap*step(-.15,s);
   c=mix(c,mix(vec3(1.,.42,.36),vec3(1.,.93,.55),clamp(.5-s*.5,0.,1.)),ball);

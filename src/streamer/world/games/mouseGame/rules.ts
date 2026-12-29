@@ -1,4 +1,4 @@
-import type { V3 } from '../../types'
+import type { Frame, V3 } from '../../types'
 import type { Odd } from '../bigCheese/odd'
 import type { Deleting } from './deleting'
 import type { Shy } from './shy'
@@ -29,6 +29,8 @@ export interface Rules {
   more: unknown
   /** The tick at which the last green thing fainted, 0 before; and the window that asks whether to save it. */
   won: number
+  /** Where that window stands: before him, as he stood when it came. */
+  asks: Frame | null
   used: { jump: boolean; steer: boolean }
   /** What the bugs of his cheese remember: the same ones as on the island. */
   odd: Odd
