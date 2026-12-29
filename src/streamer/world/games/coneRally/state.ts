@@ -24,10 +24,11 @@ export interface Duck {
   /** It sticks in the tip of the giant cone, which moves it; and the tick at which it was shot out of it. */
   held: boolean
   flew: number
-  /** The tick it will be down again; how long and thin it is just now, 0 to 1; where it looks, to its left; and the cones in its trolley, by their numbers in the world. */
+  /** The tick it will be down again; how long and thin it is just now, 0 to 1; where it looks, to its left. */
   lands: number
   squeeze: number
   look: number
+  /** The cones in its trolley, by their numbers in the world. */
   bag: number[]
   /** How hard it waves; the lap from which on it has not obeyed the sign yet, and ticks it has stood there; and how good a day it has. */
   waves: number

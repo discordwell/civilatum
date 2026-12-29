@@ -96,8 +96,10 @@ export function trackOf(way: 1 | -1, short = false): Track {
   }
   const c = courseOf(points, wide)
   tracks.set(key, (t = way > 0
-    ? { ...c, way, mouth: TUNNEL.mouth, tip: TUNNEL.tip, foot: KICKER.from, lip: GAP.from, land: GAP.to, gates: [TUNNEL.mouth, SHORT.from - 8, LAP - 211 - less], zebra: 10, less, clear: [TUNNEL.mouth - 5, GAP.to + 14] }
-    : { ...c, way, mouth: at(TUNNEL.tip), tip: at(TUNNEL.tip) + 8, foot: at(GAP.to + KICKER.long), lip: at(GAP.to), land: at(GAP.from), gates: [211, at(SHORT.from - 8), at(TUNNEL.mouth)], zebra: at(10), less, clear: [at(GAP.to + KICKER.long + 4), at(TUNNEL.mouth - 5)] }))
+    ? { ...c, way, mouth: TUNNEL.mouth, tip: TUNNEL.tip, foot: KICKER.from, lip: GAP.from, land: GAP.to, gates: [TUNNEL.mouth, SHORT.from - 8, LAP - 211 - less],
+      zebra: 10, less, clear: [TUNNEL.mouth - 5, GAP.to + 14] }
+    : { ...c, way, mouth: at(TUNNEL.tip), tip: at(TUNNEL.tip) + 8, foot: at(GAP.to + KICKER.long), lip: at(GAP.to), land: at(GAP.from),
+      gates: [211, at(SHORT.from - 8), at(TUNNEL.mouth)], zebra: at(10), less, clear: [at(GAP.to + KICKER.long + 4), at(TUNNEL.mouth - 5)] }))
   return t
 }
 

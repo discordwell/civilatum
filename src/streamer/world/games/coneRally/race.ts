@@ -1,25 +1,25 @@
+import { clamp, mix } from '../../../roll/math'
+import { JETTY } from '../../places/rally/jetty'
+import { GRID } from '../../places/rally/marks'
+import { CARS } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import type { Car, Input, State, World } from '../../types'
 import { stepBugs } from './bugs'
 import { stepCare } from './care'
-import { clamp, mix } from '../../../roll/math'
 import { along, gap } from './course'
 import { CUPS, LAPS, pinned, SHORT, trackFor, type Track } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
+import { WHO, type Who } from './ducks'
 import { END, since, stepEnd } from './end'
 import { FIELD, follow, newDuck } from './field'
-import { WHO, type Who } from './ducks'
-import { GRID } from '../../places/rally/marks'
-import type { Field, Rally } from './state'
 import { byJetty, holeOf } from './jetty'
-import { JETTY } from '../../places/rally/jetty'
 import { slip } from './quirks'
 import { stepSeven } from './seven'
 import { GO, stepStart } from './start'
+import type { Field, Rally } from './state'
 import { draw, kick, stepTip } from './tip'
 import { puddles } from './weather'
 import { crossing } from './zebra'
-import { CARS } from '../../ride/cars'
 
 // The race: who starts where, laps and gates, who is in front, and when it is over.
 
@@ -40,7 +40,17 @@ export function begin(s: State, w: World, level: number, kept?: unknown): Rally 
   s.night = CUPS[cup].dark ? 1 : 0
   const t = trackFor(w), [back, off] = GRID[SQUARES.indexOf('him')]
   s.cast[FIELD] = { ducks: WHO.map((who) => newDuck(w, who, ...GRID[SQUARES.indexOf(who)])) } satisfies Field
-  return { level, cup, t: 0, go: 0, s: t.long + back, off, gone: back, laps: 0, gate: 0, time: 0, place: 5, done: 0, cork: null, out: {}, flew: 0, good: t.long + back, waits: {}, wrong: false, hop: null, back: '', w: false, pressed: 0, flying: false, spares: 0, order: [], records: recordsOf(kept), cones: 0, moved: 0, coned: 0, knows: [level > 0, level > 0], seven: { gone: 0, id: '', done: 0 }, best: recordsOf(kept).best[cup] ?? 0, paused: false, roof: false, foam: [], goes: null, slips: false, plank: -999, trees: false, sprung: 0, clouds: [], saw: {}, raw: {} }
+  const records = recordsOf(kept)
+  return {
+    level, cup, t: 0, go: 0, time: 0, place: 5, done: 0, order: [], paused: false,
+    s: t.long + back, off, gone: back, laps: 0, gate: 0, roof: false, plank: -999,
+    cork: null, out: {}, flew: 0, goes: null, slips: false, foam: [],
+    good: t.long + back, waits: {}, wrong: false, hop: null, back: '',
+    w: false, pressed: 0, flying: false, raw: {}, knows: [level > 0, level > 0],
+    spares: 0, moved: 0, cones: 0, coned: 0, seven: { gone: 0, id: '', done: 0 },
+    records, best: records.best[cup] ?? 0,
+    trees: false, sprung: 0, clouds: [], saw: {},
+  }
 }
 
 export function step(r: Rally, s: State, w: World): void {
@@ -85,7 +95,9 @@ export function step(r: Rally, s: State, w: World): void {
   }
   for (const d of ducks) if (!d.done && d.gone >= LAPS * t.long) d.done = s.tick
   if (r.done) stepEnd(r, s, w)
-  r.place = 1 + ducks.filter((d) => (r.done || d.done ? (d.done || Infinity) < (r.done || Infinity) : d.gone > r.gone)).length + Number(r.cup > 0 && (r.seven.done > 0 ? !r.done || r.seven.done < r.done : r.seven.gone > r.gone))
+  // In the first cup number 7 is always last.
+  const all: { done: number; gone: number }[] = r.cup ? [...ducks, r.seven] : ducks
+  r.place = 1 + all.filter((o) => (r.done || o.done ? (o.done || Infinity) < (r.done || Infinity) : o.gone > r.gone)).length
 }
 /** Where he is on the track. Over the jetty it goes on as if it were the road. */
 function whereabouts(r: Rally, s: State, t: Track) {
@@ -105,6 +117,7 @@ const over = (was: number, now: number, at: number) => now >= at && was < at + 4
 
 /** Whoever just holds W down is slowed for a bend he would not get round, less in each cup. Whoever slides knows what he does. */
 const LIFTS = [1, 0.7, 0.5, 0.3]
+const NO_HELP = ['iceRoad', 'reverseOnly', 'wheelsOff']
 export function keys(r: Rally, s: State, w: World, input: Input): Input {
   r.raw = input
   r.knows = [r.knows[0] || (input.drive ?? 0) > 0, r.knows[1] || !!input.lean]
@@ -112,7 +125,7 @@ export function keys(r: Rally, s: State, w: World, input: Input): Input {
   // Over the line he lets it roll.
   if (r.done) return { drive: s.ride.v > 7 ? -0.5 : 0 }
   const c = s.ride
-  if (c.kind !== 'car' || (input.drive ?? 0) <= 0 || c.drift || c.air || s.bugs.length) return input
+  if (c.kind !== 'car' || (input.drive ?? 0) <= 0 || c.drift || c.air || NO_HELP.some((id) => s.bugs.includes(id))) return input
   const t = trackFor(w), much = c.v / along(t, planHis(t).fast, r.s) - 1.06
   return much > 0 ? { ...input, drive: mix(1, -0.8, clamp(much * 7) * LIFTS[r.cup]) } : input
 }

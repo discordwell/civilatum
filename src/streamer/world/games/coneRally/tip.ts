@@ -44,7 +44,6 @@ function everybody(r: Rally, s: State): One[] {
 export function stepTip(r: Rally, s: State, w: World): void {
   const t = trackFor(w), all = everybody(r, s)
   const c = r.cork
-  const goes = (o: One) => { say(s, 'pop', 1, o.car.at, 0.3, 'plop') }
 
   for (const o of all) {
     const left = gap(t, o.s, t.tip)
@@ -56,7 +55,7 @@ export function stepTip(r: Rally, s: State, w: World): void {
       if (!comes.length || c) {
         if (left < 2) {
           r.out[o.who] = s.tick
-          goes(o)
+          say(s, 'pop', 1, o.car.at, 0.3, 'plop')
         }
         continue
       }
@@ -71,7 +70,8 @@ export function stepTip(r: Rally, s: State, w: World): void {
 function enter(c: Cork, o: One, s: State, t: Track) {
   const place = o.who === HIM ? -1 : c.in.filter((i) => i.who !== HIM).length
   const left = Math.max(1, gap(t, o.s, t.tip))
-  c.in.push({ who: o.who, place, tick: s.tick, from: { at: o.car.at, yaw: o.car.yaw }, takes: Math.round(clamp((2 * left) / Math.max(9, o.car.v), 0.14, 0.7) / DT), out: 0 })
+  const takes = Math.round(clamp((2 * left) / Math.max(9, o.car.v), 0.14, 0.7) / DT)
+  c.in.push({ who: o.who, place, tick: s.tick, from: { at: o.car.at, yaw: o.car.yaw }, takes, out: 0 })
   if (o.duck) o.duck.held = true
   else {
     s.held = 'rally.tip'
