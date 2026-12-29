@@ -4,19 +4,19 @@ import type { Eye, Look, State } from '../types'
 
 /** How far to the right of the streamer's face his middle stays, in shares of half the picture. */
 const ROOM = 0.3
-/** From the foot of the cheese to his crown, and the air over him, in metres; how much wider the eye opens at most to have all of him
- * over what lies there; and how much of the way it goes there in a picture. */
+/** From the foot of the cheese to his crown, and the air over him, in metres; how much wider the eye opens at most to have all of
+ * them in it; and how much of the way it goes there in a picture. */
 const HIGH = 3.5, AIR = 0.7, WIDER = 2.3, SOON = 0.07
 
 /**
  * The games keep him in the left half, because the streamer's face has the lower right corner. With two things on the stream it
  * has the lower left corner of the first one, and all of him was behind it: there the eye turns until he is beside it. And where
- * something large lies over the foot of the picture (Look.over: Publish), it opens and looks down until he stands on top of it.
+ * others share the picture (Look.spot) it turns and opens until he and all of his hats are where there is room for them.
  */
 export function besides(): (eye: Eye, s: State, look: Look, w: number, h: number) => Eye {
   let up: { turn: number; nod: number; wide: number } | null = null
-  return (eye, s, { face, over }, w, h) => {
-    if (!over) {
+  return (eye, s, { face, spot }, w, h) => {
+    if (!spot) {
       up = null
       return beside(eye, s, face, w, h)
     }
@@ -26,8 +26,8 @@ export function besides(): (eye: Eye, s: State, look: Look, w: number, h: number
     const far = Math.max(1, dot(he, ahead))
     const half = Math.tan(eye.wide / 2)
     // As many metres over each other as he and his hats need in what is left of the picture's height.
-    const wide = Math.min(WIDER, Math.max(1, ((HIGH + AIR + towerHigh(s)) * h) / (over.y * 2 * half * far)))
-    const x = ((2 * (over.x + over.w / 3)) / w - 1) * half * wide * (w / h), y = (1 - (2 * (over.y + 4)) / h) * half * wide
+    const wide = Math.min(WIDER, Math.max(1, ((HIGH + AIR + towerHigh(s)) * h) / ((spot.foot - spot.top) * 2 * half * far)))
+    const x = ((2 * spot.x) / w - 1) * half * wide * (w / h), y = (1 - (2 * spot.foot) / h) * half * wide
     const want = { turn: Math.atan(x) - Math.atan(dot(he, right) / far), nod: Math.atan(y) - Math.atan(dot(he, above) / far), wide }
     // It goes there and stays with him, but it does not hop when he does.
     const u = up ? SOON : 1, was = up ?? want

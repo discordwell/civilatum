@@ -109,12 +109,16 @@ that was running. Your microphone and camera stay off until you turn them on aga
 opens the login, then day 1, and **Keep it** (Esc) closes the question.
 
 A run ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock
-does after it, and the stream stays live for fifteen seconds more, which nothing skips: the title slams over all of it
-with the mouse on the summit behind and your face in front, the wall goes gold, a counter, "playing now", climbs from
-your viewers, sticks one short and slams home, the mouse takes off its helmet, and the set switches off. Chat has
+does after it, and the stream stays live for fifteen seconds more, which nothing skips. The show is the island he made,
+from the top of the Heap (`launch/island/`): the mouse, with all the hats he found, comes down on the button, the title
+slams over it, and while a counter, "playing now", climbs from your viewers, thousands of mice on cheeses fall out of the
+sky and roll off. It sticks one short, and everybody looks at Greg, the ox of the first game, who lies on a cloud and
+chews; he lets himself down onto the last cheese, the counter slams home, all of them are thrown into the air, the hats go
+off like a cork, and somebody smaller sits under the helmet. Then the set switches off. Where there is no WebGL 2, with less
+motion, or if the island is not loaded, the same beats are drawn (`Summit.tsx`, `Sky.tsx`). Chat has
 nothing else to talk about, and the light wants THRILLED; on keys your face follows the counter by itself and gapes at
 the hit, which is no grin, and nobody's reads bored. Then Streamr.tv, where every channel of the first screen plays your
-game and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
+game, each in another place of it (strips of pictures taken from the game, `launch/strips/`), and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
 title, your channel's name and your face on it, a line about something this run did, and the run's receipt (its longest
 fall, the bugs found, how often chat typed FASTER, the best score so far). Both fill a window of any shape
 (`launch/unit.ts`). Enter there starts a new run. A reload in the show comes back paused at its second, and after it to
