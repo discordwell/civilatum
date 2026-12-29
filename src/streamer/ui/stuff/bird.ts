@@ -41,24 +41,42 @@ export function lastTwo(text: string): string {
 const BOLD =
   /^(easy|ez|never|always|trust|promise|last|best|win|winning|won|money|rich|jackpot|relax|safe|fixed|fix|works|perfect|sure|control|lucky|free|good|great|cant|can't|wont|won't|dont|don't|nobody|guaranteed|finally|professional|skill|clean|got|watch|quit|stop|done|fine|again|today|mom|love)$/i
 
-/** The boldest thing he said a while ago, five words of it at most: he will have said something by then. */
+/** Nobody stops talking after one of these. */
+const GOES_ON = /^(i|im|i'm|is|are|was|the|a|an|to|of|and|or|but|my|your|for|so|this|that|it|its|it's|will|gonna|with|in|on|at|if|be|we|he|you|just|really|very)$/i
+/** So many words of it at most. */
+const MOST = 7
+/** Nor begins with one of these. */
+const CAME_BEFORE = /^(and|to|in|of|or|is|are|am|that|than|then|more|a|the)$/i
+
+/** The best few words in a row of a line, and how much they are worth: bold ones, to the end of a thought. */
+function boldest(text: string): { words: string[]; score: number } {
+  const w = wordsOf(text)
+  let best = { words: w.slice(-MOST), score: -Infinity }
+  for (let from = 0; from < w.length; from++)
+    for (let to = from + 1; to <= Math.min(w.length, from + MOST); to++) {
+      const some = w.slice(from, to)
+      const score = some.filter((x) => BOLD.test(x)).length * 2 + (to === w.length ? 1 : GOES_ON.test(some.at(-1)!) ? -3 : 0) - (from > 0 && CAME_BEFORE.test(some[0]!) ? 1 : 0) + some.length * 0.08
+      if (score > best.score) best = { words: some, score }
+    }
+  return best
+}
+
+/** The boldest thing he said a while ago: he will have said something by then. Yesterday's is better, and once is enough. */
 function oldWords(s: GameState): string | null {
   const now = runSec(s)
-  let best: { line: Line; score: number; at: number } | null = null
+  let best: { line: Line; words: string[]; score: number } | null = null
   for (const line of lines) {
     const age = now - line.at
-    if (age < 40) continue
-    const w = wordsOf(line.text)
-    const bold = w.map((x) => BOLD.test(x))
-    const score = bold.filter(Boolean).length * 2 + (w.length >= 3 ? 1.5 : 0) + (age > CLOCK.liveSec / 2 ? 1.5 : 0) - (line.used ? 6 : 0) - w.length * 0.05
-    if (!best || score >= best.score) best = { line, score, at: bold.indexOf(true) }
+    if (age < 20) continue
+    const { words, score } = boldest(line.text)
+    const worth = score + (age > CLOCK.liveSec / 2 ? 1.5 : 0) - (line.used ? 6 : 0)
+    if (!best || worth >= best.score) best = { line, words, score: worth }
   }
   if (!best) return null
   best.line.used = true
-  const w = wordsOf(best.line.text)
-  const from = Math.max(0, Math.min(best.at < 0 ? w.length - 4 : best.at - 2, w.length - 4))
-  return w.slice(from, from + 4).map(clean).join(' ').toUpperCase()
+  return best.words.map(clean).join(' ').toUpperCase()
 }
+if (typeof window !== 'undefined') Object.assign(window, { stuffBird: { lastTwo, boldest } }) // for scripts
 
 /** Nothing of his is remembered here: a line he has ready for the game he is in. */
 const readyWords = (s: GameState): string => {
@@ -76,7 +94,7 @@ let says: BirdSays | null = null
 const STAYS_MS = 2600
 
 /** What stands in its bubble now. */
-export const birdSays = (): BirdSays | null => (says && performance.now() - says.from < STAYS_MS + (says.old ? 900 : 0) ? says : null)
+export const birdSays = (): BirdSays | null => (says && performance.now() - says.from < STAYS_MS + (says.old ? 500 : 0) ? says : null)
 
 onEvents((ev, s) => {
   // What a microphone heard; typed words come by birdHeard, and are heard too.

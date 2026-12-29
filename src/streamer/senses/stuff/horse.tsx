@@ -36,7 +36,8 @@ export const horse: Thing = {
       const fly = jump * swell(beat % 2 ? 0.1 : 0.2, beat % 2 ? 0.58 : 0.67, a, 0.12)
       const angle = -walk * (forward * 18 - arc * 12) + (x < 0 ? 52 : -58) * fly
       const lift = arc * walk * 4 + 2 * fly
-      return { transform: move(x, -2.3 - lift - Math.abs(Math.sin(angle * Math.PI / 180)) * 2) + turn(angle, 0, -16) + size(1, 1 - sit * 0.18) }
+      const toe = Math.abs(Math.sin(angle * Math.PI / 180)) * 2
+      return { transform: move(x, -2.3 - lift - toe) + turn(angle, 0, -16) + size(1, 1 - sit * 0.18) }
     }
     return {
       nearHind: leg(-22, 0),
@@ -47,7 +48,7 @@ export const horse: Thing = {
       tail: { transform: turn(-6 + 3 * nod + 8 * kick + swish * (3 + 6 * Math.sin(time * 14)), -22, -34) },
       head: { transform: move(17 - 4 * look, -37 + 1.6 * nod + 2 * sit) + turn(5 * nod - 10 * toss + 3 * chew) },
       ear: { transform: move(4 * look, 0) + turn(12 * swish * Math.sin(time * 24), 6, -12) },
-      fringe: { transform: move(1 * look, -6 * look - 2 * kick + nod) + turn(-4 * nod + 8 * toss) },
+      fringe: { transform: move(look, -6 * look - 2 * kick + nod) + turn(-4 * nod + 8 * toss) },
       eye: { transform: move(4 - 11 * look, 2) + blink(0) },
       other: { transform: move(10 - 3 * look, 2) + size(look, 1) + blink(0.34) },
       nose: { transform: move(10 - 10 * look + chew, 14 + Math.abs(chew) * 1.6) },
