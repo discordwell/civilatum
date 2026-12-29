@@ -53,6 +53,10 @@ const benches: Solid[] = PLAN.flatMap((line, r) =>
 /** The five windows, from the first square to the one after the last. */
 export const WICKETS: readonly (readonly [x0: number, x1: number])[] = [...PLAN[WINDOWS]!.matchAll(/s+|=+/g)].map((m) => [m.index, m.index + m[0].length])
 
+/** Where the plant stands, the corner left of the front doors, and where those who come in are first seen. */
+export const CORNER = { x: 2.1, z: 1.75 } as const
+export const FRONT_DOOR = { x: 11.5, z: 0.9 } as const
+
 export const SEATS: readonly Seat[] = PLAN.flatMap((line, r) =>
   [...line].flatMap((ch, c) => (ch === 'b' ? [{ x: c + (r % 4 ? 0.32 : 0.68), z: r + 0.36, yaw: Math.PI }] : [])),
 ).map((s, id) => ({ id, ...s }))

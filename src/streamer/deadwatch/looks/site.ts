@@ -25,6 +25,8 @@ export interface Site {
   air(q: Quads): void
   /** Whatever moves here and is nobody. */
   moving?(b: Parts, f: Frame): void
+  /** Draws whoever is not like the others: true if he was one. */
+  figure?(b: Parts, g: Ghoul, f: Frame): boolean
   /** Who is in it beside those who are up, and what they are doing. */
   others?(f: Frame): readonly Ghoul[]
 }

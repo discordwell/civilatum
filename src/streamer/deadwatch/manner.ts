@@ -40,6 +40,7 @@ export function mannerOf(s: DeadwatchState, g: Ghoul, now: number): Manner | nul
   const p = poseOf(g, now)
   const seat = seated(g, p.u)
   const own = g.look * 7 % 1
+  if (g.act === 'come') return { seat, gaze: { at: BOARDS.hall, u: 0 }, sag: 0.15, fold: 0.5 + 0.5 * seat, raise: 0, point: 0, sly: 0 }
   const board = g.z < BOARDS.hall.z ? BOARDS.hall : BOARDS.desk
   const paper: Point3 = { x: p.hips.x + 0.3 * Math.sin(g.yaw), y: p.hips.y + 0.12, z: p.hips.z - 0.3 * Math.cos(g.yaw) }
   const eye: Point3 = { x: s.player.x, y: 1.62, z: s.player.z }
@@ -65,6 +66,10 @@ export function mannerOf(s: DeadwatchState, g: Ghoul, now: number): Manner | nul
   const near = sly ? ease((4.5 - Math.hypot(sly.x - g.x, sly.z - g.z)) / 2) : 0
   const base: Manner = { seat, gaze: { at: paper, u: 0.25 + 0.35 * own }, sag: 0.25 + 0.3 * sigh + 0.75 * dozes, fold: 1, raise: 0, point: 0, sly: 0 }
   if (hurt > 0) return { ...base, gaze: { at: eye, u: hurt }, sag: 0, fold: 1 - 0.8 * hurt, point: during(now - g.hitAt, 0.7, HURT_SEC - 0.2, 0.25, 0.4) }
+  // Nobody gets up. Whose is it? Then something in the corner moves.
+  const pot = s.ghouls.find((x) => x.plant)
+  const wonders = pot ? during(now - pot.ticket!.up!, 1.15 + lag, 4 + 2 * own, 0.35, 0.8) : 0
+  if (pot && wonders > 0) return { ...base, gaze: { at: { x: pot.x, y: 1.3, z: pot.z }, u: wonders }, sag: 0 }
   if (looksUp > 0.02 && looksUp >= looksDown) return { ...base, gaze: { at: board, u: looksUp }, sag: base.sag * (1 - looksUp) }
   if (sly && near > 0) return { ...base, gaze: { at: { x: sly.x, y: 1.5, z: sly.z }, u: near }, sag: 0 }
   if (looksDown > 0.02) return { ...base, gaze: { at: paper, u: Math.max(base.gaze.u, looksDown) } }

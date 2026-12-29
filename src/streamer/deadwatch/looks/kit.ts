@@ -56,6 +56,8 @@ export const green = rgb(0x275058)
 export const wood = rgb(0x97623c)
 export const tar = rgb(0x100e17)
 export const brass = rgb(0xca8841)
+export const blueSteel = rgb(0x374657)
+export const blood = rgb(0x450e1d)
 export const sides = [-1, 1]
 
 /** What a card can say: stuff GLYPH on, one after the other. */
@@ -152,6 +154,8 @@ export class Batch {
   private readonly data: Float32Array
   private readonly vertices: number
   private used = 0
+  /** How bright whatever is pushed now is painted: the parts share it. */
+  static light = 1
 
   constructor(private gl: WebGL2RenderingContext, shape: Quads, limit: number) {
     this.vertices = shape.verts.length / 10
@@ -212,9 +216,9 @@ export class Batch {
     a[i + 12] = at.x
     a[i + 13] = at.y
     a[i + 14] = at.z
-    a[i + 16] = c[0]
-    a[i + 17] = c[1]
-    a[i + 18] = c[2]
+    a[i + 16] = c[0] * Batch.light
+    a[i + 17] = c[1] * Batch.light
+    a[i + 18] = c[2] * Batch.light
     a[i + 19] = m
     this.used = i + 20
   }

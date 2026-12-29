@@ -8,12 +8,12 @@
 // simulation reads only the report (report.ts). Step for step means in one JavaScript engine: the last digits of
 // Math.sin differ between Node and Chrome, and a long match drifts apart over them.
 import { CORPSE_SEC, GHOULS, RISE_M, hitGhoul, poseOf, rayToRod } from './bodies'
-import type { Ghoul, GhoulKind, Part, Pose } from './bodies'
+import type { Ghoul, GhoulKind, Part } from './bodies'
 import { between, rand } from './dice'
 import { castRay, cellOf, distances, hatchOn, inTheClear, pushOut, straightWalk, wayOn } from './map'
 import type { GroundId, Opening, Point3, Solid } from './map'
 import { groundOf } from './places'
-import { callStep, fileIt, newQueue, startCalls } from './queue'
+import { callStep, fileIt, letIn, newQueue, startCalls } from './queue'
 import type { Queue } from './queue'
 
 export type { Ghoul, GhoulKind, Part, Pose } from './bodies'
@@ -903,7 +903,7 @@ function throwBack(s: DeadwatchState, g: Ghoul, dx: number, dz: number, push: nu
 }
 
 /** On his way over a sill or off his seat: nothing pushes him, and no hit throws him back. */
-const moves = (g: Ghoul): boolean => g.act === 'climb' || g.act === 'rise'
+const moves = (g: Ghoul): boolean => g.act === 'climb' || g.act === 'rise' || g.act === 'stand'
 
 /** Over the sill of a hole or a hatch, in or out. */
 function climb(s: DeadwatchState, g: Ghoul, o: Opening, outward: boolean): void {
@@ -1052,7 +1052,7 @@ function ghoulStep(s: DeadwatchState, g: Ghoul, eye: Point3, hurry: number, even
     g.kz *= 0.9
     if (Math.hypot(g.kx, g.kz) < 0.05) g.kx = g.kz = 0
   }
-  if (g.act === 'reel' || g.act === 'recover') return
+  if (g.act === 'reel' || g.act === 'recover' || g.act === 'stand') return
   const way = (g.staff && s.wayOpen) || s.way
   if (s.t >= g.lookAt) {
     g.lookAt = s.t + 0.2
@@ -1158,6 +1158,7 @@ function phaseStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
     s.phase = 'over'
     s.phaseAt = s.t
     events.push({ type: 'cleared', round: s.round })
+    if (s.queue) letIn(s, s.queue)
   }
   if (s.phase === 'over' && s.t - s.phaseAt >= BREAK_SEC) {
     s.round++

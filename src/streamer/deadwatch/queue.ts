@@ -3,13 +3,13 @@
 // his number is up has it noted, and falls over when it is. A wave is a list of calls. First one number at a time, then two,
 // then everybody with a letter; now and then somebody jumps the queue, and the others will not have it; and in a match's last
 // round the lunch break ends. Pure, and stepped by the engine.
-import { GHOULS } from './bodies'
+import { GHOULS, SAT_FROM } from './bodies'
 import type { Ghoul, GhoulKind } from './bodies'
 import { between, pick, rand } from './dice'
 import type { Rolls } from './dice'
 import { bruteCount, hardness, mostIn, runnerShare, sizeNow } from './engine'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
-import { SEATS } from './office'
+import { CORNER, FRONT_DOOR, SEATS } from './office'
 import { groundOf } from './places'
 
 /** Seconds the board's flaps turn before it stands still and rings. */
@@ -27,7 +27,7 @@ export interface Board {
 
 /** `n`: how many of the wave it brings. */
 export interface Call {
-  kind: 'numbers' | 'letter' | 'sly' | 'lunch'
+  kind: 'numbers' | 'letter' | 'sly' | 'plant' | 'lunch'
   n: number
 }
 
@@ -46,6 +46,8 @@ export interface Queue {
   /** When the shutters began to go up: window 3's as the match begins, and the others' after lunch. */
   openAt: number
   lunchAt: number
+  /** When the front doors last let somebody in. */
+  doorAt: number
 }
 
 const LETTERS = 'ABCDEFGH'
@@ -72,14 +74,25 @@ function sitter(s: Rolls & { nextId: number }, seat: number, kind: GhoulKind, wa
   }
 }
 
+/** It has a ticket as well. Nobody knows how long it has been there. */
+const PLANT_NO = 'Z01'
+const PLANT_HP = 260
+function plant(s: Rolls & { nextId: number }): Ghoul {
+  const { x, z } = CORNER
+  return Object.assign(sitter(s, 0, 'brute', []), {
+    ...{ x, z, px: x, pz: z, toX: x, toZ: z, hp: PLANT_HP, act: 'stand' as const, plant: true },
+    ticket: { no: PLANT_NO, seat: -1, up: null, sly: false },
+  })
+}
+
 /** Seconds into the count-in one looks at a shutter and hears them breathe. */
 const OPEN_SEC = 1
 
 /** Everybody in his seat. */
 export function newQueue(s: Rolls & { nextId: number }, t: number): Queue {
-  const waiting: Ghoul[] = []
+  const waiting: Ghoul[] = [plant(s)]
   for (const seat of SEATS) waiting.push(sitter(s, seat.id, 'walker', waiting))
-  return { waiting, board: { text: 'CLOSED', was: 'CLOSED', at: t - 9 }, calls: [], coming: [], sly: null, seenAt: -99, caughtAt: -99, openAt: t + OPEN_SEC, lunchAt: -99 }
+  return { waiting, board: { text: 'CLOSED', was: 'CLOSED', at: t - 9 }, calls: [], coming: [], sly: null, seenAt: -99, caughtAt: -99, openAt: t + OPEN_SEC, lunchAt: -99, doorAt: -99 }
 }
 
 /** A wave leaves a few on their benches, however many it is. */
@@ -102,7 +115,8 @@ function programme(round: number, n: number): Call[] {
     add('numbers', 2)
     add('numbers', 1)
     add('sly', 4)
-    while (left > 0) add('numbers', 2)
+    while (left > 1) add('numbers', 2)
+    add('plant', 1)
   } else {
     add('letter', Math.min(5, Math.ceil(n / 2)))
     while (left > 6) add('numbers', 2)
@@ -117,14 +131,48 @@ export function startCalls(s: DeadwatchState, q: Queue): void {
   q.calls = programme(s.round - s.opens.round + 1, Math.min(MOST, sizeNow(s)))
   q.coming = []
   q.sly = null
-  for (const seat of SEATS)
-    if (!q.waiting.some((g) => g.ticket!.seat === seat.id)) q.waiting.push(sitter(s, seat.id, rand(s) < runnerShare(hardness(s)) ? 'runner' : 'walker', q.waiting))
   // The big one is among them from the start, for everybody to see.
-  for (let i = q.waiting.filter((g) => g.kind === 'brute').length; i < bruteCount(hardness(s)); i++) {
+  for (let i = q.waiting.filter((g) => g.kind === 'brute' && !g.plant).length; i < bruteCount(hardness(s)); i++) {
     const g = pick(s, q.waiting.filter((x) => x.kind === 'walker' && x.hp === GHOULS.walker.hp))
     Object.assign(g, { kind: 'brute', hp: GHOULS.brute.hp, pace: GHOULS.brute.pace[0] } satisfies Partial<Ghoul>)
   }
   count(s, q)
+}
+
+/** Metres a second those who come in go to their seats, the seconds between two of them, and the last moment one sits down. */
+const COME = { pace: 3.4, gap: 0.16, by: 4.6 }
+
+/** A round is over: the front doors open, and whoever has been waiting outside takes a number and the seats that are free. */
+export function letIn(s: DeadwatchState, q: Queue): void {
+  const quick = runnerShare(hardness(s) + 1)
+  const free = SEATS.filter((seat) => !q.waiting.some((g) => g.ticket!.seat === seat.id))
+  free.forEach((seat, i) => {
+    const g = sitter(s, seat.id, rand(s) < quick ? 'runner' : 'walker', q.waiting)
+    const { x, z } = FRONT_DOOR
+    const far = Math.abs(seat.z + 1.1 - z) + Math.abs(seat.x - x)
+    const from = s.t + 0.3 + Math.min(i, 12) * COME.gap
+    Object.assign(g, { x, z, px: x, pz: z, act: 'come', actAt: from, actEnd: Math.min(s.t + COME.by, from + far / COME.pace + 0.7) } satisfies Partial<Ghoul>)
+    q.waiting.push(g)
+  })
+  if (free.length) q.doorAt = s.t
+}
+
+/** Down the aisle, along the bench, and he sits. */
+function comeStep(s: DeadwatchState, g: Ghoul): void {
+  g.px = g.x
+  g.pz = g.z
+  const seat = SEATS[g.ticket!.seat]!
+  const u = Math.max(0, (s.t - g.actAt) / (g.actEnd - g.actAt))
+  const aisle = 11.5 + 0.8 * Math.sign(seat.x - 11.5)
+  const row = seat.z + 1.05
+  const legs = [Math.abs(row - FRONT_DOOR.z), Math.abs(seat.x - aisle)] as const
+  const gone = Math.min(1, u / SAT_FROM) * (legs[0] + legs[1])
+  const was = { x: g.x, z: g.z }
+  if (gone < legs[0]) Object.assign(g, { x: FRONT_DOOR.x + (aisle - FRONT_DOOR.x) * Math.min(1, gone), z: FRONT_DOOR.z + gone, yaw: Math.PI })
+  else if (u < SAT_FROM) Object.assign(g, { x: aisle + (seat.x - aisle) * ((gone - legs[0]) / legs[1]), z: row, yaw: (Math.PI / 2) * Math.sign(seat.x - aisle) })
+  else Object.assign(g, { x: seat.x, z: row + (seat.z - row) * Math.min(1, (u - SAT_FROM) / (1 - SAT_FROM)), yaw: seat.yaw })
+  g.gait += Math.hypot(g.x - was.x, g.z - was.z)
+  if (u >= 1) Object.assign(g, { x: seat.x, z: seat.z, px: seat.x, pz: seat.z, yaw: seat.yaw, act: 'sit', actAt: s.t, actEnd: Infinity } satisfies Partial<Ghoul>)
 }
 
 /** Those of the wave who are not up yet. */
@@ -139,11 +187,14 @@ function show(s: DeadwatchState, q: Queue, text: string, events: DeadwatchEvent[
 
 const RISE_SEC: Record<GhoulKind, number> = { walker: 1.5, runner: 0.95, brute: 2.3 }
 
+/** Seconds everybody looks round for whose number it is. */
+export const PLANT_SEC = 2
+
 /** Off his seat and among those who are after the player. */
 function getUp(s: DeadwatchState, q: Queue, id: number, events: DeadwatchEvent[], how: { quick?: number; sly?: boolean } = {}): Ghoul {
   const g = q.waiting.find((x) => x.id === id)!
   q.waiting = q.waiting.filter((x) => x !== g)
-  Object.assign(g, { act: 'rise', actAt: s.t, actEnd: s.t + RISE_SEC[g.kind] * (how.quick ?? 1) } satisfies Partial<Ghoul>)
+  Object.assign(g, { act: g.plant ? 'stand' : 'rise', actAt: s.t, actEnd: s.t + (g.plant ? PLANT_SEC : RISE_SEC[g.kind] * (how.quick ?? 1)) } satisfies Partial<Ghoul>)
   Object.assign(g.ticket!, { up: s.t, sly: how.sly ?? false })
   s.ghouls.push(g)
   events.push({ type: 'spawn', id: g.id, kind: g.kind, opening: -1 })
@@ -157,7 +208,7 @@ function choose(s: DeadwatchState, q: Queue, n: number): number[] {
   // The first of a round are in the middle of the picture, whichever way one stands at the window.
   const plain = s.t - s.roundAt < 6
   for (let i = 0; i < n; i++) {
-    const free = q.waiting.filter((g) => !out.includes(g.id) && (!plain || (Math.abs(g.x - 11.5) < 4.6 && g.z > 3)))
+    const free = q.waiting.filter((g) => g.act === 'sit' && !out.includes(g.id) && (!plain || (Math.abs(g.x - 11.5) < 4.6 && g.z > 3)))
     const big = s.brutes > 0 && last ? free.find((g) => g.kind === 'brute') : undefined
     if (big) s.brutes--
     out.push((big ?? pick(s, free.filter((g) => g.kind !== 'brute'))).id)
@@ -175,6 +226,7 @@ const SEEN_SEC = 9
 const SEEN_Z = 9.6
 
 export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
+  for (const g of q.waiting) if (g.act === 'come') comeStep(s, g)
   if (s.phase !== 'play' && s.phase !== 'down') return
   slyStep(s, q, events)
   if (q.coming.length > 0) {
@@ -195,18 +247,22 @@ export function callStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]):
     show(s, q, q.coming.map((id) => q.waiting.find((g) => g.id === id)!.ticket!.no).join(' '), events, true)
   } else if (call.kind === 'letter') {
     // The letter as many of them have as the wave has room for.
-    const of = (l: string): Ghoul[] => q.waiting.filter((g) => g.ticket!.no[0] === l && g.kind !== 'brute')
+    const of = (l: string): Ghoul[] => q.waiting.filter((g) => g.act === 'sit' && g.ticket!.no[0] === l && g.kind !== 'brute')
     const letter = [...LETTERS].sort((a, b) => Math.abs(of(a).length - call.n) - Math.abs(of(b).length - call.n))[0]!
     q.coming = of(letter).map((g) => g.id)
     show(s, q, `ALL ${letter}`, events, true)
   } else if (call.kind === 'sly') {
     // From an outer seat, along the wall.
-    const quiet = q.waiting.filter((g) => g.kind === 'walker' && g.hp > 0)
+    const quiet = q.waiting.filter((g) => g.kind === 'walker' && g.hp > 0 && g.act === 'sit')
     const at = quiet.sort((a, b) => Math.abs(b.x - 11.5) - Math.abs(a.x - 11.5))[Math.floor(between(s, 0, Math.min(8, quiet.length)))] ?? q.waiting[0]!
     const g = getUp(s, q, at.id, events, { sly: true })
     g.pace = 1.15
     q.sly = { id: g.id, crowd: call.n - 1 }
     events.push({ type: 'sly', what: 'up' })
+  } else if (call.kind === 'plant') {
+    // The number is called, and nobody gets up.
+    q.coming = [q.waiting.find((g) => g.plant)!.id]
+    show(s, q, PLANT_NO, events, true)
   } else lunch(s, q, call.n, events)
   count(s, q)
 }
@@ -231,7 +287,7 @@ function slyStep(s: DeadwatchState, q: Queue, events: DeadwatchEvent[]): void {
   g.ticket!.sly = false
   g.pace = 2.7
   show(s, q, 'HEY!', events)
-  const near = [...q.waiting].filter((x) => x.kind !== 'brute').sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))
+  const near = q.waiting.filter((x) => x.kind !== 'brute' && x.act === 'sit').sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))
   for (const x of near.slice(0, crowd)) getUp(s, q, x.id, events, { quick: 0.6 }).pace *= 1.2
   events.push({ type: 'sly', what: 'seen' })
   count(s, q)

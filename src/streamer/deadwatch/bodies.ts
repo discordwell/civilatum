@@ -28,10 +28,10 @@ export const GHOULS: Record<GhoulKind, GhoulDef> = {
 
 /**
  * climb: over the sill of a hole or a hatch. walk: after the player. swing: the arm back, then the blow at the windup's end.
- * recover: after a blow. reel: knocked back by a hit or by the player getting up. sit: on his seat, waiting for his number.
- * rise: off it.
+ * recover: after a blow. reel: knocked back by a hit or by the player getting up. come: in by the front door and to his seat.
+ * sit: on it, waiting for his number. rise: off it. stand: where it always stood.
  */
-export type GhoulAct = 'climb' | 'walk' | 'swing' | 'recover' | 'reel' | 'sit' | 'rise'
+export type GhoulAct = 'climb' | 'walk' | 'swing' | 'recover' | 'reel' | 'come' | 'sit' | 'rise' | 'stand'
 
 export interface Ghoul {
   id: number
@@ -73,6 +73,8 @@ export interface Ghoul {
   ticket?: Ticket
   /** One of the colleagues: he has the key to the door for staff. */
   staff?: boolean
+  /** The plant in the corner. It is dead as well. */
+  plant?: boolean
 }
 
 export interface Ticket {
@@ -127,7 +129,8 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   // hit.
   const stride = g.gait * (g.kind === 'runner' ? 3.4 : 4.4) + g.look * 6
   const rock = Math.sin(stride) * 0.035 * size
-  let lean = g.kind === 'runner' ? 0.34 : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
+  // Nobody runs in the office: the quick ones walk as fast as one can without.
+  let lean = g.kind === 'runner' ? (g.ticket ? 0.02 : 0.34) : g.kind === 'brute' ? 0.16 : 0.12 + 0.12 * g.look
   let y = 0
   let drop = Math.abs(Math.cos(stride)) * 0.03
   const seat = seated(g, u)
@@ -174,10 +177,14 @@ export function poseOf(g: Ghoul, t: number, alpha = 1): Pose {
   }
 }
 
+/** Coming in, he sits down in the last part of it. */
+export const SAT_FROM = 0.86
+
 /** How much of him still sits: 1 on the bench, 0 on his feet. `u` through the act. */
 export function seated(g: Ghoul, u: number): number {
-  if (g.diedAt !== null || (g.act !== 'sit' && g.act !== 'rise')) return 0
-  return g.act === 'sit' ? 1 : 1 - clamp01((u - 0.2) / 0.7) ** 1.4
+  if (g.diedAt !== null) return 0
+  if (g.act === 'come') return clamp01((u - SAT_FROM) / (1 - SAT_FROM)) ** 0.8
+  return g.act === 'sit' ? 1 : g.act === 'rise' ? 1 - clamp01((u - 0.2) / 0.7) ** 1.4 : 0
 }
 
 /** Metres along the unit ray `d` from `o` to a ball, or null. */

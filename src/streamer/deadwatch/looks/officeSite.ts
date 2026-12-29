@@ -8,6 +8,7 @@ import {
 } from './kit'
 import type { Quads } from './gl'
 import { printOf, prints } from './officePrints'
+import { plant } from './plant'
 import type { PrintId } from './officePrints'
 import type { Site } from './site'
 
@@ -66,13 +67,8 @@ function station(q: Quads) {
 
   // The way in, and it is shut.
   const door = panel(MID, 1, 0, 1)
-  for (const s of sides) {
-    door.slab(s * .74, 1.18, -.42, 1.44, 2.36, .07, oak, 5)
-    door.slab(s * .74, 1.55, -.38, 1.02, 1.2, .02, ink, 20)
-    door.slab(s * .74, 1.55, -.36, .05, 1.2, .03, oak, 5)
-    door.slab(s * .12, 1.1, -.34, .05, .42, .05, brass)
-    door.slab(s * 1.58, 1.24, .02, .16, 2.5, .1, dark, 5)
-  }
+  door.slab(0, 1.2, -1, 3, 2.4, .05, ink, 20)
+  for (const s of sides) door.slab(s * 1.58, 1.24, .02, .16, 2.5, .1, dark, 5)
   door.slab(0, 2.47, .02, 3.3, .16, .1, dark, 5)
   sign(door, 0, 2.77, .08, .92, 'exit')
 
@@ -215,9 +211,26 @@ function shutter(b: Parts, x0: number, x1: number, up: number) {
   }
 }
 
+/** The front doors, two leaves with the night behind their panes: they stand open while the next ones come in. */
+function doors(b: Parts, since: number) {
+  const open = smooth(sat(since / .35)) * (1 - smooth(sat((since - 3.4) / .5)))
+  for (const s of sides) {
+    const a = open * 1.35
+    const along = v(-s * Math.cos(a), 0, -Math.sin(a))
+    const n = v(-s * Math.sin(a) * s, 0, Math.cos(a))
+    const at = (u: number, y: number, t: number) => v(MID + s * 1.48 + along.x * u + n.x * t, y, .6 + along.z * u + n.z * t)
+    const slab = (u: number, y: number, t: number, w: number, h: number, d: number, c: RGB, m: number) => b.box.push(mul(along, w), mul(Y, h), mul(n, d), at(u, y, t), c, m)
+    slab(.74, .47, 0, 1.44, .94, .07, oak, 5)
+    slab(.74, 2.28, 0, 1.44, .17, .07, oak, 5)
+    for (const u of [.11, .74, 1.37]) slab(u, 1.57, 0, u === .74 ? .05 : .22, 1.26, .07, oak, 5)
+    slab(1.34, 1.1, .06, .05, .42, .05, brass, 2)
+  }
+}
+
 function moving(b: Parts, f: Frame) {
   const q = f.s.queue
   if (!q) return
+  doors(b, f.now - q.doorAt)
   board(b, f, BOARDS.hall, BOARD_W, 1)
   board(b, f, BOARDS.hall, BOARD_W, -1)
   board(b, f, BOARDS.desk, 2.9, -1)
@@ -270,5 +283,9 @@ export const officeSite: Site = {
   station,
   air() {},
   moving,
+  figure(b, g, f) {
+    if (g.plant) plant(b, g, f)
+    return !!g.plant
+  },
   others: (f) => f.s.queue?.waiting ?? [],
 }

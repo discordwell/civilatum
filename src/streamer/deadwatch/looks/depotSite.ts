@@ -2,7 +2,7 @@
 import { DEPOT } from '../depot'
 import { Quads } from './gl'
 import {
-  X, Y, Z, PI, abs, add, alloy, brass, builder, cos, green, ink, iron, ivory, lettered, ochre, red, rgb, sides, sin, tar, v, wood,
+  PI, alloy, brass, builder, cos, green, ink, iron, ivory, lettered, ochre, red, rgb, sides, sin, tar, v, wood,
   type RGB, type V,
 } from './kit'
 import type { Site } from './site'
