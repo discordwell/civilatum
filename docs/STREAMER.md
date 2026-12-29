@@ -60,7 +60,8 @@ existed you can still brute-force it." Each day has three phases.
    2026-12-22: "for the first day you aren't vibecoding at all"). Day 2 opens with the cutscene about the new model, and
    from then on there is a terminal. From day 3 the night's **Go live** goes straight into the next stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
-   Midnight waits up to ten seconds for a wave being fought in Deadwatch or a big scene under a light.
+   Midnight waits up to ten seconds for a wave being fought in Deadwatch or a big scene under a light, and up to thirty for a
+   line you are typing and chat's answer to it. From 11 PM on the clock says that the stream ends, and runs empty.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, set how prompts are
    typed, start a new run, or log out.
@@ -72,14 +73,17 @@ existed you can still brute-force it." Each day has three phases.
 **Day 1** is Streaming 101 (user, 2026-12-22: "play a game, make exaggerated facial expressions, call out superchats /
 key subscribers"), and it never works against you. While you set up, early viewers already talk in chat, and what you
 type into the Say box is said by your VTuber in the voice you picked. Live, a white line under the stream teaches one
-thing at a time: play a game (learned at the first kill in Deadwatch or the third ball at Gacha Gamblor, after 30
-seconds at the latest), be thrilled and be furious, and say two names. For the faces, yours fills the stream and chat
+thing at a time: play a game, be thrilled and be furious, and say two names. You play first, and again before each of the
+other three: they come when a wave of the dead is over and you have seen its scoreboard, or at the machine after eight
+balls and a quarter of a minute; after 40 seconds for somebody who hits nothing, after a minute for anybody, and never while
+you type or a light is on. The first half second a lesson takes no key. For the faces, yours fills the stream and chat
 says what it thinks of each. For the names the game stands still, and with no microphone any key writes the line the Say
 box offers and Enter says it. Then the game comes back with its keys, full health and a count-in of two seconds, after
-the faces with the round from its start. Until all is learned nobody goes down in Deadwatch, and all day no fan leaves
-for a silence, nobody mentions code or the game to come, and nobody calls you AFK in the first twelve seconds of a match
-you have just been handed. Five seconds after "That's streaming." the game takes the line's room, the clock comes, and
-the day has 30 seconds left (`sim/systems/intro`).
+the faces from where a match begins. Until all is learned the match is an easy one: waves of four, five and six, nobody goes
+down, and with nobody in sight the next of the dead climbs in where you look. All day no fan leaves for a silence, nobody
+mentions code or the game to come, and nobody calls you AFK in the first twelve seconds of a match you have just been
+handed. Five seconds after "That's streaming." the game takes the line's room, the clock comes, and the day has 30 seconds
+left (`sim/systems/intro`).
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
@@ -357,7 +361,7 @@ nothing broken, and nothing covers the game. On the cheese the height and the ke
 picture, and the clock for the test's last 15 seconds. What happens is written close to where it happens, in the logo's
 letters, clear of him and of all else that is written there, and gone in half a second: THUNK, BOING, HONK, BONK, SPLASH; and
 how deep he falls counts beside him while he does. A fall that costs him a whole game says AGAIN as he sits. Words report one
-too: say what broke, or "bug", and while chat has your keys the Say box offers a line that names the bug on screen. Words
+too: say what broke, or "bug", in the line over your face as well, and while chat has your keys the Say box offers a line that names the bug on screen. Words
 you say are timed from when you said them, not from when the recognizer, about a second behind, passes them on
 (`SENSES.heardLateSec`). Esc stops, and so does **Stop**, which comes with the pointer at that corner. While another window
 has its place on the stream a playtest stands still, and its card in the work row says **Paused**: it goes on from there.
@@ -540,7 +544,7 @@ the match waits up to 2 s of its play for your first touch (worth nothing yet, n
 swap guns or put the crosshair on someone you come back to the reading you left, never worth less than the trip paid,
 and it moves only with what you do then. Come back and touch nothing, or only wave the mouse for a second with someone to
 shoot, and it reads the match's every second. A death in the trip is the match's doing: while down you are read on the
-match. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
+match. The line over your face (T) is a trip like any other, only that the match stands still for it. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
 drop balls at the rate it read, never worth less than the trip paid.
 
 It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
@@ -572,8 +576,9 @@ Below the feed is the tray of what waits on you:
   nobody demands something else. The words are in `content/asks.ts`, and know which build is up.
 - **A guest's line,** while one is on call, with three answers of the same three kinds.
 - **A rainbow name.** Now and then a viewer with a rainbow name arrives. Shout them out before they leave: say their
-  name, type it, or point at it and talk. Alt+S starts a typed shout-out from any window; once the name has left, it
-  says so instead, and a shout-out line still in the Say box says the name left. A shout-out draws viewers,
+  name, type it, or point at it and talk. Alt+S or **Shout out** offers the line in the Say box, where any key writes it and
+  Enter says it, and then a game that lent its keys for it has them back; in a game T has the same line ready. Once the name
+  has left, both say so. A shout-out draws viewers,
   money and a burst of chat. (user, 2026-12-14) "if you shout out to that audience member, generally good things
   happen."
 
@@ -584,18 +589,19 @@ talk; a microphone that is on does not take that voice for yours. Then the asker
 `sim/systems/senses`). The clock of an ask, a name, a wrong turn, a guest's line and a letter stands still, Claude waits where
 he took the wrong turn, and what needs other keys (a name, a wrong turn, an **Allow?**) comes only once your hands are free:
 between two rounds, while you are down, after the match or the drive, one at a time and three seconds apart. A question still
-comes, over your head with a T beside it; one that has waited through a wave does not stay for the next. At the slot machine and in a terminal everything goes on at once.
+comes, over your head with "T answers" beside it; one that has waited through a wave does not stay for the next. At the slot machine and in a terminal everything goes on at once.
 
 The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus you type your own words in
 it, and Enter has them said out loud by the voice you picked while setting up. (user, 2026-12-22) "you can type and it'll
 read your 'responses' live to you". Words in capitals are shouted. The game takes the words as it takes recognized speech:
 a name called out, a question answered, "let's go". Where a line is worth saying the box offers it in grey: a shout-out's
-greeting, the reply to a guest, the sponsor's slogan during an ad read. Each character buys a moment of talk.
+greeting, the reply to a guest, the sponsor's slogan during an ad read. Each character buys a moment of talk. With a game under
+your hands the same line opens over your face: T ("Playing with keys alone").
 
 **The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). In the work row it is an envelope with the stamp
 of who wrote the letter on top, and the sum in it if there is one. On top lies a guest's letter, then what brings money, a
 payout or an offer, then the rest, the newest first of each. Alt+9 opens it there: the letter comes out, whole at any size,
-and the next ones stick out behind it with their stamps. Everybody who writes has a stamp of their own, and what a letter is
+and the next ones stick out behind it with their stamps. With the last one answered a game that lent its keys has them back. Everybody who writes has a stamp of their own, and what a letter is
 written on says what it is: a card, a cheque, a page from a notebook, printer paper, a prize, hate cut out of a newspaper. On
 the stream the inbox is an open envelope: chat reads the letter that stands in it, and what you write back is on the
 envelope. Up and Down go through the letters and Backspace archives. Enter does what the dark button says and is never
@@ -736,20 +742,23 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+T, Alt+C | Type or mash the prompts; another terminal. |
 | Tab, Shift+Tab | The next or the previous thing that takes keys. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it lives by itself, and falls asleep only when you touch nothing for 30 seconds. |
-| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it, or Claude Auto-Spin plays it for you. While a guest or a viewer waits for an answer, T gives it instead, playing or not. |
+| T | While Gacha Gamblor, Deadwatch or a playtest has your keys: a line over your face for words of your own. Enter says it, Esc drops it, and T again says the ready one that stands there in grey. While a guest or a viewer waits for an answer, or a sponsor for his line, T says that at once. |
 | P | In a playtest of either Big Cheese: its pause, the window called Trash. In the Roblox window, once VIBESLOP is fully built: Publish. With every feature tested it asks first; P again publishes. |
 | Alt+G | The gear check: the microphone, the camera, your voice and your look. The stream waits for it, and goes on when Esc or Alt+G closes it. The pause card opens it too. |
-| Alt+S | Start a typed shout-out to the rainbow name in chat: the Say box offers its line and chat takes your keys. Type the name in any words, and Enter shouts them out. |
+| Alt+S | Shout out the rainbow name in chat: the Say box offers the line, any key writes it, Enter says it, and the game you came from has its keys again. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
 | Esc | Pause or resume. While Deadwatch has the mouse, the first Esc gives the mouse back. |
 | Alt+Shift+M | Mute every sound, on every screen. |
 
-A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
-short line about the game, about as long as a shout, and it never banks. It counts only while your hands play: a ball
-dropped by hand lately, active play in Deadwatch, or input to the playtest. (user, 2026-12-14) "if you're playing and
-you're engaging and you're responding, you still have to talk and respond to people in the chat". With a guest or a
-viewer waiting, T is your answer to them, and goes on the air whether or not your hands play.
+A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there: the Say box's line
+opens over your face (`ui/line.ts`), what you type goes there and not into the game, and Enter says it. Whatever comes in
+between, what you have typed is still there. **The game waits for you while you type, and one sees it:** in Deadwatch the dead
+stop where they are, fold their hands and look at you, mouth open, in a playtest the mouse looks round, and chat has things to say
+about it. It wins you nothing but the time to type: for chat it is a paused game, for 20 seconds at most. The machine does not
+wait. T twice says the ready line, a short one about the game, about as long as a shout, which never banks. The bubble over your
+face says which of the two T will do, **T talk** or **T answers**, and with a microphone it does not ask for T. (user, 2026-12-14)
+"if you're playing and you're engaging and you're responding, you still have to talk and respond to people in the chat".
 
 The hard way to play is two streams at once. (user, 2026-12-14) "if you're really an expert, the challenge is in talking
 to the audience about [Gacha Gamblor] while typing prompts suggested in the same style into Claude. This is really
@@ -883,7 +892,9 @@ them.
 Everything a player can do is an `Action` sent through `act()`, and a view holds no rule the simulation needs. A key, a
 click, a script and the bot send the same actions, so a script can play every mode and the bot can play whole runs
 with no browser. The senses are actions too: `stream/senses` turns them on, and the bridge turns devices into
-`stream/voice`, `stream/heard` and `stream/face`. The keys send `stream/say`, `stream/emote` and `stream/callout`.
+`stream/voice`, `stream/heard` and `stream/face`. The keys send `stream/say`, `stream/emote` and `stream/callout`, and
+`stream/line` and `stream/typing` say that he types, never what, so that the game under his hands, a lesson and midnight can
+wait for him (`gameWaits` and `midLine` in `sim/systems/senses`).
 
 In the browser, `window.streamer` drives the running game:
 
@@ -985,7 +996,7 @@ fails because you meant the change is a test to delete.
 
 `sim/wrecked.test.ts` plays a whole run by script from the worst place; `ui/save.test.ts` saves a run and plays it on;
 `ui/imports.test.ts` and `sim/purity.test.ts` follow the imports; `ui/keys.test.ts` compares each window's keys with the
-desk's (a new window goes in its table); `ui/draws.test.tsx` draws every state a run passes through. The balance is
+desk's (a new window goes in its table); `ui/line.test.ts` types into the line over your face and looks who has the keys after it; `ui/draws.test.tsx` draws every state a run passes through. The balance is
 played with the scripts below after a large change. A view is checked through its part page in Chrome.
 
 `scripts/balance/streamer-season.ts` plays every bot profile through whole runs, up to the days it is given, and

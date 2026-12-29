@@ -12,14 +12,21 @@ import type { Action, GameState } from '../sim/types'
 import { cutTyped, nextCallout, sayKey, sayReadyMade, shoutLine, typedText } from './say'
 import { act, getState, onEvents } from './store'
 
-/** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
-export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
-  // Nobody means to answer what has not been there long enough to be read.
-  if (openLine(s) || (s.chat.ask && s.clock.sec - s.chat.ask.at >= READ_SEC)) return 'answer'
-  return readToSay(s) ? 'ad' : 'line'
+/** A question that has not been up long enough to be read is not what he means to answer. By the page's clock: its own stands still in a wave. */
+const READ_MS = 600
+let read = { id: 0, at: 0 }
+function readBy(ask: { id: number } | null): boolean {
+  if (!ask) return false
+  const now = performance.now()
+  if (read.id !== ask.id) read = { id: ask.id, at: now }
+  return now - read.at >= READ_MS
 }
 
-const READ_SEC = 0.6
+/** What T does now, in a game: answers who asks, says a sponsor's line, or opens the line. */
+export function tDoes(s: GameState): 'answer' | 'ad' | 'line' {
+  if (readBy(s.chat.ask) || openLine(s)) return 'answer'
+  return readToSay(s) ? 'ad' : 'line'
+}
 
 /**
  * The second T says the ready-made line, unless a letter comes within this many ms: "that" begins with one too. A quick double
