@@ -1,4 +1,6 @@
 import type { Input, State, V3, Wheel, World } from '../types'
+import type { Near } from './bodies'
+import { groundAt, touching } from './ground'
 import { say } from './moments'
 import { sea } from './sea'
 import { DT, G, SEA, WHEEL, clamp } from './tuning'
@@ -12,7 +14,14 @@ export function waterAt(w: World, x: number, z: number): number | null {
     if (p.box && (x < p.box[0] || z < p.box[1] || x > p.box[2] || z > p.box[3])) continue
     if (p.inside(x, z)) return p.y
   }
-  return Math.max(Math.abs(x), Math.abs(z)) < w.map.half - 1 ? w.map.sea : null
+  return Math.max(Math.abs(x), Math.abs(z)) <= w.map.half ? w.map.sea : null
+}
+
+/** Over the edge of the world: the sea takes him along, and he comes clear of it. */
+export function spilled(w: World, r: Wheel): [number, number] | null {
+  const [x, , z] = r.at
+  if (Math.max(Math.abs(x), Math.abs(z)) < w.map.half) return null
+  return Math.abs(x) > Math.abs(z) ? [Math.sign(x) * SEA.spills, 0] : [0, Math.sign(z) * SEA.spills]
 }
 
 /** The current here, in metres a second. */
@@ -42,7 +51,9 @@ export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
   const bed = Math.max(ground, bedAt(w, r.at[0], level, r.at[2]))
   const y = level === w.map.sea ? level + sea(s.tick * DT, r.at[0], r.at[2], level - bed).y : level
   const draft = (r.ring ? SEA.draft + (SEA.ring - SEA.draft) * r.ring : SEA.draft) * r.radius
+  const dry = r.wet < 0.25
   r.wet += (clamp((y - r.at[1]) / draft) - r.wet) * 0.2
+  if (dry && r.wet >= 0.25 && Math.abs(r.v) > 1.2) say(s, 'splash', 1, r.at, clamp(Math.abs(r.v) / 9))
   if (r.wet < 0.01) r.wet = 0
   if (r.ring) {
     if (level - bed < SEA.off * r.radius) {
@@ -83,8 +94,8 @@ function homeward(w: World, at: V3, sea: number): readonly [number, number] | nu
   return null
 }
 
-/** At the foot of a cliff the ring lets out its air downwards: up he goes, and inland. */
-export function climbOut(w: World, s: State, r: Wheel, key: Required<Input>, blocked: boolean): void {
+/** At the foot of a cliff, or of a boat, the ring lets out its air downwards: up he goes, and inland. */
+export function climbOut(w: World, s: State, r: Wheel, near: readonly Near[], key: Required<Input>, blocked: boolean): void {
   if (r.wet < 0.4) return void (r.cliff &&= r.cliff.over === null ? undefined : r.cliff)
   const c = (r.cliff ??= { pushed: 0, over: null })
   c.pushed = blocked && key.drive > 0 ? c.pushed + DT : Math.max(0, c.pushed - DT)
@@ -95,10 +106,34 @@ export function climbOut(w: World, s: State, r: Wheel, key: Required<Input>, blo
     say(s, 'ring', 3, r.at)
     return
   }
-  const [x, z] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
-  const high = (d: number): number => w.solid.under(r.at[0] + x * d, r.at[1] + 60, r.at[2] + z * d)?.y ?? -Infinity
-  let top = Math.max(...[1.2, 2, 3, 4.5].map(high))
+  let [x, z] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+  const on = (d: number): ReturnType<typeof groundAt> => groundAt(w, near, r.at[0] + x * d, r.at[1] + 60, r.at[2] + z * d)
+  const high = (d: number): number => on(d)?.y ?? -Infinity
+  let before = [1.2, 2, 3, 4.5].map(on)
+  const tops = (): number => Math.max(...before.map((g) => g?.y ?? -Infinity))
+  if (tops() < r.at[1] + WHEEL.climb) {
+    // It is beside him and not before him: he turns to it.
+    const [rubs] = touching(w, near, [r.at[0], r.at[1] + 1, r.at[2]], 1.1)
+    const [nx, nz] = rubs?.wall?.n ?? [rubs?.n[0] ?? 0, rubs?.n[2] ?? 0]
+    const l = Math.hypot(nx, nz)
+    if (l > 0.3) {
+      [x, z] = [-nx / l, -nz / l]
+      before = [1.2, 2, 3, 4.5].map(on)
+      r.yaw = Math.atan2(-z, x)
+    }
+  }
+  let top = tops()
   if (top < r.at[1] + WHEEL.climb) return void (c.pushed = 0)
+  // Somebody's boat: into the middle of it, and there he faces along it.
+  const who = before.find((g) => g && g.y > r.at[1] + WHEEL.climb)?.who
+  // Seconds from where he goes inland, over the edge and down again.
+  const flies = Math.sqrt((2 * (SEA.over - 0.3)) / G) + Math.sqrt((2 * SEA.over) / G)
+  if (who && Math.max(who.body.half[0], who.body.half[2]) < SEA.deck) {
+    const { f, half } = who.body
+    const [lx, lz] = half[0] > half[2] ? [f.x[0], f.x[2]] : [f.z[0], f.z[2]]
+    const way = lx * x + lz * z < 0 ? -1 : 1
+    c.onto = { by: [(f.o[0] - r.at[0]) / flies, (f.o[2] - r.at[2]) / flies], yaw: Math.atan2(-lz * way, lx * way) }
+  }
   // A bank too steep to roll up belongs to it: half way up he would only slide back into the water.
   let far = 4.5
   for (let y = high(far + 1.5); far < 15 && y > top + 0.8; y = high(far + 1.5)) [top, far] = [y, far + 1.5]

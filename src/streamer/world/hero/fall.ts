@@ -108,7 +108,8 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
 
   // As he springs up he unfolds again. At touchdown his centre is a standing
   // mouse's half-height above the rim, just as it was at the start.
-  let foot = local(him, [0, -mix(0.64, 0.39, down * (1 - hop)), 0])
+  // Lying and sitting it is lower than on his feet.
+  let foot = local(him, [0, -mix(0.64, 0.39, down * (1 - onFeet)), 0])
   if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) {
     grip(p, foot, thing, s.ride.radius, heave * (1 - hop), s.ride.whole)
   }

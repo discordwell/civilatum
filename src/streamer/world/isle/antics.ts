@@ -11,7 +11,7 @@ const TRICKS: readonly Trick[] = ['hops', 'weaves', 'wakes', 'high', 'ring']
 /** How long each takes, in ticks. */
 const LONG: Record<Trick, number> = { hops: 150, weaves: 200, ring: 170, wakes: 100, high: 80 }
 /** Ticks without anything to look at after which he does something; ticks between two hats he looks at. */
-const QUIET = 330, HATS = 45 * 60
+const QUIET = 300, HATS = 45 * 60
 /** The ticks of it: he stands; reaches; the two jumps; how it makes him feel; and on. */
 const GAZE = { stands: 70, jumps: [130, 185], sad: 250, over: 330 } as const
 
@@ -20,7 +20,8 @@ export interface Play {
   seen: number
   trick: { what: Trick; tick: number; side: 1 | -1 } | null
   nth: number
-  gaze: { hat: string; at: V3; tick: number } | null
+  /** `eye`: from where one sees him and it, and nothing stands before them. */
+  gaze: { hat: string; at: V3; eye: V3 | null; tick: number } | null
   gazed: number
   /** The hats he has looked at on this round. */
   shown: string[]
@@ -55,6 +56,8 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
       p.seen = now
       return null
     }
+    // He stands by now: is there a place from which one sees both?
+    if (age === GAZE.stands - 20) p.gaze.eye = stand(s, w, p.gaze.at)
     if (age === GAZE.stands) s.act = { kind: 'point', tick: now, at: p.gaze.at }
     if (age === GAZE.sad) {
       s.act = { kind: 'shrug', tick: now }
@@ -66,16 +69,18 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
   if (now - p.gazed > HATS && calm) {
     const h = missing(p, s, w)
     if (h) {
-      Object.assign(p, { gaze: { ...h, tick: now }, gazed: now, trick: null })
+      Object.assign(p, { gaze: { ...h, eye: null, tick: now }, gazed: now, trick: null })
       p.shown.push(h.hat)
       say(s, 'shows', 3, h.at, 1, h.hat)
       return { drive: -1 }
     }
   }
   if (!p.trick) {
-    if (now - p.seen < QUIET || !calm || r.v < 3) return null
+    // On a bridge or beside an ox he does nothing bold; but he can always wake somebody up.
+    const room = calm && r.v >= 3
+    if (now - p.seen < (room ? QUIET : QUIET + 120)) return null
     // Each in turn, but the ring only where there is room for it.
-    let what = TRICKS[p.nth++ % TRICKS.length]
+    let what: Trick = room ? TRICKS[p.nth++ % TRICKS.length] : 'wakes'
     if (what === 'ring' && w.solid.touch(r.at, 7).some((c) => c.n[1] < 0.6)) what = 'hops'
     p.trick = { what, tick: now, side: roll(s) < 0.5 ? -1 : 1 }
     p.seen = now
@@ -98,21 +103,37 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
   }
 }
 
+const between = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.4, (a[2] + b[2]) / 2]
+/** From one side of the two, from the other, or from higher up: the first place from which one sees both. Null: from nowhere. */
+function stand(s: State, w: World, b: V3): V3 | null {
+  const a = s.ride.at
+  const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
+  const far = Math.hypot(dx, dz) || 1
+  const mid = between(a, b)
+  const back = 6.5 + Math.max(far, Math.abs(b[1] - a[1]) * 1.5) * 0.85
+  const clear = (o: V3, to: V3): boolean => {
+    const d = [to[0] - o[0], to[1] - o[1], to[2] - o[2]]
+    const n = Math.ceil(Math.hypot(d[0], d[1], d[2]) / 0.6)
+    for (let i = 0; i < n - 2; i++) if (w.solid.touch([o[0] + (d[0] * i) / n, o[1] + (d[1] * i) / n, o[2] + (d[2] * i) / n], i ? 0.15 : 0.5).length) return false
+    return true
+  }
+  for (const [side, up, on] of [[1, 1.6, -2], [-1, 1.6, -2], [1, 4.5, -2], [-1, 4.5, -2], [1, 3, 5], [-1, 3, 5]]) {
+    const at: V3 = [mid[0] + ((-dz * side) / far) * back + (dx / far) * on, Math.max(a[1], mid[1]) + up, mid[2] + ((dx * side) / far) * back + (dz / far) * on]
+    if (clear(at, [a[0], a[1] + 2.4, a[2]]) && clear(at, [b[0], b[1] + 0.5, b[2]])) return at
+  }
+  return null
+}
+
 const smooth = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
 /** While he looks at a hat the eye goes to one side, so that one sees him, the hat, and how far it is. */
 export function gazeEye(p: Play | undefined, s: State, own: Eye): Eye | null {
-  if (!p?.gaze) return null
+  if (!p?.gaze?.eye) return null
   const age = s.tick - p.gaze.tick
-  const u = smooth((age - 14) / 46) * smooth((GAZE.over - age) / 46)
+  const u = smooth((age - GAZE.stands + 20) / 46) * smooth((GAZE.over - age) / 46)
   if (u <= 0) return null
   const [a, b] = [s.ride.at, p.gaze.at]
-  const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
-  const far = Math.hypot(dx, dz) || 1
-  const mid: V3 = [a[0] + dx * 0.5, (a[1] + b[1]) / 2 + 1.4, a[2] + dz * 0.5]
-  // On the side on which it is already.
-  const side = (own.at[0] - mid[0]) * -dz + (own.at[2] - mid[2]) * dx > 0 ? 1 : -1
-  const back = 6.5 + Math.max(far, Math.abs(b[1] - a[1]) * 1.5) * 0.85
-  const at: V3 = [mid[0] + ((-dz * side) / far) * back - (dx / far) * 2, Math.max(a[1], mid[1]) + 1.6, mid[2] + ((dx * side) / far) * back - (dz / far) * 2]
+  const mid = between(a, b)
+  const at = p.gaze.eye
   const mix = (p: V3, q: V3): V3 => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u]
   return { ...own, at: mix(own.at, at), aim: mix(own.aim, mid), up: [0, 1, 0], wide: own.wide + (0.9 - own.wide) * u, on: a }
 }

@@ -81,6 +81,8 @@ export interface Rally {
   /** The last good place on the road; how long something has been wrong, by its name; whether he goes the wrong way; and the hop back. */
   good: number
   waits: Record<string, number>
+  /** How far round he was when he last got on. */
+  from: number
   wrong: boolean
   hop: { tick: number; from: Spot; to: Spot } | null
   /** Why he was last set back. */

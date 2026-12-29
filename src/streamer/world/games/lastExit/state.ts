@@ -71,6 +71,9 @@ export interface Trip {
   /** Keys he has found in the packing. */
   used: { moved: boolean; turned: boolean }
   paused: boolean
+  /** Space, pressed and not yet done, and when the last one was: somebody quick is not to lose one. */
+  taps: number
+  tapped: number
   /** The last key the piano struck. */
   key: number
   sad: number

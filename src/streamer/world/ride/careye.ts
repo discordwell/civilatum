@@ -29,13 +29,17 @@ interface CarCam {
   /** Round to the side of a crash: 0 to 1. */
   aside: number
   shake: number
+  /** How much of the way back to where it wants to be it stands: less before a wall. */
+  free: number
   /** hugeCar: so much higher than it would stand. */
   rise: number
   /** cameraStuck: where it has been left. */
   stuck: V3 | null
 }
+/** From one number to another at a rate, this once. */
+type Ease = (a: number, b: number, rate: number) => number
 const cams = new WeakMap<State, CarCam>()
-const carCam = (): CarCam => ({ tick: -1, yaw: 0, on: [0, 0, 0], back: 0, wide: 0.9, roll: 0, lift: 0, behind: 0, aside: 0, shake: 0, rise: 0, stuck: null })
+const carCam = (): CarCam => ({ tick: -1, yaw: 0, on: [0, 0, 0], back: 0, wide: 0.9, roll: 0, lift: 0, behind: 0, aside: 0, shake: 0, free: 1, rise: 0, stuck: null })
 
 const dir = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 
@@ -90,7 +94,7 @@ export function carEye(w: World, s: State, shape = 1.78, calm = false): Eye {
   let at = add(add(m.on, back, -m.back), [0, 1, 0], (up - over * 0.4) * size * (1 + m.lift * 0.35) - m.aside * 0.8)
   // fallThrough: under the map there is nothing to keep out of. Beside hugeCar everything is low: it looks over it.
   if (size > 1) at = above(w, m, at, to)
-  else if (!c.bug.hole && !loop) at = clear(w, m.on, at)
+  else if (!c.bug.hole && !loop) at = clear(w, m, at, to)
   const near = Math.hypot(...sub(at, m.on))
   let aim = add(add(m.on, ahead, mix(3.4, 0.4, m.aside) * size), [0, 1, 0], (over * 0.45 - m.lift * 2) * size)
   aim = add(aim, right, near * LEFT * (1 - m.aside * 0.4))
@@ -121,7 +125,7 @@ export function room(eye: V3, s: State, at: V3, half: V3): number {
 }
 
 /** As high as it takes to see him past the hill behind him. */
-function above(w: World, m: CarCam, at: V3, to: (a: number, b: number, rate: number) => number): V3 {
+function above(w: World, m: CarCam, at: V3, to: Ease): V3 {
   const from: V3 = [m.on[0], m.on[1] + 6, m.on[2]]
   let need = 0
   while (need < 60 && w.solid.ray(from, [at[0], at[1] + need, at[2]])) need += 4
@@ -130,14 +134,18 @@ function above(w: World, m: CarCam, at: V3, to: (a: number, b: number, rate: num
   return [at[0], Math.max(y, (w.solid.under(at[0], y + 40, at[2])?.y ?? -99) + 6), at[2]]
 }
 
-/** Never in the ground and never behind a wall. */
-function clear(w: World, on: V3, at: V3): V3 {
-  const from: V3 = [on[0], on[1] + 0.8, on[2]]
+/** So much of the way back it always is: any nearer and it stands in his car. The painter lets one see him through what is in between. */
+const NEAREST = 0.62
+
+/** Never in the ground, and before a wall and not behind it, if there is room for that. It goes there and does not leap: a sign that flits by is no wall. */
+function clear(w: World, m: CarCam, at: V3, to: Ease): V3 {
+  const from: V3 = [m.on[0], m.on[1] + 0.8, m.on[2]]
   const wall = w.solid.ray(from, at)
-  let out = wall ? add(mix3(from, wall.at, 0.92), wall.n, 0.3) : at
+  const free = wall ? Math.max(NEAREST, (Math.hypot(...sub(wall.at, from)) / Math.hypot(...sub(at, from))) * 0.9) : 1
+  m.free = to(m.free, free, free < m.free ? 6 : 2.5)
+  const out = mix3(from, at, m.free)
   const g = w.solid.under(out[0], out[1] + 2.5, out[2])
-  if (g && out[1] < g.y + 1.1) out = [out[0], g.y + 1.1, out[2]]
-  return out
+  return g && out[1] < g.y + 1.1 ? [out[0], g.y + 1.1, out[2]] : out
 }
 
 /** cameraStuck: it stands where it was left, and turns its head after him while he gets smaller, and squints. */

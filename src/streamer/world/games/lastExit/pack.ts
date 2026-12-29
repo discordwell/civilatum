@@ -2,11 +2,12 @@
 import { clamp, ease, mix } from '../../../roll/math'
 import { pair, standing, type Pose } from '../../../roll/pose'
 import { atIn, box, hex, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, blue, gold, red, tau, teal, violet, white } from '../../../roll/props/kit'
+import { at, blue, gold, ink, red, tau, teal, violet, white } from '../../../roll/props/kit'
 import { mom } from '../../cast'
 import { mouse } from '../../hero/mouse'
 import { boxed, CELL, type ThingId } from '../../places/exit/luggage'
 import { say } from '../../ride'
+import { write } from '../../signs'
 import type { Input, State } from '../../types'
 import { good, setDown } from './goods'
 import { cellsOf, fits, shift, shove, turn, type Boot } from './boot'
@@ -53,7 +54,12 @@ export function stepPack(r: Trip, s: State, input: Input): boolean {
     turn(b)
     r.used.turned = true
   }
-  if (input.jump && !keys.jump) put(r, s)
+  if (input.jump && !keys.jump && !r.taps) r.taps = 1
+  if (r.taps && s.tick - r.tapped > 6) {
+    r.taps--
+    r.tapped = s.tick
+    put(r, s)
+  }
   const t = (s.tick - r.since) / 60
   if (t > CLOCK && b.hand && (s.tick - r.since) % 7 === 0) {
     b.hand.roof = true
@@ -78,8 +84,9 @@ export function bootful(s: Sink, body: Frame, b: Boot, tick: number, cheese = tr
     const f = at(body, [BOOT.x + 0.5, BOOT.y + CELL, BOOT.left + CELL], -tau / 4), k = 0.52
     wholeCheese(s, { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
     // A note on it.
-    const n = at(f, [0.05, 0.02, 0.27], 0, 0, 0.12)
-    box(s, n, [0.3, 0.2, 0.008], white)
+    const n = at(f, [0.04, 0.02, 0.27], 0, 0, 0.12)
+    box(s, n, [0.37, 0.27, 0.008], white)
+    write(s, at(n, [0, 0, 0.012]), 'for when\nwe get\nthere', { high: 0.15, wide: 0.66, colour: ink, fat: 0.66, middle: true, seed: 5 })
   }
   b.packed.forEach((p, i) => {
     if (only && !only(i)) return

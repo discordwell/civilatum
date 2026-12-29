@@ -74,7 +74,8 @@ export const hubHeight = (lean: number): number => Math.abs(Math.cos(lean)) + 0.
 
 /** His wheel as one sees it, its axle in the origin; it has not rolled yet: turn it by `-turn` about z. */
 export function wheelFrame(s: State, r: Wheel): Frame {
-  const up: V3 = s.rail ? r.up : [0, 1, 0]
+  // Whoever has him in his hands may turn him over, as a loop does.
+  const up: V3 = s.rail || s.held ? r.up : [0, 1, 0]
   const f = leaning(r.yaw, r.lean, up)
   const h = hubHeight(r.lean) * r.radius
   // It leans about where it touches the ground: the axle goes sideways with it.

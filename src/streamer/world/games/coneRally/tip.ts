@@ -1,5 +1,5 @@
 import { add, dirIn, mul, turned, unit, type Frame } from '../../../deadwatch/ending/mesh'
-import { clamp, ease, mix } from '../../../roll/math'
+import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { DT } from '../../ride/carbody'
 import { angles, G } from '../../ride/cars'
 import { say } from '../../ride/moments'
@@ -200,6 +200,18 @@ export function draw(car: Car, at: number, off: number, t: Track) {
   const more = clamp(want - (vx * rx + vz * rz), -30 * DT, 30 * DT), [nx, nz] = [vx + rx * more, vz + rz * more]
   car.v = nx * Math.cos(car.yaw) - nz * Math.sin(car.yaw)
   car.side = nx * Math.sin(car.yaw) + nz * Math.cos(car.yaw)
+}
+
+/** The giant cone leads whoever drives in it to its other end: so far beside that his nose may point, in radians; how fast it turns back, a
+ * second; and the least he goes, m/s. */
+const LEADS = { aside: 0.5, turns: 8, least: 14, pull: 30 } as const
+/** He may go up its wall and along it, but not nose first into it, for there he would hang. */
+export function lead(car: Car, at: number, t: Track) {
+  const to = pointAt(t, at + 13)
+  const off = wrap(car.yaw - Math.atan2(car.at[2] - to[2], to[0] - car.at[0]))
+  // His speed turns with him.
+  car.yaw = wrap(car.yaw - (off - clamp(off, -LEADS.aside, LEADS.aside)) * LEADS.turns * DT)
+  if (car.v < LEADS.least) car.v = Math.min(LEADS.least, car.v + LEADS.pull * DT)
 }
 
 /** On the kicker everybody gets as fast as it takes: nobody falls short who does not brake. */

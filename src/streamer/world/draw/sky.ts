@@ -141,6 +141,8 @@ vec3 heaven(vec3 d, float px){
   }
   float part=.2+topClouds.w*.8;
   vec3 bright=mix(vec3(1.,.995,.96),glow*vec3(.98,.9,.86),.3), dim=mix(mix(low,top,.3),shade,.35);
+  // At night they are a shade lighter than the sky, and no lamps.
+  bright=mix(bright,mix(top,low,.6)*1.5+.03,night*.86); dim=mix(dim,mix(top,low,.4),night*.86);
 #if AS_SUNSET
   bright=mix(vec3(1.,.72,.45),low,.3); dim=mix(vec3(.74,.3,.52),top,.42);
 #endif

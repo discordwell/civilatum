@@ -55,7 +55,7 @@ export function arms(w: World, s: State, f: Fall, key: Input): void {
   const { him } = f
   const low = w.solid.under(him.at[0], him.at[1], him.at[2])
   const high = him.at[1] - (low?.y ?? 0)
-  if (high < 1.2 && him.v[1] < 2) return void (s.act = null)
+  if (high < 1.2 && him.v[1] < 2) return belly(s, f)
   const drive = key.drive ?? 0, lean = key.lean ?? 0
   const way = heading(f), right: V3 = [-way[2], 0, way[0]]
   // The engine steers a fast one. Whoever hangs in the air can go where he likes as well.
@@ -87,6 +87,16 @@ function upright(f: Fall, yaw: number): Quat {
   return sum < 0 ? [-q[0], -q[1], -q[2], -q[3]] : q
 }
 export const pushes = (key: Input): boolean => !!(key.drive || key.lean || key.jump)
+/** On the floor he goes on, on his stomach, as long as it goes fast enough. */
+function belly(s: State, f: Fall): void {
+  const { him } = f, slides = Math.hypot(him.v[0], him.v[2]) > 2.6 && Math.abs(him.v[1]) < 3
+  if (!slides) return void (s.act = null)
+  if (s.act?.kind !== 'belly') s.act = { kind: 'belly', tick: s.tick }
+  const to = upright(f, Math.atan2(-him.v[2], him.v[0]))
+  him.q = normal(him.q.map((v, i) => v + (to[i]! - v) * 0.3) as unknown as Quat)
+  him.w = [0, 0, 0]
+}
+
 /** Where he comes down if he goes on like this, and how soon in seconds. */
 export function lands(w: World, f: Fall, key: Input): { at: V3; in: number } | null {
   let [x, y, z] = f.him.at, [vx, vy, vz] = f.him.v
