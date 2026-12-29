@@ -1,15 +1,18 @@
-import { turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { box, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { machine } from '../../isle/machine'
 import { find } from '../../isle/finds'
-import type { Site } from '../../types'
+import { STUFF, type Site } from '../../types'
+import { at } from './bake'
 import { bankDoor } from './bank'
 import { STREET } from './ground'
 import { hotelFront } from './hotel'
 import { store } from './store'
-import { bank, bankSolid, gate, gateSolid, porch, porchSolid, river, saloon, shed, shedSolid, undertaker, walkSolid, wallSolid, HIGH } from './town'
+import { bank, bankSolid, canvas, gate, gateSolid, porch, PORCH, porchSolid, red, river, saloon, shed, shedSolid, undertaker, walkSolid, wallSolid, wheat, HIGH } from './town'
 
 // Where the town stands: one street, and everything in it looks at it.
 
+/** How the fence before the porch stands to the street. */
+const LEADS = Math.atan2(3.5, -4.9)
 /** Out over the street from its north side and from its south side. */
 export const NORTH = STREET.yaw + Math.PI / 2, SOUTH = STREET.yaw - Math.PI / 2
 export const SPOTS = {
@@ -29,6 +32,15 @@ export function town(site: Site): void {
   still((s) => shed(s, h, 'HATS'), (s) => shedSolid(s, h))
   still((s) => shed(s, p, 'PIANOS', river), (s) => shedSolid(s, p))
   still((s) => porch(s, porchF), (s) => porchSolid(s, porchF))
+  // Whoever comes in without looking is led round the porch, into the shed with the hats.
+  still((s) => {
+    for (let i = 0; i < 5; i++) {
+      const k = (i + 0.5) / 5
+      const f = at(porchF, [PORCH.long + 4.9 * (1 - k), 0, 1.9 - 3.5 * k], LEADS)
+      box(s, at(f, [0, 0.75, 0], 0, 0, ((i * 3) % 4 - 1.5) * 0.02), [0.57, 0.6, 0.09], i % 2 ? red : wheat, STUFF.wood)
+      box(s, at(f, [0.5, 0.6, -0.1]), [0.09, 1, 0.09], canvas)
+    }
+  }, (s) => box(s, at(porchF, [PORCH.long + 2.45, 0.9, 0.15], LEADS), [3.05, 1.2, 0.14], canvas))
   const [u, a, b] = [on(SPOTS.undertaker, SOUTH), on(SPOTS.saloon, SOUTH), on(SPOTS.bank, NORTH)]
   still((s) => undertaker(s, u), (s) => { wallSolid(s, u, HIGH.undertaker); walkSolid(s, u) })
   still((s) => saloon(s, a), (s) => { wallSolid(s, a, HIGH.saloon); walkSolid(s, a) })

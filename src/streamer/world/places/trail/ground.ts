@@ -17,6 +17,7 @@ export const WEST = { x: -314, z: 21, yaw: Math.PI * 0.94 }
 export const STREET = { x: -190, z: 98, yaw: (-151 * Math.PI) / 180 }
 
 export const roads: readonly Road[] = [
+  { id: 'trail.street', wide: 15, dish: 0.05, paint: dirt, points: [[-164, 83.7], [-172, 88], [-190, 98]] },
   { id: 'trail.west', wide: 5, paint: dirt, points: [[-188, 97], [-201, 98], [-214, 95], [-232, 87]] },
   { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },

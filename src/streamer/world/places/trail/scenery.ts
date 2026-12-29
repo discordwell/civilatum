@@ -96,9 +96,9 @@ export function scenery(site: Site): void {
   const over = turned([BRIDGE.x, BRIDGE.y, BRIDGE.z], Math.PI / 2)
   site.draw((s) => footbridge(s, over, BRIDGE.long, BRIDGE.sag), { seen: 500 })
   site.draw((s) => footbridgeSolid(s, over, BRIDGE.long, BRIDGE.sag), { solid: 'only', floor: 'wood' })
-  sign(site, 'NOT FOR OXEN', 'wood', BRIDGE.x + 3.4, BRIDGE.z + 2.2, { yaw: -Math.PI / 2 })
+  sign(site, 'NOT FOR OXEN', 'wood', BRIDGE.x - 3.6, BRIDGE.z + 1.4, { yaw: -Math.PI / 2 - 0.25 })
   plank(site, PLANK.from, PLANK.to, 2)
-  sign(site, 'OXEN DO NOT SWIM', 'wood', -219.4, 78.4, { yaw: -1.2 })
+  sign(site, 'OXEN DO NOT SWIM', 'wood', -210.2, 79.6, { yaw: -1.9 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
   plank(site, [-168.5, 4.2, 73.5], [-173, 0.05, 64.5], 2.4)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
