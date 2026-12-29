@@ -349,7 +349,7 @@ export function dead(b: Parts, g: Ghoul, t: number, alpha: number, eye: V, dista
   const flat = unit(add(mul(fwd, .72), Y, .7))
   const n = unit(add(mul(flat, 1 - lift), fwd, lift))
   const top = cross(side, n)
-  const at = add(add(mul(middle, 1 - lift), held, lift), add(mul(top, .035 + .07 * lift), n, .045))
+  const at = add(add(mul(middle, 1 - lift), held, lift), add(mul(top, .035 + .1 * lift), n, .045 + .02 * lift))
   // Held up it is the brightest thing in the room, and half as big again.
   const grown = 1 + .55 * raise
   Batch.light = .92 + .75 * raise
