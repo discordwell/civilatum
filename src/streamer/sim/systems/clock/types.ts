@@ -39,6 +39,7 @@ export type ClockEvent =
   | { type: 'clock/offline'; day: number }
   | { type: 'clock/live'; day: number }
   | { type: 'clock/paused'; paused: boolean } // the live stream paused or resumed
+  | { type: 'clock/overtime' } // midnight, and it waits until he has finished his ride
   | { type: 'clock/end'; day: number; by: EndReason }
   | { type: 'clock/won'; day: number } // the show is over
 

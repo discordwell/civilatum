@@ -9,7 +9,7 @@ import { interestWhy, mainSource } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
-import { CLOCK, waitsForLine } from '../../sim/systems/clock'
+import { CLOCK, standsStill } from '../../sim/systems/clock'
 import { breaksDeal, moneyWaiting } from '../../sim/systems/inbox'
 import { isBroke } from '../../sim/systems/money'
 import { deadwatchStatus } from '../../sim/systems/deadwatch'
@@ -306,7 +306,7 @@ export function stepWhy(prev: Held | null, s: GameState): Held {
 export function useWhy(s: GameState): WhySaid | null {
   const held = useRef<Held | null>(null)
   held.current = stepWhy(held.current, s)
-  return s.clock.phase === 'live' && !waitsForLine(s) ? held.current.said : null
+  return s.clock.phase === 'live' && !standsStill(s) ? held.current.said : null
 }
 
 /** After interest fell, the excitement has nothing to say for this long: it is there while things go well. */

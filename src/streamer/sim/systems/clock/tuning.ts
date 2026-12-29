@@ -5,6 +5,9 @@ export const CLOCK = {
   overSec: 10,
   /** And for a line he is writing, for so long after his last key. */
   lineSec: 8,
+  /** For a game of his own that he has his hands on, so long at most, and for so long after his last key: a fall takes four seconds. */
+  rideSec: 90,
+  handsOffSec: 5,
   startMin: 12 * 60,
   minPerSec: 2,
   // (user, 2026-12-19) "let's not have a time limit or fail state": no day is the last, and no number of dead streams
