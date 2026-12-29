@@ -54,8 +54,10 @@ export const WorldGameView = forwardRef<BuildViewHandle, Props>(function WorldGa
 })
 
 function Play_({ g, cfg, ...props }: Props & { g: Loaded }, ref: React.ForwardedRef<BuildViewHandle>) {
-  const { input, demo = false, cover = null, underWay } = props
+  const { input, demo = false, cover = null, underWay, sound, talking = false, paused = false } = props
   const [gl] = useState(drawsGl)
+  /** Silent while the autopilot plays. */
+  const byHand = useRef(false)
   const [from] = useState(() => {
     const d = props.from?.drive
     return d && 'world' in d && goesOn(d, g) ? props.from : null
@@ -73,6 +75,7 @@ function Play_({ g, cfg, ...props }: Props & { g: Loaded }, ref: React.Forwarded
       s.world.lit = props.ships?.(wouldStamp(s)) ?? false
     },
     tick: (s, held, bot) => {
+      byHand.current = !bot
       const i = bot ? botWorld(s, g) : worldKeys(held)
       const plays = !bot && worldPlays(s, i, g)
       stepWorldTest(s, g, i, bot)
@@ -97,7 +100,8 @@ function Play_({ g, cfg, ...props }: Props & { g: Loaded }, ref: React.Forwarded
       <div className="bv-canvas" onPointerDown={report}>
         {gl && (
           <Suspense fallback={<Card cfg={cfg} />}>
-            <Picture g={g} now={state().world} frame={(now) => advance(now).world} look={look} press={demo || state().phase === 'over' ? undefined : press} />
+            <Picture g={g} now={state().world} frame={(now) => advance(now).world} look={look} press={demo || state().phase === 'over' ? undefined : press} talking={talking}
+              sound={() => (sound && byHand.current && !demo && !paused && state().phase !== 'over' ? sound() : null)} />
           </Suspense>
         )}
       </div>

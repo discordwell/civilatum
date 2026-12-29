@@ -76,6 +76,26 @@ export interface Place {
    * By places/heap, whose top is the climb of roll/. */
   Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look }>
   covers?(s: State): boolean
+  /** What is to be heard here, over the game's own wish. noise/ */
+  hear?(s: State): Sounds | null
+}
+
+/** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
+export interface Sounds {
+  /** Who plays. Left out, the style of the game says it; near a place the organ gets that place's instrument by itself. */
+  band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'none'
+  /** Silence is better: the music leaves within three seconds, and comes back when this is gone. */
+  hush?: boolean
+  /** Inside something, or under water. */
+  dull?: number
+  /** The last lap, a hurry: the marching band runs out of breath. */
+  rush?: number
+  /** The radio's station is lost: the storm is near. */
+  lost?: number
+  /** What his mouth does, in the game in which it does everything (games/carGame/mouth.ts): the word one hears is the word one sees. */
+  mouth?: { kind: string; tick: number; till: number; loud: number; many: number; gear?: number } | null
+  /** Others who drive: the two nearest are heard. */
+  motors?: readonly { id: string; motor: 'racer' | 'stunt' | 'family'; at: V3; v: number }[]
 }
 
 /**
@@ -613,6 +633,8 @@ export interface Game<R = unknown> {
   eye?(r: R, s: State, w: World, eye: Eye): Eye | null
   /** Its light and its style now, over the map's. */
   look?(r: R, s: State, w: World): Look | null
+  /** What it wants of the ears now. noise/ */
+  hear?(r: R, s: State, w: World): Sounds | null
   /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. */
   holds?(r: R, s: State): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
