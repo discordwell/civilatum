@@ -5,16 +5,21 @@ import type { Spot, V3 } from '../../types'
 
 /** The corners, in the order they are driven: x, z, radius, and how far the road leans into the bend, in degrees. */
 const CORNERS: readonly (readonly [x: number, z: number, r: number, bank: number])[] = [
-  [211, 22, 27, 6], [252, 25, 22, 0], [238, 196, 24, 0], [295, 195, 24, 0], [295, 80, 19, 0], [199, 133, 15, 0], [219, 166, 17, 0],
-  [195, 200, 25, 12], [131, 180, 27, 12],
+  [206.4, 14.1, 27.6, 7], [252.5, 25.1, 27.6, 0], [237.6, 196, 27, 8], [295, 195.5, 27, 8], [295, 83, 22, 0], [199, 136, 18, 0], [219, 167, 20, 0],
+  [195, 200, 28, 12], [138.6, 181, 28, 12],
 ]
 const GATE: readonly [number, number] = [172.6, 97.9]
 
 /** [s, height]. Between them it goes straight, and every corner is rounded. */
 const HIGH: readonly (readonly [number, number])[] = [
-  [0, 6], [40, 6.5], [67, 8], [100, 11], [136, 14.4], [176, 11], [186, 11], [204, 10], [230, 5.6], [257, 5.2], [342, 5.8], [401, 6.2], [440, 4.6],
-  [465, 3.2], [502, 3.6], [540, 4.6], [570, 5.4], [620, 6.2], [665, 6],
+  [0, 6], [40, 6.5], [67, 8], [105, 11.3], [148, 14.4], [188, 11], [198, 11], [216, 10], [242, 5.6], [263, 5.2], [351, 5.8], [400, 6.2], [440, 4.9],
+  [465, 3.2], [499, 3.6], [530, 4.6], [562, 5.4], [610, 6.2], [653, 6],
 ]
+/** The giant cone: its mouth and its tip along the road. */
+export const TUNNEL = { mouth: 148, tip: 188 } as const
+/** The gap: the bridge that was not made in time. Before it the kicker, 2 m high. */
+export const GAP = { from: 198, to: 216 } as const
+export const KICKER = { from: 190, long: 8, half: 5.3, high: 2 } as const
 
 interface Piece { s: number; long: number; at: readonly [number, number]; yaw: number; /** To the left, for each metre. */ turn: number; bank: number }
 
@@ -120,7 +125,5 @@ export function stretch(s0: number, s1: number, step = 4, side = 0): V3[] {
   return Array.from({ length: n + 1 }, (_, i) => trackAt(s0 + (long * i) / n, side).at)
 }
 
-/** The gap: the bridge that was not made in time. */
-export const GAP = { from: 186, to: 204, lip: 13 } as const
-/** The giant cone: `mouth` and `tip` along the road. */
-export const TUNNEL = { mouth: 136, tip: 176 } as const
+/** The straight piece of road that goes through under the gap. */
+export const UNDER = { from: PIECES[10].s, to: PIECES[10].s + PIECES[10].long } as const
