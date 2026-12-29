@@ -31,7 +31,9 @@ function crate(): Sink {
   for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.17, TINT.umber)
   // The bench, and the books on it.
   box(s, at(f, [3.7, 2.72, 0]), [0.75, 0.12, 1.5], TINT.yellow)
-  const books: [RGB, number, number][] = [[TINT.red, 0.08, 0.1], [TINT.sky, -0.12, -0.05], [TINT.green, 0.05, 0.14], [TINT.rose, -0.03, -0.12], [TINT.purple, 0.1, 0.02], [TINT.yellow, -0.1, 0.1], [TINT.sky, 0.06, -0.08]]
+  const books: [RGB, number, number][] = [[TINT.red, 0.08, 0.1], [TINT.sky, -0.12, -0.05],
+    [TINT.green, 0.05, 0.14], [TINT.rose, -0.03, -0.12], [TINT.purple, 0.1, 0.02],
+    [TINT.yellow, -0.1, 0.1], [TINT.sky, 0.06, -0.08]]
   books.forEach(([c, turn, off], i) => {
     const y = 3 + i * 0.36
     block(s, at(f, [3.7, y, off - 0.4], turn * 2), [0.62, 0.17, 0.78], c, 0.04)
