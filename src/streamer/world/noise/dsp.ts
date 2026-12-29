@@ -125,6 +125,8 @@ export function shape(w: Wave, f: (t: number) => number): Wave {
 /** Up in `a` seconds, held for `hold`, and gone `d` seconds after. */
 export const env = (a: number, hold: number, d: number) => (t: number): number =>
   t < a ? t / a : t < a + hold ? 1 : t < a + hold + d ? Math.exp((-6.9 * (t - a - hold)) / d) * (1 - (t - a - hold) / d) : 0
+/** Up and down once, for `u` from 0 to 1; never below nothing, or a root of it is no number. */
+export const hump = (u: number): number => Math.max(0, Math.sin(Math.PI * u))
 /** Bends what is too loud, and with it makes it dirty. */
 export const drive = (w: Wave, k: number): Wave => w.map((v) => Math.tanh(v * k) / Math.tanh(k))
 export const peak = (w: Wave): number => {

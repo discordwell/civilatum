@@ -1,0 +1,203 @@
+import { mtof, rng } from '../../../ui/audio/synth'
+import { add, drive, ends, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import type { Wave } from './dsp'
+import { say, type Throat } from './mouth'
+
+// Everybody else who has a mouth. People do not speak, they mumble: the letters of the line are said as they come, too fast
+// and through the nose, so that one nearly understands it, and it rises where there is a question mark.
+
+// ---- people
+
+interface Speaker {
+  hz: number
+  size: number
+  rate: number
+  /** How far it goes up and down. */
+  sings: number
+  throat?: Partial<Throat>
+  loud: number
+}
+export const SPEAKERS = {
+  mom: { hz: 226, size: 1.13, rate: 1.75, sings: 1.35, loud: -26 },
+  kid: { hz: 372, size: 1.34, rate: 1.35, sings: 1.6, throat: { tight: 0.7 }, loud: -25 },
+  // Like an oboe: she speaks in tones, and they shake a little.
+  grandma: { hz: 262, size: 1.02, rate: 1.0, sings: 1.5, throat: { shake: [5.4, 55], tight: 0.9, breath: 0.06 }, loud: -25 },
+  dad: { hz: 330, size: 1.38, rate: 1.3, sings: 1.3, loud: -26 },
+  man: { hz: 118, size: 0.98, rate: 1.3, sings: 1.3, loud: -26 },
+  /** He reads the weather. */
+  news: { hz: 132, size: 1, rate: 1.5, sings: 1.18, loud: -26 },
+  ducks: { hz: 250, size: 1.05, rate: 1.4, sings: 1.4, throat: { rough: 0.7, tight: 1 }, loud: -27 },
+  pegs: { hz: 440, size: 1.6, rate: 1.9, sings: 1.5, loud: -31 },
+} satisfies Record<string, Speaker>
+export type SpeakerId = keyof typeof SPEAKERS
+
+const TWO: Record<string, string> = {
+  sh: 'S', ch: 't S', th: 'd', oo: 'u', ee: 'i', ea: 'i', ou: 'a w', ow: 'o w', ai: 'e y', ay: 'e y', ck: 'k', ng: 'N', qu: 'k w', ph: 'f', er: 'E', ir: 'E', ur: 'E', ar: 'a r', oy: 'O y', ll: 'l', ss: 's', tt: 't', rr: 'r', wh: 'w', oa: 'o',
+}
+const ONE: Record<string, string> = {
+  a: 'A', b: 'b', c: 'k', d: 'd', e: 'e', f: 'f', g: 'g', h: 'h', i: 'I', j: 'd S:60', k: 'k', l: 'l', m: 'm', n: 'n', o: 'O', p: 'p', q: 'k', r: 'r', s: 's:70', t: 't', u: 'U', v: 'v', w: 'w', x: 'k s:60', y: 'i', z: 'z',
+}
+/** Letters into sounds, as somebody would who has been told of English. */
+function letters(word: string): string {
+  let w = word.toLowerCase().replace(/[^a-z]/g, '')
+  if (w.length > 3 && w.endsWith('e')) w = w.slice(0, -1)
+  const out: string[] = []
+  for (let i = 0; i < w.length; i++) {
+    const two = TWO[w.slice(i, i + 2)]
+    if (two) out.push(two), i++
+    else if (ONE[w[i]]) out.push(ONE[w[i]])
+  }
+  return out.join(' ')
+}
+const said = new Map<string, Wave>()
+export function talk(who: SpeakerId, text: string): Wave {
+  const key = `${who}:${text}`
+  let w = said.get(key)
+  if (w) return w
+  const s: Speaker = SPEAKERS[who]
+  const words = text.split(/\s+/).filter((x) => /[a-z]/i.test(x)).slice(0, 14)
+  const dice = rng([...text].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) | 0)
+  const shout = text === text.toUpperCase() && text.length > 3
+  const asks = text.trim().endsWith('?')
+  const pitch: [number, number][] = []
+  for (const [i] of words.entries()) {
+    const u = i / words.length
+    const step = 1 / words.length
+    const tired = 1.12 - 0.24 * u
+    const up = 1 + (s.sings - 1) * dice()
+    const here = s.hz * tired * (shout ? 1.4 : 1)
+    pitch.push([u + step * 0.1, here * up], [u + step * 0.75, (here / up ** 0.5) * (asks && i === words.length - 1 ? 1.75 : 1)])
+  }
+  if (asks) pitch.push([1, s.hz * 1.9])
+  w = say(words.map(letters).join(' _:35 ') || 'm:300', { ...s.throat, pitch: pitch.length > 1 ? pitch : [[0, s.hz], [1, s.hz]], size: s.size, rate: s.rate, rough: s.throat?.rough ?? (shout ? 0.25 : 0) })
+  w = trimmed(level(w, s.loud + (shout ? 3 : 0), 0.5))
+  if (said.size > 60) said.delete(said.keys().next().value!)
+  said.set(key, w)
+  return w
+}
+
+// ---- animals
+
+/** One quack. `f` how high, `size` how big its bill is, `flat` how much it cares: 0 very much, 1 not at all. */
+function quack(dice: () => number, f: number, size: number, flat: number, sec = 0.2): Wave {
+  const top = 1 + 0.35 * (1 - flat)
+  return say(`w:22 A:${Math.round(sec * 900)} a:${Math.round(sec * 260)} k:30`, {
+    pitch: [[0, f * 0.82], [0.25, f * top], [0.7, f], [1, f * 0.78]], size, rough: 0.62, tight: 1, breath: 0.12, seed: 1 + Math.floor(dice() * 999),
+  })
+}
+/** The five who race, each with his own idea of a quack, and how many at a time. */
+const DUCKS = {
+  /** The bathtub: under water at first. */
+  tub: (d) => bubbled(d, quack(d, 205, 1, 0.4, 0.26)),
+  /** The shoe: small, quick, three at once. */
+  shoe: (d) => several(d, [0, 0.13, 0.25], () => quack(d, 330, 1.25, 0.1, 0.1)),
+  /** The trolley: everything on him rattles. */
+  trolley: (d) => shape(quack(d, 262, 1.1, 0.2, 0.36), (t) => 0.62 + 0.38 * Math.sign(Math.sin(TAU * 17 * t))),
+  /** The filing cabinet: one, low, and that is all. */
+  cabinet: (d) => quack(d, 142, 0.86, 1, 0.24),
+  /** The tiny perfect racing car: higher than need be. */
+  tiny: (d) => several(d, [0, 0.17], (i) => quack(d, 440 + 90 * i, 1.42, 0, 0.13)),
+} satisfies Record<string, (dice: () => number) => Wave>
+function several(_: () => number, at: readonly number[], one: (i: number) => Wave): Wave {
+  const out = wave(at[at.length - 1] + 0.5)
+  for (const [i, t] of at.entries()) add(out, one(i), t, 1 - 0.14 * i)
+  return out
+}
+function bubbled(dice: () => number, w: Wave): Wave {
+  const out = add(wave(w.length / RATE + 0.35), pass(w, 'low', (t) => (t < 0.1 ? 700 : 5000)))
+  for (let i = 0; i < 7; i++) {
+    const [f, sec] = [280 + 500 * dice(), 0.04 + 0.04 * dice()]
+    let p = 0
+    add(out, make(sec, (t) => ((p += (TAU * f * (1 + 1.5 * (t / sec))) / RATE), Math.sin(p) * hump(t / sec))), 0.05 + 0.32 * dice(), 0.07)
+  }
+  return out
+}
+/** An ox: the mouth is shut at first. `m` is how high he is in the tower. */
+const moo = (f: number, sec: number): Wave =>
+  say(`m:${sec * 230} u:${sec * 250} o:${sec * 420} u:${sec * 180}`, { pitch: [[0, f * 0.86], [0.35, f * 1.16], [0.7, f * 1.05], [1, f * 0.72]], size: 0.72, rough: 0.34, tight: 0.75, breath: 0.09 })
+const bark = (dice: () => number): Wave => say('r:28 a:75 w:55', { pitch: [[0, 330], [0.4, 520], [1, 260]], size: 0.95, rough: 0.6, tight: 1, breath: 0.35, seed: 1 + Math.floor(dice() * 99) })
+/** Down, and down again. */
+function gull(dice: () => number): Wave {
+  const out = wave(1.3)
+  let at = 0
+  for (const [i, sec] of [0.34, 0.2, 0.18, 0.17].entries()) {
+    const f = 1050 * (1 - 0.05 * i) * (0.95 + 0.1 * dice())
+    add(out, say(`k:18 y:40 A:${sec * 620} a:${sec * 330}`, { pitch: [[0, f * 0.7], [0.25, f * 1.25], [0.6, f], [1, f * 0.62]], size: 1.05, rough: 0.3, tight: 0.9 }), at, 1 - 0.18 * i)
+    at += sec + 0.06
+  }
+  return out
+}
+/** Thirty who say the same, none of them quite in time. */
+function many(dice: () => number, n: number, spread: number, one: (i: number) => Wave): Wave {
+  const parts = Array.from({ length: 6 }, (_, i) => one(i))
+  const out = wave(parts[0].length / RATE + spread + 0.05)
+  for (let i = 0; i < n; i++) {
+    const p = parts[i % parts.length]
+    const rate = 0.88 + 0.26 * dice()
+    add(out, make(Math.min(out.length, p.length / rate) / RATE - 0.001, (_, j) => p[Math.min(p.length - 1, Math.floor(j * rate))]), spread * dice() ** 1.5, 0.35 + 0.65 * dice())
+  }
+  return out
+}
+
+type Voice = (dice: () => number, power: number) => Wave
+export const VOICES_OF = {
+  ...DUCKS,
+  quack: (d) => quack(d, 236, 1.05, 0.3),
+  mother: (d) => several(d, [0, 0.24, 0.46], (i) => quack(d, 212 - 9 * i, 0.94, 0.25, 0.17)),
+  peep: (d) => { let p = 0; return make(0.16, (t) => ((p += (TAU * (2500 + 900 * hump(t / 0.16)) * (0.97 + 0.06 * d())) / RATE), (Math.sin(p) + 0.25 * Math.sin(2 * p)) * hump(t / 0.16) ** 0.6)) },
+  moo: () => moo(122, 1.45),
+  /** Greg, dragged from his daisies. */
+  sigh: () => say('h:140 u:620 h:260', { pitch: [[0, 120], [0.3, 112], [1, 70]], size: 0.72, breath: 0.6, rough: 0.2 }),
+  bark: (d) => several(d, [0, 0.23], () => bark(d)),
+  gull,
+  coo: () => say('u:120 R:300 u:210', { pitch: [[0, 300], [0.4, 390], [1, 290]], size: 0.95, flutter: 19, breath: 0.12 }),
+  yoohoo: () => say('y u:330 _:25 h:35 u:520', { pitch: [[0, 500], [0.16, 640], [0.4, 640], [0.5, 480], [1, 472]], size: 1.05, shake: [5.6, 48], tight: 0.6, breath: 0.06 }),
+  /** Ninety-six of them, as long as he is in the air. */
+  ooh: (d) => many(d, 40, 0.16, (i) => say('o:260 u:1100', { pitch: [[0, 420 + 60 * i], [0.4, 640 + 70 * i], [1, 600 + 60 * i]], size: 1.7, breath: 0.12, seed: i + 1 })),
+  cheer: (d) => many(d, 44, 0.3, (i) => say('y e:260 e:700', { pitch: [[0, 380 + 70 * i], [0.4, 660 + 60 * i], [1, 520 + 60 * i]], size: 1.65, rough: 0.12, breath: 0.12, seed: i + 1 })),
+  aah: (d) => many(d, 30, 0.2, (i) => say('a:700', { pitch: [[0, 520 + 50 * i], [1, 330 + 40 * i]], size: 1.6, breath: 0.15, seed: i + 1 })),
+  /** In through the nose, out through the lips: something as big as the sky, asleep. */
+  snore: (d) => {
+    const out = wave(4.2)
+    const nose = shape(pass(hiss(2.3, d), 'band', (t) => 190 + 90 * t, 1.6), (t) => hump(t / 2.3) ** 1.3 * (0.25 + 0.75 * Math.max(0, Math.sin(TAU * (21 + 5 * t) * t)) ** 2))
+    add(out, nose, 0, 1.6)
+    return add(out, say('P:1350', { pitch: [[0, 60], [1, 44]], size: 0.6, flutter: 15, breath: 0.4 }), 2.7, 1.2)
+  },
+  /** One long swallow. */
+  swallow: (d) => {
+    let p = 0
+    const gulp = make(0.55, (t) => ((p += (TAU * (210 * Math.exp(-t * 4.2) + 38)) / RATE), Math.sin(p) * hump(t / 0.55) ** 0.5))
+    return add(add(wave(1.9), shape(pass(hiss(1.25, d), 'band', (t) => 260 + 800 * t, 1.4), (t) => Math.min(1, t * 2) * Math.max(0, 1 - Math.max(0, t - 1.05) * 6)), 0, 1.2), gulp, 1.2, 1.5)
+  },
+  /** The small one. It clears its throat, and it is thunder. */
+  thunder: (d, power) => {
+    const sec = 1 + 1.6 * power
+    const out = shape(pass(hiss(sec, d), 'low', (t) => 90 + 1500 * Math.exp(-t * 7)), (t) => Math.min(1, t * 90) * (Math.exp(-t * 3.4) + 0.4 * Math.exp(-(((t - 0.45) / 0.16) ** 2)) + 0.25 * Math.exp(-(((t - 0.9) / 0.2) ** 2))))
+    return drive(scaled(out, 5), 1.3)
+  },
+  cough: () => say('k:20 U:70 h:40 _:50 k:20 U:110 h:80', { pitch: [[0, 120], [1, 85]], size: 0.8, rough: 0.8, breath: 0.7 }),
+  /** A flamingo of hollow plastic; its note is up to whoever hits it. */
+  bird: (d) => ring(add(push(1.4, d, 0.4), scaled(push(3, d), 0.6)), [[523, 0.16, 0.7], [1046, 0.08, 0.3], [1410, 0.05, 0.25], [2370, 0.03, 0.15], [262, 0.12, 0.25]], 0.24),
+  /** All heads at once. */
+  clack: (d) => {
+    const out = wave(0.09)
+    for (let i = 0; i < 26; i++) add(out, ring(push(0.35, d), [[1500 + 1100 * d(), 0.012, 0.5], [3300 + 900 * d(), 0.008, 0.3]], 0.02), 0.007 * d(), 0.3)
+    return out
+  },
+} satisfies Record<string, Voice>
+export type Creature = keyof typeof VOICES_OF
+const LOUD: Partial<Record<Creature, number>> = { peep: -34, clack: -30, bird: -31, coo: -33, snore: -29, sigh: -33, ooh: -27, cheer: -24, aah: -30, thunder: -21, yoohoo: -23, moo: -24, swallow: -25 }
+export const CREATURES = Object.keys(VOICES_OF) as Creature[]
+
+const heard = new Map<string, Wave>()
+export function creature(id: Creature, take = 0, power = 1): Wave {
+  const [n, p] = [((take % 3) + 3) % 3, id === 'thunder' ? (power < 0.5 ? 0.2 : 1) : 1]
+  const key = `${id}${n}${p}`
+  let w = heard.get(key)
+  if (!w) heard.set(key, (w = ends(trimmed(level((VOICES_OF[id] as Voice)(rng(CREATURES.indexOf(id) * 37 + n * 5 + 2), p), LOUD[id] ?? -26, 0.5)), 0.001, 0.015)))
+  return w
+}
+/** How much faster a creature's sound has to go to be the note `m`: birds, ducklings and oxen can carry a tune between them. */
+export const TUNED: Partial<Record<Creature, number>> = { bird: 523.25, peep: 2900, moo: 130.8, clack: 1500 }
+export const toNote = (id: Creature, m: number): number => mtof(m) / (TUNED[id] ?? 440)
+const scaled = (w: Wave, k: number): Wave => w.map((v) => v * k)

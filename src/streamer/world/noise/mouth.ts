@@ -1,5 +1,5 @@
 import { rng } from '../../../ui/audio/synth'
-import { add, drive, ends, env, hiss, level, make, pass, RATE, shape, TAU, trimmed, wave } from './dsp'
+import { add, drive, ends, env, hiss, hump, level, make, pass, RATE, shape, TAU, trimmed, wave } from './dsp'
 import type { Wave } from './dsp'
 
 // A throat, and a mouth in front of it. The throat buzzes or breathes, the mouth is five hollows that ring at their own
@@ -209,7 +209,7 @@ export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breat
       // Shut, blown open, shut again.
       tr += (flutter * (1 + 0.1 * (wild - 1) * 10)) / RATE
       const p = tr % 1
-      const open = p < 0.42 ? 0.04 : Math.sin((Math.PI * (p - 0.42)) / 0.58) ** 0.6
+      const open = p < 0.42 ? 0.04 : hump((p - 0.42) / 0.58) ** 0.6
       src = src * (1 - fl + fl * open) + fl * (dice() * 2 - 1) * (p > 0.42 && p < 0.55 ? 0.22 : 0)
     }
     // The hollows, one behind the other.
@@ -323,7 +323,7 @@ export function squeak(mood: Mood, way = 0): Wave {
       const f = hz[i] * (hz[i + 1] / hz[i]) ** (u - i) * k * (1 + (mood === 'scared' ? 0.05 * Math.sin(TAU * 19 * t) : 0.008 * Math.sin(TAU * 31 * t)))
       p += (TAU * f) / RATE
       const rasp = mood === 'cross' || mood === 'straining' ? 1 + 0.5 * Math.sin(p / 2) : 1
-      const open = Math.sin(Math.PI * Math.min(1, t / sec) ** 0.8)
+      const open = hump(Math.min(1, t / sec) ** 0.8)
       return (Math.sin(p) + (0.22 + 0.3 * open) * Math.sin(2 * p + 0.4) + 0.16 * open * Math.sin(3 * p) + 0.05 * (dice() * 2 - 1)) * rasp * Math.min(1, t / 0.008) * open ** 0.5
     })
     add(out, drive(w, 1.1), at, gain)

@@ -1,5 +1,5 @@
 import { rng } from '../../../ui/audio/synth'
-import { add, drive, ends, env, hiss, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, drive, ends, env, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
 
 // What things say when they are hit. Each is a list of what it rings at, and a way of falling about afterwards. A thing is
@@ -188,7 +188,7 @@ export const THINGS = {
     add(out, bendy(0.16, (t) => 95 + 60 * Math.exp(-t * 20), env(0.006, 0.02, 0.13)), 0, 0.5 * hard)
     for (let i = 0; i < 9 + 12 * hard; i++) {
       const [f, t] = [380 + 900 * dice(), 0.03 + 0.05 * dice()]
-      add(out, bendy(t, (s) => f * (1 + 1.4 * (s / t)), (s) => Math.sin((Math.PI * s) / t), 0.05), 0.08 + (0.35 + 0.4 * hard) * dice(), 0.05 + 0.13 * dice())
+      add(out, bendy(t, (s) => f * (1 + 1.4 * (s / t)), (s) => hump(s / t), 0.05), 0.08 + (0.35 + 0.4 * hard) * dice(), 0.05 + 0.13 * dice())
     }
     return out
   },

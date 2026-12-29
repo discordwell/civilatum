@@ -1,7 +1,7 @@
 import { clamp } from '../../deadwatch/ending/mesh'
 import { rng } from '../../../ui/audio/synth'
 import type { Floor } from '../types'
-import { add, ends, hiss, level, loudness, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, ends, hiss, hump, level, loudness, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
 
 // What each floor says to a wheel. A strip of it, so many metres long, is what the wheel feels as it runs along; it is
@@ -65,7 +65,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 4.5, () => {
         const w = pass(hiss(0.05 + 0.07 * k.dice(), k.dice), 'band', 2600 + 2600 * k.dice(), 1.1)
         const long = w.length / RATE
-        return { w: shape(w, (t) => Math.sin((Math.PI * t) / long) ** 2), gain: 0.05 + 0.2 * loose(k.dice, 2) }
+        return { w: shape(w, (t) => hump(t / long) ** 2), gain: 0.05 + 0.2 * loose(k.dice, 2) }
       })
       k.strew(k.long * 6, () => ({ w: push(0.4 + 0.4 * k.dice(), k.dice, 0.9), gain: 2 * loose(k.dice) }))
       k.strew(k.long * 0.7, () => ({ w: push(16, k.dice), gain: 6 }))
@@ -108,7 +108,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
         let a = 0
         const w = make(t, (s) => {
           a += (TAU * f * (1 + 2.6 * (s / t) ** 2)) / RATE
-          return Math.sin(a) * Math.sin((Math.PI * s) / t) ** 0.7
+          return Math.sin(a) * hump(s / t) ** 0.7
         })
         return { w, gain: 0.09 + 0.08 * k.dice() }
       })
@@ -218,7 +218,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
         let a = 0
         const w = make(t, (s) => {
           a += (f * (1 + 0.5 * (s / t))) / RATE
-          return (((a % 1) * 2 - 1) * Math.sin((Math.PI * s) / t)) ** 1
+          return (((a % 1) * 2 - 1) * hump(s / t)) ** 1
         })
         return { w, gain: 0.05 + 0.04 * k.dice() }
       })

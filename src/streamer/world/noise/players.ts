@@ -1,5 +1,5 @@
 import { mtof, rng } from '../../../ui/audio/synth'
-import { add, drive, ends, env, hiss, level, make, pass, peak, pluck, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, drive, ends, env, hiss, hump, level, make, pass, peak, pluck, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
 
 // Everybody who plays in the seven bands. A note is worked out when it is first wanted and kept; one in between is the
@@ -25,7 +25,6 @@ function stack(sec: number, hz: number, tones: readonly (readonly [times: number
 function blown(sec: number, hz: number, bright: (t: number) => number, cents: (t: number) => number, dice: () => number, square = false): Wave {
   const out = wave(sec)
   let p = 0
-  const most = Math.min(26, Math.floor(13000 / hz))
   let [k, b] = [1, 1]
   for (let j = 0; j < out.length; j++) {
     if (j % 32 === 0) {
@@ -35,7 +34,7 @@ function blown(sec: number, hz: number, bright: (t: number) => number, cents: (t
     }
     p += (TAU * hz * k) / RATE
     // All tones at once: r sin x / (1 - 2 r cos x + r^2) is the sum of r^n sin nx.
-    const x = square ? p : p
+    const x = p
     const d = 1 - 2 * b * Math.cos(x) + b * b
     let v = ((1 - b) * Math.sin(x) * 2) / d
     if (square) {
@@ -44,7 +43,6 @@ function blown(sec: number, hz: number, bright: (t: number) => number, cents: (t
     }
     out[j] = v
   }
-  void most
   return out
 }
 const bow = (from: number, sec: number) => (t: number) => from * Math.exp((-4 * t) / sec)
@@ -212,8 +210,8 @@ const SKINS = {
   boom: () => { let p = 0; return make(0.13, (t) => ((p += (TAU * 92 * Math.exp(-t * 3)) / RATE), Math.sign(Math.sin(p)) * 0.3 + Math.sin(p)) * Math.exp(-t * 26)) },
   tss: (dice) => { let v = 0; return make(0.05, (t, i) => ((v = i % 3 ? v : Math.sign(dice() - 0.5)), v * Math.exp(-t * 70))) },
   tock: () => make(0.05, (t) => Math.sign(Math.sin(TAU * 1180 * t)) * Math.exp(-t * 85)),
-  gasp: (dice) => shape(pass(hiss(0.36, dice), 'band', (t) => 900 + 2600 * t, 1.3), (t) => Math.sin((Math.PI * t) / 0.36) ** 1.5),
-  pant: (dice) => shape(pass(hiss(0.17, dice), 'band', (t) => 1500 - 3600 * t, 1.2), (t) => Math.sin((Math.PI * t) / 0.17) ** 1.3),
+  gasp: (dice) => shape(pass(hiss(0.36, dice), 'band', (t) => 900 + 2600 * t, 1.3), (t) => hump(t / 0.36) ** 1.5),
+  pant: (dice) => shape(pass(hiss(0.17, dice), 'band', (t) => 1500 - 3600 * t, 1.2), (t) => hump(t / 0.17) ** 1.3),
 } satisfies Record<string, (dice: () => number) => Wave>
 export type Skin = keyof typeof SKINS
 export const SKIN_IDS = Object.keys(SKINS) as Skin[]
