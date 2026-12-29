@@ -28,7 +28,7 @@ const TIP = {
 /** Where each is pressed to: round the axis from the floor, and metres before the end. He has the floor. */
 const PLACES: readonly (readonly [angle: number, back: number])[] = [[1.05, 1.9], [-1.05, 2.2], [2.0, 2.6], [-2.05, 2.9], [-0.35, 5.6]]
 /** Out of each of these they fly into a lane of their own, metres to the right, and some slower and higher: so nobody is hidden behind him. */
-const FANS: readonly (readonly [lane: number, slower: number])[] = [[5.6, 0], [-5.6, 0.8], [5, 4.4], [-5, 3.2], [-1.5, 6]]
+const FANS: readonly (readonly [lane: number, slower: number])[] = [[5.6, 0], [-5.6, 0.5], [5.2, 2.4], [-5.2, 1.8], [-1.5, 3]]
 /** How high the axis of the cone lies over its floor there, and how far from it the wall is. */
 const AXIS = 1.55, WALL = 3.75
 
@@ -166,7 +166,7 @@ function shoot(r: Rally, c: Cork, one: Cork['in'][number], o: One, s: State, w: 
   const v = Math.min(TIP.top, TIP.fast + TIP.more * n) + (his && one !== c.in[0] ? TIP.his : 0) - slower
   // It comes down some way behind the edge, in a lane of its own: that takes as long as it takes, and so it has to go up so much.
   // The other way round they fly along the inside of the cone.
-  const goal = t.way > 0 ? pointAt(t, t.land + 21 + (one.place < 0 ? 0 : (one.place % 3) * 4), lane) : pointAt(t, t.tip + 26 + one.place * 2, lane * 0.5)
+  const goal = t.way > 0 ? pointAt(t, t.land + 15 + (one.place < 0 ? 0 : (one.place % 3) * 3), lane) : pointAt(t, t.tip + 26 + one.place * 2, lane * 0.5)
   const far = Math.hypot(goal[0] - car.at[0], goal[2] - car.at[2]), secs = far / v
   const up = his ? 0 : (goal[1] - car.at[1]) / secs + (G * secs) / 2
   const dx = goal[0] - car.at[0], dz = goal[2] - car.at[2]
